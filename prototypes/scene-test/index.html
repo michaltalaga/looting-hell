@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mordcry · scene test</title>
+    <style>
+      html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b0c10; }
+      #renderCanvas { width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+      #hud {
+        position: absolute; top: 12px; left: 12px; width: 250px;
+        padding: 12px 14px; border-radius: 6px;
+        background: rgba(12, 11, 10, 0.72); border: 1px solid rgba(200, 160, 110, 0.25);
+        color: #e6dccb; font: 13px/1.4 Georgia, "Times New Roman", serif;
+        user-select: none; backdrop-filter: blur(4px);
+      }
+      #hud .title { font-size: 15px; letter-spacing: 0.12em; color: #d9a35b; margin-bottom: 6px; }
+      #hud .fps { font-size: 26px; color: #fff3df; }
+      #hud .fps small { font-size: 13px; color: #b9ad9a; }
+      #hud .small { font-size: 11.5px; color: #b9ad9a; word-break: break-word; }
+      #hud .label { margin-top: 10px; margin-bottom: 4px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: #9c8f7b; }
+      #hud .btns { display: flex; flex-wrap: wrap; gap: 4px; }
+      #hud button {
+        flex: 1 1 auto; padding: 4px 6px; border-radius: 4px; cursor: pointer;
+        background: rgba(60, 48, 36, 0.8); color: #e6dccb; border: 1px solid rgba(200, 160, 110, 0.25);
+        font: 12px Georgia, serif;
+      }
+      #hud button:hover { background: rgba(90, 70, 50, 0.9); }
+      #hud button.active { background: #8a5a2b; color: #fff3df; border-color: #d9a35b; }
+      #hud a { color: #d9a35b; cursor: pointer; text-decoration: underline; }
+      #help {
+        position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+        padding: 6px 12px; border-radius: 4px; background: rgba(12, 11, 10, 0.6);
+        color: #cfc4b2; font: 12.5px Georgia, serif; white-space: nowrap; user-select: none;
+      }
+      #loading {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        background: #0b0c10; color: #d9a35b; font: 20px Georgia, serif; letter-spacing: 0.08em;
+        transition: opacity 0.6s;
+      }
+      #loading.hidden { opacity: 0; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <canvas id="renderCanvas"></canvas>
+    <div id="hud"></div>
+    <div id="help">Click a fighter to select · click the ground to move · drag to rotate · right-drag to pan · wheel to zoom</div>
+    <div id="loading">Lighting the braziers…</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,10 @@
+// Cloudflare Workers static-assets deploy: `npm run build && npx wrangler deploy`.
+// (For Cloudflare Pages instead: root directory prototypes/scene-test,
+// build command `npm run build`, output directory `dist`.)
+{
+  "name": "mordcry-scene-test",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist"
+  }
+}

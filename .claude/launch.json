@@ -1,0 +1,30 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "scene-test",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "prototypes/scene-test/node_modules/vite/bin/vite.js",
+        "prototypes/scene-test",
+        "--port",
+        "5173",
+        "--strictPort"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "scene-test-build",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "prototypes/scene-test/node_modules/vite/bin/vite.js",
+        "preview",
+        "prototypes/scene-test",
+        "--port",
+        "4173",
+        "--strictPort"
+      ],
+      "port": 4173
+    }
+  ]
+}
