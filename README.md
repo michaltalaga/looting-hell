@@ -25,8 +25,9 @@ Then open http://localhost:5173.
 Cloudflare Workers (static assets), from `prototypes/scene-test`:
 
 ```sh
-npm run build
 npx wrangler deploy
 ```
 
-With Git-connected builds (Workers Builds or Pages), set the root directory to `prototypes/scene-test` and the build command to `npm run build`. Pages also needs the build output directory `dist`; Workers deploys with `npx wrangler deploy`, which reads `wrangler.jsonc`.
+`wrangler.jsonc` runs `npm run build` before every deploy, then uploads `dist`. For Git-connected Workers Builds, set the root directory to `prototypes/scene-test` and the deploy command to `npx wrangler deploy`; no build command is needed. The Worker's name in the dashboard must match `name` in `wrangler.jsonc`.
+
+For Cloudflare Pages instead: root directory `prototypes/scene-test`, build command `npm run build`, output directory `dist`.

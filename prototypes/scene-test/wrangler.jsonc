@@ -1,9 +1,12 @@
-// Cloudflare Workers static-assets deploy: `npm run build && npx wrangler deploy`.
-// (For Cloudflare Pages instead: root directory prototypes/scene-test,
-// build command `npm run build`, output directory `dist`.)
+// Cloudflare Workers static-assets deploy: `npx wrangler deploy` builds the site
+// (the "build" step below) and uploads dist/. Cloudflare's Git builds need no
+// separate build command; the root directory must be prototypes/scene-test.
 {
   "name": "mordcry-scene-test",
   "compatibility_date": "2026-12-01",
+  "build": {
+    "command": "npm run build"
+  },
   "assets": {
     "directory": "./dist"
   }
