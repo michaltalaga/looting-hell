@@ -12,6 +12,8 @@ Follow SOLID, especially dependency inversion (depend on interfaces, not concret
 
 The game will grow in many directions, so the provider model is the default. Define every concept and every subsystem first as an interface. Each concrete implementation is a *provider* of that interface. All other code talks only to the interface.
 
+Build every system open for extension and closed for modification, even when only one variant exists today. Theme, content and game rules (including the engines that run them) are never hardcoded in core code: they come from providers, and engines expose hooks at the steps that others may want to change. A new variant or a new modifier is then added as new code plugged in, without editing the core.
+
 Be pragmatic: don't wrap trivial helpers or pure utility functions in an interface unless there is a reason, such as a second implementation or a test that needs to replace it.
 
 - Code that uses a provider never imports the concrete class. It receives the provider through its constructor or a factory parameter.
