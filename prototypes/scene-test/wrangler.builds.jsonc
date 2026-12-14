@@ -1,0 +1,25 @@
+// The Workers Builds trigger that deploys the prototype, which wrangler.jsonc can't hold. It deploys from
+// live, which only CI moves, and only when the move changes this folder, so the game's deploys are not
+// affected. Apply it from game/ (see .claude/rules/cloudflare.md):
+//   CLOUDFLARE_API_TOKEN=x NODE_USE_ENV_PROXY=1 node infra/cloudflare/main.ts ../prototypes/scene-test
+{
+  "repository": {
+    "owner_id": "10220151",
+    "owner_name": "michaltalaga",
+    "repo_id": "1495587425",
+    "repo_name": "looting-hell"
+  },
+  "build_token_name": "looting-hell-deploy",
+  "trigger": {
+    "name": "Deploy live",
+    "branch": "live",
+    "root_directory": "/prototypes/scene-test",
+    "build_command": "",
+    "deploy_command": "npm run deploy",
+    "build_caching": true,
+    "watch_paths": {
+      "include": ["prototypes/scene-test/*"],
+      "exclude": []
+    }
+  }
+}

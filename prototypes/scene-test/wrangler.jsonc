@@ -1,9 +1,15 @@
-// Cloudflare Workers static-assets deploy: `npx wrangler deploy` builds the site
-// (the "build" step below) and uploads dist/. Cloudflare's Git builds need no
-// separate build command; the root directory must be prototypes/scene-test.
+// The 3D scene prototype, deployed as a Worker of its own on its own domain, apart from the game. Whenever
+// CI moves the branch live and the move changes this folder, Cloudflare Workers Builds runs `npm run deploy`
+// (see wrangler.builds.jsonc): wrangler builds the site and serves dist/ as static assets.
 {
+  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "looting-hell-scene-test",
+  "account_id": "8a69092c2dc815c05f705ceb02f2e2b5",
   "compatibility_date": "2026-12-01",
+  "send_metrics": false,
+  "workers_dev": true,
+  // Wrangler creates its DNS record and certificate.
+  "routes": [{ "pattern": "3d.lootinghell.com", "custom_domain": true }],
   "build": {
     "command": "npm run build"
   },

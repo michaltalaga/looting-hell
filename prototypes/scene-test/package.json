@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
-    "bake": "node scripts/bake-fighter.mjs && node scripts/bake-textures.mjs"
+    "bake": "node scripts/bake-fighter.mjs && node scripts/bake-textures.mjs",
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "@babylonjs/core": "^9.39.0",
@@ -17,6 +18,7 @@
   },
   "devDependencies": {
     "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.2",
+    "wrangler": "4.173.1"
   }
 }
