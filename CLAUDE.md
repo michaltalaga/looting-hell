@@ -81,8 +81,9 @@ These rules apply to every session: cloud or local, a project thread or a plain 
 
 - **Language.** Michal writes in Polish. Always reply in English.
 - **Answers.** Short and to the point. Elaborate only when asked. No speculation. Avoid AI jargon; Michal is technical but not an AI expert.
-- **Small change** (a few lines, docs, a single focused fix): commit directly on `main`.
-- **Larger change** (a feature, a refactor, several files): work on a branch in a new git worktree (`git worktree add ../looting-hell-<topic> -b <topic>`), then merge it into `main`.
+- **Cloud sessions** (each has its own copy of the repository): work directly on `main` and push to `main` when done, whatever the size of the task.
+- **Local sessions, small change** (a few lines, docs, a single focused fix): commit directly on `main`.
+- **Local sessions, larger change** (a feature, a refactor, several files): work on a branch in a new git worktree (`git worktree add ../looting-hell-<topic> -b <topic>`), then merge it into `main`.
 - **Merging.** When the work is done and agreed as ready, merge it straight into `main` and push. Don't open a pull request and don't ask what to merge.
 - **Before merging.** Many sessions run in parallel. Pull and rebase on the latest `main`, then make sure the build and all tests (unit and E2E) pass.
 - **Commits.** Keep them small, one step each, with a clear message saying what changed and why.
