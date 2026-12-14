@@ -56,7 +56,7 @@ Nothing is done until it is tested. Every change is covered by tests in the same
 - **Test behaviour, not data.** Assert what happened, what didn't happen, and in what order: the state that changed, the events raised, the command refused. Don't assert exact message strings or exception messages; asserting the error's type or the refusal's kind is fine. The exception is player-facing text that is itself the feature, checked in E2E tests. Fewer tests that each check real logic beat many that pin wording.
 - An architecture test checks that dependencies point inward; keep it passing.
 - Coverage thresholds are set in the test config; don't lower them.
-- Run the full check (`cd game && npm run check`) before you call work finished. After changing a hook in `.claude/hooks/`, also run `node --test ".claude/hooks/*.test.mjs"`.
+- Run the full check (`cd game && npm run check`) before you call work finished. After changing a hook in `.claude/hooks/` or a script in `.github/scripts/`, also run `node --test ".claude/hooks/*.test.mjs" ".github/scripts/*.test.mjs"`.
 
 ## Documentation
 
