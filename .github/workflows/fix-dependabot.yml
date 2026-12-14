@@ -1,0 +1,59 @@
+# Runs Claude Code once when "Dependabot check" fails on a Dependabot PR.
+# Started by workflow_run, so it uses the normal Actions secret
+# CLAUDE_CODE_OAUTH_TOKEN (not a Dependabot secret).
+#
+# Security: workflow_run has secrets and a write token, so it only runs for
+# runs started by dependabot[bot] on a dependabot/* branch of this repository.
+# PRs from forks or from people never reach the Claude step.
+name: Fix Dependabot PR
+
+on:
+  workflow_run:
+    workflows: ["Dependabot check"]
+    types: [completed]
+
+concurrency:
+  group: fix-dependabot-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  fix:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_branch }}
+          fetch-depth: 0
+      - uses: ./.github/actions/setup-game
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Claude fixes the update
+        uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          allowed_bots: "dependabot[bot]"
+          prompt: |
+            Follow the instructions in prompts/fix-dependabot.md.
+            PR number: ${{ github.event.workflow_run.pull_requests[0].number }}
+            Branch: ${{ github.event.workflow_run.head_branch }}
+          claude_args: |
+            --max-turns 40
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(gh:*),Bash(cd:*),Bash(ls:*),Bash(cat:*)"

@@ -1,7 +1,6 @@
 # Dependabot PRs only. Runs the full check:
-# green -> merged into main; red -> one Claude Code run tries to fix it.
+# green -> merged into main; red -> fix-dependabot.yml (Claude) takes over.
 # Any other PR is skipped entirely.
-# Claude needs CLAUDE_CODE_OAUTH_TOKEN in the repo's *Dependabot* secrets.
 name: Dependabot check
 
 on:
@@ -39,37 +38,3 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh pr merge "${{ github.event.pull_request.html_url }}" --squash --delete-branch
-
-  fix-dependabot:
-    needs: check
-    if: failure() && github.event.pull_request.user.login == 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref }}
-          fetch-depth: 0
-      - uses: ./.github/actions/setup-game
-      - name: Configure git
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: Claude fixes the update
-        uses: anthropics/claude-code-action@v1
-        env:
-          GH_TOKEN: ${{ github.token }}
-        with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          github_token: ${{ github.token }}
-          allowed_bots: "dependabot[bot]"
-          prompt: |
-            Follow the instructions in prompts/fix-dependabot.md.
-            PR: ${{ github.event.pull_request.html_url }}
-            Branch: ${{ github.head_ref }}
-          claude_args: |
-            --max-turns 40
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(gh:*),Bash(cd:*),Bash(ls:*),Bash(cat:*)"
