@@ -1,0 +1,146 @@
+import { test as base, expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
+
+/** A fixed seed makes every roll, and so every battle, repeatable. */
+const START = "/?seed=7";
+
+/** Every test fails if the page logs an error or throws. */
+const test = base.extend<{ pageErrors: string[] }>({
+  pageErrors: [
+    async ({ page }, use) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      page.on("console", (message) => {
+        if (message.type() === "error") errors.push(message.text());
+      });
+      await use(errors);
+      expect(errors).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+const funds = (page: Page) => page.getByTestId("funds");
+const card = (page: Page, id: string) => page.locator(`[data-improvement="${id}"]`);
+
+test.beforeEach(async ({ page }) => {
+  await page.goto(START);
+  await expect(page.getByTestId("camp-screen")).toBeVisible();
+});
+
+test("a new campaign starts at camp with the starting mob", async ({ page }) => {
+  await expect(page).toHaveTitle(/Mordcry/);
+  await expect(funds(page)).toContainText("120 gold");
+  await expect(page.locator(".roster [data-fighter]")).toHaveCount(6);
+  await expect(page.getByText("6 of 8 places")).toBeVisible();
+  await expect(page.locator('[aria-current="step"]')).toHaveText("Camp");
+});
+
+test("the whole loop: build, hire, muster, fight, aftermath, back to camp", async ({ page }) => {
+  await card(page, "gaping-jaw").getByRole("button", { name: "Build · 40 gold" }).click();
+  await expect(funds(page)).toContainText("80 gold");
+  await expect(card(page, "gaping-jaw")).toContainText("Level 1 of 3");
+
+  await page.getByRole("button", { name: "Hire a rioter · 27 gold" }).click();
+  await expect(funds(page)).toContainText("53 gold");
+  await expect(page.locator(".roster [data-fighter]")).toHaveCount(7);
+  await expect(page.getByTestId("ledger")).toContainText("The Gaping Jaw");
+  await expect(page.getByTestId("ledger")).toContainText("Hire Grietje");
+  await expect(page.getByTestId("ledger-total")).toHaveText("53");
+
+  await page.getByRole("button", { name: "To the muster" }).click();
+  const muster = page.getByTestId("muster-screen");
+  await expect(muster).toBeVisible();
+  await expect(muster.getByText("7 of 7 places")).toBeVisible();
+  await expect(page.getByTestId("battle-roster").locator("tbody [data-fighter]")).toHaveCount(7);
+
+  await muster.getByRole("checkbox", { name: /Grietje/ }).uncheck();
+  await expect(muster.getByText("6 of 7 places")).toBeVisible();
+  await expect(page.getByTestId("battle-roster").locator("tbody [data-fighter]")).toHaveCount(6);
+
+  await page.getByRole("button", { name: "Seal the roster and fight" }).click();
+  const aftermath = page.getByTestId("aftermath-screen");
+  await expect(aftermath).toBeVisible();
+  await expect(page.getByTestId("fates").locator("tbody [data-fighter]")).toHaveCount(6);
+  await expect(aftermath).toContainText("Upkeep for this battle, 2 gold");
+  const gained = Number((await page.getByTestId("aftermath-total").textContent())?.replace(/\D/g, ""));
+
+  await page.getByRole("button", { name: "Back to camp" }).click();
+  await expect(page.getByTestId("camp-screen")).toBeVisible();
+  const ledger = page.getByTestId("ledger");
+  await expect(ledger).toContainText(`When you arrived${53 + gained}`);
+  await expect(ledger).toContainText("Upkeep−2");
+  await expect(page.getByTestId("ledger-total")).toHaveText(String(53 + gained - 2));
+  await expect(page.getByText("1 battle played")).toBeVisible();
+});
+
+test("the same seed fights the same battle", async ({ page, browser }) => {
+  const fight = async (target: Page) => {
+    await target.getByRole("button", { name: "To the muster" }).click();
+    await target.getByRole("button", { name: "Seal the roster and fight" }).click();
+    return target.getByTestId("fates").textContent();
+  };
+  const other = await browser.newPage();
+  await other.goto(START);
+  expect(await fight(page)).toBe(await fight(other));
+  await other.close();
+});
+
+test("the campaign survives a reload", async ({ page }) => {
+  await card(page, "bonesetters-tent").getByRole("button", { name: /Build/ }).click();
+  await page.getByRole("button", { name: "To the muster" }).click();
+  await expect(page.getByTestId("muster-screen")).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId("muster-screen")).toBeVisible();
+  await expect(funds(page)).toContainText("85 gold");
+  await page.getByRole("button", { name: "Back to camp" }).click();
+  await expect(card(page, "bonesetters-tent")).toContainText("Level 1 of 2");
+});
+
+test("locked and unaffordable choices are disabled and say why", async ({ page }) => {
+  const relic = card(page, "reliquary").getByRole("button", { name: /Build/ });
+  await expect(relic).toBeDisabled();
+  await expect(relic).toHaveAttribute("title", "Needs Cauldron Forge, level 2.");
+  await expect(card(page, "reliquary")).toContainText("Needs Cauldron Forge, level 2.");
+
+  await card(page, "bell-of-alarms").getByRole("button", { name: /Build/ }).click();
+  await card(page, "gaping-jaw").getByRole("button", { name: /Build/ }).click();
+  await expect(funds(page)).toContainText("20 gold");
+  const brute = page.getByRole("button", { name: /Hire a brute/ });
+  await expect(brute).toBeDisabled();
+  await expect(brute).toHaveAttribute("title", "Not enough gold: it costs 60 and you have 20.");
+});
+
+test("the steps move between camp and muster", async ({ page }) => {
+  await page.getByRole("navigation", { name: "Between fights" }).getByRole("button", { name: "Muster" }).click();
+  await expect(page.getByTestId("muster-screen")).toBeVisible();
+  await expect(page.locator('[aria-current="step"]')).toHaveText("Muster");
+  await page.getByRole("navigation", { name: "Between fights" }).getByRole("button", { name: "Camp" }).click();
+  await expect(page.getByTestId("camp-screen")).toBeVisible();
+});
+
+test("an empty muster cannot fight", async ({ page }) => {
+  await page.getByRole("button", { name: "To the muster" }).click();
+  for (const box of await page.getByRole("checkbox").all()) await box.uncheck();
+  const seal = page.getByRole("button", { name: "Seal the roster and fight" });
+  await expect(seal).toBeDisabled();
+  await expect(seal).toHaveAttribute("title", "Choose at least one fighter.");
+});
+
+test("a new campaign starts over", async ({ page }) => {
+  await card(page, "gaping-jaw").getByRole("button", { name: /Build/ }).click();
+  await expect(funds(page)).toContainText("80 gold");
+  await page.getByRole("button", { name: "Start a new campaign" }).click();
+  await expect(funds(page)).toContainText("120 gold");
+  await expect(card(page, "gaping-jaw")).toContainText("Not built");
+  await page.reload();
+  await expect(funds(page)).toContainText("120 gold");
+});
+
+test("the keyboard can drive the camp", async ({ page }) => {
+  const hire = page.getByRole("button", { name: "Hire a rioter · 30 gold" });
+  await hire.focus();
+  await page.keyboard.press("Enter");
+  await expect(funds(page)).toContainText("90 gold");
+  await expect(page.getByRole("button", { name: "Hire a rioter · 30 gold" })).toBeFocused();
+});

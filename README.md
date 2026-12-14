@@ -2,6 +2,28 @@
 
 An original browser skirmish game in a dark-fantasy ruined city: a shared city campaign where warbands fight over loot, with live 1v1 tactical battles in 3D.
 
+## game
+
+The game itself. For now it holds the strategic layer, the loop between fights: camp, muster, battle, aftermath, with looting Hell as the first theme. Battles are simulated until the 3D battle view sends real battle reports. The design is in `docs/design/strategic-layer.md`.
+
+The code follows `CLAUDE.md`: the domain and rules know nothing of the browser, every rule and service is a provider wired in `src/composition/composeGame.ts`, home effects and post-battle steps are hooks, and every change is announced as an event.
+
+```sh
+cd game
+npm install
+npm run dev          # http://localhost:5174
+npm test             # unit tests
+npm run test:coverage
+npm run e2e          # Playwright, against a production build
+npm run check        # typecheck, coverage and e2e
+```
+
+Add `?seed=123` to the URL to make every roll repeatable. The campaign is saved in the browser's local storage.
+
+### Deploy to Cloudflare
+
+Same as the prototype below, with the root directory set to `game`. The Worker is named `mordcry` in `game/wrangler.jsonc`; the name in the Cloudflare dashboard must match it.
+
 ## prototypes/scene-test
 
 A graphics and performance test for the battle view: one ruined street at night, animated fighters, fog, torchlight and particle fire, rendered with Babylon.js (WebGPU, falling back to WebGL 2).

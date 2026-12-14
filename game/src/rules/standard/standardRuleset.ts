@@ -1,0 +1,36 @@
+import type { Ruleset } from "../../domain/rules/ruleset";
+import { InjuryHealing } from "./healing";
+import { ExperienceRating } from "./rating";
+import { INJURY_TABLE } from "./injuries";
+import { ADVANCE_THRESHOLDS, AdvancementStep } from "./postBattle/advancementStep";
+import { ExperienceStep, STANDARD_EXPERIENCE } from "./postBattle/experienceStep";
+import { InjuryStep } from "./postBattle/injuryStep";
+import { LootStep } from "./postBattle/lootStep";
+import { RecoveryStep } from "./postBattle/recoveryStep";
+import { STANDARD_UNDERDOG, UnderdogStep } from "./postBattle/underdogStep";
+import { StandardMuster } from "./standardMuster";
+import { ADVANCEABLE_STATS, STANDARD_STATS } from "./stats";
+import { LowerLevelsWhenUnpaid, PerBattleUpkeep } from "./upkeep";
+
+/** The first ruleset: Mordheim-like injuries and experience, upkeep per battle. */
+export function standardRuleset(): Ruleset {
+  const injuries = INJURY_TABLE.map((entry) => entry.injury);
+  return {
+    id: "standard-1",
+    stats: STANDARD_STATS,
+    injuries,
+    postBattle: [
+      new RecoveryStep(),
+      new InjuryStep(INJURY_TABLE, STANDARD_STATS),
+      new ExperienceStep(STANDARD_EXPERIENCE),
+      new UnderdogStep(STANDARD_UNDERDOG),
+      new AdvancementStep(ADVANCE_THRESHOLDS, ADVANCEABLE_STATS),
+      new LootStep(),
+    ],
+    upkeep: new PerBattleUpkeep(),
+    arrears: new LowerLevelsWhenUnpaid(),
+    healing: new InjuryHealing(injuries),
+    rating: new ExperienceRating(),
+    muster: new StandardMuster(),
+  };
+}

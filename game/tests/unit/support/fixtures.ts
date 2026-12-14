@@ -1,0 +1,180 @@
+import type { CampaignContext } from "../../../src/application/campaignContext";
+import { CampaignSession } from "../../../src/application/campaignSession";
+import type { SessionEvent } from "../../../src/application/campaignSession";
+import type { Command, Outcome } from "../../../src/application/commands/command";
+import { STANDARD_COMMAND_HANDLERS, handle } from "../../../src/application/commands/handlers";
+import { createCampaign } from "../../../src/application/newCampaign";
+import { hooksFor } from "../../../src/application/queries";
+import { campaignContext } from "../../../src/composition/composeGame";
+import type { BattleReport, FighterAction } from "../../../src/domain/contracts/battleReport";
+import type { CampaignState } from "../../../src/domain/model/campaign";
+import type { Fighter } from "../../../src/domain/model/fighter";
+import type { LootTaken } from "../../../src/domain/model/loot";
+import type { Theme } from "../../../src/domain/model/theme";
+import type { RandomSource } from "../../../src/domain/ports/randomSource";
+import type { PostBattleContext } from "../../../src/domain/rules/postBattle";
+import { SimpleEventBus } from "../../../src/infrastructure/events/simpleEventBus";
+import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
+import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+
+export const DEFAULT_SEED = 1234;
+
+/** Returns the given numbers in order, then repeats the last one. */
+export class ScriptedRandom implements RandomSource {
+  private index = 0;
+
+  constructor(private readonly values: readonly number[]) {}
+
+  next(): number {
+    const value = this.values[Math.min(this.index, this.values.length - 1)] ?? 0;
+    this.index += 1;
+    return value;
+  }
+}
+
+/** A d100 roll as a random number that produces it. */
+export function d100(roll: number): number {
+  return (roll - 0.5) / 100;
+}
+
+export function context(theme: Theme = LOOTING_HELL, random: RandomSource = new SeededRandom(DEFAULT_SEED)): CampaignContext {
+  return campaignContext(theme, random);
+}
+
+export function newCampaign(ctx: CampaignContext = context()): CampaignState {
+  const [type] = ctx.theme.warbandTypes;
+  if (!type) throw new Error("Theme has no warband type");
+  return createCampaign(ctx, type.id);
+}
+
+export function fighterNamed(state: CampaignState, name: string): Fighter {
+  const fighter = state.warband.fighters.find((f) => f.name === name);
+  if (!fighter) throw new Error(`No fighter named ${name}`);
+  return fighter;
+}
+
+/** Runs a command and fails the test if it was refused. */
+export function run(state: CampaignState, command: Command, ctx: CampaignContext): CampaignState {
+  const outcome = handle(STANDARD_COMMAND_HANDLERS, state, command, ctx);
+  if (!outcome.ok) throw new Error(`Command ${command.type} refused: ${JSON.stringify(outcome.refusal)}`);
+  return outcome.state;
+}
+
+export function attempt(state: CampaignState, command: Command, ctx: CampaignContext): Outcome {
+  return handle(STANDARD_COMMAND_HANDLERS, state, command, ctx);
+}
+
+export function refusalOf(outcome: Outcome) {
+  if (outcome.ok) throw new Error("Expected a refusal");
+  return outcome.refusal;
+}
+
+export function withFunds(state: CampaignState, funds: number): CampaignState {
+  return { ...state, funds };
+}
+
+export function withLevels(state: CampaignState, levels: Record<string, number>): CampaignState {
+  return { ...state, home: { levels } };
+}
+
+export function inPhase(state: CampaignState, phase: CampaignState["phase"]): CampaignState {
+  return { ...state, phase };
+}
+
+export function updateFighter(state: CampaignState, fighterId: string, change: Partial<Fighter>): CampaignState {
+  return {
+    ...state,
+    warband: { ...state.warband, fighters: state.warband.fighters.map((f) => (f.id === fighterId ? { ...f, ...change } : f)) },
+  };
+}
+
+export interface ReportOptions {
+  readonly id?: string;
+  readonly fighters?: readonly string[];
+  readonly takenOut?: readonly string[];
+  readonly winner?: "us" | "them" | "draw";
+  readonly loot?: readonly LootTaken[];
+  readonly actions?: readonly Omit<FighterAction, "warbandId">[];
+  readonly ownRating?: number;
+  readonly rivalRating?: number;
+  readonly abilitiesUsed?: readonly { abilityId: string; round: number }[];
+}
+
+export const RIVAL = "rival-warband";
+
+/** A battle report for the campaign's warband against one rival. */
+export function report(state: CampaignState, options: ReportOptions = {}): BattleReport {
+  const warbandId = state.warband.id;
+  const fighters = options.fighters ?? state.musterSelection;
+  const winner = options.winner ?? "us";
+  return {
+    id: options.id ?? "report-1",
+    participants: [
+      { warbandId, warbandName: state.warband.name, rating: options.ownRating ?? 60, fighterIds: fighters },
+      { warbandId: RIVAL, warbandName: "the Malebranche", rating: options.rivalRating ?? 60, fighterIds: [] },
+    ],
+    locationTag: null,
+    winnerWarbandId: winner === "draw" ? null : winner === "us" ? warbandId : RIVAL,
+    rounds: 5,
+    fighters: fighters.map((fighterId) => ({
+      warbandId,
+      fighterId,
+      takenOut: options.takenOut?.includes(fighterId) ? { by: "the Malebranche" } : null,
+    })),
+    actions: (options.actions ?? []).map((action) => ({ ...action, warbandId })),
+    loot: [{ warbandId, items: options.loot ?? [] }],
+    abilitiesUsed: (options.abilitiesUsed ?? []).map((use) => ({ ...use, warbandId })),
+    battlefieldDamage: [],
+  };
+}
+
+/** A campaign that has mustered its default selection and is ready to record a battle. */
+export function mustered(ctx: CampaignContext, state: CampaignState = newCampaign(ctx)): CampaignState {
+  return run(state, { type: "goTo", phase: "muster" }, ctx);
+}
+
+export function sessionFor(ctx: CampaignContext, state: CampaignState = newCampaign(ctx)) {
+  const bus = new SimpleEventBus<SessionEvent>();
+  const events: SessionEvent[] = [];
+  bus.subscribe((event) => events.push(event));
+  const session = new CampaignSession(ctx, bus, STANDARD_COMMAND_HANDLERS, state);
+  return { session, bus, events };
+}
+
+/** The context a post-battle step receives, with an empty aftermath for each fighter who fought. */
+export function stepContext(
+  ctx: CampaignContext,
+  state: CampaignState,
+  battle: BattleReport,
+  random: RandomSource = ctx.random,
+): PostBattleContext {
+  const own = battle.fighters.filter((result) => result.warbandId === state.warband.id);
+  return {
+    report: battle,
+    theme: ctx.theme,
+    hooks: hooksFor(ctx, state.home),
+    random,
+    warband: state.warband,
+    funds: state.funds,
+    aftermath: {
+      reportId: battle.id,
+      opponentName: "the Malebranche",
+      outcome: "won",
+      rounds: battle.rounds,
+      locationTag: null,
+      fighters: own.map((result) => ({
+        fighterId: result.fighterId,
+        name: result.fighterId,
+        takenOutBy: result.takenOut?.by ?? null,
+        injuryId: null,
+        died: false,
+        experienceGained: 0,
+        advances: [],
+      })),
+      loot: [],
+      underdog: null,
+      abilitiesUsed: [],
+      fundsGained: 0,
+    },
+  };
+}

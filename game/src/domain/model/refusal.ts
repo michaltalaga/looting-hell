@@ -1,0 +1,18 @@
+/** Why a command or a choice can't go ahead. Presentation turns these into words. */
+export type Refusal =
+  | { readonly code: "insufficientFunds"; readonly cost: number; readonly balance: number }
+  | { readonly code: "maxLevel" }
+  | { readonly code: "prerequisite"; readonly improvementId: string; readonly level: number }
+  | { readonly code: "exclusive"; readonly groupId: string; readonly takenBy: string }
+  | { readonly code: "capacity"; readonly needed: number; readonly free: number }
+  | { readonly code: "rosterFull"; readonly capacity: number }
+  | { readonly code: "notHireable"; readonly recruitId: string }
+  | { readonly code: "notRecovering"; readonly fighterId: string }
+  | { readonly code: "notHealable"; readonly fighterId: string }
+  | { readonly code: "unknownFighter"; readonly fighterId: string }
+  | { readonly code: "unknownImprovement"; readonly improvementId: string }
+  | { readonly code: "wrongPhase"; readonly expected: string; readonly actual: string }
+  | { readonly code: "musterFull"; readonly max: number }
+  | { readonly code: "notEligible"; readonly fighterId: string }
+  | { readonly code: "emptyMuster" }
+  | { readonly code: "invalidReport"; readonly reason: string };

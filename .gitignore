@@ -5,3 +5,6 @@ dist/
 .claude/settings.local.json
 .env*
 prototypes/scene-test/public/baked/
+coverage/
+test-results/
+playwright-report/

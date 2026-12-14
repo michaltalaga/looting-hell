@@ -1,0 +1,88 @@
+import type { CampaignContext } from "../application/campaignContext";
+import { CampaignSession } from "../application/campaignSession";
+import type { SessionEvent } from "../application/campaignSession";
+import { startAutosave } from "../application/autosave";
+import { STANDARD_COMMAND_HANDLERS } from "../application/commands/handlers";
+import { createCampaign } from "../application/newCampaign";
+import { StrategicController } from "../application/strategicController";
+import { themeProblems } from "../application/themeCheck";
+import type { StrategicView } from "../application/view/strategicView";
+import type { Theme } from "../domain/model/theme";
+import type { BattleReportSource } from "../domain/ports/battleReportSource";
+import type { CampaignStore } from "../domain/ports/campaignStore";
+import type { Unsubscribe } from "../domain/ports/eventBus";
+import type { RandomSource } from "../domain/ports/randomSource";
+import { SimulatedBattle } from "../infrastructure/battle/simulatedBattle";
+import { SimpleEventBus } from "../infrastructure/events/simpleEventBus";
+import { EffectRegistry } from "../rules/effects/effectRegistry";
+import { STANDARD_EFFECT_HANDLERS } from "../rules/effects/handlers";
+import { DataDrivenHomeRules } from "../rules/home/dataDrivenHomeRules";
+import { standardRuleset } from "../rules/standard/standardRuleset";
+import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
+
+/** What only the host can give: where to draw, where to save, and where randomness comes from. */
+export interface HostServices {
+  readonly view: StrategicView;
+  readonly store: CampaignStore;
+  readonly random: RandomSource;
+  /** Defaults to the looting Hell theme. */
+  readonly theme?: Theme;
+  /** Defaults to a simulated battle until the battle engine produces reports. */
+  readonly battles?: BattleReportSource;
+}
+
+export interface Game {
+  readonly session: CampaignSession;
+  readonly controller: StrategicController;
+  start(): Unsubscribe;
+}
+
+/**
+ * The composition root: the one place that picks every provider and wires them
+ * together. Swapping a theme, ruleset, store, view or battle source happens here only.
+ */
+export function composeGame(host: HostServices): Game {
+  const theme = host.theme ?? LOOTING_HELL;
+  const context = campaignContext(theme, host.random);
+  const [warbandType] = theme.warbandTypes;
+  if (!warbandType) throw new Error(`Theme "${theme.id}" has no warband types`);
+  const startNewCampaign = () => createCampaign(context, warbandType.id);
+  const saved = host.store.load();
+  const bus = new SimpleEventBus<SessionEvent>();
+  const session = new CampaignSession(
+    context,
+    bus,
+    STANDARD_COMMAND_HANDLERS,
+    saved && saved.themeId === theme.id ? saved : startNewCampaign(),
+  );
+  const controller = new StrategicController({
+    session,
+    context,
+    bus,
+    view: host.view,
+    battles: host.battles ?? new SimulatedBattle(theme, host.random),
+    startNewCampaign,
+  });
+  return {
+    session,
+    controller,
+    start() {
+      const stopSaving = startAutosave(bus, host.store);
+      host.store.save(session.state);
+      const stopController = controller.start();
+      return () => {
+        stopController();
+        stopSaving();
+      };
+    },
+  };
+}
+
+/** The rules a theme runs on. Refuses a theme with broken references. */
+export function campaignContext(theme: Theme, random: RandomSource): CampaignContext {
+  const ruleset = standardRuleset();
+  const effects = new EffectRegistry(STANDARD_EFFECT_HANDLERS);
+  const problems = themeProblems(theme, ruleset, effects);
+  if (problems.length > 0) throw new Error(`Theme "${theme.id}" is broken:\n${problems.join("\n")}`);
+  return { theme, ruleset, homeRules: new DataDrivenHomeRules(theme.home), effects, random };
+}

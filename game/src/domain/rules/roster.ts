@@ -1,0 +1,19 @@
+import type { BattleReadyRoster } from "../contracts/battleReadyRoster";
+import type { Warband } from "../model/warband";
+import type { MusterDraft } from "./effects";
+
+/** Drops everything the battle must not see: sources, and which gear came from home. */
+export function rosterFromDraft(draft: MusterDraft, warband: Warband, rating: number): BattleReadyRoster {
+  return {
+    warbandId: warband.id,
+    warbandName: warband.name,
+    rating,
+    fighters: draft.fighters.map((fighter) => ({
+      id: fighter.id,
+      name: fighter.name,
+      stats: fighter.stats,
+      equipment: fighter.equipment.map((item) => item.equipmentId),
+    })),
+    abilities: draft.abilities.map((ability) => ability.reference),
+  };
+}

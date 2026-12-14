@@ -1,0 +1,150 @@
+import { describe, expect, it, vi } from "vitest";
+import { startAutosave } from "../../../src/application/autosave";
+import { StrategicController } from "../../../src/application/strategicController";
+import type { BattleReadyRoster } from "../../../src/domain/contracts/battleReadyRoster";
+import type { BattleReportSource } from "../../../src/domain/ports/battleReportSource";
+import { MemoryCampaignStore } from "../../../src/infrastructure/storage/memoryCampaignStore";
+import { HeadlessStrategicView } from "../../../src/presentation/headless/headlessStrategicView";
+import { context, fighterNamed, newCampaign, report, sessionFor } from "../support/fixtures";
+
+describe("campaign session", () => {
+  it("announces the domain events and then the new state", () => {
+    const { session, events } = sessionFor(context());
+    session.dispatch({ type: "raise", improvementId: "gaping-jaw" });
+    expect(events.map((e) => e.type)).toEqual(["improvementRaised", "stateChanged"]);
+    expect(session.state.home.levels["gaping-jaw"]).toBe(1);
+  });
+
+  it("announces a refusal and keeps the state", () => {
+    const { session, events } = sessionFor(context());
+    const before = session.state;
+    const outcome = session.dispatch({ type: "hire", recruitId: "leader" });
+    expect(outcome.ok).toBe(false);
+    expect(session.state).toBe(before);
+    expect(events).toEqual([{ type: "commandRefused", command: { type: "hire", recruitId: "leader" }, refusal: { code: "notHireable", recruitId: "leader" } }]);
+  });
+
+  it("replaces the whole campaign", () => {
+    const ctx = context();
+    const { session, events } = sessionFor(ctx);
+    const fresh = newCampaign(ctx);
+    session.replace(fresh);
+    expect(session.state).toBe(fresh);
+    expect(events.map((e) => e.type)).toEqual(["campaignStarted", "stateChanged"]);
+  });
+
+  it("previews the muster for the current state", () => {
+    const { session } = sessionFor(context());
+    session.dispatch({ type: "goTo", phase: "muster" });
+    expect(session.musterPreview().roster.fighters).toHaveLength(6);
+  });
+});
+
+describe("autosave", () => {
+  it("saves every new state until stopped", () => {
+    const { session, bus } = sessionFor(context());
+    const store = new MemoryCampaignStore();
+    const stop = startAutosave(bus, store);
+    session.dispatch({ type: "raise", improvementId: "gaping-jaw" });
+    expect(store.load()).toBe(session.state);
+    stop();
+    session.dispatch({ type: "raise", improvementId: "gaping-jaw" });
+    expect(store.load()?.home.levels["gaping-jaw"]).toBe(1);
+  });
+});
+
+function controllerFor(battles: BattleReportSource) {
+  const ctx = context();
+  const { session, bus } = sessionFor(ctx);
+  const view = new HeadlessStrategicView();
+  const startNewCampaign = vi.fn(() => newCampaign(ctx));
+  const controller = new StrategicController({ session, context: ctx, bus, view, battles, startNewCampaign });
+  const stop = controller.start();
+  return { session, view, controller, stop, startNewCampaign };
+}
+
+const reportingBattle = (sessionState: () => ReturnType<typeof newCampaign>): BattleReportSource => ({
+  fight: async (roster: BattleReadyRoster) => report(sessionState(), { fighters: roster.fighters.map((f) => f.id) }),
+});
+
+describe("strategic controller", () => {
+  it("draws the campaign as soon as it starts and again after each change", () => {
+    const { view } = controllerFor({ fight: vi.fn() });
+    expect(view.last.screen.kind).toBe("camp");
+    view.perform({ type: "goTo", phase: "muster" });
+    expect(view.last.screen.kind).toBe("muster");
+    expect(view.renderCount).toBe(2);
+  });
+
+  it("turns a refusal into a notice, and clears it on the next change or on dismissal", () => {
+    const { view } = controllerFor({ fight: vi.fn() });
+    view.perform({ type: "heal", fighterId: "ghost" });
+    expect(view.last.notice).toBe("That fighter isn't in the warband.");
+    view.perform({ type: "dismissNotice" });
+    expect(view.last.notice).toBeNull();
+    view.perform({ type: "hire", recruitId: "leader" });
+    view.perform({ type: "raise", improvementId: "gaping-jaw" });
+    expect(view.last.notice).toBeNull();
+  });
+
+  it("fights with the sealed roster and records the report", async () => {
+    let state = () => newCampaign(context());
+    const fight = vi.fn((roster: BattleReadyRoster) => reportingBattle(state).fight(roster));
+    const { session, controller, view } = controllerFor({ fight });
+    state = () => session.state;
+    await controller.handle({ type: "goTo", phase: "muster" });
+    const pending = controller.handle({ type: "fight" });
+    expect(view.last.busy).toBe(true);
+    await controller.handle({ type: "fight" });
+    await pending;
+    expect(fight).toHaveBeenCalledTimes(1);
+    expect(fight.mock.calls[0]?.[0].fighters).toHaveLength(6);
+    expect(session.state.phase).toBe("aftermath");
+    expect(view.last.busy).toBe(false);
+  });
+
+  it("refuses to fight with nobody", async () => {
+    const fight = vi.fn();
+    const { session, controller, view } = controllerFor({ fight });
+    await controller.handle({ type: "goTo", phase: "muster" });
+    for (const fighter of session.state.warband.fighters) await controller.handle({ type: "toggleMuster", fighterId: fighter.id });
+    await controller.handle({ type: "fight" });
+    expect(fight).not.toHaveBeenCalled();
+    expect(view.last.notice).toBe("Choose at least one fighter.");
+  });
+
+  it("shows a notice when the battle fails", async () => {
+    const { controller, view, session } = controllerFor({ fight: () => Promise.reject(new Error("engine crashed")) });
+    await controller.handle({ type: "goTo", phase: "muster" });
+    await controller.handle({ type: "fight" });
+    expect(view.last.notice).toBe("The battle could not be fought: engine crashed");
+    expect(view.last.busy).toBe(false);
+    expect(session.state.phase).toBe("muster");
+    const odd = controllerFor({ fight: () => Promise.reject("odd") });
+    await odd.controller.handle({ type: "goTo", phase: "muster" });
+    await odd.controller.handle({ type: "fight" });
+    expect(odd.view.last.notice).toBe("The battle could not be fought: odd");
+  });
+
+  it("starts a new campaign", () => {
+    const { view, session, startNewCampaign } = controllerFor({ fight: vi.fn() });
+    view.perform({ type: "raise", improvementId: "gaping-jaw" });
+    view.perform({ type: "newCampaign" });
+    expect(startNewCampaign).toHaveBeenCalledTimes(1);
+    expect(session.state.home.levels).toEqual({});
+    expect(fighterNamed(session.state, "Mad Meg")).toBeDefined();
+  });
+
+  it("stops listening when stopped", () => {
+    const { view, stop } = controllerFor({ fight: vi.fn() });
+    stop();
+    view.perform({ type: "goTo", phase: "muster" });
+    expect(view.renderCount).toBe(1);
+  });
+});
+
+describe("headless view", () => {
+  it("refuses to show a model before the first render", () => {
+    expect(() => new HeadlessStrategicView().last).toThrow(/Nothing has been rendered/);
+  });
+});
