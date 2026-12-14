@@ -10,6 +10,9 @@ export interface CloudflareApi {
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
+/** A request whose headers are a plain object, so they can be merged with the authorization header. */
+type ApiRequest = Omit<RequestInit, "headers"> & { readonly headers?: Record<string, string> };
+
 export const CLOUDFLARE_API_BASE = "https://api.cloudflare.com/client/v4";
 
 interface Envelope<T> {
@@ -20,7 +23,7 @@ interface Envelope<T> {
 
 /** A CloudflareApi provider over fetch, authorized with an API token. */
 export function createFetchCloudflareApi(fetch: Fetch, token: string, baseUrl = CLOUDFLARE_API_BASE): CloudflareApi {
-  async function send<T>(method: HttpMethod, path: string, init: RequestInit): Promise<T> {
+  async function send<T>(method: HttpMethod, path: string, init: ApiRequest): Promise<T> {
     const headers = { Authorization: `Bearer ${token}`, ...init.headers };
     const response = await fetch(`${baseUrl}${path}`, { ...init, method, headers });
     const envelope = (await response.json()) as Envelope<T>;

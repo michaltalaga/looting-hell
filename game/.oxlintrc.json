@@ -1,0 +1,10 @@
+// Lint catches real bugs only. Formatting is Prettier's job and is never checked.
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": { "correctness": "error" },
+  "options": { "typeAware": true },
+  "rules": {
+    // Copying a set before looping over it is deliberate: a listener may unsubscribe while it runs.
+    "unicorn/no-useless-spread": "off"
+  }
+}

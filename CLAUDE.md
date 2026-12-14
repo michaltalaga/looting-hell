@@ -12,6 +12,8 @@ When you learn something lasting (a decision, a preference of Michal's, a fact t
 
 Keep modules and functions small, each doing one job. Use names that say what a thing is and what it does. Don't duplicate logic or hide side effects. Give every tuning number a named constant.
 
+Formatting is automatic: a Claude Code hook formats (Prettier) and lint-fixes (oxlint) each file you edit in `game/`, and a pre-commit hook does the same on commit. Never format by hand; fix any lint error it reports, because CI fails on lint errors but never on formatting.
+
 Follow SOLID, especially dependency inversion (depend on interfaces, not concrete classes) and open/closed (add behaviour with new code, such as a new provider or hook, rather than by editing working code). Keep it simple (KISS): pick the plainest design that does the job. Don't build features nobody needs yet (YAGNI); this doesn't cover the provider model below, which is a deliberate choice.
 
 ## Provider model: depend on abstractions
