@@ -14,7 +14,7 @@ This note covers how abilities and outside effects get into a battle without the
 
 The owner's earlier project solves the same problem: the private repo `michaltalaga/UnderworldsOnline2`, in `underworlds2/ARCHITECTURE.md`. The relevant sections are "Match — aggregate root", "Warscrolls", "A warband is a folder" and "Online play (lockstep)". The design below follows its patterns.
 
-Take its patterns, not its names or its code. It deliberately uses another publisher's rulebook terms, and Mordcry must stay original. Its engine is also tied to a hex board and to cards.
+Take its patterns, not its names or its code. It deliberately uses another publisher's rulebook terms, and Looting Hell must stay original. Its engine is also tied to a hex board and to cards.
 
 ## 3. Proposed design: abilities
 
@@ -84,7 +84,7 @@ Rules and abilities never see a coordinate. They ask the space:
 
 | Space | Role |
 |---|---|
-| **Free movement**, measured like a tape measure | The real space for Mordcry. It fits Warcry-style battles in a vertical 3D city. |
+| **Free movement**, measured like a tape measure | The real space for Looting Hell. It fits Warcry-style battles in a vertical 3D city. |
 | **Square grid**, small | A test space that makes headless tests easy and proves no ability assumes free movement. |
 | **Hex grid** | Possible later. |
 

@@ -1,4 +1,4 @@
-# Mordcry
+# Looting Hell
 
 An original browser skirmish game in a dark-fantasy ruined city: a shared city campaign where warbands fight over loot, with live 1v1 tactical battles in 3D.
 
@@ -22,7 +22,7 @@ Add `?seed=123` to the URL to make every roll repeatable. The campaign is saved 
 
 ### Deploy to Cloudflare
 
-Same as the prototype below, with the root directory set to `game`. The Worker is named `mordcry` in `game/wrangler.jsonc`; the name in the Cloudflare dashboard must match it.
+Same as the prototype below, with the root directory set to `game`. The Worker is named `looting-hell` in `game/wrangler.jsonc`; the name in the Cloudflare dashboard must match it.
 
 ## prototypes/scene-test
 

@@ -197,7 +197,7 @@ async function main(): Promise<void> {
     const res = await fetch(`/__screenshot?name=${encodeURIComponent(name)}`, { method: "POST", body: data });
     return res.json();
   };
-  (window as unknown as Record<string, unknown>).mordcry = { engine, scene, camera, quality, fighters, atmo, shot };
+  (window as unknown as Record<string, unknown>).lootingHell = { engine, scene, camera, quality, fighters, atmo, shot };
 }
 
 main().catch((err) => {

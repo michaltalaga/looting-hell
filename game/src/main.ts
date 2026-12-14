@@ -3,7 +3,7 @@ import { KeyValueCampaignStore } from "./infrastructure/storage/keyValueCampaign
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { DomStrategicView } from "./presentation/dom/domStrategicView";
 
-const STORAGE_KEY = "mordcry.campaign";
+const STORAGE_KEY = "looting-hell.campaign";
 const SEED_RANGE = 4_294_967_296;
 
 /** A fixed seed from ?seed=123 makes every roll repeatable (used by the end-to-end tests). */

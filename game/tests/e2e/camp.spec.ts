@@ -29,7 +29,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("a new campaign starts at camp with the starting mob", async ({ page }) => {
-  await expect(page).toHaveTitle(/Mordcry/);
+  await expect(page).toHaveTitle(/Looting Hell/);
   await expect(funds(page)).toContainText("120 gold");
   await expect(page.locator(".roster [data-fighter]")).toHaveCount(6);
   await expect(page.getByText("6 of 8 places")).toBeVisible();
