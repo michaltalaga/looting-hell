@@ -22,7 +22,13 @@ Add `?seed=123` to the URL to make every roll repeatable. The campaign is saved 
 
 ### Deploy to Cloudflare
 
-Same as the prototype below, with the root directory set to `game`. The Worker is named `looting-hell` in `game/wrangler.jsonc`; the name in the Cloudflare dashboard must match it.
+`game/wrangler.jsonc` is the infrastructure as code for the game: the Worker and everything it uses (databases, Durable Objects, storage, routes). Change the infrastructure there, not in the Cloudflare dashboard. To deploy, run this in `game`:
+
+```
+npm run deploy       # builds, then creates or updates the Worker
+```
+
+Wrangler needs a Cloudflare API token in `CLOUDFLARE_API_TOKEN`; on your own machine, `npx wrangler login` works too. In CI, keep the token in a secret of that name. In a Claude Code cloud session, put it in the environment's variables, not in its network secrets. A network secret makes the proxy put the API token on every request to `api.cloudflare.com`. That includes the static-file uploads, which carry their own short-lived token, so they fail with 401.
 
 ## prototypes/scene-test
 
