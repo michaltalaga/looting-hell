@@ -1,9 +1,12 @@
-// Cloudflare Workers static-assets deploy: `npx wrangler deploy` builds the game
-// (the "build" step below) and uploads dist/. Cloudflare's Git builds need no
-// separate build command; the root directory must be game.
+// Infrastructure as code for the game's Cloudflare Worker. `npm run deploy`
+// (wrangler deploy) creates or updates everything described here: it builds the
+// game (the "build" step below) and uploads dist/ as static assets. Add D1
+// databases, Durable Objects, KV, R2 and routes here, never in the dashboard.
 {
   "name": "looting-hell",
+  "account_id": "8a69092c2dc815c05f705ceb02f2e2b5",
   "compatibility_date": "2026-12-01",
+  "send_metrics": false,
   "build": {
     "command": "npm run build"
   },
