@@ -22,18 +22,18 @@ Add `?seed=123` to the URL to make every roll repeatable. The campaign is saved 
 
 ### Deploy to Cloudflare
 
-Every push to `main` deploys the game. Cloudflare Workers Builds checks out the repository and runs `npm run deploy` (that is, `wrangler deploy`) in `game`.
+Every push to `main` deploys the game to https://lootinghell.com. Cloudflare Workers Builds checks out the repository and runs `npm run deploy` (that is, `wrangler deploy`) in `game`.
 
 Two files describe the infrastructure as code:
 
-- `game/wrangler.jsonc` describes the Worker and everything it uses: databases, Durable Objects, storage and routes. Each deploy creates or updates them. Change them there, not in the Cloudflare dashboard.
-- `game/infra/gitDeploy/settings.ts` describes how the Worker gets deployed: the repository, the branch, the folder, the command and the build token. Running the setup again creates whatever is missing and resets the trigger to these settings:
+- `game/wrangler.jsonc` describes the Worker and everything it uses: its domain, databases, Durable Objects, storage and routes. Each deploy creates or updates them. Change them there, not in the Cloudflare dashboard.
+- `game/infra/gitDeploy/settings.ts` describes how the Worker gets deployed: the repository, the branch, the folder, the command and the name of the build token. Running the setup again creates whatever is missing and resets the trigger to these settings:
 
 ```
 CLOUDFLARE_API_TOKEN=... npm run infra:git-deploy
 ```
 
-The setup assumes two things already exist on the account: Cloudflare's GitHub app with access to the repository, and the build token named in the settings. You create a build token once, in the Worker's build settings in the Cloudflare dashboard.
+The setup assumes two things already exist on the account: Cloudflare's GitHub app with access to the repository, and a build token with the name given in the settings. You create a build token once, in the Worker's build settings in the Cloudflare dashboard.
 
 To deploy by hand, run `npm run deploy` in `game` with `CLOUDFLARE_API_TOKEN` set, or after `npx wrangler login`. This doesn't work from a Claude Code cloud session whose Cloudflare token is a network secret. The proxy puts that token on every request to `api.cloudflare.com`, which includes the static-file uploads. Those uploads carry their own short-lived token, so they fail with 401. Push to `main` instead.
 

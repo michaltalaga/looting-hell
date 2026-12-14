@@ -21,6 +21,10 @@ describe("git deploy settings", () => {
     expect(GIT_DEPLOY.compatibilityDate).toBe(config.compatibility_date);
   });
 
+  it("serve the game on its own domain", () => {
+    expect(readWranglerConfig().routes).toContainEqual({ pattern: "lootinghell.com", custom_domain: true });
+  });
+
   it("deploy with the package's deploy script", () => {
     const manifest = JSON.parse(readFileSync(resolve(dirname(WRANGLER_CONFIG), "package.json"), "utf8"));
 

@@ -22,8 +22,8 @@ export interface GitDeploySettings {
   readonly workerName: string;
   readonly compatibilityDate: string;
   readonly repository: RepositorySettings;
-  /** A build token already on the account: Cloudflare deploys with it. */
-  readonly buildTokenUuid: string;
+  /** The name of a build token already on the account: Cloudflare deploys with it. */
+  readonly buildTokenName: string;
   readonly trigger: TriggerSettings;
 }
 
@@ -33,7 +33,7 @@ export const GIT_DEPLOY: GitDeploySettings = {
   workerName: "looting-hell",
   compatibilityDate: "2026-12-01",
   repository: { ownerId: "10220151", ownerName: "michaltalaga", repoId: "1495587425", repoName: "looting-hell" },
-  buildTokenUuid: "c49a42aa-3026-48a7-ae7f-8fe80697abb8",
+  buildTokenName: "looting-hell-deploy",
   trigger: {
     name: "Deploy main",
     branch: "main",

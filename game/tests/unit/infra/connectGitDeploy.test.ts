@@ -13,7 +13,7 @@ const SETTINGS: GitDeploySettings = {
   workerName: "game",
   compatibilityDate: "2026-01-01",
   repository: { ownerId: "1", ownerName: "owner", repoId: "2", repoName: "repo" },
-  buildTokenUuid: "token",
+  buildTokenName: "game-deploy",
   trigger: {
     name: "Deploy main",
     branch: "main",
@@ -43,11 +43,18 @@ function fakeApi(answers: Record<string, unknown>): { api: CloudflareApi; calls:
 }
 
 const CONNECTION = { repo_connection_uuid: "conn" };
+const TOKENS_PATH = "GET /accounts/acc/builds/tokens";
+const BUILD_TOKENS = [
+  { build_token_uuid: "other", build_token_name: "other-deploy" },
+  { build_token_uuid: "token", build_token_name: "game-deploy" },
+];
+const TARGETS = { workerTag: "tag", repoConnectionUuid: "conn", buildTokenUuid: "token" };
 const EXISTING_TRIGGER = { trigger_uuid: "trig", repo_connection: CONNECTION };
 
 describe("connect git deploy", () => {
   it("creates the Worker, the repository connection and the trigger when none exist", async () => {
     const { api, calls } = fakeApi({
+      [TOKENS_PATH]: BUILD_TOKENS,
       "GET /accounts/acc/workers/scripts": [{ id: "other", tag: "o" }],
       "PUT /accounts/acc/workers/scripts/game": { id: "game", tag: "tag" },
       "PUT /accounts/acc/builds/repos/connections": CONNECTION,
@@ -66,7 +73,7 @@ describe("connect git deploy", () => {
       repo_id: "2",
       repo_name: "repo",
     });
-    expect(calls.at(-1)?.body).toEqual(triggerBody(SETTINGS.trigger, "token", "tag", "conn"));
+    expect(calls.at(-1)?.body).toEqual(triggerBody(SETTINGS.trigger, TARGETS));
     expect(lines).toEqual([
       "Worker game created with a placeholder.",
       "Repository owner/repo connected.",
@@ -76,6 +83,7 @@ describe("connect git deploy", () => {
 
   it("uploads a placeholder module so a trigger can attach to the new Worker", async () => {
     const { api, calls } = fakeApi({
+      [TOKENS_PATH]: BUILD_TOKENS,
       "GET /accounts/acc/workers/scripts": [],
       "PUT /accounts/acc/workers/scripts/game": { id: "game", tag: "tag" },
       "PUT /accounts/acc/builds/repos/connections": CONNECTION,
@@ -93,6 +101,7 @@ describe("connect git deploy", () => {
 
   it("keeps an existing Worker and brings its trigger back to the settings", async () => {
     const { api, calls } = fakeApi({
+      [TOKENS_PATH]: BUILD_TOKENS,
       "GET /accounts/acc/workers/scripts": [{ id: "game", tag: "tag" }],
       "PUT /accounts/acc/builds/repos/connections": CONNECTION,
       "GET /accounts/acc/builds/workers/tag/triggers": [EXISTING_TRIGGER],
@@ -104,7 +113,7 @@ describe("connect git deploy", () => {
 
     expect(result.triggerUuid).toBe("trig");
     expect(calls.some((call) => call.method === "PUT" && call.path.endsWith("/scripts/game"))).toBe(false);
-    expect(calls.at(-1)?.body).toEqual(triggerBody(SETTINGS.trigger, "token", "tag", "conn"));
+    expect(calls.at(-1)?.body).toEqual(triggerBody(SETTINGS.trigger, TARGETS));
     expect(lines).toEqual([
       "Worker game exists.",
       "Repository owner/repo connected.",
@@ -112,8 +121,17 @@ describe("connect git deploy", () => {
     ]);
   });
 
+  it("refuses to go on without the named build token", async () => {
+    const { api, calls } = fakeApi({ [TOKENS_PATH]: [BUILD_TOKENS[0]] });
+
+    await expect(connectGitDeploy(api, SETTINGS, () => undefined)).rejects.toThrow(
+      'No build token named "game-deploy". Create it in the Worker\'s build settings in the Cloudflare dashboard.',
+    );
+    expect(calls).toHaveLength(1);
+  });
+
   it("describes the trigger in the API's terms", () => {
-    expect(triggerBody(SETTINGS.trigger, "token", "tag", "conn")).toEqual({
+    expect(triggerBody(SETTINGS.trigger, TARGETS)).toEqual({
       external_script_id: "tag",
       repo_connection_uuid: "conn",
       build_token_uuid: "token",
