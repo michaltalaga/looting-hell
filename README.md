@@ -33,6 +33,10 @@ Two files describe the infrastructure as code:
 CLOUDFLARE_API_TOKEN=... npm run infra:git-deploy
 ```
 
+The workflow `.github/workflows/apply-git-deploy.yml` runs this setup whenever these settings change on `main`, using the `CLOUDFLARE_API_TOKEN` Actions secret. It can also be run by hand from the Actions tab.
+
+The settings include Cloudflare's build watch paths: a push to `main` deploys only if it changes the game itself (`game/`, except its tests, configs used only by tests, and this setup). Pushes that touch only docs, prompts, workflows or prototypes don't deploy.
+
 The setup assumes two things already exist on the account: Cloudflare's GitHub app with access to the repository, and a build token with the name given in the settings. You create a build token once, in the Worker's build settings in the Cloudflare dashboard.
 
 To deploy by hand, run `npm run deploy` in `game` with `CLOUDFLARE_API_TOKEN` set, or after `npx wrangler login`. This doesn't work from a Claude Code cloud session whose Cloudflare token is a network secret. The proxy puts that token on every request to `api.cloudflare.com`, which includes the static-file uploads. Those uploads carry their own short-lived token, so they fail with 401. Push to `main` instead.
