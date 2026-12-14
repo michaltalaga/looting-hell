@@ -33,8 +33,6 @@ Two files describe the infrastructure as code:
 CLOUDFLARE_API_TOKEN=... npm run infra:git-deploy
 ```
 
-The workflow `.github/workflows/apply-git-deploy.yml` runs this setup whenever these settings change on `main`, using the `CLOUDFLARE_API_TOKEN` Actions secret. It can also be run by hand from the Actions tab.
-
 The settings include Cloudflare's build watch paths: a push to `main` deploys only if it changes the game itself (`game/`, except its tests, configs used only by tests, and this setup). Pushes that touch only docs, prompts, workflows or prototypes don't deploy.
 
 The setup assumes two things already exist on the account: Cloudflare's GitHub app with access to the repository, and a build token with the name given in the settings. You create a build token once, in the Worker's build settings in the Cloudflare dashboard.
