@@ -57,6 +57,15 @@ Design for headroom, not just for "it runs". At 60 frames per second a frame has
 
 These techniques belong to the presentation provider, so game code never deals with them. Measure every performance-related change before and after, by CPU and frame time per frame, and record the numbers in the commit message.
 
+## Cloudflare access
+
+A Claude cloud session on the **looting-hell** cloud environment can reach the Cloudflare API directly. The environment adds the token to every request to `api.cloudflare.com`, so any placeholder works as `CLOUDFLARE_API_TOKEN`. For example, apply `game/infra/gitDeploy/settings.ts` with `CLOUDFLARE_API_TOKEN=x npm run infra:git-deploy` in `game/`.
+
+- Don't ask Michal for an API token, don't add Cloudflare secrets to GitHub, and don't route Cloudflare changes through PRs or CI workflows.
+- Change Cloudflare only through the code in the repo (`wrangler.jsonc`, `game/infra/`), never by clicking in the dashboard or with one-off API calls.
+- If `api.cloudflare.com` is blocked, the session is on another environment. Tell Michal it needs the looting-hell environment.
+- The game itself still deploys through Cloudflare Workers Builds on every push to `main`.
+
 ## Existing code
 
 `prototypes/scene-test` is a quick test of looks and performance, written before these rules. Any code taken from it into the game must be refactored to follow them first.
