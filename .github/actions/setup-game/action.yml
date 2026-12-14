@@ -1,0 +1,18 @@
+name: Set up game
+description: Node, npm packages and Playwright's Chromium for game/
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: "22"
+        cache: npm
+        cache-dependency-path: game/package-lock.json
+    - name: Install dependencies
+      shell: bash
+      working-directory: game
+      run: npm ci
+    - name: Install Playwright browser
+      shell: bash
+      working-directory: game
+      run: npx playwright install --with-deps chromium
