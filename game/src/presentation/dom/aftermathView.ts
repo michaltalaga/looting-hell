@@ -22,23 +22,14 @@ function reportPanel(model: AftermathScreenModel): HTMLElement {
     el(
       "div",
       { className: "stack" },
-      ...model.facts.map((fact) =>
-        el("div", { className: "spread" }, el("span", { className: "muted" }, fact.label), el("span", {}, fact.value)),
-      ),
+      ...model.facts.map((fact) => el("div", { className: "spread" }, el("span", { className: "muted" }, fact.label), el("span", {}, fact.value))),
     ),
     model.abilities.length > 0 &&
       el(
         "div",
         { className: "stack" },
         el("h2", { className: "fell" }, "Abilities that took effect"),
-        ...model.abilities.map((ability) =>
-          el(
-            "div",
-            { className: "spread" },
-            el("span", { className: "name" }, ability.name),
-            el("span", { className: "muted small" }, ability.when),
-          ),
-        ),
+        ...model.abilities.map((ability) => el("div", { className: "spread" }, el("span", { className: "name" }, ability.name), el("span", { className: "muted small" }, ability.when))),
       ),
     model.underdog &&
       el(
@@ -71,13 +62,7 @@ function fatesPanel(model: AftermathScreenModel): HTMLElement {
       el(
         "thead",
         {},
-        el(
-          "tr",
-          {},
-          ...["Fighter", "Taken out", "Injury roll", "Experience", "Outcome"].map((label) =>
-            el("th", { attrs: { scope: "col" } }, label),
-          ),
-        ),
+        el("tr", {}, ...["Fighter", "Taken out", "Injury roll", "Experience", "Outcome"].map((label) => el("th", { attrs: { scope: "col" } }, label))),
       ),
       el(
         "tbody",
@@ -91,7 +76,7 @@ function fatesPanel(model: AftermathScreenModel): HTMLElement {
             el("td", {}, row.injury),
             el("td", { className: "right" }, row.experience),
             el("td", { className: `tone-${row.tone}` }, row.result),
-          ),
+          )
         ),
       ),
     ),
@@ -110,14 +95,9 @@ function lootPanel(model: AftermathScreenModel, emit: Emit): HTMLElement {
       el(
         "div",
         { className: "box spread" },
-        el(
-          "div",
-          { className: "stack" },
-          el("span", { className: "name" }, line.name),
-          el("span", { className: "muted small" }, line.detail),
-        ),
+        el("div", { className: "stack" }, el("span", { className: "name" }, line.name), el("span", { className: "muted small" }, line.detail)),
         el("span", { className: "gold" }, line.amount),
-      ),
+      )
     ),
     el(
       "div",

@@ -84,13 +84,11 @@ export const statBonus: RegisteredEffectHandler = {
     const definition = context.stats.find((stat) => stat.id === statId);
     if (!definition) throw new Error(`Unknown stat "${statId}"`);
     const boost = (fighter: DraftFighter): DraftFighter =>
-      only !== undefined && only !== fighter.recruitId
-        ? fighter
-        : {
-            ...fighter,
-            stats: adjustStat(fighter.stats, definition, amount),
-            statChanges: [...fighter.statChanges, { statId, amount, improvementId: context.improvementId }],
-          };
+      only !== undefined && only !== fighter.recruitId ? fighter : {
+        ...fighter,
+        stats: adjustStat(fighter.stats, definition, amount),
+        statChanges: [...fighter.statChanges, { statId, amount, improvementId: context.improvementId }],
+      };
     return { ...draft, fighters: draft.fighters.map(boost) };
   },
 };

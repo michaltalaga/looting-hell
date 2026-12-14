@@ -9,12 +9,7 @@ export function musterView(model: MusterScreenModel, emit: Emit): HTMLElement {
     el(
       "aside",
       { className: "panel side", attrs: { "aria-label": "Choose fighters" } },
-      el(
-        "div",
-        { className: "panel-heading" },
-        el("h1", { className: "fell" }, model.heading),
-        el("span", { className: "gold small" }, model.countLabel),
-      ),
+      el("div", { className: "panel-heading" }, el("h1", { className: "fell" }, model.heading), el("span", { className: "gold small" }, model.countLabel)),
       el("div", { className: "choices" }, ...model.choices.map((choice) => choiceRow(choice, emit))),
       model.applied.length > 0 &&
         el(
@@ -54,7 +49,7 @@ export function musterView(model: MusterScreenModel, emit: Emit): HTMLElement {
               el("span", { className: "muted small" }, ability.source),
             ),
             el("span", { className: "small" }, ability.rule),
-          ),
+          )
         ),
       ),
       el(
@@ -83,12 +78,7 @@ function choiceRow(choice: MusterChoiceModel, emit: Emit): HTMLElement {
     "label",
     { className: "choice", attrs: { "data-fighter": choice.fighterId } },
     input,
-    el(
-      "span",
-      { className: "stack grow" },
-      el("span", { className: "name" }, choice.name),
-      el("span", { className: "muted small" }, choice.detail),
-    ),
+    el("span", { className: "stack grow" }, el("span", { className: "name" }, choice.name), el("span", { className: "muted small" }, choice.detail)),
     choice.note && el("span", { className: "ember small" }, choice.note),
   );
 }
@@ -124,11 +114,7 @@ function tableRow(row: RosterTableRowModel): HTMLElement {
       el(
         "span",
         { className: "gear" },
-        ...row.gear.map((item) =>
-          item.fromHome
-            ? el("span", { className: "badge tone-green" }, `${item.name} · ${item.fromHome}`)
-            : el("span", {}, item.name),
-        ),
+        ...row.gear.map((item) => item.fromHome ? el("span", { className: "badge tone-green" }, `${item.name} · ${item.fromHome}`) : el("span", {}, item.name)),
       ),
     ),
   );

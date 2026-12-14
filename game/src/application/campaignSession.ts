@@ -25,12 +25,7 @@ export class CampaignSession {
   private readonly handlers: CommandHandlers;
   private current: CampaignState;
 
-  constructor(
-    context: CampaignContext,
-    bus: EventBus<SessionEvent>,
-    handlers: CommandHandlers,
-    current: CampaignState,
-  ) {
+  constructor(context: CampaignContext, bus: EventBus<SessionEvent>, handlers: CommandHandlers, current: CampaignState) {
     this.context = context;
     this.bus = bus;
     this.handlers = handlers;

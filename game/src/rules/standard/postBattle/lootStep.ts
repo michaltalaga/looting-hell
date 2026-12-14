@@ -18,11 +18,7 @@ export class LootStep implements PostBattleStep {
     if (!definition) throw new Error(`Unknown loot "${item.lootId}"`);
     if (definition.kind === "currency") {
       const funds = context.hooks.lootValue(item.amount, definition);
-      return this.record(
-        { ...context, funds: context.funds + funds },
-        { lootId: item.lootId, amount: item.amount, funds },
-        funds,
-      );
+      return this.record({ ...context, funds: context.funds + funds }, { lootId: item.lootId, amount: item.amount, funds }, funds);
     }
     const warband = { ...context.warband, stash: stashed(context.warband.stash, item) };
     return this.record({ ...context, warband }, { lootId: item.lootId, amount: item.amount, funds: 0 }, 0);

@@ -5,17 +5,7 @@ import { strategicViewModel } from "../../../src/application/view/strategicViewM
 import type { StrategicViewModel } from "../../../src/application/view/viewModel";
 import type { CampaignState } from "../../../src/domain/model/campaign";
 import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView";
-import {
-  context,
-  fighterNamed,
-  mustered,
-  newCampaign,
-  report,
-  run,
-  updateFighter,
-  withFunds,
-  withLevels,
-} from "../support/fixtures";
+import { context, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
 
 const ctx = context();
 const camp = newCampaign(ctx);
@@ -56,9 +46,7 @@ describe("DOM strategic view: camp", () => {
     expect(testId("funds").textContent).toContain("120 gold");
     expect(testId("camp-screen").querySelectorAll("[data-fighter]")).toHaveLength(6);
     expect(root.querySelector('[data-improvement="gaping-jaw"] .pip-on')).not.toBeNull();
-    expect(root.querySelector('[data-improvement="reliquary"] .next.warn')?.textContent).toBe(
-      "Needs Cauldron Forge, level 2.",
-    );
+    expect(root.querySelector('[data-improvement="reliquary"] .next.warn')?.textContent).toBe("Needs Cauldron Forge, level 2.");
     expect(testId("ledger-total").textContent).toBe("120");
     expect(root.querySelector('[aria-current="step"]')?.textContent).toBe("Camp");
     expect(root.querySelector(".app")?.getAttribute("aria-busy")).toBe("false");
@@ -128,10 +116,7 @@ describe("DOM strategic view: muster", () => {
   });
 
   it("marks unfit fighters and shows a busy screen", () => {
-    const state = mustered(
-      ctx,
-      updateFighter(camp, meg.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }),
-    );
+    const state = mustered(ctx, updateFighter(camp, meg.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }));
     view.render(modelOf(state, { busy: true }));
     const checkbox = root.querySelector<HTMLInputElement>(`[data-fighter="${meg.id}"] input`);
     expect(checkbox?.disabled).toBe(true);

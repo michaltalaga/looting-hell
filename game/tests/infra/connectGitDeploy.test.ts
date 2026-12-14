@@ -1,13 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { CloudflareApi, HttpMethod } from "../../infra/cloudflare/cloudflareApi.ts";
-import {
-  connectGitDeploy,
-  MissingBuildTokenError,
-  PLACEHOLDER_MODULE,
-  PLACEHOLDER_MODULE_NAME,
-  triggerBody,
-} from "../../infra/cloudflare/connectGitDeploy.ts";
+import { connectGitDeploy, MissingBuildTokenError, PLACEHOLDER_MODULE, PLACEHOLDER_MODULE_NAME, triggerBody } from "../../infra/cloudflare/connectGitDeploy.ts";
 import type { GitDeploySettings } from "../../infra/cloudflare/settings.ts";
 
 const SETTINGS: GitDeploySettings = {

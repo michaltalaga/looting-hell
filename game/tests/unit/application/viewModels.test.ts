@@ -11,18 +11,7 @@ import type { AftermathRecord } from "../../../src/domain/model/aftermath";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
 import { HELLMOUTH_CAMP } from "../../../src/themes/lootingHell/home";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import {
-  context,
-  fighterNamed,
-  inPhase,
-  mustered,
-  newCampaign,
-  report,
-  run,
-  updateFighter,
-  withFunds,
-  withLevels,
-} from "../support/fixtures";
+import { context, fighterNamed, inPhase, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
 
 const ctx = context();
 const camp = newCampaign(ctx);
@@ -94,9 +83,7 @@ describe("header", () => {
     const fought = run(mustered(ctx, camp), { type: "recordBattle", report: report(mustered(ctx, camp)) }, ctx);
     expect(headerModel(fought, ctx).fundsNote).toBe("+0 from this battle");
     expect(headerModel({ ...fought, lastAftermath: null }, ctx).fundsNote).toBe("+0 from this battle");
-    expect(headerModel({ ...camp, warband: { ...camp.warband, fighters: [meg], battlesPlayed: 1 } }, ctx).summary).toBe(
-      "1 fighter · 1 battle played",
-    );
+    expect(headerModel({ ...camp, warband: { ...camp.warband, fighters: [meg], battlesPlayed: 1 } }, ctx).summary).toBe("1 fighter · 1 battle played");
   });
 });
 
@@ -130,11 +117,7 @@ describe("camp screen", () => {
       reason: "Not enough gold: it costs 60 and you have 35.",
     });
     expect(card(poor, "gaping-jaw").action).toMatchObject({ label: "Build · 40 gold", enabled: false });
-    const full = run(
-      run(withFunds(camp, 500), { type: "hire", recruitId: "rioter" }, ctx),
-      { type: "hire", recruitId: "rioter" },
-      ctx,
-    );
+    const full = run(run(withFunds(camp, 500), { type: "hire", recruitId: "rioter" }, ctx), { type: "hire", recruitId: "rioter" }, ctx);
     expect(campModel(full, ctx).hires[0]).toMatchObject({
       enabled: false,
       reason: "No free places: the warband holds 8.",
@@ -225,8 +208,7 @@ describe("camp screen", () => {
     const stashed = { ...camp, warband: { ...camp.warband, stash: [{ lootId: "gilded-lead-cloak", amount: 2 }] } };
     expect(campModel(stashed, ctx).stash).toEqual([{ name: "Gilded lead cloak", amount: "×2" }]);
     const sick = camp.warband.fighters.reduce(
-      (state, f) =>
-        updateFighter(state, f.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }),
+      (state, f) => updateFighter(state, f.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }),
       camp,
     );
     expect(campModel(sick, ctx).toMuster).toMatchObject({ enabled: false, reason: "Nobody is fit to fight." });
@@ -296,10 +278,7 @@ describe("muster screen", () => {
   });
 
   it("blocks fighting while busy or with nobody chosen, and marks the unfit", () => {
-    const state = mustered(
-      ctx,
-      updateFighter(camp, meg.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }),
-    );
+    const state = mustered(ctx, updateFighter(camp, meg.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }));
     expect(musterModel(state, ctx, true)).toMatchObject({
       fight: { enabled: false, reason: "The battle is under way." },
       back: { enabled: false },

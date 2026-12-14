@@ -62,9 +62,7 @@ describe("composition root", () => {
   });
 
   it("refuses a broken theme or one without warbands", () => {
-    expect(() => composeGame(host({ theme: { ...DIVINE, abilities: [] } }))).toThrow(
-      /broken:\n.*unknown ability "ward"/,
-    );
+    expect(() => composeGame(host({ theme: { ...DIVINE, abilities: [] } }))).toThrow(/broken:\n.*unknown ability "ward"/);
     expect(() => composeGame(host({ theme: { ...DIVINE, warbandTypes: [] } }))).toThrow(/no warband types/);
   });
 });

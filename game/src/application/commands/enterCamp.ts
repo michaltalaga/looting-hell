@@ -20,10 +20,7 @@ export const enterCamp: CommandHandler<Extract<Command, { type: "enterCamp" }>> 
     dueFor,
   });
   const opened = openLedger(state.funds);
-  const ledger =
-    settlement.paid > 0
-      ? addLedgerEntry(opened, { kind: "upkeep", subjectId: null, amount: -settlement.paid })
-      : opened;
+  const ledger = settlement.paid > 0 ? addLedgerEntry(opened, { kind: "upkeep", subjectId: null, amount: -settlement.paid }) : opened;
   const lowered: DomainEvent[] = settlement.lowered.map((improvementId) => ({
     type: "improvementLowered",
     improvementId,

@@ -47,10 +47,7 @@ export class UnderdogStep implements PostBattleStep {
 
   private ratingGap(context: PostBattleContext): number {
     const own = context.report.participants.find((p) => p.warbandId === context.warband.id);
-    const strongestRival = Math.max(
-      0,
-      ...context.report.participants.filter((p) => p.warbandId !== context.warband.id).map((p) => p.rating),
-    );
+    const strongestRival = Math.max(0, ...context.report.participants.filter((p) => p.warbandId !== context.warband.id).map((p) => p.rating));
     return own ? strongestRival - own.rating : 0;
   }
 

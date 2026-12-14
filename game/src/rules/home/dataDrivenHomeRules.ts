@@ -61,10 +61,7 @@ export class DataDrivenHomeRules implements HomeRules {
   }
 
   upkeep(home: HomeState): number {
-    return this.home.improvements.reduce(
-      (total, improvement) => total + this.improvementUpkeep(home, improvement.id),
-      0,
-    );
+    return this.home.improvements.reduce((total, improvement) => total + this.improvementUpkeep(home, improvement.id), 0);
   }
 
   activeEffects(home: HomeState): readonly SourcedEffect[] {
@@ -72,7 +69,7 @@ export class DataDrivenHomeRules implements HomeRules {
       (this.currentLevel(home, improvement.id)?.effects ?? []).map((effect) => ({
         effect,
         improvementId: improvement.id,
-      })),
+      }))
     );
   }
 
@@ -109,9 +106,7 @@ export class DataDrivenHomeRules implements HomeRules {
   private exclusiveConflicts(home: HomeState, definition: ImprovementDefinition): Refusal[] {
     const group = definition.exclusiveGroup;
     if (!group) return [];
-    const rival = this.home.improvements.find(
-      (other) => other.id !== definition.id && other.exclusiveGroup === group && this.level(home, other.id) > 0,
-    );
+    const rival = this.home.improvements.find((other) => other.id !== definition.id && other.exclusiveGroup === group && this.level(home, other.id) > 0);
     return rival ? [{ code: "exclusive", groupId: group, takenBy: rival.id }] : [];
   }
 
@@ -123,9 +118,6 @@ export class DataDrivenHomeRules implements HomeRules {
   }
 
   private capacityUsed(home: HomeState): number {
-    return this.home.improvements.reduce(
-      (used, improvement) => used + this.level(home, improvement.id) * (improvement.capacityCost ?? 0),
-      0,
-    );
+    return this.home.improvements.reduce((used, improvement) => used + this.level(home, improvement.id) * (improvement.capacityCost ?? 0), 0);
   }
 }

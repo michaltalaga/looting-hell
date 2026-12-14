@@ -2,14 +2,7 @@ import type { Params } from "../../domain/model/abilities";
 import type { ImprovementEffect, SourcedEffect } from "../../domain/model/home";
 import type { LootDefinition } from "../../domain/model/loot";
 import type { RecruitType } from "../../domain/model/warband";
-import type {
-  EffectCategory,
-  EffectEngine,
-  EffectHandler,
-  EffectHooks,
-  MusterContext,
-  MusterDraft,
-} from "../../domain/rules/effects";
+import type { EffectCategory, EffectEngine, EffectHandler, EffectHooks, MusterContext, MusterDraft } from "../../domain/rules/effects";
 import type { ParamSpec } from "./params";
 import { paramProblems } from "./params";
 
@@ -46,13 +39,11 @@ export class EffectRegistry implements EffectEngine {
   }
 
   hooksFor(effects: readonly SourcedEffect[]): EffectHooks {
-    return new FoldedHooks(
-      effects.map(({ effect, improvementId }) => ({
-        handler: this.handler(effect.kind),
-        params: effect.params,
-        improvementId,
-      })),
-    );
+    return new FoldedHooks(effects.map(({ effect, improvementId }) => ({
+      handler: this.handler(effect.kind),
+      params: effect.params,
+      improvementId,
+    })));
   }
 
   private handler(kind: string): RegisteredEffectHandler {
@@ -87,10 +78,7 @@ class FoldedHooks implements EffectHooks {
   }
 
   muster(draft: MusterDraft, context: MusterContext): MusterDraft {
-    return this.fold(
-      draft,
-      (b, value) => b.handler.muster?.(b.params, value, { ...context, improvementId: b.improvementId }) ?? value,
-    );
+    return this.fold(draft, (b, value) => b.handler.muster?.(b.params, value, { ...context, improvementId: b.improvementId }) ?? value);
   }
 
   private fold<T>(initial: T, step: (bound: BoundEffect, value: T) => T): T {

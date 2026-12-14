@@ -6,22 +6,7 @@ import { defaultSelection, fighterCapacity, healCost, hireCost, previewMuster } 
 import { reportProblem } from "../../../src/application/reportCheck";
 import { warbandTypeOf } from "../../../src/application/campaignContext";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
-import {
-  ScriptedRandom,
-  attempt,
-  context,
-  d100,
-  fighterNamed,
-  inPhase,
-  mustered,
-  newCampaign,
-  refusalOf,
-  report,
-  run,
-  updateFighter,
-  withFunds,
-  withLevels,
-} from "../support/fixtures";
+import { ScriptedRandom, attempt, context, d100, fighterNamed, inPhase, mustered, newCampaign, refusalOf, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
 
 const ctx = context();
 const camp = newCampaign(ctx);
@@ -64,9 +49,7 @@ describe("hire", () => {
   });
 
   it("refuses the wrong phase, a leader, a full roster and short funds", () => {
-    expect(refusalOf(attempt(inPhase(camp, "muster"), { type: "hire", recruitId: "rioter" }, ctx)).code).toBe(
-      "wrongPhase",
-    );
+    expect(refusalOf(attempt(inPhase(camp, "muster"), { type: "hire", recruitId: "rioter" }, ctx)).code).toBe("wrongPhase");
     expect(refusalOf(attempt(camp, { type: "hire", recruitId: "leader" }, ctx))).toEqual({
       code: "notHireable",
       recruitId: "leader",
@@ -77,11 +60,7 @@ describe("hire", () => {
       cost: 30,
       balance: 10,
     });
-    const full = run(
-      run(withFunds(camp, 1000), { type: "hire", recruitId: "rioter" }, ctx),
-      { type: "hire", recruitId: "rioter" },
-      ctx,
-    );
+    const full = run(run(withFunds(camp, 1000), { type: "hire", recruitId: "rioter" }, ctx), { type: "hire", recruitId: "rioter" }, ctx);
     expect(refusalOf(attempt(full, { type: "hire", recruitId: "rioter" }, ctx))).toEqual({
       code: "rosterFull",
       capacity: 8,
@@ -101,22 +80,16 @@ describe("heal", () => {
   });
 
   it("charges less with a surgeon", () => {
-    expect(run(withLevels(hurt, { "bonesetters-tent": 1 }), { type: "heal", fighterId: meg.id }, ctx).funds).toBe(
-      120 - 12,
-    );
+    expect(run(withLevels(hurt, { "bonesetters-tent": 1 }), { type: "heal", fighterId: meg.id }, ctx).funds).toBe(120 - 12);
   });
 
   it("refuses the wrong phase, an unknown or healthy fighter, an unhealable injury and short funds", () => {
-    expect(refusalOf(attempt(inPhase(hurt, "muster"), { type: "heal", fighterId: meg.id }, ctx)).code).toBe(
-      "wrongPhase",
-    );
+    expect(refusalOf(attempt(inPhase(hurt, "muster"), { type: "heal", fighterId: meg.id }, ctx)).code).toBe("wrongPhase");
     expect(refusalOf(attempt(hurt, { type: "heal", fighterId: "ghost" }, ctx)).code).toBe("unknownFighter");
     expect(refusalOf(attempt(camp, { type: "heal", fighterId: meg.id }, ctx)).code).toBe("notRecovering");
     const cursed = updateFighter(camp, meg.id, { condition: { ...recovering, injuryId: "curse" } });
     expect(refusalOf(attempt(cursed, { type: "heal", fighterId: meg.id }, ctx)).code).toBe("notHealable");
-    expect(refusalOf(attempt(withFunds(hurt, 5), { type: "heal", fighterId: meg.id }, ctx)).code).toBe(
-      "insufficientFunds",
-    );
+    expect(refusalOf(attempt(withFunds(hurt, 5), { type: "heal", fighterId: meg.id }, ctx)).code).toBe("insufficientFunds");
   });
 });
 
@@ -131,18 +104,10 @@ describe("raise", () => {
   });
 
   it("refuses the wrong phase, the home's own refusals and short funds", () => {
-    expect(
-      refusalOf(attempt(inPhase(camp, "aftermath"), { type: "raise", improvementId: "gaping-jaw" }, ctx)).code,
-    ).toBe("wrongPhase");
+    expect(refusalOf(attempt(inPhase(camp, "aftermath"), { type: "raise", improvementId: "gaping-jaw" }, ctx)).code).toBe("wrongPhase");
     expect(refusalOf(attempt(camp, { type: "raise", improvementId: "reliquary" }, ctx)).code).toBe("prerequisite");
-    expect(
-      refusalOf(
-        attempt(withLevels(camp, { "bell-of-alarms": 2 }), { type: "raise", improvementId: "bell-of-alarms" }, ctx),
-      ).code,
-    ).toBe("maxLevel");
-    expect(refusalOf(attempt(withFunds(camp, 0), { type: "raise", improvementId: "gaping-jaw" }, ctx)).code).toBe(
-      "insufficientFunds",
-    );
+    expect(refusalOf(attempt(withLevels(camp, { "bell-of-alarms": 2 }), { type: "raise", improvementId: "bell-of-alarms" }, ctx)).code).toBe("maxLevel");
+    expect(refusalOf(attempt(withFunds(camp, 0), { type: "raise", improvementId: "gaping-jaw" }, ctx)).code).toBe("insufficientFunds");
   });
 
   it("refuses when the home offers no next level without saying why", () => {
@@ -174,9 +139,7 @@ describe("goTo", () => {
       expected: "muster",
       actual: "camp",
     });
-    expect(refusalOf(attempt(inPhase(camp, "aftermath"), { type: "goTo", phase: "muster" }, ctx)).code).toBe(
-      "wrongPhase",
-    );
+    expect(refusalOf(attempt(inPhase(camp, "aftermath"), { type: "goTo", phase: "muster" }, ctx)).code).toBe("wrongPhase");
   });
 });
 
@@ -193,14 +156,8 @@ describe("toggleMuster", () => {
 
   it("refuses the wrong phase, unknown or recovering fighters, and a full muster", () => {
     expect(refusalOf(attempt(camp, { type: "toggleMuster", fighterId: meg.id }, ctx)).code).toBe("wrongPhase");
-    expect(refusalOf(attempt(mustering, { type: "toggleMuster", fighterId: "ghost" }, ctx)).code).toBe(
-      "unknownFighter",
-    );
-    const hurt = run(
-      updateFighter(mustering, meg.id, { condition: recovering }),
-      { type: "toggleMuster", fighterId: meg.id },
-      ctx,
-    );
+    expect(refusalOf(attempt(mustering, { type: "toggleMuster", fighterId: "ghost" }, ctx)).code).toBe("unknownFighter");
+    const hurt = run(updateFighter(mustering, meg.id, { condition: recovering }), { type: "toggleMuster", fighterId: meg.id }, ctx);
     expect(refusalOf(attempt(hurt, { type: "toggleMuster", fighterId: meg.id }, ctx)).code).toBe("notEligible");
     const crowd = { ...mustering, musterSelection: ["a", "b", "c", "d", "e", "f", "g"] };
     expect(refusalOf(attempt(crowd, { type: "toggleMuster", fighterId: meg.id }, ctx))).toEqual({
@@ -258,9 +215,7 @@ describe("recordBattle", () => {
     const record = reportProblem(alone, mustering.warband, ctx.theme);
     expect(record).toBe('unknown fighter "unnamed"');
     const solo = { ...lost, participants: lost.participants.slice(0, 1) };
-    expect(run(mustering, { type: "recordBattle", report: solo }, ctx).lastAftermath?.opponentName).toBe(
-      "an unknown warband",
-    );
+    expect(run(mustering, { type: "recordBattle", report: solo }, ctx).lastAftermath?.opponentName).toBe("an unknown warband");
   });
 
   it("refuses the wrong phase and a broken report", () => {
@@ -275,9 +230,7 @@ describe("recordBattle", () => {
 
 describe("report check", () => {
   it("refuses unknown loot", () => {
-    expect(reportProblem(report(camp, { loot: [{ lootId: "soul", amount: 1 }] }), camp.warband, ctx.theme)).toBe(
-      'unknown loot "soul"',
-    );
+    expect(reportProblem(report(camp, { loot: [{ lootId: "soul", amount: 1 }] }), camp.warband, ctx.theme)).toBe('unknown loot "soul"');
     expect(reportProblem(report(camp), camp.warband, ctx.theme)).toBeNull();
   });
 });

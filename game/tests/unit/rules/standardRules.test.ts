@@ -79,12 +79,8 @@ describe("healing and rating", () => {
 
   it("prices healing from the injury", () => {
     expect(healing.baseCost(meg)).toBeNull();
-    expect(
-      healing.baseCost({ ...meg, condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }),
-    ).toBe(16);
-    expect(
-      healing.baseCost({ ...meg, condition: { kind: "recovering", injuryId: "lost-eye", battlesToMiss: 1 } }),
-    ).toBeNull();
+    expect(healing.baseCost({ ...meg, condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } })).toBe(16);
+    expect(healing.baseCost({ ...meg, condition: { kind: "recovering", injuryId: "lost-eye", battlesToMiss: 1 } })).toBeNull();
   });
 
   it("rates a warband by fighters and experience", () => {
@@ -100,9 +96,7 @@ describe("standard muster", () => {
   it("lets only ready fighters fight, up to the limit", () => {
     expect(muster.maxFighters).toBe(MAX_FIGHTERS_IN_BATTLE);
     expect(muster.isEligible(trui)).toBe(true);
-    expect(muster.isEligible({ ...trui, condition: { kind: "recovering", injuryId: "x", battlesToMiss: 1 } })).toBe(
-      false,
-    );
+    expect(muster.isEligible({ ...trui, condition: { kind: "recovering", injuryId: "x", battlesToMiss: 1 } })).toBe(false);
   });
 
   it("drafts the chosen fighters with abilities from the warband, the fighter and their gear", () => {
@@ -110,12 +104,7 @@ describe("standard muster", () => {
     const sick = updateFighter({ ...state, warband }, fighterNamed(state, "Mad Meg").id, {
       condition: { kind: "recovering", injuryId: "x", battlesToMiss: 1 },
     }).warband;
-    const draft = muster.draft(
-      sick,
-      [trui.id, ringer.id, fighterNamed(state, "Mad Meg").id],
-      MAD_MEGS_MOB,
-      LOOTING_HELL.equipment,
-    );
+    const draft = muster.draft(sick, [trui.id, ringer.id, fighterNamed(state, "Mad Meg").id], MAD_MEGS_MOB, LOOTING_HELL.equipment);
     expect(draft.fighters.map((f) => f.id)).toEqual([trui.id, ringer.id]);
     expect(draft.fighters[0]?.equipment).toEqual([{ equipmentId: "ladle", fromImprovementId: null }]);
     expect(draft.abilities.map((a) => `${a.reference.id}/${a.source.kind}`)).toEqual([

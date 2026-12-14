@@ -9,7 +9,7 @@
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc",
     "lint": "oxlint --no-error-on-unmatched-pattern",
-    "format": "prettier --write . && oxlint --fix",
+    "format": "dprint fmt && oxlint --fix",
     "preview": "vite preview",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -20,16 +20,21 @@
     "prepare": "cd .. && husky game/.husky"
   },
   "devDependencies": {
+    "@dprint/json": "0.28.3",
+    "@dprint/markdown": "0.31.1",
+    "@dprint/typescript": "0.104.2",
     "@playwright/test": "1.66.0",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^5.1.2",
+    "dprint": "0.67.1",
+    "dprint-plugin-malva": "0.16.2",
+    "dprint-plugin-markup": "0.28.0",
     "husky": "^9.1.7",
     "jsdom": "^31.3.0",
     "jsonc-parser": "^3.3.1",
     "lint-staged": "^17.7.0",
     "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "prettier": "3.10.3",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2",
@@ -38,7 +43,7 @@
   "lint-staged": {
     "*": [
       "oxlint --fix --no-error-on-unmatched-pattern",
-      "prettier --write --ignore-unknown"
+      "dprint fmt --allow-no-files"
     ]
   }
 }

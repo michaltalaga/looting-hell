@@ -49,12 +49,7 @@ export function composeGame(host: HostServices): Game {
   const startNewCampaign = () => createCampaign(context, warbandType.id);
   const saved = host.store.load();
   const bus = new SimpleEventBus<SessionEvent>();
-  const session = new CampaignSession(
-    context,
-    bus,
-    STANDARD_COMMAND_HANDLERS,
-    saved && saved.themeId === theme.id ? saved : startNewCampaign(),
-  );
+  const session = new CampaignSession(context, bus, STANDARD_COMMAND_HANDLERS, saved && saved.themeId === theme.id ? saved : startNewCampaign());
   const controller = new StrategicController({
     session,
     context,

@@ -7,9 +7,6 @@ export const RATING_PER_EXPERIENCE = 1;
 /** Rating grows with the number of fighters and their experience. */
 export class ExperienceRating implements WarbandRating {
   rate(fighters: readonly Fighter[]): number {
-    return fighters.reduce(
-      (total, fighter) => total + RATING_PER_FIGHTER + fighter.experience * RATING_PER_EXPERIENCE,
-      0,
-    );
+    return fighters.reduce((total, fighter) => total + RATING_PER_FIGHTER + fighter.experience * RATING_PER_EXPERIENCE, 0);
   }
 }

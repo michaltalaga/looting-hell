@@ -13,11 +13,7 @@ export interface ElementOptions {
 }
 
 /** Creates an element with a class, attributes, a click or change handler and children. */
-export function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  options: ElementOptions = {},
-  ...children: Child[]
-): HTMLElementTagNameMap[K] {
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, options: ElementOptions = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
   if (options.className) element.className = options.className;
   for (const [name, value] of Object.entries(options.attrs ?? {})) element.setAttribute(name, value);

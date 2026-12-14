@@ -14,8 +14,6 @@ export const toggleMuster: CommandHandler<Extract<Command, { type: "toggleMuster
   }
   const max = context.ruleset.muster.maxFighters;
   if (!selected && state.musterSelection.length >= max) return refused({ code: "musterFull", max });
-  const selection = selected
-    ? state.musterSelection.filter((id) => id !== fighter.id)
-    : [...state.musterSelection, fighter.id];
+  const selection = selected ? state.musterSelection.filter((id) => id !== fighter.id) : [...state.musterSelection, fighter.id];
   return accepted({ ...state, musterSelection: selection }, { type: "musterChanged", selection });
 };

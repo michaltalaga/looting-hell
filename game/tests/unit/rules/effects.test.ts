@@ -117,7 +117,7 @@ describe("effect handlers", () => {
     expect(() =>
       registry
         .hooksFor([effect("statBonus", { statId: "luck", amount: 1 })])
-        .muster(draft(), { stats: STANDARD_STATS }),
+        .muster(draft(), { stats: STANDARD_STATS })
     ).toThrow(/Unknown stat/);
   });
 

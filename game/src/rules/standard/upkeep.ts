@@ -1,12 +1,6 @@
 import type { HomeState } from "../../domain/model/home";
 import type { HomeRules } from "../../domain/rules/homeRules";
-import type {
-  ArrearsContext,
-  ArrearsRule,
-  ArrearsSettlement,
-  UpkeepContext,
-  UpkeepPolicy,
-} from "../../domain/rules/ruleset";
+import type { ArrearsContext, ArrearsRule, ArrearsSettlement, UpkeepContext, UpkeepPolicy } from "../../domain/rules/ruleset";
 
 /**
  * Upkeep is charged for each battle played, not for each real day, so a player who

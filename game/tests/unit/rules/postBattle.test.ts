@@ -7,17 +7,7 @@ import { RecoveryStep } from "../../../src/rules/standard/postBattle/recoverySte
 import { STANDARD_UNDERDOG, UnderdogStep } from "../../../src/rules/standard/postBattle/underdogStep";
 import { INJURY_TABLE } from "../../../src/rules/standard/injuries";
 import { ADVANCEABLE_STATS, STANDARD_STATS } from "../../../src/rules/standard/stats";
-import {
-  ScriptedRandom,
-  context,
-  d100,
-  fighterNamed,
-  newCampaign,
-  report,
-  stepContext,
-  updateFighter,
-  withLevels,
-} from "../support/fixtures";
+import { ScriptedRandom, context, d100, fighterNamed, newCampaign, report, stepContext, updateFighter, withLevels } from "../support/fixtures";
 
 const ctx = context();
 const base = newCampaign(ctx);
@@ -49,15 +39,7 @@ describe("recovery step", () => {
 
 describe("injury step", () => {
   const step = new InjuryStep(INJURY_TABLE, STANDARD_STATS);
-  const injure = (roll: number) =>
-    step.apply(
-      stepContext(
-        ctx,
-        base,
-        report(base, { fighters: [meg.id, trui.id], takenOut: [meg.id] }),
-        new ScriptedRandom([d100(roll)]),
-      ),
-    );
+  const injure = (roll: number) => step.apply(stepContext(ctx, base, report(base, { fighters: [meg.id, trui.id], takenOut: [meg.id] }), new ScriptedRandom([d100(roll)])));
 
   it("removes a fighter who dies", () => {
     const result = injure(5);
@@ -90,13 +72,8 @@ describe("injury step", () => {
   it("ignores fighters it does not know and refuses injuries to unknown stats", () => {
     const ghost = report(base, { fighters: ["ghost"], takenOut: ["ghost"] });
     expect(step.apply(stepContext(ctx, base, ghost)).warband).toEqual(base.warband);
-    const broken = new InjuryStep(
-      [{ upTo: 100, injury: { id: "x", name: "X", outcome: { kind: "lasting", statId: "luck", amount: -1 } } }],
-      STANDARD_STATS,
-    );
-    expect(() =>
-      broken.apply(stepContext(ctx, base, report(base, { fighters: [meg.id], takenOut: [meg.id] }))),
-    ).toThrow(/unknown stat/);
+    const broken = new InjuryStep([{ upTo: 100, injury: { id: "x", name: "X", outcome: { kind: "lasting", statId: "luck", amount: -1 } } }], STANDARD_STATS);
+    expect(() => broken.apply(stepContext(ctx, base, report(base, { fighters: [meg.id], takenOut: [meg.id] })))).toThrow(/unknown stat/);
   });
 });
 
@@ -159,9 +136,7 @@ describe("advancement step", () => {
 
   it("raises a stat for each threshold crossed", () => {
     const state = updateFighter(base, meg.id, { experience: 5 });
-    const result = step.apply(
-      stepContext(ctx, state, report(state, { fighters: [meg.id] }), new ScriptedRandom([0, 0.3])),
-    );
+    const result = step.apply(stepContext(ctx, state, report(state, { fighters: [meg.id] }), new ScriptedRandom([0, 0.3])));
     const advanced = result.warband.fighters.find((f) => f.id === meg.id);
     expect(advanced?.advances).toBe(2);
     expect(advanced?.stats["move"]).toBe((meg.stats["move"] ?? 0) + 1);
@@ -220,8 +195,6 @@ describe("loot step", () => {
     const battle = report(base, { loot: [{ lootId: "mammons-gold", amount: 5 }] });
     const theirs = { ...battle, loot: battle.loot.map((l) => ({ ...l, warbandId: "rival" })) };
     expect(step.apply(stepContext(ctx, base, theirs)).funds).toBe(base.funds);
-    expect(() => step.apply(stepContext(ctx, base, report(base, { loot: [{ lootId: "soul", amount: 1 }] })))).toThrow(
-      /Unknown loot/,
-    );
+    expect(() => step.apply(stepContext(ctx, base, report(base, { loot: [{ lootId: "soul", amount: 1 }] })))).toThrow(/Unknown loot/);
   });
 });

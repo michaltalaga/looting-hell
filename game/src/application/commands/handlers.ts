@@ -22,12 +22,7 @@ export const STANDARD_COMMAND_HANDLERS: CommandHandlers = {
   enterCamp,
 };
 
-export function handle(
-  handlers: CommandHandlers,
-  state: CampaignState,
-  command: Command,
-  context: CampaignContext,
-): Outcome {
+export function handle(handlers: CommandHandlers, state: CampaignState, command: Command, context: CampaignContext): Outcome {
   const handler = handlers[command.type] as CommandHandler<Command>;
   return handler(state, command, context);
 }

@@ -41,10 +41,7 @@ export function d100(roll: number): number {
   return (roll - 0.5) / 100;
 }
 
-export function context(
-  theme: Theme = LOOTING_HELL,
-  random: RandomSource = new SeededRandom(DEFAULT_SEED),
-): CampaignContext {
+export function context(theme: Theme = LOOTING_HELL, random: RandomSource = new SeededRandom(DEFAULT_SEED)): CampaignContext {
   return campaignContext(theme, random);
 }
 
@@ -152,12 +149,7 @@ export function sessionFor(ctx: CampaignContext, state: CampaignState = newCampa
 }
 
 /** The context a post-battle step receives, with an empty aftermath for each fighter who fought. */
-export function stepContext(
-  ctx: CampaignContext,
-  state: CampaignState,
-  battle: BattleReport,
-  random: RandomSource = ctx.random,
-): PostBattleContext {
+export function stepContext(ctx: CampaignContext, state: CampaignState, battle: BattleReport, random: RandomSource = ctx.random): PostBattleContext {
   const own = battle.fighters.filter((result) => result.warbandId === state.warband.id);
   return {
     report: battle,

@@ -63,8 +63,7 @@ describe("fetch Cloudflare API", () => {
 
     await assert.rejects(
       createFetchCloudflareApi(fetch, "secret", BASE).json("GET", "/things"),
-      (error) =>
-        error instanceof CloudflareApiError && error.reasons.map((reason) => reason.code).join() === "10000,7003",
+      (error) => error instanceof CloudflareApiError && error.reasons.map((reason) => reason.code).join() === "10000,7003",
     );
   });
 

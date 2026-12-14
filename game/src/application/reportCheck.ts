@@ -7,9 +7,7 @@ export function reportProblem(report: BattleReport, warband: Warband, theme: The
   if (!report.participants.some((participant) => participant.warbandId === warband.id)) {
     return "the warband did not take part";
   }
-  const unknownFighter = report.fighters.find(
-    (result) => result.warbandId === warband.id && !warband.fighters.some((f) => f.id === result.fighterId),
-  );
+  const unknownFighter = report.fighters.find((result) => result.warbandId === warband.id && !warband.fighters.some((f) => f.id === result.fighterId));
   if (unknownFighter) return `unknown fighter "${unknownFighter.fighterId}"`;
   const unknownLoot = report.loot
     .flatMap((carried) => carried.items)

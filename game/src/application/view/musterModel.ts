@@ -29,12 +29,11 @@ export function musterModel(state: CampaignState, context: CampaignContext, busy
       label: "Seal the roster and fight",
       intent: { type: "fight" },
       enabled: selected > 0 && !busy,
-      reason:
-        selected > 0
-          ? busy
-            ? "The battle is under way."
-            : null
-          : describeRefusal({ code: "emptyMuster" }, state, context),
+      reason: selected > 0
+        ? busy
+          ? "The battle is under way."
+          : null
+        : describeRefusal({ code: "emptyMuster" }, state, context),
     },
     back: {
       label: `Back to ${context.theme.skin.phaseNames.camp.toLowerCase()}`,
@@ -56,10 +55,7 @@ function choice(fighter: Fighter, state: CampaignState, context: CampaignContext
     detail: recruit?.name ?? fighter.recruitId,
     checked,
     enabled: checked || (eligible && room),
-    note:
-      fighter.condition.kind === "recovering"
-        ? `Misses ${plural(fighter.condition.battlesToMiss, "battle", "battles")}`
-        : null,
+    note: fighter.condition.kind === "recovering" ? `Misses ${plural(fighter.condition.battlesToMiss, "battle", "battles")}` : null,
     intent: { type: "toggleMuster", fighterId: fighter.id },
   };
 }
@@ -84,19 +80,9 @@ function appliedFromHome(draft: MusterDraft, state: CampaignState, context: Camp
   const gear = draft.fighters.flatMap((fighter) =>
     fighter.equipment
       .filter((item) => item.fromImprovementId)
-      .map(
-        (item) =>
-          `${improvementName(context, item.fromImprovementId ?? "")}: ${(
-            context.theme.equipment.find((e) => e.id === item.equipmentId)?.name ?? item.equipmentId
-          ).toLowerCase()} for ${fighter.name}`,
-      ),
+      .map((item) => `${improvementName(context, item.fromImprovementId ?? "")}: ${(context.theme.equipment.find((e) => e.id === item.equipmentId)?.name ?? item.equipmentId).toLowerCase()} for ${fighter.name}`)
   );
-  const stats = draft.fighters.flatMap((fighter) =>
-    fighter.statChanges.map(
-      (change) =>
-        `${improvementName(context, change.improvementId)}: ${change.amount > 0 ? "+" : ""}${change.amount} ${statLabel(context, change.statId)} for ${fighter.name}`,
-    ),
-  );
+  const stats = draft.fighters.flatMap((fighter) => fighter.statChanges.map((change) => `${improvementName(context, change.improvementId)}: ${change.amount > 0 ? "+" : ""}${change.amount} ${statLabel(context, change.statId)} for ${fighter.name}`));
   const abilities = draft.abilities
     .filter((ability) => ability.source.kind === "home")
     .map((ability) => `${sourceLabel(ability.source, state, context)}: ${abilityName(context, ability.reference.id)}`);

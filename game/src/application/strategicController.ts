@@ -87,8 +87,6 @@ export class StrategicController {
   }
 
   private render(): void {
-    this.deps.view.render(
-      strategicViewModel(this.deps.session.state, this.deps.context, { notice: this.notice, busy: this.busy }),
-    );
+    this.deps.view.render(strategicViewModel(this.deps.session.state, this.deps.context, { notice: this.notice, busy: this.busy }));
   }
 }

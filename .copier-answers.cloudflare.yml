@@ -1,6 +1,6 @@
 # Written by Copier; don't edit by hand. Pull in template changes with:
 #   uvx copier update --answers-file .copier-answers.cloudflare.yml
-_commit: b8b3811
+_commit: d705fd5
 _src_path: gh:michaltalaga/cloudflare-app-template
 app_dir: game
 build_token_name: looting-hell-deploy

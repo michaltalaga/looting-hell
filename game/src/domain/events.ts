@@ -7,11 +7,11 @@ export type DomainEvent =
   | { readonly type: "fighterHealed"; readonly fighterId: string; readonly cost: number }
   | { readonly type: "fighterDied"; readonly fighterId: string }
   | {
-      readonly type: "improvementRaised";
-      readonly improvementId: string;
-      readonly level: number;
-      readonly cost: number;
-    }
+    readonly type: "improvementRaised";
+    readonly improvementId: string;
+    readonly level: number;
+    readonly cost: number;
+  }
   | { readonly type: "improvementLowered"; readonly improvementId: string; readonly level: number }
   | { readonly type: "upkeepCharged"; readonly amount: number }
   | { readonly type: "battleRecorded"; readonly reportId: string; readonly fundsGained: number }

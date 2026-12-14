@@ -14,8 +14,6 @@ export const goTo: CommandHandler<Extract<Command, { type: "goTo" }>> = (state, 
 
 /** Keeps the last choice where it still holds; starts from a default when nothing is left. */
 function selectionOnArrival(state: CampaignState, context: CampaignContext): readonly string[] {
-  const stillEligible = state.musterSelection.filter((id) =>
-    state.warband.fighters.some((fighter) => fighter.id === id && context.ruleset.muster.isEligible(fighter)),
-  );
+  const stillEligible = state.musterSelection.filter((id) => state.warband.fighters.some((fighter) => fighter.id === id && context.ruleset.muster.isEligible(fighter)));
   return stillEligible.length > 0 ? stillEligible : defaultSelection(context, state);
 }

@@ -7,12 +7,8 @@ export class RecoveryStep implements PostBattleStep {
   readonly id = "recovery";
 
   apply(context: PostBattleContext): PostBattleContext {
-    const fought = new Set(
-      context.report.fighters.filter((r) => r.warbandId === context.warband.id).map((r) => r.fighterId),
-    );
-    const fighters = context.warband.fighters.map((fighter) =>
-      fought.has(fighter.id) ? fighter : this.recoverOneBattle(fighter),
-    );
+    const fought = new Set(context.report.fighters.filter((r) => r.warbandId === context.warband.id).map((r) => r.fighterId));
+    const fighters = context.warband.fighters.map((fighter) => fought.has(fighter.id) ? fighter : this.recoverOneBattle(fighter));
     return { ...context, warband: { ...context.warband, fighters } };
   }
 

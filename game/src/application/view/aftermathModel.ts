@@ -56,10 +56,7 @@ function underdogLine(record: AftermathRecord, context: CampaignContext): Afterm
   if (!bonus) return null;
   return {
     amount: `${signed(bonus.funds)} ${context.theme.skin.currencyName}`,
-    text: `Your warband was weaker by ${bonus.ratingGap} rating, so it takes bigger rewards: ${money(
-      bonus.funds,
-      context,
-    )} and ${signed(bonus.experience)} experience for every fighter who fought.`,
+    text: `Your warband was weaker by ${bonus.ratingGap} rating, so it takes bigger rewards: ${money(bonus.funds, context)} and ${signed(bonus.experience)} experience for every fighter who fought.`,
   };
 }
 
@@ -74,10 +71,7 @@ function fighterRow(fighter: FighterAftermath, context: CampaignContext): Afterm
   };
 }
 
-function resultOf(
-  fighter: FighterAftermath,
-  context: CampaignContext,
-): Pick<AftermathFighterRowModel, "result" | "tone"> {
+function resultOf(fighter: FighterAftermath, context: CampaignContext): Pick<AftermathFighterRowModel, "result" | "tone"> {
   if (fighter.died) return { result: "Dead", tone: "ember" };
   const outcome = context.ruleset.injuries.find((injury) => injury.id === fighter.injuryId)?.outcome;
   if (outcome?.kind === "missBattles") return { result: "Misses next fight", tone: "ember" };

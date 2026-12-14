@@ -10,11 +10,7 @@ const BATTLE_STEP_LABEL = "Battle";
 export function headerModel(state: CampaignState, context: CampaignContext): HeaderModel {
   return {
     warbandName: state.warband.name,
-    summary: `${plural(state.warband.fighters.length, "fighter", "fighters")} · ${plural(
-      state.warband.battlesPlayed,
-      "battle",
-      "battles",
-    )} played`,
+    summary: `${plural(state.warband.fighters.length, "fighter", "fighters")} · ${plural(state.warband.battlesPlayed, "battle", "battles")} played`,
     fundsLabel: money(state.funds, context),
     fundsNote: fundsNote(state, context),
     steps: [

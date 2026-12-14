@@ -29,11 +29,7 @@ export class ExperienceStep implements PostBattleStep {
 
   apply(context: PostBattleContext): PostBattleContext {
     const ownResults = context.report.fighters.filter((r) => r.warbandId === context.warband.id);
-    return ownResults.reduce(
-      (current, result) =>
-        this.award(current, result.fighterId, this.earned(context, result.fighterId, !result.takenOut)),
-      context,
-    );
+    return ownResults.reduce((current, result) => this.award(current, result.fighterId, this.earned(context, result.fighterId, !result.takenOut)), context);
   }
 
   private earned(context: PostBattleContext, fighterId: string, survived: boolean): number {

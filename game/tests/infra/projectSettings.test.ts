@@ -4,11 +4,7 @@ import { readFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import {
-  BUILDS_CONFIG_FILE,
-  loadGitDeploySettings,
-  WRANGLER_CONFIG_FILE,
-} from "../../infra/cloudflare/loadSettings.ts";
+import { BUILDS_CONFIG_FILE, loadGitDeploySettings, WRANGLER_CONFIG_FILE } from "../../infra/cloudflare/loadSettings.ts";
 import { triggersDeploy } from "../../infra/cloudflare/watchPaths.ts";
 
 /** The branch that CI moves to each commit that passes, and that Cloudflare deploys. */

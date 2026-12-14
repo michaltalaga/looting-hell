@@ -19,12 +19,7 @@ export class StandardMuster implements MusterRules {
     return fighter.condition.kind === "ready";
   }
 
-  draft(
-    warband: Warband,
-    selection: readonly string[],
-    type: WarbandType,
-    equipment: readonly EquipmentDefinition[],
-  ): MusterDraft {
+  draft(warband: Warband, selection: readonly string[], type: WarbandType, equipment: readonly EquipmentDefinition[]): MusterDraft {
     const chosen = warband.fighters.filter((fighter) => selection.includes(fighter.id) && this.isEligible(fighter));
     const warbandAbilities: SourcedAbility[] = type.abilities.map((grant) => ({
       reference: referenceFrom(grant, warbandScope()),
@@ -57,7 +52,7 @@ function fighterAbilities(fighter: Fighter, catalogue: readonly EquipmentDefinit
     (catalogue.find((item) => item.id === equipmentId)?.abilities ?? []).map((grant) => ({
       reference: referenceFrom(grant, fighterScope(fighter.id)),
       source: { kind: "equipment", fighterId: fighter.id, equipmentId },
-    })),
+    }))
   );
   return [...own, ...fromGear];
 }

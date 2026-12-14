@@ -43,11 +43,7 @@ export interface AftermathRecord {
   readonly fundsGained: number;
 }
 
-export function updateFighterAftermath(
-  record: AftermathRecord,
-  fighterId: string,
-  change: (entry: FighterAftermath) => FighterAftermath,
-): AftermathRecord {
+export function updateFighterAftermath(record: AftermathRecord, fighterId: string, change: (entry: FighterAftermath) => FighterAftermath): AftermathRecord {
   return {
     ...record,
     fighters: record.fighters.map((entry) => (entry.fighterId === fighterId ? change(entry) : entry)),

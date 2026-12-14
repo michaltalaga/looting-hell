@@ -6,27 +6,8 @@ import type { EffectCategory } from "../../domain/rules/effects";
 import type { CampaignContext } from "../campaignContext";
 import { warbandTypeOf } from "../campaignContext";
 import { fighterCapacity, healCost, hireCost } from "../queries";
-import type {
-  ActionModel,
-  BadgeModel,
-  CampScreenModel,
-  ImprovementCardModel,
-  ImprovementStatus,
-  LedgerModel,
-  RosterRowModel,
-} from "./viewModel";
-import {
-  abilityName,
-  capitalised,
-  describeRefusal,
-  fighterName,
-  improvementName,
-  injuryName,
-  lootName,
-  money,
-  plural,
-  signed,
-} from "./words";
+import type { ActionModel, BadgeModel, CampScreenModel, ImprovementCardModel, ImprovementStatus, LedgerModel, RosterRowModel } from "./viewModel";
+import { abilityName, capitalised, describeRefusal, fighterName, improvementName, injuryName, lootName, money, plural, signed } from "./words";
 
 export function campModel(state: CampaignState, context: CampaignContext): CampScreenModel {
   const skin = context.theme.skin;
@@ -42,9 +23,7 @@ export function campModel(state: CampaignState, context: CampaignContext): CampS
     roster: state.warband.fighters.map((fighter) => rosterRow(fighter, state, context)),
     hires: hireableRecruits(state, context).map((recruit) => hireAction(recruit, capacity, state, context)),
     improvements: context.homeRules.improvements().map((improvement) => improvementCard(improvement, state, context)),
-    capacityLabel: homeCapacity
-      ? `${homeCapacity.used} of ${homeCapacity.budget} ${context.theme.home.capacity?.name ?? ""}`.trim()
-      : null,
+    capacityLabel: homeCapacity ? `${homeCapacity.used} of ${homeCapacity.budget} ${context.theme.home.capacity?.name ?? ""}`.trim() : null,
     ledger: ledgerModel(state, context),
     stash: state.warband.stash.map((item) => ({ name: lootName(context, item.lootId), amount: `×${item.amount}` })),
     toMuster: {
@@ -60,8 +39,7 @@ export function campModel(state: CampaignState, context: CampaignContext): CampS
 function rosterRow(fighter: Fighter, state: CampaignState, context: CampaignContext): RosterRowModel {
   const recruit = warbandTypeOf(context, state.warband.typeId).recruits.find((r) => r.id === fighter.recruitId);
   const injuries = fighter.lastingInjuries.map((id) => injuryName(context, id).toLowerCase());
-  const recovering =
-    fighter.condition.kind === "recovering" ? injuryName(context, fighter.condition.injuryId).toLowerCase() : null;
+  const recovering = fighter.condition.kind === "recovering" ? injuryName(context, fighter.condition.injuryId).toLowerCase() : null;
   return {
     fighterId: fighter.id,
     name: fighter.name,
@@ -91,12 +69,7 @@ function hireableRecruits(state: CampaignState, context: CampaignContext): reado
   return warbandTypeOf(context, state.warband.typeId).recruits.filter((recruit) => recruit.hireable);
 }
 
-function hireAction(
-  recruit: RecruitType,
-  capacity: number,
-  state: CampaignState,
-  context: CampaignContext,
-): ActionModel {
+function hireAction(recruit: RecruitType, capacity: number, state: CampaignState, context: CampaignContext): ActionModel {
   const cost = hireCost(context, state, recruit);
   const label = `Hire a ${recruit.name.toLowerCase()} · ${money(cost, context)}`;
   if (state.warband.fighters.length >= capacity) {
@@ -110,13 +83,7 @@ function hireAction(
   return fundedAction(label, { type: "hire", recruitId: recruit.id }, cost, state, context);
 }
 
-function fundedAction(
-  label: string,
-  intent: ActionModel["intent"],
-  cost: number,
-  state: CampaignState,
-  context: CampaignContext,
-): ActionModel {
+function fundedAction(label: string, intent: ActionModel["intent"], cost: number, state: CampaignState, context: CampaignContext): ActionModel {
   const enabled = state.funds >= cost;
   return {
     label,
@@ -126,11 +93,7 @@ function fundedAction(
   };
 }
 
-function improvementCard(
-  improvement: ImprovementDefinition,
-  state: CampaignState,
-  context: CampaignContext,
-): ImprovementCardModel {
+function improvementCard(improvement: ImprovementDefinition, state: CampaignState, context: CampaignContext): ImprovementCardModel {
   const rules = context.homeRules;
   const level = rules.level(state.home, improvement.id);
   const maxLevel = improvement.levels.length;
@@ -149,12 +112,7 @@ function improvementCard(
     levelLabel: levelLabel(status, level, maxLevel),
     tags: effectTags(shown?.effects ?? [], context),
     summary: shown?.summary ?? "",
-    next: nextLine(
-      status,
-      level,
-      check.nextLevel?.summary ?? null,
-      firstRefusal ? describeRefusal(firstRefusal, state, context) : null,
-    ),
+    next: nextLine(status, level, check.nextLevel?.summary ?? null, firstRefusal ? describeRefusal(firstRefusal, state, context) : null),
     upkeepLabel: `Upkeep ${current ? rules.improvementUpkeep(state.home, improvement.id) : (shown?.upkeep ?? 0)}`,
     action: improvementAction(
       improvement,
@@ -180,12 +138,7 @@ function levelLabel(status: ImprovementStatus, level: number, maxLevel: number):
   return status === "dormant" ? `${label} · dormant` : label;
 }
 
-function nextLine(
-  status: ImprovementStatus,
-  level: number,
-  nextSummary: string | null,
-  blockedBy: string | null,
-): string | null {
+function nextLine(status: ImprovementStatus, level: number, nextSummary: string | null, blockedBy: string | null): string | null {
   if (status === "locked" || status === "dormant") return blockedBy;
   if (status === "built" && nextSummary) return `Level ${level + 1}: ${nextSummary}`;
   return null;

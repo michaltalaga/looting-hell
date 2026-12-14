@@ -17,8 +17,7 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     improvements: new Set(theme.home.improvements.map((improvement) => improvement.id)),
     groups: new Set((theme.home.exclusiveGroups ?? []).map((group) => group.id)),
   };
-  const abilityProblems = (grants: readonly AbilityGrant[], where: string) =>
-    grants.filter((grant) => !known.abilities.has(grant.id)).map((grant) => `${where}: unknown ability "${grant.id}"`);
+  const abilityProblems = (grants: readonly AbilityGrant[], where: string) => grants.filter((grant) => !known.abilities.has(grant.id)).map((grant) => `${where}: unknown ability "${grant.id}"`);
   return [
     ...theme.warbandTypes.flatMap((type) => warbandTypeProblems(type, known, abilityProblems)),
     ...theme.equipment.flatMap((item) => abilityProblems(item.abilities ?? [], `equipment ${item.id}`)),
@@ -34,11 +33,7 @@ interface KnownIds {
   readonly groups: ReadonlySet<string>;
 }
 
-function warbandTypeProblems(
-  type: WarbandType,
-  known: KnownIds,
-  abilityProblems: (grants: readonly AbilityGrant[], where: string) => string[],
-): string[] {
+function warbandTypeProblems(type: WarbandType, known: KnownIds, abilityProblems: (grants: readonly AbilityGrant[], where: string) => string[]): string[] {
   const recruits = new Set(type.recruits.map((recruit) => recruit.id));
   return [
     ...abilityProblems(type.abilities, `warband ${type.id}`),
@@ -73,7 +68,7 @@ function improvementProblems(improvement: ImprovementDefinition, known: KnownIds
       level.effects.flatMap((effect) => [
         ...effects.problemsWith(effect).map((problem) => `${where} level ${index + 1}: ${problem}`),
         ...referenceProblems(effect.params, known, `${where} level ${index + 1}`),
-      ]),
+      ])
     ),
   ];
 }
