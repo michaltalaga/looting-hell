@@ -24,7 +24,7 @@ export interface RepositorySettings {
   readonly repoName: string;
 }
 
-/** Everything the git deploy setup needs to know. The Worker itself is described in wrangler.jsonc. */
+/** Everything the git deploy setup needs to know: the account and Worker from wrangler.jsonc, the rest from wrangler.builds.jsonc. */
 export interface GitDeploySettings {
   readonly accountId: string;
   readonly workerName: string;
@@ -34,31 +34,3 @@ export interface GitDeploySettings {
   readonly buildTokenName: string;
   readonly trigger: TriggerSettings;
 }
-
-/** The game's Worker, deployed by Cloudflare on every push to main. Account and Worker match game/wrangler.jsonc. */
-export const GIT_DEPLOY: GitDeploySettings = {
-  accountId: "8a69092c2dc815c05f705ceb02f2e2b5",
-  workerName: "looting-hell",
-  compatibilityDate: "2026-12-01",
-  repository: { ownerId: "10220151", ownerName: "michaltalaga", repoId: "1495587425", repoName: "looting-hell" },
-  buildTokenName: "looting-hell-deploy",
-  trigger: {
-    name: "Deploy main",
-    branch: "main",
-    rootDirectory: "/game",
-    buildCommand: "",
-    deployCommand: "npm run deploy",
-    buildCachingEnabled: true,
-    // Only changes to the game itself deploy. Docs, prompts, workflows, prototypes, tests and this setup don't.
-    watchPaths: {
-      include: ["game/*"],
-      exclude: [
-        "game/tests/*",
-        "game/infra/*",
-        "game/playwright.config.ts",
-        "game/vitest.config.ts",
-        "game/tsconfig.tests.json",
-      ],
-    },
-  },
-};

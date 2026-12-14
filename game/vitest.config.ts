@@ -8,7 +8,7 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**/*.ts", "infra/**/*.ts"],
       // The entry points only wire real objects together: the browser entry is covered by the end-to-end tests,
-      // the git deploy setup by running it against Cloudflare.
+      // the git deploy entry point by every deploy, which runs it.
       exclude: ["src/main.ts", "infra/**/main.ts"],
       thresholds: { lines: 95, functions: 95, branches: 90, statements: 95 },
     },

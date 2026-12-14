@@ -1,41 +1,54 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parse } from "jsonc-parser";
 import { describe, expect, it } from "vitest";
-import { GIT_DEPLOY } from "../../../infra/gitDeploy/settings.ts";
+import {
+  BUILDS_CONFIG_FILE,
+  loadGitDeploySettings,
+  WRANGLER_CONFIG_FILE,
+} from "../../../infra/gitDeploy/loadSettings.ts";
 import { matchesRule, triggersDeploy } from "../../../infra/gitDeploy/watchPaths.ts";
 
-const WRANGLER_CONFIG = resolve(dirname(fileURLToPath(import.meta.url)), "../../../wrangler.jsonc");
-
-/** wrangler.jsonc as data. Its comments are whole lines, so dropping those lines leaves JSON. */
-function readWranglerConfig(): Record<string, unknown> {
-  const lines = readFileSync(WRANGLER_CONFIG, "utf8").split("\n");
-  return JSON.parse(lines.filter((line) => !line.trim().startsWith("//")).join("\n"));
-}
+const GAME_DIRECTORY = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const readGameFile = (file: string): string => readFileSync(resolve(GAME_DIRECTORY, file), "utf8");
+const SETTINGS = loadGitDeploySettings(readGameFile(WRANGLER_CONFIG_FILE), readGameFile(BUILDS_CONFIG_FILE));
 
 describe("git deploy settings", () => {
-  it("name the same account, Worker and compatibility date as wrangler.jsonc", () => {
-    const config = readWranglerConfig();
+  it("name the account, Worker and compatibility date of wrangler.jsonc", () => {
+    expect(SETTINGS).toMatchObject({
+      accountId: "8a69092c2dc815c05f705ceb02f2e2b5",
+      workerName: "looting-hell",
+      compatibilityDate: "2026-12-01",
+    });
+  });
 
-    expect(GIT_DEPLOY.accountId).toBe(config.account_id);
-    expect(GIT_DEPLOY.workerName).toBe(config.name);
-    expect(GIT_DEPLOY.compatibilityDate).toBe(config.compatibility_date);
+  it("build the game folder of this repository on every push to main", () => {
+    expect(SETTINGS.repository).toEqual({
+      ownerId: "10220151",
+      ownerName: "michaltalaga",
+      repoId: "1495587425",
+      repoName: "looting-hell",
+    });
+    expect(SETTINGS.trigger).toMatchObject({ branch: "main", rootDirectory: "/game" });
   });
 
   it("serve the game on its own domain", () => {
-    expect(readWranglerConfig().routes).toContainEqual({ pattern: "lootinghell.com", custom_domain: true });
+    const wrangler = parse(readGameFile(WRANGLER_CONFIG_FILE));
+
+    expect(wrangler.routes).toContainEqual({ pattern: "lootinghell.com", custom_domain: true });
   });
 
-  it("deploy with the package's deploy script", () => {
-    const manifest = JSON.parse(readFileSync(resolve(dirname(WRANGLER_CONFIG), "package.json"), "utf8"));
+  it("deploy with the package's deploy script, which runs wrangler and then applies these settings", () => {
+    const manifest = JSON.parse(readGameFile("package.json"));
 
-    expect(GIT_DEPLOY.trigger.deployCommand).toBe("npm run deploy");
-    expect(manifest.scripts.deploy).toBe("wrangler deploy");
+    expect(SETTINGS.trigger.deployCommand).toBe("npm run deploy");
+    expect(manifest.scripts.deploy).toBe("wrangler deploy && NODE_USE_ENV_PROXY=1 node infra/gitDeploy/main.ts");
   });
 });
 
 describe("build watch paths", () => {
-  const watchPaths = GIT_DEPLOY.trigger.watchPaths;
+  const watchPaths = SETTINGS.trigger.watchPaths;
 
   it.each([
     "game/src/main.ts",
@@ -45,6 +58,7 @@ describe("build watch paths", () => {
     "game/vite.config.ts",
     "game/tsconfig.json",
     "game/wrangler.jsonc",
+    "game/wrangler.builds.jsonc",
     "game/.nvmrc",
   ])("deploy when %s changes", (path) => {
     expect(triggersDeploy(path, watchPaths)).toBe(true);
@@ -59,7 +73,7 @@ describe("build watch paths", () => {
     ".github/dependabot.yml",
     "prototypes/scene-test/src/main.ts",
     "game/tests/unit/infra/settings.test.ts",
-    "game/infra/gitDeploy/settings.ts",
+    "game/infra/gitDeploy/loadSettings.ts",
     "game/playwright.config.ts",
     "game/vitest.config.ts",
     "game/tsconfig.tests.json",

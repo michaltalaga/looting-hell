@@ -1,0 +1,38 @@
+// Cloudflare settings that wrangler.jsonc can't hold: the Workers Builds trigger
+// that deploys the game on every push to main. `npm run deploy` runs wrangler
+// deploy, then applies this file (see infra/gitDeploy). The account and the
+// Worker come from wrangler.jsonc. Change these settings here, never in the
+// Cloudflare dashboard.
+{
+  // The GitHub repository Cloudflare builds from.
+  "repository": {
+    "owner_id": "10220151",
+    "owner_name": "michaltalaga",
+    "repo_id": "1495587425",
+    "repo_name": "looting-hell"
+  },
+  // A build token already on the account. Cloudflare deploys with it.
+  "build_token_name": "looting-hell-deploy",
+  "trigger": {
+    "name": "Deploy main",
+    "branch": "main",
+    "root_directory": "/game",
+    "build_command": "",
+    "deploy_command": "npm run deploy",
+    "build_caching": true,
+    // Build watch paths, from the repository root. A push deploys only if it
+    // changes a file that matches an include and no exclude. A * at the start
+    // or end of a rule matches any characters. Only the game itself deploys:
+    // docs, prompts, workflows, prototypes, tests and the infra code don't.
+    "watch_paths": {
+      "include": ["game/*"],
+      "exclude": [
+        "game/tests/*",
+        "game/infra/*",
+        "game/playwright.config.ts",
+        "game/vitest.config.ts",
+        "game/tsconfig.tests.json"
+      ]
+    }
+  }
+}
