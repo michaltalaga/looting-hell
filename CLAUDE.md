@@ -35,12 +35,15 @@ Providers are one way to keep parts swappable. Two more keep them independent:
 
 ## Tests
 
-Every change is covered by tests in the same commit.
+Nothing is done until it is tested. Every change is covered by tests in the same commit.
 
 - **Unit tests** for rules, commands, view models and providers. They run headless, with test doubles for randomness, storage and time.
-- **End-to-end tests** (Playwright) for every player-facing flow, run against a production build with a fixed random seed.
+- **End-to-end tests** (Playwright) for every player-facing flow, run against a production build with a fixed random seed. Unit tests alone are never enough for anything the player sees.
+- **Click through the interface.** E2E tests drive the UI the way a player does: click every button, fill every form, walk every screen of the flow, and check that each step works and shows the right result.
+- **Check that it looks right.** For every screen you add or change, take screenshots and look at them yourself. Layout must be tidy: nothing overlapping, cut off, misaligned or unreadable. Keep screenshot comparisons in the E2E suite so visual breakage is caught later.
 - An architecture test checks that dependencies point inward; keep it passing.
 - Coverage thresholds are set in the test config; don't lower them.
+- Run the full check (`cd game && npm run check`) before you call work finished.
 
 ## Performance budget
 
@@ -57,3 +60,15 @@ These techniques belong to the presentation provider, so game code never deals w
 ## Existing code
 
 `prototypes/scene-test` is a quick test of looks and performance, written before these rules. Any code taken from it into the game must be refactored to follow them first.
+
+## How we work
+
+These rules apply to every session: cloud or local, a project thread or a plain session, and any sub-session or agent a session starts.
+
+- **Language.** Michal writes in Polish. Always reply in English.
+- **Answers.** Short and to the point. Elaborate only when asked. No speculation. Avoid AI jargon; Michal is technical but not an AI expert.
+- **Small change** (a few lines, docs, a single focused fix): commit directly on `main`.
+- **Larger change** (a feature, a refactor, several files): work on a branch in a new git worktree (`git worktree add ../looting-hell-<topic> -b <topic>`), then merge it into `main`.
+- **Merging.** When the work is done and agreed as ready, merge it straight into `main` and push. Don't open a pull request and don't ask what to merge.
+- **Before merging.** Many sessions run in parallel. Pull and rebase on the latest `main`, then make sure the build and all tests (unit and E2E) pass.
+- **Commits.** Keep them small, one step each, with a clear message saying what changed and why.
