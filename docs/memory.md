@@ -15,5 +15,6 @@ Lasting decisions, Michal's preferences and hard-won facts, one line each. Every
 ## Learned
 
 - The Workers Builds build token needs the permission Account > Workers Builds Configuration > Edit; without it the settings step of `npm run deploy` fails with "10000 Authentication error".
+- A failed Workers Build can be re-run from a cloud session: `POST /accounts/{id}/builds/triggers/{trigger_uuid}/builds` with `{"branch":"main"}`.
 - The Claude Actions secret `CLAUDE_CODE_OAUTH_TOKEN` comes from `claude setup-token` on Michal's account.
 - E2E in a Claude cloud session: Playwright's own browser isn't installed. Run it with a temporary config whose `launchOptions.executablePath` is `/opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell`; the full `/opt/pw-browsers/chromium` fails every test on a favicon 404.
