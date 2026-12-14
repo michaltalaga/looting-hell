@@ -21,6 +21,7 @@ const SETTINGS: GitDeploySettings = {
     buildCommand: "",
     deployCommand: "npm run deploy",
     buildCachingEnabled: true,
+    watchPaths: { include: ["game/*"], exclude: ["game/tests/*"] },
   },
 };
 
@@ -141,8 +142,8 @@ describe("connect git deploy", () => {
       root_directory: "/game",
       branch_includes: ["main"],
       branch_excludes: [],
-      path_includes: ["*"],
-      path_excludes: [],
+      path_includes: ["game/*"],
+      path_excludes: ["game/tests/*"],
       build_caching_enabled: true,
     });
   });

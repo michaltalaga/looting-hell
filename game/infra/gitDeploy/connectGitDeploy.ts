@@ -129,8 +129,8 @@ export function triggerBody(trigger: TriggerSettings, targets: TriggerTargets): 
     root_directory: trigger.rootDirectory,
     branch_includes: [trigger.branch],
     branch_excludes: [],
-    path_includes: ["*"],
-    path_excludes: [],
+    path_includes: trigger.watchPaths.include,
+    path_excludes: trigger.watchPaths.exclude,
     build_caching_enabled: trigger.buildCachingEnabled,
   };
 }

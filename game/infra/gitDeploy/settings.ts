@@ -6,6 +6,14 @@ export interface TriggerSettings {
   readonly buildCommand: string;
   readonly deployCommand: string;
   readonly buildCachingEnabled: boolean;
+  /** Build watch paths, from the repository root. A push deploys only if it changes a file that matches an include and no exclude. */
+  readonly watchPaths: WatchPaths;
+}
+
+/** Cloudflare build watch paths. A `*` at the start or end of a rule matches any characters. */
+export interface WatchPaths {
+  readonly include: readonly string[];
+  readonly exclude: readonly string[];
 }
 
 /** The GitHub repository Cloudflare builds from. */
@@ -41,5 +49,16 @@ export const GIT_DEPLOY: GitDeploySettings = {
     buildCommand: "",
     deployCommand: "npm run deploy",
     buildCachingEnabled: true,
+    // Only changes to the game itself deploy. Docs, prompts, workflows, prototypes, tests and this setup don't.
+    watchPaths: {
+      include: ["game/*"],
+      exclude: [
+        "game/tests/*",
+        "game/infra/*",
+        "game/playwright.config.ts",
+        "game/vitest.config.ts",
+        "game/tsconfig.tests.json",
+      ],
+    },
   },
 };
