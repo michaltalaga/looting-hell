@@ -17,7 +17,7 @@
     "infra:git-deploy": "NODE_USE_ENV_PROXY=1 node infra/gitDeploy/main.ts"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.66.0",
     "@types/node": "^22.19.0",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.3.0",
