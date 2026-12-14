@@ -30,7 +30,7 @@ export class Hud {
 
   constructor(root: HTMLElement, info: { renderer: string; gpu: string; switchTo: string; switchUrl: string }, cb: HudCallbacks) {
     root.innerHTML = `
-      <div class="title">MORDCRY · SCENE TEST</div>
+      <div class="title">LOOTING HELL · SCENE TEST</div>
       <div class="fps"><span data-k="fps">--</span> <small>fps</small></div>
       <div class="small" data-k="stats"></div>
       <div class="small">${info.renderer} · ${info.gpu}</div>

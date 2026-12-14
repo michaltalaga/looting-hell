@@ -6,7 +6,7 @@ This note separates three kinds of content. **Decisions** were made by the proje
 
 ## 1. Big picture
 
-Mordcry is two games joined by a narrow interface. The **tactical game** is live battles between two players in 3D. The **strategic game** is everything that happens between and around those battles.
+Looting Hell is two games joined by a narrow interface. The **tactical game** is live battles between two players in 3D. The **strategic game** is everything that happens between and around those battles.
 
 **Battle-first.** A battle has value on its own. Picture many game stores, each with people playing games that have nothing to do with each other. If someone collects all the results, they can drive a campaign, but nobody has to. In the same way, the strategic layer *consumes* battle results and never *schedules* battles. So problems that come from scheduling, such as an opponent not showing up, aren't strategic-layer problems.
 

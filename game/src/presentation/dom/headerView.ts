@@ -6,7 +6,7 @@ export function headerView(model: HeaderModel, emit: Emit): HTMLElement {
   return el(
     "header",
     { className: "topbar" },
-    el("span", { className: "wordmark" }, "Mordcry"),
+    el("span", { className: "wordmark" }, "Looting Hell"),
     el("span", { className: "divider", attrs: { "aria-hidden": "true" } }),
     el(
       "div",

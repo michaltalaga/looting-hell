@@ -1,4 +1,4 @@
-# Mordcry: engineering rules
+# Looting Hell: engineering rules
 
 An LLM writes all the code in this repository. These rules apply to every change, however small.
 
