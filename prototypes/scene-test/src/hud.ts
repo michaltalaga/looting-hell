@@ -8,6 +8,8 @@ export interface HudStats {
   height: number;
   drawCalls: number;
   particles: number;
+  /** CPU time spent per frame, in milliseconds. */
+  cpuMs: number;
 }
 
 export interface HudCallbacks {
@@ -78,6 +80,6 @@ export class Hud {
     this.smoothed = this.smoothed ? this.smoothed * 0.8 + s.fps * 0.2 : s.fps;
     this.fps.textContent = this.smoothed.toFixed(0);
     const ms = this.smoothed > 0 ? (1000 / this.smoothed).toFixed(1) : "--";
-    this.stats.textContent = `${ms} ms · ${s.width}×${s.height} · ${s.drawCalls} draw calls · ${s.particles} particles`;
+    this.stats.textContent = `${ms} ms (CPU ${s.cpuMs.toFixed(1)} ms) · ${s.width}×${s.height} · ${s.drawCalls} draw calls · ${s.particles} particles`;
   }
 }

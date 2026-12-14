@@ -411,6 +411,8 @@ export class Atmosphere {
       const p = torch.phase;
       const n = Math.sin(t * 11 + p) * 0.5 + Math.sin(t * 23.7 + p * 2.1) * 0.3 + Math.sin(t * 5.3 + p * 0.7) * 0.2;
       torch.light.intensity = torch.base * (0.86 + 0.14 * n);
+      // The shadow-casting brazier keeps still: its shadow map is drawn only once.
+      if (torch === this.shadowTorch) continue;
       torch.light.position.set(
         torch.origin.x + Math.sin(t * 7 + p) * 0.04,
         torch.origin.y + n * 0.05,

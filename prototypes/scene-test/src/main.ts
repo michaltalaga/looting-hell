@@ -124,6 +124,8 @@ async function main(): Promise<void> {
   });
 
   const instr = new SceneInstrumentation(scene);
+  // CPU time per frame. If the frame time is much longer than this, the GPU is the limit.
+  instr.captureFrameTime = true;
   let hudTimer = 0;
   scene.onBeforeRenderObservable.add(() => {
     const dt = Math.min(engine.getDeltaTime() / 1000, 0.1);
@@ -145,13 +147,17 @@ async function main(): Promise<void> {
         width: engine.getRenderWidth(),
         height: engine.getRenderHeight(),
         drawCalls: instr.drawCallsCounter.current,
+        cpuMs: instr.frameTimeCounter.lastSecAverage,
         particles: scene.getActiveParticles(),
       });
     }
   });
 
   engine.runRenderLoop(() => scene.render());
-  window.addEventListener("resize", () => engine.resize());
+  window.addEventListener("resize", () => {
+    quality.updateResolution();
+    engine.resize();
+  });
   loadingEl.classList.add("hidden");
 
   // Handy for poking at the scene from the browser console. shot("name") saves the

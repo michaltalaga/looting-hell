@@ -7,6 +7,7 @@
 
 import {
   AbstractMesh,
+  Animation,
   AnimationGroup,
   AssetContainer,
   Color3,
@@ -35,13 +36,51 @@ type LoopName = (typeof LOOPS)[number];
 /** Added to a fighter's heading if the model's front isn't +Z. */
 const MODEL_YAW = 0;
 
+/** Below this blend weight a loop is stopped: a stopped loop costs no CPU time. */
+const MIN_LOOP_WEIGHT = 0.01;
+/** How fast loops blend into each other (per second). */
+const BLEND_RATE = 7;
+
+/** True when an animation track only ever holds the bone's rest value. */
+function isRestTrack(anim: Animation, target: unknown): boolean {
+  const rest = (target as Record<string, unknown> | null)?.[anim.targetProperty] as
+    | { equalsWithEpsilon?(other: unknown, eps: number): boolean }
+    | undefined;
+  if (!rest?.equalsWithEpsilon) return false;
+  return anim.getKeys().every((k) => rest.equalsWithEpsilon!(k.value, 1e-4));
+}
+
+/** Finger joints: a few pixels across at battle-camera distance, so not animated. */
+const FINGER_BONE = /Hand(Thumb|Index|Middle|Ring|Pinky)/;
+
+/**
+ * Mixamo clips key every bone's position, rotation and scale, but most of those
+ * tracks never move, and each one costs CPU time per fighter per frame. Drop the
+ * clips we don't use, every track that only repeats the bone's rest value
+ * (blending falls back to the rest value anyway), and the finger tracks.
+ */
+function trimAnimations(container: AssetContainer): void {
+  for (const ag of [...container.animationGroups]) {
+    ag.stop();
+    if (!LOOPS.includes(ag.name as LoopName)) {
+      container.animationGroups.splice(container.animationGroups.indexOf(ag), 1);
+      ag.dispose();
+      continue;
+    }
+    for (const ta of [...ag.targetedAnimations]) {
+      const bone = (ta.target as { name?: string } | null)?.name ?? "";
+      if (FINGER_BONE.test(bone) || isRestTrack(ta.animation, ta.target)) ag.removeTargetedAnimation(ta.animation);
+    }
+  }
+}
+
 const TEAMS = [
   { rim: new Color3(1.0, 0.28, 0.12), cloth: new Color3(0.42, 0.06, 0.04), home: -1 },
   { rim: new Color3(0.35, 0.9, 0.8), cloth: new Color3(0.1, 0.22, 0.21), home: 1 },
 ];
 
 export interface CasterHooks {
-  addCaster(m: AbstractMesh): void;
+  addCaster(m: AbstractMesh, moving?: boolean): void;
   removeCaster(m: AbstractMesh): void;
 }
 
@@ -64,7 +103,7 @@ interface Fighter {
   shotTimer: number;
   aimAt: Fighter | null;
   aimTime: number;
-  rim: Mesh;
+  rim: AbstractMesh;
 }
 
 function angleDiff(a: number, b: number): number {
@@ -86,6 +125,12 @@ export class Fighters {
   private selectedRim: StandardMaterial;
   private baseMat: PBRMaterial;
   private steel: PBRMaterial;
+  // Hidden source meshes. Every fighter's base, rim and weapon is an instance of
+  // one of these, so all of them together cost one draw call per source.
+  private baseSource: Mesh;
+  private rimSources: Mesh[];
+  private weaponSources: Record<"sword" | "gun", Mesh>;
+  private selectRing: Mesh;
   private rangeRing: Mesh;
   private marker: Mesh;
   private markerLife = 0;
@@ -131,6 +176,24 @@ export class Fighters {
     this.steel.roughness = 0.3;
     this.steel.maxSimultaneousLights = MAX_LIGHTS;
 
+    this.baseSource = MeshBuilder.CreateCylinder("baseSource", { height: 0.05, diameter: 0.8, tessellation: 32 }, scene);
+    this.baseSource.material = this.baseMat;
+    this.rimSources = this.teamMats.map((m, i) => {
+      const rim = MeshBuilder.CreateTorus(`rimSource${i}`, { diameter: 0.8, thickness: 0.045, tessellation: 40 }, scene);
+      rim.material = m.rim;
+      return rim;
+    });
+    this.weaponSources = { sword: this.makeWeapon("sword"), gun: this.makeWeapon("gun") };
+    for (const src of [this.baseSource, ...this.rimSources, this.weaponSources.sword, this.weaponSources.gun]) {
+      src.isPickable = false;
+      src.receiveShadows = true;
+      src.isVisible = false; // hides only the source; its instances still draw
+    }
+    this.selectRing = MeshBuilder.CreateTorus("selectRing", { diameter: 0.8, thickness: 0.05, tessellation: 40 }, scene);
+    this.selectRing.material = this.selectedRim;
+    this.selectRing.isPickable = false;
+    this.selectRing.setEnabled(false);
+
     const ringMat = new StandardMaterial("rangeRing", scene);
     ringMat.emissiveColor = new Color3(0.9, 0.75, 0.5);
     ringMat.disableLighting = true;
@@ -153,7 +216,10 @@ export class Fighters {
   async load(): Promise<void> {
     try {
       this.container = await LoadAssetContainerAsync(MODEL_URL, this.scene);
-      for (const ag of this.container.animationGroups) ag.stop();
+      const tracks = () => this.container!.animationGroups.reduce((n, ag) => n + ag.targetedAnimations.length, 0);
+      const before = tracks();
+      trimAnimations(this.container);
+      console.info(`[fighters] animation tracks: ${before} → ${tracks()} (${this.container.animationGroups.length} loops kept)`);
     } catch (e) {
       this.modelError = "Fighter model could not be loaded; showing placeholder capsules.";
       console.warn("[fighters] model load failed", e);
@@ -242,7 +308,8 @@ export class Fighters {
       rim: null as unknown as Mesh,
     };
 
-    const weapon = this.makeWeapon(shooter ? "gun" : "sword");
+    const weapon = this.weaponSources[shooter ? "gun" : "sword"].createInstance(`weapon${id}`);
+    weapon.isPickable = false;
     f.casters.push(weapon);
 
     if (this.container) {
@@ -265,15 +332,11 @@ export class Fighters {
         const key = LOOPS.find((n) => ag.name === n || ag.name.endsWith(`:${n}`));
         if (key) f.anims[key] = ag;
       }
-      for (const k of LOOPS) {
-        const ag = f.anims[k];
-        if (!ag) continue;
-        ag.start(true, 1);
-        ag.goToFrame(ag.from + rng() * (ag.to - ag.from));
-        const w = k === rest ? 1 : 0;
-        f.weights[k] = w;
-        ag.setWeightForAllAnimatables(w);
-      }
+      // Only the resting loop plays; others start when they blend in.
+      this.setLoopWeight(f, rest, 1);
+      this.blendOnlyWhenNeeded(f);
+      const restLoop = f.anims[rest];
+      restLoop?.goToFrame(restLoop.from + rng() * (restLoop.to - restLoop.from));
       const hand = node.getDescendants(false).find((n) => n.name.endsWith("mixamorig:RightHand")) as TransformNode | undefined;
       if (hand) {
         weapon.parent = hand;
@@ -297,16 +360,14 @@ export class Fighters {
       weapon.position.set(0.35, 1.0, 0.15);
     }
 
-    const base = MeshBuilder.CreateCylinder(`base${id}`, { height: 0.05, diameter: 0.8, tessellation: 32 }, scene);
+    // The base is 5 cm tall, so it isn't worth a place in the shadow map.
+    const base = this.baseSource.createInstance(`base${id}`);
     base.parent = node;
     base.position.y = 0.025;
-    base.material = this.baseMat;
     base.isPickable = false;
-    f.casters.push(base);
-    const rim = MeshBuilder.CreateTorus(`rim${id}`, { diameter: 0.8, thickness: 0.045, tessellation: 40 }, scene);
+    const rim = this.rimSources[team].createInstance(`rim${id}`);
     rim.parent = node;
     rim.position.y = 0.05;
-    rim.material = this.teamMats[team].rim;
     rim.isPickable = false;
     f.rim = rim;
 
@@ -316,7 +377,7 @@ export class Fighters {
     pick.isVisible = false;
     pick.metadata = { pick: "fighter", fighterId: id };
 
-    for (const m of f.casters) this.hooks.addCaster(m);
+    for (const m of f.casters) this.hooks.addCaster(m, true);
 
     if (!shooter && rng() < 0.55) {
       const p2 = new Vector3(x - t.home * (3 + rng() * 3), 0, clamp(z + (rng() - 0.5) * 3, -3.4, 3.4));
@@ -338,19 +399,49 @@ export class Fighters {
   }
 
   private select(f: Fighter | null): void {
-    if (this.selected) {
-      this.selected.rim.material = this.teamMats[this.selected.team].rim;
-      this.selected.rim.scaling.setAll(1);
-    }
+    // Rims are shared instances, so selection hides the team rim and shows a
+    // separate highlight ring instead of changing the rim's material.
+    if (this.selected) this.selected.rim.isVisible = true;
     this.selected = f;
     if (f) {
-      f.rim.material = this.selectedRim;
+      f.rim.isVisible = false;
+      this.selectRing.parent = f.node;
+      this.selectRing.position.set(0, 0.05, 0);
+      this.selectRing.setEnabled(true);
       this.rangeRing.parent = f.node;
       this.rangeRing.position.set(0, 0.04, 0);
       this.rangeRing.setEnabled(true);
     } else {
+      this.selectRing.parent = null;
+      this.selectRing.setEnabled(false);
       this.rangeRing.parent = null;
       this.rangeRing.setEnabled(false);
+    }
+  }
+
+  /** Sets a loop's blend weight. Loops at (near) zero weight are stopped, so they cost nothing. */
+  private setLoopWeight(f: Fighter, name: LoopName, weight: number): void {
+    const ag = f.anims[name];
+    if (!ag) return;
+    if (weight < MIN_LOOP_WEIGHT) {
+      f.weights[name] = 0;
+      if (ag.isPlaying) ag.stop();
+      return;
+    }
+    f.weights[name] = weight;
+    ag.weight = weight;
+    if (!ag.isPlaying) ag.start(true, 1);
+  }
+
+  /**
+   * Weighted blending costs CPU time even at full weight. A fighter running a
+   * single loop at full weight plays it unweighted (weight -1); blending comes
+   * back as soon as a second loop starts.
+   */
+  private blendOnlyWhenNeeded(f: Fighter): void {
+    const playing = LOOPS.filter((n) => f.weights[n] > 0 && f.anims[n]);
+    for (const n of playing) {
+      f.anims[n]!.weight = playing.length === 1 && f.weights[n] === 1 ? -1 : f.weights[n];
     }
   }
 
@@ -428,22 +519,22 @@ export class Fighters {
       f.node.rotation.y = f.yaw + MODEL_YAW;
 
       const want: LoopName = moving ? (f.running ? "run" : "walk") : f.aimAt ? "idle" : f.rest;
-      const k = Math.min(1, dt * 7);
+      const k = Math.min(1, dt * BLEND_RATE);
+      let blending = false;
       for (const name of LOOPS) {
-        const ag = f.anims[name];
-        if (!ag) continue;
         const goal = name === want ? 1 : 0;
-        const w = f.weights[name] + (goal - f.weights[name]) * k;
-        if (Math.abs(w - f.weights[name]) > 1e-4) {
-          f.weights[name] = w;
-          ag.setWeightForAllAnimatables(w);
-        }
+        const current = f.weights[name];
+        if (current === goal) continue;
+        const next = current + (goal - current) * k;
+        this.setLoopWeight(f, name, Math.abs(goal - next) < MIN_LOOP_WEIGHT ? goal : next);
+        blending = true;
       }
+      if (blending) this.blendOnlyWhenNeeded(f);
     }
 
     if (this.selected) {
       const s = 1 + Math.sin(this.time * 5) * 0.06;
-      this.selected.rim.scaling.set(s, 1, s);
+      this.selectRing.scaling.set(s, 1, s);
     }
     if (this.markerLife > 0) {
       this.markerLife -= dt;

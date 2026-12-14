@@ -11,6 +11,7 @@ import {
   DefaultRenderingPipeline,
   DepthOfFieldEffectBlurLevel,
   ImageProcessingConfiguration,
+  RenderTargetTexture,
   SSAO2RenderingPipeline,
   Scene,
   ShadowGenerator,
@@ -19,6 +20,9 @@ import {
 import type { Atmosphere } from "./atmosphere";
 
 export const LEVEL_NAMES = ["Low", "Medium", "High", "Ultra"] as const;
+
+/** Most pixels any preset renders: 2560×1440. Beyond that, sharper costs far more than it shows. */
+const MAX_RENDER_PIXELS = 2560 * 1440;
 
 interface QualitySettings {
   /** Render resolution relative to CSS pixels; -1 means the screen's native resolution. */
@@ -141,7 +145,9 @@ export class Quality {
   readonly guess: number;
   onChange: () => void = () => {};
 
-  private casters = new Set<AbstractMesh>();
+  /** Every shadow caster, and whether it moves. */
+  private casters = new Map<AbstractMesh, boolean>();
+  private torchShadow: ShadowGenerator | null = null;
   private shadowGens: ShadowGenerator[] = [];
   private pipeline: DefaultRenderingPipeline | null = null;
   private ssao: SSAO2RenderingPipeline | null = null;
@@ -189,15 +195,39 @@ export class Quality {
     return PRESETS[this.level];
   }
 
-  addCaster(m: AbstractMesh): void {
-    this.casters.add(m);
+  /** Moving casters (fighters) only go into the moon's map, which is redrawn every frame. */
+  addCaster(m: AbstractMesh, moving = false): void {
+    this.casters.set(m, moving);
     m.receiveShadows = true;
-    for (const g of this.shadowGens) g.addShadowCaster(m, false);
+    for (const g of this.shadowGens) this.attachCaster(g, m, moving);
   }
 
   removeCaster(m: AbstractMesh): void {
     this.casters.delete(m);
     for (const g of this.shadowGens) g.removeShadowCaster(m, false);
+  }
+
+  private attachCaster(g: ShadowGenerator, m: AbstractMesh, moving: boolean): void {
+    const once = g === this.torchShadow;
+    if (once && moving) return;
+    g.addShadowCaster(m, false);
+    if (once) g.getShadowMap()?.resetRefreshCounter();
+  }
+
+  /**
+   * Render-resolution scale for a preset, capped at MAX_RENDER_PIXELS so a 4K
+   * screen doesn't quadruple the GPU's work.
+   */
+  private renderScale(s: QualitySettings): number {
+    const wanted = s.resolution < 0 ? Math.min(window.devicePixelRatio || 1, 2) : s.resolution;
+    const canvas = this.engine.getRenderingCanvas();
+    const cssPixels = Math.max(1, (canvas?.clientWidth ?? 1) * (canvas?.clientHeight ?? 1));
+    return Math.min(wanted, Math.sqrt(MAX_RENDER_PIXELS / cssPixels));
+  }
+
+  /** Call after the window resizes: the pixel cap depends on the canvas size. */
+  updateResolution(): void {
+    this.engine.setHardwareScalingLevel(1 / this.renderScale(PRESETS[this.level]));
   }
 
   setAuto(): void {
@@ -215,8 +245,7 @@ export class Quality {
     this.level = Math.max(0, Math.min(PRESETS.length - 1, level));
     const s = PRESETS[this.level];
 
-    const res = s.resolution < 0 ? Math.min(window.devicePixelRatio || 1, 2) : s.resolution;
-    this.engine.setHardwareScalingLevel(1 / res);
+    this.updateResolution();
     for (const t of this.textures) t.anisotropicFilteringLevel = s.anisotropy;
     this.atmo.torches.forEach((t, i) => t.light.setEnabled(s.allTorchLights || i % 2 === 0 || i === this.atmo.torches.length - 1));
     this.atmo.setParticleScale(s.particles);
@@ -254,14 +283,18 @@ export class Quality {
       moon.autoCalcShadowZBounds = true;
       this.shadowGens.push(g);
     }
-    // The brazier in the plaza casts shadows on Ultra.
+    // The brazier in the plaza casts shadows on Ultra. A point light's shadow is six
+    // renders of the scene, so it is drawn once, from the walls only (they never move).
+    this.torchShadow = null;
     if (s.torchShadows > 0) {
       const g = new ShadowGenerator(1024, this.atmo.shadowTorch.light);
       g.usePoissonSampling = true;
       g.bias = 0.005;
+      g.getShadowMap()!.refreshRate = RenderTargetTexture.REFRESHRATE_RENDER_ONCE;
+      this.torchShadow = g;
       this.shadowGens.push(g);
     }
-    for (const g of this.shadowGens) for (const m of this.casters) g.addShadowCaster(m, false);
+    for (const g of this.shadowGens) for (const [m, moving] of this.casters) this.attachCaster(g, m, moving);
   }
 
   private buildPipelines(s: QualitySettings): void {
@@ -271,6 +304,11 @@ export class Quality {
     this.pipeline = null;
     const cams = [this.camera];
     const scene = this.scene;
+    // Disposing the effects leaves their extra scene passes running (the geometry
+    // buffer for SSAO, the depth map for depth of field). Turn them off; the new
+    // effects below switch on whatever they need.
+    scene.disableGeometryBufferRenderer();
+    scene.disableDepthRenderer(this.camera);
 
     if (s.ssao > 0) {
       const hi = s.ssao === 2;
