@@ -1,6 +1,6 @@
 # Looting Hell: engineering rules
 
-An LLM writes all the code in this repository. These rules apply to every change, however small.
+An LLM writes all the code in this repository. These rules apply to every change, however small, and to every session: cloud or local, a project thread or a plain session, a GitHub Action, and any sub-session or agent a session starts.
 
 ## Clean code
 
@@ -56,39 +56,19 @@ Nothing is done until it is tested. Every change is covered by tests in the same
 
 Write as little as needed. The code is the source of truth for how things work, so documentation says only what the code can't: the intent, the high-level design and why a choice was made. Never restate the code (file lists, function signatures, step-by-step logic), so that a code change that keeps the intent needs no doc change.
 
-## Performance budget
+## Performance
 
-Design for headroom, not just for "it runs". At 60 frames per second a frame has about 16 ms. Every system gets a budget, and it must handle several times its expected load within that budget on a mid-range laptop.
+Every system has a frame budget and must handle several times its expected load. Read `docs/engineering/performance.md` before you change anything that runs every frame or draws to the screen.
 
-- **Fighters:** a typical battle (about 20 fighters) costs at most 2–3 ms of CPU per frame for all of them together. 100 fighters must still fit in a 60 FPS frame.
-- **Repeated things** (fighters, bases, rubble, props, particles) are drawn in batches, with instancing, not one draw call each.
-- **Unchanging things** (the city, its shadows, baked lighting) are computed once, not every frame.
-- **Character animation** runs on the graphics card by default. Per-bone animation on the CPU is reserved for the rare case that needs it.
-- **Cost** scales with what is visible, not with what exists.
+## Cloudflare
 
-These techniques belong to the presentation provider, so game code never deals with them. Measure every performance-related change before and after, by CPU and frame time per frame, and record the numbers in the commit message.
-
-## Cloudflare access
-
-All Cloudflare settings live in two files side by side in `game/`:
-
-- `wrangler.jsonc` holds everything wrangler supports. Put every setting here when wrangler can hold it.
-- `wrangler.builds.jsonc` holds only what wrangler can't, such as the Workers Builds trigger and its build watch paths.
-
-`npm run deploy` applies both: it runs `wrangler deploy`, then applies `wrangler.builds.jsonc`. Cloudflare Workers Builds runs it on every push to `main` that changes the game, so merging a settings change applies it. There is no separate command.
-
-- Change Cloudflare only through these files, never by clicking in the dashboard or with one-off API calls.
-- Don't ask Michal for an API token, and don't add Cloudflare secrets to GitHub or route Cloudflare changes through GitHub Actions.
-- A Claude cloud session on the **looting-hell** cloud environment can reach the Cloudflare API directly, for example to check that a change took effect. The environment adds the token to every request to `api.cloudflare.com`, so any placeholder works as `CLOUDFLARE_API_TOKEN`. If `api.cloudflare.com` is blocked, the session is on another environment. Tell Michal it needs the looting-hell environment.
-- A cloud session can't run `wrangler deploy` (its asset upload fails behind the proxy). If the trigger is broken so no build runs, apply `wrangler.builds.jsonc` alone with `CLOUDFLARE_API_TOKEN=x NODE_USE_ENV_PROXY=1 node infra/gitDeploy/main.ts` in `game/`.
+Change Cloudflare only through `game/wrangler.jsonc` and `game/wrangler.builds.jsonc`, never in the dashboard or with one-off API calls, and never ask Michal for an API token. Read `docs/engineering/cloudflare.md` before any Cloudflare work.
 
 ## Existing code
 
 `prototypes/scene-test` is a quick test of looks and performance, written before these rules. Any code taken from it into the game must be refactored to follow them first.
 
 ## How we work
-
-These rules apply to every session: cloud or local, a project thread or a plain session, and any sub-session or agent a session starts.
 
 - **Language.** Michal writes in Polish. Always reply in English.
 - **Answers.** Short and to the point. Elaborate only when asked. No speculation. Avoid AI jargon; Michal is technical but not an AI expert.
