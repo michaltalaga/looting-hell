@@ -18,6 +18,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   fix:
@@ -30,19 +31,35 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
+      actions: read
       contents: write
       pull-requests: write
     steps:
-      - uses: actions/checkout@v7
+      # Start Claude only when the tests failed, not when e.g. the merge
+      # step hit a conflict (Dependabot rebases those by itself).
+      - name: Did the check job fail?
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          result=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}/jobs" \
+            --jq '.jobs[] | select(.name == "check") | .conclusion')
+          echo "check job: $result"
+          echo "tests_failed=$([ "$result" = failure ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - if: steps.gate.outputs.tests_failed == 'true'
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.workflow_run.head_branch }}
           fetch-depth: 0
-      - uses: ./.github/actions/setup-game
-      - name: Configure git
+      - if: steps.gate.outputs.tests_failed == 'true'
+        uses: ./.github/actions/setup-game
+      - if: steps.gate.outputs.tests_failed == 'true'
+        name: Configure git
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - name: Claude fixes the update
+      - if: steps.gate.outputs.tests_failed == 'true'
+        name: Claude fixes the update
         uses: anthropics/claude-code-action@v1
         env:
           GH_TOKEN: ${{ github.token }}
@@ -50,10 +67,12 @@ jobs:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
           allowed_bots: "dependabot[bot]"
+          # Claude's steps, commands and refusals go to the run's summary page.
+          display_report: true
           prompt: |
             Follow the instructions in prompts/fix-dependabot.md.
             PR number: ${{ github.event.workflow_run.pull_requests[0].number }}
             Branch: ${{ github.event.workflow_run.head_branch }}
           claude_args: |
             --max-turns 40
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(gh:*),Bash(cd:*),Bash(ls:*),Bash(cat:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(npm:*),Bash(npx:*),Bash(git:*),Bash(gh:*),Bash(cd:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(grep:*),Bash(find:*)"
