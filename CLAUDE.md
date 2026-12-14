@@ -59,12 +59,17 @@ These techniques belong to the presentation provider, so game code never deals w
 
 ## Cloudflare access
 
-A Claude cloud session on the **looting-hell** cloud environment can reach the Cloudflare API directly. The environment adds the token to every request to `api.cloudflare.com`, so any placeholder works as `CLOUDFLARE_API_TOKEN`. For example, apply `game/infra/gitDeploy/settings.ts` with `CLOUDFLARE_API_TOKEN=x npm run infra:git-deploy` in `game/`.
+All Cloudflare settings live in two files side by side in `game/`:
 
-- Don't ask Michal for an API token, don't add Cloudflare secrets to GitHub, and don't route Cloudflare changes through PRs or CI workflows.
-- Change Cloudflare only through the code in the repo, never by clicking in the dashboard or with one-off API calls. Put every setting in `game/wrangler.jsonc` when wrangler supports it. Only settings it can't hold, such as the Workers Builds trigger and its build watch paths, go in `game/infra/`.
-- If `api.cloudflare.com` is blocked, the session is on another environment. Tell Michal it needs the looting-hell environment.
-- The game itself still deploys through Cloudflare Workers Builds on every push to `main`.
+- `wrangler.jsonc` holds everything wrangler supports. Put every setting here when wrangler can hold it.
+- `wrangler.builds.jsonc` holds only what wrangler can't, such as the Workers Builds trigger and its build watch paths.
+
+`npm run deploy` applies both: it runs `wrangler deploy`, then applies `wrangler.builds.jsonc`. Cloudflare Workers Builds runs it on every push to `main` that changes the game, so merging a settings change applies it. There is no separate command.
+
+- Change Cloudflare only through these files, never by clicking in the dashboard or with one-off API calls.
+- Don't ask Michal for an API token, and don't add Cloudflare secrets to GitHub or route Cloudflare changes through GitHub Actions.
+- A Claude cloud session on the **looting-hell** cloud environment can reach the Cloudflare API directly, for example to check that a change took effect. The environment adds the token to every request to `api.cloudflare.com`, so any placeholder works as `CLOUDFLARE_API_TOKEN`. If `api.cloudflare.com` is blocked, the session is on another environment. Tell Michal it needs the looting-hell environment.
+- A cloud session can't run `wrangler deploy` (its asset upload fails behind the proxy). If the trigger is broken so no build runs, apply `wrangler.builds.jsonc` alone with `CLOUDFLARE_API_TOKEN=x NODE_USE_ENV_PROXY=1 node infra/gitDeploy/main.ts` in `game/`.
 
 ## Existing code
 

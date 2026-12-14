@@ -1,8 +1,9 @@
 // Infrastructure as code for the game's Cloudflare Worker. On every push to main,
-// Cloudflare Workers Builds runs `npm run deploy` (wrangler deploy), which creates
-// or updates everything described here (see infra/gitDeploy). It builds the
-// game (the "build" step below) and uploads dist/ as static assets. Add D1
-// databases, Durable Objects, KV, R2 and routes here, never in the dashboard.
+// Cloudflare Workers Builds runs `npm run deploy`: wrangler deploy creates or
+// updates everything described here, then the build settings in
+// wrangler.builds.jsonc are applied. Wrangler builds the game (the "build" step
+// below) and uploads dist/ as static assets. Add D1 databases, Durable Objects,
+// KV, R2 and routes here, never in the dashboard.
 {
   "name": "looting-hell",
   "account_id": "8a69092c2dc815c05f705ceb02f2e2b5",
