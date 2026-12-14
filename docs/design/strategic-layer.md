@@ -1,0 +1,126 @@
+# Strategic layer: design notes
+
+Status: brainstorm, 14 December 2026. Nothing here is implemented yet. How abilities enter a battle, and how the battlefield's geometry stays abstract, is in [battle-extension-points.md](battle-extension-points.md).
+
+This note separates three kinds of content. **Decisions** were made by the project owner. **Proposed design** is a suggestion that hasn't been confirmed. **Deferred** collects ideas for later that nobody has decided on.
+
+## 1. Big picture
+
+Mordcry is two games joined by a narrow interface. The **tactical game** is live battles between two players in 3D. The **strategic game** is everything that happens between and around those battles.
+
+**Battle-first.** A battle has value on its own. Picture many game stores, each with people playing games that have nothing to do with each other. If someone collects all the results, they can drive a campaign, but nobody has to. In the same way, the strategic layer *consumes* battle results and never *schedules* battles. So problems that come from scheduling, such as an opponent not showing up, aren't strategic-layer problems.
+
+The game has three layers, built in this order:
+
+1. **Battle.** Being built in a separate session.
+2. **Between fights.** Warband management. This is the minimum viable product of the strategic side and is built in isolation.
+3. **Shared city.** Collects battle results from all players. Comes later and isn't decided yet.
+
+## 2. Decisions
+
+- **Battle-first**, as described above.
+- **MVP is warband management between fights.** A player has a treasury and a home with improvements, and maintains and upgrades them. The improvements give benefits in the tactical game. In the fantasy theme the home is a camp, with a tavern and other buildings.
+- **Built without the shared city.** The city doesn't need to be decided now.
+- **Themes are pluggable.** No concrete buildings are fixed. A theme is a provider. Examples include a fantasy camp with buildings, a theme with no buildings but blessings from a god, and a sci-fi spaceship with upgrade modules.
+- **Themes may change the shape of the home**, not only its content.
+
+## 3. Proposed design: between fights
+
+### 3.1 The loop
+
+```
+battle report ─► post-battle sequence ─► home phase ─► muster ─► battle-ready roster ─► battle ─► …
+                 (injuries, experience,   (upkeep, heal,
+                  loot, underdog bonus)    hire, upgrade)
+```
+
+### 3.2 Two contracts with the battle
+
+These two data shapes are the whole interface between the tactical game and the strategic game.
+
+**Battle-ready roster** goes into the battle:
+- the fighters taking part, with final stats, equipment and skills, and every plain change from the home already applied;
+- one list of ability references, each a stable name, its parameters and its scope. The list gathers abilities from every source, including the warband type, fighters, equipment and home improvements. See battle-extension-points.md, 3.4.
+
+The battle never sees the home, its improvements, the theme's currency or the theme's names for things. It can't tell a blessing from the camp apart from an ability of the warband's own.
+
+**Battle report** comes out of the battle:
+- the participants, meaning players, warbands and fighters;
+- a location tag for the battlefield, unused until the city exists;
+- the outcome;
+- for each fighter, whether it was taken out and how;
+- each fighter's actions that earn experience, such as taking out enemies or holding objectives;
+- the loot carried off;
+- every ability that took effect;
+- the damage done to the battlefield, for the city later.
+
+The report must be complete enough that a city built later could be rebuilt by replaying old reports. The battle session needs to know about this contract so the engine produces a report at the end of every game.
+
+### 3.3 Five pieces, each behind an interface
+
+| Piece | Responsibility |
+|---|---|
+| **Warband roster** | Fighters, equipment, skills, injuries and experience. Each warband type is a provider. |
+| **Home** | Improvements, their levels, costs, upkeep and constraints. Answers questions like "can I add this?", "what does it cost?" and "what do I give up for it?". |
+| **Treasury** | Balances of the theme's currencies. |
+| **Post-battle sequence** | Turns a battle report into injuries, experience, loot and the underdog bonus. This is a ruleset provider. |
+| **Muster** | Chooses who fights, applies the home's plain changes and adds its abilities to the warband's ability list, producing the battle-ready roster. |
+
+All five run headless, with no dependency on any UI. The camp screen is a separate presentation provider.
+
+### 3.4 Themes: shape, effects, skin
+
+A theme supplies three separate things.
+
+**Shape.** Every theme has a *home* that holds *improvements*. Each improvement has a cost to acquire, an optional upkeep, levels, effects and constraints. There are three general kinds of constraint:
+- **prerequisites**, where one improvement needs another first;
+- **exclusive groups**, where choosing one rules out the others, for example a single patron god;
+- **capacity**, a budget of slots or power that improvements use up.
+
+The default home rules provider is **driven by data**: a theme describes its home and needs no code. A theme whose shape that description can't express brings its own home rules provider. Nothing else changes.
+
+| Theme | Home | Improvements | Currency | Typical shape |
+|---|---|---|---|---|
+| Dark fantasy | Camp | Buildings | Gold | Open-ended, with prerequisites |
+| Divine | Devotion | Blessings | Favour | Exclusive patron, then a tree |
+| Sci-fi | Ship | Modules | Credits | Limited slots or power budget |
+
+**Effects.** An improvement affects the battle in one of two theme-neutral ways, and both reach the battle only through the battle-ready roster:
+- **a plain roster change**, applied at muster: a stat, an equipment grant, or an extra or cheaper recruit. The battle just sees the changed roster.
+- **an ability reference**, for anything that acts during the battle, such as an extra die, a reroll or a deployment option. It enters the battle through the extension points in battle-extension-points.md, alongside the warband's own abilities.
+
+A forge, a blessing and a weapons bay can all produce the same effect.
+
+**Skin.** Names, icons, descriptions and art.
+
+### 3.5 Rules that are providers
+
+- **Upkeep timing.** The default is to charge upkeep for each battle the warband plays, not for each real day. That way a player who plays once a week isn't punished for being away, and a daily player pulls ahead only by playing more. The timing is a rule, so it can be swapped.
+- **Underdog bonus.** Applied in the post-battle sequence. The weaker warband gets bigger rewards.
+
+### 3.6 Build and test approach
+
+- **Testable before the battle engine exists.** Feed the between-fights layer fake battle reports.
+- **Economy simulation.** Run warbands through hundreds of simulated battles, with some playing daily and some weekly. Check that gold doesn't pile up, that upkeep isn't crushing, that an unlucky warband can recover, and that the underdog bonus closes gaps.
+- **One real theme first:** dark fantasy.
+- **One tiny test theme**, the divine theme with about five blessings and an exclusive patron. Its only job is to prove that the shared code holds no fantasy assumptions.
+
+## 4. Deferred: the shared city
+
+These are ideas from the brainstorm, not decisions.
+
+- **The city collects results.** Districts track how ruined they are, how much loot is left and how dangerous they are. A game master keeps the city somewhere between fully recovered and ruined beyond repair.
+- **Districts as stores.** A player goes to a district to look for a fight there, and that choice is the strategic move. The game master draws players to places with events, such as a vault opening, instead of assigning fights.
+- **Powers.** A few powers in the city that warbands swear to. Each win tips a district towards the winner's side, so even one battle a week counts for something bigger. Still open: powers, or every warband for itself.
+- **Chronicle.** A short news sheet written from the battle reports every few days, possibly by a language model.
+- **Fighting the city.** A computer-run opponent for when no human opponent is around. It still produces a battle report.
+- **The campaign is one consumer of battle reports.** Playing with no campaign means plugging in a consumer that does nothing. Several cities, or a private city for a group of friends, could run from the same battles.
+
+## 5. Open questions
+
+- Which plain roster changes exist. Everything else is an ability.
+- The exact fields of the battle report, to be agreed with the battle session.
+- Can a theme have more than one currency?
+- Do themes also change battle rules, for example ranged combat in sci-fi? If so, a theme picks a ruleset as well, and how theme and ruleset relate needs defining.
+- Confirm upkeep per battle as the default.
+- What happens when upkeep can't be paid? Options include improvements losing levels and fighters deserting.
