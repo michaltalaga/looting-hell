@@ -21,7 +21,7 @@ All Cloudflare settings live in two files in `game/`:
 ## From a Claude cloud session
 
 - A session on the **looting-hell** cloud environment reaches the Cloudflare API directly: the environment adds the token to every request to `api.cloudflare.com`, so any placeholder works as `CLOUDFLARE_API_TOKEN`. If `api.cloudflare.com` is blocked, the session is on another environment: tell Michal it needs looting-hell.
-- A session can't run `wrangler deploy`: the proxy's token breaks the asset upload, which carries its own. Push to `main` instead. To apply `wrangler.builds.jsonc` alone (for the first deploy, or when the trigger is broken so no build runs): `CLOUDFLARE_API_TOKEN=x NODE_USE_ENV_PROXY=1 node infra/cloudflare/main.ts` in `game/`.
+- A session can't run `wrangler deploy`: the proxy's token breaks the asset upload, which carries its own. Push to `main` instead. To apply `wrangler.builds.jsonc` alone (for the first deploy, or when the trigger is broken so no build runs): `CLOUDFLARE_API_TOKEN=x NODE_USE_ENV_PROXY=1 node infra/cloudflare/main.ts` in `game/`. For another Worker in the repository, add its folder as the argument.
 - A failed Workers Build can be re-run: `POST /accounts/{account_id}/builds/triggers/{trigger_uuid}/builds` with `{"branch":"live"}`.
 - The build token named in `wrangler.builds.jsonc` needs the permission Account > Workers Builds Configuration > Edit; without it, applying the settings fails with "10000 Authentication error".
 
