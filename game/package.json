@@ -1,8 +1,8 @@
 {
-  "name": "mordcry",
+  "name": "looting-hell",
   "private": true,
   "version": "0.1.0",
-  "description": "Mordcry: the strategic game between fights (camp, aftermath, muster).",
+  "description": "Looting Hell: the strategic game between fights (camp, aftermath, muster).",
   "type": "module",
   "scripts": {
     "dev": "vite",

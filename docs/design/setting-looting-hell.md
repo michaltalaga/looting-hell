@@ -1,6 +1,6 @@
 # Setting: looting Hell
 
-Status: brainstorm, 14 December 2026. This is the first theme for Mordcry, and nothing in it is implemented yet. Related notes are [strategic-layer.md](strategic-layer.md), which explains that themes are providers, and [battle-extension-points.md](battle-extension-points.md), which covers the engine features this setting needs.
+Status: brainstorm, 14 December 2026. This is the first theme for Looting Hell, and nothing in it is implemented yet. Related notes are [strategic-layer.md](strategic-layer.md), which explains that themes are providers, and [battle-extension-points.md](battle-extension-points.md), which covers the engine features this setting needs.
 
 As in the other notes, **Decisions** were made by the project owner, **Proposed** is a suggestion that hasn't been confirmed, and **Open** lists what isn't settled.
 
