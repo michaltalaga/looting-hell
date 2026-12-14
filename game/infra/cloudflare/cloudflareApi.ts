@@ -10,6 +10,23 @@ export interface CloudflareApi {
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
 
+/** One reason Cloudflare gives for refusing a call. */
+export interface CloudflareApiReason {
+  readonly code: number;
+  readonly message: string;
+}
+
+/** Cloudflare refused a call. `reasons` holds Cloudflare's own codes and messages. */
+export class CloudflareApiError extends Error {
+  readonly reasons: readonly CloudflareApiReason[];
+
+  constructor(method: HttpMethod, path: string, reasons: readonly CloudflareApiReason[]) {
+    const described = reasons.map((reason) => `${reason.code} ${reason.message}`).join("; ");
+    super(`${method} ${path} failed: ${described}`);
+    this.reasons = reasons;
+  }
+}
+
 /** A request whose headers are a plain object, so they can be merged with the authorization header. */
 type ApiRequest = Omit<RequestInit, "headers"> & { readonly headers?: Record<string, string> };
 
@@ -17,7 +34,7 @@ export const CLOUDFLARE_API_BASE = "https://api.cloudflare.com/client/v4";
 
 interface Envelope<T> {
   readonly success: boolean;
-  readonly errors: readonly { readonly code: number; readonly message: string }[];
+  readonly errors: readonly CloudflareApiReason[];
   readonly result: T;
 }
 
@@ -27,10 +44,7 @@ export function createFetchCloudflareApi(fetch: Fetch, token: string, baseUrl = 
     const headers = { Authorization: `Bearer ${token}`, ...init.headers };
     const response = await fetch(`${baseUrl}${path}`, { ...init, method, headers });
     const envelope = (await response.json()) as Envelope<T>;
-    if (!envelope.success) {
-      const reasons = envelope.errors.map((error) => `${error.code} ${error.message}`).join("; ");
-      throw new Error(`${method} ${path} failed: ${reasons}`);
-    }
+    if (!envelope.success) throw new CloudflareApiError(method, path, envelope.errors);
     return envelope.result;
   }
 

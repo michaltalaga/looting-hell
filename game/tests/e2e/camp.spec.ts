@@ -1,24 +1,8 @@
-import { test as base, expect } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
 
 /** A fixed seed makes every roll, and so every battle, repeatable. */
 const START = "/?seed=7";
-
-/** Every test fails if the page logs an error or throws. */
-const test = base.extend<{ pageErrors: string[] }>({
-  pageErrors: [
-    async ({ page }, use) => {
-      const errors: string[] = [];
-      page.on("pageerror", (error) => errors.push(error.message));
-      page.on("console", (message) => {
-        if (message.type() === "error") errors.push(message.text());
-      });
-      await use(errors);
-      expect(errors).toEqual([]);
-    },
-    { auto: true },
-  ],
-});
 
 const funds = (page: Page) => page.getByTestId("funds");
 const card = (page: Page, id: string) => page.locator(`[data-improvement="${id}"]`);

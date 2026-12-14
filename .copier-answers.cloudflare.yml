@@ -1,0 +1,20 @@
+# Written by Copier; don't edit by hand. Pull in template changes with:
+#   uvx copier update --answers-file .copier-answers.cloudflare.yml
+_commit: b8b3811
+_src_path: gh:michaltalaga/cloudflare-app-template
+app_dir: game
+build_token_name: looting-hell-deploy
+cloud_environment: looting-hell
+cloudflare_account_id: 8a69092c2dc815c05f705ceb02f2e2b5
+custom_domain: lootinghell.com
+github_owner: michaltalaga
+github_owner_id: '10220151'
+github_repo: looting-hell
+github_repo_id: '1495587425'
+owner_name: Michal
+project_description: 'An original browser skirmish game in a dark-fantasy ruined city:
+    a shared city campaign where warbands fight over loot, with live 1v1 tactical
+    battles in 3D.'
+project_name: Looting Hell
+project_slug: looting-hell
+worker_name: looting-hell

@@ -23,7 +23,11 @@ export const STANDARD_UNDERDOG: UnderdogTuning = {
 export class UnderdogStep implements PostBattleStep {
   readonly id = "underdog";
 
-  constructor(private readonly tuning: UnderdogTuning) {}
+  private readonly tuning: UnderdogTuning;
+
+  constructor(tuning: UnderdogTuning) {
+    this.tuning = tuning;
+  }
 
   apply(context: PostBattleContext): PostBattleContext {
     const gap = this.ratingGap(context);

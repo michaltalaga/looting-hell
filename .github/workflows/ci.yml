@@ -1,7 +1,5 @@
-# Tests every push to main. What passes moves the branch live forward to that
-# commit (.github/scripts/moveLive.mjs), and Cloudflare deploys live
-# (game/wrangler.builds.jsonc), so only tested commits reach players. Nothing
-# else pushes to live. By hand: Actions > CI > Run workflow, on main.
+# Tests every push to main with project-template's shared check.
+# By hand: Actions > CI > Run workflow, on main.
 name: CI
 
 on:
@@ -12,40 +10,8 @@ on:
 permissions:
   contents: read
 
-# Runs are never cancelled, so live keeps moving even when pushes come faster
-# than a check. Of the runs waiting, GitHub keeps only the newest, which holds
-# the commits of the others.
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: false
-
 jobs:
   check:
-    name: Tests
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-game
-      - name: Hook and script tests
-        run: node --test ".claude/hooks/*.test.mjs" ".github/scripts/*.test.mjs"
-      - name: Full check
-        working-directory: game
-        run: npm run check
-
-  live:
-    name: Move live
-    needs: check
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          sparse-checkout: .github/scripts
-      - name: Move live to this commit
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: node .github/scripts/moveLive.mjs
+    uses: michaltalaga/project-template/.github/workflows/check.yml@main
+    with:
+      app-dir: game

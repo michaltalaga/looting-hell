@@ -10,30 +10,31 @@ The code follows `CLAUDE.md`: the domain and rules know nothing of the browser, 
 
 ```sh
 cd game
-npm install
+npm install          # also installs the pre-commit hook
 npm run dev          # http://localhost:5174
 npm test             # unit tests
 npm run test:coverage
-npm run e2e          # Playwright, against a production build
-npm run check        # typecheck, coverage and e2e
+npm run test:infra   # the Cloudflare deploy setup
+npm run e2e          # Playwright, against the production build that wrangler serves
+npm run check        # everything CI runs
 ```
 
 Add `?seed=123` to the URL to make every roll repeatable. The campaign is saved in the browser's local storage.
 
 ### Deploy to Cloudflare
 
-Every push to `main` runs the tests in GitHub Actions (`.github/workflows/ci.yml`). When they pass, CI moves the branch `live` forward to that commit, and Cloudflare Workers Builds deploys `live` to https://lootinghell.com: it checks out the repository and runs `npm run deploy` in `game`. Only CI moves `live`; never push to it by hand.
+Every push to `main` runs the tests in GitHub Actions. When they pass, the branch `live` moves forward to that commit, and Cloudflare Workers Builds deploys it to https://lootinghell.com by running `npm run deploy` in `game`. Only CI moves `live`; never push to it by hand. A push that changes only docs, workflows, tests or prototypes doesn't deploy.
 
-Two files side by side in `game` describe the infrastructure as code, and `npm run deploy` applies both:
+All Cloudflare settings are code in `game/wrangler.jsonc` and `game/wrangler.builds.jsonc`, and `npm run deploy` applies both. The details, and what a Claude cloud session can and can't do, are in `.claude/rules/cloudflare.md`.
 
-- `game/wrangler.jsonc` describes the Worker and everything it uses: its domain, databases, Durable Objects, storage and routes. `wrangler deploy` creates or updates them. Change them there, not in the Cloudflare dashboard.
-- `game/wrangler.builds.jsonc` holds what wrangler can't: how the Worker gets deployed (the repository, the branch, the folder, the command and the name of the build token). After wrangler, the deploy script creates whatever is missing and resets the Workers Builds trigger to these settings.
+## Templates
 
-The settings include Cloudflare's build watch paths: a move of `live` deploys only if it changes the game itself (`game/`, except its tests, configs used only by tests, and `game/infra`). Pushes that touch only docs, prompts, workflows or prototypes don't deploy.
+The working rules, Claude Code hooks, lint and format settings, GitHub workflows and the Cloudflare deploy setup come from two Copier templates: [project-template](https://github.com/michaltalaga/project-template), and [cloudflare-app-template](https://github.com/michaltalaga/cloudflare-app-template) layered on top. Pull in their changes with:
 
-The setup assumes two things already exist on the account: Cloudflare's GitHub app with access to the repository, and a build token with the name given in the settings. You create a build token once, in the Worker's build settings in the Cloudflare dashboard. It needs permission to edit Workers Builds settings, so that the deploy can apply `wrangler.builds.jsonc`.
-
-To deploy by hand, run `npm run deploy` in `game` with `CLOUDFLARE_API_TOKEN` set, or after `npx wrangler login`. This doesn't work from a Claude Code cloud session whose Cloudflare token is a network secret. The proxy puts that token on every request to `api.cloudflare.com`, which includes the static-file uploads. Those uploads carry their own short-lived token, so they fail with 401. Push to `main` instead, and CI deploys it once the tests pass. If the trigger is broken so no build runs, apply `wrangler.builds.jsonc` alone with `node infra/gitDeploy/main.ts` in `game` (with `CLOUDFLARE_API_TOKEN` set).
+```sh
+uvx copier update                                                  # project-template
+uvx copier update --answers-file .copier-answers.cloudflare.yml   # cloudflare-app-template
+```
 
 ## prototypes/scene-test
 

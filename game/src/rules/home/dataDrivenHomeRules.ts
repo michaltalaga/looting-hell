@@ -7,7 +7,11 @@ import type { HomeRules, RaiseCheck } from "../../domain/rules/homeRules";
  * so a theme whose home fits that description needs no code.
  */
 export class DataDrivenHomeRules implements HomeRules {
-  constructor(private readonly home: HomeDefinition) {}
+  private readonly home: HomeDefinition;
+
+  constructor(home: HomeDefinition) {
+    this.home = home;
+  }
 
   improvements(): readonly ImprovementDefinition[] {
     return this.home.improvements;

@@ -14,7 +14,11 @@ import "./styles.css";
 export class DomStrategicView implements StrategicView {
   private readonly listeners = new Set<(intent: Intent) => void>();
 
-  constructor(private readonly root: HTMLElement) {}
+  private readonly root: HTMLElement;
+
+  constructor(root: HTMLElement) {
+    this.root = root;
+  }
 
   render(model: StrategicViewModel): void {
     const focused = this.focusedKey();

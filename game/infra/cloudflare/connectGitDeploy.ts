@@ -4,7 +4,10 @@ import type { GitDeploySettings, TriggerSettings } from "./settings.ts";
 /** Served until Cloudflare's first build replaces it. A build trigger needs an existing Worker. */
 export const PLACEHOLDER_MODULE_NAME = "placeholder.js";
 export const PLACEHOLDER_MODULE =
-  'export default { fetch() { return new Response("Looting Hell is being deployed.", { status: 503 }); } };\n';
+  'export default { fetch() { return new Response("Being deployed.", { status: 503 }); } };\n';
+
+/** The account has no build token with the name the settings give. It is made once, in the Cloudflare dashboard. */
+export class MissingBuildTokenError extends Error {}
 
 /** The Cloudflare objects a trigger ties together. */
 export interface TriggerTargets {
@@ -56,8 +59,8 @@ async function findBuildToken(api: CloudflareApi, settings: GitDeploySettings): 
   const tokens = await api.json<BuildToken[]>("GET", `/accounts/${settings.accountId}/builds/tokens`);
   const token = tokens.find((candidate) => candidate.build_token_name === settings.buildTokenName);
   if (!token) {
-    throw new Error(
-      `No build token named "${settings.buildTokenName}". Create it in the Worker's build settings in the Cloudflare dashboard.`,
+    throw new MissingBuildTokenError(
+      `No build token named "${settings.buildTokenName}". Create it in a Worker's build settings in the Cloudflare dashboard.`,
     );
   }
   return token.build_token_uuid;

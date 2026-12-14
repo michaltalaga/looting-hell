@@ -46,11 +46,15 @@ const ID_RANGE = 1_000_000_000;
  * battle report against a rival with a rating near the warband's.
  */
 export class SimulatedBattle implements BattleReportSource {
-  constructor(
-    private readonly theme: Theme,
-    private readonly random: RandomSource,
-    private readonly tuning: SimulationTuning = STANDARD_SIMULATION,
-  ) {}
+  private readonly theme: Theme;
+  private readonly random: RandomSource;
+  private readonly tuning: SimulationTuning;
+
+  constructor(theme: Theme, random: RandomSource, tuning: SimulationTuning = STANDARD_SIMULATION) {
+    this.theme = theme;
+    this.random = random;
+    this.tuning = tuning;
+  }
 
   async fight(roster: BattleReadyRoster): Promise<BattleReport> {
     const rivalName = pickFrom(this.random, this.theme.rivals);

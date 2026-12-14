@@ -21,7 +21,11 @@ export const STANDARD_EXPERIENCE: ExperienceAwards = {
 export class ExperienceStep implements PostBattleStep {
   readonly id = "experience";
 
-  constructor(private readonly awards: ExperienceAwards) {}
+  private readonly awards: ExperienceAwards;
+
+  constructor(awards: ExperienceAwards) {
+    this.awards = awards;
+  }
 
   apply(context: PostBattleContext): PostBattleContext {
     const ownResults = context.report.fighters.filter((r) => r.warbandId === context.warband.id);

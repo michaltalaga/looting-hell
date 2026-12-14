@@ -1,5 +1,5 @@
-# Dependabot PRs only. Runs the full check:
-# green -> merged into main; red -> fix-dependabot.yml (Claude) takes over.
+# Dependabot PRs only: project-template's shared check, then a merge into main
+# when it passes. When it fails, fix-dependabot.yml hands the PR to Claude.
 # Any other PR is skipped entirely.
 name: Dependabot check
 
@@ -14,32 +14,12 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  dependabot:
     if: github.event.pull_request.user.login == 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-game
-      - name: Full check
-        working-directory: game
-        run: npm run check
-
-  merge-dependabot:
-    needs: check
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    uses: michaltalaga/project-template/.github/workflows/dependabot-check.yml@main
     permissions:
       actions: write
       contents: write
       pull-requests: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - name: Merge into main
-        run: gh pr merge "${{ github.event.pull_request.html_url }}" --squash --delete-branch
-      # A merge made with the run's own token starts no workflow, so CI is
-      # started here: it tests main and moves live, which deploys the update.
-      - name: Start CI on main
-        run: gh workflow run ci.yml --ref main --repo "${{ github.repository }}"
+    with:
+      app-dir: game

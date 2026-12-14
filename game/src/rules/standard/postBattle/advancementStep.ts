@@ -17,10 +17,13 @@ const ADVANCE_AMOUNT = 1;
 export class AdvancementStep implements PostBattleStep {
   readonly id = "advancement";
 
-  constructor(
-    private readonly thresholds: readonly number[],
-    private readonly advanceable: readonly StatDefinition[],
-  ) {}
+  private readonly thresholds: readonly number[];
+  private readonly advanceable: readonly StatDefinition[];
+
+  constructor(thresholds: readonly number[], advanceable: readonly StatDefinition[]) {
+    this.thresholds = thresholds;
+    this.advanceable = advanceable;
+  }
 
   apply(context: PostBattleContext): PostBattleContext {
     return context.warband.fighters.reduce((current, fighter) => this.advance(current, fighter), context);

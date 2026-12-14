@@ -64,7 +64,11 @@ export class EffectRegistry implements EffectEngine {
 
 /** Runs every bound effect's hook in turn, each seeing the result of the one before. */
 class FoldedHooks implements EffectHooks {
-  constructor(private readonly bound: readonly BoundEffect[]) {}
+  private readonly bound: readonly BoundEffect[];
+
+  constructor(bound: readonly BoundEffect[]) {
+    this.bound = bound;
+  }
 
   recruitCost(cost: number, recruit: RecruitType): number {
     return this.fold(cost, (b, value) => b.handler.recruitCost?.(b.params, value, recruit) ?? value);

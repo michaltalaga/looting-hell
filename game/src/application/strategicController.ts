@@ -26,7 +26,11 @@ export class StrategicController {
   private notice: string | null = null;
   private busy = false;
 
-  constructor(private readonly deps: ControllerDependencies) {}
+  private readonly deps: ControllerDependencies;
+
+  constructor(deps: ControllerDependencies) {
+    this.deps = deps;
+  }
 
   start(): Unsubscribe {
     const stops = [

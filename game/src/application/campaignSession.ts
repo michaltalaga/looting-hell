@@ -20,12 +20,22 @@ export type SessionEvent =
  * accepted command is announced on the bus, so listeners never poll.
  */
 export class CampaignSession {
+  private readonly context: CampaignContext;
+  private readonly bus: EventBus<SessionEvent>;
+  private readonly handlers: CommandHandlers;
+  private current: CampaignState;
+
   constructor(
-    private readonly context: CampaignContext,
-    private readonly bus: EventBus<SessionEvent>,
-    private readonly handlers: CommandHandlers,
-    private current: CampaignState,
-  ) {}
+    context: CampaignContext,
+    bus: EventBus<SessionEvent>,
+    handlers: CommandHandlers,
+    current: CampaignState,
+  ) {
+    this.context = context;
+    this.bus = bus;
+    this.handlers = handlers;
+    this.current = current;
+  }
 
   get state(): CampaignState {
     return this.current;

@@ -13,10 +13,13 @@ import { INJURY_ROLL_SIDES, injuryForRoll } from "../injuries";
 export class InjuryStep implements PostBattleStep {
   readonly id = "injuries";
 
-  constructor(
-    private readonly table: readonly InjuryTableEntry[],
-    private readonly stats: readonly StatDefinition[],
-  ) {}
+  private readonly table: readonly InjuryTableEntry[];
+  private readonly stats: readonly StatDefinition[];
+
+  constructor(table: readonly InjuryTableEntry[], stats: readonly StatDefinition[]) {
+    this.table = table;
+    this.stats = stats;
+  }
 
   apply(context: PostBattleContext): PostBattleContext {
     const takenOut = context.report.fighters.filter((r) => r.warbandId === context.warband.id && r.takenOut);

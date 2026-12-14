@@ -18,10 +18,13 @@ interface SavedCampaign {
 
 /** Keeps the campaign as JSON under one key, such as in the browser's local storage. */
 export class KeyValueCampaignStore implements CampaignStore {
-  constructor(
-    private readonly storage: KeyValueStorage,
-    private readonly key: string,
-  ) {}
+  private readonly storage: KeyValueStorage;
+  private readonly key: string;
+
+  constructor(storage: KeyValueStorage, key: string) {
+    this.storage = storage;
+    this.key = key;
+  }
 
   load(): CampaignState | null {
     const raw = this.storage.getItem(this.key);

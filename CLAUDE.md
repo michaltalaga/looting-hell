@@ -2,6 +2,12 @@
 
 An LLM writes all the code in this repository. These rules apply to every change, however small, and to every session: cloud or local, a project thread or a plain session, a GitHub Action, and any sub-session or agent a session starts.
 
+## Where these rules come from
+
+This file, the Claude Code hooks, the lint and format settings and the GitHub workflows come from the Copier template `michaltalaga/project-template` (answers in `.copier-answers.yml`). A generic improvement belongs there, so every project gets it: change it in the template, then pull it in here with `uvx copier update`. The workflows here only call the template's shared workflows, so a change to those reaches this project at once.
+
+Rules that only this project needs go in `.claude/rules/`, one file per topic. Claude Code loads them like this file, and templates layered on top of this one add theirs there too.
+
 ## Shared memory
 
 When you learn something lasting (a decision, a preference of Michal's, a fact that cost effort to find), add it to `docs/memory.md` in one line, in the same commit as the work. Save memory nowhere else: not in Claude Code's auto memory (`~/.claude/projects/*/memory`) and not in a project's own memory, because only the repository is seen by every session. Don't record what the code, this file or the git history already says.
@@ -16,26 +22,28 @@ Formatting is automatic: a Claude Code hook formats (Prettier) and lint-fixes (o
 
 Follow SOLID, especially dependency inversion (depend on interfaces, not concrete classes) and open/closed (add behaviour with new code, such as a new provider or hook, rather than by editing working code). Keep it simple (KISS): pick the plainest design that does the job. Don't build features nobody needs yet (YAGNI); this doesn't cover the provider model below, which is a deliberate choice.
 
+## TypeScript only
+
+Write all code in TypeScript: the app, its tests and configs, Claude Code hooks and CI scripts. No JavaScript files (`.js`, `.mjs`, `.cjs`). Node runs `.ts` files directly by stripping the types, so use only erasable syntax (no enums, namespaces or parameter properties) and import other files by their `.ts` name. `game/tsconfig.json` type-checks every `.ts` file in the project as part of `npm run check`.
+
 ## Provider model: depend on abstractions
 
-The game will grow in many directions, so the provider model is the default. Define every concept and every subsystem first as an interface. Each concrete implementation is a *provider* of that interface. All other code talks only to the interface.
+The project will grow in many directions, so the provider model is the default. Define every concept and every subsystem first as an interface. Each concrete implementation is a *provider* of that interface. All other code talks only to the interface.
 
-Build every system open for extension and closed for modification, even when only one variant exists today. Theme, content and game rules (including the engines that run them) are never hardcoded in core code: they come from providers, and engines expose hooks at the steps that others may want to change. A new variant or a new modifier is then added as new code plugged in, without editing the core.
+Build every system open for extension and closed for modification, even when only one variant exists today. Content, configuration and business rules (including the engines that run them) are never hardcoded in core code: they come from providers, and engines expose hooks at the steps that others may want to change. A new variant or a new modifier is then added as new code plugged in, without editing the core.
 
 Be pragmatic: don't wrap trivial helpers or pure utility functions in an interface unless there is a reason, such as a second implementation or a test that needs to replace it.
 
 - Code that uses a provider never imports the concrete class. It receives the provider through its constructor or a factory parameter.
 - Choose and wire providers in one place: the composition root at startup. Don't use global singletons, and don't scatter `new SomeConcreteProvider()` calls through the code.
-- Swapping a provider (a new renderer, a new ruleset, a test double) must need changes only in the composition root.
+- Swapping a provider (a new view, a new ruleset, a test double) must need changes only in the composition root.
 - Dependencies point inward. The domain (models and rules) depends on nothing. Presentation and infrastructure depend on the domain's interfaces, never the other way round.
 
 ### What this means for each area
 
-**Warbands.** Warbands, fighters, equipment, skills and progression are abstract models. A specific warband type is a provider of those models, not a special case in shared code.
+**Domain and rules.** Every model and every rule sits behind an interface. A ruleset is a provider, so rules can be changed, versioned or replaced without touching the code that calls them.
 
-**Rules.** Every game rule sits behind an interface. That covers movement, line of sight, combat, injuries, experience, campaign events, and rewards including the underdog bonus. A ruleset is a provider, so rules can be changed, versioned or replaced without touching the code that calls them.
-
-**Presentation.** Game and rules code never touches Babylon.js, the DOM or any UI library. It talks to presentation interfaces for the battle view, the campaign map, the HUD and input. The Babylon 3D battle view and the 2D campaign map are providers of those interfaces. It must be possible to write a headless provider, so rules can run in tests and on the server without graphics.
+**Presentation.** Domain and rules code never touches the DOM, a rendering engine or any UI library. It talks to presentation interfaces, and each view is a provider of them. It must be possible to write a headless provider, so rules can run in tests and on the server without a screen.
 
 **Infrastructure.** Storage, networking, time and randomness also sit behind interfaces, so tests and the server can replace them.
 
@@ -43,7 +51,7 @@ Be pragmatic: don't wrap trivial helpers or pure utility functions in an interfa
 
 Providers are one way to keep parts swappable. Two more keep them independent:
 
-- **Hooks.** Where several parts may change one value or one step (a price, a roster, the post-battle sequence), the shared code asks an ordered list of hooks or steps instead of knowing who takes part. Adding or removing a hook needs no change to the code that runs them.
+- **Hooks.** Where several parts may change one value or one step (a price, a list, a multi-step sequence), the shared code asks an ordered list of hooks or steps instead of knowing who takes part. Adding or removing a hook needs no change to the code that runs them.
 - **Events.** A change of state is announced as an event on an event bus (an interface). Saving, drawing the screen, sound and anything else listen for events; the code that made the change never calls them directly.
 - State changes go through commands: pure functions from (state, command) to a new state plus events, or a refusal with a reason.
 
@@ -52,29 +60,17 @@ Providers are one way to keep parts swappable. Two more keep them independent:
 Nothing is done until it is tested. Every change is covered by tests in the same commit.
 
 - **Unit tests** for rules, commands, view models and providers. They run headless, with test doubles for randomness, storage and time.
-- **End-to-end tests** (Playwright) for every player-facing flow, run against a production build with a fixed random seed. Unit tests alone are never enough for anything the player sees.
-- **Click through the interface.** E2E tests drive the UI the way a player does: click every button, fill every form, walk every screen of the flow, and check that each step works and shows the right result.
+- **End-to-end tests** (Playwright) for every user-facing flow, run against a production build with a fixed random seed. Unit tests alone are never enough for anything the user sees.
+- **Click through the interface.** E2E tests drive the UI the way a user does: click every button, fill every form, walk every screen of the flow, and check that each step works and shows the right result.
 - **Check that it looks right.** For every screen you add or change, take screenshots and look at them yourself. Layout must be tidy: nothing overlapping, cut off, misaligned or unreadable. Keep screenshot comparisons in the E2E suite so visual breakage is caught later.
-- **Test behaviour, not data.** Assert what happened, what didn't happen, and in what order: the state that changed, the events raised, the command refused. Don't assert exact message strings or exception messages; asserting the error's type or the refusal's kind is fine. The exception is player-facing text that is itself the feature, checked in E2E tests. Fewer tests that each check real logic beat many that pin wording.
+- **Test behaviour, not data.** Assert what happened, what didn't happen, and in what order: the state that changed, the events raised, the command refused. Don't assert exact message strings or exception messages; asserting the error's type or the refusal's kind is fine. The exception is user-facing text that is itself the feature, checked in E2E tests. Fewer tests that each check real logic beat many that pin wording.
 - An architecture test checks that dependencies point inward; keep it passing.
 - Coverage thresholds are set in the test config; don't lower them.
-- Run the full check (`cd game && npm run check`) before you call work finished. After changing a hook in `.claude/hooks/` or a script in `.github/scripts/`, also run `node --test ".claude/hooks/*.test.mjs" ".github/scripts/*.test.mjs"`.
+- Run the full check (`cd game && npm run check`) before you call work finished. After changing a hook in `.claude/hooks/` or a script in `.github/scripts/`, also run `node --test ".claude/hooks/*.test.ts"` (and `".github/scripts/*.test.ts"` when there are any).
 
 ## Documentation
 
 Write as little as needed. The code is the source of truth for how things work, so documentation says only what the code can't: the intent, the high-level design and why a choice was made. Never restate the code (file lists, function signatures, step-by-step logic), so that a code change that keeps the intent needs no doc change.
-
-## Performance
-
-Every system has a frame budget and must handle several times its expected load. Read `docs/engineering/performance.md` before you change anything that runs every frame or draws to the screen.
-
-## Cloudflare
-
-Change Cloudflare only through `game/wrangler.jsonc` and `game/wrangler.builds.jsonc`, never in the dashboard or with one-off API calls, and never ask Michal for an API token. Read `docs/engineering/cloudflare.md` before any Cloudflare work.
-
-## Existing code
-
-`prototypes/scene-test` is a quick test of looks and performance, written before these rules. Any code taken from it into the game must be refactored to follow them first.
 
 ## How we work
 

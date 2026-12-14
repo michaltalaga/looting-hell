@@ -4,6 +4,9 @@ import type { GitDeploySettings, RepositorySettings, TriggerSettings, WatchPaths
 export const WRANGLER_CONFIG_FILE = "wrangler.jsonc";
 export const BUILDS_CONFIG_FILE = "wrangler.builds.jsonc";
 
+/** A config file that can't be read as settings. The message names the file and the field. */
+export class ConfigError extends Error {}
+
 /** One object of a config file, named by where it sits so that errors can point at it. */
 interface Section {
   readonly where: string;
@@ -54,7 +57,7 @@ function parseConfig(source: string, file: string): Section {
   const errors: ParseError[] = [];
   const value: unknown = parse(source, errors, { allowTrailingComma: true });
   const [first] = errors;
-  if (first) throw new Error(`${file}: ${printParseErrorCode(first.error)} at character ${first.offset}.`);
+  if (first) throw new ConfigError(`${file}: ${printParseErrorCode(first.error)} at character ${first.offset}.`);
   return asSection(value, file);
 }
 
@@ -64,27 +67,27 @@ function child(parent: Section, key: string): Section {
 
 function asSection(value: unknown, where: string): Section {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw new Error(`${where} must be an object.`);
+    throw new ConfigError(`${where} must be an object.`);
   }
   return { where, fields: value as Record<string, unknown> };
 }
 
 function text(section: Section, key: string): string {
   const value = section.fields[key];
-  if (typeof value !== "string") throw new Error(`${section.where} › ${key} must be text.`);
+  if (typeof value !== "string") throw new ConfigError(`${section.where} › ${key} must be text.`);
   return value;
 }
 
 function flag(section: Section, key: string): boolean {
   const value = section.fields[key];
-  if (typeof value !== "boolean") throw new Error(`${section.where} › ${key} must be true or false.`);
+  if (typeof value !== "boolean") throw new ConfigError(`${section.where} › ${key} must be true or false.`);
   return value;
 }
 
 function texts(section: Section, key: string): string[] {
   const value = section.fields[key];
   if (!Array.isArray(value) || !value.every((item) => typeof item === "string")) {
-    throw new Error(`${section.where} › ${key} must be a list of text.`);
+    throw new ConfigError(`${section.where} › ${key} must be a list of text.`);
   }
   return value;
 }

@@ -1,10 +1,10 @@
 node_modules/
 dist/
-.wrangler/
-.screenshots/
-.claude/settings.local.json
-.env*
-prototypes/scene-test/public/baked/
 coverage/
 test-results/
 playwright-report/
+.screenshots/
+.claude/settings.local.json
+.env*
+.wrangler/
+prototypes/scene-test/public/baked/

@@ -5,6 +5,19 @@
   "options": { "typeAware": true },
   "rules": {
     // Copying a set before looping over it is deliberate: a listener may unsubscribe while it runs.
-    "unicorn/no-useless-spread": "off"
+    "unicorn/no-useless-spread": "off",
+    // node:test's describe() and test() return promises that the test runner awaits itself.
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        "allowForKnownSafeCalls": [
+          {
+            "from": "package",
+            "package": "node:test",
+            "name": ["describe", "suite", "it", "test", "skip", "todo", "only"]
+          }
+        ]
+      }
+    ]
   }
 }

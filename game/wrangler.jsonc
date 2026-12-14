@@ -1,10 +1,9 @@
-// Infrastructure as code for the game's Cloudflare Worker. Whenever CI moves the
-// branch live to a tested commit, Cloudflare Workers Builds runs `npm run deploy`: wrangler deploy creates or
-// updates everything described here, then the build settings in
-// wrangler.builds.jsonc are applied. Wrangler builds the game (the "build" step
-// below) and uploads dist/ as static assets. Add D1 databases, Durable Objects,
-// KV, R2 and routes here, never in the dashboard.
+// Infrastructure as code for Looting Hell's Cloudflare Worker. Whenever CI moves the branch live to a
+// tested commit, Cloudflare Workers Builds runs `npm run deploy`: wrangler deploy creates or updates
+// everything described here, then the build settings in wrangler.builds.jsonc are applied. Add databases,
+// Durable Objects, KV, R2 and routes here, never in the dashboard.
 {
+  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "looting-hell",
   "account_id": "8a69092c2dc815c05f705ceb02f2e2b5",
   "compatibility_date": "2026-12-01",
@@ -13,6 +12,7 @@
   "preview_urls": true,
   // The game's own domain. Wrangler creates its DNS record and certificate.
   "routes": [{ "pattern": "lootinghell.com", "custom_domain": true }],
+  // Wrangler builds the game before every deploy and e2e run, and serves dist/ as static assets.
   "build": {
     "command": "npm run build"
   },
