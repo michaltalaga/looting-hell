@@ -50,7 +50,11 @@ async function playCampaign(ctx: CampaignContext, battleRandom: RandomSource, ba
 describe("long campaigns", () => {
   it.each(SEEDS)("never go into debt and keep a warband alive (seed %i)", async (seed) => {
     const ctx = context(undefined, new SeededRandom(seed));
-    const { state, lowestFunds, wipedOut } = await playCampaign(ctx, new SeededRandom(seed * 7919), BATTLES_PER_CAMPAIGN);
+    const { state, lowestFunds, wipedOut } = await playCampaign(
+      ctx,
+      new SeededRandom(seed * 7919),
+      BATTLES_PER_CAMPAIGN,
+    );
     expect(lowestFunds).toBeGreaterThanOrEqual(0);
     expect(wipedOut).toBe(false);
     expect(state.warband.fighters.length).toBeGreaterThan(0);

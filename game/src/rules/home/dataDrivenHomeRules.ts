@@ -1,9 +1,4 @@
-import type {
-  HomeDefinition,
-  HomeState,
-  ImprovementDefinition,
-  SourcedEffect,
-} from "../../domain/model/home";
+import type { HomeDefinition, HomeState, ImprovementDefinition, SourcedEffect } from "../../domain/model/home";
 import type { Refusal } from "../../domain/model/refusal";
 import type { HomeRules, RaiseCheck } from "../../domain/rules/homeRules";
 
@@ -62,7 +57,10 @@ export class DataDrivenHomeRules implements HomeRules {
   }
 
   upkeep(home: HomeState): number {
-    return this.home.improvements.reduce((total, improvement) => total + this.improvementUpkeep(home, improvement.id), 0);
+    return this.home.improvements.reduce(
+      (total, improvement) => total + this.improvementUpkeep(home, improvement.id),
+      0,
+    );
   }
 
   activeEffects(home: HomeState): readonly SourcedEffect[] {

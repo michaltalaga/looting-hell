@@ -28,7 +28,10 @@ export function aftermathModel(state: CampaignState, context: CampaignContext): 
       { label: "Taken out", value: `${takenOut} of ${record.fighters.length}` },
       { label: "Loot carried off", value: String(record.loot.length) },
     ],
-    abilities: record.abilitiesUsed.map((use) => ({ name: abilityName(context, use.abilityId), when: `round ${use.round}` })),
+    abilities: record.abilitiesUsed.map((use) => ({
+      name: abilityName(context, use.abilityId),
+      when: `round ${use.round}`,
+    })),
     underdog: underdogLine(record, context),
     fighters: record.fighters.map((fighter) => fighterRow(fighter, context)),
     loot: record.loot.map((line) => ({
@@ -71,7 +74,10 @@ function fighterRow(fighter: FighterAftermath, context: CampaignContext): Afterm
   };
 }
 
-function resultOf(fighter: FighterAftermath, context: CampaignContext): Pick<AftermathFighterRowModel, "result" | "tone"> {
+function resultOf(
+  fighter: FighterAftermath,
+  context: CampaignContext,
+): Pick<AftermathFighterRowModel, "result" | "tone"> {
   if (fighter.died) return { result: "Dead", tone: "ember" };
   const outcome = context.ruleset.injuries.find((injury) => injury.id === fighter.injuryId)?.outcome;
   if (outcome?.kind === "missBattles") return { result: "Misses next fight", tone: "ember" };

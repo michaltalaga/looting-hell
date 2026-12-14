@@ -29,7 +29,10 @@ function draft(): MusterDraft {
     equipment: equipment.map((equipmentId) => ({ equipmentId, fromImprovementId: null })),
     statChanges: [],
   });
-  return { fighters: [fighter("a", "brute", ["cleaver"]), fighter("b", "rioter", []), fighter("c", "brute", [])], abilities: [] };
+  return {
+    fighters: [fighter("a", "brute", ["cleaver"]), fighter("b", "rioter", []), fighter("c", "brute", [])],
+    abilities: [],
+  };
 }
 
 describe("effect registry", () => {
@@ -107,11 +110,15 @@ describe("effect handlers", () => {
   });
 
   it("statBonus without a recruit applies to everyone, and refuses an unknown stat", () => {
-    const everyone = registry.hooksFor([effect("statBonus", { statId: "move", amount: 1 })]).muster(draft(), { stats: STANDARD_STATS });
+    const everyone = registry
+      .hooksFor([effect("statBonus", { statId: "move", amount: 1 })])
+      .muster(draft(), { stats: STANDARD_STATS });
     expect(everyone.fighters.every((f) => f.stats["move"] === 5)).toBe(true);
-    expect(() => registry.hooksFor([effect("statBonus", { statId: "luck", amount: 1 })]).muster(draft(), { stats: STANDARD_STATS })).toThrow(
-      /Unknown stat/,
-    );
+    expect(() =>
+      registry
+        .hooksFor([effect("statBonus", { statId: "luck", amount: 1 })])
+        .muster(draft(), { stats: STANDARD_STATS }),
+    ).toThrow(/Unknown stat/);
   });
 
   it("grantAbility adds a warband-wide reference, passing other parameters to the ability", () => {

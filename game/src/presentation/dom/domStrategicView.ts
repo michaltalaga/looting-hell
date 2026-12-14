@@ -57,7 +57,15 @@ export class DomStrategicView implements StrategicView {
       "div",
       { className: "notice", attrs: { role: "alert" } },
       el("span", {}, text),
-      el("button", { className: "button button-small button-quiet", attrs: { type: "button" }, onClick: () => this.emit({ type: "dismissNotice" }) }, "Dismiss"),
+      el(
+        "button",
+        {
+          className: "button button-small button-quiet",
+          attrs: { type: "button" },
+          onClick: () => this.emit({ type: "dismissNotice" }),
+        },
+        "Dismiss",
+      ),
     );
   }
 
@@ -69,7 +77,9 @@ export class DomStrategicView implements StrategicView {
 
   private restoreFocus(key: string | null): void {
     if (key === null) return;
-    const match = [...this.root.querySelectorAll<HTMLElement>("[data-focus]")].find((element) => element.getAttribute("data-focus") === key);
+    const match = [...this.root.querySelectorAll<HTMLElement>("[data-focus]")].find(
+      (element) => element.getAttribute("data-focus") === key,
+    );
     match?.focus();
   }
 }

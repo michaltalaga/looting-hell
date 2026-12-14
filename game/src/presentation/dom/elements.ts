@@ -34,11 +34,19 @@ export function focusKey(intent: Intent): string {
 
 /** A real button for an action; disabled ones explain why in their title. */
 export function actionButton(action: ActionModel, emit: Emit, className = "button"): HTMLButtonElement {
-  const button = el("button", {
-    className,
-    attrs: { type: "button", "data-focus": focusKey(action.intent), ...(action.reason && !action.enabled ? { title: action.reason } : {}) },
-    onClick: () => emit(action.intent),
-  }, action.label);
+  const button = el(
+    "button",
+    {
+      className,
+      attrs: {
+        type: "button",
+        "data-focus": focusKey(action.intent),
+        ...(action.reason && !action.enabled ? { title: action.reason } : {}),
+      },
+      onClick: () => emit(action.intent),
+    },
+    action.label,
+  );
   button.disabled = !action.enabled;
   return button;
 }

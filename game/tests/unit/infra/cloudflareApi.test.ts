@@ -51,7 +51,10 @@ describe("fetch Cloudflare API", () => {
   });
 
   it("throws with Cloudflare's reasons when the call fails", async () => {
-    const errors = [{ code: 10000, message: "Authentication error" }, { code: 7003, message: "No route" }];
+    const errors = [
+      { code: 10000, message: "Authentication error" },
+      { code: 7003, message: "No route" },
+    ];
     const { fetch } = fakeFetch({ success: false, errors, result: null });
 
     await expect(createFetchCloudflareApi(fetch, "secret", BASE).json("GET", "/things")).rejects.toThrow(

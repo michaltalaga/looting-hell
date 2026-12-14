@@ -12,7 +12,11 @@ export interface ViewStatus {
 }
 
 /** Everything a view needs to draw the current moment of the campaign. */
-export function strategicViewModel(state: CampaignState, context: CampaignContext, status: ViewStatus): StrategicViewModel {
+export function strategicViewModel(
+  state: CampaignState,
+  context: CampaignContext,
+  status: ViewStatus,
+): StrategicViewModel {
   return {
     header: headerModel(state, context),
     screen: screenModel(state, context, status.busy),

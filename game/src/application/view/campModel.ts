@@ -42,7 +42,9 @@ export function campModel(state: CampaignState, context: CampaignContext): CampS
     roster: state.warband.fighters.map((fighter) => rosterRow(fighter, state, context)),
     hires: hireableRecruits(state, context).map((recruit) => hireAction(recruit, capacity, state, context)),
     improvements: context.homeRules.improvements().map((improvement) => improvementCard(improvement, state, context)),
-    capacityLabel: homeCapacity ? `${homeCapacity.used} of ${homeCapacity.budget} ${context.theme.home.capacity?.name ?? ""}`.trim() : null,
+    capacityLabel: homeCapacity
+      ? `${homeCapacity.used} of ${homeCapacity.budget} ${context.theme.home.capacity?.name ?? ""}`.trim()
+      : null,
     ledger: ledgerModel(state, context),
     stash: state.warband.stash.map((item) => ({ name: lootName(context, item.lootId), amount: `×${item.amount}` })),
     toMuster: {
@@ -58,7 +60,8 @@ export function campModel(state: CampaignState, context: CampaignContext): CampS
 function rosterRow(fighter: Fighter, state: CampaignState, context: CampaignContext): RosterRowModel {
   const recruit = warbandTypeOf(context, state.warband.typeId).recruits.find((r) => r.id === fighter.recruitId);
   const injuries = fighter.lastingInjuries.map((id) => injuryName(context, id).toLowerCase());
-  const recovering = fighter.condition.kind === "recovering" ? injuryName(context, fighter.condition.injuryId).toLowerCase() : null;
+  const recovering =
+    fighter.condition.kind === "recovering" ? injuryName(context, fighter.condition.injuryId).toLowerCase() : null;
   return {
     fighterId: fighter.id,
     name: fighter.name,
@@ -88,7 +91,12 @@ function hireableRecruits(state: CampaignState, context: CampaignContext): reado
   return warbandTypeOf(context, state.warband.typeId).recruits.filter((recruit) => recruit.hireable);
 }
 
-function hireAction(recruit: RecruitType, capacity: number, state: CampaignState, context: CampaignContext): ActionModel {
+function hireAction(
+  recruit: RecruitType,
+  capacity: number,
+  state: CampaignState,
+  context: CampaignContext,
+): ActionModel {
   const cost = hireCost(context, state, recruit);
   const label = `Hire a ${recruit.name.toLowerCase()} · ${money(cost, context)}`;
   if (state.warband.fighters.length >= capacity) {
@@ -141,9 +149,21 @@ function improvementCard(
     levelLabel: levelLabel(status, level, maxLevel),
     tags: effectTags(shown?.effects ?? [], context),
     summary: shown?.summary ?? "",
-    next: nextLine(status, level, check.nextLevel?.summary ?? null, firstRefusal ? describeRefusal(firstRefusal, state, context) : null),
+    next: nextLine(
+      status,
+      level,
+      check.nextLevel?.summary ?? null,
+      firstRefusal ? describeRefusal(firstRefusal, state, context) : null,
+    ),
     upkeepLabel: `Upkeep ${current ? rules.improvementUpkeep(state.home, improvement.id) : (shown?.upkeep ?? 0)}`,
-    action: improvementAction(improvement, level, check.nextLevel?.cost ?? null, firstRefusal ? describeRefusal(firstRefusal, state, context) : null, state, context),
+    action: improvementAction(
+      improvement,
+      level,
+      check.nextLevel?.cost ?? null,
+      firstRefusal ? describeRefusal(firstRefusal, state, context) : null,
+      state,
+      context,
+    ),
   };
 }
 
@@ -160,7 +180,12 @@ function levelLabel(status: ImprovementStatus, level: number, maxLevel: number):
   return status === "dormant" ? `${label} · dormant` : label;
 }
 
-function nextLine(status: ImprovementStatus, level: number, nextSummary: string | null, blockedBy: string | null): string | null {
+function nextLine(
+  status: ImprovementStatus,
+  level: number,
+  nextSummary: string | null,
+  blockedBy: string | null,
+): string | null {
   if (status === "locked" || status === "dormant") return blockedBy;
   if (status === "built" && nextSummary) return `Level ${level + 1}: ${nextSummary}`;
   return null;
@@ -206,7 +231,11 @@ function ledgerModel(state: CampaignState, context: CampaignContext): LedgerMode
     heading: "Ledger",
     rows: [
       { label: "When you arrived", amount: String(state.ledger.opening), tone: "plain" },
-      ...state.ledger.entries.map((entry) => ({ label: ledgerLabel(entry, state, context), amount: signed(entry.amount), tone: "ember" as const })),
+      ...state.ledger.entries.map((entry) => ({
+        label: ledgerLabel(entry, state, context),
+        amount: signed(entry.amount),
+        tone: "ember" as const,
+      })),
     ],
     totalLabel: "In the coffer now",
     total: String(state.funds),

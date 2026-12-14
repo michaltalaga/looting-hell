@@ -17,7 +17,10 @@ export function headerModel(state: CampaignState, context: CampaignContext): Hea
     )} played`,
     fundsLabel: money(state.funds, context),
     fundsNote: fundsNote(state, context),
-    steps: [...LOOP.map((phase) => step(phase, state, context)), { label: BATTLE_STEP_LABEL, status: "upcoming", intent: null }],
+    steps: [
+      ...LOOP.map((phase) => step(phase, state, context)),
+      { label: BATTLE_STEP_LABEL, status: "upcoming", intent: null },
+    ],
   };
 }
 

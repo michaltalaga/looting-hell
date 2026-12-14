@@ -51,8 +51,23 @@ describe("data-driven home rules", () => {
     const ship: HomeDefinition = {
       capacity: { name: "power", budget: 3 },
       improvements: [
-        { id: "engine", name: "Engine", kindName: "Module", capacityCost: 2, levels: [{ cost: 1, upkeep: 0, effects: [], summary: "" }, { cost: 1, upkeep: 0, effects: [], summary: "" }] },
-        { id: "gun", name: "Gun", kindName: "Module", capacityCost: 1, levels: [{ cost: 1, upkeep: 0, effects: [], summary: "" }] },
+        {
+          id: "engine",
+          name: "Engine",
+          kindName: "Module",
+          capacityCost: 2,
+          levels: [
+            { cost: 1, upkeep: 0, effects: [], summary: "" },
+            { cost: 1, upkeep: 0, effects: [], summary: "" },
+          ],
+        },
+        {
+          id: "gun",
+          name: "Gun",
+          kindName: "Module",
+          capacityCost: 1,
+          levels: [{ cost: 1, upkeep: 0, effects: [], summary: "" }],
+        },
         { id: "bunk", name: "Bunk", kindName: "Module", levels: [{ cost: 1, upkeep: 0, effects: [], summary: "" }] },
       ],
     };

@@ -26,34 +26,64 @@ export const DIVINE: Theme = {
         name: "Patron of war",
         kindName: "Patron",
         exclusiveGroup: "patron",
-        levels: [{ cost: 10, upkeep: 1, effects: [{ kind: "statBonus", params: { statId: "fight", amount: 1 } }], summary: "+1 Fight." }],
+        levels: [
+          {
+            cost: 10,
+            upkeep: 1,
+            effects: [{ kind: "statBonus", params: { statId: "fight", amount: 1 } }],
+            summary: "+1 Fight.",
+          },
+        ],
       },
       {
         id: "patron-of-thieves",
         name: "Patron of thieves",
         kindName: "Patron",
         exclusiveGroup: "patron",
-        levels: [{ cost: 10, upkeep: 1, effects: [{ kind: "lootBonus", params: { percent: 50 } }], summary: "Favour gained is half again." }],
+        levels: [
+          {
+            cost: 10,
+            upkeep: 1,
+            effects: [{ kind: "lootBonus", params: { percent: 50 } }],
+            summary: "Favour gained is half again.",
+          },
+        ],
       },
       {
         id: "shield-of-faith",
         name: "Shield of faith",
         kindName: "Blessing",
         prerequisites: [{ improvementId: "patron-of-war", level: 1 }],
-        levels: [{ cost: 15, upkeep: 1, effects: [{ kind: "grantAbility", params: { abilityId: "ward" } }], summary: "Ward." }],
+        levels: [
+          { cost: 15, upkeep: 1, effects: [{ kind: "grantAbility", params: { abilityId: "ward" } }], summary: "Ward." },
+        ],
       },
       {
         id: "quick-feet",
         name: "Quick feet",
         kindName: "Blessing",
         prerequisites: [{ improvementId: "patron-of-thieves", level: 1 }],
-        levels: [{ cost: 15, upkeep: 1, effects: [{ kind: "statBonus", params: { statId: "move", amount: 1 } }], summary: "+1 Move." }],
+        levels: [
+          {
+            cost: 15,
+            upkeep: 1,
+            effects: [{ kind: "statBonus", params: { statId: "move", amount: 1 } }],
+            summary: "+1 Move.",
+          },
+        ],
       },
       {
         id: "mercy",
         name: "Mercy",
         kindName: "Blessing",
-        levels: [{ cost: 8, upkeep: 0, effects: [{ kind: "healDiscount", params: { percent: 100 } }], summary: "Healing is free." }],
+        levels: [
+          {
+            cost: 8,
+            upkeep: 0,
+            effects: [{ kind: "healDiscount", params: { percent: 100 } }],
+            summary: "Healing is free.",
+          },
+        ],
       },
     ],
   },

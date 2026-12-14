@@ -40,7 +40,11 @@ interface Trigger {
  * Makes Cloudflare deploy the Worker on every push to the configured branch. Safe to run again: it creates
  * what is missing and brings the trigger back to the settings.
  */
-export async function connectGitDeploy(api: CloudflareApi, settings: GitDeploySettings, log: Log): Promise<GitDeployResult> {
+export async function connectGitDeploy(
+  api: CloudflareApi,
+  settings: GitDeploySettings,
+  log: Log,
+): Promise<GitDeployResult> {
   const buildTokenUuid = await findBuildToken(api, settings);
   const workerTag = await ensureWorker(api, settings, log);
   const repoConnectionUuid = await connectRepository(api, settings, log);
@@ -67,7 +71,11 @@ async function ensureWorker(api: CloudflareApi, settings: GitDeploySettings, log
     log(`Worker ${settings.workerName} exists.`);
     return existing.tag;
   }
-  const created = await api.form<WorkerScript>("PUT", `${scriptsPath}/${settings.workerName}`, placeholderForm(settings));
+  const created = await api.form<WorkerScript>(
+    "PUT",
+    `${scriptsPath}/${settings.workerName}`,
+    placeholderForm(settings),
+  );
   log(`Worker ${settings.workerName} created with a placeholder.`);
   return created.tag;
 }
@@ -113,7 +121,9 @@ async function ensureTrigger(
   const saved = existing
     ? await api.json<Trigger>("PATCH", `${buildsPath}/triggers/${existing.trigger_uuid}`, body)
     : await api.json<Trigger>("POST", `${buildsPath}/triggers`, body);
-  log(`Trigger "${settings.trigger.name}" ${existing ? "updated" : "created"}: pushes to ${settings.trigger.branch} deploy.`);
+  log(
+    `Trigger "${settings.trigger.name}" ${existing ? "updated" : "created"}: pushes to ${settings.trigger.branch} deploy.`,
+  );
   return saved.trigger_uuid;
 }
 

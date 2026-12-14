@@ -26,7 +26,11 @@ describe("stats", () => {
 
 describe("abilities", () => {
   it("turns a grant into a reference with a scope and default parameters", () => {
-    expect(referenceFrom({ id: "riot" }, warbandScope())).toEqual({ id: "riot", params: {}, scope: { kind: "warband" } });
+    expect(referenceFrom({ id: "riot" }, warbandScope())).toEqual({
+      id: "riot",
+      params: {},
+      scope: { kind: "warband" },
+    });
     expect(referenceFrom({ id: "cry", params: { range: 3 } }, fighterScope("f1"))).toEqual({
       id: "cry",
       params: { range: 3 },
@@ -80,7 +84,15 @@ describe("campaign helpers", () => {
   });
 
   it("updates one fighter's aftermath entry only", () => {
-    const entry = { fighterId: "a", name: "A", takenOutBy: null, injuryId: null, died: false, experienceGained: 0, advances: [] };
+    const entry = {
+      fighterId: "a",
+      name: "A",
+      takenOutBy: null,
+      injuryId: null,
+      died: false,
+      experienceGained: 0,
+      advances: [],
+    };
     const record = { fighters: [entry, { ...entry, fighterId: "b" }] } as unknown as AftermathRecord;
     const updated = updateFighterAftermath(record, "b", (e) => ({ ...e, experienceGained: 3 }));
     expect(updated.fighters.map((f) => f.experienceGained)).toEqual([0, 3]);
@@ -113,7 +125,10 @@ describe("the battle-ready roster", () => {
           },
         ],
         abilities: [
-          { reference: { id: "tocsin", params: {}, scope: { kind: "warband" } }, source: { kind: "home", improvementId: "bell" } },
+          {
+            reference: { id: "tocsin", params: {}, scope: { kind: "warband" } },
+            source: { kind: "home", improvementId: "bell" },
+          },
         ],
       },
       state.warband,

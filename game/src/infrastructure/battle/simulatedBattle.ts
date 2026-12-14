@@ -54,12 +54,20 @@ export class SimulatedBattle implements BattleReportSource {
 
   async fight(roster: BattleReadyRoster): Promise<BattleReport> {
     const rivalName = pickFrom(this.random, this.theme.rivals);
-    const rivalRating = Math.max(0, roster.rating + rollBetween(this.random, -this.tuning.rivalRatingSpread, this.tuning.rivalRatingSpread));
+    const rivalRating = Math.max(
+      0,
+      roster.rating + rollBetween(this.random, -this.tuning.rivalRatingSpread, this.tuning.rivalRatingSpread),
+    );
     const actions = roster.fighters.flatMap((fighter) => this.actionsOf(roster.warbandId, fighter));
     return {
       id: `sim-${Math.floor(this.random.next() * ID_RANGE).toString(ID_RADIX)}`,
       participants: [
-        { warbandId: roster.warbandId, warbandName: roster.warbandName, rating: roster.rating, fighterIds: roster.fighters.map((f) => f.id) },
+        {
+          warbandId: roster.warbandId,
+          warbandName: roster.warbandName,
+          rating: roster.rating,
+          fighterIds: roster.fighters.map((f) => f.id),
+        },
         { warbandId: RIVAL_ID, warbandName: rivalName, rating: rivalRating, fighterIds: [] },
       ],
       locationTag: null,
@@ -104,10 +112,15 @@ export class SimulatedBattle implements BattleReportSource {
     const currency = this.theme.loot.find((loot) => loot.kind === "currency");
     const items = this.theme.loot.filter((loot) => loot.kind === "item");
     const range = this.tuning.currencyPerLoot;
-    const coins = Array.from({ length: carried }, () => rollBetween(this.random, range.min, range.max)).reduce((a, b) => a + b, 0);
+    const coins = Array.from({ length: carried }, () => rollBetween(this.random, range.min, range.max)).reduce(
+      (a, b) => a + b,
+      0,
+    );
     return [
       ...(currency && coins > 0 ? [{ lootId: currency.id, amount: coins }] : []),
-      ...(items.length > 0 && chance(this.random, this.tuning.itemChance) ? [{ lootId: pickFrom(this.random, items).id, amount: 1 }] : []),
+      ...(items.length > 0 && chance(this.random, this.tuning.itemChance)
+        ? [{ lootId: pickFrom(this.random, items).id, amount: 1 }]
+        : []),
     ];
   }
 }

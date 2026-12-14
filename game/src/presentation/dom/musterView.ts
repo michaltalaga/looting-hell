@@ -9,17 +9,37 @@ export function musterView(model: MusterScreenModel, emit: Emit): HTMLElement {
     el(
       "aside",
       { className: "panel side", attrs: { "aria-label": "Choose fighters" } },
-      el("div", { className: "panel-heading" }, el("h1", { className: "fell" }, model.heading), el("span", { className: "gold small" }, model.countLabel)),
+      el(
+        "div",
+        { className: "panel-heading" },
+        el("h1", { className: "fell" }, model.heading),
+        el("span", { className: "gold small" }, model.countLabel),
+      ),
       el("div", { className: "choices" }, ...model.choices.map((choice) => choiceRow(choice, emit))),
       model.applied.length > 0 &&
-        el("div", { className: "box" }, el("h2", { className: "fell" }, "Applied from home"), ...model.applied.map((line) => el("p", { className: "small" }, line))),
+        el(
+          "div",
+          { className: "box" },
+          el("h2", { className: "fell" }, "Applied from home"),
+          ...model.applied.map((line) => el("p", { className: "small" }, line)),
+        ),
     ),
     el(
       "main",
       { className: "panel main" },
-      el("div", { className: "spread baseline" }, el("h2", { className: "fell big" }, "Battle-ready roster"), el("span", { className: "muted" }, "Final stats, with everything from home already applied")),
+      el(
+        "div",
+        { className: "spread baseline" },
+        el("h2", { className: "fell big" }, "Battle-ready roster"),
+        el("span", { className: "muted" }, "Final stats, with everything from home already applied"),
+      ),
       rosterTable(model),
-      el("div", { className: "spread baseline" }, el("h2", { className: "fell" }, "Abilities passed to the battle"), el("span", { className: "muted" }, "The battle sees a name and a rule, never where it came from")),
+      el(
+        "div",
+        { className: "spread baseline" },
+        el("h2", { className: "fell" }, "Abilities passed to the battle"),
+        el("span", { className: "muted" }, "The battle sees a name and a rule, never where it came from"),
+      ),
       el(
         "div",
         { className: "abilities" },
@@ -27,7 +47,12 @@ export function musterView(model: MusterScreenModel, emit: Emit): HTMLElement {
           el(
             "div",
             { className: "box ability" },
-            el("div", { className: "spread baseline" }, el("span", { className: "ability-name" }, ability.name), el("span", { className: "muted small" }, ability.source)),
+            el(
+              "div",
+              { className: "spread baseline" },
+              el("span", { className: "ability-name" }, ability.name),
+              el("span", { className: "muted small" }, ability.source),
+            ),
             el("span", { className: "small" }, ability.rule),
           ),
         ),
@@ -35,7 +60,11 @@ export function musterView(model: MusterScreenModel, emit: Emit): HTMLElement {
       el(
         "div",
         { className: "muster-foot" },
-        el("p", { className: "muted" }, "Until the 3D battle sends real reports, a simulated battle stands in. The campaign never schedules fights; it only reads the report."),
+        el(
+          "p",
+          { className: "muted" },
+          "Until the 3D battle sends real reports, a simulated battle stands in. The campaign never schedules fights; it only reads the report.",
+        ),
         actionButton(model.back, emit, "button button-quiet"),
         actionButton(model.fight, emit, "button button-primary"),
       ),
@@ -54,7 +83,12 @@ function choiceRow(choice: MusterChoiceModel, emit: Emit): HTMLElement {
     "label",
     { className: "choice", attrs: { "data-fighter": choice.fighterId } },
     input,
-    el("span", { className: "stack grow" }, el("span", { className: "name" }, choice.name), el("span", { className: "muted small" }, choice.detail)),
+    el(
+      "span",
+      { className: "stack grow" },
+      el("span", { className: "name" }, choice.name),
+      el("span", { className: "muted small" }, choice.detail),
+    ),
     choice.note && el("span", { className: "ember small" }, choice.note),
   );
 }
@@ -90,7 +124,11 @@ function tableRow(row: RosterTableRowModel): HTMLElement {
       el(
         "span",
         { className: "gear" },
-        ...row.gear.map((item) => (item.fromHome ? el("span", { className: "badge tone-green" }, `${item.name} · ${item.fromHome}`) : el("span", {}, item.name))),
+        ...row.gear.map((item) =>
+          item.fromHome
+            ? el("span", { className: "badge tone-green" }, `${item.name} · ${item.fromHome}`)
+            : el("span", {}, item.name),
+        ),
       ),
     ),
   );

@@ -57,7 +57,10 @@ export class UnderdogStep implements PostBattleStep {
       if (!fighter) return current;
       return {
         ...current,
-        warband: replaceFighter(current.warband, { ...fighter, experience: fighter.experience + this.tuning.experience }),
+        warband: replaceFighter(current.warband, {
+          ...fighter,
+          experience: fighter.experience + this.tuning.experience,
+        }),
         aftermath: updateFighterAftermath(current.aftermath, fighter.id, (entry) => ({
           ...entry,
           experienceGained: entry.experienceGained + this.tuning.experience,

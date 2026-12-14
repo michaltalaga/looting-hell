@@ -75,7 +75,15 @@ describe("architecture", () => {
   });
 
   it("creates concrete providers only in the composition root", () => {
-    const providers = ["DataDrivenHomeRules", "EffectRegistry", "SimulatedBattle", "SimpleEventBus", "SeededRandom", "KeyValueCampaignStore", "DomStrategicView"];
+    const providers = [
+      "DataDrivenHomeRules",
+      "EffectRegistry",
+      "SimulatedBattle",
+      "SimpleEventBus",
+      "SeededRandom",
+      "KeyValueCampaignStore",
+      "DomStrategicView",
+    ];
     const outside = files.filter((file) => layerOf(file) !== "composition");
     for (const file of outside) {
       const text = readFileSync(file, "utf8");

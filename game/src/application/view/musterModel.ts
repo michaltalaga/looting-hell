@@ -29,7 +29,12 @@ export function musterModel(state: CampaignState, context: CampaignContext, busy
       label: "Seal the roster and fight",
       intent: { type: "fight" },
       enabled: selected > 0 && !busy,
-      reason: selected > 0 ? (busy ? "The battle is under way." : null) : describeRefusal({ code: "emptyMuster" }, state, context),
+      reason:
+        selected > 0
+          ? busy
+            ? "The battle is under way."
+            : null
+          : describeRefusal({ code: "emptyMuster" }, state, context),
     },
     back: {
       label: `Back to ${context.theme.skin.phaseNames.camp.toLowerCase()}`,
@@ -88,7 +93,8 @@ function appliedFromHome(draft: MusterDraft, state: CampaignState, context: Camp
   );
   const stats = draft.fighters.flatMap((fighter) =>
     fighter.statChanges.map(
-      (change) => `${improvementName(context, change.improvementId)}: ${change.amount > 0 ? "+" : ""}${change.amount} ${statLabel(context, change.statId)} for ${fighter.name}`,
+      (change) =>
+        `${improvementName(context, change.improvementId)}: ${change.amount > 0 ? "+" : ""}${change.amount} ${statLabel(context, change.statId)} for ${fighter.name}`,
     ),
   );
   const abilities = draft.abilities

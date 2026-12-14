@@ -66,8 +66,14 @@ describe("load git deploy settings", () => {
     [buildsWith({ repository: null }), "wrangler.builds.jsonc › repository must be an object."],
     [buildsWith({ build_token_name: undefined }), "wrangler.builds.jsonc › build_token_name must be text."],
     [triggerWith({ build_caching: "yes" }), "wrangler.builds.jsonc › trigger › build_caching must be true or false."],
-    [triggerWith({ watch_paths: { include: "game/*", exclude: [] } }), "trigger › watch_paths › include must be a list of text."],
-    [triggerWith({ watch_paths: { include: [], exclude: [1] } }), "trigger › watch_paths › exclude must be a list of text."],
+    [
+      triggerWith({ watch_paths: { include: "game/*", exclude: [] } }),
+      "trigger › watch_paths › include must be a list of text.",
+    ],
+    [
+      triggerWith({ watch_paths: { include: [], exclude: [1] } }),
+      "trigger › watch_paths › exclude must be a list of text.",
+    ],
   ])("refuses wrangler.builds.jsonc with a wrong field: %s", (builds, message) => {
     expect(() => loadGitDeploySettings(WRANGLER, builds)).toThrow(message);
   });

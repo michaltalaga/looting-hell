@@ -105,7 +105,14 @@ describe("simulated battle", () => {
   it("can roll a sweeping win with loot and abilities", async () => {
     const lucky = await new SimulatedBattle(ctx.theme, new ScriptedRandom([0])).fight(roster);
     expect(lucky.winnerWarbandId).toBeNull();
-    const report = await new SimulatedBattle(ctx.theme, new ScriptedRandom([0.99]), { ...STANDARD_SIMULATION, drawChance: 0, lootCarriedChance: 1, itemChance: 1, abilityUseChance: 1, takenOutChance: 0 }).fight(roster);
+    const report = await new SimulatedBattle(ctx.theme, new ScriptedRandom([0.99]), {
+      ...STANDARD_SIMULATION,
+      drawChance: 0,
+      lootCarriedChance: 1,
+      itemChance: 1,
+      abilityUseChance: 1,
+      takenOutChance: 0,
+    }).fight(roster);
     expect(report.winnerWarbandId).toBe("rival");
     expect(report.loot[0]?.items.map((i) => i.lootId)).toEqual(["mammons-gold", "devils-ledger-page"]);
     expect(report.abilitiesUsed).toHaveLength(roster.abilities.length);
@@ -117,7 +124,11 @@ describe("simulated battle", () => {
     const pilgrims = previewMuster(divine, mustered(divine)).roster;
     const random = new ScriptedRandom([0]);
     const spy = vi.spyOn(random, "next");
-    const report = await new SimulatedBattle(DIVINE, random, { ...STANDARD_SIMULATION, lootCarriedChance: 1, itemChance: 1 }).fight({ ...pilgrims, rating: 0 });
+    const report = await new SimulatedBattle(DIVINE, random, {
+      ...STANDARD_SIMULATION,
+      lootCarriedChance: 1,
+      itemChance: 1,
+    }).fight({ ...pilgrims, rating: 0 });
     expect(spy).toHaveBeenCalled();
     expect(report.participants[1]?.rating).toBe(0);
     expect(report.loot[0]?.items.map((i) => i.lootId)).toEqual(["grace"]);

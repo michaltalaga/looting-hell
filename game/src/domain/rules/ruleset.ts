@@ -62,7 +62,12 @@ export interface WarbandRating {
 export interface MusterRules {
   readonly maxFighters: number;
   isEligible(fighter: Fighter): boolean;
-  draft(warband: Warband, selection: readonly string[], type: WarbandType, equipment: readonly EquipmentDefinition[]): MusterDraft;
+  draft(
+    warband: Warband,
+    selection: readonly string[],
+    type: WarbandType,
+    equipment: readonly EquipmentDefinition[],
+  ): MusterDraft;
 }
 
 /** A complete ruleset: one provider for each rule the strategic layer uses. */

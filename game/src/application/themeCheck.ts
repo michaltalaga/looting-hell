@@ -48,7 +48,9 @@ function warbandTypeProblems(
       return [
         ...statIds.filter((id) => !known.stats.has(id)).map((id) => `${where}: unknown stat "${id}"`),
         ...[...known.stats].filter((id) => !statIds.includes(id)).map((id) => `${where}: missing stat "${id}"`),
-        ...recruit.equipment.filter((id) => !known.equipment.has(id)).map((id) => `${where}: unknown equipment "${id}"`),
+        ...recruit.equipment
+          .filter((id) => !known.equipment.has(id))
+          .map((id) => `${where}: unknown equipment "${id}"`),
         ...abilityProblems(recruit.abilities, where),
       ];
     }),

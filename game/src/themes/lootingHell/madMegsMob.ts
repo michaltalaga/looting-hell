@@ -71,5 +71,16 @@ export const MAD_MEGS_MOB: WarbandType = {
     { recruitId: "rioter", name: "Neel Ladle" },
     { recruitId: "rioter", name: "Lijsbet Two-Pans" },
   ],
-  namePool: ["Grietje", "Bet the Bell", "Tanneke", "Anneke Tongs", "Fien", "Dorke", "Leen Spit", "Marieke", "Joos", "Wijntje"],
+  namePool: [
+    "Grietje",
+    "Bet the Bell",
+    "Tanneke",
+    "Anneke Tongs",
+    "Fien",
+    "Dorke",
+    "Leen Spit",
+    "Marieke",
+    "Joos",
+    "Wijntje",
+  ],
 };

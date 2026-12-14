@@ -69,9 +69,18 @@ describe("words", () => {
 describe("header", () => {
   it("shows the warband, its funds and where it is in the loop", () => {
     const header = headerModel(camp, ctx);
-    expect(header).toMatchObject({ warbandName: "Mad Meg's mob", summary: "6 fighters · 0 battles played", fundsLabel: "120 gold" });
+    expect(header).toMatchObject({
+      warbandName: "Mad Meg's mob",
+      summary: "6 fighters · 0 battles played",
+      fundsLabel: "120 gold",
+    });
     expect(header.fundsNote).toBe("Arrived with 120");
-    expect(header.steps.map((s) => `${s.label}:${s.status}`)).toEqual(["Aftermath:done", "Camp:current", "Muster:upcoming", "Battle:upcoming"]);
+    expect(header.steps.map((s) => `${s.label}:${s.status}`)).toEqual([
+      "Aftermath:done",
+      "Camp:current",
+      "Muster:upcoming",
+      "Battle:upcoming",
+    ]);
     expect(header.steps.map((s) => s.intent)).toEqual([null, null, { type: "goTo", phase: "muster" }, null]);
   });
 
@@ -95,7 +104,12 @@ describe("camp screen", () => {
   it("lists the roster, hires and improvements", () => {
     const model = campModel(camp, ctx);
     expect(model.placesLabel).toBe("6 of 8 places");
-    expect(model.roster[0]).toMatchObject({ name: "Mad Meg", detail: "Leader", badge: { text: "0 XP", tone: "muted" }, action: null });
+    expect(model.roster[0]).toMatchObject({
+      name: "Mad Meg",
+      detail: "Leader",
+      badge: { text: "0 XP", tone: "muted" },
+      action: null,
+    });
     expect(model.hires.map((h) => h.label)).toEqual([
       "Hire a rioter · 30 gold",
       "Hire a looter · 35 gold",
@@ -116,8 +130,15 @@ describe("camp screen", () => {
       reason: "Not enough gold: it costs 60 and you have 35.",
     });
     expect(card(poor, "gaping-jaw").action).toMatchObject({ label: "Build · 40 gold", enabled: false });
-    const full = run(run(withFunds(camp, 500), { type: "hire", recruitId: "rioter" }, ctx), { type: "hire", recruitId: "rioter" }, ctx);
-    expect(campModel(full, ctx).hires[0]).toMatchObject({ enabled: false, reason: "No free places: the warband holds 8." });
+    const full = run(
+      run(withFunds(camp, 500), { type: "hire", recruitId: "rioter" }, ctx),
+      { type: "hire", recruitId: "rioter" },
+      ctx,
+    );
+    expect(campModel(full, ctx).hires[0]).toMatchObject({
+      enabled: false,
+      reason: "No free places: the warband holds 8.",
+    });
   });
 
   it("marks hires and recovering fighters, and offers healing", () => {
@@ -128,8 +149,15 @@ describe("camp screen", () => {
       lastingInjuries: ["lost-eye"],
     });
     const row = campModel(hurt, ctx).roster[0];
-    expect(row).toMatchObject({ detail: "Leader · lost an eye · cracked skull", badge: { text: "Misses 2 battles", tone: "ember" } });
-    expect(row?.action).toMatchObject({ label: "Heal · 24 gold", intent: { type: "heal", fighterId: meg.id }, enabled: true });
+    expect(row).toMatchObject({
+      detail: "Leader · lost an eye · cracked skull",
+      badge: { text: "Misses 2 battles", tone: "ember" },
+    });
+    expect(row?.action).toMatchObject({
+      label: "Heal · 24 gold",
+      intent: { type: "heal", fighterId: meg.id },
+      enabled: true,
+    });
     const odd = updateFighter(camp, meg.id, { recruitId: "ghost" });
     expect(campModel(odd, ctx).roster[0]?.detail).toBe("ghost");
   });
@@ -146,7 +174,10 @@ describe("camp screen", () => {
       tags: [{ text: "Roster change", tone: "green" }],
     });
     expect(card(model, "bell-of-alarms")).toMatchObject({ status: "complete", next: null, action: null });
-    expect(card(model, "bell-of-alarms").tags.map((t) => t.text)).toEqual(["Ability · Tocsin", "Ability · Hidden in the crowd"]);
+    expect(card(model, "bell-of-alarms").tags.map((t) => t.text)).toEqual([
+      "Ability · Tocsin",
+      "Ability · Hidden in the crowd",
+    ]);
     expect(card(model, "reliquary")).toMatchObject({
       status: "dormant",
       levelLabel: "Level 1 of 2 · dormant",
@@ -154,17 +185,30 @@ describe("camp screen", () => {
       upkeepLabel: "Upkeep 0",
       action: { enabled: false, reason: "Needs Cauldron Forge, level 2." },
     });
-    expect(card(campModel(camp, ctx), "reliquary")).toMatchObject({ status: "locked", levelLabel: "Not built", upkeepLabel: "Upkeep 6" });
-    expect(card(campModel(camp, ctx), "fences-stall")).toMatchObject({ status: "unbuilt", next: null, tags: [{ text: "Camp only" }] });
+    expect(card(campModel(camp, ctx), "reliquary")).toMatchObject({
+      status: "locked",
+      levelLabel: "Not built",
+      upkeepLabel: "Upkeep 6",
+    });
+    expect(card(campModel(camp, ctx), "fences-stall")).toMatchObject({
+      status: "unbuilt",
+      next: null,
+      tags: [{ text: "Camp only" }],
+    });
   });
 
   it("keeps a ledger of the visit", () => {
     let state = withFunds(camp, 500);
     state = run(state, { type: "raise", improvementId: "gaping-jaw" }, ctx);
     state = run(state, { type: "hire", recruitId: "rioter" }, ctx);
-    const hurt = updateFighter(state, meg.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } });
+    const hurt = updateFighter(state, meg.id, {
+      condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 },
+    });
     state = run(hurt, { type: "heal", fighterId: meg.id }, ctx);
-    state = { ...state, ledger: { ...state.ledger, entries: [{ kind: "upkeep", subjectId: null, amount: -2 }, ...state.ledger.entries] } };
+    state = {
+      ...state,
+      ledger: { ...state.ledger, entries: [{ kind: "upkeep", subjectId: null, amount: -2 }, ...state.ledger.entries] },
+    };
     const ledger = campModel(state, ctx).ledger;
     expect(ledger.rows.map((r) => `${r.label} ${r.amount}`)).toEqual([
       "When you arrived 120",
@@ -181,7 +225,8 @@ describe("camp screen", () => {
     const stashed = { ...camp, warband: { ...camp.warband, stash: [{ lootId: "gilded-lead-cloak", amount: 2 }] } };
     expect(campModel(stashed, ctx).stash).toEqual([{ name: "Gilded lead cloak", amount: "×2" }]);
     const sick = camp.warband.fighters.reduce(
-      (state, f) => updateFighter(state, f.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }),
+      (state, f) =>
+        updateFighter(state, f.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }),
       camp,
     );
     expect(campModel(sick, ctx).toMuster).toMatchObject({ enabled: false, reason: "Nobody is fit to fight." });
@@ -203,7 +248,13 @@ describe("muster screen", () => {
     const model = musterModel(state, ctx, false);
     expect(model.countLabel).toBe("6 of 7 places");
     expect(model.statHeaders).toEqual(["Move", "Fight", "Shoot", "Tough", "Wounds"]);
-    expect(model.choices[0]).toMatchObject({ name: "Mad Meg", detail: "Leader", checked: true, enabled: true, note: null });
+    expect(model.choices[0]).toMatchObject({
+      name: "Mad Meg",
+      detail: "Leader",
+      checked: true,
+      enabled: true,
+      note: null,
+    });
     expect(model.applied).toEqual([
       "Cauldron Forge: cleaver for Mad Meg",
       "Cauldron Forge: cleaver for Old Trui",
@@ -217,7 +268,13 @@ describe("muster screen", () => {
       { name: "Breastplate", fromHome: null },
       { name: "Cleaver", fromHome: "Cauldron Forge" },
     ]);
-    expect(model.abilities.map((a) => a.source)).toEqual(["Warband", "Warband", "Mad Meg", "Old Trui", "Bell of Alarms"]);
+    expect(model.abilities.map((a) => a.source)).toEqual([
+      "Warband",
+      "Warband",
+      "Mad Meg",
+      "Old Trui",
+      "Bell of Alarms",
+    ]);
     expect(model.fight).toMatchObject({ enabled: true, reason: null });
   });
 
@@ -239,14 +296,20 @@ describe("muster screen", () => {
   });
 
   it("blocks fighting while busy or with nobody chosen, and marks the unfit", () => {
-    const state = mustered(ctx, updateFighter(camp, meg.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }));
+    const state = mustered(
+      ctx,
+      updateFighter(camp, meg.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }),
+    );
     expect(musterModel(state, ctx, true)).toMatchObject({
       fight: { enabled: false, reason: "The battle is under way." },
       back: { enabled: false },
     });
     expect(musterModel(state, ctx, false).choices[0]).toMatchObject({ enabled: false, note: "Misses 1 battle" });
     const empty = { ...state, musterSelection: [] };
-    expect(musterModel(empty, ctx, false).fight).toMatchObject({ enabled: false, reason: "Choose at least one fighter." });
+    expect(musterModel(empty, ctx, false).fight).toMatchObject({
+      enabled: false,
+      reason: "Choose at least one fighter.",
+    });
   });
 });
 
@@ -258,10 +321,42 @@ describe("aftermath screen", () => {
     rounds: 5,
     locationTag: "bridge",
     fighters: [
-      { fighterId: "a", name: "A", takenOutBy: "a devil", injuryId: "dead", died: true, experienceGained: 0, advances: [] },
-      { fighterId: "b", name: "B", takenOutBy: "a devil", injuryId: "cracked-skull", died: false, experienceGained: 1, advances: [] },
-      { fighterId: "c", name: "C", takenOutBy: "a devil", injuryId: "lost-eye", died: false, experienceGained: 1, advances: [] },
-      { fighterId: "d", name: "D", takenOutBy: null, injuryId: null, died: false, experienceGained: 3, advances: [{ statId: "move", amount: 1 }] },
+      {
+        fighterId: "a",
+        name: "A",
+        takenOutBy: "a devil",
+        injuryId: "dead",
+        died: true,
+        experienceGained: 0,
+        advances: [],
+      },
+      {
+        fighterId: "b",
+        name: "B",
+        takenOutBy: "a devil",
+        injuryId: "cracked-skull",
+        died: false,
+        experienceGained: 1,
+        advances: [],
+      },
+      {
+        fighterId: "c",
+        name: "C",
+        takenOutBy: "a devil",
+        injuryId: "lost-eye",
+        died: false,
+        experienceGained: 1,
+        advances: [],
+      },
+      {
+        fighterId: "d",
+        name: "D",
+        takenOutBy: null,
+        injuryId: null,
+        died: false,
+        experienceGained: 3,
+        advances: [{ statId: "move", amount: 1 }],
+      },
       { fighterId: "e", name: "E", takenOutBy: null, injuryId: null, died: false, experienceGained: 2, advances: [] },
     ],
     loot: [
@@ -272,11 +367,19 @@ describe("aftermath screen", () => {
     abilitiesUsed: [{ abilityId: "riot", round: 2 }],
     fundsGained: 39,
   };
-  const state = { ...inPhase(withLevels(camp, { "gaping-jaw": 1 }), "aftermath"), lastAftermath: record, battlesSinceUpkeep: 1 };
+  const state = {
+    ...inPhase(withLevels(camp, { "gaping-jaw": 1 }), "aftermath"),
+    lastAftermath: record,
+    battlesSinceUpkeep: 1,
+  };
 
   it("tells what happened to every fighter", () => {
     const model = aftermathModel(state, ctx);
-    expect(model).toMatchObject({ title: "Victory", summary: "Beat the Malebranche after 5 rounds.", total: "39 gold" });
+    expect(model).toMatchObject({
+      title: "Victory",
+      summary: "Beat the Malebranche after 5 rounds.",
+      total: "39 gold",
+    });
     expect(model.facts.map((f) => f.value)).toEqual(["bridge", "3 of 5", "2"]);
     expect(model.abilities).toEqual([{ name: "Riot", when: "round 2" }]);
     expect(model.fighters.map((f) => `${f.result}|${f.tone}`)).toEqual([
@@ -298,8 +401,15 @@ describe("aftermath screen", () => {
   });
 
   it("words a loss and a draw, with no location or underdog", () => {
-    const lost = { ...state, lastAftermath: { ...record, outcome: "lost" as const, locationTag: null, underdog: null } };
-    expect(aftermathModel(lost, ctx)).toMatchObject({ title: "Driven off", underdog: null, facts: [{ value: "Not recorded" }, {}, {}] });
+    const lost = {
+      ...state,
+      lastAftermath: { ...record, outcome: "lost" as const, locationTag: null, underdog: null },
+    };
+    expect(aftermathModel(lost, ctx)).toMatchObject({
+      title: "Driven off",
+      underdog: null,
+      facts: [{ value: "Not recorded" }, {}, {}],
+    });
     const draw = { ...state, lastAftermath: { ...record, outcome: "draw" as const } };
     expect(aftermathModel(draw, ctx).summary).toBe("Drew with the Malebranche after 5 rounds.");
   });
@@ -311,7 +421,10 @@ describe("aftermath screen", () => {
 
 describe("strategic view model", () => {
   it("picks the screen for the phase and carries the status", () => {
-    expect(strategicViewModel(camp, ctx, { notice: "hi", busy: false })).toMatchObject({ screen: { kind: "camp" }, notice: "hi" });
+    expect(strategicViewModel(camp, ctx, { notice: "hi", busy: false })).toMatchObject({
+      screen: { kind: "camp" },
+      notice: "hi",
+    });
     expect(strategicViewModel(mustered(ctx, camp), ctx, { notice: null, busy: true }).screen.kind).toBe("muster");
   });
 

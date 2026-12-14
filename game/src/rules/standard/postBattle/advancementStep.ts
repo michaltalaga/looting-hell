@@ -34,7 +34,11 @@ export class AdvancementStep implements PostBattleStep {
     const gains: StatAdvance[] = [];
     for (let i = 0; i < pending; i += 1) {
       const stat = this.pickStat(context.random, advanced);
-      advanced = { ...advanced, stats: adjustStat(advanced.stats, stat, ADVANCE_AMOUNT), advances: advanced.advances + 1 };
+      advanced = {
+        ...advanced,
+        stats: adjustStat(advanced.stats, stat, ADVANCE_AMOUNT),
+        advances: advanced.advances + 1,
+      };
       gains.push({ statId: stat.id, amount: ADVANCE_AMOUNT });
     }
     return {

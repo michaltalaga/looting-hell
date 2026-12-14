@@ -11,8 +11,7 @@ export interface AbilityGrant {
 
 /** Who an ability applies to in battle. */
 export type AbilityScope =
-  | { readonly kind: "warband" }
-  | { readonly kind: "fighters"; readonly fighterIds: readonly string[] };
+  { readonly kind: "warband" } | { readonly kind: "fighters"; readonly fighterIds: readonly string[] };
 
 /**
  * An ability as the battle receives it: a stable name, its parameters and its scope.

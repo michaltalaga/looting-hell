@@ -37,7 +37,10 @@ export function d100(roll: number): number {
   return (roll - 0.5) / 100;
 }
 
-export function context(theme: Theme = LOOTING_HELL, random: RandomSource = new SeededRandom(DEFAULT_SEED)): CampaignContext {
+export function context(
+  theme: Theme = LOOTING_HELL,
+  random: RandomSource = new SeededRandom(DEFAULT_SEED),
+): CampaignContext {
   return campaignContext(theme, random);
 }
 
@@ -84,7 +87,10 @@ export function inPhase(state: CampaignState, phase: CampaignState["phase"]): Ca
 export function updateFighter(state: CampaignState, fighterId: string, change: Partial<Fighter>): CampaignState {
   return {
     ...state,
-    warband: { ...state.warband, fighters: state.warband.fighters.map((f) => (f.id === fighterId ? { ...f, ...change } : f)) },
+    warband: {
+      ...state.warband,
+      fighters: state.warband.fighters.map((f) => (f.id === fighterId ? { ...f, ...change } : f)),
+    },
   };
 }
 

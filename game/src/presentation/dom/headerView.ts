@@ -43,7 +43,11 @@ function stepItem(step: StepModel, emit: Emit): HTMLElement {
   if (!intent) return el("span", { className, attrs: current }, step.label);
   return el(
     "button",
-    { className: `${className} step-link`, attrs: { type: "button", "data-focus": focusKey(intent), ...current }, onClick: () => emit(intent) },
+    {
+      className: `${className} step-link`,
+      attrs: { type: "button", "data-focus": focusKey(intent), ...current },
+      onClick: () => emit(intent),
+    },
     step.label,
   );
 }

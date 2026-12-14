@@ -5,7 +5,17 @@ import { strategicViewModel } from "../../../src/application/view/strategicViewM
 import type { StrategicViewModel } from "../../../src/application/view/viewModel";
 import type { CampaignState } from "../../../src/domain/model/campaign";
 import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView";
-import { context, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
+import {
+  context,
+  fighterNamed,
+  mustered,
+  newCampaign,
+  report,
+  run,
+  updateFighter,
+  withFunds,
+  withLevels,
+} from "../support/fixtures";
 
 const ctx = context();
 const camp = newCampaign(ctx);
@@ -46,7 +56,9 @@ describe("DOM strategic view: camp", () => {
     expect(testId("funds").textContent).toContain("120 gold");
     expect(testId("camp-screen").querySelectorAll("[data-fighter]")).toHaveLength(6);
     expect(root.querySelector('[data-improvement="gaping-jaw"] .pip-on')).not.toBeNull();
-    expect(root.querySelector('[data-improvement="reliquary"] .next.warn')?.textContent).toBe("Needs Cauldron Forge, level 2.");
+    expect(root.querySelector('[data-improvement="reliquary"] .next.warn')?.textContent).toBe(
+      "Needs Cauldron Forge, level 2.",
+    );
     expect(testId("ledger-total").textContent).toBe("120");
     expect(root.querySelector('[aria-current="step"]')?.textContent).toBe("Camp");
     expect(root.querySelector(".app")?.getAttribute("aria-busy")).toBe("false");
@@ -78,7 +90,9 @@ describe("DOM strategic view: camp", () => {
   });
 
   it("shows healing, badges, the stash and a capacity line", () => {
-    const hurt = updateFighter(camp, meg.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } });
+    const hurt = updateFighter(camp, meg.id, {
+      condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 },
+    });
     const stashed = { ...hurt, warband: { ...hurt.warband, stash: [{ lootId: "gilded-lead-cloak", amount: 1 }] } };
     view.render(modelOf(stashed));
     button("Heal").click();
@@ -106,11 +120,18 @@ describe("DOM strategic view: muster", () => {
     checkbox?.dispatchEvent(new Event("change"));
     button("Seal the roster").click();
     button("Back to camp").click();
-    expect(intents).toEqual([{ type: "toggleMuster", fighterId: meg.id }, { type: "fight" }, { type: "goTo", phase: "camp" }]);
+    expect(intents).toEqual([
+      { type: "toggleMuster", fighterId: meg.id },
+      { type: "fight" },
+      { type: "goTo", phase: "camp" },
+    ]);
   });
 
   it("marks unfit fighters and shows a busy screen", () => {
-    const state = mustered(ctx, updateFighter(camp, meg.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }));
+    const state = mustered(
+      ctx,
+      updateFighter(camp, meg.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }),
+    );
     view.render(modelOf(state, { busy: true }));
     const checkbox = root.querySelector<HTMLInputElement>(`[data-fighter="${meg.id}"] input`);
     expect(checkbox?.disabled).toBe(true);
@@ -124,7 +145,12 @@ describe("DOM strategic view: muster", () => {
 describe("DOM strategic view: aftermath", () => {
   it("tells the fates and goes back to camp", () => {
     const state = mustered(ctx, camp);
-    const battle = report(state, { loot: [{ lootId: "mammons-gold", amount: 15 }], ownRating: 10, rivalRating: 80, abilitiesUsed: [{ abilityId: "riot", round: 1 }] });
+    const battle = report(state, {
+      loot: [{ lootId: "mammons-gold", amount: 15 }],
+      ownRating: 10,
+      rivalRating: 80,
+      abilitiesUsed: [{ abilityId: "riot", round: 1 }],
+    });
     view.render(modelOf(run(state, { type: "recordBattle", report: battle }, ctx)));
     expect(testId("aftermath-screen").textContent).toContain("Victory");
     expect(testId("fates").querySelectorAll("tbody [data-fighter]")).toHaveLength(6);

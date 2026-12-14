@@ -21,7 +21,13 @@ describe("campaign session", () => {
     const outcome = session.dispatch({ type: "hire", recruitId: "leader" });
     expect(outcome.ok).toBe(false);
     expect(session.state).toBe(before);
-    expect(events).toEqual([{ type: "commandRefused", command: { type: "hire", recruitId: "leader" }, refusal: { code: "notHireable", recruitId: "leader" } }]);
+    expect(events).toEqual([
+      {
+        type: "commandRefused",
+        command: { type: "hire", recruitId: "leader" },
+        refusal: { code: "notHireable", recruitId: "leader" },
+      },
+    ]);
   });
 
   it("replaces the whole campaign", () => {
@@ -107,7 +113,8 @@ describe("strategic controller", () => {
     const fight = vi.fn();
     const { session, controller, view } = controllerFor({ fight });
     await controller.handle({ type: "goTo", phase: "muster" });
-    for (const fighter of session.state.warband.fighters) await controller.handle({ type: "toggleMuster", fighterId: fighter.id });
+    for (const fighter of session.state.warband.fighters)
+      await controller.handle({ type: "toggleMuster", fighterId: fighter.id });
     await controller.handle({ type: "fight" });
     expect(fight).not.toHaveBeenCalled();
     expect(view.last.notice).toBe("Choose at least one fighter.");

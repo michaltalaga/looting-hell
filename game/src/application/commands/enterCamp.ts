@@ -8,7 +8,11 @@ export const enterCamp: CommandHandler<Extract<Command, { type: "enterCamp" }>> 
   const wrongPhase = requirePhase(state, "aftermath");
   if (wrongPhase) return refused(wrongPhase);
   const dueFor = (home: typeof state.home) =>
-    context.ruleset.upkeep.amountDue({ home, homeRules: context.homeRules, battlesSinceUpkeep: state.battlesSinceUpkeep });
+    context.ruleset.upkeep.amountDue({
+      home,
+      homeRules: context.homeRules,
+      battlesSinceUpkeep: state.battlesSinceUpkeep,
+    });
   const settlement = context.ruleset.arrears.settle({
     funds: state.funds,
     home: state.home,
@@ -17,7 +21,9 @@ export const enterCamp: CommandHandler<Extract<Command, { type: "enterCamp" }>> 
   });
   const opened = openLedger(state.funds);
   const ledger =
-    settlement.paid > 0 ? addLedgerEntry(opened, { kind: "upkeep", subjectId: null, amount: -settlement.paid }) : opened;
+    settlement.paid > 0
+      ? addLedgerEntry(opened, { kind: "upkeep", subjectId: null, amount: -settlement.paid })
+      : opened;
   const lowered: DomainEvent[] = settlement.lowered.map((improvementId) => ({
     type: "improvementLowered",
     improvementId,

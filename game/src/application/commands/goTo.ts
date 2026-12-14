@@ -9,10 +9,7 @@ export const goTo: CommandHandler<Extract<Command, { type: "goTo" }>> = (state, 
   const from = command.phase === "muster" ? "camp" : "muster";
   if (state.phase !== from) return refused({ code: "wrongPhase", expected: from, actual: state.phase });
   const musterSelection = command.phase === "muster" ? selectionOnArrival(state, context) : state.musterSelection;
-  return accepted(
-    { ...state, phase: command.phase, musterSelection },
-    { type: "phaseChanged", phase: command.phase },
-  );
+  return accepted({ ...state, phase: command.phase, musterSelection }, { type: "phaseChanged", phase: command.phase });
 };
 
 /** Keeps the last choice where it still holds; starts from a default when nothing is left. */
