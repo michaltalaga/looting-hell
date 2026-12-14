@@ -1,5 +1,5 @@
-// Infrastructure as code for the game's Cloudflare Worker. On every push to main,
-// Cloudflare Workers Builds runs `npm run deploy`: wrangler deploy creates or
+// Infrastructure as code for the game's Cloudflare Worker. Whenever CI moves the
+// branch live to a tested commit, Cloudflare Workers Builds runs `npm run deploy`: wrangler deploy creates or
 // updates everything described here, then the build settings in
 // wrangler.builds.jsonc are applied. Wrangler builds the game (the "build" step
 // below) and uploads dist/ as static assets. Add D1 databases, Durable Objects,

@@ -1,5 +1,7 @@
 // Cloudflare settings that wrangler.jsonc can't hold: the Workers Builds trigger
-// that deploys the game on every push to main. `npm run deploy` runs wrangler
+// that deploys the game whenever the branch live moves. Only CI moves live, to a
+// commit of main that passed every test (.github/workflows/ci.yml), so untested
+// code never deploys. `npm run deploy` runs wrangler
 // deploy, then applies this file (see infra/gitDeploy). The account and the
 // Worker come from wrangler.jsonc. Change these settings here, never in the
 // Cloudflare dashboard.
@@ -14,14 +16,14 @@
   // A build token already on the account. Cloudflare deploys with it.
   "build_token_name": "looting-hell-deploy",
   "trigger": {
-    "name": "Deploy main",
-    "branch": "main",
+    "name": "Deploy live",
+    "branch": "live",
     "root_directory": "/game",
     "build_command": "",
     "deploy_command": "npm run deploy",
     "build_caching": true,
-    // Build watch paths, from the repository root. A push deploys only if it
-    // changes a file that matches an include and no exclude. A * at the start
+    // Build watch paths, from the repository root. A move of live deploys only if
+    // it changes a file that matches an include and no exclude. A * at the start
     // or end of a rule matches any characters. Only the game itself deploys:
     // docs, prompts, workflows, prototypes, tests and the infra code don't.
     "watch_paths": {

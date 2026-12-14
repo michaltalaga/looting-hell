@@ -23,14 +23,14 @@ describe("git deploy settings", () => {
     });
   });
 
-  it("build the game folder of this repository on every push to main", () => {
+  it("build the game folder of this repository from the branch live, which only tested commits reach", () => {
     expect(SETTINGS.repository).toEqual({
       ownerId: "10220151",
       ownerName: "michaltalaga",
       repoId: "1495587425",
       repoName: "looting-hell",
     });
-    expect(SETTINGS.trigger).toMatchObject({ branch: "main", rootDirectory: "/game" });
+    expect(SETTINGS.trigger).toMatchObject({ branch: "live", rootDirectory: "/game" });
   });
 
   it("serve the game on its own domain", () => {
