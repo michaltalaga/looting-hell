@@ -6,9 +6,13 @@ An LLM writes all the code in this repository. These rules apply to every change
 
 Keep modules and functions small, each doing one job. Use names that say what a thing is and what it does. Don't duplicate logic or hide side effects. Give every tuning number a named constant.
 
+Follow SOLID, especially dependency inversion (depend on interfaces, not concrete classes) and open/closed (add behaviour with new code, such as a new provider or hook, rather than by editing working code). Keep it simple (KISS): pick the plainest design that does the job. Don't build features nobody needs yet (YAGNI); this doesn't cover the provider model below, which is a deliberate choice.
+
 ## Provider model: depend on abstractions
 
-Define every concept and every subsystem first as an interface. Each concrete implementation is a *provider* of that interface. All other code talks only to the interface.
+The game will grow in many directions, so the provider model is the default. Define every concept and every subsystem first as an interface. Each concrete implementation is a *provider* of that interface. All other code talks only to the interface.
+
+Be pragmatic: don't wrap trivial helpers or pure utility functions in an interface unless there is a reason, such as a second implementation or a test that needs to replace it.
 
 - Code that uses a provider never imports the concrete class. It receives the provider through its constructor or a factory parameter.
 - Choose and wire providers in one place: the composition root at startup. Don't use global singletons, and don't scatter `new SomeConcreteProvider()` calls through the code.
@@ -41,9 +45,14 @@ Nothing is done until it is tested. Every change is covered by tests in the same
 - **End-to-end tests** (Playwright) for every player-facing flow, run against a production build with a fixed random seed. Unit tests alone are never enough for anything the player sees.
 - **Click through the interface.** E2E tests drive the UI the way a player does: click every button, fill every form, walk every screen of the flow, and check that each step works and shows the right result.
 - **Check that it looks right.** For every screen you add or change, take screenshots and look at them yourself. Layout must be tidy: nothing overlapping, cut off, misaligned or unreadable. Keep screenshot comparisons in the E2E suite so visual breakage is caught later.
+- **Test behaviour, not data.** Assert what happened, what didn't happen, and in what order: the state that changed, the events raised, the command refused. Don't assert exact message strings or exception messages; asserting the error's type or the refusal's kind is fine. The exception is player-facing text that is itself the feature, checked in E2E tests. Fewer tests that each check real logic beat many that pin wording.
 - An architecture test checks that dependencies point inward; keep it passing.
 - Coverage thresholds are set in the test config; don't lower them.
 - Run the full check (`cd game && npm run check`) before you call work finished.
+
+## Documentation
+
+Write as little as needed. The code is the source of truth for how things work, so documentation says only what the code can't: the intent, the high-level design and why a choice was made. Never restate the code (file lists, function signatures, step-by-step logic), so that a code change that keeps the intent needs no doc change.
 
 ## Performance budget
 
