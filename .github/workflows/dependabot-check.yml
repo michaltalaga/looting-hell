@@ -31,10 +31,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: write
       contents: write
       pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Merge into main
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: gh pr merge "${{ github.event.pull_request.html_url }}" --squash --delete-branch
+      # A merge made with the run's own token starts no workflow, so CI is
+      # started here: it tests main and moves live, which deploys the update.
+      - name: Start CI on main
+        run: gh workflow run ci.yml --ref main --repo "${{ github.repository }}"
