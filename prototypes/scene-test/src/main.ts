@@ -187,6 +187,8 @@ async function main(): Promise<void> {
     engine.resize();
   });
   loadingEl.classList.add("hidden");
+  // Time from opening the page until the scene is ready.
+  console.info(`[startup] ready in ${Math.round(performance.now())} ms`);
 
   // Handy for poking at the scene from the browser console. shot("name") saves the
   // current frame to .screenshots/name.png (dev server only).

@@ -731,7 +731,7 @@ export function buildStreet(scene: Scene, mats: MaterialSet): StreetResult {
 
   const ground = MeshBuilder.CreateGround("ground", { width: 200, height: 200, subdivisions: 1 }, scene);
   ground.material = mats.cobble;
-  for (const tex of [mats.cobble.albedoTexture, mats.cobble.bumpTexture, mats.cobble.metallicTexture]) {
+  for (const tex of [mats.cobble.albedoTexture, mats.cobble.bumpTexture]) {
     if (tex instanceof Texture) {
       tex.uScale = 200 / 3;
       tex.vScale = 200 / 3;

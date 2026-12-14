@@ -8,7 +8,11 @@ A graphics and performance test for the battle view: one ruined street at night,
 
 Quality presets (Low, Medium, High, Ultra) can be picked in the panel; Auto starts from a guess based on the GPU and steps down when the frame rate drops. Add `?engine=webgl` or `?engine=webgpu` to the URL to force a renderer.
 
-The fighter model is Babylon's public "Xbot" sample, used as placeholder art. Fighters are animated on the graphics card: a build step (`scripts/bake-fighter.mjs`, run automatically by `npm run dev` and `npm run build`) downloads the model from `assets.babylonjs.com` and records every frame of its animations into `public/baked/`. The browser only plays that data back, blending two clips per fighter, and each team is drawn in a handful of batched draw calls. `npm run bake` forces a fresh bake.
+The fighter model is Babylon's public "Xbot" sample, used as placeholder art. Fighters are animated on the graphics card: a build step (`scripts/bake-fighter.mjs`, run automatically by `npm run dev` and `npm run build`) downloads the model from `assets.babylonjs.com` and records every frame of its animations into `public/baked/`. The browser only plays that data back, blending two clips per fighter, and each team is drawn in a handful of batched draw calls.
+
+The street's textures (cobbles, stone, plaster, wood) are procedural, and they too are made at build time: `scripts/bake-textures.mjs` runs the generators in `src/bake/` and writes colour and normal maps as PNG files to `public/baked/textures/`. It reruns only when those generators change. The browser just downloads the images.
+
+`npm run bake` forces a fresh bake of both.
 
 ### Run locally
 

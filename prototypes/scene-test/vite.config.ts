@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { bakeFighter } from "./scripts/bake-fighter.mjs";
+import { bakeTextures } from "./scripts/bake-textures.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 
@@ -12,11 +13,15 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 9000 },
   plugins: [
     {
-      // Records the fighter animations into public/baked before dev and build
-      // (a no-op when they are already up to date). The browser never bakes.
-      name: "bake-fighter",
+      // Bakes the fighter animations and the street textures into public/baked
+      // before dev and build (a no-op when they are up to date). The browser
+      // never bakes. One after the other: the texture bake blocks the event
+      // loop, which would stall the fighter bake's model download.
+      name: "bake-assets",
       async buildStart() {
-        await bakeFighter(join(here, "public", "baked"));
+        const outDir = join(here, "public", "baked");
+        await bakeFighter(outDir);
+        await bakeTextures(outDir);
       },
     },
     {
