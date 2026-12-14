@@ -7,3 +7,5 @@ How `CLAUDE.md`'s provider model applies to the game. Theme, content and game ru
 **Rules.** Every game rule sits behind an interface. That covers movement, line of sight, combat, injuries, experience, campaign events, and rewards including the underdog bonus.
 
 **Presentation.** Game and rules code never touches Babylon.js. It talks to presentation interfaces for the battle view, the campaign map, the HUD and input. The Babylon 3D battle view and the 2D campaign map are providers of those interfaces.
+
+**State changes.** Every change of game state goes through a command: a pure function from (state, command) to a new state plus events, or a refusal with a reason. Unit tests cover every command: the state it changes, the events it raises and the cases it refuses.

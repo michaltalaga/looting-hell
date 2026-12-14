@@ -11,6 +11,7 @@ Lasting decisions, Michal's preferences and hard-won facts, one line each. Every
 ## Preferences
 
 - Node: always the latest release, pinned in `game/.nvmrc`.
+- Michal writes in Polish; always reply in English.
 
 ## Learned
 
