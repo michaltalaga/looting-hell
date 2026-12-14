@@ -1,0 +1,99 @@
+# Weekly docs cleanup. Claude trims and reorganises the markdown docs
+# (prompts/docs-cleanup.md); this workflow keeps only the edits it may make,
+# then opens one PR for Michal to review. Claude itself can't commit or push.
+name: Docs cleanup
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: docs-cleanup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # Skip while the last cleanup PR waits for review, and when no .md file
+      # changed since the last successful run.
+      - name: Anything to clean up?
+        id: gate
+        run: |
+          skip() { echo "$1" >> "$GITHUB_STEP_SUMMARY"; echo "run=false" >> "$GITHUB_OUTPUT"; exit 0; }
+          open=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq '[.[] | select(.head.ref | startswith("docs-cleanup/"))] | length')
+          [ "$open" = 0 ] || skip "Skipped: a docs cleanup PR is still open."
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/docs-cleanup.yml/runs?status=success&per_page=1" \
+            --jq '.workflow_runs[0].head_sha // empty')
+          if [ -n "$last" ] && git diff --quiet "$last" HEAD -- '*.md' 2>/dev/null; then
+            skip "Skipped: no docs changed since the last run ($last)."
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - if: steps.gate.outputs.run == 'true'
+        name: Claude cleans up the docs
+        id: claude
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ github.token }}
+          display_report: true
+          prompt: Follow the instructions in prompts/docs-cleanup.md.
+          claude_args: |
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git ls-files:*),Bash(git log:*),Bash(git diff:*),Bash(git status:*),Bash(git mv:*),Bash(git rm:*),Bash(mkdir:*),Bash(ls:*)"
+            --json-schema '{"type":"object","properties":{"summary":{"type":"string"}},"required":["summary"]}'
+
+      - if: steps.gate.outputs.run == 'true'
+        name: Open the pull request
+        env:
+          CLAUDE_OUTPUT: ${{ steps.claude.outputs.structured_output }}
+          REVIEWER: ${{ github.repository_owner }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          summary=$(jq -rn --arg out "$CLAUDE_OUTPUT" '($out | fromjson? // {}) | .summary // "Claude gave no summary."')
+          reverted=$(.github/scripts/revert-non-doc-edits.sh)
+          if git diff --cached --quiet; then
+            printf 'Nothing to clean up.\n\n%s\n' "$summary" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          branch="docs-cleanup/$(date -u +%Y-%m-%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -q -c "$branch"
+          git commit -q -m "Clean up the docs" -m "Weekly docs cleanup by Claude, following prompts/docs-cleanup.md."
+          git push -q origin "$branch"
+
+          body="$RUNNER_TEMP/pr-body.md"
+          {
+            echo "$summary"
+            if [ -n "$reverted" ]; then
+              printf '\n### Edits dropped\n\nThe cleanup may only edit docs, so these changes were thrown away:\n\n'
+              printf '%s\n' "$reverted" | sed 's/.*/- `&`/'
+            fi
+            printf '\n---\n_Weekly docs cleanup by Claude Code ([run](%s))._\n' "$RUN_URL"
+          } > "$body"
+
+          if ! number=$(gh api "repos/$GITHUB_REPOSITORY/pulls" -f title="Docs cleanup $(date -u +%Y-%m-%d)" \
+              -f head="$branch" -f base=main -F body=@"$body" --jq .number); then
+            echo "Couldn't open the PR. Turn on Settings > Actions > General > 'Allow GitHub Actions to create and approve pull requests', or open it by hand: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$number/requested_reviewers" -f "reviewers[]=$REVIEWER" --silent || true
+          echo "Opened PR #$number." >> "$GITHUB_STEP_SUMMARY"
