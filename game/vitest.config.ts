@@ -6,9 +6,10 @@ export default defineConfig({
     environment: "node",
     coverage: {
       provider: "v8",
-      include: ["src/**/*.ts"],
-      // The browser entry only wires real browser objects together; the end-to-end tests cover it.
-      exclude: ["src/main.ts"],
+      include: ["src/**/*.ts", "infra/**/*.ts"],
+      // The entry points only wire real objects together: the browser entry is covered by the end-to-end tests,
+      // the git deploy setup by running it against Cloudflare.
+      exclude: ["src/main.ts", "infra/**/main.ts"],
       thresholds: { lines: 95, functions: 95, branches: 90, statements: 95 },
     },
   },

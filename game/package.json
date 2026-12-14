@@ -13,7 +13,8 @@
     "test:coverage": "vitest run --coverage",
     "e2e": "playwright test --trace off",
     "check": "npm run typecheck && npm run test:coverage && npm run e2e",
-    "deploy": "wrangler deploy"
+    "deploy": "wrangler deploy",
+    "infra:git-deploy": "NODE_USE_ENV_PROXY=1 node infra/gitDeploy/main.ts"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
