@@ -8,7 +8,7 @@ A graphics and performance test for the battle view: one ruined street at night,
 
 Quality presets (Low, Medium, High, Ultra) can be picked in the panel; Auto starts from a guess based on the GPU and steps down when the frame rate drops. Add `?engine=webgl` or `?engine=webgpu` to the URL to force a renderer.
 
-The fighter model is Babylon's public "Xbot" sample, loaded from `assets.babylonjs.com` as placeholder art.
+The fighter model is Babylon's public "Xbot" sample, used as placeholder art. Fighters are animated on the graphics card: a build step (`scripts/bake-fighter.mjs`, run automatically by `npm run dev` and `npm run build`) downloads the model from `assets.babylonjs.com` and records every frame of its animations into `public/baked/`. The browser only plays that data back, blending two clips per fighter, and each team is drawn in a handful of batched draw calls. `npm run bake` forces a fresh bake.
 
 ### Run locally
 

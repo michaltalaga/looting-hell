@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
+import { bakeFighter } from "./scripts/bake-fighter.mjs";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 
@@ -10,6 +11,14 @@ export default defineConfig({
   // Babylon is one large chunk (about 1.6 MB gzipped); fine for a prototype.
   build: { chunkSizeWarningLimit: 9000 },
   plugins: [
+    {
+      // Records the fighter animations into public/baked before dev and build
+      // (a no-op when they are already up to date). The browser never bakes.
+      name: "bake-fighter",
+      async buildStart() {
+        await bakeFighter(join(here, "public", "baked"));
+      },
+    },
     {
       // Dev-only: the page can POST a PNG data URL to /__screenshot?name=x and it lands in .screenshots/x.png.
       name: "save-screenshot",

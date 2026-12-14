@@ -8,7 +8,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "bake": "node scripts/bake-fighter.mjs"
   },
   "dependencies": {
     "@babylonjs/core": "^9.39.0",

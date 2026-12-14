@@ -14,6 +14,13 @@ import {
 } from "@babylonjs/core";
 import { registerBuiltInLoaders } from "@babylonjs/loaders/dynamic";
 import { Atmosphere } from "./atmosphere";
+import { loadBakedBody } from "./crowd/bakedBody";
+import { CapsuleBody } from "./crowd/capsuleBody";
+import type { CasterHooks } from "./crowd/casterHooks";
+import { CrowdRenderer } from "./crowd/crowdRenderer";
+import { createCrowdMaterials } from "./crowd/teamLook";
+import { registerBlendedVatShaders } from "./crowd/vatShaders";
+import type { FighterRenderer } from "./fighterView";
 import { Fighters } from "./fighters";
 import { FIGHTER_COUNTS, Hud } from "./hud";
 import { Quality } from "./quality";
@@ -44,6 +51,22 @@ async function createEngine(canvas: HTMLCanvasElement): Promise<{ engine: Abstra
   }
   const engine = new Engine(canvas, false, { powerPreference: "high-performance", stencil: true }, false);
   return { engine, kind: "WebGL" };
+}
+
+/** Where the build step (scripts/bake-fighter.mjs) puts the fighter model and its baked animation. */
+const BAKED_URL = "baked/";
+const NO_ANIMATION_NOTICE = "Fighter animations could not be loaded; showing placeholder capsules.";
+
+/** GPU-animated fighters, or plain capsules if the baked data can't be loaded. */
+async function createFighterRenderer(scene: Scene, camera: ArcRotateCamera, hooks: CasterHooks): Promise<FighterRenderer> {
+  registerBlendedVatShaders();
+  const materials = createCrowdMaterials(scene);
+  try {
+    return new CrowdRenderer(scene, camera, hooks, materials, await loadBakedBody(scene, materials, BAKED_URL));
+  } catch (err) {
+    console.warn("[fighters] baked animation unavailable", err);
+    return new CrowdRenderer(scene, camera, hooks, materials, new CapsuleBody(scene, materials, NO_ANIMATION_NOTICE));
+  }
 }
 
 function gpuName(engine: AbstractEngine): string {
@@ -91,8 +114,8 @@ async function main(): Promise<void> {
   for (const m of street.casters) quality.addCaster(m);
 
   setLoading("Summoning the warbands…");
-  const fighters = new Fighters(scene, atmo, quality);
-  await fighters.load();
+  const fighterRenderer = await createFighterRenderer(scene, camera, quality);
+  const fighters = new Fighters(scene, atmo, fighterRenderer);
   fighters.setCount(FIGHTER_COUNTS[0]);
 
   const otherEngine = kind === "WebGPU" ? "webgl" : "webgpu";
@@ -115,12 +138,17 @@ async function main(): Promise<void> {
   quality.onChange = () => hud.setQuality(quality.mode, quality.level);
   quality.setAuto();
   hud.setFighters(fighters.count);
-  if (fighters.modelError) hud.setNote(fighters.modelError);
+  if (fighterRenderer.notice) hud.setNote(fighterRenderer.notice);
 
   scene.onPointerObservable.add((pi) => {
     if (pi.type !== PointerEventTypes.POINTERTAP || (pi.event as PointerEvent).button !== 0) return;
-    const hit = scene.pick(scene.pointerX, scene.pointerY, (m) => !!(m.metadata as { pick?: string } | null)?.pick);
-    fighters.onTap(hit);
+    const fighterId = fighterRenderer.pick(scene.pointerX, scene.pointerY);
+    if (fighterId !== null) {
+      fighters.tapFighter(fighterId);
+      return;
+    }
+    const hit = scene.pick(scene.pointerX, scene.pointerY, (m) => (m.metadata as { pick?: string } | null)?.pick === "ground");
+    if (hit?.pickedPoint) fighters.tapGround(hit.pickedPoint.x, hit.pickedPoint.z);
   });
 
   const instr = new SceneInstrumentation(scene);

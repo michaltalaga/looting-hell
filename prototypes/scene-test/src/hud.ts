@@ -17,7 +17,7 @@ export interface HudCallbacks {
   onFighters(count: number): void;
 }
 
-export const FIGHTER_COUNTS = [10, 20, 30];
+export const FIGHTER_COUNTS = [10, 20, 30, 100, 200];
 
 export class Hud {
   private fps: HTMLElement;
