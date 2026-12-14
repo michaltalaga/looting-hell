@@ -1,0 +1,42 @@
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH";
+
+/** The Cloudflare REST API, as the git deploy setup uses it. */
+export interface CloudflareApi {
+  /** Sends a JSON body (if any) and returns the envelope's `result`. */
+  json<T>(method: HttpMethod, path: string, body?: unknown): Promise<T>;
+  /** Sends a multipart form and returns the envelope's `result`. */
+  form<T>(method: HttpMethod, path: string, form: FormData): Promise<T>;
+}
+
+export type Fetch = (url: string, init: RequestInit) => Promise<Response>;
+
+export const CLOUDFLARE_API_BASE = "https://api.cloudflare.com/client/v4";
+
+interface Envelope<T> {
+  readonly success: boolean;
+  readonly errors: readonly { readonly code: number; readonly message: string }[];
+  readonly result: T;
+}
+
+/** A CloudflareApi provider over fetch, authorized with an API token. */
+export function createFetchCloudflareApi(fetch: Fetch, token: string, baseUrl = CLOUDFLARE_API_BASE): CloudflareApi {
+  async function send<T>(method: HttpMethod, path: string, init: RequestInit): Promise<T> {
+    const headers = { Authorization: `Bearer ${token}`, ...init.headers };
+    const response = await fetch(`${baseUrl}${path}`, { ...init, method, headers });
+    const envelope = (await response.json()) as Envelope<T>;
+    if (!envelope.success) {
+      const reasons = envelope.errors.map((error) => `${error.code} ${error.message}`).join("; ");
+      throw new Error(`${method} ${path} failed: ${reasons}`);
+    }
+    return envelope.result;
+  }
+
+  return {
+    json: (method, path, body) =>
+      send(method, path, {
+        headers: { "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      }),
+    form: (method, path, form) => send(method, path, { body: form }),
+  };
+}
