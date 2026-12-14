@@ -6,6 +6,13 @@ export const PLACEHOLDER_MODULE_NAME = "placeholder.js";
 export const PLACEHOLDER_MODULE =
   'export default { fetch() { return new Response("Looting Hell is being deployed.", { status: 503 }); } };\n';
 
+/** The Cloudflare objects a trigger ties together. */
+export interface TriggerTargets {
+  readonly workerTag: string;
+  readonly repoConnectionUuid: string;
+  readonly buildTokenUuid: string;
+}
+
 export interface GitDeployResult {
   readonly workerTag: string;
   readonly repoConnectionUuid: string;
@@ -19,6 +26,11 @@ interface WorkerScript {
   readonly tag: string;
 }
 
+interface BuildToken {
+  readonly build_token_uuid: string;
+  readonly build_token_name: string;
+}
+
 interface Trigger {
   readonly trigger_uuid: string;
   readonly repo_connection: { readonly repo_connection_uuid: string };
@@ -29,10 +41,22 @@ interface Trigger {
  * what is missing and brings the trigger back to the settings.
  */
 export async function connectGitDeploy(api: CloudflareApi, settings: GitDeploySettings, log: Log): Promise<GitDeployResult> {
+  const buildTokenUuid = await findBuildToken(api, settings);
   const workerTag = await ensureWorker(api, settings, log);
   const repoConnectionUuid = await connectRepository(api, settings, log);
-  const triggerUuid = await ensureTrigger(api, settings, workerTag, repoConnectionUuid, log);
+  const triggerUuid = await ensureTrigger(api, settings, { workerTag, repoConnectionUuid, buildTokenUuid }, log);
   return { workerTag, repoConnectionUuid, triggerUuid };
+}
+
+async function findBuildToken(api: CloudflareApi, settings: GitDeploySettings): Promise<string> {
+  const tokens = await api.json<BuildToken[]>("GET", `/accounts/${settings.accountId}/builds/tokens`);
+  const token = tokens.find((candidate) => candidate.build_token_name === settings.buildTokenName);
+  if (!token) {
+    throw new Error(
+      `No build token named "${settings.buildTokenName}". Create it in the Worker's build settings in the Cloudflare dashboard.`,
+    );
+  }
+  return token.build_token_uuid;
 }
 
 async function ensureWorker(api: CloudflareApi, settings: GitDeploySettings, log: Log): Promise<string> {
@@ -77,14 +101,15 @@ async function connectRepository(api: CloudflareApi, settings: GitDeploySettings
 async function ensureTrigger(
   api: CloudflareApi,
   settings: GitDeploySettings,
-  workerTag: string,
-  repoConnectionUuid: string,
+  targets: TriggerTargets,
   log: Log,
 ): Promise<string> {
   const buildsPath = `/accounts/${settings.accountId}/builds`;
-  const triggers = await api.json<Trigger[]>("GET", `${buildsPath}/workers/${workerTag}/triggers`);
-  const existing = triggers.find((trigger) => trigger.repo_connection.repo_connection_uuid === repoConnectionUuid);
-  const body = triggerBody(settings.trigger, settings.buildTokenUuid, workerTag, repoConnectionUuid);
+  const triggers = await api.json<Trigger[]>("GET", `${buildsPath}/workers/${targets.workerTag}/triggers`);
+  const existing = triggers.find(
+    (trigger) => trigger.repo_connection.repo_connection_uuid === targets.repoConnectionUuid,
+  );
+  const body = triggerBody(settings.trigger, targets);
   const saved = existing
     ? await api.json<Trigger>("PATCH", `${buildsPath}/triggers/${existing.trigger_uuid}`, body)
     : await api.json<Trigger>("POST", `${buildsPath}/triggers`, body);
@@ -93,16 +118,11 @@ async function ensureTrigger(
 }
 
 /** The Workers Builds trigger as the API takes it. */
-export function triggerBody(
-  trigger: TriggerSettings,
-  buildTokenUuid: string,
-  workerTag: string,
-  repoConnectionUuid: string,
-): Record<string, unknown> {
+export function triggerBody(trigger: TriggerSettings, targets: TriggerTargets): Record<string, unknown> {
   return {
-    external_script_id: workerTag,
-    repo_connection_uuid: repoConnectionUuid,
-    build_token_uuid: buildTokenUuid,
+    external_script_id: targets.workerTag,
+    repo_connection_uuid: targets.repoConnectionUuid,
+    build_token_uuid: targets.buildTokenUuid,
     trigger_name: trigger.name,
     build_command: trigger.buildCommand,
     deploy_command: trigger.deployCommand,
