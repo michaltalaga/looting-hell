@@ -61,6 +61,7 @@ Each one appears in the roster as a **reference**: a stable name, its parameters
 
 - **Decisions.** Every decision goes through one controller interface per player. A human answers it through the UI, the computer player answers it directly, and a remote player's answers arrive over the network. An ability asks its own questions, and the content layer supplies the words. The battle shows a plain prompt with the ability's name and icon.
 - **Lockstep.** Both browsers run the same seeded battle, and only the players' answers travel. Abilities run as code on both sides, found by their stable names in the theme. This needs complete determinism (4.4).
+- **Neutral forces.** Fighters that belong to neither player, such as looting Hell's wardens, act through the same controller interface. Their controller is driven by rules and is deterministic. A general **attention** rule decides when they appear.
 - **Log and report.** Every event is logged, and every ability that takes effect goes into the battle report.
 - **Computer player.** Each warband type and theme gives the computer player hints about its own abilities. This comes later, but it's needed for battles against the city.
 
@@ -76,6 +77,7 @@ Rules and abilities never see a coordinate. They ask the space:
 - which positions a fighter can reach in a move, and by which path;
 - which positions are away from or towards something, for pushes and charges;
 - which fighters are inside an area, such as within N of a point;
+- where the moving areas are, such as crowds, which block sight, slow movement and drag fighters along on a fixed pattern;
 - height: climbing, jumping and falling.
 
 ### 4.2 Providers
@@ -108,4 +110,5 @@ Each space comes with its own presentation piece for choosing positions and targ
 - How abilities are paid for.
 - The unit and scale of the free space, and the grain for positions.
 - The format of the geometric twin, and how the scene build produces it.
+- How moving areas and the attention rule work in detail. Looting Hell needs both (setting-looting-hell.md, section 8).
 - Whether players can take back a choice until something comes of it, as in Underworlds Online 2.

@@ -1,6 +1,6 @@
 # Strategic layer: design notes
 
-Status: brainstorm, 14 December 2026. Nothing here is implemented yet. How abilities enter a battle, and how the battlefield's geometry stays abstract, is in [battle-extension-points.md](battle-extension-points.md).
+Status: brainstorm, 14 December 2026. Nothing here is implemented yet. How abilities enter a battle, and how the battlefield's geometry stays abstract, is in [battle-extension-points.md](battle-extension-points.md). The first theme, looting Hell, is in [setting-looting-hell.md](setting-looting-hell.md).
 
 This note separates three kinds of content. **Decisions** were made by the project owner. **Proposed design** is a suggestion that hasn't been confirmed. **Deferred** collects ideas for later that nobody has decided on.
 
@@ -81,7 +81,7 @@ The default home rules provider is **driven by data**: a theme describes its hom
 
 | Theme | Home | Improvements | Currency | Typical shape |
 |---|---|---|---|---|
-| Dark fantasy | Camp | Buildings | Gold | Open-ended, with prerequisites |
+| Looting Hell, mortal warbands | Camp at the Hellmouth | Buildings | Gold | Open-ended, with prerequisites |
 | Divine | Devotion | Blessings | Favour | Exclusive patron, then a tree |
 | Sci-fi | Ship | Modules | Credits | Limited slots or power budget |
 
@@ -102,7 +102,7 @@ A forge, a blessing and a weapons bay can all produce the same effect.
 
 - **Testable before the battle engine exists.** Feed the between-fights layer fake battle reports.
 - **Economy simulation.** Run warbands through hundreds of simulated battles, with some playing daily and some weekly. Check that gold doesn't pile up, that upkeep isn't crushing, that an unlucky warband can recover, and that the underdog bonus closes gaps.
-- **One real theme first:** dark fantasy.
+- **One real theme first:** looting Hell (setting-looting-hell.md).
 - **One tiny test theme**, the divine theme with about five blessings and an exclusive patron. Its only job is to prove that the shared code holds no fantasy assumptions.
 
 ## 4. Deferred: the shared city
