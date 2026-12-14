@@ -105,6 +105,10 @@ A forge, a blessing and a weapons bay can all produce the same effect.
 - **One real theme first:** looting Hell (setting-looting-hell.md).
 - **One tiny test theme**, the divine theme with about five blessings and an exclusive patron. Its only job is to prove that the shared code holds no fantasy assumptions.
 
+### 3.7 First implementation
+
+The MVP of this design is in `game/`. Two open questions have provisional answers there, each a provider that can be swapped: unpaid upkeep lowers the most expensive improvement until the rest can be paid, and each theme has one currency.
+
 ## 4. Deferred: the shared city
 
 These are ideas from the brainstorm, not decisions.

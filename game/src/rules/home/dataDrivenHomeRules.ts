@@ -1,0 +1,129 @@
+import type {
+  HomeDefinition,
+  HomeState,
+  ImprovementDefinition,
+  SourcedEffect,
+} from "../../domain/model/home";
+import type { Refusal } from "../../domain/model/refusal";
+import type { HomeRules, RaiseCheck } from "../../domain/rules/homeRules";
+
+/**
+ * The default home rules: everything comes from the theme's home description,
+ * so a theme whose home fits that description needs no code.
+ */
+export class DataDrivenHomeRules implements HomeRules {
+  constructor(private readonly home: HomeDefinition) {}
+
+  improvements(): readonly ImprovementDefinition[] {
+    return this.home.improvements;
+  }
+
+  definition(improvementId: string): ImprovementDefinition | undefined {
+    return this.home.improvements.find((improvement) => improvement.id === improvementId);
+  }
+
+  level(home: HomeState, improvementId: string): number {
+    return home.levels[improvementId] ?? 0;
+  }
+
+  check(home: HomeState, improvementId: string): RaiseCheck {
+    const definition = this.definition(improvementId);
+    if (!definition) return { nextLevel: null, refusals: [{ code: "unknownImprovement", improvementId }] };
+    const nextLevel = definition.levels[this.level(home, improvementId)] ?? null;
+    if (!nextLevel) return { nextLevel: null, refusals: [{ code: "maxLevel" }] };
+    const refusals = [
+      ...this.missingPrerequisites(home, definition),
+      ...this.exclusiveConflicts(home, definition),
+      ...this.capacityShortfall(home, definition),
+    ];
+    return { nextLevel, refusals };
+  }
+
+  raise(home: HomeState, improvementId: string): HomeState {
+    const check = this.check(home, improvementId);
+    if (check.refusals.length > 0) {
+      throw new Error(`Can't raise ${improvementId}: ${check.refusals.map((r) => r.code).join(", ")}`);
+    }
+    return this.withLevel(home, improvementId, this.level(home, improvementId) + 1);
+  }
+
+  lower(home: HomeState, improvementId: string): HomeState {
+    return this.withLevel(home, improvementId, Math.max(0, this.level(home, improvementId) - 1));
+  }
+
+  isDormant(home: HomeState, improvementId: string): boolean {
+    const definition = this.definition(improvementId);
+    if (!definition || this.level(home, improvementId) === 0) return false;
+    return this.missingPrerequisites(home, definition).length > 0;
+  }
+
+  improvementUpkeep(home: HomeState, improvementId: string): number {
+    return this.currentLevel(home, improvementId)?.upkeep ?? 0;
+  }
+
+  upkeep(home: HomeState): number {
+    return this.home.improvements.reduce((total, improvement) => total + this.improvementUpkeep(home, improvement.id), 0);
+  }
+
+  activeEffects(home: HomeState): readonly SourcedEffect[] {
+    return this.home.improvements.flatMap((improvement) =>
+      (this.currentLevel(home, improvement.id)?.effects ?? []).map((effect) => ({
+        effect,
+        improvementId: improvement.id,
+      })),
+    );
+  }
+
+  capacity(home: HomeState): { readonly used: number; readonly budget: number } | null {
+    if (!this.home.capacity) return null;
+    return { used: this.capacityUsed(home), budget: this.home.capacity.budget };
+  }
+
+  /** The level an improvement is working at, or undefined if unbuilt or dormant. */
+  private currentLevel(home: HomeState, improvementId: string) {
+    const definition = this.definition(improvementId);
+    const level = this.level(home, improvementId);
+    if (!definition || level === 0 || this.isDormant(home, improvementId)) return undefined;
+    return definition.levels[level - 1];
+  }
+
+  private withLevel(home: HomeState, improvementId: string, level: number): HomeState {
+    const levels = { ...home.levels };
+    if (level === 0) delete levels[improvementId];
+    else levels[improvementId] = level;
+    return { levels };
+  }
+
+  private missingPrerequisites(home: HomeState, definition: ImprovementDefinition): Refusal[] {
+    return (definition.prerequisites ?? [])
+      .filter((prerequisite) => this.level(home, prerequisite.improvementId) < prerequisite.level)
+      .map((prerequisite) => ({
+        code: "prerequisite",
+        improvementId: prerequisite.improvementId,
+        level: prerequisite.level,
+      }));
+  }
+
+  private exclusiveConflicts(home: HomeState, definition: ImprovementDefinition): Refusal[] {
+    const group = definition.exclusiveGroup;
+    if (!group) return [];
+    const rival = this.home.improvements.find(
+      (other) => other.id !== definition.id && other.exclusiveGroup === group && this.level(home, other.id) > 0,
+    );
+    return rival ? [{ code: "exclusive", groupId: group, takenBy: rival.id }] : [];
+  }
+
+  private capacityShortfall(home: HomeState, definition: ImprovementDefinition): Refusal[] {
+    if (!this.home.capacity) return [];
+    const needed = definition.capacityCost ?? 0;
+    const free = this.home.capacity.budget - this.capacityUsed(home);
+    return needed > free ? [{ code: "capacity", needed, free }] : [];
+  }
+
+  private capacityUsed(home: HomeState): number {
+    return this.home.improvements.reduce(
+      (used, improvement) => used + this.level(home, improvement.id) * (improvement.capacityCost ?? 0),
+      0,
+    );
+  }
+}

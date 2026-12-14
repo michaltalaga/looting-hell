@@ -25,6 +25,23 @@ Define every concept and every subsystem first as an interface. Each concrete im
 
 **Infrastructure.** Storage, networking, time and randomness also sit behind interfaces, so tests and the server can replace them.
 
+## Hooks and events: replace anything without touching the rest
+
+Providers are one way to keep parts swappable. Two more keep them independent:
+
+- **Hooks.** Where several parts may change one value or one step (a price, a roster, the post-battle sequence), the shared code asks an ordered list of hooks or steps instead of knowing who takes part. Adding or removing a hook needs no change to the code that runs them.
+- **Events.** A change of state is announced as an event on an event bus (an interface). Saving, drawing the screen, sound and anything else listen for events; the code that made the change never calls them directly.
+- State changes go through commands: pure functions from (state, command) to a new state plus events, or a refusal with a reason.
+
+## Tests
+
+Every change is covered by tests in the same commit.
+
+- **Unit tests** for rules, commands, view models and providers. They run headless, with test doubles for randomness, storage and time.
+- **End-to-end tests** (Playwright) for every player-facing flow, run against a production build with a fixed random seed.
+- An architecture test checks that dependencies point inward; keep it passing.
+- Coverage thresholds are set in the test config; don't lower them.
+
 ## Performance budget
 
 Design for headroom, not just for "it runs". At 60 frames per second a frame has about 16 ms. Every system gets a budget, and it must handle several times its expected load within that budget on a mid-range laptop.

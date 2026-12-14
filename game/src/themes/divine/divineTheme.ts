@@ -1,0 +1,89 @@
+import type { Theme } from "../../domain/model/theme";
+
+/**
+ * A tiny test theme. Its only job is to prove that shared code holds no fantasy
+ * assumptions: no buildings, a different currency, and an exclusive patron.
+ */
+export const DIVINE: Theme = {
+  id: "divine",
+  name: "Divine",
+  startingFunds: 30,
+  skin: {
+    homeName: "Devotion",
+    homeShortName: "Devotion",
+    homeTagline: "Choose one patron, then earn their blessings.",
+    improvementNoun: "blessing",
+    currencyName: "favour",
+    phaseNames: { aftermath: "Judgement", camp: "Devotion", muster: "Procession" },
+    rosterHeading: "The faithful",
+    musterHeading: "Who walks?",
+  },
+  home: {
+    exclusiveGroups: [{ id: "patron", name: "Patron" }],
+    improvements: [
+      {
+        id: "patron-of-war",
+        name: "Patron of war",
+        kindName: "Patron",
+        exclusiveGroup: "patron",
+        levels: [{ cost: 10, upkeep: 1, effects: [{ kind: "statBonus", params: { statId: "fight", amount: 1 } }], summary: "+1 Fight." }],
+      },
+      {
+        id: "patron-of-thieves",
+        name: "Patron of thieves",
+        kindName: "Patron",
+        exclusiveGroup: "patron",
+        levels: [{ cost: 10, upkeep: 1, effects: [{ kind: "lootBonus", params: { percent: 50 } }], summary: "Favour gained is half again." }],
+      },
+      {
+        id: "shield-of-faith",
+        name: "Shield of faith",
+        kindName: "Blessing",
+        prerequisites: [{ improvementId: "patron-of-war", level: 1 }],
+        levels: [{ cost: 15, upkeep: 1, effects: [{ kind: "grantAbility", params: { abilityId: "ward" } }], summary: "Ward." }],
+      },
+      {
+        id: "quick-feet",
+        name: "Quick feet",
+        kindName: "Blessing",
+        prerequisites: [{ improvementId: "patron-of-thieves", level: 1 }],
+        levels: [{ cost: 15, upkeep: 1, effects: [{ kind: "statBonus", params: { statId: "move", amount: 1 } }], summary: "+1 Move." }],
+      },
+      {
+        id: "mercy",
+        name: "Mercy",
+        kindName: "Blessing",
+        levels: [{ cost: 8, upkeep: 0, effects: [{ kind: "healDiscount", params: { percent: 100 } }], summary: "Healing is free." }],
+      },
+    ],
+  },
+  warbandTypes: [
+    {
+      id: "pilgrims",
+      name: "Pilgrims",
+      tagline: "A small band walking in faith.",
+      baseCapacity: 4,
+      abilities: [],
+      recruits: [
+        {
+          id: "pilgrim",
+          name: "Pilgrim",
+          cost: 10,
+          stats: { move: 4, fight: 2, shoot: 1, toughness: 3, wounds: 1 },
+          equipment: ["staff"],
+          abilities: [],
+          hireable: true,
+        },
+      ],
+      startingRoster: [
+        { recruitId: "pilgrim", name: "First pilgrim" },
+        { recruitId: "pilgrim", name: "Second pilgrim" },
+      ],
+      namePool: ["Third pilgrim", "Fourth pilgrim"],
+    },
+  ],
+  equipment: [{ id: "staff", name: "Staff" }],
+  abilities: [{ id: "ward", name: "Ward", rule: "Ignore the first wound each battle." }],
+  loot: [{ id: "grace", name: "Grace", kind: "currency" }],
+  rivals: ["the doubters"],
+};

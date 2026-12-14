@@ -1,0 +1,55 @@
+export type BattleOutcome = "won" | "lost" | "draw";
+
+export interface StatAdvance {
+  readonly statId: string;
+  readonly amount: number;
+}
+
+/** What happened to one of the warband's fighters, as the post-battle sequence worked it out. */
+export interface FighterAftermath {
+  readonly fighterId: string;
+  readonly name: string;
+  readonly takenOutBy: string | null;
+  readonly injuryId: string | null;
+  readonly died: boolean;
+  readonly experienceGained: number;
+  readonly advances: readonly StatAdvance[];
+}
+
+export interface LootLine {
+  readonly lootId: string;
+  readonly amount: number;
+  /** Funds gained from this line after home effects. Zero for items kept in the stash. */
+  readonly funds: number;
+}
+
+export interface UnderdogBonus {
+  readonly ratingGap: number;
+  readonly funds: number;
+  readonly experience: number;
+}
+
+/** The post-battle sequence's summary of one battle report, for the aftermath screen. */
+export interface AftermathRecord {
+  readonly reportId: string;
+  readonly opponentName: string;
+  readonly outcome: BattleOutcome;
+  readonly rounds: number;
+  readonly locationTag: string | null;
+  readonly fighters: readonly FighterAftermath[];
+  readonly loot: readonly LootLine[];
+  readonly underdog: UnderdogBonus | null;
+  readonly abilitiesUsed: readonly { readonly abilityId: string; readonly round: number }[];
+  readonly fundsGained: number;
+}
+
+export function updateFighterAftermath(
+  record: AftermathRecord,
+  fighterId: string,
+  change: (entry: FighterAftermath) => FighterAftermath,
+): AftermathRecord {
+  return {
+    ...record,
+    fighters: record.fighters.map((entry) => (entry.fighterId === fighterId ? change(entry) : entry)),
+  };
+}

@@ -1,0 +1,85 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative, resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "../../src");
+
+/** Which top-level folders each layer may import from. Dependencies point inward. */
+const ALLOWED: Readonly<Record<string, readonly string[]>> = {
+  domain: ["domain"],
+  rules: ["domain", "rules"],
+  themes: ["domain", "themes"],
+  application: ["domain", "application"],
+  infrastructure: ["domain", "infrastructure"],
+  presentation: ["domain", "application", "presentation"],
+  composition: ["domain", "application", "infrastructure", "presentation", "rules", "themes", "composition"],
+};
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return sourceFiles(path);
+    return path.endsWith(".ts") ? [path] : [];
+  });
+}
+
+function imports(file: string): string[] {
+  const text = readFileSync(file, "utf8");
+  return [...text.matchAll(/(?:import|export)[^"']*?from\s+["']([^"']+)["']|import\s+["']([^"']+)["']/g)].map(
+    (match) => match[1] ?? match[2] ?? "",
+  );
+}
+
+function layerOf(path: string): string {
+  return relative(SRC, path).split(/[\\/]/)[0] ?? "";
+}
+
+describe("architecture", () => {
+  const files = sourceFiles(SRC).filter((file) => layerOf(file) !== "main.ts");
+
+  it.each(files.map((file) => [relative(SRC, file), file]))("%s imports only from allowed layers", (_name, file) => {
+    const layer = layerOf(file);
+    const allowed = ALLOWED[layer];
+    expect(allowed, `no rule for layer ${layer}`).toBeDefined();
+    for (const specifier of imports(file)) {
+      if (!specifier.startsWith(".")) {
+        expect(specifier, `${relative(SRC, file)} imports a package`).toBe("never");
+        continue;
+      }
+      const target = resolve(dirname(file), specifier);
+      if (target.endsWith(".css")) {
+        expect(layer).toBe("presentation");
+        continue;
+      }
+      expect(allowed, `${relative(SRC, file)} imports ${specifier}`).toContain(layerOf(target));
+    }
+  });
+
+  it("keeps each theme to its own folder", () => {
+    for (const file of files.filter((f) => layerOf(f) === "themes")) {
+      const theme = relative(SRC, file).split(/[\\/]/)[1];
+      for (const specifier of imports(file)) {
+        const target = relative(SRC, resolve(dirname(file), specifier)).split(/[\\/]/);
+        if (target[0] === "themes") expect(target[1], relative(SRC, file)).toBe(theme);
+      }
+    }
+  });
+
+  it("keeps the browser out of the domain, rules, themes and application", () => {
+    const pure = files.filter((file) => ["domain", "rules", "themes", "application"].includes(layerOf(file)));
+    for (const file of pure) {
+      const text = readFileSync(file, "utf8");
+      expect(text, relative(SRC, file)).not.toMatch(/\b(document|window|localStorage|Math\.random|Date\.now)\b/);
+    }
+  });
+
+  it("creates concrete providers only in the composition root", () => {
+    const providers = ["DataDrivenHomeRules", "EffectRegistry", "SimulatedBattle", "SimpleEventBus", "SeededRandom", "KeyValueCampaignStore", "DomStrategicView"];
+    const outside = files.filter((file) => layerOf(file) !== "composition");
+    for (const file of outside) {
+      const text = readFileSync(file, "utf8");
+      for (const provider of providers) expect(text, relative(SRC, file)).not.toContain(`new ${provider}(`);
+    }
+  });
+});

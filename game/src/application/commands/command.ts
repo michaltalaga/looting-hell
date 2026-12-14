@@ -1,0 +1,39 @@
+import type { BattleReport } from "../../domain/contracts/battleReport";
+import type { DomainEvent } from "../../domain/events";
+import type { CampaignState, Phase } from "../../domain/model/campaign";
+import type { Refusal } from "../../domain/model/refusal";
+import type { CampaignContext } from "../campaignContext";
+
+export type Command =
+  | { readonly type: "hire"; readonly recruitId: string }
+  | { readonly type: "heal"; readonly fighterId: string }
+  | { readonly type: "raise"; readonly improvementId: string }
+  | { readonly type: "goTo"; readonly phase: Extract<Phase, "camp" | "muster"> }
+  | { readonly type: "toggleMuster"; readonly fighterId: string }
+  | { readonly type: "recordBattle"; readonly report: BattleReport }
+  | { readonly type: "enterCamp" };
+
+export type CommandType = Command["type"];
+
+export type Outcome =
+  | { readonly ok: true; readonly state: CampaignState; readonly events: readonly DomainEvent[] }
+  | { readonly ok: false; readonly refusal: Refusal };
+
+/** Handles one type of command. Pure: it reads the state and returns a new one. */
+export type CommandHandler<C extends Command> = (state: CampaignState, command: C, context: CampaignContext) => Outcome;
+
+export function accepted(state: CampaignState, ...events: DomainEvent[]): Outcome {
+  return { ok: true, state, events };
+}
+
+export function refused(refusal: Refusal): Outcome {
+  return { ok: false, refusal };
+}
+
+export function requirePhase(state: CampaignState, phase: Phase): Refusal | null {
+  return state.phase === phase ? null : { code: "wrongPhase", expected: phase, actual: state.phase };
+}
+
+export function requireFunds(state: CampaignState, cost: number): Refusal | null {
+  return state.funds >= cost ? null : { code: "insufficientFunds", cost, balance: state.funds };
+}

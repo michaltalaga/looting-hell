@@ -1,0 +1,33 @@
+import type { CampaignState } from "../../domain/model/campaign";
+import type { CampaignContext } from "../campaignContext";
+import type { Command, CommandHandler, CommandType, Outcome } from "./command";
+import { enterCamp } from "./enterCamp";
+import { goTo } from "./goTo";
+import { heal } from "./heal";
+import { hire } from "./hire";
+import { raise } from "./raise";
+import { recordBattle } from "./recordBattle";
+import { toggleMuster } from "./toggleMuster";
+
+/** One handler per command type. Adding a command means adding one entry here. */
+export type CommandHandlers = { readonly [T in CommandType]: CommandHandler<Extract<Command, { type: T }>> };
+
+export const STANDARD_COMMAND_HANDLERS: CommandHandlers = {
+  hire,
+  heal,
+  raise,
+  goTo,
+  toggleMuster,
+  recordBattle,
+  enterCamp,
+};
+
+export function handle(
+  handlers: CommandHandlers,
+  state: CampaignState,
+  command: Command,
+  context: CampaignContext,
+): Outcome {
+  const handler = handlers[command.type] as CommandHandler<Command>;
+  return handler(state, command, context);
+}

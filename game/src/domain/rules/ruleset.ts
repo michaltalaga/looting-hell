@@ -1,0 +1,79 @@
+import type { Fighter } from "../model/fighter";
+import type { HomeState } from "../model/home";
+import type { StatDefinition } from "../model/stats";
+import type { EquipmentDefinition } from "../model/equipment";
+import type { Warband, WarbandType } from "../model/warband";
+import type { MusterDraft } from "./effects";
+import type { HomeRules } from "./homeRules";
+import type { PostBattleStep } from "./postBattle";
+
+export type InjuryOutcome =
+  | { readonly kind: "dead" }
+  | { readonly kind: "recovered" }
+  | { readonly kind: "missBattles"; readonly battles: number; readonly healCost: number }
+  | { readonly kind: "lasting"; readonly statId: string; readonly amount: number };
+
+export interface InjuryDefinition {
+  readonly id: string;
+  readonly name: string;
+  readonly outcome: InjuryOutcome;
+}
+
+export interface UpkeepContext {
+  readonly home: HomeState;
+  readonly homeRules: HomeRules;
+  readonly battlesSinceUpkeep: number;
+}
+
+/** When upkeep falls due and how much. */
+export interface UpkeepPolicy {
+  amountDue(context: UpkeepContext): number;
+}
+
+export interface ArrearsContext {
+  readonly funds: number;
+  readonly home: HomeState;
+  readonly homeRules: HomeRules;
+  readonly dueFor: (home: HomeState) => number;
+}
+
+export interface ArrearsSettlement {
+  readonly home: HomeState;
+  readonly paid: number;
+  readonly lowered: readonly string[];
+}
+
+/** What happens to the home when upkeep falls due, paid or not. */
+export interface ArrearsRule {
+  settle(context: ArrearsContext): ArrearsSettlement;
+}
+
+/** The price of healing a recovering fighter, before home effects; null if they can't be healed. */
+export interface HealingRule {
+  baseCost(fighter: Fighter): number | null;
+}
+
+/** How strong a warband is, for the underdog bonus. */
+export interface WarbandRating {
+  rate(fighters: readonly Fighter[]): number;
+}
+
+/** Who may fight and what the base roster looks like before home effects. */
+export interface MusterRules {
+  readonly maxFighters: number;
+  isEligible(fighter: Fighter): boolean;
+  draft(warband: Warband, selection: readonly string[], type: WarbandType, equipment: readonly EquipmentDefinition[]): MusterDraft;
+}
+
+/** A complete ruleset: one provider for each rule the strategic layer uses. */
+export interface Ruleset {
+  readonly id: string;
+  readonly stats: readonly StatDefinition[];
+  readonly injuries: readonly InjuryDefinition[];
+  readonly postBattle: readonly PostBattleStep[];
+  readonly upkeep: UpkeepPolicy;
+  readonly arrears: ArrearsRule;
+  readonly healing: HealingRule;
+  readonly rating: WarbandRating;
+  readonly muster: MusterRules;
+}
