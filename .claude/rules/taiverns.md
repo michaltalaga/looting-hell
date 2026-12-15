@@ -29,10 +29,6 @@ A cloud session on the "looting-hell" environment needs these in the environment
 - **The key, as a network secret:** the tAIvern's server as the host, `Authorization` as the header with the prefix `Bearer`, and the quest giver key as the value. The key never goes in an environment variable or the repository.
 - **`TAIVERNS_URL`, as an environment variable:** the connection string with `x` in place of the key, `https://x@<server>/pools/<tAIvern id>`. The proxy puts the real key in.
 - **The store's hosts, allowed:** a cloud session lets only HTTPS out, so a job's files go through the tAIvern's store (a bucket, OneDrive or Google Drive). Its upload and download links must be reachable, such as `*.sharepoint.com` for OneDrive.
-- **The `taiverns` command, installed by the setup script:**
-
-  ```sh
-  cd /tmp && curl -fsSL -O https://github.com/michaltalaga/taiverns/releases/latest/download/taiverns-linux-x64 -O https://github.com/michaltalaga/taiverns/releases/latest/download/SHA256SUMS && grep ' taiverns-linux-x64$' SHA256SUMS | sha256sum -c - && install -m 755 taiverns-linux-x64 /usr/local/bin/taiverns
-  ```
+- **The `taiverns` command:** `scripts/cloud-environment-setup.d/50-taiverns.sh` installs it, when the environment's "Setup script" field runs the repository's cloud environment setup (CLAUDE.md, "How we work").
 
 When `taiverns` or `TAIVERNS_URL` is missing, or a call is refused (an unknown key, a blocked host), stop and tell Michal which part of this setup is missing. Don't make the asset another way.
