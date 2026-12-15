@@ -1,6 +1,6 @@
 # tAIverns: images and other AI-made assets
 
-Images and other AI-made assets come from tAIverns, Michal's queue of AI jobs: a job (a quest) goes to one of Michal's GPU machines (a peon), which runs it with a model from the tAIvern's shelf and hands back its files (the loot). These rules come from the Copier template `michaltalaga/taiverns-app-template` (answers in `.copier-answers.taiverns.yml`). A generic improvement belongs there: change it in the template, then pull it in with `uvx copier update --answers-file .copier-answers.taiverns.yml`.
+Images and other AI-made assets come from tAIverns, Michal's queue of AI jobs: a job (a quest) goes to one of Michal's GPU machines (a peon), which runs it with a model from the tAIvern's shelf and hands back its files (the loot). These rules come from the Copier template `michaltalaga/taiverns-client-app-template` (answers in `.copier-answers.taiverns.yml`). A generic improvement belongs there: change it in the template, then pull it in with `uvx copier update --answers-file .copier-answers.taiverns.yml`.
 
 ## Make an asset
 
