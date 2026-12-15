@@ -1,7 +1,7 @@
 # Written by Copier; don't edit by hand. Pull in template changes with:
 #   uvx copier update --answers-file .copier-answers.taiverns.yml
 _commit: da8c8ef
-_src_path: gh:michaltalaga/taiverns-app-template
+_src_path: gh:michaltalaga/taiverns-client-app-template
 cloud_environment: looting-hell
 owner_name: Michal
 project_name: Looting Hell
