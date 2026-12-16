@@ -1,6 +1,11 @@
 import { expect, test } from "../e2e/fixtures.ts";
 import { samplePage, SAMPLE } from "./fixture/samplePage.ts";
 import { measure } from "./measure.ts";
+import { median } from "./measurement.ts";
+import { installFrameProbe } from "./probe/frameProbe.ts";
+
+/** Frames to watch the sample page's clock over. */
+const CLOCK_FRAMES = 20;
 
 test("the probe counts what a page draws in a frame, the time its frames take and what it loads", async ({ page }) => {
   const measured = await measure(page, samplePage);
@@ -11,4 +16,14 @@ test("the probe counts what a page draws in a frame, the time its frames take an
   expect(measured.frameCpuMs).toBeGreaterThanOrEqual(SAMPLE.busyMs);
   expect(measured.bytesLoaded).toBeGreaterThan(SAMPLE.payloadBytes);
   expect(measured.speedTestMs).toBeGreaterThan(0);
+});
+
+test("the page's clock moves on 1/60 s from one frame to the next", async ({ page }) => {
+  await page.addInitScript(installFrameProbe);
+  await samplePage.open(page);
+  await page.evaluate((count) => window.frameProbe?.whenFrames(count), CLOCK_FRAMES);
+
+  const clock = await page.evaluate(() => (window as unknown as { sampleClock: number[] }).sampleClock);
+  const steps = clock.slice(1).map((time, index) => time - (clock[index] ?? 0));
+  expect(median(steps)).toBeCloseTo(1000 / 60, 1);
 });

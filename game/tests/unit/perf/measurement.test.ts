@@ -20,16 +20,16 @@ describe("median", () => {
 });
 
 describe("summarize", () => {
-  it("reduces the frames to a typical one and keeps the page's totals", () => {
+  it("reduces the frames to a typical one, shares the CPU time between them and keeps the page's totals", () => {
     const frames = [
-      { drawCalls: 10, triangles: 900, cpuMs: 1 },
-      { drawCalls: 12, triangles: 1000, cpuMs: 3 },
-      { drawCalls: 12, triangles: 1100, cpuMs: 50 },
+      { drawCalls: 10, triangles: 900 },
+      { drawCalls: 12, triangles: 1000 },
+      { drawCalls: 12, triangles: 1100 },
     ];
-    expect(summarize({ frames, shaderPrograms: 7, bytesLoaded: 1234, speedTestMs: 16 })).toEqual({
+    expect(summarize({ frames, mainThreadMs: 30, shaderPrograms: 7, bytesLoaded: 1234, speedTestMs: 16 })).toEqual({
       drawCalls: 12,
       triangles: 1000,
-      frameCpuMs: 3,
+      frameCpuMs: 10,
       shaderPrograms: 7,
       bytesLoaded: 1234,
       speedTestMs: 16,
