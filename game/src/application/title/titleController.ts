@@ -1,9 +1,10 @@
+import type { AccountStatus } from "../../domain/ports/accountStatus";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
-import type { PageNavigator } from "../../domain/ports/pageNavigator";
+import type { GamePage, PageNavigator } from "../../domain/ports/pageNavigator";
 import type { SettingStore } from "../../domain/ports/settingStore";
 import type { TitleCue, TitleFlowState, TitleInput } from "./titleFlow";
 import { ARRIVAL, stepTitle } from "./titleFlow";
-import type { TitleEntryModel, TitleView } from "./titleView";
+import type { TitleEntryId, TitleEntryModel, TitleView } from "./titleView";
 
 /** A title screen the player can pick: its id, and the name the menu shows. */
 export interface TitleStyleChoice {
@@ -16,6 +17,7 @@ export interface TitleDependencies {
   readonly styles: readonly TitleStyleChoice[];
   readonly settings: SettingStore;
   readonly navigator: PageNavigator;
+  readonly account: AccountStatus;
   /** A title screen asked for by name, such as from the page's address; otherwise the one last picked. */
   readonly requestedStyle?: string | null;
 }
@@ -23,11 +25,15 @@ export interface TitleDependencies {
 /** Where the picked title screen is kept. */
 export const TITLE_STYLE_SETTING = "titleStyle";
 
+/** The page each menu entry opens; the title screen entry opens none. */
+const PAGE_OF: Readonly<Partial<Record<TitleEntryId, GamePage>>> = { campaign: "camp", skirmish: "skirmish", account: "account" };
+
 /** Connects the title screen's view to its rules: inputs become steps, and its menu opens pages or changes the screen. */
 export class TitleController {
   private readonly deps: TitleDependencies;
   private flow: TitleFlowState = ARRIVAL;
   private styleIndex: number;
+  private signedIn = false;
 
   constructor(deps: TitleDependencies) {
     if (deps.styles.length === 0) throw new Error("A title screen needs at least one style");
@@ -38,6 +44,10 @@ export class TitleController {
   start(): Unsubscribe {
     const stop = this.deps.view.onInput((input) => this.handle(input));
     this.render();
+    void this.deps.account.signedIn().then((signedIn) => {
+      this.signedIn = signedIn;
+      this.render();
+    });
     return stop;
   }
 
@@ -55,7 +65,8 @@ export class TitleController {
     if (cue.type !== "chosen" && cue.type !== "turned") return;
     const entry = this.entries()[cue.index];
     if (entry?.id === "style") this.restyle(cue.type === "turned" ? cue.by : 1);
-    else if (entry && cue.type === "chosen") this.deps.navigator.open(entry.id === "campaign" ? "camp" : "skirmish");
+    const page = entry && cue.type === "chosen" ? PAGE_OF[entry.id] : undefined;
+    if (page) this.deps.navigator.open(page);
   }
 
   /** Shows the next (or previous) title screen from its opening, and keeps the choice. */
@@ -75,6 +86,7 @@ export class TitleController {
     return [
       { id: "campaign", label: "Campaign", value: null },
       { id: "skirmish", label: "Skirmish", value: null },
+      { id: "account", label: this.signedIn ? "Account" : "Sign in", value: null },
       { id: "style", label: "Title screen", value: this.style().name },
     ];
   }

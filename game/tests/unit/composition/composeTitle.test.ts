@@ -16,6 +16,7 @@ class FakeView implements TitleView {
 
 const settings = { read: () => null, write: () => {} };
 const navigator = { open: () => {} };
+const account = { signedIn: () => Promise.resolve(false) };
 
 describe("compose title", () => {
   it("offers six title screens, each with its own id", () => {
@@ -26,14 +27,14 @@ describe("compose title", () => {
   it("opens on the screen the address asks for, from every screen the game has", () => {
     for (const style of TITLE_STYLES) {
       const view = new FakeView();
-      composeTitle({ view, settings, navigator, requestedStyle: style.id }).start();
+      composeTitle({ view, settings, navigator, account, requestedStyle: style.id }).start();
       expect(view.models.at(-1)?.styleId).toBe(style.id);
     }
   });
 
   it("takes another list of screens in place of the game's", () => {
     const view = new FakeView();
-    composeTitle({ view, settings, navigator, styles: [{ id: "plain", name: "Plain", introMs: 0, mount: () => ({ cue: () => {} }) }] }).start();
+    composeTitle({ view, settings, navigator, account, styles: [{ id: "plain", name: "Plain", introMs: 0, mount: () => ({ cue: () => {} }) }] }).start();
     expect(view.models.at(-1)?.styleId).toBe("plain");
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { TITLE_STYLE_SETTING, TitleController } from "../../../../src/application/title/titleController";
 import type { TitleCue, TitleInput } from "../../../../src/application/title/titleFlow";
 import type { TitleView, TitleViewModel } from "../../../../src/application/title/titleView";
+import type { AccountStatus } from "../../../../src/domain/ports/accountStatus";
 import type { GamePage, PageNavigator } from "../../../../src/domain/ports/pageNavigator";
 import type { SettingStore } from "../../../../src/domain/ports/settingStore";
 
@@ -62,14 +63,31 @@ class RecordingNavigator implements PageNavigator {
   }
 }
 
+/** A sign-in status the test answers when it chooses, as the site's does after a moment. */
+class PendingAccount implements AccountStatus {
+  private answer: (signedIn: boolean) => void = () => {};
+
+  signedIn(): Promise<boolean> {
+    return new Promise((resolve) => {
+      this.answer = resolve;
+    });
+  }
+
+  async settle(signedIn: boolean): Promise<void> {
+    this.answer(signedIn);
+    await Promise.resolve();
+  }
+}
+
 function setUp(options: { saved?: string; requested?: string | null } = {}) {
   const view = new FakeView();
   const settings = new MemorySettings();
   if (options.saved) settings.write(TITLE_STYLE_SETTING, options.saved);
   const navigator = new RecordingNavigator();
-  const controller = new TitleController({ view, styles: STYLES, settings, navigator, requestedStyle: options.requested ?? null });
+  const account = new PendingAccount();
+  const controller = new TitleController({ view, styles: STYLES, settings, navigator, account, requestedStyle: options.requested ?? null });
   const stop = controller.start();
-  return { view, settings, navigator, stop };
+  return { view, settings, navigator, account, stop };
 }
 
 /** Opens the menu the way a player does: the opening ends, then a key. */
@@ -80,8 +98,8 @@ describe("title controller", () => {
   it("draws the first screen's opening, and refuses a game with no screens", () => {
     const { view } = setUp();
     expect(view.last).toMatchObject({ styleId: "woodcut", stage: "intro" });
-    expect(view.last.entries.map((entry) => entry.id)).toEqual(["campaign", "skirmish", "style"]);
-    expect(() => new TitleController({ view, styles: [], settings: new MemorySettings(), navigator: new RecordingNavigator() })).toThrow();
+    expect(view.last.entries.map((entry) => entry.id)).toEqual(["campaign", "skirmish", "account", "style"]);
+    expect(() => new TitleController({ view, styles: [], settings: new MemorySettings(), navigator: new RecordingNavigator(), account: new PendingAccount() })).toThrow();
   });
 
   it("shows the screen picked last time, unless the address asks for another; an unknown one falls back", () => {
@@ -96,6 +114,25 @@ describe("title controller", () => {
     view.send({ type: "choose", index: entryIndex(view, "campaign") });
     view.send({ type: "choose", index: entryIndex(view, "skirmish") });
     expect(navigator.opened).toEqual(["camp", "skirmish"]);
+  });
+
+  it("offers signing in until the site says the player is signed in, then the account; either opens the account page", async () => {
+    const { view, navigator, account } = setUp();
+    openMenu(view);
+    const signIn = entryIndex(view, "account");
+    const labelBefore = view.last.entries[signIn]?.label;
+    await account.settle(true);
+    expect(view.last.entries[signIn]?.label).not.toBe(labelBefore);
+    expect(view.last).toMatchObject({ stage: "menu" });
+    view.send({ type: "choose", index: signIn });
+    expect(navigator.opened).toEqual(["account"]);
+  });
+
+  it("keeps offering to sign in when the site says no one is", async () => {
+    const { view, account } = setUp();
+    const before = view.last.entries.map((entry) => entry.label);
+    await account.settle(false);
+    expect(view.last.entries.map((entry) => entry.label)).toEqual(before);
   });
 
   it("turns to the next screen when Title screen is chosen, keeps the choice, and replays its opening into the menu", () => {

@@ -2,7 +2,7 @@ import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { TitleCue, TitleInput, TitleStage } from "./titleFlow";
 
 /** What a menu entry does. */
-export type TitleEntryId = "campaign" | "skirmish" | "style";
+export type TitleEntryId = "campaign" | "skirmish" | "account" | "style";
 
 export interface TitleEntryModel {
   readonly id: TitleEntryId;

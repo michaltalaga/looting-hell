@@ -49,10 +49,11 @@ describe("key-value setting store", () => {
 describe("location navigator", () => {
   it("opens each page at its own address", () => {
     const visited: string[] = [];
-    const navigator = new LocationNavigator((url) => visited.push(url), { title: "./", camp: "camp.html", skirmish: "battle.html" });
+    const navigator = new LocationNavigator((url) => visited.push(url), { title: "./", camp: "camp.html", skirmish: "battle.html", account: "/account" });
     navigator.open("camp");
     navigator.open("skirmish");
+    navigator.open("account");
     navigator.open("title");
-    expect(visited).toEqual(["camp.html", "battle.html", "./"]);
+    expect(visited).toEqual(["camp.html", "battle.html", "/account", "./"]);
   });
 });

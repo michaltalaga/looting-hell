@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
+import { TEST_PLAYER } from "./fakeSignInProvider.ts";
 import { expect, test } from "./fixtures.ts";
 
 const STYLES = ["woodcut", "manuscript", "molten", "painting", "cartoon", "emblem"];
@@ -27,7 +28,7 @@ test.describe("with less motion, so each screen is still", () => {
     await expect(screen(page)).toHaveAttribute("data-stage", "ready");
     await expect(page.getByRole("menuitem")).toHaveCount(0);
     await page.keyboard.press("x");
-    await expect(page.getByRole("menuitem")).toHaveText(["Campaign", "Skirmish", /^Title screen/]);
+    await expect(page.getByRole("menuitem")).toHaveText(["Campaign", "Skirmish", "Sign in", /^Title screen/]);
     await page.keyboard.press("Escape");
     await expect(page.getByText("Press any key")).toBeVisible();
   });
@@ -80,6 +81,21 @@ test.describe("with less motion, so each screen is still", () => {
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/battle/);
+  });
+
+  test("Sign in opens the account page, and once signed in the menu offers the account instead", async ({ page }) => {
+    await openMenu(page);
+    await entry(page, /Sign in$/).click();
+    await expect(page).toHaveURL(/\/account$/);
+    await page.getByRole("link", { name: "Sign in with Test" }).click();
+    await page.getByRole("link", { name: `Sign in as ${TEST_PLAYER.name}` }).click();
+    await expect(page.getByText(TEST_PLAYER.name)).toBeVisible();
+
+    await openMenu(page);
+    await expect(entry(page, /Account$/)).toBeVisible();
+    await expect(entry(page, /Sign in$/)).toHaveCount(0);
+    await entry(page, /Account$/).click();
+    await expect(page.getByText(TEST_PLAYER.name)).toBeVisible();
   });
 
   for (const style of STYLES) {
