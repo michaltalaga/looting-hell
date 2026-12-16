@@ -100,17 +100,6 @@ input[type="checkbox"]:checked::after {
   transform: rotate(45deg);
 }
 
-/* No spin buttons on numbers: the arrow keys still step them. */
-input[type="number"] {
-  appearance: textfield;
-}
-
-input[type="number"]::-webkit-inner-spin-button,
-input[type="number"]::-webkit-outer-spin-button {
-  appearance: none;
-  margin: 0;
-}
-
 select {
   appearance: none;
   padding-right: 26px;

@@ -7,8 +7,16 @@ interface SavedWarband {
 }
 
 test.use({ baseURL: ADMIN_URL });
-// The tests share the content files, so they run one at a time, each on a fresh copy.
-test.describe.configure({ mode: "serial" });
+// The tests share the content files, so they run one at a time, in order, each on a fresh copy.
+test.describe.configure({ mode: "default" });
+
+/**
+ * How far a pixel's colour may differ before it counts. The editor's pages are dense with text, which
+ * the cloud session's Chromium and CI's draw with slightly different edges: at Playwright's 0.2 a full
+ * page differs by about 3,000 pixels, at 0.6 by a handful. A moved heading or a narrower column still
+ * differs by thousands (measured 2026-12-16).
+ */
+const TEXT_PAGE = { threshold: 0.6 };
 
 test.beforeEach(async () => {
   await resetContent();
@@ -39,7 +47,7 @@ test("shows every fighter type of both warbands side by side", async ({ page }) 
   await expect(table.locator('[data-row="mad-megs-mob/leader"]')).toBeVisible();
   await expect(table.locator('[data-row="landsknechts/captain"]')).toBeVisible();
   await expect(unsaved(page)).toHaveText("All saved");
-  await expect(page).toHaveScreenshot("fighter-types-side-by-side.png");
+  await expect(page).toHaveScreenshot("fighter-types-side-by-side.png", TEXT_PAGE);
 });
 
 test("a stat changed in the table is saved to the warband's file, and stays after a reload", async ({ page }) => {
@@ -88,7 +96,7 @@ test("a warband's page shows each fighter type with its stats, gear and abilitie
   await page.goto("/#record/warbands/mad-megs-mob");
   await expect(page.getByRole("heading", { name: "Mad Meg's mob", level: 2 })).toBeVisible();
   await expect(page.locator(".item")).toHaveCount(6 + 6);
-  await expect(page).toHaveScreenshot("warband-page.png");
+  await expect(page).toHaveScreenshot("warband-page.png", TEXT_PAGE);
 });
 
 test("the game's own check stops a save that would break the game", async ({ page }) => {
@@ -101,7 +109,7 @@ test("the game's own check stops a save that would break the game", async ({ pag
   expect(await recruit("landsknechts", "captain")).toBeDefined();
   // The pointer, left over an input, would show its spin buttons, which each browser version draws its own way.
   await page.mouse.move(0, 0);
-  await expect(page).toHaveScreenshot("problems.png");
+  await expect(page).toHaveScreenshot("problems.png", TEXT_PAGE);
 });
 
 test("new equipment is added, named, and saved to the equipment file", async ({ page }) => {
