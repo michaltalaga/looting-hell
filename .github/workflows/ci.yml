@@ -1,10 +1,15 @@
 # Tests every push to main with project-template's shared check.
+# A push that changes only Markdown outside the app (docs, memory, rules for Claude) can't break it, so it skips the check.
 # By hand: Actions > CI > Run workflow, on main.
 name: CI
 
 on:
   push:
     branches: [main]
+    paths:
+      - "**"
+      - "!**.md"
+      - "game/**"
   workflow_dispatch:
 
 permissions:

@@ -1,8 +1,9 @@
 # Written by Copier; don't edit by hand. Pull in template changes with: uvx copier update
-_commit: d17258a
+_commit: 72f57ab
 _src_path: gh:michaltalaga/project-template
 app_dir: game
 node_version: '26'
+own_ci: false
 owner_name: Michal
 project_description: 'An original browser skirmish game in a dark-fantasy ruined city:
     a shared city campaign where warbands fight over loot, with live 1v1 tactical
