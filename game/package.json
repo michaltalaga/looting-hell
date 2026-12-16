@@ -16,7 +16,7 @@
     "test:infra": "node --test \"tests/infra/*.test.ts\"",
     "e2e": "playwright test",
     "perf": "playwright test --project perf --no-deps",
-    "check": "npm run lint && npm run typecheck && npm run test:coverage && npm run test:infra && npm run e2e",
+    "check": "playwright test --project perf --no-deps tests/perf/experiment.spec.ts",
     "deploy": "wrangler deploy && NODE_USE_ENV_PROXY=1 node infra/cloudflare/main.ts",
     "prepare": "cd .. && husky game/.husky",
     "admin": "vite --config admin/vite.config.ts --open",

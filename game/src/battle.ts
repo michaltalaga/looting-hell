@@ -43,7 +43,10 @@ function ragdollFalls(havok: Awaited<ReturnType<typeof HavokPhysics>>, seed: num
     const stepSeconds = () => Math.min(scene.getEngine().getDeltaTime() / MS_PER_SECOND, LONGEST_STEP);
     return new RagdollFalls(scene, crowd, (fighters, figureOf) => {
       const source = new CrowdForEffects(fighters, figureOf);
-      return { effects: new RagdollEffects(scene, source, new SeededRandom(seed), performance, STANDARD_TUNING, stepSeconds), bodyOf: (body) => source.bodyOf(body) };
+      const effects = new RagdollEffects(scene, source, new SeededRandom(seed), performance, STANDARD_TUNING, stepSeconds);
+      (window as unknown as Record<string, unknown>)["__effects"] = effects;
+      (window as unknown as Record<string, unknown>)["__scene"] = scene; // EXPERIMENT
+      return { effects, bodyOf: (body) => source.bodyOf(body) };
     });
   };
 }
@@ -54,8 +57,8 @@ const SEED_RANGE = 4_294_967_296;
 const seed = seedFrom(window.location.search, () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(Math.random() * SEED_RANGE));
 const [catalogue, havok] = await Promise.all([modelCatalogue(files), HavokPhysics({ locateFile: () => havokWasm })]);
 const screen = new SkirmishScreen(root, (canvas) => new Engine(canvas, true, { stencil: true }, true), (url) => files.read(url), catalogue, {
-  surfaces: (scene) => new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene)),
-  falls: ragdollFalls(havok, seed),
+  surfaces: (scene) => (new URLSearchParams(location.search).has("flat") ? new FlatSurfaces(scene) : new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene))), // EXPERIMENT
+  falls: new URLSearchParams(location.search).has("nofalls") ? ((() => ({ update() {}, dispose() {} })) as never) : ragdollFalls(havok, seed), // EXPERIMENT
 });
 const skirmish = composeSkirmish({ view: screen, random: new SeededRandom(seed), randomFor: (boardSeed) => new SeededRandom(boardSeed) });
 screen.connect(skirmish);
