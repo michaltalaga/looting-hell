@@ -1,0 +1,44 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const ADMIN = resolve(dirname(fileURLToPath(import.meta.url)), "../../../admin");
+const EDITOR = join(ADMIN, "editor");
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return sourceFiles(path);
+    return path.endsWith(".ts") ? [path] : [];
+  });
+}
+
+function imports(file: string): string[] {
+  const text = readFileSync(file, "utf8");
+  return [...text.matchAll(/(?:import|export)[^"']*?from\s+["']([^"']+)["']|import\s+["']([^"']+)["']/g)].map((match) => match[1] ?? match[2] ?? "");
+}
+
+const isInside = (path: string, folder: string) => !relative(folder, path).startsWith("..");
+const editorFiles = sourceFiles(EDITOR);
+
+describe("the content editor's architecture", () => {
+  it.each(editorFiles.map((file) => [relative(ADMIN, file), file]))("%s knows no game: it imports only the editor's own files", (_name, file) => {
+    for (const specifier of imports(file).filter((s) => s.startsWith("."))) expect(isInside(resolve(dirname(file), specifier), EDITOR), `${relative(ADMIN, file)} imports ${specifier}`).toBe(true);
+  });
+
+  it("keeps the server's files out of the page", () => {
+    const server = join(EDITOR, "server");
+    for (const file of editorFiles.filter((f) => !isInside(f, server))) {
+      for (const specifier of imports(file)) {
+        expect(specifier.startsWith("node:") || specifier === "vite", `${relative(ADMIN, file)} imports ${specifier}`).toBe(false);
+        if (specifier.startsWith(".")) expect(isInside(resolve(dirname(file), specifier), server), `${relative(ADMIN, file)} imports ${specifier}`).toBe(false);
+      }
+    }
+  });
+
+  it("keeps the browser out of the editor's model: only its view and the page touch the DOM", () => {
+    const model = editorFiles.filter((file) => dirname(file) === EDITOR);
+    for (const file of model) expect(readFileSync(file, "utf8"), relative(ADMIN, file)).not.toMatch(/\b(document|window|fetch)\b/);
+  });
+});

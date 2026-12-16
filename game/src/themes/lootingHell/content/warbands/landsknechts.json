@@ -1,0 +1,168 @@
+{
+  "id": "landsknechts",
+  "name": "Landsknecht company",
+  "tagline": "Disciplined mercenaries with halberds and early firearms, loyal while the pay lasts.",
+  "baseCapacity": 8,
+  "abilities": [
+    {
+      "id": "pike-wall"
+    },
+    {
+      "id": "paid-in-advance"
+    }
+  ],
+  "recruits": [
+    {
+      "id": "captain",
+      "name": "Captain",
+      "cost": 0,
+      "stats": {
+        "move": 4,
+        "fight": 4,
+        "shoot": 3,
+        "toughness": 4,
+        "wounds": 3
+      },
+      "equipment": [
+        "katzbalger",
+        "breastplate"
+      ],
+      "abilities": [
+        {
+          "id": "drill"
+        }
+      ],
+      "hireable": false
+    },
+    {
+      "id": "double-pay",
+      "name": "Double-pay man",
+      "cost": 60,
+      "stats": {
+        "move": 4,
+        "fight": 4,
+        "shoot": 1,
+        "toughness": 4,
+        "wounds": 2
+      },
+      "equipment": [
+        "two-handed-sword",
+        "breastplate"
+      ],
+      "abilities": [],
+      "hireable": true
+    },
+    {
+      "id": "halberdier",
+      "name": "Halberdier",
+      "cost": 35,
+      "stats": {
+        "move": 4,
+        "fight": 3,
+        "shoot": 1,
+        "toughness": 3,
+        "wounds": 1
+      },
+      "equipment": [
+        "halberd"
+      ],
+      "abilities": [],
+      "hireable": true
+    },
+    {
+      "id": "arquebusier",
+      "name": "Arquebusier",
+      "cost": 45,
+      "stats": {
+        "move": 4,
+        "fight": 2,
+        "shoot": 4,
+        "toughness": 3,
+        "wounds": 1
+      },
+      "equipment": [
+        "arquebus",
+        "katzbalger"
+      ],
+      "abilities": [],
+      "hireable": true
+    },
+    {
+      "id": "drummer",
+      "name": "Drummer",
+      "cost": 40,
+      "stats": {
+        "move": 4,
+        "fight": 2,
+        "shoot": 2,
+        "toughness": 3,
+        "wounds": 1
+      },
+      "equipment": [
+        "drum",
+        "knife"
+      ],
+      "abilities": [],
+      "hireable": true
+    },
+    {
+      "id": "camp-follower",
+      "name": "Camp follower",
+      "cost": 25,
+      "stats": {
+        "move": 5,
+        "fight": 2,
+        "shoot": 2,
+        "toughness": 3,
+        "wounds": 1
+      },
+      "equipment": [
+        "knife"
+      ],
+      "abilities": [
+        {
+          "id": "forage"
+        }
+      ],
+      "hireable": true
+    }
+  ],
+  "startingRoster": [
+    {
+      "recruitId": "captain",
+      "name": "Captain Lienhard"
+    },
+    {
+      "recruitId": "double-pay",
+      "name": "Big Veit"
+    },
+    {
+      "recruitId": "halberdier",
+      "name": "Sebald"
+    },
+    {
+      "recruitId": "halberdier",
+      "name": "Ulrich"
+    },
+    {
+      "recruitId": "arquebusier",
+      "name": "Wolf Smoke"
+    },
+    {
+      "recruitId": "drummer",
+      "name": "Little Lenz"
+    }
+  ],
+  "namePool": [
+    "Hans",
+    "Jörg",
+    "Bastian",
+    "Götz",
+    "Michel",
+    "Peter",
+    "Kaspar",
+    "Matthes",
+    "Endres",
+    "Kilian"
+  ]
+}

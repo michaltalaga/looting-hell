@@ -1,0 +1,201 @@
+import { asArray, idOf, isJsonObject, textOf } from "../json.ts";
+import type { Json, JsonObject } from "../json.ts";
+import type { Path } from "../paths.ts";
+import type { BooleanField, Field, NumberField, RecordSchema, RefField, RefsField, SiblingRefField, TextField, TextsField } from "../schema.ts";
+import { button, h } from "./dom.ts";
+import { recordOf, setValue, valueAt } from "./editTarget.ts";
+import type { EditTarget } from "./editTarget.ts";
+
+/** Called as the text naming an item changes, so its heading follows. */
+export type TitleChanged = (title: string) => void;
+
+/** An editor for any field: a labelled input of the field's kind, bound to the value at the path. */
+export function fieldEditor(field: Field, target: EditTarget, path: Path, onTitle?: TitleChanged): HTMLElement {
+  switch (field.kind) {
+    case "text":
+      return labelled(field.label, textInput(field, target, path, onTitle));
+    case "number":
+      return labelled(field.label, numberInput(field, target, path));
+    case "boolean":
+      return labelled(field.label, checkbox(field, target, path), "checkbox-field");
+    case "ref":
+      return labelled(field.label, refSelect(field, target, path));
+    case "siblingRef":
+      return labelled(field.label, siblingSelect(field, target, path));
+    case "refs":
+      return labelled(field.label, refsEditor(field, target, path), "chips-field");
+    case "texts":
+      return labelled(field.label, textsEditor(field, target, path), "chips-field");
+    case "group":
+      return h("fieldset", { className: "group" }, h("legend", {}, field.label), ...field.fields.map((inner) => fieldEditor(inner, target, [...path, inner.key])));
+    case "list":
+      return listEditor(field.label, field.itemLabel, field.item, target, path);
+  }
+}
+
+/** The fields of a record, or of an item inside one. */
+export function fieldsEditor(schema: RecordSchema, target: EditTarget, path: Path, onTitle?: TitleChanged): HTMLElement[] {
+  return schema.fields.map((field) => fieldEditor(field, target, [...path, field.key], field.key === schema.titleKey ? onTitle : undefined));
+}
+
+function labelled(label: string, input: HTMLElement, className = "field"): HTMLElement {
+  return h("label", { className }, h("span", { className: "label" }, label), input);
+}
+
+export function textInput(field: TextField, target: EditTarget, path: Path, onTitle?: TitleChanged): HTMLElement {
+  const value = textOf(valueAt(target, path));
+  const input = field.long ? h("textarea", { attrs: { rows: "2" } }) : h("input", { attrs: { type: "text" } });
+  input.value = value;
+  input.disabled = field.readOnly ?? false;
+  input.addEventListener("input", () => {
+    setValue(target, path, input.value);
+    onTitle?.(input.value);
+  });
+  return input;
+}
+
+export function numberInput(field: NumberField, target: EditTarget, path: Path): HTMLInputElement {
+  const input = h("input", { className: "num", attrs: { type: "number", min: String(field.min), max: String(field.max), step: "1" } });
+  input.value = textOf(valueAt(target, path), String(field.min));
+  input.addEventListener("input", () => {
+    const typed = Number(input.value);
+    if (input.value.trim() !== "" && Number.isFinite(typed)) setValue(target, path, clamp(Math.round(typed), field));
+  });
+  input.addEventListener("change", () => {
+    input.value = textOf(valueAt(target, path), String(field.min));
+  });
+  return input;
+}
+
+function clamp(value: number, field: NumberField): number {
+  return Math.min(field.max, Math.max(field.min, value));
+}
+
+export function checkbox(_field: BooleanField, target: EditTarget, path: Path): HTMLInputElement {
+  const input = h("input", { attrs: { type: "checkbox" } });
+  input.checked = valueAt(target, path) === true;
+  input.addEventListener("change", () => setValue(target, path, input.checked));
+  return input;
+}
+
+interface Choice {
+  readonly id: string;
+  readonly label: string;
+}
+
+/** The records of a collection as choices, named by their titles. */
+export function recordChoices(target: EditTarget, collectionId: string): Choice[] {
+  const schema = target.workspace.collection(collectionId)?.schema;
+  return target.workspace.records(collectionId).map((record) => ({ id: idOf(record), label: textOf(schema ? record[schema.titleKey] : undefined, idOf(record)) }));
+}
+
+function select(choices: readonly Choice[], current: string, onPick: (id: string) => void, placeholder: string): HTMLSelectElement {
+  const known = choices.some((choice) => choice.id === current);
+  const element = h(
+    "select",
+    { on: { change: () => onPick(element.value) } },
+    h("option", { attrs: { value: "" } }, placeholder),
+    ...(current && !known ? [h("option", { attrs: { value: current } }, `${current} (missing)`)] : []),
+    ...choices.map((choice) => h("option", { attrs: { value: choice.id } }, choice.label)),
+  );
+  element.value = current;
+  return element;
+}
+
+function refSelect(field: RefField, target: EditTarget, path: Path): HTMLSelectElement {
+  return select(recordChoices(target, field.collection), textOf(valueAt(target, path)), (id) => setValue(target, path, id), "Choose…");
+}
+
+function siblingSelect(field: SiblingRefField, target: EditTarget, path: Path): HTMLSelectElement {
+  const items = asArray(recordOf(target)?.[field.list]).filter(isJsonObject);
+  const choices = items.map((item) => ({ id: idOf(item), label: textOf(item["name"], idOf(item)) }));
+  return select(choices, textOf(valueAt(target, path)), (id) => setValue(target, path, id), "Choose…");
+}
+
+/** The id a reference holds: the entry itself, or its object's key. */
+export function referencedId(field: RefsField, entry: Json): string {
+  if (!field.objectKey) return textOf(entry);
+  return isJsonObject(entry) ? textOf(entry[field.objectKey]) : "";
+}
+
+/** References shown as chips, each removable, with a list to add one more. */
+function refsEditor(field: RefsField, target: EditTarget, path: Path): HTMLElement {
+  const entries = asArray(valueAt(target, path));
+  const idIn = (entry: Json) => referencedId(field, entry);
+  const choices = recordChoices(target, field.collection);
+  const labelOf = (id: string) => choices.find((choice) => choice.id === id)?.label ?? `${id} (missing)`;
+  const update = (next: readonly Json[]) => {
+    setValue(target, path, next);
+    target.redraw();
+  };
+  const chips = entries.map((entry, index) => chip(labelOf(idIn(entry)), () => update(entries.filter((_, i) => i !== index))));
+  const unused = choices.filter((choice) => !entries.some((entry) => idIn(entry) === choice.id));
+  const adder = select(unused, "", (id) => update([...entries, field.objectKey ? { [field.objectKey]: id } : id]), "Add…");
+  adder.setAttribute("aria-label", `Add to ${field.label}`);
+  return h("div", { className: "chips" }, ...chips, unused.length > 0 && adder);
+}
+
+function textsEditor(field: TextsField, target: EditTarget, path: Path): HTMLElement {
+  const entries = asArray(valueAt(target, path)).map(String);
+  const update = (next: readonly string[]) => {
+    setValue(target, path, next);
+    target.redraw();
+  };
+  const input = h("input", { attrs: { type: "text", placeholder: "New…", "aria-label": `New entry in ${field.label}` } });
+  const add = () => {
+    const text = input.value.trim();
+    if (text) update([...entries, text]);
+  };
+  input.addEventListener("keydown", (event) => {
+    if ((event as KeyboardEvent).key === "Enter") add();
+  });
+  return h(
+    "div",
+    { className: "chips" },
+    ...entries.map((entry, index) => chip(entry, () => update(entries.filter((_, i) => i !== index)))),
+    input,
+    button("Add", add, { className: "small" }),
+  );
+}
+
+function chip(label: string, onRemove: () => void): HTMLElement {
+  return h("span", { className: "chip" }, label, button("×", onRemove, { className: "chip-remove", attrs: { "aria-label": `Remove ${label}` } }));
+}
+
+/** A list of items, each a card with its fields and a Remove button, and a way to add a named one. */
+function listEditor(label: string, itemLabel: string, schema: RecordSchema, target: EditTarget, path: Path): HTMLElement {
+  // Items are edited in place without drawing again, so adding and removing read the list as it is now.
+  const current = () => asArray(valueAt(target, path)).filter(isJsonObject);
+  const update = (change: (items: readonly JsonObject[]) => readonly JsonObject[]) => {
+    setValue(target, path, change(current()));
+    target.redraw();
+  };
+  const cards = current().map((item, index) => {
+    const title = h("h4", {}, textOf(item[schema.titleKey]));
+    const remove = button("Remove", () => update((items) => items.filter((_, i) => i !== index)), { className: "small danger", attrs: { "aria-label": `Remove ${textOf(item[schema.titleKey], itemLabel)}` } });
+    const rename = (text: string) => {
+      title.textContent = text;
+      remove.setAttribute("aria-label", `Remove ${text}`);
+    };
+    return h(
+      "article",
+      { className: "item", attrs: { "data-item": idOf(item) || String(index) } },
+      h("header", {}, title, remove),
+      h("div", { className: "item-fields" }, ...fieldsEditor(schema, target, [...path, index], rename)),
+    );
+  });
+  return h("section", { className: "list" }, h("h3", {}, label), h("div", { className: "items" }, ...cards), adder(itemLabel, (name) => update((items) => [...items, schema.blank(items, name)])));
+}
+
+/** A name box and a button that adds an item of that name. */
+export function adder(itemLabel: string, onAdd: (name: string) => void): HTMLElement {
+  const input = h("input", { attrs: { type: "text", placeholder: `New ${itemLabel}`, "aria-label": `Name of the new ${itemLabel}` } });
+  const add = () => {
+    const name = input.value.trim();
+    if (name) onAdd(name);
+  };
+  input.addEventListener("keydown", (event) => {
+    if ((event as KeyboardEvent).key === "Enter") add();
+  });
+  return h("div", { className: "adder" }, input, button("Add", add, { className: "small", attrs: { "aria-label": `Add the new ${itemLabel}` } }));
+}

@@ -7,7 +7,8 @@ Lasting decisions, Michal's preferences and hard-won facts, one line each. Every
 - Claude runs in GitHub Actions only to fix failing Dependabot PRs and for the weekly docs cleanup, never on anyone else's PR: those runs hold secrets and a write token.
 - Docs cleanup reaches `main` through a pull request that Michal reviews, because it deletes text. All other work merges straight into `main`.
 - Deploys come from `live`, which only CI moves, after the tests pass on `main`: the same setup as Michal's taiverns repository, chosen for having no polling or waiting.
-- 3D characters (agreed 2026-12-16): made by Blender scripts from MPFB bodies, one shared skeleton per body family (humanoid only at launch; headless, short and four-armed are variants of it), parts and weapons in bone sockets, AI only for materials and rigid parts, fighters assembled in the game at runtime. Animation starts as key poses written by script (Cascadeur Indie is the paid fallback); how much animation is decided after the first test. An admin panel to manage warbands comes only after the concept is proven.
+- 3D characters (agreed 2026-12-16): made by Blender scripts from MPFB bodies, one shared skeleton per body family (humanoid only at launch; headless, short and four-armed are variants of it), parts and weapons in bone sockets, AI only for materials and rigid parts, fighters assembled in the game at runtime. Animation starts as key poses written by script (Cascadeur Indie is the paid fallback); how much animation is decided after the first test. The admin panel is the content editor (next line).
+- Content editor (agreed 2026-12-16): warbands are templates, Mordheim or Warcry style, kept as data files and edited in a local tool that is never deployed. Its numbers are placeholders until the rules are settled. Next for it: each fighter's look in 3D, and a Generate button. Blender runs in the tool itself, from a private copy it downloads (Michal has no Python and wants none); only GPU jobs (textures, models from pictures) go to tAIverns.
 
 ## Preferences
 
@@ -18,6 +19,7 @@ Lasting decisions, Michal's preferences and hard-won facts, one line each. Every
 
 - The Claude Actions secret `CLAUDE_CODE_OAUTH_TOKEN` comes from `claude setup-token` on Michal's account.
 - E2E in a Claude cloud session: Playwright's own browser isn't installed. Run it with a temporary config whose `launchOptions.executablePath` is `/opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell`; the full `/opt/pw-browsers/chromium` fails every test on a favicon 404.
+- Screenshot baselines made in a cloud session are compared in CI by a newer Chromium (the session has build 1243, Playwright 1.66 uses 1259), which draws native checkboxes and select arrows its own way. Pages under screenshot tests draw those themselves with CSS (`appearance: none`), and a test moves the pointer off inputs before a screenshot, since spin buttons are native too.
 - Lint is oxlint, not ESLint: typescript-eslint doesn't support TypeScript 7 (checked 2026-12). oxlint's type-aware rules run on tsgolint, which does.
 - tAIverns: the tAIvern's store is Michal's OneDrive; how sessions use tAIverns, and the cloud setup, are in `.claude/rules/taiverns.md` (from taiverns-client-app-template).
 - tAIverns images: `qwen-image-2.1` is on the shelf (its files come from two Hugging Face repositories, so it was added with `POST /pools/{pool}/models/{name}/versions`, not `add_model`). At the engine's default settings its images come out nearly black; `steps` 30 and `cfg` 4 work.

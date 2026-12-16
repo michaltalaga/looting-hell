@@ -1,0 +1,25 @@
+import type { Json, JsonObject } from "../json.ts";
+import { getAt } from "../paths.ts";
+import type { Path } from "../paths.ts";
+import type { Workspace } from "../workspace.ts";
+
+/** One record being edited, and how to draw the view again after a change that adds or removes inputs. */
+export interface EditTarget {
+  readonly workspace: Workspace;
+  readonly collectionId: string;
+  readonly recordId: string;
+  readonly redraw: () => void;
+}
+
+export function recordOf(target: EditTarget): JsonObject | undefined {
+  return target.workspace.record(target.collectionId, target.recordId);
+}
+
+/** The value now, read from the workspace, never from an older copy of the record. */
+export function valueAt(target: EditTarget, path: Path): Json | undefined {
+  return getAt(recordOf(target), path);
+}
+
+export function setValue(target: EditTarget, path: Path, value: Json): void {
+  target.workspace.edit(target.collectionId, target.recordId, path, value);
+}

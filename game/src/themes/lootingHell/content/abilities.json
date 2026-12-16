@@ -1,0 +1,67 @@
+[
+  {
+    "id": "riot",
+    "name": "Riot",
+    "rule": "Once a battle, turn a crowd on the nearest enemy."
+  },
+  {
+    "id": "light-fingers",
+    "name": "Light fingers",
+    "rule": "Looters carry two loot tokens."
+  },
+  {
+    "id": "battle-cry",
+    "name": "Battle cry",
+    "rule": "Fighters near the leader ignore fear."
+  },
+  {
+    "id": "evil-eye",
+    "name": "Evil eye",
+    "rule": "One enemy in sight rerolls its next success."
+  },
+  {
+    "id": "ring-the-bell",
+    "name": "Ring the bell",
+    "rule": "Raise or lower attention by one."
+  },
+  {
+    "id": "tocsin",
+    "name": "Tocsin",
+    "rule": "Reroll one deployment roll."
+  },
+  {
+    "id": "hidden-in-the-crowd",
+    "name": "Hidden in the crowd",
+    "rule": "One fighter may deploy inside a crowd."
+  },
+  {
+    "id": "burning-relic",
+    "name": "Burning relic",
+    "rule": "One fighter's blows burn devils. Each use raises attention."
+  },
+  {
+    "id": "pike-wall",
+    "name": "Pike wall",
+    "rule": "Two halberdiers side by side can't be charged from the front."
+  },
+  {
+    "id": "paid-in-advance",
+    "name": "Paid in advance",
+    "rule": "The company ignores its first rout test each battle."
+  },
+  {
+    "id": "drill",
+    "name": "Drill",
+    "rule": "Fighters near the captain may move and shoot in the same turn."
+  },
+  {
+    "id": "beat-the-march",
+    "name": "Beat the march",
+    "rule": "Fighters near the drummer move one further."
+  },
+  {
+    "id": "forage",
+    "name": "Forage",
+    "rule": "After a battle, find one gold for the company."
+  }
+]

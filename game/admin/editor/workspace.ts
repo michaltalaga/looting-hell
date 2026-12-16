@@ -1,0 +1,118 @@
+import type { ContentStore } from "./contentStore.ts";
+import { idOf } from "./json.ts";
+import type { Json, JsonObject } from "./json.ts";
+import { setInRecord } from "./paths.ts";
+import type { Path } from "./paths.ts";
+import type { Collection, ContentSnapshot, EditorContent } from "./schema.ts";
+
+export type SaveResult =
+  | { readonly kind: "saved"; readonly count: number }
+  | { readonly kind: "refused"; readonly problems: readonly string[] }
+  | { readonly kind: "failed"; readonly error: string };
+
+type Listener = () => void;
+
+/**
+ * The content being edited: what was last read or saved, and what has changed since.
+ * Records are never changed in place, so a record differs from its saved copy exactly when it was edited.
+ */
+export class Workspace {
+  private saved = new Map<string, ReadonlyMap<string, JsonObject>>();
+  private current = new Map<string, readonly JsonObject[]>();
+  private readonly listeners = new Set<Listener>();
+  readonly content: EditorContent;
+  private readonly store: ContentStore;
+
+  constructor(content: EditorContent, store: ContentStore) {
+    this.content = content;
+    this.store = store;
+  }
+
+  async load(): Promise<void> {
+    for (const collection of this.content.collections) {
+      const records = await this.store.load(collection.id);
+      this.current.set(collection.id, records);
+      this.saved.set(collection.id, new Map(records.map((record) => [idOf(record), record])));
+    }
+    this.changed();
+  }
+
+  collection(collectionId: string): Collection | undefined {
+    return this.content.collections.find((collection) => collection.id === collectionId);
+  }
+
+  records(collectionId: string): readonly JsonObject[] {
+    return this.current.get(collectionId) ?? [];
+  }
+
+  record(collectionId: string, recordId: string): JsonObject | undefined {
+    return this.records(collectionId).find((record) => idOf(record) === recordId);
+  }
+
+  edit(collectionId: string, recordId: string, path: Path, value: Json): void {
+    const records = this.records(collectionId);
+    this.current.set(
+      collectionId,
+      records.map((record) => (idOf(record) === recordId ? setInRecord(record, path, value) : record)),
+    );
+    this.changed();
+  }
+
+  /** Adds a record named so, with an id of its own, and returns it. */
+  add(collectionId: string, name: string): JsonObject {
+    const collection = this.collection(collectionId);
+    if (!collection?.canAdd) throw new Error(`Records can't be added to "${collectionId}"`);
+    const records = this.records(collectionId);
+    const record = collection.schema.blank(records, name);
+    this.current.set(collectionId, [...records, record]);
+    this.changed();
+    return record;
+  }
+
+  isUnsaved(collectionId: string, record: JsonObject): boolean {
+    return this.saved.get(collectionId)?.get(idOf(record)) !== record;
+  }
+
+  unsavedCount(): number {
+    return this.unsaved().length;
+  }
+
+  snapshot(): ContentSnapshot {
+    return new Map(this.current);
+  }
+
+  problems(): readonly string[] {
+    return this.content.check.problems(this.snapshot());
+  }
+
+  /** Writes every changed record, unless the game's checks find problems. */
+  async save(): Promise<SaveResult> {
+    const problems = this.problems();
+    if (problems.length > 0) return { kind: "refused", problems };
+    const unsaved = this.unsaved();
+    try {
+      for (const { collectionId, record } of unsaved) {
+        await this.store.save(collectionId, record);
+        this.saved.set(collectionId, new Map([...(this.saved.get(collectionId) ?? []), [idOf(record), record]]));
+      }
+    } catch (error) {
+      this.changed();
+      return { kind: "failed", error: error instanceof Error ? error.message : String(error) };
+    }
+    this.changed();
+    return { kind: "saved", count: unsaved.length };
+  }
+
+  onChange(listener: Listener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  private unsaved(): { collectionId: string; record: JsonObject }[] {
+    return [...this.current].flatMap(([collectionId, records]) => records.filter((record) => this.isUnsaved(collectionId, record)).map((record) => ({ collectionId, record })));
+  }
+
+  private changed(): void {
+    for (const listener of [...this.listeners]) listener();
+  }
+}
