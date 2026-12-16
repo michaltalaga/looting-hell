@@ -11,7 +11,7 @@ import { ScriptedRandom, context, d100, fighterNamed, newCampaign, report, stepC
 
 const ctx = context();
 const base = newCampaign(ctx);
-const meg = fighterNamed(base, "Mad Meg");
+const matriarch = fighterNamed(base, "Mother Geertruy");
 const trui = fighterNamed(base, "Old Trui");
 
 describe("recovery step", () => {
@@ -22,12 +22,12 @@ describe("recovery step", () => {
   });
 
   it("brings a fighter who sat out one battle closer to fighting", () => {
-    const state = updateFighter(updateFighter(base, trui.id, { condition: recovering(1) }), meg.id, {
+    const state = updateFighter(updateFighter(base, trui.id, { condition: recovering(1) }), matriarch.id, {
       condition: recovering(2),
     });
     const result = new RecoveryStep().apply(stepContext(ctx, state, report(state, { fighters: [] })));
     expect(result.warband.fighters.find((f) => f.id === trui.id)?.condition).toEqual({ kind: "ready" });
-    expect(result.warband.fighters.find((f) => f.id === meg.id)?.condition).toEqual(recovering(1));
+    expect(result.warband.fighters.find((f) => f.id === matriarch.id)?.condition).toEqual(recovering(1));
   });
 
   it("leaves fighters who fought as they are", () => {
@@ -39,24 +39,24 @@ describe("recovery step", () => {
 
 describe("injury step", () => {
   const step = new InjuryStep(INJURY_TABLE, STANDARD_STATS);
-  const injure = (roll: number) => step.apply(stepContext(ctx, base, report(base, { fighters: [meg.id, trui.id], takenOut: [meg.id] }), new ScriptedRandom([d100(roll)])));
+  const injure = (roll: number) => step.apply(stepContext(ctx, base, report(base, { fighters: [matriarch.id, trui.id], takenOut: [matriarch.id] }), new ScriptedRandom([d100(roll)])));
 
   it("removes a fighter who dies", () => {
     const result = injure(5);
-    expect(result.warband.fighters.some((f) => f.id === meg.id)).toBe(false);
-    expect(result.aftermath.fighters[0]).toMatchObject({ fighterId: meg.id, injuryId: "dead", died: true });
+    expect(result.warband.fighters.some((f) => f.id === matriarch.id)).toBe(false);
+    expect(result.aftermath.fighters[0]).toMatchObject({ fighterId: matriarch.id, injuryId: "dead", died: true });
   });
 
   it("keeps a lasting injury on the fighter's stats", () => {
     const result = injure(15);
-    const hurt = result.warband.fighters.find((f) => f.id === meg.id);
-    expect(hurt?.stats["shoot"]).toBe((meg.stats["shoot"] ?? 0) - 1);
+    const hurt = result.warband.fighters.find((f) => f.id === matriarch.id);
+    expect(hurt?.stats["shoot"]).toBe((matriarch.stats["shoot"] ?? 0) - 1);
     expect(hurt?.lastingInjuries).toEqual(["lost-eye"]);
   });
 
   it("makes a fighter miss battles", () => {
     const result = injure(50);
-    expect(result.warband.fighters.find((f) => f.id === meg.id)?.condition).toEqual({
+    expect(result.warband.fighters.find((f) => f.id === matriarch.id)?.condition).toEqual({
       kind: "recovering",
       injuryId: "cracked-skull",
       battlesToMiss: 1,
@@ -65,7 +65,7 @@ describe("injury step", () => {
 
   it("lets a lucky fighter walk it off, and rolls only for fighters taken out", () => {
     const result = injure(99);
-    expect(result.warband.fighters.find((f) => f.id === meg.id)).toEqual(meg);
+    expect(result.warband.fighters.find((f) => f.id === matriarch.id)).toEqual(matriarch);
     expect(result.aftermath.fighters.map((f) => f.injuryId)).toEqual(["full-recovery", null]);
   });
 
@@ -73,7 +73,7 @@ describe("injury step", () => {
     const ghost = report(base, { fighters: ["ghost"], takenOut: ["ghost"] });
     expect(step.apply(stepContext(ctx, base, ghost)).warband).toEqual(base.warband);
     const broken = new InjuryStep([{ upTo: 100, injury: { id: "x", name: "X", outcome: { kind: "lasting", statId: "luck", amount: -1 } } }], STANDARD_STATS);
-    expect(() => broken.apply(stepContext(ctx, base, report(base, { fighters: [meg.id], takenOut: [meg.id] })))).toThrow(/unknown stat/);
+    expect(() => broken.apply(stepContext(ctx, base, report(base, { fighters: [matriarch.id], takenOut: [matriarch.id] })))).toThrow(/unknown stat/);
   });
 });
 
@@ -82,21 +82,21 @@ describe("experience step", () => {
 
   it("rewards surviving, winning and actions", () => {
     const battle = report(base, {
-      fighters: [meg.id, trui.id],
+      fighters: [matriarch.id, trui.id],
       takenOut: [trui.id],
       actions: [
-        { fighterId: meg.id, kind: "takedown", count: 2 },
-        { fighterId: meg.id, kind: "shouted", count: 3 },
+        { fighterId: matriarch.id, kind: "takedown", count: 2 },
+        { fighterId: matriarch.id, kind: "shouted", count: 3 },
       ],
     });
     const result = step.apply(stepContext(ctx, base, battle));
-    expect(result.warband.fighters.find((f) => f.id === meg.id)?.experience).toBe(1 + 1 + 2);
+    expect(result.warband.fighters.find((f) => f.id === matriarch.id)?.experience).toBe(1 + 1 + 2);
     expect(result.warband.fighters.find((f) => f.id === trui.id)?.experience).toBe(1);
     expect(result.aftermath.fighters.map((f) => f.experienceGained)).toEqual([4, 1]);
   });
 
   it("gives nothing to a fallen fighter of a losing warband", () => {
-    const battle = report(base, { fighters: [meg.id], takenOut: [meg.id], winner: "them" });
+    const battle = report(base, { fighters: [matriarch.id], takenOut: [matriarch.id], winner: "them" });
     expect(step.apply(stepContext(ctx, base, battle)).warband).toEqual(base.warband);
   });
 });
@@ -105,21 +105,21 @@ describe("underdog step", () => {
   const step = new UnderdogStep(STANDARD_UNDERDOG);
 
   it("pays the weaker warband in funds and experience", () => {
-    const battle = report(base, { fighters: [meg.id], ownRating: 60, rivalRating: 90 });
+    const battle = report(base, { fighters: [matriarch.id], ownRating: 60, rivalRating: 90 });
     const result = step.apply(stepContext(ctx, base, battle));
     expect(result.funds).toBe(base.funds + 15);
     expect(result.aftermath.underdog).toEqual({ ratingGap: 30, funds: 15, experience: 1 });
     expect(result.aftermath.fundsGained).toBe(15);
-    expect(result.warband.fighters.find((f) => f.id === meg.id)?.experience).toBe(1);
+    expect(result.warband.fighters.find((f) => f.id === matriarch.id)?.experience).toBe(1);
   });
 
   it("caps the bonus", () => {
-    const battle = report(base, { fighters: [meg.id], ownRating: 10, rivalRating: 500 });
+    const battle = report(base, { fighters: [matriarch.id], ownRating: 10, rivalRating: 500 });
     expect(step.apply(stepContext(ctx, base, battle)).aftermath.underdog?.funds).toBe(STANDARD_UNDERDOG.maximumFunds);
   });
 
   it("gives nothing when the gap is small or the warband is not in the report", () => {
-    const close = report(base, { fighters: [meg.id], ownRating: 60, rivalRating: 79 });
+    const close = report(base, { fighters: [matriarch.id], ownRating: 60, rivalRating: 79 });
     expect(step.apply(stepContext(ctx, base, close)).aftermath.underdog).toBeNull();
     const absent = { ...close, participants: close.participants.slice(1).map((p) => ({ ...p, rating: 999 })) };
     expect(step.apply(stepContext(ctx, base, absent)).aftermath.underdog).toBeNull();
@@ -135,12 +135,12 @@ describe("advancement step", () => {
   const step = new AdvancementStep(ADVANCE_THRESHOLDS, ADVANCEABLE_STATS);
 
   it("raises a stat for each threshold crossed", () => {
-    const state = updateFighter(base, meg.id, { experience: 5 });
-    const result = step.apply(stepContext(ctx, state, report(state, { fighters: [meg.id] }), new ScriptedRandom([0, 0.3])));
-    const advanced = result.warband.fighters.find((f) => f.id === meg.id);
+    const state = updateFighter(base, matriarch.id, { experience: 5 });
+    const result = step.apply(stepContext(ctx, state, report(state, { fighters: [matriarch.id] }), new ScriptedRandom([0, 0.3])));
+    const advanced = result.warband.fighters.find((f) => f.id === matriarch.id);
     expect(advanced?.advances).toBe(2);
-    expect(advanced?.stats["move"]).toBe((meg.stats["move"] ?? 0) + 1);
-    expect(advanced?.stats["fight"]).toBe((meg.stats["fight"] ?? 0) + 1);
+    expect(advanced?.stats["move"]).toBe((matriarch.stats["move"] ?? 0) + 1);
+    expect(advanced?.stats["fight"]).toBe((matriarch.stats["fight"] ?? 0) + 1);
     expect(result.aftermath.fighters[0]?.advances).toEqual([
       { statId: "move", amount: 1 },
       { statId: "fight", amount: 1 },
@@ -148,18 +148,18 @@ describe("advancement step", () => {
   });
 
   it("does nothing for advances already taken", () => {
-    const state = updateFighter(base, meg.id, { experience: 5, advances: 2 });
+    const state = updateFighter(base, matriarch.id, { experience: 5, advances: 2 });
     expect(step.apply(stepContext(ctx, state, report(state))).warband).toEqual(state.warband);
   });
 
   it("chooses only stats with room to grow, and any stat once all are full", () => {
     const capped = { move: 8, fight: 6, shoot: 6, toughness: 5, wounds: 1 };
-    const state = updateFighter(base, meg.id, { experience: 2, stats: capped });
+    const state = updateFighter(base, matriarch.id, { experience: 2, stats: capped });
     const result = step.apply(stepContext(ctx, state, report(state), new ScriptedRandom([0.99])));
-    expect(result.warband.fighters.find((f) => f.id === meg.id)?.stats["toughness"]).toBe(6);
-    const full = updateFighter(base, meg.id, { experience: 2, stats: { ...capped, toughness: 6 } });
+    expect(result.warband.fighters.find((f) => f.id === matriarch.id)?.stats["toughness"]).toBe(6);
+    const full = updateFighter(base, matriarch.id, { experience: 2, stats: { ...capped, toughness: 6 } });
     const still = step.apply(stepContext(ctx, full, report(full), new ScriptedRandom([0])));
-    expect(still.warband.fighters.find((f) => f.id === meg.id)?.advances).toBe(1);
+    expect(still.warband.fighters.find((f) => f.id === matriarch.id)?.advances).toBe(1);
   });
 });
 

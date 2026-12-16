@@ -15,7 +15,7 @@ import { context, fighterNamed, inPhase, mustered, newCampaign, report, run, upd
 
 const ctx = context();
 const camp = newCampaign(ctx);
-const meg = fighterNamed(camp, "Mad Meg");
+const matriarch = fighterNamed(camp, "Mother Geertruy");
 const card = (model: CampScreenModel, id: string) => {
   const found = model.improvements.find((c) => c.improvementId === id);
   if (!found) throw new Error(id);
@@ -39,13 +39,13 @@ describe("words", () => {
     [{ code: "capacity", needed: 2, free: 1 }, "Needs 2 capacity; 1 free."],
     [{ code: "rosterFull", capacity: 8 }, "No free places: the warband holds 8."],
     [{ code: "notHireable", recruitId: "leader" }, "That kind of fighter can't be hired."],
-    [{ code: "notRecovering", fighterId: meg.id }, "Mad Meg needs no healing."],
+    [{ code: "notRecovering", fighterId: matriarch.id }, "Mother Geertruy needs no healing."],
     [{ code: "notHealable", fighterId: "ghost" }, "That fighter can't be healed."],
     [{ code: "unknownFighter", fighterId: "ghost" }, "That fighter isn't in the warband."],
     [{ code: "unknownImprovement", improvementId: "moat" }, "There is no such building."],
     [{ code: "wrongPhase", expected: "camp", actual: "muster" }, "That can't be done during the muster."],
     [{ code: "musterFull", max: 7 }, "At most 7 fighters can go."],
-    [{ code: "notEligible", fighterId: meg.id }, "Mad Meg can't fight yet."],
+    [{ code: "notEligible", fighterId: matriarch.id }, "Mother Geertruy can't fight yet."],
     [{ code: "emptyMuster" }, "Choose at least one fighter."],
     [{ code: "invalidReport", reason: "no" }, "The battle report was rejected: no."],
   ];
@@ -83,7 +83,7 @@ describe("header", () => {
     const fought = run(mustered(ctx, camp), { type: "recordBattle", report: report(mustered(ctx, camp)) }, ctx);
     expect(headerModel(fought, ctx).fundsNote).toBe("+0 from this battle");
     expect(headerModel({ ...fought, lastAftermath: null }, ctx).fundsNote).toBe("+0 from this battle");
-    expect(headerModel({ ...camp, warband: { ...camp.warband, fighters: [meg], battlesPlayed: 1 } }, ctx).summary).toBe("1 fighter · 1 battle played");
+    expect(headerModel({ ...camp, warband: { ...camp.warband, fighters: [matriarch], battlesPlayed: 1 } }, ctx).summary).toBe("1 fighter · 1 battle played");
   });
 });
 
@@ -92,8 +92,8 @@ describe("camp screen", () => {
     const model = campModel(camp, ctx);
     expect(model.placesLabel).toBe("6 of 8 places");
     expect(model.roster[0]).toMatchObject({
-      name: "Mad Meg",
-      detail: "Leader",
+      name: "Mother Geertruy",
+      detail: "Matriarch",
       badge: { text: "0 XP", tone: "muted" },
       action: null,
     });
@@ -127,21 +127,21 @@ describe("camp screen", () => {
   it("marks hires and recovering fighters, and offers healing", () => {
     const hired = run(camp, { type: "hire", recruitId: "rioter" }, ctx);
     expect(campModel(hired, ctx).roster.at(-1)?.badge).toEqual({ text: "Hired", tone: "green" });
-    const hurt = updateFighter(camp, meg.id, {
+    const hurt = updateFighter(camp, matriarch.id, {
       condition: { kind: "recovering", injuryId: "cracked-skull", battlesToMiss: 2 },
       lastingInjuries: ["lost-eye"],
     });
     const row = campModel(hurt, ctx).roster[0];
     expect(row).toMatchObject({
-      detail: "Leader · lost an eye · cracked skull",
+      detail: "Matriarch · lost an eye · cracked skull",
       badge: { text: "Misses 2 battles", tone: "ember" },
     });
     expect(row?.action).toMatchObject({
       label: "Heal · 24 gold",
-      intent: { type: "heal", fighterId: meg.id },
+      intent: { type: "heal", fighterId: matriarch.id },
       enabled: true,
     });
-    const odd = updateFighter(camp, meg.id, { recruitId: "ghost" });
+    const odd = updateFighter(camp, matriarch.id, { recruitId: "ghost" });
     expect(campModel(odd, ctx).roster[0]?.detail).toBe("ghost");
   });
 
@@ -184,10 +184,10 @@ describe("camp screen", () => {
     let state = withFunds(camp, 500);
     state = run(state, { type: "raise", improvementId: "gaping-jaw" }, ctx);
     state = run(state, { type: "hire", recruitId: "rioter" }, ctx);
-    const hurt = updateFighter(state, meg.id, {
+    const hurt = updateFighter(state, matriarch.id, {
       condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 },
     });
-    state = run(hurt, { type: "heal", fighterId: meg.id }, ctx);
+    state = run(hurt, { type: "heal", fighterId: matriarch.id }, ctx);
     state = {
       ...state,
       ledger: { ...state.ledger, entries: [{ kind: "upkeep", subjectId: null, amount: -2 }, ...state.ledger.entries] },
@@ -198,7 +198,7 @@ describe("camp screen", () => {
       "Upkeep −2",
       "Building: The Gaping Jaw −40",
       "Hire Grietje −27",
-      "Heal Mad Meg −16",
+      "Heal Mother Geertruy −16",
     ]);
     expect(ledger.total).toBe(String(state.funds));
     expect(ledger.note).toBe("Next upkeep: 2 gold, after your next battle.");
@@ -231,14 +231,14 @@ describe("muster screen", () => {
     expect(model.countLabel).toBe("6 of 7 places");
     expect(model.statHeaders).toEqual(["Move", "Fight", "Shoot", "Tough", "Wounds"]);
     expect(model.choices[0]).toMatchObject({
-      name: "Mad Meg",
-      detail: "Leader",
+      name: "Mother Geertruy",
+      detail: "Matriarch",
       checked: true,
       enabled: true,
       note: null,
     });
     expect(model.applied).toEqual([
-      "Cauldron Forge: cleaver for Mad Meg",
+      "Cauldron Forge: cleaver for Mother Geertruy",
       "Cauldron Forge: cleaver for Old Trui",
       "Cauldron Forge: +1 Tough for Fat Mayken",
       "Bell of Alarms: Tocsin",
@@ -253,7 +253,7 @@ describe("muster screen", () => {
     expect(model.abilities.map((a) => a.source)).toEqual([
       "Warband",
       "Warband",
-      "Mad Meg",
+      "Mother Geertruy",
       "Old Trui",
       "Bell of Alarms",
     ]);
@@ -263,7 +263,7 @@ describe("muster screen", () => {
   it("labels gear abilities and unknown items", () => {
     let state = withFunds(camp, 500);
     state = run(state, { type: "hire", recruitId: "ringer" }, ctx);
-    state = mustered(ctx, updateFighter(state, meg.id, { equipment: ["mystery"], recruitId: "ghost" }));
+    state = mustered(ctx, updateFighter(state, matriarch.id, { equipment: ["mystery"], recruitId: "ghost" }));
     const model = musterModel(state, ctx, false);
     expect(model.abilities.map((a) => a.source)).toContain("Handbell · Grietje");
     expect(model.rows[0]?.gear).toEqual([{ name: "mystery", fromHome: null }]);
@@ -271,14 +271,14 @@ describe("muster screen", () => {
   });
 
   it("shows unknown abilities and stats by id", () => {
-    const state = mustered(ctx, updateFighter(camp, meg.id, { abilities: [{ id: "secret" }], stats: {} }));
+    const state = mustered(ctx, updateFighter(camp, matriarch.id, { abilities: [{ id: "secret" }], stats: {} }));
     const model = musterModel(state, ctx, false);
     expect(model.abilities.find((a) => a.name === "secret")?.rule).toBe("");
     expect(model.rows[0]?.values[0]?.text).toBe("0");
   });
 
   it("blocks fighting while busy or with nobody chosen, and marks the unfit", () => {
-    const state = mustered(ctx, updateFighter(camp, meg.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }));
+    const state = mustered(ctx, updateFighter(camp, matriarch.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }));
     expect(musterModel(state, ctx, true)).toMatchObject({
       fight: { enabled: false, reason: "The battle is under way." },
       back: { enabled: false },

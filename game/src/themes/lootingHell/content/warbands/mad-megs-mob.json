@@ -14,7 +14,7 @@
   "recruits": [
     {
       "id": "leader",
-      "name": "Leader",
+      "name": "Matriarch",
       "cost": 0,
       "stats": {
         "move": 4,
@@ -224,7 +224,7 @@
   "startingRoster": [
     {
       "recruitId": "leader",
-      "name": "Mad Meg"
+      "name": "Mother Geertruy"
     },
     {
       "recruitId": "hag",

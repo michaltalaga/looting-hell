@@ -10,7 +10,7 @@ import { ScriptedRandom, attempt, context, d100, fighterNamed, inPhase, mustered
 
 const ctx = context();
 const camp = newCampaign(ctx);
-const meg = fighterNamed(camp, "Mad Meg");
+const matriarch = fighterNamed(camp, "Mother Geertruy");
 const recovering = { kind: "recovering" as const, injuryId: "cracked-skull", battlesToMiss: 1 };
 
 describe("a new campaign", () => {
@@ -69,27 +69,27 @@ describe("hire", () => {
 });
 
 describe("heal", () => {
-  const hurt = updateFighter(camp, meg.id, { condition: recovering });
+  const hurt = updateFighter(camp, matriarch.id, { condition: recovering });
 
   it("pays to make a recovering fighter ready", () => {
-    const outcome = attempt(hurt, { type: "heal", fighterId: meg.id }, ctx);
+    const outcome = attempt(hurt, { type: "heal", fighterId: matriarch.id }, ctx);
     if (!outcome.ok) throw new Error("refused");
-    expect(fighterNamed(outcome.state, "Mad Meg").condition).toEqual({ kind: "ready" });
+    expect(fighterNamed(outcome.state, "Mother Geertruy").condition).toEqual({ kind: "ready" });
     expect(outcome.state.funds).toBe(120 - 24);
-    expect(outcome.events).toEqual([{ type: "fighterHealed", fighterId: meg.id, cost: 24 }]);
+    expect(outcome.events).toEqual([{ type: "fighterHealed", fighterId: matriarch.id, cost: 24 }]);
   });
 
   it("charges less with a surgeon", () => {
-    expect(run(withLevels(hurt, { "bonesetters-tent": 1 }), { type: "heal", fighterId: meg.id }, ctx).funds).toBe(120 - 12);
+    expect(run(withLevels(hurt, { "bonesetters-tent": 1 }), { type: "heal", fighterId: matriarch.id }, ctx).funds).toBe(120 - 12);
   });
 
   it("refuses the wrong phase, an unknown or healthy fighter, an unhealable injury and short funds", () => {
-    expect(refusalOf(attempt(inPhase(hurt, "muster"), { type: "heal", fighterId: meg.id }, ctx)).code).toBe("wrongPhase");
+    expect(refusalOf(attempt(inPhase(hurt, "muster"), { type: "heal", fighterId: matriarch.id }, ctx)).code).toBe("wrongPhase");
     expect(refusalOf(attempt(hurt, { type: "heal", fighterId: "ghost" }, ctx)).code).toBe("unknownFighter");
-    expect(refusalOf(attempt(camp, { type: "heal", fighterId: meg.id }, ctx)).code).toBe("notRecovering");
-    const cursed = updateFighter(camp, meg.id, { condition: { ...recovering, injuryId: "curse" } });
-    expect(refusalOf(attempt(cursed, { type: "heal", fighterId: meg.id }, ctx)).code).toBe("notHealable");
-    expect(refusalOf(attempt(withFunds(hurt, 5), { type: "heal", fighterId: meg.id }, ctx)).code).toBe("insufficientFunds");
+    expect(refusalOf(attempt(camp, { type: "heal", fighterId: matriarch.id }, ctx)).code).toBe("notRecovering");
+    const cursed = updateFighter(camp, matriarch.id, { condition: { ...recovering, injuryId: "curse" } });
+    expect(refusalOf(attempt(cursed, { type: "heal", fighterId: matriarch.id }, ctx)).code).toBe("notHealable");
+    expect(refusalOf(attempt(withFunds(hurt, 5), { type: "heal", fighterId: matriarch.id }, ctx)).code).toBe("insufficientFunds");
   });
 });
 
@@ -120,7 +120,7 @@ describe("raise", () => {
 
 describe("goTo", () => {
   it("musters the first ready fighters by default", () => {
-    const hurt = updateFighter(camp, meg.id, { condition: recovering });
+    const hurt = updateFighter(camp, matriarch.id, { condition: recovering });
     const state = run(hurt, { type: "goTo", phase: "muster" }, ctx);
     expect(state.phase).toBe("muster");
     expect(state.musterSelection).toEqual(hurt.warband.fighters.slice(1).map((f) => f.id));
@@ -128,7 +128,7 @@ describe("goTo", () => {
 
   it("keeps an earlier choice that still holds", () => {
     const mustering = mustered(ctx, camp);
-    const chosen = run(mustering, { type: "toggleMuster", fighterId: meg.id }, ctx);
+    const chosen = run(mustering, { type: "toggleMuster", fighterId: matriarch.id }, ctx);
     const back = run(run(chosen, { type: "goTo", phase: "camp" }, ctx), { type: "goTo", phase: "muster" }, ctx);
     expect(back.musterSelection).toEqual(chosen.musterSelection);
   });
@@ -147,20 +147,20 @@ describe("toggleMuster", () => {
   const mustering = mustered(ctx, camp);
 
   it("takes a fighter out and puts them back", () => {
-    const out = attempt(mustering, { type: "toggleMuster", fighterId: meg.id }, ctx);
+    const out = attempt(mustering, { type: "toggleMuster", fighterId: matriarch.id }, ctx);
     if (!out.ok) throw new Error("refused");
-    expect(out.state.musterSelection).not.toContain(meg.id);
+    expect(out.state.musterSelection).not.toContain(matriarch.id);
     expect(out.events).toEqual([{ type: "musterChanged", selection: out.state.musterSelection }]);
-    expect(run(out.state, { type: "toggleMuster", fighterId: meg.id }, ctx).musterSelection).toContain(meg.id);
+    expect(run(out.state, { type: "toggleMuster", fighterId: matriarch.id }, ctx).musterSelection).toContain(matriarch.id);
   });
 
   it("refuses the wrong phase, unknown or recovering fighters, and a full muster", () => {
-    expect(refusalOf(attempt(camp, { type: "toggleMuster", fighterId: meg.id }, ctx)).code).toBe("wrongPhase");
+    expect(refusalOf(attempt(camp, { type: "toggleMuster", fighterId: matriarch.id }, ctx)).code).toBe("wrongPhase");
     expect(refusalOf(attempt(mustering, { type: "toggleMuster", fighterId: "ghost" }, ctx)).code).toBe("unknownFighter");
-    const hurt = run(updateFighter(mustering, meg.id, { condition: recovering }), { type: "toggleMuster", fighterId: meg.id }, ctx);
-    expect(refusalOf(attempt(hurt, { type: "toggleMuster", fighterId: meg.id }, ctx)).code).toBe("notEligible");
+    const hurt = run(updateFighter(mustering, matriarch.id, { condition: recovering }), { type: "toggleMuster", fighterId: matriarch.id }, ctx);
+    expect(refusalOf(attempt(hurt, { type: "toggleMuster", fighterId: matriarch.id }, ctx)).code).toBe("notEligible");
     const crowd = { ...mustering, musterSelection: ["a", "b", "c", "d", "e", "f", "g"] };
-    expect(refusalOf(attempt(crowd, { type: "toggleMuster", fighterId: meg.id }, ctx))).toEqual({
+    expect(refusalOf(attempt(crowd, { type: "toggleMuster", fighterId: matriarch.id }, ctx))).toEqual({
       code: "musterFull",
       max: 7,
     });
@@ -192,14 +192,14 @@ describe("recordBattle", () => {
   it("announces deaths and drops the dead from the muster", () => {
     const deadly = { ...ctx, random: new ScriptedRandom([d100(1)]) };
     const battle = report(mustering, {
-      takenOut: [meg.id],
+      takenOut: [matriarch.id],
       winner: "draw",
       abilitiesUsed: [{ abilityId: "riot", round: 2 }],
     });
     const outcome = attempt(mustering, { type: "recordBattle", report: battle }, deadly);
     if (!outcome.ok) throw new Error("refused");
-    expect(outcome.events).toContainEqual({ type: "fighterDied", fighterId: meg.id });
-    expect(outcome.state.musterSelection).not.toContain(meg.id);
+    expect(outcome.events).toContainEqual({ type: "fighterDied", fighterId: matriarch.id });
+    expect(outcome.state.musterSelection).not.toContain(matriarch.id);
     expect(outcome.state.lastAftermath?.outcome).toBe("draw");
     expect(outcome.state.lastAftermath?.abilitiesUsed).toEqual([{ abilityId: "riot", round: 2 }]);
   });
@@ -276,8 +276,8 @@ describe("queries", () => {
     const home = withLevels(camp, { "gaping-jaw": 3, "bonesetters-tent": 2 });
     expect(hireCost(ctx, home, rioter)).toBe(25);
     expect(fighterCapacity(ctx, home)).toBe(9);
-    expect(healCost(ctx, home, meg)).toBeNull();
-    expect(healCost(ctx, home, { ...meg, condition: recovering })).toBe(6);
+    expect(healCost(ctx, home, matriarch)).toBeNull();
+    expect(healCost(ctx, home, { ...matriarch, condition: recovering })).toBe(6);
   });
 
   it("previews the battle-ready roster with home effects and a rating", () => {

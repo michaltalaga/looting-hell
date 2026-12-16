@@ -48,14 +48,14 @@ test("shows every fighter type of both warbands side by side", async ({ page }) 
 
 test("a stat changed in the table is saved to the warband's file, and stays after a reload", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Fight of Leader").fill("5");
+  await page.getByLabel("Fight of Matriarch").fill("5");
   await expect(unsaved(page)).toHaveText("1 unsaved change");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
   expect((await recruit("mad-megs-mob", "leader"))?.stats["fight"]).toBe(5);
   expect((await recruit("landsknechts", "captain"))?.stats["fight"]).toBe(4);
   await page.reload();
-  await expect(page.getByLabel("Fight of Leader")).toHaveValue("5");
+  await expect(page.getByLabel("Fight of Matriarch")).toHaveValue("5");
 });
 
 test("sorting by a stat puts the highest first, and a second click the lowest", async ({ page }) => {

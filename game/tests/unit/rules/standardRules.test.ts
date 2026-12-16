@@ -75,16 +75,16 @@ describe("lowering levels when upkeep goes unpaid", () => {
 
 describe("healing and rating", () => {
   const healing = new InjuryHealing(INJURY_TABLE.map((entry) => entry.injury));
-  const meg = fighterNamed(state, "Mad Meg");
+  const matriarch = fighterNamed(state, "Mother Geertruy");
 
   it("prices healing from the injury", () => {
-    expect(healing.baseCost(meg)).toBeNull();
-    expect(healing.baseCost({ ...meg, condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } })).toBe(16);
-    expect(healing.baseCost({ ...meg, condition: { kind: "recovering", injuryId: "lost-eye", battlesToMiss: 1 } })).toBeNull();
+    expect(healing.baseCost(matriarch)).toBeNull();
+    expect(healing.baseCost({ ...matriarch, condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } })).toBe(16);
+    expect(healing.baseCost({ ...matriarch, condition: { kind: "recovering", injuryId: "lost-eye", battlesToMiss: 1 } })).toBeNull();
   });
 
   it("rates a warband by fighters and experience", () => {
-    expect(new ExperienceRating().rate([meg, { ...meg, experience: 7 }])).toBe(RATING_PER_FIGHTER * 2 + 7);
+    expect(new ExperienceRating().rate([matriarch, { ...matriarch, experience: 7 }])).toBe(RATING_PER_FIGHTER * 2 + 7);
   });
 });
 
@@ -101,10 +101,10 @@ describe("standard muster", () => {
 
   it("drafts the chosen fighters with abilities from the warband, the fighter and their gear", () => {
     const warband = { ...state.warband, fighters: [...state.warband.fighters, ringer] };
-    const sick = updateFighter({ ...state, warband }, fighterNamed(state, "Mad Meg").id, {
+    const sick = updateFighter({ ...state, warband }, fighterNamed(state, "Mother Geertruy").id, {
       condition: { kind: "recovering", injuryId: "x", battlesToMiss: 1 },
     }).warband;
-    const draft = muster.draft(sick, [trui.id, ringer.id, fighterNamed(state, "Mad Meg").id], MAD_MEGS_MOB, LOOTING_HELL.equipment);
+    const draft = muster.draft(sick, [trui.id, ringer.id, fighterNamed(state, "Mother Geertruy").id], MAD_MEGS_MOB, LOOTING_HELL.equipment);
     expect(draft.fighters.map((f) => f.id)).toEqual([trui.id, ringer.id]);
     expect(draft.fighters[0]?.equipment).toEqual([{ equipmentId: "ladle", fromImprovementId: null }]);
     expect(draft.abilities.map((a) => `${a.reference.id}/${a.source.kind}`)).toEqual([

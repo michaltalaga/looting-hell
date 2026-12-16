@@ -80,13 +80,13 @@ describe("Looting Hell's content in the editor", () => {
     const recruits = warbands.schema.fields.find((field) => field.key === "recruits");
     const roster = warbands.schema.fields.find((field) => field.key === "startingRoster");
     if (recruits?.kind !== "list" || roster?.kind !== "list") throw new Error("Warbands lost their lists");
-    const meg = workspace.record("warbands", "mad-megs-mob")!;
-    const types = asArray(meg["recruits"]).filter(isJsonObject);
+    const mob = workspace.record("warbands", "mad-megs-mob")!;
+    const types = asArray(mob["recruits"]).filter(isJsonObject);
     const added = recruits.item.blank(types, "Rioter");
     expect(added["id"]).toBe("rioter-2");
     workspace.edit("warbands", "mad-megs-mob", ["recruits"], [...types, added]);
     expect(workspace.problems()).toEqual([]);
-    workspace.edit("warbands", "mad-megs-mob", ["startingRoster"], [...asArray(meg["startingRoster"]), roster.item.blank([], "Nobody")]);
+    workspace.edit("warbands", "mad-megs-mob", ["startingRoster"], [...asArray(mob["startingRoster"]), roster.item.blank([], "Nobody")]);
     expect(workspace.problems()).toHaveLength(1);
   });
 

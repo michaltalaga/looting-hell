@@ -139,7 +139,7 @@ describe("strategic controller", () => {
     view.perform({ type: "newCampaign" });
     expect(startNewCampaign).toHaveBeenCalledTimes(1);
     expect(session.state.home.levels).toEqual({});
-    expect(fighterNamed(session.state, "Mad Meg")).toBeDefined();
+    expect(fighterNamed(session.state, "Mother Geertruy")).toBeDefined();
   });
 
   it("stops listening when stopped", () => {

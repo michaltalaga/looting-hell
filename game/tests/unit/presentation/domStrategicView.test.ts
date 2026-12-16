@@ -9,7 +9,7 @@ import { context, fighterNamed, mustered, newCampaign, report, run, updateFighte
 
 const ctx = context();
 const camp = newCampaign(ctx);
-const meg = fighterNamed(camp, "Mad Meg");
+const matriarch = fighterNamed(camp, "Mother Geertruy");
 
 function modelOf(state: CampaignState, status: { notice?: string; busy?: boolean } = {}): StrategicViewModel {
   return strategicViewModel(state, ctx, { notice: status.notice ?? null, busy: status.busy ?? false });
@@ -78,15 +78,15 @@ describe("DOM strategic view: camp", () => {
   });
 
   it("shows healing, badges, the stash and a capacity line", () => {
-    const hurt = updateFighter(camp, meg.id, {
+    const hurt = updateFighter(camp, matriarch.id, {
       condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 },
     });
     const stashed = { ...hurt, warband: { ...hurt.warband, stash: [{ lootId: "gilded-lead-cloak", amount: 1 }] } };
     view.render(modelOf(stashed));
     button("Heal").click();
-    expect(intents).toEqual([{ type: "heal", fighterId: meg.id }]);
+    expect(intents).toEqual([{ type: "heal", fighterId: matriarch.id }]);
     expect(root.textContent).toContain("Gilded lead cloak");
-    expect(root.querySelector(`[data-fighter="${meg.id}"] .badge`)?.textContent).toBe("Misses 1 battle");
+    expect(root.querySelector(`[data-fighter="${matriarch.id}"] .badge`)?.textContent).toBe("Misses 1 battle");
     const model = modelOf(camp);
     if (model.screen.kind !== "camp") throw new Error("camp expected");
     view.render({ ...model, screen: { ...model.screen, capacityLabel: "1 of 4 tents" } });
@@ -103,24 +103,24 @@ describe("DOM strategic view: muster", () => {
     expect(roster.querySelector(".green")?.textContent).toBe("5");
     expect(roster.textContent).toContain("Cleaver · Cauldron Forge");
     expect(root.textContent).toContain("Applied from home");
-    const checkbox = root.querySelector<HTMLInputElement>(`[data-fighter="${meg.id}"] input`);
+    const checkbox = root.querySelector<HTMLInputElement>(`[data-fighter="${matriarch.id}"] input`);
     expect(checkbox?.checked).toBe(true);
     checkbox?.dispatchEvent(new Event("change"));
     button("Seal the roster").click();
     button("Back to camp").click();
     expect(intents).toEqual([
-      { type: "toggleMuster", fighterId: meg.id },
+      { type: "toggleMuster", fighterId: matriarch.id },
       { type: "fight" },
       { type: "goTo", phase: "camp" },
     ]);
   });
 
   it("marks unfit fighters and shows a busy screen", () => {
-    const state = mustered(ctx, updateFighter(camp, meg.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }));
+    const state = mustered(ctx, updateFighter(camp, matriarch.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }));
     view.render(modelOf(state, { busy: true }));
-    const checkbox = root.querySelector<HTMLInputElement>(`[data-fighter="${meg.id}"] input`);
+    const checkbox = root.querySelector<HTMLInputElement>(`[data-fighter="${matriarch.id}"] input`);
     expect(checkbox?.disabled).toBe(true);
-    expect(root.querySelector(`[data-fighter="${meg.id}"]`)?.textContent).toContain("Misses 1 battle");
+    expect(root.querySelector(`[data-fighter="${matriarch.id}"]`)?.textContent).toContain("Misses 1 battle");
     expect(root.querySelector(".app")?.classList.contains("busy")).toBe(true);
     expect(button("Seal the roster").disabled).toBe(true);
     expect(root.textContent).not.toContain("Applied from home");
