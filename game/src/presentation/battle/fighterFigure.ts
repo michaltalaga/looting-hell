@@ -13,6 +13,8 @@ const SLOT_BONES = [
 ] as const;
 /** The body's meshes coloured with its skin. */
 const SKIN_MESHES = ["body", "head", "stump"];
+/** The skin a layer of clothing covers is a mesh of its own, named after the layer: drawn only where that layer isn't worn. */
+const skinUnder = (layer: string) => `body-under-${layer}`;
 
 /** A part's model held at a bone of the body, placed there by its fit (none: as the model is). */
 export interface HeldPart {
@@ -34,6 +36,7 @@ export function figureOf(look: FighterLook, modelUrl: ModelUrl, fitOf: (partId: 
   const body = modelUrl("bodies", look.body);
   if (!body) return null;
   const worn = Object.entries(look.clothes).filter((entry): entry is [string, string] => typeof entry[1] === "string");
+  const bareSkin = Object.entries(look.clothes).filter(([, colour]) => colour === null).map(([layer]) => skinUnder(layer));
   const ownHead = look.head === null;
   const held = SLOT_BONES.flatMap(([slot, bone]): HeldPart[] => {
     const partId = look[slot];
@@ -42,8 +45,8 @@ export function figureOf(look: FighterLook, modelUrl: ModelUrl, fitOf: (partId: 
   });
   return {
     body,
-    show: ["body", ...worn.map(([layer]) => layer), ...(ownHead ? ["head", "eyes"] : ["stump"])],
-    tints: Object.fromEntries([...SKIN_MESHES.map((mesh) => [mesh, look.skin]), ...worn]),
+    show: ["body", ...bareSkin, ...worn.map(([layer]) => layer), ...(ownHead ? ["head", "eyes"] : ["stump"])],
+    tints: Object.fromEntries([...[...SKIN_MESHES, ...bareSkin].map((mesh) => [mesh, look.skin]), ...worn]),
     held,
   };
 }

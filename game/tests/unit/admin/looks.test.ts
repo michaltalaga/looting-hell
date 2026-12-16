@@ -78,6 +78,15 @@ describe("a fighter type's look on the stage", () => {
     expect(figure.attached).toEqual([]);
   });
 
+  it("shows the skin under a layer of clothes only where that layer isn't worn, and never a part's simple copy", () => {
+    const figure = lookFigure(look({ skin: "#112233", clothes: { shirt: "#aa0000", skirt: null } }), "Hag", modelUrl);
+    if ("missing" in figure) throw new Error(figure.missing);
+    expect(figure.show).toContain("body-under-skirt");
+    expect(figure.show).not.toContain("body-under-shirt");
+    expect(figure.show?.some((mesh) => mesh.startsWith("far-"))).toBe(false);
+    expect(figure.tints).toMatchObject({ "body-under-skirt": "#112233" });
+  });
+
   it("puts a head part in place of the body's head, or none at all on a headless fighter", () => {
     const fishHead = lookFigure(look({ head: "fish" }), "Deep one", modelUrl);
     const headless = lookFigure(look({ head: NO_HEAD }), "Headless", modelUrl);

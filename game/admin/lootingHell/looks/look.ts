@@ -77,9 +77,11 @@ export function lookFigure(look: Json | undefined, label: string, modelUrl: Mode
   const skin = textOf(look["skin"]);
   const clothes = isJsonObject(look["clothes"]) ? look["clothes"] : {};
   const worn = CLOTHES.filter((layer) => typeof clothes[layer.id] === "string");
+  // The skin a layer covers is a mesh of its own, shown only where that layer isn't worn.
+  const bareSkin = CLOTHES.filter((layer) => !worn.includes(layer)).map((layer) => `body-under-${layer.id}`);
   const head = look["head"];
   const ownHead = head === null || head === undefined;
-  const tints: Record<string, string> = Object.fromEntries([...(skin ? ["body", "head", "stump"].map((mesh) => [mesh, skin]) : []), ...worn.map((layer) => [layer.id, textOf(clothes[layer.id])])]);
+  const tints: Record<string, string> = Object.fromEntries([...(skin ? ["body", "head", "stump", ...bareSkin].map((mesh) => [mesh, skin]) : []), ...worn.map((layer) => [layer.id, textOf(clothes[layer.id])])]);
   const attached: Attachment[] = [];
   const attach = (partId: Json | undefined, bone: string) => {
     const part = typeof partId === "string" && partId !== NO_HEAD ? modelUrl("parts", partId) : null;
@@ -87,7 +89,7 @@ export function lookFigure(look: Json | undefined, label: string, modelUrl: Mode
   };
   attach(head, "socket_head");
   for (const slot of SLOTS) attach(look[slot.key], slot.bone);
-  return { model, show: ["body", ...worn.map((layer) => layer.id), ...(ownHead ? ["head", "eyes"] : ["stump"])], tints, attached, label };
+  return { model, show: ["body", ...bareSkin, ...worn.map((layer) => layer.id), ...(ownHead ? ["head", "eyes"] : ["stump"])], tints, attached, label };
 }
 
 /** What is wrong with a fighter type's look: parts that aren't there, or that go elsewhere on a fighter. */

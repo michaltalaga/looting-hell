@@ -28,9 +28,16 @@ describe("a fighter's figure", () => {
   it("shows its body with its own head, the clothes worn in their colours, and its skin", async () => {
     const figure = figureOf(LOOK, await modelCatalogue(files({ bodies: ["man"], parts: ["hood", "club"] })), fitOf)!;
     expect(figure.body).toBe(modelPath("bodies", "man"));
-    expect(new Set(figure.show)).toEqual(new Set(["body", "shirt", "head", "eyes"]));
+    expect(new Set(figure.show)).toEqual(new Set(["body", "body-under-trousers", "shirt", "head", "eyes"]));
     expect(figure.tints).toMatchObject({ body: LOOK.skin, head: LOOK.skin, shirt: "#aa0000" });
     expect(figure.tints["trousers"]).toBeUndefined();
+  });
+
+  it("shows the skin under a layer of clothes only where that layer isn't worn, in the skin's colour", async () => {
+    const figure = figureOf(LOOK, await modelCatalogue(files({ bodies: ["man"] })), fitOf)!;
+    expect(figure.show).toContain("body-under-trousers");
+    expect(figure.show).not.toContain("body-under-shirt");
+    expect(figure.tints["body-under-trousers"]).toBe(LOOK.skin);
   });
 
   it("hangs each part that has a model at its slot's bone, leaving out parts not yet made", async () => {
