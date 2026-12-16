@@ -38,5 +38,30 @@
     "id": "burning-relic",
     "name": "Burning relic",
     "rule": "One fighter's blows burn devils. Each use raises attention."
+  },
+  {
+    "id": "pike-wall",
+    "name": "Pike wall",
+    "rule": "Two halberdiers side by side can't be charged from the front."
+  },
+  {
+    "id": "paid-in-advance",
+    "name": "Paid in advance",
+    "rule": "The company ignores its first rout test each battle."
+  },
+  {
+    "id": "drill",
+    "name": "Drill",
+    "rule": "Fighters near the captain may move and shoot in the same turn."
+  },
+  {
+    "id": "beat-the-march",
+    "name": "Beat the march",
+    "rule": "Fighters near the drummer move one further."
+  },
+  {
+    "id": "forage",
+    "name": "Forage",
+    "rule": "After a battle, find one gold for the company."
   }
 ]

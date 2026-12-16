@@ -1,5 +1,6 @@
 import type { Theme } from "../../domain/model/theme";
 import { HELLMOUTH_CAMP } from "./home";
+import { LANDSKNECHTS } from "./landsknechts";
 import { MAD_MEGS_MOB } from "./madMegsMob";
 import abilities from "./content/abilities.json";
 import equipment from "./content/equipment.json";
@@ -20,7 +21,8 @@ export const LOOTING_HELL: Theme = {
     musterHeading: "Who goes down?",
   },
   home: HELLMOUTH_CAMP,
-  warbandTypes: [MAD_MEGS_MOB],
+  // The first is the warband a new campaign starts with.
+  warbandTypes: [MAD_MEGS_MOB, LANDSKNECHTS],
   equipment,
   abilities,
   loot: [
