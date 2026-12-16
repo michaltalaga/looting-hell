@@ -1,7 +1,7 @@
 import { uniqueId } from "../../editor/ids.ts";
 import { idOf } from "../../editor/json.ts";
 import type { Collection, Field, Option } from "../../editor/schema.ts";
-import { BLANK_SOURCE, sourceFields, sourceOf } from "../sources/modelSource.ts";
+import { BLANK_SOURCE, PICTURE_DRAFTS, sourceFields, sourceOf } from "../sources/modelSource.ts";
 
 /** What a prop is, which a terrain's generator may use to place it: houses in rows, trees scattered. */
 export const PROP_KINDS: readonly Option[] = [
@@ -73,6 +73,7 @@ export const PROPS: Collection = {
       return "from" in what ? { from: { ...what.from, size: record["size"] ?? null } } : what;
     },
   },
+  drafts: PICTURE_DRAFTS,
   schema: {
     titleKey: "name",
     fields: [

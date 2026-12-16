@@ -35,7 +35,7 @@ export function chosenBlender(choice: BlenderChoice): Blender {
   return new PrivateBlender(executable, extensionResources(place, choice.extension));
 }
 
-/** Where a user's own cache of tools is: Windows' local application data, or the XDG cache elsewhere. */
-export function userToolsFolder(env: Readonly<Record<string, string | undefined>>, home: string, app: string): string {
-  return join(env["LOCALAPPDATA"] ?? env["XDG_CACHE_HOME"] ?? join(home, ".cache"), app, "tools");
+/** Where an app keeps a user's own cache: in Windows' local application data, or the XDG cache elsewhere. */
+export function userCacheFolder(env: Readonly<Record<string, string | undefined>>, home: string, app: string): string {
+  return join(env["LOCALAPPDATA"] ?? env["XDG_CACHE_HOME"] ?? join(home, ".cache"), app);
 }

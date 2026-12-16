@@ -38,6 +38,6 @@ Each model is made in the editor by Generate, by the Blender scripts in `pipelin
 
 - `shape`: a placeholder shape a script builds.
 - `import`: a ready model file (`model`), under a licence the setting allows (`setting-looting-hell.md`): CC0, CC BY with its `author` credited, MIT, or our own. `origin` says where it was found. Nothing non-commercial, share-alike or GNU.
-- `ai`: soon, a picture made by tAIverns from a `prompt`, then a model made from the picture.
+- `ai`: pictures made by tAIverns from a `prompt`, four at a time, framed as one thing on a plain light ground; the one used is kept as `picture`. Its 3D model is made from it by TRELLIS.2 once, kept beside it as `<picture>-mesh.glb`, so the model can be made again at another size without the GPU.
 
-The file a model is made from is kept in `pipeline/sources/<collection>/<id>/` and committed with the content. Made from a file, a model keeps only its meshes, is scaled uniformly (a part to its `length`, a prop to its `size.height`) and is simplified when it has more triangles than a game piece may.
+The file a model is made from is kept in `pipeline/sources/<collection>/<id>/` and committed with the content; for an AI-made one, its `sources.json` notes the model, its licence, the prompt and the seed. Made from a file, a model keeps only its meshes, is scaled uniformly (a part to its `length`, a prop to its `size.height`) and is simplified when it has more triangles than a game piece may.

@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures.ts";
 import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ADMIN_SOURCES_ROOT, ADMIN_URL, madeFrom, resetContent, savedContent } from "./adminContent.ts";
@@ -31,6 +32,8 @@ const stage = (page: Page) => page.locator(".stage");
 const DRAWN = { timeout: 30_000 };
 /** Whether the record's model is made and up to date, as the bar over its fields says. */
 const modelState = (page: Page) => page.locator(".made-state");
+/** The jobs the page started, listed in the sidebar: the list is in the page's screenshots once one is there. */
+const jobsListed = (page: Page) => page.getByTestId("jobs").locator(".job");
 /**
  * The 3D view's drawing, which each machine's graphics draw a little differently, is left out of
  * screenshots. Its figures keep moving, drawn on the CPU, so a screenshot of its page takes seconds.
@@ -179,6 +182,7 @@ test("a part's model is imported from a file under a licence, made for the game,
   await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   await page.mouse.move(0, 0);
+  await expect(jobsListed(page)).toHaveCount(1);
   await expect(page).toHaveScreenshot("import-page.png", { ...withoutStage(page), mask: [stage(page), page.getByTestId("file-model")] });
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
@@ -186,6 +190,35 @@ test("a part's model is imported from a file under a licence, made for the game,
   expect(saved).toMatchObject({ source: "import", licence: "cc-by", author: "Anna", length: 2.5, fit: { turn: { z: 90 } } });
   expect(existsSync(join(ADMIN_SOURCES_ROOT, saved.model))).toBe(true);
   expect((await madeFrom("parts"))["halberd"]).toEqual({ model: saved.model, length: 2.5 });
+});
+
+test("a part is made by AI: pictures drafted from a prompt, one used, its 3D model made from it, and saved", async ({ page }) => {
+  await page.goto("/#record/parts/knife");
+  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+  await page.getByRole("combobox", { name: "Model from" }).selectOption({ label: "Made by AI from a prompt" });
+  const make = page.getByRole("button", { name: "Make pictures" });
+  await expect(make).toBeDisabled();
+  await page.getByLabel("Prompt", { exact: true }).fill("A butcher's knife, rusty, with a wooden handle");
+  await make.click();
+  await expect(page.locator(".draft")).toHaveCount(4, DRAWN);
+  await page.mouse.move(0, 0);
+  await expect(jobsListed(page)).toHaveCount(1);
+  await expect(page).toHaveScreenshot("pictures-page.png", withoutStage(page));
+  await page.getByRole("button", { name: "Use draft 2" }).click();
+  await expect(page.getByTestId("file-picture")).toHaveText(/^knife-2-1-[0-9a-f]{8}\.jpg$/);
+  await expect(page.locator(".file-picture")).toBeVisible();
+  await expect(modelState(page)).toHaveAttribute("data-state", "outdated");
+  await page.getByRole("button", { name: "Generate 3D model" }).click();
+  await expect(modelState(page)).toHaveAttribute("data-state", "current", DRAWN);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(unsaved(page)).toHaveText("All saved");
+  const saved = (await savedContent("parts/knife.json")) as { picture: string; length: number };
+  expect(saved).toMatchObject({ source: "ai", prompt: "A butcher's knife, rusty, with a wooden handle" });
+  expect((await madeFrom("parts"))["knife"]).toEqual({ picture: saved.picture, length: saved.length });
+  const mesh = saved.picture.replace(/\.jpg$/, "-mesh.glb");
+  expect(existsSync(join(ADMIN_SOURCES_ROOT, mesh))).toBe(true);
+  const notes = JSON.parse(await readFile(join(ADMIN_SOURCES_ROOT, "parts", "knife", "sources.json"), "utf8")) as Record<string, unknown>;
+  expect(new Set(Object.keys(notes))).toEqual(new Set([saved.picture, mesh].map((path) => path.split("/").at(-1))));
 });
 
 test("a new body is added, its model generated, and it is saved", async ({ page }) => {
@@ -201,6 +234,7 @@ test("a new body is added, its model generated, and it is saved", async ({ page 
   await expect(stage(page)).toHaveAttribute("data-figures", "1", DRAWN);
   await expect(page.getByTestId("panel-notes")).toBeHidden();
   await page.mouse.move(0, 0);
+  await expect(jobsListed(page)).toHaveCount(1);
   await expect(page).toHaveScreenshot("body-page.png", withoutStage(page));
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
@@ -221,6 +255,7 @@ test("a new prop is given its shape and size, its model generated and shown besi
   await expect(modelState(page)).toHaveAttribute("data-state", "current", DRAWN);
   await expect(stage(page)).toHaveAttribute("data-figures", "2", DRAWN);
   await page.mouse.move(0, 0);
+  await expect(jobsListed(page)).toHaveCount(1);
   await expect(page).toHaveScreenshot("prop-page.png", withoutStage(page));
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");

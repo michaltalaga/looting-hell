@@ -1,10 +1,11 @@
 import { existsSync } from "node:fs";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { AiJobs, AiRequest, AiResult } from "../../../admin/ai/aiJobs.ts";
 import type { Blender } from "../../../admin/blender/blender.ts";
-import { chosenBlender, userToolsFolder } from "../../../admin/blender/chosenBlender.ts";
+import { chosenBlender, userCacheFolder } from "../../../admin/blender/chosenBlender.ts";
 import type { BlenderChoice } from "../../../admin/blender/chosenBlender.ts";
 import { PythonBlender } from "../../../admin/blender/pythonBlender.ts";
 import { isJsonObject } from "../../../admin/editor/json.ts";
@@ -132,14 +133,30 @@ class RecordingBlender implements Blender {
   }
 }
 
+/** An AI that remembers what it was asked, and makes a GLB for each todo, or fails when told to. */
+class RecordingAi implements AiJobs {
+  readonly asked: AiRequest[] = [];
+  failing: string | null = null;
+
+  async run(request: AiRequest, folder: string): Promise<readonly AiResult[]> {
+    this.asked.push(request);
+    if (this.failing) return [{ failed: this.failing }];
+    const file = join(folder, "1-1.glb");
+    await writeFile(file, "glTF");
+    return [{ files: [file], output: null, seed: 1 }];
+  }
+}
+
 describe("Looting Hell's makers", () => {
   let folder: string;
   let blender: RecordingBlender;
-  const maker = (collection: string) => lootingHellMakers({ pipeline: join(folder, "pipeline"), contentRoot: join(folder, "game"), sources: join(folder, "sources") }, blender).find((candidate) => candidate.collection === collection)!;
+  let ai: RecordingAi;
+  const maker = (collection: string) => lootingHellMakers({ pipeline: join(folder, "pipeline"), contentRoot: join(folder, "game"), sources: join(folder, "sources") }, blender, ai).find((candidate) => candidate.collection === collection)!;
 
   beforeEach(async () => {
     folder = await mkdtemp(join(tmpdir(), "makers-"));
     blender = new RecordingBlender();
+    ai = new RecordingAi();
   });
 
   afterEach(() => rm(folder, { recursive: true, force: true }));
@@ -198,6 +215,34 @@ describe("Looting Hell's makers", () => {
     await expect(maker("props").make({ model: "props/hut/hut.glb", size: { width: 1, depth: 1, height: 0 } }, out, () => {})).rejects.toThrow();
     expect(blender.runs).toHaveLength(0);
   });
+
+  it("make a part from a picture: AI makes its 3D model once, kept beside it with a note, then cleaned to the part's length", async () => {
+    const out = join(folder, "made.glb");
+    await mkdir(join(folder, "sources", "parts", "pike"), { recursive: true });
+    await writeFile(join(folder, "sources", "parts", "pike", "pike-1-1-ab12.png"), "png");
+    await maker("parts").make({ picture: "parts/pike/pike-1-1-ab12.png", length: 2 }, out, () => {});
+    const said: string[] = [];
+    await maker("parts").make({ picture: "parts/pike/pike-1-1-ab12.png", length: 3 }, out, (line) => said.push(line));
+    expect(ai.asked).toHaveLength(1);
+    expect(ai.asked[0]).toMatchObject({ kind: "mesh.generate", todos: [{ files: [join(folder, "sources", "parts", "pike", "pike-1-1-ab12.png")] }] });
+    const mesh = join(folder, "sources", "parts", "pike", "pike-1-1-ab12-mesh.glb");
+    expect(blender.runs.map((run) => run.args)).toEqual([[mesh, "part", "2", out], [mesh, "part", "3", out]]);
+    expect(said).not.toEqual([]);
+    const notes = JSON.parse(await readFile(join(folder, "sources", "parts", "pike", "sources.json"), "utf8")) as Record<string, JsonObject>;
+    expect(notes["pike-1-1-ab12-mesh.glb"]).toMatchObject({ from: "pike-1-1-ab12.png", model: ai.asked[0]!.model });
+  });
+
+  it("refuse a picture not kept, or one whose 3D model the AI couldn't make", async () => {
+    const out = join(folder, "made.glb");
+    await expect(maker("props").make({ picture: "props/hut/none.png", size: { width: 1, depth: 1, height: 2 } }, out, () => {})).rejects.toThrow();
+    expect(ai.asked).toHaveLength(0);
+    await mkdir(join(folder, "sources", "props", "hut"), { recursive: true });
+    await writeFile(join(folder, "sources", "props", "hut", "hut.png"), "png");
+    ai.failing = "no machine is on";
+    await expect(maker("props").make({ picture: "props/hut/hut.png", size: { width: 1, depth: 1, height: 2 } }, out, () => {})).rejects.toThrow("no machine is on");
+    expect(existsSync(join(folder, "sources", "props", "hut", "hut-mesh.glb"))).toBe(false);
+    expect(blender.runs).toHaveLength(0);
+  });
 });
 
 describe("the Blender the editor runs", () => {
@@ -236,10 +281,10 @@ describe("the Blender the editor runs", () => {
     expect(fetched.some((url) => url.includes("9.9.9"))).toBe(false);
   });
 
-  it("keeps its downloads in the user's own cache of tools", () => {
-    expect(userToolsFolder({ LOCALAPPDATA: "/local", XDG_CACHE_HOME: "/xdg" }, "/home/anna", "game")).toBe(join("/local", "game", "tools"));
-    expect(userToolsFolder({ XDG_CACHE_HOME: "/xdg" }, "/home/anna", "game")).toBe(join("/xdg", "game", "tools"));
-    expect(userToolsFolder({}, "/home/anna", "game")).toBe(join("/home/anna", ".cache", "game", "tools"));
+  it("keeps its downloads in the user's own cache", () => {
+    expect(userCacheFolder({ LOCALAPPDATA: "/local", XDG_CACHE_HOME: "/xdg" }, "/home/anna", "game")).toBe(join("/local", "game"));
+    expect(userCacheFolder({ XDG_CACHE_HOME: "/xdg" }, "/home/anna", "game")).toBe(join("/xdg", "game"));
+    expect(userCacheFolder({}, "/home/anna", "game")).toBe(join("/home/anna", ".cache", "game"));
   });
 });
 

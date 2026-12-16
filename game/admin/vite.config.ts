@@ -1,15 +1,19 @@
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig } from "vite";
-import { chosenBlender, userToolsFolder } from "./blender/chosenBlender.ts";
+import { defineConfig, loadEnv } from "vite";
+import { chosenAiJobs, taivernsClient } from "./ai/chosenAiJobs.ts";
+import { chosenBlender, userCacheFolder } from "./blender/chosenBlender.ts";
+import { runProcess } from "./blender/runProcess.ts";
 import { SerialBlender } from "./blender/serialBlender.ts";
 import { contentApi } from "./editor/server/contentApi.ts";
+import { draftsApi } from "./editor/server/draftsApi.ts";
 import { JobBoard, jobsApi } from "./editor/server/jobBoard.ts";
 import { madeFilesApi } from "./editor/server/madeFilesApi.ts";
 import { sourcesApi } from "./editor/server/sourcesApi.ts";
 import { CONTENT_FOLDER, lootingHellFiles } from "./lootingHell/contentFiles.ts";
 import { MODELS_FOLDER, PIPELINE_BLENDER, PIPELINE_MPFB, lootingHellMakers } from "./lootingHell/looks/makers.ts";
+import { PROJECT_TAG, pictureDrafter } from "./lootingHell/sources/aiSources.ts";
 import { MODEL_FILES, PICTURE_FILES } from "./lootingHell/sources/modelSource.ts";
 
 /**
@@ -18,22 +22,29 @@ import { MODEL_FILES, PICTURE_FILES } from "./lootingHell/sources/modelSource.ts
  */
 const ADMIN_FOLDER = dirname(fileURLToPath(import.meta.url));
 const GAME_FOLDER = resolve(ADMIN_FOLDER, "..");
+/** The environment, with what `game/.env.local` sets where the environment doesn't, such as the tAIvern to ask (`TAIVERNS_URL`). */
+const env = loadEnv("development", GAME_FOLDER, "");
 /** The browser tests point the editor at a copy of the content, so they never change the real files. */
-const contentRoot = process.env["ADMIN_CONTENT_ROOT"] ?? GAME_FOLDER;
+const contentRoot = env["ADMIN_CONTENT_ROOT"] ?? GAME_FOLDER;
 const PIPELINE_FOLDER = resolve(GAME_FOLDER, "..", "pipeline");
 /** The files models are made from (imported models, pictures for AI), kept with the pipeline and committed. */
-const sourcesRoot = process.env["ADMIN_SOURCES_ROOT"] ?? join(PIPELINE_FOLDER, "sources");
+const sourcesRoot = env["ADMIN_SOURCES_ROOT"] ?? join(PIPELINE_FOLDER, "sources");
+const cache = userCacheFolder(env, homedir(), PROJECT_TAG);
+/** Pictures drafted by AI, of which only the one kept is committed: in the user's own cache. */
+const draftsRoot = env["ADMIN_DRAFTS_ROOT"] ?? join(cache, "drafts");
 // One Blender at a time, since one may load the whole machine.
 const blender = new SerialBlender(chosenBlender({
-  env: process.env,
+  env,
   platform: process.platform,
   arch: process.arch,
-  toolsFolder: userToolsFolder(process.env, homedir(), "looting-hell"),
+  toolsFolder: join(cache, "tools"),
   release: PIPELINE_BLENDER,
   extension: PIPELINE_MPFB,
   fetch: (url) => fetch(url),
 }));
+const ai = chosenAiJobs(env, PROJECT_TAG, runProcess, taivernsClient);
 const board = new JobBoard();
+const SOURCE_FILES = [...MODEL_FILES, ...PICTURE_FILES];
 
 export default defineConfig({
   root: ADMIN_FOLDER,
@@ -46,7 +57,8 @@ export default defineConfig({
   plugins: [
     contentApi(lootingHellFiles(contentRoot)),
     jobsApi(board),
-    sourcesApi(sourcesRoot, [...MODEL_FILES, ...PICTURE_FILES]),
-    madeFilesApi(lootingHellMakers({ pipeline: PIPELINE_FOLDER, contentRoot, sources: sourcesRoot }, blender), board),
+    sourcesApi(sourcesRoot, SOURCE_FILES),
+    draftsApi({ drafts: draftsRoot, sources: sourcesRoot, accept: SOURCE_FILES }, ["parts", "props"].map((collection) => pictureDrafter(collection, ai)), board),
+    madeFilesApi(lootingHellMakers({ pipeline: PIPELINE_FOLDER, contentRoot, sources: sourcesRoot }, blender, ai), board),
   ],
 });

@@ -2,7 +2,7 @@ import { uniqueId } from "../../editor/ids.ts";
 import { idOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import type { Collection, Field, Option } from "../../editor/schema.ts";
-import { BLANK_SOURCE, sourceFields, sourceOf } from "../sources/modelSource.ts";
+import { BLANK_SOURCE, PICTURE_DRAFTS, sourceFields, sourceOf } from "../sources/modelSource.ts";
 
 /** Where a part goes on a fighter. Each is a bone of the pipeline's skeleton that a part is held at. */
 export const PART_PLACES: readonly (Option & { readonly bones: readonly string[] })[] = [
@@ -77,6 +77,7 @@ export const PARTS: Collection = {
       return "from" in what && !("shape" in what.from) ? { from: { ...what.from, length: record["length"] ?? 1 } } : what;
     },
   },
+  drafts: PICTURE_DRAFTS,
   schema: {
     titleKey: "name",
     fields: [

@@ -1,6 +1,6 @@
 import { isJsonObject, textOf } from "../../editor/json.ts";
 import type { Json, JsonObject } from "../../editor/json.ts";
-import type { Field, Option } from "../../editor/schema.ts";
+import type { DraftsOf, Field, Option } from "../../editor/schema.ts";
 
 /** Where a model comes from: a placeholder shape a script builds, a ready model imported, or one AI makes from a picture. */
 export const MODEL_SOURCES: readonly Option[] = [
@@ -67,3 +67,13 @@ export function sourceOf(record: JsonObject): { readonly from: JsonObject } | { 
 export function isShape(from: Json): from is JsonObject & { readonly shape: string } {
   return isJsonObject(from) && typeof from["shape"] === "string";
 }
+
+/** Pictures made by AI from a record's prompt, of which one is kept to make its 3D model from. */
+export const PICTURE_DRAFTS: DraftsOf = {
+  label: "pictures",
+  field: "picture",
+  draftFrom: (record) => {
+    const prompt = textOf(record["prompt"]).trim();
+    return prompt ? { from: { prompt } } : { cannot: "Write the prompt first" };
+  },
+};

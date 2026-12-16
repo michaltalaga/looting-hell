@@ -1,11 +1,13 @@
 import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import type { AiJobs } from "../../ai/aiJobs.ts";
 import type { Blender } from "../../blender/blender.ts";
 import type { BlenderRelease, ExtensionSource } from "../../blender/tools.ts";
 import { isJsonObject, textOf } from "../../editor/json.ts";
 import type { Json, JsonObject } from "../../editor/json.ts";
 import type { Maker } from "../../editor/server/madeFilesApi.ts";
 import { sourceFile } from "../../editor/server/sourcesApi.ts";
+import { meshFromPicture } from "../sources/aiSources.ts";
 
 /** The Blender release the pipeline's scripts are written for. */
 export const PIPELINE_BLENDER: BlenderRelease = { version: "5.3.1" };
@@ -27,19 +29,25 @@ export interface MakerFolders {
 }
 
 /**
- * Looting Hell's makers: bodies from their sliders, and parts and props from their shapes or from a
- * model made elsewhere, by the pipeline's Blender scripts.
+ * Looting Hell's makers: bodies from their sliders, and parts and props from their shapes, from a
+ * model imported, or from one AI made from a picture, by the pipeline's Blender scripts.
  */
-export function lootingHellMakers(folders: MakerFolders, blender: Blender): readonly Maker[] {
+export function lootingHellMakers(folders: MakerFolders, blender: Blender, ai: AiJobs): readonly Maker[] {
   const scripts = join(folders.pipeline, "blender");
   const models = join(folders.contentRoot, MODELS_FOLDER);
-  /** A model made elsewhere, cleaned up for the game: its meshes alone, at the size given, not too many triangles. */
-  const cleaned = async (from: JsonObject, kind: "part" | "prop", size: number, out: string, say: (line: string) => void) => {
-    const file = sourceFile(folders.sources, textOf(from["model"]));
-    if (!file) throw new Error("Choose the model file first");
+  /**
+   * A model made elsewhere, cleaned up for the game: its meshes alone, at the size given, not too many
+   * triangles. Made from a picture, its 3D model is made by AI first.
+   */
+  const cleaned = async (from: JsonObject, collection: string, size: number, out: string, say: (line: string) => void) => {
+    const kind = collection === "parts" ? "part" : "prop";
     if (!(size > 0)) throw new Error(`Give the ${kind} its size first`);
+    const source = from["picture"] !== undefined ? await meshFromPicture(folders.sources, textOf(from["picture"]), ai, [collection], say) : textOf(from["model"]);
+    const file = sourceFile(folders.sources, source);
+    if (!file) throw new Error("Choose the model file first");
     await blender.run(join(scripts, "clean_model.py"), [file, kind, String(size), out], say);
   };
+  const isMadeElsewhere = (from: JsonObject) => from["model"] !== undefined || from["picture"] !== undefined;
   return [
     {
       collection: "bodies",
@@ -61,7 +69,7 @@ export function lootingHellMakers(folders: MakerFolders, blender: Blender): read
       extension: ".glb",
       async make(from, out, say) {
         const what = asObject(from);
-        if (what["model"] !== undefined) return cleaned(what, "part", Number(what["length"]), out, say);
+        if (isMadeElsewhere(what)) return cleaned(what, "parts", Number(what["length"]), out, say);
         const shape = textOf(what["shape"]);
         if (!shape) throw new Error("Choose the part's shape first");
         await blender.run(join(scripts, "make_part.py"), [shape, out], say);
@@ -75,7 +83,7 @@ export function lootingHellMakers(folders: MakerFolders, blender: Blender): read
         const what = asObject(from);
         const size = isJsonObject(what["size"]) ? what["size"] : null;
         if (!size) throw new Error("Give the prop its size first");
-        if (what["model"] !== undefined) return cleaned(what, "prop", Number(size["height"]), out, say);
+        if (isMadeElsewhere(what)) return cleaned(what, "props", Number(size["height"]), out, say);
         const shape = textOf(what["shape"]);
         if (!shape) throw new Error("Choose the prop's shape first");
         const metres = PROP_SIZE.map((key) => String(Number(size[key])));
