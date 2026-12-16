@@ -11,6 +11,8 @@ import type { ReadModel } from "./babylon/modelLibrary";
 import { SIDE_COLOURS } from "./babylon/markers";
 import type { FighterFigure } from "./fighterFigure";
 import { figureOf } from "./fighterFigure";
+import { FrameRateMeter } from "./frameRate";
+import type { FrameRateReading } from "./frameRate";
 import type { ModelUrl } from "./modelCatalogue";
 import "../dom/styles.css";
 import "./skirmish.css";
@@ -65,6 +67,8 @@ export class SkirmishScreen implements SkirmishView {
   timeScale = 1;
   private readonly modelUrl: ModelUrl;
   private readonly figures = new Map<string, FighterFigure | null>();
+  private readonly frameRate: HTMLElement;
+  private readonly meter = new FrameRateMeter();
   private readonly held = new Set<string>();
   private skirmish: Skirmish | null = null;
   private stopListening: (() => void) | null = null;
@@ -81,7 +85,8 @@ export class SkirmishScreen implements SkirmishView {
       hint: el("div", { className: "skirmish-hint-slot" }),
       banner: el("div", { className: "skirmish-banner-slot" }),
     };
-    this.element = el("div", { className: "skirmish", attrs: { "data-state": "loading" } }, this.canvas, this.tags, this.slots.bar, this.slots.first, this.slots.second, this.slots.hint, this.slots.banner);
+    this.frameRate = el("div", { className: "frame-rate", attrs: { "data-testid": "frame-rate", title: "Frame rate" } });
+    this.element = el("div", { className: "skirmish", attrs: { "data-state": "loading" } }, this.canvas, this.tags, this.slots.bar, this.slots.first, this.slots.second, this.slots.hint, this.slots.banner, this.frameRate);
     root.append(this.element);
     this.engine = makeEngine(this.canvas);
     this.stage = new BattleStage(this.engine, read, modelUrl, looks);
@@ -119,6 +124,8 @@ export class SkirmishScreen implements SkirmishView {
 
   /** One frame: the battle moves on, the camera follows held keys, the board is drawn and the tags follow their fighters. */
   frame(seconds: number): void {
+    const reading = this.meter.tick(seconds);
+    if (reading) this.showFrameRate(reading);
     const skirmish = this.skirmish;
     if (!skirmish) return;
     for (const key of this.held) this.moveCamera(CAMERA_KEYS[key] ?? {}, seconds);
@@ -128,6 +135,10 @@ export class SkirmishScreen implements SkirmishView {
     this.stage.render();
     const state = this.stage.isReady ? "ready" : "loading";
     if (this.element.getAttribute("data-state") !== state) this.element.setAttribute("data-state", state);
+  }
+
+  private showFrameRate({ perSecond, frameMs }: FrameRateReading): void {
+    this.frameRate.replaceChildren(el("strong", {}, `${Math.round(perSecond)} FPS`), el("span", {}, `${frameMs.toFixed(1)} ms`));
   }
 
   private moveCamera({ right = 0, forward = 0, turn = 0, zoom = 0 }: CameraMove, seconds: number): void {

@@ -22,7 +22,7 @@ const ready = (page: Page) => expect(page.locator(".skirmish")).toHaveAttribute(
 const side = (page: Page, id: string) => page.locator(`[data-side="${id}"]`);
 const count = (page: Page, id: string) => page.getByTestId(`${id}-count`);
 
-test("the camp's top bar leads to the skirmish, which draws its board", async ({ page }) => {
+test("the camp's top bar leads to the skirmish, which draws its board and shows its frame rate", async ({ page }) => {
   await page.goto("/camp.html?seed=7");
   await page.getByRole("link", { name: "Skirmish" }).click();
   // Cloudflare serves battle.html at /battle.
@@ -30,6 +30,7 @@ test("the camp's top bar leads to the skirmish, which draws its board", async ({
   await ready(page);
   await expect(page.locator(".terrain-choice.chosen")).toHaveCount(1);
   await expect(count(page, "south")).toHaveText("No fighters yet");
+  await expect(page.getByTestId("frame-rate")).toContainText(/\d+ FPS/, DRAWN);
   await page.getByRole("link", { name: /Back to camp/ }).click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
 });

@@ -85,6 +85,14 @@ describe("the skirmish screen", () => {
     await untilReady();
   });
 
+  it("shows the frame rate once it has counted frames for a moment", () => {
+    const meter = root.querySelector('[data-testid="frame-rate"]') as HTMLElement;
+    screen.frame(0.1);
+    expect(meter.textContent).toBe("");
+    for (let frame = 0; frame < 5; frame++) screen.frame(0.1);
+    expect(meter.textContent).toContain("FPS");
+  });
+
   it("passes on what the player clicks in the panels", async () => {
     (panel("south").querySelector(".recruit-card") as HTMLButtonElement).click();
     expect(skirmish.state.fighters).toHaveLength(1);
