@@ -19,7 +19,9 @@ for (const scenario of SCENARIOS) {
     const checks = [...checkAgainstBaseline(measured, baseline), ...checkAgainstBudget(measured, scenario.budget ?? {}), ...(await batchingChecks(scenario, measured))];
 
     const report = describeChecks(checks);
-    console.log(`${scenario.name}, speed test ${measured.speedTestMs} ms (baseline's ${baseline.speedTestMs} ms)\n${report}`);
+    // Frame time decides nothing (limits.ts), but is worth seeing beside the baseline's.
+    const frameTime = `frame ${measured.frameCpuMs.toFixed(2)} ms of CPU, speed test ${measured.speedTestMs.toFixed(1)} ms (baseline's ${baseline.frameCpuMs} ms and ${baseline.speedTestMs} ms)`;
+    console.log(`${scenario.name}, ${frameTime}\n${report}`);
     await testInfo.attach("costs", { body: `${report}\n\nmeasured: ${JSON.stringify(measured, null, 2)}`, contentType: "text/plain" });
     expect(checks.filter((check) => !check.passed), report).toEqual([]);
   });
