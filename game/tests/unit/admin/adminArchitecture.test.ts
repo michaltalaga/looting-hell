@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 const ADMIN = resolve(dirname(fileURLToPath(import.meta.url)), "../../../admin");
 const EDITOR = join(ADMIN, "editor");
+const BLENDER = join(ADMIN, "blender");
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -25,6 +26,13 @@ const editorFiles = sourceFiles(EDITOR);
 describe("the content editor's architecture", () => {
   it.each(editorFiles.map((file) => [relative(ADMIN, file), file]))("%s knows no game: it imports only the editor's own files", (_name, file) => {
     for (const specifier of imports(file).filter((s) => s.startsWith("."))) expect(isInside(resolve(dirname(file), specifier), EDITOR), `${relative(ADMIN, file)} imports ${specifier}`).toBe(true);
+  });
+
+  it.each(sourceFiles(BLENDER).map((file) => [relative(ADMIN, file), file]))("%s runs Blender for any game: it imports only Node's modules and its own files", (_name, file) => {
+    for (const specifier of imports(file)) {
+      if (specifier.startsWith(".")) expect(isInside(resolve(dirname(file), specifier), BLENDER), `${relative(ADMIN, file)} imports ${specifier}`).toBe(true);
+      else expect(specifier, `${relative(ADMIN, file)} imports ${specifier}`).toMatch(/^node:/);
+    }
   });
 
   it("keeps the server's files out of the page", () => {
