@@ -11,7 +11,14 @@ const MAX_DIFF_PIXELS = 100;
 /** How long one performance scenario may take: loading, warming up and timing frames drawn on the CPU. */
 const PERF_TEST_TIMEOUT_MS = 300_000;
 const ON_CI = Boolean(process.env["CI"]);
-/** Browser options both projects share. */
+/**
+ * Specs that play a 3D battle drawn on the CPU. They load the machine so heavily that other tests beside them
+ * time out (CI has two cores), so they run after the others, one at a time.
+ */
+const HEAVY_3D_SPECS = ["**/battle.spec.ts", "**/physics.spec.ts"];
+/** Their screenshots are named for the browser, as the other projects' are, not for the project. */
+const SAME_BROWSER_SNAPSHOTS = "{snapshotDir}/{testFileDir}/{testFileName}-snapshots/{arg}-chromium{-snapshotSuffix}{ext}";
+/** Browser options every project shares. */
 const CHROMIUM = {
   ...devices["Desktop Chrome"],
   viewport: { width: 1280, height: 800 },
@@ -32,10 +39,11 @@ export default defineConfig({
     trace: "off",
   },
   projects: [
-    { name: "chromium", testDir: "tests/e2e", use: CHROMIUM },
+    { name: "chromium", testDir: "tests/e2e", testIgnore: HEAVY_3D_SPECS, use: CHROMIUM },
+    { name: "chromium-3d", testDir: "tests/e2e", testMatch: HEAVY_3D_SPECS, use: CHROMIUM, dependencies: ["chromium"], workers: 1, snapshotPathTemplate: SAME_BROWSER_SNAPSHOTS },
     // The performance check (docs/engineering/performance.md): after every other test and one page at a
     // time, so nothing else runs on the machine while it times frames.
-    { name: "perf", testDir: "tests/perf", use: CHROMIUM, dependencies: ["chromium"], workers: 1, timeout: PERF_TEST_TIMEOUT_MS },
+    { name: "perf", testDir: "tests/perf", use: CHROMIUM, dependencies: ["chromium", "chromium-3d"], workers: 1, timeout: PERF_TEST_TIMEOUT_MS },
   ],
   webServer: [
     // The app as Cloudflare runs it: wrangler builds it (if wrangler.jsonc has a build command) and serves
