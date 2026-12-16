@@ -1,6 +1,7 @@
 /**
  * Runs in the page: times a fixed piece of JavaScript, a game's kind of work (4×4 matrix products), so a frame's
- * time measured on one machine can be compared with a baseline measured on another. Returns the median run's ms.
+ * time measured on one machine can be compared with a baseline measured on another. Returns the fastest run's ms:
+ * other work on the machine only ever slows a run down.
  * Playwright sends this function to the page as text, so everything it uses is declared inside it.
  */
 export function speedTest(): number {
@@ -24,12 +25,14 @@ export function speedTest(): number {
     return performance.now() - start;
   };
   run(); // warms up the compiler
-  const times = Array.from({ length: RUNS }, run).sort((x, y) => x - y);
-  return times[Math.floor(RUNS / 2)] ?? 0;
+  return Math.min(...Array.from({ length: RUNS }, run));
 }
 
-/** Runs in the page: the bytes of every file it has loaded, the page itself included, as they are after unpacking. */
+/**
+ * Runs in the page: the bytes of every file it has loaded from its own site, the page itself included, as they are
+ * after unpacking. Files from elsewhere (web fonts) are left out: a cloud session can't reach them, CI can.
+ */
 export function bytesLoaded(): number {
   const entries = [...performance.getEntriesByType("navigation"), ...performance.getEntriesByType("resource")] as PerformanceResourceTiming[];
-  return entries.reduce((sum, entry) => sum + entry.decodedBodySize, 0);
+  return entries.filter((entry) => new URL(entry.name).origin === location.origin).reduce((sum, entry) => sum + entry.decodedBodySize, 0);
 }

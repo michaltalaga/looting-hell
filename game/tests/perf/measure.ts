@@ -4,10 +4,10 @@ import { installFrameProbe } from "./probe/frameProbe.ts";
 import { bytesLoaded, speedTest } from "./probe/pageCosts.ts";
 import type { PerfScenario } from "./scenario.ts";
 
-/** Frames left to run after the page is ready, before measuring: the first ones still compile shaders and fill caches. */
-const WARM_UP_FRAMES = 30;
-/** Frames whose median makes the typical frame. */
-const MEASURED_FRAMES = 60;
+/** Frames left to run after the page is ready, before measuring: the first ones may still compile shaders and fill caches. */
+const WARM_UP_FRAMES = 10;
+/** Frames whose median makes the typical frame. Drawn on the CPU, a big battle's frame takes most of a second. */
+const MEASURED_FRAMES = 40;
 /** How often to look whether enough frames have run: a timer, as polling on frames would add work to them. */
 const POLL_MS = 100;
 /** How long the frames may take: drawn on the CPU, as in CI, one frame can take a good part of a second. */
@@ -19,6 +19,8 @@ async function waitForFrames(page: Page, count: number): Promise<void> {
 
 /** Opens the scenario's page with the probe in it and measures what a typical frame, and loading, costs. */
 export async function measure(page: Page, scenario: PerfScenario): Promise<Measurement> {
+  // On a blank page, before the scenario's drawing (on the CPU, in CI) keeps the machine busy.
+  const speedTestMs = await page.evaluate(speedTest);
   await page.addInitScript(installFrameProbe);
   await scenario.open(page);
   await waitForFrames(page, WARM_UP_FRAMES);
@@ -26,5 +28,5 @@ export async function measure(page: Page, scenario: PerfScenario): Promise<Measu
   await waitForFrames(page, MEASURED_FRAMES);
   const frames = await page.evaluate(() => window.frameProbe?.frames().slice(0) ?? []);
   const shaderPrograms = await page.evaluate(() => window.frameProbe?.shaderPrograms() ?? 0);
-  return summarize({ frames, shaderPrograms, bytesLoaded: await page.evaluate(bytesLoaded), speedTestMs: await page.evaluate(speedTest) });
+  return summarize({ frames, shaderPrograms, bytesLoaded: await page.evaluate(bytesLoaded), speedTestMs });
 }
