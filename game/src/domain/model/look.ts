@@ -14,3 +14,22 @@ export interface FighterLook {
   /** The colour of each layer of clothing worn, or null where it isn't worn. */
   readonly clothes: Readonly<Record<string, string | null>>;
 }
+
+export interface Axes {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
+/** How a part sits at its socket: turned (degrees about the socket's own axes), then moved (metres along them). */
+export interface PartFit {
+  readonly turn: Axes;
+  readonly offset: Axes;
+}
+
+/** A part a look can name: its model hangs at a socket, placed by its fit. Content, edited in the content editor. */
+export interface PartDefinition {
+  readonly id: string;
+  readonly name: string;
+  readonly fit: PartFit;
+}

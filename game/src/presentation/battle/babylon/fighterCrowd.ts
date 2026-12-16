@@ -1,6 +1,7 @@
-import { Color3, Matrix, Vector3 } from "@babylonjs/core";
+import { Color3, Matrix, Quaternion, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, Mesh, Scene, TransformNode } from "@babylonjs/core";
 import type { Activity, BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
+import type { PartFit } from "../../../domain/model/look";
 import type { FighterFigure } from "../fighterFigure";
 import type { BakedBody, SharedMesh } from "./bakedBody";
 import { BAKE_FPS, bakeBody, offsetToStart, sharedMesh, shownRow, UNTINTED } from "./bakedBody";
@@ -62,6 +63,7 @@ export class FighterCrowd {
   private readonly shown = new Map<BattleFighterId, Shown>();
   private readonly hidden = new Set<BattleFighterId>();
   private readonly scratch = { place: new Matrix(), socket: new Matrix(), product: new Matrix() };
+  private readonly fits = new WeakMap<PartFit, Matrix>();
   private lastTime = 0;
 
   constructor(scene: Scene, library: ModelLibrary) {
@@ -141,11 +143,13 @@ export class FighterCrowd {
       if (!figure.show.includes(part.name)) continue;
       this.batch(part.mesh, true).add(part.world.multiply(place).multiply(part.worldInverse), colourOf(figure, part.name), setting);
     }
-    for (const { model, bone } of figure.held) {
+    for (const { model, bone, fit } of figure.held) {
       const held = this.heldModel(model);
       const socket = body.sockets.get(bone);
       if (!held || !socket) continue;
       Matrix.FromArrayToRef(socket, shown.row * FLOATS_PER_MATRIX, this.scratch.socket);
+      // The part's fit, in the socket's own axes, comes between the part and the socket.
+      if (fit) this.fitMatrix(fit).multiplyToRef(this.scratch.socket, this.scratch.socket);
       for (const mesh of held.meshes) {
         mesh.local.multiplyToRef(this.scratch.socket, this.scratch.product);
         this.scratch.product.multiplyToRef(place, this.scratch.product);
@@ -172,6 +176,17 @@ export class FighterCrowd {
     }
     if (fighter.facing.x !== 0 || fighter.facing.z !== 0) shown.turn = turnedToward(shown.turn, facing, TURN_SPEED * elapsed);
     return shown;
+  }
+
+  /** A fit as a matrix: turned about the socket's axes, then moved along them. Made once per fit. */
+  private fitMatrix(fit: PartFit): Matrix {
+    let matrix = this.fits.get(fit);
+    if (!matrix) {
+      const turn = Quaternion.FromEulerAngles(toRadians(fit.turn.x), toRadians(fit.turn.y), toRadians(fit.turn.z));
+      matrix = Matrix.Compose(Vector3.One(), turn, new Vector3(fit.offset.x, fit.offset.y, fit.offset.z));
+      this.fits.set(fit, matrix);
+    }
+    return matrix;
   }
 
   private batch(mesh: Mesh, animated: boolean): InstanceBatch {
@@ -220,6 +235,8 @@ export class FighterCrowd {
     return found && !(found instanceof Promise) ? found : null;
   }
 }
+
+const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 
 /** A fighter's turn and move, into the matrix given. */
 function placementOf(turn: number, x: number, z: number, result: Matrix): Matrix {

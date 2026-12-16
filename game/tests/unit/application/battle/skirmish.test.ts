@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BattleSessionEvent } from "../../../../src/application/battle/battleSession";
 import { Skirmish } from "../../../../src/application/battle/skirmish";
+import type { SkirmishContent } from "../../../../src/application/battle/skirmish";
 import type { SkirmishViewModel } from "../../../../src/application/battle/skirmishModel";
 import { describeBattleRefusal } from "../../../../src/application/battle/skirmishModel";
 import { STEP_SECONDS } from "../../../../src/application/battle/fixedStep";
@@ -52,7 +53,7 @@ function realSkirmish(seed = 3) {
 function skirmishOn(board: Board = boardOf({ obstacles: [{ area: { x0: 0, z0: 9, x1: 20, z1: 11 }, height: 2, cover: "heavy", blocksMovement: true }] })) {
   const view = new RecordingView();
   const skirmish = new Skirmish({
-    content: { terrains: [terrainOf()], props: [propOf("crate")], warbandTypes: LOOTING_HELL.warbandTypes, stats: STANDARD_STATS },
+    content: { terrains: [terrainOf()], props: [propOf("crate")], warbandTypes: LOOTING_HELL.warbandTypes, stats: STANDARD_STATS, parts: [] },
     generator: { generate: () => board },
     spaceFor: (made) => new FreeSpace(made),
     flow: new RealTimeFlow([chase, walk, strike, declareWinner]),
@@ -85,6 +86,7 @@ describe("a skirmish", () => {
     ]);
     expect(skirmish.state.fighters).toEqual([]);
     expect(skirmish.props).toBe(LOOTING_HELL.battlefield?.props);
+    expect(skirmish.parts).toBe(LOOTING_HELL.parts);
     expect(skirmish.sideIndex("north")).toBe(1);
   });
 
@@ -243,10 +245,10 @@ describe("a skirmish", () => {
   });
 });
 
-function skirmishOnContent(content: Partial<ConstructorParameters<typeof Skirmish>[0]["content"]>) {
+function skirmishOnContent(content: Partial<Omit<SkirmishContent, "parts">>) {
   const view = new RecordingView();
   const skirmish = new Skirmish({
-    content: { terrains: [terrainOf()], props: [], warbandTypes: LOOTING_HELL.warbandTypes, stats: STANDARD_STATS, ...content },
+    content: { terrains: [terrainOf()], props: [], warbandTypes: LOOTING_HELL.warbandTypes, stats: STANDARD_STATS, parts: [], ...content },
     generator: { generate: () => boardOf() },
     spaceFor: (made) => new FreeSpace(made),
     flow: new RealTimeFlow([]),

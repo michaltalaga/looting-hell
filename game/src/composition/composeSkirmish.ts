@@ -49,7 +49,7 @@ export function composeSkirmish(host: SkirmishHost): Skirmish {
   const problems = battlefieldProblems(battlefield, new Set(Object.keys(LAYOUTS)), new Set(Object.keys(PLACEMENTS)));
   if (problems.length > 0) throw new Error(`Theme "${theme.id}" has a broken battlefield:\n${problems.join("\n")}`);
   return new Skirmish({
-    content: { ...battlefield, warbandTypes: theme.warbandTypes, stats: standardRuleset().stats },
+    content: { ...battlefield, warbandTypes: theme.warbandTypes, stats: standardRuleset().stats, parts: theme.parts ?? [] },
     generator: new LayoutBoardGenerator(LAYOUTS, PLACEMENTS),
     spaceFor: (board) => new FreeSpace(board),
     flow: new RealTimeFlow(REAL_TIME_STEPS),

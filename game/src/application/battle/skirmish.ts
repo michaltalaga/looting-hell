@@ -7,7 +7,7 @@ import type { BoardGenerator } from "../../domain/battle/ports/boardMaking";
 import type { SideController } from "../../domain/battle/ports/sideController";
 import type { Point } from "../../domain/battle/point";
 import type { BattlefieldContent, PropDefinition, TerrainType } from "../../domain/model/battlefield";
-import type { FighterLook } from "../../domain/model/look";
+import type { FighterLook, PartDefinition } from "../../domain/model/look";
 import type { StatDefinition } from "../../domain/model/stats";
 import type { RecruitType, WarbandType } from "../../domain/model/warband";
 import type { EventBus, Unsubscribe } from "../../domain/ports/eventBus";
@@ -33,6 +33,8 @@ export interface SkirmishContent extends BattlefieldContent {
   readonly warbandTypes: readonly WarbandType[];
   /** The ruleset's stats, which the fighter cards show. */
   readonly stats: readonly StatDefinition[];
+  /** The parts fighters' looks name. */
+  readonly parts: readonly PartDefinition[];
 }
 
 /** What a skirmish is made from: content, the providers a battle runs on, and who plays the computer. */
@@ -96,6 +98,10 @@ export class Skirmish {
 
   get props(): readonly PropDefinition[] {
     return this.deps.content.props;
+  }
+
+  get parts(): readonly PartDefinition[] {
+    return this.deps.content.parts;
   }
 
   /** How a fighter on the board looks: its kind's look in its side's warband. */

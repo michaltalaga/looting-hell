@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
-import type { FighterLook } from "../../../../src/domain/model/look";
+import type { FighterLook, PartFit } from "../../../../src/domain/model/look";
 import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
 import type { ModelCollection, ModelFiles } from "../../../../src/presentation/battle/modelCatalogue";
 import { modelCatalogue, modelPath } from "../../../../src/presentation/battle/modelCatalogue";
 
 const LOOK: FighterLook = { body: "man", skin: "#c08060", head: null, hat: "hood", rightHand: "club", leftHand: "lantern", back: null, clothes: { shirt: "#aa0000", trousers: null } };
+
+const TILTED: PartFit = { turn: { x: 0, y: 90, z: 0 }, offset: { x: 0, y: 0.1, z: 0 } };
+const fitOf = (partId: string) => (partId === "club" ? TILTED : null);
 
 const files = (made: Partial<Record<ModelCollection, string[]>>): ModelFiles => ({
   made: (collection) => Promise.resolve(new Set(made[collection] ?? [])),
@@ -23,7 +26,7 @@ describe("the model catalogue", () => {
 
 describe("a fighter's figure", () => {
   it("shows its body with its own head, the clothes worn in their colours, and its skin", async () => {
-    const figure = figureOf(LOOK, await modelCatalogue(files({ bodies: ["man"], parts: ["hood", "club"] })))!;
+    const figure = figureOf(LOOK, await modelCatalogue(files({ bodies: ["man"], parts: ["hood", "club"] })), fitOf)!;
     expect(figure.body).toBe(modelPath("bodies", "man"));
     expect(new Set(figure.show)).toEqual(new Set(["body", "shirt", "head", "eyes"]));
     expect(figure.tints).toMatchObject({ body: LOOK.skin, head: LOOK.skin, shirt: "#aa0000" });
@@ -31,24 +34,25 @@ describe("a fighter's figure", () => {
   });
 
   it("hangs each part that has a model at its slot's bone, leaving out parts not yet made", async () => {
-    const figure = figureOf(LOOK, await modelCatalogue(files({ bodies: ["man"], parts: ["hood", "club"] })))!;
+    const figure = figureOf(LOOK, await modelCatalogue(files({ bodies: ["man"], parts: ["hood", "club"] })), fitOf)!;
     expect(figure.held).toHaveLength(2);
     expect(new Set(figure.held.map((held) => held.bone)).size).toBe(2);
     expect(figure.held.map((held) => held.model)).toEqual([modelPath("parts", "hood"), modelPath("parts", "club")]);
+    expect(figure.held.map((held) => held.fit)).toEqual([null, TILTED]);
   });
 
   it("shows a stump instead of the head when the head is replaced or missing", async () => {
     const modelUrl = await modelCatalogue(files({ bodies: ["man"], parts: ["skull"] }));
-    const headless = figureOf({ ...LOOK, head: "headless" }, modelUrl)!;
+    const headless = figureOf({ ...LOOK, head: "headless" }, modelUrl, fitOf)!;
     expect(headless.show).toContain("stump");
     expect(headless.show).not.toContain("head");
     expect(headless.held).toEqual([]);
-    const skull = figureOf({ ...LOOK, head: "skull" }, modelUrl)!;
+    const skull = figureOf({ ...LOOK, head: "skull" }, modelUrl, fitOf)!;
     expect(skull.held).toHaveLength(1);
     expect(skull.show).not.toContain("eyes");
   });
 
   it("has no figure while its body has no model", async () => {
-    expect(figureOf(LOOK, await modelCatalogue(files({})))).toBeNull();
+    expect(figureOf(LOOK, await modelCatalogue(files({})), fitOf)).toBeNull();
   });
 });

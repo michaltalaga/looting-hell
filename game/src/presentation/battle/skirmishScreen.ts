@@ -112,7 +112,7 @@ export class SkirmishScreen implements SkirmishView {
     const key = `${skirmish.state.sides.find((side) => side.id === fighter.sideId)?.warbandTypeId}/${fighter.recruitId}`;
     if (!this.figures.has(key)) {
       const look = skirmish.lookOf(fighter);
-      this.figures.set(key, look ? figureOf(look, this.modelUrl) : null);
+      this.figures.set(key, look ? figureOf(look, this.modelUrl, (partId) => skirmish.parts.find((part) => part.id === partId)?.fit ?? null) : null);
     }
     return this.figures.get(key) ?? null;
   }

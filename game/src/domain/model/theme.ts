@@ -2,6 +2,7 @@ import type { AbilityDefinition } from "./abilities";
 import type { BattlefieldContent } from "./battlefield";
 import type { EquipmentDefinition } from "./equipment";
 import type { HomeDefinition } from "./home";
+import type { PartDefinition } from "./look";
 import type { LootDefinition } from "./loot";
 import type { WarbandType } from "./warband";
 
@@ -35,4 +36,6 @@ export interface Theme {
   readonly rivals: readonly string[];
   /** The props and terrain types its battlefields are made from. */
   readonly battlefield?: BattlefieldContent;
+  /** The parts its fighters' looks hold, wear and carry. */
+  readonly parts?: readonly PartDefinition[];
 }

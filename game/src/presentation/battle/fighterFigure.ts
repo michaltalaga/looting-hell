@@ -1,4 +1,4 @@
-import type { FighterLook } from "../../domain/model/look";
+import type { FighterLook, PartFit } from "../../domain/model/look";
 import type { ModelUrl } from "./modelCatalogue";
 
 /** A head part's place in a look for a fighter with no head at all. */
@@ -14,10 +14,11 @@ const SLOT_BONES = [
 /** The body's meshes coloured with its skin. */
 const SKIN_MESHES = ["body", "head", "stump"];
 
-/** A part's model held at a bone of the body. */
+/** A part's model held at a bone of the body, placed there by its fit (none: as the model is). */
 export interface HeldPart {
   readonly model: string;
   readonly bone: string;
+  readonly fit: PartFit | null;
 }
 
 /** What is drawn for a fighter: its body's model, which of its meshes show and in what colours, and the parts it holds. */
@@ -29,7 +30,7 @@ export interface FighterFigure {
 }
 
 /** A look as models: null while its body has no model yet. Parts without a model are left out. */
-export function figureOf(look: FighterLook, modelUrl: ModelUrl): FighterFigure | null {
+export function figureOf(look: FighterLook, modelUrl: ModelUrl, fitOf: (partId: string) => PartFit | null): FighterFigure | null {
   const body = modelUrl("bodies", look.body);
   if (!body) return null;
   const worn = Object.entries(look.clothes).filter((entry): entry is [string, string] => typeof entry[1] === "string");
@@ -37,7 +38,7 @@ export function figureOf(look: FighterLook, modelUrl: ModelUrl): FighterFigure |
   const held = SLOT_BONES.flatMap(([slot, bone]): HeldPart[] => {
     const partId = look[slot];
     const model = partId && partId !== HEADLESS ? modelUrl("parts", partId) : null;
-    return model ? [{ model, bone }] : [];
+    return model && partId ? [{ model, bone, fit: fitOf(partId) }] : [];
   });
   return {
     body,

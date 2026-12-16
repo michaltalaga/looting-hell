@@ -33,9 +33,11 @@ const FILES: Record<string, Uint8Array> = {
 const MADE = new Set(Object.keys(FILES));
 const modelUrl: ModelUrl = (collection, id) => (MADE.has(modelPath(collection, id)) ? modelPath(collection, id) : null);
 const LOOK: FighterLook = { body: "man", skin: "#c08060", head: null, hat: null, rightHand: "club", leftHand: null, back: null, clothes: {} };
-const FIGURE = figureOf(LOOK, modelUrl) as FighterFigure;
+const FIGURE = figureOf(LOOK, modelUrl, () => null) as FighterFigure;
 /** The tiny figure holds its club at the one socket it has. */
-const HOLDING: FighterFigure = { ...FIGURE, held: [{ model: modelPath("parts", "club"), bone: "socket_hand_r" }, { model: modelPath("parts", "club"), bone: "socket_none" }] };
+const HOLDING: FighterFigure = { ...FIGURE, held: [{ model: modelPath("parts", "club"), bone: "socket_hand_r", fit: null }, { model: modelPath("parts", "club"), bone: "socket_none", fit: null }] };
+/** The club raised half a metre along the socket's own up. */
+const RAISED: FighterFigure = { ...FIGURE, held: [{ model: modelPath("parts", "club"), bone: "socket_hand_r", fit: { turn: { x: 0, y: 0, z: 0 }, offset: { x: 0, y: 0.5, z: 0 } } }] };
 
 let engine: NullEngine;
 let reads: string[];
@@ -216,10 +218,14 @@ describe("the fighter crowd", () => {
     expect(crowd.casters.length).toBeGreaterThan(0);
   });
 
-  it("hangs held parts at the bones the body has, and only there", async () => {
+  it("hangs held parts at the bones the body has, and only there, placed by their fit", async () => {
     const { scene, crowd } = await crowdWith([fighterOf("a", "south")], HOLDING);
     crowd.draw([fighterOf("a", "south")], () => HOLDING, 0.2);
     expect(drawnCount(scene, "held blade")).toBe(1);
+    const raised = await crowdWith([fighterOf("a", "south")], RAISED);
+    raised.crowd.draw([fighterOf("a", "south")], () => RAISED, 0.2);
+    const bladeOf = (where: Scene) => (where.meshes.find((mesh) => mesh.name.includes("held blade")) as Mesh).thinInstanceGetWorldMatrices()[0]!.getTranslation();
+    expect(Vector3.Distance(bladeOf(scene), bladeOf(raised.scene))).toBeCloseTo(0.5);
   });
 
   it("leaves out hidden fighters, those with no figure, and those whose body can't be read", async () => {

@@ -1,9 +1,5 @@
 import type { BattlefieldContent, PropDefinition, TerrainType } from "../../domain/model/battlefield";
-
-/** Every record of a content folder, one JSON file each, in the order of their names. */
-function records<T extends { readonly name: string }>(files: Record<string, T>): readonly T[] {
-  return Object.values(files).sort((a, b) => a.name.localeCompare(b.name));
-}
+import { records } from "./contentRecords";
 
 /** Looting Hell's props and terrain types: data, edited in the content editor. */
 export const BATTLEFIELD: BattlefieldContent = {
