@@ -2,7 +2,7 @@ import { Color4, ParticleSystem, Vector3 } from "@babylonjs/core";
 import type { BaseTexture, Scene } from "@babylonjs/core";
 import type { Spot } from "./blastPlan.ts";
 
-/** One blast's fire and smoke: a single burst of particles that clears itself away. */
+/** One blast's fire and smoke: a single burst of particles that clears itself away, keeping the texture it shares. */
 const PARTICLES = 260;
 const BURST_RADIUS = 0.6;
 const SHORTEST_LIFE = 0.25;
@@ -48,7 +48,8 @@ export class BlastFlashes {
     burst.colorDead = SMOKE;
     burst.blendMode = ParticleSystem.BLENDMODE_STANDARD;
     burst.targetStopDuration = LASTS;
-    burst.disposeOnStop = true;
+    // Babylon's own disposeOnStop would dispose the texture every burst shares, and the bursts after it would show nothing.
+    burst.onAnimationEnd = () => this.scene.onAfterRenderObservable.addOnce(() => burst.dispose(false));
     burst.start();
     return burst;
   }
