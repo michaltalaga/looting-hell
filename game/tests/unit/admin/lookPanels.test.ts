@@ -141,3 +141,26 @@ describe("a body and a part on their own", () => {
     expect(reads).toEqual(["/bodies/crone.glb", "/parts/ladle.glb"]);
   });
 });
+
+describe("a prop", () => {
+  it("stands beside a man for scale once his body is made, and says to generate it before", async () => {
+    const view = new FakeView("props", "hut");
+    view.records.set("props", [{ id: "hut", name: "Hut" }]);
+    mounted(view);
+    expect(notes()).toHaveLength(1);
+    stop!();
+    host.remove();
+    view.made.add("props/hut");
+    mounted(view);
+    await shown();
+    expect(notes()).toEqual([]);
+    expect(stage().getAttribute("data-figures")).toBe("1");
+    stop!();
+    host.remove();
+    view.made.add("bodies/man");
+    mounted(view);
+    await shown();
+    expect(stage().getAttribute("data-figures")).toBe("2");
+    expect(reads).toEqual(["/props/hut.glb", "/props/hut.glb", "/bodies/man.glb"]);
+  });
+});

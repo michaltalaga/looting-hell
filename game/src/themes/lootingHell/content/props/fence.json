@@ -1,0 +1,14 @@
+{
+  "id": "fence",
+  "name": "Fence",
+  "kind": "wall",
+  "shape": "fence",
+  "size": {
+    "width": 3,
+    "depth": 0.2,
+    "height": 1.1
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

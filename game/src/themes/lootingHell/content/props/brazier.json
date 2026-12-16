@@ -1,0 +1,14 @@
+{
+  "id": "brazier",
+  "name": "Brazier",
+  "kind": "light",
+  "shape": "brazier",
+  "size": {
+    "width": 0.7,
+    "depth": 0.7,
+    "height": 1.1
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": "#ff5a1f"
+}

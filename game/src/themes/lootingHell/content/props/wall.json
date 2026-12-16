@@ -1,0 +1,14 @@
+{
+  "id": "wall",
+  "name": "Wall",
+  "kind": "wall",
+  "shape": "wall",
+  "size": {
+    "width": 4,
+    "depth": 0.5,
+    "height": 2
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

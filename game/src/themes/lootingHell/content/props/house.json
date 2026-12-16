@@ -1,0 +1,14 @@
+{
+  "id": "house",
+  "name": "House",
+  "kind": "building",
+  "shape": "house",
+  "size": {
+    "width": 6,
+    "depth": 5,
+    "height": 6
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

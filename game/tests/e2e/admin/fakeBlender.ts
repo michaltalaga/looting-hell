@@ -9,7 +9,7 @@ import { MODELS_FOLDER } from "../../../admin/lootingHell/looks/makers.ts";
  * test of the Generate button runs in a second, anywhere.
  */
 const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const COPIED = { "build_body.py": join("bodies", "man.glb"), "make_part.py": join("parts", "sword.glb") } as const;
+const COPIED = { "build_body.py": join("bodies", "man.glb"), "make_part.py": join("parts", "sword.glb"), "make_prop.py": join("props", "barrel.glb") } as const;
 
 const [script = "", ...args] = process.argv.slice(2);
 const copied = COPIED[basename(script) as keyof typeof COPIED];

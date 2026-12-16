@@ -1,0 +1,14 @@
+{
+  "id": "cliff",
+  "name": "Cliff",
+  "kind": "rock",
+  "shape": "cliff",
+  "size": {
+    "width": 6,
+    "depth": 3,
+    "height": 5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

@@ -1,0 +1,14 @@
+{
+  "id": "table",
+  "name": "Table",
+  "kind": "furniture",
+  "shape": "table",
+  "size": {
+    "width": 1.6,
+    "depth": 0.9,
+    "height": 0.8
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

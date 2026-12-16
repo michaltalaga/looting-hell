@@ -1,0 +1,14 @@
+{
+  "id": "rock",
+  "name": "Rock",
+  "kind": "rock",
+  "shape": "rock",
+  "size": {
+    "width": 1.5,
+    "depth": 1.2,
+    "height": 1
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

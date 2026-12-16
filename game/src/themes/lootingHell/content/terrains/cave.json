@@ -1,0 +1,49 @@
+{
+  "id": "cave",
+  "name": "Cave",
+  "layout": "cave",
+  "size": {
+    "width": 24,
+    "depth": 24
+  },
+  "ground": "#2b2522",
+  "mood": {
+    "sky": "#0b0908",
+    "fog": "#1a1210",
+    "darkness": 80
+  },
+  "props": [
+    {
+      "prop": "cliff",
+      "count": {
+        "min": 8,
+        "max": 12
+      },
+      "place": "edges"
+    },
+    {
+      "prop": "stalagmite",
+      "count": {
+        "min": 6,
+        "max": 10
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "rock",
+      "count": {
+        "min": 4,
+        "max": 8
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "brazier",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "clusters"
+    }
+  ]
+}

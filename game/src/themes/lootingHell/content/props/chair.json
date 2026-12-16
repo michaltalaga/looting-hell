@@ -1,0 +1,14 @@
+{
+  "id": "chair",
+  "name": "Chair",
+  "kind": "furniture",
+  "shape": "chair",
+  "size": {
+    "width": 0.5,
+    "depth": 0.5,
+    "height": 0.95
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null
+}

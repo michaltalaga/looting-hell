@@ -1,0 +1,73 @@
+{
+  "id": "street",
+  "name": "Street with houses",
+  "layout": "street",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "ground": "#3e3833",
+  "mood": {
+    "sky": "#2a1a1a",
+    "fog": "#4a2a22",
+    "darkness": 50
+  },
+  "props": [
+    {
+      "prop": "house",
+      "count": {
+        "min": 4,
+        "max": 6
+      },
+      "place": "rows"
+    },
+    {
+      "prop": "tall-house",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "rows"
+    },
+    {
+      "prop": "lamp-post",
+      "count": {
+        "min": 4,
+        "max": 6
+      },
+      "place": "rows"
+    },
+    {
+      "prop": "barrel",
+      "count": {
+        "min": 3,
+        "max": 6
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "crate",
+      "count": {
+        "min": 2,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "table",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "chair",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "clusters"
+    }
+  ]
+}

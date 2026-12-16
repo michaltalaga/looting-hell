@@ -1,0 +1,14 @@
+{
+  "id": "crate",
+  "name": "Crate",
+  "kind": "furniture",
+  "shape": "crate",
+  "size": {
+    "width": 0.8,
+    "depth": 0.8,
+    "height": 0.8
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

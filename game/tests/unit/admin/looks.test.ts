@@ -145,7 +145,7 @@ describe("Looting Hell's makers", () => {
   afterEach(() => rm(folder, { recursive: true, force: true }));
 
   it("put the models in the game's models folder", () => {
-    for (const collection of ["bodies", "parts"]) expect(maker(collection).folder).toBe(join(folder, "game", MODELS_FOLDER, collection));
+    for (const collection of ["bodies", "parts", "props"]) expect(maker(collection).folder).toBe(join(folder, "game", MODELS_FOLDER, collection));
   });
 
   it("make a body from its spec, handed to the script in a file that is gone afterwards", async () => {
@@ -167,6 +167,15 @@ describe("Looting Hell's makers", () => {
     await maker("parts").make({ shape: "halberd" }, out, () => {});
     expect(blender.runs[0]!.args).toEqual(["halberd", out]);
     await expect(maker("parts").make({}, out, () => {})).rejects.toThrow();
+    expect(blender.runs).toHaveLength(1);
+  });
+
+  it("make a prop from its shape at its size, and refuse one without either", async () => {
+    const out = join(folder, "hut.glb");
+    await maker("props").make({ shape: "house", size: { width: 6, depth: 5, height: 6.5 } }, out, () => {});
+    expect(blender.runs[0]!.args).toEqual(["house", "6", "5", "6.5", out]);
+    await expect(maker("props").make({ shape: "house", size: null }, out, () => {})).rejects.toThrow();
+    await expect(maker("props").make({ size: { width: 1, depth: 1, height: 1 } }, out, () => {})).rejects.toThrow();
     expect(blender.runs).toHaveLength(1);
   });
 });

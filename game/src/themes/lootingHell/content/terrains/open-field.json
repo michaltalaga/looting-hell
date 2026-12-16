@@ -1,0 +1,49 @@
+{
+  "id": "open-field",
+  "name": "Open field",
+  "layout": "open",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "ground": "#4b3f2f",
+  "mood": {
+    "sky": "#3a1f1a",
+    "fog": "#5a2e22",
+    "darkness": 30
+  },
+  "props": [
+    {
+      "prop": "dead-tree",
+      "count": {
+        "min": 4,
+        "max": 7
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "rock",
+      "count": {
+        "min": 3,
+        "max": 6
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "fence",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "barrel",
+      "count": {
+        "min": 1,
+        "max": 3
+      },
+      "place": "clusters"
+    }
+  ]
+}

@@ -42,13 +42,24 @@ const part: Describe = (record, modelUrl) => {
   return model ? { figures: [{ model }], notes: [] } : { figures: [], notes: ["No model yet: generate it."] };
 };
 
+/** The body that stands beside a prop to show its size. */
+const SCALE_BODY = "man";
+
+/** A prop, with a man beside it for scale once his body is made. */
+const prop: Describe = (record, modelUrl) => {
+  const model = modelUrl("props", textOf(record["id"]));
+  if (!model) return { figures: [], notes: ["No model yet: generate it."] };
+  const man = lookFigure({ ...BLANK_LOOK, body: SCALE_BODY }, "", modelUrl);
+  return { figures: "missing" in man ? [{ model }] : [{ model }, { ...man, label: undefined }], notes: [] };
+};
+
 /**
- * Looting Hell's 3D panels: a warband's fighter types side by side, a body, a part. Each draws its
- * record as it is being edited, with the models made so far.
+ * Looting Hell's 3D panels: a warband's fighter types side by side, a body, a part, a prop. Each draws
+ * its record as it is being edited, with the models made so far.
  */
 export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader): readonly RecordPanel[] {
   const panel = (collection: string, describe: Describe): RecordPanel => ({ collection, mount: (host, view) => mountStage(host, view, describe, makeEngine, load) });
-  return [panel("warbands", lineup), panel("bodies", body), panel("parts", part)];
+  return [panel("warbands", lineup), panel("bodies", body), panel("parts", part), panel("props", prop)];
 }
 
 function mountStage(host: HTMLElement, view: PanelView, describe: Describe, makeEngine: EngineFactory, load: ModelLoader): () => void {

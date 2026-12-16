@@ -1,0 +1,14 @@
+{
+  "id": "dead-tree",
+  "name": "Dead tree",
+  "kind": "tree",
+  "shape": "dead_tree",
+  "size": {
+    "width": 3,
+    "depth": 3,
+    "height": 5
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

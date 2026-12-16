@@ -50,7 +50,7 @@ export const BLANK_LOOK: JsonObject = {
 };
 
 /** Where a made model can be read, or null when it hasn't been made. */
-export type ModelUrl = (collection: "bodies" | "parts", id: string) => string | null;
+export type ModelUrl = (collection: "bodies" | "parts" | "props", id: string) => string | null;
 
 /** A look as the stage shows it, or why it can't be shown yet. */
 export function lookFigure(look: Json | undefined, label: string, modelUrl: ModelUrl): Figure | { readonly missing: string } {

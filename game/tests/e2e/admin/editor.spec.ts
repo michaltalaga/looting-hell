@@ -176,3 +176,47 @@ test("a new body is added, its model generated, and it is saved", async ({ page 
   expect(await savedContent("bodies/giant.json")).toMatchObject({ id: "giant", height: 90 });
   expect((await madeFrom("bodies"))["giant"]).toMatchObject({ name: "giant", macros: { height: 0.9 } });
 });
+
+test("a new prop is given its shape and size, its model generated and shown beside a man, and saved", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Name of the new prop").fill("Gallows");
+  await page.getByRole("button", { name: "Add the new prop" }).click();
+  await expect(page.getByRole("heading", { name: "Gallows", level: 2 })).toBeVisible();
+  await expect(modelState(page)).toHaveAttribute("data-state", "cannot");
+  await page.getByRole("combobox", { name: "Shape", exact: true }).selectOption({ label: "Lamp post" });
+  await page.getByLabel("Width", { exact: true }).fill("1.25");
+  await page.getByLabel("Height", { exact: true }).fill("4");
+  await page.getByRole("button", { name: "Generate 3D model" }).click();
+  await expect(modelState(page)).toHaveAttribute("data-state", "current", DRAWN);
+  await expect(stage(page)).toHaveAttribute("data-figures", "2", DRAWN);
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("prop-page.png", withoutStage(page));
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(unsaved(page)).toHaveText("All saved");
+  const size = { width: 1.25, depth: 1, height: 4 };
+  expect(await savedContent("props/gallows.json")).toMatchObject({ id: "gallows", shape: "lamp_post", size });
+  expect((await madeFrom("props"))["gallows"]).toEqual({ shape: "lamp_post", size });
+});
+
+test("a terrain type gets a new prop rule, checked before it is saved", async ({ page }) => {
+  await page.goto("/#record/terrains/cave");
+  await expect(page.getByRole("heading", { name: "Cave", level: 2 })).toBeVisible();
+  const rules = page.locator(".item");
+  const before = await rules.count();
+  await page.getByLabel("Name of the new prop rule").fill("Barrel");
+  await page.getByRole("button", { name: "Add the new prop rule" }).click();
+  const rule = rules.nth(before);
+  await rule.getByLabel("At least", { exact: true }).fill("5");
+  await expect(page.getByTestId("problems")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await rule.getByLabel("At most", { exact: true }).fill("6");
+  await rule.getByRole("combobox", { name: "Where", exact: true }).selectOption({ label: "In rows" });
+  await expect(page.getByTestId("problems")).toBeHidden();
+  // A focused number box shows spin buttons, which each browser version draws its own way.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("terrain-page.png", TEXT_PAGE);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(unsaved(page)).toHaveText("All saved");
+  expect(((await savedContent("terrains/cave.json")) as { props: unknown[] }).props.at(-1)).toEqual({ prop: "barrel", count: { min: 5, max: 6 }, place: "rows" });
+});

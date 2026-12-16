@@ -6,6 +6,8 @@ import type { Collection, Comparison, ContentCheck, ContentSnapshot, EditorConte
 import { BODIES } from "./looks/bodies.ts";
 import { BLANK_LOOK, LOOK, lookProblems } from "./looks/look.ts";
 import { PARTS } from "./looks/parts.ts";
+import { PROPS } from "./terrain/props.ts";
+import { TERRAINS, TERRAINS_CHECK } from "./terrain/terrains.ts";
 
 /** Generous limits for placeholder numbers: the real ones come with the rules. */
 const MAX_COST = 1000;
@@ -110,14 +112,15 @@ const LOOKS_CHECK: ContentCheck = {
 
 /**
  * What Looting Hell lets the editor change: its warbands, equipment and abilities, checked by the
- * game's own theme check, and the bodies and parts its fighters look like, drawn in the panels given.
+ * game's own theme check; the bodies and parts its fighters look like; and the props and terrain types
+ * its battlefields are generated from. The panels given draw them.
  */
 export function lootingHellContent(stats: readonly StatDefinition[], themeCheck: ContentCheck, panels: readonly RecordPanel[] = []): EditorContent {
   return {
     title: "Looting Hell · content",
-    collections: [warbands(stats), EQUIPMENT, ABILITY_TEXTS, BODIES, PARTS],
+    collections: [warbands(stats), EQUIPMENT, ABILITY_TEXTS, BODIES, PARTS, PROPS, TERRAINS],
     comparisons: [fighterTypesSideBySide(stats)],
-    check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content)] },
+    check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...TERRAINS_CHECK.problems(content)] },
     panels,
   };
 }

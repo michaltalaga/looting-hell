@@ -1,0 +1,14 @@
+{
+  "id": "tall-house",
+  "name": "Tall house",
+  "kind": "building",
+  "shape": "tall_house",
+  "size": {
+    "width": 5,
+    "depth": 5,
+    "height": 9
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}
