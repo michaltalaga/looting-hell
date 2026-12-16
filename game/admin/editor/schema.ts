@@ -1,4 +1,4 @@
-import type { JsonObject } from "./json.ts";
+import type { Json, JsonObject } from "./json.ts";
 
 /**
  * What the editor knows about content comes only from these descriptions, which a game's
@@ -109,6 +109,37 @@ export interface Collection {
   readonly schema: RecordSchema;
   /** Whether the editor may add records: only where the game picks a new one up without code. */
   readonly canAdd: boolean;
+  /** A file a tool makes from each record, such as a 3D model, with a button on the record's page that makes it. */
+  readonly made?: MadeFile;
+}
+
+/**
+ * What the editor knows of a made file. The page decides what a record's file is made from, and
+ * sends just that to the local server, which makes the file and remembers it: the file is out of
+ * date when the record now gives something else.
+ */
+export interface MadeFile {
+  /** What the file is, as in "Generate the 3D model". */
+  readonly label: string;
+  /** What the file is made from, or why this record's can't be made here (such as a model made elsewhere). */
+  madeFrom(record: JsonObject): { readonly from: Json } | { readonly cannot: string };
+}
+
+/** Something drawn beside a record's fields that follows its edits, such as a 3D view. */
+export interface RecordPanel {
+  readonly collection: string;
+  /** Draws into the element and keeps it up to date; returns what stops it. */
+  mount(host: HTMLElement, view: PanelView): () => void;
+}
+
+/** What a panel may read: the record and all content as they are now, and the files made from them. */
+export interface PanelView {
+  readonly recordId: string;
+  content(): ContentSnapshot;
+  /** Where the file made from a record can be read, or null when none has been made. Changes when it is made again. */
+  madeFileUrl(collection: string, recordId: string): string | null;
+  /** Called after every edit, and after a file is made. Returns what stops it. */
+  onChange(listener: () => void): () => void;
 }
 
 /** Every item of one list, across all records of a collection, in one table: fighter types side by side. */
@@ -136,6 +167,7 @@ export interface EditorContent {
   readonly collections: readonly Collection[];
   readonly comparisons: readonly Comparison[];
   readonly check: ContentCheck;
+  readonly panels?: readonly RecordPanel[];
 }
 
 /** The field a dotted path names inside a schema, such as `stats.move`. */

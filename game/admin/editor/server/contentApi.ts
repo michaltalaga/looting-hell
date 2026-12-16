@@ -4,10 +4,8 @@ import { CONTENT_API } from "../api.ts";
 import { isJsonObject, idOf } from "../json.ts";
 import type { Json } from "../json.ts";
 import { readRecords, writeRecord } from "./contentFiles.ts";
+import { readBody } from "./requestBody.ts";
 import type { CollectionFiles } from "./contentFiles.ts";
-
-/** A record bigger than this is a mistake, not content. */
-const MAX_BODY_BYTES = 1_000_000;
 
 export interface ApiResponse {
   readonly status: number;
@@ -61,17 +59,4 @@ async function respond(collections: readonly CollectionFiles[], request: Incomin
   response.statusCode = answer.status;
   response.setHeader("Content-Type", "application/json");
   response.end(JSON.stringify(answer.body));
-}
-
-/** The request's body, or null when it is too big. */
-async function readBody(request: IncomingMessage): Promise<string | null> {
-  let size = 0;
-  const chunks: Buffer[] = [];
-  for await (const chunk of request) {
-    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(String(chunk));
-    size += buffer.length;
-    if (size > MAX_BODY_BYTES) return null;
-    chunks.push(buffer);
-  }
-  return Buffer.concat(chunks).toString("utf8");
 }

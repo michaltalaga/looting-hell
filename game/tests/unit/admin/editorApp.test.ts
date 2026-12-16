@@ -4,8 +4,12 @@ import { getAt } from "../../../admin/editor/paths.ts";
 import { EditorApp, placeFromHash, placeToHash } from "../../../admin/editor/view/editorApp.ts";
 import type { Place, PlaceKeeper } from "../../../admin/editor/view/editorApp.ts";
 import { hashPlaces } from "../../../admin/editor/view/hashPlaces.ts";
-import type { Workspace } from "../../../admin/editor/workspace.ts";
-import { MemoryStore, bandsData, loadedWorkspace } from "./support.ts";
+import { textOf } from "../../../admin/editor/json.ts";
+import type { Json } from "../../../admin/editor/json.ts";
+import type { MadeFiles, MakeResult } from "../../../admin/editor/madeFiles.ts";
+import type { RecordPanel } from "../../../admin/editor/schema.ts";
+import { Workspace } from "../../../admin/editor/workspace.ts";
+import { BANDS_CONTENT, MemoryStore, bandsData, loadedWorkspace } from "./support.ts";
 
 let root: HTMLElement;
 let workspace: Workspace;
@@ -286,3 +290,158 @@ describe("the editor page", () => {
 function asNames(value: unknown): unknown[] {
   return (value as { name: string }[]).map((item) => item.name);
 }
+
+/** Made files kept in memory: a make says one line, then succeeds or fails as told. */
+class MemoryMadeFiles implements MadeFiles {
+  readonly made = new Map<string, Map<string, Json>>();
+  failWith: string | null = null;
+  release: () => void = () => undefined;
+
+  madeFrom(collectionId: string): Promise<ReadonlyMap<string, Json>> {
+    return Promise.resolve(new Map(this.made.get(collectionId)));
+  }
+
+  async make(collectionId: string, recordId: string, from: Json, onLine: (line: string) => void): Promise<MakeResult> {
+    onLine("tuning");
+    await new Promise<void>((resolve) => (this.release = resolve));
+    if (this.failWith) return { failed: this.failWith };
+    this.made.set(collectionId, new Map([...(this.made.get(collectionId) ?? []), [recordId, from]]));
+    return { made: true };
+  }
+
+  fileUrl(collectionId: string, recordId: string): string {
+    return `/files/${collectionId}/${recordId}`;
+  }
+}
+
+describe("files made from records", () => {
+  let made: MemoryMadeFiles;
+
+  async function openWithMade(at: Place): Promise<void> {
+    place = at;
+    made = new MemoryMadeFiles();
+    ({ workspace, store } = await loadedWorkspace());
+    app = new EditorApp(workspace, places, made);
+    unmount = app.mount(root);
+    await app.readMadeFiles();
+  }
+
+  const state = () => q("[data-state]").getAttribute("data-state");
+  const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+  it("makes a record's file from what it gives now, showing the tool's lines, and knows when an edit outdates it", async () => {
+    await openWithMade({ kind: "record", collection: "instruments", id: "drum" });
+    expect(state()).toBe("none");
+    click(buttonNamed("Generate sound sample"));
+    expect(q('[data-testid="made-line"]').textContent).toBe("tuning");
+    expect(buttonNamed("Generate sound sample").disabled).toBe(true);
+    made.release();
+    await settle();
+    expect(made.made.get("instruments")?.get("drum")).toEqual({ name: "Drum" });
+    expect(state()).toBe("current");
+    type(fieldNamed("Name"), "Big drum");
+    expect(state()).toBe("outdated");
+  });
+
+  it("says why a record's file can't be made here, and offers no button that works", async () => {
+    await openWithMade({ kind: "record", collection: "instruments", id: "harp" });
+    expect(state()).toBe("cannot");
+    expect(q(".made-state").textContent).toContain("Harps are recorded elsewhere");
+    expect(buttonNamed("Generate sound sample").disabled).toBe(true);
+    await app.make("instruments", "harp");
+    expect(made.made.size).toBe(0);
+  });
+
+  it("says why a make failed", async () => {
+    await openWithMade({ kind: "record", collection: "instruments", id: "drum" });
+    made.failWith = "out of tune";
+    const making = app.make("instruments", "drum");
+    made.release();
+    await making;
+    expect(q('[data-testid="made-line"]').textContent).toContain("out of tune");
+    expect(state()).toBe("none");
+  });
+
+  it("shows no bar where records have no made file", async () => {
+    await openWithMade({ kind: "record", collection: "bands", id: "loud" });
+    expect(root.querySelector('[data-testid="made"]')).toBeNull();
+  });
+});
+
+describe("panels beside a record", () => {
+  /** A panel that counts its mounts and the changes it hears, and shows the made file it would draw. */
+  function countingPanel() {
+    const seen = { mounts: 0, stops: 0, changes: 0, url: null as string | null, name: "" };
+    const panel: RecordPanel = {
+      collection: "instruments",
+      mount(host, view) {
+        seen.mounts += 1;
+        const draw = () => {
+          seen.url = view.madeFileUrl("instruments", view.recordId);
+          seen.name = textOf(view.content().get("instruments")?.find((record) => record["id"] === view.recordId)?.["name"]);
+          host.textContent = seen.name;
+        };
+        draw();
+        const stop = view.onChange(() => {
+          seen.changes += 1;
+          draw();
+        });
+        return () => {
+          seen.stops += 1;
+          stop();
+        };
+      },
+    };
+    return { panel, seen };
+  }
+
+  async function openWithPanel(at: Place, panel: RecordPanel, made: MadeFiles | null = null): Promise<void> {
+    place = at;
+    store = new MemoryStore(bandsData());
+    workspace = new Workspace({ ...BANDS_CONTENT(), panels: [panel] }, store);
+    await workspace.load();
+    app = new EditorApp(workspace, places, made);
+    unmount = app.mount(root);
+  }
+
+  it("draws a panel beside its collection's records, kept through redraws and edits, and stopped on leaving", async () => {
+    const { panel, seen } = countingPanel();
+    await openWithPanel({ kind: "record", collection: "instruments", id: "drum" }, panel);
+    expect(q('[data-testid="panel"]').textContent).toBe("Drum");
+    type(fieldNamed("Name"), "Snare");
+    expect(q('[data-testid="panel"]').textContent).toBe("Snare");
+    app.go({ kind: "record", collection: "instruments", id: "drum" });
+    expect(seen.mounts).toBe(1);
+    app.go({ kind: "record", collection: "instruments", id: "lute" });
+    expect(seen).toMatchObject({ mounts: 2, stops: 1, name: "Lute" });
+    app.go({ kind: "comparison", id: "members" });
+    expect(seen.stops).toBe(2);
+    expect(root.querySelector('[data-testid="panel"]')).toBeNull();
+    app.go({ kind: "record", collection: "bands", id: "loud" });
+    expect(root.querySelector('[data-testid="panel"]')).toBeNull();
+  });
+
+  it("gives the panel the made file's address once there is one, new each time it is made again", async () => {
+    const { panel, seen } = countingPanel();
+    const made = new MemoryMadeFiles();
+    await openWithPanel({ kind: "record", collection: "instruments", id: "drum" }, panel, made);
+    expect(seen.url).toBeNull();
+    for (const _ of [1, 2]) {
+      const making = app.make("instruments", "drum");
+      made.release();
+      await making;
+    }
+    expect(seen.url).toBe("/files/instruments/drum?v=2");
+    unmount();
+    unmount = () => undefined;
+    expect(seen.stops).toBe(1);
+  });
+
+  it("gives no made file's address without a server that makes them", async () => {
+    const { panel, seen } = countingPanel();
+    await openWithPanel({ kind: "record", collection: "instruments", id: "drum" }, panel);
+    await app.readMadeFiles();
+    await app.make("instruments", "drum");
+    expect(seen.url).toBeNull();
+  });
+});

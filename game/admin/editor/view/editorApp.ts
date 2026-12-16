@@ -1,10 +1,14 @@
 import type { ComparisonSort } from "../comparison.ts";
 import { idOf, textOf } from "../json.ts";
-import type { Collection, Comparison } from "../schema.ts";
+import type { Json } from "../json.ts";
+import type { MadeFiles } from "../madeFiles.ts";
+import type { Collection, Comparison, PanelView } from "../schema.ts";
 import type { Workspace } from "../workspace.ts";
 import { comparisonTable } from "./comparisonTable.ts";
 import { button, h } from "./dom.ts";
 import { adder, fieldsEditor } from "./fieldEditors.ts";
+import { madeFileBar } from "./madeFileBar.ts";
+import type { MakingNow } from "./madeFileBar.ts";
 
 /** What the main area shows: one record, or one comparison. Kept in the address after `#`, so a reload stays there. */
 export type Place = { readonly kind: "record"; readonly collection: string; readonly id: string } | { readonly kind: "comparison"; readonly id: string };
@@ -26,23 +30,40 @@ export interface PlaceKeeper {
   set(place: Place): void;
 }
 
+/** A panel drawn beside a record, kept while that record is shown so its view isn't built again on every redraw. */
+interface ShownPanel {
+  readonly key: string;
+  readonly host: HTMLElement;
+  readonly stop: () => void;
+}
+
 /**
  * The editor's page: a bar with the save button, a list of everything that can be edited,
- * the problems the game's checks find, and the record or comparison being edited.
+ * the problems the game's checks find, and the record or comparison being edited, with the
+ * file made from it and a panel beside it where the game gives them.
  */
 export class EditorApp {
   private readonly workspace: Workspace;
   private readonly places: PlaceKeeper;
+  private readonly made: MadeFiles | null;
   private readonly bar = h("header", { className: "bar" });
   private readonly sidebar = h("nav", { className: "sidebar" });
   private readonly problems = h("section", { className: "problems", attrs: { "data-testid": "problems" } });
   private readonly main = h("main", { className: "main" });
+  private madeBar: HTMLElement | null = null;
   private status = "";
   private sort: ComparisonSort | null = null;
+  /** What each record's made file was made from, by collection, and a number that changes when one is made again. */
+  private readonly madeFrom = new Map<string, ReadonlyMap<string, Json>>();
+  private readonly madeVersions = new Map<string, number>();
+  private making: MakingNow | null = null;
+  private readonly madeListeners = new Set<() => void>();
+  private panel: ShownPanel | null = null;
 
-  constructor(workspace: Workspace, places: PlaceKeeper) {
+  constructor(workspace: Workspace, places: PlaceKeeper, made: MadeFiles | null = null) {
     this.workspace = workspace;
     this.places = places;
+    this.made = made;
   }
 
   mount(root: HTMLElement): () => void {
@@ -57,10 +78,41 @@ export class EditorApp {
     root.ownerDocument.addEventListener("keydown", onKey);
     this.drawChrome();
     this.drawMain();
+    void this.readMadeFiles();
     return () => {
       stop();
       root.ownerDocument.removeEventListener("keydown", onKey);
+      this.stopPanel();
     };
+  }
+
+  /** Reads what every made file was made from, for each collection that has them. */
+  async readMadeFiles(): Promise<void> {
+    const made = this.made;
+    if (!made) return;
+    for (const collection of this.workspace.content.collections.filter((candidate) => candidate.made)) this.madeFrom.set(collection.id, await made.madeFrom(collection.id));
+    this.madeChanged();
+  }
+
+  /** Makes a record's file from what it gives now, showing the tool's lines as they come. */
+  async make(collectionId: string, recordId: string): Promise<void> {
+    const collection = this.workspace.collection(collectionId);
+    const record = this.workspace.record(collectionId, recordId);
+    const what = record && collection?.made?.madeFrom(record);
+    if (!this.made || this.making?.busy || !what || !("from" in what)) return;
+    const key = `${collectionId}/${recordId}`;
+    this.making = { key, busy: true, line: "Starting…" };
+    this.drawMadeBar();
+    const result = await this.made.make(collectionId, recordId, what.from, (line) => {
+      this.making = { key, busy: true, line };
+      this.drawMadeBar();
+    });
+    this.making = { key, busy: false, line: "made" in result ? "Made." : `Failed: ${result.failed}` };
+    if ("made" in result) {
+      this.madeFrom.set(collectionId, await this.made.madeFrom(collectionId));
+      this.madeVersions.set(key, (this.madeVersions.get(key) ?? 0) + 1);
+    }
+    this.madeChanged();
   }
 
   /** Shows another place, as after a click in the list or a change of the address. */
@@ -68,6 +120,7 @@ export class EditorApp {
     this.places.set(place);
     this.sort = null;
     this.status = "";
+    if (!this.making?.busy) this.making = null;
     this.drawChrome();
     this.drawMain();
   }
@@ -97,6 +150,25 @@ export class EditorApp {
     this.drawBar();
     this.drawSidebar();
     this.drawProblems();
+    this.drawMadeBar();
+  }
+
+  private madeChanged(): void {
+    this.drawChrome();
+    for (const listener of [...this.madeListeners]) listener();
+  }
+
+  /** The state of the shown record's made file and the button that makes it, drawn again as edits change what it would be made from. */
+  private drawMadeBar(): void {
+    const place = this.place();
+    if (!this.madeBar || place?.kind !== "record") return;
+    const collection = this.workspace.collection(place.collection);
+    const record = this.workspace.record(place.collection, place.id);
+    if (!collection?.made || !record) return;
+    const key = `${place.collection}/${place.id}`;
+    const what = collection.made.madeFrom(record);
+    const making = this.making && (this.making.key === key || this.making.busy) ? this.making : null;
+    this.madeBar.replaceChildren(...madeFileBar(collection.made, what, this.madeFrom.get(place.collection)?.get(place.id), making, key, () => void this.make(place.collection, place.id)));
   }
 
   private drawBar(): void {
@@ -149,9 +221,12 @@ export class EditorApp {
     const scroll = this.main.scrollTop;
     const place = this.place();
     const comparison = place?.kind === "comparison" ? this.workspace.content.comparisons.find((candidate) => candidate.id === place.id) : undefined;
+    this.madeBar = null;
     if (comparison) this.main.replaceChildren(this.comparisonView(comparison));
     else if (place?.kind === "record") this.main.replaceChildren(this.recordView(place.collection, place.id));
     else this.main.replaceChildren(h("p", { className: "muted" }, "Nothing to edit."));
+    if (place?.kind !== "record") this.stopPanel();
+    this.drawMadeBar();
     this.main.scrollTop = scroll;
   }
 
@@ -169,6 +244,42 @@ export class EditorApp {
     if (!collection || !record) return h("p", { className: "muted" }, "This record isn't there any more.");
     const title = h("h2", { className: "view-title" }, textOf(record[collection.schema.titleKey], recordId));
     const target = { workspace: this.workspace, collectionId, recordId, redraw: () => this.drawMain() };
-    return h("div", { className: "view", attrs: { "data-record": `${collectionId}/${recordId}` } }, title, h("div", { className: "record-fields" }, ...fieldsEditor(collection.schema, target, [], (text) => (title.textContent = text))));
+    if (collection.made && this.made) this.madeBar = h("div", { className: "made", attrs: { "data-testid": "made" } });
+    const view = h("div", { className: "view", attrs: { "data-record": `${collectionId}/${recordId}` } }, title, this.madeBar, h("div", { className: "record-fields" }, ...fieldsEditor(collection.schema, target, [], (text) => (title.textContent = text))));
+    const panel = this.panelFor(collectionId, recordId);
+    return panel ? h("div", { className: "with-panel" }, view, panel) : view;
+  }
+
+  /** The panel the game draws beside this record, if it gives one: the one already shown when it is still the same record. */
+  private panelFor(collectionId: string, recordId: string): HTMLElement | null {
+    const key = `${collectionId}/${recordId}`;
+    if (this.panel?.key === key) return this.panel.host;
+    this.stopPanel();
+    const panel = this.workspace.content.panels?.find((candidate) => candidate.collection === collectionId);
+    if (!panel) return null;
+    const host = h("aside", { className: "panel", attrs: { "data-testid": "panel" } });
+    this.panel = { key, host, stop: panel.mount(host, this.panelView(recordId)) };
+    return host;
+  }
+
+  private stopPanel(): void {
+    this.panel?.stop();
+    this.panel = null;
+  }
+
+  private panelView(recordId: string): PanelView {
+    return {
+      recordId,
+      content: () => this.workspace.snapshot(),
+      madeFileUrl: (collectionId, id) => (this.made && this.madeFrom.get(collectionId)?.has(id) ? `${this.made.fileUrl(collectionId, id)}?v=${this.madeVersions.get(`${collectionId}/${id}`) ?? 0}` : null),
+      onChange: (listener) => {
+        const stopEdits = this.workspace.onChange(listener);
+        this.madeListeners.add(listener);
+        return () => {
+          stopEdits();
+          this.madeListeners.delete(listener);
+        };
+      },
+    };
   }
 }

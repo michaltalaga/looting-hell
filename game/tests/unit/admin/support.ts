@@ -67,7 +67,15 @@ export const BANDS_CONTENT = (check: ContentCheck = { problems: () => [] }): Edi
         blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name }),
       },
     },
-    { id: "instruments", label: "Instruments", itemLabel: "instrument", canAdd: true, schema: { titleKey: "name", fields: [{ kind: "text", key: "id", label: "Id", readOnly: true }, { kind: "text", key: "name", label: "Name" }], blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name }) } },
+    {
+      id: "instruments",
+      label: "Instruments",
+      itemLabel: "instrument",
+      canAdd: true,
+      // A sound sample is recorded from each instrument's name, except a harp's, which comes from elsewhere.
+      made: { label: "sound sample", madeFrom: (record) => (record["id"] === "harp" ? { cannot: "Harps are recorded elsewhere" } : { from: { name: record["name"] ?? null } }) },
+      schema: { titleKey: "name", fields: [{ kind: "text", key: "id", label: "Id", readOnly: true }, { kind: "text", key: "name", label: "Name" }], blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name }) },
+    },
     { id: "styles", label: "Styles", itemLabel: "style", canAdd: false, schema: { titleKey: "name", fields: [{ kind: "text", key: "name", label: "Name" }], blank: (_existing, name) => ({ id: name, name }) } },
   ],
   comparisons: [{ id: "members", label: "Members side by side", collection: "bands", list: "members", columns: ["name", "skill", "pay.gig", "sings", "instruments", "role", "nonsense"] }],
