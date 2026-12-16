@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { ADMIN_CONTENT_ROOT, ADMIN_PORT, ADMIN_URL } from "./tests/e2e/admin/adminContent.ts";
 
 /** Where `wrangler dev` serves the app for the tests. */
 const PORT = 8788;
@@ -32,12 +33,22 @@ export default defineConfig({
       },
     },
   ],
-  // The app as Cloudflare runs it: wrangler builds it (if wrangler.jsonc has a build command) and serves
-  // the Worker and its assets locally.
-  webServer: {
-    command: `npx wrangler dev --ip 127.0.0.1 --port ${PORT}`,
-    url: BASE_URL,
-    reuseExistingServer: !ON_CI,
-    timeout: SERVER_START_TIMEOUT_MS,
-  },
+  webServer: [
+    // The app as Cloudflare runs it: wrangler builds it (if wrangler.jsonc has a build command) and serves
+    // the Worker and its assets locally.
+    {
+      command: `npx wrangler dev --ip 127.0.0.1 --port ${PORT}`,
+      url: BASE_URL,
+      reuseExistingServer: !ON_CI,
+      timeout: SERVER_START_TIMEOUT_MS,
+    },
+    // The content editor, as `npm run admin` runs it, on a copy of the content.
+    {
+      command: `node tests/e2e/admin/resetContent.ts && npx vite --config admin/vite.config.ts --host 127.0.0.1 --port ${ADMIN_PORT} --strictPort`,
+      url: ADMIN_URL,
+      env: { ADMIN_CONTENT_ROOT },
+      reuseExistingServer: !ON_CI,
+      timeout: SERVER_START_TIMEOUT_MS,
+    },
+  ],
 });
