@@ -1,0 +1,104 @@
+import type { StatDefinition } from "../../src/domain/model/stats.ts";
+import { uniqueId } from "../editor/ids.ts";
+import { idOf } from "../editor/json.ts";
+import type { JsonObject } from "../editor/json.ts";
+import type { Collection, Comparison, ContentCheck, EditorContent, Field, RecordSchema } from "../editor/schema.ts";
+
+/** Generous limits for placeholder numbers: the real ones come with the rules. */
+const MAX_COST = 1000;
+const MAX_PLACES = 30;
+
+const ID: Field = { kind: "text", key: "id", label: "Id", readOnly: true };
+const NAME: Field = { kind: "text", key: "name", label: "Name" };
+const ABILITIES: Field = { kind: "refs", key: "abilities", label: "Abilities", collection: "abilities", objectKey: "id" };
+
+const idsOf = (records: readonly JsonObject[]) => records.map(idOf);
+
+/** A fighter type: the stats come from the ruleset, so a ruleset with other stats gets other columns. */
+function fighterTypeSchema(stats: readonly StatDefinition[]): RecordSchema {
+  return {
+    titleKey: "name",
+    fields: [
+      ID,
+      NAME,
+      { kind: "number", key: "cost", label: "Cost", min: 0, max: MAX_COST },
+      { kind: "boolean", key: "hireable", label: "Can be hired" },
+      { kind: "group", key: "stats", label: "Stats", fields: stats.map((stat) => ({ kind: "number", key: stat.id, label: stat.label, min: stat.min, max: stat.max })) },
+      { kind: "refs", key: "equipment", label: "Equipment", collection: "equipment" },
+      ABILITIES,
+    ],
+    blank: (existing, name) => ({
+      id: uniqueId(name, idsOf(existing)),
+      name,
+      cost: 0,
+      hireable: true,
+      stats: Object.fromEntries(stats.map((stat) => [stat.id, stat.min])),
+      equipment: [],
+      abilities: [],
+    }),
+  };
+}
+
+const STARTING_FIGHTER: RecordSchema = {
+  titleKey: "name",
+  fields: [NAME, { kind: "siblingRef", key: "recruitId", label: "Fighter type", list: "recruits" }],
+  blank: (_existing, name) => ({ recruitId: "", name }),
+};
+
+function warbands(stats: readonly StatDefinition[]): Collection {
+  return {
+    id: "warbands",
+    label: "Warbands",
+    itemLabel: "warband",
+    // A new warband also needs its line in the theme, so it is added in code, not here.
+    canAdd: false,
+    schema: {
+      titleKey: "name",
+      fields: [
+        ID,
+        NAME,
+        { kind: "text", key: "tagline", label: "Tagline", long: true },
+        { kind: "number", key: "baseCapacity", label: "Places", min: 1, max: MAX_PLACES },
+        { ...ABILITIES, label: "Warband abilities" },
+        { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterTypeSchema(stats) },
+        { kind: "list", key: "startingRoster", label: "Starting fighters", itemLabel: "starting fighter", item: STARTING_FIGHTER },
+        { kind: "texts", key: "namePool", label: "Names for new hires" },
+      ],
+      blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, tagline: "", baseCapacity: 1, abilities: [], recruits: [], startingRoster: [], namePool: [] }),
+    },
+  };
+}
+
+const EQUIPMENT: Collection = {
+  id: "equipment",
+  label: "Equipment",
+  itemLabel: "item",
+  canAdd: true,
+  schema: { titleKey: "name", fields: [ID, NAME, ABILITIES], blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name }) },
+};
+
+const ABILITY_TEXTS: Collection = {
+  id: "abilities",
+  label: "Abilities",
+  itemLabel: "ability",
+  canAdd: true,
+  schema: {
+    titleKey: "name",
+    fields: [ID, NAME, { kind: "text", key: "rule", label: "Rule", long: true }],
+    blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, rule: "" }),
+  },
+};
+
+function fighterTypesSideBySide(stats: readonly StatDefinition[]): Comparison {
+  return { id: "fighter-types", label: "Fighter types side by side", collection: "warbands", list: "recruits", columns: ["name", "cost", ...stats.map((stat) => `stats.${stat.id}`), "hireable", "equipment"] };
+}
+
+/** What Looting Hell lets the editor change: its warbands, equipment and abilities, checked by the game's own theme check. */
+export function lootingHellContent(stats: readonly StatDefinition[], check: ContentCheck): EditorContent {
+  return {
+    title: "Looting Hell · content",
+    collections: [warbands(stats), EQUIPMENT, ABILITY_TEXTS],
+    comparisons: [fighterTypesSideBySide(stats)],
+    check,
+  };
+}
