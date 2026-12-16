@@ -11,8 +11,10 @@ interface SavedWarband {
 }
 
 test.use({ baseURL: ADMIN_URL });
+/** How long one test may take: a page with a 3D view is drawn on the CPU in CI, slower still beside other 3D tests. */
+const EDITOR_TEST_TIMEOUT_MS = 60_000;
 // The tests share the content files, so they run one at a time, in order, each on a fresh copy.
-test.describe.configure({ mode: "default" });
+test.describe.configure({ mode: "default", timeout: EDITOR_TEST_TIMEOUT_MS });
 
 /**
  * How far a pixel's colour may differ before it counts. The editor's pages are dense with text, which
