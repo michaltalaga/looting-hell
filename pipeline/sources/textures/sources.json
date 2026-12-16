@@ -1,0 +1,106 @@
+{
+  "linen": {
+    "made": "2026-12-16",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Coarse undyed linen cloth, visible weave, slightly creased, pale off-white. Seamless tileable texture, flat orthographic top-down view filling the whole frame, even soft lighting, no shadows, no objects, no border. Hand-painted look like a 16th-century Flemish oil painting, subtle brush strokes, muted earthy colours.",
+    "seed": 1600,
+    "size": [
+      1024,
+      1024
+    ],
+    "then": "8% border cropped, scaled to 512 px, made seamless by blending a half-offset copy"
+  },
+  "wool": {
+    "made": "2026-12-16",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Rough felted wool cloth, uneven fibres, light grey, undyed. Seamless tileable texture, flat orthographic top-down view filling the whole frame, even soft lighting, no shadows, no objects, no border. Hand-painted look like a 16th-century Flemish oil painting, subtle brush strokes, muted earthy colours.",
+    "seed": 1601,
+    "size": [
+      1024,
+      1024
+    ],
+    "then": "8% border cropped, scaled to 512 px, made seamless by blending a half-offset copy"
+  },
+  "leather": {
+    "made": "2026-12-16",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Worn tanned leather, scratches and creases, light tan brown. Seamless tileable texture, flat orthographic top-down view filling the whole frame, even soft lighting, no shadows, no objects, no border. Hand-painted look like a 16th-century Flemish oil painting, subtle brush strokes, muted earthy colours.",
+    "seed": 1602,
+    "size": [
+      1024,
+      1024
+    ],
+    "then": "8% border cropped, scaled to 512 px, made seamless by blending a half-offset copy"
+  },
+  "iron": {
+    "made": "2026-12-16",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Hammered dark iron plate, dents, patches of rust, dull grey metal. Seamless tileable texture, flat orthographic top-down view filling the whole frame, even soft lighting, no shadows, no objects, no border. Hand-painted look like a 16th-century Flemish oil painting, subtle brush strokes, muted earthy colours.",
+    "seed": 1603,
+    "size": [
+      1024,
+      1024
+    ],
+    "then": "8% border cropped, scaled to 512 px, made seamless by blending a half-offset copy"
+  },
+  "skin": {
+    "made": "2026-12-16",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Human skin close-up, pale neutral tone, faint pores and blotches, no hair. Seamless tileable texture, flat orthographic top-down view filling the whole frame, even soft lighting, no shadows, no objects, no border. Hand-painted look like a 16th-century Flemish oil painting, subtle brush strokes, muted earthy colours.",
+    "seed": 1604,
+    "size": [
+      1024,
+      1024
+    ],
+    "then": "8% border cropped, scaled to 512 px, made seamless by blending a half-offset copy"
+  },
+  "scales": {
+    "made": "2026-12-16",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Fish scales in overlapping rows, slimy, pale grey-green with a faint sheen. Seamless tileable texture, flat orthographic top-down view filling the whole frame, even soft lighting, no shadows, no objects, no border. Hand-painted look like a 16th-century Flemish oil painting, subtle brush strokes, muted earthy colours.",
+    "seed": 1605,
+    "size": [
+      1024,
+      1024
+    ],
+    "then": "8% border cropped, scaled to 512 px, made seamless by blending a half-offset copy"
+  },
+  "wood": {
+    "made": "2026-12-16",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Weathered oak wood grain, long straight grain, mid brown. Seamless tileable texture, flat orthographic top-down view filling the whole frame, even soft lighting, no shadows, no objects, no border. Hand-painted look like a 16th-century Flemish oil painting, subtle brush strokes, muted earthy colours.",
+    "seed": 1606,
+    "size": [
+      1024,
+      1024
+    ],
+    "then": "8% border cropped, scaled to 512 px, made seamless by blending a half-offset copy"
+  },
+  "steel": {
+    "made": "2026-12-16",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Brushed steel, fine scratches, slightly tarnished, light grey. Seamless tileable texture, flat orthographic top-down view filling the whole frame, even soft lighting, no shadows, no objects, no border. Hand-painted look like a 16th-century Flemish oil painting, subtle brush strokes, muted earthy colours.",
+    "seed": 1607,
+    "size": [
+      1024,
+      1024
+    ],
+    "then": "8% border cropped, scaled to 512 px, made seamless by blending a half-offset copy"
+  }
+}

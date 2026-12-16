@@ -8,3 +8,4 @@ playwright-report/
 .env*
 .wrangler/
 prototypes/scene-test/public/baked/
+__pycache__/
