@@ -1,8 +1,7 @@
-/** What one animation frame cost: its WebGL draw calls, the triangles they drew and the JavaScript time it took. */
+/** What one animation frame drew: its WebGL draw calls and the triangles they drew. */
 export interface FrameSample {
   readonly drawCalls: number;
   readonly triangles: number;
-  readonly cpuMs: number;
 }
 
 /** What the probe has counted in the page since it started, or since `restart`. */
@@ -11,6 +10,8 @@ export interface FrameProbe {
   restart(): void;
   /** Every frame finished since the last restart. */
   frames(): FrameSample[];
+  /** Resolves once this many frames have finished since the last restart. */
+  whenFrames(count: number): Promise<void>;
   /** Shader programs linked since the page started loading. */
   shaderPrograms(): number;
 }
@@ -23,7 +24,11 @@ declare global {
 
 /**
  * Runs in the page before its own scripts (Playwright's `addInitScript`), so it knows no engine: it counts
- * the calls the page makes to WebGL and times the animation frame callbacks, where a game draws and thinks.
+ * the calls the page makes to WebGL in each animation frame, where a game draws and thinks.
+ *
+ * It also steadies the page's clock: from one frame to the next, `performance.now()` moves on 1/60 s, however
+ * long the frame really took. A game that moves by the time passed then plays the same in every frame on a slow
+ * machine as on a fast one, so what is measured in a frame doesn't depend on how fast the machine draws.
  * Playwright sends this function to the page as text, so everything it uses is declared inside it.
  */
 export function installFrameProbe(): void {
@@ -31,14 +36,33 @@ export function installFrameProbe(): void {
   const TRIANGLE_STRIP = 5;
   const TRIANGLE_FAN = 6;
   const VERTICES_PER_TRIANGLE = 3;
+  /** How far the steady clock moves on from one frame to the next: a frame at 60 FPS, in ms. */
+  const FRAME_MS = 1000 / 60;
   /** How many resources the page may load before the browser stops listing them: more than any page here loads. */
   const RESOURCE_ENTRIES = 100_000;
 
-  const empty = () => ({ drawCalls: 0, triangles: 0, cpuMs: 0 });
+  const empty = () => ({ drawCalls: 0, triangles: 0 });
   let finished: FrameSample[] = [];
   let current = empty();
   let currentTick = -1;
   let programs = 0;
+  let waiting: { count: number; resolve: () => void }[] = [];
+
+  // The steady clock runs at real speed within a frame and jumps to the next 1/60 s at a frame's start; it never
+  // goes back, so a frame that read the clock later than that starts where it left off.
+  const realNow = performance.now.bind(performance);
+  let frameStartReal = realNow();
+  let frameStartSteady = frameStartReal;
+  let latest = frameStartReal;
+  performance.now = () => {
+    latest = Math.max(latest, frameStartSteady + (realNow() - frameStartReal));
+    return latest;
+  };
+  const startFrame = () => {
+    frameStartSteady = Math.max(frameStartSteady + FRAME_MS, latest);
+    frameStartReal = realNow();
+    latest = frameStartSteady;
+  };
 
   const trianglesIn = (mode: number, vertices: number): number => {
     if (mode === TRIANGLES) return Math.floor(vertices / VERTICES_PER_TRIANGLE);
@@ -68,21 +92,24 @@ export function installFrameProbe(): void {
   before(WebGL2RenderingContext.prototype, "drawElementsInstanced", ([mode = 0, vertices = 0, , , instances = 0]) => countDraw(mode, vertices, instances));
   before(WebGL2RenderingContext.prototype, "drawRangeElements", ([mode = 0, , , vertices = 0]) => countDraw(mode, vertices, 1));
 
+  const finishFrame = () => {
+    finished.push(current);
+    const done = waiting.filter((wait) => finished.length >= wait.count);
+    waiting = waiting.filter((wait) => finished.length < wait.count);
+    for (const wait of done) wait.resolve();
+  };
+
   // A frame ends when the browser starts the next one; every callback of one tick shares its timestamp.
   const nativeRequest = window.requestAnimationFrame.bind(window);
   window.requestAnimationFrame = (callback: FrameRequestCallback): number =>
     nativeRequest((tick) => {
       if (tick !== currentTick) {
-        if (currentTick >= 0) finished.push(current);
+        if (currentTick >= 0) finishFrame();
         current = empty();
         currentTick = tick;
+        startFrame();
       }
-      const start = performance.now();
-      try {
-        callback(tick);
-      } finally {
-        current.cpuMs += performance.now() - start;
-      }
+      callback(frameStartSteady);
     });
 
   performance.setResourceTimingBufferSize(RESOURCE_ENTRIES);
@@ -91,6 +118,11 @@ export function installFrameProbe(): void {
       finished = [];
     },
     frames: () => finished,
+    whenFrames: (count) =>
+      new Promise((resolve) => {
+        if (finished.length >= count) resolve();
+        else waiting.push({ count, resolve });
+      }),
     shaderPrograms: () => programs,
   };
 }

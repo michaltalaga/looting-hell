@@ -6,7 +6,10 @@ export interface Measurement {
   readonly drawCalls: number;
   /** Triangles drawn in a typical frame, instances counted. */
   readonly triangles: number;
-  /** JavaScript time of a typical frame, in ms, on the machine that measured it. */
+  /**
+   * CPU time the page's main thread spent in an average frame, in ms, on the machine that measured it: the page's
+   * JavaScript and the browser's work for it, but not time spent waiting, such as for drawing on the CPU in CI.
+   */
   readonly frameCpuMs: number;
   /** Shader programs the page linked while it loaded, each a cost of loading. */
   readonly shaderPrograms: number;
@@ -19,6 +22,8 @@ export interface Measurement {
 /** What the page reported, before it is reduced to a typical frame. */
 export interface PageReport {
   readonly frames: readonly FrameSample[];
+  /** CPU time the page's main thread spent while those frames ran, in ms. */
+  readonly mainThreadMs: number;
   readonly shaderPrograms: number;
   readonly bytesLoaded: number;
   readonly speedTestMs: number;
@@ -32,12 +37,12 @@ export function median(values: readonly number[]): number {
   return sorted.length % 2 === 1 ? (sorted[middle] ?? 0) : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
 }
 
-/** Reduces a page's report to a typical frame: the median of each of its frames' counts. */
+/** Reduces a page's report to a typical frame: the median of each of its frames' counts, and its average CPU time. */
 export function summarize(report: PageReport): Measurement {
   return {
     drawCalls: median(report.frames.map((frame) => frame.drawCalls)),
     triangles: median(report.frames.map((frame) => frame.triangles)),
-    frameCpuMs: median(report.frames.map((frame) => frame.cpuMs)),
+    frameCpuMs: report.mainThreadMs / report.frames.length,
     shaderPrograms: report.shaderPrograms,
     bytesLoaded: report.bytesLoaded,
     speedTestMs: report.speedTestMs,

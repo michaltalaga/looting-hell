@@ -26,8 +26,10 @@ gl.attachShader(program, shader(gl.VERTEX_SHADER, "#version 300 es\\nvoid main()
 gl.attachShader(program, shader(gl.FRAGMENT_SHADER, "#version 300 es\\nprecision mediump float; out vec4 color; void main() { color = vec4(1.0); }"));
 gl.linkProgram(program);
 gl.useProgram(program);
+window.sampleClock = [];
 const frame = () => {
   const start = performance.now();
+  window.sampleClock.push(start);
   while (performance.now() - start < ${SAMPLE.busyMs}) {}
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.drawArrays(gl.TRIANGLES, 0, ${SAMPLE.plainTriangles * 3});
