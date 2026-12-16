@@ -224,6 +224,10 @@ describe("the editor page", () => {
     expect(q('[data-item="dee"] h4').textContent).toBe("Deedee");
     type(fieldNamed("Per gig", dee), "30");
     expect(getAt(loud(), ["members", 2, "pay", "gig"])).toBe(30);
+    type(fieldNamed("Tip", dee), "1.3");
+    expect(getAt(loud(), ["members", 2, "pay", "tip"])).toBe(1.25);
+    type(fieldNamed("Tip", dee), "0.7");
+    expect(getAt(loud(), ["members", 2, "pay", "tip"])).toBe(0.75);
     click(buttonNamed("Remove Ann"));
     expect(asNames(getAt(loud(), ["members"]))).toEqual(["Bo", "Deedee"]);
   });

@@ -34,7 +34,7 @@ const MEMBER: RecordSchema = {
     { kind: "text", key: "name", label: "Name" },
     { kind: "number", key: "skill", label: "Skill", min: 1, max: 10 },
     { kind: "boolean", key: "sings", label: "Sings" },
-    { kind: "group", key: "pay", label: "Pay", fields: [{ kind: "number", key: "gig", label: "Per gig", min: 0, max: 100 }] },
+    { kind: "group", key: "pay", label: "Pay", fields: [{ kind: "number", key: "gig", label: "Per gig", min: 0, max: 100 }, { kind: "number", key: "tip", label: "Tip", min: 0, max: 5, step: 0.25 }] },
     { kind: "refs", key: "instruments", label: "Instruments", collection: "instruments" },
     { kind: "choice", key: "role", label: "Role", options: [{ id: "lead", label: "Lead" }, { id: "backing", label: "Backing" }] },
     { kind: "color", key: "hair", label: "Hair" },

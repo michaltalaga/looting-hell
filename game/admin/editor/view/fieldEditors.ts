@@ -73,16 +73,23 @@ export function textInput(field: TextField, target: EditTarget, path: Path, onTi
 }
 
 export function numberInput(field: NumberField, target: EditTarget, path: Path): HTMLInputElement {
-  const input = h("input", { className: "num", attrs: { type: "number", min: String(field.min), max: String(field.max), step: "1" } });
+  const step = field.step ?? 1;
+  const input = h("input", { className: "num", attrs: { type: "number", min: String(field.min), max: String(field.max), step: String(step) } });
   input.value = textOf(valueAt(target, path), String(field.min));
   input.addEventListener("input", () => {
     const typed = Number(input.value);
-    if (input.value.trim() !== "" && Number.isFinite(typed)) setValue(target, path, clamp(Math.round(typed), field));
+    if (input.value.trim() !== "" && Number.isFinite(typed)) setValue(target, path, clamp(roundedTo(typed, step), field));
   });
   input.addEventListener("change", () => {
     input.value = textOf(valueAt(target, path), String(field.min));
   });
   return input;
+}
+
+/** The multiple of the step nearest the value, without the float noise of the division (0.30000000000000004). */
+function roundedTo(value: number, step: number): number {
+  const decimals = (String(step).split(".")[1] ?? "").length;
+  return Number((Math.round(value / step) * step).toFixed(decimals));
 }
 
 function clamp(value: number, field: NumberField): number {

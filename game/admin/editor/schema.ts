@@ -22,6 +22,8 @@ export interface NumberField extends FieldBase {
   readonly kind: "number";
   readonly min: number;
   readonly max: number;
+  /** What a value is rounded to, such as 0.1 for tenths of a metre. Whole numbers when not given. */
+  readonly step?: number;
 }
 
 export interface BooleanField extends FieldBase {
