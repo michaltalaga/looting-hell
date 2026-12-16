@@ -6,11 +6,11 @@
     "width": 30,
     "depth": 30
   },
-  "ground": "#3e3833",
+  "ground": "#4d463f",
   "mood": {
-    "sky": "#2a1a1a",
-    "fog": "#4a2a22",
-    "darkness": 50
+    "sky": "#020307",
+    "fog": "#0e0f13",
+    "darkness": 100
   },
   "props": [
     {
@@ -34,6 +34,14 @@
       "count": {
         "min": 4,
         "max": 6
+      },
+      "place": "rows"
+    },
+    {
+      "prop": "brazier",
+      "count": {
+        "min": 2,
+        "max": 3
       },
       "place": "rows"
     },

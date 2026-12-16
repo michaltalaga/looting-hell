@@ -1,0 +1,48 @@
+import type { ArcRotateCamera, Color3, DirectionalLight, PointLight, Scene, Vector3 } from "@babylonjs/core";
+import type { Board } from "../../../../domain/battle/board";
+
+/** A glowing piece of scenery, such as a lamp or a brazier: where its fire burns, how big it is, and the light it casts, if any. */
+export interface Glow {
+  /** The prop it belongs to: fires of one prop look alike. */
+  readonly propId: string;
+  readonly at: Vector3;
+  /** How wide the prop is, in metres: a wider one burns a bigger fire. */
+  readonly width: number;
+  readonly colour: Color3;
+  readonly light: PointLight | null;
+}
+
+/** What the atmosphere works with: the stage's scene, its camera and the moon. */
+export interface AtmosphereStage {
+  readonly scene: Scene;
+  readonly camera: ArcRotateCamera;
+  readonly moon: DirectionalLight;
+}
+
+/**
+ * The air over a board, only for show: its sky, fire and smoke on its lamps, ash and mist, fires far off, and how the
+ * camera grades the picture.
+ */
+export interface BoardAtmosphere {
+  /** Fills a newly drawn board's air, in place of the last board's. */
+  show(board: Board, glows: readonly Glow[]): void;
+  /** Moves on what flickers and drifts by this many seconds. */
+  update(seconds: number): void;
+  dispose(): void;
+}
+
+/** Makes the atmosphere for a stage: the composition root chooses which. */
+export type AtmosphereFactory = (stage: AtmosphereStage) => BoardAtmosphere;
+
+/** Clear, still air: nothing added to the board. */
+export const stillAir: AtmosphereFactory = () => ({
+  show() {
+    // Nothing to fill.
+  },
+  update() {
+    // Nothing moves.
+  },
+  dispose() {
+    // Nothing was made.
+  },
+});

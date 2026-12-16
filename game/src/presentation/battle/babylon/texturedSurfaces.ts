@@ -31,7 +31,11 @@ const TEXTURED: ReadonlyMap<string, TexturedSurface> = new Map([
 ]);
 
 /** The kinds of ground patch drawn with textures. */
-const TEXTURED_GROUND: ReadonlyMap<string, TexturedSurface> = new Map([["road", { texture: "cobble", tint: "#9a9088" }]]);
+const TEXTURED_GROUND: ReadonlyMap<string, TexturedSurface> = new Map([
+  // The board's own ground: the earth's texture, coloured by the board's ground colour in the ground's vertices.
+  ["ground", { texture: "earth", tint: "#ffffff" }],
+  ["road", { texture: "cobble", tint: "#9a9088" }],
+]);
 
 /** Props built by hand, of masonry and woodwork, get textures; rocks and trees keep their own look. */
 const DRESSED_KINDS: ReadonlySet<PropKind> = new Set(["building", "wall", "furniture"]);

@@ -154,3 +154,32 @@ export function roofSampler(seed: number): Sampler {
     sample.b = lerp(0.14 * tone, 0.08 * tone, moss);
   };
 }
+
+/** Trodden earth with grit, clods and small stones, damp in patches: the board's ground, tinted by each board's own colour. Made for a 3 m square. */
+export function earthSampler(seed: number): Sampler {
+  /** Small stones lie in about one cell in three, 18 cells to a side: about 35 stones a square metre. */
+  const STONE_CELLS = 18;
+  const STONE_SHARE = 0.35;
+  const cells: Cells = { nearest: 0, second: 0, id: 0 };
+  return (u, v, sample) => {
+    // Stones' outlines wobble, so they aren't round.
+    const wobble = (fbm(u, v, 64, 2, seed + 41) - 0.5) * 0.25;
+    voronoi(u, v, STONE_CELLS, seed, 0.8, cells);
+    const hasStone = hash2(cells.id, 7, seed) < STONE_SHARE;
+    const radius = 0.15 + 0.25 * hash2(cells.id, 5, seed);
+    const stone = hasStone ? 1 - smoothstep(radius * 0.55, radius, cells.nearest + wobble * radius * 2) : 0;
+    const shade = hash2(cells.id, 3, seed);
+    const hue = hash2(cells.id, 11, seed);
+    const clods = fbm(u, v, 6, 4, seed + 9);
+    const grit = fbm(u, v, 64, 2, seed + 3);
+    const damp = smoothstep(0.55, 0.72, fbm(u, v, 3, 3, seed + 17));
+    const ruts = smoothstep(0.62, 0.8, stretchedFbm(u, v, 2, 9, 3, seed + 29));
+
+    const earth = (0.7 + 0.2 * (clods - 0.5) + 0.4 * (grit - 0.5)) * (1 - 0.1 * damp) * (1 - 0.08 * ruts);
+    const rock = (0.42 + 0.3 * shade) * (0.9 + 0.2 * grit);
+    sample.height = 0.3 * clods + 0.15 * grit - 0.2 * ruts + stone * (0.45 + 0.25 * shade);
+    sample.r = lerp(earth, rock * lerp(0.95, 1.08, hue), stone);
+    sample.g = lerp(earth * 0.92, rock, stone);
+    sample.b = lerp(earth * 0.84, rock * lerp(1.04, 0.9, hue), stone);
+  };
+}

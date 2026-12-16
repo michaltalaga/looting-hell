@@ -8,6 +8,7 @@ import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
 import type { ModelFiles } from "./presentation/battle/modelCatalogue";
 import { modelCatalogue, modelPath } from "./presentation/battle/modelCatalogue";
+import { NightAtmosphere } from "./presentation/battle/babylon/atmosphere/nightAtmosphere";
 import type { FighterCrowd } from "./presentation/battle/babylon/fighterCrowd";
 import { FlatSurfaces } from "./presentation/battle/babylon/flatSurfaces";
 import { CrowdForEffects } from "./presentation/battle/babylon/physics/crowdForEffects";
@@ -56,6 +57,7 @@ const [catalogue, havok] = await Promise.all([modelCatalogue(files), HavokPhysic
 const screen = new SkirmishScreen(root, (canvas) => new Engine(canvas, true, { stencil: true }, true), (url) => files.read(url), catalogue, {
   surfaces: (scene) => new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene)),
   falls: ragdollFalls(havok, seed),
+  atmosphere: (stage) => new NightAtmosphere(stage, { bloom: true }),
 });
 const skirmish = composeSkirmish({ view: screen, random: new SeededRandom(seed), randomFor: (boardSeed) => new SeededRandom(boardSeed) });
 screen.connect(skirmish);

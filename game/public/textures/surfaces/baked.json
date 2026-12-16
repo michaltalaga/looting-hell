@@ -1,5 +1,5 @@
 {
-  "sourceHash": "fe4decdda0b8e07f",
+  "sourceHash": "a9a212a142b314fe",
   "files": [
     "plaster-albedo.png",
     "plaster-normal.png",
@@ -10,6 +10,8 @@
     "roof-albedo.png",
     "roof-normal.png",
     "cobble-albedo.png",
-    "cobble-normal.png"
+    "cobble-normal.png",
+    "earth-albedo.png",
+    "earth-normal.png"
   ]
 }

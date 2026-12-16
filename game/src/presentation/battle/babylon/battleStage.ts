@@ -15,8 +15,14 @@ import type { ReadModel } from "./modelLibrary";
 import { applyMood } from "./mood";
 import type { FallShow, FallShowFactory } from "./fallShow";
 import type { SurfaceLookFactory } from "./surfaceLook";
+import type { AtmosphereFactory, BoardAtmosphere } from "./atmosphere/boardAtmosphere";
 
 const SHADOW_MAP_SIZE = 2048;
+/** The way moonlight travels: from high in the north, toward the camera as it first looks up the board. */
+const MOON_DIRECTION = new Vector3(0.35, -0.42, -0.84);
+/** Things that flicker and drift never move on by more than this, in seconds, however long a frame took. */
+const LONGEST_STEP = 0.1;
+const MS_PER_SECOND = 1000;
 /** The camera's angle from straight overhead at the start, in radians, and how low and high it may go. */
 const CAMERA_TILT = 0.8;
 const LOWEST_TILT = 0.25;
@@ -33,10 +39,11 @@ const HEAD_HEIGHT = 2;
 /** Makes the engine that draws on the canvas: WebGL in the browser, a stand-in in tests. */
 export type EngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
 
-/** How the stage shows things that are only for show: the scenery's look, and fighters falling. */
+/** How the stage shows things that are only for show: the scenery's look, fighters falling, and the air over the board. */
 export interface StageLooks {
   readonly surfaces: SurfaceLookFactory;
   readonly falls: FallShowFactory;
+  readonly atmosphere: AtmosphereFactory;
 }
 
 /** What a click on the board landed on. */
@@ -72,6 +79,7 @@ export class BattleStage {
   private readonly boardView: BoardView;
   private readonly markers: Markers;
   private readonly falls: FallShow;
+  private readonly atmosphere: BoardAtmosphere;
   private shownBoard: Board | null = null;
   private shownMood: Mood | null = null;
   private boardShown: Promise<void> = Promise.resolve();
@@ -94,7 +102,7 @@ export class BattleStage {
     this.camera.inputs.removeByType("ArcRotateCameraKeyboardMoveInput");
     this.camera.attachControl();
     this.sky = new HemisphericLight("sky", new Vector3(0, 1, 0), this.scene);
-    this.moon = new DirectionalLight("moon", new Vector3(-0.35, -1, 0.6).normalize(), this.scene);
+    this.moon = new DirectionalLight("moon", MOON_DIRECTION.normalizeToNew(), this.scene);
     this.moon.position = new Vector3(0, 30, 0);
     this.shadows = new ShadowGenerator(SHADOW_MAP_SIZE, this.moon);
     this.shadows.usePercentageCloserFiltering = true;
@@ -103,6 +111,7 @@ export class BattleStage {
     this.crowd = new FighterCrowd(this.scene, library);
     this.markers = new Markers(this.scene);
     this.falls = looks.falls(this.scene, this.crowd);
+    this.atmosphere = looks.atmosphere({ scene: this.scene, camera: this.camera, moon: this.moon });
   }
 
   /** Resolves once the board last asked for is drawn. */
@@ -122,6 +131,7 @@ export class BattleStage {
     this.markers.draw(frame.state.fighters, frame.chosen, frame.sideIndex);
     this.keepCameraOnBoard();
     this.castShadows();
+    this.atmosphere.update(Math.min(this.scene.getEngine().getDeltaTime() / MS_PER_SECOND, LONGEST_STEP));
   }
 
   /** The fighter a click at these canvas pixels landed on, or else the spot on the board, or nothing. */
@@ -204,6 +214,7 @@ export class BattleStage {
   }
 
   dispose(): void {
+    this.atmosphere.dispose();
     this.falls.dispose();
     this.boardView.dispose();
     this.crowd.dispose();
@@ -222,6 +233,7 @@ export class BattleStage {
     this.boardPending = true;
     this.boardShown = this.boardView.show(board, props).then((drawn) => {
       if (!drawn) return;
+      this.atmosphere.show(board, this.boardView.glows);
       this.boardPending = false;
       this.casterCount = -1;
     });

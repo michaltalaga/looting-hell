@@ -9,6 +9,7 @@ export const SURFACE_TEXTURES = {
   wood: { metres: 2 },
   roof: { metres: 2 },
   cobble: { metres: 3 },
+  earth: { metres: 3 },
 } as const;
 
 export type SurfaceTexture = keyof typeof SURFACE_TEXTURES;

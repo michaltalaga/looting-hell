@@ -113,16 +113,22 @@ describe("textured surfaces", () => {
     expect(window.material?.name).toBe("window");
   });
 
-  it("pave roads with cobbles, on the board's own texture coordinates, and leave other ground plain", async () => {
+  it("pave roads with cobbles and the rest of the ground with earth, on the board's own texture coordinates, and leave other ground plain", async () => {
     const surfaces = look();
     const road = surfaces.ground("road") as PBRMaterial;
     expect((road.albedoTexture as Texture).url).toBe("textures/surfaces/cobble-albedo.png");
     expect(surfaces.ground("road")).toBe(road);
     expect(surfaces.ground("mud")).toBeNull();
+    // The board's own ground is trodden earth, coloured by the board in its vertices.
+    expect(((surfaces.ground("ground") as PBRMaterial).albedoTexture as Texture).url).toBe("textures/surfaces/earth-albedo.png");
     const board = boardOf({ surfaces: [{ kind: "road", area: { x0: 7, z0: 0, x1: 13, z1: 20 } }] });
     await new BoardView(scene, surfaces, new ModelLibrary(scene, () => Promise.reject(new Error("no models"))), () => null).show(board, []);
     const patch = scene.getMeshByName("road") as Mesh;
     expect(patch.material).toBe(road);
+    const ground = scene.getMeshByName("ground") as Mesh;
+    expect(ground.material).toBe(surfaces.ground("ground"));
+    expect(ground.isVerticesDataPresent(VertexBuffer.ColorKind)).toBe(true);
+    expect((scene.getMeshByName("surrounds") as Mesh).material).toBe(ground.material);
     const us = (patch.getVerticesData(VertexBuffer.UVKind) ?? []).filter((_, index) => index % 2 === 0);
     expect(Math.min(...us)).toBeCloseTo(7);
     expect(Math.max(...us)).toBeCloseTo(13);

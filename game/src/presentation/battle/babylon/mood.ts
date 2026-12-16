@@ -4,11 +4,11 @@ import type { Mood } from "../../../domain/model/battlefield";
 
 /** Fog on a bright board, and how much thicker it gets on a black one. */
 const FOG_DENSITY = 0.006;
-const FOG_DENSITY_IN_DARK = 0.022;
+const FOG_DENSITY_IN_DARK = 0.014;
 const SKY_LIGHT = 1;
-const SKY_LIGHT_IN_DARK = 0.22;
+const SKY_LIGHT_IN_DARK = 0.3;
 const MOON_LIGHT = 2;
-const MOON_LIGHT_IN_DARK = 0.55;
+const MOON_LIGHT_IN_DARK = 1.9;
 const DAY_COLOUR = Color3.FromHexString("#fff0d8");
 const NIGHT_COLOUR = Color3.FromHexString("#9fb2e0");
 

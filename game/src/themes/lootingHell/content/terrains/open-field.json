@@ -8,9 +8,9 @@
   },
   "ground": "#4b3f2f",
   "mood": {
-    "sky": "#3a1f1a",
-    "fog": "#5a2e22",
-    "darkness": 30
+    "sky": "#060304",
+    "fog": "#1a0f0c",
+    "darkness": 90
   },
   "props": [
     {
@@ -44,6 +44,14 @@
         "max": 3
       },
       "place": "clusters"
+    },
+    {
+      "prop": "brazier",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
     }
   ]
 }
