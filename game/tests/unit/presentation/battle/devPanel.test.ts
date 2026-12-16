@@ -11,6 +11,7 @@ import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogu
 import { SkirmishScreen } from "../../../../src/presentation/battle/skirmishScreen";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 import { tinyFigure } from "../../admin/stage/tinyModels";
+import { deathClipsOnly } from "../../../../src/presentation/battle/babylon/fallShow";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
 
 const [MOB, COMPANY] = LOOTING_HELL.warbandTypes as [WarbandType, WarbandType];
@@ -31,7 +32,7 @@ let inspectorOpens: () => Promise<void>;
 beforeEach(async () => {
   root = document.createElement("div");
   document.body.append(root);
-  screen = new SkirmishScreen(root, () => new NullEngine(), read, modelUrl, (scene) => new FlatSurfaces(scene));
+  screen = new SkirmishScreen(root, () => new NullEngine(), read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), falls: deathClipsOnly });
   skirmish = composeSkirmish({ view: screen, random: new SeededRandom(4), randomFor: (seed) => new SeededRandom(seed) });
   screen.connect(skirmish);
   skirmish.start();

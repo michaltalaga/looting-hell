@@ -6,9 +6,8 @@ import type { ChoiceModel, FighterCardModel, RecruitCardModel, SideModel, Skirmi
 import type { SkirmishView } from "../../application/battle/skirmishView";
 import { el } from "../dom/elements";
 import { BattleStage } from "./babylon/battleStage";
-import type { EngineFactory } from "./babylon/battleStage";
+import type { EngineFactory, StageLooks } from "./babylon/battleStage";
 import type { ReadModel } from "./babylon/modelLibrary";
-import type { SurfaceLookFactory } from "./babylon/surfaceLook";
 import { SIDE_COLOURS } from "./babylon/markers";
 import type { FighterFigure } from "./fighterFigure";
 import { figureOf } from "./fighterFigure";
@@ -70,7 +69,7 @@ export class SkirmishScreen implements SkirmishView {
   private skirmish: Skirmish | null = null;
   private press: { x: number; y: number; button: number } | null = null;
 
-  constructor(root: HTMLElement, makeEngine: EngineFactory, read: ReadModel, modelUrl: ModelUrl, look: SurfaceLookFactory) {
+  constructor(root: HTMLElement, makeEngine: EngineFactory, read: ReadModel, modelUrl: ModelUrl, looks: StageLooks) {
     this.modelUrl = modelUrl;
     this.canvas = el("canvas", { className: "skirmish-canvas", attrs: { "data-testid": "battlefield", tabindex: "0" } });
     this.tags = el("div", { className: "skirmish-tags" });
@@ -84,7 +83,7 @@ export class SkirmishScreen implements SkirmishView {
     this.element = el("div", { className: "skirmish", attrs: { "data-state": "loading" } }, this.canvas, this.tags, this.slots.bar, this.slots.first, this.slots.second, this.slots.hint, this.slots.banner);
     root.append(this.element);
     this.engine = makeEngine(this.canvas);
-    this.stage = new BattleStage(this.engine, read, modelUrl, look);
+    this.stage = new BattleStage(this.engine, read, modelUrl, looks);
     const View = root.ownerDocument.defaultView;
     this.resizes = View && "ResizeObserver" in View ? new View.ResizeObserver(() => this.engine.resize()) : null;
     this.resizes?.observe(this.canvas);

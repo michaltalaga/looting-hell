@@ -13,6 +13,7 @@ import { Markers } from "./markers";
 import { ModelLibrary } from "./modelLibrary";
 import type { ReadModel } from "./modelLibrary";
 import { applyMood } from "./mood";
+import type { FallShow, FallShowFactory } from "./fallShow";
 import type { SurfaceLookFactory } from "./surfaceLook";
 
 const SHADOW_MAP_SIZE = 2048;
@@ -31,6 +32,12 @@ const HEAD_HEIGHT = 2;
 
 /** Makes the engine that draws on the canvas: WebGL in the browser, a stand-in in tests. */
 export type EngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
+
+/** How the stage shows things that are only for show: the scenery's look, and fighters falling. */
+export interface StageLooks {
+  readonly surfaces: SurfaceLookFactory;
+  readonly falls: FallShowFactory;
+}
 
 /** What a click on the board landed on. */
 export type Picked = { readonly fighterId: BattleFighterId } | { readonly ground: Point } | null;
@@ -64,13 +71,14 @@ export class BattleStage {
   private readonly shadows: ShadowGenerator;
   private readonly boardView: BoardView;
   private readonly markers: Markers;
+  private readonly falls: FallShow;
   private shownBoard: Board | null = null;
   private shownMood: Mood | null = null;
   private boardShown: Promise<void> = Promise.resolve();
   private boardPending = false;
   private casterCount = -1;
 
-  constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl, look: SurfaceLookFactory) {
+  constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl, looks: StageLooks) {
     this.scene = new Scene(engine);
     this.scene.skipPointerMovePicking = true;
     // Looking north up the board from its south edge.
@@ -91,9 +99,10 @@ export class BattleStage {
     this.shadows = new ShadowGenerator(SHADOW_MAP_SIZE, this.moon);
     this.shadows.usePercentageCloserFiltering = true;
     const library = new ModelLibrary(this.scene, read);
-    this.boardView = new BoardView(this.scene, look(this.scene), library, modelUrl);
+    this.boardView = new BoardView(this.scene, looks.surfaces(this.scene), library, modelUrl);
     this.crowd = new FighterCrowd(this.scene, library);
     this.markers = new Markers(this.scene);
+    this.falls = looks.falls(this.scene, this.crowd);
   }
 
   /** Resolves once the board last asked for is drawn. */
@@ -108,6 +117,7 @@ export class BattleStage {
 
   draw(frame: StageFrame): void {
     if (frame.state.board !== this.shownBoard) this.showBoard(frame.state.board, frame.props);
+    this.falls.update(frame.state, frame.figureOf);
     this.crowd.draw(frame.state.fighters, frame.figureOf, frame.state.clock);
     this.markers.draw(frame.state.fighters, frame.chosen, frame.sideIndex);
     this.keepCameraOnBoard();
@@ -194,6 +204,7 @@ export class BattleStage {
   }
 
   dispose(): void {
+    this.falls.dispose();
     this.boardView.dispose();
     this.crowd.dispose();
     this.markers.dispose();

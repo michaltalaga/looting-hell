@@ -13,6 +13,7 @@ import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelL
 import { applyMood } from "../../../../src/presentation/battle/babylon/mood";
 import { placeholderShape } from "../../../../src/presentation/battle/babylon/placeholders";
 import { fraction } from "../../../../src/presentation/battle/babylon/shapeBuilder";
+import { deathClipsOnly } from "../../../../src/presentation/battle/babylon/fallShow";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
 import type { FighterFigure } from "../../../../src/presentation/battle/fighterFigure";
 import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
@@ -338,7 +339,7 @@ describe("the battle stage", () => {
   }
 
   async function readyStage() {
-    const stage = new BattleStage(engine, read, modelUrl, (scene) => new FlatSurfaces(scene));
+    const stage = new BattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), falls: deathClipsOnly });
     stage.draw(frame());
     expect(stage.isReady).toBe(false);
     await drawUntilReady(stage);

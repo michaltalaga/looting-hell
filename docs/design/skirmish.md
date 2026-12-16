@@ -22,6 +22,8 @@ Fighters are drawn as the performance budget asks: every body part and held part
 
 How scenery looks is a provider (`SurfaceLook`), chosen in the composition root. The game's look textures houses, walls, furniture and roads like the first 3D test (`prototypes/scene-test`): plaster, stone, wood, roof tiles and cobbles drawn by code and baked once into PNG files (`npm run bake:textures`), kept small because players download them. It swaps the plain materials of the placeholder models by their names and maps each triangle onto its own plane, since those models carry no texture coordinates. Models that come with their own textures (AI-made ones) will keep them.
 
+Fallen fighters are thrown as ragdolls by the felling blow, away from the nearest foe, and land on the board and against its scenery (boxes on the footprints the rules use). This is the physics module's show-only effects (`BattleEffects`), behind a provider of the stage (`FallShow`) that the composition root picks; without it a fallen fighter plays its death clip. It watches the battle's state rather than its events, as the crowd does, so it needs nothing from the rules.
+
 ## Dev mode
 
 To try a concept before it becomes content or code, `npm run dev` adds a Dev button (or the ` key) to the skirmish: put any fighter or prop down where the board is clicked, take props away, change a fighter's stats, the light, the camera and the battle's speed, and open Babylon's inspector. It exists only in the development server, never in a build, and changes nothing that is saved. The inspector is downloaded when asked for rather than installed, because its npm package would add hundreds of megabytes to every install.

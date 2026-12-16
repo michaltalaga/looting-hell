@@ -9,6 +9,7 @@ import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogu
 import { SkirmishScreen } from "../../../../src/presentation/battle/skirmishScreen";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 import { tinyFigure } from "../../admin/stage/tinyModels";
+import { deathClipsOnly } from "../../../../src/presentation/battle/babylon/fallShow";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
 
 /** Every body is the tiny figure; nothing else has a model, so props are stand-ins. */
@@ -25,7 +26,7 @@ let skirmish: Skirmish;
 beforeEach(() => {
   root = document.createElement("div");
   document.body.append(root);
-  screen = new SkirmishScreen(root, () => new NullEngine(), read, modelUrl, (scene) => new FlatSurfaces(scene));
+  screen = new SkirmishScreen(root, () => new NullEngine(), read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), falls: deathClipsOnly });
   skirmish = composeSkirmish({ view: screen, random: new SeededRandom(4), randomFor: (seed) => new SeededRandom(seed) });
   screen.connect(skirmish);
   skirmish.start();
