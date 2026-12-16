@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test";
-import { SECOND_PLAYER, TEST_PLAYER } from "./fakeSignInProvider.ts";
+import { LEAVING_PLAYER, SECOND_PLAYER, TEST_PLAYER } from "./fakeSignInProvider.ts";
 import { expect, test } from "./fixtures.ts";
+
+/** The tests share one accounts database, and which account is admin depends on who signed in first, so they run in order. */
+test.describe.configure({ mode: "default" });
 
 /** CI's newer Chromium draws text edges slightly differently from a cloud session's (docs/memory.md); a moved or missing element still fails. */
 const TEXT_TOLERANT = { threshold: 0.6 };
@@ -46,6 +49,24 @@ test("the first player is admin and sees every account; a later player isn't and
   await expect(page.getByRole("cell", { name: SECOND_PLAYER.email })).toBeVisible();
 });
 
+test("a player deletes their account, and signing in again starts a new one", async ({ page }) => {
+  const firstId = await signInAndReadUserId(page, LEAVING_PLAYER);
+  await page.getByText("Delete my account", { exact: true }).click();
+  await expect(page).toHaveScreenshot("delete-account.png", TEXT_TOLERANT);
+  await page.getByRole("button", { name: "Delete my account for good" }).click();
+
+  await expect(page.getByRole("status")).toHaveText("Your account is deleted.");
+  await expect(page.getByRole("link", { name: "Sign in with Test" })).toBeVisible();
+  await expect(page).toHaveScreenshot("deleted.png", TEXT_TOLERANT);
+  expect(await (await page.request.get("/api/auth/get-session")).json()).toBeNull();
+
+  const secondId = await signInAndReadUserId(page, LEAVING_PLAYER);
+  expect(secondId).not.toBe(firstId);
+  await page.getByText("Delete my account", { exact: true }).click();
+  await page.getByRole("button", { name: "Delete my account for good" }).click();
+  await expect(page.getByRole("status")).toBeVisible();
+});
+
 test("a provider that isn't set up can't be used", async ({ request }) => {
   const response = await request.get("/account/sign-in/google", { maxRedirects: 0 });
 
@@ -60,12 +81,9 @@ async function signInAs(page: Page, player: { readonly name: string }): Promise<
   await expect(page.getByText(player.name)).toBeVisible();
 }
 
-/** Signs the test player in from the account page and returns their account's id, as the session gives it. */
-async function signInAndReadUserId(page: Page): Promise<string> {
-  await page.goto("/account");
-  await page.getByRole("link", { name: "Sign in with Test" }).click();
-  await page.getByRole("link", { name: `Sign in as ${TEST_PLAYER.name}` }).click();
-  await expect(page.getByText(TEST_PLAYER.name)).toBeVisible();
+/** Signs a player in from the account page and returns their account's id, as the session gives it. */
+async function signInAndReadUserId(page: Page, player: { readonly name: string } = TEST_PLAYER): Promise<string> {
+  await signInAs(page, player);
   const session = (await (await page.request.get("/api/auth/get-session")).json()) as { user: { id: string } };
   return session.user.id;
 }
