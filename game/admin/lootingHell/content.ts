@@ -1,8 +1,11 @@
 import type { StatDefinition } from "../../src/domain/model/stats.ts";
 import { uniqueId } from "../editor/ids.ts";
-import { idOf } from "../editor/json.ts";
+import { asArray, idOf, isJsonObject, textOf } from "../editor/json.ts";
 import type { JsonObject } from "../editor/json.ts";
-import type { Collection, Comparison, ContentCheck, EditorContent, Field, RecordSchema } from "../editor/schema.ts";
+import type { Collection, Comparison, ContentCheck, ContentSnapshot, EditorContent, Field, RecordPanel, RecordSchema } from "../editor/schema.ts";
+import { BODIES } from "./looks/bodies.ts";
+import { BLANK_LOOK, LOOK, lookProblems } from "./looks/look.ts";
+import { PARTS } from "./looks/parts.ts";
 
 /** Generous limits for placeholder numbers: the real ones come with the rules. */
 const MAX_COST = 1000;
@@ -26,6 +29,7 @@ function fighterTypeSchema(stats: readonly StatDefinition[]): RecordSchema {
       { kind: "group", key: "stats", label: "Stats", fields: stats.map((stat) => ({ kind: "number", key: stat.id, label: stat.label, min: stat.min, max: stat.max })) },
       { kind: "refs", key: "equipment", label: "Equipment", collection: "equipment" },
       ABILITIES,
+      LOOK,
     ],
     blank: (existing, name) => ({
       id: uniqueId(name, idsOf(existing)),
@@ -35,6 +39,7 @@ function fighterTypeSchema(stats: readonly StatDefinition[]): RecordSchema {
       stats: Object.fromEntries(stats.map((stat) => [stat.id, stat.min])),
       equipment: [],
       abilities: [],
+      look: BLANK_LOOK,
     }),
   };
 }
@@ -93,12 +98,26 @@ function fighterTypesSideBySide(stats: readonly StatDefinition[]): Comparison {
   return { id: "fighter-types", label: "Fighter types side by side", collection: "warbands", list: "recruits", columns: ["name", "cost", ...stats.map((stat) => `stats.${stat.id}`), "hireable", "equipment"] };
 }
 
-/** What Looting Hell lets the editor change: its warbands, equipment and abilities, checked by the game's own theme check. */
-export function lootingHellContent(stats: readonly StatDefinition[], check: ContentCheck): EditorContent {
+/** Every fighter type's look checked against the bodies and parts there are. */
+const LOOKS_CHECK: ContentCheck = {
+  problems: (content: ContentSnapshot) =>
+    (content.get("warbands") ?? []).flatMap((warband) =>
+      asArray(warband["recruits"])
+        .filter(isJsonObject)
+        .flatMap((recruit) => lookProblems(recruit["look"], `${textOf(warband["name"])}: ${textOf(recruit["name"])}`, content))
+    ),
+};
+
+/**
+ * What Looting Hell lets the editor change: its warbands, equipment and abilities, checked by the
+ * game's own theme check, and the bodies and parts its fighters look like, drawn in the panels given.
+ */
+export function lootingHellContent(stats: readonly StatDefinition[], themeCheck: ContentCheck, panels: readonly RecordPanel[] = []): EditorContent {
   return {
     title: "Looting Hell · content",
-    collections: [warbands(stats), EQUIPMENT, ABILITY_TEXTS],
+    collections: [warbands(stats), EQUIPMENT, ABILITY_TEXTS, BODIES, PARTS],
     comparisons: [fighterTypesSideBySide(stats)],
-    check,
+    check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content)] },
+    panels,
   };
 }

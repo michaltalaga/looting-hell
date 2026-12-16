@@ -32,7 +32,23 @@
           "id": "drill"
         }
       ],
-      "hireable": false
+      "hireable": false,
+      "look": {
+        "body": "man",
+        "skin": "#e0b090",
+        "head": null,
+        "hat": "beret",
+        "rightHand": "katzbalger",
+        "leftHand": null,
+        "back": null,
+        "clothes": {
+          "shirt": "#b33a2a",
+          "trousers": "#e0c060",
+          "skirt": null,
+          "breastplate": "#808080",
+          "boots": "#3a2a1e"
+        }
+      }
     },
     {
       "id": "double-pay",
@@ -50,7 +66,23 @@
         "breastplate"
       ],
       "abilities": [],
-      "hireable": true
+      "hireable": true,
+      "look": {
+        "body": "stocky-man",
+        "skin": "#c89070",
+        "head": null,
+        "hat": "kettle-hat",
+        "rightHand": "two-handed-sword",
+        "leftHand": null,
+        "back": null,
+        "clothes": {
+          "shirt": "#2a4a8a",
+          "trousers": "#b33a2a",
+          "skirt": null,
+          "breastplate": "#808080",
+          "boots": "#3a2a1e"
+        }
+      }
     },
     {
       "id": "halberdier",
@@ -67,7 +99,23 @@
         "halberd"
       ],
       "abilities": [],
-      "hireable": true
+      "hireable": true,
+      "look": {
+        "body": "man",
+        "skin": "#d9a882",
+        "head": null,
+        "hat": "kettle-hat",
+        "rightHand": "halberd",
+        "leftHand": null,
+        "back": null,
+        "clothes": {
+          "shirt": "#d8c8a0",
+          "trousers": "#2a4a8a",
+          "skirt": null,
+          "breastplate": null,
+          "boots": "#3a2a1e"
+        }
+      }
     },
     {
       "id": "arquebusier",
@@ -85,7 +133,23 @@
         "katzbalger"
       ],
       "abilities": [],
-      "hireable": true
+      "hireable": true,
+      "look": {
+        "body": "man",
+        "skin": "#a87058",
+        "head": null,
+        "hat": "felt-cap",
+        "rightHand": "arquebus",
+        "leftHand": null,
+        "back": null,
+        "clothes": {
+          "shirt": "#6a7a3a",
+          "trousers": "#d8c8a0",
+          "skirt": null,
+          "breastplate": null,
+          "boots": "#3a2a1e"
+        }
+      }
     },
     {
       "id": "drummer",
@@ -103,7 +167,23 @@
         "knife"
       ],
       "abilities": [],
-      "hireable": true
+      "hireable": true,
+      "look": {
+        "body": "man",
+        "skin": "#e8c0a0",
+        "head": null,
+        "hat": "beret",
+        "rightHand": null,
+        "leftHand": null,
+        "back": "drum",
+        "clothes": {
+          "shirt": "#e8e0c8",
+          "trousers": "#b33a2a",
+          "skirt": null,
+          "breastplate": null,
+          "boots": "#3a2a1e"
+        }
+      }
     },
     {
       "id": "camp-follower",
@@ -124,7 +204,23 @@
           "id": "forage"
         }
       ],
-      "hireable": true
+      "hireable": true,
+      "look": {
+        "body": "woman",
+        "skin": "#c89070",
+        "head": null,
+        "hat": "coif",
+        "rightHand": "knife",
+        "leftHand": null,
+        "back": "great-sack",
+        "clothes": {
+          "shirt": "#9a7a5a",
+          "trousers": "#3e342a",
+          "skirt": "#5a4a3a",
+          "breastplate": null,
+          "boots": "#3a2a1e"
+        }
+      }
     }
   ],
   "startingRoster": [

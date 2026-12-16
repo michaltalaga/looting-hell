@@ -10,5 +10,7 @@ export function lootingHellFiles(gameFolder: string): readonly CollectionFiles[]
     { id: "warbands", layout: "folder", path: join(content, "warbands") },
     { id: "equipment", layout: "file", path: join(content, "equipment.json") },
     { id: "abilities", layout: "file", path: join(content, "abilities.json") },
+    { id: "bodies", layout: "folder", path: join(content, "bodies") },
+    { id: "parts", layout: "folder", path: join(content, "parts") },
   ];
 }

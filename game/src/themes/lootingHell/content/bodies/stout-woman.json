@@ -1,0 +1,13 @@
+{
+  "id": "stout-woman",
+  "name": "Stout woman",
+  "gender": 0,
+  "age": 65,
+  "muscle": 75,
+  "weight": 85,
+  "height": 35,
+  "legs": -40,
+  "shoulders": 50,
+  "neck": -40,
+  "forearms": 30
+}

@@ -1,0 +1,13 @@
+{
+  "id": "stocky-man",
+  "name": "Stocky man",
+  "gender": 100,
+  "age": 60,
+  "muscle": 85,
+  "weight": 80,
+  "height": 5,
+  "legs": -100,
+  "shoulders": 100,
+  "neck": -100,
+  "forearms": 60
+}

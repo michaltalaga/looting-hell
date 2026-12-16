@@ -32,7 +32,23 @@
           "id": "battle-cry"
         }
       ],
-      "hireable": false
+      "hireable": false,
+      "look": {
+        "body": "stout-woman",
+        "skin": "#d9a882",
+        "head": null,
+        "hat": "kettle-hat",
+        "rightHand": "sword",
+        "leftHand": null,
+        "back": "great-sack",
+        "clothes": {
+          "shirt": "#8a3a2a",
+          "trousers": "#4a3b30",
+          "skirt": "#4a3b30",
+          "breastplate": "#6e6e6e",
+          "boots": "#3a2a1e"
+        }
+      }
     },
     {
       "id": "rioter",
@@ -49,7 +65,23 @@
         "frying-pan"
       ],
       "abilities": [],
-      "hireable": true
+      "hireable": true,
+      "look": {
+        "body": "woman",
+        "skin": "#e0b090",
+        "head": null,
+        "hat": "coif",
+        "rightHand": "frying-pan",
+        "leftHand": null,
+        "back": null,
+        "clothes": {
+          "shirt": "#c9b48a",
+          "trousers": "#3e342a",
+          "skirt": "#6b4a2b",
+          "breastplate": null,
+          "boots": "#3a2a1e"
+        }
+      }
     },
     {
       "id": "looter",
@@ -67,7 +99,23 @@
         "great-sack"
       ],
       "abilities": [],
-      "hireable": true
+      "hireable": true,
+      "look": {
+        "body": "woman",
+        "skin": "#c89070",
+        "head": null,
+        "hat": "felt-cap",
+        "rightHand": "knife",
+        "leftHand": null,
+        "back": "great-sack",
+        "clothes": {
+          "shirt": "#a7643a",
+          "trousers": "#3e342a",
+          "skirt": "#50442f",
+          "breastplate": null,
+          "boots": "#3a2a1e"
+        }
+      }
     },
     {
       "id": "hag",
@@ -88,7 +136,23 @@
           "id": "evil-eye"
         }
       ],
-      "hireable": true
+      "hireable": true,
+      "look": {
+        "body": "old-woman",
+        "skin": "#e8c0a0",
+        "head": null,
+        "hat": "coif",
+        "rightHand": "ladle",
+        "leftHand": null,
+        "back": null,
+        "clothes": {
+          "shirt": "#6f6a5a",
+          "trousers": "#2f2a24",
+          "skirt": "#2f2a24",
+          "breastplate": null,
+          "boots": "#3a2a1e"
+        }
+      }
     },
     {
       "id": "ringer",
@@ -105,7 +169,23 @@
         "handbell"
       ],
       "abilities": [],
-      "hireable": true
+      "hireable": true,
+      "look": {
+        "body": "woman",
+        "skin": "#d9a882",
+        "head": null,
+        "hat": "coif",
+        "rightHand": "handbell",
+        "leftHand": null,
+        "back": null,
+        "clothes": {
+          "shirt": "#9c8f6a",
+          "trousers": "#3e342a",
+          "skirt": "#6a3030",
+          "breastplate": null,
+          "boots": "#3a2a1e"
+        }
+      }
     },
     {
       "id": "brute",
@@ -122,7 +202,23 @@
         "mallet"
       ],
       "abilities": [],
-      "hireable": true
+      "hireable": true,
+      "look": {
+        "body": "stout-woman",
+        "skin": "#a87058",
+        "head": null,
+        "hat": null,
+        "rightHand": "mallet",
+        "leftHand": null,
+        "back": null,
+        "clothes": {
+          "shirt": "#7d5c3c",
+          "trousers": "#3d3a2e",
+          "skirt": "#3d3a2e",
+          "breastplate": null,
+          "boots": "#3a2a1e"
+        }
+      }
     }
   ],
   "startingRoster": [

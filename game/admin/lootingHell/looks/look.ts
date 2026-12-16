@@ -1,0 +1,93 @@
+import { isJsonObject, textOf } from "../../editor/json.ts";
+import type { Json, JsonObject } from "../../editor/json.ts";
+import type { ContentSnapshot, Field, GroupField } from "../../editor/schema.ts";
+import type { Attachment, Figure } from "../../stage/figure.ts";
+
+/** The layers of clothing a body's model holds, each a mesh of it that a look shows or hides. */
+const CLOTHES = [
+  { id: "shirt", label: "Shirt" },
+  { id: "trousers", label: "Trousers" },
+  { id: "skirt", label: "Skirt" },
+  { id: "breastplate", label: "Breastplate" },
+  { id: "boots", label: "Boots" },
+] as const;
+
+/** A head part's place in a look for a fighter with no head at all. */
+export const NO_HEAD = "headless";
+
+/** The slots of a look that hold a part, the kind of part each takes, and the bone it hangs at. */
+const SLOTS = [
+  { key: "hat", label: "Hat", place: "hat", bone: "socket_head", none: "No hat" },
+  { key: "rightHand", label: "Right hand", place: "hand", bone: "socket_hand_r", none: "Empty" },
+  { key: "leftHand", label: "Left hand", place: "hand", bone: "socket_hand_l", none: "Empty" },
+  { key: "back", label: "Back", place: "back", bone: "socket_back", none: "Nothing" },
+] as const;
+
+/** How a fighter type looks: its body, skin, head, clothes and the parts it holds, wears and carries. */
+export const LOOK: GroupField = {
+  kind: "group",
+  key: "look",
+  label: "Look",
+  fields: [
+    { kind: "ref", key: "body", label: "Body", collection: "bodies" },
+    { kind: "color", key: "skin", label: "Skin" },
+    { kind: "ref", key: "head", label: "Head", collection: "parts", where: { key: "place", value: "head" }, none: "Own head", extra: [{ id: NO_HEAD, label: "No head" }] },
+    ...SLOTS.map((slot): Field => ({ kind: "ref", key: slot.key, label: slot.label, collection: "parts", where: { key: "place", value: slot.place }, none: slot.none })),
+    { kind: "group", key: "clothes", label: "Clothes", fields: CLOTHES.map((layer): Field => ({ kind: "color", key: layer.id, label: layer.label, optional: true })) },
+  ],
+};
+
+/** A new fighter type's look: plain clothes, its body still to be chosen. */
+export const BLANK_LOOK: JsonObject = {
+  body: "",
+  skin: "#c89070",
+  head: null,
+  hat: null,
+  rightHand: null,
+  leftHand: null,
+  back: null,
+  clothes: { shirt: "#d8cdb4", trousers: "#5a4a3a", skirt: null, breastplate: null, boots: "#3a2a1e" },
+};
+
+/** Where a made model can be read, or null when it hasn't been made. */
+export type ModelUrl = (collection: "bodies" | "parts", id: string) => string | null;
+
+/** A look as the stage shows it, or why it can't be shown yet. */
+export function lookFigure(look: Json | undefined, label: string, modelUrl: ModelUrl): Figure | { readonly missing: string } {
+  if (!isJsonObject(look) || !textOf(look["body"])) return { missing: `${label}: choose a body` };
+  const body = textOf(look["body"]);
+  const model = modelUrl("bodies", body);
+  if (!model) return { missing: `${label}: the body "${body}" has no model yet` };
+  const skin = textOf(look["skin"]);
+  const clothes = isJsonObject(look["clothes"]) ? look["clothes"] : {};
+  const worn = CLOTHES.filter((layer) => typeof clothes[layer.id] === "string");
+  const head = look["head"];
+  const ownHead = head === null || head === undefined;
+  const tints: Record<string, string> = Object.fromEntries([...(skin ? ["body", "head", "stump"].map((mesh) => [mesh, skin]) : []), ...worn.map((layer) => [layer.id, textOf(clothes[layer.id])])]);
+  const attached: Attachment[] = [];
+  const attach = (partId: Json | undefined, bone: string) => {
+    const part = typeof partId === "string" && partId !== NO_HEAD ? modelUrl("parts", partId) : null;
+    if (part) attached.push({ model: part, bone });
+  };
+  attach(head, "socket_head");
+  for (const slot of SLOTS) attach(look[slot.key], slot.bone);
+  return { model, show: ["body", ...worn.map((layer) => layer.id), ...(ownHead ? ["head", "eyes"] : ["stump"])], tints, attached, label };
+}
+
+/** What is wrong with a fighter type's look: parts that aren't there, or that go elsewhere on a fighter. */
+export function lookProblems(look: Json | undefined, owner: string, content: ContentSnapshot): string[] {
+  if (!isJsonObject(look)) return [`${owner} has no look`];
+  const problems: string[] = [];
+  const body = textOf(look["body"]);
+  if (body && !(content.get("bodies") ?? []).some((record) => record["id"] === body)) problems.push(`${owner}'s body "${body}" doesn't exist`);
+  const parts = content.get("parts") ?? [];
+  const slots = [{ key: "head", label: "Head", place: "head" }, ...SLOTS];
+  for (const slot of slots) {
+    const partId = look[slot.key];
+    if (typeof partId !== "string" || (slot.key === "head" && partId === NO_HEAD)) continue;
+    const part = parts.find((record) => record["id"] === partId);
+    if (!part) problems.push(`${owner}'s ${slot.label.toLowerCase()} "${partId}" doesn't exist`);
+    else if (part["place"] !== slot.place) problems.push(`${owner}'s ${slot.label.toLowerCase()} "${partId}" doesn't go there`);
+  }
+  return problems;
+}

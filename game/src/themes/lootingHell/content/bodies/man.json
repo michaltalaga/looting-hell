@@ -1,0 +1,13 @@
+{
+  "id": "man",
+  "name": "Man",
+  "gender": 100,
+  "age": 55,
+  "muscle": 60,
+  "weight": 50,
+  "height": 55,
+  "legs": 0,
+  "shoulders": 0,
+  "neck": 0,
+  "forearms": 0
+}

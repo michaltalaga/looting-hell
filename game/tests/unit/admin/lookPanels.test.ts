@@ -1,0 +1,143 @@
+// @vitest-environment jsdom
+import { NullEngine } from "@babylonjs/core";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { JsonObject } from "../../../admin/editor/json.ts";
+import type { PanelView, RecordPanel } from "../../../admin/editor/schema.ts";
+import { BLANK_LOOK } from "../../../admin/lootingHell/looks/look.ts";
+import { lootingHellPanels } from "../../../admin/lootingHell/looks/panels.ts";
+import { tinyFigure, tinyPart } from "./stage/tinyModels.ts";
+
+/** Longer than the panel waits after an edit before it draws again. */
+const AFTER_EDITS = 1000;
+
+const recruit = (name: string, look: JsonObject): JsonObject => ({ id: name.toLowerCase(), name, look: { ...BLANK_LOOK, ...look } });
+
+/** The editor as a panel sees it: content that tests change, and the models made so far. */
+class FakeView implements PanelView {
+  readonly collection: string;
+  readonly recordId: string;
+  records = new Map<string, JsonObject[]>();
+  made = new Set<string>();
+  private readonly listeners = new Set<() => void>();
+
+  constructor(collection: string, recordId: string) {
+    this.collection = collection;
+    this.recordId = recordId;
+  }
+
+  content() {
+    return this.records;
+  }
+
+  madeFileUrl(collection: string, recordId: string): string | null {
+    return this.made.has(`${collection}/${recordId}`) ? `/${collection}/${recordId}.glb` : null;
+  }
+
+  onChange(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  changed(): void {
+    for (const listener of this.listeners) listener();
+  }
+
+  get listening(): number {
+    return this.listeners.size;
+  }
+}
+
+let reads: string[] = [];
+let host: HTMLElement;
+let stop: (() => void) | null = null;
+
+const load = (url: string) => {
+  reads.push(url);
+  return Promise.resolve(url.startsWith("/bodies/") ? tinyFigure() : tinyPart());
+};
+
+function mounted(view: FakeView): void {
+  const panel: RecordPanel = lootingHellPanels(() => new NullEngine(), load).find((candidate) => candidate.collection === view.collection)!;
+  host = document.createElement("div");
+  document.body.append(host);
+  stop = panel.mount(host, view);
+}
+
+const stage = () => host.querySelector(".stage")!;
+const notes = () => [...host.querySelectorAll('[data-testid="panel-notes"] li')].map((note) => note.textContent);
+const shown = () => vi.waitFor(() => expect(stage().getAttribute("data-state")).not.toBe("loading"));
+
+afterEach(() => {
+  stop?.();
+  stop = null;
+  host.remove();
+  reads = [];
+  vi.useRealTimers();
+});
+
+describe("the warband's lineup", () => {
+  it("stands each fighter type that has a made body, and notes the rest", async () => {
+    const view = new FakeView("warbands", "mob");
+    view.records.set("warbands", [{ id: "mob", recruits: [recruit("Hag", { body: "crone", rightHand: "ladle" }), recruit("Brute", { body: "giant" }), recruit("Nobody", { body: "" })] }]);
+    view.made = new Set(["bodies/crone", "parts/ladle"]);
+    mounted(view);
+    await shown();
+    expect(stage().getAttribute("data-figures")).toBe("1");
+    expect(reads).toEqual(["/bodies/crone.glb", "/parts/ladle.glb"]);
+    expect(notes()).toHaveLength(2);
+  });
+
+  it("draws again after an edit, once the typing stops, and only when what it shows changed", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const view = new FakeView("warbands", "mob");
+    const warband = (recruits: JsonObject[]) => view.records.set("warbands", [{ id: "mob", recruits }]);
+    warband([recruit("Hag", { body: "crone" })]);
+    view.made = new Set(["bodies/crone"]);
+    mounted(view);
+    warband([recruit("Hag", { body: "crone" }), recruit("Rioter", { body: "crone" })]);
+    view.changed();
+    view.changed();
+    expect(notes()).toEqual([]);
+    vi.advanceTimersByTime(AFTER_EDITS);
+    vi.useRealTimers();
+    await vi.waitFor(() => expect(stage().getAttribute("data-figures")).toBe("2"));
+    const before = reads.length;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    warband([recruit("Hag", { body: "crone" }), { ...recruit("Rioter", { body: "crone" }), cost: 5 }]);
+    view.changed();
+    vi.advanceTimersByTime(AFTER_EDITS);
+    expect(reads.length).toBe(before);
+  });
+
+  it("stops listening and takes itself off the page when the record is left", () => {
+    const view = new FakeView("warbands", "gone");
+    mounted(view);
+    expect(view.listening).toBe(1);
+    stop!();
+    stop = null;
+    expect(view.listening).toBe(0);
+    expect(host.children).toHaveLength(0);
+  });
+});
+
+describe("a body and a part on their own", () => {
+  it("show their model once it is made, and say to generate it before", async () => {
+    for (const [collection, id] of [["bodies", "crone"], ["parts", "ladle"]] as const) {
+      const view = new FakeView(collection, id);
+      view.records.set(collection, [{ id, name: id }]);
+      mounted(view);
+      expect(notes()).toHaveLength(1);
+      stop!();
+      host.remove();
+      view.made.add(`${collection}/${id}`);
+      mounted(view);
+      await shown();
+      expect(notes()).toEqual([]);
+      expect(stage().getAttribute("data-figures")).toBe("1");
+      stop!();
+      stop = null;
+      host.remove();
+    }
+    expect(reads).toEqual(["/bodies/crone.glb", "/parts/ladle.glb"]);
+  });
+});
