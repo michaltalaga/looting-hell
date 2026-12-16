@@ -1,0 +1,53 @@
+{
+  "arquebus": {
+    "shape": "arquebus"
+  },
+  "beret": {
+    "shape": "beret"
+  },
+  "cleaver": {
+    "shape": "cleaver"
+  },
+  "coif": {
+    "shape": "coif"
+  },
+  "drum": {
+    "shape": "drum"
+  },
+  "felt-cap": {
+    "shape": "felt_cap"
+  },
+  "frying-pan": {
+    "shape": "frying_pan"
+  },
+  "great-sack": {
+    "shape": "great_sack"
+  },
+  "halberd": {
+    "shape": "halberd"
+  },
+  "handbell": {
+    "shape": "handbell"
+  },
+  "katzbalger": {
+    "shape": "katzbalger"
+  },
+  "kettle-hat": {
+    "shape": "kettle_hat"
+  },
+  "knife": {
+    "shape": "knife"
+  },
+  "ladle": {
+    "shape": "ladle"
+  },
+  "mallet": {
+    "shape": "mallet"
+  },
+  "sword": {
+    "shape": "sword"
+  },
+  "two-handed-sword": {
+    "shape": "two_handed_sword"
+  }
+}
