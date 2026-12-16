@@ -7,8 +7,11 @@ const CROWD = 20;
 /** How long the bench may take to load Havok and bake the body, and remains to come to rest, drawn on the CPU. */
 const LOADED = { timeout: 60_000 };
 const RESTED = { timeout: 150_000 };
-/** The 3D view and the measured costs differ every run, so screenshots show only the panel, without the costs. */
-const TEXT_PAGE = { threshold: 0.6 };
+/**
+ * The 3D view and the measured costs differ every run, so screenshots show only the panel, without
+ * the costs, and with the 3D view hidden behind its rounded corners.
+ */
+const TEXT_PAGE = { threshold: 0.6, style: ".bench-canvas { visibility: hidden; }" };
 /** A screenshot waits for two frames alike, and a frame of the 3D view drawn on the CPU takes a while. */
 const DRAWN = { timeout: 60_000 };
 /**

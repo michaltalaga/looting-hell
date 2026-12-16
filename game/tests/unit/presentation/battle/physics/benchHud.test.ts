@@ -23,6 +23,16 @@ describe("BenchHud", () => {
     expect(shown("physicsMs")).toContain("1.23");
     expect(shown("bodies")).toBe("276");
   });
+
+  it("marks each tally with a drawn sigil, not a font's symbol", () => {
+    const root = document.createElement("div");
+    new BenchHud(root, { bomb: () => {}, carpetBomb: () => {}, copyNumbers: () => {} });
+    const tallies = [...root.querySelectorAll(".bench-tally")];
+    expect(tallies).toHaveLength(4);
+    const shapes = tallies.map((tally) => tally.querySelector("svg path")?.getAttribute("d"));
+    expect(new Set(shapes).size).toBe(4);
+    for (const tally of tallies) expect(tally.textContent).toMatch(/^[\w\s]+$/);
+  });
 });
 
 describe("readingsText", () => {

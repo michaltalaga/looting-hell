@@ -69,9 +69,9 @@ body {
   background: radial-gradient(circle at 50% 30%, #3a2b1c, #1c1510);
 }
 .bench-sigil {
-  color: var(--ember);
-  font-size: 1.1rem;
-  line-height: 1;
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: var(--ember);
 }
 .bench-tally-value {
   color: var(--text);
