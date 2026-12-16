@@ -30,8 +30,9 @@ describe("checking against the baseline", () => {
     expect(failed(checkAgainstBaseline({ ...BASELINE, shaderPrograms: 20 }, BASELINE))).toEqual(["shaderPrograms"]);
   });
 
-  it("fails a frame that takes clearly longer on the same machine", () => {
-    expect(failed(checkAgainstBaseline({ ...BASELINE, frameCpuMs: 8 }, BASELINE))).toEqual(["frameCpuMs"]);
+  it("fails a frame that takes twice as long on the same machine, and not one a little slower", () => {
+    expect(failed(checkAgainstBaseline({ ...BASELINE, frameCpuMs: 9 }, BASELINE))).toEqual(["frameCpuMs"]);
+    expect(failed(checkAgainstBaseline({ ...BASELINE, frameCpuMs: 6 }, BASELINE))).toEqual([]);
   });
 
   it("ignores a rise in frame time too small to tell from noise", () => {
@@ -41,8 +42,8 @@ describe("checking against the baseline", () => {
 
   it("scales the baseline's frame time to the measuring machine's speed", () => {
     const slowerMachine = { ...BASELINE, speedTestMs: BASELINE.speedTestMs * 2 };
-    expect(failed(checkAgainstBaseline({ ...slowerMachine, frameCpuMs: 8 }, BASELINE))).toEqual([]);
-    expect(failed(checkAgainstBaseline({ ...slowerMachine, frameCpuMs: 16 }, BASELINE))).toEqual(["frameCpuMs"]);
+    expect(failed(checkAgainstBaseline({ ...slowerMachine, frameCpuMs: 12 }, BASELINE))).toEqual([]);
+    expect(failed(checkAgainstBaseline({ ...slowerMachine, frameCpuMs: 17 }, BASELINE))).toEqual(["frameCpuMs"]);
   });
 
   it("never holds the page to the speed test itself", () => {

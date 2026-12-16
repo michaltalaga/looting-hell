@@ -29,8 +29,12 @@ interface BaselineRule {
 const COUNT_SHARE = 0.1;
 /** The engine compiles a material again when what it depends on arrives after it, so the battle links 15 to 17 programs from run to run. */
 const SHADER_PROGRAMS_FIXED = 3;
-/** Frame time varies between runs on one machine, and the speed test scales it between machines only roughly. */
-const FRAME_TIME_SHARE = 0.5;
+/**
+ * Frame time varies by a fifth between runs on one machine, and the speed test scales it between machines only
+ * roughly: CI's frames took 0.75 to 1.4 times a cloud session's, scaled. So only a frame that takes twice its
+ * baseline's time fails.
+ */
+const FRAME_TIME_SHARE = 1;
 /** Below this, a frame time's rise is noise: ms. */
 const FRAME_TIME_FIXED_MS = 0.5;
 
