@@ -6,9 +6,9 @@ export default defineConfig({
     environment: "node",
     coverage: {
       provider: "v8",
-      include: ["src/**/*.ts"],
-      // The entry point only wires real objects together; the end-to-end tests cover it.
-      exclude: ["src/main.ts"],
+      include: ["src/**/*.ts", "admin/**/*.ts"],
+      // The entry points only wire real objects together; the end-to-end tests cover them.
+      exclude: ["src/main.ts", "admin/main.ts", "admin/vite.config.ts"],
       thresholds: { lines: 95, functions: 95, branches: 90, statements: 95 },
     },
   },
