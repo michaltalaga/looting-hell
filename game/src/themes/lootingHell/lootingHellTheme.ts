@@ -1,4 +1,5 @@
 import type { Theme } from "../../domain/model/theme";
+import { BATTLEFIELD } from "./battlefield";
 import { HELLMOUTH_CAMP } from "./home";
 import { LANDSKNECHTS } from "./landsknechts";
 import { MAD_MEGS_MOB } from "./madMegsMob";
@@ -32,4 +33,5 @@ export const LOOTING_HELL: Theme = {
     { id: "devils-ledger-page", name: "Page from a devil's ledger", kind: "item" },
   ],
   rivals: ["the Malebranche", "the hypocrites' procession", "a landsknecht company", "the mendicant friars"],
+  battlefield: BATTLEFIELD,
 };

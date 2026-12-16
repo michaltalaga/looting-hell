@@ -1,4 +1,5 @@
 import type { AbilityDefinition } from "./abilities";
+import type { BattlefieldContent } from "./battlefield";
 import type { EquipmentDefinition } from "./equipment";
 import type { HomeDefinition } from "./home";
 import type { LootDefinition } from "./loot";
@@ -32,4 +33,6 @@ export interface Theme {
   readonly loot: readonly LootDefinition[];
   /** Names for opponents in battles fought without a real opponent. */
   readonly rivals: readonly string[];
+  /** The props and terrain types its battlefields are made from. */
+  readonly battlefield?: BattlefieldContent;
 }

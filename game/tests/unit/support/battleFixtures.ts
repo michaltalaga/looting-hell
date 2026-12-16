@@ -1,0 +1,47 @@
+import type { Board } from "../../../src/domain/battle/board";
+import type { BattleFighter, BattleState } from "../../../src/domain/battle/battleState";
+import { HOLD } from "../../../src/domain/battle/battleState";
+import type { Area } from "../../../src/domain/battle/point";
+import type { PropDefinition, TerrainType } from "../../../src/domain/model/battlefield";
+import type { Stats } from "../../../src/domain/model/stats";
+
+/** A prop of the given footprint; other fields as a crate's. */
+export function propOf(id: string, size: Partial<PropDefinition["size"]> = {}, more: Partial<PropDefinition> = {}): PropDefinition {
+  return { id, name: id, kind: "other", size: { width: 1, depth: 1, height: 1, ...size }, cover: "light", blocksMovement: true, glow: null, shape: "crate", ...more };
+}
+
+export function terrainOf(more: Partial<TerrainType> = {}): TerrainType {
+  return { id: "field", name: "Field", layout: "open", size: { width: 20, depth: 20 }, ground: "#333333", mood: { sky: "#000000", fog: "#111111", darkness: 40 }, props: [], ...more };
+}
+
+/** An empty board, the sides setting up in strips along its south and north edges. */
+export function boardOf(more: Partial<Board> = {}): Board {
+  const width = more.width ?? 20;
+  const depth = more.depth ?? 20;
+  const deployment: Area[] = [
+    { x0: 5, z0: 0.5, x1: width - 5, z1: 4.5 },
+    { x0: 5, z0: depth - 4.5, x1: width - 5, z1: depth - 0.5 },
+  ];
+  return { terrainId: "field", width, depth, ground: "#333333", mood: { sky: "#000000", fog: "#111111", darkness: 40 }, surfaces: [], pieces: [], obstacles: [], deployment, ...more };
+}
+
+export const AVERAGE: Stats = { move: 4, fight: 3, shoot: 3, toughness: 3, wounds: 1 };
+
+export function fighterOf(id: string, sideId: string, more: Partial<BattleFighter> = {}): BattleFighter {
+  return { id, sideId, name: id, recruitId: "rioter", stats: AVERAGE, at: { x: 10, z: 10 }, facing: { x: 0, z: 1 }, wounds: 1, woundsLeft: 1, order: HOLD, route: [], activity: "idle", recovery: 0, ...more };
+}
+
+export function battleOf(fighters: readonly BattleFighter[], more: Partial<BattleState> = {}): BattleState {
+  return {
+    board: boardOf(),
+    sides: [
+      { id: "south", name: "South", warbandTypeId: "mob" },
+      { id: "north", name: "North", warbandTypeId: "company" },
+    ],
+    fighters,
+    clock: 0,
+    nextSerial: fighters.length + 1,
+    winner: null,
+    ...more,
+  };
+}

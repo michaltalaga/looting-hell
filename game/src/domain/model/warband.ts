@@ -1,5 +1,6 @@
 import type { AbilityGrant } from "./abilities";
 import type { Fighter } from "./fighter";
+import type { FighterLook } from "./look";
 import type { StashedItem } from "./loot";
 import type { Stats } from "./stats";
 
@@ -13,6 +14,8 @@ export interface RecruitType {
   readonly abilities: readonly AbilityGrant[];
   /** False for fighters a warband only starts with, such as its leader. */
   readonly hireable: boolean;
+  /** How it looks on the battlefield. */
+  readonly look?: FighterLook;
 }
 
 export interface StartingFighter {
