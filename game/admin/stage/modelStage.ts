@@ -7,8 +7,10 @@ import type { Figure, ModelLoader } from "./figure.ts";
 const SPACING = 0.95;
 /** How much room the camera leaves round what it shows. */
 const FRAMING_MARGIN = 1.25;
-/** The camera's angle above the ground, in radians. */
-const CAMERA_TILT = 1.3;
+/** The camera's angle from straight overhead, in radians. */
+const CAMERA_TILT = 1.2;
+/** The camera faces the figures: glTF models face +Z, so it stands on that side. */
+const CAMERA_TURN = Math.PI / 2;
 /** Size of the shadow map, in pixels. */
 const SHADOW_MAP_SIZE = 1024;
 const GROUND_SIZE = 40;
@@ -53,7 +55,7 @@ export class ModelStage {
     this.load = load;
     this.scene = new Scene(engine);
     this.scene.clearColor = new Color4(0.09, 0.07, 0.06, 1);
-    this.camera = new ArcRotateCamera("camera", -Math.PI / 2, CAMERA_TILT, 4, new Vector3(0, 0.9, 0), this.scene);
+    this.camera = new ArcRotateCamera("camera", CAMERA_TURN, CAMERA_TILT, 4, new Vector3(0, 0.9, 0), this.scene);
     this.camera.minZ = 0.05;
     this.camera.lowerRadiusLimit = 0.3;
     this.camera.wheelDeltaPercentage = 0.01;
@@ -82,7 +84,8 @@ export class ModelStage {
       const shown = await this.build(figure, problems);
       if (shown) built.push(shown);
       const root = shown?.entries[0]?.rootNodes[0];
-      if (root) (root as TransformNode).position.x = (index - (figures.length - 1) / 2) * SPACING;
+      // Seen from the front, +X is on the left, so the first figure stands furthest along it.
+      if (root) (root as TransformNode).position.x = ((figures.length - 1) / 2 - index) * SPACING;
     }
     if (generation !== this.generation) {
       built.forEach(dispose);

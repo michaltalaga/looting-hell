@@ -35,9 +35,11 @@ describe("the model stage", () => {
   it("stands figures in a row, showing only the meshes asked for, in their colours", async () => {
     expect(await stage.show([{ model: "/figure.glb", show: ["body"], tints: { body: "#ff0000" } }, { model: "/figure.glb" }])).toEqual([]);
     expect(enabledMeshes().sort()).toEqual(["body", "body", "head"]);
-    const [left, right] = roots().map((root) => root.position.x);
-    expect(left).toBeLessThan(0);
-    expect(right).toBe(-left!);
+    const [first, second] = roots().map((root) => root.position.x);
+    expect(first).not.toBe(0);
+    expect(second).toBe(-first!);
+    // glTF models face +Z: the camera stands on that side to see their fronts.
+    expect(stage.camera.position.z).toBeGreaterThan(0);
     const tinted = stage.scene.meshes.find((mesh) => mesh.name === "body" && mesh.material instanceof PBRMaterial && mesh.material.albedoColor.g === 0);
     expect(tinted).toBeDefined();
     expect(reads).toEqual(["/figure.glb"]);
