@@ -103,7 +103,8 @@ export class FreeSpace implements BattleSpace {
       const row = Math.floor(cell / this.columns);
       for (const [dx, dz] of NEIGHBOURS) {
         const next = this.cellIndex(column + dx, row + dz);
-        if (next === null || this.blocked[next] || done[next]) continue;
+        // The goal's cell may count as blocked although the goal itself, off its centre, is open.
+        if (next === null || (this.blocked[next] && next !== goal) || done[next]) continue;
         // A diagonal step may not cut a corner.
         if (dx !== 0 && dz !== 0 && (this.isBlockedAt(column + dx, row) || this.isBlockedAt(column, row + dz))) continue;
         const stepCost = (cost[cell] as number) + (dx !== 0 && dz !== 0 ? DIAGONAL_COST : 1);

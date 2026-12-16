@@ -81,6 +81,13 @@ describe("free space", () => {
     expect(pathLength(from, route)).toBeLessThan(30);
   });
 
+  it("reaches a spot that is open though the middle of its grid square is not", () => {
+    const beside = new FreeSpace(boardOf({ obstacles: [WALL, { ...WALL, area: { x0: 0, z0: 12, x1: 4.6, z1: 16 } }] }));
+    const spot = { x: 4.99, z: 14 };
+    expect(beside.canStand(spot)).toBe(true);
+    expect(beside.route({ x: 4, z: 6 }, spot)?.at(-1)).toEqual(spot);
+  });
+
   it("has no way between two rooms sealed from each other", () => {
     const sealed = new FreeSpace(boardOf({ obstacles: [{ ...WALL, area: { x0: 0, z0: 9, x1: 20, z1: 11 } }] }));
     expect(sealed.route({ x: 4, z: 4 }, { x: 4, z: 16 })).toBeNull();
