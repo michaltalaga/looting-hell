@@ -19,6 +19,7 @@ Lasting decisions, Michal's preferences and hard-won facts, one line each. Every
 
 - The Claude Actions secret `CLAUDE_CODE_OAUTH_TOKEN` comes from `claude setup-token` on Michal's account.
 - E2E in a Claude cloud session: Playwright's own browser isn't installed. Run it with a temporary config whose `launchOptions.executablePath` is `/opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell`; the full `/opt/pw-browsers/chromium` fails every test on a favicon 404.
+- Screenshot baselines made in a cloud session are compared in CI by a newer Chromium (the session has build 1243, Playwright 1.66 uses 1259), which draws native checkboxes and select arrows its own way. Pages under screenshot tests draw those themselves with CSS (`appearance: none`), and a test moves the pointer off inputs before a screenshot, since spin buttons are native too.
 - Lint is oxlint, not ESLint: typescript-eslint doesn't support TypeScript 7 (checked 2026-12). oxlint's type-aware rules run on tsgolint, which does.
 - tAIverns: the tAIvern's store is Michal's OneDrive; how sessions use tAIverns, and the cloud setup, are in `.claude/rules/taiverns.md` (from taiverns-client-app-template).
 - tAIverns images: `qwen-image-2.1` is on the shelf (its files come from two Hugging Face repositories, so it was added with `POST /pools/{pool}/models/{name}/versions`, not `add_model`). At the engine's default settings its images come out nearly black; `steps` 30 and `cfg` 4 work.

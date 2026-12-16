@@ -85,6 +85,8 @@ test("the game's own check stops a save that would break the game", async ({ pag
   await expect(problems).toContainText("captain");
   await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   expect(await recruit("landsknechts", "captain")).toBeDefined();
+  // The pointer, left over an input, would show its spin buttons, which each browser version draws its own way.
+  await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("problems.png");
 });
 

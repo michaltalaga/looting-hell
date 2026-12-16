@@ -42,7 +42,6 @@ select,
 textarea {
   font: inherit;
   color: inherit;
-  accent-color: var(--ember);
 }
 
 input,
@@ -70,8 +69,48 @@ input:disabled {
 }
 
 textarea {
-  resize: vertical;
+  resize: none;
   width: 100%;
+}
+
+/* Checkboxes and lists drawn by the page, not the browser: they look the same on every machine and in every browser version. */
+input[type="checkbox"] {
+  appearance: none;
+  display: inline-grid;
+  place-content: center;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  padding: 0;
+  border-radius: 3px;
+}
+
+input[type="checkbox"]:checked {
+  background: var(--ember);
+  border-color: var(--ember);
+}
+
+input[type="checkbox"]:checked::after {
+  content: "";
+  width: 4px;
+  height: 8px;
+  margin-top: -2px;
+  border: solid var(--bar);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+select {
+  appearance: none;
+  padding-right: 26px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+    linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position:
+    calc(100% - 14px) 55%,
+    calc(100% - 9px) 55%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
 }
 
 button {
@@ -260,11 +299,6 @@ button.link.unsaved-dot::after {
   align-items: center;
   gap: 8px;
   padding-top: 20px;
-}
-
-.checkbox-field input {
-  width: 16px;
-  height: 16px;
 }
 
 .label {
