@@ -134,6 +134,7 @@ export interface RecordPanel {
 
 /** What a panel may read: the record and all content as they are now, and the files made from them. */
 export interface PanelView {
+  readonly collection: string;
   readonly recordId: string;
   content(): ContentSnapshot;
   /** Where the file made from a record can be read, or null when none has been made. Changes when it is made again. */

@@ -78,7 +78,6 @@ export class EditorApp {
     root.ownerDocument.addEventListener("keydown", onKey);
     this.drawChrome();
     this.drawMain();
-    void this.readMadeFiles();
     return () => {
       stop();
       root.ownerDocument.removeEventListener("keydown", onKey);
@@ -86,7 +85,7 @@ export class EditorApp {
     };
   }
 
-  /** Reads what every made file was made from, for each collection that has them. */
+  /** Reads what every made file was made from, for each collection that has them: before mounting, so the first page drawn knows. */
   async readMadeFiles(): Promise<void> {
     const made = this.made;
     if (!made) return;
@@ -258,7 +257,7 @@ export class EditorApp {
     const panel = this.workspace.content.panels?.find((candidate) => candidate.collection === collectionId);
     if (!panel) return null;
     const host = h("aside", { className: "panel", attrs: { "data-testid": "panel" } });
-    this.panel = { key, host, stop: panel.mount(host, this.panelView(recordId)) };
+    this.panel = { key, host, stop: panel.mount(host, this.panelView(collectionId, recordId)) };
     return host;
   }
 
@@ -267,8 +266,9 @@ export class EditorApp {
     this.panel = null;
   }
 
-  private panelView(recordId: string): PanelView {
+  private panelView(collection: string, recordId: string): PanelView {
     return {
+      collection,
       recordId,
       content: () => this.workspace.snapshot(),
       madeFileUrl: (collectionId, id) => (this.made && this.madeFrom.get(collectionId)?.has(id) ? `${this.made.fileUrl(collectionId, id)}?v=${this.madeVersions.get(`${collectionId}/${id}`) ?? 0}` : null),
