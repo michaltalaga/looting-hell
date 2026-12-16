@@ -3,7 +3,7 @@ import sys
 
 import bpy  # must load before bmesh
 import bmesh
-from mathutils import Matrix, Quaternion, Vector
+from mathutils import Matrix
 
 
 def script_args() -> list[str]:
@@ -90,14 +90,6 @@ def decimate(obj: bpy.types.Object, ratio: float) -> None:
 
 def triangles(obj: bpy.types.Object) -> int:
     return sum(len(p.vertices) - 2 for p in obj.data.polygons)
-
-
-def armature_space_rotation(bone: bpy.types.Bone, axis: Vector, degrees: float) -> Quaternion:
-    """A rotation about an armature-space axis, as the bone's local pose rotation."""
-    import math
-    rest = bone.matrix_local.to_quaternion()
-    world = Quaternion(axis.normalized(), math.radians(degrees))
-    return rest.inverted() @ world @ rest
 
 
 def identity() -> Matrix:

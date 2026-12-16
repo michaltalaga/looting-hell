@@ -30,7 +30,7 @@ export function lootingHellMakers(pipelineFolder: string, contentRoot: string, b
         const spec = `${out}.spec.json`;
         await writeFile(spec, JSON.stringify(from));
         try {
-          await blender.run(join(scripts, "build_body.py"), [spec, join(pipelineFolder, "sources", "textures"), out], say);
+          await blender.run(join(scripts, "build_body.py"), [spec, join(pipelineFolder, "sources"), out], say);
         } finally {
           await rm(spec, { force: true });
         }

@@ -154,6 +154,8 @@ describe("Looting Hell's makers", () => {
     await maker("bodies").make({ name: "brute" }, out, (line) => said.push(line));
     expect(blender.runs).toHaveLength(1);
     expect(blender.runs[0]!.spec).toEqual({ name: "brute" });
+    // The sources folder holds both what the body is dressed in and the clips it gets.
+    expect(blender.runs[0]!.args[1]).toBe(join(folder, "pipeline", "sources"));
     expect(blender.runs[0]!.args.at(-1)).toBe(out);
     expect(existsSync(blender.runs[0]!.args[0]!)).toBe(false);
     expect(said).toEqual(["ran"]);

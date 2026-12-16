@@ -1,10 +1,10 @@
 """Builds one body from a spec and exports it as a GLB.
 
-Usage: blender --background --python build_body.py -- <spec.json> <textures folder> <out.glb>
-(or a Python with the bpy module: python build_body.py <spec.json> <textures folder> <out.glb>)
+Usage: blender --background --python build_body.py -- <spec.json> <sources folder> <out.glb>
+(or a Python with the bpy module: python build_body.py <spec.json> <sources folder> <out.glb>)
 
 The spec holds a name, MPFB's macros and its targets; the content editor works them out from a
-body's sliders. The script prints one line starting with REPORT and a JSON object: seconds taken,
+body's sliders. The sources folder holds the textures and the animations the body gets. The script prints one line starting with REPORT and a JSON object: seconds taken,
 height and triangles per part.
 """
 import json
@@ -16,20 +16,20 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 import bpy  # noqa: E402
 
-import anim  # noqa: E402
 import blib  # noqa: E402
 import body  # noqa: E402
 import materials  # noqa: E402
+import retarget  # noqa: E402
 
 
-def main(spec_path: str, textures: str, out: str) -> None:
+def main(spec_path: str, sources: str, out: str) -> None:
     started = time.time()
     spec = json.loads(Path(spec_path).read_text(encoding="utf-8"))
-    materials.textures_dir = textures
+    materials.textures_dir = str(Path(sources) / "textures")
     blib.reset_scene()
     rig, parts = body.build(spec)
     materials.dress(parts)
-    anim.add_clips(rig)
+    retarget.add_clips(rig, str(Path(sources) / "animations"))
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_animation_mode="ACTIONS", export_vertex_color="ACTIVE", export_all_vertex_colors=False)
     report = {
         "seconds": round(time.time() - started, 1),
