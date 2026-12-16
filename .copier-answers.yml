@@ -1,5 +1,5 @@
 # Written by Copier; don't edit by hand. Pull in template changes with: uvx copier update
-_commit: 72f57ab
+_commit: e3fc3bc
 _src_path: gh:michaltalaga/project-template
 app_dir: game
 node_version: '26'
