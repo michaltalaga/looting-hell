@@ -1,0 +1,120 @@
+/* The blast test's panel: iron and parchment over the board, in the game's colours and type. */
+:root {
+  --ground: #120e0b;
+  --panel: #17120e;
+  --line: #3a2d23;
+  --line-strong: #4a3a2c;
+  --text: #e9dfc8;
+  --muted: #a89a83;
+  --ember: #d9673a;
+  --gold: #e6c06a;
+  --serif: "EB Garamond", Georgia, serif;
+  --display: "IM Fell English SC", Georgia, serif;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--text);
+  font-family: var(--serif);
+}
+.fell {
+  font-family: var(--display);
+  font-weight: 400;
+}
+.num {
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.bench-canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  outline: none;
+}
+.bench-hud {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  width: 290px;
+  padding: 14px 16px 16px;
+  border: 1px solid #6b5230;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #241b12, #17120e);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(230, 192, 106, 0.18);
+}
+.bench-hud h1 {
+  margin: 0;
+  color: var(--gold);
+  font-size: 1.7rem;
+  letter-spacing: 0.02em;
+}
+.bench-hint {
+  margin: 2px 0 12px;
+  color: var(--muted);
+  font-style: italic;
+}
+.bench-tallies {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.bench-tally {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 2px 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50% 50% 6px 6px;
+  background: radial-gradient(circle at 50% 30%, #3a2b1c, #1c1510);
+}
+.bench-sigil {
+  color: var(--ember);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.bench-tally-value {
+  color: var(--text);
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+.bench-tally-label {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.bench-gauges {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 10px;
+  margin: 0 0 14px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.bench-gauges dt {
+  color: var(--muted);
+}
+.bench-gauges dd {
+  margin: 0;
+  color: var(--gold);
+  text-align: right;
+}
+.bench-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bench-button {
+  flex: 1 1 auto;
+  padding: 7px 10px;
+  border: 1px solid #8a5a2c;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #5a2f1a, #3a1d10);
+  color: #f3dcb0;
+  font-size: 1rem;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 200, 140, 0.2);
+}
+.bench-button:hover {
+  background: linear-gradient(180deg, #6e3a20, #4a2414);
+}

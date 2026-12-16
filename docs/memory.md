@@ -11,6 +11,7 @@ Lasting decisions, Michal's preferences and hard-won facts, one line each. Every
 - Fighter looks (built 2026-12-16): bodies, parts and looks are content edited in the editor, their models made by Generate there and committed under `game/public/models/`; parts are placeholder shapes from `parts.py` until AI-made parts replace them.
 - Skirmish (built 2026-12-16): real time or turns, and free movement or a grid, are still open (Michal, 2026-12-16), so they are providers (`BattleFlow`, `BattleSpace`); the computer player is a `SideController` that a second player can replace. `docs/design/skirmish.md`.
 - Content editor (agreed 2026-12-16): warbands are templates, Mordheim or Warcry style, kept as data files and edited in a local tool that is never deployed. Its numbers are placeholders until the rules are settled. Blender runs in the tool itself, from a private copy it downloads (Michal has no Python and wants none); only GPU jobs (textures, models from pictures) go to tAIverns.
+- Physics (agreed 2026-12-16): Havok, through Babylon, only for show. Ragdolls, flying pieces and particles play out what the rules decided and never decide anything; budget about 2 ms of CPU a frame, at most 20 ragdolls in the air. `/physics` is its test page.
 
 ## Preferences
 
@@ -40,3 +41,4 @@ Lasting decisions, Michal's preferences and hard-won facts, one line each. Every
 - Quaternius's libraries: itch.io and quaternius.com are blocked in a cloud session; Quaternius uploads the same free versions to OpenGameArt, which the looting-hell environment allows (2026-12-16).
 - Babylon thin instances can't carry a mirror: a glTF model's root flips handedness, so keep that flip in the mesh's own matrix and put only the rest in the instance matrix, or the faces turn inside out.
 - Blender scripts: after a bmesh edit (a bisect, a hole fill), `obj.bound_box` is stale; measure bounds from the mesh's vertices.
+- Babylon keeps a mesh's thin instances in its geometry: a copy drawn with other instances needs `makeGeometryUnique()`, or the two mix. Havok's first step after loading costs about 14 ms while its code compiles; a hidden throw at load (the effects' rehearsal) takes that cost off the first real blast.
