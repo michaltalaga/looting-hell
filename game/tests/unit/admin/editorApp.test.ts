@@ -139,6 +139,12 @@ describe("the editor page", () => {
     expect(q('[data-row="loud/ann"] [data-column="instruments"]').textContent).toBe("Drum");
   });
 
+  it("picks one of a fixed set of values in the table", async () => {
+    await open({ kind: "comparison", id: "members" });
+    pick(byLabel<HTMLSelectElement>("Role of Bo"), "lead");
+    expect(getAt(loud(), ["members", 1, "role"])).toBe("lead");
+  });
+
   it("moves between records from the list, marking the ones with unsaved changes", async () => {
     await open(null);
     click(buttonNamed("The Quiet"));
@@ -156,6 +162,41 @@ describe("the editor page", () => {
     expect(fieldNamed("Id").disabled).toBe(true);
     pick(fieldNamed<HTMLSelectElement>("Signature instrument"), "lute");
     expect(loud()?.["signature"]).toBe("lute");
+  });
+
+  it("offers only the records a reference's filter lets through, its fixed values, and none", async () => {
+    await open({ kind: "record", collection: "bands", id: "loud" });
+    const opener = fieldNamed<HTMLSelectElement>("Opening sound");
+    expect([...opener.options].map((option) => option.textContent)).toEqual(["Silence", "Voice alone", "Lute", "Harp"]);
+    pick(opener, "voice");
+    expect(loud()?.["opener"]).toBe("voice");
+    pick(opener, "harp");
+    expect(loud()?.["opener"]).toBe("harp");
+    pick(opener, "");
+    expect(loud()?.["opener"]).toBeNull();
+    pick(fieldNamed<HTMLSelectElement>("Signature instrument"), "");
+    expect(loud()?.["signature"]).toBe("");
+  });
+
+  it("picks colours, and turns an optional one off and on again", async () => {
+    await open({ kind: "record", collection: "bands", id: "loud" });
+    const bo = q('[data-item="bo"]');
+    type(bo.querySelector<HTMLInputElement>('[aria-label="Hair"]')!, "#ffcc00");
+    expect(getAt(loud(), ["members", 1, "hair"])).toBe("#ffcc00");
+    const ann = q('[data-item="ann"]');
+    const scarf = ann.querySelector<HTMLInputElement>('[aria-label="Scarf"]')!;
+    const hasScarf = ann.querySelector<HTMLInputElement>('[aria-label="Has Scarf"]')!;
+    expect(scarf.disabled).toBe(false);
+    hasScarf.checked = false;
+    hasScarf.dispatchEvent(new Event("change"));
+    expect(getAt(loud(), ["members", 0, "scarf"])).toBeNull();
+    expect(scarf.disabled).toBe(true);
+    hasScarf.checked = true;
+    hasScarf.dispatchEvent(new Event("change"));
+    expect(getAt(loud(), ["members", 0, "scarf"])).toBe("#2244aa");
+    const boScarf = bo.querySelector<HTMLInputElement>('[aria-label="Scarf"]')!;
+    expect(boScarf.disabled).toBe(true);
+    expect(boScarf.value).not.toBe("");
   });
 
   it("adds and removes references, kept as ids or as objects", async () => {

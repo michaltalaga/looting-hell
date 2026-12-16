@@ -28,10 +28,34 @@ export interface BooleanField extends FieldBase {
   readonly kind: "boolean";
 }
 
+/** One of a fixed set of values, such as a shape a tool knows how to make. */
+export interface ChoiceField extends FieldBase {
+  readonly kind: "choice";
+  readonly options: readonly Option[];
+}
+
+/** A value offered in a list, and the words that name it. */
+export interface Option {
+  readonly id: string;
+  readonly label: string;
+}
+
+/** A colour, as `#rrggbb`. An optional one can be turned off, which is stored as null. */
+export interface ColorField extends FieldBase {
+  readonly kind: "color";
+  readonly optional?: boolean;
+}
+
 /** One id of a record in another collection. */
 export interface RefField extends FieldBase {
   readonly kind: "ref";
   readonly collection: string;
+  /** Only the records that hold this value at this key, such as parts worn on the head. */
+  readonly where?: { readonly key: string; readonly value: string };
+  /** The words for no record, stored as null. Without them a reference must name something. */
+  readonly none?: string;
+  /** Values offered besides the records, first, such as "No head". */
+  readonly extra?: readonly Option[];
 }
 
 /** Ids of records in another collection, stored as plain ids, or as objects that carry the id under `objectKey`. */
@@ -66,7 +90,7 @@ export interface ListField extends FieldBase {
   readonly item: RecordSchema;
 }
 
-export type Field = TextField | NumberField | BooleanField | RefField | RefsField | SiblingRefField | TextsField | GroupField | ListField;
+export type Field = TextField | NumberField | BooleanField | ChoiceField | ColorField | RefField | RefsField | SiblingRefField | TextsField | GroupField | ListField;
 
 export interface RecordSchema {
   readonly fields: readonly Field[];

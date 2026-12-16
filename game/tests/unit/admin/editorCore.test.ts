@@ -146,7 +146,7 @@ describe("comparisons", () => {
   it("leave out columns the schema doesn't know, and know where each item sits", async () => {
     const { workspace } = await loadedWorkspace();
     const comparison = workspace.content.comparisons[0]!;
-    expect(comparisonColumns(workspace, comparison).map((column) => column.key)).toEqual(["name", "skill", "pay.gig", "sings", "instruments"]);
+    expect(comparisonColumns(workspace, comparison).map((column) => column.key)).toEqual(["name", "skill", "pay.gig", "sings", "instruments", "role"]);
     expect(comparisonRows(workspace, comparison)[2]?.path).toEqual(["members", 0]);
   });
 

@@ -7,7 +7,7 @@ import type { Comparison, RefsField } from "../schema.ts";
 import type { Workspace } from "../workspace.ts";
 import { button, h } from "./dom.ts";
 import type { EditTarget } from "./editTarget.ts";
-import { checkbox, numberInput, recordChoices, referencedId, textInput } from "./fieldEditors.ts";
+import { recordChoices, referencedId, valueInput } from "./fieldEditors.ts";
 
 /** Every item of the comparison's list in one table, each value editable in place, sorted by a column on a click of its heading. */
 export function comparisonTable(workspace: Workspace, comparison: Comparison, sort: ComparisonSort | null, onSort: (sort: ComparisonSort) => void, redraw: () => void): HTMLElement {
@@ -37,9 +37,9 @@ function tableRow(workspace: Workspace, comparison: Comparison, row: ComparisonR
 function cell(column: ComparisonColumn, target: EditTarget, row: ComparisonRow): HTMLElement {
   const path = [...row.path, ...column.path];
   const field = column.field;
-  const input = field.kind === "number" ? numberInput(field, target, path) : field.kind === "boolean" ? checkbox(field, target, path) : field.kind === "text" ? textInput(field, target, path) : null;
   if (field.kind === "refs") return h("span", { className: "muted" }, refLabels(field, target, getAt(row.item, column.path)));
-  if (!input) return h("span", { className: "muted" }, summary(getAt(row.item, column.path)));
+  if (field.kind === "group" || field.kind === "list" || field.kind === "texts") return h("span", { className: "muted" }, summary(getAt(row.item, column.path)));
+  const input = valueInput(field, target, path);
   input.setAttribute("aria-label", `${field.label} of ${textOf(row.item["name"], row.recordTitle)}`);
   return input;
 }

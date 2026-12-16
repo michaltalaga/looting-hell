@@ -1,7 +1,7 @@
 import { asArray, idOf, isJsonObject, textOf } from "../json.ts";
 import type { Json, JsonObject } from "../json.ts";
 import type { Path } from "../paths.ts";
-import type { BooleanField, Field, NumberField, RecordSchema, RefField, RefsField, SiblingRefField, TextField, TextsField } from "../schema.ts";
+import type { BooleanField, ChoiceField, ColorField, Field, NumberField, Option, RecordSchema, RefField, RefsField, SiblingRefField, TextField, TextsField } from "../schema.ts";
 import { button, h } from "./dom.ts";
 import { recordOf, setValue, valueAt } from "./editTarget.ts";
 import type { EditTarget } from "./editTarget.ts";
@@ -14,22 +14,40 @@ export function fieldEditor(field: Field, target: EditTarget, path: Path, onTitl
   switch (field.kind) {
     case "text":
       return labelled(field.label, textInput(field, target, path, onTitle));
-    case "number":
-      return labelled(field.label, numberInput(field, target, path));
     case "boolean":
       return labelled(field.label, checkbox(field, target, path), "checkbox-field");
-    case "ref":
-      return labelled(field.label, refSelect(field, target, path));
-    case "siblingRef":
-      return labelled(field.label, siblingSelect(field, target, path));
+    case "color":
+      return labelled(field.label, colorInput(field, target, path), "color-field");
     case "refs":
       return labelled(field.label, refsEditor(field, target, path), "chips-field");
     case "texts":
       return labelled(field.label, textsEditor(field, target, path), "chips-field");
     case "group":
-      return h("fieldset", { className: "group" }, h("legend", {}, field.label), ...field.fields.map((inner) => fieldEditor(inner, target, [...path, inner.key])));
+      return h("fieldset", { className: `group${field.fields.every((inner) => inner.kind === "number") ? " numbers" : ""}` }, h("legend", {}, field.label), ...field.fields.map((inner) => fieldEditor(inner, target, [...path, inner.key])));
     case "list":
       return listEditor(field.label, field.itemLabel, field.item, target, path);
+    default:
+      return labelled(field.label, valueInput(field, target, path));
+  }
+}
+
+/** An input for a field that holds one value, as a table's cell shows it too. */
+export function valueInput(field: TextField | NumberField | BooleanField | ChoiceField | ColorField | RefField | SiblingRefField, target: EditTarget, path: Path): HTMLElement {
+  switch (field.kind) {
+    case "text":
+      return textInput(field, target, path);
+    case "number":
+      return numberInput(field, target, path);
+    case "boolean":
+      return checkbox(field, target, path);
+    case "choice":
+      return choiceSelect(field, target, path);
+    case "color":
+      return colorInput(field, target, path);
+    case "ref":
+      return refSelect(field, target, path);
+    case "siblingRef":
+      return siblingSelect(field, target, path);
   }
 }
 
@@ -78,18 +96,41 @@ export function checkbox(_field: BooleanField, target: EditTarget, path: Path): 
   return input;
 }
 
-interface Choice {
-  readonly id: string;
-  readonly label: string;
+/** A colour picker, and for an optional colour a box that turns it on and off. */
+function colorInput(field: ColorField, target: EditTarget, path: Path): HTMLElement {
+  const value = valueAt(target, path);
+  const picker = h("input", { attrs: { type: "color", "aria-label": field.label } });
+  picker.value = typeof value === "string" ? value : DEFAULT_COLOR;
+  picker.addEventListener("input", () => setValue(target, path, picker.value));
+  if (!field.optional) return picker;
+  const on = h("input", { attrs: { type: "checkbox", "aria-label": `Has ${field.label}` } });
+  on.checked = typeof value === "string";
+  picker.disabled = !on.checked;
+  on.addEventListener("change", () => {
+    picker.disabled = !on.checked;
+    setValue(target, path, on.checked ? picker.value : null);
+  });
+  return h("span", { className: "color-pair" }, on, picker);
 }
 
-/** The records of a collection as choices, named by their titles. */
-export function recordChoices(target: EditTarget, collectionId: string): Choice[] {
+/** What a colour picker starts at before a colour is chosen. */
+const DEFAULT_COLOR = "#808080";
+
+/** The records of a collection as choices, named by their titles; only those a filter lets through, where one is given. */
+export function recordChoices(target: EditTarget, collectionId: string, where?: RefField["where"]): Option[] {
   const schema = target.workspace.collection(collectionId)?.schema;
-  return target.workspace.records(collectionId).map((record) => ({ id: idOf(record), label: textOf(schema ? record[schema.titleKey] : undefined, idOf(record)) }));
+  return target.workspace
+    .records(collectionId)
+    .filter((record) => !where || record[where.key] === where.value)
+    .map((record) => ({ id: idOf(record), label: textOf(schema ? record[schema.titleKey] : undefined, idOf(record)) }));
 }
 
-function select(choices: readonly Choice[], current: string, onPick: (id: string) => void, placeholder: string): HTMLSelectElement {
+/** Every choice a reference offers: its fixed values first, then the records. */
+export function refChoices(field: RefField, target: EditTarget): Option[] {
+  return [...(field.extra ?? []), ...recordChoices(target, field.collection, field.where)];
+}
+
+function select(choices: readonly Option[], current: string, onPick: (id: string) => void, placeholder: string): HTMLSelectElement {
   const known = choices.some((choice) => choice.id === current);
   const element = h(
     "select",
@@ -103,7 +144,12 @@ function select(choices: readonly Choice[], current: string, onPick: (id: string
 }
 
 function refSelect(field: RefField, target: EditTarget, path: Path): HTMLSelectElement {
-  return select(recordChoices(target, field.collection), textOf(valueAt(target, path)), (id) => setValue(target, path, id), "Choose…");
+  const store = (id: string) => setValue(target, path, id === "" && field.none !== undefined ? null : id);
+  return select(refChoices(field, target), textOf(valueAt(target, path)), store, field.none ?? "Choose…");
+}
+
+function choiceSelect(field: ChoiceField, target: EditTarget, path: Path): HTMLSelectElement {
+  return select(field.options, textOf(valueAt(target, path)), (id) => setValue(target, path, id), "Choose…");
 }
 
 function siblingSelect(field: SiblingRefField, target: EditTarget, path: Path): HTMLSelectElement {
