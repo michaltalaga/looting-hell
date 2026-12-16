@@ -30,14 +30,5 @@
   "durable_objects": {
     "bindings": [{ "name": "ACCOUNTS", "class_name": "AccountsObject" }]
   },
-  "migrations": [{ "tag": "accounts", "new_sqlite_classes": ["AccountsObject"] }],
-  // Each sign-in provider's client ID; a provider is offered once its ID is here and its client secret is a
-  // Worker secret (see .claude/rules/social-login.md).
-  "vars": {
-    "GOOGLE_CLIENT_ID": "405487395854-42fnr333ualfuoavdrlibdj94p8v1m0c.apps.googleusercontent.com",
-    "MICROSOFT_CLIENT_ID": "",
-    "GITHUB_CLIENT_ID": "",
-    "DISCORD_CLIENT_ID": "",
-    "FACEBOOK_CLIENT_ID": ""
-  }
+  "migrations": [{ "tag": "accounts", "new_sqlite_classes": ["AccountsObject"] }]
 }
