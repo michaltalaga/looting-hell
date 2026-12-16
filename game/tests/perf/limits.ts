@@ -4,8 +4,8 @@ import type { Measurement } from "./measurement.ts";
 export type Metric = Exclude<keyof Measurement, "speedTestMs">;
 
 /**
- * Hard limits from docs/engineering/performance.md, checked whatever the baseline says. A time in it holds on a
- * machine as fast as the baseline's, and is scaled to the measuring machine like the baseline's own time.
+ * Hard limits from docs/engineering/performance.md, checked whatever the baseline says, as they are on the machine
+ * that measures: scaled by the speed test, a time limit came out tighter in CI than the budget itself.
  */
 export type Budget = Partial<Record<Metric, number>>;
 
@@ -29,8 +29,12 @@ interface BaselineRule {
 const COUNT_SHARE = 0.1;
 /** The engine compiles a material again when what it depends on arrives after it, so the battle links 15 to 17 programs from run to run. */
 const SHADER_PROGRAMS_FIXED = 3;
-/** Frame time varies between runs on one machine, and the speed test scales it between machines only roughly. */
-const FRAME_TIME_SHARE = 0.5;
+/**
+ * Frame time varies by a fifth between runs on one machine, and the speed test scales it between machines only
+ * roughly: CI's frames took 0.75 to 1.4 times a cloud session's, scaled. So only a frame that takes twice its
+ * baseline's time fails.
+ */
+const FRAME_TIME_SHARE = 1;
 /** Below this, a frame time's rise is noise: ms. */
 const FRAME_TIME_FIXED_MS = 0.5;
 
@@ -57,11 +61,10 @@ export function checkAgainstBaseline(measured: Measurement, baseline: Measuremen
   });
 }
 
-/** Each cost the budget names against its hard limit on this machine. */
-export function checkAgainstBudget(measured: Measurement, budget: Budget, baseline: Measurement): Check[] {
-  return Object.entries(budget).map(([name, limit]) => {
+/** Each cost the budget names against its hard limit. */
+export function checkAgainstBudget(measured: Measurement, budget: Budget): Check[] {
+  return Object.entries(budget).map(([name, allowed]) => {
     const metric = name as Metric;
-    const allowed = onThisMachine(metric, limit, measured, baseline);
     return { metric, measured: measured[metric], allowed, limit: "budget", passed: measured[metric] <= allowed };
   });
 }

@@ -16,7 +16,7 @@ for (const scenario of SCENARIOS) {
   test(`${scenario.name} costs no more than its baseline and the budget allow`, async ({ page }, testInfo) => {
     const measured = await measure(page, scenario);
     const baseline = await baselineFor(scenario.name, measured, testInfo.config.updateSnapshots);
-    const checks = [...checkAgainstBaseline(measured, baseline), ...checkAgainstBudget(measured, scenario.budget ?? {}, baseline), ...(await batchingChecks(scenario, measured))];
+    const checks = [...checkAgainstBaseline(measured, baseline), ...checkAgainstBudget(measured, scenario.budget ?? {}), ...(await batchingChecks(scenario, measured))];
 
     const report = describeChecks(checks);
     console.log(`${scenario.name}, speed test ${measured.speedTestMs} ms (baseline's ${baseline.speedTestMs} ms)\n${report}`);
