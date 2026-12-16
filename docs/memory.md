@@ -7,6 +7,7 @@ Lasting decisions, Michal's preferences and hard-won facts, one line each. Every
 - Claude runs in GitHub Actions only to fix failing Dependabot PRs and for the weekly docs cleanup, never on anyone else's PR: those runs hold secrets and a write token.
 - Docs cleanup reaches `main` through a pull request that Michal reviews, because it deletes text. All other work merges straight into `main`.
 - Deploys come from `live`, which only CI moves, after the tests pass on `main`: the same setup as Michal's taiverns repository, chosen for having no polling or waiting.
+- 3D characters (agreed 2026-12-16): made by Blender scripts from MPFB bodies, one shared skeleton per body family (humanoid only at launch; headless, short and four-armed are variants of it), parts and weapons in bone sockets, AI only for materials and rigid parts, fighters assembled in the game at runtime. Animation starts as key poses written by script (Cascadeur Indie is the paid fallback); how much animation is decided after the first test. An admin panel to manage warbands comes only after the concept is proven.
 
 ## Preferences
 
