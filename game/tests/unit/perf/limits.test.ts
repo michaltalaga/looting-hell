@@ -55,19 +55,22 @@ describe("checking against the baseline", () => {
 
 describe("checking against the budget", () => {
   it("checks only the costs the budget names", () => {
-    const checks = checkAgainstBudget(BASELINE, { frameCpuMs: 5 });
+    const checks = checkAgainstBudget(BASELINE, { frameCpuMs: 4 });
     expect(checks.map((check) => check.metric)).toEqual(["frameCpuMs"]);
     expect(checks.every((check) => check.passed && check.limit === "budget")).toBe(true);
   });
 
   it("fails a cost over its hard limit, whatever the baseline allows", () => {
-    expect(checkAgainstBudget({ ...BASELINE, frameCpuMs: 17 }, { frameCpuMs: 16.7 })).toMatchObject([{ metric: "frameCpuMs", passed: false }]);
+    expect(checkAgainstBudget({ ...BASELINE, speedTestMs: 14.5, frameCpuMs: 17 }, { frameCpuMs: 16.7 })).toMatchObject([{ metric: "frameCpuMs", passed: false }]);
     expect(checkAgainstBudget({ ...BASELINE, drawCalls: 41 }, { drawCalls: 40 })).toMatchObject([{ metric: "drawCalls", passed: false }]);
   });
 
-  it("holds a time to its limit as measured, however fast the machine is", () => {
-    const fasterMachine = { ...BASELINE, speedTestMs: BASELINE.speedTestMs / 2, frameCpuMs: 16 };
-    expect(checkAgainstBudget(fasterMachine, { frameCpuMs: 16.7 })).toMatchObject([{ passed: true }]);
+  it("scales a time limit to the measuring machine's speed, and a count limit not at all", () => {
+    const limits = { frameCpuMs: 16.7, drawCalls: 40 };
+    const slowerMachine = { ...BASELINE, speedTestMs: 29, frameCpuMs: 30, drawCalls: 41 };
+    expect(checkAgainstBudget(slowerMachine, limits).map((check) => check.passed)).toEqual([true, false]);
+    const fasterMachine = { ...BASELINE, speedTestMs: 7.25, frameCpuMs: 10, drawCalls: 40 };
+    expect(checkAgainstBudget(fasterMachine, limits).map((check) => check.passed)).toEqual([false, true]);
   });
 });
 

@@ -4,8 +4,8 @@ import type { Measurement } from "./measurement.ts";
 export type Metric = Exclude<keyof Measurement, "speedTestMs">;
 
 /**
- * Hard limits from docs/engineering/performance.md, checked whatever the baseline says, as they are on the machine
- * that measures: scaled by the speed test, a time limit came out tighter in CI than the budget itself.
+ * Hard limits from docs/engineering/performance.md, checked whatever the baseline says. A time limit holds on a
+ * typical CI machine, and is scaled to the measuring machine by how long the speed test took there.
  */
 export type Budget = Partial<Record<Metric, number>>;
 
@@ -61,10 +61,17 @@ export function checkAgainstBaseline(measured: Measurement, baseline: Measuremen
   });
 }
 
-/** Each cost the budget names against its hard limit. */
+/**
+ * The speed test's time on a typical CI machine, in ms: 14.3 to 14.8 on four of five runs (2026-12-16), 17.1 on a
+ * slower one. A frame's time in CI is close to the same share of it on every run: 0.93 to 1.04 for 100 fighters.
+ */
+const CI_SPEED_TEST_MS = 14.5;
+
+/** Each cost the budget names against its hard limit on this machine. */
 export function checkAgainstBudget(measured: Measurement, budget: Budget): Check[] {
-  return Object.entries(budget).map(([name, allowed]) => {
+  return Object.entries(budget).map(([name, limit]) => {
     const metric = name as Metric;
+    const allowed = metric === "frameCpuMs" ? limit * (measured.speedTestMs / CI_SPEED_TEST_MS) : limit;
     return { metric, measured: measured[metric], allowed, limit: "budget", passed: measured[metric] <= allowed };
   });
 }
