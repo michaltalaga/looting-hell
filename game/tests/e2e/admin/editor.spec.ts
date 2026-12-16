@@ -14,6 +14,20 @@ test.beforeEach(async () => {
   await resetContent();
 });
 
+// TEMPORARY, on a side branch only: print a failed screenshot's actual image and diff, to see them from CI's log.
+// oxlint-disable-next-line no-empty-pattern
+test.afterEach(async ({}, testInfo) => {
+  if (testInfo.status === testInfo.expectedStatus) return;
+  const { readdir, readFile } = await import("node:fs/promises");
+  for (const name of await readdir(testInfo.outputDir)) {
+    if (!name.endsWith(".png")) continue;
+    const data = (await readFile(`${testInfo.outputDir}/${name}`)).toString("base64");
+    console.log(`PNG-BEGIN ${name}`);
+    for (let i = 0; i < data.length; i += 4000) console.log(`PNG-LINE ${data.slice(i, i + 4000)}`);
+    console.log(`PNG-END ${name}`);
+  }
+});
+
 const unsaved = (page: Page) => page.getByTestId("unsaved");
 const warband = async (file: string) => (await savedContent(`warbands/${file}.json`)) as SavedWarband;
 const recruit = async (file: string, id: string) => (await warband(file)).recruits.find((type) => type.id === id);
