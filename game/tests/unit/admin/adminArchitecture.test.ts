@@ -8,6 +8,9 @@ const EDITOR = join(ADMIN, "editor");
 const BLENDER = join(ADMIN, "blender");
 const STAGE = join(ADMIN, "stage");
 const AI = join(ADMIN, "ai");
+const GALLERY = join(ADMIN, "gallery");
+/** What the gallery may borrow from the editor: its helpers for drawing a page. */
+const EDITOR_VIEW_HELPERS = [join(EDITOR, "view", "dom.ts"), join(EDITOR, "view", "pageLinks.ts")];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -52,6 +55,23 @@ describe("the content editor's architecture", () => {
     for (const specifier of imports(file)) {
       if (specifier.startsWith(".")) expect(isInside(resolve(dirname(file), specifier), STAGE), `${relative(ADMIN, file)} imports ${specifier}`).toBe(true);
       else expect(specifier, `${relative(ADMIN, file)} imports ${specifier}`).toMatch(/^@babylonjs\//);
+    }
+  });
+
+  it.each(sourceFiles(GALLERY).map((file) => [relative(ADMIN, file), file]))("%s shows any pictures: it imports only its own files and the editor's page helpers", (_name, file) => {
+    for (const specifier of imports(file).filter((s) => s.startsWith("."))) {
+      const target = resolve(dirname(file), specifier);
+      expect(isInside(target, GALLERY) || EDITOR_VIEW_HELPERS.includes(target), `${relative(ADMIN, file)} imports ${specifier}`).toBe(true);
+    }
+  });
+
+  it("keeps the gallery's server out of its page", () => {
+    const server = join(GALLERY, "server");
+    for (const file of sourceFiles(GALLERY).filter((f) => !isInside(f, server))) {
+      for (const specifier of imports(file)) {
+        expect(specifier.startsWith("node:") || specifier === "vite", `${relative(ADMIN, file)} imports ${specifier}`).toBe(false);
+        if (specifier.startsWith(".")) expect(isInside(resolve(dirname(file), specifier), server), `${relative(ADMIN, file)} imports ${specifier}`).toBe(false);
+      }
     }
   });
 

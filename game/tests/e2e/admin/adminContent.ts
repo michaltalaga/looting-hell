@@ -15,6 +15,9 @@ export const ADMIN_DRAFTS_ROOT = join(ADMIN_CONTENT_ROOT, "drafts");
 
 const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
+/** A few pictures of the concept art, with a catalogue of their own, which the test editor's gallery shows. */
+export const ADMIN_CONCEPT_ART = join(GAME, "tests", "e2e", "admin", "concept-art");
+
 /** Blender's stand-in, which the test editor runs when Generate is pressed: a command, from the game's folder. */
 export const FAKE_BLENDER = "node tests/e2e/admin/fakeBlender.ts";
 /** tAIverns' stand-in, which the test editor runs for an AI job. */

@@ -11,6 +11,7 @@ import { draftsApi } from "./editor/server/draftsApi.ts";
 import { JobBoard, jobsApi } from "./editor/server/jobBoard.ts";
 import { madeFilesApi } from "./editor/server/madeFilesApi.ts";
 import { sourcesApi } from "./editor/server/sourcesApi.ts";
+import { galleryApi } from "./gallery/server/galleryApi.ts";
 import { CONTENT_FOLDER, lootingHellFiles } from "./lootingHell/contentFiles.ts";
 import { MODELS_FOLDER, PIPELINE_BLENDER, PIPELINE_MPFB, lootingHellMakers } from "./lootingHell/looks/makers.ts";
 import { PROJECT_TAG, pictureDrafter } from "./lootingHell/sources/aiSources.ts";
@@ -32,6 +33,8 @@ const sourcesRoot = env["ADMIN_SOURCES_ROOT"] ?? join(PIPELINE_FOLDER, "sources"
 const cache = userCacheFolder(env, homedir(), PROJECT_TAG);
 /** Pictures drafted by AI, of which only the one kept is committed: in the user's own cache. */
 const draftsRoot = env["ADMIN_DRAFTS_ROOT"] ?? join(cache, "drafts");
+/** Public domain paintings and prints kept as concept art, shown in the gallery beside the editor; the browser tests show a few of their own. */
+const conceptArtFolder = env["ADMIN_CONCEPT_ART"] ?? resolve(GAME_FOLDER, "..", "concept-art");
 // One Blender at a time, since one may load the whole machine.
 const blender = new SerialBlender(chosenBlender({
   env,
@@ -60,5 +63,6 @@ export default defineConfig({
     sourcesApi(sourcesRoot, SOURCE_FILES),
     draftsApi({ drafts: draftsRoot, sources: sourcesRoot, accept: SOURCE_FILES }, ["parts", "props"].map((collection) => pictureDrafter(collection, ai)), board),
     madeFilesApi(lootingHellMakers({ pipeline: PIPELINE_FOLDER, contentRoot, sources: sourcesRoot }, blender, ai), board),
+    galleryApi(conceptArtFolder),
   ],
 });

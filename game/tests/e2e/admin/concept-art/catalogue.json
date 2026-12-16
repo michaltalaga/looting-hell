@@ -1,0 +1,50 @@
+{
+  "kinds": [
+    {
+      "id": "scene",
+      "label": "Scenes"
+    },
+    {
+      "id": "character",
+      "label": "Characters"
+    }
+  ],
+  "pictures": [
+    {
+      "file": "triumph-of-death.jpg",
+      "title": "The Triumph of Death",
+      "artist": "Pieter Bruegel the Elder",
+      "made": "c. 1562",
+      "kind": "scene",
+      "source": "https://commons.wikimedia.org/wiki/File:The_Triumph_of_Death_by_Pieter_Bruegel_the_Elder.jpg",
+      "licence": "Public domain"
+    },
+    {
+      "file": "mad-meg.jpg",
+      "title": "Dulle Griet (detail): Mad Meg",
+      "artist": "Pieter Bruegel the Elder",
+      "made": "c. 1562",
+      "kind": "character",
+      "source": "https://commons.wikimedia.org/wiki/File:Dulle_Griet,_by_Pieter_Brueghel_(I).jpg",
+      "licence": "Public domain"
+    },
+    {
+      "file": "megs-mob.jpg",
+      "title": "Dulle Griet (detail): the women's raid",
+      "artist": "Pieter Bruegel the Elder",
+      "made": "c. 1562",
+      "kind": "character",
+      "source": "https://commons.wikimedia.org/wiki/File:Dulle_Griet,_by_Pieter_Brueghel_(I).jpg",
+      "licence": "Public domain"
+    },
+    {
+      "file": "dulle-griet.jpg",
+      "title": "Dulle Griet (Mad Meg)",
+      "artist": "Pieter Bruegel the Elder",
+      "made": "c. 1562",
+      "kind": "scene",
+      "source": "https://commons.wikimedia.org/wiki/File:Dulle_Griet,_by_Pieter_Brueghel_(I).jpg",
+      "licence": "Public domain"
+    }
+  ]
+}

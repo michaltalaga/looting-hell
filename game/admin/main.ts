@@ -34,7 +34,13 @@ const workspace = new Workspace(content, new HttpContentStore(CONTENT_API, http)
 
 try {
   await workspace.load();
-  const app = new EditorApp(workspace, hashPlaces(window), { made: madeFiles, jobs, files: new HttpSourceFiles(SOURCES_API, http), drafts: new HttpDrafts(DRAFTS_API, http, jobs) });
+  const app = new EditorApp(workspace, hashPlaces(window), {
+    made: madeFiles,
+    jobs,
+    files: new HttpSourceFiles(SOURCES_API, http),
+    drafts: new HttpDrafts(DRAFTS_API, http, jobs),
+    links: [{ label: "Concept art", href: "/gallery.html" }],
+  });
   await app.readMadeFiles();
   app.mount(root);
   await app.readJobs();
