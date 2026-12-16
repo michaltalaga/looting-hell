@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
 import type { Plugin } from "vite";
@@ -8,9 +8,10 @@ import { MAKE_TASK } from "../jobs.ts";
 import { isJsonObject } from "../json.ts";
 import type { Json, JsonObject } from "../json.ts";
 import type { JobBoard } from "./jobBoard.ts";
+import { readJsonObject } from "./jsonFile.ts";
 import { httpReply } from "./reply.ts";
 import type { Reply } from "./reply.ts";
-import { readBody } from "./requestBody.ts";
+import { parsedJson, readBody } from "./requestBody.ts";
 
 /** Makes one collection's files with a tool, such as Blender making 3D models. */
 export interface Maker {
@@ -58,7 +59,7 @@ export class MadeFilesApi {
   }
 
   private make(maker: Maker, recordId: string, body: string, reply: Reply): void {
-    const request = parsed(body);
+    const request = parsedJson(body);
     if (!isJsonObject(request) || !("from" in request)) return reply.json(400, { error: "The body must be JSON with what to make the file from, as `from`" });
     const from = request["from"] ?? null;
     const job = this.board.start({ collection: maker.collection, recordId, task: MAKE_TASK }, (say) => makeNow(maker, recordId, from, say));
@@ -91,21 +92,8 @@ function fileOf(maker: Maker, recordId: string): string {
   return join(maker.folder, `${recordId}${maker.extension}`);
 }
 
-function parsed(body: string): Json | undefined {
-  try {
-    return JSON.parse(body) as Json;
-  } catch {
-    return undefined;
-  }
-}
-
-async function madeFrom(maker: Maker): Promise<JsonObject> {
-  try {
-    const value = JSON.parse(await readFile(join(maker.folder, MADE_FROM_FILE), "utf8")) as Json;
-    return isJsonObject(value) ? value : {};
-  } catch {
-    return {};
-  }
+function madeFrom(maker: Maker): Promise<JsonObject> {
+  return readJsonObject(join(maker.folder, MADE_FROM_FILE));
 }
 
 /** Sorted by id, two spaces and a final newline, as the formatter keeps JSON. */

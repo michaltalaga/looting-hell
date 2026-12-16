@@ -30,10 +30,11 @@ export class HttpMadeFiles implements MadeFiles {
     return new Map(Object.entries(body));
   }
 
-  async make(collectionId: string, recordId: string, from: Json, onLine: (line: string) => void): Promise<MakeResult> {
+  async make(collectionId: string, recordId: string, from: Json, onLine: (line: string) => void, onJob?: (jobId: string) => void): Promise<MakeResult> {
     const response = await this.fetch(this.fileUrl(collectionId, recordId), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from }) });
     const job = response.ok ? startedJob((await response.json()) as Json) : null;
     if (!job) return { failed: `The server refused (HTTP ${response.status})` };
+    onJob?.(job);
     const ended = await this.jobs.follow(job, onLine, this.wait);
     return "done" in ended ? { made: true } : ended;
   }

@@ -1,4 +1,5 @@
 import type { IncomingMessage } from "node:http";
+import type { Json } from "../json.ts";
 
 /** A request bigger than this is a mistake, not content. */
 const MAX_BODY_BYTES = 1_000_000;
@@ -14,4 +15,13 @@ export async function readBody(request: IncomingMessage): Promise<string | null>
     chunks.push(buffer);
   }
   return Buffer.concat(chunks).toString("utf8");
+}
+
+/** A body read as JSON, or undefined when it isn't. */
+export function parsedJson(body: string): Json | undefined {
+  try {
+    return JSON.parse(body) as Json;
+  } catch {
+    return undefined;
+  }
 }

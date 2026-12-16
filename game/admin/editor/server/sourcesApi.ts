@@ -1,11 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createWriteStream } from "node:fs";
-import { mkdir, rename, rm, stat } from "node:fs/promises";
+import { mkdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import type { IncomingMessage } from "node:http";
-import { extname, join } from "node:path";
+import { basename, dirname, extname, join } from "node:path";
 import type { Plugin } from "vite";
 import { SOURCES_API } from "../api.ts";
 import { isSafeId, slug } from "../ids.ts";
+import type { Json } from "../json.ts";
+import { readJsonObject } from "./jsonFile.ts";
 import { httpReply } from "./reply.ts";
 import type { Reply } from "./reply.ts";
 
@@ -16,6 +18,14 @@ const NAME_LENGTH = 40;
 const HASH_LENGTH = 8;
 /** What each kind of file is served as. */
 const CONTENT_TYPES: Readonly<Record<string, string>> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".glb": "model/gltf-binary" };
+
+/** Beside the kept files of a record, what each came from, by file name, where that was noted: a picture's model and prompt, say. */
+export const SOURCES_NOTES = "sources.json";
+
+/** What a kept file is served as, by its extension. */
+export function contentTypeOf(path: string): string | undefined {
+  return CONTENT_TYPES[extname(path).toLowerCase()];
+}
 
 /** A file refused, and why, as the page is told. */
 export class FileRefused extends Error {}
@@ -51,6 +61,23 @@ export async function keepFile(root: string, collectionId: string, recordId: str
   }
 }
 
+/** Notes where a kept file came from, in its folder's `sources.json`, beside what is noted of the others. */
+export async function noteSource(root: string, path: string, notes: Json): Promise<void> {
+  const file = sourceFile(root, path);
+  if (!file) throw new FileRefused(`No file ${path}`);
+  const notesFile = join(dirname(file), SOURCES_NOTES);
+  const written = (noting.get(notesFile) ?? Promise.resolve()).then(async () => {
+    const noted = await readJsonObject(notesFile);
+    const sorted = Object.fromEntries(Object.entries({ ...noted, [basename(file)]: notes }).sort(([a], [b]) => a.localeCompare(b)));
+    await writeFile(notesFile, `${JSON.stringify(sorted, null, 2)}\n`);
+  });
+  noting.set(notesFile, written.catch(() => undefined));
+  await written;
+}
+
+/** Each folder's notes, written by one at a time, since a picture kept and a model made from one may be noted together. */
+const noting = new Map<string, Promise<void>>();
+
 /** The file a path in the sources folder names, or null when the path could lead out of it. */
 export function sourceFile(root: string, path: string): string | null {
   const parts = path.split("/");
@@ -69,7 +96,7 @@ export async function answerSources(root: string, accept: readonly string[], met
   if (method === "GET") {
     const file = sourceFile(root, trimmed);
     if (!file || !(await isFile(file))) return reply.json(404, { error: `No file ${trimmed}` });
-    return reply.file(file, CONTENT_TYPES[extname(file)]);
+    return reply.file(file, contentTypeOf(file));
   }
   if (method !== "POST") return reply.json(405, { error: `${method} isn't allowed at ${url}` });
   const [collectionId = "", recordId = "", ...rest] = trimmed.split("/");

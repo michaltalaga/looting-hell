@@ -134,6 +134,8 @@ export interface Collection {
   readonly canAdd: boolean;
   /** A file a tool makes from each record, such as a 3D model, with a button on the record's page that makes it. */
   readonly made?: MadeFile;
+  /** Drafts a tool makes for a record to pick one from, such as pictures from a prompt, with a button that asks for more. */
+  readonly drafts?: DraftsOf;
 }
 
 /**
@@ -146,6 +148,20 @@ export interface MadeFile {
   readonly label: string;
   /** What the file is made from, or why this record's can't be made here (such as a model made elsewhere). */
   madeFrom(record: JsonObject): { readonly from: Json } | { readonly cannot: string };
+}
+
+/**
+ * What the editor knows of a record's drafts: files a tool makes several at a time, of which the user
+ * keeps one, such as a picture to make a 3D model from. A kept draft goes into one of the record's
+ * file fields, and the drafts are shown while that field is.
+ */
+export interface DraftsOf {
+  /** What the drafts are, as in "Make pictures". */
+  readonly label: string;
+  /** The key of the file field a kept draft goes into. */
+  readonly field: string;
+  /** What drafts are made from, or why this record's can't be made yet. */
+  draftFrom(record: JsonObject): { readonly from: Json } | { readonly cannot: string };
 }
 
 /** Something drawn beside a record's fields that follows its edits, such as a 3D view. */

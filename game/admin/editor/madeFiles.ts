@@ -7,8 +7,8 @@ export type MakeResult = { readonly made: true } | { readonly failed: string };
 export interface MadeFiles {
   /** What each record's file was made from, by record id. Records with no file are left out. */
   madeFrom(collectionId: string): Promise<ReadonlyMap<string, Json>>;
-  /** Makes a record's file from what is given, telling each line the tool prints as it comes. */
-  make(collectionId: string, recordId: string, from: Json, onLine: (line: string) => void): Promise<MakeResult>;
+  /** Makes a record's file from what is given, telling each line the tool prints as it comes, and the job it runs as once it starts. */
+  make(collectionId: string, recordId: string, from: Json, onLine: (line: string) => void, onJob?: (jobId: string) => void): Promise<MakeResult>;
   /** Where a record's file can be read. */
   fileUrl(collectionId: string, recordId: string): string;
 }

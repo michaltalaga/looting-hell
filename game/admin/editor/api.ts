@@ -9,3 +9,6 @@ export const JOBS_API = "/api/jobs";
 
 /** Where the page keeps and reads files a record's made file is made from, such as a model to import. */
 export const SOURCES_API = "/api/sources";
+
+/** Where the page asks for a record's drafts, such as pictures from a prompt, reads them and keeps one. */
+export const DRAFTS_API = "/api/drafts";

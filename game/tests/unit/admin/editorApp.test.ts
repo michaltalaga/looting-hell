@@ -6,6 +6,8 @@ import type { Place, PlaceKeeper } from "../../../admin/editor/view/editorApp.ts
 import { hashPlaces } from "../../../admin/editor/view/hashPlaces.ts";
 import { textOf } from "../../../admin/editor/json.ts";
 import type { Json } from "../../../admin/editor/json.ts";
+import { DRAFTS_TASK } from "../../../admin/editor/drafts.ts";
+import type { Drafts } from "../../../admin/editor/drafts.ts";
 import { MAKE_TASK } from "../../../admin/editor/jobs.ts";
 import type { JobSummary, Jobs } from "../../../admin/editor/jobs.ts";
 import type { MadeFiles, MakeResult } from "../../../admin/editor/madeFiles.ts";
@@ -308,8 +310,9 @@ class MemoryMadeFiles implements MadeFiles {
     return Promise.resolve(new Map(this.made.get(collectionId)));
   }
 
-  async make(collectionId: string, recordId: string, from: Json, onLine: (line: string) => void): Promise<MakeResult> {
+  async make(collectionId: string, recordId: string, from: Json, onLine: (line: string) => void, onJob?: (jobId: string) => void): Promise<MakeResult> {
     onLine("tuning");
+    onJob?.(recordId);
     await new Promise<void>((resolve) => (this.release = resolve));
     if (this.failWith) return { failed: this.failWith };
     this.made.set(collectionId, new Map([...(this.made.get(collectionId) ?? []), [recordId, from]]));
@@ -504,7 +507,7 @@ describe("jobs on the server", () => {
     expect(listed()).toEqual([
       ["running", "Drum: sound sampletuning"],
       ["failed", "Lute: sound sampleFailed: broke"],
-      ["done", "gone: draftsDone."],
+      ["done", "gone: photosDone."],
     ]);
     click(buttonNamed("Drum: sound sample"));
     expect(place).toEqual({ kind: "record", collection: "instruments", id: "drum" });
@@ -521,6 +524,15 @@ describe("jobs on the server", () => {
     await app.readJobs();
     expect(q(".made-state").getAttribute("data-state")).toBe("current");
     expect(buttonNamed("Generate sound sample").disabled).toBe(false);
+  });
+
+  it("lists a job it started, though it ended before the server was next asked", async () => {
+    await openWithJobs({ kind: "record", collection: "instruments", id: "drum" });
+    const drum = app.make("instruments", "drum");
+    jobs.jobs = [job("drum", "done", "tuned")];
+    made.release();
+    await drum;
+    expect(listed()).toEqual([["done", "Drum: sound sampleDone."]]);
   });
 
   it("makes one record's file while another's is being made", async () => {
@@ -608,5 +620,114 @@ describe("panels beside a record", () => {
     await app.readMadeFiles();
     await app.make("instruments", "drum");
     expect(seen.url).toBeNull();
+  });
+});
+
+describe("a record's drafts", () => {
+  /** Drafts kept in memory: each make adds two, newest first; a keep names the kept file after the draft. */
+  class MemoryDrafts implements Drafts {
+    readonly lists = new Map<string, string[]>();
+    readonly asked: Json[] = [];
+    failing: string | null = null;
+    refuse: string | null = null;
+    private batches = 0;
+
+    list(collectionId: string, recordId: string): Promise<readonly string[]> {
+      return Promise.resolve(this.lists.get(`${collectionId}/${recordId}`) ?? []);
+    }
+
+    make(collectionId: string, recordId: string, from: Json, onLine: (line: string) => void): Promise<MakeResult> {
+      this.asked.push(from);
+      onLine("painting");
+      if (this.failing) return Promise.resolve({ failed: this.failing });
+      this.batches += 1;
+      const key = `${collectionId}/${recordId}`;
+      this.lists.set(key, [`b${this.batches}/1.png`, `b${this.batches}/2.png`, ...(this.lists.get(key) ?? [])]);
+      return Promise.resolve({ made: true });
+    }
+
+    url(collectionId: string, recordId: string, draft: string): string {
+      return `/drafts/${collectionId}/${recordId}/${draft}`;
+    }
+
+    keep(collectionId: string, recordId: string, draft: string): Promise<string> {
+      return this.refuse ? Promise.reject(new Error(this.refuse)) : Promise.resolve(`${collectionId}/${recordId}/kept-${draft.replace("/", "-")}`);
+    }
+  }
+
+  class FakeJobs implements Jobs {
+    jobs: JobSummary[] = [];
+
+    list(): Promise<readonly JobSummary[]> {
+      return Promise.resolve(this.jobs);
+    }
+  }
+
+  let drafts: MemoryDrafts;
+  let jobs: FakeJobs;
+  const settle = () => new Promise((resolve) => setTimeout(resolve));
+  const shown = () => [...root.querySelectorAll<HTMLImageElement>(".draft img")].map((image) => image.getAttribute("src"));
+  const line = () => q('[data-testid="drafts-line"]').textContent;
+
+  async function openWithDrafts(id: string, source: string | null): Promise<void> {
+    place = { kind: "record", collection: "instruments", id };
+    drafts = new MemoryDrafts();
+    jobs = new FakeJobs();
+    ({ workspace, store } = await loadedWorkspace());
+    if (source) workspace.edit("instruments", id, ["source"], source);
+    app = new EditorApp(workspace, places, { drafts, jobs });
+    unmount = app.mount(root);
+    await settle();
+  }
+
+  it("shows a record's drafts while the field they go into is shown, makes more, and keeps one there", async () => {
+    await openWithDrafts("drum", null);
+    expect(root.querySelector('[data-testid="drafts"]')).toBeNull();
+    pick(fieldNamed<HTMLSelectElement>("Source"), "bought");
+    await settle();
+    expect(shown()).toEqual([]);
+    click(buttonNamed("Make photos"));
+    await settle();
+    expect(drafts.asked).toEqual([{ name: "Drum" }]);
+    expect(shown()).toEqual(["/drafts/instruments/drum/b1/1.png", "/drafts/instruments/drum/b1/2.png"]);
+    click(byLabel<HTMLButtonElement>("Use draft 2"));
+    await settle();
+    expect(workspace.record("instruments", "drum")?.["photo"]).toBe("instruments/drum/kept-b1-2.png");
+    expect(q('[data-testid="file-photo"]').textContent).toBe("kept-b1-2.png");
+  });
+
+  it("can't make drafts the record can't give, and says why a make or a keep failed", async () => {
+    await openWithDrafts("harp", "bought");
+    expect(buttonNamed("Make photos").disabled).toBe(true);
+    expect(line()).toBe("Harps are never photographed");
+    await openWithDrafts("lute", "bought");
+    drafts.failing = "no machine is on";
+    click(buttonNamed("Make photos"));
+    await settle();
+    expect(line()).toContain("no machine is on");
+    expect(buttonNamed("Make photos").disabled).toBe(false);
+    drafts.failing = null;
+    click(buttonNamed("Make photos"));
+    await settle();
+    drafts.refuse = "disk full";
+    click(byLabel<HTMLButtonElement>("Use draft 1"));
+    await settle();
+    expect(line()).toContain("disk full");
+    expect(workspace.record("instruments", "lute")?.["photo"]).toBeUndefined();
+  });
+
+  it("follows drafts being made by a job it didn't start, and lists them when it ends", async () => {
+    await openWithDrafts("drum", "bought");
+    const job = (state: JobSummary["state"]): JobSummary => ({ id: "j1", collection: "instruments", recordId: "drum", task: DRAFTS_TASK, state, said: 1, lines: ["painting 2 of 4"], error: null });
+    jobs.jobs = [job("running")];
+    await app.readJobs();
+    expect(buttonNamed("Make photos").disabled).toBe(true);
+    expect(line()).toBe("painting 2 of 4");
+    expect(buttonNamed("Drum: photos")).toBeTruthy();
+    drafts.lists.set("instruments/drum", ["b9/1.png"]);
+    jobs.jobs = [job("done")];
+    await app.readJobs();
+    expect(shown()).toEqual(["/drafts/instruments/drum/b9/1.png"]);
+    expect(buttonNamed("Make photos").disabled).toBe(false);
   });
 });

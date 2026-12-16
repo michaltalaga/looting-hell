@@ -74,6 +74,8 @@ export const BANDS_CONTENT = (check: ContentCheck = { problems: () => [] }): Edi
       canAdd: true,
       // A sound sample is recorded from each instrument's name, except a harp's, which comes from elsewhere.
       made: { label: "sound sample", madeFrom: (record) => (record["id"] === "harp" ? { cannot: "Harps are recorded elsewhere" } : { from: { name: record["name"] ?? null } }) },
+      // Photos of a bought instrument are drafted from its name, except a harp's.
+      drafts: { label: "photos", field: "photo", draftFrom: (record) => (record["id"] === "harp" ? { cannot: "Harps are never photographed" } : { from: { name: record["name"] ?? null } }) },
       schema: {
         titleKey: "name",
         fields: [

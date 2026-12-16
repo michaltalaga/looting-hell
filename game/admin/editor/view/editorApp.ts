@@ -1,14 +1,18 @@
 import type { ComparisonSort } from "../comparison.ts";
+import { DRAFTS_TASK } from "../drafts.ts";
+import type { Drafts } from "../drafts.ts";
 import { MAKE_TASK } from "../jobs.ts";
 import type { JobSummary, Jobs } from "../jobs.ts";
 import { idOf, textOf } from "../json.ts";
 import type { Json } from "../json.ts";
 import type { MadeFiles } from "../madeFiles.ts";
+import { isShown } from "../schema.ts";
 import type { Collection, Comparison, PanelView } from "../schema.ts";
 import type { SourceFiles } from "../sourceFiles.ts";
 import type { Workspace } from "../workspace.ts";
 import { comparisonTable } from "./comparisonTable.ts";
 import { button, h } from "./dom.ts";
+import { draftsBox } from "./draftsBox.ts";
 import { adder, fieldsEditor } from "./fieldEditors.ts";
 import { jobsList } from "./jobsList.ts";
 import type { JobWords } from "./jobsList.ts";
@@ -47,6 +51,7 @@ export interface EditorServices {
   readonly made?: MadeFiles | null;
   readonly jobs?: Jobs | null;
   readonly files?: SourceFiles | null;
+  readonly drafts?: Drafts | null;
 }
 
 /**
@@ -60,6 +65,7 @@ export class EditorApp {
   private readonly made: MadeFiles | null;
   private readonly jobs: Jobs | null;
   private readonly files: SourceFiles | null;
+  private readonly drafts: Drafts | null;
   private readonly bar = h("header", { className: "bar" });
   private readonly sidebar = h("nav", { className: "sidebar" });
   private readonly problems = h("section", { className: "problems", attrs: { "data-testid": "problems" } });
@@ -82,6 +88,13 @@ export class EditorApp {
   private jobsShown = "";
   /** What the made bar shows now, so it is drawn again only when that changes: a bar drawn again under the pointer loses its click. */
   private madeBarShown = "";
+  /** The shown record's drafts, while its draft field is shown, drawn again only when what it shows changes. */
+  private draftsArea: HTMLElement | null = null;
+  private draftsShown = "";
+  /** Each record's drafts as last read, drafts being made from this page, and the records whose drafts are being read. */
+  private readonly draftLists = new Map<string, readonly string[]>();
+  private readonly drafting = new Map<string, MakingNow>();
+  private readonly readingDrafts = new Set<string>();
 
   constructor(workspace: Workspace, places: PlaceKeeper, services: EditorServices = {}) {
     this.workspace = workspace;
@@ -89,6 +102,7 @@ export class EditorApp {
     this.made = services.made ?? null;
     this.jobs = services.jobs ?? null;
     this.files = services.files ?? null;
+    this.drafts = services.drafts ?? null;
   }
 
   mount(root: HTMLElement): () => void {
@@ -130,11 +144,15 @@ export class EditorApp {
     const result = await this.made.make(collectionId, recordId, what.from, (line) => {
       this.making.set(key, { busy: true, line });
       this.drawMadeBar();
-    });
+    }, this.watch);
     this.making.set(key, { busy: false, line: "made" in result ? "Made." : `Failed: ${result.failed}` });
     if ("made" in result) await this.takeMade(collectionId, recordId, true);
     this.madeChanged();
+    await this.readJobs();
   }
+
+  /** Lists a job this page started, however soon it ends. */
+  private readonly watch = (jobId: string) => void this.watched.add(jobId);
 
   /**
    * Reads the server's jobs and lists them, and takes in a file whose job ended since the last look,
@@ -148,8 +166,11 @@ export class EditorApp {
     const ended = this.jobList.filter((job) => job.task === MAKE_TASK && job.state === "done" && before.some((old) => old.id === job.id && old.state === "running"));
     for (const job of ended) await this.takeMade(job.collection, job.recordId, false);
     if (ended.length > 0) this.madeChanged();
+    const drafted = this.jobList.filter((job) => job.task === DRAFTS_TASK && job.state !== "running" && before.some((old) => old.id === job.id && old.state === "running"));
+    for (const job of drafted) await this.readDrafts(job.collection, job.recordId);
     this.drawJobs();
     this.drawMadeBar();
+    this.drawDrafts();
   }
 
   /** Reads again what a collection's files were made from; a record's file is read anew when it was made again, or made from something else. */
@@ -182,7 +203,7 @@ export class EditorApp {
   private jobWords(job: JobSummary): JobWords {
     const collection = this.workspace.collection(job.collection);
     const record = this.workspace.record(job.collection, job.recordId);
-    const what = job.task === MAKE_TASK ? collection?.made?.label : job.task;
+    const what = job.task === MAKE_TASK ? collection?.made?.label : job.task === DRAFTS_TASK ? collection?.drafts?.label : job.task;
     const name = record && collection ? textOf(record[collection.schema.titleKey], job.recordId) : job.recordId;
     return { title: `${name}: ${what ?? job.task}`, open: record ? () => this.go({ kind: "record", collection: job.collection, id: job.recordId }) : null };
   }
@@ -193,6 +214,7 @@ export class EditorApp {
     this.sort = null;
     this.status = "";
     for (const [key, making] of this.making) if (!making.busy) this.making.delete(key);
+    for (const [key, drafting] of this.drafting) if (!drafting.busy) this.drafting.delete(key);
     this.drawChrome();
     this.drawMain();
   }
@@ -223,6 +245,7 @@ export class EditorApp {
     this.drawSidebar();
     this.drawProblems();
     this.drawMadeBar();
+    this.drawDrafts();
   }
 
   private madeChanged(): void {
@@ -242,6 +265,84 @@ export class EditorApp {
     if (shown === this.madeBarShown && this.madeBar.hasChildNodes()) return;
     this.madeBarShown = shown;
     this.madeBar.replaceChildren(...madeFileBar(collection.made, what, this.madeFrom.get(place.collection)?.get(place.id), this.makingNow(place.collection, place.id), () => void this.make(place.collection, place.id)));
+  }
+
+  /** The shown record's drafts: read from the server the first time, then drawn again as edits and jobs change them. */
+  private drawDrafts(): void {
+    const place = this.place();
+    if (!this.draftsArea || !this.drafts || place?.kind !== "record") return;
+    const collection = this.workspace.collection(place.collection);
+    const record = this.workspace.record(place.collection, place.id);
+    if (!collection?.drafts || !record) return;
+    const key = `${place.collection}/${place.id}`;
+    const listed = this.draftLists.get(key);
+    if (!listed) void this.readDrafts(place.collection, place.id);
+    const what = collection.drafts.draftFrom(record);
+    const drafts = this.drafts;
+    const shown = {
+      cannot: "cannot" in what ? what.cannot : null,
+      making: this.draftingNow(place.collection, place.id),
+      drafts: (listed ?? []).map((id) => ({ id, url: drafts.url(place.collection, place.id, id) })),
+    };
+    const words = JSON.stringify([place, shown]);
+    if (words === this.draftsShown && this.draftsArea.hasChildNodes()) return;
+    this.draftsShown = words;
+    this.draftsArea.replaceChildren(...draftsBox(collection.drafts, shown, () => void this.makeDrafts(place.collection, place.id), (draft) => void this.keepDraft(place.collection, place.id, draft)));
+  }
+
+  /** A record's drafts being made: from this page, or by a job this page didn't start. */
+  private draftingNow(collectionId: string, recordId: string): MakingNow | null {
+    const job = this.jobList.find((candidate) => candidate.collection === collectionId && candidate.recordId === recordId && candidate.task === DRAFTS_TASK && candidate.state === "running");
+    return this.drafting.get(`${collectionId}/${recordId}`) ?? (job ? { busy: true, line: job.lines.at(-1) ?? "Starting…" } : null);
+  }
+
+  private async readDrafts(collectionId: string, recordId: string): Promise<void> {
+    const key = `${collectionId}/${recordId}`;
+    if (!this.drafts || this.readingDrafts.has(key)) return;
+    this.readingDrafts.add(key);
+    try {
+      this.draftLists.set(key, await this.drafts.list(collectionId, recordId));
+    } catch (error) {
+      this.draftLists.set(key, []);
+      this.drafting.set(key, { busy: false, line: `The drafts couldn't be read: ${messageOf(error)}` });
+    } finally {
+      this.readingDrafts.delete(key);
+    }
+    this.drawDrafts();
+  }
+
+  /** Makes more of a record's drafts from what it gives now, and lists them when they are made. */
+  async makeDrafts(collectionId: string, recordId: string): Promise<void> {
+    const collection = this.workspace.collection(collectionId);
+    const record = this.workspace.record(collectionId, recordId);
+    const what = record && collection?.drafts?.draftFrom(record);
+    const key = `${collectionId}/${recordId}`;
+    if (!this.drafts || this.draftingNow(collectionId, recordId)?.busy || !what || !("from" in what)) return;
+    this.drafting.set(key, { busy: true, line: "Starting…" });
+    this.drawDrafts();
+    const result = await this.drafts.make(collectionId, recordId, what.from, (line) => {
+      this.drafting.set(key, { busy: true, line });
+      this.drawDrafts();
+    }, this.watch);
+    this.drafting.set(key, { busy: false, line: "made" in result ? "Pick one to use." : `Failed: ${result.failed}` });
+    await this.readDrafts(collectionId, recordId);
+    await this.readJobs();
+  }
+
+  /** Keeps a draft as the record's source file, in the field its drafts go into. */
+  async keepDraft(collectionId: string, recordId: string, draft: string): Promise<void> {
+    const field = this.workspace.collection(collectionId)?.drafts?.field;
+    const key = `${collectionId}/${recordId}`;
+    if (!this.drafts || !field) return;
+    try {
+      const kept = await this.drafts.keep(collectionId, recordId, draft);
+      this.drafting.set(key, { busy: false, line: "In use." });
+      this.workspace.edit(collectionId, recordId, [field], kept);
+      this.drawMain();
+    } catch (error) {
+      this.drafting.set(key, { busy: false, line: `Not used: ${messageOf(error)}` });
+      this.drawDrafts();
+    }
   }
 
   private drawBar(): void {
@@ -297,11 +398,13 @@ export class EditorApp {
     const place = this.place();
     const comparison = place?.kind === "comparison" ? this.workspace.content.comparisons.find((candidate) => candidate.id === place.id) : undefined;
     this.madeBar = null;
+    this.draftsArea = null;
     if (comparison) this.main.replaceChildren(this.comparisonView(comparison));
     else if (place?.kind === "record") this.main.replaceChildren(this.recordView(place.collection, place.id));
     else this.main.replaceChildren(h("p", { className: "muted" }, "Nothing to edit."));
     if (place?.kind !== "record") this.stopPanel();
     this.drawMadeBar();
+    this.drawDrafts();
     this.main.scrollTop = scroll;
   }
 
@@ -320,7 +423,10 @@ export class EditorApp {
     const title = h("h2", { className: "view-title" }, textOf(record[collection.schema.titleKey], recordId));
     const target = { workspace: this.workspace, collectionId, recordId, redraw: () => this.drawMain(), files: this.files };
     if (collection.made && this.made) this.madeBar = h("div", { className: "made", attrs: { "data-testid": "made" } });
-    const view = h("div", { className: "view", attrs: { "data-record": `${collectionId}/${recordId}` } }, title, this.madeBar, h("div", { className: "record-fields" }, ...fieldsEditor(collection.schema, target, [], (text) => (title.textContent = text))));
+    const draftField = collection.drafts ? collection.schema.fields.find((field) => field.key === collection.drafts?.field) : undefined;
+    if (this.drafts && draftField && isShown(draftField, record)) this.draftsArea = h("section", { className: "drafts", attrs: { "data-testid": "drafts" } });
+    const fields = h("div", { className: "record-fields" }, ...fieldsEditor(collection.schema, target, [], (text) => (title.textContent = text)));
+    const view = h("div", { className: "view", attrs: { "data-record": `${collectionId}/${recordId}` } }, title, this.madeBar, fields, this.draftsArea);
     const panel = this.panelFor(collectionId, recordId);
     return panel ? h("div", { className: "with-panel" }, view, panel) : view;
   }
@@ -358,4 +464,8 @@ export class EditorApp {
       },
     };
   }
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }

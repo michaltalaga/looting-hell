@@ -3,8 +3,9 @@ import { STANDARD_EFFECT_HANDLERS } from "../src/rules/effects/handlers.ts";
 import { standardRuleset } from "../src/rules/standard/standardRuleset.ts";
 import { LOOTING_HELL } from "../src/themes/lootingHell/lootingHellTheme.ts";
 import { Engine } from "@babylonjs/core";
-import { CONTENT_API, JOBS_API, MADE_API, SOURCES_API } from "./editor/api.ts";
+import { CONTENT_API, DRAFTS_API, JOBS_API, MADE_API, SOURCES_API } from "./editor/api.ts";
 import { HttpContentStore } from "./editor/infrastructure/httpContentStore.ts";
+import { HttpDrafts } from "./editor/infrastructure/httpDrafts.ts";
 import { HttpJobs } from "./editor/infrastructure/httpJobs.ts";
 import { HttpMadeFiles, POLL_MS } from "./editor/infrastructure/httpMadeFiles.ts";
 import { HttpSourceFiles } from "./editor/infrastructure/httpSourceFiles.ts";
@@ -21,18 +22,19 @@ const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
 
 const ruleset = standardRuleset();
-const jobs = new HttpJobs(JOBS_API, (url, init) => fetch(url, init));
-const madeFiles = new HttpMadeFiles(MADE_API, (url, init) => fetch(url, init), jobs);
+const http = (url: string, init?: RequestInit) => fetch(url, init);
+const jobs = new HttpJobs(JOBS_API, http);
+const madeFiles = new HttpMadeFiles(MADE_API, http, jobs);
 const panels = lootingHellPanels(
   (canvas) => new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true }, true),
   async (url) => new Uint8Array(await (await fetch(url)).arrayBuffer()),
 );
 const content = lootingHellContent(ruleset.stats, themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS)), panels);
-const workspace = new Workspace(content, new HttpContentStore(CONTENT_API, (url, init) => fetch(url, init)));
+const workspace = new Workspace(content, new HttpContentStore(CONTENT_API, http));
 
 try {
   await workspace.load();
-  const app = new EditorApp(workspace, hashPlaces(window), { made: madeFiles, jobs, files: new HttpSourceFiles(SOURCES_API, (url, init) => fetch(url, init)) });
+  const app = new EditorApp(workspace, hashPlaces(window), { made: madeFiles, jobs, files: new HttpSourceFiles(SOURCES_API, http), drafts: new HttpDrafts(DRAFTS_API, http, jobs) });
   await app.readMadeFiles();
   app.mount(root);
   await app.readJobs();
