@@ -11,6 +11,14 @@ const MAX_DIFF_PIXELS = 100;
 /** How long one performance scenario may take: loading, warming up and timing frames drawn on the CPU. */
 const PERF_TEST_TIMEOUT_MS = 300_000;
 const ON_CI = Boolean(process.env["CI"]);
+/** Where the stand-in sign-in provider runs (tests/e2e/fakeSignInProvider.ts). */
+const SIGN_IN_PROVIDER_PORT = 8789;
+const SIGN_IN_PROVIDER_URL = `http://127.0.0.1:${SIGN_IN_PROVIDER_PORT}`;
+/** Signs the test runs' sessions. The deployed Worker has a secret of its own (.claude/rules/social-login.md). */
+const TEST_SIGN_IN_SECRET = "browser-tests-only-not-the-deployed-secret";
+/** Settings `wrangler dev` gives the Worker in the tests: the test provider's server, and the test secret. */
+const TEST_SETTINGS = { TEST_SIGN_IN_URL: SIGN_IN_PROVIDER_URL, BETTER_AUTH_SECRET: TEST_SIGN_IN_SECRET };
+const WRANGLER_VARS = Object.entries(TEST_SETTINGS).map(([name, value]) => `--var ${name}:${value}`).join(" ");
 /**
  * Specs that play a 3D battle drawn on the CPU. They load the machine so heavily that other tests beside them
  * time out (CI has two cores), so they run after the others, one at a time.
@@ -46,10 +54,17 @@ export default defineConfig({
     { name: "perf", testDir: "tests/perf", use: CHROMIUM, dependencies: ["chromium", "chromium-3d"], workers: 1, timeout: PERF_TEST_TIMEOUT_MS },
   ],
   webServer: [
-    // The app as Cloudflare runs it: wrangler builds it (if wrangler.jsonc has a build command) and serves
-    // the Worker and its assets locally.
+    // The stand-in sign-in provider that the Worker's test provider signs in with.
     {
-      command: `npx wrangler dev --ip 127.0.0.1 --port ${PORT}`,
+      command: `node tests/e2e/fakeSignInProvider.ts ${SIGN_IN_PROVIDER_PORT}`,
+      url: SIGN_IN_PROVIDER_URL,
+      reuseExistingServer: !ON_CI,
+    },
+    // The app as Cloudflare runs it: wrangler builds it (if wrangler.jsonc has a build command) and serves
+    // the Worker and its assets locally. The Worker sees the local address, not the app's domain, so sign-in
+    // comes back here and the test provider is offered.
+    {
+      command: `npx wrangler dev --ip 127.0.0.1 --port ${PORT} --infer-origin-from-routes=false ${WRANGLER_VARS}`,
       url: BASE_URL,
       reuseExistingServer: !ON_CI,
       timeout: SERVER_START_TIMEOUT_MS,

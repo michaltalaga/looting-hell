@@ -14,13 +14,19 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:infra": "node --test \"tests/infra/*.test.ts\"",
+    "test:worker": "node --test \"tests/worker/*.test.ts\"",
     "e2e": "playwright test",
     "perf": "playwright test --project perf --no-deps",
-    "check": "npm run lint && npm run typecheck && npm run test:coverage && npm run test:infra && npm run e2e",
+    "check": "npm run lint && npm run typecheck && npm run test:coverage && npm run test:infra && npm run test:worker && npm run e2e",
     "deploy": "wrangler deploy && NODE_USE_ENV_PROXY=1 node infra/cloudflare/main.ts",
     "prepare": "cd .. && husky game/.husky",
     "admin": "vite --config admin/vite.config.ts --open",
     "bake:textures": "node tools/textures/bake.ts"
+  },
+  "dependencies": {
+    "better-auth": "1.7.30",
+    "kysely": "0.29.9",
+    "kysely-durable-objects": "0.3.0"
   },
   "devDependencies": {
     "@babylonjs/core": "9.40.0",

@@ -1,6 +1,6 @@
 # Written by Copier; don't edit by hand. Pull in template changes with:
 #   uvx copier update --answers-file .copier-answers.cloudflare.yml
-_commit: e5cfeee
+_commit: bf74b2a
 _src_path: gh:michaltalaga/cloudflare-app-template
 app_dir: game
 build_token_name: looting-hell-deploy
@@ -17,4 +17,5 @@ project_description: 'An original browser skirmish game in a dark-fantasy ruined
     battles in 3D.'
 project_name: Looting Hell
 project_slug: looting-hell
+social_login: true
 worker_name: looting-hell

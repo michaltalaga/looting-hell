@@ -7,6 +7,10 @@
   "name": "looting-hell",
   "account_id": "8a69092c2dc815c05f705ceb02f2e2b5",
   "compatibility_date": "2026-12-01",
+  // Better Auth, the sign-in package, needs Node's APIs.
+  "compatibility_flags": ["nodejs_compat"],
+  // The Worker's code: sign-in and the account page, then the game's files.
+  "main": "worker/main.ts",
   "send_metrics": false,
   "workers_dev": true,
   "preview_urls": true,
@@ -17,6 +21,22 @@
     "command": "npm run build"
   },
   "assets": {
-    "directory": "./dist"
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Sign-in runs in the Worker even where the game answers every address with a page of its own.
+    "run_worker_first": ["/account", "/account/*", "/api/auth/*"]
+  },
+  // Every account and session, kept by Better Auth in one Durable Object's own SQLite database.
+  "durable_objects": {
+    "bindings": [{ "name": "ACCOUNTS", "class_name": "AccountsObject" }]
+  },
+  "migrations": [{ "tag": "accounts", "new_sqlite_classes": ["AccountsObject"] }],
+  // Each sign-in provider's client ID; a provider is offered once its ID is here and its client secret is a
+  // Worker secret (see .claude/rules/social-login.md).
+  "vars": {
+    "GOOGLE_CLIENT_ID": "",
+    "MICROSOFT_CLIENT_ID": "",
+    "GITHUB_CLIENT_ID": "",
+    "DISCORD_CLIENT_ID": ""
   }
 }
