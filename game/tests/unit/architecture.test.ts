@@ -16,6 +16,12 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   composition: ["domain", "application", "infrastructure", "presentation", "rules", "themes", "composition"],
 };
 
+/** The one folder that may import a package: the 3D view, a provider of the presentation interfaces. */
+const BABYLON_FOLDER = join("presentation", "battle", "babylon");
+const BABYLON_PACKAGES = /^@babylonjs\//;
+/** Entry points wire real objects together, so they may import anything. */
+const ENTRY_POINTS = ["main.ts", "battle.ts"];
+
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -34,7 +40,7 @@ function layerOf(path: string): string {
 }
 
 describe("architecture", () => {
-  const files = sourceFiles(SRC).filter((file) => layerOf(file) !== "main.ts");
+  const files = sourceFiles(SRC).filter((file) => !ENTRY_POINTS.includes(layerOf(file)));
 
   it.each(files.map((file) => [relative(SRC, file), file]))("%s imports only from allowed layers", (_name, file) => {
     const layer = layerOf(file);
@@ -42,7 +48,8 @@ describe("architecture", () => {
     expect(allowed, `no rule for layer ${layer}`).toBeDefined();
     for (const specifier of imports(file)) {
       if (!specifier.startsWith(".")) {
-        expect(specifier, `${relative(SRC, file)} imports a package`).toBe("never");
+        const babylonAllowed = relative(SRC, file).startsWith(BABYLON_FOLDER) && BABYLON_PACKAGES.test(specifier);
+        expect(babylonAllowed, `${relative(SRC, file)} imports the package ${specifier}`).toBe(true);
         continue;
       }
       const target = resolve(dirname(file), specifier);
@@ -81,6 +88,12 @@ describe("architecture", () => {
       "SeededRandom",
       "KeyValueCampaignStore",
       "DomStrategicView",
+      "FreeSpace",
+      "RealTimeFlow",
+      "StandardBattleRules",
+      "SimpleAi",
+      "LayoutBoardGenerator",
+      "SkirmishScreen",
     ];
     const outside = files.filter((file) => layerOf(file) !== "composition");
     for (const file of outside) {
