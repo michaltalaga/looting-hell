@@ -1,12 +1,13 @@
 /**
  * Runs in the page: times a fixed piece of JavaScript, a game's kind of work (4×4 matrix products), so a frame's
  * time measured on one machine can be compared with a baseline measured on another. Returns the fastest run's ms:
- * other work on the machine only ever slows a run down.
+ * other work on the machine only ever slows a run down, and the runs are spread out so a burst of it can't slow them all.
  * Playwright sends this function to the page as text, so everything it uses is declared inside it.
  */
-export function speedTest(): number {
+export async function speedTest(): Promise<number> {
   const PRODUCTS_PER_RUN = 200_000;
-  const RUNS = 7;
+  const RUNS = 10;
+  const PAUSE_MS = 100;
   const SIZE = 4;
   const a = new Float32Array(SIZE * SIZE).map((_, i) => i * 0.01);
   const b = new Float32Array(SIZE * SIZE).map((_, i) => 1 - i * 0.01);
@@ -25,7 +26,12 @@ export function speedTest(): number {
     return performance.now() - start;
   };
   run(); // warms up the compiler
-  return Math.min(...Array.from({ length: RUNS }, run));
+  let fastest = Infinity;
+  for (let i = 0; i < RUNS; i++) {
+    await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
+    fastest = Math.min(fastest, run());
+  }
+  return fastest;
 }
 
 /**

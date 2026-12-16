@@ -19,8 +19,9 @@ async function waitForFrames(page: Page, count: number): Promise<void> {
 
 /** Opens the scenario's page with the probe in it and measures what a typical frame, and loading, costs. */
 export async function measure(page: Page, scenario: PerfScenario): Promise<Measurement> {
-  // On a blank page, before the scenario's drawing (on the CPU, in CI) keeps the machine busy.
-  const speedTestMs = await page.evaluate(speedTest);
+  // On a blank page, while the scenario's drawing (on the CPU, in CI) doesn't keep the machine busy: before it
+  // starts, and after it has stopped, in case something else, such as the last test's page closing, was still running.
+  const speedTestBefore = await page.evaluate(speedTest);
   await page.addInitScript(installFrameProbe);
   await scenario.open(page);
   await waitForFrames(page, WARM_UP_FRAMES);
@@ -28,5 +29,8 @@ export async function measure(page: Page, scenario: PerfScenario): Promise<Measu
   await waitForFrames(page, MEASURED_FRAMES);
   const frames = await page.evaluate(() => window.frameProbe?.frames().slice(0) ?? []);
   const shaderPrograms = await page.evaluate(() => window.frameProbe?.shaderPrograms() ?? 0);
-  return summarize({ frames, shaderPrograms, bytesLoaded: await page.evaluate(bytesLoaded), speedTestMs });
+  const loaded = await page.evaluate(bytesLoaded);
+  await page.goto("about:blank");
+  const speedTestMs = Math.min(speedTestBefore, await page.evaluate(speedTest));
+  return summarize({ frames, shaderPrograms, bytesLoaded: loaded, speedTestMs });
 }
