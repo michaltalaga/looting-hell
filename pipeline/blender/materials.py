@@ -87,7 +87,7 @@ def assign(obj: bpy.types.Object, name: str) -> None:
     obj.data.materials.append(library_material(name))
 
 
-def bake_shading(objects: list[bpy.types.Object]) -> None:
+def bake_shading(objects: list[bpy.types.Object], skin: list[bpy.types.Object]) -> None:
     """Ambient occlusion into a colour attribute: creases and covered skin go darker."""
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -98,15 +98,15 @@ def bake_shading(objects: list[bpy.types.Object]) -> None:
         attr = obj.data.color_attributes.get("shade") or obj.data.color_attributes.new("shade", "BYTE_COLOR", "CORNER")
         obj.data.color_attributes.active_color = attr
         obj.data.attributes.default_color_name = attr.name
-    skin = [o for o in objects if o.name in INNER]
+    meshes = [o for o in scene.objects if o.type == "MESH"]
     for obj in objects:
-        # Only the skin and the part itself cast shadow: outer layers may be left off at runtime.
-        for other in objects:
+        # Only the skin and the part itself cast shadow: outer layers may be left off at runtime, and other copies aren't there.
+        for other in meshes:
             other.hide_render = other is not obj and other not in skin
         blib.set_active(obj)
         with bpy.context.temp_override(active_object=obj, object=obj, selected_objects=[obj]):
             bpy.ops.object.bake(type="AO", target="VERTEX_COLORS")
-    for other in objects:
+    for other in meshes:
         other.hide_render = False
 
 
@@ -136,6 +136,6 @@ def dress(parts: dict[str, bpy.types.Object]) -> None:
             scale_uvs(obj, 4.0)
         else:
             box_uvs(obj, LIBRARY[material][1])
-    bake_shading(list(parts.values()))
+    bake_shading(list(parts.values()), [parts[name] for name in INNER])
     for name in ("body", "head"):
         tint_regions(parts[name])

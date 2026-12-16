@@ -7,6 +7,7 @@ Design for headroom, not just for "it runs". At 60 frames per second a frame has
 - **Unchanging things** (the city, its shadows, baked lighting) are computed once, not every frame.
 - **Character animation** runs on the graphics card by default. Per-bone animation on the CPU is reserved for the rare case that needs it.
 - **Cost** scales with what is visible, not with what exists.
+- **Detail** follows size on screen: a fighter shown small is drawn from its body's simple copy, and skin that clothes cover isn't drawn at all.
 
 These techniques belong to the presentation provider, so game code never deals with them. Measure every performance-related change before and after, by CPU and frame time per frame, and record the numbers in the commit message.
 

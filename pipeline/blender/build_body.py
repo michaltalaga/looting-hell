@@ -18,6 +18,7 @@ import bpy  # noqa: E402
 
 import blib  # noqa: E402
 import body  # noqa: E402
+import detail  # noqa: E402
 import materials  # noqa: E402
 import retarget  # noqa: E402
 
@@ -27,14 +28,17 @@ def main(spec_path: str, sources: str, out: str) -> None:
     spec = json.loads(Path(spec_path).read_text(encoding="utf-8"))
     materials.textures_dir = str(Path(sources) / "textures")
     blib.reset_scene()
-    rig, parts = body.build(spec)
+    rig, parts, far = body.build(spec)
     materials.dress(parts)
+    materials.dress(far)
+    layers = {name: parts[name] for name in detail.COVERING}
+    pieces = {**detail.cut_covered_skin(parts["body"], layers), **detail.cut_covered_skin(far["body"], layers)}
     retarget.add_clips(rig, str(Path(sources) / "animations"))
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_animation_mode="ACTIONS", export_vertex_color="ACTIVE", export_all_vertex_colors=False)
     report = {
         "seconds": round(time.time() - started, 1),
         "height": round(max(v.co.z for v in parts["head"].data.vertices), 3),
-        "triangles": {name: blib.triangles(obj) for name, obj in parts.items()},
+        "triangles": {obj.name: blib.triangles(obj) for obj in [*parts.values(), *far.values(), *pieces.values()]},
     }
     print("REPORT " + json.dumps(report), flush=True)
 

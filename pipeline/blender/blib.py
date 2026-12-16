@@ -88,6 +88,25 @@ def decimate(obj: bpy.types.Object, ratio: float) -> None:
     apply_modifier(obj, mod.name)
 
 
+def decimate_to(obj: bpy.types.Object, most: int) -> None:
+    """Fewer triangles, down to about this many; a mesh with no more than that is left as it is."""
+    count = triangles(obj)
+    if count > most:
+        decimate(obj, most / count)
+
+
+def keep_face_indices(obj: bpy.types.Object, kept: set[int]) -> None:
+    """Delete every face whose index isn't kept, and loose vertices after it."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.faces.ensure_lookup_table()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index not in kept], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+
+
 def triangles(obj: bpy.types.Object) -> int:
     return sum(len(p.vertices) - 2 for p in obj.data.polygons)
 

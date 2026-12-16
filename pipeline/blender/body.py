@@ -25,8 +25,32 @@ SKIRT_OFFSET = 0.012
 PLATE_OFFSET = 0.018
 BOOT_OFFSET = 0.008
 BOOT_TOP = 0.22  # of the body's height
-BODY_KEEP = 0.45  # share of triangles kept by decimation
-CLOTH_KEEP = 0.5
+# Triangles each part keeps, as drawn near the camera: up close a fighter is about 500 pixels tall, its head 60.
+NEAR_TRIANGLES = {
+    "body": 4000,
+    "head": 1200,
+    "eyes": 160,
+    "stump": 48,
+    "shirt": 1400,
+    "trousers": 700,
+    "skirt": 300,
+    "breastplate": 600,  # before it is given thickness, which doubles it
+    "boots": 1000,
+}
+# Triangles each part's simple copy keeps: a fighter far off is a couple of hundred pixels tall at most.
+FAR_TRIANGLES = {
+    "body": 1000,
+    "head": 300,
+    "eyes": 40,
+    "stump": 48,
+    "shirt": 400,
+    "trousers": 300,
+    "skirt": 120,
+    "breastplate": 200,
+    "boots": 350,
+}
+# A part's simple copy is named after it with this in front.
+FAR_PREFIX = "far-"
 
 
 def make_human(build: dict) -> tuple[bpy.types.Object, bpy.types.Object]:
@@ -158,11 +182,9 @@ def make_stump(body: bpy.types.Object, rig: bpy.types.Object) -> bpy.types.Objec
     return stump
 
 
-def finish(parts: dict[str, bpy.types.Object]) -> None:
+def finish(parts: dict[str, bpy.types.Object], most: dict[str, int]) -> None:
     for name, obj in parts.items():
-        keep = BODY_KEEP if name in ("body", "head") else CLOTH_KEEP
-        if name not in ("eyes", "stump"):
-            blib.decimate(obj, keep)
+        blib.decimate_to(obj, most[name])
         for poly in obj.data.polygons:
             poly.use_smooth = True
     plate = parts["breastplate"]
@@ -176,11 +198,14 @@ def finish(parts: dict[str, bpy.types.Object]) -> None:
     blib.apply_modifier(plate, solid.name)
 
 
-def build(spec: dict) -> tuple[bpy.types.Object, dict[str, bpy.types.Object]]:
+def build(spec: dict) -> tuple[bpy.types.Object, dict[str, bpy.types.Object], dict[str, bpy.types.Object]]:
+    """The rig, its parts, and each part's simple copy (by the same names), for fighters far from the camera."""
     human, rig = make_human(spec)
     height = human.dimensions.z
     add_sockets(rig)
     parts = split_parts(human, rig, height)
-    finish(parts)
+    far = {name: blib.duplicate(obj, FAR_PREFIX + name) for name, obj in parts.items()}
+    finish(parts, NEAR_TRIANGLES)
+    finish(far, FAR_TRIANGLES)
     rig.name = f"{spec['name']}.rig"
-    return rig, parts
+    return rig, parts, far
