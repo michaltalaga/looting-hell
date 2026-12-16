@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SeededRandom } from "../../../../../src/infrastructure/random/seededRandom.ts";
 import type { BattleEffects, EffectsStats, Push } from "../../../../../src/presentation/battle/babylon/physics/battleEffects.ts";
 import { BlastBench } from "../../../../../src/presentation/battle/babylon/physics/bench/blastBench.ts";
-import type { Spot } from "../../../../../src/presentation/battle/babylon/physics/bench/blastPlan.ts";
-import type { StandingFighter } from "../../../../../src/presentation/battle/babylon/physics/bench/standInCrowd.ts";
+import type { BlastTarget, Spot } from "../../../../../src/presentation/battle/babylon/physics/bench/blastPlan.ts";
 
 const RULE = { tearRadius: 1, throwRadius: 4, mostTorn: 1, mostThrown: 5, speed: 10, lift: 0.5 };
 
@@ -22,11 +21,11 @@ class FakeEffects implements BattleEffects {
   dispose(): void {}
 }
 
-function standing(id: string, x: number, z: number): StandingFighter {
-  return { id, x, z, facing: 0, clip: "idle", offset: 0, wears: [] };
+function standing(id: string, x: number, z: number): BlastTarget {
+  return { id, x, z };
 }
 
-function setUp(fighters: StandingFighter[]) {
+function setUp(fighters: BlastTarget[]) {
   const effects = new FakeEffects();
   const blasts: Spot[] = [];
   const bench = new BlastBench({ fighters: () => fighters }, effects, { at: (spot) => blasts.push(spot) }, new SeededRandom(5), RULE);

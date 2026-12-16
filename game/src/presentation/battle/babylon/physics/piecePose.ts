@@ -1,5 +1,5 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
-import type { BakedBody } from "./effectsCrowd.ts";
+import type { EffectsBody } from "./effectsCrowd.ts";
 import type { Rig } from "./rig.ts";
 import type { RowWriter } from "./rowWriter.ts";
 import { bindHead } from "./takeover.ts";
@@ -16,7 +16,7 @@ export class PiecePose implements RowWriter {
   private readonly meshWorldInverse: Matrix;
   private readonly scratch = new Matrix();
 
-  constructor(body: BakedBody, rig: Rig) {
+  constructor(body: EffectsBody, rig: Rig) {
     this.meshWorldInverse = Matrix.Invert(body.meshWorld);
     const head = new Vector3();
     this.intoPart = rig.parts.map((part) => {

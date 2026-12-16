@@ -1,5 +1,5 @@
 import { Matrix } from "@babylonjs/core";
-import type { FighterPose } from "./effectsCrowd.ts";
+import type { EffectsPose } from "./effectsCrowd.ts";
 import type { Rig } from "./rig.ts";
 import type { RowWriter } from "./rowWriter.ts";
 
@@ -21,7 +21,7 @@ export class RagdollPose implements RowWriter {
   private readonly scratch = new Matrix();
 
   /** `framesAtHit`: each part's frame where the fighter stood when hit (`partFrames`). */
-  constructor(pose: FighterPose, rig: Rig, framesAtHit: readonly Matrix[]) {
+  constructor(pose: EffectsPose, rig: Rig, framesAtHit: readonly Matrix[]) {
     const body = pose.body;
     this.owner = rig.owner;
     this.boneCount = body.boneNames.length;

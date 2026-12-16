@@ -1,4 +1,4 @@
-import type { BakedBody } from "./effectsCrowd.ts";
+import type { EffectsBody } from "./effectsCrowd.ts";
 
 /** A change of velocity, in metres a second along each axis of the board (y is up). */
 export interface Push {
@@ -32,7 +32,7 @@ export interface BattleEffects {
    * Gets ready for fighters of `body` ahead of time, while the battle loads: builds what draws
    * their remains and runs the physics once, so the first blast doesn't stutter.
    */
-  prepare(body: BakedBody): void;
+  prepare(body: EffectsBody): void;
   /** Throws a fighter as a ragdoll, or pushes its remains again. False for a fighter nobody draws. */
   throwFighter(fighterId: string, push: Push): boolean;
   /** Blows a fighter, or its remains, apart into pieces. False for a fighter nobody draws. */

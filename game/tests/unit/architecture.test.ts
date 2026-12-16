@@ -95,7 +95,8 @@ describe("architecture", () => {
       "LayoutBoardGenerator",
       "SkirmishScreen",
       "RagdollEffects",
-      "StandInCrowd",
+      "BenchCrowd",
+      "CrowdForEffects",
       "BlastBench",
       "BenchHud",
     ];

@@ -1,5 +1,5 @@
 import type { Mesh, Scene, Vector3 } from "@babylonjs/core";
-import type { BakedBody } from "./effectsCrowd.ts";
+import type { EffectsBody } from "./effectsCrowd.ts";
 import { copiesOf, pieceMeshes, ragdollMeshes } from "./layerMeshes.ts";
 import { PiecePose } from "./piecePose.ts";
 import { PoseLayer } from "./poseLayer.ts";
@@ -30,7 +30,7 @@ export class BodyKit {
   readonly piecePose: PiecePose;
   private readonly pieceOriginals: readonly Mesh[];
 
-  constructor(scene: Scene, body: BakedBody, profile: RagdollProfile, sizes: LayerSizes) {
+  constructor(scene: Scene, body: EffectsBody, profile: RagdollProfile, sizes: LayerSizes) {
     this.rig = rigFor(profile, body.boneNames, body.boneParents);
     this.spans = this.rig.parts.map((_, part) => partSpan(body, this.rig, part));
     this.piecePose = new PiecePose(body, this.rig);

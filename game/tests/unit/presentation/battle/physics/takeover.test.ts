@@ -1,7 +1,7 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import { beforeAll, describe, expect, it } from "vitest";
-import type { BakedModel } from "../../../../../src/presentation/battle/babylon/physics/bench/bakeBody.ts";
-import type { FighterPose } from "../../../../../src/presentation/battle/babylon/physics/effectsCrowd.ts";
+import type { TestModel } from "./physicsWorld.ts";
+import type { EffectsPose } from "../../../../../src/presentation/battle/babylon/physics/effectsCrowd.ts";
 import { HUMANOID_RAGDOLL } from "../../../../../src/presentation/battle/babylon/physics/humanoidRagdoll.ts";
 import { PiecePose } from "../../../../../src/presentation/battle/babylon/physics/piecePose.ts";
 import { RagdollPose } from "../../../../../src/presentation/battle/babylon/physics/ragdollPose.ts";
@@ -13,9 +13,9 @@ import { bakedModel, physicsScene } from "./physicsWorld.ts";
 const FLOATS = 16;
 const CLOSE = 1e-3;
 
-let model: BakedModel;
+let model: TestModel;
 let rig: Rig;
-let pose: FighterPose;
+let pose: EffectsPose;
 
 /** Where the crowd draws a point of the body's bind pose (given in world space at the origin) for this pose. */
 function crowdShows(point: Vector3, bone: number): Vector3 {

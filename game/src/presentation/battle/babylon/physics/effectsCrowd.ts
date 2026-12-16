@@ -4,7 +4,7 @@ import type { Matrix, Mesh } from "@babylonjs/core";
  * A body model as the crowd bakes it: what a ragdoll or flying pieces need to take a fighter over
  * from its baked animation.
  */
-export interface BakedBody {
+export interface EffectsBody {
   readonly id: string;
   /** The meshes the crowd draws for this body, one per part (skin, shirt, boots…), sharing one skeleton. */
   readonly parts: readonly Mesh[];
@@ -23,15 +23,15 @@ export interface BakedBody {
 
 /** One part a fighter wears, with its tint. */
 export interface WornPart {
-  /** Index into `BakedBody.parts`. */
+  /** Index into `EffectsBody.parts`. */
   readonly part: number;
   /** Red, green, blue and alpha, each 0 to 1. */
   readonly color: readonly [number, number, number, number];
 }
 
 /** Where a fighter stands and what the crowd shows of it this frame. */
-export interface FighterPose {
-  readonly body: BakedBody;
+export interface EffectsPose {
+  readonly body: EffectsBody;
   /** Turns the baked pose into the fighter's place on the board: a turn and a move, never a mirror. */
   readonly placement: Matrix;
   /** The baked row the shader shows now. */
@@ -42,7 +42,7 @@ export interface FighterPose {
 /** What the battle effects need from the crowd that draws living fighters. */
 export interface EffectsCrowd {
   /** The fighter's pose this frame, or undefined for a fighter the crowd doesn't draw. */
-  poseOf(fighterId: string): FighterPose | undefined;
+  poseOf(fighterId: string): EffectsPose | undefined;
   /** Stops drawing the fighter: the effects draw it from now on. */
   hide(fighterId: string): void;
 }

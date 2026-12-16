@@ -4,7 +4,7 @@ import type { RandomSource } from "../../../../domain/ports/randomSource";
 import type { BattleEffects, EffectsStats, Push } from "./battleEffects.ts";
 import { BodyFrames } from "./bodyFrames.ts";
 import { BodyKit } from "./bodyKit.ts";
-import type { BakedBody, EffectsCrowd, WornPart } from "./effectsCrowd.ts";
+import type { EffectsBody, EffectsCrowd, WornPart } from "./effectsCrowd.ts";
 import { layerSizes } from "./effectsTuning.ts";
 import type { EffectsTuning } from "./effectsTuning.ts";
 import { partCapsules } from "./partShapes.ts";
@@ -59,7 +59,7 @@ export class RagdollEffects implements BattleEffects {
   private readonly stopwatch: Stopwatch;
   private readonly tuning: EffectsTuning;
   private readonly stepSeconds: () => number;
-  private readonly kits = new Map<BakedBody, BodyKit>();
+  private readonly kits = new Map<EffectsBody, BodyKit>();
   private readonly remains = new Map<string, Remains>();
   /** Oldest first, so the budget puts the oldest to rest. */
   private readonly flying = new Set<Remains>();
@@ -86,7 +86,7 @@ export class RagdollEffects implements BattleEffects {
     ];
   }
 
-  prepare(body: BakedBody): void {
+  prepare(body: EffectsBody): void {
     const kit = this.kitFor(body);
     const head = new Vector3();
     const frames = kit.rig.parts.map((part) => {
@@ -160,7 +160,7 @@ export class RagdollEffects implements BattleEffects {
     this.kits.clear();
   }
 
-  private kitFor(body: BakedBody): BodyKit {
+  private kitFor(body: EffectsBody): BodyKit {
     let kit = this.kits.get(body);
     if (!kit) {
       kit = new BodyKit(this.scene, body, this.tuning.profile, layerSizes(this.tuning));

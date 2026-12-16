@@ -1,6 +1,6 @@
 import { Bone, Mesh, Skeleton, VertexBuffer, VertexData } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
-import type { BakedBody } from "./effectsCrowd.ts";
+import type { EffectsBody } from "./effectsCrowd.ts";
 import { compact, splitTriangles, vertexOwners } from "./pieceSplit.ts";
 import type { Rig } from "./rig.ts";
 
@@ -9,7 +9,7 @@ const KEPT_KINDS = [VertexBuffer.PositionKind, VertexBuffer.NormalKind, VertexBu
 const INFLUENCES = 4;
 
 /** Copies of a body's part meshes, with their skeleton and look, for a layer to draw ragdolls with. */
-export function ragdollMeshes(body: BakedBody, name: string): Mesh[] {
+export function ragdollMeshes(body: EffectsBody, name: string): Mesh[] {
   return copiesOf(body.parts, name);
 }
 
@@ -18,7 +18,7 @@ export function ragdollMeshes(body: BakedBody, name: string): Mesh[] {
  * piece follows only its part's matrix, so pieces fly apart without stretching. The pieces of one
  * mesh stay one mesh, so all of a body's pieces draw in as many calls as it has meshes.
  */
-export function pieceMeshes(scene: Scene, body: BakedBody, rig: Rig, name: string): Mesh[] {
+export function pieceMeshes(scene: Scene, body: EffectsBody, rig: Rig, name: string): Mesh[] {
   const skeleton = new Skeleton(`${name}-skeleton`, `${name}-skeleton`, scene);
   for (const part of rig.parts) new Bone(part.spec.name, skeleton);
   return body.parts.map((part) => {
@@ -48,6 +48,7 @@ export function copiesOf(meshes: readonly Mesh[], name: string): Mesh[] {
   return meshes.map((mesh) => {
     const copy = mesh.clone(`${name}-${mesh.name}`, null, true, false);
     copy.makeGeometryUnique();
+    copy.isVisible = true;
     copy.parent = mesh.parent;
     copy.skeleton = mesh.skeleton;
     return copy;

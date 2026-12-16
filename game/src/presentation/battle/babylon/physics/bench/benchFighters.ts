@@ -1,72 +1,76 @@
+import type { Activity, BattleFighter } from "../../../../../domain/battle/battleState";
+import type { PartFit } from "../../../../../domain/model/look";
 import type { RandomSource } from "../../../../../domain/ports/randomSource";
-import type { WornPart } from "../effectsCrowd.ts";
-import type { BakedModel } from "./bakeBody.ts";
-import type { StandingFighter } from "./standInCrowd.ts";
+import type { FighterFigure, HeldPart } from "../../../fighterFigure";
+import { modelPath } from "../../../modelCatalogue";
+import type { BenchFighter } from "./benchCrowd.ts";
 
-type Rgba = readonly [number, number, number, number];
-
-const SKINS: readonly Rgba[] = [
-  [0.88, 0.69, 0.56, 1],
-  [0.76, 0.57, 0.42, 1],
-  [0.55, 0.38, 0.26, 1],
-  [0.93, 0.78, 0.66, 1],
-];
-const CLOTHS: readonly Rgba[] = [
-  [0.7, 0.23, 0.16, 1],
-  [0.88, 0.75, 0.38, 1],
-  [0.35, 0.36, 0.5, 1],
-  [0.3, 0.42, 0.24, 1],
-  [0.45, 0.33, 0.25, 1],
-  [0.82, 0.8, 0.74, 1],
-];
-const LEATHER: Rgba = [0.23, 0.16, 0.12, 1];
-const IRON: Rgba = [0.5, 0.5, 0.52, 1];
-const WHITE: Rgba = [1, 1, 1, 1];
+const BODIES = ["man", "woman", "stocky-man", "old-woman", "stout-woman"];
+const SKINS = ["#e0b090", "#c29070", "#8c6142", "#eec8a8"];
+const CLOTHS = ["#b33a2a", "#e0c060", "#5a5c80", "#4c6a3c", "#735540", "#d2ccbc"];
+const LEATHER = "#3a2a1e";
+const IRON = "#808080";
+const WEAPONS = ["sword", "halberd", "cleaver", "knife", "mallet", "katzbalger", "two-handed-sword"];
+const HATS = ["beret", "kettle-hat", "felt-cap", "coif"];
 const BREASTPLATE_CHANCE = 0.3;
 const SKIRT_CHANCE = 0.2;
+const HAT_CHANCE = 0.5;
 /** Metres between neighbours in the crowd's grid, and how far each strays from its spot. */
 const SPACING = 1.4;
 const STRAY = 0.4;
-/** Clips the crowd plays, and how often each. */
-const CLIPS = ["idle", "combat-idle", "walk", "attack", "slash", "shield-idle"];
+/** What the crowd does, and how often each. */
+const ACTIVITIES: readonly Activity[] = ["idle", "idle", "moving", "striking"];
 
-/** Parts every fighter has: skin and eyes; the rest are clothes and armour picked per fighter. */
-const PART_LOOKS: Readonly<Record<string, (random: RandomSource, skin: Rgba) => Rgba | undefined>> = {
-  body: (_random, skin) => skin,
-  head: (_random, skin) => skin,
-  eyes: () => WHITE,
-  shirt: (random) => pick(random, CLOTHS),
-  trousers: (random) => pick(random, CLOTHS),
-  boots: () => LEATHER,
-  breastplate: (random) => (random.next() < BREASTPLATE_CHANCE ? IRON : undefined),
-  skirt: (random) => (random.next() < SKIRT_CHANCE ? pick(random, CLOTHS) : undefined),
-};
+/** How a part sits at its socket, by the part's id: null for one with no fit. */
+export type FitOf = (partId: string) => PartFit | null;
 
-/** `count` fighters standing in a loose square crowd centred on the origin, each dressed at random. */
-export function benchFighters(random: RandomSource, model: BakedModel, count: number): StandingFighter[] {
+/** `count` fighters standing in a loose square crowd centred on the origin, each of a random body, dressed and armed at random. */
+export function benchFighters(random: RandomSource, count: number, fitOf: FitOf): BenchFighter[] {
   const side = Math.ceil(Math.sqrt(count));
   const half = ((side - 1) * SPACING) / 2;
   return Array.from({ length: count }, (_, index) => {
-    const clip = pick(random, CLIPS);
-    const rows = model.clips.get(clip);
-    return {
-      id: `fighter-${index}`,
-      x: (index % side) * SPACING - half + (random.next() - 0.5) * 2 * STRAY,
-      z: Math.floor(index / side) * SPACING - half + (random.next() - 0.5) * 2 * STRAY,
-      facing: random.next() * 2 * Math.PI,
-      clip,
-      offset: rows ? Math.floor(random.next() * (rows.end - rows.start + 1)) : 0,
-      wears: dress(random, model.body.parts.map((part) => part.name)),
-    };
+    const at = { x: (index % side) * SPACING - half + (random.next() - 0.5) * 2 * STRAY, z: Math.floor(index / side) * SPACING - half + (random.next() - 0.5) * 2 * STRAY };
+    const fighter = standingFighter(`fighter-${index}`, at, random.next() * 2 * Math.PI, pick(random, ACTIVITIES));
+    return { fighter, figure: dress(random, fitOf) };
   });
 }
 
-function dress(random: RandomSource, partNames: readonly string[]): WornPart[] {
+/** A fighter on the bench's own side, at a spot, turned `facing` radians from +Z, doing what it is given. */
+export function standingFighter(id: string, at: { readonly x: number; readonly z: number }, facing: number, activity: Activity): BattleFighter {
+  return {
+    id,
+    sideId: "bench",
+    name: id,
+    recruitId: "bench",
+    stats: {},
+    at: { x: at.x, z: at.z },
+    facing: { x: Math.sin(facing), z: Math.cos(facing) },
+    wounds: 1,
+    woundsLeft: 1,
+    order: { type: "hold" },
+    route: [],
+    activity,
+    recovery: 0,
+  };
+}
+
+function dress(random: RandomSource, fitOf: FitOf): FighterFigure {
   const skin = pick(random, SKINS);
-  return partNames.flatMap((name, part) => {
-    const color = PART_LOOKS[name]?.(random, skin);
-    return color ? [{ part, color }] : [];
-  });
+  const clothes: Record<string, string> = { shirt: pick(random, CLOTHS), trousers: pick(random, CLOTHS), boots: LEATHER };
+  if (random.next() < BREASTPLATE_CHANCE) clothes["breastplate"] = IRON;
+  if (random.next() < SKIRT_CHANCE) clothes["skirt"] = pick(random, CLOTHS);
+  const held = [holding(pick(random, WEAPONS), "socket_hand_r", fitOf)];
+  if (random.next() < HAT_CHANCE) held.push(holding(pick(random, HATS), "socket_head", fitOf));
+  return {
+    body: modelPath("bodies", pick(random, BODIES)),
+    show: ["body", "head", "eyes", ...Object.keys(clothes)],
+    tints: { body: skin, head: skin, ...clothes },
+    held,
+  };
+}
+
+function holding(partId: string, bone: string, fitOf: FitOf): HeldPart {
+  return { model: modelPath("parts", partId), bone, fit: fitOf(partId) };
 }
 
 function pick<T>(random: RandomSource, items: readonly T[]): T {

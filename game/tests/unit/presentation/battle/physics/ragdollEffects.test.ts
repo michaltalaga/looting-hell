@@ -2,12 +2,12 @@ import type { Mesh, Scene } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { SeededRandom } from "../../../../../src/infrastructure/random/seededRandom.ts";
 import { benchBoard } from "../../../../../src/presentation/battle/babylon/physics/bench/benchBoard.ts";
-import { StandInCrowd } from "../../../../../src/presentation/battle/babylon/physics/bench/standInCrowd.ts";
-import type { StandingFighter } from "../../../../../src/presentation/battle/babylon/physics/bench/standInCrowd.ts";
+import type { BenchCrowd } from "../../../../../src/presentation/battle/babylon/physics/bench/benchCrowd.ts";
+import type { CrowdForEffects } from "../../../../../src/presentation/battle/babylon/physics/crowdForEffects.ts";
 import { STANDARD_TUNING } from "../../../../../src/presentation/battle/babylon/physics/effectsTuning.ts";
 import type { EffectsTuning } from "../../../../../src/presentation/battle/babylon/physics/effectsTuning.ts";
 import { RagdollEffects } from "../../../../../src/presentation/battle/babylon/physics/ragdollEffects.ts";
-import { bakedModel, physicsScene, renderFrames, STEP } from "./physicsWorld.ts";
+import { drawnFighters, physicsScene, renderFrames, STEP } from "./physicsWorld.ts";
 
 const PARTS = STANDARD_TUNING.profile.parts.length;
 const PUSH = { x: 4, y: 3, z: 0 };
@@ -16,20 +16,18 @@ const UNTIL_LANDED = Math.ceil(STANDARD_TUNING.rest.longest / STEP) + 20;
 
 interface Bench {
   readonly scene: Scene;
-  readonly crowd: StandInCrowd;
+  readonly crowd: BenchCrowd;
+  readonly source: CrowdForEffects;
   readonly effects: RagdollEffects;
 }
 
 async function bench(ids: readonly string[], tuning: Partial<EffectsTuning> = {}): Promise<Bench> {
   const scene = await physicsScene();
   benchBoard(scene);
-  const model = await bakedModel(scene);
-  const wears = model.body.parts.map((_, part) => ({ part, color: [1, 1, 1, 1] as const }));
-  const fighters: StandingFighter[] = ids.map((id, index) => ({ id, x: index * 2, z: 0, facing: 0, clip: "idle", offset: 0, wears }));
-  const crowd = new StandInCrowd(scene, model, fighters, () => 0);
+  const { crowd, source } = await drawnFighters(scene, ids);
   let clock = 0;
-  const effects = new RagdollEffects(scene, crowd, new SeededRandom(1), { now: () => clock++ }, { ...STANDARD_TUNING, ...tuning }, () => STEP);
-  return { scene, crowd, effects };
+  const effects = new RagdollEffects(scene, source, new SeededRandom(1), { now: () => clock++ }, { ...STANDARD_TUNING, ...tuning }, () => STEP);
+  return { scene, crowd, source, effects };
 }
 
 /** The heights of a fighter's remains' parts, while they have physics. */
@@ -37,7 +35,7 @@ function heights(scene: Scene, fighterId: string): number[] {
   return Array.from({ length: PARTS }, (_, part) => scene.getTransformNodeByName(`remains-${fighterId}-${part}`)?.position.y).filter((y) => y !== undefined);
 }
 
-const layerMesh = (scene: Scene, layer: string) => scene.getMeshByName(`remains-man-${layer}-body`) as Mesh;
+const layerMesh = (scene: Scene, layer: string) => scene.getMeshByName(`remains-man-${layer}-baked body`) as Mesh;
 
 describe("RagdollEffects", () => {
   it("throws a fighter as a ragdoll that the crowd no longer draws, which falls onto the board and comes to rest", async () => {
@@ -123,7 +121,8 @@ describe("RagdollEffects", () => {
     for (const id of ["a", "b", "c"]) effects.throwFighter(id, PUSH);
     renderFrames(scene, UNTIL_LANDED);
     expect(effects.stats()).toMatchObject({ flyingRagdolls: 0, lying: 2 });
-    expect(effects.throwFighter("a", PUSH)).toBe(false);
+    // The remains that landed first are gone: that fighter can't be thrown again.
+    expect(["a", "b", "c"].filter((id) => !effects.throwFighter(id, PUSH))).toHaveLength(1);
   }, 60_000);
 
   it("puts no more remains to rest in one step than the tuning allows", async () => {
@@ -137,8 +136,8 @@ describe("RagdollEffects", () => {
   }, 60_000);
 
   it("rehearses a throw out of sight while getting ready for a body, then clears it away", async () => {
-    const { scene, crowd, effects } = await bench(["a"]);
-    const body = crowd.poseOf("a")!.body;
+    const { scene, source, effects } = await bench(["a"]);
+    const body = source.poseOf("a")!.body;
     const rehearsing = () => scene.transformNodes.filter((node) => node.name.startsWith("remains-rehearsal-")).length;
     effects.prepare(body);
     expect(rehearsing()).toBe(2 * PARTS);
@@ -156,8 +155,8 @@ describe("RagdollEffects", () => {
   }, 60_000);
 
   it("takes every body and layer away when disposed", async () => {
-    const { scene, crowd, effects } = await bench(["a", "b"]);
-    effects.prepare(crowd.poseOf("a")!.body);
+    const { scene, source, effects } = await bench(["a", "b"]);
+    effects.prepare(source.poseOf("a")!.body);
     effects.throwFighter("a", PUSH);
     effects.tearApart("b", PUSH);
     renderFrames(scene, 1);

@@ -2,13 +2,12 @@ import type { RandomSource } from "../../../../../domain/ports/randomSource";
 import type { BattleEffects } from "../battleEffects.ts";
 import type { BenchReadings } from "./benchHud.ts";
 import { blastPlan } from "./blastPlan.ts";
-import type { BlastRule, Spot } from "./blastPlan.ts";
+import type { BlastRule, BlastTarget, Spot } from "./blastPlan.ts";
 import { RollingMeter } from "./rollingMeter.ts";
-import type { StandingFighter } from "./standInCrowd.ts";
 
-/** Where the bench's fighters stand. */
+/** Where the bench's fighters still standing are. */
 export interface StandingCrowd {
-  fighters(): readonly StandingFighter[];
+  fighters(): readonly BlastTarget[];
 }
 
 /** Where blasts go off, for showing them. */
