@@ -9,6 +9,8 @@ import { CATALOGUE_FILE } from "../../../admin/gallery/server/galleryApi.ts";
 const FOLDER = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../concept-art");
 /** The trial Michal asked for: a few dozen pictures, never more than a hundred. */
 const MOST_PICTURES = 100;
+/** Pages that show a work is public domain: a Wikimedia Commons file page, or an object in the Met's open access collection. */
+const OPEN_ACCESS_PAGE = /^https:\/\/(?:commons\.wikimedia\.org\/wiki\/File:|www\.metmuseum\.org\/art\/collection\/search\/\d+$)/;
 
 function catalogue(): Catalogue {
   const reading = readCatalogue(JSON.parse(readFileSync(join(FOLDER, CATALOGUE_FILE), "utf8")));
@@ -31,7 +33,7 @@ describe("the concept art", () => {
   it("is public domain, each picture with the page that shows it", () => {
     for (const picture of catalogue().pictures) {
       expect(picture.licence, picture.file).toMatch(/^Public domain/);
-      expect(picture.source, picture.file).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+      expect(picture.source, picture.file).toMatch(OPEN_ACCESS_PAGE);
     }
   });
 });

@@ -90,6 +90,753 @@
       "kind": "character",
       "source": "https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_Dulle_Griet_(detail)_-_WGA03402.jpg",
       "licence": "Public domain"
+    },
+    {
+      "file": "bruegel-last-judgment.jpg",
+      "title": "The Last Judgment",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "1558",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/383053",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-temptation-of-st-anthony.jpg",
+      "title": "The Temptation of Saint Anthony",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "1556",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/383057",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-descent-into-limbo.jpg",
+      "title": "The Descent of Christ into Limbo",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "c. 1561",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/383051",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-st-james-and-hermogenes.jpg",
+      "title": "Saint James and the Magician Hermogenes",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "1565",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/383060",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-fall-of-the-magician.jpg",
+      "title": "The Fall of the Magician Hermogenes",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "1565",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/338709",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-envy.jpg",
+      "title": "Envy, from the Seven Deadly Sins",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "1558",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/338705",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-gluttony.jpg",
+      "title": "Gluttony, from the Seven Deadly Sins",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "1558",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/361946",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-avarice.jpg",
+      "title": "Avarice, from the Seven Deadly Sins",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "1558",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/383070",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-lust.jpg",
+      "title": "Lust, from the Seven Deadly Sins",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "1558",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/383072",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bosch-temptation-of-st-anthony-print.jpg",
+      "title": "The Temptation of Saint Anthony",
+      "artist": "Johannes and Lucas van Doetecum, after Hieronymus Bosch",
+      "made": "1561",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/838850",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bosch-follower-descent-into-hell.jpg",
+      "title": "Christ's Descent into Hell",
+      "artist": "Follower of Hieronymus Bosch",
+      "made": "undated",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/435725",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "met-de-bles-temptation-of-st-anthony.jpg",
+      "title": "The Temptation of Saint Anthony",
+      "artist": "Workshop of Herri met de Bles",
+      "made": "c. 1550–60",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/435678",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "huys-temptation-of-st-anthony.jpg",
+      "title": "The Temptation of Saint Anthony",
+      "artist": "Attributed to Pieter Huys",
+      "made": "undated",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/436702",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "brueghel-aeneas-in-the-underworld.jpg",
+      "title": "Aeneas and the Sibyl in the Underworld",
+      "artist": "Jan Brueghel the Younger",
+      "made": "1630s",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/435813",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "callot-temptation-of-st-anthony.jpg",
+      "title": "The Temptation of Saint Anthony",
+      "artist": "Jacques Callot",
+      "made": "1635",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/336568",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "van-cleve-last-judgment.jpg",
+      "title": "The Last Judgment",
+      "artist": "Joos van Cleve",
+      "made": "c. 1525–30",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/436794",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "baldung-last-judgment.jpg",
+      "title": "The Last Judgment",
+      "artist": "Hans Baldung Grien",
+      "made": "1505",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/416083",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bouts-souls-tormented-in-hell.jpg",
+      "title": "Roundel with Souls Tormented in Hell",
+      "artist": "After Dieric Bouts",
+      "made": "1500–1510",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/471106",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "diepenbeeck-hell.jpg",
+      "title": "Hell",
+      "artist": "Abraham van Diepenbeeck",
+      "made": "1655",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/860988",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "florentine-inferno.jpg",
+      "title": "The Inferno according to Dante",
+      "artist": "Circle of Baccio Baldini, after Francesco Traini",
+      "made": "c. 1460–80",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/693798",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "duvet-hell-opens.jpg",
+      "title": "A Star Falls and Hell Opens, from the Apocalypse",
+      "artist": "Jean Duvet",
+      "made": "undated",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/386224",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "schaufelein-drunkard-on-the-way-to-hell.jpg",
+      "title": "The Drunkard's Chariot on its Way to Hell",
+      "artist": "Hans Schäufelein",
+      "made": "1517",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/670543",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "schongauer-st-anthony-tormented.jpg",
+      "title": "Saint Anthony Tormented by Demons",
+      "artist": "Martin Schongauer",
+      "made": "c. 1470–74",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/336142",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "cranach-temptation-of-st-anthony.jpg",
+      "title": "The Temptation of Saint Anthony",
+      "artist": "Lucas Cranach the Elder",
+      "made": "1506",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/404502",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "durer-four-horsemen.jpg",
+      "title": "The Four Horsemen, from the Apocalypse",
+      "artist": "Albrecht Dürer",
+      "made": "1498",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/336215",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "durer-st-michael-and-the-dragon.jpg",
+      "title": "Saint Michael Fighting the Dragon, from the Apocalypse",
+      "artist": "Albrecht Dürer",
+      "made": "c. 1498",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/388591",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "durer-beast-with-seven-heads.jpg",
+      "title": "The Beast with Seven Heads and the Beast with Lamb's Horns, from the Apocalypse",
+      "artist": "Albrecht Dürer",
+      "made": "1497–98",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/397141",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "durer-key-to-the-bottomless-pit.jpg",
+      "title": "The Angel with the Key to the Bottomless Pit, from the Apocalypse",
+      "artist": "Albrecht Dürer",
+      "made": "1497–98",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/388127",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "baldung-witches.jpg",
+      "title": "The Witches",
+      "artist": "Hans Baldung Grien",
+      "made": "1510",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/336235",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-harvesters.jpg",
+      "title": "The Harvesters",
+      "artist": "Pieter Bruegel the Elder",
+      "made": "1565",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/435809",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-fat-kitchen.jpg",
+      "title": "The Fat Kitchen",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "1563",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/392424",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-thin-kitchen.jpg",
+      "title": "The Thin Kitchen",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "1563",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/392426",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-battle-about-money.jpg",
+      "title": "The Battle about Money",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "after 1570",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/338702",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-merchant-robbed-by-monkeys.jpg",
+      "title": "The Merchant Robbed by Monkeys",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "1562",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/371791",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-land-of-cockaigne.jpg",
+      "title": "The Land of Cockaigne",
+      "artist": "Attributed to Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "after 1570",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/338703",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-witch-of-mallegem.jpg",
+      "title": "The Stone Operation, or the Witch of Mallegem",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "1559",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/366818",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-festival-of-fools.jpg",
+      "title": "The Festival of Fools",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "after 1570",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/432632",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-kermis-at-hoboken.jpg",
+      "title": "The Kermis at Hoboken",
+      "artist": "Frans Hogenberg, after Pieter Bruegel the Elder",
+      "made": "c. 1559",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/337345",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-peasant-wedding-dance.jpg",
+      "title": "The Peasant Wedding Dance",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "after 1570",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/338711",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-ass-at-school.jpg",
+      "title": "The Ass at School",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "1557",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/392427",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-alchemist.jpg",
+      "title": "The Alchemist",
+      "artist": "Philips Galle, after Pieter Bruegel the Elder",
+      "made": "after 1558",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/366817",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-soldiers-at-rest.jpg",
+      "title": "Soldiers at Rest, from the Large Landscapes",
+      "artist": "Johannes and Lucas van Doetecum, after Pieter Bruegel the Elder",
+      "made": "c. 1555–56",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/337344",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "beham-peasants-brawl.jpg",
+      "title": "Peasants' Brawl, from the Peasants' Feast",
+      "artist": "Sebald Beham",
+      "made": "1547",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/403890",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "beham-peasants-feast.jpg",
+      "title": "Peasants' Feast, from the Peasants' Feast",
+      "artist": "Sebald Beham",
+      "made": "1546–47",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/403926",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "callot-looting-a-farm.jpg",
+      "title": "The Looting of a Farm, from the Miseries of War",
+      "artist": "Jacques Callot",
+      "made": "1633",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/420787",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "callot-pilfering.jpg",
+      "title": "Pilfering, from the Miseries of War",
+      "artist": "Jacques Callot",
+      "made": "1633",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/420791",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "callot-looting-and-burning-a-village.jpg",
+      "title": "Looting and Burning a Village, from the Miseries of War",
+      "artist": "Jacques Callot",
+      "made": "1633",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/420846",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "callot-battle.jpg",
+      "title": "The Battle, from the Miseries of War",
+      "artist": "Jacques Callot",
+      "made": "1633",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/420805",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "callot-devastation-of-a-monastery.jpg",
+      "title": "Devastation of a Monastery, from the Miseries of War",
+      "artist": "Jacques Callot",
+      "made": "1633",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/420788",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "callot-attack-on-the-stagecoach.jpg",
+      "title": "The Attack on the Stagecoach, from the Miseries of War",
+      "artist": "Jacques Callot",
+      "made": "1633",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/420792",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "callot-revenge-of-the-peasants.jpg",
+      "title": "The Revenge of the Peasants, from the Little Miseries of War",
+      "artist": "Jacques Callot",
+      "made": "1636",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/420776",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "callot-enlistment.jpg",
+      "title": "The Enlistment of Troops, from the Miseries of War",
+      "artist": "Jacques Callot",
+      "made": "1633",
+      "kind": "scene",
+      "source": "https://www.metmuseum.org/art/collection/search/420809",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "durer-knight-death-and-devil.jpg",
+      "title": "Knight, Death and the Devil",
+      "artist": "Albrecht Dürer",
+      "made": "1513",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/336223",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "hopfer-death-and-the-devil.jpg",
+      "title": "Death and the Devil Surprising Two Women",
+      "artist": "Daniel Hopfer",
+      "made": "c. 1515",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/336272",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "schaufelein-fool-serving-the-devil.jpg",
+      "title": "A Fool in the Service of the Devil",
+      "artist": "Hans Schäufelein",
+      "made": "1517",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/669848",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "schaufelein-devil-offers-poison.jpg",
+      "title": "The Devil Offering Poison to a Knight",
+      "artist": "Hans Schäufelein",
+      "made": "1517",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/669850",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "baldung-job-tempted-by-a-demon.jpg",
+      "title": "Job Tempted by a Demon",
+      "artist": "Hans Baldung Grien",
+      "made": "1509",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/416037",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "holbein-arms-of-death.jpg",
+      "title": "The Coat of Arms of Death, from the Dance of Death",
+      "artist": "Hans Holbein the Younger",
+      "made": "c. 1526, published 1538",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/365213",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "holbein-skeletons-making-music.jpg",
+      "title": "Skeletons Making Music, from the Dance of Death",
+      "artist": "Hans Holbein the Younger",
+      "made": "c. 1526, published 1538",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/365184",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "holbein-death-knight.jpg",
+      "title": "The Knight, from the Dance of Death",
+      "artist": "Hans Holbein the Younger",
+      "made": "c. 1526, published 1538",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/336310",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "holbein-death-king.jpg",
+      "title": "The King, from the Dance of Death",
+      "artist": "Hans Holbein the Younger",
+      "made": "c. 1526, published 1538",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/365187",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "holbein-death-peasant.jpg",
+      "title": "The Peasant, from the Dance of Death",
+      "artist": "Hans Holbein the Younger",
+      "made": "c. 1526, published 1538",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/336312",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "holbein-death-merchant.jpg",
+      "title": "The Merchant, from the Dance of Death",
+      "artist": "Hans Holbein the Younger",
+      "made": "c. 1526, published 1538",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/363063",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "holbein-death-monk.jpg",
+      "title": "The Monk, from the Dance of Death",
+      "artist": "Hans Holbein the Younger",
+      "made": "c. 1526, published 1538",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/365201",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "holbein-death-old-woman.jpg",
+      "title": "The Old Woman, from the Dance of Death",
+      "artist": "Hans Holbein the Younger",
+      "made": "c. 1526, published 1538",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/365203",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "beham-lansquenet.jpg",
+      "title": "A Landsknecht",
+      "artist": "Sebald Beham",
+      "made": "1520",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/393745",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "beham-ensign-drummer-and-piper.jpg",
+      "title": "Ensign, Drummer and Piper",
+      "artist": "Sebald Beham, after Barthel Beham",
+      "made": "1543",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/418359",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "beham-standard-bearer-and-drummer.jpg",
+      "title": "Standard Bearer and Drummer",
+      "artist": "Sebald Beham",
+      "made": "1544",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/336295",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "hopfer-five-soldiers.jpg",
+      "title": "Five German Soldiers",
+      "artist": "Daniel Hopfer, after Erhard Schön",
+      "made": "c. 1520–36",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/373153",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "hopfer-three-soldiers.jpg",
+      "title": "Three German Soldiers",
+      "artist": "Daniel Hopfer, after Erhard Schön and Sebald Beham",
+      "made": "undated",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/373152",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "schaufelein-landsknecht.jpg",
+      "title": "A Landsknecht",
+      "artist": "Hans Schäufelein",
+      "made": "early 16th century",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/363364",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "lemberger-landsknecht-with-a-barrel.jpg",
+      "title": "A Landsknecht Carrying a Barrel",
+      "artist": "Attributed to Georg Lemberger",
+      "made": "late 15th–mid-16th century",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/336095",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "graf-standard-bearer.jpg",
+      "title": "A Standard Bearer",
+      "artist": "Anonymous, after Urs Graf",
+      "made": "1500–30",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/381615",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "bruegel-everyman.jpg",
+      "title": "Everyman",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "c. 1558",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/392428",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "beham-fool-and-foolish-woman.jpg",
+      "title": "The Fool and the Foolish Woman",
+      "artist": "Sebald Beham",
+      "made": "first half of the 16th century",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/416571",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "hondius-two-fools-dancing.jpg",
+      "title": "Two Fools Dancing",
+      "artist": "Hendrick Hondius I, after Pieter Bruegel the Elder",
+      "made": "1642",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/334132",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "callot-sickly-beggar.jpg",
+      "title": "The Sickly Man, from the Beggars",
+      "artist": "Jacques Callot",
+      "made": "c. 1623",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/418998",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "callot-one-eyed-woman.jpg",
+      "title": "The Woman with One Eye, from the Beggars",
+      "artist": "Jacques Callot",
+      "made": "c. 1623",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/418986",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "callot-hurdy-gurdy-player.jpg",
+      "title": "The Hurdy-Gurdy Player, from the Beggars",
+      "artist": "Jacques Callot",
+      "made": "c. 1623",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/418934",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "callot-old-woman-with-cats.jpg",
+      "title": "The Old Woman with Cats, from the Beggars",
+      "artist": "Jacques Callot",
+      "made": "c. 1623",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/418987",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "callot-beggar-with-crutches.jpg",
+      "title": "The Beggar Woman with Crutches, from the Beggars",
+      "artist": "Jacques Callot",
+      "made": "c. 1623",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/419012",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "callot-obese-beggar.jpg",
+      "title": "The Fat Beggar, from the Beggars",
+      "artist": "Jacques Callot",
+      "made": "c. 1623",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/418974",
+      "licence": "Public domain (CC0)"
+    },
+    {
+      "file": "callot-blind-man-and-companion.jpg",
+      "title": "The Blind Man and his Companion, from the Beggars",
+      "artist": "Jacques Callot",
+      "made": "c. 1623",
+      "kind": "character",
+      "source": "https://www.metmuseum.org/art/collection/search/419006",
+      "licence": "Public domain (CC0)"
     }
   ]
 }
