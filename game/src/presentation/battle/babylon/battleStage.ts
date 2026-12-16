@@ -82,7 +82,9 @@ export class BattleStage {
     this.camera.panningSensibility = 60;
     this.camera.mapPanning = true;
     this.camera.minZ = 0.3;
+    // The screen moves the camera with keys of its own; the mouse turns it (left drag), pans it (right drag) and zooms (wheel).
     this.camera.inputs.removeByType("ArcRotateCameraKeyboardMoveInput");
+    this.camera.attachControl();
     this.sky = new HemisphericLight("sky", new Vector3(0, 1, 0), this.scene);
     this.moon = new DirectionalLight("moon", new Vector3(-0.35, -1, 0.6).normalize(), this.scene);
     this.moon.position = new Vector3(0, 30, 0);
@@ -173,6 +175,18 @@ export class BattleStage {
     const facing = this.camera.alpha + Math.PI;
     const target = this.camera.target;
     this.aimAt(target.x + Math.cos(facing) * forward + Math.sin(facing) * right, target.z + Math.sin(facing) * forward - Math.cos(facing) * right);
+  }
+
+  /** Turns the camera round its aim by this angle, in radians. */
+  turn(radians: number): void {
+    this.camera.alpha += radians;
+  }
+
+  /** Moves the camera nearer its aim (more than 0) or farther (less than 0): by e (about 2.7) times for each 1, within its limits. */
+  zoom(steps: number): void {
+    const nearest = this.camera.lowerRadiusLimit ?? 0;
+    const farthest = this.camera.upperRadiusLimit ?? Infinity;
+    this.camera.radius = Math.min(farthest, Math.max(nearest, this.camera.radius * Math.exp(-steps)));
   }
 
   render(): void {

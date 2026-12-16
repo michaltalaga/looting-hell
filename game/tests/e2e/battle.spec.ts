@@ -78,6 +78,35 @@ test("a click on the board sends the chosen fighters there, and Escape lets them
   await expect(page.getByTestId("fighter-tag")).toHaveCount(0);
 });
 
+test("dragging on the board turns the view, and the mouse wheel zooms in", async ({ page }) => {
+  await page.goto("/battle.html?seed=5&terrain=open-field&fighters=4");
+  await ready(page);
+  await side(page, "south").getByRole("button", { name: "Choose all" }).click();
+  const tags = page.getByTestId("fighter-tag");
+  await expect(tags).toHaveCount(2);
+  // The line from one chosen fighter's name tag to the other's, as the screen shows it.
+  const between = async () => {
+    const [a, b] = await Promise.all([tags.nth(0).boundingBox(), tags.nth(1).boundingBox()]);
+    return { x: b!.x - a!.x, y: b!.y - a!.y };
+  };
+  const length = ({ x, y }: { x: number; y: number }) => Math.hypot(x, y);
+  const angle = ({ x, y }: { x: number; y: number }) => Math.atan2(y, x);
+  const board = page.getByTestId("battlefield");
+  const box = (await board.boundingBox())!;
+  const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const start = await between();
+  await page.mouse.move(middle.x, middle.y);
+  await page.mouse.wheel(0, -400);
+  await expect.poll(async () => length(await between()), DRAWN).toBeGreaterThan(length(start) * 1.3);
+  const zoomed = await between();
+  await page.mouse.down();
+  await page.mouse.move(middle.x + 150, middle.y, { steps: 10 });
+  await page.mouse.up();
+  await expect.poll(async () => Math.abs(angle(await between()) - angle(zoomed)), DRAWN).toBeGreaterThan(0.3);
+  // A drag is not a click: the chosen fighters were not sent anywhere.
+  await expect(tags).toHaveCount(2);
+});
+
 test("another board or another warband for a side can be chosen at any time", async ({ page }) => {
   await page.goto("/battle.html?seed=2&terrain=street&fighters=4");
   await ready(page);

@@ -17,18 +17,32 @@ import "./skirmish.css";
 
 /** How far a press may move and still count as a click rather than turning the camera, in pixels. */
 const CLICK_SLOP = 6;
-/** Metres a second the camera's aim moves while a panning key is held. */
+/** How fast held keys move the camera: its aim in metres a second, its turn in radians a second, its zoom in steps a second (see BattleStage.zoom). */
 const PAN_SPEED = 14;
-/** Keys that move the camera's aim: [right, forward]. */
-const PAN_KEYS: Readonly<Record<string, readonly [number, number]>> = {
-  KeyW: [0, 1],
-  ArrowUp: [0, 1],
-  KeyS: [0, -1],
-  ArrowDown: [0, -1],
-  KeyA: [-1, 0],
-  ArrowLeft: [-1, 0],
-  KeyD: [1, 0],
-  ArrowRight: [1, 0],
+const TURN_SPEED = 1.6;
+const ZOOM_SPEED = 1.2;
+/** What each key moves while it is held: the aim to the right and forward, the turn, the zoom. */
+interface CameraMove {
+  readonly right?: number;
+  readonly forward?: number;
+  readonly turn?: number;
+  readonly zoom?: number;
+}
+const CAMERA_KEYS: Readonly<Record<string, CameraMove>> = {
+  KeyW: { forward: 1 },
+  ArrowUp: { forward: 1 },
+  KeyS: { forward: -1 },
+  ArrowDown: { forward: -1 },
+  KeyA: { right: -1 },
+  ArrowLeft: { right: -1 },
+  KeyD: { right: 1 },
+  ArrowRight: { right: 1 },
+  KeyQ: { turn: 1 },
+  KeyE: { turn: -1 },
+  Equal: { zoom: 1 },
+  NumpadAdd: { zoom: 1 },
+  Minus: { zoom: -1 },
+  NumpadSubtract: { zoom: -1 },
 };
 
 /**
@@ -101,16 +115,19 @@ export class SkirmishScreen implements SkirmishView {
   frame(seconds: number): void {
     const skirmish = this.skirmish;
     if (!skirmish) return;
-    for (const key of this.held) {
-      const [right, forward] = PAN_KEYS[key] ?? [0, 0];
-      this.stage.pan(right * PAN_SPEED * seconds, forward * PAN_SPEED * seconds);
-    }
+    for (const key of this.held) this.moveCamera(CAMERA_KEYS[key] ?? {}, seconds);
     skirmish.frame(seconds * this.timeScale);
     this.stage.draw({ state: skirmish.state, chosen: skirmish.selection, props: skirmish.props, sideIndex: (sideId) => skirmish.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
     this.placeTags(skirmish);
     this.stage.render();
     const state = this.stage.isReady ? "ready" : "loading";
     if (this.element.getAttribute("data-state") !== state) this.element.setAttribute("data-state", state);
+  }
+
+  private moveCamera({ right = 0, forward = 0, turn = 0, zoom = 0 }: CameraMove, seconds: number): void {
+    this.stage.pan(right * PAN_SPEED * seconds, forward * PAN_SPEED * seconds);
+    this.stage.turn(turn * TURN_SPEED * seconds);
+    this.stage.zoom(zoom * ZOOM_SPEED * seconds);
   }
 
   private figureOf(fighter: BattleFighter): FighterFigure | null {
@@ -140,7 +157,7 @@ export class SkirmishScreen implements SkirmishView {
       this.clickAt(event.offsetX, event.offsetY, event.shiftKey);
     });
     this.canvas.addEventListener("keydown", (event) => {
-      if (event.code in PAN_KEYS) this.held.add(event.code);
+      if (event.code in CAMERA_KEYS) this.held.add(event.code);
       if (event.code === "Escape") this.emit({ type: "deselect" });
       if (event.code === "Space") {
         event.preventDefault();

@@ -130,11 +130,23 @@ describe("the skirmish screen", () => {
     canvas().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
   });
 
-  it("pans while a key is held, and pauses and resumes on Space", async () => {
+  it("pans, turns and zooms while a key is held, and pauses and resumes on Space", async () => {
     await untilReady();
+    const { target, alpha, radius } = screen.stage.camera;
+    const aim = target.clone();
     key("keydown", "KeyW");
+    key("keydown", "KeyQ");
+    key("keydown", "Equal");
     screen.frame(0.5);
+    expect(screen.stage.camera.target.equals(aim)).toBe(false);
+    expect(screen.stage.camera.alpha).toBeGreaterThan(alpha);
+    expect(screen.stage.camera.radius).toBeLessThan(radius);
     key("keyup", "KeyW");
+    key("keyup", "KeyQ");
+    key("keyup", "Equal");
+    const turned = screen.stage.camera.alpha;
+    screen.frame(0.5);
+    expect(screen.stage.camera.alpha).toBe(turned);
     key("keydown", "KeyD");
     canvas().dispatchEvent(new FocusEvent("blur"));
     screen.frame(0.5);

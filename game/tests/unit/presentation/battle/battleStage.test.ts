@@ -378,6 +378,20 @@ describe("the battle stage", () => {
     stage.dispose();
   });
 
+  it("turns round its aim and zooms, never nearer or farther than its limits", async () => {
+    const stage = await readyStage();
+    const { alpha, radius } = stage.camera;
+    stage.turn(0.5);
+    expect(stage.camera.alpha).toBeCloseTo(alpha + 0.5);
+    stage.zoom(0.5);
+    expect(stage.camera.radius).toBeLessThan(radius);
+    stage.zoom(100);
+    expect(stage.camera.radius).toBe(stage.camera.lowerRadiusLimit);
+    stage.zoom(-100);
+    expect(stage.camera.radius).toBe(stage.camera.upperRadiusLimit);
+    stage.dispose();
+  });
+
   it("shows a new board when the battle has one", async () => {
     const stage = await readyStage();
     const wider = { ...STATE, board: boardOf({ width: 40 }) };
