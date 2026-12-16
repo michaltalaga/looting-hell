@@ -1,6 +1,7 @@
 import { Color3, StandardMaterial } from "@babylonjs/core";
 import type { Material, Scene } from "@babylonjs/core";
 import type { SurfaceName } from "./shapeBuilder";
+import type { SurfaceLook } from "./surfaceLook";
 
 /** Lights one material takes into account: the sky, the moon and the lamps the board lights. */
 export const MAX_LIGHTS = 8;
@@ -15,8 +16,8 @@ const COLOURS: Readonly<Record<Exclude<SurfaceName, "glow">, string>> = {
 };
 const DEFAULT_GLOW = "#ffaa55";
 
-/** The flat-coloured materials stand-ins are drawn with, made once per scene; a glow per colour. */
-export class SurfaceMaterials {
+/** Plain colours: stand-ins in flat-coloured materials, made once per scene (a glow per colour), and models as they were made. */
+export class FlatSurfaces implements SurfaceLook {
   private readonly scene: Scene;
   private readonly made = new Map<string, StandardMaterial>();
 
@@ -24,7 +25,7 @@ export class SurfaceMaterials {
     this.scene = scene;
   }
 
-  get(surface: SurfaceName, glow: string | null): Material {
+  material(surface: SurfaceName, glow: string | null): Material {
     const key = surface === "glow" ? `glow ${glow ?? DEFAULT_GLOW}` : surface;
     let material = this.made.get(key);
     if (!material) {
@@ -36,6 +37,14 @@ export class SurfaceMaterials {
       this.made.set(key, material);
     }
     return material;
+  }
+
+  dress(): void {
+    // Models keep their own materials.
+  }
+
+  ground(): null {
+    return null;
   }
 }
 

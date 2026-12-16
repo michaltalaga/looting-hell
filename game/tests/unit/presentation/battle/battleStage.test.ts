@@ -13,7 +13,7 @@ import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelL
 import { applyMood } from "../../../../src/presentation/battle/babylon/mood";
 import { placeholderShape } from "../../../../src/presentation/battle/babylon/placeholders";
 import { fraction } from "../../../../src/presentation/battle/babylon/shapeBuilder";
-import { SurfaceMaterials } from "../../../../src/presentation/battle/babylon/surfaceMaterials";
+import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
 import type { FighterFigure } from "../../../../src/presentation/battle/fighterFigure";
 import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
 import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
@@ -94,7 +94,7 @@ describe("the board view", () => {
 
   function view() {
     const scene = new Scene(engine);
-    return { scene, view: new BoardView(scene, new SurfaceMaterials(scene), new ModelLibrary(scene, read), modelUrl) };
+    return { scene, view: new BoardView(scene, new FlatSurfaces(scene), new ModelLibrary(scene, read), modelUrl) };
   }
 
   const board = boardOf({
@@ -338,7 +338,7 @@ describe("the battle stage", () => {
   }
 
   async function readyStage() {
-    const stage = new BattleStage(engine, read, modelUrl);
+    const stage = new BattleStage(engine, read, modelUrl, (scene) => new FlatSurfaces(scene));
     stage.draw(frame());
     expect(stage.isReady).toBe(false);
     await drawUntilReady(stage);

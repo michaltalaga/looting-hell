@@ -20,6 +20,8 @@ A terrain type (content, edited in the editor) names a layout, which plans the b
 
 Fighters are drawn as the performance budget asks: every body part and held part is one instanced mesh for all fighters, with only the clips a battle plays baked into a texture per body, so the graphics card animates them.
 
+How scenery looks is a provider (`SurfaceLook`), chosen in the composition root. The game's look textures houses, walls, furniture and roads like the first 3D test (`prototypes/scene-test`): plaster, stone, wood, roof tiles and cobbles drawn by code and baked once into PNG files (`npm run bake:textures`), kept small because players download them. It swaps the plain materials of the placeholder models by their names and maps each triangle onto its own plane, since those models carry no texture coordinates. Models that come with their own textures (AI-made ones) will keep them.
+
 ## Dev mode
 
 To try a concept before it becomes content or code, `npm run dev` adds a Dev button (or the ` key) to the skirmish: put any fighter or prop down where the board is clicked, take props away, change a fighter's stats, the light, the camera and the battle's speed, and open Babylon's inspector. It exists only in the development server, never in a build, and changes nothing that is saved. The inspector is downloaded when asked for rather than installed, because its npm package would add hundreds of megabytes to every install.

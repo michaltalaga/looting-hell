@@ -5,6 +5,9 @@ import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
 import type { ModelFiles } from "./presentation/battle/modelCatalogue";
 import { modelCatalogue, modelPath } from "./presentation/battle/modelCatalogue";
+import { FlatSurfaces } from "./presentation/battle/babylon/flatSurfaces";
+import { TEXTURE_FOLDER } from "./presentation/battle/babylon/surfaceTextures";
+import { TexturedSurfaces } from "./presentation/battle/babylon/texturedSurfaces";
 import { SkirmishScreen } from "./presentation/battle/skirmishScreen";
 
 /** The models the pipeline made, read over HTTP from where the game is served. */
@@ -24,7 +27,7 @@ const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
 const SEED_RANGE = 4_294_967_296;
 const seed = seedFrom(window.location.search, () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(Math.random() * SEED_RANGE));
-const screen = new SkirmishScreen(root, (canvas) => new Engine(canvas, true, { stencil: true }, true), (url) => files.read(url), await modelCatalogue(files));
+const screen = new SkirmishScreen(root, (canvas) => new Engine(canvas, true, { stencil: true }, true), (url) => files.read(url), await modelCatalogue(files), (scene) => new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene)));
 const skirmish = composeSkirmish({ view: screen, random: new SeededRandom(seed), randomFor: (boardSeed) => new SeededRandom(boardSeed) });
 screen.connect(skirmish);
 skirmish.start();

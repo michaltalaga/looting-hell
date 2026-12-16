@@ -1,9 +1,13 @@
 import { Matrix, Quaternion, Vector3, VertexData } from "@babylonjs/core";
+import { planarMapped } from "./planarMapping";
 
 /** The materials stand-in shapes are drawn with. */
 export type SurfaceName = "plaster" | "timber" | "roof" | "stone" | "bark" | "metal" | "glow";
 
-/** A stand-in's geometry, one mesh's worth per material, in the prop's own space: origin at the bottom centre of its footprint, +Z its front. */
+/**
+ * A stand-in's geometry, one mesh's worth per material, in the prop's own space: origin at the bottom centre of its
+ * footprint, +Z its front. Its texture coordinates are in metres, so a textured surface keeps its scale on any size.
+ */
 export type Shape = ReadonlyMap<SurfaceName, VertexData>;
 
 type Triple = readonly [number, number, number];
@@ -67,7 +71,7 @@ export class ShapeBuilder {
   build(): Shape {
     return new Map([...this.parts].map(([surface, list]) => {
       const [first, ...rest] = list as [VertexData, ...VertexData[]];
-      return [surface, rest.length > 0 ? first.merge(rest, true) : first];
+      return [surface, planarMapped(rest.length > 0 ? first.merge(rest, true) : first)];
     }));
   }
 

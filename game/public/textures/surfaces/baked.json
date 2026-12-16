@@ -1,0 +1,15 @@
+{
+  "sourceHash": "fe4decdda0b8e07f",
+  "files": [
+    "plaster-albedo.png",
+    "plaster-normal.png",
+    "stone-albedo.png",
+    "stone-normal.png",
+    "wood-albedo.png",
+    "wood-normal.png",
+    "roof-albedo.png",
+    "roof-normal.png",
+    "cobble-albedo.png",
+    "cobble-normal.png"
+  ]
+}

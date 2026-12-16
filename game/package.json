@@ -19,7 +19,8 @@
     "check": "npm run lint && npm run typecheck && npm run test:coverage && npm run test:infra && npm run e2e",
     "deploy": "wrangler deploy && NODE_USE_ENV_PROXY=1 node infra/cloudflare/main.ts",
     "prepare": "cd .. && husky game/.husky",
-    "admin": "vite --config admin/vite.config.ts --open"
+    "admin": "vite --config admin/vite.config.ts --open",
+    "bake:textures": "node tools/textures/bake.ts"
   },
   "devDependencies": {
     "@babylonjs/core": "9.40.0",

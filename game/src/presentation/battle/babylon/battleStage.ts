@@ -13,7 +13,7 @@ import { Markers } from "./markers";
 import { ModelLibrary } from "./modelLibrary";
 import type { ReadModel } from "./modelLibrary";
 import { applyMood } from "./mood";
-import { SurfaceMaterials } from "./surfaceMaterials";
+import type { SurfaceLookFactory } from "./surfaceLook";
 
 const SHADOW_MAP_SIZE = 2048;
 /** The camera's angle from straight overhead at the start, in radians, and how low and high it may go. */
@@ -70,7 +70,7 @@ export class BattleStage {
   private boardPending = false;
   private casterCount = -1;
 
-  constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl) {
+  constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl, look: SurfaceLookFactory) {
     this.scene = new Scene(engine);
     this.scene.skipPointerMovePicking = true;
     // Looking north up the board from its south edge.
@@ -91,7 +91,7 @@ export class BattleStage {
     this.shadows = new ShadowGenerator(SHADOW_MAP_SIZE, this.moon);
     this.shadows.usePercentageCloserFiltering = true;
     const library = new ModelLibrary(this.scene, read);
-    this.boardView = new BoardView(this.scene, new SurfaceMaterials(this.scene), library, modelUrl);
+    this.boardView = new BoardView(this.scene, look(this.scene), library, modelUrl);
     this.crowd = new FighterCrowd(this.scene, library);
     this.markers = new Markers(this.scene);
   }

@@ -1,13 +1,14 @@
-import { Color3, Matrix, Mesh, MeshBuilder, PointLight, Vector3, VertexBuffer } from "@babylonjs/core";
+import { Color3, Matrix, Mesh, MeshBuilder, PointLight, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
 import type { AbstractMesh, AssetContainer, Material, Scene, TransformNode } from "@babylonjs/core";
 import type { Board, SceneryPiece } from "../../../domain/battle/board";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { ModelUrl } from "../modelCatalogue";
 import type { ModelLibrary } from "./modelLibrary";
 import { placeholderShape } from "./placeholders";
+import { planarMapped } from "./planarMapping";
 import { fraction } from "./shapeBuilder";
-import { lit, MAX_LIGHTS } from "./surfaceMaterials";
-import type { SurfaceMaterials } from "./surfaceMaterials";
+import { lit, MAX_LIGHTS } from "./flatSurfaces";
+import type { SurfaceLook } from "./surfaceLook";
 
 /** Lamps that really light the board; the rest only glow. Two of the lights a material takes are the sky and the moon. */
 const MAX_LAMP_LIGHTS = MAX_LIGHTS - 2;
@@ -32,7 +33,7 @@ const SPUN_KINDS = new Set(["tree", "rock"]);
 /** The board drawn: its ground, its patches of road, its scenery and its lamps. */
 export class BoardView {
   private readonly scene: Scene;
-  private readonly materials: SurfaceMaterials;
+  private readonly look: SurfaceLook;
   private readonly library: ModelLibrary;
   private readonly modelUrl: ModelUrl;
   private readonly meshes: AbstractMesh[] = [];
@@ -41,9 +42,9 @@ export class BoardView {
   /** Counts calls to show, so a slower one that was overtaken draws nothing. */
   private generation = 0;
 
-  constructor(scene: Scene, materials: SurfaceMaterials, library: ModelLibrary, modelUrl: ModelUrl) {
+  constructor(scene: Scene, look: SurfaceLook, library: ModelLibrary, modelUrl: ModelUrl) {
     this.scene = scene;
-    this.materials = materials;
+    this.look = look;
     this.library = library;
     this.modelUrl = modelUrl;
   }
@@ -109,15 +110,22 @@ export class BoardView {
     this.keep(surrounds, "ground");
   }
 
+  /** A patch of ground of a kind the board knows, such as a road: in the look's material for it, or in its own colour. */
   private surface(kind: string, area: Board["surfaces"][number]["area"]): void {
     const look = SURFACE_LOOKS[kind];
     if (!look) return;
-    const patch = MeshBuilder.CreateGround(kind, { width: area.x1 - area.x0, height: area.z1 - area.z0 }, this.scene);
+    const patch = new Mesh(kind, this.scene);
+    // Texture coordinates in metres, measured from the board's corner, so patches side by side line up.
+    planarMapped(VertexData.CreateGround({ width: area.x1 - area.x0, height: area.z1 - area.z0 }), Matrix.Translation((area.x0 + area.x1) / 2, 0, (area.z0 + area.z1) / 2)).applyToMesh(patch);
     patch.position.set((area.x0 + area.x1) / 2, look.rise, (area.z0 + area.z1) / 2);
-    const material = this.own(lit(kind, this.scene));
-    material.diffuseColor = Color3.FromHexString(look.colour);
-    patch.material = material;
+    patch.material = this.look.ground(kind) ?? this.plainPatch(kind, look.colour);
     this.keep(patch, "ground");
+  }
+
+  private plainPatch(kind: string, colour: string): Material {
+    const material = this.own(lit(kind, this.scene));
+    material.diffuseColor = Color3.FromHexString(colour);
+    return material;
   }
 
   /** A prop with a model: each of its meshes drawn once for all its pieces. */
@@ -130,6 +138,7 @@ export class BoardView {
       // The model's own matrix keeps glTF's mirror; each copy only adds where it stands.
       const world = mesh.computeWorldMatrix(true).clone();
       const inverse = Matrix.Invert(world);
+      this.look.dress(mesh as Mesh, prop.kind);
       this.instance(mesh as Mesh, pieces.map((piece) => world.multiply(placement(piece, prop)).multiply(inverse)));
     }
     if (root) this.meshes.push(root as AbstractMesh);
@@ -141,7 +150,7 @@ export class BoardView {
     for (const [surface, data] of shape) {
       const mesh = new Mesh(`${prop.id} ${surface}`, this.scene);
       data.applyToMesh(mesh);
-      mesh.material = this.materials.get(surface, prop.glow);
+      mesh.material = this.look.material(surface, prop.glow);
       this.instance(mesh, pieces.map((piece) => placement(piece, prop)));
     }
   }
