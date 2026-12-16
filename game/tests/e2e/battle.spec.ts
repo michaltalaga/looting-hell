@@ -120,3 +120,20 @@ test("another board or another warband for a side can be chosen at any time", as
   await ready(page);
   await expect(page).toHaveScreenshot("another-board.png", LAYOUT_ONLY);
 });
+
+test("Bomb drops a bomb where the board is clicked: the fighters it hits fall, and those it misses stay up", async ({ page }) => {
+  await page.goto("/battle.html?seed=5&terrain=open-field&fighters=4");
+  await ready(page);
+  // A chosen fighter's name tag shows where it stands: the bomb goes off on the first one.
+  await side(page, "south").getByRole("button", { name: "Choose all" }).click();
+  const tag = (await page.getByTestId("fighter-tag").first().boundingBox())!;
+  const bomb = page.getByRole("button", { name: "Bomb" });
+  await bomb.click();
+  await expect(bomb).toHaveAttribute("aria-pressed", "true");
+  await page.mouse.click(tag.x + tag.width / 2, tag.y + tag.height * 1.5);
+  await expect(side(page, "south").locator(".fighter-chip.activity-down")).not.toHaveCount(0, DRAWN);
+  // The enemy across the board was out of its reach.
+  await expect(count(page, "north")).toHaveText("2 of 2 standing");
+  await bomb.click();
+  await expect(bomb).toHaveAttribute("aria-pressed", "false");
+});

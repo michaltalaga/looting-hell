@@ -26,6 +26,8 @@ The air over the board is a provider too (`BoardAtmosphere`). The game's is the 
 
 Fallen fighters are thrown as ragdolls by the felling blow, away from the nearest foe, and land on the board and against its scenery (boxes on the footprints the rules use). This is the physics module's show-only effects (`BattleEffects`), behind a provider of the stage (`FallShow`) that the composition root picks; without it a fallen fighter plays its death clip. It watches the battle's state rather than its events, as the crowd does, so it needs nothing from the rules.
 
+Bombs, first tried on the physics test page, are part of the battle: the Bomb button arms them and a click on the board drops one there. Who is hurt and who falls is a battle command and a rule (`blast`), like any other change of state; the screen hears the battle's `bombed` event and has the fall show burst there and tear apart the fallen near its middle and throw the rest, as the test page does.
+
 ## Dev mode
 
 To try a concept before it becomes content or code, `npm run dev` adds a Dev button (or the ` key) to the skirmish: put any fighter or prop down where the board is clicked, take props away, change a fighter's stats, the light, the camera and the battle's speed, and open Babylon's inspector. It exists only in the development server, never in a build, and changes nothing that is saved. The inspector is downloaded when asked for rather than installed, because its npm package would add hundreds of megabytes to every install.

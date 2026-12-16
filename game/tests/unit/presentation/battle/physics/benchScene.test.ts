@@ -1,7 +1,7 @@
 import { NullEngine, PhysicsMotionType, RawTexture, Vector3 } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { benchBoard } from "../../../../../src/presentation/battle/babylon/physics/bench/benchBoard.ts";
-import { BlastFlashes } from "../../../../../src/presentation/battle/babylon/physics/bench/blastFlashes.ts";
+import { BlastFlashes } from "../../../../../src/presentation/battle/babylon/physics/blastFlashes.ts";
 import { benchView } from "../../../../../src/presentation/battle/babylon/physics/bench/benchView.ts";
 import { physicsScene } from "./physicsWorld.ts";
 

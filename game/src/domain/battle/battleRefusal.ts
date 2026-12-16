@@ -7,4 +7,5 @@ export type BattleRefusal =
   | { readonly code: "fighterDown"; readonly fighterId: string }
   | { readonly code: "notAnEnemy"; readonly fighterId: string }
   | { readonly code: "noRoom" }
+  | { readonly code: "offBoard" }
   | { readonly code: "unreachable" };

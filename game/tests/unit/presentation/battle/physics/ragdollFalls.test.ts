@@ -10,6 +10,8 @@ import type { EffectsBody } from "../../../../../src/presentation/battle/babylon
 import { STANDARD_TUNING } from "../../../../../src/presentation/battle/babylon/physics/effectsTuning.ts";
 import { RagdollEffects } from "../../../../../src/presentation/battle/babylon/physics/ragdollEffects.ts";
 import { knockFrom, RagdollFalls } from "../../../../../src/presentation/battle/babylon/ragdollFalls.ts";
+import { STANDARD_BLAST } from "../../../../../src/presentation/battle/babylon/physics/blastPlan.ts";
+import type { Point } from "../../../../../src/domain/battle/point.ts";
 import { battleOf, boardOf, fighterOf } from "../../../support/battleFixtures.ts";
 import { MAN, modelLibrary, physicsScene, renderFrames, STEP } from "./physicsWorld.ts";
 
@@ -22,6 +24,7 @@ const BOARD = boardOf({ obstacles: [{ area: { x0: 2, z0: 2, x1: 6, z1: 5 }, heig
 class NotedEffects implements BattleEffects {
   readonly prepared: EffectsBody[] = [];
   readonly thrown: { fighterId: string; push: Push }[] = [];
+  readonly torn: { fighterId: string; push: Push }[] = [];
   disposed = false;
   private readonly hide: (id: string) => void;
   constructor(hide: (id: string) => void) {
@@ -35,8 +38,10 @@ class NotedEffects implements BattleEffects {
     this.hide(fighterId);
     return true;
   }
-  tearApart(): boolean {
-    return false;
+  tearApart(fighterId: string, push: Push): boolean {
+    this.torn.push({ fighterId, push });
+    this.hide(fighterId);
+    return true;
   }
   stats(): ReturnType<BattleEffects["stats"]> {
     return { flyingRagdolls: 0, flyingPieces: 0, lying: 0, bodies: 0, physicsMs: 0, poseMs: 0 };
@@ -47,6 +52,10 @@ class NotedEffects implements BattleEffects {
 }
 
 type Factory = ConstructorParameters<typeof RagdollFalls>[2];
+
+/** Where bombs burst, as the falls asked. */
+const bursts: Point[] = [];
+const BLASTS = { burst: (at: Point) => void bursts.push(at), rule: STANDARD_BLAST };
 
 /** A factory of noted effects, and every one it made, newest last. */
 function noting(): { made: NotedEffects[]; factory: Factory } {
@@ -67,7 +76,7 @@ async function stage(real?: (scene: Scene) => Factory) {
   const scene = await physicsScene();
   const crowd = new FighterCrowd(scene, modelLibrary(scene));
   const { made, factory } = noting();
-  const falls = new RagdollFalls(scene, crowd, real?.(scene) ?? factory);
+  const falls = new RagdollFalls(scene, crowd, real?.(scene) ?? factory, BLASTS);
   const figureOf = () => MAN;
   const frame = (state: BattleState) => {
     falls.update(state, figureOf);
@@ -108,11 +117,38 @@ describe("ragdoll falls", () => {
     expect(effects.prepared).toHaveLength(1);
   });
 
+  it("burst a bomb where it went off, tear apart those it felled near its middle and throw those further off away from it, once", async () => {
+    const { made, frame, falls } = await stage();
+    const effects = made.at(-1) as NotedEffects;
+    bursts.splice(0);
+    // A bomb at the south fighter's feet fells both; the north one stood a metre further north.
+    falls.blast({ x: 10, z: 8 });
+    expect(bursts).toEqual([{ x: 10, z: 8 }]);
+    const bothDown = battleOf([felled(SOUTH), felled(NORTH)], { board: BOARD });
+    frame(bothDown);
+    frame(bothDown);
+    expect(effects.torn.map((tear) => tear.fighterId)).toEqual(["s1", "n1"]);
+    expect(effects.torn[1]?.push.z).toBeGreaterThan(0);
+    expect(effects.thrown).toHaveLength(0);
+  });
+
+  it("throw fighters a bomb felled far from its middle away from the bomb, east of it here", async () => {
+    const { made, frame, falls } = await stage();
+    const effects = made.at(-1) as NotedEffects;
+    // About three metres west of both: past tearing, within throwing. A bomb far off throws nobody.
+    falls.blast({ x: 7, z: 8.5 });
+    falls.blast({ x: 100, z: 100 });
+    frame(battleOf([felled(SOUTH), felled(NORTH)], { board: BOARD }));
+    expect(effects.torn).toHaveLength(0);
+    expect(effects.thrown.map((throw_) => throw_.fighterId).sort()).toEqual(["n1", "s1"]);
+    expect(effects.thrown.every((throw_) => throw_.push.x > 0)).toBe(true);
+  });
+
   it("never throw a fighter that was already down when first seen", async () => {
     const scene = await physicsScene();
     const crowd = new FighterCrowd(scene, modelLibrary(scene));
     const { made, factory } = noting();
-    const falls = new RagdollFalls(scene, crowd, factory);
+    const falls = new RagdollFalls(scene, crowd, factory, BLASTS);
     falls.update(battleOf([SOUTH, felled(NORTH)], { board: BOARD }), () => MAN);
     expect(made.at(-1)?.thrown).toHaveLength(0);
   });
@@ -173,6 +209,7 @@ describe("death clips only", () => {
   it("leaves fallen fighters to the crowd", () => {
     const show = deathClipsOnly(undefined as never, undefined as never);
     show.update(battleOf([]), () => null);
+    show.blast({ x: 0, z: 0 });
     show.dispose();
   });
 });

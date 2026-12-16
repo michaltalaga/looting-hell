@@ -67,6 +67,7 @@ export class SkirmishScreen implements SkirmishView {
   private readonly figures = new Map<string, FighterFigure | null>();
   private readonly held = new Set<string>();
   private skirmish: Skirmish | null = null;
+  private stopListening: (() => void) | null = null;
   private press: { x: number; y: number; button: number } | null = null;
 
   constructor(root: HTMLElement, makeEngine: EngineFactory, read: ReadModel, modelUrl: ModelUrl, looks: StageLooks) {
@@ -93,17 +94,22 @@ export class SkirmishScreen implements SkirmishView {
   /** Starts drawing this skirmish and passing it what the player does. */
   connect(skirmish: Skirmish): void {
     this.skirmish = skirmish;
+    this.stopListening = skirmish.listen((event) => {
+      if (event.type === "bombed") this.stage.blast(event.at);
+    });
     this.engine.runRenderLoop(() => this.frame(this.engine.getDeltaTime() / 1000));
   }
 
   show(model: SkirmishViewModel): void {
-    this.put("bar", JSON.stringify([model.terrains, model.pauseLabel]), () => this.bar(model));
+    this.put("bar", JSON.stringify([model.terrains, model.pauseLabel, model.bomb.chosen]), () => this.bar(model));
+    this.element.classList.toggle("bombing", model.bomb.chosen);
     for (const side of model.sides) this.put(side.index === 0 ? "first" : "second", JSON.stringify(side), () => this.sidePanel(side));
     this.put("hint", JSON.stringify([model.hint, model.notice]), () => el("p", { className: `skirmish-hint${model.notice ? " notice" : ""}`, attrs: { "data-testid": "hint", role: "status" } }, model.notice ?? model.hint));
     this.put("banner", model.banner ?? "", () => el("div", { className: model.banner ? "skirmish-banner" : "skirmish-banner hidden", attrs: { "data-testid": "banner" } }, model.banner ?? ""));
   }
 
   dispose(): void {
+    this.stopListening?.();
     this.resizes?.disconnect();
     this.engine.stopRenderLoop();
     this.stage.dispose();
@@ -219,6 +225,7 @@ export class SkirmishScreen implements SkirmishView {
       el("nav", { className: "terrain-choices", attrs: { "aria-label": "Board" } }, ...model.terrains.map((choice) => this.choice(choice, "terrain-choice"))),
       this.button("New board", model.newBoard, "plain-button"),
       el("span", { className: "grow" }),
+      this.choice(model.bomb, "bomb-button"),
       this.button(model.pauseLabel, model.togglePause, `fight-button${model.paused ? "" : " running"}`),
     );
   }

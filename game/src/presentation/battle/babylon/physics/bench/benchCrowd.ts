@@ -1,7 +1,7 @@
 import type { BattleFighter } from "../../../../../domain/battle/battleState";
 import type { FighterFigure } from "../../../fighterFigure";
 import type { CrowdPoses } from "../crowdForEffects.ts";
-import type { BlastTarget } from "./blastPlan.ts";
+import type { BlastTarget } from "../blastPlan.ts";
 
 /** A fighter on the bench: where it stands in the battle's terms, and how it is drawn. */
 export interface BenchFighter {

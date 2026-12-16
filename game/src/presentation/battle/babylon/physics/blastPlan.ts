@@ -1,4 +1,4 @@
-import type { Push } from "../battleEffects.ts";
+import type { Push } from "./battleEffects.ts";
 
 /** A spot on the board, in metres. */
 export interface Spot {
@@ -24,6 +24,9 @@ export interface BlastRule {
   /** How much of that speed goes upwards. */
   readonly lift: number;
 }
+
+/** How a bomb hits, as the physics test bench first showed it. */
+export const STANDARD_BLAST: BlastRule = { tearRadius: 1.6, throwRadius: 6, mostTorn: 5, mostThrown: 20, speed: 11, lift: 0.55 };
 
 export type BlastHitKind = "tear" | "throw";
 

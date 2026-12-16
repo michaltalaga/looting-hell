@@ -200,6 +200,41 @@ describe("a skirmish", () => {
     expect(side(view, "south").standingLabel).not.toBe(side(view, "north").standingLabel);
   });
 
+  it("drops a bomb on the ground or the fighter clicked while bombs are out, instead of giving orders", () => {
+    const { skirmish, view } = realSkirmish();
+    skirmish.setUp({ terrainId: null, warbands: new Map(), fighters: 4 });
+    const heard: BattleSessionEvent[] = [];
+    const stop = skirmish.listen((event) => heard.push(event));
+    const hintBefore = view.last.hint;
+    skirmish.handle({ type: "selectSide", sideId: "south" });
+    skirmish.handle({ type: "armBomb" });
+    expect(view.last.bomb.chosen).toBe(true);
+    expect(view.last.hint).not.toBe(hintBefore);
+    const middle = { x: skirmish.state.board.width / 2, z: skirmish.state.board.depth / 2 };
+    skirmish.handle({ type: "pointAtGround", at: middle });
+    expect(fightersOf(skirmish, "south").some((fighter) => fighter.order.type === "moveTo")).toBe(false);
+    const enemy = fightersOf(skirmish, "north")[0]!;
+    skirmish.handle({ type: "pointAtFighter", fighterId: enemy.id, add: false });
+    expect(fightersOf(skirmish, "south").some((fighter) => fighter.order.type === "attack")).toBe(false);
+    expect(heard.filter((event) => event.type === "bombed").map((event) => event.type === "bombed" && event.at)).toEqual([middle, enemy.at]);
+    expect(isStanding(skirmish.state.fighters.find((fighter) => fighter.id === enemy.id)!)).toBe(false);
+    skirmish.handle({ type: "armBomb" });
+    expect(view.last.bomb.chosen).toBe(false);
+    skirmish.handle({ type: "pointAtGround", at: middle });
+    expect(fightersOf(skirmish, "south").every((fighter) => fighter.order.type === "moveTo")).toBe(true);
+    stop();
+    skirmish.handle({ type: "armBomb" });
+    skirmish.handle({ type: "pointAtGround", at: middle });
+    expect(heard.filter((event) => event.type === "bombed")).toHaveLength(2);
+  });
+
+  it("tells the player a bomb off the board was refused", () => {
+    const { skirmish, view } = skirmishOn(boardOf());
+    skirmish.handle({ type: "armBomb" });
+    skirmish.handle({ type: "pointAtGround", at: { x: -5, z: -5 } });
+    expect(view.last.notice).not.toBeNull();
+  });
+
   it("tells the player why an order of theirs was refused, until the next thing they do", () => {
     const { skirmish, view } = skirmishOn();
     skirmish.handle({ type: "addFighter", sideId: "south", recruitId: MOB.recruits[0]!.id });
@@ -319,6 +354,7 @@ describe("the skirmish's words", () => {
       { code: "notAnEnemy", fighterId: "x" },
       { code: "noRoom" },
       { code: "unreachable" },
+      { code: "offBoard" },
     ];
     expect(new Set(refusals.map(describeBattleRefusal)).size).toBe(refusals.length);
   });

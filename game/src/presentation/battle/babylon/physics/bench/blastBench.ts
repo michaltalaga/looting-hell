@@ -1,8 +1,8 @@
 import type { RandomSource } from "../../../../../domain/ports/randomSource";
 import type { BattleEffects } from "../battleEffects.ts";
 import type { BenchReadings } from "./benchHud.ts";
-import { blastPlan } from "./blastPlan.ts";
-import type { BlastRule, BlastTarget, Spot } from "./blastPlan.ts";
+import { blastPlan } from "../blastPlan.ts";
+import type { BlastRule, BlastTarget, Spot } from "../blastPlan.ts";
 import { RollingMeter } from "./rollingMeter.ts";
 
 /** Where the bench's fighters still standing are. */

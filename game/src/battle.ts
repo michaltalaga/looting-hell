@@ -11,6 +11,9 @@ import { modelCatalogue, modelPath } from "./presentation/battle/modelCatalogue"
 import { NightAtmosphere } from "./presentation/battle/babylon/atmosphere/nightAtmosphere";
 import type { FighterCrowd } from "./presentation/battle/babylon/fighterCrowd";
 import { FlatSurfaces } from "./presentation/battle/babylon/flatSurfaces";
+import { softSpot } from "./presentation/battle/babylon/atmosphere/softSpots";
+import { BlastFlashes } from "./presentation/battle/babylon/physics/blastFlashes";
+import { STANDARD_BLAST } from "./presentation/battle/babylon/physics/blastPlan";
 import { CrowdForEffects } from "./presentation/battle/babylon/physics/crowdForEffects";
 import { STANDARD_TUNING } from "./presentation/battle/babylon/physics/effectsTuning";
 import { RagdollEffects } from "./presentation/battle/babylon/physics/ragdollEffects";
@@ -37,15 +40,21 @@ const GRAVITY = new Vector3(0, -9.81, 0);
 const LONGEST_STEP = 0.1;
 const MS_PER_SECOND = 1000;
 
-/** Fallen fighters thrown as ragdolls by Havok's physics, only for show: their own dice, so the battle's stay the same. */
+/** Fallen fighters thrown as ragdolls by Havok's physics, and bombs bursting, only for show: their own dice, so the battle's stay the same. */
 function ragdollFalls(havok: Awaited<ReturnType<typeof HavokPhysics>>, seed: number) {
   return (scene: Scene, crowd: FighterCrowd) => {
     scene.enablePhysics(GRAVITY, new HavokPlugin(true, havok));
     const stepSeconds = () => Math.min(scene.getEngine().getDeltaTime() / MS_PER_SECOND, LONGEST_STEP);
-    return new RagdollFalls(scene, crowd, (fighters, figureOf) => {
-      const source = new CrowdForEffects(fighters, figureOf);
-      return { effects: new RagdollEffects(scene, source, new SeededRandom(seed), performance, STANDARD_TUNING, stepSeconds), bodyOf: (body) => source.bodyOf(body) };
-    });
+    const bursts = new BlastFlashes(scene, softSpot(scene));
+    return new RagdollFalls(
+      scene,
+      crowd,
+      (fighters, figureOf) => {
+        const source = new CrowdForEffects(fighters, figureOf);
+        return { effects: new RagdollEffects(scene, source, new SeededRandom(seed), performance, STANDARD_TUNING, stepSeconds), bodyOf: (body) => source.bodyOf(body) };
+      },
+      { burst: (at) => bursts.at(at), rule: STANDARD_BLAST },
+    );
   };
 }
 

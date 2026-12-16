@@ -120,6 +120,12 @@ describe("the standard battle rules", () => {
     expect(rules.strike(weak, strong, new ScriptedRandom([0.15])).result).toBe("missed");
     expect(rules.strike(strong, weak, new ScriptedRandom([0.95])).result).toBe("missed");
   });
+
+  it("let a bomb hurt less the further off it goes, and not at all beyond its reach", () => {
+    expect(rules.blast(0)).toBeGreaterThan(rules.blast(2));
+    expect(rules.blast(2)).toBeGreaterThan(0);
+    expect(rules.blast(100)).toBe(0);
+  });
 });
 
 describe("real-time steps", () => {

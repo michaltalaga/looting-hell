@@ -82,6 +82,40 @@
   background: var(--gold-tag);
   color: var(--gold-tag-text);
 }
+/* A bomb drawn as shapes: a black ball with a lit fuse. */
+.bomb-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 14px 5px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--body);
+  font: inherit;
+  cursor: pointer;
+}
+.bomb-button::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #6b6560, #141210 65%);
+  box-shadow: 4px -5px 0 -3px var(--ember);
+}
+.bomb-button:hover {
+  border-color: var(--ember);
+  color: var(--text);
+}
+.bomb-button.chosen {
+  border-color: var(--ember);
+  background: linear-gradient(#5a2414, #3a120a);
+  color: #ffe2c8;
+  box-shadow: 0 0 10px rgba(217, 103, 58, 0.45);
+}
+.skirmish.bombing .skirmish-canvas {
+  cursor: crosshair;
+}
 .fight-button {
   min-width: 120px;
   padding: 8px 22px;

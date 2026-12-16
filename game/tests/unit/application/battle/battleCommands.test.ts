@@ -104,6 +104,33 @@ describe("battle commands", () => {
     expect(run(state, { type: "clearSide", sideId: "west" })).toMatchObject({ ok: false, refusal: { code: "unknownSide" } });
   });
 
+  it("let a bomb fell the near, wound the tough, and pass over the far and the fallen", () => {
+    const state = battleOf([
+      fighterOf("near", "south", { at: { x: 10, z: 10 } }),
+      fighterOf("tough", "north", { at: { x: 10.5, z: 10 }, wounds: 9, woundsLeft: 9 }),
+      fighterOf("far", "north", { at: { x: 19, z: 19 } }),
+      fighterOf("fallen", "south", { at: { x: 10, z: 10.5 }, woundsLeft: 0, activity: "down" }),
+    ], { sides });
+    const bombed = run(state, { type: "bomb", at: { x: 10, z: 10 } });
+    if (!bombed.ok) throw new Error("refused");
+    const after = (id: string) => findBattleFighter(bombed.state, id)!;
+    expect(after("near")).toMatchObject({ activity: "down", woundsLeft: 0, route: [] });
+    expect(after("tough").activity).not.toBe("down");
+    expect(after("tough").woundsLeft).toBeLessThan(9);
+    expect(after("far")).toBe(state.fighters[2]);
+    expect(after("fallen")).toBe(state.fighters[3]);
+    expect(bombed.events).toEqual([
+      { type: "bombed", at: { x: 10, z: 10 }, hit: ["near", "tough"] },
+      { type: "fighterDown", fighterId: "near" },
+    ]);
+  });
+
+  it("refuse a bomb off the board", () => {
+    const state = battleOf([fighterOf("a", "south")], { sides });
+    expect(run(state, { type: "bomb", at: { x: -1, z: 5 } })).toMatchObject({ ok: false, refusal: { code: "offBoard" } });
+    expect(run(state, { type: "bomb", at: { x: 5, z: 21 } })).toMatchObject({ ok: false, refusal: { code: "offBoard" } });
+  });
+
   it("give a fighter other stats, its wounds following them but keeping those it has lost", () => {
     const rules = new StandardBattleRules();
     const tougher = { ...AVERAGE, fight: 5, wounds: 3 };

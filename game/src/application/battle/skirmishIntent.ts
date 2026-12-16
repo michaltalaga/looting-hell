@@ -18,6 +18,8 @@ export type SkirmishIntent =
   | { readonly type: "pointAtGround"; readonly at: Point }
   | { readonly type: "pointAtFighter"; readonly fighterId: string; readonly add: boolean }
   | { readonly type: "togglePause" }
+  // Arms bombs, or puts them away: while armed, a click on the board drops one there.
+  | { readonly type: "armBomb" }
   // Trying things out: set a fighter or a prop down exactly here, take a prop away, change a fighter's stats.
   | { readonly type: "placeFighterAt"; readonly sideId: string; readonly recruitId: string; readonly at: Point }
   | { readonly type: "placePropAt"; readonly propId: string; readonly at: Point; readonly turn: QuarterTurns }

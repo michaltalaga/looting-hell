@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blastPlan } from "../../../../../src/presentation/battle/babylon/physics/bench/blastPlan.ts";
+import { blastPlan } from "../../../../../src/presentation/battle/babylon/physics/blastPlan.ts";
 
 const RULE = { tearRadius: 1, throwRadius: 5, mostTorn: 1, mostThrown: 2, speed: 10, lift: 0.6 };
 

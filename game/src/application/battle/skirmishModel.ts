@@ -60,6 +60,8 @@ export interface SkirmishViewModel {
   readonly paused: boolean;
   readonly pauseLabel: string;
   readonly togglePause: SkirmishIntent;
+  /** Bombs to drop on the board, chosen while armed. */
+  readonly bomb: ChoiceModel;
   readonly banner: string | null;
   readonly notice: string | null;
   readonly hint: string;
@@ -72,6 +74,7 @@ export interface SkirmishSnapshot {
   readonly commanders: ReadonlyMap<SideId, Commander>;
   readonly chosen: ReadonlySet<BattleFighterId>;
   readonly paused: boolean;
+  readonly bombArmed: boolean;
   readonly notice: string | null;
 }
 
@@ -90,6 +93,7 @@ export function skirmishModel(snapshot: SkirmishSnapshot): SkirmishViewModel {
     paused,
     pauseLabel: paused ? "Fight" : "Pause",
     togglePause: { type: "togglePause" },
+    bomb: { label: "Bomb", chosen: snapshot.bombArmed, intent: { type: "armBomb" } },
     banner: winner ? `${sideTitle(winner)} wins: ${winner.name} hold the field.` : null,
     notice: snapshot.notice,
     hint: hint(snapshot),
@@ -137,7 +141,8 @@ function sideTitle(side: BattleSide): string {
 }
 
 /** What clicking does now, in a line. */
-function hint({ state, commanders, chosen }: SkirmishSnapshot): string {
+function hint({ state, commanders, chosen, bombArmed }: SkirmishSnapshot): string {
+  if (bombArmed) return "Click the board to drop a bomb there. Click Bomb again to put bombs away.";
   if (chosen.size > 0) return "Click the ground to move there, or an enemy to attack. Shift-click adds a fighter.";
   const yours = state.sides.filter((side) => commanders.get(side.id) === "player");
   if (yours.length === 0) return "The computer commands both sides: watch them fight.";
@@ -164,5 +169,7 @@ export function describeBattleRefusal(refusal: BattleRefusal): string {
       return "There is no room there.";
     case "unreachable":
       return "No way leads there.";
+    case "offBoard":
+      return "That is off the board.";
   }
 }

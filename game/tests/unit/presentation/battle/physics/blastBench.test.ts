@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SeededRandom } from "../../../../../src/infrastructure/random/seededRandom.ts";
 import type { BattleEffects, EffectsStats, Push } from "../../../../../src/presentation/battle/babylon/physics/battleEffects.ts";
 import { BlastBench } from "../../../../../src/presentation/battle/babylon/physics/bench/blastBench.ts";
-import type { BlastTarget, Spot } from "../../../../../src/presentation/battle/babylon/physics/bench/blastPlan.ts";
+import type { BlastTarget, Spot } from "../../../../../src/presentation/battle/babylon/physics/blastPlan.ts";
 
 const RULE = { tearRadius: 1, throwRadius: 4, mostTorn: 1, mostThrown: 5, speed: 10, lift: 0.5 };
 

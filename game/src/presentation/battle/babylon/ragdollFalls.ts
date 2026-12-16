@@ -7,7 +7,10 @@ import type { FighterFigure } from "../fighterFigure";
 import type { BakedBody } from "./bakedBody";
 import type { FallShow } from "./fallShow";
 import type { FighterCrowd } from "./fighterCrowd";
+import type { Point } from "../../../domain/battle/point";
 import type { BattleEffects, Push } from "./physics/battleEffects";
+import { blastPlan } from "./physics/blastPlan";
+import type { BlastRule } from "./physics/blastPlan";
 import { COLLIDES_WITH, COLLISION } from "./physics/collisionGroups";
 import type { EffectsBody } from "./physics/effectsCrowd";
 
@@ -27,8 +30,15 @@ export interface CrowdEffects {
 /** Makes fresh effects for the crowd; `figureOf` says how a fighter looks. */
 export type EffectsFactory = (crowd: FighterCrowd, figureOf: (fighterId: BattleFighterId) => FighterFigure | null) => CrowdEffects;
 
+/** How bombs look: their burst of fire and smoke where they go off, and how they throw and tear the fighters they felled. */
+export interface BlastLook {
+  burst(at: Point): void;
+  readonly rule: BlastRule;
+}
+
 /**
- * Fallen fighters thrown as ragdolls by the felling blow, landing on the board and against its scenery.
+ * Fallen fighters thrown as ragdolls by the felling blow, or by the bomb that felled them, landing on the board and
+ * against its scenery.
  * Needs physics on the scene. The effects are made anew for a new board, or when a fallen fighter has gone,
  * since a new battle numbers its fighters from the start again.
  */
@@ -43,12 +53,21 @@ export class RagdollFalls implements FallShow {
   private colliders: { mesh: Mesh; body: PhysicsAggregate }[] = [];
   private board: Board | null = null;
   private latest: { state: BattleState; figureOf: (fighter: BattleFighter) => FighterFigure | null } | null = null;
+  private readonly blasts: BlastLook;
+  /** Bombs gone off since the last frame. */
+  private pendingBlasts: Point[] = [];
 
-  constructor(scene: Scene, crowd: FighterCrowd, makeEffects: EffectsFactory) {
+  constructor(scene: Scene, crowd: FighterCrowd, makeEffects: EffectsFactory, blasts: BlastLook) {
     this.scene = scene;
     this.crowd = crowd;
     this.makeEffects = makeEffects;
+    this.blasts = blasts;
     this.current = this.freshEffects();
+  }
+
+  blast(at: Point): void {
+    this.blasts.burst(at);
+    this.pendingBlasts.push(at);
   }
 
   update(state: BattleState, figureOf: (fighter: BattleFighter) => FighterFigure | null): void {
@@ -60,8 +79,19 @@ export class RagdollFalls implements FallShow {
     const downIds = new Set(down.map((fighter) => fighter.id));
     if (this.fallen.size > 0 && (newBoard || [...this.fallen].some((id) => !downIds.has(id)))) this.clear();
     this.prepareBodies();
-    for (const fighter of down) if (this.standing.has(fighter.id) && !this.fallen.has(fighter.id)) this.fall(fighter, state);
+    const felled = down.filter((fighter) => this.standing.has(fighter.id) && !this.fallen.has(fighter.id));
+    for (const at of this.pendingBlasts.splice(0)) this.blowAway(at, felled.filter((fighter) => !this.fallen.has(fighter.id)));
+    for (const fighter of felled) if (!this.fallen.has(fighter.id)) this.fall(fighter, state);
     this.standing = new Set(state.fighters.filter(isStanding).map((fighter) => fighter.id));
+  }
+
+  /** Fighters a bomb felled: torn apart near its middle, thrown away from it further off. */
+  private blowAway(at: Point, felled: readonly BattleFighter[]): void {
+    const targets = felled.map((fighter) => ({ id: fighter.id, x: fighter.at.x, z: fighter.at.z }));
+    for (const hit of blastPlan(at, targets, this.blasts.rule)) {
+      const shown = hit.kind === "tear" ? this.current.effects.tearApart(hit.id, hit.push) : this.current.effects.throwFighter(hit.id, hit.push);
+      if (shown) this.fallen.add(hit.id);
+    }
   }
 
   dispose(): void {

@@ -74,6 +74,7 @@ export class Skirmish {
   private session!: BattleSession;
   private chosen: ReadonlySet<BattleFighterId> = new Set();
   private paused = true;
+  private bombArmed = false;
   private notice: string | null = null;
   private sinceRedraw = 0;
   private dirty = true;
@@ -127,10 +128,16 @@ export class Skirmish {
     return SIDE_IDS.indexOf(sideId);
   }
 
+  /** Hears everything the battle announces, until unsubscribed: the screen shows bombs going off. */
+  listen(listener: (event: BattleSessionEvent) => void): Unsubscribe {
+    return this.deps.bus.subscribe(listener);
+  }
+
   start(): Unsubscribe {
     const stop = this.deps.bus.subscribe((event) => {
       this.dirty = true;
-      if (event.type === "battleRefused" && this.commanders.get(event.command.sideId) === "player") this.notice = describeBattleRefusal(event.refusal);
+      // A bomb is the player's, whichever side it hurts.
+      if (event.type === "battleRefused" && (!("sideId" in event.command) || this.commanders.get(event.command.sideId) === "player")) this.notice = describeBattleRefusal(event.refusal);
       if (event.type === "fighterDown") this.unchoose([event.fighterId]);
     });
     this.redraw();
@@ -184,13 +191,17 @@ export class Skirmish {
         this.chosen = new Set();
         break;
       case "pointAtGround":
-        this.moveChosen(intent.at);
+        if (this.bombArmed) this.session.dispatch({ type: "bomb", at: intent.at });
+        else this.moveChosen(intent.at);
         break;
       case "pointAtFighter":
         this.pointAtFighter(intent.fighterId, intent.add);
         break;
       case "togglePause":
         this.paused = !this.paused;
+        break;
+      case "armBomb":
+        this.bombArmed = !this.bombArmed;
         break;
       case "placeFighterAt":
         this.session.dispatch({ type: "place", sideId: intent.sideId, recruitId: intent.recruitId, at: intent.at });
@@ -237,6 +248,7 @@ export class Skirmish {
       commanders: this.commanders,
       chosen: this.chosen,
       paused: this.paused,
+      bombArmed: this.bombArmed,
       notice: this.notice,
     }));
   }
@@ -262,6 +274,10 @@ export class Skirmish {
   private pointAtFighter(fighterId: BattleFighterId, add: boolean): void {
     const fighter = findBattleFighter(this.state, fighterId);
     if (!fighter || !isStanding(fighter)) return;
+    if (this.bombArmed) {
+      this.session.dispatch({ type: "bomb", at: fighter.at });
+      return;
+    }
     const chosen = this.chosenFighters();
     if (chosen.length > 0 && chosen.every((one) => one.sideId !== fighter.sideId)) {
       for (const one of chosen) this.playerOf(one.sideId)?.give(one.id, { type: "attack", targetId: fighter.id });

@@ -8,7 +8,8 @@ import { CrowdForEffects } from "./presentation/battle/babylon/physics/crowdForE
 import { STANDARD_TUNING } from "./presentation/battle/babylon/physics/effectsTuning";
 import { RagdollEffects } from "./presentation/battle/babylon/physics/ragdollEffects";
 import { BlastBench } from "./presentation/battle/babylon/physics/bench/blastBench";
-import { BlastFlashes } from "./presentation/battle/babylon/physics/bench/blastFlashes";
+import { BlastFlashes } from "./presentation/battle/babylon/physics/blastFlashes";
+import { STANDARD_BLAST } from "./presentation/battle/babylon/physics/blastPlan";
 import { benchBoard } from "./presentation/battle/babylon/physics/bench/benchBoard";
 import { benchFighters } from "./presentation/battle/babylon/physics/bench/benchFighters";
 import { BenchHud, readingsText } from "./presentation/battle/babylon/physics/bench/benchHud";
@@ -27,7 +28,6 @@ const LONGEST_STEP = 0.1;
 const MS_PER_SECOND = 1000;
 const HUD_EVERY_MS = 250;
 const FLARE_SIZE = 64;
-const BLAST = { tearRadius: 1.6, throwRadius: 6, mostTorn: 5, mostThrown: 20, speed: 11, lift: 0.55 };
 
 function numberParam(params: URLSearchParams, name: string, fallback: number, most: number): number {
   const value = Number(params.get(name));
@@ -79,7 +79,7 @@ async function start(): Promise<void> {
   const source = new CrowdForEffects(crowd, (id) => crowd.figureOf(id));
   const effects = new RagdollEffects(scene, source, random, performance, STANDARD_TUNING, () => Math.min(engine.getDeltaTime() / MS_PER_SECOND, LONGEST_STEP));
   for (const body of fighterCrowd.bakedBodies()) effects.prepare(source.bodyOf(body));
-  const bench = new BlastBench(crowd, effects, new BlastFlashes(scene, flare(scene)), random, BLAST);
+  const bench = new BlastBench(crowd, effects, new BlastFlashes(scene, flare(scene)), random, STANDARD_BLAST);
   const hud = new BenchHud(root, {
     bomb: () => bench.bombAnywhere(),
     carpetBomb: () => bench.carpetBomb(),

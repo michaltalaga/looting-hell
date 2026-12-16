@@ -1,4 +1,5 @@
 import type { BattleFighterId, Order, SideId } from "./battleState";
+import type { Point } from "./point";
 
 /** What a strike came to. */
 export type StrikeResult = "missed" | "blocked" | "wounded";
@@ -10,5 +11,7 @@ export type BattleEvent =
   | { readonly type: "orderGiven"; readonly fighterId: BattleFighterId; readonly order: Order }
   | { readonly type: "struck"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId; readonly result: StrikeResult }
   | { readonly type: "fighterDown"; readonly fighterId: BattleFighterId }
+  // A bomb went off here; `hit` lost wounds to it, and those it felled are announced as down after this.
+  | { readonly type: "bombed"; readonly at: Point; readonly hit: readonly BattleFighterId[] }
   | { readonly type: "statsChanged"; readonly fighterId: BattleFighterId }
   | { readonly type: "battleWon"; readonly sideId: SideId };

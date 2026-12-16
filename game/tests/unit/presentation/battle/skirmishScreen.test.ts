@@ -10,6 +10,8 @@ import { SkirmishScreen } from "../../../../src/presentation/battle/skirmishScre
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 import { tinyFigure } from "../../admin/stage/tinyModels";
 import { deathClipsOnly } from "../../../../src/presentation/battle/babylon/fallShow";
+import type { FallShowFactory } from "../../../../src/presentation/battle/babylon/fallShow";
+import type { Point } from "../../../../src/domain/battle/point";
 import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
 
@@ -24,19 +26,32 @@ let root: HTMLElement;
 let screen: SkirmishScreen;
 let skirmish: Skirmish;
 
-beforeEach(() => {
+/** Opens a skirmish on a fresh screen, its fighters falling as the given show makes them. */
+function open(falls: FallShowFactory): void {
   root = document.createElement("div");
   document.body.append(root);
-  screen = new SkirmishScreen(root, () => new NullEngine(), read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), falls: deathClipsOnly, atmosphere: stillAir });
+  screen = new SkirmishScreen(root, () => new NullEngine(), read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), falls, atmosphere: stillAir });
   skirmish = composeSkirmish({ view: screen, random: new SeededRandom(4), randomFor: (seed) => new SeededRandom(seed) });
   screen.connect(skirmish);
   skirmish.start();
   const canvas = root.querySelector("canvas") as HTMLCanvasElement;
   Object.defineProperty(canvas, "clientWidth", { value: WIDTH });
   Object.defineProperty(canvas, "clientHeight", { value: HEIGHT });
-});
+}
 
-afterEach(() => screen.dispose());
+/** Closes the screen and opens another, so a test can choose how fighters fall. */
+function reopen(falls: FallShowFactory): void {
+  screen.dispose();
+  root.remove();
+  open(falls);
+}
+
+beforeEach(() => open(deathClipsOnly));
+
+afterEach(() => {
+  screen.dispose();
+  root.remove();
+});
 
 const button = (name: string | RegExp, within: ParentNode = root) => [...within.querySelectorAll("button")].find((candidate) => (typeof name === "string" ? candidate.textContent === name : name.test(candidate.textContent ?? ""))) as HTMLButtonElement;
 const panel = (side: string) => root.querySelector(`[data-side="${side}"]`) as HTMLElement;
@@ -116,6 +131,29 @@ describe("the skirmish screen", () => {
     key("keydown", "Escape");
     screen.frame(0.016);
     expect(root.querySelectorAll('[data-testid="fighter-tag"]')).toHaveLength(0);
+  });
+
+  it("drops a bomb where the board is clicked once Bomb is pressed, and shows it going off", async () => {
+    const blasts: Point[] = [];
+    reopen((scene, crowd) => ({ ...deathClipsOnly(scene, crowd), blast: (at) => void blasts.push(at) }));
+    skirmish.setUp({ terrainId: null, warbands: new Map(), fighters: 2 });
+    await untilReady();
+    skirmish.handle({ type: "selectSide", sideId: "south" });
+    button("Bomb").click();
+    expect(button("Bomb").getAttribute("aria-pressed")).toBe("true");
+    expect(root.querySelector(".skirmish")?.classList.contains("bombing")).toBe(true);
+    pointer("pointerdown", WIDTH / 2, HEIGHT / 2);
+    pointer("pointerup", WIDTH / 2, HEIGHT / 2);
+    expect(blasts).toHaveLength(1);
+    expect(skirmish.state.fighters.find((fighter) => fighter.sideId === "south")?.order.type).toBe("hold");
+    button("Bomb").click();
+    expect(root.querySelector(".skirmish")?.classList.contains("bombing")).toBe(false);
+    // Once the screen is closed, a bomb no longer reaches it.
+    screen.dispose();
+    skirmish.handle({ type: "armBomb" });
+    skirmish.handle({ type: "pointAtGround", at: { x: 1, z: 1 } });
+    expect(blasts).toHaveLength(1);
+    open(deathClipsOnly);
   });
 
   it("turns the camera rather than clicking when a press drags, and clicks off the board do nothing", async () => {

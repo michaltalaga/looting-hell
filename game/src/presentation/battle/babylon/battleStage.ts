@@ -134,6 +134,11 @@ export class BattleStage {
     this.atmosphere.update(Math.min(this.scene.getEngine().getDeltaTime() / MS_PER_SECOND, LONGEST_STEP));
   }
 
+  /** A bomb went off here: shows its blast, and the fighters it felled thrown by it. */
+  blast(at: Point): void {
+    this.falls.blast(at);
+  }
+
   /** The fighter a click at these canvas pixels landed on, or else the spot on the board, or nothing. */
   pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked {
     let nearest: { id: BattleFighterId; distance: number } | null = null;

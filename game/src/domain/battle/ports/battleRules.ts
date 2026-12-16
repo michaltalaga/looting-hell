@@ -9,7 +9,7 @@ export interface StrikeOutcome {
   readonly wounds: number;
 }
 
-/** The numbers of a fight: how fast fighters move, how far they reach, how often and how hard they strike. */
+/** The numbers of a fight: how fast fighters move, how far they reach, how often and how hard they strike, and what a bomb does. */
 export interface BattleRules {
   /** How many wounds a fighter with these stats starts a battle with. */
   wounds(stats: Stats): number;
@@ -21,4 +21,6 @@ export interface BattleRules {
   strikeInterval(fighter: BattleFighter): number;
   /** What one strike does. Uses the battle's dice only. */
   strike(attacker: BattleFighter, defender: BattleFighter, random: RandomSource): StrikeOutcome;
+  /** The wounds a fighter loses to a bomb going off this far away, in the space's unit: none beyond its reach. */
+  blast(distance: number): number;
 }

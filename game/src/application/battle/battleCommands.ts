@@ -8,12 +8,14 @@ import { centreOf } from "../../domain/battle/point";
 import type { Stats } from "../../domain/model/stats";
 import type { WarbandType } from "../../domain/model/warband";
 
-/** Every change of a battle from outside its flow: setting fighters down, giving orders, changing a fighter's stats, clearing a side. */
+/** Every change of a battle from outside its flow: setting fighters down, giving orders, changing a fighter's stats, clearing a side, dropping a bomb. */
 export type BattleCommand =
   | { readonly type: "place"; readonly sideId: string; readonly recruitId: string; readonly at: Point }
   | { readonly type: "order"; readonly sideId: string; readonly fighterId: string; readonly order: Order }
   | { readonly type: "setStats"; readonly sideId: string; readonly fighterId: string; readonly stats: Stats }
-  | { readonly type: "clearSide"; readonly sideId: string };
+  | { readonly type: "clearSide"; readonly sideId: string }
+  // A bomb dropped on the board from outside the battle, as the skirmish's tryout lets a player do: it hurts both sides.
+  | { readonly type: "bomb"; readonly at: Point };
 
 export type BattleOutcome =
   | { readonly ok: true; readonly state: BattleState; readonly events: readonly BattleEvent[] }
@@ -39,6 +41,8 @@ export function handleBattleCommand(state: BattleState, command: BattleCommand, 
       return setStats(state, command, context);
     case "clearSide":
       return clearSide(state, command);
+    case "bomb":
+      return bomb(state, command, context);
   }
 }
 
@@ -108,4 +112,22 @@ function setStats(state: BattleState, command: Extract<BattleCommand, { type: "s
 function clearSide(state: BattleState, command: Extract<BattleCommand, { type: "clearSide" }>): BattleOutcome {
   if (!state.sides.some((side) => side.id === command.sideId)) return refused({ code: "unknownSide", sideId: command.sideId });
   return accepted({ ...state, fighters: state.fighters.filter((fighter) => fighter.sideId !== command.sideId), winner: null }, { type: "sideCleared", sideId: command.sideId });
+}
+
+/** A bomb goes off: every standing fighter in its reach loses the wounds the rules say, and those left with none fall. */
+function bomb(state: BattleState, command: Extract<BattleCommand, { type: "bomb" }>, context: BattleContext): BattleOutcome {
+  const { at } = command;
+  if (at.x < 0 || at.z < 0 || at.x > state.board.width || at.z > state.board.depth) return refused({ code: "offBoard" });
+  const hit: string[] = [];
+  const felled: string[] = [];
+  const fighters = state.fighters.map((fighter): BattleFighter => {
+    const wounds = isStanding(fighter) ? context.rules.blast(Math.hypot(fighter.at.x - at.x, fighter.at.z - at.z)) : 0;
+    if (wounds <= 0) return fighter;
+    hit.push(fighter.id);
+    const woundsLeft = Math.max(0, fighter.woundsLeft - wounds);
+    if (woundsLeft > 0) return { ...fighter, woundsLeft };
+    felled.push(fighter.id);
+    return { ...fighter, woundsLeft, activity: "down", order: HOLD, route: [] };
+  });
+  return accepted({ ...state, fighters }, { type: "bombed", at, hit }, ...felled.map((fighterId): BattleEvent => ({ type: "fighterDown", fighterId })));
 }
