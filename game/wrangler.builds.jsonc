@@ -27,6 +27,8 @@
       "include": ["game/*"],
       "exclude": [
         "game/tests/*",
+        // The content editor runs only on a developer's machine; the data files it writes are in src/ and deploy.
+        "game/admin/*",
         "game/infra/*",
         "game/playwright.config.ts",
         "game/vitest.config.ts",
