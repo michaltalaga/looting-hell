@@ -1,0 +1,43 @@
+[
+  {
+    "id": "sword",
+    "name": "Sword"
+  },
+  {
+    "id": "breastplate",
+    "name": "Breastplate"
+  },
+  {
+    "id": "frying-pan",
+    "name": "Frying pan"
+  },
+  {
+    "id": "knife",
+    "name": "Knife"
+  },
+  {
+    "id": "great-sack",
+    "name": "Great sack"
+  },
+  {
+    "id": "ladle",
+    "name": "Ladle"
+  },
+  {
+    "id": "handbell",
+    "name": "Handbell",
+    "abilities": [
+      {
+        "id": "ring-the-bell"
+      }
+    ]
+  },
+  {
+    "id": "mallet",
+    "name": "Mallet"
+  },
+  {
+    "id": "cleaver",
+    "name": "Cleaver"
+  }
+]

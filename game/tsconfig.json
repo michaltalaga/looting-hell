@@ -16,6 +16,7 @@
     "noFallthroughCasesInSwitch": true,
     "noPropertyAccessFromIndexSignature": true,
     "skipLibCheck": true,
+    "resolveJsonModule": true,
     "types": ["node", "vite/client"]
   },
   "include": ["**/*.ts", "../.claude/hooks", "../.github/scripts"],
