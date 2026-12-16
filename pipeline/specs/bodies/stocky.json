@@ -1,0 +1,10 @@
+{
+  "gender": 1,
+  "muscle": 0.85,
+  "weight": 0.8,
+  "height": 0.05,
+  "legLength": -1,
+  "shoulders": 1,
+  "neckLength": -1,
+  "forearmLength": 0.6
+}
