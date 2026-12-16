@@ -7,7 +7,8 @@ Usage: blender --background --python clean_model.py -- <in> part <length> <out.g
 It keeps the meshes alone, joined into one with their materials and textures, and scales them
 uniformly: a part so its longest side is its length, centred on the origin, where its fit at the
 socket moves it from; a prop so it is as tall as its height, standing on the origin at the bottom
-centre of its footprint. A model with more triangles than a game piece may have is simplified.
+centre of its footprint. A model with more triangles than a game piece may have is simplified, and
+its metal is toned down for the game's light.
 The script prints one line starting with REPORT and a JSON object: seconds taken and triangles.
 """
 import json
@@ -24,6 +25,9 @@ import blib  # noqa: E402
 
 # The most triangles each kind of model may keep: a part is small on screen, a prop is drawn many times.
 MAX_TRIANGLES = {"part": 6000, "prop": 20000}
+# The share of its metalness a surface keeps. The game lights its scenes without reflections, in which
+# full metal (as models made by AI have) shows black but for a few specks of light.
+METAL_KEPT = 0.5
 
 
 def imported(path: str) -> None:
@@ -91,6 +95,28 @@ def simplified(obj: bpy.types.Object, most: int) -> None:
     bpy.ops.object.modifier_apply(modifier=decimate.name)
 
 
+def metal_softened(obj: bpy.types.Object) -> None:
+    """Scales every material's metalness by METAL_KEPT, as a factor the glTF exporter writes (metallicFactor)."""
+    for material in obj.data.materials:
+        if material is None or material.node_tree is None:
+            continue
+        nodes, links = material.node_tree.nodes, material.node_tree.links
+        for bsdf in [node for node in nodes if node.type == "BSDF_PRINCIPLED"]:
+            metallic = bsdf.inputs["Metallic"]
+            if not metallic.is_linked:
+                metallic.default_value *= METAL_KEPT
+                continue
+            source = metallic.links[0].from_node
+            if source.type == "MATH" and source.operation == "MULTIPLY" and not source.inputs[1].is_linked:
+                source.inputs[1].default_value *= METAL_KEPT
+                continue
+            factor = nodes.new("ShaderNodeMath")
+            factor.operation = "MULTIPLY"
+            factor.inputs[1].default_value = METAL_KEPT
+            links.new(metallic.links[0].from_socket, factor.inputs[0])
+            links.new(factor.outputs[0], metallic)
+
+
 def main(source: str, kind: str, size: str, out: str) -> None:
     started = time.time()
     if kind not in MAX_TRIANGLES:
@@ -103,6 +129,7 @@ def main(source: str, kind: str, size: str, out: str) -> None:
     else:
         as_prop(obj, float(size))
     simplified(obj, MAX_TRIANGLES[kind])
+    metal_softened(obj)
     triangles = blib.triangles(obj)
     blib.set_active(obj)
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", use_selection=True, export_apply=True)
