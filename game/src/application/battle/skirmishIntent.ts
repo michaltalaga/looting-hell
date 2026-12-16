@@ -1,4 +1,6 @@
+import type { QuarterTurns } from "../../domain/battle/board";
 import type { Point } from "../../domain/battle/point";
+import type { Stats } from "../../domain/model/stats";
 
 /** Who commands a side in a skirmish. */
 export type Commander = "player" | "computer";
@@ -15,4 +17,9 @@ export type SkirmishIntent =
   | { readonly type: "deselect" }
   | { readonly type: "pointAtGround"; readonly at: Point }
   | { readonly type: "pointAtFighter"; readonly fighterId: string; readonly add: boolean }
-  | { readonly type: "togglePause" };
+  | { readonly type: "togglePause" }
+  // Trying things out: set a fighter or a prop down exactly here, take a prop away, change a fighter's stats.
+  | { readonly type: "placeFighterAt"; readonly sideId: string; readonly recruitId: string; readonly at: Point }
+  | { readonly type: "placePropAt"; readonly propId: string; readonly at: Point; readonly turn: QuarterTurns }
+  | { readonly type: "removePropAt"; readonly at: Point }
+  | { readonly type: "setStats"; readonly fighterId: string; readonly stats: Stats };

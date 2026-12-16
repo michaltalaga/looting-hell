@@ -5,12 +5,14 @@ import { findBattleFighter, HOLD, isStanding, replaceBattleFighter } from "../..
 import type { BattleFlow, FlowContext } from "../../domain/battle/ports/battleFlow";
 import type { Point } from "../../domain/battle/point";
 import { centreOf } from "../../domain/battle/point";
+import type { Stats } from "../../domain/model/stats";
 import type { WarbandType } from "../../domain/model/warband";
 
-/** Every change of a battle from outside its flow: setting fighters down, giving orders, clearing a side. */
+/** Every change of a battle from outside its flow: setting fighters down, giving orders, changing a fighter's stats, clearing a side. */
 export type BattleCommand =
   | { readonly type: "place"; readonly sideId: string; readonly recruitId: string; readonly at: Point }
   | { readonly type: "order"; readonly sideId: string; readonly fighterId: string; readonly order: Order }
+  | { readonly type: "setStats"; readonly sideId: string; readonly fighterId: string; readonly stats: Stats }
   | { readonly type: "clearSide"; readonly sideId: string };
 
 export type BattleOutcome =
@@ -33,6 +35,8 @@ export function handleBattleCommand(state: BattleState, command: BattleCommand, 
       return place(state, command, context);
     case "order":
       return order(state, command, context);
+    case "setStats":
+      return setStats(state, command, context);
     case "clearSide":
       return clearSide(state, command);
   }
@@ -87,6 +91,17 @@ function order(state: BattleState, command: Extract<BattleCommand, { type: "orde
     route = found;
   }
   return accepted(replaceBattleFighter(state, { ...fighter, order: given, route }), { type: "orderGiven", fighterId: fighter.id, order: given });
+}
+
+/** Gives one of the side's standing fighters other stats, keeping the wounds it has lost. */
+function setStats(state: BattleState, command: Extract<BattleCommand, { type: "setStats" }>, context: BattleContext): BattleOutcome {
+  const fighter = findBattleFighter(state, command.fighterId);
+  if (!fighter) return refused({ code: "unknownFighter", fighterId: command.fighterId });
+  if (fighter.sideId !== command.sideId) return refused({ code: "notYourFighter", fighterId: fighter.id });
+  if (!isStanding(fighter)) return refused({ code: "fighterDown", fighterId: fighter.id });
+  const wounds = context.rules.wounds(command.stats);
+  const woundsLeft = Math.min(wounds, Math.max(1, fighter.woundsLeft + wounds - fighter.wounds));
+  return accepted(replaceBattleFighter(state, { ...fighter, stats: command.stats, wounds, woundsLeft }), { type: "statsChanged", fighterId: fighter.id });
 }
 
 /** Takes every fighter of a side off the board. */

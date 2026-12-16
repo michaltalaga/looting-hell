@@ -18,7 +18,7 @@ import { seedFrom } from "../../../../src/infrastructure/random/urlSeed";
 import { FreeSpace } from "../../../../src/rules/battle/freeSpace";
 import { StandardBattleRules } from "../../../../src/rules/battle/standardBattleRules";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
-import { battleOf, boardOf, fighterOf } from "../../support/battleFixtures";
+import { AVERAGE, battleOf, boardOf, fighterOf } from "../../support/battleFixtures";
 
 const [MOB, COMPANY] = LOOTING_HELL.warbandTypes as [WarbandType, WarbandType];
 const WALLED = boardOf({ obstacles: [{ area: { x0: 0, z0: 9, x1: 20, z1: 11 }, height: 2, cover: "heavy", blocksMovement: true }] });
@@ -102,6 +102,33 @@ describe("battle commands", () => {
     expect(cleared.ok && cleared.state.fighters.map((fighter) => fighter.id)).toEqual(["b"]);
     expect(cleared.ok && cleared.state.winner).toBeNull();
     expect(run(state, { type: "clearSide", sideId: "west" })).toMatchObject({ ok: false, refusal: { code: "unknownSide" } });
+  });
+
+  it("give a fighter other stats, its wounds following them but keeping those it has lost", () => {
+    const rules = new StandardBattleRules();
+    const tougher = { ...AVERAGE, fight: 5, wounds: 3 };
+    const hurt = fighterOf("a", "south", { wounds: 2, woundsLeft: 1 });
+    const outcome = run(battleOf([hurt], { sides }), { type: "setStats", sideId: "south", fighterId: "a", stats: tougher });
+    if (!outcome.ok) throw new Error("refused");
+    const changed = outcome.state.fighters[0]!;
+    expect(changed.stats).toEqual(tougher);
+    expect(changed.wounds).toBe(rules.wounds(tougher));
+    expect(changed.wounds - changed.woundsLeft).toBe(hurt.wounds - hurt.woundsLeft);
+    expect(outcome.events).toEqual([{ type: "statsChanged", fighterId: "a" }]);
+  });
+
+  it("never leave a standing fighter without wounds when its stats drop", () => {
+    const hurt = fighterOf("a", "south", { wounds: 3, woundsLeft: 1 });
+    const outcome = run(battleOf([hurt], { sides }), { type: "setStats", sideId: "south", fighterId: "a", stats: { ...AVERAGE, wounds: 1 } });
+    expect(outcome.ok && outcome.state.fighters[0]!.woundsLeft).toBe(1);
+  });
+
+  it("refuse stats for an unknown fighter, another side's fighter and a fallen one", () => {
+    const state = battleOf([fighterOf("a", "south"), fighterOf("fallen", "south", { woundsLeft: 0, activity: "down" })], { sides });
+    const set = (sideId: string, fighterId: string) => run(state, { type: "setStats", sideId, fighterId, stats: AVERAGE });
+    expect(set("south", "nobody")).toMatchObject({ ok: false, refusal: { code: "unknownFighter" } });
+    expect(set("north", "a")).toMatchObject({ ok: false, refusal: { code: "notYourFighter" } });
+    expect(set("south", "fallen")).toMatchObject({ ok: false, refusal: { code: "fighterDown" } });
   });
 });
 

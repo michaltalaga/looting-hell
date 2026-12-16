@@ -1,5 +1,5 @@
 import type { Board, Obstacle, QuarterTurns, SceneryPiece } from "../../domain/battle/board";
-import { footprintOf } from "../../domain/battle/board";
+import { obstacleOf } from "../../domain/battle/board";
 import type { BoardGenerator, BoardLayout, Placement, PlacementSite } from "../../domain/battle/ports/boardMaking";
 import type { Area, Point } from "../../domain/battle/point";
 import type { PropDefinition, TerrainType } from "../../domain/model/battlefield";
@@ -37,10 +37,11 @@ export class LayoutBoardGenerator implements BoardGenerator {
       if (!prop) throw new Error(`Terrain "${terrain.id}" names an unknown prop "${rule.prop}"`);
       if (!place) throw new Error(`Terrain "${terrain.id}" places "${rule.prop}" in an unknown way "${rule.place}"`);
       const put = (at: Point, turn: QuarterTurns): boolean => {
-        const area = footprintOf(at, prop.size.width, prop.size.depth, turn);
+        const obstacle = obstacleOf(prop, at, turn);
+        const { area } = obstacle;
         if (!within(area, width, depth) || keepClear.some((clear) => overlaps(area, clear)) || obstacles.some((taken) => overlaps(grown(area, PIECE_GAP), taken.area))) return false;
         pieces.push({ propId: prop.id, at, turn });
-        obstacles.push({ area, height: prop.size.height, cover: prop.cover, blocksMovement: prop.blocksMovement });
+        obstacles.push(obstacle);
         return true;
       };
       const site: PlacementSite = { width, depth, prop, plan, random, gap: PIECE_GAP, put };

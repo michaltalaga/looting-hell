@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { battlefieldProblems } from "../../../../src/application/battle/battlefieldCheck";
 import type { Board } from "../../../../src/domain/battle/board";
-import { footprintOf } from "../../../../src/domain/battle/board";
+import { footprintOf, withoutPieceAt, withPiece } from "../../../../src/domain/battle/board";
 import type { Placement } from "../../../../src/domain/battle/ports/boardMaking";
 import type { Area } from "../../../../src/domain/battle/point";
 import { centreOf, contains } from "../../../../src/domain/battle/point";
@@ -11,7 +11,7 @@ import { CAVE_LAYOUT, OPEN_LAYOUT, STREET_LAYOUT } from "../../../../src/rules/b
 import { clusters, edges, rows, scatter } from "../../../../src/rules/battlefield/placements";
 import { BATTLEFIELD } from "../../../../src/themes/lootingHell/battlefield";
 import { ScriptedRandom } from "../../support/fixtures";
-import { propOf, terrainOf } from "../../support/battleFixtures";
+import { boardOf, propOf, terrainOf } from "../../support/battleFixtures";
 
 const LAYOUTS = { open: OPEN_LAYOUT, street: STREET_LAYOUT, cave: CAVE_LAYOUT };
 const PLACEMENTS: Record<string, Placement> = { scatter, rows, edges, clusters };
@@ -40,6 +40,30 @@ describe("points and footprints", () => {
   it("swaps a piece's width and depth when it is turned a quarter", () => {
     expect(footprintOf({ x: 5, z: 5 }, 4, 2, 0)).toEqual({ x0: 3, z0: 4, x1: 7, z1: 6 });
     expect(footprintOf({ x: 5, z: 5 }, 4, 2, 1)).toEqual({ x0: 4, z0: 3, x1: 6, z1: 7 });
+  });
+});
+
+describe("changing a board by hand", () => {
+  const house = propOf("house", { width: 4, depth: 2, height: 3 }, { cover: "heavy" });
+  const rock = propOf("rock", { width: 1, depth: 1 }, { blocksMovement: false });
+
+  it("puts a piece down wherever it is asked, turned, with its obstacle", () => {
+    const board = withPiece(boardOf(), house, { x: 5, z: 5 }, 1);
+    expect(board.pieces).toEqual([{ propId: "house", at: { x: 5, z: 5 }, turn: 1 }]);
+    expect(board.obstacles).toEqual([{ area: { x0: 4, z0: 3, x1: 6, z1: 7 }, height: 3, cover: "heavy", blocksMovement: true }]);
+  });
+
+  it("takes away the last piece put down at a spot, with its obstacle, and leaves the rest", () => {
+    const board = withPiece(withPiece(withPiece(boardOf(), house, { x: 5, z: 5 }, 0), rock, { x: 5, z: 5 }, 0), rock, { x: 15, z: 15 }, 0);
+    const taken = withoutPieceAt(board, { x: 5.2, z: 5.2 });
+    expect(taken.pieces.map((piece) => piece.at)).toEqual([{ x: 5, z: 5 }, { x: 15, z: 15 }]);
+    expect(taken.pieces.map((piece) => piece.propId)).toEqual(["house", "rock"]);
+    expect(taken.obstacles.map((obstacle) => obstacle.cover)).toEqual(["heavy", "light"]);
+  });
+
+  it("keeps the same board when nothing stands at the spot", () => {
+    const board = withPiece(boardOf(), rock, { x: 5, z: 5 }, 0);
+    expect(withoutPieceAt(board, { x: 10, z: 10 })).toBe(board);
   });
 });
 

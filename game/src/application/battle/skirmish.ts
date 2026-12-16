@@ -1,3 +1,5 @@
+import type { Board, QuarterTurns } from "../../domain/battle/board";
+import { withoutPieceAt, withPiece } from "../../domain/battle/board";
 import type { BattleFighter, BattleFighterId, BattleSide, BattleState, SideId } from "../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../domain/battle/battleState";
 import type { BattleFlow } from "../../domain/battle/ports/battleFlow";
@@ -8,7 +10,7 @@ import type { SideController } from "../../domain/battle/ports/sideController";
 import type { Point } from "../../domain/battle/point";
 import type { BattlefieldContent, PropDefinition, TerrainType } from "../../domain/model/battlefield";
 import type { FighterLook, PartDefinition } from "../../domain/model/look";
-import type { StatDefinition } from "../../domain/model/stats";
+import type { StatDefinition, Stats } from "../../domain/model/stats";
 import type { RecruitType, WarbandType } from "../../domain/model/warband";
 import type { EventBus, Unsubscribe } from "../../domain/ports/eventBus";
 import type { RandomSource } from "../../domain/ports/randomSource";
@@ -104,6 +106,15 @@ export class Skirmish {
     return this.deps.content.parts;
   }
 
+  get stats(): readonly StatDefinition[] {
+    return this.deps.content.stats;
+  }
+
+  /** The warband type a side fields now. */
+  sideWarband(sideId: SideId): WarbandType {
+    return this.warbandType(sideId);
+  }
+
   /** How a fighter on the board looks: its kind's look in its side's warband. */
   lookOf(fighter: BattleFighter): FighterLook | null {
     const side = this.state.sides.find((candidate) => candidate.id === fighter.sideId);
@@ -181,6 +192,18 @@ export class Skirmish {
       case "togglePause":
         this.paused = !this.paused;
         break;
+      case "placeFighterAt":
+        this.session.dispatch({ type: "place", sideId: intent.sideId, recruitId: intent.recruitId, at: intent.at });
+        break;
+      case "placePropAt":
+        this.placeProp(intent.propId, intent.at, intent.turn);
+        break;
+      case "removePropAt":
+        this.reshape(withoutPieceAt(this.state.board, intent.at));
+        break;
+      case "setStats":
+        this.setStats(intent.fighterId, intent.stats);
+        break;
     }
     this.consult();
     this.redraw();
@@ -216,6 +239,16 @@ export class Skirmish {
       paused: this.paused,
       notice: this.notice,
     }));
+  }
+
+  private placeProp(propId: string, at: Point, turn: QuarterTurns): void {
+    const prop = this.deps.content.props.find((candidate) => candidate.id === propId);
+    if (prop) this.reshape(withPiece(this.state.board, prop, at, turn));
+  }
+
+  private setStats(fighterId: BattleFighterId, stats: Stats): void {
+    const fighter = findBattleFighter(this.state, fighterId);
+    if (fighter) this.session.dispatch({ type: "setStats", sideId: fighter.sideId, fighterId, stats });
   }
 
   private addFighter(sideId: SideId, recruitId: string): void {
@@ -265,11 +298,22 @@ export class Skirmish {
     return Math.floor(this.deps.random.next() * SEED_RANGE);
   }
 
+  /** Goes on with the battle as it stands on a changed board, its space made anew for it. */
+  private reshape(board: Board): void {
+    if (board === this.state.board) return;
+    this.session = new BattleSession(this.contextFor(board), this.deps.bus, { ...this.state, board });
+    this.dirty = true;
+  }
+
+  private contextFor(board: Board): BattleContext {
+    return { flow: this.deps.flow, rules: this.deps.rules, space: this.deps.spaceFor(board), random: this.deps.random, warbandTypes: this.deps.content.warbandTypes };
+  }
+
   /** Starts a battle on a fresh board made from the chosen terrain and seed, setting the fighters of the battle before up again. */
   private rebuild(): void {
     const terrain = this.terrain();
     const board = this.deps.generator.generate(terrain, this.deps.content.props, this.deps.randomFor(this.seed));
-    const context: BattleContext = { flow: this.deps.flow, rules: this.deps.rules, space: this.deps.spaceFor(board), random: this.deps.random, warbandTypes: this.deps.content.warbandTypes };
+    const context = this.contextFor(board);
     const sides: BattleSide[] = SIDE_IDS.map((id) => {
       const type = this.warbandType(id);
       return { id, name: type.name, warbandTypeId: type.id };

@@ -10,4 +10,5 @@ export type BattleEvent =
   | { readonly type: "orderGiven"; readonly fighterId: BattleFighterId; readonly order: Order }
   | { readonly type: "struck"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId; readonly result: StrikeResult }
   | { readonly type: "fighterDown"; readonly fighterId: BattleFighterId }
+  | { readonly type: "statsChanged"; readonly fighterId: BattleFighterId }
   | { readonly type: "battleWon"; readonly sideId: SideId };

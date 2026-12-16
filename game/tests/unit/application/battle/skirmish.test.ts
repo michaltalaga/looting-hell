@@ -245,6 +245,51 @@ describe("a skirmish", () => {
   });
 });
 
+describe("trying things out in a skirmish", () => {
+  const spot = { x: 10, z: 10 };
+
+  it("sets a fighter of the side's warband down exactly where asked, even outside its strip", () => {
+    const { skirmish } = skirmishOn(boardOf());
+    skirmish.handle({ type: "placeFighterAt", sideId: "north", recruitId: COMPANY.recruits[1]!.id, at: spot });
+    expect(fightersOf(skirmish, "north")).toMatchObject([{ recruitId: COMPANY.recruits[1]!.id, at: spot }]);
+    expect(skirmish.sideWarband("north")).toBe(COMPANY);
+  });
+
+  it("puts a prop down that fighters then can't stand in, and takes it away again, keeping the fighters", () => {
+    const { skirmish } = skirmishOn(boardOf());
+    skirmish.handle({ type: "addFighter", sideId: "south", recruitId: MOB.recruits[0]!.id });
+    skirmish.handle({ type: "placePropAt", propId: "crate", at: spot, turn: 0 });
+    expect(skirmish.state.board.pieces).toEqual([{ propId: "crate", at: spot, turn: 0 }]);
+    expect(fightersOf(skirmish, "south")).toHaveLength(1);
+    skirmish.handle({ type: "placeFighterAt", sideId: "north", recruitId: COMPANY.recruits[0]!.id, at: spot });
+    expect(fightersOf(skirmish, "north")[0]!.at).not.toEqual(spot);
+    skirmish.handle({ type: "removePropAt", at: spot });
+    expect(skirmish.state.board.pieces).toEqual([]);
+    skirmish.handle({ type: "placeFighterAt", sideId: "north", recruitId: COMPANY.recruits[0]!.id, at: spot });
+    expect(fightersOf(skirmish, "north")[1]!.at).toEqual(spot);
+    expect(fightersOf(skirmish, "south")).toHaveLength(1);
+  });
+
+  it("leaves the board as it is for a prop it doesn't know or a spot with nothing on it", () => {
+    const { skirmish } = skirmishOn(boardOf());
+    const board = skirmish.state.board;
+    skirmish.handle({ type: "placePropAt", propId: "nothing", at: spot, turn: 0 });
+    skirmish.handle({ type: "removePropAt", at: spot });
+    expect(skirmish.state.board).toBe(board);
+  });
+
+  it("gives a fighter on the board other stats, and ignores a fighter not on it", () => {
+    const { skirmish } = skirmishOn(boardOf());
+    skirmish.handle({ type: "addFighter", sideId: "north", recruitId: COMPANY.recruits[0]!.id });
+    const fighter = fightersOf(skirmish, "north")[0]!;
+    const stronger = { ...fighter.stats, fight: fighter.stats["fight"]! + 2 };
+    skirmish.handle({ type: "setStats", fighterId: fighter.id, stats: stronger });
+    skirmish.handle({ type: "setStats", fighterId: "nobody", stats: stronger });
+    expect(fightersOf(skirmish, "north")[0]!.stats).toEqual(stronger);
+    expect(skirmish.stats).toBe(STANDARD_STATS);
+  });
+});
+
 function skirmishOnContent(content: Partial<Omit<SkirmishContent, "parts">>) {
   const view = new RecordingView();
   const skirmish = new Skirmish({
