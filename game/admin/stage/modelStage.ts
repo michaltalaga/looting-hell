@@ -1,0 +1,234 @@
+import { ArcRotateCamera, Color3, Color4, DirectionalLight, HemisphericLight, LoadAssetContainerAsync, Matrix, MeshBuilder, PBRMaterial, Quaternion, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
+import type { AbstractEngine, AbstractMesh, AssetContainer, InstantiatedEntries, Material, TransformNode } from "@babylonjs/core";
+import "@babylonjs/loaders/glTF";
+import type { Figure, ModelLoader } from "./figure.ts";
+
+/** Metres between figures standing in a row. */
+const SPACING = 0.95;
+/** How much room the camera leaves round what it shows. */
+const FRAMING_MARGIN = 1.25;
+/** The camera's angle above the ground, in radians. */
+const CAMERA_TILT = 1.3;
+/** Size of the shadow map, in pixels. */
+const SHADOW_MAP_SIZE = 1024;
+const GROUND_SIZE = 40;
+/** How far above a figure's head its label sits, in metres. */
+const LABEL_RISE = 0.12;
+/** The pose a figure takes when shown, where its model has it. */
+const FIRST_POSE = "idle";
+
+/** A figure on the stage: what was made of its models, and where its label goes. */
+interface Shown {
+  readonly entries: InstantiatedEntries[];
+  readonly materials: Material[];
+  readonly label: string | undefined;
+  readonly top: Vector3;
+}
+
+/** Where a figure's label is on the screen, in pixels from the canvas's top left. */
+export interface LabelSpot {
+  readonly label: string;
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * A 3D stage that shows figures standing in a row on the ground, lit, with shadows, framed by a
+ * camera that can be turned: the editor's preview of what the game will assemble at runtime.
+ */
+export class ModelStage {
+  readonly scene: Scene;
+  readonly camera: ArcRotateCamera;
+  private readonly engine: AbstractEngine;
+  private readonly load: ModelLoader;
+  private readonly shadows: ShadowGenerator;
+  private readonly containers = new Map<string, Promise<AssetContainer>>();
+  private shown: Shown[] = [];
+  private poseName = FIRST_POSE;
+  /** Counts calls to show, so a slower one that was overtaken drops what it built. */
+  private generation = 0;
+
+  constructor(engine: AbstractEngine, load: ModelLoader) {
+    this.engine = engine;
+    this.load = load;
+    this.scene = new Scene(engine);
+    this.scene.clearColor = new Color4(0.09, 0.07, 0.06, 1);
+    this.camera = new ArcRotateCamera("camera", -Math.PI / 2, CAMERA_TILT, 4, new Vector3(0, 0.9, 0), this.scene);
+    this.camera.minZ = 0.05;
+    this.camera.lowerRadiusLimit = 0.3;
+    this.camera.wheelDeltaPercentage = 0.01;
+    const sky = new HemisphericLight("sky", new Vector3(0, 1, 0), this.scene);
+    sky.intensity = 0.65;
+    sky.groundColor = new Color3(0.25, 0.2, 0.18);
+    const sun = new DirectionalLight("sun", new Vector3(-0.5, -1, 0.7), this.scene);
+    sun.position = new Vector3(5, 10, -7);
+    sun.intensity = 2.2;
+    this.shadows = new ShadowGenerator(SHADOW_MAP_SIZE, sun);
+    this.shadows.useBlurExponentialShadowMap = true;
+    const ground = MeshBuilder.CreateGround("ground", { width: GROUND_SIZE, height: GROUND_SIZE }, this.scene);
+    const groundMaterial = new StandardMaterial("ground", this.scene);
+    groundMaterial.diffuseColor = new Color3(0.3, 0.26, 0.23);
+    groundMaterial.specularColor = Color3.Black();
+    ground.material = groundMaterial;
+    ground.receiveShadows = true;
+  }
+
+  /** Shows these figures in place of those shown before. Says which models couldn't be read. */
+  async show(figures: readonly Figure[]): Promise<readonly string[]> {
+    const generation = ++this.generation;
+    const problems: string[] = [];
+    const built: Shown[] = [];
+    for (const [index, figure] of figures.entries()) {
+      const shown = await this.build(figure, problems);
+      if (shown) built.push(shown);
+      const root = shown?.entries[0]?.rootNodes[0];
+      if (root) (root as TransformNode).position.x = (index - (figures.length - 1) / 2) * SPACING;
+    }
+    if (generation !== this.generation) {
+      built.forEach(dispose);
+      return problems;
+    }
+    this.shown.forEach(dispose);
+    this.shown = built.map((shown) => ({ ...shown, top: this.topOf(shown) }));
+    for (const shown of this.shown) for (const mesh of meshesOf(shown)) this.shadows.addShadowCaster(mesh);
+    // Materials decide whether they read the shadow map when they compile, so they must look again now there are casters.
+    this.scene.markAllMaterialsAsDirty(1);
+    this.pose(this.poseName);
+    this.frame();
+    return problems;
+  }
+
+  /** The names of the poses the figures shown can take: their models' animations. */
+  poses(): readonly string[] {
+    return [...new Set(this.shown.flatMap((shown) => shown.entries.flatMap((entries) => entries.animationGroups.map((group) => group.name))))];
+  }
+
+  /** Every figure that has this pose takes it, looping. */
+  pose(name: string): void {
+    this.poseName = name;
+    for (const group of this.shown.flatMap((shown) => shown.entries.flatMap((entries) => entries.animationGroups))) {
+      if (group.name === name) group.start(true);
+      else group.stop();
+    }
+  }
+
+  /** Where each label goes on a canvas of this size, as the camera sees the figures now. */
+  labelSpots(width: number, height: number): readonly LabelSpot[] {
+    const transform = this.scene.getTransformMatrix();
+    const viewport = this.camera.viewport.toGlobal(width, height);
+    return this.shown.flatMap((shown) => {
+      if (!shown.label) return [];
+      const spot = Vector3.Project(shown.top, Matrix.Identity(), transform, viewport);
+      return [{ label: shown.label, x: spot.x, y: spot.y }];
+    });
+  }
+
+  render(): void {
+    this.scene.render();
+  }
+
+  dispose(): void {
+    this.generation += 1;
+    this.shown.forEach(dispose);
+    this.shown = [];
+    this.scene.dispose();
+  }
+
+  private async build(figure: Figure, problems: string[]): Promise<Shown | null> {
+    const body = await this.instantiate(figure.model, problems);
+    if (!body) return null;
+    const materials: Material[] = [];
+    for (const mesh of meshesOf({ entries: [body] })) {
+      const name = baseName(mesh.name);
+      mesh.setEnabled(!figure.show || figure.show.includes(name));
+      mesh.receiveShadows = true;
+      const tint = figure.tints?.[name];
+      if (tint && mesh.material) materials.push(mesh.material = tinted(mesh.material, tint));
+    }
+    const entries = [body];
+    for (const attachment of figure.attached ?? []) {
+      const bone = body.skeletons[0]?.bones.find((candidate) => candidate.name === attachment.bone)?.getTransformNode();
+      if (!bone) {
+        problems.push(`${figure.model} has no bone ${attachment.bone}`);
+        continue;
+      }
+      const part = await this.instantiate(attachment.model, problems);
+      const holder = part?.rootNodes[0] as TransformNode | undefined;
+      if (!part || !holder) continue;
+      // The part's root turns glTF's axes into the stage's; the bone already does that for the body.
+      holder.parent = bone;
+      holder.position = Vector3.Zero();
+      holder.rotationQuaternion = Quaternion.Identity();
+      holder.scaling = Vector3.One();
+      entries.push(part);
+    }
+    return { entries, materials, label: figure.label, top: Vector3.Zero() };
+  }
+
+  private async instantiate(url: string, problems: string[]): Promise<InstantiatedEntries | null> {
+    try {
+      return (await this.container(url)).instantiateModelsToScene((name) => name, false, { doNotInstantiate: true });
+    } catch (error) {
+      problems.push(`${url} couldn't be read: ${error instanceof Error ? error.message : String(error)}`);
+      return null;
+    }
+  }
+
+  /** Each model's file is read once; every figure that shows it gets its own copy. */
+  private container(url: string): Promise<AssetContainer> {
+    let container = this.containers.get(url);
+    if (!container) {
+      container = this.load(url).then((bytes) => LoadAssetContainerAsync(bytes, this.scene, { pluginExtension: ".glb" }));
+      container.catch(() => this.containers.delete(url));
+      this.containers.set(url, container);
+    }
+    return container;
+  }
+
+  private topOf(shown: Shown): Vector3 {
+    const root = shown.entries[0]?.rootNodes[0];
+    if (!root) return Vector3.Zero();
+    const { min, max } = root.getHierarchyBoundingVectors(true);
+    return new Vector3((min.x + max.x) / 2, max.y + LABEL_RISE, (min.z + max.z) / 2);
+  }
+
+  /** Points the camera at everything shown, far enough back to see all of it. */
+  private frame(): void {
+    const roots = this.shown.flatMap((shown) => shown.entries[0]?.rootNodes ?? []);
+    if (roots.length === 0) return;
+    const min = new Vector3(Infinity, Infinity, Infinity);
+    const max = new Vector3(-Infinity, -Infinity, -Infinity);
+    for (const root of roots) {
+      const bounds = root.getHierarchyBoundingVectors(true);
+      min.minimizeInPlace(bounds.min);
+      max.maximizeInPlace(bounds.max);
+    }
+    const size = max.subtract(min);
+    this.camera.target = min.add(max).scale(0.5);
+    const aspect = this.engine.getAspectRatio(this.camera) || 1;
+    const across = Math.max(size.y, size.x / aspect, size.z);
+    this.camera.radius = (across / 2 / Math.tan(this.camera.fov / 2)) * FRAMING_MARGIN;
+  }
+}
+
+/** Every mesh with something to draw, once each: parts held at bones are inside their body's root too. */
+function meshesOf(shown: { readonly entries: readonly InstantiatedEntries[] }): AbstractMesh[] {
+  return [...new Set(shown.entries.flatMap((entries) => entries.rootNodes.flatMap((root) => root.getChildMeshes(false))))].filter((mesh) => mesh.getTotalVertices() > 0);
+}
+
+/** A mesh's name as the model gave it: glTF splits a mesh of several materials into primitives. */
+function baseName(name: string): string {
+  return name.replace(/_primitive\d+$/, "");
+}
+
+function tinted(material: Material, hex: string): Material {
+  const copy = material.clone(`${material.name} ${hex}`) ?? material;
+  if (copy instanceof PBRMaterial) copy.albedoColor = Color3.FromHexString(hex);
+  return copy;
+}
+
+/** The parts first, then the body they hang from. */
+function dispose(shown: Shown): void {
+  for (const entries of [...shown.entries].reverse()) entries.dispose();
+  for (const material of shown.materials) material.dispose();
+}

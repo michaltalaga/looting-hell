@@ -1,0 +1,108 @@
+/**
+ * Tiny glTF models built in memory for the stage's tests, in the shape the pipeline's models have:
+ * a skinned figure with named meshes, a socket bone and named animations, and a part with no skeleton.
+ */
+
+interface Chunk {
+  readonly data: ArrayBuffer;
+  readonly target?: number;
+}
+
+const FLOAT = 5126;
+const UNSIGNED_BYTE = 5121;
+const ARRAY_BUFFER = 34962;
+
+/** One triangle, standing up, a little to one side or the other. */
+const triangle = (x: number, top: number) => new Float32Array([x, 0, 0, x + 0.2, 0, 0, x, top, 0]).buffer;
+
+/** A skinned figure: meshes "body" and "head", bones "hips" and "socket_hand_r", animations "idle" and "walk". */
+export function tinyFigure(): Uint8Array {
+  const chunks: Chunk[] = [
+    { data: triangle(-0.2, 1.5), target: ARRAY_BUFFER },
+    { data: triangle(0, 1.8), target: ARRAY_BUFFER },
+    { data: new Uint8Array(12).buffer, target: ARRAY_BUFFER },
+    { data: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]).buffer, target: ARRAY_BUFFER },
+    { data: new Float32Array([...identity(), ...identity(0, -1, 0)]).buffer },
+    { data: new Float32Array([0, 1]).buffer },
+    { data: new Float32Array([0, 0, 0, 1, 0, 0.38, 0, 0.92]).buffer },
+  ];
+  const vec3 = (view: number, max: number) => ({ bufferView: view, componentType: FLOAT, count: 3, type: "VEC3", min: [-0.2, 0, 0], max: [0.2, max, 0] });
+  const json = {
+    asset: { version: "2.0" },
+    scene: 0,
+    scenes: [{ nodes: [0, 1, 2] }],
+    nodes: [
+      { name: "body", mesh: 0, skin: 0 },
+      { name: "head", mesh: 1, skin: 0 },
+      { name: "hips", children: [3] },
+      { name: "socket_hand_r", translation: [0, 1, 0] },
+    ],
+    skins: [{ joints: [2, 3], inverseBindMatrices: 4, skeleton: 2 }],
+    meshes: [
+      { name: "body", primitives: [{ attributes: { POSITION: 0, JOINTS_0: 2, WEIGHTS_0: 3 }, material: 0 }] },
+      { name: "head", primitives: [{ attributes: { POSITION: 1, JOINTS_0: 2, WEIGHTS_0: 3 }, material: 0 }] },
+    ],
+    materials: [{ name: "skin", pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1] } }],
+    accessors: [
+      vec3(0, 1.5),
+      vec3(1, 1.8),
+      { bufferView: 2, componentType: UNSIGNED_BYTE, count: 3, type: "VEC4" },
+      { bufferView: 3, componentType: FLOAT, count: 3, type: "VEC4" },
+      { bufferView: 4, componentType: FLOAT, count: 2, type: "MAT4" },
+      { bufferView: 5, componentType: FLOAT, count: 2, type: "SCALAR", min: [0], max: [1] },
+      { bufferView: 6, componentType: FLOAT, count: 2, type: "VEC4" },
+    ],
+    animations: ["idle", "walk"].map((name) => ({ name, samplers: [{ input: 5, output: 6 }], channels: [{ sampler: 0, target: { node: 2, path: "rotation" } }] })),
+  };
+  return glb(json, chunks);
+}
+
+/** A part with no skeleton: one mesh, "blade". */
+export function tinyPart(): Uint8Array {
+  const json = {
+    asset: { version: "2.0" },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ name: "blade", mesh: 0 }],
+    meshes: [{ name: "blade", primitives: [{ attributes: { POSITION: 0 } }] }],
+    accessors: [{ bufferView: 0, componentType: FLOAT, count: 3, type: "VEC3", min: [0, 0, 0], max: [0.2, 0.8, 0] }],
+  };
+  return glb(json, [{ data: triangle(0, 0.8), target: ARRAY_BUFFER }]);
+}
+
+function identity(x = 0, y = 0, z = 0): number[] {
+  return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
+}
+
+/** A binary glTF: the JSON, with a buffer view for each chunk, and the chunks after it. */
+function glb(json: Record<string, unknown>, chunks: readonly Chunk[]): Uint8Array {
+  let offset = 0;
+  const bufferViews = chunks.map((chunk) => {
+    const view = { buffer: 0, byteOffset: offset, byteLength: chunk.data.byteLength, ...(chunk.target ? { target: chunk.target } : {}) };
+    offset += padded(chunk.data.byteLength);
+    return view;
+  });
+  const binary = new Uint8Array(offset);
+  bufferViews.forEach((view, index) => binary.set(new Uint8Array(chunks[index]!.data), view.byteOffset));
+  const text = new TextEncoder().encode(JSON.stringify({ ...json, bufferViews, buffers: [{ byteLength: offset }] }));
+  const jsonChunk = new Uint8Array(padded(text.length)).fill(0x20);
+  jsonChunk.set(text);
+  const total = 12 + 8 + jsonChunk.length + 8 + binary.length;
+  const out = new Uint8Array(total);
+  const header = new DataView(out.buffer);
+  header.setUint32(0, 0x46546c67, true);
+  header.setUint32(4, 2, true);
+  header.setUint32(8, total, true);
+  header.setUint32(12, jsonChunk.length, true);
+  header.setUint32(16, 0x4e4f534a, true);
+  out.set(jsonChunk, 20);
+  const binaryAt = 20 + jsonChunk.length;
+  header.setUint32(binaryAt, binary.length, true);
+  header.setUint32(binaryAt + 4, 0x004e4942, true);
+  out.set(binary, binaryAt + 8);
+  return out;
+}
+
+function padded(length: number): number {
+  return Math.ceil(length / 4) * 4;
+}

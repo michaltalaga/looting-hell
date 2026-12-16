@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 const ADMIN = resolve(dirname(fileURLToPath(import.meta.url)), "../../../admin");
 const EDITOR = join(ADMIN, "editor");
 const BLENDER = join(ADMIN, "blender");
+const STAGE = join(ADMIN, "stage");
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -32,6 +33,13 @@ describe("the content editor's architecture", () => {
     for (const specifier of imports(file)) {
       if (specifier.startsWith(".")) expect(isInside(resolve(dirname(file), specifier), BLENDER), `${relative(ADMIN, file)} imports ${specifier}`).toBe(true);
       else expect(specifier, `${relative(ADMIN, file)} imports ${specifier}`).toMatch(/^node:/);
+    }
+  });
+
+  it.each(sourceFiles(STAGE).map((file) => [relative(ADMIN, file), file]))("%s shows any game's models: it imports only Babylon and its own files", (_name, file) => {
+    for (const specifier of imports(file)) {
+      if (specifier.startsWith(".")) expect(isInside(resolve(dirname(file), specifier), STAGE), `${relative(ADMIN, file)} imports ${specifier}`).toBe(true);
+      else expect(specifier, `${relative(ADMIN, file)} imports ${specifier}`).toMatch(/^@babylonjs\//);
     }
   });
 

@@ -1,0 +1,97 @@
+import { NullEngine, PBRMaterial } from "@babylonjs/core";
+import type { TransformNode } from "@babylonjs/core";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { ModelLoader } from "../../../../admin/stage/figure.ts";
+import { ModelStage } from "../../../../admin/stage/modelStage.ts";
+import { tinyFigure, tinyPart } from "./tinyModels.ts";
+
+const FILES: Record<string, Uint8Array> = { "/figure.glb": tinyFigure(), "/part.glb": tinyPart(), "/broken.glb": new Uint8Array([1, 2, 3]) };
+
+let engine: NullEngine;
+let stage: ModelStage;
+let reads: string[];
+
+const loader: ModelLoader = (url) => {
+  reads.push(url);
+  const file = FILES[url];
+  return file ? Promise.resolve(file) : Promise.reject(new Error("no such file"));
+};
+
+beforeEach(() => {
+  engine = new NullEngine();
+  reads = [];
+  stage = new ModelStage(engine, loader);
+});
+
+afterEach(() => {
+  stage.dispose();
+  engine.dispose();
+});
+
+const enabledMeshes = () => stage.scene.meshes.filter((mesh) => mesh.isEnabled() && mesh.getTotalVertices() > 0 && mesh.name !== "ground").map((mesh) => mesh.name);
+const roots = () => stage.scene.rootNodes.filter((node) => node.name === "__root__") as TransformNode[];
+
+describe("the model stage", () => {
+  it("stands figures in a row, showing only the meshes asked for, in their colours", async () => {
+    expect(await stage.show([{ model: "/figure.glb", show: ["body"], tints: { body: "#ff0000" } }, { model: "/figure.glb" }])).toEqual([]);
+    expect(enabledMeshes().sort()).toEqual(["body", "body", "head"]);
+    const [left, right] = roots().map((root) => root.position.x);
+    expect(left).toBeLessThan(0);
+    expect(right).toBe(-left!);
+    const tinted = stage.scene.meshes.find((mesh) => mesh.name === "body" && mesh.material instanceof PBRMaterial && mesh.material.albedoColor.g === 0);
+    expect(tinted).toBeDefined();
+    expect(reads).toEqual(["/figure.glb"]);
+  });
+
+  it("hangs parts at the bones named, and says which bones a figure lacks", async () => {
+    const problems = await stage.show([{ model: "/figure.glb", attached: [{ model: "/part.glb", bone: "socket_hand_r" }, { model: "/part.glb", bone: "tail" }] }]);
+    expect(problems).toHaveLength(1);
+    const blade = stage.scene.meshes.find((mesh) => mesh.name === "blade");
+    let parent = blade?.parent;
+    while (parent && parent.name !== "socket_hand_r") parent = parent.parent;
+    expect(parent?.name).toBe("socket_hand_r");
+  });
+
+  it("shows a part on its own, framed by the camera", async () => {
+    await stage.show([{ model: "/part.glb" }]);
+    expect(enabledMeshes()).toEqual(["blade"]);
+    expect(stage.camera.radius).toBeGreaterThan(0);
+    expect(stage.camera.radius).toBeLessThan(10);
+  });
+
+  it("offers its figures' animations as poses, and plays the one chosen", async () => {
+    await stage.show([{ model: "/figure.glb" }]);
+    expect(stage.poses()).toEqual(["idle", "walk"]);
+    const playing = () => stage.scene.animationGroups.filter((group) => group.isPlaying).map((group) => group.name);
+    expect(playing()).toEqual(["idle"]);
+    stage.pose("walk");
+    expect(playing()).toEqual(["walk"]);
+    await stage.show([{ model: "/figure.glb" }]);
+    expect(playing()).toEqual(["walk"]);
+  });
+
+  it("puts each label over its figure's head", async () => {
+    await stage.show([{ model: "/figure.glb", label: "Left" }, { model: "/figure.glb" }, { model: "/figure.glb", label: "Right" }]);
+    stage.render();
+    const spots = stage.labelSpots(800, 600);
+    expect(spots.map((spot) => spot.label)).toEqual(["Left", "Right"]);
+    expect(spots[0]!.x).toBeLessThan(spots[1]!.x);
+  });
+
+  it("says which models couldn't be read, and shows the rest", async () => {
+    const problems = await stage.show([{ model: "/broken.glb" }, { model: "/missing.glb" }, { model: "/part.glb" }]);
+    expect(problems).toHaveLength(2);
+    expect(enabledMeshes()).toEqual(["blade"]);
+  });
+
+  it("replaces what it showed, and drops a show that was overtaken by a newer one", async () => {
+    await stage.show([{ model: "/figure.glb" }]);
+    const older = stage.show([{ model: "/figure.glb" }, { model: "/figure.glb" }]);
+    await stage.show([{ model: "/part.glb" }]);
+    await older;
+    expect(enabledMeshes()).toEqual(["blade"]);
+    await stage.show([]);
+    expect(enabledMeshes()).toEqual([]);
+    expect(stage.labelSpots(800, 600)).toEqual([]);
+  });
+});
