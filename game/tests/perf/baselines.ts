@@ -7,6 +7,8 @@ import type { Measurement } from "./measurement.ts";
 /** Where the baselines are committed. */
 export const BASELINES_FOLDER = join(dirname(fileURLToPath(import.meta.url)), "baselines");
 
+const fileOf = (name: string, folder: string): string => join(folder, `${name}.json`);
+
 async function read(file: string): Promise<Measurement | null> {
   try {
     return JSON.parse(await readFile(file, "utf8")) as Measurement;
@@ -37,12 +39,19 @@ export class MissingBaseline extends Error {
  * rewrites it, a run outside CI writes a missing one, and CI never writes one, so an uncommitted baseline fails there.
  */
 export async function baselineFor(name: string, measured: Measurement, update: FullConfig["updateSnapshots"], folder = BASELINES_FOLDER): Promise<Measurement> {
-  const file = join(folder, `${name}.json`);
+  const file = fileOf(name, folder);
   const saved = await read(file);
   if (update === "all" || update === "changed" || (saved === null && update === "missing")) {
     await write(file, measured);
     return measured;
   }
+  if (saved === null) throw new MissingBaseline(name);
+  return saved;
+}
+
+/** A scenario's committed baseline, which must exist. */
+export async function savedBaseline(name: string, folder = BASELINES_FOLDER): Promise<Measurement> {
+  const saved = await read(fileOf(name, folder));
   if (saved === null) throw new MissingBaseline(name);
   return saved;
 }

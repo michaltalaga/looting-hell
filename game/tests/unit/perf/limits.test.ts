@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkAgainstBaseline, checkAgainstBudget, describeChecks, type Metric } from "../../perf/limits.ts";
+import { checkAgainstBaseline, checkAgainstBudget, checkBatched, describeChecks, type Metric } from "../../perf/limits.ts";
 import type { Measurement } from "../../perf/measurement.ts";
 
 const BASELINE: Measurement = { drawCalls: 40, triangles: 100_000, frameCpuMs: 4, shaderPrograms: 10, bytesLoaded: 5_000_000, speedTestMs: 20 };
@@ -49,19 +49,35 @@ describe("checking against the baseline", () => {
 
 describe("checking against the budget", () => {
   it("checks only the costs the budget names", () => {
-    const checks = checkAgainstBudget(BASELINE, { frameCpuMs: 5 });
+    const checks = checkAgainstBudget(BASELINE, { frameCpuMs: 5 }, BASELINE);
     expect(checks.map((check) => check.metric)).toEqual(["frameCpuMs"]);
     expect(checks.every((check) => check.passed && check.limit === "budget")).toBe(true);
   });
 
   it("fails a cost over its hard limit, whatever the baseline allows", () => {
-    expect(checkAgainstBudget({ ...BASELINE, frameCpuMs: 17 }, { frameCpuMs: 16.7 })).toMatchObject([{ metric: "frameCpuMs", passed: false }]);
+    expect(checkAgainstBudget({ ...BASELINE, frameCpuMs: 17 }, { frameCpuMs: 16.7 }, BASELINE)).toMatchObject([{ metric: "frameCpuMs", passed: false }]);
+    expect(checkAgainstBudget({ ...BASELINE, drawCalls: 41 }, { drawCalls: 40 }, BASELINE)).toMatchObject([{ metric: "drawCalls", passed: false }]);
+  });
+
+  it("scales a time limit to the measuring machine's speed, and a count limit not at all", () => {
+    const slowerMachine = { ...BASELINE, speedTestMs: BASELINE.speedTestMs * 2, frameCpuMs: 20, drawCalls: 41 };
+    expect(checkAgainstBudget(slowerMachine, { frameCpuMs: 16.7, drawCalls: 40 }, BASELINE).map((check) => check.passed)).toEqual([true, false]);
   });
 });
 
 describe("describing the checks", () => {
   it("gives one line per check", () => {
-    const checks = [...checkAgainstBaseline(BASELINE, BASELINE), ...checkAgainstBudget(BASELINE, { drawCalls: 1 })];
+    const checks = [...checkAgainstBaseline(BASELINE, BASELINE), ...checkAgainstBudget(BASELINE, { drawCalls: 1 }, BASELINE)];
     expect(describeChecks(checks).split("\n")).toHaveLength(checks.length);
+  });
+});
+
+describe("checking that repeated things are drawn in batches", () => {
+  it("passes many things drawn with about as many draw calls as few", () => {
+    expect(checkBatched({ ...BASELINE, drawCalls: 42, triangles: 500_000 }, BASELINE)).toMatchObject({ metric: "drawCalls", passed: true, limit: "budget" });
+  });
+
+  it("fails many things that need clearly more draw calls than few", () => {
+    expect(checkBatched({ ...BASELINE, drawCalls: 120 }, BASELINE).passed).toBe(false);
   });
 });

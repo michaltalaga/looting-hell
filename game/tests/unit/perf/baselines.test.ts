@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { baselineFor, MissingBaseline } from "../../perf/baselines.ts";
+import { baselineFor, MissingBaseline, savedBaseline } from "../../perf/baselines.ts";
 import type { Measurement } from "../../perf/measurement.ts";
 
 const SAVED: Measurement = { drawCalls: 40, triangles: 100_000, frameCpuMs: 4, shaderPrograms: 10, bytesLoaded: 5_000_000, speedTestMs: 20 };
@@ -43,5 +43,15 @@ describe("the baseline a scenario is held to", () => {
 
   it("is refused where none was saved in CI, which never writes one", async () => {
     await expect(baselineFor("new", MEASURED, "none", folder)).rejects.toThrow(MissingBaseline);
+  });
+});
+
+describe("a saved baseline read on its own", () => {
+  it("is the committed one", async () => {
+    expect(await savedBaseline("battle", folder)).toEqual(SAVED);
+  });
+
+  it("is refused where none is committed", async () => {
+    await expect(savedBaseline("new", folder)).rejects.toThrow(MissingBaseline);
   });
 });
