@@ -25,6 +25,11 @@ describe("checking against the baseline", () => {
     expect(failed(checkAgainstBaseline({ ...BASELINE, drawCalls: 42, triangles: 105_000 }, BASELINE))).toEqual([]);
   });
 
+  it("lets shader programs vary by a few, as the engine may compile a material twice", () => {
+    expect(failed(checkAgainstBaseline({ ...BASELINE, shaderPrograms: 13 }, BASELINE))).toEqual([]);
+    expect(failed(checkAgainstBaseline({ ...BASELINE, shaderPrograms: 20 }, BASELINE))).toEqual(["shaderPrograms"]);
+  });
+
   it("fails a frame that takes clearly longer on the same machine", () => {
     expect(failed(checkAgainstBaseline({ ...BASELINE, frameCpuMs: 8 }, BASELINE))).toEqual(["frameCpuMs"]);
   });

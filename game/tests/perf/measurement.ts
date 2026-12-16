@@ -8,7 +8,7 @@ export interface Measurement {
   readonly triangles: number;
   /** JavaScript time of a typical frame, in ms, on the machine that measured it. */
   readonly frameCpuMs: number;
-  /** Shader programs the page linked: each costs time while the page loads. */
+  /** Shader programs the page linked while it loaded, each a cost of loading. */
   readonly shaderPrograms: number;
   /** Bytes of every file the page loaded, after unpacking. */
   readonly bytesLoaded: number;

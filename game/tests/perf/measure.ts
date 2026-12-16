@@ -24,11 +24,12 @@ export async function measure(page: Page, scenario: PerfScenario): Promise<Measu
   const speedTestBefore = await page.evaluate(speedTest);
   await page.addInitScript(installFrameProbe);
   await scenario.open(page);
+  // Counted once the page is ready: shaders compiled later, as a fight goes on, depend on how far it got.
+  const shaderPrograms = await page.evaluate(() => window.frameProbe?.shaderPrograms() ?? 0);
   await waitForFrames(page, WARM_UP_FRAMES);
   await page.evaluate(() => window.frameProbe?.restart());
   await waitForFrames(page, MEASURED_FRAMES);
   const frames = await page.evaluate(() => window.frameProbe?.frames().slice(0) ?? []);
-  const shaderPrograms = await page.evaluate(() => window.frameProbe?.shaderPrograms() ?? 0);
   const loaded = await page.evaluate(bytesLoaded);
   await page.goto("about:blank");
   const speedTestMs = Math.min(speedTestBefore, await page.evaluate(speedTest));
