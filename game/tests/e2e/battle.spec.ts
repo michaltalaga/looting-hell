@@ -8,11 +8,8 @@ const DRAWN = { timeout: 60_000 };
 const SCREENSHOT_TAKEN = { timeout: 60_000 };
 /** A battle of one against one, played in slow motion on the CPU, ends within this. */
 const WHOLE_BATTLE = { timeout: 120_000 };
-/**
- * The 3D drawing, which each machine's graphics draw a little differently, is hidden in screenshots:
- * they show the panels over an empty window.
- */
-const PANELS_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("hideBoard.css", import.meta.url)), ...SCREENSHOT_TAKEN };
+/** Screenshots show the layout only: the 3D board and the letters are hidden (see the style sheet). */
+const LAYOUT_ONLY = { stylePath: fileURLToPath(new URL("layoutOnly.css", import.meta.url)), ...SCREENSHOT_TAKEN };
 
 // Drawn on the CPU, the 3D board makes every test here slow.
 test.describe.configure({ timeout: 180_000 });
@@ -40,7 +37,7 @@ test("a link sets the skirmish up: board, warbands and fighters", async ({ page 
   await expect(side(page, "south").getByRole("button", { name: "Landsknecht company" })).toHaveAttribute("aria-pressed", "true");
   await expect(count(page, "south")).toHaveText("5 of 5 standing");
   await expect(count(page, "north")).toHaveText("4 of 4 standing");
-  await expect(page).toHaveScreenshot("set-up.png", PANELS_ONLY);
+  await expect(page).toHaveScreenshot("set-up.png", LAYOUT_ONLY);
 });
 
 test("set a fighter of each warband down and fight: the computer fights back until one side wins", async ({ page }) => {
@@ -88,5 +85,5 @@ test("another board or another warband for a side can be chosen at any time", as
   await side(page, "south").getByRole("button", { name: "Computer" }).click();
   await expect(page.getByTestId("hint")).toContainText("computer");
   await ready(page);
-  await expect(page).toHaveScreenshot("another-board.png", PANELS_ONLY);
+  await expect(page).toHaveScreenshot("another-board.png", LAYOUT_ONLY);
 });
