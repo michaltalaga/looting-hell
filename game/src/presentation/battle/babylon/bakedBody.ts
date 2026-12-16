@@ -1,0 +1,151 @@
+import { BakedVertexAnimationManager, Color3, Constants, Matrix, PBRMaterial, RawTexture, StandardMaterial, Texture, TransformNode } from "@babylonjs/core";
+import type { AssetContainer, Mesh, Scene, Skeleton } from "@babylonjs/core";
+
+/** Rows of the animation texture per second of animation. */
+export const BAKE_FPS = 30;
+/** Frames per second of glTF animations in Babylon. */
+const GLTF_FPS = 60;
+/** Meshes whose colour never changes from fighter to fighter. */
+export const UNTINTED = new Set(["eyes"]);
+
+/** Where a clip's frames are in the animation texture: its first and last row. */
+export interface ClipRows {
+  readonly start: number;
+  readonly end: number;
+}
+
+/** One mesh shared by many fighters, each a thin instance with its own data. */
+export interface SharedMesh {
+  readonly mesh: Mesh;
+  /** Where the mesh sits in its model; it keeps glTF's mirror, which instances can't carry. */
+  readonly world: Matrix;
+  readonly worldInverse: Matrix;
+}
+
+export interface BodyPart extends SharedMesh {
+  readonly name: string;
+  readonly manager: BakedVertexAnimationManager;
+  /** Its baked bone matrices, `floatsPerRow` floats a row, as its animation texture holds them; parts placed alike share them. */
+  readonly rows: Float32Array;
+}
+
+/** A body's model with every clip baked into a texture per mesh: the graphics card plays it back. */
+export interface BakedBody {
+  readonly url: string;
+  readonly parts: readonly BodyPart[];
+  readonly clips: ReadonlyMap<string, ClipRows>;
+  /** Each socket bone's place in the model, row by row. */
+  readonly sockets: ReadonlyMap<string, Float32Array>;
+  readonly boneCount: number;
+  /** Floats in one row of a part's baked bone matrices: a matrix per bone and one more. */
+  readonly floatsPerRow: number;
+  /** The skeleton the parts were baked from, for effects that need its bones. */
+  readonly skeleton: Skeleton;
+}
+
+/** A mesh's name as the model gave it: glTF splits a mesh of several materials into primitives. */
+export function partName(mesh: { readonly name: string }): string {
+  return mesh.name.replace(/^.*? /, "").split("_primitive")[0]?.split(".")[0] ?? mesh.name;
+}
+
+export function sharedMesh(mesh: Mesh): SharedMesh {
+  const world = mesh.computeWorldMatrix(true).clone();
+  return { mesh, world, worldInverse: Matrix.Invert(world) };
+}
+
+/**
+ * Plays the clips asked for of a body's model, frame by frame, recording the bone matrices and each
+ * socket's place. Meshes that sit alike in the model share one recording and one texture.
+ */
+export function bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>): BakedBody {
+  const copy = container.instantiateModelsToScene((name) => `baked ${name}`, true, { doNotInstantiate: true });
+  const root = copy.rootNodes[0] as TransformNode;
+  const skeleton = copy.skeletons[0];
+  if (!skeleton) throw new Error(`${url} has no skeleton`);
+  const meshes = root.getChildMeshes(false).filter((mesh) => mesh.getTotalVertices() > 0) as Mesh[];
+  const nodes = [root, ...root.getDescendants(false)].filter((node): node is TransformNode => node instanceof TransformNode);
+  for (const node of nodes) node.computeWorldMatrix(true);
+  // Each mesh's recording comes from the first mesh placed as it is: bone matrices depend only on that.
+  const sourceOf = meshes.map((mesh, index) => meshes.findIndex((other, at) => at <= index && other.getWorldMatrix().equalsWithEpsilon(mesh.getWorldMatrix())));
+  const sources = [...new Set(sourceOf)];
+  const socketNodes = new Map(skeleton.bones.filter((bone) => bone.name.startsWith("socket_")).map((bone) => [bone.name, bone.getTransformNode() as TransformNode]));
+  const groups = copy.animationGroups.filter((group) => wanted.has(clipName(group.name)));
+  const clips = new Map<string, ClipRows>();
+  let rowCount = 0;
+  for (const group of groups) {
+    const rows = Math.floor(((group.to - group.from) / GLTF_FPS) * BAKE_FPS) + 1;
+    clips.set(clipName(group.name), { start: rowCount, end: rowCount + rows - 1 });
+    rowCount += rows;
+  }
+  for (const group of copy.animationGroups) group.stop();
+  rowCount = Math.max(rowCount, 1);
+  const floatsPerRow = (skeleton.bones.length + 1) * 16;
+  const boneData = new Map(sources.map((source) => [source, new Float32Array(floatsPerRow * rowCount)]));
+  const sockets = new Map([...socketNodes.keys()].map((name) => [name, new Float32Array(16 * rowCount)]));
+  const record = (row: number) => {
+    for (const node of nodes) node.computeWorldMatrix(true);
+    skeleton.prepare(true);
+    for (const [source, data] of boneData) data.set(skeleton.getTransformMatrices(meshes[source] as Mesh), row * floatsPerRow);
+    for (const [name, node] of socketNodes) node.getWorldMatrix().copyToArray(sockets.get(name) as Float32Array, row * 16);
+  };
+  if (groups.length === 0) record(0);
+  for (const group of groups) {
+    const rows = clips.get(clipName(group.name)) as ClipRows;
+    group.start(false);
+    group.pause();
+    for (let row = rows.start; row <= rows.end; row += 1) {
+      group.goToFrame(Math.min(group.from + ((row - rows.start) * GLTF_FPS) / BAKE_FPS, group.to));
+      record(row);
+    }
+    group.stop();
+  }
+  for (const group of copy.animationGroups) group.dispose();
+  const managers = new Map(sources.map((source) => {
+    const manager = new BakedVertexAnimationManager(scene);
+    manager.texture = RawTexture.CreateRGBATexture(boneData.get(source) as Float32Array, floatsPerRow / 4, rowCount, scene, false, false, Texture.NEAREST_NEAREST, Constants.TEXTURETYPE_FLOAT);
+    return [source, manager];
+  }));
+  const parts = meshes.map((mesh, index): BodyPart => {
+    const source = sourceOf[index] as number;
+    const manager = managers.get(source) as BakedVertexAnimationManager;
+    mesh.bakedVertexAnimationManager = manager;
+    mesh.isVisible = false;
+    mesh.alwaysSelectAsActiveMesh = true;
+    mesh.receiveShadows = true;
+    mesh.isPickable = false;
+    const name = partName(mesh);
+    // Each fighter's colour multiplies the material's, so tinted meshes start from white.
+    if (!UNTINTED.has(name)) whiten(mesh);
+    return { ...sharedMesh(mesh), name, manager, rows: boneData.get(source) as Float32Array };
+  });
+  return { url, parts, clips, sockets, boneCount: skeleton.bones.length, floatsPerRow, skeleton };
+}
+
+/** A clip's name without the prefix its copy was given. */
+function clipName(groupName: string): string {
+  return groupName.replace(/^baked /, "");
+}
+
+function whiten(mesh: Mesh): void {
+  const material = mesh.material;
+  if (material instanceof PBRMaterial) material.albedoColor = Color3.White();
+  if (material instanceof StandardMaterial) material.diffuseColor = Color3.White();
+}
+
+/** The row of the animation texture the shader shows at this time, worked out as the shader does. */
+export function shownRow(time: number, clip: ClipRows, offset: number): number {
+  const total = clip.end - clip.start + 1;
+  const loops = (time * BAKE_FPS) / total;
+  const correction = loops < 1 || total === 1 ? 0 : 1;
+  const count = total - correction;
+  const frame = ((((loops - Math.floor(loops)) * count + offset) % count) + count) % count;
+  return Math.floor(frame) + clip.start + correction;
+}
+
+/** The offset that makes a clip show its first row at this time. */
+export function offsetToStart(time: number, clip: ClipRows): number {
+  const total = clip.end - clip.start + 1;
+  const loops = (time * BAKE_FPS) / total;
+  const count = total - (loops < 1 || total === 1 ? 0 : 1);
+  return -(loops - Math.floor(loops)) * count;
+}

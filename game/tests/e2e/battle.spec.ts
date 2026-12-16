@@ -1,0 +1,90 @@
+import { fileURLToPath } from "node:url";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
+
+/** How long the board and its fighters may take to show: drawn on the CPU, as in CI, a board takes seconds. */
+const DRAWN = { timeout: 60_000 };
+/** A battle of one against one, played in slow motion on the CPU, ends within this. */
+const WHOLE_BATTLE = { timeout: 120_000 };
+/**
+ * The 3D drawing, which each machine's graphics draw a little differently, is hidden in screenshots:
+ * they show the panels over an empty window.
+ */
+const PANELS_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("hideBoard.css", import.meta.url)) };
+
+// Drawn on the CPU, the 3D board makes every test here slow.
+test.describe.configure({ timeout: 180_000 });
+
+const ready = (page: Page) => expect(page.locator(".skirmish")).toHaveAttribute("data-state", "ready", DRAWN);
+const side = (page: Page, id: string) => page.locator(`[data-side="${id}"]`);
+const count = (page: Page, id: string) => page.getByTestId(`${id}-count`);
+
+test("the camp's top bar leads to the skirmish, which draws its board", async ({ page }) => {
+  await page.goto("/?seed=7");
+  await page.getByRole("link", { name: "Skirmish" }).click();
+  // Cloudflare serves battle.html at /battle.
+  await expect(page).toHaveURL(/\/battle/);
+  await ready(page);
+  await expect(page.locator(".terrain-choice.chosen")).toHaveCount(1);
+  await expect(count(page, "south")).toHaveText("No fighters yet");
+  await page.getByRole("link", { name: /Back to camp/ }).click();
+  await expect(page.getByTestId("camp-screen")).toBeVisible();
+});
+
+test("a link sets the skirmish up: board, warbands and fighters", async ({ page }) => {
+  await page.goto("/battle.html?seed=1&terrain=street&south=landsknechts&north=mad-megs-mob&fighters=9");
+  await ready(page);
+  await expect(page.getByRole("button", { name: "Street with houses" })).toHaveAttribute("aria-pressed", "true");
+  await expect(side(page, "south").getByRole("button", { name: "Landsknecht company" })).toHaveAttribute("aria-pressed", "true");
+  await expect(count(page, "south")).toHaveText("5 of 5 standing");
+  await expect(count(page, "north")).toHaveText("4 of 4 standing");
+  await expect(page).toHaveScreenshot("set-up.png", PANELS_ONLY);
+});
+
+test("set a fighter of each warband down and fight: the computer fights back until one side wins", async ({ page }) => {
+  await page.goto("/battle.html?seed=5&terrain=open-field");
+  await ready(page);
+  await side(page, "south").locator(".recruit-card").first().click();
+  await side(page, "north").locator(".recruit-card").first().click();
+  await expect(count(page, "south")).toHaveText("1 of 1 standing");
+  await expect(count(page, "north")).toHaveText("1 of 1 standing");
+  const mine = side(page, "south").locator(".fighter-chip");
+  await mine.click();
+  await expect(mine).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("fighter-tag")).toHaveCount(1);
+  // Clicking an enemy while a fighter of yours is chosen sends it to attack.
+  await side(page, "north").locator(".fighter-chip").click();
+  await page.getByRole("button", { name: "Fight" }).click();
+  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  await expect(mine).toContainText(/Walking|Fighting/, DRAWN);
+  await expect(page.getByTestId("banner")).toContainText("wins", WHOLE_BATTLE);
+  await expect(page.locator(".fighter-chip.activity-down")).toHaveCount(1);
+});
+
+test("a click on the board sends the chosen fighters there, and Escape lets them go", async ({ page }) => {
+  await page.goto("/battle.html?seed=5&terrain=open-field&fighters=2");
+  await ready(page);
+  await side(page, "south").getByRole("button", { name: "Choose all" }).click();
+  await expect(page.getByTestId("fighter-tag")).toHaveCount(1);
+  const board = page.getByTestId("battlefield");
+  const box = (await board.boundingBox())!;
+  await board.click({ position: { x: box.width / 2, y: box.height / 2 } });
+  await page.getByRole("button", { name: "Fight" }).click();
+  await expect(side(page, "south").locator(".fighter-chip")).toContainText("Walking", DRAWN);
+  await board.press("Escape");
+  await expect(page.getByTestId("fighter-tag")).toHaveCount(0);
+});
+
+test("another board or another warband for a side can be chosen at any time", async ({ page }) => {
+  await page.goto("/battle.html?seed=2&terrain=street&fighters=4");
+  await ready(page);
+  await page.getByRole("button", { name: "Cave" }).click();
+  await expect(page.getByRole("button", { name: "Cave" })).toHaveAttribute("aria-pressed", "true");
+  await expect(count(page, "south")).toHaveText("2 of 2 standing");
+  await side(page, "north").getByRole("button", { name: "Mad Meg's mob" }).click();
+  await expect(count(page, "north")).toHaveText("No fighters yet");
+  await side(page, "south").getByRole("button", { name: "Computer" }).click();
+  await expect(page.getByTestId("hint")).toContainText("computer");
+  await ready(page);
+  await expect(page).toHaveScreenshot("another-board.png", PANELS_ONLY);
+});

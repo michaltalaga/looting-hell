@@ -1,0 +1,209 @@
+import { ArcRotateCamera, DirectionalLight, HemisphericLight, Material, Matrix, Scene, ShadowGenerator, Vector3 } from "@babylonjs/core";
+import type { AbstractEngine } from "@babylonjs/core";
+import type { Board } from "../../../domain/battle/board";
+import type { BattleFighter, BattleFighterId, BattleState } from "../../../domain/battle/battleState";
+import { isStanding } from "../../../domain/battle/battleState";
+import type { Point } from "../../../domain/battle/point";
+import type { PropDefinition } from "../../../domain/model/battlefield";
+import type { FighterFigure } from "../fighterFigure";
+import type { ModelUrl } from "../modelCatalogue";
+import { BoardView } from "./boardView";
+import { FighterCrowd } from "./fighterCrowd";
+import { Markers } from "./markers";
+import { ModelLibrary } from "./modelLibrary";
+import type { ReadModel } from "./modelLibrary";
+import { applyMood } from "./mood";
+import { SurfaceMaterials } from "./surfaceMaterials";
+
+const SHADOW_MAP_SIZE = 2048;
+/** The camera's angle from straight overhead at the start, in radians, and how low and high it may go. */
+const CAMERA_TILT = 0.8;
+const LOWEST_TILT = 0.25;
+const HIGHEST_TILT = 1.35;
+/** How far back the camera starts, in board lengths (far enough to see both sides' set-up strips), and how close and far it may go, in metres. */
+const CAMERA_DISTANCE = 1.15;
+const NEAREST = 5;
+const FARTHEST_SHARE = 1.6;
+/** How far from a fighter's feet a click may land and still pick it, in pixels, measured at its chest. */
+const PICK_RADIUS = 30;
+const CHEST_HEIGHT = 1;
+const HEAD_HEIGHT = 2;
+
+/** Makes the engine that draws on the canvas: WebGL in the browser, a stand-in in tests. */
+export type EngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
+
+/** What a click on the board landed on. */
+export type Picked = { readonly fighterId: BattleFighterId } | { readonly ground: Point } | null;
+
+/** What the stage draws each frame. */
+export interface StageFrame {
+  readonly state: BattleState;
+  readonly chosen: ReadonlySet<BattleFighterId>;
+  readonly props: readonly PropDefinition[];
+  readonly sideIndex: (sideId: string) => number;
+  readonly figureOf: (fighter: BattleFighter) => FighterFigure | null;
+}
+
+/** Where a fighter's head is on the screen, in pixels from the canvas's top left. */
+export interface ScreenSpot {
+  readonly fighterId: BattleFighterId;
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * The 3D battlefield: the board in its mood, the fighters, their markers, a camera that turns, pans
+ * and zooms, and finding what a click landed on.
+ */
+export class BattleStage {
+  readonly scene: Scene;
+  readonly camera: ArcRotateCamera;
+  readonly crowd: FighterCrowd;
+  private readonly sky: HemisphericLight;
+  private readonly moon: DirectionalLight;
+  private readonly shadows: ShadowGenerator;
+  private readonly boardView: BoardView;
+  private readonly markers: Markers;
+  private shownBoard: Board | null = null;
+  private boardShown: Promise<void> = Promise.resolve();
+  private boardPending = false;
+  private casterCount = -1;
+
+  constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl) {
+    this.scene = new Scene(engine);
+    this.scene.skipPointerMovePicking = true;
+    // Looking north up the board from its south edge.
+    this.camera = new ArcRotateCamera("camera", -Math.PI / 2, CAMERA_TILT, 30, Vector3.Zero(), this.scene);
+    this.camera.lowerBetaLimit = LOWEST_TILT;
+    this.camera.upperBetaLimit = HIGHEST_TILT;
+    this.camera.lowerRadiusLimit = NEAREST;
+    this.camera.wheelDeltaPercentage = 0.01;
+    this.camera.panningSensibility = 60;
+    this.camera.mapPanning = true;
+    this.camera.minZ = 0.3;
+    this.camera.inputs.removeByType("ArcRotateCameraKeyboardMoveInput");
+    this.sky = new HemisphericLight("sky", new Vector3(0, 1, 0), this.scene);
+    this.moon = new DirectionalLight("moon", new Vector3(-0.35, -1, 0.6).normalize(), this.scene);
+    this.moon.position = new Vector3(0, 30, 0);
+    this.shadows = new ShadowGenerator(SHADOW_MAP_SIZE, this.moon);
+    this.shadows.usePercentageCloserFiltering = true;
+    const library = new ModelLibrary(this.scene, read);
+    this.boardView = new BoardView(this.scene, new SurfaceMaterials(this.scene), library, modelUrl);
+    this.crowd = new FighterCrowd(this.scene, library);
+    this.markers = new Markers(this.scene);
+  }
+
+  /** Resolves once the board last asked for is drawn. */
+  get ready(): Promise<void> {
+    return this.boardShown;
+  }
+
+  /** Whether the board and every fighter's models are drawn, with nothing still loading. */
+  get isReady(): boolean {
+    return this.shownBoard !== null && !this.boardPending && !this.crowd.loading;
+  }
+
+  draw(frame: StageFrame): void {
+    if (frame.state.board !== this.shownBoard) this.showBoard(frame.state.board, frame.props);
+    this.crowd.draw(frame.state.fighters, frame.figureOf, frame.state.clock);
+    this.markers.draw(frame.state.fighters, frame.chosen, frame.sideIndex);
+    this.keepCameraOnBoard();
+    this.castShadows();
+  }
+
+  /** The fighter a click at these canvas pixels landed on, or else the spot on the board, or nothing. */
+  pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked {
+    let nearest: { id: BattleFighterId; distance: number } | null = null;
+    for (const fighter of fighters.filter(isStanding)) {
+      const spot = this.project(fighter.at, CHEST_HEIGHT, width, height);
+      const distance = Math.hypot(spot.x - x, spot.y - y);
+      if (distance <= PICK_RADIUS && (!nearest || distance < nearest.distance)) nearest = { id: fighter.id, distance };
+    }
+    if (nearest) return { fighterId: nearest.id };
+    const ground = this.groundAt(x, y, width, height);
+    const board = this.shownBoard;
+    if (!ground || !board || ground.x < 0 || ground.z < 0 || ground.x > board.width || ground.z > board.depth) return null;
+    return { ground };
+  }
+
+  /** Where these fighters' heads are on a canvas of this size. */
+  screenSpots(fighters: readonly BattleFighter[], width: number, height: number): ScreenSpot[] {
+    return fighters.map((fighter) => ({ fighterId: fighter.id, ...this.project(fighter.at, HEAD_HEIGHT, width, height) }));
+  }
+
+  /** Moves the camera's aim across the board, in metres to its right and forward as the camera looks. */
+  pan(right: number, forward: number): void {
+    const facing = this.camera.alpha + Math.PI;
+    const target = this.camera.target;
+    this.aimAt(target.x + Math.cos(facing) * forward + Math.sin(facing) * right, target.z + Math.sin(facing) * forward - Math.cos(facing) * right);
+  }
+
+  render(): void {
+    this.scene.render();
+  }
+
+  dispose(): void {
+    this.boardView.dispose();
+    this.crowd.dispose();
+    this.markers.dispose();
+    this.scene.dispose();
+  }
+
+  private showBoard(board: Board, props: readonly PropDefinition[]): void {
+    this.shownBoard = board;
+    applyMood(this.scene, this.sky, this.moon, board.mood);
+    const longest = Math.max(board.width, board.depth);
+    this.camera.alpha = -Math.PI / 2;
+    this.camera.beta = CAMERA_TILT;
+    this.aimAt(board.width / 2, board.depth / 2);
+    this.camera.radius = longest * CAMERA_DISTANCE;
+    this.camera.upperRadiusLimit = longest * FARTHEST_SHARE;
+    this.camera.maxZ = longest * 6;
+    this.boardPending = true;
+    this.boardShown = this.boardView.show(board, props).then((drawn) => {
+      if (!drawn) return;
+      this.boardPending = false;
+      this.casterCount = -1;
+    });
+  }
+
+  private castShadows(): void {
+    const casters = [...this.boardView.casters, ...this.crowd.casters];
+    if (casters.length === this.casterCount) return;
+    this.casterCount = casters.length;
+    const map = this.shadows.getShadowMap();
+    if (map) map.renderList = casters;
+    // Materials decide whether they read the shadow map when they compile, so they must look again now the casters changed.
+    this.scene.markAllMaterialsAsDirty(Material.LightDirtyFlag);
+  }
+
+  private keepCameraOnBoard(): void {
+    const board = this.shownBoard;
+    if (!board) return;
+    const target = this.camera.target;
+    const x = Math.min(board.width, Math.max(0, target.x));
+    const z = Math.min(board.depth, Math.max(0, target.z));
+    if (x !== target.x || z !== target.z || target.y !== 0) this.aimAt(x, z);
+  }
+
+  /** Aims the camera at a spot on the ground, keeping its angles and distance. */
+  private aimAt(x: number, z: number): void {
+    this.camera.setTarget(new Vector3(x, 0, z), false, false, true);
+  }
+
+  private project(at: Point, height: number, width: number, canvasHeight: number): { x: number; y: number } {
+    const spot = Vector3.Project(new Vector3(at.x, height, at.z), Matrix.Identity(), this.scene.getTransformMatrix(), this.camera.viewport.toGlobal(width, canvasHeight));
+    return { x: spot.x, y: spot.y };
+  }
+
+  private groundAt(x: number, y: number, width: number, height: number): Point | null {
+    const view = this.camera.getViewMatrix();
+    const projection = this.camera.getProjectionMatrix();
+    const near = Vector3.Unproject(new Vector3(x, y, 0), width, height, Matrix.Identity(), view, projection);
+    const far = Vector3.Unproject(new Vector3(x, y, 1), width, height, Matrix.Identity(), view, projection);
+    const direction = far.subtract(near);
+    if (direction.y >= 0) return null;
+    const along = -near.y / direction.y;
+    return { x: near.x + direction.x * along, z: near.z + direction.z * along };
+  }
+}

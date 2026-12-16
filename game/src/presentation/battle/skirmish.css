@@ -1,0 +1,301 @@
+/* The skirmish screen: the battlefield fills the window; panels float over it like a game's HUD. */
+.skirmish {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #050404;
+  user-select: none;
+}
+.skirmish-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: none;
+}
+.skirmish-tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.fighter-tag {
+  position: absolute;
+  transform: translate(-50%, -120%);
+  padding: 1px 8px;
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  background: rgba(18, 14, 11, 0.85);
+  color: var(--text);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.skirmish-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px;
+  background: linear-gradient(rgba(18, 14, 11, 0.95), rgba(18, 14, 11, 0.7));
+  border-bottom: 1px solid var(--line-strong);
+}
+.back-link {
+  color: var(--muted);
+  text-decoration: none;
+}
+.back-link:hover {
+  color: var(--text);
+}
+.skirmish-title {
+  font-family: var(--display);
+  font-size: 1.5rem;
+  color: var(--gold);
+}
+.terrain-choices {
+  display: flex;
+  gap: 6px;
+}
+.terrain-choice,
+.segment,
+.plain-button {
+  padding: 5px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--body);
+  font: inherit;
+  cursor: pointer;
+}
+.terrain-choice:hover,
+.segment:hover,
+.plain-button:hover {
+  border-color: var(--gold);
+  color: var(--text);
+}
+.terrain-choice.chosen,
+.segment.chosen {
+  border-color: var(--gold);
+  background: var(--gold-tag);
+  color: var(--gold-tag-text);
+}
+.fight-button {
+  min-width: 120px;
+  padding: 8px 22px;
+  border: 1px solid var(--ember);
+  border-radius: 4px;
+  background: linear-gradient(#7a2c18, #4a170c);
+  color: #ffe2c8;
+  font-family: var(--display);
+  font-size: 1.25rem;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(217, 103, 58, 0.45);
+}
+.fight-button.running {
+  background: var(--card);
+  box-shadow: none;
+  color: var(--ember-text);
+}
+
+.side-slot {
+  position: absolute;
+  top: 62px;
+  bottom: 48px;
+  width: 272px;
+  overflow-y: auto;
+}
+.side-slot.first {
+  left: 10px;
+}
+.side-slot.second {
+  right: 10px;
+}
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-top: 3px solid var(--side);
+  border-radius: 6px;
+  background: rgba(23, 18, 14, 0.88);
+}
+.side-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.side-crest {
+  width: 26px;
+  height: 30px;
+  background: var(--side);
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+}
+.side-title {
+  font-family: var(--display);
+  font-size: 1.3rem;
+  color: var(--text);
+}
+.side-warband {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.segmented {
+  display: flex;
+  gap: 4px;
+}
+.segmented .segment {
+  flex: 1;
+  padding: 3px 6px;
+  font-size: 0.9rem;
+}
+.panel-heading {
+  margin: 4px 0 0;
+  font-family: var(--display);
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--gold);
+}
+.side-count {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.recruit-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.recruit-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.recruit-card:hover {
+  border-color: var(--side);
+}
+.recruit-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.1;
+}
+.recruit-stats {
+  display: flex;
+  gap: 3px;
+}
+.stat-pip {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: var(--box);
+  color: var(--body);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+.stat-letter {
+  margin-right: 1px;
+  color: var(--muted);
+}
+.fighter-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.fighter-chip {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 8px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--side);
+  border-radius: 4px;
+  background: var(--card-dim);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fighter-chip.chosen {
+  border-color: var(--gold);
+  background: var(--gold-tag);
+}
+.fighter-chip.activity-down {
+  opacity: 0.5;
+}
+.chip-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.chip-doing {
+  min-width: 52px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.chip-wounds {
+  color: var(--ember-soft);
+  font-size: 0.8rem;
+  text-align: right;
+}
+.chip-wounds .lost {
+  color: var(--line-strong);
+}
+.chip-doing {
+  text-align: right;
+}
+.activity-striking .chip-doing {
+  color: var(--ember-text);
+}
+.side-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.skirmish-hint-slot {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+}
+.skirmish-hint {
+  padding: 6px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  background: rgba(18, 14, 11, 0.85);
+  color: var(--body);
+  white-space: nowrap;
+}
+.skirmish-hint.notice {
+  border-color: var(--ember);
+  color: var(--ember-soft);
+}
+.skirmish-banner-slot {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.skirmish-banner {
+  padding: 14px 34px;
+  border: 1px solid var(--gold);
+  border-radius: 6px;
+  background: rgba(18, 14, 11, 0.9);
+  color: var(--gold);
+  font-family: var(--display);
+  font-size: 1.8rem;
+  white-space: nowrap;
+}
+.skirmish-banner.hidden {
+  display: none;
+}

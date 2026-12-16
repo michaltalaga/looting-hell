@@ -176,6 +176,18 @@ h3.fell {
 .step-arrow {
   color: #6b5b48;
 }
+.skirmish-link {
+  padding: 4px 12px;
+  border: 1px solid var(--ember);
+  border-radius: 4px;
+  color: var(--ember-text);
+  font-family: var(--display);
+  text-decoration: none;
+}
+.skirmish-link:hover {
+  background: var(--card);
+  color: var(--text);
+}
 .funds {
   display: flex;
   align-items: center;

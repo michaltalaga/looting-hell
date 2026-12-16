@@ -1,0 +1,21 @@
+# Skirmish: the 3D test bed
+
+Status: built 16 December 2026, as a first playable preview. Companion to [battle-extension-points.md](battle-extension-points.md).
+
+The skirmish screen (reached from the camp's top bar) is where fighters and boards are tried in 3D before the real battle exists: pick a board, set fighters of two warbands down as the content editor defines them, and let them fight.
+
+## What is deliberately left open
+
+Michal hasn't decided whether battles run in real time or in turns, nor whether they are fought on hexes, squares or freely. So nothing outside a provider assumes either:
+
+- **How a battle moves on** is a `BattleFlow`: it says which sides may give orders now and what happens as time passes, as an ordered list of steps (walk, strike, declare a winner). Real time is the only flow so far; turns or activations would be another flow, not a change to the commands or the screen.
+- **The space** is a `BattleSpace` (distance, where a fighter may stand, the way from one place to another). Free movement on a fine grid is the only one so far; a square or hex grid would be another provider. The numbers of a fight are a `BattleRules` provider, placeholders until the rules are settled.
+- **Who commands a side** is a `SideController`, asked for its orders the same way every time: the player through the screen, or the computer. A second player across the network is one more controller (as in Underworlds Online 2).
+
+## Boards from terrain types
+
+A terrain type (content, edited in the editor) names a layout, which plans the board's shape and where the sides set up, and for each prop a count and a placement (scatter, rows, edges, clusters). Both are providers registered in the composition root. The board the generator makes carries its own geometric twin (obstacles with their footprint, height and cover), which the rules read; the 3D view only draws it, from the pipeline's models where they exist and simple stand-ins where they don't.
+
+## Drawing
+
+Fighters are drawn as the performance budget asks: every body part and held part is one instanced mesh for all fighters, with only the clips a battle plays baked into a texture per body, so the graphics card animates them.
