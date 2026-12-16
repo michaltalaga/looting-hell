@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { ADMIN_CONTENT_ROOT, ADMIN_PORT, ADMIN_URL } from "./tests/e2e/admin/adminContent.ts";
+import { ADMIN_CONTENT_ROOT, ADMIN_PORT, ADMIN_URL, FAKE_BLENDER } from "./tests/e2e/admin/adminContent.ts";
 
 /** Where `wrangler dev` serves the app for the tests. */
 const PORT = 8788;
@@ -28,8 +28,9 @@ export default defineConfig({
       use: {
         ...devices["Desktop Chrome"],
         viewport: { width: 1280, height: 800 },
-        // A Chromium of the machine's own, where Playwright's isn't installed (a Claude cloud session).
-        launchOptions: { executablePath: process.env["CHROMIUM_PATH"] || undefined },
+        // A Chromium of the machine's own, where Playwright's isn't installed (a Claude cloud session), and
+        // WebGL drawn on the CPU, as CI and a cloud session have no graphics card, for the editor's 3D views.
+        launchOptions: { executablePath: process.env["CHROMIUM_PATH"] || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
       },
     },
   ],
@@ -42,11 +43,11 @@ export default defineConfig({
       reuseExistingServer: !ON_CI,
       timeout: SERVER_START_TIMEOUT_MS,
     },
-    // The content editor, as `npm run admin` runs it, on a copy of the content.
+    // The content editor, as `npm run admin` runs it, on a copy of the content, with Blender's stand-in.
     {
       command: `node tests/e2e/admin/resetContent.ts && npx vite --config admin/vite.config.ts --host 127.0.0.1 --port ${ADMIN_PORT} --strictPort`,
       url: ADMIN_URL,
-      env: { ADMIN_CONTENT_ROOT },
+      env: { ADMIN_CONTENT_ROOT, ADMIN_BLENDER_COMMAND: FAKE_BLENDER },
       reuseExistingServer: !ON_CI,
       timeout: SERVER_START_TIMEOUT_MS,
     },

@@ -1,9 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures.ts";
-import { ADMIN_URL, resetContent, savedContent } from "./adminContent.ts";
+import { ADMIN_URL, madeFrom, resetContent, savedContent } from "./adminContent.ts";
 
 interface SavedWarband {
-  readonly recruits: readonly { readonly id: string; readonly cost: number; readonly stats: Readonly<Record<string, number>>; readonly equipment: readonly string[] }[];
+  readonly recruits: readonly { readonly id: string; readonly cost: number; readonly stats: Readonly<Record<string, number>>; readonly equipment: readonly string[]; readonly look: Readonly<Record<string, unknown>> }[];
 }
 
 test.use({ baseURL: ADMIN_URL });
@@ -23,6 +23,13 @@ test.beforeEach(async () => {
 });
 
 const unsaved = (page: Page) => page.getByTestId("unsaved");
+const stage = (page: Page) => page.locator(".stage");
+/** How long a 3D view may take to show its models: drawn on the CPU, as in CI, a warband takes seconds. */
+const DRAWN = { timeout: 30_000 };
+/** Whether the record's model is made and up to date, as the bar over its fields says. */
+const modelState = (page: Page) => page.locator(".made-state");
+/** The 3D view's drawing, which each machine's graphics draw a little differently, is left out of screenshots. */
+const withoutStage = (page: Page) => ({ ...TEXT_PAGE, mask: [stage(page)] });
 const warband = async (file: string) => (await savedContent(`warbands/${file}.json`)) as SavedWarband;
 const recruit = async (file: string, id: string) => (await warband(file)).recruits.find((type) => type.id === id);
 
@@ -68,7 +75,7 @@ test("a new fighter type, with its gear, is added to a warband and saved", async
   await pikeman.getByLabel("Cost").fill("30");
   await pikeman.getByLabel("Fight").fill("3");
   await pikeman.getByLabel("Add to Equipment").selectOption({ label: "Halberd" });
-  await expect(pikeman.getByText("Halberd")).toBeVisible();
+  await expect(pikeman.locator(".chip", { hasText: "Halberd" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Landsknecht company" })).toHaveClass(/unsaved-dot/);
   await page.keyboard.press("Control+s");
   await expect(unsaved(page)).toHaveText("All saved");
@@ -82,7 +89,8 @@ test("a warband's page shows each fighter type with its stats, gear and abilitie
   await page.goto("/#record/warbands/mad-megs-mob");
   await expect(page.getByRole("heading", { name: "Mad Meg's mob", level: 2 })).toBeVisible();
   await expect(page.locator(".item")).toHaveCount(6 + 6);
-  await expect(page).toHaveScreenshot("warband-page.png", TEXT_PAGE);
+  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+  await expect(page).toHaveScreenshot("warband-page.png", withoutStage(page));
 });
 
 test("the game's own check stops a save that would break the game", async ({ page }) => {
@@ -95,7 +103,8 @@ test("the game's own check stops a save that would break the game", async ({ pag
   expect(await recruit("landsknechts", "captain")).toBeDefined();
   // The pointer, left over an input, would show its spin buttons, which each browser version draws its own way.
   await page.mouse.move(0, 0);
-  await expect(page).toHaveScreenshot("problems.png", TEXT_PAGE);
+  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+  await expect(page).toHaveScreenshot("problems.png", withoutStage(page));
 });
 
 test("new equipment is added, named, and saved to the equipment file", async ({ page }) => {
@@ -107,4 +116,60 @@ test("new equipment is added, named, and saved to the equipment file", async ({ 
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
   expect(await savedContent("equipment.json")).toContainEqual({ id: "pike", name: "Pike", abilities: [{ id: "pike-wall" }] });
+});
+
+test("a warband's fighter types stand side by side in 3D, each named, as their looks make them", async ({ page }) => {
+  await page.goto("/#record/warbands/landsknechts");
+  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+  await expect(stage(page)).toHaveAttribute("data-figures", "6", DRAWN);
+  await expect(page.locator(".stage-labels span")).toHaveCount(6);
+  await expect(page.locator(".stage-labels span").first()).toHaveText("Captain");
+  await expect(page.getByTestId("panel-notes")).toBeHidden();
+});
+
+test("a fighter type's look is changed, drawn again and saved", async ({ page }) => {
+  await page.goto("/#record/warbands/landsknechts");
+  await expect(stage(page)).toHaveAttribute("data-figures", "6", DRAWN);
+  const captain = page.locator('[data-item="captain"]');
+  await captain.getByRole("combobox", { name: "Hat", exact: true }).selectOption({ label: "Felt cap" });
+  await captain.getByLabel("Has Skirt").check();
+  await captain.getByRole("combobox", { name: "Body", exact: true }).selectOption("");
+  await expect(page.getByTestId("panel-notes")).toContainText("Captain");
+  await expect(stage(page)).toHaveAttribute("data-figures", "5", DRAWN);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(unsaved(page)).toHaveText("All saved");
+  expect((await recruit("landsknechts", "captain"))?.look).toMatchObject({ body: "", hat: "felt-cap", clothes: { skirt: expect.any(String) } });
+});
+
+test("a part's model is generated again when its shape changes", async ({ page }) => {
+  await page.goto("/#record/parts/halberd");
+  await expect(modelState(page)).toHaveAttribute("data-state", "current");
+  await expect(stage(page)).toHaveAttribute("data-figures", "1", DRAWN);
+  await page.getByLabel("Shape").selectOption({ label: "Scythe" });
+  await expect(modelState(page)).toHaveAttribute("data-state", "outdated");
+  await page.getByRole("button", { name: "Generate 3D model" }).click();
+  await expect(modelState(page)).toHaveAttribute("data-state", "current", DRAWN);
+  await expect(page.getByTestId("made-line")).toHaveText("Made.");
+  expect((await madeFrom("parts"))["halberd"]).toEqual({ shape: "scythe" });
+  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+});
+
+test("a new body is added, its model generated, and it is saved", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Name of the new body").fill("Giant");
+  await page.getByRole("button", { name: "Add the new body" }).click();
+  await expect(page.getByRole("heading", { name: "Giant", level: 2 })).toBeVisible();
+  await expect(modelState(page)).toHaveAttribute("data-state", "none");
+  await expect(page.getByTestId("panel-notes")).toBeVisible();
+  await page.getByLabel("Height", { exact: true }).fill("90");
+  await page.getByRole("button", { name: "Generate 3D model" }).click();
+  await expect(modelState(page)).toHaveAttribute("data-state", "current", DRAWN);
+  await expect(stage(page)).toHaveAttribute("data-figures", "1", DRAWN);
+  await expect(page.getByTestId("panel-notes")).toBeHidden();
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("body-page.png", withoutStage(page));
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(unsaved(page)).toHaveText("All saved");
+  expect(await savedContent("bodies/giant.json")).toMatchObject({ id: "giant", height: 90 });
+  expect((await madeFrom("bodies"))["giant"]).toMatchObject({ name: "giant", macros: { height: 0.9 } });
 });
