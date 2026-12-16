@@ -28,8 +28,11 @@ const stage = (page: Page) => page.locator(".stage");
 const DRAWN = { timeout: 30_000 };
 /** Whether the record's model is made and up to date, as the bar over its fields says. */
 const modelState = (page: Page) => page.locator(".made-state");
-/** The 3D view's drawing, which each machine's graphics draw a little differently, is left out of screenshots. */
-const withoutStage = (page: Page) => ({ ...TEXT_PAGE, mask: [stage(page)] });
+/**
+ * The 3D view's drawing, which each machine's graphics draw a little differently, is left out of
+ * screenshots. Its figures keep moving, drawn on the CPU, so a screenshot of its page takes seconds.
+ */
+const withoutStage = (page: Page) => ({ ...TEXT_PAGE, ...DRAWN, mask: [stage(page)] });
 const warband = async (file: string) => (await savedContent(`warbands/${file}.json`)) as SavedWarband;
 const recruit = async (file: string, id: string) => (await warband(file)).recruits.find((type) => type.id === id);
 
