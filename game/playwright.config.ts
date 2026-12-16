@@ -8,10 +8,19 @@ const BASE_URL = `http://127.0.0.1:${PORT}`;
 const SERVER_START_TIMEOUT_MS = 120_000;
 /** Pixels a screenshot may differ by: absorbs anti-aliasing between browser builds, never a moved or changed element. */
 const MAX_DIFF_PIXELS = 100;
+/** How long one performance scenario may take: loading, warming up and timing frames drawn on the CPU. */
+const PERF_TEST_TIMEOUT_MS = 300_000;
 const ON_CI = Boolean(process.env["CI"]);
+/** Browser options both projects share. */
+const CHROMIUM = {
+  ...devices["Desktop Chrome"],
+  viewport: { width: 1280, height: 800 },
+  // A Chromium of the machine's own, where Playwright's isn't installed (a Claude cloud session), and
+  // WebGL drawn on the CPU, as CI and a cloud session have no graphics card, for the 3D views.
+  launchOptions: { executablePath: process.env["CHROMIUM_PATH"] || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+};
 
 export default defineConfig({
-  testDir: "tests/e2e",
   fullyParallel: true,
   reporter: "list",
   // Outside CI, a missing screenshot baseline is written (look at it before committing it). CI never
@@ -23,16 +32,10 @@ export default defineConfig({
     trace: "off",
   },
   projects: [
-    {
-      name: "chromium",
-      use: {
-        ...devices["Desktop Chrome"],
-        viewport: { width: 1280, height: 800 },
-        // A Chromium of the machine's own, where Playwright's isn't installed (a Claude cloud session), and
-        // WebGL drawn on the CPU, as CI and a cloud session have no graphics card, for the editor's 3D views.
-        launchOptions: { executablePath: process.env["CHROMIUM_PATH"] || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
-      },
-    },
+    { name: "chromium", testDir: "tests/e2e", use: CHROMIUM },
+    // The performance check (docs/engineering/performance.md): after every other test and one page at a
+    // time, so nothing else runs on the machine while it times frames.
+    { name: "perf", testDir: "tests/perf", use: CHROMIUM, dependencies: ["chromium"], workers: 1, timeout: PERF_TEST_TIMEOUT_MS },
   ],
   webServer: [
     // The app as Cloudflare runs it: wrangler builds it (if wrangler.jsonc has a build command) and serves

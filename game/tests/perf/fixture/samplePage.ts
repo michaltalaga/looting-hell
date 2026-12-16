@@ -1,0 +1,50 @@
+import type { Page } from "@playwright/test";
+import type { PerfScenario } from "../scenario.ts";
+
+/** What the sample page draws and does in every frame, so the probe's counts can be checked against it. */
+export const SAMPLE = {
+  /** drawArrays of plain triangles. */
+  plainTriangles: 3,
+  /** drawArraysInstanced of a two-triangle strip. */
+  instances: 50,
+  trianglesPerInstance: 2,
+  /** JavaScript time the page spends in each frame, at least. */
+  busyMs: 3,
+  /** A file the page loads besides itself. */
+  payloadBytes: 20_000,
+} as const;
+
+const PATH = "/perf-sample/";
+const PAYLOAD = `${PATH}payload.bin`;
+
+const HTML = `<!doctype html>
+<html><body data-state="loading"><canvas width="64" height="64"></canvas><script>
+const gl = document.querySelector("canvas").getContext("webgl2");
+const shader = (type, source) => { const s = gl.createShader(type); gl.shaderSource(s, source); gl.compileShader(s); return s; };
+const program = gl.createProgram();
+gl.attachShader(program, shader(gl.VERTEX_SHADER, "#version 300 es\\nvoid main() { gl_Position = vec4(float(gl_VertexID % 2), float(gl_VertexID / 2), float(gl_InstanceID) * 0.0, 1.0); }"));
+gl.attachShader(program, shader(gl.FRAGMENT_SHADER, "#version 300 es\\nprecision mediump float; out vec4 color; void main() { color = vec4(1.0); }"));
+gl.linkProgram(program);
+gl.useProgram(program);
+const frame = () => {
+  const start = performance.now();
+  while (performance.now() - start < ${SAMPLE.busyMs}) {}
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.drawArrays(gl.TRIANGLES, 0, ${SAMPLE.plainTriangles * 3});
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, ${SAMPLE.trianglesPerInstance + 2}, ${SAMPLE.instances});
+  requestAnimationFrame(frame);
+};
+requestAnimationFrame(frame);
+fetch("${PAYLOAD}").then((response) => response.arrayBuffer()).then(() => { document.body.dataset.state = "ready"; });
+</script></body></html>`;
+
+/** A bare WebGL page, served by the test itself, that draws a known amount: the probe's own test. */
+export const samplePage: PerfScenario = {
+  name: "sample-page",
+  async open(page: Page) {
+    await page.route(`**${PATH}`, (route) => route.fulfill({ contentType: "text/html", body: HTML }));
+    await page.route(`**${PAYLOAD}`, (route) => route.fulfill({ contentType: "application/octet-stream", body: Buffer.alloc(SAMPLE.payloadBytes) }));
+    await page.goto(PATH);
+    await page.locator('body[data-state="ready"]').waitFor();
+  },
+};

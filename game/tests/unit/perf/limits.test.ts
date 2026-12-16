@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { checkAgainstBaseline, checkAgainstBudget, describeChecks, type Metric } from "../../perf/limits.ts";
+import type { Measurement } from "../../perf/measurement.ts";
+
+const BASELINE: Measurement = { drawCalls: 40, triangles: 100_000, frameCpuMs: 4, shaderPrograms: 10, bytesLoaded: 5_000_000, speedTestMs: 20 };
+
+const failed = (checks: ReturnType<typeof checkAgainstBaseline>): Metric[] => checks.filter((check) => !check.passed).map((check) => check.metric);
+
+describe("checking against the baseline", () => {
+  it("passes a page that costs what its baseline did", () => {
+    expect(failed(checkAgainstBaseline(BASELINE, BASELINE))).toEqual([]);
+  });
+
+  it("passes a page that costs less", () => {
+    const cheaper = { ...BASELINE, drawCalls: 20, triangles: 50_000, frameCpuMs: 1, shaderPrograms: 5, bytesLoaded: 1 };
+    expect(failed(checkAgainstBaseline(cheaper, BASELINE))).toEqual([]);
+  });
+
+  it("fails each count that rose clearly, and only those", () => {
+    const heavier = { ...BASELINE, drawCalls: 60, bytesLoaded: 9_000_000 };
+    expect(failed(checkAgainstBaseline(heavier, BASELINE))).toEqual(["drawCalls", "bytesLoaded"]);
+  });
+
+  it("lets counts rise a little, as a small change may add a mesh", () => {
+    expect(failed(checkAgainstBaseline({ ...BASELINE, drawCalls: 42, triangles: 105_000 }, BASELINE))).toEqual([]);
+  });
+
+  it("fails a frame that takes clearly longer on the same machine", () => {
+    expect(failed(checkAgainstBaseline({ ...BASELINE, frameCpuMs: 8 }, BASELINE))).toEqual(["frameCpuMs"]);
+  });
+
+  it("ignores a rise in frame time too small to tell from noise", () => {
+    const tiny = { ...BASELINE, frameCpuMs: 0.2 };
+    expect(failed(checkAgainstBaseline({ ...tiny, frameCpuMs: 0.6 }, tiny))).toEqual([]);
+  });
+
+  it("scales the baseline's frame time to the measuring machine's speed", () => {
+    const slowerMachine = { ...BASELINE, speedTestMs: BASELINE.speedTestMs * 2 };
+    expect(failed(checkAgainstBaseline({ ...slowerMachine, frameCpuMs: 8 }, BASELINE))).toEqual([]);
+    expect(failed(checkAgainstBaseline({ ...slowerMachine, frameCpuMs: 16 }, BASELINE))).toEqual(["frameCpuMs"]);
+  });
+
+  it("never holds the page to the speed test itself", () => {
+    const checks = checkAgainstBaseline(BASELINE, BASELINE);
+    expect(checks.map((check) => check.metric)).not.toContain("speedTestMs");
+    expect(checks.every((check) => check.limit === "baseline")).toBe(true);
+  });
+});
+
+describe("checking against the budget", () => {
+  it("checks only the costs the budget names", () => {
+    const checks = checkAgainstBudget(BASELINE, { frameCpuMs: 5 });
+    expect(checks.map((check) => check.metric)).toEqual(["frameCpuMs"]);
+    expect(checks.every((check) => check.passed && check.limit === "budget")).toBe(true);
+  });
+
+  it("fails a cost over its hard limit, whatever the baseline allows", () => {
+    expect(checkAgainstBudget({ ...BASELINE, frameCpuMs: 17 }, { frameCpuMs: 16.7 })).toMatchObject([{ metric: "frameCpuMs", passed: false }]);
+  });
+});
+
+describe("describing the checks", () => {
+  it("gives one line per check", () => {
+    const checks = [...checkAgainstBaseline(BASELINE, BASELINE), ...checkAgainstBudget(BASELINE, { drawCalls: 1 })];
+    expect(describeChecks(checks).split("\n")).toHaveLength(checks.length);
+  });
+});

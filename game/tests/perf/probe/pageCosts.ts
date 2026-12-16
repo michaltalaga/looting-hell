@@ -1,0 +1,35 @@
+/**
+ * Runs in the page: times a fixed piece of JavaScript, a game's kind of work (4×4 matrix products), so a frame's
+ * time measured on one machine can be compared with a baseline measured on another. Returns the median run's ms.
+ * Playwright sends this function to the page as text, so everything it uses is declared inside it.
+ */
+export function speedTest(): number {
+  const PRODUCTS_PER_RUN = 200_000;
+  const RUNS = 7;
+  const SIZE = 4;
+  const a = new Float32Array(SIZE * SIZE).map((_, i) => i * 0.01);
+  const b = new Float32Array(SIZE * SIZE).map((_, i) => 1 - i * 0.01);
+  const out = new Float32Array(SIZE * SIZE);
+  const multiply = () => {
+    for (let row = 0; row < SIZE; row++)
+      for (let column = 0; column < SIZE; column++) {
+        let sum = 0;
+        for (let k = 0; k < SIZE; k++) sum += (a[row * SIZE + k] ?? 0) * (b[k * SIZE + column] ?? 0);
+        out[row * SIZE + column] = sum;
+      }
+  };
+  const run = () => {
+    const start = performance.now();
+    for (let i = 0; i < PRODUCTS_PER_RUN; i++) multiply();
+    return performance.now() - start;
+  };
+  run(); // warms up the compiler
+  const times = Array.from({ length: RUNS }, run).sort((x, y) => x - y);
+  return times[Math.floor(RUNS / 2)] ?? 0;
+}
+
+/** Runs in the page: the bytes of every file it has loaded, the page itself included, as they are after unpacking. */
+export function bytesLoaded(): number {
+  const entries = [...performance.getEntriesByType("navigation"), ...performance.getEntriesByType("resource")] as PerformanceResourceTiming[];
+  return entries.reduce((sum, entry) => sum + entry.decodedBodySize, 0);
+}
