@@ -7,6 +7,7 @@ const ADMIN = resolve(dirname(fileURLToPath(import.meta.url)), "../../../admin")
 const EDITOR = join(ADMIN, "editor");
 const BLENDER = join(ADMIN, "blender");
 const STAGE = join(ADMIN, "stage");
+const AI = join(ADMIN, "ai");
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -21,6 +22,10 @@ function imports(file: string): string[] {
   return [...text.matchAll(/(?:import|export)[^"']*?from\s+["']([^"']+)["']|import\s+["']([^"']+)["']/g)].map((match) => match[1] ?? match[2] ?? "");
 }
 
+function dynamicImports(file: string): string[] {
+  return [...readFileSync(file, "utf8").matchAll(/import\(\s*["']([^"']+)["']\s*\)/g)].map((match) => match[1] ?? "");
+}
+
 const isInside = (path: string, folder: string) => !relative(folder, path).startsWith("..");
 const editorFiles = sourceFiles(EDITOR);
 
@@ -33,6 +38,13 @@ describe("the content editor's architecture", () => {
     for (const specifier of imports(file)) {
       if (specifier.startsWith(".")) expect(isInside(resolve(dirname(file), specifier), BLENDER), `${relative(ADMIN, file)} imports ${specifier}`).toBe(true);
       else expect(specifier, `${relative(ADMIN, file)} imports ${specifier}`).toMatch(/^node:/);
+    }
+  });
+
+  it.each(sourceFiles(AI).map((file) => [relative(ADMIN, file), file]))("%s runs AI jobs for any game: it imports only Node's modules, the tAIverns client and its own files", (_name, file) => {
+    for (const specifier of [...imports(file), ...dynamicImports(file)]) {
+      if (specifier.startsWith(".")) expect(isInside(resolve(dirname(file), specifier), AI), `${relative(ADMIN, file)} imports ${specifier}`).toBe(true);
+      else expect(specifier, `${relative(ADMIN, file)} imports ${specifier}`).toMatch(/^(node:|@taiverns\/client$)/);
     }
   });
 
