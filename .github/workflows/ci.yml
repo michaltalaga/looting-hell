@@ -17,6 +17,6 @@ permissions:
 
 jobs:
   check:
-    uses: michaltalaga/project-template/.github/workflows/check.yml@main
+    uses: michaltalaga/project-template/.github/workflows/check.yml@claude/project-thread-82z5jg
     with:
       app-dir: game
