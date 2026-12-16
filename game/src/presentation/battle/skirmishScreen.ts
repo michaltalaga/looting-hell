@@ -173,8 +173,11 @@ export class SkirmishScreen implements SkirmishView {
       const fighter = chosen[index] as BattleFighter;
       let tag = this.tags.children[index] as HTMLElement | undefined;
       if (!tag) tag = this.tags.appendChild(el("span", { className: "fighter-tag", attrs: { "data-testid": "fighter-tag" } }));
-      const text = `${fighter.name} ${"●".repeat(fighter.woundsLeft)}${"○".repeat(fighter.wounds - fighter.woundsLeft)}`;
-      if (tag.textContent !== text) tag.textContent = text;
+      const shown = `${fighter.name} ${fighter.woundsLeft}/${fighter.wounds}`;
+      if (tag.dataset["shown"] !== shown) {
+        tag.dataset["shown"] = shown;
+        tag.replaceChildren(`${fighter.name} `, woundDots(fighter.woundsLeft, fighter.wounds));
+      }
       tag.dataset["fighter"] = fighter.id;
       tag.style.left = `${spot.x}px`;
       tag.style.top = `${spot.y}px`;
@@ -233,7 +236,7 @@ export class SkirmishScreen implements SkirmishView {
       "button",
       { className: `fighter-chip activity-${fighter.activity}${fighter.chosen ? " chosen" : ""}`, attrs: { type: "button", title: fighter.kind, "data-fighter": fighter.id, "aria-pressed": String(fighter.chosen) } },
       el("span", { className: "chip-name" }, fighter.name),
-      el("span", { className: "chip-wounds", attrs: { "aria-label": `${fighter.woundsLeft} of ${fighter.wounds} wounds` } }, "●".repeat(fighter.woundsLeft), el("span", { className: "lost" }, "○".repeat(fighter.wounds - fighter.woundsLeft))),
+      woundDots(fighter.woundsLeft, fighter.wounds, "chip-wounds"),
       el("span", { className: "chip-doing" }, fighter.doing),
     );
     chip.addEventListener("click", (event) => this.emit({ ...fighter.intent, add: event.shiftKey } as SkirmishIntent));
@@ -247,4 +250,10 @@ export class SkirmishScreen implements SkirmishView {
   private button(label: string, intent: SkirmishIntent, className: string): HTMLElement {
     return el("button", { className, attrs: { type: "button" }, onClick: () => this.emit(intent) }, label);
   }
+}
+
+/** A fighter's wounds as dots, full for those left and hollow for those lost: drawn shapes, so no font can change them. */
+function woundDots(left: number, total: number, className = "wound-dots"): HTMLElement {
+  const dots = Array.from({ length: total }, (_, index) => el("span", { className: index < left ? "wound-dot" : "wound-dot lost" }));
+  return el("span", { className, attrs: { role: "img", "aria-label": `${left} of ${total} wounds` } }, ...dots);
 }

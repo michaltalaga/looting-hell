@@ -250,6 +250,20 @@
 .chip-wounds .lost {
   color: var(--line-strong);
 }
+.wound-dot {
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-left: 0.2em;
+  border-radius: 50%;
+  background: currentColor;
+  vertical-align: 0.05em;
+}
+.wound-dot.lost {
+  box-sizing: border-box;
+  border: 1px solid currentColor;
+  background: none;
+}
 .chip-doing {
   text-align: right;
 }
