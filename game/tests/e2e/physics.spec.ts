@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 
@@ -9,9 +10,11 @@ const LOADED = { timeout: 60_000 };
 const RESTED = { timeout: 150_000 };
 /**
  * The 3D view and the measured costs differ every run, so screenshots show only the panel, without
- * the costs, and with the 3D view hidden behind its rounded corners.
+ * the costs and with the 3D view behind its rounded corners hidden. CI's Chromium draws the game's
+ * fonts a little apart from a cloud session's, as much as a moved line of text, so the screenshot
+ * hides the letters too and holds the panel's layout; the tests check its words.
  */
-const TEXT_PAGE = { threshold: 0.6, style: ".bench-canvas { visibility: hidden; }" };
+const LAYOUT_ONLY = { stylePath: fileURLToPath(new URL("./blastPanelLayout.css", import.meta.url)) };
 /** A screenshot waits for two frames alike, and a frame of the 3D view drawn on the CPU takes a while. */
 const DRAWN = { timeout: 60_000 };
 /**
@@ -42,7 +45,10 @@ async function expectAllAtRest(page: Page): Promise<void> {
 
 test("a bomb throws the fighters around it and tears the nearest apart, and their remains come to rest", async ({ page }) => {
   await openBench(page);
-  await expect(page.locator(".bench-hud")).toHaveScreenshot("blast-test-panel.png", { ...TEXT_PAGE, ...DRAWN, mask: [page.locator(".bench-gauges dd")] });
+  await expect(page.getByRole("heading", { name: "Blast test" })).toBeVisible();
+  await expect(page.locator(".bench-tally-label")).toHaveText(["Standing", "Thrown", "Pieces", "Fallen"]);
+  await expect(page.locator(".bench-gauges dt")).toHaveText(["Physics", "Physics, worst", "Poses", "Frame", "Bodies moving"]);
+  await expect(page.locator(".bench-hud")).toHaveScreenshot("blast-test-panel.png", { ...LAYOUT_ONLY, ...DRAWN, mask: [page.locator(".bench-gauges dd")] });
   await page.getByRole("button", { name: "Drop a bomb" }).click();
   await expect(reading(page, "standing")).not.toHaveText(String(CROWD));
   await expect.poll(async () => (await count(page, "flyingRagdolls")) + (await count(page, "flyingPieces")) + (await count(page, "lying"))).toBeGreaterThan(0);
