@@ -1,0 +1,95 @@
+{
+  "kinds": [
+    {
+      "id": "scene",
+      "label": "Scenes"
+    },
+    {
+      "id": "character",
+      "label": "Characters"
+    }
+  ],
+  "pictures": [
+    {
+      "file": "bruegel-dulle-griet.jpg",
+      "title": "Dulle Griet (Mad Meg)",
+      "artist": "Pieter Bruegel the Elder",
+      "made": "c. 1562",
+      "kind": "scene",
+      "source": "https://commons.wikimedia.org/wiki/File:Dulle_Griet,_by_Pieter_Brueghel_(I).jpg",
+      "licence": "Public domain"
+    },
+    {
+      "file": "bruegel-triumph-of-death.jpg",
+      "title": "The Triumph of Death",
+      "artist": "Pieter Bruegel the Elder",
+      "made": "c. 1562",
+      "kind": "scene",
+      "source": "https://commons.wikimedia.org/wiki/File:The_Triumph_of_Death_by_Pieter_Bruegel_the_Elder.jpg",
+      "licence": "Public domain"
+    },
+    {
+      "file": "bruegel-fall-of-the-rebel-angels.jpg",
+      "title": "The Fall of the Rebel Angels",
+      "artist": "Pieter Bruegel the Elder",
+      "made": "1562",
+      "kind": "scene",
+      "source": "https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_The_Fall_of_the_Rebel_Angels_-_Google_Art_ProjectFXD.jpg",
+      "licence": "Public domain"
+    },
+    {
+      "file": "bruegel-big-fish-eat-little-fish.jpg",
+      "title": "Big Fish Eat Little Fish (drawing)",
+      "artist": "Pieter Bruegel the Elder",
+      "made": "1556",
+      "kind": "scene",
+      "source": "https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_Big_Fish_Eat_Little_Fish,_1556_-_Google_Art_Project.jpg",
+      "licence": "Public domain"
+    },
+    {
+      "file": "bruegel-sloth.jpg",
+      "title": "Sloth, from the Seven Deadly Sins (drawing)",
+      "artist": "Pieter Bruegel the Elder",
+      "made": "1557",
+      "kind": "scene",
+      "source": "https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_Desidia_(Sloth),_1557_-_Google_Art_Project.jpg",
+      "licence": "Public domain"
+    },
+    {
+      "file": "bruegel-anger.jpg",
+      "title": "Anger, from the Seven Deadly Sins",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "1558",
+      "kind": "scene",
+      "source": "https://commons.wikimedia.org/wiki/File:Pieter_van_der_Heyden,_Vrede,_1558,_KKSgb9781-1,_Statens_Museum_for_Kunst.jpg",
+      "licence": "Public domain"
+    },
+    {
+      "file": "bruegel-pride.jpg",
+      "title": "Pride, from the Seven Deadly Sins",
+      "artist": "Pieter van der Heyden, after Pieter Bruegel the Elder",
+      "made": "1558",
+      "kind": "scene",
+      "source": "https://commons.wikimedia.org/wiki/File:Pieter_van_der_Heyden,_Hovmod,_1558,_KKSgb9781-3,_Statens_Museum_for_Kunst.jpg",
+      "licence": "Public domain"
+    },
+    {
+      "file": "bosch-garden-of-earthly-delights-hell.jpg",
+      "title": "The Garden of Earthly Delights: Hell",
+      "artist": "Hieronymus Bosch",
+      "made": "c. 1490–1500",
+      "kind": "scene",
+      "source": "https://commons.wikimedia.org/wiki/File:Hieronymus_Bosch_-_The_Garden_of_Earthly_Delights_-_Hell.jpg",
+      "licence": "Public domain"
+    },
+    {
+      "file": "bruegel-dulle-griet-mad-meg.jpg",
+      "title": "Dulle Griet (detail): Mad Meg",
+      "artist": "Pieter Bruegel the Elder",
+      "made": "c. 1562",
+      "kind": "character",
+      "source": "https://commons.wikimedia.org/wiki/File:Pieter_Bruegel_the_Elder_-_Dulle_Griet_(detail)_-_WGA03402.jpg",
+      "licence": "Public domain"
+    }
+  ]
+}
