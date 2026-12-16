@@ -29,3 +29,9 @@ const skirmish = composeSkirmish({ view: screen, random: new SeededRandom(seed),
 screen.connect(skirmish);
 skirmish.start();
 skirmish.setUp(skirmishSetupFrom(window.location.search));
+
+// Dev tools, only where Vite serves the game for development (npm run dev): never built into the game.
+if (import.meta.env.DEV) {
+  const [{ DevPanel }, { showInspector }] = await Promise.all([import("./presentation/battle/dev/devPanel"), import("./presentation/battle/babylon/inspector")]);
+  new DevPanel(root, screen, skirmish, () => showInspector(screen.stage.scene));
+}

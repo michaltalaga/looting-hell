@@ -19,3 +19,7 @@ A terrain type (content, edited in the editor) names a layout, which plans the b
 ## Drawing
 
 Fighters are drawn as the performance budget asks: every body part and held part is one instanced mesh for all fighters, with only the clips a battle plays baked into a texture per body, so the graphics card animates them.
+
+## Dev mode
+
+To try a concept before it becomes content or code, `npm run dev` adds a Dev button (or the ` key) to the skirmish: put any fighter or prop down where the board is clicked, take props away, change a fighter's stats, the light, the camera and the battle's speed, and open Babylon's inspector. It exists only in the development server, never in a build, and changes nothing that is saved. The inspector is downloaded when asked for rather than installed, because its npm package would add hundreds of megabytes to every install.
