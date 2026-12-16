@@ -388,4 +388,42 @@ describe("the battle stage", () => {
     expect(stage.camera.target.x).toBe(20);
     stage.dispose();
   });
+
+  it("changes its light, field of view and view when asked, and goes back to the starting view", async () => {
+    const stage = await readyStage();
+    const start = { alpha: stage.camera.alpha, beta: stage.camera.beta, radius: stage.camera.radius };
+    const dark = { sky: "#102030", fog: "#203040", darkness: 90 };
+    stage.setMood(dark);
+    expect(stage.mood).toEqual(dark);
+    stage.fieldOfView = 1.2;
+    expect(stage.camera.fov).toBe(1.2);
+    stage.viewFromAbove();
+    expect(stage.camera.beta).toBeLessThan(start.beta);
+    stage.pan(3, 3);
+    stage.resetView();
+    expect(stage.camera.target.x).toBe(10);
+    expect({ alpha: stage.camera.alpha, beta: stage.camera.beta, radius: stage.camera.radius }).toEqual(start);
+    expect(stage.groundPoint(WIDTH / 2, HEIGHT / 2 + 100, WIDTH, HEIGHT)?.x).toBeCloseTo(10, 0);
+    expect(stage.groundPoint(WIDTH / 2, 0, WIDTH, HEIGHT)).toBeNull();
+    stage.dispose();
+  });
+
+  it("keeps the light and the camera when the board changes on the same terrain, and starts afresh on another", async () => {
+    const stage = await readyStage();
+    const dark = { sky: "#102030", fog: "#203040", darkness: 90 };
+    stage.setMood(dark);
+    stage.viewFromAbove();
+    const beta = stage.camera.beta;
+    const withCrate = { ...STATE, board: { ...STATE.board, pieces: [{ propId: "crate", at: { x: 5, z: 10 }, turn: 0 as const }] } };
+    stage.draw(frame(withCrate));
+    await drawUntilReady(stage, withCrate);
+    expect(stage.mood).toEqual(dark);
+    expect(stage.camera.beta).toBe(beta);
+    const cave = { ...STATE, board: boardOf({ terrainId: "cave" }) };
+    stage.draw(frame(cave));
+    await drawUntilReady(stage, cave);
+    expect(stage.mood).toEqual(cave.board.mood);
+    expect(stage.camera.beta).toBeGreaterThan(beta);
+    stage.dispose();
+  });
 });

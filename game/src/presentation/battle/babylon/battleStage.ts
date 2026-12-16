@@ -4,7 +4,7 @@ import type { Board } from "../../../domain/battle/board";
 import type { BattleFighter, BattleFighterId, BattleState } from "../../../domain/battle/battleState";
 import { isStanding } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
-import type { PropDefinition } from "../../../domain/model/battlefield";
+import type { Mood, PropDefinition } from "../../../domain/model/battlefield";
 import type { FighterFigure } from "../fighterFigure";
 import type { ModelUrl } from "../modelCatalogue";
 import { BoardView } from "./boardView";
@@ -65,6 +65,7 @@ export class BattleStage {
   private readonly boardView: BoardView;
   private readonly markers: Markers;
   private shownBoard: Board | null = null;
+  private shownMood: Mood | null = null;
   private boardShown: Promise<void> = Promise.resolve();
   private boardPending = false;
   private casterCount = -1;
@@ -120,10 +121,46 @@ export class BattleStage {
       if (distance <= PICK_RADIUS && (!nearest || distance < nearest.distance)) nearest = { id: fighter.id, distance };
     }
     if (nearest) return { fighterId: nearest.id };
+    const ground = this.groundPoint(x, y, width, height);
+    return ground ? { ground } : null;
+  }
+
+  /** The spot on the board under these canvas pixels, or null off the board. */
+  groundPoint(x: number, y: number, width: number, height: number): Point | null {
     const ground = this.groundAt(x, y, width, height);
     const board = this.shownBoard;
     if (!ground || !board || ground.x < 0 || ground.z < 0 || ground.x > board.width || ground.z > board.depth) return null;
-    return { ground };
+    return ground;
+  }
+
+  /** How the board looks now: its own mood, or one set since. */
+  get mood(): Mood | null {
+    return this.shownMood;
+  }
+
+  /** Lights the board in another mood until the next board. */
+  setMood(mood: Mood): void {
+    this.shownMood = mood;
+    applyMood(this.scene, this.sky, this.moon, mood);
+  }
+
+  /** The camera's field of view, top to bottom, in radians. */
+  get fieldOfView(): number {
+    return this.camera.fov;
+  }
+
+  set fieldOfView(radians: number) {
+    this.camera.fov = radians;
+  }
+
+  /** Looks straight down on the middle of the board. */
+  viewFromAbove(): void {
+    this.camera.beta = LOWEST_TILT;
+  }
+
+  /** Back to where the camera starts on this board. */
+  resetView(): void {
+    if (this.shownBoard) this.frameBoard(this.shownBoard);
   }
 
   /** Where these fighters' heads are on a canvas of this size. */
@@ -150,8 +187,22 @@ export class BattleStage {
   }
 
   private showBoard(board: Board, props: readonly PropDefinition[]): void {
+    // Another board of the same terrain, or this one changed (a prop set down or taken away), keeps the light and the camera as they are.
+    const sameTerrain = this.shownBoard?.terrainId === board.terrainId && this.shownBoard.width === board.width && this.shownBoard.depth === board.depth;
     this.shownBoard = board;
-    applyMood(this.scene, this.sky, this.moon, board.mood);
+    if (!sameTerrain) {
+      this.setMood(board.mood);
+      this.frameBoard(board);
+    }
+    this.boardPending = true;
+    this.boardShown = this.boardView.show(board, props).then((drawn) => {
+      if (!drawn) return;
+      this.boardPending = false;
+      this.casterCount = -1;
+    });
+  }
+
+  private frameBoard(board: Board): void {
     const longest = Math.max(board.width, board.depth);
     this.camera.alpha = -Math.PI / 2;
     this.camera.beta = CAMERA_TILT;
@@ -159,12 +210,6 @@ export class BattleStage {
     this.camera.radius = longest * CAMERA_DISTANCE;
     this.camera.upperRadiusLimit = longest * FARTHEST_SHARE;
     this.camera.maxZ = longest * 6;
-    this.boardPending = true;
-    this.boardShown = this.boardView.show(board, props).then((drawn) => {
-      if (!drawn) return;
-      this.boardPending = false;
-      this.casterCount = -1;
-    });
   }
 
   private castShadows(): void {

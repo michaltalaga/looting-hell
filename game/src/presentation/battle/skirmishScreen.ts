@@ -1,4 +1,5 @@
 import type { BattleFighter } from "../../domain/battle/battleState";
+import type { Point } from "../../domain/battle/point";
 import type { Skirmish } from "../../application/battle/skirmish";
 import type { SkirmishIntent } from "../../application/battle/skirmishIntent";
 import type { ChoiceModel, FighterCardModel, RecruitCardModel, SideModel, SkirmishViewModel } from "../../application/battle/skirmishModel";
@@ -42,7 +43,12 @@ export class SkirmishScreen implements SkirmishView {
   private readonly slots: Record<"bar" | "first" | "second" | "hint" | "banner", HTMLElement>;
   private readonly engine: ReturnType<EngineFactory>;
   private readonly resizes: ResizeObserver | null;
-  private readonly stage: BattleStage;
+  /** The 3D board, for tools that change how it is shown. */
+  readonly stage: BattleStage;
+  /** Takes clicks on the board in place of choosing and ordering fighters, while set: a tool that puts things down. */
+  boardTool: ((at: Point) => void) | null = null;
+  /** How fast the battle runs against real time. */
+  timeScale = 1;
   private readonly modelUrl: ModelUrl;
   private readonly figures = new Map<string, FighterFigure | null>();
   private readonly held = new Set<string>();
@@ -99,7 +105,7 @@ export class SkirmishScreen implements SkirmishView {
       const [right, forward] = PAN_KEYS[key] ?? [0, 0];
       this.stage.pan(right * PAN_SPEED * seconds, forward * PAN_SPEED * seconds);
     }
-    skirmish.frame(seconds);
+    skirmish.frame(seconds * this.timeScale);
     this.stage.draw({ state: skirmish.state, chosen: skirmish.selection, props: skirmish.props, sideIndex: (sideId) => skirmish.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
     this.placeTags(skirmish);
     this.stage.render();
@@ -148,6 +154,11 @@ export class SkirmishScreen implements SkirmishView {
   private clickAt(x: number, y: number, add: boolean): void {
     const skirmish = this.skirmish;
     if (!skirmish) return;
+    if (this.boardTool) {
+      const ground = this.stage.groundPoint(x, y, this.canvas.clientWidth, this.canvas.clientHeight);
+      if (ground) this.boardTool(ground);
+      return;
+    }
     const picked = this.stage.pick(x, y, this.canvas.clientWidth, this.canvas.clientHeight, skirmish.state.fighters);
     if (!picked) return;
     if ("fighterId" in picked) this.emit({ type: "pointAtFighter", fighterId: picked.fighterId, add });
