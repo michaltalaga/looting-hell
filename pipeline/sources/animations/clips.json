@@ -1,0 +1,130 @@
+{
+  "idle": {
+    "library": "ual1",
+    "clip": "Idle_Loop"
+  },
+  "walk": {
+    "library": "ual1",
+    "clip": "Walk_Loop"
+  },
+  "run": {
+    "library": "ual1",
+    "clip": "Jog_Fwd_Loop"
+  },
+  "sprint": {
+    "library": "ual1",
+    "clip": "Sprint_Loop"
+  },
+  "combat-idle": {
+    "library": "ual1",
+    "clip": "Sword_Idle"
+  },
+  "attack": {
+    "library": "ual1",
+    "clip": "Sword_Attack"
+  },
+  "slash": {
+    "library": "ual2",
+    "clip": "Sword_Regular_A"
+  },
+  "backslash": {
+    "library": "ual2",
+    "clip": "Sword_Regular_B"
+  },
+  "overhead": {
+    "library": "ual2",
+    "clip": "Sword_Regular_C"
+  },
+  "block": {
+    "library": "ual2",
+    "clip": "Sword_Block"
+  },
+  "punch": {
+    "library": "ual1",
+    "clip": "Punch_Jab"
+  },
+  "shield-idle": {
+    "library": "ual2",
+    "clip": "Idle_Shield_Loop"
+  },
+  "shield-bash": {
+    "library": "ual2",
+    "clip": "Shield_OneShot"
+  },
+  "aim": {
+    "library": "ual1",
+    "clip": "Pistol_Idle_Loop"
+  },
+  "shoot": {
+    "library": "ual1",
+    "clip": "Pistol_Shoot"
+  },
+  "reload": {
+    "library": "ual1",
+    "clip": "Pistol_Reload"
+  },
+  "throw": {
+    "library": "ual2",
+    "clip": "OverhandThrow"
+  },
+  "cast": {
+    "library": "ual1",
+    "clip": "Spell_Simple_Shoot"
+  },
+  "hit": {
+    "library": "ual1",
+    "clip": "Hit_Chest"
+  },
+  "knockback": {
+    "library": "ual2",
+    "clip": "Hit_Knockback"
+  },
+  "death": {
+    "library": "ual1",
+    "clip": "Death01"
+  },
+  "get-up": {
+    "library": "ual2",
+    "clip": "LayToIdle"
+  },
+  "dodge": {
+    "library": "ual1",
+    "clip": "Roll"
+  },
+  "crouch-idle": {
+    "library": "ual1",
+    "clip": "Crouch_Idle_Loop"
+  },
+  "crouch-walk": {
+    "library": "ual1",
+    "clip": "Crouch_Fwd_Loop"
+  },
+  "open-chest": {
+    "library": "ual2",
+    "clip": "Chest_Open"
+  },
+  "pick-up": {
+    "library": "ual1",
+    "clip": "PickUp_Table"
+  },
+  "carry": {
+    "library": "ual2",
+    "clip": "Walk_Carry_Loop"
+  },
+  "drink": {
+    "library": "ual2",
+    "clip": "Consume"
+  },
+  "zombie-idle": {
+    "library": "ual2",
+    "clip": "Zombie_Idle_Loop"
+  },
+  "zombie-walk": {
+    "library": "ual2",
+    "clip": "Zombie_Walk_Fwd_Loop"
+  },
+  "zombie-attack": {
+    "library": "ual2",
+    "clip": "Zombie_Scratch"
+  }
+}
