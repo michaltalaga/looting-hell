@@ -5,6 +5,7 @@ import { idOf, textOf } from "../json.ts";
 import type { Json } from "../json.ts";
 import type { MadeFiles } from "../madeFiles.ts";
 import type { Collection, Comparison, PanelView } from "../schema.ts";
+import type { SourceFiles } from "../sourceFiles.ts";
 import type { Workspace } from "../workspace.ts";
 import { comparisonTable } from "./comparisonTable.ts";
 import { button, h } from "./dom.ts";
@@ -41,6 +42,13 @@ interface ShownPanel {
   readonly stop: () => void;
 }
 
+/** What the local server does for the page, where there is one: makes files, runs jobs, keeps source files. */
+export interface EditorServices {
+  readonly made?: MadeFiles | null;
+  readonly jobs?: Jobs | null;
+  readonly files?: SourceFiles | null;
+}
+
 /**
  * The editor's page: a bar with the save button, a list of everything that can be edited,
  * the problems the game's checks find, and the record or comparison being edited, with the
@@ -51,6 +59,7 @@ export class EditorApp {
   private readonly places: PlaceKeeper;
   private readonly made: MadeFiles | null;
   private readonly jobs: Jobs | null;
+  private readonly files: SourceFiles | null;
   private readonly bar = h("header", { className: "bar" });
   private readonly sidebar = h("nav", { className: "sidebar" });
   private readonly problems = h("section", { className: "problems", attrs: { "data-testid": "problems" } });
@@ -71,12 +80,15 @@ export class EditorApp {
   private readonly watched = new Set<string>();
   private readonly jobsBox = h("section", { className: "jobs", attrs: { "data-testid": "jobs" } });
   private jobsShown = "";
+  /** What the made bar shows now, so it is drawn again only when that changes: a bar drawn again under the pointer loses its click. */
+  private madeBarShown = "";
 
-  constructor(workspace: Workspace, places: PlaceKeeper, made: MadeFiles | null = null, jobs: Jobs | null = null) {
+  constructor(workspace: Workspace, places: PlaceKeeper, services: EditorServices = {}) {
     this.workspace = workspace;
     this.places = places;
-    this.made = made;
-    this.jobs = jobs;
+    this.made = services.made ?? null;
+    this.jobs = services.jobs ?? null;
+    this.files = services.files ?? null;
   }
 
   mount(root: HTMLElement): () => void {
@@ -226,6 +238,9 @@ export class EditorApp {
     const record = this.workspace.record(place.collection, place.id);
     if (!collection?.made || !record) return;
     const what = collection.made.madeFrom(record);
+    const shown = JSON.stringify([place, what, this.madeFrom.get(place.collection)?.get(place.id), this.makingNow(place.collection, place.id)]);
+    if (shown === this.madeBarShown && this.madeBar.hasChildNodes()) return;
+    this.madeBarShown = shown;
     this.madeBar.replaceChildren(...madeFileBar(collection.made, what, this.madeFrom.get(place.collection)?.get(place.id), this.makingNow(place.collection, place.id), () => void this.make(place.collection, place.id)));
   }
 
@@ -303,7 +318,7 @@ export class EditorApp {
     const record = this.workspace.record(collectionId, recordId);
     if (!collection || !record) return h("p", { className: "muted" }, "This record isn't there any more.");
     const title = h("h2", { className: "view-title" }, textOf(record[collection.schema.titleKey], recordId));
-    const target = { workspace: this.workspace, collectionId, recordId, redraw: () => this.drawMain() };
+    const target = { workspace: this.workspace, collectionId, recordId, redraw: () => this.drawMain(), files: this.files };
     if (collection.made && this.made) this.madeBar = h("div", { className: "made", attrs: { "data-testid": "made" } });
     const view = h("div", { className: "view", attrs: { "data-record": `${collectionId}/${recordId}` } }, title, this.madeBar, h("div", { className: "record-fields" }, ...fieldsEditor(collection.schema, target, [], (text) => (title.textContent = text))));
     const panel = this.panelFor(collectionId, recordId);

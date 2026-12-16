@@ -3,10 +3,11 @@ import { STANDARD_EFFECT_HANDLERS } from "../src/rules/effects/handlers.ts";
 import { standardRuleset } from "../src/rules/standard/standardRuleset.ts";
 import { LOOTING_HELL } from "../src/themes/lootingHell/lootingHellTheme.ts";
 import { Engine } from "@babylonjs/core";
-import { CONTENT_API, JOBS_API, MADE_API } from "./editor/api.ts";
+import { CONTENT_API, JOBS_API, MADE_API, SOURCES_API } from "./editor/api.ts";
 import { HttpContentStore } from "./editor/infrastructure/httpContentStore.ts";
 import { HttpJobs } from "./editor/infrastructure/httpJobs.ts";
 import { HttpMadeFiles, POLL_MS } from "./editor/infrastructure/httpMadeFiles.ts";
+import { HttpSourceFiles } from "./editor/infrastructure/httpSourceFiles.ts";
 import { EditorApp, placeFromHash } from "./editor/view/editorApp.ts";
 import { hashPlaces } from "./editor/view/hashPlaces.ts";
 import { Workspace } from "./editor/workspace.ts";
@@ -31,7 +32,7 @@ const workspace = new Workspace(content, new HttpContentStore(CONTENT_API, (url,
 
 try {
   await workspace.load();
-  const app = new EditorApp(workspace, hashPlaces(window), madeFiles, jobs);
+  const app = new EditorApp(workspace, hashPlaces(window), { made: madeFiles, jobs, files: new HttpSourceFiles(SOURCES_API, (url, init) => fetch(url, init)) });
   await app.readMadeFiles();
   app.mount(root);
   await app.readJobs();

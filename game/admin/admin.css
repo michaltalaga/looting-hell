@@ -418,6 +418,52 @@ button.chip-remove {
   width: 64px;
 }
 
+.record-fields > .group:has(.group) {
+  grid-column: 1 / -1;
+}
+
+/* A file a record's model is made from */
+.file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.file-name {
+  overflow-wrap: anywhere;
+}
+
+.file-name.none {
+  color: var(--muted);
+}
+
+.file input[type="file"] {
+  max-width: 100%;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+}
+
+.file-picture {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  background: var(--input);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.file-status {
+  flex-basis: 100%;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.file-status:empty {
+  display: none;
+}
+
 /* A list of items, such as fighter types */
 .list h3 {
   font-size: 16px;

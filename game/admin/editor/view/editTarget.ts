@@ -1,6 +1,7 @@
 import type { Json, JsonObject } from "../json.ts";
 import { getAt } from "../paths.ts";
 import type { Path } from "../paths.ts";
+import type { SourceFiles } from "../sourceFiles.ts";
 import type { Workspace } from "../workspace.ts";
 
 /** One record being edited, and how to draw the view again after a change that adds or removes inputs. */
@@ -9,6 +10,8 @@ export interface EditTarget {
   readonly collectionId: string;
   readonly recordId: string;
   readonly redraw: () => void;
+  /** Where files for file fields are kept; without it they can't be changed. */
+  readonly files?: SourceFiles | null;
 }
 
 export function recordOf(target: EditTarget): JsonObject | undefined {

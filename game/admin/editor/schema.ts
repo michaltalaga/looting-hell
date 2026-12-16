@@ -8,6 +8,8 @@ interface FieldBase {
   /** The key the value is stored under in its object. */
   readonly key: string;
   readonly label: string;
+  /** Shown only while a field beside it holds one of these values, as the fields of one way to make a model are. A hidden field keeps its value. */
+  readonly shownWhen?: { readonly key: string; readonly is: readonly string[] };
 }
 
 export interface TextField extends FieldBase {
@@ -73,6 +75,18 @@ export interface SiblingRefField extends FieldBase {
   readonly list: string;
 }
 
+/**
+ * A file kept with the content's sources, such as a model to import or a picture to make one from:
+ * stored as its path in the sources folder, or null for none.
+ */
+export interface FileField extends FieldBase {
+  readonly kind: "file";
+  /** The kinds of file it takes, by extension, such as `.glb`. */
+  readonly accept: readonly string[];
+  /** Shown as a picture. */
+  readonly picture?: boolean;
+}
+
 /** A list of words, such as names. */
 export interface TextsField extends FieldBase {
   readonly kind: "texts";
@@ -92,7 +106,14 @@ export interface ListField extends FieldBase {
   readonly item: RecordSchema;
 }
 
-export type Field = TextField | NumberField | BooleanField | ChoiceField | ColorField | RefField | RefsField | SiblingRefField | TextsField | GroupField | ListField;
+export type Field = TextField | NumberField | BooleanField | ChoiceField | ColorField | RefField | RefsField | SiblingRefField | TextsField | FileField | GroupField | ListField;
+
+/** Whether a field is shown in the object that holds it, as the field it depends on stands now. */
+export function isShown(field: Field, holder: JsonObject | undefined): boolean {
+  if (!field.shownWhen) return true;
+  const value = holder?.[field.shownWhen.key];
+  return typeof value === "string" && field.shownWhen.is.includes(value);
+}
 
 export interface RecordSchema {
   readonly fields: readonly Field[];

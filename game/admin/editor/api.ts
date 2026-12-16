@@ -6,3 +6,6 @@ export const MADE_API = "/api/made";
 
 /** Where the page follows the local server's background jobs. */
 export const JOBS_API = "/api/jobs";
+
+/** Where the page keeps and reads files a record's made file is made from, such as a model to import. */
+export const SOURCES_API = "/api/sources";

@@ -10,6 +10,7 @@ import { MAKE_TASK } from "../../../admin/editor/jobs.ts";
 import type { JobSummary, Jobs } from "../../../admin/editor/jobs.ts";
 import type { MadeFiles, MakeResult } from "../../../admin/editor/madeFiles.ts";
 import type { RecordPanel } from "../../../admin/editor/schema.ts";
+import type { SourceFiles } from "../../../admin/editor/sourceFiles.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
 import { BANDS_CONTENT, MemoryStore, bandsData, loadedWorkspace } from "./support.ts";
 
@@ -63,7 +64,7 @@ const type = (input: HTMLInputElement | HTMLTextAreaElement, value: string) => {
 };
 const pick = (select: HTMLSelectElement, value: string) => {
   select.value = value;
-  select.dispatchEvent(new Event("change"));
+  select.dispatchEvent(new Event("change", { bubbles: true }));
 };
 const click = (element: Element) => (element as HTMLElement).click();
 const buttonNamed = (name: string, within: ParentNode = root) => {
@@ -327,7 +328,7 @@ describe("files made from records", () => {
     place = at;
     made = new MemoryMadeFiles();
     ({ workspace, store } = await loadedWorkspace());
-    app = new EditorApp(workspace, places, made);
+    app = new EditorApp(workspace, places, { made });
     unmount = app.mount(root);
     await app.readMadeFiles();
   }
@@ -374,6 +375,84 @@ describe("files made from records", () => {
   });
 });
 
+describe("fields shown by another, and files", () => {
+  /** Files kept in memory: each added one is named after the file, or refused when told to. */
+  class MemorySourceFiles implements SourceFiles {
+    refuse: string | null = null;
+    added: string[] = [];
+
+    add(collectionId: string, recordId: string, _file: Blob, name: string): Promise<string> {
+      if (this.refuse) return Promise.reject(new Error(this.refuse));
+      const path = `${collectionId}/${recordId}/${name.toLowerCase()}`;
+      this.added.push(path);
+      return Promise.resolve(path);
+    }
+
+    url(path: string): string {
+      return `/sources/${path}`;
+    }
+  }
+
+  let files: MemorySourceFiles;
+
+  async function openWithFiles(at: Place): Promise<void> {
+    place = at;
+    files = new MemorySourceFiles();
+    ({ workspace, store } = await loadedWorkspace());
+    app = new EditorApp(workspace, places, { files });
+    unmount = app.mount(root);
+  }
+
+  const shownLabels = () => [...root.querySelectorAll(".record-fields .label")].map((label) => label.textContent);
+  const choose = (label: string, name: string) => {
+    const picker = byLabel(`Choose the ${label} file`);
+    Object.defineProperty(picker, "files", { value: [new File(["sound"], name)], configurable: true });
+    picker.dispatchEvent(new Event("change"));
+  };
+  const settle = () => new Promise((resolve) => setTimeout(resolve));
+
+  it("shows a field only while the field it depends on holds one of its values, and keeps its value while hidden", async () => {
+    await openWithFiles({ kind: "record", collection: "instruments", id: "drum" });
+    expect(shownLabels()).toEqual(["Id", "Name", "Source"]);
+    pick(fieldNamed<HTMLSelectElement>("Source"), "recorded");
+    expect(shownLabels()).toEqual(["Id", "Name", "Source", "Recording"]);
+    choose("recording", "Take.wav");
+    await settle();
+    pick(fieldNamed<HTMLSelectElement>("Source"), "bought");
+    expect(shownLabels()).toEqual(["Id", "Name", "Source", "Photo"]);
+    expect(workspace.record("instruments", "drum")?.["recording"]).toBe("instruments/drum/take.wav");
+  });
+
+  it("keeps a file chosen from the computer, shows its name or its picture, and clears it", async () => {
+    await openWithFiles({ kind: "record", collection: "instruments", id: "drum" });
+    pick(fieldNamed<HTMLSelectElement>("Source"), "bought");
+    expect(q('[data-testid="file-photo"]').textContent).toBe("None");
+    choose("photo", "Drum.png");
+    await settle();
+    expect(files.added).toEqual(["instruments/drum/drum.png"]);
+    expect(q('[data-testid="file-photo"]').textContent).toBe("drum.png");
+    expect(q<HTMLImageElement>(".file-picture").getAttribute("src")).toBe("/sources/instruments/drum/drum.png");
+    click(byLabel<HTMLButtonElement>("Remove the photo file"));
+    expect(workspace.record("instruments", "drum")?.["photo"]).toBeNull();
+    expect(q('[data-testid="file-photo"]').textContent).toBe("None");
+  });
+
+  it("says why a file wasn't kept, and offers no picker without a place to keep files", async () => {
+    await openWithFiles({ kind: "record", collection: "instruments", id: "drum" });
+    pick(fieldNamed<HTMLSelectElement>("Source"), "recorded");
+    files.refuse = "too loud";
+    choose("recording", "Take.wav");
+    await settle();
+    expect(q(".file-status").textContent).toContain("too loud");
+    expect(workspace.record("instruments", "drum")?.["recording"]).toBeUndefined();
+    unmount();
+    place = { kind: "record", collection: "instruments", id: "drum" };
+    app = new EditorApp(workspace, places);
+    unmount = app.mount(root);
+    expect(byLabel("Choose the recording file").disabled).toBe(true);
+  });
+});
+
 describe("jobs on the server", () => {
   /** The server's jobs, as a test sets them. */
   class FakeJobs implements Jobs {
@@ -393,12 +472,23 @@ describe("jobs on the server", () => {
     made = new MemoryMadeFiles();
     jobs = new FakeJobs();
     ({ workspace, store } = await loadedWorkspace());
-    app = new EditorApp(workspace, places, made, jobs);
+    app = new EditorApp(workspace, places, { made, jobs });
     unmount = app.mount(root);
     await app.readMadeFiles();
   }
 
   const listed = () => [...root.querySelectorAll(".job")].map((item) => [item.getAttribute("data-state"), item.textContent]);
+
+  it("draws the made bar again only when what it shows changes, so a click on it isn't lost", async () => {
+    await openWithJobs({ kind: "record", collection: "instruments", id: "lute" });
+    const button = buttonNamed("Generate sound sample");
+    await app.readJobs();
+    await app.readJobs();
+    expect(buttonNamed("Generate sound sample")).toBe(button);
+    jobs.jobs = [job("lute", "running", "tuning")];
+    await app.readJobs();
+    expect(q(".made").textContent).toContain("tuning");
+  });
 
   it("lists the jobs at work and those that ended, and goes to a job's record", async () => {
     await openWithJobs({ kind: "record", collection: "instruments", id: "lute" });
@@ -475,7 +565,7 @@ describe("panels beside a record", () => {
     store = new MemoryStore(bandsData());
     workspace = new Workspace({ ...BANDS_CONTENT(), panels: [panel] }, store);
     await workspace.load();
-    app = new EditorApp(workspace, places, made);
+    app = new EditorApp(workspace, places, { made });
     unmount = app.mount(root);
   }
 

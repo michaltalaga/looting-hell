@@ -1,7 +1,9 @@
 import { asArray, idOf, isJsonObject, textOf } from "../json.ts";
 import type { Json, JsonObject } from "../json.ts";
 import type { Path } from "../paths.ts";
-import type { BooleanField, ChoiceField, ColorField, Field, NumberField, Option, RecordSchema, RefField, RefsField, SiblingRefField, TextField, TextsField } from "../schema.ts";
+import { isShown } from "../schema.ts";
+import type { BooleanField, ChoiceField, ColorField, Field, FileField, NumberField, Option, RecordSchema, RefField, RefsField, SiblingRefField, TextField, TextsField } from "../schema.ts";
+import { fileName } from "../sourceFiles.ts";
 import { button, h } from "./dom.ts";
 import { recordOf, setValue, valueAt } from "./editTarget.ts";
 import type { EditTarget } from "./editTarget.ts";
@@ -22,8 +24,10 @@ export function fieldEditor(field: Field, target: EditTarget, path: Path, onTitl
       return labelled(field.label, refsEditor(field, target, path), "chips-field");
     case "texts":
       return labelled(field.label, textsEditor(field, target, path), "chips-field");
+    case "file":
+      return h("div", { className: "field file-field" }, h("span", { className: "label" }, field.label), fileEditor(field, target, path));
     case "group":
-      return h("fieldset", { className: `group${field.fields.every((inner) => inner.kind === "number") ? " numbers" : ""}` }, h("legend", {}, field.label), ...field.fields.map((inner) => fieldEditor(inner, target, [...path, inner.key])));
+      return h("fieldset", { className: `group${field.fields.every((inner) => inner.kind === "number") ? " numbers" : ""}` }, h("legend", {}, field.label), ...shownEditors(field.fields, target, path));
     case "list":
       return listEditor(field.label, field.itemLabel, field.item, target, path);
     default:
@@ -53,7 +57,24 @@ export function valueInput(field: TextField | NumberField | BooleanField | Choic
 
 /** The fields of a record, or of an item inside one. */
 export function fieldsEditor(schema: RecordSchema, target: EditTarget, path: Path, onTitle?: TitleChanged): HTMLElement[] {
-  return schema.fields.map((field) => fieldEditor(field, target, [...path, field.key], field.key === schema.titleKey ? onTitle : undefined));
+  return shownEditors(schema.fields, target, path, schema.titleKey, onTitle);
+}
+
+/**
+ * Editors for the fields shown in the object at the path, as the fields they depend on stand now.
+ * Changing a field others depend on draws the view again, so they come or go.
+ */
+function shownEditors(fields: readonly Field[], target: EditTarget, path: Path, titleKey?: string, onTitle?: TitleChanged): HTMLElement[] {
+  const holder = valueAt(target, path);
+  const object = isJsonObject(holder) ? holder : undefined;
+  const depended = new Set(fields.flatMap((field) => (field.shownWhen ? [field.shownWhen.key] : [])));
+  return fields
+    .filter((field) => isShown(field, object))
+    .map((field) => {
+      const editor = fieldEditor(field, target, [...path, field.key], field.key === titleKey ? onTitle : undefined);
+      if (depended.has(field.key)) editor.addEventListener("change", () => target.redraw());
+      return editor;
+    });
 }
 
 function labelled(label: string, input: HTMLElement, className = "field"): HTMLElement {
@@ -208,6 +229,44 @@ function textsEditor(field: TextsField, target: EditTarget, path: Path): HTMLEle
     ...entries.map((entry, index) => chip(entry, () => update(entries.filter((_, i) => i !== index)))),
     input,
     button("Add", add, { className: "small" }),
+  );
+}
+
+/**
+ * A file: its name, as a picture where the field says so, a way to pick another from the computer,
+ * which is kept with the sources at once, and a way to clear it.
+ */
+function fileEditor(field: FileField, target: EditTarget, path: Path): HTMLElement {
+  const value = valueAt(target, path);
+  const current = typeof value === "string" && value ? value : null;
+  const files = target.files ?? null;
+  const status = h("span", { className: "file-status", attrs: { role: "status" } });
+  const picker = h("input", { attrs: { type: "file", accept: field.accept.join(","), "aria-label": `Choose the ${field.label.toLowerCase()} file` } });
+  picker.disabled = !files;
+  picker.addEventListener("change", () => {
+    const file = picker.files?.[0];
+    if (!file || !files) return;
+    status.textContent = "Adding…";
+    files.add(target.collectionId, target.recordId, file, file.name).then(
+      (kept) => {
+        setValue(target, path, kept);
+        target.redraw();
+      },
+      (error: unknown) => (status.textContent = `Not added: ${error instanceof Error ? error.message : String(error)}`),
+    );
+  });
+  const clear = button("Remove", () => {
+    setValue(target, path, null);
+    target.redraw();
+  }, { className: "small", attrs: { "aria-label": `Remove the ${field.label.toLowerCase()} file` } });
+  return h(
+    "div",
+    { className: "file" },
+    field.picture && current && files ? h("img", { className: "file-picture", attrs: { src: files.url(current), alt: fileName(current) } }) : null,
+    h("span", { className: current ? "file-name" : "file-name none", attrs: { "data-testid": `file-${field.key}` } }, current ? fileName(current) : "None"),
+    picker,
+    current && clear,
+    status,
   );
 }
 

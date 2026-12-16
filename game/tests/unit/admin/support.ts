@@ -74,7 +74,18 @@ export const BANDS_CONTENT = (check: ContentCheck = { problems: () => [] }): Edi
       canAdd: true,
       // A sound sample is recorded from each instrument's name, except a harp's, which comes from elsewhere.
       made: { label: "sound sample", madeFrom: (record) => (record["id"] === "harp" ? { cannot: "Harps are recorded elsewhere" } : { from: { name: record["name"] ?? null } }) },
-      schema: { titleKey: "name", fields: [{ kind: "text", key: "id", label: "Id", readOnly: true }, { kind: "text", key: "name", label: "Name" }], blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name }) },
+      schema: {
+        titleKey: "name",
+        fields: [
+          { kind: "text", key: "id", label: "Id", readOnly: true },
+          { kind: "text", key: "name", label: "Name" },
+          // Where its sound comes from decides which file it takes.
+          { kind: "choice", key: "source", label: "Source", options: [{ id: "recorded", label: "Recorded" }, { id: "bought", label: "Bought" }] },
+          { kind: "file", key: "recording", label: "Recording", accept: [".wav"], shownWhen: { key: "source", is: ["recorded"] } },
+          { kind: "file", key: "photo", label: "Photo", accept: [".png"], picture: true, shownWhen: { key: "source", is: ["bought"] } },
+        ],
+        blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name }),
+      },
     },
     { id: "styles", label: "Styles", itemLabel: "style", canAdd: false, schema: { titleKey: "name", fields: [{ kind: "text", key: "name", label: "Name" }], blank: (_existing, name) => ({ id: name, name }) } },
   ],
