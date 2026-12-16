@@ -8,8 +8,12 @@ const DRAWN = { timeout: 60_000 };
 const SCREENSHOT_TAKEN = { timeout: 60_000 };
 /** A battle of one against one, played in slow motion on the CPU, ends within this. */
 const WHOLE_BATTLE = { timeout: 120_000 };
-/** Screenshots show the layout only: the 3D board and the letters are hidden (see the style sheet). */
-const LAYOUT_ONLY = { stylePath: fileURLToPath(new URL("layoutOnly.css", import.meta.url)), ...SCREENSHOT_TAKEN };
+/**
+ * Screenshots show the layout only: the 3D board and the letters are hidden (see the style sheet).
+ * CI's Chromium still draws the edges of borders and shapes differently (about 140 pixels at the default
+ * threshold); at 0.6 a side panel moved by 4 px still differs by about 300.
+ */
+const LAYOUT_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("layoutOnly.css", import.meta.url)), ...SCREENSHOT_TAKEN };
 
 // Drawn on the CPU, the 3D board makes every test here slow.
 test.describe.configure({ timeout: 180_000 });
