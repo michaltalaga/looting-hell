@@ -7,6 +7,12 @@ test.use({ baseURL: ADMIN_URL });
 const tiles = (page: Page) => page.getByTestId("pictures").getByRole("button");
 const viewer = (page: Page) => page.getByRole("dialog");
 const viewerImage = (page: Page) => viewer(page).getByRole("img");
+/**
+ * Screenshots check the page's layout, not the pictures in it: each browser build scales a painting a little
+ * differently, and does the same to text edges, so the pictures are masked and colours may differ as on the
+ * editor's pages.
+ */
+const LAYOUT_ONLY = (page: Page) => ({ threshold: 0.6, mask: [page.locator("img")] });
 
 /** Waits until every picture on the page has been read and drawn, so a screenshot shows them all. */
 async function picturesDrawn(page: Page): Promise<void> {
@@ -19,7 +25,7 @@ test("the editor links to the concept art, which shows every picture and narrows
   await expect(page).toHaveURL(/\/gallery\.html$/);
   await expect(tiles(page)).toHaveCount(4);
   await picturesDrawn(page);
-  await expect(page).toHaveScreenshot("gallery.png");
+  await expect(page).toHaveScreenshot("gallery.png", LAYOUT_ONLY(page));
   await page.getByRole("button", { name: /^Characters/ }).click();
   await expect(tiles(page)).toHaveCount(2);
   await expect(page.getByRole("button", { name: /^Characters/ })).toHaveAttribute("aria-pressed", "true");
@@ -36,7 +42,7 @@ test("a picture opens large with where it came from, steps through the others by
   const first = await viewerImage(page).getAttribute("src");
   await expect(viewer(page).getByRole("link", { name: "Source" })).toHaveAttribute("href", /^https:\/\/commons\.wikimedia\.org\//);
   await picturesDrawn(page);
-  await expect(page).toHaveScreenshot("gallery-viewer.png");
+  await expect(page).toHaveScreenshot("gallery-viewer.png", LAYOUT_ONLY(page));
 
   await viewer(page).getByRole("button", { name: "Next" }).click();
   await expect(viewerImage(page)).not.toHaveAttribute("src", first ?? "");
