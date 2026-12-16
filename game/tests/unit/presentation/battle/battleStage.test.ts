@@ -220,6 +220,27 @@ describe("the fighter crowd", () => {
     expect(crowd.casters.length).toBeGreaterThan(0);
   });
 
+  it("draws fighters the camera sees as small with their parts' simple copies, and casts their shadows with them", async () => {
+    const scene = new Scene(engine);
+    const files: Record<string, Uint8Array> = { [modelPath("bodies", "man")]: tinyFigure(["body", "head", "far-body"]) };
+    const library = new ModelLibrary(scene, (url) => (files[url] ? Promise.resolve(files[url]) : Promise.reject(new Error("no such file"))));
+    const crowd = new FighterCrowd(scene, library, (at) => at.x > 3);
+    const fighters = [fighterOf("a", "south", { at: { x: 1, z: 1 } }), fighterOf("b", "north", { at: { x: 5, z: 5 } })];
+    crowd.draw(fighters, () => FIGURE, 0);
+    await crowd.settled();
+    await settle();
+    crowd.draw(fighters, () => FIGURE, 0.1);
+    const body = crowd.bakedBodies()[0]!;
+    expect(body.parts.map((part) => part.name)).toEqual(["body", "head"]);
+    expect(body.parts.map((part) => part.far?.name ?? null)).toEqual(["far-body", null]);
+    expect(drawnCount(scene, "baked body")).toBe(1);
+    expect(drawnCount(scene, "baked far-body")).toBe(1);
+    // A part with no simple copy is drawn as it is, near or far.
+    expect(drawnCount(scene, "baked head")).toBe(2);
+    expect(crowd.casters.map((mesh) => mesh.name)).toContain("baked far-body");
+    expect(crowd.poseOf("b", FIGURE)!.wears.map((worn) => body.parts[worn.part]?.name).sort()).toEqual(["body", "head"]);
+  });
+
   it("hangs held parts at the bones the body has, and only there, placed by their fit", async () => {
     const { scene, crowd } = await crowdWith([fighterOf("a", "south")], HOLDING);
     crowd.draw([fighterOf("a", "south")], () => HOLDING, 0.2);

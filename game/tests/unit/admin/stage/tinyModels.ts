@@ -15,8 +15,8 @@ const ARRAY_BUFFER = 34962;
 /** One triangle, standing up, a little to one side or the other. */
 const triangle = (x: number, top: number, width = 0.2) => new Float32Array([x, 0, 0, x + width, 0, 0, x, top, 0]).buffer;
 
-/** A skinned figure: meshes "body" and "head", bones "hips" and "socket_hand_r", animations "idle" and "walk". */
-export function tinyFigure(): Uint8Array {
+/** A skinned figure: meshes named as asked ("body" and "head"), bones "hips" and "socket_hand_r", animations "idle" and "walk". */
+export function tinyFigure(meshNames: readonly string[] = ["body", "head"]): Uint8Array {
   const chunks: Chunk[] = [
     { data: triangle(-0.2, 1.5), target: ARRAY_BUFFER },
     { data: triangle(0, 1.8), target: ARRAY_BUFFER },
@@ -27,21 +27,19 @@ export function tinyFigure(): Uint8Array {
     { data: new Float32Array([0, 0, 0, 1, 0, 0.38, 0, 0.92]).buffer },
   ];
   const vec3 = (view: number, max: number) => ({ bufferView: view, componentType: FLOAT, count: 3, type: "VEC3", min: [-0.2, 0, 0], max: [0.2, max, 0] });
+  const hips = meshNames.length;
   const json = {
     asset: { version: "2.0" },
     scene: 0,
-    scenes: [{ nodes: [0, 1, 2] }],
+    scenes: [{ nodes: [...meshNames.keys(), hips] }],
     nodes: [
-      { name: "body", mesh: 0, skin: 0 },
-      { name: "head", mesh: 1, skin: 0 },
-      { name: "hips", children: [3] },
+      ...meshNames.map((name, index) => ({ name, mesh: index, skin: 0 })),
+      { name: "hips", children: [hips + 1] },
       { name: "socket_hand_r", translation: [0, 1, 0] },
     ],
-    skins: [{ joints: [2, 3], inverseBindMatrices: 4, skeleton: 2 }],
-    meshes: [
-      { name: "body", primitives: [{ attributes: { POSITION: 0, JOINTS_0: 2, WEIGHTS_0: 3 }, material: 0 }] },
-      { name: "head", primitives: [{ attributes: { POSITION: 1, JOINTS_0: 2, WEIGHTS_0: 3 }, material: 0 }] },
-    ],
+    skins: [{ joints: [hips, hips + 1], inverseBindMatrices: 4, skeleton: hips }],
+    // Every other mesh is the taller triangle.
+    meshes: meshNames.map((name, index) => ({ name, primitives: [{ attributes: { POSITION: index % 2, JOINTS_0: 2, WEIGHTS_0: 3 }, material: 0 }] })),
     materials: [{ name: "skin", pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1] } }],
     accessors: [
       vec3(0, 1.5),
@@ -52,7 +50,7 @@ export function tinyFigure(): Uint8Array {
       { bufferView: 5, componentType: FLOAT, count: 2, type: "SCALAR", min: [0], max: [1] },
       { bufferView: 6, componentType: FLOAT, count: 2, type: "VEC4" },
     ],
-    animations: ["idle", "walk"].map((name) => ({ name, samplers: [{ input: 5, output: 6 }], channels: [{ sampler: 0, target: { node: 2, path: "rotation" } }] })),
+    animations: ["idle", "walk"].map((name) => ({ name, samplers: [{ input: 5, output: 6 }], channels: [{ sampler: 0, target: { node: hips, path: "rotation" } }] })),
   };
   return glb(json, chunks);
 }

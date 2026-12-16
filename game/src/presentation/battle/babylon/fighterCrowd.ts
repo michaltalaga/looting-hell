@@ -18,6 +18,11 @@ const PLAYED_ONCE = new Set(["death"]);
 const TURN_SPEED = 10;
 const FLOATS_PER_MATRIX = 16;
 
+/** Whether a fighter standing here is too far from the camera to show more than its body's simple copy. */
+export type FarTest = (at: Vector3) => boolean;
+
+const NEVER_FAR: FarTest = () => false;
+
 /** A part's model, held at a bone: `local` is each mesh's place inside the model without its root's mirror. */
 interface HeldModel {
   readonly meshes: readonly (SharedMesh & { readonly local: Matrix })[];
@@ -50,12 +55,14 @@ export interface FighterPose {
 
 /**
  * Every fighter wearing the same mesh of the same body is drawn in one go (thin instances), and
- * the graphics card reads the bones from a baked texture, so the CPU does little per fighter.
+ * the graphics card reads the bones from a baked texture, so the CPU does little per fighter. Fighters
+ * far from the camera wear their parts' simple copies, and cast shadows with them.
  * Parts held at bones follow the baked sockets. What is drawn is worked out from the battle each frame.
  */
 export class FighterCrowd {
   private readonly scene: Scene;
   private readonly library: ModelLibrary;
+  private readonly isFar: FarTest;
   /** Each model's state: loading (a promise), ready, or null when it couldn't be read. */
   private readonly bodies = new Map<string, BakedBody | Promise<unknown> | null>();
   private readonly held = new Map<string, HeldModel | Promise<unknown> | null>();
@@ -66,9 +73,10 @@ export class FighterCrowd {
   private readonly fits = new WeakMap<PartFit, Matrix>();
   private lastTime = 0;
 
-  constructor(scene: Scene, library: ModelLibrary) {
+  constructor(scene: Scene, library: ModelLibrary, isFar: FarTest = NEVER_FAR) {
     this.scene = scene;
     this.library = library;
+    this.isFar = isFar;
   }
 
   /** Draws every fighter where the battle has it at this time; models load the first time they are needed. */
@@ -76,7 +84,12 @@ export class FighterCrowd {
     const elapsed = Math.max(0, time - this.lastTime);
     this.lastTime = time;
     for (const batch of this.batches.values()) batch.begin();
-    for (const body of this.bakedBodies()) for (const part of body.parts) part.manager.time = time;
+    for (const body of this.bakedBodies()) {
+      for (const part of body.parts) {
+        part.manager.time = time;
+        if (part.far) part.far.manager.time = time;
+      }
+    }
     const present = new Set<BattleFighterId>();
     for (const fighter of fighters) {
       present.add(fighter.id);
@@ -139,9 +152,11 @@ export class FighterCrowd {
     shown.row = holding ? rows.end : shownRow(time, rows, shown.offset);
     const place = placementOf(shown.turn, fighter.at.x, fighter.at.z, this.scratch.place);
     shown.position.set(fighter.at.x, 0, fighter.at.z);
+    const far = this.isFar(shown.position);
     for (const part of body.parts) {
       if (!figure.show.includes(part.name)) continue;
-      this.batch(part.mesh, true).add(part.world.multiply(place).multiply(part.worldInverse), colourOf(figure, part.name), setting);
+      const drawn = far && part.far ? part.far : part;
+      this.batch(drawn.mesh, true).add(drawn.world.multiply(place).multiply(drawn.worldInverse), colourOf(figure, part.name), setting);
     }
     for (const { model, bone, fit } of figure.held) {
       const held = this.heldModel(model);

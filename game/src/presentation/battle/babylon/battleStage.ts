@@ -9,6 +9,7 @@ import type { FighterFigure } from "../fighterFigure";
 import type { ModelUrl } from "../modelCatalogue";
 import { BoardView } from "./boardView";
 import { FighterCrowd } from "./fighterCrowd";
+import { farBySize } from "./fighterDetail";
 import { Markers } from "./markers";
 import { ModelLibrary } from "./modelLibrary";
 import type { ReadModel } from "./modelLibrary";
@@ -108,7 +109,7 @@ export class BattleStage {
     this.shadows.usePercentageCloserFiltering = true;
     const library = new ModelLibrary(this.scene, read);
     this.boardView = new BoardView(this.scene, looks.surfaces(this.scene), library, modelUrl);
-    this.crowd = new FighterCrowd(this.scene, library);
+    this.crowd = new FighterCrowd(this.scene, library, farBySize(this.camera, engine));
     this.markers = new Markers(this.scene);
     this.falls = looks.falls(this.scene, this.crowd);
     this.atmosphere = looks.atmosphere({ scene: this.scene, camera: this.camera, moon: this.moon });
