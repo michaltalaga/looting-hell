@@ -2,5 +2,19 @@
   "id": "katzbalger",
   "name": "Katzbalger",
   "place": "hand",
-  "shape": "katzbalger"
+  "source": "shape",
+  "shape": "katzbalger",
+  "length": 0.77,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
 }

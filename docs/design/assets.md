@@ -13,8 +13,8 @@ Status: in use, 16 December 2026. What the content editor writes and the game re
 A fighter type's `look` (in its warband's file) names a body, a skin colour, its clothes' colours and the parts it holds, wears and carries.
 
 - **Bodies** (`content/bodies/`): one model each, made by MPFB from the record's sliders. It holds the meshes `body`, `head`, `eyes`, `stump` and one per layer of clothing (`shirt`, `trousers`, `skirt`, `breastplate`, `boots`), a skeleton with the sockets `socket_hand_r`, `socket_hand_l`, `socket_head` and `socket_back`, and the clips `idle`, `walk`, `attack` and `death`.
-- **Assembling one:** show `body`, the clothes the look gives a colour to (tinted with it, as is the skin on `body`, `head` and `stump`), and either `head` and `eyes` or, when the look gives a head part or none, `stump`. Each part hangs at its socket with no transform of its own.
-- **Parts** (`content/parts/`): rigid models whose origin is the grip (in a hand) or the point that sits on the socket.
+- **Assembling one:** show `body`, the clothes the look gives a colour to (tinted with it, as is the skin on `body`, `head` and `stump`), and either `head` and `eyes` or, when the look gives a head part or none, `stump`. Each part hangs at its socket, placed by its `fit`.
+- **Parts** (`content/parts/`): rigid models whose origin is the grip (in a hand) or the point that sits on the socket. `length` is the part's longest side in metres. `fit` places it at its socket: `turn` in degrees about the socket's own x, y and z, then `offset` in metres along them; zeros for a placeholder, which is built in place. The fit is applied when the fighter is assembled, never baked into the model.
 
 ## Props
 
@@ -34,4 +34,10 @@ A fighter type's `look` (in its warband's file) names a body, a skin colour, its
 
 ## Where models come from
 
-Each model is made in the editor by Generate, from a placeholder shape (Blender scripts in `pipeline/blender/`), and soon from a ready model imported with its licence, or from a prompt by tAIverns. Only sources the setting allows (public domain or credit-only licences, `setting-looting-hell.md`) are imported.
+Each model is made in the editor by Generate, by the Blender scripts in `pipeline/blender/`. A part's or a prop's `source` says from what:
+
+- `shape`: a placeholder shape a script builds.
+- `import`: a ready model file (`model`), under a licence the setting allows (`setting-looting-hell.md`): CC0, CC BY with its `author` credited, MIT, or our own. `origin` says where it was found. Nothing non-commercial, share-alike or GNU.
+- `ai`: soon, a picture made by tAIverns from a `prompt`, then a model made from the picture.
+
+The file a model is made from is kept in `pipeline/sources/<collection>/<id>/` and committed with the content. Made from a file, a model keeps only its meshes, is scaled uniformly (a part to its `length`, a prop to its `size.height`) and is simplified when it has more triangles than a game piece may.

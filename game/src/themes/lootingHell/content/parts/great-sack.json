@@ -2,5 +2,19 @@
   "id": "great-sack",
   "name": "Great sack",
   "place": "back",
-  "shape": "great_sack"
+  "source": "shape",
+  "shape": "great_sack",
+  "length": 0.57,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
 }

@@ -2,6 +2,7 @@
   "id": "stalagmite",
   "name": "Stalagmite",
   "kind": "rock",
+  "source": "shape",
   "shape": "stalagmite",
   "size": {
     "width": 0.8,

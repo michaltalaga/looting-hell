@@ -2,5 +2,19 @@
   "id": "beret",
   "name": "Landsknecht beret",
   "place": "hat",
-  "shape": "beret"
+  "source": "shape",
+  "shape": "beret",
+  "length": 0.4,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
 }

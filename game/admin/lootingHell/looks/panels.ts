@@ -4,8 +4,9 @@ import type { PanelView, RecordPanel } from "../../editor/schema.ts";
 import type { Figure, ModelLoader } from "../../stage/figure.ts";
 import { StageView } from "../../stage/stageView.ts";
 import type { EngineFactory } from "../../stage/stageView.ts";
-import { BLANK_LOOK, lookFigure } from "./look.ts";
+import { BLANK_LOOK, lookFigure, partFits } from "./look.ts";
 import type { ModelUrl } from "./look.ts";
+import type { ContentSnapshot } from "../../editor/schema.ts";
 
 /** How long the panel waits after an edit before it shows the change, so typing doesn't reload models at every key. */
 const SETTLE_MS = 150;
@@ -16,14 +17,14 @@ interface Scene {
   readonly notes: readonly string[];
 }
 
-type Describe = (record: JsonObject, modelUrl: ModelUrl) => Scene;
+type Describe = (record: JsonObject, modelUrl: ModelUrl, content: ContentSnapshot) => Scene;
 
 /** Each fighter type of a warband standing side by side, as its look makes it. */
-const lineup: Describe = (warband, modelUrl) => {
+const lineup: Describe = (warband, modelUrl, content) => {
   const figures: Figure[] = [];
   const notes: string[] = [];
   for (const recruit of asArray(warband["recruits"]).filter(isJsonObject)) {
-    const figure = lookFigure(recruit["look"], textOf(recruit["name"], textOf(recruit["id"])), modelUrl);
+    const figure = lookFigure(recruit["look"], textOf(recruit["name"], textOf(recruit["id"])), modelUrl, partFits(content));
     if ("missing" in figure) notes.push(figure.missing);
     else figures.push(figure);
   }
@@ -36,14 +37,21 @@ const body: Describe = (record, modelUrl) => {
   return "missing" in figure ? { figures: [], notes: ["No model yet: generate it."] } : { figures: [{ ...figure, label: undefined }], notes: [] };
 };
 
-/** A part on its own. */
-const part: Describe = (record, modelUrl) => {
-  const model = modelUrl("parts", textOf(record["id"]));
-  return model ? { figures: [{ model }], notes: [] } : { figures: [], notes: ["No model yet: generate it."] };
-};
-
-/** The body that stands beside a prop to show its size. */
+/** The body that holds a part, and stands beside a prop, to show how it fits and how big it is. */
 const SCALE_BODY = "man";
+
+/** The slot of a look a part of each place goes in. */
+const SLOT_OF_PLACE: Readonly<Record<string, string>> = { hand: "rightHand", hat: "hat", head: "head", back: "back" };
+
+/** A part held, worn or carried by a man, as it fits there; on its own until his body is made. */
+const part: Describe = (record, modelUrl, content) => {
+  const id = textOf(record["id"]);
+  const model = modelUrl("parts", id);
+  if (!model) return { figures: [], notes: ["No model yet: generate it."] };
+  const slot = SLOT_OF_PLACE[textOf(record["place"])] ?? "rightHand";
+  const man = lookFigure({ ...BLANK_LOOK, body: SCALE_BODY, [slot]: id }, "", modelUrl, partFits(content));
+  return { figures: ["missing" in man ? { model } : { ...man, label: undefined }], notes: [] };
+};
 
 /** A prop, with a man beside it for scale once his body is made. */
 const prop: Describe = (record, modelUrl) => {
@@ -72,7 +80,7 @@ function mountStage(host: HTMLElement, view: PanelView, describe: Describe, make
   let timer: ReturnType<typeof setTimeout> | undefined;
   const draw = () => {
     const record = view.content().get(view.collection)?.find((candidate) => candidate["id"] === view.recordId);
-    const scene = record ? describe(record, (collection, id) => view.madeFileUrl(collection, id)) : { figures: [], notes: [] };
+    const scene = record ? describe(record, (collection, id) => view.madeFileUrl(collection, id), view.content()) : { figures: [], notes: [] };
     notes.replaceChildren(...scene.notes.map((note) => Object.assign(host.ownerDocument.createElement("li"), { textContent: note })));
     const next = JSON.stringify(scene.figures);
     if (next === shown) return;

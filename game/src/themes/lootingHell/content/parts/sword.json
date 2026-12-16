@@ -2,5 +2,19 @@
   "id": "sword",
   "name": "Sword",
   "place": "hand",
-  "shape": "sword"
+  "source": "shape",
+  "shape": "sword",
+  "length": 0.91,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
 }

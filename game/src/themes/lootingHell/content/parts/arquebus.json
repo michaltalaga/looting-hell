@@ -2,5 +2,19 @@
   "id": "arquebus",
   "name": "Arquebus",
   "place": "hand",
-  "shape": "arquebus"
+  "source": "shape",
+  "shape": "arquebus",
+  "length": 1.36,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
 }

@@ -2,6 +2,7 @@
   "id": "table",
   "name": "Table",
   "kind": "furniture",
+  "source": "shape",
   "shape": "table",
   "size": {
     "width": 1.6,

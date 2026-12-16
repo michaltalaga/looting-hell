@@ -2,5 +2,19 @@
   "id": "handbell",
   "name": "Handbell",
   "place": "hand",
-  "shape": "handbell"
+  "source": "shape",
+  "shape": "handbell",
+  "length": 0.23,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
 }

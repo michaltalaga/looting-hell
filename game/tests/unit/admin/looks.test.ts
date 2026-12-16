@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Blender } from "../../../admin/blender/blender.ts";
 import { chosenBlender, userToolsFolder } from "../../../admin/blender/chosenBlender.ts";
@@ -135,7 +135,7 @@ class RecordingBlender implements Blender {
 describe("Looting Hell's makers", () => {
   let folder: string;
   let blender: RecordingBlender;
-  const maker = (collection: string) => lootingHellMakers(join(folder, "pipeline"), join(folder, "game"), blender).find((candidate) => candidate.collection === collection)!;
+  const maker = (collection: string) => lootingHellMakers({ pipeline: join(folder, "pipeline"), contentRoot: join(folder, "game"), sources: join(folder, "sources") }, blender).find((candidate) => candidate.collection === collection)!;
 
   beforeEach(async () => {
     folder = await mkdtemp(join(tmpdir(), "makers-"));
@@ -179,6 +179,24 @@ describe("Looting Hell's makers", () => {
     await expect(maker("props").make({ shape: "house", size: null }, out, () => {})).rejects.toThrow();
     await expect(maker("props").make({ size: { width: 1, depth: 1, height: 1 } }, out, () => {})).rejects.toThrow();
     expect(blender.runs).toHaveLength(1);
+  });
+
+  it("clean up an imported model into a part as long as its length, and a prop as tall as its height", async () => {
+    const out = join(folder, "made.glb");
+    await maker("parts").make({ model: "parts/pike/pike-1a2b.glb", length: 2.5 }, out, () => {});
+    await maker("props").make({ model: "props/hut/hut-3c4d.obj", size: { width: 6, depth: 5, height: 4 } }, out, () => {});
+    expect(blender.runs.map((run) => basename(run.script))).toEqual(["clean_model.py", "clean_model.py"]);
+    expect(blender.runs[0]!.args).toEqual([join(folder, "sources", "parts", "pike", "pike-1a2b.glb"), "part", "2.5", out]);
+    expect(blender.runs[1]!.args).toEqual([join(folder, "sources", "props", "hut", "hut-3c4d.obj"), "prop", "4", out]);
+  });
+
+  it("refuse an imported model without its file, a path out of the sources, or a size", async () => {
+    const out = join(folder, "made.glb");
+    await expect(maker("parts").make({ model: "", length: 1 }, out, () => {})).rejects.toThrow();
+    await expect(maker("parts").make({ model: "../../etc/passwd", length: 1 }, out, () => {})).rejects.toThrow();
+    await expect(maker("parts").make({ model: "parts/pike/pike.glb", length: 0 }, out, () => {})).rejects.toThrow();
+    await expect(maker("props").make({ model: "props/hut/hut.glb", size: { width: 1, depth: 1, height: 0 } }, out, () => {})).rejects.toThrow();
+    expect(blender.runs).toHaveLength(0);
   });
 });
 

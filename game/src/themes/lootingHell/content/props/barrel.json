@@ -2,6 +2,7 @@
   "id": "barrel",
   "name": "Barrel",
   "kind": "furniture",
+  "source": "shape",
   "shape": "barrel",
   "size": {
     "width": 0.6,

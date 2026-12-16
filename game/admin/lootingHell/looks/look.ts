@@ -1,7 +1,7 @@
 import { isJsonObject, textOf } from "../../editor/json.ts";
 import type { Json, JsonObject } from "../../editor/json.ts";
 import type { ContentSnapshot, Field, GroupField } from "../../editor/schema.ts";
-import type { Attachment, Figure } from "../../stage/figure.ts";
+import type { Attachment, Figure, Xyz } from "../../stage/figure.ts";
 
 /** The layers of clothing a body's model holds, each a mesh of it that a look shows or hides. */
 const CLOTHES = [
@@ -52,8 +52,24 @@ export const BLANK_LOOK: JsonObject = {
 /** Where a made model can be read, or null when it hasn't been made. */
 export type ModelUrl = (collection: "bodies" | "parts" | "props", id: string) => string | null;
 
-/** A look as the stage shows it, or why it can't be shown yet. */
-export function lookFigure(look: Json | undefined, label: string, modelUrl: ModelUrl): Figure | { readonly missing: string } {
+/** How a part sits at its socket, by the part's id: its fit, as the parts give it now. */
+export type PartFit = (partId: string) => { readonly turn: Xyz; readonly offset: Xyz } | null;
+
+/** The fit of each part in the content, read from its record. */
+export function partFits(content: ContentSnapshot): PartFit {
+  return (partId) => {
+    const fit = content.get("parts")?.find((record) => record["id"] === partId)?.["fit"];
+    if (!isJsonObject(fit)) return null;
+    const xyz = (value: Json | undefined): Xyz => {
+      const axes = isJsonObject(value) ? value : {};
+      return [Number(axes["x"] ?? 0) || 0, Number(axes["y"] ?? 0) || 0, Number(axes["z"] ?? 0) || 0];
+    };
+    return { turn: xyz(fit["turn"]), offset: xyz(fit["offset"]) };
+  };
+}
+
+/** A look as the stage shows it, its parts as they fit, or why it can't be shown yet. */
+export function lookFigure(look: Json | undefined, label: string, modelUrl: ModelUrl, fitOf: PartFit = () => null): Figure | { readonly missing: string } {
   if (!isJsonObject(look) || !textOf(look["body"])) return { missing: `${label}: choose a body` };
   const body = textOf(look["body"]);
   const model = modelUrl("bodies", body);
@@ -67,7 +83,7 @@ export function lookFigure(look: Json | undefined, label: string, modelUrl: Mode
   const attached: Attachment[] = [];
   const attach = (partId: Json | undefined, bone: string) => {
     const part = typeof partId === "string" && partId !== NO_HEAD ? modelUrl("parts", partId) : null;
-    if (part) attached.push({ model: part, bone });
+    if (part && typeof partId === "string") attached.push({ model: part, bone, ...fitOf(partId) });
   };
   attach(head, "socket_head");
   for (const slot of SLOTS) attach(look[slot.key], slot.bone);

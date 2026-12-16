@@ -9,14 +9,17 @@ import { MODELS_FOLDER } from "../../../admin/lootingHell/looks/makers.ts";
 export const ADMIN_PORT = 5176;
 export const ADMIN_URL = `http://127.0.0.1:${ADMIN_PORT}`;
 export const ADMIN_CONTENT_ROOT = join(tmpdir(), "looting-hell-admin-e2e");
+/** Where the test editor keeps the files models are made from: empty at the start of each run. */
+export const ADMIN_SOURCES_ROOT = join(ADMIN_CONTENT_ROOT, "sources");
 
 const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
 /** Blender's stand-in, which the test editor runs when Generate is pressed: a command, from the game's folder. */
 export const FAKE_BLENDER = "node tests/e2e/admin/fakeBlender.ts";
 
-/** Puts a fresh copy of the game's content, and of the models made from it, where the test editor reads them. */
+/** Puts a fresh copy of the game's content, and of the models made from it, where the test editor reads them, and no source files. */
 export async function resetContent(): Promise<void> {
+  await rm(ADMIN_SOURCES_ROOT, { recursive: true, force: true });
   for (const folder of [CONTENT_FOLDER, MODELS_FOLDER]) {
     const copy = join(ADMIN_CONTENT_ROOT, folder);
     await rm(copy, { recursive: true, force: true });

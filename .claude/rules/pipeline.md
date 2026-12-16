@@ -1,6 +1,6 @@
 # Pipeline: the Blender scripts
 
-`pipeline/` holds what makes the game's 3D models: Blender scripts in `pipeline/blender/` and the files they start from in `pipeline/sources/` (each source with where it came from and its licence in a `sources.json` beside it; an AI-made one also with its model and prompt).
+`pipeline/` holds what makes the game's 3D models: Blender scripts in `pipeline/blender/` and the files they start from in `pipeline/sources/` (each source with where it came from and its licence in a `sources.json` beside it; an AI-made one also with its model and prompt; a model imported in the editor has its licence and author in its record instead).
 
 - Blender runs only Python, so these scripts are the one exception to "TypeScript only" (Michal chose this 2026-12-16): Python goes nowhere else in the repository.
 - Nobody installs Python or Blender by hand. The content editor runs the scripts when its Generate button is pressed, with a private copy of Blender and MPFB that it downloads itself (`game/admin/blender/`).

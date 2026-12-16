@@ -2,5 +2,19 @@
   "id": "halberd",
   "name": "Halberd",
   "place": "hand",
-  "shape": "halberd"
+  "source": "shape",
+  "shape": "halberd",
+  "length": 2.3,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
 }

@@ -2,6 +2,7 @@
   "id": "rock",
   "name": "Rock",
   "kind": "rock",
+  "source": "shape",
   "shape": "rock",
   "size": {
     "width": 1.5,

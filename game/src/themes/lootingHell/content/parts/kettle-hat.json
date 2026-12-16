@@ -2,5 +2,19 @@
   "id": "kettle-hat",
   "name": "Kettle hat",
   "place": "hat",
-  "shape": "kettle_hat"
+  "source": "shape",
+  "shape": "kettle_hat",
+  "length": 0.4,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
 }

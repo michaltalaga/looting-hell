@@ -10,9 +10,11 @@ import { MODELS_FOLDER } from "../../../admin/lootingHell/looks/makers.ts";
  */
 const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const COPIED = { "build_body.py": join("bodies", "man.glb"), "make_part.py": join("parts", "sword.glb"), "make_prop.py": join("props", "barrel.glb") } as const;
+/** clean_model.py's stand-ins: a model of the kind it is asked for. */
+const CLEANED = { part: join("parts", "sword.glb"), prop: join("props", "barrel.glb") } as const;
 
 const [script = "", ...args] = process.argv.slice(2);
-const copied = COPIED[basename(script) as keyof typeof COPIED];
+const copied = basename(script) === "clean_model.py" ? CLEANED[args[1] as keyof typeof CLEANED] : COPIED[basename(script) as keyof typeof COPIED];
 const out = args.at(-1);
 if (!copied || !out) throw new Error(`The fake Blender doesn't know ${script}`);
 console.log(`Fake Blender: ${basename(script)} ${args.slice(0, -1).map((arg) => basename(arg)).join(" ")}`);

@@ -2,6 +2,7 @@
   "id": "lamp-post",
   "name": "Lamp post",
   "kind": "light",
+  "source": "shape",
   "shape": "lamp_post",
   "size": {
     "width": 0.5,

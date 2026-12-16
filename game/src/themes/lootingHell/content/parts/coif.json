@@ -2,5 +2,19 @@
   "id": "coif",
   "name": "Linen coif",
   "place": "hat",
-  "shape": "coif"
+  "source": "shape",
+  "shape": "coif",
+  "length": 0.24,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
 }

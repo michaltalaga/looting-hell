@@ -2,5 +2,19 @@
   "id": "mallet",
   "name": "Mallet",
   "place": "hand",
-  "shape": "mallet"
+  "source": "shape",
+  "shape": "mallet",
+  "length": 0.63,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
 }

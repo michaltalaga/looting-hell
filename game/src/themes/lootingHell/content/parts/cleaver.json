@@ -2,5 +2,19 @@
   "id": "cleaver",
   "name": "Cleaver",
   "place": "hand",
-  "shape": "cleaver"
+  "source": "shape",
+  "shape": "cleaver",
+  "length": 0.33,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
 }

@@ -2,5 +2,19 @@
   "id": "frying-pan",
   "name": "Frying pan",
   "place": "hand",
-  "shape": "frying_pan"
+  "source": "shape",
+  "shape": "frying_pan",
+  "length": 0.5,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
 }

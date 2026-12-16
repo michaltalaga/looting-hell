@@ -1,6 +1,8 @@
 import { uniqueId } from "../../editor/ids.ts";
 import { idOf } from "../../editor/json.ts";
-import type { Collection, Option } from "../../editor/schema.ts";
+import type { JsonObject } from "../../editor/json.ts";
+import type { Collection, Field, Option } from "../../editor/schema.ts";
+import { BLANK_SOURCE, sourceFields, sourceOf } from "../sources/modelSource.ts";
 
 /** Where a part goes on a fighter. Each is a bone of the pipeline's skeleton that a part is held at. */
 export const PART_PLACES: readonly (Option & { readonly bones: readonly string[] })[] = [
@@ -35,21 +37,56 @@ export const PART_SHAPES: readonly Option[] = [
   { id: "coif", label: "Linen coif" },
 ];
 
-/** A rigid part a fighter holds, wears or carries: a weapon, a hat, a sack. Its model is made from its shape. */
+/** A made or imported part's longest side, in metres: what its model is scaled to. */
+const LENGTH: Field = { kind: "number", key: "length", label: "Length (m)", min: 0.05, max: 5, step: 0.01, shownWhen: { key: "source", is: ["import", "ai"] } };
+
+const AXES = ["x", "y", "z"] as const;
+const DEGREES = { min: -180, max: 180 } as const;
+const SHIFT = { min: -1, max: 1, step: 0.01 } as const;
+
+/**
+ * How a part sits at its socket: turned about the socket's own axes, in degrees, then moved along
+ * them, in metres. The game applies it when it assembles a fighter, so it changes without a new model.
+ */
+export const FIT: Field = {
+  kind: "group",
+  key: "fit",
+  label: "Fit at the socket",
+  fields: [
+    { kind: "group", key: "turn", label: "Turn (°)", fields: AXES.map((axis): Field => ({ kind: "number", key: axis, label: axis.toUpperCase(), ...DEGREES })) },
+    { kind: "group", key: "offset", label: "Move (m)", fields: AXES.map((axis): Field => ({ kind: "number", key: axis, label: axis.toUpperCase(), ...SHIFT })) },
+  ],
+};
+
+/** A part that sits at its socket as modelled. */
+export const NO_FIT: JsonObject = { turn: { x: 0, y: 0, z: 0 }, offset: { x: 0, y: 0, z: 0 } };
+
+/**
+ * A rigid part a fighter holds, wears or carries: a weapon, a hat, a sack. Its model is a placeholder
+ * shape, an imported model, or one made by AI from a picture, scaled to its length.
+ */
 export const PARTS: Collection = {
   id: "parts",
   label: "Parts",
   itemLabel: "part",
   canAdd: true,
-  made: { label: "3D model", madeFrom: (record) => (record["shape"] ? { from: { shape: record["shape"] } } : { cannot: "Choose its shape first" }) },
+  made: {
+    label: "3D model",
+    madeFrom: (record) => {
+      const what = sourceOf(record);
+      return "from" in what && !("shape" in what.from) ? { from: { ...what.from, length: record["length"] ?? 1 } } : what;
+    },
+  },
   schema: {
     titleKey: "name",
     fields: [
       { kind: "text", key: "id", label: "Id", readOnly: true },
       { kind: "text", key: "name", label: "Name" },
       { kind: "choice", key: "place", label: "Goes", options: PART_PLACES },
-      { kind: "choice", key: "shape", label: "Shape", options: PART_SHAPES },
+      ...sourceFields(PART_SHAPES),
+      LENGTH,
+      FIT,
     ],
-    blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, place: "hand", shape: "" }),
+    blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, place: "hand", ...BLANK_SOURCE, length: 1, fit: NO_FIT }),
   },
 };

@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { ADMIN_CONTENT_ROOT, ADMIN_PORT, ADMIN_URL, FAKE_BLENDER } from "./tests/e2e/admin/adminContent.ts";
+import { ADMIN_CONTENT_ROOT, ADMIN_PORT, ADMIN_SOURCES_ROOT, ADMIN_URL, FAKE_BLENDER } from "./tests/e2e/admin/adminContent.ts";
 
 /** Where `wrangler dev` serves the app for the tests. */
 const PORT = 8788;
@@ -50,7 +50,7 @@ export default defineConfig({
     {
       command: `node tests/e2e/admin/resetContent.ts && npx vite --config admin/vite.config.ts --host 127.0.0.1 --port ${ADMIN_PORT} --strictPort`,
       url: ADMIN_URL,
-      env: { ADMIN_CONTENT_ROOT, ADMIN_BLENDER_COMMAND: FAKE_BLENDER },
+      env: { ADMIN_CONTENT_ROOT, ADMIN_SOURCES_ROOT, ADMIN_BLENDER_COMMAND: FAKE_BLENDER },
       reuseExistingServer: !ON_CI,
       timeout: SERVER_START_TIMEOUT_MS,
     },

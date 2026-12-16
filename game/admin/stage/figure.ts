@@ -19,7 +19,13 @@ export interface Figure {
 export interface Attachment {
   readonly model: string;
   readonly bone: string;
+  /** How it sits there: turned about the bone's own axes, in degrees, then moved along them, in metres. As modelled when not given. */
+  readonly turn?: Xyz;
+  readonly offset?: Xyz;
 }
+
+/** Three numbers along x, y and z. */
+export type Xyz = readonly [number, number, number];
 
 /** Reads a model's file. Over HTTP in the editor, from memory in tests. */
 export type ModelLoader = (url: string) => Promise<ArrayBufferView>;

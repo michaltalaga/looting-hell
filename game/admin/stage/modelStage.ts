@@ -160,8 +160,10 @@ export class ModelStage {
       if (!part || !holder) continue;
       // The part's root turns glTF's axes into the stage's; the bone already does that for the body.
       holder.parent = bone;
-      holder.position = Vector3.Zero();
-      holder.rotationQuaternion = Quaternion.Identity();
+      const [x, y, z] = attachment.offset ?? [0, 0, 0];
+      const [turnX, turnY, turnZ] = (attachment.turn ?? [0, 0, 0]).map((degrees) => (degrees * Math.PI) / 180);
+      holder.position = new Vector3(x, y, z);
+      holder.rotationQuaternion = Quaternion.FromEulerAngles(turnX ?? 0, turnY ?? 0, turnZ ?? 0);
       holder.scaling = Vector3.One();
       entries.push(part);
     }

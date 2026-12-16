@@ -2,5 +2,19 @@
   "id": "felt-cap",
   "name": "Felt cap",
   "place": "hat",
-  "shape": "felt_cap"
+  "source": "shape",
+  "shape": "felt_cap",
+  "length": 0.26,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
 }

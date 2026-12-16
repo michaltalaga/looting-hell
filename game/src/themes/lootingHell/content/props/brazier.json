@@ -2,6 +2,7 @@
   "id": "brazier",
   "name": "Brazier",
   "kind": "light",
+  "source": "shape",
   "shape": "brazier",
   "size": {
     "width": 0.7,

@@ -2,5 +2,19 @@
   "id": "two-handed-sword",
   "name": "Two-handed sword",
   "place": "hand",
-  "shape": "two_handed_sword"
+  "source": "shape",
+  "shape": "two_handed_sword",
+  "length": 1.57,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
 }

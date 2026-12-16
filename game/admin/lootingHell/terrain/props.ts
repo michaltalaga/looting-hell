@@ -1,6 +1,7 @@
 import { uniqueId } from "../../editor/ids.ts";
 import { idOf } from "../../editor/json.ts";
 import type { Collection, Field, Option } from "../../editor/schema.ts";
+import { BLANK_SOURCE, sourceFields, sourceOf } from "../sources/modelSource.ts";
 
 /** What a prop is, which a terrain's generator may use to place it: houses in rows, trees scattered. */
 export const PROP_KINDS: readonly Option[] = [
@@ -57,26 +58,33 @@ const SIZE: Field = {
 
 /**
  * A thing that stands on a battlefield: a house, a barrel, a dead tree. Its size is what the rules
- * use (the footprint fighters walk round, the height that blocks sight), and its model is scaled to it.
+ * use (the footprint fighters walk round, the height that blocks sight), and its model is scaled to it:
+ * a placeholder shape, an imported model, or one made by AI from a picture.
  */
 export const PROPS: Collection = {
   id: "props",
   label: "Props",
   itemLabel: "prop",
   canAdd: true,
-  made: { label: "3D model", madeFrom: (record) => (record["shape"] ? { from: { shape: record["shape"], size: record["size"] ?? null } } : { cannot: "Choose its shape first" }) },
+  made: {
+    label: "3D model",
+    madeFrom: (record) => {
+      const what = sourceOf(record);
+      return "from" in what ? { from: { ...what.from, size: record["size"] ?? null } } : what;
+    },
+  },
   schema: {
     titleKey: "name",
     fields: [
       { kind: "text", key: "id", label: "Id", readOnly: true },
       { kind: "text", key: "name", label: "Name" },
       { kind: "choice", key: "kind", label: "Kind", options: PROP_KINDS },
-      { kind: "choice", key: "shape", label: "Shape", options: PROP_SHAPES },
+      ...sourceFields(PROP_SHAPES),
       SIZE,
       { kind: "choice", key: "cover", label: "Cover", options: COVER },
       { kind: "boolean", key: "blocksMovement", label: "Blocks movement" },
       { kind: "color", key: "glow", label: "Glow", optional: true },
     ],
-    blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, kind: "other", shape: "", size: { width: 1, depth: 1, height: 1 }, cover: "none", blocksMovement: true, glow: null }),
+    blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, kind: "other", ...BLANK_SOURCE, size: { width: 1, depth: 1, height: 1 }, cover: "none", blocksMovement: true, glow: null }),
   },
 };

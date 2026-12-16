@@ -2,6 +2,7 @@
   "id": "cliff",
   "name": "Cliff",
   "kind": "rock",
+  "source": "shape",
   "shape": "cliff",
   "size": {
     "width": 6,

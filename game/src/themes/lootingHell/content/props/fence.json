@@ -2,6 +2,7 @@
   "id": "fence",
   "name": "Fence",
   "kind": "wall",
+  "source": "shape",
   "shape": "fence",
   "size": {
     "width": 3,

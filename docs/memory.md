@@ -38,3 +38,4 @@ Lasting decisions, Michal's preferences and hard-won facts, one line each. Every
 - Fighter speed (measured 2026-12-16 on an RTX 4060 Ti, test page in the character pipeline thread): a skeleton per fighter costs about 0.7 ms of CPU per fighter per frame (about 25 fighters at 60 fps). Animation baked into a texture per body part and one thin-instance draw per part: 400 fighters at 8.3 ms per frame, 2.4 ms of CPU, 62 draw calls.
 - Quaternius's libraries: itch.io and quaternius.com are blocked in a cloud session; Quaternius uploads the same free versions to OpenGameArt, which the looting-hell environment allows (2026-12-16).
 - Babylon thin instances can't carry a mirror: a glTF model's root flips handedness, so keep that flip in the mesh's own matrix and put only the rest in the instance matrix, or the faces turn inside out.
+- Blender scripts: after a bmesh edit (a bisect, a hole fill), `obj.bound_box` is stale; measure bounds from the mesh's vertices.

@@ -2,6 +2,7 @@
   "id": "chair",
   "name": "Chair",
   "kind": "furniture",
+  "source": "shape",
   "shape": "chair",
   "size": {
     "width": 0.5,

@@ -2,6 +2,7 @@
   "id": "crate",
   "name": "Crate",
   "kind": "furniture",
+  "source": "shape",
   "shape": "crate",
   "size": {
     "width": 0.8,

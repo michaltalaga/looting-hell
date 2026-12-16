@@ -2,5 +2,19 @@
   "id": "knife",
   "name": "Knife",
   "place": "hand",
-  "shape": "knife"
+  "source": "shape",
+  "shape": "knife",
+  "length": 0.3,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
 }

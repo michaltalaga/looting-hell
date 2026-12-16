@@ -2,6 +2,7 @@
   "id": "tall-house",
   "name": "Tall house",
   "kind": "building",
+  "source": "shape",
   "shape": "tall_house",
   "size": {
     "width": 5,

@@ -2,5 +2,19 @@
   "id": "drum",
   "name": "Drum",
   "place": "back",
-  "shape": "drum"
+  "source": "shape",
+  "shape": "drum",
+  "length": 0.38,
+  "fit": {
+    "turn": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "offset": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    }
+  }
 }

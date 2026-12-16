@@ -2,6 +2,7 @@
   "id": "dead-tree",
   "name": "Dead tree",
   "kind": "tree",
+  "source": "shape",
   "shape": "dead_tree",
   "size": {
     "width": 3,

@@ -1,6 +1,9 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures.ts";
-import { ADMIN_URL, madeFrom, resetContent, savedContent } from "./adminContent.ts";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { ADMIN_SOURCES_ROOT, ADMIN_URL, madeFrom, resetContent, savedContent } from "./adminContent.ts";
 
 interface SavedWarband {
   readonly recruits: readonly { readonly id: string; readonly cost: number; readonly stats: Readonly<Record<string, number>>; readonly equipment: readonly string[]; readonly look: Readonly<Record<string, unknown>> }[];
@@ -148,13 +151,41 @@ test("a part's model is generated again when its shape changes", async ({ page }
   await page.goto("/#record/parts/halberd");
   await expect(modelState(page)).toHaveAttribute("data-state", "current");
   await expect(stage(page)).toHaveAttribute("data-figures", "1", DRAWN);
-  await page.getByLabel("Shape").selectOption({ label: "Scythe" });
+  await page.getByRole("combobox", { name: "Shape", exact: true }).selectOption({ label: "Scythe" });
   await expect(modelState(page)).toHaveAttribute("data-state", "outdated");
   await page.getByRole("button", { name: "Generate 3D model" }).click();
   await expect(modelState(page)).toHaveAttribute("data-state", "current", DRAWN);
   await expect(page.getByTestId("made-line")).toHaveText("Made.");
   expect((await madeFrom("parts"))["halberd"]).toEqual({ shape: "scythe" });
   await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+});
+
+test("a part's model is imported from a file under a licence, made for the game, fitted in the hand and saved", async ({ page }) => {
+  await page.goto("/#record/parts/halberd");
+  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+  await page.getByRole("combobox", { name: "Model from" }).selectOption({ label: "Imported model" });
+  await expect(modelState(page)).toHaveAttribute("data-state", "cannot");
+  await page.getByLabel("Choose the model file").setInputFiles(fileURLToPath(new URL("../../../public/models/props/barrel.glb", import.meta.url)));
+  await expect(page.getByTestId("file-model")).toHaveText(/^barrel-[0-9a-f]{8}\.glb$/);
+  await page.getByRole("combobox", { name: "Licence" }).selectOption({ label: "CC BY: credit the author" });
+  await expect(modelState(page)).toHaveAttribute("data-state", "cannot");
+  await page.getByLabel("Author", { exact: true }).fill("Anna");
+  await page.getByLabel("Length (m)").fill("2.5");
+  await expect(modelState(page)).toHaveAttribute("data-state", "outdated");
+  await page.getByRole("button", { name: "Generate 3D model" }).click();
+  await expect(modelState(page)).toHaveAttribute("data-state", "current", DRAWN);
+  await page.getByRole("group", { name: "Turn (°)" }).getByLabel("Z", { exact: true }).fill("90");
+  await expect(modelState(page)).toHaveAttribute("data-state", "current");
+  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("import-page.png", { ...withoutStage(page), mask: [stage(page), page.getByTestId("file-model")] });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(unsaved(page)).toHaveText("All saved");
+  const saved = (await savedContent("parts/halberd.json")) as { model: string };
+  expect(saved).toMatchObject({ source: "import", licence: "cc-by", author: "Anna", length: 2.5, fit: { turn: { z: 90 } } });
+  expect(existsSync(join(ADMIN_SOURCES_ROOT, saved.model))).toBe(true);
+  expect((await madeFrom("parts"))["halberd"]).toEqual({ model: saved.model, length: 2.5 });
 });
 
 test("a new body is added, its model generated, and it is saved", async ({ page }) => {

@@ -2,6 +2,7 @@
   "id": "house",
   "name": "House",
   "kind": "building",
+  "source": "shape",
   "shape": "house",
   "size": {
     "width": 6,
