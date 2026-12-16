@@ -13,7 +13,7 @@ const UNSIGNED_BYTE = 5121;
 const ARRAY_BUFFER = 34962;
 
 /** One triangle, standing up, a little to one side or the other. */
-const triangle = (x: number, top: number) => new Float32Array([x, 0, 0, x + 0.2, 0, 0, x, top, 0]).buffer;
+const triangle = (x: number, top: number, width = 0.2) => new Float32Array([x, 0, 0, x + width, 0, 0, x, top, 0]).buffer;
 
 /** A skinned figure: meshes "body" and "head", bones "hips" and "socket_hand_r", animations "idle" and "walk". */
 export function tinyFigure(): Uint8Array {
@@ -57,17 +57,17 @@ export function tinyFigure(): Uint8Array {
   return glb(json, chunks);
 }
 
-/** A part with no skeleton: one mesh, "blade". */
-export function tinyPart(): Uint8Array {
+/** A part with no skeleton: one mesh, "blade", this wide (a prop is a wide one). */
+export function tinyPart(width = 0.2): Uint8Array {
   const json = {
     asset: { version: "2.0" },
     scene: 0,
     scenes: [{ nodes: [0] }],
     nodes: [{ name: "blade", mesh: 0 }],
     meshes: [{ name: "blade", primitives: [{ attributes: { POSITION: 0 } }] }],
-    accessors: [{ bufferView: 0, componentType: FLOAT, count: 3, type: "VEC3", min: [0, 0, 0], max: [0.2, 0.8, 0] }],
+    accessors: [{ bufferView: 0, componentType: FLOAT, count: 3, type: "VEC3", min: [0, 0, 0], max: [width, 0.8, 0] }],
   };
-  return glb(json, [{ data: triangle(0, 0.8), target: ARRAY_BUFFER }]);
+  return glb(json, [{ data: triangle(0, 0.8, width), target: ARRAY_BUFFER }]);
 }
 
 function identity(x = 0, y = 0, z = 0): number[] {

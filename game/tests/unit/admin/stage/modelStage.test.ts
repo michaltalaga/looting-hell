@@ -5,7 +5,9 @@ import type { ModelLoader } from "../../../../admin/stage/figure.ts";
 import { ModelStage } from "../../../../admin/stage/modelStage.ts";
 import { tinyFigure, tinyPart } from "./tinyModels.ts";
 
-const FILES: Record<string, Uint8Array> = { "/figure.glb": tinyFigure(), "/part.glb": tinyPart(), "/broken.glb": new Uint8Array([1, 2, 3]) };
+/** A prop's width, in metres: much wider than a fighter. */
+const HOUSE_WIDTH = 6;
+const FILES: Record<string, Uint8Array> = { "/figure.glb": tinyFigure(), "/part.glb": tinyPart(), "/house.glb": tinyPart(HOUSE_WIDTH), "/broken.glb": new Uint8Array([1, 2, 3]) };
 
 let engine: NullEngine;
 let stage: ModelStage;
@@ -52,6 +54,13 @@ describe("the model stage", () => {
     let parent = blade?.parent;
     while (parent && parent.name !== "socket_hand_r") parent = parent.parent;
     expect(parent?.name).toBe("socket_hand_r");
+  });
+
+  it("gives a wide figure room, so the one beside it stands clear of it", async () => {
+    await stage.show([{ model: "/house.glb" }, { model: "/figure.glb" }]);
+    const [house, figure] = roots().map((root) => root.getHierarchyBoundingVectors(true));
+    expect(house!.min.x).toBeGreaterThan(figure!.max.x);
+    expect(house!.max.x - house!.min.x).toBeCloseTo(HOUSE_WIDTH);
   });
 
   it("shows a part on its own, framed by the camera", async () => {

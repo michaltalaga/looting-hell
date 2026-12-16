@@ -3,8 +3,10 @@ import type { AbstractEngine, AbstractMesh, AssetContainer, InstantiatedEntries,
 import "@babylonjs/loaders/glTF";
 import type { Figure, ModelLoader } from "./figure.ts";
 
-/** Metres between figures standing in a row. */
+/** The least room a figure in a row is given, in metres: a fighter's, so a warband stands evenly. */
 const SPACING = 0.95;
+/** Metres left between a wide figure, such as a house, and the next. */
+const GAP = 0.4;
 /** How much room the camera leaves round what it shows. */
 const FRAMING_MARGIN = 1.25;
 /** The camera's angle from straight overhead, in radians. */
@@ -80,13 +82,11 @@ export class ModelStage {
     const generation = ++this.generation;
     const problems: string[] = [];
     const built: Shown[] = [];
-    for (const [index, figure] of figures.entries()) {
+    for (const figure of figures) {
       const shown = await this.build(figure, problems);
       if (shown) built.push(shown);
-      const root = shown?.entries[0]?.rootNodes[0];
-      // Seen from the front, +X is on the left, so the first figure stands furthest along it.
-      if (root) (root as TransformNode).position.x = ((figures.length - 1) / 2 - index) * SPACING;
     }
+    standInRow(built);
     if (generation !== this.generation) {
       built.forEach(dispose);
       return problems;
@@ -212,6 +212,26 @@ export class ModelStage {
     const across = Math.max(size.y, size.x / aspect, size.z);
     this.camera.radius = (across / 2 / Math.tan(this.camera.fov / 2)) * FRAMING_MARGIN;
   }
+}
+
+/**
+ * Stands the figures side by side, centred on the origin, each given room for its width. Seen from the
+ * front, +X is on the left, so the first figure stands furthest along it.
+ */
+function standInRow(figures: readonly Shown[]): void {
+  const roots = figures.map((shown) => shown.entries[0]?.rootNodes[0] as TransformNode | undefined);
+  const spans = roots.map((root) => {
+    if (!root) return { centre: 0, width: 0 };
+    const { min, max } = root.getHierarchyBoundingVectors(true);
+    return { centre: (min.x + max.x) / 2, width: max.x - min.x };
+  });
+  const rooms = spans.map((span) => Math.max(SPACING, span.width + GAP));
+  let edge = rooms.reduce((sum, room) => sum + room, 0) / 2;
+  roots.forEach((root, index) => {
+    const room = rooms[index] ?? 0;
+    if (root) root.position.x = edge - room / 2 - (spans[index]?.centre ?? 0);
+    edge -= room;
+  });
 }
 
 /** Every mesh with something to draw, once each: parts held at bones are inside their body's root too. */
