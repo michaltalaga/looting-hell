@@ -1,0 +1,25 @@
+/*
+ * Screenshots of text pages check their layout: where each line of text starts and ends, boxes, links, spacing.
+ * The letters are hidden and the text drawn as grey bars instead, because Chromium's builds draw glyph edges
+ * differently (a cloud session against CI), and the tests check the words themselves.
+ */
+* {
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+
+h1,
+h2,
+h3,
+p,
+li,
+a,
+button,
+label,
+code {
+  background-color: #b8b4aa;
+}
+
+a {
+  background-color: #7a8fb8;
+}
