@@ -1,12 +1,15 @@
-import { createReadStream } from "node:fs";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join } from "node:path";
 import type { Plugin } from "vite";
 import { MADE_API } from "../api.ts";
 import { isSafeId } from "../ids.ts";
+import { MAKE_TASK } from "../jobs.ts";
 import { isJsonObject } from "../json.ts";
 import type { Json, JsonObject } from "../json.ts";
+import type { JobBoard } from "./jobBoard.ts";
+import { httpReply } from "./reply.ts";
+import type { Reply } from "./reply.ts";
 import { readBody } from "./requestBody.ts";
 
 /** Makes one collection's files with a tool, such as Blender making 3D models. */
@@ -23,27 +26,19 @@ export interface Maker {
 /** Where a folder remembers what each of its files was made from. */
 export const MADE_FROM_FILE = "made.json";
 
-/** How the server answers: plain JSON, a file, or a stream of JSON lines that ends when the work does. */
-export interface Reply {
-  json(status: number, body: Json): void;
-  file(path: string): void;
-  lines(): { send(line: Json): void; end(): void };
-}
-
 /**
  * Answers one request under the made-files API: `GET /<collection>` says what each file was made from,
- * `GET /<collection>/<id>` sends the file, `POST /<collection>/<id>` makes it from the body's `from`,
- * streaming the tool's lines as `{ "say": … }` and ending with `{ "made": true }` or `{ "failed": … }`.
- * Files are made one at a time, since a tool may load the whole machine.
+ * `GET /<collection>/<id>` sends the file, `POST /<collection>/<id>` starts making it from the body's
+ * `from` as a job on the board, and answers with the job's id. Jobs run side by side: a tool that can
+ * run only once at a time, such as Blender, waits its turn itself.
  */
 export class MadeFilesApi {
   private readonly makers: readonly Maker[];
-  private queue: Promise<void> = Promise.resolve();
-  /** Files asked for and not yet made. */
-  private pending = 0;
+  private readonly board: JobBoard;
 
-  constructor(makers: readonly Maker[]) {
+  constructor(makers: readonly Maker[], board: JobBoard) {
     this.makers = makers;
+    this.board = board;
   }
 
   async answer(method: string, path: string, body: string, reply: Reply): Promise<void> {
@@ -62,38 +57,34 @@ export class MadeFilesApi {
     reply.file(path);
   }
 
-  private async make(maker: Maker, recordId: string, body: string, reply: Reply): Promise<void> {
+  private make(maker: Maker, recordId: string, body: string, reply: Reply): void {
     const request = parsed(body);
     if (!isJsonObject(request) || !("from" in request)) return reply.json(400, { error: "The body must be JSON with what to make the file from, as `from`" });
     const from = request["from"] ?? null;
-    const stream = reply.lines();
-    if (this.pending > 0) stream.send({ say: "Waiting for the file being made before this one…" });
-    this.pending += 1;
-    const done = this.queue.then(() => this.makeNow(maker, recordId, from, (line) => stream.send({ say: line }))).finally(() => (this.pending -= 1));
-    this.queue = done.then(
-      () => undefined,
-      () => undefined,
-    );
-    try {
-      await done;
-      stream.send({ made: true });
-    } catch (error) {
-      stream.send({ failed: error instanceof Error ? error.message : String(error) });
-    }
-    stream.end();
+    const job = this.board.start({ collection: maker.collection, recordId, task: MAKE_TASK }, (say) => makeNow(maker, recordId, from, say));
+    reply.json(202, { job: job.id });
   }
+}
 
-  private async makeNow(maker: Maker, recordId: string, from: Json, say: (line: string) => void): Promise<void> {
-    const making = join(maker.folder, `${recordId}.making${maker.extension}`);
-    try {
-      await mkdir(maker.folder, { recursive: true });
-      await maker.make(from, making, say);
-      await rename(making, fileOf(maker, recordId));
-      await writeMadeFrom(maker, { ...(await madeFrom(maker)), [recordId]: from });
-    } finally {
-      await rm(making, { force: true });
-    }
+async function makeNow(maker: Maker, recordId: string, from: Json, say: (line: string) => void): Promise<void> {
+  const making = join(maker.folder, `${recordId}.making${maker.extension}`);
+  try {
+    await mkdir(maker.folder, { recursive: true });
+    await maker.make(from, making, say);
+    await rename(making, fileOf(maker, recordId));
+    await remember(maker, recordId, from);
+  } finally {
+    await rm(making, { force: true });
   }
+}
+
+/** A folder's record of what its files were made from, written by one job at a time, since jobs may end together. */
+const writing = new Map<string, Promise<void>>();
+
+async function remember(maker: Maker, recordId: string, from: Json): Promise<void> {
+  const written = (writing.get(maker.folder) ?? Promise.resolve()).then(async () => writeMadeFrom(maker, { ...(await madeFrom(maker)), [recordId]: from }));
+  writing.set(maker.folder, written.catch(() => undefined));
+  await written;
 }
 
 function fileOf(maker: Maker, recordId: string): string {
@@ -123,9 +114,9 @@ async function writeMadeFrom(maker: Maker, records: JsonObject): Promise<void> {
   await writeFile(join(maker.folder, MADE_FROM_FILE), `${JSON.stringify(sorted, null, 2)}\n`);
 }
 
-/** A Vite plugin that serves the made-files API on the local dev server. */
-export function madeFilesApi(makers: readonly Maker[]): Plugin {
-  const api = new MadeFilesApi(makers);
+/** A Vite plugin that serves the made-files API on the local dev server, its work done as jobs on the board. */
+export function madeFilesApi(makers: readonly Maker[], board: JobBoard): Plugin {
+  const api = new MadeFilesApi(makers, board);
   return {
     name: "made-files-api",
     configureServer(server) {
@@ -140,30 +131,4 @@ async function respond(api: MadeFilesApi, request: IncomingMessage, response: Se
   const body = await readBody(request);
   if (body === null) return httpReply(response).json(413, { error: "The body is too big" });
   await api.answer(request.method ?? "GET", request.url ?? "/", body, httpReply(response));
-}
-
-/** Answers over HTTP: JSON lines are sent as they come, so the page shows a tool's progress live. */
-export function httpReply(response: ServerResponse): Reply {
-  return {
-    json(status, body) {
-      response.statusCode = status;
-      response.setHeader("Content-Type", "application/json");
-      response.end(JSON.stringify(body));
-    },
-    file(path) {
-      response.statusCode = 200;
-      response.setHeader("Content-Type", "application/octet-stream");
-      response.setHeader("Cache-Control", "no-store");
-      createReadStream(path).pipe(response);
-    },
-    lines() {
-      response.statusCode = 200;
-      response.setHeader("Content-Type", "application/x-ndjson");
-      response.setHeader("Cache-Control", "no-store");
-      return {
-        send: (line) => response.write(`${JSON.stringify(line)}\n`),
-        end: () => response.end(),
-      };
-    },
-  };
 }

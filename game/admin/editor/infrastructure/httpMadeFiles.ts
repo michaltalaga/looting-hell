@@ -1,17 +1,26 @@
 import { isJsonObject } from "../json.ts";
 import type { Json } from "../json.ts";
 import type { MadeFiles, MakeResult } from "../madeFiles.ts";
+import { startedJob } from "./httpJobs.ts";
+import type { Fetch, HttpJobs } from "./httpJobs.ts";
 
-type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
+/** How often the page asks how a job goes, in milliseconds. */
+export const POLL_MS = 400;
 
-/** Files made by the editor's local server, over its API: a make streams the tool's lines as they come. */
+const pause = () => new Promise<void>((resolve) => setTimeout(resolve, POLL_MS));
+
+/** Files made by the editor's local server, over its API: a make is a job on the server, followed until it ends. */
 export class HttpMadeFiles implements MadeFiles {
   private readonly baseUrl: string;
   private readonly fetch: Fetch;
+  private readonly jobs: HttpJobs;
+  private readonly wait: () => Promise<void>;
 
-  constructor(baseUrl: string, fetch: Fetch) {
+  constructor(baseUrl: string, fetch: Fetch, jobs: HttpJobs, wait = pause) {
     this.baseUrl = baseUrl;
     this.fetch = fetch;
+    this.jobs = jobs;
+    this.wait = wait;
   }
 
   async madeFrom(collectionId: string): Promise<ReadonlyMap<string, Json>> {
@@ -23,31 +32,13 @@ export class HttpMadeFiles implements MadeFiles {
 
   async make(collectionId: string, recordId: string, from: Json, onLine: (line: string) => void): Promise<MakeResult> {
     const response = await this.fetch(this.fileUrl(collectionId, recordId), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from }) });
-    if (!response.ok || !response.body) return { failed: `The server refused (HTTP ${response.status})` };
-    let result: MakeResult = { failed: "The server stopped before the file was made" };
-    for await (const line of jsonLines(response.body)) {
-      if (!isJsonObject(line)) continue;
-      if (typeof line["say"] === "string") onLine(line["say"]);
-      if (line["made"] === true) result = { made: true };
-      if (typeof line["failed"] === "string") result = { failed: line["failed"] };
-    }
-    return result;
+    const job = response.ok ? startedJob((await response.json()) as Json) : null;
+    if (!job) return { failed: `The server refused (HTTP ${response.status})` };
+    const ended = await this.jobs.follow(job, onLine, this.wait);
+    return "done" in ended ? { made: true } : ended;
   }
 
   fileUrl(collectionId: string, recordId: string): string {
     return `${this.baseUrl}/${encodeURIComponent(collectionId)}/${encodeURIComponent(recordId)}`;
   }
-}
-
-/** Each line of a stream of JSON lines, parsed, as it arrives. */
-async function* jsonLines(body: ReadableStream<Uint8Array>): AsyncGenerator<Json> {
-  const decoder = new TextDecoder();
-  let pending = "";
-  for await (const chunk of body) {
-    pending += decoder.decode(chunk, { stream: true });
-    const lines = pending.split("\n");
-    pending = lines.pop() ?? "";
-    for (const line of lines) if (line.trim()) yield JSON.parse(line) as Json;
-  }
-  if (pending.trim()) yield JSON.parse(pending) as Json;
 }

@@ -1,4 +1,6 @@
 import type { ComparisonSort } from "../comparison.ts";
+import { MAKE_TASK } from "../jobs.ts";
+import type { JobSummary, Jobs } from "../jobs.ts";
 import { idOf, textOf } from "../json.ts";
 import type { Json } from "../json.ts";
 import type { MadeFiles } from "../madeFiles.ts";
@@ -7,6 +9,8 @@ import type { Workspace } from "../workspace.ts";
 import { comparisonTable } from "./comparisonTable.ts";
 import { button, h } from "./dom.ts";
 import { adder, fieldsEditor } from "./fieldEditors.ts";
+import { jobsList } from "./jobsList.ts";
+import type { JobWords } from "./jobsList.ts";
 import { madeFileBar } from "./madeFileBar.ts";
 import type { MakingNow } from "./madeFileBar.ts";
 
@@ -46,6 +50,7 @@ export class EditorApp {
   private readonly workspace: Workspace;
   private readonly places: PlaceKeeper;
   private readonly made: MadeFiles | null;
+  private readonly jobs: Jobs | null;
   private readonly bar = h("header", { className: "bar" });
   private readonly sidebar = h("nav", { className: "sidebar" });
   private readonly problems = h("section", { className: "problems", attrs: { "data-testid": "problems" } });
@@ -56,14 +61,22 @@ export class EditorApp {
   /** What each record's made file was made from, by collection, and a number that changes when one is made again. */
   private readonly madeFrom = new Map<string, ReadonlyMap<string, Json>>();
   private readonly madeVersions = new Map<string, number>();
-  private making: MakingNow | null = null;
+  /** Files being made from this page, or made last, by record. */
+  private readonly making = new Map<string, MakingNow>();
   private readonly madeListeners = new Set<() => void>();
   private panel: ShownPanel | null = null;
+  /** The server's jobs as last read, and the list of them in the sidebar, drawn again only when they change. */
+  private jobList: readonly JobSummary[] = [];
+  /** Jobs seen at work from this page: only those are listed once they end, so an old job's end isn't news. */
+  private readonly watched = new Set<string>();
+  private readonly jobsBox = h("section", { className: "jobs", attrs: { "data-testid": "jobs" } });
+  private jobsShown = "";
 
-  constructor(workspace: Workspace, places: PlaceKeeper, made: MadeFiles | null = null) {
+  constructor(workspace: Workspace, places: PlaceKeeper, made: MadeFiles | null = null, jobs: Jobs | null = null) {
     this.workspace = workspace;
     this.places = places;
     this.made = made;
+    this.jobs = jobs;
   }
 
   mount(root: HTMLElement): () => void {
@@ -93,25 +106,73 @@ export class EditorApp {
     this.madeChanged();
   }
 
-  /** Makes a record's file from what it gives now, showing the tool's lines as they come. */
+  /** Makes a record's file from what it gives now, showing the tool's lines as they come. Other records' files can be made meanwhile. */
   async make(collectionId: string, recordId: string): Promise<void> {
     const collection = this.workspace.collection(collectionId);
     const record = this.workspace.record(collectionId, recordId);
     const what = record && collection?.made?.madeFrom(record);
-    if (!this.made || this.making?.busy || !what || !("from" in what)) return;
     const key = `${collectionId}/${recordId}`;
-    this.making = { key, busy: true, line: "Starting…" };
+    if (!this.made || this.makingNow(collectionId, recordId)?.busy || !what || !("from" in what)) return;
+    this.making.set(key, { busy: true, line: "Starting…" });
     this.drawMadeBar();
     const result = await this.made.make(collectionId, recordId, what.from, (line) => {
-      this.making = { key, busy: true, line };
+      this.making.set(key, { busy: true, line });
       this.drawMadeBar();
     });
-    this.making = { key, busy: false, line: "made" in result ? "Made." : `Failed: ${result.failed}` };
-    if ("made" in result) {
-      this.madeFrom.set(collectionId, await this.made.madeFrom(collectionId));
-      this.madeVersions.set(key, (this.madeVersions.get(key) ?? 0) + 1);
-    }
+    this.making.set(key, { busy: false, line: "made" in result ? "Made." : `Failed: ${result.failed}` });
+    if ("made" in result) await this.takeMade(collectionId, recordId, true);
     this.madeChanged();
+  }
+
+  /**
+   * Reads the server's jobs and lists them, and takes in a file whose job ended since the last look,
+   * as after the page was opened again while it was being made.
+   */
+  async readJobs(): Promise<void> {
+    if (!this.jobs) return;
+    const before = this.jobList;
+    this.jobList = await this.jobs.list();
+    for (const job of this.jobList) if (job.state === "running") this.watched.add(job.id);
+    const ended = this.jobList.filter((job) => job.task === MAKE_TASK && job.state === "done" && before.some((old) => old.id === job.id && old.state === "running"));
+    for (const job of ended) await this.takeMade(job.collection, job.recordId, false);
+    if (ended.length > 0) this.madeChanged();
+    this.drawJobs();
+    this.drawMadeBar();
+  }
+
+  /** Reads again what a collection's files were made from; a record's file is read anew when it was made again, or made from something else. */
+  private async takeMade(collectionId: string, recordId: string, madeAgain: boolean): Promise<void> {
+    if (!this.made) return;
+    const before = JSON.stringify(this.madeFrom.get(collectionId)?.get(recordId));
+    this.madeFrom.set(collectionId, await this.made.madeFrom(collectionId));
+    const key = `${collectionId}/${recordId}`;
+    if (madeAgain || JSON.stringify(this.madeFrom.get(collectionId)?.get(recordId)) !== before) this.madeVersions.set(key, (this.madeVersions.get(key) ?? 0) + 1);
+  }
+
+  /** A record's file being made: from this page, or by a job this page didn't start. */
+  private makingNow(collectionId: string, recordId: string): MakingNow | null {
+    const job = this.jobList.find((candidate) => candidate.collection === collectionId && candidate.recordId === recordId && candidate.task === MAKE_TASK && candidate.state === "running");
+    return this.making.get(`${collectionId}/${recordId}`) ?? (job ? { busy: true, line: job.lines.at(-1) ?? "Starting…" } : null);
+  }
+
+  private drawJobs(): void {
+    const shown = JSON.stringify(this.jobList);
+    if (shown === this.jobsShown) return;
+    this.jobsShown = shown;
+    const items = jobsList(
+      this.jobList.filter((job) => this.watched.has(job.id)),
+      (job) => this.jobWords(job),
+    );
+    this.jobsBox.hidden = items.length === 0;
+    this.jobsBox.replaceChildren(...items);
+  }
+
+  private jobWords(job: JobSummary): JobWords {
+    const collection = this.workspace.collection(job.collection);
+    const record = this.workspace.record(job.collection, job.recordId);
+    const what = job.task === MAKE_TASK ? collection?.made?.label : job.task;
+    const name = record && collection ? textOf(record[collection.schema.titleKey], job.recordId) : job.recordId;
+    return { title: `${name}: ${what ?? job.task}`, open: record ? () => this.go({ kind: "record", collection: job.collection, id: job.recordId }) : null };
   }
 
   /** Shows another place, as after a click in the list or a change of the address. */
@@ -119,7 +180,7 @@ export class EditorApp {
     this.places.set(place);
     this.sort = null;
     this.status = "";
-    if (!this.making?.busy) this.making = null;
+    for (const [key, making] of this.making) if (!making.busy) this.making.delete(key);
     this.drawChrome();
     this.drawMain();
   }
@@ -164,10 +225,8 @@ export class EditorApp {
     const collection = this.workspace.collection(place.collection);
     const record = this.workspace.record(place.collection, place.id);
     if (!collection?.made || !record) return;
-    const key = `${place.collection}/${place.id}`;
     const what = collection.made.madeFrom(record);
-    const making = this.making && (this.making.key === key || this.making.busy) ? this.making : null;
-    this.madeBar.replaceChildren(...madeFileBar(collection.made, what, this.madeFrom.get(place.collection)?.get(place.id), making, key, () => void this.make(place.collection, place.id)));
+    this.madeBar.replaceChildren(...madeFileBar(collection.made, what, this.madeFrom.get(place.collection)?.get(place.id), this.makingNow(place.collection, place.id), () => void this.make(place.collection, place.id)));
   }
 
   private drawBar(): void {
@@ -190,7 +249,9 @@ export class EditorApp {
       return button(label, () => this.go(place), { className: `link${current ? " current" : ""}${unsaved ? " unsaved-dot" : ""}`, attrs: current ? { "aria-current": "page" } : {} });
     };
     const comparisons = this.workspace.content.comparisons;
+    this.jobsBox.hidden = this.jobsBox.childElementCount === 0;
     this.sidebar.replaceChildren(
+      this.jobsBox,
       ...(comparisons.length > 0 ? [h("section", {}, h("h2", {}, "Compare"), ...comparisons.map((comparison) => link(comparison.label, { kind: "comparison", id: comparison.id }, false)))] : []),
       ...this.workspace.content.collections.map((collection) =>
         h(

@@ -6,6 +6,8 @@ import type { Place, PlaceKeeper } from "../../../admin/editor/view/editorApp.ts
 import { hashPlaces } from "../../../admin/editor/view/hashPlaces.ts";
 import { textOf } from "../../../admin/editor/json.ts";
 import type { Json } from "../../../admin/editor/json.ts";
+import { MAKE_TASK } from "../../../admin/editor/jobs.ts";
+import type { JobSummary, Jobs } from "../../../admin/editor/jobs.ts";
 import type { MadeFiles, MakeResult } from "../../../admin/editor/madeFiles.ts";
 import type { RecordPanel } from "../../../admin/editor/schema.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
@@ -369,6 +371,75 @@ describe("files made from records", () => {
   it("shows no bar where records have no made file", async () => {
     await openWithMade({ kind: "record", collection: "bands", id: "loud" });
     expect(root.querySelector('[data-testid="made"]')).toBeNull();
+  });
+});
+
+describe("jobs on the server", () => {
+  /** The server's jobs, as a test sets them. */
+  class FakeJobs implements Jobs {
+    jobs: JobSummary[] = [];
+
+    list(): Promise<readonly JobSummary[]> {
+      return Promise.resolve(this.jobs);
+    }
+  }
+
+  const job = (recordId: string, state: JobSummary["state"], line: string, task = MAKE_TASK): JobSummary => ({ id: recordId, collection: "instruments", recordId, task, state, said: 1, lines: [line], error: state === "failed" ? "broke" : null });
+  let made: MemoryMadeFiles;
+  let jobs: FakeJobs;
+
+  async function openWithJobs(at: Place): Promise<void> {
+    place = at;
+    made = new MemoryMadeFiles();
+    jobs = new FakeJobs();
+    ({ workspace, store } = await loadedWorkspace());
+    app = new EditorApp(workspace, places, made, jobs);
+    unmount = app.mount(root);
+    await app.readMadeFiles();
+  }
+
+  const listed = () => [...root.querySelectorAll(".job")].map((item) => [item.getAttribute("data-state"), item.textContent]);
+
+  it("lists the jobs at work and those that ended, and goes to a job's record", async () => {
+    await openWithJobs({ kind: "record", collection: "instruments", id: "lute" });
+    await app.readJobs();
+    expect(q('[data-testid="jobs"]').hidden).toBe(true);
+    jobs.jobs = [job("old", "done", "x")];
+    await app.readJobs();
+    expect(q('[data-testid="jobs"]').hidden).toBe(true);
+    jobs.jobs = [job("drum", "running", "tuning"), job("lute", "running", "x"), job("gone", "running", "x", "drafts")];
+    await app.readJobs();
+    jobs.jobs = [job("drum", "running", "tuning"), job("lute", "failed", "x"), job("gone", "done", "x", "drafts")];
+    await app.readJobs();
+    expect(listed()).toEqual([
+      ["running", "Drum: sound sampletuning"],
+      ["failed", "Lute: sound sampleFailed: broke"],
+      ["done", "gone: draftsDone."],
+    ]);
+    click(buttonNamed("Drum: sound sample"));
+    expect(place).toEqual({ kind: "record", collection: "instruments", id: "drum" });
+  });
+
+  it("shows a make started elsewhere on its record's page, and takes in the file when it ends", async () => {
+    await openWithJobs({ kind: "record", collection: "instruments", id: "drum" });
+    jobs.jobs = [job("drum", "running", "tuning")];
+    await app.readJobs();
+    expect(q('[data-testid="made-line"]').textContent).toBe("tuning");
+    expect(buttonNamed("Generate sound sample").disabled).toBe(true);
+    made.made.set("instruments", new Map([["drum", { name: "Drum" }]]));
+    jobs.jobs = [job("drum", "done", "tuned")];
+    await app.readJobs();
+    expect(q(".made-state").getAttribute("data-state")).toBe("current");
+    expect(buttonNamed("Generate sound sample").disabled).toBe(false);
+  });
+
+  it("makes one record's file while another's is being made", async () => {
+    await openWithJobs({ kind: "record", collection: "instruments", id: "drum" });
+    const drum = app.make("instruments", "drum");
+    app.go({ kind: "record", collection: "instruments", id: "lute" });
+    expect(buttonNamed("Generate sound sample").disabled).toBe(false);
+    made.release();
+    await drum;
   });
 });
 

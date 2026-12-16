@@ -271,6 +271,38 @@ button.link.unsaved-dot::after {
   padding: 0 4px;
 }
 
+.jobs {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.job {
+  display: flex;
+  flex-direction: column;
+  padding: 2px 0 6px;
+}
+
+.job .job-title {
+  padding: 4px 8px;
+}
+
+.job-line {
+  padding: 0 8px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.job.running .job-line {
+  color: var(--gold);
+}
+
+.job.failed .job-line {
+  color: var(--danger);
+}
+
 .content {
   display: flex;
   flex-direction: column;

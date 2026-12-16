@@ -3,9 +3,10 @@ import { STANDARD_EFFECT_HANDLERS } from "../src/rules/effects/handlers.ts";
 import { standardRuleset } from "../src/rules/standard/standardRuleset.ts";
 import { LOOTING_HELL } from "../src/themes/lootingHell/lootingHellTheme.ts";
 import { Engine } from "@babylonjs/core";
-import { CONTENT_API, MADE_API } from "./editor/api.ts";
+import { CONTENT_API, JOBS_API, MADE_API } from "./editor/api.ts";
 import { HttpContentStore } from "./editor/infrastructure/httpContentStore.ts";
-import { HttpMadeFiles } from "./editor/infrastructure/httpMadeFiles.ts";
+import { HttpJobs } from "./editor/infrastructure/httpJobs.ts";
+import { HttpMadeFiles, POLL_MS } from "./editor/infrastructure/httpMadeFiles.ts";
 import { EditorApp, placeFromHash } from "./editor/view/editorApp.ts";
 import { hashPlaces } from "./editor/view/hashPlaces.ts";
 import { Workspace } from "./editor/workspace.ts";
@@ -19,7 +20,8 @@ const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
 
 const ruleset = standardRuleset();
-const madeFiles = new HttpMadeFiles(MADE_API, (url, init) => fetch(url, init));
+const jobs = new HttpJobs(JOBS_API, (url, init) => fetch(url, init));
+const madeFiles = new HttpMadeFiles(MADE_API, (url, init) => fetch(url, init), jobs);
 const panels = lootingHellPanels(
   (canvas) => new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true }, true),
   async (url) => new Uint8Array(await (await fetch(url)).arrayBuffer()),
@@ -29,9 +31,12 @@ const workspace = new Workspace(content, new HttpContentStore(CONTENT_API, (url,
 
 try {
   await workspace.load();
-  const app = new EditorApp(workspace, hashPlaces(window), madeFiles);
+  const app = new EditorApp(workspace, hashPlaces(window), madeFiles, jobs);
   await app.readMadeFiles();
   app.mount(root);
+  await app.readJobs();
+  // Jobs go on in the background, also those started before the page was opened: the page keeps asking how they go.
+  setInterval(() => void app.readJobs().catch(() => undefined), POLL_MS);
   window.addEventListener("hashchange", () => {
     const place = placeFromHash(window.location.hash);
     if (place) app.go(place);

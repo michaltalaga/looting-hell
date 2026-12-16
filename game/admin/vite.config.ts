@@ -3,7 +3,9 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import { chosenBlender, userToolsFolder } from "./blender/chosenBlender.ts";
+import { SerialBlender } from "./blender/serialBlender.ts";
 import { contentApi } from "./editor/server/contentApi.ts";
+import { JobBoard, jobsApi } from "./editor/server/jobBoard.ts";
 import { madeFilesApi } from "./editor/server/madeFilesApi.ts";
 import { CONTENT_FOLDER, lootingHellFiles } from "./lootingHell/contentFiles.ts";
 import { MODELS_FOLDER, PIPELINE_BLENDER, PIPELINE_MPFB, lootingHellMakers } from "./lootingHell/looks/makers.ts";
@@ -17,7 +19,8 @@ const GAME_FOLDER = resolve(ADMIN_FOLDER, "..");
 /** The browser tests point the editor at a copy of the content, so they never change the real files. */
 const contentRoot = process.env["ADMIN_CONTENT_ROOT"] ?? GAME_FOLDER;
 const PIPELINE_FOLDER = resolve(GAME_FOLDER, "..", "pipeline");
-const blender = chosenBlender({
+// One Blender at a time, since one may load the whole machine.
+const blender = new SerialBlender(chosenBlender({
   env: process.env,
   platform: process.platform,
   arch: process.arch,
@@ -25,7 +28,8 @@ const blender = chosenBlender({
   release: PIPELINE_BLENDER,
   extension: PIPELINE_MPFB,
   fetch: (url) => fetch(url),
-});
+}));
+const board = new JobBoard();
 
 export default defineConfig({
   root: ADMIN_FOLDER,
@@ -35,5 +39,5 @@ export default defineConfig({
     // The page reads content and models through the API, so a saved or made file must not reload it.
     watch: { ignored: [`**/${CONTENT_FOLDER}/**`, `**/${MODELS_FOLDER}/**`] },
   },
-  plugins: [contentApi(lootingHellFiles(contentRoot)), madeFilesApi(lootingHellMakers(PIPELINE_FOLDER, contentRoot, blender))],
+  plugins: [contentApi(lootingHellFiles(contentRoot)), jobsApi(board), madeFilesApi(lootingHellMakers(PIPELINE_FOLDER, contentRoot, blender), board)],
 });
