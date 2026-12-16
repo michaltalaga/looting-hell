@@ -23,7 +23,7 @@ const side = (page: Page, id: string) => page.locator(`[data-side="${id}"]`);
 const count = (page: Page, id: string) => page.getByTestId(`${id}-count`);
 
 test("the camp's top bar leads to the skirmish, which draws its board", async ({ page }) => {
-  await page.goto("/?seed=7");
+  await page.goto("/camp.html?seed=7");
   await page.getByRole("link", { name: "Skirmish" }).click();
   // Cloudflare serves battle.html at /battle.
   await expect(page).toHaveURL(/\/battle/);

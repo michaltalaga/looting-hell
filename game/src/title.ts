@@ -1,0 +1,27 @@
+import { composeTitle, TITLE_STYLES } from "./composition/composeTitle";
+import { LocationNavigator } from "./infrastructure/navigation/locationNavigator";
+import { SeededRandom } from "./infrastructure/random/seededRandom";
+import { seedFrom } from "./infrastructure/random/urlSeed";
+import { KeyValueSettingStore } from "./infrastructure/storage/keyValueSettingStore";
+import { DomTitleView } from "./presentation/title/domTitleView";
+
+const SETTINGS_PREFIX = "looting-hell.";
+const SEED_RANGE = 4_294_967_296;
+
+const root = document.getElementById("app");
+if (!root) throw new Error("The page has no #app element");
+
+const search = new URLSearchParams(window.location.search);
+const seed = seedFrom(window.location.search, () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(Math.random() * SEED_RANGE));
+const view = new DomTitleView(root, TITLE_STYLES, {
+  random: new SeededRandom(seed),
+  frames: { next: (callback) => window.requestAnimationFrame(callback) },
+  still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+});
+
+composeTitle({
+  view,
+  settings: new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX),
+  navigator: new LocationNavigator((url) => window.location.assign(url), { title: "./", camp: "camp.html", skirmish: "battle.html" }),
+  requestedStyle: search.get("style"),
+}).start();

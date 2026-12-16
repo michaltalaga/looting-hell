@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 
 /** A fixed seed makes every roll, and so every battle, repeatable. */
-const START = "/?seed=7";
+const START = "/camp.html?seed=7";
 
 const funds = (page: Page) => page.getByTestId("funds");
 const card = (page: Page, id: string) => page.locator(`[data-improvement="${id}"]`);

@@ -214,7 +214,7 @@ export class SkirmishScreen implements SkirmishView {
     return el(
       "header",
       { className: "skirmish-bar" },
-      el("a", { className: "back-link", attrs: { href: "./" } }, "‹ Back to camp"),
+      el("a", { className: "back-link", attrs: { href: "camp.html" } }, "‹ Back to camp"),
       el("span", { className: "skirmish-title" }, "Skirmish"),
       el("nav", { className: "terrain-choices", attrs: { "aria-label": "Board" } }, ...model.terrains.map((choice) => this.choice(choice, "terrain-choice"))),
       this.button("New board", model.newBoard, "plain-button"),

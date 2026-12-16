@@ -1,0 +1,26 @@
+/*
+ * Screenshots of the title screens check their layout: where the pictures, the prompt and the menu sit
+ * and how big they are. Chromium's builds scale pictures and draw glyph edges differently, so pictures
+ * are hidden behind an outline of their box, and letters are hidden; the particles are random, so they go too.
+ */
+.ts-canvas,
+.title-screen img,
+.ms-gild,
+.pt-backdrop {
+  visibility: hidden;
+}
+
+.title-screen :has(> img) {
+  outline: 3px solid #f0f;
+  outline-offset: -3px;
+}
+
+.title-screen * {
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+
+/* Molten gold's letters are its background, clipped to the text. */
+[data-style="molten"] .ts-entry {
+  background: none;
+}

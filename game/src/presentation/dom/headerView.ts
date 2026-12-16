@@ -6,7 +6,7 @@ export function headerView(model: HeaderModel, emit: Emit): HTMLElement {
   return el(
     "header",
     { className: "topbar" },
-    el("span", { className: "wordmark" }, "Looting Hell"),
+    el("a", { className: "wordmark", attrs: { href: "./", title: "Back to the title screen" } }, "Looting Hell"),
     el("span", { className: "divider", attrs: { "aria-hidden": "true" } }),
     el("div", { className: "warband" }, el("span", { className: "warband-name" }, model.warbandName), el("span", { className: "muted small" }, model.summary)),
     el("nav", { className: "steps", attrs: { "aria-label": "Between fights" } }, ...stepItems(model.steps, emit)),
