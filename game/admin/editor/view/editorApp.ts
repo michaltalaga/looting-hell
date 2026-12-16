@@ -18,6 +18,8 @@ import { jobsList } from "./jobsList.ts";
 import type { JobWords } from "./jobsList.ts";
 import { madeFileBar } from "./madeFileBar.ts";
 import type { MakingNow } from "./madeFileBar.ts";
+import { pageLinks } from "./pageLinks.ts";
+import type { PageLink } from "./pageLinks.ts";
 
 /** What the main area shows: one record, or one comparison. Kept in the address after `#`, so a reload stays there. */
 export type Place = { readonly kind: "record"; readonly collection: string; readonly id: string } | { readonly kind: "comparison"; readonly id: string };
@@ -52,6 +54,8 @@ export interface EditorServices {
   readonly jobs?: Jobs | null;
   readonly files?: SourceFiles | null;
   readonly drafts?: Drafts | null;
+  /** The tool's other pages, linked from the bar. */
+  readonly links?: readonly PageLink[];
 }
 
 /**
@@ -66,6 +70,7 @@ export class EditorApp {
   private readonly jobs: Jobs | null;
   private readonly files: SourceFiles | null;
   private readonly drafts: Drafts | null;
+  private readonly links: readonly PageLink[];
   private readonly bar = h("header", { className: "bar" });
   private readonly sidebar = h("nav", { className: "sidebar" });
   private readonly problems = h("section", { className: "problems", attrs: { "data-testid": "problems" } });
@@ -103,6 +108,7 @@ export class EditorApp {
     this.jobs = services.jobs ?? null;
     this.files = services.files ?? null;
     this.drafts = services.drafts ?? null;
+    this.links = services.links ?? [];
   }
 
   mount(root: HTMLElement): () => void {
@@ -352,6 +358,7 @@ export class EditorApp {
     save.disabled = unsaved === 0 || problems > 0;
     this.bar.replaceChildren(
       h("h1", {}, this.workspace.content.title),
+      ...pageLinks(this.links),
       h("span", { className: "status", attrs: { "data-testid": "status", role: "status" } }, this.status),
       h("span", { className: unsaved > 0 ? "unsaved" : "unsaved none", attrs: { "data-testid": "unsaved" } }, unsaved === 0 ? "All saved" : unsaved === 1 ? "1 unsaved change" : `${unsaved} unsaved changes`),
       save,

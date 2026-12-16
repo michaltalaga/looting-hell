@@ -197,6 +197,21 @@ button.danger {
   margin-right: auto;
 }
 
+/* Links to the tool's other pages, beside the title */
+.bar h1:has(+ .bar-links) {
+  margin-right: 0;
+}
+
+.bar-links {
+  display: flex;
+  gap: 14px;
+  margin-right: auto;
+}
+
+.bar-links a {
+  color: var(--gold);
+}
+
 .status {
   color: var(--muted);
 }

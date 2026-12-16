@@ -294,6 +294,16 @@ describe("the editor page", () => {
     app.go({ kind: "comparison", id: "nothing" });
     expect(root.querySelector("table")).toBeNull();
   });
+
+  it("links to the tool's other pages from the bar, and shows no links where there are none", async () => {
+    await open(null);
+    expect(root.querySelector(".bar nav")).toBeNull();
+    unmount();
+    app = new EditorApp(workspace, places, { links: [{ label: "Gallery", href: "/gallery.html" }] });
+    unmount = app.mount(root);
+    const links = [...root.querySelectorAll<HTMLAnchorElement>(".bar nav a")];
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([["Gallery", "/gallery.html"]]);
+  });
 });
 
 function asNames(value: unknown): unknown[] {
