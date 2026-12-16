@@ -1,0 +1,19 @@
+{
+  "about": "The title screens' pictures. Each is cut from a logo draft made on tAIverns, in the logo options of 2026-12-15, and then cleaned up, cut into layers or masked by hand.",
+  "models": {
+    "flux-3-image-klein": "FLUX Kommunity licence: commercial use of its images is allowed while revenue is under $5M a year.",
+    "ming-image-0.2-design": "MIT."
+  },
+  "pictures": {
+    "woodcut-ink.webp": { "model": "ming-image-0.2-design", "draft": "woodcut", "made": "the ink of the draft, its paper made transparent" },
+    "manuscript.webp": { "model": "flux-3-image-klein", "draft": "manuscript" },
+    "manuscript-gold.png": { "model": "flux-3-image-klein", "draft": "manuscript", "made": "a mask of the draft's gold, for the shine" },
+    "molten.webp": { "model": "ming-image-0.2-design", "draft": "molten gold" },
+    "painting-base.webp": { "model": "ming-image-0.2-design", "draft": "Bosch painting", "made": "the painting without its sign" },
+    "painting-sign.webp": { "model": "ming-image-0.2-design", "draft": "Bosch painting", "made": "the sign, cut out so it can swing" },
+    "painting-backdrop.webp": { "model": "ming-image-0.2-design", "draft": "Bosch painting", "made": "a small blurred copy that fills the screen behind the painting" },
+    "cartoon.webp": { "model": "flux-3-image-klein", "draft": "cartoon" },
+    "coin.webp": { "model": "ming-image-0.2-design", "draft": "minimal emblem", "made": "the coin, cut out" },
+    "coin-mask.png": { "model": "ming-image-0.2-design", "draft": "minimal emblem", "made": "the coin's shape, for the shine" }
+  }
+}

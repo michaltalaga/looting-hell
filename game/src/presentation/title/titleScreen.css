@@ -1,0 +1,126 @@
+/* The title screen's frame: a picture above (or beside) a prompt that turns into the menu. Each style dresses it. */
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+.title-screen {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.title-screen *,
+.title-screen *::before,
+.title-screen *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+.ts-back,
+.ts-front {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.ts-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ts-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: clamp(6px, 1.6vh, 20px);
+  padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
+}
+.ts-cell {
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.ts-art {
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--ar, 1)));
+  aspect-ratio: var(--ar, 1);
+}
+.ts-art > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ts-panel {
+  display: grid;
+  justify-items: center;
+  align-items: center;
+  min-height: var(--panel, 190px);
+}
+.ts-prompt,
+.ts-menu {
+  grid-area: 1 / 1;
+}
+.ts-prompt {
+  margin: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+.title-screen[data-stage="ready"] .ts-prompt {
+  opacity: 1;
+  visibility: visible;
+}
+.ts-menu {
+  display: grid;
+  justify-items: center;
+  visibility: hidden;
+}
+.title-screen[data-stage="menu"] .ts-menu {
+  visibility: visible;
+}
+.ts-entry {
+  position: relative;
+  min-height: 44px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ts-value {
+  opacity: 0.85;
+}
+.ts-tap {
+  display: none;
+}
+@media (pointer: coarse) {
+  .ts-key {
+    display: none;
+  }
+  .ts-tap {
+    display: inline;
+  }
+}
+
+/* A phone on its side: the picture beside the menu. */
+@media (min-aspect-ratio: 3/2) and (max-height: 560px) {
+  .ts-stage {
+    grid-template-columns: minmax(0, 1.15fr) minmax(250px, 0.85fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-screen *,
+  .title-screen *::before,
+  .title-screen *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

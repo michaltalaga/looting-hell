@@ -1,0 +1,388 @@
+/* Oil painting: the whole screen is the painting; its sign swings, the fish blinks, crows cross a burning sky. */
+[data-style="painting"] {
+  --s: min(max(100vw, 100vh), 161vh, 180vw);
+  --bg: #1a0f0b;
+  --ink: #1e130c;
+  --red: #9c2a1c;
+  --cream: #f3e2c0;
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--cream);
+  font: 17px/1.4 "IM Fell English", Georgia, serif;
+}
+[data-style="painting"] .pt-backdrop {
+  position: absolute;
+  inset: -5%;
+  background: url(/title/painting-backdrop.webp) center / cover;
+}
+/* The painting covers the screen, framed so the fish's eye and the sign both show. */
+[data-style="painting"] .pt-canvas {
+  position: absolute;
+  width: var(--s);
+  height: var(--s);
+  left: calc(50% - var(--s) / 2);
+  top: min(0px, calc(50% - 0.4 * var(--s)));
+  overflow: hidden;
+  animation: pt-reveal 1.6s ease-out both;
+}
+[data-style="painting"] .pt-canvas::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--bg), transparent 6%, transparent 94%, var(--bg)),
+    linear-gradient(transparent 90%, var(--bg));
+}
+@keyframes pt-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+[data-style="painting"] .pt-drift {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 46%;
+  animation: pt-drift 26s ease-in-out infinite alternate;
+}
+@keyframes pt-drift {
+  from {
+    transform: scale(1.01);
+  }
+  to {
+    transform: scale(1.06) translate(-0.6%, 0.4%);
+  }
+}
+[data-style="painting"] .pt-drift > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+[data-style="painting"] .pt-sign {
+  position: absolute;
+  left: 26.5625%;
+  top: 38.28%;
+  width: 47.85%;
+  height: 22.27%;
+  transform-origin: 50.6% 5.3%;
+  animation: pt-swing 4.6s ease-in-out infinite alternate;
+}
+[data-style="painting"] .pt-sign img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@keyframes pt-swing {
+  from {
+    transform: rotate(-1.5deg);
+  }
+  to {
+    transform: rotate(1.5deg);
+  }
+}
+[data-style="painting"] .pt-sign.pt-jolt {
+  animation: pt-jolt 1.4s ease-out, pt-swing 4.6s 1.4s ease-in-out infinite alternate;
+}
+@keyframes pt-jolt {
+  0% {
+    transform: rotate(0);
+  }
+  15% {
+    transform: rotate(5deg);
+  }
+  35% {
+    transform: rotate(-3.5deg);
+  }
+  55% {
+    transform: rotate(2deg);
+  }
+  75% {
+    transform: rotate(-1deg);
+  }
+  100% {
+    transform: rotate(-1.5deg);
+  }
+}
+[data-style="painting"] .pt-lid {
+  position: absolute;
+  left: 38.7%;
+  top: 9.4%;
+  width: 10.2%;
+  height: 9.2%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 30%, #788a46, #4a5a2a 55%, #2c3a18);
+  box-shadow: inset 0 -3px 0 #1d1408;
+  transform-origin: 50% 0;
+  transform: scaleY(0);
+  animation: pt-blink 6.5s 3s infinite;
+}
+@keyframes pt-blink {
+  0%, 93%, 100% {
+    transform: scaleY(0);
+  }
+  95.5% {
+    transform: scaleY(1);
+  }
+}
+[data-style="painting"] .pt-sky {
+  position: absolute;
+  inset: 0 0 55% 0;
+  background:
+    radial-gradient(40% 50% at 14% 18%, rgba(255, 120, 30, 0.5), transparent 70%),
+    radial-gradient(35% 45% at 84% 22%, rgba(255, 140, 40, 0.45), transparent 70%);
+  animation: pt-sky 2.3s ease-in-out infinite alternate;
+}
+@keyframes pt-sky {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+[data-style="painting"] .pt-glint {
+  position: absolute;
+  width: 3%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  background:
+    radial-gradient(circle, #fffbe6 0 9%, transparent 11%),
+    linear-gradient(transparent 46%, rgba(255, 248, 214, 0.95) 50%, transparent 54%),
+    linear-gradient(90deg, transparent 46%, rgba(255, 248, 214, 0.95) 50%, transparent 54%);
+  animation: pt-twinkle 3.6s var(--d) ease-in-out infinite;
+}
+@keyframes pt-twinkle {
+  0%, 70%, 100% {
+    transform: translate(-50%, -50%) scale(0) rotate(0);
+  }
+  80% {
+    transform: translate(-50%, -50%) scale(1) rotate(45deg);
+  }
+  90% {
+    transform: translate(-50%, -50%) scale(0.2) rotate(90deg);
+  }
+}
+[data-style="painting"] .pt-crow {
+  position: absolute;
+  left: 100%;
+  width: 4.5%;
+  animation: pt-fly var(--t) var(--d) linear infinite;
+}
+[data-style="painting"] .pt-crow svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+[data-style="painting"] .pt-wings {
+  transform-origin: 50% 60%;
+  animation: pt-flap 0.45s ease-in-out infinite alternate;
+}
+@keyframes pt-flap {
+  to {
+    transform: scaleY(-0.6);
+  }
+}
+@keyframes pt-fly {
+  from {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-62vmax, -2vmax);
+  }
+  to {
+    transform: translate(-125vmax, 1vmax);
+  }
+}
+[data-style="painting"] .pt-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 52%, rgba(26, 12, 8, 0.75) 72%, rgba(20, 9, 6, 0.96));
+}
+/* The picture is the painting behind; the stage holds only the menu. */
+[data-style="painting"] .ts-cell {
+  display: none;
+}
+[data-style="painting"] .ts-stage {
+  grid-template-rows: auto;
+  grid-template-columns: auto;
+  align-content: end;
+  justify-items: center;
+  padding: 16px 16px max(16px, env(safe-area-inset-bottom));
+}
+[data-style="painting"] .ts-panel {
+  min-height: 170px;
+}
+[data-style="painting"] .ts-prompt {
+  font:
+    clamp(22px, 3.2vh, 30px)/1 "Uncial Antiqua",
+    serif;
+  color: var(--cream);
+  text-shadow: 0 2px 0 #000, 0 0 18px rgba(0, 0, 0, 0.9);
+}
+[data-style="painting"][data-stage="ready"] .ts-prompt {
+  animation: pt-fade 0.8s both, pt-breathe 2.4s 0.8s ease-in-out infinite;
+}
+@keyframes pt-fade {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pt-breathe {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+[data-style="painting"] .ts-menu {
+  gap: 6px;
+  justify-items: stretch;
+}
+[data-style="painting"] .ts-value {
+  font-size: 0.8em;
+}
+/* Menu entries are painted wooden planks, like the sign. */
+[data-style="painting"] .ts-entry {
+  font:
+    clamp(18px, 2.6vh, 23px)/1 "Uncial Antiqua",
+    serif;
+  color: var(--ink);
+  min-width: min(260px, 70vw);
+  padding: 10px 28px;
+  border: 2px solid #2a1a0e;
+  border-radius: 3px 6px 4px 7px;
+  background:
+    repeating-linear-gradient(176deg, rgba(60, 35, 15, 0) 0 7px, rgba(60, 35, 15, 0.16) 7px 8px, rgba(60, 35, 15, 0) 8px 15px),
+    linear-gradient(#b08e5c, #8a6a42 60%, #6f5232);
+  box-shadow: inset 0 1px 0 rgba(255, 235, 190, 0.35), inset 0 -3px 6px rgba(40, 20, 5, 0.45), 0 4px 8px rgba(0, 0, 0, 0.55);
+  transform: rotate(var(--r));
+  transition: transform 0.25s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+[data-style="painting"] .ts-entry:nth-of-type(odd) {
+  --r: -1deg;
+}
+[data-style="painting"] .ts-entry:nth-of-type(even) {
+  --r: 0.8deg;
+}
+/* A red cross is painted on the chosen plank. */
+[data-style="painting"] .ts-entry::before {
+  content: "";
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 11px;
+  height: 11px;
+  margin-top: -5.5px;
+  background:
+    linear-gradient(var(--red), var(--red)) center / 3px 100% no-repeat,
+    linear-gradient(var(--red), var(--red)) center / 100% 3px no-repeat;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.2s, transform 0.25s;
+}
+[data-style="painting"] .ts-entry.on {
+  transform: rotate(0) scale(1.07);
+  color: #000;
+  background:
+    repeating-linear-gradient(176deg, rgba(60, 35, 15, 0) 0 7px, rgba(60, 35, 15, 0.14) 7px 8px, rgba(60, 35, 15, 0) 8px 15px),
+    linear-gradient(#cfac74, #a07c4c 60%, #7d5d38);
+}
+[data-style="painting"] .ts-entry.on::before {
+  opacity: 1;
+  transform: none;
+}
+[data-style="painting"] .ts-entry:focus-visible {
+  outline: 2px solid var(--cream);
+  outline-offset: 3px;
+}
+[data-style="painting"][data-stage="menu"] .ts-entry {
+  animation: pt-drop 0.5s calc(var(--i) * 80ms) cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+@keyframes pt-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-24px) rotate(var(--r));
+  }
+  to {
+    opacity: 1;
+    transform: rotate(var(--r));
+  }
+}
+[data-style="painting"][data-stage="menu"] .ts-entry.chosen {
+  animation: pt-knock 0.4s ease-out;
+}
+@keyframes pt-knock {
+  20% {
+    transform: rotate(-3deg) scale(1.05);
+  }
+  45% {
+    transform: rotate(2deg) scale(1.07);
+  }
+  70% {
+    transform: rotate(-1deg) scale(1.07);
+  }
+}
+/* A wide screen: the menu stands at the left, over a darker edge of the painting. */
+@media (min-aspect-ratio: 1/1) {
+  [data-style="painting"] .pt-shade {
+    background: linear-gradient(90deg, rgba(22, 10, 7, 0.9), rgba(22, 10, 7, 0.55) 24%, transparent 42%);
+  }
+  [data-style="painting"] .ts-stage {
+    align-content: center;
+    justify-items: start;
+    padding-left: max(3.5vw, 20px);
+    padding-top: max(8vh, 16px);
+  }
+  [data-style="painting"] .ts-panel {
+    min-width: min(300px, 40vw);
+  }
+  [data-style="painting"] .ts-entry {
+    min-width: min(260px, 34vw);
+  }
+}
+/* A phone on its side: the painting moves right to leave the menu its own strip. */
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) {
+  [data-style="painting"] .pt-canvas {
+    left: auto;
+    right: 0;
+  }
+  [data-style="painting"] .ts-stage {
+    padding-left: 12px;
+  }
+  [data-style="painting"] .ts-panel {
+    min-width: 0;
+    min-height: 0;
+    width: max(180px, calc(100vw - var(--s) - 4px));
+  }
+  [data-style="painting"] .ts-menu {
+    gap: 3px;
+  }
+  [data-style="painting"] .ts-entry {
+    min-width: 0;
+    width: 100%;
+    min-height: 40px;
+    padding: 8px 18px;
+    white-space: normal;
+  }
+  /* The strip is narrow: the picked screen's name goes under its label. */
+  [data-style="painting"] .ts-value {
+    display: block;
+    margin-top: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-style="painting"] .pt-crow,
+  [data-style="painting"] .pt-glint {
+    display: none;
+  }
+}

@@ -1,0 +1,269 @@
+/* Manuscript: an illuminated page painted in from its great initial, with gold leaf and rubricated lines. */
+[data-style="manuscript"] {
+  --vellum: #cfb487;
+  --ink: #3b2414;
+  --red: #b3261e;
+  --blue: #23408e;
+  --gold: #c9a13b;
+  --panel: 200px;
+  color-scheme: light;
+  background: var(--vellum);
+  color: var(--ink);
+  font: 17px/1.4 "IM Fell English", Georgia, serif;
+}
+[data-style="manuscript"] .ms-vellum,
+[data-style="manuscript"] .ms-grain {
+  position: absolute;
+  inset: 0;
+}
+[data-style="manuscript"] .ms-vellum {
+  background:
+    radial-gradient(70% 60% at 50% 38%, rgba(214, 192, 150, 0.9), transparent 75%),
+    radial-gradient(130% 100% at 50% 50%, transparent 55%, rgba(110, 70, 25, 0.5) 100%);
+}
+[data-style="manuscript"] .ms-grain {
+  opacity: 0.5;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='4' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .12 0 0 0 .5 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+[data-style="manuscript"] .ts-stage {
+  gap: clamp(4px, 1.2vh, 16px);
+}
+[data-style="manuscript"] .ts-art > img {
+  animation: ms-paint 2.4s 0.2s cubic-bezier(0.4, 0, 0.3, 1) both;
+}
+@keyframes ms-paint {
+  from {
+    clip-path: circle(0% at 17% 36%);
+  }
+  to {
+    clip-path: circle(142% at 17% 36%);
+  }
+}
+/* Light runs over the gold leaf only: the leaf's own shape masks it. */
+[data-style="manuscript"] .ms-gild {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask: url(/title/manuscript-gold.png) center / 100% 100%;
+  mask: url(/title/manuscript-gold.png) center / 100% 100%;
+  pointer-events: none;
+}
+[data-style="manuscript"] .ms-sheen {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent 20%, rgba(255, 246, 200, 0.85) 50%, transparent 80%);
+  transform: translateX(-120%) skewX(-12deg);
+  animation: ms-sheen 5.5s 2.4s ease-in-out infinite;
+}
+@keyframes ms-sheen {
+  0% {
+    transform: translateX(-120%) skewX(-12deg);
+  }
+  55%, 100% {
+    transform: translateX(250%) skewX(-12deg);
+  }
+}
+[data-style="manuscript"] .ms-glint {
+  position: absolute;
+  width: 3.2%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  background:
+    radial-gradient(circle, #fffbe6 0 9%, transparent 11%),
+    linear-gradient(transparent 46%, rgba(255, 248, 214, 0.95) 50%, transparent 54%),
+    linear-gradient(90deg, transparent 46%, rgba(255, 248, 214, 0.95) 50%, transparent 54%);
+  animation: ms-twinkle 4s var(--d) ease-in-out infinite;
+}
+@keyframes ms-twinkle {
+  0%, 70%, 100% {
+    transform: translate(-50%, -50%) scale(0) rotate(0);
+  }
+  80% {
+    transform: translate(-50%, -50%) scale(1) rotate(45deg);
+  }
+  90% {
+    transform: translate(-50%, -50%) scale(0.2) rotate(90deg);
+  }
+}
+[data-style="manuscript"] .ts-prompt {
+  font: italic clamp(22px, 3.2vh, 30px)/1 "IM Fell English", serif;
+}
+[data-style="manuscript"] .ts-prompt span::first-letter {
+  font: 1.5em/1 "UnifrakturMaguntia", serif;
+  color: var(--red);
+}
+[data-style="manuscript"][data-stage="ready"] .ts-prompt {
+  animation: ms-fade 0.8s both, ms-breathe 2.6s 0.8s ease-in-out infinite;
+}
+@keyframes ms-fade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ms-breathe {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+[data-style="manuscript"] .ts-menu {
+  position: relative;
+  padding: 14px 44px 14px 56px;
+}
+/* A red and a blue rule draw themselves around the menu. */
+[data-style="manuscript"] .ms-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+[data-style="manuscript"] .ms-frame.ms-inner {
+  inset: 5px;
+  width: calc(100% - 10px);
+  height: calc(100% - 10px);
+}
+[data-style="manuscript"] .ms-frame rect {
+  fill: none;
+  stroke-width: 1.6;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+[data-style="manuscript"][data-stage="menu"] .ms-frame rect {
+  animation: ms-draw 1.2s ease-in-out both;
+}
+[data-style="manuscript"][data-stage="menu"] .ms-inner rect {
+  animation-delay: 0.2s;
+}
+@keyframes ms-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+[data-style="manuscript"] .ts-entry {
+  font:
+    clamp(21px, 3.1vh, 28px)/1 "IM Fell English SC",
+    serif;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  padding: 8px 14px;
+}
+/* Rubricated initials, red and blue by turns. */
+[data-style="manuscript"] .ts-label::first-letter {
+  font: 1.45em/0.8 "UnifrakturMaguntia", serif;
+  color: var(--red);
+}
+[data-style="manuscript"] .ts-entry:nth-of-type(even) .ts-label::first-letter {
+  color: var(--blue);
+}
+[data-style="manuscript"] .ts-label {
+  display: inline-block;
+}
+[data-style="manuscript"] .ts-value {
+  font-style: italic;
+  font-family: "IM Fell English", serif;
+}
+[data-style="manuscript"] .ts-entry::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 6px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  transform: scaleX(0);
+  transition: transform 0.3s;
+}
+[data-style="manuscript"] .ts-entry.on {
+  color: #5a1a0e;
+}
+[data-style="manuscript"] .ts-entry.on::after {
+  transform: none;
+}
+[data-style="manuscript"] .ts-entry:focus-visible {
+  outline: 2px dotted var(--blue);
+  outline-offset: 2px;
+}
+[data-style="manuscript"][data-stage="menu"] .ts-entry {
+  animation: ms-item 0.5s calc(0.3s + var(--i) * 80ms) both;
+}
+@keyframes ms-item {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* A little red imp sits beside the chosen line. */
+[data-style="manuscript"] .ms-imp {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 40px;
+  height: 44px;
+  opacity: 0;
+  transition: transform 0.28s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+[data-style="manuscript"][data-stage="menu"] .ms-imp {
+  opacity: 1;
+  transition: transform 0.28s cubic-bezier(0.3, 1.4, 0.5, 1), opacity 0.4s 0.7s;
+}
+[data-style="manuscript"] .ms-imp svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: ms-bob 1.8s ease-in-out infinite;
+}
+@keyframes ms-bob {
+  50% {
+    transform: translateY(-3px) rotate(-4deg);
+  }
+}
+[data-style="manuscript"] .ms-imp.ms-hop svg {
+  animation: ms-hop 0.3s ease-out;
+}
+@keyframes ms-hop {
+  40% {
+    transform: translateY(-9px) scaleY(1.08);
+  }
+}
+[data-style="manuscript"] .ms-imp.ms-spin svg {
+  animation: ms-spin 0.6s ease-in-out;
+}
+@keyframes ms-spin {
+  50% {
+    transform: translateY(-14px) rotate(180deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+[data-style="manuscript"].is-skipped .ts-art > img {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-style="manuscript"] .ms-frame rect {
+    stroke-dashoffset: 0;
+  }
+  [data-style="manuscript"] .ms-sheen,
+  [data-style="manuscript"] .ms-glint {
+    display: none;
+  }
+}

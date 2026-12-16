@@ -1,0 +1,280 @@
+/* Emblem: a bitten gold coin spins down onto off-white; the name rises letter by letter over a thin rule. */
+[data-style="emblem"] {
+  --bg: #fbfaf7;
+  --red: #6e0a12;
+  --gold: #e0b044;
+  --ink: #2a1414;
+  --panel: 150px;
+  color-scheme: light;
+  background: var(--bg);
+  color: var(--ink);
+  font: 18px/1.4 "Cormorant Garamond", Georgia, serif;
+}
+/* One centred column: the mark (coin, name, rule) over the menu. */
+[data-style="emblem"] .ts-stage {
+  grid-template-rows: auto auto;
+  align-content: center;
+  justify-items: center;
+  gap: clamp(10px, 2.4vh, 30px);
+}
+[data-style="emblem"] .ts-cell {
+  container-type: normal;
+}
+[data-style="emblem"] .ts-art {
+  width: auto;
+  aspect-ratio: auto;
+  display: grid;
+  justify-items: center;
+  gap: clamp(10px, 2.4vh, 26px);
+}
+[data-style="emblem"] .em-coin {
+  position: relative;
+  width: min(52vw, 30vh);
+  aspect-ratio: 376 / 382;
+  perspective: 900px;
+}
+[data-style="emblem"] .em-shadow {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: -9%;
+  height: 9%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(60, 20, 10, 0.22), transparent);
+  animation: em-shadow 1.4s 0.2s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+@keyframes em-shadow {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+[data-style="emblem"] .em-drop {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  animation: em-fall 1.4s 0.2s cubic-bezier(0.3, 0, 0.2, 1) both;
+}
+@keyframes em-fall {
+  0% {
+    opacity: 0;
+    transform: translateY(-55vh) rotateY(0);
+  }
+  15% {
+    opacity: 1;
+  }
+  78% {
+    transform: translateY(0) rotateY(1080deg);
+  }
+  88% {
+    transform: translateY(-3%) rotateY(1080deg);
+  }
+  100% {
+    transform: rotateY(1080deg);
+  }
+}
+[data-style="emblem"] .em-sway {
+  position: absolute;
+  inset: 0;
+  animation: em-sway 6s 1.8s ease-in-out infinite;
+}
+@keyframes em-sway {
+  0%, 100% {
+    transform: rotateY(0);
+  }
+  30% {
+    transform: rotateY(16deg);
+  }
+  70% {
+    transform: rotateY(-16deg);
+  }
+}
+[data-style="emblem"] .em-sway.em-flip {
+  animation: em-flip 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes em-flip {
+  to {
+    transform: rotateY(360deg);
+  }
+}
+[data-style="emblem"] .em-sway > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+[data-style="emblem"] .em-sheen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask: url("/title/coin-mask.png") center / 100% 100%;
+  mask: url("/title/coin-mask.png") center / 100% 100%;
+}
+[data-style="emblem"] .em-sheen::before {
+  content: "";
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  width: 35%;
+  background: linear-gradient(100deg, transparent, rgba(255, 250, 225, 0.7), transparent);
+  transform: translateX(-150%) skewX(-14deg);
+  animation: em-sheen 6s 2.2s ease-in-out infinite;
+}
+@keyframes em-sheen {
+  0% {
+    transform: translateX(-150%) skewX(-14deg);
+  }
+  40%, 100% {
+    transform: translateX(400%) skewX(-14deg);
+  }
+}
+[data-style="emblem"] .em-name {
+  margin: 0;
+  font: 700 clamp(30px, min(8.6vw, 6.4vh), 62px)/1 "Cormorant Garamond", Georgia, serif;
+  color: var(--red);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+[data-style="emblem"] .em-name > span {
+  display: inline-block;
+  animation: em-rise 0.7s calc(1.3s + var(--i) * 55ms) cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes em-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.5em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+[data-style="emblem"] .em-rule {
+  width: min(280px, 60vw);
+  height: 1px;
+  background: var(--red);
+  opacity: 0.5;
+  animation: em-grow 1s 2s ease-out both;
+}
+@keyframes em-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+[data-style="emblem"] .ts-panel {
+  align-items: start;
+}
+[data-style="emblem"] .ts-prompt {
+  align-self: center;
+  font: italic 500 clamp(19px, 2.6vh, 23px)/1 "Cormorant Garamond", serif;
+  color: var(--ink);
+}
+[data-style="emblem"][data-stage="ready"] .ts-prompt {
+  animation: em-fade 1s both, em-breathe 3s 1s ease-in-out infinite;
+}
+@keyframes em-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+@keyframes em-breathe {
+  0%, 100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+[data-style="emblem"] .ts-entry {
+  font: 500 clamp(20px, 2.7vh, 24px)/1 "Cormorant Garamond", serif;
+  color: #5a4040;
+  background: none;
+  border: 0;
+  padding: 10px 22px;
+  transition: color 0.25s;
+}
+[data-style="emblem"] .ts-value {
+  font-style: italic;
+}
+[data-style="emblem"] .ts-entry::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -4.5px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: inset -2px -2px 0 rgba(110, 10, 18, 0.35);
+  transform: scale(0);
+  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+[data-style="emblem"] .ts-entry::after {
+  content: "";
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 7px;
+  height: 1px;
+  background: var(--red);
+  transform: scaleX(0);
+  transition: transform 0.35s ease-out;
+}
+[data-style="emblem"] .ts-entry.on {
+  color: var(--red);
+}
+[data-style="emblem"] .ts-entry.on::before,
+[data-style="emblem"] .ts-entry.on::after {
+  transform: none;
+}
+[data-style="emblem"] .ts-entry:focus-visible {
+  outline: 1px solid var(--red);
+  outline-offset: 2px;
+}
+[data-style="emblem"][data-stage="menu"] .ts-entry {
+  animation: em-up 0.6s calc(var(--i) * 70ms) ease-out both;
+}
+@keyframes em-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+[data-style="emblem"].is-skipped :is(.em-drop, .em-shadow, .em-name > span, .em-rule) {
+  animation: none;
+}
+@media (min-aspect-ratio: 3/2) and (max-height: 560px) {
+  [data-style="emblem"] .ts-stage {
+    grid-template-columns: auto auto;
+    grid-template-rows: auto;
+    align-items: center;
+    justify-content: center;
+    column-gap: 8vw;
+  }
+  [data-style="emblem"] .em-coin {
+    width: min(30vw, 34vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-style="emblem"] .ts-prompt {
+    opacity: 0.85;
+  }
+  [data-style="emblem"] .em-sheen {
+    display: none;
+  }
+}
