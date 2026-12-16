@@ -1,0 +1,145 @@
+import { describe, expect, it } from "vitest";
+import { TITLE_STYLE_SETTING, TitleController } from "../../../../src/application/title/titleController";
+import type { TitleCue, TitleInput } from "../../../../src/application/title/titleFlow";
+import type { TitleView, TitleViewModel } from "../../../../src/application/title/titleView";
+import type { GamePage, PageNavigator } from "../../../../src/domain/ports/pageNavigator";
+import type { SettingStore } from "../../../../src/domain/ports/settingStore";
+
+const STYLES = [
+  { id: "woodcut", name: "Woodcut" },
+  { id: "cartoon", name: "Cartoon" },
+  { id: "emblem", name: "Emblem" },
+];
+
+class FakeView implements TitleView {
+  readonly models: TitleViewModel[] = [];
+  readonly cues: TitleCue[] = [];
+  listener: ((input: TitleInput) => void) | null = null;
+
+  render(model: TitleViewModel): void {
+    this.models.push(model);
+  }
+
+  cue(cue: TitleCue): void {
+    this.cues.push(cue);
+  }
+
+  onInput(listener: (input: TitleInput) => void) {
+    this.listener = listener;
+    return () => {
+      this.listener = null;
+    };
+  }
+
+  send(...inputs: TitleInput[]): void {
+    for (const input of inputs) this.listener?.(input);
+  }
+
+  get last(): TitleViewModel {
+    const model = this.models.at(-1);
+    if (!model) throw new Error("Nothing drawn");
+    return model;
+  }
+}
+
+class MemorySettings implements SettingStore {
+  readonly values = new Map<string, string>();
+
+  read(key: string): string | null {
+    return this.values.get(key) ?? null;
+  }
+
+  write(key: string, value: string): void {
+    this.values.set(key, value);
+  }
+}
+
+class RecordingNavigator implements PageNavigator {
+  readonly opened: GamePage[] = [];
+
+  open(page: GamePage): void {
+    this.opened.push(page);
+  }
+}
+
+function setUp(options: { saved?: string; requested?: string | null } = {}) {
+  const view = new FakeView();
+  const settings = new MemorySettings();
+  if (options.saved) settings.write(TITLE_STYLE_SETTING, options.saved);
+  const navigator = new RecordingNavigator();
+  const controller = new TitleController({ view, styles: STYLES, settings, navigator, requestedStyle: options.requested ?? null });
+  const stop = controller.start();
+  return { view, settings, navigator, stop };
+}
+
+/** Opens the menu the way a player does: the opening ends, then a key. */
+const openMenu = (view: FakeView) => view.send({ type: "introDone" }, { type: "press" });
+const entryIndex = (view: FakeView, id: string) => view.last.entries.findIndex((entry) => entry.id === id);
+
+describe("title controller", () => {
+  it("draws the first screen's opening, and refuses a game with no screens", () => {
+    const { view } = setUp();
+    expect(view.last).toMatchObject({ styleId: "woodcut", stage: "intro" });
+    expect(view.last.entries.map((entry) => entry.id)).toEqual(["campaign", "skirmish", "style"]);
+    expect(() => new TitleController({ view, styles: [], settings: new MemorySettings(), navigator: new RecordingNavigator() })).toThrow();
+  });
+
+  it("shows the screen picked last time, unless the address asks for another; an unknown one falls back", () => {
+    expect(setUp({ saved: "emblem" }).view.last.styleId).toBe("emblem");
+    expect(setUp({ saved: "emblem", requested: "cartoon" }).view.last.styleId).toBe("cartoon");
+    expect(setUp({ saved: "gone", requested: "missing" }).view.last.styleId).toBe("woodcut");
+  });
+
+  it("opens the camp from Campaign and the skirmish from Skirmish", () => {
+    const { view, navigator } = setUp();
+    openMenu(view);
+    view.send({ type: "choose", index: entryIndex(view, "campaign") });
+    view.send({ type: "choose", index: entryIndex(view, "skirmish") });
+    expect(navigator.opened).toEqual(["camp", "skirmish"]);
+  });
+
+  it("turns to the next screen when Title screen is chosen, keeps the choice, and replays its opening into the menu", () => {
+    const { view, settings, navigator } = setUp();
+    openMenu(view);
+    const style = entryIndex(view, "style");
+    view.send({ type: "choose", index: style });
+    expect(view.last).toMatchObject({ styleId: "cartoon", stage: "intro", selected: style });
+    expect(view.last.entries[style]?.value).toBe("Cartoon");
+    expect(settings.read(TITLE_STYLE_SETTING)).toBe("cartoon");
+    expect(navigator.opened).toEqual([]);
+    view.send({ type: "introDone" });
+    expect(view.last).toMatchObject({ stage: "menu", selected: style });
+  });
+
+  it("turns through the screens both ways with left and right, wrapping round", () => {
+    const { view } = setUp();
+    openMenu(view);
+    view.send({ type: "move", by: -1 });
+    view.send({ type: "turn", by: -1 });
+    expect(view.last.styleId).toBe("emblem");
+    view.send({ type: "turn", by: 1 });
+    expect(view.last.styleId, "ignored while the new screen's opening plays").toBe("emblem");
+    view.send({ type: "introDone" }, { type: "turn", by: 1 });
+    expect(view.last.styleId).toBe("woodcut");
+  });
+
+  it("does nothing when left or right is pressed on an entry with no setting", () => {
+    const { view, navigator } = setUp();
+    openMenu(view);
+    view.send({ type: "turn", by: 1 });
+    expect(view.last.styleId).toBe("woodcut");
+    expect(navigator.opened).toEqual([]);
+  });
+
+  it("passes every cue to the view, in the order it happened", () => {
+    const { view } = setUp();
+    view.send({ type: "press" }, { type: "press" }, { type: "move", by: 1 }, { type: "choose" });
+    expect(view.cues.map((cue) => cue.type)).toEqual(["skipped", "opened", "moved", "chosen"]);
+  });
+
+  it("stops listening when stopped", () => {
+    const { view, stop } = setUp();
+    stop();
+    expect(view.listener).toBeNull();
+  });
+});
