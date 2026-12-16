@@ -4,13 +4,15 @@ import { expect, test } from "./fixtures.ts";
 
 /** How long the board and its fighters may take to show: drawn on the CPU, as in CI, a board takes seconds. */
 const DRAWN = { timeout: 60_000 };
+/** While the CPU draws the board, taking one screenshot takes seconds (over 5 s in CI). */
+const SCREENSHOT_TAKEN = { timeout: 60_000 };
 /** A battle of one against one, played in slow motion on the CPU, ends within this. */
 const WHOLE_BATTLE = { timeout: 120_000 };
 /**
  * The 3D drawing, which each machine's graphics draw a little differently, is hidden in screenshots:
  * they show the panels over an empty window.
  */
-const PANELS_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("hideBoard.css", import.meta.url)) };
+const PANELS_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("hideBoard.css", import.meta.url)), ...SCREENSHOT_TAKEN };
 
 // Drawn on the CPU, the 3D board makes every test here slow.
 test.describe.configure({ timeout: 180_000 });
