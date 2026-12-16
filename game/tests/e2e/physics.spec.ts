@@ -6,11 +6,21 @@ const BENCH = "/physics?fighters=20&seed=7";
 const CROWD = 20;
 /** How long the bench may take to load Havok and bake the body, and remains to come to rest, drawn on the CPU. */
 const LOADED = { timeout: 60_000 };
-const RESTED = { timeout: 90_000 };
+const RESTED = { timeout: 150_000 };
 /** The 3D view and the measured costs differ every run, so screenshots show only the panel, without the costs. */
 const TEXT_PAGE = { threshold: 0.6 };
 /** A screenshot waits for two frames alike, and a frame of the 3D view drawn on the CPU takes a while. */
-const DRAWN = { timeout: 30_000 };
+const DRAWN = { timeout: 60_000 };
+/**
+ * CI draws on a CPU shared with other tests, a second or more a frame, and physics moves at most a
+ * tenth of a second a frame: loading, a blast and its remains coming to rest take minutes there.
+ */
+const SLOW_TEST = 240_000;
+/** A small window: drawn on the CPU, a frame costs about its number of pixels. The panel still fits, and leaves the middle of the board clear. */
+const SMALL_WINDOW = { width: 800, height: 480 };
+
+test.describe.configure({ timeout: SLOW_TEST });
+test.use({ viewport: SMALL_WINDOW });
 
 const reading = (page: Page, key: string) => page.locator(`[data-reading="${key}"]`);
 const count = async (page: Page, key: string) => Number(await reading(page, key).textContent());
