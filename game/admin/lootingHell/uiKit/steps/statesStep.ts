@@ -1,0 +1,39 @@
+import { NORMAL, normalOf } from "../kitStep.ts";
+import type { PieceStep } from "../kitStep.ts";
+import { mapped, mix } from "../picture.ts";
+import type { Picture, Rgba } from "../picture.ts";
+import type { PieceState } from "../uiComponents.ts";
+
+const WHITE: Rgba = [255, 255, 255, 255];
+const BLACK: Rgba = [0, 0, 0, 255];
+/** How far toward white a piece under the pointer goes. */
+const HOVER_LIGHTER = 0.14;
+/** How far toward black a pressed piece goes. */
+const PRESSED_DARKER = 0.22;
+/** How much colour a piece that can't be used loses, and how far toward black it goes. */
+const DISABLED_GREYER = 0.8;
+const DISABLED_DARKER = 0.25;
+
+/** How each other look is made from the piece's own, pixel by pixel; its alpha stays. */
+const LOOKS: Readonly<Record<PieceState, (colour: Rgba) => Rgba>> = {
+  hover: (colour) => mix(colour, WHITE, HOVER_LIGHTER),
+  pressed: (colour) => mix(colour, BLACK, PRESSED_DARKER),
+  disabled: (colour) => {
+    const grey = 0.299 * colour[0] + 0.587 * colour[1] + 0.114 * colour[2];
+    return mix(mix(colour, [grey, grey, grey, 255], DISABLED_GREYER), BLACK, DISABLED_DARKER);
+  },
+};
+
+/** Makes the piece's other looks (under the pointer, pressed, can't be used) from its own. */
+export const STATES_STEP: PieceStep = {
+  id: "states",
+  async run(work) {
+    const normal = normalOf(work);
+    const looks = work.component.states.map((state): [string, Picture] => [state, mapped(normal, (colour) => keepAlpha(LOOKS[state](colour), colour))]);
+    return { ...work, pictures: new Map([[NORMAL, normal], ...looks]) };
+  },
+};
+
+function keepAlpha(colour: Rgba, original: Rgba): Rgba {
+  return [colour[0], colour[1], colour[2], original[3]];
+}

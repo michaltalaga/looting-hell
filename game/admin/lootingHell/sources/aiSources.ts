@@ -27,7 +27,8 @@ export const PROJECT_TAG = "looting-hell";
 
 /** Today, as the notes of where a source came from date it. */
 const today = () => new Date().toISOString().slice(0, 10);
-const keyOf = (what: string, about: unknown) => `${PROJECT_TAG}-${what}-${createHash("sha256").update(JSON.stringify(about)).digest("hex").slice(0, 24)}`;
+/** The key an AI job is asked for by, so asking again for the same work finds the job already asked for. */
+export const keyOf = (what: string, about: unknown) => `${PROJECT_TAG}-${what}-${createHash("sha256").update(JSON.stringify(about)).digest("hex").slice(0, 24)}`;
 
 /** The full prompt a picture is made from. */
 export function framedPrompt(prompt: string): string {
