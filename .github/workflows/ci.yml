@@ -1,5 +1,7 @@
-# Tests every push to main with project-template's shared check.
+# Tests main with project-template's shared check: each push to it, and each change a workflow announces (main-changed),
+# since GitHub starts no workflow for a push made with a run's own token.
 # A push that changes only Markdown outside the app (docs, memory, rules for Claude) can't break it, so it skips the check.
+# The result on main is announced (main-passed or main-failed) for the workflows that listen for it; CI knows none of them.
 # By hand: Actions > CI > Run workflow, on main.
 name: CI
 
@@ -10,6 +12,8 @@ on:
       - "**"
       - "!**.md"
       - "game/**"
+  repository_dispatch:
+    types: [main-changed]
   workflow_dispatch:
 
 permissions:
@@ -20,3 +24,18 @@ jobs:
     uses: michaltalaga/project-template/.github/workflows/check.yml@main
     with:
       app-dir: game
+
+  announce:
+    name: Announce the result
+    needs: check
+    if: always() && github.ref == 'refs/heads/main' && (needs.check.result == 'success' || needs.check.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: michaltalaga/project-template/.github/actions/announce@main
+        with:
+          event: ${{ needs.check.result == 'success' && 'main-passed' || 'main-failed' }}
+          commit: ${{ github.sha }}
+          run: ${{ github.run_id }}
