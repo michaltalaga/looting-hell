@@ -16,6 +16,7 @@ import { fraction } from "../../../../src/presentation/battle/babylon/shapeBuild
 import { deathClipsOnly } from "../../../../src/presentation/battle/babylon/fallShow";
 import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
+import { AS_MADE } from "../../../../src/presentation/battle/babylon/artStyle";
 import type { FighterFigure } from "../../../../src/presentation/battle/fighterFigure";
 import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
 import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
@@ -368,6 +369,19 @@ describe("the battle stage", () => {
     stage.render();
     return stage;
   }
+
+  it("styles what stands on the board as it comes, in the look chosen", async () => {
+    const used: string[] = [];
+    let standing: readonly unknown[] = [];
+    const styling = { use: (style: { id: string }) => used.push(style.id), refresh: (meshes: readonly unknown[]) => (standing = meshes), dispose: () => used.push("disposed") };
+    const stage = new BattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), falls: deathClipsOnly, atmosphere: stillAir, styling: () => styling });
+    stage.useStyle(AS_MADE);
+    await drawUntilReady(stage);
+    // The crate on the board, and the fighters' meshes.
+    expect(standing.length).toBeGreaterThan(1);
+    stage.dispose();
+    expect(used).toEqual(["as-made", "disposed"]);
+  });
 
   it("is ready once the board is drawn and every model has loaded", async () => {
     const stage = await readyStage();

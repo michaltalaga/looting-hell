@@ -17,6 +17,8 @@ import { applyMood } from "./mood";
 import type { FallShow, FallShowFactory } from "./fallShow";
 import type { SurfaceLookFactory } from "./surfaceLook";
 import type { AtmosphereFactory, BoardAtmosphere } from "./atmosphere/boardAtmosphere";
+import type { ArtStyle, StageStyling, StageStylingFactory } from "./artStyle";
+import { UNSTYLED } from "./artStyle";
 
 const SHADOW_MAP_SIZE = 2048;
 /** The way moonlight travels: from high in the north, toward the camera as it first looks up the board. */
@@ -45,6 +47,8 @@ export interface StageLooks {
   readonly surfaces: SurfaceLookFactory;
   readonly falls: FallShowFactory;
   readonly atmosphere: AtmosphereFactory;
+  /** How a chosen art style is put on the board and the fighters; without it, they stay as made. */
+  readonly styling?: StageStylingFactory;
 }
 
 /** What a click on the board landed on. */
@@ -81,6 +85,7 @@ export class BattleStage {
   private readonly markers: Markers;
   private readonly falls: FallShow;
   private readonly atmosphere: BoardAtmosphere;
+  private readonly styling: StageStyling;
   private shownBoard: Board | null = null;
   private shownMood: Mood | null = null;
   private boardShown: Promise<void> = Promise.resolve();
@@ -113,6 +118,7 @@ export class BattleStage {
     this.markers = new Markers(this.scene);
     this.falls = looks.falls(this.scene, this.crowd);
     this.atmosphere = looks.atmosphere({ scene: this.scene, camera: this.camera, moon: this.moon });
+    this.styling = (looks.styling ?? UNSTYLED)(this.scene);
   }
 
   /** Resolves once the board last asked for is drawn. */
@@ -133,6 +139,11 @@ export class BattleStage {
     this.keepCameraOnBoard();
     this.castShadows();
     this.atmosphere.update(Math.min(this.scene.getEngine().getDeltaTime() / MS_PER_SECOND, LONGEST_STEP));
+  }
+
+  /** Draws the board and the fighters in this art style from now on. */
+  useStyle(style: ArtStyle): void {
+    this.styling.use(style);
   }
 
   /** A bomb went off here: shows its blast, and the fighters it felled thrown by it. */
@@ -220,6 +231,7 @@ export class BattleStage {
   }
 
   dispose(): void {
+    this.styling.dispose();
     this.atmosphere.dispose();
     this.falls.dispose();
     this.boardView.dispose();
@@ -263,6 +275,8 @@ export class BattleStage {
     if (map) map.renderList = casters;
     // Materials decide whether they read the shadow map when they compile, so they must look again now the casters changed.
     this.scene.markAllMaterialsAsDirty(Material.LightDirtyFlag);
+    // What casts a shadow stands on the board: new fighters' and scenery's materials and meshes take the style.
+    this.styling.refresh(casters);
   }
 
   private keepCameraOnBoard(): void {
