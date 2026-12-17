@@ -4,8 +4,6 @@ import { reportProblem } from "../../../src/application/reportCheck";
 import { SimulatedBattle, STANDARD_SIMULATION } from "../../../src/infrastructure/battle/simulatedBattle";
 import { SimpleEventBus } from "../../../src/infrastructure/events/simpleEventBus";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
-import { KeyValueCampaignStore, SAVE_VERSION } from "../../../src/infrastructure/storage/keyValueCampaignStore";
-import type { KeyValueStorage } from "../../../src/infrastructure/storage/keyValueCampaignStore";
 import { MemoryCampaignStore } from "../../../src/infrastructure/storage/memoryCampaignStore";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
 import { ScriptedRandom, context, mustered, newCampaign } from "../support/fixtures";
@@ -36,52 +34,16 @@ describe("simple event bus", () => {
   });
 });
 
-class MapStorage implements KeyValueStorage {
-  readonly items = new Map<string, string>();
-  getItem(key: string) {
-    return this.items.get(key) ?? null;
-  }
-  setItem(key: string, value: string) {
-    this.items.set(key, value);
-  }
-  removeItem(key: string) {
-    this.items.delete(key);
-  }
-}
-
 describe("campaign stores", () => {
   const state = newCampaign();
-
-  it("keeps the campaign as versioned JSON under one key", () => {
-    const storage = new MapStorage();
-    const store = new KeyValueCampaignStore(storage, "save");
-    expect(store.load()).toBeNull();
-    store.save(state);
-    expect(JSON.parse(storage.items.get("save") ?? "")).toEqual({ version: SAVE_VERSION, state });
-    expect(store.load()).toEqual(state);
-    store.clear();
-    expect(store.load()).toBeNull();
-  });
-
-  it("ignores broken and outdated saves", () => {
-    const storage = new MapStorage();
-    const store = new KeyValueCampaignStore(storage, "save");
-    storage.setItem("save", "{not json");
-    expect(store.load()).toBeNull();
-    storage.setItem("save", JSON.stringify({ version: SAVE_VERSION + 1, state }));
-    expect(store.load()).toBeNull();
-    storage.setItem("save", JSON.stringify({ version: SAVE_VERSION }));
-    expect(store.load()).toBeNull();
-  });
 
   it("keeps the campaign in memory", () => {
     const store = new MemoryCampaignStore(state);
     expect(store.load()).toBe(state);
-    store.clear();
-    expect(store.load()).toBeNull();
-    store.save(state);
-    expect(store.load()).toBe(state);
-    expect(new MemoryCampaignStore().load()).toBeNull();
+    const empty = new MemoryCampaignStore();
+    expect(empty.load()).toBeNull();
+    empty.save(state);
+    expect(empty.load()).toBe(state);
   });
 });
 

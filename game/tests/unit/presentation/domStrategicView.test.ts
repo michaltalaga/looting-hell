@@ -58,13 +58,13 @@ describe("DOM strategic view: camp", () => {
     root.querySelector<HTMLButtonElement>('[data-improvement="gaping-jaw"] button')?.click();
     root.querySelector<HTMLButtonElement>(".step-link")?.click();
     button("To the muster").click();
-    button("Start a new campaign").click();
+    button("Your games").click();
     expect(intents).toEqual([
       { type: "hire", recruitId: "rioter" },
       { type: "raise", improvementId: "gaping-jaw" },
       { type: "goTo", phase: "muster" },
       { type: "goTo", phase: "muster" },
-      { type: "newCampaign" },
+      { type: "toGames" },
     ]);
   });
 

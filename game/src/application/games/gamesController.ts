@@ -1,0 +1,108 @@
+import type { AccountStatus } from "../../domain/ports/accountStatus";
+import type { Unsubscribe } from "../../domain/ports/eventBus";
+import type { GameLibrary } from "../../domain/ports/gameLibrary";
+import type { PageNavigator } from "../../domain/ports/pageNavigator";
+import type { CampaignContext } from "../campaignContext";
+import { createCampaign } from "../newCampaign";
+import type { GamesStage, GamesState } from "./gamesModel";
+import { GAMES_ARRIVAL, gamesViewModel } from "./gamesModel";
+import type { GamesIntent, GamesView } from "./gamesView";
+
+export interface GamesDependencies {
+  readonly view: GamesView;
+  readonly library: GameLibrary;
+  readonly navigator: PageNavigator;
+  readonly account: AccountStatus;
+  /** The rules a new game is made with. */
+  readonly context: CampaignContext;
+}
+
+export const NOT_CREATED = "The new game couldn't be saved. Try again.";
+export const NOT_DELETED = "The game couldn't be deleted. Try again.";
+
+/** Connects the games screen to the player's saved games: lists them, opens one, deletes one, or starts a new one with the warband chosen. */
+export class GamesController {
+  private readonly deps: GamesDependencies;
+  private state: GamesState = GAMES_ARRIVAL;
+
+  constructor(deps: GamesDependencies) {
+    this.deps = deps;
+  }
+
+  start(): Unsubscribe {
+    const stop = this.deps.view.onIntent((intent) => void this.handle(intent));
+    this.render();
+    void this.deps.account.signedIn().then((signedIn) => this.update({ signedIn }));
+    void this.load();
+    return stop;
+  }
+
+  /** Carries out one intent; resolves once the store of games has answered. Input waits while the store is busy. */
+  async handle(intent: GamesIntent): Promise<void> {
+    if (this.state.busy) return;
+    this.update({ notice: null });
+    switch (intent.type) {
+      case "continue":
+        return this.deps.navigator.open("camp", { game: intent.gameId });
+      case "askDelete":
+        return this.update({ confirming: intent.gameId });
+      case "keep":
+        return this.update({ confirming: null });
+      case "delete":
+        return this.remove(intent.gameId);
+      case "newGame":
+        return this.update({ stage: "choose", confirming: null });
+      case "pick":
+        return this.create(intent.warbandTypeId);
+      case "back":
+        return this.state.stage === "choose" ? this.update({ stage: "list" }) : this.deps.navigator.open("title");
+      case "signIn":
+        return this.deps.navigator.open("account");
+      case "retry":
+        return this.load();
+    }
+  }
+
+  /** Fetches the list of games; the list is shown unless the player has moved on meanwhile. */
+  private async load(): Promise<void> {
+    this.update({ stage: "loading" });
+    let stage: GamesStage;
+    try {
+      const games = await this.deps.library.list();
+      this.state = { ...this.state, games };
+      stage = "list";
+    } catch {
+      stage = "failed";
+    }
+    this.update(this.state.stage === "loading" ? { stage } : {});
+  }
+
+  private async create(warbandTypeId: string): Promise<void> {
+    this.update({ busy: true });
+    try {
+      const gameId = await this.deps.library.create(createCampaign(this.deps.context, warbandTypeId));
+      this.deps.navigator.open("camp", { game: gameId });
+    } catch {
+      this.update({ busy: false, notice: NOT_CREATED });
+    }
+  }
+
+  private async remove(gameId: string): Promise<void> {
+    this.update({ busy: true });
+    try {
+      await this.deps.library.remove(gameId);
+      this.update({ busy: false, confirming: null, games: this.state.games.filter((game) => game.id !== gameId) });
+    } catch {
+      this.update({ busy: false, confirming: null, notice: NOT_DELETED });
+    }
+  }
+
+  private update(change: Partial<GamesState>): void {
+    this.state = { ...this.state, ...change };
+    this.render();
+  }
+
+  private render(): void {
+    this.deps.view.render(gamesViewModel(this.state, this.deps.context));
+  }
+}

@@ -1,4 +1,4 @@
-import type { GamePage, PageNavigator } from "../../domain/ports/pageNavigator";
+import type { GamePage, PageNavigator, PageQuery } from "../../domain/ports/pageNavigator";
 
 /** Opens a page of the game by its address, through the browser's location or a test's stand-in. */
 export class LocationNavigator implements PageNavigator {
@@ -10,7 +10,17 @@ export class LocationNavigator implements PageNavigator {
     this.addresses = addresses;
   }
 
-  open(page: GamePage): void {
-    this.assign(this.addresses[page]);
+  open(page: GamePage, query: PageQuery = {}): void {
+    const search = new URLSearchParams(query).toString();
+    this.assign(search ? `${this.addresses[page]}?${search}` : this.addresses[page]);
   }
 }
+
+/** Where each page of the game is served. */
+export const PAGE_ADDRESSES: Readonly<Record<GamePage, string>> = {
+  title: "./",
+  games: "games.html",
+  camp: "camp.html",
+  skirmish: "battle.html",
+  account: "/account",
+};

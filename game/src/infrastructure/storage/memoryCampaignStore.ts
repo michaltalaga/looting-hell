@@ -16,8 +16,4 @@ export class MemoryCampaignStore implements CampaignStore {
   save(state: CampaignState): void {
     this.saved = state;
   }
-
-  clear(): void {
-    this.saved = null;
-  }
 }

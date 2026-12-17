@@ -1,19 +1,16 @@
 import type { Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "./fixtures.ts";
+import { isSave, startGame } from "./newGame.ts";
 
 /** The camp in its UI kit, compared by layout: where each piece sits and how wide its edges are. */
 const KIT_LAYOUT = { threshold: 0.6, fullPage: true, stylePath: fileURLToPath(new URL("kitLayout.css", import.meta.url)) };
-
-/** A fixed seed makes every roll, and so every battle, repeatable. */
-const START = "/camp.html?seed=7";
 
 const funds = (page: Page) => page.getByTestId("funds");
 const card = (page: Page, id: string) => page.locator(`[data-improvement="${id}"]`);
 
 test.beforeEach(async ({ page }) => {
-  await page.goto(START);
-  await expect(page.getByTestId("camp-screen")).toBeVisible();
+  await startGame(page);
 });
 
 test("a new campaign starts at camp with the starting mob", async ({ page }) => {
@@ -69,15 +66,17 @@ test("the same seed fights the same battle", async ({ page, browser }) => {
     return target.getByTestId("fates").textContent();
   };
   const other = await browser.newPage();
-  await other.goto(START);
+  await startGame(other);
   expect(await fight(page)).toBe(await fight(other));
   await other.close();
 });
 
 test("the campaign survives a reload", async ({ page }) => {
   await card(page, "bonesetters-tent").getByRole("button", { name: /Build/ }).click();
+  const saved = page.waitForResponse(isSave);
   await page.getByRole("button", { name: "To the muster" }).click();
   await expect(page.getByTestId("muster-screen")).toBeVisible();
+  await saved;
   await page.reload();
   await expect(page.getByTestId("muster-screen")).toBeVisible();
   await expect(funds(page)).toContainText("85 gold");
@@ -115,14 +114,25 @@ test("an empty muster cannot fight", async ({ page }) => {
   await expect(seal).toHaveAttribute("title", "Choose at least one fighter.");
 });
 
-test("a new campaign starts over", async ({ page }) => {
+test("Your games leads back to the list, where the game goes on as it was left", async ({ page }) => {
+  const saved = page.waitForResponse(isSave);
   await card(page, "gaping-jaw").getByRole("button", { name: /Build/ }).click();
   await expect(funds(page)).toContainText("80 gold");
-  await page.getByRole("button", { name: "Start a new campaign" }).click();
-  await expect(funds(page)).toContainText("120 gold");
-  await expect(card(page, "gaping-jaw")).toContainText("Not built");
-  await page.reload();
-  await expect(funds(page)).toContainText("120 gold");
+  await saved;
+  await page.getByRole("button", { name: "Your games" }).click();
+  await expect(page.getByTestId("games-list")).toBeVisible();
+  await page.getByRole("article", { name: "Mad Meg's mob" }).getByRole("button", { name: "Continue" }).click();
+  await expect(funds(page)).toContainText("80 gold");
+  await expect(card(page, "gaping-jaw")).toContainText("Level 1 of 3");
+});
+
+test("an address naming no saved game leads to the list of games", async ({ page, pageErrors }) => {
+  await page.goto("/camp?game=00000000-0000-0000-0000-000000000000");
+  await expect(page.getByTestId("games-list")).toBeVisible();
+  // The browser logs the store's "not found" for the missing game; nothing else may go wrong.
+  pageErrors.splice(0, pageErrors.length, ...pageErrors.filter((error) => !error.includes("404")));
+  await page.goto("/camp");
+  await expect(page.getByTestId("games-list")).toBeVisible();
 });
 
 test("the keyboard can drive the camp", async ({ page }) => {

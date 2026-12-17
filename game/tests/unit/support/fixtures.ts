@@ -11,6 +11,7 @@ import type { CampaignState } from "../../../src/domain/model/campaign";
 import type { Fighter } from "../../../src/domain/model/fighter";
 import type { LootTaken } from "../../../src/domain/model/loot";
 import type { Theme } from "../../../src/domain/model/theme";
+import type { GamePage, PageNavigator, PageQuery } from "../../../src/domain/ports/pageNavigator";
 import type { RandomSource } from "../../../src/domain/ports/randomSource";
 import type { PostBattleContext } from "../../../src/domain/rules/postBattle";
 import { SimpleEventBus } from "../../../src/infrastructure/events/simpleEventBus";
@@ -18,6 +19,15 @@ import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 
 export const DEFAULT_SEED = 1234;
+
+/** A navigator that only notes the pages it was asked to open, and what with. */
+export class RecordingNavigator implements PageNavigator {
+  readonly opened: { readonly page: GamePage; readonly query: PageQuery | undefined }[] = [];
+
+  open(page: GamePage, query?: PageQuery): void {
+    this.opened.push({ page, query });
+  }
+}
 
 /** Returns the given numbers in order, then repeats the last one. */
 export class ScriptedRandom implements RandomSource {

@@ -1,0 +1,8 @@
+/*
+ * Screenshots of the games screen check its layout: cards, figures, buttons and borders. Letters are hidden, as
+ * Chromium's builds draw glyph edges differently in the game's fonts; the tests check every word themselves.
+ */
+.games-app * {
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}

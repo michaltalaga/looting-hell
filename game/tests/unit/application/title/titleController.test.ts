@@ -108,12 +108,12 @@ describe("title controller", () => {
     expect(setUp({ saved: "gone", requested: "missing" }).view.last.styleId).toBe("woodcut");
   });
 
-  it("opens the camp from Campaign and the skirmish from Skirmish", () => {
+  it("opens the list of games from Campaign and the skirmish from Skirmish", () => {
     const { view, navigator } = setUp();
     openMenu(view);
     view.send({ type: "choose", index: entryIndex(view, "campaign") });
     view.send({ type: "choose", index: entryIndex(view, "skirmish") });
-    expect(navigator.opened).toEqual(["camp", "skirmish"]);
+    expect(navigator.opened).toEqual(["games", "skirmish"]);
   });
 
   it("offers signing in until the site says the player is signed in, then the account; either opens the account page", async () => {

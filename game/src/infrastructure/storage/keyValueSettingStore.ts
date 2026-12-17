@@ -1,5 +1,10 @@
 import type { SettingStore } from "../../domain/ports/settingStore";
-import type { KeyValueStorage } from "./keyValueCampaignStore";
+
+/** The part of the browser's Storage this store needs, so tests can pass a plain object. */
+export interface KeyValueStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
 
 /**
  * Keeps settings in a key-value storage, such as the browser's local storage, under a shared prefix.

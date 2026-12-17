@@ -107,7 +107,7 @@ describe("camp screen", () => {
     expect(model.legend.map((b) => b.text)).toEqual(["Roster change", "Ability", "Camp only"]);
     expect(model.capacityLabel).toBeNull();
     expect(model.toMuster.enabled).toBe(true);
-    expect(model.newCampaign.intent).toEqual({ type: "newCampaign" });
+    expect(model.toGames.intent).toEqual({ type: "toGames" });
   });
 
   it("explains why an action is disabled", () => {

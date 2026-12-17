@@ -64,12 +64,12 @@ test.describe("with less motion, so each screen is still", () => {
     await expect(entry(page, /Title screen/)).toContainText("Emblem");
   });
 
-  test("Campaign opens the camp, whose name leads back to the title screen", async ({ page }) => {
+  test("Campaign opens the player's games, whose name leads back to the title screen", async ({ page }) => {
     await openMenu(page);
     await entry(page, /Campaign/).click();
-    // Cloudflare serves camp.html at /camp.
-    await expect(page).toHaveURL(/\/camp/);
-    await expect(page.getByTestId("camp-screen")).toBeVisible();
+    // Cloudflare serves games.html at /games.
+    await expect(page).toHaveURL(/\/games/);
+    await expect(page.getByTestId("games-list")).toBeVisible();
     await page.getByRole("link", { name: "Looting Hell" }).click();
     await expect(screen(page)).toBeVisible();
   });

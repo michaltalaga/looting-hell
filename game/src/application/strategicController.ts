@@ -1,7 +1,7 @@
-import type { CampaignState } from "../domain/model/campaign";
 import type { BattleReportSource } from "../domain/ports/battleReportSource";
 import type { EventBus, Unsubscribe } from "../domain/ports/eventBus";
 import { onEvent } from "../domain/ports/eventBus";
+import type { PageNavigator } from "../domain/ports/pageNavigator";
 import type { CampaignContext } from "./campaignContext";
 import type { CampaignSession, SessionEvent } from "./campaignSession";
 import type { Intent } from "./view/intent";
@@ -15,7 +15,8 @@ export interface ControllerDependencies {
   readonly bus: EventBus<SessionEvent>;
   readonly view: StrategicView;
   readonly battles: BattleReportSource;
-  readonly startNewCampaign: () => CampaignState;
+  /** Opens the list of the player's games. */
+  readonly navigator: PageNavigator;
 }
 
 /**
@@ -53,8 +54,8 @@ export class StrategicController {
     switch (intent.type) {
       case "fight":
         return this.fight();
-      case "newCampaign":
-        this.deps.session.replace(this.deps.startNewCampaign());
+      case "toGames":
+        this.deps.navigator.open("games");
         return;
       case "dismissNotice":
         this.notice = null;

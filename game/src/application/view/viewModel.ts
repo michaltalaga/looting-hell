@@ -84,7 +84,8 @@ export interface CampScreenModel {
   readonly ledger: LedgerModel;
   readonly stash: readonly { readonly name: string; readonly amount: string }[];
   readonly toMuster: ActionModel;
-  readonly newCampaign: ActionModel;
+  /** Leaves for the list of the player's games. */
+  readonly toGames: ActionModel;
 }
 
 export interface MusterChoiceModel {

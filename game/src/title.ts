@@ -1,6 +1,6 @@
 import { composeTitle, TITLE_STYLES } from "./composition/composeTitle";
 import { SessionAccountStatus } from "./infrastructure/account/sessionAccountStatus";
-import { LocationNavigator } from "./infrastructure/navigation/locationNavigator";
+import { LocationNavigator, PAGE_ADDRESSES } from "./infrastructure/navigation/locationNavigator";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
 import { KeyValueSettingStore } from "./infrastructure/storage/keyValueSettingStore";
@@ -23,7 +23,7 @@ const view = new DomTitleView(root, TITLE_STYLES, {
 composeTitle({
   view,
   settings: new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX),
-  navigator: new LocationNavigator((url) => window.location.assign(url), { title: "./", camp: "camp.html", skirmish: "battle.html", account: "/account" }),
+  navigator: new LocationNavigator((url) => window.location.assign(url), PAGE_ADDRESSES),
   account: new SessionAccountStatus((address, init) => window.fetch(address, init)),
   requestedStyle: search.get("style"),
 }).start();
