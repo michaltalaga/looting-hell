@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { LocationNavigator } from "../../../src/infrastructure/navigation/locationNavigator";
-import type { KeyValueStorage } from "../../../src/infrastructure/storage/keyValueCampaignStore";
+import { LocationNavigator, PAGE_ADDRESSES } from "../../../src/infrastructure/navigation/locationNavigator";
+import type { KeyValueStorage } from "../../../src/infrastructure/storage/keyValueSettingStore";
 import { KeyValueSettingStore } from "../../../src/infrastructure/storage/keyValueSettingStore";
 
 class MapStorage implements KeyValueStorage {
@@ -11,9 +11,6 @@ class MapStorage implements KeyValueStorage {
   setItem(key: string, value: string) {
     this.items.set(key, value);
   }
-  removeItem(key: string) {
-    this.items.delete(key);
-  }
 }
 
 /** Like the browser's storage in private mode or when full: every call throws. */
@@ -22,9 +19,6 @@ const refusing: KeyValueStorage = {
     throw new Error("refused");
   },
   setItem: () => {
-    throw new Error("refused");
-  },
-  removeItem: () => {
     throw new Error("refused");
   },
 };
@@ -49,11 +43,17 @@ describe("key-value setting store", () => {
 describe("location navigator", () => {
   it("opens each page at its own address", () => {
     const visited: string[] = [];
-    const navigator = new LocationNavigator((url) => visited.push(url), { title: "./", camp: "camp.html", skirmish: "battle.html", account: "/account" });
-    navigator.open("camp");
+    const navigator = new LocationNavigator((url) => visited.push(url), PAGE_ADDRESSES);
+    navigator.open("games");
     navigator.open("skirmish");
     navigator.open("account");
     navigator.open("title");
-    expect(visited).toEqual(["camp.html", "battle.html", "/account", "./"]);
+    expect(visited).toEqual(["games.html", "battle.html", "/account", "./"]);
+  });
+
+  it("opens a page with what it shows in its address", () => {
+    const visited: string[] = [];
+    new LocationNavigator((url) => visited.push(url), PAGE_ADDRESSES).open("camp", { game: "a b", seed: "7" });
+    expect(visited).toEqual(["camp.html?game=a+b&seed=7"]);
   });
 });

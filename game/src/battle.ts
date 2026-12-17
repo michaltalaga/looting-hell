@@ -62,12 +62,14 @@ const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
 const SEED_RANGE = 4_294_967_296;
 const seed = seedFrom(window.location.search, () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(Math.random() * SEED_RANGE));
+/** The game's page the player came from, such as their camp, for the back link; the title screen otherwise. */
+const cameFrom = document.referrer !== "" && new URL(document.referrer).origin === window.location.origin ? document.referrer : "./";
 const [catalogue, havok] = await Promise.all([modelCatalogue(files), HavokPhysics({ locateFile: () => havokWasm })]);
 const screen = new SkirmishScreen(root, (canvas) => new Engine(canvas, true, { stencil: true }, true), (url) => files.read(url), catalogue, {
   surfaces: (scene) => new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene)),
   falls: ragdollFalls(havok, seed),
   atmosphere: (stage) => new NightAtmosphere(stage, { bloom: true }),
-});
+}, cameFrom);
 const skirmish = composeSkirmish({ view: screen, random: new SeededRandom(seed), randomFor: (boardSeed) => new SeededRandom(boardSeed) });
 screen.connect(skirmish);
 skirmish.start();

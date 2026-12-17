@@ -26,7 +26,7 @@ export interface TitleDependencies {
 export const TITLE_STYLE_SETTING = "titleStyle";
 
 /** The page each menu entry opens; the title screen entry opens none. */
-const PAGE_OF: Readonly<Partial<Record<TitleEntryId, GamePage>>> = { campaign: "camp", skirmish: "skirmish", account: "account" };
+const PAGE_OF: Readonly<Partial<Record<TitleEntryId, GamePage>>> = { campaign: "games", skirmish: "skirmish", account: "account" };
 
 /** Connects the title screen's view to its rules: inputs become steps, and its menu opens pages or changes the screen. */
 export class TitleController {

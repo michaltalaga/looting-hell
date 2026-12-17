@@ -5,7 +5,7 @@ import type { BattleReadyRoster } from "../../../src/domain/contracts/battleRead
 import type { BattleReportSource } from "../../../src/domain/ports/battleReportSource";
 import { MemoryCampaignStore } from "../../../src/infrastructure/storage/memoryCampaignStore";
 import { HeadlessStrategicView } from "../../../src/presentation/headless/headlessStrategicView";
-import { context, fighterNamed, newCampaign, report, sessionFor } from "../support/fixtures";
+import { RecordingNavigator, context, newCampaign, report, sessionFor } from "../support/fixtures";
 
 describe("campaign session", () => {
   it("announces the domain events and then the new state", () => {
@@ -28,15 +28,6 @@ describe("campaign session", () => {
         refusal: { code: "notHireable", recruitId: "leader" },
       },
     ]);
-  });
-
-  it("replaces the whole campaign", () => {
-    const ctx = context();
-    const { session, events } = sessionFor(ctx);
-    const fresh = newCampaign(ctx);
-    session.replace(fresh);
-    expect(session.state).toBe(fresh);
-    expect(events.map((e) => e.type)).toEqual(["campaignStarted", "stateChanged"]);
   });
 
   it("previews the muster for the current state", () => {
@@ -63,10 +54,10 @@ function controllerFor(battles: BattleReportSource) {
   const ctx = context();
   const { session, bus } = sessionFor(ctx);
   const view = new HeadlessStrategicView();
-  const startNewCampaign = vi.fn(() => newCampaign(ctx));
-  const controller = new StrategicController({ session, context: ctx, bus, view, battles, startNewCampaign });
+  const navigator = new RecordingNavigator();
+  const controller = new StrategicController({ session, context: ctx, bus, view, battles, navigator });
   const stop = controller.start();
-  return { session, view, controller, stop, startNewCampaign };
+  return { session, view, controller, stop, navigator };
 }
 
 const reportingBattle = (sessionState: () => ReturnType<typeof newCampaign>): BattleReportSource => ({
@@ -133,13 +124,12 @@ describe("strategic controller", () => {
     expect(odd.view.last.notice).toBe("The battle could not be fought: odd");
   });
 
-  it("starts a new campaign", () => {
-    const { view, session, startNewCampaign } = controllerFor({ fight: vi.fn() });
+  it("leaves for the list of games, keeping the campaign as it is", () => {
+    const { view, session, navigator } = controllerFor({ fight: vi.fn() });
     view.perform({ type: "raise", improvementId: "gaping-jaw" });
-    view.perform({ type: "newCampaign" });
-    expect(startNewCampaign).toHaveBeenCalledTimes(1);
-    expect(session.state.home.levels).toEqual({});
-    expect(fighterNamed(session.state, "Mother Geertruy")).toBeDefined();
+    view.perform({ type: "toGames" });
+    expect(navigator.opened).toEqual([{ page: "games", query: undefined }]);
+    expect(session.state.home.levels["gaping-jaw"]).toBe(1);
   });
 
   it("stops listening when stopped", () => {

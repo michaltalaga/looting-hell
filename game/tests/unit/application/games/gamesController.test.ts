@@ -1,0 +1,205 @@
+import { describe, expect, it } from "vitest";
+import { GamesController } from "../../../../src/application/games/gamesController";
+import { GUEST_NOTE, UNREACHABLE } from "../../../../src/application/games/gamesModel";
+import type { GamesIntent, GamesScreenModel, GamesView, GamesViewModel } from "../../../../src/application/games/gamesView";
+import type { CampaignContext } from "../../../../src/application/campaignContext";
+import { DIVINE } from "../../../../src/themes/divine/divineTheme";
+import { MemoryGameLibrary } from "../../support/memoryGameLibrary";
+import { RecordingNavigator, context, newCampaign, run } from "../../support/fixtures";
+
+class FakeView implements GamesView {
+  readonly models: GamesViewModel[] = [];
+  listener: ((intent: GamesIntent) => void) | null = null;
+
+  render(model: GamesViewModel): void {
+    this.models.push(model);
+  }
+
+  onIntent(listener: (intent: GamesIntent) => void) {
+    this.listener = listener;
+    return () => {
+      this.listener = null;
+    };
+  }
+
+  get last(): GamesViewModel {
+    const model = this.models.at(-1);
+    if (!model) throw new Error("Nothing drawn");
+    return model;
+  }
+
+  screen<K extends GamesScreenModel["kind"]>(kind: K): Extract<GamesScreenModel, { kind: K }> {
+    const { screen } = this.last;
+    if (screen.kind !== kind) throw new Error(`The screen is ${screen.kind}, not ${kind}`);
+    return screen as Extract<GamesScreenModel, { kind: K }>;
+  }
+}
+
+/** Waits for the promises a started controller set off (the list of games, who is signed in) to settle. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+async function started(options: { signedIn?: boolean; library?: MemoryGameLibrary; ctx?: CampaignContext } = {}) {
+  const view = new FakeView();
+  const library = options.library ?? new MemoryGameLibrary();
+  const navigator = new RecordingNavigator();
+  const ctx = options.ctx ?? context();
+  const controller = new GamesController({ view, library, navigator, account: { signedIn: () => Promise.resolve(options.signedIn ?? true) }, context: ctx });
+  const stop = controller.start();
+  await settle();
+  return { view, library, navigator, controller, stop, ctx };
+}
+
+describe("games screen", () => {
+  it("waits for the list of games, then shows it, the one played last first", async () => {
+    const library = new MemoryGameLibrary();
+    const ctx = context();
+    const older = await library.create(newCampaign(ctx));
+    const played = run(newCampaign(ctx), { type: "raise", improvementId: "gaping-jaw" }, ctx);
+    const newer = await library.create(played);
+    const view = new FakeView();
+    new GamesController({ view, library, navigator: new RecordingNavigator(), account: { signedIn: () => Promise.resolve(true) }, context: ctx }).start();
+    expect(view.last.screen.kind).toBe("loading");
+    await settle();
+    expect(view.screen("list").games.map((game) => game.gameId)).toEqual([newer, older]);
+  });
+
+  it("describes each saved game: its warband, its leader, and how many battles it fought", async () => {
+    const library = new MemoryGameLibrary();
+    const ctx = context();
+    await library.create(newCampaign(ctx));
+    await library.create({ ...newCampaign(ctx), warband: { ...newCampaign(ctx).warband, battlesPlayed: 1 } });
+    await library.create({ ...newCampaign(ctx), warband: { ...newCampaign(ctx).warband, battlesPlayed: 3, typeId: "gone" } });
+    const { view } = await started({ library, ctx });
+    const [gone, one, none] = view.screen("list").games;
+    expect(none?.warbandName).toBe(ctx.theme.warbandTypes[0]?.name);
+    expect(none?.battlesLabel).toBe("No battles yet");
+    expect(none?.emblem?.leader).toBe(true);
+    expect(one?.battlesLabel).toBe("1 battle fought");
+    expect(gone?.battlesLabel).toBe("3 battles fought");
+    expect(gone?.emblem).toBeNull();
+  });
+
+  it("asks a guest to sign in to keep their games, and opens the account page when they do", async () => {
+    const guest = await started({ signedIn: false });
+    expect(guest.view.screen("list").guestNote).toBe(GUEST_NOTE);
+    guest.view.listener?.({ type: "signIn" });
+    expect(guest.navigator.opened).toEqual([{ page: "account", query: undefined }]);
+    const player = await started({ signedIn: true });
+    expect(player.view.screen("list").guestNote).toBeNull();
+  });
+
+  it("continues a game in its camp", async () => {
+    const library = new MemoryGameLibrary();
+    const id = await library.create(newCampaign(context()));
+    const { controller, navigator } = await started({ library });
+    await controller.handle({ type: "continue", gameId: id });
+    expect(navigator.opened).toEqual([{ page: "camp", query: { game: id } }]);
+  });
+
+  it("starts a new game with the warband chosen and opens its camp", async () => {
+    const { controller, view, library, navigator, ctx } = await started();
+    await controller.handle({ type: "newGame" });
+    const choices = view.screen("choose").warbands;
+    expect(choices.map((choice) => choice.warbandTypeId)).toEqual(ctx.theme.warbandTypes.map((type) => type.id));
+    const second = ctx.theme.warbandTypes[1];
+    if (!second) throw new Error("The theme needs two warbands");
+    await controller.handle({ type: "pick", warbandTypeId: second.id });
+    const [created] = [...library.games];
+    expect(created?.[1].warband.typeId).toBe(second.id);
+    expect(navigator.opened).toEqual([{ page: "camp", query: { game: created?.[0] } }]);
+    expect(view.last.busy).toBe(true);
+  });
+
+  it("goes back from the warbands to the list, and from the list to the title screen", async () => {
+    const { controller, view, navigator } = await started();
+    await controller.handle({ type: "newGame" });
+    await controller.handle({ type: "back" });
+    expect(view.last.screen.kind).toBe("list");
+    await controller.handle({ type: "back" });
+    expect(navigator.opened).toEqual([{ page: "title", query: undefined }]);
+  });
+
+  it("deletes a game only once the player confirms", async () => {
+    const library = new MemoryGameLibrary();
+    const kept = await library.create(newCampaign(context()));
+    const doomed = await library.create(newCampaign(context()));
+    const { controller, view } = await started({ library });
+    await controller.handle({ type: "askDelete", gameId: doomed });
+    expect(view.screen("list").games.map((game) => [game.gameId, game.confirmingDelete])).toEqual([[doomed, true], [kept, false]]);
+    await controller.handle({ type: "keep" });
+    expect(view.screen("list").games.some((game) => game.confirmingDelete)).toBe(false);
+    expect(library.games.has(doomed)).toBe(true);
+
+    await controller.handle({ type: "askDelete", gameId: doomed });
+    await controller.handle({ type: "delete", gameId: doomed });
+    expect(library.games.has(doomed)).toBe(false);
+    expect(view.screen("list").games.map((game) => game.gameId)).toEqual([kept]);
+  });
+
+  it("says when the games can't be reached, and tries again when asked", async () => {
+    const library = new MemoryGameLibrary();
+    library.failing = true;
+    const { controller, view } = await started({ library });
+    expect(view.screen("failed").message).toBe(UNREACHABLE);
+    library.failing = false;
+    await controller.handle({ type: "retry" });
+    expect(view.last.screen.kind).toBe("list");
+  });
+
+  it("keeps the screen as it was when a new game or a deletion fails, and says so until the next action", async () => {
+    const library = new MemoryGameLibrary();
+    const id = await library.create(newCampaign(context()));
+    const { controller, view, navigator } = await started({ library });
+    library.failing = true;
+    await controller.handle({ type: "askDelete", gameId: id });
+    await controller.handle({ type: "delete", gameId: id });
+    expect(view.last.notice).not.toBeNull();
+    expect(view.screen("list").games).toHaveLength(1);
+    await controller.handle({ type: "newGame" });
+    expect(view.last.notice).toBeNull();
+    await controller.handle({ type: "pick", warbandTypeId: context().theme.warbandTypes[0]?.id ?? "" });
+    expect(view.last.notice).not.toBeNull();
+    expect(view.last.busy).toBe(false);
+    expect(view.last.screen.kind).toBe("choose");
+    expect(navigator.opened).toEqual([]);
+  });
+
+  it("takes no input while it waits for the store", async () => {
+    let finish = () => {};
+    const library = new MemoryGameLibrary();
+    const id = await library.create(newCampaign(context()));
+    const { controller, navigator } = await started({ library });
+    library.remove = () => new Promise((resolve) => (finish = resolve));
+    const deleting = controller.handle({ type: "delete", gameId: id });
+    await controller.handle({ type: "continue", gameId: id });
+    expect(navigator.opened).toEqual([]);
+    finish();
+    await deleting;
+  });
+
+  it("offers every warband of the theme with its starting fighters, roster and abilities", async () => {
+    const { controller, view, ctx } = await started({ ctx: context(DIVINE) });
+    await controller.handle({ type: "newGame" });
+    const [choice] = view.screen("choose").warbands;
+    const type = ctx.theme.warbandTypes[0];
+    expect(choice?.name).toBe(type?.name);
+    expect(choice?.figures).toHaveLength(type?.startingRoster.length ?? -1);
+    expect(choice?.abilities.length).toBe(type?.abilities.length);
+    expect(choice?.chooseLabel).toContain(type?.name);
+  });
+
+  it("keeps to the warbands when the list of games arrives after the player chose a new game", async () => {
+    const view = new FakeView();
+    const controller = new GamesController({ view, library: new MemoryGameLibrary(), navigator: new RecordingNavigator(), account: { signedIn: () => Promise.resolve(true) }, context: context() });
+    controller.start();
+    await controller.handle({ type: "newGame" });
+    await settle();
+    expect(view.last.screen.kind).toBe("choose");
+  });
+
+  it("stops listening when stopped", async () => {
+    const { view, stop } = await started();
+    stop();
+    expect(view.listener).toBeNull();
+  });
+});

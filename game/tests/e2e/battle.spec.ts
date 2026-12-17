@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
+import { startGame } from "./newGame.ts";
 
 /** How long the board and its fighters may take to show: drawn on the CPU, as in CI, a board takes seconds. */
 const DRAWN = { timeout: 60_000 };
@@ -22,8 +23,8 @@ const ready = (page: Page) => expect(page.locator(".skirmish")).toHaveAttribute(
 const side = (page: Page, id: string) => page.locator(`[data-side="${id}"]`);
 const count = (page: Page, id: string) => page.getByTestId(`${id}-count`);
 
-test("the camp's top bar leads to the skirmish, which draws its board and shows its frame rate", async ({ page }) => {
-  await page.goto("/camp.html?seed=7");
+test("the camp's top bar leads to the skirmish, which draws its board, shows its frame rate and leads back", async ({ page }) => {
+  await startGame(page);
   await page.getByRole("link", { name: "Skirmish" }).click();
   // Cloudflare serves battle.html at /battle.
   await expect(page).toHaveURL(/\/battle/);
@@ -31,7 +32,7 @@ test("the camp's top bar leads to the skirmish, which draws its board and shows 
   await expect(page.locator(".terrain-choice.chosen")).toHaveCount(1);
   await expect(count(page, "south")).toHaveText("No fighters yet");
   await expect(page.getByTestId("frame-rate")).toContainText(/\d+ FPS/, DRAWN);
-  await page.getByRole("link", { name: /Back to camp/ }).click();
+  await page.getByRole("link", { name: /Back/ }).click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
 });
 

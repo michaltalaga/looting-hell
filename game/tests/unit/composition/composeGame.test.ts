@@ -6,13 +6,14 @@ import { MemoryCampaignStore } from "../../../src/infrastructure/storage/memoryC
 import { HeadlessStrategicView } from "../../../src/presentation/headless/headlessStrategicView";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { context, newCampaign, withFunds } from "../support/fixtures";
+import { RecordingNavigator, context, newCampaign, withFunds } from "../support/fixtures";
 
 function host(overrides: { theme?: Theme; store?: MemoryCampaignStore } = {}) {
   return {
     view: new HeadlessStrategicView(),
     store: overrides.store ?? new MemoryCampaignStore(),
     random: new SeededRandom(9),
+    navigator: new RecordingNavigator(),
     ...(overrides.theme ? { theme: overrides.theme } : {}),
   };
 }

@@ -43,11 +43,6 @@ export class CampaignSession {
     return outcome;
   }
 
-  /** Swaps in a whole new campaign, such as a fresh start. */
-  replace(state: CampaignState): void {
-    this.commit(state, [{ type: "campaignStarted", warbandId: state.warband.id }]);
-  }
-
   musterPreview(): MusterPreview {
     return previewMuster(this.context, this.current);
   }

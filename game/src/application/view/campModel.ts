@@ -32,7 +32,7 @@ export function campModel(state: CampaignState, context: CampaignContext): CampS
       enabled: state.warband.fighters.some((fighter) => context.ruleset.muster.isEligible(fighter)),
       reason: "Nobody is fit to fight.",
     },
-    newCampaign: { label: "Start a new campaign", intent: { type: "newCampaign" }, enabled: true, reason: null },
+    toGames: { label: "Your games", intent: { type: "toGames" }, enabled: true, reason: null },
   };
 }
 

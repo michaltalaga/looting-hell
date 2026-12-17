@@ -11,6 +11,7 @@ import type { Theme } from "../domain/model/theme";
 import type { BattleReportSource } from "../domain/ports/battleReportSource";
 import type { CampaignStore } from "../domain/ports/campaignStore";
 import type { Unsubscribe } from "../domain/ports/eventBus";
+import type { PageNavigator } from "../domain/ports/pageNavigator";
 import type { RandomSource } from "../domain/ports/randomSource";
 import { SimulatedBattle } from "../infrastructure/battle/simulatedBattle";
 import { SimpleEventBus } from "../infrastructure/events/simpleEventBus";
@@ -20,10 +21,11 @@ import { DataDrivenHomeRules } from "../rules/home/dataDrivenHomeRules";
 import { standardRuleset } from "../rules/standard/standardRuleset";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
 
-/** What only the host can give: where to draw, where to save, and where randomness comes from. */
+/** What only the host can give: where to draw, where to save, where randomness comes from, and how to leave for the list of games. */
 export interface HostServices {
   readonly view: StrategicView;
   readonly store: CampaignStore;
+  readonly navigator: PageNavigator;
   readonly random: RandomSource;
   /** Defaults to the looting Hell theme. */
   readonly theme?: Theme;
@@ -56,7 +58,7 @@ export function composeGame(host: HostServices): Game {
     bus,
     view: host.view,
     battles: host.battles ?? new SimulatedBattle(theme, host.random),
-    startNewCampaign,
+    navigator: host.navigator,
   });
   return {
     session,

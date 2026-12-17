@@ -73,9 +73,12 @@ export class SkirmishScreen implements SkirmishView {
   private skirmish: Skirmish | null = null;
   private stopListening: (() => void) | null = null;
   private press: { x: number; y: number; button: number } | null = null;
+  private readonly backAddress: string;
 
-  constructor(root: HTMLElement, makeEngine: EngineFactory, read: ReadModel, modelUrl: ModelUrl, looks: StageLooks) {
+  /** The back link leads to backAddress: the page the player came from, such as their camp, or else the title screen. */
+  constructor(root: HTMLElement, makeEngine: EngineFactory, read: ReadModel, modelUrl: ModelUrl, looks: StageLooks, backAddress = "./") {
     this.modelUrl = modelUrl;
+    this.backAddress = backAddress;
     this.canvas = el("canvas", { className: "skirmish-canvas", attrs: { "data-testid": "battlefield", tabindex: "0" } });
     this.tags = el("div", { className: "skirmish-tags" });
     this.slots = {
@@ -231,7 +234,7 @@ export class SkirmishScreen implements SkirmishView {
     return el(
       "header",
       { className: "skirmish-bar" },
-      el("a", { className: "back-link", attrs: { href: "camp.html" } }, "‹ Back to camp"),
+      el("a", { className: "back-link", attrs: { href: this.backAddress } }, "‹ Back"),
       el("span", { className: "skirmish-title" }, "Skirmish"),
       el("nav", { className: "terrain-choices", attrs: { "aria-label": "Board" } }, ...model.terrains.map((choice) => this.choice(choice, "terrain-choice"))),
       this.button("New board", model.newBoard, "plain-button"),

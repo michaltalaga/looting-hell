@@ -91,7 +91,7 @@ function ledgerPanel(model: CampScreenModel, emit: Emit): HTMLElement {
         el("h3", { className: "fell" }, "Stash"),
         ...model.stash.map((item) => el("div", { className: "spread" }, el("span", {}, item.name), el("span", { className: "muted" }, item.amount))),
       ),
-    el("div", { className: "side-actions" }, wideButton(model.toMuster, emit), actionButton(model.newCampaign, emit, "button button-quiet")),
+    el("div", { className: "side-actions" }, wideButton(model.toMuster, emit), actionButton(model.toGames, emit, "button button-quiet")),
   );
 }
 
