@@ -151,7 +151,8 @@ test("Look draws the battlefield in another style, each loading every texture it
   await look.click();
   const cards = page.locator(".look-card");
   await expect(cards).toHaveCount(6);
-  await expect(page).toHaveScreenshot("looks.png", LAYOUT_ONLY);
+  // Each Chromium scales the pictures down a little differently, so they are boxed out: the layout is what is compared.
+  await expect(page).toHaveScreenshot("looks.png", { ...LAYOUT_ONLY, mask: [page.locator(".look-picture")] });
   // Every look in turn: its textures load and its light and outlines draw without an error (the fixture fails on any).
   for (const name of ["Hand-painted game", "Chunky painted", "Cel-shaded", "Ligne claire", "Gouache and ink"]) {
     if (!(await cards.first().isVisible())) await look.click();
