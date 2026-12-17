@@ -142,6 +142,8 @@ test("Bomb drops a bomb where the board is clicked: the fighters it hits fall, a
 });
 
 test("Look draws the battlefield in another style, each loading every texture it needs, and the look chosen is kept", async ({ page }) => {
+  // Five looks, each compiling its shaders on the CPU, take CI over the three minutes a test here gets.
+  test.slow();
   const missing: string[] = [];
   page.on("response", (response) => {
     if (response.url().includes("/textures/styles/") && !response.ok()) missing.push(response.url());
