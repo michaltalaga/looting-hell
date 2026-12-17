@@ -99,6 +99,16 @@ describe("Looting Hell's content in the editor", () => {
     expect(fresh.problems()).toHaveLength(1);
   });
 
+  it("finds the problem when a warband points at an art theme there isn't, and none when it points at one there is or none", async () => {
+    const workspace = await workspaceOnRealFiles();
+    workspace.edit("warbands", "landsknechts", ["artTheme"], "no-such-theme");
+    expect(workspace.problems()).toHaveLength(1);
+    workspace.edit("warbands", "landsknechts", ["artTheme"], workspace.records("art-themes")[0]?.["id"] ?? null);
+    expect(workspace.problems()).toEqual([]);
+    workspace.edit("warbands", "landsknechts", ["artTheme"], null);
+    expect(workspace.problems()).toEqual([]);
+  });
+
   it("lets new equipment and abilities be added, but not warbands, which need a line in the theme", async () => {
     const workspace = await workspaceOnRealFiles();
     expect(workspace.add("equipment", "Pike")).toEqual({ id: "pike", name: "Pike" });

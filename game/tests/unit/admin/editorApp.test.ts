@@ -258,6 +258,19 @@ describe("the editor page", () => {
     expect(loud()?.["songs"]).toEqual(["Rain"]);
   });
 
+  it("adds colours to a list, changes one and takes one out", async () => {
+    await open({ kind: "record", collection: "bands", id: "loud" });
+    click(buttonNamed("+", labelNamed("Stage lights")));
+    click(buttonNamed("+", labelNamed("Stage lights")));
+    expect(loud()?.["lights"]).toHaveLength(2);
+    const second = byLabel("Stage lights 2");
+    second.value = "#ff0000";
+    second.dispatchEvent(new Event("input"));
+    expect(loud()?.["lights"]).toEqual([expect.any(String), "#ff0000"]);
+    click(buttonNamed("×", labelNamed("Stage lights")));
+    expect(loud()?.["lights"]).toEqual(["#ff0000"]);
+  });
+
   it("adds a record from the list where the collection allows it", async () => {
     await open(null);
     expect(root.querySelector('[data-collection="bands"] .adder')).toBeNull();

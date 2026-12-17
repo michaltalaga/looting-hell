@@ -63,6 +63,7 @@ export const BANDS_CONTENT = (check: ContentCheck = { problems: () => [] }): Edi
           { kind: "list", key: "members", label: "Members", itemLabel: "member", item: MEMBER },
           { kind: "list", key: "lineup", label: "Line-up", itemLabel: "slot", item: { titleKey: "name", fields: [{ kind: "text", key: "name", label: "Name" }, { kind: "siblingRef", key: "memberId", label: "Member", list: "members" }], blank: (_existing, name) => ({ name, memberId: "" }) } },
           { kind: "texts", key: "songs", label: "Songs" },
+          { kind: "colors", key: "lights", label: "Stage lights" },
         ],
         blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name }),
       },

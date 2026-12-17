@@ -2,7 +2,7 @@ import { asArray, idOf, isJsonObject, textOf } from "../json.ts";
 import type { Json, JsonObject } from "../json.ts";
 import type { Path } from "../paths.ts";
 import { isShown } from "../schema.ts";
-import type { BooleanField, ChoiceField, ColorField, Field, FileField, NumberField, Option, RecordSchema, RefField, RefsField, SiblingRefField, TextField, TextsField } from "../schema.ts";
+import type { BooleanField, ChoiceField, ColorField, ColorsField, Field, FileField, NumberField, Option, RecordSchema, RefField, RefsField, SiblingRefField, TextField, TextsField } from "../schema.ts";
 import { fileName } from "../sourceFiles.ts";
 import { button, h } from "./dom.ts";
 import { recordOf, setValue, valueAt } from "./editTarget.ts";
@@ -24,6 +24,8 @@ export function fieldEditor(field: Field, target: EditTarget, path: Path, onTitl
       return labelled(field.label, refsEditor(field, target, path), "chips-field");
     case "texts":
       return labelled(field.label, textsEditor(field, target, path), "chips-field");
+    case "colors":
+      return labelled(field.label, colorsEditor(field, target, path), "chips-field");
     case "file":
       return h("div", { className: "field file-field" }, h("span", { className: "label" }, field.label), fileEditor(field, target, path));
     case "group":
@@ -143,6 +145,31 @@ function colorInput(field: ColorField, target: EditTarget, path: Path): HTMLElem
 
 /** What a colour picker starts at before a colour is chosen. */
 const DEFAULT_COLOR = "#808080";
+
+/** Colours side by side, each with its picker and a button that takes it out, and one that adds another. */
+function colorsEditor(field: ColorsField, target: EditTarget, path: Path): HTMLElement {
+  const colors = () => asArray(valueAt(target, path)).map((value) => textOf(value, DEFAULT_COLOR));
+  const host = h("span", { className: "chips" });
+  const draw = () => {
+    const swatches = colors().map((color, index) => {
+      const picker = h("input", { attrs: { type: "color", "aria-label": `${field.label} ${index + 1}` } });
+      picker.value = color;
+      picker.addEventListener("input", () => setValue(target, path, colors().map((old, at) => (at === index ? picker.value : old))));
+      const remove = button("×", () => {
+        setValue(target, path, colors().filter((_old, at) => at !== index));
+        draw();
+      }, { attrs: { "aria-label": `Take out ${field.label} ${index + 1}` } });
+      return h("span", { className: "chip color-chip" }, picker, remove);
+    });
+    const add = button("+", () => {
+      setValue(target, path, [...colors(), DEFAULT_COLOR]);
+      draw();
+    }, { attrs: { "aria-label": `Add to ${field.label}` } });
+    host.replaceChildren(...swatches, add);
+  };
+  draw();
+  return host;
+}
 
 /** The records of a collection as choices, named by their titles; only those a filter lets through, where one is given. */
 export function recordChoices(target: EditTarget, collectionId: string, where?: RefField["where"]): Option[] {

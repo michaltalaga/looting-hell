@@ -38,7 +38,7 @@ function cell(column: ComparisonColumn, target: EditTarget, row: ComparisonRow):
   const path = [...row.path, ...column.path];
   const field = column.field;
   if (field.kind === "refs") return h("span", { className: "muted" }, refLabels(field, target, getAt(row.item, column.path)));
-  if (field.kind === "group" || field.kind === "list" || field.kind === "texts" || field.kind === "file") return h("span", { className: "muted" }, summary(getAt(row.item, column.path)));
+  if (field.kind === "group" || field.kind === "list" || field.kind === "texts" || field.kind === "colors" || field.kind === "file") return h("span", { className: "muted" }, summary(getAt(row.item, column.path)));
   const input = valueInput(field, target, path);
   input.setAttribute("aria-label", `${field.label} of ${textOf(row.item["name"], row.recordTitle)}`);
   return input;

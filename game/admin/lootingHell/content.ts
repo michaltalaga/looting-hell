@@ -3,6 +3,7 @@ import { uniqueId } from "../editor/ids.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../editor/json.ts";
 import type { JsonObject } from "../editor/json.ts";
 import type { Collection, Comparison, ContentCheck, ContentSnapshot, EditorContent, Field, RecordPanel, RecordSchema } from "../editor/schema.ts";
+import { ART_THEMES, ART_THEMES_CHECK, ART_THEMES_COLLECTION } from "./art/artThemes.ts";
 import { BODIES } from "./looks/bodies.ts";
 import { BLANK_LOOK, LOOK, lookProblems } from "./looks/look.ts";
 import { PARTS } from "./looks/parts.ts";
@@ -65,13 +66,14 @@ function warbands(stats: readonly StatDefinition[]): Collection {
         ID,
         NAME,
         { kind: "text", key: "tagline", label: "Tagline", long: true },
+        { kind: "ref", key: "artTheme", label: "Art theme", collection: ART_THEMES, none: "No art theme" },
         { kind: "number", key: "baseCapacity", label: "Places", min: 1, max: MAX_PLACES },
         { ...ABILITIES, label: "Warband abilities" },
         { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterTypeSchema(stats) },
         { kind: "list", key: "startingRoster", label: "Starting fighters", itemLabel: "starting fighter", item: STARTING_FIGHTER },
         { kind: "texts", key: "namePool", label: "Names for new hires" },
       ],
-      blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, tagline: "", baseCapacity: 1, abilities: [], recruits: [], startingRoster: [], namePool: [] }),
+      blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, tagline: "", artTheme: null, baseCapacity: 1, abilities: [], recruits: [], startingRoster: [], namePool: [] }),
     },
   };
 }
@@ -118,9 +120,9 @@ const LOOKS_CHECK: ContentCheck = {
 export function lootingHellContent(stats: readonly StatDefinition[], themeCheck: ContentCheck, panels: readonly RecordPanel[] = []): EditorContent {
   return {
     title: "Looting Hell · content",
-    collections: [warbands(stats), EQUIPMENT, ABILITY_TEXTS, BODIES, PARTS, PROPS, TERRAINS],
+    collections: [warbands(stats), EQUIPMENT, ABILITY_TEXTS, ART_THEMES_COLLECTION, BODIES, PARTS, PROPS, TERRAINS],
     comparisons: [fighterTypesSideBySide(stats)],
-    check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...TERRAINS_CHECK.problems(content)] },
+    check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...TERRAINS_CHECK.problems(content), ...ART_THEMES_CHECK.problems(content)] },
     panels,
   };
 }

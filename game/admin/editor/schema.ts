@@ -93,6 +93,11 @@ export interface TextsField extends FieldBase {
   readonly kind: "texts";
 }
 
+/** A list of colours, each as `#rrggbb`, such as a palette. */
+export interface ColorsField extends FieldBase {
+  readonly kind: "colors";
+}
+
 /** An object whose fields are always there, such as a fighter's stats. */
 export interface GroupField extends FieldBase {
   readonly kind: "group";
@@ -107,7 +112,7 @@ export interface ListField extends FieldBase {
   readonly item: RecordSchema;
 }
 
-export type Field = TextField | NumberField | BooleanField | ChoiceField | ColorField | RefField | RefsField | SiblingRefField | TextsField | FileField | GroupField | ListField;
+export type Field = TextField | NumberField | BooleanField | ChoiceField | ColorField | RefField | RefsField | SiblingRefField | TextsField | ColorsField | FileField | GroupField | ListField;
 
 /** Whether a field is shown in the object that holds it, as the field it depends on stands now. */
 export function isShown(field: Field, holder: JsonObject | undefined): boolean {

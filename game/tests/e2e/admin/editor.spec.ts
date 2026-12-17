@@ -288,3 +288,26 @@ test("a terrain type gets a new prop rule, checked before it is saved", async ({
   await expect(unsaved(page)).toHaveText("All saved");
   expect(((await savedContent("terrains/cave.json")) as { props: unknown[] }).props.at(-1)).toEqual({ prop: "barrel", count: { min: 5, max: 6 }, place: "rows" });
 });
+
+test("a new art theme gets its prompt, palette and style words, is saved, and a warband points at it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Name of the new art theme").fill("Woodcut");
+  await page.getByRole("button", { name: "Add the new art theme" }).click();
+  await expect(page.getByRole("heading", { name: "Woodcut", level: 2 })).toBeVisible();
+  await page.getByLabel("Prompt", { exact: true }).fill("A rough black woodcut print");
+  await page.getByRole("button", { name: "Add to Palette" }).click();
+  await page.getByRole("button", { name: "Add to Palette" }).click();
+  await page.getByLabel("Palette 2", { exact: true }).fill("#aa2211");
+  await page.getByLabel("New entry in Style words").fill("thick gouged lines");
+  await page.getByLabel("New entry in Style words").press("Enter");
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("art-theme-page.png", TEXT_PAGE);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(unsaved(page)).toHaveText("All saved");
+  expect(await savedContent("art-themes/woodcut.json")).toMatchObject({ id: "woodcut", prompt: "A rough black woodcut print", palette: ["#808080", "#aa2211"], styleWords: ["thick gouged lines"] });
+  await page.goto("/#record/warbands/landsknechts");
+  await page.getByRole("combobox", { name: "Art theme", exact: true }).selectOption({ label: "Woodcut" });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(unsaved(page)).toHaveText("All saved");
+  expect(await warband("landsknechts")).toMatchObject({ artTheme: "woodcut" });
+});
