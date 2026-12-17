@@ -1,0 +1,26 @@
+/*
+ * Screenshots of a screen in a UI kit check its layout: where each piece sits and how wide its edges
+ * are. The kit's pictures are drawn as flat borders and the letters as grey bars, because Chromium's
+ * builds scale pictures and draw glyph edges differently (a cloud session against CI); the tests check
+ * that each piece is worn, and the words, themselves.
+ */
+* {
+  border-image-source: none !important;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+
+.kit-token .home-heading .jaw {
+  background: #8a6a4a !important;
+}
+
+h1,
+h2,
+h3,
+p,
+li,
+button,
+th,
+td {
+  background-color: #b8b4aa;
+}

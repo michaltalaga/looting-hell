@@ -12,6 +12,7 @@
   --text: var(--kit-window-ink);
   --body: var(--kit-window-ink);
   --muted: color-mix(in srgb, var(--kit-window-ink) 72%, transparent);
+  --gold: var(--kit-window-ink);
   color: var(--text);
 }
 
@@ -26,6 +27,7 @@
   --text: var(--kit-tooltip-ink);
   --body: var(--kit-tooltip-ink);
   --muted: color-mix(in srgb, var(--kit-tooltip-ink) 72%, transparent);
+  --gold: var(--kit-tooltip-ink);
   color: var(--text);
 }
 
@@ -36,6 +38,7 @@
   border-radius: 0;
   background: none;
   color: var(--kit-button-ink);
+  white-space: nowrap;
 }
 .kit-button .button:hover:not(:disabled) {
   border-image-source: var(--kit-button-hover, var(--kit-button-normal));

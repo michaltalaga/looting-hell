@@ -1,5 +1,9 @@
 import type { Page } from "@playwright/test";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "./fixtures.ts";
+
+/** The camp in its UI kit, compared by layout: where each piece sits and how wide its edges are. */
+const KIT_LAYOUT = { threshold: 0.6, fullPage: true, stylePath: fileURLToPath(new URL("kitLayout.css", import.meta.url)) };
 
 /** A fixed seed makes every roll, and so every battle, repeatable. */
 const START = "/camp.html?seed=7";
@@ -127,4 +131,22 @@ test("the keyboard can drive the camp", async ({ page }) => {
   await page.keyboard.press("Enter");
   await expect(funds(page)).toContainText("90 gold");
   await expect(page.getByRole("button", { name: "Hire a rioter · 30 gold" })).toBeFocused();
+});
+
+test("the camp wears the UI kit of the warband's art theme", async ({ page }) => {
+  const app = page.locator("#app");
+  for (const piece of ["window", "tooltip", "button", "token"]) await expect(app).toHaveClass(new RegExp(`\\bkit-${piece}\\b`));
+  /** The file a CSS picture value names, without its folder. */
+  const fileOf = (value: string) => /url\("?([^")]+)"?\)/.exec(value)?.[1]?.split("/").pop() ?? "none";
+  const piece = (name: string) => app.evaluate((element, variable) => getComputedStyle(element).getPropertyValue(variable), `--kit-${name}`).then(fileOf);
+  const shown = (locator: ReturnType<Page["locator"]>) => locator.evaluate((element) => getComputedStyle(element).borderImageSource).then(fileOf);
+  const toMuster = page.getByRole("button", { name: "To the muster" });
+  await expect.poll(() => shown(page.locator(".panel.side").first())).toBe(await piece("window-normal"));
+  await expect.poll(() => shown(card(page, "gaping-jaw"))).toBe(await piece("tooltip-normal"));
+  await expect.poll(() => shown(toMuster)).toBe(await piece("button-normal"));
+  await toMuster.hover();
+  await expect.poll(() => shown(toMuster)).toBe(await piece("button-hover"));
+  expect(await piece("button-hover")).not.toBe(await piece("button-normal"));
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("camp-in-ui-kit.png", KIT_LAYOUT);
 });

@@ -1,0 +1,14 @@
+{
+  "scaling": "nine-slice",
+  "shape": "rounded",
+  "width": 154,
+  "height": 58,
+  "border": 20,
+  "ink": "#1b0809",
+  "looks": [
+    "normal",
+    "hover",
+    "pressed",
+    "disabled"
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "button": {
+    "recipe": 1,
+    "theme": {
+      "conceptArt": "art-themes/ligne-claire/mad-megs-mob-lineup-058a822e.jpg",
+      "styleWords": [
+        "Franco-Belgian ligne claire comic",
+        "clean even black outlines",
+        "flat bright colours",
+        "no hatching",
+        "vivid saturated colours"
+      ],
+      "palette": [
+        "#ea8d23",
+        "#483b3c",
+        "#edac45",
+        "#1b0809",
+        "#c4180f",
+        "#908661",
+        "#f3ce63",
+        "#bf571a"
+      ],
+      "seed": 901
+    },
+    "component": {
+      "id": "button",
+      "description": "a button: a sturdy plaque with a raised border",
+      "scaling": "nine-slice",
+      "shape": "rounded",
+      "width": 192,
+      "height": 64,
+      "border": 20,
+      "states": {
+        "hover": true,
+        "pressed": true,
+        "disabled": true
+      }
+    }
+  },
+  "token": {
+    "recipe": 1,
+    "theme": {
+      "conceptArt": "art-themes/ligne-claire/mad-megs-mob-lineup-058a822e.jpg",
+      "styleWords": [
+        "Franco-Belgian ligne claire comic",
+        "clean even black outlines",
+        "flat bright colours",
+        "no hatching",
+        "vivid saturated colours"
+      ],
+      "palette": [
+        "#ea8d23",
+        "#483b3c",
+        "#edac45",
+        "#1b0809",
+        "#c4180f",
+        "#908661",
+        "#f3ce63",
+        "#bf571a"
+      ],
+      "seed": 901
+    },
+    "component": {
+      "id": "token",
+      "description": "a round token, like a coin or a stamped seal",
+      "scaling": "whole",
+      "shape": "circle",
+      "width": 176,
+      "height": 176,
+      "border": 0,
+      "states": {
+        "hover": false,
+        "pressed": false,
+        "disabled": false
+      }
+    }
+  },
+  "tooltip": {
+    "recipe": 1,
+    "theme": {
+      "conceptArt": "art-themes/ligne-claire/mad-megs-mob-lineup-058a822e.jpg",
+      "styleWords": [
+        "Franco-Belgian ligne claire comic",
+        "clean even black outlines",
+        "flat bright colours",
+        "no hatching",
+        "vivid saturated colours"
+      ],
+      "palette": [
+        "#ea8d23",
+        "#483b3c",
+        "#edac45",
+        "#1b0809",
+        "#c4180f",
+        "#908661",
+        "#f3ce63",
+        "#bf571a"
+      ],
+      "seed": 901
+    },
+    "component": {
+      "id": "tooltip",
+      "description": "a small frame for a short note or a card, with a thin border",
+      "scaling": "nine-slice",
+      "shape": "rounded",
+      "width": 192,
+      "height": 128,
+      "border": 24,
+      "states": {
+        "hover": false,
+        "pressed": false,
+        "disabled": false
+      }
+    }
+  },
+  "window": {
+    "recipe": 1,
+    "theme": {
+      "conceptArt": "art-themes/ligne-claire/mad-megs-mob-lineup-058a822e.jpg",
+      "styleWords": [
+        "Franco-Belgian ligne claire comic",
+        "clean even black outlines",
+        "flat bright colours",
+        "no hatching",
+        "vivid saturated colours"
+      ],
+      "palette": [
+        "#ea8d23",
+        "#483b3c",
+        "#edac45",
+        "#1b0809",
+        "#c4180f",
+        "#908661",
+        "#f3ce63",
+        "#bf571a"
+      ],
+      "seed": 901
+    },
+    "component": {
+      "id": "window",
+      "description": "a window frame around a panel of text, with a wide border and ornamented corners",
+      "scaling": "nine-slice",
+      "shape": "rectangle",
+      "width": 256,
+      "height": 256,
+      "border": 56,
+      "states": {
+        "hover": false,
+        "pressed": false,
+        "disabled": false
+      }
+    }
+  }
+}

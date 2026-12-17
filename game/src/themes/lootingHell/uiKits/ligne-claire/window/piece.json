@@ -1,0 +1,11 @@
+{
+  "scaling": "nine-slice",
+  "shape": "rectangle",
+  "width": 220,
+  "height": 220,
+  "border": 56,
+  "ink": "#1b0809",
+  "looks": [
+    "normal"
+  ]
+}
