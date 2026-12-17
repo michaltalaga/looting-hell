@@ -1,5 +1,5 @@
 // Type-checks every TypeScript file of the project: the app, its tests and configs, and the
-// Claude Code hooks and CI scripts outside it. Node runs .ts files as they are, stripping the
+// Claude Code hooks, CI scripts and the scripts in scripts/ outside it. Node runs .ts files as they are, stripping the
 // types, so only erasable syntax is allowed and imports name the .ts file.
 {
   "compilerOptions": {
@@ -19,6 +19,6 @@
     "resolveJsonModule": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["**/*.ts", "../.claude/hooks", "../.github/scripts"],
+  "include": ["**/*.ts", "../.claude/hooks", "../.github/scripts", "../scripts"],
   "exclude": ["node_modules", "dist", "coverage", "test-results", "playwright-report"]
 }
