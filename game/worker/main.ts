@@ -1,4 +1,4 @@
-// The Worker: sign-in and the account page, then the game's files. The game's own routes go here too. This
+// The Worker: sign-in and the account page, the players' saved games, then the game's files. The game's own routes go here too. This
 // file is the project's: template updates leave it alone (worker/auth/ is the template's).
 import { accountListPage, accountListRefused } from "./auth/accountListPage.ts";
 import { accountPage } from "./auth/accountPage.ts";
@@ -6,6 +6,10 @@ import { ACCOUNT_LIST_PATH, ACCOUNT_PAGE_PATH, accountNoticeOf, type AccountsNam
 import { accountsObject } from "./auth/accountsObject.ts";
 import { discord, facebook, github, google, microsoft, testProvider } from "./auth/providers.ts";
 import { offeredProviders, type WorkerSettings } from "./auth/signInProvider.ts";
+import { isGamesPath } from "./games/gamesApi.ts";
+import { answerGamesRequest, type GamesNamespace } from "./games/players.ts";
+
+export { GamesObject } from "./games/gamesObject.ts";
 
 /** The ways to sign in, in the order of their buttons. Each is offered once the Worker has its settings. */
 const SIGN_IN_PROVIDERS = [google, microsoft, github, discord, facebook, testProvider];
@@ -15,6 +19,8 @@ export const AccountsObject = accountsObject(SIGN_IN_PROVIDERS);
 
 type Env = WorkerSettings & {
   readonly ACCOUNTS: AccountsNamespace;
+  /** Keeps each player's saved games. wrangler.jsonc binds it as GAMES. */
+  readonly GAMES: GamesNamespace;
   readonly ASSETS: { fetch(request: Request): Promise<Response> };
 };
 
@@ -33,6 +39,13 @@ export default {
       return list === null ? accountListRefused() : accountListPage(list);
     }
     if (isAccountsPath(url.pathname)) return forwardToAccounts(request, env.ACCOUNTS);
+    if (isGamesPath(url.pathname)) {
+      return answerGamesRequest(request, {
+        signedInId: async (asking) => (await readSignedInUser(asking, env.ACCOUNTS))?.id ?? null,
+        games: env.GAMES,
+        newGuestId: () => crypto.randomUUID(),
+      });
+    }
     return env.ASSETS.fetch(request);
   },
 };
