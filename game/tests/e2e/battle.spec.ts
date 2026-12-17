@@ -15,6 +15,8 @@ const WHOLE_BATTLE = { timeout: 120_000 };
  */
 const LAYOUT_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("layoutOnly.css", import.meta.url)), ...SCREENSHOT_TAKEN };
 
+const LOOKS_SHADOW_PIXELS = 1_500;
+
 // Drawn on the CPU, the 3D board makes every test here slow.
 test.describe.configure({ timeout: 180_000 });
 
@@ -151,8 +153,10 @@ test("Look draws the battlefield in another style, each loading every texture it
   await look.click();
   const cards = page.locator(".look-card");
   await expect(cards).toHaveCount(6);
-  // Each Chromium scales the pictures down a little differently, so they are boxed out: the layout is what is compared.
-  await expect(page).toHaveScreenshot("looks.png", { ...LAYOUT_ONLY, mask: [page.locator(".look-picture")] });
+  // Each Chromium scales the pictures and blurs the tray's shadow a little differently (about 500 pixels between a cloud
+  // session and CI), so the pictures are boxed out and that much is let through: a card or the tray out of place differs
+  // by over 10,000.
+  await expect(page).toHaveScreenshot("looks.png", { ...LAYOUT_ONLY, mask: [page.locator(".look-picture")], maxDiffPixels: LOOKS_SHADOW_PIXELS });
   // Every look in turn: its textures load and its light and outlines draw without an error (the fixture fails on any).
   for (const name of ["Hand-painted game", "Chunky painted", "Cel-shaded", "Ligne claire", "Gouache and ink"]) {
     if (!(await cards.first().isVisible())) await look.click();
