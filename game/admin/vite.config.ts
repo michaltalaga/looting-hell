@@ -8,6 +8,7 @@ import { runProcess } from "./blender/runProcess.ts";
 import { SerialBlender } from "./blender/serialBlender.ts";
 import { contentApi } from "./editor/server/contentApi.ts";
 import { draftsApi } from "./editor/server/draftsApi.ts";
+import { gridsApi } from "./editor/server/gridsApi.ts";
 import { JobBoard, jobsApi } from "./editor/server/jobBoard.ts";
 import { madeFilesApi } from "./editor/server/madeFilesApi.ts";
 import { sourcesApi } from "./editor/server/sourcesApi.ts";
@@ -33,6 +34,8 @@ const sourcesRoot = env["ADMIN_SOURCES_ROOT"] ?? join(PIPELINE_FOLDER, "sources"
 const cache = userCacheFolder(env, homedir(), PROJECT_TAG);
 /** Pictures drafted by AI, of which only the one kept is committed: in the user's own cache. */
 const draftsRoot = env["ADMIN_DRAFTS_ROOT"] ?? join(cache, "drafts");
+/** Pictures of the steps a grid's cell was made in, shown in the editor and never committed: in the user's own cache. */
+const gridStepsRoot = env["ADMIN_GRID_STEPS_ROOT"] ?? join(cache, "grids");
 /** Public domain paintings and prints kept as concept art, shown in the gallery beside the editor; the browser tests show a few of their own. */
 const conceptArtFolder = env["ADMIN_CONCEPT_ART"] ?? resolve(GAME_FOLDER, "..", "concept-art");
 // One Blender at a time, since one may load the whole machine.
@@ -63,6 +66,7 @@ export default defineConfig({
     sourcesApi(sourcesRoot, SOURCE_FILES),
     draftsApi({ drafts: draftsRoot, sources: sourcesRoot, accept: SOURCE_FILES }, ["parts", "props"].map((collection) => pictureDrafter(collection, ai)), board),
     madeFilesApi(lootingHellMakers({ pipeline: PIPELINE_FOLDER, contentRoot, sources: sourcesRoot }, blender, ai), board),
+    gridsApi([], gridStepsRoot, board),
     galleryApi(conceptArtFolder),
   ],
 });

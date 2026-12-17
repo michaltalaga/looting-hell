@@ -1,3 +1,4 @@
+import type { FactoryGrid } from "./grids.ts";
 import type { Json, JsonObject } from "./json.ts";
 
 /**
@@ -208,6 +209,8 @@ export interface EditorContent {
   readonly comparisons: readonly Comparison[];
   readonly check: ContentCheck;
   readonly panels?: readonly RecordPanel[];
+  /** Things made in bulk from content, such as each warband's fighters, shown as grids of what is missing or out of date. */
+  readonly grids?: readonly FactoryGrid[];
 }
 
 /** The field a dotted path names inside a schema, such as `stats.move`. */
