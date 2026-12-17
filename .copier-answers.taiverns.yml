@@ -1,6 +1,6 @@
-# Written by Copier; don't edit by hand. Pull in template changes with:
-#   uvx copier update --answers-file .copier-answers.taiverns.yml
-_commit: 56689b4
+# Written by Copier; don't edit by hand. Pull in the changes of this and every other template with:
+#   node scripts/update-templates.ts
+_commit: 6c45ac4
 _src_path: gh:michaltalaga/taiverns-client-app-template
 cloud_environment: looting-hell
 owner_name: Michal
