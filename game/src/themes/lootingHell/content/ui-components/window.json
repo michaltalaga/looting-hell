@@ -1,0 +1,15 @@
+{
+  "id": "window",
+  "name": "Window",
+  "description": "a window frame around a panel of text, with a wide border and ornamented corners",
+  "scaling": "nine-slice",
+  "shape": "rectangle",
+  "width": 256,
+  "height": 256,
+  "border": 56,
+  "states": {
+    "hover": false,
+    "pressed": false,
+    "disabled": false
+  }
+}

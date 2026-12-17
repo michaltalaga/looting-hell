@@ -17,6 +17,8 @@ import { CONTENT_FOLDER, lootingHellFiles } from "./lootingHell/contentFiles.ts"
 import { MODELS_FOLDER, PIPELINE_BLENDER, PIPELINE_MPFB, lootingHellMakers } from "./lootingHell/looks/makers.ts";
 import { PROJECT_TAG, pictureDrafter } from "./lootingHell/sources/aiSources.ts";
 import { MODEL_FILES, PICTURE_FILES } from "./lootingHell/sources/modelSource.ts";
+import { SHARP_PICTURE_FILES } from "./lootingHell/uiKit/sharpPictureFiles.ts";
+import { UI_KITS_FOLDER, uiKitMaker } from "./lootingHell/uiKit/uiKitMaker.ts";
 
 /**
  * The content editor, run on the developer's own machine with `npm run admin`. It is never built or
@@ -58,7 +60,7 @@ export default defineConfig({
     port: 5175,
     strictPort: true,
     // The page reads content and models through the API, so a saved or made file must not reload it.
-    watch: { ignored: [`**/${CONTENT_FOLDER}/**`, `**/${MODELS_FOLDER}/**`] },
+    watch: { ignored: [`**/${CONTENT_FOLDER}/**`, `**/${MODELS_FOLDER}/**`, `**/${UI_KITS_FOLDER}/**`] },
   },
   plugins: [
     contentApi(lootingHellFiles(contentRoot)),
@@ -66,7 +68,7 @@ export default defineConfig({
     sourcesApi(sourcesRoot, SOURCE_FILES),
     draftsApi({ drafts: draftsRoot, sources: sourcesRoot, accept: SOURCE_FILES }, ["parts", "props"].map((collection) => pictureDrafter(collection, ai)), board),
     madeFilesApi(lootingHellMakers({ pipeline: PIPELINE_FOLDER, contentRoot, sources: sourcesRoot }, blender, ai), board),
-    gridsApi([], gridStepsRoot, board),
+    gridsApi([uiKitMaker({ contentRoot, sources: sourcesRoot }, ai, SHARP_PICTURE_FILES)], gridStepsRoot, board),
     galleryApi(conceptArtFolder),
   ],
 });

@@ -1,0 +1,15 @@
+{
+  "id": "button",
+  "name": "Button",
+  "description": "a button: a sturdy plaque with a raised border",
+  "scaling": "nine-slice",
+  "shape": "rounded",
+  "width": 192,
+  "height": 64,
+  "border": 20,
+  "states": {
+    "hover": true,
+    "pressed": true,
+    "disabled": true
+  }
+}

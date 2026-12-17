@@ -15,5 +15,6 @@ export function lootingHellFiles(gameFolder: string): readonly CollectionFiles[]
     { id: "parts", layout: "folder", path: join(content, "parts") },
     { id: "props", layout: "folder", path: join(content, "props") },
     { id: "terrains", layout: "folder", path: join(content, "terrains") },
+    { id: "ui-components", layout: "folder", path: join(content, "ui-components") },
   ];
 }

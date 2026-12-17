@@ -1,0 +1,8 @@
+# UI kits
+
+Each warband's screens wear its art theme's look: frames, buttons, small frames and tokens drawn in the theme's style and recoloured to its palette. Nobody draws them by hand: a factory makes them, and improving the look means improving one step of it.
+
+- **Generic components, themed pieces.** The game's interface needs a fixed set of generic components (window, button, tooltip, round token…), kept as content and edited in the editor. Every art theme gets its own piece of each. Adding a component marks every theme as missing it; changing a theme, a component or the steps marks its pieces out of date. The editor's "UI kits" grid shows art themes against components and makes one cell, a row or all.
+- **Any size.** A piece is cut into nine parts whose corners stay and whose edges and middle repeat (CSS `border-image`), or scaled whole (tokens), or kept at its own size (cursors). Layout and sizes stay the same for every warband; only the look changes, so screens stay readable.
+- **Steps, not one AI picture.** A piece is made by a list of steps, each leaving its picture so a bad result shows which step to fix: a line sketch of the layout, AI's redraw of it in the theme's style (the concept art as the style's reference), finding the piece in the drawing, cutting it to size and outline, making edges repeat, recolouring to the palette (each pixel keeps its lightness and takes the hue of the nearest palette colour), and the other looks (hover, pressed, disabled). Raising the recipe's number after changing a step marks every piece to be made again.
+- **In the game.** Kits are bundled with the game. A screen never names a file: it wears the kit of the player's warband's art theme, and a piece the kit lacks keeps the game's own look.

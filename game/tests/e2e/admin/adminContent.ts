@@ -1,9 +1,10 @@
-import { cp, readFile, rm } from "node:fs/promises";
+import { cp, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CONTENT_FOLDER } from "../../../admin/lootingHell/contentFiles.ts";
 import { MODELS_FOLDER } from "../../../admin/lootingHell/looks/makers.ts";
+import { UI_KITS_FOLDER } from "../../../admin/lootingHell/uiKit/uiKitMaker.ts";
 
 /** The editor in the browser tests runs on a port of its own, on a copy of the content, so it never touches the real files or a running editor. */
 export const ADMIN_PORT = 5176;
@@ -23,14 +24,21 @@ export const FAKE_BLENDER = "node tests/e2e/admin/fakeBlender.ts";
 /** tAIverns' stand-in, which the test editor runs for an AI job. */
 export const FAKE_AI = "node tests/e2e/admin/fakeAi.ts";
 
-/** Puts a fresh copy of the game's content, and of the models made from it, where the test editor reads them, and no source files. */
+/** Puts a fresh copy of the game's content, and of the models and UI kits made from it, where the test editor reads them, and no source files. */
 export async function resetContent(): Promise<void> {
   for (const folder of [ADMIN_SOURCES_ROOT, ADMIN_DRAFTS_ROOT]) await rm(folder, { recursive: true, force: true });
-  for (const folder of [CONTENT_FOLDER, MODELS_FOLDER]) {
+  for (const folder of [CONTENT_FOLDER, MODELS_FOLDER, UI_KITS_FOLDER]) {
     const copy = join(ADMIN_CONTENT_ROOT, folder);
     await rm(copy, { recursive: true, force: true });
-    await cp(join(GAME, folder), copy, { recursive: true });
+    if (await exists(join(GAME, folder))) await cp(join(GAME, folder), copy, { recursive: true });
   }
+}
+
+async function exists(path: string): Promise<boolean> {
+  return stat(path).then(
+    () => true,
+    () => false,
+  );
 }
 
 /** What the test editor last recorded each model of a collection was made from, such as `parts`. */
