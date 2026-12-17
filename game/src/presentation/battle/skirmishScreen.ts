@@ -5,6 +5,7 @@ import type { SkirmishIntent } from "../../application/battle/skirmishIntent";
 import type { ChoiceModel, FighterCardModel, RecruitCardModel, SideModel, SkirmishViewModel } from "../../application/battle/skirmishModel";
 import type { SkirmishView } from "../../application/battle/skirmishView";
 import { el } from "../dom/elements";
+import type { ArtStyle } from "./babylon/artStyle";
 import { BattleStage } from "./babylon/battleStage";
 import type { EngineFactory, StageLooks } from "./babylon/battleStage";
 import type { ReadModel } from "./babylon/modelLibrary";
@@ -14,6 +15,7 @@ import { figureOf } from "./fighterFigure";
 import { FrameRateMeter } from "./frameRate";
 import type { FrameRateReading } from "./frameRate";
 import type { ModelUrl } from "./modelCatalogue";
+import { StylePicker } from "./stylePicker";
 import "../dom/styles.css";
 import "./skirmish.css";
 
@@ -68,6 +70,7 @@ export class SkirmishScreen implements SkirmishView {
   private readonly modelUrl: ModelUrl;
   private readonly figures = new Map<string, FighterFigure | null>();
   private readonly frameRate: HTMLElement;
+  private readonly lookSlot: HTMLElement;
   private readonly meter = new FrameRateMeter();
   private readonly held = new Set<string>();
   private skirmish: Skirmish | null = null;
@@ -86,6 +89,8 @@ export class SkirmishScreen implements SkirmishView {
       banner: el("div", { className: "skirmish-banner-slot" }),
     };
     this.frameRate = el("div", { className: "frame-rate", attrs: { "data-testid": "frame-rate", title: "Frame rate" } });
+    // The bar is drawn again whenever what it shows changes; the look's picker moves into each new bar, keeping its state.
+    this.lookSlot = el("div", { className: "skirmish-look-slot" });
     this.element = el("div", { className: "skirmish", attrs: { "data-state": "loading" } }, this.canvas, this.tags, this.slots.bar, this.slots.first, this.slots.second, this.slots.hint, this.slots.banner, this.frameRate);
     root.append(this.element);
     this.engine = makeEngine(this.canvas);
@@ -103,6 +108,18 @@ export class SkirmishScreen implements SkirmishView {
       if (event.type === "bombed") this.stage.blast(event.at);
     });
     this.engine.runRenderLoop(() => this.frame(this.engine.getDeltaTime() / 1000));
+  }
+
+  /** Offers these looks for the battlefield, drawn in the one given to start with; `remember` keeps the player's choice. */
+  offerStyles(styles: readonly ArtStyle[], start: ArtStyle, remember: (id: string) => void): void {
+    this.useStyle(start);
+    const picker = new StylePicker(styles, start.id, (id) => {
+      const style = styles.find((each) => each.id === id);
+      if (!style) return;
+      this.useStyle(style);
+      remember(id);
+    });
+    this.lookSlot.replaceChildren(picker.element);
   }
 
   show(model: SkirmishViewModel): void {
@@ -135,6 +152,11 @@ export class SkirmishScreen implements SkirmishView {
     this.stage.render();
     const state = this.stage.isReady ? "ready" : "loading";
     if (this.element.getAttribute("data-state") !== state) this.element.setAttribute("data-state", state);
+  }
+
+  private useStyle(style: ArtStyle): void {
+    this.stage.useStyle(style);
+    this.element.setAttribute("data-look", style.id);
   }
 
   private showFrameRate({ perSecond, frameMs }: FrameRateReading): void {
@@ -235,6 +257,7 @@ export class SkirmishScreen implements SkirmishView {
       el("span", { className: "skirmish-title" }, "Skirmish"),
       el("nav", { className: "terrain-choices", attrs: { "aria-label": "Board" } }, ...model.terrains.map((choice) => this.choice(choice, "terrain-choice"))),
       this.button("New board", model.newBoard, "plain-button"),
+      this.lookSlot,
       el("span", { className: "grow" }),
       this.choice(model.bomb, "bomb-button"),
       this.button(model.pauseLabel, model.togglePause, `fight-button${model.paused ? "" : " running"}`),

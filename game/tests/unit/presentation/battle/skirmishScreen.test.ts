@@ -14,6 +14,7 @@ import type { FallShowFactory } from "../../../../src/presentation/battle/babylo
 import type { Point } from "../../../../src/domain/battle/point";
 import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
+import { AS_MADE } from "../../../../src/presentation/battle/babylon/artStyle";
 
 /** Every body is the tiny figure; nothing else has a model, so props are stand-ins. */
 const modelUrl: ModelUrl = (collection, id) => (collection === "bodies" ? modelPath(collection, id) : null);
@@ -203,5 +204,17 @@ describe("the skirmish screen", () => {
     expect(button("Pause")).toBeDefined();
     key("keydown", "Space");
     expect(button("Fight")).toBeDefined();
+  });
+
+  it("draws the battlefield in the look it starts in, and in each look the player picks, remembering it", () => {
+    const remembered: string[] = [];
+    const [asMade, painted] = [AS_MADE, { ...AS_MADE, id: "painted", name: "Painted", picture: "styles/painted/picture.jpg" }];
+    screen.offerStyles([asMade, painted], painted, (id) => remembered.push(id));
+    const look = () => root.querySelector(".skirmish")?.getAttribute("data-look");
+    expect(look()).toBe("painted");
+    (root.querySelector(".look-button") as HTMLButtonElement).click();
+    (root.querySelector('[data-look="as-made"]') as HTMLButtonElement).click();
+    expect(look()).toBe("as-made");
+    expect(remembered).toEqual(["as-made"]);
   });
 });

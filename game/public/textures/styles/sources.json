@@ -1,0 +1,706 @@
+{
+  "painted-game": {
+    "made": "2026-12-17",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein@1",
+    "job": "0164463b-be4d-4248-a9f5-531b6fb07254",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "then": "8% border cropped, scaled to 512 px, made seamless by blending a half-offset copy across, then up",
+    "picture": {
+      "from": "warband art trial more-20",
+      "model": "flux-3-image-klein",
+      "seed": 810,
+      "prompt": "A full-length group portrait of a warband of peasant women of the 1500s, posed in a lineup like a painted miniature warband: exactly six figures, everyone fully visible from head to toe and facing the viewer. In the centre front stands their leader, Mad Meg: a hulking innkeeper's widow in a stolen nobleman's feathered hat and a slashed, puffed soldier's doublet, gripping a heavy iron frying pan, a huge bulging sack of loot on her back. Her five women spread out to each side of her and a step behind, in a wedge, no one else: they carry kitchen tools as weapons (a mallet, a long ladle, a knife, frying pans) and stolen loot (a small chest of gold, a chalice, a candelabra). Far behind them, a huge monstrous Hellmouth, a giant demon head with gaping fiery jaws, on a burning plain. Stylized 3D video game render with hand-painted textures, chunky exaggerated proportions, big hands and heads, bright saturated colours, like a modern action-RPG. Rich, vivid, saturated colours with strong contrast: glowing fiery oranges and reds against deep cool shadows. No text, no letters, no signature.",
+      "negativePrompt": null,
+      "cfg": 1,
+      "then": "scaled to 312 px wide, cropped to 3:2"
+    },
+    "textures": {
+      "skin": {
+        "prompt": "Plain human skin, light warm beige, an even tone with the faintest variation. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Hand-painted texture for a stylized 3D fantasy action game: simplified chunky shapes, light and shade painted in softly, clean confident brushwork, readable from afar.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3000,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "linen": {
+        "prompt": "Coarse undyed linen cloth with a few soft creases, pale off-white. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Hand-painted texture for a stylized 3D fantasy action game: simplified chunky shapes, light and shade painted in softly, clean confident brushwork, readable from afar.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3001,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "wool": {
+        "prompt": "Rough woollen cloth, light grey, undyed, a soft woven texture. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Hand-painted texture for a stylized 3D fantasy action game: simplified chunky shapes, light and shade painted in softly, clean confident brushwork, readable from afar.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3002,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "leather": {
+        "prompt": "Worn leather with scratches and creases, light tan. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Hand-painted texture for a stylized 3D fantasy action game: simplified chunky shapes, light and shade painted in softly, clean confident brushwork, readable from afar.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3003,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "iron": {
+        "prompt": "Hammered dark grey iron plate with small dents and a little rust. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Hand-painted texture for a stylized 3D fantasy action game: simplified chunky shapes, light and shade painted in softly, clean confident brushwork, readable from afar.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3004,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "plaster": {
+        "prompt": "Lime-plastered wall, pale cream, a few cracks and stains, one or two patches where the plaster has fallen off showing bricks. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Hand-painted texture for a stylized 3D fantasy action game: simplified chunky shapes, light and shade painted in softly, clean confident brushwork, readable from afar.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3005,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "stone": {
+        "prompt": "Wall of rough grey stone blocks laid in about six rows, mortar lines between the blocks. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Hand-painted texture for a stylized 3D fantasy action game: simplified chunky shapes, light and shade painted in softly, clean confident brushwork, readable from afar.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3006,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "wood": {
+        "prompt": "Weathered wooden planks running horizontally, about six planks, wood grain and knots, warm brown. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Hand-painted texture for a stylized 3D fantasy action game: simplified chunky shapes, light and shade painted in softly, clean confident brushwork, readable from afar.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3007,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "roof": {
+        "prompt": "Red clay roof tiles in overlapping horizontal rows, about eight rows. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Hand-painted texture for a stylized 3D fantasy action game: simplified chunky shapes, light and shade painted in softly, clean confident brushwork, readable from afar.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3008,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "cobble": {
+        "prompt": "Cobblestone street of rounded grey stones, about twelve stones across. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Hand-painted texture for a stylized 3D fantasy action game: simplified chunky shapes, light and shade painted in softly, clean confident brushwork, readable from afar.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3009,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      "earth": {
+        "prompt": "Bare packed earth ground with small pebbles and dust, light grey-brown. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Hand-painted texture for a stylized 3D fantasy action game: simplified chunky shapes, light and shade painted in softly, clean confident brushwork, readable from afar.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3010,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          1024,
+          1024
+        ]
+      }
+    }
+  },
+  "cel-shaded": {
+    "made": "2026-12-17",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein@1",
+    "job": "58f4e633-f5ee-40d9-9c1a-d0f3d9dc1dd2",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "then": "8% border cropped, scaled to 512 px, made seamless by blending a half-offset copy across, then up",
+    "picture": {
+      "from": "warband art trial colour-5",
+      "model": "flux-3-image-klein",
+      "seed": 905,
+      "prompt": "A full-length group portrait of a warband of peasant women of the 1500s, posed in a lineup like a painted miniature warband: exactly six figures, everyone fully visible from head to toe and facing the viewer. In the centre front stands their leader, Mad Meg: a stout fierce matriarch in a headscarf, a red dress and a dirty apron, gripping a heavy iron frying pan, a huge bulging sack of loot on her back. Her five women spread out to each side of her and a step behind, in a wedge, no one else: they carry kitchen tools as weapons (a mallet, a long ladle, a knife, frying pans) and stolen loot (a small chest of gold, a chalice, a candelabra). Far behind them, a huge monstrous Hellmouth, a giant demon head with gaping fiery jaws, on a burning plain. Cel-shaded 3D video game: thick black hand-drawn outlines, comic-style hatching on the shadows, bold flat colours. Rich, vivid, saturated colours with strong contrast. No text, no letters, no signature.",
+      "negativePrompt": "dull, muted, desaturated, brown, sepia, grey, murky, washed out, muddy colours",
+      "cfg": 2.5,
+      "then": "scaled to 312 px wide, cropped to 3:2"
+    },
+    "textures": {
+      "skin": {
+        "prompt": "Plain human skin for a cartoon character, light warm beige, one flat even tone with the faintest soft shading, no lines, no cracks, no pattern. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Cel-shaded cartoon game texture: bold flat colour, no gradients.",
+        "negativePrompt": null,
+        "seed": 3260,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ],
+        "job": "764687be-7814-44ef-a220-3048ad2fe915",
+        "why": "the first skin came out cracked like dry mud"
+      },
+      "linen": {
+        "prompt": "Coarse undyed linen cloth with a few soft creases, pale off-white. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Cel-shaded cartoon game texture: flat colour areas in two tones, thick black hand-drawn outlines around every shape, a little comic hatching in the cracks, no gradients.",
+        "negativePrompt": null,
+        "seed": 3201,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "wool": {
+        "prompt": "Rough woollen cloth, light grey, undyed, a soft woven texture. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Cel-shaded cartoon game texture: flat colour areas in two tones, thick black hand-drawn outlines around every shape, a little comic hatching in the cracks, no gradients.",
+        "negativePrompt": null,
+        "seed": 3202,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "leather": {
+        "prompt": "Worn leather with scratches and creases, light tan. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Cel-shaded cartoon game texture: flat colour areas in two tones, thick black hand-drawn outlines around every shape, a little comic hatching in the cracks, no gradients.",
+        "negativePrompt": null,
+        "seed": 3203,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "iron": {
+        "prompt": "Hammered dark grey iron plate with small dents and a little rust. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Cel-shaded cartoon game texture: flat colour areas in two tones, thick black hand-drawn outlines around every shape, a little comic hatching in the cracks, no gradients.",
+        "negativePrompt": null,
+        "seed": 3204,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "plaster": {
+        "prompt": "Lime-plastered wall, pale cream, a few cracks and stains, one or two patches where the plaster has fallen off showing bricks. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Cel-shaded cartoon game texture: flat colour areas in two tones, thick black hand-drawn outlines around every shape, a little comic hatching in the cracks, no gradients.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3205,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "stone": {
+        "prompt": "Wall of rough grey stone blocks laid in about six rows, mortar lines between the blocks. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Cel-shaded cartoon game texture: flat colour areas in two tones, thick black hand-drawn outlines around every shape, a little comic hatching in the cracks, no gradients.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3206,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "wood": {
+        "prompt": "Weathered wooden planks running horizontally, about six planks, wood grain and knots, warm brown. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Cel-shaded cartoon game texture: flat colour areas in two tones, thick black hand-drawn outlines around every shape, a little comic hatching in the cracks, no gradients.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3207,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "roof": {
+        "prompt": "Red clay roof tiles in overlapping horizontal rows, about eight rows. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Cel-shaded cartoon game texture: flat colour areas in two tones, thick black hand-drawn outlines around every shape, a little comic hatching in the cracks, no gradients.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3208,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "cobble": {
+        "prompt": "Cobblestone street of rounded grey stones, about twelve stones across. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Cel-shaded cartoon game texture: flat colour areas in two tones, thick black hand-drawn outlines around every shape, a little comic hatching in the cracks, no gradients.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3209,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "earth": {
+        "prompt": "Bare packed earth ground with small pebbles and dust, light grey-brown. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Cel-shaded cartoon game texture: flat colour areas in two tones, thick black hand-drawn outlines around every shape, a little comic hatching in the cracks, no gradients.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3210,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      }
+    }
+  },
+  "ligne-claire": {
+    "made": "2026-12-17",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein@1",
+    "job": "a03d6592-7521-421e-bfd3-7f3fc2b0ba62",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "then": "8% border cropped, scaled to 512 px, made seamless by blending a half-offset copy across, then up",
+    "picture": {
+      "from": "warband art trial colour-4",
+      "model": "flux-3-image-klein",
+      "seed": 901,
+      "prompt": "A full-length group portrait of a warband of peasant women of the 1500s, posed in a lineup like a painted miniature warband: exactly six figures, everyone fully visible from head to toe and facing the viewer. In the centre front stands their leader, Mad Meg: a stout fierce matriarch in a headscarf, a red dress and a dirty apron, gripping a heavy iron frying pan, a huge bulging sack of loot on her back. Her five women spread out to each side of her and a step behind, in a wedge, no one else: they carry kitchen tools as weapons (a mallet, a long ladle, a knife, frying pans) and stolen loot (a small chest of gold, a chalice, a candelabra). Far behind them, a huge monstrous Hellmouth, a giant demon head with gaping fiery jaws, on a burning plain. Franco-Belgian ligne claire comic panel: clean even black outlines, flat bright colours, no hatching, crisp and clear. Rich, vivid, saturated colours with strong contrast. No text, no letters, no signature.",
+      "negativePrompt": "dull, muted, desaturated, brown, sepia, grey, murky, washed out, muddy colours",
+      "cfg": 2.5,
+      "then": "scaled to 312 px wide, cropped to 3:2"
+    },
+    "textures": {
+      "skin": {
+        "prompt": "Plain human skin, light warm beige, an even tone with the faintest variation. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Franco-Belgian ligne claire comic texture: clean even black outlines around every shape, flat colours, no hatching, no gradients, crisp and clear.",
+        "negativePrompt": null,
+        "seed": 3300,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "linen": {
+        "prompt": "Coarse undyed linen cloth with a few soft creases, pale off-white. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Franco-Belgian ligne claire comic texture: clean even black outlines around every shape, flat colours, no hatching, no gradients, crisp and clear.",
+        "negativePrompt": null,
+        "seed": 3301,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "wool": {
+        "prompt": "Rough woollen cloth, light grey, undyed, a soft woven texture. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Franco-Belgian ligne claire comic texture: clean even black outlines around every shape, flat colours, no hatching, no gradients, crisp and clear.",
+        "negativePrompt": null,
+        "seed": 3302,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "leather": {
+        "prompt": "Worn leather with scratches and creases, light tan. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Franco-Belgian ligne claire comic texture: clean even black outlines around every shape, flat colours, no hatching, no gradients, crisp and clear.",
+        "negativePrompt": null,
+        "seed": 3303,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "iron": {
+        "prompt": "Hammered dark grey iron plate with small dents and a little rust. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Franco-Belgian ligne claire comic texture: clean even black outlines around every shape, flat colours, no hatching, no gradients, crisp and clear.",
+        "negativePrompt": null,
+        "seed": 3304,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "plaster": {
+        "prompt": "Lime-plastered wall, pale cream, a few cracks and stains, one or two patches where the plaster has fallen off showing bricks. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Franco-Belgian ligne claire comic texture: clean even black outlines around every shape, flat colours, no hatching, no gradients, crisp and clear.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3305,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "stone": {
+        "prompt": "Wall of rough grey stone blocks laid in about six rows, mortar lines between the blocks. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Franco-Belgian ligne claire comic texture: clean even black outlines around every shape, flat colours, no hatching, no gradients, crisp and clear.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3306,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "wood": {
+        "prompt": "Weathered wooden planks running horizontally, about six planks, wood grain and knots, warm brown. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Franco-Belgian ligne claire comic texture: clean even black outlines around every shape, flat colours, no hatching, no gradients, crisp and clear.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3307,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "roof": {
+        "prompt": "Red clay roof tiles in overlapping horizontal rows, about eight rows. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Franco-Belgian ligne claire comic texture: clean even black outlines around every shape, flat colours, no hatching, no gradients, crisp and clear.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3308,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "cobble": {
+        "prompt": "Cobblestone street of rounded grey stones, about twelve stones across. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Franco-Belgian ligne claire comic texture: clean even black outlines around every shape, flat colours, no hatching, no gradients, crisp and clear.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3309,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "earth": {
+        "prompt": "Bare packed earth ground with small pebbles and dust, light grey-brown. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Franco-Belgian ligne claire comic texture: clean even black outlines around every shape, flat colours, no hatching, no gradients, crisp and clear.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3310,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      }
+    }
+  },
+  "chunky-painted": {
+    "made": "2026-12-17",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein@1",
+    "job": "462f2e6c-5e21-432b-8755-06dff92e1f9a",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "then": "8% border cropped, scaled to 512 px, made seamless by blending a half-offset copy across, then up",
+    "picture": {
+      "from": "warband art trial more-2",
+      "model": "flux-3-image-klein",
+      "seed": 702,
+      "prompt": "A full-length group portrait of a warband of peasant women of the 1500s, posed in a lineup like a painted miniature warband: everyone fully visible from head to toe and facing the viewer. In the centre front stands their leader, Mad Meg: a huge fat cook in a greasy stained apron with rolled-up sleeves, a meat cleaver in her belt, a dented saucepan as a helmet, gripping a heavy iron frying pan, a huge bulging sack of loot on her back. Her mob of five women spreads out to each side of her and a step behind, in a wedge: they carry kitchen tools as weapons (a mallet, a long ladle, a knife, frying pans) and stolen loot (a small chest of gold, a chalice, a candelabra). Far behind them, a huge monstrous Hellmouth, a giant demon head with gaping fiery jaws, on a burning plain. Stylized hand-painted dark fantasy game art: chunky exaggerated proportions, big hands and heads, bold painterly brushstrokes, saturated reds, oranges and purples, clean readable silhouettes, not photorealistic. Rich, vivid, saturated colours with strong contrast: glowing fiery oranges and reds against deep cool shadows. No text, no letters, no signature.",
+      "negativePrompt": null,
+      "cfg": 1,
+      "then": "scaled to 312 px wide, cropped to 3:2"
+    },
+    "textures": {
+      "skin": {
+        "prompt": "Plain human skin, light warm beige, one even tone with soft painterly variation, no figures, no creatures, no pattern, no lines. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Stylized hand-painted game texture: soft painterly brushstrokes, not photorealistic.",
+        "negativePrompt": null,
+        "seed": 3160,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ],
+        "job": "219b90a2-d74a-4d5b-9fdc-c18034c35ad0",
+        "why": "the first skin came out covered in little figures"
+      },
+      "linen": {
+        "prompt": "Coarse undyed linen cloth with a few soft creases, pale off-white. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Stylized hand-painted dark fantasy game texture: bold painterly brushstrokes, chunky exaggerated shapes, clean readable forms, not photorealistic.",
+        "negativePrompt": null,
+        "seed": 3101,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "wool": {
+        "prompt": "Rough woollen cloth, light grey, undyed, a soft woven texture. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Stylized hand-painted dark fantasy game texture: bold painterly brushstrokes, chunky exaggerated shapes, clean readable forms, not photorealistic.",
+        "negativePrompt": null,
+        "seed": 3102,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "leather": {
+        "prompt": "Worn leather with scratches and creases, light tan. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Stylized hand-painted dark fantasy game texture: bold painterly brushstrokes, chunky exaggerated shapes, clean readable forms, not photorealistic.",
+        "negativePrompt": null,
+        "seed": 3103,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "iron": {
+        "prompt": "Hammered dark grey iron plate with small dents and a little rust. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Stylized hand-painted dark fantasy game texture: bold painterly brushstrokes, chunky exaggerated shapes, clean readable forms, not photorealistic.",
+        "negativePrompt": null,
+        "seed": 3104,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "plaster": {
+        "prompt": "Lime-plastered wall, pale cream, a few cracks and stains, one or two patches where the plaster has fallen off showing bricks. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Stylized hand-painted dark fantasy game texture: bold painterly brushstrokes, chunky exaggerated shapes, clean readable forms, not photorealistic.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3105,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "stone": {
+        "prompt": "Wall of rough grey stone blocks laid in about six rows, mortar lines between the blocks. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Stylized hand-painted dark fantasy game texture: bold painterly brushstrokes, chunky exaggerated shapes, clean readable forms, not photorealistic.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3106,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "wood": {
+        "prompt": "Weathered wooden planks running horizontally, about six planks, wood grain and knots, warm brown. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Stylized hand-painted dark fantasy game texture: bold painterly brushstrokes, chunky exaggerated shapes, clean readable forms, not photorealistic.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3107,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "roof": {
+        "prompt": "Red clay roof tiles in overlapping horizontal rows, about eight rows. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Stylized hand-painted dark fantasy game texture: bold painterly brushstrokes, chunky exaggerated shapes, clean readable forms, not photorealistic.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3108,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "cobble": {
+        "prompt": "Cobblestone street of rounded grey stones, about twelve stones across. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Stylized hand-painted dark fantasy game texture: bold painterly brushstrokes, chunky exaggerated shapes, clean readable forms, not photorealistic.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3109,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "earth": {
+        "prompt": "Bare packed earth ground with small pebbles and dust, light grey-brown. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Stylized hand-painted dark fantasy game texture: bold painterly brushstrokes, chunky exaggerated shapes, clean readable forms, not photorealistic.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3110,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      }
+    }
+  },
+  "gouache-ink": {
+    "made": "2026-12-17",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein@1",
+    "job": "2b66256f-33ad-4ebf-8829-4e20dacebdb4",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "then": "8% border cropped, scaled to 512 px, made seamless by blending a half-offset copy across, then up",
+    "picture": {
+      "from": "warband art trial ten-3",
+      "model": "flux-3-image-klein",
+      "seed": 703,
+      "prompt": "A full-length group portrait of a warband of peasant women of the 1500s, posed in a lineup like a painted miniature warband: everyone fully visible from head to toe and facing the viewer. In the centre front stands their leader, Mad Meg: a wiry young fury with a shaved scarred head and a war-painted face, wearing patched rags and leather straps, gripping a heavy iron frying pan, a huge bulging sack of loot on her back. Her mob of five women spreads out to each side of her and a step behind, in a wedge: they carry kitchen tools as weapons (a mallet, a long ladle, a knife, frying pans) and stolen loot (a small chest of gold, a chalice, a candelabra). Far behind them, a huge monstrous Hellmouth, a giant demon head with gaping fiery jaws, on a burning plain. Gouache and ink illustration: confident black ink lines, opaque gouache in a limited palette of brick red, ochre, bone white and charcoal, flat shapes, visible brush marks. No text, no letters, no signature.",
+      "negativePrompt": null,
+      "cfg": 1,
+      "then": "scaled to 312 px wide, cropped to 3:2"
+    },
+    "textures": {
+      "skin": {
+        "prompt": "Plain human skin, light warm beige, an even tone with the faintest variation. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Gouache and ink illustration texture: confident black ink lines, opaque gouache in flat shapes, visible brush marks.",
+        "negativePrompt": null,
+        "seed": 3400,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "linen": {
+        "prompt": "Coarse undyed linen cloth with a few soft creases, pale off-white. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Gouache and ink illustration texture: confident black ink lines, opaque gouache in flat shapes, visible brush marks.",
+        "negativePrompt": null,
+        "seed": 3401,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "wool": {
+        "prompt": "Rough woollen cloth, light grey, undyed, a soft woven texture. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Gouache and ink illustration texture: confident black ink lines, opaque gouache in flat shapes, visible brush marks.",
+        "negativePrompt": null,
+        "seed": 3402,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "leather": {
+        "prompt": "Worn leather with scratches and creases, light tan. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Gouache and ink illustration texture: confident black ink lines, opaque gouache in flat shapes, visible brush marks.",
+        "negativePrompt": null,
+        "seed": 3403,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "iron": {
+        "prompt": "Hammered dark grey iron plate with small dents and a little rust. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Gouache and ink illustration texture: confident black ink lines, opaque gouache in flat shapes, visible brush marks.",
+        "negativePrompt": null,
+        "seed": 3404,
+        "cfg": 1,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "plaster": {
+        "prompt": "Lime-plastered wall, pale cream, a few cracks and stains, one or two patches where the plaster has fallen off showing bricks. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Gouache and ink illustration texture: confident black ink lines, opaque gouache in flat shapes, visible brush marks.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3405,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "stone": {
+        "prompt": "Wall of rough grey stone blocks laid in about six rows, mortar lines between the blocks. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Gouache and ink illustration texture: confident black ink lines, opaque gouache in flat shapes, visible brush marks.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3406,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "wood": {
+        "prompt": "Weathered wooden planks running horizontally, about six planks, wood grain and knots, warm brown. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Gouache and ink illustration texture: confident black ink lines, opaque gouache in flat shapes, visible brush marks.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3407,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "roof": {
+        "prompt": "Red clay roof tiles in overlapping horizontal rows, about eight rows. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Gouache and ink illustration texture: confident black ink lines, opaque gouache in flat shapes, visible brush marks.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3408,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "cobble": {
+        "prompt": "Cobblestone street of rounded grey stones, about twelve stones across. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Gouache and ink illustration texture: confident black ink lines, opaque gouache in flat shapes, visible brush marks.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3409,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      },
+      "earth": {
+        "prompt": "Bare packed earth ground with small pebbles and dust, light grey-brown. Seamless tileable texture, flat orthographic view straight on, the pattern filling the whole frame edge to edge, even lighting, no cast shadows, no objects, no border, no text. Gouache and ink illustration texture: confident black ink lines, opaque gouache in flat shapes, visible brush marks.",
+        "negativePrompt": "photo, photorealistic, blurry, perspective, vanishing point, objects, people, frame, border, vignette, text, letters, watermark, muddy, washed out",
+        "seed": 3410,
+        "cfg": 2.5,
+        "steps": 16,
+        "size": [
+          768,
+          768
+        ]
+      }
+    }
+  }
+}

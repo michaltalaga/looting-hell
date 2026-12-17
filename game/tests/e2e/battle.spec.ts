@@ -138,3 +138,34 @@ test("Bomb drops a bomb where the board is clicked: the fighters it hits fall, a
   await bomb.click();
   await expect(bomb).toHaveAttribute("aria-pressed", "false");
 });
+
+test("Look draws the battlefield in another style, each loading every texture it needs, and the look chosen is kept", async ({ page }) => {
+  const missing: string[] = [];
+  page.on("response", (response) => {
+    if (response.url().includes("/textures/styles/") && !response.ok()) missing.push(response.url());
+  });
+  await page.goto("/battle.html?seed=1&terrain=street&fighters=4");
+  await ready(page);
+  const look = page.getByRole("button", { name: /^Look/ });
+  await expect(look).toContainText("As made");
+  await look.click();
+  const cards = page.locator(".look-card");
+  await expect(cards).toHaveCount(6);
+  await expect(page).toHaveScreenshot("looks.png", LAYOUT_ONLY);
+  // Every look in turn: its textures load and its light and outlines draw without an error (the fixture fails on any).
+  for (const name of ["Hand-painted game", "Chunky painted", "Cel-shaded", "Ligne claire", "Gouache and ink"]) {
+    if (!(await cards.first().isVisible())) await look.click();
+    await page.getByRole("button", { name }).click();
+    await expect(look).toContainText(name);
+    await expect(page.locator(".look-card")).toHaveCount(0);
+    await page.waitForLoadState("networkidle");
+  }
+  await expect(page.locator(".skirmish")).toHaveAttribute("data-look", "gouache-ink");
+  expect(missing).toEqual([]);
+  // The look chosen last is kept for next time; the address can ask for another.
+  await page.goto("/battle.html?seed=1&terrain=street");
+  await expect(page.locator(".skirmish")).toHaveAttribute("data-look", "gouache-ink");
+  await page.goto("/battle.html?seed=1&terrain=street&look=as-made");
+  await expect(page.locator(".skirmish")).toHaveAttribute("data-look", "as-made");
+  await ready(page);
+});
