@@ -1,0 +1,117 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+import { BundledUiKits } from "../../../src/presentation/dom/bundledUiKits";
+import { UiKitDresser, kitStyle } from "../../../src/presentation/dom/uiKit";
+import type { KitPiece, UiKit, UiKits } from "../../../src/presentation/dom/uiKit";
+
+const BUTTON: KitPiece = { scaling: "nine-slice", width: 160, height: 56, border: 20, ink: "#201010", looks: new Map([["normal", "ui/mob/button/normal.webp"], ["hover", "ui/mob/button/hover.webp"]]) };
+const TOKEN: KitPiece = { scaling: "whole", width: 96, height: 96, border: 0, ink: null, looks: new Map([["normal", "ui/mob/token/normal.webp"]]) };
+
+/** Kits by theme, answered when the test lets them be. */
+class HeldKits implements UiKits {
+  private readonly waiting: { theme: string; resolve: (kit: UiKit) => void; reject: (error: Error) => void }[] = [];
+  kitFor(artTheme: string): Promise<UiKit> {
+    return new Promise((resolve, reject) => this.waiting.push({ theme: artTheme, resolve, reject }));
+  }
+  answer(theme: string, kit: UiKit): void {
+    this.waiting.find((wait) => wait.theme === theme)?.resolve(kit);
+  }
+  fail(theme: string): void {
+    this.waiting.find((wait) => wait.theme === theme)?.reject(new Error("offline"));
+  }
+  get asked(): readonly string[] {
+    return this.waiting.map((wait) => wait.theme);
+  }
+}
+
+describe("a UI kit's style", () => {
+  it("turns on each piece the kit has and gives its rules the pictures, cut, edge and ink", () => {
+    const style = kitStyle(new Map([["button", BUTTON], ["token", TOKEN]]));
+    expect(style.classes).toEqual(["kit-button", "kit-token"]);
+    expect(style.variables).toEqual({
+      "--kit-button-normal": 'url("ui/mob/button/normal.webp")',
+      "--kit-button-hover": 'url("ui/mob/button/hover.webp")',
+      "--kit-button-slice": "20",
+      "--kit-button-edge": "10px",
+      "--kit-button-ink": "#201010",
+      "--kit-token-normal": 'url("ui/mob/token/normal.webp")',
+      "--kit-token-slice": "0",
+      "--kit-token-edge": "0px",
+    });
+  });
+});
+
+describe("dressing the screens in a kit", () => {
+  it("wears the theme's kit once read, and takes it off for another theme", async () => {
+    const element = document.createElement("div");
+    const kits = new HeldKits();
+    const dresser = new UiKitDresser(element, kits);
+    const wearing = dresser.wear("mob");
+    void dresser.wear("mob");
+    expect(kits.asked).toEqual(["mob"]);
+    kits.answer("mob", new Map([["button", BUTTON]]));
+    await wearing;
+    expect(element.classList.contains("kit-button")).toBe(true);
+    expect(element.style.getPropertyValue("--kit-button-ink")).toBe("#201010");
+    await dresser.wear(null);
+    expect(element.classList.contains("kit-button")).toBe(false);
+    expect(element.style.getPropertyValue("--kit-button-ink")).toBe("");
+  });
+
+  it("keeps the game's own look when a kit can't be read, and ignores a kit that arrives after another was asked for", async () => {
+    const element = document.createElement("div");
+    const kits = new HeldKits();
+    const dresser = new UiKitDresser(element, kits);
+    const first = dresser.wear("mob");
+    const second = dresser.wear("saints");
+    kits.answer("mob", new Map([["button", BUTTON]]));
+    await first;
+    expect(element.classList.contains("kit-button")).toBe(false);
+    kits.fail("saints");
+    await second;
+    expect(element.classList.length).toBe(0);
+  });
+});
+
+describe("kits bundled with the game", () => {
+  const notes: Record<string, unknown> = {
+    "./uiKits/mob/button/piece.json": { scaling: "nine-slice", width: 160, height: 56, border: 20, ink: "#201010", looks: ["normal", "hover", "pressed", 3] },
+    "./uiKits/mob/token/piece.json": { scaling: "whole", width: 96, height: 96, border: 0, ink: "red", looks: ["normal"] },
+    "./uiKits/mob/broken/piece.json": { scaling: "stretchy", width: 1, height: 1, border: 0, looks: ["normal"] },
+    "./uiKits/mob/odd/piece.json": { scaling: "whole", width: 1, height: 1, border: 0, looks: ["hover"] },
+    "./uiKits/mob/note/piece.json": "not a note",
+    "./uiKits/mob/stray.json": {},
+    "./uiKits/saints/token/piece.json": { scaling: "whole", width: 96, height: 96, border: 0, ink: null, looks: ["normal"] },
+  };
+  const pictures: Record<string, string> = {
+    "./uiKits/mob/button/normal.webp": "/assets/button-normal.webp",
+    "./uiKits/mob/button/hover.webp": "/assets/button-hover.webp",
+    "./uiKits/mob/token/normal.webp": "/assets/token.webp",
+    "./uiKits/mob/broken/normal.webp": "/assets/broken.webp",
+    "./uiKits/mob/odd/hover.webp": "/assets/odd.webp",
+    "./uiKits/saints/token/normal.webp": "/assets/saints-token.webp",
+  };
+  const kits = new BundledUiKits(notes, pictures);
+
+  it("hold each theme's pieces the game can use, with the looks that have a picture", async () => {
+    const kit = await kits.kitFor("mob");
+    expect([...kit.keys()]).toEqual(["button", "token"]);
+    expect(kit.get("button")).toEqual({ scaling: "nine-slice", width: 160, height: 56, border: 20, ink: "#201010", looks: new Map([["normal", "/assets/button-normal.webp"], ["hover", "/assets/button-hover.webp"]]) });
+    expect(kit.get("token")?.ink).toBeNull();
+    expect([...(await kits.kitFor("saints")).keys()]).toEqual(["token"]);
+  });
+
+  it("are empty for a theme with nothing made", async () => {
+    expect((await kits.kitFor("nobody")).size).toBe(0);
+  });
+});
+
+describe("the UI kits bundled with Looting Hell", () => {
+  it("have a picture for every look each piece's note names", async () => {
+    const { UI_KIT_NOTES, UI_KIT_PICTURES } = await import("../../../src/themes/lootingHell/uiKits");
+    for (const [path, note] of Object.entries(UI_KIT_NOTES)) {
+      const folder = path.slice(0, path.lastIndexOf("/"));
+      for (const look of (note as { looks: readonly string[] }).looks) expect(UI_KIT_PICTURES, `${folder}: ${look}`).toHaveProperty([`${folder}/${look}.webp`]);
+    }
+  });
+});

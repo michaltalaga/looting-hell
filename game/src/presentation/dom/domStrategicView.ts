@@ -8,19 +8,28 @@ import type { Emit } from "./elements";
 import { el } from "./elements";
 import { headerView } from "./headerView";
 import { musterView } from "./musterView";
+import { UiKitDresser } from "./uiKit";
+import type { UiKits } from "./uiKit";
 import "./styles.css";
+import "./uiKit.css";
 
-/** Draws the game between fights into a DOM element and reports clicks as intents. */
+/** No UI kits: every screen keeps the game's own look. */
+const NO_KITS: UiKits = { kitFor: () => Promise.resolve(new Map()) };
+
+/** Draws the game between fights into a DOM element, in the UI kit of the warband's art theme, and reports clicks as intents. */
 export class DomStrategicView implements StrategicView {
   private readonly listeners = new Set<(intent: Intent) => void>();
 
   private readonly root: HTMLElement;
+  private readonly dresser: UiKitDresser;
 
-  constructor(root: HTMLElement) {
+  constructor(root: HTMLElement, kits: UiKits = NO_KITS) {
     this.root = root;
+    this.dresser = new UiKitDresser(root, kits);
   }
 
   render(model: StrategicViewModel): void {
+    void this.dresser.wear(model.artTheme);
     const focused = this.focusedKey();
     this.root.replaceChildren(this.layout(model));
     this.restoreFocus(focused);

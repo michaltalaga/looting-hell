@@ -1,0 +1,60 @@
+/*
+ * The warband's art theme's UI kit, worn on top of the game's own look: a rule applies only while
+ * the kit has its piece (`kit-<piece>` on the root), and reads the piece's pictures, where to cut
+ * them, its edge width and its ink from the variables the dresser sets (uiKit.ts).
+ */
+
+.kit-window .panel.side {
+  border-style: solid;
+  border-width: var(--kit-window-edge);
+  border-image: var(--kit-window-normal) var(--kit-window-slice) fill / var(--kit-window-edge) round;
+  background: none;
+  --text: var(--kit-window-ink);
+  --body: var(--kit-window-ink);
+  --muted: color-mix(in srgb, var(--kit-window-ink) 72%, transparent);
+  color: var(--text);
+}
+
+.kit-tooltip .card,
+.kit-tooltip .box,
+.kit-tooltip .notice {
+  border-style: solid;
+  border-width: var(--kit-tooltip-edge);
+  border-image: var(--kit-tooltip-normal) var(--kit-tooltip-slice) fill / var(--kit-tooltip-edge) round;
+  border-radius: 0;
+  background: none;
+  --text: var(--kit-tooltip-ink);
+  --body: var(--kit-tooltip-ink);
+  --muted: color-mix(in srgb, var(--kit-tooltip-ink) 72%, transparent);
+  color: var(--text);
+}
+
+.kit-button .button {
+  border-style: solid;
+  border-width: var(--kit-button-edge);
+  border-image: var(--kit-button-normal) var(--kit-button-slice) fill / var(--kit-button-edge) round;
+  border-radius: 0;
+  background: none;
+  color: var(--kit-button-ink);
+}
+.kit-button .button:hover:not(:disabled) {
+  border-image-source: var(--kit-button-hover, var(--kit-button-normal));
+  background: none;
+}
+.kit-button .button:active:not(:disabled) {
+  border-image-source: var(--kit-button-pressed, var(--kit-button-normal));
+}
+.kit-button .button:disabled {
+  border-image-source: var(--kit-button-disabled, var(--kit-button-normal));
+  background: none;
+}
+
+.kit-token .home-heading .jaw {
+  display: inline-grid;
+  place-items: center;
+  width: 88px;
+  height: 88px;
+  flex: none;
+  background: var(--kit-token-normal) center / contain no-repeat;
+  color: var(--kit-token-ink);
+}

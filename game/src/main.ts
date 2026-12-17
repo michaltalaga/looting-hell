@@ -3,6 +3,8 @@ import { KeyValueCampaignStore } from "./infrastructure/storage/keyValueCampaign
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
 import { DomStrategicView } from "./presentation/dom/domStrategicView";
+import { BundledUiKits } from "./presentation/dom/bundledUiKits";
+import { UI_KIT_NOTES, UI_KIT_PICTURES } from "./themes/lootingHell/uiKits";
 
 const STORAGE_KEY = "looting-hell.campaign";
 const SEED_RANGE = 4_294_967_296;
@@ -14,7 +16,7 @@ const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
 
 composeGame({
-  view: new DomStrategicView(root),
+  view: new DomStrategicView(root, new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES)),
   store: new KeyValueCampaignStore(window.localStorage, STORAGE_KEY),
   random: new SeededRandom(seedFrom(window.location.search, freshSeed)),
 }).start();

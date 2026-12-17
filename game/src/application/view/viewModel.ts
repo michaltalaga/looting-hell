@@ -156,4 +156,6 @@ export interface StrategicViewModel {
   readonly screen: ScreenModel;
   readonly notice: string | null;
   readonly busy: boolean;
+  /** The art theme the player's warband is drawn in, whose UI kit the screens wear; null for the game's own look. */
+  readonly artTheme: string | null;
 }

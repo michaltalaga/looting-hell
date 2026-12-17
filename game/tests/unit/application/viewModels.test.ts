@@ -407,6 +407,13 @@ describe("strategic view model", () => {
     expect(strategicViewModel(mustered(ctx, camp), ctx, { notice: null, busy: true }).screen.kind).toBe("muster");
   });
 
+  it("names the art theme the player's warband is drawn in, or none", () => {
+    const drawnIn = (artTheme: string | null | undefined) => ({ ...ctx, theme: { ...ctx.theme, warbandTypes: ctx.theme.warbandTypes.map((type) => ({ ...type, artTheme })) } });
+    expect(strategicViewModel(camp, drawnIn("mob"), { notice: null, busy: false }).artTheme).toBe("mob");
+    expect(strategicViewModel(camp, drawnIn(null), { notice: null, busy: false }).artTheme).toBeNull();
+    expect(strategicViewModel(camp, drawnIn(undefined), { notice: null, busy: false }).artTheme).toBeNull();
+  });
+
   it("uses the theme's own words", () => {
     const divine = context(DIVINE);
     const model = strategicViewModel(newCampaign(divine), divine, { notice: null, busy: false });

@@ -192,3 +192,17 @@ describe("DOM strategic view: behaviour", () => {
     expect(intents).toHaveLength(1);
   });
 });
+
+describe("DOM strategic view: UI kit", () => {
+  it("dresses its element in the kit of the warband's art theme", async () => {
+    const element = document.createElement("div");
+    const asked: string[] = [];
+    const kits = { kitFor: (theme: string) => (asked.push(theme), Promise.resolve(new Map([["token", { scaling: "whole" as const, width: 9, height: 9, border: 0, ink: null, looks: new Map([["normal", "t.webp"]]) }]]))) };
+    const themed = new DomStrategicView(element, kits);
+    themed.render({ ...modelOf(camp), artTheme: "mob" });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(asked).toEqual(["mob"]);
+    expect(element.classList.contains("kit-token")).toBe(true);
+  });
+});
