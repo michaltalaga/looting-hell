@@ -13,6 +13,8 @@ export const ADMIN_CONTENT_ROOT = join(tmpdir(), "looting-hell-admin-e2e");
 /** Where the test editor keeps the files models are made from, and the drafts of pictures: empty at the start of each run. */
 export const ADMIN_SOURCES_ROOT = join(ADMIN_CONTENT_ROOT, "sources");
 export const ADMIN_DRAFTS_ROOT = join(ADMIN_CONTENT_ROOT, "drafts");
+/** Where the grids' step pictures go, kept out of the user's cache. */
+export const ADMIN_GRID_STEPS_ROOT = join(ADMIN_CONTENT_ROOT, "grid-steps");
 
 const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 
@@ -26,7 +28,7 @@ export const FAKE_AI = "node tests/e2e/admin/fakeAi.ts";
 
 /** Puts a fresh copy of the game's content, and of the models and UI kits made from it, where the test editor reads them, and no source files. */
 export async function resetContent(): Promise<void> {
-  for (const folder of [ADMIN_SOURCES_ROOT, ADMIN_DRAFTS_ROOT]) await rm(folder, { recursive: true, force: true });
+  for (const folder of [ADMIN_SOURCES_ROOT, ADMIN_DRAFTS_ROOT, ADMIN_GRID_STEPS_ROOT]) await rm(folder, { recursive: true, force: true });
   for (const folder of [CONTENT_FOLDER, MODELS_FOLDER, UI_KITS_FOLDER]) {
     const copy = join(ADMIN_CONTENT_ROOT, folder);
     await rm(copy, { recursive: true, force: true });

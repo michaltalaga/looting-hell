@@ -1,6 +1,8 @@
 import type { ComparisonSort } from "../comparison.ts";
 import { DRAFTS_TASK } from "../drafts.ts";
 import type { Drafts } from "../drafts.ts";
+import { CELL_TASK } from "../grids.ts";
+import type { GridCells } from "../grids.ts";
 import { MAKE_TASK } from "../jobs.ts";
 import type { JobSummary, Jobs } from "../jobs.ts";
 import { idOf, textOf } from "../json.ts";
@@ -14,6 +16,7 @@ import { comparisonTable } from "./comparisonTable.ts";
 import { button, h } from "./dom.ts";
 import { draftsBox } from "./draftsBox.ts";
 import { adder, fieldsEditor } from "./fieldEditors.ts";
+import { GridBoard } from "./gridBoard.ts";
 import { jobsList } from "./jobsList.ts";
 import type { JobWords } from "./jobsList.ts";
 import { madeFileBar } from "./madeFileBar.ts";
@@ -21,17 +24,19 @@ import type { MakingNow } from "./madeFileBar.ts";
 import { pageLinks } from "./pageLinks.ts";
 import type { PageLink } from "./pageLinks.ts";
 
-/** What the main area shows: one record, or one comparison. Kept in the address after `#`, so a reload stays there. */
-export type Place = { readonly kind: "record"; readonly collection: string; readonly id: string } | { readonly kind: "comparison"; readonly id: string };
+/** What the main area shows: one record, one comparison or one grid. Kept in the address after `#`, so a reload stays there. */
+export type Place = { readonly kind: "record"; readonly collection: string; readonly id: string } | { readonly kind: "comparison"; readonly id: string } | { readonly kind: "grid"; readonly id: string };
 
 export function placeToHash(place: Place): string {
-  return place.kind === "record" ? `#record/${place.collection}/${place.id}` : `#compare/${place.id}`;
+  if (place.kind === "record") return `#record/${place.collection}/${place.id}`;
+  return place.kind === "comparison" ? `#compare/${place.id}` : `#grid/${place.id}`;
 }
 
 export function placeFromHash(hash: string): Place | null {
   const [kind, first, second] = hash.replace(/^#/, "").split("/").map(decodeURIComponent);
   if (kind === "record" && first && second) return { kind: "record", collection: first, id: second };
   if (kind === "compare" && first) return { kind: "comparison", id: first };
+  if (kind === "grid" && first) return { kind: "grid", id: first };
   return null;
 }
 
@@ -54,6 +59,8 @@ export interface EditorServices {
   readonly jobs?: Jobs | null;
   readonly files?: SourceFiles | null;
   readonly drafts?: Drafts | null;
+  /** The cells of the grids the game gives, made in bulk. */
+  readonly grids?: GridCells | null;
   /** The tool's other pages, linked from the bar. */
   readonly links?: readonly PageLink[];
 }
@@ -100,6 +107,8 @@ export class EditorApp {
   private readonly draftLists = new Map<string, readonly string[]>();
   private readonly drafting = new Map<string, MakingNow>();
   private readonly readingDrafts = new Set<string>();
+  /** The grids' cells and the grid page, where the local server makes them. */
+  private readonly gridBoard: GridBoard | null;
 
   constructor(workspace: Workspace, places: PlaceKeeper, services: EditorServices = {}) {
     this.workspace = workspace;
@@ -109,6 +118,7 @@ export class EditorApp {
     this.files = services.files ?? null;
     this.drafts = services.drafts ?? null;
     this.links = services.links ?? [];
+    this.gridBoard = services.grids ? new GridBoard(services.grids, { content: () => workspace.snapshot(), jobs: () => this.jobList, watch: this.watch, afterMake: () => this.readJobs() }) : null;
   }
 
   mount(root: HTMLElement): () => void {
@@ -132,6 +142,7 @@ export class EditorApp {
 
   /** Reads what every made file was made from, for each collection that has them: before mounting, so the first page drawn knows. */
   async readMadeFiles(): Promise<void> {
+    await this.gridBoard?.readAll(this.workspace.content.grids ?? []);
     const made = this.made;
     if (!made) return;
     for (const collection of this.workspace.content.collections.filter((candidate) => candidate.made)) this.madeFrom.set(collection.id, await made.madeFrom(collection.id));
@@ -174,9 +185,12 @@ export class EditorApp {
     if (ended.length > 0) this.madeChanged();
     const drafted = this.jobList.filter((job) => job.task === DRAFTS_TASK && job.state !== "running" && before.some((old) => old.id === job.id && old.state === "running"));
     for (const job of drafted) await this.readDrafts(job.collection, job.recordId);
+    const cells = this.jobList.filter((job) => job.task === CELL_TASK && job.state === "done" && before.some((old) => old.id === job.id && old.state === "running"));
+    for (const job of cells) await this.gridBoard?.jobEnded(job);
     this.drawJobs();
     this.drawMadeBar();
     this.drawDrafts();
+    this.gridBoard?.draw();
   }
 
   /** Reads again what a collection's files were made from; a record's file is read anew when it was made again, or made from something else. */
@@ -207,11 +221,23 @@ export class EditorApp {
   }
 
   private jobWords(job: JobSummary): JobWords {
+    if (job.task === CELL_TASK) return this.cellJobWords(job);
     const collection = this.workspace.collection(job.collection);
     const record = this.workspace.record(job.collection, job.recordId);
     const what = job.task === MAKE_TASK ? collection?.made?.label : job.task === DRAFTS_TASK ? collection?.drafts?.label : job.task;
     const name = record && collection ? textOf(record[collection.schema.titleKey], job.recordId) : job.recordId;
     return { title: `${name}: ${what ?? job.task}`, open: record ? () => this.go({ kind: "record", collection: job.collection, id: job.recordId }) : null };
+  }
+
+  /** A grid cell's job: named by its row and column, and opening its grid. */
+  private cellJobWords(job: JobSummary): JobWords {
+    const grid = this.workspace.content.grids?.find((candidate) => candidate.id === job.collection);
+    if (!grid) return { title: `${job.recordId}: ${job.collection}`, open: null };
+    const content = this.workspace.snapshot();
+    const [row = "", column = ""] = job.recordId.split("/");
+    const rowLabel = grid.rows(content).find((item) => item.id === row)?.label ?? row;
+    const columnLabel = grid.columns(content).find((item) => item.id === column)?.label ?? column;
+    return { title: `${rowLabel} · ${columnLabel}: ${grid.label}`, open: () => this.go({ kind: "grid", id: grid.id }) };
   }
 
   /** Shows another place, as after a click in the list or a change of the address. */
@@ -221,6 +247,7 @@ export class EditorApp {
     this.status = "";
     for (const [key, making] of this.making) if (!making.busy) this.making.delete(key);
     for (const [key, drafting] of this.drafting) if (!drafting.busy) this.drafting.delete(key);
+    this.gridBoard?.forgetEnded();
     this.drawChrome();
     this.drawMain();
   }
@@ -252,6 +279,7 @@ export class EditorApp {
     this.drawProblems();
     this.drawMadeBar();
     this.drawDrafts();
+    this.gridBoard?.draw();
   }
 
   private madeChanged(): void {
@@ -372,9 +400,11 @@ export class EditorApp {
       return button(label, () => this.go(place), { className: `link${current ? " current" : ""}${unsaved ? " unsaved-dot" : ""}`, attrs: current ? { "aria-current": "page" } : {} });
     };
     const comparisons = this.workspace.content.comparisons;
+    const grids = this.gridBoard ? (this.workspace.content.grids ?? []) : [];
     this.jobsBox.hidden = this.jobsBox.childElementCount === 0;
     this.sidebar.replaceChildren(
       this.jobsBox,
+      ...(grids.length > 0 ? [h("section", {}, h("h2", {}, "Generate"), ...grids.map((grid) => link(grid.label, { kind: "grid", id: grid.id }, false)))] : []),
       ...(comparisons.length > 0 ? [h("section", {}, h("h2", {}, "Compare"), ...comparisons.map((comparison) => link(comparison.label, { kind: "comparison", id: comparison.id }, false)))] : []),
       ...this.workspace.content.collections.map((collection) =>
         h(
@@ -404,9 +434,12 @@ export class EditorApp {
     const scroll = this.main.scrollTop;
     const place = this.place();
     const comparison = place?.kind === "comparison" ? this.workspace.content.comparisons.find((candidate) => candidate.id === place.id) : undefined;
+    const grid = place?.kind === "grid" && this.gridBoard ? this.workspace.content.grids?.find((candidate) => candidate.id === place.id) : undefined;
     this.madeBar = null;
     this.draftsArea = null;
+    this.gridBoard?.leave();
     if (comparison) this.main.replaceChildren(this.comparisonView(comparison));
+    else if (grid && this.gridBoard) this.main.replaceChildren(this.gridBoard.view(grid));
     else if (place?.kind === "record") this.main.replaceChildren(this.recordView(place.collection, place.id));
     else this.main.replaceChildren(h("p", { className: "muted" }, "Nothing to edit."));
     if (place?.kind !== "record") this.stopPanel();

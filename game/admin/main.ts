@@ -4,8 +4,10 @@ import { standardRuleset } from "../src/rules/standard/standardRuleset.ts";
 import { LOOTING_HELL } from "../src/themes/lootingHell/lootingHellTheme.ts";
 import { Engine } from "@babylonjs/core";
 import { CONTENT_API, DRAFTS_API, JOBS_API, MADE_API, SOURCES_API } from "./editor/api.ts";
+import { GRIDS_API } from "./editor/grids.ts";
 import { HttpContentStore } from "./editor/infrastructure/httpContentStore.ts";
 import { HttpDrafts } from "./editor/infrastructure/httpDrafts.ts";
+import { HttpGrids } from "./editor/infrastructure/httpGrids.ts";
 import { HttpJobs } from "./editor/infrastructure/httpJobs.ts";
 import { HttpMadeFiles, POLL_MS } from "./editor/infrastructure/httpMadeFiles.ts";
 import { HttpSourceFiles } from "./editor/infrastructure/httpSourceFiles.ts";
@@ -39,6 +41,7 @@ try {
     jobs,
     files: new HttpSourceFiles(SOURCES_API, http),
     drafts: new HttpDrafts(DRAFTS_API, http, jobs),
+    grids: new HttpGrids(GRIDS_API, http, jobs),
     links: [{ label: "Concept art", href: "/gallery.html" }],
   });
   await app.readMadeFiles();

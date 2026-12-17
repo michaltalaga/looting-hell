@@ -739,3 +739,178 @@ th[aria-sort] button.sort {
   border: 1px solid var(--line);
   border-radius: 4px;
 }
+
+/* A factory's grid: rows such as warbands, columns such as fighter types, each cell made by a tool */
+.grid-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.grid-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cell-count.ready {
+  color: var(--muted);
+}
+
+.cell-count.missing,
+.cell-count.outdated {
+  color: var(--gold);
+}
+
+.cell-count.cannot,
+.grid-problem {
+  color: var(--danger);
+}
+
+table.grid {
+  width: max-content;
+  border-collapse: separate;
+  border-spacing: 8px;
+  margin: -8px;
+}
+
+table.grid th {
+  text-align: left;
+  vertical-align: bottom;
+  font-weight: 600;
+}
+
+table.grid tbody th {
+  vertical-align: middle;
+  max-width: 160px;
+}
+
+table.grid th .grid-head {
+  display: block;
+  margin-bottom: 4px;
+}
+
+.grid-corner {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.grid-cell {
+  --cell-width: 140px;
+  padding: 6px;
+  vertical-align: top;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.grid-cell.opened {
+  border-color: var(--gold);
+}
+
+.grid-cell > * {
+  display: block;
+  width: var(--cell-width);
+}
+
+.grid-cell > button.small {
+  width: auto;
+}
+
+.cell-picture {
+  aspect-ratio: 1;
+  padding: 0;
+  margin-bottom: 6px;
+  background: var(--input);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.cell-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cell-empty {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.cell-state {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cell-state.ready {
+  color: var(--muted);
+}
+
+.cell-state.missing,
+.cell-state.outdated {
+  color: var(--gold);
+}
+
+.cell-state.cannot {
+  color: var(--danger);
+}
+
+.cell-line {
+  min-height: 1.3em;
+  margin: 2px 0 6px;
+  color: var(--muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The opened cell: its result and each step's picture, side by side */
+.cell-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  max-width: 1100px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.cell-details-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.cell-details-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.cell-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.cell-step {
+  margin: 0;
+}
+
+.cell-step img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: var(--input);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.cell-step figcaption {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}

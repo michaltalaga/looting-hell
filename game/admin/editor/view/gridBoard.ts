@@ -1,0 +1,210 @@
+import { cellState } from "../grids.ts";
+import type { FactoryGrid, GridCells, GridMadeFrom } from "../grids.ts";
+import { CELL_TASK } from "../grids.ts";
+import type { JobSummary } from "../jobs.ts";
+import type { ContentSnapshot } from "../schema.ts";
+import { h } from "./dom.ts";
+import type { MakingNow } from "./madeFileBar.ts";
+import { gridPage } from "./gridTable.ts";
+import type { CellShown, GridActions, GridShown } from "./gridTable.ts";
+
+/** What the grid pages need from the page around them. */
+export interface GridHost {
+  /** The content as edited now, unsaved edits included. */
+  content(): ContentSnapshot;
+  /** The server's jobs as last read, so a cell made by a job this page didn't start shows as being made. */
+  jobs(): readonly JobSummary[];
+  /** Lists a job this page started. */
+  watch(jobId: string): void;
+  /** Called when a cell's make ends, so the page reads the server's jobs again. */
+  afterMake(): Promise<void>;
+}
+
+interface OpenedCell {
+  readonly grid: string;
+  readonly row: string;
+  readonly column: string;
+  readonly steps: readonly string[];
+}
+
+/**
+ * The grids' cells on this page: what each was made from, those being made, and the grid page shown,
+ * drawn again only when what it shows changes, so a click on it isn't lost.
+ */
+export class GridBoard {
+  private readonly cells: GridCells;
+  private readonly host: GridHost;
+  private readonly madeFrom = new Map<string, GridMadeFrom>();
+  private readonly readProblems = new Map<string, string>();
+  /** Cells being made from this page, or made last, and cells waiting their turn, by `grid/row/column`. */
+  private readonly making = new Map<string, MakingNow>();
+  private readonly waiting = new Set<string>();
+  /** A number per cell that changes when it is made again, so its pictures are read anew. */
+  private readonly versions = new Map<string, number>();
+  private opened: OpenedCell | null = null;
+  private page: { readonly grid: FactoryGrid; readonly area: HTMLElement } | null = null;
+  private shown = "";
+
+  constructor(cells: GridCells, host: GridHost) {
+    this.cells = cells;
+    this.host = host;
+  }
+
+  /** Reads what every grid's cells were made from; a grid whose cells can't be read says so on its page. */
+  async readAll(grids: readonly FactoryGrid[]): Promise<void> {
+    for (const grid of grids) await this.read(grid.id);
+  }
+
+  private async read(gridId: string): Promise<void> {
+    try {
+      this.madeFrom.set(gridId, await this.cells.madeFrom(gridId));
+      this.readProblems.delete(gridId);
+    } catch (error) {
+      this.readProblems.set(gridId, error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  /** A grid's page, drawn again by `draw` as edits and jobs change it. */
+  view(grid: FactoryGrid): HTMLElement {
+    const area = h("div", { className: "grid-page" });
+    if (this.opened?.grid !== grid.id) this.opened = null;
+    this.page = { grid, area };
+    this.shown = "";
+    this.draw();
+    return h("div", { className: "view", attrs: { "data-grid": grid.id } }, h("h2", { className: "view-title" }, grid.label), area);
+  }
+
+  /** The page shows something else now. */
+  leave(): void {
+    this.page = null;
+  }
+
+  /** Forgets how finished makes went, as when the page goes elsewhere. */
+  forgetEnded(): void {
+    for (const [key, making] of this.making) if (!making.busy) this.making.delete(key);
+  }
+
+  draw(): void {
+    if (!this.page) return;
+    const shown = this.shownOf(this.page.grid);
+    const words = JSON.stringify(shown);
+    if (words === this.shown) return;
+    this.shown = words;
+    this.page.area.replaceChildren(...gridPage(this.page.grid, shown, this.actions(this.page.grid)));
+  }
+
+  /** Makes a cell from what it is made of now, showing its tool's lines as they come. */
+  async make(grid: FactoryGrid, row: string, column: string): Promise<void> {
+    const wanted = grid.cellFrom(this.host.content(), row, column);
+    const key = cellKey(grid.id, row, column);
+    if ("cannot" in wanted || this.makingNow(key)?.busy) return;
+    this.making.set(key, { busy: true, line: "Starting…" });
+    this.draw();
+    const result = await this.cells.make(grid.id, row, column, wanted.from, (line) => {
+      this.making.set(key, { busy: true, line });
+      this.draw();
+    }, (job) => this.host.watch(job));
+    this.making.set(key, { busy: false, line: "made" in result ? "Made." : `Failed: ${result.failed}` });
+    if ("made" in result) await this.takeMade(grid.id, row, column);
+    this.draw();
+    await this.host.afterMake();
+  }
+
+  /** Makes cells one after another, each waiting its turn, so the tools aren't swamped. */
+  async makeMany(grid: FactoryGrid, cells: readonly { readonly row: string; readonly column: string }[]): Promise<void> {
+    for (const cell of cells) this.waiting.add(cellKey(grid.id, cell.row, cell.column));
+    this.draw();
+    for (const cell of cells) {
+      this.waiting.delete(cellKey(grid.id, cell.row, cell.column));
+      await this.make(grid, cell.row, cell.column);
+    }
+  }
+
+  /** Opens a cell to see the pictures of its steps. */
+  async open(grid: FactoryGrid, row: string, column: string): Promise<void> {
+    this.opened = { grid: grid.id, row, column, steps: [] };
+    this.draw();
+    await this.readSteps();
+  }
+
+  close(): void {
+    this.opened = null;
+    this.draw();
+  }
+
+  /** Takes in a cell whose job ended since the page last looked, as one started before the page was opened. */
+  async jobEnded(job: JobSummary): Promise<void> {
+    const [row, column] = job.recordId.split("/");
+    if (job.task !== CELL_TASK || !row || !column) return;
+    await this.takeMade(job.collection, row, column);
+    this.draw();
+  }
+
+  private async takeMade(gridId: string, row: string, column: string): Promise<void> {
+    const key = cellKey(gridId, row, column);
+    this.versions.set(key, (this.versions.get(key) ?? 0) + 1);
+    await this.read(gridId);
+    const opened = this.opened;
+    if (opened && cellKey(opened.grid, opened.row, opened.column) === key) await this.readSteps();
+  }
+
+  private async readSteps(): Promise<void> {
+    const opened = this.opened;
+    if (!opened) return;
+    const steps = await this.cells.stepUrls(opened.grid, opened.row, opened.column);
+    if (this.opened !== opened) return;
+    this.opened = { ...opened, steps };
+    this.draw();
+  }
+
+  /** A cell being made: from this page, or by a job this page didn't start. */
+  private makingNow(key: string): MakingNow | null {
+    const job = this.host.jobs().find((candidate) => candidate.task === CELL_TASK && candidate.state === "running" && `${candidate.collection}/${candidate.recordId}` === key);
+    return this.making.get(key) ?? (job ? { busy: true, line: job.lines.at(-1) ?? "Starting…" } : null);
+  }
+
+  private shownOf(grid: FactoryGrid): GridShown {
+    const content = this.host.content();
+    const rows = grid.rows(content);
+    const columns = grid.columns(content);
+    const cells = rows.flatMap((row) => columns.map((column) => this.cellShown(grid, content, row.id, column.id)));
+    const opened = this.opened?.grid === grid.id ? this.opened : null;
+    const openedCell = opened ? cells.find((cell) => cell.row === opened.row && cell.column === opened.column) : undefined;
+    const version = opened ? this.versions.get(cellKey(grid.id, opened.row, opened.column)) ?? 0 : 0;
+    return {
+      rows,
+      columns,
+      cells,
+      opened: opened && openedCell ? { cell: openedCell, steps: opened.steps.map((url) => `${url}?v=${version}`) } : null,
+      problem: this.readProblems.get(grid.id) ?? null,
+    };
+  }
+
+  private cellShown(grid: FactoryGrid, content: ContentSnapshot, row: string, column: string): CellShown {
+    const wanted = grid.cellFrom(content, row, column);
+    const made = this.madeFrom.get(grid.id)?.[row]?.[column];
+    const key = cellKey(grid.id, row, column);
+    return {
+      row,
+      column,
+      state: cellState(wanted, made),
+      cannot: "cannot" in wanted ? wanted.cannot : null,
+      picture: made === undefined ? null : `${this.cells.previewUrl(grid.id, row, column)}?v=${this.versions.get(key) ?? 0}`,
+      making: this.makingNow(key),
+      waiting: this.waiting.has(key),
+    };
+  }
+
+  private actions(grid: FactoryGrid): GridActions {
+    return {
+      make: (row, column) => void this.make(grid, row, column),
+      makeMany: (cells) => void this.makeMany(grid, cells),
+      open: (row, column) => void this.open(grid, row, column),
+      close: () => this.close(),
+    };
+  }
+}
+
+function cellKey(gridId: string, row: string, column: string): string {
+  return `${gridId}/${row}/${column}`;
+}

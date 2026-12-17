@@ -311,3 +311,22 @@ test("a new art theme gets its prompt, palette and style words, is saved, and a 
   await expect(unsaved(page)).toHaveText("All saved");
   expect(await warband("landsknechts")).toMatchObject({ artTheme: "woodcut" });
 });
+
+test("a factory's grid shows what each row has and lacks, makes a cell, and shows the pictures of its steps", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "UI kits", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "UI kits", level: 2 })).toBeVisible();
+  const button = page.locator('[data-cell="ligne-claire/button"]');
+  await expect(button).toHaveAttribute("data-state", "missing");
+  await expect(page.locator("[data-cell][data-state='missing']")).toHaveCount(4);
+  await page.getByRole("button", { name: "Generate Ligne claire (trial) Button", exact: true }).click();
+  await expect(button).toHaveAttribute("data-state", "ready", DRAWN);
+  await expect(button.locator("img")).toBeVisible();
+  await expect(page.locator("[data-cell][data-state='missing']")).toHaveCount(3);
+  await page.getByRole("button", { name: "Open Ligne claire (trial) Button", exact: true }).click();
+  const details = page.getByTestId("cell-details");
+  await expect(details.locator("figcaption").first()).toHaveText("Result");
+  await expect(details.locator("figcaption").nth(1)).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("grid-page.png", TEXT_PAGE);
+});
