@@ -42,6 +42,7 @@
         "rightHand": "sword",
         "leftHand": null,
         "back": "great-sack",
+        "garment": "kirtle",
         "clothes": {
           "shirt": "#8a3a2a",
           "trousers": "#4a3b30",
@@ -75,6 +76,7 @@
         "rightHand": "frying-pan",
         "leftHand": null,
         "back": null,
+        "garment": "kirtle",
         "clothes": {
           "shirt": "#c9b48a",
           "trousers": "#3e342a",
@@ -109,6 +111,7 @@
         "rightHand": "knife",
         "leftHand": null,
         "back": "great-sack",
+        "garment": "kirtle",
         "clothes": {
           "shirt": "#a7643a",
           "trousers": "#3e342a",
@@ -146,6 +149,7 @@
         "rightHand": "ladle",
         "leftHand": null,
         "back": null,
+        "garment": "kirtle",
         "clothes": {
           "shirt": "#6f6a5a",
           "trousers": "#2f2a24",
@@ -179,6 +183,7 @@
         "rightHand": "handbell",
         "leftHand": null,
         "back": null,
+        "garment": "kirtle",
         "clothes": {
           "shirt": "#9c8f6a",
           "trousers": "#3e342a",
@@ -212,6 +217,7 @@
         "rightHand": "mallet",
         "leftHand": null,
         "back": null,
+        "garment": "kirtle",
         "clothes": {
           "shirt": "#7d5c3c",
           "trousers": "#3d3a2e",

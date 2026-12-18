@@ -33,6 +33,7 @@ export const LOOK: GroupField = {
     { kind: "color", key: "skin", label: "Skin" },
     { kind: "ref", key: "head", label: "Head", collection: "parts", where: { key: "place", value: "head" }, none: "Own head", extra: [{ id: NO_HEAD, label: "No head" }] },
     ...SLOTS.map((slot): Field => ({ kind: "ref", key: slot.key, label: slot.label, collection: "parts", where: { key: "place", value: slot.place }, none: slot.none })),
+    { kind: "ref", key: "garment", label: "Garment", collection: "garments", none: "None" },
     { kind: "group", key: "clothes", label: "Clothes", fields: CLOTHES.map((layer): Field => ({ kind: "color", key: layer.id, label: layer.label, optional: true })) },
   ],
 };
@@ -46,6 +47,7 @@ export const BLANK_LOOK: JsonObject = {
   rightHand: null,
   leftHand: null,
   back: null,
+  garment: null,
   clothes: { shirt: "#d8cdb4", trousers: "#5a4a3a", skirt: null, breastplate: null, boots: "#3a2a1e" },
 };
 
@@ -98,6 +100,8 @@ export function lookProblems(look: Json | undefined, owner: string, content: Con
   const problems: string[] = [];
   const body = textOf(look["body"]);
   if (body && !(content.get("bodies") ?? []).some((record) => record["id"] === body)) problems.push(`${owner}'s body "${body}" doesn't exist`);
+  const garment = look["garment"];
+  if (typeof garment === "string" && !(content.get("garments") ?? []).some((record) => record["id"] === garment)) problems.push(`${owner}'s garment "${garment}" doesn't exist`);
   const parts = content.get("parts") ?? [];
   const slots = [{ key: "head", label: "Head", place: "head" }, ...SLOTS];
   for (const slot of slots) {

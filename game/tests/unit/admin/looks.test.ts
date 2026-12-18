@@ -114,18 +114,21 @@ describe("the check of a look", () => {
   const content = new Map<string, JsonObject[]>([
     ["bodies", [{ id: "man" }]],
     ["parts", [{ id: "knife", place: "hand" }, { id: "beret", place: "hat" }, { id: "fish", place: "head" }]],
+    ["garments", [{ id: "kirtle" }]],
   ]);
 
   it("accepts a look whose body and parts exist and go where they are put", () => {
     expect(lookProblems(look({ head: "fish", hat: "beret", rightHand: "knife" }), "Hag", content)).toEqual([]);
     expect(lookProblems(look({ head: NO_HEAD, body: "" }), "Hag", content)).toEqual([]);
+    expect(lookProblems(look({ garment: "kirtle" }), "Hag", content)).toEqual([]);
   });
 
-  it("finds a body or a part that doesn't exist, and a part where it doesn't go", () => {
+  it("finds a body, a part or a garment that doesn't exist, and a part where it doesn't go", () => {
     expect(lookProblems(look({ body: "giant" }), "Hag", content)).toHaveLength(1);
     expect(lookProblems(look({ leftHand: "pike" }), "Hag", content)).toHaveLength(1);
     expect(lookProblems(look({ hat: "knife", rightHand: "beret" }), "Hag", content)).toHaveLength(2);
     expect(lookProblems(undefined, "Hag", content)).toHaveLength(1);
+    expect(lookProblems(look({ garment: "toga" }), "Hag", content)).toHaveLength(1);
   });
 });
 

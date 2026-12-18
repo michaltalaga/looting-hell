@@ -5,6 +5,7 @@ import type { JsonObject } from "../editor/json.ts";
 import type { Collection, Comparison, ContentCheck, ContentSnapshot, EditorContent, Field, RecordPanel, RecordSchema } from "../editor/schema.ts";
 import { ART_THEMES, ART_THEMES_CHECK, ART_THEMES_COLLECTION } from "./art/artThemes.ts";
 import { BODIES } from "./looks/bodies.ts";
+import { GARMENTS } from "./looks/garments.ts";
 import { BLANK_LOOK, LOOK, lookProblems } from "./looks/look.ts";
 import { PARTS } from "./looks/parts.ts";
 import { PROPS } from "./terrain/props.ts";
@@ -124,7 +125,7 @@ const LOOKS_CHECK: ContentCheck = {
 export function lootingHellContent(stats: readonly StatDefinition[], themeCheck: ContentCheck, panels: readonly RecordPanel[] = []): EditorContent {
   return {
     title: "Looting Hell · content",
-    collections: [warbands(stats), EQUIPMENT, ABILITY_TEXTS, ART_THEMES_COLLECTION, BODIES, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
+    collections: [warbands(stats), EQUIPMENT, ABILITY_TEXTS, ART_THEMES_COLLECTION, BODIES, GARMENTS, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
     comparisons: [fighterTypesSideBySide(stats)],
     grids: [FIGHTER_GRID_OF, UI_KIT_GRID_OF],
     check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...TERRAINS_CHECK.problems(content), ...ART_THEMES_CHECK.problems(content)] },

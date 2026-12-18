@@ -375,6 +375,19 @@ test("a UI component's page shows only its name and its sketch without any warba
   await expect(page).toHaveScreenshot("ui-component-page.png", TEXT_PAGE);
 });
 
+test("a garment's page shows what it is, with its sewing pattern's numbers folded under Advanced", async ({ page }) => {
+  await page.goto("/#record/garments/kirtle");
+  await expect(page.getByRole("heading", { name: "Kirtle", level: 2 })).toBeVisible();
+  await expect(page.getByLabel("Name of the new garment")).toHaveCount(0);
+  await expect(page.getByLabel("What it is")).toHaveValue(/kirtle/);
+  const advanced = page.getByTestId("advanced");
+  await expect(advanced.getByLabel(/^Hem width/)).toBeHidden();
+  await advanced.locator("summary").click();
+  await expect(advanced.getByLabel(/^Hem width/)).toHaveValue("1.7");
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("garment-page.png", TEXT_PAGE);
+});
+
 test("the fighters' grid makes a fighter type of a warband from its art theme, showing each step, and can't yet for a warband with no theme", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Fighters", exact: true }).click();

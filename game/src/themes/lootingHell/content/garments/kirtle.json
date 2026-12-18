@@ -1,0 +1,18 @@
+{
+  "id": "kirtle",
+  "name": "Kirtle",
+  "description": "A plain woollen kirtle of the 1500s, to the ankle: fitted over the bust, loose at the waist, the skirt widening a little to the hem; a wide round neckline and sleeves to the elbow.",
+  "pattern": {
+    "easeBust": 12,
+    "easeWaist": 18,
+    "easeHip": 14,
+    "flare": 1.7,
+    "hemAboveFloor": 9,
+    "neckWidth": 3.5,
+    "neckFrontDepth": 11,
+    "neckBackDepth": 3,
+    "armholeScoop": 3,
+    "sleeveLength": 100,
+    "sleeveEase": 35
+  }
+}
