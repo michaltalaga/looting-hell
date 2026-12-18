@@ -11,7 +11,7 @@ import type { Place, PlaceKeeper } from "../../../admin/editor/view/editorApp.ts
 import { Workspace } from "../../../admin/editor/workspace.ts";
 import { BANDS_CONTENT, MemoryStore, bandsData } from "./support.ts";
 
-/** A tour grid: each band plays each instrument, except the harp, which nobody takes on tour. */
+/** A tour grid: each band plays each instrument, except the harp, which nobody takes on tour and The Quiet don't play at all. */
 const TOURS: FactoryGrid = {
   id: "tours",
   label: "Tours",
@@ -20,7 +20,7 @@ const TOURS: FactoryGrid = {
   rows: (content) => (content.get("bands") ?? []).map((band) => ({ id: idOf(band), label: textOf(band["name"], idOf(band)) })),
   columns: (content) => (content.get("instruments") ?? []).map((instrument) => ({ id: idOf(instrument), label: textOf(instrument["name"], idOf(instrument)) })),
   cellFrom: (content, row, column) => {
-    if (column === "harp") return { cannot: "Nobody takes a harp on tour" };
+    if (column === "harp") return row === "quiet" ? null : { cannot: "Nobody takes a harp on tour" };
     const band = content.get("bands")?.find((candidate) => idOf(candidate) === row);
     return { from: { band: band?.["name"] ?? null, instrument: column } };
   },
@@ -145,6 +145,13 @@ describe("grid pages", () => {
     workspace.edit("bands", "loud", ["name"], "The Louder");
     expect(stateOf("loud/drum")).toBe("outdated");
     expect(stateOf("quiet/drum")).toBe("missing");
+  });
+
+  it("leave a gap where a row has nothing in a column, and nothing to make there", async () => {
+    await open(tours);
+    expect(root.querySelector('[data-cell="quiet/harp"]')).toBeNull();
+    expect(root.querySelectorAll("td.grid-none")).toHaveLength(1);
+    expect(stateOf("loud/harp")).toBe("cannot");
   });
 
   it("make every missing or out of date cell one after another, and never one that can't be made", async () => {

@@ -30,8 +30,11 @@ export interface FactoryGrid {
   readonly columnLabel: string;
   rows(content: ContentSnapshot): readonly GridItem[];
   columns(content: ContentSnapshot): readonly GridItem[];
-  /** What a cell is made from, or why it can't be made yet (such as a warband with no concept art). */
-  cellFrom(content: ContentSnapshot, rowId: string, columnId: string): { readonly from: Json } | { readonly cannot: string };
+  /**
+   * What a cell is made from, or why it can't be made yet (such as a warband with no art theme), or null
+   * where the grid has no cell at all (such as a fighter type the warband doesn't have).
+   */
+  cellFrom(content: ContentSnapshot, rowId: string, columnId: string): { readonly from: Json } | { readonly cannot: string } | null;
 }
 
 /** What each cell was made from, by row id, then column id, as the local server remembers it. */

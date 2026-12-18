@@ -97,7 +97,7 @@ export class GridBoard {
   async make(grid: FactoryGrid, row: string, column: string): Promise<void> {
     const wanted = grid.cellFrom(this.host.content(), row, column);
     const key = cellKey(grid.id, row, column);
-    if ("cannot" in wanted || this.makingNow(key)?.busy) return;
+    if (!wanted || "cannot" in wanted || this.makingNow(key)?.busy) return;
     this.making.set(key, { busy: true, line: "Starting…" });
     this.draw();
     const result = await this.cells.make(grid.id, row, column, wanted.from, (line) => {
@@ -167,7 +167,7 @@ export class GridBoard {
     const content = this.host.content();
     const rows = grid.rows(content);
     const columns = grid.columns(content);
-    const cells = rows.flatMap((row) => columns.map((column) => this.cellShown(grid, content, row.id, column.id)));
+    const cells = rows.flatMap((row) => columns.flatMap((column) => this.cellShown(grid, content, row.id, column.id) ?? []));
     const opened = this.opened?.grid === grid.id ? this.opened : null;
     const openedCell = opened ? cells.find((cell) => cell.row === opened.row && cell.column === opened.column) : undefined;
     const version = opened ? this.versions.get(cellKey(grid.id, opened.row, opened.column)) ?? 0 : 0;
@@ -180,8 +180,10 @@ export class GridBoard {
     };
   }
 
-  private cellShown(grid: FactoryGrid, content: ContentSnapshot, row: string, column: string): CellShown {
+  /** A cell as shown, or null where the grid has none. */
+  private cellShown(grid: FactoryGrid, content: ContentSnapshot, row: string, column: string): CellShown | null {
     const wanted = grid.cellFrom(content, row, column);
+    if (!wanted) return null;
     const made = this.madeFrom.get(grid.id)?.[row]?.[column];
     const key = cellKey(grid.id, row, column);
     return {

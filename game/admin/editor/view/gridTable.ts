@@ -16,7 +16,7 @@ export interface CellShown {
   readonly waiting: boolean;
 }
 
-/** Everything the grid page shows: rows, columns, every cell row by row, and the cell opened to see its steps. */
+/** Everything the grid page shows: rows, columns, every cell row by row (where the grid has one), and the cell opened to see its steps. */
 export interface GridShown {
   readonly rows: readonly GridItem[];
   readonly columns: readonly GridItem[];
@@ -79,7 +79,7 @@ function gridTable(grid: FactoryGrid, shown: GridShown, act: GridActions): HTMLE
       h("th", { attrs: { scope: "row" } }, h("span", { className: "grid-head" }, row.label), bulkButton("Generate", cellsToMake(shown.cells.filter((cell) => cell.row === row.id)), act, `Generate row ${row.label}`)),
       ...shown.columns.map((column) => {
         const cell = cellAt(row.id, column.id);
-        return cell ? cellBox(cell, `${row.label} ${column.label}`, shown.opened?.cell, act) : h("td", {});
+        return cell ? cellBox(cell, `${row.label} ${column.label}`, shown.opened?.cell, act) : h("td", { className: "grid-none" });
       }),
     )
   );

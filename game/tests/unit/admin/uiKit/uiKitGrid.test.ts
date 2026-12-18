@@ -61,7 +61,7 @@ describe("the UI kit maker", () => {
     expect(maker.preview).toBe("normal.webp");
     const wanted = UI_KIT_GRID_OF.cellFrom(content(), "ligne-claire", "button");
     const places = { folder: join(root, "cell"), steps: join(root, "steps") };
-    await maker.make({ row: "ligne-claire", column: "button", from: "from" in wanted ? wanted.from : null }, places, () => undefined);
+    await maker.make({ row: "ligne-claire", column: "button", from: wanted && "from" in wanted ? wanted.from : null }, places, () => undefined);
     expect(files[0]?.[1]).toBe(join(root, "sources", THEME.conceptArt));
     expect(JSON.parse(await readFile(join(places.folder, "piece.json"), "utf8"))).toMatchObject({ scaling: "nine-slice", looks: ["normal", "hover"] });
   });
