@@ -5,7 +5,9 @@ import type { SkirmishIntent } from "../../application/battle/skirmishIntent";
 import type { ChoiceModel, FighterCardModel, RecruitCardModel, SideModel, SkirmishViewModel } from "../../application/battle/skirmishModel";
 import type { SkirmishView } from "../../application/battle/skirmishView";
 import { el } from "../dom/elements";
-import type { ArtStyle } from "./babylon/artStyle";
+import type { ArtStyle } from "../../domain/model/artStyle";
+import { AS_MADE } from "../../domain/model/artStyle";
+import { dressedIn, outfitIn } from "./artStyles";
 import { BattleStage } from "./babylon/battleStage";
 import type { EngineFactory, StageLooks } from "./babylon/battleStage";
 import type { ReadModel } from "./babylon/modelLibrary";
@@ -69,6 +71,7 @@ export class SkirmishScreen implements SkirmishView {
   timeScale = 1;
   private readonly modelUrl: ModelUrl;
   private readonly figures = new Map<string, FighterFigure | null>();
+  private style: ArtStyle = AS_MADE;
   private readonly frameRate: HTMLElement;
   private readonly lookSlot: HTMLElement;
   private readonly meter = new FrameRateMeter();
@@ -158,6 +161,9 @@ export class SkirmishScreen implements SkirmishView {
   }
 
   private useStyle(style: ArtStyle): void {
+    this.style = style;
+    // Fighters are dressed in the style's colours: each is worked out again when next drawn.
+    this.figures.clear();
     this.stage.useStyle(style);
     this.element.setAttribute("data-look", style.id);
   }
@@ -174,10 +180,12 @@ export class SkirmishScreen implements SkirmishView {
 
   private figureOf(fighter: BattleFighter): FighterFigure | null {
     const skirmish = this.skirmish as Skirmish;
-    const key = `${skirmish.state.sides.find((side) => side.id === fighter.sideId)?.warbandTypeId}/${fighter.recruitId}`;
+    const warband = skirmish.state.sides.find((side) => side.id === fighter.sideId)?.warbandTypeId ?? "";
+    const key = `${warband}/${fighter.recruitId}`;
     if (!this.figures.has(key)) {
       const look = skirmish.lookOf(fighter);
-      this.figures.set(key, look ? figureOf(look, this.modelUrl, (partId) => skirmish.parts.find((part) => part.id === partId)?.fit ?? null) : null);
+      const dressed = look ? dressedIn(look, outfitIn(this.style, warband, fighter.recruitId)) : null;
+      this.figures.set(key, dressed ? figureOf(dressed, this.modelUrl, (partId) => skirmish.parts.find((part) => part.id === partId)?.fit ?? null) : null);
     }
     return this.figures.get(key) ?? null;
   }

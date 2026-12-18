@@ -1,0 +1,39 @@
+{
+  "id": "painted-game",
+  "name": "Hand-painted game",
+  "picture": "textures/styles/painted-game/picture.jpg",
+  "textures": {
+    "skin": "textures/styles/painted-game/skin.jpg",
+    "linen": "textures/styles/painted-game/linen.jpg",
+    "wool": "textures/styles/painted-game/wool.jpg",
+    "leather": "textures/styles/painted-game/leather.jpg",
+    "iron": "textures/styles/painted-game/iron.jpg",
+    "plaster": "textures/styles/painted-game/plaster.jpg",
+    "stone": "textures/styles/painted-game/stone.jpg",
+    "wood": "textures/styles/painted-game/wood.jpg",
+    "roof": "textures/styles/painted-game/roof.jpg",
+    "cobble": "textures/styles/painted-game/cobble.jpg",
+    "earth": "textures/styles/painted-game/earth.jpg"
+  },
+  "shading": {
+    "lightSteps": 0,
+    "outline": 0
+  },
+  "light": {
+    "filmic": false,
+    "exposure": 1.0,
+    "contrast": 1.1,
+    "saturation": 20,
+    "sky": {
+      "colour": "#ffe6c8",
+      "least": 1.0
+    },
+    "ground": "#6a3a24",
+    "sun": {
+      "colour": "#fff0d8",
+      "least": 2.2
+    },
+    "fog": 0.4
+  },
+  "outfits": []
+}

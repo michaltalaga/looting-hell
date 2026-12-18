@@ -1,8 +1,10 @@
 import { Color3, PBRMaterial, Texture, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, BaseTexture, Material, Scene } from "@babylonjs/core";
-import type { ArtStyle, StageStyling } from "./artStyle";
-import { AS_MADE } from "./artStyle";
+import type { ArtStyle } from "../../../domain/model/artStyle";
+import { AS_MADE } from "../../../domain/model/artStyle";
+import type { StageRig, StageStyling } from "./artStyle";
 import { LightStepsPlugin } from "./lightSteps";
+import { StyleLighting } from "./styleLighting";
 
 /** The outline's colour: ink, not quite black. */
 const INK = Color3.FromHexString("#120c08");
@@ -13,26 +15,39 @@ interface AsMade {
   readonly bump: BaseTexture | null;
 }
 
+/** The texture each surface wears, by the surface a material is named for: several surfaces may share one texture. */
+export type SurfaceTextures = Readonly<Record<string, string>>;
+
 /**
  * Styles the stage by the names of its materials: a material named for a surface (`baked skin`, `textured plaster`;
  * the last word counts) wears the style's texture for it, mapped as its own texture was, without its bumps. Every
- * PBR material's light falls in the style's steps, and whatever stands on the board gets the style's outline.
+ * PBR material's light falls in the style's steps, whatever stands on the board gets the style's outline, and the
+ * board is lit and the picture graded the style's way.
  */
 export class StageStyler implements StageStyling {
   private readonly scene: Scene;
+  private readonly wornBy: SurfaceTextures;
+  private readonly lighting: StyleLighting;
   private readonly asMade = new Map<PBRMaterial, AsMade>();
   private readonly textures = new Map<string, Texture>();
   private style: ArtStyle = AS_MADE;
   private standing: readonly AbstractMesh[] = [];
 
-  constructor(scene: Scene) {
-    this.scene = scene;
+  constructor(rig: StageRig, wornBy: SurfaceTextures) {
+    this.scene = rig.scene;
+    this.wornBy = wornBy;
+    this.lighting = new StyleLighting(rig);
   }
 
   use(style: ArtStyle): void {
     this.style = style;
     for (const material of this.asMade.keys()) this.dress(material);
     this.outline(this.standing);
+    this.lighting.use(style.light);
+  }
+
+  relight(): void {
+    this.lighting.boardLit();
   }
 
   refresh(standing: readonly AbstractMesh[]): void {
@@ -54,15 +69,16 @@ export class StageStyler implements StageStyling {
 
   private dress(material: PBRMaterial): void {
     const made = this.asMade.get(material) as AsMade;
-    const file = this.style.textures[surfaceOf(material.name)];
+    const texture = this.wornBy[surfaceOf(material.name)];
+    const file = texture ? this.style.textures[texture] : undefined;
     const own = made.albedo instanceof Texture ? made.albedo : null;
     material.albedoTexture = file && own ? this.texture(file, own) : made.albedo;
     material.bumpTexture = file && own ? null : made.bump;
-    LightStepsPlugin.setSteps(material, this.style.lightSteps);
+    LightStepsPlugin.setSteps(material, this.style.shading.lightSteps);
   }
 
   private outline(standing: readonly AbstractMesh[]): void {
-    const width = this.style.outline;
+    const width = this.style.shading.outline;
     for (const mesh of standing) {
       mesh.renderOutline = width > 0;
       if (width <= 0) continue;

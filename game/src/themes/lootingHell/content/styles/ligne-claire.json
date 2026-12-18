@@ -1,0 +1,39 @@
+{
+  "id": "ligne-claire",
+  "name": "Ligne claire",
+  "picture": "textures/styles/ligne-claire/picture.jpg",
+  "textures": {
+    "skin": "textures/styles/ligne-claire/skin.jpg",
+    "linen": "textures/styles/ligne-claire/linen.jpg",
+    "wool": "textures/styles/ligne-claire/wool.jpg",
+    "leather": "textures/styles/ligne-claire/leather.jpg",
+    "iron": "textures/styles/ligne-claire/iron.jpg",
+    "plaster": "textures/styles/ligne-claire/plaster.jpg",
+    "stone": "textures/styles/ligne-claire/stone.jpg",
+    "wood": "textures/styles/ligne-claire/wood.jpg",
+    "roof": "textures/styles/ligne-claire/roof.jpg",
+    "cobble": "textures/styles/ligne-claire/cobble.jpg",
+    "earth": "textures/styles/ligne-claire/earth.jpg"
+  },
+  "shading": {
+    "lightSteps": 2,
+    "outline": 0.012
+  },
+  "light": {
+    "filmic": false,
+    "exposure": 1.0,
+    "contrast": 1.0,
+    "saturation": 25,
+    "sky": {
+      "colour": "#ffe6c8",
+      "least": 1.3
+    },
+    "ground": "#6a3a24",
+    "sun": {
+      "colour": "#fff0d8",
+      "least": 2.0
+    },
+    "fog": 0.2
+  },
+  "outfits": []
+}

@@ -1,6 +1,7 @@
 import type { Theme } from "../../domain/model/theme";
 import { BATTLEFIELD } from "./battlefield";
 import { PARTS } from "./parts";
+import { ART_STYLES } from "./styles";
 import { HELLMOUTH_CAMP } from "./home";
 import { LANDSKNECHTS } from "./landsknechts";
 import { MAD_MEGS_MOB } from "./madMegsMob";
@@ -36,4 +37,5 @@ export const LOOTING_HELL: Theme = {
   rivals: ["the Malebranche", "the hypocrites' procession", "a landsknecht company", "the mendicant friars"],
   battlefield: BATTLEFIELD,
   parts: PARTS,
+  artStyles: ART_STYLES,
 };

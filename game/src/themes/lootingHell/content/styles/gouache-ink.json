@@ -1,0 +1,39 @@
+{
+  "id": "gouache-ink",
+  "name": "Gouache and ink",
+  "picture": "textures/styles/gouache-ink/picture.jpg",
+  "textures": {
+    "skin": "textures/styles/gouache-ink/skin.jpg",
+    "linen": "textures/styles/gouache-ink/linen.jpg",
+    "wool": "textures/styles/gouache-ink/wool.jpg",
+    "leather": "textures/styles/gouache-ink/leather.jpg",
+    "iron": "textures/styles/gouache-ink/iron.jpg",
+    "plaster": "textures/styles/gouache-ink/plaster.jpg",
+    "stone": "textures/styles/gouache-ink/stone.jpg",
+    "wood": "textures/styles/gouache-ink/wood.jpg",
+    "roof": "textures/styles/gouache-ink/roof.jpg",
+    "cobble": "textures/styles/gouache-ink/cobble.jpg",
+    "earth": "textures/styles/gouache-ink/earth.jpg"
+  },
+  "shading": {
+    "lightSteps": 3,
+    "outline": 0.015
+  },
+  "light": {
+    "filmic": false,
+    "exposure": 1.0,
+    "contrast": 1.05,
+    "saturation": 0,
+    "sky": {
+      "colour": "#ffe6c8",
+      "least": 1.0
+    },
+    "ground": "#6a3a24",
+    "sun": {
+      "colour": "#fff0d8",
+      "least": 2.2
+    },
+    "fog": 0.4
+  },
+  "outfits": []
+}

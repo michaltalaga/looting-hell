@@ -7,7 +7,9 @@ import { composeSkirmish } from "./composition/composeSkirmish";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
 import { KeyValueSettingStore } from "./infrastructure/storage/keyValueSettingStore";
-import { ART_STYLES, startingStyle } from "./presentation/battle/artStyles";
+import { AS_MADE } from "./domain/model/artStyle";
+import { SURFACE_TEXTURES, startingStyle } from "./presentation/battle/artStyles";
+import { LOOTING_HELL } from "./themes/lootingHell/lootingHellTheme";
 import type { ModelFiles } from "./presentation/battle/modelCatalogue";
 import { modelCatalogue, modelPath } from "./presentation/battle/modelCatalogue";
 import { NightAtmosphere } from "./presentation/battle/babylon/atmosphere/nightAtmosphere";
@@ -76,10 +78,12 @@ const screen = new SkirmishScreen(root, (canvas) => new Engine(canvas, true, { s
   surfaces: (scene) => new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene)),
   falls: ragdollFalls(havok, seed),
   atmosphere: (stage) => new NightAtmosphere(stage, { bloom: true }),
-  styling: (scene) => new StageStyler(scene),
+  styling: (rig) => new StageStyler(rig, SURFACE_TEXTURES),
 }, cameFrom);
 const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
-screen.offerStyles(ART_STYLES, startingStyle(ART_STYLES, new URLSearchParams(window.location.search).get("look"), settings.read(LOOK_SETTING)), (id) => settings.write(LOOK_SETTING, id));
+/** The game as made, then each style to try. */
+const styles = [AS_MADE, ...(LOOTING_HELL.artStyles ?? [])];
+screen.offerStyles(styles, startingStyle(styles, new URLSearchParams(window.location.search).get("look"), settings.read(LOOK_SETTING)), (id) => settings.write(LOOK_SETTING, id));
 const skirmish = composeSkirmish({ view: screen, random: new SeededRandom(seed), randomFor: (boardSeed) => new SeededRandom(boardSeed) });
 screen.connect(skirmish);
 skirmish.start();

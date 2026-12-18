@@ -1,4 +1,5 @@
 import type { AbilityDefinition } from "./abilities";
+import type { ArtStyle } from "./artStyle";
 import type { BattlefieldContent } from "./battlefield";
 import type { EquipmentDefinition } from "./equipment";
 import type { HomeDefinition } from "./home";
@@ -38,4 +39,6 @@ export interface Theme {
   readonly battlefield?: BattlefieldContent;
   /** The parts its fighters' looks hold, wear and carry. */
   readonly parts?: readonly PartDefinition[];
+  /** Ways of drawing the game, each taken from a picture, to try until one is chosen. */
+  readonly artStyles?: readonly ArtStyle[];
 }

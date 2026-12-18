@@ -17,7 +17,8 @@ import { applyMood } from "./mood";
 import type { FallShow, FallShowFactory } from "./fallShow";
 import type { SurfaceLookFactory } from "./surfaceLook";
 import type { AtmosphereFactory, BoardAtmosphere } from "./atmosphere/boardAtmosphere";
-import type { ArtStyle, StageStyling, StageStylingFactory } from "./artStyle";
+import type { ArtStyle } from "../../../domain/model/artStyle";
+import type { StageStyling, StageStylingFactory } from "./artStyle";
 import { UNSTYLED } from "./artStyle";
 
 const SHADOW_MAP_SIZE = 2048;
@@ -118,7 +119,7 @@ export class BattleStage {
     this.markers = new Markers(this.scene);
     this.falls = looks.falls(this.scene, this.crowd);
     this.atmosphere = looks.atmosphere({ scene: this.scene, camera: this.camera, moon: this.moon });
-    this.styling = (looks.styling ?? UNSTYLED)(this.scene);
+    this.styling = (looks.styling ?? UNSTYLED)({ scene: this.scene, sky: this.sky, sun: this.moon });
   }
 
   /** Resolves once the board last asked for is drawn. */
@@ -181,6 +182,7 @@ export class BattleStage {
   setMood(mood: Mood): void {
     this.shownMood = mood;
     applyMood(this.scene, this.sky, this.moon, mood);
+    this.styling.relight();
   }
 
   /** The camera's field of view, top to bottom, in radians. */

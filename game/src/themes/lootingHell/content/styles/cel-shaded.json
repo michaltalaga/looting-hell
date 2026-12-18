@@ -1,0 +1,39 @@
+{
+  "id": "cel-shaded",
+  "name": "Cel-shaded",
+  "picture": "textures/styles/cel-shaded/picture.jpg",
+  "textures": {
+    "skin": "textures/styles/cel-shaded/skin.jpg",
+    "linen": "textures/styles/cel-shaded/linen.jpg",
+    "wool": "textures/styles/cel-shaded/wool.jpg",
+    "leather": "textures/styles/cel-shaded/leather.jpg",
+    "iron": "textures/styles/cel-shaded/iron.jpg",
+    "plaster": "textures/styles/cel-shaded/plaster.jpg",
+    "stone": "textures/styles/cel-shaded/stone.jpg",
+    "wood": "textures/styles/cel-shaded/wood.jpg",
+    "roof": "textures/styles/cel-shaded/roof.jpg",
+    "cobble": "textures/styles/cel-shaded/cobble.jpg",
+    "earth": "textures/styles/cel-shaded/earth.jpg"
+  },
+  "shading": {
+    "lightSteps": 2,
+    "outline": 0.02
+  },
+  "light": {
+    "filmic": false,
+    "exposure": 1.0,
+    "contrast": 1.15,
+    "saturation": 35,
+    "sky": {
+      "colour": "#ffe6c8",
+      "least": 1.1
+    },
+    "ground": "#6a3a24",
+    "sun": {
+      "colour": "#fff0d8",
+      "least": 2.4
+    },
+    "fog": 0.4
+  },
+  "outfits": []
+}
