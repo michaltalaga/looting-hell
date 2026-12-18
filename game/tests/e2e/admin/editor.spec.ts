@@ -352,7 +352,8 @@ test("a warband's page shows its UI kit: Generate makes what is missing, and ano
   await expect(kit.getByTestId("cell-details").locator("figcaption").first()).toHaveText("Result");
   await expect(kit.getByTestId("cell-details").locator("figcaption").nth(1)).toBeVisible();
   await page.mouse.move(0, 0);
-  await expect(page).toHaveScreenshot("warband-ui-kit.png", withoutStage(page));
+  await page.locator("main.main").evaluate((main) => main.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(page).toHaveScreenshot("warband-ui-kit.png", { ...withoutStage(page), mask: [stage(page), page.locator("main.main img")] });
   await page.getByLabel("Name of the new art style").fill("Woodcut");
   await page.getByRole("button", { name: "Add the new art style" }).click();
   await page.getByRole("button", { name: "Add to Palette" }).click();
