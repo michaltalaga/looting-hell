@@ -5,25 +5,30 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AiJobs, AiRequest } from "../../../../admin/ai/aiJobs.ts";
 import type { Blender } from "../../../../admin/blender/blender.ts";
 import type { Json } from "../../../../admin/editor/json.ts";
-import { colourWords, lightest, nearest, rgbOf, seedFor } from "../../../../admin/lootingHell/fighters/colours.ts";
+import { colourWords, nearest, rgbOf, seedFor } from "../../../../admin/lootingHell/fighters/colours.ts";
 import { FIGHTER_GRID, FIGHTER_GRID_OF, FIGHTER_RECIPE } from "../../../../admin/lootingHell/fighters/fighterGrid.ts";
 import { FIGHTERS_FOLDER, fighterMaker, fighterSteps } from "../../../../admin/lootingHell/fighters/fighterMaker.ts";
 import { fighterOrder, withFile } from "../../../../admin/lootingHell/fighters/fighterStep.ts";
 import type { FighterStep } from "../../../../admin/lootingHell/fighters/fighterStep.ts";
 import { keptPicture } from "../../../../admin/lootingHell/fighters/keptPicture.ts";
-import { clothPrompt, gownColour } from "../../../../admin/lootingHell/fighters/steps/clothStep.ts";
+import { GARMENTS, garmentPattern } from "../../../../admin/lootingHell/looks/garments.ts";
+import { clothColour, clothPrompt } from "../../../../admin/lootingHell/fighters/steps/clothStep.ts";
 
 const THEME = { id: "ink", name: "Ink", conceptArt: "art-themes/ink/concept.jpg", prompt: "a mob", seed: 7, palette: ["#c4180f", "#f3ce63", "#1b0809"], styleWords: ["bold ink"] };
 const STOUT = { id: "stout-woman", name: "Stout woman", gender: 0, weight: 85 };
-const MATRIARCH = { id: "leader", name: "Matriarch", look: { body: "stout-woman", clothes: { skirt: "#8a3a2a" } } };
-const MOB = { id: "mob", name: "The mob", tagline: "Women who loot.", artTheme: "ink", recruits: [MATRIARCH, { id: "hag", name: "Hag", look: { body: "nobody" } }] };
-const COMPANY = { id: "company", name: "The company", artTheme: null, recruits: [{ id: "captain", name: "Captain", look: { body: "stout-woman" } }, { id: "leader", name: "Leader", look: { body: "stout-woman" } }] };
-const content = (warbands: readonly object[] = [MOB, COMPANY], themes: readonly object[] = [THEME]) => new Map([["warbands", warbands], ["art-themes", themes], ["bodies", [STOUT]]]) as never;
+const KIRTLE = { id: "kirtle", name: "Kirtle", description: "A long woollen dress.", pattern: GARMENTS.schema.blank([], "Kirtle")["pattern"] as Record<string, number> };
+const MATRIARCH = { id: "leader", name: "Matriarch", look: { body: "stout-woman", garment: "kirtle", clothes: { skirt: "#8a3a2a" } } };
+const NAKED = { id: "naked", name: "Naked", look: { body: "stout-woman" } };
+const TORN = { id: "torn", name: "Torn", look: { body: "stout-woman", garment: "rag" } };
+const MOB = { id: "mob", name: "The mob", tagline: "Women who loot.", artTheme: "ink", recruits: [MATRIARCH, { id: "hag", name: "Hag", look: { body: "nobody", garment: "kirtle" } }, NAKED, TORN] };
+const COMPANY = { id: "company", name: "The company", artTheme: null, recruits: [{ id: "captain", name: "Captain", look: { body: "stout-woman", garment: "kirtle" } }, { id: "leader", name: "Leader", look: { body: "stout-woman", garment: "kirtle" } }] };
+const RAG = { id: "rag", name: "Rag", pattern: { ...KIRTLE.pattern, flare: 99 } };
+const content = (warbands: readonly object[] = [MOB, COMPANY], themes: readonly object[] = [THEME], garments: readonly object[] = [KIRTLE, RAG]) => new Map([["warbands", warbands], ["art-themes", themes], ["bodies", [STOUT]], ["garments", garments]]) as never;
 
 describe("the fighters' grid", () => {
   it("has a row per warband and a column per fighter type, one column for a type two warbands share", () => {
     expect(FIGHTER_GRID_OF.rows(content()).map((row) => row.id)).toEqual(["mob", "company"]);
-    expect(FIGHTER_GRID_OF.columns(content()).map((column) => column.id)).toEqual(["leader", "hag", "captain"]);
+    expect(FIGHTER_GRID_OF.columns(content()).map((column) => column.id)).toEqual(["leader", "hag", "naked", "torn", "captain"]);
   });
 
   it("has no cell where a warband doesn't have the fighter type", () => {
@@ -33,18 +38,30 @@ describe("the fighters' grid", () => {
   it.each([
     ["a warband with no art theme", "company", "captain"],
     ["a fighter type with no body", "mob", "hag"],
+    ["a fighter type with no garment", "mob", "naked"],
+    ["a fighter type whose garment can't be cut", "mob", "torn"],
     ["a warband that isn't there", "nobody", "leader"],
   ])("can't make a fighter for %s", (_what, row, column) => {
     expect(FIGHTER_GRID_OF.cellFrom(content(), row, column)).toHaveProperty("cannot");
   });
 
-  it("makes a fighter from its theme, warband, type and body, so a change to any of them outdates it", () => {
+  it("makes a fighter from its theme, warband, type, body and garment, so a change to any of them outdates it", () => {
     const wanted = FIGHTER_GRID_OF.cellFrom(content(), "mob", "leader");
-    expect(wanted).toMatchObject({ from: { recipe: FIGHTER_RECIPE, theme: { palette: THEME.palette, seed: 7 }, fighter: { name: "Matriarch" }, body: { name: "Stout woman" } } });
+    expect(wanted).toMatchObject({ from: { recipe: FIGHTER_RECIPE, theme: { palette: THEME.palette, seed: 7 }, fighter: { name: "Matriarch" }, body: { name: "Stout woman" }, garment: { name: "Kirtle", pattern: KIRTLE.pattern } } });
     const repainted = FIGHTER_GRID_OF.cellFrom(content(undefined, [{ ...THEME, palette: ["#000000"] }]), "mob", "leader");
     expect(repainted).not.toEqual(wanted);
+    const recut = FIGHTER_GRID_OF.cellFrom(content(undefined, undefined, [{ ...KIRTLE, pattern: { ...KIRTLE.pattern, flare: 1.2 } }]), "mob", "leader");
+    expect(recut).not.toEqual(wanted);
     const renamedTheme = FIGHTER_GRID_OF.cellFrom(content(undefined, [{ ...THEME, name: "Other ink" }]), "mob", "leader");
     expect(renamedTheme).toEqual(wanted);
+  });
+});
+
+describe("a garment", () => {
+  it("gives the pipeline every number of its pattern, and refuses one missing or out of range", () => {
+    expect(Object.keys(garmentPattern(KIRTLE)).sort()).toEqual(Object.keys(KIRTLE.pattern).sort());
+    expect(() => garmentPattern(RAG)).toThrow(RangeError);
+    expect(() => garmentPattern({ id: "bare", name: "Bare" })).toThrow(RangeError);
   });
 });
 
@@ -54,10 +71,9 @@ describe("a fighter's colours and words", () => {
     return fighterOrder("mob", "leader", wanted && "from" in wanted ? wanted.from : null);
   };
 
-  it("dyes the gown in the theme's colour nearest the look's own, and trims it in the lightest", () => {
-    expect(gownColour(order())).toEqual(rgbOf("#c4180f"));
+  it("dyes the garment in the theme's colour nearest the look's own", () => {
+    expect(clothColour(order())).toEqual(rgbOf("#c4180f"));
     expect(nearest([], [0.1, 0.2, 0.3])).toEqual([0.1, 0.2, 0.3]);
-    expect(lightest(["#c4180f", "#f3ce63", "#1b0809"].map((hex) => rgbOf(hex) ?? [0, 0, 0]), [0, 0, 0])).toEqual(rgbOf("#f3ce63"));
   });
 
   it("names colours in words, telling dark from light and greys from hues", () => {
@@ -66,8 +82,8 @@ describe("a fighter's colours and words", () => {
     expect(rgbOf("not a colour")).toBeNull();
   });
 
-  it("asks for the cloth in the gown's colour and the theme's style", () => {
-    expect(clothPrompt(order())).toContain(colourWords(gownColour(order())));
+  it("asks for the cloth in the garment's colour and the theme's style", () => {
+    expect(clothPrompt(order())).toContain(colourWords(clothColour(order())));
     expect(clothPrompt(order())).toContain("bold ink");
   });
 
@@ -157,7 +173,7 @@ describe("the fighter maker", () => {
     await expect(maker.make({ row: "mob", column: "leader", from: from() }, { folder: join(root, "cell"), steps: join(root, "steps") }, () => undefined)).rejects.toThrow(Error);
   });
 
-  it("draws the cloth, and puts the fighter together in a gown of it", async () => {
+  it("draws the cloth, and puts the fighter together with its garment sewn of it", async () => {
     const drawn = join(root, "drawn.png");
     await writeFile(drawn, "picture");
     const ai = fakeAi(drawn);
@@ -174,7 +190,7 @@ describe("the fighter maker", () => {
     };
     await fighterMaker(folders, fighterSteps(folders, reading, ai)).make({ row: "mob", column: "leader", from: from() }, places, () => undefined);
     expect(blender.ran.map((run) => run.script)).toEqual(["make_fighter.py", "render_preview.py"]);
-    expect(spec).toMatchObject({ body: { name: "stout-woman" }, colour: rgbOf("#c4180f") });
+    expect(spec).toMatchObject({ body: { name: "stout-woman" }, garment: KIRTLE.pattern, colour: rgbOf("#c4180f") });
     expect(basename(String((spec as { cloth?: unknown } | null)?.cloth))).toMatch(/^cloth-/);
     expect((await readdir(places.steps)).sort()).toEqual(["1-cloth.png", "2-fighter.png"]);
     expect((await readdir(places.folder)).sort()).toEqual(["fighter.glb", "preview.png"]);

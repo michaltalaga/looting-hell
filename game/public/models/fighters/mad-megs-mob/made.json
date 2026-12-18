@@ -1,6 +1,6 @@
 {
   "leader": {
-    "recipe": 1,
+    "recipe": 2,
     "theme": {
       "styleWords": [
         "Franco-Belgian ligne claire comic",
@@ -35,6 +35,7 @@
         "rightHand": "sword",
         "leftHand": null,
         "back": "great-sack",
+        "garment": "kirtle",
         "clothes": {
           "shirt": "#8a3a2a",
           "trousers": "#4a3b30",
@@ -62,6 +63,22 @@
           "neck/measure-neck-height-decr.target.gz": 0.4,
           "arms/measure-lowerarm-length-incr.target.gz": 0.3
         }
+      }
+    },
+    "garment": {
+      "name": "Kirtle",
+      "pattern": {
+        "easeBust": 12,
+        "easeWaist": 18,
+        "easeHip": 14,
+        "flare": 1.7,
+        "hemAboveFloor": 9,
+        "neckWidth": 3.5,
+        "neckFrontDepth": 11,
+        "neckBackDepth": 3,
+        "armholeScoop": 3,
+        "sleeveLength": 100,
+        "sleeveEase": 35
       }
     }
   }

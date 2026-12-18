@@ -22,7 +22,7 @@ export interface FighterFolders {
 }
 
 /**
- * The steps that make a fighter, in order: its gown's cloth drawn, and the whole fighter put together. Improving fighters is changing one of them,
+ * The steps that make a fighter, in order: its garment's cloth drawn, and the whole fighter put together (its garment sewn to its body). Improving fighters is changing one of them,
  * or putting a new one in the list.
  */
 export function fighterSteps(folders: FighterFolders, blender: Blender, ai: AiJobs): readonly FighterStep[] {

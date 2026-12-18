@@ -10,6 +10,8 @@ export interface FighterOrder {
   readonly warband: { readonly name: string; readonly tagline: string };
   readonly fighter: { readonly name: string; readonly look: JsonObject };
   readonly body: { readonly name: string; readonly spec: Json };
+  /** What the fighter wears: its sewing pattern's numbers. */
+  readonly garment: { readonly name: string; readonly pattern: Json };
 }
 
 /** Where a fighter's files go while it is made. */
@@ -57,12 +59,13 @@ export function fileOf(work: FighterWork, name: string): string {
 
 /** The order a cell's `from` gives, or a failure saying what is missing. */
 export function fighterOrder(warbandId: string, typeId: string, from: Json): FighterOrder {
-  if (!isJsonObject(from)) throw new Error("A fighter is made from its warband's art theme, its fighter type and its body");
+  if (!isJsonObject(from)) throw new Error("A fighter is made from its warband's art theme, its fighter type, its body and its garment");
   const part = (key: string): JsonObject => (isJsonObject(from[key]) ? from[key] : {});
   const theme = part("theme");
   const warband = part("warband");
   const fighter = part("fighter");
   const body = part("body");
+  const garment = part("garment");
   return {
     warbandId,
     typeId,
@@ -70,5 +73,6 @@ export function fighterOrder(warbandId: string, typeId: string, from: Json): Fig
     warband: { name: textOf(warband["name"]), tagline: textOf(warband["tagline"]) },
     fighter: { name: textOf(fighter["name"], typeId), look: isJsonObject(fighter["look"]) ? fighter["look"] : {} },
     body: { name: textOf(body["name"]), spec: body["spec"] ?? null },
+    garment: { name: textOf(garment["name"]), pattern: garment["pattern"] ?? null },
   };
 }

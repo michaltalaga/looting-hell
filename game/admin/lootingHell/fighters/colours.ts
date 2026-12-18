@@ -55,11 +55,6 @@ export function nearest(palette: readonly Rgb[], colour: Rgb): Rgb {
   return palette.reduce<Rgb>((best, other) => (distance(other) < distance(best) ? other : best), palette[0] ?? colour);
 }
 
-/** The palette's lightest colour, for trim, or the fallback when the palette has none. */
-export function lightest(palette: readonly Rgb[], fallback: Rgb): Rgb {
-  return palette.reduce<Rgb>((best, other) => (hsl(other)[2] > hsl(best)[2] ? other : best), palette[0] ?? fallback);
-}
-
 /** A seed of the theme's own for each thing made from it, so making it again draws the same. */
 export function seedFor(seed: number, ...names: readonly string[]): number {
   let mixed = seed;
