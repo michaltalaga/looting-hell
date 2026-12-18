@@ -16,7 +16,7 @@ import { EditorApp, placeFromHash } from "./editor/view/editorApp.ts";
 import { hashPlaces } from "./editor/view/hashPlaces.ts";
 import { Workspace } from "./editor/workspace.ts";
 import { lootingHellContent } from "./lootingHell/content.ts";
-import { lootingHellPanels } from "./lootingHell/looks/panels.ts";
+import { lootingHellPanels, stageViewer } from "./lootingHell/looks/panels.ts";
 import { themeCheck } from "./lootingHell/themeCheck.ts";
 import { UI_COMPONENT_PANEL } from "./lootingHell/uiKit/componentPanel.ts";
 import "./admin.css";
@@ -29,13 +29,9 @@ const ruleset = standardRuleset();
 const http = (url: string, init?: RequestInit) => fetch(url, init);
 const jobs = new HttpJobs(JOBS_API, http);
 const madeFiles = new HttpMadeFiles(MADE_API, http, jobs);
-const panels = [
-  ...lootingHellPanels(
-    (canvas) => new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true }, true),
-    async (url) => new Uint8Array(await (await fetch(url)).arrayBuffer()),
-  ),
-  UI_COMPONENT_PANEL,
-];
+const makeEngine = (canvas: HTMLCanvasElement) => new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true }, true);
+const loadModel = async (url: string) => new Uint8Array(await (await fetch(url)).arrayBuffer());
+const panels = [...lootingHellPanels(makeEngine, loadModel), UI_COMPONENT_PANEL];
 const content = lootingHellContent(ruleset.stats, themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS)), panels);
 const workspace = new Workspace(content, new HttpContentStore(CONTENT_API, http));
 
@@ -49,6 +45,7 @@ try {
     grids: new HttpGrids(GRIDS_API, http, jobs),
     links: [{ label: "Concept art", href: "/gallery.html" }],
     sections: new BrowserOpenSections(window.localStorage),
+    viewer: stageViewer(makeEngine, loadModel),
   });
   await app.readMadeFiles();
   app.mount(root);

@@ -42,6 +42,10 @@ export class HttpGrids implements GridCells {
     return `${this.cellUrl(gridId, rowId, columnId)}/preview`;
   }
 
+  modelUrl(gridId: string, rowId: string, columnId: string): string {
+    return `${this.cellUrl(gridId, rowId, columnId)}/model`;
+  }
+
   async stepUrls(gridId: string, rowId: string, columnId: string): Promise<readonly string[]> {
     const steps = `${this.cellUrl(gridId, rowId, columnId)}/steps`;
     const response = await this.fetch(steps);

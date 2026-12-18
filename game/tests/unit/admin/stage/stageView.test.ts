@@ -55,6 +55,13 @@ describe("the stage on the page", () => {
     await showing;
   });
 
+  it("brings its camera back to the front at a click", async () => {
+    await opened().show([{ model: "/figure.glb", label: "Hag" }]);
+    q<HTMLButtonElement>(".stage-reset").click();
+    expect(q(".stage").getAttribute("data-state")).toBe("shown");
+    expect(q<HTMLCanvasElement>("canvas").title).not.toBe("");
+  });
+
   it("takes itself off the page when it is done", () => {
     opened().dispose();
     view = null;

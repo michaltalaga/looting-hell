@@ -10,13 +10,16 @@ import { UI_KITS_FOLDER } from "../../../admin/lootingHell/uiKit/uiKitMaker.ts";
 export const ADMIN_PORT = 5176;
 export const ADMIN_URL = `http://127.0.0.1:${ADMIN_PORT}`;
 export const ADMIN_CONTENT_ROOT = join(tmpdir(), "looting-hell-admin-e2e");
-/** Where the test editor keeps the files models are made from, and the drafts of pictures: empty at the start of each run. */
+/** Where the test editor keeps the files models are made from, and the drafts of pictures: only the files the content names, at the start of each run. */
 export const ADMIN_SOURCES_ROOT = join(ADMIN_CONTENT_ROOT, "sources");
 export const ADMIN_DRAFTS_ROOT = join(ADMIN_CONTENT_ROOT, "drafts");
 /** Where the grids' step pictures go, kept out of the user's cache. */
 export const ADMIN_GRID_STEPS_ROOT = join(ADMIN_CONTENT_ROOT, "grid-steps");
 
 const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const PIPELINE_SOURCES = join(GAME, "..", "pipeline", "sources");
+/** The source folders whose files the content's records name, such as each art style's concept art, so pages that show them find them. */
+const NAMED_SOURCES = ["art-themes"];
 
 /** A few pictures of the concept art, with a catalogue of their own, which the test editor's gallery shows. */
 export const ADMIN_CONCEPT_ART = join(GAME, "tests", "e2e", "admin", "concept-art");
@@ -26,9 +29,10 @@ export const FAKE_BLENDER = "node tests/e2e/admin/fakeBlender.ts";
 /** tAIverns' stand-in, which the test editor runs for an AI job. */
 export const FAKE_AI = "node tests/e2e/admin/fakeAi.ts";
 
-/** Puts a fresh copy of the game's content, and of the models and UI kits made from it, where the test editor reads them, and no source files. */
+/** Puts a fresh copy of the game's content, of the models and UI kits made from it, and of the source files it names, where the test editor reads them. */
 export async function resetContent(): Promise<void> {
   for (const folder of [ADMIN_SOURCES_ROOT, ADMIN_DRAFTS_ROOT, ADMIN_GRID_STEPS_ROOT]) await rm(folder, { recursive: true, force: true });
+  for (const folder of NAMED_SOURCES) await cp(join(PIPELINE_SOURCES, folder), join(ADMIN_SOURCES_ROOT, folder), { recursive: true });
   for (const folder of [CONTENT_FOLDER, MODELS_FOLDER, UI_KITS_FOLDER]) {
     const copy = join(ADMIN_CONTENT_ROOT, folder);
     await rm(copy, { recursive: true, force: true });

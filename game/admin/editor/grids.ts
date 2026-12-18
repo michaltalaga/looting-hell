@@ -38,6 +38,8 @@ export interface FactoryGrid {
    * whose id is the cell's column, under this title, such as each fighter type's look on its warband's page.
    */
   readonly cellsOnItems?: { readonly list: string; readonly label: string };
+  /** Whether each made cell is a 3D model besides its preview picture, shown on its record's page to be turned and looked at from every side. */
+  readonly cellModels?: boolean;
   rows(content: ContentSnapshot): readonly GridItem[];
   columns(content: ContentSnapshot): readonly GridItem[];
   /**
@@ -67,6 +69,8 @@ export interface GridCells {
   make(gridId: string, rowId: string, columnId: string, from: Json, onLine: (line: string) => void, onJob?: (jobId: string) => void): Promise<MakeResult>;
   /** Where the cell's preview picture can be read. */
   previewUrl(gridId: string, rowId: string, columnId: string): string;
+  /** Where the cell's 3D model can be read, for a grid whose cells are models. */
+  modelUrl(gridId: string, rowId: string, columnId: string): string;
   /** The pictures the tool left of its steps while it made the cell, in order: where each can be read. */
   stepUrls(gridId: string, rowId: string, columnId: string): Promise<readonly string[]>;
 }

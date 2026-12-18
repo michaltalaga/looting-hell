@@ -8,7 +8,7 @@ import { MODELS_FOLDER } from "../looks/makers.ts";
 import { FIGHTER_GRID } from "./fighterGrid.ts";
 import { fighterOrder } from "./fighterStep.ts";
 import type { FighterStep, FighterWork } from "./fighterStep.ts";
-import { assembleStep, FIGHTER_PREVIEW } from "./steps/assembleStep.ts";
+import { assembleStep, FIGHTER_MODEL, FIGHTER_PREVIEW } from "./steps/assembleStep.ts";
 import { clothStep } from "./steps/clothStep.ts";
 
 /** Where the game keeps the fighters made for each warband, inside its models: committed with the content they were made from. */
@@ -36,6 +36,7 @@ export function fighterMaker(folders: FighterFolders, steps: readonly FighterSte
     grid: FIGHTER_GRID,
     folder: join(folders.contentRoot, FIGHTERS_FOLDER),
     preview: FIGHTER_PREVIEW,
+    model: FIGHTER_MODEL,
     async make(order, places, say) {
       const scratch = await mkdtemp(join(tmpdir(), "looting-hell-fighter-"));
       try {

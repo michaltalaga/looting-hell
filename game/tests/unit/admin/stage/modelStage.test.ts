@@ -70,6 +70,18 @@ describe("the model stage", () => {
     expect(stage.camera.radius).toBeLessThan(10);
   });
 
+  it("brings the camera back to the front of what it shows, after it was turned and moved away", async () => {
+    await stage.show([{ model: "/figure.glb" }]);
+    const front = { alpha: stage.camera.alpha, beta: stage.camera.beta, radius: stage.camera.radius };
+    stage.camera.alpha += 2;
+    stage.camera.beta = 3;
+    stage.camera.radius *= 5;
+    stage.resetView();
+    expect(stage.camera.alpha).toBeCloseTo(front.alpha);
+    expect(stage.camera.beta).toBeCloseTo(front.beta);
+    expect(stage.camera.radius).toBeCloseTo(front.radius);
+  });
+
   it("offers its figures' animations as poses, and plays the one chosen", async () => {
     await stage.show([{ model: "/figure.glb" }]);
     expect(stage.poses()).toEqual(["idle", "walk"]);

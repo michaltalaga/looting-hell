@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import type { PanelView, RecordPanel } from "../../../admin/editor/schema.ts";
 import { BLANK_LOOK } from "../../../admin/lootingHell/looks/look.ts";
-import { lootingHellPanels } from "../../../admin/lootingHell/looks/panels.ts";
+import { lootingHellPanels, stageViewer } from "../../../admin/lootingHell/looks/panels.ts";
 import { tinyFigure, tinyPart } from "./stage/tinyModels.ts";
 
 /** Longer than the panel waits after an edit before it draws again. */
@@ -18,6 +18,8 @@ class FakeView implements PanelView {
   readonly recordId: string;
   records = new Map<string, JsonObject[]>();
   made = new Set<string>();
+  /** The cells grids made, as `grid/row/column`. */
+  cells = new Set<string>();
   private readonly listeners = new Set<() => void>();
 
   constructor(collection: string, recordId: string) {
@@ -31,6 +33,11 @@ class FakeView implements PanelView {
 
   madeFileUrl(collection: string, recordId: string): string | null {
     return this.made.has(`${collection}/${recordId}`) ? `/${collection}/${recordId}.glb` : null;
+  }
+
+  cellModelUrl(gridId: string, rowId: string, columnId: string): string | null {
+    const cell = `${gridId}/${rowId}/${columnId}`;
+    return this.cells.has(cell) ? `/bodies/${cell}.glb` : null;
   }
 
   onChange(listener: () => void): () => void {
@@ -87,6 +94,22 @@ describe("the warband's lineup", () => {
     expect(notes()).toHaveLength(2);
   });
 
+  it("stands the fighter made for a fighter type, where one is, instead of its look", async () => {
+    const view = new FakeView("warbands", "mob");
+    view.records.set("warbands", [{ id: "mob", recruits: [recruit("Hag", { body: "crone" }), recruit("Brute", { body: "" })] }]);
+    view.made = new Set(["bodies/crone"]);
+    view.cells = new Set(["fighters/mob/brute"]);
+    mounted(view);
+    await shown();
+    expect(stage().getAttribute("data-figures")).toBe("2");
+    expect(reads).toEqual(["/bodies/crone.glb", "/bodies/fighters/mob/brute.glb"]);
+    expect(notes()).toEqual([]);
+  });
+
+  it("is shown in a section of its own on the warband's page", () => {
+    expect(lootingHellPanels(() => new NullEngine(), load).find((panel) => panel.collection === "warbands")?.section).toBeTruthy();
+  });
+
   it("draws again after an edit, once the typing stops, and only when what it shows changed", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const view = new FakeView("warbands", "mob");
@@ -116,6 +139,23 @@ describe("the warband's lineup", () => {
     stop!();
     stop = null;
     expect(view.listening).toBe(0);
+    expect(host.children).toHaveLength(0);
+  });
+});
+
+describe("the big 3D view of a made model", () => {
+  it("shows the model asked for, reads it only once however often it is asked, and shows nothing when asked", async () => {
+    host = document.createElement("div");
+    document.body.append(host);
+    const view = stageViewer(() => new NullEngine(), load)(host);
+    view.show({ url: "/bodies/fighter.glb", label: "Hag" });
+    view.show({ url: "/bodies/fighter.glb", label: "Hag" });
+    await shown();
+    expect(stage().getAttribute("data-figures")).toBe("1");
+    expect(reads).toEqual(["/bodies/fighter.glb"]);
+    view.show(null);
+    await vi.waitFor(() => expect(stage().getAttribute("data-figures")).toBe("0"));
+    view.dispose();
     expect(host.children).toHaveLength(0);
   });
 });

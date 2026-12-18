@@ -35,16 +35,28 @@ export function overviewEntry(label: string, cells: readonly CellShown[], open: 
   return h("button", { className: "overview-entry", attrs: { type: "button", "data-overview": label }, on: { click: open } }, h("span", { className: "overview-label" }, label), ...countChips(cells));
 }
 
-/** One item's cell, such as a fighter type's look: a small picture that opens its steps, its state, and Generate. */
-export function itemCell(cell: CellShown, label: string, name: string, act: GridActions, open: () => void): HTMLElement[] {
+/** What clicking a cell's picture does, and the words that say so. */
+export interface CellOpening {
+  readonly title: string;
+  readonly run: () => void;
+}
+
+/** One item's cell, such as a fighter type's look: its picture, which shows it in 3D or opens its steps, its state, and Generate. */
+export function itemCell(cell: CellShown, label: string, name: string, act: GridActions, open: CellOpening, isViewed: boolean): HTMLElement[] {
   const picture = cell.picture ? h("img", { attrs: { src: cell.picture, alt: "" } }) : h("span", { className: "cell-empty" }, "—");
   return [
-    h("button", { className: "cell-picture", attrs: { type: "button", "aria-label": `Open ${label} of ${name}`, title: "Shows the pictures of each step" }, on: { click: open } }, picture),
+    h("button", { className: `cell-picture${isViewed ? " viewed" : ""}`, attrs: { type: "button", "aria-label": `Open ${label} of ${name}`, title: open.title, "aria-pressed": String(isViewed) }, on: { click: open.run } }, picture),
     h("span", { className: "item-cell-label" }, label),
     h("span", { className: `cell-state ${cell.state}`, attrs: { "data-item-cell": `${cell.row}/${cell.column}`, "data-state": cell.state } }, STATE_WORDS[cell.state]),
     h("span", { className: "cell-line", attrs: { title: cellLine(cell) } }, cellLine(cell)),
     makeButton(cell, `Generate ${label} of ${name}`, act),
   ];
+}
+
+/** The words over a record's 3D view: the name and state of the cell it shows, or that none is made yet. */
+export function modelCaption(name: string | null, cell: CellShown | null): HTMLElement[] {
+  if (!cell || !name) return [h("span", { className: "muted" }, "Nothing made yet: generate one to see it here.")];
+  return [h("span", { className: "model-name" }, name), h("span", { className: `cell-state ${cell.state}` }, STATE_WORDS[cell.state])];
 }
 
 /** The row's tiles; their buttons' names start with the row's, where several rows share the page. */

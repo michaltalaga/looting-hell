@@ -197,6 +197,13 @@ export class ModelStage {
     return new Vector3((min.x + max.x) / 2, max.y + LABEL_RISE, (min.z + max.z) / 2);
   }
 
+  /** Turns the camera back to the front of what is shown, far enough back to see all of it, as after the user moved it about. */
+  resetView(): void {
+    this.camera.alpha = CAMERA_TURN;
+    this.camera.beta = CAMERA_TILT;
+    this.frame();
+  }
+
   /** Points the camera at everything shown, far enough back to see all of it. */
   private frame(): void {
     const roots = this.shown.flatMap((shown) => shown.entries[0]?.rootNodes ?? []);

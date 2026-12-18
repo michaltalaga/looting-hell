@@ -35,11 +35,11 @@ export const UI_KIT_GRID_OF: FactoryGrid = {
     const component = recordOf(content, UI_COMPONENTS_ID, columnId);
     if (!warband || !component) return { cannot: "No such warband or component" };
     const themeId = warband["artTheme"];
-    if (typeof themeId !== "string") return { cannot: "Pick the warband's art theme first: its kit is drawn from it." };
+    if (typeof themeId !== "string") return { cannot: "Pick the warband's art style first: its kit is drawn in it." };
     const theme = recordOf(content, ART_THEMES, themeId);
-    if (!theme) return { cannot: "The warband's art theme isn't there." };
+    if (!theme) return { cannot: "The warband's art style isn't there." };
     const palette = asArray(theme["palette"]);
-    if (palette.length < 2) return { cannot: "Give the warband's art theme a palette of two colours or more first." };
+    if (palette.length < 2) return { cannot: "Give the warband's art style a palette of two colours or more first." };
     try {
       uiComponentOf(component);
     } catch (error) {

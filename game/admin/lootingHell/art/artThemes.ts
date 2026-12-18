@@ -17,8 +17,8 @@ export const ART_THEMES = "art-themes";
  */
 export const ART_THEMES_COLLECTION: Collection = {
   id: ART_THEMES,
-  label: "Art themes",
-  itemLabel: "art theme",
+  label: "Art styles",
+  itemLabel: "art style",
   canAdd: true,
   schema: {
     titleKey: "name",
@@ -41,6 +41,6 @@ export const ART_THEMES_CHECK: ContentCheck = {
     const themes = new Set((content.get(ART_THEMES) ?? []).map(idOf));
     return (content.get("warbands") ?? [])
       .filter((warband) => typeof warband["artTheme"] === "string" && !themes.has(warband["artTheme"]))
-      .map((warband) => `${textOf(warband["name"], idOf(warband))}: there is no art theme ${textOf(warband["artTheme"])}`);
+      .map((warband) => `${textOf(warband["name"], idOf(warband))}: there is no art style ${textOf(warband["artTheme"])}`);
   },
 };

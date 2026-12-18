@@ -6,6 +6,7 @@ import type { JobSummary, Jobs } from "../../../admin/editor/jobs.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../../../admin/editor/json.ts";
 import type { Json } from "../../../admin/editor/json.ts";
 import type { MakeResult } from "../../../admin/editor/madeFiles.ts";
+import type { ModelView, ShownModel } from "../../../admin/editor/modelView.ts";
 import { EditorApp, placeFromHash, placeToHash } from "../../../admin/editor/view/editorApp.ts";
 import type { Place, PlaceKeeper } from "../../../admin/editor/view/editorApp.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
@@ -64,6 +65,10 @@ class MemoryGridCells implements GridCells {
     return `/grids/${gridId}/${rowId}/${columnId}/preview`;
   }
 
+  modelUrl(gridId: string, rowId: string, columnId: string): string {
+    return `/grids/${gridId}/${rowId}/${columnId}/model`;
+  }
+
   stepUrls(gridId: string, rowId: string, columnId: string): Promise<readonly string[]> {
     const steps = `/grids/${gridId}/${rowId}/${columnId}/steps`;
     return Promise.resolve(this.made.has(`${gridId}/${rowId}/${columnId}`) ? [`${steps}/1-tune.png`, `${steps}/2-play.png`] : []);
@@ -88,11 +93,37 @@ let unmount: () => void;
 let place: Place | null;
 const places: PlaceKeeper = { get: () => place, set: (next) => (place = next) };
 
+/** A 3D view that remembers what it was asked to show, and whether it was taken down. */
+class FakeModelView implements ModelView {
+  readonly shown: (ShownModel | null)[] = [];
+  disposed = false;
+
+  show(model: ShownModel | null): void {
+    this.shown.push(model);
+  }
+
+  dispose(): void {
+    this.disposed = true;
+  }
+
+  get last(): ShownModel | null | undefined {
+    return this.shown.at(-1);
+  }
+}
+
+let views: FakeModelView[] = [];
+
 async function open(at: Place | null, withGrids = true, grid: FactoryGrid = TOURS): Promise<void> {
   place = at;
   workspace = new Workspace({ ...BANDS_CONTENT(), grids: [grid] }, new MemoryStore(bandsData()));
   await workspace.load();
-  app = new EditorApp(workspace, places, { grids: withGrids ? cells : null, jobs });
+  const viewer = (host: HTMLElement) => {
+    const view = new FakeModelView();
+    host.setAttribute("data-testid", "model-view");
+    views.push(view);
+    return view;
+  };
+  app = new EditorApp(workspace, places, { grids: withGrids ? cells : null, jobs, viewer });
   await app.readMadeFiles();
   unmount = app.mount(root);
 }
@@ -103,6 +134,7 @@ beforeEach(() => {
   document.body.append(root);
   cells = new MemoryGridCells();
   jobs = new FakeJobs();
+  views = [];
 });
 
 afterEach(() => {
@@ -225,6 +257,25 @@ describe("grid pages", () => {
     jobs.jobs = [job("done")];
     await app.readJobs();
     expect(stateOf("loud/lute")).toBe("ready");
+  });
+
+  it("show only the cells in the state chosen, and all of them again", async () => {
+    cells.made.set("tours/quiet/lute", { band: "The Quiet", instrument: "lute" });
+    await open(tours);
+    const filter = (state: string) => root.querySelector<HTMLButtonElement>(`[data-filter="${state}"]`)!;
+    const shownCells = () => [...root.querySelectorAll("[data-cell]")].map((shown) => shown.getAttribute("data-cell"));
+    expect(filter("all").getAttribute("aria-pressed")).toBe("true");
+    expect(filter("ready").textContent).toContain("1");
+    filter("ready").click();
+    expect(shownCells()).toEqual(["quiet/lute"]);
+    expect(filter("ready").getAttribute("aria-pressed")).toBe("true");
+    filter("missing").click();
+    expect(shownCells()).toEqual(["loud/drum", "loud/lute", "quiet/drum"]);
+    filter("missing").click();
+    expect(shownCells()).toHaveLength(5);
+    filter("cannot").click();
+    filter("all").click();
+    expect(shownCells()).toHaveLength(5);
   });
 
   it("say when what the cells were made from can't be read, while the rest of the editor works", async () => {
@@ -375,5 +426,75 @@ describe("a record's overview, its items' cells, and a grid of records' page", (
     expect(cells.order).toEqual(["quiet/cy"]);
     buttonNamed("The Loud").click();
     expect(place).toEqual(loud);
+  });
+
+  it("show only the strips of records with cells in the state chosen", async () => {
+    cells.made.set("outfits/quiet/cy", { member: "Cy" });
+    await open(outfits, true, OUTFITS);
+    root.querySelector<HTMLButtonElement>('[data-filter="missing"]')?.click();
+    expect([...root.querySelectorAll<HTMLElement>(".grid-row")].map((strip) => strip.getAttribute("aria-label"))).toEqual(["The Loud"]);
+    root.querySelector<HTMLButtonElement>('[data-filter="ready"]')?.click();
+    expect([...root.querySelectorAll("[data-cell]")].map((tile) => tile.getAttribute("data-cell"))).toEqual(["quiet/cy"]);
+  });
+});
+
+/** The outfits as 3D models, shown big beside their band's page. */
+const MODELS: FactoryGrid = { ...OUTFITS, cellModels: true };
+
+describe("the 3D view of a record's made models", () => {
+  const caption = () => root.querySelector('[data-testid="model-caption"]')?.textContent ?? "";
+
+  it("shows the first one made beside the record, and another when its picture is clicked", async () => {
+    cells.made.set("outfits/loud/bo", { member: "Bo" });
+    cells.made.set("outfits/loud/ann", { member: "Ann" });
+    await open(loud, true, MODELS);
+    const [view] = views;
+    expect(root.querySelector('[data-testid="panel"] [data-testid="model-view"]')).not.toBeNull();
+    expect(view?.last).toEqual({ url: "/grids/outfits/loud/ann/model?v=0", label: "Ann" });
+    expect(caption()).toContain("Ann");
+    buttonNamed("Open Outfit of Bo").click();
+    expect(view?.last).toEqual({ url: "/grids/outfits/loud/bo/model?v=0", label: "Bo" });
+    expect(caption()).toContain("Bo");
+    expect(buttonNamed("Open Outfit of Bo").getAttribute("aria-pressed")).toBe("true");
+    expect(section()?.hasAttribute("open")).toBe(false);
+  });
+
+  it("says nothing is made yet, and shows a model once it is, read anew each time it is made again", async () => {
+    await open(loud, true, MODELS);
+    const [view] = views;
+    expect(view?.last).toBeNull();
+    expect(caption()).toContain("Nothing made yet");
+    for (const _ of [1, 2]) {
+      buttonNamed("Generate Outfit of Bo").click();
+      cells.release();
+      await settle();
+    }
+    expect(view?.last).toEqual({ url: "/grids/outfits/loud/bo/model?v=2", label: "Bo" });
+  });
+
+  it("shows nothing for a picked one not made yet, saying so", async () => {
+    cells.made.set("outfits/loud/ann", { member: "Ann" });
+    await open(loud, true, MODELS);
+    buttonNamed("Open Outfit of Bo").click();
+    expect(views[0]?.last).toBeNull();
+    expect(caption()).toContain("Bo");
+    expect(caption()).toContain("Missing");
+  });
+
+  it("is kept while its record is shown, and taken down when the page shows another", async () => {
+    cells.made.set("outfits/loud/ann", { member: "Ann" });
+    await open(loud, true, MODELS);
+    workspace.edit("bands", "loud", ["members", 0, "name"], "Anne");
+    app.go(loud);
+    expect(views).toHaveLength(1);
+    app.go({ kind: "record", collection: "bands", id: "quiet" });
+    expect(views[0]?.disposed).toBe(true);
+    expect(views).toHaveLength(2);
+  });
+
+  it("isn't shown for a grid whose cells are pictures", async () => {
+    await open(loud, true, OUTFITS);
+    expect(views).toHaveLength(0);
+    expect(root.querySelector('[data-testid="panel"]')).toBeNull();
   });
 });

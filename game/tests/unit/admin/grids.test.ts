@@ -19,6 +19,7 @@ function fakeMaker(folder: string): CellMaker {
     grid: "statues",
     folder,
     preview: "preview.png",
+    model: "statue.glb",
     async make(order, places, say) {
       say(`carving ${order.column} for ${order.row}`);
       await writeFile(join(places.steps, "10-polish.png"), "polish");
@@ -28,6 +29,7 @@ function fakeMaker(folder: string): CellMaker {
       if (order.from === "crack") throw new Error("the stone cracked");
       await writeFile(join(places.folder, "statue.txt"), JSON.stringify(order.from));
       await writeFile(join(places.folder, "preview.png"), "picture");
+      if (order.from !== "relief") await writeFile(join(places.folder, "statue.glb"), "model");
     },
   };
 }
@@ -88,6 +90,16 @@ describe("a grid's cells on the local server", () => {
     expect((await asked(api, "GET", "/statues/florence/david/steps/notes.txt")).status).toBe(404);
     expect((await asked(api, "GET", "/statues/rome/moses/preview")).status).toBe(404);
     expect((await asked(api, "GET", "/statues/rome/moses/steps")).body).toEqual([]);
+  });
+
+  it("serves a cell's 3D model, where its grid's cells are models and it was made", async () => {
+    const { cells, board, api } = await setUp();
+    await made(api, board, "/statues/florence/david", 1);
+    await made(api, board, "/statues/florence/door", "relief");
+    expect(await asked(api, "GET", "/statues/florence/david/model")).toMatchObject({ file: join(cells, "florence", "david", "statue.glb"), type: "model/gltf-binary" });
+    expect((await asked(api, "GET", "/statues/florence/door/model")).status).toBe(404);
+    const pictures = new GridsApi([{ ...fakeMaker(cells), model: undefined }], cells, board);
+    expect((await asked(pictures, "GET", "/statues/florence/david/model")).status).toBe(404);
   });
 
   it("keeps the old cell when the tool fails, and leaves nothing half made, but shows the steps it got to", async () => {
@@ -156,6 +168,7 @@ describe("a grid's cells from the page", () => {
     expect(jobs).toHaveLength(1);
     expect(await grids.madeFrom("statues")).toEqual({ florence: { david: { pose: "standing" } } });
     expect(await (await fetch(grids.previewUrl("statues", "florence", "david"))).text()).toBe("picture");
+    expect(await (await fetch(grids.modelUrl("statues", "florence", "david"))).text()).toBe("model");
     const steps = await grids.stepUrls("statues", "florence", "david");
     expect(await Promise.all(steps.map(async (url) => (await fetch(url)).text()))).toEqual(["rough", "polish"]);
   });

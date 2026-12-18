@@ -13,6 +13,10 @@ interface FieldBase {
   readonly shownWhen?: { readonly key: string; readonly is: readonly string[] };
   /** Kept out of sight under Advanced: a setting that tools or an LLM look after, which a person rarely changes. */
   readonly advanced?: boolean;
+  /** Kept in the file but never shown: a setting the game's code looks after alone, which nobody chooses in the editor. */
+  readonly hidden?: boolean;
+  /** A few words under the field on what it is for, where its name alone doesn't say. */
+  readonly hint?: string;
 }
 
 export interface TextField extends FieldBase {
@@ -63,6 +67,8 @@ export interface RefField extends FieldBase {
   readonly none?: string;
   /** Values offered besides the records, first, such as "No head". */
   readonly extra?: readonly Option[];
+  /** The key of a picture file field of the record it names, shown beside the choice, such as an art style's concept art. */
+  readonly picture?: string;
 }
 
 /** Ids of records in another collection, stored as plain ids, or as objects that carry the id under `objectKey`. */
@@ -177,6 +183,8 @@ export interface DraftsOf {
 /** Something drawn beside a record's fields that follows its edits, such as a 3D view. */
 export interface RecordPanel {
   readonly collection: string;
+  /** Shown in a folding section of the record's page under this title, and drawn only while it is open, rather than beside the fields. */
+  readonly section?: string;
   /** Draws into the element and keeps it up to date; returns what stops it. */
   mount(host: HTMLElement, view: PanelView): () => void;
 }
@@ -188,6 +196,8 @@ export interface PanelView {
   content(): ContentSnapshot;
   /** Where the file made from a record can be read, or null when none has been made. Changes when it is made again. */
   madeFileUrl(collection: string, recordId: string): string | null;
+  /** Where the 3D model a grid made for a cell can be read, or null when none has been made. Changes when it is made again. */
+  cellModelUrl(gridId: string, rowId: string, columnId: string): string | null;
   /** Called after every edit, and after a file is made. Returns what stops it. */
   onChange(listener: () => void): () => void;
 }

@@ -11,6 +11,8 @@ export interface CellShown {
   readonly cannot: string | null;
   /** Where its preview picture is read, once it was made. */
   readonly picture: string | null;
+  /** Where its 3D model is read, once it was made, for a grid whose cells are models. */
+  readonly model: string | null;
   readonly making: MakingNow | null;
   /** Waiting its turn among cells asked for together. */
   readonly waiting: boolean;
@@ -43,21 +45,45 @@ export function cellsToMake(cells: readonly CellShown[]): CellShown[] {
   return cells.filter((cell) => (cell.state === "missing" || cell.state === "outdated") && cell.making?.busy !== true && !cell.waiting);
 }
 
-/** A grid's page: how many cells stand how, the table of cells with Generate for each, a row, a column or all, and the opened cell's steps. */
-export function gridPage(grid: FactoryGrid, shown: GridShown, act: GridActions): HTMLElement[] {
-  return [gridSummary(shown, act), h("div", { className: "grid-scroll" }, gridTable(grid, shown, act)), ...(shown.opened ? [cellDetails(shown, shown.opened, act)] : [])];
+/** A grid's page: how many cells stand how, the table of the cells chosen with Generate for each, a row, a column or all, and the opened cell's steps. */
+export function gridPage(grid: FactoryGrid, shown: GridShown, act: GridActions, filter: GridFilter): HTMLElement[] {
+  return [gridSummary(shown, act, filter), h("div", { className: "grid-scroll" }, gridTable(grid, filteredBy(shown, filter.state), act)), ...(shown.opened ? [cellDetails(shown, shown.opened, act)] : [])];
 }
 
-/** How many cells stand how, and the button that makes all those missing or out of date. */
-export function gridSummary(shown: GridShown, act: GridActions): HTMLElement {
+/** Which cells a grid's page shows: those in one state, or all of them. */
+export interface GridFilter {
+  readonly state: CellState | null;
+  choose(state: CellState | null): void;
+}
+
+/**
+ * The button that makes all cells missing or out of date, and how many cells stand how: plain counts,
+ * or, where the page can be filtered, buttons that show only the cells in one state, or all again.
+ */
+export function gridSummary(shown: GridShown, act: GridActions, filter?: GridFilter): HTMLElement {
   const counts = STATE_ORDER.map((state) => [state, shown.cells.filter((cell) => cell.state === state).length] as const).filter(([, count]) => count > 0);
   return h(
     "div",
     { className: "grid-summary" },
     bulkButton("Generate all", cellsToMake(shown.cells), act, "Generate every missing or out of date cell"),
-    ...counts.map(([state, count]) => h("span", { className: `cell-count ${state}`, attrs: { "data-count": state } }, `${count} ${STATE_WORDS[state].toLowerCase()}`)),
+    ...(filter ? filterButtons(shown.cells.length, counts, filter) : counts.map(([state, count]) => h("span", { className: `cell-count ${state}`, attrs: { "data-count": state } }, `${count} ${STATE_WORDS[state].toLowerCase()}`))),
     shown.problem && h("span", { className: "grid-problem", attrs: { role: "alert" } }, shown.problem),
   );
+}
+
+function filterButtons(all: number, counts: readonly (readonly [CellState, number])[], filter: GridFilter): HTMLElement[] {
+  const choice = (state: CellState | null, words: string, count: number) => {
+    const pressed = filter.state === state;
+    return button(`${words} ${count}`, () => filter.choose(pressed ? null : state), { className: `filter${state ? ` ${state}` : ""}`, attrs: { "aria-pressed": String(pressed), "data-filter": state ?? "all" } });
+  };
+  return [h("div", { className: "grid-filters", attrs: { role: "group", "aria-label": "Show" } }, choice(null, "All", all), ...counts.map(([state, count]) => choice(state, STATE_WORDS[state], count)))];
+}
+
+/** Only the cells in the state chosen, and only the rows that keep one. */
+export function filteredBy(shown: GridShown, state: CellState | null): GridShown {
+  if (state === null) return shown;
+  const cells = shown.cells.filter((cell) => cell.state === state);
+  return { ...shown, cells, rows: shown.rows.filter((row) => cells.some((cell) => cell.row === row.id)) };
 }
 
 function bulkButton(label: string, cells: readonly CellShown[], act: GridActions, ariaLabel: string): HTMLButtonElement {

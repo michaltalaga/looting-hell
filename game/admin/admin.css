@@ -511,7 +511,7 @@ button.chip-remove {
 
 .item-fields {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr) 90px 120px;
+  grid-template-columns: minmax(70px, 150px) minmax(120px, 1fr) minmax(60px, 90px) auto;
   gap: 10px 14px;
   align-items: start;
 }
@@ -618,12 +618,64 @@ th[aria-sort] button.sort {
   align-items: start;
 }
 
+/* Where the panel is a big 3D view of one model, such as a fighter, it takes more of the width */
+.with-panel.wide {
+  grid-template-columns: minmax(0, 1fr) minmax(420px, 45%);
+}
+
 .panel {
   position: sticky;
   top: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
+}
+
+.panel-host {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* The big 3D view of one made model, its name and state over it */
+.model-view {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.model-view .stage {
+  aspect-ratio: 3 / 4;
+}
+
+.model-caption {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 20px;
+}
+
+.model-name {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* A panel in a folding section of its own, such as the whole band in 3D */
+details.panel-section {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  max-width: 1100px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+details.panel-section[open] > summary {
+  margin-bottom: 10px;
+}
+
+details.panel-section .stage {
+  aspect-ratio: 2 / 1;
 }
 
 .stage {
@@ -675,6 +727,11 @@ th[aria-sort] button.sort {
 .stage-status {
   color: var(--muted);
   font-size: 12px;
+}
+
+button.stage-reset {
+  margin-left: auto;
+  opacity: 0.8;
 }
 
 .panel-notes {
@@ -751,6 +808,33 @@ th[aria-sort] button.sort {
   display: flex;
   align-items: center;
   gap: 14px;
+}
+
+/* Buttons that show only the cells in one state, or all */
+.grid-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+button.filter {
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+button.filter.missing,
+button.filter.outdated {
+  color: var(--gold);
+}
+
+button.filter.cannot {
+  color: var(--danger);
+}
+
+button.filter[aria-pressed="true"] {
+  background: var(--input);
+  border-color: var(--gold);
 }
 
 .cell-count.ready {
@@ -993,6 +1077,37 @@ table.grid th .grid-head {
   align-self: flex-start;
 }
 
+/* A few words under a field on what it is for */
+.hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* A reference with the picture of what it names beside it, such as an art style's concept art */
+.ref-picture-field {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  grid-column: 1 / -1;
+}
+
+.ref-picture-field > .field {
+  flex: 0 1 260px;
+}
+
+.ref-picture {
+  height: 96px;
+  max-width: 160px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.ref-picture-field > .hint {
+  align-self: center;
+  max-width: 260px;
+}
+
 /* Settings that tools or an LLM look after, folded away */
 .record-fields > .advanced {
   grid-column: 1 / -1;
@@ -1151,14 +1266,21 @@ button.link.grid-row-title {
 }
 
 .item-cell .cell-picture {
-  width: 40px;
-  height: 40px;
+  width: 72px;
+  height: 72px;
   margin: 0;
   flex: none;
 }
 
+.item-cell .cell-picture.viewed {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+
+/* A long line, such as why it can't be made yet, is cut short rather than widening the item */
 .item-cell .cell-line {
-  flex: 1;
+  flex: 1 1 0;
+  width: 0;
   min-width: 0;
   margin: 0;
 }

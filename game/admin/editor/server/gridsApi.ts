@@ -36,17 +36,21 @@ export interface CellMaker {
   readonly folder: string;
   /** The file in a cell's folder that the grid shows, such as `preview.png`. */
   readonly preview: string;
+  /** The 3D model in a cell's folder (a GLB), such as `fighter.glb`, where the grid's cells are models. */
+  readonly model?: string;
   /** Makes the cell's files in `places.folder`, leaving pictures of its steps in `places.steps`, named so they sort in order. */
   make(order: CellOrder, places: CellPlaces, say: (line: string) => void): Promise<void>;
 }
 
 const PICTURE_TYPES: Readonly<Record<string, string>> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
+const MODEL_TYPES: Readonly<Record<string, string>> = { ".glb": "model/gltf-binary" };
 
 /**
  * Answers one request under the grids API:
  * - `GET /<grid>`: what each cell was made from, by row, then column;
  * - `POST /<grid>/<row>/<column>`: starts making the cell from the body's `from` as a job, answering with its id;
  * - `GET /<grid>/<row>/<column>/preview`: the cell's preview picture;
+ * - `GET /<grid>/<row>/<column>/model`: its 3D model, where its cells are models;
  * - `GET /<grid>/<row>/<column>/steps`: the names of the pictures of its steps, in order;
  * - `GET /<grid>/<row>/<column>/steps/<name>`: one of them.
  */
@@ -71,9 +75,10 @@ export class GridsApi {
     const cell = { row, column };
     if (what === undefined) return method === "POST" ? this.make(maker, cell, body, reply) : notAllowed(method, path, reply);
     if (method !== "GET") return notAllowed(method, path, reply);
-    if (what === "preview" && name === undefined) return sendPicture(join(cellFolder(maker, cell), maker.preview), reply);
+    if (what === "preview" && name === undefined) return sendFile(join(cellFolder(maker, cell), maker.preview), PICTURE_TYPES, reply);
+    if (what === "model" && name === undefined && maker.model) return sendFile(join(cellFolder(maker, cell), maker.model), MODEL_TYPES, reply);
     if (what === "steps" && name === undefined) return reply.json(200, await stepNames(this.stepsOf(maker, cell)));
-    if (what === "steps" && name !== undefined && (await stepNames(this.stepsOf(maker, cell))).includes(name)) return sendPicture(join(this.stepsOf(maker, cell), name), reply);
+    if (what === "steps" && name !== undefined && (await stepNames(this.stepsOf(maker, cell))).includes(name)) return sendFile(join(this.stepsOf(maker, cell), name), PICTURE_TYPES, reply);
     reply.json(404, { error: `Nothing is made at ${path}` });
   }
 
@@ -158,10 +163,11 @@ async function entries(folder: string) {
   }
 }
 
-async function sendPicture(path: string, reply: Reply): Promise<void> {
-  const type = PICTURE_TYPES[extname(path).toLowerCase()];
+/** Sends a made file of one of these types, if it is there. */
+async function sendFile(path: string, types: Readonly<Record<string, string>>, reply: Reply): Promise<void> {
+  const type = types[extname(path).toLowerCase()];
   const there = type !== undefined && (await entries(join(path, ".."))).some((entry) => entry.isFile() && join(path, "..", entry.name) === path);
-  if (!there) return reply.json(404, { error: "No such picture has been made" });
+  if (!there) return reply.json(404, { error: "No such file has been made" });
   reply.file(path, type);
 }
 

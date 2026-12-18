@@ -637,6 +637,30 @@ describe("panels beside a record", () => {
     expect(seen.stops).toBe(1);
   });
 
+  it("draws a panel that asks for a section of its own there, folded, only while it is open", async () => {
+    const { panel, seen } = countingPanel();
+    await openWithPanel({ kind: "record", collection: "instruments", id: "drum" }, { ...panel, section: "All in 3D" });
+    const section = q<HTMLDetailsElement>("[data-panel-section='All in 3D']");
+    expect(root.querySelector('[data-testid="panel"]')).toBeNull();
+    expect(section.open).toBe(false);
+    expect(seen.mounts).toBe(0);
+    section.open = true;
+    section.dispatchEvent(new Event("toggle"));
+    expect(seen.mounts).toBe(1);
+    expect(section.textContent).toContain("Drum");
+    type(fieldNamed("Name"), "Snare");
+    expect(q("[data-panel-section='All in 3D']")).toBe(section);
+    section.open = false;
+    section.dispatchEvent(new Event("toggle"));
+    expect(seen.stops).toBe(1);
+    section.open = true;
+    section.dispatchEvent(new Event("toggle"));
+    app.go({ kind: "record", collection: "instruments", id: "lute" });
+    expect(seen).toMatchObject({ mounts: 3, stops: 2 });
+    expect(q<HTMLDetailsElement>("[data-panel-section='All in 3D']").open).toBe(true);
+    expect(seen.name).toBe("Lute");
+  });
+
   it("gives no made file's address without a server that makes them", async () => {
     const { panel, seen } = countingPanel();
     await openWithPanel({ kind: "record", collection: "instruments", id: "drum" }, panel);

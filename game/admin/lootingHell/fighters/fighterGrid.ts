@@ -28,6 +28,7 @@ export const FIGHTER_GRID_OF: FactoryGrid = {
   columnLabel: "Fighter type",
   rowsOnRecords: { collection: "warbands", label: "Fighters" },
   cellsOnItems: { list: "recruits", label: "Look" },
+  cellModels: true,
   rows: (content) => (content.get("warbands") ?? []).map((warband) => ({ id: idOf(warband), label: textOf(warband["name"], idOf(warband)) })),
   columns: fighterTypes,
   cellFrom(content, rowId, columnId) {
@@ -36,7 +37,7 @@ export const FIGHTER_GRID_OF: FactoryGrid = {
     if (!warband) return { cannot: "No such warband" };
     if (!fighter) return null;
     const theme = recordOf(content, ART_THEMES, textOf(warband["artTheme"]));
-    if (!theme) return { cannot: "Give the warband an art theme first" };
+    if (!theme) return { cannot: "Pick the warband's art style first: its fighters are drawn in it." };
     const look = isJsonObject(fighter["look"]) ? fighter["look"] : {};
     const body = recordOf(content, "bodies", textOf(look["body"]));
     if (!body) return { cannot: "Give the fighter type a body first" };

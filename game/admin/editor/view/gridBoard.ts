@@ -1,14 +1,15 @@
 import { cellState } from "../grids.ts";
-import type { FactoryGrid, GridCells, GridMadeFrom } from "../grids.ts";
+import type { CellState, FactoryGrid, GridCells, GridMadeFrom } from "../grids.ts";
 import { CELL_TASK } from "../grids.ts";
 import type { JobSummary } from "../jobs.ts";
+import type { ModelView } from "../modelView.ts";
 import type { OpenSections } from "../openSections.ts";
 import type { ContentSnapshot } from "../schema.ts";
 import { h } from "./dom.ts";
 import type { MakingNow } from "./madeFileBar.ts";
-import { countChips, itemCell, overviewEntry, rowBody, rowStrip } from "./gridRowSection.ts";
-import { gridPage, gridSummary } from "./gridTable.ts";
-import type { CellShown, GridActions, GridShown } from "./gridTable.ts";
+import { countChips, itemCell, modelCaption, overviewEntry, rowBody, rowStrip } from "./gridRowSection.ts";
+import { filteredBy, gridPage, gridSummary } from "./gridTable.ts";
+import type { CellShown, GridActions, GridFilter, GridShown } from "./gridTable.ts";
 
 /** What the grid pages need from the page around them. */
 export interface GridHost {
@@ -24,6 +25,8 @@ export interface GridHost {
   readonly sections: OpenSections;
   /** Goes to a record's page, as from a row of a grid whose rows are records. */
   openRecord(collection: string, id: string): void;
+  /** Called when a cell was made again, so views of the files made, such as a 3D panel, read them anew. */
+  cellsChanged?(): void;
 }
 
 /**
@@ -33,8 +36,22 @@ export interface GridHost {
  */
 interface GridArea {
   readonly area: HTMLElement;
-  readonly render: () => { readonly words: string; readonly nodes: readonly HTMLElement[] };
+  readonly render: () => Rendered;
   shown: string;
+}
+
+/** What an area shows, as words that change when it does, its elements, and what else follows when they are drawn. */
+interface Rendered {
+  readonly words: string;
+  readonly nodes: readonly HTMLElement[];
+  readonly after?: () => void;
+}
+
+/** A cell picked out on the page, such as the fighter shown in 3D. */
+interface PickedCell {
+  readonly grid: string;
+  readonly row: string;
+  readonly column: string;
 }
 
 interface OpenedCell {
@@ -59,6 +76,10 @@ export class GridBoard {
   /** A number per cell that changes when it is made again, so its pictures are read anew. */
   private readonly versions = new Map<string, number>();
   private opened: OpenedCell | null = null;
+  /** The cell whose model the record's 3D view shows, once one was picked. */
+  private viewed: PickedCell | null = null;
+  /** Which cells each grid's page shows, by state, where one was chosen. */
+  private readonly filters = new Map<string, CellState>();
   private areas: GridArea[] = [];
 
   constructor(cells: GridCells, host: GridHost) {
@@ -91,9 +112,11 @@ export class GridBoard {
     const onRecords = grid.rowsOnRecords;
     this.watchArea(area, () => {
       const shown = this.shownOf(grid, null);
-      if (!onRecords) return { words: JSON.stringify(shown), nodes: gridPage(grid, shown, act) };
-      const strips = shown.rows.map((row) => rowStrip(row, this.shownOf(grid, row.id), act, () => this.host.openRecord(onRecords.collection, row.id)));
-      return { words: JSON.stringify(shown), nodes: [gridSummary(shown, act), ...strips] };
+      const filter = this.filterOf(grid);
+      const words = JSON.stringify([shown, filter.state]);
+      if (!onRecords) return { words, nodes: gridPage(grid, shown, act, filter) };
+      const strips = filteredBy(shown, filter.state).rows.map((row) => rowStrip(row, filteredBy(this.shownOf(grid, row.id), filter.state), act, () => this.host.openRecord(onRecords.collection, row.id)));
+      return { words, nodes: [gridSummary(shown, act, filter), ...strips] };
     });
     return h("div", { className: "view", attrs: { "data-grid": grid.id } }, h("h2", { className: "view-title" }, grid.label), area);
   }
@@ -132,12 +155,61 @@ export class GridBoard {
       const shown = this.shownOf(grid, row);
       const cell = shown.cells.find((candidate) => candidate.column === column);
       const name = shown.columns.find((item) => item.id === column)?.label ?? column;
-      return { words: JSON.stringify(cell ?? null), nodes: cell ? itemCell(cell, label, name, act, () => void this.open(grid, row, column, true)) : [] };
+      const viewed = this.viewedCell([grid], row);
+      const isViewed = viewed?.column === column;
+      const open = grid.cellModels ? { title: "Shows it in 3D", run: () => this.showModel(grid, row, column) } : { title: "Shows the pictures of each step", run: () => void this.open(grid, row, column, true) };
+      return { words: JSON.stringify([cell ?? null, isViewed]), nodes: cell ? itemCell(cell, label, name, act, open, isViewed) : [] };
     });
     return area;
   }
 
-  private watchArea(area: HTMLElement, render: GridArea["render"]): void {
+  /**
+   * The words over a record's 3D view of the models its grids made, such as its fighters: the one last
+   * picked, else the first made, which the view shows as they change, and nothing for one not made yet.
+   */
+  modelView(grids: readonly FactoryGrid[], row: string, view: ModelView): HTMLElement {
+    const area = h("div", { className: "model-caption", attrs: { "data-testid": "model-caption" } });
+    this.watchArea(area, () => {
+      const cell = this.viewedCell(grids, row);
+      const grid = grids.find((candidate) => candidate.id === cell?.grid);
+      const name = cell && grid ? (grid.columns(this.host.content()).find((item) => item.id === cell.column)?.label ?? cell.column) : null;
+      const shown = cell?.model && name ? { url: cell.model, label: name } : null;
+      return { words: JSON.stringify([shown, cell?.state]), nodes: modelCaption(name, cell ?? null), after: () => view.show(shown) };
+    });
+    return area;
+  }
+
+  /** Shows a cell's model in its record's 3D view. */
+  showModel(grid: FactoryGrid, row: string, column: string): void {
+    this.viewed = { grid: grid.id, row, column };
+    this.draw();
+  }
+
+  /** The cell a record's 3D view shows: the one picked, made or not yet, else the first one made. */
+  private viewedCell(grids: readonly FactoryGrid[], row: string): (CellShown & { readonly grid: string }) | null {
+    const cells = grids.filter((grid) => grid.cellModels).flatMap((grid) => this.shownOf(grid, row).cells.map((cell) => ({ ...cell, grid: grid.id })));
+    const picked = this.viewed;
+    return cells.find((cell) => picked !== null && cell.grid === picked.grid && cell.row === picked.row && cell.column === picked.column) ?? cells.find((cell) => cell.model !== null) ?? null;
+  }
+
+  /** Where a made cell's model is read, or null while it isn't made. */
+  modelUrl(gridId: string, row: string, column: string): string | null {
+    if (this.madeFrom.get(gridId)?.[row]?.[column] === undefined) return null;
+    return `${this.cells.modelUrl(gridId, row, column)}?v=${this.versions.get(cellKey(gridId, row, column)) ?? 0}`;
+  }
+
+  private filterOf(grid: FactoryGrid): GridFilter {
+    return {
+      state: this.filters.get(grid.id) ?? null,
+      choose: (state) => {
+        if (state === null) this.filters.delete(grid.id);
+        else this.filters.set(grid.id, state);
+        this.draw();
+      },
+    };
+  }
+
+  private watchArea(area: HTMLElement, render: () => Rendered): void {
     this.areas.push({ area, render, shown: "" });
     this.draw();
   }
@@ -162,10 +234,11 @@ export class GridBoard {
 
   draw(): void {
     for (const place of this.areas) {
-      const { words, nodes } = place.render();
+      const { words, nodes, after } = place.render();
       if (words === place.shown) continue;
       place.shown = words;
       place.area.replaceChildren(...nodes);
+      after?.();
     }
   }
 
@@ -196,9 +269,10 @@ export class GridBoard {
     }
   }
 
-  /** Opens a cell to see the pictures of its steps. */
+  /** Opens a cell to see the pictures of its steps, and its model in 3D where it is one. */
   async open(grid: FactoryGrid, row: string, column: string, reveal = false): Promise<void> {
     this.opened = { grid: grid.id, row, column, steps: [] };
+    if (grid.cellModels) this.viewed = { grid: grid.id, row, column };
     this.draw();
     if (reveal) this.reveal(grid.id, row);
     await this.readSteps();
@@ -221,6 +295,7 @@ export class GridBoard {
     const key = cellKey(gridId, row, column);
     this.versions.set(key, (this.versions.get(key) ?? 0) + 1);
     await this.read(gridId);
+    this.host.cellsChanged?.();
     const opened = this.opened;
     if (opened && cellKey(opened.grid, opened.row, opened.column) === key) await this.readSteps();
   }
@@ -270,6 +345,7 @@ export class GridBoard {
       state: cellState(wanted, made),
       cannot: "cannot" in wanted ? wanted.cannot : null,
       picture: made === undefined ? null : `${this.cells.previewUrl(grid.id, row, column)}?v=${this.versions.get(key) ?? 0}`,
+      model: made === undefined || !grid.cellModels ? null : this.modelUrl(grid.id, row, column),
       making: this.makingNow(key),
       waiting: this.waiting.has(key),
     };

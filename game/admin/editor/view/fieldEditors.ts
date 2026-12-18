@@ -14,8 +14,14 @@ import { foldable } from "./foldable.ts";
 /** Called as the text naming an item changes, so its heading follows. */
 export type TitleChanged = (title: string) => void;
 
-/** An editor for any field: a labelled input of the field's kind, bound to the value at the path. */
+/** An editor for any field: a labelled input of the field's kind, bound to the value at the path, with its hint under it where it has one. */
 export function fieldEditor(field: Field, target: EditTarget, path: Path, onTitle?: TitleChanged): HTMLElement {
+  const editor = kindEditor(field, target, path, onTitle);
+  if (field.hint) editor.append(h("span", { className: "hint" }, field.hint));
+  return editor;
+}
+
+function kindEditor(field: Field, target: EditTarget, path: Path, onTitle?: TitleChanged): HTMLElement {
   switch (field.kind) {
     case "text":
       return labelled(field.label, textInput(field, target, path, onTitle));
@@ -35,6 +41,8 @@ export function fieldEditor(field: Field, target: EditTarget, path: Path, onTitl
       return h("fieldset", { className: `group${field.fields.every((inner) => inner.kind === "number") ? " numbers" : ""}` }, h("legend", {}, field.label), ...shownEditors(field.fields, target, path));
     case "list":
       return listEditor(field, target, path);
+    case "ref":
+      return field.picture ? refWithPicture(field, field.picture, target, path) : labelled(field.label, refSelect(field, target, path));
     default:
       return labelled(field.label, valueInput(field, target, path));
   }
@@ -60,11 +68,18 @@ export function valueInput(field: TextField | NumberField | BooleanField | Choic
   }
 }
 
-/** The fields of a record, or of an item inside one: the advanced ones last, folded away under Advanced. */
+/**
+ * The fields of a record, or of an item inside one, but those hidden: the plain ones first, then the
+ * advanced ones folded away under Advanced, then the lists that fold under their titles, so the short
+ * fields stay together.
+ */
 export function fieldsEditor(schema: RecordSchema, target: EditTarget, path: Path, onTitle?: TitleChanged): HTMLElement[] {
-  const plain = shownEditors(schema.fields.filter((field) => !field.advanced), target, path, schema.titleKey, onTitle, schema.fields);
-  const advanced = shownEditors(schema.fields.filter((field) => field.advanced), target, path, schema.titleKey, onTitle, schema.fields);
-  return advanced.length > 0 ? [...plain, advancedSection(advanced, target, path)] : plain;
+  const editors = (fields: readonly Field[]) => shownEditors(fields.filter((field) => !field.hidden), target, path, schema.titleKey, onTitle, schema.fields);
+  const folds = (field: Field) => field.kind === "list" && field.folded === true;
+  const plain = editors(schema.fields.filter((field) => !field.advanced && !folds(field)));
+  const advanced = editors(schema.fields.filter((field) => field.advanced && !folds(field)));
+  const folded = editors(schema.fields.filter(folds));
+  return [...plain, ...(advanced.length > 0 ? [advancedSection(advanced, target, path)] : []), ...folded];
 }
 
 function advancedSection(editors: readonly HTMLElement[], target: EditTarget, path: Path): HTMLElement {
@@ -219,6 +234,20 @@ function select(choices: readonly Option[], current: string, onPick: (id: string
   );
   element.value = current;
   return element;
+}
+
+/** A reference with the picture of the record it names beside it, such as an art style's concept art, which follows the choice. */
+function refWithPicture(field: RefField, pictureKey: string, target: EditTarget, path: Path): HTMLElement {
+  const choice = refSelect(field, target, path);
+  const picture = h("img", { className: "ref-picture", attrs: { alt: "" }, on: { error: () => (picture.hidden = true) } });
+  const show = () => {
+    const file = textOf(target.workspace.record(field.collection, textOf(valueAt(target, path)))?.[pictureKey]);
+    picture.hidden = !file || !target.files;
+    if (file && target.files) picture.src = target.files.url(file);
+  };
+  show();
+  choice.addEventListener("change", show);
+  return h("div", { className: "ref-picture-field" }, labelled(field.label, choice), picture);
 }
 
 function refSelect(field: RefField, target: EditTarget, path: Path): HTMLSelectElement {

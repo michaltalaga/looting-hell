@@ -8,17 +8,19 @@ import type { JobSummary, Jobs } from "../jobs.ts";
 import { idOf, textOf } from "../json.ts";
 import type { Json, JsonObject } from "../json.ts";
 import type { MadeFiles } from "../madeFiles.ts";
+import type { ModelView, ModelViewMaker } from "../modelView.ts";
 import { MemoryOpenSections } from "../openSections.ts";
 import type { OpenSections } from "../openSections.ts";
 import type { Path } from "../paths.ts";
 import { isShown } from "../schema.ts";
-import type { Collection, Comparison, PanelView } from "../schema.ts";
+import type { Collection, Comparison, PanelView, RecordPanel } from "../schema.ts";
 import type { SourceFiles } from "../sourceFiles.ts";
 import type { Workspace } from "../workspace.ts";
 import { comparisonTable } from "./comparisonTable.ts";
 import { button, h } from "./dom.ts";
 import { draftsBox } from "./draftsBox.ts";
 import { adder, fieldsEditor } from "./fieldEditors.ts";
+import { foldable } from "./foldable.ts";
 import { GridBoard } from "./gridBoard.ts";
 import { jobsList } from "./jobsList.ts";
 import type { JobWords } from "./jobsList.ts";
@@ -49,11 +51,17 @@ export interface PlaceKeeper {
   set(place: Place): void;
 }
 
-/** A panel drawn beside a record, kept while that record is shown so its view isn't built again on every redraw. */
-interface ShownPanel {
+/**
+ * What is drawn beside a record or in its folding sections, such as 3D views, kept while that record is
+ * shown so they aren't built again on every redraw: the panels the game gives, and the 3D view of the
+ * models its grids made.
+ */
+interface RecordExtras {
   readonly key: string;
-  readonly host: HTMLElement;
-  readonly stop: () => void;
+  readonly aside: readonly HTMLElement[];
+  readonly sections: readonly HTMLElement[];
+  readonly viewer: { readonly host: HTMLElement; readonly view: ModelView; readonly grids: readonly FactoryGrid[] } | null;
+  readonly stops: (() => void)[];
 }
 
 /** What the local server does for the page, where there is one: makes files, runs jobs, keeps source files. */
@@ -68,6 +76,8 @@ export interface EditorServices {
   readonly links?: readonly PageLink[];
   /** Where the folding sections left open are kept; for this page only when not given. */
   readonly sections?: OpenSections;
+  /** Makes the 3D view a record's page shows the models of its grids' cells in, such as its fighters. */
+  readonly viewer?: ModelViewMaker;
 }
 
 /**
@@ -96,7 +106,8 @@ export class EditorApp {
   /** Files being made from this page, or made last, by record. */
   private readonly making = new Map<string, MakingNow>();
   private readonly madeListeners = new Set<() => void>();
-  private panel: ShownPanel | null = null;
+  private extras: RecordExtras | null = null;
+  private readonly viewer: ModelViewMaker | null;
   /** The server's jobs as last read, and the list of them in the sidebar, drawn again only when they change. */
   private jobList: readonly JobSummary[] = [];
   /** Jobs seen at work from this page: only those are listed once they end, so an old job's end isn't news. */
@@ -125,6 +136,7 @@ export class EditorApp {
     this.drafts = services.drafts ?? null;
     this.links = services.links ?? [];
     this.sections = services.sections ?? new MemoryOpenSections();
+    this.viewer = services.viewer ?? null;
     this.gridBoard = services.grids
       ? new GridBoard(services.grids, {
         content: () => workspace.snapshot(),
@@ -133,6 +145,7 @@ export class EditorApp {
         afterMake: () => this.readJobs(),
         sections: this.sections,
         openRecord: (collection, id) => this.go({ kind: "record", collection, id }),
+        cellsChanged: () => this.tellMadeListeners(),
       })
       : null;
   }
@@ -152,7 +165,7 @@ export class EditorApp {
     return () => {
       stop();
       root.ownerDocument.removeEventListener("keydown", onKey);
-      this.stopPanel();
+      this.stopExtras();
     };
   }
 
@@ -302,6 +315,10 @@ export class EditorApp {
 
   private madeChanged(): void {
     this.drawChrome();
+    this.tellMadeListeners();
+  }
+
+  private tellMadeListeners(): void {
     for (const listener of [...this.madeListeners]) listener();
   }
 
@@ -460,7 +477,7 @@ export class EditorApp {
     else if (grid && this.gridBoard) this.main.replaceChildren(this.gridBoard.view(grid));
     else if (place?.kind === "record") this.main.replaceChildren(this.recordView(place.collection, place.id));
     else this.main.replaceChildren(h("p", { className: "muted" }, "Nothing to edit."));
-    if (place?.kind !== "record") this.stopPanel();
+    if (place?.kind !== "record") this.stopExtras();
     this.drawMadeBar();
     this.drawDrafts();
     this.main.scrollTop = scroll;
@@ -487,9 +504,11 @@ export class EditorApp {
     const overview = this.gridBoard?.overviewView(onRecords, recordId) ?? null;
     const fields = h("div", { className: "record-fields" }, ...fieldsEditor(collection.schema, target, [], (text) => (title.textContent = text)));
     const rows = onRecords.map((grid) => this.gridBoard?.rowView(grid, recordId, grid.rowsOnRecords?.label ?? grid.label) ?? null);
-    const view = h("div", { className: "view", attrs: { "data-record": `${collectionId}/${recordId}` } }, title, this.madeBar, overview, fields, this.draftsArea, ...rows);
-    const panel = this.panelFor(collectionId, recordId);
-    return panel ? h("div", { className: "with-panel" }, view, panel) : view;
+    const extras = this.extrasFor(collectionId, recordId);
+    const view = h("div", { className: "view", attrs: { "data-record": `${collectionId}/${recordId}` } }, title, this.madeBar, overview, fields, this.draftsArea, ...rows, ...extras.sections);
+    const caption = extras.viewer && this.gridBoard ? this.gridBoard.modelView(extras.viewer.grids, recordId, extras.viewer.view) : null;
+    const aside = [...(extras.viewer ? [h("div", { className: "model-view" }, caption, extras.viewer.host)] : []), ...extras.aside];
+    return aside.length > 0 ? h("div", { className: `with-panel${extras.viewer ? " wide" : ""}` }, view, h("aside", { className: "panel", attrs: { "data-testid": "panel" } }, ...aside)) : view;
   }
 
   /** The grids whose rows are this collection's records, where the local server makes their cells. */
@@ -505,21 +524,58 @@ export class EditorApp {
     return this.gridsOnRecords(collectionId).flatMap((grid) => (grid.cellsOnItems?.list === path[0] ? [board.itemView(grid, recordId, idOf(item), grid.cellsOnItems.label)] : []));
   }
 
-  /** The panel the game draws beside this record, if it gives one: the one already shown when it is still the same record. */
-  private panelFor(collectionId: string, recordId: string): HTMLElement | null {
+  /**
+   * What the game draws for this record, beside it or in folding sections, and the 3D view of the
+   * models its grids made: those already shown when it is still the same record.
+   */
+  private extrasFor(collectionId: string, recordId: string): RecordExtras {
     const key = `${collectionId}/${recordId}`;
-    if (this.panel?.key === key) return this.panel.host;
-    this.stopPanel();
-    const panel = this.workspace.content.panels?.find((candidate) => candidate.collection === collectionId);
-    if (!panel) return null;
-    const host = h("aside", { className: "panel", attrs: { "data-testid": "panel" } });
-    this.panel = { key, host, stop: panel.mount(host, this.panelView(collectionId, recordId)) };
-    return host;
+    if (this.extras?.key === key) return this.extras;
+    this.stopExtras();
+    const panels = (this.workspace.content.panels ?? []).filter((candidate) => candidate.collection === collectionId);
+    const stops: (() => void)[] = [];
+    const aside = panels.filter((panel) => !panel.section).map((panel) => {
+      const host = h("div", { className: "panel-host" });
+      stops.push(panel.mount(host, this.panelView(collectionId, recordId)));
+      return host;
+    });
+    const sections = panels.flatMap((panel) => (panel.section ? [this.panelSection(panel, panel.section, recordId, stops)] : []));
+    const modelGrids = this.gridsOnRecords(collectionId).filter((grid) => grid.cellModels);
+    const viewer = this.viewer && modelGrids.length > 0 ? this.modelViewer(modelGrids, stops) : null;
+    this.extras = { key, aside, sections, viewer, stops };
+    return this.extras;
   }
 
-  private stopPanel(): void {
-    this.panel?.stop();
-    this.panel = null;
+  /** A panel in a folding section of its own, drawn only while the section is open, so a closed one costs nothing. */
+  private panelSection(panel: RecordPanel, title: string, recordId: string, stops: (() => void)[]): HTMLElement {
+    const body = h("div", { className: "panel-host" });
+    const section = foldable(`${panel.collection}/panel/${title}`, this.sections, false, "panel-section", [h("span", { className: "list-title" }, title)], body);
+    section.setAttribute("data-panel-section", title);
+    let stop: (() => void) | null = null;
+    const follow = () => {
+      if (section.open && !stop) stop = panel.mount(body, this.panelView(panel.collection, recordId));
+      else if (!section.open && stop) {
+        stop();
+        stop = null;
+      }
+    };
+    section.addEventListener("toggle", follow);
+    follow();
+    stops.push(() => stop?.());
+    return section;
+  }
+
+  private modelViewer(grids: readonly FactoryGrid[], stops: (() => void)[]): RecordExtras["viewer"] {
+    if (!this.viewer) return null;
+    const host = h("div", { className: "model-view-host" });
+    const view = this.viewer(host);
+    stops.push(() => view.dispose());
+    return { host, view, grids };
+  }
+
+  private stopExtras(): void {
+    for (const stop of this.extras?.stops ?? []) stop();
+    this.extras = null;
   }
 
   private panelView(collection: string, recordId: string): PanelView {
@@ -528,6 +584,7 @@ export class EditorApp {
       recordId,
       content: () => this.workspace.snapshot(),
       madeFileUrl: (collectionId, id) => (this.made && this.madeFrom.get(collectionId)?.has(id) ? `${this.made.fileUrl(collectionId, id)}?v=${this.madeVersions.get(`${collectionId}/${id}`) ?? 0}` : null),
+      cellModelUrl: (gridId, row, column) => this.gridBoard?.modelUrl(gridId, row, column) ?? null,
       onChange: (listener) => {
         const stopEdits = this.workspace.onChange(listener);
         this.madeListeners.add(listener);

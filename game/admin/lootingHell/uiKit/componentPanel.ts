@@ -38,7 +38,7 @@ function mountSketch(host: HTMLElement, view: PanelView): () => void {
       canvas.style.width = `${Math.round(width * scale)}px`;
       canvas.style.height = `${Math.round(height * scale)}px`;
       canvas.hidden = false;
-      note.textContent = "Without a warband's style: each warband's kit draws its own piece over this sketch.";
+      note.textContent = "Without any warband's style";
     } catch (error) {
       shown = "";
       canvas.hidden = true;

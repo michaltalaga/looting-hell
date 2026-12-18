@@ -15,6 +15,7 @@ function viewOf(record: JsonObject): { view: PanelView; edit: (next: JsonObject)
     recordId: "button",
     content: () => new Map([["ui-components", [current]]]),
     madeFileUrl: () => null,
+    cellModelUrl: () => null,
     onChange: (listener) => (listeners.add(listener), () => listeners.delete(listener)),
   };
   return {

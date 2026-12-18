@@ -5,9 +5,12 @@ import { ModelStage } from "./modelStage.ts";
 /** Makes the engine that draws on the canvas: WebGL in the browser, a stand-in in tests. */
 export type EngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
 
+/** How the camera is moved, the usual way for 3D views. */
+const CONTROLS = "Drag to turn, right-drag to move, wheel to zoom";
+
 /**
- * A stage on the page: the canvas, the figures' names over them, a choice of pose, and a line that
- * says what is loading or what couldn't be read.
+ * A stage on the page: the canvas, the figures' names over them, a choice of pose, a button that brings
+ * the camera back, and a line that says what is loading or what couldn't be read.
  */
 export class StageView {
   private readonly element: HTMLElement;
@@ -24,6 +27,7 @@ export class StageView {
     this.canvas = document.createElement("canvas");
     this.canvas.className = "stage-canvas";
     this.canvas.setAttribute("data-testid", "stage-canvas");
+    this.canvas.title = CONTROLS;
     this.labels = document.createElement("div");
     this.labels.className = "stage-labels";
     this.poseSelect = document.createElement("select");
@@ -32,9 +36,14 @@ export class StageView {
     this.status = document.createElement("span");
     this.status.className = "stage-status";
     this.status.setAttribute("data-testid", "stage-status");
+    const reset = document.createElement("button");
+    reset.type = "button";
+    reset.className = "small stage-reset";
+    reset.textContent = "Reset view";
+    reset.addEventListener("click", () => this.stage.resetView());
     const bar = document.createElement("div");
     bar.className = "stage-bar";
-    bar.append(this.poseSelect, this.status);
+    bar.append(this.poseSelect, this.status, reset);
     this.element = document.createElement("div");
     this.element.className = "stage";
     this.element.append(this.canvas, this.labels, bar);
@@ -42,7 +51,8 @@ export class StageView {
     this.engine = makeEngine(this.canvas);
     this.stage = new ModelStage(this.engine, load);
     this.stage.scene.onAfterRenderObservable.add(() => this.placeLabels());
-    this.stage.camera.attachControl(this.canvas, true);
+    // The wheel zooms the camera and doesn't scroll the page behind it.
+    this.stage.camera.attachControl(false);
     this.engine.runRenderLoop(() => this.stage.render());
     const View = document.defaultView;
     this.resizes = View && "ResizeObserver" in View ? new View.ResizeObserver(() => this.engine.resize()) : null;

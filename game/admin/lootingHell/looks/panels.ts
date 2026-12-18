@@ -1,5 +1,6 @@
 import { asArray, isJsonObject, textOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
+import type { ModelViewMaker } from "../../editor/modelView.ts";
 import type { PanelView, RecordPanel } from "../../editor/schema.ts";
 import type { Figure, ModelLoader } from "../../stage/figure.ts";
 import { StageView } from "../../stage/stageView.ts";
@@ -7,6 +8,7 @@ import type { EngineFactory } from "../../stage/stageView.ts";
 import { BLANK_LOOK, lookFigure, partFits } from "./look.ts";
 import type { ModelUrl } from "./look.ts";
 import type { ContentSnapshot } from "../../editor/schema.ts";
+import { FIGHTER_GRID } from "../fighters/fighterGrid.ts";
 
 /** How long the panel waits after an edit before it shows the change, so typing doesn't reload models at every key. */
 const SETTLE_MS = 150;
@@ -17,14 +19,26 @@ interface Scene {
   readonly notes: readonly string[];
 }
 
-type Describe = (record: JsonObject, modelUrl: ModelUrl, content: ContentSnapshot) => Scene;
+/** Where the 3D model a grid made for a cell is read, or null while none is made. */
+type CellModelUrl = (gridId: string, rowId: string, columnId: string) => string | null;
 
-/** Each fighter type of a warband standing side by side, as its look makes it. */
-const lineup: Describe = (warband, modelUrl, content) => {
+type Describe = (record: JsonObject, modelUrl: ModelUrl, content: ContentSnapshot, cellModel: CellModelUrl) => Scene;
+
+/** The section the whole band stands in on its warband's page, folded away until opened. */
+export const LINEUP_SECTION = "Whole band in 3D";
+
+/** Each fighter type of a warband standing side by side: the fighter made for it, or, until one is, as its look makes it. */
+const lineup: Describe = (warband, modelUrl, content, cellModel) => {
   const figures: Figure[] = [];
   const notes: string[] = [];
   for (const recruit of asArray(warband["recruits"]).filter(isJsonObject)) {
-    const figure = lookFigure(recruit["look"], textOf(recruit["name"], textOf(recruit["id"])), modelUrl, partFits(content));
+    const name = textOf(recruit["name"], textOf(recruit["id"]));
+    const made = cellModel(FIGHTER_GRID, textOf(warband["id"]), textOf(recruit["id"]));
+    if (made) {
+      figures.push({ model: made, label: name });
+      continue;
+    }
+    const figure = lookFigure(recruit["look"], name, modelUrl, partFits(content));
     if ("missing" in figure) notes.push(figure.missing);
     else figures.push(figure);
   }
@@ -62,12 +76,30 @@ const prop: Describe = (record, modelUrl) => {
 };
 
 /**
- * Looting Hell's 3D panels: a warband's fighter types side by side, a body, a part, a prop. Each draws
+ * Looting Hell's 3D panels: a warband's fighter types side by side (in a section of its own, since its
+ * page shows each fighter big), a body, a part, a prop. Each draws
  * its record as it is being edited, with the models made so far.
  */
 export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader): readonly RecordPanel[] {
-  const panel = (collection: string, describe: Describe): RecordPanel => ({ collection, mount: (host, view) => mountStage(host, view, describe, makeEngine, load) });
-  return [panel("warbands", lineup), panel("bodies", body), panel("parts", part), panel("props", prop)];
+  const panel = (collection: string, describe: Describe, section?: string): RecordPanel => ({ collection, section, mount: (host, view) => mountStage(host, view, describe, makeEngine, load) });
+  return [panel("warbands", lineup, LINEUP_SECTION), panel("bodies", body), panel("parts", part), panel("props", prop)];
+}
+
+/** The editor's big 3D view of one made model, such as a fighter, on the game's stage: a model shown again isn't read again. */
+export function stageViewer(makeEngine: EngineFactory, load: ModelLoader): ModelViewMaker {
+  return (host) => {
+    const stage = new StageView(host, makeEngine, load);
+    let shown: string | null = null;
+    return {
+      show(model) {
+        const url = model?.url ?? "";
+        if (url === shown) return;
+        shown = url;
+        void stage.show(model ? [{ model: model.url }] : []);
+      },
+      dispose: () => stage.dispose(),
+    };
+  };
 }
 
 function mountStage(host: HTMLElement, view: PanelView, describe: Describe, makeEngine: EngineFactory, load: ModelLoader): () => void {
@@ -80,7 +112,7 @@ function mountStage(host: HTMLElement, view: PanelView, describe: Describe, make
   let timer: ReturnType<typeof setTimeout> | undefined;
   const draw = () => {
     const record = view.content().get(view.collection)?.find((candidate) => candidate["id"] === view.recordId);
-    const scene = record ? describe(record, (collection, id) => view.madeFileUrl(collection, id), view.content()) : { figures: [], notes: [] };
+    const scene = record ? describe(record, (collection, id) => view.madeFileUrl(collection, id), view.content(), (grid, row, column) => view.cellModelUrl(grid, row, column)) : { figures: [], notes: [] };
     notes.replaceChildren(...scene.notes.map((note) => Object.assign(host.ownerDocument.createElement("li"), { textContent: note })));
     const next = JSON.stringify(scene.figures);
     if (next === shown) return;
