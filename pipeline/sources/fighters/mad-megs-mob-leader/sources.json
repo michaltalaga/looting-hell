@@ -1,0 +1,13 @@
+{
+  "cloth-5a9f4e9b1a1f.png": {
+    "made": "2026-12-18",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "A seamless tileable texture of plain woven wool cloth dyed orange, seen flat from straight above, filling the whole picture edge to edge, evenly lit, one even colour with only a faint weave, no folds, no seams, no lines, no outlines, no shadows, no text. Painted in this style: Franco-Belgian ligne claire comic, clean even black outlines, flat bright colours, no hatching, vivid saturated colours.",
+    "negativePrompt": "folds, seams, outlines, black lines, cracks, objects, people, text, watermark, border, frame",
+    "width": 1024,
+    "height": 1024,
+    "seed": 1418666164
+  }
+}

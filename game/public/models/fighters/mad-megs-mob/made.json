@@ -1,0 +1,68 @@
+{
+  "leader": {
+    "recipe": 1,
+    "theme": {
+      "styleWords": [
+        "Franco-Belgian ligne claire comic",
+        "clean even black outlines",
+        "flat bright colours",
+        "no hatching",
+        "vivid saturated colours"
+      ],
+      "palette": [
+        "#ea8d23",
+        "#483b3c",
+        "#edac45",
+        "#1b0809",
+        "#c4180f",
+        "#908661",
+        "#f3ce63",
+        "#bf571a"
+      ],
+      "seed": 901
+    },
+    "warband": {
+      "name": "Mad Meg's mob",
+      "tagline": "Fearless peasant women who carry off anything not nailed down."
+    },
+    "fighter": {
+      "name": "Matriarch",
+      "look": {
+        "body": "stout-woman",
+        "skin": "#d9a882",
+        "head": null,
+        "hat": "kettle-hat",
+        "rightHand": "sword",
+        "leftHand": null,
+        "back": "great-sack",
+        "clothes": {
+          "shirt": "#8a3a2a",
+          "trousers": "#4a3b30",
+          "skirt": "#4a3b30",
+          "breastplate": "#6e6e6e",
+          "boots": "#3a2a1e"
+        }
+      }
+    },
+    "body": {
+      "name": "Stout woman",
+      "spec": {
+        "name": "stout-woman",
+        "macros": {
+          "gender": 0,
+          "age": 0.65,
+          "muscle": 0.75,
+          "weight": 0.85,
+          "height": 0.35
+        },
+        "targets": {
+          "legs/upperlegs-height-decr.target.gz": 0.4,
+          "legs/lowerlegs-height-decr.target.gz": 0.4,
+          "torso/measure-shoulder-dist-incr.target.gz": 0.5,
+          "neck/measure-neck-height-decr.target.gz": 0.4,
+          "arms/measure-lowerarm-length-incr.target.gz": 0.3
+        }
+      }
+    }
+  }
+}
