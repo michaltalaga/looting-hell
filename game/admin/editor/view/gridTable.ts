@@ -44,7 +44,7 @@ export function cellsToMake(cells: readonly CellShown[]): CellShown[] {
 
 /** A grid's page: how many cells stand how, the table of cells with Generate for each, a row, a column or all, and the opened cell's steps. */
 export function gridPage(grid: FactoryGrid, shown: GridShown, act: GridActions): HTMLElement[] {
-  return [gridSummary(shown, act), gridTable(grid, shown, act), ...(shown.opened ? [cellDetails(shown, shown.opened, act)] : [])];
+  return [gridSummary(shown, act), h("div", { className: "grid-scroll" }, gridTable(grid, shown, act)), ...(shown.opened ? [cellDetails(shown, shown.opened, act)] : [])];
 }
 
 function gridSummary(shown: GridShown, act: GridActions): HTMLElement {
