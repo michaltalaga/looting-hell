@@ -1,6 +1,5 @@
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
-import { warbandTypeOf } from "../campaignContext";
 import { aftermathModel } from "./aftermathModel";
 import { campModel } from "./campModel";
 import { headerModel } from "./headerModel";
@@ -19,7 +18,7 @@ export function strategicViewModel(state: CampaignState, context: CampaignContex
     screen: screenModel(state, context, status.busy),
     notice: status.notice,
     busy: status.busy,
-    artTheme: warbandTypeOf(context, state.warband.typeId).artTheme ?? null,
+    uiKit: state.warband.typeId,
   };
 }
 

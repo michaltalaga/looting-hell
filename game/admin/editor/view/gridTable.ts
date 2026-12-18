@@ -34,8 +34,9 @@ export interface GridActions {
   close(): void;
 }
 
-const STATE_WORDS: Readonly<Record<CellState, string>> = { missing: "Missing", ready: "Ready", outdated: "Out of date", cannot: "Can't yet" };
-const STATE_ORDER: readonly CellState[] = ["ready", "missing", "outdated", "cannot"];
+/** What each state is called on the page. */
+export const STATE_WORDS: Readonly<Record<CellState, string>> = { missing: "Missing", ready: "Ready", outdated: "Out of date", cannot: "Can't yet" };
+export const STATE_ORDER: readonly CellState[] = ["ready", "missing", "outdated", "cannot"];
 
 /** The cells a bulk Generate makes: those missing or out of date, not already being made or waiting. */
 export function cellsToMake(cells: readonly CellShown[]): CellShown[] {
@@ -100,7 +101,7 @@ function cellBox(cell: CellShown, name: string, opened: CellShown | undefined, a
 }
 
 /** What a cell's tool says, or that it waits its turn, or why it can't be made yet. */
-function cellLine(cell: CellShown): string {
+export function cellLine(cell: CellShown): string {
   if (cell.making) return cell.making.line;
   if (cell.waiting) return "Waiting its turn…";
   return cell.cannot ?? "";
@@ -113,7 +114,7 @@ function makeButton(cell: CellShown, ariaLabel: string, act: GridActions): HTMLB
 }
 
 /** The opened cell: its preview and the pictures of each step its tool took, side by side, to see where a step goes wrong. */
-function cellDetails(shown: GridShown, opened: NonNullable<GridShown["opened"]>, act: GridActions): HTMLElement {
+export function cellDetails(shown: GridShown, opened: NonNullable<GridShown["opened"]>, act: GridActions): HTMLElement {
   const { cell, steps } = opened;
   const name = `${labelOf(shown.rows, cell.row)} · ${labelOf(shown.columns, cell.column)}`;
   const pictures = [...(cell.picture ? [{ url: cell.picture, caption: "Result" }] : []), ...steps.map((url) => ({ url, caption: stepName(url) }))];

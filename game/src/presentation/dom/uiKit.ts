@@ -1,7 +1,7 @@
 /** How a piece fits any size: nine parts whose corners stay, scaled as a whole, or at its own size. */
 export type PieceScaling = "nine-slice" | "whole" | "fixed";
 
-/** One piece of an art theme's UI kit, such as its window frame, as the editor made it. */
+/** One piece of a warband's UI kit, such as its window frame, as the editor made it in the warband's art theme. */
 export interface KitPiece {
   readonly scaling: PieceScaling;
   /** Its size in pixels, and how far its corners reach in from each side. */
@@ -14,12 +14,12 @@ export interface KitPiece {
   readonly looks: ReadonlyMap<string, string>;
 }
 
-/** An art theme's pieces, by component id; a component it has none of keeps the game's own look. */
+/** A warband's pieces, by component id; a component it has none of keeps the game's own look. */
 export type UiKit = ReadonlyMap<string, KitPiece>;
 
-/** Where the screens find an art theme's UI kit. */
+/** Where the screens find a warband's UI kit, by the warband type's id. */
 export interface UiKits {
-  kitFor(artTheme: string): Promise<UiKit>;
+  kitFor(warband: string): Promise<UiKit>;
 }
 
 /** Pieces are made at twice the size they are drawn, so they stay sharp on fine screens. */
@@ -38,14 +38,14 @@ export function kitStyle(kit: UiKit): { readonly classes: readonly string[]; rea
 }
 
 /**
- * Dresses an element's screens in the UI kit of the art theme asked for: sets its classes and
- * variables once the kit is read, and takes them off for another theme or none. A kit that can't be
- * read leaves the game's own look.
+ * Dresses an element's screens in the UI kit of the warband asked for: sets its classes and variables
+ * once the kit is read, and takes them off for another warband or none. A kit that can't be read
+ * leaves the game's own look.
  */
 export class UiKitDresser {
   private readonly element: HTMLElement;
   private readonly kits: UiKits;
-  private artTheme: string | null = null;
+  private warband: string | null = null;
   private worn: ReturnType<typeof kitStyle> = { classes: [], variables: {} };
 
   constructor(element: HTMLElement, kits: UiKits) {
@@ -53,12 +53,12 @@ export class UiKitDresser {
     this.kits = kits;
   }
 
-  /** Wears the art theme's kit; asking for the one already worn or being read does nothing. */
-  async wear(artTheme: string | null): Promise<void> {
-    if (artTheme === this.artTheme) return;
-    this.artTheme = artTheme;
-    const kit = artTheme === null ? new Map<string, KitPiece>() : await this.kits.kitFor(artTheme).catch(() => new Map<string, KitPiece>());
-    if (this.artTheme !== artTheme) return;
+  /** Wears the warband's kit; asking for the one already worn or being read does nothing. */
+  async wear(warband: string | null): Promise<void> {
+    if (warband === this.warband) return;
+    this.warband = warband;
+    const kit = warband === null ? new Map<string, KitPiece>() : await this.kits.kitFor(warband).catch(() => new Map<string, KitPiece>());
+    if (this.warband !== warband) return;
     this.takeOff();
     this.worn = kitStyle(kit);
     this.element.classList.add(...this.worn.classes);

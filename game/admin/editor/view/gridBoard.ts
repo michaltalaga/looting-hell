@@ -5,6 +5,7 @@ import type { JobSummary } from "../jobs.ts";
 import type { ContentSnapshot } from "../schema.ts";
 import { h } from "./dom.ts";
 import type { MakingNow } from "./madeFileBar.ts";
+import { rowSection } from "./gridRowSection.ts";
 import { gridPage } from "./gridTable.ts";
 import type { CellShown, GridActions, GridShown } from "./gridTable.ts";
 
@@ -20,6 +21,14 @@ export interface GridHost {
   afterMake(): Promise<void>;
 }
 
+/** Where a grid is drawn: its own page, or one row's cells on the page of the record the row stands for. */
+interface GridArea {
+  readonly grid: FactoryGrid;
+  readonly area: HTMLElement;
+  readonly row: { readonly id: string; readonly label: string } | null;
+  shown: string;
+}
+
 interface OpenedCell {
   readonly grid: string;
   readonly row: string;
@@ -28,8 +37,8 @@ interface OpenedCell {
 }
 
 /**
- * The grids' cells on this page: what each was made from, those being made, and the grid page shown,
- * drawn again only when what it shows changes, so a click on it isn't lost.
+ * The grids' cells on this page: what each was made from, those being made, and the grid page or rows
+ * shown, each drawn again only when what it shows changes, so a click on it isn't lost.
  */
 export class GridBoard {
   private readonly cells: GridCells;
@@ -42,8 +51,7 @@ export class GridBoard {
   /** A number per cell that changes when it is made again, so its pictures are read anew. */
   private readonly versions = new Map<string, number>();
   private opened: OpenedCell | null = null;
-  private page: { readonly grid: FactoryGrid; readonly area: HTMLElement } | null = null;
-  private shown = "";
+  private areas: GridArea[] = [];
 
   constructor(cells: GridCells, host: GridHost) {
     this.cells = cells;
@@ -68,15 +76,23 @@ export class GridBoard {
   view(grid: FactoryGrid): HTMLElement {
     const area = h("div", { className: "grid-page" });
     if (this.opened?.grid !== grid.id) this.opened = null;
-    this.page = { grid, area };
-    this.shown = "";
+    this.areas.push({ grid, area, row: null, shown: "" });
     this.draw();
     return h("div", { className: "view", attrs: { "data-grid": grid.id } }, h("h2", { className: "view-title" }, grid.label), area);
   }
 
+  /** One row's cells, under the title the grid gives them, for the page of the record the row stands for. */
+  rowView(grid: FactoryGrid, row: string, label: string): HTMLElement {
+    const area = h("section", { className: "grid-row", attrs: { "data-grid-row": `${grid.id}/${row}`, "aria-label": label } });
+    if (this.opened && (this.opened.grid !== grid.id || this.opened.row !== row)) this.opened = null;
+    this.areas.push({ grid, area, row: { id: row, label }, shown: "" });
+    this.draw();
+    return area;
+  }
+
   /** The page shows something else now. */
   leave(): void {
-    this.page = null;
+    this.areas = [];
   }
 
   /** Forgets how finished makes went, as when the page goes elsewhere. */
@@ -85,12 +101,14 @@ export class GridBoard {
   }
 
   draw(): void {
-    if (!this.page) return;
-    const shown = this.shownOf(this.page.grid);
-    const words = JSON.stringify(shown);
-    if (words === this.shown) return;
-    this.shown = words;
-    this.page.area.replaceChildren(...gridPage(this.page.grid, shown, this.actions(this.page.grid)));
+    for (const place of this.areas) {
+      const shown = this.shownOf(place.grid, place.row?.id ?? null);
+      const words = JSON.stringify(shown);
+      if (words === place.shown) continue;
+      place.shown = words;
+      const act = this.actions(place.grid);
+      place.area.replaceChildren(...(place.row ? rowSection(place.row.label, shown, act) : gridPage(place.grid, shown, act)));
+    }
   }
 
   /** Makes a cell from what it is made of now, showing its tool's lines as they come. */
@@ -163,12 +181,13 @@ export class GridBoard {
     return this.making.get(key) ?? (job ? { busy: true, line: job.lines.at(-1) ?? "Starting…" } : null);
   }
 
-  private shownOf(grid: FactoryGrid): GridShown {
+  /** What a grid's page shows, or only one row's cells. */
+  private shownOf(grid: FactoryGrid, onlyRow: string | null): GridShown {
     const content = this.host.content();
-    const rows = grid.rows(content);
+    const rows = grid.rows(content).filter((row) => onlyRow === null || row.id === onlyRow);
     const columns = grid.columns(content);
     const cells = rows.flatMap((row) => columns.flatMap((column) => this.cellShown(grid, content, row.id, column.id) ?? []));
-    const opened = this.opened?.grid === grid.id ? this.opened : null;
+    const opened = this.opened?.grid === grid.id && (onlyRow === null || this.opened.row === onlyRow) ? this.opened : null;
     const openedCell = opened ? cells.find((cell) => cell.row === opened.row && cell.column === opened.column) : undefined;
     const version = opened ? this.versions.get(cellKey(grid.id, opened.row, opened.column)) ?? 0 : 0;
     return {

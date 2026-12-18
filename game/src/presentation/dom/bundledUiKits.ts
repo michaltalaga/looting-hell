@@ -6,7 +6,7 @@ const SCALINGS: readonly PieceScaling[] = ["nine-slice", "whole", "fixed"];
 
 /**
  * UI kits bundled with the game: the pieces' notes and pictures, by their paths, which end in
- * `<art theme>/<component>/piece.json` and `<art theme>/<component>/<look>.webp`.
+ * `<warband>/<component>/piece.json` and `<warband>/<component>/<look>.webp`.
  */
 export class BundledUiKits implements UiKits {
   private readonly kits = new Map<string, Map<string, KitPiece>>();
@@ -14,17 +14,17 @@ export class BundledUiKits implements UiKits {
   constructor(notes: Readonly<Record<string, unknown>>, pictures: Readonly<Record<string, string>>) {
     const urls = new Map(Object.entries(pictures).map(([path, url]) => [path.split("/").slice(-3).join("/"), url]));
     for (const [path, note] of Object.entries(notes)) {
-      const [theme, component, file] = path.split("/").slice(-3);
-      if (!theme || !component || file !== NOTE_FILE) continue;
-      const piece = pieceOf(note, (look) => urls.get(`${theme}/${component}/${look}${PICTURE_EXTENSION}`));
+      const [warband, component, file] = path.split("/").slice(-3);
+      if (!warband || !component || file !== NOTE_FILE) continue;
+      const piece = pieceOf(note, (look) => urls.get(`${warband}/${component}/${look}${PICTURE_EXTENSION}`));
       if (!piece) continue;
-      const kit = this.kits.get(theme) ?? new Map<string, KitPiece>();
-      this.kits.set(theme, kit.set(component, piece));
+      const kit = this.kits.get(warband) ?? new Map<string, KitPiece>();
+      this.kits.set(warband, kit.set(component, piece));
     }
   }
 
-  kitFor(artTheme: string): Promise<UiKit> {
-    return Promise.resolve(this.kits.get(artTheme) ?? new Map());
+  kitFor(warband: string): Promise<UiKit> {
+    return Promise.resolve(this.kits.get(warband) ?? new Map());
   }
 }
 

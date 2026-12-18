@@ -12,6 +12,8 @@ export interface EditTarget {
   readonly redraw: () => void;
   /** Where files for file fields are kept; without it they can't be changed. */
   readonly files?: SourceFiles | null;
+  /** The Advanced sections opened, by record and path, so they stay open when the view is drawn again. */
+  readonly openAdvanced?: Set<string>;
 }
 
 export function recordOf(target: EditTarget): JsonObject | undefined {

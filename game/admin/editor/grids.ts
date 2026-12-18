@@ -28,6 +28,11 @@ export interface FactoryGrid {
   /** What a row and a column stand for, as in "Warband" and "Fighter type". */
   readonly rowLabel: string;
   readonly columnLabel: string;
+  /**
+   * Where each row's cells are shown besides the grid's page: on the page of the record the row stands
+   * for, under this title, such as "UI kit" on each warband's page. The rows' ids are then those records' ids.
+   */
+  readonly rowsOnRecords?: { readonly collection: string; readonly label: string };
   rows(content: ContentSnapshot): readonly GridItem[];
   columns(content: ContentSnapshot): readonly GridItem[];
   /**

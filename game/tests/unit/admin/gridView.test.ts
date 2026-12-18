@@ -88,9 +88,9 @@ let unmount: () => void;
 let place: Place | null;
 const places: PlaceKeeper = { get: () => place, set: (next) => (place = next) };
 
-async function open(at: Place | null, withGrids = true): Promise<void> {
+async function open(at: Place | null, withGrids = true, grid: FactoryGrid = TOURS): Promise<void> {
   place = at;
-  workspace = new Workspace({ ...BANDS_CONTENT(), grids: [TOURS] }, new MemoryStore(bandsData()));
+  workspace = new Workspace({ ...BANDS_CONTENT(), grids: [grid] }, new MemoryStore(bandsData()));
   await workspace.load();
   app = new EditorApp(workspace, places, { grids: withGrids ? cells : null, jobs });
   await app.readMadeFiles();
@@ -243,5 +243,66 @@ describe("grid pages", () => {
     await open(tours, false);
     expect([...root.querySelectorAll("button")].some((button) => button.textContent === "Tours")).toBe(false);
     expect(root.querySelector("[data-grid]")).toBeNull();
+  });
+});
+
+/** The same tours, each band's also shown on its own page as its tour kit. */
+const KITS: FactoryGrid = { ...TOURS, rowsOnRecords: { collection: "bands", label: "Tour kit" } };
+const loud: Place = { kind: "record", collection: "bands", id: "loud" };
+const section = () => root.querySelector<HTMLElement>("[data-grid-row]");
+
+describe("a grid's row on its record's page", () => {
+  it("shows only that record's cells, with one Generate for those missing or out of date", async () => {
+    cells.made.set("tours/loud/lute", { band: "Someone else", instrument: "lute" });
+    await open(loud, true, KITS);
+    expect(section()?.getAttribute("aria-label")).toBe("Tour kit");
+    expect([...root.querySelectorAll("[data-cell]")].map((tile) => tile.getAttribute("data-cell"))).toEqual(["loud/drum", "loud/lute", "loud/harp"]);
+    expect(["loud/drum", "loud/lute", "loud/harp"].map(stateOf)).toEqual(["missing", "outdated", "cannot"]);
+    expect(section()?.textContent).toContain("Nobody takes a harp on tour");
+    buttonNamed("Generate what Tour kit is missing").click();
+    for (let made = 0; made < 2; made++) {
+      cells.release();
+      await settle();
+    }
+    expect(cells.order).toEqual(["loud/drum", "loud/lute"]);
+    expect(["loud/drum", "loud/lute"].map(stateOf)).toEqual(["ready", "ready"]);
+    expect(buttonNamed("Generate what Tour kit is missing").disabled).toBe(true);
+    expect(buttonNamed("Generate Drum").textContent).toBe("Again");
+  });
+
+  it("marks the record's cells out of date when it is edited, keeping their pictures", async () => {
+    cells.made.set("tours/loud/drum", { band: "The Loud", instrument: "drum" });
+    await open(loud, true, KITS);
+    expect(stateOf("loud/drum")).toBe("ready");
+    workspace.edit("bands", "loud", ["name"], "The Louder");
+    expect(stateOf("loud/drum")).toBe("outdated");
+    expect(cell("loud/drum").querySelector("img")).not.toBeNull();
+  });
+
+  it("opens a cell to show the pictures of its steps, below the tiles", async () => {
+    cells.made.set("tours/loud/drum", { band: "The Loud", instrument: "drum" });
+    await open(loud, true, KITS);
+    buttonNamed("Open Drum").click();
+    await settle();
+    expect([...(section()?.querySelectorAll("figcaption") ?? [])].map((caption) => caption.textContent)).toEqual(["Result", "1-tune", "2-play"]);
+    expect(cell("loud/drum").classList.contains("opened")).toBe(true);
+  });
+
+  it("isn't shown on other collections' pages, nor where no local server makes the cells", async () => {
+    await open({ kind: "record", collection: "instruments", id: "drum" }, true, KITS);
+    expect(section()).toBeNull();
+    unmount();
+    await open(loud, false, KITS);
+    expect(section()).toBeNull();
+  });
+
+  it("names a cell's job by its row and opens the row's record from the jobs list", async () => {
+    await open(tours, true, KITS);
+    jobs.jobs = [{ id: "job-1", collection: "tours", recordId: "quiet/drum", task: CELL_TASK, state: "running", said: 1, lines: ["tuning"], error: null }];
+    await app.readJobs();
+    const job = root.querySelector<HTMLElement>(".job");
+    expect(job?.textContent).toContain("The Quiet · Drum: Tour kit");
+    job?.querySelector("button")?.click();
+    expect(place).toEqual({ kind: "record", collection: "bands", id: "quiet" });
   });
 });

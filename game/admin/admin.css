@@ -921,3 +921,113 @@ table.grid th .grid-head {
   color: var(--muted);
   font-size: 12px;
 }
+
+/* One row of a grid on its record's page, such as a warband's UI kit: a tile per piece and one Generate */
+.grid-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: -4px 0 18px;
+  padding: 10px 12px 12px;
+  max-width: 1100px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.grid-row-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.grid-row-head h3 {
+  margin: 0 auto 0 0;
+  font-size: 15px;
+}
+
+.grid-row-note {
+  margin: 0;
+  color: var(--gold);
+}
+
+.grid-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.grid-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.grid-tile.opened {
+  border-color: var(--gold);
+}
+
+.grid-tile .cell-picture {
+  display: grid;
+  place-items: center;
+  width: 100%;
+}
+
+.grid-tile.cannot .cell-picture {
+  opacity: 0.5;
+}
+
+.tile-name {
+  font-weight: 600;
+}
+
+.grid-tile .cell-line {
+  margin: 0 0 4px;
+}
+
+.grid-tile > button.small {
+  align-self: flex-start;
+}
+
+/* Settings that tools or an LLM look after, folded away */
+.record-fields > .advanced {
+  grid-column: 1 / -1;
+}
+
+.advanced > summary {
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.advanced[open] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px 16px;
+  align-items: start;
+}
+
+.advanced[open] > summary {
+  grid-column: 1 / -1;
+}
+
+/* A UI component's plain sketch, before any warband's style */
+[data-testid="component-sketch"] {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.component-sketch {
+  align-self: flex-start;
+  border-radius: 4px;
+}
+
+[data-testid="component-sketch"] figcaption {
+  color: var(--muted);
+  font-size: 13px;
+}

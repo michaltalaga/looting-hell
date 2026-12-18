@@ -109,6 +109,7 @@ export class EditorApp {
   private readonly readingDrafts = new Set<string>();
   /** The grids' cells and the grid page, where the local server makes them. */
   private readonly gridBoard: GridBoard | null;
+  private readonly openAdvanced = new Set<string>();
 
   constructor(workspace: Workspace, places: PlaceKeeper, services: EditorServices = {}) {
     this.workspace = workspace;
@@ -229,7 +230,7 @@ export class EditorApp {
     return { title: `${name}: ${what ?? job.task}`, open: record ? () => this.go({ kind: "record", collection: job.collection, id: job.recordId }) : null };
   }
 
-  /** A grid cell's job: named by its row and column, and opening its grid. */
+  /** A grid cell's job: named by its row and column, and opening its row's record where the grid shows rows there, else its grid. */
   private cellJobWords(job: JobSummary): JobWords {
     const grid = this.workspace.content.grids?.find((candidate) => candidate.id === job.collection);
     if (!grid) return { title: `${job.recordId}: ${job.collection}`, open: null };
@@ -237,7 +238,9 @@ export class EditorApp {
     const [row = "", column = ""] = job.recordId.split("/");
     const rowLabel = grid.rows(content).find((item) => item.id === row)?.label ?? row;
     const columnLabel = grid.columns(content).find((item) => item.id === column)?.label ?? column;
-    return { title: `${rowLabel} · ${columnLabel}: ${grid.label}`, open: () => this.go({ kind: "grid", id: grid.id }) };
+    const onRecord = grid.rowsOnRecords;
+    const place: Place = onRecord ? { kind: "record", collection: onRecord.collection, id: row } : { kind: "grid", id: grid.id };
+    return { title: `${rowLabel} · ${columnLabel}: ${onRecord?.label ?? grid.label}`, open: () => this.go(place) };
   }
 
   /** Shows another place, as after a click in the list or a change of the address. */
@@ -461,14 +464,21 @@ export class EditorApp {
     const record = this.workspace.record(collectionId, recordId);
     if (!collection || !record) return h("p", { className: "muted" }, "This record isn't there any more.");
     const title = h("h2", { className: "view-title" }, textOf(record[collection.schema.titleKey], recordId));
-    const target = { workspace: this.workspace, collectionId, recordId, redraw: () => this.drawMain(), files: this.files };
+    const target = { workspace: this.workspace, collectionId, recordId, redraw: () => this.drawMain(), files: this.files, openAdvanced: this.openAdvanced };
     if (collection.made && this.made) this.madeBar = h("div", { className: "made", attrs: { "data-testid": "made" } });
     const draftField = collection.drafts ? collection.schema.fields.find((field) => field.key === collection.drafts?.field) : undefined;
     if (this.drafts && draftField && isShown(draftField, record)) this.draftsArea = h("section", { className: "drafts", attrs: { "data-testid": "drafts" } });
     const fields = h("div", { className: "record-fields" }, ...fieldsEditor(collection.schema, target, [], (text) => (title.textContent = text)));
-    const view = h("div", { className: "view", attrs: { "data-record": `${collectionId}/${recordId}` } }, title, this.madeBar, fields, this.draftsArea);
+    const view = h("div", { className: "view", attrs: { "data-record": `${collectionId}/${recordId}` } }, title, this.madeBar, ...this.gridRows(collectionId, recordId), fields, this.draftsArea);
     const panel = this.panelFor(collectionId, recordId);
     return panel ? h("div", { className: "with-panel" }, view, panel) : view;
+  }
+
+  /** The cells of each grid whose rows are this collection's records: this record's row. */
+  private gridRows(collectionId: string, recordId: string): HTMLElement[] {
+    const board = this.gridBoard;
+    if (!board) return [];
+    return (this.workspace.content.grids ?? []).flatMap((grid) => (grid.rowsOnRecords?.collection === collectionId ? [board.rowView(grid, recordId, grid.rowsOnRecords.label)] : []));
   }
 
   /** The panel the game draws beside this record, if it gives one: the one already shown when it is still the same record. */

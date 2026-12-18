@@ -11,6 +11,8 @@ interface FieldBase {
   readonly label: string;
   /** Shown only while a field beside it holds one of these values, as the fields of one way to make a model are. A hidden field keeps its value. */
   readonly shownWhen?: { readonly key: string; readonly is: readonly string[] };
+  /** Kept out of sight under Advanced: a setting that tools or an LLM look after, which a person rarely changes. */
+  readonly advanced?: boolean;
 }
 
 export interface TextField extends FieldBase {

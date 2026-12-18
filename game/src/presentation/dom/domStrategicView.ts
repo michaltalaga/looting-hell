@@ -29,7 +29,7 @@ export class DomStrategicView implements StrategicView {
   }
 
   render(model: StrategicViewModel): void {
-    void this.dresser.wear(model.artTheme);
+    void this.dresser.wear(model.uiKit);
     const focused = this.focusedKey();
     this.root.replaceChildren(this.layout(model));
     this.restoreFocus(focused);

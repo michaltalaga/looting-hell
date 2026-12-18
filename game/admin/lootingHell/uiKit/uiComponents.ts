@@ -57,24 +57,28 @@ const BLANK_BORDER = 48;
 /** The UI components collection's id. */
 export const UI_COMPONENTS_ID = "ui-components";
 
-/** The catalogue of generic pieces: adding one here marks every art theme as missing it. */
+/**
+ * The catalogue of generic, unstyled pieces, such as a button or a window frame: a new one marks every
+ * warband's kit as missing it. Pieces are added with the game code that uses them, not in the editor, and
+ * how each is made (its size, how it stretches) is set there too, so the editor folds that away.
+ */
 export const UI_COMPONENTS: Collection = {
   id: UI_COMPONENTS_ID,
   label: "UI components",
   itemLabel: "UI component",
-  canAdd: true,
+  canAdd: false,
   schema: {
     titleKey: "name",
     fields: [
-      { kind: "text", key: "id", label: "Id", readOnly: true },
       { kind: "text", key: "name", label: "Name" },
-      { kind: "text", key: "description", label: "What it is (as the AI is told)", long: true },
-      { kind: "choice", key: "scaling", label: "How it fits any size", options: SCALINGS },
-      { kind: "choice", key: "shape", label: "Outline", options: SHAPES },
-      { kind: "number", key: "width", label: "Width (pixels)", min: MIN_PIXELS, max: MAX_PIXELS },
-      { kind: "number", key: "height", label: "Height (pixels)", min: MIN_PIXELS, max: MAX_PIXELS },
-      { kind: "number", key: "border", label: "Corner and edge size (pixels)", min: MIN_BORDER, max: MAX_PIXELS / 2, shownWhen: { key: "scaling", is: ["nine-slice"] } },
-      { kind: "group", key: "states", label: "Other looks", fields: PIECE_STATES.map((state) => ({ kind: "boolean", key: state.id, label: state.label })) },
+      { kind: "text", key: "description", label: "What it is", long: true },
+      { kind: "text", key: "id", label: "Id", readOnly: true, advanced: true },
+      { kind: "choice", key: "scaling", label: "How it fits any size", options: SCALINGS, advanced: true },
+      { kind: "choice", key: "shape", label: "Outline", options: SHAPES, advanced: true },
+      { kind: "number", key: "width", label: "Width (pixels)", min: MIN_PIXELS, max: MAX_PIXELS, advanced: true },
+      { kind: "number", key: "height", label: "Height (pixels)", min: MIN_PIXELS, max: MAX_PIXELS, advanced: true },
+      { kind: "number", key: "border", label: "Corner and edge size (pixels)", min: MIN_BORDER, max: MAX_PIXELS / 2, shownWhen: { key: "scaling", is: ["nine-slice"] }, advanced: true },
+      { kind: "group", key: "states", label: "Other looks", fields: PIECE_STATES.map((state) => ({ kind: "boolean", key: state.id, label: state.label })), advanced: true },
     ],
     blank: (existing, name) => ({
       id: uniqueId(name, existing.map(idOf)),

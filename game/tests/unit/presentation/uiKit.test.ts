@@ -7,11 +7,11 @@ import type { KitPiece, UiKit, UiKits } from "../../../src/presentation/dom/uiKi
 const BUTTON: KitPiece = { scaling: "nine-slice", width: 160, height: 56, border: 20, ink: "#201010", looks: new Map([["normal", "ui/mob/button/normal.webp"], ["hover", "ui/mob/button/hover.webp"]]) };
 const TOKEN: KitPiece = { scaling: "whole", width: 96, height: 96, border: 0, ink: null, looks: new Map([["normal", "ui/mob/token/normal.webp"]]) };
 
-/** Kits by theme, answered when the test lets them be. */
+/** Kits by warband, answered when the test lets them be. */
 class HeldKits implements UiKits {
   private readonly waiting: { theme: string; resolve: (kit: UiKit) => void; reject: (error: Error) => void }[] = [];
-  kitFor(artTheme: string): Promise<UiKit> {
-    return new Promise((resolve, reject) => this.waiting.push({ theme: artTheme, resolve, reject }));
+  kitFor(warband: string): Promise<UiKit> {
+    return new Promise((resolve, reject) => this.waiting.push({ theme: warband, resolve, reject }));
   }
   answer(theme: string, kit: UiKit): void {
     this.waiting.find((wait) => wait.theme === theme)?.resolve(kit);
@@ -42,7 +42,7 @@ describe("a UI kit's style", () => {
 });
 
 describe("dressing the screens in a kit", () => {
-  it("wears the theme's kit once read, and takes it off for another theme", async () => {
+  it("wears the warband's kit once read, and takes it off for another warband", async () => {
     const element = document.createElement("div");
     const kits = new HeldKits();
     const dresser = new UiKitDresser(element, kits);
@@ -93,7 +93,7 @@ describe("kits bundled with the game", () => {
   };
   const kits = new BundledUiKits(notes, pictures);
 
-  it("hold each theme's pieces the game can use, with the looks that have a picture", async () => {
+  it("hold each warband's pieces the game can use, with the looks that have a picture", async () => {
     const kit = await kits.kitFor("mob");
     expect([...kit.keys()]).toEqual(["button", "token"]);
     expect(kit.get("button")).toEqual({ scaling: "nine-slice", width: 160, height: 56, border: 20, ink: "#201010", looks: new Map([["normal", "/assets/button-normal.webp"], ["hover", "/assets/button-hover.webp"]]) });
@@ -101,7 +101,7 @@ describe("kits bundled with the game", () => {
     expect([...(await kits.kitFor("saints")).keys()]).toEqual(["token"]);
   });
 
-  it("are empty for a theme with nothing made", async () => {
+  it("are empty for a warband with nothing made", async () => {
     expect((await kits.kitFor("nobody")).size).toBe(0);
   });
 });

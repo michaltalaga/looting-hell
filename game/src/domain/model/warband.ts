@@ -35,7 +35,7 @@ export interface WarbandType {
   readonly abilities: readonly AbilityGrant[];
   /** Names given to new hires, in order. */
   readonly namePool: readonly string[];
-  /** The art theme the warband's screens and fighters are drawn in, by id; none keeps the game's own look. */
+  /** The art theme the editor draws the warband's UI kit and fighters in, by id. */
   readonly artTheme?: string | null;
 }
 

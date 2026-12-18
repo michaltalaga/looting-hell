@@ -57,19 +57,32 @@ export function valueInput(field: TextField | NumberField | BooleanField | Choic
   }
 }
 
-/** The fields of a record, or of an item inside one. */
+/** The fields of a record, or of an item inside one: the advanced ones last, folded away under Advanced. */
 export function fieldsEditor(schema: RecordSchema, target: EditTarget, path: Path, onTitle?: TitleChanged): HTMLElement[] {
-  return shownEditors(schema.fields, target, path, schema.titleKey, onTitle);
+  const plain = shownEditors(schema.fields.filter((field) => !field.advanced), target, path, schema.titleKey, onTitle, schema.fields);
+  const advanced = shownEditors(schema.fields.filter((field) => field.advanced), target, path, schema.titleKey, onTitle, schema.fields);
+  return advanced.length > 0 ? [...plain, advancedSection(advanced, target, path)] : plain;
+}
+
+function advancedSection(editors: readonly HTMLElement[], target: EditTarget, path: Path): HTMLElement {
+  const key = [target.collectionId, target.recordId, ...path].join("/");
+  const section = h("details", { className: "advanced", attrs: { "data-testid": "advanced" } }, h("summary", {}, "Advanced"), ...editors);
+  section.open = target.openAdvanced?.has(key) ?? false;
+  section.addEventListener("toggle", () => {
+    if (section.open) target.openAdvanced?.add(key);
+    else target.openAdvanced?.delete(key);
+  });
+  return section;
 }
 
 /**
  * Editors for the fields shown in the object at the path, as the fields they depend on stand now.
  * Changing a field others depend on draws the view again, so they come or go.
  */
-function shownEditors(fields: readonly Field[], target: EditTarget, path: Path, titleKey?: string, onTitle?: TitleChanged): HTMLElement[] {
+function shownEditors(fields: readonly Field[], target: EditTarget, path: Path, titleKey?: string, onTitle?: TitleChanged, siblings: readonly Field[] = fields): HTMLElement[] {
   const holder = valueAt(target, path);
   const object = isJsonObject(holder) ? holder : undefined;
-  const depended = new Set(fields.flatMap((field) => (field.shownWhen ? [field.shownWhen.key] : [])));
+  const depended = new Set(siblings.flatMap((field) => (field.shownWhen ? [field.shownWhen.key] : [])));
   return fields
     .filter((field) => isShown(field, object))
     .map((field) => {

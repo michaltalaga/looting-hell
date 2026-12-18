@@ -312,31 +312,43 @@ test("a new art theme gets its prompt, palette and style words, is saved, and a 
   expect(await warband("landsknechts")).toMatchObject({ artTheme: "woodcut" });
 });
 
-test("a new UI component is missing for every art theme in its factory's grid, and Generate makes it and shows the pictures of its steps", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Name of the new UI component").fill("Cursor");
-  await page.getByRole("button", { name: "Add the new UI component" }).click();
-  await expect(page.getByRole("heading", { name: "Cursor", level: 2 })).toBeVisible();
-  await page.getByLabel("What it is (as the AI is told)").fill("a mouse pointer shaped like a claw");
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(unsaved(page)).toHaveText("All saved");
-  await page.getByRole("button", { name: "UI kits", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "UI kits", level: 2 })).toBeVisible();
-  const cursors = page.locator("[data-cell$='/cursor']");
-  const themes = await page.locator("[data-cell$='/button']").count();
-  await expect(cursors).toHaveCount(themes);
-  await expect(page.locator("[data-cell$='/cursor'][data-state='missing']")).toHaveCount(themes);
-  const cursor = page.locator('[data-cell="ligne-claire/cursor"]');
-  await page.getByRole("button", { name: "Generate Ligne claire (trial) Cursor", exact: true }).click();
-  await expect(cursor).toHaveAttribute("data-state", "ready", DRAWN);
-  await expect(cursor.locator("img")).toBeVisible();
-  await expect(page.locator("[data-cell$='/cursor'][data-state='missing']")).toHaveCount(themes - 1);
-  await page.getByRole("button", { name: "Open Ligne claire (trial) Cursor", exact: true }).click();
-  const details = page.getByTestId("cell-details");
-  await expect(details.locator("figcaption").first()).toHaveText("Result");
-  await expect(details.locator("figcaption").nth(1)).toBeVisible();
+test("a warband's page shows its UI kit: Generate makes what is missing, and another art theme only marks the pieces out of date", async ({ page }) => {
+  await page.goto("/#record/warbands/landsknechts");
+  const kit = page.getByRole("region", { name: "UI kit" });
+  await expect(kit).toContainText("Pick the warband's art theme first");
+  const pieces = await kit.locator("[data-cell]").count();
+  expect(pieces).toBeGreaterThan(1);
+  await expect(kit.locator("[data-state='cannot']")).toHaveCount(pieces);
+  await page.getByRole("combobox", { name: "Art theme", exact: true }).selectOption({ label: "Ligne claire (trial)" });
+  await expect(kit.locator("[data-state='missing']")).toHaveCount(pieces);
+  await kit.getByRole("button", { name: "Generate what UI kit is missing" }).click();
+  await expect(kit.locator("[data-state='ready']")).toHaveCount(pieces, { timeout: DRAWN.timeout * pieces });
+  await expect(kit.locator("[data-cell] img")).toHaveCount(pieces);
+  await kit.getByRole("button", { name: "Open Button", exact: true }).click();
+  await expect(kit.getByTestId("cell-details").locator("figcaption").first()).toHaveText("Result");
+  await expect(kit.getByTestId("cell-details").locator("figcaption").nth(1)).toBeVisible();
   await page.mouse.move(0, 0);
-  await expect(page).toHaveScreenshot("grid-page.png", TEXT_PAGE);
+  await expect(page).toHaveScreenshot("warband-ui-kit.png", withoutStage(page));
+  await page.getByLabel("Name of the new art theme").fill("Woodcut");
+  await page.getByRole("button", { name: "Add the new art theme" }).click();
+  await page.getByRole("button", { name: "Add to Palette" }).click();
+  await page.getByRole("button", { name: "Add to Palette" }).click();
+  await page.locator("[data-collection='warbands']").getByRole("button", { name: /^Landsknecht company/ }).click();
+  await page.getByRole("combobox", { name: "Art theme", exact: true }).selectOption({ label: "Woodcut" });
+  await expect(kit.locator("[data-state='outdated']")).toHaveCount(pieces);
+  await expect(kit.locator("[data-cell] img")).toHaveCount(pieces);
+});
+
+test("a UI component's page shows it without any warband's style, its technical settings folded away", async ({ page }) => {
+  await page.goto("/#record/ui-components/button");
+  await expect(page.getByRole("heading", { name: "Button", level: 2 })).toBeVisible();
+  await expect(page.getByLabel("Name of the new UI component")).toHaveCount(0);
+  await expect(page.getByTestId("component-sketch").locator("canvas")).toBeVisible();
+  await expect(page.getByLabel("Width (pixels)")).toBeHidden();
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("ui-component-page.png", TEXT_PAGE);
+  await page.getByText("Advanced", { exact: true }).click();
+  await expect(page.getByLabel("Width (pixels)")).toBeVisible();
 });
 
 test("the fighters' grid makes a fighter type of a warband from its art theme, showing each step, and can't yet for a warband with no theme", async ({ page }) => {
