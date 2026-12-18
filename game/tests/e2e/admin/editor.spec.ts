@@ -23,6 +23,8 @@ test.describe.configure({ mode: "default", timeout: EDITOR_TEST_TIMEOUT_MS });
  * differs by thousands (measured 2026-12-16).
  */
 const TEXT_PAGE = { threshold: 0.6 };
+/** Hides letters and icons, whose edges differ between Chromium builds, so a screenshot compares layout only. */
+const UI_KIT_PAGE_LAYOUT = fileURLToPath(new URL("uiKitPageLayout.css", import.meta.url));
 
 test.beforeEach(async () => {
   await resetContent();
@@ -353,7 +355,7 @@ test("a warband's page shows its UI kit: Generate makes what is missing, and ano
   await expect(kit.getByTestId("cell-details").locator("figcaption").nth(1)).toBeVisible();
   await page.mouse.move(0, 0);
   await page.locator("main.main").evaluate((main) => main.scrollTo({ top: 0, behavior: "instant" }));
-  await expect(page).toHaveScreenshot("warband-ui-kit.png", { ...withoutStage(page), mask: [stage(page), page.locator("main.main img")] });
+  await expect(page).toHaveScreenshot("warband-ui-kit.png", { ...withoutStage(page), stylePath: UI_KIT_PAGE_LAYOUT, mask: [stage(page), page.locator("main.main img")] });
   await page.getByLabel("Name of the new art style").fill("Woodcut");
   await page.getByRole("button", { name: "Add the new art style" }).click();
   await page.getByRole("button", { name: "Add to Palette" }).click();

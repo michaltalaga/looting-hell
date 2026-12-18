@@ -1,0 +1,13 @@
+/*
+ * The warband's UI kit screenshot checks layout: where each piece sits. Letters and icons are hidden,
+ * because their anti-aliased edges differ between Chromium builds (a cloud session against CI), and the
+ * test checks the words and the pieces itself.
+ */
+* {
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+
+svg {
+  visibility: hidden;
+}
