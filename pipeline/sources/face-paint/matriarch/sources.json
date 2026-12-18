@@ -1,0 +1,31 @@
+{
+  "concept-face.png": {
+    "made": "2026-12-18",
+    "from": "a crop of Mad Meg's face in ../../art-themes/ligne-claire/mad-megs-mob-lineup-058a822e.jpg (see its sources.json)",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M"
+  },
+  "sheet-head.png": {
+    "made": "2026-12-18",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "This character sheet shows the same sculpted head four times: from the front, from her left side, from her right side and from behind. Repaint all four as the same woman, the woman in the second picture: a stout fierce peasant matriarch of the 1500s, about 55 years old, scowling, heavy frowning brows, small hard eyes, broad nose, downturned pursed mouth, heavy jowls, ruddy cheeks, weathered skin, greying brown hair pulled tightly back and lying flat against the scalp, no headscarf, no hat, no bun. The same skin colour, cheeks, hair and colours in all four views. Keep every head exactly as in the first picture: the same pose, size, position, outline and ear placement in each of the four panels, bare neck and shoulders. Plain light grey background, nothing else, no text. Franco-Belgian ligne claire comic: clean even black outlines, flat bright colours, no hatching, vivid saturated colours.",
+    "negativePrompt": "headscarf, hat, hood, bun, braid, ponytail, jewellery, text, border, frame, extra people, hands, hair over the face or ears",
+    "seed": 32,
+    "width": 1024,
+    "height": 1024,
+    "steps": 16,
+    "cfg": 1,
+    "job": "bb5cc572-d528-4c64-8581-c0fe666151b6",
+    "inputs": [
+      "clay renders of the fighter's head from the front, left, right and back, two by two (guides.py)",
+      "concept-face.png"
+    ],
+    "chosen": "best of seeds 31 and 32 at 1024 and 31 at 1536 by the fit check (fit.py); the 1536 one ignored the prompt"
+  },
+  "texture.png": {
+    "made": "2026-12-18",
+    "from": "sheet-head.png projected onto the head's MPFB UV (project.py)"
+  }
+}

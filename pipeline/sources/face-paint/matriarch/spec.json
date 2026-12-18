@@ -1,0 +1,15 @@
+{
+  "name": "matriarch",
+  "fighter": "game/public/models/fighters/mad-megs-mob/leader/fighter.glb",
+  "shape": "human",
+  "mode": "head",
+  "description": "a stout fierce peasant matriarch of the 1500s, about 55 years old, scowling, heavy frowning brows, small hard eyes, broad nose, downturned pursed mouth, heavy jowls, ruddy cheeks, weathered skin, greying brown hair pulled tightly back and lying flat against the scalp, no headscarf, no hat, no bun",
+  "negative": "headscarf, hat, hood, bun, braid, ponytail, jewellery, text, border, frame, extra people, hands, hair over the face or ears",
+  "style": "Franco-Belgian ligne claire comic: clean even black outlines, flat bright colours, no hatching, vivid saturated colours",
+  "reference": "concept-face.png",
+  "seeds": [
+    31,
+    32
+  ],
+  "sheet": 1024
+}

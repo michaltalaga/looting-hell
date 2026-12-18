@@ -1,0 +1,7 @@
+{
+  "sheet-head.png": "the same picture as ../lizardman/sheet-head.png, see there",
+  "texture.png": {
+    "made": "2026-12-18",
+    "from": "../lizardman/sheet-head.png projected onto the lizard-shaped head (shapes.py, project.py)"
+  }
+}

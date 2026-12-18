@@ -1,0 +1,49 @@
+{
+  "sheet-head.png": {
+    "made": "2026-12-18",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "This character sheet shows the same sculpted head, four times: from the front, from its left side, from its right side and from behind. Repaint all four as the same character, a lizardman warrior, a reptile humanoid with a long scaly snout, a wide lipless mouth with a hard jaw line, two small nostrils at the tip of the snout, yellow eyes with black slit pupils, heavy scaly brow ridges, green scaly skin with a pale yellow throat, dark green bands across the top and back of the head, no hair, no ears, only small ear holes. The same colours, skin and markings in all four views. Keep every figure exactly as in the first picture: the same pose, size, position and outline in each of the four panels. Plain light grey background, nothing else, no text. Franco-Belgian ligne claire comic: clean even black outlines, flat bright colours, no hatching, vivid saturated colours.",
+    "negativePrompt": "hair, human face, human nose, human ears, lips, beard, hat, helmet, hood, jewellery, clothes, armour, belt, loincloth, text, border, frame, extra people, hands",
+    "seed": 41,
+    "width": 1024,
+    "height": 1024,
+    "steps": 16,
+    "cfg": 1,
+    "job": "cc0f9d3d-f81b-4ea4-8a72-1aab033c58c9",
+    "inputs": [
+      "clay renders of the lizard-shaped head from the front, left, right and back, two by two (guides.py)"
+    ],
+    "chosen": "best of seeds 41 to 44 by the fit check (fit.py)"
+  },
+  "sheet-body.png": {
+    "made": "2026-12-18",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "This character sheet shows the same sculpted figure, its whole body, four times: from the front, from its left side, from its right side and from behind. Repaint all four as the same character, the character in the second picture: a lizardman warrior, a reptile humanoid with a long scaly snout, a wide lipless mouth with a hard jaw line, two small nostrils at the tip of the snout, yellow eyes with black slit pupils, heavy scaly brow ridges, green scaly skin with a pale yellow throat, dark green bands across the top and back of the head, no hair, no ears, only small ear holes, green scaly skin all over with a pale yellow throat, chest and belly, dark green bands across the back running down a long thick scaly tail, scaly arms and legs, dark claws on the hands and feet, no clothes. The same colours, skin and markings in all four views. Keep every figure exactly as in the first picture: the same pose, size, position and outline in each of the four panels. Plain light grey background, nothing else, no text. Franco-Belgian ligne claire comic: clean even black outlines, flat bright colours, no hatching, vivid saturated colours.",
+    "negativePrompt": "hair, human face, human nose, human ears, lips, beard, hat, helmet, hood, jewellery, clothes, armour, belt, loincloth, text, border, frame, extra people, hands",
+    "seed": 42,
+    "width": 1024,
+    "height": 1024,
+    "steps": 16,
+    "cfg": 1,
+    "job": "839737f5-1a71-4b65-b026-f456c9f5103c",
+    "inputs": [
+      "clay renders of the whole lizard-shaped body from the front, left, right and back, two by two (guides.py)",
+      "sheet-head.png"
+    ],
+    "chosen": "best of seeds 41 to 44 by the fit check (fit.py)"
+  },
+  "texture.png": {
+    "made": "2026-12-18",
+    "from": "sheet-head.png and sheet-body.png projected onto the lizard-shaped body (run.py)"
+  },
+  "lizardman.glb": {
+    "made": "2026-12-18",
+    "from": "the painted body on stocky-man's skeleton with 8 tail bones and the tail's motion baked into every clip (tail_rig.py)"
+  }
+}

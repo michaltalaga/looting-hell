@@ -1,0 +1,19 @@
+{
+  "name": "lizardman-head",
+  "fighter": "game/public/models/bodies/stocky-man.glb",
+  "shape": "lizard",
+  "show": [
+    "body",
+    "body-under-shirt"
+  ],
+  "description": "a lizardman warrior, a reptile humanoid with a long scaly snout, a wide lipless mouth with a hard jaw line, two small nostrils at the tip of the snout, yellow eyes with black slit pupils, heavy scaly brow ridges, green scaly skin with a pale yellow throat, dark green bands across the top and back of the head, no hair, no ears, only small ear holes",
+  "negative": "hair, human face, human nose, human ears, lips, beard, hat, helmet, hood, jewellery, clothes, text, border, frame, extra people, hands",
+  "style": "Franco-Belgian ligne claire comic: clean even black outlines, flat bright colours, no hatching, vivid saturated colours",
+  "seeds": [
+    41,
+    42,
+    43,
+    44
+  ],
+  "sheet": 1024
+}
