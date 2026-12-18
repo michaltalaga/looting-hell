@@ -14,6 +14,7 @@ import { madeFilesApi } from "./editor/server/madeFilesApi.ts";
 import { sourcesApi } from "./editor/server/sourcesApi.ts";
 import { galleryApi } from "./gallery/server/galleryApi.ts";
 import { CONTENT_FOLDER, lootingHellFiles } from "./lootingHell/contentFiles.ts";
+import { fighterMaker, fighterSteps } from "./lootingHell/fighters/fighterMaker.ts";
 import { MODELS_FOLDER, PIPELINE_BLENDER, PIPELINE_MPFB, lootingHellMakers } from "./lootingHell/looks/makers.ts";
 import { PROJECT_TAG, pictureDrafter } from "./lootingHell/sources/aiSources.ts";
 import { MODEL_FILES, PICTURE_FILES } from "./lootingHell/sources/modelSource.ts";
@@ -52,6 +53,8 @@ const blender = new SerialBlender(chosenBlender({
 }));
 const ai = chosenAiJobs(env, PROJECT_TAG, runProcess, taivernsClient);
 const board = new JobBoard();
+/** Where the makers find the pipeline, write into the checkout, and keep the files models are made from. */
+const pipelineFolders = { pipeline: PIPELINE_FOLDER, contentRoot, sources: sourcesRoot };
 const SOURCE_FILES = [...MODEL_FILES, ...PICTURE_FILES];
 
 export default defineConfig({
@@ -67,8 +70,8 @@ export default defineConfig({
     jobsApi(board),
     sourcesApi(sourcesRoot, SOURCE_FILES),
     draftsApi({ drafts: draftsRoot, sources: sourcesRoot, accept: SOURCE_FILES }, ["parts", "props"].map((collection) => pictureDrafter(collection, ai)), board),
-    madeFilesApi(lootingHellMakers({ pipeline: PIPELINE_FOLDER, contentRoot, sources: sourcesRoot }, blender, ai), board),
-    gridsApi([uiKitMaker({ contentRoot, sources: sourcesRoot }, ai, SHARP_PICTURE_FILES)], gridStepsRoot, board),
+    madeFilesApi(lootingHellMakers(pipelineFolders, blender, ai), board),
+    gridsApi([fighterMaker(pipelineFolders, fighterSteps(pipelineFolders, blender, ai)), uiKitMaker({ contentRoot, sources: sourcesRoot }, ai, SHARP_PICTURE_FILES)], gridStepsRoot, board),
     galleryApi(conceptArtFolder),
   ],
 });

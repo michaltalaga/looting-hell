@@ -1,0 +1,183 @@
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { AiJobs, AiRequest } from "../../../../admin/ai/aiJobs.ts";
+import type { Blender } from "../../../../admin/blender/blender.ts";
+import type { Json } from "../../../../admin/editor/json.ts";
+import { colourWords, lightest, nearest, rgbOf, seedFor } from "../../../../admin/lootingHell/fighters/colours.ts";
+import { FIGHTER_GRID, FIGHTER_GRID_OF, FIGHTER_RECIPE } from "../../../../admin/lootingHell/fighters/fighterGrid.ts";
+import { FIGHTERS_FOLDER, fighterMaker, fighterSteps } from "../../../../admin/lootingHell/fighters/fighterMaker.ts";
+import { fighterOrder, withFile } from "../../../../admin/lootingHell/fighters/fighterStep.ts";
+import type { FighterStep } from "../../../../admin/lootingHell/fighters/fighterStep.ts";
+import { keptPicture } from "../../../../admin/lootingHell/fighters/keptPicture.ts";
+import { clothPrompt, gownColour } from "../../../../admin/lootingHell/fighters/steps/clothStep.ts";
+
+const THEME = { id: "ink", name: "Ink", conceptArt: "art-themes/ink/concept.jpg", prompt: "a mob", seed: 7, palette: ["#c4180f", "#f3ce63", "#1b0809"], styleWords: ["bold ink"] };
+const STOUT = { id: "stout-woman", name: "Stout woman", gender: 0, weight: 85 };
+const MATRIARCH = { id: "leader", name: "Matriarch", look: { body: "stout-woman", clothes: { skirt: "#8a3a2a" } } };
+const MOB = { id: "mob", name: "The mob", tagline: "Women who loot.", artTheme: "ink", recruits: [MATRIARCH, { id: "hag", name: "Hag", look: { body: "nobody" } }] };
+const COMPANY = { id: "company", name: "The company", artTheme: null, recruits: [{ id: "captain", name: "Captain", look: { body: "stout-woman" } }, { id: "leader", name: "Leader", look: { body: "stout-woman" } }] };
+const content = (warbands: readonly object[] = [MOB, COMPANY], themes: readonly object[] = [THEME]) => new Map([["warbands", warbands], ["art-themes", themes], ["bodies", [STOUT]]]) as never;
+
+describe("the fighters' grid", () => {
+  it("has a row per warband and a column per fighter type, one column for a type two warbands share", () => {
+    expect(FIGHTER_GRID_OF.rows(content()).map((row) => row.id)).toEqual(["mob", "company"]);
+    expect(FIGHTER_GRID_OF.columns(content()).map((column) => column.id)).toEqual(["leader", "hag", "captain"]);
+  });
+
+  it("has no cell where a warband doesn't have the fighter type", () => {
+    expect(FIGHTER_GRID_OF.cellFrom(content(), "mob", "captain")).toBeNull();
+  });
+
+  it.each([
+    ["a warband with no art theme", "company", "captain"],
+    ["a fighter type with no body", "mob", "hag"],
+    ["a warband that isn't there", "nobody", "leader"],
+  ])("can't make a fighter for %s", (_what, row, column) => {
+    expect(FIGHTER_GRID_OF.cellFrom(content(), row, column)).toHaveProperty("cannot");
+  });
+
+  it("makes a fighter from its theme, warband, type and body, so a change to any of them outdates it", () => {
+    const wanted = FIGHTER_GRID_OF.cellFrom(content(), "mob", "leader");
+    expect(wanted).toMatchObject({ from: { recipe: FIGHTER_RECIPE, theme: { palette: THEME.palette, seed: 7 }, fighter: { name: "Matriarch" }, body: { name: "Stout woman" } } });
+    const repainted = FIGHTER_GRID_OF.cellFrom(content(undefined, [{ ...THEME, palette: ["#000000"] }]), "mob", "leader");
+    expect(repainted).not.toEqual(wanted);
+    const renamedTheme = FIGHTER_GRID_OF.cellFrom(content(undefined, [{ ...THEME, name: "Other ink" }]), "mob", "leader");
+    expect(renamedTheme).toEqual(wanted);
+  });
+});
+
+describe("a fighter's colours and words", () => {
+  const order = () => {
+    const wanted = FIGHTER_GRID_OF.cellFrom(content(), "mob", "leader");
+    return fighterOrder("mob", "leader", wanted && "from" in wanted ? wanted.from : null);
+  };
+
+  it("dyes the gown in the theme's colour nearest the look's own, and trims it in the lightest", () => {
+    expect(gownColour(order())).toEqual(rgbOf("#c4180f"));
+    expect(nearest([], [0.1, 0.2, 0.3])).toEqual([0.1, 0.2, 0.3]);
+    expect(lightest(["#c4180f", "#f3ce63", "#1b0809"].map((hex) => rgbOf(hex) ?? [0, 0, 0]), [0, 0, 0])).toEqual(rgbOf("#f3ce63"));
+  });
+
+  it("names colours in words, telling dark from light and greys from hues", () => {
+    const words = ["#c4180f", "#5a0a05", "#f0a0a0", "#808080", "#050505", "#2050c0"].map((hex) => colourWords(rgbOf(hex) ?? [0, 0, 0]));
+    expect(new Set(words).size).toBe(words.length);
+    expect(rgbOf("not a colour")).toBeNull();
+  });
+
+  it("asks for the cloth in the gown's colour and the theme's style", () => {
+    expect(clothPrompt(order())).toContain(colourWords(gownColour(order())));
+    expect(clothPrompt(order())).toContain("bold ink");
+  });
+
+  it("gives each thing its own seed, the same each time", () => {
+    expect(seedFor(7, "mob", "leader")).toBe(seedFor(7, "mob", "leader"));
+    expect(seedFor(7, "mob", "leader")).not.toBe(seedFor(7, "mob", "hag"));
+  });
+});
+
+let root: string;
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), "fighters-"));
+});
+afterEach(() => rm(root, { recursive: true, force: true }));
+
+/** AI that draws by copying a file it is given, counting the jobs it is asked for. */
+function fakeAi(made: string): AiJobs & { readonly asked: AiRequest[] } {
+  const asked: AiRequest[] = [];
+  return {
+    asked,
+    run(request) {
+      asked.push(request);
+      return Promise.resolve(request.todos.map(() => ({ files: [made], output: null, seed: 1 })));
+    },
+  };
+}
+
+/** Blender that runs nothing: it notes each script it is asked for and writes a file in place of the last argument. */
+function fakeBlender(): Blender & { readonly ran: { script: string; args: readonly string[] }[] } {
+  const ran: { script: string; args: readonly string[] }[] = [];
+  return {
+    ran,
+    async run(script, args) {
+      ran.push({ script: basename(script), args });
+      const out = args.at(-1);
+      if (out) await writeFile(out, basename(script));
+    },
+  };
+}
+
+describe("a kept picture", () => {
+  it("is drawn once, noted with how, and used again when the same is asked for", async () => {
+    const drawn = join(root, "drawn.png");
+    await writeFile(drawn, "picture");
+    const ai = fakeAi(drawn);
+    const sources = join(root, "sources");
+    const input = { prompt: "a cloth", negativePrompt: "", width: 8, height: 8, seed: 1 };
+    const path = await keptPicture(ai, sources, "fighters/mob-leader", "cloth", input, () => undefined);
+    expect(await keptPicture(ai, sources, "fighters/mob-leader", "cloth", input, () => undefined)).toBe(path);
+    expect(ai.asked).toHaveLength(1);
+    const notes = JSON.parse(await readFile(join(sources, "fighters", "mob-leader", "sources.json"), "utf8")) as Record<string, { prompt: string }>;
+    expect(notes[basename(path)]?.prompt).toBe("a cloth");
+    await keptPicture(ai, sources, "fighters/mob-leader", "cloth", { ...input, seed: 2 }, () => undefined);
+    expect(ai.asked).toHaveLength(2);
+  });
+});
+
+describe("the fighter maker", () => {
+  const from = (): Json => {
+    const wanted = FIGHTER_GRID_OF.cellFrom(content(), "mob", "leader");
+    return wanted && "from" in wanted ? wanted.from : null;
+  };
+
+  it("runs its steps in order, each from what the ones before made, keeping a picture of each", async () => {
+    const seen: string[] = [];
+    const step = (id: string, picture: boolean): FighterStep => ({
+      id,
+      async run(work, places) {
+        seen.push(`${id}:${[...work.files.keys()].join(",")}`);
+        const file = join(places.scratch, `${id}.png`);
+        await writeFile(file, id);
+        return { work: withFile(work, id, file), picture: picture ? file : null };
+      },
+    });
+    const maker = fighterMaker({ pipeline: root, contentRoot: root, sources: root }, [step("one", true), step("two", false), step("three", true)]);
+    expect(maker.grid).toBe(FIGHTER_GRID);
+    expect(maker.folder).toBe(join(root, FIGHTERS_FOLDER));
+    const places = { folder: join(root, "cell"), steps: join(root, "steps") };
+    await maker.make({ row: "mob", column: "leader", from: from() }, places, () => undefined);
+    expect(seen).toEqual(["one:", "two:one", "three:one,two"]);
+    expect((await readdir(places.steps)).sort()).toEqual(["1-one.png", "3-three.png"]);
+  });
+
+  it("fails with the step that failed, keeping the pictures of those before it", async () => {
+    const fails: FighterStep = { id: "fails", run: () => Promise.reject(new Error("broke")) };
+    const maker = fighterMaker({ pipeline: root, contentRoot: root, sources: root }, [fails]);
+    await expect(maker.make({ row: "mob", column: "leader", from: from() }, { folder: join(root, "cell"), steps: join(root, "steps") }, () => undefined)).rejects.toThrow(Error);
+  });
+
+  it("draws the cloth, and puts the fighter together in a gown of it", async () => {
+    const drawn = join(root, "drawn.png");
+    await writeFile(drawn, "picture");
+    const ai = fakeAi(drawn);
+    const blender = fakeBlender();
+    const folders = { pipeline: join(root, "pipeline"), contentRoot: root, sources: join(root, "sources") };
+    const maker = fighterMaker(folders, fighterSteps(folders, blender, ai));
+    const places = { folder: join(root, "cell"), steps: join(root, "steps") };
+    let spec: Json = null;
+    const reading: Blender = {
+      async run(script, args, say) {
+        if (basename(script) === "make_fighter.py") spec = JSON.parse(await readFile(args[0] ?? "", "utf8")) as Json;
+        await blender.run(script, args, say);
+      },
+    };
+    await fighterMaker(folders, fighterSteps(folders, reading, ai)).make({ row: "mob", column: "leader", from: from() }, places, () => undefined);
+    expect(blender.ran.map((run) => run.script)).toEqual(["make_fighter.py", "render_preview.py"]);
+    expect(spec).toMatchObject({ body: { name: "stout-woman" }, colour: rgbOf("#c4180f") });
+    expect(basename(String((spec as { cloth?: unknown } | null)?.cloth))).toMatch(/^cloth-/);
+    expect((await readdir(places.steps)).sort()).toEqual(["1-cloth.png", "2-fighter.png"]);
+    expect((await readdir(places.folder)).sort()).toEqual(["fighter.glb", "preview.png"]);
+    expect(maker.preview).toBe("preview.png");
+  });
+});

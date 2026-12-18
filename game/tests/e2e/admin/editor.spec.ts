@@ -338,3 +338,21 @@ test("a new UI component is missing for every art theme in its factory's grid, a
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("grid-page.png", TEXT_PAGE);
 });
+
+test("the fighters' grid makes a fighter type of a warband from its art theme, showing each step, and can't yet for a warband with no theme", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Fighters", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Fighters", level: 2 })).toBeVisible();
+  await expect(page.locator('[data-cell="landsknechts/captain"]')).toHaveAttribute("data-state", "cannot");
+  await expect(page.getByRole("button", { name: "Generate Landsknecht company Captain", exact: true })).toBeDisabled();
+  await expect(page.locator('[data-cell="mad-megs-mob/captain"]')).toHaveCount(0);
+  const rioter = page.locator('[data-cell="mad-megs-mob/rioter"]');
+  await expect(rioter).toHaveAttribute("data-state", "missing");
+  await page.getByRole("button", { name: "Generate Mad Meg's mob Rioter", exact: true }).click();
+  await expect(rioter).toHaveAttribute("data-state", "ready", DRAWN);
+  await expect(rioter.locator("img")).toBeVisible();
+  await page.getByRole("button", { name: "Open Mad Meg's mob Rioter", exact: true }).click();
+  await expect(page.getByTestId("cell-details").locator("figcaption")).toHaveText(["Result", "1-cloth", "2-fighter"]);
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("fighters-grid.png", TEXT_PAGE);
+});

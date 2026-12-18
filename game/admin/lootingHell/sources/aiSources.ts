@@ -8,7 +8,7 @@ import type { Drafter, MadeDraft } from "../../editor/server/draftsApi.ts";
 import { noteSource, sourceFile } from "../../editor/server/sourcesApi.ts";
 
 /** The picture model: its pictures may be used commercially (FLUX Kommunity licence). */
-const PICTURE_MODEL = { name: "flux-3-image-klein", licence: "FLUX Kommunity licence: commercial use while revenue is under $5M" };
+export const PICTURE_MODEL = { name: "flux-3-image-klein", licence: "FLUX Kommunity licence: commercial use while revenue is under $5M" };
 /** The image-to-3D model (TRELLIS.2). */
 const MESH_MODEL = { name: "trellis-2-4b", licence: "MIT (TRELLIS.2), DINOv3 licence (its image encoder): commercial use allowed" };
 /** How many pictures are made at once, each from its own seed, and their size in pixels. */
@@ -26,7 +26,7 @@ const PICTURE_NEGATIVE = "several objects, cropped, cut off, people, hands, text
 export const PROJECT_TAG = "looting-hell";
 
 /** Today, as the notes of where a source came from date it. */
-const today = () => new Date().toISOString().slice(0, 10);
+export const today = () => new Date().toISOString().slice(0, 10);
 /** The key an AI job is asked for by, so asking again for the same work finds the job already asked for. */
 export const keyOf = (what: string, about: unknown) => `${PROJECT_TAG}-${what}-${createHash("sha256").update(JSON.stringify(about)).digest("hex").slice(0, 24)}`;
 

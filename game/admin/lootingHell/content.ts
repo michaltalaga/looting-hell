@@ -11,6 +11,7 @@ import { PROPS } from "./terrain/props.ts";
 import { TERRAINS, TERRAINS_CHECK } from "./terrain/terrains.ts";
 import { UI_COMPONENTS } from "./uiKit/uiComponents.ts";
 import { UI_KIT_GRID_OF } from "./uiKit/uiKitGrid.ts";
+import { FIGHTER_GRID_OF } from "./fighters/fighterGrid.ts";
 
 /** Generous limits for placeholder numbers: the real ones come with the rules. */
 const MAX_COST = 1000;
@@ -125,7 +126,7 @@ export function lootingHellContent(stats: readonly StatDefinition[], themeCheck:
     title: "Looting Hell · content",
     collections: [warbands(stats), EQUIPMENT, ABILITY_TEXTS, ART_THEMES_COLLECTION, BODIES, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
     comparisons: [fighterTypesSideBySide(stats)],
-    grids: [UI_KIT_GRID_OF],
+    grids: [FIGHTER_GRID_OF, UI_KIT_GRID_OF],
     check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...TERRAINS_CHECK.problems(content), ...ART_THEMES_CHECK.problems(content)] },
     panels,
   };
