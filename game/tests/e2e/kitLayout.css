@@ -10,6 +10,10 @@
   text-shadow: none;
 }
 
+svg {
+  visibility: hidden;
+}
+
 .kit-token .home-heading .jaw {
   background: #8a6a4a !important;
 }
