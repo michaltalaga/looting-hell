@@ -5,6 +5,7 @@ import { LOOTING_HELL } from "../src/themes/lootingHell/lootingHellTheme.ts";
 import { Engine } from "@babylonjs/core";
 import { CONTENT_API, DRAFTS_API, JOBS_API, MADE_API, SOURCES_API } from "./editor/api.ts";
 import { GRIDS_API } from "./editor/grids.ts";
+import { BrowserOpenSections } from "./editor/infrastructure/browserOpenSections.ts";
 import { HttpContentStore } from "./editor/infrastructure/httpContentStore.ts";
 import { HttpDrafts } from "./editor/infrastructure/httpDrafts.ts";
 import { HttpGrids } from "./editor/infrastructure/httpGrids.ts";
@@ -47,6 +48,7 @@ try {
     drafts: new HttpDrafts(DRAFTS_API, http, jobs),
     grids: new HttpGrids(GRIDS_API, http, jobs),
     links: [{ label: "Concept art", href: "/gallery.html" }],
+    sections: new BrowserOpenSections(window.localStorage),
   });
   await app.readMadeFiles();
   app.mount(root);

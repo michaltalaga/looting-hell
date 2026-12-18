@@ -1031,3 +1031,134 @@ table.grid th .grid-head {
   color: var(--muted);
   font-size: 13px;
 }
+
+/* Sections that fold away under their title: lists, a record's rows of a grid, Advanced */
+.foldable > summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.foldable > summary::-webkit-details-marker {
+  display: none;
+}
+
+.foldable > summary::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-left: 6px solid var(--muted);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  transition: transform 0.1s;
+}
+
+.foldable[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.list-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.list-count {
+  color: var(--muted);
+}
+
+details.list {
+  padding: 10px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+details.list > .adder {
+  margin-top: 10px;
+}
+
+details.list[open] > summary {
+  margin-bottom: 10px;
+}
+
+details.grid-row {
+  display: block;
+}
+
+details.grid-row[open] {
+  display: flex;
+}
+
+details.grid-row > summary {
+  margin: -2px 0;
+}
+
+.grid-page > .grid-row {
+  margin: 0;
+}
+
+details.grid-row {
+  margin: 12px 0 0;
+}
+
+button.link.grid-row-title {
+  width: auto;
+  margin-right: auto;
+  padding-left: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.grid-row-head > * {
+  white-space: nowrap;
+}
+
+/* A record's overview: how each grid's cells for it stand, each opening its section */
+.record-overview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -4px 0 16px;
+  max-width: 1100px;
+}
+
+.overview-entry {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.overview-label {
+  font-weight: 600;
+}
+
+/* One item's cell, such as a fighter type's look, under the item's title */
+.item-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+}
+
+.item-cell:empty {
+  display: none;
+}
+
+.item-cell .cell-picture {
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  flex: none;
+}
+
+.item-cell .cell-line {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}

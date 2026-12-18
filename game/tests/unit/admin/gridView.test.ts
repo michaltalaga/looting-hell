@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CELL_TASK } from "../../../admin/editor/grids.ts";
 import type { FactoryGrid, GridCells, GridMadeFrom } from "../../../admin/editor/grids.ts";
 import type { JobSummary, Jobs } from "../../../admin/editor/jobs.ts";
-import { idOf, textOf } from "../../../admin/editor/json.ts";
+import { asArray, idOf, isJsonObject, textOf } from "../../../admin/editor/json.ts";
 import type { Json } from "../../../admin/editor/json.ts";
 import type { MakeResult } from "../../../admin/editor/madeFiles.ts";
 import { EditorApp, placeFromHash, placeToHash } from "../../../admin/editor/view/editorApp.ts";
@@ -304,5 +304,76 @@ describe("a grid's row on its record's page", () => {
     expect(job?.textContent).toContain("The Quiet · Drum: Tour kit");
     job?.querySelector("button")?.click();
     expect(place).toEqual({ kind: "record", collection: "bands", id: "quiet" });
+  });
+});
+
+/** Each band's members' outfits: a column per member, cells only where the band has that member. */
+const OUTFITS: FactoryGrid = {
+  id: "outfits",
+  label: "Outfits",
+  rowLabel: "Band",
+  columnLabel: "Member",
+  rowsOnRecords: { collection: "bands", label: "Outfits" },
+  cellsOnItems: { list: "members", label: "Outfit" },
+  rows: (content) => TOURS.rows(content),
+  columns: (content) => (content.get("bands") ?? []).flatMap((band) => asArray(band["members"]).filter(isJsonObject).map((member) => ({ id: idOf(member), label: textOf(member["name"]) }))),
+  cellFrom: (content, row, column) => {
+    const band = content.get("bands")?.find((candidate) => idOf(candidate) === row);
+    const member = asArray(band?.["members"]).filter(isJsonObject).find((candidate) => idOf(candidate) === column);
+    return member ? { from: { member: member["name"] ?? null } } : null;
+  },
+};
+const outfits: Place = { kind: "grid", id: "outfits" };
+const itemCell = (at: string) => root.querySelector<HTMLElement>(`[data-item-cell="${at}"]`);
+
+describe("a record's overview, its items' cells, and a grid of records' page", () => {
+  it("sums each grid's cells for the record at the top, and opens a grid's section from there", async () => {
+    cells.made.set("outfits/loud/ann", { member: "Ann" });
+    await open(loud, true, OUTFITS);
+    const entry = root.querySelector<HTMLButtonElement>("[data-overview='Outfits']");
+    expect(entry?.querySelector("[data-count='ready']")?.textContent).toContain("1");
+    expect(entry?.querySelector("[data-count='missing']")?.textContent).toContain("1");
+    expect(section()?.hasAttribute("open")).toBe(false);
+    entry?.click();
+    expect(section()?.hasAttribute("open")).toBe(true);
+  });
+
+  it("show each item's own cell in it, made from there", async () => {
+    await open(loud, true, OUTFITS);
+    expect(itemCell("loud/ann")?.getAttribute("data-state")).toBe("missing");
+    expect(itemCell("loud/bo")?.getAttribute("data-state")).toBe("missing");
+    buttonNamed("Generate Outfit of Ann").click();
+    cells.release();
+    await settle();
+    expect(cells.order).toEqual(["loud/ann"]);
+    expect(itemCell("loud/ann")?.getAttribute("data-state")).toBe("ready");
+    expect(root.querySelector("[data-overview='Outfits'] [data-count='ready']")?.textContent).toContain("1");
+    buttonNamed("Open Outfit of Ann").click();
+    await settle();
+    expect(section()?.hasAttribute("open")).toBe(true);
+    expect(section()?.querySelector('[data-testid="cell-details"]')).not.toBeNull();
+  });
+
+  it("keep a row's section open or shut as it was left, on every record", async () => {
+    await open(loud, true, OUTFITS);
+    const folded = section() as HTMLDetailsElement;
+    folded.open = true;
+    folded.dispatchEvent(new Event("toggle"));
+    app.go({ kind: "record", collection: "bands", id: "quiet" });
+    expect(section()?.hasAttribute("open")).toBe(true);
+  });
+
+  it("lay a grid of records out as a strip per record, each with only its own cells, its title opening the record", async () => {
+    await open(outfits, true, OUTFITS);
+    const strips = [...root.querySelectorAll<HTMLElement>(".grid-row")];
+    expect(strips.map((strip) => strip.getAttribute("aria-label"))).toEqual(["The Loud", "The Quiet"]);
+    expect([...(strips[0]?.querySelectorAll("[data-cell]") ?? [])].map((tile) => tile.getAttribute("data-cell"))).toEqual(["loud/ann", "loud/bo"]);
+    expect([...(strips[1]?.querySelectorAll("[data-cell]") ?? [])].map((tile) => tile.getAttribute("data-cell"))).toEqual(["quiet/cy"]);
+    buttonNamed("Generate what The Quiet is missing").click();
+    cells.release();
+    await settle();
+    expect(cells.order).toEqual(["quiet/cy"]);
+    buttonNamed("The Loud").click();
+    expect(place).toEqual(loud);
   });
 });

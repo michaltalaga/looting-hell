@@ -15,7 +15,8 @@ export const FIGHTER_GRID = "fighters";
 export const FIGHTER_RECIPE = 1;
 
 /**
- * Each warband's fighters, made in its art theme from its fighter types' looks. A cell is made from
+ * Each warband's fighters, made in its art theme from its fighter types' looks, shown on the warband's
+ * page and in each fighter type there. A cell is made from
  * the theme, the warband's words about itself, the fighter type's name and look, and its body, so
  * changing any of them, or the recipe, shows the fighter as out of date. Fighter types are listed by
  * id across all warbands, so a type two warbands share is one column.
@@ -25,6 +26,8 @@ export const FIGHTER_GRID_OF: FactoryGrid = {
   label: "Fighters",
   rowLabel: "Warband",
   columnLabel: "Fighter type",
+  rowsOnRecords: { collection: "warbands", label: "Fighters" },
+  cellsOnItems: { list: "recruits", label: "Look" },
   rows: (content) => (content.get("warbands") ?? []).map((warband) => ({ id: idOf(warband), label: textOf(warband["name"], idOf(warband)) })),
   columns: fighterTypes,
   cellFrom(content, rowId, columnId) {

@@ -48,7 +48,8 @@ export function gridPage(grid: FactoryGrid, shown: GridShown, act: GridActions):
   return [gridSummary(shown, act), h("div", { className: "grid-scroll" }, gridTable(grid, shown, act)), ...(shown.opened ? [cellDetails(shown, shown.opened, act)] : [])];
 }
 
-function gridSummary(shown: GridShown, act: GridActions): HTMLElement {
+/** How many cells stand how, and the button that makes all those missing or out of date. */
+export function gridSummary(shown: GridShown, act: GridActions): HTMLElement {
   const counts = STATE_ORDER.map((state) => [state, shown.cells.filter((cell) => cell.state === state).length] as const).filter(([, count]) => count > 0);
   return h(
     "div",

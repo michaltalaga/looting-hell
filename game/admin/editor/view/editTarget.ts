@@ -1,4 +1,5 @@
 import type { Json, JsonObject } from "../json.ts";
+import type { OpenSections } from "../openSections.ts";
 import { getAt } from "../paths.ts";
 import type { Path } from "../paths.ts";
 import type { SourceFiles } from "../sourceFiles.ts";
@@ -12,8 +13,10 @@ export interface EditTarget {
   readonly redraw: () => void;
   /** Where files for file fields are kept; without it they can't be changed. */
   readonly files?: SourceFiles | null;
-  /** The Advanced sections opened, by record and path, so they stay open when the view is drawn again. */
-  readonly openAdvanced?: Set<string>;
+  /** Which folding sections (lists, Advanced) are open, so they stay as they were left when the view is drawn again. */
+  readonly sections?: OpenSections;
+  /** What else an item of a list shows besides its fields, such as the state of what a factory made for it. */
+  readonly itemPanels?: (path: Path, item: JsonObject) => readonly HTMLElement[];
 }
 
 export function recordOf(target: EditTarget): JsonObject | undefined {

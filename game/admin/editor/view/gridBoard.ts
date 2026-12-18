@@ -2,11 +2,12 @@ import { cellState } from "../grids.ts";
 import type { FactoryGrid, GridCells, GridMadeFrom } from "../grids.ts";
 import { CELL_TASK } from "../grids.ts";
 import type { JobSummary } from "../jobs.ts";
+import type { OpenSections } from "../openSections.ts";
 import type { ContentSnapshot } from "../schema.ts";
 import { h } from "./dom.ts";
 import type { MakingNow } from "./madeFileBar.ts";
-import { rowSection } from "./gridRowSection.ts";
-import { gridPage } from "./gridTable.ts";
+import { countChips, itemCell, overviewEntry, rowBody, rowStrip } from "./gridRowSection.ts";
+import { gridPage, gridSummary } from "./gridTable.ts";
 import type { CellShown, GridActions, GridShown } from "./gridTable.ts";
 
 /** What the grid pages need from the page around them. */
@@ -19,13 +20,20 @@ export interface GridHost {
   watch(jobId: string): void;
   /** Called when a cell's make ends, so the page reads the server's jobs again. */
   afterMake(): Promise<void>;
+  /** Which folding sections are open, as a row's section on its record's page. */
+  readonly sections: OpenSections;
+  /** Goes to a record's page, as from a row of a grid whose rows are records. */
+  openRecord(collection: string, id: string): void;
 }
 
-/** Where a grid is drawn: its own page, or one row's cells on the page of the record the row stands for. */
+/**
+ * Where grids are drawn on the page: a grid's own page, a row's section on its record's page, the
+ * overview of a record's rows, or one cell in an item of the record. Each is drawn again only when
+ * what it shows changes, so a click on it isn't lost.
+ */
 interface GridArea {
-  readonly grid: FactoryGrid;
   readonly area: HTMLElement;
-  readonly row: { readonly id: string; readonly label: string } | null;
+  readonly render: () => { readonly words: string; readonly nodes: readonly HTMLElement[] };
   shown: string;
 }
 
@@ -72,22 +80,74 @@ export class GridBoard {
     }
   }
 
-  /** A grid's page, drawn again by `draw` as edits and jobs change it. */
+  /**
+   * A grid's page, drawn again by `draw` as edits and jobs change it: a table, or for a grid whose rows
+   * are records, a strip per row, since each row may have cells in columns of its own.
+   */
   view(grid: FactoryGrid): HTMLElement {
     const area = h("div", { className: "grid-page" });
     if (this.opened?.grid !== grid.id) this.opened = null;
-    this.areas.push({ grid, area, row: null, shown: "" });
-    this.draw();
+    const act = this.actions(grid);
+    const onRecords = grid.rowsOnRecords;
+    this.watchArea(area, () => {
+      const shown = this.shownOf(grid, null);
+      if (!onRecords) return { words: JSON.stringify(shown), nodes: gridPage(grid, shown, act) };
+      const strips = shown.rows.map((row) => rowStrip(row, this.shownOf(grid, row.id), act, () => this.host.openRecord(onRecords.collection, row.id)));
+      return { words: JSON.stringify(shown), nodes: [gridSummary(shown, act), ...strips] };
+    });
     return h("div", { className: "view", attrs: { "data-grid": grid.id } }, h("h2", { className: "view-title" }, grid.label), area);
   }
 
-  /** One row's cells, under the title the grid gives them, for the page of the record the row stands for. */
+  /** One row's cells, folded under the title the grid gives them with how many stand how, for the page of the record the row stands for. */
   rowView(grid: FactoryGrid, row: string, label: string): HTMLElement {
-    const area = h("section", { className: "grid-row", attrs: { "data-grid-row": `${grid.id}/${row}`, "aria-label": label } });
+    const key = `${grid.id}/row`;
+    const area = h("details", { className: "foldable grid-row", attrs: { "data-grid-row": `${grid.id}/${row}`, "aria-label": label } });
+    area.open = this.host.sections.isOpen(key, false);
+    area.addEventListener("toggle", () => this.host.sections.setOpen(key, area.open));
     if (this.opened && (this.opened.grid !== grid.id || this.opened.row !== row)) this.opened = null;
-    this.areas.push({ grid, area, row: { id: row, label }, shown: "" });
-    this.draw();
+    const act = this.actions(grid);
+    this.watchArea(area, () => {
+      const shown = this.shownOf(grid, row);
+      return { words: JSON.stringify(shown), nodes: [h("summary", {}, h("span", { className: "list-title" }, label), ...countChips(shown.cells)), ...rowBody(label, shown, act)] };
+    });
     return area;
+  }
+
+  /** A line for each grid whose rows are this collection's records: how this record's cells stand, opening its section. */
+  overviewView(grids: readonly FactoryGrid[], row: string): HTMLElement | null {
+    if (grids.length === 0) return null;
+    const area = h("div", { className: "record-overview", attrs: { "data-testid": "overview" } });
+    this.watchArea(area, () => {
+      const shown = grids.map((grid) => ({ grid, shown: this.shownOf(grid, row) }));
+      return { words: JSON.stringify(shown.map((entry) => entry.shown.cells)), nodes: shown.map(({ grid, shown: cells }) => overviewEntry(grid.rowsOnRecords?.label ?? grid.label, cells.cells, () => this.reveal(grid.id, row))) };
+    });
+    return area;
+  }
+
+  /** The cell of one item of a record, such as a fighter type's look on its warband's page, with its state and Generate. */
+  itemView(grid: FactoryGrid, row: string, column: string, label: string): HTMLElement {
+    const area = h("div", { className: "item-cell" });
+    const act = this.actions(grid);
+    this.watchArea(area, () => {
+      const shown = this.shownOf(grid, row);
+      const cell = shown.cells.find((candidate) => candidate.column === column);
+      const name = shown.columns.find((item) => item.id === column)?.label ?? column;
+      return { words: JSON.stringify(cell ?? null), nodes: cell ? itemCell(cell, label, name, act, () => void this.open(grid, row, column, true)) : [] };
+    });
+    return area;
+  }
+
+  private watchArea(area: HTMLElement, render: GridArea["render"]): void {
+    this.areas.push({ area, render, shown: "" });
+    this.draw();
+  }
+
+  /** Opens a row's section on its record's page and brings it into view. */
+  private reveal(gridId: string, row: string): void {
+    const section = this.areas.map((place) => place.area).find((area) => area.getAttribute("data-grid-row") === `${gridId}/${row}`);
+    if (!(section instanceof HTMLDetailsElement)) return;
+    section.open = true;
+    section.scrollIntoView?.({ block: "start", behavior: "smooth" });
   }
 
   /** The page shows something else now. */
@@ -102,12 +162,10 @@ export class GridBoard {
 
   draw(): void {
     for (const place of this.areas) {
-      const shown = this.shownOf(place.grid, place.row?.id ?? null);
-      const words = JSON.stringify(shown);
+      const { words, nodes } = place.render();
       if (words === place.shown) continue;
       place.shown = words;
-      const act = this.actions(place.grid);
-      place.area.replaceChildren(...(place.row ? rowSection(place.row.label, shown, act) : gridPage(place.grid, shown, act)));
+      place.area.replaceChildren(...nodes);
     }
   }
 
@@ -139,9 +197,10 @@ export class GridBoard {
   }
 
   /** Opens a cell to see the pictures of its steps. */
-  async open(grid: FactoryGrid, row: string, column: string): Promise<void> {
+  async open(grid: FactoryGrid, row: string, column: string, reveal = false): Promise<void> {
     this.opened = { grid: grid.id, row, column, steps: [] };
     this.draw();
+    if (reveal) this.reveal(grid.id, row);
     await this.readSteps();
   }
 

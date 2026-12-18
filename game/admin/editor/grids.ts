@@ -33,6 +33,11 @@ export interface FactoryGrid {
    * for, under this title, such as "UI kit" on each warband's page. The rows' ids are then those records' ids.
    */
   readonly rowsOnRecords?: { readonly collection: string; readonly label: string };
+  /**
+   * Where each cell is also shown, for a grid whose rows are records: in the item of the record's list
+   * whose id is the cell's column, under this title, such as each fighter type's look on its warband's page.
+   */
+  readonly cellsOnItems?: { readonly list: string; readonly label: string };
   rows(content: ContentSnapshot): readonly GridItem[];
   columns(content: ContentSnapshot): readonly GridItem[];
   /**

@@ -1,12 +1,15 @@
 import { asArray, idOf, isJsonObject, textOf } from "../json.ts";
 import type { Json, JsonObject } from "../json.ts";
 import type { Path } from "../paths.ts";
+import { MemoryOpenSections } from "../openSections.ts";
+import type { OpenSections } from "../openSections.ts";
 import { isShown } from "../schema.ts";
-import type { BooleanField, ChoiceField, ColorField, ColorsField, Field, FileField, NumberField, Option, RecordSchema, RefField, RefsField, SiblingRefField, TextField, TextsField } from "../schema.ts";
+import type { BooleanField, ChoiceField, ColorField, ColorsField, Field, FileField, ListField, NumberField, Option, RecordSchema, RefField, RefsField, SiblingRefField, TextField, TextsField } from "../schema.ts";
 import { fileName } from "../sourceFiles.ts";
 import { button, h } from "./dom.ts";
 import { recordOf, setValue, valueAt } from "./editTarget.ts";
 import type { EditTarget } from "./editTarget.ts";
+import { foldable } from "./foldable.ts";
 
 /** Called as the text naming an item changes, so its heading follows. */
 export type TitleChanged = (title: string) => void;
@@ -31,7 +34,7 @@ export function fieldEditor(field: Field, target: EditTarget, path: Path, onTitl
     case "group":
       return h("fieldset", { className: `group${field.fields.every((inner) => inner.kind === "number") ? " numbers" : ""}` }, h("legend", {}, field.label), ...shownEditors(field.fields, target, path));
     case "list":
-      return listEditor(field.label, field.itemLabel, field.item, target, path);
+      return listEditor(field, target, path);
     default:
       return labelled(field.label, valueInput(field, target, path));
   }
@@ -65,14 +68,21 @@ export function fieldsEditor(schema: RecordSchema, target: EditTarget, path: Pat
 }
 
 function advancedSection(editors: readonly HTMLElement[], target: EditTarget, path: Path): HTMLElement {
-  const key = [target.collectionId, target.recordId, ...path].join("/");
-  const section = h("details", { className: "advanced", attrs: { "data-testid": "advanced" } }, h("summary", {}, "Advanced"), ...editors);
-  section.open = target.openAdvanced?.has(key) ?? false;
-  section.addEventListener("toggle", () => {
-    if (section.open) target.openAdvanced?.add(key);
-    else target.openAdvanced?.delete(key);
-  });
+  const section = foldable(sectionKey(target, path, "advanced"), sectionsOf(target), false, "advanced", ["Advanced"], ...editors);
+  section.setAttribute("data-testid", "advanced");
   return section;
+}
+
+/**
+ * A folding section's key: its collection and the field keys that lead to it, without items' places,
+ * so a section left open on one record is open on the others too.
+ */
+function sectionKey(target: EditTarget, path: Path, section: string): string {
+  return [target.collectionId, ...path.filter((step) => typeof step === "string"), section].join("/");
+}
+
+function sectionsOf(target: EditTarget): OpenSections {
+  return target.sections ?? new MemoryOpenSections();
 }
 
 /**
@@ -315,7 +325,8 @@ function chip(label: string, onRemove: () => void): HTMLElement {
 }
 
 /** A list of items, each a card with its fields and a Remove button, and a way to add a named one. */
-function listEditor(label: string, itemLabel: string, schema: RecordSchema, target: EditTarget, path: Path): HTMLElement {
+function listEditor(field: ListField, target: EditTarget, path: Path): HTMLElement {
+  const { label, itemLabel, item: schema } = field;
   // Items are edited in place without drawing again, so adding and removing read the list as it is now.
   const current = () => asArray(valueAt(target, path)).filter(isJsonObject);
   const update = (change: (items: readonly JsonObject[]) => readonly JsonObject[]) => {
@@ -333,10 +344,12 @@ function listEditor(label: string, itemLabel: string, schema: RecordSchema, targ
       "article",
       { className: "item", attrs: { "data-item": idOf(item) || String(index) } },
       h("header", {}, title, remove),
+      ...(target.itemPanels?.(path, item) ?? []),
       h("div", { className: "item-fields" }, ...fieldsEditor(schema, target, [...path, index], rename)),
     );
   });
-  return h("section", { className: "list" }, h("h3", {}, label), h("div", { className: "items" }, ...cards), adder(itemLabel, (name) => update((items) => [...items, schema.blank(items, name)])));
+  const summary = [h("span", { className: "list-title" }, label), h("span", { className: "list-count" }, String(cards.length))];
+  return foldable(sectionKey(target, path, "list"), sectionsOf(target), field.folded !== true, "list", summary, h("div", { className: "items" }, ...cards), adder(itemLabel, (name) => update((items) => [...items, schema.blank(items, name)])));
 }
 
 /** A name box and a button that adds an item of that name. */

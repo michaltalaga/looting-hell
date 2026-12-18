@@ -24,6 +24,7 @@ Lasting decisions, Michal's preferences and hard-won facts, one line each. Every
 
 - Node: always the latest release, pinned in `game/.nvmrc`.
 - Michal writes in Polish; always reply in English.
+- Editor screens (Michal, 2026-12-18): design them as a UI designer would for a person: little and only what matters at first (an overview of what is made and missing), details folded away to open on demand; settings that code or an LLM looks after go under Advanced, never in plain view.
 - Don't check the live site in the cloud browser: each click there asks Michal to approve it, which he doesn't want (2026-12-16). A cloud session can't reach lootinghell.com itself; trust CI's tests and the Cloudflare API's deployment list.
 
 ## Learned

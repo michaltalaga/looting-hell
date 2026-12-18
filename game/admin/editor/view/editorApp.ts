@@ -2,12 +2,15 @@ import type { ComparisonSort } from "../comparison.ts";
 import { DRAFTS_TASK } from "../drafts.ts";
 import type { Drafts } from "../drafts.ts";
 import { CELL_TASK } from "../grids.ts";
-import type { GridCells } from "../grids.ts";
+import type { FactoryGrid, GridCells } from "../grids.ts";
 import { MAKE_TASK } from "../jobs.ts";
 import type { JobSummary, Jobs } from "../jobs.ts";
 import { idOf, textOf } from "../json.ts";
-import type { Json } from "../json.ts";
+import type { Json, JsonObject } from "../json.ts";
 import type { MadeFiles } from "../madeFiles.ts";
+import { MemoryOpenSections } from "../openSections.ts";
+import type { OpenSections } from "../openSections.ts";
+import type { Path } from "../paths.ts";
 import { isShown } from "../schema.ts";
 import type { Collection, Comparison, PanelView } from "../schema.ts";
 import type { SourceFiles } from "../sourceFiles.ts";
@@ -63,6 +66,8 @@ export interface EditorServices {
   readonly grids?: GridCells | null;
   /** The tool's other pages, linked from the bar. */
   readonly links?: readonly PageLink[];
+  /** Where the folding sections left open are kept; for this page only when not given. */
+  readonly sections?: OpenSections;
 }
 
 /**
@@ -109,7 +114,7 @@ export class EditorApp {
   private readonly readingDrafts = new Set<string>();
   /** The grids' cells and the grid page, where the local server makes them. */
   private readonly gridBoard: GridBoard | null;
-  private readonly openAdvanced = new Set<string>();
+  private readonly sections: OpenSections;
 
   constructor(workspace: Workspace, places: PlaceKeeper, services: EditorServices = {}) {
     this.workspace = workspace;
@@ -119,7 +124,17 @@ export class EditorApp {
     this.files = services.files ?? null;
     this.drafts = services.drafts ?? null;
     this.links = services.links ?? [];
-    this.gridBoard = services.grids ? new GridBoard(services.grids, { content: () => workspace.snapshot(), jobs: () => this.jobList, watch: this.watch, afterMake: () => this.readJobs() }) : null;
+    this.sections = services.sections ?? new MemoryOpenSections();
+    this.gridBoard = services.grids
+      ? new GridBoard(services.grids, {
+        content: () => workspace.snapshot(),
+        jobs: () => this.jobList,
+        watch: this.watch,
+        afterMake: () => this.readJobs(),
+        sections: this.sections,
+        openRecord: (collection, id) => this.go({ kind: "record", collection, id }),
+      })
+      : null;
   }
 
   mount(root: HTMLElement): () => void {
@@ -464,21 +479,30 @@ export class EditorApp {
     const record = this.workspace.record(collectionId, recordId);
     if (!collection || !record) return h("p", { className: "muted" }, "This record isn't there any more.");
     const title = h("h2", { className: "view-title" }, textOf(record[collection.schema.titleKey], recordId));
-    const target = { workspace: this.workspace, collectionId, recordId, redraw: () => this.drawMain(), files: this.files, openAdvanced: this.openAdvanced };
+    const target = { workspace: this.workspace, collectionId, recordId, redraw: () => this.drawMain(), files: this.files, sections: this.sections, itemPanels: (path: Path, item: JsonObject) => this.itemCells(collectionId, recordId, path, item) };
     if (collection.made && this.made) this.madeBar = h("div", { className: "made", attrs: { "data-testid": "made" } });
     const draftField = collection.drafts ? collection.schema.fields.find((field) => field.key === collection.drafts?.field) : undefined;
     if (this.drafts && draftField && isShown(draftField, record)) this.draftsArea = h("section", { className: "drafts", attrs: { "data-testid": "drafts" } });
+    const onRecords = this.gridsOnRecords(collectionId);
+    const overview = this.gridBoard?.overviewView(onRecords, recordId) ?? null;
     const fields = h("div", { className: "record-fields" }, ...fieldsEditor(collection.schema, target, [], (text) => (title.textContent = text)));
-    const view = h("div", { className: "view", attrs: { "data-record": `${collectionId}/${recordId}` } }, title, this.madeBar, ...this.gridRows(collectionId, recordId), fields, this.draftsArea);
+    const rows = onRecords.map((grid) => this.gridBoard?.rowView(grid, recordId, grid.rowsOnRecords?.label ?? grid.label) ?? null);
+    const view = h("div", { className: "view", attrs: { "data-record": `${collectionId}/${recordId}` } }, title, this.madeBar, overview, fields, this.draftsArea, ...rows);
     const panel = this.panelFor(collectionId, recordId);
     return panel ? h("div", { className: "with-panel" }, view, panel) : view;
   }
 
-  /** The cells of each grid whose rows are this collection's records: this record's row. */
-  private gridRows(collectionId: string, recordId: string): HTMLElement[] {
+  /** The grids whose rows are this collection's records, where the local server makes their cells. */
+  private gridsOnRecords(collectionId: string): FactoryGrid[] {
+    if (!this.gridBoard) return [];
+    return (this.workspace.content.grids ?? []).filter((grid) => grid.rowsOnRecords?.collection === collectionId);
+  }
+
+  /** The cells an item of a record's list shows, from each grid whose columns are that list's items. */
+  private itemCells(collectionId: string, recordId: string, path: Path, item: JsonObject): HTMLElement[] {
     const board = this.gridBoard;
-    if (!board) return [];
-    return (this.workspace.content.grids ?? []).flatMap((grid) => (grid.rowsOnRecords?.collection === collectionId ? [board.rowView(grid, recordId, grid.rowsOnRecords.label)] : []));
+    if (!board || path.length !== 1) return [];
+    return this.gridsOnRecords(collectionId).flatMap((grid) => (grid.cellsOnItems?.list === path[0] ? [board.itemView(grid, recordId, idOf(item), grid.cellsOnItems.label)] : []));
   }
 
   /** The panel the game draws beside this record, if it gives one: the one already shown when it is still the same record. */

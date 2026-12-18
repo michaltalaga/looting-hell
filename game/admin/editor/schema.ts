@@ -112,6 +112,8 @@ export interface ListField extends FieldBase {
   /** What one item is called, as in "Add a fighter type". */
   readonly itemLabel: string;
   readonly item: RecordSchema;
+  /** Shown folded under its title until opened, for a long list that isn't the first thing a page is for. */
+  readonly folded?: boolean;
 }
 
 export type Field = TextField | NumberField | BooleanField | ChoiceField | ColorField | RefField | RefsField | SiblingRefField | TextsField | ColorsField | FileField | GroupField | ListField;

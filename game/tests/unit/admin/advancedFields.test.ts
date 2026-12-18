@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
+import { MemoryOpenSections } from "../../../admin/editor/openSections.ts";
 import type { Collection, Field } from "../../../admin/editor/schema.ts";
 import type { EditTarget } from "../../../admin/editor/view/editTarget.ts";
 import { fieldsEditor } from "../../../admin/editor/view/fieldEditors.ts";
@@ -16,17 +17,17 @@ function withAdvancedFiles() {
 
 let workspace: Workspace;
 let redraws: number;
-const openAdvanced = new Set<string>();
+let sections: MemoryOpenSections;
 
 beforeEach(async () => {
   workspace = new Workspace(withAdvancedFiles(), new MemoryStore(bandsData()));
   await workspace.load();
   redraws = 0;
-  openAdvanced.clear();
+  sections = new MemoryOpenSections();
 });
 
 const editors = (): HTMLElement[] => {
-  const target: EditTarget = { workspace, collectionId: "instruments", recordId: "drum", redraw: () => redraws++, openAdvanced };
+  const target: EditTarget = { workspace, collectionId: "instruments", recordId: "drum", redraw: () => redraws++, sections };
   return fieldsEditor(workspace.collection("instruments")!.schema, target, []);
 };
 const advancedOf = (shown: readonly HTMLElement[]) => shown.find((editor) => editor.matches("[data-testid=advanced]")) as HTMLDetailsElement | undefined;
@@ -61,5 +62,26 @@ describe("advanced fields", () => {
     source!.dispatchEvent(new Event("change", { bubbles: true }));
     expect(redraws).toBe(1);
     expect(advancedOf(editors())?.textContent).toContain("Photo");
+  });
+});
+
+describe("list fields", () => {
+  const membersOf = (folded: boolean) => {
+    const content = BANDS_CONTENT();
+    const collections = content.collections.map((collection): Collection => collection.id === "bands" ? { ...collection, schema: { ...collection.schema, fields: collection.schema.fields.map((field) => (field.key === "members" && field.kind === "list" ? { ...field, folded } : field)) } } : collection);
+    return { ...content, collections };
+  };
+  const listOf = async (folded: boolean) => {
+    const bands = new Workspace(membersOf(folded), new MemoryStore(bandsData()));
+    await bands.load();
+    const target: EditTarget = { workspace: bands, collectionId: "bands", recordId: "loud", redraw: () => undefined, sections };
+    return fieldsEditor(bands.collection("bands")!.schema, target, []).find((editor) => editor.matches("details.list") && editor.textContent?.includes("Members")) as HTMLDetailsElement;
+  };
+
+  it("fold under their title with how many items they hold, open unless they start folded", async () => {
+    const open = await listOf(false);
+    expect(open.open).toBe(true);
+    expect(open.querySelector("summary")?.textContent).toBe("Members2");
+    expect((await listOf(true)).open).toBe(false);
   });
 });

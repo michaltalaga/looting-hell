@@ -41,6 +41,8 @@ const jobsListed = (page: Page) => page.getByTestId("jobs").locator(".job");
  * screenshots. Its figures keep moving, drawn on the CPU, so a screenshot of its page takes seconds.
  */
 const withoutStage = (page: Page) => ({ ...TEXT_PAGE, ...DRAWN, mask: [stage(page)] });
+/** Opens a folded list on a record's page, such as a warband's fighter types. */
+const unfold = (page: Page, title: string) => page.locator("details.list > summary", { hasText: title }).click();
 const warband = async (file: string) => (await savedContent(`warbands/${file}.json`)) as SavedWarband;
 const recruit = async (file: string, id: string) => (await warband(file)).recruits.find((type) => type.id === id);
 
@@ -79,6 +81,7 @@ test("a new fighter type, with its gear, is added to a warband and saved", async
   await page.goto("/");
   await page.getByRole("button", { name: "Landsknecht company" }).click();
   await expect(page.getByRole("heading", { name: "Landsknecht company", level: 2 })).toBeVisible();
+  await unfold(page, "Fighter types");
   await page.getByLabel("Name of the new fighter type").fill("Pikeman");
   await page.getByRole("button", { name: "Add the new fighter type" }).click();
   const pikeman = page.locator('[data-item="pikeman"]');
@@ -100,12 +103,16 @@ test("a warband's page shows each fighter type with its stats, gear and abilitie
   await page.goto("/#record/warbands/mad-megs-mob");
   await expect(page.getByRole("heading", { name: "Mad Meg's mob", level: 2 })).toBeVisible();
   await expect(page.locator(".item")).toHaveCount(6 + 6);
+  await expect(page.locator(".item").first()).toBeHidden();
+  await unfold(page, "Fighter types");
+  await expect(page.locator(".item").first()).toBeVisible();
   await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
   await expect(page).toHaveScreenshot("warband-page.png", withoutStage(page));
 });
 
 test("the game's own check stops a save that would break the game", async ({ page }) => {
   await page.goto("/#record/warbands/landsknechts");
+  await unfold(page, "Fighter types");
   await page.getByRole("button", { name: "Remove Captain", exact: true }).click();
   const problems = page.getByTestId("problems");
   await expect(problems).toBeVisible();
@@ -141,6 +148,7 @@ test("a warband's fighter types stand side by side in 3D, each named, as their l
 test("a fighter type's look is changed, drawn again and saved", async ({ page }) => {
   await page.goto("/#record/warbands/landsknechts");
   await expect(stage(page)).toHaveAttribute("data-figures", "6", DRAWN);
+  await unfold(page, "Fighter types");
   const captain = page.locator('[data-item="captain"]');
   await captain.getByRole("combobox", { name: "Hat", exact: true }).selectOption({ label: "Felt cap" });
   await captain.getByLabel("Has Skirt").check();
@@ -314,7 +322,12 @@ test("a new art theme gets its prompt, palette and style words, is saved, and a 
 
 test("a warband's page shows its UI kit: Generate makes what is missing, and another art theme only marks the pieces out of date", async ({ page }) => {
   await page.goto("/#record/warbands/landsknechts");
-  const kit = page.getByRole("region", { name: "UI kit" });
+  const overview = page.getByTestId("overview").getByRole("button", { name: /^UI kit/ });
+  await expect(overview.locator("[data-count='cannot']")).toBeVisible();
+  const kit = page.locator("[data-grid-row='ui-kits/landsknechts']");
+  await expect(kit).not.toHaveAttribute("open");
+  await overview.click();
+  await expect(kit).toHaveAttribute("open");
   await expect(kit).toContainText("Pick the warband's art theme first");
   const pieces = await kit.locator("[data-cell]").count();
   expect(pieces).toBeGreaterThan(1);
@@ -323,6 +336,7 @@ test("a warband's page shows its UI kit: Generate makes what is missing, and ano
   await expect(kit.locator("[data-state='missing']")).toHaveCount(pieces);
   await kit.getByRole("button", { name: "Generate what UI kit is missing" }).click();
   await expect(kit.locator("[data-state='ready']")).toHaveCount(pieces, { timeout: DRAWN.timeout * pieces });
+  await expect(overview.locator("[data-count='ready']")).toHaveText(`${pieces} ready`);
   await expect(kit.locator("[data-cell] img")).toHaveCount(pieces);
   await kit.getByRole("button", { name: "Open Button", exact: true }).click();
   await expect(kit.getByTestId("cell-details").locator("figcaption").first()).toHaveText("Result");
