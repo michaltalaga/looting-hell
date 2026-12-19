@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { CELL_TASK } from "../../../admin/editor/grids.ts";
-import type { FactoryGrid, GridCells, GridMadeFrom } from "../../../admin/editor/grids.ts";
+import { CELL_TASK, steerOf, steered } from "../../../admin/editor/grids.ts";
+import type { CellVersion, FactoryGrid, GridCells, GridMadeFrom } from "../../../admin/editor/grids.ts";
 import type { JobSummary, Jobs } from "../../../admin/editor/jobs.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../../../admin/editor/json.ts";
 import type { Json } from "../../../admin/editor/json.ts";
@@ -27,10 +27,13 @@ const TOURS: FactoryGrid = {
   },
 };
 
-/** Cells kept in memory: each make waits for the test to let it end, then remembers what it was made from. */
+/** Cells kept in memory: each make waits for the test to let it end, then remembers what it was made from, and keeps it as a version. */
 class MemoryGridCells implements GridCells {
   readonly made = new Map<string, Json>();
   readonly order: string[] = [];
+  /** What each make and try was asked to make from, in order. */
+  readonly asked: Json[] = [];
+  readonly kept = new Map<string, { id: string; from: Json }[]>();
   failWith: string | null = null;
   failRead = false;
   private readonly pending: (() => void)[] = [];
@@ -50,10 +53,46 @@ class MemoryGridCells implements GridCells {
     this.order.push(`${rowId}/${columnId}`);
     onLine("tuning");
     onJob?.(key);
+    this.asked.push(from);
     await new Promise<void>((resolve) => this.pending.push(resolve));
     if (this.failWith) return { failed: this.failWith };
     this.made.set(key, from);
+    this.keep(key, from);
     return { made: true };
+  }
+
+  async tryMore(gridId: string, rowId: string, columnId: string, from: Json, count: number, onLine: (line: string) => void): Promise<MakeResult> {
+    const key = `${gridId}/${rowId}/${columnId}`;
+    this.order.push(`tries ${rowId}/${columnId}`);
+    this.asked.push(from);
+    onLine("trying");
+    await new Promise<void>((resolve) => this.pending.push(resolve));
+    for (let tried = 0; tried < count; tried++) this.keep(key, steered(from, { ...steerOf(from), variation: (this.kept.get(key)?.length ?? 0) + 1 }));
+    return { made: true };
+  }
+
+  private keep(key: string, from: Json): void {
+    const kept = this.kept.get(key) ?? [];
+    this.kept.set(key, [...kept, { id: String(kept.length + 1), from }]);
+  }
+
+  versions(gridId: string, rowId: string, columnId: string): Promise<readonly CellVersion[]> {
+    const key = `${gridId}/${rowId}/${columnId}`;
+    const inUse = JSON.stringify(this.made.get(key));
+    const kept = [...(this.kept.get(key) ?? [])].reverse();
+    return Promise.resolve(kept.map((version) => ({ id: version.id, note: steerOf(version.from).note, inUse: JSON.stringify(version.from) === inUse })));
+  }
+
+  versionPreviewUrl(gridId: string, rowId: string, columnId: string, versionId: string): string {
+    return `/grids/${gridId}/${rowId}/${columnId}/versions/${versionId}/preview`;
+  }
+
+  use(gridId: string, rowId: string, columnId: string, versionId: string): Promise<void> {
+    const key = `${gridId}/${rowId}/${columnId}`;
+    const version = this.kept.get(key)?.find((candidate) => candidate.id === versionId);
+    if (!version) return Promise.reject(new Error("no such version"));
+    this.made.set(key, version.from);
+    return Promise.resolve();
   }
 
   /** Lets the oldest make still at work end. */
@@ -227,7 +266,7 @@ describe("grid pages", () => {
     const details = () => root.querySelector('[data-testid="cell-details"]');
     expect(details()?.querySelectorAll("img")).toHaveLength(0);
     expect(cell("loud/drum").classList.contains("opened")).toBe(true);
-    buttonNamed("Generate The Loud · Drum again").click();
+    buttonNamed("Generate The Loud · Drum").click();
     cells.release();
     await settle();
     expect([...(details()?.querySelectorAll("figcaption") ?? [])].map((caption) => caption.textContent)).toEqual(["Result", "1-tune", "2-play"]);
@@ -318,7 +357,7 @@ describe("a grid's row on its record's page", () => {
     expect(cells.order).toEqual(["loud/drum", "loud/lute"]);
     expect(["loud/drum", "loud/lute"].map(stateOf)).toEqual(["ready", "ready"]);
     expect(buttonNamed("Generate what Tour kit is missing").disabled).toBe(true);
-    expect(buttonNamed("Generate Drum").textContent).toBe("Again");
+    expect(buttonNamed("Drum is not right").textContent).toBe("Not right?");
   });
 
   it("marks the record's cells out of date when it is edited, keeping their pictures", async () => {
@@ -463,12 +502,15 @@ describe("the 3D view of a record's made models", () => {
     const [view] = views;
     expect(view?.last).toBeNull();
     expect(caption()).toContain("Nothing made yet");
-    for (const _ of [1, 2]) {
-      buttonNamed("Generate Outfit of Bo").click();
-      cells.release();
-      await settle();
-    }
-    expect(view?.last).toEqual({ url: "/grids/outfits/loud/bo/model?v=2", label: "Bo", cell: { grid: "outfits", row: "loud", column: "bo" } });
+    buttonNamed("Generate Outfit of Bo").click();
+    cells.release();
+    await settle();
+    expect(view?.last).toEqual({ url: "/grids/outfits/loud/bo/model?v=1", label: "Bo", cell: { grid: "outfits", row: "loud", column: "bo" } });
+    workspace.edit("bands", "loud", ["members", 1, "name"], "Bob");
+    buttonNamed("Generate Outfit of Bob").click();
+    cells.release();
+    await settle();
+    expect(view?.last).toEqual({ url: "/grids/outfits/loud/bo/model?v=2", label: "Bob", cell: { grid: "outfits", row: "loud", column: "bo" } });
   });
 
   it("shows nothing for a picked one not made yet, saying so", async () => {
@@ -495,5 +537,93 @@ describe("the 3D view of a record's made models", () => {
     await open(loud, true, OUTFITS);
     expect(views).toHaveLength(0);
     expect(root.querySelector('[data-testid="panel"]')).toBeNull();
+  });
+});
+
+/** The tour kits, drawn by a tool a note steers. */
+const NOTED: FactoryGrid = { ...KITS, notes: true };
+const details = () => root.querySelector<HTMLElement>('[data-testid="cell-details"]');
+const type = (label: string, text: string) => {
+  const input = root.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`);
+  if (!input) throw new Error(`No box ${label}`);
+  input.value = text;
+  input.dispatchEvent(new Event("input"));
+};
+const versionsShown = () => [...root.querySelectorAll<HTMLElement>("[data-version]")].map((version) => `${version.getAttribute("data-version")}${version.classList.contains("in-use") ? " in use" : ""}`);
+
+describe("a made cell that isn't right", () => {
+  it("opens with Not right?, makes more tries with the note typed, and puts the one picked in use, keeping its note", async () => {
+    cells.made.set("tours/loud/drum", { band: "The Loud", instrument: "drum" });
+    await open(loud, true, NOTED);
+    buttonNamed("Drum is not right").click();
+    await settle();
+    expect(details()?.textContent).toContain("Not right?");
+    type("What isn't right about The Loud · Drum", "more brass");
+    buttonNamed("Make 4 more of The Loud · Drum").click();
+    expect(cells.asked.at(-1)).toEqual(steered({ band: "The Loud", instrument: "drum" }, { note: "more brass", variation: 0 }));
+    expect(cell("loud/drum").textContent).toContain("trying");
+    expect(buttonNamed("Make 4 more of The Loud · Drum").disabled).toBe(true);
+    cells.release();
+    await settle();
+    expect(versionsShown()).toEqual(["4", "3", "2", "1"]);
+    buttonNamed("Use version 3 of The Loud · Drum").click();
+    await settle();
+    expect(steerOf(cells.made.get("tours/loud/drum"))).toEqual({ note: "more brass", variation: 3 });
+    expect(stateOf("loud/drum")).toBe("ready");
+    expect(versionsShown()).toEqual(["4", "3 in use", "2", "1"]);
+    expect(cell("loud/drum").querySelector("img")?.getAttribute("src")).toContain("?v=1");
+    workspace.edit("bands", "loud", ["name"], "The Louder");
+    buttonNamed("Generate Drum").click();
+    expect(cells.asked.at(-1)).toEqual(steered({ band: "The Louder", instrument: "drum" }, { note: "more brass", variation: 0 }));
+  });
+
+  it("has no note box where notes don't steer the cells: a try only varies them", async () => {
+    cells.made.set("tours/loud/drum", { band: "The Loud", instrument: "drum" });
+    await open(loud, true, KITS);
+    buttonNamed("Drum is not right").click();
+    await settle();
+    expect(details()?.querySelector("input.note")).toBeNull();
+    expect(root.querySelector(".row-not-right")).toBeNull();
+    buttonNamed("Make 4 more of The Loud · Drum").click();
+    expect(cells.asked.at(-1)).toEqual({ band: "The Loud", instrument: "drum" });
+  });
+
+  it("makes every cell of a row again with the row's note, but none that can't be made", async () => {
+    cells.made.set("tours/loud/drum", { band: "The Loud", instrument: "drum" });
+    await open(loud, true, NOTED);
+    expect(root.querySelector<HTMLDetailsElement>(".row-not-right")?.open).toBe(false);
+    type("What isn't right about all of Tour kit", "louder");
+    buttonNamed("Make all of Tour kit again with the note").click();
+    for (let made = 0; made < 2; made++) {
+      cells.release();
+      await settle();
+    }
+    expect(cells.order).toEqual(["loud/drum", "loud/lute"]);
+    expect(cells.asked.map(steerOf)).toEqual([{ note: "louder", variation: 0 }, { note: "louder", variation: 0 }]);
+    expect(["loud/drum", "loud/lute"].map(stateOf)).toEqual(["ready", "ready"]);
+    expect(root.querySelector<HTMLDetailsElement>(".row-not-right")?.open).toBe(true);
+  });
+
+  it("opens an item's made cell in its row's section from the item", async () => {
+    cells.made.set("outfits/loud/ann", { member: "Ann" });
+    await open(loud, true, OUTFITS);
+    buttonNamed("Outfit of Ann is not right").click();
+    await settle();
+    expect(section()?.hasAttribute("open")).toBe(true);
+    expect(details()?.getAttribute("aria-label")).toBe("The Loud · Ann");
+  });
+
+  it("says when a version couldn't be put in use", async () => {
+    cells.made.set("tours/loud/drum", { band: "The Loud", instrument: "drum" });
+    await open(loud, true, NOTED);
+    buttonNamed("Drum is not right").click();
+    await settle();
+    buttonNamed("Make 4 more of The Loud · Drum").click();
+    cells.release();
+    await settle();
+    cells.kept.set("tours/loud/drum", []);
+    buttonNamed("Use version 2 of The Loud · Drum").click();
+    await settle();
+    expect(cell("loud/drum").textContent).toContain("no such version");
   });
 });

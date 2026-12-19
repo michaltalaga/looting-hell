@@ -20,18 +20,23 @@ const STYLE_FROM_REFERENCE = "Take the style, materials, line and colours from t
 const ALWAYS = "Seen straight from the front, flat, with no perspective and no shadow around it, on the same plain white ground. No text, letters or numbers.";
 const NEGATIVE = "empty sketch, bare outlines, text, letters, numbers, watermark, people, faces, perspective, tilted, cropped, busy background, drop shadow";
 
-/** What AI is told to draw: the piece, in the theme's style words, over its guide's layout. */
+/** Steps between the seeds of one piece's tries, so each try draws anew. */
+const SEED_PER_VARIATION = 7919;
+const SEED_RANGE = 2147483647;
+
+/** What AI is told to draw: the piece, in the theme's style words and with the note on what to change, over its guide's layout. */
 export function redrawPrompt(work: PieceWork): string {
-  const { component, style } = work;
+  const { component, style, steer } = work;
   const styleWords = style.styleWords.length > 0 ? ` In this style: ${style.styleWords.join(", ")}.` : "";
+  const note = steer.note.trim() ? ` Above all: ${steer.note.trim().replace(/[.\s]+$/, "")}.` : "";
   const reference = style.conceptArt ? ` ${STYLE_FROM_REFERENCE}` : "";
-  return `Draw ${component.description.replace(/[.\s]+$/, "")} for a video game's interface.${styleWords}${reference} ${LAYOUT[component.scaling]} ${ALWAYS}`;
+  return `Draw ${component.description.replace(/[.\s]+$/, "")} for a video game's interface.${styleWords}${note}${reference} ${LAYOUT[component.scaling]} ${ALWAYS}`;
 }
 
-/** A seed of the theme's own for each piece: the same theme and piece draw the same picture again. */
+/** A seed of the theme's own for each piece and try: the same theme, piece and try draw the same picture again. */
 export function redrawSeed(work: PieceWork): number {
-  let seed = work.style.seed;
-  for (const letter of work.component.id) seed = (seed * 31 + letter.charCodeAt(0)) % 2147483647;
+  let seed = (work.style.seed + work.steer.variation * SEED_PER_VARIATION) % SEED_RANGE;
+  for (const letter of work.component.id) seed = (seed * 31 + letter.charCodeAt(0)) % SEED_RANGE;
   return seed;
 }
 

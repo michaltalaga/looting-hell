@@ -1,3 +1,5 @@
+import { NO_STEER } from "../../../../admin/editor/grids.ts";
+import type { Steer } from "../../../../admin/editor/grids.ts";
 import type { PieceStyle, PieceWork } from "../../../../admin/lootingHell/uiKit/kitStep.ts";
 import { NORMAL } from "../../../../admin/lootingHell/uiKit/kitStep.ts";
 import type { Picture } from "../../../../admin/lootingHell/uiKit/picture.ts";
@@ -9,6 +11,6 @@ export const TOKEN: UiComponent = { id: "token", description: "a round token", s
 export const PALETTE = ["#f0e0c0", "#201010", "#a04030"];
 export const STYLE: PieceStyle = { conceptArt: null, styleWords: ["ink lines", "patched cloth"], palette: PALETTE, seed: 7 };
 
-export function workOf(component: UiComponent, picture?: Picture, style: PieceStyle = STYLE): PieceWork {
-  return { component, style, pictures: new Map(picture ? [[NORMAL, picture]] : []), ink: null };
+export function workOf(component: UiComponent, picture?: Picture, style: PieceStyle = STYLE, steer: Steer = NO_STEER): PieceWork {
+  return { component, style, steer, pictures: new Map(picture ? [[NORMAL, picture]] : []), ink: null };
 }

@@ -80,6 +80,17 @@ describe("the redraw", () => {
     expect(redrawSeed(workOf(FRAME, undefined, { ...STYLE, seed: 8 }))).not.toBe(redrawSeed(workOf(FRAME)));
   });
 
+  it("puts the note on what isn't right into what AI is told, and draws each try from a seed of its own", () => {
+    const noted = redrawPrompt(workOf(BUTTON, undefined, STYLE, { note: "more rusty metal.", variation: 0 }));
+    expect(noted).toContain("more rusty metal");
+    expect(noted.indexOf("more rusty metal")).toBeLessThan(noted.indexOf("line sketch"));
+    expect(redrawPrompt(workOf(BUTTON, undefined, STYLE, { note: "  ", variation: 0 }))).toBe(redrawPrompt(workOf(BUTTON)));
+    const seedOf = (variation: number) => redrawSeed(workOf(FRAME, undefined, STYLE, { note: "", variation }));
+    expect(seedOf(0)).toBe(redrawSeed(workOf(FRAME)));
+    expect(new Set([0, 1, 2, 3, 4].map(seedOf)).size).toBe(5);
+    expect(seedOf(3)).toBe(seedOf(3));
+  });
+
   it("needs the guide first", async () => {
     await expect(redrawStep(new FakeAi([]), new MemoryPictures(), key).run({ ...workOf(FRAME), pictures: new Map([["other", DRAWN]]) }, say)).rejects.toThrow();
     expect(NORMAL).toBe("normal");

@@ -1,4 +1,5 @@
-import type { CellState, FactoryGrid, GridItem } from "../grids.ts";
+import { TRIES } from "../grids.ts";
+import type { CellState, CellVersion, FactoryGrid, GridItem } from "../grids.ts";
 import { button, h } from "./dom.ts";
 import type { MakingNow } from "./madeFileBar.ts";
 
@@ -18,14 +19,28 @@ export interface CellShown {
   readonly waiting: boolean;
 }
 
+/** A version of the opened cell, as shown: where its picture is read. */
+export interface VersionShown extends CellVersion {
+  readonly picture: string;
+}
+
+/** The cell opened to see how it was made: the pictures of its steps, and its versions to pick from. */
+export interface OpenedShown {
+  readonly cell: CellShown;
+  readonly steps: readonly string[];
+  readonly versions: readonly VersionShown[];
+}
+
 /** Everything the grid page shows: rows, columns, every cell row by row (where the grid has one), and the cell opened to see its steps. */
 export interface GridShown {
   readonly rows: readonly GridItem[];
   readonly columns: readonly GridItem[];
   readonly cells: readonly CellShown[];
-  readonly opened: { readonly cell: CellShown; readonly steps: readonly string[] } | null;
+  readonly opened: OpenedShown | null;
   /** Why what the cells were made from couldn't be read, if it couldn't. */
   readonly problem: string | null;
+  /** Whether a note steers how its cells are made, so tries and a row made again take one. */
+  readonly notes: boolean;
 }
 
 /** What the grid page's buttons do. */
@@ -34,6 +49,15 @@ export interface GridActions {
   makeMany(cells: readonly CellShown[]): void;
   open(row: string, column: string): void;
   close(): void;
+  /** Makes more tries of a cell, with the note given it, to pick from. */
+  tryMore(row: string, column: string): void;
+  /** Puts a version of a cell in use. */
+  use(row: string, column: string, versionId: string): void;
+  /** The note typed for a cell, or with no column for its whole row, and typing one; typing doesn't draw the page again. */
+  noteOf(row: string, column?: string): string;
+  setNote(text: string, row: string, column?: string): void;
+  /** Makes every cell of a row again with the note typed for the row. */
+  remakeRow(row: string): void;
 }
 
 /** What each state is called on the page. */
@@ -123,7 +147,7 @@ function cellBox(cell: CellShown, name: string, opened: CellShown | undefined, a
     h("button", { className: "cell-picture", attrs: { type: "button", "aria-label": `Open ${name}` }, on: { click: () => act.open(cell.row, cell.column) } }, picture),
     h("span", { className: `cell-state ${cell.state}` }, STATE_WORDS[cell.state]),
     h("span", { className: "cell-line", attrs: { title: cellLine(cell) } }, cellLine(cell)),
-    makeButton(cell, `Generate ${name}`, act),
+    makeButton(cell, name, act, () => act.open(cell.row, cell.column)),
   );
 }
 
@@ -134,17 +158,32 @@ export function cellLine(cell: CellShown): string {
   return cell.cannot ?? "";
 }
 
-function makeButton(cell: CellShown, ariaLabel: string, act: GridActions): HTMLButtonElement {
-  const make = button("Generate", () => act.make(cell.row, cell.column), { className: "small", attrs: { "aria-label": ariaLabel } });
-  make.disabled = cell.state === "cannot" || cell.making?.busy === true || cell.waiting;
+/** Whether a cell is busy: being made, or waiting its turn. */
+const isBusy = (cell: CellShown) => cell.making?.busy === true || cell.waiting;
+
+/**
+ * Generate for a cell not made yet or out of date; "Not right?" for one made, which opens it to try
+ * again; neither while it is made or waits, nor when it can't be. The button is named after the cell.
+ */
+export function makeButton(cell: CellShown, name: string, act: GridActions, notRight: () => void): HTMLButtonElement {
+  const made = cell.state === "ready";
+  const make = made
+    ? button("Not right?", notRight, { className: "small", attrs: { "aria-label": `${name} is not right`, title: "Opens it to make more tries and pick one" } })
+    : button("Generate", () => act.make(cell.row, cell.column), { className: "small", attrs: { "aria-label": `Generate ${name}` } });
+  make.disabled = cell.state === "cannot" || isBusy(cell);
   return make;
 }
 
-/** The opened cell: its preview and the pictures of each step its tool took, side by side, to see where a step goes wrong. */
-export function cellDetails(shown: GridShown, opened: NonNullable<GridShown["opened"]>, act: GridActions): HTMLElement {
+/**
+ * The opened cell: its state, Generate where it is missing or out of date, "Not right?" with a note
+ * (where notes steer it) and more tries, its versions to put one back in use, and the pictures of each
+ * step its tool took, side by side, to see where a step goes wrong.
+ */
+export function cellDetails(shown: GridShown, opened: OpenedShown, act: GridActions): HTMLElement {
   const { cell, steps } = opened;
   const name = `${labelOf(shown.rows, cell.row)} · ${labelOf(shown.columns, cell.column)}`;
   const pictures = [...(cell.picture ? [{ url: cell.picture, caption: "Result" }] : []), ...steps.map((url) => ({ url, caption: stepName(url) }))];
+  const generate = cell.state === "missing" || cell.state === "outdated" ? [makeButton(cell, name, act, () => undefined)] : [];
   return h(
     "section",
     { className: "cell-details", attrs: { "data-testid": "cell-details", "aria-label": name } },
@@ -153,12 +192,55 @@ export function cellDetails(shown: GridShown, opened: NonNullable<GridShown["ope
       { className: "cell-details-head" },
       h("h3", {}, name),
       h("span", { className: `cell-state ${cell.state}` }, STATE_WORDS[cell.state]),
-      makeButton(cell, `Generate ${name} again`, act),
+      ...generate,
       button("Close", () => act.close(), { className: "small" }),
     ),
+    cell.picture ? notRightBox(cell, name, shown.notes, act) : null,
+    ...(opened.versions.length > 1 ? [h("h4", { className: "details-label" }, "Versions, newest first"), versionStrip(opened.versions, cell, name, act)] : []),
+    pictures.length > 0 ? h("h4", { className: "details-label" }, "How the one in use was made") : null,
     pictures.length > 0
       ? h("div", { className: "cell-steps" }, ...pictures.map((picture) => h("figure", { className: "cell-step" }, h("img", { attrs: { src: picture.url, alt: picture.caption } }), h("figcaption", {}, picture.caption))))
       : h("p", { className: "muted" }, "No pictures of its steps yet: generate it to see each step."),
+  );
+}
+
+/** What isn't right, where a note steers the cell, and the button that makes more tries of it. */
+function notRightBox(cell: CellShown, name: string, notes: boolean, act: GridActions): HTMLElement {
+  const more = button(`Make ${TRIES} more`, () => act.tryMore(cell.row, cell.column), { className: "small primary", attrs: { "aria-label": `Make ${TRIES} more of ${name}` } });
+  more.disabled = isBusy(cell);
+  return h(
+    "div",
+    { className: "not-right" },
+    h("span", { className: "not-right-title" }, "Not right?"),
+    notes ? noteInput(act.noteOf(cell.row, cell.column), (text) => act.setNote(text, cell.row, cell.column), `What isn't right about ${name}`) : null,
+    more,
+    h("span", { className: "muted" }, notes ? "Each try is drawn anew, with your note. Pick the one you like below." : "Each try comes out differently. Pick the one you like below."),
+  );
+}
+
+/** A box for a note on what to change, kept as it is typed. */
+export function noteInput(value: string, set: (text: string) => void, label: string): HTMLInputElement {
+  const input = h("input", { className: "note", attrs: { type: "text", "aria-label": label, placeholder: "What to change, such as: too ornate, more rusty metal" } });
+  input.value = value;
+  input.addEventListener("input", () => set(input.value));
+  return input;
+}
+
+/** Every version of the cell kept on this machine, newest first: the one in use marked, any other put in use with a click. */
+function versionStrip(versions: readonly VersionShown[], cell: CellShown, name: string, act: GridActions): HTMLElement {
+  return h(
+    "div",
+    { className: "versions", attrs: { "aria-label": `Versions of ${name}` } },
+    ...versions.map((version) => {
+      const choose = version.inUse ? h("span", { className: "in-use" }, "In use") : button("Use", () => act.use(cell.row, cell.column, version.id), { className: "small", attrs: { "aria-label": `Use version ${version.id} of ${name}` } });
+      if (choose instanceof HTMLButtonElement) choose.disabled = isBusy(cell);
+      return h(
+        "figure",
+        { className: `version${version.inUse ? " in-use" : ""}`, attrs: { "data-version": version.id } },
+        h("img", { attrs: { src: version.picture, alt: `Version ${version.id}`, loading: "lazy" } }),
+        h("figcaption", {}, version.note ? h("span", { className: "version-note", attrs: { title: version.note } }, version.note) : null, choose),
+      );
+    }),
   );
 }
 

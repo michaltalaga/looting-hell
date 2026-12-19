@@ -33,7 +33,7 @@ export function sewnFighters(folders: FighterFolders, blender: Blender, ai: AiJo
 
 /** The steps of fighters made from a character kit's pieces: one, in Blender. */
 export function kitFighters(kit: CharacterKit, folders: FighterFolders, blender: Blender): FighterRecipe {
-  return { recipe: kitRecipe(kit), steps: [kitFighterStep(blender, join(folders.pipeline, "blender"), join(folders.pipeline, "sources"))] };
+  return { recipe: kitRecipe(kit), steps: [kitFighterStep(kit, blender, join(folders.pipeline, "blender"), join(folders.pipeline, "sources"))] };
 }
 
 /**

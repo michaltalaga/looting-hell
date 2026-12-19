@@ -22,6 +22,8 @@ export interface FighterDesign {
   readonly fighterFields: readonly Field[];
   /** A new fighter type's values for those fields. */
   readonly blank: JsonObject;
+  /** Whether a note on what isn't right steers how its fighters are made, as it would where AI draws them; without it, a try only varies the fighter. */
+  readonly notes?: boolean;
   /** What the fighter is made from, or why it can't be made yet, as a few words saying what to do first. */
   fighterFrom(fighter: FighterOfWarband, content: ContentSnapshot): { readonly from: JsonObject } | { readonly cannot: string };
 }

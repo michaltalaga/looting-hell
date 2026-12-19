@@ -1,11 +1,12 @@
-import { mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { extname, join } from "node:path";
 import type { Plugin } from "vite";
-import { CELL_TASK, GRIDS_API } from "../grids.ts";
+import { CELL_TASK, GRIDS_API, NO_STEER, steerOf, steered } from "../grids.ts";
 import { isSafeId } from "../ids.ts";
 import { isJsonObject } from "../json.ts";
 import type { Json, JsonObject } from "../json.ts";
+import { CellVersions } from "./cellVersions.ts";
 import type { JobBoard } from "./jobBoard.ts";
 import { readJsonObject } from "./jsonFile.ts";
 import { MADE_FROM_FILE } from "./madeFilesApi.ts";
@@ -52,55 +53,155 @@ export interface CellMaker {
 const PICTURE_TYPES: Readonly<Record<string, string>> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp" };
 const MODEL_TYPES: Readonly<Record<string, string>> = { ".glb": "model/gltf-binary" };
 
+/** The most tries one request may ask for. */
+const MAX_TRIES = 8;
+
 /**
  * Answers one request under the grids API:
  * - `GET /<grid>`: what each cell was made from, by row, then column;
- * - `POST /<grid>/<row>/<column>`: starts making the cell from the body's `from` as a job, answering with its id;
+ * - `POST /<grid>/<row>/<column>`: starts making the cell from the body's `from` as a job, answering with
+ *   its id; the cell made is kept as a version and put in use;
+ * - `POST /<grid>/<row>/<column>/tries`: starts making `count` more tries from the body's `from`, each
+ *   varied, kept as versions but not put in use;
  * - `GET /<grid>/<row>/<column>/preview`: the cell's preview picture;
  * - `GET /<grid>/<row>/<column>/model`: its 3D model, where its cells are models;
  * - `GET /<grid>/<row>/<column>/steps`: the names of the pictures of its steps, in order;
  * - `GET /<grid>/<row>/<column>/steps/<name>`: one of them;
+ * - `GET /<grid>/<row>/<column>/versions`: its versions kept on this machine, newest first;
+ * - `GET /<grid>/<row>/<column>/versions/<id>/preview`: a version's preview picture;
+ * - `POST /<grid>/<row>/<column>/versions/<id>/use`: puts a version in use;
  * - `GET /<grid>/<file>`: a model the grid's cells share, such as their clips.
+ *
+ * Versions and step pictures are kept in the user's cache, never committed.
  */
 export class GridsApi {
   private readonly makers: readonly CellMaker[];
   private readonly stepsRoot: string;
+  private readonly versionsRoot: string;
   private readonly board: JobBoard;
 
-  constructor(makers: readonly CellMaker[], stepsRoot: string, board: JobBoard) {
+  constructor(makers: readonly CellMaker[], roots: { readonly steps: string; readonly versions: string }, board: JobBoard) {
     this.makers = makers;
-    this.stepsRoot = stepsRoot;
+    this.stepsRoot = roots.steps;
+    this.versionsRoot = roots.versions;
     this.board = board;
   }
 
   async answer(method: string, path: string, body: string, reply: Reply): Promise<void> {
-    const [gridId = "", row, column, what, name, ...rest] = path.split("?")[0]?.split("/").filter(Boolean) ?? [];
+    const [gridId = "", row, column, what, name, last, ...rest] = path.split("?")[0]?.split("/").filter(Boolean) ?? [];
     const maker = this.makers.find((candidate) => candidate.grid === gridId);
     if (maker && method === "GET" && row !== undefined && column === undefined && isSharedFile(row)) return sendFile(join(maker.folder, row), MODEL_TYPES, reply);
     const ids = [row, column].filter((id) => id !== undefined);
-    if (!maker || rest.length > 0 || !ids.every(isSafeId)) return reply.json(404, { error: `Nothing is made at ${path}` });
+    if (!maker || rest.length > 0 || (last !== undefined && what !== "versions") || !ids.every(isSafeId)) return reply.json(404, { error: `Nothing is made at ${path}` });
     if (row === undefined) return method === "GET" ? reply.json(200, await gridMadeFrom(maker)) : notAllowed(method, path, reply);
     if (column === undefined) return reply.json(404, { error: `Name the cell's column in ${path}` });
     const cell = { row, column };
     if (what === undefined) return method === "POST" ? this.make(maker, cell, body, reply) : notAllowed(method, path, reply);
+    if (what === "tries" && name === undefined) return method === "POST" ? this.tryMore(maker, cell, body, reply) : notAllowed(method, path, reply);
+    if (what === "versions" && name !== undefined) return this.version(maker, cell, method, name, last, reply);
     if (method !== "GET") return notAllowed(method, path, reply);
     if (what === "preview" && name === undefined) return sendFile(join(cellFolder(maker, cell), maker.preview), PICTURE_TYPES, reply);
     if (what === "model" && name === undefined && maker.model) return sendFile(join(cellFolder(maker, cell), maker.model), MODEL_TYPES, reply);
     if (what === "steps" && name === undefined) return reply.json(200, await stepNames(this.stepsOf(maker, cell)));
     if (what === "steps" && name !== undefined && (await stepNames(this.stepsOf(maker, cell))).includes(name)) return sendFile(join(this.stepsOf(maker, cell), name), PICTURE_TYPES, reply);
+    if (what === "versions" && name === undefined) return reply.json(200, (await this.versionsOf(maker, cell).list(await cellMadeFrom(maker, cell))).map(({ id, note, inUse }) => ({ id, note, inUse })));
     reply.json(404, { error: `Nothing is made at ${path}` });
   }
 
   private make(maker: CellMaker, cell: Cell, body: string, reply: Reply): void {
     const request = parsedJson(body);
     if (!isJsonObject(request) || !("from" in request)) return reply.json(400, { error: "The body must be JSON with what to make the cell from, as `from`" });
-    const order: CellOrder = { ...cell, from: request["from"] ?? null };
-    const job = this.board.start({ collection: maker.grid, recordId: `${cell.row}/${cell.column}`, task: CELL_TASK }, (say) => makeNow(maker, order, { steps: this.stepsOf(maker, cell), shared: maker.folder }, say));
+    const from = request["from"] ?? null;
+    this.startJob(maker, cell, reply, async (say) => {
+      try {
+        const version = await this.makeVersion(maker, cell, () => from, say);
+        await this.use(maker, cell, version);
+      } catch (error) {
+        await this.showStepsOfFailed(maker, cell);
+        throw error;
+      }
+    });
+  }
+
+  private tryMore(maker: CellMaker, cell: Cell, body: string, reply: Reply): void {
+    const request = parsedJson(body);
+    const count = isJsonObject(request) ? request["count"] : undefined;
+    if (!isJsonObject(request) || !("from" in request) || typeof count !== "number" || !Number.isInteger(count) || count < 1 || count > MAX_TRIES) {
+      return reply.json(400, { error: `The body must be JSON with what to make the tries from, as \`from\`, and how many, 1 to ${MAX_TRIES}, as \`count\`` });
+    }
+    const from = request["from"] ?? null;
+    const note = steerOf(from).note;
+    this.startJob(maker, cell, reply, async (say) => {
+      for (let tried = 1; tried <= count; tried++) {
+        say(`Try ${tried} of ${count}`);
+        // Each try is varied by its version's number, which no other version of the cell has.
+        await this.makeVersion(maker, cell, (id) => steered(from, { ...NO_STEER, note, variation: id }), say);
+      }
+    });
+  }
+
+  private startJob(maker: CellMaker, cell: Cell, reply: Reply, work: (say: (line: string) => void) => Promise<void>): void {
+    const job = this.board.start({ collection: maker.grid, recordId: `${cell.row}/${cell.column}`, task: CELL_TASK }, work);
     reply.json(202, { job: job.id });
+  }
+
+  /** Makes a version of the cell into a folder of its own, having kept the cell as it was first, if it has no versions yet. */
+  private async makeVersion(maker: CellMaker, cell: Cell, from: (id: number) => Json, say: (line: string) => void): Promise<string> {
+    const versions = this.versionsOf(maker, cell);
+    await versions.keepFirst({ folder: cellFolder(maker, cell), steps: this.stepsOf(maker, cell), from: await cellMadeFrom(maker, cell) });
+    await mkdir(maker.folder, { recursive: true });
+    const made = await versions.make(from, (places, madeFrom) => maker.make({ ...cell, from: madeFrom }, { folder: places.files, steps: places.steps, shared: maker.folder }, say));
+    return made.id;
+  }
+
+  /** Puts a version in use: its files become the cell's (swapped in whole), its step pictures the cell's, and what it was made from remembered. */
+  private async use(maker: CellMaker, cell: Cell, id: string): Promise<boolean> {
+    const versions = this.versionsOf(maker, cell);
+    const files = await versions.filesOf(id);
+    if (!files) return false;
+    const final = cellFolder(maker, cell);
+    const making = `${final}.making`;
+    await rm(making, { recursive: true, force: true });
+    try {
+      await cp(files, making, { recursive: true });
+      await rm(final, { recursive: true, force: true });
+      await rename(making, final);
+    } finally {
+      await rm(making, { recursive: true, force: true });
+    }
+    const steps = this.stepsOf(maker, cell);
+    await rm(steps, { recursive: true, force: true });
+    await cp(versions.stepsOf(id), steps, { recursive: true });
+    await remember(maker, { ...cell, from: await versions.fromOf(id) });
+    await versions.markInUse(id);
+    return true;
+  }
+
+  /** A version's preview, or putting it in use. */
+  private async version(maker: CellMaker, cell: Cell, method: string, id: string, what: string | undefined, reply: Reply): Promise<void> {
+    const files = await this.versionsOf(maker, cell).filesOf(id);
+    if (!files || (what !== "preview" && what !== "use")) return reply.json(404, { error: "No such version" });
+    if (what === "preview") return method === "GET" ? sendFile(join(files, maker.preview), PICTURE_TYPES, reply) : notAllowed(method, `versions/${id}/preview`, reply);
+    if (method !== "POST") return notAllowed(method, `versions/${id}/use`, reply);
+    await this.use(maker, cell, id);
+    reply.json(200, { used: id });
+  }
+
+  /** Shows the pictures of the steps a failed make got to, in place of the cell's own, to see which step failed. */
+  private async showStepsOfFailed(maker: CellMaker, cell: Cell): Promise<void> {
+    const failed = await this.versionsOf(maker, cell).lastFailedSteps();
+    if (!failed) return;
+    const steps = this.stepsOf(maker, cell);
+    await rm(steps, { recursive: true, force: true });
+    await cp(failed, steps, { recursive: true });
   }
 
   private stepsOf(maker: CellMaker, cell: Cell): string {
     return join(this.stepsRoot, maker.grid, cell.row, cell.column);
+  }
+
+  private versionsOf(maker: CellMaker, cell: Cell): CellVersions {
+    return new CellVersions(join(this.versionsRoot, maker.grid, cell.row, cell.column));
   }
 }
 
@@ -116,25 +217,6 @@ function notAllowed(method: string, path: string, reply: Reply): void {
 /** A shared file's name: a model's, with nothing that leads out of the grid's folder. */
 function isSharedFile(name: string): boolean {
   return /^[a-z0-9][a-z0-9.-]*$/.test(name) && !name.includes("..") && extname(name).toLowerCase() in MODEL_TYPES;
-}
-
-/** Makes a cell into a fresh folder, then swaps it for the old one, so a failed make leaves the old cell as it was. */
-async function makeNow(maker: CellMaker, order: CellOrder, { steps, shared }: Omit<CellPlaces, "folder">, say: (line: string) => void): Promise<void> {
-  const final = cellFolder(maker, order);
-  const making = `${final}.making`;
-  await rm(making, { recursive: true, force: true });
-  await rm(steps, { recursive: true, force: true });
-  await mkdir(making, { recursive: true });
-  await mkdir(steps, { recursive: true });
-  await mkdir(shared, { recursive: true });
-  try {
-    await maker.make(order, { folder: making, steps, shared }, say);
-    await rm(final, { recursive: true, force: true });
-    await rename(making, final);
-    await remember(maker, order);
-  } finally {
-    await rm(making, { recursive: true, force: true });
-  }
 }
 
 /** A row folder's record of what its cells were made from, written by one job at a time, since jobs may end together. */
@@ -155,6 +237,10 @@ async function writeSorted(file: string, records: JsonObject): Promise<void> {
 
 function cellFolder(maker: CellMaker, cell: Cell): string {
   return join(maker.folder, cell.row, cell.column);
+}
+
+async function cellMadeFrom(maker: CellMaker, cell: Cell): Promise<Json | undefined> {
+  return (await readJsonObject(join(maker.folder, cell.row, MADE_FROM_FILE)))[cell.column];
 }
 
 async function gridMadeFrom(maker: CellMaker): Promise<JsonObject> {
@@ -187,8 +273,8 @@ async function sendFile(path: string, types: Readonly<Record<string, string>>, r
 }
 
 /** A Vite plugin that serves the grids API on the local dev server, its cells made as jobs on the board. */
-export function gridsApi(makers: readonly CellMaker[], stepsRoot: string, board: JobBoard): Plugin {
-  const api = new GridsApi(makers, stepsRoot, board);
+export function gridsApi(makers: readonly CellMaker[], roots: { readonly steps: string; readonly versions: string }, board: JobBoard): Plugin {
+  const api = new GridsApi(makers, roots, board);
   return {
     name: "grids-api",
     configureServer(server) {

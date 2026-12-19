@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { steerOf } from "../../editor/grids.ts";
 import { asArray, isJsonObject, textOf } from "../../editor/json.ts";
 import type { Json } from "../../editor/json.ts";
 import { NORMAL } from "./kitStep.ts";
@@ -20,7 +21,7 @@ export interface PieceFolders {
 
 /**
  * Makes one piece of a warband's UI kit from what the page sent (the theme's style and the
- * component, as `{ theme, component }`): runs the steps in order, keeps each step's pictures in the
+ * component, as `{ theme, component }`, steered where it wasn't right): runs the steps in order, keeps each step's pictures in the
  * steps folder, and writes the piece's looks and its note for the game.
  */
 export async function makePiece(from: Json, folders: PieceFolders, steps: readonly PieceStep[], files: PictureFiles, conceptArtFile: (path: string) => string | null, say: (line: string) => void): Promise<void> {
@@ -44,7 +45,7 @@ function startingWork(from: Json, conceptArtFile: (path: string) => string | nul
     palette: asArray(theme["palette"]).map((colour) => textOf(colour)),
     seed: typeof theme["seed"] === "number" ? theme["seed"] : 0,
   };
-  return { component: uiComponentOf(from["component"] ?? null), style, pictures: new Map(), ink: null };
+  return { component: uiComponentOf(from["component"] ?? null), style, steer: steerOf(from), pictures: new Map(), ink: null };
 }
 
 async function writePiece(work: PieceWork, folder: string, files: PictureFiles): Promise<void> {

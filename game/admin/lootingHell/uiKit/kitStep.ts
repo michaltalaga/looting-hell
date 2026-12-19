@@ -1,3 +1,4 @@
+import type { Steer } from "../../editor/grids.ts";
 import type { Picture } from "./picture.ts";
 import type { UiComponent } from "./uiComponents.ts";
 
@@ -20,6 +21,8 @@ export const NORMAL = "normal";
 export interface PieceWork {
   readonly component: UiComponent;
   readonly style: PieceStyle;
+  /** What to change from its plain drawing, when it wasn't right: a note, and a variation for another try. */
+  readonly steer: Steer;
   /** The piece's pictures so far, by look: its own (`normal`) and, once made, its other looks. */
   readonly pictures: ReadonlyMap<string, Picture>;
   /** The colour to write text in on the piece, once its colours are final; null before. */

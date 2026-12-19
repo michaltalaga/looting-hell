@@ -1,7 +1,8 @@
-import { cellState } from "../grids.ts";
-import type { CellState, FactoryGrid, GridCells, GridMadeFrom } from "../grids.ts";
-import { CELL_TASK } from "../grids.ts";
+import { CELL_TASK, TRIES, cellState, steerOf, steered } from "../grids.ts";
+import type { CellState, CellVersion, FactoryGrid, GridCells, GridMadeFrom } from "../grids.ts";
 import type { JobSummary } from "../jobs.ts";
+import type { Json } from "../json.ts";
+import type { MakeResult } from "../madeFiles.ts";
 import type { ModelView } from "../modelView.ts";
 import type { OpenSections } from "../openSections.ts";
 import type { ContentSnapshot } from "../schema.ts";
@@ -9,7 +10,7 @@ import { h } from "./dom.ts";
 import type { MakingNow } from "./madeFileBar.ts";
 import { countChips, itemCell, modelCaption, rowBody, rowStrip } from "./gridRowSection.ts";
 import { filteredBy, gridPage, gridSummary } from "./gridTable.ts";
-import type { CellShown, GridActions, GridFilter, GridShown } from "./gridTable.ts";
+import type { CellShown, GridActions, GridFilter, GridShown, VersionShown } from "./gridTable.ts";
 
 /** What the grid pages need from the page around them. */
 export interface GridHost {
@@ -59,6 +60,7 @@ interface OpenedCell {
   readonly row: string;
   readonly column: string;
   readonly steps: readonly string[];
+  readonly versions: readonly CellVersion[];
 }
 
 /**
@@ -80,6 +82,8 @@ export class GridBoard {
   private viewed: PickedCell | null = null;
   /** Which cells each grid's page shows, by state, where one was chosen. */
   private readonly filters = new Map<string, CellState>();
+  /** Notes typed on what isn't right, by `grid/row/column`, or `grid/row/` for a whole row. */
+  private readonly notes = new Map<string, string>();
   private areas: GridArea[] = [];
 
   constructor(cells: GridCells, host: GridHost) {
@@ -131,7 +135,7 @@ export class GridBoard {
     const act = this.actions(grid);
     this.watchArea(area, () => {
       const shown = this.shownOf(grid, row);
-      return { words: JSON.stringify(shown), nodes: [h("summary", {}, h("span", { className: "list-title" }, label), ...countChips(shown.cells)), ...rowBody(label, shown, act)] };
+      return { words: JSON.stringify(shown), nodes: [h("summary", {}, h("span", { className: "list-title" }, label), ...countChips(shown.cells)), ...rowBody(label, row, shown, act)] };
     });
     return area;
   }
@@ -146,8 +150,9 @@ export class GridBoard {
       const name = shown.columns.find((item) => item.id === column)?.label ?? column;
       const viewed = this.viewedCell([grid], row);
       const isViewed = viewed?.column === column;
-      const open = grid.cellModels ? { title: "Shows it in 3D", run: () => this.showModel(grid, row, column) } : { title: "Shows the pictures of each step", run: () => void this.open(grid, row, column, true) };
-      return { words: JSON.stringify([cell ?? null, isViewed]), nodes: cell ? itemCell(cell, label, name, act, open, isViewed) : [] };
+      const inRow = () => void this.open(grid, row, column, true);
+      const open = grid.cellModels ? { title: "Shows it in 3D", run: () => this.showModel(grid, row, column) } : { title: "Shows the pictures of each step", run: inRow };
+      return { words: JSON.stringify([cell ?? null, isViewed]), nodes: cell ? itemCell(cell, label, name, act, open, inRow, isViewed) : [] };
     });
     return area;
   }
@@ -231,40 +236,94 @@ export class GridBoard {
     }
   }
 
-  /** Makes a cell from what it is made of now, showing its tool's lines as they come. */
-  async make(grid: FactoryGrid, row: string, column: string): Promise<void> {
-    const wanted = grid.cellFrom(this.host.content(), row, column);
+  /**
+   * Makes a cell from what it is made of now and puts it in use, showing its tool's lines as they come.
+   * It keeps the note its version in use was made with, unless given another, as for a whole row.
+   */
+  async make(grid: FactoryGrid, row: string, column: string, note?: string): Promise<void> {
+    const from = this.wantedFrom(grid, row, column, note);
     const key = cellKey(grid.id, row, column);
-    if (!wanted || "cannot" in wanted || this.makingNow(key)?.busy) return;
-    this.making.set(key, { busy: true, line: "Starting…" });
-    this.draw();
-    const result = await this.cells.make(grid.id, row, column, wanted.from, (line) => {
-      this.making.set(key, { busy: true, line });
-      this.draw();
-    }, (job) => this.host.watch(job));
-    this.making.set(key, { busy: false, line: "made" in result ? "Made." : `Failed: ${result.failed}` });
-    if ("made" in result) await this.takeMade(grid.id, row, column);
+    if (from === null || this.makingNow(key)?.busy) return;
+    const ended = await this.runJob(key, (onLine, onJob) => this.cells.make(grid.id, row, column, from, onLine, onJob), "Made.");
+    if (ended) await this.takeMade(grid.id, row, column);
     this.draw();
     await this.host.afterMake();
   }
 
-  /** Makes cells one after another, each waiting its turn, so the tools aren't swamped. */
-  async makeMany(grid: FactoryGrid, cells: readonly { readonly row: string; readonly column: string }[]): Promise<void> {
+  /** Makes more tries of a cell, with the note typed for it, kept as versions to pick from. */
+  async tryMore(grid: FactoryGrid, row: string, column: string): Promise<void> {
+    const from = this.wantedFrom(grid, row, column, this.noteOf(grid, row, column));
+    const key = cellKey(grid.id, row, column);
+    if (from === null || this.makingNow(key)?.busy) return;
+    await this.runJob(key, (onLine, onJob) => this.cells.tryMore(grid.id, row, column, from, TRIES, onLine, onJob), `Made ${TRIES} more: pick one.`);
+    await this.readOpened();
+    this.draw();
+    await this.host.afterMake();
+  }
+
+  /** Puts a version of a cell in use, and shows it. */
+  async use(grid: FactoryGrid, row: string, column: string, versionId: string): Promise<void> {
+    const key = cellKey(grid.id, row, column);
+    try {
+      await this.cells.use(grid.id, row, column, versionId);
+      this.making.set(key, { busy: false, line: "Put in use." });
+      await this.takeMade(grid.id, row, column);
+    } catch (error) {
+      this.making.set(key, { busy: false, line: `Failed: ${error instanceof Error ? error.message : String(error)}` });
+    }
+    this.draw();
+  }
+
+  /** What a cell is made from now, steered by the note given or the one its version in use was made with; null where it can't be made. */
+  private wantedFrom(grid: FactoryGrid, row: string, column: string, note?: string): Json | null {
+    const wanted = grid.cellFrom(this.host.content(), row, column);
+    if (!wanted || "cannot" in wanted) return null;
+    const inUse = steerOf(this.madeFrom.get(grid.id)?.[row]?.[column]);
+    return steered(wanted.from, { note: note ?? inUse.note, variation: 0 });
+  }
+
+  /** Runs a job of a cell's, showing its lines as they come and how it ended; true if it made what it was asked. */
+  private async runJob(key: string, run: (onLine: (line: string) => void, onJob: (job: string) => void) => Promise<MakeResult>, done: string): Promise<boolean> {
+    this.making.set(key, { busy: true, line: "Starting…" });
+    this.draw();
+    const result = await run((line) => {
+      this.making.set(key, { busy: true, line });
+      this.draw();
+    }, (job) => this.host.watch(job));
+    this.making.set(key, { busy: false, line: "made" in result ? done : `Failed: ${result.failed}` });
+    return "made" in result;
+  }
+
+  /** Makes cells one after another, each waiting its turn, so the tools aren't swamped; with a note, each is made with it. */
+  async makeMany(grid: FactoryGrid, cells: readonly { readonly row: string; readonly column: string }[], note?: string): Promise<void> {
     for (const cell of cells) this.waiting.add(cellKey(grid.id, cell.row, cell.column));
     this.draw();
     for (const cell of cells) {
       this.waiting.delete(cellKey(grid.id, cell.row, cell.column));
-      await this.make(grid, cell.row, cell.column);
+      await this.make(grid, cell.row, cell.column, note);
     }
   }
 
-  /** Opens a cell to see the pictures of its steps, and its model in 3D where it is one. */
+  /** Makes every cell of a row that can be made again, with the note typed for the row. */
+  async remakeRow(grid: FactoryGrid, row: string): Promise<void> {
+    const cells = this.shownOf(grid, row).cells.filter((cell) => cell.state !== "cannot");
+    await this.makeMany(grid, cells, this.noteOf(grid, row));
+  }
+
+  /** The note typed for a cell, or for a row; a cell with none typed shows the note its version in use was made with. */
+  private noteOf(grid: FactoryGrid, row: string, column?: string): string {
+    const typed = this.notes.get(noteKey(grid.id, row, column));
+    if (typed !== undefined || column === undefined) return typed ?? "";
+    return steerOf(this.madeFrom.get(grid.id)?.[row]?.[column]).note;
+  }
+
+  /** Opens a cell to see the pictures of its steps and its versions, and its model in 3D where it is one. */
   async open(grid: FactoryGrid, row: string, column: string, reveal = false): Promise<void> {
-    this.opened = { grid: grid.id, row, column, steps: [] };
+    this.opened = { grid: grid.id, row, column, steps: [], versions: [] };
     if (grid.cellModels) this.viewed = { grid: grid.id, row, column };
     this.draw();
     if (reveal) this.reveal(grid.id, row);
-    await this.readSteps();
+    await this.readOpened();
   }
 
   close(): void {
@@ -286,15 +345,16 @@ export class GridBoard {
     await this.read(gridId);
     this.host.cellsChanged?.();
     const opened = this.opened;
-    if (opened && cellKey(opened.grid, opened.row, opened.column) === key) await this.readSteps();
+    if (opened && cellKey(opened.grid, opened.row, opened.column) === key) await this.readOpened();
   }
 
-  private async readSteps(): Promise<void> {
+  /** Reads the opened cell's step pictures and versions. */
+  private async readOpened(): Promise<void> {
     const opened = this.opened;
     if (!opened) return;
-    const steps = await this.cells.stepUrls(opened.grid, opened.row, opened.column);
+    const [steps, versions] = await Promise.all([this.cells.stepUrls(opened.grid, opened.row, opened.column), this.cells.versions(opened.grid, opened.row, opened.column)]);
     if (this.opened !== opened) return;
-    this.opened = { ...opened, steps };
+    this.opened = { ...opened, steps, versions };
     this.draw();
   }
 
@@ -317,9 +377,14 @@ export class GridBoard {
       rows,
       columns,
       cells,
-      opened: opened && openedCell ? { cell: openedCell, steps: opened.steps.map((url) => `${url}?v=${version}`) } : null,
+      opened: opened && openedCell ? { cell: openedCell, steps: opened.steps.map((url) => `${url}?v=${version}`), versions: opened.versions.map((shown) => this.versionShown(grid, opened, shown)) } : null,
       problem: this.readProblems.get(grid.id) ?? null,
+      notes: grid.notes === true,
     };
+  }
+
+  private versionShown(grid: FactoryGrid, cell: OpenedCell, version: CellVersion): VersionShown {
+    return { ...version, picture: this.cells.versionPreviewUrl(grid.id, cell.row, cell.column, version.id) };
   }
 
   /** A cell as shown, or null where the grid has none. */
@@ -346,10 +411,19 @@ export class GridBoard {
       makeMany: (cells) => void this.makeMany(grid, cells),
       open: (row, column) => void this.open(grid, row, column),
       close: () => this.close(),
+      tryMore: (row, column) => void this.tryMore(grid, row, column),
+      use: (row, column, versionId) => void this.use(grid, row, column, versionId),
+      noteOf: (row, column) => this.noteOf(grid, row, column),
+      setNote: (text, row, column) => void this.notes.set(noteKey(grid.id, row, column), text),
+      remakeRow: (row) => void this.remakeRow(grid, row),
     };
   }
 }
 
 function cellKey(gridId: string, row: string, column: string): string {
+  return `${gridId}/${row}/${column}`;
+}
+
+function noteKey(gridId: string, row: string, column = ""): string {
   return `${gridId}/${row}/${column}`;
 }

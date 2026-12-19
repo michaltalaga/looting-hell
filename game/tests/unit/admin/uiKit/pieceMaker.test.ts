@@ -38,10 +38,16 @@ describe("making a piece", () => {
     const folders = { folder: join(root, "piece"), steps: join(root, "steps") };
     await makePiece({ theme: THEME, component: COMPONENT }, folders, markingSteps(seen), SHARP_PICTURE_FILES, (path) => `/sources/${path}`, (line) => lines.push(line));
     expect(seen).toHaveLength(2);
-    expect(seen[0]).toMatchObject({ style: { conceptArt: "/sources/concept.jpg", styleWords: ["ink", "3"], palette: ["#000000", "#ffffff"], seed: 5 }, component: { id: "button", states: ["hover", "disabled"] } });
+    expect(seen[0]).toMatchObject({ style: { conceptArt: "/sources/concept.jpg", styleWords: ["ink", "3"], palette: ["#000000", "#ffffff"], seed: 5 }, component: { id: "button", states: ["hover", "disabled"] }, steer: { note: "", variation: 0 } });
     expect(lines).toEqual(["Step 1 of 2: first", "Step 2 of 2: last"]);
     expect((await readdir(folders.steps)).sort()).toEqual(["1-first.png", "2-last-hover.png", "2-last.png"]);
     expect(pixelAt(await SHARP_PICTURE_FILES.read(join(folders.steps, "1-first.png")), 0, 0)).toEqual([10, 10, 10, 255]);
+  });
+
+  it("gives the steps how the piece was steered, when it wasn't right", async () => {
+    const seen: unknown[] = [];
+    await makePiece({ theme: THEME, component: COMPONENT, steer: { note: "more rust", variation: 3 } }, { folder: join(root, "p"), steps: join(root, "s") }, markingSteps(seen), SHARP_PICTURE_FILES, () => null, () => undefined);
+    expect(seen[0]).toMatchObject({ steer: { note: "more rust", variation: 3 } });
   });
 
   it("writes each look and a note telling the game how to fit it and what ink to write in", async () => {

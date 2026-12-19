@@ -15,6 +15,7 @@ export const ADMIN_SOURCES_ROOT = join(ADMIN_CONTENT_ROOT, "sources");
 export const ADMIN_DRAFTS_ROOT = join(ADMIN_CONTENT_ROOT, "drafts");
 /** Where the grids' step pictures go, kept out of the user's cache. */
 export const ADMIN_GRID_STEPS_ROOT = join(ADMIN_CONTENT_ROOT, "grid-steps");
+export const ADMIN_GRID_VERSIONS_ROOT = join(ADMIN_CONTENT_ROOT, "grid-versions");
 
 const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const PIPELINE_SOURCES = join(GAME, "..", "pipeline", "sources");
@@ -31,7 +32,7 @@ export const FAKE_AI = "node tests/e2e/admin/fakeAi.ts";
 
 /** Puts a fresh copy of the game's content, of the models and UI kits made from it, and of the source files it names, where the test editor reads them. */
 export async function resetContent(): Promise<void> {
-  for (const folder of [ADMIN_SOURCES_ROOT, ADMIN_DRAFTS_ROOT, ADMIN_GRID_STEPS_ROOT]) await rm(folder, { recursive: true, force: true });
+  for (const folder of [ADMIN_SOURCES_ROOT, ADMIN_DRAFTS_ROOT, ADMIN_GRID_STEPS_ROOT, ADMIN_GRID_VERSIONS_ROOT]) await rm(folder, { recursive: true, force: true });
   for (const folder of NAMED_SOURCES) await cp(join(PIPELINE_SOURCES, folder), join(ADMIN_SOURCES_ROOT, folder), { recursive: true });
   for (const folder of [CONTENT_FOLDER, MODELS_FOLDER, UI_KITS_FOLDER]) {
     const copy = join(ADMIN_CONTENT_ROOT, folder);
@@ -50,6 +51,11 @@ async function exists(path: string): Promise<boolean> {
 /** What the test editor last recorded each model of a collection was made from, such as `parts`. */
 export async function madeFrom(collection: string): Promise<Record<string, unknown>> {
   return JSON.parse(await readFile(join(ADMIN_CONTENT_ROOT, MODELS_FOLDER, collection, "made.json"), "utf8")) as Record<string, unknown>;
+}
+
+/** What each piece of a warband's UI kit was made from, as the test editor last made them. */
+export async function kitMadeFrom(warband: string): Promise<Record<string, unknown>> {
+  return JSON.parse(await readFile(join(ADMIN_CONTENT_ROOT, UI_KITS_FOLDER, warband, "made.json"), "utf8")) as Record<string, unknown>;
 }
 
 /** A content file as the test editor last saved it, such as `warbands/landsknechts.json`. */

@@ -40,6 +40,8 @@ const cache = userCacheFolder(env, homedir(), PROJECT_TAG);
 const draftsRoot = env["ADMIN_DRAFTS_ROOT"] ?? join(cache, "drafts");
 /** Pictures of the steps a grid's cell was made in, shown in the editor and never committed: in the user's own cache. */
 const gridStepsRoot = env["ADMIN_GRID_STEPS_ROOT"] ?? join(cache, "grids");
+/** Every version of a grid's cells made, to put an earlier one back in use: in the user's own cache, never committed. */
+const gridVersionsRoot = env["ADMIN_GRID_VERSIONS_ROOT"] ?? join(cache, "grid-versions");
 /** Public domain paintings and prints kept as concept art, shown in the gallery beside the editor; the browser tests show a few of their own. */
 const conceptArtFolder = env["ADMIN_CONCEPT_ART"] ?? resolve(GAME_FOLDER, "..", "concept-art");
 // One Blender at a time, since one may load the whole machine.
@@ -72,7 +74,7 @@ export default defineConfig({
     sourcesApi(sourcesRoot, SOURCE_FILES),
     draftsApi({ drafts: draftsRoot, sources: sourcesRoot, accept: SOURCE_FILES }, [...["parts", "props"].map((collection) => pictureDrafter(collection, ai)), conceptArtDrafter("warbands", ai)], board),
     madeFilesApi(lootingHellMakers(pipelineFolders, blender, ai), board),
-    gridsApi([fighterMaker(pipelineFolders, [kitFighters(QUATERNIUS_KIT, pipelineFolders, blender), sewnFighters(pipelineFolders, blender, ai)]), uiKitMaker({ contentRoot, sources: sourcesRoot }, ai, SHARP_PICTURE_FILES)], gridStepsRoot, board),
+    gridsApi([fighterMaker(pipelineFolders, [kitFighters(QUATERNIUS_KIT, pipelineFolders, blender), sewnFighters(pipelineFolders, blender, ai)]), uiKitMaker({ contentRoot, sources: sourcesRoot }, ai, SHARP_PICTURE_FILES)], { steps: gridStepsRoot, versions: gridVersionsRoot }, board),
     galleryApi(conceptArtFolder),
   ],
 });

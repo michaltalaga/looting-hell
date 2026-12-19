@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ADMIN_CONCEPT_ART, ADMIN_SOURCES_ROOT, ADMIN_URL, madeFrom, resetContent, savedContent } from "./adminContent.ts";
+import { ADMIN_CONCEPT_ART, ADMIN_SOURCES_ROOT, ADMIN_URL, kitMadeFrom, madeFrom, resetContent, savedContent } from "./adminContent.ts";
 
 interface SavedWarband {
   readonly recruits: readonly { readonly id: string; readonly cost: number; readonly stats: Readonly<Record<string, number>>; readonly equipment: readonly string[]; readonly look: Readonly<Record<string, unknown>> }[];
@@ -349,7 +349,7 @@ test("a warband's page shows its UI kit: Generate makes what is missing, and new
   const kit = page.locator("[data-grid-row='ui-kits/landsknechts']");
   await expect(kit.locator("summary [data-count='cannot']")).toBeVisible();
   await expect(kit).not.toHaveAttribute("open");
-  await kit.locator("summary").click();
+  await kit.locator(":scope > summary").click();
   await expect(kit).toHaveAttribute("open");
   await expect(kit).toContainText("Give the warband its concept art first");
   const pieces = await kit.locator("[data-cell]").count();
@@ -370,6 +370,38 @@ test("a warband's page shows its UI kit: Generate makes what is missing, and new
   await uploadConceptArt(page, OTHER_CONCEPT_ART);
   await expect(kit.locator("[data-state='outdated']")).toHaveCount(pieces);
   await expect(kit.locator("[data-cell] img")).toHaveCount(pieces);
+});
+
+test("a UI kit piece that isn't right gets a note and four more tries, the one picked is put in use, and the whole kit is made again with a note", async ({ page }) => {
+  await page.goto("/#record/warbands/mad-megs-mob");
+  const kit = page.locator("[data-grid-row='ui-kits/mad-megs-mob']");
+  await kit.locator(":scope > summary").click();
+  const pieces = await kit.locator("[data-cell]").count();
+  await expect(kit.locator("[data-state='ready']")).toHaveCount(pieces);
+  await kit.getByRole("button", { name: "Button is not right", exact: true }).click();
+  const details = kit.getByTestId("cell-details");
+  await details.getByLabel("What isn't right about Mad Meg's mob · Button").fill("rusty iron, fewer ornaments");
+  await details.getByRole("button", { name: "Make 4 more of Mad Meg's mob · Button" }).click();
+  const versions = details.locator("[data-version]");
+  await expect(versions).toHaveCount(5, { timeout: DRAWN.timeout * 4 });
+  await expect(details.locator("[data-version='1']")).toHaveClass(/in-use/);
+  await expect(details.locator("[data-version='5'] .version-note")).toHaveText("rusty iron, fewer ornaments");
+  await details.getByRole("button", { name: "Use version 3 of Mad Meg's mob · Button" }).click();
+  await expect(details.locator("[data-version='3']")).toHaveClass(/in-use/);
+  await expect(details.locator("[data-version='1']")).not.toHaveClass(/in-use/);
+  await expect(kit.locator("[data-cell='mad-megs-mob/button']")).toHaveAttribute("data-state", "ready");
+  expect((await kitMadeFrom("mad-megs-mob"))["button"]).toMatchObject({ steer: { note: "rusty iron, fewer ornaments", variation: 3 } });
+  await page.mouse.move(0, 0);
+  await details.scrollIntoViewIfNeeded();
+  await expect(page).toHaveScreenshot("ui-kit-not-right.png", { ...withoutStage(page), stylePath: UI_KIT_PAGE_LAYOUT, mask: [stage(page), page.locator("main.main img")] });
+
+  await kit.locator(".row-not-right > summary").click();
+  await kit.getByLabel("What isn't right about all of UI kit").fill("darker wood");
+  await kit.getByRole("button", { name: "Make all of UI kit again with the note" }).click();
+  await expect(kit.locator("[data-cell] .cell-line", { hasText: "Made." })).toHaveCount(pieces, { timeout: DRAWN.timeout * pieces });
+  await expect(kit.locator("[data-state='ready']")).toHaveCount(pieces);
+  const made = await kitMadeFrom("mad-megs-mob");
+  for (const piece of Object.values(made)) expect(piece).toMatchObject({ steer: { note: "darker wood", variation: 0 } });
 });
 
 test("a UI component's page shows only its name and its sketch without any warband's style", async ({ page }) => {
@@ -412,6 +444,13 @@ test("the fighters' grid makes a fighter type of a warband from its art, showing
   await expect(page.getByTestId("cell-details").locator("figcaption")).toHaveText(["Result", "1-fighter"]);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("fighters-grid.png", TEXT_PAGE);
+  const details = page.getByTestId("cell-details");
+  await expect(details.locator("input.note")).toHaveCount(0);
+  await details.getByRole("button", { name: "Make 4 more of Mad Meg's mob · Rioter" }).click();
+  await expect(details.locator("[data-version]")).toHaveCount(5, { timeout: DRAWN.timeout * 4 });
+  await details.getByRole("button", { name: "Use version 2 of Mad Meg's mob · Rioter" }).click();
+  await expect(details.locator("[data-version='2']")).toHaveClass(/in-use/);
+  await expect(rioter).toHaveAttribute("data-state", "ready");
   await page.getByRole("button", { name: /^Can't yet/ }).click();
   await expect(page.locator("[data-cell]:not([data-state='cannot'])")).toHaveCount(0);
   await expect(page.locator('[data-cell="landsknechts/captain"]')).toBeVisible();

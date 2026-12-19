@@ -10,7 +10,9 @@ import { fighterMaker, kitFighters } from "../../../../admin/lootingHell/fighter
 import type { CharacterKit } from "../../../../admin/lootingHell/fighters/kit/characterKit.ts";
 import { kitBuild, kitFigureOf } from "../../../../admin/lootingHell/fighters/kit/kitBuild.ts";
 import { NO_PIECE, OUTFIT, blankOutfit, kitClipsFile, kitDesign, kitRecipe, outfitField } from "../../../../admin/lootingHell/fighters/kit/kitDesign.ts";
+import { variedFighter } from "../../../../admin/lootingHell/fighters/kit/kitVariation.ts";
 import { QUATERNIUS_KIT } from "../../../../admin/lootingHell/fighters/kit/quaterniusKit.ts";
+import { steered } from "../../../../admin/editor/grids.ts";
 
 /** A kit of a few pieces: a top every fighter wears, a hat it may leave off, and hair. */
 const KIT: CharacterKit = {
@@ -143,6 +145,42 @@ describe("making a kit's fighter", () => {
     ran.length = 0;
     await maker.make({ row: "mob", column: "leader", from }, places, () => undefined);
     expect(ran).toEqual(["make_kit_fighter.py", "render_preview.py"]);
+  });
+
+  it("makes another try of a fighter with other pieces and colours, the same for the same try", async () => {
+    let spec: JsonObject = {};
+    const blender: Blender = {
+      async run(script, args) {
+        if (basename(script) === "make_kit_fighter.py") spec = JSON.parse(await readFile(args[0] ?? "", "utf8")) as JsonObject;
+        const out = args.at(-1);
+        if (out) await writeFile(out, basename(script));
+      },
+    };
+    const folders = { pipeline: join(root, "pipeline"), contentRoot: root, sources: join(root, "sources") };
+    const places = { folder: join(root, "cell"), steps: join(root, "steps"), shared: root };
+    const from = fromOf(GRID.cellFrom(content(), "mob", "leader"));
+    const maker = fighterMaker(folders, [kitFighters(KIT, folders, blender)]);
+    await maker.make({ row: "mob", column: "leader", from: steered(from, { note: "", variation: 2 }) }, places, () => undefined);
+    expect(spec).not.toHaveProperty("steer");
+    expect(spec["pieces"]).toEqual(variedFighter(KIT, from, 2)["pieces"]);
+  });
+
+  it("varies a try's pieces within their slots and the figure, and its dyes among the colours it wears", () => {
+    const from = fromOf(GRID.cellFrom(content({ palette: ["#c4180f", "#f3ce63", "#1b0809", "#2040a0"] }), "mob", "leader"));
+    const plain = from["pieces"] as JsonObject[];
+    expect(variedFighter(KIT, from, 0)).toBe(from);
+    const tries = Array.from({ length: 12 }, (_, index) => variedFighter(KIT, from, index + 1));
+    expect(variedFighter(KIT, from, 5)).toEqual(tries[4]);
+    expect(new Set(tries.map((tried) => JSON.stringify(tried["pieces"]))).size).toBeGreaterThan(1);
+    const femaleModels = KIT.slots.flatMap((slot) => slot.options.map((option) => `kits/test/${option.models.female}`));
+    for (const tried of tries) {
+      const pieces = tried["pieces"] as JsonObject[];
+      expect(pieces.map((piece) => piece["slot"])).toEqual(plain.map((piece) => piece["slot"]));
+      for (const piece of pieces) expect(femaleModels).toContain(piece["model"]);
+      for (const piece of pieces) if (piece["colour"] !== null) expect(plain.map((original) => original["colour"])).toContainEqual(piece["colour"]);
+      expect(tried["base"]).toEqual(from["base"]);
+    }
+    expect(variedFighter(KIT, { ...from, base: { model: "elsewhere.gltf" } }, 3)["pieces"]).toEqual(plain);
   });
 
   it("shares one file of clips among the fighters on one base body, another among those on the other", () => {

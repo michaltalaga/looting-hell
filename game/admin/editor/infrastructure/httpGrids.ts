@@ -1,5 +1,5 @@
-import type { GridCells, GridMadeFrom } from "../grids.ts";
-import { isJsonObject } from "../json.ts";
+import type { CellVersion, GridCells, GridMadeFrom } from "../grids.ts";
+import { isJsonObject, textOf } from "../json.ts";
 import type { Json } from "../json.ts";
 import type { MakeResult } from "../madeFiles.ts";
 import { startedJob } from "./httpJobs.ts";
@@ -29,8 +29,33 @@ export class HttpGrids implements GridCells {
     return Object.fromEntries(Object.entries(body).filter((entry): entry is [string, Record<string, Json>] => isJsonObject(entry[1])));
   }
 
-  async make(gridId: string, rowId: string, columnId: string, from: Json, onLine: (line: string) => void, onJob?: (jobId: string) => void): Promise<MakeResult> {
-    const response = await this.fetch(this.cellUrl(gridId, rowId, columnId), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from }) });
+  make(gridId: string, rowId: string, columnId: string, from: Json, onLine: (line: string) => void, onJob?: (jobId: string) => void): Promise<MakeResult> {
+    return this.runJob(this.cellUrl(gridId, rowId, columnId), { from }, onLine, onJob);
+  }
+
+  tryMore(gridId: string, rowId: string, columnId: string, from: Json, count: number, onLine: (line: string) => void, onJob?: (jobId: string) => void): Promise<MakeResult> {
+    return this.runJob(`${this.cellUrl(gridId, rowId, columnId)}/tries`, { from, count }, onLine, onJob);
+  }
+
+  async versions(gridId: string, rowId: string, columnId: string): Promise<readonly CellVersion[]> {
+    const response = await this.fetch(`${this.cellUrl(gridId, rowId, columnId)}/versions`);
+    const body = (await response.json()) as Json;
+    if (!response.ok || !Array.isArray(body)) return [];
+    return body.filter(isJsonObject).map((version) => ({ id: textOf(version["id"]), note: textOf(version["note"]), inUse: version["inUse"] === true }));
+  }
+
+  versionPreviewUrl(gridId: string, rowId: string, columnId: string, versionId: string): string {
+    return `${this.cellUrl(gridId, rowId, columnId)}/versions/${encodeURIComponent(versionId)}/preview`;
+  }
+
+  async use(gridId: string, rowId: string, columnId: string, versionId: string): Promise<void> {
+    const response = await this.fetch(`${this.cellUrl(gridId, rowId, columnId)}/versions/${encodeURIComponent(versionId)}/use`, { method: "POST" });
+    if (!response.ok) throw new Error(`The version couldn't be put in use (HTTP ${response.status})`);
+  }
+
+  /** Starts a job on the server and follows it until it ends. */
+  private async runJob(url: string, body: Json, onLine: (line: string) => void, onJob?: (jobId: string) => void): Promise<MakeResult> {
+    const response = await this.fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const job = response.ok ? startedJob((await response.json()) as Json) : null;
     if (!job) return { failed: `The server refused (HTTP ${response.status})` };
     onJob?.(job);

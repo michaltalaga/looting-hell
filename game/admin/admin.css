@@ -1006,6 +1006,104 @@ table.grid th .grid-head {
   font-size: 12px;
 }
 
+/* "Not right?": a note on what to change, and more tries of it */
+.not-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.not-right-title {
+  font-weight: 600;
+}
+
+.not-right input.note {
+  flex: 1 1 260px;
+  min-width: 200px;
+}
+
+.not-right .muted {
+  flex-basis: 100%;
+  font-size: 12px;
+}
+
+.row-not-right summary {
+  width: fit-content;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.row-not-right[open] {
+  margin-bottom: 4px;
+}
+
+.row-not-right[open] summary {
+  margin-bottom: 8px;
+}
+
+.details-label {
+  margin: 4px 0 -4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Every version of an opened cell kept on this machine, the one in use marked */
+.versions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.version {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.version img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: var(--input);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.version.in-use img {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold);
+}
+
+.version figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 26px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.version-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.version span.in-use {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--gold);
+  font-weight: 600;
+}
+
 /* One row of a grid on its record's page, such as a warband's UI kit: a tile per piece and one Generate */
 .grid-row {
   display: flex;
