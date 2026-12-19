@@ -11,11 +11,13 @@ const PHONE = { width: 390, height: 844 };
 const list = (page: Page) => page.getByTestId("games-list");
 const slot = (page: Page, warband: string) => page.getByRole("article", { name: warband });
 
-/** Opens the list of games from the title screen, as a player does. */
+/** Opens the list of games from the title screen, as a player does. The title's intro is skipped (less motion) so a busy machine can't outlast the wait; the games screens are then seen with full motion. */
 async function openGames(page: Page): Promise<void> {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`/?seed=${SEED}`);
   await expect(page.getByText("Press any key")).toBeVisible();
   await page.keyboard.press("Enter");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.getByRole("menuitem", { name: /Campaign/ }).click();
   await expect(list(page)).toBeVisible();
 }
