@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AiJobs, AiRequest, AiResult } from "../../../../admin/ai/aiJobs.ts";
 import type { Blender } from "../../../../admin/blender/blender.ts";
+import { NO_STEER } from "../../../../admin/editor/grids.ts";
 import { pictureOf, pieceSeed } from "../../../../admin/lootingHell/camp/campStep.ts";
 import type { CampWork } from "../../../../admin/lootingHell/camp/campStep.ts";
 import { CUT_OUT_STEP, MOST_WIDTH, cutOut } from "../../../../admin/lootingHell/camp/steps/cutOutStep.ts";
@@ -18,7 +19,7 @@ import { HORSESHOE_PLANNER } from "../../../../src/presentation/camp/campPlan.ts
 const PLAN = HORSESHOE_PLANNER.plan(["gaping-jaw", "reliquary"]);
 const OWNER = { name: "Mad Meg's mob", tagline: "Loot Hell itself.", look: "stolen carts and washing lines." };
 const STYLE = { conceptArt: null, styleWords: ["gouache", "ink lines"], seed: 7 };
-const GROUND: CampWork = { piece: { kind: "ground", plan: PLAN }, owner: OWNER, style: STYLE, picture: null, foot: null, model: null };
+const GROUND: CampWork = { piece: { kind: "ground", plan: PLAN }, owner: OWNER, style: STYLE, steer: NO_STEER, picture: null, foot: null, model: null };
 const JAW: CampWork = { ...GROUND, piece: { kind: "building", id: "gaping-jaw", name: "The Gaping Jaw", kindName: "Gate" } };
 
 const WHITE: Rgba = [255, 255, 255, 255];
@@ -112,12 +113,23 @@ describe("painting a camp piece", () => {
     expect(building).toContain("The Gaping Jaw, a gate, in the camp of Mob.");
     expect(building).toContain("second picture");
     expect(building).not.toContain("In this style");
+    expect(building).not.toContain("Above all");
+  });
+
+  it("puts the note on what wasn't right above all else, for the ground and a building alike", () => {
+    for (const piece of [GROUND, JAW]) expect(paintPrompt({ ...piece, steer: { note: "bare sandy earth, no grass.", variation: 1 } })).toContain("Above all: bare sandy earth, no grass.");
   });
 
   it("gives every piece a seed of its own from the style's, the same each time", () => {
     expect(pieceSeed(JAW)).toBe(pieceSeed(JAW));
     expect(pieceSeed(JAW)).not.toBe(pieceSeed(GROUND));
     expect(pieceSeed({ ...JAW, style: { ...STYLE, seed: 8 } })).not.toBe(pieceSeed(JAW));
+  });
+
+  it("paints each try of a piece anew, and the same try the same again", () => {
+    const tries = [1, 2, 3, 4].map((variation) => pieceSeed({ ...JAW, steer: { note: "", variation } }));
+    expect(new Set([pieceSeed(JAW), ...tries]).size).toBe(5);
+    expect(pieceSeed({ ...JAW, steer: { note: "darker", variation: 2 } })).toBe(tries[1]);
   });
 
   it("asks AI to paint over the guide, with the concept art as the style's reference, and takes its picture", async () => {

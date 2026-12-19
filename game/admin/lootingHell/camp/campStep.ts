@@ -1,4 +1,5 @@
 import type { CampPlan } from "../../../src/presentation/camp/campPlan.ts";
+import type { Steer } from "../../editor/grids.ts";
 import type { Picture } from "../uiKit/picture.ts";
 
 /** A piece of a warband's camp the editor makes: its ground, painted over the camp's plan, or one of its buildings. */
@@ -26,6 +27,8 @@ export interface CampWork {
   readonly piece: CampPiece;
   readonly owner: CampOwner;
   readonly style: CampStyle;
+  /** What to change from its plain painting, when it wasn't right: a note, and a variation for another try. */
+  readonly steer: Steer;
   /** The piece's picture so far, or null before the first step. */
   readonly picture: Picture | null;
   /** Where a building's foot stands in its picture, as shares of its width and height, once it is cut out. */
@@ -52,10 +55,14 @@ export function pictureOf(work: CampWork): Picture {
   return work.picture;
 }
 
-/** A seed of the style's own for each piece: the same style and piece paint the same picture again. */
+/** Steps between the seeds of one piece's tries, so each try paints anew. */
+const SEED_PER_VARIATION = 7919;
+const SEED_RANGE = 2147483647;
+
+/** A seed of the style's own for each piece and try: the same style, piece and try paint the same picture again. */
 export function pieceSeed(work: CampWork): number {
-  let seed = work.style.seed;
+  let seed = (work.style.seed + work.steer.variation * SEED_PER_VARIATION) % SEED_RANGE;
   const id = work.piece.kind === "ground" ? "ground" : work.piece.id;
-  for (const letter of id) seed = (seed * 31 + letter.charCodeAt(0)) % 2147483647;
+  for (const letter of id) seed = (seed * 31 + letter.charCodeAt(0)) % SEED_RANGE;
   return seed;
 }

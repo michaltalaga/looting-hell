@@ -63,6 +63,8 @@ export function campGrid(design: CampDesign, buildings: CampBuildings, planner: 
     columnLabel: "Piece",
     rowsOnRecords: { collection: WARBANDS, label: design.label },
     cellModels: design.models,
+    // AI paints every piece, so a note on what isn't right steers a piece's tries, or the whole camp made again.
+    notes: true,
     rows: (content) => (content.get(WARBANDS) ?? []).map((warband) => ({ id: idOf(warband), label: textOf(warband["name"], idOf(warband)) })),
     columns: (content) => columnsOf(content, design, buildings),
     cellFrom(content, rowId, columnId) {

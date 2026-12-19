@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { CampPlan } from "../../../src/presentation/camp/campPlan.ts";
 import type { AiJobs } from "../../ai/aiJobs.ts";
 import type { Blender } from "../../blender/blender.ts";
+import { steerOf } from "../../editor/grids.ts";
 import { asArray, isJsonObject, textOf } from "../../editor/json.ts";
 import type { Json, JsonObject } from "../../editor/json.ts";
 import type { CellMaker } from "../../editor/server/gridsApi.ts";
@@ -107,6 +108,7 @@ function startingWork(from: JsonObject, conceptArtFile: (path: string) => string
     piece: pieceFrom(from["piece"]),
     owner: { name: textOf(owner["name"]), tagline: textOf(owner["tagline"]), look: textOf(owner["look"]) },
     style: { conceptArt: conceptArt ? conceptArtFile(conceptArt) : null, styleWords: asArray(style["styleWords"]).map((word) => textOf(word)).filter(Boolean), seed: typeof style["seed"] === "number" ? style["seed"] : 0 },
+    steer: steerOf(from),
     picture: null,
     foot: null,
     model: null,

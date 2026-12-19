@@ -104,6 +104,18 @@ describe("the camp maker", () => {
     expect(ai.asked[0]?.todos[0]?.files?.[1]).toBe(join(root, "sources", "warbands", "mob", "art.jpg"));
   });
 
+  it("paints a try that wasn't right with its note, and from a seed of its own", async () => {
+    const ai = new PaintingAi();
+    const maker = campMaker(PAINTED_CAMP, folders(), paintedRecipe(PAINTED_CAMP, ai, SHARP_PICTURE_FILES), SHARP_PICTURE_FILES);
+    const plain = fromOf(PAINTED_CAMP.recipe, BUILDING);
+    await maker.make({ row: "mob", column: "gaping-jaw", from: plain }, places(), () => undefined);
+    await maker.make({ row: "mob", column: "gaping-jaw", from: { ...plain, steer: { note: "no grass under it", variation: 2 } } }, places(), () => undefined);
+    const [first, steered] = ai.asked.map((request) => request.todos[0]?.input as { prompt: string; seed: number });
+    expect(first?.prompt).not.toContain("no grass under it");
+    expect(steered?.prompt).toContain("no grass under it");
+    expect(steered?.seed).not.toBe(first?.seed);
+  });
+
   it("paints the ground over the plan and tells the game the plan", async () => {
     const plan = HORSESHOE_PLANNER.plan(["gaping-jaw"]);
     const maker = campMaker(PAINTED_CAMP, folders(), paintedRecipe(PAINTED_CAMP, new PaintingAi(), SHARP_PICTURE_FILES), SHARP_PICTURE_FILES);
