@@ -1,0 +1,409 @@
+/* The camp between fights: a scene filling the screen, with the coffer, the card of what was picked and the way on laid over it. */
+
+.app-camp {
+  height: 100vh;
+}
+.screen.camp {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 30%, #2a130c 0%, #0c0807 70%);
+  container-type: size;
+}
+.camp-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.camp-loading {
+  font-family: var(--display);
+}
+
+.camp-scene {
+  --scene-aspect: 1.75;
+  position: relative;
+  width: max(100cqw, calc(100cqh * var(--scene-aspect)));
+  aspect-ratio: var(--scene-aspect);
+  overflow: hidden;
+  user-select: none;
+}
+.camp-ground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.camp-ground.plain {
+  background:
+    radial-gradient(ellipse 60% 40% at 50% 62%, #5a3a24 0%, #3e281a 55%, transparent 100%),
+    linear-gradient(to bottom, #6b1e0e 0%, #c24a18 calc(var(--horizon) - 2%), #3e281a calc(var(--horizon) + 4%), #2a1b12 100%);
+}
+.camp-things {
+  position: absolute;
+  inset: 0;
+}
+
+.camp-fire {
+  position: absolute;
+  width: 5%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -78%);
+  pointer-events: none;
+}
+.camp-fire .flame {
+  position: absolute;
+  inset: 0;
+  border-radius: 50% 50% 45% 45%;
+  background: radial-gradient(ellipse at 50% 70%, #fff2b0 0%, #ffb340 30%, #e8501a 60%, transparent 72%);
+  animation: camp-flicker 0.9s ease-in-out infinite alternate;
+}
+.camp-fire .flame-inner {
+  inset: 25% 20% 0;
+  animation-duration: 0.6s;
+  mix-blend-mode: screen;
+}
+.camp-fire::before {
+  content: "";
+  position: absolute;
+  inset: -160% -220%;
+  background: radial-gradient(circle, rgb(255 150 60 / 0.28) 0%, transparent 60%);
+}
+@keyframes camp-flicker {
+  from {
+    transform: scale(0.92, 0.88);
+    opacity: 0.85;
+  }
+  to {
+    transform: scale(1.04, 1.1);
+    opacity: 1;
+  }
+}
+
+/* Every thing in the scene is a button standing at its foot. */
+.camp-building,
+.camp-fighter,
+.camp-hire {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.camp-building {
+  --foot-x: 50%;
+  --foot-y: 100%;
+  transform: translate(calc(-1 * var(--foot-x)), calc(-1 * var(--foot-y)));
+}
+.camp-building.unbuilt {
+  --foot-y: 65%;
+}
+.camp-building .building-picture,
+.camp-building .stand-in {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.camp-building:hover .building-picture,
+.camp-building:hover .stand-in,
+.camp-building.selected .building-picture,
+.camp-building.selected .stand-in,
+.camp-fighter:hover svg,
+.camp-fighter.selected svg {
+  filter: drop-shadow(0 0 4px #ffd27a) drop-shadow(0 0 10px rgb(255 160 60 / 0.7));
+}
+.camp-building:focus-visible,
+.camp-fighter:focus-visible,
+.camp-hire:focus-visible,
+.camp-plate:focus-visible,
+.camp-figure-button:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.stand-in .wall {
+  fill: #9c7b58;
+  stroke: #2a1b12;
+  stroke-width: 2;
+}
+.stand-in .roof {
+  fill: #7a2a18;
+  stroke: #2a1b12;
+  stroke-width: 2;
+}
+.stand-in .door {
+  fill: #3a2618;
+}
+.stand-in .banner {
+  fill: var(--gold);
+  stroke: #2a1b12;
+  stroke-width: 1;
+}
+.stand-in .plot {
+  fill: rgb(40 25 15 / 0.45);
+  stroke: #d9b67a;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.stand-in .peg {
+  stroke: #d9b67a;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.stand-in .hammer {
+  stroke: var(--gold);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.camp-building.status-locked .stand-in {
+  opacity: 0.55;
+}
+
+/* A building's name plate: on every empty plot, and on a built one under the pointer or picked. */
+.plate {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translate(-50%, -4px);
+  padding: 2px 10px;
+  border: 1px solid #6b5230;
+  border-radius: 4px;
+  background: rgb(23 18 14 / 0.88);
+  color: var(--text);
+  font-family: var(--display);
+  font-size: clamp(0.7rem, 1.1cqw, 1rem);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.camp-building.built .plate {
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.camp-building.unbuilt .plate {
+  bottom: auto;
+  top: 70%;
+  transform: translate(-50%, 0);
+}
+.camp-building.built:hover .plate,
+.camp-building.built:focus-visible .plate,
+.camp-building.built.selected .plate {
+  opacity: 1;
+}
+
+.camp-fighter {
+  transform: translate(-50%, -100%);
+}
+.camp-fighter svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.camp-fighter.recovering svg {
+  opacity: 0.6;
+}
+.camp-hire {
+  transform: translate(-50%, -100%);
+  display: grid;
+  place-items: end center;
+}
+.hire-mark {
+  display: grid;
+  place-items: center;
+  width: 2.2em;
+  height: 2.2em;
+  border: 2px dashed #d9b67a;
+  border-radius: 50%;
+  background: rgb(23 18 14 / 0.6);
+  color: var(--gold);
+  font-size: clamp(0.8rem, 1.4cqw, 1.3rem);
+  line-height: 1;
+}
+.camp-hire:hover .hire-mark,
+.camp-hire.selected .hire-mark {
+  border-style: solid;
+  background: rgb(60 40 20 / 0.85);
+}
+
+/* The 3D camp: a canvas, with its buttons laid over it where each thing stands. */
+.camp-scene.three .camp-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+.camp-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.camp-overlay > * {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+}
+.camp-plate {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+.camp-plate .plate {
+  position: static;
+  display: block;
+  transform: none;
+  pointer-events: auto;
+}
+.camp-plate.selected .plate,
+.camp-plate:hover .plate {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.camp-figure-button {
+  width: 3.5cqw;
+  height: 9cqh;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+.camp-figure-button.selected {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+
+/* What is laid over the scene. */
+.camp-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.camp-hud > * {
+  position: absolute;
+  pointer-events: auto;
+}
+.camp-title {
+  top: 16px;
+  left: 20px;
+  max-width: 420px;
+  padding: 10px 16px;
+  border-radius: 6px;
+  background: rgb(18 14 11 / 0.72);
+}
+.camp-title h1.fell {
+  font-size: 1.6rem;
+}
+.camp-switch {
+  top: 16px;
+  right: 20px;
+  display: flex;
+  border: 1px solid #6b5230;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgb(18 14 11 / 0.8);
+}
+.camp-switch button {
+  min-height: 36px;
+  padding: 4px 14px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.camp-switch button.switch-on {
+  background: #3a2a18;
+  color: var(--gold);
+}
+.camp-coffer {
+  top: 66px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  border: 1px solid #6b5230;
+  border-radius: 6px;
+  background: rgb(36 27 18 / 0.9);
+  color: var(--gold);
+  font: inherit;
+  cursor: pointer;
+}
+.camp-coffer.selected,
+.camp-coffer:hover {
+  border-color: var(--gold);
+}
+.coffer-label {
+  font-family: var(--display);
+}
+.coffer-amount {
+  font-size: 1.2rem;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.camp-band-label {
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 14px;
+  border-radius: 6px;
+  background: rgb(18 14 11 / 0.72);
+}
+.camp-actions {
+  right: 20px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.camp-card-slot {
+  top: 130px;
+  right: 20px;
+  width: min(340px, calc(100% - 40px));
+  max-height: calc(100% - 210px);
+  overflow: auto;
+}
+.camp-card-slot .card {
+  box-shadow: 0 8px 30px rgb(0 0 0 / 0.55);
+}
+.camp-card-close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+.camp-card-close:hover {
+  color: var(--text);
+}
+.fighter-card-top {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+.fighter-card-figure {
+  flex: none;
+}
+.hire-card .hires {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.camp-card .card-top {
+  padding-right: 28px;
+}

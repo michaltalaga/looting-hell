@@ -7,6 +7,12 @@ import { LibraryCampaignStore } from "./infrastructure/storage/libraryCampaignSt
 import { DomStrategicView } from "./presentation/dom/domStrategicView";
 import { BundledUiKits } from "./presentation/dom/bundledUiKits";
 import { UI_KIT_NOTES, UI_KIT_PICTURES } from "./themes/lootingHell/uiKits";
+import { CAMP_MODELS, CAMP_NOTES, CAMP_PICTURES } from "./themes/lootingHell/camps";
+import { BundledCampArt } from "./presentation/camp/bundledCampArt";
+import { HORSESHOE_PLANNER } from "./presentation/camp/campPlan";
+import type { CampSceneKind } from "./presentation/camp/campScreen";
+import { paintedCampScene } from "./presentation/camp/paintedCampScene";
+import { KeyValueSettingStore } from "./infrastructure/storage/keyValueSettingStore";
 
 const SEED_RANGE = 4_294_967_296;
 
@@ -16,6 +22,27 @@ const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.fl
 const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
 
+const SETTINGS_PREFIX = "looting-hell.";
+/** The setting that keeps how the camp was drawn last; `?camp=` in the address asks for one. */
+const CAMP_SCENE_SETTING = "camp-scene";
+
+/** How the camp may be drawn: painted first; the 3D camp loads its engine only when chosen. */
+const CAMP_SCENES: readonly CampSceneKind[] = [
+  { id: "painted", name: "Painted", load: () => Promise.resolve(paintedCampScene) },
+  {
+    id: "3d",
+    name: "3D",
+    load: () => import("./presentation/camp/babylon/webglCampScene").then(({ webglCampScene }) => webglCampScene(readModel)),
+  },
+];
+
+async function readModel(url: string): Promise<Uint8Array> {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: ${response.status}`);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
 const library = new CloudGameLibrary((address, init) => window.fetch(address, init));
 const navigator = new LocationNavigator((url) => window.location.assign(url), PAGE_ADDRESSES);
 
@@ -28,7 +55,13 @@ async function openCamp(app: HTMLElement): Promise<void> {
     return;
   }
   composeGame({
-    view: new DomStrategicView(app, new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES)),
+    view: new DomStrategicView(app, {
+      kinds: CAMP_SCENES,
+      chosen: new URLSearchParams(window.location.search).get("camp") ?? settings.read(CAMP_SCENE_SETTING) ?? "painted",
+      remember: (kind) => settings.write(CAMP_SCENE_SETTING, kind),
+      arts: new BundledCampArt({ notes: CAMP_NOTES, pictures: CAMP_PICTURES, models: CAMP_MODELS }),
+      planner: HORSESHOE_PLANNER,
+    }, new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES)),
     store: new LibraryCampaignStore(library, gameId, campaign, (error) => console.warn("The game couldn't be saved", error)),
     random: new SeededRandom(seedFrom(window.location.search, freshSeed)),
     navigator,

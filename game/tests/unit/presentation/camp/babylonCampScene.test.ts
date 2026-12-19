@@ -1,0 +1,152 @@
+// @vitest-environment jsdom
+import { NullEngine } from "@babylonjs/core";
+import type { Scene } from "@babylonjs/core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { figureOf } from "../../../../src/application/figures";
+import { NO_CAMP_ART } from "../../../../src/presentation/camp/campArt";
+import type { CampArt } from "../../../../src/presentation/camp/campArt";
+import { HORSESHOE_PLANNER } from "../../../../src/presentation/camp/campPlan";
+import type { CampScene, CampSceneModel, CampTarget } from "../../../../src/presentation/camp/campScene";
+import { babylonCampScene } from "../../../../src/presentation/camp/babylon/babylonCampScene";
+import { tinyPart } from "../../admin/stage/tinyModels";
+
+const IDS = ["gaping-jaw", "reliquary", "bell-tower"];
+const plan = HORSESHOE_PLANNER.plan(IDS);
+const fighter = (id: string, recovering = false) => ({ id, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), recovering });
+const MODEL: CampSceneModel = {
+  buildings: [
+    { id: "gaping-jaw", name: "Gaping Jaw", status: "built", level: 2 },
+    { id: "reliquary", name: "Reliquary", status: "unbuilt", level: 0 },
+    { id: "bell-tower", name: "Bell tower", status: "built", level: 1 },
+    { id: "nowhere", name: "Not on the plan", status: "built", level: 1 },
+  ],
+  band: [fighter("a"), fighter("b", true)],
+  freePlaces: 2,
+  selected: null,
+};
+const MODELS: CampArt = { ...NO_CAMP_ART, models: new Map([["bell-tower", "/bell.glb"], ["reliquary", "/reliquary.glb"]]) };
+
+let engine: NullEngine;
+let picks: CampTarget[];
+let scene: CampScene;
+let reads: string[];
+
+/** Reads the bell tower's model; any other is missing. */
+const read = (url: string) => {
+  reads.push(url);
+  return url === "/bell.glb" ? Promise.resolve(tinyPart(2)) : Promise.reject(new Error("no such model"));
+};
+
+function make(art: CampArt = MODELS): CampScene {
+  const maker = babylonCampScene((canvas) => {
+    engine = new NullEngine();
+    expect(canvas.tagName).toBe("CANVAS");
+    return engine;
+  }, read);
+  scene = maker({ art, plan, bandPlaces: (count) => HORSESHOE_PLANNER.bandPlaces(plan, count) }, (target) => picks.push(target));
+  return scene;
+}
+
+const drawn = (): Scene => {
+  const [found] = engine.scenes;
+  if (!found) throw new Error("No scene");
+  return found;
+};
+const meshesNamed = (name: string) => drawn().meshes.filter((mesh) => mesh.name === name && !mesh.isDisposed());
+/** Lets loads finish. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+beforeEach(() => {
+  picks = [];
+  reads = [];
+  // jsdom draws nothing on a canvas: a figure's card stays blank.
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe(): void {}
+      disconnect(): void {}
+    },
+  );
+});
+
+afterEach(() => {
+  scene.dispose();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("the 3D camp", () => {
+  it("draws the camp's ground, fire and each building on its plot: a house where no model is made, pegs where nothing is built", () => {
+    const element = make(NO_CAMP_ART).element;
+    scene.show(MODEL);
+    expect(element.dataset["scene"]).toBe("3d");
+    expect(element.dataset["state"]).toBe("ready");
+    expect(meshesNamed("camp-ground")).toHaveLength(1);
+    expect(meshesNamed("camp-fire-flame")).toHaveLength(1);
+    expect(meshesNamed("camp-walls")).toHaveLength(2);
+    expect(meshesNamed("camp-banner")).toHaveLength(3);
+    expect(meshesNamed("camp-plot")).toHaveLength(1);
+    expect([...element.querySelectorAll("[data-plot]")].map((plate) => plate.getAttribute("data-plot"))).toEqual(IDS);
+  });
+
+  it("draws a built building's model where one is made, and a house where its model can't be read", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const element = make().element;
+    scene.show({ ...MODEL, buildings: MODEL.buildings.map((building) => (building.id === "reliquary" ? { ...building, level: 1 } : building)) });
+    expect(element.dataset["state"]).toBe("loading");
+    await settle();
+    await settle();
+    expect(element.dataset["state"]).toBe("ready");
+    expect(reads.toSorted()).toEqual(["/bell.glb", "/reliquary.glb"]);
+    expect(meshesNamed("camp-model")).toHaveLength(0);
+    expect(drawn().transformNodes.filter((node) => node.name === "camp-model")).toHaveLength(1);
+    expect(meshesNamed("camp-walls")).toHaveLength(2);
+  });
+
+  it("stands the band round the fire as painted figures, with a place to hire into, each a button laid over the canvas", () => {
+    const element = make().element;
+    scene.show(MODEL);
+    expect(meshesNamed("camp-figure")).toHaveLength(2);
+    expect(element.querySelectorAll("[data-fighter]")).toHaveLength(2);
+    expect(element.querySelectorAll(".camp-hire")).toHaveLength(1);
+    drawn().render();
+    const plate = element.querySelector<HTMLElement>('[data-plot="gaping-jaw"]');
+    expect(plate?.style.transform).toContain("translate(");
+  });
+
+  it("reports what the player clicks, and marks the one picked", () => {
+    const element = make().element;
+    scene.show(MODEL);
+    element.querySelector<HTMLButtonElement>('[data-plot="reliquary"]')?.click();
+    element.querySelector<HTMLButtonElement>('[data-fighter="b"]')?.click();
+    element.querySelector<HTMLButtonElement>(".camp-hire")?.click();
+    expect(picks).toEqual([{ kind: "building", id: "reliquary" }, { kind: "fighter", id: "b" }, { kind: "hire" }]);
+    scene.show({ ...MODEL, selected: { kind: "fighter", id: "b" } });
+    expect(element.querySelector('[data-fighter="b"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(element.querySelector('[data-plot="reliquary"]')?.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("is told only what changed: a building built again, a fighter gone, the band full", () => {
+    const element = make(NO_CAMP_ART).element;
+    scene.show(MODEL);
+    const bell = element.querySelector('[data-plot="bell-tower"]');
+    const jaw = element.querySelector('[data-plot="gaping-jaw"]');
+    scene.show({ ...MODEL, buildings: MODEL.buildings.map((building) => (building.id === "gaping-jaw" ? { ...building, level: 3 } : building)), band: [fighter("a")], freePlaces: 0 });
+    expect(element.querySelector('[data-plot="bell-tower"]')).toBe(bell);
+    expect(element.querySelector('[data-plot="gaping-jaw"]')).not.toBe(jaw);
+    expect(meshesNamed("camp-banner")).toHaveLength(4);
+    expect(element.querySelectorAll("[data-fighter]")).toHaveLength(1);
+    expect(meshesNamed("camp-figure")).toHaveLength(1);
+    expect(element.querySelectorAll(".camp-hire")).toHaveLength(0);
+  });
+
+  it("stops drawing and takes its canvas away when disposed", () => {
+    const element = make().element;
+    document.body.append(element);
+    scene.show(MODEL);
+    scene.dispose();
+    expect(element.isConnected).toBe(false);
+    expect(engine.scenes).toHaveLength(0);
+  });
+});

@@ -1,4 +1,4 @@
-import type { FigureModel } from "../../application/games/gamesView";
+import type { FigureModel } from "../../application/figures";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 /** The outline every painted figure has, the camp's darkest ground. */

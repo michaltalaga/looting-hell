@@ -1,4 +1,5 @@
 import type { BattleOutcome } from "../../domain/model/aftermath";
+import type { FigureModel } from "../figures";
 import type { Intent } from "./intent";
 
 /** Plain, display-ready data. Views draw it and send intents back; they decide nothing. */
@@ -34,6 +35,10 @@ export interface HeaderModel {
 export interface RosterRowModel {
   readonly fighterId: string;
   readonly name: string;
+  /** The fighter as a small painted figure, in their type's look. */
+  readonly figure: FigureModel;
+  /** Whether they are hurt, and miss battles until they mend. */
+  readonly recovering: boolean;
   readonly detail: string;
   readonly badge: BadgeModel | null;
   readonly action: ActionModel | null;
@@ -72,11 +77,15 @@ export interface LedgerModel {
 
 export interface CampScreenModel {
   readonly kind: "camp";
+  /** The warband's type, by id: its camp is drawn from the art made for it. */
+  readonly warbandType: string;
   readonly homeName: string;
   readonly tagline: string;
   readonly legend: readonly BadgeModel[];
   readonly rosterHeading: string;
   readonly placesLabel: string;
+  /** Places in the band no fighter takes yet. */
+  readonly freePlaces: number;
   readonly roster: readonly RosterRowModel[];
   readonly hires: readonly ActionModel[];
   readonly improvements: readonly ImprovementCardModel[];

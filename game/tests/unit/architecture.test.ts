@@ -16,8 +16,8 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   composition: ["domain", "application", "infrastructure", "presentation", "rules", "themes", "composition"],
 };
 
-/** The one folder that may import a package: the 3D view, a provider of the presentation interfaces. */
-const BABYLON_FOLDER = join("presentation", "battle", "babylon");
+/** The only folders that may import a package: the 3D views, providers of the presentation interfaces. */
+const BABYLON_FOLDERS = [join("presentation", "battle", "babylon"), join("presentation", "camp", "babylon")];
 const BABYLON_PACKAGES = /^@babylonjs\//;
 /** Entry points wire real objects together, so they may import anything. */
 const ENTRY_POINTS = ["main.ts", "title.ts", "games.ts", "battle.ts", "physicsBench.ts"];
@@ -48,7 +48,7 @@ describe("architecture", () => {
     expect(allowed, `no rule for layer ${layer}`).toBeDefined();
     for (const specifier of imports(file)) {
       if (!specifier.startsWith(".")) {
-        const babylonAllowed = relative(SRC, file).startsWith(BABYLON_FOLDER) && BABYLON_PACKAGES.test(specifier);
+        const babylonAllowed = BABYLON_FOLDERS.some((folder) => relative(SRC, file).startsWith(folder)) && BABYLON_PACKAGES.test(specifier);
         expect(babylonAllowed, `${relative(SRC, file)} imports the package ${specifier}`).toBe(true);
         continue;
       }

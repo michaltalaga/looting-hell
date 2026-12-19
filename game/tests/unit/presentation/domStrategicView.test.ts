@@ -4,6 +4,10 @@ import type { Intent } from "../../../src/application/view/intent";
 import { strategicViewModel } from "../../../src/application/view/strategicViewModel";
 import type { StrategicViewModel } from "../../../src/application/view/viewModel";
 import type { CampaignState } from "../../../src/domain/model/campaign";
+import { NO_CAMP_ART } from "../../../src/presentation/camp/campArt";
+import { HORSESHOE_PLANNER } from "../../../src/presentation/camp/campPlan";
+import type { CampScreenParts } from "../../../src/presentation/camp/campScreen";
+import { paintedCampScene } from "../../../src/presentation/camp/paintedCampScene";
 import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView";
 import { context, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
 
@@ -15,14 +19,30 @@ function modelOf(state: CampaignState, status: { notice?: string; busy?: boolean
   return strategicViewModel(state, ctx, { notice: status.notice ?? null, busy: status.busy ?? false });
 }
 
+/** The camp drawn painted, with no art made: every building and fighter drawn as a stand-in. */
+const CAMP: CampScreenParts = {
+  kinds: [{ id: "painted", name: "Painted", load: () => Promise.resolve(paintedCampScene) }],
+  chosen: "painted",
+  remember: () => undefined,
+  arts: { artFor: () => NO_CAMP_ART },
+  planner: HORSESHOE_PLANNER,
+};
+
 let root: HTMLElement;
 let view: DomStrategicView;
 let intents: Intent[];
 
+/** Draws the model and lets the camp's scene load. */
+async function show(model: StrategicViewModel): Promise<void> {
+  view.render(model);
+  await Promise.resolve();
+  await Promise.resolve();
+}
+
 beforeEach(() => {
   root = document.createElement("div");
   document.body.append(root);
-  view = new DomStrategicView(root);
+  view = new DomStrategicView(root, CAMP);
   intents = [];
   view.onIntent((intent) => intents.push(intent));
 });
@@ -40,21 +60,51 @@ const button = (text: string) => {
   return found;
 };
 
+/** Clicks a thing in the camp's scene, or its coffer, to open its card. */
+const open = (selector: string) => {
+  const found = root.querySelector<HTMLElement>(selector);
+  if (!found) throw new Error(`No ${selector}`);
+  found.click();
+};
+
 describe("DOM strategic view: camp", () => {
-  it("draws the header, roster, buildings and ledger", () => {
-    view.render(modelOf(withLevels(camp, { "gaping-jaw": 1, "cauldron-forge": 1, reliquary: 1 })));
+  it("draws the camp as a scene: every building on its plot, the band and the coffer", async () => {
+    await show(modelOf(withLevels(camp, { "gaping-jaw": 1, "cauldron-forge": 1, reliquary: 1 })));
     expect(testId("funds").textContent).toContain("120 gold");
-    expect(testId("camp-screen").querySelectorAll("[data-fighter]")).toHaveLength(6);
-    expect(root.querySelector('[data-improvement="gaping-jaw"] .pip-on')).not.toBeNull();
-    expect(root.querySelector('[data-improvement="reliquary"] .next.warn')?.textContent).toBe("Needs Cauldron Forge, level 2.");
-    expect(testId("ledger-total").textContent).toBe("120");
+    expect(testId("camp-scene").querySelectorAll("[data-plot]")).toHaveLength(6);
+    expect(testId("camp-scene").querySelectorAll(".camp-building.built")).toHaveLength(3);
+    expect(testId("camp-scene").querySelectorAll("[data-fighter]")).toHaveLength(6);
+    expect(testId("coffer").textContent).toContain("120");
     expect(root.querySelector('[aria-current="step"]')?.textContent).toBe("Camp");
     expect(root.querySelector(".app")?.getAttribute("aria-busy")).toBe("false");
+    expect(root.querySelector(".camp-card")).toBeNull();
   });
 
-  it("sends an intent for each click", () => {
-    view.render(modelOf(camp));
+  it("shows the card of what is clicked, and closes it", async () => {
+    await show(modelOf(withLevels(camp, { "gaping-jaw": 1, "cauldron-forge": 1, reliquary: 1 })));
+    open('[data-plot="gaping-jaw"]');
+    expect(root.querySelector('[data-improvement="gaping-jaw"] .pip-on')).not.toBeNull();
+    open('[data-plot="reliquary"]');
+    expect(root.querySelector('[data-improvement="gaping-jaw"]')).toBeNull();
+    expect(root.querySelector('[data-improvement="reliquary"] .next.warn')?.textContent).toBe("Needs Cauldron Forge, level 2.");
+    open('[data-testid="coffer"]');
+    expect(testId("ledger-total").textContent).toBe("120");
+    button("×").click();
+    expect(root.querySelector(".camp-card")).toBeNull();
+  });
+
+  it("closes the card when its thing is clicked again", async () => {
+    await show(modelOf(camp));
+    open('[data-plot="gaping-jaw"]');
+    open('[data-plot="gaping-jaw"]');
+    expect(root.querySelector(".camp-card")).toBeNull();
+  });
+
+  it("sends an intent for each click", async () => {
+    await show(modelOf(camp));
+    open(".camp-hire");
     button("Hire a rioter").click();
+    open('[data-plot="gaping-jaw"]');
     root.querySelector<HTMLButtonElement>('[data-improvement="gaping-jaw"] button')?.click();
     root.querySelector<HTMLButtonElement>(".step-link")?.click();
     button("To the muster").click();
@@ -68,29 +118,46 @@ describe("DOM strategic view: camp", () => {
     ]);
   });
 
-  it("disables what cannot be done and says why", () => {
-    view.render(modelOf(withLevels(withFunds(camp, 20), { "bell-of-alarms": 2 })));
+  it("disables what cannot be done and says why", async () => {
+    await show(modelOf(withLevels(withFunds(camp, 20), { "bell-of-alarms": 2 })));
+    open(".camp-hire");
     const brute = button("Hire a brute");
     expect(brute.disabled).toBe(true);
     expect(brute.title).toBe("Not enough gold: it costs 60 and you have 20.");
-    expect(root.querySelector('[data-improvement="bell-of-alarms"]')?.textContent).toContain("Highest level");
     expect(button("Hire a rioter").hasAttribute("title")).toBe(true);
+    open('[data-plot="bell-of-alarms"]');
+    expect(root.querySelector('[data-improvement="bell-of-alarms"]')?.textContent).toContain("Highest level");
   });
 
-  it("shows healing, badges, the stash and a capacity line", () => {
+  it("shows healing, badges, the stash and a capacity line", async () => {
     const hurt = updateFighter(camp, matriarch.id, {
       condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 },
     });
     const stashed = { ...hurt, warband: { ...hurt.warband, stash: [{ lootId: "gilded-lead-cloak", amount: 1 }] } };
-    view.render(modelOf(stashed));
+    await show(modelOf(stashed));
+    expect(root.querySelector(`.camp-fighter[data-fighter="${matriarch.id}"]`)?.classList.contains("recovering")).toBe(true);
+    open(`[data-fighter="${matriarch.id}"]`);
+    expect(root.querySelector(`[data-fighter-card="${matriarch.id}"] .badge`)?.textContent).toBe("Misses 1 battle");
     button("Heal").click();
     expect(intents).toEqual([{ type: "heal", fighterId: matriarch.id }]);
+    open('[data-testid="coffer"]');
     expect(root.textContent).toContain("Gilded lead cloak");
-    expect(root.querySelector(`[data-fighter="${matriarch.id}"] .badge`)?.textContent).toBe("Misses 1 battle");
     const model = modelOf(camp);
     if (model.screen.kind !== "camp") throw new Error("camp expected");
-    view.render({ ...model, screen: { ...model.screen, capacityLabel: "1 of 4 tents" } });
+    await show({ ...model, screen: { ...model.screen, capacityLabel: "1 of 4 tents" } });
     expect(root.textContent).toContain("1 of 4 tents");
+  });
+
+  it("keeps the scene between redraws, and drops a card whose fighter is gone", async () => {
+    await show(modelOf(camp));
+    const scene = testId("camp-scene");
+    open(`[data-fighter="${matriarch.id}"]`);
+    await show(modelOf(updateFighter(camp, matriarch.id, { experience: 3 })));
+    expect(testId("camp-scene")).toBe(scene);
+    expect(root.querySelector(`[data-fighter-card="${matriarch.id}"]`)?.textContent).toContain("3 XP");
+    const without = { ...camp, warband: { ...camp.warband, fighters: camp.warband.fighters.filter((fighter) => fighter.id !== matriarch.id) } };
+    await show(modelOf(without));
+    expect(root.querySelector(".camp-card")).toBeNull();
   });
 });
 
@@ -162,31 +229,34 @@ describe("DOM strategic view: behaviour", () => {
     expect(intents).toEqual([{ type: "dismissNotice" }]);
   });
 
-  it("puts keyboard focus back on the same action after a redraw", () => {
-    view.render(modelOf(camp));
+  it("puts keyboard focus back on the same action after a redraw", async () => {
+    await show(modelOf(camp));
+    open(".camp-hire");
     button("Hire a looter").focus();
     view.render(modelOf(run(camp, { type: "hire", recruitId: "rioter" }, ctx)));
     expect(document.activeElement?.textContent).toContain("Hire a looter");
     expect(root.contains(document.activeElement)).toBe(true);
   });
 
-  it("leaves focus alone when it was elsewhere or its action is gone", () => {
+  it("leaves focus alone when it was elsewhere or its action is gone", async () => {
     const outside = document.createElement("button");
     document.body.append(outside);
     outside.focus();
-    view.render(modelOf(camp));
+    await show(modelOf(camp));
     expect(document.activeElement).toBe(outside);
     outside.remove();
+    open(".camp-hire");
     button("Hire a looter").focus();
     view.render(modelOf(mustered(ctx, camp)));
     expect(root.contains(document.activeElement)).toBe(false);
   });
 
-  it("stops sending intents to a listener that left", () => {
+  it("stops sending intents to a listener that left", async () => {
     const heard: Intent[] = [];
     const stop = view.onIntent((intent) => heard.push(intent));
     stop();
-    view.render(modelOf(camp));
+    await show(modelOf(camp));
+    open(".camp-hire");
     button("Hire a rioter").click();
     expect(heard).toEqual([]);
     expect(intents).toHaveLength(1);
@@ -198,7 +268,7 @@ describe("DOM strategic view: UI kit", () => {
     const element = document.createElement("div");
     const asked: string[] = [];
     const kits = { kitFor: (warband: string) => (asked.push(warband), Promise.resolve(new Map([["token", { scaling: "whole" as const, width: 9, height: 9, border: 0, ink: null, looks: new Map([["normal", "t.webp"]]) }]]))) };
-    const themed = new DomStrategicView(element, kits);
+    const themed = new DomStrategicView(element, CAMP, kits);
     themed.render({ ...modelOf(camp), uiKit: "mob" });
     await Promise.resolve();
     await Promise.resolve();

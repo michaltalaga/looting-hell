@@ -2,8 +2,9 @@ import type { Intent } from "../../application/view/intent";
 import type { StrategicView } from "../../application/view/strategicView";
 import type { ScreenModel, StrategicViewModel } from "../../application/view/viewModel";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
+import { CampScreen } from "../camp/campScreen";
+import type { CampScreenParts } from "../camp/campScreen";
 import { aftermathView } from "./aftermathView";
-import { campView } from "./campView";
 import type { Emit } from "./elements";
 import { el } from "./elements";
 import { headerView } from "./headerView";
@@ -22,10 +23,12 @@ export class DomStrategicView implements StrategicView {
 
   private readonly root: HTMLElement;
   private readonly dresser: UiKitDresser;
+  private readonly camp: CampScreen;
 
-  constructor(root: HTMLElement, kits: UiKits = NO_KITS) {
+  constructor(root: HTMLElement, camp: CampScreenParts, kits: UiKits = NO_KITS) {
     this.root = root;
     this.dresser = new UiKitDresser(root, kits);
+    this.camp = new CampScreen(camp);
   }
 
   render(model: StrategicViewModel): void {
@@ -47,7 +50,7 @@ export class DomStrategicView implements StrategicView {
   private layout(model: StrategicViewModel): HTMLElement {
     return el(
       "div",
-      { className: model.busy ? "app busy" : "app", attrs: { "aria-busy": String(model.busy) } },
+      { className: `app${model.busy ? " busy" : ""}${model.screen.kind === "camp" ? " app-camp" : ""}`, attrs: { "aria-busy": String(model.busy) } },
       headerView(model.header, this.emit),
       model.notice ? this.notice(model.notice) : null,
       this.screen(model.screen),
@@ -55,9 +58,10 @@ export class DomStrategicView implements StrategicView {
   }
 
   private screen(screen: ScreenModel): HTMLElement {
+    if (screen.kind !== "camp") this.camp.dispose();
     switch (screen.kind) {
       case "camp":
-        return campView(screen, this.emit);
+        return this.camp.render(screen, this.emit);
       case "muster":
         return musterView(screen, this.emit);
       case "aftermath":

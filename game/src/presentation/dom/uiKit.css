@@ -4,7 +4,8 @@
  * them, its edge width and its ink from the variables the dresser sets (uiKit.ts).
  */
 
-.kit-window .panel.side {
+.kit-window .panel.side,
+.kit-window .camp-title {
   border-style: solid;
   border-width: var(--kit-window-edge);
   border-image: var(--kit-window-normal) var(--kit-window-slice) fill / var(--kit-window-edge) round;

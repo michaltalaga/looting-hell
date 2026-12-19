@@ -5,6 +5,7 @@ import type { RecruitType } from "../../domain/model/warband";
 import type { EffectCategory } from "../../domain/rules/effects";
 import type { CampaignContext } from "../campaignContext";
 import { warbandTypeOf } from "../campaignContext";
+import { figureOf } from "../figures";
 import { fighterCapacity, healCost, hireCost } from "../queries";
 import type { ActionModel, BadgeModel, CampScreenModel, ImprovementCardModel, ImprovementStatus, LedgerModel, RosterRowModel } from "./viewModel";
 import { abilityName, capitalised, describeRefusal, fighterName, improvementName, injuryName, lootName, money, plural, signed } from "./words";
@@ -15,11 +16,13 @@ export function campModel(state: CampaignState, context: CampaignContext): CampS
   const homeCapacity = context.homeRules.capacity(state.home);
   return {
     kind: "camp",
+    warbandType: state.warband.typeId,
     homeName: skin.homeName,
     tagline: skin.homeTagline,
     legend: (["roster", "ability", "home"] as const).map((category) => categoryBadge(category, context)),
     rosterHeading: skin.rosterHeading,
     placesLabel: `${state.warband.fighters.length} of ${capacity} places`,
+    freePlaces: Math.max(0, capacity - state.warband.fighters.length),
     roster: state.warband.fighters.map((fighter) => rosterRow(fighter, state, context)),
     hires: hireableRecruits(state, context).map((recruit) => hireAction(recruit, capacity, state, context)),
     improvements: context.homeRules.improvements().map((improvement) => improvementCard(improvement, state, context)),
@@ -43,6 +46,8 @@ function rosterRow(fighter: Fighter, state: CampaignState, context: CampaignCont
   return {
     fighterId: fighter.id,
     name: fighter.name,
+    figure: figureOf(fighter.name, recruit ?? { name: fighter.recruitId, hireable: true }),
+    recovering: fighter.condition.kind === "recovering",
     detail: [recruit?.name ?? fighter.recruitId, ...injuries, ...(recovering ? [recovering] : [])].join(" · "),
     badge: badgeFor(fighter, state),
     action: healAction(fighter, state, context),

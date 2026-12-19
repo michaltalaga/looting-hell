@@ -1,8 +1,8 @@
-import type { FighterLook } from "../../domain/model/look";
-import type { RecruitType, WarbandType } from "../../domain/model/warband";
+import type { WarbandType } from "../../domain/model/warband";
 import { findRecruit } from "../../domain/model/warband";
 import type { SavedGame } from "../../domain/ports/gameLibrary";
 import type { CampaignContext } from "../campaignContext";
+import { figureOf } from "../figures";
 import { plural } from "../view/words";
 import type { FigureModel, GamesScreenModel, GamesViewModel, SavedGameCardModel, WarbandChoiceModel } from "./gamesView";
 
@@ -24,9 +24,6 @@ export const GAMES_ARRIVAL: GamesState = { stage: "loading", games: [], confirmi
 
 export const GUEST_NOTE = "You're playing as a guest: this browser keeps your games only while it keeps its cookie. Sign in to keep them for good.";
 export const UNREACHABLE = "Your games couldn't be reached. Check your connection and try again.";
-
-/** Colours for a look's missing clothes, and for a fighter type that has no look yet. */
-const PLAIN = { skin: "#d9a882", cloth: "#6b5b48", feet: "#3a2a1e" } as const;
 
 export function gamesViewModel(state: GamesState, context: CampaignContext): GamesViewModel {
   return { screen: screenModel(state, context), busy: state.busy, notice: state.notice };
@@ -76,26 +73,8 @@ function warbandChoice(type: WarbandType, context: CampaignContext): WarbandChoi
 function startingFigures(type: WarbandType): FigureModel[] {
   return type.startingRoster.flatMap((starter) => {
     const recruit = findRecruit(type, starter.recruitId);
-    return recruit ? [figure(starter.name, recruit)] : [];
+    return recruit ? [figureOf(starter.name, recruit)] : [];
   });
-}
-
-function figure(name: string, recruit: RecruitType): FigureModel {
-  const look: FighterLook | undefined = recruit.look;
-  const clothes = look?.clothes ?? {};
-  const skirt = clothes["skirt"] ?? null;
-  return {
-    name,
-    role: recruit.name,
-    leader: !recruit.hireable,
-    skin: look?.skin ?? PLAIN.skin,
-    upper: clothes["shirt"] ?? PLAIN.cloth,
-    lower: skirt ?? clothes["trousers"] ?? PLAIN.cloth,
-    skirt: skirt !== null,
-    armour: clothes["breastplate"] ?? null,
-    feet: clothes["boots"] ?? PLAIN.feet,
-    hat: (look?.hat ?? null) !== null,
-  };
 }
 
 /** Each kind of starting fighter once, in the order they first appear, with how many there are. */
