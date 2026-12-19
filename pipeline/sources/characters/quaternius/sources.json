@@ -1,0 +1,20 @@
+{
+  "base-characters": {
+    "name": "Universal Base Characters (free version)",
+    "by": "Quaternius",
+    "licence": "CC0 1.0 Universal (public domain dedication); License_UniversalBaseCharacters.txt",
+    "page": "https://quaternius.itch.io/universal-base-characters",
+    "downloaded": "2026-12-19",
+    "files": "Superhero_*_FullBody, Hair_*, Eyebrows_*, T_Superhero_*, T_Eye_Brown, T_Hair_*",
+    "changed": "Only the glTF files, their .bin and base-colour textures are kept: normal and roughness maps are left out (the gltf files still name them; Blender imports without them)."
+  },
+  "fantasy-outfits": {
+    "name": "Modular Character Outfits - Fantasy (free version)",
+    "by": "Quaternius",
+    "licence": "CC0 1.0 Universal (public domain dedication); License_ModularCharacterOutfitsFantasy.txt",
+    "page": "https://quaternius.itch.io/modular-character-outfits-fantasy",
+    "downloaded": "2026-12-19",
+    "files": "Female_*, Male_*, T_Peasant_BaseColor, T_Ranger_BaseColor",
+    "changed": "Base-colour textures scaled from 4096 to 2048 pixels; normal and roughness maps left out."
+  }
+}
