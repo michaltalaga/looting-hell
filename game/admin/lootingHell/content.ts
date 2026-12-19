@@ -12,7 +12,8 @@ import { PROPS } from "./terrain/props.ts";
 import { TERRAINS, TERRAINS_CHECK } from "./terrain/terrains.ts";
 import { UI_COMPONENTS } from "./uiKit/uiComponents.ts";
 import { UI_KIT_GRID_OF } from "./uiKit/uiKitGrid.ts";
-import { FIGHTER_GRID_OF } from "./fighters/fighterGrid.ts";
+import type { FighterDesign } from "./fighters/fighterDesign.ts";
+import { fighterGrid } from "./fighters/fighterGrid.ts";
 
 /** Generous limits for placeholder numbers: the real ones come with the rules. */
 const MAX_COST = 1000;
@@ -24,8 +25,8 @@ const ABILITIES: Field = { kind: "refs", key: "abilities", label: "Abilities", c
 
 const idsOf = (records: readonly JsonObject[]) => records.map(idOf);
 
-/** A fighter type: the stats come from the ruleset, so a ruleset with other stats gets other columns. */
-function fighterTypeSchema(stats: readonly StatDefinition[]): RecordSchema {
+/** A fighter type: the stats come from the ruleset, so a ruleset with other stats gets other columns; the way fighters are made adds the fields it needs. */
+function fighterTypeSchema(stats: readonly StatDefinition[], fighters: FighterDesign): RecordSchema {
   return {
     titleKey: "name",
     fields: [
@@ -37,6 +38,7 @@ function fighterTypeSchema(stats: readonly StatDefinition[]): RecordSchema {
       { kind: "refs", key: "equipment", label: "Equipment", collection: "equipment" },
       ABILITIES,
       LOOK,
+      ...fighters.fighterFields,
     ],
     blank: (existing, name) => ({
       id: uniqueId(name, idsOf(existing)),
@@ -47,6 +49,7 @@ function fighterTypeSchema(stats: readonly StatDefinition[]): RecordSchema {
       equipment: [],
       abilities: [],
       look: BLANK_LOOK,
+      ...fighters.blank,
     }),
   };
 }
@@ -57,7 +60,7 @@ const STARTING_FIGHTER: RecordSchema = {
   blank: (_existing, name) => ({ recruitId: "", name }),
 };
 
-function warbands(stats: readonly StatDefinition[]): Collection {
+function warbands(stats: readonly StatDefinition[], fighters: FighterDesign): Collection {
   return {
     id: "warbands",
     label: "Warbands",
@@ -73,7 +76,7 @@ function warbands(stats: readonly StatDefinition[]): Collection {
         { kind: "text", key: "tagline", label: "Tagline", long: true, advanced: true },
         { kind: "number", key: "baseCapacity", label: "Places", min: 1, max: MAX_PLACES, advanced: true },
         { ...ABILITIES, label: "Warband abilities", advanced: true },
-        { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterTypeSchema(stats), folded: true },
+        { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterTypeSchema(stats, fighters), folded: true },
         { kind: "list", key: "startingRoster", label: "Starting fighters", itemLabel: "starting fighter", item: STARTING_FIGHTER, folded: true },
         { kind: "texts", key: "namePool", label: "Names for new hires" },
       ],
@@ -120,14 +123,14 @@ const LOOKS_CHECK: ContentCheck = {
  * What Looting Hell lets the editor change: its warbands, equipment and abilities, checked by the
  * game's own theme check; the bodies and parts its fighters look like; the props and terrain types
  * its battlefields are generated from; and the generic pieces of its interface, which each art theme
- * draws in its own style. The panels given draw them.
+ * draws in its own style. Its fighters are made the way the design given says; the panels given draw them.
  */
-export function lootingHellContent(stats: readonly StatDefinition[], themeCheck: ContentCheck, panels: readonly RecordPanel[] = []): EditorContent {
+export function lootingHellContent(stats: readonly StatDefinition[], themeCheck: ContentCheck, fighters: FighterDesign, panels: readonly RecordPanel[] = []): EditorContent {
   return {
     title: "Looting Hell · content",
-    collections: [warbands(stats), EQUIPMENT, ABILITY_TEXTS, ART_THEMES_COLLECTION, BODIES, GARMENTS, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
+    collections: [warbands(stats, fighters), EQUIPMENT, ABILITY_TEXTS, ART_THEMES_COLLECTION, BODIES, GARMENTS, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
     comparisons: [fighterTypesSideBySide(stats)],
-    grids: [FIGHTER_GRID_OF, UI_KIT_GRID_OF],
+    grids: [fighterGrid(fighters), UI_KIT_GRID_OF],
     check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...TERRAINS_CHECK.problems(content), ...ART_THEMES_CHECK.problems(content)] },
     panels,
   };

@@ -16,6 +16,8 @@ import { EditorApp, placeFromHash } from "./editor/view/editorApp.ts";
 import { hashPlaces } from "./editor/view/hashPlaces.ts";
 import { Workspace } from "./editor/workspace.ts";
 import { lootingHellContent } from "./lootingHell/content.ts";
+import { kitDesign } from "./lootingHell/fighters/kit/kitDesign.ts";
+import { QUATERNIUS_KIT } from "./lootingHell/fighters/kit/quaterniusKit.ts";
 import { lootingHellPanels, stageViewer } from "./lootingHell/looks/panels.ts";
 import { themeCheck } from "./lootingHell/themeCheck.ts";
 import { UI_COMPONENT_PANEL } from "./lootingHell/uiKit/componentPanel.ts";
@@ -32,7 +34,9 @@ const madeFiles = new HttpMadeFiles(MADE_API, http, jobs);
 const makeEngine = (canvas: HTMLCanvasElement) => new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true }, true);
 const loadModel = async (url: string) => new Uint8Array(await (await fetch(url)).arrayBuffer());
 const panels = [...lootingHellPanels(makeEngine, loadModel), UI_COMPONENT_PANEL];
-const content = lootingHellContent(ruleset.stats, themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS)), panels);
+/** How Generate makes fighters: from Quaternius's ready-made pieces. Another design here makes them another way. */
+const fighters = kitDesign(QUATERNIUS_KIT);
+const content = lootingHellContent(ruleset.stats, themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS)), fighters, panels);
 const workspace = new Workspace(content, new HttpContentStore(CONTENT_API, http));
 
 try {

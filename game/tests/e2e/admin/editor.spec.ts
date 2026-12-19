@@ -403,7 +403,7 @@ test("the fighters' grid makes a fighter type of a warband from its art theme, s
   await expect(rioter).toHaveAttribute("data-state", "ready", DRAWN);
   await expect(rioter.locator("img")).toBeVisible();
   await page.getByRole("button", { name: "Open Mad Meg's mob Rioter", exact: true }).click();
-  await expect(page.getByTestId("cell-details").locator("figcaption")).toHaveText(["Result", "1-cloth", "2-fighter"]);
+  await expect(page.getByTestId("cell-details").locator("figcaption")).toHaveText(["Result", "1-fighter"]);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("fighters-grid.png", TEXT_PAGE);
   await page.getByRole("button", { name: /^Can't yet/ }).click();
@@ -416,6 +416,19 @@ test("the fighters' grid makes a fighter type of a warband from its art theme, s
   await page.getByRole("button", { name: /^All/ }).click();
   await expect(rioter).toBeVisible();
   await expect(page.locator('[data-cell="landsknechts/captain"]')).toBeVisible();
+});
+
+test("a fighter type's outfit, folded under Advanced, is changed and saved", async ({ page }) => {
+  await page.goto("/#record/warbands/mad-megs-mob");
+  await unfold(page, "Fighter types");
+  const rioter = page.locator('[data-item="rioter"]');
+  const top = rioter.getByRole("combobox", { name: "Top", exact: true });
+  await expect(top).toBeHidden();
+  await rioter.getByTestId("advanced").locator("summary").click();
+  await top.selectOption({ label: "Ranger" });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(unsaved(page)).toHaveText("All saved");
+  expect(((await recruit("mad-megs-mob", "rioter")) as { outfit?: unknown } | undefined)?.outfit).toMatchObject({ top: "ranger" });
 });
 
 test("a warband's page shows a fighter type's made fighter big in 3D, another at a click on its look, and the whole band in a section of its own", async ({ page }) => {

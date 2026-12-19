@@ -6,13 +6,16 @@ import type { AiJobs, AiRequest } from "../../../../admin/ai/aiJobs.ts";
 import type { Blender } from "../../../../admin/blender/blender.ts";
 import type { Json } from "../../../../admin/editor/json.ts";
 import { colourWords, nearest, rgbOf, seedFor } from "../../../../admin/lootingHell/fighters/colours.ts";
-import { FIGHTER_GRID, FIGHTER_GRID_OF, FIGHTER_RECIPE } from "../../../../admin/lootingHell/fighters/fighterGrid.ts";
-import { FIGHTERS_FOLDER, fighterMaker, fighterSteps } from "../../../../admin/lootingHell/fighters/fighterMaker.ts";
+import { FIGHTER_GRID, fighterGrid } from "../../../../admin/lootingHell/fighters/fighterGrid.ts";
+import { FIGHTERS_FOLDER, fighterMaker, sewnFighters } from "../../../../admin/lootingHell/fighters/fighterMaker.ts";
 import { fighterOrder, withFile } from "../../../../admin/lootingHell/fighters/fighterStep.ts";
 import type { FighterStep } from "../../../../admin/lootingHell/fighters/fighterStep.ts";
+import { SEWN_FIGHTERS, SEWN_RECIPE, sewnOrder } from "../../../../admin/lootingHell/fighters/sewn/sewnDesign.ts";
 import { keptPicture } from "../../../../admin/lootingHell/fighters/keptPicture.ts";
 import { GARMENTS, garmentPattern } from "../../../../admin/lootingHell/looks/garments.ts";
-import { clothColour, clothPrompt } from "../../../../admin/lootingHell/fighters/steps/clothStep.ts";
+import { clothColour, clothPrompt } from "../../../../admin/lootingHell/fighters/sewn/clothStep.ts";
+
+const FIGHTER_GRID_OF = fighterGrid(SEWN_FIGHTERS);
 
 const THEME = { id: "ink", name: "Ink", conceptArt: "art-themes/ink/concept.jpg", prompt: "a mob", seed: 7, palette: ["#c4180f", "#f3ce63", "#1b0809"], styleWords: ["bold ink"] };
 const STOUT = { id: "stout-woman", name: "Stout woman", gender: 0, weight: 85 };
@@ -47,7 +50,7 @@ describe("the fighters' grid", () => {
 
   it("makes a fighter from its theme, warband, type, body and garment, so a change to any of them outdates it", () => {
     const wanted = FIGHTER_GRID_OF.cellFrom(content(), "mob", "leader");
-    expect(wanted).toMatchObject({ from: { recipe: FIGHTER_RECIPE, theme: { palette: THEME.palette, seed: 7 }, fighter: { name: "Matriarch" }, body: { name: "Stout woman" }, garment: { name: "Kirtle", pattern: KIRTLE.pattern } } });
+    expect(wanted).toMatchObject({ from: { recipe: SEWN_RECIPE, theme: { palette: THEME.palette, seed: 7 }, fighter: { name: "Matriarch" }, body: { name: "Stout woman" }, garment: { name: "Kirtle", pattern: KIRTLE.pattern } } });
     const repainted = FIGHTER_GRID_OF.cellFrom(content(undefined, [{ ...THEME, palette: ["#000000"] }]), "mob", "leader");
     expect(repainted).not.toEqual(wanted);
     const recut = FIGHTER_GRID_OF.cellFrom(content(undefined, undefined, [{ ...KIRTLE, pattern: { ...KIRTLE.pattern, flare: 1.2 } }]), "mob", "leader");
@@ -68,7 +71,7 @@ describe("a garment", () => {
 describe("a fighter's colours and words", () => {
   const order = () => {
     const wanted = FIGHTER_GRID_OF.cellFrom(content(), "mob", "leader");
-    return fighterOrder("mob", "leader", wanted && "from" in wanted ? wanted.from : null);
+    return sewnOrder(fighterOrder("mob", "leader", wanted && "from" in wanted ? wanted.from : null));
   };
 
   it("dyes the garment in the theme's colour nearest the look's own", () => {
@@ -158,7 +161,7 @@ describe("the fighter maker", () => {
         return { work: withFile(work, id, file), picture: picture ? file : null };
       },
     });
-    const maker = fighterMaker({ pipeline: root, contentRoot: root, sources: root }, [step("one", true), step("two", false), step("three", true)]);
+    const maker = fighterMaker({ pipeline: root, contentRoot: root, sources: root }, [{ recipe: "other/1", steps: [step("other", true)] }, { recipe: SEWN_RECIPE, steps: [step("one", true), step("two", false), step("three", true)] }]);
     expect(maker.grid).toBe(FIGHTER_GRID);
     expect(maker.folder).toBe(join(root, FIGHTERS_FOLDER));
     const places = { folder: join(root, "cell"), steps: join(root, "steps") };
@@ -169,8 +172,15 @@ describe("the fighter maker", () => {
 
   it("fails with the step that failed, keeping the pictures of those before it", async () => {
     const fails: FighterStep = { id: "fails", run: () => Promise.reject(new Error("broke")) };
-    const maker = fighterMaker({ pipeline: root, contentRoot: root, sources: root }, [fails]);
+    const maker = fighterMaker({ pipeline: root, contentRoot: root, sources: root }, [{ recipe: SEWN_RECIPE, steps: [fails] }]);
     await expect(maker.make({ row: "mob", column: "leader", from: from() }, { folder: join(root, "cell"), steps: join(root, "steps") }, () => undefined)).rejects.toThrow(Error);
+  });
+
+  it("refuses a fighter whose recipe it has no steps for, making nothing", async () => {
+    const ran: string[] = [];
+    const maker = fighterMaker({ pipeline: root, contentRoot: root, sources: root }, [{ recipe: "other/1", steps: [{ id: "other", run: (work) => (ran.push("other"), Promise.resolve({ work, picture: null })) }] }]);
+    await expect(maker.make({ row: "mob", column: "leader", from: from() }, { folder: join(root, "cell"), steps: join(root, "steps") }, () => undefined)).rejects.toThrow(Error);
+    expect(ran).toEqual([]);
   });
 
   it("draws the cloth, and puts the fighter together with its garment sewn of it", async () => {
@@ -179,7 +189,7 @@ describe("the fighter maker", () => {
     const ai = fakeAi(drawn);
     const blender = fakeBlender();
     const folders = { pipeline: join(root, "pipeline"), contentRoot: root, sources: join(root, "sources") };
-    const maker = fighterMaker(folders, fighterSteps(folders, blender, ai));
+    const maker = fighterMaker(folders, [sewnFighters(folders, blender, ai)]);
     const places = { folder: join(root, "cell"), steps: join(root, "steps") };
     let spec: Json = null;
     const reading: Blender = {
@@ -188,7 +198,7 @@ describe("the fighter maker", () => {
         await blender.run(script, args, say);
       },
     };
-    await fighterMaker(folders, fighterSteps(folders, reading, ai)).make({ row: "mob", column: "leader", from: from() }, places, () => undefined);
+    await fighterMaker(folders, [sewnFighters(folders, reading, ai)]).make({ row: "mob", column: "leader", from: from() }, places, () => undefined);
     expect(blender.ran.map((run) => run.script)).toEqual(["make_fighter.py", "render_preview.py"]);
     expect(spec).toMatchObject({ body: { name: "stout-woman" }, garment: KIRTLE.pattern, colour: rgbOf("#c4180f") });
     expect(basename(String((spec as { cloth?: unknown } | null)?.cloth))).toMatch(/^cloth-/);

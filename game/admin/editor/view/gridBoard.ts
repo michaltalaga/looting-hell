@@ -173,7 +173,7 @@ export class GridBoard {
       const cell = this.viewedCell(grids, row);
       const grid = grids.find((candidate) => candidate.id === cell?.grid);
       const name = cell && grid ? (grid.columns(this.host.content()).find((item) => item.id === cell.column)?.label ?? cell.column) : null;
-      const shown = cell?.model && name ? { url: cell.model, label: name } : null;
+      const shown = cell?.model && name ? { url: cell.model, label: name, cell: { grid: cell.grid, row: cell.row, column: cell.column } } : null;
       return { words: JSON.stringify([shown, cell?.state]), nodes: modelCaption(name, cell ?? null), after: () => view.show(shown) };
     });
     return area;

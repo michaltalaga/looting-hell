@@ -3,13 +3,18 @@ import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import type { AiJobs } from "../../ai/aiJobs.ts";
 import type { Blender } from "../../blender/blender.ts";
+import { textOf } from "../../editor/json.ts";
 import type { CellMaker } from "../../editor/server/gridsApi.ts";
 import { MODELS_FOLDER } from "../looks/makers.ts";
 import { FIGHTER_GRID } from "./fighterGrid.ts";
-import { fighterOrder } from "./fighterStep.ts";
-import type { FighterStep, FighterWork } from "./fighterStep.ts";
-import { assembleStep, FIGHTER_MODEL, FIGHTER_PREVIEW } from "./steps/assembleStep.ts";
-import { clothStep } from "./steps/clothStep.ts";
+import { FIGHTER_MODEL, FIGHTER_PREVIEW, fighterOrder } from "./fighterStep.ts";
+import type { FighterRecipe, FighterWork } from "./fighterStep.ts";
+import type { CharacterKit } from "./kit/characterKit.ts";
+import { kitRecipe } from "./kit/kitDesign.ts";
+import { kitFighterStep } from "./kit/kitStep.ts";
+import { assembleStep } from "./sewn/assembleStep.ts";
+import { clothStep } from "./sewn/clothStep.ts";
+import { SEWN_RECIPE } from "./sewn/sewnDesign.ts";
 
 /** Where the game keeps the fighters made for each warband, inside its models: committed with the content they were made from. */
 export const FIGHTERS_FOLDER = join(MODELS_FOLDER, "fighters");
@@ -21,27 +26,35 @@ export interface FighterFolders {
   readonly sources: string;
 }
 
-/**
- * The steps that make a fighter, in order: its garment's cloth drawn, and the whole fighter put together (its garment sewn to its body). Improving fighters is changing one of them,
- * or putting a new one in the list.
- */
-export function fighterSteps(folders: FighterFolders, blender: Blender, ai: AiJobs): readonly FighterStep[] {
-  const scripts = join(folders.pipeline, "blender");
-  return [clothStep(ai, folders.sources), assembleStep(blender, scripts, join(folders.pipeline, "sources"))];
+/** Sewn fighters' steps: the garment's cloth drawn, and the whole fighter put together (its garment sewn to its body). */
+export function sewnFighters(folders: FighterFolders, blender: Blender, ai: AiJobs): FighterRecipe {
+  return { recipe: SEWN_RECIPE, steps: [clothStep(ai, folders.sources), assembleStep(blender, join(folders.pipeline, "blender"), join(folders.pipeline, "sources"))] };
 }
 
-/** Makes the fighters' grid's cells: each warband's fighter type, by the steps given, leaving a picture of each step. */
-export function fighterMaker(folders: FighterFolders, steps: readonly FighterStep[]): CellMaker {
+/** The steps of fighters made from a character kit's pieces: one, in Blender. */
+export function kitFighters(kit: CharacterKit, folders: FighterFolders, blender: Blender): FighterRecipe {
+  return { recipe: kitRecipe(kit), steps: [kitFighterStep(blender, join(folders.pipeline, "blender"), join(folders.pipeline, "sources"))] };
+}
+
+/**
+ * Makes the fighters' grid's cells: each warband's fighter type, by the steps of the recipe its cell names,
+ * leaving a picture of each step. Every way of making fighters there is can be given; the design the
+ * editor uses picks which one runs.
+ */
+export function fighterMaker(folders: FighterFolders, recipes: readonly FighterRecipe[]): CellMaker {
   return {
     grid: FIGHTER_GRID,
     folder: join(folders.contentRoot, FIGHTERS_FOLDER),
     preview: FIGHTER_PREVIEW,
     model: FIGHTER_MODEL,
     async make(order, places, say) {
+      let work: FighterWork = { order: fighterOrder(order.row, order.column, order.from), files: new Map() };
+      const recipe = textOf(work.order.from["recipe"]);
+      const steps = recipes.find((candidate) => candidate.recipe === recipe)?.steps;
+      if (!steps) throw new Error(`Fighters made as "${recipe}" can't be made here: ${recipes.map((candidate) => candidate.recipe).join(", ")} can`);
       const scratch = await mkdtemp(join(tmpdir(), "looting-hell-fighter-"));
       try {
         await Promise.all([mkdir(places.folder, { recursive: true }), mkdir(places.steps, { recursive: true })]);
-        let work: FighterWork = { order: fighterOrder(order.row, order.column, order.from), files: new Map() };
         for (const [index, step] of steps.entries()) {
           say(`Step ${index + 1} of ${steps.length}: ${step.id}`);
           const done = await step.run(work, { folder: places.folder, scratch }, say);

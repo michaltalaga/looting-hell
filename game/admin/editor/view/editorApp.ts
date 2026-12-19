@@ -541,7 +541,7 @@ export class EditorApp {
     });
     const sections = panels.flatMap((panel) => (panel.section ? [this.panelSection(panel, panel.section, recordId, stops)] : []));
     const modelGrids = this.gridsOnRecords(collectionId).filter((grid) => grid.cellModels);
-    const viewer = this.viewer && modelGrids.length > 0 ? this.modelViewer(modelGrids, stops) : null;
+    const viewer = this.viewer && modelGrids.length > 0 ? this.modelViewer(modelGrids, this.panelView(collectionId, recordId), stops) : null;
     this.extras = { key, aside, sections, viewer, stops };
     return this.extras;
   }
@@ -565,10 +565,10 @@ export class EditorApp {
     return section;
   }
 
-  private modelViewer(grids: readonly FactoryGrid[], stops: (() => void)[]): RecordExtras["viewer"] {
+  private modelViewer(grids: readonly FactoryGrid[], record: PanelView, stops: (() => void)[]): RecordExtras["viewer"] {
     if (!this.viewer) return null;
     const host = h("div", { className: "model-view-host" });
-    const view = this.viewer(host);
+    const view = this.viewer(host, record);
     stops.push(() => view.dispose());
     return { host, view, grids };
   }

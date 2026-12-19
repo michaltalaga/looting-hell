@@ -84,14 +84,24 @@ export function lookFigure(look: Json | undefined, label: string, modelUrl: Mode
   const head = look["head"];
   const ownHead = head === null || head === undefined;
   const tints: Record<string, string> = Object.fromEntries([...(skin ? ["body", "head", "stump", ...bareSkin].map((mesh) => [mesh, skin]) : []), ...worn.map((layer) => [layer.id, textOf(clothes[layer.id])])]);
+  return { model, show: ["body", ...bareSkin, ...worn.map((layer) => layer.id), ...(ownHead ? ["head", "eyes"] : ["stump"])], tints, attached: attachmentsOf(look, modelUrl, fitOf), label };
+}
+
+/** A fighter made whole from a look (its body, clothes and hair in one model, as a grid makes it), holding, wearing and carrying the look's parts at its sockets. */
+export function madeFigure(look: Json | undefined, model: string, label: string | undefined, modelUrl: ModelUrl, fitOf: PartFit = () => null): Figure {
+  return { model, attached: isJsonObject(look) ? attachmentsOf(look, modelUrl, fitOf) : [], ...(label === undefined ? {} : { label }) };
+}
+
+/** The look's parts that have a model, each at its slot's socket as it fits there. */
+function attachmentsOf(look: JsonObject, modelUrl: ModelUrl, fitOf: PartFit): Attachment[] {
   const attached: Attachment[] = [];
   const attach = (partId: Json | undefined, bone: string) => {
     const part = typeof partId === "string" && partId !== NO_HEAD ? modelUrl("parts", partId) : null;
     if (part && typeof partId === "string") attached.push({ model: part, bone, ...fitOf(partId) });
   };
-  attach(head, "socket_head");
+  attach(look["head"], "socket_head");
   for (const slot of SLOTS) attach(look[slot.key], slot.bone);
-  return { model, show: ["body", ...bareSkin, ...worn.map((layer) => layer.id), ...(ownHead ? ["head", "eyes"] : ["stump"])], tints, attached, label };
+  return attached;
 }
 
 /** What is wrong with a fighter type's look: parts that aren't there, or that go elsewhere on a fighter. */

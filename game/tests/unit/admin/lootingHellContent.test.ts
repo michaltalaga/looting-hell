@@ -10,6 +10,8 @@ import { readRecords } from "../../../admin/editor/server/contentFiles.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
 import { lootingHellContent } from "../../../admin/lootingHell/content.ts";
 import { lootingHellFiles } from "../../../admin/lootingHell/contentFiles.ts";
+import { kitDesign } from "../../../admin/lootingHell/fighters/kit/kitDesign.ts";
+import { QUATERNIUS_KIT } from "../../../admin/lootingHell/fighters/kit/quaterniusKit.ts";
 import { themeCheck } from "../../../admin/lootingHell/themeCheck.ts";
 import type { StatDefinition } from "../../../src/domain/model/stats.ts";
 import { EffectRegistry } from "../../../src/rules/effects/effectRegistry.ts";
@@ -21,7 +23,8 @@ import { MemoryStore } from "./support.ts";
 const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const ruleset = standardRuleset();
 const check = themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS));
-const content = lootingHellContent(ruleset.stats, check);
+const fighters = kitDesign(QUATERNIUS_KIT);
+const content = lootingHellContent(ruleset.stats, check, fighters);
 
 /** The game's real content files, as the editor reads them. */
 async function realFiles(): Promise<Record<string, JsonObject[]>> {
@@ -68,7 +71,7 @@ describe("Looting Hell's content in the editor", () => {
 
   it("takes its stats from the ruleset, so another ruleset gets other fields and columns", async () => {
     const stats: StatDefinition[] = [{ id: "nerve", label: "Nerve", min: 0, max: 3 }];
-    const other = lootingHellContent(stats, { problems: () => [] });
+    const other = lootingHellContent(stats, { problems: () => [] }, fighters);
     const workspace = new Workspace(other, new MemoryStore({}));
     expect(comparisonColumns(workspace, other.comparisons[0]!).map((column) => column.key)).toContain("stats.nerve");
     expect(comparisonColumns(workspace, other.comparisons[0]!).map((column) => column.key)).not.toContain("stats.move");

@@ -15,6 +15,7 @@ const COPIED = {
   "make_part.py": model("parts", "sword.glb"),
   "make_prop.py": model("props", "barrel.glb"),
   "make_fighter.py": model("bodies", "woman.glb"),
+  "make_kit_fighter.py": model("bodies", "woman.glb"),
   "render_preview.py": join(GAME, "..", "pipeline", "sources", "textures", "linen.jpg"),
 } as const;
 /** clean_model.py's stand-ins: a model of the kind it is asked for. */

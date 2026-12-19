@@ -48,6 +48,29 @@
           "breastplate": "#808080",
           "boots": "#3a2a1e"
         }
+      },
+      "outfit": {
+        "top": "ranger",
+        "topColour": "#b33a2a",
+        "arms": "peasant",
+        "armsColour": "#e0c060",
+        "legs": "ranger",
+        "legsColour": "#e0c060",
+        "feet": "ranger",
+        "feetColour": null,
+        "head": "none",
+        "headColour": null,
+        "belt": "belts",
+        "beltColour": null,
+        "bracers": "none",
+        "bracersColour": null,
+        "knees": "none",
+        "kneesColour": null,
+        "shoulders": "guards",
+        "shouldersColour": null,
+        "hair": "parted",
+        "beard": "beard",
+        "hairColour": "#3a2416"
       }
     },
     {
@@ -82,6 +105,29 @@
           "breastplate": "#808080",
           "boots": "#3a2a1e"
         }
+      },
+      "outfit": {
+        "top": "ranger",
+        "topColour": "#2a4a8a",
+        "arms": "ranger",
+        "armsColour": "#b33a2a",
+        "legs": "peasant",
+        "legsColour": "#b33a2a",
+        "feet": "ranger",
+        "feetColour": null,
+        "head": "none",
+        "headColour": null,
+        "belt": "none",
+        "beltColour": null,
+        "bracers": "bracers",
+        "bracersColour": null,
+        "knees": "pads",
+        "kneesColour": null,
+        "shoulders": "guards",
+        "shouldersColour": null,
+        "hair": "buzzed",
+        "beard": "beard",
+        "hairColour": "#5a3a20"
       }
     },
     {
@@ -115,6 +161,29 @@
           "breastplate": null,
           "boots": "#3a2a1e"
         }
+      },
+      "outfit": {
+        "top": "peasant",
+        "topColour": "#d8c8a0",
+        "arms": "ranger",
+        "armsColour": "#2a4a8a",
+        "legs": "ranger",
+        "legsColour": "#2a4a8a",
+        "feet": "ranger",
+        "feetColour": null,
+        "head": "none",
+        "headColour": null,
+        "belt": "none",
+        "beltColour": null,
+        "bracers": "none",
+        "bracersColour": null,
+        "knees": "none",
+        "kneesColour": null,
+        "shoulders": "none",
+        "shouldersColour": null,
+        "hair": "parted",
+        "beard": "none",
+        "hairColour": "#6a4a2a"
       }
     },
     {
@@ -149,6 +218,29 @@
           "breastplate": null,
           "boots": "#3a2a1e"
         }
+      },
+      "outfit": {
+        "top": "peasant",
+        "topColour": "#6a7a3a",
+        "arms": "peasant",
+        "armsColour": "#d8c8a0",
+        "legs": "peasant",
+        "legsColour": "#d8c8a0",
+        "feet": "peasant",
+        "feetColour": null,
+        "head": "none",
+        "headColour": null,
+        "belt": "belts",
+        "beltColour": null,
+        "bracers": "none",
+        "bracersColour": null,
+        "knees": "none",
+        "kneesColour": null,
+        "shoulders": "none",
+        "shouldersColour": null,
+        "hair": "buzzed",
+        "beard": "beard",
+        "hairColour": "#1a1008"
       }
     },
     {
@@ -183,6 +275,29 @@
           "breastplate": null,
           "boots": "#3a2a1e"
         }
+      },
+      "outfit": {
+        "top": "ranger",
+        "topColour": "#e0c060",
+        "arms": "ranger",
+        "armsColour": "#b33a2a",
+        "legs": "peasant",
+        "legsColour": "#2a4a8a",
+        "feet": "peasant",
+        "feetColour": null,
+        "head": "none",
+        "headColour": null,
+        "belt": "none",
+        "beltColour": null,
+        "bracers": "none",
+        "bracersColour": null,
+        "knees": "none",
+        "kneesColour": null,
+        "shoulders": "none",
+        "shouldersColour": null,
+        "hair": "long",
+        "beard": "none",
+        "hairColour": "#a06a30"
       }
     },
     {
@@ -220,6 +335,29 @@
           "breastplate": null,
           "boots": "#3a2a1e"
         }
+      },
+      "outfit": {
+        "top": "peasant",
+        "topColour": "#8a5a8a",
+        "arms": "peasant",
+        "armsColour": "#d8c8a0",
+        "legs": "peasant",
+        "legsColour": "#5a4a3a",
+        "feet": "peasant",
+        "feetColour": null,
+        "head": "hood",
+        "headColour": "#5a4a3a",
+        "belt": "none",
+        "beltColour": null,
+        "bracers": "none",
+        "bracersColour": null,
+        "knees": "none",
+        "kneesColour": null,
+        "shoulders": "none",
+        "shouldersColour": null,
+        "hair": "buns",
+        "beard": "none",
+        "hairColour": "#4a2a18"
       }
     }
   ],

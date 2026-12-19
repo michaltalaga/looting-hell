@@ -14,7 +14,8 @@ import { madeFilesApi } from "./editor/server/madeFilesApi.ts";
 import { sourcesApi } from "./editor/server/sourcesApi.ts";
 import { galleryApi } from "./gallery/server/galleryApi.ts";
 import { CONTENT_FOLDER, lootingHellFiles } from "./lootingHell/contentFiles.ts";
-import { fighterMaker, fighterSteps } from "./lootingHell/fighters/fighterMaker.ts";
+import { fighterMaker, kitFighters, sewnFighters } from "./lootingHell/fighters/fighterMaker.ts";
+import { QUATERNIUS_KIT } from "./lootingHell/fighters/kit/quaterniusKit.ts";
 import { MODELS_FOLDER, PIPELINE_BLENDER, PIPELINE_MPFB, lootingHellMakers } from "./lootingHell/looks/makers.ts";
 import { PROJECT_TAG, pictureDrafter } from "./lootingHell/sources/aiSources.ts";
 import { MODEL_FILES, PICTURE_FILES } from "./lootingHell/sources/modelSource.ts";
@@ -71,7 +72,7 @@ export default defineConfig({
     sourcesApi(sourcesRoot, SOURCE_FILES),
     draftsApi({ drafts: draftsRoot, sources: sourcesRoot, accept: SOURCE_FILES }, ["parts", "props"].map((collection) => pictureDrafter(collection, ai)), board),
     madeFilesApi(lootingHellMakers(pipelineFolders, blender, ai), board),
-    gridsApi([fighterMaker(pipelineFolders, fighterSteps(pipelineFolders, blender, ai)), uiKitMaker({ contentRoot, sources: sourcesRoot }, ai, SHARP_PICTURE_FILES)], gridStepsRoot, board),
+    gridsApi([fighterMaker(pipelineFolders, [kitFighters(QUATERNIUS_KIT, pipelineFolders, blender), sewnFighters(pipelineFolders, blender, ai)]), uiKitMaker({ contentRoot, sources: sourcesRoot }, ai, SHARP_PICTURE_FILES)], gridStepsRoot, board),
     galleryApi(conceptArtFolder),
   ],
 });

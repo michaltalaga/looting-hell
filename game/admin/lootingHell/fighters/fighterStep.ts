@@ -1,17 +1,15 @@
-import { asArray, isJsonObject, textOf } from "../../editor/json.ts";
+import { isJsonObject } from "../../editor/json.ts";
 import type { Json, JsonObject } from "../../editor/json.ts";
 
-/** What a fighter is made from, as its cell in the fighters' grid gives it. */
+/** The fighter's model and its picture, as the game and the editor read them in its folder. */
+export const FIGHTER_MODEL = "fighter.glb";
+export const FIGHTER_PREVIEW = "preview.png";
+
+/** What a fighter is made from, as its cell in the fighters' grid gives it: its warband's and type's ids (the cell's row and column), and what the design that asked for it put in. */
 export interface FighterOrder {
-  /** The warband's and the fighter type's ids: the cell's row and column. */
   readonly warbandId: string;
   readonly typeId: string;
-  readonly theme: { readonly styleWords: readonly string[]; readonly palette: readonly string[]; readonly seed: number };
-  readonly warband: { readonly name: string; readonly tagline: string };
-  readonly fighter: { readonly name: string; readonly look: JsonObject };
-  readonly body: { readonly name: string; readonly spec: Json };
-  /** What the fighter wears: its sewing pattern's numbers. */
-  readonly garment: { readonly name: string; readonly pattern: Json };
+  readonly from: JsonObject;
 }
 
 /** Where a fighter's files go while it is made. */
@@ -45,6 +43,12 @@ export interface FighterStep {
   run(work: FighterWork, places: FighterPlaces, say: (line: string) => void): Promise<FighterStepDone>;
 }
 
+/** The steps of one way of making fighters, found by the recipe its design puts in what each is made from. */
+export interface FighterRecipe {
+  readonly recipe: string;
+  readonly steps: readonly FighterStep[];
+}
+
 /** The work with one more file. */
 export function withFile(work: FighterWork, name: string, path: string): FighterWork {
   return { ...work, files: new Map([...work.files, [name, path]]) };
@@ -57,22 +61,8 @@ export function fileOf(work: FighterWork, name: string): string {
   return file;
 }
 
-/** The order a cell's `from` gives, or a failure saying what is missing. */
+/** The order a cell gives, or a failure when it gives nothing to make a fighter from. */
 export function fighterOrder(warbandId: string, typeId: string, from: Json): FighterOrder {
-  if (!isJsonObject(from)) throw new Error("A fighter is made from its warband's art theme, its fighter type, its body and its garment");
-  const part = (key: string): JsonObject => (isJsonObject(from[key]) ? from[key] : {});
-  const theme = part("theme");
-  const warband = part("warband");
-  const fighter = part("fighter");
-  const body = part("body");
-  const garment = part("garment");
-  return {
-    warbandId,
-    typeId,
-    theme: { styleWords: asArray(theme["styleWords"]).map((word) => textOf(word)).filter(Boolean), palette: asArray(theme["palette"]).map((colour) => textOf(colour)).filter(Boolean), seed: typeof theme["seed"] === "number" ? theme["seed"] : 0 },
-    warband: { name: textOf(warband["name"]), tagline: textOf(warband["tagline"]) },
-    fighter: { name: textOf(fighter["name"], typeId), look: isJsonObject(fighter["look"]) ? fighter["look"] : {} },
-    body: { name: textOf(body["name"]), spec: body["spec"] ?? null },
-    garment: { name: textOf(garment["name"]), pattern: garment["pattern"] ?? null },
-  };
+  if (!isJsonObject(from)) throw new Error("A fighter is made from what its design gives, and this cell gives nothing");
+  return { warbandId, typeId, from };
 }

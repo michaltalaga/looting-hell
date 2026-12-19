@@ -450,10 +450,10 @@ describe("the 3D view of a record's made models", () => {
     await open(loud, true, MODELS);
     const [view] = views;
     expect(root.querySelector('[data-testid="panel"] [data-testid="model-view"]')).not.toBeNull();
-    expect(view?.last).toEqual({ url: "/grids/outfits/loud/ann/model?v=0", label: "Ann" });
+    expect(view?.last).toEqual({ url: "/grids/outfits/loud/ann/model?v=0", label: "Ann", cell: { grid: "outfits", row: "loud", column: "ann" } });
     expect(caption()).toContain("Ann");
     buttonNamed("Open Outfit of Bo").click();
-    expect(view?.last).toEqual({ url: "/grids/outfits/loud/bo/model?v=0", label: "Bo" });
+    expect(view?.last).toEqual({ url: "/grids/outfits/loud/bo/model?v=0", label: "Bo", cell: { grid: "outfits", row: "loud", column: "bo" } });
     expect(caption()).toContain("Bo");
     expect(buttonNamed("Open Outfit of Bo").getAttribute("aria-pressed")).toBe("true");
     expect(section()?.hasAttribute("open")).toBe(false);
@@ -469,7 +469,7 @@ describe("the 3D view of a record's made models", () => {
       cells.release();
       await settle();
     }
-    expect(view?.last).toEqual({ url: "/grids/outfits/loud/bo/model?v=2", label: "Bo" });
+    expect(view?.last).toEqual({ url: "/grids/outfits/loud/bo/model?v=2", label: "Bo", cell: { grid: "outfits", row: "loud", column: "bo" } });
   });
 
   it("shows nothing for a picked one not made yet, saying so", async () => {

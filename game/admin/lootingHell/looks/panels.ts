@@ -1,11 +1,11 @@
 import { asArray, isJsonObject, textOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
-import type { ModelViewMaker } from "../../editor/modelView.ts";
+import type { ModelViewMaker, ShownModel } from "../../editor/modelView.ts";
 import type { PanelView, RecordPanel } from "../../editor/schema.ts";
 import type { Figure, ModelLoader } from "../../stage/figure.ts";
 import { StageView } from "../../stage/stageView.ts";
 import type { EngineFactory } from "../../stage/stageView.ts";
-import { BLANK_LOOK, lookFigure, partFits } from "./look.ts";
+import { BLANK_LOOK, lookFigure, madeFigure, partFits } from "./look.ts";
 import type { ModelUrl } from "./look.ts";
 import type { ContentSnapshot } from "../../editor/schema.ts";
 import { FIGHTER_GRID } from "../fighters/fighterGrid.ts";
@@ -35,7 +35,7 @@ const lineup: Describe = (warband, modelUrl, content, cellModel) => {
     const name = textOf(recruit["name"], textOf(recruit["id"]));
     const made = cellModel(FIGHTER_GRID, textOf(warband["id"]), textOf(recruit["id"]));
     if (made) {
-      figures.push({ model: made, label: name });
+      figures.push(madeFigure(recruit["look"], made, name, modelUrl, partFits(content)));
       continue;
     }
     const figure = lookFigure(recruit["look"], name, modelUrl, partFits(content));
@@ -85,21 +85,32 @@ export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader):
   return [panel("warbands", lineup, LINEUP_SECTION), panel("bodies", body), panel("parts", part), panel("props", prop)];
 }
 
-/** The editor's big 3D view of one made model, such as a fighter, on the game's stage: a model shown again isn't read again. */
+/** The editor's big 3D view of one made model, such as a fighter (holding its look's parts), on the game's stage: a figure shown again isn't read again. */
 export function stageViewer(makeEngine: EngineFactory, load: ModelLoader): ModelViewMaker {
-  return (host) => {
+  return (host, record) => {
     const stage = new StageView(host, makeEngine, load);
     let shown: string | null = null;
     return {
       show(model) {
-        const url = model?.url ?? "";
-        if (url === shown) return;
-        shown = url;
-        void stage.show(model ? [{ model: model.url }] : []);
+        const figures = model ? [figureOfCell(model, record)] : [];
+        const next = JSON.stringify(figures);
+        if (next === shown) return;
+        shown = next;
+        void stage.show(figures);
       },
       dispose: () => stage.dispose(),
     };
   };
+}
+
+/** A made model as the big view shows it: a fighter with what its fighter type's look holds, wears and carries; any other model as it is. */
+function figureOfCell(model: ShownModel, record: PanelView): Figure {
+  if (model.cell?.grid !== FIGHTER_GRID) return { model: model.url };
+  const content = record.content();
+  const { row, column } = model.cell;
+  const warband = content.get("warbands")?.find((candidate) => candidate["id"] === row);
+  const recruit = asArray(warband?.["recruits"]).filter(isJsonObject).find((candidate) => candidate["id"] === column);
+  return madeFigure(recruit?.["look"], model.url, undefined, (collection, id) => record.madeFileUrl(collection, id), partFits(content));
 }
 
 function mountStage(host: HTMLElement, view: PanelView, describe: Describe, makeEngine: EngineFactory, load: ModelLoader): () => void {

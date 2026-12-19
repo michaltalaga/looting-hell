@@ -106,6 +106,16 @@ describe("the warband's lineup", () => {
     expect(notes()).toEqual([]);
   });
 
+  it("puts its look's parts in a made fighter's hands", async () => {
+    const view = new FakeView("warbands", "mob");
+    view.records.set("warbands", [{ id: "mob", recruits: [recruit("Brute", { body: "", rightHand: "ladle" })] }]);
+    view.made = new Set(["parts/ladle"]);
+    view.cells = new Set(["fighters/mob/brute"]);
+    mounted(view);
+    await shown();
+    expect(reads).toEqual(["/bodies/fighters/mob/brute.glb", "/parts/ladle.glb"]);
+  });
+
   it("is shown in a section of its own on the warband's page", () => {
     expect(lootingHellPanels(() => new NullEngine(), load).find((panel) => panel.collection === "warbands")?.section).toBeTruthy();
   });
@@ -147,7 +157,7 @@ describe("the big 3D view of a made model", () => {
   it("shows the model asked for, reads it only once however often it is asked, and shows nothing when asked", async () => {
     host = document.createElement("div");
     document.body.append(host);
-    const view = stageViewer(() => new NullEngine(), load)(host);
+    const view = stageViewer(() => new NullEngine(), load)(host, new FakeView("warbands", "mob"));
     view.show({ url: "/bodies/fighter.glb", label: "Hag" });
     view.show({ url: "/bodies/fighter.glb", label: "Hag" });
     await shown();
@@ -157,6 +167,19 @@ describe("the big 3D view of a made model", () => {
     await vi.waitFor(() => expect(stage().getAttribute("data-figures")).toBe("0"));
     view.dispose();
     expect(host.children).toHaveLength(0);
+  });
+
+  it("puts its look's parts in the hands of a fighter made by the fighters' grid", async () => {
+    host = document.createElement("div");
+    document.body.append(host);
+    const record = new FakeView("warbands", "mob");
+    record.records.set("warbands", [{ id: "mob", recruits: [recruit("Brute", { body: "", rightHand: "ladle" })] }]);
+    record.made = new Set(["parts/ladle"]);
+    const view = stageViewer(() => new NullEngine(), load)(host, record);
+    view.show({ url: "/bodies/fighters/mob/brute.glb", label: "Brute", cell: { grid: "fighters", row: "mob", column: "brute" } });
+    await shown();
+    expect(reads).toEqual(["/bodies/fighters/mob/brute.glb", "/parts/ladle.glb"]);
+    view.dispose();
   });
 });
 
