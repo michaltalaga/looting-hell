@@ -1,0 +1,220 @@
+{
+  "bell-of-alarms": {
+    "recipe": "painted/1",
+    "style": {
+      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
+      "styleWords": [
+        "Franco-Belgian ligne claire comic",
+        "clean even black outlines",
+        "flat bright colours",
+        "no hatching",
+        "vivid saturated colours"
+      ],
+      "seed": 901
+    },
+    "owner": {
+      "name": "Mad Meg's mob",
+      "tagline": "Fearless peasant women who carry off anything not nailed down.",
+      "look": "a ring of stolen carts, upturned tubs and patched washing lines; every building is cobbled together from looted church pews, barrels, doors, pots and pans"
+    },
+    "piece": {
+      "kind": "building",
+      "id": "bell-of-alarms",
+      "name": "Bell of Alarms",
+      "kindName": "Tower"
+    }
+  },
+  "bonesetters-tent": {
+    "recipe": "painted/1",
+    "style": {
+      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
+      "styleWords": [
+        "Franco-Belgian ligne claire comic",
+        "clean even black outlines",
+        "flat bright colours",
+        "no hatching",
+        "vivid saturated colours"
+      ],
+      "seed": 901
+    },
+    "owner": {
+      "name": "Mad Meg's mob",
+      "tagline": "Fearless peasant women who carry off anything not nailed down.",
+      "look": "a ring of stolen carts, upturned tubs and patched washing lines; every building is cobbled together from looted church pews, barrels, doors, pots and pans"
+    },
+    "piece": {
+      "kind": "building",
+      "id": "bonesetters-tent",
+      "name": "Bonesetter's Tent",
+      "kindName": "Surgeon"
+    }
+  },
+  "camp-ground": {
+    "recipe": "painted/1",
+    "style": {
+      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
+      "styleWords": [
+        "Franco-Belgian ligne claire comic",
+        "clean even black outlines",
+        "flat bright colours",
+        "no hatching",
+        "vivid saturated colours"
+      ],
+      "seed": 901
+    },
+    "owner": {
+      "name": "Mad Meg's mob",
+      "tagline": "Fearless peasant women who carry off anything not nailed down.",
+      "look": "a ring of stolen carts, upturned tubs and patched washing lines; every building is cobbled together from looted church pews, barrels, doors, pots and pans"
+    },
+    "piece": {
+      "kind": "ground",
+      "plan": {
+        "aspect": 1.75,
+        "horizon": 0.2,
+        "plots": [
+          {
+            "id": "gaping-jaw",
+            "x": 0.14260744427304467,
+            "y": 0.6698811421776805,
+            "width": 0.15614868277815533
+          },
+          {
+            "id": "cauldron-forge",
+            "x": 0.1703275860503039,
+            "y": 0.4774225650703223,
+            "width": 0.13377537318942498
+          },
+          {
+            "id": "bell-of-alarms",
+            "x": 0.3674038586682389,
+            "y": 0.3479332848457555,
+            "width": 0.11872224436331906
+          },
+          {
+            "id": "bonesetters-tent",
+            "x": 0.6325961413317611,
+            "y": 0.3479332848457555,
+            "width": 0.11872224436331906
+          },
+          {
+            "id": "fences-stall",
+            "x": 0.829672413949696,
+            "y": 0.4774225650703223,
+            "width": 0.13377537318942498
+          },
+          {
+            "id": "reliquary",
+            "x": 0.8573925557269553,
+            "y": 0.6698811421776806,
+            "width": 0.15614868277815538
+          }
+        ],
+        "fire": {
+          "x": 0.5,
+          "y": 0.6
+        }
+      }
+    }
+  },
+  "cauldron-forge": {
+    "recipe": "painted/1",
+    "style": {
+      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
+      "styleWords": [
+        "Franco-Belgian ligne claire comic",
+        "clean even black outlines",
+        "flat bright colours",
+        "no hatching",
+        "vivid saturated colours"
+      ],
+      "seed": 901
+    },
+    "owner": {
+      "name": "Mad Meg's mob",
+      "tagline": "Fearless peasant women who carry off anything not nailed down.",
+      "look": "a ring of stolen carts, upturned tubs and patched washing lines; every building is cobbled together from looted church pews, barrels, doors, pots and pans"
+    },
+    "piece": {
+      "kind": "building",
+      "id": "cauldron-forge",
+      "name": "Cauldron Forge",
+      "kindName": "Smithy"
+    }
+  },
+  "fences-stall": {
+    "recipe": "painted/1",
+    "style": {
+      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
+      "styleWords": [
+        "Franco-Belgian ligne claire comic",
+        "clean even black outlines",
+        "flat bright colours",
+        "no hatching",
+        "vivid saturated colours"
+      ],
+      "seed": 901
+    },
+    "owner": {
+      "name": "Mad Meg's mob",
+      "tagline": "Fearless peasant women who carry off anything not nailed down.",
+      "look": "a ring of stolen carts, upturned tubs and patched washing lines; every building is cobbled together from looted church pews, barrels, doors, pots and pans"
+    },
+    "piece": {
+      "kind": "building",
+      "id": "fences-stall",
+      "name": "The Fence's Stall",
+      "kindName": "Fence"
+    }
+  },
+  "gaping-jaw": {
+    "recipe": "painted/1",
+    "style": {
+      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
+      "styleWords": [
+        "Franco-Belgian ligne claire comic",
+        "clean even black outlines",
+        "flat bright colours",
+        "no hatching",
+        "vivid saturated colours"
+      ],
+      "seed": 901
+    },
+    "owner": {
+      "name": "Mad Meg's mob",
+      "tagline": "Fearless peasant women who carry off anything not nailed down.",
+      "look": "a ring of stolen carts, upturned tubs and patched washing lines; every building is cobbled together from looted church pews, barrels, doors, pots and pans"
+    },
+    "piece": {
+      "kind": "building",
+      "id": "gaping-jaw",
+      "name": "The Gaping Jaw",
+      "kindName": "Tavern"
+    }
+  },
+  "reliquary": {
+    "recipe": "painted/1",
+    "style": {
+      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
+      "styleWords": [
+        "Franco-Belgian ligne claire comic",
+        "clean even black outlines",
+        "flat bright colours",
+        "no hatching",
+        "vivid saturated colours"
+      ],
+      "seed": 901
+    },
+    "owner": {
+      "name": "Mad Meg's mob",
+      "tagline": "Fearless peasant women who carry off anything not nailed down.",
+      "look": "a ring of stolen carts, upturned tubs and patched washing lines; every building is cobbled together from looted church pews, barrels, doors, pots and pans"
+    },
+    "piece": {
+      "kind": "building",
+      "id": "reliquary",
+      "name": "Reliquary",
+      "kindName": "Shrine"
+    }
+  }
+}
