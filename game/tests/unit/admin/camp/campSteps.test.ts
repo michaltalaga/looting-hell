@@ -8,7 +8,7 @@ import { NO_STEER } from "../../../../admin/editor/grids.ts";
 import { pictureOf, pieceSeed } from "../../../../admin/lootingHell/camp/campStep.ts";
 import type { CampWork } from "../../../../admin/lootingHell/camp/campStep.ts";
 import { CUT_OUT_STEP, MOST_WIDTH, cutOut } from "../../../../admin/lootingHell/camp/steps/cutOutStep.ts";
-import { BUILDING_PLOT, GUIDE_STEP, buildingGuide, groundGuide } from "../../../../admin/lootingHell/camp/steps/guideSteps.ts";
+import { GUIDE_STEP, buildingGuide, groundGuide } from "../../../../admin/lootingHell/camp/steps/guideSteps.ts";
 import { BUILDING_WIDTH, MESH_MODEL, cleanStep, meshStep } from "../../../../admin/lootingHell/camp/steps/modelSteps.ts";
 import { PAINT_MODEL, negativeFor, paintPrompt, paintStep } from "../../../../admin/lootingHell/camp/steps/paintStep.ts";
 import { blankPicture, drawn, pixelAt } from "../../../../admin/lootingHell/uiKit/picture.ts";
@@ -82,11 +82,10 @@ describe("a camp piece's guide", () => {
     expect(pixelAt(guide, 0, size.height - 1)).toEqual(WHITE);
   });
 
-  it("sketches a building's plot low in the middle of a white square", () => {
+  it("gives a building a plain white square, with no plot to paint ground on", () => {
     const guide = buildingGuide({ width: 200, height: 200 });
-    const edge = Math.round(200 * (BUILDING_PLOT.x + BUILDING_PLOT.width / 2));
-    expect([edge - 1, edge, edge + 1].some((x) => pixelAt(guide, x, Math.round(200 * BUILDING_PLOT.y))[0] === 0)).toBe(true);
-    expect(pixelAt(guide, 100, 20)).toEqual(WHITE);
+    expect(blacks(guide)).toBe(0);
+    expect(pixelAt(guide, 100, 160)).toEqual(WHITE);
   });
 
   it("starts the ground from its plan's sketch, and a building from its plot's", async () => {
@@ -116,9 +115,9 @@ describe("painting a camp piece", () => {
     expect(building).not.toContain("Above all");
   });
 
-  it("stands a building on the camp's bare earth, never on grass, and leaves the ground's own grass alone", () => {
-    expect(paintPrompt(JAW)).toContain("bare, scorched, trodden earth, with no grass");
-    expect(negativeFor(JAW)).toContain("grass");
+  it("paints a building with no ground of its own, to stand on any camp's, and leaves the camp's ground as it is", () => {
+    expect(paintPrompt(JAW)).toContain("with no ground at all");
+    for (const ground of ["ground", "grass", "patch of ground"]) expect(negativeFor(JAW)).toContain(ground);
     expect(negativeFor(GROUND)).not.toContain("grass");
   });
 

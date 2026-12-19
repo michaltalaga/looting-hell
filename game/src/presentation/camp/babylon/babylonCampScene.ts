@@ -1,4 +1,4 @@
-import { ArcRotateCamera, Color3, Color4, CreateBox, CreateCylinder, CreateDisc, CreatePlane, CreateTorus, DirectionalLight, DynamicTexture, HemisphericLight, LoadAssetContainerAsync, Matrix, Mesh, PointerEventTypes, PointLight, Scene, StandardMaterial, Texture, TransformNode, Vector3 } from "@babylonjs/core";
+import { ArcRotateCamera, Color3, Color4, CreateBox, CreateCylinder, CreateDisc, CreatePlane, CreateTorus, DirectionalLight, DynamicTexture, HemisphericLight, LoadAssetContainerAsync, Matrix, Mesh, PointerEventTypes, PointLight, RawTexture, Scene, StandardMaterial, Texture, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { el } from "../../dom/elements";
@@ -44,6 +44,11 @@ const COLOURS = {
   fire: new Color3(1, 0.55, 0.2),
   hell: new Color3(1, 0.62, 0.38),
 } as const;
+/**
+ * The soft shadow under a built building, where it meets the ground: how far it reaches, as a share of the
+ * building's size, how dark it is at its middle, the picture it is drawn from, and how high over the ground it lies.
+ */
+const GROUND_SHADOW = { reach: 0.62, darkness: 0.6, pixels: 64, lift: 0.03 } as const;
 /** The fire's light flickers between these strengths, this fast. */
 const FIRE_LIGHT = { low: 1.6, high: 2.4, speed: 0.012, range: 22 } as const;
 const STAKES = 6;
@@ -199,6 +204,7 @@ class BabylonCampScene implements CampScene {
       node.rotation.y = Math.atan2(fire.x - node.position.x, fire.z - node.position.z);
       node.metadata = { target };
       const anchor = node.position.add(new Vector3(0, building.level > 0 ? PLATE_HEIGHT.built : PLATE_HEIGHT.bare, 0));
+      if (building.level > 0) this.groundShadow(node);
       if (building.level === 0) this.emptyPlot(node);
       else if (model) this.startLoading(node, model, building.level, anchor);
       else this.standIn(node, building.level);
@@ -209,6 +215,24 @@ class BabylonCampScene implements CampScene {
     const button = this.buildings.get(building.id)?.button;
     button?.classList.toggle("selected", isSameTarget(target, selected));
     button?.setAttribute("aria-pressed", String(isSameTarget(target, selected)));
+  }
+
+  /** A soft shadow where a building meets the ground, so one made with no ground of its own still stands on the camp's. */
+  private groundShadow(node: TransformNode): void {
+    const shadow = CreateDisc("camp-shadow", { radius: BUILDING_SIZE * GROUND_SHADOW.reach, tessellation: 32 }, this.scene);
+    shadow.rotation.x = Math.PI / 2;
+    shadow.position.y = GROUND_SHADOW.lift;
+    shadow.parent = node;
+    shadow.material = this.shadowMaterial();
+  }
+
+  private shadowMaterial(): StandardMaterial {
+    const found = this.materials.get("shadow");
+    if (found) return found;
+    const material = this.material("shadow", Color3.Black());
+    material.disableLighting = true;
+    material.opacityTexture = softSpot(this.scene);
+    return material;
   }
 
   private emptyPlot(node: TransformNode): void {
@@ -400,6 +424,21 @@ class BabylonCampScene implements CampScene {
       placed.button.style.transform = `translate(${at.x * scale}px, ${at.y * scale}px) translate(-50%, -100%)`;
     }
   }
+}
+
+/** A round spot, opaque in its middle and fading to nothing at its rim, made pixel by pixel: no canvas needed. */
+function softSpot(scene: Scene): RawTexture {
+  const size = GROUND_SHADOW.pixels;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const fromMiddle = Math.hypot(x + 0.5 - size / 2, y + 0.5 - size / 2) / (size / 2);
+      const fade = Math.max(0, 1 - fromMiddle);
+      pixels[(y * size + x) * 4 + 3] = Math.round(255 * GROUND_SHADOW.darkness * fade * fade);
+    }
+  }
+  // Made without mip levels, which Babylon would leave empty, and sampled smoothly.
+  return RawTexture.CreateRGBATexture(pixels, size, size, scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
 }
 
 /** What a mesh picks when clicked, from what it was marked with. */

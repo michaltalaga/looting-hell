@@ -11,8 +11,6 @@ import type { CampStep } from "../campStep.ts";
 export const GROUND_SIZE = { width: 1344, height: 768 } as const;
 /** A building's picture, square. */
 export const BUILDING_SIZE = { width: 1024, height: 1024 } as const;
-/** Where a building's plot is drawn in its guide: its middle, and how wide, as shares of the picture. */
-export const BUILDING_PLOT = { x: 0.5, y: 0.78, width: 0.72 } as const;
 /** The fire's ring of stones, as wide as this share of the ground's picture. */
 const FIRE_RING = 0.05;
 /** How thick the sketch's lines are, in pixels. */
@@ -43,11 +41,12 @@ export function groundGuide(plan: CampPlan, size: { readonly width: number; read
   return drawn(size.width, size.height, (x, y) => (Math.abs(y - horizon) < LINE / 2 || rings.some((ring) => onOutline(ring, x, y)) ? BLACK : WHITE));
 }
 
-/** A building's guide: its plot as an oval low in the middle of a white square, for the building to stand on. */
+/**
+ * A building's guide: a plain white square. A plot drawn on it came back painted as a patch of ground, and a
+ * building is painted with none, to stand on any camp's ground.
+ */
 export function buildingGuide(size: { readonly width: number; readonly height: number } = BUILDING_SIZE): Picture {
-  const across = (BUILDING_PLOT.width * size.width) / 2;
-  const plot: Ellipse = { x: BUILDING_PLOT.x * size.width, y: BUILDING_PLOT.y * size.height, across, down: across * PLOT_DEPTH };
-  return drawn(size.width, size.height, (x, y) => (onOutline(plot, x, y) ? BLACK : WHITE));
+  return drawn(size.width, size.height, () => WHITE);
 }
 
 function onOutline(ellipse: Ellipse, x: number, y: number): boolean {

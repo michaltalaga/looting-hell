@@ -104,6 +104,19 @@
 .camp-building.unbuilt {
   --foot-y: 65%;
 }
+/* A soft shadow where a built building meets the ground, so one painted with no ground of its own sits on the camp's. */
+.camp-building.built::before {
+  content: "";
+  position: absolute;
+  left: var(--foot-x);
+  top: var(--foot-y);
+  z-index: -1;
+  width: 95%;
+  aspect-ratio: 4;
+  transform: translate(-50%, -55%);
+  background: radial-gradient(closest-side, rgb(25 12 4 / 0.6), rgb(25 12 4 / 0.3) 55%, transparent);
+  pointer-events: none;
+}
 .camp-building .building-picture,
 .camp-building .stand-in {
   display: block;

@@ -89,6 +89,8 @@ describe("the 3D camp", () => {
     expect(meshesNamed("camp-walls")).toHaveLength(2);
     expect(meshesNamed("camp-banner")).toHaveLength(3);
     expect(meshesNamed("camp-plot")).toHaveLength(1);
+    // A shadow under each built building on the plan, none under an empty plot.
+    expect(meshesNamed("camp-shadow")).toHaveLength(2);
     expect([...element.querySelectorAll("[data-plot]")].map((plate) => plate.getAttribute("data-plot"))).toEqual(IDS);
   });
 
