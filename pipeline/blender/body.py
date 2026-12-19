@@ -2,9 +2,9 @@
 import os
 
 import bpy
-from mathutils import Vector
 
 import blib
+from sockets import add_sockets  # noqa: F401  (make_fighter.py calls it as body.add_sockets)
 from mpfb import enable_mpfb
 
 enable_mpfb()
@@ -70,41 +70,6 @@ def make_human(build: dict) -> tuple[bpy.types.Object, bpy.types.Object]:
         if mod.type == "MASK":
             human.modifiers.remove(mod)
     return human, rig
-
-
-def add_sockets(rig: bpy.types.Object) -> None:
-    """Non-bending bones where rigid parts and weapons attach."""
-    blib.set_active(rig)
-    bpy.ops.object.mode_set(mode="EDIT")
-    bones = rig.data.edit_bones
-    for side in ("l", "r"):
-        hand = bones[f"hand_{side}"]
-        index, pinky, middle = bones[f"index_01_{side}"], bones[f"pinky_01_{side}"], bones[f"middle_01_{side}"]
-        knuckles = (index.head + pinky.head) / 2
-        palm = (knuckles - hand.head)
-        grip = hand.head + palm * 0.75
-        # The handle runs through the fist from the little finger towards the thumb side.
-        handle = (index.head - pinky.head).normalized()
-        sock = bones.new(f"socket_hand_{side}")
-        sock.head = grip
-        sock.tail = grip + handle * 0.08
-        sock.align_roll(-(middle.tail - middle.head).normalized().cross(handle))
-        sock.parent = hand
-        sock.use_deform = False
-    head = bones["head"]
-    sock = bones.new("socket_head")
-    sock.head = head.head + (head.tail - head.head) * 0.55
-    sock.tail = sock.head + Vector((0, 0, 0.08))
-    sock.roll = 0
-    sock.parent = head
-    sock.use_deform = False
-    spine = bones["spine_03"]
-    sock = bones.new("socket_back")
-    sock.head = spine.head + Vector((0, 0.12, 0.05))
-    sock.tail = sock.head + Vector((0, 0, 0.08))
-    sock.parent = spine
-    sock.use_deform = False
-    bpy.ops.object.mode_set(mode="OBJECT")
 
 
 def dominant_bones(human: bpy.types.Object, bone_names: set[str]) -> list[str | None]:
