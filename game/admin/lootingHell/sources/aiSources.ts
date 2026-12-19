@@ -35,22 +35,57 @@ export function framedPrompt(prompt: string): string {
   return `${prompt.trim().replace(/[.\s]+$/, "")}. ${PICTURE_FRAME}`;
 }
 
-/** Drafts pictures of a collection's records from their prompts, several at once, each from a seed of its own. */
+/** How a collection's pictures are drawn: the prompt as framed, what to keep out, their size, and the model's own settings where its defaults don't do. */
+interface PictureFraming {
+  frame(prompt: string): string;
+  readonly negative: string;
+  readonly width: number;
+  readonly height: number;
+  readonly settings: Readonly<Record<string, number>>;
+}
+
+/** A thing alone, for a 3D model to be made from. */
+const THING_PICTURE: PictureFraming = { frame: framedPrompt, negative: PICTURE_NEGATIVE, width: PICTURE_PIXELS, height: PICTURE_PIXELS, settings: {} };
+
+/**
+ * A warband's concept art: the scene its prompt says, wide, as the first concept art was drawn. FLUX's
+ * colours come out dull unless the prompt names bright ones, or `cfg` 2.5 meets a negative prompt of dull
+ * colours (`docs/memory.md`, 2026-12-17).
+ */
+const CONCEPT_ART_PICTURE: PictureFraming = {
+  frame: (prompt) => prompt,
+  negative: "dull, muted, desaturated, brown, sepia, grey, murky, washed out, muddy colours, text, letters, signature, watermark",
+  width: 1216,
+  height: 832,
+  settings: { steps: 16, cfg: 2.5 },
+};
+
+/** Drafts pictures of a collection's records from their prompts, several at once, each from a seed of its own: a thing alone on a plain ground, for a 3D model. */
 export function pictureDrafter(collection: string, ai: AiJobs, seed = () => randomInt(MAX_SEED)): Drafter {
+  return drafterOf(collection, THING_PICTURE, ai, seed);
+}
+
+/** Drafts concept art for a collection's records, such as warbands, from their prompts, several at once, each from a seed of its own. */
+export function conceptArtDrafter(collection: string, ai: AiJobs, seed = () => randomInt(MAX_SEED)): Drafter {
+  return drafterOf(collection, CONCEPT_ART_PICTURE, ai, seed);
+}
+
+function drafterOf(collection: string, framing: PictureFraming, ai: AiJobs, seed: () => number): Drafter {
   return {
     collection,
     async make(from, folder, say) {
       const prompt = isJsonObject(from) ? textOf(from["prompt"]).trim() : "";
       if (!prompt) throw new Error("Write the prompt first");
-      const todos = Array.from({ length: PICTURES_AT_ONCE }, () => ({ input: { prompt: framedPrompt(prompt), negativePrompt: PICTURE_NEGATIVE, width: PICTURE_PIXELS, height: PICTURE_PIXELS, seed: seed() } }));
+      const todos = Array.from({ length: PICTURES_AT_ONCE }, () => ({ input: { prompt: framing.frame(prompt), negativePrompt: framing.negative, width: framing.width, height: framing.height, seed: seed(), ...framing.settings } }));
       const results = await ai.run({ kind: "image.generate", model: PICTURE_MODEL.name, todos, tags: ["pictures", collection], key: keyOf("pictures", todos) }, folder, say);
       return results.flatMap((result, index): MadeDraft[] => {
         const [file] = "files" in result ? result.files : [];
-        if (!file) {
+        const input = todos[index]?.input;
+        if (!file || !input) {
           say(`Picture ${index + 1} failed: ${"failed" in result ? result.failed : "it made no file"}`);
           return [];
         }
-        return [{ file, notes: { made: today(), by: "tAIverns", model: PICTURE_MODEL.name, licence: PICTURE_MODEL.licence, prompt: framedPrompt(prompt), seed: todos[index]?.input.seed ?? null } }];
+        return [{ file, notes: { made: today(), by: "tAIverns", model: PICTURE_MODEL.name, licence: PICTURE_MODEL.licence, ...input } }];
       });
     },
   };

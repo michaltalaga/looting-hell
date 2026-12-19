@@ -109,30 +109,3 @@ describe("hidden fields", () => {
     expect(bands.record("bands", "loud")?.["songs"]).toEqual(["Thunder"]);
   });
 });
-
-describe("a reference with a picture", () => {
-  /** The bands' signature instrument shown with its photo, and a hint on what it is for. */
-  const withPhotos = () => {
-    const content = BANDS_CONTENT();
-    const signature = (field: Field): Field => (field.key === "signature" && field.kind === "ref" ? { ...field, picture: "photo", hint: "What the band is known for" } : field);
-    const collections = content.collections.map((collection): Collection => (collection.id === "bands" ? { ...collection, schema: { ...collection.schema, fields: collection.schema.fields.map(signature) } } : collection));
-    return { ...content, collections };
-  };
-
-  it("shows the picture of the record it names, and follows a new choice, with its hint", async () => {
-    const bands = new Workspace(withPhotos(), new MemoryStore(bandsData()));
-    await bands.load();
-    bands.edit("instruments", "lute", ["photo"], "photos/lute.png");
-    const files = { add: () => Promise.resolve(""), url: (path: string) => `/sources/${path}` };
-    const target: EditTarget = { workspace: bands, collectionId: "bands", recordId: "loud", redraw: () => undefined, sections, files };
-    const field = fieldsEditor(bands.collection("bands")!.schema, target, []).find((editor) => editor.textContent?.includes("Signature instrument"))!;
-    const picture = field.querySelector("img")!;
-    expect(picture.hidden).toBe(true);
-    expect(field.querySelector(".hint")?.textContent).toBe("What the band is known for");
-    const choice = field.querySelector("select")!;
-    choice.value = "lute";
-    choice.dispatchEvent(new Event("change"));
-    expect(picture.hidden).toBe(false);
-    expect(picture.getAttribute("src")).toBe("/sources/photos/lute.png");
-  });
-});

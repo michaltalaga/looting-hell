@@ -27,14 +27,15 @@ const KIT: CharacterKit = {
 const DESIGN = kitDesign(KIT);
 const GRID = fighterGrid(DESIGN);
 
-const THEME = { id: "ink", name: "Ink", palette: ["#c4180f", "#f3ce63", "#1b0809"] };
+const ART = { palette: ["#c4180f", "#f3ce63", "#1b0809"] };
 const STOUT = { id: "stout", name: "Stout woman", gender: 0, weight: 85, height: 40 };
 const outfit = (values: JsonObject = {}): JsonObject => ({ ...blankOutfit(KIT), ...values });
 const LEADER = { id: "leader", name: "Matriarch", look: { body: "stout", skin: "#c89070" }, [OUTFIT]: outfit({ top: "coat", topColour: "#d02010", hat: "hood", hatColour: null, hair: "buns", hairColour: "#8f8a80" }) };
 const BODILESS = { id: "ghost", name: "Ghost", look: { body: "" }, [OUTFIT]: outfit() };
 const UNDRESSED = { id: "odd", name: "Odd", look: { body: "stout" }, [OUTFIT]: outfit({ top: "gone" }) };
-const MOB = { id: "mob", name: "The mob", artTheme: "ink", recruits: [LEADER, BODILESS, UNDRESSED] };
-const content = (themes: readonly object[] = [THEME], bodies: readonly object[] = [STOUT], warbands: readonly object[] = [MOB]) => new Map([["warbands", warbands], ["art-themes", themes], ["bodies", bodies]]) as never;
+const MOB = { id: "mob", name: "The mob", ...ART, recruits: [LEADER, BODILESS, UNDRESSED] };
+/** The content, with every warband's art changed as given. */
+const content = (art: object = {}, bodies: readonly object[] = [STOUT], warbands: readonly object[] = [MOB]) => new Map([["warbands", warbands.map((warband) => ({ ...warband, ...art }))], ["bodies", bodies]]) as never;
 const fromOf = (wanted: unknown): JsonObject => (wanted && typeof wanted === "object" && "from" in wanted ? (wanted.from as JsonObject) : {});
 
 describe("a fighter's build from its body", () => {
@@ -103,9 +104,9 @@ describe("a fighter made from a kit", () => {
 
   it("is out of date when the palette or the body changes", () => {
     const wanted = GRID.cellFrom(content(), "mob", "leader");
-    expect(GRID.cellFrom(content([{ ...THEME, palette: ["#2050c0"] }]), "mob", "leader")).not.toEqual(wanted);
+    expect(GRID.cellFrom(content({ palette: ["#2050c0"] }), "mob", "leader")).not.toEqual(wanted);
     expect(GRID.cellFrom(content(undefined, [{ ...STOUT, weight: 20 }]), "mob", "leader")).not.toEqual(wanted);
-    expect(GRID.cellFrom(content([{ ...THEME, name: "Other ink" }]), "mob", "leader")).toEqual(wanted);
+    expect(GRID.cellFrom(content({ prompt: "another mob" }), "mob", "leader")).toEqual(wanted);
   });
 });
 

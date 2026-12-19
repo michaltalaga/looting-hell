@@ -22,7 +22,7 @@ export const RECOLOUR_STEP: PieceStep = {
 
 /** The palette's colours, refusing one too small to recolour to. */
 export function paletteOf(palette: readonly string[]): readonly Rgba[] {
-  if (palette.length < MIN_COLOURS) throw new Error("Give the art theme a palette of at least two colours first");
+  if (palette.length < MIN_COLOURS) throw new Error("Give the warband concept art with at least two colours first");
   return palette.map(colourOf);
 }
 

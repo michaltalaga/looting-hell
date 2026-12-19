@@ -60,13 +60,13 @@ export function kitDesign(kit: CharacterKit): FighterDesign {
     recipe: kitRecipe(kit),
     fighterFields: [outfitField(kit)],
     blank: { [OUTFIT]: blankOutfit(kit) },
-    fighterFrom({ fighter, theme }, content) {
+    fighterFrom({ fighter, art }, content) {
       const look = isJsonObject(fighter["look"]) ? fighter["look"] : {};
       const body = recordOf(content, "bodies", textOf(look["body"]));
       if (!body) return { cannot: "Give the fighter type a body first: its figure and build come from it." };
       const outfit = isJsonObject(fighter[OUTFIT]) ? fighter[OUTFIT] : blankOutfit(kit);
       const figure = kitFigureOf(body);
-      const palette = asArray(theme["palette"]).map((colour) => rgbOf(textOf(colour))).filter((colour): colour is Rgb => colour !== null);
+      const palette = asArray(art["palette"]).map((colour) => rgbOf(textOf(colour))).filter((colour): colour is Rgb => colour !== null);
       const pieces: JsonObject[] = [];
       const hair: string[] = [];
       for (const slot of kit.slots) {

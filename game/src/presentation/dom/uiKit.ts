@@ -1,7 +1,7 @@
 /** How a piece fits any size: nine parts whose corners stay, scaled as a whole, or at its own size. */
 export type PieceScaling = "nine-slice" | "whole" | "fixed";
 
-/** One piece of a warband's UI kit, such as its window frame, as the editor made it in the warband's art theme. */
+/** One piece of a warband's UI kit, such as its window frame, as the editor made it from the warband's concept art. */
 export interface KitPiece {
   readonly scaling: PieceScaling;
   /** Its size in pixels, and how far its corners reach in from each side. */

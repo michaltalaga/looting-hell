@@ -1,7 +1,7 @@
 import type { Picture } from "./picture.ts";
 import type { UiComponent } from "./uiComponents.ts";
 
-/** What an art theme gives every piece made in its style. */
+/** What a warband's art gives every piece made in its style. */
 export interface PieceStyle {
   /** The concept art's file on this machine, which AI takes the style from, or null for none. */
   readonly conceptArt: string | null;

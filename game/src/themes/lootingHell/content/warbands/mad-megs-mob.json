@@ -2,7 +2,26 @@
   "id": "mad-megs-mob",
   "name": "Mad Meg's mob",
   "tagline": "Fearless peasant women who carry off anything not nailed down.",
-  "artTheme": "ligne-claire",
+  "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
+  "palette": [
+    "#ea8d23",
+    "#483b3c",
+    "#edac45",
+    "#1b0809",
+    "#c4180f",
+    "#908661",
+    "#f3ce63",
+    "#bf571a"
+  ],
+  "prompt": "A full-length group portrait of a warband of peasant women of the 1500s, posed in a lineup like a painted miniature warband: exactly six figures, everyone fully visible from head to toe and facing the viewer. In the centre front stands their leader, Mad Meg: a stout fierce matriarch in a headscarf, a red dress and a dirty apron, gripping a heavy iron frying pan, a huge bulging sack of loot on her back. Her five women spread out to each side of her and a step behind, in a wedge, no one else: they carry kitchen tools as weapons (a mallet, a long ladle, a knife, frying pans) and stolen loot (a small chest of gold, a chalice, a candelabra). Far behind them, a huge monstrous Hellmouth, a giant demon head with gaping fiery jaws, on a burning plain. Franco-Belgian ligne claire comic panel: clean even black outlines, flat bright colours, no hatching, crisp and clear. Rich, vivid, saturated colours with strong contrast. No text, no letters, no signature.",
+  "seed": 901,
+  "styleWords": [
+    "Franco-Belgian ligne claire comic",
+    "clean even black outlines",
+    "flat bright colours",
+    "no hatching",
+    "vivid saturated colours"
+  ],
   "baseCapacity": 8,
   "abilities": [
     {

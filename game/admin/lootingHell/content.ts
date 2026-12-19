@@ -3,7 +3,7 @@ import { uniqueId } from "../editor/ids.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../editor/json.ts";
 import type { JsonObject } from "../editor/json.ts";
 import type { Collection, Comparison, ContentCheck, ContentSnapshot, EditorContent, Field, RecordPanel, RecordSchema } from "../editor/schema.ts";
-import { ART_THEMES, ART_THEMES_CHECK, ART_THEMES_COLLECTION } from "./art/artThemes.ts";
+import { ART_FIELDS, BLANK_ART, CONCEPT_ART_DRAFTS } from "./art/warbandArt.ts";
 import { BODIES } from "./looks/bodies.ts";
 import { GARMENTS } from "./looks/garments.ts";
 import { BLANK_LOOK, LOOK, lookProblems } from "./looks/look.ts";
@@ -67,20 +67,22 @@ function warbands(stats: readonly StatDefinition[], fighters: FighterDesign): Co
     itemLabel: "warband",
     // A new warband also needs its line in the theme, so it is added in code, not here.
     canAdd: false,
+    drafts: CONCEPT_ART_DRAFTS,
+    // Its concept art comes first, big; what is made from it follows, then the rest, folded or under Advanced.
     schema: {
       titleKey: "name",
       fields: [
-        ID,
-        NAME,
-        { kind: "ref", key: "artTheme", label: "Art style", collection: ART_THEMES, none: "No art style", picture: "conceptArt", hint: "Its fighters and UI kit are drawn in the style of this concept art." },
+        ...ART_FIELDS,
+        { ...ID, advanced: true },
+        { ...NAME, advanced: true },
         { kind: "text", key: "tagline", label: "Tagline", long: true, advanced: true },
         { kind: "number", key: "baseCapacity", label: "Places", min: 1, max: MAX_PLACES, advanced: true },
         { ...ABILITIES, label: "Warband abilities", advanced: true },
         { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterTypeSchema(stats, fighters), folded: true },
         { kind: "list", key: "startingRoster", label: "Starting fighters", itemLabel: "starting fighter", item: STARTING_FIGHTER, folded: true },
-        { kind: "texts", key: "namePool", label: "Names for new hires" },
+        { kind: "texts", key: "namePool", label: "Names for new hires", folded: true },
       ],
-      blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, tagline: "", artTheme: null, baseCapacity: 1, abilities: [], recruits: [], startingRoster: [], namePool: [] }),
+      blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, tagline: "", ...BLANK_ART, baseCapacity: 1, abilities: [], recruits: [], startingRoster: [], namePool: [] }),
     },
   };
 }
@@ -122,16 +124,16 @@ const LOOKS_CHECK: ContentCheck = {
 /**
  * What Looting Hell lets the editor change: its warbands, equipment and abilities, checked by the
  * game's own theme check; the bodies and parts its fighters look like; the props and terrain types
- * its battlefields are generated from; and the generic pieces of its interface, which each art theme
- * draws in its own style. Its fighters are made the way the design given says; the panels given draw them.
+ * its battlefields are generated from; and the generic pieces of its interface, which each warband's
+ * art draws in its own style. Its fighters are made the way the design given says; the panels given draw them.
  */
 export function lootingHellContent(stats: readonly StatDefinition[], themeCheck: ContentCheck, fighters: FighterDesign, panels: readonly RecordPanel[] = []): EditorContent {
   return {
     title: "Looting Hell · content",
-    collections: [warbands(stats, fighters), EQUIPMENT, ABILITY_TEXTS, ART_THEMES_COLLECTION, BODIES, GARMENTS, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
+    collections: [warbands(stats, fighters), EQUIPMENT, ABILITY_TEXTS, BODIES, GARMENTS, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
     comparisons: [fighterTypesSideBySide(stats)],
     grids: [fighterGrid(fighters), UI_KIT_GRID_OF],
-    check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...TERRAINS_CHECK.problems(content), ...ART_THEMES_CHECK.problems(content)] },
+    check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...TERRAINS_CHECK.problems(content)] },
     panels,
   };
 }

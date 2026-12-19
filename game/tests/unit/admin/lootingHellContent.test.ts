@@ -102,14 +102,18 @@ describe("Looting Hell's content in the editor", () => {
     expect(fresh.problems()).toHaveLength(1);
   });
 
-  it("finds the problem when a warband points at an art theme there isn't, and none when it points at one there is or none", async () => {
+  it("gives a warband its art: concept art first and big, the rest folded under Advanced, and concept art drafted only from a prompt", async () => {
     const workspace = await workspaceOnRealFiles();
-    workspace.edit("warbands", "landsknechts", ["artTheme"], "no-such-theme");
-    expect(workspace.problems()).toHaveLength(1);
-    workspace.edit("warbands", "landsknechts", ["artTheme"], workspace.records("art-themes")[0]?.["id"] ?? null);
-    expect(workspace.problems()).toEqual([]);
-    workspace.edit("warbands", "landsknechts", ["artTheme"], null);
-    expect(workspace.problems()).toEqual([]);
+    const warbands = workspace.collection("warbands")!;
+    const [first] = warbands.schema.fields;
+    expect(first).toMatchObject({ key: "conceptArt", cover: true });
+    expect(warbands.schema.fields.filter((field) => !field.advanced && field.kind !== "list" && !(field.kind === "texts" && field.folded)).map((field) => field.key)).toEqual(["conceptArt"]);
+    expect(warbands.schema.fields.find((field) => field.kind === "colors")).toMatchObject({ fromPicture: { key: "conceptArt" } });
+    expect(warbands.drafts?.field).toBe("conceptArt");
+    expect(warbands.drafts?.draftFrom({ prompt: " " })).toHaveProperty("cannot");
+    expect(warbands.drafts?.draftFrom({ prompt: " a mob " })).toEqual({ from: { prompt: "a mob" } });
+    expect(warbands.schema.blank([], "Friars")).toMatchObject({ conceptArt: null, palette: [], styleWords: [] });
+    expect(workspace.content.collections.map((collection) => collection.id)).not.toContain("art-themes");
   });
 
   it("lets new equipment and abilities be added, but not warbands, which need a line in the theme", async () => {

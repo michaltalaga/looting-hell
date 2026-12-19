@@ -12,14 +12,15 @@ import type { ModelView, ModelViewMaker } from "../modelView.ts";
 import { MemoryOpenSections } from "../openSections.ts";
 import type { OpenSections } from "../openSections.ts";
 import type { Path } from "../paths.ts";
+import type { PictureColours } from "../pictureColours.ts";
 import { isShown } from "../schema.ts";
-import type { Collection, Comparison, PanelView, RecordPanel } from "../schema.ts";
+import type { Collection, ColorsField, Comparison, PanelView, RecordPanel } from "../schema.ts";
 import type { SourceFiles } from "../sourceFiles.ts";
 import type { Workspace } from "../workspace.ts";
 import { comparisonTable } from "./comparisonTable.ts";
 import { button, h } from "./dom.ts";
 import { draftsBox } from "./draftsBox.ts";
-import { adder, fieldsEditor } from "./fieldEditors.ts";
+import { adder, coverEditors, fieldsEditor, isCover } from "./fieldEditors.ts";
 import { foldable } from "./foldable.ts";
 import { GridBoard } from "./gridBoard.ts";
 import { jobsList } from "./jobsList.ts";
@@ -78,6 +79,8 @@ export interface EditorServices {
   readonly sections?: OpenSections;
   /** Makes the 3D view a record's page shows the models of its grids' cells in, such as its fighters. */
   readonly viewer?: ModelViewMaker;
+  /** Reads a picture's colours, for colours taken from a record's picture when another is put there. */
+  readonly colours?: PictureColours | null;
 }
 
 /**
@@ -92,6 +95,7 @@ export class EditorApp {
   private readonly jobs: Jobs | null;
   private readonly files: SourceFiles | null;
   private readonly drafts: Drafts | null;
+  private readonly colours: PictureColours | null;
   private readonly links: readonly PageLink[];
   private readonly bar = h("header", { className: "bar" });
   private readonly sidebar = h("nav", { className: "sidebar" });
@@ -134,6 +138,7 @@ export class EditorApp {
     this.jobs = services.jobs ?? null;
     this.files = services.files ?? null;
     this.drafts = services.drafts ?? null;
+    this.colours = services.colours ?? null;
     this.links = services.links ?? [];
     this.sections = services.sections ?? new MemoryOpenSections();
     this.viewer = services.viewer ?? null;
@@ -408,10 +413,28 @@ export class EditorApp {
       this.drafting.set(key, { busy: false, line: "In use." });
       this.workspace.edit(collectionId, recordId, [field], kept);
       this.drawMain();
+      await this.takeColours(collectionId, recordId, [field], kept);
     } catch (error) {
       this.drafting.set(key, { busy: false, line: `Not used: ${messageOf(error)}` });
       this.drawDrafts();
     }
+  }
+
+  /** Takes the colours of a picture just put in a record's file field into the colours fields that follow it, keeping the old ones where it can't be read. */
+  async takeColours(collectionId: string, recordId: string, path: Path, file: string): Promise<void> {
+    const fields = path.length === 1 ? (this.workspace.collection(collectionId)?.schema.fields ?? []) : [];
+    const following = fields.filter((field): field is ColorsField => field.kind === "colors" && field.fromPicture?.key === path[0]);
+    if (!this.colours || !this.files || following.length === 0) return;
+    for (const field of following) {
+      try {
+        const taken = await this.colours.coloursOf(this.files.url(file), field.fromPicture?.count ?? 0);
+        if (taken.length > 0) this.workspace.edit(collectionId, recordId, [field.key], [...taken]);
+      } catch (error) {
+        this.status = `The picture's colours couldn't be read: ${messageOf(error)}`;
+      }
+    }
+    this.drawChrome();
+    this.drawMain();
   }
 
   private drawBar(): void {
@@ -496,16 +519,37 @@ export class EditorApp {
     const record = this.workspace.record(collectionId, recordId);
     if (!collection || !record) return h("p", { className: "muted" }, "This record isn't there any more.");
     const title = h("h2", { className: "view-title" }, textOf(record[collection.schema.titleKey], recordId));
-    const target = { workspace: this.workspace, collectionId, recordId, redraw: () => this.drawMain(), files: this.files, sections: this.sections, itemPanels: (path: Path, item: JsonObject) => this.itemCells(collectionId, recordId, path, item) };
+    const target = {
+      workspace: this.workspace,
+      collectionId,
+      recordId,
+      redraw: () => this.drawMain(),
+      files: this.files,
+      sections: this.sections,
+      onFileSet: (path: Path, file: string) => void this.takeColours(collectionId, recordId, path, file),
+      itemPanels: (path: Path, item: JsonObject) => this.itemCells(collectionId, recordId, path, item),
+    };
     if (collection.made && this.made) this.madeBar = h("div", { className: "made", attrs: { "data-testid": "made" } });
     const draftField = collection.drafts ? collection.schema.fields.find((field) => field.key === collection.drafts?.field) : undefined;
     if (this.drafts && draftField && isShown(draftField, record)) this.draftsArea = h("section", { className: "drafts", attrs: { "data-testid": "drafts" } });
+    const draftsUnderCover = draftField !== undefined && isCover(draftField);
     const onRecords = this.gridsOnRecords(collectionId);
-    const overview = this.gridBoard?.overviewView(onRecords, recordId) ?? null;
     const fields = h("div", { className: "record-fields" }, ...fieldsEditor(collection.schema, target, [], (text) => (title.textContent = text)));
     const rows = onRecords.map((grid) => this.gridBoard?.rowView(grid, recordId, grid.rowsOnRecords?.label ?? grid.label) ?? null);
     const extras = this.extrasFor(collectionId, recordId);
-    const view = h("div", { className: "view", attrs: { "data-record": `${collectionId}/${recordId}` } }, title, this.madeBar, overview, fields, this.draftsArea, ...rows, ...extras.sections);
+    // The record's main picture comes first, then what is made from the record, then its fields.
+    const view = h(
+      "div",
+      { className: "view", attrs: { "data-record": `${collectionId}/${recordId}` } },
+      title,
+      this.madeBar,
+      ...coverEditors(collection.schema, target),
+      draftsUnderCover ? this.draftsArea : null,
+      ...rows,
+      ...extras.sections,
+      fields,
+      draftsUnderCover ? null : this.draftsArea,
+    );
     const caption = extras.viewer && this.gridBoard ? this.gridBoard.modelView(extras.viewer.grids, recordId, extras.viewer.view) : null;
     const aside = [...(extras.viewer ? [h("div", { className: "model-view" }, caption, extras.viewer.host)] : []), ...extras.aside];
     return aside.length > 0 ? h("div", { className: `with-panel${extras.viewer ? " wide" : ""}` }, view, h("aside", { className: "panel", attrs: { "data-testid": "panel" } }, ...aside)) : view;

@@ -20,7 +20,7 @@ The models that make a 3D model from a picture (TRELLIS.2, which already makes p
 |---|------|-----------|-------|------|-------|
 | 1 | Brief | concept art, fighter type | what this fighter looks like, in a few sentences, and which figure of the concept art it is | Claude Code in a session, or Michal by hand | new field |
 | 2 | Guide | the fighter type's body | the mannequin seen from the front and from behind, and where its joints are in those pictures | Blender, MPFB | `body.py`, `face_paint/guides.py` |
-| 3 | Model sheet | guide, brief, the figure cut from the concept art, art theme | four pictures of the fighter alone, standing as the mannequin stands | FLUX `image.edit` on tAIverns | job path there (`redrawStep.ts`), prompt new |
+| 3 | Model sheet | guide, brief, the figure cut from the concept art, the warband's style words | four pictures of the fighter alone, standing as the mannequin stands | FLUX `image.edit` on tAIverns | job path there (`redrawStep.ts`), prompt new |
 | 4 | Choose | the four pictures | the one used | pose check, then Michal | `face_paint/fit.py` as a start |
 | 5 | Model | the chosen picture | a raw 3D model with its colours | TRELLIS.2 `mesh.generate` on tAIverns | there, for parts (`aiSources.ts`) |
 | 6 | Clean | raw model, guide | the model in one solid piece, to size, on the ground, a near and a far copy within their triangle budgets, one texture | Blender script | extend `clean_model.py` |

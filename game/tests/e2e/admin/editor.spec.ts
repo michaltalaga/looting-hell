@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { ADMIN_SOURCES_ROOT, ADMIN_URL, madeFrom, resetContent, savedContent } from "./adminContent.ts";
+import { ADMIN_CONCEPT_ART, ADMIN_SOURCES_ROOT, ADMIN_URL, madeFrom, resetContent, savedContent } from "./adminContent.ts";
 
 interface SavedWarband {
   readonly recruits: readonly { readonly id: string; readonly cost: number; readonly stats: Readonly<Record<string, number>>; readonly equipment: readonly string[]; readonly look: Readonly<Record<string, unknown>> }[];
@@ -52,6 +52,15 @@ const bandStage = (page: Page) => page.locator(`${BAND_SECTION} .stage`);
 /** The big 3D view of one fighter beside a warband's fields, and the words over it. */
 const viewer = (page: Page) => page.getByTestId("panel").locator(".stage");
 const viewerCaption = (page: Page) => page.getByTestId("model-caption");
+/** A warband's concept art, big at the top of its page, and the colours taken from it. */
+const cover = (page: Page) => page.locator("[data-cover='conceptArt']");
+const colours = (page: Page) => cover(page).locator(".swatch").evaluateAll((swatches) => swatches.map((swatch) => swatch.getAttribute("title")));
+/** Pictures of concept art to upload, from the gallery's test pictures. */
+const CONCEPT_ART = join(ADMIN_CONCEPT_ART, "megs-mob.jpg");
+const OTHER_CONCEPT_ART = join(ADMIN_CONCEPT_ART, "dulle-griet.jpg");
+const uploadConceptArt = (page: Page, file: string) => page.getByLabel("Choose the concept art file").setInputFiles(file);
+/** A record's own Advanced section, not its items'. */
+const recordAdvanced = (page: Page) => page.locator(".view > .record-fields > [data-testid='advanced']");
 const warband = async (file: string) => (await savedContent(`warbands/${file}.json`)) as SavedWarband;
 const recruit = async (file: string, id: string) => (await warband(file)).recruits.find((type) => type.id === id);
 
@@ -116,7 +125,7 @@ test("a warband's page shows each fighter type with its stats, gear and abilitie
   await unfold(page, "Fighter types");
   await expect(page.locator(".item").first()).toBeVisible();
   await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
-  await expect(page).toHaveScreenshot("warband-page.png", withoutStage(page));
+  await expect(page).toHaveScreenshot("warband-page.png", { ...withoutStage(page), mask: [stage(page), cover(page).locator("img")] });
 });
 
 test("the game's own check stops a save that would break the game", async ({ page }) => {
@@ -309,46 +318,48 @@ test("a terrain type gets a new prop rule, checked before it is saved", async ({
   expect(((await savedContent("terrains/cave.json")) as { props: unknown[] }).props.at(-1)).toEqual({ prop: "barrel", count: { min: 5, max: 6 }, place: "rows" });
 });
 
-test("a new art style gets its prompt, palette and style words, is saved, and a warband points at it", async ({ page }) => {
-  await page.goto("/");
-  await page.getByLabel("Name of the new art style").fill("Woodcut");
-  await page.getByRole("button", { name: "Add the new art style" }).click();
-  await expect(page.getByRole("heading", { name: "Woodcut", level: 2 })).toBeVisible();
-  await page.getByLabel("Prompt", { exact: true }).fill("A rough black woodcut print");
-  await page.getByRole("button", { name: "Add to Palette" }).click();
-  await page.getByRole("button", { name: "Add to Palette" }).click();
-  await page.getByLabel("Palette 2", { exact: true }).fill("#aa2211");
-  await page.getByLabel("New entry in Style words").fill("thick gouged lines");
-  await page.getByLabel("New entry in Style words").press("Enter");
-  await page.mouse.move(0, 0);
-  await expect(page).toHaveScreenshot("art-theme-page.png", TEXT_PAGE);
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(unsaved(page)).toHaveText("All saved");
-  expect(await savedContent("art-themes/woodcut.json")).toMatchObject({ id: "woodcut", prompt: "A rough black woodcut print", palette: ["#808080", "#aa2211"], styleWords: ["thick gouged lines"] });
+test("a warband's concept art comes first: uploaded, or drawn from its prompt and one picked, its colours taken from it, and saved", async ({ page }) => {
   await page.goto("/#record/warbands/landsknechts");
-  await page.getByRole("combobox", { name: "Art style", exact: true }).selectOption({ label: "Woodcut" });
+  await expect(cover(page)).toContainText("No concept art yet");
+  await expect(page.getByRole("button", { name: "Make concept art" })).toBeDisabled();
+  await uploadConceptArt(page, CONCEPT_ART);
+  await expect(cover(page).locator("img")).toBeVisible();
+  await expect.poll(() => colours(page)).toHaveLength(8);
+  const uploaded = await colours(page);
+  await recordAdvanced(page).locator("summary").click();
+  await page.getByLabel("Prompt", { exact: true }).fill("A landsknecht company in slashed doublets, in a lineup");
+  await page.getByRole("button", { name: "Make concept art" }).click();
+  await expect(page.locator(".draft img")).toHaveCount(4, DRAWN);
+  await page.getByRole("button", { name: "Use draft 2" }).click();
+  await expect(cover(page).locator("img")).toHaveAttribute("src", /warbands\/landsknechts\//);
+  await expect.poll(() => colours(page)).not.toEqual(uploaded);
+  await page.getByRole("heading", { name: "Landsknecht company", level: 2 }).scrollIntoViewIfNeeded();
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("warband-concept-art.png", { ...withoutStage(page), mask: [stage(page), cover(page).locator("img"), page.locator(".draft img")] });
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
-  expect(await warband("landsknechts")).toMatchObject({ artTheme: "woodcut" });
+  const saved = (await savedContent("warbands/landsknechts.json")) as { conceptArt: string; palette: string[]; prompt: string };
+  expect(saved.conceptArt).toMatch(/^warbands\/landsknechts\//);
+  expect(saved.palette).toEqual(await colours(page));
+  expect(saved.prompt).toContain("landsknecht");
 });
 
-test("a warband's page shows its UI kit: Generate makes what is missing, and another art style only marks the pieces out of date", async ({ page }) => {
+test("a warband's page shows its UI kit: Generate makes what is missing, and new concept art only marks the pieces out of date", async ({ page }) => {
   await page.goto("/#record/warbands/landsknechts");
-  const overview = page.getByTestId("overview").getByRole("button", { name: /^UI kit/ });
-  await expect(overview.locator("[data-count='cannot']")).toBeVisible();
   const kit = page.locator("[data-grid-row='ui-kits/landsknechts']");
+  await expect(kit.locator("summary [data-count='cannot']")).toBeVisible();
   await expect(kit).not.toHaveAttribute("open");
-  await overview.click();
+  await kit.locator("summary").click();
   await expect(kit).toHaveAttribute("open");
-  await expect(kit).toContainText("Pick the warband's art style first");
+  await expect(kit).toContainText("Give the warband its concept art first");
   const pieces = await kit.locator("[data-cell]").count();
   expect(pieces).toBeGreaterThan(1);
   await expect(kit.locator("[data-state='cannot']")).toHaveCount(pieces);
-  await page.getByRole("combobox", { name: "Art style", exact: true }).selectOption({ label: "Ligne claire (trial)" });
+  await uploadConceptArt(page, CONCEPT_ART);
   await expect(kit.locator("[data-state='missing']")).toHaveCount(pieces);
   await kit.getByRole("button", { name: "Generate what UI kit is missing" }).click();
   await expect(kit.locator("[data-state='ready']")).toHaveCount(pieces, { timeout: DRAWN.timeout * pieces });
-  await expect(overview.locator("[data-count='ready']")).toHaveText(`${pieces} ready`);
+  await expect(kit.locator("summary [data-count='ready']")).toHaveText(`${pieces} ready`);
   await expect(kit.locator("[data-cell] img")).toHaveCount(pieces);
   await kit.getByRole("button", { name: "Open Button", exact: true }).click();
   await expect(kit.getByTestId("cell-details").locator("figcaption").first()).toHaveText("Result");
@@ -356,12 +367,7 @@ test("a warband's page shows its UI kit: Generate makes what is missing, and ano
   await page.mouse.move(0, 0);
   await page.locator("main.main").evaluate((main) => main.scrollTo({ top: 0, behavior: "instant" }));
   await expect(page).toHaveScreenshot("warband-ui-kit.png", { ...withoutStage(page), stylePath: UI_KIT_PAGE_LAYOUT, mask: [stage(page), page.locator("main.main img")] });
-  await page.getByLabel("Name of the new art style").fill("Woodcut");
-  await page.getByRole("button", { name: "Add the new art style" }).click();
-  await page.getByRole("button", { name: "Add to Palette" }).click();
-  await page.getByRole("button", { name: "Add to Palette" }).click();
-  await page.locator("[data-collection='warbands']").getByRole("button", { name: /^Landsknecht company/ }).click();
-  await page.getByRole("combobox", { name: "Art style", exact: true }).selectOption({ label: "Woodcut" });
+  await uploadConceptArt(page, OTHER_CONCEPT_ART);
   await expect(kit.locator("[data-state='outdated']")).toHaveCount(pieces);
   await expect(kit.locator("[data-cell] img")).toHaveCount(pieces);
 });
@@ -390,7 +396,7 @@ test("a garment's page shows what it is, with its sewing pattern's numbers folde
   await expect(page).toHaveScreenshot("garment-page.png", TEXT_PAGE);
 });
 
-test("the fighters' grid makes a fighter type of a warband from its art theme, showing each step, and can't yet for a warband with no theme", async ({ page }) => {
+test("the fighters' grid makes a fighter type of a warband from its art, showing each step, and can't yet for a warband with no concept art", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Fighters", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Fighters", level: 2 })).toBeVisible();
@@ -456,5 +462,5 @@ test("a warband's page shows a fighter type's made fighter big in 3D, another at
   await expect(page.locator(`${BAND_SECTION} .stage-labels span`).first()).toHaveText("Matriarch");
   await page.getByRole("heading", { name: "Mad Meg's mob", level: 2 }).scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
-  await expect(page).toHaveScreenshot("warband-fighter-in-3d.png", withoutStage(page));
+  await expect(page).toHaveScreenshot("warband-fighter-in-3d.png", { ...withoutStage(page), mask: [stage(page), cover(page).locator("img")] });
 });

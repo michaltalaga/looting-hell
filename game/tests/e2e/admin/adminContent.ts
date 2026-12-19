@@ -18,8 +18,8 @@ export const ADMIN_GRID_STEPS_ROOT = join(ADMIN_CONTENT_ROOT, "grid-steps");
 
 const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const PIPELINE_SOURCES = join(GAME, "..", "pipeline", "sources");
-/** The source folders whose files the content's records name, such as each art style's concept art, so pages that show them find them. */
-const NAMED_SOURCES = ["art-themes"];
+/** The source folders whose files the content's records name, such as each warband's concept art, so pages that show them find them. */
+const NAMED_SOURCES = ["warbands"];
 
 /** A few pictures of the concept art, with a catalogue of their own, which the test editor's gallery shows. */
 export const ADMIN_CONCEPT_ART = join(GAME, "tests", "e2e", "admin", "concept-art");

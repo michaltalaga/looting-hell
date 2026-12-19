@@ -2,11 +2,11 @@ import { idOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import type { ContentSnapshot, Field } from "../../editor/schema.ts";
 
-/** A fighter type as its warband has it, with the art theme the warband is drawn in. */
+/** A fighter type as its warband has it, with the art the warband is drawn in (`artOf`). */
 export interface FighterOfWarband {
   readonly warband: JsonObject;
   readonly fighter: JsonObject;
-  readonly theme: JsonObject;
+  readonly art: JsonObject;
 }
 
 /**

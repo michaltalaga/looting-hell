@@ -7,7 +7,7 @@ import type { OpenSections } from "../openSections.ts";
 import type { ContentSnapshot } from "../schema.ts";
 import { h } from "./dom.ts";
 import type { MakingNow } from "./madeFileBar.ts";
-import { countChips, itemCell, modelCaption, overviewEntry, rowBody, rowStrip } from "./gridRowSection.ts";
+import { countChips, itemCell, modelCaption, rowBody, rowStrip } from "./gridRowSection.ts";
 import { filteredBy, gridPage, gridSummary } from "./gridTable.ts";
 import type { CellShown, GridActions, GridFilter, GridShown } from "./gridTable.ts";
 
@@ -30,8 +30,8 @@ export interface GridHost {
 }
 
 /**
- * Where grids are drawn on the page: a grid's own page, a row's section on its record's page, the
- * overview of a record's rows, or one cell in an item of the record. Each is drawn again only when
+ * Where grids are drawn on the page: a grid's own page, a row's section on its record's page, or one
+ * cell in an item of the record. Each is drawn again only when
  * what it shows changes, so a click on it isn't lost.
  */
 interface GridArea {
@@ -132,17 +132,6 @@ export class GridBoard {
     this.watchArea(area, () => {
       const shown = this.shownOf(grid, row);
       return { words: JSON.stringify(shown), nodes: [h("summary", {}, h("span", { className: "list-title" }, label), ...countChips(shown.cells)), ...rowBody(label, shown, act)] };
-    });
-    return area;
-  }
-
-  /** A line for each grid whose rows are this collection's records: how this record's cells stand, opening its section. */
-  overviewView(grids: readonly FactoryGrid[], row: string): HTMLElement | null {
-    if (grids.length === 0) return null;
-    const area = h("div", { className: "record-overview", attrs: { "data-testid": "overview" } });
-    this.watchArea(area, () => {
-      const shown = grids.map((grid) => ({ grid, shown: this.shownOf(grid, row) }));
-      return { words: JSON.stringify(shown.map((entry) => entry.shown.cells)), nodes: shown.map(({ grid, shown: cells }) => overviewEntry(grid.rowsOnRecords?.label ?? grid.label, cells.cells, () => this.reveal(grid.id, row))) };
     });
     return area;
   }

@@ -1,5 +1,5 @@
 /*
- * The warband's art theme's UI kit, worn on top of the game's own look: a rule applies only while
+ * The warband's UI kit, worn on top of the game's own look: a rule applies only while
  * the kit has its piece (`kit-<piece>` on the root), and reads the piece's pictures, where to cut
  * them, its edge width and its ink from the variables the dresser sets (uiKit.ts).
  */

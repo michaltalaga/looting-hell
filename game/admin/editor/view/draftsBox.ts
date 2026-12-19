@@ -16,7 +16,7 @@ export interface DraftsShown {
 export function draftsBox(of: DraftsOf, shown: DraftsShown, onMake: () => void, onKeep: (draft: string) => void): HTMLElement[] {
   const make = button(`Make ${of.label}`, onMake, { className: "primary" });
   make.disabled = shown.cannot !== null || shown.making?.busy === true;
-  const line = shown.cannot ?? shown.making?.line ?? (shown.drafts.length === 0 ? `No ${of.label} yet.` : `Pick one to use.`);
+  const line = shown.cannot ?? shown.making?.line ?? (shown.drafts.length === 0 ? "No drafts yet." : "Pick one to use.");
   const drafts = shown.drafts.slice(0, DRAFTS_SHOWN).map((draft, index) =>
     h(
       "figure",

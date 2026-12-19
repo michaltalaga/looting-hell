@@ -34,7 +34,7 @@ export interface CellPlaces {
 export const sharedFromCell = (name: string) => `../../${name}`;
 
 /**
- * Makes one grid's cells with tools, such as a fighter from a warband's art theme. A cell's files go in
+ * Makes one grid's cells with tools, such as a fighter from a warband's concept art. A cell's files go in
  * `<folder>/<row>/<column>/`, and each row's folder remembers in `made.json` what each of its cells was
  * made from.
  */

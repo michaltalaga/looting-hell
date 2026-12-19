@@ -143,7 +143,7 @@ test("the keyboard can drive the camp", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Hire a rioter · 30 gold" })).toBeFocused();
 });
 
-test("the camp wears the UI kit of the warband's art theme", async ({ page }) => {
+test("the camp wears its warband's UI kit", async ({ page }) => {
   const app = page.locator("#app");
   for (const piece of ["window", "tooltip", "button", "token"]) await expect(app).toHaveClass(new RegExp(`\\bkit-${piece}\\b`));
   /** The file a CSS picture value names, without its folder. */

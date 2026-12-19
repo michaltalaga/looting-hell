@@ -15,6 +15,8 @@ export interface EditTarget {
   readonly files?: SourceFiles | null;
   /** Which folding sections (lists, Advanced) are open, so they stay as they were left when the view is drawn again. */
   readonly sections?: OpenSections;
+  /** Called when a file was put in a file field, so what is taken from it follows, such as the colours of a picture. */
+  readonly onFileSet?: (path: Path, file: string) => void;
   /** What else an item of a list shows besides its fields, such as the state of what a factory made for it. */
   readonly itemPanels?: (path: Path, item: JsonObject) => readonly HTMLElement[];
 }

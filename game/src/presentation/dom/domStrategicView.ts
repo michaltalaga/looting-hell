@@ -16,7 +16,7 @@ import "./uiKit.css";
 /** No UI kits: every screen keeps the game's own look. */
 const NO_KITS: UiKits = { kitFor: () => Promise.resolve(new Map()) };
 
-/** Draws the game between fights into a DOM element, in the UI kit of the warband's art theme, and reports clicks as intents. */
+/** Draws the game between fights into a DOM element, in the warband's UI kit, and reports clicks as intents. */
 export class DomStrategicView implements StrategicView {
   private readonly listeners = new Set<(intent: Intent) => void>();
 

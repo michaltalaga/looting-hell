@@ -32,7 +32,7 @@ function kindEditor(field: Field, target: EditTarget, path: Path, onTitle?: Titl
     case "refs":
       return labelled(field.label, refsEditor(field, target, path), "chips-field");
     case "texts":
-      return labelled(field.label, textsEditor(field, target, path), "chips-field");
+      return field.folded ? foldedTexts(field, target, path) : labelled(field.label, textsEditor(field, target, path), "chips-field");
     case "colors":
       return labelled(field.label, colorsEditor(field, target, path), "chips-field");
     case "file":
@@ -42,7 +42,7 @@ function kindEditor(field: Field, target: EditTarget, path: Path, onTitle?: Titl
     case "list":
       return listEditor(field, target, path);
     case "ref":
-      return field.picture ? refWithPicture(field, field.picture, target, path) : labelled(field.label, refSelect(field, target, path));
+      return labelled(field.label, refSelect(field, target, path));
     default:
       return labelled(field.label, valueInput(field, target, path));
   }
@@ -74,12 +74,52 @@ export function valueInput(field: TextField | NumberField | BooleanField | Choic
  * fields stay together.
  */
 export function fieldsEditor(schema: RecordSchema, target: EditTarget, path: Path, onTitle?: TitleChanged): HTMLElement[] {
-  const editors = (fields: readonly Field[]) => shownEditors(fields.filter((field) => !field.hidden), target, path, schema.titleKey, onTitle, schema.fields);
-  const folds = (field: Field) => field.kind === "list" && field.folded === true;
+  const editors = (fields: readonly Field[]) => shownEditors(fields.filter((field) => !field.hidden && !isCover(field)), target, path, schema.titleKey, onTitle, schema.fields);
+  const folds = (field: Field) => (field.kind === "list" || field.kind === "texts") && field.folded === true;
   const plain = editors(schema.fields.filter((field) => !field.advanced && !folds(field)));
   const advanced = editors(schema.fields.filter((field) => field.advanced && !folds(field)));
   const folded = editors(schema.fields.filter(folds));
   return [...plain, ...(advanced.length > 0 ? [advancedSection(advanced, target, path)] : []), ...folded];
+}
+
+/** Whether a field is its record's main picture, drawn at the top of its page by `coverEditors` rather than among its fields. */
+export function isCover(field: Field): field is FileField {
+  return field.kind === "file" && field.cover === true;
+}
+
+/**
+ * A record's main pictures, such as a warband's concept art: each big, with the colours taken from it
+ * under it and a button that puts another picture there.
+ */
+export function coverEditors(schema: RecordSchema, target: EditTarget): HTMLElement[] {
+  return schema.fields.filter(isCover).map((field) => {
+    const colours = schema.fields.find((candidate): candidate is ColorsField => candidate.kind === "colors" && candidate.fromPicture?.key === field.key);
+    return coverEditor(field, colours, target);
+  });
+}
+
+function coverEditor(field: FileField, colours: ColorsField | undefined, target: EditTarget): HTMLElement {
+  const value = valueAt(target, [field.key]);
+  const current = typeof value === "string" && value ? value : null;
+  const files = target.files ?? null;
+  const picture = current && files
+    ? h("a", { className: "cover-picture", attrs: { href: files.url(current), target: "_blank", title: "Opens it full size" } }, h("img", { attrs: { src: files.url(current), alt: field.label } }))
+    : h("div", { className: "cover-picture none" }, `No ${field.label.toLowerCase()} yet`);
+  const swatches = colours ? asArray(valueAt(target, [colours.key])).map((colour) => h("span", { className: "swatch", attrs: { style: `background:${textOf(colour)}`, title: textOf(colour) } })) : [];
+  const status = h("span", { className: "file-status", attrs: { role: "status" } });
+  return h(
+    "section",
+    { className: "cover", attrs: { "data-cover": field.key } },
+    picture,
+    h(
+      "div",
+      { className: "cover-bar" },
+      swatches.length > 0 && h("span", { className: "swatches", attrs: { "data-testid": `colours-${colours?.key ?? ""}` } }, ...swatches),
+      swatches.length > 0 && h("span", { className: "hint" }, "Colours taken from the picture"),
+      status,
+      h("label", { className: "button-like" }, "Upload a picture", filePicker(field, target, [field.key], status)),
+    ),
+  );
 }
 
 function advancedSection(editors: readonly HTMLElement[], target: EditTarget, path: Path): HTMLElement {
@@ -236,20 +276,6 @@ function select(choices: readonly Option[], current: string, onPick: (id: string
   return element;
 }
 
-/** A reference with the picture of the record it names beside it, such as an art style's concept art, which follows the choice. */
-function refWithPicture(field: RefField, pictureKey: string, target: EditTarget, path: Path): HTMLElement {
-  const choice = refSelect(field, target, path);
-  const picture = h("img", { className: "ref-picture", attrs: { alt: "" }, on: { error: () => (picture.hidden = true) } });
-  const show = () => {
-    const file = textOf(target.workspace.record(field.collection, textOf(valueAt(target, path)))?.[pictureKey]);
-    picture.hidden = !file || !target.files;
-    if (file && target.files) picture.src = target.files.url(file);
-  };
-  show();
-  choice.addEventListener("change", show);
-  return h("div", { className: "ref-picture-field" }, labelled(field.label, choice), picture);
-}
-
 function refSelect(field: RefField, target: EditTarget, path: Path): HTMLSelectElement {
   const store = (id: string) => setValue(target, path, id === "" && field.none !== undefined ? null : id);
   return select(refChoices(field, target), textOf(valueAt(target, path)), store, field.none ?? "Choose…");
@@ -288,6 +314,12 @@ function refsEditor(field: RefsField, target: EditTarget, path: Path): HTMLEleme
   return h("div", { className: "chips" }, ...chips, unused.length > 0 && adder);
 }
 
+/** Words folded under their title and how many there are, such as names for new hires. */
+function foldedTexts(field: TextsField, target: EditTarget, path: Path): HTMLElement {
+  const summary = [h("span", { className: "list-title" }, field.label), h("span", { className: "list-count" }, String(asArray(valueAt(target, path)).length))];
+  return foldable(sectionKey(target, path, "texts"), sectionsOf(target), false, "list", summary, textsEditor(field, target, path));
+}
+
 function textsEditor(field: TextsField, target: EditTarget, path: Path): HTMLElement {
   const entries = asArray(valueAt(target, path)).map(String);
   const update = (next: readonly string[]) => {
@@ -320,20 +352,7 @@ function fileEditor(field: FileField, target: EditTarget, path: Path): HTMLEleme
   const current = typeof value === "string" && value ? value : null;
   const files = target.files ?? null;
   const status = h("span", { className: "file-status", attrs: { role: "status" } });
-  const picker = h("input", { attrs: { type: "file", accept: field.accept.join(","), "aria-label": `Choose the ${field.label.toLowerCase()} file` } });
-  picker.disabled = !files;
-  picker.addEventListener("change", () => {
-    const file = picker.files?.[0];
-    if (!file || !files) return;
-    status.textContent = "Adding…";
-    files.add(target.collectionId, target.recordId, file, file.name).then(
-      (kept) => {
-        setValue(target, path, kept);
-        target.redraw();
-      },
-      (error: unknown) => (status.textContent = `Not added: ${error instanceof Error ? error.message : String(error)}`),
-    );
-  });
+  const picker = filePicker(field, target, path, status);
   const clear = button("Remove", () => {
     setValue(target, path, null);
     target.redraw();
@@ -347,6 +366,27 @@ function fileEditor(field: FileField, target: EditTarget, path: Path): HTMLEleme
     current && clear,
     status,
   );
+}
+
+/** Picks a file from the computer, which is kept with the sources at once and goes into the field. */
+function filePicker(field: FileField, target: EditTarget, path: Path, status: HTMLElement): HTMLInputElement {
+  const files = target.files ?? null;
+  const picker = h("input", { attrs: { type: "file", accept: field.accept.join(","), "aria-label": `Choose the ${field.label.toLowerCase()} file` } });
+  picker.disabled = !files;
+  picker.addEventListener("change", () => {
+    const file = picker.files?.[0];
+    if (!file || !files) return;
+    status.textContent = "Adding…";
+    files.add(target.collectionId, target.recordId, file, file.name).then(
+      (kept) => {
+        setValue(target, path, kept);
+        target.onFileSet?.(path, kept);
+        target.redraw();
+      },
+      (error: unknown) => (status.textContent = `Not added: ${error instanceof Error ? error.message : String(error)}`),
+    );
+  });
+  return picker;
 }
 
 function chip(label: string, onRemove: () => void): HTMLElement {

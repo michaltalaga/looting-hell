@@ -17,16 +17,17 @@ import { clothColour, clothPrompt } from "../../../../admin/lootingHell/fighters
 
 const FIGHTER_GRID_OF = fighterGrid(SEWN_FIGHTERS);
 
-const THEME = { id: "ink", name: "Ink", conceptArt: "art-themes/ink/concept.jpg", prompt: "a mob", seed: 7, palette: ["#c4180f", "#f3ce63", "#1b0809"], styleWords: ["bold ink"] };
+const ART = { conceptArt: "warbands/mob/concept.jpg", prompt: "a mob", seed: 7, palette: ["#c4180f", "#f3ce63", "#1b0809"], styleWords: ["bold ink"] };
 const STOUT = { id: "stout-woman", name: "Stout woman", gender: 0, weight: 85 };
 const KIRTLE = { id: "kirtle", name: "Kirtle", description: "A long woollen dress.", pattern: GARMENTS.schema.blank([], "Kirtle")["pattern"] as Record<string, number> };
 const MATRIARCH = { id: "leader", name: "Matriarch", look: { body: "stout-woman", garment: "kirtle", clothes: { skirt: "#8a3a2a" } } };
 const NAKED = { id: "naked", name: "Naked", look: { body: "stout-woman" } };
 const TORN = { id: "torn", name: "Torn", look: { body: "stout-woman", garment: "rag" } };
-const MOB = { id: "mob", name: "The mob", tagline: "Women who loot.", artTheme: "ink", recruits: [MATRIARCH, { id: "hag", name: "Hag", look: { body: "nobody", garment: "kirtle" } }, NAKED, TORN] };
-const COMPANY = { id: "company", name: "The company", artTheme: null, recruits: [{ id: "captain", name: "Captain", look: { body: "stout-woman", garment: "kirtle" } }, { id: "leader", name: "Leader", look: { body: "stout-woman", garment: "kirtle" } }] };
+const MOB = { id: "mob", name: "The mob", tagline: "Women who loot.", ...ART, recruits: [MATRIARCH, { id: "hag", name: "Hag", look: { body: "nobody", garment: "kirtle" } }, NAKED, TORN] };
+const COMPANY = { id: "company", name: "The company", recruits: [{ id: "captain", name: "Captain", look: { body: "stout-woman", garment: "kirtle" } }, { id: "leader", name: "Leader", look: { body: "stout-woman", garment: "kirtle" } }] };
 const RAG = { id: "rag", name: "Rag", pattern: { ...KIRTLE.pattern, flare: 99 } };
-const content = (warbands: readonly object[] = [MOB, COMPANY], themes: readonly object[] = [THEME], garments: readonly object[] = [KIRTLE, RAG]) => new Map([["warbands", warbands], ["art-themes", themes], ["bodies", [STOUT]], ["garments", garments]]) as never;
+/** The content, with the mob's art changed as given. */
+const content = (warbands: readonly object[] = [MOB, COMPANY], art: object = {}, garments: readonly object[] = [KIRTLE, RAG]) => new Map([["warbands", warbands.map((warband) => (warband === MOB ? { ...MOB, ...art } : warband))], ["bodies", [STOUT]], ["garments", garments]]) as never;
 
 describe("the fighters' grid", () => {
   it("has a row per warband and a column per fighter type, one column for a type two warbands share", () => {
@@ -39,7 +40,7 @@ describe("the fighters' grid", () => {
   });
 
   it.each([
-    ["a warband with no art theme", "company", "captain"],
+    ["a warband with no art", "company", "captain"],
     ["a fighter type with no body", "mob", "hag"],
     ["a fighter type with no garment", "mob", "naked"],
     ["a fighter type whose garment can't be cut", "mob", "torn"],
@@ -48,15 +49,15 @@ describe("the fighters' grid", () => {
     expect(FIGHTER_GRID_OF.cellFrom(content(), row, column)).toHaveProperty("cannot");
   });
 
-  it("makes a fighter from its theme, warband, type, body and garment, so a change to any of them outdates it", () => {
+  it("makes a fighter from its warband's art, warband, type, body and garment, so a change to any of them outdates it", () => {
     const wanted = FIGHTER_GRID_OF.cellFrom(content(), "mob", "leader");
-    expect(wanted).toMatchObject({ from: { recipe: SEWN_RECIPE, theme: { palette: THEME.palette, seed: 7 }, fighter: { name: "Matriarch" }, body: { name: "Stout woman" }, garment: { name: "Kirtle", pattern: KIRTLE.pattern } } });
-    const repainted = FIGHTER_GRID_OF.cellFrom(content(undefined, [{ ...THEME, palette: ["#000000"] }]), "mob", "leader");
+    expect(wanted).toMatchObject({ from: { recipe: SEWN_RECIPE, theme: { palette: ART.palette, seed: 7 }, fighter: { name: "Matriarch" }, body: { name: "Stout woman" }, garment: { name: "Kirtle", pattern: KIRTLE.pattern } } });
+    const repainted = FIGHTER_GRID_OF.cellFrom(content(undefined, { palette: ["#000000"] }), "mob", "leader");
     expect(repainted).not.toEqual(wanted);
     const recut = FIGHTER_GRID_OF.cellFrom(content(undefined, undefined, [{ ...KIRTLE, pattern: { ...KIRTLE.pattern, flare: 1.2 } }]), "mob", "leader");
     expect(recut).not.toEqual(wanted);
-    const renamedTheme = FIGHTER_GRID_OF.cellFrom(content(undefined, [{ ...THEME, name: "Other ink" }]), "mob", "leader");
-    expect(renamedTheme).toEqual(wanted);
+    const reprompted = FIGHTER_GRID_OF.cellFrom(content(undefined, { prompt: "another mob" }), "mob", "leader");
+    expect(reprompted).toEqual(wanted);
   });
 });
 

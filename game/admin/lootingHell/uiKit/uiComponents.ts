@@ -32,7 +32,7 @@ export const PIECE_STATES: readonly (Option & { readonly id: PieceState })[] = [
   { id: "disabled", label: "Can't be used" },
 ];
 
-/** One generic piece of the game's interface, such as a window frame, that every art theme draws in its own style. */
+/** One generic piece of the game's interface, such as a window frame, that every warband's art draws in its own style. */
 export interface UiComponent {
   readonly id: string;
   /** What it is, as the AI is told, such as "a window frame around a panel of text". */

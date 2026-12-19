@@ -2,7 +2,7 @@
   "button": {
     "recipe": 1,
     "theme": {
-      "conceptArt": "art-themes/ligne-claire/mad-megs-mob-lineup-058a822e.jpg",
+      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [
         "Franco-Belgian ligne claire comic",
         "clean even black outlines",
@@ -40,7 +40,7 @@
   "token": {
     "recipe": 1,
     "theme": {
-      "conceptArt": "art-themes/ligne-claire/mad-megs-mob-lineup-058a822e.jpg",
+      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [
         "Franco-Belgian ligne claire comic",
         "clean even black outlines",
@@ -78,7 +78,7 @@
   "tooltip": {
     "recipe": 1,
     "theme": {
-      "conceptArt": "art-themes/ligne-claire/mad-megs-mob-lineup-058a822e.jpg",
+      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [
         "Franco-Belgian ligne claire comic",
         "clean even black outlines",
@@ -116,7 +116,7 @@
   "window": {
     "recipe": 1,
     "theme": {
-      "conceptArt": "art-themes/ligne-claire/mad-megs-mob-lineup-058a822e.jpg",
+      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [
         "Franco-Belgian ligne claire comic",
         "clean even black outlines",

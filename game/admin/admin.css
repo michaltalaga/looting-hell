@@ -1083,29 +1083,89 @@ table.grid th .grid-head {
   color: var(--muted);
 }
 
-/* A reference with the picture of what it names beside it, such as an art style's concept art */
-.ref-picture-field {
+/* A record's main picture, such as a warband's concept art: big, first on its page, with the colours taken from it */
+.cover {
   display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  grid-column: 1 / -1;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 1100px;
 }
 
-.ref-picture-field > .field {
-  flex: 0 1 260px;
+.cover-picture {
+  display: block;
+  cursor: zoom-in;
 }
 
-.ref-picture {
-  height: 96px;
-  max-width: 160px;
-  object-fit: cover;
+.cover-picture img {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  background: var(--panel);
   border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.cover-picture.none {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 160px;
+  cursor: default;
+  color: var(--muted);
+  background: var(--panel);
+  border: 1px dashed var(--line-strong);
+  border-radius: 6px;
+}
+
+.cover-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.cover-bar > .button-like {
+  margin-left: auto;
+}
+
+.cover-bar > .file-status {
+  flex-basis: auto;
+}
+
+.swatches {
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
   border-radius: 4px;
 }
 
-.ref-picture-field > .hint {
-  align-self: center;
-  max-width: 260px;
+.swatch {
+  width: 22px;
+  height: 18px;
+}
+
+/* A file picker that looks like a button */
+.button-like {
+  cursor: pointer;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  padding: 3px 9px;
+  font-size: 13px;
+}
+
+.button-like:hover {
+  border-color: var(--gold);
+}
+
+.button-like > input[type="file"] {
+  display: none;
+}
+
+/* A record's fields after its main picture or what is made from it */
+.view > :not(.view-title, .made) + .record-fields {
+  margin-top: 16px;
 }
 
 /* Settings that tools or an LLM look after, folded away */
@@ -1228,29 +1288,6 @@ button.link.grid-row-title {
 
 .grid-row-head > * {
   white-space: nowrap;
-}
-
-/* A record's overview: how each grid's cells for it stand, each opening its section */
-.record-overview {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: -4px 0 16px;
-  max-width: 1100px;
-}
-
-.overview-entry {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 12px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-}
-
-.overview-label {
-  font-weight: 600;
 }
 
 /* One item's cell, such as a fighter type's look, under the item's title */

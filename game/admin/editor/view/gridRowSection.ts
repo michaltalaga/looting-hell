@@ -30,11 +30,6 @@ export function rowStrip(row: GridItem, shown: GridShown, act: GridActions, open
   );
 }
 
-/** A line of a record's overview: what the row is, how its cells stand, and a click that opens them. */
-export function overviewEntry(label: string, cells: readonly CellShown[], open: () => void): HTMLElement {
-  return h("button", { className: "overview-entry", attrs: { type: "button", "data-overview": label }, on: { click: open } }, h("span", { className: "overview-label" }, label), ...countChips(cells));
-}
-
 /** What clicking a cell's picture does, and the words that say so. */
 export interface CellOpening {
   readonly title: string;

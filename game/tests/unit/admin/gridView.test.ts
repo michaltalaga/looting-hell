@@ -377,16 +377,15 @@ const OUTFITS: FactoryGrid = {
 const outfits: Place = { kind: "grid", id: "outfits" };
 const itemCell = (at: string) => root.querySelector<HTMLElement>(`[data-item-cell="${at}"]`);
 
-describe("a record's overview, its items' cells, and a grid of records' page", () => {
-  it("sums each grid's cells for the record at the top, and opens a grid's section from there", async () => {
+describe("a record's rows, its items' cells, and a grid of records' page", () => {
+  it("come before the record's fields, each folded under how its cells stand", async () => {
     cells.made.set("outfits/loud/ann", { member: "Ann" });
     await open(loud, true, OUTFITS);
-    const entry = root.querySelector<HTMLButtonElement>("[data-overview='Outfits']");
-    expect(entry?.querySelector("[data-count='ready']")?.textContent).toContain("1");
-    expect(entry?.querySelector("[data-count='missing']")?.textContent).toContain("1");
+    const parts = [...(root.querySelector(".view")?.children ?? [])];
+    expect(parts.indexOf(section()!)).toBeLessThan(parts.indexOf(root.querySelector(".view > .record-fields")!));
+    expect(section()?.querySelector("summary [data-count='ready']")?.textContent).toContain("1");
+    expect(section()?.querySelector("summary [data-count='missing']")?.textContent).toContain("1");
     expect(section()?.hasAttribute("open")).toBe(false);
-    entry?.click();
-    expect(section()?.hasAttribute("open")).toBe(true);
   });
 
   it("show each item's own cell in it, made from there", async () => {
@@ -398,7 +397,7 @@ describe("a record's overview, its items' cells, and a grid of records' page", (
     await settle();
     expect(cells.order).toEqual(["loud/ann"]);
     expect(itemCell("loud/ann")?.getAttribute("data-state")).toBe("ready");
-    expect(root.querySelector("[data-overview='Outfits'] [data-count='ready']")?.textContent).toContain("1");
+    expect(section()?.querySelector("summary [data-count='ready']")?.textContent).toContain("1");
     buttonNamed("Open Outfit of Ann").click();
     await settle();
     expect(section()?.hasAttribute("open")).toBe(true);

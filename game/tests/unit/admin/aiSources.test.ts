@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { AiJobs, AiRequest, AiResult } from "../../../admin/ai/aiJobs.ts";
-import { framedPrompt, pictureDrafter } from "../../../admin/lootingHell/sources/aiSources.ts";
+import { conceptArtDrafter, framedPrompt, pictureDrafter } from "../../../admin/lootingHell/sources/aiSources.ts";
 import { PICTURE_DRAFTS } from "../../../admin/lootingHell/sources/modelSource.ts";
 
 /** An AI that paints a picture for each todo but the ones it is told fail. */
@@ -57,6 +57,17 @@ describe("pictures drafted from a prompt", () => {
     const drafts = await pictureDrafter("props", ai, counting()).make({ prompt: "a barrel" }, folder, (line) => said.push(line));
     expect(drafts).toHaveLength(ai.asked[0]!.todos.length - 2);
     expect(said).toHaveLength(2);
+  });
+
+  it("are wide concept art for a warband, drawn from its prompt as written, in bright colours, noting how each was drawn", async () => {
+    const ai = new PaintingAi();
+    const folder = await mkdtemp(join(tmpdir(), "pictures-"));
+    const drafts = await conceptArtDrafter("warbands", ai, counting()).make({ prompt: "a mob of women" }, folder, () => {});
+    const [request] = ai.asked;
+    const inputs = request?.todos.map((todo) => todo.input as { prompt: string; negativePrompt: string; width: number; height: number; seed: number });
+    expect(inputs?.every((input) => input.prompt === "a mob of women" && input.width > input.height && /dull/.test(input.negativePrompt))).toBe(true);
+    expect(new Set(inputs?.map((input) => input.seed)).size).toBe(inputs?.length);
+    expect(drafts[0]?.notes).toMatchObject({ prompt: "a mob of women", seed: inputs?.[0]?.seed, width: inputs?.[0]?.width });
   });
 
   it("can't be drafted without a prompt", async () => {

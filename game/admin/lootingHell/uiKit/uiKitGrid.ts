@@ -2,7 +2,7 @@ import type { FactoryGrid, GridItem } from "../../editor/grids.ts";
 import { asArray, idOf, textOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import type { ContentSnapshot } from "../../editor/schema.ts";
-import { ART_THEMES } from "../art/artThemes.ts";
+import { artOf } from "../art/warbandArt.ts";
 import { UI_COMPONENTS_ID, uiComponentOf } from "./uiComponents.ts";
 
 /** The grid of UI kits: one row per warband, one column per UI component. */
@@ -17,10 +17,10 @@ const WARBANDS = "warbands";
 export const UI_KIT_RECIPE = 1;
 
 /**
- * Each warband's UI kit: every generic UI component drawn in the style and colours of the warband's art
- * theme, shown on the warband's page. A piece is made from the theme's concept art, style words, palette
- * and seed, and the component's record, so changing any of them, the warband's theme, or the recipe
- * shows the piece as out of date; it is used as it is until it is made again.
+ * Each warband's UI kit: every generic UI component drawn in the style and colours of the warband's art,
+ * shown on the warband's page. A piece is made from the warband's concept art, style words, palette and
+ * seed, and the component's record, so changing any of them or the recipe shows the piece as out of
+ * date; it is used as it is until it is made again.
  */
 export const UI_KIT_GRID_OF: FactoryGrid = {
   id: UI_KIT_GRID,
@@ -34,19 +34,14 @@ export const UI_KIT_GRID_OF: FactoryGrid = {
     const warband = recordOf(content, WARBANDS, rowId);
     const component = recordOf(content, UI_COMPONENTS_ID, columnId);
     if (!warband || !component) return { cannot: "No such warband or component" };
-    const themeId = warband["artTheme"];
-    if (typeof themeId !== "string") return { cannot: "Pick the warband's art style first: its kit is drawn in it." };
-    const theme = recordOf(content, ART_THEMES, themeId);
-    if (!theme) return { cannot: "The warband's art style isn't there." };
-    const palette = asArray(theme["palette"]);
-    if (palette.length < 2) return { cannot: "Give the warband's art style a palette of two colours or more first." };
+    const style = artOf(warband);
+    if (asArray(style["palette"]).length < 2) return { cannot: "Give the warband its concept art first: its kit is drawn in its style and colours." };
     try {
       uiComponentOf(component);
     } catch (error) {
       return { cannot: error instanceof Error ? error.message : String(error) };
     }
     const { name: _name, ...made } = component;
-    const style = { conceptArt: theme["conceptArt"] ?? null, styleWords: theme["styleWords"] ?? [], palette, seed: theme["seed"] ?? 0 };
     return { from: { recipe: UI_KIT_RECIPE, theme: style, component: made } };
   },
 };

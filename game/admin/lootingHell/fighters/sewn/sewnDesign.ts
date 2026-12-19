@@ -11,14 +11,14 @@ export const SEWN_RECIPE = "sewn/2";
 
 /**
  * Fighters as an MPFB body in a garment sewn from its pattern and draped on it by cloth simulation, its
- * cloth drawn by AI in the art theme's style. Made from the theme, the warband's words about itself, the
+ * cloth drawn by AI in the warband's art style. Made from that art, the warband's words about itself, the
  * fighter type's name and look, its body and its garment.
  */
 export const SEWN_FIGHTERS: FighterDesign = {
   recipe: SEWN_RECIPE,
   fighterFields: [],
   blank: {},
-  fighterFrom({ warband, fighter, theme }, content) {
+  fighterFrom({ warband, fighter, art }, content) {
     const look = isJsonObject(fighter["look"]) ? fighter["look"] : {};
     const body = recordOf(content, "bodies", textOf(look["body"]));
     if (!body) return { cannot: "Give the fighter type a body first" };
@@ -32,7 +32,7 @@ export const SEWN_FIGHTERS: FighterDesign = {
     }
     return {
       from: {
-        theme: { styleWords: theme["styleWords"] ?? [], palette: theme["palette"] ?? [], seed: theme["seed"] ?? 0 },
+        theme: { styleWords: art["styleWords"] ?? [], palette: art["palette"] ?? [], seed: art["seed"] ?? 0 },
         warband: { name: warband["name"] ?? null, tagline: warband["tagline"] ?? null },
         fighter: { name: fighter["name"] ?? null, look },
         body: { name: body["name"] ?? null, spec: bodySpec(body) },

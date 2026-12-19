@@ -67,8 +67,6 @@ export interface RefField extends FieldBase {
   readonly none?: string;
   /** Values offered besides the records, first, such as "No head". */
   readonly extra?: readonly Option[];
-  /** The key of a picture file field of the record it names, shown beside the choice, such as an art style's concept art. */
-  readonly picture?: string;
 }
 
 /** Ids of records in another collection, stored as plain ids, or as objects that carry the id under `objectKey`. */
@@ -94,16 +92,25 @@ export interface FileField extends FieldBase {
   readonly accept: readonly string[];
   /** Shown as a picture. */
   readonly picture?: boolean;
+  /**
+   * The record's main picture, such as a warband's concept art: shown big at the top of its page, before
+   * everything else, with a button that puts another there and the colours taken from it.
+   */
+  readonly cover?: boolean;
 }
 
 /** A list of words, such as names. */
 export interface TextsField extends FieldBase {
   readonly kind: "texts";
+  /** Shown folded under its title until opened, for a long list that isn't the first thing a page is for. */
+  readonly folded?: boolean;
 }
 
 /** A list of colours, each as `#rrggbb`, such as a palette. */
 export interface ColorsField extends FieldBase {
   readonly kind: "colors";
+  /** Taken from the picture in the record's file field of this key whenever another picture is put there, as this many colours, the commonest first. They can still be changed by hand. */
+  readonly fromPicture?: { readonly key: string; readonly count: number };
 }
 
 /** An object whose fields are always there, such as a fighter's stats. */

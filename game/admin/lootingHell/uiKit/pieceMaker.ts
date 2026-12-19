@@ -19,7 +19,7 @@ export interface PieceFolders {
 }
 
 /**
- * Makes one piece of an art theme's UI kit from what the page sent (the theme's style and the
+ * Makes one piece of a warband's UI kit from what the page sent (the theme's style and the
  * component, as `{ theme, component }`): runs the steps in order, keeps each step's pictures in the
  * steps folder, and writes the piece's looks and its note for the game.
  */
@@ -35,7 +35,7 @@ export async function makePiece(from: Json, folders: PieceFolders, steps: readon
 }
 
 function startingWork(from: Json, conceptArtFile: (path: string) => string | null): PieceWork {
-  if (!isJsonObject(from) || !isJsonObject(from["theme"])) throw new Error("A piece is made from an art theme and a component");
+  if (!isJsonObject(from) || !isJsonObject(from["theme"])) throw new Error("A piece is made from a warband's art and a component");
   const theme = from["theme"];
   const conceptArt = textOf(theme["conceptArt"]);
   const style: PieceStyle = {

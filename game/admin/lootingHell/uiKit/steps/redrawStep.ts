@@ -36,7 +36,7 @@ export function redrawSeed(work: PieceWork): number {
 }
 
 /**
- * Has AI redraw the guide as the piece, in the art theme's style: the guide sets the layout, the
+ * Has AI redraw the guide as the piece, in the warband's art style: the guide sets the layout, the
  * concept art (when there is one) the style. Uses the AI jobs given (tAIverns, or the tests' stand-in).
  */
 export function redrawStep(ai: AiJobs, files: PictureFiles, jobKey: (input: unknown) => string): PieceStep {

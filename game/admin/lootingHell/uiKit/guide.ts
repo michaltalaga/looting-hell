@@ -15,7 +15,7 @@ const ROUNDING_SHARE = 0.2;
 /**
  * The layout guide at the size given: a line sketch of the piece on a white ground, its outline and,
  * inside it, the edge of its plain middle (where the border band or rim ends), scaled from the piece's
- * own size. AI draws the piece over the sketch in an art theme's style, so every theme's piece keeps
+ * own size. AI draws the piece over the sketch in a warband's art style, so every warband's piece keeps
  * the same layout and can be cut the same way. Lines rather than grey fills, which AI keeps as they are.
  */
 export function guidePicture(component: UiComponent, width: number, height: number): Picture {

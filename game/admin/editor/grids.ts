@@ -16,7 +16,7 @@ export interface GridItem {
 }
 
 /**
- * Things a factory makes, laid out as a grid: one row per owner (such as a warband or an art theme), one
+ * Things a factory makes, laid out as a grid: one row per owner (such as a warband), one
  * column per kind of thing (such as a fighter type or a UI component). Each cell is made by a tool on the
  * local server from what `cellFrom` gives; the editor shows which cells are missing or out of date, and
  * makes one, a row or all. The editor knows no game: rows, columns and what a cell is made from come from
@@ -43,7 +43,7 @@ export interface FactoryGrid {
   rows(content: ContentSnapshot): readonly GridItem[];
   columns(content: ContentSnapshot): readonly GridItem[];
   /**
-   * What a cell is made from, or why it can't be made yet (such as a warband with no art theme), or null
+   * What a cell is made from, or why it can't be made yet (such as a warband with no concept art), or null
    * where the grid has no cell at all (such as a fighter type the warband doesn't have).
    */
   cellFrom(content: ContentSnapshot, rowId: string, columnId: string): { readonly from: Json } | { readonly cannot: string } | null;
