@@ -1,16 +1,21 @@
-"""One mesh with one texture: a figure's meshes joined, cut down to a triangle budget, unwrapped afresh and
-their colours baked from the full meshes into one texture, so the game reads a small file and draws the
-figure in one call. Faces marked as looked at (a face's own) get more of the texture than their size."""
+"""One mesh with one texture: a figure's meshes cut down to a triangle budget, each its share, joined,
+unwrapped afresh and their colours baked from the full meshes into one texture, so the game reads a small
+file and draws the figure in one call. Faces marked as looked at (a face's own) keep more of their triangles
+and get more of the texture than their size."""
 import math
 
 import bpy  # must load before bmesh
 import bmesh
+from mathutils.bvhtree import BVHTree
 
 import blib
 
-LOOKED_AT = "looked_at"  # a face attribute: faces the camera dwells on, given more texture
+LOOKED_AT = "looked_at"  # a face attribute: faces the camera dwells on, given more triangles and texture
 LOOKED_AT_GAIN = 2.5  # how many times more pixels per metre, across and down, looked-at faces get
-LOOKED_AT_KEPT = 4  # how much harder cutting a looked-at face's triangles is than any other's
+LOOKED_AT_KEPT = 1.5  # how many times more of its own triangles a looked-at face keeps than any other
+PINNED = "pinned"  # a vertex group: 0 where cutting a part must leave the vertex, on the line it was split from the rest
+DECAL_GAP = 0.006  # metres: a mesh lying this close over others everywhere (eyebrows on skin) is only painted onto them
+WELD = 1e-5  # metres: pinned vertices this close, on the two sides of a split, are one again
 UNWRAP_ANGLE = math.radians(66)  # faces bent further apart than this go to separate islands
 ISLAND_MARGIN = 0.004  # share of the texture left between islands, so colours don't bleed into neighbours
 BAKE_REACH = 0.04  # metres out from the new surface the bake starts looking for the old one
@@ -38,10 +43,6 @@ def plain(obj: bpy.types.Object) -> None:
 
 
 def joined(meshes: list[bpy.types.Object], name: str) -> bpy.types.Object:
-    for obj in meshes:
-        plain(obj)
-        if LOOKED_AT not in obj.data.attributes:
-            mark_looked_at(obj, lambda _: False)
     target = meshes[0]
     blib.set_active(target)
     for obj in meshes:
@@ -52,26 +53,97 @@ def joined(meshes: list[bpy.types.Object], name: str) -> bpy.types.Object:
     return target
 
 
+def looked(obj: bpy.types.Object) -> list[bool]:
+    flags = [False] * len(obj.data.polygons)
+    if LOOKED_AT in obj.data.attributes:
+        obj.data.attributes[LOOKED_AT].data.foreach_get("value", flags)
+    return flags
+
+
+def world_tree(obj: bpy.types.Object) -> BVHTree:
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bm.transform(obj.matrix_world)
+    tree = BVHTree.FromBMesh(bm)
+    bm.free()
+    return tree
+
+
+def painted_on(meshes: list[bpy.types.Object]) -> list[bpy.types.Object]:
+    """The meshes lying over the others all over, such as eyebrows on skin: too thin to keep as shapes, they are only baked into the texture of what lies under them."""
+    trees = {obj.name: world_tree(obj) for obj in meshes}
+
+    def gap(obj: bpy.types.Object, point) -> float:
+        found = [tree.find_nearest(point, DECAL_GAP) for name, tree in trees.items() if name != obj.name]
+        return min((distance for *_, distance in found if distance is not None), default=math.inf)
+
+    return [obj for obj in meshes if all(gap(obj, obj.matrix_world @ vertex.co) <= DECAL_GAP for vertex in obj.data.vertices)]
+
+
+def split_by_look(obj: bpy.types.Object) -> list[bpy.types.Object]:
+    """The mesh as its looked-at faces and its other faces, apart, so each keeps its own share of triangles; the vertices
+    on the line between them are pinned, so cutting either side leaves the line where it is and the two weld again."""
+    flags = looked(obj)
+    pinned = obj.vertex_groups.new(name=PINNED)
+    pinned.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
+    if all(flags) or not any(flags):
+        return [obj]
+    sides: dict[int, set[bool]] = {}
+    for face, flag in zip(obj.data.polygons, flags):
+        for index in face.vertices:
+            sides.setdefault(index, set()).add(flag)
+    pinned.add([index for index, flagged in sides.items() if len(flagged) == 2], 0.0, "REPLACE")
+    rest = blib.duplicate(obj, f"{obj.name}.rest")
+    blib.keep_face_indices(obj, {index for index, flag in enumerate(flags) if flag})
+    blib.keep_face_indices(rest, {index for index, flag in enumerate(flags) if not flag})
+    return [obj, rest]
+
+
+def budgets(parts: list[bpy.types.Object], triangles: int) -> list[int]:
+    """Each part's share of the triangle budget: the same share of its own triangles for every part, more for looked-at
+    ones; a part never gets more than it has, and what it doesn't need goes to the others."""
+    counts = [blib.triangles(part) for part in parts]
+    weights = [LOOKED_AT_KEPT if any(looked(part)) else 1 for part in parts]
+    kept: list[int | None] = [None] * len(parts)
+    left = triangles
+    while any(share is None for share in kept):
+        open_parts = [index for index, share in enumerate(kept) if share is None]
+        scale = left / sum(counts[index] * weights[index] for index in open_parts)
+        whole = [index for index in open_parts if counts[index] * weights[index] * scale >= counts[index]]
+        if not whole:
+            for index in open_parts:
+                kept[index] = max(1, round(counts[index] * weights[index] * scale))
+            break
+        for index in whole:
+            kept[index] = counts[index]
+            left -= counts[index]
+    return [share or 0 for share in kept]
+
+
 def decimated(obj: bpy.types.Object, most: int) -> None:
-    """Fewer triangles, down to about this many, cut from the looked-at faces less, alike on both sides."""
+    """Fewer triangles, down to about this many, alike on both sides, never moving its pinned vertices."""
     count = blib.triangles(obj)
     if count <= most:
         return
-    looked = [False] * len(obj.data.polygons)
-    obj.data.attributes[LOOKED_AT].data.foreach_get("value", looked)
-    looked_vertices = {index for face, is_looked in zip(obj.data.polygons, looked) if is_looked for index in face.vertices}
-    # The modifier cuts where the group's weight is high, and never where it is 0.
-    cut = obj.vertex_groups.new(name=LOOKED_AT)
-    cut.add([index for index in range(len(obj.data.vertices)) if index not in looked_vertices], 1.0, "REPLACE")
-    cut.add(sorted(looked_vertices), 1 / LOOKED_AT_KEPT, "REPLACE")
     modifier = obj.modifiers.new("decimate", "DECIMATE")
     modifier.ratio = most / count
     modifier.use_collapse_triangulate = True
     modifier.use_symmetry = True
-    modifier.vertex_group = cut.name
+    modifier.vertex_group = PINNED  # the modifier cuts where the group's weight is high, and never where it is 0
     blib.applied_first(obj, modifier)
-    obj.vertex_groups.remove(obj.vertex_groups[LOOKED_AT])  # found again: applying the modifier moved the groups
-    # The pieces' own normals don't survive the cut: shade it smooth again, or every triangle shows.
+
+
+def welded(obj: bpy.types.Object) -> None:
+    """The pinned vertices on both sides of each split made one again, the pins gone, and the whole shaded smooth: the pieces' own normals don't survive the cut, or every triangle shows."""
+    group = obj.vertex_groups[PINNED].index
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    deform = bm.verts.layers.deform.verify()
+    seam = [vertex for vertex in bm.verts if vertex[deform].get(group, 1.0) == 0.0]
+    bmesh.ops.remove_doubles(bm, verts=seam, dist=WELD)
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.vertex_groups.remove(obj.vertex_groups[PINNED])
     blib.set_active(obj)
     with bpy.context.temp_override(object=obj, active_object=obj):
         bpy.ops.mesh.customdata_custom_splitnormals_clear()
@@ -170,9 +242,17 @@ def one_mesh(meshes: list[bpy.types.Object], rig: bpy.types.Object, triangles: i
     """The meshes as one, of at most about this many triangles, with one texture of this side: the meshes given are gone."""
     pose = rig.data.pose_position
     rig.data.pose_position = "REST"
+    for obj in meshes:
+        plain(obj)  # every mesh with the same one UV map and the same attributes, so they join into one
+        if LOOKED_AT not in obj.data.attributes:
+            mark_looked_at(obj, lambda _: False)
+    decals = painted_on(meshes)
+    parts = [part for obj in meshes if obj not in decals for part in split_by_look(blib.duplicate(obj, f"{obj.name}.cut"))]
+    for part, most in zip(parts, budgets(parts, triangles)):
+        decimated(part, most)
+    target = joined(parts, name)
+    welded(target)
     source = joined(meshes, f"{name}.full")
-    target = blib.duplicate(source, name)
-    decimated(target, triangles)
     unwrap(target)
     bake_colours(source, target, size)
     target.data.attributes.remove(target.data.attributes[LOOKED_AT])
@@ -181,4 +261,3 @@ def one_mesh(meshes: list[bpy.types.Object], rig: bpy.types.Object, triangles: i
     bpy.data.meshes.remove(mesh)
     rig.data.pose_position = pose
     return target
-

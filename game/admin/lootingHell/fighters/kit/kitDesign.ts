@@ -9,7 +9,7 @@ import { kitBuild, kitFigureOf } from "./kitBuild.ts";
 import type { CharacterKit, KitFigure, KitSlot } from "./characterKit.ts";
 
 /** The version of making fighters from a kit: raise it when the steps change how they come out, so every fighter made before shows out of date. */
-export const KIT_RECIPE_VERSION = 2;
+export const KIT_RECIPE_VERSION = 3;
 /** The version of the clips fighters share: raise it when they change, so they are made again into a file of a new name. */
 const KIT_CLIPS_VERSION = 1;
 
@@ -25,8 +25,8 @@ const BLANK_HAIR = "#4a3424";
 const BLANK_SKIN = "#c89070";
 /** The pixels a side of the fighter's one texture has. */
 const TEXTURE_PIXELS = 1024;
-/** About how many triangles a fighter has at most, close up: as a body was given (2026-12-16), clothes and all. */
-const FIGHTER_TRIANGLES = 8000;
+/** About how many triangles a fighter has at most, close up, clothes and all: at 8,000 the cut showed (blocky shoulders, gaps at the edges of pieces), at 12,000 it looks like the kit's own models (2026-12-19). */
+const FIGHTER_TRIANGLES = 12000;
 
 /** The file of clips every fighter on one of the kit's base bodies shares, beside the fighters' warbands. */
 export const kitClipsFile = (kit: CharacterKit, figure: KitFigure) => `${kit.id}-${figure}-clips-${KIT_CLIPS_VERSION}.glb`;
