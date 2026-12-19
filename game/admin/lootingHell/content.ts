@@ -13,6 +13,7 @@ import { TERRAINS, TERRAINS_CHECK } from "./terrain/terrains.ts";
 import { UI_COMPONENTS } from "./uiKit/uiComponents.ts";
 import { UI_KIT_GRID_OF } from "./uiKit/uiKitGrid.ts";
 import type { FighterDesign } from "./fighters/fighterDesign.ts";
+import type { FactoryGrid } from "../editor/grids.ts";
 import { fighterGrid } from "./fighters/fighterGrid.ts";
 
 /** Generous limits for placeholder numbers: the real ones come with the rules. */
@@ -76,13 +77,14 @@ function warbands(stats: readonly StatDefinition[], fighters: FighterDesign): Co
         { ...ID, advanced: true },
         { ...NAME, advanced: true },
         { kind: "text", key: "tagline", label: "Tagline", long: true, advanced: true },
+        { kind: "text", key: "campLook", label: "Camp", long: true, advanced: true, hint: "What the warband's camp looks like: its camp is painted from these words and its art style." },
         { kind: "number", key: "baseCapacity", label: "Places", min: 1, max: MAX_PLACES, advanced: true },
         { ...ABILITIES, label: "Warband abilities", advanced: true },
         { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterTypeSchema(stats, fighters), folded: true },
         { kind: "list", key: "startingRoster", label: "Starting fighters", itemLabel: "starting fighter", item: STARTING_FIGHTER, folded: true },
         { kind: "texts", key: "namePool", label: "Names for new hires", folded: true },
       ],
-      blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, tagline: "", ...BLANK_ART, baseCapacity: 1, abilities: [], recruits: [], startingRoster: [], namePool: [] }),
+      blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, tagline: "", campLook: "", ...BLANK_ART, baseCapacity: 1, abilities: [], recruits: [], startingRoster: [], namePool: [] }),
     },
   };
 }
@@ -125,14 +127,15 @@ const LOOKS_CHECK: ContentCheck = {
  * What Looting Hell lets the editor change: its warbands, equipment and abilities, checked by the
  * game's own theme check; the bodies and parts its fighters look like; the props and terrain types
  * its battlefields are generated from; and the generic pieces of its interface, which each warband's
- * art draws in its own style. Its fighters are made the way the design given says; the panels given draw them.
+ * art draws in its own style. Its fighters are made the way the design given says, its camps as the camp grids
+ * given say; the panels given draw them.
  */
-export function lootingHellContent(stats: readonly StatDefinition[], themeCheck: ContentCheck, fighters: FighterDesign, panels: readonly RecordPanel[] = []): EditorContent {
+export function lootingHellContent(stats: readonly StatDefinition[], themeCheck: ContentCheck, fighters: FighterDesign, camps: readonly FactoryGrid[], panels: readonly RecordPanel[] = []): EditorContent {
   return {
     title: "Looting Hell · content",
     collections: [warbands(stats, fighters), EQUIPMENT, ABILITY_TEXTS, BODIES, GARMENTS, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
     comparisons: [fighterTypesSideBySide(stats)],
-    grids: [fighterGrid(fighters), UI_KIT_GRID_OF],
+    grids: [fighterGrid(fighters), UI_KIT_GRID_OF, ...camps],
     check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...TERRAINS_CHECK.problems(content)] },
     panels,
   };

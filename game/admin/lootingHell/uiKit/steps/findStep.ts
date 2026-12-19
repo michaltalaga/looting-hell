@@ -47,7 +47,8 @@ export function pieceBox(picture: Picture): Box | null {
   return { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
 }
 
-function ringWidth(picture: Picture): number {
+/** How wide a ring round the picture's edge the ground's colour is read from, in pixels. */
+export function ringWidth(picture: Picture): number {
   return Math.max(1, Math.round(Math.min(picture.width, picture.height) * RING_SHARE));
 }
 
@@ -55,7 +56,7 @@ function ringWidth(picture: Picture): number {
  * The ground's colour: the commonest colour in a ring round the picture's edge, so a thin line AI
  * drew along the edge doesn't count.
  */
-function groundColour(picture: Picture, ring: number): Rgba {
+export function groundColour(picture: Picture, ring: number): Rgba {
   const buckets = new Map<number, { count: number; colour: Rgba }>();
   for (let y = 0; y < picture.height; y += 1) {
     for (let x = 0; x < picture.width; x += 1) {
@@ -71,7 +72,8 @@ function groundColour(picture: Picture, ring: number): Rgba {
   return [...buckets.values()].sort((a, b) => b.count - a.count)[0]?.colour ?? [255, 255, 255, 255];
 }
 
-function distance(a: Rgba, b: Rgba): number {
+/** How far apart two colours are in RGB, 0 to about 441. */
+export function distance(a: Rgba, b: Rgba): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
 

@@ -1,0 +1,211 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { AiJobs, AiRequest, AiResult } from "../../../../admin/ai/aiJobs.ts";
+import type { Blender } from "../../../../admin/blender/blender.ts";
+import { pictureOf, pieceSeed } from "../../../../admin/lootingHell/camp/campStep.ts";
+import type { CampWork } from "../../../../admin/lootingHell/camp/campStep.ts";
+import { CUT_OUT_STEP, MOST_WIDTH, cutOut } from "../../../../admin/lootingHell/camp/steps/cutOutStep.ts";
+import { BUILDING_PLOT, GUIDE_STEP, buildingGuide, groundGuide } from "../../../../admin/lootingHell/camp/steps/guideSteps.ts";
+import { BUILDING_WIDTH, MESH_MODEL, cleanStep, meshStep } from "../../../../admin/lootingHell/camp/steps/modelSteps.ts";
+import { PAINT_MODEL, paintPrompt, paintStep } from "../../../../admin/lootingHell/camp/steps/paintStep.ts";
+import { blankPicture, drawn, pixelAt } from "../../../../admin/lootingHell/uiKit/picture.ts";
+import type { Picture, Rgba } from "../../../../admin/lootingHell/uiKit/picture.ts";
+import type { PictureFiles } from "../../../../admin/lootingHell/uiKit/pictureFiles.ts";
+import { HORSESHOE_PLANNER } from "../../../../src/presentation/camp/campPlan.ts";
+
+const PLAN = HORSESHOE_PLANNER.plan(["gaping-jaw", "reliquary"]);
+const OWNER = { name: "Mad Meg's mob", tagline: "Loot Hell itself.", look: "stolen carts and washing lines." };
+const STYLE = { conceptArt: null, styleWords: ["gouache", "ink lines"], seed: 7 };
+const GROUND: CampWork = { piece: { kind: "ground", plan: PLAN }, owner: OWNER, style: STYLE, picture: null, foot: null, model: null };
+const JAW: CampWork = { ...GROUND, piece: { kind: "building", id: "gaping-jaw", name: "The Gaping Jaw", kindName: "Gate" } };
+
+const WHITE: Rgba = [255, 255, 255, 255];
+const BLACK: Rgba = [0, 0, 0, 255];
+const RED: Rgba = [200, 30, 20, 255];
+const say = () => undefined;
+const key = (input: unknown) => `key-${JSON.stringify(input).length}`;
+const blacks = (picture: Picture) => {
+  let count = 0;
+  for (let index = 0; index < picture.pixels.length; index += 4) if (picture.pixels[index] === 0) count += 1;
+  return count;
+};
+
+/** Pictures kept in memory by path; any other path reads as the picture given. */
+class MemoryPictures implements PictureFiles {
+  readonly written = new Map<string, Picture>();
+  private readonly other: Picture;
+  constructor(other: Picture = blankPicture(2, 2)) {
+    this.other = other;
+  }
+  read(path: string): Promise<Picture> {
+    return Promise.resolve(this.written.get(path) ?? this.other);
+  }
+  write(path: string, picture: Picture): Promise<void> {
+    this.written.set(path, picture);
+    return Promise.resolve();
+  }
+}
+
+/** AI that answers every job with the results given, keeping what it was asked. */
+class FakeAi implements AiJobs {
+  readonly asked: AiRequest[] = [];
+  private readonly results: readonly AiResult[];
+  constructor(results: readonly AiResult[]) {
+    this.results = results;
+  }
+  run(request: AiRequest): Promise<readonly AiResult[]> {
+    this.asked.push(request);
+    return Promise.resolve(this.results);
+  }
+}
+
+let scratch: string;
+beforeEach(async () => {
+  scratch = await mkdtemp(join(tmpdir(), "camp-steps-"));
+});
+afterEach(() => rm(scratch, { recursive: true, force: true }));
+
+describe("a camp piece's guide", () => {
+  it("sketches the ground's horizon, each plot and the fire's ring in black lines on white, over the camp's plan", () => {
+    const size = { width: 224, height: 128 };
+    const guide = groundGuide(PLAN, size);
+    expect([guide.width, guide.height]).toEqual([224, 128]);
+    expect(pixelAt(guide, 100, Math.round(PLAN.horizon * size.height))).toEqual(BLACK);
+    const [plot] = PLAN.plots;
+    const plotMiddle = { x: Math.round((plot?.x ?? 0) * size.width), y: Math.round((plot?.y ?? 0) * size.height) };
+    expect(pixelAt(guide, plotMiddle.x, plotMiddle.y)).toEqual(WHITE);
+    const plotEdge = Math.round(plotMiddle.x + ((plot?.width ?? 0) * size.width) / 2);
+    expect([plotEdge - 1, plotEdge, plotEdge + 1].some((x) => pixelAt(guide, x, plotMiddle.y)[0] === 0)).toBe(true);
+    expect(pixelAt(guide, 0, size.height - 1)).toEqual(WHITE);
+  });
+
+  it("sketches a building's plot low in the middle of a white square", () => {
+    const guide = buildingGuide({ width: 200, height: 200 });
+    const edge = Math.round(200 * (BUILDING_PLOT.x + BUILDING_PLOT.width / 2));
+    expect([edge - 1, edge, edge + 1].some((x) => pixelAt(guide, x, Math.round(200 * BUILDING_PLOT.y))[0] === 0)).toBe(true);
+    expect(pixelAt(guide, 100, 20)).toEqual(WHITE);
+  });
+
+  it("starts the ground from its plan's sketch, and a building from its plot's", async () => {
+    const ground = pictureOf(await GUIDE_STEP.run(GROUND, say, scratch));
+    const building = pictureOf(await GUIDE_STEP.run(JAW, say, scratch));
+    expect(ground.width).toBeGreaterThan(ground.height);
+    expect(building.width).toBe(building.height);
+    expect(blacks(ground)).toBeGreaterThan(blacks(building));
+  });
+
+  it("can't go on from a piece with no picture yet", () => {
+    expect(() => pictureOf(GROUND)).toThrow();
+  });
+});
+
+describe("painting a camp piece", () => {
+  it("tells AI what to paint: the warband's camp, its look and style, the plots kept empty, and no people", () => {
+    const ground = paintPrompt(GROUND);
+    expect(ground).toContain("Mad Meg's mob (Loot Hell itself): stolen carts and washing lines");
+    expect(ground).toContain("gouache, ink lines");
+    expect(ground).toContain("keep every oval empty");
+    expect(ground).not.toContain("second picture");
+    const building = paintPrompt({ ...JAW, owner: { name: "Mob", tagline: "", look: "" }, style: { ...STYLE, styleWords: [], conceptArt: "/art.jpg" } });
+    expect(building).toContain("The Gaping Jaw, a gate, in the camp of Mob.");
+    expect(building).toContain("second picture");
+    expect(building).not.toContain("In this style");
+  });
+
+  it("gives every piece a seed of its own from the style's, the same each time", () => {
+    expect(pieceSeed(JAW)).toBe(pieceSeed(JAW));
+    expect(pieceSeed(JAW)).not.toBe(pieceSeed(GROUND));
+    expect(pieceSeed({ ...JAW, style: { ...STYLE, seed: 8 } })).not.toBe(pieceSeed(JAW));
+  });
+
+  it("asks AI to paint over the guide, with the concept art as the style's reference, and takes its picture", async () => {
+    const painted = blankPicture(3, 3, RED);
+    const ai = new FakeAi([{ files: ["/loot/1.png"], output: null, seed: 1 }]);
+    const files = new MemoryPictures(painted);
+    const guided = await GUIDE_STEP.run({ ...JAW, style: { ...STYLE, conceptArt: "/art.jpg" } }, say, scratch);
+    const done = await paintStep(ai, files, key).run(guided, say, scratch);
+    expect(done.picture).toBe(painted);
+    const [request] = ai.asked;
+    expect(request).toMatchObject({ kind: "image.edit", model: PAINT_MODEL, tags: ["camp", "gaping-jaw"] });
+    const [todo] = request?.todos ?? [];
+    expect(todo?.files?.[1]).toBe("/art.jpg");
+    expect(todo?.input).toMatchObject({ width: 1024, height: 1024, seed: pieceSeed(JAW) });
+  });
+
+  it("paints the ground without a reference when the style has no concept art", async () => {
+    const ai = new FakeAi([{ files: ["/loot/1.png"], output: null, seed: 1 }]);
+    await paintStep(ai, new MemoryPictures(), key).run(await GUIDE_STEP.run(GROUND, say, scratch), say, scratch);
+    expect(ai.asked[0]?.tags).toEqual(["camp", "ground"]);
+    expect(ai.asked[0]?.todos[0]?.files).toHaveLength(1);
+  });
+
+  it("fails when the painting fails or makes no picture", async () => {
+    const guided = await GUIDE_STEP.run(JAW, say, scratch);
+    await expect(paintStep(new FakeAi([{ failed: "no peon" }]), new MemoryPictures(), key).run(guided, say, scratch)).rejects.toThrow();
+    await expect(paintStep(new FakeAi([]), new MemoryPictures(), key).run(guided, say, scratch)).rejects.toThrow();
+    await expect(paintStep(new FakeAi([{ files: [], output: null, seed: 1 }]), new MemoryPictures(), key).run(guided, say, scratch)).rejects.toThrow();
+  });
+});
+
+describe("cutting a building out", () => {
+  /** A red house on white ground with a red speck apart from it, its foot wider on the left. */
+  const painting = drawn(100, 80, (x, y) => {
+    if (x >= 20 && x < 70 && y >= 10 && y < 60) return RED;
+    if (x >= 10 && x < 40 && y >= 60 && y < 66) return RED;
+    if (x === 90 && y === 5) return RED;
+    return WHITE;
+  });
+
+  it("makes the ground see-through, drops specks apart from it, cuts it to size and finds where its foot stands", () => {
+    const { picture, foot } = cutOut(painting);
+    expect(picture.width).toBe(60 + 8);
+    expect(picture.height).toBe(56 + 8);
+    expect(pixelAt(picture, 0, 0)[3]).toBe(0);
+    expect(pixelAt(picture, 30, 30)).toEqual(RED);
+    expect(foot.y).toBeCloseTo((picture.height - 4) / picture.height, 1);
+    expect(foot.x).toBeLessThan(0.5);
+  });
+
+  it("keeps the picture no wider than the game needs", () => {
+    const wide = drawn(MOST_WIDTH + 200, 40, (x, y) => (x > 2 && x < MOST_WIDTH + 197 && y > 2 && y < 37 ? RED : WHITE));
+    expect(cutOut(wide).picture.width).toBe(MOST_WIDTH);
+  });
+
+  it("fails on a painting that is all ground", () => {
+    expect(() => cutOut(blankPicture(10, 10, WHITE))).toThrow();
+  });
+
+  it("is a step that leaves the cut-out picture and its foot", async () => {
+    const done = await CUT_OUT_STEP.run({ ...JAW, picture: painting }, say, scratch);
+    expect(done.picture?.width).toBe(68);
+    expect(done.foot).not.toBeNull();
+  });
+});
+
+describe("making a building's 3D model", () => {
+  const CUT = blankPicture(4, 4, RED);
+
+  it("asks AI for a model of the cut-out picture, then has Blender clean it to a building's width", async () => {
+    const ai = new FakeAi([{ files: ["/loot/1.png", "/loot/1.glb"], output: null, seed: 1 }]);
+    const files = new MemoryPictures();
+    const meshed = await meshStep(ai, files, key).run({ ...JAW, picture: CUT }, say, scratch);
+    expect(meshed.model).toBe("/loot/1.glb");
+    expect(ai.asked[0]).toMatchObject({ kind: "mesh.generate", model: MESH_MODEL, tags: ["camp", "models", "gaping-jaw"] });
+    expect(files.written.get(join(scratch, "mesh", "building.png"))).toBe(CUT);
+    const runs: (readonly string[])[] = [];
+    const blender: Blender = { run: (script, args) => Promise.resolve(void runs.push([script, ...args])) };
+    const cleaned = await cleanStep(blender, "/scripts").run(meshed, say, scratch);
+    expect(cleaned.model).toBe(join(scratch, "building.glb"));
+    expect(runs).toEqual([["/scripts/clean_model.py", "/loot/1.glb", "building", String(BUILDING_WIDTH), join(scratch, "building.glb")]]);
+  });
+
+  it("fails when AI makes no model, and cleans nothing before one is made", async () => {
+    const work = { ...JAW, picture: CUT };
+    await expect(meshStep(new FakeAi([{ failed: "no peon" }]), new MemoryPictures(), key).run(work, say, scratch)).rejects.toThrow();
+    await expect(meshStep(new FakeAi([]), new MemoryPictures(), key).run(work, say, scratch)).rejects.toThrow();
+    await expect(meshStep(new FakeAi([{ files: ["/loot/1.png"], output: null, seed: 1 }]), new MemoryPictures(), key).run(work, say, scratch)).rejects.toThrow();
+    await expect(cleanStep({ run: () => Promise.resolve() }, "/scripts").run(work, say, scratch)).rejects.toThrow();
+  });
+});

@@ -20,7 +20,7 @@ const COPIED = {
   "render_preview.py": join(GAME, "..", "pipeline", "sources", "textures", "linen.jpg"),
 } as const;
 /** clean_model.py's stand-ins: a model of the kind it is asked for. */
-const CLEANED = { part: model("parts", "sword.glb"), prop: model("props", "barrel.glb") } as const;
+const CLEANED = { part: model("parts", "sword.glb"), prop: model("props", "barrel.glb"), building: model("props", "house.glb") } as const;
 
 const [script = "", ...args] = process.argv.slice(2);
 const copied = basename(script) === "clean_model.py" ? CLEANED[args[1] as keyof typeof CLEANED] : COPIED[basename(script) as keyof typeof COPIED];

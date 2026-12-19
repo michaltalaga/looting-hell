@@ -24,7 +24,7 @@ const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const ruleset = standardRuleset();
 const check = themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS));
 const fighters = kitDesign(QUATERNIUS_KIT);
-const content = lootingHellContent(ruleset.stats, check, fighters);
+const content = lootingHellContent(ruleset.stats, check, fighters, []);
 
 /** The game's real content files, as the editor reads them. */
 async function realFiles(): Promise<Record<string, JsonObject[]>> {
@@ -71,7 +71,7 @@ describe("Looting Hell's content in the editor", () => {
 
   it("takes its stats from the ruleset, so another ruleset gets other fields and columns", async () => {
     const stats: StatDefinition[] = [{ id: "nerve", label: "Nerve", min: 0, max: 3 }];
-    const other = lootingHellContent(stats, { problems: () => [] }, fighters);
+    const other = lootingHellContent(stats, { problems: () => [] }, fighters, []);
     const workspace = new Workspace(other, new MemoryStore({}));
     expect(comparisonColumns(workspace, other.comparisons[0]!).map((column) => column.key)).toContain("stats.nerve");
     expect(comparisonColumns(workspace, other.comparisons[0]!).map((column) => column.key)).not.toContain("stats.move");
