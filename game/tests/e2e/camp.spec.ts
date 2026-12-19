@@ -204,6 +204,8 @@ test("the camp is drawn in 3D at a click, and stays so after a reload", async ({
   await expect(band(page)).toHaveCount(6);
   await (await building(page, "gaping-jaw")).getByRole("button", { name: "Build · 40 gold" }).click();
   await expect(funds(page)).toContainText("80 gold");
+  // Building redraws the building's model: the picture holds still only once it has loaded again.
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
   await page.keyboard.press("Escape");
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("camp-3d.png", KIT_LAYOUT);
