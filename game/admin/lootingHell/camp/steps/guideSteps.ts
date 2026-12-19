@@ -4,8 +4,11 @@ import { drawn } from "../../uiKit/picture.ts";
 import type { Picture, Rgba } from "../../uiKit/picture.ts";
 import type { CampStep } from "../campStep.ts";
 
-/** The ground's picture: wide as a screen, large enough to fill one, each side a multiple of 32 as the picture model needs. */
-export const GROUND_SIZE = { width: 1792, height: 1024 } as const;
+/**
+ * The ground's picture: wide as a screen, each side a multiple of 32 as the picture model needs, and
+ * about a million pixels, as the model paints at its usual speed (1792 by 1024 took about four times as long).
+ */
+export const GROUND_SIZE = { width: 1344, height: 768 } as const;
 /** A building's picture, square. */
 export const BUILDING_SIZE = { width: 1024, height: 1024 } as const;
 /** Where a building's plot is drawn in its guide: its middle, and how wide, as shares of the picture. */

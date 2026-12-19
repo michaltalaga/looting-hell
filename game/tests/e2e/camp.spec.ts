@@ -220,6 +220,7 @@ test("the camp wears its warband's UI kit", async ({ page }) => {
   const piece = (name: string) => app.evaluate((element, variable) => getComputedStyle(element).getPropertyValue(variable), `--kit-${name}`).then(fileOf);
   const shown = (locator: ReturnType<Page["locator"]>) => locator.evaluate((element) => getComputedStyle(element).borderImageSource).then(fileOf);
   const toMuster = page.getByRole("button", { name: "To the muster" });
+  await expect.poll(() => page.locator(".coffer-token").evaluate((element) => getComputedStyle(element).backgroundImage).then(fileOf)).toBe(await piece("token-normal"));
   await expect.poll(() => shown(page.locator(".camp-title"))).toBe(await piece("window-normal"));
   const jaw = await building(page, "gaping-jaw");
   await expect.poll(() => shown(jaw)).toBe(await piece("tooltip-normal"));

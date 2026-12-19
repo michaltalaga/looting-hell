@@ -143,7 +143,7 @@ export class CampScreen {
         attrs: { type: "button", "data-testid": "coffer", "aria-pressed": String(isSameTarget(target, this.selected)), "data-focus": "coffer" },
         onClick: () => this.select(isSameTarget(target, this.selected) ? null : target),
       },
-      icon(COIN_ICON, 26),
+      el("span", { className: "coffer-token" }, icon(COIN_ICON, 26)),
       el("span", { className: "stack" }, el("span", { className: "coffer-label" }, model.ledger.heading), el("span", { className: "coffer-amount" }, model.ledger.total)),
     );
   }

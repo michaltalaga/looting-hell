@@ -53,11 +53,11 @@
   background: none;
 }
 
-.kit-token .home-heading .jaw {
+.kit-token .coffer-token {
   display: inline-grid;
   place-items: center;
-  width: 88px;
-  height: 88px;
+  width: 44px;
+  height: 44px;
   flex: none;
   background: var(--kit-token-normal) center / contain no-repeat;
   color: var(--kit-token-ink);
