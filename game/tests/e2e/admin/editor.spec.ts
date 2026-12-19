@@ -410,7 +410,7 @@ test("a warband's page makes its camp, painted and in 3D: Generate makes what is
   const modelled = page.locator("[data-grid-row='camp-3d/landsknechts']");
   await expect(painted.locator("summary [data-count='cannot']")).toBeVisible();
   await expect(painted).not.toHaveAttribute("open");
-  await painted.locator("summary").click();
+  await painted.locator(":scope > summary").click();
   await expect(painted).toContainText("Give the warband its concept art first");
   const pieces = await painted.locator("[data-cell]").count();
   expect(pieces).toBeGreaterThan(2);
@@ -421,7 +421,7 @@ test("a warband's page makes its camp, painted and in 3D: Generate makes what is
   await expect(painted.locator("[data-cell] img")).toHaveCount(pieces);
   await painted.getByRole("button", { name: "Open The Gaping Jaw", exact: true }).click();
   await expect(painted.getByTestId("cell-details").locator("figcaption")).toHaveText(["Result", "1-guide", "2-paint", "3-cut-out"]);
-  await modelled.locator("summary").click();
+  await modelled.locator(":scope > summary").click();
   const buildings = await modelled.locator("[data-cell]").count();
   expect(buildings).toBe(pieces - 1);
   await modelled.getByRole("button", { name: "Generate The Gaping Jaw", exact: true }).click();
