@@ -12,6 +12,10 @@ export const PAINT_MODEL = "flux-3-image-klein";
 const PAINT_CFG = 2.5;
 const STYLE_FROM_REFERENCE = "Take the style, line and colours from the second picture, but none of its people, places or things.";
 const NEGATIVE = "text, letters, numbers, signs, signboards, lettering, watermark, signature, people, faces, figures, dull colours, washed out, grey, muddy colours, frame, border";
+/** Left to itself, FLUX stands a building on a patch of green grass, which shows on the camp's bare ground. */
+const BUILDING_NEGATIVE = `${NEGATIVE}, grass, lawn, meadow, green ground`;
+/** The ground a building stands on: the camp's own bare earth, so its picture sits on the painted ground. */
+const CAMP_EARTH = "bare, scorched, trodden earth";
 
 /** What AI is told to paint: the ground over the camp's plan, or one building on its plot, in the warband's style and with the note on what to change. */
 export function paintPrompt(work: CampWork): string {
@@ -23,7 +27,12 @@ export function paintPrompt(work: CampWork): string {
   if (piece.kind === "ground") {
     return `Paint the ground of a camp for a video game's camp screen, filling the line sketch exactly: ${camp}, on a scorched plain at the edge of Hell. Seen from above at a slant, like a map in a board game. The line across the top is the horizon: above it the burning sky of Hell, and the far-off Hellmouth. Each oval is a bare, flat, empty plot of trodden earth where a building will stand later: keep every oval empty, with nothing on it. The small ring in the middle is a ring of stones round a campfire. Between and around them, the camp's ground and clutter, nothing taller than a cart.${styleWords}${note}${reference} No people, no buildings, no tents, no text.`;
   }
-  return `Draw one building for a video game's camp screen: ${piece.name}, a ${piece.kindName.toLowerCase()}, in ${camp}. Seen from the front and a little above, the whole building with its patch of ground, standing on the oval, alone in the middle on a plain white background with nothing else around it, and no frame round the picture.${styleWords}${note}${reference} No people, no signs, no text.`;
+  return `Draw one building for a video game's camp screen: ${piece.name}, a ${piece.kindName.toLowerCase()}, in ${camp}. Seen from the front and a little above, the whole building standing on the oval, on a small patch of the camp's ground: ${CAMP_EARTH}, with no grass. Alone in the middle on a plain white background with nothing else around it, and no frame round the picture.${styleWords}${note}${reference} No people, no signs, no text.`;
+}
+
+/** What AI is told to leave out of the piece. */
+export function negativeFor(work: CampWork): string {
+  return work.piece.kind === "ground" ? NEGATIVE : BUILDING_NEGATIVE;
 }
 
 function trimmed(text: string): string {
@@ -43,7 +52,7 @@ export function paintStep(ai: AiJobs, files: PictureFiles, jobKey: (input: unkno
       try {
         const guideFile = join(folder, "guide.png");
         await files.write(guideFile, guide);
-        const input = { prompt: paintPrompt(work), negativePrompt: NEGATIVE, width: guide.width, height: guide.height, seed: pieceSeed(work), cfg: PAINT_CFG };
+        const input = { prompt: paintPrompt(work), negativePrompt: negativeFor(work), width: guide.width, height: guide.height, seed: pieceSeed(work), cfg: PAINT_CFG };
         const todo = { input, files: [guideFile, ...(work.style.conceptArt ? [work.style.conceptArt] : [])] };
         const tag = work.piece.kind === "ground" ? "ground" : work.piece.id;
         const [result] = await ai.run({ kind: "image.edit", model: PAINT_MODEL, todos: [todo], tags: ["camp", tag], key: jobKey({ input, conceptArt: work.style.conceptArt }) }, folder, say);

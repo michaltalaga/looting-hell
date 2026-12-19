@@ -10,7 +10,7 @@ import type { CampWork } from "../../../../admin/lootingHell/camp/campStep.ts";
 import { CUT_OUT_STEP, MOST_WIDTH, cutOut } from "../../../../admin/lootingHell/camp/steps/cutOutStep.ts";
 import { BUILDING_PLOT, GUIDE_STEP, buildingGuide, groundGuide } from "../../../../admin/lootingHell/camp/steps/guideSteps.ts";
 import { BUILDING_WIDTH, MESH_MODEL, cleanStep, meshStep } from "../../../../admin/lootingHell/camp/steps/modelSteps.ts";
-import { PAINT_MODEL, paintPrompt, paintStep } from "../../../../admin/lootingHell/camp/steps/paintStep.ts";
+import { PAINT_MODEL, negativeFor, paintPrompt, paintStep } from "../../../../admin/lootingHell/camp/steps/paintStep.ts";
 import { blankPicture, drawn, pixelAt } from "../../../../admin/lootingHell/uiKit/picture.ts";
 import type { Picture, Rgba } from "../../../../admin/lootingHell/uiKit/picture.ts";
 import type { PictureFiles } from "../../../../admin/lootingHell/uiKit/pictureFiles.ts";
@@ -114,6 +114,12 @@ describe("painting a camp piece", () => {
     expect(building).toContain("second picture");
     expect(building).not.toContain("In this style");
     expect(building).not.toContain("Above all");
+  });
+
+  it("stands a building on the camp's bare earth, never on grass, and leaves the ground's own grass alone", () => {
+    expect(paintPrompt(JAW)).toContain("bare, scorched, trodden earth, with no grass");
+    expect(negativeFor(JAW)).toContain("grass");
+    expect(negativeFor(GROUND)).not.toContain("grass");
   });
 
   it("puts the note on what wasn't right above all else, for the ground and a building alike", () => {
