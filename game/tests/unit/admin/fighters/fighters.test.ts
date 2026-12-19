@@ -164,7 +164,7 @@ describe("the fighter maker", () => {
     const maker = fighterMaker({ pipeline: root, contentRoot: root, sources: root }, [{ recipe: "other/1", steps: [step("other", true)] }, { recipe: SEWN_RECIPE, steps: [step("one", true), step("two", false), step("three", true)] }]);
     expect(maker.grid).toBe(FIGHTER_GRID);
     expect(maker.folder).toBe(join(root, FIGHTERS_FOLDER));
-    const places = { folder: join(root, "cell"), steps: join(root, "steps") };
+    const places = { folder: join(root, "cell"), steps: join(root, "steps"), shared: root };
     await maker.make({ row: "mob", column: "leader", from: from() }, places, () => undefined);
     expect(seen).toEqual(["one:", "two:one", "three:one,two"]);
     expect((await readdir(places.steps)).sort()).toEqual(["1-one.png", "3-three.png"]);
@@ -173,13 +173,13 @@ describe("the fighter maker", () => {
   it("fails with the step that failed, keeping the pictures of those before it", async () => {
     const fails: FighterStep = { id: "fails", run: () => Promise.reject(new Error("broke")) };
     const maker = fighterMaker({ pipeline: root, contentRoot: root, sources: root }, [{ recipe: SEWN_RECIPE, steps: [fails] }]);
-    await expect(maker.make({ row: "mob", column: "leader", from: from() }, { folder: join(root, "cell"), steps: join(root, "steps") }, () => undefined)).rejects.toThrow(Error);
+    await expect(maker.make({ row: "mob", column: "leader", from: from() }, { folder: join(root, "cell"), steps: join(root, "steps"), shared: root }, () => undefined)).rejects.toThrow(Error);
   });
 
   it("refuses a fighter whose recipe it has no steps for, making nothing", async () => {
     const ran: string[] = [];
     const maker = fighterMaker({ pipeline: root, contentRoot: root, sources: root }, [{ recipe: "other/1", steps: [{ id: "other", run: (work) => (ran.push("other"), Promise.resolve({ work, picture: null })) }] }]);
-    await expect(maker.make({ row: "mob", column: "leader", from: from() }, { folder: join(root, "cell"), steps: join(root, "steps") }, () => undefined)).rejects.toThrow(Error);
+    await expect(maker.make({ row: "mob", column: "leader", from: from() }, { folder: join(root, "cell"), steps: join(root, "steps"), shared: root }, () => undefined)).rejects.toThrow(Error);
     expect(ran).toEqual([]);
   });
 
@@ -190,7 +190,7 @@ describe("the fighter maker", () => {
     const blender = fakeBlender();
     const folders = { pipeline: join(root, "pipeline"), contentRoot: root, sources: join(root, "sources") };
     const maker = fighterMaker(folders, [sewnFighters(folders, blender, ai)]);
-    const places = { folder: join(root, "cell"), steps: join(root, "steps") };
+    const places = { folder: join(root, "cell"), steps: join(root, "steps"), shared: root };
     let spec: Json = null;
     const reading: Blender = {
       async run(script, args, say) {

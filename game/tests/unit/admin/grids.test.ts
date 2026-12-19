@@ -30,6 +30,7 @@ function fakeMaker(folder: string): CellMaker {
       await writeFile(join(places.folder, "statue.txt"), JSON.stringify(order.from));
       await writeFile(join(places.folder, "preview.png"), "picture");
       if (order.from !== "relief") await writeFile(join(places.folder, "statue.glb"), "model");
+      await writeFile(join(places.shared, "plinth.glb"), "shared model");
     },
   };
 }
@@ -100,6 +101,16 @@ describe("a grid's cells on the local server", () => {
     expect((await asked(api, "GET", "/statues/florence/door/model")).status).toBe(404);
     const pictures = new GridsApi([{ ...fakeMaker(cells), model: undefined }], cells, board);
     expect((await asked(pictures, "GET", "/statues/florence/david/model")).status).toBe(404);
+  });
+
+  it("serves the models its cells share, from the grid's own folder, and nothing outside it", async () => {
+    const { cells, board, api } = await setUp();
+    expect((await asked(api, "GET", "/statues/plinth.glb")).status).toBe(404);
+    await made(api, board, "/statues/florence/david", 1);
+    expect(await asked(api, "GET", "/statues/plinth.glb")).toMatchObject({ file: join(cells, "plinth.glb"), type: "model/gltf-binary" });
+    expect((await asked(api, "GET", "/statues/..glb")).status).toBe(404);
+    expect((await asked(api, "GET", "/statues/florence")).status).toBe(404);
+    expect((await asked(api, "POST", "/statues/plinth.glb")).status).toBe(404);
   });
 
   it("keeps the old cell when the tool fails, and leaves nothing half made, but shows the steps it got to", async () => {

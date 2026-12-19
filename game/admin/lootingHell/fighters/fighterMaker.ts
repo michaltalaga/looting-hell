@@ -57,7 +57,7 @@ export function fighterMaker(folders: FighterFolders, recipes: readonly FighterR
         await Promise.all([mkdir(places.folder, { recursive: true }), mkdir(places.steps, { recursive: true })]);
         for (const [index, step] of steps.entries()) {
           say(`Step ${index + 1} of ${steps.length}: ${step.id}`);
-          const done = await step.run(work, { folder: places.folder, scratch }, say);
+          const done = await step.run(work, { folder: places.folder, scratch, shared: places.shared }, say);
           work = done.work;
           if (done.picture) await copyFile(done.picture, join(places.steps, `${index + 1}-${step.id}${extname(done.picture) || ".png"}`));
         }

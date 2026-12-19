@@ -6,10 +6,12 @@ import type { Rgb } from "../colours.ts";
 import { recordOf } from "../fighterDesign.ts";
 import type { FighterDesign } from "../fighterDesign.ts";
 import { kitBuild, kitFigureOf } from "./kitBuild.ts";
-import type { CharacterKit, KitSlot } from "./characterKit.ts";
+import type { CharacterKit, KitFigure, KitSlot } from "./characterKit.ts";
 
 /** The version of making fighters from a kit: raise it when the steps change how they come out, so every fighter made before shows out of date. */
-export const KIT_RECIPE_VERSION = 1;
+export const KIT_RECIPE_VERSION = 2;
+/** The version of the clips fighters share: raise it when they change, so they are made again into a file of a new name. */
+const KIT_CLIPS_VERSION = 1;
 
 /** The recipe of fighters made from this kit, which finds the steps that make them. */
 export const kitRecipe = (kit: CharacterKit) => `kit-${kit.id}/${KIT_RECIPE_VERSION}`;
@@ -21,8 +23,13 @@ export const OUTFIT = "outfit";
 const HAIR_COLOUR = "hairColour";
 const BLANK_HAIR = "#4a3424";
 const BLANK_SKIN = "#c89070";
-/** The pixels a side of each of the fighter's textures has. */
+/** The pixels a side of the fighter's one texture has. */
 const TEXTURE_PIXELS = 1024;
+/** About how many triangles a fighter has at most, close up: as a body was given (2026-12-16), clothes and all. */
+const FIGHTER_TRIANGLES = 8000;
+
+/** The file of clips every fighter on one of the kit's base bodies shares, beside the fighters' warbands. */
+export const kitClipsFile = (kit: CharacterKit, figure: KitFigure) => `${kit.id}-${figure}-clips-${KIT_CLIPS_VERSION}.glb`;
 
 const colourKey = (slot: KitSlot) => `${slot.id}Colour`;
 
@@ -81,7 +88,9 @@ export function kitDesign(kit: CharacterKit): FighterDesign {
           pieces,
           hair: { models: hair, colour: [...(rgbOf(textOf(outfit[HAIR_COLOUR])) ?? rgbOf(BLANK_HAIR) ?? [0, 0, 0])] },
           build: { ...kitBuild(body) },
+          triangles: FIGHTER_TRIANGLES,
           texture: TEXTURE_PIXELS,
+          clips: kitClipsFile(kit, figure),
         },
       };
     },

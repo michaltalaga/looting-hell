@@ -15,8 +15,11 @@ const ARRAY_BUFFER = 34962;
 /** One triangle, standing up, a little to one side or the other. */
 const triangle = (x: number, top: number, width = 0.2) => new Float32Array([x, 0, 0, x + width, 0, 0, x, top, 0]).buffer;
 
-/** A skinned figure: meshes named as asked ("body" and "head"), bones "hips" and "socket_hand_r", animations "idle" and "walk". */
-export function tinyFigure(meshNames: readonly string[] = ["body", "head"]): Uint8Array {
+/**
+ * A skinned figure: meshes named as asked ("body" and "head"), bones "hips" and "socket_hand_r", animations
+ * "idle" and "walk"; or, where it shares its clips, no animations and the clips' file named in its skeleton.
+ */
+export function tinyFigure(meshNames: readonly string[] = ["body", "head"], sharedClips?: string): Uint8Array {
   const chunks: Chunk[] = [
     { data: triangle(-0.2, 1.5), target: ARRAY_BUFFER },
     { data: triangle(0, 1.8), target: ARRAY_BUFFER },
@@ -34,7 +37,7 @@ export function tinyFigure(meshNames: readonly string[] = ["body", "head"]): Uin
     scenes: [{ nodes: [...meshNames.keys(), hips] }],
     nodes: [
       ...meshNames.map((name, index) => ({ name, mesh: index, skin: 0 })),
-      { name: "hips", children: [hips + 1] },
+      { name: "hips", children: [hips + 1], ...(sharedClips ? { extras: { clips: sharedClips } } : {}) },
       { name: "socket_hand_r", translation: [0, 1, 0] },
     ],
     skins: [{ joints: [hips, hips + 1], inverseBindMatrices: 4, skeleton: hips }],
@@ -50,9 +53,30 @@ export function tinyFigure(meshNames: readonly string[] = ["body", "head"]): Uin
       { bufferView: 5, componentType: FLOAT, count: 2, type: "SCALAR", min: [0], max: [1] },
       { bufferView: 6, componentType: FLOAT, count: 2, type: "VEC4" },
     ],
-    animations: ["idle", "walk"].map((name) => ({ name, samplers: [{ input: 5, output: 6 }], channels: [{ sampler: 0, target: { node: hips, path: "rotation" } }] })),
+    ...(sharedClips ? {} : { animations: turnsOf(["idle", "walk"], hips) }),
   };
   return glb(json, chunks);
+}
+
+/** Clips alone, for figures to share: a bone "hips" turned by each clip named, and one "tail" no figure has. */
+export function tinyClips(names: readonly string[]): Uint8Array {
+  const json = {
+    asset: { version: "2.0" },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ name: "hips", children: [1] }, { name: "tail" }],
+    accessors: [
+      { bufferView: 0, componentType: FLOAT, count: 2, type: "SCALAR", min: [0], max: [1] },
+      { bufferView: 1, componentType: FLOAT, count: 2, type: "VEC4" },
+    ],
+    animations: names.map((name) => ({ name, samplers: [{ input: 0, output: 1 }], channels: [{ sampler: 0, target: { node: 0, path: "rotation" } }, { sampler: 0, target: { node: 1, path: "rotation" } }] })),
+  };
+  return glb(json, [{ data: new Float32Array([0, 1]).buffer }, { data: new Float32Array([0, 0, 0, 1, 0, 0.38, 0, 0.92]).buffer }]);
+}
+
+/** Animations, one per name, each turning the node at this index with the figure's own keys. */
+function turnsOf(names: readonly string[], node: number) {
+  return names.map((name) => ({ name, samplers: [{ input: 5, output: 6 }], channels: [{ sampler: 0, target: { node, path: "rotation" } }] }));
 }
 
 /** A part with no skeleton: one mesh, "blade", this wide (a prop is a wide one). */

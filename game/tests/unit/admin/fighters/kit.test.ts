@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -9,7 +9,7 @@ import { fighterGrid } from "../../../../admin/lootingHell/fighters/fighterGrid.
 import { fighterMaker, kitFighters } from "../../../../admin/lootingHell/fighters/fighterMaker.ts";
 import type { CharacterKit } from "../../../../admin/lootingHell/fighters/kit/characterKit.ts";
 import { kitBuild, kitFigureOf } from "../../../../admin/lootingHell/fighters/kit/kitBuild.ts";
-import { NO_PIECE, OUTFIT, blankOutfit, kitDesign, kitRecipe, outfitField } from "../../../../admin/lootingHell/fighters/kit/kitDesign.ts";
+import { NO_PIECE, OUTFIT, blankOutfit, kitClipsFile, kitDesign, kitRecipe, outfitField } from "../../../../admin/lootingHell/fighters/kit/kitDesign.ts";
 import { QUATERNIUS_KIT } from "../../../../admin/lootingHell/fighters/kit/quaterniusKit.ts";
 
 /** A kit of a few pieces: a top every fighter wears, a hat it may leave off, and hair. */
@@ -116,7 +116,7 @@ beforeEach(async () => {
 afterEach(() => rm(root, { recursive: true, force: true }));
 
 describe("making a kit's fighter", () => {
-  it("puts it together in Blender from what it is made from, then pictures it", async () => {
+  it("puts it together in Blender from what it is made from, naming the clips it shares, then pictures it", async () => {
     const ran: string[] = [];
     let spec: Json = null;
     const blender: Blender = {
@@ -128,12 +128,24 @@ describe("making a kit's fighter", () => {
       },
     };
     const folders = { pipeline: join(root, "pipeline"), contentRoot: root, sources: join(root, "sources") };
-    const places = { folder: join(root, "cell"), steps: join(root, "steps") };
+    const shared = join(root, "fighters");
+    await mkdir(shared);
+    const places = { folder: join(root, "cell"), steps: join(root, "steps"), shared };
     const from = fromOf(GRID.cellFrom(content(), "mob", "leader"));
-    await fighterMaker(folders, [kitFighters(KIT, folders, blender)]).make({ row: "mob", column: "leader", from }, places, () => undefined);
-    expect(ran).toEqual(["make_kit_fighter.py", "render_preview.py"]);
-    expect(spec).toMatchObject({ name: "leader", base: from["base"], pieces: from["pieces"] });
+    const maker = fighterMaker(folders, [kitFighters(KIT, folders, blender)]);
+    await maker.make({ row: "mob", column: "leader", from }, places, () => undefined);
+    expect(ran).toEqual(["make_clips.py", "make_kit_fighter.py", "render_preview.py"]);
+    expect(await readdir(shared)).toEqual([kitClipsFile(KIT, "female")]);
+    expect(spec).toMatchObject({ name: "leader", base: from["base"], pieces: from["pieces"], clips: `../../${kitClipsFile(KIT, "female")}` });
     expect((await readdir(places.folder)).sort()).toEqual(["fighter.glb", "preview.png"]);
     expect(await readdir(places.steps)).toEqual(["1-fighter.png"]);
+    ran.length = 0;
+    await maker.make({ row: "mob", column: "leader", from }, places, () => undefined);
+    expect(ran).toEqual(["make_kit_fighter.py", "render_preview.py"]);
+  });
+
+  it("shares one file of clips among the fighters on one base body, another among those on the other", () => {
+    expect(kitClipsFile(KIT, "female")).not.toBe(kitClipsFile(KIT, "male"));
+    expect(fromOf(GRID.cellFrom(content(), "mob", "leader"))["clips"]).toBe(kitClipsFile(KIT, "female"));
   });
 });

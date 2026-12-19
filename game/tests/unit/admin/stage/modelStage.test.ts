@@ -3,11 +3,20 @@ import type { TransformNode } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ModelLoader } from "../../../../admin/stage/figure.ts";
 import { ModelStage } from "../../../../admin/stage/modelStage.ts";
-import { tinyFigure, tinyPart } from "./tinyModels.ts";
+import { tinyClips, tinyFigure, tinyPart } from "./tinyModels.ts";
 
 /** A prop's width, in metres: much wider than a fighter. */
 const HOUSE_WIDTH = 6;
-const FILES: Record<string, Uint8Array> = { "/figure.glb": tinyFigure(), "/part.glb": tinyPart(), "/house.glb": tinyPart(HOUSE_WIDTH), "/broken.glb": new Uint8Array([1, 2, 3]) };
+const FILES: Record<string, Uint8Array> = {
+  "/figure.glb": tinyFigure(),
+  "/part.glb": tinyPart(),
+  "/house.glb": tinyPart(HOUSE_WIDTH),
+  "/broken.glb": new Uint8Array([1, 2, 3]),
+  "/band/mob/hag/fighter.glb": tinyFigure(undefined, "../../woman.clips.glb"),
+  "/band/mob/brute/fighter.glb": tinyFigure(undefined, "../../woman.clips.glb"),
+  "/band/woman.clips.glb": tinyClips(["idle", "run"]),
+  "/band/mob/lost/fighter.glb": tinyFigure(undefined, "../../nowhere.clips.glb"),
+};
 
 let engine: NullEngine;
 let stage: ModelStage;
@@ -91,6 +100,27 @@ describe("the model stage", () => {
     expect(playing()).toEqual(["walk"]);
     await stage.show([{ model: "/figure.glb" }]);
     expect(playing()).toEqual(["walk"]);
+  });
+
+  it("plays the clips figures share, read once from the file their models name, on each figure's own bones", async () => {
+    expect(await stage.show([{ model: "/band/mob/hag/fighter.glb" }, { model: "/band/mob/brute/fighter.glb" }])).toEqual([]);
+    expect(reads.filter((url) => url.endsWith(".clips.glb"))).toEqual(["/band/woman.clips.glb"]);
+    expect(stage.poses()).toEqual(["idle", "run"]);
+    const playing = stage.scene.animationGroups.filter((group) => group.isPlaying);
+    expect(playing).toHaveLength(2);
+    const turned = playing.map((group) => group.targetedAnimations.map(({ target }) => (target as TransformNode).name));
+    // Each figure's own hips, and nothing for the bone the figures lack.
+    expect(turned).toEqual([["hips"], ["hips"]]);
+    expect(playing[0]!.targetedAnimations[0]!.target).not.toBe(playing[1]!.targetedAnimations[0]!.target);
+    await stage.show([]);
+    expect(stage.scene.animationGroups.filter((group) => group.name === "run")).toEqual([]);
+  });
+
+  it("still shows a figure whose shared clips can't be read, and says so", async () => {
+    const problems = await stage.show([{ model: "/band/mob/lost/fighter.glb" }]);
+    expect(problems).toHaveLength(1);
+    expect(enabledMeshes()).toHaveLength(2);
+    expect(stage.poses()).toEqual([]);
   });
 
   it("puts each label over its figure's head", async () => {

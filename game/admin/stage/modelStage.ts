@@ -1,5 +1,5 @@
-import { ArcRotateCamera, Color3, Color4, DirectionalLight, HemisphericLight, LoadAssetContainerAsync, Matrix, MeshBuilder, PBRMaterial, Quaternion, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
-import type { AbstractEngine, AbstractMesh, AssetContainer, InstantiatedEntries, Material, TransformNode } from "@babylonjs/core";
+import { AnimationGroup, ArcRotateCamera, Color3, Color4, DirectionalLight, HemisphericLight, LoadAssetContainerAsync, Matrix, MeshBuilder, PBRMaterial, Quaternion, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
+import type { AbstractEngine, AbstractMesh, AssetContainer, InstantiatedEntries, Material, Node, TransformNode } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import type { Figure, ModelLoader } from "./figure.ts";
 
@@ -20,10 +20,18 @@ const GROUND_SIZE = 40;
 const LABEL_RISE = 0.12;
 /** The pose a figure takes when shown, where its model has it. */
 const FIRST_POSE = "idle";
+/**
+ * A model that shares its clips with others holds none of its own: its skeleton's glTF extras name the
+ * file they are in, from the model's own folder. The clips move bones of the same names.
+ */
+const CLIPS_EXTRA = "clips";
+/** Stands in for the page's address when finding a shared clips file from a model's: only the path is kept. */
+const MODEL_ADDRESS = "http://models.invalid";
 
-/** A figure on the stage: what was made of its models, and where its label goes. */
+/** A figure on the stage: what was made of its models, its clips where it shares them, and where its label goes. */
 interface Shown {
   readonly entries: InstantiatedEntries[];
+  readonly clips: AnimationGroup[];
   readonly materials: Material[];
   readonly label: string | undefined;
   readonly top: Vector3;
@@ -101,15 +109,15 @@ export class ModelStage {
     return problems;
   }
 
-  /** The names of the poses the figures shown can take: their models' animations. */
+  /** The names of the poses the figures shown can take: their models' animations, or the clips they share. */
   poses(): readonly string[] {
-    return [...new Set(this.shown.flatMap((shown) => shown.entries.flatMap((entries) => entries.animationGroups.map((group) => group.name))))];
+    return [...new Set(this.shown.flatMap(animationsOf).map((group) => group.name))];
   }
 
   /** Every figure that has this pose takes it, looping. */
   pose(name: string): void {
     this.poseName = name;
-    for (const group of this.shown.flatMap((shown) => shown.entries.flatMap((entries) => entries.animationGroups))) {
+    for (const group of this.shown.flatMap(animationsOf)) {
       if (group.name === name) group.start(true);
       else group.stop();
     }
@@ -167,7 +175,30 @@ export class ModelStage {
       holder.scaling = Vector3.One();
       entries.push(part);
     }
-    return { entries, materials, label: figure.label, top: Vector3.Zero() };
+    return { entries, clips: await this.sharedClips(figure.model, body, problems), materials, label: figure.label, top: Vector3.Zero() };
+  }
+
+  /** The clips a model shares with others, read once, made to move this copy's bones. None where it names none. */
+  private async sharedClips(model: string, body: InstantiatedEntries, problems: string[]): Promise<AnimationGroup[]> {
+    const named = (await this.container(model)).transformNodes.map(clipsNamedBy).find((name) => name !== undefined);
+    if (!named) return [];
+    const url = besideModel(model, named);
+    let clips: AssetContainer;
+    try {
+      clips = await this.container(url);
+    } catch (error) {
+      problems.push(`${url}, the clips ${model} names, couldn't be read: ${error instanceof Error ? error.message : String(error)}`);
+      return [];
+    }
+    const bones = new Map<string, Node>(body.rootNodes.flatMap((root) => [root, ...root.getDescendants(false)]).map((node) => [node.name, node]));
+    return clips.animationGroups.map((group) => {
+      const copy = new AnimationGroup(group.name, this.scene);
+      for (const { animation, target } of group.targetedAnimations) {
+        const bone = bones.get((target as Node).name);
+        if (bone) copy.addTargetedAnimation(animation, bone);
+      }
+      return copy;
+    });
   }
 
   private async instantiate(url: string, problems: string[]): Promise<InstantiatedEntries | null> {
@@ -259,8 +290,26 @@ function tinted(material: Material, hex: string): Material {
   return copy;
 }
 
-/** The parts first, then the body they hang from. */
+/** The file of clips a node names in its glTF extras, if it names one. */
+function clipsNamedBy(node: TransformNode): string | undefined {
+  const named: unknown = (node.metadata as { gltf?: { extras?: Record<string, unknown> } } | null)?.gltf?.extras?.[CLIPS_EXTRA];
+  return typeof named === "string" && named !== "" ? named : undefined;
+}
+
+/** Where a file a model names, from the model's own folder, is. */
+function besideModel(model: string, relative: string): string {
+  const found = new URL(relative, new URL(model, MODEL_ADDRESS));
+  return found.origin === MODEL_ADDRESS ? found.pathname : found.href;
+}
+
+/** A figure's animations: its models' own and the clips it shares. */
+function animationsOf(shown: Shown): AnimationGroup[] {
+  return [...shown.entries.flatMap((entries) => entries.animationGroups), ...shown.clips];
+}
+
+/** The clips first, then the parts, then the body they hang from. */
 function dispose(shown: Shown): void {
+  for (const clip of shown.clips) clip.dispose();
   for (const entries of [...shown.entries].reverse()) entries.dispose();
   for (const material of shown.materials) material.dispose();
 }

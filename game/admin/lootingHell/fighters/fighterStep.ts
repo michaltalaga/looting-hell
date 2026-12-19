@@ -18,6 +18,8 @@ export interface FighterPlaces {
   readonly folder: string;
   /** A scratch folder for this make, emptied after it. */
   readonly scratch: string;
+  /** The folder of files fighters share, such as the clips of every fighter on one body. */
+  readonly shared: string;
 }
 
 /** A fighter part way through the steps that make it: the files made so far, by name (such as `cloth`), each a path on this machine. */

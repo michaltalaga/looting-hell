@@ -20,11 +20,18 @@ export interface CellOrder {
   readonly from: Json;
 }
 
-/** Where a maker puts a cell's files (a fresh folder, swapped in when it is done) and pictures of its steps (in the user's cache, never committed). */
+/**
+ * Where a maker puts a cell's files (a fresh folder, swapped in when it is done), pictures of its steps (in
+ * the user's cache, never committed), and files its cells share, such as the clips of every fighter on one body.
+ */
 export interface CellPlaces {
   readonly folder: string;
   readonly steps: string;
+  readonly shared: string;
 }
+
+/** A shared file as a cell's file names it, from the cell's own folder (`<folder>/<row>/<column>/`). */
+export const sharedFromCell = (name: string) => `../../${name}`;
 
 /**
  * Makes one grid's cells with tools, such as a fighter from a warband's art theme. A cell's files go in
@@ -52,7 +59,8 @@ const MODEL_TYPES: Readonly<Record<string, string>> = { ".glb": "model/gltf-bina
  * - `GET /<grid>/<row>/<column>/preview`: the cell's preview picture;
  * - `GET /<grid>/<row>/<column>/model`: its 3D model, where its cells are models;
  * - `GET /<grid>/<row>/<column>/steps`: the names of the pictures of its steps, in order;
- * - `GET /<grid>/<row>/<column>/steps/<name>`: one of them.
+ * - `GET /<grid>/<row>/<column>/steps/<name>`: one of them;
+ * - `GET /<grid>/<file>`: a model the grid's cells share, such as their clips.
  */
 export class GridsApi {
   private readonly makers: readonly CellMaker[];
@@ -68,6 +76,7 @@ export class GridsApi {
   async answer(method: string, path: string, body: string, reply: Reply): Promise<void> {
     const [gridId = "", row, column, what, name, ...rest] = path.split("?")[0]?.split("/").filter(Boolean) ?? [];
     const maker = this.makers.find((candidate) => candidate.grid === gridId);
+    if (maker && method === "GET" && row !== undefined && column === undefined && isSharedFile(row)) return sendFile(join(maker.folder, row), MODEL_TYPES, reply);
     const ids = [row, column].filter((id) => id !== undefined);
     if (!maker || rest.length > 0 || !ids.every(isSafeId)) return reply.json(404, { error: `Nothing is made at ${path}` });
     if (row === undefined) return method === "GET" ? reply.json(200, await gridMadeFrom(maker)) : notAllowed(method, path, reply);
@@ -86,7 +95,7 @@ export class GridsApi {
     const request = parsedJson(body);
     if (!isJsonObject(request) || !("from" in request)) return reply.json(400, { error: "The body must be JSON with what to make the cell from, as `from`" });
     const order: CellOrder = { ...cell, from: request["from"] ?? null };
-    const job = this.board.start({ collection: maker.grid, recordId: `${cell.row}/${cell.column}`, task: CELL_TASK }, (say) => makeNow(maker, order, this.stepsOf(maker, cell), say));
+    const job = this.board.start({ collection: maker.grid, recordId: `${cell.row}/${cell.column}`, task: CELL_TASK }, (say) => makeNow(maker, order, { steps: this.stepsOf(maker, cell), shared: maker.folder }, say));
     reply.json(202, { job: job.id });
   }
 
@@ -104,16 +113,22 @@ function notAllowed(method: string, path: string, reply: Reply): void {
   reply.json(405, { error: `${method} isn't allowed at ${path}` });
 }
 
+/** A shared file's name: a model's, with nothing that leads out of the grid's folder. */
+function isSharedFile(name: string): boolean {
+  return /^[a-z0-9][a-z0-9.-]*$/.test(name) && !name.includes("..") && extname(name).toLowerCase() in MODEL_TYPES;
+}
+
 /** Makes a cell into a fresh folder, then swaps it for the old one, so a failed make leaves the old cell as it was. */
-async function makeNow(maker: CellMaker, order: CellOrder, steps: string, say: (line: string) => void): Promise<void> {
+async function makeNow(maker: CellMaker, order: CellOrder, { steps, shared }: Omit<CellPlaces, "folder">, say: (line: string) => void): Promise<void> {
   const final = cellFolder(maker, order);
   const making = `${final}.making`;
   await rm(making, { recursive: true, force: true });
   await rm(steps, { recursive: true, force: true });
   await mkdir(making, { recursive: true });
   await mkdir(steps, { recursive: true });
+  await mkdir(shared, { recursive: true });
   try {
-    await maker.make(order, { folder: making, steps }, say);
+    await maker.make(order, { folder: making, steps, shared }, say);
     await rm(final, { recursive: true, force: true });
     await rename(making, final);
     await remember(maker, order);
