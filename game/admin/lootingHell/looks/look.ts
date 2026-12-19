@@ -15,12 +15,12 @@ const CLOTHES = [
 /** A head part's place in a look for a fighter with no head at all. */
 export const NO_HEAD = "headless";
 
-/** The slots of a look that hold a part, the kind of part each takes, and the bone it hangs at. */
+/** The slots of a look that hold a part, the kind of part each takes, the bone it hangs at, and whether it is worn on the head. */
 const SLOTS = [
-  { key: "hat", label: "Hat", place: "hat", bone: "socket_head", none: "No hat" },
-  { key: "rightHand", label: "Right hand", place: "hand", bone: "socket_hand_r", none: "Empty" },
-  { key: "leftHand", label: "Left hand", place: "hand", bone: "socket_hand_l", none: "Empty" },
-  { key: "back", label: "Back", place: "back", bone: "socket_back", none: "Nothing" },
+  { key: "hat", label: "Hat", place: "hat", bone: "socket_head", none: "No hat", onHead: true },
+  { key: "rightHand", label: "Right hand", place: "hand", bone: "socket_hand_r", none: "Empty", onHead: false },
+  { key: "leftHand", label: "Left hand", place: "hand", bone: "socket_hand_l", none: "Empty", onHead: false },
+  { key: "back", label: "Back", place: "back", bone: "socket_back", none: "Nothing", onHead: false },
 ] as const;
 
 /** How a fighter type looks: its body, skin, head, clothes and the parts it holds, wears and carries. */
@@ -87,20 +87,24 @@ export function lookFigure(look: Json | undefined, label: string, modelUrl: Mode
   return { model, show: ["body", ...bareSkin, ...worn.map((layer) => layer.id), ...(ownHead ? ["head", "eyes"] : ["stump"])], tints, attached: attachmentsOf(look, modelUrl, fitOf), label };
 }
 
-/** A fighter made whole from a look (its body, clothes and hair in one model, as a grid makes it), holding, wearing and carrying the look's parts at its sockets. */
+/**
+ * A fighter made whole from a look (its body, head, clothes, hair and headwear in one model, as a grid makes it),
+ * holding and carrying the look's parts at its sockets. What the look wears on the head is never hung on it: the
+ * made model has its own, and a part shaped for another body's head would sit over its face.
+ */
 export function madeFigure(look: Json | undefined, model: string, label: string | undefined, modelUrl: ModelUrl, fitOf: PartFit = () => null): Figure {
-  return { model, attached: isJsonObject(look) ? attachmentsOf(look, modelUrl, fitOf) : [], ...(label === undefined ? {} : { label }) };
+  return { model, attached: isJsonObject(look) ? attachmentsOf(look, modelUrl, fitOf, false) : [], ...(label === undefined ? {} : { label }) };
 }
 
-/** The look's parts that have a model, each at its slot's socket as it fits there. */
-function attachmentsOf(look: JsonObject, modelUrl: ModelUrl, fitOf: PartFit): Attachment[] {
+/** The look's parts that have a model, each at its slot's socket as it fits there; those worn on the head only when asked. */
+function attachmentsOf(look: JsonObject, modelUrl: ModelUrl, fitOf: PartFit, onHead = true): Attachment[] {
   const attached: Attachment[] = [];
   const attach = (partId: Json | undefined, bone: string) => {
     const part = typeof partId === "string" && partId !== NO_HEAD ? modelUrl("parts", partId) : null;
     if (part && typeof partId === "string") attached.push({ model: part, bone, ...fitOf(partId) });
   };
-  attach(look["head"], "socket_head");
-  for (const slot of SLOTS) attach(look[slot.key], slot.bone);
+  if (onHead) attach(look["head"], "socket_head");
+  for (const slot of SLOTS.filter((candidate) => onHead || !candidate.onHead)) attach(look[slot.key], slot.bone);
   return attached;
 }
 

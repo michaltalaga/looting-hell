@@ -106,10 +106,10 @@ describe("the warband's lineup", () => {
     expect(notes()).toEqual([]);
   });
 
-  it("puts its look's parts in a made fighter's hands", async () => {
+  it("puts its look's parts in a made fighter's hands, but nothing on its head, which the fighter has made in", async () => {
     const view = new FakeView("warbands", "mob");
-    view.records.set("warbands", [{ id: "mob", recruits: [recruit("Brute", { body: "", rightHand: "ladle" })] }]);
-    view.made = new Set(["parts/ladle"]);
+    view.records.set("warbands", [{ id: "mob", recruits: [recruit("Brute", { body: "", rightHand: "ladle", hat: "coif" })] }]);
+    view.made = new Set(["parts/ladle", "parts/coif"]);
     view.cells = new Set(["fighters/mob/brute"]);
     mounted(view);
     await shown();
@@ -169,12 +169,12 @@ describe("the big 3D view of a made model", () => {
     expect(host.children).toHaveLength(0);
   });
 
-  it("puts its look's parts in the hands of a fighter made by the fighters' grid", async () => {
+  it("puts its look's parts in the hands of a fighter made by the fighters' grid, but nothing on its head", async () => {
     host = document.createElement("div");
     document.body.append(host);
     const record = new FakeView("warbands", "mob");
-    record.records.set("warbands", [{ id: "mob", recruits: [recruit("Brute", { body: "", rightHand: "ladle" })] }]);
-    record.made = new Set(["parts/ladle"]);
+    record.records.set("warbands", [{ id: "mob", recruits: [recruit("Brute", { body: "", rightHand: "ladle", hat: "coif", head: "skull" })] }]);
+    record.made = new Set(["parts/ladle", "parts/coif", "parts/skull"]);
     const view = stageViewer(() => new NullEngine(), load)(host, record);
     view.show({ url: "/bodies/fighters/mob/brute.glb", label: "Brute", cell: { grid: "fighters", row: "mob", column: "brute" } });
     await shown();
