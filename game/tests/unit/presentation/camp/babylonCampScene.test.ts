@@ -53,6 +53,8 @@ const drawn = (): Scene => {
   return found;
 };
 const meshesNamed = (name: string) => drawn().meshes.filter((mesh) => mesh.name === name && !mesh.isDisposed());
+/** How wide the canvas is laid out, in pixels, where a test needs it laid out. */
+const CANVAS_WIDTH = 800;
 /** Lets loads finish. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -102,6 +104,23 @@ describe("the 3D camp", () => {
     expect(meshesNamed("camp-model")).toHaveLength(0);
     expect(drawn().transformNodes.filter((node) => node.name === "camp-model")).toHaveLength(1);
     expect(meshesNamed("camp-walls")).toHaveLength(2);
+  });
+
+  it("floats a building's plate just over its model's top once the model has loaded", async () => {
+    // jsdom lays nothing out: give the canvas a width, so plates land somewhere on it.
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(CANVAS_WIDTH);
+    make();
+    scene.show(MODEL);
+    /** How far down the screen the bell tower's plate stands, in pixels. */
+    const plateDown = (): number => {
+      drawn().render();
+      const transform = scene.element.querySelector<HTMLElement>('[data-plot="bell-tower"]')?.style.transform ?? "";
+      return Number(/translate\([^,]+, ([-\d.]+)px\)/.exec(transform)?.[1]);
+    };
+    const overStandIn = plateDown();
+    await settle();
+    // The model is flatter than the stand-in's roof, so its plate comes down to it.
+    expect(plateDown()).toBeGreaterThan(overStandIn);
   });
 
   it("stands the band round the fire as painted figures, with a place to hire into, each a button laid over the canvas", () => {

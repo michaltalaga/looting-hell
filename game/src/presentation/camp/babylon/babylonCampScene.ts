@@ -22,22 +22,27 @@ const FIGURE_HEIGHT = 1.8;
 const FIGURE_ASPECT = 40 / 90;
 /** The picture a figure is drawn into, in pixels: twice its viewBox, so it stays sharp. */
 const FIGURE_PIXELS = 180;
-/** Where the camera looks from at the start, and how far it may turn, tilt and pull back. */
-const CAMERA = { alpha: -Math.PI / 2, beta: 0.95, radius: 34, turn: 0.6, lowest: 0.55, highest: 1.25, nearest: 22, farthest: 60 } as const;
-/** How high above a plot its name plate floats, in metres: over a building's roof, or just over the bare ground. */
-const PLATE_HEIGHT = { built: BUILDING_SIZE * 0.95, bare: 0.4 } as const;
-const GROUND_RADIUS = 60;
-const FOG_DENSITY = 0.018;
+/**
+ * Where the camera looks from at the start, and how far it may turn, tilt and pull back. Its narrow
+ * field of view, from further away, keeps buildings at the screen's sides from stretching.
+ */
+const CAMERA = { alpha: -Math.PI / 2, beta: 0.95, radius: 50, fov: 0.55, turn: 0.6, lowest: 0.55, highest: 1.25, nearest: 32, farthest: 80 } as const;
+/** How high above a plot its name plate floats, in metres: over a stand-in's roof, or just over the bare ground; over a model's top once it has loaded. */
+const PLATE_HEIGHT = { built: BUILDING_SIZE * 0.95, bare: 0.4, overModel: 0.5 } as const;
+const GROUND_RADIUS = 90;
+const FOG_DENSITY = 0.006;
+/** The light from the sky and from the Hellmouth: bright enough for models' own colours to show. */
+const LIGHT = { sky: 1.1, hell: 1.6 } as const;
 const COLOURS = {
   sky: new Color4(0.42, 0.13, 0.05, 1),
-  ground: new Color3(0.55, 0.38, 0.24),
+  ground: new Color3(0.34, 0.22, 0.14),
   plot: new Color3(0.55, 0.42, 0.28),
   peg: new Color3(0.42, 0.3, 0.18),
   wall: new Color3(0.62, 0.48, 0.32),
   roof: new Color3(0.45, 0.16, 0.1),
   banner: new Color3(0.86, 0.6, 0.18),
   fire: new Color3(1, 0.55, 0.2),
-  hell: new Color3(0.9, 0.3, 0.1),
+  hell: new Color3(1, 0.62, 0.38),
 } as const;
 /** The fire's light flickers between these strengths, this fast. */
 const FIRE_LIGHT = { low: 1.6, high: 2.4, speed: 0.012, range: 22 } as const;
@@ -133,14 +138,15 @@ class BabylonCampScene implements CampScene {
     camera.lowerRadiusLimit = CAMERA.nearest;
     camera.upperRadiusLimit = CAMERA.farthest;
     camera.panningSensibility = 0;
+    camera.fov = CAMERA.fov;
     camera.attachControl(this.canvas, true);
     const sky = new HemisphericLight("camp-sky", new Vector3(0, 1, -0.3), this.scene);
     sky.diffuse = new Color3(1, 0.82, 0.66);
     sky.groundColor = new Color3(0.3, 0.16, 0.1);
-    sky.intensity = 0.95;
+    sky.intensity = LIGHT.sky;
     const hellfire = new DirectionalLight("camp-hellfire", new Vector3(0.2, -0.6, -1), this.scene);
     hellfire.diffuse = COLOURS.hell;
-    hellfire.intensity = 0.8;
+    hellfire.intensity = LIGHT.hell;
     const ground = CreateDisc("camp-ground", { radius: GROUND_RADIUS, tessellation: 64 }, this.scene);
     ground.rotation.x = Math.PI / 2;
     ground.material = this.material("ground", COLOURS.ground);
@@ -192,12 +198,13 @@ class BabylonCampScene implements CampScene {
       const fire = this.worldAt(this.setting.plan.fire);
       node.rotation.y = Math.atan2(fire.x - node.position.x, fire.z - node.position.z);
       node.metadata = { target };
+      const anchor = node.position.add(new Vector3(0, building.level > 0 ? PLATE_HEIGHT.built : PLATE_HEIGHT.bare, 0));
       if (building.level === 0) this.emptyPlot(node);
-      else if (model) this.startLoading(node, model, building.level);
+      else if (model) this.startLoading(node, model, building.level, anchor);
       else this.standIn(node, building.level);
       const button = el("button", { className: `camp-plate status-${building.status}`, attrs: { type: "button", "data-plot": building.id, "aria-label": building.name, "data-focus": `plot:${building.id}` }, onClick: () => this.pick(target) }, el("span", { className: "plate" }, building.name));
       this.overlay.append(button);
-      this.buildings.set(building.id, { key, node, button, anchor: node.position.add(new Vector3(0, building.level > 0 ? PLATE_HEIGHT.built : PLATE_HEIGHT.bare, 0)) });
+      this.buildings.set(building.id, { key, node, button, anchor });
     }
     const button = this.buildings.get(building.id)?.button;
     button?.classList.toggle("selected", isSameTarget(target, selected));
@@ -206,13 +213,12 @@ class BabylonCampScene implements CampScene {
 
   private emptyPlot(node: TransformNode): void {
     const ring = CreateTorus("camp-plot", { diameter: BUILDING_SIZE, thickness: 0.12, tessellation: 40 }, this.scene);
-    ring.scaling.z = PLOT_DEPTH / (PLOT_DEPTH + 0.2);
     ring.parent = node;
     ring.material = this.material("plot", COLOURS.plot);
     for (let index = 0; index < 4; index += 1) {
       const peg = CreateCylinder("camp-peg", { diameter: 0.15, height: 0.9 }, this.scene);
       const angle = (index / 4) * Math.PI * 2 + Math.PI / 4;
-      peg.position = new Vector3(Math.cos(angle) * (BUILDING_SIZE / 2), 0.45, Math.sin(angle) * (BUILDING_SIZE / 2) * ring.scaling.z);
+      peg.position = new Vector3(Math.cos(angle) * (BUILDING_SIZE / 2), 0.45, Math.sin(angle) * (BUILDING_SIZE / 2));
       peg.parent = node;
       peg.material = this.material("peg", COLOURS.peg);
     }
@@ -242,9 +248,9 @@ class BabylonCampScene implements CampScene {
     this.pickable(node);
   }
 
-  private startLoading(node: TransformNode, url: string, level: number): void {
+  private startLoading(node: TransformNode, url: string, level: number, anchor: Vector3): void {
     this.loading += 1;
-    void this.loadModel(node, url, level).finally(() => {
+    void this.loadModel(node, url, level, anchor).finally(() => {
       this.loading -= 1;
       this.sayState();
     });
@@ -255,7 +261,8 @@ class BabylonCampScene implements CampScene {
     if (!this.disposed) this.element.dataset["state"] = this.loading > 0 ? "loading" : "ready";
   }
 
-  private async loadModel(node: TransformNode, url: string, level: number): Promise<void> {
+  /** Loads a building's model onto its plot, as wide as a building, and moves its plate to just over its top. */
+  private async loadModel(node: TransformNode, url: string, level: number, anchor: Vector3): Promise<void> {
     try {
       const container = await LoadAssetContainerAsync(await this.readModel(url), this.scene, { pluginExtension: ".glb" });
       if (this.disposed || node.isDisposed()) return;
@@ -267,6 +274,7 @@ class BabylonCampScene implements CampScene {
       root.scaling.setAll(BUILDING_SIZE / size);
       root.position.y = (-min.y * BUILDING_SIZE) / size;
       root.parent = node;
+      anchor.y = node.position.y + ((max.y - min.y) * BUILDING_SIZE) / size + PLATE_HEIGHT.overModel;
       this.pickable(node);
     } catch (error) {
       console.warn(`The building ${url} couldn't be drawn`, error);

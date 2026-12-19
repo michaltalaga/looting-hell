@@ -1,7 +1,0 @@
-/*
- * A 3D view's drawing differs from one machine's graphics to another's, so a screenshot of a page with
- * one leaves it out and compares only what is laid over it, such as the 3D camp's name plates.
- */
-canvas {
-  visibility: hidden;
-}

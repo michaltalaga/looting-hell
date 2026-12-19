@@ -1,0 +1,9 @@
+/*
+ * A 3D view's drawing differs from one machine's graphics to another's, and a painted picture scaled to the
+ * page differs between Chromium builds (a cloud session against CI), so a layout screenshot leaves both out
+ * and compares only what is laid over them, such as the camp's windows and name plates.
+ */
+canvas,
+img {
+  visibility: hidden;
+}

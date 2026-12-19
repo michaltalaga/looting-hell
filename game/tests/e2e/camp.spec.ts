@@ -3,10 +3,11 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "./fixtures.ts";
 import { isSave, startGame } from "./newGame.ts";
 
-/** The camp in its UI kit, compared by layout: where each piece sits and how wide its edges are. */
-const KIT_LAYOUT = { threshold: 0.6, fullPage: true, stylePath: fileURLToPath(new URL("kitLayout.css", import.meta.url)) };
-/** The 3D camp likewise, its drawing left out: only the plates and figures' buttons laid over it are compared. */
-const KIT_LAYOUT_3D = { ...KIT_LAYOUT, stylePath: [KIT_LAYOUT.stylePath, fileURLToPath(new URL("canvasHidden.css", import.meta.url))] };
+/**
+ * The camp in its UI kit, compared by layout: where each piece sits and how wide its edges are, the painted
+ * pictures and the 3D drawing left out (only the windows, plates and buttons laid over them are compared).
+ */
+const KIT_LAYOUT = { threshold: 0.6, fullPage: true, stylePath: ["kitLayout.css", "artHidden.css"].map((file) => fileURLToPath(new URL(file, import.meta.url))) };
 
 const funds = (page: Page) => page.getByTestId("funds");
 const scene = (page: Page) => page.getByTestId("camp-scene");
@@ -205,7 +206,7 @@ test("the camp is drawn in 3D at a click, and stays so after a reload", async ({
   await expect(funds(page)).toContainText("80 gold");
   await page.keyboard.press("Escape");
   await page.mouse.move(0, 0);
-  await expect(page).toHaveScreenshot("camp-3d.png", KIT_LAYOUT_3D);
+  await expect(page).toHaveScreenshot("camp-3d.png", KIT_LAYOUT);
   await page.reload();
   await expect(scene(page)).toHaveAttribute("data-scene", "3d");
   await page.getByRole("button", { name: "Painted", exact: true }).click();
