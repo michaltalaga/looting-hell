@@ -33,7 +33,9 @@ const WARBANDS = "warbands";
 export interface CampDesign {
   /** The grid's id, which names the folder its pieces go in. */
   readonly grid: string;
+  /** Its name on a warband's page, and on its own page of every warband's camp. */
   readonly label: string;
+  readonly gridLabel: string;
   /** Names this way of making camps and its version, as in `painted/1`: pieces made by another show out of date. */
   readonly recipe: string;
   /** Whether it makes the camp's ground besides its buildings. */
@@ -43,10 +45,10 @@ export interface CampDesign {
 }
 
 /** The camp painted: its ground over the camp's plan, and each building cut out to stand on its plot. */
-export const PAINTED_CAMP: CampDesign = { grid: "camp-painted", label: "Painted camp", recipe: "painted/1", makesGround: true, models: false };
+export const PAINTED_CAMP: CampDesign = { grid: "camp-painted", label: "Painted camp", gridLabel: "Painted camps", recipe: "painted/1", makesGround: true, models: false };
 
 /** The camp in 3D: each building painted, then made a 3D model from its picture. */
-export const MODELLED_CAMP: CampDesign = { grid: "camp-3d", label: "3D camp", recipe: "painted-to-3d/1", makesGround: false, models: true };
+export const MODELLED_CAMP: CampDesign = { grid: "camp-3d", label: "3D camp", gridLabel: "3D camps", recipe: "painted-to-3d/1", makesGround: false, models: true };
 
 /**
  * A grid of each warband's camp made the way the design says: one row per warband, one column for the
@@ -56,7 +58,7 @@ export const MODELLED_CAMP: CampDesign = { grid: "camp-3d", label: "3D camp", re
 export function campGrid(design: CampDesign, buildings: CampBuildings, planner: CampPlanner): FactoryGrid {
   return {
     id: design.grid,
-    label: design.label,
+    label: design.gridLabel,
     rowLabel: "Warband",
     columnLabel: "Piece",
     rowsOnRecords: { collection: WARBANDS, label: design.label },

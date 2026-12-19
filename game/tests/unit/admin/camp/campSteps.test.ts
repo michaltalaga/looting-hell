@@ -168,6 +168,14 @@ describe("cutting a building out", () => {
     expect(foot.x).toBeLessThan(0.5);
   });
 
+  it("finds the ground inside a frame drawn round the picture, and drops the frame", () => {
+    const framed = drawn(100, 80, (x, y) => {
+      if (x === 1 || y === 1 || x === 98 || y === 78) return BLACK;
+      return pixelAt(painting, x, y);
+    });
+    expect(cutOut(framed).picture.width).toBe(cutOut(painting).picture.width);
+  });
+
   it("keeps the picture no wider than the game needs", () => {
     const wide = drawn(MOST_WIDTH + 200, 40, (x, y) => (x > 2 && x < MOST_WIDTH + 197 && y > 2 && y < 37 ? RED : WHITE));
     expect(cutOut(wide).picture.width).toBe(MOST_WIDTH);

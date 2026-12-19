@@ -77,7 +77,7 @@ function warbands(stats: readonly StatDefinition[], fighters: FighterDesign): Co
         { ...ID, advanced: true },
         { ...NAME, advanced: true },
         { kind: "text", key: "tagline", label: "Tagline", long: true, advanced: true },
-        { kind: "text", key: "campLook", label: "Camp", long: true, advanced: true, hint: "What the warband's camp looks like: its camp is painted from these words and its art style." },
+        { kind: "text", key: "campLook", label: "Camp", long: true, advanced: true, hint: "What the warband's camp looks like: its camp is painted from these words, in the style of its concept art." },
         { kind: "number", key: "baseCapacity", label: "Places", min: 1, max: MAX_PLACES, advanced: true },
         { ...ABILITIES, label: "Warband abilities", advanced: true },
         { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterTypeSchema(stats, fighters), folded: true },

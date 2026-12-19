@@ -1,6 +1,6 @@
 import { blankPicture, clamp, cropped, pixelAt, resized } from "../../uiKit/picture.ts";
 import type { Box, Picture } from "../../uiKit/picture.ts";
-import { distance, groundColour, ringWidth } from "../../uiKit/steps/findStep.ts";
+import { distance, groundColour } from "../../uiKit/steps/findStep.ts";
 import { pictureOf } from "../campStep.ts";
 import type { CampStep } from "../campStep.ts";
 
@@ -16,6 +16,12 @@ const MARGIN = 4;
 export const MOST_WIDTH = 640;
 /** The foot is read from this share of the building's height at its bottom. */
 const FOOT_BAND = 0.06;
+/**
+ * The picture's edge, as a share of its shorter side: AI sometimes draws a frame round the picture,
+ * so the ground is found from anywhere along the edge, inside a frame too, and a part lying wholly
+ * along the edge (the frame) is dropped.
+ */
+const EDGE_BAND = 0.04;
 
 const CHANNELS = 4;
 const OPAQUE = 255;
@@ -34,14 +40,16 @@ export interface CutOut {
 
 /**
  * Cuts a painted building out of the plain ground around it: the ground reached from the picture's edge
- * becomes see-through, specks apart from the building are dropped, and the picture is cut to the
- * building and kept no wider than the game needs. Its foot is the middle of its lowest part.
+ * becomes see-through, specks apart from the building and a frame round the picture are dropped, and
+ * the picture is cut to the building and kept no wider than the game needs. Its foot is the middle of
+ * its lowest part.
  */
 export function cutOut(painted: Picture): CutOut {
-  const ground = groundColour(painted, ringWidth(painted));
+  const edge = Math.max(1, Math.round(Math.min(painted.width, painted.height) * EDGE_BAND));
+  const ground = groundColour(painted, edge);
   const far = (x: number, y: number) => distance(pixelAt(painted, x, y), ground);
-  const outside = reachedFromEdge(painted, (x, y) => far(x, y) <= GROUND_TOLERANCE);
-  const kept = largestParts(painted, outside);
+  const outside = reachedFromEdge(painted, edge, (x, y) => far(x, y) <= GROUND_TOLERANCE);
+  const kept = largestParts(painted, outside, edge);
   const out = blankPicture(painted.width, painted.height);
   for (let y = 0; y < painted.height; y += 1) {
     for (let x = 0; x < painted.width; x += 1) {
@@ -69,8 +77,8 @@ export const CUT_OUT_STEP: CampStep = {
   },
 };
 
-/** Which pixels are ground joined to the picture's edge by more ground. */
-function reachedFromEdge(picture: Picture, isGround: (x: number, y: number) => boolean): Uint8Array {
+/** Which pixels are ground joined to the picture's edge, as wide as given, by more ground. */
+function reachedFromEdge(picture: Picture, edge: number, isGround: (x: number, y: number) => boolean): Uint8Array {
   const { width, height } = picture;
   const reached = new Uint8Array(width * height);
   const queue: number[] = [];
@@ -80,13 +88,8 @@ function reachedFromEdge(picture: Picture, isGround: (x: number, y: number) => b
     reached[index] = 1;
     queue.push(index);
   };
-  for (let x = 0; x < width; x += 1) {
-    visit(x, 0);
-    visit(x, height - 1);
-  }
   for (let y = 0; y < height; y += 1) {
-    visit(0, y);
-    visit(width - 1, y);
+    for (let x = 0; x < width; x += 1) if (isNearEdge(picture, edge, x, y)) visit(x, y);
   }
   for (let head = 0; head < queue.length; head += 1) {
     const index = queue[head] ?? 0;
@@ -96,19 +99,26 @@ function reachedFromEdge(picture: Picture, isGround: (x: number, y: number) => b
   return reached;
 }
 
-/** The pixels of the building: the parts not outside, but for specks much smaller than the largest. */
-function largestParts(picture: Picture, outside: Uint8Array): Uint8Array {
+function isNearEdge(picture: Picture, edge: number, x: number, y: number): boolean {
+  return x < edge || y < edge || x >= picture.width - edge || y >= picture.height - edge;
+}
+
+/** The pixels of the building: the parts not outside, but for specks much smaller than the largest and parts lying wholly along the edge. */
+function largestParts(picture: Picture, outside: Uint8Array, edge: number): Uint8Array {
   const { width, height } = picture;
   const part = new Int32Array(width * height).fill(-1);
   const sizes: number[] = [];
+  const inward: boolean[] = [];
   for (let start = 0; start < part.length; start += 1) {
     if (outside[start] || part[start] !== -1) continue;
     const label = sizes.length;
     const queue = [start];
     part[start] = label;
+    let reachesIn = false;
     for (let head = 0; head < queue.length; head += 1) {
       const index = queue[head] ?? 0;
       const [x, y] = [index % width, Math.floor(index / width)];
+      reachesIn ||= !isNearEdge(picture, edge, x, y);
       for (const [dx, dy] of NEIGHBOURS) {
         const [nx, ny] = [x + dx, y + dy];
         const next = ny * width + nx;
@@ -117,10 +127,11 @@ function largestParts(picture: Picture, outside: Uint8Array): Uint8Array {
         queue.push(next);
       }
     }
-    sizes.push(queue.length);
+    sizes.push(reachesIn ? queue.length : 0);
+    inward.push(reachesIn);
   }
   const smallest = Math.max(...sizes, 0) * SPECK_SHARE;
-  return Uint8Array.from(part, (label) => (label >= 0 && (sizes[label] ?? 0) >= smallest ? 1 : 0));
+  return Uint8Array.from(part, (label) => (label >= 0 && inward[label] && (sizes[label] ?? 0) >= smallest ? 1 : 0));
 }
 
 function touches(picture: Picture, outside: Uint8Array, x: number, y: number): boolean {

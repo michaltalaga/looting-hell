@@ -47,8 +47,7 @@ export function pieceBox(picture: Picture): Box | null {
   return { x: left, y: top, width: right - left + 1, height: bottom - top + 1 };
 }
 
-/** How wide a ring round the picture's edge the ground's colour is read from, in pixels. */
-export function ringWidth(picture: Picture): number {
+function ringWidth(picture: Picture): number {
   return Math.max(1, Math.round(Math.min(picture.width, picture.height) * RING_SHARE));
 }
 

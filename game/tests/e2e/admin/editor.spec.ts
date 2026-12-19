@@ -404,6 +404,38 @@ test("a UI kit piece that isn't right gets a note and four more tries, the one p
   for (const piece of Object.values(made)) expect(piece).toMatchObject({ steer: { note: "darker wood", variation: 0 } });
 });
 
+test("a warband's page makes its camp, painted and in 3D: Generate makes what is missing, and new words for the camp only mark it out of date", async ({ page }) => {
+  await page.goto("/#record/warbands/landsknechts");
+  const painted = page.locator("[data-grid-row='camp-painted/landsknechts']");
+  const modelled = page.locator("[data-grid-row='camp-3d/landsknechts']");
+  await expect(painted.locator("summary [data-count='cannot']")).toBeVisible();
+  await expect(painted).not.toHaveAttribute("open");
+  await painted.locator("summary").click();
+  await expect(painted).toContainText("Give the warband its concept art first");
+  const pieces = await painted.locator("[data-cell]").count();
+  expect(pieces).toBeGreaterThan(2);
+  await uploadConceptArt(page, CONCEPT_ART);
+  await expect(painted.locator("[data-state='missing']")).toHaveCount(pieces);
+  await painted.getByRole("button", { name: "Generate what Painted camp is missing" }).click();
+  await expect(painted.locator("[data-state='ready']")).toHaveCount(pieces, { timeout: DRAWN.timeout * pieces });
+  await expect(painted.locator("[data-cell] img")).toHaveCount(pieces);
+  await painted.getByRole("button", { name: "Open The Gaping Jaw", exact: true }).click();
+  await expect(painted.getByTestId("cell-details").locator("figcaption")).toHaveText(["Result", "1-guide", "2-paint", "3-cut-out"]);
+  await modelled.locator("summary").click();
+  const buildings = await modelled.locator("[data-cell]").count();
+  expect(buildings).toBe(pieces - 1);
+  await modelled.getByRole("button", { name: "Generate The Gaping Jaw", exact: true }).click();
+  await expect(modelled.locator("[data-cell][data-state='ready']")).toHaveCount(1, DRAWN);
+  await recordAdvanced(page).locator("summary").click();
+  await page.getByRole("textbox", { name: /^Camp/ }).fill("a camp of grey tents");
+  await expect(painted.locator("[data-state='outdated']")).toHaveCount(pieces);
+  await expect(modelled.locator("[data-state='outdated']")).toHaveCount(1);
+  await page.getByRole("button", { name: "Painted camps", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Painted camps", level: 2 })).toBeVisible();
+  await expect(page.locator('[data-cell="landsknechts/gaping-jaw"]')).toHaveAttribute("data-state", "outdated");
+  await expect(page.locator('[data-cell="mad-megs-mob/gaping-jaw"]')).toHaveAttribute("data-state", "missing");
+});
+
 test("a UI component's page shows only its name and its sketch without any warband's style", async ({ page }) => {
   await page.goto("/#record/ui-components/button");
   await expect(page.getByRole("heading", { name: "Button", level: 2 })).toBeVisible();
