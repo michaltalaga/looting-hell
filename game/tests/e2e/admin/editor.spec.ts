@@ -433,7 +433,8 @@ test("a warband's page makes its camp, painted and in 3D: Generate makes what is
   await page.getByRole("button", { name: "Painted camps", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Painted camps", level: 2 })).toBeVisible();
   await expect(page.locator('[data-cell="landsknechts/gaping-jaw"]')).toHaveAttribute("data-state", "outdated");
-  await expect(page.locator('[data-cell="mad-megs-mob/gaping-jaw"]')).toHaveAttribute("data-state", "missing");
+  // Another warband's camp, made before, stays as it was.
+  await expect(page.locator('[data-cell="mad-megs-mob/gaping-jaw"]')).toHaveAttribute("data-state", "ready");
 });
 
 test("a UI component's page shows only its name and its sketch without any warband's style", async ({ page }) => {
