@@ -40,6 +40,8 @@ interface TodoLike {
 
 interface PostedLike {
   readonly id: string;
+  /** The job as it stood when posted: one posted before under the same key may have ended already. */
+  readonly job: { readonly state: string };
   results(): Promise<readonly TodoLike[]>;
 }
 
@@ -49,6 +51,11 @@ export interface TaivernsLike {
   events(jobId: string): AsyncIterable<EventLike>;
   download(sha256: string, destination: string): Promise<void>;
 }
+
+/** States of a job that ended without its results: one posted before in such a state is never handed back. */
+const ENDED_BADLY = new Set(["failed", "cancelled"]);
+/** How many jobs that ended badly one key may be asked past, before the work is taken to fail for itself. */
+const MOST_ASKED_AGAIN = 20;
 
 /** What a waiting job's reason means to the person waiting. */
 const WAITING: Readonly<Record<string, string>> = {
@@ -79,12 +86,27 @@ export class TaivernsAiJobs implements AiJobs {
       this.client = null;
       throw error;
     });
-    const todos = request.todos.map((todo) => ({ input: todo.input, ...(todo.files ? { files: [...todo.files] } : {}) }));
-    const posted = await client.postTodos(request.kind, todos, { model: request.model, tags: [this.projectTag, ...request.tags], idempotencyKey: request.key });
+    const posted = await this.post(client, request, say);
     say(`Asked tAIverns: job ${posted.id}`);
     void follow(client, posted.id, say);
     const results = await posted.results();
     return Promise.all(results.map((result, index) => fetched(client, result, folder, index)));
+  }
+
+  /**
+   * Posts the request under its key, which hands back the job posted before with it (as after the editor started
+   * again); but where that job failed or was cancelled, as when a machine lost its connection, asks again under the
+   * next key, so making a thing again is never stuck on an old failure.
+   */
+  private async post(client: TaivernsLike, request: AiRequest, say: (line: string) => void): Promise<PostedLike> {
+    const todos = request.todos.map((todo) => ({ input: todo.input, ...(todo.files ? { files: [...todo.files] } : {}) }));
+    for (let again = 0; again <= MOST_ASKED_AGAIN; again += 1) {
+      const idempotencyKey = again === 0 ? request.key : `${request.key}#again-${again}`;
+      const posted = await client.postTodos(request.kind, todos, { model: request.model, tags: [this.projectTag, ...request.tags], idempotencyKey });
+      if (!ENDED_BADLY.has(posted.job.state)) return posted;
+      say(`Job ${posted.id} ended without results (${posted.job.state}): asking again`);
+    }
+    throw new Error(`The same work failed ${MOST_ASKED_AGAIN + 1} times on tAIverns: look at why on the tAIvern before asking again`);
   }
 }
 

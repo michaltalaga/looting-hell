@@ -45,13 +45,16 @@ describe("how a tAIverns job goes, in words", () => {
 /** A tAIvern in memory: it tells a job's events, then gives a picture and a model for the first todo and a failure for the second. */
 class FakeTaivern implements TaivernsLike {
   readonly posted: { kind: string; todos: unknown[]; options: unknown }[] = [];
+  /** Jobs posted before, by key, that ended without results. */
+  readonly endedBadly = new Map<string, string>();
   private told: () => void = () => {};
   private readonly allTold = new Promise<void>((resolve) => (this.told = resolve));
 
   postTodos(kind: string, todos: { input?: unknown; files?: string[] }[], options: { model: string; tags: string[]; idempotencyKey: string }) {
     this.posted.push({ kind, todos, options });
     return Promise.resolve({
-      id: "job-9",
+      id: `job-${this.posted.length + 8}`,
+      job: { state: this.endedBadly.get(options.idempotencyKey) ?? "queued" },
       results: async () => {
         await this.allTold;
         return [
@@ -87,6 +90,26 @@ describe("AI jobs on tAIverns", () => {
     expect((await readdir(folder)).sort()).toEqual(["1-1.png", "1-2.glb"]);
   });
 
+  it("asks again under the next key where the job its key names failed or was cancelled before, never handing an old failure back", async () => {
+    const taivern = new FakeTaivern();
+    taivern.endedBadly.set("pike-1", "failed");
+    taivern.endedBadly.set("pike-1#again-1", "cancelled");
+    const folder = await mkdtemp(join(tmpdir(), "loot-"));
+    const said: string[] = [];
+    expect(await new TaivernsAiJobs(() => Promise.resolve(taivern), "my-game").run(REQUEST, folder, (line) => said.push(line))).toHaveLength(2);
+    expect(taivern.posted.map((post) => (post.options as { idempotencyKey: string }).idempotencyKey)).toEqual(["pike-1", "pike-1#again-1", "pike-1#again-2"]);
+    expect(said.filter((line) => line.includes("asking again"))).toHaveLength(2);
+  });
+
+  it("gives up on work that keeps failing, posting nothing more", async () => {
+    const taivern = new FakeTaivern();
+    taivern.endedBadly.set("pike-1", "failed");
+    for (let again = 1; again <= 20; again += 1) taivern.endedBadly.set(`pike-1#again-${again}`, "failed");
+    const folder = await mkdtemp(join(tmpdir(), "loot-"));
+    await expect(new TaivernsAiJobs(() => Promise.resolve(taivern), "my-game").run(REQUEST, folder, () => {})).rejects.toThrow(Error);
+    expect(taivern.posted).toHaveLength(21);
+  });
+
   it("connects again after a connection that failed", async () => {
     let tries = 0;
     const jobs = new TaivernsAiJobs(() => ((tries += 1) === 1 ? Promise.reject(new Error("no server")) : Promise.resolve(new FakeTaivern())), "my-game");
@@ -97,7 +120,7 @@ describe("AI jobs on tAIverns", () => {
 
   it("goes on when following the job's events fails: its result still comes", async () => {
     const broken: TaivernsLike = {
-      postTodos: () => Promise.resolve({ id: "job-1", results: () => Promise.resolve([{ output: null, seed: null, files: [], error: null }]) }),
+      postTodos: () => Promise.resolve({ id: "job-1", job: { state: "queued" }, results: () => Promise.resolve([{ output: null, seed: null, files: [], error: null }]) }),
       events: () => ({ [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(new Error("socket closed")) }) }),
       download: () => Promise.resolve(),
     };
