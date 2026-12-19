@@ -17,8 +17,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("the camp is drawn in 3D at a click, and stays so after a reload", async ({ page }) => {
-  // Two loads of the camp's made models and a rebuild, all drawn on the CPU, take CI over the 30 s a test gets.
-  test.slow();
   await page.getByRole("button", { name: "3D", exact: true }).click();
   await expect(scene(page)).toHaveAttribute("data-scene", "3d", LOADED);
   await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
