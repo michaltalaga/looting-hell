@@ -80,7 +80,11 @@ def decimate(obj: bpy.types.Object, ratio: float) -> None:
     mod = obj.modifiers.new("decimate", "DECIMATE")
     mod.ratio = ratio
     mod.use_collapse_triangulate = True
-    # Must run before the armature modifier so the rest shape is reduced.
+    applied_first(obj, mod)
+
+
+def applied_first(obj: bpy.types.Object, mod: bpy.types.Modifier) -> None:
+    """A modifier applied before the others, such as the armature, so the rest shape is what it changes."""
     while obj.modifiers[0] != mod:
         set_active(obj)
         with bpy.context.temp_override(object=obj, active_object=obj):

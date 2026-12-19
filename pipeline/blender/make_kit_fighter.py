@@ -1,5 +1,7 @@
 """Makes one fighter from a character kit's ready-made pieces: a base body, outfit pieces and hair, all rigged
-to one skeleton, recoloured, reshaped to the fighter's build, with the game's sockets and clips, as one GLB.
+to one skeleton, recoloured, reshaped to the fighter's build and made one mesh with one texture, with the
+game's sockets, as one GLB. Its clips are not in it: every fighter on the kit's base body shares one file of
+them (make_clips.py), which the model names.
 
 Usage: blender --background --python make_kit_fighter.py -- <spec.json> <sources folder> <out.glb>
 (or a Python with the bpy module: python make_kit_fighter.py <spec.json> <sources folder> <out.glb>)
@@ -10,9 +12,10 @@ The spec holds, with every file a path in the sources folder and every colour sR
   for a piece that shows skin, a sample of that skin's colour in its texture (or null);
 - hair: {models, colour}: hair, beard and eyebrows, all in one colour;
 - build: {height, girth}: how much taller, and how much wider round each bone (by name), than the base body;
-- texture: the side of each texture, in pixels.
-The sources folder also holds the animations. The script prints one line starting with REPORT and a JSON
-object: seconds taken and triangles per mesh.
+- triangles: about how many triangles the fighter may have at most;
+- texture: the side of its texture, in pixels;
+- clips: where the file of its clips is, from the model's own folder, named in the model for the game.
+The script prints one line starting with REPORT and a JSON object: seconds taken and triangles per mesh.
 """
 import json
 import sys
@@ -25,9 +28,9 @@ import bpy  # noqa: E402
 import numpy as np  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
+import atlas  # noqa: E402
 import blib  # noqa: E402
 import recolour  # noqa: E402
-import retarget  # noqa: E402
 import sockets  # noqa: E402
 
 BONE_SHAPE = "Icosphere"  # the kit's files carry a sphere for drawing bones, which isn't part of the figure
@@ -36,6 +39,8 @@ COVER_REACH = 0.05  # metres out from the skin within which a piece over it hide
 TAKEN_REACH = 0.03  # metres from a piece within which the skin is the piece's to show
 TAKEN_SHARE = 0.5  # share of a bone's skin pieces take for them to take all of it
 OWN_SKIN = {"head", "neck_01"}  # bones whose skin is always the body's own, under a hood too
+HEAD_BONES = {"head"}  # what follows these (face, hair, hood) is looked at most, so it keeps more triangles and texture
+CLIPS = "clips"  # the model's property naming its clips' file
 ROUGHNESS = 0.85
 
 
@@ -103,18 +108,9 @@ def widen(obj: bpy.types.Object, rig: bpy.types.Object, girth: dict[str, float])
         vertex.co = point + push
 
 
-def taller(rig: bpy.types.Object, meshes: list[bpy.types.Object], height: float) -> None:
-    """The whole figure scaled from the ground, bones and meshes alike, before any clip is made for it."""
-    if height == 1:
-        return
-    for obj in meshes:
-        for vertex in obj.data.vertices:
-            vertex.co = vertex.co * height
-    blib.set_active(rig)
-    bpy.ops.object.mode_set(mode="EDIT")
-    for bone in rig.data.edit_bones:
-        bone.head, bone.tail = bone.head * height, bone.tail * height
-    bpy.ops.object.mode_set(mode="OBJECT")
+def taller(rig: bpy.types.Object, height: float) -> None:
+    """The whole figure scaled from the ground, as its skeleton's own scale, so its bones stay those its kit's clips were made for."""
+    rig.scale = (height, height, height)
 
 
 def drop_covered_skin(body: bpy.types.Object, pieces: list[bpy.types.Object]) -> None:
@@ -240,7 +236,9 @@ def main(spec_path: str, sources: str, out: str) -> None:
     for obj in everything:
         widen(obj, rig, spec["build"]["girth"])
     drop_covered_skin(body, piece_meshes)
-    taller(rig, everything, spec["build"]["height"])
+    for obj in everything:
+        bones = dominant_bones(obj)
+        atlas.mark_looked_at(obj, lambda indices, bones=bones: all(bones[i] in HEAD_BONES for i in indices))
     textures = Textures(root / Path(spec["base"]["model"]).parent, spec["texture"])
     hair_colour = spec["hair"]["colour"]
     jobs = [(body, spec["base"]["skin"], None)]
@@ -253,10 +251,14 @@ def main(spec_path: str, sources: str, out: str) -> None:
                 jobs.append((obj, spec["base"]["skin"], piece["skin"]))
     jobs += [(obj, hair_colour, None) for obj in hair]
     paint(textures, jobs)
+    atlas.one_mesh([obj for obj in everything if obj.data.materials], rig, spec["triangles"], spec["texture"], "fighter")
+    for obj in [obj for obj in bpy.data.objects if obj.type == "MESH" and obj.name != "fighter"]:
+        bpy.data.objects.remove(obj, do_unlink=True)
     sockets.add_sockets(rig)
+    taller(rig, spec["build"]["height"])
     rig.name = f"{spec.get('name', 'fighter')}.rig"
-    retarget.add_clips(rig, str(root / "animations"))
-    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_animation_mode="ACTIONS", export_image_format="JPEG")
+    rig[CLIPS] = spec["clips"]
+    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_animations=False, export_extras=True, export_image_format="JPEG")
     report = {"seconds": round(time.time() - started, 1), "triangles": {o.name: blib.triangles(o) for o in bpy.data.objects if o.type == "MESH"}}
     print("REPORT " + json.dumps(report), flush=True)
 
