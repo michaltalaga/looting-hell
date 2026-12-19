@@ -1,40 +1,7 @@
 import type { Page } from "@playwright/test";
-import { fileURLToPath } from "node:url";
+import { KIT_LAYOUT, band, building, card, coffer, funds, hires, scene } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, startGame } from "./newGame.ts";
-
-/**
- * The camp in its UI kit, compared by layout: where each piece sits and how wide its edges are, the painted
- * pictures and the 3D drawing left out (only the windows, plates and buttons laid over them are compared).
- */
-const KIT_LAYOUT = { threshold: 0.6, fullPage: true, stylePath: ["kitLayout.css", "artHidden.css"].map((file) => fileURLToPath(new URL(file, import.meta.url))) };
-
-const funds = (page: Page) => page.getByTestId("funds");
-const scene = (page: Page) => page.getByTestId("camp-scene");
-const card = (page: Page, id: string) => page.locator(`[data-improvement="${id}"]`);
-const band = (page: Page) => scene(page).locator("[data-fighter]");
-
-/** Opens a building's card by clicking it in the camp, unless it is open already. */
-async function building(page: Page, id: string) {
-  if (!(await card(page, id).isVisible())) await scene(page).locator(`[data-plot="${id}"]`).click();
-  await expect(card(page, id)).toBeVisible();
-  return card(page, id);
-}
-
-/** Opens the card of hires by clicking the free place in the band, unless it is open already. */
-async function hires(page: Page) {
-  const hireCard = page.getByRole("article", { name: "Hire" });
-  if (!(await hireCard.isVisible())) await scene(page).locator(".camp-hire").click();
-  await expect(hireCard).toBeVisible();
-  return hireCard;
-}
-
-/** Opens the coffer's card, with the ledger, unless it is open already. */
-async function coffer(page: Page) {
-  if (!(await page.getByTestId("ledger").isVisible())) await page.getByTestId("coffer").click();
-  await expect(page.getByTestId("ledger")).toBeVisible();
-  return page.getByTestId("ledger");
-}
 
 test.beforeEach(async ({ page }) => {
   await startGame(page);
@@ -193,26 +160,6 @@ test("the keyboard can drive the camp", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Hire a rioter · 30 gold" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.locator(".camp-card")).toHaveCount(0);
-});
-
-test("the camp is drawn in 3D at a click, and stays so after a reload", async ({ page }) => {
-  await page.getByRole("button", { name: "3D", exact: true }).click();
-  await expect(scene(page)).toHaveAttribute("data-scene", "3d");
-  await expect(scene(page)).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
-  await expect(scene(page).locator("canvas")).toBeVisible();
-  await expect(scene(page).locator("[data-plot]")).toHaveCount(6);
-  await expect(band(page)).toHaveCount(6);
-  await (await building(page, "gaping-jaw")).getByRole("button", { name: "Build · 40 gold" }).click();
-  await expect(funds(page)).toContainText("80 gold");
-  // Building redraws the building's model: the picture holds still only once it has loaded again.
-  await expect(scene(page)).toHaveAttribute("data-state", "ready", { timeout: 30_000 });
-  await page.keyboard.press("Escape");
-  await page.mouse.move(0, 0);
-  await expect(page).toHaveScreenshot("camp-3d.png", KIT_LAYOUT);
-  await page.reload();
-  await expect(scene(page)).toHaveAttribute("data-scene", "3d");
-  await page.getByRole("button", { name: "Painted", exact: true }).click();
-  await expect(scene(page)).toHaveAttribute("data-scene", "painted");
 });
 
 test("the camp wears its warband's UI kit", async ({ page }) => {

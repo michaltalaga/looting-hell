@@ -20,10 +20,10 @@ const TEST_SIGN_IN_SECRET = "browser-tests-only-not-the-deployed-secret";
 const TEST_SETTINGS = { TEST_SIGN_IN_URL: SIGN_IN_PROVIDER_URL, BETTER_AUTH_SECRET: TEST_SIGN_IN_SECRET };
 const WRANGLER_VARS = Object.entries(TEST_SETTINGS).map(([name, value]) => `--var ${name}:${value}`).join(" ");
 /**
- * Specs that play a 3D battle drawn on the CPU. They load the machine so heavily that other tests beside them
- * time out (CI has two cores), so they run after the others, one at a time.
+ * Specs that draw 3D scenes on the CPU: a battle, physics, the camp's made buildings. They load the machine so
+ * heavily that other tests beside them time out (CI has two cores), so they run after the others, one at a time.
  */
-const HEAVY_3D_SPECS = ["**/battle.spec.ts", "**/physics.spec.ts"];
+const HEAVY_3D_SPECS = ["**/battle.spec.ts", "**/physics.spec.ts", "**/camp3d.spec.ts"];
 /** Their screenshots are named for the browser, as the other projects' are, not for the project. */
 const SAME_BROWSER_SNAPSHOTS = "{snapshotDir}/{testFileDir}/{testFileName}-snapshots/{arg}-chromium{-snapshotSuffix}{ext}";
 /** Browser options every project shares. */

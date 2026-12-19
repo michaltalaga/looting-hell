@@ -1,0 +1,38 @@
+import type { Page } from "@playwright/test";
+import { fileURLToPath } from "node:url";
+import { expect } from "./fixtures.ts";
+
+// What the camp's browser tests share: its parts on the page, the cards they open, and how its screenshots are compared.
+
+/**
+ * The camp in its UI kit, compared by layout: where each piece sits and how wide its edges are, the painted
+ * pictures and the 3D drawing left out (only the windows, plates and buttons laid over them are compared).
+ */
+export const KIT_LAYOUT = { threshold: 0.6, fullPage: true, stylePath: ["kitLayout.css", "artHidden.css"].map((file) => fileURLToPath(new URL(file, import.meta.url))) };
+
+export const funds = (page: Page) => page.getByTestId("funds");
+export const scene = (page: Page) => page.getByTestId("camp-scene");
+export const card = (page: Page, id: string) => page.locator(`[data-improvement="${id}"]`);
+export const band = (page: Page) => scene(page).locator("[data-fighter]");
+
+/** Opens a building's card by clicking it in the camp, unless it is open already. */
+export async function building(page: Page, id: string) {
+  if (!(await card(page, id).isVisible())) await scene(page).locator(`[data-plot="${id}"]`).click();
+  await expect(card(page, id)).toBeVisible();
+  return card(page, id);
+}
+
+/** Opens the card of hires by clicking the free place in the band, unless it is open already. */
+export async function hires(page: Page) {
+  const hireCard = page.getByRole("article", { name: "Hire" });
+  if (!(await hireCard.isVisible())) await scene(page).locator(".camp-hire").click();
+  await expect(hireCard).toBeVisible();
+  return hireCard;
+}
+
+/** Opens the coffer's card, with the ledger, unless it is open already. */
+export async function coffer(page: Page) {
+  if (!(await page.getByTestId("ledger").isVisible())) await page.getByTestId("coffer").click();
+  await expect(page.getByTestId("ledger")).toBeVisible();
+  return page.getByTestId("ledger");
+}
