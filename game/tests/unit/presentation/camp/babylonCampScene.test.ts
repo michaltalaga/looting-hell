@@ -162,12 +162,33 @@ describe("the 3D camp", () => {
     expect(element.querySelectorAll(".camp-hire")).toHaveLength(0);
   });
 
-  it("stops drawing and takes its canvas away when disposed", () => {
+  it("keeps its engine, once put away, until the models still loading have ended", async () => {
+    let finish: (model: Uint8Array) => void = () => undefined;
+    const slow = (url: string) => {
+      reads.push(url);
+      return new Promise<Uint8Array>((resolve) => {
+        finish = resolve;
+      });
+    };
+    const maker = babylonCampScene(() => {
+      engine = new NullEngine();
+      return engine;
+    }, slow);
+    scene = maker({ art: { ...NO_CAMP_ART, models: new Map([["bell-tower", "/bell.glb"]]) }, plan, bandPlaces: (count) => HORSESHOE_PLANNER.bandPlaces(plan, count) }, (target) => picks.push(target));
+    scene.show(MODEL);
+    scene.dispose();
+    expect(scene.element.isConnected).toBe(false);
+    expect(engine.scenes).toHaveLength(1);
+    finish(tinyPart(2));
+    await vi.waitFor(() => expect(engine.scenes).toHaveLength(0));
+  });
+
+  it("stops drawing and takes its canvas away when disposed", async () => {
     const element = make().element;
     document.body.append(element);
     scene.show(MODEL);
     scene.dispose();
     expect(element.isConnected).toBe(false);
-    expect(engine.scenes).toHaveLength(0);
+    await vi.waitFor(() => expect(engine.scenes).toHaveLength(0));
   });
 });

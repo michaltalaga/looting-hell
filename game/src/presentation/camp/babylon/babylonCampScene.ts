@@ -55,6 +55,8 @@ const STAKES = 6;
 /** How far a stand-in's roof reaches past its walls, front and back. */
 const ROOF_OVERHANG = 1.15;
 const DEGREES_PER_TURN = 360;
+/** How often a camp put away checks whether Babylon has finished its work in flight, and how long it waits at most, in ms. */
+const SETTLE = { every: 50, atMost: 10_000 } as const;
 
 /**
  * The camp as a small 3D scene, the same plan as the painted one: each built building as its 3D model
@@ -126,9 +128,23 @@ class BabylonCampScene implements CampScene {
     this.disposed = true;
     this.resize.disconnect();
     this.engine.stopRenderLoop();
+    this.element.remove();
+    this.disposeWhenSettled(0);
+  }
+
+  /**
+   * Babylon finishes loading models and compiling their shaders after the call that started them, and then
+   * draws with the engine (a PBR material's lighting table, for one): the engine goes only once that work has
+   * ended, or its callbacks would draw with an engine already gone.
+   */
+  private disposeWhenSettled(waited: number): void {
+    const busy = this.loading > 0 || !this.engine.areAllEffectsReady();
+    if (busy && waited < SETTLE.atMost) {
+      setTimeout(() => this.disposeWhenSettled(waited + SETTLE.every), SETTLE.every);
+      return;
+    }
     this.scene.dispose();
     this.engine.dispose();
-    this.element.remove();
   }
 
   /** The ground, the light, the fire and the camera that looks at them. */
