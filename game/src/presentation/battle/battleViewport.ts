@@ -151,8 +151,20 @@ export class BattleViewport {
   }
 }
 
-/** A fighter's wounds as dots, full for those left and hollow for those lost: drawn shapes, so no font can change them. */
-export function woundDots(left: number, total: number, className = "wound-dots"): HTMLElement {
-  const dots = Array.from({ length: total }, (_, index) => el("span", { className: index < left ? "wound-dot" : "wound-dot lost" }));
-  return el("span", { className, attrs: { role: "img", "aria-label": `${left} of ${total} wounds` } }, ...dots);
+/** Up to this many wounds are drawn one dot each; more would wrap into rows, so they are drawn as a bar. */
+const MOST_WOUND_DOTS = 6;
+
+/**
+ * A fighter's wounds: a few as dots, full for those left and hollow for those lost; many (Warcry's 8 to 30)
+ * as the number left beside a bar filled as far as they go. Both are drawn shapes, so no font can change them.
+ */
+export function woundMeter(left: number, total: number, className = "wound-dots"): HTMLElement {
+  const label = { role: "img", "aria-label": `${left} of ${total} wounds` };
+  if (total <= MOST_WOUND_DOTS) {
+    const dots = Array.from({ length: total }, (_, index) => el("span", { className: index < left ? "wound-dot" : "wound-dot lost" }));
+    return el("span", { className, attrs: label }, ...dots);
+  }
+  const fill = el("span", { className: "wound-fill" });
+  fill.style.width = `${(100 * Math.max(0, left)) / total}%`;
+  return el("span", { className, attrs: label }, el("span", { className: "wound-count" }, String(left)), el("span", { className: "wound-bar" }, fill));
 }

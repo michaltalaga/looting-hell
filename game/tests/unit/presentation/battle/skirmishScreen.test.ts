@@ -98,9 +98,9 @@ describe("the skirmish screen", () => {
     (panel("south").querySelector(".recruit-card") as HTMLButtonElement).click();
     expect(skirmish.state.fighters).toHaveLength(1);
     expect(panel("south").querySelectorAll(".fighter-chip")).toHaveLength(1);
-    // Wounds show as one dot each, none lost yet.
-    expect(panel("south").querySelectorAll(".fighter-chip .wound-dot")).toHaveLength(skirmish.state.fighters[0]!.wounds);
-    expect(panel("south").querySelectorAll(".fighter-chip .wound-dot.lost")).toHaveLength(0);
+    // Its wounds show, none lost yet.
+    const { wounds } = skirmish.state.fighters[0]!;
+    expect(panel("south").querySelector(".fighter-chip .chip-wounds")?.getAttribute("aria-label")).toBe(`${wounds} of ${wounds} wounds`);
     (panel("south").querySelector(".fighter-chip") as HTMLButtonElement).click();
     expect(skirmish.selection.size).toBe(1);
     button("Computer", panel("south")).click();
@@ -133,7 +133,7 @@ describe("the skirmish screen", () => {
     expect(chosen).toBe(true);
     screen.frame(0.016);
     expect(root.querySelectorAll('[data-testid="fighter-tag"]')).toHaveLength(1);
-    expect(root.querySelectorAll('[data-testid="fighter-tag"] .wound-dot')).toHaveLength(mine!.wounds);
+    expect(root.querySelector('[data-testid="fighter-tag"] .wound-dots')?.getAttribute("aria-label")).toBe(`${mine!.wounds} of ${mine!.wounds} wounds`);
     pointer("pointerdown", WIDTH / 2, HEIGHT / 2);
     pointer("pointerup", WIDTH / 2, HEIGHT / 2);
     expect(skirmish.state.fighters.find((fighter) => fighter.id === mine!.id)?.order.type).toBe("moveTo");

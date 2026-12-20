@@ -11,7 +11,7 @@ import type { ReadModel } from "./babylon/modelLibrary";
 import { SIDE_COLOURS } from "./babylon/markers";
 import type { FighterFigure } from "./fighterFigure";
 import { figureOf } from "./fighterFigure";
-import { BattleViewport, woundDots } from "./battleViewport";
+import { BattleViewport, woundMeter } from "./battleViewport";
 import type { ModelUrl } from "./modelCatalogue";
 import { StylePicker } from "./stylePicker";
 import "../dom/styles.css";
@@ -157,7 +157,7 @@ export class SkirmishScreen implements SkirmishView {
 
   private placeTags(skirmish: Skirmish): void {
     const chosen = skirmish.state.fighters.filter((fighter) => skirmish.selection.has(fighter.id));
-    this.viewport.placeTags(chosen, (fighter) => `${fighter.name} ${fighter.woundsLeft}/${fighter.wounds}`, (fighter) => [`${fighter.name} `, woundDots(fighter.woundsLeft, fighter.wounds)]);
+    this.viewport.placeTags(chosen, (fighter) => `${fighter.name} ${fighter.woundsLeft}/${fighter.wounds}`, (fighter) => [`${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds)]);
   }
 
   /** Swaps a part of the panels only when what it shows changed, so a click is never lost to a redraw. */
@@ -214,7 +214,7 @@ export class SkirmishScreen implements SkirmishView {
       "button",
       { className: `fighter-chip activity-${fighter.activity}${fighter.chosen ? " chosen" : ""}`, attrs: { type: "button", title: fighter.kind, "data-fighter": fighter.id, "aria-pressed": String(fighter.chosen) } },
       el("span", { className: "chip-name" }, fighter.name),
-      woundDots(fighter.woundsLeft, fighter.wounds, "chip-wounds"),
+      woundMeter(fighter.woundsLeft, fighter.wounds, "chip-wounds"),
       el("span", { className: "chip-doing" }, fighter.doing),
     );
     chip.addEventListener("click", (event) => this.emit({ ...fighter.intent, add: event.shiftKey } as SkirmishIntent));

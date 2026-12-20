@@ -11,7 +11,7 @@ import type { EngineFactory, StageLooks } from "../babylon/battleStage";
 import { CellOverlay } from "../babylon/cellOverlay";
 import type { ReadModel } from "../babylon/modelLibrary";
 import { SIDE_COLOURS } from "../babylon/markers";
-import { BattleViewport, woundDots } from "../battleViewport";
+import { BattleViewport, woundMeter } from "../battleViewport";
 import type { FighterFigure } from "../fighterFigure";
 import { figureOf } from "../fighterFigure";
 import type { ModelUrl } from "../modelCatalogue";
@@ -96,7 +96,7 @@ export class TacticsScreen implements TacticalView {
     this.viewport.stage.draw({ state: shown, chosen: battle.selection, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
     this.cells.draw(scene.space, battle.highlights);
     const tagged = shown.fighters.filter((fighter) => battle.selection.has(fighter.id));
-    this.viewport.placeTags(tagged, (fighter) => `${fighter.name} ${fighter.woundsLeft}/${fighter.wounds}`, (fighter) => [`${fighter.name} `, woundDots(fighter.woundsLeft, fighter.wounds)]);
+    this.viewport.placeTags(tagged, (fighter) => `${fighter.name} ${fighter.woundsLeft}/${fighter.wounds}`, (fighter) => [`${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds)]);
     this.viewport.stage.render();
     const state = this.viewport.stage.isReady ? "ready" : "loading";
     if (this.element.getAttribute("data-state") !== state) this.element.setAttribute("data-state", state);
@@ -175,7 +175,7 @@ export class TacticsScreen implements TacticalView {
         onClick: () => intent && this.emit(intent),
       },
       el("span", { className: "chip-name" }, fighter.name),
-      woundDots(fighter.woundsLeft, fighter.wounds, "chip-wounds"),
+      woundMeter(fighter.woundsLeft, fighter.wounds, "chip-wounds"),
       el("span", { className: "chip-doing" }, fighter.status),
     );
   }
