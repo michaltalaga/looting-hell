@@ -7,10 +7,12 @@ export function rosterFromDraft(draft: MusterDraft, warband: Warband, rating: nu
   return {
     warbandId: warband.id,
     warbandName: warband.name,
+    warbandTypeId: warband.typeId,
     rating,
     fighters: draft.fighters.map((fighter) => ({
       id: fighter.id,
       name: fighter.name,
+      recruitId: fighter.recruitId,
       stats: fighter.stats,
       equipment: fighter.equipment.map((item) => item.equipmentId),
     })),

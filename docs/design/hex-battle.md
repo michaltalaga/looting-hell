@@ -1,0 +1,24 @@
+# Hex battle: the turn-based board
+
+Status: built 20 December 2026 as a prototype, beside the real-time skirmish ([skirmish.md](skirmish.md)), not in place of it. Its numbers are placeholders.
+
+Michal asked for a battle like XCOM or Jagged Alliance, but mostly melee, as in Mordheim 2015, on hexes. The camp stays the strategic layer: the muster's "Fight on the hex board" opens it, and its report goes to the same aftermath as the quick simulated battle, which stays as the other button.
+
+## The flow
+
+1. **Deployment.** The player sets each mustered fighter down by hand in a lit zone at the south edge (or all at once). The enemy, another warband type with as many fighters, is placed at random in the north half and stays hidden.
+2. **Alternating activations.** One fighter acts at a time, the sides taking turns; the side that opens alternates each round. A fighter walks up to their Move in hexes and strikes one adjacent enemy, which ends their activation.
+3. **Line of sight.** An enemy shows only while one of the player's fighters sees them: within sight range, and with no tall heavy cover (a house, a rock) in between. Unseen moves are skipped through quickly.
+4. The battle ends when a side has nobody standing, or when the player retreats.
+
+## Melee depth (first try)
+
+- **Zone of control:** walking into a hex next to a standing enemy ends the walk.
+- **Flanking:** each other friend next to the defender adds to the strike.
+- **Charge:** a strike after walking in the same activation adds to it.
+
+Battle Brothers is the reference for more (free strikes on leaving, facing, reach weapons).
+
+## What stays swappable
+
+The grid is a `GridSpace` (hexes today; squares would be another provider), the turn rules and strike edges are `TacticalRules` and a list of `StrikeEdge` hooks, where each side may set up is a `DeploymentPlan`, how fast moves play out is a `Playback`, and the computer is a `TacticalController`, all chosen in `composeTactics`. Buildings are freely modelled; any hex whose middle they come near is closed.

@@ -1,5 +1,7 @@
 import { composeGame } from "./composition/composeGame";
+import type { BattleReportSource } from "./domain/ports/battleReportSource";
 import type { DebugAccess } from "./domain/ports/debugAccess";
+import type { RandomSource } from "./domain/ports/randomSource";
 import { AdminDebugAccess } from "./infrastructure/account/adminDebugAccess";
 import { LocationNavigator, PAGE_ADDRESSES } from "./infrastructure/navigation/locationNavigator";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
@@ -51,6 +53,11 @@ const library = new CloudGameLibrary(fetchFromSite);
 const debugAccess: DebugAccess = new AdminDebugAccess(fetchFromSite);
 const navigator = new LocationNavigator((url) => window.location.assign(url), PAGE_ADDRESSES);
 
+/** The turn-based battle on the hex board, whose 3D engine loads only when a player first leads their roster onto it. */
+function boardBattles(random: RandomSource): BattleReportSource {
+  return { fight: (roster) => import("./tacticsOverlay").then(({ fightOnBoard }) => fightOnBoard(roster, random, settings)) };
+}
+
 /** Opens the saved game the address names, or sends the player to their list of games when there is none to open. */
 async function openCamp(app: HTMLElement): Promise<void> {
   const gameId = new URLSearchParams(window.location.search).get("game");
@@ -59,6 +66,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
     navigator.open("games");
     return;
   }
+  const random = new SeededRandom(seedFrom(window.location.search, freshSeed));
   composeGame({
     view: new DomStrategicView(app, {
       kinds: CAMP_SCENES,
@@ -68,7 +76,8 @@ async function openCamp(app: HTMLElement): Promise<void> {
       planner: HORSESHOE_PLANNER,
     }, new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES)),
     store: new LibraryCampaignStore(library, gameId, campaign, (error) => console.warn("The game couldn't be saved", error)),
-    random: new SeededRandom(seedFrom(window.location.search, freshSeed)),
+    random,
+    boardBattles: boardBattles(random),
     navigator,
     debug,
   }).start();

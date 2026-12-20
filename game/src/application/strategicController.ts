@@ -15,7 +15,10 @@ export interface ControllerDependencies {
   readonly context: CampaignContext;
   readonly bus: EventBus<SessionEvent>;
   readonly view: StrategicView;
+  /** Fights a quick battle from a roster. */
   readonly battles: BattleReportSource;
+  /** Fights a battle the player leads turn by turn on the hex board. */
+  readonly boardBattles: BattleReportSource;
   /** Opens the list of the player's games. */
   readonly navigator: PageNavigator;
   /** Debug mode's tools, offered beside the game; none for a player not allowed to debug. */
@@ -56,7 +59,9 @@ export class StrategicController {
   async handle(intent: Intent): Promise<void> {
     switch (intent.type) {
       case "fight":
-        return this.fight();
+        return this.fight(this.deps.battles);
+      case "fightOnBoard":
+        return this.fight(this.deps.boardBattles);
       case "toGames":
         this.deps.navigator.open("games");
         return;
@@ -69,7 +74,7 @@ export class StrategicController {
     }
   }
 
-  private async fight(): Promise<void> {
+  private async fight(battles: BattleReportSource): Promise<void> {
     if (this.busy) return;
     const { roster } = this.deps.session.musterPreview();
     if (roster.fighters.length === 0) {
@@ -80,7 +85,7 @@ export class StrategicController {
     this.busy = true;
     this.render();
     try {
-      const report = await this.deps.battles.fight(roster);
+      const report = await battles.fight(roster);
       this.busy = false;
       this.deps.session.dispatch({ type: "recordBattle", report });
     } catch (error) {

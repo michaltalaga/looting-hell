@@ -1,0 +1,41 @@
+import type { Board } from "../board";
+import type { Point } from "../point";
+import type { BattleSpace } from "./battleSpace";
+
+/** One way a fighter can walk in a move: where it ends, how many cells it crosses, and the cells it walks through, ending there. */
+export interface Walk {
+  readonly to: Point;
+  readonly steps: number;
+  readonly route: readonly Point[];
+}
+
+/** What else limits a walk: cells it can't enter, such as other fighters', and cells where it must stop, such as next to an enemy. */
+export interface WalkLimits {
+  readonly occupied: (cell: Point) => boolean;
+  readonly stopsAt: (cell: Point) => boolean;
+}
+
+/**
+ * A space cut into cells, one fighter to a cell, such as hexes: what turn-based battles are fought on.
+ * Spots are the centres of cells; its distance counts the cells between two spots. Rules ask it, never
+ * knowing the cells' shape.
+ */
+export interface GridSpace extends BattleSpace {
+  /** The centre of every cell a fighter may stand on. */
+  readonly cells: readonly Point[];
+  /** The centre of the cell holding this spot, open or not, or null off the grid. */
+  cellAt(at: Point): Point | null;
+  /** Whether two spots lie in the same cell. */
+  sameCell(first: Point, second: Point): boolean;
+  /** The corners of the cell holding this spot, round its edge, for drawing it. */
+  outline(cell: Point): readonly Point[];
+  /** The open cells next to this one. */
+  neighbours(cell: Point): readonly Point[];
+  /** Every cell a fighter here can walk to in at most this many steps, with the way there; the cell it stands on is not among them. */
+  reachable(from: Point, steps: number, limits: WalkLimits): readonly Walk[];
+  /** Whether nothing tall stands between two spots, so one can see the other. */
+  canSee(from: Point, to: Point): boolean;
+}
+
+/** Makes the grid for a board, from the board's geometric twin. */
+export type GridSpaceFactory = (board: Board) => GridSpace;

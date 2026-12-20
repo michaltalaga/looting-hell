@@ -1,0 +1,270 @@
+import type { BattleFighter, BattleFighterId, BattleState, SideId } from "../../../domain/battle/battleState";
+import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
+import type { TacticalController } from "../../../domain/battle/ports/tacticalController";
+import type { Point } from "../../../domain/battle/point";
+import { seenBy } from "../../../domain/battle/sight";
+import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
+import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
+import type { TacticalState } from "../../../domain/battle/tacticalState";
+import { zoneOf } from "../../../domain/battle/tacticalState";
+import { walksOf } from "../../../domain/battle/walks";
+import type { FighterLook } from "../../../domain/model/look";
+import type { WarbandType } from "../../../domain/model/warband";
+import type { EventBus, Unsubscribe } from "../../../domain/ports/eventBus";
+import type { TacticalIntent } from "./tacticalIntent";
+import { describeTacticalRefusal, tacticalModel } from "./tacticalModel";
+import type { TacticalSession } from "./tacticalSession";
+import type { TacticalView } from "./tacticalView";
+
+/** Seconds the computer waits between its moves, so the player can follow them. */
+const COMPUTER_PAUSE = 0.35;
+/** Seconds of battle that pass at once while only fighters out of the player's sight move: nobody waits for what they can't see. */
+const UNSEEN_STEP = 5;
+
+/** The cells the board lights up: where fighters may be set down, where the one acting may walk, and the enemies it may strike. */
+export interface TacticalHighlights {
+  readonly zone: readonly Point[];
+  readonly walks: readonly Point[];
+  readonly targets: readonly Point[];
+  readonly acting: Point | null;
+}
+
+export interface TacticalBattleDeps {
+  readonly session: TacticalSession;
+  readonly bus: EventBus<TacticalSessionEvent>;
+  /** The side the player commands; the computer commands the others. */
+  readonly sideId: SideId;
+  readonly computer: TacticalController;
+  readonly warbandTypes: readonly WarbandType[];
+  readonly view: TacticalView;
+  /** Called once the player leaves the field after the battle, with how it ended. */
+  readonly finish: (state: TacticalState) => void;
+}
+
+/**
+ * A turn-based battle on a grid between the player's side and the computer's: the player sets their
+ * fighters down by hand, then the sides take turns to activate a fighter each. The player sees only
+ * the enemies their fighters see.
+ */
+export class TacticalBattle {
+  private readonly deps: TacticalBattleDeps;
+  private chosen: BattleFighterId | null = null;
+  private notice: string | null = null;
+  private computerWait = 0;
+  private dirty = true;
+  private wasBusy = false;
+  private finished = false;
+
+  constructor(deps: TacticalBattleDeps) {
+    this.deps = deps;
+    this.chosen = this.nextToPlace();
+  }
+
+  get state(): TacticalState {
+    return this.deps.session.state;
+  }
+
+  /** The battle as the player may see it: enemies out of sight left out, and every enemy while setting up. */
+  get shown(): BattleState {
+    const battle = this.state.battle;
+    const seen = this.state.phase === "deployment" ? new Set<BattleFighterId>() : this.seen();
+    return { ...battle, fighters: battle.fighters.filter((fighter) => fighter.sideId === this.deps.sideId || (this.state.phase !== "deployment" && !isStanding(fighter)) || seen.has(fighter.id)) };
+  }
+
+  /** The fighters ringed on the board: the one chosen to set down, or the one acting. */
+  get selection(): ReadonlySet<BattleFighterId> {
+    const acting = this.state.activation?.fighterId;
+    return new Set([this.chosen, acting].filter((id): id is BattleFighterId => typeof id === "string"));
+  }
+
+  get highlights(): TacticalHighlights {
+    const state = this.state;
+    if (state.phase === "deployment") {
+      const taken = state.battle.fighters;
+      return { zone: zoneOf(state, this.deps.sideId).filter((cell) => !taken.some((fighter) => this.deps.session.context.space.sameCell(fighter.at, cell))), walks: [], targets: [], acting: null };
+    }
+    const acting = this.playerActing();
+    if (!acting || this.deps.session.busy || !state.activation) return { zone: [], walks: [], targets: [], acting: acting?.at ?? null };
+    const { tactics, space } = this.deps.session.context;
+    const walks = state.activation.struck ? [] : walksOf(state.battle, acting, tactics.steps(acting) - state.activation.walked, this.deps.session.context).map((walk) => walk.to);
+    const seen = this.seen();
+    const targets = state.activation.struck ? [] : state.battle.fighters.filter((enemy) => seen.has(enemy.id) && space.distance(acting.at, enemy.at) <= tactics.reach(acting)).map((enemy) => enemy.at);
+    return { zone: [], walks, targets, acting: acting.at };
+  }
+
+  /** How a fighter on the board looks: its kind's look in its side's warband. */
+  lookOf(fighter: BattleFighter): FighterLook | null {
+    const side = this.state.battle.sides.find((candidate) => candidate.id === fighter.sideId);
+    const type = this.deps.warbandTypes.find((candidate) => candidate.id === side?.warbandTypeId);
+    return type?.recruits.find((recruit) => recruit.id === fighter.recruitId)?.look ?? null;
+  }
+
+  /** Where a side stands in the order of sides, which the view colours them by. */
+  sideIndex(sideId: SideId): number {
+    return this.state.battle.sides.findIndex((side) => side.id === sideId);
+  }
+
+  start(): Unsubscribe {
+    const stop = this.deps.bus.subscribe(() => {
+      this.dirty = true;
+    });
+    this.redraw();
+    return stop;
+  }
+
+  handle(intent: TacticalIntent): void {
+    this.notice = null;
+    switch (intent.type) {
+      case "chooseFighter":
+        this.choose(intent.fighterId);
+        break;
+      case "pointAtCell":
+        this.pointAtCell(intent.at);
+        break;
+      case "pointAtFighter":
+        this.pointAtFighter(intent.fighterId);
+        break;
+      case "placeRest":
+        this.placeRest();
+        break;
+      case "startBattle":
+        this.dispatch({ type: "startBattle" });
+        break;
+      case "endActivation":
+        this.dispatch({ type: "endActivation", sideId: this.deps.sideId });
+        break;
+      case "retreat":
+        this.dispatch({ type: "retreat", sideId: this.deps.sideId });
+        break;
+      case "leave":
+        this.leave();
+        break;
+    }
+    this.dirty = true;
+    this.redraw();
+  }
+
+  /** Moves the battle on by the time since the last frame: what was decided plays out, then the computer takes its turn. */
+  frame(seconds: number): void {
+    const session = this.deps.session;
+    session.advance(this.onlyUnseenMoving() ? UNSEEN_STEP : seconds);
+    if (session.busy !== this.wasBusy) {
+      this.wasBusy = session.busy;
+      this.dirty = true;
+    }
+    this.letComputerAct(seconds);
+    if (this.dirty) this.redraw();
+  }
+
+  private letComputerAct(seconds: number): void {
+    const state = this.state;
+    if (state.phase !== "fighting" || state.sideToAct === this.deps.sideId || this.deps.session.busy) {
+      this.computerWait = COMPUTER_PAUSE;
+      return;
+    }
+    this.computerWait -= seconds;
+    if (this.computerWait > 0) return;
+    this.computerWait = COMPUTER_PAUSE;
+    const command = this.deps.computer.decide(state, state.sideToAct, this.deps.session.context);
+    // A computer with nothing to do hands its turn on, so the battle never stalls.
+    this.deps.session.dispatch(command ?? { type: "endActivation", sideId: state.sideToAct });
+  }
+
+  private choose(fighterId: BattleFighterId): void {
+    if (this.state.phase === "deployment") this.chosen = this.chosen === fighterId ? null : fighterId;
+    else this.dispatch({ type: "activate", sideId: this.deps.sideId, fighterId });
+  }
+
+  private pointAtCell(at: Point): void {
+    const state = this.state;
+    const { space } = this.deps.session.context;
+    const standing = state.battle.fighters.find((fighter) => isStanding(fighter) && space.sameCell(fighter.at, at) && (fighter.sideId === this.deps.sideId || this.seen().has(fighter.id)));
+    if (standing) {
+      this.pointAtFighter(standing.id);
+      return;
+    }
+    if (state.phase === "deployment") {
+      if (!this.chosen) return;
+      if (this.dispatch({ type: "deploy", sideId: this.deps.sideId, fighterId: this.chosen, at })) this.chosen = this.nextToPlace();
+      return;
+    }
+    const acting = this.playerActing();
+    if (acting) this.dispatch({ type: "walk", sideId: this.deps.sideId, fighterId: acting.id, to: at });
+  }
+
+  private pointAtFighter(fighterId: BattleFighterId): void {
+    const fighter = findBattleFighter(this.state.battle, fighterId);
+    if (!fighter || !isStanding(fighter)) return;
+    if (fighter.sideId === this.deps.sideId) {
+      this.choose(fighterId);
+      return;
+    }
+    const acting = this.playerActing();
+    if (acting && this.seen().has(fighterId)) this.dispatch({ type: "strike", sideId: this.deps.sideId, fighterId: acting.id, targetId: fighterId });
+  }
+
+  /** Sets every fighter still waiting down on the free cells of the zone, in order. */
+  private placeRest(): void {
+    const { space } = this.deps.session.context;
+    for (const fighter of this.state.reserve.filter((one) => one.sideId === this.deps.sideId)) {
+      const free = zoneOf(this.state, this.deps.sideId).find((cell) => !this.state.battle.fighters.some((other) => space.sameCell(other.at, cell)));
+      if (!free) break;
+      this.dispatch({ type: "deploy", sideId: this.deps.sideId, fighterId: fighter.id, at: free });
+    }
+    this.chosen = null;
+  }
+
+  private leave(): void {
+    if (this.state.phase !== "over" || this.finished) return;
+    this.finished = true;
+    this.deps.finish(this.state);
+  }
+
+  /** Carries out what the player asked for, telling them why not when it can't be done. */
+  private dispatch(command: TacticalCommand): boolean {
+    const outcome = this.deps.session.dispatch(command);
+    if (!outcome.ok) this.notice = describeTacticalRefusal(outcome.refusal);
+    return outcome.ok;
+  }
+
+  private nextToPlace(): BattleFighterId | null {
+    return this.state.reserve.find((fighter) => fighter.sideId === this.deps.sideId)?.id ?? null;
+  }
+
+  private playerActing(): BattleFighter | null {
+    const activation = this.state.activation;
+    if (!activation || this.state.sideToAct !== this.deps.sideId) return null;
+    return findBattleFighter(this.state.battle, activation.fighterId) ?? null;
+  }
+
+  private seen(): ReadonlySet<BattleFighterId> {
+    const { space, tactics } = this.deps.session.context;
+    return seenBy(this.state.battle, this.deps.sideId, space, tactics);
+  }
+
+  /** Whether fighters are moving but none of them where the player can see: their walk needn't be watched. */
+  private onlyUnseenMoving(): boolean {
+    const { playback } = this.deps.session.context;
+    if (!playback.busy(this.state.battle)) return false;
+    const moving = this.state.battle.fighters.filter((fighter) => isStanding(fighter) && (fighter.route.length > 0 || fighter.recovery > 0));
+    const seen = this.seen();
+    return moving.every((fighter) => fighter.sideId !== this.deps.sideId && !seen.has(fighter.id));
+  }
+
+  private redraw(): void {
+    this.dirty = false;
+    const state = this.state;
+    const activation = state.activation;
+    const acting = activation ? findBattleFighter(state.battle, activation.fighterId) : undefined;
+    this.deps.view.show(tacticalModel({
+      state,
+      sideId: this.deps.sideId,
+      seen: this.seen(),
+      chosen: this.chosen,
+      busy: this.deps.session.busy,
+      stepsLeft: acting && activation ? Math.max(0, this.deps.session.context.tactics.steps(acting) - activation.walked) : 0,
+      warbandTypes: this.deps.warbandTypes,
+      notice: this.notice,
+    }));
+  }
+}

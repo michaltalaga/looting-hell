@@ -137,8 +137,9 @@ describe("the battle-ready roster", () => {
     expect(roster).toEqual({
       warbandId: state.warband.id,
       warbandName: state.warband.name,
+      warbandTypeId: state.warband.typeId,
       rating: 42,
-      fighters: [{ id: "f1", name: "Meg", stats: { move: 4 }, equipment: ["sword", "cleaver"] }],
+      fighters: [{ id: "f1", name: "Meg", recruitId: "leader", stats: { move: 4 }, equipment: ["sword", "cleaver"] }],
       abilities: [{ id: "tocsin", params: {}, scope: { kind: "warband" } }],
     });
     expect(JSON.stringify(roster)).not.toMatch(/forge|bell|source|improvement/);

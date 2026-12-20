@@ -50,12 +50,12 @@ describe("autosave", () => {
   });
 });
 
-function controllerFor(battles: BattleReportSource) {
+function controllerFor(battles: BattleReportSource, boardBattles: BattleReportSource = { fight: vi.fn() }) {
   const ctx = context();
   const { session, bus } = sessionFor(ctx);
   const view = new HeadlessStrategicView();
   const navigator = new RecordingNavigator();
-  const controller = new StrategicController({ session, context: ctx, bus, view, battles, navigator });
+  const controller = new StrategicController({ session, context: ctx, bus, view, battles, boardBattles, navigator });
   const stop = controller.start();
   return { session, view, controller, stop, navigator };
 }
@@ -98,6 +98,19 @@ describe("strategic controller", () => {
     expect(fight.mock.calls[0]?.[0].fighters).toHaveLength(6);
     expect(session.state.phase).toBe("aftermath");
     expect(view.last.busy).toBe(false);
+  });
+
+  it("fights on the hex board with the board's own battle, leaving the quick one alone", async () => {
+    let state = () => newCampaign(context());
+    const quick = vi.fn();
+    const board = vi.fn((roster: BattleReadyRoster) => reportingBattle(state).fight(roster));
+    const { session, controller } = controllerFor({ fight: quick }, { fight: board });
+    state = () => session.state;
+    await controller.handle({ type: "goTo", phase: "muster" });
+    await controller.handle({ type: "fightOnBoard" });
+    expect(board).toHaveBeenCalledTimes(1);
+    expect(quick).not.toHaveBeenCalled();
+    expect(session.state.phase).toBe("aftermath");
   });
 
   it("refuses to fight with nobody", async () => {

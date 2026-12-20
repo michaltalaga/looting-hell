@@ -346,6 +346,9 @@
   color: var(--body);
   white-space: nowrap;
 }
+.skirmish-hint:empty {
+  display: none;
+}
 .skirmish-hint.notice {
   border-color: var(--ember);
   color: var(--ember-soft);

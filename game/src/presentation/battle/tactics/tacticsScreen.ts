@@ -1,0 +1,196 @@
+import type { TacticalBattle } from "../../../application/battle/tactics/tacticalBattle";
+import type { TacticalIntent } from "../../../application/battle/tactics/tacticalIntent";
+import type { TacticalAction, TacticalBanner, TacticalFighterCard, TacticalViewModel } from "../../../application/battle/tactics/tacticalModel";
+import type { TacticalView } from "../../../application/battle/tactics/tacticalView";
+import type { BattleFighter } from "../../../domain/battle/battleState";
+import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
+import type { PropDefinition } from "../../../domain/model/battlefield";
+import type { PartDefinition } from "../../../domain/model/look";
+import { el } from "../../dom/elements";
+import type { EngineFactory, StageLooks } from "../babylon/battleStage";
+import { CellOverlay } from "../babylon/cellOverlay";
+import type { ReadModel } from "../babylon/modelLibrary";
+import { SIDE_COLOURS } from "../babylon/markers";
+import { BattleViewport, woundDots } from "../battleViewport";
+import type { FighterFigure } from "../fighterFigure";
+import { figureOf } from "../fighterFigure";
+import type { ModelUrl } from "../modelCatalogue";
+import "../../dom/styles.css";
+import "../skirmish.css";
+import "./tactics.css";
+
+/** What a turn-based battle's screen draws besides the battle: its grid, and the scenery and parts its models need. */
+export interface TacticsScene {
+  readonly battle: TacticalBattle;
+  readonly space: GridSpace;
+  readonly props: readonly PropDefinition[];
+  readonly parts: readonly PartDefinition[];
+}
+
+/**
+ * The turn-based battle's screen: the 3D board with its hexes filling the window, a bar with the round
+ * and the actions of the moment, a panel of the player's fighters, a line saying what clicking does,
+ * and a banner when the battle is over.
+ */
+export class TacticsScreen implements TacticalView {
+  private readonly element: HTMLElement;
+  private readonly viewport: BattleViewport;
+  private readonly cells: CellOverlay;
+  private readonly slots: Record<"bar" | "panel" | "hint" | "banner", HTMLElement>;
+  private readonly drawn = new Map<string, string>();
+  private readonly figures = new Map<string, FighterFigure | null>();
+  private readonly modelUrl: ModelUrl;
+  private scene: TacticsScene | null = null;
+
+  constructor(root: HTMLElement, makeEngine: EngineFactory, read: ReadModel, modelUrl: ModelUrl, looks: StageLooks) {
+    this.modelUrl = modelUrl;
+    this.viewport = new BattleViewport(makeEngine, read, modelUrl, looks);
+    this.cells = new CellOverlay(this.viewport.stage.scene);
+    this.slots = {
+      bar: el("div", { className: "skirmish-bar-slot" }),
+      panel: el("div", { className: "side-slot first" }),
+      hint: el("div", { className: "skirmish-hint-slot" }),
+      banner: el("div", { className: "tactics-banner-slot" }),
+    };
+    const { canvas, tags, frameRate } = this.viewport;
+    this.element = el("div", { className: "skirmish tactics", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, tags, this.slots.bar, this.slots.panel, this.slots.hint, this.slots.banner, frameRate);
+    root.append(this.element);
+    this.viewport.attach({ click: (x, y) => this.clickAt(x, y), key: (code) => this.key(code) });
+  }
+
+  /** The 3D board, so the host can put its art style on it. */
+  get stage(): BattleViewport["stage"] {
+    return this.viewport.stage;
+  }
+
+  /** Starts drawing this battle and passing it what the player does. */
+  connect(scene: TacticsScene): void {
+    this.scene = scene;
+    const engine = this.viewport.engine;
+    engine.runRenderLoop(() => this.frame(engine.getDeltaTime() / 1000));
+    this.viewport.canvas.focus();
+  }
+
+  show(model: TacticalViewModel): void {
+    this.element.setAttribute("data-phase", model.phase);
+    this.put("bar", [model.heading, model.turn, model.actions, model.retreat], () => this.bar(model));
+    this.put("panel", [model.fighters, model.enemiesLabel, model.warbandName], () => this.panel(model));
+    this.put("hint", [model.hint, model.notice], () => el("p", { className: `skirmish-hint${model.notice ? " notice" : ""}`, attrs: { "data-testid": "hint", role: "status" } }, model.notice ?? model.hint));
+    this.put("banner", [model.banner], () => (model.banner ? this.banner(model.banner) : el("span")));
+  }
+
+  dispose(): void {
+    this.cells.dispose();
+    this.viewport.dispose();
+    this.element.remove();
+  }
+
+  /** One frame: the battle moves on, the board and its lit cells are drawn, and the tags follow their fighters. */
+  frame(seconds: number): void {
+    this.viewport.tick(seconds);
+    const scene = this.scene;
+    if (!scene) return;
+    const { battle } = scene;
+    battle.frame(seconds);
+    const shown = battle.shown;
+    this.viewport.stage.draw({ state: shown, chosen: battle.selection, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
+    this.cells.draw(scene.space, battle.highlights);
+    const tagged = shown.fighters.filter((fighter) => battle.selection.has(fighter.id));
+    this.viewport.placeTags(tagged, (fighter) => `${fighter.name} ${fighter.woundsLeft}/${fighter.wounds}`, (fighter) => [`${fighter.name} `, woundDots(fighter.woundsLeft, fighter.wounds)]);
+    this.viewport.stage.render();
+    const state = this.viewport.stage.isReady ? "ready" : "loading";
+    if (this.element.getAttribute("data-state") !== state) this.element.setAttribute("data-state", state);
+  }
+
+  private figureOf(fighter: BattleFighter): FighterFigure | null {
+    const scene = this.scene as TacticsScene;
+    const key = `${fighter.sideId}/${fighter.recruitId}`;
+    if (!this.figures.has(key)) {
+      const look = scene.battle.lookOf(fighter);
+      this.figures.set(key, look ? figureOf(look, this.modelUrl, (partId) => scene.parts.find((part) => part.id === partId)?.fit ?? null) : null);
+    }
+    return this.figures.get(key) ?? null;
+  }
+
+  private emit(intent: TacticalIntent): void {
+    this.scene?.battle.handle(intent);
+  }
+
+  /** A click on a fighter of the board picks it; anywhere else on the board picks the cell there. */
+  private clickAt(x: number, y: number): void {
+    const scene = this.scene;
+    if (!scene) return;
+    const picked = this.viewport.stage.pick(x, y, this.viewport.width, this.viewport.height, scene.battle.shown.fighters);
+    if (!picked) return;
+    if ("fighterId" in picked) this.emit({ type: "pointAtFighter", fighterId: picked.fighterId });
+    else this.emit({ type: "pointAtCell", at: picked.ground });
+  }
+
+  /** Enter or Space ends the activation of the fighter acting. */
+  private key(code: string): boolean {
+    if (code !== "Enter" && code !== "Space") return false;
+    this.emit({ type: "endActivation" });
+    return true;
+  }
+
+  /** Swaps a part of the screen only when what it shows changed, so a click is never lost to a redraw. */
+  private put(slot: keyof TacticsScreen["slots"], shows: readonly unknown[], draw: () => HTMLElement): void {
+    const key = JSON.stringify(shows);
+    if (this.drawn.get(slot) === key) return;
+    this.drawn.set(slot, key);
+    this.slots[slot].replaceChildren(draw());
+  }
+
+  private bar(model: TacticalViewModel): HTMLElement {
+    return el(
+      "header",
+      { className: "skirmish-bar" },
+      el("span", { className: "skirmish-title" }, "Hex battle"),
+      el("span", { className: "tactics-heading", attrs: { "data-testid": "round" } }, model.heading),
+      model.turn ? el("span", { className: `tactics-turn${model.yourTurn ? " yours" : ""}`, attrs: { "data-testid": "turn" } }, model.turn) : null,
+      el("span", { className: "grow" }),
+      model.retreat ? this.action(model.retreat, "plain-button") : null,
+      ...model.actions.map((action, index) => this.action(action, index === model.actions.length - 1 ? "fight-button" : "plain-button")),
+    );
+  }
+
+  private panel(model: TacticalViewModel): HTMLElement {
+    const colour = SIDE_COLOURS[0] as string;
+    return el(
+      "section",
+      { className: "side-panel", attrs: { "aria-label": "Your fighters", style: `--side: ${colour}` } },
+      el("div", { className: "side-head" }, el("span", { className: "side-crest", attrs: { "aria-hidden": "true" } }), el("div", { className: "stack" }, el("span", { className: "side-title" }, "Your band"), el("span", { className: "side-warband" }, model.warbandName))),
+      el("div", { className: "fighter-chips" }, ...model.fighters.map((fighter) => this.fighterChip(fighter))),
+      el("p", { className: "tactics-enemies", attrs: { "data-testid": "enemies" } }, model.enemiesLabel),
+    );
+  }
+
+  private fighterChip(fighter: TacticalFighterCard): HTMLElement {
+    const intent = fighter.intent;
+    return el(
+      "button",
+      {
+        className: `fighter-chip tactics-chip standing-${fighter.standing}${fighter.chosen ? " chosen" : ""}${fighter.standing === "down" ? " activity-down" : ""}`,
+        attrs: { type: "button", title: fighter.kind, "data-fighter": fighter.id, "aria-pressed": String(fighter.chosen), ...(intent ? {} : { disabled: "" }) },
+        onClick: () => intent && this.emit(intent),
+      },
+      el("span", { className: "chip-name" }, fighter.name),
+      woundDots(fighter.woundsLeft, fighter.wounds, "chip-wounds"),
+      el("span", { className: "chip-doing" }, fighter.status),
+    );
+  }
+
+  private banner(banner: TacticalBanner): HTMLElement {
+    return el(
+      "div",
+      { className: `tactics-banner${banner.won ? " won" : ""}`, attrs: { "data-testid": "banner", role: "dialog", "aria-label": banner.title } },
+      el("h2", { className: "tactics-banner-title" }, banner.title),
+      el("p", { className: "tactics-banner-detail" }, banner.detail),
+      this.action(banner.leave, "fight-button"),
+    );
+  }
+
+  private action(action: TacticalAction, className: string): HTMLElement {
+    return el("button", { className, attrs: { type: "button", ...(action.enabled ? {} : { disabled: "", title: action.reason ?? "" }) }, onClick: () => this.emit(action.intent) }, action.label);
+  }
+}

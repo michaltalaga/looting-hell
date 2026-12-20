@@ -58,10 +58,11 @@ export function musterView(model: MusterScreenModel, emit: Emit): HTMLElement {
         el(
           "p",
           { className: "muted" },
-          "Until the 3D battle sends real reports, a simulated battle stands in. The campaign never schedules fights; it only reads the report.",
+          "On the hex board you set your fighters down and lead them turn by turn. Sealing the roster rolls a quick simulated battle instead.",
         ),
         actionButton(model.back, emit, "button button-quiet"),
-        actionButton(model.fight, emit, "button button-primary"),
+        actionButton(model.fight, emit, "button"),
+        actionButton(model.fightOnBoard, emit, "button button-primary"),
       ),
     ),
   );

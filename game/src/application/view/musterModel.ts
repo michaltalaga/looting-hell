@@ -5,7 +5,8 @@ import type { DraftFighter, MusterDraft } from "../../domain/rules/effects";
 import type { CampaignContext } from "../campaignContext";
 import { warbandTypeOf } from "../campaignContext";
 import { previewMuster } from "../queries";
-import type { AbilityCardModel, MusterChoiceModel, MusterScreenModel, RosterTableRowModel } from "./viewModel";
+import type { Intent } from "./intent";
+import type { AbilityCardModel, ActionModel, MusterChoiceModel, MusterScreenModel, RosterTableRowModel } from "./viewModel";
 import { abilityName, describeRefusal, fighterName, improvementName, plural, statLabel } from "./words";
 
 export function musterModel(state: CampaignState, context: CampaignContext, busy: boolean): MusterScreenModel {
@@ -25,22 +26,25 @@ export function musterModel(state: CampaignState, context: CampaignContext, busy
       rule: context.theme.abilities.find((a) => a.id === ability.reference.id)?.rule ?? "",
       source: sourceLabel(ability.source, state, context),
     })) satisfies AbilityCardModel[],
-    fight: {
-      label: "Seal the roster and fight",
-      intent: { type: "fight" },
-      enabled: selected > 0 && !busy,
-      reason: selected > 0
-        ? busy
-          ? "The battle is under way."
-          : null
-        : describeRefusal({ code: "emptyMuster" }, state, context),
-    },
+    fight: fightAction("Seal the roster and fight", { type: "fight" }, state, context, busy),
+    fightOnBoard: fightAction("Fight on the hex board", { type: "fightOnBoard" }, state, context, busy),
     back: {
       label: `Back to ${context.theme.skin.phaseNames.camp.toLowerCase()}`,
       intent: { type: "goTo", phase: "camp" },
       enabled: !busy,
       reason: null,
     },
+  };
+}
+
+/** A way into battle: only with fighters chosen, and not while a battle is under way. */
+function fightAction(label: string, intent: Intent, state: CampaignState, context: CampaignContext, busy: boolean): ActionModel {
+  const selected = state.musterSelection.length;
+  return {
+    label,
+    intent,
+    enabled: selected > 0 && !busy,
+    reason: selected > 0 ? (busy ? "The battle is under way." : null) : describeRefusal({ code: "emptyMuster" }, state, context),
   };
 }
 

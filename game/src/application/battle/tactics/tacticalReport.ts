@@ -1,0 +1,51 @@
+import type { BattleFighterId, SideId } from "../../../domain/battle/battleState";
+import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
+import type { TacticalState } from "../../../domain/battle/tacticalState";
+import type { BattleReadyRoster } from "../../../domain/contracts/battleReadyRoster";
+import type { BattleReport } from "../../../domain/contracts/battleReport";
+
+/** The warband the roster fought, as the report names it. */
+export interface Opponent {
+  readonly warbandId: string;
+  readonly name: string;
+  readonly rating: number;
+}
+
+/** What the report needs besides the battle: who fought on which side, the loot paid out per enemy felled (placeholder), and the report's id. */
+export interface ReportFacts {
+  readonly id: string;
+  readonly roster: BattleReadyRoster;
+  readonly sideId: SideId;
+  readonly opponent: Opponent;
+  readonly opponentSideId: SideId;
+  /** The currency's loot id, or null when the theme has none. */
+  readonly currencyId: string | null;
+  readonly currencyPerTakedown: number;
+}
+
+/** The battle report a turn-based battle comes to, for the roster's side: who won, who fell, who felled whom, and the loot carried off. */
+export function tacticalReport(state: TacticalState, facts: ReportFacts): BattleReport {
+  const { roster, opponent } = facts;
+  const takedowns = roster.fighters.map((fighter) => ({ fighterId: fighter.id, count: state.takedowns[fighter.id] ?? 0 })).filter((entry) => entry.count > 0);
+  const coins = takedowns.reduce((sum, entry) => sum + entry.count, 0) * facts.currencyPerTakedown;
+  const fell = (id: BattleFighterId) => {
+    const fighter = findBattleFighter(state.battle, id);
+    return fighter !== undefined && !isStanding(fighter);
+  };
+  const winner = state.battle.winner;
+  return {
+    id: facts.id,
+    participants: [
+      { warbandId: roster.warbandId, warbandName: roster.warbandName, rating: roster.rating, fighterIds: roster.fighters.map((fighter) => fighter.id) },
+      { warbandId: opponent.warbandId, warbandName: opponent.name, rating: opponent.rating, fighterIds: state.battle.fighters.filter((fighter) => fighter.sideId === facts.opponentSideId).map((fighter) => fighter.id) },
+    ],
+    locationTag: null,
+    winnerWarbandId: winner === facts.sideId ? roster.warbandId : winner === facts.opponentSideId ? opponent.warbandId : null,
+    rounds: state.round,
+    fighters: roster.fighters.map((fighter) => ({ warbandId: roster.warbandId, fighterId: fighter.id, takenOut: fell(fighter.id) ? { by: opponent.name } : null })),
+    actions: takedowns.map((entry) => ({ warbandId: roster.warbandId, fighterId: entry.fighterId, kind: "takedown", count: entry.count })),
+    loot: [{ warbandId: roster.warbandId, items: facts.currencyId && coins > 0 ? [{ lootId: facts.currencyId, amount: coins }] : [] }],
+    abilitiesUsed: [],
+    battlefieldDamage: [],
+  };
+}

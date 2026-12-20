@@ -20,7 +20,7 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
 const BABYLON_FOLDERS = [join("presentation", "battle", "babylon"), join("presentation", "camp", "babylon")];
 const BABYLON_PACKAGES = /^@babylonjs\//;
 /** Entry points wire real objects together, so they may import anything. */
-const ENTRY_POINTS = ["main.ts", "title.ts", "games.ts", "battle.ts", "physicsBench.ts"];
+const ENTRY_POINTS = ["main.ts", "title.ts", "games.ts", "battle.ts", "tacticsOverlay.ts", "physicsBench.ts"];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

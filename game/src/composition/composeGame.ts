@@ -32,6 +32,8 @@ export interface HostServices {
   readonly theme?: Theme;
   /** Defaults to a simulated battle until the battle engine produces reports. */
   readonly battles?: BattleReportSource;
+  /** The turn-based battle on the hex board, which needs a screen of its own; defaults to the quick battle. */
+  readonly boardBattles?: BattleReportSource;
   /** Whether the player may use debug mode's tools, such as adding gold. Defaults to no. */
   readonly debug?: boolean;
 }
@@ -55,12 +57,14 @@ export function composeGame(host: HostServices): Game {
   const saved = host.store.load();
   const bus = new SimpleEventBus<SessionEvent>();
   const session = new CampaignSession(context, bus, STANDARD_COMMAND_HANDLERS, saved && saved.themeId === theme.id ? saved : startNewCampaign());
+  const battles = host.battles ?? new SimulatedBattle(theme, host.random);
   const controller = new StrategicController({
     session,
     context,
     bus,
     view: host.view,
-    battles: host.battles ?? new SimulatedBattle(theme, host.random),
+    battles,
+    boardBattles: host.boardBattles ?? battles,
     navigator: host.navigator,
     debugTools: host.debug ? STANDARD_DEBUG_TOOLS : [],
   });

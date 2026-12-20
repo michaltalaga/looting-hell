@@ -4,6 +4,14 @@ import { HOLD } from "../../../src/domain/battle/battleState";
 import type { Area } from "../../../src/domain/battle/point";
 import type { PropDefinition, TerrainType } from "../../../src/domain/model/battlefield";
 import type { Stats } from "../../../src/domain/model/stats";
+import type { TacticalState } from "../../../src/domain/battle/tacticalState";
+import type { RandomSource } from "../../../src/domain/ports/randomSource";
+import type { TacticalContext } from "../../../src/application/battle/tactics/tacticalCommands";
+import { HexSpace } from "../../../src/rules/battle/hexSpace";
+import { StandardBattleRules } from "../../../src/rules/battle/standardBattleRules";
+import { StandardTacticalRules } from "../../../src/rules/battle/tactics/standardTacticalRules";
+import { charging, flanking } from "../../../src/rules/battle/tactics/strikeEdges";
+import { STEP_BY_STEP } from "../../../src/rules/battle/tactics/stepByStepPlayback";
 
 /** A prop of the given footprint; other fields as a crate's. */
 export function propOf(id: string, size: Partial<PropDefinition["size"]> = {}, more: Partial<PropDefinition> = {}): PropDefinition {
@@ -44,4 +52,15 @@ export function battleOf(fighters: readonly BattleFighter[], more: Partial<Battl
     winner: null,
     ...more,
   };
+}
+
+/** A turn-based battle on hexes between these fighters, fighting in round one with the south to act, unless told otherwise. */
+export function tacticalOf(fighters: readonly BattleFighter[], more: Partial<TacticalState> = {}): TacticalState {
+  return { battle: battleOf(fighters), phase: "fighting", reserve: [], zones: [], round: 1, sideToAct: "south", activation: null, spent: [], takedowns: {}, retreated: null, ...more };
+}
+
+/** The providers of a turn-based battle on an empty board of hexes, its dice given. */
+export function tacticalContext(random: RandomSource, board: Board = boardOf()): TacticalContext {
+  const rules = new StandardBattleRules();
+  return { space: new HexSpace(board), rules, tactics: new StandardTacticalRules(rules), edges: [flanking, charging], playback: STEP_BY_STEP, random };
 }

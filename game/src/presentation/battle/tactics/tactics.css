@@ -1,0 +1,73 @@
+/* The turn-based battle on hexes: the skirmish screen's look, with the round in the bar and a banner to leave by. */
+.tactics {
+  z-index: 20;
+}
+.tactics-heading {
+  font-family: var(--display);
+  font-size: 1.15rem;
+  color: var(--text);
+}
+.tactics-turn {
+  padding: 2px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.tactics-turn.yours {
+  border-color: var(--gold);
+  background: var(--gold-tag);
+  color: var(--gold-tag-text);
+}
+.tactics .skirmish-bar button:disabled,
+.tactics-chip:disabled {
+  opacity: 0.55;
+  cursor: default;
+  box-shadow: none;
+}
+.tactics-chip .chip-doing {
+  min-width: 78px;
+}
+.tactics-chip.standing-acting .chip-doing,
+.tactics-chip.standing-toPlace .chip-doing {
+  color: var(--gold);
+}
+.tactics-enemies {
+  margin: 4px 0 0;
+  color: var(--ember-soft);
+  font-size: 0.9rem;
+}
+.tactics-banner-slot {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.tactics-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 40px 22px;
+  border: 1px solid var(--ember);
+  border-radius: 6px;
+  background: rgba(18, 14, 11, 0.93);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.7);
+}
+.tactics-banner.won {
+  border-color: var(--gold);
+}
+.tactics-banner-title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 2.4rem;
+  font-weight: 400;
+  color: var(--ember-text);
+}
+.tactics-banner.won .tactics-banner-title {
+  color: var(--gold);
+}
+.tactics-banner-detail {
+  margin: 0;
+  color: var(--body);
+}

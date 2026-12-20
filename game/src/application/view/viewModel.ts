@@ -129,7 +129,10 @@ export interface MusterScreenModel {
   readonly statHeaders: readonly string[];
   readonly rows: readonly RosterTableRowModel[];
   readonly abilities: readonly AbilityCardModel[];
+  /** Fights a quick simulated battle. */
   readonly fight: ActionModel;
+  /** Leads the fighters into a turn-based battle on the hex board. */
+  readonly fightOnBoard: ActionModel;
   readonly back: ActionModel;
 }
 
