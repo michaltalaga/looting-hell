@@ -75,13 +75,14 @@ test("shows every fighter type of both warbands side by side", async ({ page }) 
 });
 
 test("a stat changed in the table is saved to the warband's file, and stays after a reload", async ({ page }) => {
+  const captainsToughness = (await recruit("landsknechts", "captain"))?.stats["toughness"];
   await page.goto("/");
   await page.getByLabel("Toughness of Matriarch").fill("5");
   await expect(unsaved(page)).toHaveText("1 unsaved change");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
   expect((await recruit("mad-megs-mob", "leader"))?.stats["toughness"]).toBe(5);
-  expect((await recruit("landsknechts", "captain"))?.stats["toughness"]).toBe(4);
+  expect((await recruit("landsknechts", "captain"))?.stats["toughness"]).toBe(captainsToughness);
   await page.reload();
   await expect(page.getByLabel("Toughness of Matriarch")).toHaveValue("5");
 });
@@ -104,10 +105,22 @@ test("a new fighter type, with its gear, is added to a warband and saved", async
   await page.getByRole("button", { name: "Add the new fighter type" }).click();
   const pikeman = page.locator('[data-item="pikeman"]');
   await expect(pikeman.getByRole("heading", { name: "Pikeman" })).toBeVisible();
-  await pikeman.getByLabel("Cost").fill("30");
+  const cost = pikeman.getByLabel("Cost", { exact: true });
+  const suggestion = pikeman.getByTestId("suggested-cost").locator(".suggestion-words");
+  await expect(suggestion).toHaveText("As suggested");
+  const startingCost = Number(await cost.inputValue());
   await pikeman.getByLabel("Toughness").fill("3");
   await pikeman.getByLabel("Add to Weapons").selectOption({ label: "Halberd" });
   await expect(pikeman.locator(".ref-card", { hasText: "Halberd" })).toBeVisible();
+  await expect(suggestion).toHaveText(/^Suggested \d+/);
+  await expect(cost).toHaveValue(String(startingCost));
+  const suggested = Number(/\d+/.exec((await suggestion.textContent()) ?? "")?.[0]);
+  expect(suggested).toBeGreaterThan(startingCost);
+  await pikeman.getByRole("button", { name: "Use the suggested cost" }).click();
+  await expect(cost).toHaveValue(String(suggested));
+  await expect(suggestion).toHaveText("As suggested");
+  await cost.fill("30");
+  await expect(suggestion).toHaveText(`Suggested ${suggested}`);
   await expect(page.getByRole("button", { name: "Landsknecht company" })).toHaveClass(/unsaved-dot/);
   await page.keyboard.press("Control+s");
   await expect(unsaved(page)).toHaveText("All saved");
@@ -136,7 +149,7 @@ test("a fighter type shows its stats big, each weapon with its numbers, its othe
   await expect(drummer.getByLabel("Move", { exact: true })).toHaveValue("4");
   const knife = drummer.locator(".ref-card[data-ref=knife]");
   await expect(knife.locator(".stat-tile .label")).toHaveText(["Range", "Attacks", "Strength", "Damage", "Critical"]);
-  await expect(knife.locator(".stat-tile .value")).toHaveText(["1", "3", "2", "1", "2"]);
+  await expect(knife.locator(".stat-tile .value")).toHaveText(["1", "3", "3", "1", "3"]);
   await expect(drummer.locator(".chip", { hasText: "Drum" })).toBeVisible();
   await expect(drummer.getByRole("combobox", { name: "Hat", exact: true })).toBeHidden();
   await expect(drummer).toHaveScreenshot("fighter-type-card.png", TEXT_PAGE);

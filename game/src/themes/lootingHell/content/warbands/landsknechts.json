@@ -6,30 +6,30 @@
   "baseCapacity": 8,
   "abilities": [
     {
-      "id": "pike-wall"
-    },
-    {
-      "id": "paid-in-advance"
+      "id": "paid-professionals"
     }
   ],
   "recruits": [
     {
       "id": "captain",
       "name": "Captain",
-      "cost": 0,
+      "cost": 150,
       "stats": {
         "move": 4,
-        "toughness": 4,
-        "wounds": 3,
+        "toughness": 5,
+        "wounds": 28,
         "size": 2
       },
       "equipment": [
-        "katzbalger",
+        "two-handed-sword",
         "breastplate"
       ],
       "abilities": [
         {
           "id": "drill"
+        },
+        {
+          "id": "frundsbergs-order"
         }
       ],
       "hireable": false,
@@ -76,18 +76,22 @@
     {
       "id": "double-pay",
       "name": "Double-pay man",
-      "cost": 60,
+      "cost": 130,
       "stats": {
         "move": 4,
-        "toughness": 4,
-        "wounds": 2,
+        "toughness": 5,
+        "wounds": 22,
         "size": 2
       },
       "equipment": [
         "two-handed-sword",
         "breastplate"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "id": "doppelsold"
+        }
+      ],
       "hireable": true,
       "look": {
         "body": "stocky-man",
@@ -132,17 +136,21 @@
     {
       "id": "halberdier",
       "name": "Halberdier",
-      "cost": 35,
+      "cost": 100,
       "stats": {
         "move": 4,
-        "toughness": 3,
-        "wounds": 1,
+        "toughness": 4,
+        "wounds": 18,
         "size": 2
       },
       "equipment": [
         "halberd"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "id": "pike-wall"
+        }
+      ],
       "hireable": true,
       "look": {
         "body": "man",
@@ -187,18 +195,22 @@
     {
       "id": "arquebusier",
       "name": "Arquebusier",
-      "cost": 45,
+      "cost": 110,
       "stats": {
         "move": 4,
-        "toughness": 3,
-        "wounds": 1,
+        "toughness": 4,
+        "wounds": 14,
         "size": 2
       },
       "equipment": [
         "arquebus",
         "katzbalger"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "id": "volley"
+        }
+      ],
       "hireable": true,
       "look": {
         "body": "man",
@@ -243,11 +255,11 @@
     {
       "id": "drummer",
       "name": "Drummer",
-      "cost": 40,
+      "cost": 70,
       "stats": {
         "move": 4,
-        "toughness": 3,
-        "wounds": 1,
+        "toughness": 4,
+        "wounds": 14,
         "size": 2
       },
       "equipment": [
@@ -299,11 +311,11 @@
     {
       "id": "camp-follower",
       "name": "Camp follower",
-      "cost": 25,
+      "cost": 55,
       "stats": {
         "move": 5,
         "toughness": 3,
-        "wounds": 1,
+        "wounds": 8,
         "size": 2
       },
       "equipment": [

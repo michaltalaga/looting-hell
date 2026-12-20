@@ -6,6 +6,7 @@ import { findBattleFighter } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
+import { StandardBattleRules } from "../../../../src/rules/battle/standardBattleRules";
 import { battleOf, fighterOf, tacticalContext, tacticalOf } from "../../support/battleFixtures";
 import { ScriptedRandom } from "../../support/fixtures";
 
@@ -15,6 +16,8 @@ const HITTING = () => new ScriptedRandom([0]);
 const MISSING = () => new ScriptedRandom([0.99]);
 
 const ctx = tacticalContext(HITTING());
+/** Wounds that one blow takes: a fighter with two of them stands one blow and falls to the next. */
+const BLOW = new StandardBattleRules().strike(fighterOf("a", "south"), fighterOf("x", "north"), 0, HITTING()).wounds;
 const cell = (x: number, z: number, context: TacticalContext = ctx) => context.space.cellAt({ x, z }) as Point;
 const fighterAt = (id: string, sideId: string, x: number, z: number, more: Partial<BattleFighter> = {}) => fighterOf(id, sideId, { at: cell(x, z), ...more });
 
@@ -177,8 +180,8 @@ describe("walking", () => {
 
 describe("striking", () => {
   const facingOff = (more: BattleFighter[] = []) => {
-    const a = fighterAt("a", "south", 10, 8, { wounds: 2, woundsLeft: 2 });
-    const x = fighterOf("x", "north", { at: ctx.space.neighbours(a.at).find((spot) => spot.z > a.at.z) as Point, wounds: 2, woundsLeft: 2 });
+    const a = fighterAt("a", "south", 10, 8, { wounds: 2 * BLOW, woundsLeft: 2 * BLOW });
+    const x = fighterOf("x", "north", { at: ctx.space.neighbours(a.at).find((spot) => spot.z > a.at.z) as Point, wounds: 2 * BLOW, woundsLeft: 2 * BLOW });
     return run(tacticalOf([a, x, ...more]), { type: "activate", sideId: "south", fighterId: "a" });
   };
 
@@ -186,7 +189,7 @@ describe("striking", () => {
     const outcome = attempt(facingOff([fighterAt("y", "north", 2, 18)]), { type: "strike", sideId: "south", fighterId: "a", targetId: "x" });
     expect(eventTypes(outcome)).toEqual(["struck", "activationEnded"]);
     const state = (outcome as Extract<TacticalOutcome, { ok: true }>).state;
-    expect(fighter(state, "x").woundsLeft).toBe(1);
+    expect(fighter(state, "x").woundsLeft).toBe(BLOW);
     expect(fighter(state, "a").activity).toBe("striking");
     expect(fighter(state, "a").recovery).toBe(ctx.playback.strikeSeconds);
     expect(state.activation).toBeNull();
@@ -196,7 +199,7 @@ describe("striking", () => {
   it("leaves the enemy unhurt when the strike misses", () => {
     const missing = tacticalContext(MISSING());
     const state = run(facingOff(), { type: "strike", sideId: "south", fighterId: "a", targetId: "x" }, missing);
-    expect(fighter(state, "x").woundsLeft).toBe(2);
+    expect(fighter(state, "x").woundsLeft).toBe(2 * BLOW);
   });
 
   it("fells an enemy left with no wounds, counting it to the striker, and the last side standing wins", () => {

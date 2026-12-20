@@ -4,10 +4,10 @@
     "name": "Sword",
     "weapon": {
       "range": 1,
-      "attacks": 3,
-      "strength": 3,
-      "damage": 1,
-      "critical": 3
+      "attacks": 4,
+      "strength": 4,
+      "damage": 2,
+      "critical": 5
     }
   },
   {
@@ -19,10 +19,10 @@
     "name": "Frying pan",
     "weapon": {
       "range": 1,
-      "attacks": 2,
+      "attacks": 3,
       "strength": 3,
       "damage": 1,
-      "critical": 2
+      "critical": 4
     }
   },
   {
@@ -31,9 +31,9 @@
     "weapon": {
       "range": 1,
       "attacks": 3,
-      "strength": 2,
+      "strength": 3,
       "damage": 1,
-      "critical": 2
+      "critical": 3
     }
   },
   {
@@ -46,9 +46,9 @@
     "weapon": {
       "range": 1,
       "attacks": 2,
-      "strength": 2,
+      "strength": 3,
       "damage": 1,
-      "critical": 2
+      "critical": 4
     }
   },
   {
@@ -56,10 +56,10 @@
     "name": "Handbell",
     "weapon": {
       "range": 1,
-      "attacks": 1,
-      "strength": 2,
+      "attacks": 2,
+      "strength": 3,
       "damage": 1,
-      "critical": 2
+      "critical": 3
     },
     "abilities": [
       {
@@ -72,10 +72,10 @@
     "name": "Mallet",
     "weapon": {
       "range": 1,
-      "attacks": 2,
-      "strength": 4,
+      "attacks": 3,
+      "strength": 5,
       "damage": 2,
-      "critical": 3
+      "critical": 5
     }
   },
   {
@@ -83,10 +83,10 @@
     "name": "Cleaver",
     "weapon": {
       "range": 1,
-      "attacks": 2,
-      "strength": 3,
+      "attacks": 3,
+      "strength": 4,
       "damage": 2,
-      "critical": 3
+      "critical": 4
     }
   },
   {
@@ -94,10 +94,10 @@
     "name": "Katzbalger",
     "weapon": {
       "range": 1,
-      "attacks": 3,
-      "strength": 3,
-      "damage": 1,
-      "critical": 3
+      "attacks": 4,
+      "strength": 4,
+      "damage": 2,
+      "critical": 4
     }
   },
   {
@@ -105,10 +105,10 @@
     "name": "Two-handed sword",
     "weapon": {
       "range": 1,
-      "attacks": 2,
+      "attacks": 3,
       "strength": 5,
-      "damage": 2,
-      "critical": 4
+      "damage": 3,
+      "critical": 6
     }
   },
   {
@@ -116,10 +116,10 @@
     "name": "Halberd",
     "weapon": {
       "range": 2,
-      "attacks": 2,
+      "attacks": 3,
       "strength": 4,
-      "damage": 1,
-      "critical": 3
+      "damage": 2,
+      "critical": 5
     }
   },
   {
@@ -128,9 +128,9 @@
     "weapon": {
       "range": 8,
       "attacks": 1,
-      "strength": 5,
-      "damage": 2,
-      "critical": 4
+      "strength": 4,
+      "damage": 4,
+      "critical": 8
     }
   },
   {

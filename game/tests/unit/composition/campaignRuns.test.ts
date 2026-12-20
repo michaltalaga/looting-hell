@@ -11,7 +11,7 @@ import { attempt, context, newCampaign, refusalOf, run } from "../support/fixtur
 const BATTLES_PER_CAMPAIGN = 200;
 const SEEDS = [1, 2, 3, 4, 5];
 
-/** A greedy player: builds whatever it can afford, heals everyone, hires when there is room. */
+/** A greedy player: heals everyone, hires when there is room, then builds whatever it can still afford. */
 function spend(state: CampaignState, ctx: CampaignContext): CampaignState {
   let current = state;
   const tryCommand = (command: Parameters<typeof attempt>[1]) => {
@@ -20,9 +20,9 @@ function spend(state: CampaignState, ctx: CampaignContext): CampaignState {
     return outcome.ok;
   };
   for (const fighter of current.warband.fighters) tryCommand({ type: "heal", fighterId: fighter.id });
-  for (const improvement of ctx.homeRules.improvements()) tryCommand({ type: "raise", improvementId: improvement.id });
   const type = ctx.theme.warbandTypes[0];
   for (const recruit of type?.recruits ?? []) tryCommand({ type: "hire", recruitId: recruit.id });
+  for (const improvement of ctx.homeRules.improvements()) tryCommand({ type: "raise", improvementId: improvement.id });
   return current;
 }
 

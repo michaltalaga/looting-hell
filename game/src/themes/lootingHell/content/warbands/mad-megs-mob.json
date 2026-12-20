@@ -36,11 +36,11 @@
     {
       "id": "leader",
       "name": "Matriarch",
-      "cost": 0,
+      "cost": 125,
       "stats": {
         "move": 4,
         "toughness": 4,
-        "wounds": 3,
+        "wounds": 22,
         "size": 2
       },
       "equipment": [
@@ -50,6 +50,12 @@
       "abilities": [
         {
           "id": "battle-cry"
+        },
+        {
+          "id": "shrill-scolding"
+        },
+        {
+          "id": "megs-charge"
         }
       ],
       "hireable": false,
@@ -97,17 +103,24 @@
     {
       "id": "rioter",
       "name": "Rioter",
-      "cost": 30,
+      "cost": 65,
       "stats": {
         "move": 4,
         "toughness": 3,
-        "wounds": 1,
+        "wounds": 9,
         "size": 2
       },
       "equipment": [
         "frying-pan"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "id": "mob-rush"
+        },
+        {
+          "id": "grab-and-run"
+        }
+      ],
       "hireable": true,
       "look": {
         "body": "woman",
@@ -153,18 +166,25 @@
     {
       "id": "looter",
       "name": "Looter",
-      "cost": 35,
+      "cost": 60,
       "stats": {
         "move": 5,
         "toughness": 3,
-        "wounds": 1,
+        "wounds": 8,
         "size": 2
       },
       "equipment": [
         "knife",
         "great-sack"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "id": "mob-rush"
+        },
+        {
+          "id": "grab-and-run"
+        }
+      ],
       "hireable": true,
       "look": {
         "body": "woman",
@@ -210,11 +230,11 @@
     {
       "id": "hag",
       "name": "Hag",
-      "cost": 45,
+      "cost": 65,
       "stats": {
         "move": 4,
         "toughness": 3,
-        "wounds": 1,
+        "wounds": 9,
         "size": 2
       },
       "equipment": [
@@ -223,6 +243,12 @@
       "abilities": [
         {
           "id": "evil-eye"
+        },
+        {
+          "id": "mob-rush"
+        },
+        {
+          "id": "shrill-scolding"
         }
       ],
       "hireable": true,
@@ -270,17 +296,21 @@
     {
       "id": "ringer",
       "name": "Ringer",
-      "cost": 40,
+      "cost": 55,
       "stats": {
         "move": 4,
         "toughness": 3,
-        "wounds": 1,
+        "wounds": 9,
         "size": 2
       },
       "equipment": [
         "handbell"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "id": "mob-rush"
+        }
+      ],
       "hireable": true,
       "look": {
         "body": "woman",
@@ -326,17 +356,21 @@
     {
       "id": "brute",
       "name": "Brute",
-      "cost": 60,
+      "cost": 100,
       "stats": {
         "move": 4,
         "toughness": 4,
-        "wounds": 2,
+        "wounds": 16,
         "size": 3
       },
       "equipment": [
         "mallet"
       ],
-      "abilities": [],
+      "abilities": [
+        {
+          "id": "mob-rush"
+        }
+      ],
       "hireable": true,
       "look": {
         "body": "stout-woman",

@@ -17,12 +17,13 @@ const EVEN_CHANCE = 0.5;
 const CHANCE_PER_POINT = 0.1;
 const LOWEST_CHANCE = 0.1;
 const HIGHEST_CHANCE = 0.9;
-const WOUNDS_PER_HIT = 1;
+/** Wounds a blow takes until weapons' Damage reaches the battle: about what a Warcry weapon does in one go. */
+const WOUNDS_PER_HIT = 6;
 /** The Strength of every blow until fighters bring their weapons' numbers into battle. */
 const BLOW_STRENGTH = 3;
-/** A bomb fells anyone within this many metres who has a wound or two; nearer its middle it takes up to this many wounds. */
+/** A bomb hurts anyone within this many metres; at its middle it takes up to this many wounds, the most a Warcry fighter has. */
 const BLAST_REACH = 4;
-const BLAST_WOUNDS = 3;
+const BLAST_WOUNDS = 30;
 
 const stat = (fighter: BattleFighter, id: string) => fighter.stats[id] ?? 0;
 

@@ -10,6 +10,7 @@ import { HORSESHOE_PLANNER } from "../../../src/presentation/camp/campPlan";
 import type { CampScreenParts } from "../../../src/presentation/camp/campScreen";
 import { paintedCampScene } from "../../../src/presentation/camp/paintedCampScene";
 import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView";
+import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { context, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
 
 const ctx = context();
@@ -124,7 +125,7 @@ describe("DOM strategic view: camp", () => {
     open(".camp-hire");
     const brute = button("Hire a brute");
     expect(brute.disabled).toBe(true);
-    expect(brute.title).toBe("Not enough gold: it costs 60 and you have 20.");
+    expect(brute.title).toBe(`Not enough gold: it costs ${MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === "brute")!.cost} and you have 20.`);
     expect(button("Hire a rioter").hasAttribute("title")).toBe(true);
     open('[data-plot="bell-of-alarms"]');
     expect(root.querySelector('[data-improvement="bell-of-alarms"]')?.textContent).toContain("Highest level");
@@ -231,10 +232,11 @@ describe("DOM strategic view: behaviour", () => {
   });
 
   it("puts keyboard focus back on the same action after a redraw", async () => {
-    await show(modelOf(camp));
+    const rich = withFunds(camp, 500);
+    await show(modelOf(rich));
     open(".camp-hire");
     button("Hire a looter").focus();
-    view.render(modelOf(run(camp, { type: "hire", recruitId: "rioter" }, ctx)));
+    view.render(modelOf(run(rich, { type: "hire", recruitId: "rioter" }, ctx)));
     expect(document.activeElement?.textContent).toContain("Hire a looter");
     expect(root.contains(document.activeElement)).toBe(true);
   });

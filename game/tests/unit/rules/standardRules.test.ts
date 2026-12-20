@@ -111,9 +111,11 @@ describe("standard muster", () => {
       "riot/warband",
       "light-fingers/warband",
       "evil-eye/fighter",
+      "mob-rush/fighter",
+      "shrill-scolding/fighter",
       "ring-the-bell/equipment",
     ]);
-    expect(draft.abilities[3]?.reference.scope).toEqual({ kind: "fighters", fighterIds: ["ringer"] });
+    expect(draft.abilities.at(-1)?.reference.scope).toEqual({ kind: "fighters", fighterIds: ["ringer"] });
   });
 });
 

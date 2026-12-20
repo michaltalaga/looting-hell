@@ -12,11 +12,13 @@ import type { AftermathRecord } from "../../../src/domain/model/aftermath";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
 import { HELLMOUTH_CAMP } from "../../../src/themes/lootingHell/home";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { context, fighterNamed, inPhase, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
 
 const ctx = context();
 const camp = newCampaign(ctx);
 const matriarch = fighterNamed(camp, "Mother Geertruy");
+const costOf = (recruitId: string) => MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === recruitId)!.cost;
 const card = (model: CampScreenModel, id: string) => {
   const found = model.improvements.find((c) => c.improvementId === id);
   if (!found) throw new Error(id);
@@ -99,13 +101,7 @@ describe("camp screen", () => {
       badge: { text: "0 XP", tone: "muted" },
       action: null,
     });
-    expect(model.hires.map((h) => h.label)).toEqual([
-      "Hire a rioter · 30 gold",
-      "Hire a looter · 35 gold",
-      "Hire a hag · 45 gold",
-      "Hire a ringer · 40 gold",
-      "Hire a brute · 60 gold",
-    ]);
+    expect(model.hires.map((h) => h.label)).toEqual(["rioter", "looter", "hag", "ringer", "brute"].map((id) => `Hire a ${id} · ${costOf(id)} gold`));
     expect(model.legend.map((b) => b.text)).toEqual(["Roster change", "Ability", "Camp only"]);
     expect(model.capacityLabel).toBeNull();
     expect(model.toMuster.enabled).toBe(true);
@@ -116,7 +112,7 @@ describe("camp screen", () => {
     const poor = campModel(withFunds(camp, 35), ctx);
     expect(poor.hires.find((h) => h.label.includes("brute"))).toMatchObject({
       enabled: false,
-      reason: "Not enough gold: it costs 60 and you have 35.",
+      reason: `Not enough gold: it costs ${costOf("brute")} and you have 35.`,
     });
     expect(card(poor, "gaping-jaw").action).toMatchObject({ label: "Build · 40 gold", enabled: false });
     const full = run(run(withFunds(camp, 500), { type: "hire", recruitId: "rioter" }, ctx), { type: "hire", recruitId: "rioter" }, ctx);
@@ -199,7 +195,7 @@ describe("camp screen", () => {
       "When you arrived 120",
       "Upkeep −2",
       "Building: The Gaping Jaw −40",
-      "Hire Grietje −27",
+      `Hire Grietje −${costOf("rioter") - 3}`,
       "Heal Mother Geertruy −16",
     ]);
     expect(ledger.total).toBe(String(state.funds));
@@ -257,18 +253,23 @@ describe("muster screen", () => {
       "Bell of Alarms: Tocsin",
     ]);
     const mayken = model.rows.find((r) => r.name === "Fat Mayken");
-    expect(mayken?.values.map((v) => `${v.text}${v.boosted ? "*" : ""}`)).toEqual(["4", "5*", "2", "3"]);
+    expect(mayken?.values.map((v) => `${v.text}${v.boosted ? "*" : ""}`)).toEqual(["4", "5*", "16", "3"]);
     expect(model.rows[0]?.gear).toEqual([
       { name: "Sword", fromHome: null },
       { name: "Breastplate", fromHome: null },
       { name: "Cleaver", fromHome: "Cauldron Forge" },
     ]);
-    expect(model.abilities.map((a) => a.source)).toEqual([
-      "Warband",
-      "Warband",
-      "Mother Geertruy",
-      "Old Trui",
-      "Bell of Alarms",
+    // An ability several fighters have is one card, naming the first of them.
+    expect(model.abilities.map((a) => [a.name, a.source])).toEqual([
+      ["Riot", "Warband"],
+      ["Light fingers", "Warband"],
+      ["Battle cry", "Mother Geertruy"],
+      ["Shrill scolding", "Mother Geertruy and 1 other"],
+      ["Meg's charge", "Mother Geertruy"],
+      ["Evil eye", "Old Trui"],
+      ["Mob rush", "Old Trui and 4 others"],
+      ["Grab and run", "Kaat the Sack and 2 others"],
+      ["Tocsin", "Bell of Alarms"],
     ]);
     expect(model.fight).toMatchObject({ enabled: true, reason: null });
   });

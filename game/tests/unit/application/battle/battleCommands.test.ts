@@ -107,7 +107,7 @@ describe("battle commands", () => {
   it("let a bomb fell the near, wound the tough, and pass over the far and the fallen", () => {
     const state = battleOf([
       fighterOf("near", "south", { at: { x: 10, z: 10 } }),
-      fighterOf("tough", "north", { at: { x: 10.5, z: 10 }, wounds: 9, woundsLeft: 9 }),
+      fighterOf("tough", "north", { at: { x: 10.5, z: 10 }, wounds: 40, woundsLeft: 40 }),
       fighterOf("far", "north", { at: { x: 19, z: 19 } }),
       fighterOf("fallen", "south", { at: { x: 10, z: 10.5 }, woundsLeft: 0, activity: "down" }),
     ], { sides });
@@ -116,7 +116,7 @@ describe("battle commands", () => {
     const after = (id: string) => findBattleFighter(bombed.state, id)!;
     expect(after("near")).toMatchObject({ activity: "down", woundsLeft: 0, route: [] });
     expect(after("tough").activity).not.toBe("down");
-    expect(after("tough").woundsLeft).toBeLessThan(9);
+    expect(after("tough").woundsLeft).toBeLessThan(40);
     expect(after("far")).toBe(state.fighters[2]);
     expect(after("fallen")).toBe(state.fighters[3]);
     expect(bombed.events).toEqual([

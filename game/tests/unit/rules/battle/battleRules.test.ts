@@ -109,7 +109,9 @@ describe("the standard battle rules", () => {
   it("miss or wound by the dice", () => {
     const [a, b] = [fighterOf("a", "south"), fighterOf("b", "north")];
     expect(rules.strike(a, b, 0, new ScriptedRandom([0.99])).result).toBe("missed");
-    expect(rules.strike(a, b, 0, new ScriptedRandom([0]))).toEqual({ result: "wounded", wounds: 1 });
+    const landed = rules.strike(a, b, 0, new ScriptedRandom([0]));
+    expect(landed.result).toBe("wounded");
+    expect(landed.wounds).toBeGreaterThan(0);
   });
 
   it("wound a tough fighter less often, and a frail one more, but never always nor never", () => {
@@ -182,10 +184,11 @@ describe("real-time steps", () => {
 
   it("strike a target in reach once recovered, and fell it when its wounds run out", () => {
     const wounding = contextOn([], new ScriptedRandom([0]));
-    const state = battleOf([fighterOf("a", "south", { at: { x: 10, z: 9 }, order: { type: "attack", targetId: "t" } }), fighterOf("t", "north", { at: { x: 10, z: 10 }, wounds: 2, woundsLeft: 2 })]);
+    const blow = rules.strike(fighterOf("a", "south"), fighterOf("t", "north"), 0, new ScriptedRandom([0])).wounds;
+    const state = battleOf([fighterOf("a", "south", { at: { x: 10, z: 9 }, order: { type: "attack", targetId: "t" } }), fighterOf("t", "north", { at: { x: 10, z: 10 }, wounds: 2 * blow, woundsLeft: 2 * blow })]);
     const first = strike(state, 0.1, wounding);
     expect(first.events).toEqual([{ type: "struck", attackerId: "a", defenderId: "t", result: "wounded" }]);
-    expect(fighter(first.state, "t").woundsLeft).toBe(1);
+    expect(fighter(first.state, "t").woundsLeft).toBe(blow);
     expect(fighter(first.state, "a")).toMatchObject({ activity: "striking", recovery: rules.strikeInterval(fighter(first.state, "a")) });
     // Still recovering: no strike yet.
     const resting = strike(first.state, 0.1, wounding);

@@ -21,11 +21,7 @@ export function musterModel(state: CampaignState, context: CampaignContext, busy
     applied: appliedFromHome(draft, state, context),
     statHeaders: context.ruleset.stats.map((stat) => stat.label),
     rows: draft.fighters.map((fighter) => tableRow(fighter, context)),
-    abilities: draft.abilities.map((ability) => ({
-      name: abilityName(context, ability.reference.id),
-      rule: context.theme.abilities.find((a) => a.id === ability.reference.id)?.rule ?? "",
-      source: sourceLabel(ability.source, state, context),
-    })) satisfies AbilityCardModel[],
+    abilities: abilityCards(draft, state, context),
     fight: fightAction("Seal the roster and fight", { type: "fight" }, state, context, busy),
     fightOnBoard: fightAction("Fight on the hex board", { type: "fightOnBoard" }, state, context, busy),
     back: {
@@ -91,6 +87,17 @@ function appliedFromHome(draft: MusterDraft, state: CampaignState, context: Camp
     .filter((ability) => ability.source.kind === "home")
     .map((ability) => `${sourceLabel(ability.source, state, context)}: ${abilityName(context, ability.reference.id)}`);
   return [...gear, ...stats, ...abilities];
+}
+
+/** One card for each ability, in the order the draft first has it: several fighters with Mob rush share one card that names the first. */
+function abilityCards(draft: MusterDraft, state: CampaignState, context: CampaignContext): AbilityCardModel[] {
+  const sources = new Map<string, string[]>();
+  for (const ability of draft.abilities) sources.set(ability.reference.id, [...(sources.get(ability.reference.id) ?? []), sourceLabel(ability.source, state, context)]);
+  return [...sources].map(([id, [first = "", ...others]]) => ({
+    name: abilityName(context, id),
+    rule: context.theme.abilities.find((a) => a.id === id)?.rule ?? "",
+    source: others.length === 0 ? first : `${first} and ${plural(others.length, "other", "others")}`,
+  }));
 }
 
 function sourceLabel(source: AbilitySource, state: CampaignState, context: CampaignContext): string {

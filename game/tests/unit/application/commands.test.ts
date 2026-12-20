@@ -12,6 +12,7 @@ const ctx = context();
 const camp = newCampaign(ctx);
 const matriarch = fighterNamed(camp, "Mother Geertruy");
 const recovering = { kind: "recovering" as const, injuryId: "cracked-skull", battlesToMiss: 1 };
+const RIOTER_COST = MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === "rioter")!.cost;
 
 describe("a new campaign", () => {
   it("starts at home with the starting roster and funds", () => {
@@ -38,14 +39,14 @@ describe("hire", () => {
     if (!outcome.ok) throw new Error("refused");
     const hired = outcome.state.warband.fighters.at(-1);
     expect(hired).toMatchObject({ name: "Grietje", recruitId: "rioter", experience: 0 });
-    expect(outcome.state.funds).toBe(90);
-    expect(outcome.state.ledger.entries).toEqual([{ kind: "hire", subjectId: hired?.id, amount: -30 }]);
-    expect(outcome.events).toEqual([{ type: "fighterHired", fighterId: hired?.id, cost: 30 }]);
+    expect(outcome.state.funds).toBe(120 - RIOTER_COST);
+    expect(outcome.state.ledger.entries).toEqual([{ kind: "hire", subjectId: hired?.id, amount: -RIOTER_COST }]);
+    expect(outcome.events).toEqual([{ type: "fighterHired", fighterId: hired?.id, cost: RIOTER_COST }]);
   });
 
   it("charges less with a tavern", () => {
     const state = run(withLevels(camp, { "gaping-jaw": 1 }), { type: "hire", recruitId: "rioter" }, ctx);
-    expect(state.funds).toBe(120 - 27);
+    expect(state.funds).toBe(120 - (RIOTER_COST - 3));
   });
 
   it("refuses the wrong phase, a leader, a full roster and short funds", () => {
@@ -57,7 +58,7 @@ describe("hire", () => {
     expect(refusalOf(attempt(camp, { type: "hire", recruitId: "ghost" }, ctx)).code).toBe("notHireable");
     expect(refusalOf(attempt(withFunds(camp, 10), { type: "hire", recruitId: "rioter" }, ctx))).toEqual({
       code: "insufficientFunds",
-      cost: 30,
+      cost: RIOTER_COST,
       balance: 10,
     });
     const full = run(run(withFunds(camp, 1000), { type: "hire", recruitId: "rioter" }, ctx), { type: "hire", recruitId: "rioter" }, ctx);
@@ -296,7 +297,7 @@ describe("queries", () => {
   it("prices hires and heals through home effects", () => {
     const rioter = MAD_MEGS_MOB.recruits.find((r) => r.id === "rioter")!;
     const home = withLevels(camp, { "gaping-jaw": 3, "bonesetters-tent": 2 });
-    expect(hireCost(ctx, home, rioter)).toBe(25);
+    expect(hireCost(ctx, home, rioter)).toBe(rioter.cost - 5);
     expect(fighterCapacity(ctx, home)).toBe(9);
     expect(healCost(ctx, home, matriarch)).toBeNull();
     expect(healCost(ctx, home, { ...matriarch, condition: recovering })).toBe(6);

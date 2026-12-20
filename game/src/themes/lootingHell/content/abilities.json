@@ -70,15 +70,15 @@
   {
     "id": "pike-wall",
     "name": "Pike wall",
-    "rule": "Two halberdiers side by side can't be charged from the front.",
+    "rule": "Halberdiers side by side get +1 Toughness, and anyone striking them makes one Attack fewer.",
     "cost": {
       "kind": "none"
     }
   },
   {
-    "id": "paid-in-advance",
-    "name": "Paid in advance",
-    "rule": "The company ignores its first rout test each battle.",
+    "id": "paid-professionals",
+    "name": "Paid professionals",
+    "rule": "+1 to hit for the whole company while every wage is paid; lost while it owes.",
     "cost": {
       "kind": "none"
     }
@@ -105,6 +105,67 @@
     "rule": "After a battle, find one gold for the company.",
     "cost": {
       "kind": "none"
+    }
+  },
+  {
+    "id": "mob-rush",
+    "name": "Mob rush",
+    "rule": "+1 Attack for every friend next to the target.",
+    "cost": {
+      "kind": "none"
+    }
+  },
+  {
+    "id": "grab-and-run",
+    "name": "Grab and run",
+    "rule": "Pick up loot and move in one action.",
+    "cost": {
+      "kind": "none"
+    }
+  },
+  {
+    "id": "shrill-scolding",
+    "name": "Shrill scolding",
+    "rule": "A nearby enemy loses an Attack on its next activation.",
+    "cost": {
+      "kind": "cooldown",
+      "turns": 2
+    }
+  },
+  {
+    "id": "megs-charge",
+    "name": "Meg's charge",
+    "rule": "Every friend near Meg moves one hex towards the enemy, for free.",
+    "cost": {
+      "kind": "cooldown",
+      "turns": 3
+    }
+  },
+  {
+    "id": "doppelsold",
+    "name": "Doppelsold",
+    "rule": "One swing of the two-handed sword strikes two enemies next to him.",
+    "cost": {
+      "kind": "cooldown",
+      "turns": 2
+    }
+  },
+  {
+    "id": "volley",
+    "name": "Volley",
+    "rule": "The arquebus's heavy shot ignores 1 Toughness. It can't fire with an enemy next to him, and reloading takes a whole activation.",
+    "cost": {
+      "kind": "cooldown",
+      "turns": 2
+    }
+  },
+  {
+    "id": "frundsbergs-order",
+    "name": "Frundsberg's order",
+    "rule": "One friend near the captain takes an extra activation at once.",
+    "cost": {
+      "kind": "cooldown",
+      "turns": 3
     }
   }
 ]

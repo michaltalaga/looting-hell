@@ -41,12 +41,12 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await expect(funds(page)).toContainText("80 gold");
   await expect(card(page, "gaping-jaw")).toContainText("Level 1 of 3");
 
-  await (await hires(page)).getByRole("button", { name: "Hire a rioter · 27 gold" }).click();
-  await expect(funds(page)).toContainText("53 gold");
+  await (await hires(page)).getByRole("button", { name: "Hire a rioter · 62 gold" }).click();
+  await expect(funds(page)).toContainText("18 gold");
   await expect(band(page)).toHaveCount(7);
   await expect(await coffer(page)).toContainText("The Gaping Jaw");
   await expect(page.getByTestId("ledger")).toContainText("Hire Grietje");
-  await expect(page.getByTestId("ledger-total")).toHaveText("53");
+  await expect(page.getByTestId("ledger-total")).toHaveText("18");
 
   await page.getByRole("button", { name: "To the muster" }).click();
   const muster = page.getByTestId("muster-screen");
@@ -68,9 +68,9 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await page.getByRole("button", { name: "Back to camp" }).click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
   const ledger = await coffer(page);
-  await expect(ledger).toContainText(`When you arrived${53 + gained}`);
+  await expect(ledger).toContainText(`When you arrived${18 + gained}`);
   await expect(ledger).toContainText("Upkeep−2");
-  await expect(page.getByTestId("ledger-total")).toHaveText(String(53 + gained - 2));
+  await expect(page.getByTestId("ledger-total")).toHaveText(String(18 + gained - 2));
   await expect(page.getByText("1 battle played")).toBeVisible();
 });
 
@@ -110,7 +110,7 @@ test("locked and unaffordable choices are disabled and say why", async ({ page }
   await expect(funds(page)).toContainText("20 gold");
   const brute = (await hires(page)).getByRole("button", { name: /Hire a brute/ });
   await expect(brute).toBeDisabled();
-  await expect(brute).toHaveAttribute("title", "Not enough gold: it costs 60 and you have 20.");
+  await expect(brute).toHaveAttribute("title", "Not enough gold: it costs 100 and you have 20.");
 });
 
 test("the steps move between camp and muster", async ({ page }) => {
@@ -153,11 +153,11 @@ test("an address naming no saved game leads to the list of games", async ({ page
 test("the keyboard can drive the camp", async ({ page }) => {
   await scene(page).locator(".camp-hire").focus();
   await page.keyboard.press("Enter");
-  const hire = (await hires(page)).getByRole("button", { name: "Hire a rioter · 30 gold" });
+  const hire = (await hires(page)).getByRole("button", { name: "Hire a ringer · 55 gold" });
   await hire.focus();
   await page.keyboard.press("Enter");
-  await expect(funds(page)).toContainText("90 gold");
-  await expect(page.getByRole("button", { name: "Hire a rioter · 30 gold" })).toBeFocused();
+  await expect(funds(page)).toContainText("65 gold");
+  await expect(page.getByRole("button", { name: "Hire a ringer · 55 gold" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.locator(".camp-card")).toHaveCount(0);
 });

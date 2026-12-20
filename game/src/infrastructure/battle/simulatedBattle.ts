@@ -26,7 +26,7 @@ export const STANDARD_SIMULATION: SimulationTuning = {
   takenOutChance: 0.35,
   maxTakedowns: 2,
   lootCarriedChance: 0.4,
-  currencyPerLoot: { min: 8, max: 22 },
+  currencyPerLoot: { min: 16, max: 44 },
   itemChance: 0.3,
   abilityUseChance: 0.5,
   rounds: { min: 4, max: 6 },
