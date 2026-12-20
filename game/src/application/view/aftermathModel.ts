@@ -1,4 +1,4 @@
-import type { AftermathRecord, BattleOutcome, FighterAftermath } from "../../domain/model/aftermath";
+import type { AftermathRecord, BattleOutcome, FighterAftermath, LootLine } from "../../domain/model/aftermath";
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
 import { upkeepBill } from "../queries";
@@ -34,7 +34,7 @@ export function aftermathModel(state: CampaignState, context: CampaignContext): 
     fighters: record.fighters.map((fighter) => fighterRow(fighter, context)),
     loot: record.loot.map((line) => ({
       name: lootName(context, line.lootId),
-      detail: `${line.reward ? "Mission reward · " : ""}${line.funds > 0 ? "Into the coffer" : `To the stash, ×${line.amount}`}`,
+      detail: `${line.reward ? "Mission prize · " : ""}${lootFate(line, context)}`,
       amount: line.funds > 0 ? signed(line.funds) : NOTHING,
     })),
     totalLabel: "Gained on this mission",
@@ -47,6 +47,13 @@ export function aftermathModel(state: CampaignState, context: CampaignContext): 
       reason: null,
     },
   };
+}
+
+/** Where a line of loot went: coin into the coffer, a thing sold (or, in an older save, stashed). */
+function lootFate(line: LootLine, context: CampaignContext): string {
+  const kind = context.theme.loot.find((loot) => loot.id === line.lootId)?.kind;
+  if (kind === "currency") return "Into the coffer";
+  return line.funds > 0 ? `Sold, ×${line.amount}` : `To the stash, ×${line.amount}`;
 }
 
 function underdogLine(record: AftermathRecord, context: CampaignContext): AftermathScreenModel["underdog"] {

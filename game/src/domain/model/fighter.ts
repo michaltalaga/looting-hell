@@ -17,9 +17,16 @@ export interface Fighter {
   readonly advances: number;
   readonly condition: FighterCondition;
   readonly lastingInjuries: readonly string[];
+  /** Wages the fighter was due and not paid, carried until the coffer can pay them. */
+  readonly owed?: number;
 }
 
 export const READY: FighterCondition = { kind: "ready" };
+
+/** What the band owes its fighters in unpaid wages. */
+export function wagesOwed(fighters: readonly Fighter[]): number {
+  return fighters.reduce((total, fighter) => total + (fighter.owed ?? 0), 0);
+}
 
 export function isRecovering(fighter: Fighter): boolean {
   return fighter.condition.kind === "recovering";

@@ -73,6 +73,10 @@ export function describeRefusal(refusal: Refusal, state: CampaignState, context:
       return "That fighter isn't in the warband.";
     case "unknownImprovement":
       return `There is no such ${context.theme.skin.improvementNoun}.`;
+    case "rosterFull":
+      return `No free places: the warband holds ${refusal.capacity}.`;
+    case "wagesOwed":
+      return `Your fighters are owed ${money(refusal.amount, context)} in wages: pay them first.`;
     case "underConstruction":
       return `Still being built: ready after ${plural(refusal.missionsLeft, "mission", "missions")}.`;
     case "unknownMission":

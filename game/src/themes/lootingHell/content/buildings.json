@@ -5,8 +5,8 @@
     "kindName": "Field hospital",
     "levels": [
       {
-        "cost": 35,
-        "upkeep": 3,
+        "cost": 140,
+        "upkeep": 12,
         "buildMissions": 0,
         "effects": [
           {
@@ -19,8 +19,8 @@
         "summary": "The wounded mend a mission sooner."
       },
       {
-        "cost": 70,
-        "upkeep": 5,
+        "cost": 280,
+        "upkeep": 20,
         "buildMissions": 0,
         "effects": [
           {
@@ -46,8 +46,8 @@
     "kindName": "Watchtower",
     "levels": [
       {
-        "cost": 50,
-        "upkeep": 4,
+        "cost": 200,
+        "upkeep": 16,
         "buildMissions": 0,
         "effects": [
           {
@@ -60,8 +60,8 @@
         "summary": "Lookouts count the guards of every mission."
       },
       {
-        "cost": 90,
-        "upkeep": 6,
+        "cost": 360,
+        "upkeep": 24,
         "buildMissions": 0,
         "effects": [
           {
@@ -96,56 +96,74 @@
     ],
     "levels": [
       {
-        "cost": 40,
-        "upkeep": 2,
+        "cost": 160,
+        "upkeep": 8,
         "buildMissions": 0,
         "effects": [
+          {
+            "kind": "fighterCapacity",
+            "params": {
+              "amount": 2
+            }
+          },
           {
             "kind": "recruitDiscount",
             "params": {
               "recruitId": "rioter",
+              "amount": 10
+            }
+          }
+        ],
+        "summary": "Room for two more fighters, and rioters cost 10 gold less to hire."
+      },
+      {
+        "cost": 200,
+        "upkeep": 16,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "fighterCapacity",
+            "params": {
               "amount": 3
             }
-          }
-        ],
-        "summary": "Rioters cost 3 gold less to hire."
-      },
-      {
-        "cost": 50,
-        "upkeep": 4,
-        "buildMissions": 0,
-        "effects": [
+          },
           {
             "kind": "recruitDiscount",
             "params": {
               "recruitId": "rioter",
-              "amount": 5
+              "amount": 15
             }
           }
         ],
-        "summary": "Rioters cost 5 gold less to hire."
+        "summary": "Room for three more fighters, and rioters cost 15 gold less to hire."
       },
       {
-        "cost": 60,
-        "upkeep": 6,
+        "cost": 240,
+        "upkeep": 24,
         "buildMissions": 0,
         "effects": [
+          {
+            "kind": "fighterCapacity",
+            "params": {
+              "amount": 4
+            }
+          },
           {
             "kind": "recruitDiscount",
             "params": {
               "recruitId": "rioter",
-              "amount": 5
+              "amount": 15
             }
           },
           {
             "kind": "recruitDiscount",
             "params": {
               "recruitId": "looter",
-              "amount": 5
+              "amount": 15
             }
           }
         ],
-        "summary": "Rioters and looters cost 5 gold less to hire."
+        "summary": "Room for four more fighters, and rioters and looters cost 15 gold less to hire."
       }
     ]
   },
@@ -158,8 +176,8 @@
     ],
     "levels": [
       {
-        "cost": 40,
-        "upkeep": 3,
+        "cost": 160,
+        "upkeep": 12,
         "buildMissions": 0,
         "effects": [
           {
@@ -173,8 +191,8 @@
         "summary": "One free cleaver at each muster."
       },
       {
-        "cost": 45,
-        "upkeep": 5,
+        "cost": 180,
+        "upkeep": 20,
         "buildMissions": 0,
         "effects": [
           {
@@ -188,8 +206,8 @@
         "summary": "Two free cleavers at each muster."
       },
       {
-        "cost": 70,
-        "upkeep": 7,
+        "cost": 280,
+        "upkeep": 28,
         "buildMissions": 0,
         "effects": [
           {
@@ -221,8 +239,8 @@
     ],
     "levels": [
       {
-        "cost": 80,
-        "upkeep": 2,
+        "cost": 320,
+        "upkeep": 8,
         "buildMissions": 0,
         "effects": [
           {
@@ -232,11 +250,11 @@
             }
           }
         ],
-        "summary": "Stolen gold is worth a fifth more."
+        "summary": "Loot sells for a fifth more."
       },
       {
-        "cost": 60,
-        "upkeep": 3,
+        "cost": 240,
+        "upkeep": 12,
         "buildMissions": 0,
         "effects": [
           {
@@ -246,7 +264,7 @@
             }
           }
         ],
-        "summary": "Stolen gold is worth a third more."
+        "summary": "Loot sells for a third more."
       }
     ]
   },
@@ -265,8 +283,8 @@
     ],
     "levels": [
       {
-        "cost": 120,
-        "upkeep": 6,
+        "cost": 480,
+        "upkeep": 24,
         "buildMissions": 0,
         "effects": [
           {
@@ -280,8 +298,8 @@
         "summary": "Once a battle, one fighter's blows burn devils."
       },
       {
-        "cost": 100,
-        "upkeep": 8,
+        "cost": 400,
+        "upkeep": 32,
         "buildMissions": 0,
         "effects": [
           {
@@ -305,30 +323,30 @@
     ],
     "levels": [
       {
-        "cost": 40,
-        "upkeep": 2,
+        "cost": 160,
+        "upkeep": 8,
         "buildMissions": 0,
         "effects": [
           {
             "kind": "recruitDiscount",
             "params": {
               "recruitId": "halberdier",
-              "amount": 5
+              "amount": 15
             }
           }
         ],
-        "summary": "Halberdiers cost 5 gold less to hire."
+        "summary": "Halberdiers cost 15 gold less to hire."
       },
       {
-        "cost": 60,
-        "upkeep": 4,
+        "cost": 240,
+        "upkeep": 16,
         "buildMissions": 0,
         "effects": [
           {
             "kind": "recruitDiscount",
             "params": {
               "recruitId": "halberdier",
-              "amount": 5
+              "amount": 15
             }
           },
           {
@@ -338,7 +356,45 @@
             }
           }
         ],
-        "summary": "Halberdiers cost 5 gold less, and the sutler pays a fifth more for loot."
+        "summary": "Halberdiers cost 15 gold less, and the sutler pays a fifth more for loot."
+      }
+    ]
+  },
+  {
+    "id": "tent-lines",
+    "name": "Tent Lines",
+    "kindName": "Barracks",
+    "warbands": [
+      "landsknechts"
+    ],
+    "levels": [
+      {
+        "cost": 180,
+        "upkeep": 10,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "fighterCapacity",
+            "params": {
+              "amount": 2
+            }
+          }
+        ],
+        "summary": "Room for two more fighters."
+      },
+      {
+        "cost": 260,
+        "upkeep": 18,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "fighterCapacity",
+            "params": {
+              "amount": 3
+            }
+          }
+        ],
+        "summary": "Room for three more fighters."
       }
     ]
   },
@@ -351,30 +407,30 @@
     ],
     "levels": [
       {
-        "cost": 50,
-        "upkeep": 4,
+        "cost": 200,
+        "upkeep": 16,
         "buildMissions": 0,
         "effects": [
           {
             "kind": "statBonus",
             "params": {
-              "statId": "fight",
+              "statId": "toughness",
               "amount": 1,
               "recruitId": "halberdier"
             }
           }
         ],
-        "summary": "Halberdiers fight better."
+        "summary": "Drilled halberdiers stand firmer."
       },
       {
-        "cost": 80,
-        "upkeep": 6,
+        "cost": 320,
+        "upkeep": 24,
         "buildMissions": 0,
         "effects": [
           {
             "kind": "statBonus",
             "params": {
-              "statId": "fight",
+              "statId": "toughness",
               "amount": 1,
               "recruitId": "halberdier"
             }
@@ -382,13 +438,13 @@
           {
             "kind": "statBonus",
             "params": {
-              "statId": "shoot",
+              "statId": "move",
               "amount": 1,
               "recruitId": "arquebusier"
             }
           }
         ],
-        "summary": "Halberdiers fight better, and arquebusiers shoot straighter."
+        "summary": "Halberdiers stand firmer, and arquebusiers march faster."
       }
     ]
   }

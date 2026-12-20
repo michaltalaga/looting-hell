@@ -23,7 +23,7 @@
     "no hatching",
     "vivid saturated colours"
   ],
-  "baseCapacity": 8,
+  "baseCapacity": 10,
   "abilities": [
     {
       "id": "riot"

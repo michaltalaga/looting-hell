@@ -1,9 +1,9 @@
 import { addLedgerEntry } from "../../domain/model/campaign";
 import { homeRulesOf } from "../campaignContext";
 import type { Command, CommandHandler } from "./command";
-import { accepted, refused, requireFunds, requirePhase } from "./command";
+import { accepted, refused, requireFunds, requireNoWagesOwed, requirePhase } from "./command";
 
-/** Adds an improvement to the home, or raises it a level. */
+/** Adds an improvement to the home, or raises it a level, while no wages are owed. */
 export const raise: CommandHandler<Extract<Command, { type: "raise" }>> = (state, command, context) => {
   const wrongPhase = requirePhase(state, "camp");
   if (wrongPhase) return refused(wrongPhase);
@@ -12,6 +12,8 @@ export const raise: CommandHandler<Extract<Command, { type: "raise" }>> = (state
   const [firstRefusal] = check.refusals;
   if (firstRefusal) return refused(firstRefusal);
   if (!check.nextLevel) return refused({ code: "maxLevel" });
+  const owed = requireNoWagesOwed(state);
+  if (owed) return refused(owed);
   const cost = check.nextLevel.cost;
   const short = requireFunds(state, cost);
   if (short) return refused(short);

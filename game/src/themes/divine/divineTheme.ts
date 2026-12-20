@@ -9,6 +9,7 @@ export const DIVINE: Theme = {
   name: "Divine",
   startingFunds: 30,
   wage: { camp: 0, mission: 1 },
+  wageRise: { camp: 0, mission: 1 },
   skin: {
     homeName: "Devotion",
     homeShortName: "Devotion",
@@ -93,6 +94,7 @@ export const DIVINE: Theme = {
       id: "pilgrims",
       name: "Pilgrims",
       tagline: "A small band walking in faith.",
+      baseCapacity: 4,
       abilities: [],
       recruits: [
         {
@@ -121,7 +123,7 @@ export const DIVINE: Theme = {
       id: "vigil",
       name: "Keep the vigil",
       description: "Watch through the night at the shrine.",
-      guards: { name: "The doubters", groups: [{ name: "Doubter", count: 2, stats: { move: 3, fight: 2, shoot: 0, toughness: 2, wounds: 1 } }] },
+      guards: { name: "The doubters", groups: [{ name: "Doubter", count: 2, stats: { move: 3, toughness: 2, wounds: 1, size: 2 } }] },
       reward: [{ lootId: "grace", min: 5, max: 10 }],
     },
   ],

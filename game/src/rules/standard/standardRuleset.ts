@@ -12,7 +12,7 @@ import { STANDARD_UNDERDOG, UnderdogStep } from "./postBattle/underdogStep";
 import { PointsPricing } from "./pricing";
 import { StandardMuster } from "./standardMuster";
 import { ADVANCEABLE_STATS, STANDARD_STATS, WEAPON_STATS } from "./stats";
-import { LowerLevelsWhenUnpaid, PerMissionUpkeep } from "./upkeep";
+import { LowerLevelsWhenUnpaid, OweWhatIsUnpaid, PerMissionUpkeep } from "./upkeep";
 
 /** The first ruleset: Mordheim-like injuries and experience, missions that pay on success, upkeep and wages per mission. */
 export function standardRuleset(): Ruleset {
@@ -34,6 +34,7 @@ export function standardRuleset(): Ruleset {
     ],
     upkeep: new PerMissionUpkeep(),
     arrears: new LowerLevelsWhenUnpaid(),
+    wages: new OweWhatIsUnpaid(),
     healing: new InjuryHealing(injuries),
     rating: new ExperienceRating(),
     muster: new StandardMuster(),

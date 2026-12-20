@@ -7,9 +7,9 @@ export const INJURY_ROLL_SIDES = 100;
 const LIGHT_WOUND_MISSIONS = 1;
 const DEEP_WOUND_MISSIONS = 2;
 const GRAVE_WOUND_MISSIONS = 3;
-const BATTERED_HEAL_COST = 8;
-const DEEP_WOUNDS_HEAL_COST = 16;
-const CRACKED_SKULL_HEAL_COST = 24;
+const BATTERED_HEAL_COST = 25;
+const DEEP_WOUNDS_HEAL_COST = 50;
+const CRACKED_SKULL_HEAL_COST = 75;
 const LASTING_LOSS = -1;
 
 export const DEAD: InjuryDefinition = { id: "dead", name: "Dead", outcome: { kind: "dead" } };

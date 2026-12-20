@@ -54,6 +54,8 @@ export interface EffectHandler {
   readonly category: EffectCategory;
   recruitCost?(params: Params, cost: number, recruit: RecruitType): number;
   healCost?(params: Params, cost: number): number;
+  /** How many fighters the band may keep. */
+  capacity?(params: Params, capacity: number): number;
   /** How many missions a recovering fighter mends by for each mission. */
   recovery?(params: Params, missions: number): number;
   /** How much is known of a mission's guards: 0 is a rough word, more is a scout's count. */
@@ -66,6 +68,7 @@ export interface EffectHandler {
 export interface EffectHooks {
   recruitCost(cost: number, recruit: RecruitType): number;
   healCost(cost: number): number;
+  capacity(base: number): number;
   recovery(missions: number): number;
   intel(level: number): number;
   lootValue(amount: number, loot: LootDefinition): number;

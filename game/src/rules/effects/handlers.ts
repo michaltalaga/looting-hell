@@ -21,6 +21,16 @@ export const recruitDiscount: RegisteredEffectHandler = {
   },
 };
 
+/** More places for fighters in the band, as a barracks or a tavern gives. */
+export const fighterCapacity: RegisteredEffectHandler = {
+  kind: "fighterCapacity",
+  category: "roster",
+  params: { amount: "number" },
+  capacity(params, capacity) {
+    return capacity + numberParam(params, "amount");
+  },
+};
+
 /** Recovering fighters mend faster: so many more missions each mission. Never reaches the battle. */
 export const fasterRecovery: RegisteredEffectHandler = {
   kind: "fasterRecovery",
@@ -51,13 +61,12 @@ export const healDiscount: RegisteredEffectHandler = {
   },
 };
 
-/** Makes currency loot worth a percentage more. Never reaches the battle. */
+/** Loot sells for a percentage more, coin and things alike. Never reaches the battle. */
 export const lootBonus: RegisteredEffectHandler = {
   kind: "lootBonus",
   category: "home",
   params: { percent: "number" },
-  lootValue(params, amount, loot) {
-    if (loot.kind !== "currency") return amount;
+  lootValue(params, amount) {
     return amount + percentOf(amount, numberParam(params, "percent"));
   },
 };
@@ -122,6 +131,7 @@ export const grantAbility: RegisteredEffectHandler = {
 export const STANDARD_EFFECT_HANDLERS: readonly RegisteredEffectHandler[] = [
   recruitDiscount,
   healDiscount,
+  fighterCapacity,
   fasterRecovery,
   missionIntel,
   lootBonus,

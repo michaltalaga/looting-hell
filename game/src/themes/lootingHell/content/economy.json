@@ -1,12 +1,16 @@
 {
-  "startingFunds": 120,
+  "startingFunds": 500,
   "wage": {
+    "camp": 3,
+    "mission": 12
+  },
+  "wageRise": {
     "camp": 1,
-    "mission": 4
+    "mission": 3
   },
   "warbands": {
     "mad-megs-mob": {
-      "startingFunds": 120,
+      "startingFunds": 500,
       "startingBuildings": [
         {
           "id": "bonesetters-tent",
@@ -19,29 +23,29 @@
           "mission": 0
         },
         "rioter": {
-          "camp": 1,
-          "mission": 4
+          "camp": 3,
+          "mission": 12
         },
         "looter": {
-          "camp": 1,
-          "mission": 4
+          "camp": 3,
+          "mission": 12
         },
         "hag": {
-          "camp": 1,
-          "mission": 5
+          "camp": 3,
+          "mission": 15
         },
         "ringer": {
-          "camp": 1,
-          "mission": 5
+          "camp": 3,
+          "mission": 15
         },
         "brute": {
-          "camp": 2,
-          "mission": 6
+          "camp": 6,
+          "mission": 18
         }
       }
     },
     "landsknechts": {
-      "startingFunds": 150,
+      "startingFunds": 600,
       "startingBuildings": [
         {
           "id": "bonesetters-tent",
@@ -54,24 +58,24 @@
           "mission": 0
         },
         "double-pay": {
-          "camp": 3,
-          "mission": 10
+          "camp": 9,
+          "mission": 30
         },
         "halberdier": {
-          "camp": 2,
-          "mission": 6
+          "camp": 6,
+          "mission": 18
         },
         "arquebusier": {
-          "camp": 2,
-          "mission": 7
+          "camp": 6,
+          "mission": 21
         },
         "drummer": {
-          "camp": 1,
-          "mission": 4
+          "camp": 3,
+          "mission": 12
         },
         "camp-follower": {
           "camp": 0,
-          "mission": 2
+          "mission": 6
         }
       }
     }

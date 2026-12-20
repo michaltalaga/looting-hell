@@ -1,6 +1,6 @@
 import type { HomeState } from "../../domain/model/home";
 import type { HomeRules } from "../../domain/rules/homeRules";
-import type { ArrearsContext, ArrearsRule, ArrearsSettlement, UpkeepBill, UpkeepContext, UpkeepPolicy } from "../../domain/rules/ruleset";
+import type { ArrearsContext, ArrearsRule, ArrearsSettlement, UpkeepBill, UpkeepContext, UpkeepPolicy, WageDue, WagePayment, WageRule } from "../../domain/rules/ruleset";
 
 /**
  * Upkeep is charged for each mission, not for each real day, so a player who plays once a week
@@ -9,12 +9,33 @@ import type { ArrearsContext, ArrearsRule, ArrearsSettlement, UpkeepBill, Upkeep
  */
 export class PerMissionUpkeep implements UpkeepPolicy {
   bill(context: UpkeepContext): UpkeepBill {
+    const wages = this.wagesDue(context).reduce((total, due) => total + due.amount, 0);
+    return { buildings: context.homeRules.upkeep(context.home) * context.missions, wages };
+  }
+
+  wagesDue(context: UpkeepContext): readonly WageDue[] {
     const sent = new Set(context.sent);
-    const wages = context.fighters.reduce((total, fighter) => {
+    return context.fighters.map((fighter) => {
       const wage = context.wageOf(fighter);
-      return total + (sent.has(fighter.id) ? wage.mission : wage.camp);
-    }, 0);
-    return { buildings: context.homeRules.upkeep(context.home) * context.missions, wages: wages * context.missions };
+      return { fighterId: fighter.id, amount: (sent.has(fighter.id) ? wage.mission : wage.camp) * context.missions };
+    });
+  }
+}
+
+/**
+ * The coffer pays each fighter in roster order, as far as it goes; whatever it can't pay is owed to
+ * them. Nobody deserts over it yet: what being owed leads to is still open.
+ */
+export class OweWhatIsUnpaid implements WageRule {
+  pay(funds: number, due: readonly WageDue[]): WagePayment {
+    let left = funds;
+    const owed = new Map<string, number>();
+    for (const { fighterId, amount } of due) {
+      const paid = Math.min(Math.max(left, 0), amount);
+      left -= paid;
+      if (amount > paid) owed.set(fighterId, amount - paid);
+    }
+    return { paid: funds - left, owed };
   }
 }
 

@@ -72,11 +72,11 @@ const open = (selector: string) => {
 describe("DOM strategic view: camp", () => {
   it("draws the camp as a scene: every building on its plot, the band and the coffer", async () => {
     await show(modelOf(withLevels(camp, { "gaping-jaw": 1, "cauldron-forge": 1, reliquary: 1 })));
-    expect(testId("funds").textContent).toContain("120 gold");
+    expect(testId("funds").textContent).toContain("500 gold");
     expect(testId("camp-scene").querySelectorAll("[data-plot]")).toHaveLength(6);
     expect(testId("camp-scene").querySelectorAll(".camp-building.built")).toHaveLength(3);
     expect(testId("camp-scene").querySelectorAll("[data-fighter]")).toHaveLength(6);
-    expect(testId("coffer").textContent).toContain("120");
+    expect(testId("coffer").textContent).toContain("500");
     expect(root.querySelector('[aria-current="step"]')?.textContent).toBe("Camp");
     expect(root.querySelector(".app")?.getAttribute("aria-busy")).toBe("false");
     expect(root.querySelector(".camp-card")).toBeNull();
@@ -90,7 +90,7 @@ describe("DOM strategic view: camp", () => {
     expect(root.querySelector('[data-improvement="gaping-jaw"]')).toBeNull();
     expect(root.querySelector('[data-improvement="reliquary"] .next.warn')?.textContent).toBe("Needs Cauldron Forge, level 2.");
     open('[data-testid="coffer"]');
-    expect(testId("ledger-total").textContent).toBe("120");
+    expect(testId("ledger-total").textContent).toBe("500");
     button("×").click();
     expect(root.querySelector(".camp-card")).toBeNull();
   });
@@ -131,7 +131,7 @@ describe("DOM strategic view: camp", () => {
     await show(modelOf(withLevels(camp, { "bell-of-alarms": 1 })));
     button("Missions").click();
     const toll = root.querySelector<HTMLElement>('[data-mission="toll-gate"]');
-    expect(toll?.textContent).toContain("25–40 gold");
+    expect(toll?.textContent).toContain("100–160 gold");
     expect(toll?.textContent).toContain("Toll-imps: 3");
     expect(toll?.textContent).toContain("Scouted");
     button("Missions").click();
@@ -227,7 +227,7 @@ describe("DOM strategic view: aftermath", () => {
     view.render(modelOf(fought));
     expect(testId("aftermath-screen").textContent).toContain("Victory");
     expect(testId("aftermath-screen").textContent).toContain("Rob the toll-gate");
-    expect(testId("aftermath-screen").textContent).toContain("Mission reward");
+    expect(testId("aftermath-screen").textContent).toContain("Mission prize");
     expect(testId("fates").querySelectorAll("tbody [data-fighter]")).toHaveLength(6);
     expect(testId("underdog").textContent).toContain("+35 gold");
     expect(testId("aftermath-total").textContent).toBe(`${fought.lastAftermath?.fundsGained ?? 0} gold`);

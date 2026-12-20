@@ -12,7 +12,7 @@ describe("data-driven home rules", () => {
   it("offers the first level of an unbuilt improvement", () => {
     const check = camp.check(empty, "gaping-jaw");
     expect(check.refusals).toEqual([]);
-    expect(check.nextLevel?.cost).toBe(40);
+    expect(check.nextLevel?.cost).toBe(160);
   });
 
   it("raises and lowers levels, forgetting an improvement at level 0", () => {
@@ -83,12 +83,13 @@ describe("data-driven home rules", () => {
 
   it("adds up upkeep and lists the effects of current levels only", () => {
     const home = { levels: { "gaping-jaw": 3, "bell-of-alarms": 1 } };
-    expect(camp.upkeep(home)).toBe(6 + 4);
+    expect(camp.upkeep(home)).toBe(24 + 16);
     expect(camp.improvementUpkeep(home, "cauldron-forge")).toBe(0);
     expect(camp.activeEffects(home)).toEqual([
       { effect: { kind: "missionIntel", params: { level: 1 } }, improvementId: "bell-of-alarms" },
-      { effect: { kind: "recruitDiscount", params: { recruitId: "rioter", amount: 5 } }, improvementId: "gaping-jaw" },
-      { effect: { kind: "recruitDiscount", params: { recruitId: "looter", amount: 5 } }, improvementId: "gaping-jaw" },
+      { effect: { kind: "fighterCapacity", params: { amount: 4 } }, improvementId: "gaping-jaw" },
+      { effect: { kind: "recruitDiscount", params: { recruitId: "rioter", amount: 15 } }, improvementId: "gaping-jaw" },
+      { effect: { kind: "recruitDiscount", params: { recruitId: "looter", amount: 15 } }, improvementId: "gaping-jaw" },
     ]);
   });
 

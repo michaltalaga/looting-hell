@@ -180,7 +180,7 @@ function sceneModelOf(model: CampScreenModel, selected: CampTarget | null): Camp
     })),
     band: model.roster.map((row) => ({ id: row.fighterId, figure: row.figure, recovering: row.recovering })),
     // The band has no cap, so one place to hire into is always shown while anyone can be hired.
-    freePlaces: model.hires.length > 0 ? 1 : 0,
+    freePlaces: model.freePlaces,
     selected,
   };
 }

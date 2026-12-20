@@ -14,6 +14,8 @@ export interface WarbandEconomy {
 export const STARTING_FUNDS: number = economy.startingFunds;
 /** What a fighter is paid when their type names no wage. */
 export const USUAL_WAGE: Wage = economy.wage;
+/** How much more a fighter is paid for each level gained. */
+export const WAGE_RISE: Wage = economy.wageRise;
 
 const WARBANDS: Readonly<Record<string, WarbandEconomy>> = economy.warbands;
 

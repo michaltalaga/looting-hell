@@ -30,8 +30,16 @@ export function homeRulesOf(context: CampaignContext, state: CampaignState): Hom
   return context.homeRulesFor(state.warband.typeId);
 }
 
-/** What each fighter of a warband type is paid: their type's wage, or the theme's usual one. */
+/**
+ * What each fighter of a warband type is paid: their type's wage, or the theme's usual one, and more for
+ * each level gained. Who takes nothing (a leader at the head of their own band) takes nothing however good they get.
+ */
 export function wagesOf(context: CampaignContext, typeId: string): (fighter: Fighter) => Wage {
   const type = warbandTypeOf(context, typeId);
-  return (fighter) => type.recruits.find((recruit) => recruit.id === fighter.recruitId)?.wage ?? context.theme.wage;
+  const rise = context.theme.wageRise;
+  const risen = (base: number, step: number, advances: number) => base > 0 ? base + step * advances : 0;
+  return (fighter) => {
+    const base = type.recruits.find((recruit) => recruit.id === fighter.recruitId)?.wage ?? context.theme.wage;
+    return { camp: risen(base.camp, rise.camp, fighter.advances), mission: risen(base.mission, rise.mission, fighter.advances) };
+  };
 }

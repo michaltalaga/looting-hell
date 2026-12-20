@@ -64,6 +64,7 @@ describe("effect registry", () => {
     expect(hooks.recovery(1)).toBe(1);
     expect(hooks.intel(0)).toBe(0);
     expect(hooks.lootValue(10, gold)).toBe(10);
+    expect(hooks.capacity(10)).toBe(10);
     expect(hooks.muster(draft(), { stats: STANDARD_STATS })).toEqual(draft());
   });
 });
@@ -91,10 +92,15 @@ describe("effect handlers", () => {
     expect(registry.hooksFor([effect("healDiscount", { percent: 100 })]).healCost(24)).toBe(0);
   });
 
-  it("lootBonus raises currency loot only", () => {
+  it("lootBonus raises what loot sells for, coin and things alike", () => {
     const hooks = registry.hooksFor([effect("lootBonus", { percent: 20 })]);
     expect(hooks.lootValue(50, gold)).toBe(60);
-    expect(hooks.lootValue(1, relic)).toBe(1);
+    expect(hooks.lootValue(250, relic)).toBe(300);
+  });
+
+  it("fighterCapacity makes room for more fighters, adding up across buildings", () => {
+    expect(registry.hooksFor([effect("fighterCapacity", { amount: 2 })]).capacity(10)).toBe(12);
+    expect(registry.hooksFor([effect("fighterCapacity", { amount: 2 }), effect("fighterCapacity", { amount: 3 })]).capacity(7)).toBe(12);
   });
 
   it("equipmentGrant gives items in roster order, skipping fighters who have one", () => {

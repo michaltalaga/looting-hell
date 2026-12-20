@@ -129,6 +129,11 @@ describe("theme check", () => {
     const { exclusiveGroups: _dropped, ...home } = DIVINE.home;
     expect(check({ ...DIVINE, home })).toContain('improvement patron-of-war: unknown exclusive group "patron"');
   });
+
+  it("finds an item that can't be sold, having no price", () => {
+    const loot: Theme["loot"] = [...LOOTING_HELL.loot, { id: "pebble", name: "Pebble", kind: "item" }, { id: "dust", name: "Dust", kind: "item", price: 0 }, { id: "souls", name: "Souls", kind: "currency" }];
+    expect(check({ ...LOOTING_HELL, loot })).toEqual(["loot pebble: an item with no price to sell at", "loot dust: an item with no price to sell at"]);
+  });
 });
 
 describe("theme check of weapons and ability costs", () => {

@@ -6,13 +6,18 @@ import type { MissionDefinition } from "../domain/model/mission";
 import type { RecruitType } from "../domain/model/warband";
 import type { EffectHooks, MusterDraft } from "../domain/rules/effects";
 import { rosterFromDraft } from "../domain/rules/roster";
-import type { UpkeepBill } from "../domain/rules/ruleset";
+import type { UpkeepBill, UpkeepContext, WageDue } from "../domain/rules/ruleset";
 import type { CampaignContext } from "./campaignContext";
 import { homeRulesOf, wagesOf, warbandTypeOf } from "./campaignContext";
 
 /** Every active home effect of the campaign's warband folded into one set of hooks. */
 export function hooksFor(context: CampaignContext, state: CampaignState): EffectHooks {
   return context.effects.hooksFor(homeRulesOf(context, state).activeEffects(state.home));
+}
+
+/** How many fighters the band may keep: its own base, and the places its buildings add. */
+export function fighterCapacity(context: CampaignContext, state: CampaignState): number {
+  return hooksFor(context, state).capacity(warbandTypeOf(context, state.warband.typeId).baseCapacity);
 }
 
 export function hireCost(context: CampaignContext, state: CampaignState, recruit: RecruitType): number {
@@ -27,14 +32,23 @@ export function healCost(context: CampaignContext, state: CampaignState, fighter
 
 /** What upkeep will cost after a mission that these fighters go on: buildings' keep and everyone's wages. */
 export function upkeepBill(context: CampaignContext, state: CampaignState, sent: readonly string[], missions = 1): UpkeepBill {
-  return context.ruleset.upkeep.bill({
+  return context.ruleset.upkeep.bill(upkeepContext(context, state, sent, missions));
+}
+
+/** Each fighter's pay for the missions gone on, before what they were owed already. */
+export function wagesDue(context: CampaignContext, state: CampaignState, sent: readonly string[], missions = 1): readonly WageDue[] {
+  return context.ruleset.upkeep.wagesDue(upkeepContext(context, state, sent, missions));
+}
+
+function upkeepContext(context: CampaignContext, state: CampaignState, sent: readonly string[], missions: number): UpkeepContext {
+  return {
     home: state.home,
     homeRules: homeRulesOf(context, state),
     missions,
     fighters: state.warband.fighters,
     sent,
     wageOf: wagesOf(context, state.warband.typeId),
-  });
+  };
 }
 
 /** The missions on offer to the campaign's warband. */

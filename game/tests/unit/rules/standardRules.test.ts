@@ -5,7 +5,7 @@ import { INJURY_TABLE, injuryForRoll } from "../../../src/rules/standard/injurie
 import { ExperienceRating, RATING_PER_FIGHTER } from "../../../src/rules/standard/rating";
 import { MAX_FIGHTERS_IN_BATTLE, StandardMuster } from "../../../src/rules/standard/standardMuster";
 import { standardRuleset } from "../../../src/rules/standard/standardRuleset";
-import { LowerLevelsWhenUnpaid, PerMissionUpkeep } from "../../../src/rules/standard/upkeep";
+import { LowerLevelsWhenUnpaid, OweWhatIsUnpaid, PerMissionUpkeep } from "../../../src/rules/standard/upkeep";
 import { HELLMOUTH_CAMP } from "../../../src/themes/lootingHell/home";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
@@ -52,7 +52,7 @@ describe("per-mission upkeep", () => {
   it("charges the buildings' upkeep and every fighter's wage once for each mission", () => {
     const home = { levels: { "gaping-jaw": 1, "bonesetters-tent": 1 } };
     const bill = new PerMissionUpkeep().bill({ home, homeRules, missions: 2, fighters, sent: [], wageOf });
-    expect(bill).toEqual({ buildings: (2 + 3) * 2, wages: fighters.length * 2 });
+    expect(bill).toEqual({ buildings: (8 + 12) * 2, wages: fighters.length * 2 });
   });
 
   it("pays those who went at the mission's wage, the rest at the camp's", () => {
@@ -62,19 +62,42 @@ describe("per-mission upkeep", () => {
   });
 });
 
+describe("wages the coffer can't pay", () => {
+  const rule = new OweWhatIsUnpaid();
+  const due = [
+    { fighterId: "a", amount: 10 },
+    { fighterId: "b", amount: 15 },
+    { fighterId: "c", amount: 0 },
+    { fighterId: "d", amount: 5 },
+  ];
+
+  it("pays everyone when the funds allow", () => {
+    expect(rule.pay(100, due)).toEqual({ paid: 30, owed: new Map() });
+  });
+
+  it("pays in roster order as far as the funds go, and owes the rest to each fighter", () => {
+    expect(rule.pay(12, due)).toEqual({ paid: 12, owed: new Map([["b", 13], ["d", 5]]) });
+  });
+
+  it("owes everything from an empty or overdrawn coffer", () => {
+    expect(rule.pay(0, due).owed).toEqual(new Map([["a", 10], ["b", 15], ["d", 5]]));
+    expect(rule.pay(-4, due)).toEqual({ paid: 0, owed: new Map([["a", 10], ["b", 15], ["d", 5]]) });
+  });
+});
+
 describe("lowering levels when upkeep goes unpaid", () => {
   const rule = new LowerLevelsWhenUnpaid();
   const dueFor = (home: { levels: Record<string, number> }) => homeRules.upkeep(home);
 
   it("pays in full when the funds allow", () => {
     const home = { levels: { "gaping-jaw": 2 } };
-    expect(rule.settle({ funds: 10, home, homeRules, dueFor })).toEqual({ home, paid: 4, lowered: [] });
+    expect(rule.settle({ funds: 20, home, homeRules, dueFor })).toEqual({ home, paid: 16, lowered: [] });
   });
 
   it("lowers the most expensive improvement first until the rest can be paid", () => {
     const home = { levels: { "gaping-jaw": 1, "bell-of-alarms": 1 } };
-    const settled = rule.settle({ funds: 3, home, homeRules, dueFor });
-    expect(settled).toEqual({ home: { levels: { "gaping-jaw": 1 } }, paid: 2, lowered: ["bell-of-alarms"] });
+    const settled = rule.settle({ funds: 10, home, homeRules, dueFor });
+    expect(settled).toEqual({ home: { levels: { "gaping-jaw": 1 } }, paid: 8, lowered: ["bell-of-alarms"] });
   });
 
   it("breaks ties by id and pays what it can when nothing is left to lower", () => {
@@ -95,7 +118,7 @@ describe("healing and rating", () => {
 
   it("prices healing from the injury", () => {
     expect(healing.baseCost(matriarch)).toBeNull();
-    expect(healing.baseCost({ ...matriarch, condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } })).toBe(16);
+    expect(healing.baseCost({ ...matriarch, condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } })).toBe(50);
     expect(healing.baseCost({ ...matriarch, condition: { kind: "recovering", injuryId: "lost-eye", battlesToMiss: 1 } })).toBeNull();
   });
 

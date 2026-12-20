@@ -3,7 +3,8 @@ import { fighterScope, referenceFrom, warbandScope } from "../../../src/domain/m
 import { updateFighterAftermath } from "../../../src/domain/model/aftermath";
 import type { AftermathRecord } from "../../../src/domain/model/aftermath";
 import { addLedgerEntry, openLedger } from "../../../src/domain/model/campaign";
-import { isRecovering } from "../../../src/domain/model/fighter";
+import { isRecovering, wagesOwed } from "../../../src/domain/model/fighter";
+import { lootWorth } from "../../../src/domain/model/loot";
 import { adjustStat } from "../../../src/domain/model/stats";
 import { onEvent } from "../../../src/domain/ports/eventBus";
 import { chance, pickFrom, rollBetween } from "../../../src/domain/ports/randomSource";
@@ -74,6 +75,19 @@ describe("campaign helpers", () => {
   it("opens a ledger and adds entries", () => {
     const ledger = addLedgerEntry(openLedger(50), { kind: "hire", subjectId: "f1", amount: -30 });
     expect(ledger).toEqual({ opening: 50, entries: [{ kind: "hire", subjectId: "f1", amount: -30 }] });
+  });
+
+  it("adds up the wages owed to a band", () => {
+    const [fighter] = newCampaign().warband.fighters;
+    if (!fighter) throw new Error("no fighter");
+    expect(wagesOwed([fighter, { ...fighter, owed: 4 }, { ...fighter, owed: 6 }])).toBe(10);
+    expect(wagesOwed([])).toBe(0);
+  });
+
+  it("values loot: currency as itself, an item at its price, an item with none at nothing", () => {
+    expect(lootWorth({ id: "gold", name: "Gold", kind: "currency" }, 30)).toBe(30);
+    expect(lootWorth({ id: "cloak", name: "Cloak", kind: "item", price: 120 }, 2)).toBe(240);
+    expect(lootWorth({ id: "pebble", name: "Pebble", kind: "item" }, 5)).toBe(0);
   });
 
   it("tells a recovering fighter apart", () => {

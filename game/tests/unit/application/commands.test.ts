@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { accepted } from "../../../src/application/commands/command";
 import { enlist, nameForHire } from "../../../src/application/fighterFactory";
 import { createCampaign } from "../../../src/application/newCampaign";
-import { chosenMission, defaultSelection, healCost, hireCost, intelLevel, oppositionOf, previewMuster, upkeepBill } from "../../../src/application/queries";
+import { chosenMission, defaultSelection, healCost, hireCost, intelLevel, oppositionOf, previewMuster, upkeepBill, wagesDue } from "../../../src/application/queries";
 import { reportProblem } from "../../../src/application/reportCheck";
 import { warbandTypeOf } from "../../../src/application/campaignContext";
 import { LANDSKNECHTS } from "../../../src/themes/lootingHell/landsknechts";
@@ -13,13 +13,14 @@ const ctx = context();
 const camp = newCampaign(ctx);
 const matriarch = fighterNamed(camp, "Mother Geertruy");
 const recovering = { kind: "recovering" as const, injuryId: "cracked-skull", battlesToMiss: 1 };
-const RIOTER_COST = MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === "rioter")!.cost;
+const rioterCost = MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === "rioter")!.cost;
+const owing = (state: typeof camp, amount: number) => updateFighter(state, fighterNamed(state, "Neel Ladle").id, { owed: amount });
 
 describe("a new campaign", () => {
   it("starts at home with the starting roster and funds", () => {
     expect(camp.phase).toBe("camp");
-    expect(camp.funds).toBe(120);
-    expect(camp.ledger).toEqual({ opening: 120, entries: [] });
+    expect(camp.funds).toBe(500);
+    expect(camp.ledger).toEqual({ opening: 500, entries: [] });
     expect(camp.warband.fighters.map((f) => f.name)).toEqual(MAD_MEGS_MOB.startingRoster.map((s) => s.name));
     expect(new Set(camp.warband.fighters.map((f) => f.id)).size).toBe(6);
     expect(camp.home).toEqual({ levels: { "bonesetters-tent": 1 } });
@@ -52,17 +53,17 @@ describe("hire", () => {
     if (!outcome.ok) throw new Error("refused");
     const hired = outcome.state.warband.fighters.at(-1);
     expect(hired).toMatchObject({ name: "Grietje", recruitId: "rioter", experience: 0 });
-    expect(outcome.state.funds).toBe(120 - RIOTER_COST);
-    expect(outcome.state.ledger.entries).toEqual([{ kind: "hire", subjectId: hired?.id, amount: -RIOTER_COST }]);
-    expect(outcome.events).toEqual([{ type: "fighterHired", fighterId: hired?.id, cost: RIOTER_COST }]);
+    expect(outcome.state.funds).toBe(500 - rioterCost);
+    expect(outcome.state.ledger.entries).toEqual([{ kind: "hire", subjectId: hired?.id, amount: -rioterCost }]);
+    expect(outcome.events).toEqual([{ type: "fighterHired", fighterId: hired?.id, cost: rioterCost }]);
   });
 
   it("charges less with a tavern", () => {
     const state = run(withLevels(camp, { "gaping-jaw": 1 }), { type: "hire", recruitId: "rioter" }, ctx);
-    expect(state.funds).toBe(120 - (RIOTER_COST - 3));
+    expect(state.funds).toBe(500 - (rioterCost - 10));
   });
 
-  it("refuses the wrong phase, a leader and short funds, but never a full band: wages are its limit", () => {
+  it("refuses the wrong phase, a leader and short funds", () => {
     expect(refusalOf(attempt(inPhase(camp, "muster"), { type: "hire", recruitId: "rioter" }, ctx)).code).toBe("wrongPhase");
     expect(refusalOf(attempt(camp, { type: "hire", recruitId: "leader" }, ctx))).toEqual({
       code: "notHireable",
@@ -71,11 +72,23 @@ describe("hire", () => {
     expect(refusalOf(attempt(camp, { type: "hire", recruitId: "ghost" }, ctx)).code).toBe("notHireable");
     expect(refusalOf(attempt(withFunds(camp, 10), { type: "hire", recruitId: "rioter" }, ctx))).toEqual({
       code: "insufficientFunds",
-      cost: RIOTER_COST,
+      cost: rioterCost,
       balance: 10,
     });
-    const big = Array.from({ length: 12 }).reduce<typeof camp>((state) => run(state, { type: "hire", recruitId: "rioter" }, ctx), withFunds(camp, 1000));
-    expect(big.warband.fighters).toHaveLength(18);
+  });
+
+  it("refuses once every place in the camp is taken, and a tavern makes room for more", () => {
+    const hireRioters = (state: typeof camp, count: number) => Array.from({ length: count }).reduce<typeof camp>((band) => run(band, { type: "hire", recruitId: "rioter" }, ctx), state);
+    const full = hireRioters(withFunds(camp, 1000), MAD_MEGS_MOB.baseCapacity - camp.warband.fighters.length);
+    expect(full.warband.fighters).toHaveLength(MAD_MEGS_MOB.baseCapacity);
+    expect(refusalOf(attempt(full, { type: "hire", recruitId: "rioter" }, ctx))).toEqual({ code: "rosterFull", capacity: MAD_MEGS_MOB.baseCapacity });
+    const roomier = hireRioters(withLevels(full, { "gaping-jaw": 1 }), 2);
+    expect(roomier.warband.fighters).toHaveLength(MAD_MEGS_MOB.baseCapacity + 2);
+    expect(refusalOf(attempt(roomier, { type: "hire", recruitId: "rioter" }, ctx)).code).toBe("rosterFull");
+  });
+
+  it("refuses while any fighter is owed wages", () => {
+    expect(refusalOf(attempt(owing(camp, 7), { type: "hire", recruitId: "rioter" }, ctx))).toEqual({ code: "wagesOwed", amount: 7 });
   });
 });
 
@@ -86,12 +99,12 @@ describe("heal", () => {
     const outcome = attempt(hurt, { type: "heal", fighterId: matriarch.id }, ctx);
     if (!outcome.ok) throw new Error("refused");
     expect(fighterNamed(outcome.state, "Mother Geertruy").condition).toEqual({ kind: "ready" });
-    expect(outcome.state.funds).toBe(120 - 24);
-    expect(outcome.events).toEqual([{ type: "fighterHealed", fighterId: matriarch.id, cost: 24 }]);
+    expect(outcome.state.funds).toBe(500 - 75);
+    expect(outcome.events).toEqual([{ type: "fighterHealed", fighterId: matriarch.id, cost: 75 }]);
   });
 
   it("charges less with a field hospital's second level", () => {
-    expect(run(withLevels(hurt, { "bonesetters-tent": 2 }), { type: "heal", fighterId: matriarch.id }, ctx).funds).toBe(120 - 12);
+    expect(run(withLevels(hurt, { "bonesetters-tent": 2 }), { type: "heal", fighterId: matriarch.id }, ctx).funds).toBe(500 - 37);
   });
 
   it("refuses the wrong phase, an unknown or healthy fighter, an unhealable injury and short funds", () => {
@@ -109,9 +122,9 @@ describe("raise", () => {
     const outcome = attempt(camp, { type: "raise", improvementId: "gaping-jaw" }, ctx);
     if (!outcome.ok) throw new Error("refused");
     expect(outcome.state.home).toEqual({ levels: { "bonesetters-tent": 1, "gaping-jaw": 1 } });
-    expect(outcome.state.funds).toBe(80);
-    expect(outcome.state.ledger.entries).toEqual([{ kind: "raise", subjectId: "gaping-jaw", amount: -40 }]);
-    expect(outcome.events).toEqual([{ type: "improvementRaised", improvementId: "gaping-jaw", level: 1, cost: 40 }]);
+    expect(outcome.state.funds).toBe(340);
+    expect(outcome.state.ledger.entries).toEqual([{ kind: "raise", subjectId: "gaping-jaw", amount: -160 }]);
+    expect(outcome.events).toEqual([{ type: "improvementRaised", improvementId: "gaping-jaw", level: 1, cost: 160 }]);
   });
 
   it("refuses the wrong phase, the home's own refusals and short funds", () => {
@@ -119,6 +132,7 @@ describe("raise", () => {
     expect(refusalOf(attempt(camp, { type: "raise", improvementId: "reliquary" }, ctx)).code).toBe("prerequisite");
     expect(refusalOf(attempt(withLevels(camp, { "bell-of-alarms": 2 }), { type: "raise", improvementId: "bell-of-alarms" }, ctx)).code).toBe("maxLevel");
     expect(refusalOf(attempt(withFunds(camp, 0), { type: "raise", improvementId: "gaping-jaw" }, ctx)).code).toBe("insufficientFunds");
+    expect(refusalOf(attempt(owing(camp, 7), { type: "raise", improvementId: "gaping-jaw" }, ctx))).toEqual({ code: "wagesOwed", amount: 7 });
   });
 
   it("refuses another warband's own building, but lets every warband raise a shared one", () => {
@@ -220,9 +234,9 @@ describe("recordBattle", () => {
     const { state } = outcome;
     const reward = state.lastAftermath?.loot.find((line) => line.reward);
     expect(state.phase).toBe("aftermath");
-    expect(reward?.funds).toBeGreaterThanOrEqual(25);
-    expect(reward?.funds).toBeLessThanOrEqual(40);
-    expect(state.funds).toBe(120 + 20 + (reward?.funds ?? 0));
+    expect(reward?.funds).toBeGreaterThanOrEqual(100);
+    expect(reward?.funds).toBeLessThanOrEqual(160);
+    expect(state.funds).toBe(500 + 20 + (reward?.funds ?? 0));
     expect(state.lastAftermath?.missionId).toBe("toll-gate");
     expect(state.battlesSinceUpkeep).toBe(1);
     expect(state.warband.battlesPlayed).toBe(1);
@@ -302,9 +316,9 @@ describe("enterCamp", () => {
     const fought = afterBattle(going);
     const outcome = attempt(fought, { type: "enterCamp" }, ctx);
     if (!outcome.ok) throw new Error("refused");
-    // The field hospital (3) and the tavern (2); five went (0 + 5 + 4 + 4 + 4), the brute stayed (2).
-    const buildings = 5;
-    const wages = 19;
+    // The field hospital (12) and the tavern (8); five went and each gained a level (0 + 18 + 15 + 15 + 15), the brute stayed (6).
+    const buildings = 20;
+    const wages = 69;
     expect(outcome.state.phase).toBe("camp");
     expect(outcome.state.funds).toBe(fought.funds - buildings - wages);
     expect(outcome.state.battlesSinceUpkeep).toBe(0);
@@ -342,6 +356,32 @@ describe("enterCamp", () => {
     expect(outcome.events[0]).toEqual({ type: "improvementLowered", improvementId: "bell-of-alarms", level: 0 });
   });
 
+  it("owes each fighter the wages the coffer can't pay, in roster order, and pays them first after the next mission", () => {
+    const fought = withFunds(afterBattle(), 20);
+    const sent = fought.lastAftermath?.fighters.map((fighter) => fighter.fighterId) ?? [];
+    const due = wagesDue(ctx, fought, sent).reduce((total, wage) => total + wage.amount, 0);
+    const short = run(fought, { type: "enterCamp" }, ctx);
+    // The field hospital's 12 first; the 8 left go to Old Trui, the first fighter paid a wage.
+    expect(short.funds).toBe(0);
+    expect(fighterNamed(short, "Mother Geertruy").owed).toBeUndefined();
+    expect(fighterNamed(short, "Old Trui").owed).toBe(18 - 8);
+    expect(short.warband.fighters.reduce((total, fighter) => total + (fighter.owed ?? 0), 0)).toBe(due - 8);
+    const next = withFunds(afterBattleIn(ctx, short), 1000);
+    const nextDue = wagesDue(ctx, next, next.lastAftermath?.fighters.map((fighter) => fighter.fighterId) ?? []).reduce((total, wage) => total + wage.amount, 0);
+    const paid = run(next, { type: "enterCamp" }, ctx);
+    expect(paid.warband.fighters.every((fighter) => fighter.owed === undefined)).toBe(true);
+    expect(paid.funds).toBe(1000 - 12 - nextDue - (due - 8));
+  });
+
+  it("pays a fighter more for each level gained, but never one whose type takes no wage", () => {
+    const fought = afterBattle();
+    const veteran = updateFighter(fought, fighterNamed(fought, "Fat Mayken").id, { advances: 2 });
+    const stayed = wagesDue(ctx, veteran, []);
+    const wageOf = (name: string) => stayed.find((wage) => wage.fighterId === fighterNamed(veteran, name).id)?.amount;
+    expect(wageOf("Fat Mayken")).toBe(6 + 2 * 1);
+    expect(wageOf("Mother Geertruy")).toBe(0);
+  });
+
   it("refuses outside the aftermath", () => {
     expect(refusalOf(attempt(camp, { type: "enterCamp" }, ctx)).code).toBe("wrongPhase");
   });
@@ -373,16 +413,16 @@ describe("queries", () => {
   it("prices hires and heals through home effects", () => {
     const rioter = MAD_MEGS_MOB.recruits.find((r) => r.id === "rioter")!;
     const home = withLevels(camp, { "gaping-jaw": 3, "bonesetters-tent": 2 });
-    expect(hireCost(ctx, home, rioter)).toBe(25);
+    expect(hireCost(ctx, home, rioter)).toBe(rioter.cost - 15);
     expect(healCost(ctx, home, matriarch)).toBeNull();
-    expect(healCost(ctx, home, { ...matriarch, condition: recovering })).toBe(12);
+    expect(healCost(ctx, home, { ...matriarch, condition: recovering })).toBe(37);
   });
 
   it("bills upkeep after a mission: the buildings' keep, and wages by who goes", () => {
     const everyone = camp.warband.fighters.map((fighter) => fighter.id);
-    expect(upkeepBill(ctx, camp, [])).toEqual({ buildings: 3, wages: 6 });
-    expect(upkeepBill(ctx, camp, everyone)).toEqual({ buildings: 3, wages: 23 });
-    expect(upkeepBill(ctx, camp, everyone, 2)).toEqual({ buildings: 6, wages: 46 });
+    expect(upkeepBill(ctx, camp, [])).toEqual({ buildings: 12, wages: 18 });
+    expect(upkeepBill(ctx, camp, everyone)).toEqual({ buildings: 12, wages: 69 });
+    expect(upkeepBill(ctx, camp, everyone, 2)).toEqual({ buildings: 24, wages: 138 });
   });
 
   it("knows the guards only roughly until a watchtower counts them", () => {

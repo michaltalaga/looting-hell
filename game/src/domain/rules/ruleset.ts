@@ -42,9 +42,17 @@ export function billTotal(bill: UpkeepBill): number {
   return bill.buildings + bill.wages;
 }
 
+/** One fighter's pay due. */
+export interface WageDue {
+  readonly fighterId: string;
+  readonly amount: number;
+}
+
 /** When upkeep falls due and how much: the buildings' keep and the fighters' pay. */
 export interface UpkeepPolicy {
   bill(context: UpkeepContext): UpkeepBill;
+  /** The bill's wages, fighter by fighter. */
+  wagesDue(context: UpkeepContext): readonly WageDue[];
 }
 
 export interface ArrearsContext {
@@ -63,6 +71,17 @@ export interface ArrearsSettlement {
 /** What happens to the home when upkeep falls due, paid or not. */
 export interface ArrearsRule {
   settle(context: ArrearsContext): ArrearsSettlement;
+}
+
+/** What was paid of the wages due, and what each fighter is still owed. */
+export interface WagePayment {
+  readonly paid: number;
+  readonly owed: ReadonlyMap<string, number>;
+}
+
+/** How the coffer pays the wages due when it may not hold enough for all of them. */
+export interface WageRule {
+  pay(funds: number, due: readonly WageDue[]): WagePayment;
 }
 
 /** The price of healing a recovering fighter, before home effects; null if they can't be healed. */
@@ -94,6 +113,7 @@ export interface Ruleset {
   readonly postBattle: readonly PostBattleStep[];
   readonly upkeep: UpkeepPolicy;
   readonly arrears: ArrearsRule;
+  readonly wages: WageRule;
   readonly healing: HealingRule;
   readonly rating: WarbandRating;
   readonly muster: MusterRules;

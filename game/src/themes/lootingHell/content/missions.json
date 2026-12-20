@@ -11,10 +11,9 @@
           "count": 3,
           "stats": {
             "move": 5,
-            "fight": 2,
-            "shoot": 0,
             "toughness": 2,
-            "wounds": 1
+            "wounds": 1,
+            "size": 1
           }
         }
       ]
@@ -22,8 +21,8 @@
     "reward": [
       {
         "lootId": "mammons-gold",
-        "min": 25,
-        "max": 40
+        "min": 100,
+        "max": 160
       }
     ]
   },
@@ -39,10 +38,9 @@
           "count": 4,
           "stats": {
             "move": 2,
-            "fight": 3,
-            "shoot": 0,
             "toughness": 4,
-            "wounds": 1
+            "wounds": 1,
+            "size": 2
           }
         },
         {
@@ -50,10 +48,9 @@
           "count": 1,
           "stats": {
             "move": 3,
-            "fight": 3,
-            "shoot": 0,
             "toughness": 3,
-            "wounds": 2
+            "wounds": 2,
+            "size": 2
           }
         }
       ]
@@ -61,8 +58,8 @@
     "reward": [
       {
         "lootId": "mammons-gold",
-        "min": 50,
-        "max": 80
+        "min": 150,
+        "max": 240
       },
       {
         "lootId": "gilded-lead-cloak",
@@ -83,10 +80,9 @@
           "count": 4,
           "stats": {
             "move": 4,
-            "fight": 2,
-            "shoot": 2,
             "toughness": 3,
-            "wounds": 1
+            "wounds": 1,
+            "size": 2
           }
         },
         {
@@ -94,10 +90,9 @@
           "count": 3,
           "stats": {
             "move": 4,
-            "fight": 4,
-            "shoot": 0,
             "toughness": 4,
-            "wounds": 2
+            "wounds": 2,
+            "size": 3
           }
         }
       ]
@@ -105,8 +100,8 @@
     "reward": [
       {
         "lootId": "mammons-gold",
-        "min": 110,
-        "max": 160
+        "min": 300,
+        "max": 450
       },
       {
         "lootId": "devils-ledger-page",
@@ -130,10 +125,9 @@
           "count": 5,
           "stats": {
             "move": 4,
-            "fight": 4,
-            "shoot": 2,
             "toughness": 4,
-            "wounds": 2
+            "wounds": 2,
+            "size": 2
           }
         }
       ]
@@ -146,8 +140,8 @@
       },
       {
         "lootId": "mammons-gold",
-        "min": 30,
-        "max": 50
+        "min": 100,
+        "max": 150
       }
     ]
   },
@@ -166,10 +160,9 @@
           "count": 4,
           "stats": {
             "move": 4,
-            "fight": 4,
-            "shoot": 0,
             "toughness": 4,
-            "wounds": 2
+            "wounds": 2,
+            "size": 3
           }
         },
         {
@@ -177,10 +170,9 @@
           "count": 2,
           "stats": {
             "move": 5,
-            "fight": 2,
-            "shoot": 0,
             "toughness": 2,
-            "wounds": 1
+            "wounds": 1,
+            "size": 1
           }
         }
       ]
@@ -188,8 +180,8 @@
     "reward": [
       {
         "lootId": "mammons-gold",
-        "min": 80,
-        "max": 120
+        "min": 250,
+        "max": 350
       }
     ]
   }

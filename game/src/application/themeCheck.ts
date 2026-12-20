@@ -34,6 +34,7 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     ...theme.home.improvements.flatMap((improvement) => improvementProblems(improvement, known, effects)),
     ...theme.home.improvements.flatMap((improvement) => prerequisiteReachProblems(improvement, theme)),
     ...theme.missions.flatMap((mission) => missionProblems(mission, known)),
+    ...theme.loot.filter((loot) => loot.kind === "item" && !(loot.price && loot.price > 0)).map((loot) => `loot ${loot.id}: an item with no price to sell at`),
   ];
 }
 

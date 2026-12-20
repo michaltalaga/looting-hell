@@ -1,6 +1,7 @@
 import type { BattleReport } from "../../domain/contracts/battleReport";
 import type { DomainEvent } from "../../domain/events";
 import type { CampaignState, Phase } from "../../domain/model/campaign";
+import { wagesOwed } from "../../domain/model/fighter";
 import type { Refusal } from "../../domain/model/refusal";
 import type { CampaignContext } from "../campaignContext";
 
@@ -34,6 +35,12 @@ export function refused(refusal: Refusal): Outcome {
 
 export function requirePhase(state: CampaignState, phase: Phase): Refusal | null {
   return state.phase === phase ? null : { code: "wrongPhase", expected: phase, actual: state.phase };
+}
+
+/** While the band owes its fighters wages, it neither hires nor builds. */
+export function requireNoWagesOwed(state: CampaignState): Refusal | null {
+  const amount = wagesOwed(state.warband.fighters);
+  return amount > 0 ? { code: "wagesOwed", amount } : null;
 }
 
 export function requireFunds(state: CampaignState, cost: number): Refusal | null {

@@ -211,18 +211,22 @@ describe("mission reward step", () => {
 
   it("pays a won mission's reward, rolled within its range, through home effects", () => {
     const most = reward();
-    expect(most.funds).toBe(base.funds + 40);
-    expect(most.aftermath.loot).toEqual([{ lootId: "mammons-gold", amount: 40, funds: 40, reward: true }]);
-    expect(most.aftermath.fundsGained).toBe(40);
-    expect(reward(base, "us", new ScriptedRandom([0])).funds).toBe(base.funds + 25);
-    expect(reward(withLevels(base, { "fences-stall": 1 })).funds).toBe(base.funds + 48);
+    expect(most.funds).toBe(base.funds + 160);
+    expect(most.aftermath.loot).toEqual([{ lootId: "mammons-gold", amount: 160, funds: 160, reward: true }]);
+    expect(most.aftermath.fundsGained).toBe(160);
+    expect(reward(base, "us", new ScriptedRandom([0])).funds).toBe(base.funds + 100);
+    expect(reward(withLevels(base, { "fences-stall": 1 })).funds).toBe(base.funds + 192);
   });
 
-  it("stashes things a mission pays", () => {
+  it("sells things a mission pays at their price, keeping none", () => {
     const chapel = ctx.missions.mission("burning-chapel")!;
     const result = step.apply(stepContext(ctx, base, report(base), new ScriptedRandom([0]), chapel));
-    expect(result.warband.stash).toEqual([{ lootId: "gilded-lead-cloak", amount: 1 }]);
-    expect(result.aftermath.loot.map((line) => line.lootId)).toEqual(["mammons-gold", "gilded-lead-cloak"]);
+    expect(result.warband.stash).toEqual(base.warband.stash);
+    expect(result.aftermath.loot).toEqual([
+      { lootId: "mammons-gold", amount: 150, funds: 150, reward: true },
+      { lootId: "gilded-lead-cloak", amount: 1, funds: 120, reward: true },
+    ]);
+    expect(result.funds).toBe(base.funds + 150 + 120);
   });
 
   it("pays nothing for a mission lost, drawn, or a battle with no mission", () => {
@@ -243,20 +247,22 @@ describe("loot step", () => {
     expect(result.aftermath.fundsGained).toBe(60);
   });
 
-  it("stashes items, stacking the same item", () => {
-    const state = { ...base, warband: { ...base.warband, stash: [{ lootId: "gilded-lead-cloak", amount: 1 }] } };
+  it("sells things found at their price through home effects, and leaves an old save's stash alone", () => {
+    const state = { ...withLevels(base, { "fences-stall": 1 }), warband: { ...base.warband, stash: [{ lootId: "gilded-lead-cloak", amount: 1 }] } };
     const battle = report(state, {
       loot: [
-        { lootId: "gilded-lead-cloak", amount: 1 },
+        { lootId: "gilded-lead-cloak", amount: 2 },
         { lootId: "toe-of-st-servatius", amount: 1 },
       ],
     });
     const result = step.apply(stepContext(ctx, state, battle));
-    expect(result.warband.stash).toEqual([
-      { lootId: "gilded-lead-cloak", amount: 2 },
-      { lootId: "toe-of-st-servatius", amount: 1 },
+    expect(result.warband.stash).toEqual(state.warband.stash);
+    // A fifth more at the fence's stall: 2 × 120 and 250.
+    expect(result.aftermath.loot).toEqual([
+      { lootId: "gilded-lead-cloak", amount: 2, funds: 288 },
+      { lootId: "toe-of-st-servatius", amount: 1, funds: 300 },
     ]);
-    expect(result.funds).toBe(state.funds);
+    expect(result.funds).toBe(state.funds + 288 + 300);
   });
 
   it("ignores other warbands' loot and refuses unknown loot", () => {

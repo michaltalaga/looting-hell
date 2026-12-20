@@ -116,8 +116,10 @@ export interface CampScreenModel {
   readonly tagline: string;
   readonly legend: readonly BadgeModel[];
   readonly rosterHeading: string;
-  /** How many are in the band: it has no cap, wages are its limit. */
+  /** How many are in the band, of how many it may keep. */
   readonly bandLabel: string;
+  /** Places left for hires. */
+  readonly freePlaces: number;
   readonly roster: readonly RosterRowModel[];
   readonly hires: readonly HireModel[];
   readonly improvements: readonly ImprovementCardModel[];

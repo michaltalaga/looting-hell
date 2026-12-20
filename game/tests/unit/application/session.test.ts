@@ -106,7 +106,7 @@ describe("strategic controller", () => {
     const board = vi.fn((roster: BattleReadyRoster) => reportingBattle(state).fight(roster));
     const { session, controller } = controllerFor({ fight: quick }, { fight: board });
     state = () => session.state;
-    await controller.handle({ type: "goTo", phase: "muster" });
+    await controller.handle({ type: "chooseMission", missionId: "toll-gate" });
     await controller.handle({ type: "fightOnBoard" });
     expect(board).toHaveBeenCalledTimes(1);
     expect(quick).not.toHaveBeenCalled();

@@ -31,6 +31,8 @@ export interface Theme {
   readonly startingFunds: number;
   /** What a fighter is paid when their type names no wage of its own. */
   readonly wage: Wage;
+  /** How much more a fighter is paid for each level they have gained. */
+  readonly wageRise: Wage;
   /** Every building of the theme: shared ones, and those only some warband types may build. */
   readonly home: HomeDefinition;
   /** The jobs on offer between fights. */

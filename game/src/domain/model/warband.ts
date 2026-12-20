@@ -39,6 +39,8 @@ export interface WarbandType {
   readonly tagline: string;
   readonly recruits: readonly RecruitType[];
   readonly startingRoster: readonly StartingFighter[];
+  /** How many fighters the band may keep before its buildings add places: more for a horde, fewer for an elite. */
+  readonly baseCapacity: number;
   /** What it starts with in its coffer; without it, the theme's starting funds. */
   readonly startingFunds?: number;
   /** The buildings its camp starts with. */
