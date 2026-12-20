@@ -16,14 +16,15 @@ import { UI_KIT_GRID_OF } from "./uiKit/uiKitGrid.ts";
 import type { FighterDesign } from "./fighters/fighterDesign.ts";
 import type { FactoryGrid } from "../editor/grids.ts";
 import { fighterGrid } from "./fighters/fighterGrid.ts";
+import { suggestedPrice } from "./fighterPrice.ts";
 
 /** Generous limits for placeholder numbers: the real ones come with the rules. */
 const MAX_COST = 1000;
 const MAX_PLACES = 30;
 const MAX_COOLDOWN = 10;
 
-/** The ruleset's numbers the editor shows: a fighter's stats and a weapon's. */
-export type GameNumbers = Pick<Ruleset, "stats" | "weaponStats">;
+/** The ruleset's numbers the editor shows: a fighter's stats and a weapon's, and the price it suggests for a fighter. */
+export type GameNumbers = Pick<Ruleset, "stats" | "weaponStats" | "pricing">;
 
 const ID: Field = { kind: "text", key: "id", label: "Id", readOnly: true };
 /** An id is only for the game's files, so it stays under Advanced. */
@@ -70,7 +71,7 @@ function fighterTypeSchema(numbers: GameNumbers, fighters: FighterDesign): Recor
     fields: [
       ADVANCED_ID,
       NAME,
-      { kind: "number", key: "cost", label: "Cost", min: 0, max: MAX_COST },
+      { kind: "number", key: "cost", label: "Cost", min: 0, max: MAX_COST, suggest: (fighterType, content) => suggestedPrice(numbers.pricing, fighterType, content) },
       { kind: "boolean", key: "hireable", label: "Can be hired" },
       statTiles("stats", "Stats", stats),
       CARRIED,
@@ -78,17 +79,21 @@ function fighterTypeSchema(numbers: GameNumbers, fighters: FighterDesign): Recor
       { ...LOOK, advanced: true },
       ...fighters.fighterFields,
     ],
-    blank: (existing, name) => ({
-      id: uniqueId(name, idsOf(existing)),
-      name,
-      cost: 0,
-      hireable: true,
-      stats: Object.fromEntries(stats.map((stat) => [stat.id, stat.min])),
-      equipment: [],
-      abilities: [],
-      look: BLANK_LOOK,
-      ...fighters.blank,
-    }),
+    blank: (existing, name) => {
+      const lowest = Object.fromEntries(stats.map((stat) => [stat.id, stat.min]));
+      return {
+        id: uniqueId(name, idsOf(existing)),
+        name,
+        // Priced once, as it starts out; the price then stays as set until changed by hand.
+        cost: numbers.pricing.price({ stats: lowest, weapons: [], abilities: [] }),
+        hireable: true,
+        stats: lowest,
+        equipment: [],
+        abilities: [],
+        look: BLANK_LOOK,
+        ...fighters.blank,
+      };
+    },
   };
 }
 

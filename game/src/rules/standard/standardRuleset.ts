@@ -8,6 +8,7 @@ import { InjuryStep } from "./postBattle/injuryStep";
 import { LootStep } from "./postBattle/lootStep";
 import { RecoveryStep } from "./postBattle/recoveryStep";
 import { STANDARD_UNDERDOG, UnderdogStep } from "./postBattle/underdogStep";
+import { PointsPricing } from "./pricing";
 import { StandardMuster } from "./standardMuster";
 import { ADVANCEABLE_STATS, STANDARD_STATS, WEAPON_STATS } from "./stats";
 import { LowerLevelsWhenUnpaid, PerBattleUpkeep } from "./upkeep";
@@ -19,6 +20,7 @@ export function standardRuleset(): Ruleset {
     id: "standard-1",
     stats: STANDARD_STATS,
     weaponStats: WEAPON_STATS,
+    pricing: new PointsPricing(),
     injuries,
     postBattle: [
       new RecoveryStep(),

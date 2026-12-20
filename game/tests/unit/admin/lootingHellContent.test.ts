@@ -71,7 +71,7 @@ describe("Looting Hell's content in the editor", () => {
 
   it("takes its stats from the ruleset, so another ruleset gets other fields and columns", async () => {
     const stats: StatDefinition[] = [{ id: "nerve", label: "Nerve", min: 0, max: 3 }];
-    const other = lootingHellContent({ stats, weaponStats: [] }, { problems: () => [] }, fighters, []);
+    const other = lootingHellContent({ stats, weaponStats: [], pricing: ruleset.pricing }, { problems: () => [] }, fighters, []);
     const workspace = new Workspace(other, new MemoryStore({}));
     expect(comparisonColumns(workspace, other.comparisons[0]!).map((column) => column.key)).toContain("stats.nerve");
     expect(comparisonColumns(workspace, other.comparisons[0]!).map((column) => column.key)).not.toContain("stats.move");
@@ -150,6 +150,24 @@ describe("Looting Hell's content in the editor", () => {
     expect(note?.({ id: "riot", cost: { kind: "cooldown", turns: 4 } })).toContain("4");
     expect(note?.({ id: "drill", cost: { kind: "none" } })).toBeUndefined();
     expect(note?.({ id: "old" })).toBeUndefined();
+  });
+
+  it("suggests a fighter type's price from the ruleset: more for better numbers, weapons and abilities, and prices a new type once", async () => {
+    const workspace = await workspaceOnRealFiles();
+    const recruits = workspace.collection("warbands")!.schema.fields.find((field) => field.key === "recruits");
+    if (recruits?.kind !== "list") throw new Error("Warbands lost their fighter types");
+    const cost = recruits.item.fields.find((field) => field.key === "cost");
+    const suggest = cost?.kind === "number" ? cost.suggest : undefined;
+    if (!suggest) throw new Error("A fighter type's cost has no suggestion");
+    const price = (fighterType: JsonObject) => suggest(fighterType, workspace.snapshot());
+    const rioter: JsonObject = { stats: { move: 4, toughness: 3, wounds: 9, size: 2 }, equipment: ["frying-pan"], abilities: [] };
+    expect(price({ ...rioter, stats: { move: 4, toughness: 4, wounds: 16, size: 2 } })).toBeGreaterThan(price(rioter));
+    expect(price({ ...rioter, equipment: ["sword"] })).toBeGreaterThan(price(rioter));
+    expect(price({ ...rioter, abilities: [{ id: "mob-rush" }] })).toBeGreaterThan(price(rioter));
+    expect(price({ ...rioter, equipment: ["frying-pan", "no-such-thing"], abilities: [{ id: "no-such-thing" }] })).toBe(price(rioter));
+    const added = recruits.item.blank([], "Recruit");
+    expect(added["cost"]).toBe(price(added));
+    expect(added["cost"]).toBeGreaterThan(0);
   });
 
   it("gives a new ability no cost, which the game's check accepts", async () => {

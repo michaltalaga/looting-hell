@@ -564,6 +564,22 @@ button.chip-remove {
   font-size: 18px;
 }
 
+/* A number with a value worked out for it beside it, such as a suggested price */
+.suggested-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.suggestion {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .chip-note {
   color: var(--muted);
   font-size: 12px;

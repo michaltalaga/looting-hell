@@ -1,6 +1,7 @@
 import type { Fighter } from "../model/fighter";
 import type { HomeState } from "../model/home";
 import type { StatDefinition } from "../model/stats";
+import type { FighterPricing } from "./pricing";
 import type { EquipmentDefinition } from "../model/equipment";
 import type { Warband, WarbandType } from "../model/warband";
 import type { MusterDraft } from "./effects";
@@ -71,6 +72,8 @@ export interface Ruleset {
   readonly stats: readonly StatDefinition[];
   /** The numbers every weapon has, such as its range. */
   readonly weaponStats: readonly StatDefinition[];
+  /** What a fighter type is worth, suggested to whoever sets its price. */
+  readonly pricing: FighterPricing;
   readonly injuries: readonly InjuryDefinition[];
   readonly postBattle: readonly PostBattleStep[];
   readonly upkeep: UpkeepPolicy;

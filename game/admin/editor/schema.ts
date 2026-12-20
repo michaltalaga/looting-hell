@@ -33,6 +33,12 @@ export interface NumberField extends FieldBase {
   readonly max: number;
   /** What a value is rounded to, such as 0.1 for tenths of a metre. Whole numbers when not given. */
   readonly step?: number;
+  /**
+   * A value worked out from the object that holds the field and the rest of the content, such as a price
+   * from a fighter's numbers: offered beside the field as it changes, with a button that puts it in. The
+   * field keeps what it holds until that is pressed.
+   */
+  readonly suggest?: (holder: JsonObject, content: ContentSnapshot) => number;
 }
 
 export interface BooleanField extends FieldBase {

@@ -44,6 +44,8 @@ function kindEditor(field: Field, target: EditTarget, path: Path, onTitle?: Titl
       return listEditor(field, target, path);
     case "ref":
       return labelled(field.label, refSelect(field, target, path));
+    case "number":
+      return field.suggest ? suggestedNumber(field, field.suggest, target, path) : labelled(field.label, numberInput(field, target, path));
     default:
       return labelled(field.label, valueInput(field, target, path));
   }
@@ -225,6 +227,40 @@ function blankValue(field: Field): Json {
     default:
       return null;
   }
+}
+
+/**
+ * A number with a suggested value beside it, worked out again after every edit, and a button that puts the
+ * suggestion in. The suggestion line sits outside the label, so a click on the label never presses it.
+ */
+function suggestedNumber(field: NumberField, suggest: NonNullable<NumberField["suggest"]>, target: EditTarget, path: Path): HTMLElement {
+  const input = numberInput(field, target, path);
+  const words = h("span", { className: "suggestion-words" });
+  const use = button("Use", () => {
+    setValue(target, path, clamp(suggested(), field));
+    input.value = textOf(valueAt(target, path));
+    show();
+  }, { className: "small", attrs: { "aria-label": `Use the suggested ${field.label.toLowerCase()}` } });
+  const line = h("span", { className: "suggestion", attrs: { "data-testid": `suggested-${field.key}` } }, words, use);
+  const suggested = () => {
+    const holder = valueAt(target, path.slice(0, -1));
+    return suggest(isJsonObject(holder) ? holder : {}, target.workspace.snapshot());
+  };
+  const show = () => {
+    const value = suggested();
+    const taken = valueAt(target, path) === value;
+    words.textContent = taken ? "As suggested" : `Suggested ${value}`;
+    use.hidden = taken;
+  };
+  show();
+  // Follows every edit while the field is on the page, and lets go once a redraw has replaced it.
+  let shown = false;
+  const stop = target.workspace.onChange(() => {
+    if (line.isConnected) shown = true;
+    else if (shown) return stop();
+    show();
+  });
+  return h("div", { className: "suggested-field" }, labelled(field.label, input), line);
 }
 
 /** Takes the value at the path out of the object that holds it. */
