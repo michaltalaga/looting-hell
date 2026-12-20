@@ -35,6 +35,8 @@ export interface HeaderModel {
 export interface RosterRowModel {
   readonly fighterId: string;
   readonly name: string;
+  /** What they are paid, in camp and on a mission. */
+  readonly wage: string;
   /** The fighter as a small painted figure, in their type's look. */
   readonly figure: FigureModel;
   /** Whether they are hurt, and miss battles until they mend. */
@@ -44,12 +46,14 @@ export interface RosterRowModel {
   readonly action: ActionModel | null;
 }
 
-export type ImprovementStatus = "unbuilt" | "built" | "complete" | "locked" | "dormant";
+export type ImprovementStatus = "unbuilt" | "built" | "complete" | "locked" | "dormant" | "building";
 
 export interface ImprovementCardModel {
   readonly improvementId: string;
   readonly name: string;
   readonly kindName: string;
+  /** Whether every warband may raise it, or only this one. */
+  readonly origin: string;
   readonly status: ImprovementStatus;
   readonly level: number;
   readonly maxLevel: number;
@@ -75,6 +79,35 @@ export interface LedgerModel {
   readonly note: string;
 }
 
+/** A kind of fighter to hire: the button, and what they will be paid. */
+export interface HireModel {
+  readonly action: ActionModel;
+  readonly wage: string;
+}
+
+/** One group of a mission's guards, as a scout counted them. */
+export interface GuardGroupModel {
+  readonly name: string;
+  readonly count: number;
+}
+
+/** A mission on offer: what it pays and who guards it, as much as is known. */
+export interface MissionCardModel {
+  readonly missionId: string;
+  readonly name: string;
+  readonly description: string;
+  /** What it pays on success, roughly: "25–40 gold", a relic's name. */
+  readonly reward: readonly string[];
+  /** Who guards it: a rough word from the road, or a scout's count. */
+  readonly guards: string;
+  /** Each group of guards, once scouted; null while only a rough word is known. */
+  readonly guardGroups: readonly GuardGroupModel[] | null;
+  readonly intel: BadgeModel;
+  /** Whether it is the mission the warband is getting ready for. */
+  readonly chosen: boolean;
+  readonly action: ActionModel;
+}
+
 export interface CampScreenModel {
   readonly kind: "camp";
   /** The warband's type, by id: its camp is drawn from the art made for it. */
@@ -83,16 +116,17 @@ export interface CampScreenModel {
   readonly tagline: string;
   readonly legend: readonly BadgeModel[];
   readonly rosterHeading: string;
-  readonly placesLabel: string;
-  /** Places in the band no fighter takes yet. */
-  readonly freePlaces: number;
+  /** How many are in the band: it has no cap, wages are its limit. */
+  readonly bandLabel: string;
   readonly roster: readonly RosterRowModel[];
-  readonly hires: readonly ActionModel[];
+  readonly hires: readonly HireModel[];
   readonly improvements: readonly ImprovementCardModel[];
   readonly capacityLabel: string | null;
   readonly ledger: LedgerModel;
   readonly stash: readonly { readonly name: string; readonly amount: string }[];
-  readonly toMuster: ActionModel;
+  readonly missionsHeading: string;
+  /** Missions are always on offer; picking one goes to the muster. */
+  readonly missions: readonly MissionCardModel[];
   /** Leaves for the list of the player's games. */
   readonly toGames: ActionModel;
 }
@@ -120,9 +154,21 @@ export interface AbilityCardModel {
   readonly source: string;
 }
 
+/** What a mission will cost with the fighters chosen, against what it pays. */
+export interface MissionCostModel {
+  readonly lines: readonly { readonly label: string; readonly amount: string }[];
+  readonly totalLabel: string;
+  readonly total: string;
+  readonly rewardLabel: string;
+  readonly reward: string;
+}
+
 export interface MusterScreenModel {
   readonly kind: "muster";
   readonly heading: string;
+  /** The mission they go on, or null in a game saved before missions with none on offer. */
+  readonly mission: MissionCardModel | null;
+  readonly costs: MissionCostModel;
   readonly countLabel: string;
   readonly choices: readonly MusterChoiceModel[];
   readonly applied: readonly string[];
@@ -149,6 +195,8 @@ export interface AftermathFighterRowModel {
 export interface AftermathScreenModel {
   readonly kind: "aftermath";
   readonly title: string;
+  /** The mission fought for, by name. */
+  readonly mission: string | null;
   readonly outcome: BattleOutcome;
   readonly summary: string;
   readonly facts: readonly { readonly label: string; readonly value: string }[];

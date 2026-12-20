@@ -19,6 +19,9 @@ import { SimpleEventBus } from "../infrastructure/events/simpleEventBus";
 import { EffectRegistry } from "../rules/effects/effectRegistry";
 import { STANDARD_EFFECT_HANDLERS } from "../rules/effects/handlers";
 import { DataDrivenHomeRules } from "../rules/home/dataDrivenHomeRules";
+import { DataDrivenMissionBoard } from "../rules/missions/dataDrivenMissionBoard";
+import { homeForWarband } from "../domain/model/home";
+import type { HomeRules } from "../domain/rules/homeRules";
 import { standardRuleset } from "../rules/standard/standardRuleset";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
 
@@ -83,11 +86,21 @@ export function composeGame(host: HostServices): Game {
   };
 }
 
-/** The rules a theme runs on. Refuses a theme with broken references. */
+/**
+ * The rules a theme runs on. Refuses a theme with broken references. Every warband type's home runs on
+ * the data-driven rules over the buildings it may raise; a warband whose buildings work otherwise gets
+ * a provider of its own here.
+ */
 export function campaignContext(theme: Theme, random: RandomSource): CampaignContext {
   const ruleset = standardRuleset();
   const effects = new EffectRegistry(STANDARD_EFFECT_HANDLERS);
   const problems = themeProblems(theme, ruleset, effects);
   if (problems.length > 0) throw new Error(`Theme "${theme.id}" is broken:\n${problems.join("\n")}`);
-  return { theme, ruleset, homeRules: new DataDrivenHomeRules(theme.home), effects, random };
+  const homes = new Map<string, HomeRules>(theme.warbandTypes.map((type) => [type.id, new DataDrivenHomeRules(homeForWarband(theme.home, type.id))]));
+  const homeRulesFor = (warbandTypeId: string) => {
+    const rules = homes.get(warbandTypeId);
+    if (!rules) throw new Error(`Theme "${theme.id}" has no warband type "${warbandTypeId}"`);
+    return rules;
+  };
+  return { theme, ruleset, homeRulesFor, missions: new DataDrivenMissionBoard(theme.missions), effects, random };
 }

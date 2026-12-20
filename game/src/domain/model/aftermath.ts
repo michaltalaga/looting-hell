@@ -19,6 +19,8 @@ export interface FighterAftermath {
 export interface LootLine {
   readonly lootId: string;
   readonly amount: number;
+  /** Paid by the mission for success, rather than carried off the battlefield. */
+  readonly reward?: boolean;
   /** Funds gained from this line after home effects. Zero for items kept in the stash. */
   readonly funds: number;
 }
@@ -32,6 +34,8 @@ export interface UnderdogBonus {
 /** The post-battle sequence's summary of one battle report, for the aftermath screen. */
 export interface AftermathRecord {
   readonly reportId: string;
+  /** The mission fought for, by id; none for a battle saved before missions. */
+  readonly missionId?: string | null;
   readonly opponentName: string;
   readonly outcome: BattleOutcome;
   readonly rounds: number;

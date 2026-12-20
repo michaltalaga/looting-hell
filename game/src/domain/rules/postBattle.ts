@@ -1,5 +1,6 @@
 import type { BattleReport } from "../contracts/battleReport";
 import type { AftermathRecord } from "../model/aftermath";
+import type { MissionDefinition } from "../model/mission";
 import type { Theme } from "../model/theme";
 import type { Warband } from "../model/warband";
 import type { RandomSource } from "../ports/randomSource";
@@ -8,6 +9,8 @@ import type { EffectHooks } from "./effects";
 /** Everything a post-battle step may read, and the parts it may change. */
 export interface PostBattleContext {
   readonly report: BattleReport;
+  /** The mission fought for, if any. */
+  readonly mission: MissionDefinition | null;
   readonly theme: Theme;
   readonly hooks: EffectHooks;
   readonly random: RandomSource;

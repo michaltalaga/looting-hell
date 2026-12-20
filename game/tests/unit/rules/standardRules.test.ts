@@ -5,7 +5,7 @@ import { INJURY_TABLE, injuryForRoll } from "../../../src/rules/standard/injurie
 import { ExperienceRating, RATING_PER_FIGHTER } from "../../../src/rules/standard/rating";
 import { MAX_FIGHTERS_IN_BATTLE, StandardMuster } from "../../../src/rules/standard/standardMuster";
 import { standardRuleset } from "../../../src/rules/standard/standardRuleset";
-import { LowerLevelsWhenUnpaid, PerBattleUpkeep } from "../../../src/rules/standard/upkeep";
+import { LowerLevelsWhenUnpaid, PerMissionUpkeep } from "../../../src/rules/standard/upkeep";
 import { HELLMOUTH_CAMP } from "../../../src/themes/lootingHell/home";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
@@ -15,6 +15,16 @@ const homeRules = new DataDrivenHomeRules(HELLMOUTH_CAMP);
 const state = newCampaign(context());
 
 describe("injury table", () => {
+  it("keeps the wounded out longer the worse the wound", () => {
+    const missions = (id: string) => {
+      const outcome = INJURY_TABLE.find((entry) => entry.injury.id === id)?.injury.outcome;
+      return outcome?.kind === "missBattles" ? outcome.battles : 0;
+    };
+    expect(missions("battered")).toBe(1);
+    expect(missions("deep-wounds")).toBeGreaterThan(missions("battered"));
+    expect(missions("cracked-skull")).toBeGreaterThan(missions("deep-wounds"));
+  });
+
   it.each([
     [1, "dead"],
     [12, "dead"],
@@ -22,7 +32,9 @@ describe("injury table", () => {
     [28, "smashed-leg"],
     [36, "mangled-hand"],
     [37, "cracked-skull"],
-    [75, "deep-wounds"],
+    [47, "deep-wounds"],
+    [61, "battered"],
+    [79, "full-recovery"],
     [100, "full-recovery"],
   ])("a roll of %i gives %s", (roll, injury) => {
     expect(injuryForRoll(INJURY_TABLE, roll).id).toBe(injury);
@@ -33,11 +45,20 @@ describe("injury table", () => {
   });
 });
 
-describe("per-battle upkeep", () => {
-  it("charges the home's upkeep once for each battle played", () => {
+describe("per-mission upkeep", () => {
+  const fighters = state.warband.fighters;
+  const wageOf = () => ({ camp: 1, mission: 5 });
+
+  it("charges the buildings' upkeep and every fighter's wage once for each mission", () => {
     const home = { levels: { "gaping-jaw": 1, "bonesetters-tent": 1 } };
-    const due = new PerBattleUpkeep().amountDue({ home, homeRules, battlesSinceUpkeep: 2 });
-    expect(due).toBe((2 + 3) * 2);
+    const bill = new PerMissionUpkeep().bill({ home, homeRules, missions: 2, fighters, sent: [], wageOf });
+    expect(bill).toEqual({ buildings: (2 + 3) * 2, wages: fighters.length * 2 });
+  });
+
+  it("pays those who went at the mission's wage, the rest at the camp's", () => {
+    const sent = fighters.slice(0, 2).map((fighter) => fighter.id);
+    const bill = new PerMissionUpkeep().bill({ home: { levels: {} }, homeRules, missions: 1, fighters, sent, wageOf });
+    expect(bill).toEqual({ buildings: 0, wages: 2 * 5 + (fighters.length - 2) * 1 });
   });
 });
 
@@ -57,13 +78,8 @@ describe("lowering levels when upkeep goes unpaid", () => {
   });
 
   it("breaks ties by id and pays what it can when nothing is left to lower", () => {
-    const home = { levels: { "bell-of-alarms": 1, "cauldron-forge": 3 } };
-    expect(rule.settle({ funds: 0, home, homeRules, dueFor }).lowered).toEqual([
-      "cauldron-forge",
-      "bell-of-alarms",
-      "cauldron-forge",
-      "cauldron-forge",
-    ]);
+    const home = { levels: { "gaping-jaw": 1, "fences-stall": 1 } };
+    expect(rule.settle({ funds: 0, home, homeRules, dueFor }).lowered).toEqual(["fences-stall", "gaping-jaw"]);
     const greedy = () => 100;
     expect(rule.settle({ funds: 7, home: { levels: {} }, homeRules, dueFor: greedy })).toEqual({
       home: { levels: {} },
@@ -128,6 +144,7 @@ describe("standard ruleset", () => {
       "underdog",
       "advancement",
       "loot",
+      "missionReward",
     ]);
   });
 });

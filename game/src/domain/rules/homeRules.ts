@@ -17,6 +17,10 @@ export interface HomeRules {
   lower(home: HomeState, improvementId: string): HomeState;
   /** Built, but giving nothing and costing nothing because a prerequisite was lost. */
   isDormant(home: HomeState, improvementId: string): boolean;
+  /** Missions left before its newest level stands, or 0 when it is ready. */
+  missionsToBuild(home: HomeState, improvementId: string): number;
+  /** The home after one more mission: every building under way a mission nearer done. */
+  afterMission(home: HomeState): HomeState;
   improvementUpkeep(home: HomeState, improvementId: string): number;
   upkeep(home: HomeState): number;
   activeEffects(home: HomeState): readonly SourcedEffect[];

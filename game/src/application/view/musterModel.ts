@@ -3,19 +3,26 @@ import type { CampaignState } from "../../domain/model/campaign";
 import type { Fighter } from "../../domain/model/fighter";
 import type { DraftFighter, MusterDraft } from "../../domain/rules/effects";
 import type { CampaignContext } from "../campaignContext";
-import { warbandTypeOf } from "../campaignContext";
-import { previewMuster } from "../queries";
+import { wagesOf, warbandTypeOf } from "../campaignContext";
+import { chosenMission, previewMuster, upkeepBill } from "../queries";
 import type { Intent } from "./intent";
-import type { AbilityCardModel, ActionModel, MusterChoiceModel, MusterScreenModel, RosterTableRowModel } from "./viewModel";
-import { abilityName, describeRefusal, fighterName, improvementName, plural, statLabel } from "./words";
+import { missionCard, rewardWords } from "./missionModel";
+import type { AbilityCardModel, ActionModel, MissionCostModel, MusterChoiceModel, MusterScreenModel, RosterTableRowModel } from "./viewModel";
+import { abilityName, describeRefusal, fighterName, improvementName, money, plural, statLabel } from "./words";
+import { billTotal } from "../../domain/rules/ruleset";
+
+const NOTHING = "—";
 
 export function musterModel(state: CampaignState, context: CampaignContext, busy: boolean): MusterScreenModel {
   const { draft } = previewMuster(context, state);
   const max = context.ruleset.muster.maxFighters;
   const selected = state.musterSelection.length;
+  const mission = chosenMission(context, state);
   return {
     kind: "muster",
     heading: context.theme.skin.musterHeading,
+    mission: mission && missionCard(mission, state, context, { label: "Other missions", intent: { type: "goTo", phase: "camp" }, enabled: !busy, reason: null }),
+    costs: costsOf(state, context, mission?.reward.map((line) => rewardWords(line, context)).join(", ") ?? NOTHING),
     countLabel: `${selected} of ${max} places`,
     choices: state.warband.fighters.map((fighter) => choice(fighter, state, context)),
     applied: appliedFromHome(draft, state, context),
@@ -44,18 +51,34 @@ function fightAction(label: string, intent: Intent, state: CampaignState, contex
   };
 }
 
+/** What the mission will cost in upkeep and wages with those chosen, against what it pays on success. */
+function costsOf(state: CampaignState, context: CampaignContext, reward: string): MissionCostModel {
+  const bill = upkeepBill(context, state, state.musterSelection);
+  return {
+    lines: [
+      { label: `Wages · ${state.musterSelection.length} going`, amount: money(bill.wages, context) },
+      { label: "Buildings", amount: money(bill.buildings, context) },
+    ],
+    totalLabel: "Due after, win or lose",
+    total: money(billTotal(bill), context),
+    rewardLabel: "If you win",
+    reward,
+  };
+}
+
 function choice(fighter: Fighter, state: CampaignState, context: CampaignContext): MusterChoiceModel {
   const checked = state.musterSelection.includes(fighter.id);
   const eligible = context.ruleset.muster.isEligible(fighter);
   const room = state.musterSelection.length < context.ruleset.muster.maxFighters;
   const recruit = warbandTypeOf(context, state.warband.typeId).recruits.find((r) => r.id === fighter.recruitId);
+  const wage = wagesOf(context, state.warband.typeId)(fighter);
   return {
     fighterId: fighter.id,
     name: fighter.name,
-    detail: recruit?.name ?? fighter.recruitId,
+    detail: `${recruit?.name ?? fighter.recruitId} · wage ${wage.mission}`,
     checked,
     enabled: checked || (eligible && room),
-    note: fighter.condition.kind === "recovering" ? `Misses ${plural(fighter.condition.battlesToMiss, "battle", "battles")}` : null,
+    note: fighter.condition.kind === "recovering" ? `Misses ${plural(fighter.condition.battlesToMiss, "mission", "missions")}` : null,
     intent: { type: "toggleMuster", fighterId: fighter.id },
   };
 }

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { ADVANCE_THRESHOLDS, AdvancementStep } from "../../../src/rules/standard/postBattle/advancementStep";
+import { ADVANCE_THRESHOLDS, AdvancementStep, AutomaticChoice, StatBranches } from "../../../src/rules/standard/postBattle/advancementStep";
+import { MissionRewardStep } from "../../../src/rules/standard/postBattle/missionRewardStep";
+import type { StatAdvance } from "../../../src/domain/model/aftermath";
+import type { AdvanceChooser, AdvancementPath } from "../../../src/domain/rules/advancement";
 import { ExperienceStep, STANDARD_EXPERIENCE } from "../../../src/rules/standard/postBattle/experienceStep";
 import { InjuryStep } from "../../../src/rules/standard/postBattle/injuryStep";
 import { LootStep } from "../../../src/rules/standard/postBattle/lootStep";
@@ -7,7 +10,7 @@ import { RecoveryStep } from "../../../src/rules/standard/postBattle/recoverySte
 import { STANDARD_UNDERDOG, UnderdogStep } from "../../../src/rules/standard/postBattle/underdogStep";
 import { INJURY_TABLE } from "../../../src/rules/standard/injuries";
 import { ADVANCEABLE_STATS, STANDARD_STATS } from "../../../src/rules/standard/stats";
-import { ScriptedRandom, context, d100, fighterNamed, newCampaign, report, stepContext, updateFighter, withLevels } from "../support/fixtures";
+import { ScriptedRandom, context, d100, fighterNamed, firstMission, newCampaign, report, stepContext, updateFighter, withLevels } from "../support/fixtures";
 
 const ctx = context();
 const base = newCampaign(ctx);
@@ -21,12 +24,18 @@ describe("recovery step", () => {
     battlesToMiss: battles,
   });
 
-  it("brings a fighter who sat out one battle closer to fighting", () => {
-    const state = updateFighter(updateFighter(base, trui.id, { condition: recovering(1) }), matriarch.id, {
+  it("brings a fighter who sat out one mission a mission closer to fighting", () => {
+    const state = updateFighter(updateFighter(withLevels(base, {}), trui.id, { condition: recovering(1) }), matriarch.id, {
       condition: recovering(2),
     });
     const result = new RecoveryStep().apply(stepContext(ctx, state, report(state, { fighters: [] })));
     expect(result.warband.fighters.find((f) => f.id === trui.id)?.condition).toEqual({ kind: "ready" });
+    expect(result.warband.fighters.find((f) => f.id === matriarch.id)?.condition).toEqual(recovering(1));
+  });
+
+  it("mends the wounded a mission faster with a field hospital", () => {
+    const state = updateFighter(withLevels(base, { "bonesetters-tent": 1 }), matriarch.id, { condition: recovering(3) });
+    const result = new RecoveryStep().apply(stepContext(ctx, state, report(state, { fighters: [] })));
     expect(result.warband.fighters.find((f) => f.id === matriarch.id)?.condition).toEqual(recovering(1));
   });
 
@@ -54,13 +63,14 @@ describe("injury step", () => {
     expect(hurt?.lastingInjuries).toEqual(["lost-eye"]);
   });
 
-  it("makes a fighter miss battles", () => {
-    const result = injure(50);
-    expect(result.warband.fighters.find((f) => f.id === matriarch.id)?.condition).toEqual({
-      kind: "recovering",
-      injuryId: "cracked-skull",
-      battlesToMiss: 1,
-    });
+  it("makes a fighter miss missions, more for a worse wound", () => {
+    const missed = (roll: number) => {
+      const condition = injure(roll).warband.fighters.find((f) => f.id === matriarch.id)?.condition;
+      return condition?.kind === "recovering" ? condition.battlesToMiss : 0;
+    };
+    expect(missed(70)).toBe(1);
+    expect(missed(50)).toBe(2);
+    expect(missed(40)).toBe(3);
   });
 
   it("lets a lucky fighter walk it off, and rolls only for fighters taken out", () => {
@@ -132,34 +142,92 @@ describe("underdog step", () => {
 });
 
 describe("advancement step", () => {
-  const step = new AdvancementStep(ADVANCE_THRESHOLDS, ADVANCEABLE_STATS);
+  /** Offers the same two branches every time, and notes what each level-up offered. */
+  const twoBranches = (offered: (readonly StatAdvance[])[] = []): AdvancementPath => ({
+    options: () => {
+      const options = [{ statId: "move", amount: 1 }, { statId: "toughness", amount: 1 }];
+      offered.push(options);
+      return options;
+    },
+  });
+  const takeLast: AdvanceChooser = { choose: (_fighter, options) => options[options.length - 1]! };
+  const step = (path: AdvancementPath = twoBranches()) => new AdvancementStep(ADVANCE_THRESHOLDS, STANDARD_STATS, path, takeLast);
 
-  it("raises a stat for each threshold crossed", () => {
+  it("levels a fighter up for each threshold crossed, taking the branch the chooser picks", () => {
+    const offered: (readonly StatAdvance[])[] = [];
     const state = updateFighter(base, matriarch.id, { experience: 5 });
-    const result = step.apply(stepContext(ctx, state, report(state, { fighters: [matriarch.id] }), new ScriptedRandom([0, 0.5])));
+    const result = step(twoBranches(offered)).apply(stepContext(ctx, state, report(state, { fighters: [matriarch.id] })));
     const advanced = result.warband.fighters.find((f) => f.id === matriarch.id);
+    expect(offered).toHaveLength(2);
     expect(advanced?.advances).toBe(2);
-    expect(advanced?.stats["move"]).toBe((matriarch.stats["move"] ?? 0) + 1);
-    expect(advanced?.stats["toughness"]).toBe((matriarch.stats["toughness"] ?? 0) + 1);
+    expect(advanced?.stats["toughness"]).toBe((matriarch.stats["toughness"] ?? 0) + 2);
+    expect(advanced?.stats["move"]).toBe(matriarch.stats["move"]);
     expect(result.aftermath.fighters[0]?.advances).toEqual([
-      { statId: "move", amount: 1 },
+      { statId: "toughness", amount: 1 },
       { statId: "toughness", amount: 1 },
     ]);
   });
 
   it("does nothing for advances already taken", () => {
     const state = updateFighter(base, matriarch.id, { experience: 5, advances: 2 });
-    expect(step.apply(stepContext(ctx, state, report(state))).warband).toEqual(state.warband);
+    expect(step().apply(stepContext(ctx, state, report(state))).warband).toEqual(state.warband);
   });
 
-  it("chooses only stats with room to grow, and any stat once all are full", () => {
+  it("keeps a raised stat within its limit", () => {
+    const state = updateFighter(base, matriarch.id, { experience: 2, stats: { ...matriarch.stats, toughness: 10 } });
+    const result = step().apply(stepContext(ctx, state, report(state)));
+    expect(result.warband.fighters.find((f) => f.id === matriarch.id)?.stats["toughness"]).toBe(10);
+  });
+});
+
+describe("level-up branches", () => {
+  const branches = new StatBranches(ADVANCEABLE_STATS);
+
+  it("offers two different stats with room to grow", () => {
     const capped = { move: 8, toughness: 10, wounds: 19, size: 2 };
-    const state = updateFighter(base, matriarch.id, { experience: 2, stats: capped });
-    const result = step.apply(stepContext(ctx, state, report(state), new ScriptedRandom([0.99])));
-    expect(result.warband.fighters.find((f) => f.id === matriarch.id)?.stats["wounds"]).toBe(20);
-    const full = updateFighter(base, matriarch.id, { experience: 2, stats: { ...capped, wounds: 20 } });
-    const still = step.apply(stepContext(ctx, full, report(full), new ScriptedRandom([0])));
-    expect(still.warband.fighters.find((f) => f.id === matriarch.id)?.advances).toBe(1);
+    const fighter = { ...matriarch, stats: capped };
+    expect(branches.options(fighter, new ScriptedRandom([0.99]))).toEqual([{ statId: "wounds", amount: 1 }]);
+    const options = branches.options(matriarch, new ScriptedRandom([0, 0]));
+    expect(options).toHaveLength(2);
+    expect(new Set(options.map((option) => option.statId)).size).toBe(2);
+  });
+
+  it("offers any stats once every one is full", () => {
+    const full = { ...matriarch, stats: { move: 8, toughness: 10, wounds: 20, size: 2 } };
+    expect(branches.options(full, new ScriptedRandom([0, 0]))).toHaveLength(2);
+  });
+
+  it("takes one branch on its own for now", () => {
+    const options = [{ statId: "move", amount: 1 }, { statId: "toughness", amount: 1 }];
+    expect(new AutomaticChoice().choose(matriarch, options, new ScriptedRandom([0.99]))).toEqual({ statId: "toughness", amount: 1 });
+    expect(new AutomaticChoice().choose(matriarch, options, new ScriptedRandom([0]))).toEqual({ statId: "move", amount: 1 });
+  });
+});
+
+describe("mission reward step", () => {
+  const step = new MissionRewardStep();
+  const mission = firstMission(ctx, base);
+  const reward = (state = base, winner: "us" | "them" = "us", random = new ScriptedRandom([0.99])) => step.apply(stepContext(ctx, state, report(state, { winner }), random, mission));
+
+  it("pays a won mission's reward, rolled within its range, through home effects", () => {
+    const most = reward();
+    expect(most.funds).toBe(base.funds + 40);
+    expect(most.aftermath.loot).toEqual([{ lootId: "mammons-gold", amount: 40, funds: 40, reward: true }]);
+    expect(most.aftermath.fundsGained).toBe(40);
+    expect(reward(base, "us", new ScriptedRandom([0])).funds).toBe(base.funds + 25);
+    expect(reward(withLevels(base, { "fences-stall": 1 })).funds).toBe(base.funds + 48);
+  });
+
+  it("stashes things a mission pays", () => {
+    const chapel = ctx.missions.mission("burning-chapel")!;
+    const result = step.apply(stepContext(ctx, base, report(base), new ScriptedRandom([0]), chapel));
+    expect(result.warband.stash).toEqual([{ lootId: "gilded-lead-cloak", amount: 1 }]);
+    expect(result.aftermath.loot.map((line) => line.lootId)).toEqual(["mammons-gold", "gilded-lead-cloak"]);
+  });
+
+  it("pays nothing for a mission lost, drawn, or a battle with no mission", () => {
+    expect(reward(base, "them").funds).toBe(base.funds);
+    expect(step.apply(stepContext(ctx, base, report(base))).funds).toBe(base.funds);
   });
 });
 

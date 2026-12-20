@@ -40,7 +40,9 @@ describe("words", () => {
     [{ code: "prerequisite", improvementId: "cauldron-forge", level: 2 }, "Needs Cauldron Forge, level 2."],
     [{ code: "exclusive", groupId: "g", takenBy: "unknown-place" }, "Ruled out by unknown-place."],
     [{ code: "capacity", needed: 2, free: 1 }, "Needs 2 capacity; 1 free."],
-    [{ code: "rosterFull", capacity: 8 }, "No free places: the warband holds 8."],
+    [{ code: "underConstruction", improvementId: "gaping-jaw", missionsLeft: 2 }, "Still being built: ready after 2 missions."],
+    [{ code: "unknownMission", missionId: "moon" }, "That mission isn't on offer."],
+    [{ code: "noMission" }, "Choose a mission first."],
     [{ code: "notHireable", recruitId: "leader" }, "That kind of fighter can't be hired."],
     [{ code: "notRecovering", fighterId: matriarch.id }, "Mother Geertruy needs no healing."],
     [{ code: "notHealable", fighterId: "ghost" }, "That fighter can't be healed."],
@@ -64,7 +66,7 @@ describe("header", () => {
     const header = headerModel(camp, ctx);
     expect(header).toMatchObject({
       warbandName: "Mad Meg's mob",
-      summary: "6 fighters · 0 battles played",
+      summary: "6 fighters · 0 missions done",
       fundsLabel: "120 gold",
     });
     expect(header.fundsNote).toBe("Arrived with 120");
@@ -74,52 +76,62 @@ describe("header", () => {
       "Muster:upcoming",
       "Battle:upcoming",
     ]);
-    expect(header.steps.map((s) => s.intent)).toEqual([null, null, { type: "goTo", phase: "muster" }, null]);
+    expect(header.steps.map((s) => s.intent)).toEqual([null, null, null, null]);
+  });
+
+  it("offers the muster step once a mission is chosen", () => {
+    const chosen = { ...camp, missionId: "toll-gate" };
+    expect(headerModel(chosen, ctx).steps[2]?.intent).toEqual({ type: "goTo", phase: "muster" });
   });
 
   it("offers the way back from the muster and notes upkeep", () => {
     const header = headerModel(mustered(ctx, withLevels(camp, { "gaping-jaw": 1 })), ctx);
-    expect(header.fundsNote).toBe("Upkeep after battle: 2");
+    expect(header.fundsNote).toBe("Upkeep after the mission: 25");
     expect(header.steps[1]?.intent).toEqual({ type: "goTo", phase: "camp" });
   });
 
   it("notes the battle's gain in the aftermath", () => {
     const fought = run(mustered(ctx, camp), { type: "recordBattle", report: report(mustered(ctx, camp)) }, ctx);
-    expect(headerModel(fought, ctx).fundsNote).toBe("+0 from this battle");
-    expect(headerModel({ ...fought, lastAftermath: null }, ctx).fundsNote).toBe("+0 from this battle");
-    expect(headerModel({ ...camp, warband: { ...camp.warband, fighters: [matriarch], battlesPlayed: 1 } }, ctx).summary).toBe("1 fighter · 1 battle played");
+    expect(headerModel(fought, ctx).fundsNote).toBe(`+${fought.lastAftermath?.fundsGained ?? 0} from this mission`);
+    expect(headerModel({ ...fought, lastAftermath: null }, ctx).fundsNote).toBe("+0 from this mission");
+    expect(headerModel({ ...camp, warband: { ...camp.warband, fighters: [matriarch], battlesPlayed: 1 } }, ctx).summary).toBe("1 fighter · 1 mission done");
   });
 });
 
 describe("camp screen", () => {
   it("lists the roster, hires and improvements", () => {
     const model = campModel(camp, ctx);
-    expect(model.placesLabel).toBe("6 of 8 places");
+    expect(model.bandLabel).toBe("6 fighters");
     expect(model.roster[0]).toMatchObject({
       name: "Mother Geertruy",
       detail: "Matriarch",
+      wage: "Takes no wage",
       badge: { text: "0 XP", tone: "muted" },
       action: null,
     });
-    expect(model.hires.map((h) => h.label)).toEqual(["rioter", "looter", "hag", "ringer", "brute"].map((id) => `Hire a ${id} · ${costOf(id)} gold`));
+    expect(model.roster[1]?.wage).toMatch(/^Paid \d+ in camp, \d+ gold on a mission$/);
+    expect(model.hires.map((h) => h.action.label)).toEqual([
+      "Hire a rioter · 30 gold",
+      "Hire a looter · 35 gold",
+      "Hire a hag · 45 gold",
+      "Hire a ringer · 40 gold",
+      "Hire a brute · 60 gold",
+    ]);
     expect(model.legend.map((b) => b.text)).toEqual(["Roster change", "Ability", "Camp only"]);
+    expect(model.hires[0]?.wage).toBe("Paid 1 in camp, 4 gold on a mission");
     expect(model.capacityLabel).toBeNull();
-    expect(model.toMuster.enabled).toBe(true);
     expect(model.toGames.intent).toEqual({ type: "toGames" });
   });
 
   it("explains why an action is disabled", () => {
     const poor = campModel(withFunds(camp, 35), ctx);
-    expect(poor.hires.find((h) => h.label.includes("brute"))).toMatchObject({
+    expect(poor.hires.find((h) => h.action.label.includes("brute"))?.action).toMatchObject({
       enabled: false,
       reason: `Not enough gold: it costs ${costOf("brute")} and you have 35.`,
     });
     expect(card(poor, "gaping-jaw").action).toMatchObject({ label: "Build · 40 gold", enabled: false });
-    const full = run(run(withFunds(camp, 500), { type: "hire", recruitId: "rioter" }, ctx), { type: "hire", recruitId: "rioter" }, ctx);
-    expect(campModel(full, ctx).hires[0]).toMatchObject({
-      enabled: false,
-      reason: "No free places: the warband holds 8.",
-    });
+    const big = run(run(run(withFunds(camp, 500), { type: "hire", recruitId: "rioter" }, ctx), { type: "hire", recruitId: "rioter" }, ctx), { type: "hire", recruitId: "rioter" }, ctx);
+    expect(campModel(big, ctx).hires[0]?.action.enabled).toBe(true);
   });
 
   it("marks hires and recovering fighters, and offers healing", () => {
@@ -132,7 +144,7 @@ describe("camp screen", () => {
     const row = campModel(hurt, ctx).roster[0];
     expect(row).toMatchObject({
       detail: "Matriarch · lost an eye · cracked skull",
-      badge: { text: "Misses 2 battles", tone: "ember" },
+      badge: { text: "Misses 2 missions", tone: "ember" },
     });
     expect(row?.action).toMatchObject({
       label: "Heal · 24 gold",
@@ -150,12 +162,14 @@ describe("camp screen", () => {
       status: "built",
       levelLabel: "Level 1 of 3",
       next: "Level 2: Rioters cost 5 gold less to hire.",
-      upkeepLabel: "Upkeep 2",
+      origin: "Mad Meg's mob's own",
+      upkeepLabel: "Upkeep 2 a mission",
       action: { label: "Raise · 50 gold", enabled: true },
       tags: [{ text: "Roster change", tone: "green" }],
     });
-    expect(card(model, "bell-of-alarms")).toMatchObject({ status: "complete", next: null, action: null });
+    expect(card(model, "bell-of-alarms")).toMatchObject({ status: "complete", origin: "Shared", next: null, action: null });
     expect(card(model, "bell-of-alarms").tags.map((t) => t.text)).toEqual([
+      "Camp only",
       "Ability · Tocsin",
       "Ability · Hidden in the crowd",
     ]);
@@ -163,18 +177,30 @@ describe("camp screen", () => {
       status: "dormant",
       levelLabel: "Level 1 of 2 · dormant",
       next: "Needs Cauldron Forge, level 2.",
-      upkeepLabel: "Upkeep 0",
+      upkeepLabel: "Upkeep 0 a mission",
       action: { enabled: false, reason: "Needs Cauldron Forge, level 2." },
     });
     expect(card(campModel(camp, ctx), "reliquary")).toMatchObject({
       status: "locked",
       levelLabel: "Not built",
-      upkeepLabel: "Upkeep 6",
+      upkeepLabel: "Upkeep 6 a mission",
     });
     expect(card(campModel(camp, ctx), "fences-stall")).toMatchObject({
       status: "unbuilt",
       next: null,
       tags: [{ text: "Camp only" }],
+    });
+    expect(model.improvements.map((c) => c.improvementId)).not.toContain("drill-yard");
+  });
+
+  it("shows a building still being raised and when it will be ready", () => {
+    const building = { ...camp, home: { levels: { "gaping-jaw": 1 }, building: { "gaping-jaw": 2 } } };
+    expect(card(campModel(building, ctx), "gaping-jaw")).toMatchObject({
+      status: "building",
+      levelLabel: "Level 1 of 3 · ready after 2 missions",
+      next: "Still being built: ready after 2 missions.",
+      upkeepLabel: "Upkeep 0 a mission",
+      action: { enabled: false, reason: "Still being built: ready after 2 missions." },
     });
   });
 
@@ -199,7 +225,7 @@ describe("camp screen", () => {
       "Heal Mother Geertruy −16",
     ]);
     expect(ledger.total).toBe(String(state.funds));
-    expect(ledger.note).toBe("Next upkeep: 2 gold, after your next battle.");
+    expect(ledger.note).toMatch(/^Each mission costs 5 gold for the buildings, and \d+–\d+ in wages by who goes\.$/);
   });
 
   it("shows gold added in debug mode as income, and spending as spending", () => {
@@ -220,28 +246,29 @@ describe("camp screen", () => {
       (state, f) => updateFighter(state, f.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }),
       camp,
     );
-    expect(campModel(sick, ctx).toMuster).toMatchObject({ enabled: false, reason: "Nobody is fit to fight." });
+    expect(campModel(sick, ctx).missions[0]?.action).toMatchObject({ enabled: false, reason: "Nobody is fit to fight." });
   });
 
   it("shows a capacity budget when the home has one", () => {
     const tents = context({ ...LOOTING_HELL, home: { ...HELLMOUTH_CAMP, capacity: { name: "tents", budget: 4 } } });
     expect(campModel(newCampaign(tents), tents).capacityLabel).toBe("0 of 4 tents");
-    const homeRules = Object.assign(Object.create(Object.getPrototypeOf(ctx.homeRules) as object), ctx.homeRules, {
+    const own = ctx.homeRulesFor(camp.warband.typeId);
+    const homeRules = Object.assign(Object.create(Object.getPrototypeOf(own) as object), own, {
       capacity: () => ({ used: 1, budget: 4 }),
-    }) as typeof ctx.homeRules;
-    expect(campModel(camp, { ...ctx, homeRules }).capacityLabel).toBe("1 of 4");
+    }) as typeof own;
+    expect(campModel(camp, { ...ctx, homeRulesFor: () => homeRules }).capacityLabel).toBe("1 of 4");
   });
 });
 
 describe("muster screen", () => {
   it("shows choices, the sealed roster and its abilities", () => {
-    const state = mustered(ctx, withLevels(camp, { "cauldron-forge": 3, "bell-of-alarms": 1 }));
+    const state = mustered(ctx, withLevels(camp, { "cauldron-forge": 3, "bell-of-alarms": 2 }));
     const model = musterModel(state, ctx, false);
     expect(model.countLabel).toBe("6 of 7 places");
     expect(model.statHeaders).toEqual(["Move", "Toughness", "Wounds", "Size"]);
     expect(model.choices[0]).toMatchObject({
       name: "Mother Geertruy",
-      detail: "Matriarch",
+      detail: "Matriarch · wage 0",
       checked: true,
       enabled: true,
       note: null,
@@ -251,6 +278,7 @@ describe("muster screen", () => {
       "Cauldron Forge: cleaver for Old Trui",
       "Cauldron Forge: +1 Toughness for Fat Mayken",
       "Bell of Alarms: Tocsin",
+      "Bell of Alarms: Hidden in the crowd",
     ]);
     const mayken = model.rows.find((r) => r.name === "Fat Mayken");
     expect(mayken?.values.map((v) => `${v.text}${v.boosted ? "*" : ""}`)).toEqual(["4", "5*", "16", "3"]);
@@ -270,8 +298,22 @@ describe("muster screen", () => {
       ["Mob rush", "Old Trui and 4 others"],
       ["Grab and run", "Kaat the Sack and 2 others"],
       ["Tocsin", "Bell of Alarms"],
+      ["Hidden in the crowd", "Bell of Alarms"],
     ]);
     expect(model.fight).toMatchObject({ enabled: true, reason: null });
+  });
+
+  it("shows the chosen mission and what it costs against what it pays", () => {
+    const state = mustered(ctx, camp);
+    const model = musterModel(state, ctx, false);
+    expect(model.mission).toMatchObject({ missionId: state.missionId, chosen: true, action: { intent: { type: "goTo", phase: "camp" } } });
+    expect(model.costs.lines.map((line) => line.amount)).toEqual(["23 gold", "3 gold"]);
+    expect(model.costs.total).toBe("26 gold");
+    expect(model.costs.reward).toBe("25–40 gold");
+    const fewer = musterModel(run(state, { type: "toggleMuster", fighterId: fighterNamed(state, "Fat Mayken").id }, ctx), ctx, false);
+    expect(fewer.costs.total).not.toBe(model.costs.total);
+    const noMissions = context({ ...LOOTING_HELL, missions: [] });
+    expect(musterModel(state, noMissions, false)).toMatchObject({ mission: null, costs: { reward: "—" } });
   });
 
   it("labels gear abilities and unknown items", () => {
@@ -281,7 +323,7 @@ describe("muster screen", () => {
     const model = musterModel(state, ctx, false);
     expect(model.abilities.map((a) => a.source)).toContain("Handbell · Grietje");
     expect(model.rows[0]?.gear).toEqual([{ name: "mystery", fromHome: null }]);
-    expect(model.choices[0]?.detail).toBe("ghost");
+    expect(model.choices[0]?.detail).toBe("ghost · wage 4");
   });
 
   it("shows unknown abilities and stats by id", () => {
@@ -297,12 +339,51 @@ describe("muster screen", () => {
       fight: { enabled: false, reason: "The battle is under way." },
       back: { enabled: false },
     });
-    expect(musterModel(state, ctx, false).choices[0]).toMatchObject({ enabled: false, note: "Misses 1 battle" });
+    expect(musterModel(state, ctx, false).choices[0]).toMatchObject({ enabled: false, note: "Misses 1 mission" });
     const empty = { ...state, musterSelection: [] };
     expect(musterModel(empty, ctx, false).fight).toMatchObject({
       enabled: false,
       reason: "Choose at least one fighter.",
     });
+  });
+});
+
+describe("mission board", () => {
+  const offered = (state: typeof camp) => campModel(state, ctx).missions;
+
+  it("offers the band's missions with rough word of their guards", () => {
+    const missions = offered(camp);
+    expect(missions.map((m) => m.missionId)).toEqual(["toll-gate", "burning-chapel", "counting-house", "relic-procession"]);
+    expect(missions[0]).toMatchObject({
+      reward: ["25–40 gold"],
+      guards: "Toll-imps, a handful",
+      guardGroups: null,
+      intel: { text: "Rough word", tone: "muted" },
+      chosen: false,
+      action: { label: "Choose who goes", intent: { type: "chooseMission", missionId: "toll-gate" }, enabled: true },
+    });
+    expect(missions[1]?.reward).toEqual(["50–80 gold", "Gilded lead cloak"]);
+    expect(missions[2]?.reward).toContain("Page from a devil's ledger ×1–2");
+    expect(missions.map((m) => m.guards.split(", ").at(-1))).toEqual(["a handful", "a band", "a large band", "a band"]);
+  });
+
+  it("counts the guards once a watchtower scouts them", () => {
+    const [toll] = offered(withLevels(camp, { "bell-of-alarms": 1 }));
+    expect(toll).toMatchObject({
+      guards: "Toll-imps: 3",
+      guardGroups: [{ name: "Imp", count: 3 }],
+      intel: { text: "Scouted", tone: "green" },
+    });
+  });
+
+  it("names a mission's reward of one thing or one exact sum plainly", () => {
+    const exact = { ...LOOTING_HELL.missions[0]!, reward: [{ lootId: "mammons-gold", min: 30, max: 30 }, { lootId: "gilded-lead-cloak", min: 1, max: 1 }] };
+    const single = context({ ...LOOTING_HELL, missions: [exact] });
+    expect(campModel(newCampaign(single), single).missions[0]?.reward).toEqual(["30 gold", "Gilded lead cloak"]);
+  });
+
+  it("marks the chosen mission", () => {
+    expect(offered({ ...camp, missionId: "burning-chapel" }).map((m) => m.chosen)).toEqual([false, true, false, false]);
   });
 });
 
@@ -377,7 +458,7 @@ describe("aftermath screen", () => {
     expect(model.abilities).toEqual([{ name: "Riot", when: "round 2" }]);
     expect(model.fighters.map((f) => `${f.result}|${f.tone}`)).toEqual([
       "Dead|ember",
-      "Misses next fight|ember",
+      "Misses 3 missions|ember",
       "−1 Toughness, for good|ember",
       "Advance: +1 Move|gold",
       "—|muted",
@@ -389,7 +470,12 @@ describe("aftermath screen", () => {
       { name: "Gilded lead cloak", detail: "To the stash, ×1", amount: "—" },
     ]);
     expect(model.underdog?.amount).toBe("+15 gold");
-    expect(model.upkeepNote).toBe("Upkeep for this battle, 2 gold, is charged at camp.");
+    expect(aftermathModel({ ...state, lastAftermath: { ...record, missionId: "toll-gate", loot: [{ ...record.loot[0]!, reward: true }] } }, ctx)).toMatchObject({
+      mission: "Rob the toll-gate",
+      loot: [{ detail: "Mission reward · Into the coffer" }],
+    });
+    expect(model.upkeepNote).toMatch(/^Upkeep for this mission, \d+ gold \(wages \d+, buildings 2\), is paid at camp\.$/);
+    expect(model.mission).toBeNull();
     expect(model.continue).toMatchObject({ label: "Back to camp", intent: { type: "enterCamp" } });
   });
 

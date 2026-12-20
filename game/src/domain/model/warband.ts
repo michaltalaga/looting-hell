@@ -1,8 +1,15 @@
 import type { AbilityGrant } from "./abilities";
 import type { Fighter } from "./fighter";
+import type { StartingImprovement } from "./home";
 import type { FighterLook } from "./look";
 import type { StashedItem } from "./loot";
 import type { Stats } from "./stats";
+
+/** What a fighter is paid for each mission: a little for staying in camp, more for going. */
+export interface Wage {
+  readonly camp: number;
+  readonly mission: number;
+}
 
 /** A kind of fighter a warband type can field: its starting numbers, gear and price. */
 export interface RecruitType {
@@ -16,6 +23,8 @@ export interface RecruitType {
   readonly hireable: boolean;
   /** How it looks on the battlefield. */
   readonly look?: FighterLook;
+  /** Its pay; without one, the theme's usual wage. */
+  readonly wage?: Wage;
 }
 
 export interface StartingFighter {
@@ -28,10 +37,12 @@ export interface WarbandType {
   readonly id: string;
   readonly name: string;
   readonly tagline: string;
-  /** How many fighters the warband may keep before home improvements add places. */
-  readonly baseCapacity: number;
   readonly recruits: readonly RecruitType[];
   readonly startingRoster: readonly StartingFighter[];
+  /** What it starts with in its coffer; without it, the theme's starting funds. */
+  readonly startingFunds?: number;
+  /** The buildings its camp starts with. */
+  readonly startingBuildings?: readonly StartingImprovement[];
   readonly abilities: readonly AbilityGrant[];
   /** Names given to new hires, in order. */
   readonly namePool: readonly string[];

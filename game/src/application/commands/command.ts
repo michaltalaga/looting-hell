@@ -9,6 +9,7 @@ export type Command =
   | { readonly type: "heal"; readonly fighterId: string }
   | { readonly type: "raise"; readonly improvementId: string }
   | { readonly type: "goTo"; readonly phase: Extract<Phase, "camp" | "muster"> }
+  | { readonly type: "chooseMission"; readonly missionId: string }
   | { readonly type: "toggleMuster"; readonly fighterId: string }
   | { readonly type: "recordBattle"; readonly report: BattleReport }
   | { readonly type: "enterCamp" }

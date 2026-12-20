@@ -54,7 +54,10 @@ export interface EffectHandler {
   readonly category: EffectCategory;
   recruitCost?(params: Params, cost: number, recruit: RecruitType): number;
   healCost?(params: Params, cost: number): number;
-  capacity?(params: Params, capacity: number): number;
+  /** How many missions a recovering fighter mends by for each mission. */
+  recovery?(params: Params, missions: number): number;
+  /** How much is known of a mission's guards: 0 is a rough word, more is a scout's count. */
+  intel?(params: Params, level: number): number;
   lootValue?(params: Params, amount: number, loot: LootDefinition): number;
   muster?(params: Params, draft: MusterDraft, context: MusterContext & EffectContext): MusterDraft;
 }
@@ -63,7 +66,8 @@ export interface EffectHandler {
 export interface EffectHooks {
   recruitCost(cost: number, recruit: RecruitType): number;
   healCost(cost: number): number;
-  capacity(base: number): number;
+  recovery(missions: number): number;
+  intel(level: number): number;
   lootValue(amount: number, loot: LootDefinition): number;
   muster(draft: MusterDraft, context: MusterContext): MusterDraft;
 }

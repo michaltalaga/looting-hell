@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { HomeDefinition } from "../../../src/domain/model/home";
+import { homeForWarband } from "../../../src/domain/model/home";
 import { DataDrivenHomeRules } from "../../../src/rules/home/dataDrivenHomeRules";
 import { HELLMOUTH_CAMP } from "../../../src/themes/lootingHell/home";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
@@ -82,12 +83,12 @@ describe("data-driven home rules", () => {
 
   it("adds up upkeep and lists the effects of current levels only", () => {
     const home = { levels: { "gaping-jaw": 3, "bell-of-alarms": 1 } };
-    expect(camp.upkeep(home)).toBe(6 + 6);
+    expect(camp.upkeep(home)).toBe(6 + 4);
     expect(camp.improvementUpkeep(home, "cauldron-forge")).toBe(0);
     expect(camp.activeEffects(home)).toEqual([
+      { effect: { kind: "missionIntel", params: { level: 1 } }, improvementId: "bell-of-alarms" },
       { effect: { kind: "recruitDiscount", params: { recruitId: "rioter", amount: 5 } }, improvementId: "gaping-jaw" },
-      { effect: { kind: "fighterCapacity", params: { amount: 1 } }, improvementId: "gaping-jaw" },
-      { effect: { kind: "grantAbility", params: { abilityId: "tocsin" } }, improvementId: "bell-of-alarms" },
+      { effect: { kind: "recruitDiscount", params: { recruitId: "looter", amount: 5 } }, improvementId: "gaping-jaw" },
     ]);
   });
 
@@ -99,5 +100,51 @@ describe("data-driven home rules", () => {
     expect(camp.isDormant(home, "moat")).toBe(false);
     expect(camp.improvementUpkeep(home, "reliquary")).toBe(0);
     expect(camp.activeEffects(home).map((e) => e.improvementId)).toEqual(["cauldron-forge"]);
+  });
+
+  it("builds a level that takes missions: the level below works, nothing more is raised, and each mission brings it nearer", () => {
+    const slow = new DataDrivenHomeRules({
+      improvements: [
+        {
+          id: "tower",
+          name: "Tower",
+          kindName: "Watchtower",
+          levels: [
+            { cost: 1, upkeep: 1, effects: [{ kind: "missionIntel", params: { level: 1 } }], summary: "" },
+            { cost: 1, upkeep: 5, buildMissions: 2, effects: [{ kind: "missionIntel", params: { level: 2 } }], summary: "" },
+          ],
+        },
+        { id: "keep", name: "Keep", kindName: "Keep", prerequisites: [{ improvementId: "tower", level: 2 }], levels: [{ cost: 1, upkeep: 0, effects: [], summary: "" }] },
+      ],
+    });
+    const raised = slow.raise(slow.raise(empty, "tower"), "tower");
+    expect(slow.level(raised, "tower")).toBe(2);
+    expect(slow.missionsToBuild(raised, "tower")).toBe(2);
+    expect(slow.upkeep(raised)).toBe(1);
+    expect(slow.activeEffects(raised).map((sourced) => sourced.effect.params)).toEqual([{ level: 1 }]);
+    expect(slow.check(raised, "keep").refusals).toEqual([{ code: "prerequisite", improvementId: "tower", level: 2 }]);
+    const once = slow.afterMission(raised);
+    expect(slow.missionsToBuild(once, "tower")).toBe(1);
+    const done = slow.afterMission(once);
+    expect(done).toEqual({ levels: { tower: 2 } });
+    expect(slow.upkeep(done)).toBe(5);
+    expect(slow.check(done, "keep").refusals).toEqual([]);
+    expect(slow.afterMission(done)).toEqual(done);
+    expect(slow.lower(raised, "tower")).toEqual({ levels: { tower: 1 } });
+  });
+
+  it("refuses to raise a level still being built", () => {
+    const building = { levels: { "gaping-jaw": 1 }, building: { "gaping-jaw": 3 } };
+    expect(camp.check(building, "gaping-jaw").refusals).toEqual([{ code: "underConstruction", improvementId: "gaping-jaw", missionsLeft: 3 }]);
+  });
+});
+
+describe("each warband's home", () => {
+  it("holds the shared buildings and the warband's own, and none of another's", () => {
+    const ids = (warbandTypeId: string) => homeForWarband(HELLMOUTH_CAMP, warbandTypeId).improvements.map((improvement) => improvement.id);
+    expect(ids("mad-megs-mob")).toEqual(expect.arrayContaining(["bonesetters-tent", "bell-of-alarms", "gaping-jaw", "reliquary"]));
+    expect(ids("mad-megs-mob")).not.toContain("sutlers-wagon");
+    expect(ids("landsknechts")).toEqual(expect.arrayContaining(["bonesetters-tent", "bell-of-alarms", "sutlers-wagon", "drill-yard"]));
+    expect(ids("landsknechts")).not.toContain("gaping-jaw");
   });
 });

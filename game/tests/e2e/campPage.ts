@@ -36,3 +36,19 @@ export async function coffer(page: Page) {
   await expect(page.getByTestId("ledger")).toBeVisible();
   return page.getByTestId("ledger");
 }
+
+/** Opens the board of missions, unless it is open already. */
+export async function missions(page: Page) {
+  const board = page.getByRole("article", { name: "Missions" });
+  if (!(await board.isVisible())) await page.getByRole("button", { name: "Missions", exact: true }).click();
+  await expect(board).toBeVisible();
+  return board;
+}
+
+/** Picks a mission on the board, the first unless named, and goes to its muster. */
+export async function chooseMission(page: Page, name?: string) {
+  const board = await missions(page);
+  const mission = name ? board.locator("[data-mission]").filter({ hasText: name }) : board.locator("[data-mission]").first();
+  await mission.getByRole("button", { name: "Choose who goes" }).click();
+  await expect(page.getByTestId("muster-screen")).toBeVisible();
+}

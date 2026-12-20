@@ -15,10 +15,10 @@ const plan = HORSESHOE_PLANNER.plan(IDS);
 const fighter = (id: string, recovering = false) => ({ id, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), recovering });
 const MODEL: CampSceneModel = {
   buildings: [
-    { id: "gaping-jaw", name: "Gaping Jaw", status: "built", level: 2 },
-    { id: "reliquary", name: "Reliquary", status: "unbuilt", level: 0 },
-    { id: "bell-tower", name: "Bell tower", status: "built", level: 1 },
-    { id: "nowhere", name: "Not on the plan", status: "built", level: 1 },
+    { id: "gaping-jaw", name: "Gaping Jaw", kindName: "Gate", status: "built", level: 2, maxLevel: 3, levelLabel: "Level 2 of 3" },
+    { id: "reliquary", name: "Reliquary", kindName: "Shrine", status: "unbuilt", level: 0, maxLevel: 2, levelLabel: "Not built" },
+    { id: "bell-tower", name: "Bell tower", kindName: "Tower", status: "built", level: 1, maxLevel: 2, levelLabel: "Level 1 of 2" },
+    { id: "nowhere", name: "Not on the plan", kindName: "Hut", status: "built", level: 1, maxLevel: 1, levelLabel: "Level 1 of 1" },
   ],
   band: [fighter("a"), fighter("b", true)],
   freePlaces: 2,

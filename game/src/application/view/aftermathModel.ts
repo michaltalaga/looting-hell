@@ -1,8 +1,9 @@
 import type { AftermathRecord, BattleOutcome, FighterAftermath } from "../../domain/model/aftermath";
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
+import { upkeepBill } from "../queries";
 import type { AftermathFighterRowModel, AftermathScreenModel } from "./viewModel";
-import { abilityName, injuryName, lootName, money, plural, signed, statLabel } from "./words";
+import { abilityName, injuryName, lootName, missionName, money, plural, signed, statLabel } from "./words";
 
 const TITLES: Readonly<Record<BattleOutcome, string>> = { won: "Victory", lost: "Driven off", draw: "Stalemate" };
 const VERBS: Readonly<Record<BattleOutcome, string>> = { won: "Beat", lost: "Lost to", draw: "Drew with" };
@@ -13,14 +14,11 @@ export function aftermathModel(state: CampaignState, context: CampaignContext): 
   const record = state.lastAftermath;
   if (!record) throw new Error("The aftermath screen needs a recorded battle");
   const takenOut = record.fighters.filter((fighter) => fighter.takenOutBy !== null).length;
-  const upkeep = context.ruleset.upkeep.amountDue({
-    home: state.home,
-    homeRules: context.homeRules,
-    battlesSinceUpkeep: state.battlesSinceUpkeep,
-  });
+  const bill = upkeepBill(context, state, record.fighters.map((fighter) => fighter.fighterId), state.battlesSinceUpkeep);
   return {
     kind: "aftermath",
     title: TITLES[record.outcome],
+    mission: record.missionId ? missionName(context, record.missionId) : null,
     outcome: record.outcome,
     summary: `${VERBS[record.outcome]} ${record.opponentName} after ${plural(record.rounds, "round", "rounds")}.`,
     facts: [
@@ -36,12 +34,12 @@ export function aftermathModel(state: CampaignState, context: CampaignContext): 
     fighters: record.fighters.map((fighter) => fighterRow(fighter, context)),
     loot: record.loot.map((line) => ({
       name: lootName(context, line.lootId),
-      detail: line.funds > 0 ? "Into the coffer" : `To the stash, ×${line.amount}`,
+      detail: `${line.reward ? "Mission reward · " : ""}${line.funds > 0 ? "Into the coffer" : `To the stash, ×${line.amount}`}`,
       amount: line.funds > 0 ? signed(line.funds) : NOTHING,
     })),
-    totalLabel: "Gained from this battle",
+    totalLabel: "Gained on this mission",
     total: money(record.fundsGained, context),
-    upkeepNote: `Upkeep for this battle, ${money(upkeep, context)}, is charged at ${context.theme.skin.homeShortName.toLowerCase()}.`,
+    upkeepNote: `Upkeep for this mission, ${money(bill.buildings + bill.wages, context)} (wages ${bill.wages}, buildings ${bill.buildings}), is paid at ${context.theme.skin.homeShortName.toLowerCase()}.`,
     continue: {
       label: `Back to ${context.theme.skin.phaseNames.camp.toLowerCase()}`,
       intent: { type: "enterCamp" },
@@ -74,7 +72,7 @@ function fighterRow(fighter: FighterAftermath, context: CampaignContext): Afterm
 function resultOf(fighter: FighterAftermath, context: CampaignContext): Pick<AftermathFighterRowModel, "result" | "tone"> {
   if (fighter.died) return { result: "Dead", tone: "ember" };
   const outcome = context.ruleset.injuries.find((injury) => injury.id === fighter.injuryId)?.outcome;
-  if (outcome?.kind === "missBattles") return { result: "Misses next fight", tone: "ember" };
+  if (outcome?.kind === "missBattles") return { result: `Misses ${plural(outcome.battles, "mission", "missions")}`, tone: "ember" };
   if (outcome?.kind === "lasting") {
     return { result: `${signed(outcome.amount)} ${statLabel(context, outcome.statId)}, for good`, tone: "ember" };
   }

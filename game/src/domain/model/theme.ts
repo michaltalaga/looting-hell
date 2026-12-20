@@ -4,7 +4,8 @@ import type { EquipmentDefinition } from "./equipment";
 import type { HomeDefinition } from "./home";
 import type { PartDefinition } from "./look";
 import type { LootDefinition } from "./loot";
-import type { WarbandType } from "./warband";
+import type { MissionDefinition } from "./mission";
+import type { Wage, WarbandType } from "./warband";
 
 /** A theme's words for things. Shared code never hard-codes these. */
 export interface ThemeSkin {
@@ -26,8 +27,14 @@ export interface Theme {
   readonly id: string;
   readonly name: string;
   readonly skin: ThemeSkin;
+  /** What a warband starts with in its coffer, unless its type says otherwise. */
   readonly startingFunds: number;
+  /** What a fighter is paid when their type names no wage of its own. */
+  readonly wage: Wage;
+  /** Every building of the theme: shared ones, and those only some warband types may build. */
   readonly home: HomeDefinition;
+  /** The jobs on offer between fights. */
+  readonly missions: readonly MissionDefinition[];
   readonly warbandTypes: readonly WarbandType[];
   readonly equipment: readonly EquipmentDefinition[];
   readonly abilities: readonly AbilityDefinition[];

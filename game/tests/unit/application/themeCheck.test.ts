@@ -6,6 +6,7 @@ import { STANDARD_EFFECT_HANDLERS } from "../../../src/rules/effects/handlers";
 import { standardRuleset } from "../../../src/rules/standard/standardRuleset";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { withEconomy } from "../../../src/themes/lootingHell/economy";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 
 const ruleset = standardRuleset();
@@ -27,8 +28,10 @@ describe("theme check", () => {
           abilities: [{ id: "flight" }],
           recruits: [{ ...rioter!, stats: { move: 4, luck: 2 }, equipment: ["bazooka"], abilities: [{ id: "laser" }] }],
           startingRoster: [{ recruitId: "ghost", name: "G" }],
+          startingBuildings: [],
         },
       ],
+      missions: [],
       equipment: [{ id: "frying-pan", name: "Pan", abilities: [{ id: "sizzle" }] }],
       home: {
         exclusiveGroups: [],
@@ -77,6 +80,51 @@ describe("theme check", () => {
     ]);
   });
 
+  it("lists broken missions, starting buildings and buildings a band can't reach", () => {
+    const [toll] = LOOTING_HELL.missions;
+    const [guard] = toll!.guards.groups;
+    const shared = { cost: 1, upkeep: 0, summary: "", effects: [] };
+    const broken: Theme = {
+      ...LOOTING_HELL,
+      warbandTypes: [{
+        ...MAD_MEGS_MOB,
+        startingBuildings: [{ id: "tower", level: 1 }, { id: "shrine", level: 3 }, { id: "nowhere", level: 1 }],
+      }],
+      home: {
+        exclusiveGroups: [],
+        improvements: [
+          { id: "tower", name: "Tower", kindName: "Hut", warbands: ["landsknechts"], levels: [shared] },
+          { id: "shrine", name: "Shrine", kindName: "Hut", prerequisites: [{ improvementId: "tower", level: 1 }], levels: [shared] },
+          { id: "hall", name: "Hall", kindName: "Hut", warbands: ["ghosts"], levels: [shared] },
+        ],
+      },
+      missions: [
+        { ...toll!, id: "empty", guards: { name: "Nobody", groups: [] }, reward: [] },
+        {
+          ...toll!,
+          id: "odd",
+          warbands: ["ghosts"],
+          guards: { name: "Odd", groups: [{ ...guard!, stats: { ...guard!.stats, luck: 1 } }] },
+          reward: [{ lootId: "moonbeam", min: 1, max: 2 }, { lootId: "mammons-gold", min: 5, max: 2 }],
+        },
+      ],
+    };
+    expect(check(broken)).toEqual([
+      'warband mad-megs-mob: starting building "tower" isn\'t one it may build',
+      'warband mad-megs-mob: starting building "shrine" has no level 3',
+      'warband mad-megs-mob: starting building "nowhere" is unknown',
+      'improvement tower: unknown warband "landsknechts"',
+      'improvement hall: unknown warband "ghosts"',
+      'improvement shrine: needs "tower", which mad-megs-mob may not build',
+      "mission empty: has no guards",
+      "mission empty: pays nothing",
+      'mission odd: unknown warband "ghosts"',
+      'mission odd guard "Imp": unknown stat "luck"',
+      'mission odd: unknown loot "moonbeam"',
+      'mission odd: pays "mammons-gold" from 5 up to less, 2',
+    ]);
+  });
+
   it("copes with a theme without exclusive groups", () => {
     const { exclusiveGroups: _dropped, ...home } = DIVINE.home;
     expect(check({ ...DIVINE, home })).toContain('improvement patron-of-war: unknown exclusive group "patron"');
@@ -104,5 +152,30 @@ describe("theme check of weapons and ability costs", () => {
     expect(check(withAbility({ kind: "cooldown", turns: 2 }))).toEqual([]);
     expect(check(withAbility({ kind: "mana", amount: 2 }))).toHaveLength(1);
     expect(check(withAbility({ kind: "cooldown", turns: 0 }))).toHaveLength(1);
+  });
+});
+
+describe("warband economy", () => {
+  const wage = { camp: 1, mission: 3 };
+  const unpaid = { ...MAD_MEGS_MOB, recruits: MAD_MEGS_MOB.recruits.map(({ wage: _wage, ...recruit }) => recruit) };
+
+  it("gives a band its starting gold, buildings and wages", () => {
+    const merged = withEconomy(unpaid, { [MAD_MEGS_MOB.id]: { startingFunds: 7, startingBuildings: [{ id: "gaping-jaw", level: 1 }], wages: { rioter: wage } } });
+    expect(merged.startingFunds).toBe(7);
+    expect(merged.startingBuildings).toEqual([{ id: "gaping-jaw", level: 1 }]);
+    expect(merged.recruits.find((r) => r.id === "rioter")?.wage).toEqual(wage);
+    expect(merged.recruits.find((r) => r.id === "looter")?.wage).toBeUndefined();
+  });
+
+  it("keeps what a band's economy leaves out, and a band with none as it is", () => {
+    const { startingFunds: _funds, startingBuildings: _buildings, ...bare } = MAD_MEGS_MOB;
+    const merged = withEconomy(bare, { [MAD_MEGS_MOB.id]: {} });
+    expect(merged.startingFunds).toBeUndefined();
+    expect(merged.startingBuildings).toBeUndefined();
+    expect(withEconomy(bare, {})).toBe(bare);
+  });
+
+  it("refuses wages for a fighter type the band doesn't have", () => {
+    expect(() => withEconomy(MAD_MEGS_MOB, { [MAD_MEGS_MOB.id]: { wages: { ghost: wage } } })).toThrow();
   });
 });

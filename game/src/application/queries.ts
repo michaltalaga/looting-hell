@@ -1,30 +1,56 @@
-import type { BattleReadyRoster } from "../domain/contracts/battleReadyRoster";
+import type { BattleOpposition, BattleReadyRoster, RosterFighter } from "../domain/contracts/battleReadyRoster";
 import type { CampaignState } from "../domain/model/campaign";
 import type { Fighter } from "../domain/model/fighter";
-import type { HomeState } from "../domain/model/home";
+import { READY } from "../domain/model/fighter";
+import type { MissionDefinition } from "../domain/model/mission";
 import type { RecruitType } from "../domain/model/warband";
 import type { EffectHooks, MusterDraft } from "../domain/rules/effects";
 import { rosterFromDraft } from "../domain/rules/roster";
+import type { UpkeepBill } from "../domain/rules/ruleset";
 import type { CampaignContext } from "./campaignContext";
-import { warbandTypeOf } from "./campaignContext";
+import { homeRulesOf, wagesOf, warbandTypeOf } from "./campaignContext";
 
-/** Every active home effect folded into one set of hooks. */
-export function hooksFor(context: CampaignContext, home: HomeState): EffectHooks {
-  return context.effects.hooksFor(context.homeRules.activeEffects(home));
-}
-
-export function fighterCapacity(context: CampaignContext, state: CampaignState): number {
-  return hooksFor(context, state.home).capacity(warbandTypeOf(context, state.warband.typeId).baseCapacity);
+/** Every active home effect of the campaign's warband folded into one set of hooks. */
+export function hooksFor(context: CampaignContext, state: CampaignState): EffectHooks {
+  return context.effects.hooksFor(homeRulesOf(context, state).activeEffects(state.home));
 }
 
 export function hireCost(context: CampaignContext, state: CampaignState, recruit: RecruitType): number {
-  return hooksFor(context, state.home).recruitCost(recruit.cost, recruit);
+  return hooksFor(context, state).recruitCost(recruit.cost, recruit);
 }
 
 /** The price of healing a fighter now, or null if they need no healing or can't be healed. */
 export function healCost(context: CampaignContext, state: CampaignState, fighter: Fighter): number | null {
   const base = context.ruleset.healing.baseCost(fighter);
-  return base === null ? null : hooksFor(context, state.home).healCost(base);
+  return base === null ? null : hooksFor(context, state).healCost(base);
+}
+
+/** What upkeep will cost after a mission that these fighters go on: buildings' keep and everyone's wages. */
+export function upkeepBill(context: CampaignContext, state: CampaignState, sent: readonly string[], missions = 1): UpkeepBill {
+  return context.ruleset.upkeep.bill({
+    home: state.home,
+    homeRules: homeRulesOf(context, state),
+    missions,
+    fighters: state.warband.fighters,
+    sent,
+    wageOf: wagesOf(context, state.warband.typeId),
+  });
+}
+
+/** The missions on offer to the campaign's warband. */
+export function missionsOffered(context: CampaignContext, state: CampaignState): readonly MissionDefinition[] {
+  return context.missions.missionsFor(state.warband.typeId);
+}
+
+/** The mission chosen for the next fight; a game saved before missions goes on the first one offered. */
+export function chosenMission(context: CampaignContext, state: CampaignState): MissionDefinition | null {
+  const chosen = state.missionId ? context.missions.mission(state.missionId) : undefined;
+  return chosen ?? missionsOffered(context, state)[0] ?? null;
+}
+
+/** How much is known of missions' guards: 0 is a rough word from the road; a scout's report is more. */
+export function intelLevel(context: CampaignContext, state: CampaignState): number {
+  return hooksFor(context, state).intel(0);
 }
 
 export interface MusterPreview {
@@ -36,10 +62,30 @@ export interface MusterPreview {
 export function previewMuster(context: CampaignContext, state: CampaignState): MusterPreview {
   const type = warbandTypeOf(context, state.warband.typeId);
   const base = context.ruleset.muster.draft(state.warband, state.musterSelection, type, context.theme.equipment);
-  const draft = hooksFor(context, state.home).muster(base, { stats: context.ruleset.stats });
+  const draft = hooksFor(context, state).muster(base, { stats: context.ruleset.stats });
   const chosen = state.warband.fighters.filter((fighter) => draft.fighters.some((f) => f.id === fighter.id));
   const roster = rosterFromDraft(draft, state.warband, context.ruleset.rating.rate(chosen));
   return { draft, roster };
+}
+
+/** A mission's guards as the battle receives them, rated by the same rule as the warband. */
+export function oppositionOf(context: CampaignContext, mission: MissionDefinition): BattleOpposition {
+  const guards: Fighter[] = mission.guards.groups.flatMap((group, groupIndex) =>
+    Array.from({ length: group.count }, (_, index) => ({
+      id: `guard-${groupIndex + 1}-${index + 1}`,
+      name: group.name,
+      recruitId: group.name,
+      stats: group.stats,
+      equipment: [],
+      abilities: [],
+      experience: 0,
+      advances: 0,
+      condition: READY,
+      lastingInjuries: [],
+    }))
+  );
+  const fighters: RosterFighter[] = guards.map((guard) => ({ id: guard.id, name: guard.name, recruitId: guard.recruitId, stats: guard.stats, equipment: [] }));
+  return { name: mission.guards.name, rating: context.ruleset.rating.rate(guards), fighters };
 }
 
 /** The first eligible fighters, up to the muster limit. */

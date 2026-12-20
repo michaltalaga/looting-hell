@@ -1,4 +1,4 @@
-import type { BattleReadyRoster, RosterFighter } from "../../domain/contracts/battleReadyRoster";
+import type { BattleOpposition, BattleReadyRoster, RosterFighter } from "../../domain/contracts/battleReadyRoster";
 import type { BattleReport, FighterAction } from "../../domain/contracts/battleReport";
 import type { LootTaken } from "../../domain/model/loot";
 import type { Theme } from "../../domain/model/theme";
@@ -42,8 +42,9 @@ const ID_RADIX = 36;
 const ID_RANGE = 1_000_000_000;
 
 /**
- * Stands in for the battle engine until it produces real reports: rolls a plausible
- * battle report against a rival with a rating near the warband's.
+ * Stands in for the battle engine until it produces real reports: rolls a plausible battle report
+ * against the opposition given, or else a rival with a rating near the warband's. Against an
+ * opposition, such as a mission's guards, nothing is carried off: the mission pays for success.
  */
 export class SimulatedBattle implements BattleReportSource {
   private readonly theme: Theme;
@@ -56,9 +57,9 @@ export class SimulatedBattle implements BattleReportSource {
     this.tuning = tuning;
   }
 
-  async fight(roster: BattleReadyRoster): Promise<BattleReport> {
-    const rivalName = pickFrom(this.random, this.theme.rivals);
-    const rivalRating = Math.max(0, roster.rating + rollBetween(this.random, -this.tuning.rivalRatingSpread, this.tuning.rivalRatingSpread));
+  async fight(roster: BattleReadyRoster, opposition?: BattleOpposition): Promise<BattleReport> {
+    const rivalName = opposition?.name ?? pickFrom(this.random, this.theme.rivals);
+    const rivalRating = opposition?.rating ?? Math.max(0, roster.rating + rollBetween(this.random, -this.tuning.rivalRatingSpread, this.tuning.rivalRatingSpread));
     const actions = roster.fighters.flatMap((fighter) => this.actionsOf(roster.warbandId, fighter));
     return {
       id: `sim-${Math.floor(this.random.next() * ID_RANGE).toString(ID_RADIX)}`,
@@ -69,7 +70,7 @@ export class SimulatedBattle implements BattleReportSource {
           rating: roster.rating,
           fighterIds: roster.fighters.map((f) => f.id),
         },
-        { warbandId: RIVAL_ID, warbandName: rivalName, rating: rivalRating, fighterIds: [] },
+        { warbandId: RIVAL_ID, warbandName: rivalName, rating: rivalRating, fighterIds: opposition?.fighters.map((f) => f.id) ?? [] },
       ],
       locationTag: null,
       winnerWarbandId: this.winner(roster, rivalRating),
@@ -80,7 +81,7 @@ export class SimulatedBattle implements BattleReportSource {
         takenOut: chance(this.random, this.tuning.takenOutChance) ? { by: rivalName } : null,
       })),
       actions,
-      loot: [{ warbandId: roster.warbandId, items: this.lootFor(actions) }],
+      loot: [{ warbandId: roster.warbandId, items: opposition ? [] : this.lootFor(actions) }],
       abilitiesUsed: roster.abilities
         .filter(() => chance(this.random, this.tuning.abilityUseChance))
         .map((ability) => ({

@@ -5,6 +5,7 @@ import type { PageNavigator } from "../domain/ports/pageNavigator";
 import type { CampaignContext } from "./campaignContext";
 import type { CampaignSession, SessionEvent } from "./campaignSession";
 import type { DebugTool } from "./debug/debugTools";
+import { chosenMission, oppositionOf } from "./queries";
 import type { Intent } from "./view/intent";
 import type { StrategicView } from "./view/strategicView";
 import { strategicViewModel } from "./view/strategicViewModel";
@@ -85,7 +86,8 @@ export class StrategicController {
     this.busy = true;
     this.render();
     try {
-      const report = await battles.fight(roster);
+      const mission = chosenMission(this.deps.context, this.deps.session.state);
+      const report = await battles.fight(roster, mission ? oppositionOf(this.deps.context, mission) : undefined);
       this.busy = false;
       this.deps.session.dispatch({ type: "recordBattle", report });
     } catch (error) {

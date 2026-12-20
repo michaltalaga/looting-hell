@@ -1,4 +1,5 @@
-import type { MusterChoiceModel, MusterScreenModel, RosterTableRowModel } from "../../application/view/viewModel";
+import type { MissionCostModel, MusterChoiceModel, MusterScreenModel, RosterTableRowModel } from "../../application/view/viewModel";
+import { missionEntry } from "./missionView";
 import type { Emit } from "./elements";
 import { actionButton, el, focusKey } from "./elements";
 
@@ -11,6 +12,7 @@ export function musterView(model: MusterScreenModel, emit: Emit): HTMLElement {
       { className: "panel side", attrs: { "aria-label": "Choose fighters" } },
       el("div", { className: "panel-heading" }, el("h1", { className: "fell" }, model.heading), el("span", { className: "gold small" }, model.countLabel)),
       el("div", { className: "choices" }, ...model.choices.map((choice) => choiceRow(choice, emit))),
+      costsBox(model.costs),
       model.applied.length > 0 &&
         el(
           "div",
@@ -22,6 +24,7 @@ export function musterView(model: MusterScreenModel, emit: Emit): HTMLElement {
     el(
       "main",
       { className: "panel main" },
+      model.mission && el("div", { className: "box muster-mission", attrs: { "data-testid": "muster-mission" } }, missionEntry(model.mission, emit)),
       el(
         "div",
         { className: "spread baseline" },
@@ -65,6 +68,18 @@ export function musterView(model: MusterScreenModel, emit: Emit): HTMLElement {
         actionButton(model.fightOnBoard, emit, "button button-primary"),
       ),
     ),
+  );
+}
+
+/** What the mission costs with those chosen, against what it pays: the trade a player weighs in choosing who goes. */
+function costsBox(costs: MissionCostModel): HTMLElement {
+  return el(
+    "div",
+    { className: "box mission-costs", attrs: { "data-testid": "mission-costs" } },
+    el("h2", { className: "fell" }, "What it costs"),
+    ...costs.lines.map((line) => el("div", { className: "spread small" }, el("span", {}, line.label), el("span", { className: "num" }, line.amount))),
+    el("div", { className: "spread cost-total" }, el("span", {}, costs.totalLabel), el("span", { className: "num ember", attrs: { "data-testid": "mission-cost" } }, costs.total)),
+    el("div", { className: "spread cost-reward" }, el("span", {}, costs.rewardLabel), el("span", { className: "num gold" }, costs.reward)),
   );
 }
 

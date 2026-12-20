@@ -1,0 +1,395 @@
+[
+  {
+    "id": "bonesetters-tent",
+    "name": "Bonesetter's Tent",
+    "kindName": "Field hospital",
+    "levels": [
+      {
+        "cost": 35,
+        "upkeep": 3,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "fasterRecovery",
+            "params": {
+              "missions": 1
+            }
+          }
+        ],
+        "summary": "The wounded mend a mission sooner."
+      },
+      {
+        "cost": 70,
+        "upkeep": 5,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "fasterRecovery",
+            "params": {
+              "missions": 1
+            }
+          },
+          {
+            "kind": "healDiscount",
+            "params": {
+              "percent": 50
+            }
+          }
+        ],
+        "summary": "The wounded mend a mission sooner, and healing costs half."
+      }
+    ]
+  },
+  {
+    "id": "bell-of-alarms",
+    "name": "Bell of Alarms",
+    "kindName": "Watchtower",
+    "levels": [
+      {
+        "cost": 50,
+        "upkeep": 4,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "missionIntel",
+            "params": {
+              "level": 1
+            }
+          }
+        ],
+        "summary": "Lookouts count the guards of every mission."
+      },
+      {
+        "cost": 90,
+        "upkeep": 6,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "missionIntel",
+            "params": {
+              "level": 1
+            }
+          },
+          {
+            "kind": "grantAbility",
+            "params": {
+              "abilityId": "tocsin"
+            }
+          },
+          {
+            "kind": "grantAbility",
+            "params": {
+              "abilityId": "hidden-in-the-crowd"
+            }
+          }
+        ],
+        "summary": "Guards counted, Tocsin, and one fighter may deploy inside a crowd."
+      }
+    ]
+  },
+  {
+    "id": "gaping-jaw",
+    "name": "The Gaping Jaw",
+    "kindName": "Tavern",
+    "warbands": [
+      "mad-megs-mob"
+    ],
+    "levels": [
+      {
+        "cost": 40,
+        "upkeep": 2,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "recruitDiscount",
+            "params": {
+              "recruitId": "rioter",
+              "amount": 3
+            }
+          }
+        ],
+        "summary": "Rioters cost 3 gold less to hire."
+      },
+      {
+        "cost": 50,
+        "upkeep": 4,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "recruitDiscount",
+            "params": {
+              "recruitId": "rioter",
+              "amount": 5
+            }
+          }
+        ],
+        "summary": "Rioters cost 5 gold less to hire."
+      },
+      {
+        "cost": 60,
+        "upkeep": 6,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "recruitDiscount",
+            "params": {
+              "recruitId": "rioter",
+              "amount": 5
+            }
+          },
+          {
+            "kind": "recruitDiscount",
+            "params": {
+              "recruitId": "looter",
+              "amount": 5
+            }
+          }
+        ],
+        "summary": "Rioters and looters cost 5 gold less to hire."
+      }
+    ]
+  },
+  {
+    "id": "cauldron-forge",
+    "name": "Cauldron Forge",
+    "kindName": "Smithy",
+    "warbands": [
+      "mad-megs-mob"
+    ],
+    "levels": [
+      {
+        "cost": 40,
+        "upkeep": 3,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "equipmentGrant",
+            "params": {
+              "equipmentId": "cleaver",
+              "count": 1
+            }
+          }
+        ],
+        "summary": "One free cleaver at each muster."
+      },
+      {
+        "cost": 45,
+        "upkeep": 5,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "equipmentGrant",
+            "params": {
+              "equipmentId": "cleaver",
+              "count": 2
+            }
+          }
+        ],
+        "summary": "Two free cleavers at each muster."
+      },
+      {
+        "cost": 70,
+        "upkeep": 7,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "equipmentGrant",
+            "params": {
+              "equipmentId": "cleaver",
+              "count": 2
+            }
+          },
+          {
+            "kind": "statBonus",
+            "params": {
+              "statId": "toughness",
+              "amount": 1,
+              "recruitId": "brute"
+            }
+          }
+        ],
+        "summary": "Two free cleavers, and riveted aprons: brutes are tougher."
+      }
+    ]
+  },
+  {
+    "id": "fences-stall",
+    "name": "The Fence's Stall",
+    "kindName": "Fence",
+    "warbands": [
+      "mad-megs-mob"
+    ],
+    "levels": [
+      {
+        "cost": 80,
+        "upkeep": 2,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "lootBonus",
+            "params": {
+              "percent": 20
+            }
+          }
+        ],
+        "summary": "Stolen gold is worth a fifth more."
+      },
+      {
+        "cost": 60,
+        "upkeep": 3,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "lootBonus",
+            "params": {
+              "percent": 35
+            }
+          }
+        ],
+        "summary": "Stolen gold is worth a third more."
+      }
+    ]
+  },
+  {
+    "id": "reliquary",
+    "name": "Reliquary",
+    "kindName": "Shrine",
+    "warbands": [
+      "mad-megs-mob"
+    ],
+    "prerequisites": [
+      {
+        "improvementId": "cauldron-forge",
+        "level": 2
+      }
+    ],
+    "levels": [
+      {
+        "cost": 120,
+        "upkeep": 6,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "grantAbility",
+            "params": {
+              "abilityId": "burning-relic",
+              "uses": 1
+            }
+          }
+        ],
+        "summary": "Once a battle, one fighter's blows burn devils."
+      },
+      {
+        "cost": 100,
+        "upkeep": 8,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "grantAbility",
+            "params": {
+              "abilityId": "burning-relic",
+              "uses": 2
+            }
+          }
+        ],
+        "summary": "Twice a battle, one fighter's blows burn devils."
+      }
+    ]
+  },
+  {
+    "id": "sutlers-wagon",
+    "name": "The Sutler's Wagon",
+    "kindName": "Sutler",
+    "warbands": [
+      "landsknechts"
+    ],
+    "levels": [
+      {
+        "cost": 40,
+        "upkeep": 2,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "recruitDiscount",
+            "params": {
+              "recruitId": "halberdier",
+              "amount": 5
+            }
+          }
+        ],
+        "summary": "Halberdiers cost 5 gold less to hire."
+      },
+      {
+        "cost": 60,
+        "upkeep": 4,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "recruitDiscount",
+            "params": {
+              "recruitId": "halberdier",
+              "amount": 5
+            }
+          },
+          {
+            "kind": "lootBonus",
+            "params": {
+              "percent": 20
+            }
+          }
+        ],
+        "summary": "Halberdiers cost 5 gold less, and the sutler pays a fifth more for loot."
+      }
+    ]
+  },
+  {
+    "id": "drill-yard",
+    "name": "Drill Yard",
+    "kindName": "Drill ground",
+    "warbands": [
+      "landsknechts"
+    ],
+    "levels": [
+      {
+        "cost": 50,
+        "upkeep": 4,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "statBonus",
+            "params": {
+              "statId": "fight",
+              "amount": 1,
+              "recruitId": "halberdier"
+            }
+          }
+        ],
+        "summary": "Halberdiers fight better."
+      },
+      {
+        "cost": 80,
+        "upkeep": 6,
+        "buildMissions": 0,
+        "effects": [
+          {
+            "kind": "statBonus",
+            "params": {
+              "statId": "fight",
+              "amount": 1,
+              "recruitId": "halberdier"
+            }
+          },
+          {
+            "kind": "statBonus",
+            "params": {
+              "statId": "shoot",
+              "amount": 1,
+              "recruitId": "arquebusier"
+            }
+          }
+        ],
+        "summary": "Halberdiers fight better, and arquebusiers shoot straighter."
+      }
+    ]
+  }
+]

@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { accepted } from "../../../src/application/commands/command";
 import { enlist, nameForHire } from "../../../src/application/fighterFactory";
 import { createCampaign } from "../../../src/application/newCampaign";
-import { defaultSelection, fighterCapacity, healCost, hireCost, previewMuster } from "../../../src/application/queries";
+import { chosenMission, defaultSelection, healCost, hireCost, intelLevel, oppositionOf, previewMuster, upkeepBill } from "../../../src/application/queries";
 import { reportProblem } from "../../../src/application/reportCheck";
 import { warbandTypeOf } from "../../../src/application/campaignContext";
+import { LANDSKNECHTS } from "../../../src/themes/lootingHell/landsknechts";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
-import { ScriptedRandom, attempt, context, d100, fighterNamed, inPhase, mustered, newCampaign, refusalOf, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
+import { ScriptedRandom, attempt, context, d100, fighterNamed, firstMission, inPhase, mustered, newCampaign, refusalOf, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
 
 const ctx = context();
 const camp = newCampaign(ctx);
@@ -21,6 +22,18 @@ describe("a new campaign", () => {
     expect(camp.ledger).toEqual({ opening: 120, entries: [] });
     expect(camp.warband.fighters.map((f) => f.name)).toEqual(MAD_MEGS_MOB.startingRoster.map((s) => s.name));
     expect(new Set(camp.warband.fighters.map((f) => f.id)).size).toBe(6);
+    expect(camp.home).toEqual({ levels: { "bonesetters-tent": 1 } });
+    expect(camp.missionId).toBeNull();
+  });
+
+  it("takes each warband's own starting funds and buildings from its type, and the theme's funds where it names none", () => {
+    const company = createCampaign(ctx, LANDSKNECHTS.id);
+    expect(company.funds).toBe(LANDSKNECHTS.startingFunds);
+    expect(company.funds).not.toBe(camp.funds);
+    const plain = { ...ctx, theme: { ...ctx.theme, warbandTypes: [{ ...MAD_MEGS_MOB, startingFunds: undefined, startingBuildings: undefined }] } };
+    const bare = createCampaign(plain, MAD_MEGS_MOB.id);
+    expect(bare.funds).toBe(ctx.theme.startingFunds);
+    expect(bare.home).toEqual({ levels: {} });
   });
 
   it("refuses an unknown warband type or a broken starting roster", () => {
@@ -49,7 +62,7 @@ describe("hire", () => {
     expect(state.funds).toBe(120 - (RIOTER_COST - 3));
   });
 
-  it("refuses the wrong phase, a leader, a full roster and short funds", () => {
+  it("refuses the wrong phase, a leader and short funds, but never a full band: wages are its limit", () => {
     expect(refusalOf(attempt(inPhase(camp, "muster"), { type: "hire", recruitId: "rioter" }, ctx)).code).toBe("wrongPhase");
     expect(refusalOf(attempt(camp, { type: "hire", recruitId: "leader" }, ctx))).toEqual({
       code: "notHireable",
@@ -61,11 +74,8 @@ describe("hire", () => {
       cost: RIOTER_COST,
       balance: 10,
     });
-    const full = run(run(withFunds(camp, 1000), { type: "hire", recruitId: "rioter" }, ctx), { type: "hire", recruitId: "rioter" }, ctx);
-    expect(refusalOf(attempt(full, { type: "hire", recruitId: "rioter" }, ctx))).toEqual({
-      code: "rosterFull",
-      capacity: 8,
-    });
+    const big = Array.from({ length: 12 }).reduce<typeof camp>((state) => run(state, { type: "hire", recruitId: "rioter" }, ctx), withFunds(camp, 1000));
+    expect(big.warband.fighters).toHaveLength(18);
   });
 });
 
@@ -80,8 +90,8 @@ describe("heal", () => {
     expect(outcome.events).toEqual([{ type: "fighterHealed", fighterId: matriarch.id, cost: 24 }]);
   });
 
-  it("charges less with a surgeon", () => {
-    expect(run(withLevels(hurt, { "bonesetters-tent": 1 }), { type: "heal", fighterId: matriarch.id }, ctx).funds).toBe(120 - 12);
+  it("charges less with a field hospital's second level", () => {
+    expect(run(withLevels(hurt, { "bonesetters-tent": 2 }), { type: "heal", fighterId: matriarch.id }, ctx).funds).toBe(120 - 12);
   });
 
   it("refuses the wrong phase, an unknown or healthy fighter, an unhealable injury and short funds", () => {
@@ -98,7 +108,7 @@ describe("raise", () => {
   it("builds an improvement, pays and announces the level", () => {
     const outcome = attempt(camp, { type: "raise", improvementId: "gaping-jaw" }, ctx);
     if (!outcome.ok) throw new Error("refused");
-    expect(outcome.state.home).toEqual({ levels: { "gaping-jaw": 1 } });
+    expect(outcome.state.home).toEqual({ levels: { "bonesetters-tent": 1, "gaping-jaw": 1 } });
     expect(outcome.state.funds).toBe(80);
     expect(outcome.state.ledger.entries).toEqual([{ kind: "raise", subjectId: "gaping-jaw", amount: -40 }]);
     expect(outcome.events).toEqual([{ type: "improvementRaised", improvementId: "gaping-jaw", level: 1, cost: 40 }]);
@@ -111,20 +121,52 @@ describe("raise", () => {
     expect(refusalOf(attempt(withFunds(camp, 0), { type: "raise", improvementId: "gaping-jaw" }, ctx)).code).toBe("insufficientFunds");
   });
 
+  it("refuses another warband's own building, but lets every warband raise a shared one", () => {
+    expect(refusalOf(attempt(camp, { type: "raise", improvementId: "sutlers-wagon" }, ctx)).code).toBe("unknownImprovement");
+    const company = createCampaign(ctx, LANDSKNECHTS.id);
+    expect(run(company, { type: "raise", improvementId: "sutlers-wagon" }, ctx).home.levels["sutlers-wagon"]).toBe(1);
+    expect(refusalOf(attempt(company, { type: "raise", improvementId: "gaping-jaw" }, ctx)).code).toBe("unknownImprovement");
+    expect(run(company, { type: "raise", improvementId: "bell-of-alarms" }, ctx).home.levels["bell-of-alarms"]).toBe(1);
+  });
+
   it("refuses when the home offers no next level without saying why", () => {
-    const silent = { ...ctx, homeRules: { ...ctx.homeRules, check: () => ({ nextLevel: null, refusals: [] }) } };
+    const rules = ctx.homeRulesFor(MAD_MEGS_MOB.id);
+    const silent = { ...ctx, homeRulesFor: () => ({ ...rules, check: () => ({ nextLevel: null, refusals: [] }) }) };
     expect(refusalOf(attempt(camp, { type: "raise", improvementId: "gaping-jaw" }, silent))).toEqual({
       code: "maxLevel",
     });
   });
 });
 
-describe("goTo", () => {
-  it("musters the first ready fighters by default", () => {
+describe("chooseMission", () => {
+  it("picks a mission on offer and musters the first ready fighters by default", () => {
     const hurt = updateFighter(camp, matriarch.id, { condition: recovering });
-    const state = run(hurt, { type: "goTo", phase: "muster" }, ctx);
-    expect(state.phase).toBe("muster");
-    expect(state.musterSelection).toEqual(hurt.warband.fighters.slice(1).map((f) => f.id));
+    const outcome = attempt(hurt, { type: "chooseMission", missionId: "counting-house" }, ctx);
+    if (!outcome.ok) throw new Error("refused");
+    expect(outcome.state.phase).toBe("muster");
+    expect(outcome.state.missionId).toBe("counting-house");
+    expect(outcome.state.musterSelection).toEqual(hurt.warband.fighters.slice(1).map((f) => f.id));
+    expect(outcome.events).toEqual([{ type: "missionChosen", missionId: "counting-house" }, { type: "phaseChanged", phase: "muster" }]);
+  });
+
+  it("offers each warband its own missions beside the shared ones", () => {
+    expect(run(camp, { type: "chooseMission", missionId: "relic-procession" }, ctx).missionId).toBe("relic-procession");
+    const company = createCampaign(ctx, LANDSKNECHTS.id);
+    expect(refusalOf(attempt(company, { type: "chooseMission", missionId: "relic-procession" }, ctx))).toEqual({ code: "unknownMission", missionId: "relic-procession" });
+    expect(run(company, { type: "chooseMission", missionId: "devils-arrears" }, ctx).phase).toBe("muster");
+  });
+
+  it("refuses an unknown mission and the wrong phase", () => {
+    expect(refusalOf(attempt(camp, { type: "chooseMission", missionId: "nowhere" }, ctx)).code).toBe("unknownMission");
+    expect(refusalOf(attempt(mustered(ctx, camp), { type: "chooseMission", missionId: "toll-gate" }, ctx)).code).toBe("wrongPhase");
+  });
+});
+
+describe("goTo", () => {
+  it("goes back to the muster only for a mission already chosen", () => {
+    expect(refusalOf(attempt(camp, { type: "goTo", phase: "muster" }, ctx))).toEqual({ code: "noMission" });
+    const back = run(mustered(ctx, camp), { type: "goTo", phase: "camp" }, ctx);
+    expect(run(back, { type: "goTo", phase: "muster" }, ctx).missionId).toBe(firstMission(ctx, camp).id);
   });
 
   it("keeps an earlier choice that still holds", () => {
@@ -171,20 +213,24 @@ describe("toggleMuster", () => {
 describe("recordBattle", () => {
   const mustering = mustered(ctx, camp);
 
-  it("runs the post-battle sequence and moves to the aftermath", () => {
+  it("runs the post-battle sequence, pays the mission's reward on a win and moves to the aftermath", () => {
     const battle = report(mustering, { loot: [{ lootId: "mammons-gold", amount: 20 }] });
     const outcome = attempt(mustering, { type: "recordBattle", report: battle }, ctx);
     if (!outcome.ok) throw new Error("refused");
     const { state } = outcome;
+    const reward = state.lastAftermath?.loot.find((line) => line.reward);
     expect(state.phase).toBe("aftermath");
-    expect(state.funds).toBe(140);
+    expect(reward?.funds).toBeGreaterThanOrEqual(25);
+    expect(reward?.funds).toBeLessThanOrEqual(40);
+    expect(state.funds).toBe(120 + 20 + (reward?.funds ?? 0));
+    expect(state.lastAftermath?.missionId).toBe("toll-gate");
     expect(state.battlesSinceUpkeep).toBe(1);
     expect(state.warband.battlesPlayed).toBe(1);
     expect(state.lastAftermath).toMatchObject({
       reportId: "report-1",
       opponentName: "the Malebranche",
       outcome: "won",
-      fundsGained: 20,
+      fundsGained: 20 + (reward?.funds ?? 0),
     });
     expect(state.lastAftermath?.fighters.map((f) => f.name)).toEqual(mustering.warband.fighters.map((f) => f.name));
     expect(outcome.events.map((e) => e.type)).toEqual(["battleRecorded", "phaseChanged"]);
@@ -205,9 +251,11 @@ describe("recordBattle", () => {
     expect(outcome.state.lastAftermath?.abilitiesUsed).toEqual([{ abilityId: "riot", round: 2 }]);
   });
 
-  it("names a loss and copes with a report without an opponent", () => {
+  it("names a loss, which pays nothing, and copes with a report without an opponent", () => {
     const lost = report(mustering, { winner: "them" });
-    expect(run(mustering, { type: "recordBattle", report: lost }, ctx).lastAftermath?.outcome).toBe("lost");
+    const afterLoss = run(mustering, { type: "recordBattle", report: lost }, ctx);
+    expect(afterLoss.lastAftermath?.outcome).toBe("lost");
+    expect(afterLoss.funds).toBe(mustering.funds);
     const alone = {
       ...lost,
       participants: lost.participants.slice(0, 1),
@@ -238,23 +286,50 @@ describe("report check", () => {
 
 describe("enterCamp", () => {
   const afterBattle = (state = mustered(ctx, camp)) => run(state, { type: "recordBattle", report: report(state) }, ctx);
+  const afterBattleIn = (within: typeof ctx, state: typeof camp) => {
+    const going = state.phase === "muster" ? state : run(state, { type: "chooseMission", missionId: firstMission(within, state).id }, within);
+    return run(going, { type: "recordBattle", report: report(going) }, within);
+  };
+  /** The theme with every level of the tavern taking so many missions to build. */
+  const slowBuildingContext = (missions: number) => {
+    const improvements = ctx.theme.home.improvements.map((improvement) => improvement.id === "gaping-jaw" ? { ...improvement, levels: improvement.levels.map((level) => ({ ...level, buildMissions: missions })) } : improvement);
+    return context({ ...ctx.theme, home: { ...ctx.theme.home, improvements } });
+  };
 
-  it("charges upkeep for the battles played and opens a new ledger", () => {
+  it("charges the buildings' upkeep and everyone's wages, more for those who went, and opens a new ledger", () => {
     const built = run(camp, { type: "raise", improvementId: "gaping-jaw" }, ctx);
-    const fought = afterBattle(mustered(ctx, built));
+    const going = run(mustered(ctx, built), { type: "toggleMuster", fighterId: fighterNamed(built, "Fat Mayken").id }, ctx);
+    const fought = afterBattle(going);
     const outcome = attempt(fought, { type: "enterCamp" }, ctx);
     if (!outcome.ok) throw new Error("refused");
+    // The field hospital (3) and the tavern (2); five went (0 + 5 + 4 + 4 + 4), the brute stayed (2).
+    const buildings = 5;
+    const wages = 19;
     expect(outcome.state.phase).toBe("camp");
-    expect(outcome.state.funds).toBe(fought.funds - 2);
+    expect(outcome.state.funds).toBe(fought.funds - buildings - wages);
     expect(outcome.state.battlesSinceUpkeep).toBe(0);
     expect(outcome.state.ledger).toEqual({
       opening: fought.funds,
-      entries: [{ kind: "upkeep", subjectId: null, amount: -2 }],
+      entries: [
+        { kind: "upkeep", subjectId: null, amount: -buildings },
+        { kind: "wages", subjectId: null, amount: -wages },
+      ],
     });
     expect(outcome.events).toEqual([
-      { type: "upkeepCharged", amount: 2 },
+      { type: "upkeepCharged", amount: buildings + wages },
       { type: "phaseChanged", phase: "camp" },
     ]);
+  });
+
+  it("gets every building under way a mission nearer done, and announces those that stand", () => {
+    const slow = slowBuildingContext(2);
+    const raised = run(camp, { type: "raise", improvementId: "gaping-jaw" }, slow);
+    const once = run(afterBattleIn(slow, raised), { type: "enterCamp" }, slow);
+    expect(slow.homeRulesFor(MAD_MEGS_MOB.id).missionsToBuild(once.home, "gaping-jaw")).toBe(1);
+    const twice = attempt(afterBattleIn(slow, once), { type: "enterCamp" }, slow);
+    if (!twice.ok) throw new Error("refused");
+    expect(twice.state.home).toEqual({ levels: { "bonesetters-tent": 1, "gaping-jaw": 1 } });
+    expect(twice.events).toContainEqual({ type: "improvementFinished", improvementId: "gaping-jaw", level: 1 });
   });
 
   it("lowers improvements it cannot pay for", () => {
@@ -262,7 +337,8 @@ describe("enterCamp", () => {
     const outcome = attempt(fought, { type: "enterCamp" }, ctx);
     if (!outcome.ok) throw new Error("refused");
     expect(outcome.state.home).toEqual({ levels: {} });
-    expect(outcome.state.ledger.entries).toEqual([]);
+    expect(outcome.state.funds).toBe(0);
+    expect(outcome.state.ledger.entries).toEqual([{ kind: "wages", subjectId: null, amount: -1 }]);
     expect(outcome.events[0]).toEqual({ type: "improvementLowered", improvementId: "bell-of-alarms", level: 0 });
   });
 
@@ -297,14 +373,39 @@ describe("queries", () => {
   it("prices hires and heals through home effects", () => {
     const rioter = MAD_MEGS_MOB.recruits.find((r) => r.id === "rioter")!;
     const home = withLevels(camp, { "gaping-jaw": 3, "bonesetters-tent": 2 });
-    expect(hireCost(ctx, home, rioter)).toBe(rioter.cost - 5);
-    expect(fighterCapacity(ctx, home)).toBe(9);
+    expect(hireCost(ctx, home, rioter)).toBe(25);
     expect(healCost(ctx, home, matriarch)).toBeNull();
-    expect(healCost(ctx, home, { ...matriarch, condition: recovering })).toBe(6);
+    expect(healCost(ctx, home, { ...matriarch, condition: recovering })).toBe(12);
+  });
+
+  it("bills upkeep after a mission: the buildings' keep, and wages by who goes", () => {
+    const everyone = camp.warband.fighters.map((fighter) => fighter.id);
+    expect(upkeepBill(ctx, camp, [])).toEqual({ buildings: 3, wages: 6 });
+    expect(upkeepBill(ctx, camp, everyone)).toEqual({ buildings: 3, wages: 23 });
+    expect(upkeepBill(ctx, camp, everyone, 2)).toEqual({ buildings: 6, wages: 46 });
+  });
+
+  it("knows the guards only roughly until a watchtower counts them", () => {
+    expect(intelLevel(ctx, camp)).toBe(0);
+    expect(intelLevel(ctx, withLevels(camp, { "bell-of-alarms": 1 }))).toBe(1);
+  });
+
+  it("takes the mission chosen, or the first on offer for a game saved before missions", () => {
+    expect(chosenMission(ctx, { ...camp, missionId: "counting-house" })?.id).toBe("counting-house");
+    const { missionId: _none, ...older } = camp;
+    expect(chosenMission(ctx, older)?.id).toBe(firstMission(ctx, camp).id);
+  });
+
+  it("sends a mission's guards into battle, rated as the warband is", () => {
+    const opposition = oppositionOf(ctx, firstMission(ctx, camp));
+    expect(opposition.name).toBe("Toll-imps");
+    expect(opposition.fighters).toHaveLength(3);
+    expect(new Set(opposition.fighters.map((fighter) => fighter.id)).size).toBe(3);
+    expect(opposition.rating).toBe(30);
   });
 
   it("previews the battle-ready roster with home effects and a rating", () => {
-    const state = mustered(ctx, withLevels(camp, { "bell-of-alarms": 1 }));
+    const state = mustered(ctx, withLevels(camp, { "bell-of-alarms": 2 }));
     const { roster, draft } = previewMuster(ctx, state);
     expect(roster.fighters).toHaveLength(6);
     expect(roster.rating).toBe(60);

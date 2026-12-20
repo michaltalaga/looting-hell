@@ -16,6 +16,7 @@ import { BundledCampArt } from "./presentation/camp/bundledCampArt";
 import { HORSESHOE_PLANNER } from "./presentation/camp/campPlan";
 import type { CampSceneKind } from "./presentation/camp/campScreen";
 import { paintedCampScene } from "./presentation/camp/paintedCampScene";
+import { cardsCampScene } from "./presentation/camp/cardsCampScene";
 import { KeyValueSettingStore } from "./infrastructure/storage/keyValueSettingStore";
 
 const SEED_RANGE = 4_294_967_296;
@@ -30,8 +31,9 @@ const SETTINGS_PREFIX = "looting-hell.";
 /** The setting that keeps how the camp was drawn last; `?camp=` in the address asks for one. */
 const CAMP_SCENE_SETTING = "camp-scene";
 
-/** How the camp may be drawn: painted first; the 3D camp loads its engine only when chosen. */
+/** How the camp may be drawn: building cards first, then painted; the 3D camp loads its engine only when chosen. */
 const CAMP_SCENES: readonly CampSceneKind[] = [
+  { id: "cards", name: "Cards", load: () => Promise.resolve(cardsCampScene) },
   { id: "painted", name: "Painted", load: () => Promise.resolve(paintedCampScene) },
   {
     id: "3d",
@@ -70,7 +72,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
   composeGame({
     view: new DomStrategicView(app, {
       kinds: CAMP_SCENES,
-      chosen: new URLSearchParams(window.location.search).get("camp") ?? settings.read(CAMP_SCENE_SETTING) ?? "painted",
+      chosen: new URLSearchParams(window.location.search).get("camp") ?? settings.read(CAMP_SCENE_SETTING) ?? "cards",
       remember: (kind) => settings.write(CAMP_SCENE_SETTING, kind),
       arts: new BundledCampArt({ notes: CAMP_NOTES, pictures: CAMP_PICTURES, models: CAMP_MODELS }),
       planner: HORSESHOE_PLANNER,

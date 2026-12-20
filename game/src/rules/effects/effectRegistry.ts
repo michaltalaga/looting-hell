@@ -69,8 +69,12 @@ class FoldedHooks implements EffectHooks {
     return this.fold(cost, (b, value) => b.handler.healCost?.(b.params, value) ?? value);
   }
 
-  capacity(base: number): number {
-    return this.fold(base, (b, value) => b.handler.capacity?.(b.params, value) ?? value);
+  recovery(missions: number): number {
+    return this.fold(missions, (b, value) => b.handler.recovery?.(b.params, value) ?? value);
+  }
+
+  intel(level: number): number {
+    return this.fold(level, (b, value) => b.handler.intel?.(b.params, value) ?? value);
   }
 
   lootValue(amount: number, loot: LootDefinition): number {

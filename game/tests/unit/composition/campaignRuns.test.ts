@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CampaignContext } from "../../../src/application/campaignContext";
-import { previewMuster } from "../../../src/application/queries";
+import { chosenMission, missionsOffered, oppositionOf, previewMuster } from "../../../src/application/queries";
 import type { CampaignState } from "../../../src/domain/model/campaign";
 import type { RandomSource } from "../../../src/domain/ports/randomSource";
 import { SimulatedBattle } from "../../../src/infrastructure/battle/simulatedBattle";
@@ -22,8 +22,21 @@ function spend(state: CampaignState, ctx: CampaignContext): CampaignState {
   for (const fighter of current.warband.fighters) tryCommand({ type: "heal", fighterId: fighter.id });
   const type = ctx.theme.warbandTypes[0];
   for (const recruit of type?.recruits ?? []) tryCommand({ type: "hire", recruitId: recruit.id });
-  for (const improvement of ctx.homeRules.improvements()) tryCommand({ type: "raise", improvementId: improvement.id });
+  for (const improvement of ctx.homeRulesFor(current.warband.typeId).improvements()) tryCommand({ type: "raise", improvementId: improvement.id });
   return current;
+}
+
+/** Takes the first mission on offer to the muster, or refuses as the camp does when nobody can go. */
+function toMuster(state: CampaignState, ctx: CampaignContext) {
+  const [first] = missionsOffered(ctx, state);
+  return attempt(state, { type: "chooseMission", missionId: first?.id ?? "" }, ctx);
+}
+
+/** Fights the chosen mission's guards with the sealed roster. */
+function fightMission(battle: SimulatedBattle, state: CampaignState, ctx: CampaignContext) {
+  const mission = chosenMission(ctx, state);
+  if (!mission) throw new Error("No mission chosen");
+  return battle.fight(previewMuster(ctx, state).roster, oppositionOf(ctx, mission));
 }
 
 async function playCampaign(ctx: CampaignContext, battleRandom: RandomSource, battles: number) {
@@ -33,13 +46,13 @@ async function playCampaign(ctx: CampaignContext, battleRandom: RandomSource, ba
   let wipedOut = false;
   for (let i = 0; i < battles; i += 1) {
     state = spend(state, ctx);
-    const mustering = attempt(state, { type: "goTo", phase: "muster" }, ctx);
+    const mustering = toMuster(state, ctx);
     if (!mustering.ok) {
       wipedOut = true;
       break;
     }
     state = mustering.state;
-    const report = await battle.fight(previewMuster(ctx, state).roster);
+    const report = await fightMission(battle, state, ctx);
     state = run(state, { type: "recordBattle", report }, ctx);
     state = run(state, { type: "enterCamp" }, ctx);
     lowestFunds = Math.min(lowestFunds, state.funds);
@@ -64,8 +77,10 @@ describe("long campaigns", () => {
     const battle = new SimulatedBattle(ctx.theme, new SeededRandom(12));
     for (let i = 0; i < 20; i += 1) {
       state = spend(state, ctx);
-      state = run(state, { type: "goTo", phase: "muster" }, ctx);
-      state = run(state, { type: "recordBattle", report: await battle.fight(previewMuster(ctx, state).roster) }, ctx);
+      const mustering = toMuster(state, ctx);
+      if (!mustering.ok) break;
+      state = mustering.state;
+      state = run(state, { type: "recordBattle", report: await fightMission(battle, state, ctx) }, ctx);
       state = run(state, { type: "enterCamp" }, ctx);
     }
     expect(state.funds + state.warband.fighters.length).toBeGreaterThan(0);
@@ -86,7 +101,7 @@ describe("the divine test theme", () => {
     expect(refusalOf(attempt(state, { type: "raise", improvementId: "quick-feet" }, ctx)).code).toBe("prerequisite");
     state = { ...state, funds: 100 };
     state = run(state, { type: "raise", improvementId: "shield-of-faith" }, ctx);
-    state = run(state, { type: "goTo", phase: "muster" }, ctx);
+    state = run(state, { type: "chooseMission", missionId: "vigil" }, ctx);
     const { roster } = previewMuster(ctx, state);
     expect(roster.abilities.map((a) => a.id)).toEqual(["ward"]);
     expect(roster.fighters.every((f) => f.stats["toughness"] === 4)).toBe(true);

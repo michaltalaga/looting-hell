@@ -6,23 +6,30 @@ import { adjustStat } from "../../../domain/model/stats";
 import { replaceFighter } from "../../../domain/model/warband";
 import type { RandomSource } from "../../../domain/ports/randomSource";
 import { pickFrom } from "../../../domain/ports/randomSource";
+import type { AdvanceChooser, AdvancementPath } from "../../../domain/rules/advancement";
 import type { PostBattleContext, PostBattleStep } from "../../../domain/rules/postBattle";
 
 /** Experience totals at which a fighter earns another advance. */
 export const ADVANCE_THRESHOLDS: readonly number[] = [2, 5, 9, 14, 20, 27, 35, 44];
 
 const ADVANCE_AMOUNT = 1;
+/** How many branches a level-up offers. */
+const BRANCHES = 2;
 
-/** Turns experience into advances: each threshold crossed raises a random stat. */
+/** Turns experience into level-ups: at each threshold crossed, the path offers its branches and the chooser takes one. */
 export class AdvancementStep implements PostBattleStep {
   readonly id = "advancement";
 
   private readonly thresholds: readonly number[];
-  private readonly advanceable: readonly StatDefinition[];
+  private readonly stats: readonly StatDefinition[];
+  private readonly path: AdvancementPath;
+  private readonly chooser: AdvanceChooser;
 
-  constructor(thresholds: readonly number[], advanceable: readonly StatDefinition[]) {
+  constructor(thresholds: readonly number[], stats: readonly StatDefinition[], path: AdvancementPath, chooser: AdvanceChooser) {
     this.thresholds = thresholds;
-    this.advanceable = advanceable;
+    this.stats = stats;
+    this.path = path;
+    this.chooser = chooser;
   }
 
   apply(context: PostBattleContext): PostBattleContext {
@@ -36,13 +43,9 @@ export class AdvancementStep implements PostBattleStep {
     let advanced = fighter;
     const gains: StatAdvance[] = [];
     for (let i = 0; i < pending; i += 1) {
-      const stat = this.pickStat(context.random, advanced);
-      advanced = {
-        ...advanced,
-        stats: adjustStat(advanced.stats, stat, ADVANCE_AMOUNT),
-        advances: advanced.advances + 1,
-      };
-      gains.push({ statId: stat.id, amount: ADVANCE_AMOUNT });
+      const gain = this.chooser.choose(advanced, this.path.options(advanced, context.random), context.random);
+      advanced = { ...advanced, stats: adjustStat(advanced.stats, this.stat(gain.statId), gain.amount), advances: advanced.advances + 1 };
+      gains.push(gain);
     }
     return {
       ...context,
@@ -54,9 +57,37 @@ export class AdvancementStep implements PostBattleStep {
     };
   }
 
-  /** A random stat that still has room to grow, or any if all are at their limit. */
-  private pickStat(random: RandomSource, fighter: Fighter): StatDefinition {
+  private stat(statId: string): StatDefinition {
+    const definition = this.stats.find((stat) => stat.id === statId);
+    if (!definition) throw new Error(`A level-up names unknown stat "${statId}"`);
+    return definition;
+  }
+}
+
+/** Two branches at each level-up: a raise of each of two different stats that still have room to grow. */
+export class StatBranches implements AdvancementPath {
+  private readonly advanceable: readonly StatDefinition[];
+
+  constructor(advanceable: readonly StatDefinition[]) {
+    this.advanceable = advanceable;
+  }
+
+  options(fighter: Fighter, random: RandomSource): readonly StatAdvance[] {
     const growable = this.advanceable.filter((stat) => (fighter.stats[stat.id] ?? 0) < stat.max);
-    return pickFrom(random, growable.length > 0 ? growable : this.advanceable);
+    const pool = [...(growable.length > 0 ? growable : this.advanceable)];
+    const picked: StatDefinition[] = [];
+    while (picked.length < BRANCHES && pool.length > 0) {
+      const stat = pickFrom(random, pool);
+      picked.push(stat);
+      pool.splice(pool.indexOf(stat), 1);
+    }
+    return picked.map((stat) => ({ statId: stat.id, amount: ADVANCE_AMOUNT }));
+  }
+}
+
+/** Level-ups are automatic for now: one of the branches is taken at random. */
+export class AutomaticChoice implements AdvanceChooser {
+  choose(_fighter: Fighter, options: readonly StatAdvance[], random: RandomSource): StatAdvance {
+    return pickFrom(random, options);
   }
 }

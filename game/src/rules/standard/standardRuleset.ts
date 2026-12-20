@@ -2,18 +2,19 @@ import type { Ruleset } from "../../domain/rules/ruleset";
 import { InjuryHealing } from "./healing";
 import { ExperienceRating } from "./rating";
 import { INJURY_TABLE } from "./injuries";
-import { ADVANCE_THRESHOLDS, AdvancementStep } from "./postBattle/advancementStep";
+import { ADVANCE_THRESHOLDS, AdvancementStep, AutomaticChoice, StatBranches } from "./postBattle/advancementStep";
 import { ExperienceStep, STANDARD_EXPERIENCE } from "./postBattle/experienceStep";
 import { InjuryStep } from "./postBattle/injuryStep";
 import { LootStep } from "./postBattle/lootStep";
+import { MissionRewardStep } from "./postBattle/missionRewardStep";
 import { RecoveryStep } from "./postBattle/recoveryStep";
 import { STANDARD_UNDERDOG, UnderdogStep } from "./postBattle/underdogStep";
 import { PointsPricing } from "./pricing";
 import { StandardMuster } from "./standardMuster";
 import { ADVANCEABLE_STATS, STANDARD_STATS, WEAPON_STATS } from "./stats";
-import { LowerLevelsWhenUnpaid, PerBattleUpkeep } from "./upkeep";
+import { LowerLevelsWhenUnpaid, PerMissionUpkeep } from "./upkeep";
 
-/** The first ruleset: Mordheim-like injuries and experience, upkeep per battle. */
+/** The first ruleset: Mordheim-like injuries and experience, missions that pay on success, upkeep and wages per mission. */
 export function standardRuleset(): Ruleset {
   const injuries = INJURY_TABLE.map((entry) => entry.injury);
   return {
@@ -27,10 +28,11 @@ export function standardRuleset(): Ruleset {
       new InjuryStep(INJURY_TABLE, STANDARD_STATS),
       new ExperienceStep(STANDARD_EXPERIENCE),
       new UnderdogStep(STANDARD_UNDERDOG),
-      new AdvancementStep(ADVANCE_THRESHOLDS, ADVANCEABLE_STATS),
+      new AdvancementStep(ADVANCE_THRESHOLDS, STANDARD_STATS, new StatBranches(ADVANCEABLE_STATS), new AutomaticChoice()),
       new LootStep(),
+      new MissionRewardStep(),
     ],
-    upkeep: new PerBattleUpkeep(),
+    upkeep: new PerMissionUpkeep(),
     arrears: new LowerLevelsWhenUnpaid(),
     healing: new InjuryHealing(injuries),
     rating: new ExperienceRating(),

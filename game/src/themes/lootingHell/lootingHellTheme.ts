@@ -1,22 +1,25 @@
 import type { AbilityDefinition } from "../../domain/model/abilities";
 import type { Theme } from "../../domain/model/theme";
 import { BATTLEFIELD } from "./battlefield";
+import { STARTING_FUNDS, USUAL_WAGE } from "./economy";
 import { PARTS } from "./parts";
 import { HELLMOUTH_CAMP } from "./home";
 import { LANDSKNECHTS } from "./landsknechts";
 import { MAD_MEGS_MOB } from "./madMegsMob";
 import abilities from "./content/abilities.json";
 import equipment from "./content/equipment.json";
+import missions from "./content/missions.json";
 
 /** The first theme: mortal warbands raiding Hell for loot. */
 export const LOOTING_HELL: Theme = {
   id: "looting-hell",
   name: "Looting Hell",
-  startingFunds: 120,
+  startingFunds: STARTING_FUNDS,
+  wage: USUAL_WAGE,
   skin: {
     homeName: "Camp at the Hellmouth",
     homeShortName: "Camp",
-    homeTagline: "Buildings stay between raids. Upkeep is charged once for each battle you play, never by the day.",
+    homeTagline: "Buildings stay between raids. Upkeep and wages are paid once for each mission, never by the day.",
     improvementNoun: "building",
     currencyName: "gold",
     phaseNames: { aftermath: "Aftermath", camp: "Camp", muster: "Muster" },
@@ -24,6 +27,7 @@ export const LOOTING_HELL: Theme = {
     musterHeading: "Who goes down?",
   },
   home: HELLMOUTH_CAMP,
+  missions,
   // The first is the warband a new campaign starts with.
   warbandTypes: [MAD_MEGS_MOB, LANDSKNECHTS],
   equipment,

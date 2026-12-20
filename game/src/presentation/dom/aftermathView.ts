@@ -16,7 +16,7 @@ function reportPanel(model: AftermathScreenModel): HTMLElement {
   return el(
     "aside",
     { className: "panel side", attrs: { "aria-label": "Battle report" } },
-    el("span", { className: "eyebrow" }, "Battle report"),
+    el("span", { className: "eyebrow" }, model.mission ?? "Battle report"),
     el("h1", { className: `fell outcome outcome-${model.outcome}` }, model.title),
     el("p", { className: "lede" }, model.summary),
     el(

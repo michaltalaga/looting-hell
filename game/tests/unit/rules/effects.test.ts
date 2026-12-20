@@ -61,7 +61,8 @@ describe("effect registry", () => {
     const hooks = registry.hooksFor([]);
     expect(hooks.recruitCost(30, recruit("rioter"))).toBe(30);
     expect(hooks.healCost(24)).toBe(24);
-    expect(hooks.capacity(8)).toBe(8);
+    expect(hooks.recovery(1)).toBe(1);
+    expect(hooks.intel(0)).toBe(0);
     expect(hooks.lootValue(10, gold)).toBe(10);
     expect(hooks.muster(draft(), { stats: STANDARD_STATS })).toEqual(draft());
   });
@@ -75,8 +76,14 @@ describe("effect handlers", () => {
     expect(registry.hooksFor([effect("recruitDiscount", { amount: 50 })]).recruitCost(35, recruit("looter"))).toBe(0);
   });
 
-  it("fighterCapacity adds places", () => {
-    expect(registry.hooksFor([effect("fighterCapacity", { amount: 2 })]).capacity(8)).toBe(10);
+  it("fasterRecovery mends the wounded by more missions each mission", () => {
+    expect(registry.hooksFor([effect("fasterRecovery", { missions: 1 })]).recovery(1)).toBe(2);
+    expect(registry.hooksFor([effect("fasterRecovery", { missions: 1 }), effect("fasterRecovery", { missions: 2 })]).recovery(1)).toBe(4);
+  });
+
+  it("missionIntel raises what is known of guards to its level, never lowering it", () => {
+    expect(registry.hooksFor([effect("missionIntel", { level: 1 })]).intel(0)).toBe(1);
+    expect(registry.hooksFor([effect("missionIntel", { level: 1 })]).intel(2)).toBe(2);
   });
 
   it("healDiscount takes a percentage off", () => {

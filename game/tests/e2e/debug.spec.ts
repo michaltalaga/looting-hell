@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { KIT_LAYOUT, coffer, funds } from "./campPage.ts";
+import { KIT_LAYOUT, chooseMission, coffer, funds } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, startGame } from "./newGame.ts";
 import { signInAs } from "./signInPage.ts";
@@ -32,7 +32,7 @@ test("an admin adds gold in debug mode on any screen, and finds it saved", async
   await expect(page.getByTestId("ledger-total")).toHaveText("1220");
 
   const saved = page.waitForResponse(isSave);
-  await page.getByRole("button", { name: "To the muster" }).click();
+  await chooseMission(page);
   await saved;
   await page.reload();
   await expect(page.getByTestId("muster-screen")).toBeVisible();

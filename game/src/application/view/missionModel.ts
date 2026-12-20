@@ -1,0 +1,54 @@
+import type { CampaignState } from "../../domain/model/campaign";
+import type { MissionDefinition, MissionGuards, RewardLine } from "../../domain/model/mission";
+import { guardCount } from "../../domain/model/mission";
+import type { CampaignContext } from "../campaignContext";
+import { intelLevel } from "../queries";
+import type { ActionModel, BadgeModel, MissionCardModel } from "./viewModel";
+import { lootName, money } from "./words";
+
+/** From this level of intel on, a mission's guards are counted, group by group. */
+const SCOUTED = 1;
+/** Rough words for how many guards there are: the first whose limit the count is within. */
+const GUARD_NUMBERS: readonly { readonly upTo: number; readonly words: string }[] = [
+  { upTo: 3, words: "a handful" },
+  { upTo: 6, words: "a band" },
+  { upTo: 9, words: "a large band" },
+  { upTo: Number.POSITIVE_INFINITY, words: "a horde" },
+];
+const EN_DASH = "–";
+
+/** A mission as a card: its reward, and its guards as much as the warband's scouts know. */
+export function missionCard(mission: MissionDefinition, state: CampaignState, context: CampaignContext, action: ActionModel): MissionCardModel {
+  const scouted = intelLevel(context, state) >= SCOUTED;
+  return {
+    missionId: mission.id,
+    name: mission.name,
+    description: mission.description,
+    reward: mission.reward.map((line) => rewardWords(line, context)),
+    guards: scouted ? `${mission.guards.name}: ${guardCount(mission.guards)}` : roughGuards(mission.guards),
+    guardGroups: scouted ? mission.guards.groups.map((group) => ({ name: group.name, count: group.count })) : null,
+    intel: intelBadge(scouted),
+    chosen: state.missionId === mission.id,
+    action,
+  };
+}
+
+/** "25–40 gold", or a thing's name, with how many when more than one. */
+export function rewardWords(line: RewardLine, context: CampaignContext): string {
+  const loot = context.theme.loot.find((candidate) => candidate.id === line.lootId);
+  const amount = line.min === line.max ? String(line.min) : `${line.min}${EN_DASH}${line.max}`;
+  if (loot?.kind === "currency") return line.min === line.max ? money(line.min, context) : `${amount} ${context.theme.skin.currencyName}`;
+  const name = lootName(context, line.lootId);
+  return line.max > 1 ? `${name} ×${amount}` : name;
+}
+
+/** What a rough word from the road says of the guards: who they are, and about how many. */
+function roughGuards(guards: MissionGuards): string {
+  const count = guardCount(guards);
+  const words = GUARD_NUMBERS.find((entry) => count <= entry.upTo)?.words ?? "";
+  return `${guards.name}, ${words}`;
+}
+
+function intelBadge(scouted: boolean): BadgeModel {
+  return scouted ? { text: "Scouted", tone: "green" } : { text: "Rough word", tone: "muted" };
+}

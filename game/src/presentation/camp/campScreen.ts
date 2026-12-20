@@ -119,8 +119,8 @@ export class CampScreen {
       el("div", { className: "camp-title" }, el("h1", { className: "fell" }, model.homeName), el("p", { className: "muted small" }, model.tagline), model.capacityLabel && el("p", { className: "small" }, model.capacityLabel)),
       this.kindSwitch(),
       this.coffer(model),
-      el("p", { className: "camp-band-label" }, el("span", { className: "fell" }, model.rosterHeading), el("span", { className: "muted small" }, model.placesLabel)),
-      el("div", { className: "camp-actions" }, actionButton(model.toGames, this.emit, "button button-quiet"), this.toMuster(model)),
+      el("p", { className: "camp-band-label" }, el("span", { className: "fell" }, model.rosterHeading), el("span", { className: "muted small" }, model.bandLabel)),
+      el("div", { className: "camp-actions" }, actionButton(model.toGames, this.emit, "button button-quiet"), this.toMissions(model)),
       card ? el("aside", { className: "camp-card-slot", attrs: { "aria-label": "Chosen" } }, card, this.closeButton()) : null,
     ];
     this.hud.replaceChildren(...parts.filter((part): part is HTMLElement => part !== null));
@@ -148,8 +148,15 @@ export class CampScreen {
     );
   }
 
-  private toMuster(model: CampScreenModel): HTMLButtonElement {
-    const button = actionButton(model.toMuster, this.emit, "button button-primary button-wide");
+  /** Opens the board of missions on the card beside the scene. */
+  private toMissions(model: CampScreenModel): HTMLButtonElement {
+    const target: CampTarget = { kind: "missions" };
+    const chosen = isSameTarget(target, this.selected);
+    const button = el(
+      "button",
+      { className: "button button-primary button-wide", attrs: { type: "button", "aria-pressed": String(chosen), "data-focus": "missions" }, onClick: () => this.select(chosen ? null : target) },
+      model.missionsHeading,
+    );
     button.append(icon(ARROW_ICON, 18));
     return button;
   }
@@ -162,9 +169,18 @@ export class CampScreen {
 /** What the scene shows of the camp's model. */
 function sceneModelOf(model: CampScreenModel, selected: CampTarget | null): CampSceneModel {
   return {
-    buildings: model.improvements.map((improvement) => ({ id: improvement.improvementId, name: improvement.name, status: improvement.status, level: improvement.level })),
+    buildings: model.improvements.map((improvement) => ({
+      id: improvement.improvementId,
+      name: improvement.name,
+      kindName: improvement.kindName,
+      status: improvement.status,
+      level: improvement.level,
+      maxLevel: improvement.maxLevel,
+      levelLabel: improvement.levelLabel,
+    })),
     band: model.roster.map((row) => ({ id: row.fighterId, figure: row.figure, recovering: row.recovering })),
-    freePlaces: model.hires.length > 0 ? model.freePlaces : 0,
+    // The band has no cap, so one place to hire into is always shown while anyone can be hired.
+    freePlaces: model.hires.length > 0 ? 1 : 0,
     selected,
   };
 }

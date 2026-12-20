@@ -4,16 +4,19 @@ import type { ImprovementDefinition, ImprovementEffect } from "../../domain/mode
 import type { RecruitType } from "../../domain/model/warband";
 import type { EffectCategory } from "../../domain/rules/effects";
 import type { CampaignContext } from "../campaignContext";
-import { warbandTypeOf } from "../campaignContext";
+import { homeRulesOf, wagesOf, warbandTypeOf } from "../campaignContext";
 import { figureOf } from "../figures";
-import { fighterCapacity, healCost, hireCost } from "../queries";
-import type { ActionModel, BadgeModel, CampScreenModel, ImprovementCardModel, ImprovementStatus, LedgerModel, RosterRowModel } from "./viewModel";
+import { healCost, hireCost, missionsOffered, upkeepBill } from "../queries";
+import { missionCard } from "./missionModel";
+import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, LedgerModel, MissionCardModel, RosterRowModel } from "./viewModel";
 import { abilityName, capitalised, describeRefusal, fighterName, improvementName, injuryName, lootName, money, plural, signed } from "./words";
+import type { Wage } from "../../domain/model/warband";
+import type { MissionDefinition } from "../../domain/model/mission";
 
 export function campModel(state: CampaignState, context: CampaignContext): CampScreenModel {
   const skin = context.theme.skin;
-  const capacity = fighterCapacity(context, state);
-  const homeCapacity = context.homeRules.capacity(state.home);
+  const rules = homeRulesOf(context, state);
+  const homeCapacity = rules.capacity(state.home);
   return {
     kind: "camp",
     warbandType: state.warband.typeId,
@@ -21,22 +24,33 @@ export function campModel(state: CampaignState, context: CampaignContext): CampS
     tagline: skin.homeTagline,
     legend: (["roster", "ability", "home"] as const).map((category) => categoryBadge(category, context)),
     rosterHeading: skin.rosterHeading,
-    placesLabel: `${state.warband.fighters.length} of ${capacity} places`,
-    freePlaces: Math.max(0, capacity - state.warband.fighters.length),
+    bandLabel: plural(state.warband.fighters.length, "fighter", "fighters"),
     roster: state.warband.fighters.map((fighter) => rosterRow(fighter, state, context)),
-    hires: hireableRecruits(state, context).map((recruit) => hireAction(recruit, capacity, state, context)),
-    improvements: context.homeRules.improvements().map((improvement) => improvementCard(improvement, state, context)),
+    hires: hireableRecruits(state, context).map((recruit) => hireModel(recruit, state, context)),
+    improvements: rules.improvements().map((improvement) => improvementCard(improvement, state, context)),
     capacityLabel: homeCapacity ? `${homeCapacity.used} of ${homeCapacity.budget} ${context.theme.home.capacity?.name ?? ""}`.trim() : null,
     ledger: ledgerModel(state, context),
     stash: state.warband.stash.map((item) => ({ name: lootName(context, item.lootId), amount: `×${item.amount}` })),
-    toMuster: {
-      label: `To the ${skin.phaseNames.muster.toLowerCase()}`,
-      intent: { type: "goTo", phase: "muster" },
-      enabled: state.warband.fighters.some((fighter) => context.ruleset.muster.isEligible(fighter)),
-      reason: "Nobody is fit to fight.",
-    },
+    missionsHeading: "Missions",
+    missions: missionsOffered(context, state).map((mission) => missionOnOffer(mission, state, context)),
     toGames: { label: "Your games", intent: { type: "toGames" }, enabled: true, reason: null },
   };
+}
+
+function missionOnOffer(mission: MissionDefinition, state: CampaignState, context: CampaignContext): MissionCardModel {
+  const anyoneFit = state.warband.fighters.some((fighter) => context.ruleset.muster.isEligible(fighter));
+  return missionCard(mission, state, context, {
+    label: "Choose who goes",
+    intent: { type: "chooseMission", missionId: mission.id },
+    enabled: anyoneFit,
+    reason: anyoneFit ? null : "Nobody is fit to fight.",
+  });
+}
+
+/** "Paid 1 in camp, 4 gold on a mission", or that the fighter takes no wage. */
+export function wageWords(wage: Wage, context: CampaignContext): string {
+  if (wage.camp === 0 && wage.mission === 0) return "Takes no wage";
+  return `Paid ${wage.camp} in camp, ${money(wage.mission, context)} on a mission`;
 }
 
 function rosterRow(fighter: Fighter, state: CampaignState, context: CampaignContext): RosterRowModel {
@@ -46,6 +60,7 @@ function rosterRow(fighter: Fighter, state: CampaignState, context: CampaignCont
   return {
     fighterId: fighter.id,
     name: fighter.name,
+    wage: wageWords(wagesOf(context, state.warband.typeId)(fighter), context),
     figure: figureOf(fighter.name, recruit ?? { name: fighter.recruitId, hireable: true }),
     recovering: fighter.condition.kind === "recovering",
     detail: [recruit?.name ?? fighter.recruitId, ...injuries, ...(recovering ? [recovering] : [])].join(" · "),
@@ -56,7 +71,7 @@ function rosterRow(fighter: Fighter, state: CampaignState, context: CampaignCont
 
 function badgeFor(fighter: Fighter, state: CampaignState): BadgeModel | null {
   if (fighter.condition.kind === "recovering") {
-    return { text: `Misses ${plural(fighter.condition.battlesToMiss, "battle", "battles")}`, tone: "ember" };
+    return { text: `Misses ${plural(fighter.condition.battlesToMiss, "mission", "missions")}`, tone: "ember" };
   }
   if (state.ledger.entries.some((entry) => entry.kind === "hire" && entry.subjectId === fighter.id)) {
     return { text: "Hired", tone: "green" };
@@ -74,18 +89,13 @@ function hireableRecruits(state: CampaignState, context: CampaignContext): reado
   return warbandTypeOf(context, state.warband.typeId).recruits.filter((recruit) => recruit.hireable);
 }
 
-function hireAction(recruit: RecruitType, capacity: number, state: CampaignState, context: CampaignContext): ActionModel {
+function hireModel(recruit: RecruitType, state: CampaignState, context: CampaignContext): HireModel {
   const cost = hireCost(context, state, recruit);
   const label = `Hire a ${recruit.name.toLowerCase()} · ${money(cost, context)}`;
-  if (state.warband.fighters.length >= capacity) {
-    return {
-      label,
-      intent: { type: "hire", recruitId: recruit.id },
-      enabled: false,
-      reason: describeRefusal({ code: "rosterFull", capacity }, state, context),
-    };
-  }
-  return fundedAction(label, { type: "hire", recruitId: recruit.id }, cost, state, context);
+  return {
+    action: fundedAction(label, { type: "hire", recruitId: recruit.id }, cost, state, context),
+    wage: wageWords(recruit.wage ?? context.theme.wage, context),
+  };
 }
 
 function fundedAction(label: string, intent: ActionModel["intent"], cost: number, state: CampaignState, context: CampaignContext): ActionModel {
@@ -99,11 +109,12 @@ function fundedAction(label: string, intent: ActionModel["intent"], cost: number
 }
 
 function improvementCard(improvement: ImprovementDefinition, state: CampaignState, context: CampaignContext): ImprovementCardModel {
-  const rules = context.homeRules;
+  const rules = homeRulesOf(context, state);
   const level = rules.level(state.home, improvement.id);
   const maxLevel = improvement.levels.length;
   const check = rules.check(state.home, improvement.id);
-  const status = statusOf(level, maxLevel, rules.isDormant(state.home, improvement.id), check.refusals.length > 0);
+  const missionsLeft = rules.missionsToBuild(state.home, improvement.id);
+  const status = missionsLeft > 0 ? "building" : statusOf(level, maxLevel, rules.isDormant(state.home, improvement.id), check.refusals.length > 0);
   const current = improvement.levels[level - 1];
   const shown = current ?? improvement.levels[0];
   const firstRefusal = check.refusals[0];
@@ -111,14 +122,15 @@ function improvementCard(improvement: ImprovementDefinition, state: CampaignStat
     improvementId: improvement.id,
     name: improvement.name,
     kindName: improvement.kindName,
+    origin: improvement.warbands ? `${state.warband.name}'s own` : "Shared",
     status,
     level,
     maxLevel,
-    levelLabel: levelLabel(status, level, maxLevel),
+    levelLabel: status === "building" ? `Level ${level} of ${maxLevel} · ready after ${plural(missionsLeft, "mission", "missions")}` : levelLabel(status, level, maxLevel),
     tags: effectTags(shown?.effects ?? [], context),
     summary: shown?.summary ?? "",
     next: nextLine(status, level, check.nextLevel?.summary ?? null, firstRefusal ? describeRefusal(firstRefusal, state, context) : null),
-    upkeepLabel: `Upkeep ${current ? rules.improvementUpkeep(state.home, improvement.id) : (shown?.upkeep ?? 0)}`,
+    upkeepLabel: `Upkeep ${current ? rules.improvementUpkeep(state.home, improvement.id) : (shown?.upkeep ?? 0)} a mission`,
     action: improvementAction(
       improvement,
       level,
@@ -144,7 +156,7 @@ function levelLabel(status: ImprovementStatus, level: number, maxLevel: number):
 }
 
 function nextLine(status: ImprovementStatus, level: number, nextSummary: string | null, blockedBy: string | null): string | null {
-  if (status === "locked" || status === "dormant") return blockedBy;
+  if (status === "locked" || status === "dormant" || status === "building") return blockedBy;
   if (status === "built" && nextSummary) return `Level ${level + 1}: ${nextSummary}`;
   return null;
 }
@@ -185,6 +197,9 @@ function categoryBadge(category: EffectCategory, context: CampaignContext): Badg
 }
 
 function ledgerModel(state: CampaignState, context: CampaignContext): LedgerModel {
+  const everyone = state.warband.fighters.map((fighter) => fighter.id);
+  const allStay = upkeepBill(context, state, []);
+  const allGo = upkeepBill(context, state, everyone);
   return {
     heading: "Ledger",
     rows: [
@@ -197,7 +212,7 @@ function ledgerModel(state: CampaignState, context: CampaignContext): LedgerMode
     ],
     totalLabel: "In the coffer now",
     total: String(state.funds),
-    note: `Next upkeep: ${money(context.homeRules.upkeep(state.home), context)}, after your next battle.`,
+    note: `Each mission costs ${money(allStay.buildings, context)} for the buildings, and ${allStay.wages}${allGo.wages > allStay.wages ? `–${allGo.wages}` : ""} in wages by who goes.`,
   };
 }
 
@@ -206,6 +221,8 @@ function ledgerLabel(entry: LedgerEntry, state: CampaignState, context: Campaign
   switch (entry.kind) {
     case "upkeep":
       return "Upkeep";
+    case "wages":
+      return "Wages";
     case "hire":
       return `Hire ${fighterName(state, subject)}`;
     case "heal":

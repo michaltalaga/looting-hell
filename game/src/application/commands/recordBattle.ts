@@ -3,27 +3,29 @@ import type { DomainEvent } from "../../domain/events";
 import type { AftermathRecord, BattleOutcome } from "../../domain/model/aftermath";
 import type { Warband } from "../../domain/model/warband";
 import { runSteps } from "../../domain/rules/postBattle";
-import { hooksFor } from "../queries";
+import { chosenMission, hooksFor } from "../queries";
 import { reportProblem } from "../reportCheck";
 import type { Command, CommandHandler } from "./command";
 import { accepted, refused, requirePhase } from "./command";
 
 const UNKNOWN_OPPONENT = "an unknown warband";
 
-/** Runs the post-battle sequence on a battle report and moves on to the aftermath. */
+/** Runs the post-battle sequence on a battle report, for the mission chosen, and moves on to the aftermath. */
 export const recordBattle: CommandHandler<Extract<Command, { type: "recordBattle" }>> = (state, command, context) => {
   const wrongPhase = requirePhase(state, "muster");
   if (wrongPhase) return refused(wrongPhase);
   const problem = reportProblem(command.report, state.warband, context.theme);
   if (problem) return refused({ code: "invalidReport", reason: problem });
+  const mission = chosenMission(context, state);
   const result = runSteps(context.ruleset.postBattle, {
     report: command.report,
+    mission,
     theme: context.theme,
-    hooks: hooksFor(context, state.home),
+    hooks: hooksFor(context, state),
     random: context.random,
     warband: state.warband,
     funds: state.funds,
-    aftermath: firstAftermath(command.report, state.warband),
+    aftermath: { ...firstAftermath(command.report, state.warband), missionId: mission?.id ?? null },
   });
   const deaths: DomainEvent[] = result.aftermath.fighters
     .filter((entry) => entry.died)

@@ -1,5 +1,6 @@
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
+import { chooseMission } from "./chooseMission";
 import type { Command, CommandHandler, CommandType, Outcome } from "./command";
 import { enterCamp } from "./enterCamp";
 import { goTo } from "./goTo";
@@ -18,6 +19,7 @@ export const STANDARD_COMMAND_HANDLERS: CommandHandlers = {
   heal,
   raise,
   goTo,
+  chooseMission,
   toggleMuster,
   recordBattle,
   enterCamp,

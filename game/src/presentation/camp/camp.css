@@ -420,3 +420,153 @@
 .camp-card .card-top {
   padding-right: 28px;
 }
+
+/* The camp as cards: the buildings in a grid, the band in a row beneath, clear of what the HUD lays over the edges. */
+.camp-scene.cards {
+  width: 100cqw;
+  height: 100cqh;
+  aspect-ratio: auto;
+  display: flex;
+  /* Clear of the HUD round the edges. */
+  padding: 184px 390px 84px 24px;
+}
+/* The room the HUD leaves free: the buildings scroll in it, and the band's row stays at its foot. */
+.camp-cards-free {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  overflow: auto;
+}
+.camp-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  align-content: start;
+}
+.building-tile {
+  align-items: center;
+  gap: 2px;
+  padding: 10px;
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.building-tile:hover,
+.building-tile.selected {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold), 0 6px 18px rgb(0 0 0 / 0.5);
+}
+.building-tile:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.tile-picture {
+  display: grid;
+  place-items: end center;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+}
+.tile-picture img,
+.tile-picture svg {
+  max-width: 100%;
+  max-height: 100%;
+}
+.building-tile.status-locked .tile-picture,
+.building-tile.status-unbuilt .tile-picture {
+  opacity: 0.7;
+}
+.tile-name {
+  font-size: 1.05rem;
+  line-height: 1.15;
+}
+.tile-state {
+  color: var(--muted);
+}
+.building-tile.status-building .tile-state,
+.building-tile.status-dormant .tile-state {
+  color: var(--ember-soft);
+}
+.camp-band-row {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: auto;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: rgb(18 14 11 / 0.92);
+}
+.camp-band-figure {
+  padding: 2px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+.camp-band-figure:hover,
+.camp-band-figure.selected {
+  background: rgb(255 210 122 / 0.15);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.camp-band-figure:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.camp-band-figure.recovering svg {
+  opacity: 0.6;
+}
+.camp-scene.cards .camp-hire {
+  position: static;
+  transform: none;
+  height: 84px;
+  align-self: stretch;
+}
+@container (max-width: 900px) {
+  .camp-scene.cards {
+    padding-right: 24px;
+  }
+}
+
+/* The missions on offer, on the card beside the scene. */
+.mission-board .mission {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.mission-board .mission.chosen h4 {
+  color: var(--gold);
+}
+.mission h4.fell {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.mission .spread {
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+.mission p {
+  margin: 0;
+}
+.guard-groups {
+  margin: 0;
+  padding-left: 18px;
+}
+.mission-tale summary {
+  cursor: pointer;
+}
+.mission .button {
+  align-self: flex-start;
+  margin-top: 4px;
+}
+.hire-card .hire {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}

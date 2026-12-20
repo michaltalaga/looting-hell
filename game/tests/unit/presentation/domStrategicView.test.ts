@@ -108,16 +108,34 @@ describe("DOM strategic view: camp", () => {
     button("Hire a rioter").click();
     open('[data-plot="gaping-jaw"]');
     root.querySelector<HTMLButtonElement>('[data-improvement="gaping-jaw"] button')?.click();
-    root.querySelector<HTMLButtonElement>(".step-link")?.click();
-    button("To the muster").click();
+    expect(root.querySelector(".step-link")).toBeNull();
+    button("Missions").click();
+    expect(root.querySelector('[aria-label="Missions"]')?.querySelectorAll("[data-mission]")).toHaveLength(4);
+    button("Choose who goes").click();
     button("Your games").click();
     expect(intents).toEqual([
       { type: "hire", recruitId: "rioter" },
       { type: "raise", improvementId: "gaping-jaw" },
-      { type: "goTo", phase: "muster" },
-      { type: "goTo", phase: "muster" },
+      { type: "chooseMission", missionId: "toll-gate" },
       { type: "toGames" },
     ]);
+  });
+
+  it("goes back to the muster of a mission already chosen", async () => {
+    await show(modelOf({ ...camp, missionId: "toll-gate" }));
+    root.querySelector<HTMLButtonElement>(".step-link")?.click();
+    expect(intents).toEqual([{ type: "goTo", phase: "muster" }]);
+  });
+
+  it("shows each mission's reward and guards, and closes the board on a second press", async () => {
+    await show(modelOf(withLevels(camp, { "bell-of-alarms": 1 })));
+    button("Missions").click();
+    const toll = root.querySelector<HTMLElement>('[data-mission="toll-gate"]');
+    expect(toll?.textContent).toContain("25–40 gold");
+    expect(toll?.textContent).toContain("Toll-imps: 3");
+    expect(toll?.textContent).toContain("Scouted");
+    button("Missions").click();
+    expect(root.querySelector('[aria-label="Missions"]')).toBeNull();
   });
 
   it("disables what cannot be done and says why", async () => {
@@ -139,7 +157,7 @@ describe("DOM strategic view: camp", () => {
     await show(modelOf(stashed));
     expect(root.querySelector(`.camp-fighter[data-fighter="${matriarch.id}"]`)?.classList.contains("recovering")).toBe(true);
     open(`[data-fighter="${matriarch.id}"]`);
-    expect(root.querySelector(`[data-fighter-card="${matriarch.id}"] .badge`)?.textContent).toBe("Misses 1 battle");
+    expect(root.querySelector(`[data-fighter-card="${matriarch.id}"] .badge`)?.textContent).toBe("Misses 1 mission");
     button("Heal").click();
     expect(intents).toEqual([{ type: "heal", fighterId: matriarch.id }]);
     open('[data-testid="coffer"]');
@@ -189,7 +207,7 @@ describe("DOM strategic view: muster", () => {
     view.render(modelOf(state, { busy: true }));
     const checkbox = root.querySelector<HTMLInputElement>(`[data-fighter="${matriarch.id}"] input`);
     expect(checkbox?.disabled).toBe(true);
-    expect(root.querySelector(`[data-fighter="${matriarch.id}"]`)?.textContent).toContain("Misses 1 battle");
+    expect(root.querySelector(`[data-fighter="${matriarch.id}"]`)?.textContent).toContain("Misses 1 mission");
     expect(root.querySelector(".app")?.classList.contains("busy")).toBe(true);
     expect(button("Seal the roster").disabled).toBe(true);
     expect(root.textContent).not.toContain("Applied from home");
@@ -205,11 +223,15 @@ describe("DOM strategic view: aftermath", () => {
       rivalRating: 80,
       abilitiesUsed: [{ abilityId: "riot", round: 1 }],
     });
-    view.render(modelOf(run(state, { type: "recordBattle", report: battle }, ctx)));
+    const fought = run(state, { type: "recordBattle", report: battle }, ctx);
+    view.render(modelOf(fought));
     expect(testId("aftermath-screen").textContent).toContain("Victory");
+    expect(testId("aftermath-screen").textContent).toContain("Rob the toll-gate");
+    expect(testId("aftermath-screen").textContent).toContain("Mission reward");
     expect(testId("fates").querySelectorAll("tbody [data-fighter]")).toHaveLength(6);
     expect(testId("underdog").textContent).toContain("+35 gold");
-    expect(testId("aftermath-total").textContent).toBe("50 gold");
+    expect(testId("aftermath-total").textContent).toBe(`${fought.lastAftermath?.fundsGained ?? 0} gold`);
+    expect(fought.lastAftermath?.fundsGained).toBeGreaterThan(50);
     expect(root.textContent).toContain("Riot");
     button("Back to camp").click();
     expect(intents).toEqual([{ type: "enterCamp" }]);
@@ -217,7 +239,7 @@ describe("DOM strategic view: aftermath", () => {
 
   it("says when nothing was carried off", () => {
     const state = mustered(ctx, camp);
-    view.render(modelOf(run(state, { type: "recordBattle", report: report(state) }, ctx)));
+    view.render(modelOf(run(state, { type: "recordBattle", report: report(state, { winner: "them" }) }, ctx)));
     expect(root.textContent).toContain("Nothing was carried off.");
     expect(root.querySelector('[data-testid="underdog"]')).toBeNull();
   });

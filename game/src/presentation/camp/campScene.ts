@@ -8,14 +8,19 @@ export type CampTarget =
   | { readonly kind: "building"; readonly id: string }
   | { readonly kind: "fighter"; readonly id: string }
   | { readonly kind: "hire" }
-  | { readonly kind: "coffer" };
+  | { readonly kind: "coffer" }
+  | { readonly kind: "missions" };
 
 /** A building as the scene shows it: built or not, and how far. */
 export interface SceneBuilding {
   readonly id: string;
   readonly name: string;
+  readonly kindName: string;
   readonly status: ImprovementStatus;
   readonly level: number;
+  readonly maxLevel: number;
+  /** Its level in words, such as "Not built" or "Level 1 of 3". */
+  readonly levelLabel: string;
 }
 
 /** A fighter standing in the camp. */

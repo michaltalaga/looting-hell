@@ -5,7 +5,7 @@ import type { Warband } from "./warband";
 /** Where the warband is in the loop between fights. */
 export type Phase = "aftermath" | "camp" | "muster";
 
-export type LedgerEntryKind = "upkeep" | "hire" | "heal" | "raise" | "grant";
+export type LedgerEntryKind = "upkeep" | "wages" | "hire" | "heal" | "raise" | "grant";
 
 export interface LedgerEntry {
   readonly kind: LedgerEntryKind;
@@ -30,8 +30,10 @@ export interface CampaignState {
   readonly phase: Phase;
   readonly ledger: Ledger;
   readonly musterSelection: readonly string[];
+  /** The mission chosen for the next fight, by id; none before one is chosen (and in games saved before missions). */
+  readonly missionId?: string | null;
   readonly lastAftermath: AftermathRecord | null;
-  /** Battles played since upkeep was last charged. */
+  /** Missions gone on since upkeep was last charged. */
   readonly battlesSinceUpkeep: number;
 }
 

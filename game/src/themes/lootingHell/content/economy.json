@@ -1,0 +1,79 @@
+{
+  "startingFunds": 120,
+  "wage": {
+    "camp": 1,
+    "mission": 4
+  },
+  "warbands": {
+    "mad-megs-mob": {
+      "startingFunds": 120,
+      "startingBuildings": [
+        {
+          "id": "bonesetters-tent",
+          "level": 1
+        }
+      ],
+      "wages": {
+        "leader": {
+          "camp": 0,
+          "mission": 0
+        },
+        "rioter": {
+          "camp": 1,
+          "mission": 4
+        },
+        "looter": {
+          "camp": 1,
+          "mission": 4
+        },
+        "hag": {
+          "camp": 1,
+          "mission": 5
+        },
+        "ringer": {
+          "camp": 1,
+          "mission": 5
+        },
+        "brute": {
+          "camp": 2,
+          "mission": 6
+        }
+      }
+    },
+    "landsknechts": {
+      "startingFunds": 150,
+      "startingBuildings": [
+        {
+          "id": "bonesetters-tent",
+          "level": 1
+        }
+      ],
+      "wages": {
+        "captain": {
+          "camp": 0,
+          "mission": 0
+        },
+        "double-pay": {
+          "camp": 3,
+          "mission": 10
+        },
+        "halberdier": {
+          "camp": 2,
+          "mission": 6
+        },
+        "arquebusier": {
+          "camp": 2,
+          "mission": 7
+        },
+        "drummer": {
+          "camp": 1,
+          "mission": 4
+        },
+        "camp-follower": {
+          "camp": 0,
+          "mission": 2
+        }
+      }
+    }
+  }
+}

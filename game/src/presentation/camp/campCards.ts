@@ -1,6 +1,7 @@
 import type { CampScreenModel, ImprovementCardModel, LedgerModel, RosterRowModel } from "../../application/view/viewModel";
 import type { Emit } from "../dom/elements";
 import { actionButton, badge, el } from "../dom/elements";
+import { missionEntry } from "../dom/missionView";
 import { figureSvg } from "../games/figure";
 import type { CampTarget } from "./campScene";
 
@@ -22,6 +23,8 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit)
       return hireCard(model, emit);
     case "coffer":
       return cofferCard(model);
+    case "missions":
+      return missionBoard(model, emit);
   }
 }
 
@@ -29,7 +32,7 @@ function buildingCard(card: ImprovementCardModel, emit: Emit): HTMLElement {
   return el(
     "article",
     { className: `card camp-card status-${card.status}`, attrs: { "data-improvement": card.improvementId, "aria-label": card.name } },
-    el("div", { className: "card-top" }, el("h3", { className: "fell" }, card.name), el("span", { className: "muted small" }, card.kindName)),
+    el("div", { className: "card-top" }, el("h3", { className: "fell" }, card.name), el("span", { className: "muted small" }, `${card.kindName} · ${card.origin}`)),
     el(
       "div",
       { className: "pips", attrs: { "aria-label": card.levelLabel } },
@@ -58,6 +61,7 @@ function fighterCard(row: RosterRowModel, emit: Emit): HTMLElement {
       el("span", { className: "fighter-card-figure" }, figureSvg(row.figure, CARD_FIGURE_HEIGHT)),
       el("div", { className: "stack" }, el("h3", { className: "fell" }, row.name), el("span", { className: "muted" }, row.detail), row.badge && badge(row.badge)),
     ),
+    el("p", { className: "small", attrs: { "data-testid": "wage" } }, row.wage),
     row.action && el("div", { className: "card-foot" }, actionButton(row.action, emit, "button button-small")),
   );
 }
@@ -66,8 +70,22 @@ function hireCard(model: CampScreenModel, emit: Emit): HTMLElement {
   return el(
     "article",
     { className: "card camp-card hire-card", attrs: { "aria-label": "Hire" } },
-    el("div", { className: "card-top" }, el("h3", { className: "fell" }, "Hire"), el("span", { className: "muted small" }, model.placesLabel)),
-    el("div", { className: "hires" }, ...model.hires.map((hire) => actionButton(hire, emit, "button button-small"))),
+    el("div", { className: "card-top" }, el("h3", { className: "fell" }, "Hire"), el("span", { className: "muted small" }, model.bandLabel)),
+    el(
+      "div",
+      { className: "hires" },
+      ...model.hires.map((hire) => el("div", { className: "hire" }, actionButton(hire.action, emit, "button button-small"), el("span", { className: "muted small" }, hire.wage))),
+    ),
+  );
+}
+
+/** Every mission on offer: what it pays, who guards it, and the way to choose who goes. */
+function missionBoard(model: CampScreenModel, emit: Emit): HTMLElement {
+  return el(
+    "article",
+    { className: "card camp-card mission-board", attrs: { "aria-label": model.missionsHeading } },
+    el("div", { className: "card-top" }, el("h3", { className: "fell" }, model.missionsHeading)),
+    ...model.missions.map((mission) => missionEntry(mission, emit)),
   );
 }
 

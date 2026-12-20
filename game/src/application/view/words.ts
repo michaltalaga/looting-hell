@@ -23,7 +23,11 @@ export function capitalised(text: string): string {
 }
 
 export function improvementName(context: CampaignContext, improvementId: string): string {
-  return context.homeRules.definition(improvementId)?.name ?? improvementId;
+  return context.theme.home.improvements.find((improvement) => improvement.id === improvementId)?.name ?? improvementId;
+}
+
+export function missionName(context: CampaignContext, missionId: string): string {
+  return context.missions.mission(missionId)?.name ?? missionId;
 }
 
 export function fighterName(state: CampaignState, fighterId: string): string {
@@ -59,8 +63,6 @@ export function describeRefusal(refusal: Refusal, state: CampaignState, context:
       return `Ruled out by ${improvementName(context, refusal.takenBy)}.`;
     case "capacity":
       return `Needs ${refusal.needed} capacity; ${refusal.free} free.`;
-    case "rosterFull":
-      return `No free places: the warband holds ${refusal.capacity}.`;
     case "notHireable":
       return "That kind of fighter can't be hired.";
     case "notRecovering":
@@ -71,6 +73,12 @@ export function describeRefusal(refusal: Refusal, state: CampaignState, context:
       return "That fighter isn't in the warband.";
     case "unknownImprovement":
       return `There is no such ${context.theme.skin.improvementNoun}.`;
+    case "underConstruction":
+      return `Still being built: ready after ${plural(refusal.missionsLeft, "mission", "missions")}.`;
+    case "unknownMission":
+      return "That mission isn't on offer.";
+    case "noMission":
+      return "Choose a mission first.";
     case "wrongPhase":
       return `That can't be done during the ${refusal.actual}.`;
     case "musterFull":

@@ -10,6 +10,7 @@ import type { BattleReport, FighterAction } from "../../../src/domain/contracts/
 import type { CampaignState } from "../../../src/domain/model/campaign";
 import type { Fighter } from "../../../src/domain/model/fighter";
 import type { LootTaken } from "../../../src/domain/model/loot";
+import type { MissionDefinition } from "../../../src/domain/model/mission";
 import type { Theme } from "../../../src/domain/model/theme";
 import type { GamePage, PageNavigator, PageQuery } from "../../../src/domain/ports/pageNavigator";
 import type { RandomSource } from "../../../src/domain/ports/randomSource";
@@ -145,9 +146,16 @@ export function report(state: CampaignState, options: ReportOptions = {}): Battl
   };
 }
 
-/** A campaign that has mustered its default selection and is ready to record a battle. */
+/** The first mission a campaign's warband is offered. */
+export function firstMission(ctx: CampaignContext, state: CampaignState): MissionDefinition {
+  const [mission] = ctx.missions.missionsFor(state.warband.typeId);
+  if (!mission) throw new Error("No mission on offer");
+  return mission;
+}
+
+/** A campaign that has chosen the first mission and mustered its default selection, ready to record a battle. */
 export function mustered(ctx: CampaignContext, state: CampaignState = newCampaign(ctx)): CampaignState {
-  return run(state, { type: "goTo", phase: "muster" }, ctx);
+  return run(state, { type: "chooseMission", missionId: firstMission(ctx, state).id }, ctx);
 }
 
 export function sessionFor(ctx: CampaignContext, state: CampaignState = newCampaign(ctx)) {
@@ -159,12 +167,13 @@ export function sessionFor(ctx: CampaignContext, state: CampaignState = newCampa
 }
 
 /** The context a post-battle step receives, with an empty aftermath for each fighter who fought. */
-export function stepContext(ctx: CampaignContext, state: CampaignState, battle: BattleReport, random: RandomSource = ctx.random): PostBattleContext {
+export function stepContext(ctx: CampaignContext, state: CampaignState, battle: BattleReport, random: RandomSource = ctx.random, mission: MissionDefinition | null = null): PostBattleContext {
   const own = battle.fighters.filter((result) => result.warbandId === state.warband.id);
   return {
     report: battle,
+    mission,
     theme: ctx.theme,
-    hooks: hooksFor(ctx, state.home),
+    hooks: hooksFor(ctx, state),
     random,
     warband: state.warband,
     funds: state.funds,

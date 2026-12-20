@@ -1,14 +1,20 @@
 import type { HomeState } from "../../domain/model/home";
 import type { HomeRules } from "../../domain/rules/homeRules";
-import type { ArrearsContext, ArrearsRule, ArrearsSettlement, UpkeepContext, UpkeepPolicy } from "../../domain/rules/ruleset";
+import type { ArrearsContext, ArrearsRule, ArrearsSettlement, UpkeepBill, UpkeepContext, UpkeepPolicy } from "../../domain/rules/ruleset";
 
 /**
- * Upkeep is charged for each battle played, not for each real day, so a player who
- * plays once a week isn't punished for being away.
+ * Upkeep is charged for each mission, not for each real day, so a player who plays once a week
+ * isn't punished for being away. Buildings cost their keep; every fighter is paid, those who
+ * went on the mission at its higher wage, so sending more than a mission pays isn't worth it.
  */
-export class PerBattleUpkeep implements UpkeepPolicy {
-  amountDue(context: UpkeepContext): number {
-    return context.homeRules.upkeep(context.home) * context.battlesSinceUpkeep;
+export class PerMissionUpkeep implements UpkeepPolicy {
+  bill(context: UpkeepContext): UpkeepBill {
+    const sent = new Set(context.sent);
+    const wages = context.fighters.reduce((total, fighter) => {
+      const wage = context.wageOf(fighter);
+      return total + (sent.has(fighter.id) ? wage.mission : wage.camp);
+    }, 0);
+    return { buildings: context.homeRules.upkeep(context.home) * context.missions, wages: wages * context.missions };
   }
 }
 

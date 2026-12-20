@@ -15,6 +15,8 @@ export interface ImprovementLevel {
   /** The complete set of effects at this level (not added to the levels below). */
   readonly effects: readonly ImprovementEffect[];
   readonly summary: string;
+  /** Missions it takes to build this level; none means it stands at once. */
+  readonly buildMissions?: number;
 }
 
 export interface Prerequisite {
@@ -33,6 +35,8 @@ export interface ImprovementDefinition {
   readonly exclusiveGroup?: string;
   /** How much of the home's capacity each level uses up. */
   readonly capacityCost?: number;
+  /** The warband types that may build it, by id; none listed means every warband may (a shared building). */
+  readonly warbands?: readonly string[];
 }
 
 export interface ExclusiveGroup {
@@ -55,9 +59,22 @@ export interface HomeDefinition {
 /** The levels a warband has reached, keyed by improvement id. Missing means level 0. */
 export interface HomeState {
   readonly levels: Readonly<Record<string, number>>;
+  /** Levels still being built: the missions left, keyed by improvement id. A building works at the level below until its new one stands. */
+  readonly building?: Readonly<Record<string, number>>;
+}
+
+/** An improvement at a level, as a warband starts with it. */
+export interface StartingImprovement {
+  readonly id: string;
+  readonly level: number;
 }
 
 export const EMPTY_HOME: HomeState = { levels: {} };
+
+/** The home one warband type may build: the shared improvements and its own. */
+export function homeForWarband(home: HomeDefinition, warbandTypeId: string): HomeDefinition {
+  return { ...home, improvements: home.improvements.filter((improvement) => !improvement.warbands || improvement.warbands.includes(warbandTypeId)) };
+}
 
 /** An effect together with the improvement that produced it. */
 export interface SourcedEffect {

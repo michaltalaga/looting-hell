@@ -32,7 +32,7 @@ describe("campaign session", () => {
 
   it("previews the muster for the current state", () => {
     const { session } = sessionFor(context());
-    session.dispatch({ type: "goTo", phase: "muster" });
+    session.dispatch({ type: "chooseMission", missionId: "toll-gate" });
     expect(session.musterPreview().roster.fighters).toHaveLength(6);
   });
 });
@@ -68,7 +68,7 @@ describe("strategic controller", () => {
   it("draws the campaign as soon as it starts and again after each change", () => {
     const { view } = controllerFor({ fight: vi.fn() });
     expect(view.last.screen.kind).toBe("camp");
-    view.perform({ type: "goTo", phase: "muster" });
+    view.perform({ type: "chooseMission", missionId: "toll-gate" });
     expect(view.last.screen.kind).toBe("muster");
     expect(view.renderCount).toBe(2);
   });
@@ -89,7 +89,7 @@ describe("strategic controller", () => {
     const fight = vi.fn((roster: BattleReadyRoster) => reportingBattle(state).fight(roster));
     const { session, controller, view } = controllerFor({ fight });
     state = () => session.state;
-    await controller.handle({ type: "goTo", phase: "muster" });
+    await controller.handle({ type: "chooseMission", missionId: "toll-gate" });
     const pending = controller.handle({ type: "fight" });
     expect(view.last.busy).toBe(true);
     await controller.handle({ type: "fight" });
@@ -116,7 +116,7 @@ describe("strategic controller", () => {
   it("refuses to fight with nobody", async () => {
     const fight = vi.fn();
     const { session, controller, view } = controllerFor({ fight });
-    await controller.handle({ type: "goTo", phase: "muster" });
+    await controller.handle({ type: "chooseMission", missionId: "toll-gate" });
     for (const fighter of session.state.warband.fighters)
       await controller.handle({ type: "toggleMuster", fighterId: fighter.id });
     await controller.handle({ type: "fight" });
@@ -126,13 +126,13 @@ describe("strategic controller", () => {
 
   it("shows a notice when the battle fails", async () => {
     const { controller, view, session } = controllerFor({ fight: () => Promise.reject(new Error("engine crashed")) });
-    await controller.handle({ type: "goTo", phase: "muster" });
+    await controller.handle({ type: "chooseMission", missionId: "toll-gate" });
     await controller.handle({ type: "fight" });
     expect(view.last.notice).toBe("The battle could not be fought: engine crashed");
     expect(view.last.busy).toBe(false);
     expect(session.state.phase).toBe("muster");
     const odd = controllerFor({ fight: () => Promise.reject("odd") });
-    await odd.controller.handle({ type: "goTo", phase: "muster" });
+    await odd.controller.handle({ type: "chooseMission", missionId: "toll-gate" });
     await odd.controller.handle({ type: "fight" });
     expect(odd.view.last.notice).toBe("The battle could not be fought: odd");
   });
@@ -148,7 +148,7 @@ describe("strategic controller", () => {
   it("stops listening when stopped", () => {
     const { view, stop } = controllerFor({ fight: vi.fn() });
     stop();
-    view.perform({ type: "goTo", phase: "muster" });
+    view.perform({ type: "chooseMission", missionId: "toll-gate" });
     expect(view.renderCount).toBe(1);
   });
 });

@@ -1,0 +1,196 @@
+[
+  {
+    "id": "toll-gate",
+    "name": "Rob the toll-gate",
+    "description": "Imps take a toll of souls at the bridge over the Styx. Their strongbox is never full for long.",
+    "guards": {
+      "name": "Toll-imps",
+      "groups": [
+        {
+          "name": "Imp",
+          "count": 3,
+          "stats": {
+            "move": 5,
+            "fight": 2,
+            "shoot": 0,
+            "toughness": 2,
+            "wounds": 1
+          }
+        }
+      ]
+    },
+    "reward": [
+      {
+        "lootId": "mammons-gold",
+        "min": 25,
+        "max": 40
+      }
+    ]
+  },
+  {
+    "id": "burning-chapel",
+    "name": "Strip the burning chapel",
+    "description": "The hypocrites walk their endless procession round a chapel that never burns down. Its plate is gilded lead, but the offerings are real.",
+    "guards": {
+      "name": "the hypocrites' procession",
+      "groups": [
+        {
+          "name": "Hypocrite",
+          "count": 4,
+          "stats": {
+            "move": 2,
+            "fight": 3,
+            "shoot": 0,
+            "toughness": 4,
+            "wounds": 1
+          }
+        },
+        {
+          "name": "Cantor",
+          "count": 1,
+          "stats": {
+            "move": 3,
+            "fight": 3,
+            "shoot": 0,
+            "toughness": 3,
+            "wounds": 2
+          }
+        }
+      ]
+    },
+    "reward": [
+      {
+        "lootId": "mammons-gold",
+        "min": 50,
+        "max": 80
+      },
+      {
+        "lootId": "gilded-lead-cloak",
+        "min": 1,
+        "max": 1
+      }
+    ]
+  },
+  {
+    "id": "counting-house",
+    "name": "Break into the counting house",
+    "description": "Mammon's clerks tally every coin that falls into Hell. Their wardens are many, and their vault is deep.",
+    "guards": {
+      "name": "Mammon's clerks and wardens",
+      "groups": [
+        {
+          "name": "Clerk-devil",
+          "count": 4,
+          "stats": {
+            "move": 4,
+            "fight": 2,
+            "shoot": 2,
+            "toughness": 3,
+            "wounds": 1
+          }
+        },
+        {
+          "name": "Horned warden",
+          "count": 3,
+          "stats": {
+            "move": 4,
+            "fight": 4,
+            "shoot": 0,
+            "toughness": 4,
+            "wounds": 2
+          }
+        }
+      ]
+    },
+    "reward": [
+      {
+        "lootId": "mammons-gold",
+        "min": 110,
+        "max": 160
+      },
+      {
+        "lootId": "devils-ledger-page",
+        "min": 1,
+        "max": 2
+      }
+    ]
+  },
+  {
+    "id": "relic-procession",
+    "name": "Waylay the relic procession",
+    "description": "Devils parade a saint's toe they stole from a church on earth. Mad Meg wants it back, or at least wants it.",
+    "warbands": [
+      "mad-megs-mob"
+    ],
+    "guards": {
+      "name": "the Malebranche",
+      "groups": [
+        {
+          "name": "Malebranche",
+          "count": 5,
+          "stats": {
+            "move": 4,
+            "fight": 4,
+            "shoot": 2,
+            "toughness": 4,
+            "wounds": 2
+          }
+        }
+      ]
+    },
+    "reward": [
+      {
+        "lootId": "toe-of-st-servatius",
+        "min": 1,
+        "max": 1
+      },
+      {
+        "lootId": "mammons-gold",
+        "min": 30,
+        "max": 50
+      }
+    ]
+  },
+  {
+    "id": "devils-arrears",
+    "name": "Collect the devil's arrears",
+    "description": "A devil hired the company and never paid. The captain means to collect, with interest, from his own guard.",
+    "warbands": [
+      "landsknechts"
+    ],
+    "guards": {
+      "name": "the defaulter's bodyguard",
+      "groups": [
+        {
+          "name": "Fiend",
+          "count": 4,
+          "stats": {
+            "move": 4,
+            "fight": 4,
+            "shoot": 0,
+            "toughness": 4,
+            "wounds": 2
+          }
+        },
+        {
+          "name": "Imp",
+          "count": 2,
+          "stats": {
+            "move": 5,
+            "fight": 2,
+            "shoot": 0,
+            "toughness": 2,
+            "wounds": 1
+          }
+        }
+      ]
+    },
+    "reward": [
+      {
+        "lootId": "mammons-gold",
+        "min": 80,
+        "max": 120
+      }
+    ]
+  }
+]

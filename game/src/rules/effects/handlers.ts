@@ -21,13 +21,23 @@ export const recruitDiscount: RegisteredEffectHandler = {
   },
 };
 
-/** Adds places to the warband. */
-export const fighterCapacity: RegisteredEffectHandler = {
-  kind: "fighterCapacity",
-  category: "roster",
-  params: { amount: "number" },
-  capacity(params, capacity) {
-    return capacity + numberParam(params, "amount");
+/** Recovering fighters mend faster: so many more missions each mission. Never reaches the battle. */
+export const fasterRecovery: RegisteredEffectHandler = {
+  kind: "fasterRecovery",
+  category: "home",
+  params: { missions: "number" },
+  recovery(params, missions) {
+    return missions + numberParam(params, "missions");
+  },
+};
+
+/** Scouts report on missions' guards: what is known of them rises to at least this level. Never reaches the battle. */
+export const missionIntel: RegisteredEffectHandler = {
+  kind: "missionIntel",
+  category: "home",
+  params: { level: "number" },
+  intel(params, level) {
+    return Math.max(level, numberParam(params, "level"));
   },
 };
 
@@ -111,8 +121,9 @@ export const grantAbility: RegisteredEffectHandler = {
 
 export const STANDARD_EFFECT_HANDLERS: readonly RegisteredEffectHandler[] = [
   recruitDiscount,
-  fighterCapacity,
   healDiscount,
+  fasterRecovery,
+  missionIntel,
   lootBonus,
   equipmentGrant,
   statBonus,

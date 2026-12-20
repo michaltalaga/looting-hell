@@ -3,7 +3,7 @@ import type { HomeState } from "../model/home";
 import type { StatDefinition } from "../model/stats";
 import type { FighterPricing } from "./pricing";
 import type { EquipmentDefinition } from "../model/equipment";
-import type { Warband, WarbandType } from "../model/warband";
+import type { Wage, Warband, WarbandType } from "../model/warband";
 import type { MusterDraft } from "./effects";
 import type { HomeRules } from "./homeRules";
 import type { PostBattleStep } from "./postBattle";
@@ -23,12 +23,28 @@ export interface InjuryDefinition {
 export interface UpkeepContext {
   readonly home: HomeState;
   readonly homeRules: HomeRules;
-  readonly battlesSinceUpkeep: number;
+  /** Missions gone on since upkeep was last charged. */
+  readonly missions: number;
+  /** Everyone in the warband now. */
+  readonly fighters: readonly Fighter[];
+  /** Who went on the last mission, by id. */
+  readonly sent: readonly string[];
+  readonly wageOf: (fighter: Fighter) => Wage;
 }
 
-/** When upkeep falls due and how much. */
+/** What upkeep costs, part by part. */
+export interface UpkeepBill {
+  readonly buildings: number;
+  readonly wages: number;
+}
+
+export function billTotal(bill: UpkeepBill): number {
+  return bill.buildings + bill.wages;
+}
+
+/** When upkeep falls due and how much: the buildings' keep and the fighters' pay. */
 export interface UpkeepPolicy {
-  amountDue(context: UpkeepContext): number;
+  bill(context: UpkeepContext): UpkeepBill;
 }
 
 export interface ArrearsContext {

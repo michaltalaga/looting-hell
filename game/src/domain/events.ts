@@ -13,6 +13,8 @@ export type DomainEvent =
   }
   | { readonly type: "improvementLowered"; readonly improvementId: string; readonly level: number }
   | { readonly type: "upkeepCharged"; readonly amount: number }
+  | { readonly type: "missionChosen"; readonly missionId: string }
+  | { readonly type: "improvementFinished"; readonly improvementId: string; readonly level: number }
   | { readonly type: "fundsGranted"; readonly amount: number }
   | { readonly type: "battleRecorded"; readonly reportId: string; readonly fundsGained: number }
   | { readonly type: "musterChanged"; readonly selection: readonly string[] }

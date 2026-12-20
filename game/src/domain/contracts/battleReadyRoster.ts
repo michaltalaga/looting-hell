@@ -24,3 +24,13 @@ export interface BattleReadyRoster {
   readonly fighters: readonly RosterFighter[];
   readonly abilities: readonly AbilityReference[];
 }
+
+/**
+ * Who the warband fights, such as a mission's guards: a name, a rating to weigh them by, and each
+ * fighter's final numbers. Like the roster, it carries nothing of the campaign.
+ */
+export interface BattleOpposition {
+  readonly name: string;
+  readonly rating: number;
+  readonly fighters: readonly RosterFighter[];
+}
