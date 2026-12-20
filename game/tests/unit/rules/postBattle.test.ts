@@ -9,7 +9,7 @@ import { LootStep } from "../../../src/rules/standard/postBattle/lootStep";
 import { RecoveryStep } from "../../../src/rules/standard/postBattle/recoveryStep";
 import { STANDARD_UNDERDOG, UnderdogStep } from "../../../src/rules/standard/postBattle/underdogStep";
 import { INJURY_TABLE } from "../../../src/rules/standard/injuries";
-import { ADVANCEABLE_STATS, STANDARD_STATS } from "../../../src/rules/standard/stats";
+import { ADVANCEABLE_STATS, MOVE, STANDARD_STATS, TOUGHNESS, WOUNDS } from "../../../src/rules/standard/stats";
 import { ScriptedRandom, context, d100, fighterNamed, firstMission, newCampaign, report, stepContext, updateFighter, withLevels } from "../support/fixtures";
 
 const ctx = context();
@@ -184,7 +184,7 @@ describe("level-up branches", () => {
   const branches = new StatBranches(ADVANCEABLE_STATS);
 
   it("offers two different stats with room to grow", () => {
-    const capped = { move: 8, toughness: 10, wounds: 19, size: 2 };
+    const capped = { move: MOVE.max, toughness: TOUGHNESS.max, wounds: WOUNDS.max - 1, size: 2 };
     const fighter = { ...matriarch, stats: capped };
     expect(branches.options(fighter, new ScriptedRandom([0.99]))).toEqual([{ statId: "wounds", amount: 1 }]);
     const options = branches.options(matriarch, new ScriptedRandom([0, 0]));
@@ -193,7 +193,7 @@ describe("level-up branches", () => {
   });
 
   it("offers any stats once every one is full", () => {
-    const full = { ...matriarch, stats: { move: 8, toughness: 10, wounds: 20, size: 2 } };
+    const full = { ...matriarch, stats: { move: MOVE.max, toughness: TOUGHNESS.max, wounds: WOUNDS.max, size: 2 } };
     expect(branches.options(full, new ScriptedRandom([0, 0]))).toHaveLength(2);
   });
 
