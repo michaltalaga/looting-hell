@@ -18,6 +18,8 @@ import type { TacticalView } from "./tacticalView";
 
 /** Seconds the computer waits between its moves, so the player can follow them. */
 const COMPUTER_PAUSE = 0.35;
+/** Most moves the computer makes in one frame, however long the frame took. */
+const MOST_COMPUTER_MOVES_A_FRAME = 8;
 /** Seconds of battle that pass at once while only fighters out of the player's sight move: nobody waits for what they can't see. */
 const UNSEEN_STEP = 5;
 
@@ -156,18 +158,26 @@ export class TacticalBattle {
     if (this.dirty) this.redraw();
   }
 
+  /** The computer keeps a pace in time, not in frames: a slow frame lets it make every move that fell due in it. */
   private letComputerAct(seconds: number): void {
-    const state = this.state;
-    if (state.phase !== "fighting" || state.sideToAct === this.deps.sideId || this.deps.session.busy) {
+    if (!this.computersTurn()) {
       this.computerWait = COMPUTER_PAUSE;
       return;
     }
     this.computerWait -= seconds;
-    if (this.computerWait > 0) return;
-    this.computerWait = COMPUTER_PAUSE;
-    const command = this.deps.computer.decide(state, state.sideToAct, this.deps.session.context);
-    // A computer with nothing to do hands its turn on, so the battle never stalls.
-    this.deps.session.dispatch(command ?? { type: "endActivation", sideId: state.sideToAct });
+    for (let moves = 0; moves < MOST_COMPUTER_MOVES_A_FRAME && this.computerWait <= 0 && this.computersTurn(); moves += 1) {
+      this.computerWait += COMPUTER_PAUSE;
+      const state = this.state;
+      const command = this.deps.computer.decide(state, state.sideToAct, this.deps.session.context);
+      // A computer with nothing to do hands its turn on, so the battle never stalls.
+      this.deps.session.dispatch(command ?? { type: "endActivation", sideId: state.sideToAct });
+    }
+    this.computerWait = Math.max(this.computerWait, 0);
+  }
+
+  private computersTurn(): boolean {
+    const state = this.state;
+    return state.phase === "fighting" && state.sideToAct !== this.deps.sideId && !this.deps.session.busy;
   }
 
   private choose(fighterId: BattleFighterId): void {

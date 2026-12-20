@@ -25,6 +25,8 @@ import { context, mustered } from "../../support/fixtures";
 /** Long enough for any walk or strike to play out, in seconds. */
 const PLAYED_OUT = 30;
 const FRAME = 0.1;
+/** A frame as slow as a screen drawn on the CPU makes, in seconds. */
+const SLOW_FRAME = 3;
 
 class RecordingView {
   shown: TacticalViewModel[] = [];
@@ -139,6 +141,17 @@ describe("a turn-based battle from the muster", () => {
     expect(battle.state.sideToAct).toBe("south");
     expect(battle.state.spent.some((id) => id.startsWith("rival"))).toBe(true);
     expect(view.last.turn).toBe("Your turn");
+  });
+
+  it("keeps the computer's pace in time, not in frames: one slow frame lets it make several moves", () => {
+    const { battle } = open();
+    deployAll(battle);
+    const [first] = mine(battle) as [BattleFighter];
+    battle.handle({ type: "chooseFighter", fighterId: first.id });
+    battle.handle({ type: "endActivation" });
+    battle.frame(SLOW_FRAME);
+    const rivals = battle.state.battle.fighters.filter((one) => one.sideId === "north");
+    expect(battle.state.activation !== null && battle.state.activation.walked > 0 || rivals.some((one) => one.route.length > 0) || battle.state.spent.some((id) => id.startsWith("rival"))).toBe(true);
   });
 
   it("tells the player why a click can't be done", () => {
