@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
+import { chooseMission } from "./campPage.ts";
 import { startGame } from "./newGame.ts";
 
 /** How long the board and its fighters may take to show: drawn on the CPU, as in CI, a board takes seconds. */
@@ -23,7 +24,7 @@ const chips = (page: Page, standing: string) => page.locator(`.tactics-chip.stan
 
 async function openBoard(page: Page): Promise<Locator> {
   await startGame(page);
-  await page.getByRole("button", { name: "To the muster" }).click();
+  await chooseMission(page);
   await page.getByRole("button", { name: "Fight on the hex board" }).click();
   const battle = page.getByTestId("hex-battle");
   await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
