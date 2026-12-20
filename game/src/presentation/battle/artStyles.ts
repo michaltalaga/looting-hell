@@ -3,6 +3,8 @@ import { AS_MADE } from "./babylon/artStyle";
 
 /** Where the styles' files are served from, beside the page: a folder per style, with its textures and its picture. */
 export const STYLE_FOLDER = "textures/styles";
+/** The setting that keeps the battlefield's look chosen last, for every battle; `?look=` in the address asks for one. */
+export const BATTLEFIELD_LOOK_SETTING = "skirmish-look";
 
 /** Each texture a style makes, and the materials that wear it: the stump's raw flesh wears skin, and every kind of wood the wood. */
 const WORN_BY: Readonly<Record<string, readonly string[]>> = {

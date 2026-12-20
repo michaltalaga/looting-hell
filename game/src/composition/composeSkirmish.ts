@@ -1,4 +1,3 @@
-import { battlefieldProblems } from "../application/battle/battlefieldCheck";
 import type { BattleSessionEvent } from "../application/battle/battleSession";
 import { Skirmish } from "../application/battle/skirmish";
 import type { SkirmishView } from "../application/battle/skirmishView";
@@ -14,16 +13,10 @@ import { declareWinner } from "../rules/battle/steps/declareWinner";
 import { keepApart } from "../rules/battle/steps/keepApart";
 import { strike } from "../rules/battle/steps/strike";
 import { walk } from "../rules/battle/steps/walk";
-import { LayoutBoardGenerator } from "../rules/battlefield/layoutBoardGenerator";
-import { CAVE_LAYOUT, OPEN_LAYOUT, STREET_LAYOUT } from "../rules/battlefield/layouts";
-import { clusters, edges, rows, scatter } from "../rules/battlefield/placements";
 import { standardRuleset } from "../rules/standard/standardRuleset";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
+import { battlefieldOf } from "./battlefieldProviders";
 
-/** The board layouts terrain types may name. */
-const LAYOUTS = { open: OPEN_LAYOUT, street: STREET_LAYOUT, cave: CAVE_LAYOUT };
-/** The ways of placing props terrain types may name. */
-const PLACEMENTS = { scatter, rows, edges, clusters };
 /** What happens, in order, each time a real-time battle moves on. */
 const REAL_TIME_STEPS = [chase, walk, keepApart, strike, declareWinner];
 
@@ -44,13 +37,10 @@ export interface SkirmishHost {
  */
 export function composeSkirmish(host: SkirmishHost): Skirmish {
   const theme = host.theme ?? LOOTING_HELL;
-  const battlefield = theme.battlefield;
-  if (!battlefield || battlefield.terrains.length === 0) throw new Error(`Theme "${theme.id}" has no terrain types`);
-  const problems = battlefieldProblems(battlefield, new Set(Object.keys(LAYOUTS)), new Set(Object.keys(PLACEMENTS)));
-  if (problems.length > 0) throw new Error(`Theme "${theme.id}" has a broken battlefield:\n${problems.join("\n")}`);
+  const { battlefield, generator } = battlefieldOf(theme);
   return new Skirmish({
     content: { ...battlefield, warbandTypes: theme.warbandTypes, stats: standardRuleset().stats, parts: theme.parts ?? [] },
-    generator: new LayoutBoardGenerator(LAYOUTS, PLACEMENTS),
+    generator,
     spaceFor: (board) => new FreeSpace(board),
     flow: new RealTimeFlow(REAL_TIME_STEPS),
     rules: new StandardBattleRules(),

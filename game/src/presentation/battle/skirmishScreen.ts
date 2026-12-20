@@ -6,48 +6,16 @@ import type { ChoiceModel, FighterCardModel, RecruitCardModel, SideModel, Skirmi
 import type { SkirmishView } from "../../application/battle/skirmishView";
 import { el } from "../dom/elements";
 import type { ArtStyle } from "./babylon/artStyle";
-import { BattleStage } from "./babylon/battleStage";
-import type { EngineFactory, StageLooks } from "./babylon/battleStage";
+import type { BattleStage, EngineFactory, StageLooks } from "./babylon/battleStage";
 import type { ReadModel } from "./babylon/modelLibrary";
 import { SIDE_COLOURS } from "./babylon/markers";
 import type { FighterFigure } from "./fighterFigure";
 import { figureOf } from "./fighterFigure";
-import { FrameRateMeter } from "./frameRate";
-import type { FrameRateReading } from "./frameRate";
+import { BattleViewport, woundDots } from "./battleViewport";
 import type { ModelUrl } from "./modelCatalogue";
 import { StylePicker } from "./stylePicker";
 import "../dom/styles.css";
 import "./skirmish.css";
-
-/** How far a press may move and still count as a click rather than turning the camera, in pixels. */
-const CLICK_SLOP = 6;
-/** How fast held keys move the camera: its aim in metres a second, its turn in radians a second, its zoom in steps a second (see BattleStage.zoom). */
-const PAN_SPEED = 14;
-const TURN_SPEED = 1.6;
-const ZOOM_SPEED = 1.2;
-/** What each key moves while it is held: the aim to the right and forward, the turn, the zoom. */
-interface CameraMove {
-  readonly right?: number;
-  readonly forward?: number;
-  readonly turn?: number;
-  readonly zoom?: number;
-}
-const CAMERA_KEYS: Readonly<Record<string, CameraMove>> = {
-  KeyW: { forward: 1 },
-  ArrowUp: { forward: 1 },
-  KeyS: { forward: -1 },
-  ArrowDown: { forward: -1 },
-  KeyA: { right: -1 },
-  ArrowLeft: { right: -1 },
-  KeyD: { right: 1 },
-  ArrowRight: { right: 1 },
-  KeyQ: { turn: 1 },
-  KeyE: { turn: -1 },
-  Equal: { zoom: 1 },
-  NumpadAdd: { zoom: 1 },
-  Minus: { zoom: -1 },
-  NumpadSubtract: { zoom: -1 },
-};
 
 /**
  * The skirmish screen: the 3D battlefield filling the window, with a bar of board choices on top,
@@ -55,35 +23,25 @@ const CAMERA_KEYS: Readonly<Record<string, CameraMove>> = {
  */
 export class SkirmishScreen implements SkirmishView {
   private readonly element: HTMLElement;
-  private readonly canvas: HTMLCanvasElement;
-  private readonly tags: HTMLElement;
+  private readonly viewport: BattleViewport;
   private readonly sections = new Map<string, { key: string; node: HTMLElement }>();
   private readonly slots: Record<"bar" | "first" | "second" | "hint" | "banner", HTMLElement>;
-  private readonly engine: ReturnType<EngineFactory>;
-  private readonly resizes: ResizeObserver | null;
-  /** The 3D board, for tools that change how it is shown. */
-  readonly stage: BattleStage;
   /** Takes clicks on the board in place of choosing and ordering fighters, while set: a tool that puts things down. */
   boardTool: ((at: Point) => void) | null = null;
   /** How fast the battle runs against real time. */
   timeScale = 1;
   private readonly modelUrl: ModelUrl;
   private readonly figures = new Map<string, FighterFigure | null>();
-  private readonly frameRate: HTMLElement;
   private readonly lookSlot: HTMLElement;
-  private readonly meter = new FrameRateMeter();
-  private readonly held = new Set<string>();
   private skirmish: Skirmish | null = null;
   private stopListening: (() => void) | null = null;
-  private press: { x: number; y: number; button: number } | null = null;
   private readonly backAddress: string;
 
   /** The back link leads to backAddress: the page the player came from, such as their camp, or else the title screen. */
   constructor(root: HTMLElement, makeEngine: EngineFactory, read: ReadModel, modelUrl: ModelUrl, looks: StageLooks, backAddress = "./") {
     this.modelUrl = modelUrl;
     this.backAddress = backAddress;
-    this.canvas = el("canvas", { className: "skirmish-canvas", attrs: { "data-testid": "battlefield", tabindex: "0" } });
-    this.tags = el("div", { className: "skirmish-tags" });
+    this.viewport = new BattleViewport(makeEngine, read, modelUrl, looks);
     this.slots = {
       bar: el("div", { className: "skirmish-bar-slot" }),
       first: el("div", { className: "side-slot first" }),
@@ -91,17 +49,20 @@ export class SkirmishScreen implements SkirmishView {
       hint: el("div", { className: "skirmish-hint-slot" }),
       banner: el("div", { className: "skirmish-banner-slot" }),
     };
-    this.frameRate = el("div", { className: "frame-rate", attrs: { "data-testid": "frame-rate", title: "Frame rate" } });
     // The bar is drawn again whenever what it shows changes; the look's picker moves into each new bar, keeping its state.
     this.lookSlot = el("div", { className: "skirmish-look-slot" });
-    this.element = el("div", { className: "skirmish", attrs: { "data-state": "loading" } }, this.canvas, this.tags, this.slots.bar, this.slots.first, this.slots.second, this.slots.hint, this.slots.banner, this.frameRate);
+    const { canvas, tags, frameRate } = this.viewport;
+    this.element = el("div", { className: "skirmish", attrs: { "data-state": "loading" } }, canvas, tags, this.slots.bar, this.slots.first, this.slots.second, this.slots.hint, this.slots.banner, frameRate);
     root.append(this.element);
-    this.engine = makeEngine(this.canvas);
-    this.stage = new BattleStage(this.engine, read, modelUrl, looks);
-    const View = root.ownerDocument.defaultView;
-    this.resizes = View && "ResizeObserver" in View ? new View.ResizeObserver(() => this.engine.resize()) : null;
-    this.resizes?.observe(this.canvas);
-    this.listen();
+    this.viewport.attach({
+      click: (x, y, add) => this.clickAt(x, y, add),
+      key: (code) => this.key(code),
+    });
+  }
+
+  /** The 3D board, for tools that change how it is shown. */
+  get stage(): BattleStage {
+    return this.viewport.stage;
   }
 
   /** Starts drawing this skirmish and passing it what the player does. */
@@ -110,7 +71,8 @@ export class SkirmishScreen implements SkirmishView {
     this.stopListening = skirmish.listen((event) => {
       if (event.type === "bombed") this.stage.blast(event.at);
     });
-    this.engine.runRenderLoop(() => this.frame(this.engine.getDeltaTime() / 1000));
+    const engine = this.viewport.engine;
+    engine.runRenderLoop(() => this.frame(engine.getDeltaTime() / 1000));
   }
 
   /** Offers these looks for the battlefield, drawn in the one given to start with; `remember` keeps the player's choice. */
@@ -135,20 +97,15 @@ export class SkirmishScreen implements SkirmishView {
 
   dispose(): void {
     this.stopListening?.();
-    this.resizes?.disconnect();
-    this.engine.stopRenderLoop();
-    this.stage.dispose();
-    this.engine.dispose();
+    this.viewport.dispose();
     this.element.remove();
   }
 
   /** One frame: the battle moves on, the camera follows held keys, the board is drawn and the tags follow their fighters. */
   frame(seconds: number): void {
-    const reading = this.meter.tick(seconds);
-    if (reading) this.showFrameRate(reading);
+    this.viewport.tick(seconds);
     const skirmish = this.skirmish;
     if (!skirmish) return;
-    for (const key of this.held) this.moveCamera(CAMERA_KEYS[key] ?? {}, seconds);
     skirmish.frame(seconds * this.timeScale);
     this.stage.draw({ state: skirmish.state, chosen: skirmish.selection, props: skirmish.props, sideIndex: (sideId) => skirmish.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
     this.placeTags(skirmish);
@@ -160,16 +117,6 @@ export class SkirmishScreen implements SkirmishView {
   private useStyle(style: ArtStyle): void {
     this.stage.useStyle(style);
     this.element.setAttribute("data-look", style.id);
-  }
-
-  private showFrameRate({ perSecond, frameMs }: FrameRateReading): void {
-    this.frameRate.replaceChildren(el("strong", {}, `${Math.round(perSecond)} FPS`), el("span", {}, `${frameMs.toFixed(1)} ms`));
-  }
-
-  private moveCamera({ right = 0, forward = 0, turn = 0, zoom = 0 }: CameraMove, seconds: number): void {
-    this.stage.pan(right * PAN_SPEED * seconds, forward * PAN_SPEED * seconds);
-    this.stage.turn(turn * TURN_SPEED * seconds);
-    this.stage.zoom(zoom * ZOOM_SPEED * seconds);
   }
 
   private figureOf(fighter: BattleFighter): FighterFigure | null {
@@ -186,39 +133,23 @@ export class SkirmishScreen implements SkirmishView {
     this.skirmish?.handle(intent);
   }
 
-  /** Clicks on the board pick a fighter or a spot; a press that drags turns the camera instead. */
-  private listen(): void {
-    this.canvas.addEventListener("contextmenu", (event) => event.preventDefault());
-    this.canvas.addEventListener("pointerdown", (event) => {
-      this.press = { x: event.offsetX, y: event.offsetY, button: event.button };
-    });
-    this.canvas.addEventListener("pointerup", (event) => {
-      const press = this.press;
-      this.press = null;
-      if (!press || Math.hypot(event.offsetX - press.x, event.offsetY - press.y) > CLICK_SLOP) return;
-      this.clickAt(event.offsetX, event.offsetY, event.shiftKey);
-    });
-    this.canvas.addEventListener("keydown", (event) => {
-      if (event.code in CAMERA_KEYS) this.held.add(event.code);
-      if (event.code === "Escape") this.emit({ type: "deselect" });
-      if (event.code === "Space") {
-        event.preventDefault();
-        this.emit({ type: "togglePause" });
-      }
-    });
-    this.canvas.addEventListener("keyup", (event) => this.held.delete(event.code));
-    this.canvas.addEventListener("blur", () => this.held.clear());
+  /** Escape lets the chosen fighters go; Space starts or pauses the battle. */
+  private key(code: string): boolean {
+    if (code === "Escape") this.emit({ type: "deselect" });
+    if (code !== "Space") return false;
+    this.emit({ type: "togglePause" });
+    return true;
   }
 
   private clickAt(x: number, y: number, add: boolean): void {
     const skirmish = this.skirmish;
     if (!skirmish) return;
     if (this.boardTool) {
-      const ground = this.stage.groundPoint(x, y, this.canvas.clientWidth, this.canvas.clientHeight);
+      const ground = this.stage.groundPoint(x, y, this.viewport.width, this.viewport.height);
       if (ground) this.boardTool(ground);
       return;
     }
-    const picked = this.stage.pick(x, y, this.canvas.clientWidth, this.canvas.clientHeight, skirmish.state.fighters);
+    const picked = this.stage.pick(x, y, this.viewport.width, this.viewport.height, skirmish.state.fighters);
     if (!picked) return;
     if ("fighterId" in picked) this.emit({ type: "pointAtFighter", fighterId: picked.fighterId, add });
     else this.emit({ type: "pointAtGround", at: picked.ground });
@@ -226,21 +157,7 @@ export class SkirmishScreen implements SkirmishView {
 
   private placeTags(skirmish: Skirmish): void {
     const chosen = skirmish.state.fighters.filter((fighter) => skirmish.selection.has(fighter.id));
-    const spots = this.stage.screenSpots(chosen, this.canvas.clientWidth, this.canvas.clientHeight);
-    while (this.tags.children.length > spots.length) this.tags.lastElementChild?.remove();
-    spots.forEach((spot, index) => {
-      const fighter = chosen[index] as BattleFighter;
-      let tag = this.tags.children[index] as HTMLElement | undefined;
-      if (!tag) tag = this.tags.appendChild(el("span", { className: "fighter-tag", attrs: { "data-testid": "fighter-tag" } }));
-      const shown = `${fighter.name} ${fighter.woundsLeft}/${fighter.wounds}`;
-      if (tag.dataset["shown"] !== shown) {
-        tag.dataset["shown"] = shown;
-        tag.replaceChildren(`${fighter.name} `, woundDots(fighter.woundsLeft, fighter.wounds));
-      }
-      tag.dataset["fighter"] = fighter.id;
-      tag.style.left = `${spot.x}px`;
-      tag.style.top = `${spot.y}px`;
-    });
+    this.viewport.placeTags(chosen, (fighter) => `${fighter.name} ${fighter.woundsLeft}/${fighter.wounds}`, (fighter) => [`${fighter.name} `, woundDots(fighter.woundsLeft, fighter.wounds)]);
   }
 
   /** Swaps a part of the panels only when what it shows changed, so a click is never lost to a redraw. */
@@ -311,10 +228,4 @@ export class SkirmishScreen implements SkirmishView {
   private button(label: string, intent: SkirmishIntent, className: string): HTMLElement {
     return el("button", { className, attrs: { type: "button" }, onClick: () => this.emit(intent) }, label);
   }
-}
-
-/** A fighter's wounds as dots, full for those left and hollow for those lost: drawn shapes, so no font can change them. */
-function woundDots(left: number, total: number, className = "wound-dots"): HTMLElement {
-  const dots = Array.from({ length: total }, (_, index) => el("span", { className: index < left ? "wound-dot" : "wound-dot lost" }));
-  return el("span", { className, attrs: { role: "img", "aria-label": `${left} of ${total} wounds` } }, ...dots);
 }

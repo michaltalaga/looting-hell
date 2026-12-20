@@ -7,9 +7,9 @@ import { composeSkirmish } from "./composition/composeSkirmish";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
 import { KeyValueSettingStore } from "./infrastructure/storage/keyValueSettingStore";
-import { ART_STYLES, startingStyle } from "./presentation/battle/artStyles";
-import type { ModelFiles } from "./presentation/battle/modelCatalogue";
-import { modelCatalogue, modelPath } from "./presentation/battle/modelCatalogue";
+import { ART_STYLES, BATTLEFIELD_LOOK_SETTING, startingStyle } from "./presentation/battle/artStyles";
+import { modelCatalogue } from "./presentation/battle/modelCatalogue";
+import { siteModelFiles } from "./presentation/battle/siteModelFiles";
 import { NightAtmosphere } from "./presentation/battle/babylon/atmosphere/nightAtmosphere";
 import type { FighterCrowd } from "./presentation/battle/babylon/fighterCrowd";
 import { FlatSurfaces } from "./presentation/battle/babylon/flatSurfaces";
@@ -25,22 +25,9 @@ import { TexturedSurfaces } from "./presentation/battle/babylon/texturedSurfaces
 import { StageStyler } from "./presentation/battle/babylon/stageStyler";
 import { SkirmishScreen } from "./presentation/battle/skirmishScreen";
 
-/** The models the pipeline made, read over HTTP from where the game is served. */
-const files: ModelFiles = {
-  async made(collection) {
-    const response = await fetch(modelPath(collection, "made").replace(/\.glb$/, ".json"));
-    return response.ok ? new Set(Object.keys((await response.json()) as object)) : new Set();
-  },
-  async read(url) {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(`${url}: ${response.status}`);
-    return new Uint8Array(await response.arrayBuffer());
-  },
-};
+const files = siteModelFiles((url) => fetch(url));
 
 const SETTINGS_PREFIX = "looting-hell.";
-/** The setting that keeps the battlefield's look chosen last; `?look=` in the address asks for one. */
-const LOOK_SETTING = "skirmish-look";
 
 const GRAVITY = new Vector3(0, -9.81, 0);
 /** Babylon never steps physics by more than this, in seconds, however long a frame takes. */
@@ -79,7 +66,7 @@ const screen = new SkirmishScreen(root, (canvas) => new Engine(canvas, true, { s
   styling: (scene) => new StageStyler(scene),
 }, cameFrom);
 const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
-screen.offerStyles(ART_STYLES, startingStyle(ART_STYLES, new URLSearchParams(window.location.search).get("look"), settings.read(LOOK_SETTING)), (id) => settings.write(LOOK_SETTING, id));
+screen.offerStyles(ART_STYLES, startingStyle(ART_STYLES, new URLSearchParams(window.location.search).get("look"), settings.read(BATTLEFIELD_LOOK_SETTING)), (id) => settings.write(BATTLEFIELD_LOOK_SETTING, id));
 const skirmish = composeSkirmish({ view: screen, random: new SeededRandom(seed), randomFor: (boardSeed) => new SeededRandom(boardSeed) });
 screen.connect(skirmish);
 skirmish.start();
