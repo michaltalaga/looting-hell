@@ -9,9 +9,9 @@ test.beforeEach(async ({ page }) => {
 
 test("a new campaign starts at camp with the starting mob", async ({ page }) => {
   await expect(page).toHaveTitle(/Looting Hell/);
-  await expect(funds(page)).toContainText("120 gold");
+  await expect(funds(page)).toContainText("500 gold");
   await expect(band(page)).toHaveCount(6);
-  await expect(page.getByText("6 fighters", { exact: true })).toBeVisible();
+  await expect(page.getByText("6 of 10 places", { exact: true })).toBeVisible();
   await expect(page.locator('[aria-current="step"]')).toHaveText("Camp");
   await expect(await building(page, "bonesetters-tent")).toContainText("Level 1 of 2");
 });
@@ -31,7 +31,7 @@ test("the camp shows its buildings as cards, the band beneath, and a card for wh
   await coffer(page);
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.locator(".camp-card")).toHaveCount(0);
-  await (await building(page, "gaping-jaw")).getByRole("button", { name: "Build · 40 gold" }).click();
+  await (await building(page, "gaping-jaw")).getByRole("button", { name: "Build · 160 gold" }).click();
   await expect(scene(page).locator('[data-plot="gaping-jaw"].status-built')).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".camp-card")).toHaveCount(0);
@@ -53,52 +53,53 @@ test("each band has its own buildings beside the shared ones", async ({ page }) 
   await expect(await building(page, "gaping-jaw")).toContainText("Mad Meg's mob's own");
   await expect(await building(page, "bell-of-alarms")).toContainText("Shared");
   await startGame(page, "Landsknecht company");
-  await expect(scene(page).locator("[data-plot]")).toHaveCount(4);
+  await expect(scene(page).locator("[data-plot]")).toHaveCount(5);
   await expect(scene(page).locator('[data-plot="drill-yard"]')).toBeVisible();
   await expect(scene(page).locator('[data-plot="gaping-jaw"]')).toHaveCount(0);
-  await expect(funds(page)).toContainText("150 gold");
+  await expect(funds(page)).toContainText("600 gold");
+  await expect(page.getByText("6 of 7 places", { exact: true })).toBeVisible();
 });
 
 test("the whole loop: build, hire, muster, fight, aftermath, back to camp", async ({ page }) => {
-  await (await building(page, "gaping-jaw")).getByRole("button", { name: "Build · 40 gold" }).click();
-  await expect(funds(page)).toContainText("80 gold");
+  await (await building(page, "gaping-jaw")).getByRole("button", { name: "Build · 160 gold" }).click();
+  await expect(funds(page)).toContainText("340 gold");
   await expect(card(page, "gaping-jaw")).toContainText("Level 1 of 3");
 
-  await (await hires(page)).getByRole("button", { name: "Hire a rioter · 62 gold" }).click();
-  await expect(funds(page)).toContainText("18 gold");
+  await (await hires(page)).getByRole("button", { name: "Hire a rioter · 20 gold" }).click();
+  await expect(funds(page)).toContainText("320 gold");
   await expect(band(page)).toHaveCount(7);
   await expect(await coffer(page)).toContainText("The Gaping Jaw");
   await expect(page.getByTestId("ledger")).toContainText("Hire Grietje");
-  await expect(page.getByTestId("ledger-total")).toHaveText("18");
+  await expect(page.getByTestId("ledger-total")).toHaveText("320");
 
   await chooseMission(page, "Rob the toll-gate");
   const muster = page.getByTestId("muster-screen");
   await expect(page.getByTestId("muster-mission")).toContainText("Rob the toll-gate");
   await expect(muster.getByText("7 of 7 places")).toBeVisible();
-  await expect(page.getByTestId("mission-cost")).toHaveText("32 gold");
-  await expect(page.getByTestId("mission-costs")).toContainText("25–40 gold");
+  await expect(page.getByTestId("mission-cost")).toHaveText("101 gold");
+  await expect(page.getByTestId("mission-costs")).toContainText("100–160 gold");
   await expect(page.getByTestId("battle-roster").locator("tbody [data-fighter]")).toHaveCount(7);
 
   await muster.getByRole("checkbox", { name: /Grietje/ }).uncheck();
   await expect(muster.getByText("6 of 7 places")).toBeVisible();
   await expect(page.getByTestId("battle-roster").locator("tbody [data-fighter]")).toHaveCount(6);
-  await expect(page.getByTestId("mission-cost")).toHaveText("29 gold");
+  await expect(page.getByTestId("mission-cost")).toHaveText("92 gold");
 
   await page.getByRole("button", { name: "Seal the roster and fight" }).click();
   const aftermath = page.getByTestId("aftermath-screen");
   await expect(aftermath).toBeVisible();
   await expect(page.getByTestId("fates").locator("tbody [data-fighter]")).toHaveCount(6);
   await expect(aftermath).toContainText("Rob the toll-gate");
-  await expect(aftermath).toContainText("Upkeep for this mission, 29 gold (wages 24, buildings 5)");
+  await expect(aftermath).toContainText("Upkeep for this mission, 92 gold (wages 72, buildings 20)");
   const gained = Number((await page.getByTestId("aftermath-total").textContent())?.replace(/\D/g, ""));
 
   await page.getByRole("button", { name: "Back to camp" }).click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
   const ledger = await coffer(page);
-  await expect(ledger).toContainText(`When you arrived${53 + gained}`);
-  await expect(ledger).toContainText("Upkeep−5");
-  await expect(ledger).toContainText("Wages−24");
-  await expect(page.getByTestId("ledger-total")).toHaveText(String(53 + gained - 29));
+  await expect(ledger).toContainText(`When you arrived${320 + gained}`);
+  await expect(ledger).toContainText("Upkeep−20");
+  await expect(ledger).toContainText("Wages−72");
+  await expect(page.getByTestId("ledger-total")).toHaveText(String(320 + gained - 92));
   await expect(page.getByText("1 mission done")).toBeVisible();
 });
 
@@ -122,7 +123,7 @@ test("the campaign survives a reload", async ({ page }) => {
   await page.reload();
   await expect(page.getByTestId("muster-screen")).toBeVisible();
   await expect(page.getByTestId("muster-mission")).toContainText("Strip the burning chapel");
-  await expect(funds(page)).toContainText("70 gold");
+  await expect(funds(page)).toContainText("300 gold");
   await page.getByRole("button", { name: "Back to camp" }).click();
   await expect(await building(page, "bell-of-alarms")).toContainText("Level 1 of 2");
 });
@@ -130,11 +131,11 @@ test("the campaign survives a reload", async ({ page }) => {
 test("missions show their reward and rough word of their guards, and a watchtower counts the guards", async ({ page }) => {
   const toll = (await missions(page)).locator('[data-mission="toll-gate"]');
   await expect((await missions(page)).locator("[data-mission]")).toHaveCount(4);
-  await expect(toll).toContainText("25–40 gold");
+  await expect(toll).toContainText("100–160 gold");
   await expect(toll).toContainText("Rough word");
   await expect(toll).toContainText("Toll-imps, a handful");
   await (await building(page, "bell-of-alarms")).getByRole("button", { name: /Build/ }).click();
-  await expect(funds(page)).toContainText("70 gold");
+  await expect(funds(page)).toContainText("300 gold");
   await expect((await missions(page)).locator('[data-mission="toll-gate"]')).toContainText("Scouted");
   await expect(page.locator('[data-mission="toll-gate"]')).toContainText("Toll-imps: 3");
 });
@@ -147,10 +148,23 @@ test("locked and unaffordable choices are disabled and say why", async ({ page }
 
   await (await building(page, "bell-of-alarms")).getByRole("button", { name: /Build/ }).click();
   await (await building(page, "gaping-jaw")).getByRole("button", { name: /Build/ }).click();
-  await expect(funds(page)).toContainText("30 gold");
-  const brute = (await hires(page)).getByRole("button", { name: /Hire a brute/ });
-  await expect(brute).toBeDisabled();
-  await expect(brute).toHaveAttribute("title", "Not enough gold: it costs 60 and you have 30.");
+  await expect(funds(page)).toContainText("140 gold");
+  const forge = (await building(page, "cauldron-forge")).getByRole("button", { name: /Build/ });
+  await expect(forge).toBeDisabled();
+  await expect(forge).toHaveAttribute("title", "Not enough gold: it costs 160 and you have 140.");
+});
+
+test("the band can't outgrow its camp, until a tavern makes room", async ({ page }) => {
+  const rioter = async () => (await hires(page)).getByRole("button", { name: /Hire a rioter/ });
+  for (let hired = 0; hired < 4; hired++) await (await rioter()).click();
+  await expect(band(page)).toHaveCount(10);
+  await expect(page.getByText("10 of 10 places", { exact: true }).first()).toBeVisible();
+  await expect(await rioter()).toBeDisabled();
+  await expect(await rioter()).toHaveAttribute("title", "No free places: the warband holds 10.");
+  await page.keyboard.press("Escape");
+  await (await building(page, "gaping-jaw")).getByRole("button", { name: /Build/ }).click();
+  await expect(page.getByText("10 of 12 places", { exact: true }).first()).toBeVisible();
+  await expect(await rioter()).toBeEnabled();
 });
 
 test("the steps move between camp and the muster of the mission chosen", async ({ page }) => {
@@ -177,12 +191,12 @@ test("an empty muster cannot fight", async ({ page }) => {
 test("Your games leads back to the list, where the game goes on as it was left", async ({ page }) => {
   const saved = page.waitForResponse(isSave);
   await (await building(page, "gaping-jaw")).getByRole("button", { name: /Build/ }).click();
-  await expect(funds(page)).toContainText("80 gold");
+  await expect(funds(page)).toContainText("340 gold");
   await saved;
   await page.getByRole("button", { name: "Your games" }).click();
   await expect(page.getByTestId("games-list")).toBeVisible();
   await page.getByRole("article", { name: "Mad Meg's mob" }).getByRole("button", { name: "Continue" }).click();
-  await expect(funds(page)).toContainText("80 gold");
+  await expect(funds(page)).toContainText("340 gold");
   await expect(await building(page, "gaping-jaw")).toContainText("Level 1 of 3");
 });
 
@@ -201,8 +215,8 @@ test("the keyboard can drive the camp", async ({ page }) => {
   const hire = (await hires(page)).getByRole("button", { name: "Hire a ringer · 55 gold" });
   await hire.focus();
   await page.keyboard.press("Enter");
-  await expect(funds(page)).toContainText("65 gold");
-  await expect(page.getByRole("button", { name: "Hire a ringer · 55 gold" })).toBeFocused();
+  await expect(funds(page)).toContainText("470 gold");
+  await expect(page.getByRole("button", { name: "Hire a rioter · 30 gold" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.locator(".camp-card")).toHaveCount(0);
 });
