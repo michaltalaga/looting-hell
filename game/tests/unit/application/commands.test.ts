@@ -316,9 +316,9 @@ describe("enterCamp", () => {
     const fought = afterBattle(going);
     const outcome = attempt(fought, { type: "enterCamp" }, ctx);
     if (!outcome.ok) throw new Error("refused");
-    // The field hospital (12) and the tavern (8); five went and each gained a level (0 + 18 + 15 + 15 + 15), the brute stayed (6).
+    // The field hospital (12) and the tavern (8); five went (0 + 15 + 12 + 12 + 12), at the wage they were sent at, and the brute stayed (6).
     const buildings = 20;
-    const wages = 69;
+    const wages = 57;
     expect(outcome.state.phase).toBe("camp");
     expect(outcome.state.funds).toBe(fought.funds - buildings - wages);
     expect(outcome.state.battlesSinceUpkeep).toBe(0);
@@ -364,7 +364,7 @@ describe("enterCamp", () => {
     // The field hospital's 12 first; the 8 left go to Old Trui, the first fighter paid a wage.
     expect(short.funds).toBe(0);
     expect(fighterNamed(short, "Mother Geertruy").owed).toBeUndefined();
-    expect(fighterNamed(short, "Old Trui").owed).toBe(18 - 8);
+    expect(fighterNamed(short, "Old Trui").owed).toBe(15 - 8);
     expect(short.warband.fighters.reduce((total, fighter) => total + (fighter.owed ?? 0), 0)).toBe(due - 8);
     const next = withFunds(afterBattleIn(ctx, short), 1000);
     const nextDue = wagesDue(ctx, next, next.lastAftermath?.fighters.map((fighter) => fighter.fighterId) ?? []).reduce((total, wage) => total + wage.amount, 0);
@@ -374,12 +374,20 @@ describe("enterCamp", () => {
   });
 
   it("pays a fighter more for each level gained, but never one whose type takes no wage", () => {
-    const fought = afterBattle();
-    const veteran = updateFighter(fought, fighterNamed(fought, "Fat Mayken").id, { advances: 2 });
+    const veteran = updateFighter(updateFighter(camp, fighterNamed(camp, "Fat Mayken").id, { advances: 2 }), matriarch.id, { advances: 3 });
     const stayed = wagesDue(ctx, veteran, []);
     const wageOf = (name: string) => stayed.find((wage) => wage.fighterId === fighterNamed(veteran, name).id)?.amount;
     expect(wageOf("Fat Mayken")).toBe(6 + 2 * 1);
     expect(wageOf("Mother Geertruy")).toBe(0);
+  });
+
+  it("pays for a mission at the wage each fighter was sent at, and a level gained on it from the next", () => {
+    const fought = afterBattle();
+    const trui = fighterNamed(fought, "Old Trui");
+    expect(trui.advances).toBeGreaterThan(0);
+    const wageOf = (state: typeof camp) => wagesDue(ctx, state, [trui.id]).find((wage) => wage.fighterId === trui.id)?.amount;
+    expect(wageOf(fought)).toBe(15);
+    expect(wageOf(run(fought, { type: "enterCamp" }, ctx))).toBe(15 + 3 * trui.advances);
   });
 
   it("refuses outside the aftermath", () => {

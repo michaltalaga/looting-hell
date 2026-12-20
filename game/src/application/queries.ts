@@ -3,7 +3,7 @@ import type { CampaignState } from "../domain/model/campaign";
 import type { Fighter } from "../domain/model/fighter";
 import { READY } from "../domain/model/fighter";
 import type { MissionDefinition } from "../domain/model/mission";
-import type { RecruitType } from "../domain/model/warband";
+import type { RecruitType, Wage } from "../domain/model/warband";
 import type { EffectHooks, MusterDraft } from "../domain/rules/effects";
 import { rosterFromDraft } from "../domain/rules/roster";
 import type { UpkeepBill, UpkeepContext, WageDue } from "../domain/rules/ruleset";
@@ -47,8 +47,16 @@ function upkeepContext(context: CampaignContext, state: CampaignState, sent: rea
     missions,
     fighters: state.warband.fighters,
     sent,
-    wageOf: wagesOf(context, state.warband.typeId),
+    wageOf: paidAsSent(wagesOf(context, state.warband.typeId), state),
   };
+}
+
+/** In the aftermath, a fighter is paid at the wage they were sent at: a level gained on the mission raises their pay from the next one. */
+function paidAsSent(wageOf: (fighter: Fighter) => Wage, state: CampaignState): (fighter: Fighter) => Wage {
+  const record = state.phase === "aftermath" ? state.lastAftermath : null;
+  if (!record) return wageOf;
+  const gained = new Map(record.fighters.map((entry) => [entry.fighterId, entry.advances.length]));
+  return (fighter) => wageOf({ ...fighter, advances: Math.max(0, fighter.advances - (gained.get(fighter.id) ?? 0)) });
 }
 
 /** The missions on offer to the campaign's warband. */
