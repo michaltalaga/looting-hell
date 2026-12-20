@@ -192,7 +192,7 @@ function ledgerModel(state: CampaignState, context: CampaignContext): LedgerMode
       ...state.ledger.entries.map((entry) => ({
         label: ledgerLabel(entry, state, context),
         amount: signed(entry.amount),
-        tone: "ember" as const,
+        tone: entry.amount < 0 ? ("ember" as const) : ("green" as const),
       })),
     ],
     totalLabel: "In the coffer now",
@@ -212,5 +212,7 @@ function ledgerLabel(entry: LedgerEntry, state: CampaignState, context: Campaign
       return `Heal ${fighterName(state, subject)}`;
     case "raise":
       return `${capitalised(context.theme.skin.improvementNoun)}: ${improvementName(context, subject)}`;
+    case "grant":
+      return "Added in debug mode";
   }
 }

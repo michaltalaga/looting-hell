@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Intent } from "../../../src/application/view/intent";
+import { STANDARD_DEBUG_TOOLS } from "../../../src/application/debug/debugTools";
 import { strategicViewModel } from "../../../src/application/view/strategicViewModel";
 import type { StrategicViewModel } from "../../../src/application/view/viewModel";
 import type { CampaignState } from "../../../src/domain/model/campaign";
@@ -260,6 +261,57 @@ describe("DOM strategic view: behaviour", () => {
     button("Hire a rioter").click();
     expect(heard).toEqual([]);
     expect(intents).toHaveLength(1);
+  });
+});
+
+describe("DOM strategic view: debug mode", () => {
+  const withDebug = (state: CampaignState) => strategicViewModel(state, ctx, { notice: null, busy: false }, STANDARD_DEBUG_TOOLS);
+  const debugMenu = () => root.querySelector<HTMLElement>("[data-testid=debug]");
+  const tray = () => root.querySelector<HTMLElement>(".debug-tray");
+  const toggle = () => {
+    const found = root.querySelector<HTMLButtonElement>(".debug-toggle");
+    if (!found) throw new Error("No debug toggle");
+    return found;
+  };
+
+  it("shows no debug tools to a player not allowed them", async () => {
+    await show(modelOf(camp));
+    expect(debugMenu()).toBeNull();
+  });
+
+  it("puts the tools beside the funds, folded away until the wrench is clicked, and sends each one's intent", async () => {
+    await show(withDebug(camp));
+    expect(debugMenu()?.closest("[data-testid=funds]")).not.toBeNull();
+    expect(tray()?.hidden).toBe(true);
+    toggle().click();
+    expect(tray()?.hidden).toBe(false);
+    expect(toggle().getAttribute("aria-expanded")).toBe("true");
+    button("+100 gold").click();
+    button("+1000 gold").click();
+    expect(intents).toEqual([
+      { type: "grantFunds", amount: 100 },
+      { type: "grantFunds", amount: 1000 },
+    ]);
+  });
+
+  it("keeps the tray open across redraws, on every screen, until the wrench or Escape closes it", async () => {
+    await show(withDebug(camp));
+    toggle().click();
+    view.render(withDebug(run(camp, { type: "grantFunds", amount: 100 }, ctx)));
+    expect(tray()?.hidden).toBe(false);
+    view.render(withDebug(mustered(ctx, camp)));
+    expect(tray()?.hidden).toBe(false);
+    toggle().click();
+    expect(tray()?.hidden).toBe(true);
+    toggle().click();
+    tray()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(tray()?.hidden).toBe(true);
+    expect(toggle().getAttribute("aria-expanded")).toBe("false");
+    toggle().click();
+    tray()?.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(tray()?.hidden).toBe(false);
+    testId("muster-screen").dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(tray()?.hidden).toBe(true);
   });
 });
 

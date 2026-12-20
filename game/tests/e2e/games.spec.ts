@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
-import { TEST_PLAYER } from "./fakeSignInProvider.ts";
 import { expect, test } from "./fixtures.ts";
+import { signInAs } from "./signInPage.ts";
 import { isSave, SEED } from "./newGame.ts";
 
 /** Layout only, at the threshold that absorbs edges drawn differently by Chromium's builds (docs/memory.md). */
@@ -34,13 +34,6 @@ async function newGame(page: Page, warband: string): Promise<string> {
   await page.getByRole("button", { name: "Your games" }).click();
   await expect(list(page)).toBeVisible();
   return gameId;
-}
-
-async function signIn(page: Page): Promise<void> {
-  await page.goto("/account");
-  await page.getByRole("link", { name: "Sign in with Test" }).click();
-  await page.getByRole("link", { name: `Sign in as ${TEST_PLAYER.name}` }).click();
-  await expect(page.getByText(TEST_PLAYER.name)).toBeVisible();
 }
 
 test("a guest starts a game with the warband they choose, and finds it in their games", async ({ page }) => {
@@ -81,13 +74,13 @@ test("a guest's games move to their account when they sign in, and follow the ac
   await openGames(page);
   const gameId = await newGame(page, "Mad Meg's mob");
 
-  await signIn(page);
+  await signInAs(page);
   await page.goto("/games");
   await expect(page.locator(`[data-game="${gameId}"]`)).toBeVisible();
   await expect(page.getByText(/playing as a guest/)).toHaveCount(0);
 
   const elsewhere = await browser.newPage();
-  await signIn(elsewhere);
+  await signInAs(elsewhere);
   await elsewhere.goto("/games");
   await expect(elsewhere.locator(`[data-game="${gameId}"]`)).toBeVisible();
   await elsewhere.close();

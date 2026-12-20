@@ -11,7 +11,8 @@ export type Command =
   | { readonly type: "goTo"; readonly phase: Extract<Phase, "camp" | "muster"> }
   | { readonly type: "toggleMuster"; readonly fighterId: string }
   | { readonly type: "recordBattle"; readonly report: BattleReport }
-  | { readonly type: "enterCamp" };
+  | { readonly type: "enterCamp" }
+  | { readonly type: "grantFunds"; readonly amount: number };
 
 export type CommandType = Command["type"];
 

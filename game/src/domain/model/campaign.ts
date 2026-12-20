@@ -5,7 +5,7 @@ import type { Warband } from "./warband";
 /** Where the warband is in the loop between fights. */
 export type Phase = "aftermath" | "camp" | "muster";
 
-export type LedgerEntryKind = "upkeep" | "hire" | "heal" | "raise";
+export type LedgerEntryKind = "upkeep" | "hire" | "heal" | "raise" | "grant";
 
 export interface LedgerEntry {
   readonly kind: LedgerEntryKind;

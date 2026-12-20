@@ -3,6 +3,7 @@ import type { CampaignContext } from "../campaignContext";
 import type { Command, CommandHandler, CommandType, Outcome } from "./command";
 import { enterCamp } from "./enterCamp";
 import { goTo } from "./goTo";
+import { grantFunds } from "./grantFunds";
 import { heal } from "./heal";
 import { hire } from "./hire";
 import { raise } from "./raise";
@@ -20,6 +21,7 @@ export const STANDARD_COMMAND_HANDLERS: CommandHandlers = {
   toggleMuster,
   recordBattle,
   enterCamp,
+  grantFunds,
 };
 
 export function handle(handlers: CommandHandlers, state: CampaignState, command: Command, context: CampaignContext): Outcome {

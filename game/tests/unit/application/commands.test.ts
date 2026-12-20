@@ -270,6 +270,28 @@ describe("enterCamp", () => {
   });
 });
 
+describe("grantFunds", () => {
+  it("adds funds, notes them in the ledger and announces them", () => {
+    const outcome = attempt(camp, { type: "grantFunds", amount: 100 }, ctx);
+    if (!outcome.ok) throw new Error("refused");
+    expect(outcome.state.funds).toBe(camp.funds + 100);
+    expect(outcome.state.ledger.entries).toEqual([{ kind: "grant", subjectId: null, amount: 100 }]);
+    expect(outcome.events).toEqual([{ type: "fundsGranted", amount: 100 }]);
+  });
+
+  it("works in every phase, so a tester can top up wherever they are", () => {
+    for (const phase of ["camp", "muster", "aftermath"] as const) {
+      expect(run(inPhase(camp, phase), { type: "grantFunds", amount: 5 }, ctx).funds).toBe(camp.funds + 5);
+    }
+  });
+
+  it("refuses an amount that isn't a positive whole number", () => {
+    for (const amount of [0, -10, 2.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(refusalOf(attempt(camp, { type: "grantFunds", amount }, ctx)).code).toBe("invalidAmount");
+    }
+  });
+});
+
 describe("queries", () => {
   it("prices hires and heals through home effects", () => {
     const rioter = MAD_MEGS_MOB.recruits.find((r) => r.id === "rioter")!;

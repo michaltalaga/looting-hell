@@ -8,13 +8,14 @@ import { DIVINE } from "../../../src/themes/divine/divineTheme";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { RecordingNavigator, context, newCampaign, withFunds } from "../support/fixtures";
 
-function host(overrides: { theme?: Theme; store?: MemoryCampaignStore } = {}) {
+function host(overrides: { theme?: Theme; store?: MemoryCampaignStore; debug?: boolean } = {}) {
   return {
     view: new HeadlessStrategicView(),
     store: overrides.store ?? new MemoryCampaignStore(),
     random: new SeededRandom(9),
     navigator: new RecordingNavigator(),
     ...(overrides.theme ? { theme: overrides.theme } : {}),
+    ...(overrides.debug === undefined ? {} : { debug: overrides.debug }),
   };
 }
 
@@ -60,6 +61,22 @@ describe("composition root", () => {
     expect(services.view.last.screen.kind).toBe("aftermath");
     await game.controller.handle({ type: "enterCamp" });
     expect(services.store.load()?.phase).toBe("camp");
+  });
+
+  it("offers debug mode only when the host allows it, and its gold is saved like any change", () => {
+    const player = host();
+    composeGame(player).start();
+    expect(player.view.last.debug).toBeNull();
+
+    const tester = host({ debug: true });
+    const game = composeGame(tester);
+    game.start();
+    const addGold = tester.view.last.debug?.actions[0];
+    if (!addGold) throw new Error("No debug tools offered");
+    const before = game.session.state.funds;
+    tester.view.perform(addGold.intent);
+    expect(tester.store.load()?.funds).toBeGreaterThan(before);
+    expect(tester.view.last.header.fundsLabel).toBe(`${tester.store.load()?.funds} gold`);
   });
 
   it("refuses a broken theme or one without warbands", () => {

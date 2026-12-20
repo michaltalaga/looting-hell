@@ -2,7 +2,8 @@ import type { HeaderModel, StepModel } from "../../application/view/viewModel";
 import type { Emit } from "./elements";
 import { COIN_ICON, el, focusKey, icon } from "./elements";
 
-export function headerView(model: HeaderModel, emit: Emit): HTMLElement {
+/** The top bar; `besideFunds` is put at the end of the funds box, such as debug mode's tools. */
+export function headerView(model: HeaderModel, emit: Emit, besideFunds: HTMLElement | null = null): HTMLElement {
   return el(
     "header",
     { className: "topbar" },
@@ -21,6 +22,7 @@ export function headerView(model: HeaderModel, emit: Emit): HTMLElement {
         el("span", { className: "funds-amount" }, model.fundsLabel),
         el("span", { className: "muted small" }, model.fundsNote),
       ),
+      besideFunds,
     ),
   );
 }

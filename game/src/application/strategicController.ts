@@ -4,6 +4,7 @@ import { onEvent } from "../domain/ports/eventBus";
 import type { PageNavigator } from "../domain/ports/pageNavigator";
 import type { CampaignContext } from "./campaignContext";
 import type { CampaignSession, SessionEvent } from "./campaignSession";
+import type { DebugTool } from "./debug/debugTools";
 import type { Intent } from "./view/intent";
 import type { StrategicView } from "./view/strategicView";
 import { strategicViewModel } from "./view/strategicViewModel";
@@ -17,6 +18,8 @@ export interface ControllerDependencies {
   readonly battles: BattleReportSource;
   /** Opens the list of the player's games. */
   readonly navigator: PageNavigator;
+  /** Debug mode's tools, offered beside the game; none for a player not allowed to debug. */
+  readonly debugTools?: readonly DebugTool[];
 }
 
 /**
@@ -88,6 +91,6 @@ export class StrategicController {
   }
 
   private render(): void {
-    this.deps.view.render(strategicViewModel(this.deps.session.state, this.deps.context, { notice: this.notice, busy: this.busy }));
+    this.deps.view.render(strategicViewModel(this.deps.session.state, this.deps.context, { notice: this.notice, busy: this.busy }, this.deps.debugTools));
   }
 }

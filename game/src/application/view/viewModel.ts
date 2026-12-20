@@ -161,6 +161,12 @@ export interface AftermathScreenModel {
 
 export type ScreenModel = CampScreenModel | MusterScreenModel | AftermathScreenModel;
 
+/** Tools for testing the game, such as adding gold, offered only to a player allowed to debug. */
+export interface DebugModel {
+  readonly heading: string;
+  readonly actions: readonly ActionModel[];
+}
+
 export interface StrategicViewModel {
   readonly header: HeaderModel;
   readonly screen: ScreenModel;
@@ -168,4 +174,6 @@ export interface StrategicViewModel {
   readonly busy: boolean;
   /** The warband whose UI kit the screens wear, by its type's id; a piece it has no kit for keeps the game's own look. */
   readonly uiKit: string;
+  /** Debug mode's tools, or null for a player not allowed them. */
+  readonly debug: DebugModel | null;
 }

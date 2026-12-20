@@ -1,5 +1,7 @@
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
+import type { DebugTool } from "../debug/debugTools";
+import { debugModel } from "../debug/debugTools";
 import { aftermathModel } from "./aftermathModel";
 import { campModel } from "./campModel";
 import { headerModel } from "./headerModel";
@@ -11,14 +13,15 @@ export interface ViewStatus {
   readonly busy: boolean;
 }
 
-/** Everything a view needs to draw the current moment of the campaign. */
-export function strategicViewModel(state: CampaignState, context: CampaignContext, status: ViewStatus): StrategicViewModel {
+/** Everything a view needs to draw the current moment of the campaign, with debug mode's tools when the player has any. */
+export function strategicViewModel(state: CampaignState, context: CampaignContext, status: ViewStatus, debugTools: readonly DebugTool[] = []): StrategicViewModel {
   return {
     header: headerModel(state, context),
     screen: screenModel(state, context, status.busy),
     notice: status.notice,
     busy: status.busy,
     uiKit: state.warband.typeId,
+    debug: debugModel(debugTools, state, context),
   };
 }
 

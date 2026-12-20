@@ -3,6 +3,7 @@ import { CampaignSession } from "../application/campaignSession";
 import type { SessionEvent } from "../application/campaignSession";
 import { startAutosave } from "../application/autosave";
 import { STANDARD_COMMAND_HANDLERS } from "../application/commands/handlers";
+import { STANDARD_DEBUG_TOOLS } from "../application/debug/debugTools";
 import { createCampaign } from "../application/newCampaign";
 import { StrategicController } from "../application/strategicController";
 import { themeProblems } from "../application/themeCheck";
@@ -31,6 +32,8 @@ export interface HostServices {
   readonly theme?: Theme;
   /** Defaults to a simulated battle until the battle engine produces reports. */
   readonly battles?: BattleReportSource;
+  /** Whether the player may use debug mode's tools, such as adding gold. Defaults to no. */
+  readonly debug?: boolean;
 }
 
 export interface Game {
@@ -59,6 +62,7 @@ export function composeGame(host: HostServices): Game {
     view: host.view,
     battles: host.battles ?? new SimulatedBattle(theme, host.random),
     navigator: host.navigator,
+    debugTools: host.debug ? STANDARD_DEBUG_TOOLS : [],
   });
   return {
     session,

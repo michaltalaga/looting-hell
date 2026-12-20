@@ -1,4 +1,6 @@
 import { composeGame } from "./composition/composeGame";
+import type { DebugAccess } from "./domain/ports/debugAccess";
+import { AdminDebugAccess } from "./infrastructure/account/adminDebugAccess";
 import { LocationNavigator, PAGE_ADDRESSES } from "./infrastructure/navigation/locationNavigator";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
@@ -43,13 +45,16 @@ async function readModel(url: string): Promise<Uint8Array> {
 }
 
 const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
-const library = new CloudGameLibrary((address, init) => window.fetch(address, init));
+const fetchFromSite = (address: string, init: RequestInit) => window.fetch(address, init);
+const library = new CloudGameLibrary(fetchFromSite);
+/** Debug mode (adding gold and the like) is for admin accounts. */
+const debugAccess: DebugAccess = new AdminDebugAccess(fetchFromSite);
 const navigator = new LocationNavigator((url) => window.location.assign(url), PAGE_ADDRESSES);
 
 /** Opens the saved game the address names, or sends the player to their list of games when there is none to open. */
 async function openCamp(app: HTMLElement): Promise<void> {
   const gameId = new URLSearchParams(window.location.search).get("game");
-  const campaign = gameId === null ? null : await library.load(gameId).catch(() => null);
+  const [campaign, debug] = await Promise.all([gameId === null ? null : library.load(gameId).catch(() => null), debugAccess.allowed()]);
   if (gameId === null || campaign === null) {
     navigator.open("games");
     return;
@@ -65,6 +70,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
     store: new LibraryCampaignStore(library, gameId, campaign, (error) => console.warn("The game couldn't be saved", error)),
     random: new SeededRandom(seedFrom(window.location.search, freshSeed)),
     navigator,
+    debug,
   }).start();
 }
 

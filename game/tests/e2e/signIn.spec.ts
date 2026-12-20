@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { LEAVING_PLAYER, SECOND_PLAYER, TEST_PLAYER } from "./fakeSignInProvider.ts";
 import { expect, test } from "./fixtures.ts";
+import { signInAs } from "./signInPage.ts";
 
 /** The tests share one accounts database, and which account is admin depends on who signed in first, so they run in order. */
 test.describe.configure({ mode: "default" });
@@ -72,14 +73,6 @@ test("a provider that isn't set up can't be used", async ({ request }) => {
 
   expect(response.status()).toBeGreaterThanOrEqual(400);
 });
-
-/** Signs a player in from the account page, the way a user does. */
-async function signInAs(page: Page, player: { readonly name: string }): Promise<void> {
-  await page.goto("/account");
-  await page.getByRole("link", { name: "Sign in with Test" }).click();
-  await page.getByRole("link", { name: `Sign in as ${player.name}` }).click();
-  await expect(page.getByText(player.name)).toBeVisible();
-}
 
 /** Signs a player in from the account page and returns their account's id, as the session gives it. */
 async function signInAndReadUserId(page: Page, player: { readonly name: string } = TEST_PLAYER): Promise<string> {

@@ -15,4 +15,5 @@ export type Refusal =
   | { readonly code: "musterFull"; readonly max: number }
   | { readonly code: "notEligible"; readonly fighterId: string }
   | { readonly code: "emptyMuster" }
-  | { readonly code: "invalidReport"; readonly reason: string };
+  | { readonly code: "invalidReport"; readonly reason: string }
+  | { readonly code: "invalidAmount"; readonly amount: number };

@@ -194,6 +194,7 @@ h3.fell {
   color: var(--text);
 }
 .funds {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -212,6 +213,41 @@ h3.fell {
   font-size: 1.25rem;
   font-weight: 600;
   font-variant-numeric: lining-nums tabular-nums;
+}
+
+/* Debug mode's tools, for admin accounts: a wrench at the end of the funds box, and a tray under the box laid over the screen. */
+.debug-toggle {
+  display: grid;
+  padding: 0;
+  background: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px dashed #6b5b48;
+  border-radius: 4px;
+  color: #cfc3aa;
+  list-style: none;
+  cursor: pointer;
+}
+.debug-toggle:hover,
+.debug-toggle[aria-expanded="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.debug-toggle:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.debug-tray {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 180px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+.debug-tray[hidden] {
+  display: none;
 }
 
 .notice {

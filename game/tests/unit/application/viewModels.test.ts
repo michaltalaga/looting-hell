@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { addFunds, debugModel, STANDARD_DEBUG_TOOLS } from "../../../src/application/debug/debugTools";
 import { aftermathModel } from "../../../src/application/view/aftermathModel";
 import { campModel } from "../../../src/application/view/campModel";
 import { headerModel } from "../../../src/application/view/headerModel";
@@ -48,6 +49,7 @@ describe("words", () => {
     [{ code: "notEligible", fighterId: matriarch.id }, "Mother Geertruy can't fight yet."],
     [{ code: "emptyMuster" }, "Choose at least one fighter."],
     [{ code: "invalidReport", reason: "no" }, "The battle report was rejected: no."],
+    [{ code: "invalidAmount", amount: -5 }, "-5 isn't an amount that can be added."],
   ];
 
   it.each(refusals)("describes %o", (refusal, text) => {
@@ -202,6 +204,17 @@ describe("camp screen", () => {
     ]);
     expect(ledger.total).toBe(String(state.funds));
     expect(ledger.note).toBe("Next upkeep: 2 gold, after your next battle.");
+  });
+
+  it("shows gold added in debug mode as income, and spending as spending", () => {
+    const state = run(run(camp, { type: "raise", improvementId: "gaping-jaw" }, ctx), { type: "grantFunds", amount: 100 }, ctx);
+    const rows = campModel(state, ctx).ledger.rows.slice(1);
+    expect(rows.map((r) => [r.amount, r.tone])).toEqual([
+      ["−40", "ember"],
+      ["+100", "green"],
+    ]);
+    expect(rows[1]?.label).not.toBe(rows[0]?.label);
+    expect(campModel(state, ctx).ledger.total).toBe(String(camp.funds - 40 + 100));
   });
 
   it("lists the stash and blocks the muster when nobody can fight", () => {
@@ -409,6 +422,21 @@ describe("strategic view model", () => {
 
   it("names the player's warband as the one whose UI kit the screens wear", () => {
     expect(strategicViewModel(camp, ctx, { notice: null, busy: false }).uiKit).toBe(camp.warband.typeId);
+  });
+
+  it("offers debug tools only when given some", () => {
+    expect(strategicViewModel(camp, ctx, { notice: null, busy: false }).debug).toBeNull();
+    const debug = strategicViewModel(camp, ctx, { notice: null, busy: false }, STANDARD_DEBUG_TOOLS).debug;
+    expect(debug?.actions.map((action) => action.intent)).toEqual([
+      { type: "grantFunds", amount: 100 },
+      { type: "grantFunds", amount: 1000 },
+    ]);
+    expect(debug?.actions.every((action) => action.enabled)).toBe(true);
+  });
+
+  it("names a debug grant in the theme's currency", () => {
+    const divine = context(DIVINE);
+    expect(debugModel([addFunds(7)], newCampaign(divine), divine)?.actions[0]?.label).toBe("+7 favour");
   });
 
   it("uses the theme's own words", () => {

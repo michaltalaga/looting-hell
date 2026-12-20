@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { SESSION_ADDRESS, SessionAccountStatus } from "../../../src/infrastructure/account/sessionAccountStatus";
+import { SESSION_ADDRESS } from "../../../src/infrastructure/account/session";
+import { SessionAccountStatus } from "../../../src/infrastructure/account/sessionAccountStatus";
 
 const answering = (status: number, body: unknown) => (address: string) => {
   expect(address).toBe(SESSION_ADDRESS);

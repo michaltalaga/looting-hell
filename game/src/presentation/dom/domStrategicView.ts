@@ -5,6 +5,7 @@ import type { Unsubscribe } from "../../domain/ports/eventBus";
 import { CampScreen } from "../camp/campScreen";
 import type { CampScreenParts } from "../camp/campScreen";
 import { aftermathView } from "./aftermathView";
+import { DebugPanel } from "./debugPanel";
 import type { Emit } from "./elements";
 import { el } from "./elements";
 import { headerView } from "./headerView";
@@ -24,6 +25,7 @@ export class DomStrategicView implements StrategicView {
   private readonly root: HTMLElement;
   private readonly dresser: UiKitDresser;
   private readonly camp: CampScreen;
+  private readonly debug = new DebugPanel();
 
   constructor(root: HTMLElement, camp: CampScreenParts, kits: UiKits = NO_KITS) {
     this.root = root;
@@ -51,10 +53,15 @@ export class DomStrategicView implements StrategicView {
     return el(
       "div",
       { className: `app${model.busy ? " busy" : ""}${model.screen.kind === "camp" ? " app-camp" : ""}`, attrs: { "aria-busy": String(model.busy) } },
-      headerView(model.header, this.emit),
+      this.header(model),
       model.notice ? this.notice(model.notice) : null,
       this.screen(model.screen),
     );
+  }
+
+  /** The top bar, with debug mode's tools beside the funds for a player allowed them. */
+  private header(model: StrategicViewModel): HTMLElement {
+    return headerView(model.header, this.emit, model.debug ? this.debug.render(model.debug, this.emit) : null);
   }
 
   private screen(screen: ScreenModel): HTMLElement {
