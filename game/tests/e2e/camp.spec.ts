@@ -65,12 +65,12 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await expect(funds(page)).toContainText("340 gold");
   await expect(card(page, "gaping-jaw")).toContainText("Level 1 of 3");
 
-  await (await hires(page)).getByRole("button", { name: "Hire a rioter · 20 gold" }).click();
-  await expect(funds(page)).toContainText("320 gold");
+  await (await hires(page)).getByRole("button", { name: "Hire a rioter · 55 gold" }).click();
+  await expect(funds(page)).toContainText("285 gold");
   await expect(band(page)).toHaveCount(7);
   await expect(await coffer(page)).toContainText("The Gaping Jaw");
   await expect(page.getByTestId("ledger")).toContainText("Hire Grietje");
-  await expect(page.getByTestId("ledger-total")).toHaveText("320");
+  await expect(page.getByTestId("ledger-total")).toHaveText("285");
 
   await chooseMission(page, "Rob the toll-gate");
   const muster = page.getByTestId("muster-screen");
@@ -96,10 +96,10 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await page.getByRole("button", { name: "Back to camp" }).click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
   const ledger = await coffer(page);
-  await expect(ledger).toContainText(`When you arrived${320 + gained}`);
+  await expect(ledger).toContainText(`When you arrived${285 + gained}`);
   await expect(ledger).toContainText("Upkeep−20");
   await expect(ledger).toContainText("Wages−72");
-  await expect(page.getByTestId("ledger-total")).toHaveText(String(320 + gained - 92));
+  await expect(page.getByTestId("ledger-total")).toHaveText(String(285 + gained - 92));
   await expect(page.getByText("1 mission done")).toBeVisible();
 });
 
@@ -215,8 +215,8 @@ test("the keyboard can drive the camp", async ({ page }) => {
   const hire = (await hires(page)).getByRole("button", { name: "Hire a ringer · 55 gold" });
   await hire.focus();
   await page.keyboard.press("Enter");
-  await expect(funds(page)).toContainText("470 gold");
-  await expect(page.getByRole("button", { name: "Hire a rioter · 30 gold" })).toBeFocused();
+  await expect(funds(page)).toContainText("445 gold");
+  await expect(page.getByRole("button", { name: "Hire a ringer · 55 gold" })).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(page.locator(".camp-card")).toHaveCount(0);
 });
