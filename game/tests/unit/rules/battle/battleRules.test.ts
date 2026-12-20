@@ -106,19 +106,27 @@ describe("the standard battle rules", () => {
     expect(rules.strikeInterval(fighterOf("a", "south"))).toBeGreaterThan(0);
   });
 
-  it("miss, are blocked, or wound, by the dice", () => {
+  it("miss or wound by the dice", () => {
     const [a, b] = [fighterOf("a", "south"), fighterOf("b", "north")];
-    expect(rules.strike(a, b, new ScriptedRandom([0.99])).result).toBe("missed");
-    expect(rules.strike(a, b, new ScriptedRandom([0, 0.99])).result).toBe("blocked");
-    expect(rules.strike(a, b, new ScriptedRandom([0, 0]))).toEqual({ result: "wounded", wounds: 1 });
+    expect(rules.strike(a, b, 0, new ScriptedRandom([0.99])).result).toBe("missed");
+    expect(rules.strike(a, b, 0, new ScriptedRandom([0]))).toEqual({ result: "wounded", wounds: 1 });
   });
 
-  it("let a much better fighter hit more often, but never always", () => {
-    const strong = fighterOf("a", "south", { stats: { ...AVERAGE, fight: 6 } });
-    const weak = fighterOf("b", "north", { stats: { ...AVERAGE, fight: 1, toughness: 1 } });
-    expect(rules.strike(strong, weak, new ScriptedRandom([0.85, 0.85])).result).toBe("wounded");
-    expect(rules.strike(weak, strong, new ScriptedRandom([0.15])).result).toBe("missed");
-    expect(rules.strike(strong, weak, new ScriptedRandom([0.95])).result).toBe("missed");
+  it("wound a tough fighter less often, and a frail one more, but never always nor never", () => {
+    const attacker = fighterOf("a", "south");
+    const tough = fighterOf("b", "north", { stats: { ...AVERAGE, toughness: 10 } });
+    const frail = fighterOf("c", "north", { stats: { ...AVERAGE, toughness: 1 } });
+    expect(rules.strike(attacker, tough, 0, new ScriptedRandom([0.05])).result).toBe("wounded");
+    expect(rules.strike(attacker, tough, 0, new ScriptedRandom([0.15])).result).toBe("missed");
+    expect(rules.strike(attacker, frail, 0, new ScriptedRandom([0.65])).result).toBe("wounded");
+    expect(rules.strike(attacker, frail, 0, new ScriptedRandom([0.95])).result).toBe("missed");
+  });
+
+  it("land a blow more often with an edge, and less with a handicap", () => {
+    const [a, b] = [fighterOf("a", "south"), fighterOf("b", "north")];
+    expect(rules.strike(a, b, 0, new ScriptedRandom([0.55])).result).toBe("missed");
+    expect(rules.strike(a, b, 1, new ScriptedRandom([0.55])).result).toBe("wounded");
+    expect(rules.strike(a, b, -1, new ScriptedRandom([0.45])).result).toBe("missed");
   });
 
   it("let a bomb hurt less the further off it goes, and not at all beyond its reach", () => {

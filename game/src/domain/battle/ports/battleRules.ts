@@ -19,8 +19,8 @@ export interface BattleRules {
   reach(fighter: BattleFighter): number;
   /** Seconds between a fighter's strikes. */
   strikeInterval(fighter: BattleFighter): number;
-  /** What one strike does. Uses the battle's dice only. */
-  strike(attacker: BattleFighter, defender: BattleFighter, random: RandomSource): StrikeOutcome;
+  /** What one strike does, the edge (such as for a charge) added to the blow, or a handicap taken off it. Uses the battle's dice only. */
+  strike(attacker: BattleFighter, defender: BattleFighter, edge: number, random: RandomSource): StrikeOutcome;
   /** The wounds a fighter loses to a bomb going off this far away, in the space's unit: none beyond its reach. */
   blast(distance: number): number;
 }

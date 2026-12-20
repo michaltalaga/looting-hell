@@ -9,7 +9,7 @@ import { LootStep } from "./postBattle/lootStep";
 import { RecoveryStep } from "./postBattle/recoveryStep";
 import { STANDARD_UNDERDOG, UnderdogStep } from "./postBattle/underdogStep";
 import { StandardMuster } from "./standardMuster";
-import { ADVANCEABLE_STATS, STANDARD_STATS } from "./stats";
+import { ADVANCEABLE_STATS, STANDARD_STATS, WEAPON_STATS } from "./stats";
 import { LowerLevelsWhenUnpaid, PerBattleUpkeep } from "./upkeep";
 
 /** The first ruleset: Mordheim-like injuries and experience, upkeep per battle. */
@@ -18,6 +18,7 @@ export function standardRuleset(): Ruleset {
   return {
     id: "standard-1",
     stats: STANDARD_STATS,
+    weaponStats: WEAPON_STATS,
     injuries,
     postBattle: [
       new RecoveryStep(),

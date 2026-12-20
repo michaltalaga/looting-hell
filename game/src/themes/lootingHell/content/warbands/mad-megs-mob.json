@@ -39,10 +39,9 @@
       "cost": 0,
       "stats": {
         "move": 4,
-        "fight": 4,
-        "shoot": 3,
         "toughness": 4,
-        "wounds": 3
+        "wounds": 3,
+        "size": 2
       },
       "equipment": [
         "sword",
@@ -101,10 +100,9 @@
       "cost": 30,
       "stats": {
         "move": 4,
-        "fight": 3,
-        "shoot": 2,
         "toughness": 3,
-        "wounds": 1
+        "wounds": 1,
+        "size": 2
       },
       "equipment": [
         "frying-pan"
@@ -158,10 +156,9 @@
       "cost": 35,
       "stats": {
         "move": 5,
-        "fight": 3,
-        "shoot": 2,
         "toughness": 3,
-        "wounds": 1
+        "wounds": 1,
+        "size": 2
       },
       "equipment": [
         "knife",
@@ -216,10 +213,9 @@
       "cost": 45,
       "stats": {
         "move": 4,
-        "fight": 2,
-        "shoot": 2,
         "toughness": 3,
-        "wounds": 1
+        "wounds": 1,
+        "size": 2
       },
       "equipment": [
         "ladle"
@@ -277,10 +273,9 @@
       "cost": 40,
       "stats": {
         "move": 4,
-        "fight": 2,
-        "shoot": 2,
         "toughness": 3,
-        "wounds": 1
+        "wounds": 1,
+        "size": 2
       },
       "equipment": [
         "handbell"
@@ -334,10 +329,9 @@
       "cost": 60,
       "stats": {
         "move": 4,
-        "fight": 4,
-        "shoot": 1,
         "toughness": 4,
-        "wounds": 2
+        "wounds": 2,
+        "size": 3
       },
       "equipment": [
         "mallet"

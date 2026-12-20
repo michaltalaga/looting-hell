@@ -3,7 +3,7 @@ import type { BattleRules, StrikeOutcome } from "../../domain/battle/ports/battl
 import type { RandomSource } from "../../domain/ports/randomSource";
 import { chance } from "../../domain/ports/randomSource";
 import type { Stats } from "../../domain/model/stats";
-import { FIGHT, MOVE, TOUGHNESS, WOUNDS } from "../standard/stats";
+import { MOVE, TOUGHNESS, WOUNDS } from "../standard/stats";
 
 /** Metres a second a fighter walks for each point of Move. */
 const SPEED_PER_MOVE = 0.4;
@@ -18,6 +18,8 @@ const CHANCE_PER_POINT = 0.1;
 const LOWEST_CHANCE = 0.1;
 const HIGHEST_CHANCE = 0.9;
 const WOUNDS_PER_HIT = 1;
+/** The Strength of every blow until fighters bring their weapons' numbers into battle. */
+const BLOW_STRENGTH = 3;
 /** A bomb fells anyone within this many metres who has a wound or two; nearer its middle it takes up to this many wounds. */
 const BLAST_REACH = 4;
 const BLAST_WOUNDS = 3;
@@ -29,7 +31,7 @@ function contest(attack: number, defence: number): number {
   return Math.min(HIGHEST_CHANCE, Math.max(LOWEST_CHANCE, EVEN_CHANCE + (attack - defence) * CHANCE_PER_POINT));
 }
 
-/** Placeholder numbers for a first real-time fight: Fight against Fight to hit, Fight against Toughness to wound; a bomb hurts less the further off. */
+/** Placeholder numbers for a first real-time fight: a blow's Strength against Toughness to wound; a bomb hurts less the further off. */
 export class StandardBattleRules implements BattleRules {
   wounds(stats: Stats): number {
     return Math.max(1, stats[WOUNDS.id] ?? 0);
@@ -47,9 +49,8 @@ export class StandardBattleRules implements BattleRules {
     return STRIKE_INTERVAL;
   }
 
-  strike(attacker: BattleFighter, defender: BattleFighter, random: RandomSource): StrikeOutcome {
-    if (!chance(random, contest(stat(attacker, FIGHT.id), stat(defender, FIGHT.id)))) return { result: "missed", wounds: 0 };
-    if (!chance(random, contest(stat(attacker, FIGHT.id), stat(defender, TOUGHNESS.id)))) return { result: "blocked", wounds: 0 };
+  strike(_attacker: BattleFighter, defender: BattleFighter, edge: number, random: RandomSource): StrikeOutcome {
+    if (!chance(random, contest(BLOW_STRENGTH + edge, stat(defender, TOUGHNESS.id)))) return { result: "missed", wounds: 0 };
     return { result: "wounded", wounds: WOUNDS_PER_HIT };
   }
 

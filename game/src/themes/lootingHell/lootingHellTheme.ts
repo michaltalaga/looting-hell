@@ -1,3 +1,4 @@
+import type { AbilityDefinition } from "../../domain/model/abilities";
 import type { Theme } from "../../domain/model/theme";
 import { BATTLEFIELD } from "./battlefield";
 import { PARTS } from "./parts";
@@ -26,7 +27,8 @@ export const LOOTING_HELL: Theme = {
   // The first is the warband a new campaign starts with.
   warbandTypes: [MAD_MEGS_MOB, LANDSKNECHTS],
   equipment,
-  abilities,
+  // JSON gives a cost's kind as any text; the theme check refuses one the game doesn't know.
+  abilities: abilities as readonly AbilityDefinition[],
   loot: [
     { id: "mammons-gold", name: "Mammon's gold", kind: "currency" },
     { id: "toe-of-st-servatius", name: "Toe of St. Servatius", kind: "item" },

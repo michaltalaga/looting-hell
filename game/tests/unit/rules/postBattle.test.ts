@@ -50,7 +50,7 @@ describe("injury step", () => {
   it("keeps a lasting injury on the fighter's stats", () => {
     const result = injure(15);
     const hurt = result.warband.fighters.find((f) => f.id === matriarch.id);
-    expect(hurt?.stats["shoot"]).toBe((matriarch.stats["shoot"] ?? 0) - 1);
+    expect(hurt?.stats["toughness"]).toBe((matriarch.stats["toughness"] ?? 0) - 1);
     expect(hurt?.lastingInjuries).toEqual(["lost-eye"]);
   });
 
@@ -136,14 +136,14 @@ describe("advancement step", () => {
 
   it("raises a stat for each threshold crossed", () => {
     const state = updateFighter(base, matriarch.id, { experience: 5 });
-    const result = step.apply(stepContext(ctx, state, report(state, { fighters: [matriarch.id] }), new ScriptedRandom([0, 0.3])));
+    const result = step.apply(stepContext(ctx, state, report(state, { fighters: [matriarch.id] }), new ScriptedRandom([0, 0.5])));
     const advanced = result.warband.fighters.find((f) => f.id === matriarch.id);
     expect(advanced?.advances).toBe(2);
     expect(advanced?.stats["move"]).toBe((matriarch.stats["move"] ?? 0) + 1);
-    expect(advanced?.stats["fight"]).toBe((matriarch.stats["fight"] ?? 0) + 1);
+    expect(advanced?.stats["toughness"]).toBe((matriarch.stats["toughness"] ?? 0) + 1);
     expect(result.aftermath.fighters[0]?.advances).toEqual([
       { statId: "move", amount: 1 },
-      { statId: "fight", amount: 1 },
+      { statId: "toughness", amount: 1 },
     ]);
   });
 
@@ -153,11 +153,11 @@ describe("advancement step", () => {
   });
 
   it("chooses only stats with room to grow, and any stat once all are full", () => {
-    const capped = { move: 8, fight: 6, shoot: 6, toughness: 5, wounds: 1 };
+    const capped = { move: 8, toughness: 10, wounds: 19, size: 2 };
     const state = updateFighter(base, matriarch.id, { experience: 2, stats: capped });
     const result = step.apply(stepContext(ctx, state, report(state), new ScriptedRandom([0.99])));
-    expect(result.warband.fighters.find((f) => f.id === matriarch.id)?.stats["toughness"]).toBe(6);
-    const full = updateFighter(base, matriarch.id, { experience: 2, stats: { ...capped, toughness: 6 } });
+    expect(result.warband.fighters.find((f) => f.id === matriarch.id)?.stats["wounds"]).toBe(20);
+    const full = updateFighter(base, matriarch.id, { experience: 2, stats: { ...capped, wounds: 20 } });
     const still = step.apply(stepContext(ctx, full, report(full), new ScriptedRandom([0])));
     expect(still.warband.fighters.find((f) => f.id === matriarch.id)?.advances).toBe(1);
   });

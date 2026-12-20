@@ -19,10 +19,9 @@
       "cost": 0,
       "stats": {
         "move": 4,
-        "fight": 4,
-        "shoot": 3,
         "toughness": 4,
-        "wounds": 3
+        "wounds": 3,
+        "size": 2
       },
       "equipment": [
         "katzbalger",
@@ -80,10 +79,9 @@
       "cost": 60,
       "stats": {
         "move": 4,
-        "fight": 4,
-        "shoot": 1,
         "toughness": 4,
-        "wounds": 2
+        "wounds": 2,
+        "size": 2
       },
       "equipment": [
         "two-handed-sword",
@@ -137,10 +135,9 @@
       "cost": 35,
       "stats": {
         "move": 4,
-        "fight": 3,
-        "shoot": 1,
         "toughness": 3,
-        "wounds": 1
+        "wounds": 1,
+        "size": 2
       },
       "equipment": [
         "halberd"
@@ -193,10 +190,9 @@
       "cost": 45,
       "stats": {
         "move": 4,
-        "fight": 2,
-        "shoot": 4,
         "toughness": 3,
-        "wounds": 1
+        "wounds": 1,
+        "size": 2
       },
       "equipment": [
         "arquebus",
@@ -250,10 +246,9 @@
       "cost": 40,
       "stats": {
         "move": 4,
-        "fight": 2,
-        "shoot": 2,
         "toughness": 3,
-        "wounds": 1
+        "wounds": 1,
+        "size": 2
       },
       "equipment": [
         "drum",
@@ -307,10 +302,9 @@
       "cost": 25,
       "stats": {
         "move": 5,
-        "fight": 2,
-        "shoot": 2,
         "toughness": 3,
-        "wounds": 1
+        "wounds": 1,
+        "size": 2
       },
       "equipment": [
         "knife"

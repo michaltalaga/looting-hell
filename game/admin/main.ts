@@ -42,7 +42,7 @@ const panels = [...lootingHellPanels(makeEngine, loadModel), UI_COMPONENT_PANEL]
 const fighters = kitDesign(QUATERNIUS_KIT);
 /** How Generate makes each warband's camp: painted, and in 3D, the game switching between them. */
 const camps = [PAINTED_CAMP, MODELLED_CAMP].map((design) => campGrid(design, themeCampBuildings(LOOTING_HELL), HORSESHOE_PLANNER));
-const content = lootingHellContent(ruleset.stats, themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS)), fighters, camps, panels);
+const content = lootingHellContent(ruleset, themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS)), fighters, camps, panels);
 const workspace = new Workspace(content, new HttpContentStore(CONTENT_API, http));
 
 try {

@@ -1,8 +1,11 @@
 import type { AbilityGrant } from "./abilities";
+import type { Stats } from "./stats";
 
 export interface EquipmentDefinition {
   readonly id: string;
   readonly name: string;
+  /** What it does as a weapon, keyed by the ruleset's weapon stats; none for gear that isn't one. A fighter may carry several. */
+  readonly weapon?: Stats;
   /** Abilities a fighter carrying this item brings into battle. */
   readonly abilities?: readonly AbilityGrant[];
 }

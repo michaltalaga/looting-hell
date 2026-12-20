@@ -76,23 +76,23 @@ test("shows every fighter type of both warbands side by side", async ({ page }) 
 
 test("a stat changed in the table is saved to the warband's file, and stays after a reload", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Fight of Matriarch").fill("5");
+  await page.getByLabel("Toughness of Matriarch").fill("5");
   await expect(unsaved(page)).toHaveText("1 unsaved change");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
-  expect((await recruit("mad-megs-mob", "leader"))?.stats["fight"]).toBe(5);
-  expect((await recruit("landsknechts", "captain"))?.stats["fight"]).toBe(4);
+  expect((await recruit("mad-megs-mob", "leader"))?.stats["toughness"]).toBe(5);
+  expect((await recruit("landsknechts", "captain"))?.stats["toughness"]).toBe(4);
   await page.reload();
-  await expect(page.getByLabel("Fight of Matriarch")).toHaveValue("5");
+  await expect(page.getByLabel("Toughness of Matriarch")).toHaveValue("5");
 });
 
 test("sorting by a stat puts the highest first, and a second click the lowest", async ({ page }) => {
   await page.goto("/");
   const rows = page.locator("tbody tr");
-  await page.getByRole("button", { name: "Shoot" }).click();
-  await expect(rows.first()).toHaveAttribute("data-row", "landsknechts/arquebusier");
-  await page.getByRole("button", { name: "Shoot ▼" }).click();
-  await expect(rows.first().getByLabel(/^Shoot of/)).toHaveValue("1");
+  await page.getByRole("button", { name: "Size" }).click();
+  await expect(rows.first()).toHaveAttribute("data-row", "mad-megs-mob/brute");
+  await page.getByRole("button", { name: "Size ▼" }).click();
+  await expect(rows.first().getByLabel(/^Size of/)).toHaveValue("2");
 });
 
 test("a new fighter type, with its gear, is added to a warband and saved", async ({ page }) => {
@@ -105,13 +105,13 @@ test("a new fighter type, with its gear, is added to a warband and saved", async
   const pikeman = page.locator('[data-item="pikeman"]');
   await expect(pikeman.getByRole("heading", { name: "Pikeman" })).toBeVisible();
   await pikeman.getByLabel("Cost").fill("30");
-  await pikeman.getByLabel("Fight").fill("3");
-  await pikeman.getByLabel("Add to Equipment").selectOption({ label: "Halberd" });
-  await expect(pikeman.locator(".chip", { hasText: "Halberd" })).toBeVisible();
+  await pikeman.getByLabel("Toughness").fill("3");
+  await pikeman.getByLabel("Add to Weapons").selectOption({ label: "Halberd" });
+  await expect(pikeman.locator(".ref-card", { hasText: "Halberd" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Landsknecht company" })).toHaveClass(/unsaved-dot/);
   await page.keyboard.press("Control+s");
   await expect(unsaved(page)).toHaveText("All saved");
-  expect(await recruit("landsknechts", "pikeman")).toMatchObject({ cost: 30, stats: { fight: 3 }, equipment: ["halberd"] });
+  expect(await recruit("landsknechts", "pikeman")).toMatchObject({ cost: 30, stats: { toughness: 3 }, equipment: ["halberd"] });
 
   await page.getByRole("button", { name: "Fighter types side by side" }).click();
   await expect(page.locator('[data-row="landsknechts/pikeman"]')).toBeVisible();
@@ -126,6 +126,54 @@ test("a warband's page shows each fighter type with its stats, gear and abilitie
   await expect(page.locator(".item").first()).toBeVisible();
   await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
   await expect(page).toHaveScreenshot("warband-page.png", { ...withoutStage(page), mask: [stage(page), cover(page).locator("img")] });
+});
+
+test("a fighter type shows its stats big, each weapon with its numbers, its other gear, and how often an ability can be used", async ({ page }) => {
+  await page.goto("/#record/warbands/landsknechts");
+  await unfold(page, "Fighter types");
+  const drummer = page.locator('[data-item="drummer"]');
+  await expect(drummer.locator("[data-group=stats] .stat-tile")).toHaveCount(4);
+  await expect(drummer.getByLabel("Move", { exact: true })).toHaveValue("4");
+  const knife = drummer.locator(".ref-card[data-ref=knife]");
+  await expect(knife.locator(".stat-tile .label")).toHaveText(["Range", "Attacks", "Strength", "Damage", "Critical"]);
+  await expect(knife.locator(".stat-tile .value")).toHaveText(["1", "3", "2", "1", "2"]);
+  await expect(drummer.locator(".chip", { hasText: "Drum" })).toBeVisible();
+  await expect(drummer.getByRole("combobox", { name: "Hat", exact: true })).toBeHidden();
+  await expect(drummer).toHaveScreenshot("fighter-type-card.png", TEXT_PAGE);
+
+  await page.goto("/#record/warbands/mad-megs-mob");
+  await unfold(page, "Fighter types");
+  await expect(page.locator('[data-item="hag"] .chip', { hasText: "Evil eye" })).toContainText("every 2 turns");
+});
+
+test("a weapon's numbers are changed on its own page, opened from a fighter's card, and gear is made a weapon", async ({ page }) => {
+  await page.goto("/#record/warbands/mad-megs-mob");
+  await unfold(page, "Fighter types");
+  await page.locator('[data-item="hag"] .ref-card[data-ref=ladle]').getByRole("link", { name: "Ladle" }).click();
+  await expect(page.getByRole("heading", { name: "Ladle", level: 2 })).toBeVisible();
+  await page.getByLabel("Strength").fill("4");
+  await page.getByRole("button", { name: "Breastplate" }).click();
+  await expect(page.getByLabel("Range")).toBeHidden();
+  await page.getByLabel("Weapon").check();
+  await page.getByLabel("Attacks").fill("2");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(unsaved(page)).toHaveText("All saved");
+  const equipment = (await savedContent("equipment.json")) as readonly { readonly id: string; readonly weapon?: Readonly<Record<string, number>> }[];
+  expect(equipment.find((item) => item.id === "ladle")?.weapon).toMatchObject({ strength: 4 });
+  expect(equipment.find((item) => item.id === "breastplate")?.weapon).toEqual({ range: 1, attacks: 2, strength: 1, damage: 1, critical: 1 });
+});
+
+test("an ability is given a cooldown, and a fighter carrying it shows how often it can be used", async ({ page }) => {
+  await page.goto("/#record/abilities/battle-cry");
+  await expect(page.getByLabel("Turns")).toBeHidden();
+  await page.getByLabel("Kind").selectOption({ label: "Cooldown" });
+  await page.getByLabel("Turns").fill("3");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(unsaved(page)).toHaveText("All saved");
+  expect(await savedContent("abilities.json")).toContainEqual(expect.objectContaining({ id: "battle-cry", cost: { kind: "cooldown", turns: 3 } }));
+  await page.getByRole("button", { name: "Mad Meg's mob" }).click();
+  await unfold(page, "Fighter types");
+  await expect(page.locator('[data-item="leader"] .chip', { hasText: "Battle cry" })).toContainText("every 3 turns");
 });
 
 test("the game's own check stops a save that would break the game", async ({ page }) => {
@@ -171,6 +219,7 @@ test("a fighter type's look is changed, drawn again and saved", async ({ page })
   await expect(bandStage(page)).toHaveAttribute("data-figures", "6", DRAWN);
   await unfold(page, "Fighter types");
   const captain = page.locator('[data-item="captain"]');
+  await captain.getByTestId("advanced").locator("summary").click();
   await captain.getByRole("combobox", { name: "Hat", exact: true }).selectOption({ label: "Felt cap" });
   await captain.getByLabel("Has Skirt").check();
   await captain.getByRole("combobox", { name: "Body", exact: true }).selectOption("");

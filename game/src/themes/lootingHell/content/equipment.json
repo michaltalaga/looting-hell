@@ -1,7 +1,14 @@
 [
   {
     "id": "sword",
-    "name": "Sword"
+    "name": "Sword",
+    "weapon": {
+      "range": 1,
+      "attacks": 3,
+      "strength": 3,
+      "damage": 1,
+      "critical": 3
+    }
   },
   {
     "id": "breastplate",
@@ -9,11 +16,25 @@
   },
   {
     "id": "frying-pan",
-    "name": "Frying pan"
+    "name": "Frying pan",
+    "weapon": {
+      "range": 1,
+      "attacks": 2,
+      "strength": 3,
+      "damage": 1,
+      "critical": 2
+    }
   },
   {
     "id": "knife",
-    "name": "Knife"
+    "name": "Knife",
+    "weapon": {
+      "range": 1,
+      "attacks": 3,
+      "strength": 2,
+      "damage": 1,
+      "critical": 2
+    }
   },
   {
     "id": "great-sack",
@@ -21,11 +42,25 @@
   },
   {
     "id": "ladle",
-    "name": "Ladle"
+    "name": "Ladle",
+    "weapon": {
+      "range": 1,
+      "attacks": 2,
+      "strength": 2,
+      "damage": 1,
+      "critical": 2
+    }
   },
   {
     "id": "handbell",
     "name": "Handbell",
+    "weapon": {
+      "range": 1,
+      "attacks": 1,
+      "strength": 2,
+      "damage": 1,
+      "critical": 2
+    },
     "abilities": [
       {
         "id": "ring-the-bell"
@@ -34,27 +69,69 @@
   },
   {
     "id": "mallet",
-    "name": "Mallet"
+    "name": "Mallet",
+    "weapon": {
+      "range": 1,
+      "attacks": 2,
+      "strength": 4,
+      "damage": 2,
+      "critical": 3
+    }
   },
   {
     "id": "cleaver",
-    "name": "Cleaver"
+    "name": "Cleaver",
+    "weapon": {
+      "range": 1,
+      "attacks": 2,
+      "strength": 3,
+      "damage": 2,
+      "critical": 3
+    }
   },
   {
     "id": "katzbalger",
-    "name": "Katzbalger"
+    "name": "Katzbalger",
+    "weapon": {
+      "range": 1,
+      "attacks": 3,
+      "strength": 3,
+      "damage": 1,
+      "critical": 3
+    }
   },
   {
     "id": "two-handed-sword",
-    "name": "Two-handed sword"
+    "name": "Two-handed sword",
+    "weapon": {
+      "range": 1,
+      "attacks": 2,
+      "strength": 5,
+      "damage": 2,
+      "critical": 4
+    }
   },
   {
     "id": "halberd",
-    "name": "Halberd"
+    "name": "Halberd",
+    "weapon": {
+      "range": 2,
+      "attacks": 2,
+      "strength": 4,
+      "damage": 1,
+      "critical": 3
+    }
   },
   {
     "id": "arquebus",
-    "name": "Arquebus"
+    "name": "Arquebus",
+    "weapon": {
+      "range": 8,
+      "attacks": 1,
+      "strength": 5,
+      "damage": 2,
+      "critical": 4
+    }
   },
   {
     "id": "drum",

@@ -89,7 +89,7 @@ describe("the divine test theme", () => {
     state = run(state, { type: "goTo", phase: "muster" }, ctx);
     const { roster } = previewMuster(ctx, state);
     expect(roster.abilities.map((a) => a.id)).toEqual(["ward"]);
-    expect(roster.fighters.every((f) => f.stats["fight"] === 3)).toBe(true);
+    expect(roster.fighters.every((f) => f.stats["toughness"] === 4)).toBe(true);
     const report = await new SimulatedBattle(DIVINE, new SeededRandom(4)).fight(roster);
     state = run(state, { type: "recordBattle", report }, ctx);
     state = run(state, { type: "enterCamp" }, ctx);

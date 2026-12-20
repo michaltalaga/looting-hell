@@ -3,7 +3,7 @@ import type { BattleRules, StrikeOutcome } from "../../../domain/battle/ports/ba
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { TacticalRules } from "../../../domain/battle/ports/tacticalRules";
 import type { RandomSource } from "../../../domain/ports/randomSource";
-import { FIGHT, MOVE } from "../../standard/stats";
+import { MOVE } from "../../standard/stats";
 
 /** Cells a fighter walks in an activation for each point of Move. */
 const STEPS_PER_MOVE = 1;
@@ -12,7 +12,7 @@ const SIGHT_RANGE = 8;
 /** Fighters strike only the cells next to theirs. */
 const MELEE_REACH = 1;
 
-/** Placeholder numbers for a turn-based fight: Move in cells, sight at night, and the plain fight's strike with the edge added to Fight. */
+/** Placeholder numbers for a turn-based fight: Move in cells, sight at night, and the plain fight's strike with the edge added to the blow. */
 export class StandardTacticalRules implements TacticalRules {
   private readonly fight: BattleRules;
 
@@ -33,7 +33,6 @@ export class StandardTacticalRules implements TacticalRules {
   }
 
   strike(attacker: BattleFighter, defender: BattleFighter, edge: number, random: RandomSource): StrikeOutcome {
-    const sharpened = { ...attacker, stats: { ...attacker.stats, [FIGHT.id]: (attacker.stats[FIGHT.id] ?? 0) + edge } };
-    return this.fight.strike(sharpened, defender, random);
+    return this.fight.strike(attacker, defender, edge, random);
   }
 }

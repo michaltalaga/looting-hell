@@ -12,7 +12,7 @@ export const DEAD: InjuryDefinition = { id: "dead", name: "Dead", outcome: { kin
 export const LOST_EYE: InjuryDefinition = {
   id: "lost-eye",
   name: "Lost an eye",
-  outcome: { kind: "lasting", statId: "shoot", amount: LASTING_LOSS },
+  outcome: { kind: "lasting", statId: "toughness", amount: LASTING_LOSS },
 };
 export const SMASHED_LEG: InjuryDefinition = {
   id: "smashed-leg",
@@ -22,7 +22,7 @@ export const SMASHED_LEG: InjuryDefinition = {
 export const MANGLED_HAND: InjuryDefinition = {
   id: "mangled-hand",
   name: "Mangled hand",
-  outcome: { kind: "lasting", statId: "fight", amount: LASTING_LOSS },
+  outcome: { kind: "lasting", statId: "wounds", amount: LASTING_LOSS },
 };
 export const CRACKED_SKULL: InjuryDefinition = {
   id: "cracked-skull",

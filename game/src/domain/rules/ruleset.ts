@@ -69,6 +69,8 @@ export interface MusterRules {
 export interface Ruleset {
   readonly id: string;
   readonly stats: readonly StatDefinition[];
+  /** The numbers every weapon has, such as its range. */
+  readonly weaponStats: readonly StatDefinition[];
   readonly injuries: readonly InjuryDefinition[];
   readonly postBattle: readonly PostBattleStep[];
   readonly upkeep: UpkeepPolicy;

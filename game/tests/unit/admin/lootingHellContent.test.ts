@@ -24,7 +24,7 @@ const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const ruleset = standardRuleset();
 const check = themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS));
 const fighters = kitDesign(QUATERNIUS_KIT);
-const content = lootingHellContent(ruleset.stats, check, fighters, []);
+const content = lootingHellContent(ruleset, check, fighters, []);
 
 /** The game's real content files, as the editor reads them. */
 async function realFiles(): Promise<Record<string, JsonObject[]>> {
@@ -71,7 +71,7 @@ describe("Looting Hell's content in the editor", () => {
 
   it("takes its stats from the ruleset, so another ruleset gets other fields and columns", async () => {
     const stats: StatDefinition[] = [{ id: "nerve", label: "Nerve", min: 0, max: 3 }];
-    const other = lootingHellContent(stats, { problems: () => [] }, fighters, []);
+    const other = lootingHellContent({ stats, weaponStats: [] }, { problems: () => [] }, fighters, []);
     const workspace = new Workspace(other, new MemoryStore({}));
     expect(comparisonColumns(workspace, other.comparisons[0]!).map((column) => column.key)).toContain("stats.nerve");
     expect(comparisonColumns(workspace, other.comparisons[0]!).map((column) => column.key)).not.toContain("stats.move");
@@ -123,6 +123,39 @@ describe("Looting Hell's content in the editor", () => {
     expect(() => workspace.add("warbands", "Friars")).toThrow();
     const warbands = content.collections.find((collection) => collection.id === "warbands")!;
     expect(warbands.schema.blank([], "Friars")).toMatchObject({ id: "friars", name: "Friars" });
+    expect(workspace.problems()).toEqual([]);
+  });
+
+  it("shows a fighter type as a card: stats as tiles, its weapons as cards and other gear as chips, and how it looks under Advanced", () => {
+    const warbands = content.collections.find((collection) => collection.id === "warbands")!;
+    const recruits = warbands.schema.fields.find((field) => field.key === "recruits");
+    if (recruits?.kind !== "list") throw new Error("Warbands lost their fighter types");
+    const fields = recruits.item.fields;
+    const stats = fields.find((field) => field.key === "stats");
+    expect(stats).toMatchObject({ kind: "group", tiles: true });
+    expect(stats?.kind === "group" && stats.fields.map((field) => field.key)).toEqual(ruleset.stats.map((stat) => stat.id));
+    const carried = fields.find((field) => field.key === "equipment");
+    expect(carried?.kind === "refs" && carried.parts?.map((part) => [part.only.has, part.cards])).toEqual([[true, "weapon"], [false, undefined]]);
+    expect(fields.filter((field) => field.advanced).map((field) => field.key)).toEqual(expect.arrayContaining(["id", "look"]));
+  });
+
+  it("gives an item a weapon's numbers only when ticked, from the ruleset, and an ability's chip how often it can be used", async () => {
+    const workspace = await workspaceOnRealFiles();
+    const weapon = workspace.collection("equipment")!.schema.fields.find((field) => field.key === "weapon");
+    expect(weapon).toMatchObject({ kind: "group", optional: true, tiles: true });
+    expect(weapon?.kind === "group" && weapon.fields.map((field) => field.key)).toEqual(ruleset.weaponStats.map((stat) => stat.id));
+    const recruits = workspace.collection("warbands")!.schema.fields.find((field) => field.key === "recruits");
+    const abilities = recruits?.kind === "list" ? recruits.item.fields.find((field) => field.key === "abilities") : undefined;
+    const note = abilities?.kind === "refs" ? abilities.note : undefined;
+    expect(note?.({ id: "riot", cost: { kind: "cooldown", turns: 4 } })).toContain("4");
+    expect(note?.({ id: "drill", cost: { kind: "none" } })).toBeUndefined();
+    expect(note?.({ id: "old" })).toBeUndefined();
+  });
+
+  it("gives a new ability no cost, which the game's check accepts", async () => {
+    const workspace = await workspaceOnRealFiles();
+    const added = workspace.add("abilities", "Kick");
+    expect(added).toMatchObject({ cost: { kind: "none" } });
     expect(workspace.problems()).toEqual([]);
   });
 });

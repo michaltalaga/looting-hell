@@ -34,11 +34,21 @@ export interface SourcedAbility {
   readonly source: AbilitySource;
 }
 
-/** Display words for an ability. Part of a theme's skin. */
+/**
+ * What using an ability costs in battle: nothing, for one that always works, or turns of waiting before
+ * it can be used again. Another kind of cost, such as uses a battle, is another member.
+ */
+export type AbilityCost = { readonly kind: "none" } | { readonly kind: "cooldown"; readonly turns: number };
+
+export const ABILITY_COST_KINDS: readonly AbilityCost["kind"][] = ["none", "cooldown"];
+
+/** An ability's words, and what using it costs. Part of a theme's content. */
 export interface AbilityDefinition {
   readonly id: string;
   readonly name: string;
   readonly rule: string;
+  /** Nothing when not given. */
+  readonly cost?: AbilityCost;
 }
 
 export function warbandScope(): AbilityScope {

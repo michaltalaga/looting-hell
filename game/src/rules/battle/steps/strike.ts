@@ -4,6 +4,9 @@ import { findBattleFighter, HOLD, isStanding, replaceBattleFighter } from "../..
 import type { FlowStep } from "../../../domain/battle/ports/battleFlow";
 import { canReach, targetOf } from "./reach";
 
+/** A real-time strike has no charge or flank to add to the blow. */
+const NO_EDGE = 0;
+
 /** Fighters within reach of their target face it and strike whenever they have recovered; a fighter out of wounds falls. */
 export const strike: FlowStep = (state, seconds, context) => {
   let current = state;
@@ -22,7 +25,7 @@ export const strike: FlowStep = (state, seconds, context) => {
       current = replaceBattleFighter(current, { ...fighter, recovery, facing, activity: "striking" });
       continue;
     }
-    const outcome = context.rules.strike(fighter, target, context.random);
+    const outcome = context.rules.strike(fighter, target, NO_EDGE, context.random);
     events.push({ type: "struck", attackerId: fighter.id, defenderId: target.id, result: outcome.result });
     current = replaceBattleFighter(current, { ...fighter, recovery: context.rules.strikeInterval(fighter), facing, activity: "striking" });
     if (outcome.wounds > 0) current = wound(current, target, outcome.wounds, events);

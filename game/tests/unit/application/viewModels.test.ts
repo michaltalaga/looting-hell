@@ -242,7 +242,7 @@ describe("muster screen", () => {
     const state = mustered(ctx, withLevels(camp, { "cauldron-forge": 3, "bell-of-alarms": 1 }));
     const model = musterModel(state, ctx, false);
     expect(model.countLabel).toBe("6 of 7 places");
-    expect(model.statHeaders).toEqual(["Move", "Fight", "Shoot", "Tough", "Wounds"]);
+    expect(model.statHeaders).toEqual(["Move", "Toughness", "Wounds", "Size"]);
     expect(model.choices[0]).toMatchObject({
       name: "Mother Geertruy",
       detail: "Matriarch",
@@ -253,11 +253,11 @@ describe("muster screen", () => {
     expect(model.applied).toEqual([
       "Cauldron Forge: cleaver for Mother Geertruy",
       "Cauldron Forge: cleaver for Old Trui",
-      "Cauldron Forge: +1 Tough for Fat Mayken",
+      "Cauldron Forge: +1 Toughness for Fat Mayken",
       "Bell of Alarms: Tocsin",
     ]);
     const mayken = model.rows.find((r) => r.name === "Fat Mayken");
-    expect(mayken?.values.map((v) => `${v.text}${v.boosted ? "*" : ""}`)).toEqual(["4", "4", "1", "5*", "2"]);
+    expect(mayken?.values.map((v) => `${v.text}${v.boosted ? "*" : ""}`)).toEqual(["4", "5*", "2", "3"]);
     expect(model.rows[0]?.gear).toEqual([
       { name: "Sword", fromHome: null },
       { name: "Breastplate", fromHome: null },
@@ -377,7 +377,7 @@ describe("aftermath screen", () => {
     expect(model.fighters.map((f) => `${f.result}|${f.tone}`)).toEqual([
       "Dead|ember",
       "Misses next fight|ember",
-      "−1 Shoot, for good|ember",
+      "−1 Toughness, for good|ember",
       "Advance: +1 Move|gold",
       "—|muted",
     ]);

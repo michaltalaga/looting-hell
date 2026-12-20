@@ -1,4 +1,5 @@
 import type { StatDefinition } from "../../src/domain/model/stats.ts";
+import type { Ruleset } from "../../src/domain/rules/ruleset.ts";
 import { uniqueId } from "../editor/ids.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../editor/json.ts";
 import type { JsonObject } from "../editor/json.ts";
@@ -19,26 +20,62 @@ import { fighterGrid } from "./fighters/fighterGrid.ts";
 /** Generous limits for placeholder numbers: the real ones come with the rules. */
 const MAX_COST = 1000;
 const MAX_PLACES = 30;
+const MAX_COOLDOWN = 10;
+
+/** The ruleset's numbers the editor shows: a fighter's stats and a weapon's. */
+export type GameNumbers = Pick<Ruleset, "stats" | "weaponStats">;
 
 const ID: Field = { kind: "text", key: "id", label: "Id", readOnly: true };
+/** An id is only for the game's files, so it stays under Advanced. */
+const ADVANCED_ID: Field = { ...ID, advanced: true };
 const NAME: Field = { kind: "text", key: "name", label: "Name" };
-const ABILITIES: Field = { kind: "refs", key: "abilities", label: "Abilities", collection: "abilities", objectKey: "id" };
+/** How often an ability can be used, after its name, where it has to wait between uses. */
+const ABILITIES: Field = { kind: "refs", key: "abilities", label: "Abilities", collection: "abilities", objectKey: "id", note: cooldownNote };
+/** Everything carried: each weapon as a card with its numbers, then the rest of the gear. */
+const CARRIED: Field = {
+  kind: "refs",
+  key: "equipment",
+  label: "Equipment",
+  collection: "equipment",
+  parts: [
+    { label: "Weapons", only: { key: "weapon", has: true }, cards: "weapon" },
+    { label: "Gear", only: { key: "weapon", has: false } },
+  ],
+};
+
+/** Stat definitions as numbers drawn big, side by side. */
+function statTiles(key: string, label: string, stats: readonly StatDefinition[], more: { readonly optional?: boolean } = {}): Field {
+  return { kind: "group", key, label, tiles: true, ...more, fields: stats.map((stat) => ({ kind: "number", key: stat.id, label: stat.label, min: stat.min, max: stat.max })) };
+}
+
+function cooldownNote(ability: JsonObject): string | undefined {
+  const cost = ability["cost"];
+  if (!isJsonObject(cost) || cost["kind"] !== "cooldown") return undefined;
+  const turns = Number(cost["turns"]);
+  return turns === 1 ? "every turn" : `every ${turns} turns`;
+}
 
 const idsOf = (records: readonly JsonObject[]) => records.map(idOf);
 
-/** A fighter type: the stats come from the ruleset, so a ruleset with other stats gets other columns; the way fighters are made adds the fields it needs. */
-function fighterTypeSchema(stats: readonly StatDefinition[], fighters: FighterDesign): RecordSchema {
+/**
+ * A fighter type as a game's card shows it: its name and price, its stats big, its weapons with their
+ * numbers, its other gear and its abilities; how it looks is under Advanced, beside its made figure. The
+ * stats come from the ruleset, so a ruleset with other stats gets other tiles; the way fighters are made
+ * adds the fields it needs.
+ */
+function fighterTypeSchema(numbers: GameNumbers, fighters: FighterDesign): RecordSchema {
+  const stats = numbers.stats;
   return {
     titleKey: "name",
     fields: [
-      ID,
+      ADVANCED_ID,
       NAME,
       { kind: "number", key: "cost", label: "Cost", min: 0, max: MAX_COST },
       { kind: "boolean", key: "hireable", label: "Can be hired" },
-      { kind: "group", key: "stats", label: "Stats", fields: stats.map((stat) => ({ kind: "number", key: stat.id, label: stat.label, min: stat.min, max: stat.max })) },
-      { kind: "refs", key: "equipment", label: "Equipment", collection: "equipment" },
+      statTiles("stats", "Stats", stats),
+      CARRIED,
       ABILITIES,
-      LOOK,
+      { ...LOOK, advanced: true },
       ...fighters.fighterFields,
     ],
     blank: (existing, name) => ({
@@ -61,7 +98,7 @@ const STARTING_FIGHTER: RecordSchema = {
   blank: (_existing, name) => ({ recruitId: "", name }),
 };
 
-function warbands(stats: readonly StatDefinition[], fighters: FighterDesign): Collection {
+function warbands(numbers: GameNumbers, fighters: FighterDesign): Collection {
   return {
     id: "warbands",
     label: "Warbands",
@@ -80,7 +117,7 @@ function warbands(stats: readonly StatDefinition[], fighters: FighterDesign): Co
         { kind: "text", key: "campLook", label: "Camp", long: true, advanced: true, hint: "What the warband's camp looks like: its camp is painted from these words, in the style of its concept art." },
         { kind: "number", key: "baseCapacity", label: "Places", min: 1, max: MAX_PLACES, advanced: true },
         { ...ABILITIES, label: "Warband abilities", advanced: true },
-        { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterTypeSchema(stats, fighters), folded: true },
+        { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterTypeSchema(numbers, fighters), folded: true },
         { kind: "list", key: "startingRoster", label: "Starting fighters", itemLabel: "starting fighter", item: STARTING_FIGHTER, folded: true },
         { kind: "texts", key: "namePool", label: "Names for new hires", folded: true },
       ],
@@ -89,12 +126,26 @@ function warbands(stats: readonly StatDefinition[], fighters: FighterDesign): Co
   };
 }
 
-const EQUIPMENT: Collection = {
-  id: "equipment",
-  label: "Equipment",
-  itemLabel: "item",
-  canAdd: true,
-  schema: { titleKey: "name", fields: [ID, NAME, ABILITIES], blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name }) },
+/** A piece of gear: a weapon has its numbers, turned on by the box in their title; any item may bring abilities. */
+function equipment(numbers: GameNumbers): Collection {
+  return {
+    id: "equipment",
+    label: "Equipment",
+    itemLabel: "item",
+    canAdd: true,
+    schema: { titleKey: "name", fields: [NAME, statTiles("weapon", "Weapon", numbers.weaponStats, { optional: true }), ABILITIES, ADVANCED_ID], blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name }) },
+  };
+}
+
+/** What an ability costs: nothing, or turns of waiting before it is used again. */
+const COST: Field = {
+  kind: "group",
+  key: "cost",
+  label: "Cost",
+  fields: [
+    { kind: "choice", key: "kind", label: "Kind", options: [{ id: "none", label: "Nothing, always works" }, { id: "cooldown", label: "Cooldown" }] },
+    { kind: "number", key: "turns", label: "Turns", min: 1, max: MAX_COOLDOWN, shownWhen: { key: "kind", is: ["cooldown"] } },
+  ],
 };
 
 const ABILITY_TEXTS: Collection = {
@@ -104,8 +155,8 @@ const ABILITY_TEXTS: Collection = {
   canAdd: true,
   schema: {
     titleKey: "name",
-    fields: [ID, NAME, { kind: "text", key: "rule", label: "Rule", long: true }],
-    blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, rule: "" }),
+    fields: [NAME, { kind: "text", key: "rule", label: "Rule", long: true }, COST, ADVANCED_ID],
+    blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, rule: "", cost: { kind: "none" } }),
   },
 };
 
@@ -130,11 +181,11 @@ const LOOKS_CHECK: ContentCheck = {
  * art draws in its own style. Its fighters are made the way the design given says, its camps as the camp grids
  * given say; the panels given draw them.
  */
-export function lootingHellContent(stats: readonly StatDefinition[], themeCheck: ContentCheck, fighters: FighterDesign, camps: readonly FactoryGrid[], panels: readonly RecordPanel[] = []): EditorContent {
+export function lootingHellContent(numbers: GameNumbers, themeCheck: ContentCheck, fighters: FighterDesign, camps: readonly FactoryGrid[], panels: readonly RecordPanel[] = []): EditorContent {
   return {
     title: "Looting Hell · content",
-    collections: [warbands(stats, fighters), EQUIPMENT, ABILITY_TEXTS, BODIES, GARMENTS, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
-    comparisons: [fighterTypesSideBySide(stats)],
+    collections: [warbands(numbers, fighters), equipment(numbers), ABILITY_TEXTS, BODIES, GARMENTS, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
+    comparisons: [fighterTypesSideBySide(numbers.stats)],
     grids: [fighterGrid(fighters), UI_KIT_GRID_OF, ...camps],
     check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...TERRAINS_CHECK.problems(content)] },
     panels,

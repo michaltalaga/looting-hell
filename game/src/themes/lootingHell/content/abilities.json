@@ -2,66 +2,109 @@
   {
     "id": "riot",
     "name": "Riot",
-    "rule": "Once a battle, turn a crowd on the nearest enemy."
+    "rule": "Turn a crowd on the nearest enemy.",
+    "cost": {
+      "kind": "cooldown",
+      "turns": 4
+    }
   },
   {
     "id": "light-fingers",
     "name": "Light fingers",
-    "rule": "Looters carry two loot tokens."
+    "rule": "Looters carry two loot tokens.",
+    "cost": {
+      "kind": "none"
+    }
   },
   {
     "id": "battle-cry",
     "name": "Battle cry",
-    "rule": "Fighters near the leader ignore fear."
+    "rule": "Fighters near the leader ignore fear.",
+    "cost": {
+      "kind": "none"
+    }
   },
   {
     "id": "evil-eye",
     "name": "Evil eye",
-    "rule": "One enemy in sight rerolls its next success."
+    "rule": "One enemy in sight rerolls its next success.",
+    "cost": {
+      "kind": "cooldown",
+      "turns": 2
+    }
   },
   {
     "id": "ring-the-bell",
     "name": "Ring the bell",
-    "rule": "Raise or lower attention by one."
+    "rule": "Raise or lower attention by one.",
+    "cost": {
+      "kind": "cooldown",
+      "turns": 3
+    }
   },
   {
     "id": "tocsin",
     "name": "Tocsin",
-    "rule": "Reroll one deployment roll."
+    "rule": "Reroll one deployment roll.",
+    "cost": {
+      "kind": "none"
+    }
   },
   {
     "id": "hidden-in-the-crowd",
     "name": "Hidden in the crowd",
-    "rule": "One fighter may deploy inside a crowd."
+    "rule": "One fighter may deploy inside a crowd.",
+    "cost": {
+      "kind": "none"
+    }
   },
   {
     "id": "burning-relic",
     "name": "Burning relic",
-    "rule": "One fighter's blows burn devils. Each use raises attention."
+    "rule": "One fighter's blows burn devils. Each use raises attention.",
+    "cost": {
+      "kind": "cooldown",
+      "turns": 2
+    }
   },
   {
     "id": "pike-wall",
     "name": "Pike wall",
-    "rule": "Two halberdiers side by side can't be charged from the front."
+    "rule": "Two halberdiers side by side can't be charged from the front.",
+    "cost": {
+      "kind": "none"
+    }
   },
   {
     "id": "paid-in-advance",
     "name": "Paid in advance",
-    "rule": "The company ignores its first rout test each battle."
+    "rule": "The company ignores its first rout test each battle.",
+    "cost": {
+      "kind": "none"
+    }
   },
   {
     "id": "drill",
     "name": "Drill",
-    "rule": "Fighters near the captain may move and shoot in the same turn."
+    "rule": "Fighters near the captain may move and shoot in the same turn.",
+    "cost": {
+      "kind": "none"
+    }
   },
   {
     "id": "beat-the-march",
     "name": "Beat the march",
-    "rule": "Fighters near the drummer move one further."
+    "rule": "Fighters near the drummer move one further.",
+    "cost": {
+      "kind": "none"
+    }
   },
   {
     "id": "forage",
     "name": "Forage",
-    "rule": "After a battle, find one gold for the company."
+    "rule": "After a battle, find one gold for the company.",
+    "cost": {
+      "kind": "none"
+    }
   }
 ]
