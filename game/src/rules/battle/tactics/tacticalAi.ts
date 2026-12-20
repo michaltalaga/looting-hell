@@ -7,11 +7,11 @@ import { seenBy } from "../../../domain/battle/sight";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { zoneOf } from "../../../domain/battle/tacticalState";
-import { walksOf } from "../../../domain/battle/walks";
+import { enemiesWithinReach, walksOf } from "../../../domain/battle/walks";
 
 /**
  * The simplest computer player for a turn-based battle: it acts first with the fighter nearest an enemy
- * it can see, walks it as close as it can and strikes the weakest enemy within reach. Seeing no enemy,
+ * it can see, walks it as close as it can and strikes the weakest enemy one of its weapons reaches. Seeing no enemy,
  * it heads for where the other side set up, or else the middle of the board. It sees only what its
  * fighters see.
  */
@@ -22,8 +22,7 @@ export class TacticalAi implements TacticalController {
     const enemies = state.battle.fighters.filter((fighter) => seen.has(fighter.id));
     const acting = state.activation ? findBattleFighter(state.battle, state.activation.fighterId) : undefined;
     if (!state.activation || !acting) return this.activate(state, sideId, enemies, knowledge);
-    const { space, tactics } = knowledge;
-    const within = enemies.filter((enemy) => space.distance(acting.at, enemy.at) <= tactics.reach(acting));
+    const within = enemiesWithinReach(state, acting, knowledge).filter((enemy) => seen.has(enemy.id));
     const weakest = [...within].sort((a, b) => a.woundsLeft - b.woundsLeft)[0];
     if (weakest && !state.activation.struck) return { type: "strike", sideId, fighterId: acting.id, targetId: weakest.id };
     if (state.activation.walked === 0) {

@@ -7,9 +7,13 @@ Michal asked for a battle like XCOM or Jagged Alliance, but mostly melee, as in 
 ## The flow
 
 1. **Deployment.** The player sets each mustered fighter down by hand in a lit zone at the south edge (or all at once). The enemy, another warband type with as many fighters, is placed at random in the north half and stays hidden.
-2. **Alternating activations.** One fighter acts at a time, the sides taking turns; the side that opens alternates each round. A fighter walks up to their Move in hexes and strikes one adjacent enemy, which ends their activation.
+2. **Alternating activations.** One fighter acts at a time, the sides taking turns; the side that opens alternates each round. A fighter walks up to their Move in hexes and strikes one enemy, which ends their activation.
 3. **Line of sight.** An enemy shows only while one of the player's fighters sees them: within sight range, and with no tall heavy cover (a house, a rock) in between. Unseen moves are skipped through quickly.
 4. The battle ends when a side has nobody standing, or when the player retreats.
+
+## Strikes (Michal's stats spec, 2026-12-20)
+
+A strike uses one of the fighter's weapons (gear items with a weapon profile; bare hands without one): the one that reaches the target and takes the most wounds on average, picked for the player for now. Range 1 strikes the next hex; a longer Range needs the target in sight. Each of the weapon's Attacks hits by its Strength against the defender's Toughness, and the same share of attacks for everyone is critical; a hit takes the weapon's Damage, a critical its Critical. The tag over each enemy the fighter may strike shows the chance each attack hits, and a line under the board says what the last strike's dice did. The formula's numbers are placeholders in the rules provider.
 
 ## Melee depth (first try)
 

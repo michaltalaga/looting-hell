@@ -6,10 +6,12 @@ import { TacticalSession } from "../application/battle/tactics/tacticalSession";
 import type { TacticalView } from "../application/battle/tactics/tacticalView";
 import type { BattleSide } from "../domain/battle/battleState";
 import type { GridSpace } from "../domain/battle/ports/gridSpace";
+import type { Weapon } from "../domain/battle/weapon";
 import type { TacticalSessionEvent } from "../domain/battle/tacticalEvents";
 import type { BattleReadyRoster } from "../domain/contracts/battleReadyRoster";
 import type { BattleReport } from "../domain/contracts/battleReport";
 import type { PropDefinition } from "../domain/model/battlefield";
+import type { EquipmentDefinition } from "../domain/model/equipment";
 import type { PartDefinition } from "../domain/model/look";
 import type { Theme } from "../domain/model/theme";
 import type { RecruitType, WarbandType } from "../domain/model/warband";
@@ -76,12 +78,12 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
     rules,
     random: host.random,
     sides: [
-      { side: sides[0] as BattleSide, fighters: host.roster.fighters, placement: "byHand" },
-      { side: sides[1] as BattleSide, fighters: rivalBand(rivalType, host.roster.fighters.length), placement: "atRandom" },
+      { side: sides[0] as BattleSide, fighters: host.roster.fighters.map((fighter) => ({ ...fighter, weapons: weaponsOf(fighter.equipment, theme.equipment) })), placement: "byHand" },
+      { side: sides[1] as BattleSide, fighters: rivalBand(rivalType, host.roster.fighters.length, theme.equipment), placement: "atRandom" },
     ],
   });
   const bus = new SimpleEventBus<TacticalSessionEvent>();
-  const context = { space, rules, tactics: new StandardTacticalRules(rules), edges: [flanking, charging], playback: STEP_BY_STEP, random: host.random };
+  const context = { space, rules, tactics: new StandardTacticalRules(), edges: [flanking, charging], playback: STEP_BY_STEP, random: host.random };
   const reportId = `board-${Math.floor(host.random.next() * ID_RANGE).toString(ID_RADIX)}`;
   const currency = theme.loot.find((loot) => loot.kind === "currency");
   const battle = new TacticalBattle({
@@ -105,10 +107,19 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
   return { battle, space, props: battlefield.props, parts: theme.parts ?? [] };
 }
 
-/** A rival band as big as the roster: the warband type's kinds of fighter in turn, named from its pool. */
-function rivalBand(type: WarbandType, count: number): FighterToField[] {
+/** A rival band as big as the roster: the warband type's kinds of fighter in turn, named from its pool, with their kind's gear. */
+function rivalBand(type: WarbandType, count: number, equipment: readonly EquipmentDefinition[]): FighterToField[] {
   return Array.from({ length: count }, (_, index) => {
     const recruit = type.recruits[index % type.recruits.length] as RecruitType;
-    return { id: `${RIVAL_WARBAND_ID}-${index + 1}`, name: type.namePool[index % Math.max(1, type.namePool.length)] ?? recruit.name, recruitId: recruit.id, stats: recruit.stats };
+    const name = type.namePool[index % Math.max(1, type.namePool.length)] ?? recruit.name;
+    return { id: `${RIVAL_WARBAND_ID}-${index + 1}`, name, recruitId: recruit.id, stats: recruit.stats, weapons: weaponsOf(recruit.equipment, equipment) };
+  });
+}
+
+/** The weapons among the gear a fighter carries. */
+function weaponsOf(itemIds: readonly string[], equipment: readonly EquipmentDefinition[]): Weapon[] {
+  return itemIds.flatMap((itemId) => {
+    const item = equipment.find((candidate) => candidate.id === itemId);
+    return item?.weapon ? [{ id: item.id, name: item.name, stats: item.weapon }] : [];
   });
 }

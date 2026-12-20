@@ -6,16 +6,18 @@ import type { DeploymentPlan } from "../../../domain/battle/ports/deploymentPlan
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
 import type { DeploymentZone, TacticalState } from "../../../domain/battle/tacticalState";
+import type { Weapon } from "../../../domain/battle/weapon";
 import type { Stats } from "../../../domain/model/stats";
 import type { RandomSource } from "../../../domain/ports/randomSource";
 import { rollBetween } from "../../../domain/ports/randomSource";
 
-/** A fighter going into battle: who it is, what kind of fighter, and its numbers. */
+/** A fighter going into battle: who it is, what kind of fighter, its numbers and its weapons. */
 export interface FighterToField {
   readonly id: string;
   readonly name: string;
   readonly recruitId: string;
   readonly stats: Stats;
+  readonly weapons: readonly Weapon[];
 }
 
 /** One side of a turn-based battle: its fighters, and whether its player sets them down by hand or they are put down at random. */
@@ -58,6 +60,7 @@ export function setUpTactics(setup: TacticalSetup): TacticalState {
     spent: [],
     takedowns: {},
     retreated: null,
+    arms: Object.fromEntries(setup.sides.flatMap((entry) => entry.fighters.map((fighter) => [fighter.id, fighter.weapons]))),
   };
 }
 

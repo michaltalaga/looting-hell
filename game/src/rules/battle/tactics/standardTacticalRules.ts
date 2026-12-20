@@ -1,38 +1,73 @@
 import type { BattleFighter } from "../../../domain/battle/battleState";
-import type { BattleRules, StrikeOutcome } from "../../../domain/battle/ports/battleRules";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
-import type { TacticalRules } from "../../../domain/battle/ports/tacticalRules";
+import type { StrikeOdds, StrikeRoll, TacticalRules } from "../../../domain/battle/ports/tacticalRules";
+import type { Weapon } from "../../../domain/battle/weapon";
+import type { Stats } from "../../../domain/model/stats";
 import type { RandomSource } from "../../../domain/ports/randomSource";
-import { MOVE } from "../../standard/stats";
+import { ATTACKS, CRITICAL, DAMAGE, MOVE, RANGE, STRENGTH, TOUGHNESS } from "../../standard/stats";
 
 /** Cells a fighter walks in an activation for each point of Move. */
 const STEPS_PER_MOVE = 1;
 /** How many cells away a fighter sees at night, where nothing blocks its view. */
 const SIGHT_RANGE = 8;
-/** Fighters strike only the cells next to theirs. */
-const MELEE_REACH = 1;
+/** The chance an attack hits when its Strength, edge included, equals the defender's Toughness. */
+const EVEN_HIT_CHANCE = 0.5;
+/** How much each point of Strength over Toughness, or under it, changes that chance. */
+const HIT_CHANCE_PER_POINT = 0.1;
+const LOWEST_HIT_CHANCE = 0.1;
+const HIGHEST_HIT_CHANCE = 0.9;
+/** The chance any attack is a critical hit, the same for everyone: a six on a die. */
+const CRITICAL_CHANCE = 1 / 6;
 
-/** Placeholder numbers for a turn-based fight: Move in cells, sight at night, and the plain fight's strike with the edge added to the blow. */
+/** What a fighter with no weapon strikes with. */
+const BARE_HANDS: Weapon = { id: "bare-hands", name: "Bare hands", stats: { [RANGE.id]: 1, [ATTACKS.id]: 2, [STRENGTH.id]: 2, [DAMAGE.id]: 1, [CRITICAL.id]: 2 } };
+
+const stat = (stats: Stats, id: string) => stats[id] ?? 0;
+
+/**
+ * Placeholder numbers for a turn-based fight, inspired by Warcry: Move in cells, sight at night, and a
+ * weapon's attacks each hitting by its Strength against the defender's Toughness, a sixth of them critical.
+ */
 export class StandardTacticalRules implements TacticalRules {
-  private readonly fight: BattleRules;
-
-  constructor(fight: BattleRules) {
-    this.fight = fight;
-  }
+  readonly unarmed = BARE_HANDS;
 
   steps(fighter: BattleFighter): number {
-    return Math.max(1, (fighter.stats[MOVE.id] ?? 0) * STEPS_PER_MOVE);
+    return Math.max(1, stat(fighter.stats, MOVE.id) * STEPS_PER_MOVE);
   }
 
   sees(viewer: BattleFighter, target: BattleFighter, space: GridSpace): boolean {
     return space.distance(viewer.at, target.at) <= SIGHT_RANGE && space.canSee(viewer.at, target.at);
   }
 
-  reach(_fighter: BattleFighter): number {
-    return MELEE_REACH;
+  range(weapon: Weapon): number {
+    return Math.max(1, stat(weapon.stats, RANGE.id));
   }
 
-  strike(attacker: BattleFighter, defender: BattleFighter, edge: number, random: RandomSource): StrikeOutcome {
-    return this.fight.strike(attacker, defender, edge, random);
+  odds(weapon: Weapon, defender: BattleFighter, edge: number): StrikeOdds {
+    const lead = stat(weapon.stats, STRENGTH.id) + edge - stat(defender.stats, TOUGHNESS.id);
+    const hitChance = Math.min(HIGHEST_HIT_CHANCE, Math.max(LOWEST_HIT_CHANCE, EVEN_HIT_CHANCE + lead * HIT_CHANCE_PER_POINT));
+    return {
+      weapon,
+      attacks: Math.max(1, stat(weapon.stats, ATTACKS.id)),
+      hitChance,
+      criticalChance: Math.min(CRITICAL_CHANCE, hitChance),
+      damage: stat(weapon.stats, DAMAGE.id),
+      criticalDamage: stat(weapon.stats, CRITICAL.id),
+    };
+  }
+
+  strike(odds: StrikeOdds, random: RandomSource): StrikeRoll {
+    let hits = 0;
+    let criticals = 0;
+    let wounds = 0;
+    for (let attack = 0; attack < odds.attacks; attack += 1) {
+      const roll = random.next();
+      if (roll < odds.criticalChance) {
+        criticals += 1;
+        wounds += odds.criticalDamage;
+      } else if (roll < odds.hitChance) wounds += odds.damage;
+      if (roll < odds.hitChance) hits += 1;
+    }
+    return { hits, criticals, wounds };
   }
 }

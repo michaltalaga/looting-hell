@@ -10,7 +10,7 @@ import { EDGE_AND_FAR_HALF } from "../../../../src/rules/battle/tactics/edgeAndF
 import { STEP_BY_STEP } from "../../../../src/rules/battle/tactics/stepByStepPlayback";
 import { charging, flanking } from "../../../../src/rules/battle/tactics/strikeEdges";
 import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
-import { battleOf, boardOf, fighterOf, tacticalContext, tacticalOf } from "../../support/battleFixtures";
+import { battleOf, boardOf, fighterOf, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
 import { ScriptedRandom } from "../../support/fixtures";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 
@@ -24,7 +24,6 @@ describe("the standard numbers of a turn-based fight", () => {
   it("walks a hex for each point of Move, at least one", () => {
     expect(tactics.steps(fighterOf("a", "south"))).toBe(4);
     expect(tactics.steps(fighterOf("a", "south", { stats: { move: 0 } }))).toBe(1);
-    expect(tactics.reach(fighterOf("a", "south"))).toBe(1);
   });
 
   it("sees enemies near enough with nothing tall between, and none far off", () => {
@@ -35,13 +34,40 @@ describe("the standard numbers of a turn-based fight", () => {
     expect(tactics.sees(viewer, at("x", "north", 10, 8), walled)).toBe(false);
   });
 
-  it("strikes better with an edge, worse with a handicap", () => {
-    const attacker = fighterOf("a", "south");
-    const defender = fighterOf("x", "north");
-    // A roll of 0.55 fails at even odds and succeeds once the odds rise.
-    expect(tactics.strike(attacker, defender, 0, new ScriptedRandom([0.55])).result).toBe("missed");
-    expect(tactics.strike(attacker, defender, 1, new ScriptedRandom([0.55])).result).toBe("wounded");
-    expect(tactics.strike(attacker, defender, -1, new ScriptedRandom([0.45])).result).toBe("missed");
+  it("hits more often the more a weapon's Strength, edge included, beats the defender's Toughness, within limits", () => {
+    const sword = weaponOf("sword", 1, 4, 4, 2, 5);
+    const defender = fighterOf("x", "north", { stats: { toughness: 4 } });
+    const even = tactics.odds(sword, defender, 0).hitChance;
+    expect(tactics.odds(sword, defender, 1).hitChance).toBeGreaterThan(even);
+    expect(tactics.odds(sword, defender, -1).hitChance).toBeLessThan(even);
+    expect(tactics.odds(sword, fighterOf("y", "north", { stats: { toughness: 3 } }), 0).hitChance).toBeGreaterThan(even);
+    expect(tactics.odds(sword, defender, 50).hitChance).toBeLessThan(1);
+    expect(tactics.odds(sword, defender, -50).hitChance).toBeGreaterThan(0);
+  });
+
+  it("gives every weapon the same chance of a critical hit, never above its chance to hit", () => {
+    const defender = fighterOf("x", "north", { stats: { toughness: 4 } });
+    const sword = tactics.odds(weaponOf("sword", 1, 4, 4, 2, 5), defender, 0);
+    const mallet = tactics.odds(weaponOf("mallet", 1, 3, 5, 2, 5), defender, 0);
+    expect(sword.criticalChance).toBe(mallet.criticalChance);
+    expect(sword.criticalChance).toBeGreaterThan(0);
+    const feeble = tactics.odds(weaponOf("twig", 1, 1, 1, 1, 1), fighterOf("y", "north", { stats: { toughness: 10 } }), 0);
+    expect(feeble.criticalChance).toBeLessThanOrEqual(feeble.hitChance);
+  });
+
+  it("rolls each attack: a critical takes the weapon's critical damage, a plain hit its damage, a miss nothing", () => {
+    const odds = tactics.odds(weaponOf("sword", 1, 3, 4, 2, 5), fighterOf("x", "north", { stats: { toughness: 4 } }), 0);
+    const critical = odds.criticalChance / 2;
+    const plain = (odds.criticalChance + odds.hitChance) / 2;
+    const miss = (odds.hitChance + 1) / 2;
+    expect(tactics.strike(odds, new ScriptedRandom([critical, plain, miss]))).toEqual({ hits: 2, criticals: 1, wounds: 5 + 2 });
+    expect(tactics.strike(odds, new ScriptedRandom([miss, miss, miss]))).toEqual({ hits: 0, criticals: 0, wounds: 0 });
+  });
+
+  it("strikes with bare hands when a fighter carries no weapon, and reaches as far as a weapon's Range, at least the next hex", () => {
+    expect(tactics.range(tactics.unarmed)).toBe(1);
+    expect(tactics.range(weaponOf("arquebus", 8, 1, 4, 4, 8))).toBe(8);
+    expect(tactics.range(weaponOf("odd", 0, 1, 1, 1, 1))).toBe(1);
   });
 });
 

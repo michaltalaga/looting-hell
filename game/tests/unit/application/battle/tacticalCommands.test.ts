@@ -6,8 +6,7 @@ import { findBattleFighter } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
-import { StandardBattleRules } from "../../../../src/rules/battle/standardBattleRules";
-import { battleOf, fighterOf, tacticalContext, tacticalOf } from "../../support/battleFixtures";
+import { battleOf, boardOf, fighterOf, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
 import { ScriptedRandom } from "../../support/fixtures";
 
 /** Dice that always roll lowest: every strike hits and wounds. */
@@ -16,8 +15,8 @@ const HITTING = () => new ScriptedRandom([0]);
 const MISSING = () => new ScriptedRandom([0.99]);
 
 const ctx = tacticalContext(HITTING());
-/** Wounds that one blow takes: a fighter with two of them stands one blow and falls to the next. */
-const BLOW = new StandardBattleRules().strike(fighterOf("a", "south"), fighterOf("x", "north"), 0, HITTING()).wounds;
+/** Wounds that one strike with bare hands takes: a fighter with two of them stands one strike and falls to the next. */
+const BLOW = ctx.tactics.strike(ctx.tactics.odds(ctx.tactics.unarmed, fighterOf("x", "north"), 0), HITTING()).wounds;
 const cell = (x: number, z: number, context: TacticalContext = ctx) => context.space.cellAt({ x, z }) as Point;
 const fighterAt = (id: string, sideId: string, x: number, z: number, more: Partial<BattleFighter> = {}) => fighterOf(id, sideId, { at: cell(x, z), ...more });
 
@@ -187,7 +186,7 @@ describe("striking", () => {
 
   it("wounds the enemy next to it, swings for a moment, and ends its activation", () => {
     const outcome = attempt(facingOff([fighterAt("y", "north", 2, 18)]), { type: "strike", sideId: "south", fighterId: "a", targetId: "x" });
-    expect(eventTypes(outcome)).toEqual(["struck", "activationEnded"]);
+    expect(eventTypes(outcome)).toEqual(["struck", "strikeRolled", "activationEnded"]);
     const state = (outcome as Extract<TacticalOutcome, { ok: true }>).state;
     expect(fighter(state, "x").woundsLeft).toBe(BLOW);
     expect(fighter(state, "a").activity).toBe("striking");
@@ -206,12 +205,33 @@ describe("striking", () => {
     const state = facingOff();
     const weak = { ...state, battle: battleOf(state.battle.fighters.map((one) => (one.id === "x" ? { ...one, woundsLeft: 1 } : one))) };
     const outcome = attempt(weak, { type: "strike", sideId: "south", fighterId: "a", targetId: "x" });
-    expect(eventTypes(outcome)).toEqual(["struck", "fighterDown", "battleWon"]);
+    expect(eventTypes(outcome)).toEqual(["struck", "strikeRolled", "fighterDown", "battleWon"]);
     const won = (outcome as Extract<TacticalOutcome, { ok: true }>).state;
     expect(fighter(won, "x").activity).toBe("down");
     expect(won.takedowns).toEqual({ a: 1 });
     expect(won.phase).toBe("over");
     expect(won.battle.winner).toBe("south");
+  });
+
+  it("strikes with the weapon that takes the most wounds on average, and says which and what its dice did", () => {
+    const facing = facingOff([fighterAt("y", "north", 2, 18)]);
+    const tough = battleOf(facing.battle.fighters.map((one) => (one.id === "x" ? { ...one, wounds: 20, woundsLeft: 20 } : one)));
+    const state = { ...facing, battle: tough, arms: { a: [weaponOf("Ladle", 1, 2, 3, 1, 4), weaponOf("Cleaver", 1, 3, 4, 2, 4)] } };
+    const outcome = attempt(state, { type: "strike", sideId: "south", fighterId: "a", targetId: "x" });
+    const rolled = outcome.ok ? outcome.events.find((event) => event.type === "strikeRolled") : undefined;
+    expect(rolled).toMatchObject({ attackerId: "a", defenderId: "x", weaponName: "Cleaver", attacks: 3, hits: 3, criticals: 3, wounds: 12 });
+    expect(fighter((outcome as Extract<TacticalOutcome, { ok: true }>).state, "x").woundsLeft).toBe(20 - 12);
+  });
+
+  it("shoots an enemy in sight as far off as the weapon's Range, but not one beyond it or out of sight", () => {
+    const shooter = fighterAt("a", "south", 10, 4, { wounds: 20, woundsLeft: 20 });
+    const near = fighterAt("x", "north", 10, 9, { wounds: 20, woundsLeft: 20 });
+    const far = fighterAt("y", "north", 10, 18, { wounds: 20, woundsLeft: 20 });
+    const armed = { ...run(tacticalOf([shooter, near, far]), { type: "activate", sideId: "south", fighterId: "a" }), arms: { a: [weaponOf("Arquebus", 8, 1, 4, 4, 8)] } };
+    expect(attempt(armed, { type: "strike", sideId: "south", fighterId: "a", targetId: "x" }).ok).toBe(true);
+    expect(refusal(attempt(armed, { type: "strike", sideId: "south", fighterId: "a", targetId: "y" }))).toBe("tooFar");
+    const walled = tacticalContext(HITTING(), boardOf({ obstacles: [{ area: { x0: 2, z0: 6, x1: 18, z1: 7 }, height: 3, cover: "heavy", blocksMovement: true }] }));
+    expect(refusal(attempt(armed, { type: "strike", sideId: "south", fighterId: "a", targetId: "x" }, walled))).toBe("tooFar");
   });
 
   it("refuses an enemy out of reach, a friend, a fighter down or unknown, and a second strike", () => {

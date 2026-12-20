@@ -11,7 +11,20 @@ export type TacticalEvent =
   | { readonly type: "activated"; readonly fighterId: BattleFighterId }
   | { readonly type: "walked"; readonly fighterId: BattleFighterId; readonly steps: number }
   | { readonly type: "activationEnded"; readonly fighterId: BattleFighterId }
+  | {
+    readonly type: "strikeRolled";
+    readonly attackerId: BattleFighterId;
+    readonly defenderId: BattleFighterId;
+    readonly weaponName: string;
+    readonly attacks: number;
+    readonly hits: number;
+    readonly criticals: number;
+    readonly wounds: number;
+  }
   | { readonly type: "retreated"; readonly sideId: SideId };
+
+/** What one strike's dice did. */
+export type StrikeRolled = Extract<TacticalEvent, { type: "strikeRolled" }>;
 
 /** Everything a turn-based battle announces: its facts, and the commands it turned down. */
 export type TacticalSessionEvent = TacticalEvent | { readonly type: "tacticalRefused"; readonly refusal: TacticalRefusal };

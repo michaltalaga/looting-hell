@@ -1,18 +1,43 @@
 import type { RandomSource } from "../../ports/randomSource";
 import type { BattleFighter, BattleState } from "../battleState";
-import type { BattleRules, StrikeOutcome } from "./battleRules";
+import type { Weapon } from "../weapon";
+import type { BattleRules } from "./battleRules";
 import type { GridSpace } from "./gridSpace";
 
-/** The numbers of a turn-based battle on a grid: how far fighters walk and see, and what a strike with an edge does. */
+/** What one strike with a weapon may do: how many attacks it rolls, each one's chance to hit and to be critical, and the wounds of a hit and of a critical one. */
+export interface StrikeOdds {
+  readonly weapon: Weapon;
+  readonly attacks: number;
+  /** The chance each attack hits, critical hits included. */
+  readonly hitChance: number;
+  /** The chance each attack is a critical hit. */
+  readonly criticalChance: number;
+  readonly damage: number;
+  readonly criticalDamage: number;
+}
+
+/** What a strike's attacks did once rolled. */
+export interface StrikeRoll {
+  readonly hits: number;
+  /** How many of the hits were critical. */
+  readonly criticals: number;
+  readonly wounds: number;
+}
+
+/** The numbers of a turn-based battle on a grid: how far fighters walk and see, how far weapons strike, and what a strike does. */
 export interface TacticalRules {
+  /** What a fighter with no weapon strikes with. */
+  readonly unarmed: Weapon;
   /** How many cells a fighter may walk in one activation. */
   steps(fighter: BattleFighter): number;
   /** Whether a fighter sees another: near enough, and nothing tall between them. */
   sees(viewer: BattleFighter, target: BattleFighter, space: GridSpace): boolean;
-  /** How many cells away a fighter can strike. */
-  reach(fighter: BattleFighter): number;
-  /** What one strike does when the attacker has this edge (from flanking, charging and the like; may be less than 0). Uses the battle's dice only. */
-  strike(attacker: BattleFighter, defender: BattleFighter, edge: number, random: RandomSource): StrikeOutcome;
+  /** How many cells away a weapon strikes. */
+  range(weapon: Weapon): number;
+  /** What striking this defender with this weapon may do, with the attacker's edge (from flanking, charging and the like; may be less than 0). */
+  odds(weapon: Weapon, defender: BattleFighter, edge: number): StrikeOdds;
+  /** Rolls each of a strike's attacks with the battle's dice. */
+  strike(odds: StrikeOdds, random: RandomSource): StrikeRoll;
 }
 
 /** What a strike's edges look at: the battle, who strikes whom, and how far the attacker walked first. */

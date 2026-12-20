@@ -69,7 +69,7 @@ test("the muster leads to the hex board: set the band down by hand, take turns w
   const acting = page.locator(`.tactics-chip[data-fighter="${name}"]`);
   await expect(acting).toHaveClass(/standing-acting/);
   const before = await acting.textContent();
-  const tag = (await page.getByTestId("fighter-tag").boundingBox())!;
+  const tag = (await page.locator(`[data-testid="fighter-tag"][data-fighter="${name}"]`).boundingBox())!;
   await page.mouse.click(tag.x + tag.width / 2, tag.y - STEP_AHEAD);
   await expect(acting).not.toHaveText(before ?? "");
   // The walk plays out; then the fighter has either steps left, or none and their activation ended by itself.

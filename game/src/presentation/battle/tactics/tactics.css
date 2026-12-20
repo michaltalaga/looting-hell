@@ -25,8 +25,33 @@
   cursor: default;
   box-shadow: none;
 }
+/* A fighter's card: name and what it is doing on one line, its wounds left along the line below. */
+.tactics-chip {
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "name doing"
+    "wounds wounds";
+  row-gap: 2px;
+}
+.tactics-chip .chip-name {
+  grid-area: name;
+  white-space: nowrap;
+}
 .tactics-chip .chip-doing {
-  min-width: 78px;
+  grid-area: doing;
+  white-space: nowrap;
+}
+.tactics-chip .chip-wounds {
+  grid-area: wounds;
+  display: flex;
+  align-items: center;
+  text-align: left;
+}
+.tactics-chip .wound-count {
+  margin-left: 0;
+}
+.tactics-chip .wound-bar {
+  flex: 1;
 }
 .tactics-chip.standing-acting .chip-doing,
 .tactics-chip.standing-toPlace .chip-doing {
@@ -70,4 +95,30 @@
 .tactics-banner-detail {
   margin: 0;
   color: var(--body);
+}
+
+/* What the last strike did, above the line saying what clicking does. */
+.tactics-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.tactics-strike {
+  margin: 0;
+  padding: 4px 14px;
+  border-radius: 14px;
+  background: rgba(18, 14, 11, 0.75);
+  color: var(--text);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+/* The chance each attack hits, on the tag of an enemy the fighter acting may strike. */
+.tag-odds {
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--ember);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
 }

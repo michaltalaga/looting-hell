@@ -1,5 +1,6 @@
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "./battleState";
 import type { Point } from "./point";
+import type { Weapon } from "./weapon";
 
 /** Where a turn-based battle is: sides setting up, fighting, or over. */
 export type TacticalPhase = "deployment" | "fighting" | "over";
@@ -39,6 +40,8 @@ export interface TacticalState {
   readonly takedowns: Readonly<Record<BattleFighterId, number>>;
   /** The side that left the field, if one did. */
   readonly retreated: SideId | null;
+  /** The weapons each fighter carries; one with none fights with the rules' bare hands. */
+  readonly arms: Readonly<Record<BattleFighterId, readonly Weapon[]>>;
 }
 
 export function zoneOf(state: TacticalState, sideId: SideId): readonly Point[] {

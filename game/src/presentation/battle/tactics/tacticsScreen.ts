@@ -1,4 +1,4 @@
-import type { TacticalBattle } from "../../../application/battle/tactics/tacticalBattle";
+import type { Aim, TacticalBattle } from "../../../application/battle/tactics/tacticalBattle";
 import type { TacticalIntent } from "../../../application/battle/tactics/tacticalIntent";
 import type { TacticalAction, TacticalBanner, TacticalFighterCard, TacticalViewModel } from "../../../application/battle/tactics/tacticalModel";
 import type { TacticalView } from "../../../application/battle/tactics/tacticalView";
@@ -18,6 +18,8 @@ import type { ModelUrl } from "../modelCatalogue";
 import "../../dom/styles.css";
 import "../skirmish.css";
 import "./tactics.css";
+
+const PERCENT = 100;
 
 /** What a turn-based battle's screen draws besides the battle: its grid, and the scenery and parts its models need. */
 export interface TacticsScene {
@@ -75,7 +77,13 @@ export class TacticsScreen implements TacticalView {
     this.element.setAttribute("data-phase", model.phase);
     this.put("bar", [model.heading, model.turn, model.actions, model.retreat], () => this.bar(model));
     this.put("panel", [model.fighters, model.enemiesLabel, model.warbandName], () => this.panel(model));
-    this.put("hint", [model.hint, model.notice], () => el("p", { className: `skirmish-hint${model.notice ? " notice" : ""}`, attrs: { "data-testid": "hint", role: "status" } }, model.notice ?? model.hint));
+    this.put("hint", [model.hint, model.notice, model.strikeLine], () =>
+      el(
+        "div",
+        { className: "tactics-lines" },
+        model.strikeLine ? el("p", { className: "tactics-strike", attrs: { "data-testid": "strike-line", role: "log" } }, model.strikeLine) : null,
+        el("p", { className: `skirmish-hint${model.notice ? " notice" : ""}`, attrs: { "data-testid": "hint", role: "status" } }, model.notice ?? model.hint),
+      ));
     this.put("banner", [model.banner], () => (model.banner ? this.banner(model.banner) : el("span")));
   }
 
@@ -95,8 +103,13 @@ export class TacticsScreen implements TacticalView {
     const shown = battle.shown;
     this.viewport.stage.draw({ state: shown, chosen: battle.selection, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
     this.cells.draw(scene.space, battle.highlights);
-    const tagged = shown.fighters.filter((fighter) => battle.selection.has(fighter.id));
-    this.viewport.placeTags(tagged, (fighter) => `${fighter.name} ${fighter.woundsLeft}/${fighter.wounds}`, (fighter) => [`${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds)]);
+    const { aims } = battle.highlights;
+    const aimAt = (fighter: BattleFighter) => aims.find((aim) => aim.fighterId === fighter.id);
+    const tagged = shown.fighters.filter((fighter) => battle.selection.has(fighter.id) || aimAt(fighter));
+    this.viewport.placeTags(tagged, (fighter) => `${fighter.name} ${fighter.woundsLeft}/${fighter.wounds} ${oddsLabel(aimAt(fighter))}`, (fighter) => {
+      const aim = aimAt(fighter);
+      return [`${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds), ...(aim ? [el("span", { className: "tag-odds", attrs: { "data-testid": "hit-chance", title: oddsTitle(aim) } }, oddsLabel(aim))] : [])];
+    });
     this.viewport.stage.render();
     const state = this.viewport.stage.isReady ? "ready" : "loading";
     if (this.element.getAttribute("data-state") !== state) this.element.setAttribute("data-state", state);
@@ -171,7 +184,7 @@ export class TacticsScreen implements TacticalView {
       "button",
       {
         className: `fighter-chip tactics-chip standing-${fighter.standing}${fighter.chosen ? " chosen" : ""}${fighter.standing === "down" ? " activity-down" : ""}`,
-        attrs: { type: "button", title: fighter.kind, "data-fighter": fighter.id, "aria-pressed": String(fighter.chosen), ...(intent ? {} : { disabled: "" }) },
+        attrs: { type: "button", title: fighter.weapons.length > 0 ? `${fighter.kind}: ${fighter.weapons.join(", ")}` : fighter.kind, "data-fighter": fighter.id, "aria-pressed": String(fighter.chosen), ...(intent ? {} : { disabled: "" }) },
         onClick: () => intent && this.emit(intent),
       },
       el("span", { className: "chip-name" }, fighter.name),
@@ -193,4 +206,14 @@ export class TacticsScreen implements TacticalView {
   private action(action: TacticalAction, className: string): HTMLElement {
     return el("button", { className, attrs: { type: "button", ...(action.enabled ? {} : { disabled: "", title: action.reason ?? "" }) }, onClick: () => this.emit(action.intent) }, action.label);
   }
+}
+
+/** The chance each attack of the strike on offer hits, as the tag over its target shows it. */
+function oddsLabel(aim: Aim | undefined): string {
+  return aim ? `${Math.round(aim.odds.hitChance * PERCENT)}%` : "";
+}
+
+/** The strike on offer in full, for a pointer resting on the tag. */
+function oddsTitle({ odds }: Aim): string {
+  return `${odds.weapon.name}: ${odds.attacks} attacks, each hits ${oddsLabel({ fighterId: "", odds })}, ${odds.damage} wounds a hit, ${odds.criticalDamage} a critical`;
 }

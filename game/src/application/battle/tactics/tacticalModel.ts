@@ -1,5 +1,6 @@
 import type { BattleFighter, BattleFighterId, SideId } from "../../../domain/battle/battleState";
 import { isStanding } from "../../../domain/battle/battleState";
+import type { StrikeRolled } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalPhase, TacticalState } from "../../../domain/battle/tacticalState";
 import type { WarbandType } from "../../../domain/model/warband";
@@ -14,6 +15,8 @@ export interface TacticalFighterCard {
   readonly id: BattleFighterId;
   readonly name: string;
   readonly kind: string;
+  /** The names of the weapons it carries. */
+  readonly weapons: readonly string[];
   readonly woundsLeft: number;
   readonly wounds: number;
   readonly standing: FighterStanding;
@@ -52,6 +55,8 @@ export interface TacticalViewModel {
   readonly retreat: TacticalAction | null;
   readonly hint: string;
   readonly notice: string | null;
+  /** What the last strike did, in a line, or null before the first. */
+  readonly strikeLine: string | null;
   readonly banner: TacticalBanner | null;
 }
 
@@ -68,6 +73,7 @@ export interface TacticalSnapshot {
   readonly stepsLeft: number;
   readonly warbandTypes: readonly WarbandType[];
   readonly notice: string | null;
+  readonly lastStrike: StrikeRolled | null;
 }
 
 const STATUS: Readonly<Record<FighterStanding, string>> = {
@@ -100,8 +106,20 @@ export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
     retreat: state.phase === "fighting" ? { label: "Retreat", intent: { type: "retreat" }, enabled: true, reason: null } : null,
     hint: hint(snapshot, yourTurn),
     notice: snapshot.notice,
+    strikeLine: snapshot.lastStrike ? strikeLine(snapshot.lastStrike, snapshot) : null,
     banner: banner(state, sideId),
   };
+}
+
+/** What a strike did, such as "Old Trui strikes Hans (Cleaver): 2 of 3 hit, 1 critical, 7 wounds. Hans falls." */
+function strikeLine(strike: StrikeRolled, { state }: TacticalSnapshot): string {
+  const nameOf = (fighterId: BattleFighterId) => state.battle.fighters.find((fighter) => fighter.id === fighterId)?.name ?? fighterId;
+  const defender = state.battle.fighters.find((fighter) => fighter.id === strike.defenderId);
+  const opening = `${nameOf(strike.attackerId)} strikes ${nameOf(strike.defenderId)} (${strike.weaponName})`;
+  if (strike.hits === 0) return `${opening}: ${strike.attacks === 1 ? "it misses" : `all ${strike.attacks} miss`}.`;
+  const criticals = strike.criticals > 0 ? `, ${strike.criticals} critical` : "";
+  const falls = defender && !isStanding(defender) ? ` ${defender.name} falls.` : "";
+  return `${opening}: ${strike.hits} of ${strike.attacks} hit${criticals}, ${strike.wounds} ${strike.wounds === 1 ? "wound" : "wounds"}.${falls}`;
 }
 
 function card(fighter: BattleFighter, snapshot: TacticalSnapshot): TacticalFighterCard {
@@ -112,6 +130,7 @@ function card(fighter: BattleFighter, snapshot: TacticalSnapshot): TacticalFight
     id: fighter.id,
     name: fighter.name,
     kind: type?.recruits.find((recruit) => recruit.id === fighter.recruitId)?.name ?? fighter.recruitId,
+    weapons: (snapshot.state.arms[fighter.id] ?? []).map((weapon) => weapon.name),
     woundsLeft: fighter.woundsLeft,
     wounds: fighter.wounds,
     standing,
@@ -158,7 +177,7 @@ function hint(snapshot: TacticalSnapshot, yourTurn: boolean): string {
   if (state.phase === "over") return "";
   if (!yourTurn) return "The enemy acts. Fighters out of sight stay hidden.";
   if (!state.activation) return "Choose one of your fighters who hasn't acted to act.";
-  return "Click a blue hex to walk there, or a red-marked enemy next to you to strike.";
+  return "Click a blue hex to walk there, or a red-marked enemy to strike; its tag shows the chance each attack hits.";
 }
 
 function banner(state: TacticalState, sideId: SideId): TacticalBanner | null {

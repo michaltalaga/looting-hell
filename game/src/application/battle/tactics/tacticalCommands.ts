@@ -7,7 +7,8 @@ import type { TacticalEvent } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { zoneOf } from "../../../domain/battle/tacticalState";
-import { enemyWithinReach, walksOf } from "../../../domain/battle/walks";
+import { bestStrike } from "../../../domain/battle/strikes";
+import { enemiesWithinReach, walksOf } from "../../../domain/battle/walks";
 import type { RandomSource } from "../../../domain/ports/randomSource";
 
 /** The providers one turn-based battle runs on. */
@@ -93,7 +94,7 @@ function walk(state: TacticalState, command: Extract<TacticalCommand, { type: "w
   const moving: BattleFighter = { ...fighter, route: found.route, activity: "moving" };
   const next: TacticalState = { ...state, battle: replaceBattleFighter(state.battle, moving), activation: { fighterId: fighter.id, walked: walked + found.steps, struck } };
   const events: TacticalEvent[] = [{ type: "walked", fighterId: fighter.id, steps: found.steps }];
-  const nothingLeft = walked + found.steps >= context.tactics.steps(fighter) && !enemyWithinReach(state.battle, { ...fighter, at: found.to }, context);
+  const nothingLeft = walked + found.steps >= context.tactics.steps(fighter) && enemiesWithinReach(next, { ...fighter, at: found.to }, context).length === 0;
   if (!nothingLeft) return accepted(next, ...events);
   const ended = afterActivation(next, fighter.id);
   return accepted(ended.state, ...events, ...ended.events);
@@ -109,10 +110,13 @@ function strike(state: TacticalState, command: Extract<TacticalCommand, { type: 
   if (!target) return refused({ code: "unknownFighter", fighterId: command.targetId });
   if (target.sideId === fighter.sideId) return refused({ code: "notAnEnemy", fighterId: target.id });
   if (!isStanding(target)) return refused({ code: "fighterDown", fighterId: target.id });
-  if (context.space.distance(fighter.at, target.at) > context.tactics.reach(fighter)) return refused({ code: "tooFar" });
-  const edge = context.edges.reduce((sum, edgeOf) => sum + edgeOf({ battle: state.battle, attacker: fighter, defender: target, walked, space: context.space }), 0);
-  const outcome = context.tactics.strike(fighter, target, edge, context.random);
-  const events: TacticalEvent[] = [{ type: "struck", attackerId: fighter.id, defenderId: target.id, result: outcome.result }];
+  const odds = bestStrike(state, fighter, target, walked, context);
+  if (!odds) return refused({ code: "tooFar" });
+  const outcome = context.tactics.strike(odds, context.random);
+  const events: TacticalEvent[] = [
+    { type: "struck", attackerId: fighter.id, defenderId: target.id, result: outcome.wounds > 0 ? "wounded" : "missed" },
+    { type: "strikeRolled", attackerId: fighter.id, defenderId: target.id, weaponName: odds.weapon.name, attacks: odds.attacks, hits: outcome.hits, criticals: outcome.criticals, wounds: outcome.wounds },
+  ];
   const swinging: BattleFighter = { ...fighter, facing: { x: target.at.x - fighter.at.x, z: target.at.z - fighter.at.z }, activity: "striking", recovery: context.playback.strikeSeconds };
   let battle = replaceBattleFighter(state.battle, swinging);
   let takedowns = state.takedowns;

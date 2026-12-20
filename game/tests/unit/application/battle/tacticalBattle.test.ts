@@ -19,7 +19,7 @@ import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { StandardBattleRules } from "../../../../src/rules/battle/standardBattleRules";
 import { EDGE_AND_FAR_HALF } from "../../../../src/rules/battle/tactics/edgeAndFarHalf";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
-import { battleOf, boardOf, fighterOf, tacticalOf } from "../../support/battleFixtures";
+import { battleOf, boardOf, fighterOf, tacticalOf, weaponOf } from "../../support/battleFixtures";
 import { context, mustered } from "../../support/fixtures";
 
 /** Long enough for any walk or strike to play out, in seconds. */
@@ -168,7 +168,7 @@ describe("a turn-based battle from the muster", () => {
   });
 
   it("strikes an enemy in sight next to the fighter acting, when clicked or its hex is", () => {
-    const { battle } = open();
+    const { battle, view } = open();
     deployAll(battle);
     const [first] = mine(battle) as [BattleFighter];
     const space = battle["deps"].session.context.space as GridSpace;
@@ -179,9 +179,18 @@ describe("a turn-based battle from the muster", () => {
     session["current"] = { ...session.state, battle: { ...session.state.battle, fighters: session.state.battle.fighters.map((one) => (one.id === enemy.id ? { ...one, at: next } : one)) } };
     battle.handle({ type: "chooseFighter", fighterId: first.id });
     expect(battle.highlights.targets).toEqual([next]);
+    // The tag over the enemy offers the strike of the fighter's best weapon, with its chance to hit.
+    const [aim] = battle.highlights.aims;
+    expect(aim?.fighterId).toBe(enemy.id);
+    expect(battle.state.arms[first.id]?.map((weapon) => weapon.id)).toContain(aim?.odds.weapon.id);
+    expect(aim?.odds.hitChance).toBeGreaterThan(0);
+    expect(view.last.strikeLine).toBeNull();
     battle.handle({ type: "pointAtCell", at: next });
     expect(battle.state.spent).toContain(first.id);
     expect(battle.highlights.targets).toHaveLength(0);
+    expect(battle.highlights.aims).toHaveLength(0);
+    expect(battle.lastStrike?.weaponName).toBe(aim?.odds.weapon.name);
+    expect(view.last.strikeLine).toContain(aim?.odds.weapon.name);
   });
 
   it("ends when the player retreats, and hands the camp a report once they leave the field", () => {
@@ -255,7 +264,7 @@ describe("setting a turn-based battle up", () => {
   const board = boardOf();
   const space = new HexSpace(board);
   const side = (id: string) => ({ id, name: id, warbandTypeId: "mob" });
-  const band = (prefix: string, count: number) => Array.from({ length: count }, (_, index) => ({ id: `${prefix}${index}`, name: `${prefix}${index}`, recruitId: "rioter", stats: { move: 4, wounds: 2 } }));
+  const band = (prefix: string, count: number) => Array.from({ length: count }, (_, index) => ({ id: `${prefix}${index}`, name: `${prefix}${index}`, recruitId: "rioter", stats: { move: 4, wounds: 2 }, weapons: [weaponOf(`${prefix}-club`, 1, 2, 3, 1, 3)] }));
 
   it("keeps fighters set down by hand in the reserve, and puts the rest on distinct hexes of their zone", () => {
     const state = setUpTactics({ board, space, plan: EDGE_AND_FAR_HALF, rules: new StandardBattleRules(), random: new SeededRandom(2), sides: [{ side: side("south"), fighters: band("a", 3), placement: "byHand" }, { side: side("north"), fighters: band("x", 5), placement: "atRandom" }] });
@@ -265,6 +274,8 @@ describe("setting a turn-based battle up", () => {
     expect(new Set(placed.map((one) => `${one.at.x},${one.at.z}`)).size).toBe(5);
     for (const one of placed) expect(state.zones[1]?.cells).toContainEqual(one.at);
     expect(placed.every((one) => one.wounds === 2 && isStanding(one))).toBe(true);
+    expect(state.arms["a1"]?.map((weapon) => weapon.id)).toEqual(["a-club"]);
+    expect(state.arms["x4"]?.map((weapon) => weapon.id)).toEqual(["x-club"]);
   });
 
   it("leaves out fighters its zone has no room for", () => {
@@ -295,7 +306,7 @@ describe("the turn-based battle's words", () => {
 
   it("names the victor, and how many enemies are in sight", () => {
     const won = tacticalOf([fighterOf("a", "south")], { phase: "over", battle: battleOf([fighterOf("a", "south")], { winner: "south" }) });
-    const snapshot = { state: won, sideId: "south", seen: new Set<string>(), chosen: null, busy: false, stepsLeft: 1, warbandTypes: LOOTING_HELL.warbandTypes, notice: null };
+    const snapshot = { state: won, sideId: "south", seen: new Set<string>(), chosen: null, busy: false, stepsLeft: 1, warbandTypes: LOOTING_HELL.warbandTypes, notice: null, lastStrike: null };
     const model = tacticalModel(snapshot);
     expect(model.banner?.title).toBe("Victory");
     expect(model.banner?.won).toBe(true);
@@ -312,5 +323,21 @@ describe("the turn-based battle's words", () => {
     const placing = tacticalOf([fighterOf("a", "south")], { phase: "deployment" });
     expect(tacticalModel({ ...snapshot, state: placing }).hint).toBe("Choose a fighter, then click a lit hex.");
     expect(tacticalModel({ ...snapshot, state: placing }).actions[0]?.enabled).toBe(false);
+  });
+
+  it("lists each fighter's weapons, and says what the last strike did", () => {
+    const state = tacticalOf([fighterOf("a", "south"), fighterOf("x", "north", { activity: "down", woundsLeft: 0 })], { arms: { a: [weaponOf("Cleaver", 1, 3, 4, 2, 4)] } });
+    const snapshot = { state, sideId: "south", seen: new Set<string>(), chosen: null, busy: false, stepsLeft: 1, warbandTypes: LOOTING_HELL.warbandTypes, notice: null, lastStrike: null };
+    expect(tacticalModel(snapshot).fighters[0]?.weapons).toEqual(["Cleaver"]);
+    expect(tacticalModel(snapshot).strikeLine).toBeNull();
+    const strike = { type: "strikeRolled" as const, attackerId: "a", defenderId: "x", weaponName: "Cleaver", attacks: 3, hits: 2, criticals: 1, wounds: 6 };
+    const line = tacticalModel({ ...snapshot, lastStrike: strike }).strikeLine ?? "";
+    expect(line).toContain("Cleaver");
+    expect(line).toContain("2 of 3");
+    expect(line).toContain("1 critical");
+    expect(line).toContain("x falls");
+    const missed = tacticalModel({ ...snapshot, lastStrike: { ...strike, defenderId: "a", hits: 0, criticals: 0, wounds: 0 } }).strikeLine ?? "";
+    expect(missed).toContain("miss");
+    expect(missed).not.toContain("falls");
   });
 });

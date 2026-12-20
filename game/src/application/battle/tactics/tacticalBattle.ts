@@ -1,13 +1,15 @@
 import type { BattleFighter, BattleFighterId, BattleState, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
 import type { TacticalController } from "../../../domain/battle/ports/tacticalController";
+import type { StrikeOdds } from "../../../domain/battle/ports/tacticalRules";
 import type { Point } from "../../../domain/battle/point";
 import { seenBy } from "../../../domain/battle/sight";
+import { bestStrike } from "../../../domain/battle/strikes";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
-import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
+import type { StrikeRolled, TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { zoneOf } from "../../../domain/battle/tacticalState";
-import { walksOf } from "../../../domain/battle/walks";
+import { enemiesWithinReach, walksOf } from "../../../domain/battle/walks";
 import type { FighterLook } from "../../../domain/model/look";
 import type { WarbandType } from "../../../domain/model/warband";
 import type { EventBus, Unsubscribe } from "../../../domain/ports/eventBus";
@@ -23,11 +25,18 @@ const MOST_COMPUTER_MOVES_A_FRAME = 8;
 /** Seconds of battle that pass at once while only fighters out of the player's sight move: nobody waits for what they can't see. */
 const UNSEEN_STEP = 5;
 
+/** An enemy the fighter acting may strike, and what striking it would do. */
+export interface Aim {
+  readonly fighterId: BattleFighterId;
+  readonly odds: StrikeOdds;
+}
+
 /** The cells the board lights up: where fighters may be set down, where the one acting may walk, and the enemies it may strike. */
 export interface TacticalHighlights {
   readonly zone: readonly Point[];
   readonly walks: readonly Point[];
   readonly targets: readonly Point[];
+  readonly aims: readonly Aim[];
   readonly acting: Point | null;
 }
 
@@ -52,6 +61,7 @@ export class TacticalBattle {
   private readonly deps: TacticalBattleDeps;
   private chosen: BattleFighterId | null = null;
   private notice: string | null = null;
+  private struck: StrikeRolled | null = null;
   private computerWait = 0;
   private dirty = true;
   private wasBusy = false;
@@ -83,15 +93,25 @@ export class TacticalBattle {
     const state = this.state;
     if (state.phase === "deployment") {
       const taken = state.battle.fighters;
-      return { zone: zoneOf(state, this.deps.sideId).filter((cell) => !taken.some((fighter) => this.deps.session.context.space.sameCell(fighter.at, cell))), walks: [], targets: [], acting: null };
+      return { zone: zoneOf(state, this.deps.sideId).filter((cell) => !taken.some((fighter) => this.deps.session.context.space.sameCell(fighter.at, cell))), walks: [], targets: [], aims: [], acting: null };
     }
     const acting = this.playerActing();
-    if (!acting || this.deps.session.busy || !state.activation) return { zone: [], walks: [], targets: [], acting: acting?.at ?? null };
-    const { tactics, space } = this.deps.session.context;
-    const walks = state.activation.struck ? [] : walksOf(state.battle, acting, tactics.steps(acting) - state.activation.walked, this.deps.session.context).map((walk) => walk.to);
+    const activation = state.activation;
+    if (!acting || this.deps.session.busy || !activation || activation.struck) return { zone: [], walks: [], targets: [], aims: [], acting: acting?.at ?? null };
+    const context = this.deps.session.context;
+    const walks = walksOf(state.battle, acting, context.tactics.steps(acting) - activation.walked, context).map((walk) => walk.to);
     const seen = this.seen();
-    const targets = state.activation.struck ? [] : state.battle.fighters.filter((enemy) => seen.has(enemy.id) && space.distance(acting.at, enemy.at) <= tactics.reach(acting)).map((enemy) => enemy.at);
-    return { zone: [], walks, targets, acting: acting.at };
+    const inReach = enemiesWithinReach(state, acting, context).filter((enemy) => seen.has(enemy.id));
+    const aims = inReach.flatMap((enemy) => {
+      const odds = bestStrike(state, acting, enemy, activation.walked, context);
+      return odds ? [{ fighterId: enemy.id, odds }] : [];
+    });
+    return { zone: [], walks, targets: inReach.map((enemy) => enemy.at), aims, acting: acting.at };
+  }
+
+  /** The last strike rolled in this battle, by either side. */
+  get lastStrike(): StrikeRolled | null {
+    return this.struck;
   }
 
   /** How a fighter on the board looks: its kind's look in its side's warband. */
@@ -107,7 +127,8 @@ export class TacticalBattle {
   }
 
   start(): Unsubscribe {
-    const stop = this.deps.bus.subscribe(() => {
+    const stop = this.deps.bus.subscribe((event) => {
+      if (event.type === "strikeRolled") this.struck = event;
       this.dirty = true;
     });
     this.redraw();
@@ -275,6 +296,7 @@ export class TacticalBattle {
       stepsLeft: acting && activation ? Math.max(0, this.deps.session.context.tactics.steps(acting) - activation.walked) : 0,
       warbandTypes: this.deps.warbandTypes,
       notice: this.notice,
+      lastStrike: this.struck,
     }));
   }
 }

@@ -4,6 +4,7 @@ import { HOLD } from "../../../src/domain/battle/battleState";
 import type { Area } from "../../../src/domain/battle/point";
 import type { PropDefinition, TerrainType } from "../../../src/domain/model/battlefield";
 import type { Stats } from "../../../src/domain/model/stats";
+import type { Weapon } from "../../../src/domain/battle/weapon";
 import type { TacticalState } from "../../../src/domain/battle/tacticalState";
 import type { RandomSource } from "../../../src/domain/ports/randomSource";
 import type { TacticalContext } from "../../../src/application/battle/tactics/tacticalCommands";
@@ -54,13 +55,18 @@ export function battleOf(fighters: readonly BattleFighter[], more: Partial<Battl
   };
 }
 
+/** A weapon with these numbers: range, attacks, strength, damage and critical damage. */
+export function weaponOf(id: string, range: number, attacks: number, strength: number, damage: number, critical: number): Weapon {
+  return { id, name: id, stats: { range, attacks, strength, damage, critical } };
+}
+
 /** A turn-based battle on hexes between these fighters, fighting in round one with the south to act, unless told otherwise. */
 export function tacticalOf(fighters: readonly BattleFighter[], more: Partial<TacticalState> = {}): TacticalState {
-  return { battle: battleOf(fighters), phase: "fighting", reserve: [], zones: [], round: 1, sideToAct: "south", activation: null, spent: [], takedowns: {}, retreated: null, ...more };
+  return { battle: battleOf(fighters), phase: "fighting", reserve: [], zones: [], round: 1, sideToAct: "south", activation: null, spent: [], takedowns: {}, retreated: null, arms: {}, ...more };
 }
 
 /** The providers of a turn-based battle on an empty board of hexes, its dice given. */
 export function tacticalContext(random: RandomSource, board: Board = boardOf()): TacticalContext {
   const rules = new StandardBattleRules();
-  return { space: new HexSpace(board), rules, tactics: new StandardTacticalRules(rules), edges: [flanking, charging], playback: STEP_BY_STEP, random };
+  return { space: new HexSpace(board), rules, tactics: new StandardTacticalRules(), edges: [flanking, charging], playback: STEP_BY_STEP, random };
 }

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { previewMuster } from "../../../../src/application/queries";
 import type { ComposedTactics } from "../../../../src/composition/composeTactics";
 import { composeTactics } from "../../../../src/composition/composeTactics";
+import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { BattleReport } from "../../../../src/domain/contracts/battleReport";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
@@ -116,6 +117,25 @@ describe("the hex battle's screen", () => {
     expect(text("banner")).toContain("Defeat");
     button("Back to camp").click();
     expect(reports).toHaveLength(1);
+  });
+
+  it("tags an enemy the fighter acting may strike with the chance each attack hits, and says what the strike did", () => {
+    button("Set the rest down").click();
+    button("Start the battle").click();
+    const battle = tactics.battle;
+    const first = battle.state.battle.fighters.find((fighter) => fighter.sideId === "south") as BattleFighter;
+    const enemy = battle.state.battle.fighters.find((fighter) => fighter.sideId === "north") as BattleFighter;
+    const next = tactics.space.neighbours(first.at).find((cell) => !battle.state.battle.fighters.some((one) => tactics.space.sameCell(one.at, cell))) as Point;
+    const session = battle["deps"].session;
+    session["current"] = { ...session.state, battle: { ...session.state.battle, fighters: session.state.battle.fighters.map((one) => (one.id === enemy.id ? { ...one, at: next } : one)) } };
+    (root.querySelector(`.tactics-chip[data-fighter="${first.id}"]`) as HTMLButtonElement).click();
+    screen.frame(0.016);
+    const odds = root.querySelector('[data-testid="hit-chance"]');
+    expect(odds?.textContent).toMatch(/^\d+%$/);
+    expect(odds?.getAttribute("title")).toContain("attacks");
+    expect(root.querySelector('[data-testid="strike-line"]')).toBeNull();
+    battle.handle({ type: "pointAtFighter", fighterId: enemy.id });
+    expect(text("strike-line")).toContain(first.name);
   });
 
   it("picks an enemy in sight by a click on it", () => {
