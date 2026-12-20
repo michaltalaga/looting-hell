@@ -1,5 +1,5 @@
-import { placeFromHash, placeToHash } from "./editorApp.ts";
-import type { Place, PlaceKeeper } from "./editorApp.ts";
+import { placeFromHash, placeToHash } from "./places.ts";
+import type { Place, PlaceKeeper } from "./places.ts";
 
 /** Keeps the place in the address after `#`, so a reload or a bookmark comes back to it. */
 export function hashPlaces(window: Window): PlaceKeeper {

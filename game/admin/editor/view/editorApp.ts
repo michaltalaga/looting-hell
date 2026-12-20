@@ -18,6 +18,8 @@ import type { Collection, ColorsField, Comparison, PanelView, RecordPanel } from
 import type { SourceFiles } from "../sourceFiles.ts";
 import type { Workspace } from "../workspace.ts";
 import { comparisonTable } from "./comparisonTable.ts";
+import { placeToHash } from "./places.ts";
+import type { Place, PlaceKeeper } from "./places.ts";
 import { button, h } from "./dom.ts";
 import { draftsBox } from "./draftsBox.ts";
 import { adder, coverEditors, fieldsEditor, isCover } from "./fieldEditors.ts";
@@ -30,27 +32,8 @@ import type { MakingNow } from "./madeFileBar.ts";
 import { pageLinks } from "./pageLinks.ts";
 import type { PageLink } from "./pageLinks.ts";
 
-/** What the main area shows: one record, one comparison or one grid. Kept in the address after `#`, so a reload stays there. */
-export type Place = { readonly kind: "record"; readonly collection: string; readonly id: string } | { readonly kind: "comparison"; readonly id: string } | { readonly kind: "grid"; readonly id: string };
-
-export function placeToHash(place: Place): string {
-  if (place.kind === "record") return `#record/${place.collection}/${place.id}`;
-  return place.kind === "comparison" ? `#compare/${place.id}` : `#grid/${place.id}`;
-}
-
-export function placeFromHash(hash: string): Place | null {
-  const [kind, first, second] = hash.replace(/^#/, "").split("/").map(decodeURIComponent);
-  if (kind === "record" && first && second) return { kind: "record", collection: first, id: second };
-  if (kind === "compare" && first) return { kind: "comparison", id: first };
-  if (kind === "grid" && first) return { kind: "grid", id: first };
-  return null;
-}
-
-/** Where the app keeps its place: the browser's address, or a variable in tests. */
-export interface PlaceKeeper {
-  get(): Place | null;
-  set(place: Place): void;
-}
+export { placeFromHash, placeToHash } from "./places.ts";
+export type { Place, PlaceKeeper } from "./places.ts";
 
 /**
  * What is drawn beside a record or in its folding sections, such as 3D views, kept while that record is

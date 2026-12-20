@@ -4,12 +4,13 @@ import type { Path } from "../paths.ts";
 import { MemoryOpenSections } from "../openSections.ts";
 import type { OpenSections } from "../openSections.ts";
 import { isShown } from "../schema.ts";
-import type { BooleanField, ChoiceField, ColorField, ColorsField, Field, FileField, ListField, NumberField, Option, RecordSchema, RefField, RefsField, SiblingRefField, TextField, TextsField } from "../schema.ts";
+import type { BooleanField, ChoiceField, ColorField, ColorsField, Field, FileField, GroupField, ListField, NumberField, Option, RecordSchema, RefField, RefsField, RefsPart, SiblingRefField, TextField, TextsField } from "../schema.ts";
 import { fileName } from "../sourceFiles.ts";
 import { button, h } from "./dom.ts";
 import { recordOf, setValue, valueAt } from "./editTarget.ts";
 import type { EditTarget } from "./editTarget.ts";
 import { foldable } from "./foldable.ts";
+import { placeToHash } from "./places.ts";
 
 /** Called as the text naming an item changes, so its heading follows. */
 export type TitleChanged = (title: string) => void;
@@ -30,15 +31,15 @@ function kindEditor(field: Field, target: EditTarget, path: Path, onTitle?: Titl
     case "color":
       return labelled(field.label, colorInput(field, target, path), "color-field");
     case "refs":
-      return labelled(field.label, refsEditor(field, target, path), "chips-field");
+      return field.parts ? h("div", { className: "ref-parts" }, ...field.parts.map((part) => titled(part.label, refsEditor(field, target, path, part), "chips-field"))) : titled(field.label, refsEditor(field, target, path), "chips-field");
     case "texts":
-      return field.folded ? foldedTexts(field, target, path) : labelled(field.label, textsEditor(field, target, path), "chips-field");
+      return field.folded ? foldedTexts(field, target, path) : titled(field.label, textsEditor(field, target, path), "chips-field");
     case "colors":
-      return labelled(field.label, colorsEditor(field, target, path), "chips-field");
+      return titled(field.label, colorsEditor(field, target, path), "chips-field");
     case "file":
       return h("div", { className: "field file-field" }, h("span", { className: "label" }, field.label), fileEditor(field, target, path));
     case "group":
-      return h("fieldset", { className: `group${field.fields.every((inner) => inner.kind === "number") ? " numbers" : ""}` }, h("legend", {}, field.label), ...shownEditors(field.fields, target, path));
+      return groupEditor(field, target, path);
     case "list":
       return listEditor(field, target, path);
     case "ref":
@@ -159,6 +160,80 @@ function shownEditors(fields: readonly Field[], target: EditTarget, path: Path, 
 
 function labelled(label: string, input: HTMLElement, className = "field"): HTMLElement {
   return h("label", { className }, h("span", { className: "label" }, label), input);
+}
+
+/**
+ * Several controls under one title, such as chips each with its button. Not a label: a click on a label
+ * presses the first control in it, which would take out the first chip.
+ */
+function titled(title: string, controls: HTMLElement, className: string): HTMLElement {
+  return h("div", { className }, h("span", { className: "label" }, title), controls);
+}
+
+/**
+ * A group's fields under its title: its numbers as tiles where it asks for them. An optional group has a
+ * box in its title that puts it in the record, each value at its lowest, or takes it out.
+ */
+function groupEditor(field: GroupField, target: EditTarget, path: Path): HTMLElement {
+  const present = isJsonObject(valueAt(target, path));
+  const numbersOnly = field.fields.every((inner) => inner.kind === "number");
+  const look = field.tiles ? " stat-tiles" : numbersOnly ? " numbers" : "";
+  const title = field.optional ? h("legend", {}, groupSwitch(field, target, path, present)) : h("legend", {}, field.label);
+  const editors = present || !field.optional ? groupFieldEditors(field, target, path) : [];
+  return h("fieldset", { className: `group${look}`, attrs: { "data-group": field.key } }, title, ...editors);
+}
+
+function groupFieldEditors(field: GroupField, target: EditTarget, path: Path): HTMLElement[] {
+  if (!field.tiles) return shownEditors(field.fields, target, path);
+  return field.fields.map((inner) => (inner.kind === "number" ? labelled(inner.label, numberInput(inner, target, [...path, inner.key]), "stat-tile") : fieldEditor(inner, target, [...path, inner.key])));
+}
+
+/** The box that puts an optional group in its record, or takes it out of it, and draws the view again. */
+function groupSwitch(field: GroupField, target: EditTarget, path: Path, present: boolean): HTMLElement {
+  const box = h("input", { attrs: { type: "checkbox" } });
+  box.checked = present;
+  box.addEventListener("change", () => {
+    if (box.checked) setValue(target, path, blankGroup(field));
+    else removeValue(target, path);
+    target.redraw();
+  });
+  return h("label", { className: "group-switch" }, box, field.label);
+}
+
+/** A group with every value at its plainest: numbers at their lowest, the first of a choice, empty words and lists. */
+function blankGroup(field: GroupField): JsonObject {
+  return Object.fromEntries(field.fields.map((inner) => [inner.key, blankValue(inner)]));
+}
+
+function blankValue(field: Field): Json {
+  switch (field.kind) {
+    case "number":
+      return field.min;
+    case "boolean":
+      return false;
+    case "text":
+      return "";
+    case "choice":
+      return field.options[0]?.id ?? "";
+    case "group":
+      return blankGroup(field);
+    case "refs":
+    case "texts":
+    case "colors":
+    case "list":
+      return [];
+    default:
+      return null;
+  }
+}
+
+/** Takes the value at the path out of the object that holds it. */
+function removeValue(target: EditTarget, path: Path): void {
+  const key = path.at(-1);
+  const holderPath = path.slice(0, -1);
+  const holder = valueAt(target, holderPath);
+  if (typeof key !== "string" || !isJsonObject(holder)) return;
+  setValue(target, holderPath, Object.fromEntries(Object.entries(holder).filter(([name]) => name !== key)));
 }
 
 export function textInput(field: TextField, target: EditTarget, path: Path, onTitle?: TitleChanged): HTMLElement {
@@ -297,21 +372,63 @@ export function referencedId(field: RefsField, entry: Json): string {
   return isJsonObject(entry) ? textOf(entry[field.objectKey]) : "";
 }
 
-/** References shown as chips, each removable, with a list to add one more. */
-function refsEditor(field: RefsField, target: EditTarget, path: Path): HTMLElement {
+/**
+ * References shown as chips, or as cards where the part asks, each removable, with a list to add one
+ * more. A part shows and offers only its own records, and keeps the rest of the list as it is.
+ */
+function refsEditor(field: RefsField, target: EditTarget, path: Path, part?: RefsPart): HTMLElement {
   const entries = asArray(valueAt(target, path));
   const idIn = (entry: Json) => referencedId(field, entry);
-  const choices = recordChoices(target, field.collection);
-  const labelOf = (id: string) => choices.find((choice) => choice.id === id)?.label ?? `${id} (missing)`;
+  const records = new Map(target.workspace.records(field.collection).map((record) => [idOf(record), record]));
+  const taken = (id: string) => !part || takesRecord(part, records.get(id));
+  const choices = recordChoices(target, field.collection).filter((choice) => taken(choice.id));
+  const labelOf = (id: string) => recordChoices(target, field.collection).find((choice) => choice.id === id)?.label ?? `${id} (missing)`;
   const update = (next: readonly Json[]) => {
     setValue(target, path, next);
     target.redraw();
   };
-  const chips = entries.map((entry, index) => chip(labelOf(idIn(entry)), () => update(entries.filter((_, i) => i !== index))));
+  const shown = entries.map((entry, index) => ({ id: idIn(entry), index })).filter(({ id }) => taken(id));
+  const removeAt = (index: number) => () => update(entries.filter((_, i) => i !== index));
   const unused = choices.filter((choice) => !entries.some((entry) => idIn(entry) === choice.id));
   const adder = select(unused, "", (id) => update([...entries, field.objectKey ? { [field.objectKey]: id } : id]), "Add…");
-  adder.setAttribute("aria-label", `Add to ${field.label}`);
+  adder.setAttribute("aria-label", `Add to ${part?.label ?? field.label}`);
+  if (part?.cards) {
+    const cards = shown.map(({ id, index }) => refCard(field.collection, part.cards ?? "", target, id, labelOf(id), records.get(id), removeAt(index)));
+    return h("div", { className: "ref-cards" }, ...cards, unused.length > 0 && adder);
+  }
+  const chips = shown.map(({ id, index }) => {
+    const record = records.get(id);
+    return chip(labelOf(id), removeAt(index), record && field.note?.(record));
+  });
   return h("div", { className: "chips" }, ...chips, unused.length > 0 && adder);
+}
+
+/** Whether a part of a field of references shows a record: one that has, or lacks, a value at its key. A missing record lacks every value. */
+function takesRecord(part: RefsPart, record: JsonObject | undefined): boolean {
+  const value = record?.[part.only.key];
+  return (value !== undefined && value !== null) === part.only.has;
+}
+
+/**
+ * A referenced record as a card: its name, which opens it, a button that takes it out, and the numbers
+ * of its group field the reference names, each under its label, as a weapon's are shown on a fighter.
+ */
+function refCard(collectionId: string, key: string, target: EditTarget, id: string, label: string, record: JsonObject | undefined, onRemove: () => void): HTMLElement {
+  const group = target.workspace.collection(collectionId)?.schema.fields.find((candidate): candidate is GroupField => candidate.kind === "group" && candidate.key === key);
+  const values = record?.[key];
+  const numbers = (group?.fields ?? []).filter((inner): inner is NumberField => inner.kind === "number");
+  const tiles = numbers.map((inner) => h("span", { className: "stat-tile" }, h("span", { className: "label" }, inner.label), h("span", { className: "value" }, isJsonObject(values) ? textOf(values[inner.key], "–") : "–")));
+  return h(
+    "article",
+    { className: "ref-card", attrs: { "data-ref": id } },
+    h(
+      "header",
+      {},
+      h("a", { attrs: { href: placeToHash({ kind: "record", collection: collectionId, id }), title: `Opens ${label}` } }, label),
+      button("×", onRemove, { className: "chip-remove", attrs: { "aria-label": `Remove ${label}` } }),
+    ),
+    h("div", { className: "stat-tiles" }, ...tiles),
+  );
 }
 
 /** Words folded under their title and how many there are, such as names for new hires. */
@@ -389,8 +506,8 @@ function filePicker(field: FileField, target: EditTarget, path: Path, status: HT
   return picker;
 }
 
-function chip(label: string, onRemove: () => void): HTMLElement {
-  return h("span", { className: "chip" }, label, button("×", onRemove, { className: "chip-remove", attrs: { "aria-label": `Remove ${label}` } }));
+function chip(label: string, onRemove: () => void, note?: string): HTMLElement {
+  return h("span", { className: "chip" }, label, note && h("span", { className: "chip-note" }, note), button("×", onRemove, { className: "chip-remove", attrs: { "aria-label": `Remove ${label}` } }));
 }
 
 /** A list of items, each a card with its fields and a Remove button, and a way to add a named one. */

@@ -74,6 +74,21 @@ export interface RefsField extends FieldBase {
   readonly kind: "refs";
   readonly collection: string;
   readonly objectKey?: string;
+  /**
+   * Shown as parts, each under its own title, such as a fighter's weapons and the rest of its gear: each
+   * part shows and offers only its own records, and they all keep the one list.
+   */
+  readonly parts?: readonly RefsPart[];
+  /** A few words after a record's name on its chip, such as how often an ability can be used. */
+  readonly note?: (record: JsonObject) => string | undefined;
+}
+
+/** One part of a field of references: the records that have a value at a key (`has` true), or those that don't. */
+export interface RefsPart {
+  readonly label: string;
+  readonly only: { readonly key: string; readonly has: boolean };
+  /** Each record shown as a card with the numbers of its group field of this key, such as a weapon's, rather than as a chip; its name opens the record. */
+  readonly cards?: string;
 }
 
 /** One id of an item in a list of the same record, such as one of the warband's own fighter types. */
@@ -117,6 +132,13 @@ export interface ColorsField extends FieldBase {
 export interface GroupField extends FieldBase {
   readonly kind: "group";
   readonly fields: readonly Field[];
+  /** Its numbers drawn big, side by side, as a game's card shows a fighter's stats. */
+  readonly tiles?: boolean;
+  /**
+   * Not every record has it, such as a weapon's numbers on an item that isn't a weapon: a box beside its
+   * title turns it on, each number at its lowest, and off, which takes it out of the record.
+   */
+  readonly optional?: boolean;
 }
 
 /** A list of objects, each edited like a record, such as a warband's fighter types. */

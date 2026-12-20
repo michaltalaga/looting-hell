@@ -50,7 +50,8 @@ const q = <E extends Element = HTMLElement>(selector: string) => {
 };
 const byLabel = <E extends HTMLElement = HTMLInputElement>(label: string) => q<E>(`[aria-label="${label}"]`);
 const labelNamed = (label: string, within: ParentNode = root) => {
-  const field = [...within.querySelectorAll("label")].find((candidate) => candidate.querySelector(".label")?.textContent === label);
+  // A field of several controls, such as chips, is titled rather than labelled.
+  const field = [...within.querySelectorAll("label, .chips-field")].find((candidate) => candidate.querySelector(".label")?.textContent === label);
   if (!field) throw new Error(`No field ${label}`);
   return field;
 };
