@@ -404,6 +404,8 @@ describe("aftermath screen", () => {
     });
     const draw = { ...state, lastAftermath: { ...record, outcome: "draw" as const } };
     expect(aftermathModel(draw, ctx).summary).toBe("Drew with the Malebranche after 5 rounds.");
+    const short = { ...state, lastAftermath: { ...record, rounds: 1 } };
+    expect(aftermathModel(short, ctx).summary).toBe("Beat the Malebranche after 1 round.");
   });
 
   it("needs a recorded battle", () => {

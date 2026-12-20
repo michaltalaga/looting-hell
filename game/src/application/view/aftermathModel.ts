@@ -2,7 +2,7 @@ import type { AftermathRecord, BattleOutcome, FighterAftermath } from "../../dom
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
 import type { AftermathFighterRowModel, AftermathScreenModel } from "./viewModel";
-import { abilityName, injuryName, lootName, money, signed, statLabel } from "./words";
+import { abilityName, injuryName, lootName, money, plural, signed, statLabel } from "./words";
 
 const TITLES: Readonly<Record<BattleOutcome, string>> = { won: "Victory", lost: "Driven off", draw: "Stalemate" };
 const VERBS: Readonly<Record<BattleOutcome, string>> = { won: "Beat", lost: "Lost to", draw: "Drew with" };
@@ -22,7 +22,7 @@ export function aftermathModel(state: CampaignState, context: CampaignContext): 
     kind: "aftermath",
     title: TITLES[record.outcome],
     outcome: record.outcome,
-    summary: `${VERBS[record.outcome]} ${record.opponentName} after ${record.rounds} rounds.`,
+    summary: `${VERBS[record.outcome]} ${record.opponentName} after ${plural(record.rounds, "round", "rounds")}.`,
     facts: [
       { label: "Battlefield", value: record.locationTag ?? UNRECORDED_LOCATION },
       { label: "Taken out", value: `${takenOut} of ${record.fighters.length}` },
