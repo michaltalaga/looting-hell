@@ -1,7 +1,8 @@
-import { GROUND_PIECE, layoutOf } from "../../../src/presentation/camp/campPlan.ts";
+import { FIRE_PIECE, GROUND_PIECE, layoutOf } from "../../../src/presentation/camp/campPlan.ts";
 import type { CampPlanner } from "../../../src/presentation/camp/campPlan.ts";
 import type { FactoryGrid, GridItem } from "../../editor/grids.ts";
-import { idOf, textOf } from "../../editor/json.ts";
+import { slug } from "../../editor/ids.ts";
+import { asArray, idOf, textOf } from "../../editor/json.ts";
 import type { Json, JsonObject } from "../../editor/json.ts";
 import type { ContentSnapshot } from "../../editor/schema.ts";
 import { artOf } from "../art/warbandArt.ts";
@@ -20,6 +21,12 @@ export type CampBuildings = (warbandId: string) => readonly CampBuilding[];
 
 /** The column of a camp's ground, beside one per building: the game reads its piece by the same name. */
 export const GROUND_COLUMN = GROUND_PIECE;
+/** The column of a camp's fire: the game reads its piece by the same name. */
+export const FIRE_COLUMN = FIRE_PIECE;
+/** Where a warband's record lists the things lying about its camp, by name, each painted on its own. */
+export const CLUTTER_KEY = "campClutter";
+/** A thing of clutter's column starts so, so it never shares an id with a building. */
+const CLUTTER_PREFIX = "clutter-";
 
 const WARBANDS = "warbands";
 
@@ -38,22 +45,23 @@ export interface CampDesign {
   readonly gridLabel: string;
   /** Names this way of making camps and its version, as in `painted/5`: pieces made by another show out of date. */
   readonly recipe: string;
-  /** Whether it makes the camp's ground besides its buildings. */
-  readonly makesGround: boolean;
+  /** Whether it makes the camp's ground, fire and clutter besides its buildings. */
+  readonly makesScenery: boolean;
   /** Whether each building it makes is a 3D model. */
   readonly models: boolean;
 }
 
-/** The camp painted: its ground over the camp's plan, and each building cut out to stand on its plot. */
-export const PAINTED_CAMP: CampDesign = { grid: "camp-painted", label: "Painted camp", gridLabel: "Painted camps", recipe: "painted/5", makesGround: true, models: false };
+/** The camp painted: its bare ground, and its fire, each building and each thing of clutter cut out, which the game stands on the ground. */
+export const PAINTED_CAMP: CampDesign = { grid: "camp-painted", label: "Painted camp", gridLabel: "Painted camps", recipe: "painted/8", makesScenery: true, models: false };
 
 /** The camp in 3D: each building painted, then made a 3D model from its picture. */
-export const MODELLED_CAMP: CampDesign = { grid: "camp-3d", label: "3D camp", gridLabel: "3D camps", recipe: "painted-to-3d/3", makesGround: false, models: true };
+export const MODELLED_CAMP: CampDesign = { grid: "camp-3d", label: "3D camp", gridLabel: "3D camps", recipe: "painted-to-3d/3", makesScenery: false, models: true };
 
 /**
- * A grid of each warband's camp made the way the design says: one row per warband, one column for the
- * ground (if the design makes it) and one per building, each made in the warband's art style from its
- * concept art. A warband gets only the buildings its own camp has, laid out by the planner given.
+ * A grid of each warband's camp made the way the design says: one row per warband, columns for the
+ * ground, the fire and each thing of the warband's clutter (if the design makes them) and one per
+ * building, each made in the warband's art style from its concept art. A warband gets only the
+ * buildings and clutter its own camp has; the ground is painted over the planner's layout.
  */
 export function campGrid(design: CampDesign, buildings: CampBuildings, planner: CampPlanner): FactoryGrid {
   return {
@@ -70,7 +78,7 @@ export function campGrid(design: CampDesign, buildings: CampBuildings, planner: 
     cellFrom(content, rowId, columnId) {
       const warband = recordOf(content, WARBANDS, rowId);
       if (!warband) return { cannot: "No such warband" };
-      const piece = pieceOf(columnId, design, buildings(rowId), planner);
+      const piece = pieceOf(columnId, design, { buildings: buildings(rowId), clutter: clutterOf(warband) }, planner);
       if (!piece) return null;
       const style = styleOf(warband);
       if ("cannot" in style) return style;
@@ -80,15 +88,42 @@ export function campGrid(design: CampDesign, buildings: CampBuildings, planner: 
   };
 }
 
+/** A thing lying about a warband's camp, as its record names it. */
+interface CampClutter {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** What stands in one warband's camp. */
+interface CampContents {
+  readonly buildings: readonly CampBuilding[];
+  readonly clutter: readonly CampClutter[];
+}
+
 function columnsOf(content: ContentSnapshot, design: CampDesign, buildings: CampBuildings): readonly GridItem[] {
-  const seen = new Map<string, string>(design.makesGround ? [[GROUND_COLUMN, "Ground"]] : []);
-  for (const warband of content.get(WARBANDS) ?? []) for (const building of buildings(idOf(warband))) if (!seen.has(building.id)) seen.set(building.id, building.name);
+  const warbands = content.get(WARBANDS) ?? [];
+  const seen = new Map<string, string>(design.makesScenery ? [[GROUND_COLUMN, "Ground"], [FIRE_COLUMN, "Campfire"]] : []);
+  if (design.makesScenery) { for (const warband of warbands) for (const thing of clutterOf(warband)) if (!seen.has(thing.id)) seen.set(thing.id, thing.name); }
+  for (const warband of warbands) for (const building of buildings(idOf(warband))) if (!seen.has(building.id)) seen.set(building.id, building.name);
   return [...seen].map(([id, label]) => ({ id, label }));
 }
 
-function pieceOf(columnId: string, design: CampDesign, buildings: readonly CampBuilding[], planner: CampPlanner): CampPiece | null {
-  if (columnId === GROUND_COLUMN) return design.makesGround ? { kind: "ground", layout: layoutOf(planner.plan(buildings.map((building) => building.id))) } : null;
-  const building = buildings.find((candidate) => candidate.id === columnId);
+/** The things lying about a warband's camp, from its record: each name once, with an id of its own. */
+function clutterOf(warband: JsonObject): readonly CampClutter[] {
+  const things = new Map<string, string>();
+  for (const name of asArray(warband[CLUTTER_KEY]).map((value) => textOf(value).trim())) {
+    const id = `${CLUTTER_PREFIX}${slug(name)}`;
+    if (slug(name) && !things.has(id)) things.set(id, name);
+  }
+  return [...things].map(([id, name]) => ({ id, name }));
+}
+
+function pieceOf(columnId: string, design: CampDesign, camp: CampContents, planner: CampPlanner): CampPiece | null {
+  if (columnId === GROUND_COLUMN) return design.makesScenery ? { kind: "ground", layout: layoutOf(planner.plan([])) } : null;
+  if (columnId === FIRE_COLUMN) return design.makesScenery ? { kind: "fire" } : null;
+  const thing = design.makesScenery ? camp.clutter.find((candidate) => candidate.id === columnId) : undefined;
+  if (thing) return { kind: "clutter", ...thing };
+  const building = camp.buildings.find((candidate) => candidate.id === columnId);
   return building ? { kind: "building", ...building } : null;
 }
 

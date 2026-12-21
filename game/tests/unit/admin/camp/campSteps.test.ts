@@ -8,7 +8,7 @@ import { NO_STEER } from "../../../../admin/editor/grids.ts";
 import { pictureOf, pieceSeed } from "../../../../admin/lootingHell/camp/campStep.ts";
 import type { CampWork } from "../../../../admin/lootingHell/camp/campStep.ts";
 import { CUT_OUT_STEP, MOST_WIDTH, cutOut } from "../../../../admin/lootingHell/camp/steps/cutOutStep.ts";
-import { GUIDE_STEP, buildingGuide, groundGuide } from "../../../../admin/lootingHell/camp/steps/guideSteps.ts";
+import { GUIDE_STEP, groundGuide, pieceGuide } from "../../../../admin/lootingHell/camp/steps/guideSteps.ts";
 import { BUILDING_WIDTH, MESH_MODEL, cleanStep, meshStep } from "../../../../admin/lootingHell/camp/steps/modelSteps.ts";
 import { PAINT_MODEL, negativeFor, paintPrompt, paintStep } from "../../../../admin/lootingHell/camp/steps/paintStep.ts";
 import { blankPicture, drawn, pixelAt } from "../../../../admin/lootingHell/uiKit/picture.ts";
@@ -21,6 +21,8 @@ const OWNER = { name: "Mad Meg's mob", tagline: "Loot Hell itself.", look: "stol
 const STYLE = { conceptArt: null, styleWords: ["gouache", "ink lines"], seed: 7 };
 const GROUND: CampWork = { piece: { kind: "ground", layout: layoutOf(PLAN) }, owner: OWNER, style: STYLE, steer: NO_STEER, picture: null, foot: null, model: null };
 const JAW: CampWork = { ...GROUND, piece: { kind: "building", id: "gaping-jaw", name: "The Gaping Jaw", kindName: "Gate" } };
+const FIRE: CampWork = { ...GROUND, piece: { kind: "fire" } };
+const CART: CampWork = { ...GROUND, piece: { kind: "clutter", id: "clutter-stolen-cart", name: "Stolen cart" } };
 
 const WHITE: Rgba = [255, 255, 255, 255];
 const BLACK: Rgba = [0, 0, 0, 255];
@@ -69,20 +71,18 @@ beforeEach(async () => {
 afterEach(() => rm(scratch, { recursive: true, force: true }));
 
 describe("a camp piece's guide", () => {
-  it("sketches the ground's horizon and the fire's ring in black lines on white, and no plots, which the game lays out itself", () => {
+  it("sketches only the ground's horizon in a black line on white: the game stands the fire, buildings and clutter on it", () => {
     const size = { width: 224, height: 128 };
     const guide = groundGuide(layoutOf(PLAN), size);
     expect([guide.width, guide.height]).toEqual([224, 128]);
-    expect(pixelAt(guide, 100, Math.round(PLAN.horizon * size.height))).toEqual(BLACK);
-    const fire = { x: Math.round(PLAN.fire.x * size.width), y: Math.round(PLAN.fire.y * size.height) };
-    expect(pixelAt(guide, fire.x, fire.y)).toEqual(WHITE);
-    const fireEdge = Math.round(fire.x + (0.05 * size.width) / 2);
-    expect([fireEdge - 1, fireEdge, fireEdge + 1].some((x) => pixelAt(guide, x, fire.y)[0] === 0)).toBe(true);
-    for (const plot of PLAN.plots) expect(pixelAt(guide, Math.round(plot.x * size.width + (plot.width * size.width) / 2), Math.round(plot.y * size.height))).toEqual(WHITE);
+    const horizon = Math.round(PLAN.horizon * size.height);
+    expect(pixelAt(guide, 100, horizon)).toEqual(BLACK);
+    expect(blacks(guide)).toBe(blacks(drawn(size.width, size.height, (_x, y) => (pixelAt(guide, 0, y)[0] === 0 ? BLACK : WHITE))));
+    expect(pixelAt(guide, Math.round(PLAN.fire.x * size.width), Math.round(PLAN.fire.y * size.height))).toEqual(WHITE);
   });
 
-  it("gives a building a plain white square, with no plot to paint ground on", () => {
-    const guide = buildingGuide({ width: 200, height: 200 });
+  it("gives a standing piece a plain white square, with no plot to paint ground on", () => {
+    const guide = pieceGuide({ width: 200, height: 200 });
     expect(blacks(guide)).toBe(0);
     expect(pixelAt(guide, 100, 160)).toEqual(WHITE);
   });
@@ -101,12 +101,15 @@ describe("a camp piece's guide", () => {
 });
 
 describe("painting a camp piece", () => {
-  it("tells AI what to paint: the warband's camp, its look and style, open ground for buildings, and no people", () => {
+  it("tells AI what to paint: the warband's camp and style, bare ground with no fire or clutter, and no people", () => {
     const ground = paintPrompt(GROUND);
-    expect(ground).toContain("Mad Meg's mob (Loot Hell itself): stolen carts and washing lines");
+    expect(ground).toContain("Mad Meg's mob (Loot Hell itself)");
+    // The camp's look names its clutter, which isn't painted into the ground.
+    expect(ground).not.toContain("stolen carts");
     expect(ground).toContain("gouache, ink lines");
-    expect(ground).toContain("open, flat, bare trodden earth");
-    expect(ground).not.toContain("oval");
+    expect(ground).toContain("bare trodden earth");
+    expect(ground).toContain("no campfire");
+    for (const left of ["campfire", "carts", "barrels"]) expect(negativeFor(GROUND)).toContain(left);
     expect(ground).not.toContain("second picture");
     const building = paintPrompt({ ...JAW, owner: { name: "Mob", tagline: "", look: "" }, style: { ...STYLE, styleWords: [], conceptArt: "/art.jpg" } });
     expect(building).toContain("The Gaping Jaw, a gate, in the camp of Mob.");
@@ -115,19 +118,32 @@ describe("painting a camp piece", () => {
     expect(building).not.toContain("Above all");
   });
 
-  it("paints a building with no ground of its own, to stand on any camp's, and leaves the camp's ground as it is", () => {
-    expect(paintPrompt(JAW)).toContain("with no ground at all");
-    for (const ground of ["ground", "grass", "patch of ground"]) expect(negativeFor(JAW)).toContain(ground);
+  it("paints the campfire, a building and a thing of clutter each alone with no ground of its own, to stand on any camp's", () => {
+    for (const piece of [FIRE, JAW, CART]) {
+      expect(paintPrompt(piece)).toContain("with no ground at all");
+      expect(paintPrompt(piece)).toContain("plain white background");
+      for (const ground of ["ground", "grass", "patch of ground"]) expect(negativeFor(piece)).toContain(ground);
+    }
+    expect(paintPrompt(FIRE)).toContain("only a campfire");
+    expect(paintPrompt(CART)).toContain("Stolen cart");
+    // Alone: not the whole camp its look describes round it.
+    for (const piece of [FIRE, CART]) {
+      expect(paintPrompt(piece)).not.toContain("stolen carts and washing lines");
+      expect(negativeFor(piece)).toContain("buildings");
+    }
+    expect(paintPrompt(JAW)).toContain("stolen carts and washing lines");
+    expect(paintPrompt(CART)).not.toContain("Loot Hell itself");
+    expect(negativeFor(CART)).toContain("person");
     expect(negativeFor(GROUND)).not.toContain("grass");
   });
 
-  it("puts the note on what wasn't right above all else, for the ground and a building alike", () => {
-    for (const piece of [GROUND, JAW]) expect(paintPrompt({ ...piece, steer: { note: "bare sandy earth, no grass.", variation: 1 } })).toContain("Above all: bare sandy earth, no grass.");
+  it("puts the note on what wasn't right above all else, for every piece alike", () => {
+    for (const piece of [GROUND, FIRE, JAW, CART]) expect(paintPrompt({ ...piece, steer: { note: "bare sandy earth, no grass.", variation: 1 } })).toContain("Above all: bare sandy earth, no grass.");
   });
 
   it("gives every piece a seed of its own from the style's, the same each time", () => {
     expect(pieceSeed(JAW)).toBe(pieceSeed(JAW));
-    expect(pieceSeed(JAW)).not.toBe(pieceSeed(GROUND));
+    expect(new Set([GROUND, FIRE, JAW, CART].map(pieceSeed)).size).toBe(4);
     expect(pieceSeed({ ...JAW, style: { ...STYLE, seed: 8 } })).not.toBe(pieceSeed(JAW));
   });
 

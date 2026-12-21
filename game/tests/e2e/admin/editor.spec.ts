@@ -487,8 +487,11 @@ test("a warband's page makes its camp, painted and in 3D: Generate makes what is
   await painted.getByRole("button", { name: "Open Drill Yard", exact: true }).click();
   await expect(painted.getByTestId("cell-details").locator("figcaption")).toHaveText(["Result", "1-guide", "2-paint", "3-cut-out"]);
   await modelled.locator(":scope > summary").click();
+  // The painted camp also has its ground, fire and clutter; only buildings are made in 3D.
+  const scenery = await painted.locator('[data-cell$="/camp-ground"], [data-cell$="/camp-fire"], [data-cell*="/clutter-"]').count();
+  expect(scenery).toBeGreaterThan(2);
   const buildings = await modelled.locator("[data-cell]").count();
-  expect(buildings).toBe(pieces - 1);
+  expect(buildings).toBe(pieces - scenery);
   await modelled.getByRole("button", { name: "Generate Drill Yard", exact: true }).click();
   await expect(modelled.locator("[data-cell][data-state='ready']")).toHaveCount(1, DRAWN);
   await recordAdvanced(page).locator("summary").click();

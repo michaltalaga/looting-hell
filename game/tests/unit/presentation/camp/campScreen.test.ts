@@ -25,6 +25,7 @@ const plan = HORSESHOE_PLANNER.plan(ids);
 
 /** Art made for the camp: its ground and the gaping jaw painted. */
 const PAINTED: CampArt = {
+  ...NO_CAMP_ART,
   ground: { url: "/ground.webp" },
   buildings: new Map([["gaping-jaw", { url: "/jaw.webp", width: 400, height: 300, footX: 0.5, footY: 0.9 }]]),
   models: new Map(),

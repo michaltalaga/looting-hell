@@ -3,6 +3,10 @@
   "name": "Landsknecht company",
   "tagline": "Disciplined mercenaries with halberds and early firearms, loyal while the pay lasts.",
   "campLook": "a soldiers' camp of striped tents in slashed, puffed colours, pike racks, drums, banners and a sutler's wagon",
+  "campClutter": [
+    "Pike rack",
+    "Powder barrels"
+  ],
   "baseCapacity": 7,
   "abilities": [
     {

@@ -2,8 +2,21 @@ import type { CampLayout } from "../../../src/presentation/camp/campPlan.ts";
 import type { Steer } from "../../editor/grids.ts";
 import type { Picture } from "../uiKit/picture.ts";
 
-/** A piece of a warband's camp the editor makes: its ground, painted over the camp's layout, or one of its buildings. */
-export type CampPiece = { readonly kind: "ground"; readonly layout: CampLayout } | { readonly kind: "building"; readonly id: string; readonly name: string; readonly kindName: string };
+/**
+ * A piece of a warband's camp the editor makes: its bare ground, painted over the camp's layout, or
+ * a piece that stands on it, painted alone and cut out: its campfire, one of its buildings, or a
+ * thing of its clutter (a cart, barrels).
+ */
+export type CampPiece =
+  | { readonly kind: "ground"; readonly layout: CampLayout }
+  | { readonly kind: "fire" }
+  | { readonly kind: "building"; readonly id: string; readonly name: string; readonly kindName: string }
+  | { readonly kind: "clutter"; readonly id: string; readonly name: string };
+
+/** A short name for the piece, the same for every try: its id, or its kind for the ground and the fire. */
+export function pieceName(piece: CampPiece): string {
+  return piece.kind === "ground" || piece.kind === "fire" ? piece.kind : piece.id;
+}
 
 /** The warband a camp is made for, in its own words. */
 export interface CampOwner {
@@ -31,7 +44,7 @@ export interface CampWork {
   readonly steer: Steer;
   /** The piece's picture so far, or null before the first step. */
   readonly picture: Picture | null;
-  /** Where a building's foot stands in its picture, as shares of its width and height, once it is cut out. */
+  /** Where a cut-out piece's foot stands in its picture, as shares of its width and height, once it is cut out. */
   readonly foot: { readonly x: number; readonly y: number } | null;
   /** The 3D model made of it, as a file on this machine, or null. */
   readonly model: string | null;
@@ -62,7 +75,6 @@ const SEED_RANGE = 2147483647;
 /** A seed of the style's own for each piece and try: the same style, piece and try paint the same picture again. */
 export function pieceSeed(work: CampWork): number {
   let seed = (work.style.seed + work.steer.variation * SEED_PER_VARIATION) % SEED_RANGE;
-  const id = work.piece.kind === "ground" ? "ground" : work.piece.id;
-  for (const letter of id) seed = (seed * 31 + letter.charCodeAt(0)) % SEED_RANGE;
+  for (const letter of pieceName(work.piece)) seed = (seed * 31 + letter.charCodeAt(0)) % SEED_RANGE;
   return seed;
 }

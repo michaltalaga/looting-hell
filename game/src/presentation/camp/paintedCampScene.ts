@@ -1,10 +1,10 @@
 import { el } from "../dom/elements";
 import { figureSvg } from "../games/figure";
-import type { PaintedBuilding } from "./campArt";
+import type { PaintedPiece } from "./campArt";
 import { FIGURE_HEIGHT, PLOT_DEPTH } from "./campPlan";
-import type { CampPlot, ScenePoint } from "./campPlan";
+import type { CampPlot, CampSpot, ScenePoint } from "./campPlan";
 import { isSameTarget } from "./campScene";
-import { plotRing, standInBuilding } from "./standIns";
+import { plotRing, standInBuilding, standInFire } from "./standIns";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding, SceneFighter } from "./campScene";
 
 /**
@@ -24,10 +24,12 @@ const PERCENT = 100;
 const DEPTH_LAYERS = 1000;
 
 /**
- * The camp as one painted picture: the ground painted for the warband, each building painted and cut
- * out standing on its plot once built, and the band as small painted figures round the fire. What isn't
- * painted yet is drawn as a plain stand-in, so the camp works before its art is made. Every building,
- * fighter and the free place is a button.
+ * The camp as one painted picture: the bare ground painted for the warband, and on it the campfire,
+ * each building once built and the camp's clutter, each painted and cut out on its own and stood where
+ * the camp's plan puts it, and the band as small figures round the fire. Clutter is scattered over its
+ * spots in turn, every other round mirrored. What isn't painted yet is drawn as a plain stand-in (no
+ * clutter at all), so the camp works before its art is made. Every building, fighter and the free place
+ * is a button.
  */
 export const paintedCampScene: CampSceneMaker = (setting, pick) => new PaintedCampScene(setting, pick);
 
@@ -46,7 +48,7 @@ class PaintedCampScene implements CampScene {
       "div",
       { className: `camp-scene painted${art.ground ? "" : " unpainted"}`, attrs: { "data-testid": "camp-scene", "data-scene": "painted", style: `--scene-aspect: ${plan.aspect}` } },
       art.ground ? el("img", { className: "camp-ground", attrs: { src: art.ground.url, alt: "", draggable: "false" } }) : el("div", { className: "camp-ground plain", attrs: { style: `--horizon: ${plan.horizon * PERCENT}%` } }),
-      el("div", { className: "camp-fire", attrs: { "aria-hidden": "true", style: `${placeStyle(plan.fire)} z-index: ${depthOf(plan.fire.y)}` } }, el("span", { className: "flame" }), el("span", { className: "flame flame-inner" })),
+      el("div", { className: "camp-scenery", attrs: { "aria-hidden": "true" } }, this.fire(), ...this.clutter()),
       this.layer,
     );
   }
@@ -90,9 +92,28 @@ class PaintedCampScene implements CampScene {
         },
         onClick: () => this.pick(target),
       },
-      built ? (painted ? el("img", { className: "building-picture", attrs: { src: painted.url, alt: "", draggable: "false" } }) : standInBuilding(building.level)) : plotRing(),
+      built ? (painted ? pictureOf(painted, "building-picture") : standInBuilding(building.level)) : plotRing(),
       el("span", { className: "plate" }, building.name),
     );
+  }
+
+  /** The campfire, painted, or a plain stand-in. */
+  private fire(): HTMLElement {
+    const { fire } = this.setting.plan;
+    const painted = this.setting.art.fire;
+    return el("div", { className: "camp-fire", attrs: { "data-scenery": "fire", style: spotStyle(fire, painted, false) } }, painted ? pictureOf(painted) : standInFire());
+  }
+
+  /** The camp's clutter, scattered over its spots in turn, every other round mirrored so a thing seen twice differs. */
+  private clutter(): readonly HTMLElement[] {
+    const { clutter } = this.setting.art;
+    if (clutter.length === 0) return [];
+    return this.setting.plan.clutterSpots.flatMap((spot, index) => {
+      const painted = clutter[index % clutter.length];
+      if (!painted) return [];
+      const mirrored = Math.floor(index / clutter.length) % 2 === 1;
+      return [el("div", { className: `camp-clutter${mirrored ? " mirrored" : ""}`, attrs: { "data-scenery": "clutter", style: spotStyle(spot, painted, mirrored) } }, pictureOf(painted))];
+    });
   }
 
   private fighter(fighter: SceneFighter, place: ScenePoint | undefined, selected: CampTarget | null): HTMLElement | null {
@@ -135,9 +156,19 @@ function placeStyle(point: ScenePoint): string {
   return `left: ${point.x * PERCENT}%; top: ${point.y * PERCENT}%;`;
 }
 
-/** Where the picture's foot is, so the building stands on its plot there. */
-function footStyle(painted: PaintedBuilding): string {
-  return `--foot-x: ${painted.footX * PERCENT}%; --foot-y: ${painted.footY * PERCENT}%; aspect-ratio: ${painted.width} / ${painted.height};`;
+/** Where the picture's foot is, so the piece stands on its spot there; a mirrored picture's foot is mirrored too. */
+function footStyle(painted: PaintedPiece, mirrored = false): string {
+  const footX = mirrored ? 1 - painted.footX : painted.footX;
+  return `--foot-x: ${footX * PERCENT}%; --foot-y: ${painted.footY * PERCENT}%; aspect-ratio: ${painted.width} / ${painted.height};`;
+}
+
+/** A piece of scenery standing with its foot on its spot, as wide as the spot, drawn over what lies behind it. */
+function spotStyle(spot: CampSpot, painted: PaintedPiece | null, mirrored: boolean): string {
+  return `${placeStyle(spot)} width: ${spot.width * PERCENT}%; z-index: ${depthOf(spot.y)}; ${painted ? footStyle(painted, mirrored) : ""}`;
+}
+
+function pictureOf(painted: PaintedPiece, className = "piece-picture"): HTMLElement {
+  return el("img", { className, attrs: { src: painted.url, alt: "", draggable: "false" } });
 }
 
 /** Things lower on the picture are nearer, so drawn over those above them. */

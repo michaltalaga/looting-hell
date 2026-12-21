@@ -1,9 +1,11 @@
 import { NO_CAMP_ART } from "./campArt";
-import type { CampArt, CampArts, PaintedBuilding } from "./campArt";
-import { GROUND_PIECE } from "./campPlan";
+import type { CampArt, CampArts, PaintedPiece } from "./campArt";
+import { FIRE_PIECE, GROUND_PIECE } from "./campPlan";
 
 /** A made piece's files: its picture, what the game is told about it, and a building's 3D model. */
 const PIECE_FILES = { note: "piece.json", picture: "picture.webp", model: "building.glb" } as const;
+/** What a piece's note says it is, when it is clutter lying about the camp rather than a building. */
+const CLUTTER_KIND = "clutter";
 
 /** The camp art bundled with the game, as found by file: notes, pictures and models, by their paths, which end in `<warband>/<piece>/<file>`. */
 export interface CampArtFiles {
@@ -14,9 +16,10 @@ export interface CampArtFiles {
 
 /**
  * Camp art bundled with the game, as the content editor made it: each warband's painted ground
- * (`<warband>/camp-ground/picture.webp`), each building painted
- * (`<warband>/<building>/piece.json` and `picture.webp`) and as a 3D model (`<warband>/<building>/building.glb`).
- * A note the game can't read leaves its piece out, so the camp draws a stand-in.
+ * (`<warband>/camp-ground/picture.webp`), its campfire, buildings and clutter painted
+ * (`<warband>/<piece>/piece.json` and `picture.webp`, clutter's note saying it is clutter), and
+ * its buildings as 3D models (`<warband>/<building>/building.glb`). A note the game can't read
+ * leaves its piece out, so the camp draws a stand-in.
  */
 export class BundledCampArt implements CampArts {
   private readonly arts = new Map<string, CampArt>();
@@ -39,15 +42,22 @@ type Pieces<T> = ReadonlyMap<string, ReadonlyMap<string, T>>;
 function artOf(notes: Pieces<unknown>, pictures: Pieces<string>, models: Pieces<string>): CampArt {
   const groundUrl = pictures.get(GROUND_PIECE)?.get(PIECE_FILES.picture);
   const ground = groundUrl ? { url: groundUrl } : null;
-  const buildings = new Map([...notes].flatMap(([piece, byFile]) => {
-    const building = piece === GROUND_PIECE ? null : buildingOf(byFile.get(PIECE_FILES.note), pictures.get(piece)?.get(PIECE_FILES.picture));
-    return building ? [[piece, building] as const] : [];
-  }));
+  const painted = [...notes]
+    .filter(([piece]) => piece !== GROUND_PIECE)
+    .sort(([one], [other]) => one.localeCompare(other))
+    .flatMap(([piece, byFile]) => {
+      const note = byFile.get(PIECE_FILES.note);
+      const picture = paintedOf(note, pictures.get(piece)?.get(PIECE_FILES.picture));
+      return picture ? [{ piece, clutter: isObject(note) && note["kind"] === CLUTTER_KIND, picture }] : [];
+    });
+  const fire = painted.find(({ piece }) => piece === FIRE_PIECE)?.picture ?? null;
+  const buildings = new Map(painted.filter(({ piece, clutter }) => piece !== FIRE_PIECE && !clutter).map(({ piece, picture }) => [piece, picture] as const));
+  const clutter = painted.filter((entry) => entry.clutter).map(({ picture }) => picture);
   const modelUrls = new Map([...models].flatMap(([piece, byFile]) => {
     const url = byFile.get(PIECE_FILES.model);
     return url ? [[piece, url] as const] : [];
   }));
-  return { ground, buildings, models: modelUrls };
+  return { ground, fire, buildings, clutter, models: modelUrls };
 }
 
 /** Files by warband, then piece, then file name, from paths ending in `<warband>/<piece>/<file>`. */
@@ -64,7 +74,7 @@ function byPiece<T>(files: Readonly<Record<string, T>>): Map<string, Map<string,
   return out;
 }
 
-function buildingOf(note: unknown, url: string | undefined): PaintedBuilding | null {
+function paintedOf(note: unknown, url: string | undefined): PaintedPiece | null {
   if (!url || !isObject(note)) return null;
   const { width, height, footX, footY } = note;
   if (!isCount(width) || !isCount(height) || !isShare(footX) || !isShare(footY)) return null;

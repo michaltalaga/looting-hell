@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { AiJobs } from "../../../ai/aiJobs.ts";
 import type { Blender } from "../../../blender/blender.ts";
 import type { PictureFiles } from "../../uiKit/pictureFiles.ts";
-import { pictureOf } from "../campStep.ts";
+import { pictureOf, pieceName } from "../campStep.ts";
 import type { CampStep } from "../campStep.ts";
 
 /** The image-to-3D model (TRELLIS.2, MIT; its image encoder's licence allows commercial use). */
@@ -24,8 +24,7 @@ export function meshStep(ai: AiJobs, files: PictureFiles, jobKey: (input: unknow
       const picture = pictureOf(work);
       const pictureFile = join(folder, "building.png");
       await files.write(pictureFile, picture);
-      const tag = work.piece.kind === "ground" ? "ground" : work.piece.id;
-      const [result] = await ai.run({ kind: "mesh.generate", model: MESH_MODEL, todos: [{ input: MESH_INPUT, files: [pictureFile] }], tags: ["camp", "models", tag], key: jobKey({ mesh: MESH_INPUT, picture: createHash("sha256").update(picture.pixels).digest("hex") }) }, folder, say);
+      const [result] = await ai.run({ kind: "mesh.generate", model: MESH_MODEL, todos: [{ input: MESH_INPUT, files: [pictureFile] }], tags: ["camp", "models", pieceName(work.piece)], key: jobKey({ mesh: MESH_INPUT, picture: createHash("sha256").update(picture.pixels).digest("hex") }) }, folder, say);
       if (!result || "failed" in result) throw new Error(`The 3D model wasn't made: ${result && "failed" in result ? result.failed : "no result"}`);
       const glb = result.files.find((file) => file.endsWith(".glb"));
       if (!glb) throw new Error("The AI job made no GLB");

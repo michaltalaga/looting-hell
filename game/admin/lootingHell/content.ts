@@ -120,13 +120,14 @@ function warbands(numbers: GameNumbers, fighters: FighterDesign): Collection {
         { ...NAME, advanced: true },
         { kind: "text", key: "tagline", label: "Tagline", long: true, advanced: true },
         { kind: "text", key: "campLook", label: "Camp", long: true, advanced: true, hint: "What the warband's camp looks like: its camp is painted from these words, in the style of its concept art." },
+        { kind: "texts", key: "campClutter", label: "Clutter", advanced: true, hint: "Things lying about the camp, such as a cart or barrels: each is painted on its own, and the game scatters them round the camp." },
         { kind: "number", key: "baseCapacity", label: "Places", min: 1, max: MAX_PLACES, advanced: true },
         { ...ABILITIES, label: "Warband abilities", advanced: true },
         { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterTypeSchema(numbers, fighters), folded: true },
         { kind: "list", key: "startingRoster", label: "Starting fighters", itemLabel: "starting fighter", item: STARTING_FIGHTER, folded: true },
         { kind: "texts", key: "namePool", label: "Names for new hires", folded: true },
       ],
-      blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, tagline: "", campLook: "", ...BLANK_ART, baseCapacity: 1, abilities: [], recruits: [], startingRoster: [], namePool: [] }),
+      blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, tagline: "", campLook: "", campClutter: [], ...BLANK_ART, baseCapacity: 1, abilities: [], recruits: [], startingRoster: [], namePool: [] }),
     },
   };
 }

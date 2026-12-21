@@ -27,6 +27,19 @@ export function plotRing(): SVGSVGElement {
   return svgOf("0 0 100 40", `<ellipse class="plot-ring" cx="50" cy="20" rx="48" ry="18" />`);
 }
 
+/** A plain ring of stones with a still flame, for a campfire not painted yet. */
+export function standInFire(): SVGSVGElement {
+  const angles = Array.from({ length: STONES }, (_, index) => (index / STONES) * 2 * Math.PI);
+  const stones = (front: boolean) =>
+    angles
+      .filter((angle) => Math.sin(angle) > 0 === front)
+      .map((angle) => `<ellipse class="stone" cx="${(50 + 40 * Math.cos(angle)).toFixed(1)}" cy="${(70 + 14 * Math.sin(angle)).toFixed(1)}" rx="9" ry="6" />`)
+      .join("");
+  return svgOf("0 0 100 90", `${stones(false)}<path class="flame" d="M50 72 C30 68 30 46 42 34 C42 46 48 46 48 40 C48 26 56 18 58 8 C64 24 74 36 70 56 C68 66 60 72 50 72 Z" />${stones(true)}`);
+}
+
+/** How many stones ring a stand-in fire. */
+const STONES = 10;
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 function svgOf(viewBox: string, inner: string): SVGSVGElement {

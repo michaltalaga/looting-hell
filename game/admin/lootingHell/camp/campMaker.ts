@@ -1,7 +1,6 @@
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { CampLayout } from "../../../src/presentation/camp/campPlan.ts";
 import type { AiJobs } from "../../ai/aiJobs.ts";
 import type { Blender } from "../../blender/blender.ts";
 import { steerOf } from "../../editor/grids.ts";
@@ -33,7 +32,7 @@ export interface CampRecipe {
   write(work: CampWork, folder: string): Promise<void>;
 }
 
-/** Painted camps' steps: the guide, AI's painting over it, and a building cut out of its ground. */
+/** Painted camps' steps: the guide, AI's painting over it, and a standing piece (the fire, a building, clutter) cut out of its plain background. */
 export function paintedRecipe(design: CampDesign, ai: AiJobs, files: PictureFiles): CampRecipe {
   const paint = paintStep(ai, files, (input) => keyOf("camp", input));
   return {
@@ -43,10 +42,16 @@ export function paintedRecipe(design: CampDesign, ai: AiJobs, files: PictureFile
       const picture = work.picture;
       if (!picture) throw new Error("The steps made no picture");
       await files.write(join(folder, PIECE_FILES.picture), picture);
-      const note = work.piece.kind === "ground" ? { layout: work.piece.layout } : { width: picture.width, height: picture.height, footX: work.foot?.x ?? 0.5, footY: work.foot?.y ?? 1 };
-      await writeFile(join(folder, PIECE_FILES.note), `${JSON.stringify(note, null, 2)}\n`);
+      await writeFile(join(folder, PIECE_FILES.note), `${JSON.stringify(noteOf(work.piece, picture, work.foot), null, 2)}\n`);
     },
   };
+}
+
+/** What the game is told about a painted piece: the ground's layout, or a standing piece's size and foot, clutter saying it is clutter. */
+function noteOf(piece: CampPiece, picture: { readonly width: number; readonly height: number }, foot: CampWork["foot"]): JsonObject {
+  if (piece.kind === "ground") return { layout: { aspect: piece.layout.aspect, horizon: piece.layout.horizon } };
+  const standing = { width: picture.width, height: picture.height, footX: foot?.x ?? 0.5, footY: foot?.y ?? 1 };
+  return piece.kind === "clutter" ? { kind: "clutter", ...standing } : standing;
 }
 
 /** 3D camps' steps: each building painted and cut out as for a painted camp, made a 3D model by AI, and cleaned for the game in Blender. */
@@ -54,7 +59,7 @@ export function modelledRecipe(design: CampDesign, ai: AiJobs, files: PictureFil
   const jobKey = (input: unknown) => keyOf("camp", input);
   return {
     recipe: design.recipe,
-    steps: (piece) => (piece.kind === "ground" ? [] : [GUIDE_STEP, paintStep(ai, files, jobKey), CUT_OUT_STEP, meshStep(ai, files, jobKey), cleanStep(blender, scripts)]),
+    steps: (piece) => (piece.kind !== "building" ? [] : [GUIDE_STEP, paintStep(ai, files, jobKey), CUT_OUT_STEP, meshStep(ai, files, jobKey), cleanStep(blender, scripts)]),
     async write(work, folder) {
       if (!work.picture || !work.model) throw new Error("The steps made no 3D model");
       await files.write(join(folder, PIECE_FILES.picture), work.picture);
@@ -70,7 +75,7 @@ export interface CampFolders {
 }
 
 /**
- * Makes a camp grid's cells: each warband's ground or building, by the steps of the recipe its cell
+ * Makes a camp grid's cells: each warband's ground, fire, buildings and clutter, by the steps of the recipe its cell
  * names, leaving a picture of each step.
  */
 export function campMaker(design: CampDesign, folders: CampFolders, recipe: CampRecipe, files: PictureFiles): CellMaker {
@@ -116,13 +121,14 @@ function startingWork(from: JsonObject, conceptArtFile: (path: string) => string
 }
 
 function pieceFrom(value: Json | undefined): CampPiece {
-  if (!isJsonObject(value)) throw new Error("A camp's piece is its ground or one of its buildings");
+  if (!isJsonObject(value)) throw new Error("A camp's piece is its ground, its fire, one of its buildings or a thing of its clutter");
   if (value["kind"] === "ground") {
     const layout = value["layout"];
-    if (!isJsonObject(layout) || typeof layout["horizon"] !== "number" || !isJsonObject(layout["fire"])) throw new Error("The camp's ground needs its layout");
-    return { kind: "ground", layout: layout as unknown as CampLayout };
+    if (!isJsonObject(layout) || typeof layout["aspect"] !== "number" || typeof layout["horizon"] !== "number") throw new Error("The camp's ground needs its layout");
+    return { kind: "ground", layout: { aspect: layout["aspect"], horizon: layout["horizon"] } };
   }
-  const [id, name, kindName] = [textOf(value["id"]), textOf(value["name"]), textOf(value["kindName"])];
-  if (!id || !name) throw new Error("A building needs its id and name");
-  return { kind: "building", id, name, kindName };
+  if (value["kind"] === "fire") return { kind: "fire" };
+  const [id, name] = [textOf(value["id"]), textOf(value["name"])];
+  if (!id || !name) throw new Error("A building or a thing of clutter needs its id and name");
+  return value["kind"] === "clutter" ? { kind: "clutter", id, name } : { kind: "building", id, name, kindName: textOf(value["kindName"]) };
 }

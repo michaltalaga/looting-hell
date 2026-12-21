@@ -48,40 +48,49 @@
   inset: 0;
 }
 
-.camp-fire {
-  position: absolute;
-  width: 5%;
-  aspect-ratio: 1;
-  transform: translate(-50%, -78%);
-  pointer-events: none;
-}
-.camp-fire .flame {
+/* The campfire and the camp's clutter: painted pieces standing at their foot, never picked. */
+.camp-scenery {
   position: absolute;
   inset: 0;
-  border-radius: 50% 50% 45% 45%;
-  background: radial-gradient(ellipse at 50% 70%, #fff2b0 0%, #ffb340 30%, #e8501a 60%, transparent 72%);
-  animation: camp-flicker 0.9s ease-in-out infinite alternate;
+  pointer-events: none;
 }
-.camp-fire .flame-inner {
-  inset: 25% 20% 0;
-  animation-duration: 0.6s;
-  mix-blend-mode: screen;
+.camp-fire,
+.camp-clutter {
+  --foot-x: 50%;
+  --foot-y: 100%;
+  position: absolute;
+  transform: translate(calc(-1 * var(--foot-x)), calc(-1 * var(--foot-y)));
 }
-.camp-fire::before {
+.camp-fire > *,
+.camp-clutter > * {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.camp-clutter.mirrored > * {
+  transform: scaleX(-1);
+}
+/* Clutter sits on the ground by a soft shadow, as buildings do. */
+.camp-clutter::before {
   content: "";
   position: absolute;
-  inset: -160% -220%;
-  background: radial-gradient(circle, rgb(255 150 60 / 0.28) 0%, transparent 60%);
+  left: var(--foot-x);
+  top: var(--foot-y);
+  z-index: -1;
+  width: 90%;
+  aspect-ratio: 4;
+  transform: translate(-50%, -55%);
+  background: radial-gradient(closest-side, rgb(25 12 4 / 0.55), rgb(25 12 4 / 0.25) 55%, transparent);
 }
-@keyframes camp-flicker {
-  from {
-    transform: scale(0.92, 0.88);
-    opacity: 0.85;
-  }
-  to {
-    transform: scale(1.04, 1.1);
-    opacity: 1;
-  }
+.stand-in .stone {
+  fill: #6d5f52;
+  stroke: #2a1f16;
+  stroke-width: 1.5;
+}
+.stand-in .flame {
+  fill: #e8701a;
+  stroke: #ffc35a;
+  stroke-width: 2;
 }
 
 /* Every thing in the scene is a button standing at its foot. */

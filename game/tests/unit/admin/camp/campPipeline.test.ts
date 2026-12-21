@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AiJobs, AiRequest, AiResult } from "../../../../admin/ai/aiJobs.ts";
 import type { JsonObject } from "../../../../admin/editor/json.ts";
-import { GROUND_COLUMN, MODELLED_CAMP, PAINTED_CAMP, campGrid } from "../../../../admin/lootingHell/camp/campDesign.ts";
+import { CLUTTER_KEY, FIRE_COLUMN, GROUND_COLUMN, MODELLED_CAMP, PAINTED_CAMP, campGrid } from "../../../../admin/lootingHell/camp/campDesign.ts";
 import type { CampBuildings } from "../../../../admin/lootingHell/camp/campDesign.ts";
 import { themeCampBuildings } from "../../../../admin/lootingHell/camp/campBuildings.ts";
 import { CAMPS_FOLDER, PIECE_FILES, campMaker, modelledRecipe, paintedRecipe } from "../../../../admin/lootingHell/camp/campMaker.ts";
@@ -17,18 +17,20 @@ import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellThem
 const BUILDINGS = themeCampBuildings(LOOTING_HELL);
 const IDS = BUILDINGS("any").map((building) => building.id);
 const content = (warbands: readonly JsonObject[]) => new Map<string, readonly JsonObject[]>([["warbands", warbands]]);
-const MOB = { id: "mob", name: "Mad Meg's mob", tagline: "Loot Hell.", campLook: "carts", conceptArt: "warbands/mob/lineup.jpg", styleWords: ["gouache"], seed: 3 };
-const PLAIN = { id: "plain", conceptArt: null };
+const MOB = { id: "mob", name: "Mad Meg's mob", tagline: "Loot Hell.", campLook: "carts", [CLUTTER_KEY]: ["Stolen cart", "Barrels", "stolen cart ", ""], conceptArt: "warbands/mob/lineup.jpg", styleWords: ["gouache"], seed: 3 };
+const PLAIN = { id: "plain", conceptArt: null, [CLUTTER_KEY]: ["Pike rack"] };
+const CLUTTER = ["clutter-stolen-cart", "clutter-barrels"];
 
 describe("the camp grids", () => {
   const painted = campGrid(PAINTED_CAMP, BUILDINGS, HORSESHOE_PLANNER);
   const modelled = campGrid(MODELLED_CAMP, BUILDINGS, HORSESHOE_PLANNER);
 
-  it("show a row per warband, on its page, and a column for the ground and each of its camp's buildings", () => {
+  it("show a row per warband, on its page, and a column for the ground, the fire, each thing of clutter and each building", () => {
     const snapshot = content([MOB, PLAIN]);
     expect(painted.rowsOnRecords?.collection).toBe("warbands");
     expect(painted.rows(snapshot)).toEqual([{ id: "mob", label: "Mad Meg's mob" }, { id: "plain", label: "plain" }]);
-    expect(painted.columns(snapshot).map((column) => column.id)).toEqual([GROUND_COLUMN, ...IDS]);
+    expect(painted.columns(snapshot).map((column) => column.id)).toEqual([GROUND_COLUMN, FIRE_COLUMN, ...CLUTTER, "clutter-pike-rack", ...IDS]);
+    expect(painted.columns(snapshot).find((column) => column.id === "clutter-stolen-cart")?.label).toBe("Stolen cart");
     expect(modelled.columns(snapshot).map((column) => column.id)).toEqual(IDS);
     expect(modelled.cellModels).toBe(true);
   });
@@ -52,6 +54,8 @@ describe("the camp grids", () => {
         piece: { kind: "ground", layout: JSON.parse(JSON.stringify(layoutOf(HORSESHOE_PLANNER.plan(IDS)))) },
       },
     });
+    expect(painted.cellFrom(snapshot, "mob", FIRE_COLUMN)).toMatchObject({ from: { piece: { kind: "fire" } } });
+    expect(painted.cellFrom(snapshot, "mob", "clutter-barrels")).toMatchObject({ from: { piece: { kind: "clutter", id: "clutter-barrels", name: "Barrels" } } });
     const [first] = BUILDINGS("mob");
     expect(modelled.cellFrom(snapshot, "mob", first?.id ?? "")).toMatchObject({ from: { recipe: MODELLED_CAMP.recipe, piece: { kind: "building", ...first } } });
   });
@@ -61,6 +65,10 @@ describe("the camp grids", () => {
     expect(painted.cellFrom(snapshot, "plain", GROUND_COLUMN)).toHaveProperty("cannot");
     expect(painted.cellFrom(snapshot, "nobody", GROUND_COLUMN)).toHaveProperty("cannot");
     expect(modelled.cellFrom(snapshot, "mob", GROUND_COLUMN)).toBeNull();
+    expect(modelled.cellFrom(snapshot, "mob", FIRE_COLUMN)).toBeNull();
+    expect(modelled.cellFrom(snapshot, "mob", "clutter-barrels")).toBeNull();
+    // Each warband's camp has only its own clutter.
+    expect(painted.cellFrom(snapshot, "mob", "clutter-pike-rack")).toBeNull();
     expect(painted.cellFrom(snapshot, "mob", "no-such-building")).toBeNull();
     expect(painted.cellFrom(content([{ id: "mob", conceptArt: "warbands/mob/lineup.jpg" }]), "mob", GROUND_COLUMN)).toMatchObject({ from: { owner: { name: "mob", tagline: "", look: "" }, style: { styleWords: [], seed: 0 } } });
   });
@@ -123,6 +131,21 @@ describe("the camp maker", () => {
     expect(first?.prompt).not.toContain("no grass under it");
     expect(steered?.prompt).toContain("no grass under it");
     expect(steered?.seed).not.toBe(first?.seed);
+  });
+
+  it("paints the fire and a thing of clutter alone and cuts them out, noting which is clutter", async () => {
+    const maker = campMaker(PAINTED_CAMP, folders(), paintedRecipe(PAINTED_CAMP, new PaintingAi(), SHARP_PICTURE_FILES), SHARP_PICTURE_FILES);
+    const noted = async (piece: JsonObject) => {
+      const lines: string[] = [];
+      await maker.make({ row: "mob", column: "x", from: fromOf(PAINTED_CAMP.recipe, piece) }, places(), (line) => lines.push(line));
+      expect(lines.at(-1)).toBe("Step 3 of 3: cut-out");
+      return JSON.parse(await readFile(join(root, "piece", PIECE_FILES.note), "utf8")) as Record<string, unknown>;
+    };
+    const fire = await noted({ kind: "fire" });
+    expect(fire["kind"]).toBeUndefined();
+    expect(fire["footY"]).toBeGreaterThan(0.8);
+    expect(await noted({ kind: "clutter", id: "clutter-barrels", name: "Barrels" })).toMatchObject({ kind: "clutter", footY: expect.any(Number) });
+    await expect(noted({ kind: "clutter", id: "", name: "Barrels" })).rejects.toThrow();
   });
 
   it("paints the ground over its layout and notes the layout it was painted over", async () => {
