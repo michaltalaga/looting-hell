@@ -1,6 +1,11 @@
-"""Cleans a figure Pixal3D made: turns it to face the game's front, welds it, rebuilds it as one closed surface, cuts it
-to a triangle budget (the head least), drops cloth that no ray from outside can reach, gives it fresh texture space and
-bakes the model's own colours onto it, so the cut leaves no torn seams.
+"""Cleans a figure Pixal3D made: turns it to face the game's front, welds it, rebuilds it as one closed surface, smooths
+the dents and fins it carves into the head, cuts it to a triangle budget (the head least), drops cloth that no ray from outside
+can reach, gives it fresh texture space and bakes the model's own colours onto it, so the cut leaves no torn seams.
+
+Pixal3D reads a drawing's dark ink as depth: a hair strand or a shaded cheek in the views becomes a groove across the
+face, the eyes become holes and a drawn eyebrow a fin, which light turns into dark bands (Mad Meg's rioter, 2026-12-21).
+The face is painted on anyway, so the head is smoothed over about a centimetre, which flattens fins, and its dents are
+filled up to the surface smoothed over a few centimetres, leaving what stands out broadly (the nose, the brows) as it is.
 
 Usage: blender --background --python clean_figure.py -- <pixal3d.glb> <out.glb>
 """
@@ -12,6 +17,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 import bpy  # noqa: E402
 import bmesh  # noqa: E402
+import numpy as np  # noqa: E402
+from scipy import sparse  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
 
@@ -33,6 +40,11 @@ FACING = 0.05
 GOLDEN_ANGLE = 2.399963
 HEAD_SHARE = 0.14  # the top of the figure that keeps more triangles and more texture
 HEAD_CUT_READINESS = 0.25  # 1 is cut as readily as the rest, 0 never
+FIN_WIDTH_SHARE = 0.006  # the head is smoothed over about this share of the height (1 cm on a man), which flattens fins
+DENT_WIDTH_SHARE = 0.025  # dents up to about this wide, as a share of the height, are filled (4 cm on a man)
+DENT_FADE_SHARE = 0.03  # below the head, the smoothing fades out over this share of the height
+SMOOTH_MAX_ROUNDS = 1200
+SMOOTH_STEP = 0.5  # each round moves a point this far toward its neighbours' middle
 HEAD_UV_SCALE = 2.0  # the head's texture islands are this many times larger, in each direction, than the rest's
 UV_ANGLE = 1.15
 UV_MARGIN = 0.004
@@ -121,6 +133,61 @@ def remesh_solid(figure: bpy.types.Object) -> None:
     remesh.voxel_size = voxel
     remesh.adaptivity = 0
     blib.apply_modifier(figure, "solid")
+
+
+class HeadSurface:
+    """The head's points, how much each belongs to it (fading out below it), and who each one's neighbours are."""
+
+    def __init__(self, figure: bpy.types.Object) -> None:
+        mesh = figure.data
+        count = len(mesh.vertices)
+        places = np.empty(count * 3, np.float64)
+        mesh.vertices.foreach_get("co", places)
+        self.all_places = places.reshape(count, 3)
+        normals = np.empty(count * 3, np.float64)
+        mesh.vertex_normals.foreach_get("vector", normals)
+        top, self.height = height_of(figure)
+        fade = DENT_FADE_SHARE * self.height
+        weight = np.clip((self.all_places[:, 2] - (top - HEAD_SHARE * self.height - fade)) / fade, 0, 1)
+        self.region = np.nonzero(weight > 0)[0]
+        self.weight = weight[self.region][:, None]
+        self.normals = normals.reshape(count, 3)[self.region]
+        index = np.full(count, -1)
+        index[self.region] = np.arange(len(self.region))
+        ends = np.empty(len(mesh.edges) * 2, np.int64)
+        mesh.edges.foreach_get("vertices", ends)
+        ends = index[ends.reshape(-1, 2)]
+        ends = ends[(ends >= 0).all(1)]
+        size = len(self.region)
+        links = sparse.coo_matrix((np.ones(2 * len(ends)), (np.concatenate([ends[:, 0], ends[:, 1]]), np.concatenate([ends[:, 1], ends[:, 0]]))), shape=(size, size)).tocsr()
+        self.average = sparse.diags(1 / np.maximum(np.asarray(links.sum(1)).ravel(), 1)) @ links
+        self.places = self.all_places[self.region].copy()
+        self.edge = np.linalg.norm(self.places[ends[:, 0]] - self.places[ends[:, 1]], axis=1).mean()
+
+    def smoothed(self, width_share: float) -> np.ndarray:
+        """The head smoothed over about this share of the figure's height: each round spreads a point over its neighbours,
+        reaching about edge * sqrt(rounds * step)."""
+        rounds = min(SMOOTH_MAX_ROUNDS, int((width_share * self.height / self.edge) ** 2 / SMOOTH_STEP))
+        smooth = self.places.copy()
+        for _ in range(rounds):
+            smooth += SMOOTH_STEP * (self.average @ smooth - smooth)
+        return smooth
+
+    def write(self, figure: bpy.types.Object) -> None:
+        self.all_places[self.region] = self.places
+        figure.data.vertices.foreach_set("co", self.all_places.ravel())
+        figure.data.update()
+
+
+def smooth_head(figure: bpy.types.Object) -> None:
+    head = HeadSurface(figure)
+    head.places += (head.smoothed(FIN_WIDTH_SHARE) - head.places) * head.weight
+    # a head is round enough at the dents' width that smoothing hardly shrinks it (0.2 mm on the rioter's), so whatever
+    # lies well under the smoothed surface is a dent
+    depth = np.clip(((head.smoothed(DENT_WIDTH_SHARE) - head.places) * head.normals).sum(1, keepdims=True), 0, None) * head.weight
+    head.places += head.normals * depth
+    head.write(figure)
+    print("head smoothed, dents filled up to", round(float(depth.max() / head.height) * 100, 2), "% of the height deep")
 
 
 def head_kept_finer(figure: bpy.types.Object) -> str:
@@ -224,6 +291,7 @@ def main(source: str, out: str) -> None:
     model = imported_mesh(source)
     figure = welded_copy(model)
     remesh_solid(figure)
+    smooth_head(figure)
     cut_to(figure, TRIANGLES * 2)  # hidden walls are dropped next, so cut to twice the budget first
     blib.set_active(figure)
     bpy.ops.object.shade_smooth()
