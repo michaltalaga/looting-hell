@@ -1,0 +1,24 @@
+{
+  "dog": {
+    "file": "dog/body.glb",
+    "name": "Animated wolf, made the dog family's body",
+    "by": "CoinCoin",
+    "licence": "CC-BY 4.0: the game's credits must name CoinCoin and link the page",
+    "page": "https://opengameart.org/content/animated-wolf",
+    "changed": "Turned to face -Y in metres, one mesh named body, clips renamed to the game's (ATK1 slash, ATK2 cast), its run slowed 1.7 times as the walk (2026-12-21)"
+  },
+  "worm": {
+    "file": "worm/body.glb",
+    "name": "Giant worm body, made by script: a tube on 15 bones with computed crawl, rear-and-bite and fall clips",
+    "by": "Looting Hell",
+    "licence": "Made for the game",
+    "changed": "2026-12-21"
+  },
+  "three-armed": {
+    "file": "three-armed/body.glb",
+    "name": "Three-armed body: the editor's man body with its right arm chain copied 22 cm lower and 10 cm forward on spine_02, its clips copied to the new arm",
+    "by": "Looting Hell, from the man body (MPFB, CC0) and Quaternius's Universal Animation Library clips (CC0)",
+    "licence": "CC0 parts, made for the game",
+    "changed": "2026-12-21"
+  }
+}
