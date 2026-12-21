@@ -75,12 +75,9 @@ test("the muster leads to the hex board: set the band down by hand, take turns w
   // The walk plays out; then the fighter has either steps left, or none and their activation ended by itself.
   const walkedOn = async () => (await page.getByTestId("turn").textContent()) === "Your turn" || ((await acting.getAttribute("class")) ?? "").includes("standing-spent");
   await expect.poll(walkedOn, ENEMY_TURN).toBe(true);
-  // The activation may end by itself between looking and clicking, so click only a button that is there now, and look again.
-  const endActivation = page.getByRole("button", { name: "End activation" });
-  await expect(async () => {
-    if (((await acting.getAttribute("class")) ?? "").includes("standing-acting") && (await endActivation.isEnabled())) await endActivation.click({ timeout: 2000 }).catch(() => {});
-    await expect(acting).toHaveClass(/standing-spent/, { timeout: 1000 });
-  }).toPass(ENEMY_TURN);
+  // An activation ends by itself only as the walk is made, so a fighter still acting once the walk has played out acts until told to stop.
+  if (((await acting.getAttribute("class")) ?? "").includes("standing-acting")) await page.getByRole("button", { name: "End activation" }).click();
+  await expect(acting).toHaveClass(/standing-spent/);
   await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
   await expect(page).toHaveScreenshot("fighting.png", LAYOUT_ONLY);
 

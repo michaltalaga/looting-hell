@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import type { PageOptions } from "./tests/e2e/fixtures.ts";
 import { ADMIN_CONCEPT_ART, ADMIN_CONTENT_ROOT, ADMIN_DRAFTS_ROOT, ADMIN_GRID_STEPS_ROOT, ADMIN_GRID_VERSIONS_ROOT, ADMIN_PORT, ADMIN_SOURCES_ROOT, ADMIN_URL, FAKE_AI, FAKE_BLENDER } from "./tests/e2e/admin/adminContent.ts";
 
 /** Where `wrangler dev` serves the app for the tests. */
@@ -24,6 +25,12 @@ const WRANGLER_VARS = Object.entries(TEST_SETTINGS).map(([name, value]) => `--va
  * heavily that other tests beside them time out (CI has two cores), so they run after the others, one at a time.
  */
 const HEAVY_3D_SPECS = ["**/battle.spec.ts", "**/tactics.spec.ts", "**/physics.spec.ts", "**/camp3d.spec.ts"];
+/**
+ * The most frames a second those specs' pages draw. Drawn on the CPU, a page drawing flat out queued more
+ * drawing than the machine could do, and the next wait on it (a shader made, a texture loaded) froze the page
+ * until the queue was drawn: 17 s to 2.5 minutes at a time in CI, which failed the hex battle's test.
+ */
+const HEAVY_3D_FRAMES_PER_SECOND = 10;
 /** Their screenshots are named for the browser, as the other projects' are, not for the project. */
 const SAME_BROWSER_SNAPSHOTS = "{snapshotDir}/{testFileDir}/{testFileName}-snapshots/{arg}-chromium{-snapshotSuffix}{ext}";
 /** Browser options every project shares. */
@@ -35,7 +42,7 @@ const CHROMIUM = {
   launchOptions: { executablePath: process.env["CHROMIUM_PATH"] || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
 };
 
-export default defineConfig({
+export default defineConfig<PageOptions>({
   fullyParallel: true,
   reporter: "list",
   // Outside CI, a missing screenshot baseline is written (look at it before committing it). CI never
@@ -48,7 +55,7 @@ export default defineConfig({
   },
   projects: [
     { name: "chromium", testDir: "tests/e2e", testIgnore: HEAVY_3D_SPECS, use: CHROMIUM },
-    { name: "chromium-3d", testDir: "tests/e2e", testMatch: HEAVY_3D_SPECS, use: CHROMIUM, dependencies: ["chromium"], workers: 1, snapshotPathTemplate: SAME_BROWSER_SNAPSHOTS },
+    { name: "chromium-3d", testDir: "tests/e2e", testMatch: HEAVY_3D_SPECS, use: { ...CHROMIUM, framesPerSecond: HEAVY_3D_FRAMES_PER_SECOND }, dependencies: ["chromium"], workers: 1, snapshotPathTemplate: SAME_BROWSER_SNAPSHOTS },
     // The performance check (docs/engineering/performance.md): after every other test and one page at a
     // time, so nothing else runs on the machine while it times frames.
     { name: "perf", testDir: "tests/perf", use: CHROMIUM, dependencies: ["chromium", "chromium-3d"], workers: 1, timeout: PERF_TEST_TIMEOUT_MS },
