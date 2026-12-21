@@ -11,7 +11,7 @@ import type { DrawnPrompts } from "./drawnPrompts.ts";
 /** The version of drawing fighters: raise it when the steps change how they come out, so every fighter made before shows out of date. */
 const DRAWN_RECIPE_VERSION = 2;
 /** The version of the clips each family's fighters share: raise it when they change, so they are made again into a file of a new name. */
-const DRAWN_CLIPS_VERSION = 1;
+const DRAWN_CLIPS_VERSION = 2;
 export const DRAWN_RECIPE = `drawn/${DRAWN_RECIPE_VERSION}`;
 
 /** A fighter type's fields this design reads: its body family and what it looks like. */

@@ -1,7 +1,11 @@
 """Gives the game rig clips from animation libraries, retargeted frame by frame.
 
-Both rigs are first put in the same rest pose, the library's: each game bone is turned, after its
-parent, to point where the library's bone of the same name points. In every frame each game bone then
+Both rigs are first put in the same rest pose, the library's: each limb bone of the game rig is turned,
+after its parent, to point where the library's bone of the same name points, as rests differ there (arms
+straight out or hanging). The trunk, the bones on the body's middle (pelvis, spine, neck, head), keeps the
+body's own rest: both rigs stand upright there, and the angle each rig gives these bones is its maker's
+convention (MPFB's pelvis points back, Quaternius's forward, 47 degrees apart), so turning them to match
+tilted the hips and hunched the back. In every frame each game bone then
 turns from that pose as its library bone turns from its rest, in the armature's space; the pelvis also
 moves as the library's does, scaled to the body's height. Bones the library lacks, such as the sockets,
 follow their parents.
@@ -18,6 +22,7 @@ from mathutils import Quaternion, Vector
 
 FPS = 30
 MOVING_BONE = "pelvis"  # the one game bone that moves as well as turns
+MIDDLE_SHARE = 0.01  # a bone this close to the body's middle, as a share of the rig's height, is the trunk's
 
 
 def hierarchy(armature: bpy.types.Object) -> list[bpy.types.Bone]:
@@ -60,12 +65,18 @@ def bone_pairs(game: bpy.types.Object, library: bpy.types.Object, renames: dict[
     return {bone.name: by_name[bone.name.lower()] for bone in game.data.bones if bone.name.lower() in by_name}
 
 
+def on_middle(bone: bpy.types.Bone, height: float) -> bool:
+    """Whether the bone lies on the body's middle (the plane x = 0), as the trunk's bones do."""
+    return max(abs(bone.head_local.x), abs(bone.tail_local.x)) < MIDDLE_SHARE * height
+
+
 def aligned_rests(game: bpy.types.Object, library: bpy.types.Object, pairs: dict[str, str]) -> dict[str, Quaternion]:
     """Each game bone's rotation with the rig posed in the library's rest pose."""
+    height = max(bone.tail_local.z for bone in game.data.bones)
     turns: dict[str, Quaternion] = {}
     for bone in hierarchy(game):
         turn = turns[bone.parent.name] if bone.parent else Quaternion()
-        if bone.name in pairs:
+        if bone.name in pairs and not on_middle(bone, height):
             pointing = turn @ direction(bone)
             turn = pointing.rotation_difference(direction(library.data.bones[pairs[bone.name]])) @ turn
         turns[bone.name] = turn
