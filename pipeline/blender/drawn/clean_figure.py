@@ -289,8 +289,23 @@ def bake_colours(model: bpy.types.Object, figure: bpy.types.Object) -> None:
     bake.margin = BAKE_MARGIN
     blib.set_active(figure)
     model.select_set(True)
+    for source in model.data.materials:
+        as_paint(source)
     bpy.ops.object.bake(type="DIFFUSE", pass_filter={"COLOR"})
     image.pack()
+
+
+def as_paint(material: bpy.types.Material) -> None:
+    """Pixal3D marks steel as metal, and a bake of the colour leaves metal black, as a metal surface has no colour of its
+    own (its colour is what it reflects): so the man-at-arms' armour came out black. The fighter is drawn without
+    reflections, so metal is baked as paint of its own colour."""
+    principled = next((node for node in material.node_tree.nodes if node.type == "BSDF_PRINCIPLED"), None)
+    if principled is None:
+        return
+    metallic = principled.inputs["Metallic"]
+    for link in list(metallic.links):
+        material.node_tree.links.remove(link)
+    metallic.default_value = 0.0
 
 
 def main(source: str, out: str) -> None:
