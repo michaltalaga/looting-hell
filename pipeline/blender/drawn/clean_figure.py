@@ -35,14 +35,14 @@ WALL_LINES = 40
 WALL_HITS = 40
 RAYS = 160
 VISIBLE_SHARE = 0.03  # a face that fewer than this share of rays from outside reach is hidden cloth
+FOLD_HOLE_EDGES = 8  # a hole left by dropped faces with at most this many edges was a fold, not a layer under cloth
 RAY_START = 1e-4
 FACING = 0.05
 GOLDEN_ANGLE = 2.399963
 HEAD_SHARE = 0.14  # the top of the figure that keeps more triangles and more texture
 HEAD_CUT_READINESS = 0.25  # 1 is cut as readily as the rest, 0 never
 FIN_WIDTH_SHARE = 0.006  # the head is smoothed over about this share of the height (1 cm on a man), which flattens fins
-DENT_WIDTH_SHARE = 0.025  # dents up to about this wide, as a share of the height, are filled (4 cm on a man)
-DENT_FADE_SHARE = 0.03  # below the head, the smoothing fades out over this share of the height
+SMOOTH_FADE_SHARE = 0.03  # below the head, the smoothing fades out over this share of the height
 SMOOTH_MAX_ROUNDS = 1200
 SMOOTH_STEP = 0.5  # each round moves a point this far toward its neighbours' middle
 HEAD_UV_SCALE = 2.0  # the head's texture islands are this many times larger, in each direction, than the rest's
@@ -144,14 +144,11 @@ class HeadSurface:
         places = np.empty(count * 3, np.float64)
         mesh.vertices.foreach_get("co", places)
         self.all_places = places.reshape(count, 3)
-        normals = np.empty(count * 3, np.float64)
-        mesh.vertex_normals.foreach_get("vector", normals)
         top, self.height = height_of(figure)
-        fade = DENT_FADE_SHARE * self.height
+        fade = SMOOTH_FADE_SHARE * self.height
         weight = np.clip((self.all_places[:, 2] - (top - HEAD_SHARE * self.height - fade)) / fade, 0, 1)
         self.region = np.nonzero(weight > 0)[0]
         self.weight = weight[self.region][:, None]
-        self.normals = normals.reshape(count, 3)[self.region]
         index = np.full(count, -1)
         index[self.region] = np.arange(len(self.region))
         ends = np.empty(len(mesh.edges) * 2, np.int64)
@@ -180,14 +177,13 @@ class HeadSurface:
 
 
 def smooth_head(figure: bpy.types.Object) -> None:
+    """Flattens the thin fins Pixal3D makes of a drawing's sharp edges (an eyebrow). Its dents were filled too while the
+    drawings had ink, but a crease (under the jaw) is a dent as well, and filling it from both sides pushed each side
+    through the other: dark notches by the mouth (2026-12-21)."""
     head = HeadSurface(figure)
     head.places += (head.smoothed(FIN_WIDTH_SHARE) - head.places) * head.weight
-    # a head is round enough at the dents' width that smoothing hardly shrinks it (0.2 mm on the rioter's), so whatever
-    # lies well under the smoothed surface is a dent
-    depth = np.clip(((head.smoothed(DENT_WIDTH_SHARE) - head.places) * head.normals).sum(1, keepdims=True), 0, None) * head.weight
-    head.places += head.normals * depth
     head.write(figure)
-    print("head smoothed, dents filled up to", round(float(depth.max() / head.height) * 100, 2), "% of the height deep")
+    print("head smoothed")
 
 
 def head_kept_finer(figure: bpy.types.Object) -> str:
@@ -229,9 +225,19 @@ def drop_hidden_faces(figure: bpy.types.Object) -> None:
             hidden.append(face)
     bmesh.ops.delete(bm, geom=hidden, context="FACES")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    close_folds(bm)
     bm.to_mesh(figure.data)
     bm.free()
     print("hidden faces dropped", len(hidden))
+
+
+def close_folds(bm: bmesh.types.BMesh) -> None:
+    """The cut folds thin parts over (a finger across the palm): faces left inside the fold reach no ray, are dropped as
+    hidden and leave a small hole. Cloth under cloth leaves a long open edge where it goes under, so only small holes
+    are closed."""
+    filled = bmesh.ops.holes_fill(bm, edges=[edge for edge in bm.edges if edge.is_boundary], sides=FOLD_HOLE_EDGES)["faces"]
+    bmesh.ops.triangulate(bm, faces=filled)
+    print("holes left by folds closed:", len(filled))
 
 
 def smart_project() -> None:
