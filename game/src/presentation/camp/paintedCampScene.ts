@@ -7,11 +7,13 @@ import { isSameTarget } from "./campScene";
 import { emptyPlot, standInBuilding } from "./standIns";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding, SceneFighter } from "./campScene";
 
-/** A painted building is drawn this much wider than its plot, which is its foot's width; a stand-in fits its plot. */
-const BUILDING_OVER_PLOT = 1.25;
-const STAND_IN_OVER_PLOT = 0.8;
-/** The foot of a building stands this far into its plot from the middle, towards the viewer, as a share of the plot's depth. */
-const FOOT_FORWARD = 0.2;
+/**
+ * A painted building stands inside its plot's oval: as wide as this share of it, its base's middle
+ * over the oval's middle and its bottom this far towards the oval's front edge, as a share of the way
+ * there, so what is heaped in front of it stays on the plot. A stand-in is smaller, nearer the middle.
+ */
+const PAINTED_SEAT = { width: 0.95, forward: 0.6 } as const;
+const STAND_IN_SEAT = { width: 0.8, forward: 0.4 } as const;
 /** A figure's height in the picture's units, as `viewBox` height over width of figureSvg's figures. */
 const FIGURE_ASPECT = 40 / 90;
 const PERCENT = 100;
@@ -67,8 +69,10 @@ class PaintedCampScene implements CampScene {
   private building(plot: CampPlot, building: SceneBuilding, selected: CampTarget | null): HTMLElement {
     const target: CampTarget = { kind: "building", id: building.id };
     const built = building.level > 0;
-    const painted = this.setting.art.buildings.get(building.id);
-    const foot = { x: plot.x, y: plot.y + plot.width * PLOT_DEPTH * this.setting.plan.aspect * FOOT_FORWARD };
+    const painted = built ? this.setting.art.buildings.get(building.id) : undefined;
+    const seat = painted ? PAINTED_SEAT : STAND_IN_SEAT;
+    const halfDepth = (plot.width * PLOT_DEPTH * this.setting.plan.aspect) / 2;
+    const foot = { x: plot.x, y: plot.y + halfDepth * seat.forward };
     return el(
       "button",
       {
@@ -79,7 +83,7 @@ class PaintedCampScene implements CampScene {
           "data-focus": `plot:${building.id}`,
           "aria-label": building.name,
           "aria-pressed": String(isSameTarget(target, selected)),
-          style: `${placeStyle(foot)} width: ${plot.width * (painted && built ? BUILDING_OVER_PLOT : STAND_IN_OVER_PLOT) * PERCENT}%; z-index: ${depthOf(foot.y)}; ${painted && built ? footStyle(painted) : ""}`,
+          style: `${placeStyle(foot)} width: ${plot.width * seat.width * PERCENT}%; z-index: ${depthOf(foot.y)}; ${painted ? footStyle(painted) : ""}`,
         },
         onClick: () => this.pick(target),
       },
