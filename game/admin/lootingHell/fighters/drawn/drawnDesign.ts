@@ -1,4 +1,4 @@
-import { asArray, idOf, isJsonObject, textOf } from "../../../editor/json.ts";
+import { idOf, isJsonObject, textOf } from "../../../editor/json.ts";
 import type { JsonObject } from "../../../editor/json.ts";
 import { seedFor } from "../colours.ts";
 import { recordOf } from "../fighterDesign.ts";
@@ -54,13 +54,12 @@ export function drawnDesign(): FighterDesign {
       const family = familyOf(record);
       const body = bodyOf(family, fighter);
       if (!body) return { cannot: "Give the fighter type a body first, under Advanced in its look: it is drawn over it." };
-      const styleWords = asArray(art["styleWords"]).map((word) => textOf(word)).filter((word) => word !== "");
       const artSeed = typeof art["seed"] === "number" ? art["seed"] : 0;
       const order: DrawnOrder = {
         body,
         looseCloth: family.looseCloth,
         clips: `drawn-${body.root === "models" ? stem(body.path) : family.id}-clips-${DRAWN_CLIPS_VERSION}.glb`,
-        prompts: drawnPrompts(appearance, family.words, styleWords),
+        prompts: drawnPrompts(appearance, family.words),
         seed: seedFor(artSeed, idOf(warband), idOf(fighter)),
       };
       return { from: { ...order, body: { ...order.body }, prompts: { ...order.prompts } } };

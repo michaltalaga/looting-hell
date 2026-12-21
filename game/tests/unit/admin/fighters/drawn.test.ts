@@ -67,31 +67,34 @@ describe("what a drawn fighter is made from", () => {
     expect(order.clips).not.toBe(drawnOrder(fromOf(wanted())).clips);
   });
 
-  it("draws the appearance in the family's pose and the warband's style, keeping out what the family says", () => {
+  it("draws the appearance in the family's pose, keeping out what the family says", () => {
     const { prompts } = drawnOrder(fromOf(wanted()));
     expect(prompts.concept).toContain("a stout matriarch in a red dress,");
     expect(prompts.concept).toContain(HUMAN.words.pose);
-    expect(prompts.concept).toContain("ligne claire comic, flat bright colours");
     expect(prompts.views).toContain(HUMAN.words.back);
     expect(prompts.views).toContain(HUMAN.words.limbs);
     expect(prompts.repaint).toContain("a stout matriarch in a red dress");
     for (const avoid of [prompts.conceptAvoid, prompts.viewsAvoid, prompts.repaintAvoid]) expect(avoid).toContain(HUMAN.words.avoid);
-    const plain = drawnOrder(fromOf(wanted(undefined, { styleWords: [] }))).prompts.concept;
-    expect(plain).not.toContain("ligne claire");
-    expect(plain).toMatch(/Drawn as \S/);
+  });
+
+  it("draws every fighter in one style without ink, whatever the warband's art is drawn in, since the drawings end up on the model", () => {
+    const { prompts } = drawnOrder(fromOf(wanted()));
+    for (const prompt of [prompts.concept, prompts.views, prompts.repaint]) expect(prompt).not.toContain("ligne claire");
+    for (const avoid of [prompts.conceptAvoid, prompts.viewsAvoid, prompts.repaintAvoid]) expect(avoid).toContain("ink outlines");
+    expect(drawnOrder(fromOf(wanted(undefined, { styleWords: [] }))).prompts).toEqual(prompts);
   });
 
   it("draws the family's face in every picture, whatever the appearance says, and none where the family gives none", () => {
-    const prompts = drawnPrompts("a rioter with a shouting face", HUMAN.words, []);
+    const prompts = drawnPrompts("a rioter with a shouting face", HUMAN.words);
     for (const prompt of [prompts.concept, prompts.views, prompts.repaint]) expect(prompt).toContain(HUMAN.words.face);
-    const dog = drawnPrompts("a snarling hound", DOG.words, []);
+    const dog = drawnPrompts("a snarling hound", DOG.words);
     expect(dog.concept).not.toMatch(/\.\s*\./);
   });
 
-  it("changes, showing the fighter out of date, when its appearance, family or warband's style changes", () => {
+  it("changes, showing the fighter out of date, when its appearance, family or seed changes, but not with the warband's style words", () => {
     const plain = fromOf(wanted());
     expect(fromOf(wanted([{ ...MATRIARCH, [APPEARANCE]: "a thin matriarch" }]))).not.toEqual(plain);
-    expect(fromOf(wanted(undefined, { styleWords: ["gouache"] }))).not.toEqual(plain);
+    expect(fromOf(wanted(undefined, { styleWords: ["gouache"] }))).toEqual(plain);
     expect(fromOf(wanted(undefined, { seed: 7 }))).not.toEqual(plain);
     expect(fromOf(wanted())).toEqual(plain);
   });
