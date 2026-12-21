@@ -1,6 +1,6 @@
 {
   "bell-of-alarms": {
-    "recipe": "painted/5",
+    "recipe": "painted/8",
     "style": {
       "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [
@@ -25,7 +25,7 @@
     }
   },
   "bonesetters-tent": {
-    "recipe": "painted/5",
+    "recipe": "painted/8",
     "style": {
       "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [
@@ -49,8 +49,30 @@
       "kindName": "Field hospital"
     }
   },
+  "camp-fire": {
+    "recipe": "painted/8",
+    "style": {
+      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
+      "styleWords": [
+        "Franco-Belgian ligne claire comic",
+        "clean even black outlines",
+        "flat bright colours",
+        "no hatching",
+        "vivid saturated colours"
+      ],
+      "seed": 901
+    },
+    "owner": {
+      "name": "Mad Meg's mob",
+      "tagline": "Fearless peasant women who carry off anything not nailed down.",
+      "look": "a ring of stolen carts, upturned tubs and patched washing lines; every building is cobbled together from looted church pews, barrels, doors, pots and pans"
+    },
+    "piece": {
+      "kind": "fire"
+    }
+  },
   "camp-ground": {
-    "recipe": "painted/5",
+    "recipe": "painted/8",
     "style": {
       "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [
@@ -71,16 +93,12 @@
       "kind": "ground",
       "layout": {
         "aspect": 1.75,
-        "horizon": 0.2,
-        "fire": {
-          "x": 0.5,
-          "y": 0.6
-        }
+        "horizon": 0.2
       }
     }
   },
   "cauldron-forge": {
-    "recipe": "painted/5",
+    "recipe": "painted/8",
     "style": {
       "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [
@@ -104,8 +122,56 @@
       "kindName": "Smithy"
     }
   },
+  "clutter-stack-of-barrels": {
+    "recipe": "painted/8",
+    "style": {
+      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
+      "styleWords": [
+        "Franco-Belgian ligne claire comic",
+        "clean even black outlines",
+        "flat bright colours",
+        "no hatching",
+        "vivid saturated colours"
+      ],
+      "seed": 901
+    },
+    "owner": {
+      "name": "Mad Meg's mob",
+      "tagline": "Fearless peasant women who carry off anything not nailed down.",
+      "look": "a ring of stolen carts, upturned tubs and patched washing lines; every building is cobbled together from looted church pews, barrels, doors, pots and pans"
+    },
+    "piece": {
+      "kind": "clutter",
+      "id": "clutter-stack-of-barrels",
+      "name": "Stack of barrels"
+    }
+  },
+  "clutter-wooden-cart": {
+    "recipe": "painted/8",
+    "style": {
+      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
+      "styleWords": [
+        "Franco-Belgian ligne claire comic",
+        "clean even black outlines",
+        "flat bright colours",
+        "no hatching",
+        "vivid saturated colours"
+      ],
+      "seed": 901
+    },
+    "owner": {
+      "name": "Mad Meg's mob",
+      "tagline": "Fearless peasant women who carry off anything not nailed down.",
+      "look": "a ring of stolen carts, upturned tubs and patched washing lines; every building is cobbled together from looted church pews, barrels, doors, pots and pans"
+    },
+    "piece": {
+      "kind": "clutter",
+      "id": "clutter-wooden-cart",
+      "name": "Wooden cart"
+    }
+  },
   "fences-stall": {
-    "recipe": "painted/5",
+    "recipe": "painted/8",
     "style": {
       "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [
@@ -130,7 +196,7 @@
     }
   },
   "gaping-jaw": {
-    "recipe": "painted/5",
+    "recipe": "painted/8",
     "style": {
       "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [
@@ -155,7 +221,7 @@
     }
   },
   "reliquary": {
-    "recipe": "painted/5",
+    "recipe": "painted/8",
     "style": {
       "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [

@@ -1,10 +1,6 @@
 {
   "layout": {
     "aspect": 1.75,
-    "horizon": 0.2,
-    "fire": {
-      "x": 0.5,
-      "y": 0.6
-    }
+    "horizon": 0.2
   }
 }
