@@ -64,7 +64,8 @@ export class TacticalBattle {
   private struck: StrikeRolled | null = null;
   private computerWait = 0;
   private dirty = true;
-  private wasBusy = false;
+  /** Whether the screen last drawn showed fighters still moving: compared with the battle, not with the last frame, so no change goes undrawn. */
+  private drawnBusy = false;
   private finished = false;
 
   constructor(deps: TacticalBattleDeps) {
@@ -171,12 +172,8 @@ export class TacticalBattle {
   frame(seconds: number): void {
     const session = this.deps.session;
     session.advance(this.onlyUnseenMoving() ? UNSEEN_STEP : seconds);
-    if (session.busy !== this.wasBusy) {
-      this.wasBusy = session.busy;
-      this.dirty = true;
-    }
     this.letComputerAct(seconds);
-    if (this.dirty) this.redraw();
+    if (this.dirty || session.busy !== this.drawnBusy) this.redraw();
   }
 
   /** The computer keeps a pace in time, not in frames: a slow frame lets it make every move that fell due in it. */
@@ -284,6 +281,7 @@ export class TacticalBattle {
 
   private redraw(): void {
     this.dirty = false;
+    this.drawnBusy = this.deps.session.busy;
     const state = this.state;
     const activation = state.activation;
     const acting = activation ? findBattleFighter(state.battle, activation.fighterId) : undefined;

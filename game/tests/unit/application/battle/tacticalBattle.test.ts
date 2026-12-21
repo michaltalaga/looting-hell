@@ -154,6 +154,27 @@ describe("a turn-based battle from the muster", () => {
     expect(battle.state.activation !== null && battle.state.activation.walked > 0 || rivals.some((one) => one.route.length > 0) || battle.state.spent.some((id) => id.startsWith("rival"))).toBe(true);
   });
 
+  it("shows the player's turn once the computer's strike has played out, even when one slow frame plays all of it out", () => {
+    const { battle, view } = open();
+    deployAll(battle);
+    const [first, second] = mine(battle) as [BattleFighter, BattleFighter];
+    const space = battle["deps"].session.context.space as GridSpace;
+    const enemy = battle.state.battle.fighters.find((one) => one.sideId === "north") as BattleFighter;
+    // Put an enemy right next to one of the player's fighters, so the computer acts with it and strikes at once.
+    const next = space.neighbours(first.at).find((cell) => !battle.state.battle.fighters.some((one) => space.sameCell(one.at, cell))) as Point;
+    const session = battle["deps"].session;
+    session["current"] = { ...session.state, battle: { ...session.state.battle, fighters: session.state.battle.fighters.map((one) => (one.id === enemy.id ? { ...one, at: next } : one)) } };
+    battle.handle({ type: "chooseFighter", fighterId: second.id });
+    battle.handle({ type: "endActivation" });
+    battle.frame(SLOW_FRAME);
+    expect(battle.lastStrike?.attackerId).toBe(enemy.id);
+    expect(view.last.turn).toBe("Watch them move");
+    battle.frame(SLOW_FRAME);
+    expect(session.busy).toBe(false);
+    expect(battle.state.sideToAct).toBe("south");
+    expect(view.last.turn).toBe("Your turn");
+  });
+
   it("tells the player why a click can't be done", () => {
     const { battle, view } = open();
     deployAll(battle);
