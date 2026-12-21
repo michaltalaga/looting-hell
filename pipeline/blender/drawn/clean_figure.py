@@ -39,9 +39,9 @@ FACING = 0.05
 GOLDEN_ANGLE = 2.399963
 HEAD_SHARE = 0.14  # the top of the figure that keeps more triangles and more texture
 HEAD_CUT_READINESS = 0.25  # 1 is cut as readily as the rest, 0 never
-HEAD_UV_SCALE = 2.0  # the head's texture islands are this many times larger, in each direction, than the rest's
+HEAD_UV_SCALE = 4.0  # the head's texture islands are this many times larger, in each direction, than the rest's
 UV_ANGLE = 1.15
-UV_MARGIN = 0.004
+UV_MARGIN = 0.002  # the gap between texture islands, as a share of the texture's width (2 px at 1024)
 BAKE_CAGE = 0.01
 BAKE_REACH = 0.03
 BAKE_MARGIN = 8
@@ -225,7 +225,7 @@ def unwrap(figure: bpy.types.Object) -> None:
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
     bpy.ops.uv.select_all(action="SELECT")
-    bpy.ops.uv.pack_islands(rotate=True, scale=True, margin=UV_MARGIN)
+    bpy.ops.uv.pack_islands(rotate=True, scale=True, margin_method="FRACTION", shape_method="CONCAVE", margin=UV_MARGIN)
     bpy.ops.object.mode_set(mode="OBJECT")
 
 
