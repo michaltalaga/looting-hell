@@ -4,16 +4,19 @@ import type { PaintedBuilding } from "./campArt";
 import { FIGURE_HEIGHT, PLOT_DEPTH } from "./campPlan";
 import type { CampPlot, ScenePoint } from "./campPlan";
 import { isSameTarget } from "./campScene";
-import { emptyPlot, standInBuilding } from "./standIns";
+import { plotRing, standInBuilding } from "./standIns";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding, SceneFighter } from "./campScene";
 
 /**
- * A painted building stands inside its plot's oval: as wide as this share of it, its base's middle
- * over the oval's middle and its bottom this far towards the oval's front edge, as a share of the way
- * there, so what is heaped in front of it stays on the plot. A stand-in is smaller, nearer the middle.
+ * How a thing stands on its plot: as wide as this share of the plot, and its foot this far in front of
+ * the plot's middle, as a share of the way to its front edge. A painted building stands on its base's
+ * middle, a little wider than the plot; a stand-in house is smaller; an empty plot is its ring.
  */
-const PAINTED_SEAT = { width: 0.95, forward: 0.6 } as const;
-const STAND_IN_SEAT = { width: 0.8, forward: 0.4 } as const;
+const SEATS = {
+  painted: { width: 1.2, forward: 0.3 },
+  standIn: { width: 0.8, forward: 0.4 },
+  empty: { width: 1, forward: 0 },
+} as const;
 /** A figure's height in the picture's units, as `viewBox` height over width of figureSvg's figures. */
 const FIGURE_ASPECT = 40 / 90;
 const PERCENT = 100;
@@ -70,7 +73,7 @@ class PaintedCampScene implements CampScene {
     const target: CampTarget = { kind: "building", id: building.id };
     const built = building.level > 0;
     const painted = built ? this.setting.art.buildings.get(building.id) : undefined;
-    const seat = painted ? PAINTED_SEAT : STAND_IN_SEAT;
+    const seat = painted ? SEATS.painted : built ? SEATS.standIn : SEATS.empty;
     const halfDepth = (plot.width * PLOT_DEPTH * this.setting.plan.aspect) / 2;
     const foot = { x: plot.x, y: plot.y + halfDepth * seat.forward };
     return el(
@@ -87,7 +90,7 @@ class PaintedCampScene implements CampScene {
         },
         onClick: () => this.pick(target),
       },
-      built ? (painted ? el("img", { className: "building-picture", attrs: { src: painted.url, alt: "", draggable: "false" } }) : standInBuilding(building.level)) : emptyPlot(),
+      built ? (painted ? el("img", { className: "building-picture", attrs: { src: painted.url, alt: "", draggable: "false" } }) : standInBuilding(building.level)) : plotRing(),
       el("span", { className: "plate" }, building.name),
     );
   }

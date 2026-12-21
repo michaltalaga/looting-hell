@@ -23,9 +23,9 @@ const model = campOf(state);
 const ids = model.improvements.map((improvement) => improvement.improvementId);
 const plan = HORSESHOE_PLANNER.plan(ids);
 
-/** Art made for the camp: its ground, painted over a plan that is a little off the planner's, and the gaping jaw painted. */
+/** Art made for the camp: its ground and the gaping jaw painted. */
 const PAINTED: CampArt = {
-  ground: { url: "/ground.webp", plan: { ...plan, horizon: 0.3 } },
+  ground: { url: "/ground.webp" },
   buildings: new Map([["gaping-jaw", { url: "/jaw.webp", width: 400, height: 300, footX: 0.5, footY: 0.9 }]]),
   models: new Map(),
 };
@@ -60,24 +60,22 @@ beforeEach(() => {
 afterEach(() => screen.dispose());
 
 describe("the camp screen", () => {
-  it("draws the warband's painted ground and buildings, laid out by the plan the ground was painted over", async () => {
+  it("draws the warband's painted ground and buildings, laid out by the camp's planner", async () => {
     screen = new CampScreen(partsWith(PAINTED));
     const element = screen.render(model, () => undefined);
     expect(element.textContent).toContain("Setting up camp");
     await settle();
-    expect(settings[0]?.setting.plan.horizon).toBe(0.3);
+    expect(settings[0]?.setting.plan).toEqual(plan);
     expect(element.querySelector<HTMLImageElement>("img.camp-ground")?.getAttribute("src")).toBe("/ground.webp");
     expect(element.querySelector('[data-plot="gaping-jaw"] img')?.getAttribute("src")).toBe("/jaw.webp");
     expect(element.querySelectorAll(".camp-building.built svg")).toHaveLength(0);
   });
 
-  it("lays the camp out afresh, with no painted ground, once the ground lacks a plot for one of its buildings", async () => {
-    const short: CampArt = { ...PAINTED, ground: { url: "/ground.webp", plan: { ...plan, plots: plan.plots.slice(1) } } };
-    screen = new CampScreen(partsWith(short));
+  it("lays the camp out the same with no painted ground, drawing plain ground instead", async () => {
+    screen = new CampScreen(partsWith({ ...PAINTED, ground: null }));
     const element = screen.render(model, () => undefined);
     await settle();
     expect(settings[0]?.setting.plan).toEqual(plan);
-    expect(settings[0]?.setting.art.ground).toBeNull();
     expect(element.querySelector(".camp-ground.plain")).not.toBeNull();
     expect(element.querySelectorAll("[data-plot]")).toHaveLength(ids.length);
   });

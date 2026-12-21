@@ -5,12 +5,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AiJobs, AiRequest, AiResult } from "../../../../admin/ai/aiJobs.ts";
 import type { JsonObject } from "../../../../admin/editor/json.ts";
 import { GROUND_COLUMN, MODELLED_CAMP, PAINTED_CAMP, campGrid } from "../../../../admin/lootingHell/camp/campDesign.ts";
+import type { CampBuildings } from "../../../../admin/lootingHell/camp/campDesign.ts";
 import { themeCampBuildings } from "../../../../admin/lootingHell/camp/campBuildings.ts";
 import { CAMPS_FOLDER, PIECE_FILES, campMaker, modelledRecipe, paintedRecipe } from "../../../../admin/lootingHell/camp/campMaker.ts";
 import type { CampRecipe } from "../../../../admin/lootingHell/camp/campMaker.ts";
 import { drawn } from "../../../../admin/lootingHell/uiKit/picture.ts";
 import { SHARP_PICTURE_FILES } from "../../../../admin/lootingHell/uiKit/sharpPictureFiles.ts";
-import { HORSESHOE_PLANNER } from "../../../../src/presentation/camp/campPlan.ts";
+import { HORSESHOE_PLANNER, layoutOf } from "../../../../src/presentation/camp/campPlan.ts";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme.ts";
 
 const BUILDINGS = themeCampBuildings(LOOTING_HELL);
@@ -48,7 +49,7 @@ describe("the camp grids", () => {
         recipe: PAINTED_CAMP.recipe,
         style: { conceptArt: "warbands/mob/lineup.jpg", styleWords: ["gouache"], seed: 3 },
         owner: { name: "Mad Meg's mob", tagline: "Loot Hell.", look: "carts" },
-        piece: { kind: "ground", plan: JSON.parse(JSON.stringify(HORSESHOE_PLANNER.plan(IDS))) },
+        piece: { kind: "ground", layout: JSON.parse(JSON.stringify(layoutOf(HORSESHOE_PLANNER.plan(IDS)))) },
       },
     });
     const [first] = BUILDINGS("mob");
@@ -124,14 +125,19 @@ describe("the camp maker", () => {
     expect(steered?.seed).not.toBe(first?.seed);
   });
 
-  it("paints the ground over the plan, looks for its plots in the painting, and tells the game the plan", async () => {
-    const plan = HORSESHOE_PLANNER.plan(["gaping-jaw"]);
+  it("paints the ground over its layout and notes the layout it was painted over", async () => {
+    const layout = layoutOf(HORSESHOE_PLANNER.plan(["gaping-jaw"]));
     const maker = campMaker(PAINTED_CAMP, folders(), paintedRecipe(PAINTED_CAMP, new PaintingAi(), SHARP_PICTURE_FILES), SHARP_PICTURE_FILES);
     const lines: string[] = [];
-    await maker.make({ row: "mob", column: GROUND_COLUMN, from: fromOf(PAINTED_CAMP.recipe, { kind: "ground", plan: JSON.parse(JSON.stringify(plan)) }) }, places(), (line) => lines.push(line));
-    expect(lines.filter((line) => line.startsWith("Step"))).toEqual(["Step 1 of 3: guide", "Step 2 of 3: paint", "Step 3 of 3: find-plots"]);
-    // The stand-in AI paints a house, not the plot's oval, so the plot stays where it was planned.
-    expect(JSON.parse(await readFile(join(root, "piece", PIECE_FILES.note), "utf8"))).toEqual({ plan });
+    await maker.make({ row: "mob", column: GROUND_COLUMN, from: fromOf(PAINTED_CAMP.recipe, { kind: "ground", layout: JSON.parse(JSON.stringify(layout)) }) }, places(), (line) => lines.push(line));
+    expect(lines.filter((line) => line.startsWith("Step"))).toEqual(["Step 1 of 2: guide", "Step 2 of 2: paint"]);
+    expect(JSON.parse(await readFile(join(root, "piece", PIECE_FILES.note), "utf8"))).toEqual({ layout });
+  });
+
+  it("paints one ground for a band's camp, whichever buildings stand on it", () => {
+    const snapshot = content([MOB]);
+    const ground = (buildings: CampBuildings) => campGrid(PAINTED_CAMP, buildings, HORSESHOE_PLANNER).cellFrom(snapshot, "mob", GROUND_COLUMN);
+    expect(ground(() => BUILDINGS("mob").slice(0, 1))).toEqual(ground(BUILDINGS));
   });
 
   it("makes a building's 3D model from its cut-out picture and cleans it in Blender", async () => {
@@ -143,7 +149,7 @@ describe("the camp maker", () => {
     await maker.make({ row: "mob", column: "gaping-jaw", from: fromOf(MODELLED_CAMP.recipe, BUILDING) }, places(), () => undefined);
     expect(await readFile(join(root, "piece", PIECE_FILES.model), "utf8")).toBe("cleaned");
     expect(ai.asked.map((request) => request.kind)).toEqual(["image.edit", "mesh.generate"]);
-    expect(modelledRecipe(MODELLED_CAMP, ai, SHARP_PICTURE_FILES, blender, "/scripts").steps({ kind: "ground", plan: HORSESHOE_PLANNER.plan([]) })).toEqual([]);
+    expect(modelledRecipe(MODELLED_CAMP, ai, SHARP_PICTURE_FILES, blender, "/scripts").steps({ kind: "ground", layout: layoutOf(HORSESHOE_PLANNER.plan([])) })).toEqual([]);
   });
 
   it("refuses a piece made another way, or one it can't read, and fails when the steps leave nothing to write", async () => {

@@ -1,4 +1,4 @@
-import { GROUND_PIECE } from "../../../src/presentation/camp/campPlan.ts";
+import { GROUND_PIECE, layoutOf } from "../../../src/presentation/camp/campPlan.ts";
 import type { CampPlanner } from "../../../src/presentation/camp/campPlan.ts";
 import type { FactoryGrid, GridItem } from "../../editor/grids.ts";
 import { idOf, textOf } from "../../editor/json.ts";
@@ -36,7 +36,7 @@ export interface CampDesign {
   /** Its name on a warband's page, and on its own page of every warband's camp. */
   readonly label: string;
   readonly gridLabel: string;
-  /** Names this way of making camps and its version, as in `painted/4`: pieces made by another show out of date. */
+  /** Names this way of making camps and its version, as in `painted/5`: pieces made by another show out of date. */
   readonly recipe: string;
   /** Whether it makes the camp's ground besides its buildings. */
   readonly makesGround: boolean;
@@ -45,7 +45,7 @@ export interface CampDesign {
 }
 
 /** The camp painted: its ground over the camp's plan, and each building cut out to stand on its plot. */
-export const PAINTED_CAMP: CampDesign = { grid: "camp-painted", label: "Painted camp", gridLabel: "Painted camps", recipe: "painted/4", makesGround: true, models: false };
+export const PAINTED_CAMP: CampDesign = { grid: "camp-painted", label: "Painted camp", gridLabel: "Painted camps", recipe: "painted/5", makesGround: true, models: false };
 
 /** The camp in 3D: each building painted, then made a 3D model from its picture. */
 export const MODELLED_CAMP: CampDesign = { grid: "camp-3d", label: "3D camp", gridLabel: "3D camps", recipe: "painted-to-3d/3", makesGround: false, models: true };
@@ -87,7 +87,7 @@ function columnsOf(content: ContentSnapshot, design: CampDesign, buildings: Camp
 }
 
 function pieceOf(columnId: string, design: CampDesign, buildings: readonly CampBuilding[], planner: CampPlanner): CampPiece | null {
-  if (columnId === GROUND_COLUMN) return design.makesGround ? { kind: "ground", plan: planner.plan(buildings.map((building) => building.id)) } : null;
+  if (columnId === GROUND_COLUMN) return design.makesGround ? { kind: "ground", layout: layoutOf(planner.plan(buildings.map((building) => building.id))) } : null;
   const building = buildings.find((candidate) => candidate.id === columnId);
   return building ? { kind: "building", ...building } : null;
 }

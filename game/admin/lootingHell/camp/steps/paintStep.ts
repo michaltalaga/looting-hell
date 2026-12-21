@@ -18,7 +18,7 @@ const NEGATIVE = "text, letters, numbers, signs, signboards, lettering, watermar
  */
 const BUILDING_NEGATIVE = `${NEGATIVE}, ground, earth, soil, grass, lawn, base, platform, plinth, patch of ground, island, shadow`;
 
-/** What AI is told to paint: the ground over the camp's plan, or one building on its plot, in the warband's style and with the note on what to change. */
+/** What AI is told to paint: the ground over the camp's layout, or one building alone, in the warband's style and with the note on what to change. */
 export function paintPrompt(work: CampWork): string {
   const { piece, owner, style, steer } = work;
   const styleWords = style.styleWords.length > 0 ? ` In this style: ${style.styleWords.join(", ")}.` : "";
@@ -26,7 +26,7 @@ export function paintPrompt(work: CampWork): string {
   const reference = style.conceptArt ? ` ${STYLE_FROM_REFERENCE}` : "";
   const camp = `the camp of ${owner.name}${owner.tagline ? ` (${trimmed(owner.tagline)})` : ""}${owner.look ? `: ${trimmed(owner.look)}` : ""}`;
   if (piece.kind === "ground") {
-    return `Paint the ground of a camp for a video game's camp screen, filling the line sketch exactly: ${camp}, on a scorched plain at the edge of Hell. Seen from above at a slant, like a map in a board game. The line across the top is the horizon: above it the burning sky of Hell, and the far-off Hellmouth. Each oval is a bare, flat, empty plot of trodden earth where a building will stand later: keep every oval empty, with nothing on it. The small ring in the middle is a ring of stones round a campfire. Between and around them, the camp's ground and clutter, nothing taller than a cart.${styleWords}${note}${reference} No people, no buildings, no tents, no text.`;
+    return `Paint the ground of a camp for a video game's camp screen, filling the line sketch exactly: ${camp}, on a scorched plain at the edge of Hell. Seen from above at a slant, like a map in a board game. The line across the top is the horizon: above it the burning sky of Hell, and the far-off Hellmouth. The small ring is a ring of stones round a campfire. All round the fire lies a wide stretch of open, flat, bare trodden earth, empty, where buildings will be put later; the camp's clutter, nothing taller than a cart, lies only close round the fire and along the picture's edges.${styleWords}${note}${reference} No people, no buildings, no tents, no text.`;
   }
   return `Draw one building for a video game's camp screen: ${piece.name}, a ${piece.kindName.toLowerCase()}, in ${camp}. Seen from the front and a little above, the whole building with no ground at all: no patch of earth or grass, no base and no shadow under it; its walls and the things beside them end where they meet the ground. Alone in the middle on a plain white background with nothing else around it, and no frame round the picture.${styleWords}${note}${reference} No people, no signs, no text.`;
 }

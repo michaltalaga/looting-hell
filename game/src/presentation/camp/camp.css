@@ -102,7 +102,7 @@
   transform: translate(calc(-1 * var(--foot-x)), calc(-1 * var(--foot-y)));
 }
 .camp-building.unbuilt {
-  --foot-y: 65%;
+  --foot-y: 50%;
 }
 /* A soft shadow where a built building meets the ground, so one painted with no ground of its own sits on the camp's. */
 .camp-building.built::before {
@@ -173,11 +173,24 @@
   stroke-width: 3;
   stroke-linecap: round;
 }
+/* An empty plot on the painted ground: a faint grey ring, lit under the pointer or when picked. */
+.stand-in .plot-ring {
+  fill: rgb(230 220 205 / 0.06);
+  stroke: rgb(230 220 205 / 0.35);
+  stroke-width: 1.5;
+  transition: stroke 0.15s, fill 0.15s;
+}
+.camp-building:hover .stand-in .plot-ring,
+.camp-building:focus-visible .stand-in .plot-ring,
+.camp-building.selected .stand-in .plot-ring {
+  fill: rgb(255 210 122 / 0.16);
+  stroke: #ffd27a;
+}
 .camp-building.status-locked .stand-in {
   opacity: 0.55;
 }
 
-/* A building's name plate: on every empty plot, and on a built one under the pointer or picked. */
+/* A building's or empty plot's name plate: under the pointer or when picked. */
 .plate {
   position: absolute;
   left: 50%;
@@ -193,18 +206,13 @@
   white-space: nowrap;
   pointer-events: none;
 }
-.camp-building.built .plate {
+.camp-building .plate {
   opacity: 0;
   transition: opacity 0.15s;
 }
-.camp-building.unbuilt .plate {
-  bottom: auto;
-  top: 70%;
-  transform: translate(-50%, 0);
-}
-.camp-building.built:hover .plate,
-.camp-building.built:focus-visible .plate,
-.camp-building.built.selected .plate {
+.camp-building:hover .plate,
+.camp-building:focus-visible .plate,
+.camp-building.selected .plate {
   opacity: 1;
 }
 

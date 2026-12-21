@@ -1,5 +1,3 @@
-import type { CampPlan } from "./campPlan";
-
 /** A building as painted: its picture, cut out, and where its foot stands in it. */
 export interface PaintedBuilding {
   readonly url: string;
@@ -11,10 +9,9 @@ export interface PaintedBuilding {
   readonly footY: number;
 }
 
-/** The camp's ground as painted, with the plan it was painted over. */
+/** The camp's ground as painted: open ground round the fire, which buildings are placed on wherever the camp's plan puts them. */
 export interface PaintedGround {
   readonly url: string;
-  readonly plan: CampPlan;
 }
 
 /**

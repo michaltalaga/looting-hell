@@ -1,9 +1,9 @@
-import type { CampPlan } from "../../../src/presentation/camp/campPlan.ts";
+import type { CampLayout } from "../../../src/presentation/camp/campPlan.ts";
 import type { Steer } from "../../editor/grids.ts";
 import type { Picture } from "../uiKit/picture.ts";
 
-/** A piece of a warband's camp the editor makes: its ground, painted over the camp's plan, or one of its buildings. */
-export type CampPiece = { readonly kind: "ground"; readonly plan: CampPlan } | { readonly kind: "building"; readonly id: string; readonly name: string; readonly kindName: string };
+/** A piece of a warband's camp the editor makes: its ground, painted over the camp's layout, or one of its buildings. */
+export type CampPiece = { readonly kind: "ground"; readonly layout: CampLayout } | { readonly kind: "building"; readonly id: string; readonly name: string; readonly kindName: string };
 
 /** The warband a camp is made for, in its own words. */
 export interface CampOwner {

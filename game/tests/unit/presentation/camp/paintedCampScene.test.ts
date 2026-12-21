@@ -25,25 +25,28 @@ function placeOf(id: string): { readonly x: number; readonly y: number; readonly
 }
 
 describe("the painted camp", () => {
-  it("seats a painted building inside its plot's oval: no wider than it, its base's middle over the oval's, its foot towards the oval's front", () => {
+  it("stands a painted building on its plot by its base's middle, a little wider than the plot and just in front of its middle", () => {
     scene = paintedCampScene({ art: ART, plan: PLAN, bandPlaces: () => [] }, () => undefined);
     scene.show({ buildings: [built(JAW), built(FORGE)], band: [], freePlaces: 0, selected: null });
     const jaw = placeOf(JAW.id);
     const halfDepth = (JAW.width * 0.38 * PLAN.aspect) / 2;
-    expect(jaw.width).toBeLessThan(JAW.width);
-    expect(jaw.width).toBeGreaterThan(JAW.width * 0.8);
+    expect(jaw.width).toBeGreaterThan(JAW.width);
     expect(jaw.x).toBeCloseTo(JAW.x);
     expect(jaw.footX).toBe("45%");
-    expect(jaw.y).toBeGreaterThan(JAW.y + halfDepth * 0.4);
-    expect(jaw.y).toBeLessThan(JAW.y + halfDepth);
+    expect(jaw.y).toBeGreaterThan(JAW.y);
+    expect(jaw.y).toBeLessThan(JAW.y + halfDepth / 2);
   });
 
-  it("stands a building not painted yet smaller and nearer its plot's middle", () => {
+  it("stands a building not painted yet smaller, and marks an empty plot with a ring just its size on its middle", () => {
     scene = paintedCampScene({ art: ART, plan: PLAN, bandPlaces: () => [] }, () => undefined);
     scene.show({ buildings: [built(JAW), built(FORGE)], band: [], freePlaces: 0, selected: null });
     const [jaw, forge] = [placeOf(JAW.id), placeOf(FORGE.id)];
     expect(forge.width).toBeLessThan(jaw.width);
-    expect(forge.y - FORGE.y).toBeLessThan(jaw.y - JAW.y);
     expect(forge.footX).toBe("");
+    scene.show({ buildings: [{ ...built(FORGE), level: 0, status: "unbuilt" }], band: [], freePlaces: 0, selected: null });
+    const empty = placeOf(FORGE.id);
+    expect([empty.x, empty.y, empty.width]).toEqual([FORGE.x, FORGE.y, FORGE.width].map((share) => expect.closeTo(share)));
+    expect(scene.element.querySelector(`[data-plot="${FORGE.id}"] .plot-ring`)).not.toBeNull();
+    expect(scene.element.querySelector(`[data-plot="${FORGE.id}"] img`)).toBeNull();
   });
 });

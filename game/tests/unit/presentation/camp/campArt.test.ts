@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BundledCampArt } from "../../../../src/presentation/camp/bundledCampArt";
 import { NO_CAMP_ART } from "../../../../src/presentation/camp/campArt";
-import { GROUND_PIECE, HORSESHOE_PLANNER, plotWidthAt } from "../../../../src/presentation/camp/campPlan";
+import { GROUND_PIECE, HORSESHOE_PLANNER, layoutOf, plotWidthAt } from "../../../../src/presentation/camp/campPlan";
 
 const IDS = ["gaping-jaw", "cauldron-forge", "reliquary", "bonesetters-tent", "pilgrim-cart", "bell-tower"];
 
@@ -46,25 +46,24 @@ describe("bundled camp art", () => {
   const root = "./camps/painted";
   const art = new BundledCampArt({
     notes: {
-      [`${root}/mob/${GROUND_PIECE}/piece.json`]: { plan },
+      [`${root}/mob/${GROUND_PIECE}/piece.json`]: { layout: layoutOf(plan) },
       [`${root}/mob/gaping-jaw/piece.json`]: { width: 400, height: 300, footX: 0.5, footY: 0.9 },
       [`${root}/mob/reliquary/piece.json`]: { width: 400, height: 300, footX: 0.5, footY: 0.9 },
       [`${root}/mob/bell-tower/piece.json`]: { width: -1, height: 300, footX: 0.5, footY: 2 },
-      [`${root}/bad-ground/${GROUND_PIECE}/piece.json`]: { plan: { ...plan, plots: [{ id: "x" }] } },
+      [`${root}/unpainted/${GROUND_PIECE}/piece.json`]: { layout: layoutOf(plan) },
       "piece.json": { width: 1 },
     },
     pictures: {
       [`${root}/mob/${GROUND_PIECE}/picture.webp`]: "/ground.webp",
       [`${root}/mob/gaping-jaw/picture.webp`]: "/jaw.webp",
       [`${root}/mob/bell-tower/picture.webp`]: "/bell.webp",
-      [`${root}/bad-ground/${GROUND_PIECE}/picture.webp`]: "/bad.webp",
     },
     models: { "./camps/models/mob/gaping-jaw/building.glb": "/jaw.glb", "./camps/models/landsknechts/tents/building.glb": "/tents.glb" },
   });
 
-  it("finds each warband's painted ground with its plan, its painted buildings and its 3D models", () => {
+  it("finds each warband's painted ground, its painted buildings and its 3D models", () => {
     const mob = art.artFor("mob");
-    expect(mob.ground).toEqual({ url: "/ground.webp", plan });
+    expect(mob.ground).toEqual({ url: "/ground.webp" });
     expect([...mob.buildings.keys()]).toEqual(["gaping-jaw"]);
     expect(mob.buildings.get("gaping-jaw")).toEqual({ url: "/jaw.webp", width: 400, height: 300, footX: 0.5, footY: 0.9 });
     expect(mob.models.get("gaping-jaw")).toBe("/jaw.glb");
@@ -75,7 +74,7 @@ describe("bundled camp art", () => {
     const mob = art.artFor("mob");
     expect(mob.buildings.has("reliquary")).toBe(false);
     expect(mob.buildings.has("bell-tower")).toBe(false);
-    expect(art.artFor("bad-ground").ground).toBeNull();
+    expect(art.artFor("unpainted").ground).toBeNull();
     expect(art.artFor("landsknechts").ground).toBeNull();
   });
 

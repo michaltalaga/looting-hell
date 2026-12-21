@@ -86,14 +86,11 @@ export class CampScreen {
     });
   }
 
-  /** The warband's art and its plan: the painted ground's own, while it has a plot for every building. */
+  /** The warband's art, and its buildings laid out by the planner: the painted ground knows nothing of them. */
   private settingFor(model: CampScreenModel): CampSetting {
     const { arts, planner } = this.parts;
-    const ids = model.improvements.map((improvement) => improvement.improvementId);
-    const art = arts.artFor(model.warbandType);
-    const painted = art.ground && ids.every((id) => art.ground?.plan.plots.some((plot) => plot.id === id)) ? art.ground : null;
-    const plan = painted ? painted.plan : planner.plan(ids);
-    return { art: { ...art, ground: painted }, plan, bandPlaces: (count) => planner.bandPlaces(plan, count) };
+    const plan = planner.plan(model.improvements.map((improvement) => improvement.improvementId));
+    return { art: arts.artFor(model.warbandType), plan, bandPlaces: (count) => planner.bandPlaces(plan, count) };
   }
 
   private select(target: CampTarget | null): void {

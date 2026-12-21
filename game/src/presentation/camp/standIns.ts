@@ -22,6 +22,11 @@ export function emptyPlot(): SVGSVGElement {
   );
 }
 
+/** Where a building may stand on the camp's ground: a faint ring, as much deeper than wide as a plot (`PLOT_DEPTH`), its middle the picture's. */
+export function plotRing(): SVGSVGElement {
+  return svgOf("0 0 100 40", `<ellipse class="plot-ring" cx="50" cy="20" rx="48" ry="18" />`);
+}
+
 const SVG_NS = "http://www.w3.org/2000/svg";
 
 function svgOf(viewBox: string, inner: string): SVGSVGElement {

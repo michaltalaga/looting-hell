@@ -1,7 +1,7 @@
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { CampPlan } from "../../../src/presentation/camp/campPlan.ts";
+import type { CampLayout } from "../../../src/presentation/camp/campPlan.ts";
 import type { AiJobs } from "../../ai/aiJobs.ts";
 import type { Blender } from "../../blender/blender.ts";
 import { steerOf } from "../../editor/grids.ts";
@@ -14,7 +14,6 @@ import { keyOf } from "../sources/aiSources.ts";
 import type { CampDesign } from "./campDesign.ts";
 import type { CampPiece, CampStep, CampWork } from "./campStep.ts";
 import { CUT_OUT_STEP } from "./steps/cutOutStep.ts";
-import { FIND_PLOTS_STEP } from "./steps/findPlotsStep.ts";
 import { GUIDE_STEP } from "./steps/guideSteps.ts";
 import { cleanStep, meshStep } from "./steps/modelSteps.ts";
 import { paintStep } from "./steps/paintStep.ts";
@@ -34,17 +33,17 @@ export interface CampRecipe {
   write(work: CampWork, folder: string): Promise<void>;
 }
 
-/** Painted camps' steps: the guide, AI's painting over it, then the ground's plots found where they were painted, or a building cut out of its ground. */
+/** Painted camps' steps: the guide, AI's painting over it, and a building cut out of its ground. */
 export function paintedRecipe(design: CampDesign, ai: AiJobs, files: PictureFiles): CampRecipe {
   const paint = paintStep(ai, files, (input) => keyOf("camp", input));
   return {
     recipe: design.recipe,
-    steps: (piece) => (piece.kind === "ground" ? [GUIDE_STEP, paint, FIND_PLOTS_STEP] : [GUIDE_STEP, paint, CUT_OUT_STEP]),
+    steps: (piece) => (piece.kind === "ground" ? [GUIDE_STEP, paint] : [GUIDE_STEP, paint, CUT_OUT_STEP]),
     async write(work, folder) {
       const picture = work.picture;
       if (!picture) throw new Error("The steps made no picture");
       await files.write(join(folder, PIECE_FILES.picture), picture);
-      const note = work.piece.kind === "ground" ? { plan: work.piece.plan } : { width: picture.width, height: picture.height, footX: work.foot?.x ?? 0.5, footY: work.foot?.y ?? 1 };
+      const note = work.piece.kind === "ground" ? { layout: work.piece.layout } : { width: picture.width, height: picture.height, footX: work.foot?.x ?? 0.5, footY: work.foot?.y ?? 1 };
       await writeFile(join(folder, PIECE_FILES.note), `${JSON.stringify(note, null, 2)}\n`);
     },
   };
@@ -119,8 +118,9 @@ function startingWork(from: JsonObject, conceptArtFile: (path: string) => string
 function pieceFrom(value: Json | undefined): CampPiece {
   if (!isJsonObject(value)) throw new Error("A camp's piece is its ground or one of its buildings");
   if (value["kind"] === "ground") {
-    if (!isJsonObject(value["plan"]) || !Array.isArray(value["plan"]["plots"])) throw new Error("The camp's ground needs its plan");
-    return { kind: "ground", plan: value["plan"] as unknown as CampPlan };
+    const layout = value["layout"];
+    if (!isJsonObject(layout) || typeof layout["horizon"] !== "number" || !isJsonObject(layout["fire"])) throw new Error("The camp's ground needs its layout");
+    return { kind: "ground", layout: layout as unknown as CampLayout };
   }
   const [id, name, kindName] = [textOf(value["id"]), textOf(value["name"]), textOf(value["kindName"])];
   if (!id || !name) throw new Error("A building needs its id and name");
