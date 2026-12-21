@@ -267,6 +267,7 @@ describe("the Blender the editor runs", () => {
     toolsFolder: tools,
     release: { version: "9.9.9" },
     extension: { repository: "someone/extension", commit: "abc", folder: "src/ext", name: "ext" },
+    packages: { requirements: "/pipeline/requirements.txt", installer: "/pipeline/install_packages.py" },
     fetch: (url) => {
       fetched.push(url);
       return Promise.reject(new Error("offline"));

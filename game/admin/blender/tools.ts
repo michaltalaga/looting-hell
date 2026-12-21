@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { access, mkdir, rename, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Net } from "./net.ts";
 import type { Ready } from "./privateBlender.ts";
+import { runProcess } from "./runProcess.ts";
+import type { RunProcess } from "./runProcess.ts";
 import type { Unpack } from "./unpack.ts";
 
 /** Where the private tools live, how to download them, and how to unpack them. */
@@ -95,6 +97,35 @@ export function extensionResources(place: ToolsPlace, extension: ExtensionSource
     await rm(unpacked, { recursive: true, force: true });
     await writeFile(marker, "");
     return resources;
+  });
+}
+
+/** The Python packages the pipeline's scripts import beyond Blender's own (numpy comes with it): a requirements file, and the script that installs it. */
+export interface PythonPackagesSource {
+  readonly requirements: string;
+  readonly installer: string;
+}
+
+/** How many characters of the requirements' hash name the folder they are installed in. */
+const PACKAGES_HASH_LENGTH = 12;
+
+/**
+ * A folder of the Python packages the pipeline's scripts need, installed by Blender's own Python the first time it is
+ * asked for: into the tools folder, never into Blender, so an installed Blender is left as it was. A changed list is
+ * installed again, into a folder of its own.
+ */
+export function pythonPackages(place: ToolsPlace, executable: Ready, source: PythonPackagesSource, run: RunProcess = runProcess): Ready {
+  return once(async (say) => {
+    const listed = await readFile(source.requirements, "utf8");
+    const folder = join(place.folder, `python-packages-${createHash("sha256").update(listed).digest("hex").slice(0, PACKAGES_HASH_LENGTH)}`);
+    if (await exists(join(folder, READY))) return folder;
+    const blender = await executable(say);
+    say("Installing the Python packages the pipeline needs (once)");
+    await rm(folder, { recursive: true, force: true });
+    await mkdir(folder, { recursive: true });
+    await run(blender, ["--background", "--python-exit-code", "1", "--python", source.installer, "--", source.requirements, folder], {}, say);
+    await writeFile(join(folder, READY), "");
+    return folder;
   });
 }
 

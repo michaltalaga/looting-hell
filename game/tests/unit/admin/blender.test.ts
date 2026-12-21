@@ -13,7 +13,7 @@ import { fetchNet } from "../../../admin/blender/net.ts";
 import { PrivateBlender } from "../../../admin/blender/privateBlender.ts";
 import { PythonBlender } from "../../../admin/blender/pythonBlender.ts";
 import { runProcess } from "../../../admin/blender/runProcess.ts";
-import { blenderBuild, downloadedBlender, extensionResources } from "../../../admin/blender/tools.ts";
+import { blenderBuild, downloadedBlender, extensionResources, pythonPackages } from "../../../admin/blender/tools.ts";
 import type { ToolsPlace } from "../../../admin/blender/tools.ts";
 import { tarUnpack } from "../../../admin/blender/unpack.ts";
 
@@ -56,7 +56,7 @@ describe("Blender as a Python module", () => {
 });
 
 describe("a private Blender", () => {
-  it("gets the program and its extensions ready, then runs the script in the background with them", async () => {
+  it("gets the program, its extensions and the scripts' packages ready, then runs the script in the background with them", async () => {
     const asked: string[] = [];
     const ran: unknown[] = [];
     const blender = new PrivateBlender(
@@ -68,6 +68,10 @@ describe("a private Blender", () => {
         asked.push("extensions");
         return Promise.resolve("/private");
       },
+      () => {
+        asked.push("packages");
+        return Promise.resolve("/packages");
+      },
       (command, args, env, say) => {
         ran.push({ command, args, env });
         say("made");
@@ -76,8 +80,8 @@ describe("a private Blender", () => {
     );
     const lines: string[] = [];
     await blender.run("make.py", ["out.glb"], (line) => lines.push(line));
-    expect(asked).toEqual(["program", "extensions"]);
-    expect(ran).toEqual([{ command: "/tools/blender", args: ["--background", "--python-exit-code", "1", "--python", "make.py", "--", "out.glb"], env: { BLENDER_USER_RESOURCES: "/private" } }]);
+    expect(asked).toEqual(["program", "extensions", "packages"]);
+    expect(ran).toEqual([{ command: "/tools/blender", args: ["--background", "--python-use-system-env", "--python-exit-code", "1", "--python", "make.py", "--", "out.glb"], env: { BLENDER_USER_RESOURCES: "/private", PYTHONPATH: "/packages" } }]);
     expect(lines).toEqual(["made"]);
   });
 });
@@ -190,6 +194,46 @@ describe("installing an extension", () => {
     expect(await readFile(join(resources, "extensions", "user_default", "addon", "__init__.py"), "utf8")).toBe("# the add-on");
     expect(await extensionResources(place, extension)(() => undefined)).toBe(resources);
     expect(net.asked).toEqual([url]);
+  });
+});
+
+describe("installing the scripts' Python packages", () => {
+  const ran: { command: string; args: readonly string[] }[] = [];
+  const installing = (command: string, args: readonly string[]) => {
+    ran.push({ command, args });
+    return Promise.resolve();
+  };
+
+  it("has Blender's own Python install them into a folder of the tools, once, and again into another when the list changes", async () => {
+    ran.length = 0;
+    const tools = await temporary("tools-");
+    const requirements = join(tools, "requirements.txt");
+    await writeFile(requirements, "scipy==1\n");
+    const place: ToolsPlace = { folder: tools, net: memoryNet({}), unpack: tarUnpack("linux", undefined) };
+    const source = { requirements, installer: "/pipeline/install_packages.py" };
+    const program = () => Promise.resolve("/tools/blender");
+    const first = await pythonPackages(place, program, source, installing)(() => undefined);
+    expect(dirname(first)).toBe(tools);
+    expect(ran).toEqual([{ command: "/tools/blender", args: ["--background", "--python-exit-code", "1", "--python", "/pipeline/install_packages.py", "--", requirements, first] }]);
+    expect(await pythonPackages(place, program, source, installing)(() => undefined)).toBe(first);
+    expect(ran).toHaveLength(1);
+    await writeFile(requirements, "scipy==2\n");
+    const second = await pythonPackages(place, program, source, installing)(() => undefined);
+    expect(second).not.toBe(first);
+    expect(ran).toHaveLength(2);
+  });
+
+  it("tries again next time when installing failed", async () => {
+    const tools = await temporary("tools-");
+    const requirements = join(tools, "requirements.txt");
+    await writeFile(requirements, "scipy==1\n");
+    const place: ToolsPlace = { folder: tools, net: memoryNet({}), unpack: tarUnpack("linux", undefined) };
+    let fails = true;
+    const flaky = () => (fails ? Promise.reject(new Error("offline")) : Promise.resolve());
+    const packages = pythonPackages(place, () => Promise.resolve("/tools/blender"), { requirements, installer: "/i.py" }, flaky);
+    await expect(packages(() => undefined)).rejects.toThrow();
+    fails = false;
+    expect(dirname(await packages(() => undefined))).toBe(tools);
   });
 });
 

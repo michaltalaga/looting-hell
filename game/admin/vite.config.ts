@@ -54,6 +54,7 @@ const blender = new SerialBlender(chosenBlender({
   toolsFolder: join(cache, "tools"),
   release: PIPELINE_BLENDER,
   extension: PIPELINE_MPFB,
+  packages: { requirements: join(PIPELINE_FOLDER, "blender", "requirements.txt"), installer: join(PIPELINE_FOLDER, "blender", "install_packages.py") },
   fetch: (url) => fetch(url),
 }));
 const ai = chosenAiJobs(env, PROJECT_TAG, runProcess, taivernsClient);
