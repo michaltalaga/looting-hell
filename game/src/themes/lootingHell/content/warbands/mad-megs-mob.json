@@ -165,7 +165,7 @@
         "hairColour": "#5a3a22"
       },
       "family": "human",
-      "appearance": "a wiry young peasant woman rioter of the 1500s with long loose brown hair under a white linen coif, a fierce shouting face, a drab olive bodice, a rust-orange skirt and worn shoes"
+      "appearance": "a wiry young peasant woman rioter of the 1500s with long loose brown hair under a white linen coif, a fierce glaring face, a drab olive bodice, a rust-orange skirt and worn shoes"
     },
     {
       "id": "looter",
@@ -231,7 +231,7 @@
         "hairColour": "#2a1a10"
       },
       "family": "human",
-      "appearance": "a sly peasant woman thief of the 1500s with dark parted hair under a dark hood, a sharp grinning face, an orange jerkin with dark sleeves, dark leggings, a belt hung with pouches and soft boots"
+      "appearance": "a sly peasant woman thief of the 1500s with dark parted hair under a dark hood, a sharp sly face, an orange jerkin with dark sleeves, dark leggings, a belt hung with pouches and soft boots"
     },
     {
       "id": "hag",
@@ -299,7 +299,7 @@
         "hairColour": "#d8d4cc"
       },
       "family": "human",
-      "appearance": "a bony old peasant woman of the 1500s with long white hair under a white coif, a hooked nose and a cackling face, a black bodice with grey sleeves, a dark skirt and worn shoes"
+      "appearance": "a bony old peasant woman of the 1500s with long white hair under a white coif, a hooked nose and a wicked leering face, a black bodice with grey sleeves, a dark skirt and worn shoes"
     },
     {
       "id": "ringer",

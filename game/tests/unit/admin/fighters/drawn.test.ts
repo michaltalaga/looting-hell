@@ -8,7 +8,7 @@ import { steered } from "../../../../admin/editor/grids.ts";
 import type { JsonObject } from "../../../../admin/editor/json.ts";
 import { FAMILIES, FAMILIES_COLLECTION, HUMAN_FAMILY, familyOf } from "../../../../admin/lootingHell/fighters/drawn/bodyFamilies.ts";
 import { APPEARANCE, DRAWN_RECIPE, FAMILY, drawnDesign, drawnOrder } from "../../../../admin/lootingHell/fighters/drawn/drawnDesign.ts";
-import { steeredPrompt } from "../../../../admin/lootingHell/fighters/drawn/drawnPrompts.ts";
+import { FACE_AT_REST, OPEN_MOUTH, drawnPrompts, steeredPrompt } from "../../../../admin/lootingHell/fighters/drawn/drawnPrompts.ts";
 import { fighterGrid } from "../../../../admin/lootingHell/fighters/fighterGrid.ts";
 import { drawnFighters, fighterMaker } from "../../../../admin/lootingHell/fighters/fighterMaker.ts";
 
@@ -79,6 +79,12 @@ describe("what a drawn fighter is made from", () => {
     const plain = drawnOrder(fromOf(wanted(undefined, { styleWords: [] }))).prompts.concept;
     expect(plain).not.toContain("ligne claire");
     expect(plain).toMatch(/Drawn as \S/);
+  });
+
+  it("keeps every figure's mouth closed in every picture, even one whose appearance shouts, since an open mouth becomes a hole in the model", () => {
+    const prompts = drawnPrompts("a rioter with a shouting face", HUMAN.words, []);
+    for (const prompt of [prompts.concept, prompts.views, prompts.repaint]) expect(prompt).toContain(FACE_AT_REST);
+    for (const avoid of [prompts.conceptAvoid, prompts.viewsAvoid, prompts.repaintAvoid]) expect(avoid).toContain(OPEN_MOUTH);
   });
 
   it("changes, showing the fighter out of date, when its appearance, family or warband's style changes", () => {
