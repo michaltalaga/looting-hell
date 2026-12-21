@@ -68,7 +68,9 @@ const WAITING: Readonly<Record<string, string>> = {
 /**
  * AI jobs on tAIverns: a quest posted to a tAIvern, which one of its peons takes and runs. Its loot
  * is fetched into the folder given and named by its kind, as it comes named by its hash. The client
- * is connected on first use, and kept: it serves a job's files to the peon while the job runs.
+ * is connected on first use, and kept: it serves a job's files to the peon while the job runs, and
+ * copies them to the tAIvern's store as it posts the job, so a job outlives an editor that stopped
+ * (closed, or a cloud session gone to sleep): asking again under the same key collects its loot.
  */
 export class TaivernsAiJobs implements AiJobs {
   private readonly connect: () => Promise<TaivernsLike>;
