@@ -42,7 +42,7 @@ const PICTURES = [".png", ".jpg", ".jpeg", ".webp"];
 const MODELS = [".glb"];
 
 /** The files the steps leave for the next, by name. */
-const FILE = { concept: "concept", sheet: "sheet", raw: "raw", clean: "clean", clay: "clay", painted: "painted" } as const;
+const FILE = { concept: "concept", guide: "guide", sheet: "sheet", raw: "raw", clean: "clean", clay: "clay", painted: "painted" } as const;
 
 interface DrawnWork {
   readonly order: DrawnOrder;
@@ -118,18 +118,18 @@ export function viewsStep(ai: AiJobs, blender: Blender, folders: DrawnFolders): 
       await blender.run(drawnScript(folders, "clay_views.py"), [bodyFile(folders, drawn.order), "guide", guide], say);
       const input = { prompt: steeredPrompt(drawn.order.prompts.views, drawn.steer.note), negativePrompt: drawn.order.prompts.viewsAvoid, width: SHEET_PIXELS, height: SHEET_PIXELS, seed: stepSeed(drawn, "views") };
       const sheet = await aiFile(ai, { what: "views", kind: "image.edit", model: PICTURE_MODEL.name, input, files: [`${guide}.png`, fileOf(work, FILE.concept)], kinds: PICTURES }, places.scratch, say);
-      return { work: withFile(work, FILE.sheet, sheet), picture: sheet };
+      return { work: withFile(withFile(work, FILE.guide, guide), FILE.sheet, sheet), picture: sheet };
     },
   };
 }
 
-/** Its 3D model, from the four views cut out of the sheet and framed alike. */
+/** Its 3D model, from the four views cut out of the sheet and framed alike; the guide's outline tells the cut-out which closed-in gaps are the figure's own (a white coif's top). */
 export function modelStep(ai: AiJobs, blender: Blender, folders: DrawnFolders): FighterStep {
   return {
     id: "model",
     async run(work, places, say) {
       const views = join(places.scratch, "views");
-      await blender.run(drawnScript(folders, "prepare_views.py"), [fileOf(work, FILE.sheet), views], say);
+      await blender.run(drawnScript(folders, "prepare_views.py"), [fileOf(work, FILE.sheet), fileOf(work, FILE.guide), views], say);
       const files = [0, 1, 2, 3].map((index) => join(views, `view${index}.png`));
       const raw = await aiFile(ai, { what: "model", kind: "mesh.reconstruct", model: MESH_MODEL, input: { seed: MESH_SEED }, files, kinds: MODELS }, places.scratch, say);
       return { work: withFile(work, FILE.raw, raw), picture: join(views, "views.png") };

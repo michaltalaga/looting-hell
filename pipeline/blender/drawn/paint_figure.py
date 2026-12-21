@@ -7,7 +7,7 @@ brown, 2026-12-21). Only what every view's light misses keeps the model's own co
 Each of the sheet's four cells is lined up with the clay view it was painted over first: scaled so its height meets
 the clay's (FLUX draws a little bigger or smaller at times) and moved sideways to where its outline overlaps the clay's
 most (whiskers or a tail drawn past the clay would throw off a box), with the clay's outline as its alpha, less any
-background FLUX drew inside it.
+background FLUX drew inside it. Each view is then put on the model by the clay's own box, which is the model's.
 
 Usage: blender --background --python paint_figure.py -- <clean.glb> <clay prefix> <repainted sheet.png> <out.glb>
 (the clay prefix is clay_views.py's, of the same model)
@@ -25,15 +25,13 @@ from PIL import Image  # noqa: E402
 from scipy import ndimage  # noqa: E402
 
 import blib  # noqa: E402
-from cutout import background_like, figure_alpha  # noqa: E402
+from cutout import figure_alpha  # noqa: E402
 
 CELL = 1024
 TURNS = (0, 90, 180, -90)  # as clay_views.py's
 SOLID = 128
 SHIFT_SEARCH = 60  # pixels either side of the boxes' centres searched for the best overlap
 SHIFT_STEP = 2
-EDGE_PIXELS = 6  # the edge the background's colour is read from
-BACKGROUND_FRINGE = 3  # pixels of soft edge round background drawn inside the clay, also left out
 SHARP = 4.0  # how fast a view's weight falls off as the surface turns away from it
 FULL_WEIGHT = 0.35  # weight at which a texel takes the views' colour alone
 SLANT_SHARP = 1.0  # the same falloff for the views seen at a slant, which paint what no view faces squarely
@@ -57,29 +55,33 @@ def placed(image: Image.Image, scale: float, x: float, y: float, resample) -> Im
     return image.transform((CELL, CELL), Image.AFFINE, (1 / scale, 0, -x / scale, 0, 1 / scale, -y / scale), resample)
 
 
+def unplaced(image: Image.Image, scale: float, x: float, y: float, resample) -> Image.Image:
+    """A clay view seen in the frame of the cell that placed() moves onto it."""
+    return image.transform((CELL, CELL), Image.AFFINE, (scale, 0, x, 0, scale, y), resample)
+
+
 def lined_up(cell: Image.Image, clay: np.ndarray) -> np.ndarray:
-    """One painted cell moved onto its clay view, RGBA."""
+    """One painted cell moved onto its clay view: RGB, where it is painted, and the clay's own outline."""
+    rgb = np.asarray(cell).astype(int)
     clay_solid = clay[..., 3] > SOLID
-    drawn = figure_alpha(np.asarray(cell).astype(int)) > SOLID / 255
-    clay_box, drawn_box = box(clay_solid), box(drawn)
+    # lined up by the drawn outline alone, every closed-in gap kept: a white coif drawn in the background's colour
+    # can't cut its top off
+    outline = figure_alpha(rgb, np.ones(clay_solid.shape, bool)) > SOLID / 255
+    clay_box, drawn_box = box(clay_solid), box(outline)
     scale = (clay_box[3] - clay_box[1]) / (drawn_box[3] - drawn_box[1])
     y = clay_box[1] - drawn_box[1] * scale
-    drawn_mask = Image.fromarray((drawn * 255).astype(np.uint8))
+    outline_mask = Image.fromarray((outline * 255).astype(np.uint8))
     centred = (clay_box[0] + clay_box[2]) / 2 - (drawn_box[0] + drawn_box[2]) / 2 * scale
-    shift = max(range(-SHIFT_SEARCH, SHIFT_SEARCH + 1, SHIFT_STEP), key=lambda dx: ((np.asarray(placed(drawn_mask, scale, centred + dx, y, Image.NEAREST)) > SOLID) & clay_solid).sum())
-    moved = np.asarray(placed(cell, scale, centred + shift, y, Image.BICUBIC))
-    alpha = np.asarray(placed(drawn_mask, scale, centred + shift, y, Image.BILINEAR)).copy()
-    # FLUX sometimes draws a part smaller than the clay (a shorter loincloth): the background it drew there, reaching in
-    # from outside the clay's outline, is not the figure
-    rgb = moved.astype(int)
-    edge = EDGE_PIXELS
-    background = np.median(np.concatenate([rgb[:edge].reshape(-1, 3), rgb[-edge:].reshape(-1, 3), rgb[:, :edge].reshape(-1, 3), rgb[:, -edge:].reshape(-1, 3)]), axis=0)
-    like = background_like(rgb, background)
-    labels, _ = ndimage.label(like)
-    reaching = np.unique(labels[(clay[..., 3] < SOLID) & like])
-    alpha[ndimage.binary_dilation(np.isin(labels, reaching[reaching > 0]), iterations=BACKGROUND_FRINGE)] = 0
+    shift = max(range(-SHIFT_SEARCH, SHIFT_SEARCH + 1, SHIFT_STEP), key=lambda dx: ((np.asarray(placed(outline_mask, scale, centred + dx, y, Image.NEAREST)) > SOLID) & clay_solid).sum())
+    x = centred + shift
+    # the clay, seen in the cell, tells the cut-out which closed-in gaps are the figure's own and which are background
+    # (FLUX drew a part smaller than the clay, a shorter loincloth)
+    body = np.asarray(unplaced(Image.fromarray(clay[..., 3]), scale, x, y, Image.NEAREST)) > SOLID
+    drawn = Image.fromarray((figure_alpha(rgb, body) * 255).astype(np.uint8))
+    moved = np.asarray(placed(cell, scale, x, y, Image.BICUBIC))
+    alpha = np.asarray(placed(drawn, scale, x, y, Image.BILINEAR))
     print("view lined up: scale", round(scale, 3), "moved", shift, "pixels")
-    return np.dstack([moved, np.minimum(clay[..., 3], alpha)]).astype(np.uint8)
+    return np.dstack([moved, np.minimum(clay[..., 3], alpha), clay[..., 3]]).astype(np.uint8)
 
 
 def painted_views(sheet_path: str, clay_prefix: str) -> list[np.ndarray]:
@@ -156,15 +158,17 @@ class Baker:
 
 
 def view_colours(view: np.ndarray, places: np.ndarray, turn: float, model: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    """The view's colour at each texel's place, lined up with the model by the figure's box, and how much it is trusted."""
+    """The view's colour at each texel's place, lined up with the model by the clay's box, and how much it is trusted.
+    The clay is the model itself seen from that side, so its box is the model's, whatever parts the painting left out
+    (a coif top missing from the painted outline once moved the whole back view down onto the wrong parts)."""
     right = np.array([math.cos(turn), math.sin(turn), 0.0])  # the picture's left-to-right, seen from that side
     across = model @ right
     core = ndimage.binary_erosion(view[..., 3] >= SOLID, iterations=OUTLINE_PIXELS)
     distance, (iy, ix) = ndimage.distance_transform_edt(~core, return_indices=True)
     filled = view[iy, ix]
     near = np.clip(1 - (distance - NEAR_PIXELS) / (FAR_PIXELS - NEAR_PIXELS), 0, 1).astype(np.float32)
-    rows = np.where(view[..., 3].max(1) >= SOLID)[0]
-    cols = np.where(view[..., 3].max(0) >= SOLID)[0]
+    rows = np.where(view[..., 4].max(1) >= SOLID)[0]
+    cols = np.where(view[..., 4].max(0) >= SOLID)[0]
     bottom, top = model[:, 2].min(), model[:, 2].max()
     scale = (rows.max() - rows.min()) / (top - bottom)
     u = (cols.min() + cols.max()) / 2 + (places @ right - (across.min() + across.max()) / 2) * scale

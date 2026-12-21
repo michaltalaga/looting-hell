@@ -33,7 +33,9 @@ CAMERA_DISTANCE = 10
 TURNS = (0, 90, 180, -90)  # the camera's turn round the model: 0 in front (-Y); at 90 the model faces left
 HIDDEN = ("Icosphere",)  # bone shapes some bodies carry
 SKY = {"guide": 0.78, "clay": 0.35}  # the light from all round, grey
-CUT_OUT = {"guide": False, "clay": True}
+# the sheet's ground: the guide's is the grey its sky shows (FLUX was tuned on it); each view is also kept cut out,
+# its outline being the body's, which the cut-out of what is drawn over it needs
+SHEET_GROUND = {"guide": (229, 229, 229), "clay": SHEET_GREY}
 
 
 def rest_pose() -> None:
@@ -66,7 +68,7 @@ def clay_scene(meshes: list, look: str) -> tuple:
     scene.cycles.samples = SAMPLES
     scene.cycles.use_denoising = False
     scene.view_settings.view_transform = "Standard"
-    scene.render.film_transparent = CUT_OUT[look]
+    scene.render.film_transparent = True
     scene.render.resolution_x = scene.render.resolution_y = CELL
     scene.render.image_settings.file_format = "PNG"
     scene.render.image_settings.color_mode = "RGBA"
@@ -99,7 +101,7 @@ def main(model: str, look: str, out: str) -> None:
     centre = (lo + hi) / 2
     key, camera = clay_scene(meshes, look)
     camera.data.ortho_scale = max(hi - lo) / FILL
-    sheet = Image.new("RGB", (CELL * 2, CELL * 2), SHEET_GREY)
+    sheet = Image.new("RGB", (CELL * 2, CELL * 2), SHEET_GROUND[look])
     for i, degrees in enumerate(TURNS):
         turn = math.radians(degrees)
         key.rotation_euler = (KEY_TILT, 0, turn + KEY_TURN)
