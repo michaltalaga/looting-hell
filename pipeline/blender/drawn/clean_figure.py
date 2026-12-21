@@ -1,5 +1,5 @@
 """Cleans a figure Pixal3D made: turns it to face the game's front, welds it, rebuilds it as one closed surface, cuts it to
-a triangle budget (the head least), drops cloth that no ray from outside can reach, gives it fresh texture space and bakes
+a triangle budget (the head and thin parts such as fingers least), drops cloth that no ray from outside can reach, gives it fresh texture space and bakes
 the model's own colours onto it, so the cut leaves no torn seams.
 
 The head was smoothed about a centimetre while the views were drawn in ink, which Pixal3D carved into the face as fins and
@@ -18,6 +18,7 @@ import bpy  # noqa: E402
 import bmesh  # noqa: E402
 from mathutils import Matrix, Vector  # noqa: E402
 from mathutils.bvhtree import BVHTree  # noqa: E402
+from mathutils.kdtree import KDTree  # noqa: E402
 
 import blib  # noqa: E402
 
@@ -39,6 +40,12 @@ FACING = 0.05
 GOLDEN_ANGLE = 2.399963
 HEAD_SHARE = 0.14  # the top of the figure that keeps more triangles and more texture
 HEAD_CUT_READINESS = 0.25  # 1 is cut as readily as the rest, 0 never
+THIN_CUT_READINESS = 0.1  # thin free parts (fingers, claws, a braid) turned boxy at the head's readiness or more
+THIN_SAMPLE = 6  # every this many vertices of the solid is tested for a thin part; the rest take their nearest one's answer
+THIN_MOST = 0.03  # a part thicker than this share of the height is a limb or a body, not a finger
+THIN_RAYS = 8
+THIN_REACH = 0.75  # a ray across a thin part leaves it within this many of its thicknesses, whichever way round it goes
+CUT_READINESS = "cut_readiness"
 HEAD_UV_SCALE = 4.0  # the head's texture islands are this many times larger, in each direction, than the rest's
 UV_ANGLE = 1.15
 UV_MARGIN = 0.002  # the gap between texture islands, as a share of the texture's width (2 px at 1024)
@@ -129,21 +136,83 @@ def remesh_solid(figure: bpy.types.Object) -> None:
     blib.apply_modifier(figure, "solid")
 
 
-def head_kept_finer(figure: bpy.types.Object) -> str:
+def hits_along(tree: BVHTree, start: Vector, direction: Vector, count: int) -> list[float]:
+    hits = []
+    point = start
+    for _ in range(count):
+        hit, _, _, _ = tree.ray_cast(point, direction)
+        if hit is None:
+            break
+        hits.append((hit - start).length)
+        point = hit + direction * WELD
+    return hits
+
+
+def longest_way_along(tree: BVHTree, middle: Vector, normal: Vector) -> Vector:
+    """The direction along the surface in which the part runs furthest: a finger's own line."""
+    across = normal.orthogonal().normalized()
+    other = normal.cross(across)
+    ways = [across * math.cos(math.pi * k / THIN_RAYS) + other * math.sin(math.pi * k / THIN_RAYS) for k in range(THIN_RAYS)]
+
+    def reach(way: Vector) -> float:
+        return sum(ray_reach(tree, middle, side) for side in (way, -way))
+
+    return max(ways, key=reach)
+
+
+def ray_reach(tree: BVHTree, start: Vector, direction: Vector) -> float:
+    hit = tree.ray_cast(start, direction)
+    return math.inf if hit[0] is None else hit[3]
+
+
+def is_thin_part(tree: BVHTree, vertex: bmesh.types.BMVert, height: float) -> bool:
+    """A finger, claw or braid: thin, and closed all the way round its own line, where a fold of cloth runs on into the
+    cloth beside it. Pixal3D's surfaces are thin shells, so a ray in from the surface crosses the shell's inner side,
+    the hollow and the far side: the third crossing is the part's thickness."""
+    normal = vertex.normal
+    hits = hits_along(tree, vertex.co - normal * WELD, -normal, 3)
+    if len(hits) < 3 or hits[2] > THIN_MOST * height:
+        return False
+    thickness = hits[2]
+    middle = vertex.co - normal * (thickness / 2)
+    side = longest_way_along(tree, middle, normal).cross(normal).normalized()
+    ring = [normal * math.cos(2 * math.pi * k / THIN_RAYS) + side * math.sin(2 * math.pi * k / THIN_RAYS) for k in range(THIN_RAYS)]
+    return all(ray_reach(tree, middle, way) < THIN_REACH * thickness for way in ring)
+
+
+def thin_parts(figure: bpy.types.Object) -> list[int]:
+    """The vertices of thin free parts, tested on every few vertices and spread to the rest by nearness."""
+    _, height = height_of(figure)
+    bm = bmesh.new()
+    bm.from_mesh(figure.data)
+    bm.normal_update()
+    tree = BVHTree.FromBMesh(bm)
+    tested = list(bm.verts)[::THIN_SAMPLE]
+    nearest = KDTree(len(tested))
+    for i, vertex in enumerate(tested):
+        nearest.insert(vertex.co, i)
+    nearest.balance()
+    thin = [is_thin_part(tree, vertex, height) for vertex in tested]
+    bm.free()
+    found = [v.index for v in figure.data.vertices if thin[nearest.find(v.co)[1]]]
+    print("thin part vertices", len(found))
+    return found
+
+
+def mark_cut_readiness(figure: bpy.types.Object) -> None:
+    """How readily the cut takes each vertex: the head and thin free parts are kept finer than the rest."""
     top, height = height_of(figure)
-    for group in list(figure.vertex_groups):
-        figure.vertex_groups.remove(group)
-    group = figure.vertex_groups.new(name="cut_readiness")
+    group = figure.vertex_groups.new(name=CUT_READINESS)
     group.add(list(range(len(figure.data.vertices))), 1.0, "REPLACE")
     group.add([v.index for v in figure.data.vertices if v.co.z > top - HEAD_SHARE * height], HEAD_CUT_READINESS, "REPLACE")
-    return group.name
+    group.add(thin_parts(figure), THIN_CUT_READINESS, "REPLACE")
 
 
 def cut_to(figure: bpy.types.Object, triangles: int) -> None:
     cut = figure.modifiers.new("cut", "DECIMATE")
     cut.ratio = min(1.0, triangles / blib.triangles(figure))
     cut.use_collapse_triangulate = True
-    cut.vertex_group = head_kept_finer(figure)
+    cut.vertex_group = CUT_READINESS
     cut.vertex_group_factor = 1.0
     blib.apply_modifier(figure, "cut")
     print("cut to", len(figure.data.polygons), "faces")
@@ -274,6 +343,7 @@ def main(source: str, out: str) -> None:
     model = imported_mesh(source)
     figure = welded_copy(model)
     remesh_solid(figure)
+    mark_cut_readiness(figure)
     # One cut, to as many more triangles as the hidden faces dropped next will take away: a second cut of an
     # already cut figure turned hands into blobs.
     cut_to(figure, round(TRIANGLES / (1 - hidden_share(figure))))
