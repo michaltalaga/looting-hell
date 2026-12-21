@@ -11,12 +11,16 @@ const MOST_SHIFT = { across: 0.3, down: 0.15 } as const;
 const SIZES = { least: 0.8, most: 1.6 } as const;
 /** How flat a painted oval may be, its depth over its width, round the plan's. */
 const FLATNESS = { least: PLOT_DEPTH - 0.1, most: PLOT_DEPTH + 0.08 } as const;
-/** The first search's steps, as shares of the plot's half-width (place and size) and in flatness; each later search is this much finer, round the best so far. */
-const COARSE_STEP = { place: 0.05, size: 0.08, flatness: 0.045 } as const;
-const FINER = 3;
-const SEARCHES = 3;
+/**
+ * The first search's steps, as shares of the plot's half-width (place and size) and in flatness. Each
+ * later search looks within a step of the best so far, at half the step: a few thousand ovals a plot in
+ * all, which a slow machine still looks through in well under a second.
+ */
+const COARSE_STEP = { place: 0.05, size: 0.08, flatness: 0.06 } as const;
+const FINER = 2;
+const SEARCHES = 5;
 /** Points looked at round an oval. */
-const SAMPLES = 96;
+const SAMPLES = 64;
 /** The outline is looked for this many pixels either side of the oval, as AI's line wanders a little; the ground beside it this far out and in. */
 const LINE_REACH = 2;
 const BESIDE = 6;

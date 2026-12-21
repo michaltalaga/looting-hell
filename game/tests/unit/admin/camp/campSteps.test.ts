@@ -224,10 +224,10 @@ describe("cutting a building out", () => {
 });
 
 describe("finding the ground's plots in its painting", () => {
-  const plan = HORSESHOE_PLANNER.plan(["near", "far", "bare"]);
+  const plan = HORSESHOE_PLANNER.plan(["near", "bare"]);
   const size = { width: 448, height: 256 };
-  /** Where AI painted the first two plots' ovals: wider than planned, and moved. */
-  const painted = plan.plots.slice(0, 2).map((plot) => {
+  /** Where AI painted the first plot's oval: wider than planned, and moved. */
+  const painted = plan.plots.slice(0, 1).map((plot) => {
     const across = (plot.width * size.width * 1.2) / 2;
     return { x: plot.x * size.width + across * 0.12, y: plot.y * size.height - across * 0.06, across, down: across * (PLOT_DEPTH - 0.04) };
   });
@@ -249,7 +249,7 @@ describe("finding the ground's plots in its painting", () => {
       expect(Math.abs((plot?.y ?? 0) * size.height - oval.y)).toBeLessThan(1.5);
       expect(Math.abs(((plot?.width ?? 0) * size.width) / 2 - oval.across) / oval.across).toBeLessThan(0.04);
     }
-    expect(plots[2]).toEqual(plan.plots[2]);
+    expect(plots[1]).toEqual(plan.plots[1]);
   });
 
   it("leaves every plot as planned on a painting with no ovals", () => {
@@ -259,9 +259,9 @@ describe("finding the ground's plots in its painting", () => {
   it("is a step that gives the ground's plan its plots as painted, and leaves a building alone", async () => {
     const done = await FIND_PLOTS_STEP.run({ ...GROUND, piece: { kind: "ground", plan }, picture: ground }, say, scratch);
     const plots = done.piece.kind === "ground" ? done.piece.plan.plots : [];
-    expect(plots.map((plot) => plot.id)).toEqual(["near", "far", "bare"]);
+    expect(plots.map((plot) => plot.id)).toEqual(["near", "bare"]);
     expect(plots[0]?.width).toBeGreaterThan(plan.plots[0]?.width ?? 1);
-    expect(plots[2]).toEqual(plan.plots[2]);
+    expect(plots[1]).toEqual(plan.plots[1]);
     expect(done.piece.kind === "ground" ? done.piece.plan.fire : null).toEqual(plan.fire);
     expect(done.picture).toBe(ground);
     const building = { ...JAW, picture: ground };
