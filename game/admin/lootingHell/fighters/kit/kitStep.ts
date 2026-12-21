@@ -1,10 +1,11 @@
-import { access, rename, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Blender } from "../../../blender/blender.ts";
 import { steerOf, unsteered } from "../../../editor/grids.ts";
 import { isJsonObject, textOf } from "../../../editor/json.ts";
 import { sharedFromCell } from "../../../editor/server/gridsApi.ts";
 import { FIGHTER_MODEL, FIGHTER_PREVIEW } from "../fighterStep.ts";
+import { sharedFile } from "../sharedFile.ts";
 import type { FighterStep } from "../fighterStep.ts";
 import type { CharacterKit } from "./characterKit.ts";
 import { variedFighter } from "./kitVariation.ts";
@@ -35,20 +36,10 @@ export function kitFighterStep(kit: CharacterKit, blender: Blender, scripts: str
   };
 }
 
-/** The clips of every fighter on this base body, made where they aren't yet: whole or not at all, should two fighters make them at once. */
+/** The clips of every fighter on this base body, made where they aren't yet. */
 async function sharedClips(blender: Blender, scripts: string, baseModel: string, animations: string, file: string, say: (line: string) => void): Promise<void> {
-  if (await exists(file)) return;
-  say("Making the clips every fighter on this body shares");
-  const making = `${file}.making.glb`;
-  await blender.run(join(scripts, "make_clips.py"), [baseModel, animations, making], say);
-  await rename(making, file);
-}
-
-async function exists(file: string): Promise<boolean> {
-  try {
-    await access(file);
-    return true;
-  } catch {
-    return false;
-  }
+  await sharedFile(file, async (making) => {
+    say("Making the clips every fighter on this body shares");
+    await blender.run(join(scripts, "make_clips.py"), [baseModel, animations, making], say);
+  });
 }
