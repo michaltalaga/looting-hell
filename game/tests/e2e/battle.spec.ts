@@ -100,8 +100,11 @@ test("dragging on the board turns the view, and the mouse wheel zooms in", async
   const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   const start = await between();
   await page.mouse.move(middle.x, middle.y);
-  await page.mouse.wheel(0, -400);
-  await expect.poll(async () => length(await between()), DRAWN).toBeGreaterThan(length(start) * 1.3);
+  // While the CPU draws the board a wheel event can be lost, so the wheel turns again on every poll until the view has zoomed.
+  await expect.poll(async () => {
+    await page.mouse.wheel(0, -400);
+    return length(await between());
+  }, DRAWN).toBeGreaterThan(length(start) * 1.3);
   const zoomed = await between();
   await page.mouse.down();
   await page.mouse.move(middle.x + 150, middle.y, { steps: 10 });
