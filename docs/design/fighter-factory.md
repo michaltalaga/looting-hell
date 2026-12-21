@@ -1,6 +1,6 @@
 # Fighter factory: from a warband's concept art to its fighters
 
-Status: paused on 19 December 2026, when Michal chose ready-made models for now (the Fighters grid dresses a kit's base body in its pieces; `.claude/rules/content-editor.md`). Before that: plan, taken by Michal on 18 December 2026 as the one to build. Not built, and its main bet is untested (see "Build order", stage 0). It replaces the recipe the Fighters grid runs today (an MPFB body in a garment sewn by script). The grid, its step list, the AI jobs and the Blender runner stay as they are.
+Status: replaced on 21 December 2026 by the drawn fighters (`.claude/rules/content-editor.md`): four views drawn over the body family's body, Pixal3D, then our own clean-up, paint and weight copy. This plan is kept for its reasons; where it differs (one picture, TRELLIS.2, a brief written by Claude), the built line wins. Before that: paused on 19 December 2026, when Michal chose ready-made models for a while.
 
 ## Why the first fighters looked bad
 

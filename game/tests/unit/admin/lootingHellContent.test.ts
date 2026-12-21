@@ -10,6 +10,7 @@ import { readRecords } from "../../../admin/editor/server/contentFiles.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
 import { lootingHellContent } from "../../../admin/lootingHell/content.ts";
 import { lootingHellFiles } from "../../../admin/lootingHell/contentFiles.ts";
+import { drawnDesign } from "../../../admin/lootingHell/fighters/drawn/drawnDesign.ts";
 import { kitDesign } from "../../../admin/lootingHell/fighters/kit/kitDesign.ts";
 import { QUATERNIUS_KIT } from "../../../admin/lootingHell/fighters/kit/quaterniusKit.ts";
 import { themeCheck } from "../../../admin/lootingHell/themeCheck.ts";
@@ -23,8 +24,11 @@ import { MemoryStore } from "./support.ts";
 const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const ruleset = standardRuleset();
 const check = themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS));
-const fighters = kitDesign(QUATERNIUS_KIT);
+/** The way of making fighters the editor uses, as its composition root picks it. */
+const fighters = drawnDesign();
 const content = lootingHellContent(ruleset, check, fighters, []);
+/** Fields of a way of making fighters not in use: their values stay in the files, for when it is put back. */
+const RESTING_FIELDS = new Set(kitDesign(QUATERNIUS_KIT).fighterFields.map((field) => `recruits.${field.key}`));
 
 /** The game's real content files, as the editor reads them. */
 async function realFiles(): Promise<Record<string, JsonObject[]>> {
@@ -65,7 +69,7 @@ describe("Looting Hell's content in the editor", () => {
   it("has a field for everything the files hold", async () => {
     const files = await realFiles();
     for (const collection of content.collections) {
-      for (const record of files[collection.id] ?? []) expect(keysWithoutFields(record, collection.schema), `${collection.id}/${record["id"] as string}`).toEqual([]);
+      for (const record of files[collection.id] ?? []) expect(keysWithoutFields(record, collection.schema).filter((key) => !RESTING_FIELDS.has(key)), `${collection.id}/${record["id"] as string}`).toEqual([]);
     }
   });
 

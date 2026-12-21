@@ -1,6 +1,6 @@
 import { idOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
-import type { ContentSnapshot, Field } from "../../editor/schema.ts";
+import type { Collection, ContentSnapshot, Field } from "../../editor/schema.ts";
 
 /** A fighter type as its warband has it, with the art the warband is drawn in (`artOf`). */
 export interface FighterOfWarband {
@@ -22,6 +22,8 @@ export interface FighterDesign {
   readonly fighterFields: readonly Field[];
   /** A new fighter type's values for those fields. */
   readonly blank: JsonObject;
+  /** Content of its own it is made from, beside the fighter types, such as the bodies its fighters are drawn over. */
+  readonly collections?: readonly Collection[];
   /** Whether a note on what isn't right steers how its fighters are made, as it would where AI draws them; without it, a try only varies the fighter. */
   readonly notes?: boolean;
   /** What the fighter is made from, or why it can't be made yet, as a few words saying what to do first. */

@@ -189,7 +189,7 @@ const LOOKS_CHECK: ContentCheck = {
 export function lootingHellContent(numbers: GameNumbers, themeCheck: ContentCheck, fighters: FighterDesign, camps: readonly FactoryGrid[], panels: readonly RecordPanel[] = []): EditorContent {
   return {
     title: "Looting Hell · content",
-    collections: [warbands(numbers, fighters), equipment(numbers), ABILITY_TEXTS, BODIES, GARMENTS, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
+    collections: [warbands(numbers, fighters), equipment(numbers), ABILITY_TEXTS, BODIES, ...(fighters.collections ?? []), GARMENTS, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
     comparisons: [fighterTypesSideBySide(numbers.stats)],
     grids: [fighterGrid(fighters), UI_KIT_GRID_OF, ...camps],
     check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...TERRAINS_CHECK.problems(content)] },

@@ -1,0 +1,12 @@
+{
+  "id": "worm",
+  "name": "Giant worm",
+  "model": "families/worm/body.glb",
+  "cloth": "tight",
+  "words": {
+    "pose": "seen from the side in three-quarter view, whole creature from mouth to tail tip, as tall as a man where it rears up: the back half lies along the ground, the front half rises straight up and bends forward at the top",
+    "back": "the back of its raised body and its rings, the tail lying on the ground towards us; no mouth",
+    "limbs": "Its whole body stays exactly as the clay model's: the same curve, thickness and length",
+    "avoid": "legs, arms, eyes, people"
+  }
+}

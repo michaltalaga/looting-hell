@@ -14,7 +14,7 @@ import { madeFilesApi } from "./editor/server/madeFilesApi.ts";
 import { sourcesApi } from "./editor/server/sourcesApi.ts";
 import { galleryApi } from "./gallery/server/galleryApi.ts";
 import { CONTENT_FOLDER, lootingHellFiles } from "./lootingHell/contentFiles.ts";
-import { fighterMaker, kitFighters, sewnFighters } from "./lootingHell/fighters/fighterMaker.ts";
+import { drawnFighters, fighterMaker, kitFighters, sewnFighters } from "./lootingHell/fighters/fighterMaker.ts";
 import { QUATERNIUS_KIT } from "./lootingHell/fighters/kit/quaterniusKit.ts";
 import { MODELS_FOLDER, PIPELINE_BLENDER, PIPELINE_MPFB, lootingHellMakers } from "./lootingHell/looks/makers.ts";
 import { PROJECT_TAG, conceptArtDrafter, pictureDrafter } from "./lootingHell/sources/aiSources.ts";
@@ -79,7 +79,7 @@ export default defineConfig({
     madeFilesApi(lootingHellMakers(pipelineFolders, blender, ai), board),
     gridsApi(
       [
-        fighterMaker(pipelineFolders, [kitFighters(QUATERNIUS_KIT, pipelineFolders, blender), sewnFighters(pipelineFolders, blender, ai)]),
+        fighterMaker(pipelineFolders, [drawnFighters(pipelineFolders, blender, ai), kitFighters(QUATERNIUS_KIT, pipelineFolders, blender), sewnFighters(pipelineFolders, blender, ai)]),
         uiKitMaker({ contentRoot, sources: sourcesRoot }, ai, SHARP_PICTURE_FILES),
         campMaker(PAINTED_CAMP, pipelineFolders, paintedRecipe(PAINTED_CAMP, ai, SHARP_PICTURE_FILES), SHARP_PICTURE_FILES),
         campMaker(MODELLED_CAMP, pipelineFolders, modelledRecipe(MODELLED_CAMP, ai, SHARP_PICTURE_FILES, blender, join(PIPELINE_FOLDER, "blender")), SHARP_PICTURE_FILES),

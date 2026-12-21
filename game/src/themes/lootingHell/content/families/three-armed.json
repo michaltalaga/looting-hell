@@ -1,0 +1,12 @@
+{
+  "id": "three-armed",
+  "name": "Three-armed",
+  "model": "families/three-armed/body.glb",
+  "cloth": "loose",
+  "words": {
+    "pose": "standing upright facing the viewer, whole figure from head to feet, with three arms: the two usual arms, and a third arm growing from the right side of the ribs just below the right arm, as long as the others; all three hands open and empty, held a little away from the body",
+    "back": "the back of its head, its back with the extra arm coming out of its side, and the back of its clothes; no face",
+    "limbs": "It has exactly three arms, as the clay model has: two on its right side, one on its left. All arms and hands stay exactly as the clay model's: held away from the body, hands open with five separate fingers, not touching the clothes",
+    "avoid": "four arms, fists, fused fingers"
+  }
+}

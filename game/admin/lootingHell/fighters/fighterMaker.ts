@@ -9,6 +9,8 @@ import { MODELS_FOLDER } from "../looks/makers.ts";
 import { FIGHTER_GRID } from "./fighterGrid.ts";
 import { FIGHTER_MODEL, FIGHTER_PREVIEW, fighterOrder } from "./fighterStep.ts";
 import type { FighterRecipe, FighterWork } from "./fighterStep.ts";
+import { DRAWN_RECIPE } from "./drawn/drawnDesign.ts";
+import { drawnSteps } from "./drawn/drawnSteps.ts";
 import type { CharacterKit } from "./kit/characterKit.ts";
 import { kitRecipe } from "./kit/kitDesign.ts";
 import { kitFighterStep } from "./kit/kitStep.ts";
@@ -34,6 +36,11 @@ export function sewnFighters(folders: FighterFolders, blender: Blender, ai: AiJo
 /** The steps of fighters made from a character kit's pieces: one, in Blender. */
 export function kitFighters(kit: CharacterKit, folders: FighterFolders, blender: Blender): FighterRecipe {
   return { recipe: kitRecipe(kit), steps: [kitFighterStep(kit, blender, join(folders.pipeline, "blender"), join(folders.pipeline, "sources"))] };
+}
+
+/** Drawn fighters' steps: drawn by AI in four views, made 3D from them, cleaned, repainted and rigged on their family's body. */
+export function drawnFighters(folders: FighterFolders, blender: Blender, ai: AiJobs): FighterRecipe {
+  return { recipe: DRAWN_RECIPE, steps: drawnSteps(ai, blender, { scripts: join(folders.pipeline, "blender"), contentRoot: folders.contentRoot, sources: folders.sources }) };
 }
 
 /**

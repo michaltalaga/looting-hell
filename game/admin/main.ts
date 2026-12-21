@@ -20,8 +20,7 @@ import { lootingHellContent } from "./lootingHell/content.ts";
 import { themeCampBuildings } from "./lootingHell/camp/campBuildings.ts";
 import { MODELLED_CAMP, PAINTED_CAMP, campGrid } from "./lootingHell/camp/campDesign.ts";
 import { HORSESHOE_PLANNER } from "../src/presentation/camp/campPlan.ts";
-import { kitDesign } from "./lootingHell/fighters/kit/kitDesign.ts";
-import { QUATERNIUS_KIT } from "./lootingHell/fighters/kit/quaterniusKit.ts";
+import { drawnDesign } from "./lootingHell/fighters/drawn/drawnDesign.ts";
 import { lootingHellPanels, stageViewer } from "./lootingHell/looks/panels.ts";
 import { themeCheck } from "./lootingHell/themeCheck.ts";
 import { UI_COMPONENT_PANEL } from "./lootingHell/uiKit/componentPanel.ts";
@@ -38,8 +37,8 @@ const madeFiles = new HttpMadeFiles(MADE_API, http, jobs);
 const makeEngine = (canvas: HTMLCanvasElement) => new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true }, true);
 const loadModel = async (url: string) => new Uint8Array(await (await fetch(url)).arrayBuffer());
 const panels = [...lootingHellPanels(makeEngine, loadModel), UI_COMPONENT_PANEL];
-/** How Generate makes fighters: from Quaternius's ready-made pieces. Another design here makes them another way. */
-const fighters = kitDesign(QUATERNIUS_KIT);
+/** How Generate makes fighters: drawn by AI in four views and made 3D from them. Another design here makes them another way (`kitDesign(QUATERNIUS_KIT)` dresses a ready-made body). */
+const fighters = drawnDesign();
 /** How Generate makes each warband's camp: painted, and in 3D, the game switching between them. */
 const camps = [PAINTED_CAMP, MODELLED_CAMP].map((design) => campGrid(design, themeCampBuildings(LOOTING_HELL), HORSESHOE_PLANNER));
 const content = lootingHellContent(ruleset, themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS)), fighters, camps, panels);

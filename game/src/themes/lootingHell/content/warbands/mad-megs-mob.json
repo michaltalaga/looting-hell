@@ -98,7 +98,9 @@
         "hair": "buns",
         "beard": "none",
         "hairColour": "#8f8a80"
-      }
+      },
+      "family": "human",
+      "appearance": "Mad Meg, a stout fierce peasant matriarch of the 1500s with grey hair in buns under a white headscarf, a weathered stern face, a red dress with yellow sleeves, a dirty white apron, a dark brown skirt, a leather belt with pouches and worn clogs"
     },
     {
       "id": "rioter",
@@ -161,7 +163,9 @@
         "hair": "long",
         "beard": "none",
         "hairColour": "#5a3a22"
-      }
+      },
+      "family": "human",
+      "appearance": "a wiry young peasant woman rioter of the 1500s with long loose brown hair under a white linen coif, a fierce shouting face, a drab olive bodice, a rust-orange skirt and worn shoes"
     },
     {
       "id": "looter",
@@ -225,7 +229,9 @@
         "hair": "parted",
         "beard": "none",
         "hairColour": "#2a1a10"
-      }
+      },
+      "family": "human",
+      "appearance": "a sly peasant woman thief of the 1500s with dark parted hair under a dark hood, a sharp grinning face, an orange jerkin with dark sleeves, dark leggings, a belt hung with pouches and soft boots"
     },
     {
       "id": "hag",
@@ -291,7 +297,9 @@
         "hair": "long",
         "beard": "none",
         "hairColour": "#d8d4cc"
-      }
+      },
+      "family": "human",
+      "appearance": "a bony old peasant woman of the 1500s with long white hair under a white coif, a hooked nose and a cackling face, a black bodice with grey sleeves, a dark skirt and worn shoes"
     },
     {
       "id": "ringer",
@@ -351,7 +359,9 @@
         "hair": "buns",
         "beard": "none",
         "hairColour": "#7a2a12"
-      }
+      },
+      "family": "human",
+      "appearance": "a peasant woman bell-ringer of the 1500s with auburn hair in buns, a round determined face, a yellow jerkin with padded shoulders, red sleeves, a grey-green skirt and boots"
     },
     {
       "id": "brute",
@@ -411,7 +421,9 @@
         "hair": "buzzed",
         "beard": "none",
         "hairColour": "#2a1a10"
-      }
+      },
+      "family": "human",
+      "appearance": "a hulking broad-shouldered peasant woman of the 1500s with short-cropped dark hair and a scowling face, a burnt-orange tunic, leather bracers, knee pads, dark leggings and boots"
     }
   ],
   "startingRoster": [

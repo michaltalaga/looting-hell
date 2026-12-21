@@ -1,0 +1,12 @@
+{
+  "id": "dog",
+  "name": "Dog",
+  "model": "families/dog/body.glb",
+  "cloth": "tight",
+  "words": {
+    "pose": "standing on all four legs, seen from the side in three-quarter view, whole animal from nose to tail",
+    "back": "its hindquarters and tail and the back of its gear; no face",
+    "limbs": "Its legs, paws and tail stay exactly as the clay model's",
+    "avoid": "extra legs, people"
+  }
+}

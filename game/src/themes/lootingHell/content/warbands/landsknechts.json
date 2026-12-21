@@ -71,7 +71,9 @@
         "hair": "parted",
         "beard": "beard",
         "hairColour": "#3a2416"
-      }
+      },
+      "family": "human",
+      "appearance": "a swaggering Landsknecht captain of the 1500s with a curled moustache, a broad feathered beret, a slashed and puffed doublet in red and yellow, striped hose, a steel breastplate and wide cow-mouth shoes"
     },
     {
       "id": "double-pay",
@@ -131,7 +133,9 @@
         "hair": "buzzed",
         "beard": "beard",
         "hairColour": "#5a3a20"
-      }
+      },
+      "family": "human",
+      "appearance": "a burly bearded Landsknecht double-pay man of the 1500s with a kettle helmet, a steel breastplate over a slashed doublet in blue and white, puffed striped breeches and cow-mouth shoes"
     },
     {
       "id": "halberdier",
@@ -190,7 +194,9 @@
         "hair": "parted",
         "beard": "none",
         "hairColour": "#6a4a2a"
-      }
+      },
+      "family": "human",
+      "appearance": "a Landsknecht halberdier of the 1500s with a kettle helmet, a slashed doublet in green and yellow, puffed breeches, striped hose and cow-mouth shoes"
     },
     {
       "id": "arquebusier",
@@ -250,7 +256,9 @@
         "hair": "buzzed",
         "beard": "beard",
         "hairColour": "#1a1008"
-      }
+      },
+      "family": "human",
+      "appearance": "a weathered Landsknecht arquebusier of the 1500s with a felt cap, a bandolier of powder flasks across a slashed brown doublet, puffed breeches, hose and boots"
     },
     {
       "id": "drummer",
@@ -306,7 +314,9 @@
         "hair": "long",
         "beard": "none",
         "hairColour": "#a06a30"
-      }
+      },
+      "family": "human",
+      "appearance": "a young Landsknecht drummer of the 1500s with a feathered beret, a slashed doublet in red and white, striped hose and cow-mouth shoes"
     },
     {
       "id": "camp-follower",
@@ -365,7 +375,9 @@
         "hair": "buns",
         "beard": "none",
         "hairColour": "#4a2a18"
-      }
+      },
+      "family": "human",
+      "appearance": "a tough camp-follower woman of the 1500s with a white coif, a laced bodice with rolled sleeves, a patched skirt with an apron and a pouch on her belt"
     }
   ],
   "startingRoster": [

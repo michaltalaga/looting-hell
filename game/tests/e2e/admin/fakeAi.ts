@@ -25,7 +25,7 @@ const results = await Promise.all(request.todos.map(async (todo, index) => {
     await paintedOver(todo.files?.[0] ?? "", join(folder, name));
     return { files: [name], output: null, seed: index };
   }
-  const [from, name] = request.kind === "mesh.generate" ? [MODEL, `${index + 1}-1.glb`] : [PICTURES[index % PICTURES.length] ?? "", `${index + 1}-1.jpg`];
+  const [from, name] = request.kind.startsWith("mesh.") ? [MODEL, `${index + 1}-1.glb`] : [PICTURES[index % PICTURES.length] ?? "", `${index + 1}-1.jpg`];
   await copyFile(from, join(folder, name));
   return { files: [name], output: null, seed: index };
 }));

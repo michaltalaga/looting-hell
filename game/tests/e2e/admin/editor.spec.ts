@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { ADMIN_CONCEPT_ART, ADMIN_SOURCES_ROOT, ADMIN_URL, kitMadeFrom, madeFrom, resetContent, savedContent } from "./adminContent.ts";
 
 interface SavedWarband {
-  readonly recruits: readonly { readonly id: string; readonly cost: number; readonly stats: Readonly<Record<string, number>>; readonly equipment: readonly string[]; readonly look: Readonly<Record<string, unknown>> }[];
+  readonly recruits: readonly { readonly id: string; readonly cost: number; readonly stats: Readonly<Record<string, number>>; readonly equipment: readonly string[]; readonly look: Readonly<Record<string, unknown>>; readonly appearance?: string; readonly family?: string }[];
 }
 
 test.use({ baseURL: ADMIN_URL });
@@ -316,8 +316,8 @@ test("a part is made by AI: pictures drafted from a prompt, one used, its 3D mod
 
 test("a new body is added, its model generated, and it is saved", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Name of the new body").fill("Giant");
-  await page.getByRole("button", { name: "Add the new body" }).click();
+  await page.getByLabel("Name of the new body", { exact: true }).fill("Giant");
+  await page.getByRole("button", { name: "Add the new body", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Giant", level: 2 })).toBeVisible();
   await expect(modelState(page)).toHaveAttribute("data-state", "none");
   await expect(page.getByTestId("panel-notes")).toBeVisible();
@@ -539,11 +539,11 @@ test("the fighters' grid makes a fighter type of a warband from its art, showing
   await expect(rioter).toHaveAttribute("data-state", "ready", DRAWN);
   await expect(rioter.locator("img")).toBeVisible();
   await page.getByRole("button", { name: "Open Mad Meg's mob Rioter", exact: true }).click();
-  await expect(page.getByTestId("cell-details").locator("figcaption")).toHaveText(["Result", "1-fighter"]);
+  await expect(page.getByTestId("cell-details").locator("figcaption")).toHaveText(["Result", "1-concept", "2-views", "3-model", "4-clean", "5-paint", "6-rig"]);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("fighters-grid.png", TEXT_PAGE);
   const details = page.getByTestId("cell-details");
-  await expect(details.locator("input.note")).toHaveCount(0);
+  await expect(details.locator("input.note")).toHaveCount(1);
   await details.getByRole("button", { name: "Make 4 more of Mad Meg's mob · Rioter" }).click();
   await expect(details.locator("[data-version]")).toHaveCount(5, { timeout: DRAWN.timeout * 4 });
   await details.getByRole("button", { name: "Use version 2 of Mad Meg's mob · Rioter" }).click();
@@ -561,17 +561,15 @@ test("the fighters' grid makes a fighter type of a warband from its art, showing
   await expect(page.locator('[data-cell="landsknechts/captain"]')).toBeVisible();
 });
 
-test("a fighter type's outfit, folded under Advanced, is changed and saved", async ({ page }) => {
+test("a fighter type's appearance and body family, in plain view, are changed and saved", async ({ page }) => {
   await page.goto("/#record/warbands/mad-megs-mob");
   await unfold(page, "Fighter types");
   const rioter = page.locator('[data-item="rioter"]');
-  const top = rioter.getByRole("combobox", { name: "Top", exact: true });
-  await expect(top).toBeHidden();
-  await rioter.getByTestId("advanced").locator("summary").click();
-  await top.selectOption({ label: "Ranger" });
+  await rioter.getByRole("textbox", { name: /^Appearance/ }).fill("a wiry rioter with a green coif");
+  await rioter.getByRole("combobox", { name: "Body family", exact: true }).selectOption({ label: "Three-armed" });
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
-  expect(((await recruit("mad-megs-mob", "rioter")) as { outfit?: unknown } | undefined)?.outfit).toMatchObject({ top: "ranger" });
+  expect(await recruit("mad-megs-mob", "rioter")).toMatchObject({ appearance: "a wiry rioter with a green coif", family: "three-armed" });
 });
 
 test("a warband's page shows a fighter type's made fighter big in 3D, another at a click on its look, and the whole band in a section of its own", async ({ page }) => {
