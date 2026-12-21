@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { ArcRotateCamera, NullEngine } from "@babylonjs/core";
+import { ArcRotateCamera, NullEngine, PointLight, StandardMaterial, Texture } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { figureOf } from "../../../../src/application/figures";
@@ -8,6 +8,7 @@ import type { CampArt } from "../../../../src/presentation/camp/campArt";
 import { HORSESHOE_PLANNER } from "../../../../src/presentation/camp/campPlan";
 import type { CampScene, CampSceneModel, CampTarget } from "../../../../src/presentation/camp/campScene";
 import { babylonCampScene } from "../../../../src/presentation/camp/babylon/babylonCampScene";
+import type { GroundTextures } from "../../../../src/presentation/camp/babylon/campGround";
 import { tinyPart } from "../../admin/stage/tinyModels";
 
 const IDS = ["gaping-jaw", "reliquary", "bell-tower"];
@@ -24,6 +25,8 @@ const MODEL: CampSceneModel = {
   freePlaces: 2,
   selected: null,
 };
+/** The ground's textures: none are read in these tests. */
+const EARTH: GroundTextures = { colour: "/earth.png", bumps: "/earth-bumps.png", metres: 3 };
 const MODELS: CampArt = { ...NO_CAMP_ART, models: new Map([["bell-tower", "/bell.glb"], ["reliquary", "/reliquary.glb"]]) };
 
 let engine: NullEngine;
@@ -37,12 +40,16 @@ const read = (url: string) => {
   return url === "/bell.glb" ? Promise.resolve(tinyPart(2)) : Promise.reject(new Error("no such model"));
 };
 
-function make(art: CampArt = MODELS): CampScene {
-  const maker = babylonCampScene((canvas) => {
-    engine = new NullEngine();
-    expect(canvas.tagName).toBe("CANVAS");
-    return engine;
-  }, read);
+function make(art: CampArt = MODELS, ground: GroundTextures = EARTH): CampScene {
+  const maker = babylonCampScene(
+    (canvas) => {
+      engine = new NullEngine();
+      expect(canvas.tagName).toBe("CANVAS");
+      return engine;
+    },
+    read,
+    ground,
+  );
   scene = maker({ art, plan, bandPlaces: (count) => HORSESHOE_PLANNER.bandPlaces(plan, count) }, (target) => picks.push(target));
   return scene;
 }
@@ -53,6 +60,7 @@ const drawn = (): Scene => {
   return found;
 };
 const meshesNamed = (name: string) => drawn().meshes.filter((mesh) => mesh.name === name && !mesh.isDisposed());
+const meshesStarting = (prefix: string) => drawn().meshes.filter((mesh) => mesh.name.startsWith(prefix) && !mesh.isDisposed());
 const camera = (): ArcRotateCamera => {
   const found = drawn().activeCamera;
   if (!(found instanceof ArcRotateCamera)) throw new Error("No camera turning round the camp");
@@ -90,13 +98,35 @@ describe("the 3D camp", () => {
     expect(element.dataset["scene"]).toBe("3d");
     expect(element.dataset["state"]).toBe("ready");
     expect(meshesNamed("camp-ground")).toHaveLength(1);
-    expect(meshesNamed("camp-fire-flame")).toHaveLength(1);
+    // The fire: stones round it, logs leaning together, tongues of flame, and sparks and smoke rising.
+    expect(meshesStarting("camp-fire-stone").length).toBeGreaterThan(5);
+    expect(meshesStarting("camp-fire-log").length).toBeGreaterThan(2);
+    expect(meshesStarting("camp-fire-flame").length).toBeGreaterThan(1);
+    expect(drawn().particleSystems.map((system) => system.name).toSorted()).toEqual(["camp-fire-smoke", "camp-fire-sparks"]);
+    expect(drawn().particleSystems.every((system) => system.isStarted())).toBe(true);
     expect(meshesNamed("camp-walls")).toHaveLength(2);
     expect(meshesNamed("camp-banner")).toHaveLength(3);
     expect(meshesNamed("camp-plot")).toHaveLength(1);
-    // A shadow under each built building on the plan, none under an empty plot.
-    expect(meshesNamed("camp-shadow")).toHaveLength(2);
+    // A shadow under each built building on the plan, none under an empty plot; and the scorched earth round the fire.
+    expect(meshesNamed("camp-shadow")).toHaveLength(3);
     expect([...element.querySelectorAll("[data-plot]")].map((plate) => plate.getAttribute("data-plot"))).toEqual(IDS);
+  });
+
+  it("draws the ground in the earth's textures, repeated every few metres, and leaves the bumps out where the earth has none", () => {
+    make(NO_CAMP_ART);
+    const [ground] = meshesNamed("camp-ground");
+    const earth = ground?.material as StandardMaterial;
+    const colour = earth.diffuseTexture as Texture;
+    const bumps = earth.bumpTexture as Texture;
+    expect(colour.url).toBe(EARTH.colour);
+    expect(bumps.url).toBe(EARTH.bumps);
+    const groundWidth = ground?.getBoundingInfo().boundingBox.extendSize.x ?? 0;
+    expect(colour.uScale).toBeCloseTo((groundWidth * 2) / EARTH.metres);
+    expect(bumps.uScale).toBe(colour.uScale);
+    scene.dispose();
+    make(NO_CAMP_ART, { ...EARTH, bumps: null });
+    const [plainGround] = meshesNamed("camp-ground");
+    expect((plainGround?.material as StandardMaterial | undefined)?.bumpTexture).toBeNull();
   });
 
   it("lets the camera turn all the way round the camp, but not tilt under the ground or look straight down", () => {
@@ -115,6 +145,20 @@ describe("the 3D camp", () => {
     camera().beta = Math.PI / 2;
     drawn().render();
     expect(camera().beta).toBeLessThan(Math.PI / 2);
+  });
+
+  it("flickers the fire's light as time goes by", () => {
+    make();
+    const light = drawn().lights.find((candidate) => candidate instanceof PointLight);
+    const clock = vi.spyOn(performance, "now");
+    const brightnessAt = (ms: number) => {
+      clock.mockReturnValue(ms);
+      drawn().render();
+      return light?.intensity ?? 0;
+    };
+    const brightness = [0, 70, 140, 210, 280].map(brightnessAt);
+    expect(new Set(brightness).size).toBeGreaterThan(1);
+    expect(Math.min(...brightness)).toBeGreaterThan(0);
   });
 
   it("draws a built building's model where one is made, and a house where its model can't be read", async () => {
@@ -193,10 +237,14 @@ describe("the 3D camp", () => {
         finish = resolve;
       });
     };
-    const maker = babylonCampScene(() => {
-      engine = new NullEngine();
-      return engine;
-    }, slow);
+    const maker = babylonCampScene(
+      () => {
+        engine = new NullEngine();
+        return engine;
+      },
+      slow,
+      EARTH,
+    );
     scene = maker({ art: { ...NO_CAMP_ART, models: new Map([["bell-tower", "/bell.glb"]]) }, plan, bandPlaces: (count) => HORSESHOE_PLANNER.bandPlaces(plan, count) }, (target) => picks.push(target));
     scene.show(MODEL);
     scene.dispose();

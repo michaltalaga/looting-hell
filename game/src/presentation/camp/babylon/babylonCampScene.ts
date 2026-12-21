@@ -1,4 +1,4 @@
-import { ArcRotateCamera, Color3, Color4, CreateBox, CreateCylinder, CreateDisc, CreatePlane, CreateTorus, DirectionalLight, DynamicTexture, HemisphericLight, LoadAssetContainerAsync, Matrix, Mesh, PointerEventTypes, PointLight, RawTexture, Scene, StandardMaterial, Texture, TransformNode, Vector3 } from "@babylonjs/core";
+import { ArcRotateCamera, Color3, Color4, CreateBox, CreateCylinder, CreateDisc, CreatePlane, CreateTorus, DirectionalLight, DynamicTexture, HemisphericLight, LoadAssetContainerAsync, Matrix, Mesh, PointerEventTypes, RawTexture, Scene, StandardMaterial, Texture, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import { el } from "../../dom/elements";
@@ -7,6 +7,9 @@ import type { CampPlan, ScenePoint } from "../campPlan";
 import { PLOT_DEPTH } from "../campPlan";
 import { isSameTarget } from "../campScene";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding, SceneFighter } from "../campScene";
+import { lightCampFire } from "./campFire";
+import { campGround } from "./campGround";
+import type { GroundTextures } from "./campGround";
 
 /** Makes the engine that draws on the canvas: WebGL in the browser. */
 export type CampEngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
@@ -29,19 +32,16 @@ const FIGURE_PIXELS = 180;
 const CAMERA = { alpha: -Math.PI / 2, beta: 0.95, radius: 50, fov: 0.55, lowest: 0.55, highest: 1.25, nearest: 32, farthest: 80 } as const;
 /** How high above a plot its name plate floats, in metres: over a stand-in's roof, or just over the bare ground; over a model's top once it has loaded. */
 const PLATE_HEIGHT = { built: BUILDING_SIZE * 0.95, bare: 0.4, overModel: 0.5 } as const;
-const GROUND_RADIUS = 90;
 const FOG_DENSITY = 0.006;
 /** The light from the sky and from the Hellmouth: bright enough for models' own colours to show. */
 const LIGHT = { sky: 1.1, hell: 1.6 } as const;
 const COLOURS = {
   sky: new Color4(0.42, 0.13, 0.05, 1),
-  ground: new Color3(0.34, 0.22, 0.14),
   plot: new Color3(0.55, 0.42, 0.28),
   peg: new Color3(0.42, 0.3, 0.18),
   wall: new Color3(0.62, 0.48, 0.32),
   roof: new Color3(0.45, 0.16, 0.1),
   banner: new Color3(0.86, 0.6, 0.18),
-  fire: new Color3(1, 0.55, 0.2),
   hell: new Color3(1, 0.62, 0.38),
 } as const;
 /**
@@ -49,12 +49,10 @@ const COLOURS = {
  * building's size, how dark it is at its middle, the picture it is drawn from, and how high over the ground it lies.
  */
 const GROUND_SHADOW = { reach: 0.62, darkness: 0.6, pixels: 64, lift: 0.03 } as const;
-/** The fire's light flickers between these strengths, this fast. */
-const FIRE_LIGHT = { low: 1.6, high: 2.4, speed: 0.012, range: 22 } as const;
-const STAKES = 6;
+/** How far the ash and scorched earth round the fire reach, in metres. */
+const SCORCH_RADIUS = 3.2;
 /** How far a stand-in's roof reaches past its walls, front and back. */
 const ROOF_OVERHANG = 1.15;
-const DEGREES_PER_TURN = 360;
 /** How often a camp put away checks whether Babylon has finished its work in flight, and how long it waits at most, in ms. */
 const SETTLE = { every: 50, atMost: 10_000 } as const;
 
@@ -65,8 +63,8 @@ const SETTLE = { every: 50, atMost: 10_000 } as const;
  * band's figures are buttons laid over the canvas where they stand, so the camp is played the same
  * way as the painted one.
  */
-export function babylonCampScene(makeEngine: CampEngineFactory, readModel: ReadCampModel): CampSceneMaker {
-  return (setting, pick) => new BabylonCampScene(setting, pick, makeEngine, readModel);
+export function babylonCampScene(makeEngine: CampEngineFactory, readModel: ReadCampModel, ground: GroundTextures): CampSceneMaker {
+  return (setting, pick) => new BabylonCampScene(setting, pick, makeEngine, readModel, ground);
 }
 
 interface Placed {
@@ -95,7 +93,7 @@ class BabylonCampScene implements CampScene {
   /** Models still loading: the scene says it is ready once none are. */
   private loading = 0;
 
-  constructor(setting: CampSetting, pick: (target: CampTarget) => void, makeEngine: CampEngineFactory, readModel: ReadCampModel) {
+  constructor(setting: CampSetting, pick: (target: CampTarget) => void, makeEngine: CampEngineFactory, readModel: ReadCampModel, ground: GroundTextures) {
     this.setting = setting;
     this.pick = pick;
     this.readModel = readModel;
@@ -108,7 +106,7 @@ class BabylonCampScene implements CampScene {
     this.scene.fogMode = Scene.FOGMODE_EXP2;
     this.scene.fogDensity = FOG_DENSITY;
     this.scene.fogColor = new Color3(COLOURS.sky.r, COLOURS.sky.g, COLOURS.sky.b);
-    this.camera = this.camp();
+    this.camera = this.camp(ground);
     this.engine.runRenderLoop(() => this.scene.render());
     this.scene.onAfterRenderObservable.add(() => this.placeButtons());
     this.scene.onPointerObservable.add((pointer) => {
@@ -148,7 +146,7 @@ class BabylonCampScene implements CampScene {
   }
 
   /** The ground, the light, the fire and the camera that looks at them. */
-  private camp(): ArcRotateCamera {
+  private camp(ground: GroundTextures): ArcRotateCamera {
     const { plan } = this.setting;
     const fire = this.worldAt(plan.fire);
     const camera = new ArcRotateCamera("camp-camera", CAMERA.alpha, CAMERA.beta, CAMERA.radius, fire, this.scene);
@@ -166,40 +164,10 @@ class BabylonCampScene implements CampScene {
     const hellfire = new DirectionalLight("camp-hellfire", new Vector3(0.2, -0.6, -1), this.scene);
     hellfire.diffuse = COLOURS.hell;
     hellfire.intensity = LIGHT.hell;
-    const ground = CreateDisc("camp-ground", { radius: GROUND_RADIUS, tessellation: 64 }, this.scene);
-    ground.rotation.x = Math.PI / 2;
-    ground.material = this.material("ground", COLOURS.ground);
-    ground.isPickable = false;
-    this.fire(fire);
+    campGround(this.scene, ground, fire);
+    this.groundShadow(SCORCH_RADIUS).position.addInPlace(fire);
+    lightCampFire(this.scene, fire);
     return camera;
-  }
-
-  private fire(at: Vector3): void {
-    const light = new PointLight("camp-fire-light", at.add(new Vector3(0, 1.5, 0)), this.scene);
-    light.diffuse = COLOURS.fire;
-    light.range = FIRE_LIGHT.range;
-    this.scene.onBeforeRenderObservable.add(() => {
-      const wave = (Math.sin(performance.now() * FIRE_LIGHT.speed) + Math.sin(performance.now() * FIRE_LIGHT.speed * 2.3)) / 4 + 0.5;
-      light.intensity = FIRE_LIGHT.low + (FIRE_LIGHT.high - FIRE_LIGHT.low) * wave;
-    });
-    for (let index = 0; index < STAKES; index += 1) {
-      const stone = CreateBox(`camp-fire-stone-${index}`, { size: 0.45 }, this.scene);
-      const angle = (index / STAKES) * Math.PI * 2;
-      stone.position = at.add(new Vector3(Math.cos(angle) * 0.9, 0.15, Math.sin(angle) * 0.9));
-      stone.rotation.y = angle;
-      stone.material = this.material("peg", COLOURS.peg);
-    }
-    const flame = CreateCylinder("camp-fire-flame", { diameterTop: 0, diameterBottom: 1.1, height: 1.6, tessellation: 7 }, this.scene);
-    flame.position = at.add(new Vector3(0, 0.8, 0));
-    const glow = this.material("fire", COLOURS.fire);
-    glow.emissiveColor = COLOURS.fire;
-    glow.disableLighting = true;
-    flame.material = glow;
-    flame.isPickable = false;
-    this.scene.onBeforeRenderObservable.add(() => {
-      flame.scaling.y = 0.85 + 0.25 * Math.abs(Math.sin(performance.now() * FIRE_LIGHT.speed * 1.7));
-      flame.rotation.y += ((FIRE_LIGHT.speed * 10) / DEGREES_PER_TURN) * Math.PI;
-    });
   }
 
   private showBuilding(building: SceneBuilding, selected: CampTarget | null): void {
@@ -218,7 +186,7 @@ class BabylonCampScene implements CampScene {
       node.rotation.y = Math.atan2(fire.x - node.position.x, fire.z - node.position.z);
       node.metadata = { target };
       const anchor = node.position.add(new Vector3(0, building.level > 0 ? PLATE_HEIGHT.built : PLATE_HEIGHT.bare, 0));
-      if (building.level > 0) this.groundShadow(node);
+      if (building.level > 0) this.groundShadow(BUILDING_SIZE * GROUND_SHADOW.reach).parent = node;
       if (building.level === 0) this.emptyPlot(node);
       else if (model) this.startLoading(node, model, building.level, anchor);
       else this.standIn(node, building.level);
@@ -231,13 +199,16 @@ class BabylonCampScene implements CampScene {
     button?.setAttribute("aria-pressed", String(isSameTarget(target, selected)));
   }
 
-  /** A soft shadow where a building meets the ground, so one made with no ground of its own still stands on the camp's. */
-  private groundShadow(node: TransformNode): void {
-    const shadow = CreateDisc("camp-shadow", { radius: BUILDING_SIZE * GROUND_SHADOW.reach, tessellation: 32 }, this.scene);
+  /**
+   * A soft dark spot on the ground: a shadow where a building meets it, so one made with no ground of its own still
+   * stands on the camp's, or the ash and scorched earth round the fire.
+   */
+  private groundShadow(radius: number): Mesh {
+    const shadow = CreateDisc("camp-shadow", { radius, tessellation: 32 }, this.scene);
     shadow.rotation.x = Math.PI / 2;
     shadow.position.y = GROUND_SHADOW.lift;
-    shadow.parent = node;
     shadow.material = this.shadowMaterial();
+    return shadow;
   }
 
   private shadowMaterial(): StandardMaterial {
