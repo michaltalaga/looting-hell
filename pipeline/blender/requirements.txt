@@ -2,3 +2,4 @@
 # their dependencies, so Blender's own numpy is the one used; these versions work with it (bpy 5.2, Python 3.13).
 scipy==1.18.1
 pillow==13.0.0
+onnxruntime==1.32.0

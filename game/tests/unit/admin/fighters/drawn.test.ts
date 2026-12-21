@@ -127,18 +127,14 @@ function fakeAi(): AiJobs & { readonly asked: AiRequest[] } {
   };
 }
 
-/** Blender that runs nothing: it notes each script and its arguments and writes what the script would (clay views' pictures, a folder of views, else the last argument). */
-function fakeBlender(): Blender & { readonly ran: string[]; readonly given: Map<string, readonly string[]> } {
+/** Blender that runs nothing: it notes each script and writes what the script would (clay views' pictures, a folder of views, else the last argument). */
+function fakeBlender(): Blender & { readonly ran: string[] } {
   const ran: string[] = [];
-  const given = new Map<string, readonly string[]>();
   return {
     ran,
-    given,
     async run(script, args) {
       const name = basename(script);
-      const call = name === "clay_views.py" ? `${name}:${args[1] ?? ""}` : name;
-      ran.push(call);
-      given.set(call, args);
+      ran.push(name === "clay_views.py" ? `${name}:${args[1] ?? ""}` : name);
       const out = args.at(-1) ?? "";
       if (name === "clay_views.py") {
         for (const file of [`${out}.png`, ...[0, 1, 2, 3].map((index) => `${out}-${index}.png`)]) await writeFile(file, name);
@@ -169,7 +165,6 @@ describe("making a drawn fighter", () => {
     expect(ai.asked.map((request) => request.kind)).toEqual(["image.generate", "image.edit", "mesh.reconstruct", "image.edit"]);
     expect(ai.asked.map((request) => request.todos[0]?.files?.length ?? 0)).toEqual([0, 2, 4, 2]);
     expect(blender.ran).toEqual(["clay_views.py:guide", "prepare_views.py", "clean_figure.py", "clay_views.py:clay", "paint_figure.py", "family_clips.py", "rig_figure.py", "render_preview.py"]);
-    expect(blender.given.get("prepare_views.py")).toContain(blender.given.get("clay_views.py:guide")?.at(-1));
     expect(await readdir(places.shared)).toEqual([drawnOrder(fromOf(wanted())).clips]);
     expect((await readdir(places.folder)).sort()).toEqual(["fighter.glb", "preview.png"]);
     expect((await readdir(places.steps)).map((file) => file.replace(/\..*$/, "")).sort()).toEqual(["1-concept", "2-views", "3-model", "4-clean", "5-paint", "6-rig"]);

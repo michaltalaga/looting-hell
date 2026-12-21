@@ -1,25 +1,67 @@
-"""Cuts a drawn figure out of the plain background FLUX draws it on.
+"""Cuts a drawn figure out of the plain background FLUX draws it on, with a cut-out model that has learned what a
+figure is: IS-Net ("isnet-general-use", xuebinqin/DIS, Apache-2.0), run on the CPU by onnxruntime.
 
-The background is what joins the picture's border in the background's colour, with the gaps the figure closes round
-(between its legs and a tail) in that colour, and the soft grey ground shadow at its feet; only the largest figure is
-kept. A closed-in gap lying on the body the drawing was made over is the figure's own (a white coif's top, drawn in
-the background's colour): taken for background, it left Pixal3D views of a woman with no top to her head, 2026-12-21.
-Used by prepare_views.py and paint_figure.py.
+Cutting by the background's colour worked while the drawings had ink outlines, which fenced in the figure's own parts
+drawn in that colour. Drawn without ink (2026-12-21), a white coif matched the light grey background and was cut away:
+Pixal3D then invented the rest of the head, a hood with a hole and a band round the neck. Only the largest figure is
+kept, so a speck can't widen a view's box. Used by prepare_views.py and paint_figure.py.
+
+The model is downloaded the first time it is needed into the editor's tools folder (the user's cache), where the
+editor keeps the Blender it downloads.
 """
+import hashlib
+import os
+import urllib.request
+from pathlib import Path
+
 import numpy as np
+from PIL import Image
 from scipy import ndimage
 
+MODEL_URL = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx"
+MODEL_SHA256 = "60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a"
+MODEL_SIDE = 1024  # the model reads and writes pictures of this size
+MODEL_MEAN = (0.485, 0.456, 0.406)  # subtracted from each channel, read 0 to 1, as the model was trained
+SOLID = 0.5  # alpha above which a pixel is the figure's, for finding its largest piece
+KEEP_AROUND_PIXELS = 3  # the soft edge kept round the largest piece
 BORDER_PIXELS = 4  # the picture's edge the background's colour is read from
-NEAR_BACKGROUND = 40  # summed channel difference within which a pixel is the background's colour
-PALE_GREY, PALE_BRIGHT = 26, 180  # a pale grey without colour (FLUX's backgrounds vary a little) is background too
-HOLE_COLOUR = 30  # a closed-in gap this close to the background's colour on average is background seen through the figure
-HOLE_MIN_SHARE = 0.0002  # of the picture; smaller closed-in specks are the figure's own highlights
-HOLE_ON_BODY = 0.5  # a closed-in gap with more than this share of it on the body underneath is the figure's own
-FEET_SHARE = 0.12  # of the figure's height, from its lowest point: where a ground shadow lies
-SHADOW_GREY = 20  # most minus least of a pixel's channels: a shadow has no colour
-SHADOW_DARKEST = 55  # a shadow is lighter than the ink outline, which stops it at the feet
-SHADOW_GROWTH = 200  # pixels the shadow is followed out from the background
-EDGE_BLUR = 0.7  # pixels of softening at the figure's edge
+DOWNLOAD_CHUNK = 1 << 20
+
+_session = None
+
+
+def tools_folder() -> Path:
+    """The editor's tools folder, as admin/blender/chosenBlender.ts names it: the user's cache, then looting-hell/tools."""
+    cache = os.environ.get("LOCALAPPDATA") or os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache")
+    return Path(cache) / "looting-hell" / "tools"
+
+
+def model_file() -> Path:
+    path = tools_folder() / "models" / f"isnet-general-use-{MODEL_SHA256[:12]}.onnx"
+    if path.exists():
+        return path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_suffix(".part")
+    print("downloading the cut-out model (once; it is kept in", path.parent, ")")
+    digest = hashlib.sha256()
+    with urllib.request.urlopen(MODEL_URL) as answer, open(partial, "wb") as out:
+        while chunk := answer.read(DOWNLOAD_CHUNK):
+            digest.update(chunk)
+            out.write(chunk)
+    if digest.hexdigest() != MODEL_SHA256:
+        partial.unlink()
+        raise RuntimeError(f"the cut-out model downloaded from {MODEL_URL} isn't the one expected")
+    partial.rename(path)
+    return path
+
+
+def session():
+    global _session
+    if _session is None:
+        import onnxruntime
+
+        _session = onnxruntime.InferenceSession(str(model_file()), providers=["CPUExecutionProvider"])
+    return _session
 
 
 def background_colour(rgb: np.ndarray) -> np.ndarray:
@@ -27,51 +69,23 @@ def background_colour(rgb: np.ndarray) -> np.ndarray:
     return np.median(np.concatenate([rgb[:edge].reshape(-1, 3), rgb[-edge:].reshape(-1, 3), rgb[:, :edge].reshape(-1, 3), rgb[:, -edge:].reshape(-1, 3)]), axis=0)
 
 
-def background_like(rgb: np.ndarray, background: np.ndarray) -> np.ndarray:
-    """Pixels in the background's colour, or a pale colourless grey."""
-    return (np.abs(rgb - background).sum(axis=2) < NEAR_BACKGROUND) | ((rgb.max(axis=2) - rgb.min(axis=2) < PALE_GREY) & (rgb.mean(axis=2) > PALE_BRIGHT))
+def _matte(rgb: np.ndarray) -> np.ndarray:
+    """The model's alpha, 0 to 1, for a picture as integer RGB."""
+    height, width, _ = rgb.shape
+    small = np.asarray(Image.fromarray(rgb.astype(np.uint8), "RGB").resize((MODEL_SIDE, MODEL_SIDE), Image.LANCZOS)).astype(np.float32)
+    small = small / max(float(small.max()), 1e-6) - np.array(MODEL_MEAN, np.float32)
+    model = session()
+    out = model.run(None, {model.get_inputs()[0].name: small.transpose(2, 0, 1)[None]})[0][0, 0]
+    out = (out - out.min()) / max(float(out.max() - out.min()), 1e-6)
+    return np.asarray(Image.fromarray((out * 255).astype(np.uint8), "L").resize((width, height), Image.LANCZOS)).astype(float) / 255
 
 
-def _background(rgb: np.ndarray, background: np.ndarray, body: np.ndarray | None) -> np.ndarray:
-    labels, count = ndimage.label(background_like(rgb, background))
-    border = np.unique(np.concatenate([labels[0], labels[-1], labels[:, 0], labels[:, -1]]))
-    found = np.isin(labels, border[border > 0])
-    difference = np.abs(rgb - background).sum(axis=2)
-    for k in range(1, count + 1):
-        region = labels == k
-        if found[region].any() or region.sum() < HOLE_MIN_SHARE * region.size:
-            continue
-        if body is not None and body[region].mean() > HOLE_ON_BODY:
-            continue
-        if difference[region].mean() < HOLE_COLOUR:
-            found |= region
-    return found
-
-
-def _with_ground_shadow(rgb: np.ndarray, background: np.ndarray, found: np.ndarray) -> np.ndarray:
-    rows = np.nonzero((~found).any(axis=1))[0]
-    if not len(rows):
-        return found
-    feet_top = rows[-1] - int(FEET_SHARE * (rows[-1] - rows[0]))
-    lum = rgb.mean(axis=2)
-    grey = (rgb.max(axis=2) - rgb.min(axis=2) < SHADOW_GREY) & (lum < background.mean() + 5) & (lum > SHADOW_DARKEST)
-    grey[:feet_top] = False
-    for _ in range(SHADOW_GROWTH):
-        grown = ndimage.binary_dilation(found) & grey & ~found
-        if not grown.any():
-            break
-        found |= grown
-    return found
-
-
-def figure_alpha(rgb: np.ndarray, body: np.ndarray | None = None) -> np.ndarray:
-    """The figure's alpha, 0 to 1, for a picture as integer RGB; body, where known, is the outline of the body it was
-    drawn over (the clay views' figure), lined up with the picture."""
-    background = background_colour(rgb)
-    figure = ~_with_ground_shadow(rgb, background, _background(rgb, background, body))
-    labels, count = ndimage.label(figure)
+def figure_alpha(rgb: np.ndarray) -> np.ndarray:
+    """The figure's alpha, 0 to 1, for a picture as integer RGB: its largest piece and the soft edge round it."""
+    alpha = _matte(rgb)
+    labels, count = ndimage.label(alpha > SOLID)
     if count == 0:
-        return np.zeros(figure.shape)
-    sizes = ndimage.sum(figure, labels, range(1, count + 1))
-    figure = ndimage.binary_opening(labels == (1 + int(np.argmax(sizes))), iterations=1)
-    return np.clip(ndimage.gaussian_filter(figure.astype(float), EDGE_BLUR), 0, 1)
+        return np.zeros(alpha.shape)
+    sizes = ndimage.sum(np.ones(alpha.shape), labels, range(1, count + 1))
+    largest = ndimage.binary_dilation(labels == (1 + int(np.argmax(sizes))), iterations=KEEP_AROUND_PIXELS)
+    return alpha * largest

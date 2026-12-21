@@ -55,18 +55,12 @@ def placed(image: Image.Image, scale: float, x: float, y: float, resample) -> Im
     return image.transform((CELL, CELL), Image.AFFINE, (1 / scale, 0, -x / scale, 0, 1 / scale, -y / scale), resample)
 
 
-def unplaced(image: Image.Image, scale: float, x: float, y: float, resample) -> Image.Image:
-    """A clay view seen in the frame of the cell that placed() moves onto it."""
-    return image.transform((CELL, CELL), Image.AFFINE, (scale, 0, x, 0, scale, y), resample)
-
-
 def lined_up(cell: Image.Image, clay: np.ndarray) -> np.ndarray:
     """One painted cell moved onto its clay view: RGB, where it is painted, and the clay's own outline."""
     rgb = np.asarray(cell).astype(int)
     clay_solid = clay[..., 3] > SOLID
-    # lined up by the drawn outline alone, every closed-in gap kept: a white coif drawn in the background's colour
-    # can't cut its top off
-    outline = figure_alpha(rgb, np.ones(clay_solid.shape, bool)) > SOLID / 255
+    figure = figure_alpha(rgb)
+    outline = figure > SOLID / 255
     clay_box, drawn_box = box(clay_solid), box(outline)
     scale = (clay_box[3] - clay_box[1]) / (drawn_box[3] - drawn_box[1])
     y = clay_box[1] - drawn_box[1] * scale
@@ -74,10 +68,7 @@ def lined_up(cell: Image.Image, clay: np.ndarray) -> np.ndarray:
     centred = (clay_box[0] + clay_box[2]) / 2 - (drawn_box[0] + drawn_box[2]) / 2 * scale
     shift = max(range(-SHIFT_SEARCH, SHIFT_SEARCH + 1, SHIFT_STEP), key=lambda dx: ((np.asarray(placed(outline_mask, scale, centred + dx, y, Image.NEAREST)) > SOLID) & clay_solid).sum())
     x = centred + shift
-    # the clay, seen in the cell, tells the cut-out which closed-in gaps are the figure's own and which are background
-    # (FLUX drew a part smaller than the clay, a shorter loincloth)
-    body = np.asarray(unplaced(Image.fromarray(clay[..., 3]), scale, x, y, Image.NEAREST)) > SOLID
-    drawn = Image.fromarray((figure_alpha(rgb, body) * 255).astype(np.uint8))
+    drawn = Image.fromarray((figure * 255).astype(np.uint8))
     moved = np.asarray(placed(cell, scale, x, y, Image.BICUBIC))
     alpha = np.asarray(placed(drawn, scale, x, y, Image.BILINEAR))
     print("view lined up: scale", round(scale, 3), "moved", shift, "pixels")
