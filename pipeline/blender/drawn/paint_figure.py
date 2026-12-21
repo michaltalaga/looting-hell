@@ -1,6 +1,8 @@
 """Paints a cleaned figure from FLUX's repainting of its clay views: a multi-view model blends its colours from all its
 views and blurs a face or a hand, so each painted view is put back onto the model's texture wherever the model faces
-it squarely and nothing hides it, fading into the model's own colours in between.
+it squarely and nothing hides it. Where no view faces the surface squarely (the top of a head, of the shoulders), the
+views seen at a slant paint it instead: Pixal3D's own colours there were often wrong (a white coif's top came out
+brown, 2026-12-21). Only what every view's light misses keeps the model's own colours.
 
 Each of the sheet's four cells is lined up with the clay view it was painted over first: scaled so its height meets
 the clay's (FLUX draws a little bigger or smaller at times) and moved sideways to where its outline overlaps the clay's
@@ -34,6 +36,8 @@ EDGE_PIXELS = 6  # the edge the background's colour is read from
 BACKGROUND_FRINGE = 3  # pixels of soft edge round background drawn inside the clay, also left out
 SHARP = 4.0  # how fast a view's weight falls off as the surface turns away from it
 FULL_WEIGHT = 0.35  # weight at which a texel takes the views' colour alone
+SLANT_SHARP = 1.0  # the same falloff for the views seen at a slant, which paint what no view faces squarely
+SLANT_FULL_WEIGHT = 0.2  # weight at which a texel takes the slanted views' colour over the model's own
 OUTLINE_PIXELS = 4  # the ink line round the drawn figure, left out
 # thin parts (fingers) land a few pixels off the drawing's: past the drawn figure its nearest colour is used, trusted
 # fully this many pixels out and not at all beyond the next
@@ -169,6 +173,23 @@ def view_colours(view: np.ndarray, places: np.ndarray, turn: float, model: np.nd
     return colour, ndimage.map_coordinates(near, [v, u], order=1, mode="constant")
 
 
+class Blend:
+    """Colours from several views, each weighted by how much it is trusted at each texel."""
+
+    def __init__(self, count: int) -> None:
+        self.total = np.zeros((count, 3), np.float32)
+        self.weight = np.zeros(count, np.float32)
+
+    def add(self, colour: np.ndarray, trust: np.ndarray) -> None:
+        self.total += colour * trust[:, None]
+        self.weight += trust
+
+    def over(self, under: np.ndarray, full_weight: float) -> np.ndarray:
+        """The blended colours laid over others, fully where the views' weight reaches full_weight."""
+        share = np.clip(self.weight / full_weight, 0, 1)[:, None]
+        return under * (1 - share) + self.total / np.maximum(self.weight, 1e-6)[:, None] * share
+
+
 def paint(figure: bpy.types.Object, views: list[np.ndarray]) -> None:
     image = next(node for node in figure.data.materials[0].node_tree.nodes if node.type == "TEX_IMAGE").image
     size = image.size[0]
@@ -178,19 +199,19 @@ def paint(figure: bpy.types.Object, views: list[np.ndarray]) -> None:
     places = places[surface]
     model = np.array([tuple(figure.matrix_world @ v.co) for v in figure.data.vertices])
     own = np.array(image.pixels[:], np.float32).reshape(size, size, 4)[..., :3]
-    total = np.zeros((surface.sum(), 3), np.float32)
-    weight = np.zeros(surface.sum(), np.float32)
+    square, slant = Blend(surface.sum()), Blend(surface.sum())
     for view, degrees in zip(views, TURNS):
         turn = math.radians(degrees)
         light = baker.light_from(turn)[surface]
         colour, near = view_colours(view, places, turn, model)
-        trust = np.clip(light / max(light.max(), 1e-6), 0, 1) ** SHARP * near
-        total += colour * trust[:, None]
-        weight += trust
-        print("view from", degrees, "degrees paints", round(float((trust > SEEN).mean() * 100), 1), "% of the texture")
-    share = np.clip(weight / FULL_WEIGHT, 0, 1)[:, None]
+        lit = np.clip(light / max(light.max(), 1e-6), 0, 1)
+        square.add(colour, lit**SHARP * near)
+        slant.add(colour, lit**SLANT_SHARP * near)
+        print("view from", degrees, "degrees paints", round(float((lit**SHARP * near > SEEN).mean() * 100), 1), "% of the texture")
+    fallback = slant.over(own[surface], SLANT_FULL_WEIGHT)
+    print("seen only at a slant:", round(float(((square.weight < SEEN) & (slant.weight > SEEN)).mean() * 100), 1), "% of the texture")
     painted = own.copy()
-    painted[surface] = own[surface] * (1 - share) + total / np.maximum(weight, 1e-6)[:, None] * share
+    painted[surface] = square.over(fallback, FULL_WEIGHT)
     image.pixels[:] = np.concatenate([painted, np.ones((size, size, 1), np.float32)], 2).ravel()
     image.pack()
 
