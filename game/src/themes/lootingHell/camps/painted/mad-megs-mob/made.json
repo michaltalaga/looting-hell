@@ -1,6 +1,6 @@
 {
   "bell-of-alarms": {
-    "recipe": "painted/4",
+    "recipe": "painted/5",
     "style": {
       "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [
@@ -25,7 +25,7 @@
     }
   },
   "bonesetters-tent": {
-    "recipe": "painted/4",
+    "recipe": "painted/5",
     "style": {
       "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [
@@ -50,7 +50,7 @@
     }
   },
   "camp-ground": {
-    "recipe": "painted/4",
+    "recipe": "painted/5",
     "style": {
       "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [
@@ -69,47 +69,9 @@
     },
     "piece": {
       "kind": "ground",
-      "plan": {
+      "layout": {
         "aspect": 1.75,
         "horizon": 0.2,
-        "plots": [
-          {
-            "id": "bonesetters-tent",
-            "x": 0.14260744427304467,
-            "y": 0.6698811421776805,
-            "width": 0.15614868277815533
-          },
-          {
-            "id": "bell-of-alarms",
-            "x": 0.1703275860503039,
-            "y": 0.4774225650703223,
-            "width": 0.13377537318942498
-          },
-          {
-            "id": "gaping-jaw",
-            "x": 0.3674038586682389,
-            "y": 0.3479332848457555,
-            "width": 0.11872224436331906
-          },
-          {
-            "id": "cauldron-forge",
-            "x": 0.6325961413317611,
-            "y": 0.3479332848457555,
-            "width": 0.11872224436331906
-          },
-          {
-            "id": "fences-stall",
-            "x": 0.829672413949696,
-            "y": 0.4774225650703223,
-            "width": 0.13377537318942498
-          },
-          {
-            "id": "reliquary",
-            "x": 0.8573925557269553,
-            "y": 0.6698811421776806,
-            "width": 0.15614868277815538
-          }
-        ],
         "fire": {
           "x": 0.5,
           "y": 0.6
@@ -118,7 +80,7 @@
     }
   },
   "cauldron-forge": {
-    "recipe": "painted/4",
+    "recipe": "painted/5",
     "style": {
       "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [
@@ -143,7 +105,7 @@
     }
   },
   "fences-stall": {
-    "recipe": "painted/4",
+    "recipe": "painted/5",
     "style": {
       "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [
@@ -168,7 +130,7 @@
     }
   },
   "gaping-jaw": {
-    "recipe": "painted/4",
+    "recipe": "painted/5",
     "style": {
       "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [
@@ -193,7 +155,7 @@
     }
   },
   "reliquary": {
-    "recipe": "painted/4",
+    "recipe": "painted/5",
     "style": {
       "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
       "styleWords": [
