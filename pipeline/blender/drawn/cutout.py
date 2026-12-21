@@ -4,7 +4,7 @@ figure is: IS-Net ("isnet-general-use", xuebinqin/DIS, Apache-2.0), run on the C
 Cutting by the background's colour worked while the drawings had ink outlines, which fenced in the figure's own parts
 drawn in that colour. Drawn without ink (2026-12-21), a white coif matched the light grey background and was cut away:
 Pixal3D then invented the rest of the head, a hood with a hole and a band round the neck. Only the largest figure is
-kept, so a speck can't widen a view's box. Used by prepare_views.py and paint_figure.py.
+kept, so a speck can't widen a view's box. Used by prepare_views.py.
 
 The model is downloaded the first time it is needed into the editor's tools folder (the user's cache), where the
 editor keeps the Blender it downloads.

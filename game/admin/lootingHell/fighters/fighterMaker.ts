@@ -38,7 +38,7 @@ export function kitFighters(kit: CharacterKit, folders: FighterFolders, blender:
   return { recipe: kitRecipe(kit), steps: [kitFighterStep(kit, blender, join(folders.pipeline, "blender"), join(folders.pipeline, "sources"))] };
 }
 
-/** Drawn fighters' steps: drawn by AI in four views, made 3D from them, cleaned, repainted and rigged on their family's body. */
+/** Drawn fighters' steps: drawn by AI in four views, made 3D from them, cleaned and rigged on their family's body. */
 export function drawnFighters(folders: FighterFolders, blender: Blender, ai: AiJobs): FighterRecipe {
   return { recipe: DRAWN_RECIPE, steps: drawnSteps(ai, blender, { scripts: join(folders.pipeline, "blender"), contentRoot: folders.contentRoot, sources: folders.sources }) };
 }

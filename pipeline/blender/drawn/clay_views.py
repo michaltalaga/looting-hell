@@ -1,12 +1,9 @@
-"""Renders a model in plain grey clay from four sides, orthographic and at one scale: from the front, from the side it
-faces left in, from behind and from the side it faces right in (the order Pixal3D and FLUX's sheets use). Each view is
-kept with its outline as alpha (<out>-0.png to -3.png), and the four as a 2x2 sheet on light grey (<out>.png).
+"""Renders a family's bare body in plain grey clay from four sides, orthographic and at one scale: from the front, from
+the side it faces left in, from behind and from the side it faces right in (the order Pixal3D and FLUX's sheets use), as
+a 2x2 sheet on light grey (<out>.png; each view also as <out>-0.png to -3.png). This guide is what FLUX dresses as a
+fighter in four views, so they agree in 3D. It is lit evenly, its background the light grey of the sky.
 
-A family's body rendered so ("guide") is what FLUX dresses as a fighter in four views, so they agree in 3D; a made model
-rendered so ("clay") is what FLUX repaints, so the painting's features lie on the model's own shapes. The guide is lit
-evenly, its background the light grey of the sky; the clay is lit darker, so its shapes read, its views cut out.
-
-Usage: blender --background --python clay_views.py -- <model.glb> <guide|clay> <out prefix>
+Usage: blender --background --python clay_views.py -- <body.glb> <out prefix>
 """
 import math
 import sys
@@ -22,7 +19,6 @@ import blib  # noqa: E402
 
 CELL = 1024
 FILL = 0.85  # the model's largest extent (a person's height, a dog's length) as a share of its cell
-SHEET_GREY = (199, 199, 199)
 CLAY = (0.45, 0.45, 0.45, 1)
 CLAY_ROUGHNESS = 0.8
 SAMPLES = 12
@@ -32,10 +28,11 @@ KEY_TURN = math.radians(20)  # the light stands this far round from the camera, 
 CAMERA_DISTANCE = 10
 TURNS = (0, 90, 180, -90)  # the camera's turn round the model: 0 in front (-Y); at 90 the model faces left
 HIDDEN = ("Icosphere",)  # bone shapes some bodies carry
-SKY = {"guide": 0.78, "clay": 0.35}  # the light from all round, grey
-# the sheet's ground: the guide's is the grey its sky shows (FLUX was tuned on it); each view is also kept cut out,
-# its outline being the body's, which the cut-out of what is drawn over it needs
-SHEET_GROUND = {"guide": (229, 229, 229), "clay": SHEET_GREY}
+# the clothes body.py dresses a game body in, every one at once in its file, for the looks to pick from (a game shows
+# one look's): a fighter is drawn over the bare body, not a body in a breastplate, a short skirt and trousers at once
+GARMENTS = ("shirt", "trousers", "skirt", "breastplate", "boots")
+SKY = 0.78  # the light from all round, grey
+SHEET_GROUND = (229, 229, 229)  # the grey the sky shows (FLUX was tuned on it)
 
 
 def rest_pose() -> None:
@@ -48,7 +45,7 @@ def rest_pose() -> None:
 
 
 def shown_meshes() -> list:
-    meshes = [obj for obj in bpy.data.objects if obj.type == "MESH" and not obj.name.startswith(HIDDEN) and not obj.name.startswith("far-")]
+    meshes = [obj for obj in bpy.data.objects if obj.type == "MESH" and not obj.name.startswith(HIDDEN) and not obj.name.startswith("far-") and obj.name not in GARMENTS]
     for obj in bpy.data.objects:
         if obj.type == "MESH":
             obj.hide_render = obj not in meshes
@@ -61,7 +58,7 @@ def bounds(meshes: list) -> tuple[Vector, Vector]:
     return Vector([min(p[i] for p in points) for i in range(3)]), Vector([max(p[i] for p in points) for i in range(3)])
 
 
-def clay_scene(meshes: list, look: str) -> tuple:
+def clay_scene(meshes: list) -> tuple:
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
     scene.cycles.device = "CPU"
@@ -74,7 +71,7 @@ def clay_scene(meshes: list, look: str) -> tuple:
     scene.render.image_settings.color_mode = "RGBA"
     scene.world = bpy.data.worlds.new("world")
     scene.world.use_nodes = True
-    scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (SKY[look], SKY[look], SKY[look], 1)
+    scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (SKY, SKY, SKY, 1)
     clay = bpy.data.materials.new("clay")
     clay.use_nodes = True
     clay.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = CLAY
@@ -92,16 +89,16 @@ def clay_scene(meshes: list, look: str) -> tuple:
     return key, camera
 
 
-def main(model: str, look: str, out: str) -> None:
+def main(model: str, out: str) -> None:
     blib.reset_scene()
     bpy.ops.import_scene.gltf(filepath=model)
     rest_pose()
     meshes = shown_meshes()
     lo, hi = bounds(meshes)
     centre = (lo + hi) / 2
-    key, camera = clay_scene(meshes, look)
+    key, camera = clay_scene(meshes)
     camera.data.ortho_scale = max(hi - lo) / FILL
-    sheet = Image.new("RGB", (CELL * 2, CELL * 2), SHEET_GROUND[look])
+    sheet = Image.new("RGB", (CELL * 2, CELL * 2), SHEET_GROUND)
     for i, degrees in enumerate(TURNS):
         turn = math.radians(degrees)
         key.rotation_euler = (KEY_TILT, 0, turn + KEY_TURN)
@@ -117,4 +114,4 @@ def main(model: str, look: str, out: str) -> None:
 
 
 if __name__ == "__main__":
-    main(*blib.script_args()[:3])
+    main(*blib.script_args()[:2])

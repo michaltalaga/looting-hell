@@ -19,7 +19,6 @@ const COPIED = {
   "make_clips.py": model("bodies", "woman.glb"),
   "family_clips.py": model("bodies", "woman.glb"),
   "clean_figure.py": model("bodies", "woman.glb"),
-  "paint_figure.py": model("bodies", "woman.glb"),
   "rig_figure.py": model("bodies", "woman.glb"),
   "render_preview.py": join(GAME, "..", "pipeline", "sources", "textures", "linen.jpg"),
 } as const;

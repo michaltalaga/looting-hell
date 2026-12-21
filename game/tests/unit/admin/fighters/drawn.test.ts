@@ -73,20 +73,20 @@ describe("what a drawn fighter is made from", () => {
     expect(prompts.concept).toContain(HUMAN.words.pose);
     expect(prompts.views).toContain(HUMAN.words.back);
     expect(prompts.views).toContain(HUMAN.words.limbs);
-    expect(prompts.repaint).toContain("a stout matriarch in a red dress");
-    for (const avoid of [prompts.conceptAvoid, prompts.viewsAvoid, prompts.repaintAvoid]) expect(avoid).toContain(HUMAN.words.avoid);
+    expect(prompts.views).toContain("a stout matriarch in a red dress");
+    for (const avoid of [prompts.conceptAvoid, prompts.viewsAvoid]) expect(avoid).toContain(HUMAN.words.avoid);
   });
 
   it("draws every fighter in one style without ink, whatever the warband's art is drawn in, since the drawings end up on the model", () => {
     const { prompts } = drawnOrder(fromOf(wanted()));
-    for (const prompt of [prompts.concept, prompts.views, prompts.repaint]) expect(prompt).not.toContain("ligne claire");
-    for (const avoid of [prompts.conceptAvoid, prompts.viewsAvoid, prompts.repaintAvoid]) expect(avoid).toContain("ink outlines");
+    for (const prompt of [prompts.concept, prompts.views]) expect(prompt).not.toContain("ligne claire");
+    for (const avoid of [prompts.conceptAvoid, prompts.viewsAvoid]) expect(avoid).toContain("ink outlines");
     expect(drawnOrder(fromOf(wanted(undefined, { styleWords: [] }))).prompts).toEqual(prompts);
   });
 
   it("draws the family's face in every picture, whatever the appearance says, and none where the family gives none", () => {
     const prompts = drawnPrompts("a rioter with a shouting face", HUMAN.words);
-    for (const prompt of [prompts.concept, prompts.views, prompts.repaint]) expect(prompt).toContain(HUMAN.words.face);
+    for (const prompt of [prompts.concept, prompts.views]) expect(prompt).toContain(HUMAN.words.face);
     const dog = drawnPrompts("a snarling hound", DOG.words);
     expect(dog.concept).not.toMatch(/\.\s*\./);
   });
@@ -134,7 +134,7 @@ function fakeBlender(): Blender & { readonly ran: string[] } {
     ran,
     async run(script, args) {
       const name = basename(script);
-      ran.push(name === "clay_views.py" ? `${name}:${args[1] ?? ""}` : name);
+      ran.push(name);
       const out = args.at(-1) ?? "";
       if (name === "clay_views.py") {
         for (const file of [`${out}.png`, ...[0, 1, 2, 3].map((index) => `${out}-${index}.png`)]) await writeFile(file, name);
@@ -159,15 +159,15 @@ describe("making a drawn fighter", () => {
     return { ai, blender, places, maker: fighterMaker(folders, [drawnFighters(folders, blender, ai)]) };
   };
 
-  it("draws it, makes it 3D from its four views, cleans, repaints and rigs it, keeping a picture of each step", async () => {
+  it("draws it, makes it 3D from its four views, cleans and rigs it, keeping a picture of each step", async () => {
     const { ai, blender, places, maker } = await setUp();
     await maker.make({ row: "mob", column: "leader", from: fromOf(wanted()) }, places, () => undefined);
-    expect(ai.asked.map((request) => request.kind)).toEqual(["image.generate", "image.edit", "mesh.reconstruct", "image.edit"]);
-    expect(ai.asked.map((request) => request.todos[0]?.files?.length ?? 0)).toEqual([0, 2, 4, 2]);
-    expect(blender.ran).toEqual(["clay_views.py:guide", "prepare_views.py", "clean_figure.py", "clay_views.py:clay", "paint_figure.py", "family_clips.py", "rig_figure.py", "render_preview.py"]);
+    expect(ai.asked.map((request) => request.kind)).toEqual(["image.generate", "image.edit", "mesh.reconstruct"]);
+    expect(ai.asked.map((request) => request.todos[0]?.files?.length ?? 0)).toEqual([0, 2, 4]);
+    expect(blender.ran).toEqual(["clay_views.py", "prepare_views.py", "clean_figure.py", "render_preview.py", "family_clips.py", "rig_figure.py", "render_preview.py"]);
     expect(await readdir(places.shared)).toEqual([drawnOrder(fromOf(wanted())).clips]);
     expect((await readdir(places.folder)).sort()).toEqual(["fighter.glb", "preview.png"]);
-    expect((await readdir(places.steps)).map((file) => file.replace(/\..*$/, "")).sort()).toEqual(["1-concept", "2-views", "3-model", "4-clean", "5-paint", "6-rig"]);
+    expect((await readdir(places.steps)).map((file) => file.replace(/\..*$/, "")).sort()).toEqual(["1-concept", "2-views", "3-model", "4-clean", "5-rig"]);
   });
 
   it("made again, keeps its concept art and asks AI's other jobs under the same keys, and makes the shared clips only once", async () => {
@@ -191,7 +191,7 @@ describe("making a drawn fighter", () => {
     await maker.make({ row: "mob", column: "leader", from: steered(from, { note: "a bigger apron", variation: 2 }) }, places, () => undefined);
     const tried = ai.asked.map((request) => request.todos[0]?.input as JsonObject);
     expect(tried[0]?.["seed"]).not.toBe(plain[0]?.["seed"]);
-    for (const index of [0, 1, 3]) expect(tried[index]?.["prompt"]).toEqual(expect.stringContaining("a bigger apron"));
+    for (const index of [0, 1]) expect(tried[index]?.["prompt"]).toEqual(expect.stringContaining("a bigger apron"));
     expect(tried[2]).toEqual(plain[2]);
   });
 });

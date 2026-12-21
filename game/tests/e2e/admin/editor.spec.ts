@@ -539,7 +539,7 @@ test("the fighters' grid makes a fighter type of a warband from its art, showing
   await expect(rioter).toHaveAttribute("data-state", "ready", DRAWN);
   await expect(rioter.locator("img")).toBeVisible();
   await page.getByRole("button", { name: "Open Mad Meg's mob Rioter", exact: true }).click();
-  await expect(page.getByTestId("cell-details").locator("figcaption")).toHaveText(["Result", "1-concept", "2-views", "3-model", "4-clean", "5-paint", "6-rig"]);
+  await expect(page.getByTestId("cell-details").locator("figcaption")).toHaveText(["Result", "1-concept", "2-views", "3-model", "4-clean", "5-rig"]);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("fighters-grid.png", TEXT_PAGE);
   const details = page.getByTestId("cell-details");

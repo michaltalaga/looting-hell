@@ -42,7 +42,7 @@ const PICTURES = [".png", ".jpg", ".jpeg", ".webp"];
 const MODELS = [".glb"];
 
 /** The files the steps leave for the next, by name. */
-const FILE = { concept: "concept", sheet: "sheet", raw: "raw", clean: "clean", clay: "clay", painted: "painted" } as const;
+const FILE = { concept: "concept", sheet: "sheet", raw: "raw", clean: "clean" } as const;
 
 interface DrawnWork {
   readonly order: DrawnOrder;
@@ -115,7 +115,7 @@ export function viewsStep(ai: AiJobs, blender: Blender, folders: DrawnFolders): 
     async run(work, places, say) {
       const drawn = drawnWork(work);
       const guide = join(places.scratch, "guide");
-      await blender.run(drawnScript(folders, "clay_views.py"), [bodyFile(folders, drawn.order), "guide", guide], say);
+      await blender.run(drawnScript(folders, "clay_views.py"), [bodyFile(folders, drawn.order), guide], say);
       const input = { prompt: steeredPrompt(drawn.order.prompts.views, drawn.steer.note), negativePrompt: drawn.order.prompts.viewsAvoid, width: SHEET_PIXELS, height: SHEET_PIXELS, seed: stepSeed(drawn, "views") };
       const sheet = await aiFile(ai, { what: "views", kind: "image.edit", model: PICTURE_MODEL.name, input, files: [`${guide}.png`, fileOf(work, FILE.concept)], kinds: PICTURES }, places.scratch, say);
       return { work: withFile(work, FILE.sheet, sheet), picture: sheet };
@@ -137,32 +137,20 @@ export function modelStep(ai: AiJobs, blender: Blender, folders: DrawnFolders): 
   };
 }
 
-/** The model cleaned for the game (one closed surface, a triangle budget, fresh texture), and its clay views for the repaint. */
+/**
+ * The model cleaned for the game: one closed surface, a triangle budget, Pixal3D's own colours baked onto a fresh texture.
+ * A repaint from four FLUX views of its clay, painted back on, made it worse (a lined, scowling face, yellow skin, shading
+ * painted in, a face on the back of a coif), so it was dropped (Michal, 2026-12-21).
+ */
 export function cleanStep(blender: Blender, folders: DrawnFolders): FighterStep {
   return {
     id: "clean",
     async run(work, places, say) {
       const clean = join(places.scratch, "clean.glb");
-      const clay = join(places.scratch, "clay");
+      const picture = join(places.scratch, "clean.png");
       await blender.run(drawnScript(folders, "clean_figure.py"), [fileOf(work, FILE.raw), clean], say);
-      await blender.run(drawnScript(folders, "clay_views.py"), [clean, "clay", clay], say);
-      return { work: withFile(withFile(work, FILE.clean, clean), FILE.clay, clay), picture: `${clay}.png` };
-    },
-  };
-}
-
-/** The model's clay views repainted as the fighter, then painted onto its texture wherever each view sees it squarely. */
-export function paintStep(ai: AiJobs, blender: Blender, folders: DrawnFolders): FighterStep {
-  return {
-    id: "paint",
-    async run(work, places, say) {
-      const drawn = drawnWork(work);
-      const clay = fileOf(work, FILE.clay);
-      const input = { prompt: steeredPrompt(drawn.order.prompts.repaint, drawn.steer.note), negativePrompt: drawn.order.prompts.repaintAvoid, width: SHEET_PIXELS, height: SHEET_PIXELS, seed: stepSeed(drawn, "repaint") };
-      const repainted = await aiFile(ai, { what: "repaint", kind: "image.edit", model: PICTURE_MODEL.name, input, files: [`${clay}.png`, fileOf(work, FILE.sheet)], kinds: PICTURES }, places.scratch, say);
-      const painted = join(places.scratch, "painted.glb");
-      await blender.run(drawnScript(folders, "paint_figure.py"), [fileOf(work, FILE.clean), clay, repainted, painted], say);
-      return { work: withFile(work, FILE.painted, painted), picture: repainted };
+      await blender.run(join(folders.scripts, "render_preview.py"), [clean, picture], say);
+      return { work: withFile(work, FILE.clean, clean), picture };
     },
   };
 }
@@ -180,7 +168,7 @@ export function rigStep(blender: Blender, folders: DrawnFolders): FighterStep {
       });
       const model = join(places.folder, FIGHTER_MODEL);
       const preview = join(places.folder, FIGHTER_PREVIEW);
-      await blender.run(drawnScript(folders, "rig_figure.py"), [fileOf(work, FILE.painted), body, order.looseCloth ? LOOSE_CLOTH : TIGHT_CLOTH, sharedFromCell(order.clips), model], say);
+      await blender.run(drawnScript(folders, "rig_figure.py"), [fileOf(work, FILE.clean), body, order.looseCloth ? LOOSE_CLOTH : TIGHT_CLOTH, sharedFromCell(order.clips), model], say);
       await blender.run(join(folders.scripts, "render_preview.py"), [model, preview], say);
       return { work, picture: preview };
     },
@@ -189,5 +177,5 @@ export function rigStep(blender: Blender, folders: DrawnFolders): FighterStep {
 
 /** The steps that draw a fighter and make it 3D, in order. */
 export function drawnSteps(ai: AiJobs, blender: Blender, folders: DrawnFolders): readonly FighterStep[] {
-  return [conceptStep(ai, folders), viewsStep(ai, blender, folders), modelStep(ai, blender, folders), cleanStep(blender, folders), paintStep(ai, blender, folders), rigStep(blender, folders)];
+  return [conceptStep(ai, folders), viewsStep(ai, blender, folders), modelStep(ai, blender, folders), cleanStep(blender, folders), rigStep(blender, folders)];
 }

@@ -8,9 +8,6 @@ export interface DrawnPrompts {
   /** Its four views, painted over its family's body in clay seen from four sides, like the concept art. */
   readonly views: string;
   readonly viewsAvoid: string;
-  /** Its 3D model's clay views repainted as the fighter, so the painting lies on the model's own shapes. */
-  readonly repaint: string;
-  readonly repaintAvoid: string;
 }
 
 /**
@@ -27,11 +24,6 @@ const GRID = "top-left seen from the front, top-right seen from its right side (
 const CONCEPT_AVOID = `text, labels, watermark, weapon, cropped, dull colours, photo, extra heads, ${NO_INK}`;
 /** Two front views and a face on the back were FLUX's usual faults in four-view sheets (2026-12-20). */
 const VIEWS_AVOID = `text, labels, grey clay, mannequin, extra creatures, cropped, dull colours, ground shadow, face in the back view, two front views, weapon, ${NO_INK}`;
-const REPAINT_AVOID = `text, labels, grey clay, extra people, cropped, dull colours, ground shadow, face in the back view, moved features, weapon, ${NO_INK}, drawn shadows, dirt, smudges`;
-/** The repaint becomes the model's colour texture, lit again by the game: shading drawn on it would shade twice. */
-const FLAT_COLOUR = "Paint it as the model's colour texture: flat even colours, each part one clean colour with only its own cloth pattern, no ink outlines, no hatching, no drawn shadows or highlights. Skin is one smooth even tone; the eyes, brows and lips are small clean colour shapes.";
-/** A snout drawn from the front once put a rat-man's mouth on his throat (2026-12-20). */
-const FEATURES_ON_THE_CLAY = "Paint the eyes, nose and mouth exactly on the clay head's own shapes, seen from that side. A snout or muzzle pointing at us is seen end-on: its nose sits on its tip in the middle of the face, its mouth just under that, not further down.";
 
 /** The prompts that draw a fighter of this appearance in its family's pose. */
 export function drawnPrompts(appearance: string, family: FamilyWords): DrawnPrompts {
@@ -45,10 +37,6 @@ export function drawnPrompts(appearance: string, family: FamilyWords): DrawnProm
       `Turn each into this exact figure from the second picture, the same figure, clothes and colours: ${looks}. The bottom-left view shows only its back: ${sentence(family.back)}. ${sentence(family.limbs)}.${face} ` +
       `Painted as ${FIGURE_STYLE}. ${FLAT_LIGHT}`,
     viewsAvoid: avoid(VIEWS_AVOID),
-    repaint: `The first picture is a 2x2 grid of one grey clay figure: ${GRID}. The second picture shows the same figure drawn and painted, in the same four views. ` +
-      `Paint over each clay figure so it becomes this exact figure: ${looks}, in the colours and clothes of the second picture. ${FLAT_COLOUR} ` +
-      `Keep every clay shape exactly where it is and as big as it is: the outline, the pose, the head and its features, the limbs, hands and fingers, the clothes and their folds. ${FEATURES_ON_THE_CLAY}${face} ${FLAT_LIGHT}`,
-    repaintAvoid: avoid(REPAINT_AVOID),
   };
 }
 

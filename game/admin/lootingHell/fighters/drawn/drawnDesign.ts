@@ -9,7 +9,7 @@ import { drawnPrompts } from "./drawnPrompts.ts";
 import type { DrawnPrompts } from "./drawnPrompts.ts";
 
 /** The version of drawing fighters: raise it when the steps change how they come out, so every fighter made before shows out of date. */
-const DRAWN_RECIPE_VERSION = 1;
+const DRAWN_RECIPE_VERSION = 2;
 /** The version of the clips each family's fighters share: raise it when they change, so they are made again into a file of a new name. */
 const DRAWN_CLIPS_VERSION = 1;
 export const DRAWN_RECIPE = `drawn/${DRAWN_RECIPE_VERSION}`;
@@ -34,7 +34,7 @@ export interface DrawnOrder {
 /**
  * Fighters drawn by AI and made 3D from four views of them: a concept picture from the fighter type's
  * appearance in the warband's style, its four views painted over its family's body seen from four sides,
- * a 3D model from those, cleaned, repainted from its own clay views, and rigged on the family's body.
+ * a 3D model from those, cleaned, and rigged on the family's body.
  */
 export function drawnDesign(): FighterDesign {
   return {
@@ -88,7 +88,7 @@ export function drawnOrder(from: JsonObject): DrawnOrder {
     body: { root: textOf(body["root"]) === "sources" ? "sources" : "models", path: textOf(body["path"]) },
     looseCloth: from["looseCloth"] === true,
     clips: textOf(from["clips"]),
-    prompts: { concept: text("concept"), conceptAvoid: text("conceptAvoid"), views: text("views"), viewsAvoid: text("viewsAvoid"), repaint: text("repaint"), repaintAvoid: text("repaintAvoid") },
+    prompts: { concept: text("concept"), conceptAvoid: text("conceptAvoid"), views: text("views"), viewsAvoid: text("viewsAvoid") },
     seed: typeof from["seed"] === "number" ? from["seed"] : 0,
   };
 }
