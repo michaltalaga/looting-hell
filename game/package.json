@@ -66,5 +66,11 @@
       "oxlint --fix --no-error-on-unmatched-pattern",
       "dprint fmt --allow-no-files"
     ]
+  },
+  "allowScripts": {
+    "dprint": true,
+    "esbuild": true,
+    "fsevents": true,
+    "workerd": true
   }
 }
