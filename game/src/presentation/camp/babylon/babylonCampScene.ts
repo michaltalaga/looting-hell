@@ -23,10 +23,10 @@ const FIGURE_ASPECT = 40 / 90;
 /** The picture a figure is drawn into, in pixels: twice its viewBox, so it stays sharp. */
 const FIGURE_PIXELS = 180;
 /**
- * Where the camera looks from at the start, and how far it may turn, tilt and pull back. Its narrow
- * field of view, from further away, keeps buildings at the screen's sides from stretching.
+ * Where the camera looks from at the start, and how far it may tilt and pull back; it turns all the way round. Its
+ * narrow field of view, from further away, keeps buildings at the screen's sides from stretching.
  */
-const CAMERA = { alpha: -Math.PI / 2, beta: 0.95, radius: 50, fov: 0.55, turn: 0.6, lowest: 0.55, highest: 1.25, nearest: 32, farthest: 80 } as const;
+const CAMERA = { alpha: -Math.PI / 2, beta: 0.95, radius: 50, fov: 0.55, lowest: 0.55, highest: 1.25, nearest: 32, farthest: 80 } as const;
 /** How high above a plot its name plate floats, in metres: over a stand-in's roof, or just over the bare ground; over a model's top once it has loaded. */
 const PLATE_HEIGHT = { built: BUILDING_SIZE * 0.95, bare: 0.4, overModel: 0.5 } as const;
 const GROUND_RADIUS = 90;
@@ -61,7 +61,7 @@ const SETTLE = { every: 50, atMost: 10_000 } as const;
 /**
  * The camp as a small 3D scene, the same plan as the painted one: each built building as its 3D model
  * (a plain house where none is made yet) on its plot, empty plots pegged out, and the band as painted
- * figures standing round the fire. The camera turns a little round the camp. Name plates and the
+ * figures standing round the fire. The camera turns all the way round the camp. Name plates and the
  * band's figures are buttons laid over the canvas where they stand, so the camp is played the same
  * way as the painted one.
  */
@@ -152,8 +152,6 @@ class BabylonCampScene implements CampScene {
     const { plan } = this.setting;
     const fire = this.worldAt(plan.fire);
     const camera = new ArcRotateCamera("camp-camera", CAMERA.alpha, CAMERA.beta, CAMERA.radius, fire, this.scene);
-    camera.lowerAlphaLimit = CAMERA.alpha - CAMERA.turn;
-    camera.upperAlphaLimit = CAMERA.alpha + CAMERA.turn;
     camera.lowerBetaLimit = CAMERA.lowest;
     camera.upperBetaLimit = CAMERA.highest;
     camera.lowerRadiusLimit = CAMERA.nearest;

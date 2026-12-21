@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { NullEngine } from "@babylonjs/core";
+import { ArcRotateCamera, NullEngine } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { figureOf } from "../../../../src/application/figures";
@@ -53,6 +53,11 @@ const drawn = (): Scene => {
   return found;
 };
 const meshesNamed = (name: string) => drawn().meshes.filter((mesh) => mesh.name === name && !mesh.isDisposed());
+const camera = (): ArcRotateCamera => {
+  const found = drawn().activeCamera;
+  if (!(found instanceof ArcRotateCamera)) throw new Error("No camera turning round the camp");
+  return found;
+};
 /** How wide the canvas is laid out, in pixels, where a test needs it laid out. */
 const CANVAS_WIDTH = 800;
 /** Lets loads finish. */
@@ -92,6 +97,24 @@ describe("the 3D camp", () => {
     // A shadow under each built building on the plan, none under an empty plot.
     expect(meshesNamed("camp-shadow")).toHaveLength(2);
     expect([...element.querySelectorAll("[data-plot]")].map((plate) => plate.getAttribute("data-plot"))).toEqual(IDS);
+  });
+
+  it("lets the camera turn all the way round the camp, but not tilt under the ground or look straight down", () => {
+    make();
+    scene.show(MODEL);
+    const start = camera().alpha;
+    camera().alpha = start + Math.PI;
+    drawn().render();
+    expect(camera().alpha).toBeCloseTo(start + Math.PI);
+    camera().alpha = start - Math.PI * 1.5;
+    drawn().render();
+    expect(camera().alpha).toBeCloseTo(start - Math.PI * 1.5);
+    camera().beta = 0;
+    drawn().render();
+    expect(camera().beta).toBeGreaterThan(0);
+    camera().beta = Math.PI / 2;
+    drawn().render();
+    expect(camera().beta).toBeLessThan(Math.PI / 2);
   });
 
   it("draws a built building's model where one is made, and a house where its model can't be read", async () => {
