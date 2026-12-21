@@ -1,8 +1,8 @@
+import { homeForWarband } from "../../../src/domain/model/home.ts";
 import type { Theme } from "../../../src/domain/model/theme.ts";
 import type { CampBuildings } from "./campDesign.ts";
 
-/** Every warband's camp has the theme's buildings, as long as the theme's rules give all warbands one home. */
+/** A warband's camp has the buildings it may build, as the game's rules give them: the shared ones and its own. */
 export function themeCampBuildings(theme: Theme): CampBuildings {
-  const buildings = theme.home.improvements.map((improvement) => ({ id: improvement.id, name: improvement.name, kindName: improvement.kindName }));
-  return () => buildings;
+  return (warbandId) => homeForWarband(theme.home, warbandId).improvements.map((improvement) => ({ id: improvement.id, name: improvement.name, kindName: improvement.kindName }));
 }

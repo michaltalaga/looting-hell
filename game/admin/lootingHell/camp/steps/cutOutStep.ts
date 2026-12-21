@@ -1,3 +1,4 @@
+import { PLOT_DEPTH } from "../../../../src/presentation/camp/campPlan.ts";
 import { blankPicture, clamp, cropped, pixelAt, resized } from "../../uiKit/picture.ts";
 import type { Box, Picture } from "../../uiKit/picture.ts";
 import { distance, groundColour } from "../../uiKit/steps/findStep.ts";
@@ -14,8 +15,11 @@ const SPECK_SHARE = 0.02;
 const MARGIN = 4;
 /** The widest a building's picture is kept, in pixels: about twice as wide as it is drawn on a large screen. */
 export const MOST_WIDTH = 640;
-/** The foot is read from this share of the building's height at its bottom. */
-const FOOT_BAND = 0.06;
+/**
+ * The foot's middle is the middle of the building's base: its lowest band, as deep as this share of its
+ * width, about where its walls meet the ground. Its lowest point alone is a front corner, off to one side.
+ */
+const BASE_DEPTH = PLOT_DEPTH / 2;
 /**
  * The picture's edge, as a share of its shorter side: AI sometimes draws a frame round the picture,
  * so the ground is found from anywhere along the edge, inside a frame too, and a part lying wholly
@@ -42,7 +46,7 @@ export interface CutOut {
  * Cuts a painted building out of the plain ground around it: the ground reached from the picture's edge
  * becomes see-through, specks apart from the building and a frame round the picture are dropped, and
  * the picture is cut to the building and kept no wider than the game needs. Its foot is the middle of
- * its lowest part.
+ * its base, at its bottom.
  */
 export function cutOut(painted: Picture): CutOut {
   const edge = Math.max(1, Math.round(Math.min(painted.width, painted.height) * EDGE_BAND));
@@ -153,9 +157,9 @@ function boxOf(picture: Picture, kept: Uint8Array): Box | null {
   return { x, y, width: Math.min(picture.width, right + MARGIN + 1) - x, height: Math.min(picture.height, bottom + MARGIN + 1) - y };
 }
 
-/** The middle of the building's lowest band, and its bottom, as shares of the picture. */
+/** The middle of the building's base, and its bottom, as shares of the picture. */
 function footOf(picture: Picture): { readonly x: number; readonly y: number } {
-  const band = Math.max(1, Math.round(picture.height * FOOT_BAND));
+  const band = Math.max(1, Math.round(picture.width * BASE_DEPTH));
   let [sum, count, lowest] = [0, 0, 0];
   for (let y = picture.height - 1; y >= 0; y -= 1) {
     for (let x = 0; x < picture.width; x += 1) {

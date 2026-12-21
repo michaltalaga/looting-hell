@@ -32,6 +32,14 @@ describe("the camp grids", () => {
     expect(modelled.cellModels).toBe(true);
   });
 
+  it("give each warband's camp the shared buildings and its own, not another band's", () => {
+    const ids = (warband: string) => BUILDINGS(warband).map((building) => building.id);
+    expect(ids("mad-megs-mob")).toEqual(expect.arrayContaining([...IDS, "gaping-jaw"]));
+    expect(ids("mad-megs-mob")).not.toContain("drill-yard");
+    expect(ids("landsknechts")).toEqual(expect.arrayContaining([...IDS, "drill-yard"]));
+    expect(ids("landsknechts")).not.toContain("gaping-jaw");
+  });
+
   it("make each piece from the warband's own words and its art style, with the camp's plan for the ground", () => {
     const snapshot = content([MOB]);
     const ground = painted.cellFrom(snapshot, "mob", GROUND_COLUMN);
@@ -116,10 +124,13 @@ describe("the camp maker", () => {
     expect(steered?.seed).not.toBe(first?.seed);
   });
 
-  it("paints the ground over the plan and tells the game the plan", async () => {
+  it("paints the ground over the plan, looks for its plots in the painting, and tells the game the plan", async () => {
     const plan = HORSESHOE_PLANNER.plan(["gaping-jaw"]);
     const maker = campMaker(PAINTED_CAMP, folders(), paintedRecipe(PAINTED_CAMP, new PaintingAi(), SHARP_PICTURE_FILES), SHARP_PICTURE_FILES);
-    await maker.make({ row: "mob", column: GROUND_COLUMN, from: fromOf(PAINTED_CAMP.recipe, { kind: "ground", plan: JSON.parse(JSON.stringify(plan)) }) }, places(), () => undefined);
+    const lines: string[] = [];
+    await maker.make({ row: "mob", column: GROUND_COLUMN, from: fromOf(PAINTED_CAMP.recipe, { kind: "ground", plan: JSON.parse(JSON.stringify(plan)) }) }, places(), (line) => lines.push(line));
+    expect(lines.filter((line) => line.startsWith("Step"))).toEqual(["Step 1 of 3: guide", "Step 2 of 3: paint", "Step 3 of 3: find-plots"]);
+    // The stand-in AI paints a house, not the plot's oval, so the plot stays where it was planned.
     expect(JSON.parse(await readFile(join(root, "piece", PIECE_FILES.note), "utf8"))).toEqual({ plan });
   });
 

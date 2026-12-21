@@ -481,12 +481,15 @@ test("a warband's page makes its camp, painted and in 3D: Generate makes what is
   await painted.getByRole("button", { name: "Generate what Painted camp is missing" }).click();
   await expect(painted.locator("[data-state='ready']")).toHaveCount(pieces, { timeout: DRAWN.timeout * pieces });
   await expect(painted.locator("[data-cell] img")).toHaveCount(pieces);
-  await painted.getByRole("button", { name: "Open The Gaping Jaw", exact: true }).click();
+  // A band's camp has the shared buildings and its own, never another band's.
+  await expect(painted.locator('[data-cell="landsknechts/drill-yard"]')).toHaveCount(1);
+  await expect(painted.locator('[data-cell="landsknechts/gaping-jaw"]')).toHaveCount(0);
+  await painted.getByRole("button", { name: "Open Drill Yard", exact: true }).click();
   await expect(painted.getByTestId("cell-details").locator("figcaption")).toHaveText(["Result", "1-guide", "2-paint", "3-cut-out"]);
   await modelled.locator(":scope > summary").click();
   const buildings = await modelled.locator("[data-cell]").count();
   expect(buildings).toBe(pieces - 1);
-  await modelled.getByRole("button", { name: "Generate The Gaping Jaw", exact: true }).click();
+  await modelled.getByRole("button", { name: "Generate Drill Yard", exact: true }).click();
   await expect(modelled.locator("[data-cell][data-state='ready']")).toHaveCount(1, DRAWN);
   await recordAdvanced(page).locator("summary").click();
   await page.getByRole("textbox", { name: /^Camp/ }).fill("a camp of grey tents");
@@ -494,7 +497,7 @@ test("a warband's page makes its camp, painted and in 3D: Generate makes what is
   await expect(modelled.locator("[data-state='outdated']")).toHaveCount(1);
   await page.getByRole("button", { name: "Painted camps", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Painted camps", level: 2 })).toBeVisible();
-  await expect(page.locator('[data-cell="landsknechts/gaping-jaw"]')).toHaveAttribute("data-state", "outdated");
+  await expect(page.locator('[data-cell="landsknechts/drill-yard"]')).toHaveAttribute("data-state", "outdated");
   // Another warband's camp, made before, stays as it was.
   await expect(page.locator('[data-cell="mad-megs-mob/gaping-jaw"]')).toHaveAttribute("data-state", "ready");
 });

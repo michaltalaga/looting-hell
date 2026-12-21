@@ -14,6 +14,7 @@ import { keyOf } from "../sources/aiSources.ts";
 import type { CampDesign } from "./campDesign.ts";
 import type { CampPiece, CampStep, CampWork } from "./campStep.ts";
 import { CUT_OUT_STEP } from "./steps/cutOutStep.ts";
+import { FIND_PLOTS_STEP } from "./steps/findPlotsStep.ts";
 import { GUIDE_STEP } from "./steps/guideSteps.ts";
 import { cleanStep, meshStep } from "./steps/modelSteps.ts";
 import { paintStep } from "./steps/paintStep.ts";
@@ -33,12 +34,12 @@ export interface CampRecipe {
   write(work: CampWork, folder: string): Promise<void>;
 }
 
-/** Painted camps' steps: the guide, AI's painting over it, and a building cut out of its ground. */
+/** Painted camps' steps: the guide, AI's painting over it, then the ground's plots found where they were painted, or a building cut out of its ground. */
 export function paintedRecipe(design: CampDesign, ai: AiJobs, files: PictureFiles): CampRecipe {
   const paint = paintStep(ai, files, (input) => keyOf("camp", input));
   return {
     recipe: design.recipe,
-    steps: (piece) => (piece.kind === "ground" ? [GUIDE_STEP, paint] : [GUIDE_STEP, paint, CUT_OUT_STEP]),
+    steps: (piece) => (piece.kind === "ground" ? [GUIDE_STEP, paint, FIND_PLOTS_STEP] : [GUIDE_STEP, paint, CUT_OUT_STEP]),
     async write(work, folder) {
       const picture = work.picture;
       if (!picture) throw new Error("The steps made no picture");
