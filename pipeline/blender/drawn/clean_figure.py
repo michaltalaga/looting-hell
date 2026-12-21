@@ -35,6 +35,7 @@ WALL_LINES = 40
 WALL_HITS = 40
 RAYS = 160
 VISIBLE_SHARE = 0.03  # a face that fewer than this share of rays from outside reach is hidden cloth
+MOST_HIDDEN = 0.75  # at most this share of the cut is planned to be dropped as hidden
 FOLD_HOLE_EDGES = 8  # a hole left by dropped faces with at most this many edges was a fold, not a layer under cloth
 RAY_START = 1e-4
 FACING = 0.05
@@ -206,15 +207,13 @@ def cut_to(figure: bpy.types.Object, triangles: int) -> None:
     print("cut to", len(figure.data.polygons), "faces")
 
 
-def drop_hidden_faces(figure: bpy.types.Object) -> None:
-    """Cloth under other cloth (a dress behind an apron) is never seen but pokes through when the figure moves."""
+def hidden_faces(bm: bmesh.types.BMesh) -> list:
+    """Faces that fewer than a few of the rays from outside reach: cloth under other cloth."""
     rays = []
     for i in range(RAYS):
         z = 1 - 2 * (i + 0.5) / RAYS
         ring = math.sqrt(1 - z * z)
         rays.append(Vector((math.cos(GOLDEN_ANGLE * i) * ring, math.sin(GOLDEN_ANGLE * i) * ring, z)))
-    bm = bmesh.new()
-    bm.from_mesh(figure.data)
     tree = BVHTree.FromBMesh(bm)
     hidden = []
     for face in bm.faces:
@@ -223,6 +222,27 @@ def drop_hidden_faces(figure: bpy.types.Object) -> None:
         escaped = sum(1 for ray in outward if tree.ray_cast(centre + ray * RAY_START, ray)[0] is None)
         if escaped < VISIBLE_SHARE * RAYS:
             hidden.append(face)
+    return hidden
+
+
+def hidden_share(figure: bpy.types.Object) -> float:
+    """The share of the figure's faces that will be dropped as hidden, measured on a cut copy."""
+    trial = blib.duplicate(figure, "trial")
+    cut_to(trial, TRIANGLES * 2)
+    bm = bmesh.new()
+    bm.from_mesh(trial.data)
+    share = len(hidden_faces(bm)) / max(1, len(bm.faces))
+    bm.free()
+    bpy.data.objects.remove(trial, do_unlink=True)
+    print("hidden share", round(share, 3))
+    return min(share, MOST_HIDDEN)
+
+
+def drop_hidden_faces(figure: bpy.types.Object) -> None:
+    """Cloth under other cloth (a dress behind an apron) is never seen but pokes through when the figure moves."""
+    bm = bmesh.new()
+    bm.from_mesh(figure.data)
+    hidden = hidden_faces(bm)
     bmesh.ops.delete(bm, geom=hidden, context="FACES")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     close_folds(bm)
@@ -313,11 +333,12 @@ def main(source: str, out: str) -> None:
     figure = welded_copy(model)
     remesh_solid(figure)
     smooth_head(figure)
-    cut_to(figure, TRIANGLES * 2)  # hidden walls are dropped next, so cut to twice the budget first
+    # One cut, to as many more triangles as the hidden faces dropped next will take away: a second cut of an
+    # already cut figure turned hands into blobs.
+    cut_to(figure, round(TRIANGLES / (1 - hidden_share(figure))))
     blib.set_active(figure)
     bpy.ops.object.shade_smooth()
     drop_hidden_faces(figure)
-    cut_to(figure, TRIANGLES)
     unwrap(figure)
     bake_colours(model, figure)
     bpy.data.objects.remove(model, do_unlink=True)
