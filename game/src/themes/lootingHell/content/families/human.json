@@ -7,6 +7,7 @@
     "pose": "standing upright facing the viewer, whole figure from head to feet, hands open and empty, held a little away from the body",
     "back": "the back of its head, its back and the back of its clothes and gear; no face",
     "limbs": "Its arms and hands stay exactly as the clay model's: arms held away from the body, hands open with five separate fingers, not touching the clothes",
-    "avoid": "extra limbs, cropped feet, fists, fused fingers, grey skin"
+    "face": "Its mouth is closed; its mood shows in its eyes and brows alone",
+    "avoid": "extra limbs, cropped feet, fists, fused fingers, grey skin, open mouth, teeth, shouting, grinning"
   }
 }

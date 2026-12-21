@@ -8,14 +8,14 @@ import { steered } from "../../../../admin/editor/grids.ts";
 import type { JsonObject } from "../../../../admin/editor/json.ts";
 import { FAMILIES, FAMILIES_COLLECTION, HUMAN_FAMILY, familyOf } from "../../../../admin/lootingHell/fighters/drawn/bodyFamilies.ts";
 import { APPEARANCE, DRAWN_RECIPE, FAMILY, drawnDesign, drawnOrder } from "../../../../admin/lootingHell/fighters/drawn/drawnDesign.ts";
-import { FACE_AT_REST, OPEN_MOUTH, drawnPrompts, steeredPrompt } from "../../../../admin/lootingHell/fighters/drawn/drawnPrompts.ts";
+import { drawnPrompts, steeredPrompt } from "../../../../admin/lootingHell/fighters/drawn/drawnPrompts.ts";
 import { fighterGrid } from "../../../../admin/lootingHell/fighters/fighterGrid.ts";
 import { drawnFighters, fighterMaker } from "../../../../admin/lootingHell/fighters/fighterMaker.ts";
 
 const DESIGN = drawnDesign();
 const GRID = fighterGrid(DESIGN);
-const HUMAN = { id: HUMAN_FAMILY, name: "Human", model: "", cloth: "loose", words: { pose: "standing upright", back: "its back; no face", limbs: "Arms as the clay's", avoid: "fists" } };
-const DOG = { id: "dog", name: "Dog", model: "families/dog/body.glb", cloth: "tight", words: { pose: "on all four legs", back: "its tail", limbs: "Legs as the clay's", avoid: "people" } };
+const HUMAN = { id: HUMAN_FAMILY, name: "Human", model: "", cloth: "loose", words: { pose: "standing upright", back: "its back; no face", limbs: "Arms as the clay's", face: "Its mouth is closed", avoid: "fists, open mouth" } };
+const DOG = { id: "dog", name: "Dog", model: "families/dog/body.glb", cloth: "tight", words: { pose: "on all four legs", back: "its tail", limbs: "Legs as the clay's", face: "", avoid: "people" } };
 const MATRIARCH = { id: "leader", name: "Matriarch", look: { body: "stout-woman" }, [FAMILY]: HUMAN_FAMILY, [APPEARANCE]: "a stout matriarch in a red dress." };
 const HOUND = { id: "hound", name: "Hound", look: { body: "" }, [FAMILY]: "dog", [APPEARANCE]: "a lean war hound with a spiked collar" };
 const MOB = { id: "mob", name: "The mob", palette: ["#c4180f"], styleWords: ["ligne claire comic", "flat bright colours"], seed: 901, recruits: [MATRIARCH, HOUND] };
@@ -81,10 +81,11 @@ describe("what a drawn fighter is made from", () => {
     expect(plain).toMatch(/Drawn as \S/);
   });
 
-  it("keeps every figure's mouth closed in every picture, even one whose appearance shouts, since an open mouth becomes a hole in the model", () => {
+  it("draws the family's face in every picture, whatever the appearance says, and none where the family gives none", () => {
     const prompts = drawnPrompts("a rioter with a shouting face", HUMAN.words, []);
-    for (const prompt of [prompts.concept, prompts.views, prompts.repaint]) expect(prompt).toContain(FACE_AT_REST);
-    for (const avoid of [prompts.conceptAvoid, prompts.viewsAvoid, prompts.repaintAvoid]) expect(avoid).toContain(OPEN_MOUTH);
+    for (const prompt of [prompts.concept, prompts.views, prompts.repaint]) expect(prompt).toContain(HUMAN.words.face);
+    const dog = drawnPrompts("a snarling hound", DOG.words, []);
+    expect(dog.concept).not.toMatch(/\.\s*\./);
   });
 
   it("changes, showing the fighter out of date, when its appearance, family or warband's style changes", () => {
@@ -104,7 +105,7 @@ describe("what a drawn fighter is made from", () => {
 describe("a body family's record", () => {
   it("reads its body, how its cloth hangs, and its words, with nothing missing", () => {
     expect(familyOf(DOG)).toEqual({ id: "dog", model: DOG.model, looseCloth: false, words: DOG.words });
-    expect(familyOf({ id: "bare" })).toEqual({ id: "bare", model: "", looseCloth: false, words: { pose: "", back: "", limbs: "", avoid: "" } });
+    expect(familyOf({ id: "bare" })).toEqual({ id: "bare", model: "", looseCloth: false, words: { pose: "", back: "", limbs: "", face: "", avoid: "" } });
     expect(FAMILIES_COLLECTION.schema.fields.filter((field) => field.advanced !== true).map((field) => field.key)).toEqual(["name"]);
   });
 });

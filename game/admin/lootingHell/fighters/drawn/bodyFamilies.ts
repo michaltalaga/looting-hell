@@ -19,6 +19,8 @@ export interface FamilyWords {
   readonly back: string;
   /** How its limbs must follow the clay body it is painted over. */
   readonly limbs: string;
+  /** How its face is drawn in every picture (a human's mouth closed: drawn open, it became a hole in the model). */
+  readonly face: string;
   /** What to keep out of its pictures, beside what is kept out of every fighter's. */
   readonly avoid: string;
 }
@@ -40,6 +42,7 @@ const WORDS: Field = {
     { kind: "text", key: "pose", label: "Pose", long: true, hint: "How a fighter of the family stands in its concept art." },
     { kind: "text", key: "back", label: "Back view", long: true, hint: "What its back view shows." },
     { kind: "text", key: "limbs", label: "Limbs", long: true, hint: "How its limbs must follow the clay body its four views are painted over." },
+    { kind: "text", key: "face", label: "Face", long: true, hint: "How its face is drawn in every picture, whatever its appearance says." },
     { kind: "text", key: "avoid", label: "Keep out", hint: "What to keep out of its pictures." },
   ],
 };
@@ -63,7 +66,7 @@ export const FAMILIES_COLLECTION: Collection = {
       WORDS,
       { kind: "text", key: "id", label: "Id", readOnly: true, advanced: true },
     ],
-    blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, model: "", cloth: TIGHT_CLOTH, words: { pose: "", back: "", limbs: "", avoid: "" } }),
+    blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, model: "", cloth: TIGHT_CLOTH, words: { pose: "", back: "", limbs: "", face: "", avoid: "" } }),
   },
 };
 
@@ -74,6 +77,6 @@ export function familyOf(record: JsonObject): BodyFamily {
     id: idOf(record),
     model: textOf(record["model"]),
     looseCloth: textOf(record["cloth"]) === LOOSE_CLOTH,
-    words: { pose: textOf(words["pose"]), back: textOf(words["back"]), limbs: textOf(words["limbs"]), avoid: textOf(words["avoid"]) },
+    words: { pose: textOf(words["pose"]), back: textOf(words["back"]), limbs: textOf(words["limbs"]), face: textOf(words["face"]), avoid: textOf(words["avoid"]) },
   };
 }
