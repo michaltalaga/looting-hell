@@ -10,6 +10,13 @@ export const LAYOUTS: readonly Option[] = [
   { id: "cave", label: "Cave" },
 ];
 
+/** What the ground mostly is: pixel looks draw it so, with patches of others in it. */
+export const SOILS: readonly Option[] = [
+  { id: "grass", label: "Grass" },
+  { id: "earth", label: "Bare earth" },
+  { id: "rock", label: "Rock" },
+];
+
 /** Where a generator puts the props of a rule. */
 export const PLACES: readonly Option[] = [
   { id: "scatter", label: "Anywhere" },
@@ -50,11 +57,12 @@ export const TERRAINS: Collection = {
       { kind: "text", key: "name", label: "Name" },
       { kind: "choice", key: "layout", label: "Layout", options: LAYOUTS },
       { kind: "group", key: "size", label: "Size (m)", fields: [{ kind: "number", key: "width", label: "Width", min: 1, max: MAX_BOARD_METRES }, { kind: "number", key: "depth", label: "Depth", min: 1, max: MAX_BOARD_METRES }] },
-      { kind: "color", key: "ground", label: "Ground" },
+      { kind: "choice", key: "soil", label: "Ground", options: SOILS },
+      { kind: "color", key: "ground", label: "Ground colour" },
       { kind: "group", key: "mood", label: "Light", fields: [{ kind: "color", key: "sky", label: "Sky" }, { kind: "color", key: "fog", label: "Fog" }, { kind: "number", key: "darkness", label: "Darkness (%)", min: 0, max: PERCENT }] },
       { kind: "list", key: "props", label: "Props", itemLabel: "prop rule", item: PROP_RULE },
     ],
-    blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, layout: "open", size: { width: 30, depth: 30 }, ground: "#4b3f2f", mood: { sky: "#2a1a16", fog: "#4a2a22", darkness: 40 }, props: [] }),
+    blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, layout: "open", size: { width: 30, depth: 30 }, soil: "earth", ground: "#4b3f2f", mood: { sky: "#2a1a16", fog: "#4a2a22", darkness: 40 }, props: [] }),
   },
 };
 

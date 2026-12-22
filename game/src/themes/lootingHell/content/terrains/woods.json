@@ -1,0 +1,82 @@
+{
+  "id": "woods",
+  "name": "Woods",
+  "layout": "open",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "grass",
+  "ground": "#3b3a28",
+  "mood": {
+    "sky": "#040405",
+    "fog": "#10120f",
+    "darkness": 85
+  },
+  "props": [
+    {
+      "prop": "pine",
+      "count": {
+        "min": 7,
+        "max": 11
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "broad-tree",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "dead-tree",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "rock",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "stump",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "bush",
+      "count": {
+        "min": 5,
+        "max": 9
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "cottage",
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "brazier",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    }
+  ]
+}

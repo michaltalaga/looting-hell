@@ -1,0 +1,15 @@
+{
+  "id": "broad-tree",
+  "name": "Broad tree",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "broad_tree",
+  "size": {
+    "width": 3.4,
+    "depth": 3.4,
+    "height": 5.6
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

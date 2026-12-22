@@ -47,7 +47,7 @@ export class LayoutBoardGenerator implements BoardGenerator {
       const site: PlacementSite = { width, depth, prop, plan, random, gap: PIECE_GAP, put };
       place(site, rollBetween(random, rule.count.min, rule.count.max));
     }
-    return { terrainId: terrain.id, width, depth, ground: terrain.ground, mood: terrain.mood, surfaces: plan.surfaces, pieces, obstacles, deployment: plan.deployment };
+    return { terrainId: terrain.id, width, depth, soil: terrain.soil, ground: terrain.ground, mood: terrain.mood, surfaces: plan.surfaces, pieces, obstacles, deployment: plan.deployment };
   }
 }
 

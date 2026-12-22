@@ -1,0 +1,15 @@
+{
+  "id": "stump",
+  "name": "Stump",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "stump",
+  "size": {
+    "width": 0.9,
+    "depth": 0.9,
+    "height": 0.6
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

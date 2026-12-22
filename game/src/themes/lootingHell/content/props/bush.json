@@ -1,0 +1,15 @@
+{
+  "id": "bush",
+  "name": "Bush",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "bush",
+  "size": {
+    "width": 1.5,
+    "depth": 1.1,
+    "height": 0.95
+  },
+  "cover": "light",
+  "blocksMovement": false,
+  "glow": null
+}

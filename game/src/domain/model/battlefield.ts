@@ -48,6 +48,9 @@ export interface PropRule {
   readonly place: string;
 }
 
+/** What the ground of a battlefield mostly is. */
+export type Soil = "grass" | "earth" | "rock";
+
 /** A kind of battlefield, such as a street with houses or a cave. */
 export interface TerrainType {
   readonly id: string;
@@ -55,6 +58,7 @@ export interface TerrainType {
   /** The board's overall shape: a layout's name, such as a street down the middle. */
   readonly layout: string;
   readonly size: { readonly width: number; readonly depth: number };
+  readonly soil: Soil;
   readonly ground: string;
   readonly mood: Mood;
   readonly props: readonly PropRule[];

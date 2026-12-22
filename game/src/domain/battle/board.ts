@@ -1,4 +1,4 @@
-import type { Cover, Mood, PropDefinition } from "../model/battlefield";
+import type { Cover, Mood, PropDefinition, Soil } from "../model/battlefield";
 import type { Area, Point } from "./point";
 import { contains } from "./point";
 
@@ -35,6 +35,7 @@ export interface Board {
   readonly terrainId: string;
   readonly width: number;
   readonly depth: number;
+  readonly soil: Soil;
   readonly ground: string;
   readonly mood: Mood;
   readonly surfaces: readonly Surface[];

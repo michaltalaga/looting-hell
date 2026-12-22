@@ -6,6 +6,7 @@
     "width": 24,
     "depth": 24
   },
+  "soil": "rock",
   "ground": "#2b2522",
   "mood": {
     "sky": "#0b0908",

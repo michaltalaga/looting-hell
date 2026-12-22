@@ -1,0 +1,15 @@
+{
+  "id": "ruin",
+  "name": "Burnt ruin",
+  "kind": "building",
+  "source": "shape",
+  "shape": "ruin",
+  "size": {
+    "width": 5,
+    "depth": 3.6,
+    "height": 2.7
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

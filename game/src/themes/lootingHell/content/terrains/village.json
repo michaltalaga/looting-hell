@@ -1,0 +1,98 @@
+{
+  "id": "village",
+  "name": "Village edge",
+  "layout": "open",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "grass",
+  "ground": "#4a4630",
+  "mood": {
+    "sky": "#060304",
+    "fog": "#1a0f0c",
+    "darkness": 80
+  },
+  "props": [
+    {
+      "prop": "cottage",
+      "count": {
+        "min": 3,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "ruin",
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "well",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "broad-tree",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "cart",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "haystack",
+      "count": {
+        "min": 1,
+        "max": 3
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "fence",
+      "count": {
+        "min": 3,
+        "max": 6
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "brazier",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "barrel",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "bush",
+      "count": {
+        "min": 3,
+        "max": 6
+      },
+      "place": "scatter"
+    }
+  ]
+}

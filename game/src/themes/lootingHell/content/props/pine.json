@@ -1,0 +1,15 @@
+{
+  "id": "pine",
+  "name": "Pine",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "pine",
+  "size": {
+    "width": 2.5,
+    "depth": 2.5,
+    "height": 6.6
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

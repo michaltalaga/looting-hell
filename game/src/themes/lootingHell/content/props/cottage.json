@@ -1,0 +1,15 @@
+{
+  "id": "cottage",
+  "name": "Thatched cottage",
+  "kind": "building",
+  "source": "shape",
+  "shape": "cottage",
+  "size": {
+    "width": 5.4,
+    "depth": 4.6,
+    "height": 5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

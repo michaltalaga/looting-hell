@@ -29,7 +29,7 @@ A fighter type's `look` (in its warband's file) names a body, a skin colour, its
 `content/terrains/<id>.json`: a kind of battlefield, from which the game generates each one.
 
 - `layout` names the generator (`open`, `street`, `cave`); a new layout is a new generator in the game.
-- `size` is the board in metres, `ground` its colour, and `mood` the sky, the fog and how dark it is (0 to 100).
+- `size` is the board in metres, `soil` what the ground mostly is (pixel art draws it so), `ground` its colour in 3D, and `mood` the sky, the fog and how dark it is (0 to 100).
 - `props` are rules: a prop, how many (`count.min` to `count.max`), and where (`scatter`, `edges`, `rows` along the layout, or `clusters`). What each place means is the layout's to decide.
 
 ## Where models come from

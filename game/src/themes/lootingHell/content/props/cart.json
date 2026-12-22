@@ -1,0 +1,15 @@
+{
+  "id": "cart",
+  "name": "Cart",
+  "kind": "other",
+  "source": "shape",
+  "shape": "cart",
+  "size": {
+    "width": 1.7,
+    "depth": 3.5,
+    "height": 1.2
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

@@ -1,0 +1,15 @@
+{
+  "id": "haystack",
+  "name": "Haystack",
+  "kind": "other",
+  "source": "shape",
+  "shape": "haystack",
+  "size": {
+    "width": 2.1,
+    "depth": 2.1,
+    "height": 2.3
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

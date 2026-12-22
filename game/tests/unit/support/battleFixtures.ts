@@ -20,7 +20,7 @@ export function propOf(id: string, size: Partial<PropDefinition["size"]> = {}, m
 }
 
 export function terrainOf(more: Partial<TerrainType> = {}): TerrainType {
-  return { id: "field", name: "Field", layout: "open", size: { width: 20, depth: 20 }, ground: "#333333", mood: { sky: "#000000", fog: "#111111", darkness: 40 }, props: [], ...more };
+  return { id: "field", name: "Field", layout: "open", size: { width: 20, depth: 20 }, soil: "grass", ground: "#333333", mood: { sky: "#000000", fog: "#111111", darkness: 40 }, props: [], ...more };
 }
 
 /** An empty board, the sides setting up in strips along its south and north edges. */
@@ -31,7 +31,7 @@ export function boardOf(more: Partial<Board> = {}): Board {
     { x0: 5, z0: 0.5, x1: width - 5, z1: 4.5 },
     { x0: 5, z0: depth - 4.5, x1: width - 5, z1: depth - 0.5 },
   ];
-  return { terrainId: "field", width, depth, ground: "#333333", mood: { sky: "#000000", fog: "#111111", darkness: 40 }, surfaces: [], pieces: [], obstacles: [], deployment, ...more };
+  return { terrainId: "field", width, depth, soil: "grass", ground: "#333333", mood: { sky: "#000000", fog: "#111111", darkness: 40 }, surfaces: [], pieces: [], obstacles: [], deployment, ...more };
 }
 
 export const AVERAGE: Stats = { move: 4, toughness: 3, wounds: 1, size: 2 };

@@ -40,6 +40,15 @@ export const PROP_SHAPES: readonly Option[] = [
   { id: "stalagmite", label: "Stalagmite" },
   { id: "wall", label: "Wall" },
   { id: "fence", label: "Fence" },
+  { id: "pine", label: "Pine" },
+  { id: "broad_tree", label: "Broad tree" },
+  { id: "bush", label: "Bush" },
+  { id: "stump", label: "Stump" },
+  { id: "cottage", label: "Cottage" },
+  { id: "ruin", label: "Burnt ruin" },
+  { id: "well", label: "Well" },
+  { id: "cart", label: "Cart" },
+  { id: "haystack", label: "Haystack" },
 ];
 
 /** Sizes in metres, to the centimetre. */
