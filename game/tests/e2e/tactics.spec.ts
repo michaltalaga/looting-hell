@@ -140,7 +140,8 @@ test("the battle is drawn as pixel art in the size chosen from the Look tray, or
     await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
     // The battle goes on as it was: only its look changes.
     await expect(chips(page, "placed")).toHaveCount(band);
-    if (id !== "3d") expect(await inSquaresOf(page, PIXEL_SIZES[id]), id).toBe(1);
+    // The new look is drawn a frame or two after the board reports ready, so wait for its pixels.
+    if (id !== "3d") await expect.poll(() => inSquaresOf(page, PIXEL_SIZES[id]), { message: id, timeout: DRAWN.timeout }).toBe(1);
   }
 
   // A battle fought later opens in the look chosen last.
