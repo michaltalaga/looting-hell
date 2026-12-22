@@ -1,9 +1,10 @@
 import type { PerfScenario } from "./scenario.ts";
 import { bigBattle, typicalBattle } from "./scenarios/battle.ts";
 import { campIn3d } from "./scenarios/camp.ts";
+import { hexBattle } from "./scenarios/hexBattle.ts";
 
 /** The pages the performance check measures, each in a fixed state. */
-export const SCENARIOS: readonly PerfScenario[] = [typicalBattle, bigBattle, campIn3d];
+export const SCENARIOS: readonly PerfScenario[] = [typicalBattle, bigBattle, campIn3d, hexBattle];
 
 /**
  * Pairs of scenarios that differ only in how many of something they show. Repeated things are drawn in batches
