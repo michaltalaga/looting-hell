@@ -75,7 +75,7 @@ describe("a pixel fighter's figure", () => {
     expect(figure.tints).toEqual({});
     expect(figure.held.map((held) => held.model)).toEqual([modelPath("parts", "hood"), modelPath("parts", "club")]);
     expect(figure.held[1]?.fit).toEqual(TILTED);
-    expect(figure.held[1]?.scale).toBeGreaterThan(1);
+    expect(figure.held[1]?.grown?.times).toBeGreaterThan(1);
   });
 
   it("leaves out a hat its model already wears", async () => {

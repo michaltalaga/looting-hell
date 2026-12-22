@@ -21,8 +21,14 @@ export interface HeldPart {
   readonly model: string;
   readonly bone: string;
   readonly fit: PartFit | null;
-  /** How many times its made size it is drawn at; none: as made. */
-  readonly scale?: number;
+  /** How it is drawn bigger than made; none: as made. */
+  readonly grown?: PartGrowth;
+}
+
+/** How a part is drawn bigger than made: this many times, but no longer than `longest` metres for it, or a long weapon would reach past the fighter it strikes. */
+export interface PartGrowth {
+  readonly times: number;
+  readonly longest: number;
 }
 
 /** What is drawn for a fighter: its body's model, which of its meshes show and in what colours, and the parts it holds. */

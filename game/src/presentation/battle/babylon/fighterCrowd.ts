@@ -1,12 +1,16 @@
-import { Color3, Matrix, Quaternion, Vector3 } from "@babylonjs/core";
-import type { AbstractMesh, Mesh, Scene, TransformNode } from "@babylonjs/core";
+import { Color3, Matrix, Vector3 } from "@babylonjs/core";
+import type { AbstractMesh, Mesh, Scene } from "@babylonjs/core";
 import type { Activity, BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
-import type { PartFit } from "../../../domain/model/look";
 import type { FighterFigure, HeldPart } from "../fighterFigure";
-import type { BakedBody, SharedMesh } from "./bakedBody";
-import { BAKE_FPS, bakeBody, offsetToStart, sharedMesh, shownRow, UNTINTED } from "./bakedBody";
+import type { BakedBody } from "./bakedBody";
+import { BAKE_FPS, bakeBody, offsetToStart, shownRow, UNTINTED } from "./bakedBody";
+import type { HeldModel } from "./heldModel";
+import { fitMatrix, heldModelOf } from "./heldModel";
 import { InstanceBatch } from "./instanceBatch";
 import type { ModelLibrary } from "./modelLibrary";
+import { furthestStep, steppedOn, stepToStrike } from "./strikeStep";
+import type { Reach } from "./weaponReach";
+import { reachIn } from "./weaponReach";
 
 /** The clip each thing a fighter does plays. */
 const CLIPS: Readonly<Record<Activity, string>> = { idle: "idle", moving: "walk", striking: "attack", down: "death" };
@@ -17,8 +21,6 @@ const PLAYED_ONCE = new Set(["death"]);
 /** How fast a fighter turns to face a new way, in radians a second. */
 const TURN_SPEED = 10;
 const FLOATS_PER_MATRIX = 16;
-/** The fit of a part held as its model is. */
-const AS_MADE: PartFit = { turn: { x: 0, y: 0, z: 0 }, offset: { x: 0, y: 0, z: 0 } };
 
 /** Whether a fighter standing here is too far from the camera to show more than its body's simple copy. */
 export type FarTest = (at: Vector3) => boolean;
@@ -33,17 +35,13 @@ export interface FighterDress {
 
 const AS_THE_MODEL: FighterDress = { body: () => {}, held: () => {} };
 
-/** A part's model, held at a bone: `local` is each mesh's place inside the model without its root's mirror. */
-interface HeldModel {
-  readonly meshes: readonly (SharedMesh & { readonly local: Matrix })[];
-}
-
-/** What a fighter shows now: its clip, when it started, and which way it is turned. */
+/** What a fighter shows now: its clip, when it started, which way it is turned, and how far it has stepped toward the one it strikes. */
 interface Shown {
   clip: string;
   startedAt: number;
   offset: number;
   turn: number;
+  step: number;
   position: Vector3;
   row: number;
 }
@@ -82,6 +80,8 @@ export class FighterCrowd {
   private readonly hidden = new Set<BattleFighterId>();
   private readonly scratch = { place: new Matrix(), socket: new Matrix(), product: new Matrix() };
   private readonly fits = new WeakMap<HeldPart, Matrix>();
+  /** How far ahead of its spot each figure strikes, worked out at its first strike. */
+  private readonly reaches = new WeakMap<FighterFigure, Reach>();
   private lastTime = 0;
 
   constructor(scene: Scene, library: ModelLibrary, isFar: FarTest = NEVER_FAR, dress: FighterDress = AS_THE_MODEL) {
@@ -162,8 +162,9 @@ export class FighterCrowd {
     const holding = PLAYED_ONCE.has(shown.clip) && time - shown.startedAt >= (rows.end - rows.start + 1) / BAKE_FPS;
     const setting = holding ? ([Math.max(rows.start, rows.end - 1), rows.end, 0, BAKE_FPS] as const) : ([rows.start, rows.end, shown.offset, BAKE_FPS] as const);
     shown.row = holding ? rows.end : shownRow(time, rows, shown.offset);
-    const place = placementOf(shown.turn, fighter.at.x, fighter.at.z, this.scratch.place);
-    shown.position.set(fighter.at.x, 0, fighter.at.z);
+    shown.step = fighter.activity === "striking" ? this.strikingStep(shown, fighter, this.reach(figure, body), shown.row - rows.start, elapsed) : steppedOn(shown.step, 0, 0, elapsed);
+    shown.position.set(fighter.at.x + Math.sin(shown.turn) * shown.step, 0, fighter.at.z + Math.cos(shown.turn) * shown.step);
+    const place = placementOf(shown.turn, shown.position.x, shown.position.z, this.scratch.place);
     const far = this.isFar(shown.position);
     for (const part of body.parts) {
       if (!figure.show.includes(part.name)) continue;
@@ -176,7 +177,7 @@ export class FighterCrowd {
       if (!held || !socket) continue;
       Matrix.FromArrayToRef(socket, shown.row * FLOATS_PER_MATRIX, this.scratch.socket);
       // The part's size and fit, in the socket's own axes, come between the part and the socket.
-      this.fitMatrix(part).multiplyToRef(this.scratch.socket, this.scratch.socket);
+      this.fit(part, held).multiplyToRef(this.scratch.socket, this.scratch.socket);
       for (const mesh of held.meshes) {
         mesh.local.multiplyToRef(this.scratch.socket, this.scratch.product);
         this.scratch.product.multiplyToRef(place, this.scratch.product);
@@ -191,7 +192,7 @@ export class FighterCrowd {
     const facing = Math.atan2(fighter.facing.x, fighter.facing.z);
     let shown = this.shown.get(fighter.id);
     if (!shown) {
-      shown = { clip: "", startedAt: time, offset: 0, turn: facing, position: new Vector3(), row: 0 };
+      shown = { clip: "", startedAt: time, offset: 0, turn: facing, step: 0, position: new Vector3(), row: 0 };
       this.shown.set(fighter.id, shown);
     }
     if (shown.clip !== clip) {
@@ -205,12 +206,32 @@ export class FighterCrowd {
     return shown;
   }
 
-  /** A held part's size and fit as a matrix: grown, turned about the socket's axes, then moved along them. Made once per part. */
-  private fitMatrix(part: HeldPart): Matrix {
+  /** How far toward the one it strikes a fighter stands, or back from it, so that what it holds lands there; it is back on its spot by the strike's end. */
+  private strikingStep(shown: Shown, fighter: BattleFighter, reach: Reach, row: number, elapsed: number): number {
+    const distance = Math.hypot(fighter.facing.x, fighter.facing.z);
+    const smooth = steppedOn(shown.step, stepToStrike(distance, reach.furthest), fighter.recovery, elapsed);
+    // However long a weapon is and however soon it swings, it never comes out behind the target.
+    return Math.min(smooth, furthestStep(distance, reach.byRow[row] ?? 0));
+  }
+
+  /** How far ahead of its spot a figure reaches as it strikes, counting only what it holds that has loaded. */
+  private reach(figure: FighterFigure, body: BakedBody): Reach {
+    const known = this.reaches.get(figure);
+    if (known !== undefined) return known;
+    const held = figure.held.flatMap((part) => {
+      const model = this.heldModel(part.model);
+      return model ? [{ bone: part.bone, corners: model.corners.map((corner) => Vector3.TransformCoordinates(corner, this.fit(part, model))) }] : [];
+    });
+    const reach = reachIn(body, CLIPS.striking, held);
+    if (!this.loading) this.reaches.set(figure, reach);
+    return reach;
+  }
+
+  /** A held part's size and fit, made once per part. */
+  private fit(part: HeldPart, model: HeldModel): Matrix {
     let matrix = this.fits.get(part);
     if (!matrix) {
-      const { turn, offset } = part.fit ?? AS_MADE;
-      matrix = Matrix.Compose(Vector3.One().scale(part.scale ?? 1), Quaternion.FromEulerAngles(toRadians(turn.x), toRadians(turn.y), toRadians(turn.z)), new Vector3(offset.x, offset.y, offset.z));
+      matrix = fitMatrix(part, model.length);
       this.fits.set(part, matrix);
     }
     return matrix;
@@ -246,29 +267,15 @@ export class FighterCrowd {
   private heldModel(url: string): HeldModel | null {
     const found = this.held.get(url);
     if (found === undefined) {
-      const loading = this.library.get(url).then((container) => {
-        const copy = container.instantiateModelsToScene((name) => `held ${name}`, false, { doNotInstantiate: true });
-        for (const group of copy.animationGroups) group.dispose();
-        // The model's root keeps its mirror in each mesh's own matrix, as it would hanging from a bone.
-        const root = copy.rootNodes[0] as TransformNode;
-        const rootInverse = Matrix.Invert(root.computeWorldMatrix(true));
-        const meshes = root.getChildMeshes(false).filter((mesh) => mesh.getTotalVertices() > 0).map((mesh) => {
-          mesh.isVisible = false;
-          mesh.alwaysSelectAsActiveMesh = true;
-          mesh.isPickable = false;
-          this.dress.held(mesh as Mesh);
-          const shared = sharedMesh(mesh as Mesh);
-          return { ...shared, local: shared.world.multiply(rootInverse) };
-        });
-        this.held.set(url, { meshes });
-      }, () => this.held.set(url, null));
+      const loading = this.library.get(url).then(
+        (container) => this.held.set(url, heldModelOf(container, (mesh) => this.dress.held(mesh))),
+        () => this.held.set(url, null),
+      );
       this.held.set(url, loading);
     }
     return found && !(found instanceof Promise) ? found : null;
   }
 }
-
-const toRadians = (degrees: number) => (degrees * Math.PI) / 180;
 
 /** A fighter's turn and move, into the matrix given. */
 function placementOf(turn: number, x: number, z: number, result: Matrix): Matrix {

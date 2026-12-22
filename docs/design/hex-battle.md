@@ -24,6 +24,8 @@ The Look button switches, in the middle of a battle too, between pixel art with 
 
 A strike uses one of the fighter's weapons (gear items with a weapon profile; bare hands without one): the one that reaches the target and takes the most wounds on average, picked for the player for now. Range 1 strikes the next hex; a longer Range needs the target in sight. Each of the weapon's Attacks hits by its Strength against the defender's Toughness, and the same share of attacks for everyone is critical; a hit takes the weapon's Damage, a critical its Critical. The tag over each enemy the fighter may strike shows the chance each attack hits, and a line under the board says what the last strike's dice did. The formula's numbers are placeholders in the rules provider.
 
+However a strike is animated, it lands on its target and never goes through it: a clip keeps the fighter on its spot, and the game steps it in or back by as much as the weapon's own model reaches in that clip. So a new weapon, body or clip needs no numbers of its own; `strikesLand.test.ts` checks every fighter, weapon and body in the content.
+
 ## Melee depth (first try)
 
 - **Zone of control:** walking into a hex next to a standing enemy ends the walk.

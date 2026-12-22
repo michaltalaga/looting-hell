@@ -60,7 +60,7 @@ const camera = () => stage["camera"];
 
 function frameOf(fighters: readonly BattleFighter[], board: Board = BOARD, chosen: readonly string[] = []): StageFrame {
   const state: BattleState = battleOf(fighters, { board });
-  const club = { model: modelPath("parts", "club"), bone: "socket_hand_r", fit: null, scale: 1.3 };
+  const club = { model: modelPath("parts", "club"), bone: "socket_hand_r", fit: null, grown: { times: 1.3, longest: 1 } };
   return {
     state,
     chosen: new Set(chosen),

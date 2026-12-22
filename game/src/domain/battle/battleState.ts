@@ -28,7 +28,7 @@ export interface BattleFighter {
   readonly recruitId: string;
   readonly stats: Stats;
   readonly at: Point;
-  /** The direction it faces, not necessarily of length one. */
+  /** The direction it faces, not necessarily of length one: while it strikes, the way to its target and how far that is. */
   readonly facing: Point;
   /** The wounds it started the battle with, and those it has left. */
   readonly wounds: number;
