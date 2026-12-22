@@ -20,6 +20,15 @@ from glb import Glb, GlbWriter
 HEAD_SOCKET = "socket_head"
 # Keys a second kept of each clip: enough for figures a few dozen pixels tall.
 KEYS_A_SECOND = 12
+# The bone the whole body hangs from, and the only clips in which it may leave its spot: everywhere else the game moves
+# the fighter, and a swing that walks on by itself (some of the library's do, by up to 2.7 metres) goes through its target.
+HIPS = "pelvis"
+TRAVELLING = {"death"}
+# How far from its spot the hips may sway in the others, in metres.
+SWAY = 0.06
+# Which way fighters face, and which way parts held in a hand lie along its socket.
+AHEAD = np.array([0.0, 0.0, 1.0])
+ALONG_HELD = np.array([0.0, 1.0, 0.0])
 # A bone that turns or moves less than this over a clip holds still in it, in quaternion units and metres.
 STILL = 0.0015
 # An eye's width and height, in metres.
@@ -161,8 +170,49 @@ def face_at_socket(face: dict, socket: dict) -> dict:
     }
 
 
+def on_the_spot(keys: dict, nodes: list[dict]) -> dict:
+    """The clip with its hips kept over the fighter's spot: they sway, rise, sink and turn, but go nowhere."""
+    if (HIPS, "translation") not in keys:
+        return keys
+    to_world = place_above(nodes, next(place for place, node in enumerate(nodes) if node["name"] == HIPS))
+    times, values = keys[(HIPS, "translation")]
+    world = values @ to_world[:3, :3].T + to_world[:3, 3]
+    world[:, [0, 2]] = np.clip(world[:, [0, 2]], -SWAY, SWAY)
+    return keys | {(HIPS, "translation"): (times, (world - to_world[:3, 3]) @ np.linalg.inv(to_world[:3, :3]).T)}
+
+
+def place_above(nodes: list[dict], place: int) -> np.ndarray:
+    """Where a node's parent stands in the model."""
+    parent = next((above for above, node in enumerate(nodes) if place in node.get("children", [])), None)
+    return np.eye(4) if parent is None else place_above(nodes, parent) @ trs(nodes[parent])
+
+
+def aimed(keys: dict, nodes: list[dict], socket: str) -> dict:
+    """The clip with what hangs at a hand's socket turned in the hand, so that it points straight ahead halfway through the
+    clip: the library's shot is a pistol's, and what is made to be swung stands up in that hand."""
+    place = next(at for at, node in enumerate(nodes) if node["name"] == socket)
+    halfway = max(times[-1] for times, _ in keys.values()) / 2
+    posed = [node | {path: sampled(*keys[(node["name"], path)], np.array([halfway]))[0].tolist() for path in ("rotation", "translation") if (node["name"], path) in keys} for node in nodes]
+    ahead = (place_above(posed, place) @ trs(posed[place]))[:3, :3].T @ AHEAD
+    turn = turn_between(ALONG_HELD, ahead / np.linalg.norm(ahead))
+    times, values = keys.get((socket, "rotation"), (np.zeros(1), np.array([nodes[place].get("rotation", [0, 0, 0, 1])])))
+    return keys | {(socket, "rotation"): (times, np.array([turned(value, turn) for value in values]))}
+
+
+def turn_between(start: np.ndarray, end: np.ndarray) -> np.ndarray:
+    """The shortest turn that takes one direction to another, as a quaternion."""
+    turn = np.append(np.cross(start, end), 1 + start @ end)
+    return turn / np.linalg.norm(turn)
+
+
+def turned(first: np.ndarray, then: np.ndarray) -> np.ndarray:
+    """One quaternion times another: `then` is made in the axes `first` leaves."""
+    (a, d), (b, e) = (first[:3], first[3]), (then[:3], then[3])
+    return np.append(d * b + e * a + np.cross(a, b), d * e - a @ b)
+
+
 def write_clip(writer: GlbWriter, name: str, keys: dict, nodes: list[dict], seconds: float | None) -> dict:
-    """One clip: turns of bones as small whole numbers, the hips' moves as they are; `seconds` stretches it to last so long."""
+    """One clip: turns of bones as small whole numbers, the hips' moves as given; `seconds` stretches it to last so long."""
     place_of = {node["name"]: place for place, node in enumerate(nodes)}
     end = max(times[-1] for times, _ in keys.values())
     at = np.linspace(0, end, max(2, round(end * KEYS_A_SECOND) + 1))
@@ -171,7 +221,7 @@ def write_clip(writer: GlbWriter, name: str, keys: dict, nodes: list[dict], seco
     clip = {"name": name, "samplers": [], "channels": []}
     for (bone, path), (times, values) in keys.items():
         # A bone keeps its own length: only the hips travel.
-        if bone not in place_of or path == "scale" or (path == "translation" and bone != "pelvis"):
+        if bone not in place_of or path == "scale" or (path == "translation" and bone != HIPS):
             continue
         if path == "rotation":
             # Neighbouring keys take the short way round.
@@ -221,7 +271,14 @@ def make(figure: Figure, spec: dict, fighter: dict, moves: dict[str, Glb], out: 
         "textures": [{"source": 0, "sampler": 0}],
         "samplers": [{"magFilter": 9728, "minFilter": 9728}],
     }
-    writer.json["animations"] = [write_clip(writer, name, clip_keys(figure, moves, clip), nodes, clip.get("seconds")) for name, clip in fighter["clips"].items()]
+    writer.json["animations"] = []
+    for name, clip in fighter["clips"].items():
+        keys = clip_keys(figure, moves, clip)
+        if name not in TRAVELLING:
+            keys = on_the_spot(keys, nodes)
+        if "aims" in clip:
+            keys = aimed(keys, nodes, clip["aims"])
+        writer.json["animations"].append(write_clip(writer, name, keys, nodes, clip.get("seconds")))
     writer.write(out)
 
 

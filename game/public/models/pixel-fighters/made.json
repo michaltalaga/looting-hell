@@ -23,7 +23,8 @@
       "attack": {
         "from": "man",
         "clip": "shoot",
-        "seconds": 1.1
+        "seconds": 1.1,
+        "aims": "socket_hand_r"
       },
       "death": {
         "clip": "death"
@@ -111,7 +112,7 @@
       },
       "attack": {
         "from": "man",
-        "clip": "overhead",
+        "clip": "attack",
         "seconds": 1.1
       },
       "death": {
@@ -169,7 +170,8 @@
         "clip": "walk"
       },
       "attack": {
-        "clip": "slash",
+        "from": "man",
+        "clip": "attack",
         "seconds": 1.1
       },
       "death": {
@@ -199,7 +201,7 @@
         "clip": "walk"
       },
       "attack": {
-        "clip": "overhead",
+        "clip": "attack",
         "seconds": 1.1
       },
       "death": {
@@ -259,7 +261,7 @@
         "clip": "walk"
       },
       "attack": {
-        "clip": "overhead",
+        "clip": "attack",
         "seconds": 1.1
       },
       "death": {
