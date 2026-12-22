@@ -4,15 +4,18 @@ import type { PerfScenario } from "../scenario.ts";
 /** How long the board and every model may take to show, drawn on the CPU. */
 const READY_TIMEOUT_MS = 120_000;
 
+/** Fixes the battlefield and who stands where: each draws at its own cost. */
+const SEED = 1;
+
 /** A new band's battle on the hex board in pixel art, its fighters set down. */
 export const hexBattle: PerfScenario = {
   name: "hex-battle-pixel",
   async open(page: Page) {
-    await page.goto("/games?seed=1");
+    await page.goto(`/games?seed=${SEED}`);
     await page.getByRole("button", { name: "New game" }).click();
     await page.getByRole("button", { name: "Lead Mad Meg's mob" }).click();
     await page.getByTestId("camp-screen").waitFor();
-    await page.goto(`${page.url()}&look=pixel-3`);
+    await page.goto(`${page.url()}&look=pixel-3&seed=${SEED}`);
     await page.getByRole("button", { name: "Missions", exact: true }).click();
     await page.getByRole("button", { name: "Choose who goes" }).first().click();
     await page.getByRole("button", { name: "Fight on the hex board" }).click();

@@ -18,7 +18,7 @@ The Look button switches, in the middle of a battle too, between pixel art with 
 - **Real 3D, drawn as pixels.** The board, scenery and fighters are the same models, seen by a camera with parallel rays that moves by whole art pixels. Each art pixel takes the commonest colour of the points in it, never a mix, then outlines, inner folds and shadows are added pixel by pixel. So the camera turns and zooms freely, and any prop of the editor's collection can stand on the board: its materials' names choose the pixel tiles it is painted with.
 - **Few colours, hard light.** Two or three tones a surface, shadows cool, rings of warm light round lamps and fires. Everything lies on a slab of ground over a glowing pit; cells past the grid are darker and have no lines.
 - **Pixel fighters.** Each fighter type has a small model of its own (`models/pixel-fighters/`, a big head, flat colours, eyes put on whole pixels), and holds the parts its look names, drawn a little bigger. They are recoloured copies of two figures from the pixel fighter experiments, standing in until the fighter pipeline makes each its own; a type without one is drawn with its plain body.
-- Cheap: 46 draw calls against the skirmish's 203.
+- Cheap: 89 draw calls with a band of each side set down, against the 20-fighter skirmish's 203.
 
 ## Strikes (Michal's stats spec, 2026-12-20)
 
