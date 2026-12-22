@@ -1,7 +1,7 @@
 /** The kinds of model the pipeline makes, each in its own folder. */
-export type ModelCollection = "bodies" | "parts" | "props";
+export type ModelCollection = "bodies" | "parts" | "props" | "pixel-fighters";
 
-const COLLECTIONS: readonly ModelCollection[] = ["bodies", "parts", "props"];
+const COLLECTIONS: readonly ModelCollection[] = ["bodies", "parts", "props", "pixel-fighters"];
 
 /** Reads the made models: each folder's list of what it holds (made.json), and a model's bytes. */
 export interface ModelFiles {

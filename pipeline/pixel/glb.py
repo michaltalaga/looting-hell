@@ -1,0 +1,118 @@
+"""Reads and writes the small GLB files of pixel fighters: one skinned mesh, one picture, a few clips."""
+import io
+import json
+import struct
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+HEADER = 12
+CHUNK_HEADER = 8
+TYPES = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
+CODES = {np.dtype(kind): code for code, kind in TYPES.items()}
+WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
+SHAPES = {width: name for name, width in WIDTHS.items()}
+
+
+class Glb:
+    """A GLB as read: its JSON, and its arrays by accessor."""
+
+    def __init__(self, path: Path) -> None:
+        data = path.read_bytes()
+        length = struct.unpack("<I", data[HEADER : HEADER + 4])[0]
+        self.json = json.loads(data[HEADER + CHUNK_HEADER : HEADER + CHUNK_HEADER + length])
+        self.binary = data[HEADER + 2 * CHUNK_HEADER + length :]
+
+    def array(self, index: int) -> np.ndarray:
+        """An accessor's numbers, a row for each element; normalised whole numbers come back as fractions."""
+        accessor = self.json["accessors"][index]
+        view = self.json["bufferViews"][accessor["bufferView"]]
+        kind = np.dtype(TYPES[accessor["componentType"]])
+        width = WIDTHS[accessor["type"]]
+        start = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+        stride = view.get("byteStride", kind.itemsize * width)
+        rows = [np.frombuffer(self.binary, kind, width, start + row * stride) for row in range(accessor["count"])]
+        values = np.array(rows)
+        return values / np.iinfo(kind).max if accessor.get("normalized") else values
+
+    def picture(self, index: int = 0) -> np.ndarray:
+        view = self.json["bufferViews"][self.json["images"][index]["bufferView"]]
+        start = view.get("byteOffset", 0)
+        return np.array(Image.open(io.BytesIO(self.binary[start : start + view["byteLength"]])).convert("RGB"))
+
+    def names(self) -> list[str]:
+        return [node.get("name", "") for node in self.json["nodes"]]
+
+    def clip(self, name: str) -> dict[tuple[str, str], tuple[np.ndarray, np.ndarray]]:
+        """A clip's keys by bone and what moves: their times and values."""
+        found = next(clip for clip in self.json["animations"] if clip["name"] == name)
+        names = self.names()
+        keys = {}
+        for channel in found["channels"]:
+            sampler = found["samplers"][channel["sampler"]]
+            target = channel["target"]
+            keys[(names[target["node"]], target["path"])] = (self.array(sampler["input"])[:, 0], self.array(sampler["output"]))
+        return keys
+
+
+class GlbWriter:
+    """Gathers arrays into one binary chunk, then writes it with its JSON."""
+
+    def __init__(self) -> None:
+        self.json: dict = {"asset": {"version": "2.0"}, "bufferViews": [], "accessors": []}
+        self.binary = bytearray()
+        self.shared = bytearray()
+        self.shared_view: int | None = None
+
+    def view(self, data: bytes) -> int:
+        self.binary += bytes(-len(self.binary) % 4)
+        self.json["bufferViews"].append({"buffer": 0, "byteOffset": len(self.binary), "byteLength": len(data)})
+        self.binary += data
+        return len(self.json["bufferViews"]) - 1
+
+    def add(self, values: np.ndarray, normalised: bool = False, bounds: bool = False) -> int:
+        """An accessor for these rows; `bounds` writes its least and most, which glTF asks of places and times."""
+        width = 1 if values.ndim == 1 else values.shape[1]
+        accessor = {"bufferView": self.view(values.tobytes()), "componentType": CODES[values.dtype], "count": len(values), "type": SHAPES[width]}
+        if normalised:
+            accessor["normalized"] = True
+        if bounds:
+            flat = values.reshape(len(values), width)
+            accessor |= {"min": flat.min(0).tolist(), "max": flat.max(0).tolist()}
+        self.json["accessors"].append(accessor)
+        return len(self.json["accessors"]) - 1
+
+    def add_key(self, values: np.ndarray, normalised: bool = False, bounds: bool = False) -> int:
+        """As `add`, but for a clip's many small arrays, which share one view: a view each would weigh more than they do."""
+        if self.shared_view is None:
+            self.json["bufferViews"].append({"buffer": 0})
+            self.shared_view = len(self.json["bufferViews"]) - 1
+        width = 1 if values.ndim == 1 else values.shape[1]
+        accessor = {"bufferView": self.shared_view, "byteOffset": len(self.shared), "componentType": CODES[values.dtype], "count": len(values), "type": SHAPES[width]}
+        self.shared += values.tobytes()
+        if normalised:
+            accessor["normalized"] = True
+        if bounds:
+            accessor |= {"min": [float(values.min())], "max": [float(values.max())]}
+        self.json["accessors"].append(accessor)
+        return len(self.json["accessors"]) - 1
+
+    def add_picture(self, picture: np.ndarray) -> int:
+        """A picture of few colours, as a small indexed PNG."""
+        data = io.BytesIO()
+        Image.fromarray(picture).quantize(256, dither=Image.Dither.NONE).save(data, "PNG")
+        self.json["images"] = [{"bufferView": self.view(data.getvalue()), "mimeType": "image/png"}]
+        return 0
+
+    def write(self, path: Path) -> None:
+        if self.shared_view is not None:
+            self.binary += bytes(-len(self.binary) % 4)
+            self.json["bufferViews"][self.shared_view] |= {"byteOffset": len(self.binary), "byteLength": len(self.shared)}
+            self.binary += self.shared
+        self.binary += bytes(-len(self.binary) % 4)
+        self.json["buffers"] = [{"byteLength": len(self.binary)}]
+        text = json.dumps(self.json, separators=(",", ":")).encode()
+        text += b" " * (-len(text) % 4)
+        total = HEADER + 2 * CHUNK_HEADER + len(text) + len(self.binary)
+        path.write_bytes(b"glTF" + struct.pack("<II", 2, total) + struct.pack("<I", len(text)) + b"JSON" + text + struct.pack("<I", len(self.binary)) + b"BIN\0" + bytes(self.binary))

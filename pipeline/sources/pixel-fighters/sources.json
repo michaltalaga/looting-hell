@@ -1,0 +1,16 @@
+{
+  "woman.glb": {
+    "name": "Woman of the mob, from the pixel fighter experiments (style \"chunky painted\")",
+    "by": "Looting Hell: views drawn by flux-3-image-klein, 3D by Pixal3D (MIT), moves from Quaternius's Universal Animation Library (CC0)",
+    "licence": "Made for the game; FLUX Kommunity licence allows commercial use of its pictures while revenue is under $5M",
+    "origin": "Project files, pixel-art-3d/styles/glb/",
+    "changed": "2026-12-22"
+  },
+  "three-armed-man.glb": {
+    "name": "Man with three arms, from the pixel fighter experiments; the extra arm is left out of what is made from it",
+    "by": "Looting Hell: views drawn by flux-3-image-klein, 3D by Pixal3D (MIT), moves from Quaternius's Universal Animation Library (CC0)",
+    "licence": "Made for the game; FLUX Kommunity licence allows commercial use of its pictures while revenue is under $5M",
+    "origin": "Project files, pixel-art-3d/styles/glb/",
+    "changed": "2026-12-22"
+  }
+}

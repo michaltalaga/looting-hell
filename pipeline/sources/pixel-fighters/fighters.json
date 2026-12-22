@@ -1,0 +1,54 @@
+{
+  "figures": {
+    "woman": {
+      "file": "woman.glb",
+      "areas": [
+        { "name": "skin", "colours": ["#f2a473", "#1f1210", "#f1eee6"], "bones": ["head"] },
+        { "name": "stockings", "colours": ["#b55935"], "bones": ["calf", "foot"] },
+        { "name": "skin", "colours": ["#f2a473", "#da8b5f", "#b55935", "#ffb889"] },
+        { "name": "coif", "colours": ["#f9e1b9", "#e2c8a4", "#a18a6f", "#8c735c", "#d0b493", "#c1a386"], "bones": ["head"] },
+        { "name": "shirt", "colours": ["#f9e1b9", "#e2c8a4", "#d0b493", "#c1a386", "#a18a6f", "#8c735c"] },
+        { "name": "bodice", "colours": ["#422f01", "#301b00", "#503e0f"] },
+        { "name": "skirt", "colours": ["#83220d", "#6b0000"] },
+        { "name": "hair", "colours": ["#270e00", "#220c00", "#160100", "#170000", "#160200", "#221202", "#120300"], "bones": ["head", "neck"] },
+        { "name": "boots", "colours": ["#221202", "#120300"], "bones": ["calf", "foot", "ball"] }
+      ]
+    },
+    "man": {
+      "file": "three-armed-man.glb",
+      "without": ["upperarm_r2", "lowerarm_r2", "hand_r2", "socket_hand_r2"],
+      "areas": [
+        { "name": "skin", "colours": ["#f2ab70", "#1f1210", "#f1eee6"], "bones": ["head"] },
+        { "name": "hair", "colours": ["#8a5801", "#a06802", "#ba7e09", "#ce8f0e"], "bones": ["head"] },
+        { "name": "sleeves", "colours": ["#f2ab70", "#db925c", "#c87e4c", "#fec089", "#b86e3f"], "bones": ["upperarm", "lowerarm"], "optional": true },
+        { "name": "skin", "colours": ["#f2ab70", "#db925c", "#c87e4c", "#fec089", "#b86e3f"] },
+        { "name": "doublet", "colours": ["#213e44", "#102a32"] },
+        { "name": "breeches", "colours": ["#ba7e09", "#ce8f0e", "#a06802", "#8a5801"] },
+        { "name": "hose", "colours": ["#dbcfc3", "#c5b6ae"] },
+        { "name": "belt", "colours": ["#2d1300", "#1b0300"] },
+        { "name": "shoes", "colours": ["#1b1412", "#0c0506"] }
+      ]
+    }
+  },
+  "moves": { "man": "../../../game/public/models/bodies/man.glb" },
+  "clips": {
+    "idle": { "clip": "idle" },
+    "walk": { "clip": "walk" },
+    "attack": { "clip": "slash", "seconds": 1.1 },
+    "death": { "clip": "death" }
+  },
+  "fighters": {
+    "mad-megs-mob.leader": { "figure": "woman", "build": [1.16, 1.08], "colours": { "skin": "#e8a878", "coif": "#8f8a92", "shirt": "#e8dcc0", "bodice": "#6d6a74", "skirt": "#8c1f16", "hair": "#a89a8a" }, "clips": { "attack": { "clip": "overhead", "seconds": 1.1 } } },
+    "mad-megs-mob.rioter": { "figure": "woman", "build": [1, 1], "colours": { "skirt": "#a8661c", "bodice": "#5c2a1a" } },
+    "mad-megs-mob.looter": { "figure": "woman", "build": [0.97, 0.98], "colours": { "coif": "#b0522c", "shirt": "#cdbb8f", "bodice": "#3d3324", "skirt": "#55612c", "hair": "#7a3a14" } },
+    "mad-megs-mob.hag": { "figure": "woman", "build": [0.94, 0.9], "colours": { "skin": "#d9b090", "coif": "#5b5148", "shirt": "#8d8676", "bodice": "#3a3440", "skirt": "#443a52", "hair": "#c8c4bc" } },
+    "mad-megs-mob.ringer": { "figure": "woman", "build": [1, 1.02], "colours": { "skirt": "#2f5a6b", "bodice": "#7a3b2a", "coif": "#f2e6cc", "hair": "#c98a30" } },
+    "mad-megs-mob.brute": { "figure": "woman", "build": [1.24, 1.12], "colours": { "skin": "#c98058", "coif": "#c9b48a", "shirt": "#b89a68", "bodice": "#4a2a1a", "skirt": "#6b4a2b", "hair": "#2a1408" }, "clips": { "attack": { "clip": "overhead", "seconds": 1.1 } } },
+    "landsknechts.captain": { "figure": "man", "build": [1.04, 1.04], "colours": { "sleeves": "#d8a92e", "doublet": "#a32a20", "breeches": "#d8a92e", "hose": "#e8dcc6", "hair": "#4a2a14" } },
+    "landsknechts.double-pay": { "figure": "man", "build": [1.12, 1.03], "colours": { "sleeves": "#a32a20", "doublet": "#77757c", "breeches": "#a32a20", "hose": "#2f4f8f", "hair": "#2a1a10" }, "clips": { "attack": { "from": "man", "clip": "overhead", "seconds": 1.1 } } },
+    "landsknechts.halberdier": { "figure": "man", "build": [1, 1], "colours": { "sleeves": "#e6d8b0", "doublet": "#d9c48e", "breeches": "#2c4f96", "hose": "#a32a20", "hair": "#8a5a20" } },
+    "landsknechts.arquebusier": { "figure": "man", "build": [0.98, 0.98], "colours": { "sleeves": "#d9c48e", "doublet": "#5f7a34", "breeches": "#d9c48e", "hose": "#8a3a22", "hair": "#6a4420" }, "clips": { "attack": { "from": "man", "clip": "shoot", "seconds": 1.1 }, "idle": { "from": "man", "clip": "idle" } } },
+    "landsknechts.drummer": { "figure": "man", "build": [0.94, 0.94], "colours": { "sleeves": "#a32a20", "doublet": "#e0d6bc", "breeches": "#a32a20", "hose": "#d8a92e", "hair": "#c98a30" } },
+    "landsknechts.camp-follower": { "figure": "woman", "build": [1, 1], "colours": { "skin": "#dd9a6c", "coif": "#e8dcc0", "shirt": "#c0a070", "bodice": "#2f4a3a", "skirt": "#7a5a34", "hair": "#5a2c10" } }
+  }
+}
