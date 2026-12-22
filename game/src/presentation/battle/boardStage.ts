@@ -1,0 +1,52 @@
+import type { TacticalHighlights } from "../../application/battle/tactics/tacticalBattle";
+import type { BattleFighter, BattleFighterId, BattleState } from "../../domain/battle/battleState";
+import type { GridSpace } from "../../domain/battle/ports/gridSpace";
+import type { Point } from "../../domain/battle/point";
+import type { PropDefinition } from "../../domain/model/battlefield";
+import type { FighterFigure } from "./fighterFigure";
+
+/** What a click on the board landed on. */
+export type Picked = { readonly fighterId: BattleFighterId } | { readonly ground: Point } | null;
+
+/** What the stage draws each frame. */
+export interface StageFrame {
+  readonly state: BattleState;
+  readonly chosen: ReadonlySet<BattleFighterId>;
+  readonly props: readonly PropDefinition[];
+  readonly sideIndex: (sideId: string) => number;
+  readonly figureOf: (fighter: BattleFighter) => FighterFigure | null;
+}
+
+/** Where a fighter's head is on the screen, in pixels from the canvas's top left. */
+export interface ScreenSpot {
+  readonly fighterId: BattleFighterId;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** A battlefield drawn on a canvas, whatever it looks like: the board and its fighters, a camera, and finding what a click landed on. */
+export interface BoardStage {
+  /** Whether the board and every fighter are drawn, with nothing still loading. */
+  readonly isReady: boolean;
+  draw(frame: StageFrame): void;
+  render(): void;
+  /** The fighter a click at these canvas pixels landed on, or else the spot on the board, or nothing. */
+  pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked;
+  /** The spot on the board under these canvas pixels, or null off the board. */
+  groundPoint(x: number, y: number, width: number, height: number): Point | null;
+  /** Where these fighters' heads are on a canvas of this size. */
+  screenSpots(fighters: readonly BattleFighter[], width: number, height: number): readonly ScreenSpot[];
+  /** Moves the camera's aim across the board, in metres to its right and forward as the camera looks. */
+  pan(right: number, forward: number): void;
+  /** Turns the camera round its aim by this angle, in radians. */
+  turn(radians: number): void;
+  /** Moves the camera nearer its aim (more than 0) or farther (less than 0): by e (about 2.7) times for each 1, within its limits. */
+  zoom(steps: number): void;
+  dispose(): void;
+}
+
+/** A battlefield cut into cells, some of them lit. */
+export interface GridStage extends BoardStage {
+  /** Draws the grid's cells, and lights those the battle lights up. */
+  drawCells(space: GridSpace, highlights: TacticalHighlights): void;
+}

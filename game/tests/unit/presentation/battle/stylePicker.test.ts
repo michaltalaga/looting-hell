@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { ART_STYLES, startingStyle } from "../../../../src/presentation/battle/artStyles";
+import { ART_STYLES } from "../../../../src/presentation/battle/artStyles";
 import type { StyleChoice } from "../../../../src/presentation/battle/stylePicker";
-import { StylePicker } from "../../../../src/presentation/battle/stylePicker";
+import { startingStyle, StylePicker } from "../../../../src/presentation/battle/stylePicker";
 
 const STYLES: StyleChoice[] = [
   { id: "as-made", name: "As made", picture: null },

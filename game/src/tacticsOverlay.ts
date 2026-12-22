@@ -4,15 +4,10 @@ import type { BattleReadyRoster } from "./domain/contracts/battleReadyRoster";
 import type { BattleReport } from "./domain/contracts/battleReport";
 import type { RandomSource } from "./domain/ports/randomSource";
 import type { SettingStore } from "./domain/ports/settingStore";
-import { ART_STYLES, BATTLEFIELD_LOOK_SETTING, startingStyle } from "./presentation/battle/artStyles";
-import { NightAtmosphere } from "./presentation/battle/babylon/atmosphere/nightAtmosphere";
-import { deathClipsOnly } from "./presentation/battle/babylon/fallShow";
-import { FlatSurfaces } from "./presentation/battle/babylon/flatSurfaces";
-import { StageStyler } from "./presentation/battle/babylon/stageStyler";
-import { TEXTURE_FOLDER } from "./presentation/battle/babylon/surfaceTextures";
-import { TexturedSurfaces } from "./presentation/battle/babylon/texturedSurfaces";
+import { boardLooks, BOARD_LOOK_SETTING, FIRST_BOARD_LOOK } from "./composition/boardLooks";
 import { modelCatalogue } from "./presentation/battle/modelCatalogue";
 import { siteModelFiles } from "./presentation/battle/siteModelFiles";
+import { startingStyle } from "./presentation/battle/stylePicker";
 import { TacticsScreen } from "./presentation/battle/tactics/tacticsScreen";
 
 /**
@@ -22,15 +17,11 @@ import { TacticsScreen } from "./presentation/battle/tactics/tacticsScreen";
  */
 export async function fightOnBoard(roster: BattleReadyRoster, random: RandomSource, settings: SettingStore): Promise<BattleReport> {
   const files = siteModelFiles((url) => fetch(url));
-  const catalogue = await modelCatalogue(files);
+  const looks = boardLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files), settings });
   const host = document.body.appendChild(document.createElement("div"));
-  const screen = new TacticsScreen(host, (canvas) => new Engine(canvas, true, { stencil: true }, true), (url) => files.read(url), catalogue, {
-    surfaces: (scene) => new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene)),
-    falls: deathClipsOnly,
-    atmosphere: (stage) => new NightAtmosphere(stage, { bloom: true }),
-    styling: (scene) => new StageStyler(scene),
-  });
-  screen.stage.useStyle(startingStyle(ART_STYLES, new URLSearchParams(window.location.search).get("look"), settings.read(BATTLEFIELD_LOOK_SETTING)));
+  const look = startingStyle(looks, new URLSearchParams(window.location.search).get("look"), settings.read(BOARD_LOOK_SETTING) ?? FIRST_BOARD_LOOK);
+  const screen = new TacticsScreen(host, (canvas) => new Engine(canvas, true, { stencil: true }, true), look);
+  screen.offerLooks(looks, (id) => settings.write(BOARD_LOOK_SETTING, id));
   return new Promise((resolve) => {
     const tactics = composeTactics({
       roster,

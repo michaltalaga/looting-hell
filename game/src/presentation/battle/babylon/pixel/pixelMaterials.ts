@@ -1,0 +1,175 @@
+import { Color3, Constants, RawTexture, ShaderMaterial, Texture } from "@babylonjs/core";
+import type { BaseTexture, Scene } from "@babylonjs/core";
+import type { PixelLight } from "./pixelLight";
+import type { PixelKind, Tones } from "./pixelShaders";
+import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, PRESSED_FRAGMENT, PRESSED_VERTEX, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
+import { TILE_SIZE } from "./pixelTile";
+import { COVERS, COVER_TILES, PLAIN_SURFACE, SURFACE_ALIASES, SURFACE_TILES } from "./pixelTiles";
+
+/** Texels of a tile to a metre: about as many as the picture has pixels, so a texel is a pixel. */
+export const TEXELS_PER_METRE = 24;
+
+/** The light on fighters: a dark side, their own colours, and a lit edge. */
+const FIGURE_TONES: Tones = [
+  [-2, -0.115, 0.012, -0.012],
+  [-0.06, 0, 0, 0],
+  [0.74, 0.055, -0.002, 0.012],
+];
+/** The light on scenery: one step more, so a house's sides and roof differ. */
+const SCENERY_TONES: Tones = [
+  [-2, -0.13, 0.008, -0.02],
+  [-0.1, -0.055, 0.004, -0.008],
+  [0.36, 0, 0, 0],
+  [0.72, 0.05, -0.002, 0.012],
+];
+/** Colours darker than this lightness (Oklab) are marks, such as an eye or a belt's edge: light leaves them alone. */
+const DARKEST_LIT = 0.215;
+/** The names of materials that shine by themselves, each in its colour. */
+const GLOWING: Readonly<Record<string, string>> = { flame: "#ff8a24", lamp_glass: "#ffd27a", glow: "#ffcf70", lit_window: "#ffc861" };
+
+const ATTRIBUTES = ["position", "normal", "uv"];
+const UNIFORMS = ["world", "viewProjection", "sun", "slant", "night", "time", "lampCount", "lamps"];
+
+/** How a solid's own colour is found, before light falls on it, and what it is. */
+interface Paint {
+  readonly name: string;
+  readonly kind: PixelKind;
+  readonly tones: Tones;
+  readonly declare: string;
+  /** GLSL that gives the point's colour as sRGB. */
+  readonly colour: string;
+}
+
+/**
+ * Makes the materials of the pixel board. Each writes flat colours, light in hard steps, and what the point
+ * belongs to in its alpha; the picture turns points into pixels. All of them share one light.
+ */
+export class PixelMaterials {
+  /** What presses a thing flat onto the ground, for its shadow. */
+  readonly pressed: ShaderMaterial;
+  private readonly scene: Scene;
+  private readonly light: PixelLight;
+  private readonly made = new Map<string, ShaderMaterial>();
+  private readonly tiles = new Map<string, RawTexture>();
+
+  constructor(scene: Scene, light: PixelLight) {
+    this.scene = scene;
+    this.light = light;
+    this.pressed = this.keep("pressed", { vertexSource: PRESSED_VERTEX, fragmentSource: PRESSED_FRAGMENT });
+  }
+
+  /** A fighter's own picture: a few flat colours, each a patch of it. */
+  figure(name: string, picture: BaseTexture): ShaderMaterial {
+    picture.updateSamplingMode(Texture.NEAREST_SAMPLINGMODE);
+    // A picture the graphics card reads as sRGB arrives linear, and is turned back.
+    const linear = picture.getInternalTexture()?._useSRGBBuffer === true;
+    const material = this.solid({
+      name: `figure ${name}`,
+      kind: KIND.figure,
+      tones: FIGURE_TONES,
+      declare: "uniform sampler2D picture;",
+      colour: linear ? "toSrgb(texture2D(picture, vUv).rgb)" : "texture2D(picture, vUv).rgb",
+    });
+    material.setTexture("picture", picture);
+    return material;
+  }
+
+  /** One flat colour, for something a fighter holds. */
+  held(colour: Color3): ShaderMaterial {
+    const material = this.solid({ name: `held ${colour.toHexString()}`, kind: KIND.figure, tones: FIGURE_TONES, declare: "uniform vec3 ownColour;", colour: "ownColour" });
+    material.setColor3("ownColour", colour);
+    return material;
+  }
+
+  /** Scenery, by the name of its own material: painted with that surface's tile, or shining by itself. */
+  surface(name: string, glow: string | null = null): ShaderMaterial {
+    if (name in GLOWING) return this.glowing(glow ?? (GLOWING[name] as string));
+    const known = SURFACE_ALIASES[name] ?? name;
+    const surface = known in SURFACE_TILES ? known : PLAIN_SURFACE;
+    const material = this.solid({
+      name: `surface ${surface}`,
+      kind: KIND.scenery,
+      tones: SCENERY_TONES,
+      declare: "uniform sampler2D tile;",
+      colour: `texelFetch(tile, ivec2(floor(vUv * ${TEXELS_PER_METRE.toFixed(1)})) & ${TILE_SIZE - 1}, 0).rgb`,
+    });
+    material.setTexture("tile", this.tile(surface));
+    return material;
+  }
+
+  /** A material with shaders of its own that takes part in the shared light: the ground's, a fire's. */
+  keep(name: string, source: { readonly vertexSource: string; readonly fragmentSource: string }, extra: { readonly attributes?: readonly string[]; readonly uniforms?: readonly string[]; readonly samplers?: readonly string[] } = {}): ShaderMaterial {
+    const found = this.made.get(name);
+    if (found) return found;
+    const material = new ShaderMaterial(name, this.scene, source, {
+      attributes: [...ATTRIBUTES, ...(extra.attributes ?? [])],
+      uniforms: [...UNIFORMS, ...(extra.uniforms ?? [])],
+      samplers: [...(extra.samplers ?? [])],
+      needAlphaBlending: false,
+    });
+    material.backFaceCulling = false;
+    this.made.set(name, material);
+    this.light.fall(material);
+    return material;
+  }
+
+  /** The ground's tiles side by side, in the order of COVERS. */
+  covers(): RawTexture {
+    return this.texture("covers", COVERS.length, () => {
+      const sheet = new Uint8Array(TILE_SIZE * TILE_SIZE * 4 * COVERS.length);
+      COVERS.forEach((cover, place) => {
+        const { bytes } = COVER_TILES[cover]();
+        for (let row = 0; row < TILE_SIZE; row += 1) sheet.set(bytes.subarray(row * TILE_SIZE * 4, (row + 1) * TILE_SIZE * 4), (row * COVERS.length + place) * TILE_SIZE * 4);
+      });
+      return sheet;
+    });
+  }
+
+  /** A tile as a texture, painted the first time it is asked for. */
+  texture(name: string, across: number, paint: () => Uint8Array): RawTexture {
+    let texture = this.tiles.get(name);
+    if (!texture) {
+      texture = RawTexture.CreateRGBATexture(paint(), TILE_SIZE * across, TILE_SIZE, this.scene, false, false, Constants.TEXTURE_NEAREST_SAMPLINGMODE);
+      this.tiles.set(name, texture);
+    }
+    return texture;
+  }
+
+  /** Lets the light as it is now fall on everything. */
+  update(): void {
+    for (const material of this.made.values()) this.light.fall(material);
+  }
+
+  dispose(): void {
+    for (const material of this.made.values()) material.dispose();
+    for (const tile of this.tiles.values()) tile.dispose();
+  }
+
+  private tile(surface: string): RawTexture {
+    return this.texture(`tile ${surface}`, 1, () => (SURFACE_TILES[surface] as (typeof SURFACE_TILES)[string])().bytes);
+  }
+
+  private glowing(colour: string): ShaderMaterial {
+    const material = this.keep(`glow ${colour}`, { vertexSource: SOLID_VERTEX, fragmentSource: `uniform vec3 ownColour; void main() { gl_FragColor = vec4(ownColour, ${alphaOf(KIND.glow)}); }` }, { uniforms: ["ownColour"] });
+    material.setColor3("ownColour", Color3.FromHexString(colour));
+    return material;
+  }
+
+  private solid({ name, kind, tones, declare, colour }: Paint): ShaderMaterial {
+    const fragmentSource = `
+      varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv;
+      ${declare}
+      ${OKLAB_GLSL}
+      ${LIGHT_GLSL}
+      ${tonesGlsl(tones)}
+      void main() {
+        vec3 lab = toLab(${colour});
+        if (lab.x >= ${DARKEST_LIT}) {
+          lab += toneOf(dot(normalize(vNormal), sun));
+          lab.x = max(lab.x, 0.12);
+        }
+        gl_FragColor = vec4(fromLab(underNight(lab, lampSteps(vAt, 0.0))), ${alphaOf(kind)});
+      }`;
+    return this.keep(name, { vertexSource: SOLID_VERTEX, fragmentSource }, { uniforms: ["ownColour"], samplers: ["picture", "tile"] });
+  }
+}

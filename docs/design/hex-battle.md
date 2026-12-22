@@ -11,6 +11,15 @@ Michal asked for a battle like XCOM or Jagged Alliance, but mostly melee, as in 
 3. **Line of sight.** An enemy shows only while one of the player's fighters sees them: within sight range, and with no tall heavy cover (a house, a rock) in between. Unseen moves are skipped through quickly.
 4. The battle ends when a side has nobody standing, or when the player retreats.
 
+## Pixel art (Michal, 22 December 2026: choosing the size)
+
+The Look button switches, in the middle of a battle too, between pixel art with pixels 2, 3 or 4 page pixels wide (3 until the player chooses) and the 3D view it began with. Michal picks the size by playing; the others then go.
+
+- **Real 3D, drawn as pixels.** The board, scenery and fighters are the same models, seen by a camera with parallel rays that moves by whole art pixels. Each art pixel takes the commonest colour of the points in it, never a mix, then outlines, inner folds and shadows are added pixel by pixel. So the camera turns and zooms freely, and any prop of the editor's collection can stand on the board: its materials' names choose the pixel tiles it is painted with.
+- **Few colours, hard light.** Two or three tones a surface, shadows cool, rings of warm light round lamps and fires. Everything lies on a slab of ground over a glowing pit; cells past the grid are darker and have no lines.
+- **Pixel fighters.** Each fighter type has a small model of its own (`models/pixel-fighters/`, a big head, flat colours, eyes put on whole pixels), and holds the parts its look names, drawn a little bigger. They are recoloured copies of two figures from the pixel fighter experiments, standing in until the fighter pipeline makes each its own; a type without one is drawn with its plain body.
+- Cheap: 46 draw calls against the skirmish's 203.
+
 ## Strikes (Michal's stats spec, 2026-12-20)
 
 A strike uses one of the fighter's weapons (gear items with a weapon profile; bare hands without one): the one that reaches the target and takes the most wounds on average, picked for the player for now. Range 1 strikes the next hex; a longer Range needs the target in sight. Each of the weapon's Attacks hits by its Strength against the defender's Toughness, and the same share of attacks for everyone is critical; a hit takes the weapon's Damage, a critical its Critical. The tag over each enemy the fighter may strike shows the chance each attack hits, and a line under the board says what the last strike's dice did. The formula's numbers are placeholders in the rules provider.

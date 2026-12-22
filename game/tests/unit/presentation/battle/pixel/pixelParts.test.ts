@@ -1,0 +1,170 @@
+import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { LatticeCell } from "../../../../../src/presentation/battle/babylon/pixel/cellLattice";
+import { keyOf, latticeOf } from "../../../../../src/presentation/battle/babylon/pixel/cellLattice";
+import { PixelCamera } from "../../../../../src/presentation/battle/babylon/pixel/pixelCamera";
+import { eyeColumns } from "../../../../../src/presentation/battle/babylon/pixel/pixelEyes";
+import { coverOf } from "../../../../../src/presentation/battle/babylon/pixel/pixelGround";
+import { PixelLight } from "../../../../../src/presentation/battle/babylon/pixel/pixelLight";
+import { PixelTile, TILE_SIZE } from "../../../../../src/presentation/battle/babylon/pixel/pixelTile";
+import { CLIFF_TILES, COVERS, COVER_TILES, SURFACE_TILES } from "../../../../../src/presentation/battle/babylon/pixel/pixelTiles";
+import { HexSpace } from "../../../../../src/rules/battle/hexSpace";
+import { boardOf } from "../../../support/battleFixtures";
+
+const HEX_SIDES = 6;
+const cellAt = (x: number, z: number): LatticeCell => ({ at: { x, z }, past: 0, open: 0 });
+
+describe("the ground's cells", () => {
+  const space = new HexSpace(boardOf({ width: 10, depth: 10 }));
+  const lattice = latticeOf(space, 2, () => true);
+  const grid = lattice.cells.filter((cell) => cell.past === 0);
+
+  it("are the grid's, and as many rings past its edge as asked", () => {
+    expect(grid).toHaveLength(space.cells.length);
+    expect(new Set(lattice.cells.map((cell) => cell.past))).toEqual(new Set([0, 1, 2]));
+    expect(new Set(lattice.cells.map((cell) => keyOf(cell.at))).size).toBe(lattice.cells.length);
+    expect(lattice.corners).toHaveLength(HEX_SIDES);
+  });
+
+  it("know which of their sides the grid ends at", () => {
+    const sidesOpen = (cell: LatticeCell) => cell.open.toString(2).replaceAll("0", "").length;
+    const inside = grid.filter((cell) => space.neighbours(cell.at).length === HEX_SIDES);
+    expect(inside.length).toBeGreaterThan(0);
+    for (const cell of grid) expect(sidesOpen(cell)).toBe(HEX_SIDES - space.neighbours(cell.at).length);
+  });
+
+  it("end in a rim along every side with nothing beyond it, and leave out cells that aren't wanted", () => {
+    const alone = latticeOf(space, 2, () => false);
+    expect(alone.cells).toHaveLength(space.cells.length);
+    expect(alone.rim.length).toBe(grid.reduce((sum, cell) => sum + HEX_SIDES - space.neighbours(cell.at).length, 0));
+    expect(lattice.rim.every(({ cell }) => cell.past === 2)).toBe(true);
+  });
+});
+
+describe("the ground's cover", () => {
+  const every = Array.from({ length: 400 }, (_, index) => cellAt(index % 20, Math.floor(index / 20)));
+  const covers = (more: Parameters<typeof boardOf>[0]) => new Set(every.map((cell) => coverOf(cell, boardOf(more))));
+
+  it("follows the terrain's soil, with patches of another in it", () => {
+    expect(covers({ soil: "grass" })).toEqual(new Set(["grass", "earth"]));
+    expect(covers({ soil: "rock" })).toEqual(new Set(["rock", "earth"]));
+  });
+
+  it("is cobbles on a road, and bare earth round a house", () => {
+    const road = boardOf({ surfaces: [{ kind: "road", area: { x0: 8, z0: 0, x1: 12, z1: 20 } }] });
+    expect(coverOf(cellAt(10, 5), road)).toBe("cobble");
+    expect(coverOf(cellAt(3, 5), road)).not.toBe("cobble");
+    const house = { area: { x0: 5, z0: 5, x1: 11, z1: 10 }, height: 6, cover: "heavy", blocksMovement: true } as const;
+    const beside = every.filter(({ at }) => at.x >= 5 && at.x <= 11 && (at.z === 5 || at.z === 10));
+    expect(new Set(beside.map((cell) => coverOf(cell, boardOf({ obstacles: [house] }))))).toEqual(new Set(["earth"]));
+  });
+});
+
+describe("pixel tiles", () => {
+  const texel = (tile: PixelTile, x: number, y: number) => [...tile.bytes.subarray((y * TILE_SIZE + x) * 4, (y * TILE_SIZE + x) * 4 + 3)];
+
+  it("wrap what sticks out over an edge, so they repeat without a seam", () => {
+    const tile = new PixelTile("#000000", 1).rect(TILE_SIZE - 1, -1, 2, 2, "#ff8000");
+    for (const [x, y] of [[TILE_SIZE - 1, TILE_SIZE - 1], [0, TILE_SIZE - 1], [TILE_SIZE - 1, 0], [0, 0]] as const) expect(texel(tile, x, y)).toEqual([255, 128, 0]);
+    expect(texel(tile, 1, 1)).toEqual([0, 0, 0]);
+  });
+
+  it("are painted the same each time, opaque, from a few flat colours", () => {
+    for (const paint of [...COVERS.map((cover) => COVER_TILES[cover]), ...Object.values(CLIFF_TILES), ...Object.values(SURFACE_TILES)]) {
+      const { bytes } = paint();
+      expect(bytes).toEqual(paint().bytes);
+      const colours = new Set(Array.from({ length: TILE_SIZE * TILE_SIZE }, (_, index) => bytes.subarray(index * 4, index * 4 + 4).join()));
+      expect(colours.size).toBeLessThanOrEqual(6);
+      expect([...colours].every((colour) => colour.endsWith(",255"))).toBe(true);
+    }
+  });
+});
+
+describe("a pixel fighter's eyes", () => {
+  it("keep a pixel of skin between them, however close they fall, each on its own side", () => {
+    expect(eyeColumns([10.2, 10.6], [true, true], 1)).toEqual([9, 11]);
+    const [right, left] = eyeColumns([14, 10], [true, true], 1) as [number, number];
+    expect(right - left).toBe(4);
+  });
+
+  it("are left out where the head hides them", () => {
+    expect(eyeColumns([10, 12], [false, true], 1)[0]).toBeNull();
+    expect(eyeColumns([10, 12], [true, false], 1)[1]).toBeNull();
+    expect(eyeColumns([10, 12], [false, false], 1)).toEqual([null, null]);
+  });
+});
+
+describe("the pixel camera", () => {
+  const BOUNDS = { width: 30, depth: 30 };
+  const PICTURE = { columns: 400, rows: 300, density: 24 };
+  let engine: NullEngine;
+  let camera: PixelCamera;
+
+  beforeEach(() => {
+    engine = new NullEngine();
+    camera = new PixelCamera(new Scene(engine));
+    camera.aimAt({ x: 12.34, z: 9.87 });
+    camera.place(PICTURE, BOUNDS, 0);
+  });
+
+  afterEach(() => engine.dispose());
+
+  it("finds the ground under a spot in the picture, and that ground's spot again", () => {
+    const at = camera.groundAt(130, 220);
+    const spot = camera.spotOf(new Vector3(at.x, 0, at.z));
+    expect(spot.x).toBeCloseTo(130, 5);
+    expect(spot.y).toBeCloseTo(220, 5);
+  });
+
+  it("moves by whole art pixels, so still things keep the same pixels", () => {
+    const share = () => {
+      const { x, y } = camera.spotOf(new Vector3(3, 1, 4));
+      return [x - Math.floor(x), y - Math.floor(y)];
+    };
+    const [x, y] = share();
+    for (let step = 0; step < 5; step += 1) {
+      camera.pan(0.137, 0.071);
+      camera.place(PICTURE, BOUNDS, 0);
+      expect(share()[0]).toBeCloseTo(x as number, 4);
+      expect(share()[1]).toBeCloseTo(y as number, 4);
+    }
+  });
+
+  it("glides to a spot and stops there, unless it is moved by hand, and never leaves the board", () => {
+    camera.glideTo({ x: 20, z: 20 });
+    camera.place(PICTURE, BOUNDS, 0.1);
+    expect(camera.target.x).toBeGreaterThan(12.34);
+    expect(camera.target.x).toBeLessThan(20);
+    for (let frame = 0; frame < 60; frame += 1) camera.place(PICTURE, BOUNDS, 0.1);
+    expect(camera.target).toEqual({ x: 20, z: 20 });
+    camera.glideTo({ x: 5, z: 5 });
+    camera.pan(100, 0);
+    camera.place(PICTURE, BOUNDS, 0.1);
+    expect(camera.target.x).toBeLessThanOrEqual(BOUNDS.width);
+    expect(camera.target.x).toBeGreaterThan(5);
+  });
+
+  it("tilts only so far, and lays a square over whole art pixels", () => {
+    camera.pitch = 10;
+    const steepest = camera.pitch;
+    camera.pitch = -10;
+    expect(steepest).toBeGreaterThan(camera.pitch);
+    camera.place(PICTURE, BOUNDS, 0);
+    const square = camera.squareAt(50, 60, 80, 2, 3);
+    const [low, high] = [new Vector3(0, 0, 0), new Vector3(1, 1, 0)].map((corner) => camera.spotOf(Vector3.TransformCoordinates(corner, square)));
+    expect([low?.x, low?.y, high?.x, high?.y].map((value) => Math.round((value as number) * 1000) / 1000)).toEqual([50, 60, 52, 63]);
+    expect(low?.depth).toBeCloseTo(80, 3);
+  });
+});
+
+describe("the pixel light", () => {
+  it("throws shadows to the same side of the picture whichever way the camera looks", () => {
+    const light = new PixelLight();
+    const acrossPicture = (yaw: number) => {
+      light.follow(yaw, { x: 0, z: 0 });
+      return light.slant.x * Math.cos(yaw) - light.slant.y * Math.sin(yaw);
+    };
+    expect(acrossPicture(0)).toBeGreaterThan(0);
+    expect(acrossPicture(2)).toBeCloseTo(acrossPicture(0), 5);
+  });
+});

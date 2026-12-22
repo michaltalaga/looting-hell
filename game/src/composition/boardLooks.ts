@@ -1,0 +1,63 @@
+import type { SettingStore } from "../domain/ports/settingStore";
+import { ART_STYLES, BATTLEFIELD_LOOK_SETTING } from "../presentation/battle/artStyles";
+import { NightAtmosphere } from "../presentation/battle/babylon/atmosphere/nightAtmosphere";
+import { deathClipsOnly } from "../presentation/battle/babylon/fallShow";
+import { FlatSurfaces } from "../presentation/battle/babylon/flatSurfaces";
+import { GridBattleStage } from "../presentation/battle/babylon/gridBattleStage";
+import type { ReadModel } from "../presentation/battle/babylon/modelLibrary";
+import { SightKeeper } from "../presentation/battle/babylon/pixel/pixelSight";
+import { PixelStage } from "../presentation/battle/babylon/pixel/pixelStage";
+import { StageStyler } from "../presentation/battle/babylon/stageStyler";
+import { TEXTURE_FOLDER } from "../presentation/battle/babylon/surfaceTextures";
+import { TexturedSurfaces } from "../presentation/battle/babylon/texturedSurfaces";
+import type { BoardLook } from "../presentation/battle/boardLook";
+import { figureOf } from "../presentation/battle/fighterFigure";
+import type { ModelUrl } from "../presentation/battle/modelCatalogue";
+import { pixelFigureOf } from "../presentation/battle/pixelFigure";
+import { startingStyle } from "../presentation/battle/stylePicker";
+
+/** The setting that keeps how the hex battle was last drawn; `?look=` in the address asks for a look. */
+export const BOARD_LOOK_SETTING = "hex-battle-look";
+/** The look a player who has chosen none starts with. */
+export const FIRST_BOARD_LOOK = "pixel-3";
+/** The sizes an art pixel comes in, in page pixels. */
+const PIXEL_SIZES = [2, 3, 4] as const;
+/** Where the looks' pictures are served from, beside the page. */
+const PICTURE_FOLDER = "textures/boards";
+
+/** What the looks are drawn with: the made models, and the player's settings. */
+export interface LookSources {
+  readonly read: ReadModel;
+  readonly modelUrl: ModelUrl;
+  readonly settings: SettingStore;
+}
+
+/** The ways the hex battle can be drawn: pixel art in each pixel size, and the smooth 3D it began with, in the skirmish's look. */
+export function boardLooks({ read, modelUrl, settings }: LookSources): readonly BoardLook[] {
+  const sights = new SightKeeper();
+  return [
+    ...PIXEL_SIZES.map((size): BoardLook => ({
+      id: `pixel-${size}`,
+      name: `Pixel ${size}`,
+      picture: `${PICTURE_FOLDER}/pixel-${size}.webp`,
+      stage: (engine) => new PixelStage(engine, read, modelUrl, size, sights),
+      figureOf: (order) => pixelFigureOf(order, modelUrl),
+    })),
+    {
+      id: "3d",
+      name: "3D",
+      picture: `${PICTURE_FOLDER}/3d.webp`,
+      stage: (engine) => {
+        const stage = new GridBattleStage(engine, read, modelUrl, {
+          surfaces: (scene) => new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene)),
+          falls: deathClipsOnly,
+          atmosphere: (board) => new NightAtmosphere(board, { bloom: true }),
+          styling: (scene) => new StageStyler(scene),
+        });
+        stage.useStyle(startingStyle(ART_STYLES, null, settings.read(BATTLEFIELD_LOOK_SETTING)));
+        return stage;
+      },
+      figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
+    },
+  ];
+}

@@ -3,7 +3,7 @@ import type { PropKind } from "../../../domain/model/battlefield";
 import type { SurfaceName } from "./shapeBuilder";
 
 /** How the board's scenery looks: plain colours, textures, or whatever a new look brings. */
-export interface SurfaceLook {
+export interface SceneryLook {
   /** The material a stand-in's surface is drawn with; a glow takes its colour. */
   material(surface: SurfaceName, glow: string | null): Material;
   /**
@@ -11,6 +11,10 @@ export interface SurfaceLook {
    * the look may draw it with a material of its own, and give it what that needs (texture coordinates), or leave it.
    */
   dress(mesh: Mesh, kind: PropKind): void;
+}
+
+/** How the whole board looks: its scenery, and the ground under it. */
+export interface SurfaceLook extends SceneryLook {
   /** The material a patch of ground of this kind (a road) is drawn with, its texture coordinates in metres; null keeps the patch's plain colour. */
   ground(kind: string): Material | null;
 }

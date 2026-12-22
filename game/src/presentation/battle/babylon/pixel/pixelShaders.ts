@@ -1,0 +1,139 @@
+/** What a point of the scene belongs to, carried in its alpha: the picture draws outlines and shadows by it. */
+export const KIND = { none: 0, ground: 1, scenery: 2, figure: 3, glow: 4, cliff: 5 } as const;
+export type PixelKind = (typeof KIND)[keyof typeof KIND];
+
+/** How far apart kinds lie in a point's alpha, so rounding never mixes two. */
+const KIND_STEP = 40 / 255;
+/** The alpha that says a point is of this kind. */
+export const alphaOf = (kind: PixelKind): string => (kind * KIND_STEP).toFixed(4);
+
+/** Most lamps that light the board at once; the nearest to the camera's aim get a place. */
+export const MOST_LAMPS = 12;
+
+/** Colours to and from Oklab, where a step of lightness looks alike in every colour. In and out are sRGB, as the screen shows them. */
+export const OKLAB_GLSL = `
+vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+vec3 toSrgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(max(c, 0.0), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+vec3 toLab(vec3 srgb) {
+  vec3 c = toLinear(srgb);
+  vec3 k = vec3(
+    0.4122214708 * c.r + 0.5363325363 * c.g + 0.0514459929 * c.b,
+    0.2119034982 * c.r + 0.6806995451 * c.g + 0.1073969566 * c.b,
+    0.0883024619 * c.r + 0.2817188376 * c.g + 0.6299787005 * c.b);
+  k = pow(max(k, 0.0), vec3(1.0 / 3.0));
+  return vec3(
+    0.2104542553 * k.x + 0.7936177850 * k.y - 0.0040720468 * k.z,
+    1.9779984951 * k.x - 2.4285922050 * k.y + 0.4505937099 * k.z,
+    0.0259040371 * k.x + 0.7827717662 * k.y - 0.8086757660 * k.z);
+}
+vec3 fromLab(vec3 l) {
+  vec3 k = vec3(
+    l.x + 0.3963377774 * l.y + 0.2158037573 * l.z,
+    l.x - 0.1055613458 * l.y - 0.0638541728 * l.z,
+    l.x - 0.0894841775 * l.y - 1.2914855480 * l.z);
+  k = k * k * k;
+  return toSrgb(clamp(vec3(
+    4.0767416621 * k.x - 3.3077115913 * k.y + 0.2309699292 * k.z,
+    -1.2684380046 * k.x + 2.6097574011 * k.y - 0.3413193965 * k.z,
+    -0.0041960863 * k.x - 0.7034186147 * k.y + 1.7076147010 * k.z), 0.0, 1.0));
+}`;
+
+/**
+ * The light on a point, in few steps so colours stay flat: hard tones by how far a face looks at the sun, a night
+ * that darkens and cools everything, and rings of warm light round the lamps, their edges broken into a checker.
+ */
+export const LIGHT_GLSL = `
+uniform vec3 sun;
+uniform float night;
+uniform int lampCount;
+uniform vec4 lamps[${MOST_LAMPS}];
+const vec3 NIGHT_TINT = vec3(0.0, 0.006, -0.030);
+const float NIGHT_DARK = 0.14;
+const vec3 LAMP_TINT = vec3(0.050, 0.020, 0.018);
+float lampNear(vec3 at) {
+  float best = 0.0;
+  for (int i = 0; i < ${MOST_LAMPS}; i++) {
+    if (i >= lampCount) break;
+    vec3 way = at - lamps[i].xyz;
+    way.y *= 0.4;
+    best = max(best, 1.0 - length(way) / lamps[i].w);
+  }
+  return best;
+}
+/** How many of the three rings of lamplight a point is in, from 0 to 1; \`ragged\` breaks the rings' edges. */
+float lampSteps(vec3 at, float ragged) {
+  float near = lampNear(at);
+  if (near <= 0.0) return 0.0;
+  near += ragged * 0.05;
+  return near > 0.62 ? 1.0 : near > 0.36 ? 0.66 : near > 0.12 ? 0.33 : 0.0;
+}
+vec3 underNight(vec3 lab, float lamp) {
+  float dark = night * (1.0 - lamp);
+  lab.x *= 1.0 - NIGHT_DARK * dark;
+  lab.yz = mix(lab.yz, lab.yz * 0.8, dark) + NIGHT_TINT.yz * dark;
+  return lab + LAMP_TINT * lamp * night;
+}`;
+
+/** Steps of light on a surface: from this much facing the sun on, how lightness and the two hues change (Oklab), darkest first. */
+export type Tones = readonly (readonly [from: number, lightness: number, green: number, blue: number])[];
+
+/** The tones as a function of how far a face looks at the sun. */
+export function tonesGlsl(tones: Tones): string {
+  const steps = tones.map(([from, ...change]) => `if (facing >= ${from.toFixed(3)}) by = vec3(${change.map((value) => value.toFixed(4)).join(", ")});`);
+  return `vec3 toneOf(float facing) { vec3 by = vec3(0.0); ${steps.join(" ")} return by; }`;
+}
+
+/** Puts a mesh's corners in the world, wherever its instance stands and however its baked bones bend it. */
+const WORLD_VERTEX = `
+attribute vec3 position;
+#include<bonesDeclaration>
+#include<bakedVertexAnimationDeclaration>
+#include<instancesDeclaration>
+uniform mat4 viewProjection;`;
+const TO_WORLD = `
+  #include<instancesVertex>
+  #include<bonesVertex>
+  #include<bakedVertexAnimation>
+  vec4 at = finalWorld * vec4(position, 1.0);`;
+
+/** Every solid thing: its place, the way it faces and its texture coordinates go to the fragment. */
+export const SOLID_VERTEX = `${WORLD_VERTEX}
+attribute vec3 normal;
+attribute vec2 uv;
+varying vec3 vAt;
+varying vec3 vNormal;
+varying vec2 vUv;
+void main() {
+  ${TO_WORLD}
+  vAt = at.xyz;
+  vNormal = mat3(finalWorld) * normal;
+  vUv = uv;
+  gl_Position = viewProjection * at;
+}`;
+
+/** Small flat things that carry a colour of their own per instance: rings, eyes, flames. */
+export const INKED_VERTEX = `${WORLD_VERTEX}
+attribute vec2 uv;
+varying vec2 vUv;
+varying vec3 vInk;
+void main() {
+  ${TO_WORLD}
+  vUv = uv;
+  #ifdef INSTANCESCOLOR
+  vInk = instanceColor.rgb;
+  #else
+  vInk = vec3(0.0);
+  #endif
+  gl_Position = viewProjection * at;
+}`;
+
+/** Things pressed flat onto the ground along the light: their shadows. */
+export const PRESSED_VERTEX = `${WORLD_VERTEX}
+uniform vec2 slant;
+void main() {
+  ${TO_WORLD}
+  at.xz += slant * max(at.y, 0.0);
+  at.y = 0.0;
+  gl_Position = viewProjection * at;
+}`;
+export const PRESSED_FRAGMENT = "void main() { gl_FragColor = vec4(1.0); }";

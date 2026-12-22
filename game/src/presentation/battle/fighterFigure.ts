@@ -21,6 +21,8 @@ export interface HeldPart {
   readonly model: string;
   readonly bone: string;
   readonly fit: PartFit | null;
+  /** How many times its made size it is drawn at; none: as made. */
+  readonly scale?: number;
 }
 
 /** What is drawn for a fighter: its body's model, which of its meshes show and in what colours, and the parts it holds. */
@@ -38,15 +40,19 @@ export function figureOf(look: FighterLook, modelUrl: ModelUrl, fitOf: (partId: 
   const worn = Object.entries(look.clothes).filter((entry): entry is [string, string] => typeof entry[1] === "string");
   const bareSkin = Object.entries(look.clothes).filter(([, colour]) => colour === null).map(([layer]) => skinUnder(layer));
   const ownHead = look.head === null;
-  const held = SLOT_BONES.flatMap(([slot, bone]): HeldPart[] => {
-    const partId = look[slot];
-    const model = partId && partId !== HEADLESS ? modelUrl("parts", partId) : null;
-    return model && partId ? [{ model, bone, fit: fitOf(partId) }] : [];
-  });
   return {
     body,
     show: ["body", ...bareSkin, ...worn.map(([layer]) => layer), ...(ownHead ? ["head", "eyes"] : ["stump"])],
     tints: Object.fromEntries([...[...SKIN_MESHES, ...bareSkin].map((mesh) => [mesh, look.skin]), ...worn]),
-    held,
+    held: heldParts(look, modelUrl, fitOf),
   };
+}
+
+/** The parts a look wears and holds, those that have a model. */
+export function heldParts(look: FighterLook, modelUrl: ModelUrl, fitOf: (partId: string) => PartFit | null): readonly HeldPart[] {
+  return SLOT_BONES.flatMap(([slot, bone]): HeldPart[] => {
+    const partId = look[slot];
+    const model = partId && partId !== HEADLESS ? modelUrl("parts", partId) : null;
+    return model && partId ? [{ model, bone, fit: fitOf(partId) }] : [];
+  });
 }

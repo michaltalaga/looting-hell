@@ -7,14 +7,13 @@ import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { PartDefinition } from "../../../domain/model/look";
 import { el } from "../../dom/elements";
-import type { EngineFactory, StageLooks } from "../babylon/battleStage";
-import { CellOverlay } from "../babylon/cellOverlay";
-import type { ReadModel } from "../babylon/modelLibrary";
+import type { EngineFactory } from "../babylon/battleStage";
 import { SIDE_COLOURS } from "../babylon/markers";
 import { BattleViewport, woundMeter } from "../battleViewport";
+import type { BoardLook } from "../boardLook";
+import type { GridStage } from "../boardStage";
 import type { FighterFigure } from "../fighterFigure";
-import { figureOf } from "../fighterFigure";
-import type { ModelUrl } from "../modelCatalogue";
+import { StylePicker } from "../stylePicker";
 import "../../dom/styles.css";
 import "../skirmish.css";
 import "./tactics.css";
@@ -36,18 +35,19 @@ export interface TacticsScene {
  */
 export class TacticsScreen implements TacticalView {
   private readonly element: HTMLElement;
-  private readonly viewport: BattleViewport;
-  private readonly cells: CellOverlay;
+  private readonly viewport: BattleViewport<GridStage>;
   private readonly slots: Record<"bar" | "panel" | "hint" | "banner", HTMLElement>;
   private readonly drawn = new Map<string, string>();
   private readonly figures = new Map<string, FighterFigure | null>();
-  private readonly modelUrl: ModelUrl;
+  private readonly lookSlot: HTMLElement;
+  private look: BoardLook;
   private scene: TacticsScene | null = null;
 
-  constructor(root: HTMLElement, makeEngine: EngineFactory, read: ReadModel, modelUrl: ModelUrl, looks: StageLooks) {
-    this.modelUrl = modelUrl;
-    this.viewport = new BattleViewport(makeEngine, read, modelUrl, looks);
-    this.cells = new CellOverlay(this.viewport.stage.scene);
+  constructor(root: HTMLElement, makeEngine: EngineFactory, look: BoardLook) {
+    this.look = look;
+    this.viewport = new BattleViewport(makeEngine, look.stage);
+    // The bar is drawn again whenever what it shows changes; the look's picker moves into each new bar, keeping its state.
+    this.lookSlot = el("div", { className: "skirmish-look-slot" });
     this.slots = {
       bar: el("div", { className: "skirmish-bar-slot" }),
       panel: el("div", { className: "side-slot first" }),
@@ -60,9 +60,22 @@ export class TacticsScreen implements TacticalView {
     this.viewport.attach({ click: (x, y) => this.clickAt(x, y), key: (code) => this.key(code) });
   }
 
-  /** The 3D board, so the host can put its art style on it. */
-  get stage(): BattleViewport["stage"] {
+  /** The board as drawn now. */
+  get stage(): GridStage {
     return this.viewport.stage;
+  }
+
+  /** Lets the player choose how the battle is drawn, among looks that hold the one it opened in; `remember` keeps the choice. */
+  offerLooks(looks: readonly BoardLook[], remember: (id: string) => void): void {
+    const picker = new StylePicker(looks, this.look.id, (id) => {
+      const look = looks.find((each) => each.id === id);
+      if (!look) return;
+      this.look = look;
+      this.figures.clear();
+      this.viewport.restage(look.stage);
+      remember(id);
+    });
+    this.lookSlot.replaceChildren(picker.element);
   }
 
   /** Starts drawing this battle and passing it what the player does. */
@@ -88,7 +101,6 @@ export class TacticsScreen implements TacticalView {
   }
 
   dispose(): void {
-    this.cells.dispose();
     this.viewport.dispose();
     this.element.remove();
   }
@@ -102,7 +114,7 @@ export class TacticsScreen implements TacticalView {
     battle.frame(seconds);
     const shown = battle.shown;
     this.viewport.stage.draw({ state: shown, chosen: battle.selection, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
-    this.cells.draw(scene.space, battle.highlights);
+    this.viewport.stage.drawCells(scene.space, battle.highlights);
     const { aims } = battle.highlights;
     const aimAt = (fighter: BattleFighter) => aims.find((aim) => aim.fighterId === fighter.id);
     const tagged = shown.fighters.filter((fighter) => battle.selection.has(fighter.id) || aimAt(fighter));
@@ -119,8 +131,9 @@ export class TacticsScreen implements TacticalView {
     const scene = this.scene as TacticsScene;
     const key = `${fighter.sideId}/${fighter.recruitId}`;
     if (!this.figures.has(key)) {
-      const look = scene.battle.lookOf(fighter);
-      this.figures.set(key, look ? figureOf(look, this.modelUrl, (partId) => scene.parts.find((part) => part.id === partId)?.fit ?? null) : null);
+      const warbandTypeId = scene.battle.shown.sides.find((side) => side.id === fighter.sideId)?.warbandTypeId ?? "";
+      const fitOf = (partId: string) => scene.parts.find((part) => part.id === partId)?.fit ?? null;
+      this.figures.set(key, this.look.figureOf({ fighter, warbandTypeId, look: scene.battle.lookOf(fighter), fitOf }));
     }
     return this.figures.get(key) ?? null;
   }
@@ -161,6 +174,7 @@ export class TacticsScreen implements TacticalView {
       el("span", { className: "skirmish-title" }, "Hex battle"),
       el("span", { className: "tactics-heading", attrs: { "data-testid": "round" } }, model.heading),
       model.turn ? el("span", { className: `tactics-turn${model.yourTurn ? " yours" : ""}`, attrs: { "data-testid": "turn" } }, model.turn) : null,
+      this.lookSlot,
       el("span", { className: "grow" }),
       model.retreat ? this.action(model.retreat, "plain-button") : null,
       ...model.actions.map((action, index) => this.action(action, index === model.actions.length - 1 ? "fight-button" : "plain-button")),

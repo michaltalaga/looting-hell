@@ -7,6 +7,13 @@ export interface StyleChoice {
   readonly picture: string | null;
 }
 
+/** The look to start in: the one the address asks for, else the one last chosen, else the first. */
+export function startingStyle<Style extends StyleChoice>(styles: readonly Style[], requested: string | null, remembered: string | null): Style {
+  const first = styles[0];
+  if (!first) throw new Error("There are no looks to choose from");
+  return styles.find((style) => style.id === requested) ?? styles.find((style) => style.id === remembered) ?? first;
+}
+
 /**
  * The battlefield's look, chosen from a tray of cards, each with a picture painted in its style:
  * a button says the look now, and opens the tray.

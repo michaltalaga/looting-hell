@@ -6,7 +6,8 @@ import type { ChoiceModel, FighterCardModel, RecruitCardModel, SideModel, Skirmi
 import type { SkirmishView } from "../../application/battle/skirmishView";
 import { el } from "../dom/elements";
 import type { ArtStyle } from "./babylon/artStyle";
-import type { BattleStage, EngineFactory, StageLooks } from "./babylon/battleStage";
+import { BattleStage } from "./babylon/battleStage";
+import type { EngineFactory, StageLooks } from "./babylon/battleStage";
 import type { ReadModel } from "./babylon/modelLibrary";
 import { SIDE_COLOURS } from "./babylon/markers";
 import type { FighterFigure } from "./fighterFigure";
@@ -23,7 +24,7 @@ import "./skirmish.css";
  */
 export class SkirmishScreen implements SkirmishView {
   private readonly element: HTMLElement;
-  private readonly viewport: BattleViewport;
+  private readonly viewport: BattleViewport<BattleStage>;
   private readonly sections = new Map<string, { key: string; node: HTMLElement }>();
   private readonly slots: Record<"bar" | "first" | "second" | "hint" | "banner", HTMLElement>;
   /** Takes clicks on the board in place of choosing and ordering fighters, while set: a tool that puts things down. */
@@ -41,7 +42,7 @@ export class SkirmishScreen implements SkirmishView {
   constructor(root: HTMLElement, makeEngine: EngineFactory, read: ReadModel, modelUrl: ModelUrl, looks: StageLooks, backAddress = "./") {
     this.modelUrl = modelUrl;
     this.backAddress = backAddress;
-    this.viewport = new BattleViewport(makeEngine, read, modelUrl, looks);
+    this.viewport = new BattleViewport(makeEngine, (engine) => new BattleStage(engine, read, modelUrl, looks));
     this.slots = {
       bar: el("div", { className: "skirmish-bar-slot" }),
       first: el("div", { className: "side-slot first" }),

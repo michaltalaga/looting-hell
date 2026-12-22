@@ -1,11 +1,11 @@
 import { ArcRotateCamera, DirectionalLight, HemisphericLight, Material, Matrix, Scene, ShadowGenerator, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine } from "@babylonjs/core";
 import type { Board } from "../../../domain/battle/board";
-import type { BattleFighter, BattleFighterId, BattleState } from "../../../domain/battle/battleState";
+import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
 import { isStanding } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
 import type { Mood, PropDefinition } from "../../../domain/model/battlefield";
-import type { FighterFigure } from "../fighterFigure";
+import type { BoardStage, Picked, ScreenSpot, StageFrame } from "../boardStage";
 import type { ModelUrl } from "../modelCatalogue";
 import { BoardView } from "./boardView";
 import { FighterCrowd } from "./fighterCrowd";
@@ -51,30 +51,11 @@ export interface StageLooks {
   readonly styling?: StageStylingFactory;
 }
 
-/** What a click on the board landed on. */
-export type Picked = { readonly fighterId: BattleFighterId } | { readonly ground: Point } | null;
-
-/** What the stage draws each frame. */
-export interface StageFrame {
-  readonly state: BattleState;
-  readonly chosen: ReadonlySet<BattleFighterId>;
-  readonly props: readonly PropDefinition[];
-  readonly sideIndex: (sideId: string) => number;
-  readonly figureOf: (fighter: BattleFighter) => FighterFigure | null;
-}
-
-/** Where a fighter's head is on the screen, in pixels from the canvas's top left. */
-export interface ScreenSpot {
-  readonly fighterId: BattleFighterId;
-  readonly x: number;
-  readonly y: number;
-}
-
 /**
  * The 3D battlefield: the board in its mood, the fighters, their markers, a camera that turns, pans
  * and zooms, and finding what a click landed on.
  */
-export class BattleStage {
+export class BattleStage implements BoardStage {
   readonly scene: Scene;
   readonly camera: ArcRotateCamera;
   readonly crowd: FighterCrowd;

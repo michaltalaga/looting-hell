@@ -13,6 +13,9 @@ import { deathClipsOnly } from "../../../../src/presentation/battle/babylon/fall
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
 import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
 import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
+import type { BoardLook } from "../../../../src/presentation/battle/boardLook";
+import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
+import { GridBattleStage } from "../../../../src/presentation/battle/babylon/gridBattleStage";
 import { TacticsScreen } from "../../../../src/presentation/battle/tactics/tacticsScreen";
 import { tinyFigure } from "../../admin/stage/tinyModels";
 import { context, mustered } from "../../support/fixtures";
@@ -20,6 +23,14 @@ import { context, mustered } from "../../support/fixtures";
 /** Every body is the tiny figure; nothing else has a model, so props are stand-ins. */
 const modelUrl: ModelUrl = (collection, id) => (collection === "bodies" ? modelPath(collection, id) : null);
 const read = (url: string) => (url.startsWith("models/bodies/") ? Promise.resolve(tinyFigure()) : Promise.reject(new Error("no such file")));
+const lookNamed = (id: string): BoardLook => ({
+  id,
+  name: id,
+  picture: null,
+  stage: (engine) => new GridBattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), falls: deathClipsOnly, atmosphere: stillAir }),
+  figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
+});
+const LOOKS = [lookNamed("plain"), lookNamed("other")];
 const WIDTH = 800;
 const HEIGHT = 600;
 
@@ -31,7 +42,7 @@ let reports: BattleReport[];
 beforeEach(() => {
   root = document.createElement("div");
   document.body.append(root);
-  screen = new TacticsScreen(root, () => new NullEngine(), read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), falls: deathClipsOnly, atmosphere: stillAir });
+  screen = new TacticsScreen(root, () => new NullEngine(), LOOKS[0] as BoardLook);
   const ctx = context();
   reports = [];
   tactics = composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: screen, random: new SeededRandom(5), finish: (report) => reports.push(report) });
@@ -111,7 +122,7 @@ describe("the hex battle's screen", () => {
     canvas().dispatchEvent(new KeyboardEvent("keydown", { code: "Enter", bubbles: true }));
     expect(tactics.battle.state.sideToAct).toBe("north");
     canvas().dispatchEvent(new KeyboardEvent("keydown", { code: "KeyZ", bubbles: true }));
-    for (let frame = 0; frame < 300 && tactics.battle.state.sideToAct !== "south"; frame += 1) screen.frame(0.1);
+    for (let frame = 0; frame < 300 && text("turn") !== "Your turn"; frame += 1) screen.frame(0.1);
     expect(text("turn")).toBe("Your turn");
     button("Retreat").click();
     expect(text("banner")).toContain("Defeat");
@@ -136,6 +147,24 @@ describe("the hex battle's screen", () => {
     expect(root.querySelector('[data-testid="strike-line"]')).toBeNull();
     battle.handle({ type: "pointAtFighter", fighterId: enemy.id });
     expect(text("strike-line")).toContain(first.name);
+  });
+
+  it("changes how the battle is drawn from the bar while it goes on, and remembers the look chosen", async () => {
+    const remembered: string[] = [];
+    screen.offerLooks(LOOKS, (id) => remembered.push(id));
+    button("Set the rest down").click();
+    await untilReady();
+    const before = screen.stage;
+    const placed = tactics.battle.state.battle.fighters.length;
+    (root.querySelector(".look-button") as HTMLButtonElement).click();
+    (root.querySelector('[data-look="other"]') as HTMLButtonElement).click();
+    expect(remembered).toEqual(["other"]);
+    expect(screen.stage).not.toBe(before);
+    screen.frame(0.016);
+    expect(root.querySelector(".tactics")?.getAttribute("data-state")).toBe("loading");
+    await untilReady();
+    expect(tactics.battle.state.battle.fighters).toHaveLength(placed);
+    expect(root.querySelector(".look-name")?.textContent).toBe("other");
   });
 
   it("picks an enemy in sight by a click on it", () => {

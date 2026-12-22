@@ -1,0 +1,182 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { InternalTexture, InternalTextureSource, NullEngine } from "@babylonjs/core";
+import type { Mesh, Scene } from "@babylonjs/core";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { TacticalHighlights } from "../../../../../src/application/battle/tactics/tacticalBattle";
+import type { BattleFighter, BattleState } from "../../../../../src/domain/battle/battleState";
+import type { Board } from "../../../../../src/domain/battle/board";
+import { SightKeeper } from "../../../../../src/presentation/battle/babylon/pixel/pixelSight";
+import { PixelStage } from "../../../../../src/presentation/battle/babylon/pixel/pixelStage";
+import type { StageFrame } from "../../../../../src/presentation/battle/boardStage";
+import type { ModelUrl } from "../../../../../src/presentation/battle/modelCatalogue";
+import { modelPath } from "../../../../../src/presentation/battle/modelCatalogue";
+import { HexSpace } from "../../../../../src/rules/battle/hexSpace";
+import { tinyFigure, tinyPart } from "../../../admin/stage/tinyModels";
+import { battleOf, boardOf, fighterOf, propOf } from "../../../support/battleFixtures";
+
+const WIDTH = 900;
+const HEIGHT = 600;
+const PIXEL = 3;
+const HOUSE = propOf("house", { width: 6, depth: 4, height: 5 }, { kind: "building" });
+const FIRE = propOf("fire", { width: 0.7, depth: 0.7 }, { kind: "light", glow: "#ff8800", shape: "brazier" });
+const LANTERN = propOf("lantern", { width: 0.3, depth: 0.3, height: 3 }, { kind: "light", glow: "#ffcc66", shape: "lamp-post" });
+const ROCK = propOf("rock", {}, { kind: "rock", shape: "rock" });
+const PROPS = [HOUSE, FIRE, LANTERN, ROCK];
+const BOARD = boardOf({
+  pieces: [{ propId: "house", at: { x: 5, z: 12 }, turn: 1 }, { propId: "fire", at: { x: 10, z: 8 }, turn: 0 }, { propId: "lantern", at: { x: 14, z: 8 }, turn: 0 }, { propId: "rock", at: { x: 16, z: 14 }, turn: 0 }],
+});
+const DARK: TacticalHighlights = { zone: [], walks: [], targets: [], aims: [], acting: null };
+/** A real pixel fighter, with its picture and its face. */
+const RIOTER = new Uint8Array(readFileSync(join(import.meta.dirname, "../../../../../public/models/pixel-fighters/mad-megs-mob.rioter.glb")));
+const FILES: Record<string, Uint8Array> = { [modelPath("bodies", "man")]: tinyFigure(), [modelPath("parts", "club")]: tinyPart(), [modelPath("props", "house")]: tinyPart(6), [modelPath("pixel-fighters", "rioter")]: RIOTER };
+const modelUrl: ModelUrl = (collection, id) => (modelPath(collection, id) in FILES ? modelPath(collection, id) : null);
+const read = (url: string) => (FILES[url] ? Promise.resolve(FILES[url]) : Promise.reject(new Error("no such file")));
+
+let engine: NullEngine;
+let sights: SightKeeper;
+let stage: PixelStage;
+
+beforeEach(() => {
+  engine = new NullEngine({ renderWidth: WIDTH, renderHeight: HEIGHT, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 1 });
+  const canvas = document.createElement("canvas");
+  canvas.setPointerCapture = () => {};
+  engine.getRenderingCanvas = () => canvas;
+  // The null engine has no depth textures of its own.
+  engine.createDepthStencilTexture = () => new InternalTexture(engine, InternalTextureSource.DepthStencil);
+  sights = new SightKeeper();
+  stage = new PixelStage(engine, read, modelUrl, PIXEL, sights);
+});
+
+afterEach(() => {
+  stage.dispose();
+  engine.dispose();
+});
+
+const scene = () => stage["scene"] as Scene;
+const drawn = (name: string) => (scene().getMeshByName(name) as Mesh | null)?.thinInstanceCount ?? 0;
+const camera = () => stage["camera"];
+
+function frameOf(fighters: readonly BattleFighter[], board: Board = BOARD, chosen: readonly string[] = []): StageFrame {
+  const state: BattleState = battleOf(fighters, { board });
+  const club = { model: modelPath("parts", "club"), bone: "socket_hand_r", fit: null, scale: 1.3 };
+  return {
+    state,
+    chosen: new Set(chosen),
+    props: PROPS,
+    sideIndex: (sideId) => (sideId === "south" ? 0 : 1),
+    figureOf: (fighter) =>
+      fighter.recruitId === "plain"
+        ? { body: modelPath("bodies", "man"), show: ["body", "head"], tints: {}, held: [club] }
+        : { body: modelPath("pixel-fighters", "rioter"), show: ["fighter"], tints: {}, held: [] },
+  };
+}
+
+async function show(frame: StageFrame, highlights = DARK): Promise<void> {
+  const space = new HexSpace(frame.state.board);
+  for (let tries = 0; tries < 20; tries += 1) {
+    stage.draw(frame);
+    stage.drawCells(space, highlights);
+    stage.render();
+    if (!stage["sceneryPending"] && !stage["crowd"].loading) break;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+  stage.draw(frame);
+  stage.render();
+}
+
+describe("the pixel stage", () => {
+  it("draws the board's cells, its scenery, a flame on each open fire, and a ring under each fighter still standing", async () => {
+    await show(frameOf([fighterOf("a", "south", { recruitId: "plain" }), fighterOf("b", "north", { at: { x: 12, z: 10 } }), fighterOf("dead", "north", { at: { x: 8, z: 10 }, woundsLeft: 0, activity: "down" })]));
+    expect(drawn("cells")).toBeGreaterThan(new HexSpace(BOARD).cells.length);
+    expect(scene().getMeshByName("cliff")).not.toBeNull();
+    expect(drawn("flames")).toBe(1);
+    expect(drawn("rings")).toBe(2);
+    expect(stage["fires"].lamps).toHaveLength(2);
+  });
+
+  it("puts eyes on a pixel fighter that faces the viewer, and none on one that looks away", async () => {
+    await show(frameOf([fighterOf("toward", "south", { facing: { x: 0, z: -1 } })]));
+    expect(drawn("eyes")).toBe(2);
+    await show(frameOf([fighterOf("away", "south", { facing: { x: 0, z: 1 } })]));
+    expect(drawn("eyes")).toBe(0);
+  });
+
+  it("lights the cells it is told to, and puts them out again", async () => {
+    const space = new HexSpace(BOARD);
+    const frame = frameOf([]);
+    await show(frame);
+    const lit = () => [...(stage["ground"]["data"] as Float32Array)].filter((value, index) => index % 4 === 1 && value > 0).length;
+    stage.drawCells(space, DARK);
+    expect(lit()).toBe(0);
+    const [a, b, c, d] = space.cells as [never, never, never, never];
+    stage.drawCells(space, { ...DARK, zone: [a], walks: [b], targets: [c], acting: d });
+    expect(lit()).toBe(4);
+    stage.drawCells(space, { ...DARK, walks: [b, { x: -50, z: -50 }] });
+    expect(lit()).toBe(1);
+  });
+
+  it("finds the fighter a click lands on, or else the ground there, or nothing off the board", async () => {
+    const fighter = fighterOf("a", "south", { at: { x: 10, z: 6 } });
+    await show(frameOf([fighter]));
+    const [head] = stage.screenSpots([fighter], WIDTH, HEIGHT);
+    expect(stage.pick(head!.x, head!.y + 40, WIDTH, HEIGHT, [fighter])).toEqual({ fighterId: "a" });
+    const beside = stage.pick(head!.x + 150, head!.y + 40, WIDTH, HEIGHT, [fighter]);
+    expect(beside).toHaveProperty("ground");
+    camera().aimAt({ x: 0, z: 0 });
+    stage.draw(frameOf([fighter]));
+    expect(stage.pick(5, HEIGHT - 5, WIDTH, HEIGHT, [])).toBeNull();
+  });
+
+  it("glides to a fighter chosen out of view, and stays put for one in view", async () => {
+    const near = fighterOf("near", "south", { at: { x: 10, z: 6 } });
+    const far = fighterOf("far", "south", { at: { x: 18, z: 19 } });
+    await show(frameOf([near, far]));
+    stage.draw(frameOf([near, far], BOARD, ["near"]));
+    expect(camera()["goal"]).toBeNull();
+    stage.draw(frameOf([near, far], BOARD, ["far"]));
+    expect(camera()["goal"]).toEqual(far.at);
+  });
+
+  it("zooms within limits, and turns, tilts and pushes the board by the mouse", async () => {
+    stage.zoom(1);
+    await show(frameOf([]));
+    const [start, density] = [{ yaw: camera().yaw, pitch: camera().pitch, aim: camera().target }, stage["perMetre"]];
+    const canvas = engine.getRenderingCanvas() as HTMLCanvasElement;
+    const mouse = (type: string, x: number, y: number, button = 0) => canvas.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, button }));
+    mouse("pointermove", 50, 50);
+    expect(camera().yaw).toBe(start.yaw);
+    mouse("pointerdown", 0, 0);
+    mouse("pointermove", 40, 30);
+    mouse("pointerup", 40, 30);
+    expect(camera().yaw).not.toBe(start.yaw);
+    expect(camera().pitch).toBeGreaterThan(start.pitch);
+    mouse("pointerdown", 0, 0, 2);
+    mouse("pointermove", 60, 0, 2);
+    expect(camera().target).not.toEqual(start.aim);
+    canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -200 }));
+    expect(stage["perMetre"]).toBeGreaterThan(density);
+    stage.zoom(100);
+    const nearest = stage["perMetre"];
+    stage.zoom(1);
+    expect(stage["perMetre"]).toBe(nearest);
+  });
+
+  it("shows the view another pixel size left, but a new board from where the player sets up", async () => {
+    await show(frameOf([]));
+    stage.turn(1);
+    stage.pan(3, 2);
+    stage.zoom(0.3);
+    stage.draw(frameOf([]));
+    const [yaw, aim, density] = [camera().yaw, camera().target, stage["perMetre"]];
+    stage.dispose();
+    stage = new PixelStage(engine, read, modelUrl, 4, sights);
+    await show(frameOf([]));
+    expect(camera().yaw).toBe(yaw);
+    expect(camera().target.x).toBeCloseTo(aim.x, 5);
+    expect(stage["perMetre"]).toBe(density);
+    await show(frameOf([], boardOf()));
+    expect(camera().yaw).not.toBe(yaw);
+  });
+});

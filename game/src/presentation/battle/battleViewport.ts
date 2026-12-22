@@ -1,11 +1,9 @@
 import type { BattleFighter } from "../../domain/battle/battleState";
 import { el } from "../dom/elements";
-import { BattleStage } from "./babylon/battleStage";
-import type { EngineFactory, StageLooks } from "./babylon/battleStage";
-import type { ReadModel } from "./babylon/modelLibrary";
+import type { EngineFactory } from "./babylon/battleStage";
+import type { BoardStage } from "./boardStage";
 import { FrameRateMeter } from "./frameRate";
 import type { FrameRateReading } from "./frameRate";
-import type { ModelUrl } from "./modelCatalogue";
 
 /** How far a press may move and still count as a click rather than turning the camera, in pixels. */
 const CLICK_SLOP = 6;
@@ -45,32 +43,45 @@ export interface BoardInput {
   key(code: string): boolean;
 }
 
+/** Makes the stage that draws the board, on the viewport's engine. */
+export type StageFactory<Stage extends BoardStage> = (engine: ReturnType<EngineFactory>) => Stage;
+
 /**
  * The 3D board of a battle screen: its canvas, the stage drawn on it, a camera moved by the mouse and
  * held keys, name tags over fighters, and the frame rate. A screen lays these out among its panels.
  */
-export class BattleViewport {
+export class BattleViewport<Stage extends BoardStage> {
   readonly canvas: HTMLCanvasElement;
   readonly tags: HTMLElement;
   readonly frameRate: HTMLElement;
   readonly engine: ReturnType<EngineFactory>;
-  readonly stage: BattleStage;
+  private shown: Stage;
   private readonly resizes: ResizeObserver | null;
   private readonly meter = new FrameRateMeter();
   private readonly held = new Set<string>();
   private press: { x: number; y: number } | null = null;
   private input: BoardInput | null = null;
 
-  constructor(makeEngine: EngineFactory, read: ReadModel, modelUrl: ModelUrl, looks: StageLooks) {
+  constructor(makeEngine: EngineFactory, makeStage: StageFactory<Stage>) {
     this.canvas = el("canvas", { className: "skirmish-canvas", attrs: { "data-testid": "battlefield", tabindex: "0" } });
     this.tags = el("div", { className: "skirmish-tags" });
     this.frameRate = el("div", { className: "frame-rate", attrs: { "data-testid": "frame-rate", title: "Frame rate" } });
     this.engine = makeEngine(this.canvas);
-    this.stage = new BattleStage(this.engine, read, modelUrl, looks);
+    this.shown = makeStage(this.engine);
     const View = this.canvas.ownerDocument.defaultView;
     this.resizes = View && "ResizeObserver" in View ? new View.ResizeObserver(() => this.engine.resize()) : null;
     this.resizes?.observe(this.canvas);
     this.listen();
+  }
+
+  get stage(): Stage {
+    return this.shown;
+  }
+
+  /** Draws the board on another stage from now on; the one before is taken down. */
+  restage(makeStage: StageFactory<Stage>): void {
+    this.shown.dispose();
+    this.shown = makeStage(this.engine);
   }
 
   /** The canvas's size on the page, in pixels. */

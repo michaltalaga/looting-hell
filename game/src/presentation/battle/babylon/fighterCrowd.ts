@@ -2,7 +2,7 @@ import { Color3, Matrix, Quaternion, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, Mesh, Scene, TransformNode } from "@babylonjs/core";
 import type { Activity, BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
 import type { PartFit } from "../../../domain/model/look";
-import type { FighterFigure } from "../fighterFigure";
+import type { FighterFigure, HeldPart } from "../fighterFigure";
 import type { BakedBody, SharedMesh } from "./bakedBody";
 import { BAKE_FPS, bakeBody, offsetToStart, sharedMesh, shownRow, UNTINTED } from "./bakedBody";
 import { InstanceBatch } from "./instanceBatch";
@@ -17,11 +17,21 @@ const PLAYED_ONCE = new Set(["death"]);
 /** How fast a fighter turns to face a new way, in radians a second. */
 const TURN_SPEED = 10;
 const FLOATS_PER_MATRIX = 16;
+/** The fit of a part held as its model is. */
+const AS_MADE: PartFit = { turn: { x: 0, y: 0, z: 0 }, offset: { x: 0, y: 0, z: 0 } };
 
 /** Whether a fighter standing here is too far from the camera to show more than its body's simple copy. */
 export type FarTest = (at: Vector3) => boolean;
 
 const NEVER_FAR: FarTest = () => false;
+
+/** Draws fighters' meshes with materials of its own, once each as its model loads: a body's, and what fighters hold. */
+export interface FighterDress {
+  body(mesh: Mesh): void;
+  held(mesh: Mesh): void;
+}
+
+const AS_THE_MODEL: FighterDress = { body: () => {}, held: () => {} };
 
 /** A part's model, held at a bone: `local` is each mesh's place inside the model without its root's mirror. */
 interface HeldModel {
@@ -63,6 +73,7 @@ export class FighterCrowd {
   private readonly scene: Scene;
   private readonly library: ModelLibrary;
   private readonly isFar: FarTest;
+  private readonly dress: FighterDress;
   /** Each model's state: loading (a promise), ready, or null when it couldn't be read. */
   private readonly bodies = new Map<string, BakedBody | Promise<unknown> | null>();
   private readonly held = new Map<string, HeldModel | Promise<unknown> | null>();
@@ -70,13 +81,14 @@ export class FighterCrowd {
   private readonly shown = new Map<BattleFighterId, Shown>();
   private readonly hidden = new Set<BattleFighterId>();
   private readonly scratch = { place: new Matrix(), socket: new Matrix(), product: new Matrix() };
-  private readonly fits = new WeakMap<PartFit, Matrix>();
+  private readonly fits = new WeakMap<HeldPart, Matrix>();
   private lastTime = 0;
 
-  constructor(scene: Scene, library: ModelLibrary, isFar: FarTest = NEVER_FAR) {
+  constructor(scene: Scene, library: ModelLibrary, isFar: FarTest = NEVER_FAR, dress: FighterDress = AS_THE_MODEL) {
     this.scene = scene;
     this.library = library;
     this.isFar = isFar;
+    this.dress = dress;
   }
 
   /** Draws every fighter where the battle has it at this time; models load the first time they are needed. */
@@ -158,13 +170,13 @@ export class FighterCrowd {
       const drawn = far && part.far ? part.far : part;
       this.batch(drawn.mesh, true).add(drawn.world.multiply(place).multiply(drawn.worldInverse), colourOf(figure, part.name), setting);
     }
-    for (const { model, bone, fit } of figure.held) {
-      const held = this.heldModel(model);
-      const socket = body.sockets.get(bone);
+    for (const part of figure.held) {
+      const held = this.heldModel(part.model);
+      const socket = body.sockets.get(part.bone);
       if (!held || !socket) continue;
       Matrix.FromArrayToRef(socket, shown.row * FLOATS_PER_MATRIX, this.scratch.socket);
-      // The part's fit, in the socket's own axes, comes between the part and the socket.
-      if (fit) this.fitMatrix(fit).multiplyToRef(this.scratch.socket, this.scratch.socket);
+      // The part's size and fit, in the socket's own axes, come between the part and the socket.
+      this.fitMatrix(part).multiplyToRef(this.scratch.socket, this.scratch.socket);
       for (const mesh of held.meshes) {
         mesh.local.multiplyToRef(this.scratch.socket, this.scratch.product);
         this.scratch.product.multiplyToRef(place, this.scratch.product);
@@ -193,13 +205,13 @@ export class FighterCrowd {
     return shown;
   }
 
-  /** A fit as a matrix: turned about the socket's axes, then moved along them. Made once per fit. */
-  private fitMatrix(fit: PartFit): Matrix {
-    let matrix = this.fits.get(fit);
+  /** A held part's size and fit as a matrix: grown, turned about the socket's axes, then moved along them. Made once per part. */
+  private fitMatrix(part: HeldPart): Matrix {
+    let matrix = this.fits.get(part);
     if (!matrix) {
-      const turn = Quaternion.FromEulerAngles(toRadians(fit.turn.x), toRadians(fit.turn.y), toRadians(fit.turn.z));
-      matrix = Matrix.Compose(Vector3.One(), turn, new Vector3(fit.offset.x, fit.offset.y, fit.offset.z));
-      this.fits.set(fit, matrix);
+      const { turn, offset } = part.fit ?? AS_MADE;
+      matrix = Matrix.Compose(Vector3.One().scale(part.scale ?? 1), Quaternion.FromEulerAngles(toRadians(turn.x), toRadians(turn.y), toRadians(turn.z)), new Vector3(offset.x, offset.y, offset.z));
+      this.fits.set(part, matrix);
     }
     return matrix;
   }
@@ -219,7 +231,11 @@ export class FighterCrowd {
       this.bodies.set(
         url,
         this.library.get(url).then(
-          (container) => this.bodies.set(url, bakeBody(url, container, this.scene, PLAYED)),
+          (container) => {
+            const body = bakeBody(url, container, this.scene, PLAYED);
+            for (const part of body.parts) this.dress.body(part.mesh);
+            this.bodies.set(url, body);
+          },
           () => this.bodies.set(url, null),
         ),
       );
@@ -240,6 +256,7 @@ export class FighterCrowd {
           mesh.isVisible = false;
           mesh.alwaysSelectAsActiveMesh = true;
           mesh.isPickable = false;
+          this.dress.held(mesh as Mesh);
           const shared = sharedMesh(mesh as Mesh);
           return { ...shared, local: shared.world.multiply(rootInverse) };
         });

@@ -3,6 +3,8 @@ import type { FighterLook, PartFit } from "../../../../src/domain/model/look";
 import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
 import type { ModelCollection, ModelFiles } from "../../../../src/presentation/battle/modelCatalogue";
 import { modelCatalogue, modelPath } from "../../../../src/presentation/battle/modelCatalogue";
+import { pixelFigureOf } from "../../../../src/presentation/battle/pixelFigure";
+import { fighterOf } from "../../support/battleFixtures";
 
 const LOOK: FighterLook = { body: "man", skin: "#c08060", head: null, hat: "hood", rightHand: "club", leftHand: "lantern", back: null, clothes: { shirt: "#aa0000", trousers: null } };
 
@@ -61,5 +63,29 @@ describe("a fighter's figure", () => {
 
   it("has no figure while its body has no model", async () => {
     expect(figureOf(LOOK, await modelCatalogue(files({})), fitOf)).toBeNull();
+  });
+});
+
+describe("a pixel fighter's figure", () => {
+  const order = (look: FighterLook | null) => ({ fighter: fighterOf("a", "south", { recruitId: "rioter" }), warbandTypeId: "mob", look, fitOf });
+
+  it("is its kind's own model, holding its look's things bigger than made", async () => {
+    const figure = pixelFigureOf(order(LOOK), await modelCatalogue(files({ bodies: ["man"], parts: ["hood", "club"], "pixel-fighters": ["mob.rioter"] })))!;
+    expect(figure.body).toBe(modelPath("pixel-fighters", "mob.rioter"));
+    expect(figure.tints).toEqual({});
+    expect(figure.held.map((held) => held.model)).toEqual([modelPath("parts", "hood"), modelPath("parts", "club")]);
+    expect(figure.held[1]?.fit).toEqual(TILTED);
+    expect(figure.held[1]?.scale).toBeGreaterThan(1);
+  });
+
+  it("leaves out a hat its model already wears", async () => {
+    const figure = pixelFigureOf(order({ ...LOOK, hat: "coif" }), await modelCatalogue(files({ parts: ["coif", "club"], "pixel-fighters": ["mob.rioter"] })))!;
+    expect(figure.held.map((held) => held.model)).toEqual([modelPath("parts", "club")]);
+  });
+
+  it("is the plain figure while its kind has no pixel fighter, and nothing without a look", async () => {
+    const modelUrl = await modelCatalogue(files({ bodies: ["man"], parts: ["hood", "club"] }));
+    expect(pixelFigureOf(order(LOOK), modelUrl)).toEqual(figureOf(LOOK, modelUrl, fitOf));
+    expect(pixelFigureOf(order(null), modelUrl)).toBeNull();
   });
 });

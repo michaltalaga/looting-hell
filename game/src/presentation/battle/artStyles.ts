@@ -46,10 +46,3 @@ export const ART_STYLES: readonly ArtStyle[] = [
   styleIn("ligne-claire", "Ligne claire", { lightSteps: 2, outline: 0.012 }),
   styleIn("gouache-ink", "Gouache and ink", { lightSteps: 3, outline: 0.015 }),
 ];
-
-/** The style to start in: the one the address asks for, else the one last chosen, else the first. */
-export function startingStyle(styles: readonly ArtStyle[], requested: string | null, remembered: string | null): ArtStyle {
-  const first = styles[0];
-  if (!first) throw new Error("There are no art styles to choose from");
-  return styles.find((style) => style.id === requested) ?? styles.find((style) => style.id === remembered) ?? first;
-}
