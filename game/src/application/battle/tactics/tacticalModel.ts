@@ -74,6 +74,8 @@ export interface TacticalSnapshot {
   readonly warbandTypes: readonly WarbandType[];
   readonly notice: string | null;
   readonly lastStrike: StrikeRolled | null;
+  /** What the button that leaves the field says once the battle is over; back to camp unless told otherwise. */
+  readonly leaveLabel?: string;
 }
 
 const STATUS: Readonly<Record<FighterStanding, string>> = {
@@ -107,7 +109,7 @@ export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
     hint: hint(snapshot, yourTurn),
     notice: snapshot.notice,
     strikeLine: snapshot.lastStrike ? strikeLine(snapshot.lastStrike, snapshot) : null,
-    banner: banner(state, sideId),
+    banner: banner(snapshot),
   };
 }
 
@@ -180,11 +182,11 @@ function hint(snapshot: TacticalSnapshot, yourTurn: boolean): string {
   return "Click a blue hex to walk there, or a red-marked enemy to strike; its tag shows the chance each attack hits.";
 }
 
-function banner(state: TacticalState, sideId: SideId): TacticalBanner | null {
+function banner({ state, sideId, leaveLabel = "Back to camp" }: TacticalSnapshot): TacticalBanner | null {
   if (state.phase !== "over") return null;
   const won = state.battle.winner === sideId;
   const detail = state.retreated === sideId ? "You left the field." : won ? "The enemy is broken. The field and its loot are yours." : "Your warband has fallen.";
-  return { title: won ? "Victory" : "Defeat", detail, won, leave: { label: "Back to camp", intent: { type: "leave" }, enabled: true, reason: null } };
+  return { title: won ? "Victory" : "Defeat", detail, won, leave: { label: leaveLabel, intent: { type: "leave" }, enabled: true, reason: null } };
 }
 
 /** A sentence a player can read for any refusal in a turn-based battle. */

@@ -50,6 +50,8 @@ export interface TacticalBattleDeps {
   readonly view: TacticalView;
   /** Called once the player leaves the field after the battle, with how it ended. */
   readonly finish: (state: TacticalState) => void;
+  /** What the button that leaves the field says; back to camp unless told otherwise. */
+  readonly leaveLabel?: string;
 }
 
 /**
@@ -295,6 +297,7 @@ export class TacticalBattle {
       warbandTypes: this.deps.warbandTypes,
       notice: this.notice,
       lastStrike: this.struck,
+      ...(this.deps.leaveLabel ? { leaveLabel: this.deps.leaveLabel } : {}),
     }));
   }
 }

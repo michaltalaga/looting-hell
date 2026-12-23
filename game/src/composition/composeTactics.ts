@@ -44,6 +44,8 @@ export interface TacticsHost {
   readonly random: RandomSource;
   /** Called once the player leaves the field, with the battle's report. */
   readonly finish: (report: BattleReport) => void;
+  /** What the button that leaves the field says; back to camp unless told otherwise. */
+  readonly leaveLabel?: string;
   /** Defaults to the looting Hell theme. */
   readonly theme?: Theme;
 }
@@ -93,6 +95,7 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
     computer: new TacticalAi(),
     warbandTypes: theme.warbandTypes,
     view: host.view,
+    ...(host.leaveLabel ? { leaveLabel: host.leaveLabel } : {}),
     finish: (ended) =>
       host.finish(tacticalReport(ended, {
         id: reportId,
