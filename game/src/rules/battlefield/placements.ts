@@ -14,10 +14,16 @@ const CLUSTER_SIZE = 4;
 /** How far a cluster's pieces spread from its centre, in sizes of the piece. */
 const CLUSTER_SPREAD = 2;
 
-const anyTurn = (site: PlacementSite): QuarterTurns => rollBetween(site.random, 0, 3) as QuarterTurns;
+/** How far a line across the board may lie from its middle, in metres. */
+const LINE_DRIFT = 2;
+
+/** Turned so that a front, a model's +Z, looks to the board's near side. */
+const FRONT_TO_NEAR_SIDE: QuarterTurns = 2;
+
+const anyTurn = (site: PlacementSite): QuarterTurns => (site.prop.hasFront ? FRONT_TO_NEAR_SIDE : (rollBetween(site.random, 0, 3) as QuarterTurns));
 const anySpot = (site: PlacementSite): Point => ({ x: site.random.next() * site.width, z: site.random.next() * site.depth });
 
-/** Pieces anywhere there is room, turned any way. */
+/** Pieces anywhere there is room, turned any way, or to be seen from the front where the prop has one. */
 export const scatter: Placement = (site, count) => {
   let placed = 0;
   for (let attempt = 0; placed < count && attempt < count * ATTEMPTS_PER_PIECE; attempt += 1) {
@@ -92,5 +98,21 @@ export const clusters: Placement = (site, count) => {
         placed += 1;
       }
     }
+  }
+};
+
+/**
+ * One line of joined pieces across the board between the two sides, like a river or a wall. It always
+ * leaves a way through: the places left empty are spread along it, so no one has far to go round.
+ */
+export const across: Placement = (site, count) => {
+  const { width, depth } = site.prop.size;
+  const places = Math.floor(site.width / width);
+  const ways = Math.max(1, places - count);
+  const start = (site.width - places * width) / 2;
+  const z = site.depth / 2 + (site.random.next() - 0.5) * 2 * Math.min(LINE_DRIFT, (site.depth - depth) / 2);
+  const empty = new Set(Array.from({ length: ways }, (_, way) => rollBetween(site.random, Math.floor((way * places) / ways), Math.floor(((way + 1) * places) / ways) - 1)));
+  for (let place = 0; place < places; place += 1) {
+    if (!empty.has(place)) site.put({ x: start + (place + 0.5) * width, z }, 0, 0);
   }
 };

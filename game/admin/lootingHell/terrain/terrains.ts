@@ -20,6 +20,7 @@ export const SOILS: readonly Option[] = [
   { id: "ice", label: "Ice and snow" },
   { id: "flesh", label: "Flesh" },
   { id: "flagstone", label: "Dark flagstones" },
+  { id: "mire", label: "Blood-soaked mud" },
 ];
 
 /** Where a generator puts the props of a rule. */
@@ -28,6 +29,7 @@ export const PLACES: readonly Option[] = [
   { id: "edges", label: "Round the edges" },
   { id: "rows", label: "In rows" },
   { id: "clusters", label: "In small groups" },
+  { id: "across", label: "In a line across the middle, with ways through" },
 ];
 
 const MAX_BOARD_METRES = 200;

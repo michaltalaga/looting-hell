@@ -106,7 +106,7 @@ function slash(tile: PixelTile, x: number, y: number, length: number, colour: st
 }
 
 /** The kinds of ground a cell can be covered with, in the order they lie in the ground's sheet. */
-export const COVERS = ["grass", "earth", "rock", "cobble", "ash", "cinders", "crust", "lava_cracks", "ice", "snow", "flesh", "gristle", "flagstone"] as const;
+export const COVERS = ["grass", "earth", "rock", "cobble", "ash", "cinders", "crust", "lava_cracks", "ice", "snow", "flesh", "gristle", "flagstone", "mud", "gore"] as const;
 export type Cover = (typeof COVERS)[number];
 
 export const COVER_TILES: Readonly<Record<Cover, Painter>> = {
@@ -140,12 +140,18 @@ export const COVER_TILES: Readonly<Record<Cover, Painter>> = {
   },
   snow: () => new PixelTile("#b4c3cf", 239).speckle(["#a7b8c6", "#c1cfd8"], 220, 6).speckle(["#d9e3e8"], 24),
   flesh: () => {
-    const tile = new PixelTile("#96504c", 241).speckle(["#8b4846", "#a15a54"], 260, 5);
-    for (let index = 0; index < 10; index += 1) tile.rect(tile.upTo(TILE_SIZE), tile.upTo(TILE_SIZE), 5 + tile.upTo(8), 1, "#733538");
-    return tile.speckle(["#c48078"], 18);
+    const tile = new PixelTile("#6f3a3c", 241).speckle(["#653437", "#794345"], 260, 5);
+    for (let index = 0; index < 10; index += 1) tile.rect(tile.upTo(TILE_SIZE), tile.upTo(TILE_SIZE), 5 + tile.upTo(8), 1, "#52272c");
+    return tile.speckle(["#97605c"], 18);
   },
-  gristle: () => new PixelTile("#a87a68", 251).speckle(["#9d6f60", "#b48773"], 240, 6).speckle(["#7f4a46"], 40, 4),
+  gristle: () => new PixelTile("#825c52", 251).speckle(["#79534a", "#8c665b"], 240, 6).speckle(["#5f3536"], 40, 4),
   flagstone: () => blocks(["#5c5055", "#645760", "#554a50"], "#3a3136", "#716369", 32, 16, 257),
+  mud: () => {
+    const tile = new PixelTile("#55443a", 263).speckle(["#4c3d34", "#5e4c41"], 280, 5);
+    for (let index = 0; index < 9; index += 1) tile.rect(tile.upTo(TILE_SIZE), tile.upTo(TILE_SIZE), 3 + tile.upTo(5), 1, "#3d302a");
+    return tile.speckle(["#77655a"], 20);
+  },
+  gore: () => new PixelTile("#4e2c2b", 271).speckle(["#452525", "#593331"], 260, 6).speckle(["#7a1b22"], 46, 7).speckle(["#a8444a"], 8, 3),
 };
 
 /** The slab's sides under ground of each cover: layers of earth or rock. */
@@ -209,6 +215,7 @@ export const SURFACE_TILES: Readonly<Record<string, Painter>> = {
     return tile;
   },
   blood: () => new PixelTile("#7a1b22", 167).speckle(["#6c151d", "#8a2429"], 70, 9).speckle(["#c2474a"], 14, 5),
+  black_water: () => new PixelTile("#1b2a33", 173).speckle(["#16232b", "#22343f"], 60, 9).speckle(["#4f7f86"], 12, 6),
   flesh: () => new PixelTile("#a85a54", 173).speckle(["#9b4f4b", "#b56962"], 130, 6).speckle(["#7d3839"], 26, 7),
   pale_flesh: () => new PixelTile("#b98a72", 179).speckle(["#ad7f69", "#c4967c"], 90, 4),
   ice: () => {

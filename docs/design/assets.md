@@ -23,6 +23,7 @@ A fighter type's `look` (in its warband's file) names a body, a skin colour, its
 - `size` (`width`, `depth`, `height`) is what the rules use: the footprint fighters walk round, and the height that blocks sight.
 - The model's origin is the bottom centre of its footprint. Scale it uniformly so its height is `size.height`. Placeholder models are built at that size already.
 - `kind` lets a generator choose (houses in rows, trees scattered); `cover` and `blocksMovement` are for the rules; `glow` is a light's colour, or null.
+- `hasFront` marks what is made to be looked at from the front (a face, an oven's mouth, a gallows): placed freely, it faces the board's near side, where the player's camera starts, and is never spun.
 - `fires` are where flames burn on it, in the colour of its glow: red as fire, green as a soul's. A thing that glows without any only shines, as a pool of lava does.
 - The pixel battle paints a model by its materials' names, each a tile (`SURFACE_TILES`); some, such as lava and coals, shine by themselves. A model that brings a picture of its own keeps it.
 - Hell's props are meant for figures too (Michal, 22 December 2026: people may be cooked, caged and impaled there): the cage a fighter fits in, the cauldron, the stakes, the wheel and the rack are empty, and as large as a fighter needs.
@@ -33,7 +34,7 @@ A fighter type's `look` (in its warband's file) names a body, a skin colour, its
 
 - `layout` names the generator (`open`, `street`, `cave`); a new layout is a new generator in the game.
 - `size` is the board in metres, `soil` what the ground mostly is (pixel art draws it so), `ground` its colour in 3D, and `mood` the sky, the fog and how dark it is (0 to 100).
-- `props` are rules: a prop, how many (`count.min` to `count.max`), and where (`scatter`, `edges`, `rows` along the layout, or `clusters`). What each place means is the layout's to decide.
+- `props` are rules: a prop, how many (`count.min` to `count.max`), and where (`scatter`, `edges`, `rows` along the layout, `clusters`, or `across`: one joined line between the sides, such as a river of lava, with ways through it). What each place means is the layout's to decide.
 
 ## Where models come from
 

@@ -37,6 +37,8 @@ export interface PropDefinition {
   readonly glow: string | null;
   /** The fires that burn on it, in the colour of its glow. One that glows without any, such as a pool of lava, only shines. */
   readonly fires?: readonly PropFire[];
+  /** Whether it is made to be looked at from its front, like a face or an oven's mouth: placed freely, it faces the board's near side (-Z). */
+  readonly hasFront?: boolean;
   /** Which stand-in shape to draw until the prop has a model. */
   readonly shape: string;
 }
@@ -61,7 +63,7 @@ export interface PropRule {
 }
 
 /** What the ground of a battlefield mostly is. */
-export type Soil = "grass" | "earth" | "rock" | "ash" | "brimstone" | "ice" | "flesh" | "flagstone";
+export type Soil = "grass" | "earth" | "rock" | "ash" | "brimstone" | "ice" | "flesh" | "flagstone" | "mire";
 
 /** A kind of battlefield, such as a street with houses or a cave. */
 export interface TerrainType {

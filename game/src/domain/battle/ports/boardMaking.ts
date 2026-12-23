@@ -33,8 +33,8 @@ export interface PlacementSite {
   readonly random: RandomSource;
   /** The free metres every piece keeps round it: pieces set side by side must leave this between them. */
   readonly gap: number;
-  /** Puts a piece here if it fits: on the board, off clear ground and off other pieces. Says whether it did. */
-  put(at: Point, turn: QuarterTurns): boolean;
+  /** Puts a piece here if it fits: on the board, off clear ground and this far from other pieces (`gap` unless given; pieces that join up need none). Says whether it did. */
+  put(at: Point, turn: QuarterTurns, room?: number): boolean;
 }
 
 /** A way of placing pieces, such as scattered or in rows along the edges. Prop rules name one. */

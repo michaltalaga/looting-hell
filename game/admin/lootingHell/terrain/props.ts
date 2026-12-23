@@ -88,6 +88,7 @@ export const PROPS: Collection = {
       { kind: "choice", key: "cover", label: "Cover", options: COVER },
       { kind: "boolean", key: "blocksMovement", label: "Blocks movement" },
       { kind: "color", key: "glow", label: "Glow", optional: true },
+      { kind: "boolean", key: "hasFront", label: "Has a front (faces the player)", advanced: true },
       FIRES,
     ],
     blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, kind: "other", ...BLANK_SOURCE, size: { width: 1, depth: 1, height: 1 }, cover: "none", blocksMovement: true, glow: null }),

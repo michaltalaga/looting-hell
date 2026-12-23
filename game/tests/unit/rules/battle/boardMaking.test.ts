@@ -8,16 +8,18 @@ import { centreOf, contains } from "../../../../src/domain/battle/point";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { LayoutBoardGenerator } from "../../../../src/rules/battlefield/layoutBoardGenerator";
 import { CAVE_LAYOUT, OPEN_LAYOUT, STREET_LAYOUT } from "../../../../src/rules/battlefield/layouts";
-import { clusters, edges, rows, scatter } from "../../../../src/rules/battlefield/placements";
+import { across, clusters, edges, rows, scatter } from "../../../../src/rules/battlefield/placements";
 import { BATTLEFIELD } from "../../../../src/themes/lootingHell/battlefield";
 import { ScriptedRandom } from "../../support/fixtures";
 import { boardOf, propOf, terrainOf } from "../../support/battleFixtures";
 
 const LAYOUTS = { open: OPEN_LAYOUT, street: STREET_LAYOUT, cave: CAVE_LAYOUT };
-const PLACEMENTS: Record<string, Placement> = { scatter, rows, edges, clusters };
+const PLACEMENTS: Record<string, Placement> = { scatter, rows, edges, clusters, across };
 const generator = new LayoutBoardGenerator(LAYOUTS, PLACEMENTS);
 
-const overlaps = (a: Area, b: Area) => a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1;
+/** What rounding may take off where two pieces only touch, in metres. */
+const HAIR = 1e-6;
+const overlaps = (a: Area, b: Area) => a.x0 < b.x1 - HAIR && b.x0 < a.x1 - HAIR && a.z0 < b.z1 - HAIR && b.z0 < a.z1 - HAIR;
 const inside = (area: Area, board: Board) => area.x0 >= 0 && area.z0 >= 0 && area.x1 <= board.width && area.z1 <= board.depth;
 
 /** Every piece stays on the board, off the deployment and other clear ground, and clear of every other piece. */
@@ -169,6 +171,35 @@ describe("placements", () => {
     expect(board.pieces).toHaveLength(4);
     const xs = board.pieces.map((piece) => piece.at.x);
     expect(Math.max(...xs) - Math.min(...xs)).toBeLessThanOrEqual(0.6 * 2 * 2 * 2);
+  });
+
+  it("things with a front show it to the board's near side, anywhere and in groups, and others are turned any way", () => {
+    const turnsOf = (place: string, hasFront: boolean) => new Set([1, 2, 3].flatMap((seed) => generate(place, { ...propOf("oven", { width: 1, depth: 1 }), hasFront }, 6, "open", seed).pieces.map((piece) => piece.turn)));
+    for (const place of ["scatter", "clusters"]) {
+      expect(turnsOf(place, true)).toEqual(new Set([2]));
+      expect(turnsOf(place, false).size).toBeGreaterThan(2);
+    }
+  });
+
+  it("across joins pieces in one line between the sides, and always leaves a way through, however many are asked for", () => {
+    const river = propOf("river", { width: 4, depth: 2 });
+    for (const seed of [1, 2, 3, 4]) {
+      const board = generate("across", river, 3, "open", seed);
+      expect(board.pieces).toHaveLength(3);
+      expect(new Set(board.pieces.map((piece) => piece.at.z)).size).toBe(1);
+      expectTidy(board);
+      const xs = board.pieces.map((piece) => piece.at.x).toSorted((a, b) => a - b);
+      const steps = xs.slice(1).map((x, index) => x - xs[index]!);
+      expect(steps.some((step) => step === river.size.width)).toBe(true);
+      expect(generate("across", river, 50, "open", seed).pieces).toHaveLength(4);
+    }
+  });
+
+  it("across a street leaves the road open", () => {
+    const board = generate("across", propOf("barricade", { width: 2, depth: 1 }), 50, "street");
+    const [road] = STREET_LAYOUT.plan({ width: 20, depth: 20 }).clear;
+    expect(board.pieces.length).toBeGreaterThan(2);
+    expect(board.obstacles.some((obstacle) => overlaps(obstacle.area, road!))).toBe(false);
   });
 
   it("give up after enough tries on a board with no room", () => {

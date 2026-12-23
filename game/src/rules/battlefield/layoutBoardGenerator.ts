@@ -8,6 +8,8 @@ import { rollBetween } from "../../domain/ports/randomSource";
 
 /** Metres kept free round every piece, so pieces never touch and fighters can often pass between. */
 const PIECE_GAP = 0.3;
+/** How far pieces may overlap and still only touch: less than anyone sees, more than sums in floating point are off by. */
+const TOUCHING = 1e-6;
 
 /**
  * Makes a board from a terrain type: its layout plans the board's shape, then each prop rule's
@@ -36,10 +38,10 @@ export class LayoutBoardGenerator implements BoardGenerator {
       const place = this.placements[rule.place];
       if (!prop) throw new Error(`Terrain "${terrain.id}" names an unknown prop "${rule.prop}"`);
       if (!place) throw new Error(`Terrain "${terrain.id}" places "${rule.prop}" in an unknown way "${rule.place}"`);
-      const put = (at: Point, turn: QuarterTurns): boolean => {
+      const put = (at: Point, turn: QuarterTurns, room = PIECE_GAP): boolean => {
         const obstacle = obstacleOf(prop, at, turn);
         const { area } = obstacle;
-        if (!within(area, width, depth) || keepClear.some((clear) => overlaps(area, clear)) || obstacles.some((taken) => overlaps(grown(area, PIECE_GAP), taken.area))) return false;
+        if (!within(area, width, depth) || keepClear.some((clear) => overlaps(area, clear)) || obstacles.some((taken) => overlaps(grown(area, room - TOUCHING), taken.area))) return false;
         pieces.push({ propId: prop.id, at, turn });
         obstacles.push(obstacle);
         return true;
