@@ -6,3 +6,9 @@
   -webkit-text-fill-color: transparent;
   text-shadow: none;
 }
+
+/* When a game was last played is one line long on some days and two on others: kept to one, so a card is as tall every day. */
+.slot-text .small {
+  overflow: hidden;
+  white-space: nowrap;
+}
