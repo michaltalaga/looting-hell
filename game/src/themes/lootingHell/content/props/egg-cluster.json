@@ -1,0 +1,16 @@
+{
+  "id": "egg-cluster",
+  "name": "Clutch of eggs",
+  "kind": "other",
+  "source": "shape",
+  "shape": "egg_cluster",
+  "size": {
+    "width": 2.1,
+    "depth": 1.95,
+    "height": 1.65
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ffb24d",
+  "hasFront": true
+}

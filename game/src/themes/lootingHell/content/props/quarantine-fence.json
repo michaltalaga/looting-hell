@@ -1,0 +1,16 @@
+{
+  "id": "quarantine-fence",
+  "name": "Barricade",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "quarantine_fence",
+  "size": {
+    "width": 3.35,
+    "depth": 0.65,
+    "height": 1.7
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

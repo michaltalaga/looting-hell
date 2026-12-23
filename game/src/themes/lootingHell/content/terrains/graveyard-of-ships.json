@@ -1,0 +1,114 @@
+{
+  "id": "graveyard-of-ships",
+  "name": "Graveyard of ships",
+  "layout": "open",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "sand",
+  "ground": "#6b4a33",
+  "mood": {
+    "sky": "#08070c",
+    "fog": "#2a1a1c",
+    "darkness": 60
+  },
+  "props": [
+    {
+      "prop": "wreck-ribs",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "fallen-mast",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "great-anchor",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "siren-prow",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "dead-helm",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "last-rowboat",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "barnacled-rock",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "deck-gun",
+      "count": {
+        "min": 1,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "barrel",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "crate",
+      "count": {
+        "min": 1,
+        "max": 3
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "treasure",
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "whale-bones",
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "place": "scatter"
+    }
+  ]
+}

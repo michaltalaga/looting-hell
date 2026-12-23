@@ -1,0 +1,16 @@
+{
+  "id": "comb-wall",
+  "name": "Honeycomb wall",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "comb_wall",
+  "size": {
+    "width": 3.55,
+    "depth": 0.65,
+    "height": 2.2
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

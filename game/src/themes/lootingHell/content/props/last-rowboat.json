@@ -1,0 +1,16 @@
+{
+  "id": "last-rowboat",
+  "name": "Last rowing boat",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "last_rowboat",
+  "size": {
+    "width": 3.25,
+    "depth": 3.85,
+    "height": 1.65
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

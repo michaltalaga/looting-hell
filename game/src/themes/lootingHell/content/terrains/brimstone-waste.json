@@ -23,12 +23,28 @@
       "place": "across"
     },
     {
+      "prop": "giant-skull",
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
       "prop": "ribcage",
       "count": {
         "min": 0,
         "max": 1
       },
       "place": "scatter"
+    },
+    {
+      "prop": "hellmouth",
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "place": "edges"
     },
     {
       "prop": "lava-pool",

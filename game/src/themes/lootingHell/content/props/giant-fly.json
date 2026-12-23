@@ -1,0 +1,16 @@
+{
+  "id": "giant-fly",
+  "name": "Giant fly",
+  "kind": "other",
+  "source": "shape",
+  "shape": "giant_fly",
+  "size": {
+    "width": 2.9,
+    "depth": 2.5,
+    "height": 1.9
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

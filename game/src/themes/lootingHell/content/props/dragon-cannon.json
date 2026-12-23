@@ -1,0 +1,18 @@
+{
+  "id": "dragon-cannon",
+  "name": "Dragon bombard",
+  "kind": "furniture",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A short fat bronze cannon shaped like a dragon's head with open jaws as the muzzle, on a heavy dark wooden carriage with two thick wooden wheels, bronze barrel, dark brown wood, black iron bands",
+  "picture": "props/dragon-cannon/dragon-cannon.jpg",
+  "size": {
+    "width": 2.23,
+    "depth": 3.52,
+    "height": 1.8
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

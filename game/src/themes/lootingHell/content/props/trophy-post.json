@@ -1,0 +1,16 @@
+{
+  "id": "trophy-post",
+  "name": "Trophy post",
+  "kind": "other",
+  "source": "shape",
+  "shape": "trophy_post",
+  "size": {
+    "width": 2.2,
+    "depth": 1.05,
+    "height": 3.3
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

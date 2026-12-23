@@ -1,0 +1,16 @@
+{
+  "id": "fallen-mast",
+  "name": "Fallen mast",
+  "kind": "other",
+  "source": "shape",
+  "shape": "fallen_mast",
+  "size": {
+    "width": 4.75,
+    "depth": 2.7,
+    "height": 1.15
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

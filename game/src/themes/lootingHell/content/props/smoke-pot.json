@@ -1,0 +1,15 @@
+{
+  "id": "smoke-pot",
+  "name": "Pot of burning herbs",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "smoke_pot",
+  "size": {
+    "width": 2.35,
+    "depth": 1.35,
+    "height": 1.75
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": "#ff9a4a"
+}

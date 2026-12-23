@@ -1,0 +1,16 @@
+{
+  "id": "siren-prow",
+  "name": "Prow with a siren",
+  "kind": "building",
+  "source": "shape",
+  "shape": "siren_prow",
+  "size": {
+    "width": 2.95,
+    "depth": 2.65,
+    "height": 3.65
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

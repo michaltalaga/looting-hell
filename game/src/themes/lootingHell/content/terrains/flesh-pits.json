@@ -39,6 +39,14 @@
       "place": "scatter"
     },
     {
+      "prop": "eye-stalk",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
       "prop": "vein-mound",
       "count": {
         "min": 4,

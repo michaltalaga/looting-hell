@@ -1,0 +1,16 @@
+{
+  "id": "skull-abacus",
+  "name": "Scoreboard of skulls",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "skull_abacus",
+  "size": {
+    "width": 3.4,
+    "depth": 0.9,
+    "height": 3.2
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "dung-ball",
+  "name": "Dung ball",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "dung_ball",
+  "size": {
+    "width": 2.35,
+    "depth": 2.75,
+    "height": 2.2
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

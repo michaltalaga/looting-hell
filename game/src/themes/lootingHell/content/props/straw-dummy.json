@@ -1,0 +1,16 @@
+{
+  "id": "straw-dummy",
+  "name": "Straw man",
+  "kind": "other",
+  "source": "shape",
+  "shape": "straw_dummy",
+  "size": {
+    "width": 2.05,
+    "depth": 1.5,
+    "height": 2.8
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

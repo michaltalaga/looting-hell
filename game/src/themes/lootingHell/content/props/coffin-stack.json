@@ -1,0 +1,16 @@
+{
+  "id": "coffin-stack",
+  "name": "Stack of coffins",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "coffin_stack",
+  "size": {
+    "width": 2.5,
+    "depth": 2.25,
+    "height": 1.75
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

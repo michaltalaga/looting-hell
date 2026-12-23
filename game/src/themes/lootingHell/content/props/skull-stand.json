@@ -1,0 +1,16 @@
+{
+  "id": "skull-stand",
+  "name": "Grandstand of skulls",
+  "kind": "building",
+  "source": "shape",
+  "shape": "skull_stand",
+  "size": {
+    "width": 3.45,
+    "depth": 2.25,
+    "height": 3.3
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

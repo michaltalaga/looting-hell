@@ -1,0 +1,16 @@
+{
+  "id": "rat-heap",
+  "name": "Heap of rats",
+  "kind": "other",
+  "source": "shape",
+  "shape": "rat_heap",
+  "size": {
+    "width": 2.8,
+    "depth": 2.2,
+    "height": 1.05
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

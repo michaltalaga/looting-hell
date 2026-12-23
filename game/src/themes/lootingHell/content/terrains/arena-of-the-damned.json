@@ -1,0 +1,114 @@
+{
+  "id": "arena-of-the-damned",
+  "name": "Arena of the damned",
+  "layout": "open",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "sand",
+  "ground": "#7d5638",
+  "mood": {
+    "sky": "#120504",
+    "fog": "#3f1810",
+    "darkness": 50
+  },
+  "props": [
+    {
+      "prop": "skull-stand",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "arena-gate",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "lords-box",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "champion-statue",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "trophy-post",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "straw-dummy",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "death-gong",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "skull-abacus",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "stake-row",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "spear-rack",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "brazier",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "weapon-heap",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    }
+  ]
+}

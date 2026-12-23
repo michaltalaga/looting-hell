@@ -1,0 +1,90 @@
+{
+  "id": "hive-of-flies",
+  "name": "Hive of the Lord of the Flies",
+  "layout": "open",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "flesh",
+  "ground": "#4a2430",
+  "mood": {
+    "sky": "#0b0408",
+    "fog": "#2b1016",
+    "darkness": 72
+  },
+  "props": [
+    {
+      "prop": "comb-wall",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "across"
+    },
+    {
+      "prop": "hive-mound",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "giant-fly",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "larva",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "egg-cluster",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "web-frame",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "beetle-shell",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "dung-ball",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "polyps",
+      "count": {
+        "min": 1,
+        "max": 3
+      },
+      "place": "scatter"
+    }
+  ]
+}

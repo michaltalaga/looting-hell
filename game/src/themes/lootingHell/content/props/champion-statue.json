@@ -1,0 +1,16 @@
+{
+  "id": "champion-statue",
+  "name": "Champion's statue",
+  "kind": "other",
+  "source": "shape",
+  "shape": "champion_statue",
+  "size": {
+    "width": 2.05,
+    "depth": 1.55,
+    "height": 4.75
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "great-anchor",
+  "name": "Great anchor",
+  "kind": "other",
+  "source": "shape",
+  "shape": "great_anchor",
+  "size": {
+    "width": 3.3,
+    "depth": 1.8,
+    "height": 3.65
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

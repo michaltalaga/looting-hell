@@ -1,0 +1,106 @@
+{
+  "id": "plague-town",
+  "name": "Plague town",
+  "layout": "open",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "mire",
+  "ground": "#3a322c",
+  "mood": {
+    "sky": "#07060a",
+    "fog": "#1d1a1f",
+    "darkness": 58
+  },
+  "props": [
+    {
+      "prop": "quarantine-fence",
+      "count": {
+        "min": 3,
+        "max": 4
+      },
+      "place": "across"
+    },
+    {
+      "prop": "plague-house",
+      "count": {
+        "min": 3,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "lime-pit",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "coffin-stack",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "plague-flag",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "smoke-pot",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "beaked-doctor",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "rat-heap",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "cart",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "dead-tree",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "pyre",
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "place": "scatter"
+    }
+  ]
+}

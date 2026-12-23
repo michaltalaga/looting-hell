@@ -1,0 +1,16 @@
+{
+  "id": "beaked-doctor",
+  "name": "Statue of the beaked doctor",
+  "kind": "other",
+  "source": "shape",
+  "shape": "beaked_doctor",
+  "size": {
+    "width": 1.6,
+    "depth": 1.6,
+    "height": 3.1
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

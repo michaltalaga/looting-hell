@@ -1,0 +1,18 @@
+{
+  "id": "demon-statue",
+  "name": "Demon statue",
+  "kind": "other",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A stone statue of a crouching winged horned demon on a square block plinth, wings folded, the demon in flat mid grey stone, the plinth in dark brown brick, gold horns and gold eyes",
+  "picture": "props/demon-statue/demon-statue.jpg",
+  "size": {
+    "width": 2.26,
+    "depth": 2.08,
+    "height": 3.4
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

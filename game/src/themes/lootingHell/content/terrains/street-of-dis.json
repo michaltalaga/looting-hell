@@ -55,6 +55,14 @@
       "place": "rows"
     },
     {
+      "prop": "demon-statue",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
       "prop": "blood-fountain",
       "count": {
         "min": 0,

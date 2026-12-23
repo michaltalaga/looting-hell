@@ -1,0 +1,16 @@
+{
+  "id": "hive-mound",
+  "name": "Flies' mound",
+  "kind": "building",
+  "source": "shape",
+  "shape": "hive_mound",
+  "size": {
+    "width": 3.5,
+    "depth": 3.2,
+    "height": 4.9
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ffb24d",
+  "hasFront": true
+}

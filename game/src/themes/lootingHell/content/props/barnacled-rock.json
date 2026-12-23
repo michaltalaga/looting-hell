@@ -1,0 +1,16 @@
+{
+  "id": "barnacled-rock",
+  "name": "Barnacled rock",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "barnacled_rock",
+  "size": {
+    "width": 2.8,
+    "depth": 1.95,
+    "height": 2.85
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

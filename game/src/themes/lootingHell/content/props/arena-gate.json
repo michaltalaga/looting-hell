@@ -1,0 +1,16 @@
+{
+  "id": "arena-gate",
+  "name": "Arena gate",
+  "kind": "building",
+  "source": "shape",
+  "shape": "arena_gate",
+  "size": {
+    "width": 4.1,
+    "depth": 1.65,
+    "height": 3.85
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff8a3a",
+  "hasFront": true
+}

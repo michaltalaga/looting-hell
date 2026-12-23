@@ -1,0 +1,16 @@
+{
+  "id": "web-frame",
+  "name": "Web with a cocoon",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "web_frame",
+  "size": {
+    "width": 3.35,
+    "depth": 0.7,
+    "height": 3.2
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

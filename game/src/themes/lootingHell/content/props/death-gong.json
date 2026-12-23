@@ -1,0 +1,16 @@
+{
+  "id": "death-gong",
+  "name": "Gong",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "death_gong",
+  "size": {
+    "width": 3.4,
+    "depth": 1.1,
+    "height": 3.3
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

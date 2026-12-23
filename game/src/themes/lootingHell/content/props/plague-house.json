@@ -1,0 +1,16 @@
+{
+  "id": "plague-house",
+  "name": "Plague house",
+  "kind": "building",
+  "source": "shape",
+  "shape": "plague_house",
+  "size": {
+    "width": 3.6,
+    "depth": 3.25,
+    "height": 5.35
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

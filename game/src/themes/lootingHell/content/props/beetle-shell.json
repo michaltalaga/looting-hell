@@ -1,0 +1,16 @@
+{
+  "id": "beetle-shell",
+  "name": "Beetle's shell",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "beetle_shell",
+  "size": {
+    "width": 2.85,
+    "depth": 3.5,
+    "height": 1.65
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

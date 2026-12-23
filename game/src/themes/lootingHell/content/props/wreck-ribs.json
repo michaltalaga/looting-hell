@@ -1,0 +1,16 @@
+{
+  "id": "wreck-ribs",
+  "name": "Ribs of a ship",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "wreck_ribs",
+  "size": {
+    "width": 5.65,
+    "depth": 2.4,
+    "height": 2.1
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

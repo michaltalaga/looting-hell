@@ -1,0 +1,16 @@
+{
+  "id": "lords-box",
+  "name": "Lord's box",
+  "kind": "building",
+  "source": "shape",
+  "shape": "lords_box",
+  "size": {
+    "width": 2.7,
+    "depth": 2.3,
+    "height": 4.55
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

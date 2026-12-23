@@ -7,6 +7,14 @@
       "height": 1.15
     }
   },
+  "arena-gate": {
+    "shape": "arena_gate",
+    "size": {
+      "width": 4.1,
+      "depth": 1.65,
+      "height": 3.85
+    }
+  },
   "armour-stand": {
     "shape": "armour_stand",
     "size": {
@@ -21,6 +29,14 @@
       "width": 1.88,
       "depth": 1.67,
       "height": 2.4
+    }
+  },
+  "barnacled-rock": {
+    "shape": "barnacled_rock",
+    "size": {
+      "width": 2.8,
+      "depth": 1.95,
+      "height": 2.85
     }
   },
   "barrel": {
@@ -47,12 +63,28 @@
       "height": 2.65
     }
   },
+  "beaked-doctor": {
+    "shape": "beaked_doctor",
+    "size": {
+      "width": 1.6,
+      "depth": 1.6,
+      "height": 3.1
+    }
+  },
   "beast-wagon": {
     "shape": "beast_wagon",
     "size": {
       "width": 4.3,
       "depth": 2.75,
       "height": 3.2
+    }
+  },
+  "beetle-shell": {
+    "shape": "beetle_shell",
+    "size": {
+      "width": 2.85,
+      "depth": 3.5,
+      "height": 1.65
     }
   },
   "bell": {
@@ -367,6 +399,14 @@
       "height": 0.95
     }
   },
+  "champion-statue": {
+    "shape": "champion_statue",
+    "size": {
+      "width": 2.05,
+      "depth": 1.55,
+      "height": 4.75
+    }
+  },
   "chapel-window": {
     "shape": "chapel_window",
     "size": {
@@ -391,6 +431,14 @@
       "height": 0.6
     }
   },
+  "coffin-stack": {
+    "shape": "coffin_stack",
+    "size": {
+      "width": 2.5,
+      "depth": 2.25,
+      "height": 1.75
+    }
+  },
   "coin-heap": {
     "shape": "coin_heap",
     "size": {
@@ -405,6 +453,14 @@
       "width": 3.3,
       "depth": 2.65,
       "height": 2.75
+    }
+  },
+  "comb-wall": {
+    "shape": "comb_wall",
+    "size": {
+      "width": 3.55,
+      "depth": 0.65,
+      "height": 2.2
     }
   },
   "confessional": {
@@ -439,6 +495,14 @@
       "height": 3.0
     }
   },
+  "dead-helm": {
+    "shape": "dead_helm",
+    "size": {
+      "width": 2.15,
+      "depth": 1.8,
+      "height": 2.4
+    }
+  },
   "dead-reeds": {
     "shape": "dead_reeds",
     "size": {
@@ -455,12 +519,36 @@
       "height": 5
     }
   },
+  "death-gong": {
+    "shape": "death_gong",
+    "size": {
+      "width": 3.4,
+      "depth": 1.1,
+      "height": 3.3
+    }
+  },
+  "deck-gun": {
+    "shape": "deck_gun",
+    "size": {
+      "width": 2.2,
+      "depth": 2.45,
+      "height": 1.6
+    }
+  },
   "demon-oven": {
     "picture": "props/demon-oven/demon-oven.jpg",
     "size": {
       "width": 3.49,
       "depth": 3.49,
       "height": 3.0
+    }
+  },
+  "demon-statue": {
+    "picture": "props/demon-statue/demon-statue.jpg",
+    "size": {
+      "width": 2.26,
+      "depth": 2.08,
+      "height": 3.4
     }
   },
   "dis-gate": {
@@ -487,6 +575,14 @@
       "height": 6.9
     }
   },
+  "dragon-cannon": {
+    "picture": "props/dragon-cannon/dragon-cannon.jpg",
+    "size": {
+      "width": 2.23,
+      "depth": 3.52,
+      "height": 1.8
+    }
+  },
   "drowning-man": {
     "shape": "drowning_man",
     "size": {
@@ -501,6 +597,22 @@
       "width": 3.85,
       "depth": 2.0,
       "height": 1.05
+    }
+  },
+  "dung-ball": {
+    "shape": "dung_ball",
+    "size": {
+      "width": 2.35,
+      "depth": 2.75,
+      "height": 2.2
+    }
+  },
+  "egg-cluster": {
+    "shape": "egg_cluster",
+    "size": {
+      "width": 2.1,
+      "depth": 1.95,
+      "height": 1.65
     }
   },
   "egg-house": {
@@ -525,6 +637,14 @@
       "width": 1.93,
       "depth": 1.91,
       "height": 2.0
+    }
+  },
+  "fallen-mast": {
+    "shape": "fallen_mast",
+    "size": {
+      "width": 4.75,
+      "depth": 2.7,
+      "height": 1.15
     }
   },
   "feet-field": {
@@ -631,6 +751,14 @@
       "height": 2.95
     }
   },
+  "giant-fly": {
+    "shape": "giant_fly",
+    "size": {
+      "width": 2.9,
+      "depth": 2.5,
+      "height": 1.9
+    }
+  },
   "giant-inkwell": {
     "shape": "giant_inkwell",
     "size": {
@@ -661,6 +789,14 @@
       "width": 3.15,
       "depth": 2.4,
       "height": 1.65
+    }
+  },
+  "great-anchor": {
+    "shape": "great_anchor",
+    "size": {
+      "width": 3.3,
+      "depth": 1.8,
+      "height": 3.65
     }
   },
   "grindstone": {
@@ -717,6 +853,14 @@
       "width": 4.84,
       "depth": 4.51,
       "height": 4.6
+    }
+  },
+  "hive-mound": {
+    "shape": "hive_mound",
+    "size": {
+      "width": 3.5,
+      "depth": 3.2,
+      "height": 4.9
     }
   },
   "hook-rack": {
@@ -807,6 +951,22 @@
       "height": 3.2
     }
   },
+  "larva": {
+    "shape": "larva",
+    "size": {
+      "width": 2.45,
+      "depth": 1.85,
+      "height": 0.65
+    }
+  },
+  "last-rowboat": {
+    "shape": "last_rowboat",
+    "size": {
+      "width": 3.25,
+      "depth": 3.85,
+      "height": 1.65
+    }
+  },
   "laundry-line": {
     "shape": "laundry_line",
     "size": {
@@ -869,6 +1029,22 @@
       "width": 1.25,
       "depth": 1.35,
       "height": 1.75
+    }
+  },
+  "lime-pit": {
+    "shape": "lime_pit",
+    "size": {
+      "width": 3.65,
+      "depth": 2.85,
+      "height": 1.45
+    }
+  },
+  "lords-box": {
+    "shape": "lords_box",
+    "size": {
+      "width": 2.7,
+      "depth": 2.3,
+      "height": 4.55
     }
   },
   "lute": {
@@ -1055,6 +1231,22 @@
       "height": 2.6
     }
   },
+  "plague-flag": {
+    "shape": "plague_flag",
+    "size": {
+      "width": 1.8,
+      "depth": 0.8,
+      "height": 3.5
+    }
+  },
+  "plague-house": {
+    "shape": "plague_house",
+    "size": {
+      "width": 3.6,
+      "depth": 3.25,
+      "height": 5.35
+    }
+  },
   "polyps": {
     "shape": "polyps",
     "size": {
@@ -1095,6 +1287,14 @@
       "height": 2.5
     }
   },
+  "quarantine-fence": {
+    "shape": "quarantine_fence",
+    "size": {
+      "width": 3.35,
+      "depth": 0.65,
+      "height": 1.7
+    }
+  },
   "quench-trough": {
     "shape": "quench_trough",
     "size": {
@@ -1117,6 +1317,14 @@
       "width": 4.0,
       "depth": 1.5,
       "height": 0.25
+    }
+  },
+  "rat-heap": {
+    "shape": "rat_heap",
+    "size": {
+      "width": 2.8,
+      "depth": 2.2,
+      "height": 1.05
     }
   },
   "ribcage": {
@@ -1191,6 +1399,22 @@
       "height": 5.6
     }
   },
+  "siren-prow": {
+    "shape": "siren_prow",
+    "size": {
+      "width": 2.95,
+      "depth": 2.65,
+      "height": 3.65
+    }
+  },
+  "skull-abacus": {
+    "shape": "skull_abacus",
+    "size": {
+      "width": 3.4,
+      "depth": 0.9,
+      "height": 3.2
+    }
+  },
   "skull-heap": {
     "picture": "props/skull-heap/skull-heap.jpg",
     "size": {
@@ -1205,6 +1429,22 @@
       "width": 0.7,
       "depth": 0.6,
       "height": 2.9
+    }
+  },
+  "skull-stand": {
+    "shape": "skull_stand",
+    "size": {
+      "width": 3.45,
+      "depth": 2.25,
+      "height": 3.3
+    }
+  },
+  "smoke-pot": {
+    "shape": "smoke_pot",
+    "size": {
+      "width": 2.35,
+      "depth": 1.35,
+      "height": 1.75
     }
   },
   "smoke-stack": {
@@ -1325,6 +1565,14 @@
       "width": 2.55,
       "depth": 2.5,
       "height": 1.6
+    }
+  },
+  "straw-dummy": {
+    "shape": "straw_dummy",
+    "size": {
+      "width": 2.05,
+      "depth": 1.5,
+      "height": 2.8
     }
   },
   "strongbox": {
@@ -1455,6 +1703,14 @@
       "height": 2.25
     }
   },
+  "trophy-post": {
+    "shape": "trophy_post",
+    "size": {
+      "width": 2.2,
+      "depth": 1.05,
+      "height": 3.3
+    }
+  },
   "urn": {
     "shape": "urn",
     "size": {
@@ -1519,6 +1775,14 @@
       "height": 2.7
     }
   },
+  "web-frame": {
+    "shape": "web_frame",
+    "size": {
+      "width": 3.35,
+      "depth": 0.7,
+      "height": 3.2
+    }
+  },
   "well": {
     "shape": "well",
     "size": {
@@ -1549,6 +1813,14 @@
       "width": 2.5,
       "depth": 2.0,
       "height": 2.15
+    }
+  },
+  "wreck-ribs": {
+    "shape": "wreck_ribs",
+    "size": {
+      "width": 5.65,
+      "depth": 2.4,
+      "height": 2.1
     }
   }
 }

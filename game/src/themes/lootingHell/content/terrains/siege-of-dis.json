@@ -39,6 +39,14 @@
       "place": "scatter"
     },
     {
+      "prop": "dragon-cannon",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
       "prop": "war-tent",
       "count": {
         "min": 2,
