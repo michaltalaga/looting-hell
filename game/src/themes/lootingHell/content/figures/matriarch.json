@@ -1,0 +1,43 @@
+{
+  "id": "matriarch",
+  "name": "Matriarch",
+  "body": {
+    "build": "woman",
+    "skin": "#d2a98c",
+    "stoutness": 85
+  },
+  "head": {
+    "head": "head-old",
+    "furColour": "#6b5a4a",
+    "mark": "none",
+    "hair": "hair-matted",
+    "hairColour": "#8b8780",
+    "beard": "none",
+    "beardColour": "#4a3a2e",
+    "hat": "hat-kettle",
+    "hatColour": "#6e6558",
+    "mask": "none"
+  },
+  "clothes": {
+    "main": "dress",
+    "mainColour": "#6b2a22",
+    "legs": "trousers",
+    "legsColour": "#4a4038",
+    "over": "breastplate",
+    "apron": "apron",
+    "belt": "belt",
+    "neck": "none",
+    "neckColour": "#6b2a22",
+    "back": "none",
+    "backColour": "#3a3430",
+    "shoulder": "none",
+    "arms": "wraps-arms",
+    "armsColour": "#d8cbb0",
+    "feet": "boots",
+    "feetColour": "#b5a68c"
+  },
+  "hands": {
+    "right": "frying-pan",
+    "left": "cleaver"
+  }
+}

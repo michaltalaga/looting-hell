@@ -18,8 +18,9 @@ const triangle = (x: number, top: number, width = 0.2) => new Float32Array([x, 0
 /**
  * A skinned figure: meshes named as asked ("body" and "head"), bones "hips" and "socket_hand_r", animations
  * "idle" and "walk"; or, where it shares its clips, no animations and the clips' file named in its skeleton.
+ * Its meshes can take the shape named, if one is.
  */
-export function tinyFigure(meshNames: readonly string[] = ["body", "head"], sharedClips?: string): Uint8Array {
+export function tinyFigure(meshNames: readonly string[] = ["body", "head"], sharedClips?: string, shape?: string): Uint8Array {
   const chunks: Chunk[] = [
     { data: triangle(-0.2, 1.5), target: ARRAY_BUFFER },
     { data: triangle(0, 1.8), target: ARRAY_BUFFER },
@@ -42,7 +43,11 @@ export function tinyFigure(meshNames: readonly string[] = ["body", "head"], shar
     ],
     skins: [{ joints: [hips, hips + 1], inverseBindMatrices: 4, skeleton: hips }],
     // Every other mesh is the taller triangle.
-    meshes: meshNames.map((name, index) => ({ name, primitives: [{ attributes: { POSITION: index % 2, JOINTS_0: 2, WEIGHTS_0: 3 }, material: 0 }] })),
+    meshes: meshNames.map((name, index) => ({
+      name,
+      primitives: [{ attributes: { POSITION: index % 2, JOINTS_0: 2, WEIGHTS_0: 3 }, material: 0, ...(shape ? { targets: [{ POSITION: index % 2 }] } : {}) }],
+      ...(shape ? { extras: { targetNames: [shape] } } : {}),
+    })),
     materials: [{ name: "skin", pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1] } }],
     accessors: [
       vec3(0, 1.5),

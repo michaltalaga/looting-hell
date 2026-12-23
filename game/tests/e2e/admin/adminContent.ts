@@ -1,4 +1,4 @@
-import { cp, readFile, rm, stat } from "node:fs/promises";
+import { cp, readFile, rename, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,6 +20,8 @@ export const ADMIN_GRID_VERSIONS_ROOT = join(ADMIN_CONTENT_ROOT, "grid-versions"
 
 const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const PIPELINE_SOURCES = join(GAME, "..", "pipeline", "sources");
+/** The pieces of dressed figures, which the editor only reads, and from the game itself. */
+const WARDROBE = join(GAME, MODELS_FOLDER, "wardrobe");
 /** The source folders whose files the content's records name, such as each warband's concept art, so pages that show them find them. */
 const NAMED_SOURCES = ["warbands"];
 
@@ -36,10 +38,18 @@ export async function resetContent(): Promise<void> {
   for (const folder of [ADMIN_SOURCES_ROOT, ADMIN_DRAFTS_ROOT, ADMIN_GRID_STEPS_ROOT, ADMIN_GRID_VERSIONS_ROOT]) await rm(folder, { recursive: true, force: true });
   for (const folder of NAMED_SOURCES) await cp(join(PIPELINE_SOURCES, folder), join(ADMIN_SOURCES_ROOT, folder), { recursive: true });
   for (const folder of [CONTENT_FOLDER, MODELS_FOLDER, UI_KITS_FOLDER, CAMPS_FOLDER]) {
-    const copy = join(ADMIN_CONTENT_ROOT, folder);
-    await rm(copy, { recursive: true, force: true });
-    if (await exists(join(GAME, folder))) await cp(join(GAME, folder), copy, { recursive: true });
+    if (await exists(join(GAME, folder))) await putAfresh(join(GAME, folder), join(ADMIN_CONTENT_ROOT, folder));
   }
+}
+
+/** Puts a copy of a folder in the old one's place all at once: another file's tests read the content meanwhile. */
+async function putAfresh(from: string, to: string): Promise<void> {
+  const [fresh, old] = [`${to}.fresh`, `${to}.old`];
+  for (const left of [fresh, old]) await rm(left, { recursive: true, force: true });
+  await cp(from, fresh, { recursive: true, filter: (path) => path !== WARDROBE });
+  if (await exists(to)) await rename(to, old);
+  await rename(fresh, to);
+  await rm(old, { recursive: true, force: true });
 }
 
 async function exists(path: string): Promise<boolean> {

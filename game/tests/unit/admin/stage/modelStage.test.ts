@@ -1,4 +1,4 @@
-import { NullEngine, PBRMaterial } from "@babylonjs/core";
+import { Color3, NullEngine, PBRMaterial } from "@babylonjs/core";
 import type { TransformNode } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ModelLoader } from "../../../../admin/stage/figure.ts";
@@ -10,6 +10,7 @@ const HOUSE_WIDTH = 6;
 const FILES: Record<string, Uint8Array> = {
   "/figure.glb": tinyFigure(),
   "/part.glb": tinyPart(),
+  "/coat.glb": tinyFigure(["coat"], undefined, "stout"),
   "/house.glb": tinyPart(HOUSE_WIDTH),
   "/broken.glb": new Uint8Array([1, 2, 3]),
   "/band/mob/hag/fighter.glb": tinyFigure(undefined, "../../woman.clips.glb"),
@@ -63,6 +64,30 @@ describe("the model stage", () => {
     let parent = blade?.parent;
     while (parent && parent.name !== "socket_hand_r") parent = parent.parent;
     expect(parent?.name).toBe("socket_hand_r");
+  });
+
+  it("dresses a figure in models that move with its own bones, leaving out what they cover, all as stout as asked", async () => {
+    const dressed = { model: "/figure.glb", hide: ["head"], worn: [{ model: "/coat.glb", tints: { coat: "#804020" } }], shapes: { stout: 0.5 }, exactColours: true };
+    expect(await stage.show([dressed])).toEqual([]);
+    expect(enabledMeshes().sort()).toEqual(["body", "coat"]);
+    expect(stage.triangles()).toBe(2);
+    const [body, coat] = ["body", "coat"].map((name) => stage.scene.meshes.find((mesh) => mesh.name === name)!);
+    const hips = body!.skeleton!.bones.find((bone) => bone.name === "hips")!.getTransformNode();
+    expect(coat!.skeleton!.bones.find((bone) => bone.name === "hips")!.getTransformNode()).toBe(hips);
+    // The clip turns the figure's own hips, which the coat follows, not the coat's.
+    const turned = stage.scene.animationGroups.filter((group) => group.isPlaying).flatMap((group) => group.targetedAnimations.map(({ target }) => target as TransformNode));
+    expect(turned).toContain(hips);
+    expect(coat!.morphTargetManager!.getTarget(0).influence).toBeCloseTo(0.5);
+    expect((coat!.material as PBRMaterial).albedoColor.equalsWithEpsilon(Color3.FromHexString("#804020").toLinearSpace(), 1e-4)).toBe(true);
+  });
+
+  it("looks from where it was left while the same figure is dressed otherwise, and afresh at another", async () => {
+    await stage.show([{ model: "/figure.glb" }]);
+    stage.camera.radius = 0.5;
+    await stage.show([{ model: "/figure.glb", worn: [{ model: "/coat.glb" }] }]);
+    expect(stage.camera.radius).toBe(0.5);
+    await stage.show([{ model: "/part.glb" }]);
+    expect(stage.camera.radius).not.toBe(0.5);
   });
 
   it("gives a wide figure room, so the one beside it stands clear of it", async () => {

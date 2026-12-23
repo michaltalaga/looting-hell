@@ -12,6 +12,7 @@ import { PARTS } from "./looks/parts.ts";
 import { PROPS } from "./terrain/props.ts";
 import { TERRAINS, TERRAINS_CHECK } from "./terrain/terrains.ts";
 import { UI_COMPONENTS } from "./uiKit/uiComponents.ts";
+import { FIGURES, FIGURES_CHECK } from "./wardrobe/figures.ts";
 import { UI_KIT_GRID_OF } from "./uiKit/uiKitGrid.ts";
 import type { FighterDesign } from "./fighters/fighterDesign.ts";
 import type { FactoryGrid } from "../editor/grids.ts";
@@ -182,7 +183,7 @@ const LOOKS_CHECK: ContentCheck = {
 
 /**
  * What Looting Hell lets the editor change: its warbands, equipment and abilities, checked by the
- * game's own theme check; the bodies and parts its fighters look like; the props and terrain types
+ * game's own theme check; the figures dressed from its wardrobe; the bodies and parts its fighters look like; the props and terrain types
  * its battlefields are generated from; and the generic pieces of its interface, which each warband's
  * art draws in its own style. Its fighters are made the way the design given says, its camps as the camp grids
  * given say; the panels given draw them.
@@ -190,10 +191,10 @@ const LOOKS_CHECK: ContentCheck = {
 export function lootingHellContent(numbers: GameNumbers, themeCheck: ContentCheck, fighters: FighterDesign, camps: readonly FactoryGrid[], panels: readonly RecordPanel[] = []): EditorContent {
   return {
     title: "Looting Hell · content",
-    collections: [warbands(numbers, fighters), equipment(numbers), ABILITY_TEXTS, BODIES, ...(fighters.collections ?? []), GARMENTS, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
+    collections: [warbands(numbers, fighters), FIGURES, equipment(numbers), ABILITY_TEXTS, BODIES, ...(fighters.collections ?? []), GARMENTS, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
     comparisons: [fighterTypesSideBySide(numbers.stats)],
     grids: [fighterGrid(fighters), UI_KIT_GRID_OF, ...camps],
-    check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...TERRAINS_CHECK.problems(content)] },
+    check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...FIGURES_CHECK.problems(content), ...TERRAINS_CHECK.problems(content)] },
     panels,
   };
 }

@@ -30,7 +30,7 @@ describe("where a model comes from", () => {
   });
 
   it("shows only the fields its source needs", () => {
-    const shown = (record: JsonObject) => sourceFields([]).filter((field) => isShown(field, record)).map((field) => field.key);
+    const shown = (record: JsonObject) => sourceFields([]).filter((field, _index, fields) => isShown(field, record, fields)).map((field) => field.key);
     expect(shown({ source: "shape" })).toEqual(["source", "shape"]);
     expect(shown({ source: "import" })).toEqual(["source", "model", "licence", "author", "origin"]);
     expect(shown({ source: "ai" })).toEqual(["source", "prompt", "picture"]);

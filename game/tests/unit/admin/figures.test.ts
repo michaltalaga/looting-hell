@@ -1,0 +1,123 @@
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import type { JsonObject } from "../../../admin/editor/json.ts";
+import { isShown } from "../../../admin/editor/schema.ts";
+import type { GroupField } from "../../../admin/editor/schema.ts";
+import { SCULPTED_PARTS, dressedFigure, wardrobeModel } from "../../../admin/lootingHell/wardrobe/figure.ts";
+import { FIGURES, FIGURES_CHECK } from "../../../admin/lootingHell/wardrobe/figures.ts";
+import { BUILDS, CLOTHES_SLOTS, HAIR_MESHES, HEAD_SLOTS, SKIN_MESHES } from "../../../admin/lootingHell/wardrobe/slots.ts";
+import type { SlotChoice } from "../../../admin/lootingHell/wardrobe/slots.ts";
+
+const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const PUBLIC = resolve(GAME, "public");
+const FIGURE_FILES = resolve(GAME, "src/themes/lootingHell/content/figures");
+/** What Michal set for a whole figure (2026-12-23): 7,000 to 8,000 triangles, 10,000 where it needs them. */
+const MOST_TRIANGLES = 10_000;
+
+const PARTS: JsonObject[] = [
+  { id: "knife", name: "Knife", place: "hand" },
+  { id: "ladle", name: "Ladle", place: "hand" },
+  { id: "beret", name: "Beret", place: "hat" },
+];
+const partUrl = (_collection: string, id: string) => `/api/made/parts/${id}`;
+
+/** A new figure, changed as asked in each of its groups. */
+function figure(change: { readonly body?: JsonObject; readonly head?: JsonObject; readonly clothes?: JsonObject; readonly hands?: JsonObject } = {}): JsonObject {
+  const blank = FIGURES.schema.blank([], "Meg");
+  return { ...blank, ...Object.fromEntries(Object.entries(change).map(([key, values]) => [key, { ...(blank[key] as JsonObject), ...values }])) };
+}
+
+const shown = (record: JsonObject) => dressedFigure(record, partUrl, () => null);
+const pieces = (record: JsonObject) => (shown(record).worn ?? []).map((worn) => worn.model.split("/").at(-1));
+const group = (key: string) => FIGURES.schema.fields.find((field): field is GroupField => field.kind === "group" && field.key === key)!;
+const fieldsShown = (key: string, record: JsonObject) => group(key).fields.filter((field) => isShown(field, record[key] as JsonObject, group(key).fields)).map((field) => field.key);
+const problems = (record: JsonObject) => FIGURES_CHECK.problems(new Map([["figures", [record]], ["parts", PARTS]]));
+
+/** A model's meshes with their triangles, read from its file. */
+function meshesIn(url: string): Map<string, number> {
+  const file = readFileSync(resolve(PUBLIC, url.slice(1)));
+  const json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString("utf8")) as { meshes?: { name: string; primitives: { indices: number }[] }[]; accessors: { count: number }[] };
+  return new Map((json.meshes ?? []).map((mesh) => [mesh.name, mesh.primitives.reduce((sum, primitive) => sum + json.accessors[primitive.indices]!.count / 3, 0)]));
+}
+
+describe("a figure dressed from the wardrobe", () => {
+  it("wears one piece from each slot that has one, on its own build's body", () => {
+    const man = figure({ body: { build: "man" }, head: { head: "head-old", hair: "hair-braids" }, clothes: { main: "tunic", legs: "skirt", apron: "apron" } });
+    expect(shown(man).model).toBe(wardrobeModel("man", "body"));
+    expect(shown(man).worn?.every((worn) => worn.model.startsWith("/models/wardrobe/man/"))).toBe(true);
+    expect(new Set(pieces(man))).toEqual(new Set(["apron.glb", "hair-braids.glb", "head-old.glb", "skirt.glb", "tunic.glb"]));
+  });
+
+  it("leaves out the skin and the hair that what it wears covers", () => {
+    const hidden = (change: Parameters<typeof figure>[0]) => shown(figure(change)).hide ?? [];
+    expect(hidden({ clothes: { feet: "none" } })).not.toContain("skin-feet");
+    expect(hidden({ clothes: { feet: "boots" } })).toContain("skin-feet");
+    expect(hidden({ head: { hair: "hair-matted", hat: "hat-kettle" } })).toEqual(expect.arrayContaining(["dyed-crown"]));
+    expect(hidden({ head: { hair: "hair-matted", hat: "hat-kettle" } })).not.toContain("dyed-lengths");
+    expect(hidden({ head: { hair: "hair-matted", hat: "hat-hood" } })).toEqual(expect.arrayContaining(["dyed-crown", "dyed-lengths"]));
+  });
+
+  it("drops what a head can't wear, and keeps it for when a human head is back", () => {
+    const goat = figure({ head: { head: "head-goat", hair: "hair-matted", mark: "both" } });
+    expect(pieces(goat)).toEqual(["head-goat.glb", "dress.glb"]);
+    expect(fieldsShown("head", goat)).toEqual(["head", "furColour"]);
+    expect((goat["head"] as JsonObject)["hair"]).toBe("hair-matted");
+  });
+
+  it("offers something for the legs only with a tunic, and a colour only for what can be dyed", () => {
+    expect(fieldsShown("clothes", figure())).not.toEqual(expect.arrayContaining(["legs"]));
+    expect(fieldsShown("clothes", figure())).not.toEqual(expect.arrayContaining(["legsColour"]));
+    expect(fieldsShown("clothes", figure({ clothes: { main: "tunic", feet: "boots" } }))).toEqual(expect.arrayContaining(["legs", "legsColour"]));
+    expect(fieldsShown("clothes", figure({ clothes: { feet: "boots" } }))).not.toContain("feetColour");
+    expect(fieldsShown("clothes", figure({ clothes: { feet: "wraps-feet" } }))).toContain("feetColour");
+  });
+
+  it("is coloured by slot, its skin the same on its head as on its body, and as stout as it is set", () => {
+    const red = shown(figure({ body: { skin: "#aa8866", stoutness: 50 }, clothes: { mainColour: "#ff0000", feet: "boots" } }));
+    const worn = (piece: string) => red.worn?.find((candidate) => candidate.model.endsWith(`/${piece}.glb`))?.tints ?? {};
+    expect(red.tints?.["skin-hands"]).toBe("#aa8866");
+    expect(worn("head-young")["skin"]).toBe("#aa8866");
+    expect(worn("dress")["dyed"]).toBe("#ff0000");
+    expect(worn("boots")["dyed"]).toBeUndefined();
+    expect(red.shapes?.["stout"]).toBeCloseTo(0.5);
+  });
+
+  it("holds the game's own parts in either hand, but the wardrobe's kitchen things where it has them", () => {
+    const held = shown(figure({ hands: { right: "ladle", left: "knife" } })).attached;
+    expect(held?.map(({ model, bone }) => [model, bone])).toEqual([[wardrobeModel("held", "ladle"), "socket_hand_r"], ["/api/made/parts/knife", "socket_hand_l"]]);
+  });
+
+  it("isn't saved with a piece the wardrobe hasn't got, or something in a hand that isn't held", () => {
+    expect(problems(figure({ hands: { right: "knife" } }))).toEqual([]);
+    expect(problems(figure({ clothes: { over: "ballgown" } }))).toHaveLength(1);
+    expect(problems(figure({ hands: { right: "beret", left: "ghost" } }))).toHaveLength(2);
+  });
+});
+
+describe("the wardrobe's models", () => {
+  const choices: readonly SlotChoice[] = [...HEAD_SLOTS, ...CLOTHES_SLOTS].flatMap((slot) => slot.choices);
+  const pieceNames = [...new Set(choices.flatMap((choice) => choice.pieces))];
+
+  it.each(BUILDS.map((build) => build.id))("has every piece for the %s, with something to dye in each that is dyed", (build) => {
+    expect(existsSync(resolve(PUBLIC, wardrobeModel(build, "clips").slice(1)))).toBe(true);
+    expect(new Set(meshesIn(wardrobeModel(build, "body")).keys())).toEqual(new Set(SKIN_MESHES));
+    for (const piece of pieceNames) expect(meshesIn(wardrobeModel(build, piece)).size, piece).toBeGreaterThan(0);
+    for (const choice of choices.filter((candidate) => candidate.dyed)) {
+      const dyed = choice.pieces.flatMap((piece) => [...meshesIn(wardrobeModel(build, piece)).keys()]).filter((mesh) => ["dyed", ...HAIR_MESHES].includes(mesh));
+      expect(dyed.length, choice.id).toBeGreaterThan(0);
+    }
+  });
+
+  it("has the kitchen things to hold", () => {
+    for (const part of SCULPTED_PARTS) expect(meshesIn(wardrobeModel("held", part)).size, part).toBeGreaterThan(0);
+  });
+
+  it.each(readdirSync(FIGURE_FILES))("dresses %s in no more triangles than a figure may have", (file) => {
+    const dressed = shown(JSON.parse(readFileSync(resolve(FIGURE_FILES, file), "utf8")) as JsonObject);
+    const models = [dressed.model, ...(dressed.worn ?? []).map((worn) => worn.model)];
+    const triangles = models.flatMap((model) => [...meshesIn(model)]).filter(([mesh]) => !dressed.hide?.includes(mesh)).reduce((sum, [, count]) => sum + count, 0);
+    expect(triangles).toBeLessThanOrEqual(MOST_TRIANGLES);
+  });
+});

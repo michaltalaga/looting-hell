@@ -5,9 +5,11 @@ from forms import Clay
 from many import shared_out
 from paint import Paint, painted, shade
 
-BATCH = 6000
+BATCH = 3000
 """Points painted at a time: near one another, so few forms matter to them."""
-MARGIN = 4
+CUBE = 0.06
+"""The size of the cubes that space is divided into to paint neighbours together, in metres."""
+MARGIN = 8
 """How far past its edge each patch is spread, in points, so that no gap shows where a picture is drawn small."""
 SHADE_TINT = np.array([0.42, 0.33, 0.34], np.float32)
 """What a colour is multiplied by where it is shut in."""
@@ -25,6 +27,8 @@ class Atlas:
     def bake(self, clay: Clay, around: list[Clay], corners: "Corners", paints: dict[str, Paint], size: float, plain: bool) -> None:
         """Paints a piece's triangles, whose corners these are. `around` is all the clay that shades it; a `plain` piece takes no shade and no relief."""
         rows, columns, triangle, shares = covered(corners.uv, self.side)
+        order = side_by_side((corners.at[triangle] * shares[:, :, None]).sum(1))
+        rows, columns, triangle, shares = rows[order], columns[order], triangle[order], shares[order]
 
         def paint_part(part: slice) -> tuple[np.ndarray, ...]:
             which, share = triangle[part], shares[part][:, :, None]
@@ -84,6 +88,12 @@ def covered(uv: np.ndarray, side: int) -> tuple[np.ndarray, np.ndarray, np.ndarr
         shares = np.stack([1 - second - third, second, third], -1)[held].astype(np.float32)
         found.append((rows[held], columns[held], np.full(held.sum(), index), shares))
     return tuple(np.concatenate(values) for values in zip(*found))
+
+
+def side_by_side(points: np.ndarray) -> np.ndarray:
+    """The points' order in which neighbours follow each other, going through space cube by cube: few forms matter to points that lie together."""
+    cube = np.floor(points / CUBE).astype(int)
+    return np.lexsort((cube[:, 0], cube[:, 1], cube[:, 2]))
 
 
 def spread(picture: np.ndarray, filled: np.ndarray) -> np.ndarray:

@@ -8,6 +8,7 @@ export function lootingHellFiles(gameFolder: string): readonly CollectionFiles[]
   const content = join(gameFolder, CONTENT_FOLDER);
   return [
     { id: "warbands", layout: "folder", path: join(content, "warbands") },
+    { id: "figures", layout: "folder", path: join(content, "figures") },
     { id: "equipment", layout: "file", path: join(content, "equipment.json") },
     { id: "abilities", layout: "file", path: join(content, "abilities.json") },
     { id: "bodies", layout: "folder", path: join(content, "bodies") },

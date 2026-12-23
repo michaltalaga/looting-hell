@@ -1,0 +1,43 @@
+{
+  "id": "ringer",
+  "name": "Ringer",
+  "body": {
+    "build": "woman",
+    "skin": "#d9b9a0",
+    "stoutness": 45
+  },
+  "head": {
+    "head": "head-young",
+    "furColour": "#6b5a4a",
+    "mark": "none",
+    "hair": "hair-braids",
+    "hairColour": "#7c3a1e",
+    "beard": "none",
+    "beardColour": "#4a3a2e",
+    "hat": "none",
+    "hatColour": "#6e6558",
+    "mask": "mask-iron"
+  },
+  "clothes": {
+    "main": "dress",
+    "mainColour": "#3c4a45",
+    "legs": "trousers",
+    "legsColour": "#4a4038",
+    "over": "jerkin",
+    "apron": "none",
+    "belt": "none",
+    "neck": "none",
+    "neckColour": "#6b2a22",
+    "back": "none",
+    "backColour": "#3a3430",
+    "shoulder": "shoulder-plate",
+    "arms": "wraps-arms",
+    "armsColour": "#d8cbb0",
+    "feet": "wraps-feet",
+    "feetColour": "#b5a68c"
+  },
+  "hands": {
+    "right": "handbell",
+    "left": null
+  }
+}

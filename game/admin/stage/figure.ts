@@ -8,11 +8,26 @@ export interface Figure {
   readonly model: string;
   /** The names of the meshes shown; all of them when not given. */
   readonly show?: readonly string[];
+  /** The names of meshes left out, of the figure's own model and of those it wears: the skin under a sleeve, the hair under a hat. */
+  readonly hide?: readonly string[];
   /** Colours by mesh name, as `#rrggbb`, laid over the meshes' own. */
   readonly tints?: Readonly<Record<string, string>>;
+  /** Whether colours come out as a colour picker shows them. Otherwise they come out lighter, as the game's skirmish draws its fighters' looks. */
+  readonly exactColours?: boolean;
+  /** Models made on the same skeleton that move with the figure, such as its head, its hair and each of its clothes. */
+  readonly worn?: readonly Worn[];
+  /** How far each shape its models can take is taken, from 0 to 1, by the shape's name, such as how stout it is. */
+  readonly shapes?: Readonly<Record<string, number>>;
   readonly attached?: readonly Attachment[];
   /** Words shown over the figure, such as its name. */
   readonly label?: string;
+}
+
+/** A model skinned to a figure's skeleton: its bones follow the figure's of the same names. */
+export interface Worn {
+  readonly model: string;
+  /** Colours by mesh name, as the figure's own. */
+  readonly tints?: Readonly<Record<string, string>>;
 }
 
 /** A model held at a bone of a figure's skeleton, such as a sword at the right hand. */

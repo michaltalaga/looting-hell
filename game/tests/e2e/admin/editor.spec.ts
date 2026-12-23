@@ -335,6 +335,73 @@ test("a new body is added, its model generated, and it is saved", async ({ page 
   expect((await madeFrom("bodies"))["giant"]).toMatchObject({ name: "giant", macros: { height: 0.9 } });
 });
 
+/** A row of choices shown as buttons, such as a figure's hats. */
+const choices = (page: Page, row: string) => page.getByRole("group", { name: row, exact: true });
+const choose = (page: Page, row: string, choice: string) => choices(page, row).getByRole("button", { name: choice, exact: true }).click();
+/** How many triangles the 3D view says it draws, once it has drawn the last change. */
+const triangles = async (page: Page) => Number(((await page.getByTestId("stage-status").textContent()) ?? "").replace(/\D/g, ""));
+
+test.describe("dressed figures", () => {
+  // Every click dresses the figure again: drawn flat out on the CPU, its view would leave the clicks waiting.
+  test.use({ framesPerSecond: 4 });
+
+  test("a figure is dressed by clicks, seen in 3D at once, and saved", async ({ page }) => {
+    await page.goto("/#record/figures/matriarch");
+    await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+    await expect(choices(page, "Head").getByRole("button", { name: "Old", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await page.mouse.move(0, 0);
+    await expect(page).toHaveScreenshot("figure-page.png", withoutStage(page));
+
+    const dressed = await triangles(page);
+    await choose(page, "Hat", "None");
+    await choose(page, "Apron", "None");
+    await expect.poll(() => triangles(page), DRAWN).toBeLessThan(dressed);
+    await choose(page, "Hat", "Hood");
+    await page.getByLabel("Hat colour", { exact: true }).fill("#202428");
+    await choose(page, "Left hand", "Knife");
+    // A goat wears no hat: the row goes, and what it held stays for when a human head is back.
+    await choose(page, "Head", "Goat");
+    await expect(choices(page, "Hat")).toHaveCount(0);
+    await expect(page.getByLabel("Hat colour", { exact: true })).toHaveCount(0);
+    await choose(page, "Head", "Skull");
+    await expect(choices(page, "Hat").getByRole("button", { name: "Hood", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(choices(page, "Legs")).toHaveCount(0);
+    await choose(page, "Clothes", "Tunic");
+    await choose(page, "Legs", "Skirt");
+    await choose(page, "Build", "Man");
+    await page.getByLabel("Weight", { exact: true }).fill("30");
+    await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(unsaved(page)).toHaveText("All saved");
+    expect(await savedContent("figures/matriarch.json")).toMatchObject({
+      body: { build: "man", stoutness: 30 },
+      head: { head: "head-skull", hat: "hat-hood", hatColour: "#202428" },
+      clothes: { main: "tunic", legs: "skirt", apron: "none" },
+      hands: { right: "frying-pan", left: "knife" },
+    });
+  });
+
+  for (const build of ["Woman", "Man"]) {
+    test(`every piece of the wardrobe goes on a new figure at a click: ${build}`, async ({ page }) => {
+      await page.goto("/");
+      await page.getByLabel("Name of the new figure").fill("Butcher");
+      await page.getByRole("button", { name: "Add the new figure" }).click();
+      await expect(page.getByRole("heading", { name: "Butcher", level: 2 })).toBeVisible();
+      await choose(page, "Clothes", "Tunic");
+      await choose(page, "Build", build);
+      const rows = await page.locator(".choices").evaluateAll((all) => all.map((row) => ({ name: row.getAttribute("aria-label") ?? "", choices: [...row.querySelectorAll("button")].map((button) => button.textContent ?? "") })));
+      for (const row of rows.filter(({ name }) => !["Build", "Clothes"].includes(name))) {
+        // Backwards, so each row ends at its first choice, which takes nothing away from the rows after it.
+        for (const choice of row.choices.toReversed()) {
+          await choose(page, row.name, choice);
+          await expect(choices(page, row.name).getByRole("button", { name: choice, exact: true })).toHaveAttribute("aria-pressed", "true");
+        }
+      }
+      await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+    });
+  }
+});
+
 test("a new prop is given its shape and size, its model generated and shown beside a man, and saved", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Name of the new prop").fill("Signpost");

@@ -65,6 +65,8 @@ const SOURCE_FILES = [...MODEL_FILES, ...PICTURE_FILES];
 
 export default defineConfig({
   root: ADMIN_FOLDER,
+  // The game's own files, such as the wardrobe's models, read from where the game reads them.
+  publicDir: join(GAME_FOLDER, "public"),
   server: {
     port: 5175,
     strictPort: true,

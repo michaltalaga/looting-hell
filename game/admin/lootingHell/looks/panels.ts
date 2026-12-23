@@ -9,6 +9,7 @@ import { BLANK_LOOK, lookFigure, madeFigure, partFits } from "./look.ts";
 import type { ModelUrl } from "./look.ts";
 import type { ContentSnapshot } from "../../editor/schema.ts";
 import { FIGHTER_GRID } from "../fighters/fighterGrid.ts";
+import { dressedFigure } from "../wardrobe/figure.ts";
 
 /** How long the panel waits after an edit before it shows the change, so typing doesn't reload models at every key. */
 const SETTLE_MS = 150;
@@ -75,14 +76,17 @@ const prop: Describe = (record, modelUrl) => {
   return { figures: "missing" in man ? [{ model }] : [{ model }, { ...man, label: undefined }], notes: [] };
 };
 
+/** A figure dressed from the wardrobe, as its choices stand now. */
+const dressed: Describe = (record, modelUrl, content) => ({ figures: [dressedFigure(record, modelUrl, partFits(content))], notes: [] });
+
 /**
- * Looting Hell's 3D panels: a warband's fighter types side by side (in a section of its own, since its
+ * Looting Hell's 3D panels: a figure dressed from the wardrobe, big, since it is what its page is for; a warband's fighter types side by side (in a section of its own, since its
  * page shows each fighter big), a body, a part, a prop. Each draws
  * its record as it is being edited, with the models made so far.
  */
 export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader): readonly RecordPanel[] {
-  const panel = (collection: string, describe: Describe, section?: string): RecordPanel => ({ collection, section, mount: (host, view) => mountStage(host, view, describe, makeEngine, load) });
-  return [panel("warbands", lineup, LINEUP_SECTION), panel("bodies", body), panel("parts", part), panel("props", prop)];
+  const panel = (collection: string, describe: Describe, shown: Pick<RecordPanel, "section" | "large"> = {}): RecordPanel => ({ collection, ...shown, mount: (host, view) => mountStage(host, view, describe, makeEngine, load) });
+  return [panel("figures", dressed, { large: true }), panel("warbands", lineup, { section: LINEUP_SECTION }), panel("bodies", body), panel("parts", part), panel("props", prop)];
 }
 
 /** The editor's big 3D view of one made model, such as a fighter (holding its look's parts), on the game's stage: a figure shown again isn't read again. */

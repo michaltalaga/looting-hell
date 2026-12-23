@@ -58,9 +58,12 @@ let reads: string[] = [];
 let host: HTMLElement;
 let stop: (() => void) | null = null;
 
+/** Models with a skeleton: bodies, and the wardrobe's pieces made for a build. */
+const RIGGED = /^\/bodies\/|\/wardrobe\/(woman|man)\//;
+
 const load = (url: string) => {
   reads.push(url);
-  return Promise.resolve(url.startsWith("/bodies/") ? tinyFigure() : tinyPart());
+  return Promise.resolve(RIGGED.test(url) ? tinyFigure() : tinyPart());
 };
 
 function mounted(view: FakeView): void {
@@ -180,6 +183,22 @@ describe("the big 3D view of a made model", () => {
     await shown();
     expect(reads).toEqual(["/bodies/fighters/mob/brute.glb", "/parts/ladle.glb"]);
     view.dispose();
+  });
+});
+
+describe("a figure dressed from the wardrobe", () => {
+  it("stands large beside its choices, in what it wears, and changes as they do", async () => {
+    const view = new FakeView("figures", "meg");
+    const meg = (clothes: JsonObject) => view.records.set("figures", [{ id: "meg", name: "Meg", body: { build: "woman" }, head: { head: "head-young", hair: "none" }, clothes, hands: { right: "ladle" } }]);
+    meg({ main: "dress", feet: "none" });
+    mounted(view);
+    await shown();
+    expect(lootingHellPanels(() => new NullEngine(), load).find((panel) => panel.collection === "figures")).toMatchObject({ large: true });
+    expect(reads.map((url) => url.split("/").at(-1))).toEqual(["body.glb", "head-young.glb", "dress.glb", "ladle.glb"]);
+    reads = [];
+    meg({ main: "dress", feet: "boots" });
+    view.changed();
+    await vi.waitFor(() => expect(reads.map((url) => url.split("/").at(-1))).toEqual(["boots.glb"]));
   });
 });
 

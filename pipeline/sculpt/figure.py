@@ -4,7 +4,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-import bpy
+import bpy  # Before bmesh, which only it brings.
+import bmesh
 import numpy as np
 from bpy_extras.mesh_utils import mesh_linked_uv_islands
 
@@ -15,8 +16,14 @@ from ready import Ready
 from skin import skin
 from weights import Bones, bone_shares, owned_shares
 
-GAP = 3
+GAP = 6
 """Between patches of the pictures, in points."""
+CLEARANCE = 0.0045
+"""How far flat faces stay off what a piece lies over, in metres."""
+LIFTS = 12
+"""How many times faces that dip under it are lifted."""
+SAMPLED = np.array([(a, b, 4 - a - b) for a in range(5) for b in range(5 - a)], np.float32) / 4
+"""The places of a face that are looked at, as shares of its corners."""
 Attention = Callable[[np.ndarray], np.ndarray]
 
 
@@ -36,6 +43,18 @@ class Piece:
     """Each of its forms moves with its own bones alone, without bending into the next."""
     ready: Ready | None = None
     """A mesh of its own, rather than one drawn from the clay."""
+    unseen: Callable[[np.ndarray], np.ndarray] | None = None
+    """Which places of its surface nobody can ever see, such as the inside of a sleeve against the arm: they get no triangles."""
+    end: tuple[np.ndarray, np.ndarray] | None = None
+    """Where its mesh is cut off flat, open, and the way past which nothing is kept."""
+    over: Callable[[np.ndarray], np.ndarray] | None = None
+    """How far off places are from what it lies over, such as cloth over skin: its flat faces are lifted where they would let that through."""
+    whole: Clay | None = None
+    """What it is cut from, where its cut edge meets another model's: it is lit, painted and bent as a part of that, so that no edge shows there."""
+
+    @property
+    def uncut(self) -> Clay:
+        return self.whole or self.clay
 
 
 @dataclass
@@ -57,9 +76,9 @@ def make(figure: Figure, rig: Path, out: Path) -> None:
     objects = [mesh_of(piece, f"piece {index}", figure.attention) for index, piece in enumerate(figure.pieces)]
     lay_out(objects, figure)
     atlas = Atlas(figure.side)
-    around = [piece.clay for piece in figure.pieces]
+    around = [piece.uncut for piece in figure.pieces]
     for made, piece in zip(objects, figure.pieces):
-        atlas.bake(piece.clay, around, corners_of(made.data), figure.paints, figure.size, piece.ready is not None)
+        atlas.bake(piece.uncut, around, corners_of(made.data), figure.paints, figure.size, piece.ready is not None)
     material = material_with(atlas.pictures(), out.stem)
     for made, piece in zip(objects, figure.pieces):
         made.data.materials.append(material)
@@ -86,24 +105,93 @@ def load_rig(path: Path) -> bpy.types.Object:
 
 
 def mesh_of(piece: Piece, name: str, attention: Attention) -> bpy.types.Object:
-    points, faces = (piece.ready.points, piece.ready.faces) if piece.ready else skin(piece.clay, piece.step)
+    points, faces = (piece.ready.points, piece.ready.faces) if piece.ready else seen(piece, *skin(piece.clay, piece.step))
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata([tuple(map(float, point)) for point in points], [], [tuple(map(int, face)) for face in faces])
+    if piece.unseen:
+        part_corners(mesh)
     made = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(made)
     select([made])
     # Before it is cut, not after: a square whose corners another triangle shares would leave a hole.
     modifier = made.modifiers.new("triangles", "TRIANGULATE")
     bpy.ops.object.modifier_apply(modifier=modifier.name)
+    if piece.end:
+        end(mesh, *piece.end)
     if not piece.ready:
         lighten(made, piece.triangles, attention)
-        settled = piece.clay.onto(points_of(made.data), most=piece.step / 2)
-        made.data.vertices.foreach_set("co", settled.ravel())
-    made.data.validate()
-    made.data.shade_smooth()
-    if not piece.ready:
-        made.data.normals_split_custom_set_from_vertices([tuple(way) for way in piece.clay.outward(points_of(made.data), 0.003).astype(float)])
+    settle(made.data, piece)
     return made
+
+
+def seen(piece: Piece, points: np.ndarray, faces: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """The piece's mesh without the faces that can't be seen, and without the points only those have."""
+    if not piece.unseen:
+        return points, faces
+    kept = faces[~piece.unseen(points[faces].mean(1))]
+    used = np.unique(kept)
+    number = np.zeros(len(points), np.int64)
+    number[used] = np.arange(len(used))
+    return points[used], number[kept]
+
+
+def part_corners(mesh: bpy.types.Mesh) -> None:
+    """Gives faces that touch at a corner alone a corner each: Blender can't cut a mesh lighter there."""
+    held = bmesh.new()
+    held.from_mesh(mesh)
+    for point in [point for point in held.verts if not point.is_manifold]:
+        bmesh.utils.vert_separate(point, list(point.link_edges))
+    held.to_mesh(mesh)
+    held.free()
+
+
+def end(mesh: bpy.types.Mesh, at: np.ndarray, way: np.ndarray) -> None:
+    """Cuts a mesh off flat at a place, leaving nothing past it."""
+    held = bmesh.new()
+    held.from_mesh(mesh)
+    bmesh.ops.bisect_plane(held, geom=[*held.verts, *held.edges, *held.faces], dist=0, plane_co=at, plane_no=way, clear_outer=True)
+    bmesh.ops.triangulate(held, faces=held.faces)
+    held.to_mesh(mesh)
+    held.free()
+
+
+def settle(mesh: bpy.types.Mesh, piece: Piece) -> None:
+    """Moves the mesh's points onto the clay it was drawn from, and shades it as smooth as the clay is."""
+    if not piece.ready:
+        settled = piece.clay.onto(points_of(mesh), most=piece.step / 2)
+        mesh.vertices.foreach_set("co", settled.ravel())
+    if piece.over:
+        lift(mesh, piece.over)
+    mesh.validate()
+    mesh.shade_smooth()
+    give_normals(mesh, piece)
+
+
+def lift(mesh: bpy.types.Mesh, over: Callable[[np.ndarray], np.ndarray]) -> None:
+    """Lifts the corners of faces whose middles dip toward what they lie over. Faces that go down to it, such as those of a hem, stay."""
+    points = points_of(mesh)
+    faces = np.array([face.vertices for face in mesh.polygons], np.int64)
+    faces = faces[(over(points) > CLEARANCE)[faces].all(1)]
+    for _ in range(LIFTS):
+        places = np.einsum("sc,fcx->fsx", SAMPLED, points[faces])
+        lack = np.maximum(CLEARANCE - over(places.reshape(-1, 3)).reshape(places.shape[:2]), 0)
+        if not lack.any():
+            break
+        wanted = np.zeros(len(points), np.float32)
+        np.maximum.at(wanted, faces, (lack[:, :, None] * (SAMPLED > 0)).max(1))
+        points = points + wanted[:, None] * uphill(over, points)
+    mesh.vertices.foreach_set("co", points.astype(np.float32).ravel())
+
+
+def uphill(over: Callable[[np.ndarray], np.ndarray], points: np.ndarray, step: float = 0.004) -> np.ndarray:
+    """The way straight off what `over` measures from, at each point."""
+    way = np.stack([over(points + step * axis) - over(points - step * axis) for axis in np.eye(3, dtype=np.float32)], -1)
+    return way / np.maximum(np.linalg.norm(way, axis=-1, keepdims=True), 1e-9)
+
+
+def give_normals(mesh: bpy.types.Mesh, piece: Piece) -> None:
+    if not piece.ready:
+        mesh.normals_split_custom_set_from_vertices([tuple(way) for way in piece.uncut.outward(points_of(mesh), 0.003).astype(float)])
 
 
 def lighten(made: bpy.types.Object, triangles: int, attention: Attention) -> None:
@@ -119,7 +207,7 @@ def lighten(made: bpy.types.Object, triangles: int, attention: Attention) -> Non
     made.vertex_groups.clear()
 
 
-def lay_out(objects: list[bpy.types.Object], figure: Figure) -> None:
+def lay_out(objects: list[bpy.types.Object], figure: "Figure") -> None:
     """Gives every piece its patches of the pictures, larger where more attention is."""
     select(objects)
     bpy.ops.object.mode_set(mode="EDIT")
@@ -158,7 +246,7 @@ def shares_of(piece: Piece, points: np.ndarray, bones: Bones) -> tuple[list[str]
     """Which bones the piece's points follow, and how much."""
     if piece.ready:
         return owned_shares(piece.clay, piece.ready.owners, points, bones)
-    return bone_shares(piece.clay, points, bones, piece.stiff)
+    return bone_shares(piece.uncut, points, bones, piece.stiff)
 
 
 def follow(made: bpy.types.Object, shares: tuple[list[str], np.ndarray]) -> None:
@@ -173,14 +261,18 @@ def follow(made: bpy.types.Object, shares: tuple[list[str], np.ndarray]) -> None
 
 
 def material_with(pictures: dict[str, np.ndarray], name: str) -> bpy.types.Material:
+    return material_of(images_of(pictures, name), name)
+
+
+def material_of(images: dict[str, bpy.types.Image], name: str) -> bpy.types.Material:
     material = bpy.data.materials.new(name)
     material.use_nodes = True
     nodes, links = material.node_tree.nodes, material.node_tree.links
     main = nodes["Principled BSDF"]
     shown = {}
-    for kind, picture in pictures.items():
+    for kind, image in images.items():
         shown[kind] = nodes.new("ShaderNodeTexImage")
-        shown[kind].image = image_of(picture, f"{name} {kind}", "sRGB" if kind in ("colour", "glow") else "Non-Color")
+        shown[kind].image = image
     links.new(shown["colour"].outputs["Color"], main.inputs["Base Color"])
     if "glow" in shown:
         links.new(shown["glow"].outputs["Color"], main.inputs["Emission Color"])
@@ -198,6 +290,10 @@ def material_with(pictures: dict[str, np.ndarray], name: str) -> bpy.types.Mater
     extra.node_tree.interface.new_socket("Occlusion", in_out="INPUT", socket_type="NodeSocketFloat")
     links.new(parts.outputs["Red"], extra.inputs["Occlusion"])
     return material
+
+
+def images_of(pictures: dict[str, np.ndarray], name: str) -> dict[str, bpy.types.Image]:
+    return {kind: image_of(picture, f"{name} {kind}", "sRGB" if kind in ("colour", "glow") else "Non-Color") for kind, picture in pictures.items()}
 
 
 def image_of(picture: np.ndarray, name: str, space: str) -> bpy.types.Image:

@@ -43,6 +43,8 @@ export type { Place, PlaceKeeper } from "./places.ts";
 interface RecordExtras {
   readonly key: string;
   readonly aside: readonly HTMLElement[];
+  /** Whether what stands beside the fields is what the page is mostly looked at for. */
+  readonly large: boolean;
   readonly sections: readonly HTMLElement[];
   readonly viewer: { readonly host: HTMLElement; readonly view: ModelView; readonly grids: readonly FactoryGrid[] } | null;
   readonly stops: (() => void)[];
@@ -514,7 +516,7 @@ export class EditorApp {
     };
     if (collection.made && this.made) this.madeBar = h("div", { className: "made", attrs: { "data-testid": "made" } });
     const draftField = collection.drafts ? collection.schema.fields.find((field) => field.key === collection.drafts?.field) : undefined;
-    if (this.drafts && draftField && isShown(draftField, record)) this.draftsArea = h("section", { className: "drafts", attrs: { "data-testid": "drafts" } });
+    if (this.drafts && draftField && isShown(draftField, record, collection.schema.fields)) this.draftsArea = h("section", { className: "drafts", attrs: { "data-testid": "drafts" } });
     const draftsUnderCover = draftField !== undefined && isCover(draftField);
     const onRecords = this.gridsOnRecords(collectionId);
     const fields = h("div", { className: "record-fields" }, ...fieldsEditor(collection.schema, target, [], (text) => (title.textContent = text)));
@@ -535,7 +537,7 @@ export class EditorApp {
     );
     const caption = extras.viewer && this.gridBoard ? this.gridBoard.modelView(extras.viewer.grids, recordId, extras.viewer.view) : null;
     const aside = [...(extras.viewer ? [h("div", { className: "model-view" }, caption, extras.viewer.host)] : []), ...extras.aside];
-    return aside.length > 0 ? h("div", { className: `with-panel${extras.viewer ? " wide" : ""}` }, view, h("aside", { className: "panel", attrs: { "data-testid": "panel" } }, ...aside)) : view;
+    return aside.length > 0 ? h("div", { className: `with-panel${extras.viewer || extras.large ? " wide" : ""}${extras.large ? " large" : ""}` }, view, h("aside", { className: "panel", attrs: { "data-testid": "panel" } }, ...aside)) : view;
   }
 
   /** The grids whose rows are this collection's records, where the local server makes their cells. */
@@ -569,7 +571,7 @@ export class EditorApp {
     const sections = panels.flatMap((panel) => (panel.section ? [this.panelSection(panel, panel.section, recordId, stops)] : []));
     const modelGrids = this.gridsOnRecords(collectionId).filter((grid) => grid.cellModels);
     const viewer = this.viewer && modelGrids.length > 0 ? this.modelViewer(modelGrids, this.panelView(collectionId, recordId), stops) : null;
-    this.extras = { key, aside, sections, viewer, stops };
+    this.extras = { key, aside, large: panels.some((panel) => panel.large), sections, viewer, stops };
     return this.extras;
   }
 

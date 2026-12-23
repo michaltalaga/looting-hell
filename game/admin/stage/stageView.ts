@@ -64,7 +64,7 @@ export class StageView {
     this.element.setAttribute("data-state", "loading");
     this.status.textContent = figures.length === 0 ? "Nothing to show yet." : "Loading…";
     const problems = await this.stage.show(figures);
-    this.status.textContent = problems.join(" ");
+    this.status.textContent = problems.length > 0 || figures.length === 0 ? problems.join(" ") : `${Math.round(this.stage.triangles()).toLocaleString("en")} triangles`;
     this.drawPoses();
     this.element.setAttribute("data-state", problems.length > 0 ? "problems" : "shown");
     this.element.setAttribute("data-figures", String(figures.length - problems.length));

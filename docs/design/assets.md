@@ -16,6 +16,17 @@ A fighter type's `look` (in its warband's file) names a body, a skin colour, its
 - **Assembling one:** show `body`, the clothes the look gives a colour to (tinted with it, as is the skin on `body`, `head` and `stump`), and either `head` and `eyes` or, when the look gives a head part or none, `stump`. Each part hangs at its socket, placed by its `fit`.
 - **Parts** (`content/parts/`): rigid models whose origin is the grip (in a hand) or the point that sits on the socket. `length` is the part's longest side in metres. `fit` places it at its socket: `turn` in degrees about the socket's own x, y and z, then `offset` in metres along them; zeros for a placeholder, which is built in place. The fit is applied when the fighter is assembled, never baked into the model.
 
+## Dressed figures
+
+`content/figures/<id>.json`: a figure put together from the wardrobe, asked for by Michal on 23 December 2026 in place of making each of Mad Meg's band whole. One bare woman and one bare man, everything else on them a piece of its own, in a grim style (Trench Crusade, Diablo), at 7,000 to 8,000 triangles, at most 10,000. The skirmish and the hex battle don't draw them yet.
+
+- Each piece is a model per build, `game/public/models/wardrobe/<build>/<piece>.glb`, skinned to the bones of that build's body, so it is worn by making its bones follow the body's of the same names. `body.glb` names the moves they share (`clips.glb`) the way made fighters do. What is held is one model for all, under `held/`; weapons are the parts above.
+- Meshes named `skin…` take the figure's skin colour, `dyed…` the colour of the slot, others neither. Colours are as a colour picker shows them, so turn them into linear light first.
+- Clothes leave out what they cover: the body's skin is a mesh for each region, and hair is a crown and its lengths. Skin left under clothes would poke through them.
+- Every piece has the shape `stout`, from lean (0) to stout (1); set them all alike.
+- Head and body are cut from one neck, along a ring at its foot that every head shares, so any head fits either body with no seam: each is lit, painted and bent as if it had never been cut, and the head runs on a little under the body's skin.
+- Hair and masks are shaped to human heads; hats sit on a skull too.
+
 ## Props
 
 `content/props/<id>.json`: a thing that stands on a battlefield.

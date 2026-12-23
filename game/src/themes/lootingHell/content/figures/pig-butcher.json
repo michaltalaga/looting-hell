@@ -1,0 +1,43 @@
+{
+  "id": "pig-butcher",
+  "name": "Pig butcher",
+  "body": {
+    "build": "man",
+    "skin": "#d6a08c",
+    "stoutness": 90
+  },
+  "head": {
+    "head": "head-pig",
+    "furColour": "#6b5a4a",
+    "mark": "none",
+    "hair": "none",
+    "hairColour": "#4a3a2e",
+    "beard": "none",
+    "beardColour": "#4a3a2e",
+    "hat": "none",
+    "hatColour": "#6e6558",
+    "mask": "none"
+  },
+  "clothes": {
+    "main": "tunic",
+    "mainColour": "#7d7360",
+    "legs": "trousers",
+    "legsColour": "#4a4038",
+    "over": "none",
+    "apron": "apron",
+    "belt": "belt",
+    "neck": "none",
+    "neckColour": "#6b2a22",
+    "back": "none",
+    "backColour": "#3a3430",
+    "shoulder": "none",
+    "arms": "wraps-arms",
+    "armsColour": "#d8cbb0",
+    "feet": "boots",
+    "feetColour": "#b5a68c"
+  },
+  "hands": {
+    "right": "cleaver",
+    "left": "knife"
+  }
+}

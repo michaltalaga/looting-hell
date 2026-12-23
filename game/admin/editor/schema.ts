@@ -39,6 +39,8 @@ export interface NumberField extends FieldBase {
    * field keeps what it holds until that is pressed.
    */
   readonly suggest?: (holder: JsonObject, content: ContentSnapshot) => number;
+  /** Set by sliding between two ends, which these words name, rather than typed: for a value judged by eye, such as how stout a body is. */
+  readonly slider?: { readonly low: string; readonly high: string };
 }
 
 export interface BooleanField extends FieldBase {
@@ -49,6 +51,8 @@ export interface BooleanField extends FieldBase {
 export interface ChoiceField extends FieldBase {
   readonly kind: "choice";
   readonly options: readonly Option[];
+  /** Every choice in sight as a button, the one in use marked, rather than a list to open: for things tried on one after another. */
+  readonly buttons?: boolean;
 }
 
 /** A value offered in a list, and the words that name it. */
@@ -73,6 +77,8 @@ export interface RefField extends FieldBase {
   readonly none?: string;
   /** Values offered besides the records, first, such as "No head". */
   readonly extra?: readonly Option[];
+  /** Every choice in sight as a button, the one in use marked, rather than a list to open. */
+  readonly buttons?: boolean;
 }
 
 /** Ids of records in another collection, stored as plain ids, or as objects that carry the id under `objectKey`. */
@@ -159,11 +165,13 @@ export interface ListField extends FieldBase {
 
 export type Field = TextField | NumberField | BooleanField | ChoiceField | ColorField | RefField | RefsField | SiblingRefField | TextsField | ColorsField | FileField | GroupField | ListField;
 
-/** Whether a field is shown in the object that holds it, as the field it depends on stands now. */
-export function isShown(field: Field, holder: JsonObject | undefined): boolean {
-  if (!field.shownWhen) return true;
-  const value = holder?.[field.shownWhen.key];
-  return typeof value === "string" && field.shownWhen.is.includes(value);
+/** Whether a field is shown in the object that holds it, as the field beside it that it depends on stands now: never where that one is itself out of sight. */
+export function isShown(field: Field, holder: JsonObject | undefined, beside: readonly Field[]): boolean {
+  const { shownWhen } = field;
+  if (!shownWhen) return true;
+  const value = holder?.[shownWhen.key];
+  const depended = beside.find((candidate) => candidate.key === shownWhen.key);
+  return typeof value === "string" && shownWhen.is.includes(value) && (!depended || isShown(depended, holder, beside));
 }
 
 export interface RecordSchema {
@@ -220,6 +228,8 @@ export interface RecordPanel {
   readonly collection: string;
   /** Shown in a folding section of the record's page under this title, and drawn only while it is open, rather than beside the fields. */
   readonly section?: string;
+  /** What its record's page is mostly looked at for, such as a figure being dressed: given more of the page's width, and taller. */
+  readonly large?: boolean;
   /** Draws into the element and keeps it up to date; returns what stops it. */
   mount(host: HTMLElement, view: PanelView): () => void;
 }

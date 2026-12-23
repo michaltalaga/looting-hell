@@ -437,6 +437,93 @@ button.chip-remove {
   grid-column: 1 / -1;
 }
 
+/* A group whose fields are choices shown as buttons, one under another, with the colour of what is chosen beside it */
+.group:has(> .choices-field) {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 8px 16px;
+}
+
+.group:has(> .choices-field) legend {
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.group > .choices-field,
+.group:has(> .choices-field) > .slider-field {
+  grid-column: 1;
+}
+
+/* The row already says what the colour is of, so its label is only for screen readers */
+.group:has(> .choices-field) > .color-field {
+  grid-column: 2;
+}
+
+.group:has(> .choices-field) > .color-field > .label {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.choices-field {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: baseline;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+button.choice {
+  padding: 3px 10px;
+  font-size: 13px;
+}
+
+button.choice[aria-pressed="true"] {
+  background: var(--input);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+.group:has(> .choices-field) > .slider-field {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+}
+
+/* A number slid between two ends, drawn by the page so that every browser draws it alike */
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+input[type="range"] {
+  appearance: none;
+  flex: 1;
+  max-width: 260px;
+  height: 4px;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  background: var(--line-strong);
+  cursor: pointer;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border: none;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
 /* Numbers as tiles, big, as a game's card shows a fighter's stats */
 .group.stat-tiles,
 .stat-tiles {
@@ -769,6 +856,15 @@ th[aria-sort] button.sort {
 /* Where the panel is a big 3D view of one model, such as a fighter, it takes more of the width */
 .with-panel.wide {
   grid-template-columns: minmax(0, 1fr) minmax(420px, 45%);
+}
+
+/* A panel its page is mostly looked at for, such as a figure being dressed: as tall as the window lets it be */
+.with-panel.large .stage {
+  aspect-ratio: 3 / 4;
+}
+
+.with-panel.large .record-fields {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .panel {

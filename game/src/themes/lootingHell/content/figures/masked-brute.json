@@ -1,0 +1,43 @@
+{
+  "id": "masked-brute",
+  "name": "Masked brute",
+  "body": {
+    "build": "man",
+    "skin": "#c08e72",
+    "stoutness": 60
+  },
+  "head": {
+    "head": "head-scarred",
+    "furColour": "#6b5a4a",
+    "mark": "horns",
+    "hair": "hair-topknot",
+    "hairColour": "#2f2620",
+    "beard": "none",
+    "beardColour": "#4a3a2e",
+    "hat": "none",
+    "hatColour": "#6e6558",
+    "mask": "mask-iron"
+  },
+  "clothes": {
+    "main": "tunic",
+    "mainColour": "#5c4a34",
+    "legs": "trousers",
+    "legsColour": "#4a4038",
+    "over": "breastplate",
+    "apron": "none",
+    "belt": "none",
+    "neck": "none",
+    "neckColour": "#6b2a22",
+    "back": "none",
+    "backColour": "#3a3430",
+    "shoulder": "shoulder-plate",
+    "arms": "wraps-arms",
+    "armsColour": "#d8cbb0",
+    "feet": "boots",
+    "feetColour": "#b5a68c"
+  },
+  "hands": {
+    "right": "mallet",
+    "left": null
+  }
+}

@@ -56,6 +56,8 @@ export class ModelStage {
   private readonly shadows: ShadowGenerator;
   private readonly containers = new Map<string, Promise<AssetContainer>>();
   private shown: Shown[] = [];
+  /** The models of the figures the camera was last pointed at. */
+  private framed = "";
   private poseName = FIRST_POSE;
   /** Counts calls to show, so a slower one that was overtaken drops what it built. */
   private generation = 0;
@@ -79,7 +81,7 @@ export class ModelStage {
     this.shadows.useBlurExponentialShadowMap = true;
     const ground = MeshBuilder.CreateGround("ground", { width: GROUND_SIZE, height: GROUND_SIZE }, this.scene);
     const groundMaterial = new StandardMaterial("ground", this.scene);
-    groundMaterial.diffuseColor = new Color3(0.3, 0.26, 0.23);
+    groundMaterial.diffuseColor = new Color3(0.1, 0.085, 0.075);
     groundMaterial.specularColor = Color3.Black();
     ground.material = groundMaterial;
     ground.receiveShadows = true;
@@ -105,8 +107,16 @@ export class ModelStage {
     // Materials decide whether they read the shadow map when they compile, so they must look again now there are casters.
     this.scene.markAllMaterialsAsDirty(1);
     this.pose(this.poseName);
-    this.frame();
+    // The same figures dressed otherwise are looked at from where the camera was left, such as close to a head.
+    const models = JSON.stringify(figures.map((figure) => figure.model));
+    if (models !== this.framed) this.frame();
+    this.framed = models;
     return problems;
+  }
+
+  /** How many triangles the figures shown are drawn with, all together. */
+  triangles(): number {
+    return this.shown.flatMap(meshesOf).filter((mesh) => mesh.isEnabled()).reduce((sum, mesh) => sum + (mesh.getTotalIndices() || mesh.getTotalVertices()) / 3, 0);
   }
 
   /** The names of the poses the figures shown can take: their models' animations, or the clips they share. */
@@ -148,15 +158,18 @@ export class ModelStage {
   private async build(figure: Figure, problems: string[]): Promise<Shown | null> {
     const body = await this.instantiate(figure.model, problems);
     if (!body) return null;
+    // The figure's own bones, found before anything is put on it: what it wears has bones of the same names.
+    const bones = nodesByName(body);
     const materials: Material[] = [];
-    for (const mesh of meshesOf({ entries: [body] })) {
-      const name = baseName(mesh.name);
-      mesh.setEnabled(!figure.show || figure.show.includes(name));
-      mesh.receiveShadows = true;
-      const tint = figure.tints?.[name];
-      if (tint && mesh.material) materials.push(mesh.material = tinted(mesh.material, tint));
-    }
+    paint(body, figure, materials);
     const entries = [body];
+    for (const piece of figure.worn ?? []) {
+      const made = await this.instantiate(piece.model, problems);
+      if (!made) continue;
+      paint(made, { ...figure, show: undefined, tints: piece.tints }, materials);
+      follow(made, body, bones);
+      entries.push(made);
+    }
     for (const attachment of figure.attached ?? []) {
       const bone = body.skeletons[0]?.bones.find((candidate) => candidate.name === attachment.bone)?.getTransformNode();
       if (!bone) {
@@ -166,20 +179,18 @@ export class ModelStage {
       const part = await this.instantiate(attachment.model, problems);
       const holder = part?.rootNodes[0] as TransformNode | undefined;
       if (!part || !holder) continue;
-      // The part's root turns glTF's axes into the stage's; the bone already does that for the body.
-      holder.parent = bone;
+      putInside(holder, bone);
       const [x, y, z] = attachment.offset ?? [0, 0, 0];
       const [turnX, turnY, turnZ] = (attachment.turn ?? [0, 0, 0]).map((degrees) => (degrees * Math.PI) / 180);
       holder.position = new Vector3(x, y, z);
       holder.rotationQuaternion = Quaternion.FromEulerAngles(turnX ?? 0, turnY ?? 0, turnZ ?? 0);
-      holder.scaling = Vector3.One();
       entries.push(part);
     }
-    return { entries, clips: await this.sharedClips(figure.model, body, problems), materials, label: figure.label, top: Vector3.Zero() };
+    return { entries, clips: await this.sharedClips(figure.model, bones, problems), materials, label: figure.label, top: Vector3.Zero() };
   }
 
-  /** The clips a model shares with others, read once, made to move this copy's bones. None where it names none. */
-  private async sharedClips(model: string, body: InstantiatedEntries, problems: string[]): Promise<AnimationGroup[]> {
+  /** The clips a model shares with others, read once, made to move this copy's bones, by name. None where it names none. */
+  private async sharedClips(model: string, bones: ReadonlyMap<string, Node>, problems: string[]): Promise<AnimationGroup[]> {
     const named = (await this.container(model)).transformNodes.map(clipsNamedBy).find((name) => name !== undefined);
     if (!named) return [];
     const url = besideModel(model, named);
@@ -190,7 +201,6 @@ export class ModelStage {
       problems.push(`${url}, the clips ${model} names, couldn't be read: ${error instanceof Error ? error.message : String(error)}`);
       return [];
     }
-    const bones = new Map<string, Node>(body.rootNodes.flatMap((root) => [root, ...root.getDescendants(false)]).map((node) => [node.name, node]));
     return clips.animationGroups.map((group) => {
       const copy = new AnimationGroup(group.name, this.scene);
       for (const { animation, target } of group.targetedAnimations) {
@@ -284,9 +294,54 @@ function baseName(name: string): string {
   return name.replace(/_primitive\d+$/, "");
 }
 
-function tinted(material: Material, hex: string): Material {
+/** Shows, colours and shapes a model's meshes the way its figure asks; the materials made for it are added to those to dispose of. */
+function paint(model: InstantiatedEntries, asked: Pick<Figure, "show" | "hide" | "tints" | "shapes" | "exactColours">, materials: Material[]): void {
+  for (const mesh of meshesOf({ entries: [model] })) {
+    const name = baseName(mesh.name);
+    mesh.setEnabled((!asked.show || asked.show.includes(name)) && !asked.hide?.includes(name));
+    mesh.receiveShadows = true;
+    const tint = asked.tints?.[name];
+    if (tint && mesh.material) materials.push(mesh.material = tinted(mesh.material, tint, asked.exactColours === true));
+    takeShapes(mesh, asked.shapes ?? {});
+  }
+}
+
+/** Takes each shape a mesh has as far as asked. */
+function takeShapes(mesh: AbstractMesh, shapes: Readonly<Record<string, number>>): void {
+  const manager = mesh.morphTargetManager;
+  for (let index = 0; index < (manager?.numTargets ?? 0); index++) {
+    const shape = manager?.getTarget(index);
+    if (shape) shape.influence = shapes[shape.name] ?? 0;
+  }
+}
+
+/** Makes a model skinned to the same skeleton move with a figure: each of its bones goes where the figure's of the same name does. */
+function follow(worn: InstantiatedEntries, body: InstantiatedEntries, bones: ReadonlyMap<string, Node>): void {
+  for (const bone of worn.skeletons.flatMap((skeleton) => skeleton.bones)) {
+    const followed = bones.get(bone.name);
+    if (followed) bone.linkTransformNode(followed as TransformNode);
+  }
+  const [root, holder] = [worn.rootNodes[0], body.rootNodes[0]] as (TransformNode | undefined)[];
+  if (root && holder) putInside(root, holder);
+}
+
+/** Puts a model inside another's node, where it is as modelled: its root turns glTF's axes into the stage's, which the other's root already does. */
+function putInside(root: TransformNode, holder: TransformNode): void {
+  root.parent = holder;
+  root.position = Vector3.Zero();
+  root.rotationQuaternion = Quaternion.Identity();
+  root.scaling = Vector3.One();
+}
+
+function nodesByName(model: InstantiatedEntries): Map<string, Node> {
+  return new Map(model.rootNodes.flatMap((root) => [root, ...root.getDescendants(false)]).map((node) => [node.name, node]));
+}
+
+/** A copy of the material in this colour: as it is written, or, where it must come out exactly so, in the linear light the stage draws in. */
+function tinted(material: Material, hex: string, exact: boolean): Material {
   const copy = material.clone(`${material.name} ${hex}`) ?? material;
-  if (copy instanceof PBRMaterial) copy.albedoColor = Color3.FromHexString(hex);
+  const colour = Color3.FromHexString(hex);
+  if (copy instanceof PBRMaterial) copy.albedoColor = exact ? colour.toLinearSpace() : colour;
   return copy;
 }
 

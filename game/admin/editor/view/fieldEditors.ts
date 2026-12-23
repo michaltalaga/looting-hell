@@ -43,8 +43,11 @@ function kindEditor(field: Field, target: EditTarget, path: Path, onTitle?: Titl
     case "list":
       return listEditor(field, target, path);
     case "ref":
-      return labelled(field.label, refSelect(field, target, path));
+      return field.buttons ? choiceButtons(field.label, refButtons(field, target), target, path) : labelled(field.label, refSelect(field, target, path));
+    case "choice":
+      return field.buttons ? choiceButtons(field.label, field.options, target, path) : labelled(field.label, choiceSelect(field, target, path));
     case "number":
+      if (field.slider) return slider(field, field.slider, target, path);
       return field.suggest ? suggestedNumber(field, field.suggest, target, path) : labelled(field.label, numberInput(field, target, path));
     default:
       return labelled(field.label, valueInput(field, target, path));
@@ -152,7 +155,7 @@ function shownEditors(fields: readonly Field[], target: EditTarget, path: Path, 
   const object = isJsonObject(holder) ? holder : undefined;
   const depended = new Set(siblings.flatMap((field) => (field.shownWhen ? [field.shownWhen.key] : [])));
   return fields
-    .filter((field) => isShown(field, object))
+    .filter((field) => isShown(field, object, siblings))
     .map((field) => {
       const editor = fieldEditor(field, target, [...path, field.key], field.key === titleKey ? onTitle : undefined);
       if (depended.has(field.key)) editor.addEventListener("change", () => target.redraw());
@@ -318,7 +321,7 @@ export function checkbox(_field: BooleanField, target: EditTarget, path: Path): 
 /** A colour picker, and for an optional colour a box that turns it on and off. */
 function colorInput(field: ColorField, target: EditTarget, path: Path): HTMLElement {
   const value = valueAt(target, path);
-  const picker = h("input", { attrs: { type: "color", "aria-label": field.label } });
+  const picker = h("input", { attrs: { type: "color", "aria-label": field.label, title: field.label } });
   picker.value = typeof value === "string" ? value : DEFAULT_COLOR;
   picker.addEventListener("input", () => setValue(target, path, picker.value));
   if (!field.optional) return picker;
@@ -394,6 +397,38 @@ function refSelect(field: RefField, target: EditTarget, path: Path): HTMLSelectE
 
 function choiceSelect(field: ChoiceField, target: EditTarget, path: Path): HTMLSelectElement {
   return select(field.options, textOf(valueAt(target, path)), (id) => setValue(target, path, id), "Choose…");
+}
+
+/** What a reference shown as buttons offers: none first, where it may name no record, as the empty id. */
+function refButtons(field: RefField, target: EditTarget): Option[] {
+  return [...(field.none === undefined ? [] : [{ id: "", label: field.none }]), ...refChoices(field, target)];
+}
+
+/** Every choice as a button in a row under the field's label, the one in use pressed; the empty id is stored as null. */
+function choiceButtons(label: string, choices: readonly Option[], target: EditTarget, path: Path): HTMLElement {
+  const buttons = choices.map((choice) => ({
+    id: choice.id,
+    element: button(choice.label, () => {
+      setValue(target, path, choice.id === "" ? null : choice.id);
+      mark();
+      host.dispatchEvent(new Event("change", { bubbles: true }));
+    }, { className: "choice" }),
+  }));
+  const mark = () => {
+    const current = textOf(valueAt(target, path));
+    for (const { id, element } of buttons) element.setAttribute("aria-pressed", String(id === current));
+  };
+  const host = h("div", { className: "choices", attrs: { role: "group", "aria-label": label } }, ...buttons.map(({ element }) => element));
+  mark();
+  return titled(label, host, "choices-field");
+}
+
+/** A number slid between two named ends. */
+function slider(field: NumberField, ends: NonNullable<NumberField["slider"]>, target: EditTarget, path: Path): HTMLElement {
+  const input = h("input", { attrs: { type: "range", min: String(field.min), max: String(field.max), step: String(field.step ?? 1), "aria-label": field.label } });
+  input.value = textOf(valueAt(target, path), String(field.min));
+  input.addEventListener("input", () => setValue(target, path, clamp(Number(input.value), field)));
+  return labelled(field.label, h("span", { className: "slider" }, h("span", {}, ends.low), input, h("span", {}, ends.high)), "field slider-field");
 }
 
 function siblingSelect(field: SiblingRefField, target: EditTarget, path: Path): HTMLSelectElement {

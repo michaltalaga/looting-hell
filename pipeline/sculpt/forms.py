@@ -8,8 +8,13 @@ from many import shared_out
 
 BLOCK = 12
 """How many corners of a grid are worked out together, each way."""
+NEAR_SLACK = 0.005
+"""How much further a limb's piece may be than its nearest and still be looked at, in metres, since a flat limb's distance is near enough, not exact."""
 FAR = 1.0
 """What a point too far off to matter counts as, in metres."""
+
+OTHER_SIDE = {"_L": "_R", "_l": "_r"}
+"""How a bone's name ends on the left, and on the right."""
 
 Vector = Sequence[float]
 
@@ -62,10 +67,12 @@ def limb(points: Sequence[Vector], radii: Sequence[float | tuple[float, float]],
     pairs = np.array([radius if isinstance(radius, tuple) else (radius, radius) for radius in radii], np.float32)
     thick = smooth(pairs, rounds)
     side = np.array(wide, np.float32) / np.linalg.norm(wide)
+    pieces = list(zip(line[:-1], line[1:], thick[:-1], thick[1:]))
+    fattest, thinnest = np.maximum(thick[:-1], thick[1:]).max(-1), np.minimum(thick[:-1], thick[1:]).min(-1)
 
     def distance(at: np.ndarray) -> np.ndarray:
         nearest = np.full(len(at), 1e3, np.float32)
-        for start, end, first, last in zip(line[:-1], line[1:], thick[:-1], thick[1:]):
+        for start, end, first, last in (pieces[index] for index in near_pieces(at, line, fattest, thinnest)):
             along = end - start
             share = np.clip((at - start) @ along / max(along @ along, 1e-12), 0, 1)[:, None]
             off = at - start - share * along
@@ -81,6 +88,18 @@ def limb(points: Sequence[Vector], radii: Sequence[float | tuple[float, float]],
     most = thick.max()
     more.setdefault("grain", unit(line[-1] - line[0]))
     return Form(distance, line.min(0) - most, line.max(0) + most, listed(bones), paint, **more)
+
+
+def near_pieces(at: np.ndarray, line: np.ndarray, fattest: np.ndarray, thinnest: np.ndarray) -> np.ndarray:
+    """Which pieces of a limb's line may be the nearest to any of these points: those that aren't surely further from all of them than another is."""
+    if not len(at):
+        return np.arange(0)
+    low, high = at.min(0), at.max(0)
+    middle, round_them = (low + high) / 2, float(np.linalg.norm(high - low)) / 2
+    along = line[1:] - line[:-1]
+    share = np.clip(((middle - line[:-1]) * along).sum(-1) / np.maximum((along * along).sum(-1), 1e-12), 0, 1)
+    away = np.linalg.norm(middle - line[:-1] - share[:, None] * along, axis=-1)
+    return np.flatnonzero(away - round_them - fattest <= (away + round_them - thinnest).min() + NEAR_SLACK)
 
 
 def slab(centre: Vector, half: Vector, bones: str | tuple[str, ...], paint: str, turn: np.ndarray | None = None, rounding: float = 0.004, **more: object) -> Form:
@@ -108,6 +127,12 @@ def trimmed(form: Form, at: Vector, way: Vector) -> Form:
     return form.but(distance=lambda points: np.maximum(form.distance(points), (points - end) @ ahead))
 
 
+def cut_off(at: Vector, way: Vector, reach: float, bones: str | tuple[str, ...], paint: str) -> Form:
+    """Takes away all the clay already there past `at` going `way`, as far as `reach` from it."""
+    end, ahead = np.array(at, np.float32), unit(way)
+    return Form(lambda points: (end - points) @ ahead, end - reach, end + reach, listed(bones), paint, cut=True)
+
+
 def hoop(centre: Vector, axis: Vector, radii: tuple[float, float], thick: float, high: float, bones: str | tuple[str, ...], paint: str, up: Vector = (0, 0, 1), **more: object) -> Form:
     """A flat band round an axis, such as a belt: an oval this wide to its side and along `up`, this thick, and this high along its axis."""
     middle, turn = np.array(centre, np.float32), facing(axis, up)
@@ -123,10 +148,30 @@ def hoop(centre: Vector, axis: Vector, radii: tuple[float, float], thick: float,
     return Form(distance, middle - reach, middle + reach, listed(bones), paint, **more)
 
 
+def placed(form: Form, at: Vector, scale: float = 1.0, turn: np.ndarray | None = None) -> Form:
+    """A form made about its own middle, put at a place, made this many times larger, and turned by `turn`, whose columns are its own axes there."""
+    middle = np.array(at, np.float32)
+    axes = np.eye(3, dtype=np.float32) if turn is None else turn.astype(np.float32)
+
+    def own(points: np.ndarray) -> np.ndarray:
+        return (points - middle) @ axes / scale
+
+    corners = np.array([[(form.low, form.high)[side][axis] for axis, side in enumerate(sides)] for sides in np.ndindex(2, 2, 2)], np.float32)
+    there = middle + scale * corners @ axes.T
+    return form.but(
+        distance=lambda points: scale * form.distance(own(points)),
+        low=there.min(0),
+        high=there.max(0),
+        melt=form.melt * scale,
+        grain=lambda points: form.grain_at(own(points)) @ axes.T,
+        follow=form.follow and (lambda points: form.follow(own(points))),
+    )
+
+
 def mirrored(form: Form) -> Form:
     """The same form on the figure's other side, moving with that side's bones."""
     flip = np.array([-1, 1, 1], np.float32)
-    names = tuple(name[:-2] + "_R" if name.endswith("_L") else name for name in form.bones)
+    names = tuple(name[:-2] + OTHER_SIDE.get(name[-2:], name[-2:]) for name in form.bones)
     return form.but(
         distance=lambda points: form.distance(points * flip),
         low=form.high * [-1, 0, 0] + form.low * [0, 1, 1],
