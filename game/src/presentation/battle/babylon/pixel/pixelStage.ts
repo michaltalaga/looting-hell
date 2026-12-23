@@ -6,6 +6,8 @@ import type { BattleFighter, BattleFighterId } from "../../../../domain/battle/b
 import { isStanding } from "../../../../domain/battle/battleState";
 import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../../domain/battle/point";
+import type { SightKeeper } from "../../boardSight";
+import { LEAST_HIGH, mostHigh } from "../../boardSight";
 import type { GridStage, Picked, ScreenSpot, StageFrame } from "../../boardStage";
 import type { ModelUrl } from "../../modelCatalogue";
 import type { FighterDress } from "../fighterCrowd";
@@ -22,13 +24,11 @@ import { PixelLight } from "./pixelLight";
 import { PixelMarks } from "./pixelMarks";
 import { PixelMaterials } from "./pixelMaterials";
 import { PixelPicture } from "./pixelPicture";
-import type { SightKeeper } from "./pixelSight";
 import { PixelSurfaces } from "./pixelSurfaces";
 
-/** How many metres of the picture's height the view starts with, and how near and far it may zoom, in page pixels to a metre. */
-const METRES_HIGH = 13;
-const FARTHEST = 26;
-const NEAREST = 150;
+/** On a board not seen before: page pixels to a metre at the start, and how far ahead of the middle of the player's set-up zone the camera aims, in metres. */
+const OPENING_DENSITY = 26;
+const AHEAD_OF_ZONE = 3.25;
 /** Radians the camera turns for each page pixel dragged. */
 const DRAG_TURN = 0.006;
 /** How far from a fighter's chest a click may land and still pick it, in metres on the picture, and where chest and head are. */
@@ -61,7 +61,7 @@ export class PixelStage implements GridStage {
   private board: Board | null = null;
   private space: GridSpace | null = null;
   private sceneryPending = false;
-  /** Page pixels to a metre; 0 until the canvas's size is known. */
+  /** Page pixels to a metre; 0 until a board is shown. */
   private perMetre = 0;
   private listed = 0;
   private followed: BattleFighterId | null = null;
@@ -89,7 +89,7 @@ export class PixelStage implements GridStage {
     this.fires = new PixelFires(this.scene, this.materials);
     this.letGo = steerByMouse(engine.getRenderingCanvas() as HTMLCanvasElement, {
       turnBy: (right, down) => {
-        this.turn(right * DRAG_TURN);
+        this.turn(-right * DRAG_TURN);
         this.camera.pitch += down * DRAG_TURN;
       },
       pushBy: (right, down) => this.pan(-right / this.perMetre, down / this.perMetre / Math.sin(this.camera.pitch)),
@@ -158,15 +158,15 @@ export class PixelStage implements GridStage {
   }
 
   turn(radians: number): void {
-    this.camera.yaw += radians;
+    this.camera.yaw -= radians;
   }
 
   zoom(steps: number): void {
-    if (this.perMetre > 0) this.zoomTo(this.perMetre * Math.exp(steps));
+    if (this.board && this.perMetre > 0) this.zoomTo(this.perMetre * Math.exp(steps), this.board);
   }
 
   dispose(): void {
-    if (this.board && this.perMetre > 0) this.sights.keep(this.board, { aim: this.camera.target, yaw: this.camera.yaw, pitch: this.camera.pitch, perMetre: this.perMetre });
+    if (this.board && this.perMetre > 0) this.sights.keep(this.board, { aim: this.camera.target, yaw: this.camera.yaw, pitch: this.camera.pitch, metresHigh: this.pageHeight / this.perMetre });
     this.letGo();
     this.picture.dispose();
     this.ground.dispose();
@@ -189,11 +189,18 @@ export class PixelStage implements GridStage {
     return this.canvasPixel * this.engine.getHardwareScalingLevel();
   }
 
+  /** The canvas's height on the page, in pixels. */
+  private get pageHeight(): number {
+    return this.engine.getRenderHeight() * this.engine.getHardwareScalingLevel();
+  }
+
   private showBoard(board: Board, frame: StageFrame): void {
     this.board = board;
     this.space = null;
     this.light.night = board.mood.darkness / 100;
     this.lookAt(board);
+    // Whoever is chosen already doesn't move the view it opens with.
+    [this.followed = null] = frame.chosen;
     this.sceneryPending = true;
     void this.scenery.show(board, frame.props, () => {
       this.fires.show(board, frame.props);
@@ -209,21 +216,20 @@ export class PixelStage implements GridStage {
   private lookAt(board: Board): void {
     const seen = this.sights.of(board);
     this.camera.startView();
+    this.zoomTo(seen ? this.pageHeight / seen.metresHigh : OPENING_DENSITY, board);
     if (seen) {
       this.camera.yaw = seen.yaw;
       this.camera.pitch = seen.pitch;
       this.camera.aimAt(seen.aim);
-      this.perMetre = seen.perMetre;
       return;
     }
     const [first] = board.deployment;
-    this.camera.aimAt(first ? { x: (first.x0 + first.x1) / 2, z: (first.z0 + first.z1) / 2 + METRES_HIGH / 4 } : { x: board.width / 2, z: board.depth / 2 });
+    this.camera.aimAt(first ? { x: (first.x0 + first.x1) / 2, z: (first.z0 + first.z1) / 2 + AHEAD_OF_ZONE } : { x: board.width / 2, z: board.depth / 2 });
   }
 
   private placeCamera(board: Board, seconds: number): void {
     const [width, height] = [this.engine.getRenderWidth(), this.engine.getRenderHeight()];
     const pixel = this.canvasPixel;
-    if (this.perMetre === 0) this.zoomTo((height * this.engine.getHardwareScalingLevel()) / METRES_HIGH);
     const size = { columns: Math.max(1, Math.ceil(width / pixel)), rows: Math.max(1, Math.ceil(height / pixel)), pixel };
     this.picture.resize(size);
     this.ground.pointsAcross = this.picture.across;
@@ -231,8 +237,8 @@ export class PixelStage implements GridStage {
     this.camera.place({ ...size, density: this.perMetre / this.pagePixel }, board, seconds);
   }
 
-  private zoomTo(perMetre: number): void {
-    this.perMetre = Math.min(NEAREST, Math.max(FARTHEST, perMetre));
+  private zoomTo(perMetre: number, board: Board): void {
+    this.perMetre = Math.min(this.pageHeight / LEAST_HIGH, Math.max(this.pageHeight / mostHigh(board), perMetre));
   }
 
   /** Brings a fighter chosen since into view, when they stand near the picture's edge or past it. */
@@ -241,7 +247,7 @@ export class PixelStage implements GridStage {
     if (id === this.followed) return;
     this.followed = id;
     const fighter = fighters.find((each) => each.id === id);
-    if (!fighter || this.perMetre === 0) return;
+    if (!fighter) return;
     const scale = this.engine.getHardwareScalingLevel();
     const [width, height] = [this.engine.getRenderWidth() * scale, this.engine.getRenderHeight() * scale];
     const spot = this.onPage(fighter.at, CHEST_HEIGHT, height);

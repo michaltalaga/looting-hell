@@ -9,7 +9,7 @@ import { el } from "./presentation/dom/elements";
 import { startingStyle } from "./presentation/battle/stylePicker";
 import { addressWith } from "./presentation/battle/tactics/addressWith";
 import { bandSizePicker } from "./presentation/battle/tactics/bandSizePicker";
-import { lookAtBand } from "./presentation/battle/tactics/openingView";
+import { openingOnBand } from "./presentation/battle/tactics/openingView";
 import { placePicker } from "./presentation/battle/tactics/placePicker";
 import { TacticsScreen } from "./presentation/battle/tactics/tacticsScreen";
 import "./presentation/battle/tactics/trialBattle.css";
@@ -28,7 +28,7 @@ if (!root) throw new Error("The page has no #app element");
 const { search } = window.location;
 const files = siteModelFiles((url) => fetch(url));
 const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
-const looks = trialLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files), settings });
+const looks = trialLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files), settings }, openingOnBand(window.innerWidth, window.innerHeight));
 const look = startingStyle(looks, new URLSearchParams(search).get("look"), settings.read(TRIAL_LOOK_SETTING) ?? FIRST_TRIAL_LOOK);
 const screen = new TacticsScreen(root, (canvas) => new Engine(canvas, true, { stencil: true, limitDeviceRatio: MOST_DOTS_A_PIXEL }, true), look);
 screen.offerLooks(looks, (id) => settings.write(TRIAL_LOOK_SETTING, id));
@@ -51,10 +51,3 @@ const trial = composeTrial({
 });
 screen.connect(trial);
 trial.battle.start();
-openOnBand();
-
-/** Once the board is drawn, and so framed whole, moves in on the band. */
-function openOnBand(): void {
-  if (screen.stage.isReady) lookAtBand(screen.stage, window.innerWidth, window.innerHeight);
-  else requestAnimationFrame(openOnBand);
-}

@@ -5,6 +5,8 @@ import type { BattleFighter, BattleFighterId } from "../../../domain/battle/batt
 import { isStanding } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
 import type { Mood, PropDefinition } from "../../../domain/model/battlefield";
+import type { Sight, SightKeeper } from "../boardSight";
+import { HIGHEST_PITCH, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../boardSight";
 import type { BoardStage, Picked, ScreenSpot, StageFrame } from "../boardStage";
 import type { ModelUrl } from "../modelCatalogue";
 import type { BoardGroundFactory } from "./boardGround";
@@ -28,14 +30,13 @@ const MOON_DIRECTION = new Vector3(0.35, -0.42, -0.84);
 /** Things that flicker and drift never move on by more than this, in seconds, however long a frame took. */
 const LONGEST_STEP = 0.1;
 const MS_PER_SECOND = 1000;
+const QUARTER_TURN = Math.PI / 2;
 /** The camera's angle from straight overhead at the start, in radians, and how low and high it may go. */
 const CAMERA_TILT = 0.8;
-const LOWEST_TILT = 0.25;
-const HIGHEST_TILT = 1.35;
-/** How far back the camera starts, in board lengths (far enough to see both sides' set-up strips), and how close and far it may go, in metres. */
+const LOWEST_TILT = QUARTER_TURN - HIGHEST_PITCH;
+const HIGHEST_TILT = QUARTER_TURN - LOWEST_PITCH;
+/** How far back the camera starts, in board lengths: far enough to see both sides' set-up strips. */
 const CAMERA_DISTANCE = 1.15;
-const NEAREST = 5;
-const FARTHEST_SHARE = 1.6;
 /** How far from a fighter's feet a click may land and still pick it, in pixels, measured at its chest. */
 const PICK_RADIUS = 30;
 const CHEST_HEIGHT = 1;
@@ -55,6 +56,8 @@ export interface StageLooks {
   readonly atmosphere: AtmosphereFactory;
   /** How a chosen art style is put on the board and the fighters; without it, they stay as made. */
   readonly styling?: StageStylingFactory;
+  /** Shows a board as these last saw it, and keeps for them how it was left; without them, every board opens whole. */
+  readonly sights?: SightKeeper;
 }
 
 /**
@@ -73,6 +76,7 @@ export class BattleStage implements BoardStage {
   private readonly falls: FallShow;
   private readonly atmosphere: BoardAtmosphere;
   private readonly styling: StageStyling;
+  private readonly sights: SightKeeper | null;
   private shownBoard: Board | null = null;
   private shownMood: Mood | null = null;
   private boardShown: Promise<void> = Promise.resolve();
@@ -80,13 +84,14 @@ export class BattleStage implements BoardStage {
   private casterCount = -1;
 
   constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl, looks: StageLooks) {
+    this.sights = looks.sights ?? null;
     this.scene = new Scene(engine);
     this.scene.skipPointerMovePicking = true;
     // Looking north up the board from its south edge.
-    this.camera = new ArcRotateCamera("camera", -Math.PI / 2, CAMERA_TILT, 30, Vector3.Zero(), this.scene);
+    this.camera = new ArcRotateCamera("camera", -QUARTER_TURN, CAMERA_TILT, 30, Vector3.Zero(), this.scene);
     this.camera.lowerBetaLimit = LOWEST_TILT;
     this.camera.upperBetaLimit = HIGHEST_TILT;
-    this.camera.lowerRadiusLimit = NEAREST;
+    this.camera.lowerRadiusLimit = this.distanceFor(LEAST_HIGH);
     this.camera.wheelDeltaPercentage = 0.01;
     this.camera.panningSensibility = 60;
     this.camera.mapPanning = true;
@@ -203,7 +208,7 @@ export class BattleStage implements BoardStage {
     this.aimAt(target.x + Math.cos(facing) * forward + Math.sin(facing) * right, target.z + Math.sin(facing) * forward - Math.cos(facing) * right);
   }
 
-  /** Turns the camera round its aim by this angle, in radians. */
+  /** Turns the camera round its aim by this angle, in radians: more than 0 to look farther left. */
   turn(radians: number): void {
     this.camera.alpha += radians;
   }
@@ -220,6 +225,7 @@ export class BattleStage implements BoardStage {
   }
 
   dispose(): void {
+    if (this.shownBoard) this.sights?.keep(this.shownBoard, this.sight);
     this.styling.dispose();
     this.atmosphere.dispose();
     this.falls.dispose();
@@ -236,6 +242,8 @@ export class BattleStage implements BoardStage {
     if (!sameTerrain) {
       this.setMood(board.mood);
       this.frameBoard(board);
+      const seen = this.sights?.of(board);
+      if (seen) this.lookFrom(seen);
     }
     this.boardPending = true;
     this.boardShown = this.boardView.show(board, props).then((drawn) => {
@@ -248,12 +256,30 @@ export class BattleStage implements BoardStage {
 
   private frameBoard(board: Board): void {
     const longest = Math.max(board.width, board.depth);
-    this.camera.alpha = -Math.PI / 2;
+    this.camera.alpha = -QUARTER_TURN;
     this.camera.beta = CAMERA_TILT;
     this.aimAt(board.width / 2, board.depth / 2);
     this.camera.radius = longest * CAMERA_DISTANCE;
-    this.camera.upperRadiusLimit = longest * FARTHEST_SHARE;
+    this.camera.upperRadiusLimit = this.distanceFor(mostHigh(board));
     this.camera.maxZ = longest * 6;
+  }
+
+  /** How the camera looks at the board now. */
+  private get sight(): Sight {
+    const { alpha, beta, radius, target } = this.camera;
+    return { aim: { x: target.x, z: target.z }, yaw: -QUARTER_TURN - alpha, pitch: QUARTER_TURN - beta, metresHigh: radius / this.distanceFor(1) };
+  }
+
+  private lookFrom({ aim, yaw, pitch, metresHigh }: Sight): void {
+    this.camera.alpha = -QUARTER_TURN - yaw;
+    this.camera.beta = QUARTER_TURN - pitch;
+    this.aimAt(aim.x, aim.z);
+    this.camera.radius = this.distanceFor(metresHigh);
+  }
+
+  /** How far from its aim the camera stands for its picture to span this many metres there, top to bottom. */
+  private distanceFor(metresHigh: number): number {
+    return metresHigh / (2 * Math.tan(this.camera.fov / 2));
   }
 
   private castShadows(): void {

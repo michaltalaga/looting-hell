@@ -1,15 +1,14 @@
 import { Camera, FreeCamera, Matrix, Vector3 } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
 import type { Point } from "../../../../domain/battle/point";
+import { HIGHEST_PITCH, LOWEST_PITCH } from "../../boardSight";
 
 /** How far back the camera stands and how deep it sees, in metres; its rays are parallel, so this changes nothing in the picture. */
 const STAND_BACK = 90;
 export const NEAREST = 1;
 export const FARTHEST = 200;
-/** How steeply it looks down, in radians: at the start, and the limits. */
+/** How steeply it looks down at the start, in radians. */
 const START_PITCH = 0.62;
-const LOWEST_PITCH = 0.42;
-const HIGHEST_PITCH = 1.2;
 /** Which way it looks at the start: up the board, a little across, so hexes and houses show two sides. */
 const START_YAW = -0.42;
 /** How much of the way to where it glides is left after a second. */

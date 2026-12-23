@@ -7,6 +7,7 @@ import type { FrameRateReading } from "./frameRate";
 
 /** How far a press may move and still count as a click rather than turning the camera, in pixels. */
 const CLICK_SLOP = 6;
+const MS_PER_SECOND = 1000;
 /** How fast held keys move the camera: its aim in metres a second, its turn in radians a second, its zoom in steps a second (see BattleStage.zoom). */
 const PAN_SPEED = 14;
 const TURN_SPEED = 1.6;
@@ -96,6 +97,13 @@ export class BattleViewport<Stage extends BoardStage> {
   /** Passes what the player does on the board to this input from now on. */
   attach(input: BoardInput): void {
     this.input = input;
+  }
+
+  /** Calls `frame` before every picture from now on, with the seconds since the last one. */
+  run(frame: (seconds: number) => void): void {
+    // The canvas was made before the page laid it out: without its true size, the first frame would choose the camera's view for a small default one.
+    this.engine.resize();
+    this.engine.runRenderLoop(() => frame(this.engine.getDeltaTime() / MS_PER_SECOND));
   }
 
   /** A frame's upkeep before the battle moves on: the frame rate is counted and the camera follows held keys. */

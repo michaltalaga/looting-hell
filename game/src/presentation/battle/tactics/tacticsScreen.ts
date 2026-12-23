@@ -81,8 +81,7 @@ export class TacticsScreen implements TacticalView {
   /** Starts drawing this battle and passing it what the player does. */
   connect(scene: TacticsScene): void {
     this.scene = scene;
-    const engine = this.viewport.engine;
-    engine.runRenderLoop(() => this.frame(engine.getDeltaTime() / 1000));
+    this.viewport.run((seconds) => this.frame(seconds));
     this.viewport.canvas.focus();
   }
 

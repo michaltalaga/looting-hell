@@ -74,8 +74,7 @@ export class SkirmishScreen implements SkirmishView {
     this.stopListening = skirmish.listen((event) => {
       if (event.type === "bombed") this.stage.blast(event.at);
     });
-    const engine = this.viewport.engine;
-    engine.runRenderLoop(() => this.frame(engine.getDeltaTime() / 1000));
+    this.viewport.run((seconds) => this.frame(seconds));
   }
 
   /** Offers these looks for the battlefield, drawn in the one given to start with; `remember` keeps the player's choice. */

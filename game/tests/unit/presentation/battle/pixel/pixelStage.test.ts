@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { TacticalHighlights } from "../../../../../src/application/battle/tactics/tacticalBattle";
 import type { BattleFighter, BattleState } from "../../../../../src/domain/battle/battleState";
 import type { Board } from "../../../../../src/domain/battle/board";
-import { SightKeeper } from "../../../../../src/presentation/battle/babylon/pixel/pixelSight";
 import { PixelStage } from "../../../../../src/presentation/battle/babylon/pixel/pixelStage";
+import { SightKeeper } from "../../../../../src/presentation/battle/boardSight";
 import type { StageFrame } from "../../../../../src/presentation/battle/boardStage";
 import type { ModelUrl } from "../../../../../src/presentation/battle/modelCatalogue";
 import { modelPath } from "../../../../../src/presentation/battle/modelCatalogue";
@@ -120,6 +120,8 @@ describe("the pixel stage", () => {
   it("finds the fighter a click lands on, or else the ground there, or nothing off the board", async () => {
     const fighter = fighterOf("a", "south", { at: { x: 10, z: 6 } });
     await show(frameOf([fighter]));
+    stage.zoom(1);
+    stage.draw(frameOf([fighter]));
     const [head] = stage.screenSpots([fighter], WIDTH, HEIGHT);
     expect(stage.pick(head!.x, head!.y + 40, WIDTH, HEIGHT, [fighter])).toEqual({ fighterId: "a" });
     const beside = stage.pick(head!.x + 150, head!.y + 40, WIDTH, HEIGHT, [fighter]);
@@ -137,6 +139,19 @@ describe("the pixel stage", () => {
     expect(camera()["goal"]).toBeNull();
     stage.draw(frameOf([near, far], BOARD, ["far"]));
     expect(camera()["goal"]).toEqual(far.at);
+  });
+
+  it("leaves the view as another look left it, though a fighter chosen before is out of it", async () => {
+    const far = fighterOf("far", "south", { at: { x: 18, z: 19 } });
+    const near = fighterOf("near", "south", { at: { x: 0, z: 0 } });
+    await show(frameOf([near, far]));
+    stage.zoom(1);
+    stage.dispose();
+    stage = new PixelStage(engine, read, modelUrl, PIXEL, sights);
+    await show(frameOf([near, far], BOARD, ["far"]));
+    expect(camera()["goal"]).toBeNull();
+    stage.draw(frameOf([near, far], BOARD, ["near"]));
+    expect(camera()["goal"]).toEqual(near.at);
   });
 
   it("zooms within limits, and turns, tilts and pushes the board by the mouse", async () => {
@@ -175,7 +190,7 @@ describe("the pixel stage", () => {
     await show(frameOf([]));
     expect(camera().yaw).toBe(yaw);
     expect(camera().target.x).toBeCloseTo(aim.x, 5);
-    expect(stage["perMetre"]).toBe(density);
+    expect(stage["perMetre"]).toBeCloseTo(density, 5);
     await show(frameOf([], boardOf()));
     expect(camera().yaw).not.toBe(yaw);
   });

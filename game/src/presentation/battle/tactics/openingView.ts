@@ -1,13 +1,13 @@
-import type { BoardStage } from "../boardStage";
+import type { OpeningSight } from "../boardSight";
 
-/** From the middle of the board, where the camera starts, back to the band set down along its near edge, in metres. */
-const BACK_TO_BAND = 10.5;
-/** How far the camera moves in on them, in the stage's zoom steps: less on an upright screen, which shows less of the row. */
-const CLOSER = 0.95;
-const CLOSER_UPRIGHT = 0.5;
+/** How far the band set down along the board's near edge stands from that edge, in metres. */
+const BAND_FROM_EDGE = 4.5;
+const PITCH = 0.77;
+/** How many metres of the picture's height show them: more on an upright screen, which shows less of the row. */
+const METRES_HIGH = 11.3;
+const METRES_HIGH_UPRIGHT = 17.7;
 
-/** Moves the camera from the whole board to the band along its near edge, so the figures can be looked at. */
-export function lookAtBand(stage: BoardStage, width: number, height: number): void {
-  stage.pan(0, -BACK_TO_BAND);
-  stage.zoom(width < height ? CLOSER_UPRIGHT : CLOSER);
+/** Opens a board on the band along its near edge, near enough for the figures to be looked at, on a screen of this size. */
+export function openingOnBand(width: number, height: number): OpeningSight {
+  return (board) => ({ aim: { x: board.width / 2, z: BAND_FROM_EDGE }, yaw: 0, pitch: PITCH, metresHigh: width < height ? METRES_HIGH_UPRIGHT : METRES_HIGH });
 }

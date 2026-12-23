@@ -1,0 +1,47 @@
+import type { Board } from "../../domain/battle/board";
+import type { Point } from "../../domain/battle/point";
+
+/** How a board is looked at, whatever draws it: another look given the same sight shows the same spot, as large and from the same side. */
+export interface Sight {
+  /** The spot of the ground in the middle of the picture. */
+  readonly aim: Point;
+  /** The turn about the upright, in radians: 0 looks along +z, more than 0 toward +x. */
+  readonly yaw: number;
+  /** How steeply it looks down, in radians: 0 is level. */
+  readonly pitch: number;
+  /** How many metres the picture's height spans at its aim. */
+  readonly metresHigh: number;
+}
+
+/** How low and high the pitch may go, and how few metres high the picture may be: the same in every look, so none has to move what another showed. */
+export const LOWEST_PITCH = 0.22;
+export const HIGHEST_PITCH = 1.32;
+export const LEAST_HIGH = 4.25;
+/** How many metres high the picture may be, in lengths of the board's longer side. */
+const MOST_HIGH_SHARE = 1.35;
+
+export function mostHigh(board: Board): number {
+  return Math.max(board.width, board.depth) * MOST_HIGH_SHARE;
+}
+
+/** How a board not yet looked at is first shown. */
+export type OpeningSight = (board: Board) => Sight;
+
+/** Remembers how a board was last looked at, so that another look shows the same view of it. */
+export class SightKeeper {
+  private readonly kept = new WeakMap<Board, Sight>();
+  private readonly opening: OpeningSight | null;
+
+  /** Without an opening, each look shows a new board in its own way. */
+  constructor(opening: OpeningSight | null = null) {
+    this.opening = opening;
+  }
+
+  keep(board: Board, sight: Sight): void {
+    this.kept.set(board, sight);
+  }
+
+  of(board: Board): Sight | null {
+    return this.kept.get(board) ?? this.opening?.(board) ?? null;
+  }
+}

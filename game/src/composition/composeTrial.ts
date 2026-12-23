@@ -8,6 +8,8 @@ import { HellAtmosphere } from "../presentation/battle/babylon/atmosphere/hellAt
 import { DARK_LINES } from "../presentation/battle/babylon/cellOverlay";
 import { slabGround } from "../presentation/battle/babylon/slabGround";
 import type { BoardLook } from "../presentation/battle/boardLook";
+import type { OpeningSight } from "../presentation/battle/boardSight";
+import { SightKeeper } from "../presentation/battle/boardSight";
 import type { PlaceChoice } from "../presentation/battle/tactics/placePicker";
 import { trialFigureOf } from "../presentation/battle/trialFigure";
 import { HexSpace } from "../rules/battle/hexSpace";
@@ -58,9 +60,9 @@ export function composeTrial({ fightersASide, place, view, random, finish }: Tri
 /** The smooth 3D look's board, cut out along its hexes and adrift in hell, as the pixel looks show theirs. */
 const ADRIFT_IN_HELL: Setting3D = { ground: slabGround((board) => new HexSpace(board)), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true }), lines: DARK_LINES };
 
-/** The hex battle's looks, each drawing the figures on trial. */
-export function trialLooks(sources: LookSources): readonly BoardLook[] {
-  return boardLooks(sources, ADRIFT_IN_HELL).map((look) => ({ ...look, figureOf: ({ fighter }) => trialFigureOf(fighter.recruitId) }));
+/** The hex battle's looks, each drawing the figures on trial and opening on the same view. */
+export function trialLooks(sources: LookSources, opening: OpeningSight): readonly BoardLook[] {
+  return boardLooks(sources, ADRIFT_IN_HELL, new SightKeeper(opening)).map((look) => ({ ...look, figureOf: ({ fighter }) => trialFigureOf(fighter.recruitId) }));
 }
 
 /** The band size asked for in the address (`?fighters=12`), if it is one on offer; else the smallest. */

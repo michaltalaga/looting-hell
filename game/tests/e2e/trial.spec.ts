@@ -12,6 +12,8 @@ const PHONE = { width: 412, height: 839 };
 const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 /** What a player must be able to see and tap at once, whatever the screen. */
 const CONTROLS = [".skirmish-look-slot button", ".skirmish-bar .fight-button", ".band-sizes", ".place-picker button", "[data-testid=frame-rate]", ".skirmish-hint", ".tactics .side-slot.first"];
+/** How far a fighter near the middle of the screen may move, in pixels, when 3D gives way to pixels: 3D draws near things larger, pixels don't. */
+const PERSPECTIVE = 40;
 /** How long a control may take to be measured: a wrong name then fails at once, not when the whole test runs out. */
 const MEASURED = { timeout: 15_000 };
 
@@ -38,6 +40,32 @@ async function clashes(page: Page): Promise<readonly string[]> {
   );
   return [...cutOff, ...over];
 }
+
+/** Sets the band down and chooses its last fighter, who stands near the middle of the screen: gives the tag over its head. */
+async function tagOfLast(page: Page): Promise<Locator> {
+  await page.getByRole("button", { name: "Set the rest down" }).click();
+  await chips(page, "placed").last().click();
+  const tag = page.getByTestId("fighter-tag");
+  await expect(tag).toBeVisible();
+  return tag;
+}
+
+/** Waits until the page has drawn anew, so that what it says of itself is about the look just chosen. */
+async function framesDrawn(page: Page): Promise<void> {
+  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+}
+
+interface Spot {
+  readonly x: number;
+  readonly y: number;
+}
+
+async function middleOf(shown: Locator): Promise<Spot> {
+  const { x, y, width, height } = (await shown.boundingBox(MEASURED))!;
+  return { x: x + width / 2, y: y + height / 2 };
+}
+
+const apart = (one: Spot, other: Spot): number => Math.hypot(one.x - other.x, one.y - other.y);
 
 /** Checks that all of this shows within the screen. */
 async function expectOnScreen(page: Page, shown: Locator): Promise<void> {
@@ -96,6 +124,35 @@ test("another place is chosen from pictures of them, keeping the bands' size", a
   await expect(page.getByTestId("hex-battle")).toHaveAttribute("data-state", "ready", DRAWN);
   await expect(places).toContainText("Market square");
   await expect(chips(page, "toPlace")).toHaveCount(12);
+});
+
+test("every look opens on the same view", async ({ page }) => {
+  const spots: Spot[] = [];
+  for (const look of ["3d", "pixel-3"]) {
+    await openTrial(page, `&look=${look}`);
+    spots.push(await middleOf(await tagOfLast(page)));
+  }
+  expect(apart(spots[0]!, spots[1]!)).toBeLessThanOrEqual(PERSPECTIVE);
+});
+
+test("changing the look keeps the camera where it is", async ({ page }) => {
+  const battle = await openTrial(page);
+  const tag = await tagOfLast(page);
+  const opened = await middleOf(tag);
+  await page.getByTestId("battlefield").focus();
+  await page.keyboard.press("KeyE", { delay: 500 });
+  await page.keyboard.press("Minus", { delay: 500 });
+  await expect.poll(async () => apart(await middleOf(tag), opened), DRAWN).toBeGreaterThan(PERSPECTIVE);
+
+  const moved = await middleOf(tag);
+  const allowed = { "pixel-3": PERSPECTIVE, "3d": 1 };
+  for (const look of ["pixel-3", "3d"] as const) {
+    await page.getByRole("button", { name: /^Look/ }).click();
+    await page.locator(`[data-look="${look}"]`).click();
+    await framesDrawn(page);
+    await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
+    expect(apart(await middleOf(tag), moved), look).toBeLessThanOrEqual(allowed[look]);
+  }
 });
 
 test.describe("on a phone", () => {

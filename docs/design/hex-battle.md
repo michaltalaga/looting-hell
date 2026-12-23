@@ -13,7 +13,7 @@ Michal asked for a battle like XCOM or Jagged Alliance, but mostly melee, as in 
 
 ## Pixel art (Michal, 22 December 2026: choosing the size)
 
-The Look button switches, in the middle of a battle too, between pixel art with pixels 2, 3 or 4 page pixels wide (3 until the player chooses) and the 3D view it began with. Michal picks the size by playing; the others then go.
+The Look button switches, in the middle of a battle too, between pixel art with pixels 2, 3 or 4 page pixels wide (3 until the player chooses) and the 3D view it began with. Michal picks the size by playing; the others then go. Changing the look keeps the camera (Michal, 23 December 2026: to compare them one to one): every look has the same limits of zoom and tilt. 3D has perspective and pixel art can't, so the two match at the middle of the picture and drift apart toward its edges.
 
 - **Real 3D, drawn as pixels.** The board, scenery and fighters are the same models, seen by a camera with parallel rays that moves by whole art pixels. Each art pixel takes the commonest colour of the points in it, never a mix, then outlines, inner folds and shadows are added pixel by pixel. So the camera turns and zooms freely, and any prop of the editor's collection can stand on the board: its materials' names choose the pixel tiles it is painted with, or it brings a picture of its own.
 - **Few colours, hard light.** Two or three tones a surface, shadows cool, rings of light round lamps and fires, each in its own colour, so a soul's fire lights the ground green. Everything lies on a slab of ground over a glowing pit; cells past the grid are darker and have no lines. Hell has grounds of its own: ash, brimstone with lava in its cracks, dark flagstones, ice and flesh.

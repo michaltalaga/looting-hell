@@ -38,7 +38,7 @@ export interface BoardStage {
   screenSpots(fighters: readonly BattleFighter[], width: number, height: number): readonly ScreenSpot[];
   /** Moves the camera's aim across the board, in metres to its right and forward as the camera looks. */
   pan(right: number, forward: number): void;
-  /** Turns the camera round its aim by this angle, in radians. */
+  /** Turns the camera round its aim by this angle, in radians: more than 0 to look farther left. */
   turn(radians: number): void;
   /** Moves the camera nearer its aim (more than 0) or farther (less than 0): by e (about 2.7) times for each 1, within its limits. */
   zoom(steps: number): void;

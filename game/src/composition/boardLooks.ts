@@ -6,12 +6,12 @@ import { FlatSurfaces } from "../presentation/battle/babylon/flatSurfaces";
 import type { GridStageLooks } from "../presentation/battle/babylon/gridBattleStage";
 import { GridBattleStage } from "../presentation/battle/babylon/gridBattleStage";
 import type { ReadModel } from "../presentation/battle/babylon/modelLibrary";
-import { SightKeeper } from "../presentation/battle/babylon/pixel/pixelSight";
 import { PixelStage } from "../presentation/battle/babylon/pixel/pixelStage";
 import { StageStyler } from "../presentation/battle/babylon/stageStyler";
 import { TEXTURE_FOLDER } from "../presentation/battle/babylon/surfaceTextures";
 import { TexturedSurfaces } from "../presentation/battle/babylon/texturedSurfaces";
 import type { BoardLook } from "../presentation/battle/boardLook";
+import { SightKeeper } from "../presentation/battle/boardSight";
 import { figureOf } from "../presentation/battle/fighterFigure";
 import type { ModelUrl } from "../presentation/battle/modelCatalogue";
 import { pixelFigureOf } from "../presentation/battle/pixelFigure";
@@ -38,9 +38,11 @@ export type Setting3D = Pick<GridStageLooks, "ground" | "atmosphere" | "lines">;
 /** The skirmish's: flat ground running on into the night. */
 const NIGHT: Setting3D = { atmosphere: (stage) => new NightAtmosphere(stage, { bloom: true }) };
 
-/** The ways the hex battle can be drawn: pixel art in each pixel size, and the smooth 3D it began with, in the skirmish's look. */
-export function boardLooks({ read, modelUrl, settings }: LookSources, setting: Setting3D = NIGHT): readonly BoardLook[] {
-  const sights = new SightKeeper();
+/**
+ * The ways the hex battle can be drawn: pixel art in each pixel size, and the smooth 3D it began with, in the
+ * skirmish's look. They share `sights`, so changing the look keeps the view.
+ */
+export function boardLooks({ read, modelUrl, settings }: LookSources, setting: Setting3D = NIGHT, sights = new SightKeeper()): readonly BoardLook[] {
   return [
     ...PIXEL_SIZES.map((size): BoardLook => ({
       id: `pixel-${size}`,
@@ -57,6 +59,7 @@ export function boardLooks({ read, modelUrl, settings }: LookSources, setting: S
         const stage = new GridBattleStage(engine, read, modelUrl, {
           surfaces: (scene) => new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene)),
           falls: deathClipsOnly,
+          sights,
           ...setting,
           styling: (scene) => new StageStyler(scene),
         });

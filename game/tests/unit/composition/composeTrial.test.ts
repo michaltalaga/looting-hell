@@ -8,6 +8,7 @@ import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
+import { openingOnBand } from "../../../src/presentation/battle/tactics/openingView";
 import { trialFigureOf } from "../../../src/presentation/battle/trialFigure";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { STEP_BY_STEP } from "../../../src/rules/battle/tactics/stepByStepPlayback";
@@ -83,7 +84,7 @@ describe("the trial battle", () => {
   });
 
   it("draws the same figures in every look of the hex battle, opening in ordinary 3D", () => {
-    const looks = trialLooks({ read, modelUrl: () => null, settings: { read: () => null, write: () => {} } });
+    const looks = trialLooks({ read, modelUrl: () => null, settings: { read: () => null, write: () => {} } }, openingOnBand(1280, 800));
     expect(looks.map((look) => look.id)).toContain(FIRST_TRIAL_LOOK);
     for (const look of looks) {
       for (const recruitId of KINDS) expect(look.figureOf({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId: "trial-band", look: null, fitOf: () => null })).toEqual(trialFigureOf(recruitId));
