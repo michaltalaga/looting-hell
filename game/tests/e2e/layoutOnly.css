@@ -10,7 +10,8 @@
   visibility: hidden;
 }
 
-.skirmish * {
+.skirmish *,
+.band-sizes * {
   -webkit-text-fill-color: transparent;
   text-shadow: none;
 }

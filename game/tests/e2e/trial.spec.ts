@@ -1,0 +1,96 @@
+import { fileURLToPath } from "node:url";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "./fixtures.ts";
+
+/** Drawn on the CPU, as in CI, the board, a turn and a screenshot each take many seconds (see `tactics.spec.ts`). */
+const DRAWN = { timeout: 90_000 };
+const ENEMY_TURN = { timeout: 120_000 };
+const LAYOUT_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("layoutOnly.css", import.meta.url)), timeout: 60_000 };
+/** The same battlefield every time. */
+const SEED = "seed=3";
+const PHONE = { width: 412, height: 839 };
+const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
+/** What a player must be able to see and tap at once, whatever the screen. */
+const CONTROLS = [".skirmish-look-slot button", ".skirmish-bar .fight-button", ".band-sizes", "[data-testid=frame-rate]", ".skirmish-hint", ".tactics .side-slot.first"];
+/** How long a control may take to be measured: a wrong name then fails at once, not when the whole test runs out. */
+const MEASURED = { timeout: 15_000 };
+
+test.describe.configure({ timeout: 300_000 });
+
+const chips = (page: Page, standing: string) => page.locator(`.tactics-chip.standing-${standing}`);
+
+async function openTrial(page: Page, options = ""): Promise<Locator> {
+  await page.goto(`/trial?${SEED}${options}`);
+  const battle = page.getByTestId("hex-battle");
+  await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
+  return battle;
+}
+
+/** Which of the controls run off the screen or lie over one another. */
+async function clashes(page: Page): Promise<readonly string[]> {
+  const { width, height } = page.viewportSize()!;
+  const boxes = await Promise.all(CONTROLS.map(async (name) => ({ name, box: (await page.locator(name).first().boundingBox(MEASURED))! })));
+  const cutOff = boxes.filter(({ box }) => box.x < 0 || box.y < 0 || box.x + box.width > width || box.y + box.height > height).map(({ name }) => `${name} is cut off`);
+  const over = boxes.flatMap(({ name, box }, index) =>
+    boxes.slice(index + 1)
+      .filter((other) => box.x < other.box.x + other.box.width && other.box.x < box.x + box.width && box.y < other.box.y + other.box.height && other.box.y < box.y + box.height)
+      .map((other) => `${name} lies over ${other.name}`)
+  );
+  return [...cutOff, ...over];
+}
+
+test("the trial battle opens in ordinary 3D with its frame rate shown, is fought, and leads to another", async ({ page }) => {
+  const battle = await openTrial(page);
+  await expect(page.getByRole("button", { name: /^Look/ })).toContainText("3D");
+  await expect(page.getByTestId("frame-rate")).toContainText("FPS");
+  await expect(chips(page, "toPlace")).toHaveCount(6);
+  expect(await clashes(page)).toEqual([]);
+  await expect(page).toHaveScreenshot("trial-desktop.png", LAYOUT_ONLY);
+
+  await page.getByRole("button", { name: "Set the rest down" }).click();
+  await expect(chips(page, "placed")).toHaveCount(6);
+  await page.getByRole("button", { name: "Start the battle" }).click();
+  await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
+  await chips(page, "ready").first().click();
+  await page.getByRole("button", { name: "End activation" }).click();
+  await expect(chips(page, "spent")).toHaveCount(1);
+  await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
+
+  await page.getByRole("button", { name: "Retreat" }).click();
+  await page.getByTestId("banner").getByRole("button", { name: "Fight again" }).click();
+  await expect(battle).toHaveAttribute("data-phase", "deployment", DRAWN);
+  await expect(chips(page, "toPlace")).toHaveCount(6);
+});
+
+test("a bigger battle is chosen from the page", async ({ page }) => {
+  await openTrial(page);
+  await page.getByRole("link", { name: "12" }).click();
+  await expect(page).toHaveURL(/fighters=12/);
+  await expect(page.getByTestId("hex-battle")).toHaveAttribute("data-state", "ready", DRAWN);
+  await expect(chips(page, "toPlace")).toHaveCount(12);
+  await expect(page.getByRole("link", { name: "12" })).toHaveAttribute("aria-current", "page");
+});
+
+test.describe("on a phone", () => {
+  test.use({ viewport: PHONE, hasTouch: true });
+
+  test("everything fits either way up, and a finger sets fighters down and fights", async ({ page }) => {
+    await openTrial(page);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(PHONE.width);
+    expect(await clashes(page)).toEqual([]);
+    await expect(page).toHaveScreenshot("trial-phone.png", LAYOUT_ONLY);
+
+    await page.getByTestId("battlefield").tap({ position: { x: PHONE.width / 2, y: PHONE.height * 0.53 } });
+    await expect(chips(page, "placed")).toHaveCount(1);
+    await page.getByRole("button", { name: "Set the rest down" }).tap();
+    await page.getByRole("button", { name: "Start the battle" }).tap();
+    await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
+    await chips(page, "ready").first().tap();
+    await expect(chips(page, "acting")).toHaveCount(1);
+    expect(await clashes(page)).toEqual([]);
+
+    await page.setViewportSize(PHONE_ON_ITS_SIDE);
+    expect(await clashes(page)).toEqual([]);
+    await expect(page).toHaveScreenshot("trial-phone-on-its-side.png", LAYOUT_ONLY);
+  });
+});

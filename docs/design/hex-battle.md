@@ -20,6 +20,10 @@ The Look button switches, in the middle of a battle too, between pixel art with 
 - **Pixel fighters.** Each fighter type has a small model of its own (`models/pixel-fighters/`, a big head, flat colours, eyes put on whole pixels), and holds the parts its look names, drawn a little bigger. They are recoloured copies of two figures from the pixel fighter experiments, standing in until the fighter pipeline makes each its own; a type without one is drawn with its plain body.
 - Cheap: 89 draw calls with a band of each side set down, against the 20-fighter skirmish's 203.
 
+## The trial battle (Michal, 23 December 2026: pixel art or ordinary 3D)
+
+`/trial` is the same battle on a page of its own, apart from any campaign: plain battlefields in daylight, ordinary 3D from the start, and two bands of figures Michal had Claude sculpt in code in another chat. It is there to judge whether such figures are good enough to go back from pixel art to ordinary 3D, and whether they run smoothly: the frame rate shows, and a side can be 6, 12 or 20. It is laid out for a phone too. Its figures' numbers are placeholders. Once Michal decides, it goes, or its figures move into the game's own content.
+
 ## Strikes (Michal's stats spec, 2026-12-20)
 
 A strike uses one of the fighter's weapons (gear items with a weapon profile; bare hands without one): the one that reaches the target and takes the most wounds on average, picked for the player for now. Range 1 strikes the next hex; a longer Range needs the target in sight. Each of the weapon's Attacks hits by its Strength against the defender's Toughness, and the same share of attacks for everyone is critical; a hit takes the weapon's Damage, a critical its Critical. The tag over each enemy the fighter may strike shows the chance each attack hits, and a line under the board says what the last strike's dice did. The formula's numbers are placeholders in the rules provider.

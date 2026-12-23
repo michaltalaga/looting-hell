@@ -1,0 +1,122 @@
+/* The trial battle's own additions to the hex battle's screen: links to other band sizes, and a layout that fits a phone. */
+.band-sizes {
+  position: fixed;
+  top: 72px;
+  right: 10px;
+  z-index: 21;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 5px 3px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  background: rgba(18, 14, 11, 0.85);
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.band-sizes-label {
+  margin-right: 4px;
+}
+.band-size {
+  min-width: 30px;
+  padding: 3px 6px;
+  border-radius: 14px;
+  color: var(--body);
+  text-align: center;
+  text-decoration: none;
+}
+.band-size[aria-current] {
+  background: var(--gold-tag);
+  color: var(--gold-tag-text);
+}
+
+/* A phone, held either way: one line of actions at the top, the band in a row along the bottom, the board between. */
+@media (max-width: 760px), (max-height: 500px) {
+  .tactics .skirmish-bar {
+    gap: 8px;
+    padding: 6px 8px;
+  }
+  .tactics .skirmish-title,
+  .tactics .tactics-turn,
+  .tactics .side-head,
+  .tactics[data-phase="deployment"] .tactics-heading {
+    display: none;
+  }
+  .tactics .tactics-heading {
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+  .tactics .skirmish-bar .plain-button,
+  .tactics .skirmish-bar .fight-button {
+    min-width: 0;
+    padding: 8px 10px;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+  .tactics .side-slot.first {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    overflow-x: auto;
+  }
+  .tactics .side-panel {
+    gap: 2px;
+    width: max-content;
+    min-width: 100%;
+    box-sizing: border-box;
+    padding: 4px 8px 8px;
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+  .tactics .tactics-enemies {
+    position: sticky;
+    left: 8px;
+    order: -1;
+    width: max-content;
+    margin: 0;
+    font-size: 0.8rem;
+  }
+  .tactics .fighter-chips {
+    flex-direction: row;
+  }
+  .tactics .tactics-chip {
+    /* One width for all, so the row stays still while what a fighter is doing changes. */
+    flex: 0 0 200px;
+    column-gap: 6px;
+    padding: 5px 8px;
+    font-size: 0.8rem;
+  }
+  .tactics .tactics-chip .chip-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tactics .skirmish-hint-slot {
+    bottom: 84px;
+    width: 94%;
+  }
+  .tactics .skirmish-hint {
+    padding: 4px 12px;
+    font-size: 0.8rem;
+    text-align: center;
+    white-space: normal;
+  }
+  .tactics .tactics-strike {
+    font-size: 0.8rem;
+    text-align: center;
+    white-space: normal;
+  }
+  .tactics .frame-rate {
+    top: 58px;
+    bottom: auto;
+  }
+  .band-sizes {
+    top: 56px;
+    right: auto;
+    left: 8px;
+  }
+  .tactics .tray {
+    grid-template-columns: repeat(2, minmax(0, 40vw));
+  }
+}
