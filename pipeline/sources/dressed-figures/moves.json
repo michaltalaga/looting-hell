@@ -1,0 +1,11 @@
+{
+  "clips": {
+    "idle": { "clip": "idle" },
+    "walk": { "clip": "walk" },
+    "attack": { "clip": "slash", "seconds": 1.1 },
+    "death": { "clip": "death" }
+  },
+  "strikes": {
+    "mallet": { "clip": "attack", "seconds": 1.1 }
+  }
+}

@@ -1,0 +1,538 @@
+{
+  "brute": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/brute.glb",
+      "held": [
+        {
+          "model": "models/parts/mallet.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/parts/cleaver.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/brute.glb",
+      "held": [
+        {
+          "model": "models/parts/mallet.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/parts/cleaver.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "goat-preacher": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/goat-preacher.glb",
+      "held": [
+        {
+          "model": "models/parts/handbell.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/goat-preacher.glb",
+      "held": [
+        {
+          "model": "models/parts/handbell.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "hag": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/hag.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/ladle.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/hag.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/ladle.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "hooded-skull": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/hooded-skull.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/ladle.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/hooded-skull.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/ladle.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "looter": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/looter.glb",
+      "held": [
+        {
+          "model": "models/parts/knife.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/looter.glb",
+      "held": [
+        {
+          "model": "models/parts/knife.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "masked-brute": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/masked-brute.glb",
+      "held": [
+        {
+          "model": "models/parts/mallet.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/masked-brute.glb",
+      "held": [
+        {
+          "model": "models/parts/mallet.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "matriarch": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/matriarch.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/frying-pan.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/parts/cleaver.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/matriarch.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/frying-pan.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/parts/cleaver.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "pig-butcher": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/pig-butcher.glb",
+      "held": [
+        {
+          "model": "models/parts/cleaver.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/parts/knife.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/pig-butcher.glb",
+      "held": [
+        {
+          "model": "models/parts/cleaver.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/parts/knife.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "ringer": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/ringer.glb",
+      "held": [
+        {
+          "model": "models/parts/handbell.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/ringer.glb",
+      "held": [
+        {
+          "model": "models/parts/handbell.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "rioter": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/rioter.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/frying-pan.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/rioter.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/frying-pan.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  }
+}

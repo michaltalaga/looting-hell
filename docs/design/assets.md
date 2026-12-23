@@ -18,7 +18,7 @@ A fighter type's `look` (in its warband's file) names a body, a skin colour, its
 
 ## Dressed figures
 
-`content/figures/<id>.json`: a figure put together from the wardrobe, asked for by Michal on 23 December 2026 in place of making each of Mad Meg's band whole. One bare woman and one bare man, everything else on them a piece of its own, in a grim style (Trench Crusade, Diablo), at 7,000 to 8,000 triangles, at most 10,000. The skirmish and the hex battle don't draw them yet.
+`content/figures/<id>.json`: a figure put together from the wardrobe, asked for by Michal on 23 December 2026 in place of making each of Mad Meg's band whole. One bare woman and one bare man, everything else on them a piece of its own, in a grim style (Trench Crusade, Diablo), at 7,000 to 8,000 triangles, at most 10,000. Only the trial battle (`hex-battle.md`) draws them yet.
 
 - Each piece is a model per build, `game/public/models/wardrobe/<build>/<piece>.glb`, skinned to the bones of that build's body, so it is worn by making its bones follow the body's of the same names. `body.glb` names the moves they share (`clips.glb`) the way made fighters do. What is held is one model for all, under `held/`; weapons are the parts above.
 - Meshes named `skin…` take the figure's skin colour, `dyed…` the colour of the slot, others neither. Colours are as a colour picker shows them, so turn them into linear light first.
@@ -26,6 +26,7 @@ A fighter type's `look` (in its warband's file) names a body, a skin colour, its
 - Every piece has the shape `stout`, from lean (0) to stout (1); set them all alike.
 - Head and body are cut from one neck, along a ring at its foot that every head shares, so any head fits either body with no seam: each is lit, painted and bent as if it had never been cut, and the head runs on a little under the body's skin.
 - Hair and masks are shaped to human heads; hats sit on a skull too.
+- For a battle, `pipeline/dressed/` joins each figure's pieces into two models: one for ordinary 3D, its pieces as they are, and one for pixel art, a single skin of 1,200 triangles with a bigger head, hands and feet and a few flat colours, so that it reads at sixty pixels. Both are made again from the content by one command after a piece or a figure changes.
 
 ## Props
 

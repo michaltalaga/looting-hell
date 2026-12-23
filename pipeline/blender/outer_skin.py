@@ -19,29 +19,40 @@ SOLID_FROM = 0.5
 CROSS = np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], bool)
 
 
-def outer_skin(places: np.ndarray, block: float) -> tuple[np.ndarray, np.ndarray]:
-    """The surface's corners and its four-sided faces, from points on the model that lie closer together than a block."""
+def outer_skin(places: np.ndarray, block: float, least_views: int = 1, narrowest: float = 0) -> tuple[np.ndarray, np.ndarray]:
+    """The surface's corners and its four-sided faces, from points on the model that lie closer together than a block.
+
+    What fewer than `least_views` viewers see into and gaps narrower than `narrowest` blocks are filled: a tunnel between
+    a cloak and a back shows to hardly anyone, and a few dozen of them take all the triangles of a small budget.
+    """
     corner = places.min(0) - ROOM * block
     grid = np.zeros(np.ceil((places.max(0) - corner) / block).astype(int) + ROOM, bool)
     grid[tuple(((places - corner) / block).astype(int).T)] = True
     shell = ndimage.binary_dilation(grid)
-    solid = ndimage.binary_erosion(~seen_from_outside(shell), border_value=0)
+    solid = ndimage.binary_erosion(~seen_from_outside(shell, least_views), border_value=0)
+    if narrowest:
+        solid = ndimage.binary_fill_holes(without_gaps(solid, narrowest))
     corners, faces = surface_of(ndimage.gaussian_filter(whole_pieces(solid).astype(np.float32), SMOOTHED), SOLID_FROM)
     return (corners + 0.5) * block + corner, faces
 
 
-def seen_from_outside(shell: np.ndarray) -> np.ndarray:
-    """The empty blocks with nothing of the shell between them and some viewer."""
+def without_gaps(solid: np.ndarray, narrowest: float) -> np.ndarray:
+    grown = ndimage.distance_transform_edt(~solid) <= narrowest / 2
+    return ndimage.distance_transform_edt(grown) > narrowest / 2
+
+
+def seen_from_outside(shell: np.ndarray, least_views: int = 1) -> np.ndarray:
+    """The empty blocks with nothing of the shell between them and so many viewers."""
     full = np.argwhere(shell).astype(np.float32)
     empty = np.argwhere(~shell).astype(np.float32)
-    seen = np.zeros(len(empty), bool)
+    views = np.zeros(len(empty), np.int32)
     for height, around in VIEWS.items():
         for step in range(around):
             turn, up = math.tau * (step + 0.5 * (height % 2)) / around, math.radians(height)
             toward = np.array([math.cos(turn) * math.cos(up), math.sin(turn) * math.cos(up), math.sin(up)], np.float32)
             right = np.array([-math.sin(turn), math.cos(turn), 0], np.float32)
             above = np.cross(toward, right).astype(np.float32)
-            hidden = np.flatnonzero(~seen)
+            hidden = np.flatnonzero(views < least_views)
             columns, rows = full @ right, full @ above
             low = np.array([columns.min(), rows.min()]) - 2
             front = np.full((int(columns.max() - low[0]) + 4, int(rows.max() - low[1]) + 4), -np.inf, np.float32)
@@ -52,9 +63,9 @@ def seen_from_outside(shell: np.ndarray) -> np.ndarray:
             over = (across >= 0) & (along >= 0) & (across < front.shape[0]) & (along < front.shape[1])
             clear = np.ones(len(asked), bool)
             clear[over] = (asked[over] @ toward) > front[across[over], along[over]]
-            seen[hidden[clear]] = True
+            views[hidden[clear]] += 1
     outside = np.zeros(shell.shape, bool)
-    outside[tuple(empty[seen].astype(int).T)] = True
+    outside[tuple(empty[views >= least_views].astype(int).T)] = True
     return outside
 
 
