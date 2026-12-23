@@ -28,6 +28,7 @@ const TEXTURED: ReadonlyMap<string, TexturedSurface> = new Map([
   ["wood", { texture: "wood", tint: "#ffffff" }],
   ["timber", { texture: "wood", tint: "#b8aca0" }],
   ["dark_wood", { texture: "wood", tint: "#8c8278" }],
+  ["thatch", { texture: "thatch", tint: "#ffffff" }],
 ]);
 
 /** The kinds of ground patch drawn with textures. */
@@ -35,10 +36,13 @@ const TEXTURED_GROUND: ReadonlyMap<string, TexturedSurface> = new Map([
   // The board's own ground: the earth's texture, coloured by the board's ground colour in the ground's vertices.
   ["ground", { texture: "earth", tint: "#ffffff" }],
   ["road", { texture: "cobble", tint: "#9a9088" }],
+  ["grass", { texture: "grass", tint: "#ffffff" }],
 ]);
 
 /** Props built by hand, of masonry and woodwork, get textures; rocks and trees keep their own look. */
 const DRESSED_KINDS: ReadonlySet<PropKind> = new Set(["building", "wall", "furniture"]);
+/** Straw is straw on anything, a haystack or a well's little roof as much as a house. */
+const DRESSED_ANYWHERE: ReadonlySet<string> = new Set(["thatch"]);
 
 /**
  * Textured surfaces, like the scene test's street: plaster, stone, wood, roof tiles and cobbles made by `tools/textures`.
@@ -63,7 +67,8 @@ export class TexturedSurfaces implements SurfaceLook {
   }
 
   dress(mesh: Mesh, kind: PropKind): void {
-    const material = DRESSED_KINDS.has(kind) ? this.textured(mesh.material?.name ?? "") : null;
+    const name = mesh.material?.name ?? "";
+    const material = DRESSED_KINDS.has(kind) || DRESSED_ANYWHERE.has(name) ? this.textured(name) : null;
     if (!material) return;
     // Mapped in the model's own space, in metres; the copy gets geometry of its own, leaving the loaded model's alone.
     const mapped = planarMapped(VertexData.ExtractFromMesh(mesh), mesh.computeWorldMatrix(true));

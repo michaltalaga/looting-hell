@@ -3,6 +3,7 @@
 
 import type { Cells } from "./noise.ts";
 import { fbm, hash2, lerp, seededStream, smoothstep, stretchedFbm, voronoi } from "./noise.ts";
+import { strands } from "./strands.ts";
 
 export interface Sample {
   height: number;
@@ -181,5 +182,44 @@ export function earthSampler(seed: number): Sampler {
     sample.r = lerp(earth, rock * lerp(0.95, 1.08, hue), stone);
     sample.g = lerp(earth * 0.92, rock, stone);
     sample.b = lerp(earth * 0.84, rock * lerp(1.04, 0.9, hue), stone);
+  };
+}
+
+/** Short trodden grass, its blades lying every way, thinner in patches: pale, to be tinted by the ground's own colour. Made for a 3 m square. */
+export function grassSampler(seed: number): Sampler {
+  const blades = strands({ count: 5200, length: [0.022, 0.055], width: 0.0042, turn: (roll) => roll, seed });
+  return (u, v, sample) => {
+    const { height, shade } = blades(u, v);
+    const tufts = fbm(u, v, 5, 3, seed + 3);
+    const tone = (0.56 + 0.3 * height) * (0.84 + 0.26 * shade) * (0.8 + 0.4 * tufts);
+    // The odd blade has dried.
+    const dry = smoothstep(0.82, 0.95, shade) * height;
+    sample.height = height * (0.6 + 0.4 * tufts);
+    sample.r = tone * lerp(0.94, 1.14, dry);
+    sample.g = tone;
+    sample.b = tone * lerp(0.78, 0.7, dry);
+  };
+}
+
+/** Old thatch: straw laid down the slope in courses, each course's ragged lower edge over the one below. Made for a 2 m square. */
+export function thatchSampler(seed: number): Sampler {
+  const COURSES = 3;
+  /** How far straws stray from straight down the slope, as a share of a whole turn either way. */
+  const STRAY = 0.05;
+  const straws = strands({ count: 5200, length: [0.08, 0.2], width: 0.003, turn: (roll) => 0.25 + (roll - 0.5) * STRAY, seed });
+  return (u, v, sample) => {
+    const { height, shade } = straws(u, v);
+    const ragged = (fbm(u, 0.5, 24, 3, seed + 5) - 0.5) * 0.25;
+    // The square's own edge falls in the middle of a course.
+    const rows = v * COURSES + 0.5 + ragged;
+    // From a course's lower edge (0) up to where the course above covers it (1), in its shadow.
+    const up = rows - Math.floor(rows);
+    const shadow = smoothstep(0.8, 1, up);
+    const weathered = fbm(u, v, 3, 4, seed + 9);
+    const tone = (0.4 + 0.5 * height) * (0.75 + 0.45 * shade) * (1 - 0.5 * shadow) * (0.8 + 0.4 * weathered);
+    sample.height = height * 0.5 + (1 - up) * 0.5;
+    sample.r = tone * 0.92;
+    sample.g = tone * 0.74;
+    sample.b = tone * lerp(0.4, 0.5, weathered);
   };
 }

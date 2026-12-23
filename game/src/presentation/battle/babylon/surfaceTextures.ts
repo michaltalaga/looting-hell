@@ -10,6 +10,8 @@ export const SURFACE_TEXTURES = {
   roof: { metres: 2 },
   cobble: { metres: 3 },
   earth: { metres: 3 },
+  grass: { metres: 3 },
+  thatch: { metres: 2 },
 } as const;
 
 export type SurfaceTexture = keyof typeof SURFACE_TEXTURES;

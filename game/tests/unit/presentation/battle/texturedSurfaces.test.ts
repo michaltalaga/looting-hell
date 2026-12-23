@@ -82,7 +82,7 @@ describe("textured surfaces", () => {
     expect(surfaces.material("bark", null)).toBeInstanceOf(StandardMaterial);
   });
 
-  it("dress a building's plaster and woodwork, on geometry of their own, and leave rocks and unknown materials as they are", () => {
+  it("dress a building's plaster and woodwork, on geometry of their own, straw on anything, and leave rocks and unknown materials as they are", () => {
     const surfaces = look();
     const model = (material: string) => {
       const mesh = new Mesh(material, scene);
@@ -110,6 +110,9 @@ describe("textured surfaces", () => {
     surfaces.dress(rock, "rock");
     const window = model("window");
     surfaces.dress(window, "building");
+    const haystack = model("thatch");
+    surfaces.dress(haystack, "other");
+    expect(haystack.material).toBeInstanceOf(PBRMaterial);
     expect(rock.material?.name).toBe("stone");
     expect(window.material?.name).toBe("window");
   });

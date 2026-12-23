@@ -3,7 +3,7 @@
 import type { SurfaceTexture } from "../../src/presentation/battle/babylon/surfaceTextures.ts";
 import { SURFACE_TEXTURES } from "../../src/presentation/battle/babylon/surfaceTextures.ts";
 import type { Sampler } from "./samplers.ts";
-import { cobbleSampler, earthSampler, plasterSampler, roofSampler, stoneSampler, woodSampler } from "./samplers.ts";
+import { cobbleSampler, earthSampler, grassSampler, plasterSampler, roofSampler, stoneSampler, thatchSampler, woodSampler } from "./samplers.ts";
 import type { SurfaceMaps } from "./surfaceMaps.ts";
 import { surfaceMaps } from "./surfaceMaps.ts";
 
@@ -22,6 +22,8 @@ const RECIPES: Readonly<Record<SurfaceTexture, Recipe>> = {
   roof: { size: 512, reliefMetres: 0.04, sampler: roofSampler(53) },
   cobble: { size: 512, reliefMetres: 0.035, sampler: cobbleSampler(11) },
   earth: { size: 512, reliefMetres: 0.03, sampler: earthSampler(61) },
+  grass: { size: 384, reliefMetres: 0.012, sampler: grassSampler(71) },
+  thatch: { size: 512, reliefMetres: 0.03, sampler: thatchSampler(83) },
 };
 
 export function bakeTexture(texture: SurfaceTexture, size = RECIPES[texture].size): SurfaceMaps {
