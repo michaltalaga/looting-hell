@@ -11,9 +11,12 @@ import type { BoardLook } from "../presentation/battle/boardLook";
 import type { OpeningSight } from "../presentation/battle/boardSight";
 import { SightKeeper } from "../presentation/battle/boardSight";
 import type { PlaceChoice } from "../presentation/battle/tactics/placePicker";
-import { trialFiguresFor3D, trialFiguresForPixels } from "../presentation/battle/trialFigure";
+import { dressedFigures } from "../presentation/battle/dressedFigure";
+import { IN_HAND } from "../presentation/battle/pixelFigure";
+import { firstOf, trialFiguresFor3D, trialFiguresForPixels } from "../presentation/battle/trialFigure";
 import { HexSpace } from "../rules/battle/hexSpace";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
+import { DRESSED_MODELS } from "../themes/trialBattle/dressedModels";
 import { TRIAL_BANDS, TRIAL_WEAPONS } from "../themes/trialBattle/trialBands";
 import { TRIAL_TERRAINS } from "../themes/trialBattle/trialTerrains";
 import type { LookSources, Setting3D } from "./boardLooks";
@@ -21,8 +24,8 @@ import { boardLooks, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "./boardLooks";
 import type { ComposedTactics } from "./composeTactics";
 import { composeTactics } from "./composeTactics";
 
-/** How many fighters a side may bring: every figure once, twice, and as many as two whole bands would. */
-export const TRIAL_BAND_SIZES = [6, 12, 20] as const;
+/** How many fighters a side may bring: every dressed figure once, every figure once, and as many as two whole bands would. */
+export const TRIAL_BAND_SIZES = [10, 16, 20] as const;
 /** The look the trial battle opens in, ordinary 3D: it is there to judge it. */
 export const FIRST_TRIAL_LOOK = "3d";
 /** What in the address picks the size of the bands and the place. */
@@ -60,10 +63,16 @@ export function composeTrial({ fightersASide, place, view, random, finish }: Tri
 /** The smooth 3D look's board, cut out along its hexes and adrift in hell, as the pixel looks show theirs. */
 const ADRIFT_IN_HELL: Setting3D = { ground: slabGround((board) => new HexSpace(board)), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true }), lines: DARK_LINES };
 
+/** What the figures on trial are drawn as in ordinary 3D and in pixel art, each made for it. */
+export const TRIAL_FIGURES = {
+  smooth: firstOf(dressedFigures(DRESSED_MODELS.smooth), trialFiguresFor3D),
+  pixel: firstOf(dressedFigures(DRESSED_MODELS.pixel, IN_HAND), trialFiguresForPixels),
+} as const;
+
 /** The hex battle's looks, the pixel ones with and without perspective, each drawing the figures on trial as made for it, all opening on the same view. */
 export function trialLooks(sources: LookSources, opening: OpeningSight): readonly BoardLook[] {
   return boardLooks(sources, { setting: ADRIFT_IN_HELL, sights: new SightKeeper(opening), depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE] }).map((look) => {
-    const figures = look.id === FIRST_TRIAL_LOOK ? trialFiguresFor3D : trialFiguresForPixels;
+    const figures = look.id === FIRST_TRIAL_LOOK ? TRIAL_FIGURES.smooth : TRIAL_FIGURES.pixel;
     return { ...look, figureOf: ({ fighter }) => figures(fighter.recruitId) };
   });
 }

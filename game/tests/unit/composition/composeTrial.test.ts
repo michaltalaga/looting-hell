@@ -3,17 +3,17 @@ import { join } from "node:path";
 import { Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { TacticalViewModel } from "../../../src/application/battle/tactics/tacticalModel";
-import { bandSizeFrom, composeTrial, FIRST_TRIAL_LOOK, placeFrom, TRIAL_BAND_SIZES, TRIAL_PLACES, trialLooks } from "../../../src/composition/composeTrial";
+import { bandSizeFrom, composeTrial, FIRST_TRIAL_LOOK, placeFrom, TRIAL_BAND_SIZES, TRIAL_FIGURES, TRIAL_PLACES, trialLooks } from "../../../src/composition/composeTrial";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
 import { openingOnBand } from "../../../src/presentation/battle/tactics/openingView";
-import { trialFiguresFor3D, trialFiguresForPixels } from "../../../src/presentation/battle/trialFigure";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { STEP_BY_STEP } from "../../../src/rules/battle/tactics/stepByStepPlayback";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { boardOf, fighterOf } from "../support/battleFixtures";
 
@@ -39,11 +39,11 @@ function trial(fightersASide: number, seed = 3, place = "") {
 }
 
 describe("the trial battle", () => {
-  it.each(TRIAL_BAND_SIZES)("fields %i armed fighters a side, every kind among them", (size) => {
+  it.each(TRIAL_BAND_SIZES)("fields %i armed fighters a side, as many kinds among them as there is room for", (size) => {
     const { state } = trial(size).battle;
     expect(state.reserve).toHaveLength(size);
     expect(state.battle.fighters).toHaveLength(size);
-    for (const side of [state.reserve, state.battle.fighters]) expect(new Set(side.map((fighter) => fighter.recruitId))).toEqual(new Set(KINDS));
+    for (const side of [state.reserve, state.battle.fighters]) expect(new Set(side.map((fighter) => fighter.recruitId))).toEqual(new Set(KINDS.slice(0, size)));
     for (const weapons of Object.values(state.arms)) expect(weapons.length).toBeGreaterThan(0);
   });
 
@@ -68,8 +68,13 @@ describe("the trial battle", () => {
     for (const search of ["", "?place=nowhere"]) expect(placeFrom(search).id).toBe(first?.id);
   });
 
+  it("fields every dressed figure of the content from the start", () => {
+    const { state } = trial(TRIAL_BAND_SIZES[0]).battle;
+    expect(new Set(state.reserve.map((fighter) => fighter.recruitId))).toEqual(new Set(Object.keys(DRESSED_MODELS.smooth)));
+  });
+
   it("offers another fight, not a camp, once it is over", () => {
-    const { battle, last, finished } = trial(6);
+    const { battle, last, finished } = trial(10);
     battle.handle({ type: "placeRest" });
     battle.handle({ type: "startBattle" });
     battle.handle({ type: "retreat" });
@@ -81,23 +86,23 @@ describe("the trial battle", () => {
 
   it("takes its size from the address, if it is one on offer", () => {
     expect(bandSizeFrom("?fighters=20")).toBe(20);
-    for (const search of ["", "?fighters=7", "?fighters=many", "?fighters=2000"]) expect(bandSizeFrom(search)).toBe(6);
+    for (const search of ["", "?fighters=7", "?fighters=many", "?fighters=2000"]) expect(bandSizeFrom(search)).toBe(TRIAL_BAND_SIZES[0]);
   });
 
   it("draws the hex battle's looks with the figures made for each, opening in ordinary 3D", () => {
     const looks = trialLooks({ read, modelUrl: () => null, settings: { read: () => null, write: () => {} } }, openingOnBand(1280, 800));
     expect(looks.map((look) => look.id)).toEqual(expect.arrayContaining([FIRST_TRIAL_LOOK, "pixel-3", "pixel-3-perspective"]));
     for (const look of looks) {
-      for (const recruitId of KINDS) expect(look.figureOf({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId: "trial-band", look: null, fitOf: () => null })).toBe((look.id === FIRST_TRIAL_LOOK ? trialFiguresFor3D : trialFiguresForPixels)(recruitId));
+      for (const recruitId of KINDS) expect(look.figureOf({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId: "trial-band", look: null, fitOf: () => null })).toBe((look.id === FIRST_TRIAL_LOOK ? TRIAL_FIGURES.smooth : TRIAL_FIGURES.pixel)(recruitId));
     }
-    for (const figures of [trialFiguresFor3D, trialFiguresForPixels]) {
+    for (const figures of [TRIAL_FIGURES.smooth, TRIAL_FIGURES.pixel]) {
       for (const recruitId of KINDS) expect(figures(recruitId)).not.toBeNull();
       expect(figures("nobody")).toBeNull();
     }
   });
 });
 
-describe.each([["ordinary 3D", trialFiguresFor3D], ["pixel art", trialFiguresForPixels]] as const)("the figures on trial made for %s", (_look, figureOf) => {
+describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURES.pixel]] as const)("the figures on trial made for %s", (_look, figureOf) => {
   let engine: NullEngine;
   let scene: Scene;
   let library: ModelLibrary;

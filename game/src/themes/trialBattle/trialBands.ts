@@ -1,11 +1,22 @@
 import type { EquipmentDefinition } from "../../domain/model/equipment";
 import type { RecruitType, WarbandType } from "../../domain/model/warband";
 
-/**
- * The trial battle's bands: figures sculpted by script in another chat, put on a battlefield of their own to see how they
- * look and how fast they draw. Both bands field every figure, so all of them are in view from the start. Numbers are placeholders.
- */
-const RECRUITS: readonly RecruitType[] = [
+/** The figures dressed from the wardrobe's pieces, by their ids in the content: Mad Meg's band, then the men. */
+const DRESSED: readonly RecruitType[] = [
+  recruit("matriarch", "Matriarch", [4, 4, 18, 2], ["frying-pan", "cleaver"]),
+  recruit("rioter", "Rioter", [4, 3, 10, 2], ["frying-pan"]),
+  recruit("looter", "Looter", [5, 3, 10, 2], ["knife"]),
+  recruit("hag", "Hag", [4, 3, 8, 2], ["ladle"]),
+  recruit("ringer", "Ringer", [4, 3, 10, 2], ["handbell"]),
+  recruit("brute", "Brute", [4, 4, 16, 2], ["mallet", "cleaver"]),
+  recruit("pig-butcher", "Pig butcher", [4, 5, 18, 2], ["cleaver", "knife"]),
+  recruit("goat-preacher", "Goat preacher", [4, 4, 14, 2], ["handbell"]),
+  recruit("hooded-skull", "Hooded skull", [4, 4, 12, 2], ["ladle"]),
+  recruit("masked-brute", "Masked brute", [4, 5, 20, 2], ["mallet"]),
+];
+
+/** Whole figures sculpted by script, each a model of its own. */
+const WHOLE: readonly RecruitType[] = [
   recruit("peasant-woman", "Peasant woman", [4, 3, 12, 2], ["frying-pan"]),
   recruit("skeleton", "Skeleton", [4, 3, 10, 2], ["claws"]),
   recruit("three-armed-man", "Three-armed man", [4, 4, 16, 2], ["sword", "knife"]),
@@ -13,6 +24,12 @@ const RECRUITS: readonly RecruitType[] = [
   recruit("dog", "Dog", [6, 3, 8, 1], ["jaws"]),
   recruit("skeleton-swordsman", "Skeleton swordsman", [4, 4, 12, 2], ["sword"]),
 ];
+
+/**
+ * The trial battle's bands: figures put on a battlefield of their own to see how they look and how fast they draw. Both
+ * bands field every figure, the dressed ones first, so all of those are in view from the start. Numbers are placeholders.
+ */
+const RECRUITS: readonly RecruitType[] = [...DRESSED, ...WHOLE];
 
 /** What the figures without a weapon strike with. */
 export const TRIAL_WEAPONS: readonly EquipmentDefinition[] = [

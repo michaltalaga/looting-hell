@@ -40,6 +40,11 @@ export type TrialFigures = (recruitId: string) => FighterFigure | null;
 export const trialFiguresForPixels: TrialFigures = figuresFrom(FOR_PIXELS);
 export const trialFiguresFor3D: TrialFigures = figuresFrom(FOR_3D);
 
+/** The first of these that knows a kind says what it is drawn as. */
+export function firstOf(...sources: readonly TrialFigures[]): TrialFigures {
+  return (recruitId) => sources.reduce<FighterFigure | null>((found, figures) => found ?? figures(recruitId), null);
+}
+
 function figuresFrom(models: Readonly<Record<string, TrialModel>>): TrialFigures {
   // Made once: the battle works out how far each figure reaches, and keeps that by the figure.
   const figures = new Map(Object.entries(models).map(([kind, { file, meshes, held = [] }]): [string, FighterFigure] => [kind, { body: `${FOLDER}/${file}.glb`, show: meshes, tints: {}, held }]));

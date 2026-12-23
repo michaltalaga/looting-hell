@@ -8,6 +8,9 @@ const ENEMY_TURN = { timeout: 120_000 };
 const LAYOUT_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("layoutOnly.css", import.meta.url)), timeout: 60_000 };
 /** The same battlefield every time. */
 const SEED = "seed=3";
+/** How many fighters a side the page opens with, and the next size it offers. */
+const OPENING_BAND = 10;
+const BIGGER_BAND = 16;
 const PHONE = { width: 412, height: 839 };
 const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 /** What a player must be able to see and tap at once, whatever the screen. */
@@ -43,10 +46,10 @@ async function clashes(page: Page): Promise<readonly string[]> {
   return [...cutOff, ...over];
 }
 
-/** Sets the band down and chooses its last fighter, who stands near the middle of the screen: gives the tag over its head. */
-async function tagOfLast(page: Page): Promise<Locator> {
+/** Sets the band down in its row and chooses the fighter halfway along it, who stands near the middle of the screen: gives the tag over its head. */
+async function tagOfMiddle(page: Page): Promise<Locator> {
   await page.getByRole("button", { name: "Set the rest down" }).click();
-  await chips(page, "placed").last().click();
+  await chips(page, "placed").nth(OPENING_BAND / 2).click();
   const tag = page.getByTestId("fighter-tag");
   await expect(tag).toBeVisible();
   return tag;
@@ -83,12 +86,12 @@ test("the trial battle opens in ordinary 3D with its frame rate shown, is fought
   const battle = await openTrial(page);
   await expect(page.getByRole("button", { name: /^Look/ })).toContainText("3D");
   await expect(page.getByTestId("frame-rate")).toContainText("FPS");
-  await expect(chips(page, "toPlace")).toHaveCount(6);
+  await expect(chips(page, "toPlace")).toHaveCount(OPENING_BAND);
   expect(await clashes(page)).toEqual([]);
   await expect(page).toHaveScreenshot("trial-desktop.png", LAYOUT_ONLY);
 
   await page.getByRole("button", { name: "Set the rest down" }).click();
-  await expect(chips(page, "placed")).toHaveCount(6);
+  await expect(chips(page, "placed")).toHaveCount(OPENING_BAND);
   await page.getByRole("button", { name: "Start the battle" }).click();
   await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
   await chips(page, "ready").first().click();
@@ -99,20 +102,20 @@ test("the trial battle opens in ordinary 3D with its frame rate shown, is fought
   await page.getByRole("button", { name: "Retreat" }).click();
   await page.getByTestId("banner").getByRole("button", { name: "Fight again" }).click();
   await expect(battle).toHaveAttribute("data-phase", "deployment", DRAWN);
-  await expect(chips(page, "toPlace")).toHaveCount(6);
+  await expect(chips(page, "toPlace")).toHaveCount(OPENING_BAND);
 });
 
 test("a bigger battle is chosen from the page", async ({ page }) => {
   await openTrial(page);
-  await page.getByRole("link", { name: "12" }).click();
-  await expect(page).toHaveURL(/fighters=12/);
+  await page.getByRole("link", { name: String(BIGGER_BAND) }).click();
+  await expect(page).toHaveURL(new RegExp(`fighters=${BIGGER_BAND}`));
   await expect(page.getByTestId("hex-battle")).toHaveAttribute("data-state", "ready", DRAWN);
-  await expect(chips(page, "toPlace")).toHaveCount(12);
-  await expect(page.getByRole("link", { name: "12" })).toHaveAttribute("aria-current", "page");
+  await expect(chips(page, "toPlace")).toHaveCount(BIGGER_BAND);
+  await expect(page.getByRole("link", { name: String(BIGGER_BAND) })).toHaveAttribute("aria-current", "page");
 });
 
 test("another place is chosen from pictures of them, keeping the bands' size", async ({ page }) => {
-  await openTrial(page, "&fighters=12");
+  await openTrial(page, `&fighters=${BIGGER_BAND}`);
   const places = page.getByRole("button", { name: /^Place/ });
   await expect(places).toContainText("Cottages");
   await places.click();
@@ -125,14 +128,14 @@ test("another place is chosen from pictures of them, keeping the bands' size", a
   await expect(page).toHaveURL(/place=market-square/);
   await expect(page.getByTestId("hex-battle")).toHaveAttribute("data-state", "ready", DRAWN);
   await expect(places).toContainText("Market square");
-  await expect(chips(page, "toPlace")).toHaveCount(12);
+  await expect(chips(page, "toPlace")).toHaveCount(BIGGER_BAND);
 });
 
 test("every look opens on the same view", async ({ page }) => {
   const spots: Spot[] = [];
   for (const look of ["3d", "pixel-3", "pixel-3-perspective"]) {
     await openTrial(page, `&look=${look}`);
-    spots.push(await middleOf(await tagOfLast(page)));
+    spots.push(await middleOf(await tagOfMiddle(page)));
   }
   expect(apart(spots[0]!, spots[1]!)).toBeLessThanOrEqual(PERSPECTIVE);
   expect(apart(spots[0]!, spots[2]!)).toBeLessThanOrEqual(ART_PIXELS);
@@ -140,7 +143,7 @@ test("every look opens on the same view", async ({ page }) => {
 
 test("changing the look keeps the camera where it is", async ({ page }) => {
   const battle = await openTrial(page);
-  const tag = await tagOfLast(page);
+  const tag = await tagOfMiddle(page);
   const opened = await middleOf(tag);
   await page.getByTestId("battlefield").focus();
   await page.keyboard.press("KeyE", { delay: 500 });
