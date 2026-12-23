@@ -123,7 +123,7 @@
   font-variant-numeric: tabular-nums;
 }
 /* The looks open under their button, two by two: the bar's left side has no room to the left of it. */
-.tactics .look-tray {
+.tactics .tray {
   right: auto;
   left: 0;
   grid-template-columns: repeat(2, 156px);

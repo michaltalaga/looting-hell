@@ -55,10 +55,6 @@
   font-size: 1.5rem;
   color: var(--gold);
 }
-.terrain-choices {
-  display: flex;
-  gap: 6px;
-}
 .terrain-choice,
 .segment,
 .plain-button {
@@ -393,14 +389,14 @@
   display: none;
 }
 
-/* The battlefield's look: a button in the bar that opens a tray of cards, each with a picture in its style. */
+/* A choice among many: a button in the bar that opens a tray. The looks' tray holds cards, each with a picture in its style; the boards' holds names. */
 .skirmish-look-slot:empty {
   display: none;
 }
-.style-picker {
+.choice-tray {
   position: relative;
 }
-.look-button {
+.tray-button {
   display: flex;
   align-items: baseline;
   gap: 8px;
@@ -413,21 +409,21 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.look-button:hover,
-.look-button.open {
+.tray-button:hover,
+.tray-button.open {
   border-color: var(--gold);
   color: var(--text);
 }
-.look-label {
+.tray-label {
   color: var(--muted);
   font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
-.look-name {
+.tray-name {
   color: var(--gold);
 }
-.look-tray {
+.tray {
   position: absolute;
   z-index: 3;
   right: 0;
@@ -440,6 +436,17 @@
   border-radius: 6px;
   background: linear-gradient(rgba(27, 21, 17, 0.97), rgba(18, 14, 11, 0.97));
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+.board-picker .tray {
+  right: auto;
+  left: 0;
+  grid-template-columns: repeat(4, 172px);
+  gap: 6px;
+  max-height: calc(100vh - 90px);
+  overflow-y: auto;
+}
+.board-picker .terrain-choice {
+  text-align: left;
 }
 .look-card {
   display: flex;

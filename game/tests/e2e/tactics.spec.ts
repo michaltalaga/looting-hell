@@ -23,6 +23,10 @@ const PIXEL_SIZES = { "pixel-2": 2, "pixel-3": 3, "pixel-4": 4 } as const;
 const PATCH = { x: 480, y: 240, width: 480, height: 360 };
 /** How far above a fighter's name tag to click to reach a hex two or three steps in front of them, in pixels. */
 const STEP_AHEAD = 10;
+/** How far to the side of the hex straight ahead to look for a free one, in pixels: about a hex either way. */
+const STEPS_ASIDE = [0, -45, 45, -90, 90];
+/** How soon a click on the board shows in the fighter's steps left. */
+const STEP_ANSWERED = { timeout: 5_000 };
 
 // Drawn on the CPU, the 3D board makes every test here slow.
 test.describe.configure({ timeout: 300_000 });
@@ -47,6 +51,18 @@ async function setOneDown(page: Page): Promise<void> {
     if ((await chips(page, "placed").count()) > 0) return;
   }
   throw new Error("No click landed in the deployment zone");
+}
+
+/** Clicks the hexes ahead of the fighter until one takes them: something may stand on any of them, as the board is another whenever a battlefield is added. */
+async function takeAStep(page: Page, chip: Locator, nameTag: Locator): Promise<void> {
+  const before = await chip.textContent();
+  const tag = (await nameTag.boundingBox())!;
+  for (const aside of STEPS_ASIDE) {
+    await page.mouse.click(tag.x + tag.width / 2 + aside, tag.y - STEP_AHEAD);
+    const walked = await expect(chip).not.toHaveText(before ?? "", STEP_ANSWERED).then(() => true, () => false);
+    if (walked) return;
+  }
+  throw new Error("No hex ahead of the fighter took them");
 }
 
 test("the muster leads to the hex board: set the band down by hand, take turns with the enemy, retreat to the aftermath", async ({ page }) => {
@@ -75,10 +91,7 @@ test("the muster leads to the hex board: set the band down by hand, take turns w
   await first.click();
   const acting = page.locator(`.tactics-chip[data-fighter="${name}"]`);
   await expect(acting).toHaveClass(/standing-acting/);
-  const before = await acting.textContent();
-  const tag = (await page.locator(`[data-testid="fighter-tag"][data-fighter="${name}"]`).boundingBox())!;
-  await page.mouse.click(tag.x + tag.width / 2, tag.y - STEP_AHEAD);
-  await expect(acting).not.toHaveText(before ?? "");
+  await takeAStep(page, acting, page.locator(`[data-testid="fighter-tag"][data-fighter="${name}"]`));
   // The walk plays out; then the fighter has either steps left, or none and their activation ended by itself.
   const walkedOn = async () => (await page.getByTestId("turn").textContent()) === "Your turn" || ((await acting.getAttribute("class")) ?? "").includes("standing-spent");
   await expect.poll(walkedOn, ENEMY_TURN).toBe(true);

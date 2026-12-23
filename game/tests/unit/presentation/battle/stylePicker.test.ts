@@ -10,7 +10,7 @@ const STYLES: StyleChoice[] = [
   { id: "painted", name: "Painted", picture: "styles/painted/picture.jpg" },
 ];
 
-const toggle = (picker: StylePicker) => picker.element.querySelector(".look-button") as HTMLButtonElement;
+const toggle = (picker: StylePicker) => picker.element.querySelector(".tray-button") as HTMLButtonElement;
 const cards = (picker: StylePicker) => [...picker.element.querySelectorAll<HTMLButtonElement>(".look-card")];
 
 describe("the style picker", () => {

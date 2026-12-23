@@ -23,6 +23,8 @@ test.describe.configure({ timeout: 180_000 });
 
 const ready = (page: Page) => expect(page.locator(".skirmish")).toHaveAttribute("data-state", "ready", DRAWN);
 const side = (page: Page, id: string) => page.locator(`[data-side="${id}"]`);
+/** The bar's button that names the board now and opens the tray of boards. */
+const boardButton = (page: Page) => page.getByTestId("board-picker").getByRole("button", { name: /^Board/ });
 const count = (page: Page, id: string) => page.getByTestId(`${id}-count`);
 
 test("the camp's top bar leads to the skirmish, which draws its board, shows its frame rate and leads back", async ({ page }) => {
@@ -31,7 +33,7 @@ test("the camp's top bar leads to the skirmish, which draws its board, shows its
   // Cloudflare serves battle.html at /battle.
   await expect(page).toHaveURL(/\/battle/);
   await ready(page);
-  await expect(page.locator(".terrain-choice.chosen")).toHaveCount(1);
+  await expect(boardButton(page)).toBeVisible();
   await expect(count(page, "south")).toHaveText("No fighters yet");
   await expect(page.getByTestId("frame-rate")).toContainText(/\d+ FPS/, DRAWN);
   await page.getByRole("link", { name: /Back/ }).click();
@@ -41,7 +43,7 @@ test("the camp's top bar leads to the skirmish, which draws its board, shows its
 test("a link sets the skirmish up: board, warbands and fighters", async ({ page }) => {
   await page.goto("/battle.html?seed=1&terrain=street&south=landsknechts&north=mad-megs-mob&fighters=9");
   await ready(page);
-  await expect(page.getByRole("button", { name: "Street with houses" })).toHaveAttribute("aria-pressed", "true");
+  await expect(boardButton(page)).toContainText("Street with houses");
   await expect(side(page, "south").getByRole("button", { name: "Landsknecht company" })).toHaveAttribute("aria-pressed", "true");
   await expect(count(page, "south")).toHaveText("5 of 5 standing");
   await expect(count(page, "north")).toHaveText("4 of 4 standing");
@@ -117,8 +119,14 @@ test("dragging on the board turns the view, and the mouse wheel zooms in", async
 test("another board or another warband for a side can be chosen at any time", async ({ page }) => {
   await page.goto("/battle.html?seed=2&terrain=street&fighters=4");
   await ready(page);
-  await page.getByRole("button", { name: "Cave" }).click();
-  await expect(page.getByRole("button", { name: "Cave" })).toHaveAttribute("aria-pressed", "true");
+  await boardButton(page).click();
+  const boards = page.getByRole("group", { name: "Boards" });
+  await expect(boards.getByRole("button", { pressed: true })).toHaveText("Street with houses");
+  // The last board of the list is within the window: the tray holds however many there are.
+  await expect(boards.getByRole("button").last()).toBeInViewport();
+  await boards.getByRole("button", { name: "Cave", exact: true }).click();
+  await expect(boards).toHaveCount(0);
+  await expect(boardButton(page)).toContainText("Cave");
   await expect(count(page, "south")).toHaveText("2 of 2 standing");
   await side(page, "north").getByRole("button", { name: "Mad Meg's mob" }).click();
   await expect(count(page, "north")).toHaveText("No fighters yet");

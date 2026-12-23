@@ -76,10 +76,12 @@ function pointer(type: string, x: number, y: number, more: PointerEventInit = {}
 
 const key = (type: string, code: string) => canvas().dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
 
+const boardButton = () => root.querySelector(".board-picker .tray-button") as HTMLButtonElement;
+
 describe("the skirmish screen", () => {
-  it("shows a bar of boards, a panel for each side and a hint, and is ready once the board is drawn", async () => {
+  it("names the board in the bar, shows a panel for each side and a hint, and is ready once the board is drawn", async () => {
     expect(root.querySelector(".skirmish")?.getAttribute("data-state")).toBe("loading");
-    expect(root.querySelectorAll(".terrain-choice")).toHaveLength(LOOTING_HELL.battlefield!.terrains.length);
+    expect(boardButton().textContent).toContain(LOOTING_HELL.battlefield!.terrains[0]!.name);
     expect(panel("south")).not.toBeNull();
     expect(panel("north")).not.toBeNull();
     expect(root.querySelector('[data-testid="hint"]')?.textContent).toBeTruthy();
@@ -107,9 +109,12 @@ describe("the skirmish screen", () => {
     expect(skirmish.selection.size).toBe(0);
     button("Clear", panel("south")).click();
     expect(skirmish.state.fighters).toHaveLength(0);
+    boardButton().click();
+    expect(root.querySelectorAll(".terrain-choice")).toHaveLength(LOOTING_HELL.battlefield!.terrains.length);
     const other = root.querySelectorAll<HTMLButtonElement>(".terrain-choice:not(.chosen)")[0]!;
     other.click();
-    expect(other.textContent).toBe(root.querySelector(".terrain-choice.chosen")?.textContent);
+    expect(boardButton().textContent).toContain(other.textContent);
+    expect(root.querySelectorAll(".terrain-choice")).toHaveLength(0);
     const board = skirmish.state.board;
     button("New board").click();
     expect(skirmish.state.board).not.toBe(board);
@@ -212,7 +217,7 @@ describe("the skirmish screen", () => {
     screen.offerStyles([asMade, painted], painted, (id) => remembered.push(id));
     const look = () => root.querySelector(".skirmish")?.getAttribute("data-look");
     expect(look()).toBe("painted");
-    (root.querySelector(".look-button") as HTMLButtonElement).click();
+    (root.querySelector(".style-picker .tray-button") as HTMLButtonElement).click();
     (root.querySelector('[data-look="as-made"]') as HTMLButtonElement).click();
     expect(look()).toBe("as-made");
     expect(remembered).toEqual(["as-made"]);

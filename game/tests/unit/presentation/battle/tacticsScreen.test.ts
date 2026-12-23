@@ -156,7 +156,7 @@ describe("the hex battle's screen", () => {
     await untilReady();
     const before = screen.stage;
     const placed = tactics.battle.state.battle.fighters.length;
-    (root.querySelector(".look-button") as HTMLButtonElement).click();
+    (root.querySelector(".tray-button") as HTMLButtonElement).click();
     (root.querySelector('[data-look="other"]') as HTMLButtonElement).click();
     expect(remembered).toEqual(["other"]);
     expect(screen.stage).not.toBe(before);
@@ -164,7 +164,7 @@ describe("the hex battle's screen", () => {
     expect(root.querySelector(".tactics")?.getAttribute("data-state")).toBe("loading");
     await untilReady();
     expect(tactics.battle.state.battle.fighters).toHaveLength(placed);
-    expect(root.querySelector(".look-name")?.textContent).toBe("other");
+    expect(root.querySelector(".tray-name")?.textContent).toBe("other");
   });
 
   it("picks an enemy in sight by a click on it", () => {

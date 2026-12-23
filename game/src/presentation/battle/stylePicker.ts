@@ -1,4 +1,5 @@
 import { el } from "../dom/elements";
+import { ChoiceTray } from "./choiceTray";
 
 /** A look the picker offers: its name, and a picture in it if there is one. */
 export interface StyleChoice {
@@ -19,33 +20,25 @@ export function startingStyle<Style extends StyleChoice>(styles: readonly Style[
  * a button says the look now, and opens the tray.
  */
 export class StylePicker {
-  readonly element: HTMLElement;
+  private readonly tray = new ChoiceTray({ label: "Look", title: "Change how the battlefield is drawn", trayLabel: "Looks" }, "style-picker");
   private readonly styles: readonly StyleChoice[];
   private readonly choose: (id: string) => void;
   private chosen: string;
-  private open = false;
 
   constructor(styles: readonly StyleChoice[], chosen: string, choose: (id: string) => void) {
     this.styles = styles;
     this.chosen = chosen;
     this.choose = choose;
-    this.element = el("div", { className: "style-picker", attrs: { "data-testid": "style-picker" } });
     this.draw();
+  }
+
+  get element(): HTMLElement {
+    return this.tray.element;
   }
 
   private draw(): void {
     const current = this.styles.find((style) => style.id === this.chosen);
-    const toggle = el(
-      "button",
-      { className: `look-button${this.open ? " open" : ""}`, attrs: { type: "button", "aria-expanded": String(this.open), title: "Change how the battlefield is drawn" }, onClick: () => this.toggle() },
-      el("span", { className: "look-label" }, "Look"),
-      el("span", { className: "look-name" }, current?.name ?? ""),
-    );
-    if (!this.open) {
-      this.element.replaceChildren(toggle);
-      return;
-    }
-    this.element.replaceChildren(el("div", { className: "look-tray", attrs: { role: "group", "aria-label": "Looks" } }, ...this.styles.map((style) => this.card(style))), toggle);
+    this.tray.show(current?.name ?? "", this.styles.map((style) => this.card(style)));
   }
 
   private card(style: StyleChoice): HTMLElement {
@@ -58,17 +51,11 @@ export class StylePicker {
     );
   }
 
-  private toggle(): void {
-    this.open = !this.open;
-    this.draw();
-  }
-
   private pick(id: string): void {
-    this.open = false;
-    if (id !== this.chosen) {
-      this.chosen = id;
-      this.choose(id);
-    }
+    this.tray.close();
+    if (id === this.chosen) return;
+    this.chosen = id;
+    this.choose(id);
     this.draw();
   }
 }

@@ -14,12 +14,13 @@ import type { FighterFigure } from "./fighterFigure";
 import { figureOf } from "./fighterFigure";
 import { BattleViewport, woundMeter } from "./battleViewport";
 import type { ModelUrl } from "./modelCatalogue";
+import { ChoiceTray } from "./choiceTray";
 import { StylePicker } from "./stylePicker";
 import "../dom/styles.css";
 import "./skirmish.css";
 
 /**
- * The skirmish screen: the 3D battlefield filling the window, with a bar of board choices on top,
+ * The skirmish screen: the 3D battlefield filling the window, with a bar on top that picks the board,
  * a panel for each side, a line saying what clicking does, and name tags over chosen fighters.
  */
 export class SkirmishScreen implements SkirmishView {
@@ -34,6 +35,7 @@ export class SkirmishScreen implements SkirmishView {
   private readonly modelUrl: ModelUrl;
   private readonly figures = new Map<string, FighterFigure | null>();
   private readonly lookSlot: HTMLElement;
+  private readonly boards = new ChoiceTray({ label: "Board", title: "Fight on another board", trayLabel: "Boards" }, "board-picker");
   private skirmish: Skirmish | null = null;
   private stopListening: (() => void) | null = null;
   private readonly backAddress: string;
@@ -50,7 +52,7 @@ export class SkirmishScreen implements SkirmishView {
       hint: el("div", { className: "skirmish-hint-slot" }),
       banner: el("div", { className: "skirmish-banner-slot" }),
     };
-    // The bar is drawn again whenever what it shows changes; the look's picker moves into each new bar, keeping its state.
+    // The bar is drawn again whenever what it shows changes; the pickers of the board and the look move into each new bar, keeping their state.
     this.lookSlot = el("div", { className: "skirmish-look-slot" });
     const { canvas, tags, frameRate } = this.viewport;
     this.element = el("div", { className: "skirmish", attrs: { "data-state": "loading" } }, canvas, tags, this.slots.bar, this.slots.first, this.slots.second, this.slots.hint, this.slots.banner, frameRate);
@@ -98,6 +100,7 @@ export class SkirmishScreen implements SkirmishView {
 
   dispose(): void {
     this.stopListening?.();
+    this.boards.close();
     this.viewport.dispose();
     this.element.remove();
   }
@@ -171,18 +174,25 @@ export class SkirmishScreen implements SkirmishView {
   }
 
   private bar(model: SkirmishViewModel): HTMLElement {
+    this.boards.show(model.terrains.find((terrain) => terrain.chosen)?.label ?? "", model.terrains.map((terrain) => this.boardChoice(terrain)));
     return el(
       "header",
       { className: "skirmish-bar" },
       el("a", { className: "back-link", attrs: { href: this.backAddress } }, "‹ Back"),
       el("span", { className: "skirmish-title" }, "Skirmish"),
-      el("nav", { className: "terrain-choices", attrs: { "aria-label": "Board" } }, ...model.terrains.map((choice) => this.choice(choice, "terrain-choice"))),
+      this.boards.element,
       this.button("New board", model.newBoard, "plain-button"),
       this.lookSlot,
       el("span", { className: "grow" }),
       this.choice(model.bomb, "bomb-button"),
       this.button(model.pauseLabel, model.togglePause, `fight-button${model.paused ? "" : " running"}`),
     );
+  }
+
+  private boardChoice(terrain: ChoiceModel): HTMLElement {
+    const choice = this.choice(terrain, "terrain-choice");
+    choice.addEventListener("click", () => this.boards.close());
+    return choice;
   }
 
   private sidePanel(side: SideModel): HTMLElement {
