@@ -143,6 +143,8 @@ test("changing the look keeps the camera where it is", async ({ page }) => {
   await page.keyboard.press("KeyE", { delay: 500 });
   await page.keyboard.press("Minus", { delay: 500 });
   await expect.poll(async () => apart(await middleOf(tag), opened), DRAWN).toBeGreaterThan(PERSPECTIVE);
+  // The tag follows the camera a frame behind, and the keys may have moved it in the last frame.
+  await framesDrawn(page);
 
   const moved = await middleOf(tag);
   const allowed = { "pixel-3": PERSPECTIVE, "3d": 1 };
