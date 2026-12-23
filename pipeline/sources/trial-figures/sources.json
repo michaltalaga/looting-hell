@@ -40,5 +40,33 @@
     "licence": "Made for the game",
     "origin": "Project files, 3d-builds-test/trial-originals/worm.glb; not kept here (8 MB in all) unless the trial leads somewhere",
     "changed": "2026-12-23"
+  },
+  "sculpted/skeleton-swordsman.glb": {
+    "name": "Skeleton with a shield, for ordinary 3D",
+    "by": "Claude, for Michal: sculpted in code by pipeline/trial/sculpt/skeleton_swordsman.py, on the bones and moves of skeleton-swordsman.glb, no picture-to-3D",
+    "licence": "Made for the game",
+    "origin": "python pipeline/trial/sculpt/make.py skeleton_swordsman skeleton-swordsman.glb sculpted/skeleton-swordsman.glb",
+    "changed": "2026-12-23"
+  },
+  "sculpted/three-armed-man.glb": {
+    "name": "Man with three arms and a shield, for ordinary 3D",
+    "by": "Claude, for Michal: sculpted in code by pipeline/trial/sculpt/three_armed_man.py, on the bones and moves of three-armed-man.glb, no picture-to-3D",
+    "licence": "Made for the game",
+    "origin": "python pipeline/trial/sculpt/make.py three_armed_man three-armed-man.glb sculpted/three-armed-man.glb",
+    "changed": "2026-12-23"
+  },
+  "sculpted/dog.glb": {
+    "name": "Dog, for ordinary 3D",
+    "by": "Claude, for Michal: sculpted in code by pipeline/trial/sculpt/dog.py, on the bones and moves of dog.glb, no picture-to-3D",
+    "licence": "Made for the game",
+    "origin": "python pipeline/trial/sculpt/make.py dog dog.glb sculpted/dog.glb",
+    "changed": "2026-12-23"
+  },
+  "sculpted/worm.glb": {
+    "name": "Giant worm, for ordinary 3D",
+    "by": "Claude, for Michal: sculpted in code by pipeline/trial/sculpt/worm.py, on the bones and moves of worm.glb, no picture-to-3D",
+    "licence": "Made for the game",
+    "origin": "python pipeline/trial/sculpt/make.py worm worm.glb sculpted/worm.glb",
+    "changed": "2026-12-23"
   }
 }

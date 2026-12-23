@@ -1,15 +1,16 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { NullEngine, Scene } from "@babylonjs/core";
+import { Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { TacticalViewModel } from "../../../src/application/battle/tactics/tacticalModel";
 import { bandSizeFrom, composeTrial, FIRST_TRIAL_LOOK, placeFrom, TRIAL_BAND_SIZES, TRIAL_PLACES, trialLooks } from "../../../src/composition/composeTrial";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
+import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
 import { openingOnBand } from "../../../src/presentation/battle/tactics/openingView";
-import { trialFigureOf } from "../../../src/presentation/battle/trialFigure";
+import { trialFiguresFor3D, trialFiguresForPixels } from "../../../src/presentation/battle/trialFigure";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { STEP_BY_STEP } from "../../../src/rules/battle/tactics/stepByStepPlayback";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
@@ -21,8 +22,8 @@ const read = (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(P
 const BIGGEST = Math.max(...TRIAL_BAND_SIZES);
 const KINDS = [...new Set(TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)))];
 const PLAYED = ["idle", "walk", "attack", "death"];
-/** The bone at the tip of what a figure strikes with. */
-const TIP = "socket_hand_r";
+/** The bone a figure strikes with: at the tip of what it strikes with, or where it holds the weapon the game gives it. */
+const STRIKES = "socket_hand_r";
 /** How near its target's middle a blow must come to be seen to land, and how far past it would come out behind, in metres. */
 const LANDS = 0.4;
 const HALF_A_BODY = 0.2;
@@ -83,26 +84,35 @@ describe("the trial battle", () => {
     for (const search of ["", "?fighters=7", "?fighters=many", "?fighters=2000"]) expect(bandSizeFrom(search)).toBe(6);
   });
 
-  it("draws the same figures in every look of the hex battle, opening in ordinary 3D", () => {
+  it("draws the hex battle's looks with the figures made for each, opening in ordinary 3D", () => {
     const looks = trialLooks({ read, modelUrl: () => null, settings: { read: () => null, write: () => {} } }, openingOnBand(1280, 800));
     expect(looks.map((look) => look.id)).toEqual(expect.arrayContaining([FIRST_TRIAL_LOOK, "pixel-3", "pixel-3-perspective"]));
     for (const look of looks) {
-      for (const recruitId of KINDS) expect(look.figureOf({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId: "trial-band", look: null, fitOf: () => null })).toEqual(trialFigureOf(recruitId));
+      for (const recruitId of KINDS) expect(look.figureOf({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId: "trial-band", look: null, fitOf: () => null })).toBe((look.id === FIRST_TRIAL_LOOK ? trialFiguresFor3D : trialFiguresForPixels)(recruitId));
     }
-    expect(trialFigureOf("nobody")).toBeNull();
+    for (const figures of [trialFiguresFor3D, trialFiguresForPixels]) {
+      for (const recruitId of KINDS) expect(figures(recruitId)).not.toBeNull();
+      expect(figures("nobody")).toBeNull();
+    }
   });
 });
 
-describe("the figures on trial", () => {
+describe.each([["ordinary 3D", trialFiguresFor3D], ["pixel art", trialFiguresForPixels]] as const)("the figures on trial made for %s", (_look, figureOf) => {
   let engine: NullEngine;
   let scene: Scene;
+  let library: ModelLibrary;
   let crowd: FighterCrowd;
 
   beforeAll(async () => {
     engine = new NullEngine();
     scene = new Scene(engine);
-    crowd = new FighterCrowd(scene, new ModelLibrary(scene, read));
-    crowd.draw(KINDS.map((recruitId) => fighterOf(recruitId, "south", { recruitId, at: SPOT })), (fighter) => trialFigureOf(fighter.recruitId), 0);
+    library = new ModelLibrary(scene, read);
+    crowd = new FighterCrowd(scene, library);
+    const everyKind = KINDS.map((recruitId) => fighterOf(recruitId, "south", { recruitId, at: SPOT }));
+    crowd.draw(everyKind, ({ recruitId }) => figureOf(recruitId), 0);
+    await crowd.settled();
+    // What they hold is asked for once their bodies are there.
+    crowd.draw(everyKind, ({ recruitId }) => figureOf(recruitId), 0);
     await crowd.settled();
   });
 
@@ -112,18 +122,28 @@ describe("the figures on trial", () => {
     engine.dispose();
   });
 
-  const bodyOf = (kind: string) => crowd.bakedBodies().find((body) => body.url === trialFigureOf(kind)?.body);
+  const bodyOf = (kind: string) => crowd.bakedBodies().find((body) => body.url === figureOf(kind)?.body);
+
+  /** The corners of what a figure strikes with, in its striking bone's own axes. */
+  async function strikingPoints({ held }: FighterFigure): Promise<readonly Vector3[]> {
+    const weapon = held.find(({ bone }) => bone === STRIKES);
+    if (!weapon) return [Vector3.Zero()];
+    const { corners, length } = heldModelOf(await library.get(weapon.model), () => {});
+    return corners.map((corner) => Vector3.TransformCoordinates(corner, fitMatrix(weapon, length)));
+  }
 
   it.each(KINDS)("%s has every mesh it shows, and every move the battle plays", (kind) => {
     const body = bodyOf(kind)!;
-    expect(body.parts.map((part) => part.name).sort()).toEqual([...trialFigureOf(kind)!.show].sort());
+    expect(body.parts.map((part) => part.name).sort()).toEqual([...figureOf(kind)!.show].sort());
     for (const clip of PLAYED) expect(body.clips.has(clip), clip).toBe(true);
+    for (const { bone } of figureOf(kind)!.held) expect(body.sockets.has(bone), bone).toBe(true);
   });
 
-  it.each(KINDS)("%s strikes the enemy beside it, never coming out behind", (kind) => {
-    const figure = trialFigureOf(kind) as FighterFigure;
+  it.each(KINDS)("%s strikes the enemy beside it, never coming out behind", async (kind) => {
+    const figure = figureOf(kind) as FighterFigure;
     const fighter = fighterOf(kind, "south", { recruitId: kind, at: SPOT });
-    const tips = bodyOf(kind)!.sockets.get(TIP)!;
+    const strikes = bodyOf(kind)!.sockets.get(STRIKES)!;
+    const points = await strikingPoints(figure);
     const distance = nextDistance();
     let time = 10;
     let furthest = 0;
@@ -131,8 +151,9 @@ describe("the figures on trial", () => {
       time += FRAME;
       crowd.draw([{ ...fighter, facing: { x: 0, z: distance }, activity: "striking", recovery: left }], () => figure, time);
       const pose = crowd.poseOf(kind, figure)!;
-      // A matrix's 15th number is how far ahead it is.
-      furthest = Math.max(furthest, pose.position.z - SPOT.z + tips[pose.row * 16 + 14]!);
+      const place = Matrix.FromArray(strikes, pose.row * 16);
+      const seen = points.map((point) => Vector3.TransformCoordinates(point, place)).filter(({ y }) => y > 0);
+      furthest = Math.max(furthest, pose.position.z - SPOT.z + Math.max(...seen.map(({ z }) => z)));
     }
     expect(furthest).toBeGreaterThan(distance - LANDS);
     expect(furthest).toBeLessThan(distance + HALF_A_BODY);

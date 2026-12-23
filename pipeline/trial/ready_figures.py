@@ -1,6 +1,6 @@
 """Readies whole figures made elsewhere, rigged and animated, for the trial battle: smaller pictures, only the moves the
-battle plays, under the names it plays them by, and a bone where each figure's strike ends, which the battle measures its
-reach by. Shapes, weights and moves stay as made.
+battle plays, under the names it plays them by, and either a bone where each figure's strike ends, which the battle
+measures its reach by, or one in each hand that the game puts a weapon in. Shapes, weights and moves stay as made.
 
 Usage: python ready_figures.py <figures.json> <originals folder> <out folder> [id ...]
 """
@@ -30,6 +30,7 @@ class Figure:
         self.json = self.glb.json
         self.views = [self.glb.binary[view.get("byteOffset", 0) :][: view["byteLength"]] for view in self.json["bufferViews"]]
         self.skin = self.json["skins"][0]
+        self.all_binds: np.ndarray | None = None
 
     def shrink_pictures(self, side: int) -> None:
         for image in self.json["images"]:
@@ -48,20 +49,32 @@ class Figure:
 
     def mark_strike(self, bone: str, share: float) -> None:
         """Hangs the strike bone on this one, this share of the way to the furthest point that moves with it."""
-        joint = [self.json["nodes"][node]["name"] for node in self.skin["joints"]].index(bone)
-        binds = self.glb.array(self.skin["inverseBindMatrices"]).astype(np.float32)
-        # glTF writes a matrix column by column.
-        into_bone = binds[joint].reshape(4, 4).T
+        joint = self.joint(bone)
+        _, into_bone = self.binds(joint)
         points = self.points_moved_by(joint)
         own = (into_bone @ np.c_[points, np.ones(len(points))].T).T[:, :3]
-        end = own[np.linalg.norm(own, axis=1).argmax()] * share
-        self.json["nodes"].append({"name": STRIKE_BONE, "translation": end.tolist()})
+        self.add_bone(STRIKE_BONE, bone, own[np.linalg.norm(own, axis=1).argmax()] * share)
+
+    def add_bone(self, name: str, parent: str, at: np.ndarray) -> None:
+        """Hangs a bone on another, turned as it is, at this place along its axes."""
+        joint = self.joint(parent)
+        binds, into_bone = self.binds(joint)
+        self.json["nodes"].append({"name": name, "translation": np.asarray(at, float).tolist()})
         added = len(self.json["nodes"]) - 1
         self.json["nodes"][self.skin["joints"][joint]].setdefault("children", []).append(added)
         self.skin["joints"].append(added)
         away = np.eye(4)
-        away[:3, 3] = -end
+        away[:3, 3] = -np.asarray(at)
         self.set_binds(np.r_[binds, (away @ into_bone).T.reshape(1, 16)])
+
+    def joint(self, bone: str) -> int:
+        return [self.json["nodes"][node]["name"] for node in self.skin["joints"]].index(bone)
+
+    def binds(self, joint: int) -> tuple[np.ndarray, np.ndarray]:
+        """Every joint's matrix as glTF writes it, column by column, and this one's as it is read."""
+        if self.all_binds is None:
+            self.all_binds = self.glb.array(self.skin["inverseBindMatrices"]).astype(np.float32)
+        return self.all_binds, self.all_binds[joint].reshape(4, 4).T
 
     def points_moved_by(self, joint: int) -> np.ndarray:
         """The figure's points that follow this joint more than any other."""
@@ -73,6 +86,7 @@ class Figure:
         return np.concatenate(found)
 
     def set_binds(self, binds: np.ndarray) -> None:
+        self.all_binds = binds.astype(np.float32)
         self.views.append(binds.astype("<f4").tobytes())
         self.json["accessors"].append({"bufferView": len(self.views) - 1, "componentType": FLOAT, "count": len(binds), "type": "MAT4"})
         self.skin["inverseBindMatrices"] = len(self.json["accessors"]) - 1
@@ -131,9 +145,14 @@ def main(figures: Path, originals: Path, out: Path, wanted: list[str]) -> None:
         if "picture" in spec:
             figure.shrink_pictures(spec["picture"])
         figure.keep_moves(spec["moves"])
-        figure.mark_strike(spec["strikes"]["bone"], spec["strikes"].get("share", 1))
-        figure.write(out / f"{name}.glb")
-        print(name, (out / f"{name}.glb").stat().st_size // 1024, "KB")
+        if "strikes" in spec:
+            figure.mark_strike(spec["strikes"]["bone"], spec["strikes"].get("share", 1))
+        for hand, bone in spec.get("holds", {}).items():
+            figure.add_bone(hand, bone, np.zeros(3))
+        ready = out / f"{name}.glb"
+        ready.parent.mkdir(parents=True, exist_ok=True)
+        figure.write(ready)
+        print(name, ready.stat().st_size // 1024, "KB")
 
 
 if __name__ == "__main__":

@@ -11,7 +11,7 @@ import type { BoardLook } from "../presentation/battle/boardLook";
 import type { OpeningSight } from "../presentation/battle/boardSight";
 import { SightKeeper } from "../presentation/battle/boardSight";
 import type { PlaceChoice } from "../presentation/battle/tactics/placePicker";
-import { trialFigureOf } from "../presentation/battle/trialFigure";
+import { trialFiguresFor3D, trialFiguresForPixels } from "../presentation/battle/trialFigure";
 import { HexSpace } from "../rules/battle/hexSpace";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
 import { TRIAL_BANDS, TRIAL_WEAPONS } from "../themes/trialBattle/trialBands";
@@ -23,7 +23,7 @@ import { composeTactics } from "./composeTactics";
 
 /** How many fighters a side may bring: every figure once, twice, and as many as two whole bands would. */
 export const TRIAL_BAND_SIZES = [6, 12, 20] as const;
-/** The look the trial battle opens in: it is there to judge ordinary 3D. */
+/** The look the trial battle opens in, ordinary 3D: it is there to judge it. */
 export const FIRST_TRIAL_LOOK = "3d";
 /** What in the address picks the size of the bands and the place. */
 export const TRIAL_CHOICES = { size: "fighters", place: "place" } as const;
@@ -60,9 +60,12 @@ export function composeTrial({ fightersASide, place, view, random, finish }: Tri
 /** The smooth 3D look's board, cut out along its hexes and adrift in hell, as the pixel looks show theirs. */
 const ADRIFT_IN_HELL: Setting3D = { ground: slabGround((board) => new HexSpace(board)), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true }), lines: DARK_LINES };
 
-/** The hex battle's looks, the pixel ones with and without perspective, each drawing the figures on trial and opening on the same view. */
+/** The hex battle's looks, the pixel ones with and without perspective, each drawing the figures on trial as made for it, all opening on the same view. */
 export function trialLooks(sources: LookSources, opening: OpeningSight): readonly BoardLook[] {
-  return boardLooks(sources, { setting: ADRIFT_IN_HELL, sights: new SightKeeper(opening), depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE] }).map((look) => ({ ...look, figureOf: ({ fighter }) => trialFigureOf(fighter.recruitId) }));
+  return boardLooks(sources, { setting: ADRIFT_IN_HELL, sights: new SightKeeper(opening), depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE] }).map((look) => {
+    const figures = look.id === FIRST_TRIAL_LOOK ? trialFiguresFor3D : trialFiguresForPixels;
+    return { ...look, figureOf: ({ fighter }) => figures(fighter.recruitId) };
+  });
 }
 
 /** The band size asked for in the address (`?fighters=12`), if it is one on offer; else the smallest. */

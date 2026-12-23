@@ -73,5 +73,54 @@
       "attack": "Attack_Bite",
       "death": "Death"
     }
+  },
+  "sculpted/skeleton-swordsman": {
+    "file": "sculpted/skeleton-swordsman.glb",
+    "holds": {
+      "socket_hand_r": "weapon_R"
+    },
+    "moves": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "attack": "Attack_Slash",
+      "death": "Death"
+    }
+  },
+  "sculpted/three-armed-man": {
+    "file": "sculpted/three-armed-man.glb",
+    "holds": {
+      "socket_hand_r": "weapon_R",
+      "socket_hand_r2": "weapon_R2"
+    },
+    "moves": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "attack": "Attack_Slash",
+      "death": "Death"
+    }
+  },
+  "sculpted/dog": {
+    "file": "sculpted/dog.glb",
+    "strikes": {
+      "bone": "head"
+    },
+    "moves": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "attack": "Attack_Bite",
+      "death": "Death"
+    }
+  },
+  "sculpted/worm": {
+    "file": "sculpted/worm.glb",
+    "strikes": {
+      "bone": "seg_10"
+    },
+    "moves": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "attack": "Attack_Bite",
+      "death": "Death"
+    }
   }
 }

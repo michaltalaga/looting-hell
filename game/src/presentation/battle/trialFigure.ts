@@ -1,19 +1,52 @@
-import type { FighterFigure } from "./fighterFigure";
+import type { FighterFigure, HeldPart } from "./fighterFigure";
 
 /** Where the trial battle's models are served from. */
 const FOLDER = "models/trial";
-/** The meshes each kind of fighter's model is made of; what it holds is part of its model. */
-const MESHES: Readonly<Record<string, readonly string[]>> = {
-  "peasant-woman": ["Wiesniaczka"],
-  skeleton: ["Skeleton"],
-  "three-armed-man": ["Human_Body", "Sword", "Dagger", "Shield"],
-  worm: ["Worm_Body", "Mound"],
-  dog: ["Dog_Body"],
-  "skeleton-swordsman": ["Skeleton_Body", "Sword", "Shield"],
+const SWORD = "models/parts/sword.glb";
+const KNIFE = "models/parts/knife.glb";
+
+/** A model on trial: its file, the meshes it is made of, and what the game puts in its hands. */
+interface TrialModel {
+  readonly file: string;
+  readonly meshes: readonly string[];
+  readonly held?: readonly HeldPart[];
+}
+
+/** The figures made for ordinary 3D from the start, drawn in every look; what each holds is part of its model. */
+const IN_EVERY_LOOK: Readonly<Record<string, TrialModel>> = {
+  "peasant-woman": { file: "peasant-woman", meshes: ["Wiesniaczka"] },
+  skeleton: { file: "skeleton", meshes: ["Skeleton"] },
+};
+/** The others as made for pixel art, light and blocky; what each holds is part of its model. */
+const FOR_PIXELS: Readonly<Record<string, TrialModel>> = {
+  ...IN_EVERY_LOOK,
+  "three-armed-man": { file: "three-armed-man", meshes: ["Human_Body", "Sword", "Dagger", "Shield"] },
+  worm: { file: "worm", meshes: ["Worm_Body", "Mound"] },
+  dog: { file: "dog", meshes: ["Dog_Body"] },
+  "skeleton-swordsman": { file: "skeleton-swordsman", meshes: ["Skeleton_Body", "Sword", "Shield"] },
+};
+/** The same ones sculpted in code for ordinary 3D (`pipeline/trial/sculpt/`), with the game's own weapons in their hands. */
+const FOR_3D: Readonly<Record<string, TrialModel>> = {
+  ...IN_EVERY_LOOK,
+  "three-armed-man": { file: "sculpted/three-armed-man", meshes: ["Human_Body", "Shield"], held: [heldIn("socket_hand_r", SWORD, -14), heldIn("socket_hand_r2", KNIFE, 76)] },
+  worm: { file: "sculpted/worm", meshes: ["Worm_Body", "Mound"] },
+  dog: { file: "sculpted/dog", meshes: ["Dog_Body"] },
+  "skeleton-swordsman": { file: "sculpted/skeleton-swordsman", meshes: ["Skeleton_Body", "Shield"], held: [heldIn("socket_hand_r", SWORD, 90)] },
 };
 
-/** What a kind of fighter is drawn as in the trial battle, whatever the look: its own model, as made; null for a kind without one. */
-export function trialFigureOf(recruitId: string): FighterFigure | null {
-  const show = MESHES[recruitId];
-  return show ? { body: `${FOLDER}/${recruitId}.glb`, show, tints: {}, held: [] } : null;
+/** What a kind of fighter is drawn as in the trial battle: its own model, as made; null for a kind without one. */
+export type TrialFigures = (recruitId: string) => FighterFigure | null;
+
+export const trialFiguresForPixels: TrialFigures = figuresFrom(FOR_PIXELS);
+export const trialFiguresFor3D: TrialFigures = figuresFrom(FOR_3D);
+
+function figuresFrom(models: Readonly<Record<string, TrialModel>>): TrialFigures {
+  // Made once: the battle works out how far each figure reaches, and keeps that by the figure.
+  const figures = new Map(Object.entries(models).map(([kind, { file, meshes, held = [] }]): [string, FighterFigure] => [kind, { body: `${FOLDER}/${file}.glb`, show: meshes, tints: {}, held }]));
+  return (recruitId) => figures.get(recruitId) ?? null;
+}
+
+/** A weapon in a hand, its edge turned this many degrees round its own length. */
+function heldIn(bone: string, model: string, roll: number): HeldPart {
+  return { model, bone, fit: { turn: { x: 0, y: roll, z: 0 }, offset: { x: 0, y: 0, z: 0 } } };
 }
