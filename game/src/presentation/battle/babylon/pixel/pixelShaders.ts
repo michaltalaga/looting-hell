@@ -40,23 +40,28 @@ vec3 fromLab(vec3 l) {
 
 /**
  * The light on a point, in few steps so colours stay flat: hard tones by how far a face looks at the sun, a night
- * that darkens and cools everything, and rings of warm light round the lamps, their edges broken into a checker.
+ * that darkens and cools everything, and rings of light round the lamps, each in its lamp's hue, their edges broken into a checker.
+ * What shines by itself takes none of it: it only swells and fades a step, slowly, a patch at a time.
  */
 export const LIGHT_GLSL = `
 uniform vec3 sun;
 uniform float night;
 uniform int lampCount;
 uniform vec4 lamps[${MOST_LAMPS}];
+uniform vec3 lampTints[${MOST_LAMPS}];
+uniform float time;
 const vec3 NIGHT_TINT = vec3(0.0, 0.006, -0.030);
 const float NIGHT_DARK = 0.14;
-const vec3 LAMP_TINT = vec3(0.050, 0.020, 0.018);
+/** The tint of the lamp that lights this point most. */
+vec3 litBy = vec3(0.0);
 float lampNear(vec3 at) {
   float best = 0.0;
   for (int i = 0; i < ${MOST_LAMPS}; i++) {
     if (i >= lampCount) break;
     vec3 way = at - lamps[i].xyz;
     way.y *= 0.4;
-    best = max(best, 1.0 - length(way) / lamps[i].w);
+    float near = 1.0 - length(way) / lamps[i].w;
+    if (near > best) { best = near; litBy = lampTints[i]; }
   }
   return best;
 }
@@ -71,8 +76,16 @@ vec3 underNight(vec3 lab, float lamp) {
   float dark = night * (1.0 - lamp);
   lab.x *= 1.0 - NIGHT_DARK * dark;
   lab.yz = mix(lab.yz, lab.yz * 0.8, dark) + NIGHT_TINT.yz * dark;
-  return lab + LAMP_TINT * lamp * night;
+  return lab + litBy * lamp * night;
+}
+vec3 shining(vec3 lab, vec3 at) {
+  float swell = sin(time * 1.1 + floor(at.x * 1.4) * 2.1 + floor(at.z * 1.7) * 1.3 + floor(at.y * 2.0));
+  lab.x += swell > 0.55 ? 0.045 : swell < -0.6 ? -0.035 : 0.0;
+  return lab;
 }`;
+
+/** Texels less opaque than this shine by themselves, whatever light falls on them. */
+export const SHINES_BELOW = 0.9;
 
 /** Steps of light on a surface: from this much facing the sun on, how lightness and the two hues change (Oklab), darkest first. */
 export type Tones = readonly (readonly [from: number, lightness: number, green: number, blue: number])[];

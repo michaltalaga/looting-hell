@@ -11,7 +11,7 @@ import type { CellLattice, LatticeCell } from "./cellLattice";
 import { keyOf, latticeOf } from "./cellLattice";
 import type { PixelMaterials } from "./pixelMaterials";
 import { TEXELS_PER_METRE } from "./pixelMaterials";
-import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
+import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
 import { TILE_SIZE } from "./pixelTile";
 import type { Cover } from "./pixelTiles";
 import { CLIFF_TILES, COVERS } from "./pixelTiles";
@@ -41,7 +41,14 @@ const MIXES: Readonly<Record<Soil, GroundMix>> = {
   grass: { main: "grass", patch: "earth", patches: 0.36, under: "earth" },
   earth: { main: "earth", patch: "grass", patches: 0.3, under: "earth" },
   rock: { main: "rock", patch: "earth", patches: 0.25, under: "rock" },
+  ash: { main: "ash", patch: "cinders", patches: 0.32, under: "basalt" },
+  brimstone: { main: "crust", patch: "lava_cracks", patches: 0.34, under: "basalt" },
+  ice: { main: "ice", patch: "snow", patches: 0.4, under: "ice" },
+  flesh: { main: "flesh", patch: "gristle", patches: 0.3, under: "flesh" },
+  flagstone: { main: "flagstone", patch: "ash", patches: 0.22, under: "basalt" },
 };
+/** Grounds that people and wheels wear down to bare earth round a house. */
+const WORN: ReadonlySet<Soil> = new Set(["grass", "earth"]);
 /** The ground a kind of surface laid on the board, such as a road, is covered with. */
 const SURFACE_COVERS: Readonly<Record<string, Cover>> = { road: "cobble" };
 
@@ -66,9 +73,9 @@ void main() {
   ivec2 texel = ivec2(floor(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)}));
   int cover = int(vCell.x + 0.5);
   int state = int(vCell.y + 0.5);
-  vec3 lab = toLab(texelFetch(covers, (texel & ${TILE_SIZE - 1}) + ivec2(cover * ${TILE_SIZE}, 0), 0).rgb);
+  vec4 own = texelFetch(covers, (texel & ${TILE_SIZE - 1}) + ivec2(cover * ${TILE_SIZE}, 0), 0);
   float checker = float((texel.x + texel.y) & 1) - 0.5;
-  lab = underNight(lab, lampSteps(vAt, checker));
+  vec3 lab = own.a < ${SHINES_BELOW} ? shining(toLab(own.rgb), vAt) : underNight(toLab(own.rgb), lampSteps(vAt, checker));
   // vUv.x runs from 0 in the cell's middle to 1 on its edge: how many art pixels are left to it.
   float left = (1.0 - vUv.x) / max(length(vec2(dFdx(vUv.x), dFdy(vUv.x))), 0.00001) / across;
   if (state > 0) {
@@ -110,7 +117,7 @@ export function coverOf(cell: LatticeCell, board: Board): Cover {
   const surface = board.surfaces.find(({ area }) => contains(area, cell.at));
   const laid = surface ? SURFACE_COVERS[surface.kind] : undefined;
   if (laid) return laid;
-  if (mix.main !== "rock" && board.obstacles.some(({ area, blocksMovement, height }) => blocksMovement && height > 2.5 && area.x1 - area.x0 > 2 && nearTo(area, cell.at))) return "earth";
+  if (WORN.has(board.soil) && board.obstacles.some(({ area, blocksMovement, height }) => blocksMovement && height > 2.5 && area.x1 - area.x0 > 2 && nearTo(area, cell.at))) return "earth";
   return patchiness(cell.at) < mix.patches ? mix.patch : mix.main;
 }
 

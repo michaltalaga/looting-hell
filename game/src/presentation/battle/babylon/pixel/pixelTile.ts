@@ -3,6 +3,10 @@ import { fraction } from "../shapeBuilder";
 /** Texels along a tile's side; a power of two, so shaders can wrap it cheaply. */
 export const TILE_SIZE = 64;
 
+/** How opaque a texel that shines by itself is, out of 255: little enough to tell, enough to keep its colour exact. */
+export const SHINING = 128;
+const SOLID = 255;
+
 /** A square picture painted pixel by pixel from a few flat colours, that repeats without a seam. */
 export class PixelTile {
   readonly bytes = new Uint8Array(TILE_SIZE * TILE_SIZE * 4);
@@ -27,10 +31,19 @@ export class PixelTile {
 
   /** Fills a rectangle; what sticks out on one side comes back in on the other. */
   rect(x: number, y: number, width: number, height: number, colour: string): this {
+    return this.fill(x, y, width, height, colour, SOLID);
+  }
+
+  /** Fills a rectangle with a colour that shines by itself, in light and dark alike. */
+  shine(x: number, y: number, width: number, height: number, colour: string): this {
+    return this.fill(x, y, width, height, colour, SHINING);
+  }
+
+  private fill(x: number, y: number, width: number, height: number, colour: string, opaque: number): this {
     const value = Number.parseInt(colour.slice(1), 16);
     for (let row = y; row < y + height; row += 1) {
       for (let column = x; column < x + width; column += 1) {
-        this.bytes.set([value >> 16, (value >> 8) & 255, value & 255, 255], (wrapped(row) * TILE_SIZE + wrapped(column)) * 4);
+        this.bytes.set([value >> 16, (value >> 8) & 255, value & 255, opaque], (wrapped(row) * TILE_SIZE + wrapped(column)) * 4);
       }
     }
     return this;

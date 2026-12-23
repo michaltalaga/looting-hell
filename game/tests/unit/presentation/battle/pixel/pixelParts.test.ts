@@ -6,7 +6,7 @@ import { PixelCamera } from "../../../../../src/presentation/battle/babylon/pixe
 import { eyeColumns } from "../../../../../src/presentation/battle/babylon/pixel/pixelEyes";
 import { coverOf } from "../../../../../src/presentation/battle/babylon/pixel/pixelGround";
 import { PixelLight } from "../../../../../src/presentation/battle/babylon/pixel/pixelLight";
-import { PixelTile, TILE_SIZE } from "../../../../../src/presentation/battle/babylon/pixel/pixelTile";
+import { PixelTile, SHINING, TILE_SIZE } from "../../../../../src/presentation/battle/babylon/pixel/pixelTile";
 import { CLIFF_TILES, COVERS, COVER_TILES, SURFACE_TILES } from "../../../../../src/presentation/battle/babylon/pixel/pixelTiles";
 import { HexSpace } from "../../../../../src/rules/battle/hexSpace";
 import { boardOf } from "../../../support/battleFixtures";
@@ -48,15 +48,18 @@ describe("the ground's cover", () => {
   it("follows the terrain's soil, with patches of another in it", () => {
     expect(covers({ soil: "grass" })).toEqual(new Set(["grass", "earth"]));
     expect(covers({ soil: "rock" })).toEqual(new Set(["rock", "earth"]));
+    for (const soil of ["ash", "brimstone", "ice", "flesh", "flagstone"] as const) expect(covers({ soil }).size).toBe(2);
   });
 
-  it("is cobbles on a road, and bare earth round a house", () => {
+  it("is cobbles on a road, and bare earth round a house where grass or earth can be worn down", () => {
     const road = boardOf({ surfaces: [{ kind: "road", area: { x0: 8, z0: 0, x1: 12, z1: 20 } }] });
     expect(coverOf(cellAt(10, 5), road)).toBe("cobble");
     expect(coverOf(cellAt(3, 5), road)).not.toBe("cobble");
     const house = { area: { x0: 5, z0: 5, x1: 11, z1: 10 }, height: 6, cover: "heavy", blocksMovement: true } as const;
     const beside = every.filter(({ at }) => at.x >= 5 && at.x <= 11 && (at.z === 5 || at.z === 10));
     expect(new Set(beside.map((cell) => coverOf(cell, boardOf({ obstacles: [house] }))))).toEqual(new Set(["earth"]));
+    const onIce = boardOf({ soil: "ice", obstacles: [house] });
+    expect(beside.map((cell) => coverOf(cell, onIce))).toEqual(beside.map((cell) => coverOf(cell, boardOf({ soil: "ice" }))));
   });
 });
 
@@ -69,13 +72,19 @@ describe("pixel tiles", () => {
     expect(texel(tile, 1, 1)).toEqual([0, 0, 0]);
   });
 
-  it("are painted the same each time, opaque, from a few flat colours", () => {
+  it("mark what shines by itself apart from what is lit", () => {
+    const tile = new PixelTile("#000000", 1).rect(0, 0, 1, 1, "#ff8000").shine(1, 0, 1, 1, "#ff8000");
+    expect(texel(tile, 0, 0)).toEqual(texel(tile, 1, 0));
+    expect([tile.bytes[3], tile.bytes[7]]).toEqual([255, SHINING]);
+  });
+
+  it("are painted the same each time, each texel lit or shining, from a few flat colours", () => {
     for (const paint of [...COVERS.map((cover) => COVER_TILES[cover]), ...Object.values(CLIFF_TILES), ...Object.values(SURFACE_TILES)]) {
       const { bytes } = paint();
       expect(bytes).toEqual(paint().bytes);
       const colours = new Set(Array.from({ length: TILE_SIZE * TILE_SIZE }, (_, index) => bytes.subarray(index * 4, index * 4 + 4).join()));
       expect(colours.size).toBeLessThanOrEqual(6);
-      expect([...colours].every((colour) => colour.endsWith(",255"))).toBe(true);
+      expect([...colours].every((colour) => colour.endsWith(",255") || colour.endsWith(`,${SHINING}`))).toBe(true);
     }
   });
 });

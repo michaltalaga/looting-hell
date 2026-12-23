@@ -4,12 +4,10 @@ import type { Board, SceneryPiece } from "../../../domain/battle/board";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { ModelUrl } from "../modelCatalogue";
 import type { ModelLibrary } from "./modelLibrary";
+import { pieceMatrix } from "./piecePlace";
 import { placeholderShape } from "./placeholders";
 import { fraction } from "./shapeBuilder";
 import type { SceneryLook } from "./surfaceLook";
-
-/** Props of these kinds look round from above, so each is spun its own way: only how it looks, not where it stands. */
-const SPUN_KINDS = new Set(["tree", "rock"]);
 
 /** The board's scenery: each prop's model, or its stand-in, drawn in one go for all its pieces, in the look given. */
 export class SceneryView {
@@ -78,7 +76,7 @@ export class SceneryView {
       const world = mesh.computeWorldMatrix(true).clone();
       const inverse = Matrix.Invert(world);
       this.look.dress(mesh as Mesh, prop.kind);
-      this.instance(mesh as Mesh, pieces.map((piece) => world.multiply(placement(piece, prop)).multiply(inverse)));
+      this.instance(mesh as Mesh, pieces.map((piece) => world.multiply(pieceMatrix(piece, prop)).multiply(inverse)));
     }
     if (root) this.roots.push(root as AbstractMesh);
   }
@@ -90,7 +88,7 @@ export class SceneryView {
       const mesh = new Mesh(`${prop.id} ${surface}`, this.scene);
       data.applyToMesh(mesh);
       mesh.material = this.look.material(surface, prop.glow);
-      this.instance(mesh, pieces.map((piece) => placement(piece, prop)));
+      this.instance(mesh, pieces.map((piece) => pieceMatrix(piece, prop)));
     }
   }
 
@@ -104,10 +102,4 @@ export class SceneryView {
     mesh.metadata = "scenery";
     this.meshes.push(mesh);
   }
-}
-
-/** Where a piece stands, turned its way; round-looking props also spun their own way. */
-function placement(piece: SceneryPiece, prop: PropDefinition): Matrix {
-  const spin = SPUN_KINDS.has(prop.kind) ? fraction(Math.round(piece.at.x * 100) * 31 + Math.round(piece.at.z * 100)) * Math.PI * 2 : 0;
-  return Matrix.RotationY((piece.turn * Math.PI) / 2 + spin).multiply(Matrix.Translation(piece.at.x, 0, piece.at.z));
 }

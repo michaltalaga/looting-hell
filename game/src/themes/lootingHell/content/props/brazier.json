@@ -11,5 +11,13 @@
   },
   "cover": "none",
   "blocksMovement": true,
-  "glow": "#ff5a1f"
+  "glow": "#ff5a1f",
+  "fires": [
+    {
+      "right": 0,
+      "front": 0,
+      "height": 0.98,
+      "width": 0.7
+    }
+  ]
 }

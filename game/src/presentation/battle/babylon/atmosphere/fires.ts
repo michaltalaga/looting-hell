@@ -4,7 +4,7 @@ import type { Glow } from "./boardAtmosphere";
 import { applyLook } from "./particleLook";
 import type { ParticleLook } from "./particleLook";
 
-/** A prop this wide, in metres, burns a fire at full size (a brazier); a narrower one (a lantern) burns a smaller one. */
+/** A fire this wide, in metres, burns at full size (a brazier's); a narrower one (a lantern's) is smaller. */
 const FULL_FIRE_WIDTH = 0.7;
 /** The wind that bends flames and carries smoke and sparks, in metres a second. */
 export const WIND = new Vector3(0.35, 0, 0.12);
@@ -130,11 +130,12 @@ export class Fires {
     return this.systems.length;
   }
 
-  /** Lights these glows' fires, in place of those burning before: their lights burn as bright as fire, and flicker. */
+  /** Lights these glows' fires, in place of those burning before: their lights burn as bright as fire, and flicker. What shines without burning keeps its steady light. */
   light(glows: readonly Glow[]): void {
     this.clear();
-    for (const group of groupsOf(glows)) this.burn(group);
-    glows.forEach((glow, index) => {
+    const burning = glows.filter(({ width }) => width > 0);
+    for (const group of groupsOf(burning)) this.burn(group);
+    burning.forEach((glow, index) => {
       if (!glow.light) return;
       const scale = fireScale(glow.width);
       const hangs = glow.at.add(new Vector3(0, FIRE_LIGHT.above * scale, 0));
@@ -190,13 +191,14 @@ export class Fires {
   }
 }
 
-/** Glows grouped by their prop: a group's fires are all one size. */
+/** Fires grouped by their prop and size: a group's fires are all alike. */
 function groupsOf(glows: readonly Glow[]): FireGroup[] {
   const byProp = new Map<string, { spots: Vector3[]; width: number }>();
   for (const glow of glows) {
-    const group = byProp.get(glow.propId) ?? { spots: [], width: glow.width };
+    const alike = `${glow.propId} ${glow.width}`;
+    const group = byProp.get(alike) ?? { spots: [], width: glow.width };
     group.spots.push(glow.at);
-    byProp.set(glow.propId, group);
+    byProp.set(alike, group);
   }
   return [...byProp.values()].map(({ spots, width }) => ({ spots, scale: fireScale(width) }));
 }

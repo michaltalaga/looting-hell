@@ -63,8 +63,50 @@ function straw(base: string, shades: readonly string[], seed: number): PixelTile
   return tile;
 }
 
+/** Rock cooled into upright columns, each its own shade, a dark joint between them and a step here and there. */
+function columns(shades: readonly string[], joint: string, seed: number): PixelTile {
+  const tile = new PixelTile(joint, seed);
+  for (let x = 0; x < TILE_SIZE; x += 8) {
+    const step = tile.upTo(TILE_SIZE);
+    tile.rect(x, 0, 7, TILE_SIZE, shades[tile.upTo(shades.length)] as string).rect(x, step, 7, 1, joint);
+  }
+  return tile;
+}
+
+/** A dark crust split into plates, molten rock shining in the cracks between them. */
+function cracked(crust: string, shades: readonly string[], seed: number): PixelTile {
+  const tile = new PixelTile(crust, seed).speckle(shades, 240, 5);
+  const middles = Array.from({ length: PLATES }, () => ({ x: tile.next() * TILE_SIZE, y: tile.next() * TILE_SIZE }));
+  for (let y = 0; y < TILE_SIZE; y += 1) {
+    for (let x = 0; x < TILE_SIZE; x += 1) {
+      const [near = 0, next = 0] = middles.map((middle) => Math.hypot(roundTile(x - middle.x), roundTile(y - middle.y))).sort((a, b) => a - b);
+      if (next - near < CRACK.core) tile.shine(x, y, 1, 1, "#ffb03a");
+      else if (next - near < CRACK.edge) tile.shine(x, y, 1, 1, "#d9481a");
+    }
+  }
+  return tile;
+}
+/** How many plates a cracked tile has, and how wide its cracks are, in texels: the hot middle, and with their edges. */
+const PLATES = 7;
+const CRACK = { core: 1.1, edge: 2.6 };
+/** The shorter way from one texel to another across a tile that repeats. */
+const roundTile = (by: number) => Math.abs(by) > TILE_SIZE / 2 ? TILE_SIZE - Math.abs(by) : Math.abs(by);
+
+/** Molten rock: it shines all over, hotter and cooler in streaks, a few flakes of crust afloat on it. */
+function molten(base: string, seed: number): PixelTile {
+  const tile = new PixelTile(base, seed).shine(0, 0, TILE_SIZE, TILE_SIZE, base);
+  for (let index = 0; index < 90; index += 1) tile.shine(tile.upTo(TILE_SIZE), tile.upTo(TILE_SIZE), 4 + tile.upTo(9), 1 + tile.upTo(2), ["#d9581c", "#ffb03a", "#e5701e"][tile.upTo(3)] as string);
+  for (let index = 0; index < 14; index += 1) tile.rect(tile.upTo(TILE_SIZE), tile.upTo(TILE_SIZE), 2 + tile.upTo(5), 1 + tile.upTo(2), "#5a2c22");
+  return tile;
+}
+
+/** A thin slanting line, a texel at a time. */
+function slash(tile: PixelTile, x: number, y: number, length: number, colour: string): void {
+  for (let step = 0; step < length; step += 1) tile.rect(x + step, y + (step >> 1), 1, 1, colour);
+}
+
 /** The kinds of ground a cell can be covered with, in the order they lie in the ground's sheet. */
-export const COVERS = ["grass", "earth", "rock", "cobble"] as const;
+export const COVERS = ["grass", "earth", "rock", "cobble", "ash", "cinders", "crust", "lava_cracks", "ice", "snow", "flesh", "gristle", "flagstone"] as const;
 export type Cover = (typeof COVERS)[number];
 
 export const COVER_TILES: Readonly<Record<Cover, Painter>> = {
@@ -83,16 +125,44 @@ export const COVER_TILES: Readonly<Record<Cover, Painter>> = {
     return tile;
   },
   cobble: () => blocks(["#746a62", "#7d736a", "#6b615a"], "#4e4540", "#8b8077", 16, 8, 9),
+  ash: () => new PixelTile("#6a6063", 211).speckle(["#625a5d", "#736a6b"], 340, 5).speckle(["#847a78"], 26),
+  cinders: () => {
+    const tile = new PixelTile("#4f464a", 223).speckle(["#463d42", "#5a5053"], 300, 3);
+    for (let index = 0; index < 7; index += 1) tile.shine(tile.upTo(TILE_SIZE), tile.upTo(TILE_SIZE), 1 + tile.upTo(2), 1, "#e0561c");
+    return tile;
+  },
+  crust: () => new PixelTile("#4a3b3c", 227).speckle(["#423436", "#554445"], 280, 5).speckle(["#665150"], 24),
+  lava_cracks: () => cracked("#453637", ["#3d2f31", "#524041"], 229),
+  ice: () => {
+    const tile = new PixelTile("#7f9fb4", 233).speckle(["#7696ac", "#8aaabd"], 160, 9);
+    for (let index = 0; index < 9; index += 1) slash(tile, tile.upTo(TILE_SIZE), tile.upTo(TILE_SIZE), 4 + tile.upTo(8), "#b9d3dd");
+    return tile;
+  },
+  snow: () => new PixelTile("#b4c3cf", 239).speckle(["#a7b8c6", "#c1cfd8"], 220, 6).speckle(["#d9e3e8"], 24),
+  flesh: () => {
+    const tile = new PixelTile("#96504c", 241).speckle(["#8b4846", "#a15a54"], 260, 5);
+    for (let index = 0; index < 10; index += 1) tile.rect(tile.upTo(TILE_SIZE), tile.upTo(TILE_SIZE), 5 + tile.upTo(8), 1, "#733538");
+    return tile.speckle(["#c48078"], 18);
+  },
+  gristle: () => new PixelTile("#a87a68", 251).speckle(["#9d6f60", "#b48773"], 240, 6).speckle(["#7f4a46"], 40, 4),
+  flagstone: () => blocks(["#5c5055", "#645760", "#554a50"], "#3a3136", "#716369", 32, 16, 257),
 };
 
 /** The slab's sides under ground of each cover: layers of earth or rock. */
-export const CLIFF_TILES: Readonly<Record<"earth" | "rock", Painter>> = {
+export const CLIFF_TILES: Readonly<Record<"earth" | "rock" | "basalt" | "ice" | "flesh", Painter>> = {
   earth: () => {
     const tile = new PixelTile("#5a3a21", 3).speckle(["#4a2f1a", "#694427"], 420, 3);
     for (let y = 6; y < TILE_SIZE; y += 11) tile.rect(0, y, TILE_SIZE, 1, "#3c2414");
     return tile;
   },
   rock: () => blocks(["#4d4542", "#554c48", "#47403d"], "#332c2b", "#5f5651", 32, 16, 31),
+  basalt: () => columns(["#3a3036", "#42373d", "#332a30"], "#211a20", 263),
+  ice: () => columns(["#5f8199", "#6d90a6", "#55768e"], "#3f5d75", 269),
+  flesh: () => {
+    const tile = new PixelTile("#6d3034", 271).speckle(["#5f282d", "#7b3a3c"], 300, 4);
+    for (let y = 5; y < TILE_SIZE; y += 13) tile.rect(0, y, TILE_SIZE, 2, "#8a4a48").rect(0, y + 2, TILE_SIZE, 1, "#4a1c23");
+    return tile;
+  },
 };
 
 /** What scenery is drawn with, by the name of a model's own material or a stand-in's surface. */
@@ -113,6 +183,46 @@ export const SURFACE_TILES: Readonly<Record<string, Painter>> = {
   iron: () => new PixelTile("#6b6a70", 101),
   window: () => new PixelTile("#2a2230", 103).rect(0, 0, TILE_SIZE, 1, "#4c3220"),
   sacking: () => new PixelTile("#a58a5c", 107).speckle(["#977c50"], 60, 2),
+  bone: () => new PixelTile("#cbb894", 109).speckle(["#bfab86", "#d6c5a4"], 90, 5).speckle(["#9c8763"], 16, 4),
+  old_bone: () => new PixelTile("#a08c6c", 113).speckle(["#937f60", "#ad9a7a"], 90, 5).speckle(["#75624a"], 20, 4),
+  basalt: () => new PixelTile("#4b4048", 127).speckle(["#433840", "#554952"], 90, 5),
+  obsidian: () => {
+    const tile = new PixelTile("#3f3249", 131).speckle(["#362a40", "#4a3b56"], 60, 6);
+    for (let index = 0; index < 7; index += 1) slash(tile, tile.upTo(TILE_SIZE), tile.upTo(TILE_SIZE), 5 + tile.upTo(8), "#7d6a94");
+    return tile;
+  },
+  dis_brick: () => blocks(["#6b3a38", "#743f3b", "#613433"], "#3a1e22", "#86504a", 16, 8, 137),
+  dis_roof: () => shingles("#3d3446", ["#463c50", "#352d3d"], "#241d2c", 8, 7, 139),
+  marble: () => {
+    const tile = new PixelTile("#a39c9c", 149).speckle(["#989191", "#aea8a6"], 60, 6);
+    for (let index = 0; index < 6; index += 1) slash(tile, tile.upTo(TILE_SIZE), tile.upTo(TILE_SIZE), 6 + tile.upTo(9), "#857d80");
+    return tile;
+  },
+  rust: () => new PixelTile("#7a4630", 151).speckle(["#6c3c2a", "#8a5236"], 170, 4).speckle(["#a56a3e"], 26, 2),
+  bronze: () => new PixelTile("#94703a", 157).speckle(["#886534", "#a07c44"], 40, 4),
+  gold: () => {
+    const tile = new PixelTile("#b57f24", 163);
+    for (let index = 0; index < 190; index += 1) {
+      const [x, y] = [tile.upTo(TILE_SIZE), tile.upTo(TILE_SIZE)];
+      tile.rect(x, y, 3, 2, tile.next() > 0.4 ? "#dba638" : "#c8922c").rect(x, y + 1, 2, 1, "#f6d873");
+    }
+    return tile;
+  },
+  blood: () => new PixelTile("#7a1b22", 167).speckle(["#6c151d", "#8a2429"], 70, 9).speckle(["#c2474a"], 14, 5),
+  flesh: () => new PixelTile("#a85a54", 173).speckle(["#9b4f4b", "#b56962"], 130, 6).speckle(["#7d3839"], 26, 7),
+  pale_flesh: () => new PixelTile("#b98a72", 179).speckle(["#ad7f69", "#c4967c"], 90, 4),
+  ice: () => {
+    const tile = new PixelTile("#8fb6c9", 181).speckle(["#82aac0", "#9dc3d3"], 90, 7);
+    for (let index = 0; index < 8; index += 1) slash(tile, tile.upTo(TILE_SIZE), tile.upTo(TILE_SIZE), 5 + tile.upTo(9), "#d3e9ee");
+    return tile;
+  },
+  snow: () => new PixelTile("#cdd8df", 191).speckle(["#bfcdd6", "#dae3e8"], 90, 5),
+  pitch: () => new PixelTile("#2c2529", 193).speckle(["#241e22", "#372f33"], 50, 8).speckle(["#6a5c60"], 12, 4),
+  sulphur: () => new PixelTile("#b5a03c", 197).speckle(["#a6912f", "#c4b04c"], 120, 4).speckle(["#dccd74"], 24, 3),
+  red_cloth: () => new PixelTile("#8c2b28", 199).speckle(["#7e2424", "#99342e"], 80, 2),
+  wax: () => new PixelTile("#d3c39b", 283).speckle(["#c6b58c", "#ded0ac"], 40, 5),
+  rope: () => boards("#a08450", ["#8f7444", "#b0945e"], "#6d562f", 4, 293),
+  lava: () => molten("#f08a24", 307),
 };
 /** What a surface with no tile of its own is drawn with. */
 export const PLAIN_SURFACE = "dark_wood";

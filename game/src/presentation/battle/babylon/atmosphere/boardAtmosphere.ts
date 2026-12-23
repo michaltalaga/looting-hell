@@ -1,12 +1,12 @@
 import type { ArcRotateCamera, Color3, DirectionalLight, PointLight, Scene, Vector3 } from "@babylonjs/core";
 import type { Board } from "../../../../domain/battle/board";
 
-/** A glowing piece of scenery, such as a lamp or a brazier: where its fire burns, how big it is, and the light it casts, if any. */
+/** A fire on a piece of scenery, or the shine of one where nothing burns, such as a pool of lava: where it is, how big it is, and the light it casts, if any. */
 export interface Glow {
   /** The prop it belongs to: fires of one prop look alike. */
   readonly propId: string;
   readonly at: Vector3;
-  /** How wide the prop is, in metres: a wider one burns a bigger fire. */
+  /** How wide its fire is, in metres; 0 where nothing burns. */
   readonly width: number;
   readonly colour: Color3;
   readonly light: PointLight | null;

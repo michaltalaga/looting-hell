@@ -14,6 +14,16 @@ export interface PropSize {
   readonly height: number;
 }
 
+/** A fire burning on a prop: where its flames rise from, and how wide it is, in metres. */
+export interface PropFire {
+  /** To the right of the footprint's middle, as seen from the prop's front. */
+  readonly right: number;
+  /** Toward the prop's front from the footprint's middle. */
+  readonly front: number;
+  readonly height: number;
+  readonly width: number;
+}
+
 /** A piece of scenery. Its model's origin is the bottom centre of its footprint, +Z its front. */
 export interface PropDefinition {
   readonly id: string;
@@ -23,8 +33,10 @@ export interface PropDefinition {
   readonly size: PropSize;
   readonly cover: Cover;
   readonly blocksMovement: boolean;
-  /** The colour a light prop glows with, or null. */
+  /** The colour of the light it casts, or null when it casts none. */
   readonly glow: string | null;
+  /** The fires that burn on it, in the colour of its glow. One that glows without any, such as a pool of lava, only shines. */
+  readonly fires?: readonly PropFire[];
   /** Which stand-in shape to draw until the prop has a model. */
   readonly shape: string;
 }
@@ -49,7 +61,7 @@ export interface PropRule {
 }
 
 /** What the ground of a battlefield mostly is. */
-export type Soil = "grass" | "earth" | "rock";
+export type Soil = "grass" | "earth" | "rock" | "ash" | "brimstone" | "ice" | "flesh" | "flagstone";
 
 /** A kind of battlefield, such as a street with houses or a cave. */
 export interface TerrainType {

@@ -196,8 +196,8 @@ describe("a particle look", () => {
 
 describe("the board's glows", () => {
   it("tells where each glowing piece's fire burns, the widest first lit by real lights, the rest left dark", async () => {
-    const lantern = propOf("lantern", { width: 0.4, height: 3 }, { kind: "light", glow: "#ffaa33" });
-    const brazier = propOf("brazier", { width: 0.7, height: 1 }, { kind: "light", glow: "#ff5522" });
+    const lantern = propOf("lantern", { width: 0.4, height: 3 }, { kind: "light", glow: "#ffaa33", fires: [{ right: 0, front: 0, height: 2.7, width: 0.3 }] });
+    const brazier = propOf("brazier", { width: 0.7, height: 1 }, { kind: "light", glow: "#ff5522", fires: [{ right: 0, front: 0, height: 0.9, width: 0.7 }] });
     const board = boardOf({
       pieces: [
         ...Array.from({ length: 8 }, (_, index) => ({ propId: "lantern", at: { x: 1 + index * 2, z: 6 }, turn: 0 as const })),

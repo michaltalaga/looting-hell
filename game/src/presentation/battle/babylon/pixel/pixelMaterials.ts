@@ -2,7 +2,7 @@ import { Color3, Constants, RawTexture, ShaderMaterial, Texture } from "@babylon
 import type { BaseTexture, Scene } from "@babylonjs/core";
 import type { PixelLight } from "./pixelLight";
 import type { PixelKind, Tones } from "./pixelShaders";
-import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, PRESSED_FRAGMENT, PRESSED_VERTEX, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
+import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, PRESSED_FRAGMENT, PRESSED_VERTEX, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
 import { TILE_SIZE } from "./pixelTile";
 import { COVERS, COVER_TILES, PLAIN_SURFACE, SURFACE_ALIASES, SURFACE_TILES } from "./pixelTiles";
 
@@ -25,10 +25,10 @@ const SCENERY_TONES: Tones = [
 /** Colours darker than this lightness (Oklab) are marks, such as an eye or a belt's edge: light leaves them alone. */
 const DARKEST_LIT = 0.215;
 /** The names of materials that shine by themselves, each in its colour. */
-const GLOWING: Readonly<Record<string, string>> = { flame: "#ff8a24", lamp_glass: "#ffd27a", glow: "#ffcf70", lit_window: "#ffc861" };
+const GLOWING: Readonly<Record<string, string>> = { flame: "#ff8a24", lamp_glass: "#ffd27a", glow: "#ffcf70", lit_window: "#ffc861", red_window: "#ff5a2a", soul: "#8ff0d0" };
 
 const ATTRIBUTES = ["position", "normal", "uv"];
-const UNIFORMS = ["world", "viewProjection", "sun", "slant", "night", "time", "lampCount", "lamps"];
+const UNIFORMS = ["world", "viewProjection", "sun", "slant", "night", "time", "lampCount", "lamps", "lampTints"];
 
 /** How a solid's own colour is found, before light falls on it, and what it is. */
 interface Paint {
@@ -36,7 +36,7 @@ interface Paint {
   readonly kind: PixelKind;
   readonly tones: Tones;
   readonly declare: string;
-  /** GLSL that gives the point's colour as sRGB. */
+  /** GLSL that gives the point's colour as sRGB, and how opaque it is: what is less so than SHINES_BELOW shines by itself. */
   readonly colour: string;
 }
 
@@ -60,23 +60,17 @@ export class PixelMaterials {
 
   /** A fighter's own picture: a few flat colours, each a patch of it. */
   figure(name: string, picture: BaseTexture): ShaderMaterial {
-    picture.updateSamplingMode(Texture.NEAREST_SAMPLINGMODE);
-    // A picture the graphics card reads as sRGB arrives linear, and is turned back.
-    const linear = picture.getInternalTexture()?._useSRGBBuffer === true;
-    const material = this.solid({
-      name: `figure ${name}`,
-      kind: KIND.figure,
-      tones: FIGURE_TONES,
-      declare: "uniform sampler2D picture;",
-      colour: linear ? "toSrgb(texture2D(picture, vUv).rgb)" : "texture2D(picture, vUv).rgb",
-    });
-    material.setTexture("picture", picture);
-    return material;
+    return this.pictured(`figure ${name}`, KIND.figure, FIGURE_TONES, picture);
+  }
+
+  /** Scenery that brings a picture of its own, as a model made from one does, rather than surfaces known by name. */
+  painted(name: string, picture: BaseTexture): ShaderMaterial {
+    return this.pictured(`painted ${name}`, KIND.scenery, SCENERY_TONES, picture);
   }
 
   /** One flat colour, for something a fighter holds. */
   held(colour: Color3): ShaderMaterial {
-    const material = this.solid({ name: `held ${colour.toHexString()}`, kind: KIND.figure, tones: FIGURE_TONES, declare: "uniform vec3 ownColour;", colour: "ownColour" });
+    const material = this.solid({ name: `held ${colour.toHexString()}`, kind: KIND.figure, tones: FIGURE_TONES, declare: "uniform vec3 ownColour;", colour: "vec4(ownColour, 1.0)" });
     material.setColor3("ownColour", colour);
     return material;
   }
@@ -91,7 +85,7 @@ export class PixelMaterials {
       kind: KIND.scenery,
       tones: SCENERY_TONES,
       declare: "uniform sampler2D tile;",
-      colour: `texelFetch(tile, ivec2(floor(vUv * ${TEXELS_PER_METRE.toFixed(1)})) & ${TILE_SIZE - 1}, 0).rgb`,
+      colour: `texelFetch(tile, ivec2(floor(vUv * ${TEXELS_PER_METRE.toFixed(1)})) & ${TILE_SIZE - 1}, 0)`,
     });
     material.setTexture("tile", this.tile(surface));
     return material;
@@ -155,6 +149,16 @@ export class PixelMaterials {
     return material;
   }
 
+  private pictured(name: string, kind: PixelKind, tones: Tones, picture: BaseTexture): ShaderMaterial {
+    picture.updateSamplingMode(Texture.NEAREST_SAMPLINGMODE);
+    // A picture the graphics card reads as sRGB arrives linear, and is turned back.
+    const linear = picture.getInternalTexture()?._useSRGBBuffer === true;
+    const texel = "texture2D(picture, vUv)";
+    const material = this.solid({ name, kind, tones, declare: "uniform sampler2D picture;", colour: linear ? `vec4(toSrgb(${texel}.rgb), ${texel}.a)` : texel });
+    material.setTexture("picture", picture);
+    return material;
+  }
+
   private solid({ name, kind, tones, declare, colour }: Paint): ShaderMaterial {
     const fragmentSource = `
       varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv;
@@ -163,7 +167,12 @@ export class PixelMaterials {
       ${LIGHT_GLSL}
       ${tonesGlsl(tones)}
       void main() {
-        vec3 lab = toLab(${colour});
+        vec4 own = ${colour};
+        vec3 lab = toLab(own.rgb);
+        if (own.a < ${SHINES_BELOW}) {
+          gl_FragColor = vec4(fromLab(shining(lab, vAt)), ${alphaOf(KIND.glow)});
+          return;
+        }
         if (lab.x >= ${DARKEST_LIT}) {
           lab += toneOf(dot(normalize(vNormal), sun));
           lab.x = max(lab.x, 0.12);

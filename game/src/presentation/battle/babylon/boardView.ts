@@ -4,6 +4,7 @@ import type { Board } from "../../../domain/battle/board";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { ModelUrl } from "../modelCatalogue";
 import type { ModelLibrary } from "./modelLibrary";
+import { glowingPieces } from "./glowingPieces";
 import { planarMapped } from "./planarMapping";
 import { fraction } from "./shapeBuilder";
 import { lit, MAX_LIGHTS } from "./flatSurfaces";
@@ -17,8 +18,6 @@ const MAX_LAMP_LIGHTS = MAX_LIGHTS - 2;
 const LAMP_RANGE = 9;
 /** A lamp's brightness on a pitch-black board; it fades as the board gets brighter. */
 const LAMP_INTENSITY = 1.6;
-/** A lamp's light, and its fire, hang at this share of its height. */
-const LAMP_HEIGHT = 0.9;
 /** Ground squares per metre, for the ground's mottling. */
 const GROUND_DETAIL = 1;
 const MOST_GROUND_SQUARES = 96;
@@ -131,16 +130,14 @@ export class BoardView {
 
   /** Real lights for the first few glowing pieces; the rest glow without lighting their surroundings. */
   private lamps(board: Board, props: readonly PropDefinition[]): void {
-    const glowing = board.pieces.flatMap((piece) => {
-      const prop = props.find((candidate) => candidate.id === piece.propId);
-      return prop?.glow ? [{ piece, prop, glow: prop.glow }] : [];
-    });
     // The widest, braziers before lanterns, burn the biggest fires, so they get the real lights first.
-    glowing.sort((a, b) => b.prop.size.width - a.prop.size.width);
-    glowing.forEach(({ piece, prop, glow }, index) => {
-      const at = new Vector3(piece.at.x, prop.size.height * LAMP_HEIGHT, piece.at.z);
+    const glowing = glowingPieces(board, props).sort((a, b) => b.prop.size.width - a.prop.size.width);
+    glowing.forEach(({ prop, colour: glow, light: hangs, fires }, index) => {
       const colour = Color3.FromHexString(glow);
-      this.glowing.push({ propId: prop.id, at, width: prop.size.width, colour, light: index < MAX_LAMP_LIGHTS ? this.lamp(at, colour, board) : null });
+      const light = index < MAX_LAMP_LIGHTS ? this.lamp(hangs, colour, board) : null;
+      // One light does for all of a piece's fires.
+      const burning = fires.length > 0 ? fires : [{ at: hangs, width: 0 }];
+      burning.forEach(({ at, width }, place) => this.glowing.push({ propId: prop.id, at, width, colour, light: place === 0 ? light : null }));
     });
   }
 
