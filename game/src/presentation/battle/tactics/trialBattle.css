@@ -134,8 +134,13 @@
     flex-direction: row-reverse;
   }
   /* The trays open from the screen's edge, wherever their button is. */
+  .tactics .style-picker,
   .trial-choices .place-picker {
     position: static;
+  }
+  .tactics .tray {
+    top: calc(100% + 4px);
+    left: 8px;
   }
   .trial-choices .tray {
     right: auto;
@@ -143,7 +148,13 @@
   }
   .tactics .tray,
   .trial-choices .tray {
-    grid-template-columns: repeat(2, minmax(0, 40vw));
+    grid-template-columns: repeat(2, min(40vw, 156px));
+    max-width: calc(100vw - 16px);
+    overflow-x: auto;
+  }
+  /* The looks open where these choices are, which lie over them. */
+  .tactics:has(.style-picker .tray) ~ .trial-choices {
+    visibility: hidden;
   }
 }
 

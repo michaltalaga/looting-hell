@@ -1,10 +1,13 @@
 import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { Point } from "../../../../../src/domain/battle/point";
 import type { LatticeCell } from "../../../../../src/presentation/battle/babylon/cellLattice";
 import { keyOf, latticeOf } from "../../../../../src/presentation/battle/babylon/cellLattice";
 import { PixelCamera } from "../../../../../src/presentation/battle/babylon/pixel/pixelCamera";
 import { eyeColumns } from "../../../../../src/presentation/battle/babylon/pixel/pixelEyes";
 import { coverOf, COVERS } from "../../../../../src/presentation/battle/babylon/groundCover";
+import type { PixelLens } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
+import { FLAT, PERSPECTIVE } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
 import { PixelLight } from "../../../../../src/presentation/battle/babylon/pixel/pixelLight";
 import { PixelTile, SHINING, TILE_SIZE } from "../../../../../src/presentation/battle/babylon/pixel/pixelTile";
 import { CLIFF_TILES, COVER_TILES, SURFACE_TILES } from "../../../../../src/presentation/battle/babylon/pixel/pixelTiles";
@@ -109,20 +112,67 @@ describe("the pixel camera", () => {
   let engine: NullEngine;
   let camera: PixelCamera;
 
+  function seenThrough(lens: PixelLens): PixelCamera {
+    const made = new PixelCamera(new Scene(engine), lens);
+    made.aimAt({ x: 12.34, z: 9.87 });
+    made.place(PICTURE, BOUNDS, 0);
+    return made;
+  }
+
   beforeEach(() => {
     engine = new NullEngine();
-    camera = new PixelCamera(new Scene(engine));
-    camera.aimAt({ x: 12.34, z: 9.87 });
-    camera.place(PICTURE, BOUNDS, 0);
+    camera = seenThrough(FLAT);
   });
 
   afterEach(() => engine.dispose());
 
   it("finds the ground under a spot in the picture, and that ground's spot again", () => {
-    const at = camera.groundAt(130, 220);
-    const spot = camera.spotOf(new Vector3(at.x, 0, at.z));
-    expect(spot.x).toBeCloseTo(130, 5);
-    expect(spot.y).toBeCloseTo(220, 5);
+    for (const seen of [camera, seenThrough(PERSPECTIVE)]) {
+      const at = seen.groundAt(130, 220) as Point;
+      const spot = seen.spotOf(new Vector3(at.x, 0, at.z));
+      expect(spot.x).toBeCloseTo(130, 4);
+      expect(spot.y).toBeCloseTo(220, 4);
+    }
+  });
+
+  it("finds a spot in the picture where Babylon draws it, through either lens", () => {
+    for (const seen of [camera, seenThrough(PERSPECTIVE)]) {
+      const at = new Vector3(9, 1.5, 12);
+      const spot = seen.spotOf(at);
+      const drawn = Vector3.TransformCoordinates(at, seen.camera.getViewMatrix(true).multiply(seen.camera.getProjectionMatrix(true)));
+      expect(((drawn.x + 1) / 2) * PICTURE.columns).toBeCloseTo(spot.x, 2);
+      expect(((drawn.y + 1) / 2) * PICTURE.rows).toBeCloseTo(spot.y, 2);
+    }
+  });
+
+  it("draws near things larger only with perspective, and then sees over the horizon when it looks low", () => {
+    const leaning = seenThrough(PERSPECTIVE);
+    const metreAt = (seen: PixelCamera, z: number) => seen.spotOf(new Vector3(12, 1, z)).y - seen.spotOf(new Vector3(12, 0, z)).y;
+    expect(metreAt(camera, 4)).toBeCloseTo(metreAt(camera, 16), 4);
+    expect(metreAt(leaning, 4)).toBeGreaterThan(metreAt(leaning, 16) * 1.2);
+    for (const seen of [camera, leaning]) {
+      seen.pitch = 0;
+      seen.place(PICTURE, BOUNDS, 0);
+    }
+    expect(camera.groundAt(200, PICTURE.rows)).not.toBeNull();
+    expect(leaning.groundAt(200, PICTURE.rows)).toBeNull();
+    expect(leaning.groundAt(200, 0)).not.toBeNull();
+  });
+
+  it("keeps the pixels of what is as deep as its aim while it moves sideways, with perspective too", () => {
+    const leaning = seenThrough(PERSPECTIVE);
+    const { x: aimX, z: aimZ } = leaning.target;
+    const across = new Vector3(Math.cos(leaning.yaw), 0, -Math.sin(leaning.yaw)).scale(2);
+    const share = () => {
+      const { x } = leaning.spotOf(new Vector3(aimX + across.x, 0, aimZ + across.z));
+      return x - Math.floor(x);
+    };
+    const kept = share();
+    for (let step = 0; step < 5; step += 1) {
+      leaning.pan(0.137, 0);
+      leaning.place(PICTURE, BOUNDS, 0);
+      expect(Math.abs(share() - kept)).toBeLessThan(0.05);
+    }
   });
 
   it("moves by whole art pixels, so still things keep the same pixels", () => {
@@ -158,11 +208,13 @@ describe("the pixel camera", () => {
     const steepest = camera.pitch;
     camera.pitch = -10;
     expect(steepest).toBeGreaterThan(camera.pitch);
-    camera.place(PICTURE, BOUNDS, 0);
-    const square = camera.squareAt(50, 60, 80, 2, 3);
-    const [low, high] = [new Vector3(0, 0, 0), new Vector3(1, 1, 0)].map((corner) => camera.spotOf(Vector3.TransformCoordinates(corner, square)));
-    expect([low?.x, low?.y, high?.x, high?.y].map((value) => Math.round((value as number) * 1000) / 1000)).toEqual([50, 60, 52, 63]);
-    expect(low?.depth).toBeCloseTo(80, 3);
+    for (const seen of [camera, seenThrough(PERSPECTIVE)]) {
+      seen.place(PICTURE, BOUNDS, 0);
+      const square = seen.squareAt(50, 60, 80, 2, 3);
+      const [low, high] = [new Vector3(0, 0, 0), new Vector3(1, 1, 0)].map((corner) => seen.spotOf(Vector3.TransformCoordinates(corner, square)));
+      expect([low?.x, low?.y, high?.x, high?.y].map((value) => Math.round((value as number) * 1000) / 1000)).toEqual([50, 60, 52, 63]);
+      expect(low?.depth).toBeCloseTo(80, 3);
+    }
   });
 });
 

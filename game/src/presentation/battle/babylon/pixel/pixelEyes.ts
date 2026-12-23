@@ -58,16 +58,17 @@ export class PixelEyes {
     const socket = pose.body.sockets.get(FACE_SOCKET);
     if (!socket) return;
     const head = Matrix.FromArray(socket, pose.row * 16).multiply(pose.placement);
-    const toward = camera.towardViewer;
+    const toward = camera.towardViewer(head.getTranslation());
     const [ahead, side] = [face.ahead, face.side].map((way) => Vector3.TransformNormal(Vector3.FromArray(way), head).normalize()) as [Vector3, Vector3];
     const seen = [-1, 1].map((way) => Vector3.Dot(ahead.add(side.scale(way * TO_ITS_SIDE)).normalize(), toward) > SEEN_FROM) as [boolean, boolean];
     const spots = face.eyes.map((eye) => camera.spotOf(Vector3.TransformCoordinates(Vector3.FromArray(eye), head)));
-    const [width, height] = face.size.map((metres) => Math.max(1, Math.round(metres * camera.density))) as [number, number];
+    const depth = Math.min(...spots.map((spot) => spot.depth));
+    const [width, height] = face.size.map((metres) => Math.max(1, Math.round(metres * camera.densityAt(depth)))) as [number, number];
     for (const [index, left] of eyeColumns(spots.map((spot) => spot.x) as [number, number], seen, width).entries()) {
       const spot = spots[index];
       if (left === null || !spot) continue;
       const bottom = Math.round((spots.reduce((sum, each) => sum + each.y, 0) / spots.length) - height / 2);
-      this.batch.add(camera.squareAt(left, bottom, Math.min(...spots.map((each) => each.depth)) - BEFORE_FACE, width, height), ink);
+      this.batch.add(camera.squareAt(left, bottom, depth - BEFORE_FACE, width, height), ink);
     }
   }
 

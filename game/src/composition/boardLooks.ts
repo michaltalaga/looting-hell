@@ -6,6 +6,8 @@ import { FlatSurfaces } from "../presentation/battle/babylon/flatSurfaces";
 import type { GridStageLooks } from "../presentation/battle/babylon/gridBattleStage";
 import { GridBattleStage } from "../presentation/battle/babylon/gridBattleStage";
 import type { ReadModel } from "../presentation/battle/babylon/modelLibrary";
+import type { PixelLens } from "../presentation/battle/babylon/pixel/pixelLens";
+import { FLAT, PERSPECTIVE } from "../presentation/battle/babylon/pixel/pixelLens";
 import { PixelStage } from "../presentation/battle/babylon/pixel/pixelStage";
 import { StageStyler } from "../presentation/battle/babylon/stageStyler";
 import { TEXTURE_FOLDER } from "../presentation/battle/babylon/surfaceTextures";
@@ -38,17 +40,33 @@ export type Setting3D = Pick<GridStageLooks, "ground" | "atmosphere" | "lines">;
 /** The skirmish's: flat ground running on into the night. */
 const NIGHT: Setting3D = { atmosphere: (stage) => new NightAtmosphere(stage, { bloom: true }) };
 
-/**
- * The ways the hex battle can be drawn: pixel art in each pixel size, and the smooth 3D it began with, in the
- * skirmish's look. They share `sights`, so changing the look keeps the view.
- */
-export function boardLooks({ read, modelUrl, settings }: LookSources, setting: Setting3D = NIGHT, sights = new SightKeeper()): readonly BoardLook[] {
+/** A way the pixel looks see depth, and what it adds to their ids and names. */
+export interface PixelDepth {
+  readonly lens: PixelLens;
+  readonly id: string;
+  readonly name: string;
+}
+export const PIXELS_FLAT: PixelDepth = { lens: FLAT, id: "", name: "" };
+export const PIXELS_IN_PERSPECTIVE: PixelDepth = { lens: PERSPECTIVE, id: "-perspective", name: " perspective" };
+
+/** What a page may choose for its looks; the hex battle's own where it doesn't. */
+export interface LookChoices {
+  readonly setting?: Setting3D;
+  /** Shared by all the looks, so changing the look keeps the view. */
+  readonly sights?: SightKeeper;
+  /** The ways each pixel size is offered. */
+  readonly depths?: readonly PixelDepth[];
+}
+
+/** The ways the hex battle can be drawn: pixel art in each pixel size, and the smooth 3D it began with, in the skirmish's look. */
+export function boardLooks({ read, modelUrl, settings }: LookSources, { setting = NIGHT, sights = new SightKeeper(), depths = [PIXELS_FLAT] }: LookChoices = {}): readonly BoardLook[] {
+  const pixels = PIXEL_SIZES.flatMap((pixelSize) => depths.map((depth) => ({ pixelSize, ...depth })));
   return [
-    ...PIXEL_SIZES.map((size): BoardLook => ({
-      id: `pixel-${size}`,
-      name: `Pixel ${size}`,
-      picture: `${PICTURE_FOLDER}/pixel-${size}.webp`,
-      stage: (engine) => new PixelStage(engine, read, modelUrl, size, sights),
+    ...pixels.map(({ pixelSize, lens, id, name }): BoardLook => ({
+      id: `pixel-${pixelSize}${id}`,
+      name: `Pixel ${pixelSize}${name}`,
+      picture: `${PICTURE_FOLDER}/pixel-${pixelSize}${id}.webp`,
+      stage: (engine) => new PixelStage(engine, read, modelUrl, { pixelSize, lens }, sights),
       figureOf: (order) => pixelFigureOf(order, modelUrl),
     })),
     {

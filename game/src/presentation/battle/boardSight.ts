@@ -24,6 +24,14 @@ export function mostHigh(board: Board): number {
   return Math.max(board.width, board.depth) * MOST_HIGH_SHARE;
 }
 
+/** How wide a look with perspective sees, top to bottom, in radians: alike in every such look, so near things are as much larger in each. */
+export const FIELD_OF_VIEW = 0.8;
+
+/** How far from its aim a camera that sees this wide stands for its picture to span this many metres there, top to bottom. */
+export function distanceFor(metresHigh: number, fieldOfView = FIELD_OF_VIEW): number {
+  return metresHigh / (2 * Math.tan(fieldOfView / 2));
+}
+
 /** How a board not yet looked at is first shown. */
 export type OpeningSight = (board: Board) => Sight;
 

@@ -6,6 +6,8 @@ import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere
 import { BattleStage } from "../../../../src/presentation/battle/babylon/battleStage";
 import { deathClipsOnly } from "../../../../src/presentation/battle/babylon/fallShow";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
+import type { PixelLens } from "../../../../src/presentation/battle/babylon/pixel/pixelLens";
+import { FLAT, PERSPECTIVE } from "../../../../src/presentation/battle/babylon/pixel/pixelLens";
 import { PixelStage } from "../../../../src/presentation/battle/babylon/pixel/pixelStage";
 import { SightKeeper } from "../../../../src/presentation/battle/boardSight";
 import type { BoardStage, StageFrame } from "../../../../src/presentation/battle/boardStage";
@@ -15,8 +17,12 @@ import { battleOf, boardOf } from "../../support/battleFixtures";
 const WIDTH = 1200;
 const HEIGHT = 900;
 const PIXEL = 3;
-/** Near the middle of the picture, in pixels: there the 3D look's perspective hardly shows, as the pixel looks have none. */
+/** Near the middle of the picture, in pixels: there perspective hardly shows, so looks with and without it agree. */
 const NEAR = 30;
+/** Near the picture's corners, in pixels. */
+const CORNERS = [[60, 60], [WIDTH - 60, 60], [60, HEIGHT - 60], [WIDTH - 60, HEIGHT - 60]] as const;
+/** How many art pixels a view may be off by: its camera stands on a whole one, and its picture is a part of one larger. */
+const ART_PIXELS_OFF = 2;
 const STATE = battleOf([], { board: boardOf() });
 const FRAME: StageFrame = { state: STATE, chosen: new Set(), props: [], sideIndex: () => 0, figureOf: () => null };
 const NO_FILES = () => Promise.reject(new Error("no such file"));
@@ -35,7 +41,11 @@ afterEach(() => engine.dispose());
 
 type Look = (sights: SightKeeper) => BoardStage;
 const smooth: Look = (sights) => new BattleStage(engine, NO_FILES, () => null, { surfaces: (scene) => new FlatSurfaces(scene), falls: deathClipsOnly, atmosphere: stillAir, sights });
-const pixels: Look = (sights) => new PixelStage(engine, NO_FILES, () => null, PIXEL, sights);
+const pixelsThrough = (lens: PixelLens): Look => (sights) => new PixelStage(engine, NO_FILES, () => null, { pixelSize: PIXEL, lens }, sights);
+const pixels = pixelsThrough(FLAT);
+const pixelsInPerspective = pixelsThrough(PERSPECTIVE);
+/** Every change between two looks that see differently. */
+const CHANGES = [[smooth, pixels], [pixels, smooth], [smooth, pixelsInPerspective], [pixelsInPerspective, pixels]] as const;
 
 /** The board drawn once in a look, its camera moved by `move`, then drawn again. */
 function shown(look: Look, sights: SightKeeper, move: (stage: BoardStage) => void = () => {}): BoardStage {
@@ -84,7 +94,7 @@ describe("changing how a board is drawn", () => {
   };
 
   it("keeps the camera's aim, turn, tilt and nearness between 3D and pixels, and back", () => {
-    for (const [first, second] of [[smooth, pixels], [pixels, smooth]] as const) {
+    for (const [first, second] of CHANGES) {
       const [left, taken, back] = views(first, second, moved) as [readonly Point[], readonly Point[], readonly Point[]];
       expectSameView(left, taken);
       expectSameView(left, back);
@@ -92,7 +102,7 @@ describe("changing how a board is drawn", () => {
   });
 
   it("keeps the view even as near and as far as a look goes", () => {
-    for (const [first, second] of [[smooth, pixels], [pixels, smooth]] as const) {
+    for (const [first, second] of CHANGES) {
       for (const zoom of [100, -100]) {
         const [left, taken, back] = views(first, second, (stage) => stage.zoom(zoom)) as [readonly Point[], readonly Point[], readonly Point[]];
         expectSameView(left, taken);
@@ -103,13 +113,31 @@ describe("changing how a board is drawn", () => {
 
   it("opens every look on the same view, where one is given, and moves it alike", () => {
     for (const move of [() => {}, moved]) {
-      const [one, other] = [smooth, pixels].map((look) => {
+      const [one, ...others] = [smooth, pixels, pixelsInPerspective].map((look) => {
         const stage = shown(look, new SightKeeper(openingOnBand(WIDTH, HEIGHT)), move);
         const seen = view(stage);
         stage.dispose();
         return seen;
       });
-      expectSameView(one!, other!);
+      for (const other of others) expectSameView(one!, other);
     }
+  });
+
+  it("shows the same ground right up to the picture's corners where both looks have perspective, and not where one has none", () => {
+    const sights = new SightKeeper();
+    const seen = [smooth, pixelsInPerspective, pixels].map((look) => {
+      // Near enough for the board to fill the picture.
+      const stage = shown(look, sights, (made) => made.zoom(100));
+      const ground = CORNERS.map(([x, y]) => stage.groundPoint(x, y, WIDTH, HEIGHT) as Point);
+      // What an art pixel covers there: as far as the two may differ, since pixels move by whole ones.
+      const covered = CORNERS.map(([x, y], index) => apart(ground[index]!, stage.groundPoint(x, y + ART_PIXELS_OFF * PIXEL, WIDTH, HEIGHT) as Point));
+      stage.dispose();
+      return { ground, covered };
+    });
+    const [inThree, inPerspective, flat] = seen as [(typeof seen)[number], (typeof seen)[number], (typeof seen)[number]];
+    CORNERS.forEach((_, index) => {
+      expect(apart(inThree.ground[index]!, inPerspective.ground[index]!)).toBeLessThan(inThree.covered[index]!);
+      expect(apart(inThree.ground[index]!, flat.ground[index]!)).toBeGreaterThan(inThree.covered[index]!);
+    });
   });
 });

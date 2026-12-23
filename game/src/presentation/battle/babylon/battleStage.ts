@@ -6,7 +6,7 @@ import { isStanding } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
 import type { Mood, PropDefinition } from "../../../domain/model/battlefield";
 import type { Sight, SightKeeper } from "../boardSight";
-import { HIGHEST_PITCH, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../boardSight";
+import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../boardSight";
 import type { BoardStage, Picked, ScreenSpot, StageFrame } from "../boardStage";
 import type { ModelUrl } from "../modelCatalogue";
 import type { BoardGroundFactory } from "./boardGround";
@@ -89,6 +89,7 @@ export class BattleStage implements BoardStage {
     this.scene.skipPointerMovePicking = true;
     // Looking north up the board from its south edge.
     this.camera = new ArcRotateCamera("camera", -QUARTER_TURN, CAMERA_TILT, 30, Vector3.Zero(), this.scene);
+    this.camera.fov = FIELD_OF_VIEW;
     this.camera.lowerBetaLimit = LOWEST_TILT;
     this.camera.upperBetaLimit = HIGHEST_TILT;
     this.camera.lowerRadiusLimit = this.distanceFor(LEAST_HIGH);
@@ -279,7 +280,7 @@ export class BattleStage implements BoardStage {
 
   /** How far from its aim the camera stands for its picture to span this many metres there, top to bottom. */
   private distanceFor(metresHigh: number): number {
-    return metresHigh / (2 * Math.tan(this.camera.fov / 2));
+    return distanceFor(metresHigh, this.camera.fov);
   }
 
   private castShadows(): void {

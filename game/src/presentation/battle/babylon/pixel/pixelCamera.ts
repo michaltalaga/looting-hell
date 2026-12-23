@@ -1,12 +1,9 @@
-import { Camera, FreeCamera, Matrix, Vector3 } from "@babylonjs/core";
+import { FreeCamera, Matrix, Vector3 } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
 import type { Point } from "../../../../domain/battle/point";
 import { HIGHEST_PITCH, LOWEST_PITCH } from "../../boardSight";
+import type { PixelLens } from "./pixelLens";
 
-/** How far back the camera stands and how deep it sees, in metres; its rays are parallel, so this changes nothing in the picture. */
-const STAND_BACK = 90;
-export const NEAREST = 1;
-export const FARTHEST = 200;
 /** How steeply it looks down at the start, in radians. */
 const START_PITCH = 0.62;
 /** Which way it looks at the start: up the board, a little across, so hexes and houses show two sides. */
@@ -16,7 +13,7 @@ const GLIDE_LEFT = 0.004;
 /** Nearer than this to where it glides, in metres, it has arrived. */
 const ARRIVED = 0.02;
 
-/** A spot in the picture, in art pixels from its bottom left corner, and how deep behind it lies, in metres. */
+/** A spot in the picture, in art pixels from its bottom left corner, and how deep it lies from the camera, in metres. */
 export interface PictureSpot {
   readonly x: number;
   readonly y: number;
@@ -24,8 +21,8 @@ export interface PictureSpot {
 }
 
 /**
- * The pixel board's camera: parallel rays, so everything keeps its size in pixels wherever it stands. It moves by
- * whole art pixels, so still things keep the same pixels while it pans.
+ * The pixel board's camera. It moves by whole art pixels at its aim, so still things there keep the same pixels
+ * while it pans; through a lens with parallel rays, so do all others.
  */
 export class PixelCamera {
   readonly camera: FreeCamera;
@@ -37,17 +34,18 @@ export class PixelCamera {
   private columns = 1;
   private rows = 1;
   private perMetre = 1;
+  /** How far from its aim it stands, in metres. */
+  private distance = 1;
+  private readonly lens: PixelLens;
   /** The spot in the picture's middle, on a whole art pixel, and the picture's own axes. */
   private readonly middle = new Vector3();
   private readonly right = new Vector3(1, 0, 0);
   private readonly up = new Vector3(0, 1, 0);
   private readonly forward = new Vector3(0, 0, 1);
 
-  constructor(scene: Scene) {
+  constructor(scene: Scene, lens: PixelLens) {
+    this.lens = lens;
     this.camera = new FreeCamera("pixel camera", Vector3.Zero(), scene);
-    this.camera.mode = Camera.ORTHOGRAPHIC_CAMERA;
-    this.camera.minZ = NEAREST;
-    this.camera.maxZ = FARTHEST;
   }
 
   get pitch(): number {
@@ -62,9 +60,14 @@ export class PixelCamera {
     return this.aim;
   }
 
-  /** Art pixels to a metre. */
-  get density(): number {
-    return this.perMetre;
+  /** Art pixels to a metre this deep. */
+  densityAt(depth: number): number {
+    return this.perMetre / this.lens.spread(depth, this.distance);
+  }
+
+  /** How far the board has moved in the picture, in whole art pixels: what lies far beyond it moves along. */
+  get drift(): { readonly x: number; readonly y: number } {
+    return { x: Math.round(Vector3.Dot(this.middle, this.right) * this.perMetre - this.columns / 2), y: Math.round(Vector3.Dot(this.middle, this.up) * this.perMetre - this.rows / 2) };
   }
 
   /** Aims at a spot on the ground at once. */
@@ -102,47 +105,51 @@ export class PixelCamera {
     Vector3.CrossToRef(this.forward, this.right, this.up);
     const aim = new Vector3(this.aim.x, 0, this.aim.z);
     this.middle.copyFrom(aim).addInPlace(this.right.scale(this.toWhole(Vector3.Dot(aim, this.right)))).addInPlace(this.up.scale(this.toWhole(Vector3.Dot(aim, this.up))));
-    this.camera.position.copyFrom(this.middle).subtractInPlace(this.forward.scale(STAND_BACK));
+    const [wide, high] = [this.columns / this.perMetre, this.rows / this.perMetre];
+    this.distance = this.lens.distanceFor(high);
+    this.camera.position.copyFrom(this.middle).subtractInPlace(this.forward.scale(this.distance));
     this.camera.rotation.set(this.tilt, this.yaw, 0);
-    const [halfWidth, halfHeight] = [this.columns / 2 / this.perMetre, this.rows / 2 / this.perMetre];
-    this.camera.orthoLeft = -halfWidth;
-    this.camera.orthoRight = halfWidth;
-    this.camera.orthoTop = halfHeight;
-    this.camera.orthoBottom = -halfHeight;
+    this.lens.fit(this.camera, wide, high);
   }
 
   /** Where a spot in the world falls in the picture. */
   spotOf(at: Vector3): PictureSpot {
     const way = at.subtract(this.middle);
-    return {
-      x: Vector3.Dot(way, this.right) * this.perMetre + this.columns / 2,
-      y: Vector3.Dot(way, this.up) * this.perMetre + this.rows / 2,
-      depth: Vector3.Dot(way, this.forward) + STAND_BACK,
-    };
+    const depth = Vector3.Dot(way, this.forward) + this.distance;
+    const density = this.densityAt(depth);
+    return { x: Vector3.Dot(way, this.right) * density + this.columns / 2, y: Vector3.Dot(way, this.up) * density + this.rows / 2, depth };
   }
 
-  /** The way from what is seen to the viewer. */
-  get towardViewer(): Vector3 {
-    return this.forward.negate();
+  /** The way from a spot in the world to the viewer. */
+  towardViewer(at: Vector3): Vector3 {
+    const { x, y, depth } = this.spotOf(at);
+    return this.worldAt(x, y, depth - 1).subtractInPlace(at).normalize();
   }
 
   /** Lays a unit square over these whole art pixels, this deep behind the picture. */
   squareAt(left: number, bottom: number, depth: number, width: number, height: number): Matrix {
-    const corner = this.onPicture(left, bottom).addInPlace(this.forward.scale(depth - STAND_BACK));
-    const [across, along] = [this.right.scale(width / this.perMetre), this.up.scale(height / this.perMetre)];
+    const corner = this.worldAt(left, bottom, depth);
+    const density = this.densityAt(depth);
+    const [across, along] = [this.right.scale(width / density), this.up.scale(height / density)];
     return Matrix.FromValues(across.x, across.y, across.z, 0, along.x, along.y, along.z, 0, this.forward.x, this.forward.y, this.forward.z, 0, corner.x, corner.y, corner.z, 1);
   }
 
-  /** The spot on the ground seen at a spot in the picture. */
-  groundAt(x: number, y: number): Point {
-    const on = this.onPicture(x, y);
-    const along = on.y / Math.sin(this.tilt);
-    return { x: on.x + this.forward.x * along, z: on.z + this.forward.z * along };
+  /** The spot on the ground seen at a spot in the picture, or null where it shows none: at the horizon or over it. */
+  groundAt(x: number, y: number): Point | null {
+    const from = this.worldAt(x, y, this.distance);
+    const ray = this.worldAt(x, y, this.distance + 1).subtractInPlace(from);
+    if (ray.y >= 0) return null;
+    const along = -from.y / ray.y;
+    return { x: from.x + ray.x * along, z: from.z + ray.z * along };
   }
 
-  /** Where a spot of the picture is in the world, on the plane through its middle. */
-  private onPicture(x: number, y: number): Vector3 {
-    return this.middle.add(this.right.scale((x - this.columns / 2) / this.perMetre)).addInPlace(this.up.scale((y - this.rows / 2) / this.perMetre));
+  /** What lies at a spot in the picture this deep. */
+  private worldAt(x: number, y: number, depth: number): Vector3 {
+    const density = this.densityAt(depth);
+    return this.middle
+      .add(this.right.scale((x - this.columns / 2) / density))
+      .addInPlace(this.up.scale((y - this.rows / 2) / density))
+      .addInPlace(this.forward.scale(depth - this.distance));
   }
 
   /** The step from a distance to the nearest whole art pixel. */

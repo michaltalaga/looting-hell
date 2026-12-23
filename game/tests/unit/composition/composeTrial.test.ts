@@ -85,7 +85,7 @@ describe("the trial battle", () => {
 
   it("draws the same figures in every look of the hex battle, opening in ordinary 3D", () => {
     const looks = trialLooks({ read, modelUrl: () => null, settings: { read: () => null, write: () => {} } }, openingOnBand(1280, 800));
-    expect(looks.map((look) => look.id)).toContain(FIRST_TRIAL_LOOK);
+    expect(looks.map((look) => look.id)).toEqual(expect.arrayContaining([FIRST_TRIAL_LOOK, "pixel-3", "pixel-3-perspective"]));
     for (const look of looks) {
       for (const recruitId of KINDS) expect(look.figureOf({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId: "trial-band", look: null, fitOf: () => null })).toEqual(trialFigureOf(recruitId));
     }

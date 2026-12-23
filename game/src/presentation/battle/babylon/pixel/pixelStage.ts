@@ -15,11 +15,14 @@ import { FighterCrowd } from "../fighterCrowd";
 import type { ReadModel } from "../modelLibrary";
 import { ModelLibrary } from "../modelLibrary";
 import { SceneryView } from "../sceneryView";
+import type { PictureSpot } from "./pixelCamera";
 import { PixelCamera } from "./pixelCamera";
 import { steerByMouse } from "./pixelCameraControls";
 import { PixelEyes } from "./pixelEyes";
 import { PixelFires } from "./pixelFires";
 import { PixelGround } from "./pixelGround";
+import type { PixelLens } from "./pixelLens";
+import { NEAREST } from "./pixelLens";
 import { PixelLight } from "./pixelLight";
 import { PixelMarks } from "./pixelMarks";
 import { PixelMaterials } from "./pixelMaterials";
@@ -41,7 +44,13 @@ const EDGE_SHARE = 0.16;
 const LONGEST_STEP = 0.1;
 const MS_PER_SECOND = 1000;
 
-/** The battle on the hex board drawn as pixel art, each art pixel this many page pixels wide. */
+/** How the board shows in pixels: how many page pixels wide each is, and how the camera sees depth. */
+export interface PixelView {
+  readonly pixelSize: number;
+  readonly lens: PixelLens;
+}
+
+/** The battle on the hex board drawn as pixel art. */
 export class PixelStage implements GridStage {
   private readonly engine: AbstractEngine;
   private readonly scene: Scene;
@@ -67,19 +76,19 @@ export class PixelStage implements GridStage {
   private followed: BattleFighterId | null = null;
 
   /** Shows a board as `sights` last saw it, if it did: stages that share them show the same view one after another. */
-  constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl, pixelSize: number, sights: SightKeeper) {
+  constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl, { pixelSize, lens }: PixelView, sights: SightKeeper) {
     this.engine = engine;
     this.sights = sights;
     this.pixelSize = pixelSize;
     this.scene = new Scene(engine);
     this.scene.skipPointerMovePicking = true;
     this.scene.clearColor = new Color4(0, 0, 0, 1);
-    this.camera = new PixelCamera(this.scene);
+    this.camera = new PixelCamera(this.scene, lens);
     // The scene itself draws nothing: everything goes through the picture's own targets.
     this.scene.activeCamera = this.camera.camera;
     this.camera.camera.layerMask = 0;
     this.materials = new PixelMaterials(this.scene, this.light);
-    this.picture = new PixelPicture(this.scene, this.camera.camera, this.materials.pressed);
+    this.picture = new PixelPicture(this.scene, this.camera.camera, lens, this.materials.pressed);
     this.ground = new PixelGround(this.scene, this.materials);
     const library = new ModelLibrary(this.scene, read);
     this.scenery = new SceneryView(this.scene, new PixelSurfaces(this.materials), library, modelUrl);
@@ -127,8 +136,7 @@ export class PixelStage implements GridStage {
   render(): void {
     this.listMeshes();
     this.materials.update();
-    const { x, y } = this.camera.spotOf(Vector3.Zero());
-    this.picture.draw({ time: this.light.time, drift: { x: -Math.round(x), y: -Math.round(y) } });
+    this.picture.draw({ time: this.light.time, drift: this.camera.drift });
   }
 
   pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked {
@@ -136,7 +144,8 @@ export class PixelStage implements GridStage {
     for (const fighter of fighters.filter(isStanding)) {
       const spot = this.onPage(fighter.at, CHEST_HEIGHT, height);
       const distance = Math.hypot(spot.x - x, spot.y - y);
-      if (distance <= PICK_REACH * this.perMetre && (!nearest || distance < nearest.distance)) nearest = { id: fighter.id, distance };
+      // With perspective the camera may stand among the fighters: those behind it are out of reach.
+      if (spot.depth > NEAREST && distance <= PICK_REACH * spot.perMetre && (!nearest || distance < nearest.distance)) nearest = { id: fighter.id, distance };
     }
     if (nearest) return { fighterId: nearest.id };
     const ground = this.groundPoint(x, y, width, height);
@@ -146,11 +155,14 @@ export class PixelStage implements GridStage {
   groundPoint(x: number, y: number, _width: number, height: number): Point | null {
     const at = this.camera.groundAt(x / this.pagePixel, (height - y) / this.pagePixel);
     const board = this.board;
-    return board && at.x >= 0 && at.z >= 0 && at.x <= board.width && at.z <= board.depth ? at : null;
+    return board && at && at.x >= 0 && at.z >= 0 && at.x <= board.width && at.z <= board.depth ? at : null;
   }
 
   screenSpots(fighters: readonly BattleFighter[], _width: number, height: number): ScreenSpot[] {
-    return fighters.map((fighter) => ({ fighterId: fighter.id, ...this.onPage(fighter.at, HEAD_HEIGHT, height) }));
+    return fighters.map((fighter) => {
+      const { x, y } = this.onPage(fighter.at, HEAD_HEIGHT, height);
+      return { fighterId: fighter.id, x, y };
+    });
   }
 
   pan(right: number, forward: number): void {
@@ -255,10 +267,10 @@ export class PixelStage implements GridStage {
     if (!within(spot.x, width) || !within(spot.y, height)) this.camera.glideTo(fighter.at);
   }
 
-  /** A spot this high over the board, in page pixels from the canvas's top left. */
-  private onPage(at: Point, height: number, canvasHeight: number): { x: number; y: number } {
+  /** A spot this high over the board, in page pixels from the canvas's top left, with how deep it lies in metres and the page pixels to a metre there. */
+  private onPage(at: Point, height: number, canvasHeight: number): PictureSpot & { readonly perMetre: number } {
     const spot = this.camera.spotOf(new Vector3(at.x, height, at.z));
-    return { x: spot.x * this.pagePixel, y: canvasHeight - spot.y * this.pagePixel };
+    return { x: spot.x * this.pagePixel, y: canvasHeight - spot.y * this.pagePixel, depth: spot.depth, perMetre: this.camera.densityAt(spot.depth) * this.pagePixel };
   }
 
   /** Puts new meshes in the picture: fighters' appear as their models load. */

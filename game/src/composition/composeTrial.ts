@@ -17,7 +17,7 @@ import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
 import { TRIAL_BANDS, TRIAL_WEAPONS } from "../themes/trialBattle/trialBands";
 import { TRIAL_TERRAINS } from "../themes/trialBattle/trialTerrains";
 import type { LookSources, Setting3D } from "./boardLooks";
-import { boardLooks } from "./boardLooks";
+import { boardLooks, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "./boardLooks";
 import type { ComposedTactics } from "./composeTactics";
 import { composeTactics } from "./composeTactics";
 
@@ -60,9 +60,9 @@ export function composeTrial({ fightersASide, place, view, random, finish }: Tri
 /** The smooth 3D look's board, cut out along its hexes and adrift in hell, as the pixel looks show theirs. */
 const ADRIFT_IN_HELL: Setting3D = { ground: slabGround((board) => new HexSpace(board)), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true }), lines: DARK_LINES };
 
-/** The hex battle's looks, each drawing the figures on trial and opening on the same view. */
+/** The hex battle's looks, the pixel ones with and without perspective, each drawing the figures on trial and opening on the same view. */
 export function trialLooks(sources: LookSources, opening: OpeningSight): readonly BoardLook[] {
-  return boardLooks(sources, ADRIFT_IN_HELL, new SightKeeper(opening)).map((look) => ({ ...look, figureOf: ({ fighter }) => trialFigureOf(fighter.recruitId) }));
+  return boardLooks(sources, { setting: ADRIFT_IN_HELL, sights: new SightKeeper(opening), depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE] }).map((look) => ({ ...look, figureOf: ({ fighter }) => trialFigureOf(fighter.recruitId) }));
 }
 
 /** The band size asked for in the address (`?fighters=12`), if it is one on offer; else the smallest. */

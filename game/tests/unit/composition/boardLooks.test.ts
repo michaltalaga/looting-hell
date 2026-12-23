@@ -3,12 +3,15 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { NullEngine } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
-import { boardLooks, FIRST_BOARD_LOOK } from "../../../src/composition/boardLooks";
+import type { LookSources } from "../../../src/composition/boardLooks";
+import { boardLooks, FIRST_BOARD_LOOK, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "../../../src/composition/boardLooks";
 import { modelPath } from "../../../src/presentation/battle/modelCatalogue";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { fighterOf } from "../support/battleFixtures";
 
-const looks = boardLooks({ read: () => Promise.reject(new Error("no such file")), modelUrl: (collection, id) => modelPath(collection, id), settings: { read: () => null, write: () => {} } });
+const SOURCES: LookSources = { read: () => Promise.reject(new Error("no such file")), modelUrl: (collection, id) => modelPath(collection, id), settings: { read: () => null, write: () => {} } };
+const looks = boardLooks(SOURCES);
+const bothWays = boardLooks(SOURCES, { depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE] });
 const inPublic = (path: string) => existsSync(join(import.meta.dirname, "../../../public", path));
 
 describe("the hex battle's looks", () => {
@@ -18,8 +21,14 @@ describe("the hex battle's looks", () => {
     for (const look of looks) expect(inPublic(look.picture as string), look.id).toBe(true);
   });
 
+  it("offer each size of pixel with perspective too, beside the one without, where a page asks for both", () => {
+    expect(bothWays.map((look) => look.id)).toEqual(["pixel-2", "pixel-2-perspective", "pixel-3", "pixel-3-perspective", "pixel-4", "pixel-4-perspective", "3d"]);
+    expect(new Set(bothWays.map((look) => look.name)).size).toBe(bothWays.length);
+    for (const look of bothWays) expect(inPublic(look.picture as string), look.id).toBe(true);
+  });
+
   it("each make a stage of their own", () => {
-    for (const look of looks) {
+    for (const look of bothWays) {
       const engine = new NullEngine();
       const canvas = document.createElement("canvas");
       engine.getRenderingCanvas = () => canvas;

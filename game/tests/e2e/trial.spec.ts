@@ -12,8 +12,10 @@ const PHONE = { width: 412, height: 839 };
 const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 /** What a player must be able to see and tap at once, whatever the screen. */
 const CONTROLS = [".skirmish-look-slot button", ".skirmish-bar .fight-button", ".band-sizes", ".place-picker button", "[data-testid=frame-rate]", ".skirmish-hint", ".tactics .side-slot.first"];
-/** How far a fighter near the middle of the screen may move, in pixels, when 3D gives way to pixels: 3D draws near things larger, pixels don't. */
+/** How far a fighter near the middle of the screen may move, in pixels, when 3D gives way to flat pixels: 3D draws near things larger, those don't. */
 const PERSPECTIVE = 40;
+/** The same for pixels with perspective, which show what 3D does, but move their camera by whole art pixels, 3 wide. */
+const ART_PIXELS = 6;
 /** How long a control may take to be measured: a wrong name then fails at once, not when the whole test runs out. */
 const MEASURED = { timeout: 15_000 };
 
@@ -128,11 +130,12 @@ test("another place is chosen from pictures of them, keeping the bands' size", a
 
 test("every look opens on the same view", async ({ page }) => {
   const spots: Spot[] = [];
-  for (const look of ["3d", "pixel-3"]) {
+  for (const look of ["3d", "pixel-3", "pixel-3-perspective"]) {
     await openTrial(page, `&look=${look}`);
     spots.push(await middleOf(await tagOfLast(page)));
   }
   expect(apart(spots[0]!, spots[1]!)).toBeLessThanOrEqual(PERSPECTIVE);
+  expect(apart(spots[0]!, spots[2]!)).toBeLessThanOrEqual(ART_PIXELS);
 });
 
 test("changing the look keeps the camera where it is", async ({ page }) => {
@@ -154,9 +157,10 @@ test("changing the look keeps the camera where it is", async ({ page }) => {
     moved = await middleOf(tag);
     return apart(moved, before);
   }, DRAWN).toBe(0);
-  const allowed = { "pixel-3": PERSPECTIVE, "3d": 1 };
-  for (const look of ["pixel-3", "3d"] as const) {
+  const allowed = { "pixel-3": PERSPECTIVE, "pixel-3-perspective": ART_PIXELS, "3d": 1 };
+  for (const look of ["pixel-3", "pixel-3-perspective", "3d"] as const) {
     await page.getByRole("button", { name: /^Look/ }).click();
+    for (const picture of await page.locator("[data-look] img").all()) await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     await page.locator(`[data-look="${look}"]`).click();
     await framesDrawn(page);
     await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
@@ -178,6 +182,13 @@ test.describe("on a phone", () => {
     await page.getByRole("button", { name: /^Place/ }).tap();
     await expectOnScreen(page, page.getByRole("group", { name: "Places" }));
     await page.getByRole("button", { name: /^Place/ }).tap();
+    // So does the tray of looks, over the choices it would lie under, each card wide enough for its name.
+    await page.getByRole("button", { name: /^Look/ }).tap();
+    const looks = page.getByRole("group", { name: "Looks" });
+    await expectOnScreen(page, looks);
+    await expect(page.locator(".trial-choices")).toBeHidden();
+    for (const name of await looks.locator(".look-card-name").all()) expect(await name.evaluate((shown) => shown.scrollWidth <= shown.clientWidth)).toBe(true);
+    await page.getByRole("button", { name: /^Look/ }).tap();
 
     await page.getByTestId("battlefield").tap({ position: { x: PHONE.width / 2, y: PHONE.height * 0.53 } });
     await expect(chips(page, "placed")).toHaveCount(1);

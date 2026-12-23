@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { TacticalHighlights } from "../../../../../src/application/battle/tactics/tacticalBattle";
 import type { BattleFighter, BattleState } from "../../../../../src/domain/battle/battleState";
 import type { Board } from "../../../../../src/domain/battle/board";
+import { FLAT, PERSPECTIVE } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
+import type { PixelView } from "../../../../../src/presentation/battle/babylon/pixel/pixelStage";
 import { PixelStage } from "../../../../../src/presentation/battle/babylon/pixel/pixelStage";
 import { SightKeeper } from "../../../../../src/presentation/battle/boardSight";
 import type { StageFrame } from "../../../../../src/presentation/battle/boardStage";
@@ -18,7 +20,7 @@ import { battleOf, boardOf, fighterOf, propOf } from "../../../support/battleFix
 
 const WIDTH = 900;
 const HEIGHT = 600;
-const PIXEL = 3;
+const PIXEL_SIZE = 3;
 const HOUSE = propOf("house", { width: 6, depth: 4, height: 5 }, { kind: "building" });
 const FIRE = propOf("fire", { width: 0.7, depth: 0.7 }, { kind: "light", glow: "#ff8800", shape: "brazier", fires: [{ right: 0, front: 0, height: 1, width: 0.7 }] });
 const LANTERN = propOf("lantern", { width: 0.3, depth: 0.3, height: 3 }, { kind: "light", glow: "#ffcc66", shape: "lamp-post", fires: [{ right: 0, front: 0.1, height: 2.7, width: 0.3 }] });
@@ -46,7 +48,6 @@ beforeEach(() => {
   // The null engine has no depth textures of its own.
   engine.createDepthStencilTexture = () => new InternalTexture(engine, InternalTextureSource.DepthStencil);
   sights = new SightKeeper();
-  stage = new PixelStage(engine, read, modelUrl, PIXEL, sights);
 });
 
 afterEach(() => {
@@ -86,7 +87,13 @@ async function show(frame: StageFrame, highlights = DARK): Promise<void> {
   stage.render();
 }
 
-describe("the pixel stage", () => {
+describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixel stage with %s", (_, lens) => {
+  const view: PixelView = { pixelSize: PIXEL_SIZE, lens };
+
+  beforeEach(() => {
+    stage = new PixelStage(engine, read, modelUrl, view, sights);
+  });
+
   it("draws the board's cells, its scenery, a flame on each open fire, and a ring under each fighter still standing", async () => {
     await show(frameOf([fighterOf("a", "south", { recruitId: "plain" }), fighterOf("b", "north", { at: { x: 12, z: 10 } }), fighterOf("dead", "north", { at: { x: 8, z: 10 }, woundsLeft: 0, activity: "down" })]));
     expect(drawn("cells")).toBeGreaterThan(new HexSpace(BOARD).cells.length);
@@ -135,6 +142,8 @@ describe("the pixel stage", () => {
     const near = fighterOf("near", "south", { at: { x: 10, z: 6 } });
     const far = fighterOf("far", "south", { at: { x: 18, z: 19 } });
     await show(frameOf([near, far]));
+    // With perspective the far end of the board takes less room, and is all in view unless the camera comes nearer.
+    stage.zoom(0.5);
     stage.draw(frameOf([near, far], BOARD, ["near"]));
     expect(camera()["goal"]).toBeNull();
     stage.draw(frameOf([near, far], BOARD, ["far"]));
@@ -147,7 +156,7 @@ describe("the pixel stage", () => {
     await show(frameOf([near, far]));
     stage.zoom(1);
     stage.dispose();
-    stage = new PixelStage(engine, read, modelUrl, PIXEL, sights);
+    stage = new PixelStage(engine, read, modelUrl, view, sights);
     await show(frameOf([near, far], BOARD, ["far"]));
     expect(camera()["goal"]).toBeNull();
     stage.draw(frameOf([near, far], BOARD, ["near"]));
@@ -186,12 +195,30 @@ describe("the pixel stage", () => {
     stage.draw(frameOf([]));
     const [yaw, aim, density] = [camera().yaw, camera().target, stage["perMetre"]];
     stage.dispose();
-    stage = new PixelStage(engine, read, modelUrl, 4, sights);
+    stage = new PixelStage(engine, read, modelUrl, { ...view, pixelSize: 4 }, sights);
     await show(frameOf([]));
     expect(camera().yaw).toBe(yaw);
     expect(camera().target.x).toBeCloseTo(aim.x, 5);
     expect(stage["perMetre"]).toBeCloseTo(density, 5);
     await show(frameOf([], boardOf()));
     expect(camera().yaw).not.toBe(yaw);
+  });
+});
+
+describe("the pixel stage's camera among the fighters", () => {
+  it("picks nobody who stands behind it, as it may with perspective", async () => {
+    stage = new PixelStage(engine, read, modelUrl, { pixelSize: PIXEL_SIZE, lens: PERSPECTIVE }, sights);
+    await show(frameOf([]));
+    stage.zoom(100);
+    camera().pitch = 0;
+    camera().yaw = 0;
+    camera().aimAt({ x: 10, z: 14 });
+    const behind = fighterOf("behind", "south", { at: { x: 10.1, z: 8.5 } });
+    const ahead = fighterOf("ahead", "south", { at: { x: 10, z: 14 } });
+    stage.draw(frameOf([behind, ahead]));
+    const picked = (at: number, fighter: BattleFighter) => stage.pick(WIDTH / 2, at, WIDTH, HEIGHT, [fighter]);
+    const heights = [100, 200, 300, 400, 500];
+    expect(heights.some((at) => "fighterId" in (picked(at, ahead) ?? {}))).toBe(true);
+    expect(heights.some((at) => "fighterId" in (picked(at, behind) ?? {}))).toBe(false);
   });
 });

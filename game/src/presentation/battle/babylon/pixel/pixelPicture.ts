@@ -1,6 +1,6 @@
 import { Color4, Constants, EffectRenderer, EffectWrapper, RenderTargetTexture } from "@babylonjs/core";
 import type { AbstractEngine, AbstractMesh, Camera, Effect, Material, Scene } from "@babylonjs/core";
-import { FARTHEST, NEAREST } from "./pixelCamera";
+import type { PixelLens } from "./pixelLens";
 import { KIND, OKLAB_GLSL } from "./pixelShaders";
 
 /** Points along an art pixel's side: more read shapes truer, but there must not be more than this many in all, or a frame costs too much. */
@@ -27,7 +27,7 @@ export interface PictureSize {
 }
 
 /** Each art pixel takes the commonest colour of its points, never a mix, and that point's depth and kind. */
-const VOTE = `
+const voteThrough = ({ depthGlsl }: PixelLens): string => `
 uniform sampler2D points;
 uniform highp sampler2D depths;
 uniform int across;
@@ -62,7 +62,7 @@ void main() {
     }
   }
   float depth = texelFetch(depths, first + ivec2(best % across, best / across), 0).r;
-  gl_FragColor = vec4(at[best].rgb, float(kindOf(at[best]) * ${KIND_WORTH}) + mix(${NEAREST.toFixed(1)}, ${FARTHEST.toFixed(1)}, depth));
+  gl_FragColor = vec4(at[best].rgb, float(kindOf(at[best]) * ${KIND_WORTH}) + ${depthGlsl});
 }`;
 
 /** Outlines round what stands on the ground, folds inside it, shadows on the ground, and the hell beyond the board. */
@@ -180,8 +180,8 @@ export class PixelPicture {
   private seen: AbstractMesh[] = [];
   private casters: AbstractMesh[] = [];
 
-  /** `pressed` draws a thing flat on the ground, for its shadow. */
-  constructor(scene: Scene, camera: Camera, pressed: Material) {
+  /** `lens` is the camera's; `pressed` draws a thing flat on the ground, for its shadow. */
+  constructor(scene: Scene, camera: Camera, lens: PixelLens, pressed: Material) {
     this.scene = scene;
     this.engine = scene.getEngine();
     this.camera = camera;
@@ -195,7 +195,7 @@ export class PixelPicture {
       return wrapper;
     };
     this.passes = {
-      vote: pass("pixel vote", VOTE, ["across"], ["points", "depths"], (effect, { points, across }) => {
+      vote: pass("pixel vote", voteThrough(lens), ["across"], ["points", "depths"], (effect, { points, across }) => {
         effect.setTexture("points", points);
         effect.setDepthStencilTexture("depths", points);
         effect.setInt("across", across);
