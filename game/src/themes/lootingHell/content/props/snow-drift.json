@@ -1,0 +1,15 @@
+{
+  "id": "snow-drift",
+  "name": "Snow drift",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "snow_drift",
+  "size": {
+    "width": 2.8,
+    "depth": 1.25,
+    "height": 0.5
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

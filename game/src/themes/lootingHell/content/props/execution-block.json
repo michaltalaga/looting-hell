@@ -1,0 +1,15 @@
+{
+  "id": "execution-block",
+  "name": "Execution block",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "execution_block",
+  "size": {
+    "width": 1.15,
+    "depth": 1.5,
+    "height": 1.35
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

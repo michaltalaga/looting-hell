@@ -1,0 +1,15 @@
+{
+  "id": "breaking-wheel",
+  "name": "Breaking wheel",
+  "kind": "other",
+  "source": "shape",
+  "shape": "breaking_wheel",
+  "size": {
+    "width": 2.05,
+    "depth": 1.95,
+    "height": 3.05
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

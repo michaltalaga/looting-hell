@@ -1,0 +1,15 @@
+{
+  "id": "notice-board",
+  "name": "Notice board",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "notice_board",
+  "size": {
+    "width": 2.1,
+    "depth": 0.55,
+    "height": 2.25
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

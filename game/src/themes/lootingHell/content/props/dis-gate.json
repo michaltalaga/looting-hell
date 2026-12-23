@@ -1,0 +1,15 @@
+{
+  "id": "dis-gate",
+  "name": "Gate of Dis",
+  "kind": "building",
+  "source": "shape",
+  "shape": "dis_gate",
+  "size": {
+    "width": 5.35,
+    "depth": 1.9,
+    "height": 5.5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff5a2a"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "vein-mound",
+  "name": "Veined mound",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "vein_mound",
+  "size": {
+    "width": 1.75,
+    "depth": 1.65,
+    "height": 0.95
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

@@ -1,0 +1,17 @@
+{
+  "id": "blood-fountain",
+  "name": "Fountain of blood",
+  "kind": "other",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A round stone fountain with two basins one above the other and a horned demon head on top pouring thick bright red blood into them, light grey stone basins, dark red blood",
+  "picture": "props/blood-fountain/blood-fountain.jpg",
+  "size": {
+    "width": 3.21,
+    "depth": 3.21,
+    "height": 3.2
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

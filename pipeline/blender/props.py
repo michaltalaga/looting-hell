@@ -12,74 +12,13 @@ import bmesh
 from mathutils import Matrix, Vector
 
 import blib
+import hell
 import parts
-from parts import join, lathe, material, mesh_object, placed
+from parts import join, lathe, mesh_object, placed
+from solids import SEGMENTS, box, disc, mats, prism, rugged
 
-SEGMENTS = 14
-# How brightly a glowing material shines: its own colour, not washed out to white.
-GLOW_STRENGTH = 1.2
 # Shapes built sunk into the ground, cut flat where it is.
-SUNK = {"rock", "cliff", "stalagmite", "bush", "ruin", "stump"}
-
-
-def mats() -> dict[str, bpy.types.Material]:
-    return {
-        "plaster": material("plaster", (0.62, 0.55, 0.45), rough=0.95),
-        "timber": material("timber", (0.2, 0.13, 0.08)),
-        "roof": material("roof", (0.32, 0.1, 0.07), rough=0.9),
-        "wood": material("wood", (0.36, 0.24, 0.14)),
-        "dark_wood": material("dark_wood", (0.16, 0.1, 0.06)),
-        "charred": material("charred", (0.07, 0.06, 0.05), rough=1.0),
-        "iron": material("iron", (0.22, 0.21, 0.2), metal=0.8, rough=0.6),
-        "stone": material("stone", (0.36, 0.33, 0.3), rough=1.0),
-        "cave_stone": material("cave_stone", (0.24, 0.2, 0.18), rough=1.0),
-        "window": material("window", (0.05, 0.04, 0.03), rough=0.3),
-        "thatch": material("thatch", (0.36, 0.26, 0.12), rough=1.0),
-        "bark": material("bark", (0.14, 0.09, 0.06), rough=1.0),
-        "leaves": material("leaves", (0.13, 0.17, 0.06), rough=1.0),
-        "needles": material("needles", (0.05, 0.1, 0.06), rough=1.0),
-        "lit_window": glowing("lit_window", (1.0, 0.6, 0.2)),
-        "flame": glowing("flame", (1.0, 0.45, 0.1)),
-        "lamp_glass": glowing("lamp_glass", (1.0, 0.7, 0.3)),
-    }
-
-
-def glowing(name: str, color: tuple) -> bpy.types.Material:
-    mat = material(name, color, rough=0.5)
-    bsdf = mat.node_tree.nodes["Principled BSDF"]
-    bsdf.inputs["Emission Color"].default_value = (*color, 1)
-    bsdf.inputs["Emission Strength"].default_value = GLOW_STRENGTH
-    return mat
-
-
-def box(name: str, size: tuple, at: tuple, mat, turn: tuple = (0, 0, 0)) -> bpy.types.Object:
-    """A box of this size, its centre at `at`."""
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((*size, 1)))
-    return placed(mesh_object(name, bm, mat, smooth=False), at, turn)
-
-
-def prism(name: str, width: float, depth: float, height: float, base: float, mat) -> bpy.types.Object:
-    """A roof: a triangular prism with its ridge along X, its base at z = base."""
-    bm = bmesh.new()
-    hw, hd = width / 2, depth / 2
-    corners = [(-hw, -hd, base), (-hw, hd, base), (-hw, 0, base + height), (hw, -hd, base), (hw, hd, base), (hw, 0, base + height)]
-    v = [bm.verts.new(c) for c in corners]
-    for face in ((0, 1, 2), (3, 5, 4), (0, 3, 4, 1), (1, 4, 5, 2), (2, 5, 3, 0)):
-        bm.faces.new([v[i] for i in face])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    return mesh_object(name, bm, mat, smooth=False)
-
-
-def rugged(name: str, size: tuple, at: tuple, mat, seed: int, roughness: float = 0.22) -> bpy.types.Object:
-    """A lumpy stone: a sphere pushed in and out at random, the same each time for the same seed."""
-    rng = random.Random(seed)
-    bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.5)
-    for vert in bm.verts:
-        vert.co *= 1 + rng.uniform(-roughness, roughness)
-        vert.co = Vector((vert.co.x * size[0], vert.co.y * size[1], vert.co.z * size[2]))
-    return placed(mesh_object(name, bm, mat, smooth=False), at)
+SUNK = {"rock", "cliff", "stalagmite", "bush", "ruin", "stump", *hell.SHAPES}
 
 
 def house(m, storeys: float = 1.0) -> list[bpy.types.Object]:
@@ -184,11 +123,6 @@ def fence(m) -> list[bpy.types.Object]:
     built = [box("post", (0.12, 0.12, 1.1), (x, 0, 0.55), m["dark_wood"]) for x in (-1.44, 0, 1.44)]
     built += [box("rail", (3.0, 0.06, 0.1), (0, 0, z), m["wood"]) for z in (0.45, 0.9)]
     return built
-
-
-def disc(name: str, radius: float, thickness: float, at: tuple, mat, segments: int = 12) -> bpy.types.Object:
-    """A wheel standing on its edge, its axle along X."""
-    return placed(lathe(name, [(0.0, -thickness / 2), (radius, -thickness / 2), (radius, thickness / 2), (0.0, thickness / 2)], mat, segments), at, (0, 90, 0))
 
 
 def boughs(name: str, radius: float, low: float, high: float, mat, seed: int) -> bpy.types.Object:
@@ -316,6 +250,7 @@ SHAPES = {
     "well": well,
     "cart": cart,
     "haystack": haystack,
+    **hell.SHAPES,
 }
 
 
@@ -346,6 +281,11 @@ def cut_at_ground(obj: bpy.types.Object) -> None:
 
 
 def make(shape: str, size: tuple) -> bpy.types.Object:
+    return fitted(natural(shape), size)
+
+
+def natural(shape: str) -> bpy.types.Object:
+    """The shape at the size it was drawn at."""
     blib.reset_scene()
     built = SHAPES[shape](mats())
     for obj in built:
@@ -354,7 +294,7 @@ def make(shape: str, size: tuple) -> bpy.types.Object:
     joined = join(shape, built)
     if shape in SUNK:
         cut_at_ground(joined)
-    return fitted(joined, size)
+    return joined
 
 
 export = parts.export

@@ -1,0 +1,15 @@
+{
+  "id": "strongbox",
+  "name": "Overflowing chest",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "strongbox",
+  "size": {
+    "width": 1.35,
+    "depth": 1.15,
+    "height": 1.3
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

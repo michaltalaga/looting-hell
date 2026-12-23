@@ -1,0 +1,15 @@
+{
+  "id": "bone-field",
+  "name": "Half-buried bones",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "bone_field",
+  "size": {
+    "width": 1.5,
+    "depth": 1.0,
+    "height": 0.6
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

@@ -1,0 +1,15 @@
+{
+  "id": "tombstone",
+  "name": "Tombstone",
+  "kind": "other",
+  "source": "shape",
+  "shape": "tombstone",
+  "size": {
+    "width": 1.0,
+    "depth": 1.9,
+    "height": 1.3
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

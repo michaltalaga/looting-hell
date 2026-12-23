@@ -1,0 +1,29 @@
+{
+  "id": "open-tomb",
+  "name": "Burning tomb",
+  "kind": "other",
+  "source": "shape",
+  "shape": "open_tomb",
+  "size": {
+    "width": 2.45,
+    "depth": 1.85,
+    "height": 1.1
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "fires": [
+    {
+      "right": -0.57,
+      "front": 0.32,
+      "height": 0.72,
+      "width": 0.6
+    },
+    {
+      "right": 0.38,
+      "front": 0.32,
+      "height": 0.72,
+      "width": 0.75
+    }
+  ]
+}

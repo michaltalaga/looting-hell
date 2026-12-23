@@ -1,0 +1,15 @@
+{
+  "id": "tentacles",
+  "name": "Tentacles",
+  "kind": "other",
+  "source": "shape",
+  "shape": "tentacles",
+  "size": {
+    "width": 1.5,
+    "depth": 1.5,
+    "height": 2.15
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

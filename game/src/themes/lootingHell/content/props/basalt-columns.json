@@ -1,0 +1,15 @@
+{
+  "id": "basalt-columns",
+  "name": "Basalt columns",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "basalt_columns",
+  "size": {
+    "width": 2.25,
+    "depth": 2.1,
+    "height": 2.1
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

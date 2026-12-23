@@ -1,0 +1,15 @@
+{
+  "id": "polyps",
+  "name": "Polyps",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "polyps",
+  "size": {
+    "width": 1.55,
+    "depth": 1.25,
+    "height": 0.95
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

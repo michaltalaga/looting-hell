@@ -1,0 +1,15 @@
+{
+  "id": "cage",
+  "name": "Cage",
+  "kind": "other",
+  "source": "shape",
+  "shape": "cage",
+  "size": {
+    "width": 1.6,
+    "depth": 1.65,
+    "height": 3.05
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

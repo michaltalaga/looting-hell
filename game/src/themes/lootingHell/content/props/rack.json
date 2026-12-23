@@ -1,0 +1,15 @@
+{
+  "id": "rack",
+  "name": "The rack",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "rack",
+  "size": {
+    "width": 3.05,
+    "depth": 1.25,
+    "height": 1.2
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

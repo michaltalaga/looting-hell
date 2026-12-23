@@ -1,0 +1,15 @@
+{
+  "id": "meat-rack",
+  "name": "Meat rack",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "meat_rack",
+  "size": {
+    "width": 2.5,
+    "depth": 0.9,
+    "height": 2.15
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

@@ -1,0 +1,15 @@
+{
+  "id": "broken-cart",
+  "name": "Overturned cart",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "broken_cart",
+  "size": {
+    "width": 3.7,
+    "depth": 2.1,
+    "height": 1.5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

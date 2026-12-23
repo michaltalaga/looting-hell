@@ -1,0 +1,17 @@
+{
+  "id": "mushrooms",
+  "name": "Corpse mushrooms",
+  "kind": "tree",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A cluster of three giant mushrooms with thick pale stems and broad flat caps of different heights, caps in flat dark violet with a few large pale spots, small skull at the foot",
+  "picture": "props/mushrooms/mushrooms.jpg",
+  "size": {
+    "width": 2.54,
+    "depth": 1.84,
+    "height": 2.3
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

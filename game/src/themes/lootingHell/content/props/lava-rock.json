@@ -1,0 +1,15 @@
+{
+  "id": "lava-rock",
+  "name": "Split lava rock",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "lava_rock",
+  "size": {
+    "width": 1.75,
+    "depth": 1.15,
+    "height": 1.0
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff7a20"
+}

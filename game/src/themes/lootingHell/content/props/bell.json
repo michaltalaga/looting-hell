@@ -1,0 +1,15 @@
+{
+  "id": "bell",
+  "name": "Cracked bell",
+  "kind": "other",
+  "source": "shape",
+  "shape": "bell",
+  "size": {
+    "width": 2.5,
+    "depth": 1.45,
+    "height": 2.8
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

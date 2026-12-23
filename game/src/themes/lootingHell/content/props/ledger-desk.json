@@ -1,0 +1,23 @@
+{
+  "id": "ledger-desk",
+  "name": "Desk of sins",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "ledger_desk",
+  "size": {
+    "width": 1.25,
+    "depth": 1.35,
+    "height": 1.75
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "fires": [
+    {
+      "right": -0.48,
+      "front": -0.59,
+      "height": 1.6,
+      "width": 0.12
+    }
+  ]
+}

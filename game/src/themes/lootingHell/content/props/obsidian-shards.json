@@ -1,0 +1,15 @@
+{
+  "id": "obsidian-shards",
+  "name": "Obsidian shards",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "obsidian_shards",
+  "size": {
+    "width": 2.0,
+    "depth": 1.7,
+    "height": 2.35
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

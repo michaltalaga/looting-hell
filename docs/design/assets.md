@@ -23,6 +23,9 @@ A fighter type's `look` (in its warband's file) names a body, a skin colour, its
 - `size` (`width`, `depth`, `height`) is what the rules use: the footprint fighters walk round, and the height that blocks sight.
 - The model's origin is the bottom centre of its footprint. Scale it uniformly so its height is `size.height`. Placeholder models are built at that size already.
 - `kind` lets a generator choose (houses in rows, trees scattered); `cover` and `blocksMovement` are for the rules; `glow` is a light's colour, or null.
+- `fires` are where flames burn on it, in the colour of its glow: red as fire, green as a soul's. A thing that glows without any only shines, as a pool of lava does.
+- The pixel battle paints a model by its materials' names, each a tile (`SURFACE_TILES`); some, such as lava and coals, shine by themselves. A model that brings a picture of its own keeps it.
+- Hell's props are meant for figures too (Michal, 22 December 2026: people may be cooked, caged and impaled there): the cage a fighter fits in, the cauldron, the stakes, the wheel and the rack are empty, and as large as a fighter needs.
 
 ## Terrain types
 
@@ -38,6 +41,8 @@ Each model is made in the editor by Generate, by the Blender scripts in `pipelin
 
 - `shape`: a placeholder shape a script builds.
 - `import`: a ready model file (`model`), under a licence the setting allows (`setting-looting-hell.md`): CC0, CC BY with its `author` credited, MIT, or our own. `origin` says where it was found. Nothing non-commercial, share-alike or GNU.
-- `ai`: pictures made by tAIverns from a `prompt`, four at a time, framed as one thing on a plain light ground; the one used is kept as `picture`. Its 3D model is made from it by TRELLIS.2 once, kept beside it as `<picture>-mesh.glb`, so the model can be made again at another size without the GPU.
+- `ai`: pictures made by tAIverns from a `prompt`, four at a time, framed as one thing on a plain light ground (a prop as a chunky one in few flat colours, since it is drawn a few dozen pixels tall); the one used is kept as `picture`. Its 3D model is made from it by TRELLIS.2 once, kept beside it as `<picture>-mesh.glb`, so the model can be made again at another size without the GPU. A prop's is not committed (about 7 MB each): on another machine it is made again from the picture and the same seed.
 
 The file a model is made from is kept in `pipeline/sources/<collection>/<id>/` and committed with the content; for an AI-made one, its `sources.json` notes the model, its licence, the prompt and the seed. Made from a file, a model keeps only its meshes, is scaled uniformly (a part to its `length`, a prop to its `size.height`) is simplified when it has more triangles than a game piece may, and keeps half its metalness, since the game's scenes have no reflections and full metal (as TRELLIS.2 makes it) shows black in them.
+
+A prop made from a picture is made anew rather than simplified (`crisp.py`), because TRELLIS.2's models are 100,000 triangles with layers inside, and far darker than the picture they were shown: its outside becomes one closed surface of 1,500 triangles, the picture is laid back on it from the side it shows, and what it doesn't show takes the colour of what is most like it. The result is a few flat colours in whole areas, which is what stays readable at the battle's pixel size.

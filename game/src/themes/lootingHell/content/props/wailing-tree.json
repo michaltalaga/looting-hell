@@ -1,0 +1,17 @@
+{
+  "id": "wailing-tree",
+  "name": "Wailing tree",
+  "kind": "tree",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A dead tree with a thick twisted trunk in flat dark brown and a few thick bare branches, a huge wailing human face in pale tan wood growing out of the front of the trunk, its mouth wide open and dark, thick dark red sap running from the mouth",
+  "picture": "props/wailing-tree/wailing-tree.jpg",
+  "size": {
+    "width": 3.55,
+    "depth": 2.57,
+    "height": 3.4
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

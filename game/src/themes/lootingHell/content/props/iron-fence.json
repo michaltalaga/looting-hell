@@ -1,0 +1,15 @@
+{
+  "id": "iron-fence",
+  "name": "Graveyard railings",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "iron_fence",
+  "size": {
+    "width": 3.35,
+    "depth": 0.45,
+    "height": 1.6
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

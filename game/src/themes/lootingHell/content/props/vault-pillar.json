@@ -1,0 +1,15 @@
+{
+  "id": "vault-pillar",
+  "name": "Gilded pillar",
+  "kind": "building",
+  "source": "shape",
+  "shape": "vault_pillar",
+  "size": {
+    "width": 1.1,
+    "depth": 1.1,
+    "height": 3.5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

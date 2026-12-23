@@ -1,0 +1,15 @@
+{
+  "id": "gallows",
+  "name": "Gallows",
+  "kind": "building",
+  "source": "shape",
+  "shape": "gallows",
+  "size": {
+    "width": 2.95,
+    "depth": 2.55,
+    "height": 3.8
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

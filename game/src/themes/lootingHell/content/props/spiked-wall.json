@@ -1,0 +1,15 @@
+{
+  "id": "spiked-wall",
+  "name": "Wall of Dis",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "spiked_wall",
+  "size": {
+    "width": 4.05,
+    "depth": 0.75,
+    "height": 2.5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

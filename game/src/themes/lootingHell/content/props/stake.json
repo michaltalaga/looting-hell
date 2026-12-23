@@ -1,0 +1,15 @@
+{
+  "id": "stake",
+  "name": "Impaling stake",
+  "kind": "other",
+  "source": "shape",
+  "shape": "stake",
+  "size": {
+    "width": 0.95,
+    "depth": 0.95,
+    "height": 2.75
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

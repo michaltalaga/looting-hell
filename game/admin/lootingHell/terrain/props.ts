@@ -2,6 +2,7 @@ import { uniqueId } from "../../editor/ids.ts";
 import { idOf } from "../../editor/json.ts";
 import type { Collection, Field, Option } from "../../editor/schema.ts";
 import { BLANK_SOURCE, PICTURE_DRAFTS, sourceFields, sourceOf } from "../sources/modelSource.ts";
+import { PROP_SHAPES } from "./propShapes.ts";
 
 /** What a prop is, which a terrain's generator may use to place it: houses in rows, trees scattered. */
 export const PROP_KINDS: readonly Option[] = [
@@ -21,36 +22,6 @@ export const COVER: readonly Option[] = [
   { id: "heavy", label: "Heavy" },
 ];
 
-/**
- * The placeholder shapes the pipeline's props.py makes, at the prop's size, until made or imported
- * models replace them. A new one is a builder there and a line here.
- */
-export const PROP_SHAPES: readonly Option[] = [
-  { id: "house", label: "House" },
-  { id: "tall_house", label: "Tall house" },
-  { id: "barrel", label: "Barrel" },
-  { id: "crate", label: "Crate" },
-  { id: "chair", label: "Chair" },
-  { id: "table", label: "Table" },
-  { id: "lamp_post", label: "Lamp post" },
-  { id: "brazier", label: "Brazier" },
-  { id: "dead_tree", label: "Dead tree" },
-  { id: "rock", label: "Rock" },
-  { id: "cliff", label: "Cliff" },
-  { id: "stalagmite", label: "Stalagmite" },
-  { id: "wall", label: "Wall" },
-  { id: "fence", label: "Fence" },
-  { id: "pine", label: "Pine" },
-  { id: "broad_tree", label: "Broad tree" },
-  { id: "bush", label: "Bush" },
-  { id: "stump", label: "Stump" },
-  { id: "cottage", label: "Cottage" },
-  { id: "ruin", label: "Burnt ruin" },
-  { id: "well", label: "Well" },
-  { id: "cart", label: "Cart" },
-  { id: "haystack", label: "Haystack" },
-];
-
 /** Sizes in metres, to the centimetre. */
 const METRES = { min: 0.05, max: 100, step: 0.01 } as const;
 
@@ -63,6 +34,29 @@ const SIZE: Field = {
     { kind: "number", key: "depth", label: "Depth", ...METRES },
     { kind: "number", key: "height", label: "Height", ...METRES },
   ],
+};
+
+/** How far a fire may burn from the middle of its prop, and how wide it may be, in metres. */
+const FIRE_REACH = 20;
+const WIDEST_FIRE = 10;
+
+/** Where fires burn on a prop, in the colour of its glow. */
+const FIRES: Field = {
+  kind: "list",
+  key: "fires",
+  label: "Fires",
+  itemLabel: "fire",
+  advanced: true,
+  item: {
+    titleKey: "width",
+    fields: [
+      { kind: "number", key: "right", label: "To the right (m)", min: -FIRE_REACH, max: FIRE_REACH, step: METRES.step },
+      { kind: "number", key: "front", label: "To the front (m)", min: -FIRE_REACH, max: FIRE_REACH, step: METRES.step },
+      { kind: "number", key: "height", label: "Above the ground (m)", min: 0, max: FIRE_REACH, step: METRES.step },
+      { kind: "number", key: "width", label: "Width (m)", min: METRES.min, max: WIDEST_FIRE, step: METRES.step },
+    ],
+    blank: () => ({ right: 0, front: 0, height: 0, width: 0.5 }),
+  },
 };
 
 /**
@@ -94,6 +88,7 @@ export const PROPS: Collection = {
       { kind: "choice", key: "cover", label: "Cover", options: COVER },
       { kind: "boolean", key: "blocksMovement", label: "Blocks movement" },
       { kind: "color", key: "glow", label: "Glow", optional: true },
+      FIRES,
     ],
     blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, kind: "other", ...BLANK_SOURCE, size: { width: 1, depth: 1, height: 1 }, cover: "none", blocksMovement: true, glow: null }),
   },

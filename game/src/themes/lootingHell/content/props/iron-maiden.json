@@ -1,0 +1,15 @@
+{
+  "id": "iron-maiden",
+  "name": "Iron maiden",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "iron_maiden",
+  "size": {
+    "width": 1.65,
+    "depth": 1.2,
+    "height": 2.6
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

@@ -1,0 +1,15 @@
+{
+  "id": "soul-scales",
+  "name": "Scales of souls",
+  "kind": "other",
+  "source": "shape",
+  "shape": "soul_scales",
+  "size": {
+    "width": 2.8,
+    "depth": 0.85,
+    "height": 2.6
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

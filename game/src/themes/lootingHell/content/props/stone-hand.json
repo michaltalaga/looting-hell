@@ -1,0 +1,17 @@
+{
+  "id": "stone-hand",
+  "name": "Reaching hand",
+  "kind": "other",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A giant stone hand and forearm reaching up out of a pile of rubble, thick fingers spread like claws, flat grey stone, dark rubble, a rusty iron shackle round the wrist",
+  "picture": "props/stone-hand/stone-hand.jpg",
+  "size": {
+    "width": 2.9,
+    "depth": 2.82,
+    "height": 2.8
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

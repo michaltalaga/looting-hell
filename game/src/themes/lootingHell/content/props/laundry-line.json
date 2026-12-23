@@ -1,0 +1,15 @@
+{
+  "id": "laundry-line",
+  "name": "Sinners' laundry",
+  "kind": "other",
+  "source": "shape",
+  "shape": "laundry_line",
+  "size": {
+    "width": 3.65,
+    "depth": 0.7,
+    "height": 2.1
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

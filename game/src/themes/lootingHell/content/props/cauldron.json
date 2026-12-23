@@ -1,0 +1,35 @@
+{
+  "id": "cauldron",
+  "name": "Giant cauldron",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "cauldron",
+  "size": {
+    "width": 2.6,
+    "depth": 2.1,
+    "height": 1.65
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "fires": [
+    {
+      "right": 0.61,
+      "front": 0.62,
+      "height": 0.05,
+      "width": 0.4
+    },
+    {
+      "right": -0.63,
+      "front": 0.55,
+      "height": 0.05,
+      "width": 0.45
+    },
+    {
+      "right": -0.01,
+      "front": -0.85,
+      "height": 0.05,
+      "width": 0.4
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "ice-spikes",
+  "name": "Ice spikes",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "ice_spikes",
+  "size": {
+    "width": 1.9,
+    "depth": 1.7,
+    "height": 2.5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

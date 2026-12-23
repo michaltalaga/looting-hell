@@ -1,0 +1,15 @@
+{
+  "id": "mausoleum",
+  "name": "Mausoleum",
+  "kind": "building",
+  "source": "shape",
+  "shape": "mausoleum",
+  "size": {
+    "width": 3.6,
+    "depth": 3.6,
+    "height": 3.95
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#8ff0d0"
+}

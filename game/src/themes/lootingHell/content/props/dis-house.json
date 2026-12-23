@@ -1,0 +1,23 @@
+{
+  "id": "dis-house",
+  "name": "House of Dis",
+  "kind": "building",
+  "source": "shape",
+  "shape": "dis_house",
+  "size": {
+    "width": 4.7,
+    "depth": 4.1,
+    "height": 6.75
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff5a2a",
+  "fires": [
+    {
+      "right": 1.35,
+      "front": -0.7,
+      "height": 6.72,
+      "width": 0.4
+    }
+  ]
+}

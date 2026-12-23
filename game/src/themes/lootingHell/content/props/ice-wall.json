@@ -1,0 +1,15 @@
+{
+  "id": "ice-wall",
+  "name": "Pressure ridge",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "ice_wall",
+  "size": {
+    "width": 4.3,
+    "depth": 1.05,
+    "height": 1.65
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

@@ -1,0 +1,15 @@
+{
+  "id": "coffin",
+  "name": "Open coffin",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "coffin",
+  "size": {
+    "width": 2.15,
+    "depth": 1.2,
+    "height": 0.6
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

@@ -1,0 +1,15 @@
+{
+  "id": "blood-barrel",
+  "name": "Barrel of blood",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "blood_barrel",
+  "size": {
+    "width": 0.7,
+    "depth": 0.7,
+    "height": 0.9
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

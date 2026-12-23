@@ -1,0 +1,15 @@
+{
+  "id": "stake-row",
+  "name": "Row of stakes",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "stake_row",
+  "size": {
+    "width": 2.9,
+    "depth": 1.3,
+    "height": 1.5
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

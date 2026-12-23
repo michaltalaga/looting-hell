@@ -1,0 +1,15 @@
+{
+  "id": "ice-boulder",
+  "name": "Ice boulder",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "ice_boulder",
+  "size": {
+    "width": 1.75,
+    "depth": 1.65,
+    "height": 1.35
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

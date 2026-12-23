@@ -337,9 +337,9 @@ test("a new body is added, its model generated, and it is saved", async ({ page 
 
 test("a new prop is given its shape and size, its model generated and shown beside a man, and saved", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Name of the new prop").fill("Gallows");
+  await page.getByLabel("Name of the new prop").fill("Signpost");
   await page.getByRole("button", { name: "Add the new prop" }).click();
-  await expect(page.getByRole("heading", { name: "Gallows", level: 2 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Signpost", level: 2 })).toBeVisible();
   await expect(modelState(page)).toHaveAttribute("data-state", "cannot");
   await page.getByRole("combobox", { name: "Shape", exact: true }).selectOption({ label: "Lamp post" });
   await page.getByLabel("Width", { exact: true }).fill("1.25");
@@ -353,8 +353,8 @@ test("a new prop is given its shape and size, its model generated and shown besi
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
   const size = { width: 1.25, depth: 1, height: 4 };
-  expect(await savedContent("props/gallows.json")).toMatchObject({ id: "gallows", shape: "lamp_post", size });
-  expect((await madeFrom("props"))["gallows"]).toEqual({ shape: "lamp_post", size });
+  expect(await savedContent("props/signpost.json")).toMatchObject({ id: "signpost", shape: "lamp_post", size });
+  expect((await madeFrom("props"))["signpost"]).toEqual({ shape: "lamp_post", size });
 });
 
 test("a terrain type gets a new prop rule, checked before it is saved", async ({ page }) => {

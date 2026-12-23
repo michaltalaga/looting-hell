@@ -1,0 +1,15 @@
+{
+  "id": "smoke-stack",
+  "name": "Slag chimneys",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "smoke_stack",
+  "size": {
+    "width": 1.9,
+    "depth": 1.65,
+    "height": 2.4
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff7a20"
+}

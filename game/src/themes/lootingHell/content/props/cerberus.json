@@ -1,0 +1,17 @@
+{
+  "id": "cerberus",
+  "name": "Stone Cerberus",
+  "kind": "other",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A stone statue of the three headed dog Cerberus sitting on a low block, three snarling heads, thick body, flat dark grey stone, spiked bronze collars, light brown block",
+  "picture": "props/cerberus/cerberus.jpg",
+  "size": {
+    "width": 3.29,
+    "depth": 3.35,
+    "height": 3.0
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

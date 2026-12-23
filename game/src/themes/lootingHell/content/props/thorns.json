@@ -1,0 +1,17 @@
+{
+  "id": "thorns",
+  "name": "Thorn thicket",
+  "kind": "tree",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A dense low thicket of a few very thick curling thorny vines with big sharp thorns, dark purple brown vines, pale tan thorns, three blood red roses",
+  "picture": "props/thorns/thorns.jpg",
+  "size": {
+    "width": 1.83,
+    "depth": 1.81,
+    "height": 1.3
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

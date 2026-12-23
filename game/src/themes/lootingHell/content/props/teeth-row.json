@@ -1,0 +1,15 @@
+{
+  "id": "teeth-row",
+  "name": "Row of teeth",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "teeth_row",
+  "size": {
+    "width": 3.85,
+    "depth": 1.0,
+    "height": 1.45
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

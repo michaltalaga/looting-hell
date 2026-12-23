@@ -1,0 +1,23 @@
+{
+  "id": "lava-vent",
+  "name": "Lava vent",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "lava_vent",
+  "size": {
+    "width": 2.15,
+    "depth": 2.05,
+    "height": 1.35
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff7a20",
+  "fires": [
+    {
+      "right": -0.01,
+      "front": -0.04,
+      "height": 1.2,
+      "width": 0.4
+    }
+  ]
+}

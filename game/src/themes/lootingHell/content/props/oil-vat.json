@@ -1,0 +1,23 @@
+{
+  "id": "oil-vat",
+  "name": "Vat of pitch",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "oil_vat",
+  "size": {
+    "width": 1.45,
+    "depth": 1.35,
+    "height": 1.8
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "fires": [
+    {
+      "right": -0.05,
+      "front": 0.4,
+      "height": 0.05,
+      "width": 0.42
+    }
+  ]
+}

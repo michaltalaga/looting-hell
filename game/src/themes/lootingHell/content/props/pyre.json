@@ -1,0 +1,35 @@
+{
+  "id": "pyre",
+  "name": "Pyre",
+  "kind": "other",
+  "source": "shape",
+  "shape": "pyre",
+  "size": {
+    "width": 1.95,
+    "depth": 1.95,
+    "height": 2.5
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "fires": [
+    {
+      "right": 0.0,
+      "front": 0.35,
+      "height": 0.35,
+      "width": 0.8
+    },
+    {
+      "right": 0.45,
+      "front": -0.3,
+      "height": 0.3,
+      "width": 0.55
+    },
+    {
+      "right": -0.5,
+      "front": -0.25,
+      "height": 0.3,
+      "width": 0.55
+    }
+  ]
+}

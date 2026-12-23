@@ -1,0 +1,23 @@
+{
+  "id": "dis-tower",
+  "name": "Tower of Dis",
+  "kind": "building",
+  "source": "shape",
+  "shape": "dis_tower",
+  "size": {
+    "width": 3.5,
+    "depth": 3.5,
+    "height": 6.9
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff5a2a",
+  "fires": [
+    {
+      "right": 0.0,
+      "front": -0.0,
+      "height": 6.75,
+      "width": 1.1
+    }
+  ]
+}

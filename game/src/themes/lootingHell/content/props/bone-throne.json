@@ -1,0 +1,17 @@
+{
+  "id": "bone-throne",
+  "name": "Throne of bones",
+  "kind": "furniture",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A big throne built of thick bones and skulls with a high back crowned by a horned skull, pale bones, a flat dark red seat cushion",
+  "picture": "props/bone-throne/bone-throne.jpg",
+  "size": {
+    "width": 2.22,
+    "depth": 2.24,
+    "height": 3.2
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

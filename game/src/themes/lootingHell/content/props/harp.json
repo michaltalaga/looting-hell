@@ -1,0 +1,15 @@
+{
+  "id": "harp",
+  "name": "Giant harp",
+  "kind": "other",
+  "source": "shape",
+  "shape": "harp",
+  "size": {
+    "width": 2.15,
+    "depth": 0.7,
+    "height": 3.25
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

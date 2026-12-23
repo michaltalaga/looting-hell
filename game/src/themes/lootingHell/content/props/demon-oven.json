@@ -1,0 +1,25 @@
+{
+  "id": "demon-oven",
+  "name": "Demon oven",
+  "kind": "building",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A large round clay baking oven shaped like a fat demon's face, the wide open mouth is the oven door with glowing orange fire inside, dark red brown clay, short horns, a thick chimney on top",
+  "picture": "props/demon-oven/demon-oven.jpg",
+  "size": {
+    "width": 3.49,
+    "depth": 3.49,
+    "height": 3.0
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff6a1f",
+  "fires": [
+    {
+      "right": 0,
+      "front": 1.15,
+      "height": 0.45,
+      "width": 0.8
+    }
+  ]
+}

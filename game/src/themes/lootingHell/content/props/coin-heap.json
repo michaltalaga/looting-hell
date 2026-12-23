@@ -1,0 +1,15 @@
+{
+  "id": "coin-heap",
+  "name": "Drift of coins",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "coin_heap",
+  "size": {
+    "width": 2.25,
+    "depth": 1.5,
+    "height": 0.8
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

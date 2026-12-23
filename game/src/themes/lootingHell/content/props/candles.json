@@ -1,0 +1,23 @@
+{
+  "id": "candles",
+  "name": "Candles on a skull",
+  "kind": "light",
+  "source": "shape",
+  "shape": "candles",
+  "size": {
+    "width": 1.25,
+    "depth": 1.25,
+    "height": 1.15
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "fires": [
+    {
+      "right": 0.1,
+      "front": -0.34,
+      "height": 0.97,
+      "width": 0.12
+    }
+  ]
+}

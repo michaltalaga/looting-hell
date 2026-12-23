@@ -1,0 +1,15 @@
+{
+  "id": "sulphur-crystals",
+  "name": "Sulphur crystals",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "sulphur_crystals",
+  "size": {
+    "width": 1.6,
+    "depth": 1.6,
+    "height": 1.1
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

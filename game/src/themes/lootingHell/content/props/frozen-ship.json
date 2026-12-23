@@ -1,0 +1,15 @@
+{
+  "id": "frozen-ship",
+  "name": "Ship in the ice",
+  "kind": "building",
+  "source": "shape",
+  "shape": "frozen_ship",
+  "size": {
+    "width": 6.5,
+    "depth": 3.45,
+    "height": 4.3
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#8ff0d0"
+}

@@ -1,0 +1,23 @@
+{
+  "id": "shrine",
+  "name": "Goat shrine",
+  "kind": "light",
+  "source": "shape",
+  "shape": "shrine",
+  "size": {
+    "width": 1.45,
+    "depth": 1.45,
+    "height": 2.7
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "fires": [
+    {
+      "right": -0.36,
+      "front": 0.46,
+      "height": 0.52,
+      "width": 0.12
+    }
+  ]
+}

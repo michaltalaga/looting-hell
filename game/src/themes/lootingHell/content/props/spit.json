@@ -1,0 +1,29 @@
+{
+  "id": "spit",
+  "name": "Roasting spit",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "spit",
+  "size": {
+    "width": 3.3,
+    "depth": 0.9,
+    "height": 1.65
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "fires": [
+    {
+      "right": -0.41,
+      "front": -0.0,
+      "height": 0.25,
+      "width": 0.5
+    },
+    {
+      "right": 0.44,
+      "front": -0.0,
+      "height": 0.25,
+      "width": 0.55
+    }
+  ]
+}

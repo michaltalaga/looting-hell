@@ -1,0 +1,15 @@
+{
+  "id": "lava-channel",
+  "name": "Lava gutter",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "lava_channel",
+  "size": {
+    "width": 4.0,
+    "depth": 1.5,
+    "height": 0.4
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": "#ff7a20"
+}

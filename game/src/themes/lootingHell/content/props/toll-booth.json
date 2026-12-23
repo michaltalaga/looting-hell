@@ -1,0 +1,15 @@
+{
+  "id": "toll-booth",
+  "name": "Soul toll booth",
+  "kind": "building",
+  "source": "shape",
+  "shape": "toll_booth",
+  "size": {
+    "width": 3.7,
+    "depth": 1.65,
+    "height": 3.1
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

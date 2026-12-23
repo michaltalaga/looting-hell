@@ -1,0 +1,23 @@
+{
+  "id": "bread-oven",
+  "name": "Oven",
+  "kind": "building",
+  "source": "shape",
+  "shape": "bread_oven",
+  "size": {
+    "width": 2.1,
+    "depth": 2.25,
+    "height": 2.6
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "fires": [
+    {
+      "right": 0.0,
+      "front": 0.82,
+      "height": 0.6,
+      "width": 0.42
+    }
+  ]
+}
