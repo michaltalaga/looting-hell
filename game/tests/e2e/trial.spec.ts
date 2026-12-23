@@ -146,7 +146,14 @@ test("changing the look keeps the camera where it is", async ({ page }) => {
   // The tag follows the camera a frame behind, and the keys may have moved it in the last frame.
   await framesDrawn(page);
 
-  const moved = await middleOf(tag);
+  // The camera glides on after the keys are up, drawing slowly: take where it stops.
+  let moved = await middleOf(tag);
+  await expect.poll(async () => {
+    await framesDrawn(page);
+    const before = moved;
+    moved = await middleOf(tag);
+    return apart(moved, before);
+  }, DRAWN).toBe(0);
   const allowed = { "pixel-3": PERSPECTIVE, "3d": 1 };
   for (const look of ["pixel-3", "3d"] as const) {
     await page.getByRole("button", { name: /^Look/ }).click();
