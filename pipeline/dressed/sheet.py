@@ -14,6 +14,8 @@ EMPTY = {COLOUR: (60, 50, 45), NORMAL: (128, 128, 255), SURFACE: (255, 200, 0), 
 """What a sheet shows between its pictures, and where a layer has no picture of the kind."""
 ROOM = 12
 """How far round what it uses a layer's picture is kept, in its own points, so that nothing beside it bleeds in when drawn small."""
+HEAD = "head-"
+"""What the names of heads start with: a face is what people look at, so its pictures are never made smaller."""
 SHRINK = 0.96
 """How much smaller all pictures are tried, each time they don't fit."""
 
@@ -27,6 +29,10 @@ class Cell:
     high: np.ndarray
     points: np.ndarray
     corner: np.ndarray
+
+    def shrunk(self, scale: float) -> float:
+        """How large it is drawn where the rest is drawn at this scale."""
+        return 1.0 if self.layer.piece.startswith(HEAD) else scale
 
     def uvs(self) -> np.ndarray:
         """The layer's places on the sheet, as shares of it."""
@@ -51,7 +57,7 @@ def dyed(picture: np.ndarray, dye: str | None) -> np.ndarray:
 
 
 def laid_out(layers: list[Layer]) -> list[Cell]:
-    """Each layer's cut on the sheet, all as large as they were made if they fit, or smaller alike."""
+    """Each layer's cut on the sheet, all as large as they were made if they fit; or the heads as made, and the rest smaller alike."""
     cells = []
     for layer in layers:
         size = layer.pictures[COLOUR].shape[0]
@@ -61,7 +67,7 @@ def laid_out(layers: list[Layer]) -> list[Cell]:
     while not placed(cells, scale):
         scale *= SHRINK
     for cell in cells:
-        cell.points = np.floor(cell.points * scale)
+        cell.points = np.floor(cell.points * cell.shrunk(scale))
     return cells
 
 
@@ -69,7 +75,7 @@ def placed(cells: list[Cell], scale: float) -> bool:
     """Puts the cells in rows, the tallest first; whether they fit."""
     across, down, row = 0.0, 0.0, 0.0
     for cell in sorted(cells, key=lambda each: -each.points[1]):
-        width, height = np.ceil(cell.points * scale)
+        width, height = np.ceil(cell.points * cell.shrunk(scale))
         if across + width > SIDE:
             across, down, row = 0.0, down + row, 0.0
         if width > SIDE or down + height > SIDE:
