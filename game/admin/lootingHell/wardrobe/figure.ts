@@ -12,8 +12,8 @@ const STOUT = "stout";
 /** What a stout figure's record holds at its stoutest. */
 export const STOUTEST = 100;
 
-/** Kitchen things sculpted in the wardrobe's look, held in place of the plain part of the same id. */
-export const SCULPTED_PARTS: readonly string[] = ["frying-pan", "ladle"];
+/** What is carried made in the wardrobe's look, held in place of the plain part of the same id: kitchen things sculpted anew, plain tools painted anew. */
+export const WARDROBE_PARTS: readonly string[] = ["frying-pan", "ladle", "knife", "cleaver", "mallet", "handbell"];
 
 /** The hands, and the bone each holds things at. */
 export const HANDS = [
@@ -43,12 +43,13 @@ export function dressedFigure(record: JsonObject, modelUrl: ModelUrl, fitOf: Par
   const skin = textOf(body["skin"]);
   const parts = [{ worn: objectAt(record, "head"), slots: HEAD_SLOTS }, { worn: objectAt(record, "clothes"), slots: CLOTHES_SLOTS }];
   const taken = parts.flatMap(({ worn, slots }) => chosen(slots, worn).map(({ slot, choice }) => ({ choice, colour: choice.dyed && slot.dye ? textOf(worn[slot.dye.key]) : "" })));
+  const instead: Readonly<Record<string, string>> = Object.assign({}, ...taken.map(({ choice }) => choice.instead));
   return {
     model: wardrobeModel(build, "body"),
     hide: taken.flatMap(({ choice }) => choice.covers ?? []),
     tints: everyOf(SKIN_MESHES, skin),
     exactColours: true,
-    worn: taken.flatMap(({ choice, colour }) => choice.pieces.map((piece): Worn => ({ model: wardrobeModel(build, piece), tints: { ...everyOf(["skin"], skin), ...everyOf(["dyed", ...HAIR_MESHES], colour) } }))),
+    worn: taken.flatMap(({ choice, colour }) => choice.pieces.map((piece): Worn => ({ model: wardrobeModel(build, instead[piece] ?? piece), tints: { ...everyOf(["skin"], skin), ...everyOf(["dyed", ...HAIR_MESHES], colour) } }))),
     shapes: { [STOUT]: (Number(body["stoutness"]) || 0) / STOUTEST },
     attached: heldBy(objectAt(record, "hands"), modelUrl, fitOf),
   };
@@ -57,7 +58,7 @@ export function dressedFigure(record: JsonObject, modelUrl: ModelUrl, fitOf: Par
 function heldBy(hands: JsonObject, modelUrl: ModelUrl, fitOf: PartFit): Attachment[] {
   return HANDS.flatMap(({ key, bone }) => {
     const part = textOf(hands[key]);
-    const model = SCULPTED_PARTS.includes(part) ? wardrobeModel("held", part) : part ? modelUrl("parts", part) : null;
+    const model = WARDROBE_PARTS.includes(part) ? wardrobeModel("held", part) : part ? modelUrl("parts", part) : null;
     return model ? [{ model, bone, ...fitOf(part) }] : [];
   });
 }

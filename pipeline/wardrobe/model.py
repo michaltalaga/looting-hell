@@ -83,7 +83,7 @@ def painted(made: Made, name: str) -> tuple[list[bpy.types.Object], dict[str, bp
     atlas = Atlas(made.side)
     around = [piece.uncut for piece in made.pieces]
     for thing, piece in zip(objects, made.pieces):
-        atlas.bake(piece.uncut, around, sculptor.corners_of(thing.data), made.paints, 1.0, piece.ready is not None)
+        atlas.bake(piece.uncut, around, sculptor.corners_of(thing.data), made.paints, 1.0, piece.unlike_clay)
     return objects, sculptor.images_of(atlas.pictures(), name)
 
 

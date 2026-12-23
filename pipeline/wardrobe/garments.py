@@ -6,10 +6,11 @@ from dataclasses import replace
 import numpy as np
 
 import grim
+from body import foot_plan
 from build import Build
-from cloth import Skirt, Wearer, above, below, either, neck_opening, on_left, tatters
+from cloth import Reach, Skirt, Wearer, above, below, either, neck_opening, on_left, tatters
 from figure import CLEARANCE, Piece
-from forms import Clay, Form, ball, both, facing, hoop, limb, shaped, slab, unit
+from forms import Clay, Form, ball, both, facing, hoop, limb, shaped, slab, trimmed, unit
 from model import Made
 from noise import cloudy
 from paint import rise
@@ -23,6 +24,14 @@ OVER_CLOTHES = 0.012
 """How far off the clothes' clay an apron lies, in metres: their light mesh cuts across the folds, and so comes out a little further."""
 OVER_ALL = 0.0185
 """How far off it a belt lies, over an apron too, in metres."""
+TAIL_OVER = 0.0085
+"""How far off it a jerkin's tail lies, in metres."""
+CLOAK_OVER = 0.030
+"""How far off it a cloak hangs, in metres."""
+POUCH = 0.020
+"""How much further it hangs from the belt down, over what the belt is hung with, in metres."""
+SKULL_LOW = 0.100
+"""How far under a belt a skull hangs from it, in metres: further down it would sink into the fold that a raised thigh makes in the clothes."""
 UNDER_TAIL = 0.050
 """How far up under a tunic's shortest place trousers go on: further up a leg swinging back would push them through it."""
 SEAT_THICK = 0.018
@@ -60,6 +69,29 @@ def off_clothes(wearer: Wearer, points: np.ndarray) -> np.ndarray:
     bells = [np.subtract(*bell.radius(points)) for bell in (long_skirt(wearer.build), tunic_tail(wearer.build))]
     share = rise(points[:, 2], waist - 0.03, waist + 0.03)
     return np.minimum.reduce([*bells, skin - SEAT_THICK]) * (1 - share) + (skin - TOP_THICK) * share
+
+
+def furthest_back(wearer: Wearer, wide: float, low: float, high: float) -> Reach:
+    """How far back clothes reach at each place across and up: evened out from fold to fold, as something heavy hangs over them."""
+    across, up, back = np.linspace(-wide, wide, 41), np.linspace(low, high, 61), np.linspace(0.42, 0.0, 85)
+    places = np.stack(np.meshgrid(across, up, back, indexing="ij"), -1).reshape(-1, 3)[:, (0, 2, 1)].astype(np.float32)
+    inside = (off_clothes(wearer, places) <= 0).reshape(len(across), len(up), len(back))
+    reach = np.where(inside.any(-1), back[inside.argmax(-1)], 0.0)
+    spread = np.pad(reach, 2, mode="edge")
+    around = [np.roll(spread, (right, over), (0, 1))[2:-2, 2:-2] for right in (-2, -1, 0, 1, 2) for over in (-2, -1, 0, 1, 2)]
+    even = np.pad(np.max(around, 0), 2, mode="edge")
+    even = np.mean([np.roll(even, (right, over), (0, 1))[2:-2, 2:-2] for right in (-2, -1, 0, 1, 2) for over in (-2, -1, 0, 1, 2)], 0)
+
+    def reach_at(points: np.ndarray) -> np.ndarray:
+        x = np.clip((points[:, 0] + wide) / (across[1] - across[0]), 0, len(across) - 1.001)
+        z = np.clip((points[:, 2] - low) / (up[1] - up[0]), 0, len(up) - 1.001)
+        column, row = x.astype(int), z.astype(int)
+        right, over = x - column, z - row
+        lower = even[column, row] * (1 - right) + even[column + 1, row] * right
+        upper = even[column, row + 1] * (1 - right) + even[column + 1, row + 1] * right
+        return (lower * (1 - over) + upper * over).astype(np.float32)
+
+    return reach_at
 
 
 def sleeved(wearer: Wearer, paint: str, share: float, off: float, torn: float, neck: tuple[float, float], loose: float = 0.014) -> Form:
@@ -165,8 +197,13 @@ def jerkin(wearer: Wearer) -> Made:
         turn = np.arctan2(points[:, 0], -points[:, 1])
         return 0.004 - np.min([np.abs(turn - at) for at in slits], 0) * 0.17 - 0.2 * np.maximum(points[:, 2] - waist + 0.045, 0)
 
-    bell = tail.form("hide")
-    lower = bell.but(distance=lambda points: np.maximum.reduce([bell.distance(points), tabs(points), slit(points)]))
+    def hanging_down(points: np.ndarray) -> np.ndarray:
+        """Its tail, over whatever the hips push out under it."""
+        z = points[:, 2]
+        out = np.minimum(0.92 * np.subtract(*tail.radius(points)), off_clothes(wearer, points) - TAIL_OVER)
+        return np.maximum.reduce([out, tail.hem_at(points) - z, z - tail.top, tabs(points), slit(points)])
+
+    lower = tail.form("hide").but(distance=hanging_down)
     lace_from, lace_to = waist + 0.02, waist + 0.19 * build.tall
     laces = []
     for step in range(5):
@@ -194,17 +231,27 @@ def boots(wearer: Wearer) -> Made:
         z = points[:, 2]
         ankle_folds = 0.0045 * rise(np.abs(z - ankle[2] - 0.035), 0.050, 0.015) * (0.5 + 0.5 * np.sin(z * 2 * np.pi / 0.021 + 2 * points[:, 1] / 0.04))
         cuff = 0.0085 * rise(z, top - 0.052, top - 0.046)
-        sole = 0.0055 * rise(z, 0.0200, 0.0165)
-        return ankle_folds + cuff + sole + 0.0035 * creased(points, 0.045, 12)
+        return ankle_folds + cuff + 0.0035 * creased(points, 0.045, 12)
 
     reach = float(ankle[0]) + 0.14
     leather = wearer.over(0.0080, "hide", (-reach, -0.28, -0.02), (reach, 0.14, top + 0.01), folds, either(above(top), below(0.0005)))
     lines = [ankle[2] + 0.050, ankle[2] + 0.010]
-    strapped = wearer.over(0.0150, "strap", (-reach, -0.28, 0), (reach, 0.14, ankle[2] + 0.10), None, lambda points: np.min([np.abs(points[:, 2] - high - 0.35 * (points[:, 1] - ankle[1])) for high in lines], 0) - 0.0080)
+    # From the heel up over the instep, straight across its slope: along it, they would come out in shreds.
+    strapped = wearer.over(0.0150, "strap", (-reach, -0.28, 0), (reach, 0.14, ankle[2] + 0.10), None, lambda points: np.min([np.abs(points[:, 2] - high + 0.30 * (points[:, 1] - ankle[1])) for high in lines], 0) - 0.0080)
     left = ankle + (0.052 if build.man else 0.044, 0, 0)
     buckles = both(*[ball((left[0], ankle[1] - 0.005, high + 0.002), (0.0060, 0.0100, 0.0110), ("foot_l", "calf_l"), "brass") for high in lines])
     paints = {**grim.PAINTS, "hide": muddied(grim.hide, ankle[2] + 0.10, 0.0)}
-    return Made([Piece(Clay([leather, strapped, *buckles]), "plain", 0.0050, 640, unseen=under_skin(wearer, 0.003))], paints, side=512)
+    return Made([Piece(Clay([leather, *both(*shoe(build)), strapped, *buckles]), "plain", 0.0046, 760, unseen=under_skin(wearer, 0.003))], paints, side=512)
+
+
+def shoe(build: Build) -> list[Form]:
+    """What a left boot has under and before the foot: a stout toe, a thick sole and a heel."""
+    plan, ankle = foot_plan(build), build.at("foot_l")
+    wide, heel = plan.thick, ankle * (1, 1, 0) + (0, 0.030, 0)
+    toe = ball(plan.at(0.45 * plan.long, 0.003, 0.029 * wide), (0.0520 * wide, 0.62 * plan.long + 0.021, 0.0360 * wide), ("ball_l",), "hide", facing(plan.ahead), melt=0.022)
+    sole = limb([heel + (0, 0, 0.010), 0.5 * (heel + plan.root) + (0, 0, 0.014), plan.at(0.0, 0.002, 0.009), plan.at(0.80 * plan.long, 0.002, 0.012)], [(0.0400 * wide, 0.0110), (0.0360 * wide, 0.0090), (0.0550 * wide, 0.0105), (0.0480 * wide, 0.0100)], ("foot_l", "ball_l"), "strap", wide=tuple(plan.side))
+    block = limb([heel + (0, 0.010, 0.012), heel + (0, -0.022, 0.012)], [(0.0400 * wide, 0.0150)] * 2, ("foot_l",), "strap", wide=tuple(plan.side))
+    return [trimmed(form, (0, 0, 0.0005), (0, 0, -1)) for form in (toe, sole, block)]
 
 
 def muddied(under: grim.Paint, start: float, end: float) -> grim.Paint:
@@ -244,7 +291,8 @@ def cloak(wearer: Wearer) -> Made:
     build = wearer.build
     foot, shoulder, hips = build.at("neck_01"), build.at("upperarm_l"), build.at("thigh_l")[2]
     top, hem = float(shoulder[2]) - 0.055, 0.30 * build.tall
-    across = float(shoulder[0]) + 0.045
+    across, waist = float(shoulder[0]) + 0.045, waist_of(build)
+    clothes = furthest_back(wearer, across * 1.6, hem - 0.01, top + 0.03)
 
     def back_of(points: np.ndarray) -> np.ndarray:
         """How far back the cloth hangs at each point."""
@@ -256,7 +304,9 @@ def cloak(wearer: Wearer) -> Made:
         wide = across * (1.0 + 0.45 * low)
         bow = np.sqrt(np.clip(1 - (x / (wide * 1.15)) ** 2, 0.02, 1))
         pleat = np.sin(x / wide * 13 + 1.5 * np.sin(z * 5) + 0.8) * (0.006 + 0.020 * low)
-        return behind * bow + 0.040 + 0.05 * low + pleat - 0.06 * (1 - bow)
+        hanging = behind * bow + 0.040 + 0.05 * low - 0.06 * (1 - bow)
+        off = CLOAK_OVER + POUCH * rise(z, waist + 0.06, waist - 0.04) + 0.006 + 0.020 * low
+        return np.maximum(hanging, clothes(points) + off) + pleat
 
     def hanging_down(points: np.ndarray) -> np.ndarray:
         x, y, z = points.T
@@ -267,14 +317,11 @@ def cloak(wearer: Wearer) -> Made:
         return np.maximum.reduce([(y - behind) * 0.85, (behind - 0.030 - y) * 0.85, (np.abs(x) - wide) * 0.9, torn - z, z - top - 0.02])
 
     def swung(points: np.ndarray) -> np.ndarray:
-        """It follows the chest at its top, the hips below, and a little of the legs at its hem."""
-        z = points[:, 2]
-        chest = rise(z, hips + 0.05, build.at("spine_03")[2] + 0.05)
-        legs = 0.45 * rise(z, hips - 0.05, hem)
-        left = rise(points[:, 0], -0.12, 0.12)
-        return np.stack([chest, (1 - chest) * (1 - legs), (1 - chest) * legs * left, (1 - chest) * legs * (1 - left)], -1)
+        """It follows the chest at its top, and below goes along with the skirt it hangs over, so that no leg swinging back comes through it."""
+        chest = rise(points[:, 2], hips + 0.05, build.at("spine_03")[2] + 0.05)[:, None]
+        return np.concatenate([chest, (1 - chest) * long_skirt(build).swing(points)], -1)
 
-    sheet = Form(hanging_down, np.array((-across * 1.6, 0.0, hem - 0.01), np.float32), np.array((across * 1.6, 0.36, top + 0.03), np.float32), ("spine_03", "pelvis", "thigh_l", "thigh_r"), "cloth", follow=swung)
+    sheet = Form(hanging_down, np.array((-across * 1.6, 0.0, hem - 0.01), np.float32), np.array((across * 1.6, 0.42, top + 0.03), np.float32), ("spine_03", "pelvis", "thigh_l", "calf_l", "thigh_r", "calf_r"), "cloth", follow=swung)
 
     def yoke(points: np.ndarray) -> np.ndarray:
         """Over the shoulders, open in front."""
@@ -331,7 +378,7 @@ def apron(wearer: Wearer) -> Made:
     straps = wearer.over(0.0205, "strap", (-0.16, -0.24, waist - 0.01), (0.16, 0.22, high + 0.09), ends=strap)
     front = (0.03, -0.20, (waist + hem) / 2 + 0.10)
     paints = {**grim.PAINTS, "hide": grim.bloodied(grim.hide, front, (0.17, 0.30, 0.30))}
-    return Made([Piece(Clay([sheet]), "plain", 0.0044, 330, unseen=lambda points: off(points) < -0.0035, over=lambda points: off_clothes(wearer, points) + CLEARANCE - 0.8 * OVER_CLOTHES), Piece(Clay([straps]), "plain", 0.0040, 200, unseen=lambda points: wearer.skin.distance(points) < 0.0085)], paints, side=512)
+    return Made([Piece(Clay([sheet]), "plain", 0.0044, 480, unseen=lambda points: off(points) < -0.0035, over=lambda points: off_clothes(wearer, points) + CLEARANCE - 0.8 * OVER_CLOTHES), Piece(Clay([straps]), "plain", 0.0040, 200, unseen=lambda points: wearer.skin.distance(points) < 0.0085)], paints, side=512)
 
 
 def hanging(wearer: Wearer, skirt: Skirt, points: np.ndarray) -> np.ndarray:
@@ -344,7 +391,7 @@ def hanging(wearer: Wearer, skirt: Skirt, points: np.ndarray) -> np.ndarray:
 
 
 def belt(wearer: Wearer) -> Made:
-    """A wide belt hung with what its wearer has picked up: pouches, keys, a skull, a bundle of candles."""
+    """A wide belt hung with what its wearer has picked up: pouches, keys, a skull. All of it hangs in front or behind, since the hands swing past the hips (turned 0.7 to 2 from the front)."""
     build = wearer.build
     skirt, waist = long_skirt(build), waist_of(build)
     _, back, _ = build.ring(waist)
@@ -372,12 +419,18 @@ def belt(wearer: Wearer) -> Made:
         return limb([hung(turn, 0.0, 0.016), hung(turn, low * 0.6, 0.012), hung(turn, low, off)], [(0.0075, 0.0040)] * 3, skirt_bones, "strap", wide=(np.cos(turn), np.sin(turn), 0), follow=skirt.swing)
 
     skirt_bones = ("pelvis", "thigh_l", "calf_l", "thigh_r", "calf_r")
-    swung = {"follow": skirt.swing}
+
+    def whole(at: np.ndarray) -> dict[str, object]:
+        """A hard thing hung here swings as one, without bending."""
+        share = skirt.swing(at[None].astype(np.float32))
+        return {"follow": lambda points: np.repeat(share, len(points), 0)}
+
     front = hung(0.21, 0.002, 0.024)
     buckle = [hoop(front, (0, -1, 0.05), (0.025, 0.027), 0.0100, 0.011, wearer.bones, "brass", follow=wearer.follow), limb([front + (-0.026, -0.002, 0), front + (0.012, -0.006, 0)], [0.0035, 0.0030], wearer.bones, "brass", follow=wearer.follow)]
     pouches = []
-    for turn, low, size in ((0.80, 0.075, 1.0), (1.35, 0.095, 0.82)):
+    for turn, low, size in ((0.52, 0.075, 1.0), (2.45, 0.085, 0.82)):
         at, out = hung(turn, low, 0.020 * size), facing((np.sin(turn), -np.cos(turn), 0))
+        swung = whole(at)
         pouches += [
             loop(turn, 0.05, 0.008),
             shaped(ball(at, np.array((0.041, 0.024, 0.046)) * size, skirt_bones, "hide", out, **swung), lambda points: 0.004 * creased(points, 0.02, 6), 0.004),
@@ -385,15 +438,17 @@ def belt(wearer: Wearer) -> Made:
             ball(at + size * np.array((0, 0, 0.008)) + (0.030 * size) * out[:, 1], 0.0070, skirt_bones, "brass", **swung),
         ]
     keys = []
-    turn = -0.95
+    turn = -2.40
     ring, out = hung(turn, 0.075, 0.016), facing((np.sin(turn), -np.cos(turn), 0))
+    swung = whole(ring)
     keys += [loop(turn, 0.045, 0.010), hoop(ring, out[:, 1], (0.026, 0.026), 0.0070, 0.0070, skirt_bones, "iron", **swung)]
     for lean, long in ((-0.30, 0.085), (0.05, 0.100), (0.42, 0.075)):
         way = np.sin(lean) * out[:, 0] - np.cos(lean) * np.array((0, 0, 1.0))
         start = ring + 0.024 * way + 0.006 * out[:, 1]
         end = start + long * way
         keys += [limb([start, end], [0.0046, 0.0042], skirt_bones, "iron", **swung), slab(end + 0.010 * np.cross(way, out[:, 1]) - 0.010 * way, (0.012, 0.0036, 0.010), skirt_bones, "iron", np.stack([np.cross(way, out[:, 1]), out[:, 1], way], -1), rounding=0.002, **swung)]
-    charm = small_skull(hung(-1.55, 0.150, 0.024), -1.55, skirt_bones, swung) + [loop(-1.55, 0.122, 0.014)]
+    at = hung(-0.56, SKULL_LOW, 0.026)
+    charm = small_skull(at, -0.56, skirt_bones, whole(at)) + [loop(-0.56, SKULL_LOW - 0.028, 0.014)]
     forms = [*buckle, *pouches, *keys, *charm]
     return Made([
         Piece(Clay([girth]), "plain", 0.0042, 160, unseen=lambda points: off_clothes(wearer, points) < 0.003),

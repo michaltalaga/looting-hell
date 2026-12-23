@@ -74,15 +74,17 @@ def limb(points: Sequence[Vector], radii: Sequence[float | tuple[float, float]],
         nearest = np.full(len(at), 1e3, np.float32)
         for start, end, first, last in (pieces[index] for index in near_pieces(at, line, fattest, thinnest)):
             along = end - start
-            share = np.clip((at - start) @ along / max(along @ along, 1e-12), 0, 1)[:, None]
-            off = at - start - share * along
-            size = first + share * (last - first)
+            off = at - start
+            share = np.clip(off @ along / max(along @ along, 1e-12), 0, 1)
+            off = off - share[:, None] * along
+            broad, deep = (first[axis] + share * (last[axis] - first[axis]) for axis in (0, 1))
             across = off @ side
-            rest = np.sqrt(np.maximum((off * off).sum(-1) - across * across, 0))
-            near = np.hypot(across / size[:, 0], rest / size[:, 1])
-            slope = np.hypot(across / size[:, 0] ** 2, rest / size[:, 1] ** 2)
+            rest = np.maximum(np.einsum("ij,ij->i", off, off) - across * across, 0) / (deep * deep)
+            across = across * across / (broad * broad)
+            near = np.sqrt(across + rest)
+            slope = np.sqrt(across / (broad * broad) + rest / (deep * deep))
             flat = near * (near - 1) / np.maximum(slope, 1e-6)
-            nearest = np.minimum(nearest, np.where(near < 1e-4, -size.min(-1), flat))
+            nearest = np.minimum(nearest, np.where(near < 1e-4, -np.minimum(broad, deep), flat))
         return nearest
 
     most = thick.max()

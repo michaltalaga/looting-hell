@@ -1,5 +1,6 @@
 """Every piece of the wardrobe by its name, and how each is made for a build."""
 from collections.abc import Callable
+from pathlib import Path
 
 import numpy as np
 
@@ -13,6 +14,7 @@ import human
 import joint
 import kitchen
 import skins
+import tools
 from build import Build
 from cloth import Wearer
 from figure import Piece
@@ -32,9 +34,9 @@ def bare_body(build: Build) -> Made:
         hand = rise(along, -0.15, 0.0) * (np.linalg.norm(left - wrist, axis=-1) < 0.30)
         fingers = rise(along, 0.35, 0.5) * hand
         foot = rise(points[:, 2], ankle[2] + 0.02, 0.0)
-        return 1 + 0.25 * hand + 0.35 * fingers + 0.1 * foot
+        return 1 + 0.25 * hand + 0.28 * fingers + 0.35 * foot
 
-    return Made([joint.body_piece(build, human.skull(human.MAN if build.man else human.WOMAN), "skin", 0.0035, 2800)], {body.SKIN: skins.body_skin(build)}, side=1024, attention=joint.minded(build, attention), parts=Regions(build))
+    return Made([joint.body_piece(build, human.skull(human.MAN if build.man else human.WOMAN), "skin", 0.0035, 2900)], {body.SKIN: skins.body_skin(build)}, side=1024, attention=joint.minded(build, attention), parts=Regions(build))
 
 
 def human_head(turned: Callable[[human.Face], human.Face] = lambda face: face) -> Callable[[Build], Made]:
@@ -45,7 +47,8 @@ def human_head(turned: Callable[[human.Face], human.Face] = lambda face: face) -
         def attention(points: np.ndarray) -> np.ndarray:
             own = place.own(points)
             features = rise(np.linalg.norm((own - (0, -0.10, -0.022)) / (0.060, 0.05, 0.078), axis=-1), 1.15, 0.85)
-            return 1 + 0.4 * rise(own[:, 1], 0.03, -0.04) + 1.5 * features
+            ears = rise(np.linalg.norm((own * np.where(own[:, :1] < 0, (-1, 1, 1), 1) - (0.082, 0.014, -0.005)) / (0.022, 0.030, 0.042), axis=-1), 1.15, 0.90)
+            return 1 + 0.4 * rise(own[:, 1], 0.03, -0.04) + 1.5 * features + 0.7 * ears
 
         eyes = [form for form in forms if form.paint == "eye"]
         flesh = [form for form in forms if form.paint != "eye"]
@@ -66,13 +69,21 @@ def worn(garment: Callable[[Wearer], Made]) -> Callable[[Build], Made]:
     return lambda build: garment(Wearer(build))
 
 
+SCARRED: dict[str, Callable[[Build], Made]] = {
+    "head-young": human_head(human.scarred),
+    "head-old": human_head(lambda face: human.scarred(human.aged(face))),
+    "head-goat": lambda build: beasts.goat(build, scar=True),
+    "head-pig": lambda build: beasts.pig(build, scar=True),
+}
+"""The heads that can have a scar, each made once more with it: a scar is cut into the skin, so it can't be a piece laid over it."""
+
 PIECES: dict[str, Callable[[Build], Made]] = {
     "body": bare_body,
     "head-young": human_head(),
     "head-old": human_head(human.aged),
-    "head-scarred": human_head(human.scarred),
     "head-goat": beasts.goat,
     "head-pig": beasts.pig,
+    **{f"{name}-scarred": made for name, made in SCARRED.items()},
     "head-skull": beasts.bare_skull,
     "third-eye": beasts.third_eye,
     "horns": beasts.horns,
@@ -103,8 +114,9 @@ PIECES: dict[str, Callable[[Build], Made]] = {
 }
 
 
-HELD: dict[str, Callable[[], Made]] = {
-    "frying-pan": kitchen.frying_pan,
-    "ladle": kitchen.ladle,
+HELD: dict[str, Callable[[Path], Made]] = {
+    "frying-pan": lambda plain: kitchen.frying_pan(),
+    "ladle": lambda plain: kitchen.ladle(),
+    **tools.REPAINTED,
 }
-"""What is carried: the same for every build."""
+"""What is carried, the same for every build, made with the folder of the game's plain parts at hand."""

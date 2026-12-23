@@ -7,8 +7,9 @@
     "stoutness": 100
   },
   "head": {
-    "head": "head-scarred",
+    "head": "head-young",
     "furColour": "#6b5a4a",
+    "scar": "eye",
     "mark": "none",
     "hair": "hair-cropped",
     "hairColour": "#2f2620",

@@ -14,6 +14,7 @@ from joint import above, faded, head_piece, minded
 from model import Made
 from noise import blotches, cloudy, strands
 from paint import Coat, Paint, Spots, mix, rgb, rise
+from scar import Scar, blinded, through
 from skins import BRUISE, FLUSH, dirtied, flesh
 
 FUR, HORN, SNOUT = "fur", "horn", "snout"
@@ -50,8 +51,8 @@ def ivory(spots: Spots) -> Coat:
     return Coat(np.broadcast_to(IVORY, spots.at.shape) * (0.6 + 0.6 * cloudy(spots.at, 0.008, 4))[:, None], 0.35)
 
 
-def beast_eye(build: Build, middle: np.ndarray, colour: str, flat: float, round_it: float) -> Paint:
-    """An eye with a pupil this much wider than high."""
+def beast_eye(build: Build, middle: np.ndarray, colour: str, flat: float, round_it: float, blind: bool) -> Paint:
+    """An eye with a pupil this much wider than high; `blind` when a scar goes through the left one."""
 
     def paint(spots: Spots) -> Coat:
         left = beside(build.head.own(spots.at)) - middle
@@ -61,7 +62,8 @@ def beast_eye(build: Build, middle: np.ndarray, colour: str, flat: float, round_
         across, up = out @ side, out[:, 2]
         pupil = np.hypot(across / flat, up) / round_it
         found = mix(rgb(colour), rgb("#120a06"), rise(np.hypot(across, up), 0.62, 0.85))
-        return Coat(mix(found, rgb("#050303"), rise(pupil, 1.1, 0.9)), 0.12)
+        found = mix(found, rgb("#050303"), rise(pupil, 1.1, 0.9))
+        return Coat(blinded(found, spots.at, rise(np.hypot(across, up), 0.62, 0.30)) if blind else found, 0.12)
 
     return paint
 
@@ -101,7 +103,11 @@ def ruff(build: Build) -> Piece:
 GOAT_EYE = np.array([0.0480, -0.0500, 0.0330], np.float32)
 
 
-def goat(build: Build) -> Made:
+GOAT_SCAR = Scar([(0.030, 0.000, 0.098), (0.045, -0.030, 0.062), (0.052, -0.052, 0.033), (0.045, -0.085, -0.012), (0.034, -0.112, -0.052)], seen=(1, 0, 0), wide=1.8)
+"""Down the left of its face, since a goat's eyes look sideways."""
+
+
+def goat(build: Build, scar: bool = False) -> Made:
     """A black goat with great horns swept back and a filthy beard."""
     furred = {"grain": falling}
     head = [
@@ -123,7 +129,8 @@ def goat(build: Build) -> Made:
     for line in ([(0.026, -0.004, 0.080), (0.040, 0.012, 0.150), (0.068, 0.070, 0.205), (0.106, 0.140, 0.196), (0.142, 0.180, 0.150)],):
         horns += both(ringed(limb(line, [0.0205, 0.0190, 0.0160, 0.0105, 0.0016], "head", HORN, rounds=6), np.array(line[0], np.float32), 0.017, 0.0016))
     eyes = both(ball(GOAT_EYE, 0.0150, "head", "eye"))
-    paints = {**grim.PAINTS, SKIN: fur, FUR: fur, HORN: horned, "dark": dark, "eye": beast_eye(build, GOAT_EYE, "#c98f1f", 2.6, 0.24)}
+    face = GOAT_SCAR.on(fur, build.head.own) if scar else fur
+    paints = {**grim.PAINTS, SKIN: face, FUR: face, HORN: horned, "dark": dark, "eye": beast_eye(build, GOAT_EYE, "#c98f1f", 2.6, 0.24, scar)}
     return Made([
         head_piece(build, build.head.put([*head, *beard, *mane]), "dyed", 0.0030, 1350),
         ruff(build),
@@ -135,7 +142,7 @@ def goat(build: Build) -> Made:
 PIG_EYE = np.array([0.0400, -0.0740, 0.0240], np.float32)
 
 
-def pig(build: Build) -> Made:
+def pig(build: Build, scar: bool = False) -> Made:
     """A boar-tusked pig, one ear torn."""
     head = [
         ball((0, 0.012, 0.024), (0.0820, 0.0950, 0.0850), "head", SNOUT, melt=NAPE),
@@ -170,7 +177,8 @@ def pig(build: Build) -> Made:
         colour = mix(colour, RAW, 0.6 * sores)
         return Coat(colour * (0.84 + 0.22 * bristle)[:, None], 0.50, 0, 0.0010 * bristle + 0.0014 * sores)
 
-    paints = {**grim.PAINTS, SKIN: faded(build, hide), SNOUT: hide, "dark": dark, "ivory": ivory, "eye": beast_eye(build, PIG_EYE, "#8a3a22", 1.0, 0.45)}
+    face = through(PIG_EYE).on(hide, build.head.own) if scar else hide
+    paints = {**grim.PAINTS, SKIN: faded(build, face), SNOUT: face, "dark": dark, "ivory": ivory, "eye": beast_eye(build, PIG_EYE, "#8a3a22", 1.0, 0.45, scar)}
     return Made([
         head_piece(build, build.head.put([*head, *both(ear), *torn]), "skin", 0.0030, 1600),
         Piece(Clay(build.head.put([*tusks, ring, *both(ball(PIG_EYE, 0.0105, "head", "eye"))])), "plain", 0.0018, 260, 1.5),

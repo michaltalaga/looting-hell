@@ -20,6 +20,8 @@ GAP = 6
 """Between patches of the pictures, in points."""
 CLEARANCE = 0.0045
 """How far flat faces stay off what a piece lies over, in metres."""
+SHARP = 0.6
+"""From how steep an angle an edge of a mesh made by hand stays sharp, in radians."""
 LIFTS = 12
 """How many times faces that dip under it are lifted."""
 SAMPLED = np.array([(a, b, 4 - a - b) for a in range(5) for b in range(5 - a)], np.float32) / 4
@@ -56,6 +58,11 @@ class Piece:
     def uncut(self) -> Clay:
         return self.whole or self.clay
 
+    @property
+    def unlike_clay(self) -> bool:
+        """Its mesh is too unlike its clay to be shaded and given relief by it."""
+        return self.ready is not None and not self.ready.exact
+
 
 @dataclass
 class Figure:
@@ -78,7 +85,7 @@ def make(figure: Figure, rig: Path, out: Path) -> None:
     atlas = Atlas(figure.side)
     around = [piece.uncut for piece in figure.pieces]
     for made, piece in zip(objects, figure.pieces):
-        atlas.bake(piece.uncut, around, corners_of(made.data), figure.paints, figure.size, piece.ready is not None)
+        atlas.bake(piece.uncut, around, corners_of(made.data), figure.paints, figure.size, piece.unlike_clay)
     material = material_with(atlas.pictures(), out.stem)
     for made, piece in zip(objects, figure.pieces):
         made.data.materials.append(material)
@@ -164,6 +171,8 @@ def settle(mesh: bpy.types.Mesh, piece: Piece) -> None:
         lift(mesh, piece.over)
     mesh.validate()
     mesh.shade_smooth()
+    if piece.ready and piece.ready.exact:
+        mesh.set_sharp_from_angle(angle=SHARP)
     give_normals(mesh, piece)
 
 

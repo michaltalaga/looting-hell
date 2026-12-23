@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import { isShown } from "../../../admin/editor/schema.ts";
 import type { GroupField } from "../../../admin/editor/schema.ts";
-import { SCULPTED_PARTS, dressedFigure, wardrobeModel } from "../../../admin/lootingHell/wardrobe/figure.ts";
+import { HANDS, WARDROBE_PARTS, dressedFigure, wardrobeModel } from "../../../admin/lootingHell/wardrobe/figure.ts";
 import { FIGURES, FIGURES_CHECK } from "../../../admin/lootingHell/wardrobe/figures.ts";
 import { BUILDS, CLOTHES_SLOTS, HAIR_MESHES, HEAD_SLOTS, SKIN_MESHES } from "../../../admin/lootingHell/wardrobe/slots.ts";
 import type { SlotChoice } from "../../../admin/lootingHell/wardrobe/slots.ts";
@@ -18,6 +18,7 @@ const MOST_TRIANGLES = 10_000;
 
 const PARTS: JsonObject[] = [
   { id: "knife", name: "Knife", place: "hand" },
+  { id: "sword", name: "Sword", place: "hand" },
   { id: "ladle", name: "Ladle", place: "hand" },
   { id: "beret", name: "Beret", place: "hat" },
 ];
@@ -35,10 +36,31 @@ const group = (key: string) => FIGURES.schema.fields.find((field): field is Grou
 const fieldsShown = (key: string, record: JsonObject) => group(key).fields.filter((field) => isShown(field, record[key] as JsonObject, group(key).fields)).map((field) => field.key);
 const problems = (record: JsonObject) => FIGURES_CHECK.problems(new Map([["figures", [record]], ["parts", PARTS]]));
 
-/** A model's meshes with their triangles, read from its file. */
-function meshesIn(url: string): Map<string, number> {
+interface ModelFile {
+  readonly meshes?: { name: string; primitives: { indices: number }[] }[];
+  readonly accessors: { count: number; bufferView: number; byteOffset?: number }[];
+  readonly bufferViews: { byteOffset?: number }[];
+  readonly nodes: { name: string; translation?: number[] }[];
+  readonly animations?: { name: string; channels: { sampler: number; target: { node: number } }[]; samplers: { output: number }[] }[];
+}
+
+/** What a model's file says it holds, and the numbers it holds. */
+function modelFile(url: string): ModelFile & { readonly numbers: Buffer } {
   const file = readFileSync(resolve(PUBLIC, url.slice(1)));
-  const json = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString("utf8")) as { meshes?: { name: string; primitives: { indices: number }[] }[]; accessors: { count: number }[] };
+  const end = 20 + file.readUInt32LE(12);
+  return { ...(JSON.parse(file.subarray(20, end).toString("utf8")) as ModelFile), numbers: file.subarray(end + 8) };
+}
+
+/** The turns, four numbers each, that a part of a model's numbers holds. */
+function turnsAt(model: ReturnType<typeof modelFile>, accessor: number): number[][] {
+  const { count, bufferView, byteOffset = 0 } = model.accessors[accessor]!;
+  const start = byteOffset + (model.bufferViews[bufferView]!.byteOffset ?? 0);
+  return Array.from({ length: count }, (_, turn) => [0, 1, 2, 3].map((part) => model.numbers.readFloatLE(start + 4 * (4 * turn + part))));
+}
+
+/** A model's meshes with their triangles. */
+function meshesIn(url: string): Map<string, number> {
+  const json = modelFile(url);
   return new Map((json.meshes ?? []).map((mesh) => [mesh.name, mesh.primitives.reduce((sum, primitive) => sum + json.accessors[primitive.indices]!.count / 3, 0)]));
 }
 
@@ -62,8 +84,15 @@ describe("a figure dressed from the wardrobe", () => {
   it("drops what a head can't wear, and keeps it for when a human head is back", () => {
     const goat = figure({ head: { head: "head-goat", hair: "hair-matted", mark: "both" } });
     expect(pieces(goat)).toEqual(["head-goat.glb", "dress.glb"]);
-    expect(fieldsShown("head", goat)).toEqual(["head", "furColour"]);
+    expect(fieldsShown("head", goat)).toEqual(["head", "furColour", "scar"]);
     expect((goat["head"] as JsonObject)["hair"]).toBe("hair-matted");
+  });
+
+  it("has a scar on whatever face it has, beside any mark, and none on a skull", () => {
+    const cut = (head: string, mark = "none") => pieces(figure({ head: { head, mark, scar: "eye" } }));
+    expect(cut("head-old", "both")).toEqual(["head-old-scarred.glb", "third-eye.glb", "horns.glb", "dress.glb"]);
+    expect(cut("head-pig")).toEqual(["head-pig-scarred.glb", "dress.glb"]);
+    expect(cut("head-skull")).toEqual(["head-skull.glb", "dress.glb"]);
   });
 
   it("offers something for the legs only with a tunic, and a colour only for what can be dyed", () => {
@@ -84,9 +113,9 @@ describe("a figure dressed from the wardrobe", () => {
     expect(red.shapes?.["stout"]).toBeCloseTo(0.5);
   });
 
-  it("holds the game's own parts in either hand, but the wardrobe's kitchen things where it has them", () => {
-    const held = shown(figure({ hands: { right: "ladle", left: "knife" } })).attached;
-    expect(held?.map(({ model, bone }) => [model, bone])).toEqual([[wardrobeModel("held", "ladle"), "socket_hand_r"], ["/api/made/parts/knife", "socket_hand_l"]]);
+  it("holds the game's own parts in either hand, but the wardrobe's where it has them", () => {
+    const held = shown(figure({ hands: { right: "ladle", left: "sword" } })).attached;
+    expect(held?.map(({ model, bone }) => [model, bone])).toEqual([[wardrobeModel("held", "ladle"), "socket_hand_r"], ["/api/made/parts/sword", "socket_hand_l"]]);
   });
 
   it("isn't saved with a piece the wardrobe hasn't got, or something in a hand that isn't held", () => {
@@ -108,10 +137,32 @@ describe("the wardrobe's models", () => {
       const dyed = choice.pieces.flatMap((piece) => [...meshesIn(wardrobeModel(build, piece)).keys()]).filter((mesh) => ["dyed", ...HAIR_MESHES].includes(mesh));
       expect(dyed.length, choice.id).toBeGreaterThan(0);
     }
+    for (const [plain, other] of choices.flatMap((choice) => Object.entries(choice.instead ?? {}))) {
+      expect([...meshesIn(wardrobeModel(build, other)).keys()], other).toEqual([...meshesIn(wardrobeModel(build, plain)).keys()]);
+    }
   });
 
-  it("has the kitchen things to hold", () => {
-    for (const part of SCULPTED_PARTS) expect(meshesIn(wardrobeModel("held", part)).size, part).toBeGreaterThan(0);
+  it.each(BUILDS.map((build) => build.id))("keeps the %s's hands closed in every move, round the place where they hold things", (build) => {
+    const clips = modelFile(wardrobeModel(build, "clips"));
+    const place = (model: ModelFile, bone: string) => model.nodes.find((node) => node.name === bone)?.translation;
+    for (const { bone } of HANDS) expect(place(clips, bone), bone).toEqual(place(modelFile(wardrobeModel(build, "body")), bone));
+    const closed = new Map<number, number[]>();
+    const opening = new Set<string>();
+    for (const { name, channels, samplers } of clips.animations ?? []) {
+      for (const { sampler, target } of channels.filter((channel) => /^(thumb|index|middle|ring|pinky)_/.test(clips.nodes[channel.target.node]!.name))) {
+        for (const turn of turnsAt(clips, samplers[sampler]!.output)) {
+          const first = closed.get(target.node) ?? turn;
+          closed.set(target.node, first);
+          if (turn.some((part, index) => Math.abs(part - first[index]!) > 0.001)) opening.add(name);
+        }
+      }
+    }
+    expect(closed.size).toBe(30);
+    expect([...opening]).toEqual([]);
+  });
+
+  it("has things of its own to hold", () => {
+    for (const part of WARDROBE_PARTS) expect(meshesIn(wardrobeModel("held", part)).size, part).toBeGreaterThan(0);
   });
 
   it.each(readdirSync(FIGURE_FILES))("dresses %s in no more triangles than a figure may have", (file) => {

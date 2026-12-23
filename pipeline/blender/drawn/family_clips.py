@@ -32,6 +32,11 @@ def main(body: str, out: str) -> None:
     rig = next(obj for obj in bpy.data.objects if obj.type == "ARMATURE")
     for obj in [obj for obj in bpy.data.objects if obj is not rig]:
         bpy.data.objects.remove(obj, do_unlink=True)
+    write_clips(out)
+
+
+def write_clips(out: str) -> None:
+    """Writes the skeleton that is open, alone, with its clips."""
     dropped = 0
     for action in bpy.data.actions:
         for bag in channel_bags(action):

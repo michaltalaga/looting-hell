@@ -359,11 +359,14 @@ test.describe("dressed figures", () => {
     await choose(page, "Hat", "Hood");
     await page.getByLabel("Hat colour", { exact: true }).fill("#202428");
     await choose(page, "Left hand", "Knife");
+    await choose(page, "Scar", "Through the eye");
     // A goat wears no hat: the row goes, and what it held stays for when a human head is back.
     await choose(page, "Head", "Goat");
     await expect(choices(page, "Hat")).toHaveCount(0);
     await expect(page.getByLabel("Hat colour", { exact: true })).toHaveCount(0);
+    await expect(choices(page, "Scar").getByRole("button", { name: "Through the eye", exact: true })).toHaveAttribute("aria-pressed", "true");
     await choose(page, "Head", "Skull");
+    await expect(choices(page, "Scar")).toHaveCount(0);
     await expect(choices(page, "Hat").getByRole("button", { name: "Hood", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(choices(page, "Legs")).toHaveCount(0);
     await choose(page, "Clothes", "Tunic");
@@ -375,7 +378,7 @@ test.describe("dressed figures", () => {
     await expect(unsaved(page)).toHaveText("All saved");
     expect(await savedContent("figures/matriarch.json")).toMatchObject({
       body: { build: "man", stoutness: 30 },
-      head: { head: "head-skull", hat: "hat-hood", hatColour: "#202428" },
+      head: { head: "head-skull", scar: "eye", hat: "hat-hood", hatColour: "#202428" },
       clothes: { main: "tunic", legs: "skirt", apron: "none" },
       hands: { right: "frying-pan", left: "knife" },
     });

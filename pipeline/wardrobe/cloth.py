@@ -247,10 +247,10 @@ class Skirt:
         return (out - surface < -deep) & (points[:, 2] < self.top - 0.012)
 
     def swing(self, points: np.ndarray) -> np.ndarray:
-        """It hangs from the hips; lower down it goes along with the legs, the more the nearer its hem."""
+        """It hangs from the hips and, right under them, lies on the thighs, so that a raised knee lifts it rather than coming through; from the knees down it goes halfway with the shins."""
         hips, knee = self.build.at("thigh_l")[2], self.build.at("calf_l")[2]
         z = points[:, 2]
-        legs = 0.86 * rise(z, hips + 0.02, hips - 0.22)
+        legs = 0.97 * rise(z, hips + 0.05, hips - 0.09)
         shins = 0.50 * rise(z, knee + 0.05, knee - 0.28)
-        left = rise(points[:, 0], -0.11, 0.11)
+        left = rise(points[:, 0], -0.07, 0.07)
         return np.stack([1 - legs, legs * (1 - shins) * left, legs * shins * left, legs * (1 - shins) * (1 - left), legs * shins * (1 - left)], -1)

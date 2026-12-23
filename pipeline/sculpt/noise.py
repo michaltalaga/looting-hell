@@ -9,8 +9,18 @@ ASKEW = np.array([[0.36, 0.48, -0.80], [-0.80, 0.60, 0.0], [0.48, 0.64, 0.60]], 
 
 def random_at(cells: np.ndarray, seed: int = 0) -> np.ndarray:
     """A number from 0 to 1 for each whole-numbered cell, always the same one."""
+    return scrambled(sum(numbered(cells[:, axis], axis) for axis in range(3)), seed)
+
+
+def numbered(rows: np.ndarray, axis: int) -> np.ndarray:
+    """What a cell's place along one axis adds to its number."""
     with np.errstate(over="ignore"):
-        mixed = (cells.astype(np.int64).astype(np.uint32) * PRIMES).sum(-1, dtype=np.uint32) + np.uint32(seed * 7919)
+        return rows.astype(np.int64).astype(np.uint32) * PRIMES[axis]
+
+
+def scrambled(numbers: np.ndarray, seed: int) -> np.ndarray:
+    with np.errstate(over="ignore"):
+        mixed = numbers + np.uint32(seed * 7919)
         mixed = (mixed ^ (mixed >> np.uint32(13))) * SCRAMBLE
         mixed = (mixed ^ (mixed >> np.uint32(16))) * PRIMES[0]
     return ((mixed >> np.uint32(8)) & np.uint32(0xFFFF)).astype(np.float32) / 65535
@@ -22,11 +32,12 @@ def blotches(points: np.ndarray, size: float, seed: int = 0) -> np.ndarray:
     cell = np.floor(scaled)
     share = (scaled - cell).astype(np.float32)
     share = share * share * (3 - 2 * share)
+    # Each axis on its own, at both of its ends: every corner of a cell is made of these.
+    ends = [[(1 - share[:, axis], numbered(cell[:, axis], axis)), (share[:, axis], numbered(cell[:, axis] + 1, axis))] for axis in range(3)]
     total = np.zeros(len(points), np.float32)
     for corner in range(8):
-        step = np.array([corner & 1, corner >> 1 & 1, corner >> 2 & 1])
-        weight = np.where(step, share, 1 - share).prod(-1)
-        total += weight * random_at(cell + step, seed)
+        (x, across), (y, along), (z, up) = (ends[axis][corner >> axis & 1] for axis in range(3))
+        total += x * y * z * scrambled(across + along + up, seed)
     return total
 
 

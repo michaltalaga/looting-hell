@@ -11,6 +11,7 @@ BLOOD, BLOOD_OLD = rgb("#470b08"), rgb("#2a0f0b")
 HIDE, HIDE_DARK, HIDE_WORN = rgb("#5a3d2a"), rgb("#2a1b13"), rgb("#8b6646")
 IRON, IRON_DARK, RUST, RUST_BRIGHT = rgb("#8a8a88"), rgb("#3c3b3c"), rgb("#6b3a22"), rgb("#a35c2e")
 BRASS, BRASS_DARK = rgb("#a9803a"), rgb("#4a3318")
+WOOD, WOOD_DARK, WOOD_LIGHT = rgb("#5f452c"), rgb("#2a1b11"), rgb("#87663f")
 WAX, WAX_OLD, WICK = rgb("#e0cfa2"), rgb("#a98d5c"), rgb("#1b1512")
 BONE, BONE_BROWN, HOLLOW = rgb("#cdbb92"), rgb("#7f6540"), rgb("#1d130d")
 FIRE, FIRE_LOW = rgb("#ffd27a"), rgb("#ff7a1e")
@@ -117,6 +118,16 @@ def hollow(spots: Spots) -> Coat:
     return Coat(np.broadcast_to(HOLLOW, spots.at.shape), 0.9)
 
 
+def timber(spots: Spots) -> Coat:
+    """A handle's or a mallet's wood, black with grease and sweat, split along its grain."""
+    at = spots.at
+    rings = strands(at, spots.grain, 0.0032, 0.060, 63)
+    splits = rise(strands(at, spots.grain, 0.0024, 0.045, 64), 0.80, 0.94)
+    greased = rise(cloudy(at, 0.040, 65), 0.62, 0.36)
+    colour = mix(mix(WOOD, WOOD_LIGHT, 0.7 * rings), WOOD_DARK, 0.75 * greased)
+    return Coat(mix(colour, HOLLOW, 0.8 * splits), 0.72 - 0.25 * greased, 0, 0.0007 * rings - 0.0016 * splits)
+
+
 def rope(spots: Spots) -> Coat:
     at = spots.at
     twist = np.sin((at @ np.array((0.6, 0.5, 1.0)) + (spots.grain * at).sum(-1) * 0.4) * 2 * np.pi / 0.012)
@@ -124,5 +135,5 @@ def rope(spots: Spots) -> Coat:
 
 
 PAINTS: dict[str, Paint] = {
-    "lining": lining, "hide": hide, "strap": strap, "iron": iron, "brass": brass, "wax": wax, "flame": flame, "bone": bone, "hollow": hollow, "rope": rope,
+    "lining": lining, "hide": hide, "strap": strap, "iron": iron, "brass": brass, "wax": wax, "flame": flame, "bone": bone, "hollow": hollow, "rope": rope, "timber": timber,
 }

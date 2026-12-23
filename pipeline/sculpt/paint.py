@@ -108,3 +108,16 @@ def rise(values: np.ndarray, start: float, end: float) -> np.ndarray:
     """0 before `start`, 1 past `end`, and smoothly between; `start` may be the greater."""
     share = np.clip((values - start) / (end - start), 0, 1)
     return share * share * (3 - 2 * share)
+
+
+def from_lines(points: np.ndarray, lines: list[list[tuple[float, float, float]]], counted: tuple[float, float, float] = (1, 0.35, 1)) -> np.ndarray:
+    """How far each point is from the nearest of these lines. `counted` is how much each way counts: little into a face, so that lines needn't lie right on the skin."""
+    squeeze = np.array(counted, np.float32)
+    found = np.full(len(points), 9.0, np.float32)
+    for line in lines:
+        places = np.array(line, np.float32) * squeeze
+        for start, end in zip(places[:-1], places[1:]):
+            along = end - start
+            share = np.clip((points * squeeze - start) @ along / max(along @ along, 1e-12), 0, 1)[:, None]
+            found = np.minimum(found, np.linalg.norm(points * squeeze - start - share * along, axis=-1))
+    return found

@@ -22,6 +22,8 @@ export interface SlotChoice extends Option {
   readonly covers?: readonly string[];
   /** Whether it takes the slot's colour. */
   readonly dyed?: boolean;
+  /** Pieces of other slots it changes: which model is worn in place of which. */
+  readonly instead?: Readonly<Record<string, string>>;
 }
 
 /** A place on a figure that takes one thing at a time: the choices there are, the first of them worn by a new figure. */
@@ -40,16 +42,26 @@ const none = (label: string): SlotChoice => ({ id: "none", label, pieces: [] });
 /** One piece, called by its own name. */
 const one = (id: string, label: string, more: Partial<SlotChoice> = {}): SlotChoice => ({ id, label, pieces: [id], ...more });
 
-const HUMAN_HEADS = ["head-young", "head-old", "head-scarred"];
+const HUMAN_HEADS = ["head-young", "head-old"];
 const HUMAN = { key: "head", is: HUMAN_HEADS };
+/** The heads with skin to cut. A scar goes into the skin, so each has a model of its own with it. */
+const FACES = [...HUMAN_HEADS, "head-goat", "head-pig"];
+/** A head's model with a scar. */
+const scarred = (head: string): string => `${head}-scarred`;
 
 /** What a figure has above its neck: hair and masks are shaped to human heads, and hats sit well on a skull too. */
 export const HEAD_SLOTS: readonly Slot[] = [
   {
     key: "head",
     label: "Head",
-    choices: [one("head-young", "Young"), one("head-old", "Old"), one("head-scarred", "Scarred"), one("head-goat", "Goat", { dyed: true }), one("head-pig", "Pig"), one("head-skull", "Skull")],
+    choices: [one("head-young", "Young"), one("head-old", "Old"), one("head-goat", "Goat", { dyed: true }), one("head-pig", "Pig"), one("head-skull", "Skull")],
     dye: { key: "furColour", label: "Fur colour", blank: "#6b5a4a" },
+  },
+  {
+    key: "scar",
+    label: "Scar",
+    choices: [none("None"), { id: "eye", label: "Through the eye", pieces: [], instead: Object.fromEntries(FACES.map((head) => [head, scarred(head)])) }],
+    onlyWith: { key: "head", is: FACES },
   },
   {
     key: "mark",
