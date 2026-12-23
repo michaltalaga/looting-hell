@@ -1,0 +1,16 @@
+{
+  "id": "war-drum",
+  "name": "Great drum",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "war_drum",
+  "size": {
+    "width": 2.0,
+    "depth": 1.15,
+    "height": 2.1
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

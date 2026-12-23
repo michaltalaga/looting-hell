@@ -47,6 +47,8 @@ const MIXES: Readonly<Record<Soil, GroundMix>> = {
   flesh: { main: "flesh", patch: "gristle", patches: 0.3, under: "flesh" },
   flagstone: { main: "flagstone", patch: "ash", patches: 0.22, under: "basalt" },
   mire: { main: "mud", patch: "gore", patches: 0.24, under: "earth" },
+  marsh: { main: "bog", patch: "stagnant", patches: 0.34, under: "earth" },
+  sand: { main: "sand", patch: "scorched", patches: 0.22, under: "earth" },
 };
 /** Grounds that people and wheels wear down to bare earth round a house. */
 const WORN: ReadonlySet<Soil> = new Set(["grass", "earth"]);

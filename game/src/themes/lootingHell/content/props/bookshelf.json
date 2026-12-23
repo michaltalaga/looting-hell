@@ -1,0 +1,16 @@
+{
+  "id": "bookshelf",
+  "name": "Chained bookcase",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "bookshelf",
+  "size": {
+    "width": 2.6,
+    "depth": 0.75,
+    "height": 3.8
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

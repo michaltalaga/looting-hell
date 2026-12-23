@@ -1,0 +1,16 @@
+{
+  "id": "lectern",
+  "name": "Bat lectern",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "lectern",
+  "size": {
+    "width": 1.65,
+    "depth": 1.0,
+    "height": 2.0
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff5a2a",
+  "hasFront": true
+}

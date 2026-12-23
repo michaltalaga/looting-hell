@@ -1,0 +1,16 @@
+{
+  "id": "windlass",
+  "name": "Windlass",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "windlass",
+  "size": {
+    "width": 2.5,
+    "depth": 2.0,
+    "height": 2.15
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff7a20",
+  "hasFront": true
+}

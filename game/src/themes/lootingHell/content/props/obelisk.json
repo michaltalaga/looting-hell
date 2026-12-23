@@ -1,0 +1,16 @@
+{
+  "id": "obelisk",
+  "name": "Burning obelisk",
+  "kind": "building",
+  "source": "shape",
+  "shape": "obelisk",
+  "size": {
+    "width": 2.0,
+    "depth": 1.8,
+    "height": 5.3
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff5a2a",
+  "hasFront": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "bog-pool",
+  "name": "Bog with drowned faces",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "bog_pool",
+  "size": {
+    "width": 3.55,
+    "depth": 3.3,
+    "height": 0.2
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

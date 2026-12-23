@@ -1,0 +1,16 @@
+{
+  "id": "stone-toad",
+  "name": "Stone toad",
+  "kind": "other",
+  "source": "shape",
+  "shape": "stone_toad",
+  "size": {
+    "width": 2.55,
+    "depth": 2.5,
+    "height": 1.6
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

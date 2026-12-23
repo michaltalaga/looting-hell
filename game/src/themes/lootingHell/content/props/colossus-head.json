@@ -1,0 +1,16 @@
+{
+  "id": "colossus-head",
+  "name": "Fallen colossus",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "colossus_head",
+  "size": {
+    "width": 3.3,
+    "depth": 2.65,
+    "height": 2.75
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

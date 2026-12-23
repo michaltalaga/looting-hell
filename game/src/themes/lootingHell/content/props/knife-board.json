@@ -1,0 +1,16 @@
+{
+  "id": "knife-board",
+  "name": "Knife thrower's board",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "knife_board",
+  "size": {
+    "width": 2.4,
+    "depth": 1.2,
+    "height": 2.6
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

@@ -1,14 +1,14 @@
 {
   "id": "skull-heap",
   "name": "Heap of skulls",
-  "kind": "rock",
+  "kind": "other",
   "source": "ai",
   "shape": "",
   "prompt": "A low wide heap of a dozen large human skulls piled up like cannonballs, every skull the same pale bone colour with big black eye holes, the top one with short dark brown horns",
   "picture": "props/skull-heap/skull-heap.jpg",
   "size": {
-    "width": 1.67,
-    "depth": 1.66,
+    "width": 1.48,
+    "depth": 1.49,
     "height": 1.1
   },
   "cover": "heavy",

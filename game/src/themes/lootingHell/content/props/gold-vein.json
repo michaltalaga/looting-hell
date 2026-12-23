@@ -1,0 +1,16 @@
+{
+  "id": "gold-vein",
+  "name": "Vein of gold",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "gold_vein",
+  "size": {
+    "width": 3.15,
+    "depth": 2.4,
+    "height": 1.65
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "swing-boat",
+  "name": "Dragon swing",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "swing_boat",
+  "size": {
+    "width": 3.7,
+    "depth": 2.15,
+    "height": 3.35
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

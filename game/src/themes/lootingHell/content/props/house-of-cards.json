@@ -1,0 +1,16 @@
+{
+  "id": "house-of-cards",
+  "name": "House of cards",
+  "kind": "other",
+  "source": "shape",
+  "shape": "house_of_cards",
+  "size": {
+    "width": 2.6,
+    "depth": 0.75,
+    "height": 3.05
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

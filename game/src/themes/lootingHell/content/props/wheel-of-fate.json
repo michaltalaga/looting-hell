@@ -1,0 +1,16 @@
+{
+  "id": "wheel-of-fate",
+  "name": "Wheel of fate",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "wheel_of_fate",
+  "size": {
+    "width": 2.8,
+    "depth": 0.9,
+    "height": 4.1
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

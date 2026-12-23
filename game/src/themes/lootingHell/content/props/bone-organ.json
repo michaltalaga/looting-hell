@@ -1,0 +1,16 @@
+{
+  "id": "bone-organ",
+  "name": "Organ of bones",
+  "kind": "building",
+  "source": "shape",
+  "shape": "bone_organ",
+  "size": {
+    "width": 3.45,
+    "depth": 2.1,
+    "height": 3.7
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

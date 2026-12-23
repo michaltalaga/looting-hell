@@ -1,0 +1,114 @@
+{
+  "id": "black-chapel",
+  "name": "Black chapel",
+  "layout": "open",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "flagstone",
+  "ground": "#332c34",
+  "mood": {
+    "sky": "#06030a",
+    "fog": "#170c18",
+    "darkness": 82
+  },
+  "props": [
+    {
+      "prop": "chapel-window",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "edges"
+    },
+    {
+      "prop": "bone-organ",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "black-altar",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "pew",
+      "count": {
+        "min": 6,
+        "max": 9
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "pulpit",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "confessional",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "broken-column",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "blood-font",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "candelabrum",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "bell-frame",
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "broken-angel",
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "candles",
+      "count": {
+        "min": 1,
+        "max": 3
+      },
+      "place": "scatter"
+    }
+  ]
+}

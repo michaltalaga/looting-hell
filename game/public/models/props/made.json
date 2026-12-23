@@ -47,12 +47,36 @@
       "height": 2.65
     }
   },
+  "beast-wagon": {
+    "shape": "beast_wagon",
+    "size": {
+      "width": 4.3,
+      "depth": 2.75,
+      "height": 3.2
+    }
+  },
   "bell": {
     "shape": "bell",
     "size": {
       "width": 2.5,
       "depth": 1.45,
       "height": 2.8
+    }
+  },
+  "bell-frame": {
+    "shape": "bell_frame",
+    "size": {
+      "width": 2.6,
+      "depth": 1.7,
+      "height": 3.0
+    }
+  },
+  "black-altar": {
+    "shape": "black_altar",
+    "size": {
+      "width": 3.0,
+      "depth": 1.7,
+      "height": 2.1
     }
   },
   "black-river": {
@@ -71,6 +95,14 @@
       "height": 0.9
     }
   },
+  "blood-font": {
+    "shape": "blood_font",
+    "size": {
+      "width": 1.35,
+      "depth": 1.35,
+      "height": 1.15
+    }
+  },
   "blood-fountain": {
     "picture": "props/blood-fountain/blood-fountain.jpg",
     "size": {
@@ -87,6 +119,46 @@
       "height": 0.45
     }
   },
+  "boardwalk": {
+    "shape": "boardwalk",
+    "size": {
+      "width": 4.05,
+      "depth": 1.55,
+      "height": 0.6
+    }
+  },
+  "bog-fungus": {
+    "shape": "bog_fungus",
+    "size": {
+      "width": 1.75,
+      "depth": 1.75,
+      "height": 1.9
+    }
+  },
+  "bog-pool": {
+    "shape": "bog_pool",
+    "size": {
+      "width": 3.55,
+      "depth": 3.3,
+      "height": 0.2
+    }
+  },
+  "bone-cactus": {
+    "shape": "bone_cactus",
+    "size": {
+      "width": 1.4,
+      "depth": 1.1,
+      "height": 2.3
+    }
+  },
+  "bone-dice": {
+    "shape": "bone_dice",
+    "size": {
+      "width": 2.7,
+      "depth": 1.7,
+      "height": 1.1
+    }
+  },
   "bone-field": {
     "shape": "bone_field",
     "size": {
@@ -95,12 +167,36 @@
       "height": 0.6
     }
   },
+  "bone-organ": {
+    "shape": "bone_organ",
+    "size": {
+      "width": 3.45,
+      "depth": 2.1,
+      "height": 3.7
+    }
+  },
   "bone-throne": {
     "picture": "props/bone-throne/bone-throne.jpg",
     "size": {
       "width": 2.22,
       "depth": 2.24,
       "height": 3.2
+    }
+  },
+  "book-heap": {
+    "shape": "book_heap",
+    "size": {
+      "width": 2.6,
+      "depth": 2.15,
+      "height": 1.05
+    }
+  },
+  "bookshelf": {
+    "shape": "bookshelf",
+    "size": {
+      "width": 2.6,
+      "depth": 0.75,
+      "height": 3.8
     }
   },
   "brazier": {
@@ -159,6 +255,14 @@
       "height": 1.5
     }
   },
+  "broken-column": {
+    "shape": "broken_column",
+    "size": {
+      "width": 2.5,
+      "depth": 2.1,
+      "height": 3.0
+    }
+  },
   "burning-feet": {
     "shape": "burning_feet",
     "size": {
@@ -189,6 +293,22 @@
       "width": 1.6,
       "depth": 1.65,
       "height": 3.05
+    }
+  },
+  "candelabrum": {
+    "shape": "candelabrum",
+    "size": {
+      "width": 1.55,
+      "depth": 0.7,
+      "height": 2.6
+    }
+  },
+  "candle-desk": {
+    "shape": "candle_desk",
+    "size": {
+      "width": 2.85,
+      "depth": 1.55,
+      "height": 1.7
     }
   },
   "candles": {
@@ -247,6 +367,14 @@
       "height": 0.95
     }
   },
+  "chapel-window": {
+    "shape": "chapel_window",
+    "size": {
+      "width": 3.85,
+      "depth": 1.4,
+      "height": 3.75
+    }
+  },
   "cliff": {
     "shape": "cliff",
     "size": {
@@ -269,6 +397,22 @@
       "width": 2.25,
       "depth": 1.5,
       "height": 0.8
+    }
+  },
+  "colossus-head": {
+    "shape": "colossus_head",
+    "size": {
+      "width": 3.3,
+      "depth": 2.65,
+      "height": 2.75
+    }
+  },
+  "confessional": {
+    "shape": "confessional",
+    "size": {
+      "width": 3.0,
+      "depth": 1.35,
+      "height": 3.05
     }
   },
   "cottage": {
@@ -343,6 +487,22 @@
       "height": 6.9
     }
   },
+  "drowning-man": {
+    "shape": "drowning_man",
+    "size": {
+      "width": 1.9,
+      "depth": 1.9,
+      "height": 1.5
+    }
+  },
+  "dune": {
+    "shape": "dune",
+    "size": {
+      "width": 3.85,
+      "depth": 2.0,
+      "height": 1.05
+    }
+  },
   "egg-house": {
     "picture": "props/egg-house/egg-house.jpg",
     "size": {
@@ -357,6 +517,14 @@
       "width": 1.15,
       "depth": 1.5,
       "height": 1.35
+    }
+  },
+  "eye-stalk": {
+    "picture": "props/eye-stalk/eye-stalk.jpg",
+    "size": {
+      "width": 1.93,
+      "depth": 1.91,
+      "height": 2.0
     }
   },
   "feet-field": {
@@ -389,6 +557,14 @@
       "width": 3.45,
       "depth": 3.9,
       "height": 4.35
+    }
+  },
+  "fire-rain": {
+    "shape": "fire_rain",
+    "size": {
+      "width": 2.65,
+      "depth": 2.7,
+      "height": 1.05
     }
   },
   "fish-head": {
@@ -442,8 +618,32 @@
   "giant-ears": {
     "picture": "props/giant-ears/giant-ears.jpg",
     "size": {
-      "width": 2.03,
-      "depth": 0.21,
+      "width": 2.78,
+      "depth": 0.39,
+      "height": 2.2
+    }
+  },
+  "giant-feet": {
+    "shape": "giant_feet",
+    "size": {
+      "width": 3.8,
+      "depth": 3.15,
+      "height": 2.95
+    }
+  },
+  "giant-inkwell": {
+    "shape": "giant_inkwell",
+    "size": {
+      "width": 1.95,
+      "depth": 2.15,
+      "height": 2.8
+    }
+  },
+  "giant-skull": {
+    "picture": "props/giant-skull/giant-skull.jpg",
+    "size": {
+      "width": 2.47,
+      "depth": 1.95,
       "height": 2.2
     }
   },
@@ -453,6 +653,14 @@
       "width": 2.01,
       "depth": 1.69,
       "height": 2.8
+    }
+  },
+  "gold-vein": {
+    "shape": "gold_vein",
+    "size": {
+      "width": 3.15,
+      "depth": 2.4,
+      "height": 1.65
     }
   },
   "grindstone": {
@@ -503,6 +711,14 @@
       "height": 2.15
     }
   },
+  "hellmouth": {
+    "picture": "props/hellmouth/hellmouth.jpg",
+    "size": {
+      "width": 4.84,
+      "depth": 4.51,
+      "height": 4.6
+    }
+  },
   "hook-rack": {
     "shape": "hook_rack",
     "size": {
@@ -517,6 +733,14 @@
       "width": 6,
       "depth": 5,
       "height": 6
+    }
+  },
+  "house-of-cards": {
+    "shape": "house_of_cards",
+    "size": {
+      "width": 2.6,
+      "depth": 0.75,
+      "height": 3.05
     }
   },
   "ice-boulder": {
@@ -563,6 +787,14 @@
     "shape": "iron_maiden",
     "size": {
       "width": 1.65,
+      "depth": 1.2,
+      "height": 2.6
+    }
+  },
+  "knife-board": {
+    "shape": "knife_board",
+    "size": {
+      "width": 2.4,
       "depth": 1.2,
       "height": 2.6
     }
@@ -623,6 +855,14 @@
       "height": 1.9
     }
   },
+  "lectern": {
+    "shape": "lectern",
+    "size": {
+      "width": 1.65,
+      "depth": 1.0,
+      "height": 2.0
+    }
+  },
   "ledger-desk": {
     "shape": "ledger_desk",
     "size": {
@@ -647,6 +887,14 @@
       "height": 2.45
     }
   },
+  "marsh-tomb": {
+    "shape": "marsh_tomb",
+    "size": {
+      "width": 2.45,
+      "depth": 2.45,
+      "height": 3.4
+    }
+  },
   "mausoleum": {
     "shape": "mausoleum",
     "size": {
@@ -658,9 +906,9 @@
   "maw": {
     "picture": "props/maw/maw.jpg",
     "size": {
-      "width": 0.99,
-      "depth": 0.77,
-      "height": 0.9
+      "width": 1.53,
+      "depth": 1.2,
+      "height": 1.4
     }
   },
   "meat-rack": {
@@ -669,6 +917,14 @@
       "width": 2.5,
       "depth": 0.9,
       "height": 2.15
+    }
+  },
+  "mine-mouth": {
+    "shape": "mine_mouth",
+    "size": {
+      "width": 5.45,
+      "depth": 3.9,
+      "height": 3.15
     }
   },
   "mousetrap": {
@@ -695,6 +951,14 @@
       "height": 2.25
     }
   },
+  "obelisk": {
+    "shape": "obelisk",
+    "size": {
+      "width": 2.0,
+      "depth": 1.8,
+      "height": 5.3
+    }
+  },
   "obsidian-shards": {
     "shape": "obsidian_shards",
     "size": {
@@ -719,12 +983,28 @@
       "height": 1.1
     }
   },
+  "ore-cart": {
+    "shape": "ore_cart",
+    "size": {
+      "width": 2.4,
+      "depth": 1.2,
+      "height": 1.65
+    }
+  },
   "palisade": {
     "shape": "palisade",
     "size": {
       "width": 4.0,
       "depth": 0.65,
       "height": 2.45
+    }
+  },
+  "pew": {
+    "shape": "pew",
+    "size": {
+      "width": 2.8,
+      "depth": 1.05,
+      "height": 1.7
     }
   },
   "pier": {
@@ -749,6 +1029,14 @@
       "width": 2.5,
       "depth": 2.5,
       "height": 6.6
+    }
+  },
+  "pit-props": {
+    "shape": "pit_props",
+    "size": {
+      "width": 2.75,
+      "depth": 1.85,
+      "height": 3.15
     }
   },
   "pitch-ditch": {
@@ -783,6 +1071,22 @@
       "height": 1.3
     }
   },
+  "pulpit": {
+    "shape": "pulpit",
+    "size": {
+      "width": 2.5,
+      "depth": 2.15,
+      "height": 4.1
+    }
+  },
+  "puppet-booth": {
+    "shape": "puppet_booth",
+    "size": {
+      "width": 2.1,
+      "depth": 1.4,
+      "height": 3.5
+    }
+  },
   "pyre": {
     "shape": "pyre",
     "size": {
@@ -807,12 +1111,28 @@
       "height": 1.2
     }
   },
+  "rails": {
+    "shape": "rails",
+    "size": {
+      "width": 4.0,
+      "depth": 1.5,
+      "height": 0.25
+    }
+  },
   "ribcage": {
     "picture": "props/ribcage/ribcage.jpg",
     "size": {
       "width": 3.97,
       "depth": 4.61,
       "height": 2.4
+    }
+  },
+  "rings-of-hell": {
+    "shape": "rings_of_hell",
+    "size": {
+      "width": 2.5,
+      "depth": 2.1,
+      "height": 2.1
     }
   },
   "rock": {
@@ -823,12 +1143,36 @@
       "height": 1
     }
   },
+  "root-arch": {
+    "shape": "root_arch",
+    "size": {
+      "width": 3.35,
+      "depth": 2.5,
+      "height": 3.2
+    }
+  },
   "ruin": {
     "shape": "ruin",
     "size": {
       "width": 5,
       "depth": 3.6,
       "height": 2.7
+    }
+  },
+  "scorched-wagon": {
+    "shape": "scorched_wagon",
+    "size": {
+      "width": 4.2,
+      "depth": 2.35,
+      "height": 2.15
+    }
+  },
+  "scroll-rack": {
+    "shape": "scroll_rack",
+    "size": {
+      "width": 2.4,
+      "depth": 1.5,
+      "height": 2.05
     }
   },
   "shrine": {
@@ -850,8 +1194,8 @@
   "skull-heap": {
     "picture": "props/skull-heap/skull-heap.jpg",
     "size": {
-      "width": 1.67,
-      "depth": 1.66,
+      "width": 1.48,
+      "depth": 1.49,
       "height": 1.1
     }
   },
@@ -975,6 +1319,14 @@
       "height": 2.8
     }
   },
+  "stone-toad": {
+    "shape": "stone_toad",
+    "size": {
+      "width": 2.55,
+      "depth": 2.5,
+      "height": 1.6
+    }
+  },
   "strongbox": {
     "shape": "strongbox",
     "size": {
@@ -997,6 +1349,22 @@
       "width": 1.6,
       "depth": 1.6,
       "height": 1.1
+    }
+  },
+  "sunken-idol": {
+    "shape": "sunken_idol",
+    "size": {
+      "width": 3.5,
+      "depth": 3.5,
+      "height": 2.1
+    }
+  },
+  "swing-boat": {
+    "shape": "swing_boat",
+    "size": {
+      "width": 3.7,
+      "depth": 2.15,
+      "height": 3.35
     }
   },
   "table": {
@@ -1053,6 +1421,14 @@
       "width": 1.0,
       "depth": 1.9,
       "height": 1.3
+    }
+  },
+  "tool-barrel": {
+    "shape": "tool_barrel",
+    "size": {
+      "width": 1.75,
+      "depth": 1.2,
+      "height": 2.25
     }
   },
   "treasure": {
@@ -1119,6 +1495,14 @@
       "height": 2
     }
   },
+  "war-drum": {
+    "shape": "war_drum",
+    "size": {
+      "width": 2.0,
+      "depth": 1.15,
+      "height": 2.1
+    }
+  },
   "war-tent": {
     "shape": "war_tent",
     "size": {
@@ -1141,6 +1525,30 @@
       "width": 1.8,
       "depth": 1.5,
       "height": 2.65
+    }
+  },
+  "whale-bones": {
+    "shape": "whale_bones",
+    "size": {
+      "width": 6.15,
+      "depth": 2.0,
+      "height": 1.9
+    }
+  },
+  "wheel-of-fate": {
+    "shape": "wheel_of_fate",
+    "size": {
+      "width": 2.8,
+      "depth": 0.9,
+      "height": 4.1
+    }
+  },
+  "windlass": {
+    "shape": "windlass",
+    "size": {
+      "width": 2.5,
+      "depth": 2.0,
+      "height": 2.15
     }
   }
 }

@@ -1,0 +1,16 @@
+{
+  "id": "chapel-window",
+  "name": "Chapel window",
+  "kind": "building",
+  "source": "shape",
+  "shape": "chapel_window",
+  "size": {
+    "width": 3.85,
+    "depth": 1.4,
+    "height": 3.75
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff5a2a",
+  "hasFront": true
+}

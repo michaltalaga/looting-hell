@@ -349,7 +349,8 @@ test("a new prop is given its shape and size, its model generated and shown besi
   await expect(stage(page)).toHaveAttribute("data-figures", "2", DRAWN);
   await page.mouse.move(0, 0);
   await expect(jobsListed(page)).toHaveCount(1);
-  await expect(page).toHaveScreenshot("prop-page.png", withoutStage(page));
+  // The list beside the page names every prop there is, which grows with the content.
+  await expect(page).toHaveScreenshot("prop-page.png", { ...withoutStage(page), mask: [stage(page), page.locator("nav.sidebar")] });
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
   const size = { width: 1.25, depth: 1, height: 4 };

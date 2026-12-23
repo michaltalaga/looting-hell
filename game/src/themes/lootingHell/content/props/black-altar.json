@@ -1,0 +1,16 @@
+{
+  "id": "black-altar",
+  "name": "Black altar",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "black_altar",
+  "size": {
+    "width": 3.0,
+    "depth": 1.7,
+    "height": 2.1
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "hasFront": true
+}

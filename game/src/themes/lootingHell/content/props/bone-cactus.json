@@ -1,0 +1,16 @@
+{
+  "id": "bone-cactus",
+  "name": "Cactus in a skeleton",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "bone_cactus",
+  "size": {
+    "width": 1.4,
+    "depth": 1.1,
+    "height": 2.3
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

@@ -1,0 +1,114 @@
+{
+  "id": "mines-of-mammon",
+  "name": "Mines of Mammon",
+  "layout": "cave",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "rock",
+  "ground": "#3b332c",
+  "mood": {
+    "sky": "#050304",
+    "fog": "#180f0a",
+    "darkness": 82
+  },
+  "props": [
+    {
+      "prop": "rails",
+      "count": {
+        "min": 4,
+        "max": 6
+      },
+      "place": "across"
+    },
+    {
+      "prop": "mine-mouth",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "edges"
+    },
+    {
+      "prop": "cliff",
+      "count": {
+        "min": 5,
+        "max": 8
+      },
+      "place": "edges"
+    },
+    {
+      "prop": "gold-vein",
+      "count": {
+        "min": 3,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "ore-cart",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "windlass",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "pit-props",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "tool-barrel",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "stalagmite",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "coin-heap",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "lamp-post",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "crate",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "clusters"
+    }
+  ]
+}

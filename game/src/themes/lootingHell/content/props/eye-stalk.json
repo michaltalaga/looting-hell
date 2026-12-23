@@ -1,0 +1,18 @@
+{
+  "id": "eye-stalk",
+  "name": "Staring eye",
+  "kind": "other",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A giant eyeball on top of a thick fleshy stalk growing from a ring of fat roots, white eyeball with a large yellow iris and black pupil, dark pink fleshy stalk and eyelids",
+  "picture": "props/eye-stalk/eye-stalk.jpg",
+  "size": {
+    "width": 1.93,
+    "depth": 1.91,
+    "height": 2.0
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

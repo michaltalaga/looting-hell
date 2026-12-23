@@ -1,0 +1,16 @@
+{
+  "id": "pew",
+  "name": "Pew",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "pew",
+  "size": {
+    "width": 2.8,
+    "depth": 1.05,
+    "height": 1.7
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

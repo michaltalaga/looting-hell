@@ -1,0 +1,16 @@
+{
+  "id": "tool-barrel",
+  "name": "Barrel of picks",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "tool_barrel",
+  "size": {
+    "width": 1.75,
+    "depth": 1.2,
+    "height": 2.25
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "hasFront": true
+}

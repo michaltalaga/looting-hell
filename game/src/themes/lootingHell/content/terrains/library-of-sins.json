@@ -1,0 +1,98 @@
+{
+  "id": "library-of-sins",
+  "name": "Library of sins",
+  "layout": "cave",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "flagstone",
+  "ground": "#3a2f2a",
+  "mood": {
+    "sky": "#060304",
+    "fog": "#1a100c",
+    "darkness": 80
+  },
+  "props": [
+    {
+      "prop": "bookshelf",
+      "count": {
+        "min": 7,
+        "max": 10
+      },
+      "place": "rows"
+    },
+    {
+      "prop": "book-heap",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "lectern",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "giant-inkwell",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "scroll-rack",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "rings-of-hell",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "candle-desk",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "ledger-desk",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "candelabrum",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "cage",
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "place": "scatter"
+    }
+  ]
+}

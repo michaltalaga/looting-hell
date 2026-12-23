@@ -21,6 +21,8 @@ const LINE_DRIFT = 2;
 const FRONT_TO_NEAR_SIDE: QuarterTurns = 2;
 
 const anyTurn = (site: PlacementSite): QuarterTurns => (site.prop.hasFront ? FRONT_TO_NEAR_SIDE : (rollBetween(site.random, 0, 3) as QuarterTurns));
+/** Turned along the board's width, one way or the other, so that pieces laid in a line don't all look the same. */
+const alongWidth = (site: PlacementSite): QuarterTurns => (site.prop.hasFront || site.random.next() < 0.5 ? FRONT_TO_NEAR_SIDE : 0);
 const anySpot = (site: PlacementSite): Point => ({ x: site.random.next() * site.width, z: site.random.next() * site.depth });
 
 /** Pieces anywhere there is room, turned any way, or to be seen from the front where the prop has one. */
@@ -37,9 +39,9 @@ export const scatter: Placement = (site, count) => {
  * line up in front of earlier ones.
  */
 export const rows: Placement = (site, count) => {
-  const alongWidth = site.plan.rowsAlong === "width";
-  const length = alongWidth ? site.width : site.depth;
-  const across = alongWidth ? site.depth : site.width;
+  const alongBoard = site.plan.rowsAlong === "width";
+  const length = alongBoard ? site.width : site.depth;
+  const across = alongBoard ? site.depth : site.width;
   const perRow = Math.ceil(count / 2);
   const slot = length / perRow;
   const halfDepth = site.prop.size.depth / 2;
@@ -49,7 +51,7 @@ export const rows: Placement = (site, count) => {
     for (let inset = halfDepth; inset <= across / 2; inset += SLIDE_STEP) {
       const out = first ? inset : across - inset;
       // Each row faces the other: south +Z and north -Z, or west +X and east -X.
-      const placed = alongWidth ? site.put({ x: along, z: out }, first ? 0 : 2) : site.put({ x: out, z: along }, first ? 1 : 3);
+      const placed = alongBoard ? site.put({ x: along, z: out }, first ? 0 : 2) : site.put({ x: out, z: along }, first ? 1 : 3);
       if (placed) break;
     }
   }
@@ -113,6 +115,6 @@ export const across: Placement = (site, count) => {
   const z = site.depth / 2 + (site.random.next() - 0.5) * 2 * Math.min(LINE_DRIFT, (site.depth - depth) / 2);
   const empty = new Set(Array.from({ length: ways }, (_, way) => rollBetween(site.random, Math.floor((way * places) / ways), Math.floor(((way + 1) * places) / ways) - 1)));
   for (let place = 0; place < places; place += 1) {
-    if (!empty.has(place)) site.put({ x: start + (place + 0.5) * width, z }, 0, 0);
+    if (!empty.has(place)) site.put({ x: start + (place + 0.5) * width, z }, alongWidth(site), 0);
   }
 };

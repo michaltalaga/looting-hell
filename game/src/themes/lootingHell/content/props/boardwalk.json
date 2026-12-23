@@ -1,0 +1,15 @@
+{
+  "id": "boardwalk",
+  "name": "Boardwalk",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "boardwalk",
+  "size": {
+    "width": 4.05,
+    "depth": 1.55,
+    "height": 0.6
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null
+}

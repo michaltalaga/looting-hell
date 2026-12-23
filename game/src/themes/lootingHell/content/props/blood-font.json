@@ -1,0 +1,15 @@
+{
+  "id": "blood-font",
+  "name": "Font of blood",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "blood_font",
+  "size": {
+    "width": 1.35,
+    "depth": 1.35,
+    "height": 1.15
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

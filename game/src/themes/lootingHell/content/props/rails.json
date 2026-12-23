@@ -1,0 +1,15 @@
+{
+  "id": "rails",
+  "name": "Mine rails",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "rails",
+  "size": {
+    "width": 4.0,
+    "depth": 1.5,
+    "height": 0.25
+  },
+  "cover": "none",
+  "blocksMovement": false,
+  "glow": null
+}

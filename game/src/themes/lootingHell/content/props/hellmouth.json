@@ -1,0 +1,18 @@
+{
+  "id": "hellmouth",
+  "name": "Hellmouth",
+  "kind": "building",
+  "source": "ai",
+  "shape": "",
+  "prompt": "The mouth of hell as in medieval paintings: a gigantic monster's head rising out of the ground with its jaws wide open like a gate, thick pale teeth above and below, glowing orange fire inside the mouth, dark red skin, yellow eyes, short black horns",
+  "picture": "props/hellmouth/hellmouth.jpg",
+  "size": {
+    "width": 4.84,
+    "depth": 4.51,
+    "height": 4.6
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff7a20",
+  "hasFront": true
+}

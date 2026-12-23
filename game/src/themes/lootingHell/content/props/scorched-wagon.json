@@ -1,0 +1,16 @@
+{
+  "id": "scorched-wagon",
+  "name": "Scorched wagon",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "scorched_wagon",
+  "size": {
+    "width": 4.2,
+    "depth": 2.35,
+    "height": 2.15
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

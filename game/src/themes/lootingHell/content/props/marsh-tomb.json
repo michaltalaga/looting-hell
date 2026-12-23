@@ -1,0 +1,16 @@
+{
+  "id": "marsh-tomb",
+  "name": "Ferryman's lamp tower",
+  "kind": "building",
+  "source": "shape",
+  "shape": "marsh_tomb",
+  "size": {
+    "width": 2.45,
+    "depth": 2.45,
+    "height": 3.4
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ffb24d",
+  "hasFront": true
+}

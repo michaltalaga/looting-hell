@@ -1,0 +1,16 @@
+{
+  "id": "rings-of-hell",
+  "name": "Model of Hell",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "rings_of_hell",
+  "size": {
+    "width": 2.5,
+    "depth": 2.1,
+    "height": 2.1
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#8ff0d0",
+  "hasFront": true
+}

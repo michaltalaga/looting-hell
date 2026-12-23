@@ -1,0 +1,15 @@
+{
+  "id": "broken-column",
+  "name": "Broken column",
+  "kind": "other",
+  "source": "shape",
+  "shape": "broken_column",
+  "size": {
+    "width": 2.5,
+    "depth": 2.1,
+    "height": 3.0
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

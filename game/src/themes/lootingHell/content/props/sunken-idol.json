@@ -1,0 +1,16 @@
+{
+  "id": "sunken-idol",
+  "name": "Sunken idol",
+  "kind": "other",
+  "source": "shape",
+  "shape": "sunken_idol",
+  "size": {
+    "width": 3.5,
+    "depth": 3.5,
+    "height": 2.1
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#8ff0d0",
+  "hasFront": true
+}

@@ -106,7 +106,7 @@ function slash(tile: PixelTile, x: number, y: number, length: number, colour: st
 }
 
 /** The kinds of ground a cell can be covered with, in the order they lie in the ground's sheet. */
-export const COVERS = ["grass", "earth", "rock", "cobble", "ash", "cinders", "crust", "lava_cracks", "ice", "snow", "flesh", "gristle", "flagstone", "mud", "gore"] as const;
+export const COVERS = ["grass", "earth", "rock", "cobble", "ash", "cinders", "crust", "lava_cracks", "ice", "snow", "flesh", "gristle", "flagstone", "mud", "gore", "bog", "stagnant", "sand", "scorched"] as const;
 export type Cover = (typeof COVERS)[number];
 
 export const COVER_TILES: Readonly<Record<Cover, Painter>> = {
@@ -152,6 +152,14 @@ export const COVER_TILES: Readonly<Record<Cover, Painter>> = {
     return tile.speckle(["#77655a"], 20);
   },
   gore: () => new PixelTile("#4e2c2b", 271).speckle(["#452525", "#593331"], 260, 6).speckle(["#7a1b22"], 46, 7).speckle(["#a8444a"], 8, 3),
+  bog: () => {
+    const tile = new PixelTile("#474a33", 277).speckle(["#3e412d", "#50543a"], 300, 6);
+    for (let index = 0; index < 12; index += 1) tile.rect(tile.upTo(TILE_SIZE), tile.upTo(TILE_SIZE), 1, 2 + tile.upTo(3), "#6b7145");
+    return tile;
+  },
+  stagnant: () => new PixelTile("#2c3a3a", 281).speckle(["#263232", "#334343"], 180, 9).speckle(["#5c6f45"], 34, 3).speckle(["#6f8f8a"], 10, 5),
+  sand: () => new PixelTile("#a06c45", 283).speckle(["#96643f", "#aa754d"], 260, 7).speckle(["#c08d61"], 30, 3),
+  scorched: () => new PixelTile("#6f4a38", 293).speckle(["#644232", "#7a5340"], 260, 6).speckle(["#e0761c"], 6),
 };
 
 /** The slab's sides under ground of each cover: layers of earth or rock. */
@@ -215,6 +223,9 @@ export const SURFACE_TILES: Readonly<Record<string, Painter>> = {
     return tile;
   },
   blood: () => new PixelTile("#7a1b22", 167).speckle(["#6c151d", "#8a2429"], 70, 9).speckle(["#c2474a"], 14, 5),
+  bog: () => new PixelTile("#4b4a33", 179).speckle(["#42412c", "#55543b"], 90, 4),
+  sand: () => new PixelTile("#b07a4f", 181).speckle(["#a67148", "#bb8558"], 60, 6),
+  sandstone: () => blocks(["#a37a55", "#ab8260", "#9a714d"], "#6f4d35", "#b98f6a", 16, 10, 191),
   black_water: () => new PixelTile("#1b2a33", 173).speckle(["#16232b", "#22343f"], 60, 9).speckle(["#4f7f86"], 12, 6),
   flesh: () => new PixelTile("#a85a54", 173).speckle(["#9b4f4b", "#b56962"], 130, 6).speckle(["#7d3839"], 26, 7),
   pale_flesh: () => new PixelTile("#b98a72", 179).speckle(["#ad7f69", "#c4967c"], 90, 4),

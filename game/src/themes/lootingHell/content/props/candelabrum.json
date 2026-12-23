@@ -1,0 +1,16 @@
+{
+  "id": "candelabrum",
+  "name": "Candelabrum",
+  "kind": "light",
+  "source": "shape",
+  "shape": "candelabrum",
+  "size": {
+    "width": 1.55,
+    "depth": 0.7,
+    "height": 2.6
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "hasFront": true
+}

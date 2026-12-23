@@ -1,0 +1,16 @@
+{
+  "id": "bone-dice",
+  "name": "Giant dice",
+  "kind": "other",
+  "source": "shape",
+  "shape": "bone_dice",
+  "size": {
+    "width": 2.7,
+    "depth": 1.7,
+    "height": 1.1
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

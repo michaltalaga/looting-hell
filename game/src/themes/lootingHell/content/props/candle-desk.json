@@ -1,0 +1,16 @@
+{
+  "id": "candle-desk",
+  "name": "Clerk's desk",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "candle_desk",
+  "size": {
+    "width": 2.85,
+    "depth": 1.55,
+    "height": 1.7
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "hasFront": true
+}

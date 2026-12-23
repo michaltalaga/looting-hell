@@ -63,7 +63,7 @@ export interface PropRule {
 }
 
 /** What the ground of a battlefield mostly is. */
-export type Soil = "grass" | "earth" | "rock" | "ash" | "brimstone" | "ice" | "flesh" | "flagstone" | "mire";
+export type Soil = "grass" | "earth" | "rock" | "ash" | "brimstone" | "ice" | "flesh" | "flagstone" | "mire" | "marsh" | "sand";
 
 /** A kind of battlefield, such as a street with houses or a cave. */
 export interface TerrainType {

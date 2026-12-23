@@ -1,0 +1,16 @@
+{
+  "id": "bog-fungus",
+  "name": "Glowing fungus",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "bog_fungus",
+  "size": {
+    "width": 1.75,
+    "depth": 1.75,
+    "height": 1.9
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#8ff0d0",
+  "hasFront": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "giant-feet",
+  "name": "Feet of a colossus",
+  "kind": "building",
+  "source": "shape",
+  "shape": "giant_feet",
+  "size": {
+    "width": 3.8,
+    "depth": 3.15,
+    "height": 2.95
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

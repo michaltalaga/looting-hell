@@ -1,0 +1,15 @@
+{
+  "id": "ore-cart",
+  "name": "Ore cart",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "ore_cart",
+  "size": {
+    "width": 2.4,
+    "depth": 1.2,
+    "height": 1.65
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

@@ -192,6 +192,8 @@ describe("placements", () => {
       const steps = xs.slice(1).map((x, index) => x - xs[index]!);
       expect(steps.some((step) => step === river.size.width)).toBe(true);
       expect(generate("across", river, 50, "open", seed).pieces).toHaveLength(4);
+      expect(board.pieces.every((piece) => piece.turn % 2 === 0)).toBe(true);
+      expect(new Set(generate("across", { ...river, hasFront: true }, 3, "open", seed).pieces.map((piece) => piece.turn))).toEqual(new Set([2]));
     }
   });
 

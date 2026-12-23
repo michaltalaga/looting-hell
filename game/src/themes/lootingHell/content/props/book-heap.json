@@ -1,0 +1,15 @@
+{
+  "id": "book-heap",
+  "name": "Hill of books",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "book_heap",
+  "size": {
+    "width": 2.6,
+    "depth": 2.15,
+    "height": 1.05
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

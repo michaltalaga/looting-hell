@@ -1,0 +1,16 @@
+{
+  "id": "drowning-man",
+  "name": "Man sinking in the mud",
+  "kind": "other",
+  "source": "shape",
+  "shape": "drowning_man",
+  "size": {
+    "width": 1.9,
+    "depth": 1.9,
+    "height": 1.5
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

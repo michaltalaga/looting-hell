@@ -1,0 +1,15 @@
+{
+  "id": "fire-rain",
+  "name": "Crater of fire",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "fire_rain",
+  "size": {
+    "width": 2.65,
+    "depth": 2.7,
+    "height": 1.05
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff7a20"
+}

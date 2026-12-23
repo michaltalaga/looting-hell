@@ -1,0 +1,16 @@
+{
+  "id": "beast-wagon",
+  "name": "Beast wagon",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "beast_wagon",
+  "size": {
+    "width": 4.3,
+    "depth": 2.75,
+    "height": 3.2
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

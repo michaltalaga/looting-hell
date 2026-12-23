@@ -1,0 +1,16 @@
+{
+  "id": "scroll-rack",
+  "name": "Rack of confessions",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "scroll_rack",
+  "size": {
+    "width": 2.4,
+    "depth": 1.5,
+    "height": 2.05
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

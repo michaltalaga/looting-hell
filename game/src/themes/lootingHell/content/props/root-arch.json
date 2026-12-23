@@ -1,0 +1,16 @@
+{
+  "id": "root-arch",
+  "name": "Arch of roots",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "root_arch",
+  "size": {
+    "width": 3.35,
+    "depth": 2.5,
+    "height": 3.2
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

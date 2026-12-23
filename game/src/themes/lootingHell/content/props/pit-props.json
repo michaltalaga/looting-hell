@@ -1,0 +1,16 @@
+{
+  "id": "pit-props",
+  "name": "Pit props",
+  "kind": "building",
+  "source": "shape",
+  "shape": "pit_props",
+  "size": {
+    "width": 2.75,
+    "depth": 1.85,
+    "height": 3.15
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

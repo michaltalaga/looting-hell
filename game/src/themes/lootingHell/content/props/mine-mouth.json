@@ -1,0 +1,16 @@
+{
+  "id": "mine-mouth",
+  "name": "Mouth of the mine",
+  "kind": "building",
+  "source": "shape",
+  "shape": "mine_mouth",
+  "size": {
+    "width": 5.45,
+    "depth": 3.9,
+    "height": 3.15
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ffb24d",
+  "hasFront": true
+}

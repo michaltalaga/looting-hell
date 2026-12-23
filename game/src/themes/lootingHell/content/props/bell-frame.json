@@ -1,0 +1,16 @@
+{
+  "id": "bell-frame",
+  "name": "Great bell",
+  "kind": "other",
+  "source": "shape",
+  "shape": "bell_frame",
+  "size": {
+    "width": 2.6,
+    "depth": 1.7,
+    "height": 3.0
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

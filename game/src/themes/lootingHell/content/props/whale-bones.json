@@ -1,0 +1,16 @@
+{
+  "id": "whale-bones",
+  "name": "Bones of a sea beast",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "whale_bones",
+  "size": {
+    "width": 6.15,
+    "depth": 2.0,
+    "height": 1.9
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

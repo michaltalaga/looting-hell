@@ -1,0 +1,18 @@
+{
+  "id": "giant-skull",
+  "name": "Giant horned skull",
+  "kind": "other",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A giant horned beast skull lying on its lower jaw, huge dark eye sockets and thick teeth, pale bone colour, thick curved horns in dark brown",
+  "picture": "props/giant-skull/giant-skull.jpg",
+  "size": {
+    "width": 2.47,
+    "depth": 1.95,
+    "height": 2.2
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

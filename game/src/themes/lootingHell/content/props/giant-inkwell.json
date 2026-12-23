@@ -1,0 +1,16 @@
+{
+  "id": "giant-inkwell",
+  "name": "Giant inkwell",
+  "kind": "other",
+  "source": "shape",
+  "shape": "giant_inkwell",
+  "size": {
+    "width": 1.95,
+    "depth": 2.15,
+    "height": 2.8
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

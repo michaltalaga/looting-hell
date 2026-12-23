@@ -1,0 +1,16 @@
+{
+  "id": "confessional",
+  "name": "Confessional",
+  "kind": "building",
+  "source": "shape",
+  "shape": "confessional",
+  "size": {
+    "width": 3.0,
+    "depth": 1.35,
+    "height": 3.05
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff5a2a",
+  "hasFront": true
+}
