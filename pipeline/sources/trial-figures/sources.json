@@ -1,0 +1,44 @@
+{
+  "peasant-woman.glb": {
+    "name": "Peasant woman of about 1500 with a frying pan, 7,577 triangles",
+    "by": "Michal, with Claude in another chat: sculpted, rigged and animated by code in Blender, no picture-to-3D",
+    "licence": "Made for the game",
+    "origin": "Project files, 3d-builds-test/trial-originals/peasant-woman.glb; not kept here (8 MB in all) unless the trial leads somewhere",
+    "changed": "2026-12-23"
+  },
+  "skeleton.glb": {
+    "name": "Skeleton, 7,838 triangles",
+    "by": "Michal, with Claude in another chat: sculpted, rigged and animated by code in Blender, no picture-to-3D",
+    "licence": "Made for the game",
+    "origin": "Project files, 3d-builds-test/trial-originals/skeleton.glb; not kept here (8 MB in all) unless the trial leads somewhere",
+    "changed": "2026-12-23"
+  },
+  "skeleton-swordsman.glb": {
+    "name": "Skeleton with a sword and shield, 1,224 triangles",
+    "by": "Michal, with Claude in another chat: sculpted, rigged and animated by code in Blender, no picture-to-3D",
+    "licence": "Made for the game",
+    "origin": "Project files, 3d-builds-test/trial-originals/skeleton-swordsman.glb; not kept here (8 MB in all) unless the trial leads somewhere",
+    "changed": "2026-12-23"
+  },
+  "three-armed-man.glb": {
+    "name": "Man with three arms, 1,282 triangles",
+    "by": "Michal, with Claude in another chat: sculpted, rigged and animated by code in Blender, no picture-to-3D",
+    "licence": "Made for the game",
+    "origin": "Project files, 3d-builds-test/trial-originals/three-armed-man.glb; not kept here (8 MB in all) unless the trial leads somewhere",
+    "changed": "2026-12-23"
+  },
+  "dog.glb": {
+    "name": "Dog, 823 triangles",
+    "by": "Michal, with Claude in another chat: sculpted, rigged and animated by code in Blender, no picture-to-3D",
+    "licence": "Made for the game",
+    "origin": "Project files, 3d-builds-test/trial-originals/dog.glb; not kept here (8 MB in all) unless the trial leads somewhere",
+    "changed": "2026-12-23"
+  },
+  "worm.glb": {
+    "name": "Giant worm, 1,192 triangles",
+    "by": "Michal, with Claude in another chat: sculpted, rigged and animated by code in Blender, no picture-to-3D",
+    "licence": "Made for the game",
+    "origin": "Project files, 3d-builds-test/trial-originals/worm.glb; not kept here (8 MB in all) unless the trial leads somewhere",
+    "changed": "2026-12-23"
+  }
+}

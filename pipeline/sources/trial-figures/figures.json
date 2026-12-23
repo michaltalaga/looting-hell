@@ -1,0 +1,77 @@
+{
+  "peasant-woman": {
+    "file": "peasant-woman.glb",
+    "picture": 1024,
+    "strikes": {
+      "bone": "Prop_R",
+      "share": 0.75
+    },
+    "moves": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "attack": "Attack",
+      "death": "Death"
+    }
+  },
+  "skeleton": {
+    "file": "skeleton.glb",
+    "picture": 1024,
+    "strikes": {
+      "bone": "Fingers1_R"
+    },
+    "moves": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "attack": "Attack",
+      "death": "Death"
+    }
+  },
+  "skeleton-swordsman": {
+    "file": "skeleton-swordsman.glb",
+    "strikes": {
+      "bone": "weapon_R"
+    },
+    "moves": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "attack": "Attack_Slash",
+      "death": "Death"
+    }
+  },
+  "three-armed-man": {
+    "file": "three-armed-man.glb",
+    "strikes": {
+      "bone": "weapon_R"
+    },
+    "moves": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "attack": "Attack_Slash",
+      "death": "Death"
+    }
+  },
+  "dog": {
+    "file": "dog.glb",
+    "strikes": {
+      "bone": "head"
+    },
+    "moves": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "attack": "Attack_Bite",
+      "death": "Death"
+    }
+  },
+  "worm": {
+    "file": "worm.glb",
+    "strikes": {
+      "bone": "seg_10"
+    },
+    "moves": {
+      "idle": "Idle",
+      "walk": "Walk",
+      "attack": "Attack_Bite",
+      "death": "Death"
+    }
+  }
+}
