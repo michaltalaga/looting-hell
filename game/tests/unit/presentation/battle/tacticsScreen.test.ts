@@ -64,7 +64,7 @@ const text = (testId: string) => root.querySelector(`[data-testid="${testId}"]`)
 
 function click(x: number, y: number): void {
   for (const type of ["pointerdown", "pointerup"]) {
-    const event = new MouseEvent(type, { bubbles: true, button: 0 });
+    const event = new PointerEvent(type, { bubbles: true, button: 0, isPrimary: true });
     Object.defineProperty(event, "offsetX", { value: x });
     Object.defineProperty(event, "offsetY", { value: y });
     canvas().dispatchEvent(event);

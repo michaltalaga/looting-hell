@@ -68,7 +68,7 @@ async function untilReady(): Promise<void> {
 }
 
 function pointer(type: string, x: number, y: number, more: PointerEventInit = {}): void {
-  const event = new MouseEvent(type, { bubbles: true, shiftKey: more.shiftKey ?? false, button: 0 });
+  const event = new PointerEvent(type, { bubbles: true, button: 0, isPrimary: true, ...more });
   Object.defineProperty(event, "offsetX", { value: x });
   Object.defineProperty(event, "offsetY", { value: y });
   canvas().dispatchEvent(event);
@@ -183,6 +183,17 @@ describe("the skirmish screen", () => {
     // The player's fighter was never ordered anywhere (the computer's goes after it on its own).
     expect(skirmish.state.fighters.find((fighter) => fighter.sideId === "south")?.order.type).toBe("hold");
     canvas().dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+  });
+
+  it("takes two fingers for a turn of the camera, even when one lifts where the other landed", async () => {
+    skirmish.setUp({ terrainId: null, warbands: new Map(), fighters: 2 });
+    await untilReady();
+    skirmish.handle({ type: "selectSide", sideId: "south" });
+    pointer("pointerdown", WIDTH / 2 - 100, HEIGHT / 2, { pointerId: 1 });
+    pointer("pointerdown", WIDTH / 2, HEIGHT / 2, { pointerId: 2, isPrimary: false });
+    pointer("pointerup", WIDTH / 2, HEIGHT / 2, { pointerId: 1 });
+    pointer("pointerup", WIDTH / 2 + 100, HEIGHT / 2, { pointerId: 2, isPrimary: false });
+    expect(skirmish.state.fighters.find((fighter) => fighter.sideId === "south")?.order.type).toBe("hold");
   });
 
   it("pans, turns and zooms while a key is held, and pauses and resumes on Space", async () => {

@@ -141,11 +141,11 @@ export class BattleViewport<Stage extends BoardStage> {
     this.stage.zoom(zoom * ZOOM_SPEED * seconds);
   }
 
-  /** Clicks on the board are passed on; a press that drags turns the camera instead. */
+  /** Clicks on the board are passed on; a press that drags turns the camera instead, and so does a second finger, wherever it lands. */
   private listen(): void {
     this.canvas.addEventListener("contextmenu", (event) => event.preventDefault());
     this.canvas.addEventListener("pointerdown", (event) => {
-      this.press = { x: event.offsetX, y: event.offsetY };
+      this.press = event.isPrimary ? { x: event.offsetX, y: event.offsetY } : null;
     });
     this.canvas.addEventListener("pointerup", (event) => {
       const press = this.press;

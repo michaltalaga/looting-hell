@@ -73,7 +73,7 @@ function setValue(label: string, value: string, type = "input"): void {
 
 function clickBoard(): void {
   for (const type of ["pointerdown", "pointerup"]) {
-    const event = new MouseEvent(type, { bubbles: true, button: 0 });
+    const event = new PointerEvent(type, { bubbles: true, button: 0, isPrimary: true });
     Object.defineProperty(event, "offsetX", { value: ON_BOARD.x });
     Object.defineProperty(event, "offsetY", { value: ON_BOARD.y });
     root.querySelector("canvas")!.dispatchEvent(event);
