@@ -12,6 +12,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "pixel"))
 from glb import Glb
 from skeleton import Skeleton
 
+STOUT = "stout"
+"""The body's shape that makes it stout."""
 COLOUR, NORMAL, SURFACE, GLOW = "colour", "normal", "surface", "glow"
 
 
@@ -43,6 +45,8 @@ class Outfit:
     skeleton: Skeleton
     layers: list[Layer]
     held: list[dict]
+    stout: float
+    """How stout the body is made, 0 to 1."""
     clips: Path
     """The file of the moves that the body shares with all that wear it."""
 
@@ -55,7 +59,7 @@ def outfit_of(record: dict, public: Path) -> Outfit:
     shapes = record.get("shapes", {})
     worn = [(at(record["model"]), body, record.get("tints", {}))]
     worn += [(at(each["model"]), Glb(at(each["model"])), each.get("tints", {})) for each in record.get("worn", [])]
-    outfit = Outfit(record["id"], record["name"], body, Skeleton.of(body), [], record.get("attached", []), at(record["model"]).parent / clips_named_by(body))
+    outfit = Outfit(record["id"], record["name"], body, Skeleton.of(body), [], record.get("attached", []), shapes.get(STOUT, 0), at(record["model"]).parent / clips_named_by(body))
     for path, glb, tints in worn:
         outfit.layers += layers_of(path.stem, glb, tints, hidden, shapes, outfit.skeleton.names)
     return outfit

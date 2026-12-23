@@ -1,0 +1,153 @@
+"""A dressed figure sculpted for pixel art: every piece it wears has shapes of its own here, few and large, in flat colours.
+They are joined into one lump of clay on the figure's bones, whose skin is cut to few triangles and painted by the same
+shapes."""
+from pathlib import Path
+
+from stand import Face, Sculpted, Stand
+
+import bpy
+import numpy as np
+import oklab
+from cut_down import MARGIN, Skin, decimate, read, unfold, upright
+from face import SOCKET
+from for_pixels import HEAD_CUT, HEAD_SIZE, KEYS_A_SECOND, MOST_BONES, PICTURE, TRIANGLES, unwelded
+from forms import Clay
+from glb import Glb, GlbWriter
+from outfit import Outfit
+from paints import PALETTE, SKIN, SKIN_DARK
+from picture import Picture
+from pieces import PIECES
+from proportions import grown
+from skin import skin
+from tools import TOOLS
+from weights import bone_shares
+from whole import clips_of, mesh_fields, write_figure
+
+BODY = "body"
+"""The piece that is the body itself: whatever covers it is sculpted with it."""
+DYED, BARE = "dyed", "skin"
+"""What the names of a piece's meshes that take a dye start with, and of those that show skin."""
+WORN, WEATHERED = np.array([0.86, 1.0, 1.0]), np.array([0.93, 1.1, 1.1])
+"""What old cloth and weathered skin do to their colour, in Oklab."""
+SHADE = np.array([-0.17, 0.035, 0.01])
+"""How the shade on skin differs from it: darker and redder."""
+STEP = 0.009
+"""The cells the clay's skin is drawn through, in metres: a third of an art pixel."""
+CREASE = 0.0005
+"""How soft the border between two shapes' paint is, in metres."""
+FACES_IT = 0.2
+"""How squarely the skin must face a mark's way to take it."""
+
+
+def can_be_sculpted(outfit: Outfit) -> bool:
+    """Whether everything a figure wears and holds has shapes here."""
+    return set(pieces_of(outfit)) <= set(PIECES) and {Path(thing["model"]).stem for thing in outfit.held} <= set(TOOLS)
+
+
+def pieces_of(outfit: Outfit) -> list[str]:
+    return [piece for piece in dict.fromkeys(layer.piece for layer in outfit.layers) if piece != BODY]
+
+
+def write_sculpted(outfit: Outfit, library: Glb, clips: dict, path: Path) -> int:
+    """Writes the model and gives its triangles."""
+    stand = Stand(grown(outfit.skeleton, [])[0], outfit.stout, frozenset(pieces_of(outfit)))
+    figure = sculpted(stand, outfit)
+    clay = Clay(figure.forms)
+    cut = cut_skin(clay, stand)
+    _, shares = bone_shares(clay, cut.points.astype(np.float32), stand.bones, stiff=False)
+    joints = np.argsort(-shares, axis=1)[:, :MOST_BONES]
+    weights = np.take_along_axis(shares, joints, 1)
+    points, normals, uvs, joints, weights, triangles = unwelded(cut, joints, weights / weights.sum(1, keepdims=True))
+    writer = GlbWriter()
+    image = writer.add_picture(painted(cut, clay, figure, colours_of(outfit)))
+    writer.json |= {"textures": [{"source": image, "sampler": 0}], "samplers": [{"magFilter": 9728, "minFilter": 9728}]}
+    material = {"name": "paint", "doubleSided": True, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0}}
+    write_figure(writer, stand.skeleton, mesh_fields(writer, points, normals, uvs, joints, weights), triangles, material)
+    socket = stand.skeleton.joints[stand.skeleton.names.index(SOCKET)]
+    writer.json["nodes"][socket] = {**writer.json["nodes"][socket], "extras": {"face": extras(figure.face, stand)}}
+    writer.json["animations"] = clips_of(writer, stand.skeleton.nodes, library, clips, KEYS_A_SECOND)
+    writer.write(path)
+    return len(triangles)
+
+
+def sculpted(stand: Stand, outfit: Outfit) -> Sculpted:
+    """All the pieces of a figure on its bones, from the skin outward."""
+    whole = Sculpted()
+    for name in pieces_of(outfit):
+        made = PIECES[name][0](stand)
+        whole.forms += made.forms
+        whole.marks += made.marks
+        whole.face = made.face or whole.face
+    return whole
+
+
+def colours_of(outfit: Outfit) -> dict[str, str]:
+    """The paints' colours, with the outfit's own for what it dyes and for its skin."""
+    colours = dict(PALETTE)
+    for layer in outfit.layers:
+        paint = PIECES[layer.piece][1] if layer.piece != BODY else None
+        if paint and layer.dye and layer.mesh.startswith(DYED):
+            colours[paint] = hexed(lab(layer.dye) * WORN)
+        if layer.dye and layer.mesh.startswith(BARE):
+            colours |= {SKIN: hexed(lab(layer.dye) * WEATHERED), SKIN_DARK: hexed(lab(layer.dye) + SHADE)}
+    return colours
+
+
+def rgb(colour: str) -> np.ndarray:
+    return np.array([int(colour[at : at + 2], 16) for at in (1, 3, 5)], np.uint8)
+
+
+def lab(colour: str) -> np.ndarray:
+    return oklab.from_rgb(rgb(colour)[None].astype(float))[0]
+
+
+def hexed(colour: np.ndarray) -> str:
+    return "#" + bytes(oklab.to_rgb(colour[None])[0]).hex()
+
+
+def cut_skin(clay: Clay, stand: Stand) -> Skin:
+    """The clay's skin cut to few triangles, the head kept finer and drawn larger."""
+    points, faces = skin(clay, STEP)
+    on_head = lambda asked: asked[:, 1] > stand.bones["head"][0][1]
+    bpy.ops.wm.read_homefile(use_empty=True)
+    mesh = bpy.data.meshes.new("skin")
+    # Blender takes the third axis as up.
+    mesh.from_pydata(np.c_[points[:, 0], -points[:, 2], points[:, 1]].tolist(), [], faces.tolist())
+    whole = bpy.data.objects.new("skin", mesh)
+    bpy.context.collection.objects.link(whole)
+    bpy.context.view_layer.objects.active = whole
+    whole.select_set(True)
+    decimate(whole, TRIANGLES, np.where(on_head(points), HEAD_CUT, 1.0))
+    unfold(whole.data, lambda middles: np.where(on_head(upright(middles)), HEAD_SIZE, 1.0), MARGIN / PICTURE)
+    return read(whole.data)
+
+
+def painted(cut: Skin, clay: Clay, figure: Sculpted, colours: dict[str, str]) -> np.ndarray:
+    """The skin's picture: at each point the colour of the shape it lies on, or of the last mark there."""
+    picture = Picture(cut, PICTURE)
+    points = picture.points.astype(np.float32)
+    paints = np.array([form.paint for form in clay.forms])[clay.shares(points, CREASE).argmax(1)]
+    for mark in figure.marks:
+        there = mark.form.distance(points) < 0
+        if mark.on:
+            there &= np.isin(paints, mark.on)
+        if mark.facing:
+            there &= picture.normals @ np.array(mark.facing) > FACES_IT
+        paints = np.where(there, mark.form.paint, paints)
+    names, kinds = np.unique(paints, return_inverse=True)
+    shades = np.array([rgb(colours[name]) for name in names])
+    return picture.painted(np.c_[shades[kinds], np.full(len(kinds), 255, np.uint8)])
+
+
+def extras(face: Face, stand: Stand) -> dict:
+    """The face measured from the head's socket, as the game reads it."""
+    inverse = np.linalg.inv(stand.skeleton.place_of(stand.skeleton.names.index(SOCKET)))
+    way = lambda direction: np.round(inverse[:3, :3] @ direction, 4).tolist()
+    x, up, ahead = face.eyes
+    return {
+        "eyes": [np.round((inverse @ [*stand.on_head((side * x, up, ahead)), 1])[:3], 5).tolist() for side in (-1, 1)],
+        "ahead": way(stand.head_axes[:, 2]),
+        "side": way(np.array([1.0, 0.0, 0.0])),
+        "size": list(face.size),
+        "ink": face.ink,
+    }
