@@ -3,10 +3,12 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Glow } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { distantFireSpots } from "../../../../src/presentation/battle/babylon/atmosphere/distantFires";
+import { HellAtmosphere } from "../../../../src/presentation/battle/babylon/atmosphere/hellAtmosphere";
 import { NightAtmosphere } from "../../../../src/presentation/battle/babylon/atmosphere/nightAtmosphere";
-import { gradeNight } from "../../../../src/presentation/battle/babylon/atmosphere/nightGrading";
 import { applyLook } from "../../../../src/presentation/battle/babylon/atmosphere/particleLook";
+import { gradePicture, NIGHT_GRADE } from "../../../../src/presentation/battle/babylon/atmosphere/pictureGrading";
 import { BoardView } from "../../../../src/presentation/battle/babylon/boardView";
+import { SheetGround } from "../../../../src/presentation/battle/babylon/sheetGround";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
 import { boardOf, propOf } from "../../support/battleFixtures";
@@ -134,7 +136,7 @@ describe("the night atmosphere", () => {
   });
 
   it("with bloom, grades in a pass of its own that also makes bright things glow, taken away with it", () => {
-    const pass = gradeNight(scene, camera, true);
+    const pass = gradePicture(scene, camera, NIGHT_GRADE, true);
     expect(scene.postProcessRenderPipelineManager.supportedPipelines.length).toBe(1);
     pass.dispose();
     expect(scene.postProcessRenderPipelineManager.supportedPipelines.length).toBe(0);
@@ -158,6 +160,49 @@ describe("the night atmosphere", () => {
     atmosphere.dispose();
     expect(systems()).toBe(0);
     expect(scene.meshes).toHaveLength(0);
+  });
+});
+
+describe("hell round the board", () => {
+  const hell = () => new HellAtmosphere({ scene, camera, moon }, { bloom: false });
+
+  it("wraps the board in smoke wherever the camera looks, within its sight, drawn before all else that is see-through", () => {
+    const atmosphere = hell();
+    atmosphere.show(BOARD, []);
+    const smoke = scene.getMeshByName("hell smoke") as Mesh;
+    expect(smoke.infiniteDistance).toBe(true);
+    expect(smoke.scaling.x).toBeGreaterThan(Math.hypot(BOARD.width, BOARD.depth));
+    expect(smoke.applyFog).toBe(false);
+    expect(smoke.material?.needAlphaBlending()).toBe(true);
+    expect(smoke.alphaIndex).toBeLessThan(new Mesh("another", scene).alphaIndex);
+  });
+
+  it("sends embers up from under the board and past its edges, and burns the board's own fires", () => {
+    const atmosphere = hell();
+    atmosphere.show(BOARD, []);
+    expect(systems()).toBe(1);
+    const embers = scene.particleSystems[0] as ParticleSystem;
+    expect((embers.emitter as Vector3).y).toBeLessThan(0);
+    expect(embers.minEmitBox.x).toBeLessThan(-BOARD.width / 2);
+    expect(Math.min(embers.direction1.y, embers.direction2.y)).toBeGreaterThan(0);
+    atmosphere.show(BOARD, [glow("lamp", 2, 0.5, null)]);
+    expect(systems()).toBeGreaterThan(1);
+  });
+
+  it("lights the board strongly from above, so shadows show", () => {
+    moon.intensity = 1;
+    hell().show(BOARD, []);
+    expect(moon.intensity).toBeGreaterThan(1);
+  });
+
+  it("takes everything it made away again", () => {
+    const before = [scene.meshes.length, scene.textures.length, scene.materials.length];
+    const atmosphere = hell();
+    atmosphere.show(BOARD, [glow("lamp", 2, 0.5, null)]);
+    atmosphere.update(1);
+    atmosphere.dispose();
+    expect(systems()).toBe(0);
+    expect([scene.meshes.length, scene.textures.length, scene.materials.length]).toEqual(before);
   });
 });
 
@@ -204,7 +249,7 @@ describe("the board's glows", () => {
         { propId: "brazier", at: { x: 10, z: 12 }, turn: 0 },
       ],
     });
-    const view = new BoardView(scene, new FlatSurfaces(scene), new ModelLibrary(scene, () => Promise.reject(new Error("no models"))), () => null);
+    const view = new BoardView(scene, new SheetGround(scene, new FlatSurfaces(scene)), new FlatSurfaces(scene), new ModelLibrary(scene, () => Promise.reject(new Error("no models"))), () => null);
     await view.show(board, [lantern, brazier]);
     expect(view.glows).toHaveLength(9);
     expect(view.glows[0]?.propId).toBe("brazier");

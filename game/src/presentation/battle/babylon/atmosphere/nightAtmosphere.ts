@@ -4,8 +4,8 @@ import type { AtmosphereStage, BoardAtmosphere, Glow } from "./boardAtmosphere";
 import { DistantFires } from "./distantFires";
 import { DriftingAir } from "./driftingAir";
 import { Fires } from "./fires";
-import { gradeNight } from "./nightGrading";
 import { NightSky } from "./nightSky";
+import { gradePicture, NIGHT_GRADE } from "./pictureGrading";
 import { flameSpot, softSpot } from "./softSpots";
 
 /** The sky reaches this many board lengths round the camera: inside its far limit (six board lengths), beyond the far fires. */
@@ -37,7 +37,7 @@ export class NightAtmosphere implements BoardAtmosphere {
     this.fires = new Fires(scene, this.spot, this.flame);
     this.air = new DriftingAir(scene, this.spot);
     this.farFires = new DistantFires(scene, this.spot);
-    this.grading = gradeNight(scene, camera, options.bloom);
+    this.grading = gradePicture(scene, camera, NIGHT_GRADE, options.bloom);
   }
 
   show(board: Board, glows: readonly Glow[]): void {

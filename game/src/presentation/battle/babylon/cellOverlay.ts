@@ -10,8 +10,15 @@ const GRID_LIFT = 0.025;
 const FILL_LIFT = 0.035;
 /** A lit cell's fill as a share of its cell, leaving a dark seam between neighbours. */
 const FILL_SHARE = 0.9;
-const GRID_COLOUR = new Color3(0.85, 0.75, 0.55);
-const GRID_ALPHA = 0.16;
+/** How the lines of the grid are drawn over the ground. */
+export interface GridLines {
+  readonly colour: string;
+  readonly alpha: number;
+}
+/** Pale lines, for ground as dark as the game's nights. */
+const PALE_LINES: GridLines = { colour: "#d9bf8c", alpha: 0.16 };
+/** Dark lines, for ground in daylight, as the pixel looks draw them. */
+export const DARK_LINES: GridLines = { colour: "#1a120a", alpha: 0.34 };
 const FILL_ALPHA = 0.3;
 /** What each kind of lit cell is filled with: where to set fighters down, where to walk, whom to strike, and who acts. */
 const ZONE_COLOUR = Color3.FromHexString("#e0a43a");
@@ -22,13 +29,15 @@ const ACTING_COLOUR = Color3.FromHexString("#fff2c0");
 /** The cells of a grid drawn on the board: every open cell's outline, faintly, and the cells the battle lights up, filled. */
 export class CellOverlay {
   private readonly scene: Scene;
+  private readonly lines: GridLines;
   private readonly material: StandardMaterial;
   private grid: LinesMesh | null = null;
   private fills: InstanceBatch | null = null;
   private shownSpace: GridSpace | null = null;
 
-  constructor(scene: Scene) {
+  constructor(scene: Scene, lines: GridLines = PALE_LINES) {
     this.scene = scene;
+    this.lines = lines;
     this.material = new StandardMaterial("lit cells", scene);
     this.material.disableLighting = true;
     this.material.diffuseColor = Color3.Black();
@@ -66,8 +75,8 @@ export class CellOverlay {
       return [...corners, corners[0] as Vector3];
     });
     this.grid = MeshBuilder.CreateLineSystem("grid", { lines }, this.scene);
-    this.grid.color = GRID_COLOUR;
-    this.grid.alpha = GRID_ALPHA;
+    this.grid.color = Color3.FromHexString(this.lines.colour);
+    this.grid.alpha = this.lines.alpha;
     this.grid.isPickable = false;
     const first = space.cells[0];
     this.fills = new InstanceBatch(this.cellShape(first ? space.outline(first).map((corner) => ({ x: corner.x - first.x, z: corner.z - first.z })) : []), { colours: true, settings: false });
