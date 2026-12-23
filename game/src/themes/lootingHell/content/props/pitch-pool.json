@@ -1,0 +1,16 @@
+{
+  "id": "pitch-pool",
+  "name": "Pool of boiling pitch",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "pitch_pool",
+  "size": {
+    "width": 3.6,
+    "depth": 3.5,
+    "height": 2.6
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

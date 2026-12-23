@@ -1,0 +1,15 @@
+{
+  "id": "dead-reeds",
+  "name": "Dead reeds",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "dead_reeds",
+  "size": {
+    "width": 1.4,
+    "depth": 1.15,
+    "height": 1.85
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

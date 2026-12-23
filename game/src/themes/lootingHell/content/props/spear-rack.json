@@ -1,0 +1,16 @@
+{
+  "id": "spear-rack",
+  "name": "Rack of spears",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "spear_rack",
+  "size": {
+    "width": 2.2,
+    "depth": 1.2,
+    "height": 2.9
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

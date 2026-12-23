@@ -1,0 +1,90 @@
+{
+  "id": "frozen-cocytus",
+  "name": "Frozen Cocytus",
+  "layout": "open",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "ice",
+  "ground": "#8fa6b4",
+  "mood": {
+    "sky": "#060a10",
+    "fog": "#1a2a36",
+    "darkness": 58
+  },
+  "props": [
+    {
+      "prop": "ice-wall",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "across"
+    },
+    {
+      "prop": "frozen-ship",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "frozen-sinner",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "ice-spikes",
+      "count": {
+        "min": 4,
+        "max": 6
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "ice-boulder",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "snowy-tree",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "snow-drift",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "stone-hand",
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "bone-field",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    }
+  ]
+}

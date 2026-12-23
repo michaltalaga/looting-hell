@@ -1,0 +1,122 @@
+{
+  "id": "torture-yard",
+  "name": "Torture yard",
+  "layout": "open",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "mire",
+  "ground": "#3b2f29",
+  "mood": {
+    "sky": "#060304",
+    "fog": "#170c0b",
+    "darkness": 82
+  },
+  "props": [
+    {
+      "prop": "spiked-wall",
+      "count": {
+        "min": 4,
+        "max": 7
+      },
+      "place": "edges"
+    },
+    {
+      "prop": "gallows",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "hanging-cage",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "cage",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "breaking-wheel",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "stake-row",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "rack",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "pyre",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "stocks",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "iron-maiden",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "execution-block",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "stake",
+      "count": {
+        "min": 5,
+        "max": 8
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "skull-lamp",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "harpy-nest",
+  "name": "Harpies' nest",
+  "kind": "other",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A large bird's nest woven of thick branches and bones on top of a fat short tree stump, three big spotted eggs inside, dark brown branches, pale bones, light green eggs",
+  "picture": "props/harpy-nest/harpy-nest.jpg",
+  "size": {
+    "width": 3.21,
+    "depth": 3.22,
+    "height": 1.9
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

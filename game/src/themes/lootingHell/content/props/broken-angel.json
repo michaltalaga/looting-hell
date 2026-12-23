@@ -1,0 +1,18 @@
+{
+  "id": "broken-angel",
+  "name": "Broken angel",
+  "kind": "other",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A cracked marble statue of a weeping angel without a head on a round plinth, one large wing whole and the other broken off, hands folded, pale grey marble, dark green moss at the base, black tar poured over its shoulders",
+  "picture": "props/broken-angel/broken-angel.jpg",
+  "size": {
+    "width": 2.02,
+    "depth": 1.5,
+    "height": 2.8
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

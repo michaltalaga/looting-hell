@@ -1,0 +1,16 @@
+{
+  "id": "head-lantern",
+  "name": "Man who carries his head",
+  "kind": "light",
+  "source": "shape",
+  "shape": "head_lantern",
+  "size": {
+    "width": 1.6,
+    "depth": 1.55,
+    "height": 2.15
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#8ff0d0",
+  "hasFront": true
+}

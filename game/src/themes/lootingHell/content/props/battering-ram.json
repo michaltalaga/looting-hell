@@ -1,0 +1,15 @@
+{
+  "id": "battering-ram",
+  "name": "Battering ram",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "battering_ram",
+  "size": {
+    "width": 2.3,
+    "depth": 3.75,
+    "height": 2.65
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

@@ -1,0 +1,16 @@
+{
+  "id": "burning-feet",
+  "name": "Burning feet",
+  "kind": "other",
+  "source": "shape",
+  "shape": "burning_feet",
+  "size": {
+    "width": 1.9,
+    "depth": 1.9,
+    "height": 1.95
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "hasFront": true
+}

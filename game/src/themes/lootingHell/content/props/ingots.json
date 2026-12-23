@@ -1,0 +1,15 @@
+{
+  "id": "ingots",
+  "name": "Stack of ingots",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "ingots",
+  "size": {
+    "width": 1.5,
+    "depth": 1.5,
+    "height": 1.0
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff7a20"
+}

@@ -1,0 +1,18 @@
+{
+  "id": "soul-pillar",
+  "name": "Pillar of faces",
+  "kind": "other",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A thick round stone column made of large wailing human faces stacked one above another, pale grey faces with dark open mouths, a dark square base and a dark square top",
+  "picture": "props/soul-pillar/soul-pillar.jpg",
+  "size": {
+    "width": 2.39,
+    "depth": 2.37,
+    "height": 3.6
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

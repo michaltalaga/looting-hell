@@ -1,0 +1,22 @@
+{
+  "treasure.jpg": {
+    "made": "2026-12-22",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "A wide low heap of gold coins with an open wooden treasure chest half buried in it, a silver goblet and a crown on top, gold yellow heap, dark brown chest with grey iron bands. A chunky toy-like game prop: simple bold shapes with thick solid parts, no thin or tiny details. Each material is painted in one flat plain colour, only the colours named here, smooth clean surfaces without texture, streaks or patches. All parts joined into one solid object, alone, whole and centred, seen square from the front, facing the viewer, and slightly above, on a plain light grey background, evenly lit, no shadow, no ground under it, no text.",
+    "negativePrompt": "several objects, turned aside, three-quarter view, corner view, cropped, cut off, hands holding it, text, watermark, busy background, dark background, thin twigs, ink lines, hatching, wood grain, stripes, camouflage, noise, gradient, photo",
+    "width": 1024,
+    "height": 1024,
+    "seed": 11
+  },
+  "treasure-mesh.glb": {
+    "made": "2026-12-22",
+    "by": "tAIverns",
+    "model": "trellis-2-4b",
+    "licence": "MIT (TRELLIS.2), DINOv3 licence (its image encoder): commercial use allowed",
+    "from": "treasure.jpg",
+    "resolution": 512,
+    "seed": 1
+  }
+}

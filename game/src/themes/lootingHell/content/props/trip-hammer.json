@@ -1,0 +1,16 @@
+{
+  "id": "trip-hammer",
+  "name": "Trip hammer",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "trip_hammer",
+  "size": {
+    "width": 3.65,
+    "depth": 1.2,
+    "height": 2.25
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff7a20",
+  "hasFront": true
+}

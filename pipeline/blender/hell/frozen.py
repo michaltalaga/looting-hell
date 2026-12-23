@@ -17,7 +17,7 @@ def ice_boulder(m) -> list:
 
 
 def snow_drift(m) -> list:
-    return [rugged("drift", size, at, m["snow"], seed=30 + index, roughness=0.08) for index, (size, at) in enumerate((((1.9, 1.2, 0.9), (0, 0, 0.0)), ((1.2, 0.9, 0.7), (-0.8, 0.2, 0.0)), ((1.1, 0.9, 0.55), (0.85, -0.15, 0.0))))]
+    return [rugged("drift", size, at, m["snow"], seed=30 + index, roughness=0.08) for index, (size, at) in enumerate((((1.5, 1.3, 1.3), (0, 0.1, 0.0)), ((1.3, 1.1, 0.8), (-0.95, -0.1, 0.0)), ((1.0, 1.0, 0.95), (0.85, 0.0, 0.0)), ((1.2, 0.9, 0.45), (0.3, -0.65, 0.0))))]
 
 
 def ice_wall(m) -> list:

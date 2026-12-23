@@ -1,0 +1,16 @@
+{
+  "id": "anvil",
+  "name": "Anvil",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "anvil",
+  "size": {
+    "width": 1.9,
+    "depth": 1.25,
+    "height": 1.15
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff7a20",
+  "hasFront": true
+}

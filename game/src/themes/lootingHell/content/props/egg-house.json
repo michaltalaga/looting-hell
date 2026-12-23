@@ -1,0 +1,18 @@
+{
+  "id": "egg-house",
+  "name": "Egg house",
+  "kind": "building",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A giant cracked egg standing upright used as a house, after Hieronymus Bosch, a jagged dark hole in the shell with a warm yellow light inside, a thick short wooden ladder leaning to the hole, a red flag on top, pale cream shell",
+  "picture": "props/egg-house/egg-house.jpg",
+  "size": {
+    "width": 2.42,
+    "depth": 3.13,
+    "height": 3.4
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "hasFront": true
+}

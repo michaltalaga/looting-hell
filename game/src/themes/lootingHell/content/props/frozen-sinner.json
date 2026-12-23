@@ -1,0 +1,18 @@
+{
+  "id": "frozen-sinner",
+  "name": "Frozen sinner",
+  "kind": "rock",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A large rough block of pale blue ice with a screaming man frozen inside it up to his chest, his head and arms sticking out of the top of the block, pale grey blue skin, dark hair",
+  "picture": "props/frozen-sinner/frozen-sinner.jpg",
+  "size": {
+    "width": 2.2,
+    "depth": 2.2,
+    "height": 2.1
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

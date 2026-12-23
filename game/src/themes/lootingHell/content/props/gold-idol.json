@@ -1,0 +1,18 @@
+{
+  "id": "gold-idol",
+  "name": "Idol of Mammon",
+  "kind": "other",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A golden idol of a fat grinning demon with a wolf's head sitting cross legged on a red stone block, holding a big round coin on its belly, shining gold, dark red block",
+  "picture": "props/gold-idol/gold-idol.jpg",
+  "size": {
+    "width": 2.01,
+    "depth": 1.69,
+    "height": 2.8
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

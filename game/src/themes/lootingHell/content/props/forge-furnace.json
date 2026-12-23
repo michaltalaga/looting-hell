@@ -1,0 +1,24 @@
+{
+  "id": "forge-furnace",
+  "name": "Furnace of the forge",
+  "kind": "building",
+  "source": "shape",
+  "shape": "forge_furnace",
+  "size": {
+    "width": 3.7,
+    "depth": 2.35,
+    "height": 4.05
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#ff7a20",
+  "hasFront": true,
+  "fires": [
+    {
+      "right": -0.5,
+      "front": -0.32,
+      "height": 4.0,
+      "width": 0.5
+    }
+  ]
+}

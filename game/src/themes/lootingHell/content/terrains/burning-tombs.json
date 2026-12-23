@@ -1,0 +1,98 @@
+{
+  "id": "burning-tombs",
+  "name": "Burning tombs",
+  "layout": "open",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "ash",
+  "ground": "#3a3634",
+  "mood": {
+    "sky": "#070405",
+    "fog": "#1a0f10",
+    "darkness": 80
+  },
+  "props": [
+    {
+      "prop": "mausoleum",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "open-tomb",
+      "count": {
+        "min": 5,
+        "max": 8
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "broken-angel",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "iron-fence",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "tombstone",
+      "count": {
+        "min": 7,
+        "max": 11
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "coffin",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "dead-tree",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "urn",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "candles",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "bone-field",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    }
+  ]
+}

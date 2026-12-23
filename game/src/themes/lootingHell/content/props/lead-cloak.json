@@ -1,0 +1,16 @@
+{
+  "id": "lead-cloak",
+  "name": "Hypocrite in lead",
+  "kind": "other",
+  "source": "shape",
+  "shape": "lead_cloak",
+  "size": {
+    "width": 1.45,
+    "depth": 1.6,
+    "height": 1.9
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

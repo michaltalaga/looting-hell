@@ -1,0 +1,16 @@
+{
+  "id": "war-tent",
+  "name": "War tent",
+  "kind": "building",
+  "source": "shape",
+  "shape": "war_tent",
+  "size": {
+    "width": 4.85,
+    "depth": 4.25,
+    "height": 4.1
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

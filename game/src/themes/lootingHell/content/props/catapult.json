@@ -1,0 +1,15 @@
+{
+  "id": "catapult",
+  "name": "Catapult",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "catapult",
+  "size": {
+    "width": 2.25,
+    "depth": 3.0,
+    "height": 3.4
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

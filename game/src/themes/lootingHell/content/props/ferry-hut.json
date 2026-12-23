@@ -1,0 +1,16 @@
+{
+  "id": "ferry-hut",
+  "name": "Ferryman's hut",
+  "kind": "building",
+  "source": "shape",
+  "shape": "ferry_hut",
+  "size": {
+    "width": 3.45,
+    "depth": 3.9,
+    "height": 4.35
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#8ff0d0",
+  "hasFront": true
+}

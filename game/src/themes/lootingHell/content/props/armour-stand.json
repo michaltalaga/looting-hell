@@ -1,0 +1,16 @@
+{
+  "id": "armour-stand",
+  "name": "Suit of black armour",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "armour_stand",
+  "size": {
+    "width": 1.45,
+    "depth": 0.9,
+    "height": 2.5
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff5a2a",
+  "hasFront": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "grindstone",
+  "name": "Grindstone",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grindstone",
+  "size": {
+    "width": 1.85,
+    "depth": 1.1,
+    "height": 1.75
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

@@ -1,0 +1,16 @@
+{
+  "id": "crucible",
+  "name": "Pouring crucible",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "crucible",
+  "size": {
+    "width": 2.8,
+    "depth": 1.2,
+    "height": 3.0
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff7a20",
+  "hasFront": true
+}

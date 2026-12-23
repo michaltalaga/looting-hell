@@ -1,0 +1,18 @@
+{
+  "id": "pig-abbess",
+  "name": "Pig abbess",
+  "kind": "other",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A stone statue of a fat pig dressed as an abbess in a nun's veil, praying with folded trotters on a round plinth, after Hieronymus Bosch, pale pink pig, white veil, black robe, grey plinth",
+  "picture": "props/pig-abbess/pig-abbess.jpg",
+  "size": {
+    "width": 1.75,
+    "depth": 1.75,
+    "height": 2.3
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

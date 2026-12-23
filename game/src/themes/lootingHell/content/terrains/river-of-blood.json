@@ -1,0 +1,114 @@
+{
+  "id": "river-of-blood",
+  "name": "River of boiling blood",
+  "layout": "open",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "brimstone",
+  "ground": "#4a2520",
+  "mood": {
+    "sky": "#0c0204",
+    "fog": "#2c080a",
+    "darkness": 72
+  },
+  "props": [
+    {
+      "prop": "blood-river",
+      "count": {
+        "min": 4,
+        "max": 6
+      },
+      "place": "across"
+    },
+    {
+      "prop": "blood-fountain",
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "stake-row",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "stake",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "ribcage",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "basalt-columns",
+      "count": {
+        "min": 3,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "wailing-tree",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "skull-heap",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "bone-field",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "blood-barrel",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "cauldron",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "obsidian-shards",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    }
+  ]
+}

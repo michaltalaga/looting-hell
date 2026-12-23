@@ -1,4 +1,28 @@
 {
+  "anvil": {
+    "shape": "anvil",
+    "size": {
+      "width": 1.9,
+      "depth": 1.25,
+      "height": 1.15
+    }
+  },
+  "armour-stand": {
+    "shape": "armour_stand",
+    "size": {
+      "width": 1.45,
+      "depth": 0.9,
+      "height": 2.5
+    }
+  },
+  "bagpipe": {
+    "picture": "props/bagpipe/bagpipe.jpg",
+    "size": {
+      "width": 1.88,
+      "depth": 1.67,
+      "height": 2.4
+    }
+  },
   "barrel": {
     "shape": "barrel",
     "size": {
@@ -15,12 +39,28 @@
       "height": 2.1
     }
   },
+  "battering-ram": {
+    "shape": "battering_ram",
+    "size": {
+      "width": 2.3,
+      "depth": 3.75,
+      "height": 2.65
+    }
+  },
   "bell": {
     "shape": "bell",
     "size": {
       "width": 2.5,
       "depth": 1.45,
       "height": 2.8
+    }
+  },
+  "black-river": {
+    "shape": "black_river",
+    "size": {
+      "width": 4.0,
+      "depth": 3.4,
+      "height": 0.7
     }
   },
   "blood-barrel": {
@@ -37,6 +77,14 @@
       "width": 3.21,
       "depth": 3.21,
       "height": 3.2
+    }
+  },
+  "blood-river": {
+    "shape": "blood_river",
+    "size": {
+      "width": 4.0,
+      "depth": 3.5,
+      "height": 0.45
     }
   },
   "bone-field": {
@@ -87,12 +135,36 @@
       "height": 5.6
     }
   },
+  "broken-angel": {
+    "picture": "props/broken-angel/broken-angel.jpg",
+    "size": {
+      "width": 2.02,
+      "depth": 1.5,
+      "height": 2.8
+    }
+  },
+  "broken-bridge": {
+    "shape": "broken_bridge",
+    "size": {
+      "width": 3.85,
+      "depth": 1.9,
+      "height": 2.75
+    }
+  },
   "broken-cart": {
     "shape": "broken_cart",
     "size": {
       "width": 3.7,
       "depth": 2.1,
       "height": 1.5
+    }
+  },
+  "burning-feet": {
+    "shape": "burning_feet",
+    "size": {
+      "width": 1.9,
+      "depth": 1.9,
+      "height": 1.95
     }
   },
   "bush": {
@@ -135,6 +207,14 @@
       "height": 1.2
     }
   },
+  "catapult": {
+    "shape": "catapult",
+    "size": {
+      "width": 2.25,
+      "depth": 3.0,
+      "height": 3.4
+    }
+  },
   "cauldron": {
     "shape": "cauldron",
     "size": {
@@ -149,6 +229,14 @@
       "width": 3.29,
       "depth": 3.35,
       "height": 3.0
+    }
+  },
+  "chain-rack": {
+    "shape": "chain_rack",
+    "size": {
+      "width": 2.4,
+      "depth": 1.0,
+      "height": 2.35
     }
   },
   "chair": {
@@ -199,6 +287,22 @@
       "height": 0.8
     }
   },
+  "crucible": {
+    "shape": "crucible",
+    "size": {
+      "width": 2.8,
+      "depth": 1.2,
+      "height": 3.0
+    }
+  },
+  "dead-reeds": {
+    "shape": "dead_reeds",
+    "size": {
+      "width": 1.4,
+      "depth": 1.15,
+      "height": 1.85
+    }
+  },
   "dead-tree": {
     "shape": "dead_tree",
     "size": {
@@ -239,12 +343,28 @@
       "height": 6.9
     }
   },
+  "egg-house": {
+    "picture": "props/egg-house/egg-house.jpg",
+    "size": {
+      "width": 2.42,
+      "depth": 3.13,
+      "height": 3.4
+    }
+  },
   "execution-block": {
     "shape": "execution_block",
     "size": {
       "width": 1.15,
       "depth": 1.5,
       "height": 1.35
+    }
+  },
+  "feet-field": {
+    "shape": "feet_field",
+    "size": {
+      "width": 3.25,
+      "depth": 2.35,
+      "height": 1.95
     }
   },
   "fence": {
@@ -255,12 +375,52 @@
       "height": 1.1
     }
   },
+  "ferry": {
+    "shape": "ferry",
+    "size": {
+      "width": 4.65,
+      "depth": 1.8,
+      "height": 2.0
+    }
+  },
+  "ferry-hut": {
+    "shape": "ferry_hut",
+    "size": {
+      "width": 3.45,
+      "depth": 3.9,
+      "height": 4.35
+    }
+  },
+  "fish-head": {
+    "picture": "props/fish-head/fish-head.jpg",
+    "size": {
+      "width": 3.16,
+      "depth": 2.63,
+      "height": 2.0
+    }
+  },
+  "forge-furnace": {
+    "shape": "forge_furnace",
+    "size": {
+      "width": 3.7,
+      "depth": 2.35,
+      "height": 4.05
+    }
+  },
   "frozen-ship": {
     "shape": "frozen_ship",
     "size": {
       "width": 6.5,
       "depth": 3.45,
       "height": 4.3
+    }
+  },
+  "frozen-sinner": {
+    "picture": "props/frozen-sinner/frozen-sinner.jpg",
+    "size": {
+      "width": 2.2,
+      "depth": 2.2,
+      "height": 2.1
     }
   },
   "frying-pan": {
@@ -279,6 +439,30 @@
       "height": 3.8
     }
   },
+  "giant-ears": {
+    "picture": "props/giant-ears/giant-ears.jpg",
+    "size": {
+      "width": 2.03,
+      "depth": 0.21,
+      "height": 2.2
+    }
+  },
+  "gold-idol": {
+    "picture": "props/gold-idol/gold-idol.jpg",
+    "size": {
+      "width": 2.01,
+      "depth": 1.69,
+      "height": 2.8
+    }
+  },
+  "grindstone": {
+    "shape": "grindstone",
+    "size": {
+      "width": 1.85,
+      "depth": 1.1,
+      "height": 1.75
+    }
+  },
   "hanging-cage": {
     "shape": "hanging_cage",
     "size": {
@@ -295,12 +479,36 @@
       "height": 3.25
     }
   },
+  "harpy-nest": {
+    "picture": "props/harpy-nest/harpy-nest.jpg",
+    "size": {
+      "width": 3.21,
+      "depth": 3.22,
+      "height": 1.9
+    }
+  },
   "haystack": {
     "shape": "haystack",
     "size": {
       "width": 2.1,
       "depth": 2.1,
       "height": 2.3
+    }
+  },
+  "head-lantern": {
+    "shape": "head_lantern",
+    "size": {
+      "width": 1.6,
+      "depth": 1.55,
+      "height": 2.15
+    }
+  },
+  "hook-rack": {
+    "shape": "hook_rack",
+    "size": {
+      "width": 2.1,
+      "depth": 0.7,
+      "height": 2.85
     }
   },
   "house": {
@@ -333,6 +541,14 @@
       "width": 4.3,
       "depth": 1.05,
       "height": 1.65
+    }
+  },
+  "ingots": {
+    "shape": "ingots",
+    "size": {
+      "width": 1.5,
+      "depth": 1.5,
+      "height": 1.0
     }
   },
   "iron-fence": {
@@ -371,7 +587,7 @@
     "shape": "lava_channel",
     "size": {
       "width": 4.0,
-      "depth": 1.5,
+      "depth": 2.1,
       "height": 0.4
     }
   },
@@ -399,12 +615,28 @@
       "height": 1.35
     }
   },
+  "lead-cloak": {
+    "shape": "lead_cloak",
+    "size": {
+      "width": 1.45,
+      "depth": 1.6,
+      "height": 1.9
+    }
+  },
   "ledger-desk": {
     "shape": "ledger_desk",
     "size": {
       "width": 1.25,
       "depth": 1.35,
       "height": 1.75
+    }
+  },
+  "lute": {
+    "picture": "props/lute/lute.jpg",
+    "size": {
+      "width": 1.66,
+      "depth": 0.92,
+      "height": 3.4
     }
   },
   "market-stall": {
@@ -421,6 +653,14 @@
       "width": 3.6,
       "depth": 3.6,
       "height": 3.95
+    }
+  },
+  "maw": {
+    "picture": "props/maw/maw.jpg",
+    "size": {
+      "width": 0.99,
+      "depth": 0.77,
+      "height": 0.9
     }
   },
   "meat-rack": {
@@ -479,12 +719,52 @@
       "height": 1.1
     }
   },
+  "palisade": {
+    "shape": "palisade",
+    "size": {
+      "width": 4.0,
+      "depth": 0.65,
+      "height": 2.45
+    }
+  },
+  "pier": {
+    "shape": "pier",
+    "size": {
+      "width": 3.5,
+      "depth": 2.1,
+      "height": 1.6
+    }
+  },
+  "pig-abbess": {
+    "picture": "props/pig-abbess/pig-abbess.jpg",
+    "size": {
+      "width": 1.75,
+      "depth": 1.75,
+      "height": 2.3
+    }
+  },
   "pine": {
     "shape": "pine",
     "size": {
       "width": 2.5,
       "depth": 2.5,
       "height": 6.6
+    }
+  },
+  "pitch-ditch": {
+    "shape": "pitch_ditch",
+    "size": {
+      "width": 4.0,
+      "depth": 3.45,
+      "height": 0.85
+    }
+  },
+  "pitch-pool": {
+    "shape": "pitch_pool",
+    "size": {
+      "width": 3.6,
+      "depth": 3.5,
+      "height": 2.6
     }
   },
   "polyps": {
@@ -495,6 +775,14 @@
       "height": 0.95
     }
   },
+  "powder-kegs": {
+    "shape": "powder_kegs",
+    "size": {
+      "width": 1.9,
+      "depth": 1.2,
+      "height": 1.3
+    }
+  },
   "pyre": {
     "shape": "pyre",
     "size": {
@@ -503,12 +791,28 @@
       "height": 2.5
     }
   },
+  "quench-trough": {
+    "shape": "quench_trough",
+    "size": {
+      "width": 2.1,
+      "depth": 0.9,
+      "height": 1.5
+    }
+  },
   "rack": {
     "shape": "rack",
     "size": {
       "width": 3.05,
       "depth": 1.25,
       "height": 1.2
+    }
+  },
+  "ribcage": {
+    "picture": "props/ribcage/ribcage.jpg",
+    "size": {
+      "width": 3.97,
+      "depth": 4.61,
+      "height": 2.4
     }
   },
   "rock": {
@@ -535,6 +839,22 @@
       "height": 2.7
     }
   },
+  "siege-tower": {
+    "shape": "siege_tower",
+    "size": {
+      "width": 2.9,
+      "depth": 3.55,
+      "height": 5.6
+    }
+  },
+  "skull-heap": {
+    "picture": "props/skull-heap/skull-heap.jpg",
+    "size": {
+      "width": 1.67,
+      "depth": 1.66,
+      "height": 1.1
+    }
+  },
   "skull-lamp": {
     "shape": "skull_lamp",
     "size": {
@@ -554,9 +874,9 @@
   "snow-drift": {
     "shape": "snow_drift",
     "size": {
-      "width": 2.8,
-      "depth": 1.25,
-      "height": 0.5
+      "width": 2.95,
+      "depth": 1.9,
+      "height": 0.7
     }
   },
   "snowy-tree": {
@@ -567,12 +887,36 @@
       "height": 3.6
     }
   },
+  "soul-lantern": {
+    "shape": "soul_lantern",
+    "size": {
+      "width": 1.3,
+      "depth": 0.7,
+      "height": 2.9
+    }
+  },
+  "soul-pillar": {
+    "picture": "props/soul-pillar/soul-pillar.jpg",
+    "size": {
+      "width": 2.39,
+      "depth": 2.37,
+      "height": 3.6
+    }
+  },
   "soul-scales": {
     "shape": "soul_scales",
     "size": {
       "width": 2.8,
       "depth": 0.85,
       "height": 2.6
+    }
+  },
+  "spear-rack": {
+    "shape": "spear_rack",
+    "size": {
+      "width": 2.2,
+      "depth": 1.2,
+      "height": 2.9
     }
   },
   "spiked-wall": {
@@ -711,12 +1055,28 @@
       "height": 1.3
     }
   },
+  "treasure": {
+    "picture": "props/treasure/treasure.jpg",
+    "size": {
+      "width": 1.97,
+      "depth": 1.84,
+      "height": 1.2
+    }
+  },
   "tree-man": {
     "picture": "props/tree-man/tree-man.jpg",
     "size": {
       "width": 2.67,
       "depth": 2.66,
       "height": 4.8
+    }
+  },
+  "trip-hammer": {
+    "shape": "trip_hammer",
+    "size": {
+      "width": 3.65,
+      "depth": 1.2,
+      "height": 2.25
     }
   },
   "urn": {
@@ -757,6 +1117,22 @@
       "width": 4,
       "depth": 0.5,
       "height": 2
+    }
+  },
+  "war-tent": {
+    "shape": "war_tent",
+    "size": {
+      "width": 4.85,
+      "depth": 4.25,
+      "height": 4.1
+    }
+  },
+  "weapon-heap": {
+    "shape": "weapon_heap",
+    "size": {
+      "width": 2.55,
+      "depth": 1.9,
+      "height": 2.7
     }
   },
   "well": {

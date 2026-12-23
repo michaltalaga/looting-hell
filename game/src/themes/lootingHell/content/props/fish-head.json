@@ -1,0 +1,18 @@
+{
+  "id": "fish-head",
+  "name": "Gaping fish",
+  "kind": "other",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A giant fat fish lying on its belly with its mouth gaping wide open, after Bruegel, thick lips, large staring yellow eye, a dagger sticking out of its back, flat teal green back, pale cream belly, dark red mouth",
+  "picture": "props/fish-head/fish-head.jpg",
+  "size": {
+    "width": 3.16,
+    "depth": 2.63,
+    "height": 2.0
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

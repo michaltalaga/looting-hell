@@ -1,0 +1,15 @@
+{
+  "id": "blood-river",
+  "name": "River of boiling blood",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "blood_river",
+  "size": {
+    "width": 4.0,
+    "depth": 3.5,
+    "height": 0.45
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": null
+}

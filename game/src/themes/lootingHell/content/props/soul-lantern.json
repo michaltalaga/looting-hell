@@ -1,0 +1,16 @@
+{
+  "id": "soul-lantern",
+  "name": "Soul lantern",
+  "kind": "light",
+  "source": "shape",
+  "shape": "soul_lantern",
+  "size": {
+    "width": 1.3,
+    "depth": 0.7,
+    "height": 2.9
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": "#8ff0d0",
+  "hasFront": true
+}

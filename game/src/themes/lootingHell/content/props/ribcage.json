@@ -1,0 +1,17 @@
+{
+  "id": "ribcage",
+  "name": "Giant ribcage",
+  "kind": "rock",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A giant dead beast's ribcage standing on the ground, a thick spine along the top and six pairs of very thick curved ribs reaching down like an arched tunnel, pale bone colour, dried dark red flesh along the spine",
+  "picture": "props/ribcage/ribcage.jpg",
+  "size": {
+    "width": 3.97,
+    "depth": 4.61,
+    "height": 2.4
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

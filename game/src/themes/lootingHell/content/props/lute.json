@@ -1,0 +1,18 @@
+{
+  "id": "lute",
+  "name": "Giant lute",
+  "kind": "other",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A giant wooden lute standing upright stuck in the ground by its round belly, seen from its front, neck pointing up, after Hieronymus Bosch, warm orange brown wood front, dark round sound hole, black neck with bent peg head",
+  "picture": "props/lute/lute.jpg",
+  "size": {
+    "width": 1.66,
+    "depth": 0.92,
+    "height": 3.4
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

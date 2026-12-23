@@ -1,0 +1,15 @@
+{
+  "id": "weapon-heap",
+  "name": "Heap of weapons",
+  "kind": "rock",
+  "source": "shape",
+  "shape": "weapon_heap",
+  "size": {
+    "width": 2.55,
+    "depth": 1.9,
+    "height": 2.7
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

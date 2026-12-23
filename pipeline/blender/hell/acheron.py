@@ -7,14 +7,14 @@ from parts import placed
 
 
 def river(m, water: str, seed: int) -> list:
-    """A stretch of river four metres long, to lay end to end: ragged banks, the water low between them."""
+    """A stretch of river four metres long and three wide, to lay end to end: ragged banks, the water low between them."""
     rng = random.Random(seed)
-    built = [box("water", (4.0, 2.2, 0.1), (0, 0, 0.05), m[water])]
+    built = [box("water", (4.0, 2.9, 0.1), (0, 0, 0.05), m[water])]
     for side in (-1, 1):
         x = -1.75
         while x < 1.9:
             long = min(rng.uniform(0.5, 0.95), 2.0 - x)
-            built.append(rugged("bank", (long * 1.25, rng.uniform(0.42, 0.62), rng.uniform(0.36, 0.6)), (min(1.62, x + long / 2 - 0.12), side * rng.uniform(1.0, 1.12), 0.06), m["basalt"], seed=seed + len(built)))
+            built.append(rugged("bank", (long * 1.25, rng.uniform(0.42, 0.62), rng.uniform(0.36, 0.6)), (min(1.62, x + long / 2 - 0.12), side * rng.uniform(1.34, 1.46), 0.06), m["basalt"], seed=seed + len(built)))
             x += long
     return built
 

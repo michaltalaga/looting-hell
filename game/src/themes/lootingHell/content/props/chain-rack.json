@@ -1,0 +1,16 @@
+{
+  "id": "chain-rack",
+  "name": "Rack of chains",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "chain_rack",
+  "size": {
+    "width": 2.4,
+    "depth": 1.0,
+    "height": 2.35
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

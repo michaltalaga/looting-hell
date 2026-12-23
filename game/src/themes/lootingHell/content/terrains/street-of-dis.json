@@ -1,0 +1,98 @@
+{
+  "id": "street-of-dis",
+  "name": "Street of Dis",
+  "layout": "street",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "flagstone",
+  "ground": "#37323a",
+  "mood": {
+    "sky": "#080306",
+    "fog": "#1c0d10",
+    "darkness": 82
+  },
+  "props": [
+    {
+      "prop": "spiked-wall",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "across"
+    },
+    {
+      "prop": "dis-tower",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "rows"
+    },
+    {
+      "prop": "dis-house",
+      "count": {
+        "min": 4,
+        "max": 5
+      },
+      "place": "rows"
+    },
+    {
+      "prop": "skull-lamp",
+      "count": {
+        "min": 4,
+        "max": 6
+      },
+      "place": "rows"
+    },
+    {
+      "prop": "toll-booth",
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "place": "rows"
+    },
+    {
+      "prop": "blood-fountain",
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "market-stall",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "notice-board",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "urn",
+      "count": {
+        "min": 1,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "crate",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "clusters"
+    }
+  ]
+}

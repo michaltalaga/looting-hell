@@ -1,0 +1,98 @@
+{
+  "id": "mammons-vault",
+  "name": "Mammon's vault",
+  "layout": "cave",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "flagstone",
+  "ground": "#3a3325",
+  "mood": {
+    "sky": "#050403",
+    "fog": "#171108",
+    "darkness": 78
+  },
+  "props": [
+    {
+      "prop": "gold-idol",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "vault-pillar",
+      "count": {
+        "min": 6,
+        "max": 8
+      },
+      "place": "rows"
+    },
+    {
+      "prop": "treasure",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "soul-scales",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "ledger-desk",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "coin-heap",
+      "count": {
+        "min": 5,
+        "max": 8
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "mousetrap",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "strongbox",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "brazier",
+      "count": {
+        "min": 3,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "candles",
+      "count": {
+        "min": 1,
+        "max": 3
+      },
+      "place": "scatter"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "hook-rack",
+  "name": "Rack of demons' hooks",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "hook_rack",
+  "size": {
+    "width": 2.1,
+    "depth": 0.7,
+    "height": 2.85
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

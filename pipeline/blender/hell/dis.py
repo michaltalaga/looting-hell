@@ -151,7 +151,7 @@ def market_stall(m) -> list:
 
 def lava_channel(m) -> list:
     """A gutter of lava between kerbs, to lay end to end."""
-    return [box("bed", (4.0, 0.9, 0.12), (0, 0, 0.06), m["lava"]), *(box("kerb", (4.0, 0.3, 0.32), (0, side * 0.6, 0.16), m["cave_stone"]) for side in (-1, 1)), *(box("tie", (0.22, 1.5, 0.12), (x, 0, 0.32), m["iron"]) for x in (-1.5, 0, 1.5))]
+    return [box("bed", (4.0, 1.5, 0.12), (0, 0, 0.06), m["lava"]), *(box("kerb", (4.0, 0.3, 0.32), (0, side * 0.9, 0.16), m["cave_stone"]) for side in (-1, 1)), *(box("tie", (0.22, 2.1, 0.12), (x, 0, 0.32), m["iron"]) for x in (-1.5, 0, 1.5))]
 
 
 SHAPES = {

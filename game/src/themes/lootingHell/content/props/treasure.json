@@ -1,0 +1,18 @@
+{
+  "id": "treasure",
+  "name": "Heap of gold",
+  "kind": "rock",
+  "source": "ai",
+  "shape": "",
+  "prompt": "A wide low heap of gold coins with an open wooden treasure chest half buried in it, a silver goblet and a crown on top, gold yellow heap, dark brown chest with grey iron bands",
+  "picture": "props/treasure/treasure.jpg",
+  "size": {
+    "width": 1.97,
+    "depth": 1.84,
+    "height": 1.2
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

@@ -1,0 +1,98 @@
+{
+  "id": "harpies-wood",
+  "name": "Harpies' wood",
+  "layout": "open",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "ash",
+  "ground": "#2f2a26",
+  "mood": {
+    "sky": "#040405",
+    "fog": "#120e10",
+    "darkness": 84
+  },
+  "props": [
+    {
+      "prop": "wailing-tree",
+      "count": {
+        "min": 5,
+        "max": 8
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "harpy-nest",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "tree-man",
+      "count": {
+        "min": 0,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "dead-tree",
+      "count": {
+        "min": 5,
+        "max": 8
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "hanging-cage",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "thorns",
+      "count": {
+        "min": 3,
+        "max": 6
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "mushrooms",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "stump",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "bone-field",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "skull-lamp",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    }
+  ]
+}

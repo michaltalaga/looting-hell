@@ -1,0 +1,15 @@
+{
+  "id": "black-river",
+  "name": "Black river",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "black_river",
+  "size": {
+    "width": 4.0,
+    "depth": 3.4,
+    "height": 0.7
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": null
+}

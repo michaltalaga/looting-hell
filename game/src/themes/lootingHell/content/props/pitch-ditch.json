@@ -1,0 +1,15 @@
+{
+  "id": "pitch-ditch",
+  "name": "Ditch of boiling pitch",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "pitch_ditch",
+  "size": {
+    "width": 4.0,
+    "depth": 3.45,
+    "height": 0.85
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": null
+}

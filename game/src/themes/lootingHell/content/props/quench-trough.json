@@ -1,0 +1,16 @@
+{
+  "id": "quench-trough",
+  "name": "Quenching trough",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "quench_trough",
+  "size": {
+    "width": 2.1,
+    "depth": 0.9,
+    "height": 1.5
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff7a20",
+  "hasFront": true
+}

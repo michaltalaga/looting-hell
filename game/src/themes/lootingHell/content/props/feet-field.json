@@ -1,0 +1,16 @@
+{
+  "id": "feet-field",
+  "name": "Row of burning feet",
+  "kind": "other",
+  "source": "shape",
+  "shape": "feet_field",
+  "size": {
+    "width": 3.25,
+    "depth": 2.35,
+    "height": 1.95
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": "#ff8a24",
+  "hasFront": true
+}

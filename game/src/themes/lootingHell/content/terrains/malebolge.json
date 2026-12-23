@@ -1,0 +1,98 @@
+{
+  "id": "malebolge",
+  "name": "Pits of the Malebolge",
+  "layout": "open",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "ash",
+  "ground": "#35322f",
+  "mood": {
+    "sky": "#050304",
+    "fog": "#17100e",
+    "darkness": 78
+  },
+  "props": [
+    {
+      "prop": "pitch-ditch",
+      "count": {
+        "min": 4,
+        "max": 6
+      },
+      "place": "across"
+    },
+    {
+      "prop": "broken-bridge",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "feet-field",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "burning-feet",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "pitch-pool",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "lead-cloak",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "head-lantern",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "hook-rack",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "rock",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "oil-vat",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    }
+  ]
+}

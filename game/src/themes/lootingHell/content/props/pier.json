@@ -1,0 +1,15 @@
+{
+  "id": "pier",
+  "name": "Crooked pier",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "pier",
+  "size": {
+    "width": 3.5,
+    "depth": 2.1,
+    "height": 1.6
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

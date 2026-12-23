@@ -1,0 +1,16 @@
+{
+  "id": "broken-bridge",
+  "name": "Broken bridge",
+  "kind": "building",
+  "source": "shape",
+  "shape": "broken_bridge",
+  "size": {
+    "width": 3.85,
+    "depth": 1.9,
+    "height": 2.75
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

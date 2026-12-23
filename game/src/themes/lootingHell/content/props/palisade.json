@@ -1,0 +1,15 @@
+{
+  "id": "palisade",
+  "name": "Palisade",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "palisade",
+  "size": {
+    "width": 4.0,
+    "depth": 0.65,
+    "height": 2.45
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

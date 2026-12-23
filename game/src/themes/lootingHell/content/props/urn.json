@@ -12,6 +12,7 @@
   "cover": "light",
   "blocksMovement": true,
   "glow": "#8ff0d0",
+  "hasFront": true,
   "fires": [
     {
       "right": 0.0,

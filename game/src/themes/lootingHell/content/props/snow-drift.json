@@ -5,9 +5,9 @@
   "source": "shape",
   "shape": "snow_drift",
   "size": {
-    "width": 2.8,
-    "depth": 1.25,
-    "height": 0.5
+    "width": 2.95,
+    "depth": 1.9,
+    "height": 0.7
   },
   "cover": "light",
   "blocksMovement": true,

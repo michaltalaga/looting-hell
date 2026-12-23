@@ -13,5 +13,6 @@
   },
   "cover": "heavy",
   "blocksMovement": true,
-  "glow": null
+  "glow": null,
+  "hasFront": true
 }
