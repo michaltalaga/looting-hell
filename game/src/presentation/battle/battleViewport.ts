@@ -60,6 +60,8 @@ export class BattleViewport<Stage extends BoardStage> {
   private readonly resizes: ResizeObserver | null;
   private readonly meter = new FrameRateMeter();
   private readonly held = new Set<string>();
+  /** Camera keys pressed since the last frame: one let go before a slow frame comes still moves the camera for that frame. */
+  private readonly pressed = new Set<string>();
   private press: { x: number; y: number } | null = null;
   private input: BoardInput | null = null;
 
@@ -110,7 +112,8 @@ export class BattleViewport<Stage extends BoardStage> {
   tick(seconds: number): void {
     const reading = this.meter.tick(seconds);
     if (reading) this.showFrameRate(reading);
-    for (const key of this.held) this.moveCamera(CAMERA_KEYS[key] ?? {}, seconds);
+    for (const key of new Set([...this.held, ...this.pressed])) this.moveCamera(CAMERA_KEYS[key] ?? {}, seconds);
+    this.pressed.clear();
   }
 
   /** Puts a tag over the head of each of these fighters, made by `label` and redrawn only when `shown` changes. */
@@ -162,8 +165,10 @@ export class BattleViewport<Stage extends BoardStage> {
       this.input?.click(event.offsetX, event.offsetY, event.shiftKey);
     });
     this.canvas.addEventListener("keydown", (event) => {
-      if (event.code in CAMERA_KEYS) this.held.add(event.code);
-      else if (this.input?.key(event.code)) event.preventDefault();
+      if (event.code in CAMERA_KEYS) {
+        this.held.add(event.code);
+        this.pressed.add(event.code);
+      } else if (this.input?.key(event.code)) event.preventDefault();
     });
     this.canvas.addEventListener("keyup", (event) => this.held.delete(event.code));
     this.canvas.addEventListener("blur", () => this.held.clear());
