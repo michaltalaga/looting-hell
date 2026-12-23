@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { AiJobs, AiRequest, AiResult } from "../../../admin/ai/aiJobs.ts";
-import { conceptArtDrafter, framedPrompt, pictureDrafter } from "../../../admin/lootingHell/sources/aiSources.ts";
+import { conceptArtDrafter, framedPrompt, framedProp, pictureDrafter, propPictureDrafter } from "../../../admin/lootingHell/sources/aiSources.ts";
 import { PICTURE_DRAFTS } from "../../../admin/lootingHell/sources/modelSource.ts";
 
 /** An AI that paints a picture for each todo but the ones it is told fail. */
@@ -57,6 +57,15 @@ describe("pictures drafted from a prompt", () => {
     const drafts = await pictureDrafter("props", ai, counting()).make({ prompt: "a barrel" }, folder, (line) => said.push(line));
     expect(drafts).toHaveLength(ai.asked[0]!.todos.length - 2);
     expect(said).toHaveLength(2);
+  });
+
+  it("are drawn for a prop in a frame of their own: chunky, in flat colours, square from the front", async () => {
+    const ai = new PaintingAi();
+    const folder = await mkdtemp(join(tmpdir(), "pictures-"));
+    await propPictureDrafter("props", ai, counting()).make({ prompt: "a gold idol" }, folder, () => {});
+    const inputs = ai.asked[0]?.todos.map((todo) => todo.input as { prompt: string });
+    expect(inputs?.every((input) => input.prompt === framedProp("a gold idol"))).toBe(true);
+    expect(framedProp("a gold idol")).not.toBe(framedPrompt("a gold idol"));
   });
 
   it("are wide concept art for a warband, drawn from its prompt as written, in bright colours, noting how each was drawn", async () => {

@@ -18,6 +18,9 @@ export const PIPELINE_MPFB: ExtensionSource = { repository: "makehumancommunity/
 /** A prop's size, in the order make_prop.py takes it. */
 const PROP_SIZE = ["width", "depth", "height"] as const;
 
+/** The most triangles of a prop made from a picture: about what the props made by script have, so a battlefield of them draws fast. */
+const PROP_TRIANGLES = 1500;
+
 /** Where the game keeps its models, inside its folder: committed with the content they were made from. */
 export const MODELS_FOLDER = "public/models";
 
@@ -35,19 +38,18 @@ export interface MakerFolders {
 export function lootingHellMakers(folders: MakerFolders, blender: Blender, ai: AiJobs): readonly Maker[] {
   const scripts = join(folders.pipeline, "blender");
   const models = join(folders.contentRoot, MODELS_FOLDER);
-  /**
-   * A model made elsewhere, cleaned up for the game: its meshes alone, at the size given, not too many
-   * triangles. Made from a picture, its 3D model is made by AI first.
-   */
-  const cleaned = async (from: JsonObject, collection: string, size: number, out: string, say: (line: string) => void) => {
-    const kind = collection === "parts" ? "part" : "prop";
-    if (!(size > 0)) throw new Error(`Give the ${kind} its size first`);
-    const source = from["picture"] !== undefined ? await meshFromPicture(folders.sources, textOf(from["picture"]), ai, [collection], say) : textOf(from["model"]);
-    const file = sourceFile(folders.sources, source);
+  /** A model made elsewhere, cleaned up for the game: its meshes alone, at the size given, not too many triangles. */
+  const cleaned = async (model: string, kind: "part" | "prop", size: number, out: string, say: (line: string) => void) => {
+    const file = sourceFile(folders.sources, model);
     if (!file) throw new Error("Choose the model file first");
     await blender.run(join(scripts, "clean_model.py"), [file, kind, String(size), out], say);
   };
-  const isMadeElsewhere = (from: JsonObject) => from["model"] !== undefined || from["picture"] !== undefined;
+  /** A model AI made from a picture, made small and crisp in the picture's own colours, as the battlefield draws props. */
+  const crisp = async (picture: string, height: number, out: string, say: (line: string) => void) => {
+    const mesh = await meshFromPicture(folders.sources, picture, ai, ["props"], say);
+    const [model, drawing] = [mesh, picture].map((source) => join(folders.sources, source)) as [string, string];
+    await blender.run(join(scripts, "make_crisp_prop.py"), [model, drawing, String(height), String(PROP_TRIANGLES), out], say);
+  };
   return [
     {
       collection: "bodies",
@@ -69,7 +71,8 @@ export function lootingHellMakers(folders: MakerFolders, blender: Blender, ai: A
       extension: ".glb",
       async make(from, out, say) {
         const what = asObject(from);
-        if (isMadeElsewhere(what)) return cleaned(what, "parts", Number(what["length"]), out, say);
+        if (what["picture"] !== undefined) return cleaned(await meshFromPicture(folders.sources, textOf(what["picture"]), ai, ["parts"], say), "part", sized("part", what["length"]), out, say);
+        if (what["model"] !== undefined) return cleaned(textOf(what["model"]), "part", sized("part", what["length"]), out, say);
         const shape = textOf(what["shape"]);
         if (!shape) throw new Error("Choose the part's shape first");
         await blender.run(join(scripts, "make_part.py"), [shape, out], say);
@@ -83,7 +86,8 @@ export function lootingHellMakers(folders: MakerFolders, blender: Blender, ai: A
         const what = asObject(from);
         const size = isJsonObject(what["size"]) ? what["size"] : null;
         if (!size) throw new Error("Give the prop its size first");
-        if (isMadeElsewhere(what)) return cleaned(what, "props", Number(size["height"]), out, say);
+        if (what["picture"] !== undefined) return crisp(textOf(what["picture"]), sized("prop", size["height"]), out, say);
+        if (what["model"] !== undefined) return cleaned(textOf(what["model"]), "prop", sized("prop", size["height"]), out, say);
         const shape = textOf(what["shape"]);
         if (!shape) throw new Error("Choose the prop's shape first");
         const metres = PROP_SIZE.map((key) => String(Number(size[key])));
@@ -91,6 +95,12 @@ export function lootingHellMakers(folders: MakerFolders, blender: Blender, ai: A
       },
     },
   ];
+}
+
+/** A thing's length or height in metres, which must be known before its model is made. */
+function sized(kind: string, metres: unknown): number {
+  if (!(Number(metres) > 0)) throw new Error(`Give the ${kind} its size first`);
+  return Number(metres);
 }
 
 const asObject = (from: Json): JsonObject => (isJsonObject(from) ? from : {});

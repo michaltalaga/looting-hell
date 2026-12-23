@@ -30,10 +30,19 @@ export const today = () => new Date().toISOString().slice(0, 10);
 /** The key an AI job is asked for by, so asking again for the same work finds the job already asked for. */
 export const keyOf = (what: string, about: unknown) => `${PROJECT_TAG}-${what}-${createHash("sha256").update(JSON.stringify(about)).digest("hex").slice(0, 24)}`;
 
-/** The full prompt a picture is made from. */
-export function framedPrompt(prompt: string): string {
-  return `${prompt.trim().replace(/[.\s]+$/, "")}. ${PICTURE_FRAME}`;
-}
+/**
+ * What a prop's prompt is framed in. A prop is drawn a few dozen pixels tall on the battlefield, so it is
+ * drawn for that: thick shapes in a few flat colours. "Each material" keeps like things alike (asked for
+ * "each part", FLUX made every skull of a heap another colour), and square from the front turns the
+ * thing's face to its own front.
+ */
+const PROP_FRAME = "A chunky toy-like game prop: simple bold shapes with thick solid parts, no thin or tiny details. Each material is painted in one flat plain colour, only the colours named here, smooth clean surfaces without texture, streaks or patches. All parts joined into one solid object, alone, whole and centred, seen square from the front, facing the viewer, and slightly above, on a plain light grey background, evenly lit, no shadow, no ground under it, no text.";
+const PROP_NEGATIVE = "several objects, turned aside, three-quarter view, corner view, cropped, cut off, hands holding it, text, watermark, busy background, dark background, thin twigs, ink lines, hatching, wood grain, stripes, camouflage, noise, gradient, photo";
+
+const framedIn = (frame: string) => (prompt: string): string => `${prompt.trim().replace(/[.\s]+$/, "")}. ${frame}`;
+/** The full prompt a picture is made from: of a thing carried or worn, and of a prop. */
+export const framedPrompt = framedIn(PICTURE_FRAME);
+export const framedProp = framedIn(PROP_FRAME);
 
 /** How a collection's pictures are drawn: the prompt as framed, what to keep out, their size, and the model's own settings where its defaults don't do. */
 interface PictureFraming {
@@ -46,6 +55,9 @@ interface PictureFraming {
 
 /** A thing alone, for a 3D model to be made from. */
 const THING_PICTURE: PictureFraming = { frame: framedPrompt, negative: PICTURE_NEGATIVE, width: PICTURE_PIXELS, height: PICTURE_PIXELS, settings: {} };
+
+/** A prop alone, for a small crisp 3D model to be made from. */
+const PROP_PICTURE: PictureFraming = { ...THING_PICTURE, frame: framedProp, negative: PROP_NEGATIVE };
 
 /**
  * A warband's concept art: the scene its prompt says, wide, as the first concept art was drawn. FLUX's
@@ -63,6 +75,11 @@ const CONCEPT_ART_PICTURE: PictureFraming = {
 /** Drafts pictures of a collection's records from their prompts, several at once, each from a seed of its own: a thing alone on a plain ground, for a 3D model. */
 export function pictureDrafter(collection: string, ai: AiJobs, seed = () => randomInt(MAX_SEED)): Drafter {
   return drafterOf(collection, THING_PICTURE, ai, seed);
+}
+
+/** Drafts pictures of props from their prompts, several at once, each from a seed of its own: chunky and in flat colours, for a small crisp 3D model. */
+export function propPictureDrafter(collection: string, ai: AiJobs, seed = () => randomInt(MAX_SEED)): Drafter {
+  return drafterOf(collection, PROP_PICTURE, ai, seed);
 }
 
 /** Drafts concept art for a collection's records, such as warbands, from their prompts, several at once, each from a seed of its own. */

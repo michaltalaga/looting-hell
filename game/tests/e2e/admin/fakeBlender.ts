@@ -14,6 +14,7 @@ const COPIED = {
   "build_body.py": model("bodies", "man.glb"),
   "make_part.py": model("parts", "sword.glb"),
   "make_prop.py": model("props", "barrel.glb"),
+  "make_crisp_prop.py": model("props", "barrel.glb"),
   "make_fighter.py": model("bodies", "woman.glb"),
   "make_kit_fighter.py": model("bodies", "woman.glb"),
   "make_clips.py": model("bodies", "woman.glb"),

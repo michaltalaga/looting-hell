@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { AiJobs, AiRequest, AiResult } from "../../../admin/ai/aiJobs.ts";
 import type { Blender } from "../../../admin/blender/blender.ts";
@@ -242,6 +242,19 @@ describe("Looting Hell's makers", () => {
     expect(said).not.toEqual([]);
     const notes = JSON.parse(await readFile(join(folder, "sources", "parts", "pike", "sources.json"), "utf8")) as Record<string, JsonObject>;
     expect(notes["pike-1-1-ab12-mesh.glb"]).toMatchObject({ from: "pike-1-1-ab12.png", model: ai.asked[0]!.model });
+  });
+
+  it("make a prop from a picture small and crisp, in the picture's own colours, as tall as its height", async () => {
+    const out = join(folder, "made.glb");
+    const picture = join(folder, "sources", "props", "idol", "idol.jpg");
+    await mkdir(dirname(picture), { recursive: true });
+    await writeFile(picture, "jpg");
+    await maker("props").make({ picture: "props/idol/idol.jpg", size: { width: 1, depth: 1, height: 3 } }, out, () => {});
+    expect(ai.asked[0]).toMatchObject({ kind: "mesh.generate", todos: [{ files: [picture] }] });
+    const [run] = blender.runs;
+    expect(basename(run!.script)).toBe("make_crisp_prop.py");
+    expect(run!.args.slice(0, 3)).toEqual([join(folder, "sources", "props", "idol", "idol-mesh.glb"), picture, "3"]);
+    expect(run!.args.at(-1)).toBe(out);
   });
 
   it("refuse a picture not kept, or one whose 3D model the AI couldn't make", async () => {

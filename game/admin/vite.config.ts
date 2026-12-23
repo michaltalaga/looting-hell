@@ -17,7 +17,7 @@ import { CONTENT_FOLDER, lootingHellFiles } from "./lootingHell/contentFiles.ts"
 import { drawnFighters, fighterMaker, kitFighters, sewnFighters } from "./lootingHell/fighters/fighterMaker.ts";
 import { QUATERNIUS_KIT } from "./lootingHell/fighters/kit/quaterniusKit.ts";
 import { MODELS_FOLDER, PIPELINE_BLENDER, PIPELINE_MPFB, lootingHellMakers } from "./lootingHell/looks/makers.ts";
-import { PROJECT_TAG, conceptArtDrafter, pictureDrafter } from "./lootingHell/sources/aiSources.ts";
+import { PROJECT_TAG, conceptArtDrafter, pictureDrafter, propPictureDrafter } from "./lootingHell/sources/aiSources.ts";
 import { MODEL_FILES, PICTURE_FILES } from "./lootingHell/sources/modelSource.ts";
 import { SHARP_PICTURE_FILES } from "./lootingHell/uiKit/sharpPictureFiles.ts";
 import { UI_KITS_FOLDER, uiKitMaker } from "./lootingHell/uiKit/uiKitMaker.ts";
@@ -75,7 +75,7 @@ export default defineConfig({
     contentApi(lootingHellFiles(contentRoot)),
     jobsApi(board),
     sourcesApi(sourcesRoot, SOURCE_FILES),
-    draftsApi({ drafts: draftsRoot, sources: sourcesRoot, accept: SOURCE_FILES }, [...["parts", "props"].map((collection) => pictureDrafter(collection, ai)), conceptArtDrafter("warbands", ai)], board),
+    draftsApi({ drafts: draftsRoot, sources: sourcesRoot, accept: SOURCE_FILES }, [pictureDrafter("parts", ai), propPictureDrafter("props", ai), conceptArtDrafter("warbands", ai)], board),
     madeFilesApi(lootingHellMakers(pipelineFolders, blender, ai), board),
     gridsApi(
       [
