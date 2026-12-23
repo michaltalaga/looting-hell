@@ -13,6 +13,7 @@ import type { BoardGroundFactory } from "./boardGround";
 import { BoardView } from "./boardView";
 import { FighterCrowd } from "./fighterCrowd";
 import { farBySize } from "./fighterDetail";
+import type { FighterLight, FighterLightFactory } from "./fighterLight";
 import { Markers } from "./markers";
 import { ModelLibrary } from "./modelLibrary";
 import type { ReadModel } from "./modelLibrary";
@@ -54,6 +55,8 @@ export interface StageLooks {
   readonly ground?: BoardGroundFactory;
   readonly falls: FallShowFactory;
   readonly atmosphere: AtmosphereFactory;
+  /** Light for the fighters alone; without it, they have only the board's. */
+  readonly fighterLight?: FighterLightFactory;
   /** How a chosen art style is put on the board and the fighters; without it, they stay as made. */
   readonly styling?: StageStylingFactory;
   /** Shows a board as these last saw it, and keeps for them how it was left; without them, every board opens whole. */
@@ -75,6 +78,7 @@ export class BattleStage implements BoardStage {
   private readonly markers: Markers;
   private readonly falls: FallShow;
   private readonly atmosphere: BoardAtmosphere;
+  private readonly fighterLight: FighterLight | undefined;
   private readonly styling: StageStyling;
   private readonly sights: SightKeeper | null;
   private shownBoard: Board | null = null;
@@ -109,7 +113,8 @@ export class BattleStage implements BoardStage {
     const surfaces = looks.surfaces(this.scene);
     const ground = (looks.ground ?? flatGround)(this.scene, surfaces);
     this.boardView = new BoardView(this.scene, ground, surfaces, library, modelUrl);
-    this.crowd = new FighterCrowd(this.scene, library, farBySize(this.camera, engine));
+    this.fighterLight = looks.fighterLight?.(this.scene, this.camera);
+    this.crowd = new FighterCrowd(this.scene, library, farBySize(this.camera, engine), this.fighterLight);
     this.markers = new Markers(this.scene);
     this.falls = looks.falls(this.scene, this.crowd);
     this.atmosphere = looks.atmosphere({ scene: this.scene, camera: this.camera, moon: this.moon });
@@ -232,6 +237,7 @@ export class BattleStage implements BoardStage {
     this.falls.dispose();
     this.boardView.dispose();
     this.crowd.dispose();
+    this.fighterLight?.dispose();
     this.markers.dispose();
     this.scene.dispose();
   }

@@ -35,10 +35,10 @@ export interface LookSources {
   readonly settings: SettingStore;
 }
 
-/** What lies under and round the board in the smooth 3D look. */
-export type Setting3D = Pick<GridStageLooks, "ground" | "atmosphere" | "lines">;
-/** The skirmish's: flat ground running on into the night. */
-const NIGHT: Setting3D = { atmosphere: (stage) => new NightAtmosphere(stage, { bloom: true }) };
+/** What lies under and round the board in the smooth 3D look, how the fighters on it are lit, and whether it wears the art style chosen in the skirmish. */
+export type Setting3D = Pick<GridStageLooks, "ground" | "atmosphere" | "lines" | "fighterLight" | "styling">;
+/** The skirmish's: flat ground running on into the night, in its art style. */
+const NIGHT: Setting3D = { atmosphere: (stage) => new NightAtmosphere(stage, { bloom: true }), styling: (scene) => new StageStyler(scene) };
 
 /** A way the pixel looks see depth, and what it adds to their ids and names. */
 export interface PixelDepth {
@@ -79,7 +79,6 @@ export function boardLooks({ read, modelUrl, settings }: LookSources, { setting 
           falls: deathClipsOnly,
           sights,
           ...setting,
-          styling: (scene) => new StageStyler(scene),
         });
         stage.useStyle(startingStyle(ART_STYLES, null, settings.read(BATTLEFIELD_LOOK_SETTING)));
         return stage;

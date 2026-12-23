@@ -6,6 +6,7 @@ import type { RecruitType, WarbandType } from "../domain/model/warband";
 import type { RandomSource } from "../domain/ports/randomSource";
 import { HellAtmosphere } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
 import { DARK_LINES } from "../presentation/battle/babylon/cellOverlay";
+import { litForTheViewer } from "../presentation/battle/babylon/fighterLight";
 import { slabGround } from "../presentation/battle/babylon/slabGround";
 import type { BoardLook } from "../presentation/battle/boardLook";
 import type { OpeningSight } from "../presentation/battle/boardSight";
@@ -60,8 +61,8 @@ export function composeTrial({ fightersASide, place, view, random, finish }: Tri
   return composeTactics({ roster: rosterOf(TRIAL_BANDS[0] as WarbandType, fightersASide), view, random, finish, theme: themeAt(place), leaveLabel: "Fight again" });
 }
 
-/** The smooth 3D look's board, cut out along its hexes and adrift in hell, as the pixel looks show theirs. */
-const ADRIFT_IN_HELL: Setting3D = { ground: slabGround((board) => new HexSpace(board)), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true }), lines: DARK_LINES };
+/** The smooth 3D look's board, cut out along its hexes and adrift in hell, as the pixel looks show theirs, its fighters lit so that the player sees them. It wears no art style chosen elsewhere: the figures are there to be judged as made. */
+const ADRIFT_IN_HELL: Setting3D = { ground: slabGround((board) => new HexSpace(board)), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true }), lines: DARK_LINES, fighterLight: litForTheViewer };
 
 /** What the figures on trial are drawn as in ordinary 3D and in pixel art, each made for it. */
 export const TRIAL_FIGURES = {

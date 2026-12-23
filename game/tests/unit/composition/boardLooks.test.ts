@@ -3,11 +3,16 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { NullEngine } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
+import { trialLooks } from "../../../src/composition/composeTrial";
 import type { LookSources } from "../../../src/composition/boardLooks";
 import { boardLooks, FIRST_BOARD_LOOK, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "../../../src/composition/boardLooks";
 import { modelPath } from "../../../src/presentation/battle/modelCatalogue";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { fighterOf } from "../support/battleFixtures";
+import type { GridBattleStage } from "../../../src/presentation/battle/babylon/gridBattleStage";
+import type { BoardLook } from "../../../src/presentation/battle/boardLook";
+import { openingOnBand } from "../../../src/presentation/battle/tactics/openingView";
+import { battleOf, boardOf, fighterOf, propOf } from "../support/battleFixtures";
+import { withCubeTextures } from "../support/cubeTextures";
 
 const SOURCES: LookSources = { read: () => Promise.reject(new Error("no such file")), modelUrl: (collection, id) => modelPath(collection, id), settings: { read: () => null, write: () => {} } };
 const looks = boardLooks(SOURCES);
@@ -49,5 +54,32 @@ describe("the hex battle's looks", () => {
       }
     }
     expect(smooth.figureOf({ fighter: fighterOf("a", "south"), warbandTypeId: "mob", look: null, fitOf: () => null })).toBeNull();
+  });
+});
+
+describe("the art style chosen in the skirmish", () => {
+  const INKED: LookSources = { ...SOURCES, settings: { read: () => "cel-shaded", write: () => {} } };
+
+  /** Whether the scenery on a look's 3D board has the style's ink round it. */
+  async function isInked(looksThere: readonly BoardLook[]): Promise<boolean> {
+    const engine = withCubeTextures(new NullEngine());
+    const canvas = document.createElement("canvas");
+    engine.getRenderingCanvas = () => canvas;
+    const stage = looksThere.find((look) => look.id === "3d")!.stage(engine) as GridBattleStage;
+    const props = [propOf("rock", { width: 1, depth: 1, height: 1 }, { shape: "rock" })];
+    const board = boardOf({ pieces: [{ propId: "rock", at: { x: 5, z: 5 }, turn: 0 }] });
+    const draw = () => stage.draw({ state: battleOf([], { board }), chosen: new Set(), props, sideIndex: () => 0, figureOf: () => null });
+    draw();
+    await stage.ready;
+    draw();
+    const inked = stage.scene.meshes.some((mesh) => mesh.renderOutline);
+    stage.dispose();
+    engine.dispose();
+    return inked;
+  }
+
+  it("is worn by the hex battle's 3D, but not by the trial battle's, which shows its figures as made", async () => {
+    expect(await isInked(boardLooks(INKED))).toBe(true);
+    expect(await isInked(trialLooks(INKED, openingOnBand(1280, 800)))).toBe(false);
   });
 });
