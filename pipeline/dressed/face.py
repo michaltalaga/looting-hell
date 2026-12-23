@@ -18,6 +18,8 @@ EYE_SIZE = (0.016, 0.03)
 EYEBALL = (0.022, 0.05)
 """How wide an eyeball is, in metres, on the grown head, and how round: its widest side at most this many times its narrowest."""
 ROUND = 1.3
+SCARRED = "-scarred"
+"""What the name of a head with a scar ends in: its face is that of the head without."""
 THIRD_EYE = "third-eye"
 THIRD_EYE_COLOUR = "#ff5a2a"
 
@@ -47,8 +49,8 @@ class Face:
 
 def face_of(skeleton: Skeleton, layers: list[Layer], faces: dict) -> Face:
     """The face of a grown figure, by its head's name in faces.json."""
-    head = next(layer.piece for layer in layers if layer.piece in faces)
-    spec = faces[head]
+    head = next(layer.piece for layer in layers if layer.piece.removesuffix(SCARRED) in faces)
+    spec = faces[head.removesuffix(SCARRED)]
     growth = next(growth for growth in GROWN if growth.bone == HEAD)
     joint = skeleton.place_of(skeleton.names.index(HEAD))[:3, 3]
     tip = growth.about(joint)

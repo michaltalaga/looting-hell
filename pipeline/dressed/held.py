@@ -13,6 +13,8 @@ from sheet import linear
 
 APART = 0.004
 """How far apart the spots lie at which the picture is read, in metres."""
+BRIGHTER = 1.0
+"""How far a thing's middle lightness moves to that of the middle grey: all the way, as a blackened blade a few pixels wide is lost before dark clothes."""
 
 
 def is_painted(glb: Glb) -> bool:
@@ -46,4 +48,4 @@ def sorted_by_paint(points: np.ndarray, uvs: np.ndarray, triangles: np.ndarray, 
     votes = np.zeros((len(triangles), len(colours)))
     np.add.at(votes, (spots.triangle, kinds), 1)
     none = np.zeros((len(colours), len(colours)), bool)
-    return votes.argmax(1), strengthened(colours, votes.sum(0) / votes.sum(), none, none[0])
+    return votes.argmax(1), strengthened(colours, votes.sum(0) / votes.sum(), none, none[0], BRIGHTER)

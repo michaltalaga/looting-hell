@@ -141,11 +141,11 @@ TOUCHING = 0.015
 """Kinds this near, in metres, touch."""
 
 
-def strengthened(colours: np.ndarray, shares: np.ndarray, touching: np.ndarray, fixed: np.ndarray) -> np.ndarray:
+def strengthened(colours: np.ndarray, shares: np.ndarray, touching: np.ndarray, fixed: np.ndarray, brighter: float = BRIGHTER) -> np.ndarray:
     """The kinds' colours for a few pixels: lighter as a whole, spread about their own middle, richer, and neighbours apart. The `fixed` ones stay."""
     result = colours.copy()
     middle = np.average(colours[:, 0], weights=shares)
-    result[:, 0] = np.clip(middle + (MIDDLE - middle) * BRIGHTER + (colours[:, 0] - middle) * SPREAD, *LIGHTNESS)
+    result[:, 0] = np.clip(middle + (MIDDLE - middle) * brighter + (colours[:, 0] - middle) * SPREAD, *LIGHTNESS)
     strength = np.linalg.norm(colours[:, 1:], axis=1)
     richer = strength * np.maximum(result[:, 0] / colours[:, 0], 1) * (1 + (RICHER - 1) * np.minimum(strength / GREY, 1))
     result[:, 1:] *= (np.minimum(richer, np.maximum(RICHEST, strength)) / np.maximum(strength, 1e-6))[:, None]

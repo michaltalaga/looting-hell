@@ -4,12 +4,12 @@
       "body": "models/trial/dressed/smooth/brute.glb",
       "held": [
         {
-          "model": "models/parts/mallet.glb",
+          "model": "models/wardrobe/held/mallet.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
               "x": 0,
-              "y": 0,
+              "y": -90,
               "z": 0
             },
             "offset": {
@@ -20,12 +20,12 @@
           }
         },
         {
-          "model": "models/parts/cleaver.glb",
+          "model": "models/wardrobe/held/cleaver.glb",
           "bone": "socket_hand_l",
           "fit": {
             "turn": {
               "x": 0,
-              "y": 0,
+              "y": -90,
               "z": 0
             },
             "offset": {
@@ -41,12 +41,12 @@
       "body": "models/trial/dressed/pixel/brute.glb",
       "held": [
         {
-          "model": "models/parts/mallet.glb",
+          "model": "models/trial/dressed/pixel/held/mallet.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
               "x": 0,
-              "y": 0,
+              "y": -90,
               "z": 0
             },
             "offset": {
@@ -57,12 +57,12 @@
           }
         },
         {
-          "model": "models/parts/cleaver.glb",
+          "model": "models/trial/dressed/pixel/held/cleaver.glb",
           "bone": "socket_hand_l",
           "fit": {
             "turn": {
               "x": 0,
-              "y": 0,
+              "y": -90,
               "z": 0
             },
             "offset": {
@@ -80,7 +80,7 @@
       "body": "models/trial/dressed/smooth/goat-preacher.glb",
       "held": [
         {
-          "model": "models/parts/handbell.glb",
+          "model": "models/wardrobe/held/handbell.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -101,7 +101,7 @@
       "body": "models/trial/dressed/pixel/goat-preacher.glb",
       "held": [
         {
-          "model": "models/parts/handbell.glb",
+          "model": "models/trial/dressed/pixel/held/handbell.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -212,7 +212,7 @@
       "body": "models/trial/dressed/smooth/looter.glb",
       "held": [
         {
-          "model": "models/parts/knife.glb",
+          "model": "models/wardrobe/held/knife.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -233,7 +233,7 @@
       "body": "models/trial/dressed/pixel/looter.glb",
       "held": [
         {
-          "model": "models/parts/knife.glb",
+          "model": "models/trial/dressed/pixel/held/knife.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -256,12 +256,12 @@
       "body": "models/trial/dressed/smooth/masked-brute.glb",
       "held": [
         {
-          "model": "models/parts/mallet.glb",
+          "model": "models/wardrobe/held/mallet.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
               "x": 0,
-              "y": 0,
+              "y": -90,
               "z": 0
             },
             "offset": {
@@ -277,12 +277,12 @@
       "body": "models/trial/dressed/pixel/masked-brute.glb",
       "held": [
         {
-          "model": "models/parts/mallet.glb",
+          "model": "models/trial/dressed/pixel/held/mallet.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
               "x": 0,
-              "y": 0,
+              "y": -90,
               "z": 0
             },
             "offset": {
@@ -316,12 +316,12 @@
           }
         },
         {
-          "model": "models/parts/cleaver.glb",
+          "model": "models/wardrobe/held/cleaver.glb",
           "bone": "socket_hand_l",
           "fit": {
             "turn": {
               "x": 0,
-              "y": 0,
+              "y": -90,
               "z": 0
             },
             "offset": {
@@ -353,12 +353,12 @@
           }
         },
         {
-          "model": "models/parts/cleaver.glb",
+          "model": "models/trial/dressed/pixel/held/cleaver.glb",
           "bone": "socket_hand_l",
           "fit": {
             "turn": {
               "x": 0,
-              "y": 0,
+              "y": -90,
               "z": 0
             },
             "offset": {
@@ -376,12 +376,12 @@
       "body": "models/trial/dressed/smooth/pig-butcher.glb",
       "held": [
         {
-          "model": "models/parts/cleaver.glb",
+          "model": "models/wardrobe/held/cleaver.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
               "x": 0,
-              "y": 0,
+              "y": -90,
               "z": 0
             },
             "offset": {
@@ -392,7 +392,7 @@
           }
         },
         {
-          "model": "models/parts/knife.glb",
+          "model": "models/wardrobe/held/knife.glb",
           "bone": "socket_hand_l",
           "fit": {
             "turn": {
@@ -413,12 +413,12 @@
       "body": "models/trial/dressed/pixel/pig-butcher.glb",
       "held": [
         {
-          "model": "models/parts/cleaver.glb",
+          "model": "models/trial/dressed/pixel/held/cleaver.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
               "x": 0,
-              "y": 0,
+              "y": -90,
               "z": 0
             },
             "offset": {
@@ -429,7 +429,7 @@
           }
         },
         {
-          "model": "models/parts/knife.glb",
+          "model": "models/trial/dressed/pixel/held/knife.glb",
           "bone": "socket_hand_l",
           "fit": {
             "turn": {
@@ -452,7 +452,7 @@
       "body": "models/trial/dressed/smooth/ringer.glb",
       "held": [
         {
-          "model": "models/parts/handbell.glb",
+          "model": "models/wardrobe/held/handbell.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -473,7 +473,7 @@
       "body": "models/trial/dressed/pixel/ringer.glb",
       "held": [
         {
-          "model": "models/parts/handbell.glb",
+          "model": "models/trial/dressed/pixel/held/handbell.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
