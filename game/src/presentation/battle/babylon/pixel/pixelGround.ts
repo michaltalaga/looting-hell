@@ -2,59 +2,19 @@ import { Color4, Mesh, VertexData } from "@babylonjs/core";
 import type { Scene, ShaderMaterial } from "@babylonjs/core";
 import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalBattle";
 import type { Board } from "../../../../domain/battle/board";
-import type { Soil } from "../../../../domain/model/battlefield";
 import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../../domain/battle/point";
-import { contains } from "../../../../domain/battle/point";
-import { fraction } from "../shapeBuilder";
-import type { CellLattice, LatticeCell } from "./cellLattice";
-import { keyOf, latticeOf } from "./cellLattice";
+import type { CellLattice } from "../cellLattice";
+import { keyOf } from "../cellLattice";
+import { coverOf, COVERS, PAST_DARK, SLAB_DEPTH, slabLattice, underOf } from "../groundCover";
 import type { PixelMaterials } from "./pixelMaterials";
 import { TEXELS_PER_METRE } from "./pixelMaterials";
 import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
 import { TILE_SIZE } from "./pixelTile";
-import type { Cover } from "./pixelTiles";
-import { CLIFF_TILES, COVERS } from "./pixelTiles";
+import { CLIFF_TILES } from "./pixelTiles";
 
-/** The ground goes on this many cells past the grid: a whole ring, then a ragged one that keeps this share of its cells. */
-const CELLS_PAST = 2;
-const RAGGED_SHARE = 0.45;
-/** How light the ground past the grid is, of what it would be on it. */
-const PAST_DARK = 0.8;
-/** How deep the slab of ground is, in metres. */
-const SLAB_DEPTH = 2.6;
 /** How far the ground's cover hangs over the slab's side, in texels: at least, and by how much more. */
 const DRIP = { least: 3, more: 5 };
-/** Ground with buildings this near, in metres, is worn to bare earth. */
-const WORN_NEAR = 0.7;
-/** Patches of another cover: how wide, in metres, and what share of the ground they take. */
-const PATCH_SIZE = 5;
-
-/** What each terrain's cover is made of: its main ground, the patches in it, how much of it they take, and what lies under it. */
-interface GroundMix {
-  readonly main: Cover;
-  readonly patch: Cover;
-  readonly patches: number;
-  readonly under: keyof typeof CLIFF_TILES;
-}
-const MIXES: Readonly<Record<Soil, GroundMix>> = {
-  grass: { main: "grass", patch: "earth", patches: 0.36, under: "earth" },
-  earth: { main: "earth", patch: "grass", patches: 0.3, under: "earth" },
-  rock: { main: "rock", patch: "earth", patches: 0.25, under: "rock" },
-  ash: { main: "ash", patch: "cinders", patches: 0.32, under: "basalt" },
-  brimstone: { main: "crust", patch: "lava_cracks", patches: 0.34, under: "basalt" },
-  ice: { main: "ice", patch: "snow", patches: 0.4, under: "ice" },
-  flesh: { main: "flesh", patch: "gristle", patches: 0.3, under: "flesh" },
-  flagstone: { main: "flagstone", patch: "ash", patches: 0.22, under: "basalt" },
-  mire: { main: "mud", patch: "gore", patches: 0.24, under: "earth" },
-  marsh: { main: "bog", patch: "stagnant", patches: 0.34, under: "earth" },
-  sand: { main: "sand", patch: "scorched", patches: 0.22, under: "earth" },
-};
-/** Grounds that people and wheels wear down to bare earth round a house. */
-const WORN: ReadonlySet<Soil> = new Set(["grass", "earth"]);
-/** The ground a kind of surface laid on the board, such as a road, is covered with. */
-const SURFACE_COVERS: Readonly<Record<string, Cover>> = { road: "cobble" };
-
 /** How a cell is lit, by its place in this list: not at all, where to set fighters down, where to walk, whom to strike, who acts. */
 const LIT_COLOURS = ["#000000", "#e0a43a", "#6f9cf0", "#f0482c", "#fff2c0"] as const;
 const LIT = { none: 0, zone: 1, walk: 2, target: 3, acting: 4 } as const;
@@ -114,31 +74,6 @@ void main() {
   gl_FragColor = vec4(fromLab(underNight(lab, 0.0)), ${alphaOf(KIND.cliff)});
 }`;
 
-/** Which ground covers a cell of this board. */
-export function coverOf(cell: LatticeCell, board: Board): Cover {
-  const mix = MIXES[board.soil];
-  const surface = board.surfaces.find(({ area }) => contains(area, cell.at));
-  const laid = surface ? SURFACE_COVERS[surface.kind] : undefined;
-  if (laid) return laid;
-  if (WORN.has(board.soil) && board.obstacles.some(({ area, blocksMovement, height }) => blocksMovement && height > 2.5 && area.x1 - area.x0 > 2 && nearTo(area, cell.at))) return "earth";
-  return patchiness(cell.at) < mix.patches ? mix.patch : mix.main;
-}
-
-function nearTo(area: { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number }, at: Point): boolean {
-  return at.x > area.x0 - WORN_NEAR && at.x < area.x1 + WORN_NEAR && at.z > area.z0 - WORN_NEAR && at.z < area.z1 + WORN_NEAR;
-}
-
-/** A smooth, repeatable number from 0 to 1 over the ground, for patches a few cells wide. */
-function patchiness(at: Point): number {
-  const [x, z] = [at.x / PATCH_SIZE, at.z / PATCH_SIZE];
-  const [x0, z0] = [Math.floor(x), Math.floor(z)];
-  const corner = (dx: number, dz: number) => fraction((x0 + dx) * 7919 + (z0 + dz) * 104_729);
-  const [across, along] = [x - x0, z - z0];
-  const near = corner(0, 0) * (1 - across) + corner(1, 0) * across;
-  const far = corner(0, 1) * (1 - across) + corner(1, 1) * across;
-  return near * (1 - along) + far * along;
-}
-
 /** The board as a slab of ground cut along its cells, drawn in one go, its cells lit one by one. */
 export class PixelGround {
   private readonly scene: Scene;
@@ -168,7 +103,7 @@ export class PixelGround {
 
   show(board: Board, space: GridSpace): void {
     this.clear();
-    const lattice = latticeOf(space, CELLS_PAST, (cell) => cell.past === 1 || fraction(Math.round(cell.at.x * 97) * 31 + Math.round(cell.at.z * 89)) < RAGGED_SHARE);
+    const lattice = slabLattice(space);
     this.meshes = [this.cells(lattice, board), this.cliff(lattice, board)];
   }
 
@@ -243,7 +178,7 @@ export class PixelGround {
       along += length;
     }
     const mesh = this.mesh("cliff", shape);
-    const under = MIXES[board.soil].under;
+    const under = underOf(board);
     const material = this.materials.keep(`cliff ${under}`, { vertexSource: SOLID_VERTEX, fragmentSource: CLIFF_FRAGMENT }, { samplers: ["tile", "covers"] });
     material.setTexture("tile", this.materials.texture(`cliff ${under}`, 1, () => CLIFF_TILES[under]().bytes));
     material.setTexture("covers", this.materials.covers());

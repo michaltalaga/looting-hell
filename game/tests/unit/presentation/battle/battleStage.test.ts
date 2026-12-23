@@ -6,6 +6,7 @@ import type { FighterLook } from "../../../../src/domain/model/look";
 import { BAKE_FPS, bakeBody, offsetToStart, partName, shownRow } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { BattleStage } from "../../../../src/presentation/battle/babylon/battleStage";
 import { BoardView } from "../../../../src/presentation/battle/babylon/boardView";
+import { SheetGround } from "../../../../src/presentation/battle/babylon/sheetGround";
 import { FighterCrowd } from "../../../../src/presentation/battle/babylon/fighterCrowd";
 import { InstanceBatch } from "../../../../src/presentation/battle/babylon/instanceBatch";
 import { Markers } from "../../../../src/presentation/battle/babylon/markers";
@@ -97,7 +98,7 @@ describe("the board view", () => {
 
   function view() {
     const scene = new Scene(engine);
-    return { scene, view: new BoardView(scene, new FlatSurfaces(scene), new ModelLibrary(scene, read), modelUrl) };
+    return { scene, view: new BoardView(scene, new SheetGround(scene, new FlatSurfaces(scene)), new FlatSurfaces(scene), new ModelLibrary(scene, read), modelUrl) };
   }
 
   const board = boardOf({

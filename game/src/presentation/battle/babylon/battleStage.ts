@@ -7,6 +7,7 @@ import type { Point } from "../../../domain/battle/point";
 import type { Mood, PropDefinition } from "../../../domain/model/battlefield";
 import type { BoardStage, Picked, ScreenSpot, StageFrame } from "../boardStage";
 import type { ModelUrl } from "../modelCatalogue";
+import type { BoardGroundFactory } from "./boardGround";
 import { BoardView } from "./boardView";
 import { FighterCrowd } from "./fighterCrowd";
 import { farBySize } from "./fighterDetail";
@@ -14,6 +15,7 @@ import { Markers } from "./markers";
 import { ModelLibrary } from "./modelLibrary";
 import type { ReadModel } from "./modelLibrary";
 import { applyMood } from "./mood";
+import { SheetGround } from "./sheetGround";
 import type { FallShow, FallShowFactory } from "./fallShow";
 import type { SurfaceLookFactory } from "./surfaceLook";
 import type { AtmosphereFactory, BoardAtmosphere } from "./atmosphere/boardAtmosphere";
@@ -39,12 +41,16 @@ const PICK_RADIUS = 30;
 const CHEST_HEIGHT = 1;
 const HEAD_HEIGHT = 2;
 
+const flatGround: BoardGroundFactory = (scene, look) => new SheetGround(scene, look);
+
 /** Makes the engine that draws on the canvas: WebGL in the browser, a stand-in in tests. */
 export type EngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
 
-/** How the stage shows things that are only for show: the scenery's look, fighters falling, and the air over the board. */
+/** How the stage shows things that are only for show: the scenery's look, the ground, fighters falling, and the air over the board. */
 export interface StageLooks {
   readonly surfaces: SurfaceLookFactory;
+  /** What the board stands on; without it, a flat sheet of ground running on past its edges. */
+  readonly ground?: BoardGroundFactory;
   readonly falls: FallShowFactory;
   readonly atmosphere: AtmosphereFactory;
   /** How a chosen art style is put on the board and the fighters; without it, they stay as made. */
@@ -94,7 +100,9 @@ export class BattleStage implements BoardStage {
     this.shadows = new ShadowGenerator(SHADOW_MAP_SIZE, this.moon);
     this.shadows.usePercentageCloserFiltering = true;
     const library = new ModelLibrary(this.scene, read);
-    this.boardView = new BoardView(this.scene, looks.surfaces(this.scene), library, modelUrl);
+    const surfaces = looks.surfaces(this.scene);
+    const ground = (looks.ground ?? flatGround)(this.scene, surfaces);
+    this.boardView = new BoardView(this.scene, ground, surfaces, library, modelUrl);
     this.crowd = new FighterCrowd(this.scene, library, farBySize(this.camera, engine));
     this.markers = new Markers(this.scene);
     this.falls = looks.falls(this.scene, this.crowd);

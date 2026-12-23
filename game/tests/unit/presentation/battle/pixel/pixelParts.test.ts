@@ -1,13 +1,13 @@
 import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { LatticeCell } from "../../../../../src/presentation/battle/babylon/pixel/cellLattice";
-import { keyOf, latticeOf } from "../../../../../src/presentation/battle/babylon/pixel/cellLattice";
+import type { LatticeCell } from "../../../../../src/presentation/battle/babylon/cellLattice";
+import { keyOf, latticeOf } from "../../../../../src/presentation/battle/babylon/cellLattice";
 import { PixelCamera } from "../../../../../src/presentation/battle/babylon/pixel/pixelCamera";
 import { eyeColumns } from "../../../../../src/presentation/battle/babylon/pixel/pixelEyes";
-import { coverOf } from "../../../../../src/presentation/battle/babylon/pixel/pixelGround";
+import { coverOf, COVERS } from "../../../../../src/presentation/battle/babylon/groundCover";
 import { PixelLight } from "../../../../../src/presentation/battle/babylon/pixel/pixelLight";
 import { PixelTile, SHINING, TILE_SIZE } from "../../../../../src/presentation/battle/babylon/pixel/pixelTile";
-import { CLIFF_TILES, COVERS, COVER_TILES, SURFACE_TILES } from "../../../../../src/presentation/battle/babylon/pixel/pixelTiles";
+import { CLIFF_TILES, COVER_TILES, SURFACE_TILES } from "../../../../../src/presentation/battle/babylon/pixel/pixelTiles";
 import { HexSpace } from "../../../../../src/rules/battle/hexSpace";
 import { boardOf } from "../../../support/battleFixtures";
 

@@ -1,5 +1,5 @@
-import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
-import type { Point } from "../../../../domain/battle/point";
+import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
+import type { Point } from "../../../domain/battle/point";
 
 /** Centres are told apart by their place rounded to this share of a metre. */
 const KEY_SCALE = 50;

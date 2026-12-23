@@ -4,7 +4,8 @@ import type { PixelLight } from "./pixelLight";
 import type { PixelKind, Tones } from "./pixelShaders";
 import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, PRESSED_FRAGMENT, PRESSED_VERTEX, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
 import { TILE_SIZE } from "./pixelTile";
-import { COVERS, COVER_TILES, PLAIN_SURFACE, SURFACE_ALIASES, SURFACE_TILES } from "./pixelTiles";
+import { COVERS } from "../groundCover";
+import { COVER_TILES, PLAIN_SURFACE, SURFACE_ALIASES, SURFACE_TILES } from "./pixelTiles";
 
 /** Texels of a tile to a metre: about as many as the picture has pixels, so a texel is a pixel. */
 export const TEXELS_PER_METRE = 24;

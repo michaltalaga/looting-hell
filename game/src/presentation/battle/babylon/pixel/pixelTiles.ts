@@ -1,3 +1,4 @@
+import type { Cover, Under } from "../groundCover";
 import { PixelTile, TILE_SIZE } from "./pixelTile";
 
 /** Paints a tile. */
@@ -105,10 +106,6 @@ function slash(tile: PixelTile, x: number, y: number, length: number, colour: st
   for (let step = 0; step < length; step += 1) tile.rect(x + step, y + (step >> 1), 1, 1, colour);
 }
 
-/** The kinds of ground a cell can be covered with, in the order they lie in the ground's sheet. */
-export const COVERS = ["grass", "earth", "rock", "cobble", "ash", "cinders", "crust", "lava_cracks", "ice", "snow", "flesh", "gristle", "flagstone", "mud", "gore", "bog", "stagnant", "sand", "scorched"] as const;
-export type Cover = (typeof COVERS)[number];
-
 export const COVER_TILES: Readonly<Record<Cover, Painter>> = {
   grass: () => new PixelTile("#6d6a34", 5).speckle(["#7c7a3e", "#5c5a2c", "#666330"], 700).speckle(["#8f8a48"], 60),
   earth: () => {
@@ -163,7 +160,7 @@ export const COVER_TILES: Readonly<Record<Cover, Painter>> = {
 };
 
 /** The slab's sides under ground of each cover: layers of earth or rock. */
-export const CLIFF_TILES: Readonly<Record<"earth" | "rock" | "basalt" | "ice" | "flesh", Painter>> = {
+export const CLIFF_TILES: Readonly<Record<Under, Painter>> = {
   earth: () => {
     const tile = new PixelTile("#5a3a21", 3).speckle(["#4a2f1a", "#694427"], 420, 3);
     for (let y = 6; y < TILE_SIZE; y += 11) tile.rect(0, y, TILE_SIZE, 1, "#3c2414");
