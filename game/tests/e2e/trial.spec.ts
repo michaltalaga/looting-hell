@@ -76,6 +76,7 @@ test.describe("on a phone", () => {
 
   test("everything fits either way up, and a finger sets fighters down and fights", async ({ page }) => {
     await openTrial(page);
+    await expect(page.getByTestId("frame-rate")).toContainText("FPS", DRAWN);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(PHONE.width);
     expect(await clashes(page)).toEqual([]);
     await expect(page).toHaveScreenshot("trial-phone.png", LAYOUT_ONLY);
