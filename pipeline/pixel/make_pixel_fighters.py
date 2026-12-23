@@ -15,22 +15,10 @@ import numpy as np
 
 import oklab
 from glb import Glb, GlbWriter
+from moves import TRAVELLING, aimed, on_the_spot, trs, write_clip
 
 # Bones hang their eyes and what fighters wear and hold at these; the face moves with the head's.
 HEAD_SOCKET = "socket_head"
-# Keys a second kept of each clip: enough for figures a few dozen pixels tall.
-KEYS_A_SECOND = 12
-# The bone the whole body hangs from, and the only clips in which it may leave its spot: everywhere else the game moves
-# the fighter, and a swing that walks on by itself (some of the library's do, by up to 2.7 metres) goes through its target.
-HIPS = "pelvis"
-TRAVELLING = {"death"}
-# How far from its spot the hips may sway in the others, in metres.
-SWAY = 0.06
-# Which way fighters face, and which way parts held in a hand lie along its socket.
-AHEAD = np.array([0.0, 0.0, 1.0])
-ALONG_HELD = np.array([0.0, 1.0, 0.0])
-# A bone that turns or moves less than this over a clip holds still in it, in quaternion units and metres.
-STILL = 0.0015
 # An eye's width and height, in metres.
 EYE_SIZE = [0.016, 0.03]
 SHARES = 65535
@@ -39,16 +27,6 @@ BYTE_SHARES = 255
 
 def hex_to_rgb(text: str) -> np.ndarray:
     return np.array([int(text[place : place + 2], 16) for place in (1, 3, 5)], np.uint8)
-
-
-def trs(node: dict) -> np.ndarray:
-    """A node's own matrix, for columns of points."""
-    x, y, z, w = node.get("rotation", [0, 0, 0, 1])
-    turn = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)], [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)], [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
-    matrix = np.eye(4)
-    matrix[:3, :3] = turn * np.array(node.get("scale", [1, 1, 1]))
-    matrix[:3, 3] = node.get("translation", [0, 0, 0])
-    return matrix
 
 
 class Figure:
@@ -128,11 +106,6 @@ def recoloured(figure: Figure, areas: list[dict], colours: dict[str, str]) -> np
     return result
 
 
-def sampled(times: np.ndarray, values: np.ndarray, at: np.ndarray) -> np.ndarray:
-    """The values at these times, on straight lines between the keys."""
-    return np.stack([np.interp(at, times, values[:, axis]) for axis in range(values.shape[1])], 1)
-
-
 def skeleton_nodes(figure: Figure, spec: dict, build: list[float]) -> list[dict]:
     """The figure's nodes with its build and its face, which moves from the head to the head's socket."""
     nodes = json.loads(json.dumps(figure.glb.json["nodes"]))
@@ -168,76 +141,6 @@ def face_at_socket(face: dict, socket: dict) -> dict:
         "size": EYE_SIZE,
         "ink": face["dark"],
     }
-
-
-def on_the_spot(keys: dict, nodes: list[dict]) -> dict:
-    """The clip with its hips kept over the fighter's spot: they sway, rise, sink and turn, but go nowhere."""
-    if (HIPS, "translation") not in keys:
-        return keys
-    to_world = place_above(nodes, next(place for place, node in enumerate(nodes) if node["name"] == HIPS))
-    times, values = keys[(HIPS, "translation")]
-    world = values @ to_world[:3, :3].T + to_world[:3, 3]
-    world[:, [0, 2]] = np.clip(world[:, [0, 2]], -SWAY, SWAY)
-    return keys | {(HIPS, "translation"): (times, (world - to_world[:3, 3]) @ np.linalg.inv(to_world[:3, :3]).T)}
-
-
-def place_above(nodes: list[dict], place: int) -> np.ndarray:
-    """Where a node's parent stands in the model."""
-    parent = next((above for above, node in enumerate(nodes) if place in node.get("children", [])), None)
-    return np.eye(4) if parent is None else place_above(nodes, parent) @ trs(nodes[parent])
-
-
-def aimed(keys: dict, nodes: list[dict], socket: str) -> dict:
-    """The clip with what hangs at a hand's socket turned in the hand, so that it points straight ahead halfway through the
-    clip: the library's shot is a pistol's, and what is made to be swung stands up in that hand."""
-    place = next(at for at, node in enumerate(nodes) if node["name"] == socket)
-    halfway = max(times[-1] for times, _ in keys.values()) / 2
-    posed = [node | {path: sampled(*keys[(node["name"], path)], np.array([halfway]))[0].tolist() for path in ("rotation", "translation") if (node["name"], path) in keys} for node in nodes]
-    ahead = (place_above(posed, place) @ trs(posed[place]))[:3, :3].T @ AHEAD
-    turn = turn_between(ALONG_HELD, ahead / np.linalg.norm(ahead))
-    times, values = keys.get((socket, "rotation"), (np.zeros(1), np.array([nodes[place].get("rotation", [0, 0, 0, 1])])))
-    return keys | {(socket, "rotation"): (times, np.array([turned(value, turn) for value in values]))}
-
-
-def turn_between(start: np.ndarray, end: np.ndarray) -> np.ndarray:
-    """The shortest turn that takes one direction to another, as a quaternion."""
-    turn = np.append(np.cross(start, end), 1 + start @ end)
-    return turn / np.linalg.norm(turn)
-
-
-def turned(first: np.ndarray, then: np.ndarray) -> np.ndarray:
-    """One quaternion times another: `then` is made in the axes `first` leaves."""
-    (a, d), (b, e) = (first[:3], first[3]), (then[:3], then[3])
-    return np.append(d * b + e * a + np.cross(a, b), d * e - a @ b)
-
-
-def write_clip(writer: GlbWriter, name: str, keys: dict, nodes: list[dict], seconds: float | None) -> dict:
-    """One clip: turns of bones as small whole numbers, the hips' moves as given; `seconds` stretches it to last so long."""
-    place_of = {node["name"]: place for place, node in enumerate(nodes)}
-    end = max(times[-1] for times, _ in keys.values())
-    at = np.linspace(0, end, max(2, round(end * KEYS_A_SECOND) + 1))
-    shown = at * (seconds / end if seconds else 1)
-    moving, still = writer.add_key(shown.astype(np.float32), bounds=True), writer.add_key(np.zeros(1, np.float32), bounds=True)
-    clip = {"name": name, "samplers": [], "channels": []}
-    for (bone, path), (times, values) in keys.items():
-        # A bone keeps its own length: only the hips travel.
-        if bone not in place_of or path == "scale" or (path == "translation" and bone != HIPS):
-            continue
-        if path == "rotation":
-            # Neighbouring keys take the short way round.
-            signs = np.cumprod(np.where((values[1:] * values[:-1]).sum(1) < 0, -1, 1))
-            values = np.concatenate([values[:1], values[1:] * signs[:, None]])
-        values = sampled(times, values, at)
-        holds = np.ptp(values, axis=0).max() < STILL
-        values = values[:1] if holds else values
-        if path == "rotation":
-            values = values / np.linalg.norm(values, axis=1, keepdims=True)
-            packed = writer.add_key(np.round(values * 32767).astype(np.int16), normalised=True)
-        else:
-            packed = writer.add_key(values.astype(np.float32))
-        clip["samplers"].append({"input": still if holds else moving, "output": packed})
-        clip["channels"].append({"sampler": len(clip["samplers"]) - 1, "target": {"node": place_of[bone], "path": path}})
-    return clip
 
 
 def make(figure: Figure, spec: dict, fighter: dict, moves: dict[str, Glb], out: Path) -> None:
@@ -308,4 +211,5 @@ def main() -> None:
     made_path.write_text(json.dumps(dict(sorted(made.items())), indent=2) + "\n")
 
 
-main()
+if __name__ == "__main__":
+    main()

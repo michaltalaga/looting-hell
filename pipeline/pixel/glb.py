@@ -99,11 +99,22 @@ class GlbWriter:
         return len(self.json["accessors"]) - 1
 
     def add_picture(self, picture: np.ndarray) -> int:
-        """A picture of few colours, as a small indexed PNG."""
+        """A picture of few colours, as a small indexed PNG; one with a fourth channel says how opaque each point is."""
         data = io.BytesIO()
-        Image.fromarray(picture).quantize(256, dither=Image.Dither.NONE).save(data, "PNG")
-        self.json["images"] = [{"bufferView": self.view(data.getvalue()), "mimeType": "image/png"}]
-        return 0
+        ways = {"method": Image.Quantize.FASTOCTREE} if picture.shape[2] == 4 else {}
+        Image.fromarray(picture).quantize(256, dither=Image.Dither.NONE, **ways).save(data, "PNG")
+        return self.add_image(data.getvalue(), "image/png")
+
+    def add_photo(self, picture: np.ndarray, quality: int) -> int:
+        """A picture of many colours, as a JPEG with its colours as sharp as its light."""
+        data = io.BytesIO()
+        Image.fromarray(picture).save(data, "JPEG", quality=quality, subsampling=0)
+        return self.add_image(data.getvalue(), "image/jpeg")
+
+    def add_image(self, data: bytes, kind: str) -> int:
+        images = self.json.setdefault("images", [])
+        images.append({"bufferView": self.view(data), "mimeType": kind})
+        return len(images) - 1
 
     def write(self, path: Path) -> None:
         if self.shared_view is not None:
