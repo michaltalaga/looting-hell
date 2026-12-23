@@ -72,6 +72,14 @@ async function middleOf(shown: Locator): Promise<Spot> {
 
 const apart = (one: Spot, other: Spot): number => Math.hypot(one.x - other.x, one.y - other.y);
 
+/** Holds a camera key down until what is shown has moved further than this: held for a set time, it could go down and up between two frames of a slow machine, and be missed. */
+async function holdUntilMoved(page: Page, key: string, shown: Locator, distance: number): Promise<void> {
+  const from = await middleOf(shown);
+  await page.keyboard.down(key);
+  await expect.poll(async () => apart(await middleOf(shown), from), DRAWN).toBeGreaterThan(distance);
+  await page.keyboard.up(key);
+}
+
 /** Checks that all of this shows within the screen. */
 async function expectOnScreen(page: Page, shown: Locator): Promise<void> {
   const { width, height } = page.viewportSize()!;
@@ -144,11 +152,9 @@ test("every look opens on the same view", async ({ page }) => {
 test("changing the look keeps the camera where it is", async ({ page }) => {
   const battle = await openTrial(page);
   const tag = await tagOfMiddle(page);
-  const opened = await middleOf(tag);
   await page.getByTestId("battlefield").focus();
-  await page.keyboard.press("KeyE", { delay: 500 });
-  await page.keyboard.press("Minus", { delay: 500 });
-  await expect.poll(async () => apart(await middleOf(tag), opened), DRAWN).toBeGreaterThan(PERSPECTIVE);
+  await holdUntilMoved(page, "KeyE", tag, PERSPECTIVE);
+  await holdUntilMoved(page, "Minus", tag, 0);
   // The tag follows the camera a frame behind, and the keys may have moved it in the last frame.
   await framesDrawn(page);
 
