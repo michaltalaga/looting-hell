@@ -1,13 +1,16 @@
 import { Engine } from "@babylonjs/core";
-import { bandSizeFrom, composeTrial, FIRST_TRIAL_LOOK, TRIAL_BAND_SIZES, trialLooks } from "./composition/composeTrial";
+import { bandSizeFrom, composeTrial, FIRST_TRIAL_LOOK, placeFrom, TRIAL_BAND_SIZES, TRIAL_CHOICES, TRIAL_PLACES, trialLooks } from "./composition/composeTrial";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
 import { KeyValueSettingStore } from "./infrastructure/storage/keyValueSettingStore";
 import { modelCatalogue } from "./presentation/battle/modelCatalogue";
 import { siteModelFiles } from "./presentation/battle/siteModelFiles";
+import { el } from "./presentation/dom/elements";
 import { startingStyle } from "./presentation/battle/stylePicker";
+import { addressWith } from "./presentation/battle/tactics/addressWith";
 import { bandSizePicker } from "./presentation/battle/tactics/bandSizePicker";
 import { lookAtBand } from "./presentation/battle/tactics/openingView";
+import { placePicker } from "./presentation/battle/tactics/placePicker";
 import { TacticsScreen } from "./presentation/battle/tactics/tacticsScreen";
 import "./presentation/battle/tactics/trialBattle.css";
 
@@ -30,9 +33,18 @@ const look = startingStyle(looks, new URLSearchParams(search).get("look"), setti
 const screen = new TacticsScreen(root, (canvas) => new Engine(canvas, true, { stencil: true, limitDeviceRatio: MOST_DOTS_A_PIXEL }, true), look);
 screen.offerLooks(looks, (id) => settings.write(TRIAL_LOOK_SETTING, id));
 const fightersASide = bandSizeFrom(search);
-root.append(bandSizePicker(TRIAL_BAND_SIZES, fightersASide));
+const place = placeFrom(search);
+root.append(
+  el(
+    "div",
+    { className: "trial-choices" },
+    placePicker(TRIAL_PLACES, place.id, (id) => addressWith(search, TRIAL_CHOICES.place, id)),
+    bandSizePicker(TRIAL_BAND_SIZES, fightersASide, (size) => addressWith(search, TRIAL_CHOICES.size, String(size))),
+  ),
+);
 const trial = composeTrial({
   fightersASide,
+  place,
   view: screen,
   random: new SeededRandom(seedFrom(search, () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(Math.random() * SEED_RANGE))),
   finish: () => window.location.reload(),

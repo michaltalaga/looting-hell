@@ -1,0 +1,98 @@
+{
+  "id": "graveyard",
+  "name": "Graveyard",
+  "layout": "open",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "grass",
+  "ground": "#5f5f38",
+  "mood": {
+    "sky": "#1a0c0d",
+    "fog": "#5a2a22",
+    "darkness": 0
+  },
+  "props": [
+    {
+      "prop": "mausoleum",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "ruin",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "tombstone",
+      "count": {
+        "min": 8,
+        "max": 11
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "iron-fence",
+      "count": {
+        "min": 4,
+        "max": 6
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "broken-column",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "dead-tree",
+      "count": {
+        "min": 3,
+        "max": 4
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "coffin",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "lamp-post",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "rock",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "bush",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "scatter"
+    }
+  ]
+}

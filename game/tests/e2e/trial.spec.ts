@@ -11,7 +11,7 @@ const SEED = "seed=3";
 const PHONE = { width: 412, height: 839 };
 const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 /** What a player must be able to see and tap at once, whatever the screen. */
-const CONTROLS = [".skirmish-look-slot button", ".skirmish-bar .fight-button", ".band-sizes", "[data-testid=frame-rate]", ".skirmish-hint", ".tactics .side-slot.first"];
+const CONTROLS = [".skirmish-look-slot button", ".skirmish-bar .fight-button", ".band-sizes", ".place-picker button", "[data-testid=frame-rate]", ".skirmish-hint", ".tactics .side-slot.first"];
 /** How long a control may take to be measured: a wrong name then fails at once, not when the whole test runs out. */
 const MEASURED = { timeout: 15_000 };
 
@@ -37,6 +37,16 @@ async function clashes(page: Page): Promise<readonly string[]> {
       .map((other) => `${name} lies over ${other.name}`)
   );
   return [...cutOff, ...over];
+}
+
+/** Checks that all of this shows within the screen. */
+async function expectOnScreen(page: Page, shown: Locator): Promise<void> {
+  const { width, height } = page.viewportSize()!;
+  const box = (await shown.boundingBox(MEASURED))!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(width);
+  expect(box.y + box.height).toBeLessThanOrEqual(height);
 }
 
 test("the trial battle opens in ordinary 3D with its frame rate shown, is fought, and leads to another", async ({ page }) => {
@@ -71,6 +81,23 @@ test("a bigger battle is chosen from the page", async ({ page }) => {
   await expect(page.getByRole("link", { name: "12" })).toHaveAttribute("aria-current", "page");
 });
 
+test("another place is chosen from pictures of them, keeping the bands' size", async ({ page }) => {
+  await openTrial(page, "&fighters=12");
+  const places = page.getByRole("button", { name: /^Place/ });
+  await expect(places).toContainText("Cottages");
+  await places.click();
+  const tray = page.getByRole("group", { name: "Places" });
+  const cards = tray.getByRole("link");
+  await expect(cards).toHaveCount(6);
+  await expect(cards.filter({ hasText: "Cottages" })).toHaveAttribute("aria-current", "page");
+  for (const picture of await cards.locator("img").all()) await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await cards.filter({ hasText: "Market square" }).click();
+  await expect(page).toHaveURL(/place=market-square/);
+  await expect(page.getByTestId("hex-battle")).toHaveAttribute("data-state", "ready", DRAWN);
+  await expect(places).toContainText("Market square");
+  await expect(chips(page, "toPlace")).toHaveCount(12);
+});
+
 test.describe("on a phone", () => {
   test.use({ viewport: PHONE, hasTouch: true });
 
@@ -80,6 +107,11 @@ test.describe("on a phone", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(PHONE.width);
     expect(await clashes(page)).toEqual([]);
     await expect(page).toHaveScreenshot("trial-phone.png", LAYOUT_ONLY);
+
+    // The tray of places opens within the screen, and closes at a touch outside it.
+    await page.getByRole("button", { name: /^Place/ }).tap();
+    await expectOnScreen(page, page.getByRole("group", { name: "Places" }));
+    await page.getByRole("button", { name: /^Place/ }).tap();
 
     await page.getByTestId("battlefield").tap({ position: { x: PHONE.width / 2, y: PHONE.height * 0.53 } });
     await expect(chips(page, "placed")).toHaveCount(1);
@@ -93,5 +125,10 @@ test.describe("on a phone", () => {
     await page.setViewportSize(PHONE_ON_ITS_SIDE);
     expect(await clashes(page)).toEqual([]);
     await expect(page).toHaveScreenshot("trial-phone-on-its-side.png", LAYOUT_ONLY);
+    for (const [name, tray] of [[/^Place/, "Places"], [/^Look/, "Looks"]] as const) {
+      await page.getByRole("button", { name }).tap();
+      await expectOnScreen(page, page.getByRole("group", { name: tray }));
+      await page.getByRole("button", { name }).tap();
+    }
   });
 });

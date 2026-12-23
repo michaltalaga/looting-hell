@@ -7,13 +7,13 @@ import type { Area } from "../../../../src/domain/battle/point";
 import { centreOf, contains } from "../../../../src/domain/battle/point";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { LayoutBoardGenerator } from "../../../../src/rules/battlefield/layoutBoardGenerator";
-import { CAVE_LAYOUT, OPEN_LAYOUT, STREET_LAYOUT } from "../../../../src/rules/battlefield/layouts";
+import { CAVE_LAYOUT, OPEN_LAYOUT, SQUARE_LAYOUT, STREET_LAYOUT } from "../../../../src/rules/battlefield/layouts";
 import { across, clusters, edges, rows, scatter } from "../../../../src/rules/battlefield/placements";
 import { BATTLEFIELD } from "../../../../src/themes/lootingHell/battlefield";
 import { ScriptedRandom } from "../../support/fixtures";
 import { boardOf, propOf, terrainOf } from "../../support/battleFixtures";
 
-const LAYOUTS = { open: OPEN_LAYOUT, street: STREET_LAYOUT, cave: CAVE_LAYOUT };
+const LAYOUTS = { open: OPEN_LAYOUT, street: STREET_LAYOUT, square: SQUARE_LAYOUT, cave: CAVE_LAYOUT };
 const PLACEMENTS: Record<string, Placement> = { scatter, rows, edges, clusters, across };
 const generator = new LayoutBoardGenerator(LAYOUTS, PLACEMENTS);
 
@@ -160,6 +160,16 @@ describe("placements", () => {
       const nearEdge = Math.min(piece.at.x, piece.at.z, 20 - piece.at.x, 20 - piece.at.z);
       expect(nearEdge).toBeLessThanOrEqual(1);
     }
+  });
+
+  it("a square is paved in the middle, and stalls may stand on it", () => {
+    const board = generate("scatter", propOf("stall"), 12, "square");
+    const paved = board.surfaces[0]?.area as Area;
+    expect(paved.x0 + paved.x1).toBeCloseTo(board.width);
+    expect(paved.z0 + paved.z1).toBeCloseTo(board.depth);
+    expect(paved.x0).toBeGreaterThan(0);
+    expect(board.pieces.some(({ at }) => contains(paved, at))).toBe(true);
+    expectTidy(board);
   });
 
   it("edges place nothing where no piece fits along a side", () => {

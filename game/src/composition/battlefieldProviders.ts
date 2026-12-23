@@ -3,11 +3,11 @@ import type { BoardGenerator } from "../domain/battle/ports/boardMaking";
 import type { Theme } from "../domain/model/theme";
 import type { BattlefieldContent } from "../domain/model/battlefield";
 import { LayoutBoardGenerator } from "../rules/battlefield/layoutBoardGenerator";
-import { CAVE_LAYOUT, OPEN_LAYOUT, STREET_LAYOUT } from "../rules/battlefield/layouts";
+import { CAVE_LAYOUT, OPEN_LAYOUT, SQUARE_LAYOUT, STREET_LAYOUT } from "../rules/battlefield/layouts";
 import { across, clusters, edges, rows, scatter } from "../rules/battlefield/placements";
 
 /** The board layouts terrain types may name. */
-const LAYOUTS = { open: OPEN_LAYOUT, street: STREET_LAYOUT, cave: CAVE_LAYOUT };
+const LAYOUTS = { open: OPEN_LAYOUT, street: STREET_LAYOUT, square: SQUARE_LAYOUT, cave: CAVE_LAYOUT };
 /** The ways of placing props terrain types may name. */
 const PLACEMENTS = { scatter, rows, edges, clusters, across };
 

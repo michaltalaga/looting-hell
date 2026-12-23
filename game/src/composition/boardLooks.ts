@@ -3,6 +3,7 @@ import { ART_STYLES, BATTLEFIELD_LOOK_SETTING } from "../presentation/battle/art
 import { NightAtmosphere } from "../presentation/battle/babylon/atmosphere/nightAtmosphere";
 import { deathClipsOnly } from "../presentation/battle/babylon/fallShow";
 import { FlatSurfaces } from "../presentation/battle/babylon/flatSurfaces";
+import type { GridStageLooks } from "../presentation/battle/babylon/gridBattleStage";
 import { GridBattleStage } from "../presentation/battle/babylon/gridBattleStage";
 import type { ReadModel } from "../presentation/battle/babylon/modelLibrary";
 import { SightKeeper } from "../presentation/battle/babylon/pixel/pixelSight";
@@ -32,8 +33,13 @@ export interface LookSources {
   readonly settings: SettingStore;
 }
 
+/** What lies under and round the board in the smooth 3D look. */
+export type Setting3D = Pick<GridStageLooks, "ground" | "atmosphere" | "lines">;
+/** The skirmish's: flat ground running on into the night. */
+const NIGHT: Setting3D = { atmosphere: (stage) => new NightAtmosphere(stage, { bloom: true }) };
+
 /** The ways the hex battle can be drawn: pixel art in each pixel size, and the smooth 3D it began with, in the skirmish's look. */
-export function boardLooks({ read, modelUrl, settings }: LookSources): readonly BoardLook[] {
+export function boardLooks({ read, modelUrl, settings }: LookSources, setting: Setting3D = NIGHT): readonly BoardLook[] {
   const sights = new SightKeeper();
   return [
     ...PIXEL_SIZES.map((size): BoardLook => ({
@@ -51,7 +57,7 @@ export function boardLooks({ read, modelUrl, settings }: LookSources): readonly 
         const stage = new GridBattleStage(engine, read, modelUrl, {
           surfaces: (scene) => new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene)),
           falls: deathClipsOnly,
-          atmosphere: (board) => new NightAtmosphere(board, { bloom: true }),
+          ...setting,
           styling: (scene) => new StageStyler(scene),
         });
         stage.useStyle(startingStyle(ART_STYLES, null, settings.read(BATTLEFIELD_LOOK_SETTING)));

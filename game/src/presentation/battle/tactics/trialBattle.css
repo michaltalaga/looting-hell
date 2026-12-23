@@ -1,9 +1,25 @@
-/* The trial battle's own additions to the hex battle's screen: links to other band sizes, and a layout that fits a phone. */
-.band-sizes {
+/* The trial battle's own additions to the hex battle's screen: other places and band sizes, and a layout that fits a phone. */
+.trial-choices {
   position: fixed;
   top: 72px;
   right: 10px;
   z-index: 21;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.trial-choices .tray {
+  top: calc(100% + 8px);
+}
+.trial-choices .look-card {
+  text-decoration: none;
+}
+.trial-choices .tray-button {
+  padding: 4px 14px;
+  border-radius: 18px;
+  background: rgba(18, 14, 11, 0.85);
+}
+.band-sizes {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -111,12 +127,37 @@
     top: 58px;
     bottom: auto;
   }
-  .band-sizes {
+  .trial-choices {
     top: 56px;
     right: auto;
     left: 8px;
+    flex-direction: row-reverse;
   }
-  .tactics .tray {
+  /* The trays open from the screen's edge, wherever their button is. */
+  .trial-choices .place-picker {
+    position: static;
+  }
+  .trial-choices .tray {
+    right: auto;
+    left: 0;
+  }
+  .tactics .tray,
+  .trial-choices .tray {
     grid-template-columns: repeat(2, minmax(0, 40vw));
+  }
+}
+
+/* Upright, the frame rate has no room beside the choices; on its side, there is only room for one row of cards. */
+@media (max-width: 480px) {
+  .tactics .frame-rate {
+    top: 96px;
+  }
+}
+@media (max-height: 500px) {
+  .tactics .tray,
+  .trial-choices .tray {
+    grid-template-columns: none;
+    grid-auto-columns: 118px;
+    grid-auto-flow: column;
   }
 }

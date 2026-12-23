@@ -22,7 +22,7 @@ The Look button switches, in the middle of a battle too, between pixel art with 
 
 ## The trial battle (Michal, 23 December 2026: pixel art or ordinary 3D)
 
-`/trial` is the same battle on a page of its own, apart from any campaign: plain battlefields in daylight, ordinary 3D from the start, and two bands of figures Michal had Claude sculpt in code in another chat. It is there to judge whether such figures are good enough to go back from pixel art to ordinary 3D, and whether they run smoothly: the frame rate shows, and a side can be 6, 12 or 20. It is laid out for a phone too. Its figures' numbers are placeholders. Once Michal decides, it goes, or its figures move into the game's own content.
+`/trial` is the same battle on a page of its own, apart from any campaign: ordinary places in daylight (cottages, a farm, a town street, a market square, a graveyard, woods; its Place button, `?place=` in the address), ordinary 3D from the start, and two bands of figures Michal had Claude sculpt in code in another chat. It is there to judge whether such figures are good enough to go back from pixel art to ordinary 3D, and whether they run smoothly: the frame rate shows, and a side can be 6, 12 or 20. It is laid out for a phone too. Its figures' numbers are placeholders. In 3D its board is a slab cut out along its hexes over hell's smoke, the same cells and covers as the pixel looks' (Michal, 23 December 2026: it should look as theirs does); the hex battle's own 3D look keeps its flat ground at night. Its places are its own content, apart from the game's terrains and so not in the editor. Once Michal decides, it goes, or its figures, places and board move into the game's own.
 
 ## Strikes (Michal's stats spec, 2026-12-20)
 

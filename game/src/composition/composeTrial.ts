@@ -1,14 +1,20 @@
 import type { TacticalView } from "../application/battle/tactics/tacticalView";
 import type { BattleReadyRoster } from "../domain/contracts/battleReadyRoster";
-import type { Mood } from "../domain/model/battlefield";
+import type { TerrainType } from "../domain/model/battlefield";
 import type { Theme } from "../domain/model/theme";
 import type { RecruitType, WarbandType } from "../domain/model/warband";
 import type { RandomSource } from "../domain/ports/randomSource";
+import { HellAtmosphere } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
+import { DARK_LINES } from "../presentation/battle/babylon/cellOverlay";
+import { slabGround } from "../presentation/battle/babylon/slabGround";
 import type { BoardLook } from "../presentation/battle/boardLook";
+import type { PlaceChoice } from "../presentation/battle/tactics/placePicker";
 import { trialFigureOf } from "../presentation/battle/trialFigure";
+import { HexSpace } from "../rules/battle/hexSpace";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
 import { TRIAL_BANDS, TRIAL_WEAPONS } from "../themes/trialBattle/trialBands";
-import type { LookSources } from "./boardLooks";
+import { TRIAL_TERRAINS } from "../themes/trialBattle/trialTerrains";
+import type { LookSources, Setting3D } from "./boardLooks";
 import { boardLooks } from "./boardLooks";
 import type { ComposedTactics } from "./composeTactics";
 import { composeTactics } from "./composeTactics";
@@ -17,46 +23,56 @@ import { composeTactics } from "./composeTactics";
 export const TRIAL_BAND_SIZES = [6, 12, 20] as const;
 /** The look the trial battle opens in: it is there to judge ordinary 3D. */
 export const FIRST_TRIAL_LOOK = "3d";
-/** The game's plain battlefields, none of them in hell. */
-const TERRAINS = new Set(["village", "woods", "open-field"]);
-/** An overcast day in place of the game's nights, so the figures can be judged. */
-const DAY: Mood = { sky: "#8795a3", fog: "#8c9294", darkness: 0 };
+/** What in the address picks the size of the bands and the place. */
+export const TRIAL_CHOICES = { size: "fighters", place: "place" } as const;
+/** Where the places' pictures, taken in the trial itself, are served from, beside the page. */
+const PLACE_PICTURES = "textures/places";
 
-/** The trial battle's theme: the game's own scenery and weapons, with the figures on trial for its bands. */
-const TRIAL_THEME: Theme = {
+/** The places on offer, each with its picture. */
+export const TRIAL_PLACES: readonly PlaceChoice[] = TRIAL_TERRAINS.map(({ id, name }) => ({ id, name, picture: `${PLACE_PICTURES}/${id}.webp` }));
+
+/** The trial battle's theme: the game's own scenery and weapons, with the figures on trial for its bands, in one of its places. */
+const themeAt = (place: TerrainType): Theme => ({
   ...LOOTING_HELL,
   id: "trial-battle",
   name: "Trial battle",
   warbandTypes: TRIAL_BANDS,
   equipment: [...LOOTING_HELL.equipment, ...TRIAL_WEAPONS],
-  battlefield: {
-    props: LOOTING_HELL.battlefield?.props ?? [],
-    terrains: (LOOTING_HELL.battlefield?.terrains ?? []).filter((terrain) => TERRAINS.has(terrain.id)).map((terrain) => ({ ...terrain, mood: DAY })),
-  },
-};
+  battlefield: { props: LOOTING_HELL.battlefield?.props ?? [], terrains: [place] },
+});
 
-/** What only the host can give the trial battle: its size, where the panels go, the dice, and what follows it. */
+/** What only the host can give the trial battle: its size and place, where the panels go, the dice, and what follows it. */
 export interface TrialHost {
   readonly fightersASide: number;
+  readonly place: TerrainType;
   readonly view: TacticalView;
   readonly random: RandomSource;
   readonly finish: () => void;
 }
 
 /** A battle on the hex board between two bands of the figures on trial, by the hex battle's own rules; nothing of it reaches a campaign. */
-export function composeTrial({ fightersASide, view, random, finish }: TrialHost): ComposedTactics {
-  return composeTactics({ roster: rosterOf(TRIAL_BANDS[0] as WarbandType, fightersASide), view, random, finish, theme: TRIAL_THEME, leaveLabel: "Fight again" });
+export function composeTrial({ fightersASide, place, view, random, finish }: TrialHost): ComposedTactics {
+  return composeTactics({ roster: rosterOf(TRIAL_BANDS[0] as WarbandType, fightersASide), view, random, finish, theme: themeAt(place), leaveLabel: "Fight again" });
 }
+
+/** The smooth 3D look's board, cut out along its hexes and adrift in hell, as the pixel looks show theirs. */
+const ADRIFT_IN_HELL: Setting3D = { ground: slabGround((board) => new HexSpace(board)), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true }), lines: DARK_LINES };
 
 /** The hex battle's looks, each drawing the figures on trial. */
 export function trialLooks(sources: LookSources): readonly BoardLook[] {
-  return boardLooks(sources).map((look) => ({ ...look, figureOf: ({ fighter }) => trialFigureOf(fighter.recruitId) }));
+  return boardLooks(sources, ADRIFT_IN_HELL).map((look) => ({ ...look, figureOf: ({ fighter }) => trialFigureOf(fighter.recruitId) }));
 }
 
 /** The band size asked for in the address (`?fighters=12`), if it is one on offer; else the smallest. */
 export function bandSizeFrom(search: string): number {
-  const asked = Number(new URLSearchParams(search).get("fighters"));
+  const asked = Number(new URLSearchParams(search).get(TRIAL_CHOICES.size));
   return TRIAL_BAND_SIZES.find((size) => size === asked) ?? TRIAL_BAND_SIZES[0];
+}
+
+/** The place asked for in the address (`?place=farm`), if it is one on offer; else the first. */
+export function placeFrom(search: string): TerrainType {
+  const asked = new URLSearchParams(search).get(TRIAL_CHOICES.place);
+  return TRIAL_TERRAINS.find(({ id }) => id === asked) ?? (TRIAL_TERRAINS[0] as TerrainType);
 }
 
 /** A roster of this many fighters, the band's kinds in turn. */

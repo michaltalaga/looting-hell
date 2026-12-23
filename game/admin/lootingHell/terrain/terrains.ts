@@ -7,6 +7,7 @@ import type { Collection, ContentCheck, Option, RecordSchema } from "../../edito
 export const LAYOUTS: readonly Option[] = [
   { id: "open", label: "Open ground" },
   { id: "street", label: "Street with houses" },
+  { id: "square", label: "Town square" },
   { id: "cave", label: "Cave" },
 ];
 

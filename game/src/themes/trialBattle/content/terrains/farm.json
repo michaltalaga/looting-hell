@@ -1,0 +1,114 @@
+{
+  "id": "farm",
+  "name": "Farm",
+  "layout": "open",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "grass",
+  "ground": "#6b6838",
+  "mood": {
+    "sky": "#1a0c0d",
+    "fog": "#5a2a22",
+    "darkness": 0
+  },
+  "props": [
+    {
+      "prop": "cottage",
+      "count": {
+        "min": 2,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "haystack",
+      "count": {
+        "min": 5,
+        "max": 7
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "fence",
+      "count": {
+        "min": 6,
+        "max": 9
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "broken-cart",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "cart",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "straw-dummy",
+      "count": {
+        "min": 2,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "grindstone",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "tool-barrel",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "broad-tree",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "crate",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "stump",
+      "count": {
+        "min": 1,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "bush",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "scatter"
+    }
+  ]
+}

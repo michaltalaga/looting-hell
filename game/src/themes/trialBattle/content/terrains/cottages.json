@@ -1,0 +1,98 @@
+{
+  "id": "cottages",
+  "name": "Cottages",
+  "layout": "open",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "grass",
+  "ground": "#6b6838",
+  "mood": {
+    "sky": "#1a0c0d",
+    "fog": "#5a2a22",
+    "darkness": 0
+  },
+  "props": [
+    {
+      "prop": "cottage",
+      "count": {
+        "min": 4,
+        "max": 5
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "well",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "bread-oven",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "laundry-line",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "cart",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "broad-tree",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "haystack",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "fence",
+      "count": {
+        "min": 4,
+        "max": 6
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "barrel",
+      "count": {
+        "min": 3,
+        "max": 5
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "bush",
+      "count": {
+        "min": 4,
+        "max": 6
+      },
+      "place": "scatter"
+    }
+  ]
+}

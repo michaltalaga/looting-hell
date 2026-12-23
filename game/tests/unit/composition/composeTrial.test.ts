@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NullEngine, Scene } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { TacticalViewModel } from "../../../src/application/battle/tactics/tacticalModel";
-import { bandSizeFrom, composeTrial, FIRST_TRIAL_LOOK, TRIAL_BAND_SIZES, trialLooks } from "../../../src/composition/composeTrial";
+import { bandSizeFrom, composeTrial, FIRST_TRIAL_LOOK, placeFrom, TRIAL_BAND_SIZES, TRIAL_PLACES, trialLooks } from "../../../src/composition/composeTrial";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
@@ -11,11 +11,13 @@ import type { FighterFigure } from "../../../src/presentation/battle/fighterFigu
 import { trialFigureOf } from "../../../src/presentation/battle/trialFigure";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { STEP_BY_STEP } from "../../../src/rules/battle/tactics/stepByStepPlayback";
+import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { boardOf, fighterOf } from "../support/battleFixtures";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 const read = (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))));
+const BIGGEST = Math.max(...TRIAL_BAND_SIZES);
 const KINDS = [...new Set(TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)))];
 const PLAYED = ["idle", "walk", "attack", "death"];
 /** The bone at the tip of what a figure strikes with. */
@@ -26,30 +28,42 @@ const HALF_A_BODY = 0.2;
 const FRAME = 1 / 30;
 const SPOT = { x: 10, z: 10 };
 
-function trial(fightersASide: number, seed = 3) {
+function trial(fightersASide: number, seed = 3, place = "") {
   const shown: TacticalViewModel[] = [];
   let finished = 0;
-  const { battle } = composeTrial({ fightersASide, view: { show: (model) => shown.push(model) }, random: new SeededRandom(seed), finish: () => (finished += 1) });
+  const { battle } = composeTrial({ fightersASide, place: placeFrom(`?place=${place}`), view: { show: (model) => shown.push(model) }, random: new SeededRandom(seed), finish: () => (finished += 1) });
   battle.start();
   return { battle, last: () => shown.at(-1) as TacticalViewModel, finished: () => finished };
 }
 
 describe("the trial battle", () => {
-  it.each(TRIAL_BAND_SIZES)("fields %i armed fighters a side, every kind among them, on a plain battlefield", (size) => {
+  it.each(TRIAL_BAND_SIZES)("fields %i armed fighters a side, every kind among them", (size) => {
     const { state } = trial(size).battle;
     expect(state.reserve).toHaveLength(size);
     expect(state.battle.fighters).toHaveLength(size);
     for (const side of [state.reserve, state.battle.fighters]) expect(new Set(side.map((fighter) => fighter.recruitId))).toEqual(new Set(KINDS));
     for (const weapons of Object.values(state.arms)) expect(weapons.length).toBeGreaterThan(0);
-    expect(["village", "woods", "open-field"]).toContain(state.battle.board.terrainId);
   });
 
-  it("gives the player's band room to be set down, however many they are", () => {
-    for (const size of TRIAL_BAND_SIZES) {
-      const { battle } = trial(size);
+  it.each(TRIAL_PLACES.map(({ id }) => id))("%s has buildings and more, and room for the biggest bands", (id) => {
+    for (const seed of [1, 2, 3]) {
+      const { battle } = trial(BIGGEST, seed, id);
+      const { board } = battle.state.battle;
+      expect(board.terrainId).toBe(id);
+      const kinds = new Set(board.pieces.map(({ propId }) => LOOTING_HELL.battlefield?.props.find((prop) => prop.id === propId)?.kind));
+      expect(kinds).toContain("building");
+      expect(kinds.size).toBeGreaterThan(2);
       battle.handle({ type: "placeRest" });
       expect(battle.state.reserve).toHaveLength(0);
+      expect(battle.state.battle.fighters).toHaveLength(BIGGEST * 2);
     }
+  });
+
+  it("shows a picture of each place, and opens in the first unless the address asks for another", () => {
+    for (const { picture } of TRIAL_PLACES) expect(existsSync(join(PUBLIC, picture)), picture).toBe(true);
+    const [first, second] = TRIAL_PLACES;
+    expect(placeFrom(`?place=${second?.id}`).id).toBe(second?.id);
+    for (const search of ["", "?place=nowhere"]) expect(placeFrom(search).id).toBe(first?.id);
   });
 
   it("offers another fight, not a camp, once it is over", () => {

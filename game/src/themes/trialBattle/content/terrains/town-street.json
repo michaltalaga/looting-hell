@@ -1,0 +1,98 @@
+{
+  "id": "town-street",
+  "name": "Town street",
+  "layout": "street",
+  "size": {
+    "width": 30,
+    "depth": 30
+  },
+  "soil": "earth",
+  "ground": "#7b613c",
+  "mood": {
+    "sky": "#1a0c0d",
+    "fog": "#5a2a22",
+    "darkness": 0
+  },
+  "props": [
+    {
+      "prop": "house",
+      "count": {
+        "min": 4,
+        "max": 5
+      },
+      "place": "rows"
+    },
+    {
+      "prop": "tall-house",
+      "count": {
+        "min": 2,
+        "max": 3
+      },
+      "place": "rows"
+    },
+    {
+      "prop": "lamp-post",
+      "count": {
+        "min": 4,
+        "max": 6
+      },
+      "place": "rows"
+    },
+    {
+      "prop": "market-stall",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "notice-board",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "cart",
+      "count": {
+        "min": 1,
+        "max": 1
+      },
+      "place": "scatter"
+    },
+    {
+      "prop": "barrel",
+      "count": {
+        "min": 4,
+        "max": 6
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "crate",
+      "count": {
+        "min": 4,
+        "max": 6
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "table",
+      "count": {
+        "min": 1,
+        "max": 2
+      },
+      "place": "clusters"
+    },
+    {
+      "prop": "chair",
+      "count": {
+        "min": 2,
+        "max": 4
+      },
+      "place": "clusters"
+    }
+  ]
+}
