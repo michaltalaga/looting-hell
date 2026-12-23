@@ -8,6 +8,7 @@ import type { Json, JsonObject } from "../../editor/json.ts";
 import type { Maker } from "../../editor/server/madeFilesApi.ts";
 import { sourceFile } from "../../editor/server/sourcesApi.ts";
 import { meshFromPicture } from "../sources/aiSources.ts";
+import { isGrim } from "../terrain/propShapes.ts";
 
 /** The Blender release the pipeline's scripts are written for. */
 export const PIPELINE_BLENDER: BlenderRelease = { version: "5.3.1" };
@@ -15,7 +16,7 @@ export const PIPELINE_BLENDER: BlenderRelease = { version: "5.3.1" };
 /** MPFB, which makes the bodies, at the commit the pipeline's scripts are written for. */
 export const PIPELINE_MPFB: ExtensionSource = { repository: "makehumancommunity/mpfb2", commit: "232321450cb8f1090efb30dd70465c6749dc94d6", folder: "src/mpfb", name: "mpfb" };
 
-/** A prop's size, in the order make_prop.py takes it. */
+/** A prop's size, in the order the scripts that make props take it. */
 const PROP_SIZE = ["width", "depth", "height"] as const;
 
 /** The most triangles of a prop made from a picture: about what the props made by script have, so a battlefield of them draws fast. */
@@ -91,7 +92,8 @@ export function lootingHellMakers(folders: MakerFolders, blender: Blender, ai: A
         const shape = textOf(what["shape"]);
         if (!shape) throw new Error("Choose the prop's shape first");
         const metres = PROP_SIZE.map((key) => String(Number(size[key])));
-        await blender.run(join(scripts, "make_prop.py"), [shape, ...metres, out], say);
+        const script = isGrim(shape) ? join(folders.pipeline, "scenery", "make.py") : join(scripts, "make_prop.py");
+        await blender.run(script, [shape, ...metres, out], say);
       },
     },
   ];

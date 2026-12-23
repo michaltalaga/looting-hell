@@ -14,6 +14,7 @@ import { SightKeeper } from "../presentation/battle/boardSight";
 import type { PlaceChoice } from "../presentation/battle/tactics/placePicker";
 import { dressedFigures } from "../presentation/battle/dressedFigure";
 import { IN_HAND } from "../presentation/battle/pixelFigure";
+import { grimScenery } from "../presentation/battle/grimScenery";
 import type { TrialFigures } from "../presentation/battle/trialFigure";
 import { firstOf, trialFiguresFor3D, trialFiguresForPixels } from "../presentation/battle/trialFigure";
 import { HexSpace } from "../rules/battle/hexSpace";
@@ -77,9 +78,9 @@ export const TRIAL_FIGURES = {
 const COMPARED_LOOK = "pixel-3";
 const OLD_FIGURES = { id: `${COMPARED_LOOK}-old-figures`, name: "Pixel 3 old figures", picture: `textures/boards/${COMPARED_LOOK}-old-figures.webp` } as const;
 
-/** The hex battle's looks, the pixel ones with and without perspective, each drawing the figures on trial as made for it, all opening on the same view; and one of them once more with the old figures. */
+/** The hex battle's looks, the pixel ones with and without perspective, each drawing the figures on trial as made for it, all opening on the same view; and one of them once more with the old figures. The scenery made grim, as the figures are, stands in ordinary 3D alone. */
 export function trialLooks(sources: LookSources, opening: OpeningSight): readonly BoardLook[] {
-  const looks = boardLooks(sources, { setting: ADRIFT_IN_HELL, sights: new SightKeeper(opening), depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE] });
+  const looks = boardLooks(sources, { setting: ADRIFT_IN_HELL, sights: new SightKeeper(opening), depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE], smoothModels: grimScenery });
   return [
     ...looks.map((look) => drawing(look, look.id === FIRST_TRIAL_LOOK ? TRIAL_FIGURES.smooth : TRIAL_FIGURES.pixel)),
     ...looks.filter(({ id }) => id === COMPARED_LOOK).map((look) => ({ ...drawing(look, TRIAL_FIGURES.pixelByScript), ...OLD_FIGURES })),

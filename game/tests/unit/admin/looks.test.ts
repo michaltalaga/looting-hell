@@ -210,6 +210,14 @@ describe("Looting Hell's makers", () => {
     expect(blender.runs).toHaveLength(1);
   });
 
+  it("make a grim prop with the scenery's own script, at its size like any other", async () => {
+    const out = join(folder, "hut.glb");
+    await maker("props").make({ shape: "grim_cottage", size: { width: 5, depth: 4, height: 5 } }, out, () => {});
+    await maker("props").make({ shape: "cottage", size: { width: 5, depth: 4, height: 5 } }, out, () => {});
+    expect(blender.runs.map(({ script }) => script)).toEqual([join(folder, "pipeline", "scenery", "make.py"), join(folder, "pipeline", "blender", "make_prop.py")]);
+    expect(blender.runs[0]!.args).toEqual(["grim_cottage", "5", "4", "5", out]);
+  });
+
   it("clean up an imported model into a part as long as its length, and a prop as tall as its height", async () => {
     const out = join(folder, "made.glb");
     await maker("parts").make({ model: "parts/pike/pike-1a2b.glb", length: 2.5 }, out, () => {});

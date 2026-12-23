@@ -1,0 +1,48 @@
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { isGrim } from "../../../../admin/lootingHell/terrain/propShapes.ts";
+import { grimScenery } from "../../../../src/presentation/battle/grimScenery";
+import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
+
+const GAME = resolve(import.meta.dirname, "../../../..");
+const PROPS = join(GAME, "src/themes/lootingHell/content/props");
+const MODELS = join(GAME, "public/models/props");
+/** The most a grim prop may weigh, so that a place built of them still opens fast on a phone. */
+const MOST_BYTES = 2_500_000;
+/** How much bigger or smaller than its plain one a grim prop may be, in metres: a skull more on a fence's stake. */
+const SPARE = 0.15;
+
+interface Prop {
+  readonly id: string;
+  readonly shape: string;
+  readonly size: { readonly width: number; readonly depth: number; readonly height: number };
+}
+
+const props = readdirSync(PROPS).map((file) => JSON.parse(readFileSync(join(PROPS, file), "utf8")) as Prop);
+const grimProps = props.filter(({ shape }) => isGrim(shape));
+
+describe("the grim scenery", () => {
+  const made = new Set(["props/fence", "props/grim-fence", "props/bench", "parts/pike", "parts/grim-pike"]);
+  const modelUrl: ModelUrl = (collection, id) => (made.has(`${collection}/${id}`) ? `/${collection}/${id}.glb` : null);
+
+  it("stands a prop's grim model in for its plain one, and leaves everything else as it was", () => {
+    const grim = grimScenery(modelUrl);
+    expect(grim("props", "fence")).toBe("/props/grim-fence.glb");
+    expect(grim("props", "bench")).toBe("/props/bench.glb");
+    expect(grim("props", "nowhere")).toBeNull();
+    expect(grim("parts", "pike")).toBe("/parts/pike.glb");
+  });
+
+  it("is of the plain props' own kinds, each about the size of the one it stands in for, so nothing on the board has to move", () => {
+    expect(grimProps.length).toBeGreaterThan(0);
+    for (const { id, size } of grimProps) {
+      const plain = props.find((prop) => `grim-${prop.id}` === id)?.size;
+      for (const side of ["width", "depth", "height"] as const) expect(Math.abs(size[side] - (plain?.[side] ?? Infinity)), `${id}'s ${side}`).toBeLessThanOrEqual(SPARE);
+    }
+  });
+
+  it("is all made, and light enough to open fast", () => {
+    for (const { id } of grimProps) expect(statSync(join(MODELS, `${id}.glb`)).size, id).toBeLessThan(MOST_BYTES);
+  });
+});

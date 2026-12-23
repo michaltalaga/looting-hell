@@ -56,10 +56,12 @@ export interface LookChoices {
   readonly sights?: SightKeeper;
   /** The ways each pixel size is offered. */
   readonly depths?: readonly PixelDepth[];
+  /** Where the smooth 3D look finds its models, going by where the others find theirs, if it has some made for it alone. */
+  readonly smoothModels?: (modelUrl: ModelUrl) => ModelUrl;
 }
 
 /** The ways the hex battle can be drawn: pixel art in each pixel size, and the smooth 3D it began with, in the skirmish's look. */
-export function boardLooks({ read, modelUrl, settings }: LookSources, { setting = NIGHT, sights = new SightKeeper(), depths = [PIXELS_FLAT] }: LookChoices = {}): readonly BoardLook[] {
+export function boardLooks({ read, modelUrl, settings }: LookSources, { setting = NIGHT, sights = new SightKeeper(), depths = [PIXELS_FLAT], smoothModels = (same) => same }: LookChoices = {}): readonly BoardLook[] {
   const pixels = PIXEL_SIZES.flatMap((pixelSize) => depths.map((depth) => ({ pixelSize, ...depth })));
   return [
     ...pixels.map(({ pixelSize, lens, id, name }): BoardLook => ({
@@ -74,7 +76,7 @@ export function boardLooks({ read, modelUrl, settings }: LookSources, { setting 
       name: "3D",
       picture: `${PICTURE_FOLDER}/3d.webp`,
       stage: (engine) => {
-        const stage = new GridBattleStage(engine, read, modelUrl, {
+        const stage = new GridBattleStage(engine, read, smoothModels(modelUrl), {
           surfaces: (scene) => new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene)),
           falls: deathClipsOnly,
           sights,

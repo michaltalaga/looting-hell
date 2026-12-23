@@ -1,0 +1,15 @@
+{
+  "id": "grim-cottage",
+  "name": "Thatched cottage, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_cottage",
+  "size": {
+    "width": 5.4,
+    "depth": 4.6,
+    "height": 5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

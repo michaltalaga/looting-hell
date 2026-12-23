@@ -207,8 +207,19 @@ const HELLISH: readonly Option[] = [
   { id: "lords_box", label: "Lord's box" },
 ];
 
+/** Earthly things again, sculpted and painted in the grim style of the dressed figures (`pipeline/scenery/`). */
+const GRIM: readonly Option[] = [
+  { id: "grim_cottage", label: "Cottage, grim" },
+  { id: "grim_dead_tree", label: "Dead tree, grim" },
+  { id: "grim_fence", label: "Fence, grim" },
+];
+const GRIM_IDS: ReadonlySet<string> = new Set(GRIM.map(({ id }) => id));
+
+/** Whether a shape is one of the grim ones, which `pipeline/scenery/` makes rather than props.py. */
+export const isGrim = (shape: string): boolean => GRIM_IDS.has(shape);
+
 /**
- * The shapes the pipeline's props.py builds, at the prop's size, in the order of their names. A new one is
- * a builder there and a line here.
+ * The shapes the pipeline's props.py builds, and the grim ones of its scenery/shapes.py, at the prop's size, in the
+ * order of their names. A new one is a builder there and a line here.
  */
-export const PROP_SHAPES: readonly Option[] = [...EARTHLY, ...HELLISH].sort((a, b) => a.label.localeCompare(b.label));
+export const PROP_SHAPES: readonly Option[] = [...EARTHLY, ...HELLISH, ...GRIM].sort((a, b) => a.label.localeCompare(b.label));

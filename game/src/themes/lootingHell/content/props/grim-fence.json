@@ -1,0 +1,15 @@
+{
+  "id": "grim-fence",
+  "name": "Fence, grim",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "grim_fence",
+  "size": {
+    "width": 3,
+    "depth": 0.3,
+    "height": 1.2
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

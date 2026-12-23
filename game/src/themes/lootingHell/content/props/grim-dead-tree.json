@@ -1,0 +1,15 @@
+{
+  "id": "grim-dead-tree",
+  "name": "Dead tree, grim",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "grim_dead_tree",
+  "size": {
+    "width": 3,
+    "depth": 3,
+    "height": 5
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

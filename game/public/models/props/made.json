@@ -799,6 +799,30 @@
       "height": 3.65
     }
   },
+  "grim-cottage": {
+    "shape": "grim_cottage",
+    "size": {
+      "width": 5.4,
+      "depth": 4.6,
+      "height": 5
+    }
+  },
+  "grim-dead-tree": {
+    "shape": "grim_dead_tree",
+    "size": {
+      "width": 3,
+      "depth": 3,
+      "height": 5
+    }
+  },
+  "grim-fence": {
+    "shape": "grim_fence",
+    "size": {
+      "width": 3,
+      "depth": 0.3,
+      "height": 1.2
+    }
+  },
   "grindstone": {
     "shape": "grindstone",
     "size": {
