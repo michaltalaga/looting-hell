@@ -14,6 +14,7 @@ import { SightKeeper } from "../presentation/battle/boardSight";
 import type { PlaceChoice } from "../presentation/battle/tactics/placePicker";
 import { dressedFigures } from "../presentation/battle/dressedFigure";
 import { IN_HAND } from "../presentation/battle/pixelFigure";
+import type { TrialFigures } from "../presentation/battle/trialFigure";
 import { firstOf, trialFiguresFor3D, trialFiguresForPixels } from "../presentation/battle/trialFigure";
 import { HexSpace } from "../rules/battle/hexSpace";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
@@ -64,18 +65,30 @@ export function composeTrial({ fightersASide, place, view, random, finish }: Tri
 /** The smooth 3D look's board, cut out along its hexes and adrift in hell, as the pixel looks show theirs, its fighters lit so that the player sees them. It wears no art style chosen elsewhere: the figures are there to be judged as made. */
 const ADRIFT_IN_HELL: Setting3D = { ground: slabGround((board) => new HexSpace(board)), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true }), lines: DARK_LINES, fighterLight: litForTheViewer };
 
-/** What the figures on trial are drawn as in ordinary 3D and in pixel art, each made for it. */
+const BY_SCRIPT = firstOf(dressedFigures(DRESSED_MODELS.pixel, IN_HAND), trialFiguresForPixels);
+/** What the figures on trial are drawn as: in ordinary 3D, in pixel art (sculpted for it, where they have been), and in pixel art made by script alone. */
 export const TRIAL_FIGURES = {
   smooth: firstOf(dressedFigures(DRESSED_MODELS.smooth), trialFiguresFor3D),
-  pixel: firstOf(dressedFigures(DRESSED_MODELS.pixel, IN_HAND), trialFiguresForPixels),
+  pixel: firstOf(dressedFigures(DRESSED_MODELS.sculpted), BY_SCRIPT),
+  pixelByScript: BY_SCRIPT,
 } as const;
 
-/** The hex battle's looks, the pixel ones with and without perspective, each drawing the figures on trial as made for it, all opening on the same view. */
+/** The pixel look that is offered a second time with the figures made by script alone, to compare them with those sculpted for pixels. */
+const COMPARED_LOOK = "pixel-3";
+const OLD_FIGURES = { id: `${COMPARED_LOOK}-old-figures`, name: "Pixel 3 old figures", picture: `textures/boards/${COMPARED_LOOK}-old-figures.webp` } as const;
+
+/** The hex battle's looks, the pixel ones with and without perspective, each drawing the figures on trial as made for it, all opening on the same view; and one of them once more with the old figures. */
 export function trialLooks(sources: LookSources, opening: OpeningSight): readonly BoardLook[] {
-  return boardLooks(sources, { setting: ADRIFT_IN_HELL, sights: new SightKeeper(opening), depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE] }).map((look) => {
-    const figures = look.id === FIRST_TRIAL_LOOK ? TRIAL_FIGURES.smooth : TRIAL_FIGURES.pixel;
-    return { ...look, figureOf: ({ fighter }) => figures(fighter.recruitId) };
-  });
+  const looks = boardLooks(sources, { setting: ADRIFT_IN_HELL, sights: new SightKeeper(opening), depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE] });
+  return [
+    ...looks.map((look) => drawing(look, look.id === FIRST_TRIAL_LOOK ? TRIAL_FIGURES.smooth : TRIAL_FIGURES.pixel)),
+    ...looks.filter(({ id }) => id === COMPARED_LOOK).map((look) => ({ ...drawing(look, TRIAL_FIGURES.pixelByScript), ...OLD_FIGURES })),
+  ];
+}
+
+/** A look that draws its fighters as these figures. */
+function drawing(look: BoardLook, figures: TrialFigures): BoardLook {
+  return { ...look, figureOf: ({ fighter }) => figures(fighter.recruitId) };
 }
 
 /** The band size asked for in the address (`?fighters=12`), if it is one on offer; else the smallest. */

@@ -9,6 +9,7 @@ import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCr
 import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { FighterFigure } from "../../../src/presentation/battle/fighterFigure";
+import type { TrialFigures } from "../../../src/presentation/battle/trialFigure";
 import { openingOnBand } from "../../../src/presentation/battle/tactics/openingView";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { STEP_BY_STEP } from "../../../src/rules/battle/tactics/stepByStepPlayback";
@@ -73,6 +74,12 @@ describe("the trial battle", () => {
     expect(new Set(state.reserve.map((fighter) => fighter.recruitId))).toEqual(new Set(Object.keys(DRESSED_MODELS.smooth)));
   });
 
+  it("draws in pixel art the figures sculpted for it, where there are any, and the script's elsewhere", () => {
+    const sculpted = Object.keys(DRESSED_MODELS.sculpted);
+    expect(sculpted.length).toBeGreaterThan(0);
+    for (const kind of KINDS) expect(TRIAL_FIGURES.pixel(kind) === TRIAL_FIGURES.pixelByScript(kind), kind).toBe(!sculpted.includes(kind));
+  });
+
   it("offers another fight, not a camp, once it is over", () => {
     const { battle, last, finished } = trial(10);
     battle.handle({ type: "placeRest" });
@@ -92,17 +99,19 @@ describe("the trial battle", () => {
   it("draws the hex battle's looks with the figures made for each, opening in ordinary 3D", () => {
     const looks = trialLooks({ read, modelUrl: () => null, settings: { read: () => null, write: () => {} } }, openingOnBand(1280, 800));
     expect(looks.map((look) => look.id)).toEqual(expect.arrayContaining([FIRST_TRIAL_LOOK, "pixel-3", "pixel-3-perspective"]));
+    const others: Readonly<Record<string, TrialFigures>> = { [FIRST_TRIAL_LOOK]: TRIAL_FIGURES.smooth, "pixel-3-old-figures": TRIAL_FIGURES.pixelByScript };
     for (const look of looks) {
-      for (const recruitId of KINDS) expect(look.figureOf({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId: "trial-band", look: null, fitOf: () => null })).toBe((look.id === FIRST_TRIAL_LOOK ? TRIAL_FIGURES.smooth : TRIAL_FIGURES.pixel)(recruitId));
+      expect(existsSync(join(PUBLIC, look.picture as string)), look.id).toBe(true);
+      for (const recruitId of KINDS) expect(look.figureOf({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId: "trial-band", look: null, fitOf: () => null })).toBe((others[look.id] ?? TRIAL_FIGURES.pixel)(recruitId));
     }
-    for (const figures of [TRIAL_FIGURES.smooth, TRIAL_FIGURES.pixel]) {
+    for (const figures of Object.values(TRIAL_FIGURES)) {
       for (const recruitId of KINDS) expect(figures(recruitId)).not.toBeNull();
       expect(figures("nobody")).toBeNull();
     }
   });
 });
 
-describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURES.pixel]] as const)("the figures on trial made for %s", (_look, figureOf) => {
+describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURES.pixel], ["pixel art by script", TRIAL_FIGURES.pixelByScript]] as const)("the figures on trial made for %s", (_look, figureOf) => {
   let engine: NullEngine;
   let scene: Scene;
   let library: ModelLibrary;

@@ -1,8 +1,8 @@
 import type { PartFit } from "../../domain/model/look";
 import DRESSED from "./content/dressedFigures.json";
 
-/** The looks that each have models of their own of a dressed figure: ordinary 3D, and pixel art. */
-export type DressedLook = "smooth" | "pixel";
+/** The models there are of a dressed figure: for ordinary 3D, for pixel art made from that by script, and, of some, sculpted for pixel art. */
+export type DressedLook = "smooth" | "pixel" | "sculpted";
 
 interface Models {
   readonly body: string;
@@ -10,8 +10,9 @@ interface Models {
 }
 
 /** The content's dressed figures as each look draws them, by their ids; `pipeline/dressed/` makes the models and writes the list. */
-export const DRESSED_MODELS: Readonly<Record<DressedLook, Readonly<Record<string, Models>>>> = { smooth: modelsFor("smooth"), pixel: modelsFor("pixel") };
+export const DRESSED_MODELS: Readonly<Record<DressedLook, Readonly<Record<string, Models>>>> = { smooth: modelsFor("smooth"), pixel: modelsFor("pixel"), sculpted: modelsFor("sculpted") };
 
 function modelsFor(look: DressedLook): Readonly<Record<string, Models>> {
-  return Object.fromEntries(Object.entries(DRESSED).map(([id, looks]) => [id, looks[look]]));
+  const figures: readonly (readonly [string, Partial<Record<DressedLook, Models>>])[] = Object.entries(DRESSED);
+  return Object.fromEntries(figures.flatMap(([id, looks]) => (looks[look] ? [[id, looks[look]]] : [])));
 }

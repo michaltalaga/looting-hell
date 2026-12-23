@@ -166,8 +166,8 @@ test("changing the look keeps the camera where it is", async ({ page }) => {
     moved = await middleOf(tag);
     return apart(moved, before);
   }, DRAWN).toBe(0);
-  const allowed = { "pixel-3": PERSPECTIVE, "pixel-3-perspective": ART_PIXELS, "3d": 1 };
-  for (const look of ["pixel-3", "pixel-3-perspective", "3d"] as const) {
+  const allowed = { "pixel-3": PERSPECTIVE, "pixel-3-old-figures": PERSPECTIVE, "pixel-3-perspective": ART_PIXELS, "3d": 1 };
+  for (const look of ["pixel-3", "pixel-3-old-figures", "pixel-3-perspective", "3d"] as const) {
     await page.getByRole("button", { name: /^Look/ }).click();
     for (const picture of await page.locator("[data-look] img").all()) await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
     await page.locator(`[data-look="${look}"]`).click();
