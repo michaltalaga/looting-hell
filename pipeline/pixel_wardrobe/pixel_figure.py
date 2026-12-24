@@ -2,9 +2,10 @@
 They are joined into one lump of clay on the figure's bones, whose skin is cut to few triangles and painted by the same
 shapes."""
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
-from stand import PEOPLES, Face, Sculpted, Stand
+from stand import Face, Sculpted, Stand
 
 import bpy
 import numpy as np
@@ -21,12 +22,13 @@ from picture import Picture
 from pieces import PIECES
 from proportions import grown
 from skin import skin
-from tools import TOOLS
 from weights import bone_shares
 from whole import clips_of, mesh_fields, write_figure
 
 BODY = "body"
 """The piece that is the body itself: whatever covers it is sculpted with it."""
+HEADS = "head-"
+"""What the names of the pieces that are heads start with."""
 DYED, BARE = "dyed", "skin"
 """What the names of a piece's meshes that take a dye start with, and of those that show skin."""
 WORN, WEATHERED = np.array([0.86, 1.0, 1.0]), np.array([0.93, 1.1, 1.1])
@@ -43,13 +45,12 @@ FACES_IT = 0.2
 """How squarely the skin must face a mark's way to take it."""
 
 
-def can_be_sculpted(outfit: Outfit) -> bool:
-    """Whether a figure is a person, and everything it wears and holds has shapes here."""
-    return PEOPLES <= set(outfit.skeleton.names) and set(pieces_of(outfit)) <= set(PIECES) and {Path(thing["model"]).stem for thing in outfit.held} <= set(TOOLS)
-
-
 def pieces_of(outfit: Outfit) -> list[str]:
-    return [piece for piece in dict.fromkeys(layer.piece for layer in outfit.layers) if piece != BODY]
+    """What a figure wears, each piece once. All of it must have shapes here: a new piece of the wardrobe gets them with its model."""
+    pieces = [piece for piece in dict.fromkeys(layer.piece for layer in outfit.layers) if piece != BODY]
+    if shapeless := set(pieces) - set(PIECES):
+        raise SystemExit(f"No shapes for pixel art yet: {', '.join(sorted(shapeless))} (pipeline/pixel_wardrobe/pieces.py)")
+    return pieces
 
 
 def write_sculpted(outfit: Outfit, library: Glb, clips: dict, path: Path) -> int:
@@ -62,6 +63,9 @@ def write_shapes(figure: Sculpted, stand: Stand, colours: dict[str, str], clips:
     """Writes shapes on their bones as one model with the moves that `clips` adds to it, and gives its triangles."""
     clay = Clay(figure.forms)
     cut = cut_skin(clay, stand)
+    shown = []
+    if figure.pieces:
+        cut, shown = by_piece(cut, clay, figure.pieces)
     _, shares = bone_shares(clay, cut.points.astype(np.float32), stand.bones, stiff=False)
     joints = np.argsort(-shares, axis=1)[:, :MOST_BONES]
     weights = np.take_along_axis(shares, joints, 1)
@@ -73,17 +77,30 @@ def write_shapes(figure: Sculpted, stand: Stand, colours: dict[str, str], clips:
     write_figure(writer, stand.skeleton, mesh_fields(writer, points, normals, uvs, joints, weights), triangles, material)
     socket = stand.skeleton.joints[stand.skeleton.names.index(SOCKET)]
     writer.json["nodes"][socket] = {**writer.json["nodes"][socket], "extras": {"face": extras(figure.face, stand)}}
+    if shown:
+        next(node for node in writer.json["nodes"] if "mesh" in node)["extras"] = {"pieces": shown}
     writer.json["animations"] = clips(writer)
     writer.write(path)
     return len(triangles)
 
 
+def by_piece(cut: Skin, clay: Clay, pieces: list[str]) -> tuple[Skin, list[list]]:
+    """The skin with its triangles put together by the piece they show, and how many each piece has, in their order: so that a click on a figure finds what was clicked."""
+    middles = cut.points[cut.triangles].mean(1).astype(np.float32)
+    names, kinds = np.unique(np.array(pieces)[clay.shares(middles, CREASE).argmax(1)], return_inverse=True)
+    order = np.argsort(kinds, kind="stable")
+    return replace(cut, triangles=cut.triangles[order], uvs=cut.uvs[order]), [[str(name), int(count)] for name, count in zip(names, np.bincount(kinds))]
+
+
 def sculpted(stand: Stand, outfit: Outfit) -> Sculpted:
     """All the pieces of a figure on its bones, from the skin outward."""
     whole = bones(stand) if stand.fleshless else Sculpted()
+    whole.pieces = [BODY] * len(whole.forms)
     for name in pieces_of(outfit):
         made = PIECES[name][0](stand)
         whole.forms += made.forms
+        # Clothes are sculpted with the bare arms and neck that come out of them.
+        whole.pieces += [BODY if form.paint == SKIN and not name.startswith(HEADS) else name for form in made.forms]
         whole.marks += made.marks
         whole.face = made.face or whole.face
     return whole

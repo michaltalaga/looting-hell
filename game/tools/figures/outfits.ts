@@ -11,20 +11,21 @@ import { dressedFigure } from "../../admin/lootingHell/wardrobe/figure.ts";
 import { bodyOf, heldInUse } from "../../admin/lootingHell/wardrobe/bodies.ts";
 import { figuresIn } from "../../admin/lootingHell/wardrobe/figures.ts";
 import { partHandlings } from "../../admin/lootingHell/wardrobe/handling.ts";
-import type { Figure } from "../../admin/stage/figure.ts";
+import { outfitOf } from "../../admin/lootingHell/wardrobe/outfit.ts";
+import type { Outfit } from "../../admin/lootingHell/wardrobe/outfit.ts";
+import type { Attachment } from "../../admin/stage/figure.ts";
 
 const GAME = join(import.meta.dirname, "..", "..");
 const PUBLIC = join(GAME, "public");
 const CONTENT = join(GAME, "src/themes/lootingHell/content");
 
-/** A dressed figure by its id and name, its models named by their addresses in the game. */
-export interface Outfit extends Figure {
+/** A dressed figure by its id: what its models are made from, and what it holds, by their addresses in the game. */
+interface MadeFigure {
   readonly id: string;
-  readonly name: string;
   /** How it uses what it holds, which says what moves it has. */
   readonly handling: string;
-  /** Whether its body is all bones. */
-  readonly fleshless: boolean;
+  readonly outfit: Outfit;
+  readonly attached: readonly Attachment[];
 }
 
 /** What `handling` says of a figure that holds nothing it fights with. */
@@ -35,7 +36,7 @@ function recordsOf(collection: string): JsonObject[] {
   return readdirSync(folder).filter((file) => file.endsWith(".json")).sort().map((file) => JSON.parse(readFileSync(join(folder, file), "utf8")) as JsonObject);
 }
 
-export function outfits(): Outfit[] {
+function outfits(): MadeFigure[] {
   const content = new Map(["parts", "warbands", "figures"].map((collection) => [collection, recordsOf(collection)]));
   const modelUrl = (collection: string, id: string) => {
     const url = `/models/${collection}/${id}.glb`;
@@ -43,7 +44,10 @@ export function outfits(): Outfit[] {
   };
   const handlingOf = partHandlings(content);
   const byId = figuresIn(content).filter(({ figure }) => !bodyOf(figure).whole).toSorted((one, other) => idOf(one.figure).localeCompare(idOf(other.figure), "en"));
-  return byId.map(({ figure, owner }) => ({ id: idOf(figure), name: owner, handling: handlingOf(heldInUse(figure))?.id ?? EMPTY_HAND, fleshless: bodyOf(figure).fleshless ?? false, ...dressedFigure(figure, modelUrl, partFits(content), handlingOf) }));
+  return byId.map(({ figure }) => {
+    const shown = dressedFigure(figure, modelUrl, partFits(content), handlingOf);
+    return { id: idOf(figure), handling: handlingOf(heldInUse(figure))?.id ?? EMPTY_HAND, outfit: outfitOf(figure, shown), attached: shown.attached ?? [] };
+  });
 }
 
-if (import.meta.main) console.log(JSON.stringify(outfits(), null, 2));
+console.log(JSON.stringify(outfits(), null, 2));

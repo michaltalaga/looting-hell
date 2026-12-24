@@ -30,7 +30,7 @@ A figure put together from the wardrobe, asked for by Michal on 23 December 2026
 - Hair and masks are shaped to human heads; hats sit on a skull too. A scar goes on any head with skin: it is cut into the skin, so each such head has a second model with it, worn in its place.
 - Hands stay closed in every move, and the hand sockets lie in the hollow of the fist, not in the palm as on the bodies they come from.
 - How a figure moves follows from what it holds, a person in the right hand: each part held in a hand says how it is used (stabs, chops, swings, a two-handed sword, a pole weapon, a long gun), and each of those has its own moves, both hands on what takes both. A blow lands where the weapon is furthest forward, once in each move, since that is how the game finds when it lands; it starts and ends as the figure stands idle, and the hips stay over their spot.
-- For a battle, `pipeline/dressed/` joins each figure's pieces into two models: one for ordinary 3D, its pieces as they are, and one for pixel art, a single skin of 1,200 triangles with a bigger head, hands and feet and a few flat colours, so that it reads at sixty pixels. Both are made again from the content by one command after a piece or a figure changes.
+- For a battle, `pipeline/dressed/` makes of each figure a model for ordinary 3D, its pieces as they are joined into one, and one for pixel art, a single skin of 1,200 triangles with a bigger head, hands and feet and a few flat colours, sculpted from shapes that each piece has for that, so that it reads at sixty pixels. (A third, cut down by script from the first, stays to compare.) They are made again from the content by one command after a piece or a figure changes.
 
 ## Props
 

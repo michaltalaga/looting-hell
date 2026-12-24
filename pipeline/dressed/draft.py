@@ -1,0 +1,33 @@
+"""Makes the model of a dressed figure for pixel art as it stands in the content editor, to be seen there before the game's own
+is made (`make.py`): the same model, with every move in it.
+
+Usage: python draft.py <outfit.json> <out.glb>
+(or blender --background --python draft.py -- <outfit.json> <out.glb>)
+
+The outfit is what the editor says the figure is put together from (`game/admin/lootingHell/wardrobe/outfit.ts`). The script
+prints one line starting with REPORT and a JSON object: seconds taken and triangles.
+"""
+import json
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).parent
+sys.path[:0] = [str(HERE), *(str(HERE.parent / folder) for folder in ("pixel", "pixel_wardrobe"))]
+from glb import Glb  # noqa: E402
+from outfit import outfit_of  # noqa: E402
+from pixel_figure import write_sculpted  # noqa: E402
+
+PUBLIC = HERE.parent.parent / "game" / "public"
+
+
+def main(spec: str, out: str) -> None:
+    started = time.time()
+    record = json.loads(Path(spec).read_text(encoding="utf8"))
+    outfit = outfit_of(record, PUBLIC)
+    triangles = write_sculpted(outfit, Glb(outfit.clips), {move["id"]: move["clip"] for move in record["moves"]}, Path(out))
+    print("REPORT " + json.dumps({"seconds": round(time.time() - started, 1), "triangles": triangles}), flush=True)
+
+
+if __name__ == "__main__":
+    main(*(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:])[:2])

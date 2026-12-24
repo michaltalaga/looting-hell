@@ -38,14 +38,11 @@ class Layer:
 
 @dataclass
 class Outfit:
-    """A figure's record as the wardrobe reads it, with its body's skeleton and its layers from the skin outward."""
+    """What a figure's models are made from, as the wardrobe reads it: its body's skeleton, and its layers from the skin outward."""
 
-    id: str
-    name: str
     body: Glb
     skeleton: Skeleton
     layers: list[Layer]
-    held: list[dict]
     stout: float
     """How stout the body is made, 0 to 1."""
     fleshless: bool
@@ -55,14 +52,14 @@ class Outfit:
 
 
 def outfit_of(record: dict, public: Path) -> Outfit:
-    """The figure that a record of `game/tools/figures/outfits.ts` describes."""
+    """What the content editor says a figure is put together from (`game/admin/lootingHell/wardrobe/outfit.ts`), read from the game's files."""
     at = lambda url: public / url.lstrip("/")
     body = Glb(at(record["model"]))
-    hidden = set(record.get("hide", []))
-    shapes = record.get("shapes", {})
-    worn = [(at(record["model"]), body, record.get("tints", {}))]
-    worn += [(at(each["model"]), Glb(at(each["model"])), each.get("tints", {})) for each in record.get("worn", [])]
-    outfit = Outfit(record["id"], record["name"], body, Skeleton.of(body), [], record.get("attached", []), shapes.get(STOUT, 0), record["fleshless"], at(record["model"]).parent / clips_named_by(body))
+    hidden = set(record["hide"])
+    shapes = record["shapes"]
+    worn = [(at(record["model"]), body, record["tints"])]
+    worn += [(at(each["model"]), Glb(at(each["model"])), each["tints"]) for each in record["worn"]]
+    outfit = Outfit(body, Skeleton.of(body), [], shapes.get(STOUT, 0), record["fleshless"], at(record["model"]).parent / clips_named_by(body))
     for path, glb, tints in worn:
         outfit.layers += layers_of(path.stem, glb, tints, hidden, shapes, outfit.skeleton.names)
     return outfit

@@ -1,4 +1,4 @@
-"""Kitchen things in hand, for pixel art: larger than life, of a few flat faces, with a bright edge where they cut. They lie
+"""Kitchen things and weapons in hand, for pixel art: larger than life, of a few flat faces, with a bright edge where they cut. They lie
 as the wardrobe's do, along the socket's second axis with the grip at its middle, so that the same fit holds them."""
 from pathlib import Path
 
@@ -8,7 +8,8 @@ from glb import GlbWriter
 from sheet import linear
 
 STEEL, EDGE, IRON, WOOD, GRIP, BLOOD = "#7c7f86", "#e4e6e8", "#4b4a50", "#a5743e", "#5a3a22", "#8f0f0d"
-RUST, DARK_IRON = "#8a4a2a", "#565459"
+RUST, DARK_IRON, POLE = "#8a4a2a", "#565459", "#7d5630"
+BRASS, SHINE, BLACK = "#c79a3e", "#f0d27a", "#170a09"
 Part = tuple[str, np.ndarray, np.ndarray]
 """A colour, points, and triangles."""
 ACROSS = np.array([[0, 0, -1], [0, 1, 0], [1, 0, 0]], float)
@@ -96,11 +97,69 @@ def notched_sword() -> list[Part]:
     )
 
 
+def two_handed_sword() -> list[Part]:
+    """As long as its bearer: a straight guard, a broad pale blade with a dark groove."""
+    return edgewise(
+        round_thing(GRIP, (0, 0, 0), "y", [(-0.20, 0.026), (0.05, 0.026)], 6),
+        round_thing(BRASS, (0, -0.23, 0), "y", [(-0.045, 0.030), (0.0, 0.046), (0.045, 0.030)], 6),
+        plate(DARK_IRON, [(-0.23, 0.045), (0.23, 0.045), (0.23, 0.100), (-0.23, 0.100)], 0.028),
+        plate(EDGE, [(-0.058, 0.09), (0.058, 0.09), (0.050, 1.14), (0.0, 1.33), (-0.050, 1.14)], 0.014),
+        plate(DARK_IRON, [(-0.018, 0.12), (0.018, 0.12), (0.014, 0.85), (-0.014, 0.85)], 0.018),
+        plate(BLOOD, [(-0.052, 1.10), (0.053, 1.02), (0.051, 1.15), (0.0, 1.335), (-0.051, 1.15)], 0.017),
+    )
+
+
+def halberd() -> list[Part]:
+    """A long pole with a great axe blade ahead, a hook behind and a spike on top."""
+    return [
+        round_thing(POLE, (0, 0, 0), "y", [(-0.75, 0.024), (1.18, 0.024)], 6),
+        plate(DARK_IRON, [(-0.045, 0.92), (0.045, 0.92), (0.045, 1.22), (-0.045, 1.22)], 0.034),
+        plate(STEEL, [(0.03, 0.99), (0.20, 0.88), (0.20, 1.26), (0.03, 1.15)], 0.016),
+        plate(EDGE, [(0.20, 0.87), (0.27, 0.95), (0.27, 1.19), (0.20, 1.27)], 0.014),
+        plate(EDGE, [(-0.03, 1.13), (-0.03, 1.03), (-0.13, 1.02), (-0.20, 0.94)], 0.015),
+        plate(EDGE, [(-0.034, 1.20), (0.034, 1.20), (0.0, 1.56)], 0.018),
+        plate(BLOOD, [(0.14, 0.915), (0.20, 0.865), (0.272, 0.95), (0.272, 1.06), (0.16, 1.00)], 0.019),
+    ]
+
+
+def arquebus() -> list[Part]:
+    """A long black barrel on a stock of warm wood, brass where the lock is."""
+    return [
+        plate(WOOD, [(-0.055, -0.32), (0.025, -0.32), (0.025, 0.05), (0.012, 0.74), (-0.034, 0.74), (-0.040, 0.10), (-0.020, -0.02)], 0.026),
+        round_thing(DARK_IRON, (0, 0, -0.042), "y", [(0.06, 0.026), (1.02, 0.024)], 6),
+        round_thing(IRON, (0, 0, -0.042), "y", [(1.00, 0.034), (1.08, 0.034)], 6),
+        plate(BRASS, [(-0.050, 0.08), (0.016, 0.08), (0.016, 0.21), (-0.050, 0.21)], 0.034),
+        plate(BRASS, [(-0.040, 0.60), (0.018, 0.60), (0.018, 0.65), (-0.040, 0.65)], 0.032),
+    ]
+
+
+def handbell() -> list[Part]:
+    """A brass bell as large as a head, mouth outward, its rim bright."""
+    return [
+        round_thing(GRIP, (0, 0, 0), "y", [(-0.09, 0.026), (0.07, 0.026)], 6),
+        round_thing(BRASS, (0, 0, 0), "y", [(0.06, 0.034), (0.09, 0.062), (0.17, 0.078), (0.23, 0.112)], 10),
+        round_thing(SHINE, (0, 0, 0), "y", [(0.205, 0.108), (0.245, 0.122)], 10),
+        round_thing(BLACK, (0, 0, 0), "y", [(0.240, 0.092), (0.248, 0.092)], 10),
+        round_thing(IRON, (0, 0, 0), "y", [(0.240, 0.026), (0.285, 0.030)], 6),
+    ]
+
+
 def edgewise(*parts: Part) -> list[Part]:
     return [(colour, points @ ACROSS.T, triangles) for colour, points, triangles in parts]
 
 
-TOOLS = {"cleaver": cleaver, "knife": knife, "mallet": mallet, "ladle": ladle, "frying-pan": frying_pan, "notched-sword": notched_sword}
+TOOLS = {
+    "cleaver": cleaver,
+    "knife": knife,
+    "mallet": mallet,
+    "ladle": ladle,
+    "frying-pan": frying_pan,
+    "notched-sword": notched_sword,
+    "two-handed-sword": two_handed_sword,
+    "halberd": halberd,
+    "arquebus": arquebus,
+    "handbell": handbell,
+}
 
 
 def write_tool(parts: list[Part], path: Path) -> None:

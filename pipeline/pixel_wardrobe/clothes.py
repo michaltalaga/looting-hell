@@ -3,11 +3,11 @@ in one flat colour, and dark beside light. They are drawn as one with the body u
 import numpy as np
 from draped import LEGS, Limit, Ring, ahead_of, bell, hanging, rise, stripe, torn, within
 from forms import Form, ball, both, facing, hoop, limb, slab, unit
-from paints import BLOOD, BOOT, BRASS, CLOAK, CLOTH, FILTH, INSIDE, LEATHER, LEGWEAR, RAGS, SKIN, STRAP, WRAPS
+from paints import BLOOD, BOOT, BRASS, CLOAK, CLOTH, FILTH, HIDE, INSIDE, LEATHER, LEGWEAR, RAGS, SCARF, SKIN, STRAP, WRAPS
 from stand import Mark, Sculpted, Stand
 
 TRUNK = ("pelvis", "spine_01", "spine_02", "spine_03")
-APRON, DRESS, BREASTPLATE = "apron", "dress", "breastplate"
+APRON, DRESS, SKIRT, BREASTPLATE = "apron", "dress", "skirt", "breastplate"
 """Pieces that others lie over or under."""
 APRON_THICK = 0.021
 """How far an apron lies off what is under it, in metres."""
@@ -25,12 +25,15 @@ def trunk(stand: Stand, paint: str, off: float = 0.0) -> list[Form]:
 
 def tunic(stand: Stand) -> Sculpted:
     """A loose tunic with its sleeves rolled up over the elbows."""
-    fat = stand.stout
-    wide, deep = 0.17 + 0.07 * fat, 0.14 + 0.07 * fat
-    hem = [(stand.at("spine_01")[1], *stand.metres(wide, deep), 0.01), (stand.at("thigh_l", y=-0.16)[1], *stand.metres(wide + 0.045, deep + 0.045), 0.005)]
     sleeve = limb([stand.at("clavicle_l", 0.09, -0.04, -0.01), stand.at("upperarm_l", 0.0, -0.01), stand.between("upperarm_l", "lowerarm_l", 0.55), stand.between("upperarm_l", "lowerarm_l", 0.95)], stand.metres(0.09, 0.112, 0.105, 0.09), ("clavicle_l", "upperarm_l"), CLOTH, melt=0.04)
     roll = ball(stand.between("upperarm_l", "lowerarm_l", 0.98), stand.metres(0.102, 0.05, 0.102), "upperarm_l", CLOTH, turn=along(stand, "upperarm_l"))
-    return Sculpted([*trunk(stand, CLOTH), bell(stand, hem, CLOTH, melt=0.03), *both(sleeve, roll), *neck(stand), *forearms(stand)])
+    return Sculpted([*trunk(stand, CLOTH), bell(stand, tunic_rings(stand), CLOTH, melt=0.03), *both(sleeve, roll), *neck(stand), *forearms(stand)])
+
+
+def tunic_rings(stand: Stand) -> list[Ring]:
+    """A tunic's skirt from the waist to the middle of the thighs, as `bell` takes it."""
+    wide, deep = 0.17 + 0.07 * stand.stout, 0.14 + 0.07 * stand.stout
+    return [(stand.at("spine_01")[1], *stand.metres(wide, deep), 0.01), (stand.at("thigh_l", y=-0.16)[1], *stand.metres(wide + 0.045, deep + 0.045), 0.005)]
 
 
 def neck(stand: Stand) -> list[Form]:
@@ -101,11 +104,16 @@ def narrower(stand: Stand, half: float) -> Limit:
 
 
 def apron_rings(stand: Stand, hem: float) -> list[Ring]:
-    """The apron below the waist: over the belly, or over a dress's skirt."""
-    if DRESS in stand.worn:
-        return [(high, wide + APRON_THICK * stand.size, deep + APRON_THICK * stand.size, ahead) for high, wide, deep, ahead in dress_rings(stand)]
+    """The apron below the waist: over the belly, or over the skirt of a dress."""
+    if stand.worn & {DRESS, SKIRT}:
+        return wider(stand, dress_rings(stand), APRON_THICK)
     wide, deep = 0.20 + 0.08 * stand.stout, 0.17 + 0.10 * stand.stout
     return [(stand.at("spine_01", 0, 0.03)[1], *stand.metres(wide - 0.02, deep), 0.02), (stand.at("pelvis", 0, -0.08)[1], *stand.metres(wide, deep + 0.03), 0.02), (hem, *stand.metres(wide + 0.02, deep + 0.055), 0.02)]
+
+
+def wider(stand: Stand, rings: list[Ring], off: float) -> list[Ring]:
+    """Rings for cloth that lies this far off that of these."""
+    return [(high, wide + off * stand.size, deep + off * stand.size, ahead) for high, wide, deep, ahead in rings]
 
 
 def stains(stand: Stand) -> list[Form]:
@@ -141,13 +149,24 @@ def dress_rings(stand: Stand) -> list[Ring]:
     ]
 
 
+def muddy(stand: Stand, hem: float, paint: str) -> list[Mark]:
+    """The foot of a long skirt of this paint: black with mud, uneven, and dark within."""
+    mud = [slab((stand.size * x, hem, 0), stand.metres(0.13, high, 0.8), "pelvis", FILTH, rounding=0.02) for x, high in ((-0.33, 0.13), (-0.12, 0.08), (0.07, 0.14), (0.28, 0.09))]
+    return [*(Mark(form, (paint,)) for form in mud), Mark(slab((0, hem, 0), stand.metres(0.6, 0.03, 0.6), "pelvis", INSIDE), (paint, FILTH), (0, -1, 0))]
+
+
+def skirt(stand: Stand) -> Sculpted:
+    """A heavy skirt to the ankles, coming out from under a tunic's hem."""
+    waist, hips, *rest = dress_rings(stand)
+    narrow = [*wider(stand, [waist, hips], -0.022), *wider(stand, rest, -0.008)]
+    return Sculpted([bell(stand, narrow, LEGWEAR)], muddy(stand, narrow[-1][0], LEGWEAR))
+
+
 def dress(stand: Stand) -> Sculpted:
     """A heavy dress to the ankles, its hem black with mud."""
     rings = dress_rings(stand)
-    hem = [slab((stand.size * x, rings[-1][0], 0), stand.metres(0.13, high, 0.8), "pelvis", FILTH, rounding=0.02) for x, high in ((-0.33, 0.13), (-0.12, 0.08), (0.07, 0.14), (0.28, 0.09))]
     sleeve = limb([stand.at("clavicle_l", 0.09, -0.04, -0.01), stand.at("upperarm_l", 0.0, -0.01), stand.between("upperarm_l", "lowerarm_l", 0.6), stand.between("upperarm_l", "lowerarm_l", 1.0)], stand.metres(0.09, 0.115, 0.11, 0.085), ("clavicle_l", "upperarm_l"), CLOTH, melt=0.03)
-    floor = slab((0, rings[-1][0], 0), stand.metres(0.6, 0.03, 0.6), "pelvis", INSIDE)
-    return Sculpted([*trunk(stand, CLOTH), bell(stand, rings, CLOTH, melt=0.03), *both(sleeve), *neck(stand), *forearms(stand)], [*(Mark(form, (CLOTH,)) for form in hem), Mark(floor, (CLOTH, FILTH), (0, -1, 0))])
+    return Sculpted([*trunk(stand, CLOTH), bell(stand, rings, CLOTH, melt=0.03), *both(sleeve), *neck(stand), *forearms(stand)], muddy(stand, rings[-1][0], CLOTH))
 
 
 def cloak(stand: Stand) -> Sculpted:
@@ -169,6 +188,29 @@ def cloak(stand: Stand) -> Sculpted:
     lining = slab(stand.at("pelvis", 0, 0, -0.05), stand.metres(0.6, 1.2, 0.06), "pelvis", INSIDE)
     tears = [ball((stand.size * x, stand.at("foot_l", 0, 0.08)[1], -0.3), stand.metres(0.045, high, 0.4), "pelvis", CLOAK) for x, high in ((-0.24, 0.16), (-0.07, 0.24), (0.12, 0.15), (0.27, 0.22))]
     return Sculpted([torn(behind, *tears)], [Mark(lining, (CLOAK,), (0, 0, 1))])
+
+
+def jerkin(stand: Stand) -> Sculpted:
+    """A thick hide jerkin without sleeves, laced down the front, its short skirt cut into flaps."""
+    off = 0.016
+    rings = wider(stand, dress_rings(stand) if DRESS in stand.worn else tunic_rings(stand), off)
+    top = within(trunk(stand, HIDE, off)[0], ahead_of(stand.at("spine_03", 0, 0.265), (0, -1, 0)))
+    belly = trunk(stand, HIDE, off)[1]
+    flaps = within(bell(stand, rings, HIDE), ahead_of(stand.at("thigh_l", 0, -0.075), (0, 1, 0)))
+    front = lambda bone, x, low, high, half, paint: slab(stand.at(bone, x, (low + high) / 2, 0.25), stand.metres(half, (high - low) / 2, 0.24), bone, paint)
+    laced = [front("spine_03", 0, -0.12, 0.26, 0.012, INSIDE), *(front("spine_03", 0, up - 0.012, up + 0.012, 0.042, STRAP) for up in (-0.06, 0.03, 0.12))]
+    cuts = [slab(stand.at("thigh_l", x - 0.09, -0.06), stand.metres(0.012, 0.085, 0.6), "pelvis", INSIDE) for x in (-0.13, 0.0, 0.13)]
+    edge = slab(stand.at("thigh_l", 0, -0.075), stand.metres(0.6, 0.022, 0.6), "pelvis", STRAP)
+    return Sculpted([top, belly.but(melt=0.03), flaps.but(melt=0.02)], [Mark(form, (HIDE,), way) for form, way in (*((form, FRONT) for form in laced), *((form, None) for form in (edge, *cuts)))])
+
+
+def scarf(stand: Stand) -> Sculpted:
+    """A thick scarf wound round the neck, one end hanging down the breast."""
+    fat, over = stand.stout, 0.03 * (BREASTPLATE in stand.worn)
+    wound = hoop(stand.at("neck_01", 0, 0.005, 0.005), (0, 1, 0.22), stand.metres(0.118, 0.112), 0.075 * stand.size, 0.090 * stand.size, ("neck_01", "spine_03"), SCARF)
+    end = limb([stand.at("spine_03", 0.055, 0.235, 0.120 + over), stand.at("spine_03", 0.070, 0.110, 0.158 + 0.035 * fat + over), stand.at("spine_03", 0.075, -0.045, 0.150 + 0.050 * fat + over)], [stand.metres(0.046, 0.032), stand.metres(0.046, 0.024), stand.metres(0.052, 0.018)], "spine_03", SCARF)
+    fold = slab(stand.at("neck_01", 0, 0.005, 0.005), stand.metres(0.3, 0.010, 0.3), "neck_01", INSIDE, turn=facing((0, 1, 0.22)))
+    return Sculpted([wound, end], [Mark(fold, (SCARF,))])
 
 
 def foot_wraps(stand: Stand) -> Sculpted:
