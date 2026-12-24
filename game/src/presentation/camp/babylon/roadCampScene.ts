@@ -3,6 +3,7 @@ import type { AbstractEngine, Texture } from "@babylonjs/core";
 import { softSpot } from "../../battle/babylon/atmosphere/softSpots";
 import { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
+import { retireEngine } from "../../battle/babylon/retireEngine";
 import { el } from "../../dom/elements";
 import { isSameTarget, modelOfBuilding } from "../campScene";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding } from "../campScene";
@@ -30,8 +31,6 @@ const NOTCH = 4;
 /** Frames further apart than this many seconds are drawn as if they weren't. */
 const LONGEST_FRAME = 0.1;
 const MS = 1000;
-/** How often a camp put away checks whether Babylon has finished its work in flight, and how long it waits at most, in ms. */
-const SETTLE = { every: 50, atMost: 10_000 } as const;
 
 /**
  * The camp in 3D: the band gathered in front, and beyond the bridge the road climbing past the buildings to the gate
@@ -134,20 +133,8 @@ class RoadCampScene implements CampScene {
   dispose(): void {
     this.resize.disconnect();
     this.stopListening();
-    this.engine.stopRenderLoop();
     this.element.remove();
-    this.disposeWhenSettled(0);
-  }
-
-  /** Babylon finishes loading models and compiling their shaders after the call that started them, and then draws with the engine: it goes only once that work has ended. */
-  private disposeWhenSettled(waited: number): void {
-    const busy = this.library.loading || !this.engine.areAllEffectsReady();
-    if (busy && waited < SETTLE.atMost) {
-      setTimeout(() => this.disposeWhenSettled(waited + SETTLE.every), SETTLE.every);
-      return;
-    }
-    this.scene.dispose();
-    this.engine.dispose();
+    retireEngine(this.engine, () => this.scene.dispose());
   }
 
   /** The lie of the camp, the same as long as its buildings are: raising one leaves the rest where they were. */

@@ -1,4 +1,5 @@
 import type { AbstractEngine } from "@babylonjs/core";
+import { retireEngine } from "../../src/presentation/battle/babylon/retireEngine.ts";
 import type { Figure, FigureMove, ModelLoader } from "./figure.ts";
 import { ModelStage } from "./modelStage.ts";
 import type { Version } from "./versions.ts";
@@ -89,11 +90,10 @@ export class StageView {
   dispose(): void {
     this.turn += 1;
     this.resizes?.disconnect();
-    this.engine.stopRenderLoop();
-    this.drawn?.stage.dispose();
-    this.drawn = null;
-    this.engine.dispose();
     this.element.remove();
+    const last = this.drawn?.stage;
+    this.drawn = null;
+    retireEngine(this.engine, () => last?.dispose());
   }
 
   /** The stage that shows things in this version: the one drawn now, or a new one that looks at them the same way. */

@@ -1,6 +1,7 @@
 import type { BattleFighter } from "../../domain/battle/battleState";
 import { el } from "../dom/elements";
 import type { EngineFactory } from "./babylon/battleStage";
+import { retireEngine } from "./babylon/retireEngine";
 import type { BoardStage } from "./boardStage";
 import { FrameRateMeter } from "./frameRate";
 import type { FrameRateReading } from "./frameRate";
@@ -137,9 +138,7 @@ export class BattleViewport<Stage extends BoardStage> {
 
   dispose(): void {
     this.resizes?.disconnect();
-    this.engine.stopRenderLoop();
-    this.stage.dispose();
-    this.engine.dispose();
+    retireEngine(this.engine, () => this.stage.dispose());
   }
 
   private showFrameRate({ perSecond, frameMs }: FrameRateReading): void {

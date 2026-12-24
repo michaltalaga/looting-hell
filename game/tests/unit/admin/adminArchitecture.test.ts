@@ -12,6 +12,9 @@ const GALLERY = join(ADMIN, "gallery");
 /** What the gallery may borrow from the editor: its helpers for drawing a page. */
 const EDITOR_VIEW_HELPERS = [join(EDITOR, "view", "dom.ts"), join(EDITOR, "view", "pageLinks.ts")];
 
+/** What the stage may borrow from the game: what knows Babylon alone. */
+const BABYLON_HELPERS = [resolve(ADMIN, "../src/presentation/battle/babylon/retireEngine.ts")];
+
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
@@ -51,8 +54,9 @@ describe("the content editor's architecture", () => {
     }
   });
 
-  it.each(sourceFiles(STAGE).map((file) => [relative(ADMIN, file), file]))("%s shows any game's models: it imports only Babylon and its own files", (_name, file) => {
+  it.each(sourceFiles(STAGE).map((file) => [relative(ADMIN, file), file]))("%s shows any game's models: it imports only Babylon, what knows it alone and its own files", (_name, file) => {
     for (const specifier of imports(file)) {
+      if (BABYLON_HELPERS.includes(resolve(dirname(file), specifier))) continue;
       if (specifier.startsWith(".")) expect(isInside(resolve(dirname(file), specifier), STAGE), `${relative(ADMIN, file)} imports ${specifier}`).toBe(true);
       else expect(specifier, `${relative(ADMIN, file)} imports ${specifier}`).toMatch(/^@babylonjs\//);
     }
