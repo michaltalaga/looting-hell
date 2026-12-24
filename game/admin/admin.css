@@ -1065,6 +1065,25 @@ input[type="range"]::-webkit-slider-thumb {
   max-width: 260px;
 }
 
+/* Beside a large panel there is less room, so the lists to choose from share what the numbers leave */
+.with-panel.large .item-rows {
+  width: 100%;
+}
+
+.with-panel.large .item-rows td:has(> select) {
+  width: 50%;
+  max-width: 0;
+}
+
+.with-panel.large .item-rows select {
+  width: 100%;
+  max-width: none;
+}
+
+.with-panel.large .item-rows input.num {
+  width: 52px;
+}
+
 /* Comparison tables */
 table.comparison {
   border-collapse: collapse;
@@ -1424,6 +1443,29 @@ button.stage-reset {
 
 .panel-notes:empty {
   display: none;
+}
+
+/* A battlefield, wider than it is high as the camera sees it, so it takes most of the page's width */
+.with-panel.large:has(.battlefield) {
+  grid-template-columns: minmax(0, 1fr) minmax(420px, 54%);
+}
+
+.with-panel.large .stage.battlefield {
+  aspect-ratio: 3 / 2;
+}
+
+.battlefield canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  touch-action: none;
+}
+
+.battlefield-number {
+  color: var(--gold);
+  font-size: 13px;
 }
 
 /* A record's drafts, such as pictures made from its prompt, to pick one from */

@@ -1,0 +1,196 @@
+// @vitest-environment jsdom
+import { NullEngine } from "@babylonjs/core";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { JsonObject } from "../../../admin/editor/json.ts";
+import { battlefieldPanel } from "../../../admin/lootingHell/terrain/battlefieldPanel.ts";
+import { TERRAINS } from "../../../admin/lootingHell/terrain/terrains.ts";
+import { VersionChoice } from "../../../admin/stage/versions.ts";
+import type { Version } from "../../../admin/stage/versions.ts";
+import { composeBattlefield } from "../../../src/composition/composeBattlefield.ts";
+import type { Board } from "../../../src/domain/battle/board.ts";
+import { SeededRandom } from "../../../src/infrastructure/random/seededRandom.ts";
+import type { BoardLook } from "../../../src/presentation/battle/boardLook.ts";
+import type { GridStage, StageFrame } from "../../../src/presentation/battle/boardStage.ts";
+import { propOf } from "../support/battleFixtures.ts";
+import { FakeView } from "./fakePanelView.ts";
+
+/** Longer than the panel waits after an edit before it makes the battlefield anew. */
+const AFTER_EDITS = 1000;
+const HUTS: JsonObject = { prop: "hut", count: { min: 2, max: 2 }, place: "scatter" };
+const crates = (count: number): JsonObject => ({ prop: "crate", count: { min: count, max: count }, place: "scatter" });
+
+/** A look that draws nothing, but keeps the boards it was given and whether it was taken down. */
+class FakeLook implements BoardLook {
+  readonly id: string;
+  readonly name: string;
+  readonly picture = "";
+  readonly boards: Board[] = [];
+  standing = 0;
+  isReady = true;
+
+  constructor(id: Version) {
+    this.id = id;
+    this.name = id;
+  }
+
+  readonly figureOf = () => null;
+
+  readonly stage = (): GridStage => {
+    this.standing += 1;
+    const isReady = () => this.isReady;
+    return {
+      get isReady() {
+        return isReady();
+      },
+      draw: ({ state }: StageFrame) => {
+        if (this.boards.at(-1) !== state.board) this.boards.push(state.board);
+      },
+      dispose: () => {
+        this.standing -= 1;
+      },
+      drawCells: () => {},
+      render: () => {},
+      pan: () => {},
+      turn: () => {},
+      zoom: () => {},
+    } as unknown as GridStage;
+  };
+}
+
+let looks: Record<Version, FakeLook>;
+let versions: VersionChoice;
+let view: FakeView;
+let host: HTMLElement;
+let stop: () => void;
+/** Draws one frame, as the engine does many times a second. */
+let frame: () => void = () => {};
+
+function field(...props: JsonObject[]): void {
+  view.records.set("terrains", [{ ...TERRAINS.schema.blank([], "Field"), id: "field", props }]);
+}
+
+/** An edit, once the panel has waited for more of them. */
+function edited(...props: JsonObject[]): void {
+  field(...props);
+  view.changed();
+  vi.advanceTimersByTime(AFTER_EDITS);
+  frame();
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  looks = { full: new FakeLook("full"), pixel: new FakeLook("pixel") };
+  versions = new VersionChoice();
+  view = new FakeView("terrains", "field");
+  view.records.set("props", [propOf("hut", { width: 4, depth: 4 }), propOf("crate")] as unknown as JsonObject[]);
+  field(HUTS, crates(3));
+  host = document.createElement("div");
+  const panel = battlefieldPanel({
+    makeEngine: () => {
+      const engine = new NullEngine();
+      engine.runRenderLoop = (draw) => (frame = draw);
+      return engine;
+    },
+    make: (terrain, props, number) => composeBattlefield(terrain, props, new SeededRandom(number)),
+    looks: () => looks,
+    versions,
+  });
+  stop = panel.mount(host, view);
+  frame();
+});
+
+afterEach(() => {
+  stop();
+  vi.useRealTimers();
+});
+
+const stage = () => host.querySelector(".stage")!;
+const number = () => host.querySelector('[data-testid="battlefield-number"]')!.textContent;
+const press = (name: string) => {
+  [...host.querySelectorAll("button")].find((one) => (one.getAttribute("aria-label") ?? one.textContent).startsWith(name))!.click();
+  frame();
+};
+const back = () => host.querySelector<HTMLButtonElement>('[aria-label="Previous battlefield"]')!;
+const shownIn = (version: Version) => looks[version].boards.at(-1)!;
+const propsOn = (board: Board, propId: string) => board.pieces.filter((piece) => piece.propId === propId);
+
+describe("a battlefield's preview", () => {
+  it("shows a battlefield of the kind, then another for each press of Next, and the same ones again on the way back", () => {
+    const first = shownIn("full");
+    expect(first.pieces).toHaveLength(5);
+    expect(back().disabled).toBe(true);
+    press("Next");
+    const second = shownIn("full");
+    expect(second.pieces).not.toEqual(first.pieces);
+    const secondNumber = number();
+    press("Next");
+    press("Previous");
+    expect(shownIn("full")).toEqual(second);
+    expect(number()).toBe(secondNumber);
+    press("Previous");
+    expect(shownIn("full")).toEqual(first);
+    expect(back().disabled).toBe(true);
+  });
+
+  it("changes the battlefield shown as its kind is edited, once the typing stops, and stays at its number", () => {
+    press("Next");
+    const [before, numberBefore] = [shownIn("full"), number()];
+    field(HUTS, crates(3), crates(4));
+    view.changed();
+    frame();
+    expect(shownIn("full")).toBe(before);
+    vi.advanceTimersByTime(AFTER_EDITS);
+    frame();
+    expect(propsOn(shownIn("full"), "crate")).toHaveLength(7);
+    expect(propsOn(shownIn("full"), "hut")).toEqual(propsOn(before, "hut"));
+    expect(number()).toBe(numberBefore);
+  });
+
+  it("isn't made again by an edit that changes nothing it shows, but is once a model it may draw is made", () => {
+    const before = looks.full.boards.length;
+    view.records.set("warbands", [{ id: "mob" }]);
+    view.changed();
+    vi.advanceTimersByTime(AFTER_EDITS);
+    frame();
+    expect(looks.full.boards).toHaveLength(before);
+    view.made.add("props/crate");
+    view.changed();
+    vi.advanceTimersByTime(AFTER_EDITS);
+    frame();
+    expect(looks.full.boards).toHaveLength(before + 1);
+  });
+
+  it("goes on showing the last battlefield there could be while its kind has something wrong", () => {
+    const before = shownIn("full");
+    edited(HUTS, { prop: "castle", count: { min: 1, max: 1 }, place: "scatter" });
+    expect(shownIn("full")).toBe(before);
+    edited(HUTS);
+    expect(shownIn("full").pieces).toHaveLength(2);
+  });
+
+  it("draws the same battlefield as pixel art when that is chosen, and in full quality again", () => {
+    versions.choose("pixel");
+    frame();
+    expect(shownIn("pixel")).toBe(shownIn("full"));
+    expect([looks.full.standing, looks.pixel.standing]).toEqual([0, 1]);
+    versions.choose("full");
+    expect([looks.full.standing, looks.pixel.standing]).toEqual([1, 0]);
+  });
+
+  it("says it is loading until everything on it is drawn", () => {
+    looks.full.isReady = false;
+    press("Next");
+    expect(stage().getAttribute("data-state")).toBe("loading");
+    looks.full.isReady = true;
+    frame();
+    expect(stage().getAttribute("data-state")).toBe("shown");
+  });
+
+  it("takes everything down when its page is left", () => {
+    stop();
+    expect([looks.full.standing, view.listening, host.childElementCount]).toEqual([0, 0, 0]);
+    versions.choose("pixel");
+    expect(looks.pixel.standing).toBe(0);
+    stop = () => {};
+  });
+});

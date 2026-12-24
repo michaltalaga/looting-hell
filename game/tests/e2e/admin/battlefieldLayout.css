@@ -1,0 +1,4 @@
+/* The battlefield page's screenshot checks its layout: the 3D picture, which each machine's graphics draw a little differently, is left out. */
+.battlefield canvas {
+  visibility: hidden;
+}

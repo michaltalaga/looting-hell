@@ -548,25 +548,6 @@ test("a new prop is given its shape and size, its model generated and shown besi
   expect((await madeFrom("props"))["signpost"]).toEqual({ shape: "lamp_post", size });
 });
 
-test("a battlefield gets a new prop, checked before it is saved", async ({ page }) => {
-  await page.goto("/#record/terrains/cave");
-  await expect(page.getByRole("heading", { name: "Cave", level: 2 })).toBeVisible();
-  await page.getByLabel("Add prop").selectOption({ label: "Barrel" });
-  await page.getByLabel("At least of Barrel", { exact: true }).fill("5");
-  await expect(page.getByTestId("problems")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
-  await page.getByLabel("At most of Barrel", { exact: true }).fill("6");
-  await page.getByLabel("Where of Barrel", { exact: true }).selectOption({ label: "In rows" });
-  await expect(page.getByTestId("problems")).toBeHidden();
-  // A focused number box shows spin buttons, which each browser version draws its own way.
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  await page.mouse.move(0, 0);
-  await expect(page).toHaveScreenshot("terrain-page.png", pageAlone(page));
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(unsaved(page)).toHaveText("All saved");
-  expect(((await savedContent("terrains/cave.json")) as { props: unknown[] }).props.at(-1)).toEqual({ prop: "barrel", count: { min: 5, max: 6 }, place: "rows" });
-});
-
 test("a warband's concept art comes first: uploaded, or drawn from its prompt and one picked, its colours taken from it, and saved", async ({ page }) => {
   await page.goto("/#record/warbands/landsknechts");
   await expect(cover(page)).toContainText("No concept art yet");

@@ -1,3 +1,9 @@
+import { composeBattlefield } from "../src/composition/composeBattlefield.ts";
+import { FIRST_TRIAL_LOOK, trialLooks } from "../src/composition/composeTrial.ts";
+import { SeededRandom } from "../src/infrastructure/random/seededRandom.ts";
+import { KeyValueSettingStore } from "../src/infrastructure/storage/keyValueSettingStore.ts";
+import { boardEngine } from "../src/presentation/battle/babylon/boardEngine.ts";
+import { startingStyle } from "../src/presentation/battle/stylePicker.ts";
 import { EffectRegistry } from "../src/rules/effects/effectRegistry.ts";
 import { STANDARD_EFFECT_HANDLERS } from "../src/rules/effects/handlers.ts";
 import { standardRuleset } from "../src/rules/standard/standardRuleset.ts";
@@ -18,17 +24,21 @@ import { hashPlaces } from "./editor/view/hashPlaces.ts";
 import { Workspace } from "./editor/workspace.ts";
 import { lootingHellContent } from "./lootingHell/content.ts";
 import { drawnDesign } from "./lootingHell/fighters/drawn/drawnDesign.ts";
+import { battlefieldPanel } from "./lootingHell/terrain/battlefieldPanel.ts";
 import { lootingHellPanels, stageViewer } from "./lootingHell/looks/panels.ts";
 import { themeCheck } from "./lootingHell/themeCheck.ts";
-import { VersionChoice } from "./stage/versions.ts";
 import { UI_COMPONENT_PANEL } from "./lootingHell/uiKit/componentPanel.ts";
+import { VersionChoice } from "./stage/versions.ts";
 import "./admin.css";
 
 /** The editor's composition root: the game's ruleset and checks, its panels, and the content and made files behind the local server. */
 const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
 
+const SETTINGS_PREFIX = "looting-hell.";
+
 const ruleset = standardRuleset();
+const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
 const http = (url: string, init?: RequestInit) => fetch(url, init);
 const jobs = new HttpJobs(JOBS_API, http);
 const madeFiles = new HttpMadeFiles(MADE_API, http, jobs);
@@ -36,7 +46,17 @@ const makeEngine = (canvas: HTMLCanvasElement) => new Engine(canvas, true, { pre
 const loadModel = async (url: string) => new Uint8Array(await (await fetch(url)).arrayBuffer());
 /** Full quality or pixel art, for every 3D view alike. */
 const version = new VersionChoice();
-const panels = [...lootingHellPanels(makeEngine, loadModel, version), UI_COMPONENT_PANEL];
+/** Battlefields as a mission opens on them: in the look it opens in, and in the pixel look closest to being chosen. */
+const battlefields = battlefieldPanel({
+  makeEngine: boardEngine,
+  make: (terrain, props, number) => composeBattlefield(terrain, props, new SeededRandom(number)),
+  looks: (modelUrl, opening) => {
+    const looks = trialLooks({ read: loadModel, modelUrl, settings }, opening).grimdark;
+    return { full: startingStyle(looks, FIRST_TRIAL_LOOK, null), pixel: startingStyle(looks, "pixel-3", null) };
+  },
+  versions: version,
+});
+const panels = [...lootingHellPanels(makeEngine, loadModel, version), battlefields, UI_COMPONENT_PANEL];
 /** How Generate makes fighters: drawn by AI in four views and made 3D from them. Another design here makes them another way (`kitDesign(QUATERNIUS_KIT)` dresses a ready-made body). */
 const fighters = drawnDesign();
 const content = lootingHellContent(ruleset, themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS)), fighters, panels);

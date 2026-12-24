@@ -1,0 +1,87 @@
+import type { TacticalHighlights } from "../../../src/application/battle/tactics/tacticalBattle.ts";
+import type { EmptyBattlefield } from "../../../src/composition/composeBattlefield.ts";
+import { BattleViewport } from "../../../src/presentation/battle/battleViewport.ts";
+import type { EngineFactory } from "../../../src/presentation/battle/babylon/battleStage.ts";
+import type { BoardLook } from "../../../src/presentation/battle/boardLook.ts";
+import type { GridStage } from "../../../src/presentation/battle/boardStage.ts";
+import { button, h } from "../../editor/view/dom.ts";
+
+/** How the camera is moved, as in the battle itself. */
+const CONTROLS = "Drag to turn, right-drag to move, wheel to zoom";
+/** Nobody is on the field, so none of its cells are lit. */
+const NOTHING_LIT: TacticalHighlights = { zone: [], walks: [], targets: [], aims: [], acting: null };
+
+/** What the view asks for when its buttons are pressed: the battlefield after the one shown, or the one before it. */
+export interface BattlefieldTurns {
+  next(): void;
+  back(): void;
+}
+
+/** A battlefield on the page, drawn as the game draws it in the look given, with buttons that go from one to the next. */
+export class BattlefieldView {
+  private readonly element: HTMLElement;
+  private readonly viewport: BattleViewport<GridStage>;
+  private readonly name = h("span", { className: "battlefield-number", attrs: { "data-testid": "battlefield-number" } });
+  private readonly status = h("span", { className: "stage-status", attrs: { "data-testid": "battlefield-status", role: "status" } });
+  private readonly back: HTMLButtonElement;
+  private look: BoardLook;
+  private field: EmptyBattlefield | null = null;
+
+  /** `versions` switches between the looks, over the top of the picture. */
+  constructor(host: HTMLElement, makeEngine: EngineFactory, look: BoardLook, turns: BattlefieldTurns, versions: HTMLElement) {
+    this.look = look;
+    this.viewport = new BattleViewport(makeEngine, look.stage);
+    this.viewport.canvas.title = CONTROLS;
+    this.back = button("‹", () => turns.back(), { className: "small", attrs: { "aria-label": "Previous battlefield" } });
+    const next = button("Next battlefield ›", () => turns.next(), { className: "small primary" });
+    this.element = h("div", { className: "stage battlefield", attrs: { "data-state": "loading" } }, this.viewport.canvas, h("div", { className: "version-bar" }, versions), h("div", { className: "stage-bar" }, this.back, this.name, next, this.status));
+    host.append(this.element);
+    this.viewport.run((seconds) => this.frame(seconds));
+  }
+
+  /** The shape of the picture: its width over its height. */
+  get aspect(): number {
+    return this.viewport.width / this.viewport.height || 1;
+  }
+
+  /** Draws this battlefield, the one of this number, in place of the one before. */
+  show(field: EmptyBattlefield, number: number): void {
+    this.field = field;
+    this.name.textContent = `No. ${number}`;
+    this.back.disabled = number === 1;
+    this.element.setAttribute("data-pieces", String(field.state.board.pieces.length));
+    this.setReady(false);
+  }
+
+  /** Draws in another look from now on, seen from the same spot. */
+  wear(look: BoardLook): void {
+    if (look === this.look) return;
+    this.look = look;
+    this.viewport.restage(look.stage);
+    this.setReady(false);
+  }
+
+  dispose(): void {
+    this.viewport.dispose();
+    this.element.remove();
+  }
+
+  private frame(seconds: number): void {
+    this.viewport.tick(seconds);
+    if (!this.field) return;
+    const { state, space, props } = this.field;
+    const { stage } = this.viewport;
+    const board = this.look.boardAs?.(state.board) ?? state.board;
+    stage.draw({ state: { ...state, board }, chosen: new Set(), props, sideIndex: () => 0, figureOf: () => null });
+    stage.drawCells(space, NOTHING_LIT);
+    stage.render();
+    this.setReady(stage.isReady);
+  }
+
+  private setReady(ready: boolean): void {
+    const state = ready ? "shown" : "loading";
+    if (this.element.getAttribute("data-state") === state && this.status.textContent !== "") return;
+    this.element.setAttribute("data-state", state);
+    this.status.textContent = ready ? "" : "Loading…";
+  }
+}
