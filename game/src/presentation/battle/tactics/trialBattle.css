@@ -1,4 +1,4 @@
-/* The trial battle's own additions to the hex battle's screen: other places and band sizes, and a layout that fits a phone. */
+/* The trial battle's own additions to the hex battle's screen: other places and band sizes. */
 .trial-choices {
   position: fixed;
   top: 72px;
@@ -60,87 +60,8 @@
   color: var(--gold-tag-text);
 }
 
-/* A phone, held either way: one line of actions at the top, the band in a row along the bottom, the board between. */
+/* On a phone they lie in one line under the bar. */
 @media (max-width: 760px), (max-height: 500px) {
-  .tactics .skirmish-bar {
-    gap: 8px;
-    padding: 6px 8px;
-  }
-  .tactics .skirmish-title,
-  .tactics .tactics-turn,
-  .tactics .side-head,
-  .tactics[data-phase="deployment"] .tactics-heading {
-    display: none;
-  }
-  .tactics .tactics-heading {
-    font-size: 1rem;
-    white-space: nowrap;
-  }
-  .tactics .skirmish-bar .plain-button,
-  .tactics .skirmish-bar .fight-button {
-    min-width: 0;
-    padding: 8px 10px;
-    font-size: 0.95rem;
-    white-space: nowrap;
-  }
-  .tactics .side-slot.first {
-    top: auto;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    width: auto;
-    overflow-x: auto;
-  }
-  .tactics .side-panel {
-    gap: 2px;
-    width: max-content;
-    min-width: 100%;
-    box-sizing: border-box;
-    padding: 4px 8px 8px;
-    border-width: 1px 0 0;
-    border-radius: 0;
-  }
-  .tactics .tactics-enemies {
-    position: sticky;
-    left: 8px;
-    order: -1;
-    width: max-content;
-    margin: 0;
-    font-size: 0.8rem;
-  }
-  .tactics .fighter-chips {
-    flex-direction: row;
-  }
-  .tactics .tactics-chip {
-    /* One width for all, so the row stays still while what a fighter is doing changes. */
-    flex: 0 0 200px;
-    column-gap: 6px;
-    padding: 5px 8px;
-    font-size: 0.8rem;
-  }
-  .tactics .tactics-chip .chip-name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .tactics .skirmish-hint-slot {
-    bottom: 84px;
-    width: 94%;
-  }
-  .tactics .skirmish-hint {
-    padding: 4px 12px;
-    font-size: 0.8rem;
-    text-align: center;
-    white-space: normal;
-  }
-  .tactics .tactics-strike {
-    font-size: 0.8rem;
-    text-align: center;
-    white-space: normal;
-  }
-  .tactics .frame-rate {
-    top: 58px;
-    bottom: auto;
-  }
   .trial-choices {
     top: 56px;
     right: auto;
@@ -148,20 +69,12 @@
     flex-direction: row-reverse;
   }
   /* The trays open from the screen's edge, wherever their button is. */
-  .tactics .style-picker,
   .trial-choices .place-picker {
     position: static;
-  }
-  .tactics .tray {
-    top: calc(100% + 4px);
-    left: 8px;
   }
   .trial-choices .tray {
     right: auto;
     left: 0;
-  }
-  .tactics .tray,
-  .trial-choices .tray {
     grid-template-columns: repeat(2, min(40vw, 156px));
     max-width: calc(100vw - 16px);
     overflow-x: auto;
@@ -186,7 +99,6 @@
   }
 }
 @media (max-height: 500px) {
-  .tactics .tray,
   .trial-choices .tray {
     grid-template-columns: none;
     grid-auto-columns: 118px;
