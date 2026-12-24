@@ -1,6 +1,15 @@
 import type { FactoryGrid } from "./grids.ts";
+import { isJsonObject } from "./json.ts";
 import type { Json, JsonObject } from "./json.ts";
 import type { MenuEntry } from "./menu.ts";
+
+/** What decides whether a field or a choice is there: another field that holds one of these values. */
+export interface Condition {
+  /** The record's group which that field is in, such as the body a figure's clothes go on; beside the one it decides about when not given. */
+  readonly in?: string;
+  readonly key: string;
+  readonly is: readonly string[];
+}
 
 /**
  * What the editor knows about content comes only from these descriptions, which a game's
@@ -10,8 +19,8 @@ interface FieldBase {
   /** The key the value is stored under in its object. */
   readonly key: string;
   readonly label: string;
-  /** Shown only while a field beside it holds one of these values, as the fields of one way to make a model are. A hidden field keeps its value. */
-  readonly shownWhen?: { readonly key: string; readonly is: readonly string[] };
+  /** Shown only while this holds, as the fields of one way to make a model are. A hidden field keeps its value. */
+  readonly shownWhen?: Condition;
   /** Kept out of sight under Advanced: a setting that tools or an LLM look after, which a person rarely changes. */
   readonly advanced?: boolean;
   /**
@@ -56,7 +65,8 @@ export interface BooleanField extends FieldBase {
 /** One of a fixed set of values, such as a shape a tool knows how to make. */
 export interface ChoiceField extends FieldBase {
   readonly kind: "choice";
-  readonly options: readonly Option[];
+  /** The first of those offered stands where one was chosen that isn't offered any more. */
+  readonly options: readonly Choice[];
   /** Every choice in sight as a button, the one in use marked, rather than a list to open: for things tried on one after another. */
   readonly buttons?: boolean;
 }
@@ -65,6 +75,11 @@ export interface ChoiceField extends FieldBase {
 export interface Option {
   readonly id: string;
   readonly label: string;
+}
+
+/** A choice, which may be offered only while something holds. */
+export interface Choice extends Option {
+  readonly offeredWhen?: Condition;
 }
 
 /** A colour, as `#rrggbb`. An optional one can be turned off, which is stored as null. */
@@ -189,13 +204,47 @@ export interface ListField extends FieldBase {
 
 export type Field = TextField | NumberField | BooleanField | ChoiceField | ColorField | RefField | RefsField | SiblingRefField | TextsField | ColorsField | FileField | GroupField | ListField;
 
-/** Whether a field is shown in the object that holds it, as the field beside it that it depends on stands now: never where that one is itself out of sight. */
-export function isShown(field: Field, holder: JsonObject | undefined, beside: readonly Field[]): boolean {
-  const { shownWhen } = field;
-  if (!shownWhen) return true;
-  const value = holder?.[shownWhen.key];
-  const depended = beside.find((candidate) => candidate.key === shownWhen.key);
-  return typeof value === "string" && shownWhen.is.includes(value) && (!depended || isShown(depended, holder, beside));
+/** The object that holds some fields, and what their conditions may look at besides it: those fields, and the whole record. */
+export interface Place {
+  readonly holder: JsonObject | undefined;
+  readonly fields: readonly Field[];
+  readonly record?: JsonObject | undefined;
+}
+
+/** Whether a field is shown where it is, as the field it depends on stands now: never where that one is itself out of sight. */
+export function isShown(field: Field, place: Place): boolean {
+  return !field.shownWhen || holds(field.shownWhen, place);
+}
+
+/** The choices a field offers now. */
+export function offeredBy(field: ChoiceField, place: Place): readonly Choice[] {
+  return field.options.filter(({ offeredWhen }) => !offeredWhen || holds(offeredWhen, place));
+}
+
+/** The value a field stands at: what is stored, or the first choice offered where the stored one isn't any more. */
+export function standsAt(field: Field, place: Place): Json | undefined {
+  const stored = place.holder?.[field.key];
+  if (field.kind !== "choice" || !field.options.some((choice) => choice.id === stored)) return stored;
+  const offered = offeredBy(field, place);
+  return offered.some((choice) => choice.id === stored) ? stored : offered[0]?.id;
+}
+
+function holds(condition: Condition, place: Place): boolean {
+  if (condition.in !== undefined) {
+    const group = place.record?.[condition.in];
+    return isJsonObject(group) && isOneOf(condition.is, group[condition.key]);
+  }
+  const depended = place.fields.find((candidate) => candidate.key === condition.key);
+  if (!depended) return isOneOf(condition.is, place.holder?.[condition.key]);
+  return isOneOf(condition.is, standsAt(depended, place)) && isShown(depended, place);
+}
+
+const isOneOf = (ids: readonly string[], value: Json | undefined): boolean => typeof value === "string" && ids.includes(value);
+
+/** The fields that conditions of these fields look at, by the group they are in ("" for beside them) and their key. */
+export function lookedAt(fields: readonly Field[]): readonly { readonly in: string; readonly key: string }[] {
+  const conditions = fields.flatMap((field) => [field.shownWhen, ...(field.kind === "choice" ? field.options.map((choice) => choice.offeredWhen) : [])]);
+  return conditions.flatMap((condition) => (condition ? [{ in: condition.in ?? "", key: condition.key }] : []));
 }
 
 /** Whether a field is its record's main picture, drawn at the top of its page rather than among its fields. */

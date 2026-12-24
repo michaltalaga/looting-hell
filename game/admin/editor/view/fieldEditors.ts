@@ -2,26 +2,26 @@ import { blankGroup } from "../blank.ts";
 import { asArray, isJsonObject, textOf } from "../json.ts";
 import type { Path } from "../paths.ts";
 import { placeToHash } from "../places.ts";
-import { headingField, isCover, isShown } from "../schema.ts";
-import type { ColorsField, Field, GroupField, NumberField, Option, RecordSchema, RefField, TextsField } from "../schema.ts";
+import { headingField, isCover, isShown, lookedAt, offeredBy, standsAt } from "../schema.ts";
+import type { ChoiceField, ColorsField, Field, GroupField, NumberField, Option, Place, RecordSchema, RefField, TextsField } from "../schema.ts";
 import { button, h } from "./dom.ts";
-import { followWhileShown, setValue, valueAt } from "./editTarget.ts";
+import { followWhileShown, recordOf, setValue, valueAt } from "./editTarget.ts";
 import type { EditTarget } from "./editTarget.ts";
 import { fileEditor } from "./fileInputs.ts";
 import { foldable } from "./foldable.ts";
 import { sectionKey, sectionsOf } from "./folds.ts";
 import { listEditor } from "./listEditor.ts";
 import { chip, refsEditor } from "./refsEditor.ts";
-import { DEFAULT_COLOR, clamp, numberInput, refChoices, valueInput } from "./valueInputs.ts";
+import { DEFAULT_COLOR, clamp, numberInput, refChoices, select, valueInput } from "./valueInputs.ts";
 
-/** An editor for any field: a labelled input of the field's kind, bound to the value at the path, with its hint under it where it has one. */
-export function fieldEditor(field: Field, target: EditTarget, path: Path): HTMLElement {
-  const editor = kindEditor(field, target, path);
+/** An editor for any field: a labelled input of the field's kind, bound to the value at the path, with its hint under it where it has one. `place` is where the field is. */
+export function fieldEditor(field: Field, target: EditTarget, path: Path, place: Place): HTMLElement {
+  const editor = kindEditor(field, target, path, place);
   if (field.hint) editor.append(h("span", { className: "hint" }, field.hint));
   return editor;
 }
 
-function kindEditor(field: Field, target: EditTarget, path: Path): HTMLElement {
+function kindEditor(field: Field, target: EditTarget, path: Path, place: Place): HTMLElement {
   switch (field.kind) {
     case "boolean":
       return labelled(field.label, valueInput(field, target, path), "checkbox-field");
@@ -40,9 +40,9 @@ function kindEditor(field: Field, target: EditTarget, path: Path): HTMLElement {
     case "list":
       return listEditor(field, target, path, fieldsEditor);
     case "ref":
-      return field.buttons ? choiceButtons(field.label, refButtons(field, target, textOf(valueAt(target, path))), target, path) : field.opens ? openedRef(field, target, path) : labelled(field.label, valueInput(field, target, path));
+      return field.buttons ? choiceButtons(field.label, refButtons(field, target, textOf(valueAt(target, path))), textOf(valueAt(target, path)), target, path) : field.opens ? openedRef(field, target, path) : labelled(field.label, valueInput(field, target, path));
     case "choice":
-      return field.buttons ? choiceButtons(field.label, field.options, target, path) : labelled(field.label, valueInput(field, target, path));
+      return choiceEditor(field, target, path, place);
     case "number":
       if (field.slider) return slider(field, field.slider, target, path);
       return field.suggest ? suggestedNumber(field, field.suggest, target, path) : labelled(field.label, numberInput(field, target, path));
@@ -93,19 +93,29 @@ function advancedSection(editors: readonly HTMLElement[], target: EditTarget, pa
 
 /**
  * Editors for the fields shown in the object at the path, as the fields they depend on stand now.
- * Changing a field others depend on draws the view again, so they come or go.
+ * Changing a field others depend on, or whose choices do, draws the view again, so they come or go.
  */
 function shownEditors(fields: readonly Field[], target: EditTarget, path: Path, siblings: readonly Field[] = fields): HTMLElement[] {
-  const holder = valueAt(target, path);
-  const object = isJsonObject(holder) ? holder : undefined;
-  const depended = new Set(siblings.flatMap((field) => (field.shownWhen ? [field.shownWhen.key] : [])));
+  const place = placeAt(target, path, siblings);
   return fields
-    .filter((field) => isShown(field, object, siblings))
+    .filter((field) => isShown(field, place))
     .map((field) => {
-      const editor = fieldEditor(field, target, [...path, field.key]);
-      if (depended.has(field.key)) editor.addEventListener("change", () => target.redraw());
+      const editor = fieldEditor(field, target, [...path, field.key], place);
+      if (decides(field, target, path, siblings)) editor.addEventListener("change", () => target.redraw());
       return editor;
     });
+}
+
+/** Whether what else is on the page depends on a field: a field beside it, or one in another of the record's groups. */
+function decides(field: Field, target: EditTarget, path: Path, siblings: readonly Field[]): boolean {
+  if (lookedAt(siblings).some((looked) => looked.in === "" && looked.key === field.key)) return true;
+  const groups = (target.workspace.collection(target.collectionId)?.schema.fields ?? []).filter((candidate) => candidate.kind === "group");
+  return path.length === 1 && lookedAt(groups.flatMap((group) => group.fields)).some((looked) => looked.in === path[0] && looked.key === field.key);
+}
+
+function placeAt(target: EditTarget, path: Path, fields: readonly Field[]): Place {
+  const holder = valueAt(target, path);
+  return { holder: isJsonObject(holder) ? holder : undefined, fields, record: recordOf(target) };
 }
 
 function labelled(label: string, input: HTMLElement, className = "field"): HTMLElement {
@@ -135,7 +145,8 @@ function groupEditor(field: GroupField, target: EditTarget, path: Path): HTMLEle
 
 function groupFieldEditors(field: GroupField, target: EditTarget, path: Path): HTMLElement[] {
   if (!field.tiles) return shownEditors(field.fields, target, path);
-  return field.fields.map((inner) => (inner.kind === "number" ? labelled(inner.label, numberInput(inner, target, [...path, inner.key]), "stat-tile") : fieldEditor(inner, target, [...path, inner.key])));
+  const place = placeAt(target, path, field.fields);
+  return field.fields.map((inner) => (inner.kind === "number" ? labelled(inner.label, numberInput(inner, target, [...path, inner.key]), "stat-tile") : fieldEditor(inner, target, [...path, inner.key], place)));
 }
 
 /** The box that puts an optional group in its record, or takes it out of it, and draws the view again. */
@@ -231,22 +242,29 @@ function refButtons(field: RefField, target: EditTarget, current: string): Optio
   return [...(field.none === undefined ? [] : [{ id: "", label: field.none }]), ...refChoices(field, target, current)];
 }
 
+/** The choices a field offers now, as buttons or a list, the one it stands at marked. */
+function choiceEditor(field: ChoiceField, target: EditTarget, path: Path, place: Place): HTMLElement {
+  const offered = offeredBy(field, place);
+  const current = textOf(standsAt(field, place));
+  if (field.buttons) return choiceButtons(field.label, offered, current, target, path);
+  return labelled(field.label, select(offered, current, (id) => setValue(target, path, id), "Choose…"));
+}
+
 /** Every choice as a button in a row under the field's label, the one in use pressed; the empty id is stored as null. */
-function choiceButtons(label: string, choices: readonly Option[], target: EditTarget, path: Path): HTMLElement {
+function choiceButtons(label: string, choices: readonly Option[], current: string, target: EditTarget, path: Path): HTMLElement {
   const buttons = choices.map((choice) => ({
     id: choice.id,
     element: button(choice.label, () => {
       setValue(target, path, choice.id === "" ? null : choice.id);
-      mark();
+      mark(choice.id);
       host.dispatchEvent(new Event("change", { bubbles: true }));
     }, { className: "choice" }),
   }));
-  const mark = () => {
-    const current = textOf(valueAt(target, path));
-    for (const { id, element } of buttons) element.setAttribute("aria-pressed", String(id === current));
+  const mark = (used: string) => {
+    for (const { id, element } of buttons) element.setAttribute("aria-pressed", String(id === used));
   };
   const host = h("div", { className: "choices", attrs: { role: "group", "aria-label": label } }, ...buttons.map(({ element }) => element));
-  mark();
+  mark(current);
   return titled(label, host, "choices-field");
 }
 

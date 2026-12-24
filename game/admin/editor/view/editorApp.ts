@@ -529,7 +529,7 @@ export class EditorApp {
     };
     if (collection.made && this.made) this.madeBar = h("div", { className: "made", attrs: { "data-testid": "made" } });
     const draftField = collection.drafts ? collection.schema.fields.find((field) => field.key === collection.drafts?.field) : undefined;
-    if (this.drafts && draftField && isShown(draftField, record, collection.schema.fields)) this.draftsArea = h("section", { className: "drafts", attrs: { "data-testid": "drafts" } });
+    if (this.drafts && draftField && isShown(draftField, { holder: record, fields: collection.schema.fields, record })) this.draftsArea = h("section", { className: "drafts", attrs: { "data-testid": "drafts" } });
     const extras = this.extrasFor(collectionId, recordId);
     const board = this.gridBoard;
     const { element: view, tabs } = recordPage(collection, target, {

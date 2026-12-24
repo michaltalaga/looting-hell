@@ -6,7 +6,7 @@ import { fieldsEditor } from "../../../admin/editor/view/fieldEditors.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
 import { MemoryStore } from "./support.ts";
 
-/** Waiters dressed for the evening: a jacket that may be striped, whose stripes have a colour, and a tray from the kitchen. */
+/** Waiters dressed for the evening: a jacket that may be striped, whose stripes have a colour, a tray from the kitchen, and gloves that go with where they work. */
 const WAITERS: EditorContent = {
   title: "Restaurant",
   collections: [
@@ -23,6 +23,16 @@ const WAITERS: EditorContent = {
           { kind: "color", key: "stripes", label: "Stripes", shownWhen: { key: "cloth", is: ["striped"] } },
           { kind: "ref", key: "tray", label: "Tray", collection: "trays", none: "Empty", buttons: true },
           { kind: "number", key: "pace", label: "Pace", min: 0, max: 10, slider: { low: "Slow", high: "Brisk" } },
+          { kind: "group", key: "post", label: "Post", fields: [{ kind: "choice", key: "room", label: "Room", buttons: true, options: [{ id: "hall", label: "Hall" }, { id: "cellar", label: "Cellar" }] }] },
+          {
+            kind: "group",
+            key: "hands",
+            label: "Hands",
+            fields: [
+              { kind: "choice", key: "gloves", label: "Gloves", buttons: true, options: [{ id: "white", label: "White", offeredWhen: { in: "post", key: "room", is: ["hall"] } }, { id: "rubber", label: "Rubber" }, { id: "none", label: "None" }] },
+              { kind: "number", key: "washed", label: "Washed", min: 0, max: 9, shownWhen: { key: "gloves", is: ["rubber"] } },
+            ],
+          },
         ],
         blank: (_existing, name) => ({ id: name, name }),
       },
@@ -48,7 +58,7 @@ const pressed = (label: string) => buttons(label).filter((button) => button.getA
 const jo = (): JsonObject => workspace.record("waiters", "jo")!;
 
 beforeEach(async () => {
-  workspace = new Workspace(WAITERS, new MemoryStore({ waiters: [{ id: "jo", name: "Jo", jacket: "none", cloth: "striped", stripes: "#aa0000", tray: null, pace: 4 }], trays: [{ id: "tin", name: "Tin" }, { id: "silver", name: "Silver" }] }));
+  workspace = new Workspace(WAITERS, new MemoryStore({ waiters: [{ id: "jo", name: "Jo", jacket: "none", cloth: "striped", stripes: "#aa0000", tray: null, pace: 4, post: { room: "hall" }, hands: { gloves: "white", washed: 1 } }], trays: [{ id: "tin", name: "Tin" }, { id: "silver", name: "Silver" }] }));
   await workspace.load();
   host = document.createElement("div");
   document.body.replaceChildren(host);
@@ -72,6 +82,20 @@ describe("choices shown as buttons", () => {
     expect(host.querySelector("input[type=color]")).not.toBeNull();
     press("Cloth", "Plain");
     expect(host.querySelector("input[type=color]")).toBeNull();
+  });
+
+  it("offers only what goes with a choice elsewhere on the page, the first of it in use where another was chosen, and keeps what was", () => {
+    const labels = () => buttons("Gloves").map((button) => button.textContent);
+    expect(labels()).toEqual(["White", "Rubber", "None"]);
+    press("Room", "Cellar");
+    expect(labels()).toEqual(["Rubber", "None"]);
+    expect(pressed("Gloves")).toEqual(["Rubber"]);
+    // What depends on the gloves goes by those in use, not by those kept.
+    expect(host.textContent).toContain("Washed");
+    expect((jo()["hands"] as JsonObject)["gloves"]).toBe("white");
+    press("Room", "Hall");
+    expect(pressed("Gloves")).toEqual(["White"]);
+    expect(host.textContent).not.toContain("Washed");
   });
 
   it("offers another collection's records by name, and none of them, which is kept as null", () => {
