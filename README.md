@@ -11,9 +11,8 @@ The code follows `CLAUDE.md`: the domain and rules know nothing of the browser, 
 ```sh
 cd game
 npm install          # also installs the pre-commit hook
-npm start            # the whole game, saved games included, as Cloudflare runs it, http://localhost:5174
-npm run dev          # the pages alone, updated as you edit, at the same address; without the Worker no campaign can be started
-npm run admin        # the content editor and the concept art, http://localhost:5175 (local only, never deployed)
+npm start            # the whole game, saved games included, http://localhost:5174, with the content editor at /admin/
+npm run admin        # the content editor and the concept art alone, http://localhost:5175 (local only, never deployed)
 npm test             # unit tests
 npm run test:coverage
 npm run test:infra   # the Cloudflare deploy setup

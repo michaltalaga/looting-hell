@@ -14,6 +14,6 @@ else {
   new GalleryPage(reading.catalogue, {
     title: "Looting Hell: concept art",
     fileUrl: (file) => `${GALLERY_API}/${encodeURIComponent(file)}`,
-    links: [{ label: "Content editor", href: "/" }],
+    links: [{ label: "Content editor", href: "." }],
   }).mount(root);
 }

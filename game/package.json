@@ -5,8 +5,7 @@
   "description": "Looting Hell: the strategic game between fights (camp, aftermath, muster).",
   "type": "module",
   "scripts": {
-    "start": "node infra/local/start.ts",
-    "dev": "vite",
+    "start": "vite --config admin/game.vite.config.ts",
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc",
     "lint": "oxlint --no-error-on-unmatched-pattern",
@@ -41,6 +40,7 @@
   "devDependencies": {
     "@babylonjs/core": "9.40.0",
     "@babylonjs/loaders": "9.40.0",
+    "@cloudflare/vite-plugin": "1.72.3",
     "@dprint/json": "0.28.3",
     "@dprint/markdown": "0.31.1",
     "@dprint/typescript": "0.104.2",
