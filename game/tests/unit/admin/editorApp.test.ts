@@ -4,7 +4,7 @@ import { getAt } from "../../../admin/editor/paths.ts";
 import { EditorApp, placeFromHash, placeToHash } from "../../../admin/editor/view/editorApp.ts";
 import type { Place, PlaceKeeper } from "../../../admin/editor/view/editorApp.ts";
 import { hashPlaces } from "../../../admin/editor/view/hashPlaces.ts";
-import { textOf } from "../../../admin/editor/json.ts";
+import { idOf, textOf } from "../../../admin/editor/json.ts";
 import type { Json } from "../../../admin/editor/json.ts";
 import { DRAFTS_TASK } from "../../../admin/editor/drafts.ts";
 import type { Drafts } from "../../../admin/editor/drafts.ts";
@@ -332,6 +332,31 @@ describe("the editor page", () => {
     await app.save();
     expect(q('[data-testid="status"]').textContent).toContain("disk full");
     expect(workspace.unsavedCount()).toBe(1);
+  });
+
+  it("offers to discard only while something is unsaved, shows what was saved again, and can take that back until the next edit", async () => {
+    await open({ kind: "record", collection: "bands", id: "loud" });
+    const offered = (name: string) => [...q(".bar").querySelectorAll("button")].some((button) => button.textContent === name);
+    expect(offered("Discard")).toBe(false);
+    type(fieldNamed("Motto"), "Loudest");
+    click(buttonNamed("Discard"));
+    expect(fieldNamed("Motto").value).toBe("Louder");
+    expect(q('[data-testid="unsaved"]').textContent).toBe("All saved");
+    expect([offered("Discard"), buttonNamed("Save").disabled]).toEqual([false, true]);
+    click(buttonNamed("Undo discard"));
+    expect(fieldNamed("Motto").value).toBe("Loudest");
+    expect(offered("Undo discard")).toBe(false);
+    click(buttonNamed("Discard"));
+    type(fieldNamed("Motto"), "Quite loud");
+    expect(offered("Undo discard")).toBe(false);
+  });
+
+  it("goes to the first page when the record shown was added and is discarded", async () => {
+    await open({ kind: "record", collection: "bands", id: "loud" });
+    app.go({ kind: "record", collection: "instruments", id: idOf(workspace.add("instruments", "Fiddle")) });
+    click(buttonNamed("Discard"));
+    expect(place).toEqual({ kind: "comparison", id: "members" });
+    expect(root.querySelector("tbody tr")).not.toBeNull();
   });
 
   it("says so when the record asked for isn't there", async () => {

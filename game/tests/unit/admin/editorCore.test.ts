@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { comparisonColumns, comparisonRows } from "../../../admin/editor/comparison.ts";
 import { isSafeId, slug, uniqueId } from "../../../admin/editor/ids.ts";
 import { asArray, idOf, isJsonObject } from "../../../admin/editor/json.ts";
+import type { Json, JsonObject } from "../../../admin/editor/json.ts";
 import { getAt, setAt, setInRecord } from "../../../admin/editor/paths.ts";
 import { fieldAt } from "../../../admin/editor/schema.ts";
 import { BANDS_CONTENT, MemoryStore, bandsData, loadedWorkspace } from "./support.ts";
@@ -113,6 +114,41 @@ describe("workspace", () => {
     store.failWith = "disk full";
     const result = await workspace.save();
     expect(result).toEqual({ kind: "failed", error: "disk full" });
+    expect(workspace.unsavedCount()).toBe(1);
+  });
+
+  it("has nothing unsaved once an edit is edited back, however its keys are ordered then", async () => {
+    const { workspace } = await loadedWorkspace();
+    const [ann] = asArray(workspace.record("bands", "loud")!["members"]) as readonly JsonObject[];
+    workspace.edit("bands", "loud", ["members", 0, "skill"], 9);
+    workspace.edit("bands", "loud", ["members", 0, "skill"], 7);
+    workspace.edit("bands", "loud", ["members", 0], Object.fromEntries(Object.entries<Json>(ann!).reverse()));
+    expect(workspace.unsavedCount()).toBe(0);
+    workspace.edit("bands", "loud", ["songs"], []);
+    expect(workspace.unsavedCount()).toBe(1);
+  });
+
+  it("discards every edit since the last save, and every record added, and brings them back until the next edit", async () => {
+    const { workspace } = await loadedWorkspace();
+    workspace.edit("bands", "quiet", ["motto"], "Shh");
+    await workspace.save();
+    const saved = workspace.snapshot();
+    workspace.edit("bands", "quiet", ["motto"], "Hush");
+    workspace.edit("bands", "loud", ["name"], "Louder");
+    workspace.add("instruments", "Fiddle");
+    const edited = workspace.snapshot();
+    expect(workspace.canBringBack).toBe(false);
+    workspace.discard();
+    expect(workspace.snapshot()).toEqual(saved);
+    expect(workspace.unsavedCount()).toBe(0);
+    expect(workspace.canBringBack).toBe(true);
+    workspace.bringBack();
+    expect(workspace.snapshot()).toEqual(edited);
+    expect(workspace.unsavedCount()).toBe(3);
+    workspace.discard();
+    workspace.edit("bands", "loud", ["name"], "Loudest");
+    expect(workspace.canBringBack).toBe(false);
+    workspace.bringBack();
     expect(workspace.unsavedCount()).toBe(1);
   });
 

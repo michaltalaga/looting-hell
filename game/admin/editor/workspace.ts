@@ -1,5 +1,5 @@
 import type { ContentStore } from "./contentStore.ts";
-import { idOf } from "./json.ts";
+import { idOf, isSameJson } from "./json.ts";
 import type { Json, JsonObject } from "./json.ts";
 import { setInRecord } from "./paths.ts";
 import type { Path } from "./paths.ts";
@@ -14,11 +14,14 @@ type Listener = () => void;
 
 /**
  * The content being edited: what was last read or saved, and what has changed since.
- * Records are never changed in place, so a record differs from its saved copy exactly when it was edited.
+ * Records are never changed in place, and one edited back to what was saved is the saved copy again, so a
+ * record is another one than its saved copy exactly when it differs from it.
  */
 export class Workspace {
   private saved = new Map<string, ReadonlyMap<string, JsonObject>>();
   private current = new Map<string, readonly JsonObject[]>();
+  /** What the last discard threw away, until something is edited after it. */
+  private discarded: ReadonlyMap<string, readonly JsonObject[]> | null = null;
   private readonly listeners = new Set<Listener>();
   readonly content: EditorContent;
   private readonly store: ContentStore;
@@ -50,11 +53,13 @@ export class Workspace {
   }
 
   edit(collectionId: string, recordId: string, path: Path, value: Json): void {
-    const records = this.records(collectionId);
-    this.current.set(
-      collectionId,
-      records.map((record) => (idOf(record) === recordId ? setInRecord(record, path, value) : record)),
-    );
+    const saved = this.saved.get(collectionId)?.get(recordId);
+    const edited = (record: JsonObject) => {
+      const next = setInRecord(record, path, value);
+      return saved && isSameJson(next, saved) ? saved : next;
+    };
+    this.current.set(collectionId, this.records(collectionId).map((record) => (idOf(record) === recordId ? edited(record) : record)));
+    this.discarded = null;
     this.changed();
   }
 
@@ -65,6 +70,7 @@ export class Workspace {
     const records = this.records(collectionId);
     const record = collection.schema.blank(records, name);
     this.current.set(collectionId, [...records, record]);
+    this.discarded = null;
     this.changed();
     return record;
   }
@@ -75,6 +81,25 @@ export class Workspace {
 
   unsavedCount(): number {
     return this.unsaved().length;
+  }
+
+  /** Goes back to what was last saved: every edit since is dropped, and every record added. */
+  discard(): void {
+    this.discarded = this.current;
+    this.current = new Map([...this.saved].map(([collectionId, records]) => [collectionId, [...records.values()]]));
+    this.changed();
+  }
+
+  /** Whether what was discarded last can still be brought back: nothing was edited since. */
+  get canBringBack(): boolean {
+    return this.discarded !== null;
+  }
+
+  bringBack(): void {
+    if (!this.discarded) return;
+    this.current = new Map(this.discarded);
+    this.discarded = null;
+    this.changed();
   }
 
   snapshot(): ContentSnapshot {

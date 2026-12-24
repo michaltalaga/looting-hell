@@ -255,6 +255,7 @@ function choiceButtons(label: string, choices: readonly Option[], current: strin
   const buttons = choices.map((choice) => ({
     id: choice.id,
     element: button(choice.label, () => {
+      if (textOf(valueAt(target, path)) === choice.id) return;
       setValue(target, path, choice.id === "" ? null : choice.id);
       mark(choice.id);
       host.dispatchEvent(new Event("change", { bubbles: true }));

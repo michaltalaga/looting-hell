@@ -76,7 +76,7 @@ export interface EditorServices {
 }
 
 /**
- * The editor's page: a bar with the save button, a list of everything that can be edited,
+ * The editor's page: a bar with the buttons that save and discard edits, a list of everything that can be edited,
  * the problems the game's checks find, and the record or comparison being edited, with the
  * file made from it and a panel beside it where the game gives them.
  */
@@ -306,6 +306,21 @@ export class EditorApp {
     this.drawChrome();
   }
 
+  /** Goes back to what was last saved, and to the first page where the one shown was of something never saved. */
+  discard(): void {
+    this.status = "";
+    this.workspace.discard();
+    const [place, first] = [this.place(), this.firstPlace()];
+    const isGone = place?.kind === "record" && !this.workspace.record(place.collection, place.id);
+    if (isGone && first) this.go(first);
+    else this.drawMain();
+  }
+
+  private bringBack(): void {
+    this.workspace.bringBack();
+    this.drawMain();
+  }
+
   private place(): Place | null {
     return this.places.get() ?? this.firstPlace();
   }
@@ -452,11 +467,17 @@ export class EditorApp {
     const problems = this.workspace.problems().length;
     const save = button("Save", () => void this.save(), { className: "primary", attrs: { "aria-keyshortcuts": "Control+S" } });
     save.disabled = unsaved === 0 || problems > 0;
+    const back = unsaved > 0
+      ? [button("Discard", () => this.discard(), { attrs: { title: "Goes back to what was last saved, on every page" } })]
+      : this.workspace.canBringBack
+      ? [button("Undo discard", () => this.bringBack())]
+      : [];
     this.bar.replaceChildren(
       h("h1", {}, this.workspace.content.title),
       ...pageLinks(this.links),
       h("span", { className: "status", attrs: { "data-testid": "status", role: "status" } }, this.status),
       h("span", { className: unsaved > 0 ? "unsaved" : "unsaved none", attrs: { "data-testid": "unsaved" } }, unsaved === 0 ? "All saved" : unsaved === 1 ? "1 unsaved change" : `${unsaved} unsaved changes`),
+      ...back,
       save,
     );
   }
