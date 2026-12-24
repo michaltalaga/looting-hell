@@ -21,6 +21,9 @@
   --green-text: #b5c47a;
   --serif: "EB Garamond", Georgia, serif;
   --display: "IM Fell English SC", Georgia, serif;
+  /* What must scroll, such as a long band, has a bar in the game's colours, not the system's white one. */
+  scrollbar-color: #6b5230 transparent;
+  scrollbar-width: thin;
 }
 
 * {
