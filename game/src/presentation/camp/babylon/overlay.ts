@@ -1,5 +1,5 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
-import type { Camera, Scene } from "@babylonjs/core";
+import type { Camera } from "@babylonjs/core";
 
 /** A button laid over the 3D picture where the thing it stands for is seen. */
 interface Laid {
@@ -37,9 +37,9 @@ export class Overlay {
   }
 
   /** Lays every button where its thing is now seen, in the size it is seen in. */
-  arrange(scene: Scene, camera: Camera, width: number, height: number): void {
+  arrange(camera: Camera, width: number, height: number): void {
     const viewport = camera.viewport.toGlobal(width, height);
-    const transform = scene.getTransformMatrix();
+    const transform = camera.getViewMatrix().multiply(camera.getProjectionMatrix());
     const seen = (at: Vector3) => Vector3.Project(at, Matrix.IdentityReadOnly, transform, viewport);
     for (const { button, foot, tall, wide } of this.laid.values()) {
       const at = seen(foot);

@@ -12,9 +12,8 @@ import { SightKeeper } from "../presentation/battle/boardSight";
 import { figureOf } from "../presentation/battle/fighterFigure";
 import type { ModelUrl } from "../presentation/battle/modelCatalogue";
 import { pixelFigureOf } from "../presentation/battle/pixelFigure";
+import { PIXEL_SIZES } from "./pixelSizes";
 
-/** The sizes an art pixel comes in, in page pixels. */
-export const PIXEL_SIZES = [2, 3, 4] as const;
 /** Where the looks' pictures are served from, beside the page. */
 const PICTURE_FOLDER = "textures/boards";
 

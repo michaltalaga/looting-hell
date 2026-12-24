@@ -12,6 +12,8 @@ const COLOURS: Readonly<Record<LiquidKind, LiquidColours>> = {
 };
 /** It moves in jumps, as pixel art does: so many a second. */
 const JUMPS = 6;
+/** It falls where its surface leans over: where its normal points up by less than this. */
+const LEVEL = 0.88;
 
 /** The attributes a liquid's mesh gives its corners. */
 export const LIQUID_ATTRIBUTES = [LIE, RUN] as const;
@@ -44,7 +46,7 @@ void main() {
   vec2 at = (texel + 0.5) / TEXELS;
   float lap = sin(now * 1.1 + hills(at * 0.9) * 9.0) * 0.03;
   float shore = vLie.x + (hills(at * 2.3) - 0.5) * 0.34 + (hills(at * 7.0) - 0.5) * 0.10 + lap;
-  bool falls = vAt.y < -0.05;
+  bool falls = vNormal.y < ${LEVEL.toFixed(2)};
   if (shore < 0.0) {
     // The wet bank: a dark rim, then every other point of one.
     if (falls || shore < -0.2 || (shore < -0.09 && checker > 0.5)) discard;

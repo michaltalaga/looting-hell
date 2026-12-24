@@ -17,8 +17,8 @@ export async function framesDrawn(page: Page): Promise<void> {
 /** How many pixels of a screenshot are of a colour wanted, given as red, green and blue from 0 to 255. */
 export async function countPixels(page: Page, picture: Buffer, wanted: (red: number, green: number, blue: number) => boolean): Promise<number> {
   // The page reads the picture, as Node can't, and says how often each colour is in it.
-  const colours = await page.evaluate(async (png) => {
-    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+  const colours = await page.evaluate(async (url) => {
+    const bitmap = await createImageBitmap(await (await fetch(url)).blob());
     const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
     context.drawImage(bitmap, 0, 0);
     const { data } = context.getImageData(0, 0, bitmap.width, bitmap.height);
@@ -28,6 +28,27 @@ export async function countPixels(page: Page, picture: Buffer, wanted: (red: num
       counts.set(colour, (counts.get(colour) ?? 0) + 1);
     }
     return [...counts];
-  }, picture.toString("base64"));
+  }, shownAs(picture));
   return colours.filter(([colour]) => wanted(Math.floor(colour / 65_536), Math.floor(colour / 256) % 256, colour % 256)).reduce((sum, [, count]) => sum + count, 0);
+}
+
+/** A screenshot as an address the page can load it from. */
+export const shownAs = (picture: Buffer): string => `data:image/png;base64,${picture.toString("base64")}`;
+
+/** The share of neighbouring pixels in a picture, by its address, that differ only where squares of this size meet: 1 when it is all whole squares, as pixel art is. */
+export async function inSquaresOf(page: Page, url: string, size: number): Promise<number> {
+  return page.evaluate(async ({ url: from, size: side }) => {
+    const bitmap = await createImageBitmap(await (await fetch(from)).blob());
+    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+    context.drawImage(bitmap, 0, 0);
+    const { data, width, height } = context.getImageData(0, 0, bitmap.width, bitmap.height);
+    const changes = Array.from({ length: side }, () => 0);
+    for (let y = 0; y < height; y += 1) {
+      for (let x = 1; x < width; x += 1) {
+        const at = (y * width + x) * 4;
+        if (data[at] !== data[at - 4] || data[at + 1] !== data[at - 3] || data[at + 2] !== data[at - 2]) changes[x % side]! += 1;
+      }
+    }
+    return Math.max(...changes) / changes.reduce((sum, count) => sum + count, 0);
+  }, { url, size });
 }

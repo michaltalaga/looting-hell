@@ -15,17 +15,21 @@ export function startingStyle<Style extends StyleChoice>(styles: readonly Style[
   return styles.find((style) => style.id === requested) ?? styles.find((style) => style.id === remembered) ?? first;
 }
 
+/** What the picker says of itself unless told otherwise: it stands over a battlefield. */
+const BATTLEFIELD = "Change how the battlefield is drawn";
+
 /**
- * The battlefield's look, chosen from a tray of cards, each with a picture painted in its style:
+ * The look of what is shown, chosen from a tray of cards, each with a picture painted in its style:
  * a button says the look now, and opens the tray.
  */
 export class StylePicker {
-  private readonly tray = new ChoiceTray({ label: "Look", title: "Change how the battlefield is drawn", trayLabel: "Looks" }, "style-picker");
+  private readonly tray: ChoiceTray;
   private readonly styles: readonly StyleChoice[];
   private readonly choose: (id: string) => void;
   private chosen: string;
 
-  constructor(styles: readonly StyleChoice[], chosen: string, choose: (id: string) => void) {
+  constructor(styles: readonly StyleChoice[], chosen: string, choose: (id: string) => void, title = BATTLEFIELD) {
+    this.tray = new ChoiceTray({ label: "Look", title, trayLabel: "Looks" }, "style-picker");
     this.styles = styles;
     this.chosen = chosen;
     this.choose = choose;

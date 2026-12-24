@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAMP_IN_3D, CAMP_SCENE_SETTING, campSceneToOpen } from "../../../src/composition/campChoice";
+import { CAMP_IN_3D, CAMP_SCENE_SETTING, CAMP_STYLE_SETTING, campLooksToOpen, campSceneToOpen } from "../../../src/composition/campChoice";
 import { campLooks } from "../../../src/composition/campLooks";
 import { campModelsAhead } from "../../../src/composition/campModelsAhead";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
@@ -15,6 +15,13 @@ describe("the view a camp opens on", () => {
 });
 
 describe("a camp's models fetched ahead", () => {
+  it("are those of the style the camp was last drawn in", () => {
+    const leaderIn = (last: string | null) => campLooksToOpen({ read: (key) => (key === CAMP_STYLE_SETTING ? last : null), write: () => undefined }).lookFor("mad-megs-mob").figureOf("leader")?.body;
+    expect(leaderIn(null)).toBeDefined();
+    expect([leaderIn("3d"), leaderIn("never-made")]).toEqual([leaderIn(null), leaderIn(null)]);
+    expect(leaderIn("pixel-3")).not.toBe(leaderIn(null));
+  });
+
   it("are the place's and the band's own, each once, and nobody else's", () => {
     const { warbandTypes } = LOOTING_HELL;
     const ahead = (id: string) => campModelsAhead(warbandTypes, campLooks(), id);

@@ -1,27 +1,31 @@
-import { Color3, DynamicTexture, Mesh, PBRMaterial, TransformNode, VertexData } from "@babylonjs/core";
+import { DynamicTexture, Mesh, PBRMaterial, TransformNode, VertexData } from "@babylonjs/core";
 import type { AbstractMesh, Scene } from "@babylonjs/core";
 import type { SheetStrip } from "../../dom/board/missionBoardView";
 import type { Standing } from "../road/ground";
 import { nailSheets, PLANKS } from "../road/missionBoard";
 import type { NailedSheet } from "../road/missionBoard";
-import { LIGHTS, turnOf } from "./campModels";
+import type { CampDress } from "./campDrawing";
+import { turnOf } from "./campModels";
 
 /** A sheet is held by its nail and curls away from the planks towards its foot: so far, in metres, in so many steps down. */
 const CURL = { out: 0.035, steps: 5 } as const;
 /** Where its torn edge ends, of how much of the paper there is. */
 const TORN = 0.5;
-/** How much of the camp's light the pale paper gives back, and how much it shines of its own: so that it can be made out as well in a dim corner as beside a lamp, where it would glare. */
-const PAPER = { lit: new Color3(0.2, 0.17, 0.13), own: new Color3(0.19, 0.168, 0.13) } as const;
 
 /** The missions' sheets on the board that stands in the camp, one for each: a single mesh, whatever their number. */
 export class MissionSheets {
   private readonly scene: Scene;
+  private readonly dress: CampDress;
+  private readonly changed: () => void;
   private readonly node: TransformNode;
   private mesh: Mesh | null = null;
+  private paper: PBRMaterial | null = null;
 
-  /** `height`: how high the ground is where the board stands. */
-  constructor(scene: Scene, board: Standing, height: number) {
+  /** `height`: how high the ground is where the board stands; `changed` is told whenever other sheets hang there. */
+  constructor(scene: Scene, dress: CampDress, board: Standing, height: number, changed: () => void) {
     this.scene = scene;
+    this.dress = dress;
+    this.changed = changed;
     this.node = new TransformNode("mission sheets", scene);
     this.node.position.set(board.x, height, board.z);
     this.node.rotation.y = turnOf(board.turn);
@@ -34,16 +38,20 @@ export class MissionSheets {
 
   /** Nails these up in place of those there were; none without a picture of them. */
   nail(strip: SheetStrip | null): void {
-    this.mesh?.dispose(false, true);
+    this.mesh?.dispose();
+    this.paper?.dispose(false, true);
     this.mesh = null;
+    this.paper = null;
+    this.changed();
     if (!strip || strip.hangs.length === 0) return;
     const sheets = nailSheets(strip.hangs.length);
     const mesh = new Mesh("mission sheets", this.scene);
     mesh.parent = this.node;
     sheetsOf(sheets, strip.hangs).applyToMesh(mesh);
     mesh.isPickable = false;
-    mesh.receiveShadows = true;
-    mesh.material = this.paper(strip.picture);
+    this.paper = this.paperWith(strip.picture);
+    mesh.material = this.paper;
+    this.dress.paper(mesh);
     this.mesh = mesh;
   }
 
@@ -52,21 +60,17 @@ export class MissionSheets {
     this.mesh?.setEnabled(shown);
   }
 
-  private paper(picture: HTMLCanvasElement): PBRMaterial {
+  private paperWith(picture: HTMLCanvasElement): PBRMaterial {
     const texture = new DynamicTexture("mission sheets", picture, this.scene, true);
     texture.update(true);
     texture.hasAlpha = true;
     texture.anisotropicFilteringLevel = 8;
     const material = new PBRMaterial("mission sheets", this.scene);
     material.albedoTexture = texture;
-    material.albedoColor = PAPER.lit;
-    material.emissiveTexture = texture;
-    material.emissiveColor = PAPER.own;
     material.transparencyMode = PBRMaterial.PBRMATERIAL_ALPHATEST;
     material.alphaCutOff = TORN;
     material.metallic = 0;
     material.roughness = 1;
-    material.maxSimultaneousLights = LIGHTS;
     return material;
   }
 }

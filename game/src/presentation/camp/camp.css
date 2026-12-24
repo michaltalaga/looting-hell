@@ -315,6 +315,11 @@
   max-width: 100%;
   max-height: 100%;
 }
+/* A picture made as large as its place, as pixel art is, keeps its pixels whole and sharp. */
+.picture-fitted img {
+  object-fit: scale-down;
+  image-rendering: pixelated;
+}
 .tile-blank {
   align-self: center;
   color: #6b5230;
@@ -360,6 +365,16 @@
 /* Beside the logo, level with the gold across the screen. */
 .camp-top > :not(.logo) {
   margin-top: 10px;
+}
+/* The tray of looks opens to the right, over the camp. */
+.camp-top .tray-button {
+  min-height: 38px;
+  align-items: center;
+}
+.camp-top .tray {
+  right: auto;
+  left: 0;
+  grid-template-columns: repeat(2, 156px);
 }
 .camp-card-slot {
   top: var(--hud-room);
@@ -490,8 +505,13 @@
     padding: 4px 7px;
     font-size: 0.9rem;
   }
-  .camp-top .button svg {
+  .camp-top .button svg,
+  .camp-top .tray-label {
     display: none;
+  }
+  /* The tray is as wide as the phone, whatever its button stands beside. */
+  .camp-top .choice-tray {
+    position: static;
   }
 }
 

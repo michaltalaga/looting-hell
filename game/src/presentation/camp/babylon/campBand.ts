@@ -1,9 +1,9 @@
-import { Color3, CreateGround, Matrix, StandardMaterial } from "@babylonjs/core";
-import type { AssetContainer, Mesh, Scene, Texture } from "@babylonjs/core";
+import { Color3, Matrix } from "@babylonjs/core";
+import type { AssetContainer, Mesh, Scene } from "@babylonjs/core";
 import type { HeldPart } from "../../battle/fighterFigure";
 import type { BakedBody } from "../../battle/babylon/bakedBody";
 import { BAKE_FPS, bakeBody, shownRow } from "../../battle/babylon/bakedBody";
-import type { FighterDress } from "../../battle/babylon/fighterCrowd";
+import type { FighterPose } from "../../battle/babylon/fighterCrowd";
 import type { HeldModel } from "../../battle/babylon/heldModel";
 import { fitMatrix, heldModelOf } from "../../battle/babylon/heldModel";
 import { InstanceBatch } from "../../battle/babylon/instanceBatch";
@@ -11,13 +11,14 @@ import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { CampFigure } from "../road/campLook";
 import type { Pose } from "../road/poses";
 import { OWN_CLIPS, poseShown } from "../road/poses";
+import type { CampDress } from "./campDrawing";
 import { turnOf } from "./campModels";
 
 const FLOATS_PER_MATRIX = 16;
 /** The pose a figure's hands are closed in round what they hold: the camp's clips leave fingers as this one has them. */
 const HANDS_CLOSED = "idle";
-/** The soft shadow under a fighter: how wide, in metres, how dark, and how far over the ground. */
-const SHADOW = { width: 1.25, dark: 0.62, lift: 0.05 } as const;
+/** How far over the ground the spot of shadow under a fighter lies, in metres. */
+const SHADOW_LIFT = 0.05;
 
 /** Someone in the camp: how they look, what they do and where. */
 export interface CastMember {
@@ -31,6 +32,9 @@ export interface CastMember {
   readonly height: number;
 }
 
+/** How someone in the camp holds their body now. */
+export type CampPose = Pick<FighterPose, "body" | "row" | "placement">;
+
 /** One figure doing one thing, ready to be drawn by the graphics card for everybody who does it. */
 type Act = BakedBody | "waiting" | null;
 
@@ -41,21 +45,22 @@ type Act = BakedBody | "waiting" | null;
 export class CampBand {
   private readonly scene: Scene;
   private readonly library: ModelLibrary;
-  private readonly dress: FighterDress;
+  private readonly dress: CampDress["fighters"];
   private readonly acts = new Map<string, Act>();
   private readonly held = new Map<string, HeldModel | "waiting" | null>();
   private readonly fits = new Map<HeldPart, Matrix>();
   private readonly batches = new Map<Mesh, InstanceBatch>();
-  private readonly shadow: InstanceBatch;
+  private readonly shadow: InstanceBatch | null;
   private readonly toBake: (() => void)[] = [];
   private cast: readonly CastMember[] = [];
+  private posed: CampPose[] = [];
   private time = 0;
 
-  constructor(scene: Scene, library: ModelLibrary, dress: FighterDress, spot: Texture) {
+  constructor(scene: Scene, library: ModelLibrary, { fighters, footSpot }: Pick<CampDress, "fighters" | "footSpot">) {
     this.scene = scene;
     this.library = library;
-    this.dress = dress;
-    this.shadow = new InstanceBatch(softShadow(scene, spot), { colours: false, settings: false });
+    this.dress = fighters;
+    this.shadow = footSpot && new InstanceBatch(footSpot, { colours: false, settings: false });
   }
 
   /** Who is in the camp now. */
@@ -72,13 +77,26 @@ export class CampBand {
     return [...this.acts.values(), ...this.held.values()].includes("waiting");
   }
 
-  /** Draws everybody this many seconds later. */
+  /** The fighters' own meshes and those of what they hold. */
+  get meshes(): readonly Mesh[] {
+    return [...this.batches.keys()];
+  }
+
+  /** How everybody holds their body now. */
+  get poses(): readonly CampPose[] {
+    return this.posed;
+  }
+
+  /** Sets everybody as they are this many seconds later. */
   update(seconds: number): void {
     this.time += seconds;
     this.toBake.shift()?.();
-    for (const batch of [this.shadow, ...this.batches.values()]) batch.begin();
+    this.posed = [];
+    this.shadow?.begin();
+    for (const batch of this.batches.values()) batch.begin();
     for (const member of this.cast) this.draw(member);
-    for (const batch of [this.shadow, ...this.batches.values()]) batch.finish();
+    this.shadow?.finish();
+    for (const batch of this.batches.values()) batch.finish();
   }
 
   private draw(member: CastMember): void {
@@ -88,14 +106,16 @@ export class CampBand {
     const clip = body.clips.values().next().value;
     if (!clip) return;
     const place = Matrix.RotationY(turnOf(turn)).multiply(Matrix.Translation(x, height + pose.raised, z));
-    this.shadow.add(Matrix.Translation(x, height + SHADOW.lift + pose.raised, z));
+    this.shadow?.add(Matrix.Translation(x, height + SHADOW_LIFT + pose.raised, z));
     // Everybody starts at their own point of the clip, so two who do the same don't move as one.
     const offset = spread(member.id) * (clip.end - clip.start);
     for (const part of body.parts) {
       part.manager.time = this.time;
       if (figure.show.includes(part.name)) this.batch(part.mesh, true).add(part.world.multiply(place).multiply(part.worldInverse), Color3.White(), [clip.start, clip.end, offset, BAKE_FPS]);
     }
-    if (pose.holds) { for (const part of figure.held) this.drawHeld(part, body, shownRow(this.time, clip, offset), place); }
+    const row = shownRow(this.time, clip, offset);
+    this.posed.push({ body, row, placement: place });
+    if (pose.holds) { for (const part of figure.held) this.drawHeld(part, body, row, place); }
   }
 
   private drawHeld(part: HeldPart, body: BakedBody, row: number, place: Matrix): void {
@@ -161,22 +181,6 @@ export class CampBand {
     }
     return found;
   }
-}
-
-/** A dark spot on the ground, soft at its rim. */
-function softShadow(scene: Scene, spot: Texture): Mesh {
-  const mesh = CreateGround("camp band shadow", { width: SHADOW.width, height: SHADOW.width }, scene);
-  const material = new StandardMaterial("camp band shadow", scene);
-  material.disableLighting = true;
-  material.diffuseColor = Color3.Black();
-  material.emissiveColor = Color3.Black();
-  material.opacityTexture = spot;
-  material.alpha = SHADOW.dark;
-  mesh.material = material;
-  mesh.isPickable = false;
-  // Over the ground's own layers.
-  mesh.alphaIndex = 10;
-  return mesh;
 }
 
 /** A repeatable share from 0 to 1 for a fighter. */

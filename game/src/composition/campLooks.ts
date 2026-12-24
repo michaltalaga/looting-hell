@@ -1,12 +1,12 @@
 import type { RecruitType, WarbandType } from "../domain/model/warband";
 import type { CampFigure, CampLook, CampLooks } from "../presentation/camp/road/campLook";
 import type { BuildingLife, Gathering } from "../presentation/camp/road/gathering";
-import { dressedFigures } from "../presentation/battle/dressedFigure";
-import { firstOf, trialFiguresFor3D } from "../presentation/battle/trialFigure";
+import type { TrialFigures } from "../presentation/battle/trialFigure";
 import { CAMP_BUILDINGS, GATHERINGS, ROADSIDE } from "../themes/lootingHell/camp";
 import { FIGURE_BUILDS } from "../themes/lootingHell/figures";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
-import { DRESSED_MODELS, STAND_IN_FIGURE } from "../themes/trialBattle/dressedModels";
+import { STAND_IN_FIGURE } from "../themes/trialBattle/dressedModels";
+import { TRIAL_FIGURES } from "./trialFigures";
 
 /** Where the site serves models from, beside the page. */
 const MODELS = "models";
@@ -22,13 +22,12 @@ const BUILDINGS = CAMP_BUILDINGS as Readonly<Record<string, CampBuilding>>;
 const PLACES = GATHERINGS as Readonly<Record<string, Gathering>>;
 /** Where a band gathers whose type doesn't say. */
 const USUAL_PLACE = "street";
-const FIGURES = firstOf(dressedFigures(DRESSED_MODELS.smooth), trialFiguresFor3D);
 /** What is done in camp, for the wardrobe's bodies that have moves for it. A skeleton stands on a man's bones, so his are its own. */
 const CAMP_CLIPS: Readonly<Record<string, string>> = { woman: "clips-woman", man: "clips-man", skeleton: "clips-man" };
 
-/** What each warband's camp is made of: the theme's gathering places and buildings, and the figures its fighters are drawn as. */
-export function campLooks(warbands: readonly WarbandType[] = LOOTING_HELL.warbandTypes): CampLooks {
-  const looks = new Map(warbands.map((warband) => [warband.id, lookOf(warband)]));
+/** What each warband's camp is made of: the theme's gathering places and buildings, and the `figures` its fighters are drawn as. */
+export function campLooks(figures: TrialFigures = TRIAL_FIGURES.smooth, warbands: readonly WarbandType[] = LOOTING_HELL.warbandTypes): CampLooks {
+  const looks = new Map(warbands.map((warband) => [warband.id, lookOf(warband, figures)]));
   return {
     lookFor(warbandType) {
       const look = looks.get(warbandType);
@@ -38,11 +37,11 @@ export function campLooks(warbands: readonly WarbandType[] = LOOTING_HELL.warban
   };
 }
 
-function lookOf(warband: WarbandType): CampLook {
+function lookOf(warband: WarbandType, figures: TrialFigures): CampLook {
   const { gathersAt = USUAL_PLACE } = warband;
   const gathering = PLACES[gathersAt];
   if (!gathering) throw new Error(`${warband.id} gathers at ${gathersAt}, which is no gathering place`);
-  const recruits = new Map(warband.recruits.map((recruit) => [recruit.id, figureOf(recruit)]));
+  const recruits = new Map(warband.recruits.map((recruit) => [recruit.id, figureOf(recruit, figures)]));
   return {
     gathering,
     roadside: ROADSIDE,
@@ -50,16 +49,16 @@ function lookOf(warband: WarbandType): CampLook {
     sceneryModel: modelAt,
     buildingModel: (id, level) => ((BUILDINGS[id]?.models ?? 0) >= level ? campModel(`${id}-${level}`) : null),
     lifeAt: (id) => BUILDINGS[id] ?? {},
-    figureOf: (recruitId) => recruits.get(recruitId) ?? dressed(STAND_IN_FIGURE),
+    figureOf: (recruitId) => recruits.get(recruitId) ?? dressed(STAND_IN_FIGURE, figures),
   };
 }
 
-function figureOf({ figure }: RecruitType): CampFigure | null {
-  return (figure ? dressed(figure) : null) ?? dressed(STAND_IN_FIGURE);
+function figureOf({ figure }: RecruitType, figures: TrialFigures): CampFigure | null {
+  return (figure ? dressed(figure, figures) : null) ?? dressed(STAND_IN_FIGURE, figures);
 }
 
-function dressed(figureId: string): CampFigure | null {
-  const figure = FIGURES(figureId);
+function dressed(figureId: string, figures: TrialFigures): CampFigure | null {
+  const figure = figures(figureId);
   if (!figure) return null;
   const clips = CAMP_CLIPS[FIGURE_BUILDS.get(figureId) ?? ""];
   return { ...figure, campClips: clips ? campModel(clips) : null };

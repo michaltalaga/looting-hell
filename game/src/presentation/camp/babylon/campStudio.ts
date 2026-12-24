@@ -1,24 +1,22 @@
-import { Color3, Color4, HemisphericLight, Scene, TargetCamera, Vector3 } from "@babylonjs/core";
-import { gradePicture, GRIM_GRADE } from "../../battle/babylon/atmosphere/pictureGrading";
-import { softSpot } from "../../battle/babylon/atmosphere/softSpots";
-import { litForTheViewer, surroundings } from "../../battle/babylon/fighterLight";
+import { Scene, Vector3 } from "@babylonjs/core";
 import { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
+import type { StudioCanvasFactory } from "../../battle/babylon/studioCanvas";
 import { modelOfBuilding } from "../campScene";
+import type { PictureSize } from "../campScene";
 import type { PictureTaker } from "../keptPictures";
 import type { CampLook } from "../road/campLook";
 import { POSES } from "../road/poses";
 import { CampBand } from "./campBand";
 import { CampModels } from "./campModels";
-import type { StudioCanvasFactory } from "../../battle/babylon/studioCanvas";
+import type { StudioArt } from "./studioArt";
+import { until } from "./until";
 
 /** Which way of taking pictures this is. Raise it whenever the same models would come out looking different, so that those made ahead (`tools/campPictures/`) are made again. */
 export const STUDIO_RECIPE = 1;
 
-/** How a kind of picture is taken: its size in points, how much of the world is in it from top to bottom, in metres, from how far, and how far down the camera looks, in radians. */
-interface Shot {
-  readonly width: number;
-  readonly height: number;
+/** How a kind of picture is taken: its usual size in points, how much of the world is in it from top to bottom, in metres, from how far, and how far down the camera looks, in radians. */
+interface Shot extends PictureSize {
   readonly metres: number;
   readonly away: number;
   readonly down: number;
@@ -34,70 +32,62 @@ const FLOOR = 0.07;
 const MARGIN = 1.08;
 /** The way a fighter and a building are turned to the camera, in degrees. */
 const TURNED = { fighter: -26, building: 24 } as const;
-const SKY = { colour: "#b3aaa8", ground: "#5a382a", strength: 1.5 } as const;
-/** How long a model may take to load before its picture is given up, and how often it is looked at, in ms. */
-const PATIENCE = { atMost: 30_000, every: 30 } as const;
 
-/** Takes pictures of the camp's models against nothing at all, on a stage nobody sees. */
+/** Takes pictures of the camp's models against nothing at all, on a stage nobody sees, in the style of its art. */
 export class CampStudio implements PictureTaker {
   private readonly makeCanvas: StudioCanvasFactory;
   private readonly readModel: ReadModel;
+  private readonly art: StudioArt;
 
-  constructor(makeCanvas: StudioCanvasFactory, readModel: ReadModel) {
+  constructor(makeCanvas: StudioCanvasFactory, readModel: ReadModel, art: StudioArt) {
     this.makeCanvas = makeCanvas;
     this.readModel = readModel;
+    this.art = art;
   }
 
-  fighter(look: CampLook, recruitId: string, wounded: boolean): Promise<string | null> {
+  fighter(look: CampLook, recruitId: string, wounded: boolean, room: PictureSize | null): Promise<string | null> {
     const figure = look.figureOf(recruitId);
     if (!figure) return Promise.resolve(null);
-    return this.take(FIGHTER, async ({ band, aim }) => {
+    const metres = FIGHTER.metres * this.art.headroom;
+    return this.take(FIGHTER, room, async ({ band, aim }) => {
       band.show([{ id: recruitId, figure, pose: POSES[wounded ? "crouch" : "stand"], x: 0, z: 0, turn: TURNED.fighter, height: 0 }]);
       await until(() => {
         band.update(0);
         return !band.loading;
       });
       band.update(0);
-      aim(new Vector3(0, FIGHTER.metres / 2 - FLOOR, 0), FIGHTER.metres);
+      aim(new Vector3(0, metres / 2 - FLOOR, 0), metres);
     });
   }
 
-  building(look: CampLook, building: Parameters<PictureTaker["building"]>[1]): Promise<string | null> {
-    return this.take(BUILDING, async ({ models, aim }) => {
+  building(look: CampLook, building: Parameters<PictureTaker["building"]>[1], room: PictureSize | null): Promise<string | null> {
+    return this.take(BUILDING, room, async ({ models, size, aim }) => {
       models.place("building", { x: 0, z: 0, turn: TURNED.building, height: 0, model: modelOfBuilding(look, building) });
       await until(() => !models.loading);
       const { min, max } = models.boundsOf("building") ?? { min: Vector3.Zero(), max: Vector3.One() };
-      const wide = Math.hypot(max.x - min.x, (max.z - min.z) * Math.sin(BUILDING.down)) * (BUILDING.height / BUILDING.width);
+      const wide = Math.hypot(max.x - min.x, (max.z - min.z) * Math.sin(BUILDING.down)) * (size.height / size.width);
       const high = max.y - min.y + (max.z - min.z) * Math.sin(BUILDING.down);
       aim(min.add(max).scale(0.5), Math.max(wide, high) * MARGIN);
     });
   }
 
-  private async take({ width, height, away, down }: Shot, set: (stage: StudioStage) => Promise<void>): Promise<string> {
-    const { engine, picture } = this.makeCanvas(width, height);
+  private async take(shot: Shot, room: PictureSize | null, set: (stage: StudioStage) => Promise<void>): Promise<string> {
+    const { away, down } = shot;
+    const size = this.art.sizeFor({ width: shot.width, height: shot.height }, room);
+    const { engine, picture } = this.makeCanvas(size.width, size.height);
     const scene = new Scene(engine);
     try {
-      scene.clearColor = new Color4(0, 0, 0, 0);
-      const camera = new TargetCamera("studio camera", new Vector3(0, 0, -away), scene);
-      const sky = new HemisphericLight("studio sky", new Vector3(0, 1, -0.4), scene);
-      sky.diffuse = Color3.FromHexString(SKY.colour);
-      sky.groundColor = Color3.FromHexString(SKY.ground);
-      sky.intensity = SKY.strength;
-      gradePicture(scene, camera, GRIM_GRADE, false);
-      scene.imageProcessingConfiguration.vignetteEnabled = false;
+      const drawing = this.art.on(scene);
       const library = new ModelLibrary(scene, this.readModel);
-      const light = litForTheViewer(scene, camera);
+      const band = new CampBand(scene, library, drawing);
+      const models = new CampModels(scene, library, drawing, () => undefined);
       await set({
-        band: new CampBand(scene, library, light, softSpot(scene)),
-        models: new CampModels(scene, library, surroundings(scene), () => undefined, light),
-        aim: (at, metres) => {
-          camera.position = at.add(new Vector3(0, away * Math.sin(down), -away * Math.cos(down)));
-          camera.rotation.set(down, 0, 0);
-          camera.fov = 2 * Math.atan(metres / 2 / away);
-        },
+        band,
+        models,
+        size,
+        aim: (at, metres) => drawing.look({ eye: at.add(new Vector3(0, away * Math.sin(down), -away * Math.cos(down))), yaw: 0, pitch: down, ahead: away }, 2 * Math.atan(metres / 2 / away)),
       });
-      await scene.whenReadyAsync();
-      scene.render();
+      await drawing.draw(band, models);
       return picture();
     } finally {
       scene.dispose();
@@ -106,17 +96,10 @@ export class CampStudio implements PictureTaker {
   }
 }
 
-/** What a picture is set up with: figures, things that stand still, and where the camera points and how much it sees. */
+/** What a picture is set up with: figures, things that stand still, its size in points, and where the camera points and how much it sees. */
 interface StudioStage {
   readonly band: CampBand;
   readonly models: CampModels;
+  readonly size: PictureSize;
   readonly aim: (at: Vector3, metres: number) => void;
-}
-
-/** Looks now and again until this is so. */
-async function until(so: () => boolean): Promise<void> {
-  for (let waited = 0; !so(); waited += PATIENCE.every) {
-    if (waited > PATIENCE.atMost) throw new Error("The model took too long to load");
-    await new Promise((resolve) => setTimeout(resolve, PATIENCE.every));
-  }
 }

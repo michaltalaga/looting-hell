@@ -1,16 +1,9 @@
-import { PBRMaterial, TransformNode, Vector3 } from "@babylonjs/core";
-import type { AbstractMesh, BaseTexture, Mesh, Scene } from "@babylonjs/core";
-import type { FighterDress } from "../../battle/babylon/fighterCrowd";
-import { takeLights } from "../../battle/babylon/lightCap";
+import { TransformNode, Vector3 } from "@babylonjs/core";
+import type { AbstractMesh, Mesh, Scene } from "@babylonjs/core";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { Standing } from "../road/ground";
+import type { CampDress } from "./campDrawing";
 
-/** How many lights shine on the camp's things at once: the sky's, the moon's, the gate's and the gathering place's. */
-export const LIGHTS = 4;
-/** How strongly things mirror what is round them: enough for metal not to turn black. */
-const MIRRORED = 0.45;
-/** How brightly windows and coals shine, of what their pictures say: at full strength they would blind out what is round them. */
-const GLOWING = 0.6;
 /** How far a thing sinks into the ground, in metres, so that no edge of it hangs over a slope. */
 const SUNK = 0.04;
 
@@ -33,20 +26,18 @@ interface Placed {
 export class CampModels {
   private readonly scene: Scene;
   private readonly library: ModelLibrary;
-  private readonly surroundings: BaseTexture;
+  private readonly dress: Pick<CampDress, "still">;
   private readonly changed: () => void;
-  private readonly light: Pick<FighterDress, "held"> | null;
   private readonly things = new Map<string, Placed>();
   private readonly meshes = new Map<Placed, readonly AbstractMesh[]>();
   private readonly loads = new Set<Promise<void>>();
 
-  /** `surroundings`: what metal mirrors; `changed`: called whenever what stands in the camp has changed; `light`: a light of their own for things that need one. */
-  constructor(scene: Scene, library: ModelLibrary, surroundings: BaseTexture, changed: () => void, light: Pick<FighterDress, "held"> | null = null) {
+  /** `changed`: called whenever what stands in the camp has changed. */
+  constructor(scene: Scene, library: ModelLibrary, dress: Pick<CampDress, "still">, changed: () => void) {
     this.scene = scene;
     this.library = library;
-    this.surroundings = surroundings;
+    this.dress = dress;
     this.changed = changed;
-    this.light = light;
   }
 
   /** Puts a thing down under this name, in place of what stood there; the same thing again changes nothing. */
@@ -92,7 +83,7 @@ export class CampModels {
     return this.loads.size > 0;
   }
 
-  get casters(): readonly AbstractMesh[] {
+  get drawn(): readonly AbstractMesh[] {
     return [...this.meshes.values()].flat();
   }
 
@@ -104,25 +95,17 @@ export class CampModels {
       for (const group of animationGroups) group.dispose();
       for (const root of rootNodes) root.parent = placed.node;
       const meshes = placed.node.getChildMeshes();
-      for (const mesh of meshes) this.dress(mesh);
+      for (const mesh of meshes) {
+        mesh.isPickable = false;
+        mesh.freezeWorldMatrix();
+        if (mesh.getTotalVertices() > 0) this.dress.still(mesh as Mesh);
+      }
       this.meshes.set(placed, meshes);
       placed.top = placed.node.getHierarchyBoundingVectors(true).max.y;
       this.changed();
     } catch (error) {
       console.warn(`${model} couldn't be put in the camp`, error);
     }
-  }
-
-  private dress(mesh: AbstractMesh): void {
-    mesh.isPickable = false;
-    mesh.receiveShadows = true;
-    mesh.freezeWorldMatrix();
-    this.light?.held(mesh as Mesh);
-    if (!(mesh.material instanceof PBRMaterial)) return;
-    mesh.material.reflectionTexture = this.surroundings;
-    mesh.material.environmentIntensity = MIRRORED;
-    takeLights(mesh.material, LIGHTS);
-    mesh.material.emissiveIntensity = GLOWING;
   }
 }
 

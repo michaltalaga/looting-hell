@@ -4,18 +4,20 @@ import type { Emit } from "../dom/elements";
 import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
 import { logo } from "../dom/logo";
 import { optionSwitch } from "../dom/optionSwitch";
+import { StylePicker } from "../battle/stylePicker";
 import { campCard } from "./campCards";
 import "./camp.css";
-import type { CampPictures, CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget } from "./campScene";
-import type { CampLooks } from "./road/campLook";
+import type { CampScene, CampSceneMaker, CampSceneModel, CampTarget } from "./campScene";
+import type { CampStyle, CampStyles } from "./campStyles";
 import type { Room } from "./road/missionBoard";
+import { Whereabouts } from "./road/whereabouts";
 import type { FighterTypeEditor } from "./typeEditor";
 
-/** A view of the camp the player may switch to, such as the camp itself or the band side by side; loaded only when chosen. */
+/** A view of the camp the player may switch to, such as the camp itself or the band side by side; loaded, in the style the camp is drawn in, only when chosen. */
 export interface CampSceneKind {
   readonly id: string;
   readonly name: string;
-  load(): Promise<CampSceneMaker>;
+  load(style: CampStyle): Promise<CampSceneMaker>;
 }
 
 /** On a screen narrower than this, in pixels, a card lies over the view instead of beside it. */
@@ -30,8 +32,8 @@ export interface CampScreenParts {
   readonly remember: (kindId: string) => void;
   /** The kind shown where the one chosen can't be, as the 3D one in a browser that draws no 3D. */
   readonly fallback: string;
-  readonly looks: CampLooks;
-  readonly pictures: CampPictures;
+  /** How the camp is drawn. */
+  readonly styles: CampStyles;
   /** What the camp opens with a card of. */
   readonly opensOn?: CampTarget | null;
   /** Edits the types of the band's fighters, on a machine where that can be done. */
@@ -48,7 +50,7 @@ type Reading = "planks" | "coming" | "there";
  * The camp between fights, the game's main screen: a scene the player clicks in, with what they pick shown on
  * a card beside it. The ways on, to the missions and to hire, stand in the camp itself, and the missions are read
  * there too. Each view is kept once made, put away while another is looked at, and only told what changed; they are
- * made again when the warband changes.
+ * made again when the warband changes, or how the camp is drawn.
  */
 export class CampScreen {
   readonly element: HTMLElement;
@@ -56,6 +58,7 @@ export class CampScreen {
   private readonly missions: MissionBoardView;
   private readonly stage: HTMLElement;
   private readonly hud: HTMLElement;
+  private readonly stylePicker: StylePicker;
   private model: CampScreenModel | null = null;
   private emit: Emit = () => undefined;
   private selected: CampTarget | null = null;
@@ -63,6 +66,8 @@ export class CampScreen {
   /** The views made so far of this warband's camp, by kind; null while one is being made. */
   private readonly scenes = new Map<string, CampScene | null>();
   private warband: string | null = null;
+  /** Where in this warband's camp the player is, whatever it is drawn in. */
+  private whereabouts = new Whereabouts();
   /** Whether a view couldn't be shown here, as the 3D one in a browser that draws no 3D: then the board in it can't be clicked. */
   private viewMissing = false;
   private readonly logo = logo();
@@ -79,6 +84,7 @@ export class CampScreen {
     this.kind = parts.kinds.some((kind) => kind.id === parts.chosen) ? parts.chosen : (parts.kinds[0]?.id ?? "");
     this.stage = el("div", { className: "camp-stage" });
     this.hud = el("div", { className: "camp-hud" });
+    this.stylePicker = new StylePicker(parts.styles.offered, parts.styles.chosen.id, (styleId) => this.drawIn(styleId), "Change how the camp is drawn");
     this.element = el("section", { className: "screen camp", attrs: { "data-testid": "camp-screen" } }, this.stage, this.hud);
     this.element.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
@@ -127,18 +133,21 @@ export class CampScreen {
     this.model = null;
     this.showReading();
     this.dropScenes();
+    this.warband = null;
   }
 
   private dropScenes(): void {
     for (const scene of this.scenes.values()) scene?.dispose();
     this.scenes.clear();
-    this.warband = null;
   }
 
   /** Shows the view of the kind chosen, made the first time it is; the others are put away. */
   private ensureScene(model: CampScreenModel): void {
-    if (model.warbandType !== this.warband) this.dropScenes();
-    this.warband = model.warbandType;
+    if (model.warbandType !== this.warband) {
+      this.dropScenes();
+      this.whereabouts = new Whereabouts();
+      this.warband = model.warbandType;
+    }
     if (!this.scenes.has(this.kind)) this.make(this.kind, model.warbandType);
     this.showChosen();
   }
@@ -147,11 +156,13 @@ export class CampScreen {
     const kind = this.parts.kinds.find((candidate) => candidate.id === kindId);
     if (!kind) return;
     this.scenes.set(kindId, null);
-    const setting = this.settingFor(warband);
-    const isWanted = () => this.warband === warband && this.scenes.get(kindId) === null;
-    kind.load().then((make) => {
+    const { styles } = this.parts;
+    const style = styles.chosen;
+    const setting = styles.settingFor(warband);
+    const isWanted = () => this.warband === warband && styles.chosen === style && this.scenes.get(kindId) === null;
+    kind.load(style).then((make) => {
       if (!isWanted()) return;
-      this.scenes.set(kindId, make(setting, (target) => this.pick(target), (missions) => this.missions.strip(missions)));
+      this.scenes.set(kindId, make(setting, (target) => this.pick(target), (missions) => this.missions.strip(missions), this.whereabouts));
       this.showChosen();
       if (this.laid && this.kind === kindId) this.comeUp(false);
       if (this.kind === kindId) this.openOn(kindId);
@@ -211,8 +222,11 @@ export class CampScreen {
     this.stage.replaceChildren(...made, ...(chosen ? [] : [el("p", { className: "camp-loading muted" }, "Setting up camp…")]));
   }
 
-  private settingFor(warband: string): CampSetting {
-    return { look: this.parts.looks.lookFor(warband), pictures: this.parts.pictures };
+  /** Draws the camp in another style from now on, whichever view of it is looked at. */
+  private drawIn(styleId: string): void {
+    this.parts.styles.choose(styleId);
+    this.dropScenes();
+    if (this.model) this.render(this.model, this.emit);
   }
 
   /** The board of missions, wherever a scene has it standing, leaves the camp; anything else shows its card. */
@@ -252,12 +266,13 @@ export class CampScreen {
   private draw(): void {
     const model = this.model;
     if (!model) return;
-    const card = this.selected ? campCard(this.selected, model, this.emit, this.settingFor(model.warbandType), this.parts.typeEditor) : null;
+    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), this.parts.typeEditor) : null;
     if (this.selected && !card) this.selected = null;
     this.scenes.get(this.kind)?.show(sceneModelOf(model, this.selected));
     this.element.setAttribute("aria-label", model.homeName);
     const parts = [
-      el("div", { className: "camp-top" }, this.logo, optionSwitch("What is shown", this.parts.kinds, this.kind, (id) => this.switchTo(id)), this.viewMissing && this.toMissions(model)),
+      // Where no 3D is drawn there are no looks to choose between.
+      el("div", { className: "camp-top" }, this.logo, optionSwitch("What is shown", this.parts.kinds, this.kind, (id) => this.switchTo(id)), this.viewMissing ? this.toMissions(model) : this.stylePicker.element),
       card ? el("aside", { className: "camp-card-slot", attrs: { "aria-label": "Chosen" } }, card, this.closeButton()) : null,
     ];
     this.hud.replaceChildren(...parts.filter((part): part is HTMLElement => part !== null));

@@ -4,6 +4,7 @@ import type { ScreenModel, StrategicViewModel } from "../../application/view/vie
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import { CampScreen } from "../camp/campScreen";
 import type { CampScreenParts } from "../camp/campScreen";
+import type { CampStyles } from "../camp/campStyles";
 import { aftermathView } from "./aftermathView";
 import type { MissionBoardView } from "./board/missionBoardView";
 import type { Emit } from "./elements";
@@ -26,16 +27,16 @@ export class DomStrategicView implements StrategicView {
   private readonly root: HTMLElement;
   private readonly dresser: UiKitDresser;
   private readonly camp: CampScreen;
-  private readonly parts: CampScreenParts;
+  private readonly styles: CampStyles;
   private readonly muster: MusterScreen;
   private readonly hud = new Hud();
 
   constructor(root: HTMLElement, camp: CampScreenParts, quests: MissionBoardView, kits: UiKits = NO_KITS) {
     this.root = root;
-    this.muster = new MusterScreen(quests, camp);
+    this.muster = new MusterScreen(quests, camp.styles);
     this.dresser = new UiKitDresser(root, kits);
     this.camp = new CampScreen(camp, quests);
-    this.parts = camp;
+    this.styles = camp.styles;
   }
 
   render(model: StrategicViewModel): void {
@@ -79,7 +80,7 @@ export class DomStrategicView implements StrategicView {
       case "muster":
         return this.muster.render(screen, this.emit);
       case "aftermath":
-        return aftermathView(screen, this.emit, { look: this.parts.looks.lookFor(screen.warbandType), pictures: this.parts.pictures });
+        return aftermathView(screen, this.emit, this.styles.settingFor(screen.warbandType));
     }
   }
 

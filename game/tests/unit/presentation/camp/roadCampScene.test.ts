@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
-import { NullEngine } from "@babylonjs/core";
-import type { AbstractMesh, Mesh, Scene, TargetCamera } from "@babylonjs/core";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NullEngine, Vector3 } from "@babylonjs/core";
+import type { AbstractMesh, Matrix, Mesh, Scene, TargetCamera } from "@babylonjs/core";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
 import { roadCampScene } from "../../../../src/presentation/camp/babylon/roadCampScene";
 import type { CampScene, CampSceneModel, CampTarget, SheetMaker } from "../../../../src/presentation/camp/campScene";
+import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
 import { POSES } from "../../../../src/presentation/camp/road/poses";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { withCubeTextures } from "../../support/cubeTextures";
@@ -14,6 +16,7 @@ const CLIPS = Object.values(POSES).map(({ clip }) => clip);
 /** So many frames let every figure be made ready, one a frame. */
 const FRAMES = 12;
 
+let art = smoothArt;
 let engine: NullEngine;
 let scene: CampScene;
 let picks: CampTarget[];
@@ -28,6 +31,7 @@ const sheets: SheetMaker = (missions) => {
   asked.push(missions.map(({ missionId }) => missionId));
   return drawSheets(missions);
 };
+let whereabouts: Whereabouts;
 
 const read = (url: string) => {
   reads.push(url);
@@ -40,6 +44,9 @@ const read = (url: string) => {
 /** What the page's clock says, in milliseconds: it moves on only as frames are drawn, so a walk takes the same frames on any machine. */
 let clock = 0;
 const FRAME_TIME = 100;
+/** Frames enough to walk up to the board and have its sheets swapped, or to walk back from it. */
+const WALK = 15;
+const makeScene = () => roadCampScene(() => engine, read, art.camp)({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts);
 
 /** Every timer turn draws one frame, as the render loop would. */
 async function draw(frames = FRAMES): Promise<void> {
@@ -64,6 +71,20 @@ const at = (selector: string) => {
 /** How many of a kind of mesh the graphics card draws, all their copies counted. */
 const copiesOf = (named: (mesh: AbstractMesh) => boolean) => drawn().meshes.filter(named).reduce((sum, mesh) => sum + (mesh as Mesh).thinInstanceCount, 0);
 const bodies = () => copiesOf((mesh) => mesh.name.endsWith("body"));
+/** How many rings lie on the ground: each a mesh of its own in ordinary 3D, copies of one in pixel art. */
+const rings = () => drawn().meshes.filter((mesh) => mesh.name.startsWith("camp ring ") && mesh.isEnabled()).length + copiesOf((mesh) => mesh.name === "rings");
+/** Where the only ring lies. */
+const ringAt = (): Vector3 => {
+  const [mesh] = drawn().meshes.filter(({ name }) => name === "camp ring picked" || name === "rings") as Mesh[];
+  if (!mesh) throw new Error("No ring");
+  return mesh.thinInstanceCount > 0 ? (mesh.thinInstanceGetWorldMatrices()[0] as Matrix).getTranslation() : mesh.position;
+};
+/** How high the road's cobbles lie, at their corner nearest to a place. */
+const roadHeightNear = ({ x, z }: Vector3): number => {
+  const corners = drawn().getMeshByName("camp road")?.getVerticesData("position") ?? [];
+  const places = Array.from({ length: corners.length / 3 }, (_, index) => Vector3.FromArray(corners, index * 3));
+  return places.reduce((nearest, corner) => (Math.hypot(corner.x - x, corner.z - z) < Math.hypot(nearest.x - x, nearest.z - z) ? corner : nearest)).y;
+};
 const thing = (name: string) => drawn().transformNodes.find((node) => node.name === name && !node.isDisposed()) ?? null;
 
 beforeEach(() => {
@@ -87,7 +108,8 @@ beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   engine = withCubeTextures(new NullEngine({ renderWidth: SIZE.width, renderHeight: SIZE.height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 }));
   vi.spyOn(engine, "createDepthStencilTexture").mockImplementation((_size, _options, target) => target.texture as never);
-  scene = roadCampScene(() => engine, read)({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets);
+  whereabouts = new Whereabouts();
+  scene = makeScene();
   document.body.append(scene.element);
 });
 
@@ -98,7 +120,14 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
-describe("the camp in 3D", () => {
+/** Every frame goes through a whole camp, which takes a busy machine a while. */
+const PATIENCE_MS = 15_000;
+
+describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the camp in %s", { timeout: PATIENCE_MS }, (_, drawnIn) => {
+  beforeAll(() => {
+    art = drawnIn;
+  });
+
   it("puts down the gate, the bridge, each building at its level and what stands where the band gathers", async () => {
     scene.show(CAMP);
     expect(scene.element.dataset["state"]).toBe("loading");
@@ -142,15 +171,15 @@ describe("the camp in 3D", () => {
     at(".camp-hire").click();
     at(".board").click();
     expect(picks).toEqual([{ kind: "building", id: "smithy" }, { kind: "fighter", id: "c" }, { kind: "hire" }, { kind: "missions" }]);
-    const ring = (name: string) => drawn().getMeshByName(`camp ring ${name}`);
-    expect(ring("picked")?.isEnabled()).toBe(false);
+    expect(rings()).toBe(0);
     scene.show({ ...CAMP, selected: { kind: "fighter", id: "c" } });
     expect(at('[data-fighter="c"]').getAttribute("aria-pressed")).toBe("true");
-    expect(ring("picked")?.isEnabled()).toBe(true);
+    expect(rings()).toBe(1);
+    expect(ringAt().y).toBeGreaterThan(roadHeightNear(ringAt()));
     at('[data-plot="smithy"]').dispatchEvent(new Event("pointerenter"));
-    expect(ring("pointed")?.isEnabled()).toBe(true);
+    expect(rings()).toBe(2);
     at('[data-plot="smithy"]').dispatchEvent(new Event("pointerleave"));
-    expect(ring("pointed")?.isEnabled()).toBe(false);
+    expect(rings()).toBe(1);
   });
 
   it("lays each button over what it stands for, the band's before the buildings up the road", async () => {
@@ -180,17 +209,17 @@ describe("the camp in 3D", () => {
 
   it("walks up the road with the wheel and back by dragging, no further than its ends", async () => {
     scene.show(CAMP);
-    await draw(1);
+    await draw();
     const start = camera().position.z;
     at("canvas").dispatchEvent(new WheelEvent("wheel", { deltaY: -300, bubbles: true, cancelable: true }));
-    await draw(20);
+    await draw(12);
     expect(camera().position.z).toBeGreaterThan(start + 8);
     const pointer = (type: string, x: number, y: number) => at("canvas").dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }), { pointerId: 1 }));
     pointer("pointerdown", 600, 700);
     pointer("pointermove", 500, 0);
     pointer("pointermove", 400, -9000);
     pointer("pointerup", 400, -9000);
-    await draw(30);
+    await draw(20);
     expect(camera().position.z).toBeCloseTo(start, 1);
     expect(camera().position.x).toBeGreaterThan(1);
   });
@@ -229,6 +258,14 @@ describe("the camp in 3D", () => {
     expect(scene.element.dataset["state"]).toBe("loading");
   });
 
+  it("starts where on the road the player went last, once drawn anew", async () => {
+    whereabouts.spot = { along: 12, aside: -2 };
+    scene.show(CAMP);
+    await draw();
+    expect(camera().position.z).toBeCloseTo(12, 0);
+    expect(camera().position.x).toBeCloseTo(-2, 0);
+  });
+
   it("rests while it is put away", async () => {
     scene.show(CAMP);
     await draw();
@@ -262,7 +299,11 @@ describe("the camp in 3D", () => {
     /** A room for the missions in the middle of the view. */
     const ROOM = { left: 200, top: 200, wide: 800, high: 400 };
     const boardAt = LOOK.gathering.scenery[0] ?? { x: Number.NaN, z: Number.NaN };
-    const fromBoard = () => Math.hypot(camera().position.x - boardAt.x, camera().position.z - boardAt.z);
+    /** The viewer's eye, which stands somewhere before anything is drawn through it. */
+    const viewer = () => (drawn().getCameraByName("camp camera") as TargetCamera).position;
+    const fromBoard = () => Math.hypot(viewer().x - boardAt.x, viewer().z - boardAt.z);
+    /** Whether it is in the picture: pixel art is drawn from lists of its own. */
+    const isSeen = (mesh: AbstractMesh | undefined) => mesh !== undefined && drawn().customRenderTargets.every(({ name, renderList }) => name !== "pixel points" || renderList?.includes(mesh));
     const board = () => {
       if (!scene.board) throw new Error("No board");
       return scene.board;
@@ -280,6 +321,7 @@ describe("the camp in 3D", () => {
       expect(asked).toHaveLength(2);
       expect(nailed()).toHaveLength(1);
       expect(corners()).toBe(three / 3);
+      expect(isSeen(nailed()[0])).toBe(true);
       scene.show({ ...CAMP, missions: [] });
       await draw(2);
       expect(nailed()).toHaveLength(0);
@@ -306,7 +348,7 @@ describe("the camp in 3D", () => {
       expect(fromBoard()).toBeGreaterThan(4);
       expect(come).not.toHaveBeenCalled();
       expect(nailed()[0]?.isEnabled()).toBe(true);
-      await draw(20);
+      await draw(WALK);
       expect(come).toHaveBeenCalledOnce();
       expect(fromBoard()).toBeLessThan(4);
       expect(camera().position.z).toBeLessThan(boardAt.z);
@@ -314,7 +356,7 @@ describe("the camp in 3D", () => {
       board().goBack();
       expect(at(".camp-overlay").hidden).toBe(false);
       expect(nailed()[0]?.isEnabled()).toBe(true);
-      await draw(20);
+      await draw(WALK);
       expect(camera().position.subtract(start).length()).toBeLessThan(0.01);
     });
 

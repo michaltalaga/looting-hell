@@ -12,7 +12,7 @@ import { ParchmentBoard } from "../../../src/presentation/dom/board/parchmentBoa
 import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { NOW, ScriptedRandom, context, d100, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
-import { LOOK, PICTURES, settle } from "./camp/campFixtures";
+import { campStyles, settle } from "./camp/campFixtures";
 
 const ctx = context();
 const camp = newCampaign(ctx);
@@ -28,8 +28,7 @@ const CAMP: CampScreenParts = {
   chosen: "buildings",
   remember: () => undefined,
   fallback: "buildings",
-  looks: { lookFor: () => LOOK },
-  pictures: PICTURES,
+  styles: campStyles(),
 };
 
 /** The board of missions, with a picture on the first mission's parchment alone. */

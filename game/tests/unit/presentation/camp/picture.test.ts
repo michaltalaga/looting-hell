@@ -1,0 +1,94 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PictureRoom } from "../../../../src/presentation/camp/campScene";
+import { pictureSlot } from "../../../../src/presentation/camp/picture";
+
+/** What a slot's place on the page tells it when its size changes. */
+let resized: (() => void)[] = [];
+
+const stand = () => document.createElement("svg");
+/** Puts a slot on the page, in a place of this size. */
+function placed(slot: HTMLElement, width: number, height: number): void {
+  document.body.append(slot);
+  Object.defineProperties(slot, { clientWidth: { value: width, configurable: true }, clientHeight: { value: height, configurable: true } });
+  for (const tell of resized) tell();
+}
+const shown = (slot: HTMLElement) => slot.querySelector("img")?.getAttribute("src") ?? null;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  resized = [];
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      private readonly tell: () => void;
+      constructor(tell: () => void) {
+        this.tell = tell;
+      }
+      observe(): void {
+        // It tells the size there is as soon as it looks.
+        resized.push(this.tell);
+        this.tell();
+      }
+      disconnect(): void {
+        resized = resized.filter((tell) => tell !== this.tell);
+      }
+    },
+  );
+});
+
+afterEach(() => {
+  document.body.replaceChildren();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("a place for a picture", () => {
+  it("waits, wanted while it is on the page, then shows the picture, or what stands in for one that can't be taken", async () => {
+    let room: PictureRoom | null = null;
+    const slot = pictureSlot("tile", (asked) => {
+      room = asked;
+      return Promise.resolve("tent.png");
+    }, stand);
+    expect(slot.classList.contains("picture-pending")).toBe(true);
+    expect((room as PictureRoom | null)?.isWanted()).toBe(false);
+    document.body.append(slot);
+    expect((room as PictureRoom | null)?.isWanted()).toBe(true);
+    await vi.runAllTimersAsync();
+    expect([shown(slot), slot.classList.contains("picture-pending")]).toEqual(["tent.png", false]);
+    const without = pictureSlot("tile", () => Promise.resolve(null), stand);
+    await vi.runAllTimersAsync();
+    expect(without.querySelector("svg")).not.toBeNull();
+    // Neither asked how large its place is, so neither is ever taken again.
+    expect(resized).toEqual([]);
+  });
+
+  it("has a picture made to fit it taken again once it rests at another size, showing the old one until then", async () => {
+    const taken: string[] = [];
+    const slot = pictureSlot("tile", async (room) => {
+      const { width, height } = await room.laidOut();
+      taken.push(`${width}x${height}`);
+      return taken.length === 3 ? null : `${width}x${height}.png`;
+    }, stand);
+    await vi.runAllTimersAsync();
+    expect(taken).toEqual([]);
+    placed(slot, 120, 80);
+    await vi.runAllTimersAsync();
+    expect(shown(slot)).toBe("120x80.png");
+    // Hidden, or dragged through sizes on the way back to its own, it keeps its picture.
+    placed(slot, 0, 0);
+    await vi.runAllTimersAsync();
+    placed(slot, 130, 80);
+    placed(slot, 120, 80);
+    await vi.runAllTimersAsync();
+    expect(taken).toEqual(["120x80"]);
+    placed(slot, 90, 60);
+    expect(shown(slot)).toBe("120x80.png");
+    await vi.runAllTimersAsync();
+    expect(shown(slot)).toBe("90x60.png");
+    // One that can't be taken leaves the last.
+    placed(slot, 60, 40);
+    await vi.runAllTimersAsync();
+    expect([taken.at(-1), shown(slot)]).toEqual(["60x40", "90x60.png"]);
+  });
+});

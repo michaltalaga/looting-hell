@@ -1,4 +1,4 @@
-import type { CampPictures, SceneBuilding, Wanted } from "./campScene";
+import type { CampPictures, PictureRoom, SceneBuilding } from "./campScene";
 import { buildingPictureName, fighterPictureName } from "./pictureNames";
 import type { CampLook } from "./road/campLook";
 
@@ -16,12 +16,12 @@ export class MadePictures implements CampPictures {
     this.otherwise = otherwise;
   }
 
-  async fighter(look: CampLook, recruitId: string, wounded: boolean, wanted: Wanted): Promise<string | null> {
+  async fighter(look: CampLook, recruitId: string, wounded: boolean, room: PictureRoom): Promise<string | null> {
     const name = fighterPictureName(look, recruitId, wounded);
-    return (name === null ? undefined : this.made.get(name)) ?? this.otherwise.fighter(look, recruitId, wounded, wanted);
+    return (name === null ? undefined : this.made.get(name)) ?? this.otherwise.fighter(look, recruitId, wounded, room);
   }
 
-  async building(look: CampLook, building: Pick<SceneBuilding, "id" | "level" | "status">, wanted: Wanted): Promise<string | null> {
-    return this.made.get(buildingPictureName(look, building)) ?? this.otherwise.building(look, building, wanted);
+  async building(look: CampLook, building: Pick<SceneBuilding, "id" | "level" | "status">, room: PictureRoom): Promise<string | null> {
+    return this.made.get(buildingPictureName(look, building)) ?? this.otherwise.building(look, building, room);
   }
 }

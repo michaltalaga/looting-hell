@@ -3,6 +3,7 @@ import type { ImprovementStatus, MissionCardModel } from "../../application/view
 import type { SheetStrip } from "../dom/board/missionBoardView";
 import type { CampLook } from "./road/campLook";
 import type { Room } from "./road/missionBoard";
+import type { Whereabouts } from "./road/whereabouts";
 
 /** What the player can pick in the camp: the missions are a way out of it, and everything else shows its card beside the scene. */
 export type CampTarget =
@@ -46,14 +47,25 @@ export interface CampSceneModel {
   readonly selected: CampTarget | null;
 }
 
-/** Whether whoever asked for a picture still has a place for it. */
-export type Wanted = () => boolean;
+/** How wide and high a picture is, in points, or its place on the page, in page pixels. */
+export interface PictureSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Where a picture is to go. */
+export interface PictureRoom {
+  /** Whether whoever asked for the picture still has a place for it. */
+  isWanted(): boolean;
+  /** How large that place is, once the page has laid it out. */
+  laidOut(): Promise<PictureSize>;
+}
 
 /** Pictures of the camp's models, each taken the first time it is asked for; null where one can't be, or isn't wanted any more by the time its turn comes. */
 export interface CampPictures {
   /** A fighter head to toe, with what they carry; a wounded one shows it. */
-  fighter(look: CampLook, recruitId: string, wounded: boolean, wanted: Wanted): Promise<string | null>;
-  building(look: CampLook, building: Pick<SceneBuilding, "id" | "level" | "status">, wanted: Wanted): Promise<string | null>;
+  fighter(look: CampLook, recruitId: string, wounded: boolean, room: PictureRoom): Promise<string | null>;
+  building(look: CampLook, building: Pick<SceneBuilding, "id" | "level" | "status">, room: PictureRoom): Promise<string | null>;
 }
 
 /** What a scene is drawn from: what the warband's camp is made of, and pictures of it. */
@@ -94,8 +106,8 @@ export interface CampScene {
   dispose(): void;
 }
 
-/** Makes a camp scene of a kind, which reports what the player picks. */
-export type CampSceneMaker = (setting: CampSetting, pick: (target: CampTarget) => void, sheets: SheetMaker) => CampScene;
+/** Makes a camp scene of a kind, which reports what the player picks. One the player walks about in starts at their `whereabouts` and keeps them. */
+export type CampSceneMaker = (setting: CampSetting, pick: (target: CampTarget) => void, sheets: SheetMaker, whereabouts: Whereabouts) => CampScene;
 
 /** The same target, whatever object holds it. */
 export function isSameTarget(a: CampTarget | null, b: CampTarget | null): boolean {

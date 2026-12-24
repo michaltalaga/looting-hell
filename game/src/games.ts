@@ -1,6 +1,5 @@
 import KEPT_FILES from "virtual:kept-files";
-import { CAMP_IN_3D, campSceneToOpen, SETTINGS_PREFIX } from "./composition/campChoice";
-import { campLooks } from "./composition/campLooks";
+import { CAMP_IN_3D, campLooksToOpen, campSceneToOpen, SETTINGS_PREFIX } from "./composition/campChoice";
 import { campModelsAhead } from "./composition/campModelsAhead";
 import { composeGames } from "./composition/composeGames";
 import { SessionAccountStatus } from "./infrastructure/account/sessionAccountStatus";
@@ -21,9 +20,9 @@ const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
 
 const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
-const looks = campLooks();
+const looks = campLooksToOpen(settings);
 const servedAt = keptAddresses(KEPT_FILES);
-/** What the camp in 3D is made of: nothing for a player who left it on another view, which needs none of it. */
+/** What the camp itself is made of: nothing for a player who left it on another view, which needs none of it. */
 const campFiles = (warbandTypeId: string) => (campSceneToOpen("", settings) === CAMP_IN_3D ? campModelsAhead(LOOTING_HELL.warbandTypes, looks, warbandTypeId).map(servedAt) : []);
 const fetchQuietly = (address: string) => window.fetch(address, { priority: "low" }).then((response) => response.arrayBuffer());
 

@@ -50,6 +50,10 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     await startGame(page, warband);
     await turnTo(page, "buildings");
     await expectToFit(page, "the buildings");
+    await page.getByRole("button", { name: /^Look/ }).click();
+    await expect(page.getByRole("group", { name: "Looks" })).toBeInViewport({ ratio: 1 });
+    await expectToFit(page, "the looks to choose from");
+    await page.getByRole("button", { name: /^Look/ }).click();
     await building(page, "bell-of-alarms");
     await expectToFit(page, "a building's card");
     await band(page);

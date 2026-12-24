@@ -13,14 +13,11 @@ import type { OpeningSight } from "../presentation/battle/boardSight";
 import { SightKeeper } from "../presentation/battle/boardSight";
 import type { MoodChoice } from "../presentation/battle/tactics/moodPicker";
 import type { PlaceChoice } from "../presentation/battle/tactics/placePicker";
-import { dressedFigures } from "../presentation/battle/dressedFigure";
-import { IN_HAND } from "../presentation/battle/pixelFigure";
 import { grimBoard } from "../presentation/battle/grimBoard";
 import { grimScenery } from "../presentation/battle/grimScenery";
 import type { TrialFigures } from "../presentation/battle/trialFigure";
-import { firstOf, trialFiguresFor3D, trialFiguresForPixels } from "../presentation/battle/trialFigure";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
-import { DRESSED_MODELS, STAND_IN_FIGURE } from "../themes/trialBattle/dressedModels";
+import { STAND_IN_FIGURE } from "../themes/trialBattle/dressedModels";
 import { TRIAL_BANDS, TRIAL_WEAPONS } from "../themes/trialBattle/trialBands";
 import { TRIAL_TERRAINS } from "../themes/trialBattle/trialTerrains";
 import { gridOf } from "./battlefieldProviders";
@@ -28,6 +25,7 @@ import type { LookSources, Setting3D } from "./boardLooks";
 import { boardLooks, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "./boardLooks";
 import type { ComposedTactics } from "./composeTactics";
 import { composeTactics } from "./composeTactics";
+import { TRIAL_FIGURES } from "./trialFigures";
 
 /** How many fighters a side may bring: its dressed figures and hell's creatures once, or every figure there is, as many as two whole bands would. */
 export const TRIAL_BAND_SIZES = [14, 20] as const;
@@ -75,14 +73,6 @@ export function composeTrial({ fightersASide, place, view, random, finish }: Tri
 
 /** The smooth 3D look's board, cut out along its hexes and adrift in hell, as the pixel looks show theirs, its fighters lit so that the player sees them. */
 const adriftInHell = (light: HellLight): Setting3D => ({ ground: slabGround(gridOf), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true, light }), fighterLight: litForTheViewer });
-
-const BY_SCRIPT = firstOf(dressedFigures(DRESSED_MODELS.pixel, IN_HAND), trialFiguresForPixels);
-/** What the figures on trial are drawn as: in ordinary 3D, in pixel art (sculpted for it, where they have been), and in pixel art made by script alone. */
-export const TRIAL_FIGURES = {
-  smooth: firstOf(dressedFigures(DRESSED_MODELS.smooth), trialFiguresFor3D),
-  pixel: firstOf(dressedFigures(DRESSED_MODELS.sculpted), BY_SCRIPT),
-  pixelByScript: BY_SCRIPT,
-} as const;
 
 /** The pixel look that is offered a second time with the figures made by script alone, to compare them with those sculpted for pixels. */
 const COMPARED_LOOK = "pixel-3";

@@ -1,6 +1,5 @@
 import { Scene, Vector3 } from "@babylonjs/core";
-import type { AbstractEngine, Texture } from "@babylonjs/core";
-import { softSpot } from "../../battle/babylon/atmosphere/softSpots";
+import type { AbstractEngine } from "@babylonjs/core";
 import { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { retireEngine } from "../../battle/babylon/retireEngine";
@@ -13,13 +12,14 @@ import { BOARD, readingSpot } from "../road/missionBoard";
 import type { Room } from "../road/missionBoard";
 import { missionBoardOf } from "../road/gathering";
 import type { RoadPlan } from "../road/roadPlan";
+import type { Whereabouts } from "../road/whereabouts";
 import { layRoad } from "../road/roadPlan";
+import type { CampDrawingMaker, Ringed } from "./campDrawing";
 import { pointAt } from "./campModels";
 import { CampStage } from "./campStage";
 import type { FighterPlace } from "./campStage";
 import { Curtain } from "./curtain";
 import { Overlay } from "./overlay";
-import type { Ringed } from "./rings";
 
 /** Makes the engine that draws on the canvas: WebGL in the browser. */
 export type CampEngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
@@ -41,8 +41,8 @@ const MS = 1000;
  * of Hell. The player walks up and down the road by dragging or with the wheel, and picks whatever stands there by
  * buttons laid over the picture, so the camp also works with a keyboard and a screen reader.
  */
-export function roadCampScene(makeEngine: CampEngineFactory, readModel: ReadModel): CampSceneMaker {
-  return (setting, pick, sheets) => new RoadCampScene(setting, pick, sheets, makeEngine, readModel);
+export function roadCampScene(makeEngine: CampEngineFactory, readModel: ReadModel, drawn: CampDrawingMaker): CampSceneMaker {
+  return (setting, pick, sheets, whereabouts) => new RoadCampScene(setting, pick, sheets, whereabouts, makeEngine, readModel, drawn);
 }
 
 /** Something the player can pick: its button, and the ring that shows it picked. */
@@ -70,7 +70,6 @@ class RoadCampScene implements CampScene {
   private readonly canvas: HTMLCanvasElement;
   private readonly overlay: Overlay;
   private readonly curtain: Curtain;
-  private readonly spot: Texture;
   private readonly library: ModelLibrary;
   private readonly resize = new ResizeObserver(() => this.fit());
   private readonly stopListening: () => void;
@@ -87,7 +86,7 @@ class RoadCampScene implements CampScene {
   private stale = true;
   private last = performance.now();
 
-  constructor({ look }: CampSetting, pick: (target: CampTarget) => void, sheets: SheetMaker, makeEngine: CampEngineFactory, readModel: ReadModel) {
+  constructor({ look }: CampSetting, pick: (target: CampTarget) => void, sheets: SheetMaker, whereabouts: Whereabouts, makeEngine: CampEngineFactory, readModel: ReadModel, drawn: CampDrawingMaker) {
     this.look = look;
     this.pick = pick;
     this.sheets = sheets;
@@ -98,10 +97,9 @@ class RoadCampScene implements CampScene {
     this.engine = makeEngine(this.canvas);
     this.scene = new Scene(this.engine);
     this.scene.skipPointerMovePicking = true;
-    this.curtain = new Curtain(this.element, this.scene, "Setting up camp…");
-    this.spot = softSpot(this.scene);
+    this.curtain = new Curtain(this.element, "Setting up camp…");
     this.library = new ModelLibrary(this.scene, readModel);
-    this.makeStage = (plan) => new CampStage(this.scene, plan, look, this.library, this.spot, () => {
+    this.makeStage = (plan) => new CampStage(this.scene, plan, look, this.library, drawn, whereabouts, () => {
       this.stale = true;
     });
     this.stopListening = listenForDrags(this.element, {
@@ -195,7 +193,7 @@ class RoadCampScene implements CampScene {
     const seconds = Math.min(LONGEST_FRAME, passed);
     this.lead(stage, seconds);
     const moved = stage.update(seconds, this.engine.getRenderWidth() / this.engine.getRenderHeight());
-    this.curtain.draw(this.loading, passed);
+    this.curtain.draw({ loading: this.loading, isReady: () => stage.isReady(), draw: () => stage.draw() }, passed);
     // Where things are on the screen is known only once they have been drawn.
     if (!this.curtain.isClosed && (moved || this.stale)) this.layButtons();
     this.sayState();
@@ -223,7 +221,7 @@ class RoadCampScene implements CampScene {
       const top = this.stage?.models.topOf(`building ${plot.id}`);
       if (placed && top !== null && top !== undefined) this.overlay.lay(placed.button, new Vector3(plot.x, top + PLATE_ABOVE, plot.z), 0);
     }
-    if (this.stage) this.overlay.arrange(this.scene, this.stage.camera.camera, this.element.clientWidth, this.element.clientHeight);
+    if (this.stage) this.overlay.arrange(this.stage.camera.camera, this.element.clientWidth, this.element.clientHeight);
   }
 
   private fit(): void {
@@ -320,6 +318,6 @@ class RoadCampScene implements CampScene {
       button.classList.toggle("selected", picked);
       button.setAttribute("aria-pressed", String(picked));
     }
-    this.stage?.rings.show(ringOf(selected), isSameTarget(this.pointed, selected) ? null : ringOf(this.pointed));
+    this.stage?.ring(ringOf(selected), isSameTarget(this.pointed, selected) ? null : ringOf(this.pointed));
   }
 }

@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { chooseMission, lineUp, takeMission } from "./campPage.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
-import { countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
+import { countPixels, expectPicturesShown, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
 
 /** How long the board and its fighters may take to show: drawn on the CPU, as in CI, a board takes seconds. */
 const DRAWN = { timeout: 90_000 };
@@ -124,24 +124,8 @@ test("the muster leads into the mission: set the band down by hand, take turns w
   await expect(page.getByTestId("fates").locator("[data-fighter]")).toHaveCount(band);
 });
 
-/** The share of neighbouring pixels in a patch of the board that differ only where squares of this size meet: 1 when it is all whole squares. */
-async function inSquaresOf(page: Page, size: number): Promise<number> {
-  const picture = await page.screenshot({ clip: PATCH, ...SCREENSHOT_TAKEN });
-  return page.evaluate(async ({ png, size: side }) => {
-    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
-    const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
-    context.drawImage(bitmap, 0, 0);
-    const { data, width, height } = context.getImageData(0, 0, bitmap.width, bitmap.height);
-    const changes = Array.from({ length: side }, () => 0);
-    for (let y = 0; y < height; y += 1) {
-      for (let x = 1; x < width; x += 1) {
-        const at = (y * width + x) * 4;
-        if (data[at] !== data[at - 4] || data[at + 1] !== data[at - 3] || data[at + 2] !== data[at - 2]) changes[x % side]! += 1;
-      }
-    }
-    return Math.max(...changes) / changes.reduce((sum, count) => sum + count, 0);
-  }, { png: picture.toString("base64"), size });
-}
+/** How much of a patch of the board is whole squares of this size. */
+const boardInSquaresOf = async (page: Page, size: number) => inSquaresOf(page, shownAs(await page.screenshot({ clip: PATCH, ...SCREENSHOT_TAKEN })), size);
 
 test("a mission is drawn in ordinary 3D, or as pixel art in the size chosen from the Look tray, and the choice is kept", async ({ page }) => {
   const battle = await openBoard(page);
@@ -170,7 +154,7 @@ test("a mission is drawn in ordinary 3D, or as pixel art in the size chosen from
     // The battle goes on as it was: only its look changes.
     await expect(chips(page, "placed")).toHaveCount(band);
     // The new look is drawn a frame or two after the board reports ready, so wait for its pixels.
-    await expect.poll(() => inSquaresOf(page, PIXEL_SIZES[id]), { message: id, timeout: DRAWN.timeout }).toBe(1);
+    await expect.poll(() => boardInSquaresOf(page, PIXEL_SIZES[id]), { message: id, timeout: DRAWN.timeout }).toBe(1);
   }
 
   // A mission later on opens in the look chosen last.

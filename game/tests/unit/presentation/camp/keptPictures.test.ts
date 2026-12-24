@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { KeptPictures } from "../../../../src/presentation/camp/keptPictures";
+import type { PictureTaker } from "../../../../src/presentation/camp/keptPictures";
 import { building, LOOK } from "./campFixtures";
 
-const taker = { fighter: vi.fn(() => Promise.resolve("fighter.png")), building: vi.fn(() => Promise.resolve("building.png")) };
-const wanted = () => true;
+const taker = { fighter: vi.fn<PictureTaker["fighter"]>(() => Promise.resolve("fighter.png")), building: vi.fn<PictureTaker["building"]>(() => Promise.resolve("building.png")) };
+/** A place on the page, laid out at a size and wanted for as long as it is said to be. */
+const place = (isWanted: () => boolean, width = 300, height = 200) => ({ isWanted, laidOut: () => Promise.resolve({ width, height }) });
+const wanted = place(() => true);
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -38,7 +41,7 @@ describe("pictures of the camp", () => {
     const slow = { ...taker, building: () => new Promise<string>((resolve) => taken.push(resolve)) };
     const pictures = new KeptPictures(() => Promise.resolve(slow));
     let inCamp = true;
-    const whileInCamp = () => inCamp;
+    const whileInCamp = place(() => inCamp);
     const [first, second, third] = [pictures.building(LOOK, building("smithy", 1), whileInCamp), pictures.building(LOOK, building("healer", 1), whileInCamp), pictures.building(LOOK, building("smithy", 2), whileInCamp)];
     // Asked for by two, a picture is taken while either still waits.
     void pictures.building(LOOK, building("smithy", 2), wanted);
@@ -59,12 +62,26 @@ describe("pictures of the camp", () => {
 
   it("loads nothing for a picture nobody waits for, and takes none when they left while it loaded", async () => {
     const load = vi.fn(() => Promise.resolve(taker));
-    expect(await new KeptPictures(load).fighter(LOOK, "rioter", false, () => false)).toBeNull();
+    expect(await new KeptPictures(load).fighter(LOOK, "rioter", false, place(() => false))).toBeNull();
     expect(load).not.toHaveBeenCalled();
-    const leftMeanwhile = () => load.mock.calls.length === 0;
+    const leftMeanwhile = place(() => load.mock.calls.length === 0);
     expect(await new KeptPictures(load).fighter(LOOK, "rioter", false, leftMeanwhile)).toBeNull();
     expect(load).toHaveBeenCalledOnce();
     expect(taker.fighter).not.toHaveBeenCalled();
+  });
+
+  it("takes one picture for every place, unless each is made to fit places of one size", async () => {
+    const small = place(() => true, 150, 100);
+    const forAll = new KeptPictures(() => Promise.resolve(taker));
+    await forAll.building(LOOK, building("smithy", 1), wanted);
+    await forAll.building(LOOK, building("smithy", 1), small);
+    expect(taker.building.mock.calls).toEqual([[LOOK, building("smithy", 1), null]]);
+    taker.building.mockClear();
+    const toFit = new KeptPictures(() => Promise.resolve(taker), "made to fit");
+    await toFit.building(LOOK, building("smithy", 1), wanted);
+    await toFit.building(LOOK, building("smithy", 1), wanted);
+    await toFit.building(LOOK, building("smithy", 1), small);
+    expect(taker.building.mock.calls).toEqual([[LOOK, building("smithy", 1), { width: 300, height: 200 }], [LOOK, building("smithy", 1), { width: 150, height: 100 }]]);
   });
 
   it("has none of a fighter with no figure, nor where none can be taken, and goes on with the next", async () => {

@@ -1,4 +1,5 @@
-import { PIXEL_SIZES, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "../../../src/composition/boardLooks.ts";
+import { PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "../../../src/composition/boardLooks.ts";
+import { PIXEL_SIZES } from "../../../src/composition/pixelSizes.ts";
 import type { PixelDepth } from "../../../src/composition/boardLooks.ts";
 import type { LiquidKind, PropKind } from "../../../src/domain/model/battlefield.ts";
 import { FlatSurfaces } from "../../../src/presentation/battle/babylon/flatSurfaces.ts";

@@ -2,6 +2,7 @@ import { TargetCamera, Vector3 } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
 import type { Lookout as Spot } from "../road/missionBoard";
 import type { RoadPlan } from "../road/roadPlan";
+import type { RoadSpot, Whereabouts } from "../road/whereabouts";
 
 /** A place on the way up the road: how far along it the viewer is, how high over the ground, how far down they look (radians), and how far to the sides they may step. */
 interface Lookout {
@@ -20,6 +21,8 @@ const WAY: readonly Lookout[] = [
   { z: 30, above: 6.4, down: 0.08, aside: 3 },
   { z: 42, above: 6, down: -0.04, aside: 2 },
 ];
+/** Where the viewer stands at first: at the foot of the way. */
+const COMING_IN: RoadSpot = { along: WAY[0]?.z ?? 0, aside: 0 };
 /** The ground under the viewer is felt this far ahead and behind, in metres, so that small rises don't shake them. */
 const FELT = 5;
 /** How high the picture opens, in radians, on a screen wide enough; on a narrow one it opens until this much shows to each side of the band, in metres, but no more than this. */
@@ -35,17 +38,19 @@ const FAR = 420;
 export class RoadCamera {
   readonly camera: TargetCamera;
   private readonly plan: RoadPlan;
-  /** Where the viewer is bound, and where they are: how far along the road, and aside. */
-  private bound = { along: WAY[0]?.z ?? 0, aside: 0 };
-  private at = { ...this.bound };
+  private readonly whereabouts: Whereabouts;
+  /** Where the viewer is. */
+  private at: RoadSpot;
   private aspect = 0;
   /** A spot off the road the viewer was led to, whether they are still wanted there, and how much of the way to it they are, from 0 to 1. */
   private spot: Spot | null = null;
   private led = false;
   private onWay = 0;
 
-  constructor(scene: Scene, plan: RoadPlan) {
+  constructor(scene: Scene, plan: RoadPlan, whereabouts: Whereabouts) {
     this.plan = plan;
+    this.whereabouts = whereabouts;
+    this.at = this.bound;
     this.camera = new TargetCamera("camp camera", Vector3.Zero(), scene);
     this.camera.minZ = NEAR;
     this.camera.maxZ = FAR;
@@ -57,7 +62,7 @@ export class RoadCamera {
     const [first, last] = [WAY[0] as Lookout, WAY.at(-1) as Lookout];
     const z = Math.max(first.z, Math.min(last.z, this.bound.along + along));
     const most = lookoutAt(z).aside;
-    this.bound = { along: z, aside: Math.max(-most, Math.min(most, this.bound.aside + aside)) };
+    this.whereabouts.spot = { along: z, aside: Math.max(-most, Math.min(most, this.bound.aside + aside)) };
   }
 
   /** Leads the viewer off the road to a spot, where they stay until let back; at once, or as a walk. */
@@ -101,6 +106,11 @@ export class RoadCamera {
     this.at = { along: this.at.along + left.along * share, aside: this.at.aside + left.aside * share };
     this.stand();
     return true;
+  }
+
+  /** Where the viewer is bound. */
+  private get bound(): RoadSpot {
+    return this.whereabouts.spot ?? COMING_IN;
   }
 
   private stand(): void {

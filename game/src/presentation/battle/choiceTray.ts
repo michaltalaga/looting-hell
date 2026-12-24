@@ -1,4 +1,5 @@
 import { el } from "../dom/elements";
+import "./choiceTray.css";
 
 /** What a tray's button says: what is chosen here, and what a click does. */
 export interface TrayWords {

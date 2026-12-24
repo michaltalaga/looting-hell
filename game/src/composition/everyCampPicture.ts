@@ -34,7 +34,7 @@ function fightersOf({ recruits }: WarbandType, look: CampLook): readonly CampPic
       if (!figure || name === null) return [];
       const { body, held, campClips } = figure;
       const models = [body, ...held.map(({ model }) => model), ...(wounded && campClips ? [campClips] : [])];
-      return [{ name, models, posed: JSON.stringify(held), take: (taker: PictureTaker) => taker.fighter(look, id, wounded) }];
+      return [{ name, models, posed: JSON.stringify(held), take: (taker: PictureTaker) => taker.fighter(look, id, wounded, null) }];
     })
   );
 }
@@ -44,7 +44,7 @@ function buildingsOf({ home }: Theme, { id: warband }: WarbandType, look: CampLo
     const states: readonly Pick<SceneBuilding, "level" | "status">[] = [{ level: 0, status: "unbuilt" }, { level: 1, status: "building" }, ...levels.map((_, index) => ({ level: index + 1, status: "built" as const }))];
     return states.map((state) => {
       const building = { id, ...state };
-      return { name: buildingPictureName(look, building), models: [modelOfBuilding(look, building)], posed: "", take: (taker: PictureTaker) => taker.building(look, building) };
+      return { name: buildingPictureName(look, building), models: [modelOfBuilding(look, building)], posed: "", take: (taker: PictureTaker) => taker.building(look, building, null) };
     });
   });
 }

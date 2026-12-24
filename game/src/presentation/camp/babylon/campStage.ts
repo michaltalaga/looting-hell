@@ -1,8 +1,4 @@
-import { Color3, Color4, DirectionalLight, HemisphericLight, PBRMaterial, PointLight, Scene, ShadowGenerator, Vector3 } from "@babylonjs/core";
-import type { Texture } from "@babylonjs/core";
-import { HellSmoke } from "../../battle/babylon/atmosphere/hellSmoke";
-import { gradePicture, GRIM_GRADE } from "../../battle/babylon/atmosphere/pictureGrading";
-import { litForTheViewer, surroundings } from "../../battle/babylon/fighterLight";
+import type { Scene, Vector3 } from "@babylonjs/core";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { CampSceneModel } from "../campScene";
 import { arrangeBand } from "../road/arrangeBand";
@@ -11,29 +7,15 @@ import { missionBoardOf } from "../road/gathering";
 import type { GroundPoint, Standing } from "../road/ground";
 import { POSES } from "../road/poses";
 import type { RoadPlan } from "../road/roadPlan";
-import { fillAir } from "./campAir";
+import type { Whereabouts } from "../road/whereabouts";
 import { CampBand } from "./campBand";
 import type { CastMember } from "./campBand";
-import { lickingFlames, THROAT_FIRE } from "./campFlames";
+import type { CampDrawing, CampDrawingMaker, Ringed } from "./campDrawing";
 import { CampModels, pointAt } from "./campModels";
+import type { Curtained } from "./curtain";
 import { MissionSheets } from "./missionSheets";
-import { Rings } from "./rings";
 import { RoadCamera } from "./roadCamera";
-import { roadGround } from "./roadGround";
 
-/** The light: a cold sky, a low sun behind the viewer's shoulder, the fire in the gate and the lamps where the band is. */
-const SKY = { colour: "#8d8796", ground: "#4a2a20", strength: 0.95 } as const;
-const SUN = { way: new Vector3(0.62, -0.72, 0.5), colour: "#e8cfb0", strength: 4.2 } as const;
-const GATE_FIRE = { colour: "#ff6a26", strength: 2600, reach: 75, high: 5, before: 5 } as const;
-const LAMP = { colour: "#ff9a4a", strength: 160, reach: 26 } as const;
-/** Haze, red from the fires, that takes over with distance. */
-const HAZE = { colour: "#5a2418", thickness: 0.0085 } as const;
-/** The dusk of the grim battlefields, a little lighter: here the player looks for people, not at a fight. */
-const CAMP_GRADE = { ...GRIM_GRADE, exposure: 2.6 } as const;
-/** The smoke all round is this far off, in metres: inside the camera's far limit. */
-const SMOKE_RADIUS = 300;
-/** What stands still casts its shadow once: the shadows' picture is this many points across, and this dark. */
-const SHADOWS = { size: 4096, light: 0.25, bias: 0.002, normalBias: 0.03, reach: 70 } as const;
 /** How far behind the gate's threshold its fire burns, in metres. */
 const THROAT = 2.6;
 /** A fighter is as tall as this to the pointer, in metres, and lower when not on their feet. */
@@ -54,52 +36,46 @@ export interface Settled {
   readonly beds: readonly Standing[];
 }
 
-/** Everything drawn of a camp laid out one way. */
-export class CampStage {
+/** A camp laid out one way: what stands where in it, who does what, and the viewer. How all that looks is its drawing's. */
+export class CampStage implements Curtained {
   readonly plan: RoadPlan;
   readonly camera: RoadCamera;
   readonly models: CampModels;
   readonly band: CampBand;
-  readonly rings: Rings;
   /** The missions' sheets, on the board where the band gathers; null where there is none. */
   readonly sheets: MissionSheets | null;
-  private readonly scene: Scene;
-  private readonly smoke: HellSmoke;
-  private readonly burn: (seconds: number) => void;
-  private readonly shadows: ShadowGenerator;
-  private shadowsStale = true;
+  private readonly drawing: CampDrawing;
+  /** Whether what stands still has changed since the drawing was told of it. */
+  private stale = true;
 
-  constructor(scene: Scene, plan: RoadPlan, look: CampLook, library: ModelLibrary, spot: Texture, changed: () => void) {
-    this.scene = scene;
+  constructor(scene: Scene, plan: RoadPlan, look: CampLook, library: ModelLibrary, drawn: CampDrawingMaker, whereabouts: Whereabouts, changed: () => void) {
     this.plan = plan;
-    this.camera = new RoadCamera(scene, plan);
-    scene.activeCamera = this.camera.camera;
-    scene.clearColor = Color4.FromColor3(Color3.FromHexString(HAZE.colour).toLinearSpace(), 1);
-    scene.fogMode = Scene.FOGMODE_EXP2;
-    scene.fogDensity = HAZE.thickness;
-    scene.fogColor = Color3.FromHexString(HAZE.colour).toLinearSpace();
-    gradePicture(scene, this.camera.camera, CAMP_GRADE, true);
-    const sun = this.light(look, plan);
-    this.shadows = stillShadows(sun);
-    this.smoke = new HellSmoke(scene);
-    this.smoke.resize(SMOKE_RADIUS);
-    roadGround(scene, plan);
-    const mouth = pointAt({ x: plan.gate.x, z: plan.gate.z + THROAT }, plan.heightAt(plan.gate));
-    this.burn = lickingFlames(scene, mouth, THROAT_FIRE);
-    fillAir(scene, spot, mouth.add(new Vector3(0, 3, -4)));
-    this.models = new CampModels(scene, library, surroundings(scene), () => {
-      this.shadowsStale = true;
-      changed();
+    this.camera = new RoadCamera(scene, plan, whereabouts);
+    const { gate } = plan;
+    const { lamp } = look.gathering;
+    this.drawing = drawn(scene, {
+      plan,
+      lamp: pointAt(lamp, plan.heightAt(lamp) + lamp.high),
+      throat: pointAt({ x: gate.x, z: gate.z + THROAT }, plan.heightAt(gate)),
+      viewer: this.camera.camera,
     });
-    this.band = new CampBand(scene, library, litForTheViewer(scene, this.camera.camera), spot);
-    this.rings = new Rings(scene);
+    const restood = () => {
+      this.stale = true;
+      changed();
+    };
+    this.models = new CampModels(scene, library, this.drawing, restood);
+    this.band = new CampBand(scene, library, this.drawing);
     const board = missionBoardOf(look.gathering);
-    this.sheets = board ? new MissionSheets(scene, board, plan.heightAt(board)) : null;
+    this.sheets = board ? new MissionSheets(scene, this.drawing, board, plan.heightAt(board), restood) : null;
     this.furnish(look);
   }
 
   get loading(): boolean {
     return this.models.loading || this.band.loading;
+  }
+
+  isReady(): boolean {
+    return this.drawing.isReady();
   }
 
   /** Finds everyone something to do, and says where each is and how tall they stand there. */
@@ -119,35 +95,23 @@ export class CampStage {
     return { band, places, beds };
   }
 
+  /** Draws a ring round what is picked and round what is pointed at, and no others. */
+  ring(picked: Ringed | null, pointed: Ringed | null): void {
+    this.drawing.ring(picked, pointed);
+  }
+
   /** Moves everything on by so many seconds; says whether the viewer moved. */
   update(seconds: number, aspect: number): boolean {
-    this.smoke.update(seconds);
-    this.burn(seconds);
     this.band.update(seconds);
     // Once for everything that came since the last frame: while the camp loads, that is many things.
-    if (this.shadowsStale) this.castShadows();
+    if (this.stale) this.drawing.stand(this.models.drawn, this.sheets?.meshes ?? []);
+    this.stale = false;
+    this.drawing.update(seconds);
     return this.camera.update(seconds, aspect);
   }
 
-  private light({ gathering }: CampLook, plan: RoadPlan): DirectionalLight {
-    const sky = new HemisphericLight("camp sky", new Vector3(0, 1, -0.3), this.scene);
-    sky.diffuse = Color3.FromHexString(SKY.colour);
-    sky.groundColor = Color3.FromHexString(SKY.ground);
-    sky.intensity = SKY.strength;
-    const sun = new DirectionalLight("camp sun", SUN.way.normalizeToNew(), this.scene);
-    sun.diffuse = Color3.FromHexString(SUN.colour);
-    sun.intensity = SUN.strength;
-    const { gate } = plan;
-    this.fire("camp gate fire", pointAt({ x: gate.x, z: gate.z - GATE_FIRE.before }, plan.heightAt(gate) + GATE_FIRE.high), GATE_FIRE);
-    this.fire("camp lamp", pointAt(gathering.lamp, plan.heightAt(gathering.lamp) + gathering.lamp.high), LAMP);
-    return sun;
-  }
-
-  private fire(name: string, at: Vector3, { colour, strength, reach }: { readonly colour: string; readonly strength: number; readonly reach: number }): void {
-    const light = new PointLight(name, at, this.scene);
-    light.diffuse = Color3.FromHexString(colour);
-    light.intensity = strength;
-    light.range = reach;
+  draw(): void {
+    this.drawing.draw(this.band);
   }
 
   /** Puts down what every camp has and what stands where this band gathers. */
@@ -159,29 +123,4 @@ export class CampStage {
       this.models.place(`scenery ${index}`, { x, z, turn, ...(scale === undefined ? {} : { scale }), model: sceneryModel(model), height: on({ x, z }) });
     });
   }
-
-  /** The shadows of what stands still are drawn again only when something else stands there. */
-  private castShadows(): void {
-    this.shadowsStale = false;
-    const map = this.shadows.getShadowMap();
-    if (!map) return;
-    map.renderList = [...this.models.casters];
-    map.resetRefreshCounter();
-    // Whether a material reads shadows is settled when it is compiled, by whether anything cast one then.
-    for (const material of this.scene.materials) if (material instanceof PBRMaterial) material.markAsDirty(PBRMaterial.LightDirtyFlag);
-  }
-}
-
-function stillShadows(sun: DirectionalLight): ShadowGenerator {
-  const { size, light, bias, normalBias, reach } = SHADOWS;
-  sun.position = sun.direction.scale(-reach);
-  const shadows = new ShadowGenerator(size, sun);
-  shadows.usePercentageCloserFiltering = true;
-  shadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
-  shadows.bias = bias;
-  shadows.normalBias = normalBias;
-  shadows.darkness = light;
-  const map = shadows.getShadowMap();
-  if (map) map.refreshRate = 0;
-  return shadows;
 }

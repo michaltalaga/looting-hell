@@ -4,7 +4,7 @@ import { campLooks } from "../../src/composition/campLooks";
 import { everyCampPicture } from "../../src/composition/everyCampPicture";
 import { siteModelFiles } from "../../src/presentation/battle/siteModelFiles";
 import { STUDIO_RECIPE } from "../../src/presentation/camp/babylon/campStudio";
-import { webglCampPictures } from "../../src/presentation/camp/babylon/webglRoadCamp";
+import { smoothArt, webglCampPictures } from "../../src/presentation/camp/babylon/webglRoadCamp";
 import { LOOTING_HELL } from "../../src/themes/lootingHell/lootingHellTheme";
 import type { Ingredients } from "./madeFrom.ts";
 
@@ -21,7 +21,7 @@ declare global {
 }
 
 const pictures = everyCampPicture(LOOTING_HELL, campLooks());
-const taker = webglCampPictures((url) => siteModelFiles((address) => fetch(address)).read(url));
+const taker = webglCampPictures((url) => siteModelFiles((address) => fetch(address)).read(url), smoothArt);
 window.studio = {
   pictures: pictures.map(({ name, models, posed }) => ({ name, models, posed, recipe: STUDIO_RECIPE })),
   take: (name) => pictures.find((picture) => picture.name === name)?.take(taker) ?? Promise.resolve(null),

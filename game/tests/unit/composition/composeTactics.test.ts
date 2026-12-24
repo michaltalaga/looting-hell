@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { TacticalViewModel } from "../../../src/application/battle/tactics/tacticalModel";
 import { encounterOf, previewMuster } from "../../../src/application/queries";
 import { composeTactics } from "../../../src/composition/composeTactics";
-import { TRIAL_FIGURES } from "../../../src/composition/composeTrial";
+import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
 import type { BattleEncounter } from "../../../src/domain/contracts/battleEncounter";
 import type { BattleReport } from "../../../src/domain/contracts/battleReport";
 import type { MissionDefinition } from "../../../src/domain/model/mission";

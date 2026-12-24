@@ -16,16 +16,14 @@ import { DomStrategicView } from "./presentation/dom/domStrategicView";
 import { BundledUiKits } from "./presentation/dom/bundledUiKits";
 import { MISSION_PICTURES } from "./themes/lootingHell/missionPictures";
 import { UI_KIT_NOTES, UI_KIT_PICTURES } from "./themes/lootingHell/uiKits";
-import { CAMP_IN_3D, campSceneToOpen, CAMP_SCENE_SETTING, SETTINGS_PREFIX } from "./composition/campChoice";
-import { campLooks } from "./composition/campLooks";
+import { CAMP_IN_3D, campSceneToOpen, CAMP_SCENE_SETTING, CAMP_STYLE_SETTING, SETTINGS_PREFIX } from "./composition/campChoice";
+import { campStyles } from "./composition/campStyles";
 import { bandScene } from "./presentation/camp/bandScene";
 import { buildingsScene } from "./presentation/camp/buildingsScene";
 import type { CampSceneKind } from "./presentation/camp/campScreen";
-import { KeptPictures } from "./presentation/camp/keptPictures";
-import { MadePictures } from "./presentation/camp/madePictures";
+import { CampStyles } from "./presentation/camp/campStyles";
 import type { ReadModel } from "./presentation/battle/babylon/modelLibrary";
 import { siteModelFiles } from "./presentation/battle/siteModelFiles";
-import { CAMP_PICTURES } from "./themes/lootingHell/campPictures";
 import { KeyValueSettingStore } from "./infrastructure/storage/keyValueSettingStore";
 
 const SEED_RANGE = 4_294_967_296;
@@ -36,11 +34,9 @@ const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.fl
 const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
 
-/** The 3D engine and what the camp draws with it, loaded when first needed. */
-const campIn3D = () => import("./presentation/camp/babylon/webglRoadCamp");
 /** The views of the camp: the camp itself, then its band and its buildings, each side by side. */
 const CAMP_SCENES: readonly CampSceneKind[] = [
-  { id: CAMP_IN_3D, name: "Camp", load: () => campIn3D().then(({ webglRoadCamp }) => webglRoadCamp(readModel)) },
+  { id: CAMP_IN_3D, name: "Camp", load: (style) => style.camp() },
   { id: "band", name: "Band", load: () => Promise.resolve(bandScene) },
   { id: "buildings", name: "Buildings", load: () => Promise.resolve(buildingsScene) },
 ];
@@ -62,8 +58,10 @@ function boardBattles(random: RandomSource): BattleReportSource {
 }
 
 const chosenScene = campSceneToOpen(window.location.search, settings);
+/** How the camp is drawn: as `?look=` in the address asks, as in a battle, or as it was last. */
+const styles = new CampStyles(campStyles(readModel), { asked: new URLSearchParams(window.location.search).get("look"), last: settings.read(CAMP_STYLE_SETTING), remember: (styleId) => settings.write(CAMP_STYLE_SETTING, styleId) });
 // The engine is the camp's largest file: sent for at once, it comes while the game itself is being looked up.
-if (chosenScene === CAMP_IN_3D) void campIn3D();
+if (chosenScene === CAMP_IN_3D) void styles.chosen.camp();
 
 /** Opens the saved game the address names, or sends the player to their list of games when there is none to open. */
 async function openCamp(app: HTMLElement): Promise<void> {
@@ -88,9 +86,8 @@ async function openCamp(app: HTMLElement): Promise<void> {
         chosen: chosenScene,
         remember: (kind) => settings.write(CAMP_SCENE_SETTING, kind),
         fallback: "buildings",
-        looks: campLooks(),
+        styles,
         ...editing,
-        pictures: new MadePictures(CAMP_PICTURES, new KeptPictures(() => campIn3D().then(({ webglCampPictures }) => webglCampPictures(readModel)))),
       },
       new ParchmentBoard(MISSION_PICTURES),
       new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES),

@@ -1,13 +1,10 @@
 import type { AbilityCardModel, MissionCostModel, MusterChoiceModel, MusterScreenModel, RosterTableRowModel } from "../../application/view/viewModel";
 import type { MissionBoardView } from "./board/missionBoardView";
 import type { Emit } from "./elements";
-import type { CampScreenParts } from "../camp/campScreen";
 import type { CampSetting } from "../camp/campScene";
+import type { CampStyles } from "../camp/campStyles";
 import { lineUpCard } from "../camp/lineUpCard";
 import { actionButton, el } from "./elements";
-
-/** What the band is drawn from in its line-up: the same looks and pictures as in the camp. */
-export type LineUpParts = Pick<CampScreenParts, "looks" | "pictures">;
 
 interface Card {
   /** What the card tells, so that one that tells the same is kept. */
@@ -22,18 +19,19 @@ interface Card {
  */
 export class MusterScreen {
   private readonly quests: MissionBoardView;
-  private readonly parts: LineUpParts;
+  private readonly styles: CampStyles;
   /** The cards on show, by fighter: kept between redraws, so that a click doesn't make every picture flicker. */
   private cards = new Map<string, Card>();
   private numbersOpen = false;
 
-  constructor(quests: MissionBoardView, parts: LineUpParts) {
+  /** The band is drawn in its line-up in the style chosen for the camp. */
+  constructor(quests: MissionBoardView, styles: CampStyles) {
     this.quests = quests;
-    this.parts = parts;
+    this.styles = styles;
   }
 
   render(model: MusterScreenModel, emit: Emit): HTMLElement {
-    const setting: CampSetting = { look: this.parts.looks.lookFor(model.warbandType), pictures: this.parts.pictures };
+    const setting = this.styles.settingFor(model.warbandType);
     this.cards = new Map(model.choices.map((choice) => [choice.fighterId, this.cardOf(choice, model.warbandType, setting, emit)]));
     return el(
       "main",

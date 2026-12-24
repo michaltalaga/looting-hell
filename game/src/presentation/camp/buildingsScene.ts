@@ -57,7 +57,7 @@ class BuildingsScene implements CampScene {
         attrs: { type: "button", "data-plot": building.id, "data-focus": `plot:${building.id}`, "aria-label": building.name, "aria-pressed": String(chosen) },
         onClick: () => this.pick(target),
       },
-      pictureSlot("tile-picture", (wanted) => pictures.building(look, building, wanted), () => el("span", { className: "tile-blank fell", attrs: { "aria-hidden": "true" } }, building.name.slice(0, 1))),
+      pictureSlot("tile-picture", (room) => pictures.building(look, building, room), () => el("span", { className: "tile-blank fell", attrs: { "aria-hidden": "true" } }, building.name.slice(0, 1))),
       el("span", { className: "tile-name fell" }, building.name),
       el("span", { className: "tile-kind muted small" }, building.kindName),
       el(

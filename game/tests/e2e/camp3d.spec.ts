@@ -1,7 +1,8 @@
-import { KIT_LAYOUT, funds, scene } from "./campPage.ts";
+import { KIT_LAYOUT, card, funds, scene, turnTo } from "./campPage.ts";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
+import { expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
 
 // The 3D camp draws its models on the CPU, so it runs with the other heavy 3D specs, one at a time.
 
@@ -12,15 +13,22 @@ const DRAWN = { timeout: 60_000 };
 const SLOW_TEST = 180_000;
 /** Small enough to be drawn quickly on a CPU, wide enough for a card beside the camp. */
 const WINDOW = { width: 960, height: 640 };
+/** Wide enough for the pictures of the buildings to show their pixels in full: in a small place they are made finer. */
+const ROOMY = { width: 1920, height: 1080 };
 /** How long the camera may take to walk where the player sends it, at a few frames a second. */
 const WALKED = { timeout: 60_000 };
 /** How far one drag moves the mouse down the camp, and one push of the wheel, in pixels. */
 const DRAG = 250;
 const PUSH = 400;
+/** The size of pixel art looked at: so many page pixels to an art pixel. */
+const PIXEL = 3;
 /** A spot on the road with nobody on it. */
 const BARE = { x: 480, y: 420 };
 /** How far a building's plate must have moved on the screen for the player to have walked on, in pixels. */
 const WALKED_ON = 60;
+/** The part of the window looked at for its pixels, clear of the page's header, and what is laid over the camp, left out there. */
+const PATCH = { x: 120, y: 200, width: 600, height: 300 };
+const BARE_CAMP = { clip: PATCH, style: ".camp-overlay, .camp-hud, [data-testid='board-screen'] { visibility: hidden }", ...DRAWN };
 
 test.describe.configure({ timeout: SLOW_TEST });
 test.use({ viewport: WINDOW });
@@ -103,4 +111,45 @@ test("the player walks up to the board where the band gathers, reads the mission
   await page.getByRole("button", { name: "Back to camp" }).click();
   await expect(board).toBeHidden();
   await expect.poll(async () => Math.abs((await plateDown(page, "bell-of-alarms")) - start), WALKED).toBeLessThan(1);
+});
+
+test("the camp, its band and its buildings are drawn as pixel art once that is chosen from the Look tray, and stay so after a reload", async ({ page }) => {
+  const small = page.viewportSize()!;
+  await startGame(page);
+  await page.setViewportSize(ROOMY);
+  await expectPicturesShown(scene(page).locator(".tile-picture img"));
+  const look = page.getByRole("button", { name: /^Look/ });
+  await expect(look).toContainText("3D");
+  const pictures = (view: string) => scene(page).locator(`${view} img`);
+  const firstOf = (view: string) => pictures(view).first().evaluate((picture) => (picture as HTMLImageElement).src);
+  expect(await inSquaresOf(page, await firstOf(".tile-picture"), PIXEL)).toBeLessThan(1);
+
+  await look.click();
+  const cards = page.getByRole("group", { name: "Looks" }).getByRole("button");
+  await expect(cards).toHaveText(["3D", "Pixel 2", "Pixel 3", "Pixel 4"]);
+  await expectPicturesShown(cards.locator("img"));
+  await page.locator(`[data-look="pixel-${PIXEL}"]`).click();
+  await expect(cards).toHaveCount(0);
+  await expect(look).toContainText(`Pixel ${PIXEL}`);
+  // The view looked at stays, drawn anew.
+  await expect(scene(page)).toHaveAttribute("data-scene", "buildings");
+  await expectPicturesShown(pictures(".tile-picture"));
+  expect(await inSquaresOf(page, await firstOf(".tile-picture"), PIXEL)).toBe(1);
+
+  await page.reload();
+  await expect(look).toContainText(`Pixel ${PIXEL}`);
+  await turnTo(page, "band");
+  await expectPicturesShown(pictures(".line-up-figure"));
+  expect(await inSquaresOf(page, await firstOf(".line-up-figure"), PIXEL)).toBe(1);
+  await page.setViewportSize(small);
+  await turnTo(page, "camp");
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
+  const campInSquares = async () => inSquaresOf(page, shownAs(await page.screenshot(BARE_CAMP)), PIXEL);
+  await expect.poll(campInSquares, LOADED).toBe(1);
+  // What stands in the camp can be clicked as in 3D, and the missions are read before a board drawn like the rest.
+  await plate(page, "gaping-jaw").click();
+  await expect(card(page, "gaping-jaw")).toBeVisible();
+  await scene(page).getByRole("button", { name: "Mission board" }).click();
+  await expect(page.getByTestId("board-screen")).toHaveAttribute("data-reading", "there", WALKED);
+  expect(await campInSquares()).toBe(1);
 });

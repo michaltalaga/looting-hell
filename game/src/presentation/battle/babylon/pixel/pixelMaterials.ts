@@ -92,9 +92,10 @@ export class PixelMaterials {
     return this.pictured(`painted ${name}`, KIND.scenery, SCENERY_TONES, picture);
   }
 
-  /** Scenery whose picture was made for smooth 3D, full of fine shades: each point takes the average there, brought to a few steps of light and hue, and what shines in it, by the picture `glow`, shines. */
+  /** Scenery whose picture was made for smooth 3D, full of fine shades: each point takes the average there, brought to a few steps of light and hue, and what shines in it, by the picture `glow`, shines. Where a picture is see-through, there is nothing. */
   stepped(name: string, picture: BaseTexture, glow: BaseTexture | null): ShaderMaterial {
     const shines = glow ? "vec3 shine = shown(texture2D(glow, vUv, SOFTER).rgb); if (max(shine.r, shine.g) > SHINING) return vec4(shine, 0.0);" : "";
+    const cutOut = picture.hasAlpha ? "if (texture2D(picture, vUv, SOFTER).a < CUT) discard;" : "";
     const material = this.solid({
       name: `stepped ${name}`,
       kind: KIND.scenery,
@@ -103,10 +104,12 @@ export class PixelMaterials {
       declare: `uniform sampler2D picture, glow;
       const float SOFTER = ${SOFTER.toFixed(1)};
       const float SHINING = ${SHINING.toFixed(2)};
+      const float CUT = 0.5;
       const vec3 STEP = vec3(${COLOUR_STEP.light.toFixed(3)}, ${COLOUR_STEP.hue.toFixed(3)}, ${COLOUR_STEP.hue.toFixed(3)});`,
       helpers: `
       vec3 shown(vec3 texel) { return ${readsLinear(picture) ? "toSrgb(texel)" : "texel"}; }
       vec4 stepped() {
+        ${cutOut}
         ${shines}
         vec3 lab = toLab(shown(texture2D(picture, vUv, SOFTER).rgb));
         return vec4(fromLab(floor(lab / STEP + 0.5) * STEP), 1.0);

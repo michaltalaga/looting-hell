@@ -43,7 +43,7 @@ describe("what each warband's camp is made of", () => {
   it("gathers each warband where its type says, and one that doesn't say where bands usually do", () => {
     const [first] = LOOTING_HELL.warbandTypes;
     if (!first) throw new Error("No warbands");
-    const gatheringOf = (gathersAt?: string) => campLooks([{ ...first, ...(gathersAt ? { gathersAt } : { gathersAt: undefined as never }) }]).lookFor(first.id).gathering.id;
+    const gatheringOf = (gathersAt?: string) => campLooks(undefined, [{ ...first, ...(gathersAt ? { gathersAt } : { gathersAt: undefined as never }) }]).lookFor(first.id).gathering.id;
     expect(gatheringOf("tavern")).toBe("tavern");
     expect(gatheringOf()).toBe("street");
     expect(() => gatheringOf("moon")).toThrow();
@@ -54,7 +54,7 @@ describe("what each warband's camp is made of", () => {
     const [first] = LOOTING_HELL.warbandTypes;
     const [recruit] = first?.recruits ?? [];
     if (!first || !recruit) throw new Error("No fighters");
-    const look = campLooks([{ ...first, recruits: [{ ...recruit, figure: "never-made" }] }]).lookFor(first.id);
+    const look = campLooks(undefined, [{ ...first, recruits: [{ ...recruit, figure: "never-made" }] }]).lookFor(first.id);
     expect(look.figureOf(recruit.id)).not.toBeNull();
     expect(look.figureOf("deleted-since")).toEqual(look.figureOf(recruit.id));
     expect(look.buildingModel("nowhere", 1)).toBeNull();
@@ -65,7 +65,7 @@ describe("what each warband's camp is made of", () => {
     const [first] = LOOTING_HELL.warbandTypes;
     const [recruit] = first?.recruits ?? [];
     if (!first || !recruit) throw new Error("No fighters");
-    const figure = campLooks([{ ...first, recruits: [{ ...recruit, figure: "hellhound" }] }]).lookFor(first.id).figureOf(recruit.id);
+    const figure = campLooks(undefined, [{ ...first, recruits: [{ ...recruit, figure: "hellhound" }] }]).lookFor(first.id).figureOf(recruit.id);
     expect(figure?.body).toContain("hellhound");
     expect(isMade(figure?.body ?? "")).toBe(true);
   });
