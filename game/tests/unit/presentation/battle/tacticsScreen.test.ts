@@ -147,8 +147,16 @@ describe("the hex battle's screen", () => {
     expect(root.querySelector('[data-testid="strike-line"]')).toBeNull();
     battle.handle({ type: "pointAtFighter", fighterId: enemy.id });
     expect(root.querySelector('[data-testid="strike-line"]')).toBeNull();
+    const told = vi.spyOn(screen.stage, "announce");
     screen.frame(1);
     expect(text("strike-line")).toContain(first.name);
+    // The board hears of it too, to show it; once the screen is closed, it no longer does.
+    expect(told).toHaveBeenCalledWith(expect.objectContaining({ type: "struck", attackerId: first.id, defenderId: enemy.id }));
+    told.mockClear();
+    screen.dispose();
+    battle.handle({ type: "retreat" });
+    expect(battle.state.phase).toBe("over");
+    expect(told).not.toHaveBeenCalled();
   });
 
   it("changes how the battle is drawn from the bar while it goes on, and remembers the look chosen", async () => {

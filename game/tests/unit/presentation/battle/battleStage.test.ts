@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { BattleFighter, BattleState } from "../../../../src/domain/battle/battleState";
 import type { PropDefinition, PropKind } from "../../../../src/domain/model/battlefield";
 import type { FighterLook } from "../../../../src/domain/model/look";
-import { BAKE_FPS, bakeBody, offsetToStart, partName, shownRow } from "../../../../src/presentation/battle/babylon/bakedBody";
+import { BAKE_FPS, bakeBody, partName, shownRow } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { BattleStage } from "../../../../src/presentation/battle/babylon/battleStage";
 import { BoardView } from "../../../../src/presentation/battle/babylon/boardView";
 import { SheetGround } from "../../../../src/presentation/battle/babylon/sheetGround";
@@ -27,6 +27,8 @@ import { battleOf, boardOf, fighterOf, propOf } from "../../support/battleFixtur
 
 /** A prop's width, in metres: much wider than a fighter. */
 const HOUSE_WIDTH = 6;
+/** Seconds to a frame. */
+const STEP = 1 / 60;
 const FILES: Record<string, Uint8Array> = {
   [modelPath("bodies", "man")]: tinyFigure(),
   [modelPath("parts", "club")]: tinyPart(),
@@ -186,11 +188,10 @@ describe("baked bodies", () => {
     expect(partName({ name: "baked eyes.001" })).toBe("eyes");
   });
 
-  it("work out the row the shader shows, and the offset that shows a clip's first row now", () => {
+  it("work out the row the shader shows", () => {
     const clip = { start: 10, end: 19 };
     expect(shownRow(0, clip, 0)).toBe(10);
     for (const time of [0.2, 1.7, 13.3]) {
-      expect(shownRow(time, clip, offsetToStart(time, clip))).toBe(time * BAKE_FPS < 10 ? 10 : 11);
       const row = shownRow(time, clip, 3);
       expect(row).toBeGreaterThanOrEqual(clip.start);
       expect(row).toBeLessThanOrEqual(clip.end);
@@ -382,6 +383,24 @@ describe("the battle stage", () => {
     expect(standing.length).toBeGreaterThan(1);
     stage.dispose();
     expect(used).toEqual(["as-made", "disposed"]);
+  });
+
+  it("shows blood where a blow wounds, flying and then lying on the ground, and none for a miss", async () => {
+    const stage = await readyStage();
+    const drawn = (name: string) => drawnCount(stage.scene, name);
+    stage.announce({ type: "struck", attackerId: "a", defenderId: "b", result: "missed", wounds: 0 });
+    stage.draw(frame());
+    expect(drawn("blood drops")).toBe(0);
+    stage.announce({ type: "struck", attackerId: "a", defenderId: "b", result: "wounded", wounds: 2 });
+    engine.getDeltaTime = () => 1000 * STEP;
+    stage.draw(frame());
+    const spilled = drawn("blood drops");
+    expect(spilled).toBeGreaterThan(0);
+    expect(drawn("blood spots")).toBe(0);
+    for (let passed = 0; passed < 3; passed += STEP) stage.draw(frame());
+    expect(drawn("blood drops")).toBe(0);
+    expect(drawn("blood spots")).toBe(spilled);
+    stage.dispose();
   });
 
   it("is ready once the board is drawn and every model has loaded", async () => {

@@ -40,7 +40,7 @@ However a strike is animated, it lands on its target and never goes through it: 
 
 A strike's wounds are taken when its blow lands, a moment the rules set (`BLOW_LANDS_AFTER`), in the skirmish too. Every attack clip is played so that the weapon is at its furthest at that moment, however long the clip is.
 
-One thing doesn't follow "Logic decides, the picture follows" (`.claude/rules/game-architecture.md`) yet: the board's view is given the battle's state but not its events, so it can't show a hit, a miss or blood.
+The board's view hears the battle's events beside its state, and shows a wound as blood thrown away from the striker, more of it the worse the wound, which stays on the ground for the rest of the battle; what has no blood (skeletons) sheds splinters of bone. Every look draws it its own way, pixel art in whole art pixels. It is only for show: no rule reads it, and a miss spills nothing.
 
 ## Melee depth (first try)
 

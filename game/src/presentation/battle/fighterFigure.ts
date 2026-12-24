@@ -31,12 +31,20 @@ export interface PartGrowth {
   readonly longest: number;
 }
 
+/** What a wound knocks out of a body: its colour, and whether it is wet, so that it splashes where it falls. */
+export interface Spillage {
+  readonly colour: string;
+  readonly wet: boolean;
+}
+
 /** What is drawn for a fighter: its body's model, which of its meshes show and in what colours, and the parts it holds. */
 export interface FighterFigure {
   readonly body: string;
   readonly show: readonly string[];
   readonly tints: Readonly<Record<string, string>>;
   readonly held: readonly HeldPart[];
+  /** What flies off it when it is wounded; none: blood. */
+  readonly spills?: Spillage;
 }
 
 /** A look as models: null while its body has no model yet. Parts without a model are left out. */

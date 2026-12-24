@@ -112,6 +112,24 @@ async function strikeOf(figure: FighterFigure, distance: number): Promise<Moment
   return moments;
 }
 
+describe("a fall", () => {
+  it("plays from its first moment to its last, and stays there", async () => {
+    const figure = figureFor(TYPES[0]!, pixelFigureOf);
+    await strikeOf(figure, NEXT);
+    const body = crowd.bakedBodies().find(({ url }) => url === figure.body)!;
+    const { start, end } = body.clips.get("death")!;
+    const rows: number[] = [];
+    // Not a whole number of frames from the clock's start, as in a battle.
+    for (let time = 100 + FRAME / 7; rows.length < end - start + 10; time += FRAME) {
+      crowd.draw([fighterOf("a", "south", { at: SPOT, activity: "down" })], () => figure, time);
+      rows.push(crowd.poseOf("a", figure)!.row);
+    }
+    expect(rows[0]).toBe(start);
+    expect(rows.at(-1)).toBe(end);
+    for (const [index, row] of rows.entries()) expect(row).toBeGreaterThanOrEqual(rows[index - 1] ?? start);
+  });
+});
+
 /** How far north anything held is drawn above the ground. */
 function furthestHeld(): number {
   let furthest = SPOT.z;

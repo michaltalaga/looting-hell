@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { expectPicturesShown } from "./pictures.ts";
+import { expectPicturesShown, framesDrawn } from "./pictures.ts";
 
 /** Drawn on the CPU, as in CI, the board, a turn and a screenshot each take many seconds (see `tactics.spec.ts`). */
 const DRAWN = { timeout: 90_000 };
@@ -54,11 +54,6 @@ async function tagOfMiddle(page: Page): Promise<Locator> {
   const tag = page.getByTestId("fighter-tag");
   await expect(tag).toBeVisible();
   return tag;
-}
-
-/** Waits until the page has drawn anew, so that what it says of itself is about the look just chosen. */
-async function framesDrawn(page: Page): Promise<void> {
-  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
 interface Spot {

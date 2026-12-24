@@ -71,9 +71,7 @@ export class SkirmishScreen implements SkirmishView {
   /** Starts drawing this skirmish and passing it what the player does. */
   connect(skirmish: Skirmish): void {
     this.skirmish = skirmish;
-    this.stopListening = skirmish.listen((event) => {
-      if (event.type === "bombed") this.stage.blast(event.at);
-    });
+    this.stopListening = skirmish.listen((event) => this.stage.announce(event));
     this.viewport.run((seconds) => this.frame(seconds));
   }
 

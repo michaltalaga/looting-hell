@@ -8,13 +8,16 @@ import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../../domain/battle/point";
 import type { SightKeeper } from "../../boardSight";
 import { LEAST_HIGH, mostHigh } from "../../boardSight";
-import type { GridStage, Picked, ScreenSpot, StageFrame } from "../../boardStage";
+import type { BoardEvent, GridStage, Picked, ScreenSpot, StageFrame } from "../../boardStage";
 import type { ModelUrl } from "../../modelCatalogue";
+import { Spatter } from "../blood/spatter";
+import { spillOf } from "../blood/spill";
 import type { FighterDress } from "../fighterCrowd";
 import { FighterCrowd } from "../fighterCrowd";
 import type { ReadModel } from "../modelLibrary";
 import { ModelLibrary } from "../modelLibrary";
 import { SceneryView } from "../sceneryView";
+import { PixelBlood } from "./pixelBlood";
 import type { PictureSpot } from "./pixelCamera";
 import { PixelCamera } from "./pixelCamera";
 import { steerByMouse } from "./pixelCameraControls";
@@ -66,8 +69,11 @@ export class PixelStage implements GridStage {
   private readonly marks: PixelMarks;
   private readonly eyes: PixelEyes;
   private readonly fires: PixelFires;
+  private readonly spatter = new Spatter();
+  private readonly blood: PixelBlood;
   private readonly letGo: () => void;
   private board: Board | null = null;
+  private lastFrame: StageFrame | null = null;
   private space: GridSpace | null = null;
   private sceneryPending = false;
   /** Page pixels to a metre; 0 until a board is shown. */
@@ -96,6 +102,7 @@ export class PixelStage implements GridStage {
     this.marks = new PixelMarks(this.scene, this.materials);
     this.eyes = new PixelEyes(this.scene, this.materials);
     this.fires = new PixelFires(this.scene, this.materials);
+    this.blood = new PixelBlood(this.scene, this.materials);
     this.letGo = steerByMouse(engine.getRenderingCanvas() as HTMLCanvasElement, {
       turnBy: (right, down) => {
         this.turn(-right * DRAG_TURN);
@@ -112,6 +119,7 @@ export class PixelStage implements GridStage {
 
   draw(frame: StageFrame): void {
     const { state } = frame;
+    this.lastFrame = frame;
     const seconds = Math.min(this.engine.getDeltaTime() / MS_PER_SECOND, LONGEST_STEP);
     if (state.board !== this.board) this.showBoard(state.board, frame);
     this.light.time += seconds;
@@ -121,7 +129,14 @@ export class PixelStage implements GridStage {
     this.placeCamera(state.board, seconds);
     this.light.follow(this.camera.yaw, this.camera.target);
     this.fires.draw(this.camera);
+    this.spatter.step(seconds, state.board);
+    this.blood.draw(this.spatter, this.camera);
     this.eyes.draw(state.fighters.flatMap((fighter) => this.crowd.poseOf(fighter.id, frame.figureOf(fighter)) ?? []), this.camera);
+  }
+
+  announce(event: BoardEvent): void {
+    const spill = this.lastFrame && spillOf(event, this.lastFrame, (figure) => this.crowd.heightOf(figure));
+    if (spill) this.spatter.spill(spill);
   }
 
   drawCells(space: GridSpace, highlights: TacticalHighlights): void {
@@ -187,6 +202,7 @@ export class PixelStage implements GridStage {
     this.marks.dispose();
     this.eyes.dispose();
     this.fires.dispose();
+    this.blood.dispose();
     this.materials.dispose();
     this.scene.dispose();
   }
@@ -276,7 +292,7 @@ export class PixelStage implements GridStage {
   /** Puts new meshes in the picture: fighters' appear as their models load. */
   private listMeshes(): void {
     const standing: AbstractMesh[] = [...this.scenery.drawn, ...this.crowd.casters];
-    const seen = [...this.ground.drawn, ...standing, ...this.marks.drawn, ...this.eyes.drawn, ...this.fires.drawn];
+    const seen = [...this.ground.drawn, ...standing, ...this.marks.drawn, ...this.eyes.drawn, ...this.fires.drawn, ...this.blood.drawn];
     if (seen.length === this.listed) return;
     this.listed = seen.length;
     this.picture.list(seen, standing);

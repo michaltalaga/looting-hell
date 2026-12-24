@@ -134,6 +134,12 @@ describe("the trial battle", () => {
       expect(figures("nobody")).toBeNull();
     }
   });
+
+  it("draws skeletons that splinter where the others bleed", () => {
+    for (const figures of Object.values(TRIAL_FIGURES)) {
+      for (const recruitId of KINDS) expect(figures(recruitId)?.spills?.wet ?? true, recruitId).toBe(!recruitId.includes("skeleton"));
+    }
+  });
 });
 
 describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURES.pixel], ["pixel art by script", TRIAL_FIGURES.pixelByScript]] as const)("the figures on trial made for %s", (_look, figureOf) => {

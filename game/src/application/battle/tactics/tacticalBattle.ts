@@ -129,6 +129,11 @@ export class TacticalBattle {
     return this.state.battle.sides.findIndex((side) => side.id === sideId);
   }
 
+  /** Hears everything the battle announces, until unsubscribed: the board shows blows landing. */
+  listen(listener: (event: TacticalSessionEvent) => void): Unsubscribe {
+    return this.deps.bus.subscribe(listener);
+  }
+
   start(): Unsubscribe {
     const stop = this.deps.bus.subscribe((event) => {
       if (event.type === "strikeRolled") this.struck = event;

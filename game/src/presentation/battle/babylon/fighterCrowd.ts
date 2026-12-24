@@ -3,7 +3,7 @@ import type { AbstractMesh, Mesh, Scene } from "@babylonjs/core";
 import type { Activity, BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
 import type { FighterFigure, HeldPart } from "../fighterFigure";
 import type { BakedBody, ClipRows } from "./bakedBody";
-import { BAKE_FPS, bakeBody, offsetToStart, shownRow, stillAt, UNTINTED } from "./bakedBody";
+import { BAKE_FPS, bakeBody, shownRow, stillAt, UNTINTED } from "./bakedBody";
 import type { HeldModel } from "./heldModel";
 import { fitMatrix, heldModelOf } from "./heldModel";
 import { InstanceBatch } from "./instanceBatch";
@@ -132,6 +132,11 @@ export class FighterCrowd {
     return { position: shown.position.clone(), turn: shown.turn, placement, clip: shown.clip, row: shown.row, body, wears };
   }
 
+  /** How tall a figure stands, in metres; null while its body is loading. */
+  heightOf(figure: FighterFigure): number | null {
+    return this.body(figure.body)?.height ?? null;
+  }
+
   /** Every body baked so far. */
   bakedBodies(): readonly BakedBody[] {
     return [...this.bodies.values()].filter((body): body is BakedBody => body !== null && !(body instanceof Promise));
@@ -201,18 +206,17 @@ export class FighterCrowd {
       const rows = body.clips.get(clip);
       shown.clip = clip;
       shown.startedAt = time;
-      // Looping clips start anywhere, so fighters doing the same thing don't move as one; the rest start at their beginning.
-      shown.offset = rows ? (clip === CLIPS.idle || clip === CLIPS.moving ? spread(fighter.id) * (rows.end - rows.start) : offsetToStart(time, rows)) : 0;
+      // Looping clips start anywhere, so fighters doing the same thing don't move as one.
+      shown.offset = rows ? spread(fighter.id) * (rows.end - rows.start) : 0;
     }
     if (fighter.facing.x !== 0 || fighter.facing.z !== 0) shown.turn = turnedToward(shown.turn, facing, TURN_SPEED * elapsed);
     return shown;
   }
 
-  /** The one row a fighter shows now, where the battle's clock says which: a strike's by its blow, and the last of a clip that has played to its end. Null while its clip plays on by itself. */
+  /** The one row a fighter shows now, where the battle's clock says which: a strike's by its blow, and a clip that is played once by when it started, staying on its last. Null for a clip that loops by itself. */
   private stillRow(shown: Shown, { blow }: BattleFighter, rows: ClipRows, reach: Reach | null, time: number): number | null {
     if (blow && reach) return strikeRow(blow, time, rows, reach);
-    const played = PLAYED_ONCE.has(shown.clip) && time - shown.startedAt >= (rows.end - rows.start + 1) / BAKE_FPS;
-    return played ? rows.end : null;
+    return PLAYED_ONCE.has(shown.clip) ? Math.min(rows.end, rows.start + Math.floor((time - shown.startedAt) * BAKE_FPS)) : null;
   }
 
   /** How far toward the one it strikes a fighter stands, or back from it, so that what it holds lands there; it is back on its spot by the strike's end. */

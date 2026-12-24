@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
+import { countPixels } from "./pictures.ts";
 
 /** How long the board and its fighters may take to show: drawn on the CPU, as in CI, a board takes seconds. */
 const DRAWN = { timeout: 60_000 };
@@ -18,6 +19,12 @@ const LAYOUT_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("layoutOn
 
 const LOOKS_SHADOW_PIXELS = 1_500;
 
+/** The part of the board clear of the panels, bars and tags of a fight of one against one. */
+const FIELD = { x: 290, y: 70, width: 700, height: 670 };
+/** Pixels of blood that one fight of one against one leaves at least; and how many crimson ones there may be without any. */
+const BLOOD_LEFT = 600;
+const NO_BLOOD = 200;
+
 // Drawn on the CPU, the 3D board makes every test here slow.
 test.describe.configure({ timeout: 180_000 });
 
@@ -26,6 +33,12 @@ const side = (page: Page, id: string) => page.locator(`[data-side="${id}"]`);
 /** The bar's button that names the board now and opens the tray of boards. */
 const boardButton = (page: Page) => page.getByTestId("board-picker").getByRole("button", { name: /^Board/ });
 const count = (page: Page, id: string) => page.getByTestId(`${id}-count`);
+
+/** How many pixels of the field are crimson, as blood is even by night; fires are orange. */
+async function crimson(page: Page): Promise<number> {
+  const picture = await page.screenshot({ clip: FIELD, ...SCREENSHOT_TAKEN });
+  return countPixels(page, picture, (red, green, blue) => red > 24 && red > green * 2.5 && red > blue * 1.4 && blue >= green * 0.9);
+}
 
 test("the camp's top bar leads to the skirmish, which draws its board, shows its frame rate and leads back", async ({ page }) => {
   await startGame(page);
@@ -61,6 +74,7 @@ test("set a fighter of each warband down and fight: the computer fights back unt
   await mine.click();
   await expect(mine).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("fighter-tag")).toHaveCount(1);
+  expect(await crimson(page)).toBeLessThan(NO_BLOOD);
   // Clicking an enemy while a fighter of yours is chosen sends it to attack.
   await side(page, "north").locator(".fighter-chip").click();
   await page.getByRole("button", { name: "Fight" }).click();
@@ -68,6 +82,8 @@ test("set a fighter of each warband down and fight: the computer fights back unt
   await expect(mine).toContainText(/Walking|Fighting/, DRAWN);
   await expect(page.getByTestId("banner")).toContainText("wins", WHOLE_BATTLE);
   await expect(page.locator(".fighter-chip.activity-down")).toHaveCount(1);
+  // The blows that landed left blood on the ground.
+  await expect.poll(() => crimson(page), DRAWN).toBeGreaterThan(BLOOD_LEFT);
 });
 
 test("a click on the board sends the chosen fighters there, and Escape lets them go", async ({ page }) => {

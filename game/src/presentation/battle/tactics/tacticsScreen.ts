@@ -6,6 +6,7 @@ import type { BattleFighter } from "../../../domain/battle/battleState";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { PartDefinition } from "../../../domain/model/look";
+import type { Unsubscribe } from "../../../domain/ports/eventBus";
 import { el } from "../../dom/elements";
 import type { EngineFactory } from "../babylon/battleStage";
 import { SIDE_COLOURS } from "../babylon/markers";
@@ -42,6 +43,7 @@ export class TacticsScreen implements TacticalView {
   private readonly lookSlot: HTMLElement;
   private look: BoardLook;
   private scene: TacticsScene | null = null;
+  private stopListening: Unsubscribe | null = null;
 
   constructor(root: HTMLElement, makeEngine: EngineFactory, look: BoardLook) {
     this.look = look;
@@ -82,6 +84,7 @@ export class TacticsScreen implements TacticalView {
   /** Starts drawing this battle and passing it what the player does. */
   connect(scene: TacticsScene): void {
     this.scene = scene;
+    this.stopListening = scene.battle.listen((event) => this.stage.announce(event));
     this.viewport.run((seconds) => this.frame(seconds));
     this.viewport.canvas.focus();
   }
@@ -101,6 +104,7 @@ export class TacticsScreen implements TacticalView {
   }
 
   dispose(): void {
+    this.stopListening?.();
     this.viewport.dispose();
     this.element.remove();
   }

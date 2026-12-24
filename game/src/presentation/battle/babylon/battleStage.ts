@@ -7,8 +7,11 @@ import type { Point } from "../../../domain/battle/point";
 import type { Mood, PropDefinition } from "../../../domain/model/battlefield";
 import type { Sight, SightKeeper } from "../boardSight";
 import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../boardSight";
-import type { BoardStage, Picked, ScreenSpot, StageFrame } from "../boardStage";
+import type { BoardEvent, BoardStage, Picked, ScreenSpot, StageFrame } from "../boardStage";
 import type { ModelUrl } from "../modelCatalogue";
+import { BloodView } from "./blood/bloodView";
+import { Spatter } from "./blood/spatter";
+import { spillOf } from "./blood/spill";
 import type { BoardGroundFactory } from "./boardGround";
 import { BoardView } from "./boardView";
 import { FighterCrowd } from "./fighterCrowd";
@@ -77,11 +80,14 @@ export class BattleStage implements BoardStage {
   private readonly boardView: BoardView;
   private readonly markers: Markers;
   private readonly falls: FallShow;
+  private readonly spatter = new Spatter();
+  private readonly blood: BloodView;
   private readonly atmosphere: BoardAtmosphere;
   private readonly fighterLight: FighterLight | undefined;
   private readonly styling: StageStyling;
   private readonly sights: SightKeeper | null;
   private shownBoard: Board | null = null;
+  private lastFrame: StageFrame | null = null;
   private shownMood: Mood | null = null;
   private boardShown: Promise<void> = Promise.resolve();
   private boardPending = false;
@@ -117,6 +123,7 @@ export class BattleStage implements BoardStage {
     this.crowd = new FighterCrowd(this.scene, library, farBySize(this.camera, engine), this.fighterLight);
     this.markers = new Markers(this.scene);
     this.falls = looks.falls(this.scene, this.crowd);
+    this.blood = new BloodView(this.scene);
     this.atmosphere = looks.atmosphere({ scene: this.scene, camera: this.camera, moon: this.moon });
     this.styling = (looks.styling ?? UNSTYLED)(this.scene);
   }
@@ -132,23 +139,29 @@ export class BattleStage implements BoardStage {
   }
 
   draw(frame: StageFrame): void {
+    this.lastFrame = frame;
+    const seconds = Math.min(this.scene.getEngine().getDeltaTime() / MS_PER_SECOND, LONGEST_STEP);
     if (frame.state.board !== this.shownBoard) this.showBoard(frame.state.board, frame.props);
     this.falls.update(frame.state, frame.figureOf);
     this.crowd.draw(frame.state.fighters, frame.figureOf, frame.state.clock);
     this.markers.draw(frame.state.fighters, frame.chosen, frame.sideIndex);
+    this.spatter.step(seconds, frame.state.board);
+    this.blood.draw(this.spatter);
     this.keepCameraOnBoard();
     this.castShadows();
-    this.atmosphere.update(Math.min(this.scene.getEngine().getDeltaTime() / MS_PER_SECOND, LONGEST_STEP));
+    this.atmosphere.update(seconds);
+  }
+
+  /** A blow that wounds spills blood; a bomb bursts, and throws the fighters it felled. */
+  announce(event: BoardEvent): void {
+    if (event.type === "bombed") this.falls.blast(event.at);
+    const spill = this.lastFrame && spillOf(event, this.lastFrame, (figure) => this.crowd.heightOf(figure));
+    if (spill) this.spatter.spill(spill);
   }
 
   /** Draws the board and the fighters in this art style from now on. */
   useStyle(style: ArtStyle): void {
     this.styling.use(style);
-  }
-
-  /** A bomb went off here: shows its blast, and the fighters it felled thrown by it. */
-  blast(at: Point): void {
-    this.falls.blast(at);
   }
 
   /** The fighter a click at these canvas pixels landed on, or else the spot on the board, or nothing. */
@@ -235,6 +248,7 @@ export class BattleStage implements BoardStage {
     this.styling.dispose();
     this.atmosphere.dispose();
     this.falls.dispose();
+    this.blood.dispose();
     this.boardView.dispose();
     this.crowd.dispose();
     this.fighterLight?.dispose();

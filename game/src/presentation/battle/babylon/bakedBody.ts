@@ -43,6 +43,8 @@ export interface BakedBody {
   readonly clips: ReadonlyMap<string, ClipRows>;
   /** Each socket bone's place in the model, row by row. */
   readonly sockets: ReadonlyMap<string, Float32Array>;
+  /** How high its highest mesh reaches as modelled, standing, in metres. */
+  readonly height: number;
   readonly boneCount: number;
   /** Floats in one row of a part's baked bone matrices: a matrix per bone and one more. */
   readonly floatsPerRow: number;
@@ -78,6 +80,7 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
   const meshes = root.getChildMeshes(false).filter((mesh) => mesh.getTotalVertices() > 0) as Mesh[];
   const nodes = [root, ...root.getDescendants(false)].filter((node): node is TransformNode => node instanceof TransformNode);
   for (const node of nodes) node.computeWorldMatrix(true);
+  const height = Math.max(0, ...meshes.map((mesh) => mesh.getBoundingInfo().boundingBox.maximumWorld.y));
   // Each mesh's recording comes from the first mesh placed as it is: bone matrices depend only on that.
   const sourceOf = meshes.map((mesh, index) => meshes.findIndex((other, at) => at <= index && other.getWorldMatrix().equalsWithEpsilon(mesh.getWorldMatrix())));
   const sources = [...new Set(sourceOf)];
@@ -141,7 +144,7 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
   });
   const byName = new Map(every.map((part) => [part.name, part]));
   const parts = every.filter((part) => !part.name.startsWith(FAR_PREFIX)).map((part) => ({ ...part, far: byName.get(FAR_PREFIX + part.name) ?? null }));
-  return { url, parts, clips, sockets, boneCount: skeleton.bones.length, floatsPerRow, skeleton };
+  return { url, parts, clips, sockets, height, boneCount: skeleton.bones.length, floatsPerRow, skeleton };
 }
 
 /** The name of the part a mesh shows: a simple copy's is its part's. */
@@ -186,12 +189,4 @@ export function shownRow(time: number, clip: ClipRows, offset: number): number {
   const count = total - correction;
   const frame = ((((loops - Math.floor(loops)) * count + offset) % count) + count) % count;
   return Math.floor(frame) + clip.start + correction;
-}
-
-/** The offset that makes a clip show its first row at this time. */
-export function offsetToStart(time: number, clip: ClipRows): number {
-  const total = clip.end - clip.start + 1;
-  const loops = (time * BAKE_FPS) / total;
-  const count = total - (loops < 1 || total === 1 ? 0 : 1);
-  return -(loops - Math.floor(loops)) * count;
 }

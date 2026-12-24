@@ -8,7 +8,7 @@ The skirmish screen (reached from the camp's top bar) is where fighters and boar
 
 Michal hasn't decided whether battles run in real time or in turns, nor whether they are fought on hexes, squares or freely. So nothing outside a provider assumes either:
 
-- **How a battle moves on** is a `BattleFlow`: it says which sides may give orders now and what happens as time passes, as an ordered list of steps (walk, strike, declare a winner). Real time is the only flow so far; turns or activations would be another flow, not a change to the commands or the screen.
+- **How a battle moves on** is a `BattleFlow`: it says which sides may give orders now and what happens as time passes, as an ordered list of steps (walk, strike, land the blows, declare a winner). Real time is the only flow so far; turns or activations would be another flow, not a change to the commands or the screen.
 - **The space** is a `BattleSpace` (distance, where a fighter may stand, the way from one place to another). Free movement on a fine grid is the only one so far; a square or hex grid would be another provider. The numbers of a fight are a `BattleRules` provider, placeholders until the rules are settled.
 - **Who commands a side** is a `SideController`, asked for its orders the same way every time: the player through the screen, or the computer. A second player across the network is one more controller (as in Underworlds Online 2).
 
@@ -25,6 +25,8 @@ How scenery looks is a provider (`SurfaceLook`), chosen in the composition root.
 The air over the board is a provider too (`BoardAtmosphere`). The game's is the first 3D test's night, which Michal asked the battle to look like: a sky with the moon, fire, sparks and smoke on lamps and braziers whose lights flicker, ash falling, mist on the ground, fires far off, and the picture graded like moonlight and firelight with a glow round bright things. How dark and foggy a board is stays its terrain's mood, edited as content. Tests use still air.
 
 Fallen fighters are thrown as ragdolls by the felling blow, away from the nearest foe, and land on the board and against its scenery (boxes on the footprints the rules use). This is the physics module's show-only effects (`BattleEffects`), behind a provider of the stage (`FallShow`) that the composition root picks; without it a fallen fighter plays its death clip. It watches the battle's state rather than its events, as the crowd does, so it needs nothing from the rules.
+
+Wounds spill blood as in the hex battle ([hex-battle.md](hex-battle.md)), from the same events and by the same code.
 
 Bombs, first tried on the physics test page, are part of the battle: the Bomb button arms them and a click on the board drops one there. Who is hurt and who falls is a battle command and a rule (`blast`), like any other change of state; the screen hears the battle's `bombed` event and has the fall show burst there and tear apart the fallen near its middle and throw the rest, as the test page does.
 

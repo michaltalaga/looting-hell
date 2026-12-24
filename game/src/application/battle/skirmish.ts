@@ -128,7 +128,7 @@ export class Skirmish {
     return SIDE_IDS.indexOf(sideId);
   }
 
-  /** Hears everything the battle announces, until unsubscribed: the screen shows bombs going off. */
+  /** Hears everything the battle announces, until unsubscribed: the board shows blows landing and bombs going off. */
   listen(listener: (event: BattleSessionEvent) => void): Unsubscribe {
     return this.deps.bus.subscribe(listener);
   }

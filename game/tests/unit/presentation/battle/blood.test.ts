@@ -1,0 +1,113 @@
+import { describe, expect, it } from "vitest";
+import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import { Spatter } from "../../../../src/presentation/battle/babylon/blood/spatter";
+import type { Spill } from "../../../../src/presentation/battle/babylon/blood/spill";
+import { BLOOD, spillOf } from "../../../../src/presentation/battle/babylon/blood/spill";
+import type { BoardEvent, StageFrame } from "../../../../src/presentation/battle/boardStage";
+import type { FighterFigure, Spillage } from "../../../../src/presentation/battle/fighterFigure";
+import { battleOf, boardOf, fighterOf } from "../../support/battleFixtures";
+
+const FRAME = 1 / 60;
+const TALL = 1.8;
+const BOARD = boardOf();
+const FIGURE: FighterFigure = { body: "man", show: [], tints: {}, held: [] };
+const DRY: Spillage = { colour: "#ffffff", wet: false };
+
+describe("what an event spills", () => {
+  const striker = fighterOf("a", "south", { at: { x: 10, z: 8 } });
+  const hurt = fighterOf("b", "north", { at: { x: 10, z: 10 }, facing: { x: 0, z: -1 } });
+  const frameOf = (fighters: readonly BattleFighter[], figure: FighterFigure | null = FIGURE): StageFrame => ({ state: battleOf(fighters), chosen: new Set(), props: [], sideIndex: () => 0, figureOf: () => figure });
+  const wounded: BoardEvent = { type: "struck", attackerId: "a", defenderId: "b", result: "wounded", wounds: 3 };
+  const tall = () => TALL;
+
+  it("is blood, from the body of the one wounded, the way the blow went", () => {
+    const spill = spillOf(wounded, frameOf([striker, hurt]), tall)!;
+    expect(spill).toMatchObject({ from: { x: 10, z: 10 }, away: { x: 0, z: 1 }, wounds: 3, of: BLOOD });
+    expect(spill.from.y).toBeGreaterThan(TALL / 3);
+    expect(spill.from.y).toBeLessThan(TALL);
+  });
+
+  it("is what the figure is made of, where that isn't flesh", () => {
+    expect(spillOf(wounded, frameOf([striker, hurt], { ...FIGURE, spills: DRY }), tall)?.of).toBe(DRY);
+  });
+
+  it("goes out behind the one wounded when who struck is out of sight", () => {
+    const { away } = spillOf(wounded, frameOf([hurt]), tall)!;
+    expect(away.x).toBeCloseTo(0);
+    expect(away.z).toBeCloseTo(1);
+  });
+
+  it("is nothing for a blow that takes no wounds, for anything else, and for a fighter who isn't drawn", () => {
+    const frame = frameOf([striker, hurt]);
+    expect(spillOf({ ...wounded, result: "missed", wounds: 0 }, frame, tall)).toBeNull();
+    expect(spillOf({ type: "swung", attackerId: "a", defenderId: "b" }, frame, tall)).toBeNull();
+    expect(spillOf(wounded, frameOf([striker]), tall)).toBeNull();
+    expect(spillOf(wounded, frameOf([striker, hurt], null), tall)).toBeNull();
+    expect(spillOf(wounded, frame, () => null)).toBeNull();
+  });
+});
+
+describe("the spatter", () => {
+  const spillFrom = (more: Partial<Spill> = {}): Spill => ({ from: { x: 10, y: 1, z: 10 }, away: { x: 0, z: 1 }, wounds: 3, of: BLOOD, ...more });
+  const spattered = (...spills: readonly Spill[]) => {
+    const spatter = new Spatter();
+    spatter.step(FRAME, BOARD);
+    for (const spill of spills) spatter.spill(spill);
+    return spatter;
+  };
+  /** Lets all of it come down. */
+  const settled = (spatter: Spatter) => {
+    for (let frame = 0; frame < 300 && spatter.flying.length > 0; frame += 1) spatter.step(FRAME, BOARD);
+    return spatter;
+  };
+
+  it("flies the way the blow went, comes down, and stays lying there", () => {
+    const spatter = spattered(spillFrom());
+    const drops = spatter.flying.length;
+    expect(drops).toBeGreaterThan(0);
+    expect(spatter.lying).toHaveLength(0);
+    settled(spatter);
+    expect(spatter.flying).toHaveLength(0);
+    expect(spatter.lying).toHaveLength(drops);
+    const ahead = spatter.lying.map(({ z }) => z - 10);
+    expect(ahead.reduce((sum, each) => sum + each, 0) / drops).toBeGreaterThan(0.5);
+    // Spread to both sides, not in one line.
+    expect(Math.min(...spatter.lying.map(({ x }) => x))).toBeLessThan(9.9);
+    expect(Math.max(...spatter.lying.map(({ x }) => x))).toBeGreaterThan(10.1);
+    spatter.step(FRAME, BOARD);
+    expect(spatter.lying).toHaveLength(drops);
+  });
+
+  it("is more for a worse wound, up to a point, and the same each time", () => {
+    const count = (wounds: number) => spattered(spillFrom({ wounds })).flying.length;
+    expect(count(8)).toBeGreaterThan(count(2));
+    expect(count(1000)).toBe(count(2000));
+    expect(settled(spattered(spillFrom())).lying).toEqual(settled(spattered(spillFrom())).lying);
+  });
+
+  it("splashes where it is wet, and lies as it was where it is dry", () => {
+    const widest = (of: Spillage) => Math.max(...settled(spattered(spillFrom({ of }))).lying.map(({ width }) => width));
+    expect(widest(BLOOD)).toBeGreaterThan(widest(DRY) * 2);
+  });
+
+  it("falls past the board's edge without a trace, and is gone with the board", () => {
+    expect(settled(spattered(spillFrom({ from: { x: 10, y: 1, z: 30 } }))).lying).toHaveLength(0);
+    const spatter = settled(spattered(spillFrom()));
+    spatter.spill(spillFrom());
+    spatter.step(FRAME, boardOf());
+    expect(spatter.lying).toHaveLength(0);
+    expect(spatter.flying).toHaveLength(0);
+  });
+
+  it("never piles up without end: the oldest spots go first", () => {
+    const old = { ...DRY, colour: "#000000" };
+    const spatter = settled(spattered(spillFrom({ of: old })));
+    const lyingAfter = (blows: number) => {
+      for (let blow = 0; blow < blows; blow += 1) spatter.spill(spillFrom({ wounds: 1000 }));
+      return settled(spatter).lying;
+    };
+    const many = lyingAfter(20);
+    expect(many.some(({ of }) => of === old)).toBe(false);
+    expect(lyingAfter(20)).toHaveLength(many.length);
+  });
+});

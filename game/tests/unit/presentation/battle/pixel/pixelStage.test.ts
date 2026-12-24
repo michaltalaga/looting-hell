@@ -21,6 +21,8 @@ import { battleOf, boardOf, fighterOf, propOf } from "../../../support/battleFix
 const WIDTH = 900;
 const HEIGHT = 600;
 const PIXEL_SIZE = 3;
+/** Seconds to a frame. */
+const STEP = 1 / 60;
 const HOUSE = propOf("house", { width: 6, depth: 4, height: 5 }, { kind: "building" });
 const FIRE = propOf("fire", { width: 0.7, depth: 0.7 }, { kind: "light", glow: "#ff8800", shape: "brazier", fires: [{ right: 0, front: 0, height: 1, width: 0.7 }] });
 const LANTERN = propOf("lantern", { width: 0.3, depth: 0.3, height: 3 }, { kind: "light", glow: "#ffcc66", shape: "lamp-post", fires: [{ right: 0, front: 0.1, height: 2.7, width: 0.3 }] });
@@ -101,6 +103,25 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     expect(drawn("flames")).toBe(1);
     expect(drawn("rings")).toBe(2);
     expect(stage["fires"].lamps).toHaveLength(2);
+  });
+
+  it("shows blood where a blow wounds, flying and then lying on the ground, and none for a miss", async () => {
+    const frame = frameOf([fighterOf("a", "south", { at: { x: 10, z: 6 } }), fighterOf("b", "north", { at: { x: 10, z: 8 } })]);
+    await show(frame);
+    stage.announce({ type: "struck", attackerId: "a", defenderId: "b", result: "missed", wounds: 0 });
+    stage.draw(frame);
+    expect(drawn("blood drops")).toBe(0);
+    stage.announce({ type: "struck", attackerId: "a", defenderId: "b", result: "wounded", wounds: 2 });
+    engine.getDeltaTime = () => 1000 * STEP;
+    stage.draw(frame);
+    const spilled = drawn("blood drops");
+    expect(spilled).toBeGreaterThan(0);
+    for (let passed = 0; passed < 3; passed += STEP) stage.draw(frame);
+    expect(drawn("blood drops")).toBe(0);
+    expect(drawn("blood spots")).toBe(spilled);
+    // It is in the picture, which draws only what it is told of.
+    stage.render();
+    expect(stage["picture"]["seen"]).toEqual(expect.arrayContaining([...stage["blood"].drawn]));
   });
 
   it("puts eyes on a pixel fighter that faces the viewer, and none on one that looks away", async () => {

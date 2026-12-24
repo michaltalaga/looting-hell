@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { chooseMission } from "./campPage.ts";
 import { startGame } from "./newGame.ts";
-import { expectPicturesShown } from "./pictures.ts";
+import { countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
 
 /** How long the board and its fighters may take to show: drawn on the CPU, as in CI, a board takes seconds. */
 const DRAWN = { timeout: 90_000 };
@@ -28,6 +28,16 @@ const STEP_AHEAD = 10;
 const STEPS_ASIDE = [0, -45, 45, -90, 90];
 /** How soon a click on the board shows in the fighter's steps left. */
 const STEP_ANSWERED = { timeout: 5_000 };
+
+/** A window with few pixels to draw, and the part of it where only the board shows. */
+const SMALL_WINDOW = { width: 960, height: 540 };
+const SMALL_BOARD = { x: 290, y: 70, width: 670, height: 380 };
+/** Turns the player takes at most until the sides have met and drawn blood. */
+const MOST_TURNS = 40;
+/** How the line about a strike tells of wounds. */
+const WOUNDED = /[1-9]\d* wounds?/;
+/** How far below its name tag a fighter's chest is in that window, in pixels. */
+const CHEST_BELOW_TAG = 45;
 
 // Drawn on the CPU, the 3D board makes every test here slow.
 test.describe.configure({ timeout: 300_000 });
@@ -166,4 +176,52 @@ test("a mission is drawn in ordinary 3D, or as pixel art in the size chosen from
   await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
   await page.getByRole("button", { name: "Retreat" }).click();
   expect(await page.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(localStorage))))).toContain("pixel-4");
+});
+
+/** How many pixels of the board have the colour of blood lying on the ground in pixel art, which draws every spot in the same. */
+async function bloodOnGround(page: Page): Promise<number> {
+  const picture = await page.screenshot({ clip: SMALL_BOARD, ...SCREENSHOT_TAKEN });
+  return countPixels(page, picture, (red, green, blue) => Math.abs(red - 101) + Math.abs(green - 14) + Math.abs(blue - 17) < 6);
+}
+
+test.describe("in a small window, which is drawn faster", () => {
+  test.use({ viewport: SMALL_WINDOW });
+
+  test("a fighter strikes the enemy beside it, and a wound leaves blood on the ground", async ({ page }) => {
+    const battle = await openBoard(page);
+    await page.getByRole("button", { name: /^Look/ }).click();
+    await page.locator('[data-look="pixel-4"]').click();
+    await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
+    await page.getByRole("button", { name: "Set the rest down" }).click();
+    await page.getByRole("button", { name: "Start the battle" }).click();
+    const clean = await bloodOnGround(page);
+
+    // The band stands still until the enemy comes to them, then strikes back, until a blow of either side has wounded.
+    const line = page.getByTestId("strike-line");
+    const struck = async () => ((await line.count()) > 0 ? ((await line.textContent()) ?? "") : "");
+    let strikes = 0;
+    for (let turn = 0; turn < MOST_TURNS && !(strikes > 0 && WOUNDED.test(await struck())); turn += 1) {
+      await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
+      const next = chips(page, "ready").first();
+      const name = (await next.locator(".chip-name").textContent()) ?? "";
+      await next.click();
+      await expect(chips(page, "acting")).toHaveCount(1);
+      // The walk and the odds show a frame later.
+      await framesDrawn(page);
+      const odds = page.getByTestId("hit-chance");
+      if ((await odds.count()) === 0) {
+        await page.getByRole("button", { name: "End activation" }).click();
+        continue;
+      }
+      await expect(odds.first()).toHaveText(/^\d+%$/);
+      const tag = (await page.getByTestId("fighter-tag").filter({ has: odds }).first().boundingBox())!;
+      await page.mouse.click(tag.x + tag.width / 2, tag.y + tag.height + CHEST_BELOW_TAG);
+      // What the strike did is told once its blow has landed, and the fighter is then done for this round.
+      await expect(line).toContainText(`${name} strikes`, ENEMY_TURN);
+      await expect(chips(page, "acting")).toHaveCount(0, ENEMY_TURN);
+      strikes += 1;
+    }
+    expect(strikes).toBeGreaterThan(0);
+    await expect.poll(() => bloodOnGround(page), DRAWN).toBeGreaterThan(clean);
+  });
 });
