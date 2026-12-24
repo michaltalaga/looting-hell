@@ -3,8 +3,8 @@
   "name": "Street with houses",
   "layout": "street",
   "size": {
-    "width": 30,
-    "depth": 30
+    "width": 36,
+    "depth": 36
   },
   "soil": "earth",
   "ground": "#4d463f",

@@ -3,8 +3,8 @@
   "name": "Hell's forge",
   "layout": "open",
   "size": {
-    "width": 30,
-    "depth": 30
+    "width": 36,
+    "depth": 36
   },
   "soil": "flagstone",
   "ground": "#3a2f30",

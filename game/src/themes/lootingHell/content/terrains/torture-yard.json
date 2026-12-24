@@ -3,8 +3,8 @@
   "name": "Torture yard",
   "layout": "open",
   "size": {
-    "width": 30,
-    "depth": 30
+    "width": 36,
+    "depth": 36
   },
   "soil": "mire",
   "ground": "#3b2f29",
@@ -17,8 +17,8 @@
     {
       "prop": "spiked-wall",
       "count": {
-        "min": 4,
-        "max": 7
+        "min": 5,
+        "max": 8
       },
       "place": "edges"
     },

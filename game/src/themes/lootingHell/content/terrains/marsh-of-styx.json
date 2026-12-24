@@ -3,8 +3,8 @@
   "name": "Marsh of Styx",
   "layout": "open",
   "size": {
-    "width": 30,
-    "depth": 30
+    "width": 36,
+    "depth": 36
   },
   "soil": "marsh",
   "ground": "#2e3226",

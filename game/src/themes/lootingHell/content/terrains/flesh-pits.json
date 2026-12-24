@@ -3,8 +3,8 @@
   "name": "Flesh pits",
   "layout": "open",
   "size": {
-    "width": 30,
-    "depth": 30
+    "width": 36,
+    "depth": 36
   },
   "soil": "flesh",
   "ground": "#6d2f33",

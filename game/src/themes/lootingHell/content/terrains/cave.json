@@ -3,8 +3,8 @@
   "name": "Cave",
   "layout": "cave",
   "size": {
-    "width": 24,
-    "depth": 24
+    "width": 30,
+    "depth": 30
   },
   "soil": "rock",
   "ground": "#2b2522",
@@ -17,8 +17,8 @@
     {
       "prop": "cliff",
       "count": {
-        "min": 8,
-        "max": 12
+        "min": 11,
+        "max": 16
       },
       "place": "edges"
     },

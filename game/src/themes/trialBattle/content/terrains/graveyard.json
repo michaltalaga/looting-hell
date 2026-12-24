@@ -3,8 +3,8 @@
   "name": "Graveyard",
   "layout": "open",
   "size": {
-    "width": 30,
-    "depth": 30
+    "width": 36,
+    "depth": 36
   },
   "soil": "grass",
   "ground": "#5f5f38",

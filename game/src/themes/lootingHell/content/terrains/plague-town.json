@@ -3,8 +3,8 @@
   "name": "Plague town",
   "layout": "open",
   "size": {
-    "width": 30,
-    "depth": 30
+    "width": 36,
+    "depth": 36
   },
   "soil": "mire",
   "ground": "#3a322c",

@@ -3,8 +3,8 @@
   "name": "Mines of Mammon",
   "layout": "cave",
   "size": {
-    "width": 30,
-    "depth": 30
+    "width": 36,
+    "depth": 36
   },
   "soil": "rock",
   "ground": "#3b332c",
@@ -33,8 +33,8 @@
     {
       "prop": "cliff",
       "count": {
-        "min": 5,
-        "max": 8
+        "min": 6,
+        "max": 10
       },
       "place": "edges"
     },

@@ -3,8 +3,8 @@
   "name": "Street of Dis",
   "layout": "street",
   "size": {
-    "width": 30,
-    "depth": 30
+    "width": 36,
+    "depth": 36
   },
   "soil": "flagstone",
   "ground": "#37323a",

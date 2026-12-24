@@ -3,8 +3,8 @@
   "name": "Harpies' wood",
   "layout": "open",
   "size": {
-    "width": 30,
-    "depth": 30
+    "width": 36,
+    "depth": 36
   },
   "soil": "ash",
   "ground": "#2f2a26",

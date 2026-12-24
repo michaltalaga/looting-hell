@@ -3,8 +3,8 @@
   "name": "Black chapel",
   "layout": "open",
   "size": {
-    "width": 30,
-    "depth": 30
+    "width": 36,
+    "depth": 36
   },
   "soil": "flagstone",
   "ground": "#332c34",
@@ -17,8 +17,8 @@
     {
       "prop": "chapel-window",
       "count": {
-        "min": 3,
-        "max": 5
+        "min": 4,
+        "max": 6
       },
       "place": "edges"
     },

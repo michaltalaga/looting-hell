@@ -3,8 +3,8 @@
   "name": "Market square",
   "layout": "square",
   "size": {
-    "width": 30,
-    "depth": 30
+    "width": 36,
+    "depth": 36
   },
   "soil": "earth",
   "ground": "#7b613c",

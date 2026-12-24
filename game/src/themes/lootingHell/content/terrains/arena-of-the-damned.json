@@ -3,8 +3,8 @@
   "name": "Arena of the damned",
   "layout": "open",
   "size": {
-    "width": 30,
-    "depth": 30
+    "width": 36,
+    "depth": 36
   },
   "soil": "sand",
   "ground": "#7d5638",
