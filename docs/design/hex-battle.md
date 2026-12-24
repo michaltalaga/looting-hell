@@ -30,6 +30,11 @@ A strike uses one of the fighter's weapons (gear items with a weapon profile; ba
 
 However a strike is animated, it lands on its target and never goes through it: a clip keeps the fighter on its spot, and the game steps it in or back by as much as the weapon's own model reaches in that clip. So a new weapon, body or clip needs no numbers of its own; `strikesLand.test.ts` checks every fighter, weapon and body in the content.
 
+Two things don't follow "Logic decides, the picture follows" (`.claude/rules/game-architecture.md`) yet, found on 24 December 2026:
+
+- A strike's wounds are taken the moment it starts, in the skirmish too, so its target falls about half a second before the weapon reaches it. The logic needs a moment at which the blow lands.
+- The board's view is given the battle's state but not its events, so it can't show a hit, a miss or blood.
+
 ## Melee depth (first try)
 
 - **Zone of control:** walking into a hex next to a standing enemy ends the walk.

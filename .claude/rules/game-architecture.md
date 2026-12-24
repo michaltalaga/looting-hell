@@ -8,6 +8,13 @@ How `CLAUDE.md`'s provider model applies to the game. Theme, content and game ru
 
 **Presentation.** Game and rules code never touches Babylon.js. It talks to presentation interfaces for the battle view, the campaign map, the HUD and input. The Babylon 3D battle view and the 2D campaign map are providers of those interfaces.
 
+**Logic decides, the picture follows.** A battle plays out the same whatever draws it (3D, pixel art or nothing), so the look can be chosen late and changed freely (Michal, 2026-12-24).
+
+- The logic works in its own units (metres, cells, seconds) and gives the view only positions, states and events. The view decides nothing, and hands back only what the player pointed at.
+- When something happens is a number in the logic, never read from an animation: how long a strike takes, the moment its blow lands. The animation is fitted to it.
+- The sizes and shapes the rules use (the room a fighter takes, a prop's footprint and height, a weapon's range) are set in the rules or the content, never measured from a model or a sprite. The art is made to fit them.
+- Effects (blood, sparks, explosions, ragdolls) are how a view chooses to show an event. Physics is only for show.
+
 **Events.** A change of game state is announced as an event on an event bus (an interface). Saving, drawing the screen, sound and anything else listen for events; the code that made the change never calls them directly.
 
 **State changes.** Every change of game state goes through a command: a pure function from (state, command) to a new state plus events, or a refusal with a reason. Unit tests cover every command: the state it changes, the events it raises and the cases it refuses.
