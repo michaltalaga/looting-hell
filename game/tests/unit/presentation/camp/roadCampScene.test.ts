@@ -19,10 +19,13 @@ let scene: CampScene;
 let picks: CampTarget[];
 let reads: string[];
 let missing: string | null;
+/** When the gate's model comes. */
+let gate: Promise<void>;
 
 const read = (url: string) => {
   reads.push(url);
   if (url === missing) return Promise.reject(new Error("no such model"));
+  if (url === "/gate.glb") return gate.then(() => tinyPart(1));
   if (url === CAMP_CLIPS) return Promise.resolve(tinyClips(CLIPS));
   return Promise.resolve(url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
@@ -55,6 +58,7 @@ beforeEach(() => {
   picks = [];
   reads = [];
   missing = null;
+  gate = Promise.resolve();
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -176,6 +180,40 @@ describe("the camp in 3D", () => {
     await draw(30);
     expect(camera().position.z).toBeCloseTo(start, 1);
     expect(camera().position.x).toBeGreaterThan(1);
+  });
+
+  it("comes into sight whole: hidden and undrawn until everything in it is there", async () => {
+    let bringGate = () => {};
+    gate = new Promise((resolve) => {
+      bringGate = resolve;
+    });
+    scene.show(CAMP);
+    await draw();
+    expect(scene.element.classList.contains("curtained")).toBe(true);
+    expect(drawn().getFrameId()).toBe(0);
+    bringGate();
+    await draw(3);
+    expect(scene.element.classList.contains("curtained")).toBe(false);
+    expect(drawn().getFrameId()).toBeGreaterThan(0);
+    // The buttons already lie where the camera shows their buildings.
+    const plate = at('[data-plot="smithy"]').style.cssText;
+    scene.show(CAMP);
+    await draw(1);
+    expect(at('[data-plot="smithy"]').style.cssText).toBe(plate);
+    // What is raised later comes into a camp that stays in sight.
+    scene.show({ ...CAMP, buildings: [building("smithy", 2)] });
+    engine._renderLoop();
+    expect(scene.element.classList.contains("curtained")).toBe(false);
+  });
+
+  it("shows what there is to a player who has waited long enough", async () => {
+    gate = new Promise(() => undefined);
+    scene.show(CAMP);
+    let now = performance.now();
+    vi.spyOn(performance, "now").mockImplementation(() => (now += 1000));
+    await draw(13);
+    expect(scene.element.classList.contains("curtained")).toBe(false);
+    expect(scene.element.dataset["state"]).toBe("loading");
   });
 
   it("rests while it is put away", async () => {

@@ -1,20 +1,17 @@
 // @vitest-environment jsdom
-import { InternalTexture, InternalTextureSource, NullEngine } from "@babylonjs/core";
+import { NullEngine } from "@babylonjs/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CampStudio } from "../../../../src/presentation/camp/babylon/campStudio";
 import type { StudioCanvasFactory } from "../../../../src/presentation/battle/babylon/studioCanvas";
 import { POSES } from "../../../../src/presentation/camp/road/poses";
+import { withCubeTextures } from "../../support/cubeTextures";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { building, CAMP_CLIPS, LOOK } from "./campFixtures";
 
 const engines: NullEngine[] = [];
 const sizes: [number, number][] = [];
 const makeCanvas: StudioCanvasFactory = (width, height) => {
-  const engine = new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 });
-  // Pictures made from numbers never become ready on an engine that draws nothing, and the studio waits for them.
-  const ready = () => Object.assign(new InternalTexture(engine, InternalTextureSource.Raw, true), { isReady: true });
-  engine.createRawTexture = ready;
-  engine.createRawCubeTexture = ready;
+  const engine = withCubeTextures(new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 }));
   engines.push(engine);
   sizes.push([width, height]);
   return { engine, picture: () => `${engine.scenes[0]?.meshes.filter((mesh) => mesh.getTotalVertices() > 0).length ?? 0} meshes` };

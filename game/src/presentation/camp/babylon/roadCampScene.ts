@@ -14,6 +14,7 @@ import { layRoad } from "../road/roadPlan";
 import { pointAt } from "./campModels";
 import { CampStage } from "./campStage";
 import type { FighterPlace } from "./campStage";
+import { Curtain } from "./curtain";
 import { Overlay } from "./overlay";
 import type { Ringed } from "./rings";
 
@@ -55,6 +56,7 @@ class RoadCampScene implements CampScene {
   private readonly scene: Scene;
   private readonly canvas: HTMLCanvasElement;
   private readonly overlay: Overlay;
+  private readonly curtain: Curtain;
   private readonly spot: Texture;
   private readonly library: ModelLibrary;
   private readonly resize = new ResizeObserver(() => this.fit());
@@ -78,6 +80,7 @@ class RoadCampScene implements CampScene {
     this.engine = makeEngine(this.canvas);
     this.scene = new Scene(this.engine);
     this.scene.skipPointerMovePicking = true;
+    this.curtain = new Curtain(this.element, this.scene, "Setting up camp…");
     this.spot = softSpot(this.scene);
     this.library = new ModelLibrary(this.scene, readModel);
     this.makeStage = (plan) => new CampStage(this.scene, plan, look, this.library, this.spot, () => {
@@ -149,13 +152,14 @@ class RoadCampScene implements CampScene {
 
   private draw(): void {
     const now = performance.now();
-    const seconds = Math.min(LONGEST_FRAME, (now - this.last) / MS);
+    const passed = (now - this.last) / MS;
     this.last = now;
     const stage = this.stage;
     if (!stage) return;
-    const moved = stage.update(seconds, this.engine.getRenderWidth() / this.engine.getRenderHeight());
-    this.scene.render();
-    if (moved || this.stale) this.layButtons();
+    const moved = stage.update(Math.min(LONGEST_FRAME, passed), this.engine.getRenderWidth() / this.engine.getRenderHeight());
+    this.curtain.draw(stage.loading, passed);
+    // Where things are on the screen is known only once they have been drawn.
+    if (!this.curtain.isClosed && (moved || this.stale)) this.layButtons();
     this.sayState();
   }
 
@@ -178,7 +182,7 @@ class RoadCampScene implements CampScene {
   }
 
   private sayState(): void {
-    const state = this.stage?.loading ? "loading" : "ready";
+    const state = this.curtain.isClosed || this.stage?.loading ? "loading" : "ready";
     if (this.element.dataset["state"] !== state) this.element.dataset["state"] = state;
   }
 

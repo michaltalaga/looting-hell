@@ -63,6 +63,7 @@ export class CampStage {
   private readonly smoke: HellSmoke;
   private readonly burn: (seconds: number) => void;
   private readonly shadows: ShadowGenerator;
+  private shadowsStale = true;
 
   constructor(scene: Scene, plan: RoadPlan, look: CampLook, library: ModelLibrary, spot: Texture, changed: () => void) {
     this.scene = scene;
@@ -83,7 +84,7 @@ export class CampStage {
     this.burn = lickingFlames(scene, mouth, THROAT_FIRE);
     fillAir(scene, spot, mouth.add(new Vector3(0, 3, -4)));
     this.models = new CampModels(scene, library, surroundings(scene), () => {
-      this.castShadows();
+      this.shadowsStale = true;
       changed();
     });
     this.band = new CampBand(scene, library, litForTheViewer(scene, this.camera.camera), spot);
@@ -117,6 +118,8 @@ export class CampStage {
     this.smoke.update(seconds);
     this.burn(seconds);
     this.band.update(seconds);
+    // Once for everything that came since the last frame: while the camp loads, that is many things.
+    if (this.shadowsStale) this.castShadows();
     return this.camera.update(seconds, aspect);
   }
 
@@ -153,6 +156,7 @@ export class CampStage {
 
   /** The shadows of what stands still are drawn again only when something else stands there. */
   private castShadows(): void {
+    this.shadowsStale = false;
     const map = this.shadows.getShadowMap();
     if (!map) return;
     map.renderList = [...this.models.casters];

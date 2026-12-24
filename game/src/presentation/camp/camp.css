@@ -25,6 +25,19 @@
   font-family: var(--display);
 }
 
+/* Over a view that isn't whole yet; what is in it comes into sight at once when it is. */
+.camp-curtain {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+.curtained > :not(.camp-curtain) {
+  visibility: hidden;
+  opacity: 0;
+}
+
 /* A view of the camp fills the stage; those put away take no room. */
 .camp-scene {
   position: absolute;
@@ -51,6 +64,10 @@
   width: 100%;
   height: 100%;
   outline: none;
+}
+.camp-canvas,
+.camp-overlay {
+  transition: opacity 0.35s ease-out;
 }
 .camp-overlay {
   position: absolute;
