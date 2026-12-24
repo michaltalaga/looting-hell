@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { JsonObject } from "../../../admin/editor/json.ts";
-import { campScene, creatureScene, fighterScene, figureScene, partScene, propScene } from "../../../admin/lootingHell/looks/scenes.ts";
+import { isPutAway } from "../../../admin/editor/schema.ts";
+import { campScene, fighterScene, figureScene, modelScene, partScene, propScene } from "../../../admin/lootingHell/looks/scenes.ts";
 import { CAMP_MODELS } from "../../../admin/lootingHell/campModels.ts";
-import { CREATURES } from "../../../admin/lootingHell/creatures.ts";
+import { MODELS } from "../../../admin/lootingHell/models.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
 import { FakeView } from "./fakePanelView.ts";
 
@@ -83,7 +84,7 @@ describe("a figure's and a warband's page", () => {
 
   it("show the fighter type the user turned to last, the first until then", () => {
     const view = viewOf("warbands", "mob");
-    const band: JsonObject = { id: "mob", recruits: [{ id: "a", name: "First", figure: "halberdier" }, { id: "b", name: "Second", figure: "halberdier" }] };
+    const band: JsonObject = { id: "mob", recruits: [{ id: "a", name: "First", figure: figure("halberdier") }, { id: "b", name: "Second", figure: figure("halberdier") }] };
     view.records.set("warbands", [band]);
     expect(fighterScene(band, view).figures.map(({ label }) => label)).toEqual(["First"]);
     view.turnedTo.set("recruits", "b");
@@ -93,15 +94,27 @@ describe("a figure's and a warband's page", () => {
 });
 
 describe("what the game's own code lists", () => {
-  it("has hell's newest creatures among the figures no wardrobe dresses, each in both versions", () => {
-    const names = (CREATURES.given ?? []).map(({ id }) => id);
-    expect(names).toEqual(expect.arrayContaining(["flayer", "hellhound"]));
-    for (const dressed of ["hag", "skeleton", "nailed-skeleton"]) expect(names).not.toContain(dressed);
+  const shownModels = (MODELS.given ?? []).filter((model) => !isPutAway(MODELS, model));
+
+  it("has a page for each model, not for what is made by dressing one, nor for those of the old style", () => {
+    expect(shownModels.map(({ id }) => id)).toEqual(["human", "skeleton", "flayer", "hellhound"]);
+  });
+
+  it("shows a human as both a woman and a man, clothed and told apart by name, and a skeleton as bare bones", () => {
+    const scene = (id: string) => modelScene(shownModels.find((model) => model["id"] === id)!, viewOf("models", id)).figures;
+    expect(scene("human").map(({ model, label }) => [model, label])).toEqual([[expect.stringContaining("/woman/"), "Woman"], [expect.stringContaining("/man/"), "Man"]]);
+    for (const { worn = [] } of scene("human")) expect(worn.map(({ model }) => fileOf(model))).toEqual(expect.arrayContaining(["tunic.glb", "trousers.glb"]));
+    const [bones, ...others] = scene("skeleton");
+    expect(others).toEqual([]);
+    expect(bones!.worn!.map(({ model }) => fileOf(model))).toEqual(["head-skull.glb"]);
+  });
+
+  it("shows hell's creatures in both versions", () => {
     for (const id of ["flayer", "hellhound"]) {
-      const { figures, pixelArt } = creatureScene({ id }, viewOf("creatures", id));
+      const { figures, pixelArt } = modelScene({ id }, viewOf("models", id));
       expect(figures[0]!.model).not.toBe(pixelArt![0]!.model);
     }
-    expect(creatureScene({ id: "unicorn" }, viewOf("creatures", "unicorn")).notes).toHaveLength(1);
+    expect(modelScene({ id: "unicorn" }, viewOf("models", "unicorn")).notes).toHaveLength(1);
   });
 
   it("has every building of the camp at each of its levels, beside a figure for scale", () => {

@@ -66,12 +66,11 @@ afterEach(() => {
 describe("a warband's page", () => {
   const band = (): FakeView => {
     const view = new FakeView("warbands", "mob");
-    view.records.set("figures", [figure("hag"), figure("brute")]);
-    view.records.set("warbands", [{ id: "mob", recruits: [{ id: "a", name: "Hag", figure: "hag" }, { id: "b", name: "Brute", figure: "brute" }, { id: "c", name: "Nobody", figure: null }] }]);
+    view.records.set("warbands", [{ id: "mob", recruits: [{ id: "a", name: "Hag", figure: figure("hag") }, { id: "b", name: "Brute", figure: figure("brute", { feet: "boots" }) }] }]);
     return view;
   };
 
-  it("shows one fighter type beside it, and the whole band in a section, with a note on each that has no figure", async () => {
+  it("shows one fighter type beside it, and the whole band in a section", async () => {
     mounted(band());
     await shown();
     expect(stage().getAttribute("data-figures")).toBe("1");
@@ -80,18 +79,16 @@ describe("a warband's page", () => {
     mounted(band(), { inSection: true });
     await shown();
     expect(stage().getAttribute("data-figures")).toBe("2");
-    expect(notes()).toHaveLength(1);
   });
 
-  it("turns to the fighter type the user turns to", () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  it("turns to the fighter type the user turns to", async () => {
     const view = band();
     mounted(view);
-    expect(notes()).toHaveLength(0);
-    view.turnedTo.set("recruits", "c");
+    await shown();
+    expect(filesRead()).not.toContain("boots.glb");
+    view.turnedTo.set("recruits", "b");
     view.changed();
-    vi.advanceTimersByTime(AFTER_EDITS);
-    expect(notes()).toHaveLength(1);
+    await vi.waitFor(() => expect(filesRead()).toContain("boots.glb"));
   });
 });
 

@@ -1,14 +1,15 @@
-// Says what each dressed figure of the content is put together from, as JSON on standard output, for the pipeline
+// Says what each dressed figure of the content, a fighter type's or a ready one, is put together from, as JSON on standard output, for the pipeline
 // (`pipeline/dressed/`): the wardrobe's own reading of a figure, so the scripts know no slots and no pieces.
 // Usage: node tools/figures/outfits.ts
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { idOf, textOf } from "../../admin/editor/json.ts";
+import { idOf } from "../../admin/editor/json.ts";
 import type { JsonObject } from "../../admin/editor/json.ts";
 import { partFits } from "../../admin/lootingHell/looks/look.ts";
 import { dressedFigure } from "../../admin/lootingHell/wardrobe/figure.ts";
 import { bodyOf, heldInUse } from "../../admin/lootingHell/wardrobe/bodies.ts";
+import { figuresIn } from "../../admin/lootingHell/wardrobe/figures.ts";
 import { partHandlings } from "../../admin/lootingHell/wardrobe/handling.ts";
 import type { Figure } from "../../admin/stage/figure.ts";
 
@@ -35,13 +36,14 @@ function recordsOf(collection: string): JsonObject[] {
 }
 
 export function outfits(): Outfit[] {
-  const parts = new Map([["parts", recordsOf("parts")]]);
+  const content = new Map(["parts", "warbands", "figures"].map((collection) => [collection, recordsOf(collection)]));
   const modelUrl = (collection: string, id: string) => {
     const url = `/models/${collection}/${id}.glb`;
     return existsSync(join(PUBLIC, url)) ? url : null;
   };
-  const handlingOf = partHandlings(parts);
-  return recordsOf("figures").map((record) => ({ id: idOf(record), name: textOf(record["name"]), handling: handlingOf(heldInUse(record))?.id ?? EMPTY_HAND, fleshless: bodyOf(record).fleshless ?? false, ...dressedFigure(record, modelUrl, partFits(parts), handlingOf) }));
+  const handlingOf = partHandlings(content);
+  const byId = figuresIn(content).toSorted((one, other) => idOf(one.figure).localeCompare(idOf(other.figure), "en"));
+  return byId.map(({ figure, owner }) => ({ id: idOf(figure), name: owner, handling: handlingOf(heldInUse(figure))?.id ?? EMPTY_HAND, fleshless: bodyOf(figure).fleshless ?? false, ...dressedFigure(figure, modelUrl, partFits(content), handlingOf) }));
 }
 
 if (import.meta.main) console.log(JSON.stringify(outfits(), null, 2));

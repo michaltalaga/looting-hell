@@ -1,3 +1,4 @@
+import { slug } from "../../editor/ids.ts";
 import { objectAt, textOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import type { Option } from "../../editor/schema.ts";
@@ -19,6 +20,8 @@ export interface Grip {
  * on two legs or four, is an entry in BODIES; nothing else in the editor or the game asks which body it is.
  */
 export interface Body extends Option {
+  /** The model it is one build of, where that has several: a woman and a man are both Human. */
+  readonly under?: string;
   /** The colour of its skin, fur or bones. */
   readonly colour: Dye;
   /** The meshes of its model that take that colour, each hidden where something worn covers it. */
@@ -31,18 +34,35 @@ export interface Body extends Option {
   readonly grips: readonly Grip[];
   /** Its moves with nothing there. */
   readonly moves: readonly FigureMove[];
+  /** What it has on where its model is shown for itself, slot by slot: as little as hides none of its shape. The first of everything where not given. */
+  readonly plain?: JsonObject;
   /** All bones: struck, it loses splinters, not blood. */
   readonly fleshless?: boolean;
 }
 
-const PERSON = { regions: PEOPLES_REGIONS, stout: true, wears: PEOPLES_WEAR, grips: HANDS, moves: EMPTY_HANDED, colour: { key: "skin", label: "Skin colour", blank: "#d9b9a0" } } satisfies Partial<Body>;
+/** What a person is, of flesh or bare bones. */
+const PERSON = { regions: PEOPLES_REGIONS, wears: PEOPLES_WEAR, grips: HANDS, moves: EMPTY_HANDED } satisfies Partial<Body>;
+const HUMAN = { ...PERSON, under: "Human", stout: true, colour: { key: "skin", label: "Skin colour", blank: "#d9b9a0" }, plain: { clothes: { main: "tunic", legs: "trousers" } } } satisfies Partial<Body>;
 
 /** The bodies there are, a new figure's first. */
 export const BODIES: readonly Body[] = [
-  { ...PERSON, id: "woman", label: "Woman" },
-  { ...PERSON, id: "man", label: "Man" },
+  { ...HUMAN, id: "woman", label: "Woman" },
+  { ...HUMAN, id: "man", label: "Man" },
   { ...PERSON, id: SKELETON, label: "Skeleton", stout: false, fleshless: true, colour: { key: "bone", label: "Bone colour", blank: "#d6c69e" } },
 ];
+
+/** A model figures are dressed on, as the editor lists it: every build of it, or the one body it is. */
+export interface DressedModel extends Option {
+  readonly bodies: readonly Body[];
+}
+
+/** The models these bodies are, in their order. */
+export function modelsOf(bodies: readonly Body[]): readonly DressedModel[] {
+  const labels = [...new Set(bodies.map(modelOf))];
+  return labels.map((label) => ({ id: slug(label), label, bodies: bodies.filter((body) => modelOf(body) === label) }));
+}
+
+const modelOf = ({ under, label }: Body): string => under ?? label;
 
 /** The body a figure's record names; the first where it names none there is. */
 export function bodyOf(figure: JsonObject, bodies: readonly Body[] = BODIES): Body {

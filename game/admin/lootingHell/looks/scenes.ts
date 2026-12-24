@@ -1,12 +1,13 @@
 import { grimScenery, isGrimId } from "../../../src/presentation/battle/grimScenery.ts";
 import { trialFiguresFor3D, trialFiguresForPixels } from "../../../src/presentation/battle/trialFigure.ts";
-import { asArray, idOf, isJsonObject, textOf } from "../../editor/json.ts";
+import { asArray, idOf, isJsonObject, objectAt, textOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import type { PanelView } from "../../editor/schema.ts";
 import type { Figure } from "../../stage/figure.ts";
 import { dressedInPixels, figureInGame, servedFrom } from "../gameFigures.ts";
-import { heldInUse, holdingOnly } from "../wardrobe/bodies.ts";
+import { BODIES, heldInUse, holdingOnly } from "../wardrobe/bodies.ts";
 import { dressedFigure, isInWardrobe } from "../wardrobe/figure.ts";
+import { figuresIn } from "../wardrobe/figures.ts";
 import { partHandlings } from "../wardrobe/handling.ts";
 import { BLANK_LOOK, lookFigure, partFits } from "./look.ts";
 
@@ -33,7 +34,8 @@ const SCALE_FIGURE = "drummer";
 /** Where the pixel looks' models of what is held are. */
 const PIXEL_HELD = "models/trial/dressed/pixel/held";
 
-const figureRecord = (view: PanelView, id: string): JsonObject | undefined => view.content().get("figures")?.find((figure) => idOf(figure) === id);
+const figuresNow = (view: PanelView): readonly JsonObject[] => figuresIn(view.content()).map(({ figure }) => figure);
+const figureRecord = (view: PanelView, id: string): JsonObject | undefined => figuresNow(view).find((figure) => idOf(figure) === id);
 const dressedNow = (view: PanelView, figure: JsonObject): Figure => dressedFigure(figure, (collection, id) => view.madeFileUrl(collection, id), partFits(view.content()), partHandlings(view.content()));
 
 /** A dressed figure with nothing in its hands but this. */
@@ -56,7 +58,7 @@ function scaleFigureInPixels(): Figure[] {
  * its moves fit it in pixel art too, where a figure's model has only the moves for what it holds itself.
  */
 function holderOf(view: PanelView, id: string): JsonObject | undefined {
-  const figures = view.content().get("figures") ?? [];
+  const figures = figuresNow(view);
   const handlingOf = partHandlings(view.content());
   const way = handlingOf(id);
   return figures.find((figure) => heldInUse(figure) === id) ?? figures.find((figure) => way !== undefined && handlingOf(heldInUse(figure)) === way) ?? figureRecord(view, SCALE_FIGURE);
@@ -69,19 +71,27 @@ export const figureScene: Describe = (record, view) => {
   return { figures: [figure], ...(inPixels ? { pixelArt: [inPixels] } : {}), notes: [] };
 };
 
+/** A model fighters and foes are made of: every build of one to be dressed, side by side, in as little as they may have on; or a creature. */
+export const modelScene: Describe = (record, view) => {
+  const builds = asArray(record["bodies"]).flatMap((id) => BODIES.filter((body) => body.id === id));
+  if (builds.length === 0) return creatureScene(record);
+  const figures = builds.map(({ id, label, plain }) => ({ ...dressedNow(view, { ...plain, body: { build: id } }), ...(builds.length > 1 ? { label } : {}) }));
+  return { figures, notes: [] };
+};
+
 /** A creature, in the model the game draws in ordinary 3D and the one it draws in pixel art, where that is another. */
-export const creatureScene: Describe = (record) => {
+function creatureScene(record: JsonObject): Scene {
   const id = idOf(record);
   const [smooth, pixel] = [trialFiguresFor3D(id), trialFiguresForPixels(id)];
   if (!smooth) return nothing("The game has no figure of it.");
   return { figures: [figureInGame(smooth)], ...(pixel && pixel.body !== smooth.body ? { pixelArt: [figureInGame(pixel)] } : {}), notes: [] };
-};
+}
 
 /** Fighter types of a warband side by side, each named, as the dressed figure it fights as. */
 function fighters(recruits: readonly JsonObject[], view: PanelView): Scene {
-  const shown = recruits.flatMap((recruit) => {
-    const record = figureRecord(view, textOf(recruit["figure"]));
-    return record ? [{ id: idOf(record), figure: { ...dressedNow(view, record), label: textOf(recruit["name"], idOf(recruit)) } }] : [];
+  const shown = recruits.map((recruit) => {
+    const own = objectAt(recruit, "figure");
+    return { id: idOf(own), figure: { ...dressedNow(view, own), label: textOf(recruit["name"], idOf(recruit)) } };
   });
   const inPixels = shown.flatMap(({ id, figure }) => {
     const pixelArt = dressedInPixels(id, figure.moves);
@@ -90,7 +100,7 @@ function fighters(recruits: readonly JsonObject[], view: PanelView): Scene {
   return {
     figures: shown.map(({ figure }) => figure),
     ...(inPixels.length > 0 ? { pixelArt: inPixels } : {}),
-    notes: recruits.filter((recruit) => !figureRecord(view, textOf(recruit["figure"]))).map((recruit) => `${textOf(recruit["name"], idOf(recruit))}: choose a figure`),
+    notes: [],
   };
 }
 

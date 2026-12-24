@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { comparisonColumns } from "../../../admin/editor/comparison.ts";
-import { asArray, idOf, isJsonObject } from "../../../admin/editor/json.ts";
+import { asArray, idOf, isJsonObject, objectAt } from "../../../admin/editor/json.ts";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import { menuTree } from "../../../admin/editor/menu.ts";
 import type { MenuLeaf, MenuNode } from "../../../admin/editor/menu.ts";
@@ -17,6 +17,7 @@ import { lootingHellFiles } from "../../../admin/lootingHell/contentFiles.ts";
 import { drawnDesign } from "../../../admin/lootingHell/fighters/drawn/drawnDesign.ts";
 import { kitDesign } from "../../../admin/lootingHell/fighters/kit/kitDesign.ts";
 import { QUATERNIUS_KIT } from "../../../admin/lootingHell/fighters/kit/quaterniusKit.ts";
+import { figuresIn } from "../../../admin/lootingHell/wardrobe/figures.ts";
 import { themeCheck } from "../../../admin/lootingHell/themeCheck.ts";
 import type { StatDefinition } from "../../../src/domain/model/stats.ts";
 import { EffectRegistry } from "../../../src/rules/effects/effectRegistry.ts";
@@ -110,12 +111,25 @@ describe("Looting Hell's content in the editor", () => {
     expect(fresh.problems()).toHaveLength(1);
   });
 
-  it("finds a fighter type whose dressed figure doesn't exist, and takes one with none", async () => {
+  it("finds a fighter type that wears or holds what there isn't", async () => {
     const workspace = await workspaceOnRealFiles();
-    workspace.edit("warbands", "landsknechts", ["recruits", 0, "figure"], null);
     expect(workspace.problems()).toEqual([]);
-    workspace.edit("warbands", "landsknechts", ["recruits", 0, "figure"], "nobody");
-    expect(workspace.problems()).toHaveLength(1);
+    workspace.edit("warbands", "landsknechts", ["recruits", 0, "figure", "clothes", "feet"], "slippers");
+    workspace.edit("warbands", "landsknechts", ["recruits", 0, "figure", "hands", "right"], "teacup");
+    expect(workspace.problems()).toHaveLength(2);
+  });
+
+  it("gives a new fighter type a figure of its own to dress, under an id that no other figure of any warband or foe has", async () => {
+    const workspace = await workspaceOnRealFiles();
+    const recruits = workspace.collection("warbands")!.schema.fields.find((field) => field.key === "recruits");
+    if (recruits?.kind !== "list") throw new Error("Warbands lost their fighter types");
+    const ids = figuresIn(workspace.snapshot()).map(({ figure }) => idOf(figure));
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const taken of ["Drummer", "Imp"]) {
+      const figure = objectAt(recruits.item.blank([], taken, workspace.snapshot()), "figure");
+      expect(ids).not.toContain(idOf(figure));
+      expect(objectAt(figure, "body")["build"]).toBe("woman");
+    }
   });
 
   it("gives a warband its art: concept art first and big, how it was drawn folded with it, and concept art drafted only from a prompt", async () => {
@@ -177,7 +191,7 @@ describe("Looting Hell's content in the editor", () => {
     expect(workspace.problems()).toEqual([]);
   });
 
-  it("shows a fighter type as a card: stats as tiles, its weapons as cards and other gear as chips, its figure in plain view with a link to it", () => {
+  it("shows a fighter type as a card: stats as tiles, its weapons as cards and other gear as chips, how it looks folded under them", () => {
     const warbands = content.collections.find((collection) => collection.id === "warbands")!;
     const recruits = warbands.schema.fields.find((field) => field.key === "recruits");
     if (recruits?.kind !== "list") throw new Error("Warbands lost their fighter types");
@@ -188,8 +202,8 @@ describe("Looting Hell's content in the editor", () => {
     const carried = fields.find((field) => field.key === "equipment");
     expect(carried?.kind === "refs" && carried.parts?.map((part) => [part.only.has, part.cards])).toEqual([[true, "weapon"], [false, undefined]]);
     const figure = fields.find((field) => field.key === "figure");
-    expect(figure).toMatchObject({ kind: "ref", collection: "figures", opens: true });
-    expect(figure?.advanced).toBeUndefined();
+    expect(figure).toMatchObject({ kind: "group", folded: true, apart: true });
+    expect(figure?.kind === "group" && figure.fields.filter((field) => !field.hidden).map((field) => field.key)).toEqual(["body", "head", "clothes", "hands"]);
   });
 
   it("gives an item a weapon's numbers only when ticked, from the ruleset, and an ability's chip how often it can be used", async () => {

@@ -33,7 +33,51 @@
         }
       ],
       "hireable": false,
-      "figure": "captain",
+      "figure": {
+        "id": "captain",
+        "body": {
+          "build": "man",
+          "skin": "#c9987a",
+          "bone": "#d6c69e",
+          "stoutness": 25
+        },
+        "head": {
+          "head": "head-young",
+          "furColour": "#6b5a4a",
+          "scar": "eye",
+          "mark": "none",
+          "hair": "hair-cropped",
+          "hairColour": "#3a2416",
+          "beard": "beard",
+          "beardColour": "#3a2416",
+          "hat": "none",
+          "hatColour": "#6e6558",
+          "mask": "none"
+        },
+        "clothes": {
+          "main": "tunic",
+          "mainColour": "#7a1f1a",
+          "legs": "trousers",
+          "legsColour": "#8a6a24",
+          "over": "breastplate",
+          "apron": "none",
+          "belt": "belt",
+          "ribs": "none",
+          "neck": "none",
+          "neckColour": "#6b2a22",
+          "back": "cloak",
+          "backColour": "#4d1512",
+          "shoulder": "shoulder-plate",
+          "arms": "none",
+          "armsColour": "#d8cbb0",
+          "feet": "boots",
+          "feetColour": "#b5a68c"
+        },
+        "hands": {
+          "right": "two-handed-sword",
+          "left": null
+        }
+      },
       "look": {
         "body": "man",
         "skin": "#e0b090",
@@ -96,7 +140,51 @@
         }
       ],
       "hireable": true,
-      "figure": "double-pay",
+      "figure": {
+        "id": "double-pay",
+        "body": {
+          "build": "man",
+          "skin": "#b98468",
+          "bone": "#d6c69e",
+          "stoutness": 75
+        },
+        "head": {
+          "head": "head-young",
+          "furColour": "#6b5a4a",
+          "scar": "none",
+          "mark": "none",
+          "hair": "none",
+          "hairColour": "#4a3a2e",
+          "beard": "beard",
+          "beardColour": "#5a3a20",
+          "hat": "hat-kettle",
+          "hatColour": "#6e6558",
+          "mask": "none"
+        },
+        "clothes": {
+          "main": "tunic",
+          "mainColour": "#26354f",
+          "legs": "trousers",
+          "legsColour": "#6b2a22",
+          "over": "breastplate",
+          "apron": "none",
+          "belt": "none",
+          "ribs": "none",
+          "neck": "none",
+          "neckColour": "#6b2a22",
+          "back": "none",
+          "backColour": "#3a3430",
+          "shoulder": "shoulder-plate",
+          "arms": "wraps-arms",
+          "armsColour": "#d8cbb0",
+          "feet": "boots",
+          "feetColour": "#b5a68c"
+        },
+        "hands": {
+          "right": "two-handed-sword",
+          "left": null
+        }
+      },
       "look": {
         "body": "stocky-man",
         "skin": "#c89070",
@@ -158,7 +246,51 @@
         }
       ],
       "hireable": true,
-      "figure": "halberdier",
+      "figure": {
+        "id": "halberdier",
+        "body": {
+          "build": "man",
+          "skin": "#c79a7c",
+          "bone": "#d6c69e",
+          "stoutness": 20
+        },
+        "head": {
+          "head": "head-young",
+          "furColour": "#6b5a4a",
+          "scar": "none",
+          "mark": "none",
+          "hair": "none",
+          "hairColour": "#4a3a2e",
+          "beard": "none",
+          "beardColour": "#4a3a2e",
+          "hat": "hat-kettle",
+          "hatColour": "#6e6558",
+          "mask": "none"
+        },
+        "clothes": {
+          "main": "tunic",
+          "mainColour": "#77683a",
+          "legs": "trousers",
+          "legsColour": "#2c3a55",
+          "over": "jerkin",
+          "apron": "none",
+          "belt": "belt",
+          "ribs": "none",
+          "neck": "scarf",
+          "neckColour": "#6b2a22",
+          "back": "none",
+          "backColour": "#3a3430",
+          "shoulder": "none",
+          "arms": "none",
+          "armsColour": "#d8cbb0",
+          "feet": "boots",
+          "feetColour": "#b5a68c"
+        },
+        "hands": {
+          "right": "halberd",
+          "left": null
+        }
+      },
       "look": {
         "body": "man",
         "skin": "#d9a882",
@@ -221,7 +353,51 @@
         }
       ],
       "hireable": true,
-      "figure": "arquebusier",
+      "figure": {
+        "id": "arquebusier",
+        "body": {
+          "build": "man",
+          "skin": "#a87058",
+          "bone": "#d6c69e",
+          "stoutness": 15
+        },
+        "head": {
+          "head": "head-young",
+          "furColour": "#6b5a4a",
+          "scar": "none",
+          "mark": "none",
+          "hair": "none",
+          "hairColour": "#4a3a2e",
+          "beard": "beard",
+          "beardColour": "#1a1008",
+          "hat": "hat-hood",
+          "hatColour": "#3a2e22",
+          "mask": "none"
+        },
+        "clothes": {
+          "main": "tunic",
+          "mainColour": "#4f5a30",
+          "legs": "trousers",
+          "legsColour": "#8d8372",
+          "over": "jerkin",
+          "apron": "none",
+          "belt": "belt",
+          "ribs": "none",
+          "neck": "none",
+          "neckColour": "#6b2a22",
+          "back": "none",
+          "backColour": "#3a3430",
+          "shoulder": "none",
+          "arms": "wraps-arms",
+          "armsColour": "#8d8372",
+          "feet": "boots",
+          "feetColour": "#b5a68c"
+        },
+        "hands": {
+          "right": "arquebus",
+          "left": null
+        }
+      },
       "look": {
         "body": "man",
         "skin": "#a87058",
@@ -280,7 +456,51 @@
       ],
       "abilities": [],
       "hireable": true,
-      "figure": "drummer",
+      "figure": {
+        "id": "drummer",
+        "body": {
+          "build": "man",
+          "skin": "#d9b9a0",
+          "bone": "#d6c69e",
+          "stoutness": 0
+        },
+        "head": {
+          "head": "head-young",
+          "furColour": "#6b5a4a",
+          "scar": "none",
+          "mark": "none",
+          "hair": "hair-matted",
+          "hairColour": "#8a5f2e",
+          "beard": "none",
+          "beardColour": "#4a3a2e",
+          "hat": "none",
+          "hatColour": "#6e6558",
+          "mask": "none"
+        },
+        "clothes": {
+          "main": "tunic",
+          "mainColour": "#8d8372",
+          "legs": "trousers",
+          "legsColour": "#6b2a22",
+          "over": "none",
+          "apron": "none",
+          "belt": "belt",
+          "ribs": "none",
+          "neck": "scarf",
+          "neckColour": "#26354f",
+          "back": "none",
+          "backColour": "#3a3430",
+          "shoulder": "none",
+          "arms": "wraps-arms",
+          "armsColour": "#d8cbb0",
+          "feet": "wraps-feet",
+          "feetColour": "#b5a68c"
+        },
+        "hands": {
+          "right": "knife",
+          "left": null
+        }
+      },
       "look": {
         "body": "man",
         "skin": "#e8c0a0",
@@ -342,7 +562,51 @@
         }
       ],
       "hireable": true,
-      "figure": "camp-follower",
+      "figure": {
+        "id": "camp-follower",
+        "body": {
+          "build": "woman",
+          "skin": "#c79a7c",
+          "bone": "#d6c69e",
+          "stoutness": 30
+        },
+        "head": {
+          "head": "head-young",
+          "furColour": "#6b5a4a",
+          "scar": "none",
+          "mark": "none",
+          "hair": "none",
+          "hairColour": "#4a3a2e",
+          "beard": "none",
+          "beardColour": "#4a3a2e",
+          "hat": "hat-coif",
+          "hatColour": "#a89c84",
+          "mask": "none"
+        },
+        "clothes": {
+          "main": "dress",
+          "mainColour": "#4a3a4a",
+          "legs": "trousers",
+          "legsColour": "#4a4038",
+          "over": "jerkin",
+          "apron": "apron",
+          "belt": "none",
+          "ribs": "none",
+          "neck": "none",
+          "neckColour": "#6b2a22",
+          "back": "none",
+          "backColour": "#3a3430",
+          "shoulder": "none",
+          "arms": "none",
+          "armsColour": "#d8cbb0",
+          "feet": "wraps-feet",
+          "feetColour": "#b5a68c"
+        },
+        "hands": {
+          "right": "knife",
+          "left": null
+        }
+      },
       "look": {
         "body": "woman",
         "skin": "#c89070",

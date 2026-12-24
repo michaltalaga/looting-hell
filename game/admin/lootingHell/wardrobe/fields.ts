@@ -18,7 +18,7 @@ const colourField = ({ key, label, blank }: Dye, shownWhen: Condition): Field =>
 export function bodyFields(bodies: readonly Body[]): readonly Field[] {
   const colours = oneOfEach(bodies.map((body) => body.colour));
   return [
-    { kind: "choice", key: "build", label: "Build", options: bodies, buttons: true },
+    { kind: "choice", key: "build", label: "Model", options: bodies, buttons: true },
     ...colours.map((colour) => colourField(colour, onBodies(bodies, (body) => body.colour.key === colour.key))),
     { kind: "number", key: "stoutness", label: "Weight", min: 0, max: STOUTEST, step: STOUTNESS_STEP, slider: { low: "Lean", high: "Stout" }, shownWhen: onBodies(bodies, (body) => body.stout) },
   ];

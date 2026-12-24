@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import { isShown } from "../../../admin/editor/schema.ts";
 import type { GroupField } from "../../../admin/editor/schema.ts";
-import { BODIES } from "../../../admin/lootingHell/wardrobe/bodies.ts";
+import { BODIES, modelsOf } from "../../../admin/lootingHell/wardrobe/bodies.ts";
 import type { Body } from "../../../admin/lootingHell/wardrobe/bodies.ts";
 import { WARDROBE_PARTS, dressedFigure, wardrobeModel } from "../../../admin/lootingHell/wardrobe/figure.ts";
 import { FIGURES, FIGURES_CHECK, figuresCheckOn, figuresOn } from "../../../admin/lootingHell/wardrobe/figures.ts";
@@ -218,6 +218,10 @@ describe("a body of another shape", () => {
   it("has its own choices on its page and none of a person's, and a person none of its", () => {
     expect(groupsShown({ body: { build: "dog" } })).toEqual(["body", "trunk"]);
     expect(groupsShown({ body: { build: "man" } })).toEqual(["body", "head", "clothes", "hands"]);
+  });
+
+  it("is a model of its own, while bodies of one kind are one", () => {
+    expect(modelsOf(bodies).map(({ id, bodies: kinds }) => [id, kinds.map((body) => body.id)])).toEqual([["human", ["woman", "man"]], ["skeleton", ["skeleton"]], ["dog", ["dog"]]]);
   });
 
   it("may be given to a figure dressed as a person, which keeps what it wore for later but puts none of it on, nor holds a thing", () => {

@@ -1,4 +1,23 @@
-const FIGURES = import.meta.glob<{ readonly id: string; readonly body: { readonly build: string } }>("./content/figures/*.json", { eager: true, import: "default" });
+import type { RecruitType, WarbandType } from "../../domain/model/warband";
+import landsknechts from "./content/warbands/landsknechts.json";
+import madMegsMob from "./content/warbands/mad-megs-mob.json";
 
-/** Which of the wardrobe's bodies each dressed figure stands on, by its id. */
-export const FIGURE_BUILDS: ReadonlyMap<string, string> = new Map(Object.values(FIGURES).map(({ id, body }) => [id, body.build]));
+/** What the game needs of a dressed figure: its models are filed under its id, and its moves are its body's. The rest of what the content holds of it is for making those models. */
+export interface FigureRecord {
+  readonly id: string;
+  readonly body: { readonly build: string };
+}
+
+/** A warband as its file holds it: each fighter type with its dressed figure whole, which the game knows by its id. */
+export type WarbandFile = Omit<WarbandType, "recruits"> & { readonly recruits: readonly (Omit<RecruitType, "figure"> & { readonly figure?: FigureRecord })[] };
+
+/** The warband type a file holds. */
+export function warbandOf(file: WarbandFile): WarbandType {
+  return { ...file, recruits: file.recruits.map(({ figure, ...recruit }) => ({ ...recruit, figure: figure?.id ?? null })) };
+}
+
+const READY = import.meta.glob<FigureRecord>("./content/figures/*.json", { eager: true, import: "default" });
+const FIGHTERS = [madMegsMob, landsknechts].flatMap(({ recruits }) => recruits.map(({ figure }) => figure));
+
+/** Which of the wardrobe's bodies each dressed figure stands on, by its id: the fighter types', and those put together ready for foes. */
+export const FIGURE_BUILDS: ReadonlyMap<string, string> = new Map([...FIGHTERS, ...Object.values(READY)].map(({ id, body }) => [id, body.build]));
