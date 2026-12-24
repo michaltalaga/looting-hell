@@ -10,6 +10,7 @@ import type { ModelUrl } from "./look.ts";
 import type { ContentSnapshot } from "../../editor/schema.ts";
 import { FIGHTER_GRID } from "../fighters/fighterGrid.ts";
 import { dressedFigure } from "../wardrobe/figure.ts";
+import { LINEUP_SECTION } from "../warbandTabs.ts";
 
 /** How long the panel waits after an edit before it shows the change, so typing doesn't reload models at every key. */
 const SETTLE_MS = 150;
@@ -24,9 +25,6 @@ interface Scene {
 type CellModelUrl = (gridId: string, rowId: string, columnId: string) => string | null;
 
 type Describe = (record: JsonObject, modelUrl: ModelUrl, content: ContentSnapshot, cellModel: CellModelUrl) => Scene;
-
-/** The section the whole band stands in on its warband's page, folded away until opened. */
-export const LINEUP_SECTION = "Whole band in 3D";
 
 /** Each fighter type of a warband standing side by side: the fighter made for it, or, until one is, as its look makes it. */
 const lineup: Describe = (warband, modelUrl, content, cellModel) => {

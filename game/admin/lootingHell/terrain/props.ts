@@ -5,14 +5,14 @@ import { BLANK_SOURCE, PICTURE_DRAFTS, sourceFields, sourceOf } from "../sources
 import { PROP_SHAPES } from "./propShapes.ts";
 
 /** What a prop is, which a terrain's generator may use to place it: houses in rows, trees scattered. */
-export const PROP_KINDS: readonly Option[] = [
-  { id: "building", label: "Building" },
-  { id: "furniture", label: "Furniture" },
-  { id: "light", label: "Light" },
-  { id: "tree", label: "Tree" },
-  { id: "rock", label: "Rock" },
-  { id: "wall", label: "Wall or fence" },
-  { id: "other", label: "Other" },
+export const PROP_KINDS: readonly (Option & { readonly plural: string })[] = [
+  { id: "building", label: "Building", plural: "Buildings" },
+  { id: "furniture", label: "Furniture", plural: "Furniture" },
+  { id: "light", label: "Light", plural: "Lights" },
+  { id: "tree", label: "Tree", plural: "Trees" },
+  { id: "rock", label: "Rock", plural: "Rocks" },
+  { id: "wall", label: "Wall or fence", plural: "Walls and fences" },
+  { id: "other", label: "Other", plural: "Other" },
 ];
 
 /** How much a prop shields a fighter behind it. */
@@ -29,6 +29,7 @@ const SIZE: Field = {
   kind: "group",
   key: "size",
   label: "Size (m)",
+  beside: "made",
   fields: [
     { kind: "number", key: "width", label: "Width", ...METRES },
     { kind: "number", key: "depth", label: "Depth", ...METRES },
@@ -46,7 +47,9 @@ const FIRES: Field = {
   key: "fires",
   label: "Fires",
   itemLabel: "fire",
-  advanced: true,
+  beside: "made",
+  folded: true,
+  layout: "rows",
   item: {
     titleKey: "width",
     fields: [
@@ -80,15 +83,15 @@ export const PROPS: Collection = {
   schema: {
     titleKey: "name",
     fields: [
-      { kind: "text", key: "id", label: "Id", readOnly: true },
+      { kind: "text", key: "id", label: "Id", hidden: true },
       { kind: "text", key: "name", label: "Name" },
       { kind: "choice", key: "kind", label: "Kind", options: PROP_KINDS },
       ...sourceFields(PROP_SHAPES),
       SIZE,
       { kind: "choice", key: "cover", label: "Cover", options: COVER },
       { kind: "boolean", key: "blocksMovement", label: "Blocks movement" },
-      { kind: "color", key: "glow", label: "Glow", optional: true },
-      { kind: "boolean", key: "hasFront", label: "Has a front (faces the player)", advanced: true },
+      { kind: "color", key: "glow", label: "Glow", optional: true, beside: "made" },
+      { kind: "boolean", key: "hasFront", label: "Has a front (faces the player)", beside: "made" },
       FIRES,
     ],
     blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, kind: "other", ...BLANK_SOURCE, size: { width: 1, depth: 1, height: 1 }, cover: "none", blocksMovement: true, glow: null }),

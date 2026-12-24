@@ -21,14 +21,14 @@ describe("a prop", () => {
 });
 
 describe("a terrain type's prop rules", () => {
-  it("take the name typed as the prop's, so a rule for an existing prop needs no other choice", () => {
-    const rule = rules.item.blank([], "Barrel");
+  it("are added for the prop picked, and need no other choice", () => {
+    const rule = rules.item.blank([], "barrel");
     expect(TERRAINS_CHECK.problems(terrain([rule]))).toEqual([]);
   });
 
   it("must name a prop there is, and ask for no more at least than at most", () => {
-    const fine = rules.item.blank([], "House");
-    expect(TERRAINS_CHECK.problems(terrain([fine, rules.item.blank([], "Castle")]))).toHaveLength(1);
+    const fine = rules.item.blank([], "house");
+    expect(TERRAINS_CHECK.problems(terrain([fine, rules.item.blank([], "castle")]))).toHaveLength(1);
     expect(TERRAINS_CHECK.problems(terrain([{ ...fine, count: { min: 3, max: 2 } }]))).toHaveLength(1);
     expect(TERRAINS_CHECK.problems(terrain([{ prop: "house" }]))).toEqual([]);
   });

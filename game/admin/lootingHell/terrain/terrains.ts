@@ -48,8 +48,7 @@ const PROP_RULE: RecordSchema = {
     { kind: "group", key: "count", label: "How many", fields: [{ kind: "number", key: "min", label: "At least", min: 0, max: MAX_COUNT }, { kind: "number", key: "max", label: "At most", min: 0, max: MAX_COUNT }] },
     { kind: "choice", key: "place", label: "Where", options: PLACES },
   ],
-  // The name typed is taken as the prop's: "Barrel" names the prop barrel, or is picked again from the list.
-  blank: (_existing, name) => ({ prop: uniqueId(name, []), count: { min: 1, max: 1 }, place: "scatter" }),
+  blank: (_existing, prop) => ({ prop, count: { min: 1, max: 1 }, place: "scatter" }),
 };
 
 /**
@@ -58,20 +57,20 @@ const PROP_RULE: RecordSchema = {
  */
 export const TERRAINS: Collection = {
   id: "terrains",
-  label: "Terrain types",
-  itemLabel: "terrain type",
+  label: "Battlefields",
+  itemLabel: "battlefield",
   canAdd: true,
   schema: {
     titleKey: "name",
     fields: [
-      { kind: "text", key: "id", label: "Id", readOnly: true },
+      { kind: "text", key: "id", label: "Id", hidden: true },
       { kind: "text", key: "name", label: "Name" },
       { kind: "choice", key: "layout", label: "Layout", options: LAYOUTS },
-      { kind: "group", key: "size", label: "Size (m)", fields: [{ kind: "number", key: "width", label: "Width", min: 1, max: MAX_BOARD_METRES }, { kind: "number", key: "depth", label: "Depth", min: 1, max: MAX_BOARD_METRES }] },
+      { kind: "group", key: "size", label: "Size (m)", advanced: true, fields: [{ kind: "number", key: "width", label: "Width", min: 1, max: MAX_BOARD_METRES }, { kind: "number", key: "depth", label: "Depth", min: 1, max: MAX_BOARD_METRES }] },
       { kind: "choice", key: "soil", label: "Ground", options: SOILS },
-      { kind: "color", key: "ground", label: "Ground colour" },
-      { kind: "group", key: "mood", label: "Light", fields: [{ kind: "color", key: "sky", label: "Sky" }, { kind: "color", key: "fog", label: "Fog" }, { kind: "number", key: "darkness", label: "Darkness (%)", min: 0, max: PERCENT }] },
-      { kind: "list", key: "props", label: "Props", itemLabel: "prop rule", item: PROP_RULE },
+      { kind: "color", key: "ground", label: "Ground colour", advanced: true },
+      { kind: "group", key: "mood", label: "Light", advanced: true, fields: [{ kind: "color", key: "sky", label: "Sky" }, { kind: "color", key: "fog", label: "Fog" }, { kind: "number", key: "darkness", label: "Darkness (%)", min: 0, max: PERCENT }] },
+      { kind: "list", key: "props", label: "Props", itemLabel: "prop", item: PROP_RULE, layout: "rows" },
     ],
     blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, layout: "open", size: { width: 30, depth: 30 }, soil: "earth", ground: "#4b3f2f", mood: { sky: "#2a1a16", fog: "#4a2a22", darkness: 40 }, props: [] }),
   },

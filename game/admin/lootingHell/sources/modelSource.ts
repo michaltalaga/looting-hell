@@ -30,9 +30,9 @@ export const PICTURE_FILES = [".png", ".jpg", ".jpeg", ".webp"] as const;
 
 const shownFor = (...sources: string[]) => ({ key: "source", is: sources });
 
-/** The fields that say where a record's model comes from: the source, then what that source needs. */
+/** The fields that say where a record's model comes from, kept with the model: the source, then what that source needs. */
 export function sourceFields(shapes: readonly Option[]): Field[] {
-  return [
+  const fields: Field[] = [
     { kind: "choice", key: "source", label: "Model from", options: MODEL_SOURCES },
     { kind: "choice", key: "shape", label: "Shape", options: shapes, shownWhen: shownFor("shape") },
     { kind: "file", key: "model", label: "Model", accept: MODEL_FILES, shownWhen: shownFor("import") },
@@ -42,6 +42,7 @@ export function sourceFields(shapes: readonly Option[]): Field[] {
     { kind: "text", key: "prompt", label: "Prompt", long: true, shownWhen: shownFor("ai") },
     { kind: "file", key: "picture", label: "Picture", accept: PICTURE_FILES, picture: true, shownWhen: shownFor("ai") },
   ];
+  return fields.map((field) => ({ ...field, beside: "made" }));
 }
 
 /** A new record's source: a shape still to be chosen. */

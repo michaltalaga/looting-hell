@@ -5,6 +5,9 @@ import { describe, expect, it } from "vitest";
 import { comparisonColumns } from "../../../admin/editor/comparison.ts";
 import { asArray, isJsonObject } from "../../../admin/editor/json.ts";
 import type { JsonObject } from "../../../admin/editor/json.ts";
+import { menuTree } from "../../../admin/editor/menu.ts";
+import type { MenuLeaf, MenuNode } from "../../../admin/editor/menu.ts";
+import { placeToHash } from "../../../admin/editor/places.ts";
 import type { RecordSchema } from "../../../admin/editor/schema.ts";
 import { readRecords } from "../../../admin/editor/server/contentFiles.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
@@ -106,18 +109,42 @@ describe("Looting Hell's content in the editor", () => {
     expect(fresh.problems()).toHaveLength(1);
   });
 
-  it("gives a warband its art: concept art first and big, the rest folded under Advanced, and concept art drafted only from a prompt", async () => {
+  it("gives a warband its art: concept art first and big, how it was drawn folded with it, and concept art drafted only from a prompt", async () => {
     const workspace = await workspaceOnRealFiles();
     const warbands = workspace.collection("warbands")!;
     const [first] = warbands.schema.fields;
     expect(first).toMatchObject({ key: "conceptArt", cover: true });
-    expect(warbands.schema.fields.filter((field) => !field.advanced && field.kind !== "list" && !(field.kind === "texts" && field.folded)).map((field) => field.key)).toEqual(["conceptArt"]);
+    expect(warbands.schema.fields.filter((field) => field.beside === "cover").map((field) => field.key)).toEqual(["palette", "prompt", "seed", "styleWords"]);
     expect(warbands.schema.fields.find((field) => field.kind === "colors")).toMatchObject({ fromPicture: { key: "conceptArt" } });
     expect(warbands.drafts?.field).toBe("conceptArt");
     expect(warbands.drafts?.draftFrom({ prompt: " " })).toHaveProperty("cannot");
     expect(warbands.drafts?.draftFrom({ prompt: " a mob " })).toEqual({ from: { prompt: "a mob" } });
     expect(warbands.schema.blank([], "Friars")).toMatchObject({ conceptArt: null, palette: [], styleWords: [] });
     expect(workspace.content.collections.map((collection) => collection.id)).not.toContain("art-themes");
+  });
+
+  it("never shows an id, which only the files use", () => {
+    const schemas = content.collections.flatMap((collection) => [collection.schema, ...collection.schema.fields.flatMap((field) => (field.kind === "list" ? [field.item] : []))]);
+    expect(schemas.flatMap((schema) => schema.fields.filter((field) => field.key === "id" && !field.hidden))).toEqual([]);
+  });
+
+  it("gives everything a place in its menu, once, in the three groups there are", async () => {
+    const workspace = await workspaceOnRealFiles();
+    const grids = content.grids ?? [];
+    const branches = menuTree({ content, records: workspace.snapshot(), grids, isUnsaved: () => false });
+    expect(branches.map((node) => node.label)).toEqual(["Warbands", "Items", "Assets"]);
+    const leaves = (nodes: readonly MenuNode[]): MenuLeaf[] => nodes.flatMap((node) => (node.kind === "leaf" ? [node] : leaves(node.nodes)));
+    const places = leaves(branches).map((leaf) => placeToHash(leaf.place));
+    expect(new Set(places).size).toBe(places.length);
+    const records = content.collections.reduce((sum, collection) => sum + workspace.records(collection.id).length, 0);
+    expect(places).toHaveLength(records + content.comparisons.length + grids.length);
+  });
+
+  it("shows a warband's things to make on tabs, each named for what the page has", () => {
+    const { tabs = [], schema } = content.collections.find((collection) => collection.id === "warbands")!;
+    expect(tabs.flatMap((tab) => tab.fields ?? []).filter((key) => !schema.fields.some((field) => field.key === key))).toEqual([]);
+    const grids = (content.grids ?? []).filter((grid) => grid.rowsOnRecords?.collection === "warbands").map((grid) => grid.id);
+    expect(tabs.flatMap((tab) => tab.grids ?? []).toSorted()).toEqual(grids.toSorted());
   });
 
   it("lets new equipment and abilities be added, but not warbands, which need a line in the theme", async () => {
@@ -140,7 +167,7 @@ describe("Looting Hell's content in the editor", () => {
     expect(stats?.kind === "group" && stats.fields.map((field) => field.key)).toEqual(ruleset.stats.map((stat) => stat.id));
     const carried = fields.find((field) => field.key === "equipment");
     expect(carried?.kind === "refs" && carried.parts?.map((part) => [part.only.has, part.cards])).toEqual([[true, "weapon"], [false, undefined]]);
-    expect(fields.filter((field) => field.advanced).map((field) => field.key)).toEqual(expect.arrayContaining(["id", "look"]));
+    expect(fields.filter((field) => field.advanced).map((field) => field.key)).toEqual(expect.arrayContaining(["look"]));
   });
 
   it("gives an item a weapon's numbers only when ticked, from the ruleset, and an ability's chip how often it can be used", async () => {

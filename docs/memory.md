@@ -44,8 +44,9 @@ Lasting decisions, Michal's preferences and hard-won facts, one line each. Every
 - Node: always the latest release, pinned in `game/.nvmrc`.
 - Michal writes in Polish; always reply in English.
 - Editor screens (Michal, 2026-12-18): design them as a UI designer would for a person: little and only what matters at first (an overview of what is made and missing), details folded away to open on demand; settings that code or an LLM looks after go under Advanced, never in plain view.
-- Warband art (Michal, 2026-12-19): the concept art is the warband page's main thing, big at the top; its colours are taken from the picture, never typed; prompt, seed and style words are under Advanced. There are no separate art-style records: what a warband's fighters and UI kit are drawn in is its own art.
-- Warband page (Michal, 2026-12-18): tagline, places and warband abilities are folded under Advanced for now; a made fighter is shown big in 3D beside the page (classic orbit, pan and zoom), the whole band in a folded section. UI components show only their name and sketch: fields a game's code owns are `hidden` in the schema, not Advanced.
+- Warband art (Michal, 2026-12-19): the concept art is the warband page's main thing, big at the top; its colours are taken from the picture, never typed; prompt, seed and style words are folded beside it. There are no separate art-style records: what a warband's fighters and UI kit are drawn in is its own art.
+- Editor menu and clutter (Michal, 2026-12-24): few things in the left menu, unfolding level by level (Warbands, Items, Assets, each with its own sublevels; the grouping is left to Claude), and every asset's and warband's page kept free of clutter.
+- Warband page (Michal, 2026-12-18): a made fighter is shown big in 3D beside the page (classic orbit, pan and zoom), the whole band in a folded section. UI components show only their name and sketch: fields a game's code owns are `hidden` in the schema, not Advanced.
 - Don't check the live site in the cloud browser: each click there asks Michal to approve it, which he doesn't want (2026-12-16). A cloud session can't reach lootinghell.com itself; trust CI's tests and the Cloudflare API's deployment list.
 
 ## Learned

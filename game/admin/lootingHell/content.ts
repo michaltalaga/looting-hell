@@ -4,6 +4,7 @@ import { uniqueId } from "../editor/ids.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../editor/json.ts";
 import type { JsonObject } from "../editor/json.ts";
 import type { Collection, Comparison, ContentCheck, ContentSnapshot, EditorContent, Field, RecordPanel, RecordSchema } from "../editor/schema.ts";
+import { menuOf } from "./menu.ts";
 import { ART_FIELDS, BLANK_ART, CONCEPT_ART_DRAFTS } from "./art/warbandArt.ts";
 import { BODIES } from "./looks/bodies.ts";
 import { GARMENTS } from "./looks/garments.ts";
@@ -12,6 +13,7 @@ import { PARTS } from "./looks/parts.ts";
 import { PROPS } from "./terrain/props.ts";
 import { TERRAINS, TERRAINS_CHECK } from "./terrain/terrains.ts";
 import { UI_COMPONENTS } from "./uiKit/uiComponents.ts";
+import { warbandTabs } from "./warbandTabs.ts";
 import { FIGURES, FIGURES_CHECK } from "./wardrobe/figures.ts";
 import { UI_KIT_GRID_OF } from "./uiKit/uiKitGrid.ts";
 import type { FighterDesign } from "./fighters/fighterDesign.ts";
@@ -27,9 +29,8 @@ const MAX_COOLDOWN = 10;
 /** The ruleset's numbers the editor shows: a fighter's stats and a weapon's, and the price it suggests for a fighter. */
 export type GameNumbers = Pick<Ruleset, "stats" | "weaponStats" | "pricing">;
 
-const ID: Field = { kind: "text", key: "id", label: "Id", readOnly: true };
-/** An id is only for the game's files, so it stays under Advanced. */
-const ADVANCED_ID: Field = { ...ID, advanced: true };
+/** An id is only for the game's files, so the editor never shows it. */
+const ID: Field = { kind: "text", key: "id", label: "Id", hidden: true };
 const NAME: Field = { kind: "text", key: "name", label: "Name" };
 /** How often an ability can be used, after its name, where it has to wait between uses. */
 const ABILITIES: Field = { kind: "refs", key: "abilities", label: "Abilities", collection: "abilities", objectKey: "id", note: cooldownNote };
@@ -60,7 +61,7 @@ function cooldownNote(ability: JsonObject): string | undefined {
 const idsOf = (records: readonly JsonObject[]) => records.map(idOf);
 
 /**
- * A fighter type as a game's card shows it: its name and price, its stats big, its weapons with their
+ * A fighter type as a game's card shows it: its price, its stats big, its weapons with their
  * numbers, its other gear and its abilities; how it looks is under Advanced, beside its made figure. The
  * stats come from the ruleset, so a ruleset with other stats gets other tiles; the way fighters are made
  * adds the fields it needs.
@@ -70,7 +71,7 @@ function fighterTypeSchema(numbers: GameNumbers, fighters: FighterDesign): Recor
   return {
     titleKey: "name",
     fields: [
-      ADVANCED_ID,
+      ID,
       NAME,
       { kind: "number", key: "cost", label: "Cost", min: 0, max: MAX_COST, suggest: (fighterType, content) => suggestedPrice(numbers.pricing, fighterType, content) },
       { kind: "boolean", key: "hireable", label: "Can be hired" },
@@ -98,13 +99,20 @@ function fighterTypeSchema(numbers: GameNumbers, fighters: FighterDesign): Recor
   };
 }
 
+/** A fighter type on its line in the list: its price and its numbers. */
+function fighterTypeBrief(stats: readonly StatDefinition[], fighterType: JsonObject): string {
+  const values = fighterType["stats"];
+  const numbers = isJsonObject(values) ? stats.map((stat) => `${stat.label} ${textOf(values[stat.id], "–")}`) : [];
+  return [`${textOf(fighterType["cost"], "0")} gold`, ...numbers].join(" · ");
+}
+
 const STARTING_FIGHTER: RecordSchema = {
   titleKey: "name",
   fields: [NAME, { kind: "siblingRef", key: "recruitId", label: "Fighter type", list: "recruits" }],
   blank: (_existing, name) => ({ recruitId: "", name }),
 };
 
-function warbands(numbers: GameNumbers, fighters: FighterDesign): Collection {
+function warbands(numbers: GameNumbers, fighters: FighterDesign, camps: readonly FactoryGrid[]): Collection {
   return {
     id: "warbands",
     label: "Warbands",
@@ -112,20 +120,21 @@ function warbands(numbers: GameNumbers, fighters: FighterDesign): Collection {
     // A new warband also needs its line in the theme, so it is added in code, not here.
     canAdd: false,
     drafts: CONCEPT_ART_DRAFTS,
-    // Its concept art comes first, big; what is made from it follows, then the rest, folded or under Advanced.
+    // Its concept art comes first, big; under it the warband's fighters, then what is made for it, then what is seldom changed.
+    tabs: warbandTabs(camps),
     schema: {
       titleKey: "name",
       fields: [
         ...ART_FIELDS,
-        { ...ID, advanced: true },
-        { ...NAME, advanced: true },
-        { kind: "text", key: "tagline", label: "Tagline", long: true, advanced: true },
+        ID,
+        NAME,
+        { kind: "text", key: "tagline", label: "Tagline", long: true },
         { kind: "text", key: "campLook", label: "Camp", long: true, advanced: true, hint: "What the warband's camp looks like: its camp is painted from these words, in the style of its concept art." },
         { kind: "texts", key: "campClutter", label: "Clutter", advanced: true, hint: "Things lying about the camp, such as a cart or barrels: each is painted on its own, and the game scatters them round the camp." },
-        { kind: "number", key: "baseCapacity", label: "Places", min: 1, max: MAX_PLACES, advanced: true },
-        { ...ABILITIES, label: "Warband abilities", advanced: true },
-        { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterTypeSchema(numbers, fighters), folded: true },
-        { kind: "list", key: "startingRoster", label: "Starting fighters", itemLabel: "starting fighter", item: STARTING_FIGHTER, folded: true },
+        { kind: "number", key: "baseCapacity", label: "Places", min: 1, max: MAX_PLACES },
+        { ...ABILITIES, label: "Warband abilities" },
+        { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterTypeSchema(numbers, fighters), layout: "folded", brief: (fighterType) => fighterTypeBrief(numbers.stats, fighterType) },
+        { kind: "list", key: "startingRoster", label: "Starting fighters", itemLabel: "starting fighter", item: STARTING_FIGHTER, folded: true, layout: "rows" },
         { kind: "texts", key: "namePool", label: "Names for new hires", folded: true },
       ],
       blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, tagline: "", campLook: "", campClutter: [], ...BLANK_ART, baseCapacity: 1, abilities: [], recruits: [], startingRoster: [], namePool: [] }),
@@ -140,7 +149,7 @@ function equipment(numbers: GameNumbers): Collection {
     label: "Equipment",
     itemLabel: "item",
     canAdd: true,
-    schema: { titleKey: "name", fields: [NAME, statTiles("weapon", "Weapon", numbers.weaponStats, { optional: true }), ABILITIES, ADVANCED_ID], blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name }) },
+    schema: { titleKey: "name", fields: [NAME, statTiles("weapon", "Weapon", numbers.weaponStats, { optional: true }), ABILITIES, ID], blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name }) },
   };
 }
 
@@ -162,7 +171,7 @@ const ABILITY_TEXTS: Collection = {
   canAdd: true,
   schema: {
     titleKey: "name",
-    fields: [NAME, { kind: "text", key: "rule", label: "Rule", long: true }, COST, ADVANCED_ID],
+    fields: [NAME, { kind: "text", key: "rule", label: "Rule", long: true }, COST, ID],
     blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, rule: "", cost: { kind: "none" } }),
   },
 };
@@ -191,8 +200,9 @@ const LOOKS_CHECK: ContentCheck = {
 export function lootingHellContent(numbers: GameNumbers, themeCheck: ContentCheck, fighters: FighterDesign, camps: readonly FactoryGrid[], panels: readonly RecordPanel[] = []): EditorContent {
   return {
     title: "Looting Hell · content",
-    collections: [warbands(numbers, fighters), FIGURES, equipment(numbers), ABILITY_TEXTS, BODIES, ...(fighters.collections ?? []), GARMENTS, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
+    collections: [warbands(numbers, fighters, camps), FIGURES, equipment(numbers), ABILITY_TEXTS, BODIES, ...(fighters.collections ?? []), GARMENTS, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
     comparisons: [fighterTypesSideBySide(numbers.stats)],
+    menu: menuOf(camps),
     grids: [fighterGrid(fighters), UI_KIT_GRID_OF, ...camps],
     check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...FIGURES_CHECK.problems(content), ...TERRAINS_CHECK.problems(content)] },
     panels,

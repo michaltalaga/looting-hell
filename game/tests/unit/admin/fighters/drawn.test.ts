@@ -31,11 +31,11 @@ beforeEach(async () => {
 afterEach(() => rm(root, { recursive: true, force: true }));
 
 describe("a drawn fighter type", () => {
-  it("names its body family and says what it looks like, in plain view; a new one is a human with no appearance yet", () => {
+  it("names its body family and says what it looks like, under Advanced beside the figure made from them; a new one is a human with no appearance yet", () => {
     const fields = DESIGN.fighterFields.map((field) => [field.key, field.kind, field.advanced === true]);
     expect(fields).toEqual([
-      [FAMILY, "ref", false],
-      [APPEARANCE, "text", false],
+      [FAMILY, "ref", true],
+      [APPEARANCE, "text", true],
     ]);
     expect(DESIGN.blank).toEqual({ [FAMILY]: HUMAN_FAMILY, [APPEARANCE]: "" });
     expect(DESIGN.collections).toEqual([FAMILIES_COLLECTION]);
@@ -109,7 +109,7 @@ describe("a body family's record", () => {
   it("reads its body, how its cloth hangs, and its words, with nothing missing", () => {
     expect(familyOf(DOG)).toEqual({ id: "dog", model: DOG.model, looseCloth: false, words: DOG.words });
     expect(familyOf({ id: "bare" })).toEqual({ id: "bare", model: "", looseCloth: false, words: { pose: "", back: "", limbs: "", face: "", avoid: "" } });
-    expect(FAMILIES_COLLECTION.schema.fields.filter((field) => field.advanced !== true).map((field) => field.key)).toEqual(["name"]);
+    expect(FAMILIES_COLLECTION.schema.fields.filter((field) => !field.advanced && !field.hidden).map((field) => field.key)).toEqual(["name", "cloth"]);
   });
 });
 

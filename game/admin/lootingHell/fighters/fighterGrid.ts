@@ -21,7 +21,7 @@ export function fighterGrid(design: FighterDesign): FactoryGrid {
     label: "Fighters",
     rowLabel: "Warband",
     columnLabel: "Fighter type",
-    rowsOnRecords: { collection: "warbands", label: "Fighters" },
+    rowsOnRecords: { collection: "warbands", label: "Looks" },
     cellsOnItems: { list: "recruits", label: "Look" },
     cellModels: true,
     notes: design.notes === true,

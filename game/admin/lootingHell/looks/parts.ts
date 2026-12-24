@@ -38,7 +38,7 @@ export const PART_SHAPES: readonly Option[] = [
 ];
 
 /** A made or imported part's longest side, in metres: what its model is scaled to. */
-const LENGTH: Field = { kind: "number", key: "length", label: "Length (m)", min: 0.05, max: 5, step: 0.01, shownWhen: { key: "source", is: ["import", "ai"] } };
+const LENGTH: Field = { kind: "number", key: "length", label: "Length (m)", min: 0.05, max: 5, step: 0.01, beside: "made", shownWhen: { key: "source", is: ["import", "ai"] } };
 
 const AXES = ["x", "y", "z"] as const;
 const DEGREES = { min: -180, max: 180 } as const;
@@ -52,6 +52,7 @@ export const FIT: Field = {
   kind: "group",
   key: "fit",
   label: "Fit at the socket",
+  advanced: true,
   fields: [
     { kind: "group", key: "turn", label: "Turn (°)", fields: AXES.map((axis): Field => ({ kind: "number", key: axis, label: axis.toUpperCase(), ...DEGREES })) },
     { kind: "group", key: "offset", label: "Move (m)", fields: AXES.map((axis): Field => ({ kind: "number", key: axis, label: axis.toUpperCase(), ...SHIFT })) },
@@ -67,7 +68,7 @@ export const NO_FIT: JsonObject = { turn: { x: 0, y: 0, z: 0 }, offset: { x: 0, 
  */
 export const PARTS: Collection = {
   id: "parts",
-  label: "Parts",
+  label: "Carried and worn",
   itemLabel: "part",
   canAdd: true,
   made: {
@@ -81,7 +82,7 @@ export const PARTS: Collection = {
   schema: {
     titleKey: "name",
     fields: [
-      { kind: "text", key: "id", label: "Id", readOnly: true },
+      { kind: "text", key: "id", label: "Id", hidden: true },
       { kind: "text", key: "name", label: "Name" },
       { kind: "choice", key: "place", label: "Goes", options: PART_PLACES },
       ...sourceFields(PART_SHAPES),

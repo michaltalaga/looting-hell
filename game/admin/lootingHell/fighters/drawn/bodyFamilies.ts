@@ -62,9 +62,9 @@ export const FAMILIES_COLLECTION: Collection = {
     fields: [
       { kind: "text", key: "name", label: "Name" },
       { kind: "text", key: "model", label: "Body", advanced: true, hint: "Its rigged body, a file in the pipeline's sources. Empty: each fighter type's own body." },
-      { kind: "choice", key: "cloth", label: "Cloth", advanced: true, options: [{ id: LOOSE_CLOTH, label: "Hangs loose (dresses, aprons)" }, { id: TIGHT_CLOTH, label: "Lies tight (fur, skin)" }] },
+      { kind: "choice", key: "cloth", label: "Cloth", options: [{ id: LOOSE_CLOTH, label: "Hangs loose (dresses, aprons)" }, { id: TIGHT_CLOTH, label: "Lies tight (fur, skin)" }] },
       WORDS,
-      { kind: "text", key: "id", label: "Id", readOnly: true, advanced: true },
+      { kind: "text", key: "id", label: "Id", hidden: true },
     ],
     blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, model: "", cloth: TIGHT_CLOTH, words: { pose: "", back: "", limbs: "", face: "", avoid: "" } }),
   },

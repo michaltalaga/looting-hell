@@ -32,7 +32,7 @@ function blankSlots(slots: readonly Slot[]): JsonObject {
  */
 export const FIGURES: Collection = {
   id: "figures",
-  label: "Dressed figures",
+  label: "Figures",
   itemLabel: "figure",
   canAdd: true,
   schema: {
@@ -52,7 +52,7 @@ export const FIGURES: Collection = {
       { kind: "group", key: "head", label: "Head", fields: HEAD_SLOTS.flatMap(slotFields) },
       { kind: "group", key: "clothes", label: "Clothes", fields: CLOTHES_SLOTS.flatMap(slotFields) },
       { kind: "group", key: "hands", label: "Hands", fields: HAND_FIELDS },
-      { kind: "text", key: "id", label: "Id", readOnly: true, advanced: true },
+      { kind: "text", key: "id", label: "Id", hidden: true },
     ],
     blank: (existing, name) => ({
       id: uniqueId(name, existing.map(idOf)),

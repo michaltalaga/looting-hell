@@ -14,14 +14,14 @@ export const CONCEPT_ART = "conceptArt";
  * A warband's art: its concept art, big at the top of its page, the colours taken from it, and how it was
  * drawn (its prompt and seed) with words for its style (materials, motifs, shapes). Everything made for
  * the warband in bulk, its fighters and its UI kit, is made from it. How it was drawn is looked after by
- * tools or an LLM, so it is folded under Advanced, as the colours are, which follow each new picture.
+ * tools or an LLM, so it is folded with the picture, as the colours are, which follow each new picture.
  */
 export const ART_FIELDS: readonly Field[] = [
   { kind: "file", key: CONCEPT_ART, label: "Concept art", accept: PICTURE_FILES, picture: true, cover: true },
-  { kind: "colors", key: "palette", label: "Colours", advanced: true, fromPicture: { key: CONCEPT_ART, count: PALETTE_COLOURS }, hint: "Taken from the concept art each time another is put there." },
-  { kind: "text", key: "prompt", label: "Prompt", long: true, advanced: true },
-  { kind: "number", key: "seed", label: "Seed", min: 0, max: MAX_SEED, advanced: true },
-  { kind: "texts", key: "styleWords", label: "Style words", advanced: true },
+  { kind: "colors", key: "palette", label: "Colours", beside: "cover", fromPicture: { key: CONCEPT_ART, count: PALETTE_COLOURS }, hint: "Taken from the concept art each time another is put there." },
+  { kind: "text", key: "prompt", label: "Prompt", long: true, beside: "cover" },
+  { kind: "number", key: "seed", label: "Seed", min: 0, max: MAX_SEED, beside: "cover" },
+  { kind: "texts", key: "styleWords", label: "Style words", beside: "cover" },
 ];
 
 /** A new warband's art: none yet. */
@@ -33,7 +33,7 @@ export const CONCEPT_ART_DRAFTS: DraftsOf = {
   field: CONCEPT_ART,
   draftFrom(warband) {
     const prompt = textOf(warband["prompt"]).trim();
-    return prompt ? { from: { prompt } } : { cannot: "Write what to draw in its prompt, under Advanced, first." };
+    return prompt ? { from: { prompt } } : { cannot: "Write what to draw in the prompt first." };
   },
 };
 

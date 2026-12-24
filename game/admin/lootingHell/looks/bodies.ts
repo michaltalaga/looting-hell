@@ -11,6 +11,9 @@ import type { Collection, Field } from "../../editor/schema.ts";
 interface BodySlider {
   readonly id: string;
   readonly label: string;
+  /** What its two ends are called. */
+  readonly low: string;
+  readonly high: string;
   readonly macro?: string;
   readonly targets?: { readonly decrease: readonly string[]; readonly increase: readonly string[] };
 }
@@ -19,18 +22,19 @@ const PERCENT = 100;
 
 /** The sliders a body has. A new one is a line here, with MPFB's macro or targets it moves. */
 const SLIDERS: readonly BodySlider[] = [
-  { id: "gender", label: "Woman · man", macro: "gender" },
-  { id: "age", label: "Age", macro: "age" },
-  { id: "muscle", label: "Muscle", macro: "muscle" },
-  { id: "weight", label: "Weight", macro: "weight" },
-  { id: "height", label: "Height", macro: "height" },
-  { id: "legs", label: "Leg length", targets: { decrease: ["legs/upperlegs-height-decr.target.gz", "legs/lowerlegs-height-decr.target.gz"], increase: ["legs/upperlegs-height-incr.target.gz", "legs/lowerlegs-height-incr.target.gz"] } },
-  { id: "shoulders", label: "Shoulder width", targets: { decrease: ["torso/measure-shoulder-dist-decr.target.gz"], increase: ["torso/measure-shoulder-dist-incr.target.gz"] } },
-  { id: "neck", label: "Neck length", targets: { decrease: ["neck/measure-neck-height-decr.target.gz"], increase: ["neck/measure-neck-height-incr.target.gz"] } },
-  { id: "forearms", label: "Forearm length", targets: { decrease: ["arms/measure-lowerarm-length-decr.target.gz"], increase: ["arms/measure-lowerarm-length-incr.target.gz"] } },
+  { id: "gender", label: "Build", low: "Woman", high: "Man", macro: "gender" },
+  { id: "age", label: "Age", low: "Young", high: "Old", macro: "age" },
+  { id: "muscle", label: "Muscle", low: "Slight", high: "Strong", macro: "muscle" },
+  { id: "weight", label: "Weight", low: "Lean", high: "Stout", macro: "weight" },
+  { id: "height", label: "Height", low: "Short", high: "Tall", macro: "height" },
+  { id: "legs", label: "Leg length", low: "Shorter", high: "Longer", targets: { decrease: ["legs/upperlegs-height-decr.target.gz", "legs/lowerlegs-height-decr.target.gz"], increase: ["legs/upperlegs-height-incr.target.gz", "legs/lowerlegs-height-incr.target.gz"] } },
+  { id: "shoulders", label: "Shoulder width", low: "Narrower", high: "Wider", targets: { decrease: ["torso/measure-shoulder-dist-decr.target.gz"], increase: ["torso/measure-shoulder-dist-incr.target.gz"] } },
+  { id: "neck", label: "Neck length", low: "Shorter", high: "Longer", targets: { decrease: ["neck/measure-neck-height-decr.target.gz"], increase: ["neck/measure-neck-height-incr.target.gz"] } },
+  { id: "forearms", label: "Forearm length", low: "Shorter", high: "Longer", targets: { decrease: ["arms/measure-lowerarm-length-decr.target.gz"], increase: ["arms/measure-lowerarm-length-incr.target.gz"] } },
 ];
 
-const sliderField = (slider: BodySlider): Field => ({ kind: "number", key: slider.id, label: slider.label, min: slider.macro ? 0 : -PERCENT, max: PERCENT });
+/** What makes a body someone in plain sight; the lengths of its limbs, which correct a proportion, under Advanced. */
+const sliderField = ({ id, label, low, high, macro }: BodySlider): Field => ({ kind: "number", key: id, label, min: macro ? 0 : -PERCENT, max: PERCENT, slider: { low, high }, advanced: macro === undefined });
 
 /** What the pipeline's build_body.py makes a body from: its name, MPFB's macros, and targets with their weights. */
 export function bodySpec(record: JsonObject): Json {
@@ -54,7 +58,7 @@ export const BODIES: Collection = {
   made: { label: "3D model", madeFrom: (record) => ({ from: bodySpec(record) }) },
   schema: {
     titleKey: "name",
-    fields: [{ kind: "text", key: "id", label: "Id", readOnly: true }, { kind: "text", key: "name", label: "Name" }, ...SLIDERS.map(sliderField)],
+    fields: [{ kind: "text", key: "id", label: "Id", hidden: true }, { kind: "text", key: "name", label: "Name" }, ...SLIDERS.map(sliderField)],
     blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, ...Object.fromEntries(SLIDERS.map((slider) => [slider.id, slider.macro ? PERCENT / 2 : 0])) }),
   },
 };

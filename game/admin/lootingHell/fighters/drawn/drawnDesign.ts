@@ -40,8 +40,8 @@ export function drawnDesign(): FighterDesign {
   return {
     recipe: DRAWN_RECIPE,
     fighterFields: [
-      { kind: "ref", key: FAMILY, label: "Body family", collection: FAMILIES },
-      { kind: "text", key: APPEARANCE, label: "Appearance", long: true, hint: "What the fighter looks like, for drawing it: build, face, hair, clothes. Leave out what it holds: weapons are given to it apart." },
+      { kind: "ref", key: FAMILY, label: "Body family", collection: FAMILIES, advanced: true },
+      { kind: "text", key: APPEARANCE, label: "Appearance", long: true, advanced: true, hint: "What the fighter looks like, for drawing it: build, face, hair, clothes. Leave out what it holds: weapons are given to it apart." },
     ],
     blank: { [FAMILY]: HUMAN_FAMILY, [APPEARANCE]: "" },
     notes: true,
@@ -50,7 +50,7 @@ export function drawnDesign(): FighterDesign {
       const record = recordOf(content, FAMILIES, textOf(fighter[FAMILY]));
       if (!record) return { cannot: "Choose its body family first." };
       const appearance = textOf(fighter[APPEARANCE]).trim();
-      if (!appearance) return { cannot: "Write what it looks like in its Appearance first." };
+      if (!appearance) return { cannot: "Write what it looks like in its Appearance, under Advanced, first." };
       const family = familyOf(record);
       const body = bodyOf(family, fighter);
       if (!body) return { cannot: "Give the fighter type a body first, under Advanced in its look: it is drawn over it." };
