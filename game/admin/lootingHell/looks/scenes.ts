@@ -5,8 +5,8 @@ import type { JsonObject } from "../../editor/json.ts";
 import type { PanelView } from "../../editor/schema.ts";
 import type { Figure } from "../../stage/figure.ts";
 import { dressedInPixels, figureInGame, servedFrom } from "../gameFigures.ts";
-import { BODIES, heldInUse, holdingOnly } from "../wardrobe/bodies.ts";
-import { dressedFigure, isInWardrobe } from "../wardrobe/figure.ts";
+import { BODIES, bodyOf, heldInUse, holdingOnly } from "../wardrobe/bodies.ts";
+import { BODY_PART, dressedFigure, isInWardrobe } from "../wardrobe/figure.ts";
 import { figuresIn } from "../wardrobe/figures.ts";
 import { partHandlings } from "../wardrobe/handling.ts";
 import { BLANK_LOOK, lookFigure, partFits } from "./look.ts";
@@ -36,10 +36,24 @@ const PIXEL_HELD = "models/trial/dressed/pixel/held";
 
 const figuresNow = (view: PanelView): readonly JsonObject[] => figuresIn(view.content()).map(({ figure }) => figure);
 const figureRecord = (view: PanelView, id: string): JsonObject | undefined => figuresNow(view).find((figure) => idOf(figure) === id);
-const dressedNow = (view: PanelView, figure: JsonObject): Figure => dressedFigure(figure, (collection, id) => view.madeFileUrl(collection, id), partFits(view.content()), partHandlings(view.content()));
+
+/** A figure as its choices stand now: dressed from the wardrobe, or the creature it is. */
+function figureNow(view: PanelView, figure: JsonObject): Figure {
+  const { id, whole } = bodyOf(figure);
+  const creature = whole ? trialFiguresFor3D(id) : null;
+  if (creature) return { ...figureInGame(creature), part: BODY_PART };
+  return dressedFigure(figure, (collection, own) => view.madeFileUrl(collection, own), partFits(view.content()), partHandlings(view.content()));
+}
+
+/** The same in the model the game's pixel looks draw, which makes the same moves; null while there is none. */
+function figureInPixels(figure: JsonObject, { moves }: Figure): Figure | null {
+  const { id, whole } = bodyOf(figure);
+  const creature = whole ? trialFiguresForPixels(id) : null;
+  return creature ? figureInGame(creature) : dressedInPixels(idOf(figure), moves);
+}
 
 /** A dressed figure with nothing in its hands but this. */
-const holding = (view: PanelView, figure: JsonObject, held: string | null): Figure => dressedNow(view, holdingOnly(figure, held));
+const holding = (view: PanelView, figure: JsonObject, held: string | null): Figure => figureNow(view, holdingOnly(figure, held));
 
 /** The figure for scale; none where the content has no such figure. */
 function scaleFigure(view: PanelView): Figure[] {
@@ -66,35 +80,35 @@ function holderOf(view: PanelView, id: string): JsonObject | undefined {
 
 /** A figure dressed from the wardrobe, as its choices stand now; its pixel-art model is made from it by hand-run scripts, so that one stands as last made. */
 export const figureScene: Describe = (record, view) => {
-  const figure = dressedNow(view, record);
-  const inPixels = dressedInPixels(idOf(record), figure.moves);
+  const figure = figureNow(view, record);
+  const inPixels = figureInPixels(record, figure);
   return { figures: [figure], ...(inPixels ? { pixelArt: [inPixels] } : {}), notes: [] };
 };
 
 /** A model fighters and foes are made of: every build of one to be dressed, side by side, in as little as they may have on; or a creature. */
 export const modelScene: Describe = (record, view) => {
   const builds = asArray(record["bodies"]).flatMap((id) => BODIES.filter((body) => body.id === id));
-  if (builds.length === 0) return creatureScene(record);
-  const figures = builds.map(({ id, label, plain }) => ({ ...dressedNow(view, { ...plain, body: { build: id } }), ...(builds.length > 1 ? { label } : {}) }));
+  const [first] = builds;
+  if (!first || first.whole) return creatureScene(first?.id ?? idOf(record));
+  const figures = builds.map(({ id, label, plain }) => ({ ...figureNow(view, { ...plain, body: { build: id } }), ...(builds.length > 1 ? { label } : {}) }));
   return { figures, notes: [] };
 };
 
 /** A creature, in the model the game draws in ordinary 3D and the one it draws in pixel art, where that is another. */
-function creatureScene(record: JsonObject): Scene {
-  const id = idOf(record);
+function creatureScene(id: string): Scene {
   const [smooth, pixel] = [trialFiguresFor3D(id), trialFiguresForPixels(id)];
   if (!smooth) return nothing("The game has no figure of it.");
   return { figures: [figureInGame(smooth)], ...(pixel && pixel.body !== smooth.body ? { pixelArt: [figureInGame(pixel)] } : {}), notes: [] };
 }
 
-/** Fighter types of a warband side by side, each named, as the dressed figure it fights as. */
+/** Fighter types of a warband side by side, each named, as the figure it fights as. */
 function fighters(recruits: readonly JsonObject[], view: PanelView): Scene {
   const shown = recruits.map((recruit) => {
     const own = objectAt(recruit, "figure");
-    return { id: idOf(own), figure: { ...dressedNow(view, own), label: textOf(recruit["name"], idOf(recruit)) } };
+    return { own, figure: { ...figureNow(view, own), label: textOf(recruit["name"], idOf(recruit)) } };
   });
-  const inPixels = shown.flatMap(({ id, figure }) => {
-    const pixelArt = dressedInPixels(id, figure.moves);
+  const inPixels = shown.flatMap(({ own, figure }) => {
+    const pixelArt = figureInPixels(own, figure);
     return pixelArt ? [{ ...pixelArt, label: figure.label }] : [];
   });
   return {
@@ -112,6 +126,9 @@ export const fighterScene: Describe = (warband, view) => {
   const recruit = recruitsOf(warband).find((candidate) => idOf(candidate) === shown);
   return recruit ? fighters([recruit], view) : nothing("No fighter types yet.");
 };
+
+/** A fighter type by itself, one that isn't in its warband yet too. */
+export const fighterAlone = (recruit: JsonObject, view: PanelView): Figure => figureNow(view, objectAt(recruit, "figure"));
 
 /** All of a warband's fighter types. */
 export const bandScene: Describe = (warband, view) => fighters(recruitsOf(warband), view);

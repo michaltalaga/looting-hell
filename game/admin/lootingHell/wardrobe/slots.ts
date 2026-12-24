@@ -36,6 +36,6 @@ export interface Section {
 }
 
 /** Nothing in a slot. */
-export const none = (label: string): SlotChoice => ({ id: "none", label, pieces: [] });
+export const none = (label: string): SlotChoice => ({ id: "none", label, pieces: [], empty: true });
 /** One piece, called by its own name. */
 export const one = (id: string, label: string, more: Partial<SlotChoice> = {}): SlotChoice => ({ id, label, pieces: [id], ...more });

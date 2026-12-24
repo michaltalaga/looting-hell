@@ -1,9 +1,10 @@
 import { asArray, idOf, isJsonObject, textOf } from "../json.ts";
+import type { Json } from "../json.ts";
 import type { Path } from "../paths.ts";
 import { isPutAway } from "../schema.ts";
 import type { BooleanField, ChoiceField, ColorField, Field, NumberField, Option, RefField, SiblingRefField, TextField } from "../schema.ts";
 import { h } from "./dom.ts";
-import { recordOf, setValue, valueAt } from "./editTarget.ts";
+import { followValue, recordOf, setValue, valueAt } from "./editTarget.ts";
 import type { EditTarget } from "./editTarget.ts";
 
 /** A field that holds one value, which one input sets. */
@@ -41,6 +42,7 @@ function textInput(field: TextField, target: EditTarget, path: Path): HTMLElemen
   input.value = value;
   input.disabled = field.readOnly ?? false;
   input.addEventListener("input", () => setValue(target, path, input.value));
+  followValue(input, target, path, (now) => (input.value = textOf(now)));
   return input;
 }
 
@@ -55,6 +57,7 @@ export function numberInput(field: NumberField, target: EditTarget, path: Path):
   input.addEventListener("change", () => {
     input.value = textOf(valueAt(target, path), String(field.min));
   });
+  followValue(input, target, path, (value) => (input.value = textOf(value, String(field.min))));
   return input;
 }
 
@@ -73,16 +76,18 @@ function checkbox(_field: BooleanField, target: EditTarget, path: Path): HTMLInp
   const input = h("input", { attrs: { type: "checkbox" } });
   input.checked = valueAt(target, path) === true;
   input.addEventListener("change", () => setValue(target, path, input.checked));
+  followValue(input, target, path, (value) => (input.checked = value === true));
   return input;
 }
 
 /** A colour picker, and for an optional colour a box that turns it on and off. */
 function colorInput(field: ColorField, target: EditTarget, path: Path): HTMLElement {
-  const stored = valueAt(target, path);
-  const value = stored === undefined ? field.unset : stored;
+  const shown = (stored: Json | undefined) => (stored === undefined ? field.unset : stored);
+  const value = shown(valueAt(target, path));
   const picker = h("input", { attrs: { type: "color", "aria-label": field.label, title: field.label } });
   picker.value = typeof value === "string" ? value : DEFAULT_COLOR;
   picker.addEventListener("input", () => setValue(target, path, picker.value));
+  followValue(picker, target, path, (stored) => (picker.value = textOf(shown(stored), picker.value)));
   if (!field.optional) return picker;
   const on = h("input", { attrs: { type: "checkbox", "aria-label": `Has ${field.label}` } });
   on.checked = typeof value === "string";
@@ -91,6 +96,7 @@ function colorInput(field: ColorField, target: EditTarget, path: Path): HTMLElem
     picker.disabled = !on.checked;
     setValue(target, path, on.checked ? picker.value : null);
   });
+  followValue(on, target, path, (stored) => (picker.disabled = !(on.checked = typeof shown(stored) === "string")));
   return h("span", { className: "color-pair" }, on, picker);
 }
 
@@ -136,15 +142,21 @@ export function select(choices: readonly Option[], current: string, onPick: (id:
 function refSelect(field: RefField, target: EditTarget, path: Path): HTMLSelectElement {
   const store = (id: string) => setValue(target, path, id === "" && field.none !== undefined ? null : id);
   const current = textOf(valueAt(target, path));
-  return select(refChoices(field, target, current), current, store, field.none ?? "Choose…");
+  return followed(select(refChoices(field, target, current), current, store, field.none ?? "Choose…"), target, path);
 }
 
 function choiceSelect(field: ChoiceField, target: EditTarget, path: Path): HTMLSelectElement {
-  return select(field.options, textOf(valueAt(target, path)), (id) => setValue(target, path, id), "Choose…");
+  return followed(select(field.options, textOf(valueAt(target, path)), (id) => setValue(target, path, id), "Choose…"), target, path);
 }
 
 function siblingSelect(field: SiblingRefField, target: EditTarget, path: Path): HTMLSelectElement {
   const items = asArray(recordOf(target)?.[field.list]).filter(isJsonObject);
   const choices = items.map((item) => ({ id: idOf(item), label: textOf(item["name"], idOf(item)) }));
-  return select(choices, textOf(valueAt(target, path)), (id) => setValue(target, path, id), "Choose…");
+  return followed(select(choices, textOf(valueAt(target, path)), (id) => setValue(target, path, id), "Choose…"), target, path);
+}
+
+/** The same list, which shows the value at the path when it is changed elsewhere. */
+function followed(list: HTMLSelectElement, target: EditTarget, path: Path): HTMLSelectElement {
+  followValue(list, target, path, (value) => (list.value = textOf(value)));
+  return list;
 }

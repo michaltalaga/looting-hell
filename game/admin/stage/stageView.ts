@@ -1,11 +1,22 @@
 import type { AbstractEngine } from "@babylonjs/core";
 import { retireEngine } from "../../src/presentation/battle/babylon/retireEngine.ts";
+import { listenForClicks } from "../../src/presentation/dom/clicks.ts";
 import type { Figure, FigureMove, ModelLoader } from "./figure.ts";
 import { ModelStage } from "./modelStage.ts";
 import type { Version } from "./versions.ts";
 
 /** Makes the engine that draws on the canvas: WebGL in the browser, a stand-in in tests. */
 export type EngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
+
+/** What is told of the parts of the figures that the user points at, by the names their figures give them. */
+export interface PartListener {
+  /** The pointer came over this part, or left them all. */
+  over(part: string | null): void;
+  clicked(part: string): void;
+}
+
+/** The least time between two looks at what is under a moving pointer, in ms: each works out where every point of the figures is. */
+const LOOK_EVERY_MS = 80;
 
 /** How the camera is moved, the usual way for 3D views. */
 const CONTROLS = "Drag to turn, right-drag to move, wheel to zoom";
@@ -17,6 +28,7 @@ const CONTROLS = "Drag to turn, right-drag to move, wheel to zoom";
 export class StageView {
   private readonly element: HTMLElement;
   private readonly canvas: HTMLCanvasElement;
+  private readonly view: HTMLElement;
   private readonly labels: HTMLElement;
   private readonly moves: HTMLElement;
   private readonly status: HTMLElement;
@@ -52,12 +64,12 @@ export class StageView {
     const bar = document.createElement("div");
     bar.className = "stage-bar";
     bar.append(this.status, reset);
-    const view = document.createElement("div");
-    view.className = "stage-view";
-    view.append(this.canvas, this.labels, bar);
+    this.view = document.createElement("div");
+    this.view.className = "stage-view";
+    this.view.append(this.canvas, this.labels, bar);
     this.element = document.createElement("div");
     this.element.className = "stage";
-    this.element.append(view, this.moves);
+    this.element.append(this.view, this.moves);
     host.append(this.element);
     this.engine = makeEngine(this.canvas);
     this.load = load;
@@ -85,6 +97,35 @@ export class StageView {
     this.drawMoves(stage);
     this.element.setAttribute("data-state", problems.length > 0 ? "problems" : "shown");
     this.element.setAttribute("data-figures", String(figures.length - problems.length));
+  }
+
+  /** Lays a list over the left of the view, such as what a figure has on, and has the figures stand beside it. */
+  layList(element: HTMLElement): void {
+    this.view.classList.add("beside-list");
+    this.view.append(element);
+  }
+
+  /** Tells what part of a figure the pointer is over, showing that it can be clicked, and which was clicked; a press that drags turns the camera. */
+  listenForParts(listener: PartListener): void {
+    let pointedAt: string | null = null;
+    let looked = -LOOK_EVERY_MS;
+    const turnTo = (part: string | null) => {
+      if (part === pointedAt) return;
+      pointedAt = part;
+      this.canvas.classList.toggle("over-part", part !== null);
+      listener.over(part);
+    };
+    const partAt = ({ offsetX, offsetY }: PointerEvent) => this.drawn?.stage.partAt(offsetX, offsetY) ?? null;
+    this.canvas.addEventListener("pointermove", (event) => {
+      if (event.buttons !== 0 || event.timeStamp - looked < LOOK_EVERY_MS) return;
+      looked = event.timeStamp;
+      turnTo(partAt(event));
+    });
+    this.canvas.addEventListener("pointerleave", () => turnTo(null));
+    listenForClicks(this.canvas, (event) => {
+      const part = event.button === 0 ? partAt(event) : null;
+      if (part !== null) listener.clicked(part);
+    });
   }
 
   dispose(): void {

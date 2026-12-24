@@ -23,6 +23,8 @@ export interface Figure {
   readonly scenery?: string;
   /** It only stands by to show how big the others are: it stays at rest, and none of its moves are offered. */
   readonly forScale?: boolean;
+  /** What the figure itself is when it is pointed at, by the name its maker gives; nothing is found there when not given. What it wears and holds have names of their own. */
+  readonly part?: string;
   /** Words shown over the figure, such as its name. */
   readonly label?: string;
   /** The moves it is shown making, leaving out those whose clip it lacks; every clip it has when none are left. */
@@ -44,6 +46,8 @@ export interface FigureMove {
 /** A model skinned to a figure's skeleton: its bones follow the figure's of the same names. */
 export interface Worn {
   readonly model: string;
+  /** What it is when it is pointed at, as a figure's. */
+  readonly part?: string;
   /** Colours by mesh name, as the figure's own. */
   readonly tints?: Readonly<Record<string, string>>;
 }
@@ -52,6 +56,8 @@ export interface Worn {
 export interface Attachment {
   readonly model: string;
   readonly bone: string;
+  /** What it is when it is pointed at, as a figure's. */
+  readonly part?: string;
   /** How it sits there: turned about the bone's own axes, in degrees, then moved along them, in metres. As modelled when not given. */
   readonly turn?: Xyz;
   readonly offset?: Xyz;

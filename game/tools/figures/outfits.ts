@@ -1,4 +1,4 @@
-// Says what each dressed figure of the content, a fighter type's or a ready one, is put together from, as JSON on standard output, for the pipeline
+// Says what each dressed figure of the content, a fighter type's or a ready one, is put together from (not a creature: its model is made), as JSON on standard output, for the pipeline
 // (`pipeline/dressed/`): the wardrobe's own reading of a figure, so the scripts know no slots and no pieces.
 // Usage: node tools/figures/outfits.ts
 
@@ -42,7 +42,7 @@ export function outfits(): Outfit[] {
     return existsSync(join(PUBLIC, url)) ? url : null;
   };
   const handlingOf = partHandlings(content);
-  const byId = figuresIn(content).toSorted((one, other) => idOf(one.figure).localeCompare(idOf(other.figure), "en"));
+  const byId = figuresIn(content).filter(({ figure }) => !bodyOf(figure).whole).toSorted((one, other) => idOf(one.figure).localeCompare(idOf(other.figure), "en"));
   return byId.map(({ figure, owner }) => ({ id: idOf(figure), name: owner, handling: handlingOf(heldInUse(figure))?.id ?? EMPTY_HAND, fleshless: bodyOf(figure).fleshless ?? false, ...dressedFigure(figure, modelUrl, partFits(content), handlingOf) }));
 }
 

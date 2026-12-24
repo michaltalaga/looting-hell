@@ -2,8 +2,9 @@ import { slug } from "../../editor/ids.ts";
 import { objectAt, textOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import type { Option } from "../../editor/schema.ts";
+import { CREATURES } from "../../../src/themes/lootingHell/creatures.ts";
 import type { FigureMove } from "../../stage/figure.ts";
-import { EMPTY_HANDED } from "./handling.ts";
+import { CREATURE_MOVES, EMPTY_HANDED } from "./handling.ts";
 import { HANDS, PEOPLES_REGIONS, PEOPLES_WEAR, SKELETON } from "./people.ts";
 import type { Dye, Section } from "./slots.ts";
 
@@ -15,15 +16,17 @@ export interface Grip {
 }
 
 /**
- * A body that figures are dressed on, of any shape: all that sets it apart from the others. Its model, the moves
+ * A body that figures stand on, of any shape: all that sets it apart from the others. Its model, the moves
  * it shares (`clips`) and every piece it can wear, cut to it, are in the wardrobe's folder of its id. A new one,
  * on two legs or four, is an entry in BODIES; nothing else in the editor or the game asks which body it is.
  */
 export interface Body extends Option {
   /** The model it is one build of, where that has several: a woman and a man are both Human. */
   readonly under?: string;
-  /** The colour of its skin, fur or bones. */
-  readonly colour: Dye;
+  /** Sculpted whole, one of the game's own creatures, painted and armed as it is: nothing in the wardrobe is made for it yet, so it wears and holds only what it was made with. */
+  readonly whole?: boolean;
+  /** The colour of its skin, fur or bones, where that is chosen. */
+  readonly colour?: Dye;
   /** The meshes of its model that take that colour, each hidden where something worn covers it. */
   readonly regions: readonly string[];
   /** Whether it can be made stout. */
@@ -34,7 +37,7 @@ export interface Body extends Option {
   readonly grips: readonly Grip[];
   /** Its moves with nothing there. */
   readonly moves: readonly FigureMove[];
-  /** What it has on where its model is shown for itself, slot by slot: as little as hides none of its shape. The first of everything where not given. */
+  /** What it has on where its model is shown for itself, and as a new figure, slot by slot: as little as hides none of its shape. The first of everything where not given. */
   readonly plain?: JsonObject;
   /** All bones: struck, it loses splinters, not blood. */
   readonly fleshless?: boolean;
@@ -44,22 +47,30 @@ export interface Body extends Option {
 const PERSON = { regions: PEOPLES_REGIONS, wears: PEOPLES_WEAR, grips: HANDS, moves: EMPTY_HANDED } satisfies Partial<Body>;
 const HUMAN = { ...PERSON, under: "Human", stout: true, colour: { key: "skin", label: "Skin colour", blank: "#d9b9a0" }, plain: { clothes: { main: "tunic", legs: "trousers" } } } satisfies Partial<Body>;
 
+/** One of hell's creatures, sculpted whole. */
+const creature = ({ id, name }: (typeof CREATURES)[number]): Body => ({ id, label: name, whole: true, regions: [], stout: false, wears: [], grips: [], moves: CREATURE_MOVES });
+
 /** The bodies there are, a new figure's first. */
 export const BODIES: readonly Body[] = [
   { ...HUMAN, id: "woman", label: "Woman" },
   { ...HUMAN, id: "man", label: "Man" },
   { ...PERSON, id: SKELETON, label: "Skeleton", stout: false, fleshless: true, colour: { key: "bone", label: "Bone colour", blank: "#d6c69e" } },
+  ...CREATURES.map(creature),
 ];
 
-/** A model figures are dressed on, as the editor lists it: every build of it, or the one body it is. */
-export interface DressedModel extends Option {
+/** A model figures stand on, as the editor lists it: every build of it, or the one body it is. */
+export interface BodyModel extends Option {
   readonly bodies: readonly Body[];
 }
 
 /** The models these bodies are, in their order. */
-export function modelsOf(bodies: readonly Body[]): readonly DressedModel[] {
+export function modelsOf(bodies: readonly Body[]): readonly BodyModel[] {
   const labels = [...new Set(bodies.map(modelOf))];
-  return labels.map((label) => ({ id: slug(label), label, bodies: bodies.filter((body) => modelOf(body) === label) }));
+  return labels.map((label) => {
+    const builds = bodies.filter((body) => modelOf(body) === label);
+    const [alone] = builds.filter((body) => body.under === undefined);
+    return { id: alone?.id ?? slug(label), label, bodies: builds };
+  });
 }
 
 const modelOf = ({ under, label }: Body): string => under ?? label;

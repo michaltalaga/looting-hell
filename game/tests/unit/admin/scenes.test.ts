@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import { isPutAway } from "../../../admin/editor/schema.ts";
 import { campScene, fighterScene, figureScene, modelScene, partScene, propScene } from "../../../admin/lootingHell/looks/scenes.ts";
+import { newFigure } from "../../../admin/lootingHell/wardrobe/figures.ts";
 import { CAMP_MODELS } from "../../../admin/lootingHell/campModels.ts";
 import { MODELS } from "../../../admin/lootingHell/models.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
@@ -90,6 +91,15 @@ describe("a figure's and a warband's page", () => {
     view.turnedTo.set("recruits", "b");
     expect(fighterScene(band, view).figures.map(({ label }) => label)).toEqual(["Second"]);
     expect(fighterScene({ id: "mob", recruits: [] }, view).notes).toHaveLength(1);
+  });
+
+  it("show a fighter that is a creature as the creature it is, in both versions", () => {
+    const view = viewOf("warbands", "mob");
+    const band: JsonObject = { id: "mob", recruits: [{ id: "a", name: "Rex", figure: newFigure("Rex", "hellhound") }] };
+    view.records.set("warbands", [band]);
+    const [fighter, creature] = [fighterScene(band, view), modelScene({ id: "hellhound" }, viewOf("models", "hellhound"))];
+    expect(fighter.figures[0]).toMatchObject({ model: creature.figures[0]!.model, moves: creature.figures[0]!.moves, label: "Rex" });
+    expect(fighter.pixelArt![0]!.model).toBe(creature.pixelArt![0]!.model);
   });
 });
 

@@ -82,6 +82,8 @@ export interface Option {
 /** A choice, which may be offered only while something holds. */
 export interface Choice extends Option {
   readonly offeredWhen?: Condition;
+  /** Choosing nothing, such as no hat. */
+  readonly empty?: boolean;
   /** What it is one kind of, such as the human that a woman and a man both are: among buttons, those of one kind stand together after its name. */
   readonly under?: string;
 }
@@ -208,6 +210,18 @@ export interface ListField extends FieldBase {
   readonly brief?: (item: JsonObject) => string;
   /** The panel beside the record shows its items one at a time: each line has a button that shows its item there, as unfolding it does. Only where items fold. */
   readonly previewed?: boolean;
+  /** What a new item starts as, picked instead of a name typed first, such as the model a fighter is made on. */
+  readonly starts?: ItemStarts;
+}
+
+/** What the new items of a list are started as. */
+export interface ItemStarts {
+  /** What there is to pick from, as the record and the rest of the content stand now. */
+  from(record: JsonObject, content: ContentSnapshot): readonly Option[];
+  /** The item started as one of them, with an id none of those already there has, and a name to change later. */
+  item(start: Option, existing: readonly JsonObject[], record: JsonObject, content: ContentSnapshot): JsonObject;
+  /** Each is offered by a picture of the item it starts, where the page has something that takes one. */
+  readonly pictured?: boolean;
 }
 
 export type Field = TextField | NumberField | BooleanField | ChoiceField | ColorField | RefField | RefsField | SiblingRefField | TextsField | ColorsField | FileField | GroupField | ListField;
@@ -363,6 +377,8 @@ export interface RecordPanel {
   readonly section?: string;
   /** What its record's page is mostly looked at for, such as a figure being dressed: given more of the page's width, and taller. */
   readonly large?: boolean;
+  /** What of the item it shows is changed over it too, besides on the item's card: a group of the items of this list, such as how a fighter looks. */
+  readonly edits?: { readonly list: string; readonly group: string };
   /** Draws into the element and keeps it up to date; returns what stops it. */
   mount(host: HTMLElement, view: PanelView): () => void;
 }
@@ -378,8 +394,22 @@ export interface PanelView {
   previewedItem(list: string): string | null;
   /** Where the 3D model a grid made for a cell can be read, or null when none has been made. Changes when it is made again. */
   cellModelUrl(gridId: string, rowId: string, columnId: string): string | null;
+  /** What is chosen of the item shown, for a panel that `edits`: the panel lays it over what it shows. */
+  readonly chosen?: ChosenThings;
   /** Called after every edit, after a file is made and after the user turned to another item of a list. Returns what stops it. */
   onChange(listener: () => void): () => void;
+}
+
+/**
+ * What is chosen of the item a panel shows, such as all that a fighter has on: a line for each thing, which opens into
+ * the choices there are. A thing is known by its place, the keys that lead to it in the group, with dots (`head.hat`).
+ */
+export interface ChosenThings {
+  readonly element: HTMLElement;
+  /** Opens the choices for a place, as when the thing itself was clicked in the panel. */
+  open(place: string): void;
+  /** Marks the line of what the pointer is over in the panel, or none. */
+  point(place: string | null): void;
 }
 
 /** Every item of one list, across all records of a collection, in one table: fighter types side by side. */

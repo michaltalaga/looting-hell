@@ -1,10 +1,10 @@
 import { GATHERINGS } from "../../src/themes/lootingHell/camp.ts";
 import type { StatDefinition } from "../../src/domain/model/stats.ts";
 import type { Ruleset } from "../../src/domain/rules/ruleset.ts";
-import { uniqueId } from "../editor/ids.ts";
+import { uniqueId, uniqueName } from "../editor/ids.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../editor/json.ts";
 import type { JsonObject } from "../editor/json.ts";
-import type { Collection, Comparison, ContentCheck, ContentSnapshot, EditorContent, Field, RecordPanel, RecordSchema } from "../editor/schema.ts";
+import type { Collection, Comparison, ContentCheck, ContentSnapshot, EditorContent, Field, ItemStarts, RecordPanel, RecordSchema } from "../editor/schema.ts";
 import { CAMP_MODELS } from "./campModels.ts";
 import { MODELS } from "./models.ts";
 import { MENU } from "./menu.ts";
@@ -17,6 +17,7 @@ import { PROPS } from "./terrain/props.ts";
 import { TERRAINS, TERRAINS_CHECK } from "./terrain/terrains.ts";
 import { UI_COMPONENTS } from "./uiKit/uiComponents.ts";
 import { WARBAND_TABS } from "./warbandTabs.ts";
+import { BODIES as MODEL_BODIES } from "./wardrobe/bodies.ts";
 import { FIGURES, FIGURES_CHECK, figureField, newFigure } from "./wardrobe/figures.ts";
 import { UI_KIT_GRID_OF } from "./uiKit/uiKitGrid.ts";
 import type { FighterDesign } from "./fighters/fighterDesign.ts";
@@ -97,13 +98,25 @@ function fighterTypeSchema(numbers: GameNumbers, fighters: FighterDesign): Recor
         stats: lowest,
         equipment: [],
         abilities: [],
-        figure: newFigure(name, content),
+        figure: newFigure(name, MODEL_BODIES[0]?.id ?? "", content),
         look: BLANK_LOOK,
         ...fighters.blank,
       };
     },
   };
 }
+
+const namesOf = (items: readonly JsonObject[]) => items.map((item) => textOf(item["name"]));
+
+/** A new fighter type starts as one of the models there are, bare or plainly dressed, called after it until it gets a name. */
+const onModel = (fighterType: RecordSchema): ItemStarts => ({
+  pictured: true,
+  from: () => MODEL_BODIES,
+  item: ({ id, label }, existing, _warband, content) => {
+    const name = uniqueName(label, namesOf(existing));
+    return { ...fighterType.blank(existing, name, content), figure: newFigure(name, id, content) };
+  },
+});
 
 /** A fighter type on its line in the list: its price and its numbers. */
 function fighterTypeBrief(stats: readonly StatDefinition[], fighterType: JsonObject): string {
@@ -118,7 +131,18 @@ const STARTING_FIGHTER: RecordSchema = {
   blank: (_existing, name) => ({ recruitId: "", name }),
 };
 
+/** A starting fighter is one of the warband's own types, under the first of its names for hires that no other has. */
+const OF_A_TYPE: ItemStarts = {
+  from: (warband) => asArray(warband["recruits"]).filter(isJsonObject).map((recruit) => ({ id: idOf(recruit), label: textOf(recruit["name"], idOf(recruit)) })),
+  item: ({ id, label }, existing, warband) => {
+    const taken = namesOf(existing);
+    const free = asArray(warband["namePool"]).map((name) => textOf(name)).find((name) => !taken.includes(name));
+    return { recruitId: id, name: free ?? uniqueName(label, taken) };
+  },
+};
+
 function warbands(numbers: GameNumbers, fighters: FighterDesign): Collection {
+  const fighterType = fighterTypeSchema(numbers, fighters);
   return {
     id: "warbands",
     label: "Warbands",
@@ -138,8 +162,8 @@ function warbands(numbers: GameNumbers, fighters: FighterDesign): Collection {
         { kind: "choice", key: "gathersAt", label: "Gathers", options: Object.values(GATHERINGS).map(({ id, name }) => ({ id, label: name })) },
         { kind: "number", key: "baseCapacity", label: "Places", min: 1, max: MAX_PLACES },
         { ...ABILITIES, label: "Warband abilities" },
-        { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterTypeSchema(numbers, fighters), layout: "folded", previewed: true, brief: (fighterType) => fighterTypeBrief(numbers.stats, fighterType) },
-        { kind: "list", key: "startingRoster", label: "Starting fighters", itemLabel: "starting fighter", item: STARTING_FIGHTER, folded: true, layout: "rows" },
+        { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterType, starts: onModel(fighterType), layout: "folded", previewed: true, brief: (recruit) => fighterTypeBrief(numbers.stats, recruit) },
+        { kind: "list", key: "startingRoster", label: "Starting fighters", itemLabel: "starting fighter", item: STARTING_FIGHTER, starts: OF_A_TYPE, folded: true, layout: "rows" },
         { kind: "texts", key: "namePool", label: "Names for new hires", folded: true },
       ],
       blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, tagline: "", gathersAt: GATHERINGS.street.id, ...BLANK_ART, baseCapacity: 1, abilities: [], recruits: [], startingRoster: [], namePool: [] }),

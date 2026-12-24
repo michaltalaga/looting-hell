@@ -1,0 +1,4 @@
+/* A 3D view's drawing moves, and each machine's graphics draw it a little differently. */
+.stage-canvas {
+  visibility: hidden;
+}

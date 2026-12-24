@@ -1,6 +1,6 @@
 import { asArray, idOf, isJsonObject } from "../../../admin/editor/json.ts";
 import type { JsonObject } from "../../../admin/editor/json.ts";
-import type { PanelView } from "../../../admin/editor/schema.ts";
+import type { ChosenThings, PanelView } from "../../../admin/editor/schema.ts";
 
 /** The editor as a panel sees it: content that tests change, and the models made so far. */
 export class FakeView implements PanelView {
@@ -12,6 +12,8 @@ export class FakeView implements PanelView {
   cells = new Set<string>();
   /** The id of the item the user turned to last in each list. */
   turnedTo = new Map<string, string>();
+  /** What lies over the panel, where it lays anything there. */
+  chosen?: ChosenThings;
   private readonly listeners = new Set<() => void>();
 
   constructor(collection: string, recordId: string) {

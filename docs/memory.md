@@ -49,6 +49,7 @@ Lasting decisions, Michal's preferences and hard-won facts, one line each. Every
 - Grim scenery (Michal, 2026-12-23): ordinary props (cottages, fences, trees, barrels) are made again "in a dark style, like the hell figures", as new pieces beside the plain ones, which he wants kept; all of them go to `main`. He asked for about 30; 32 are made, all but the grindstone and the tool barrel. The trial battle's 3D look uses them, and its pixel looks when grimdark. `docs/design/assets.md`, "Props".
 - Grimdark battlefields (Michal, 2026-12-24): the trial battle's places are shown grimdark (dead grass, bloody mud, dusk), as they were too colourful; the bright ones stay beside them, because details show on them. A switch on the page changes one for the other in the middle of a battle.
 - Figure moves (Michal, 2026-12-24): in the editor's 3D view, moves are buttons, never a list to open, and only those that fit what the figure holds; the view's background is lighter than the page, so details show. For now the editor shows figures in full quality first.
+- Dressing at the 3D view (Michal, 2026-12-24): a fighter is dressed mostly on its 3D view, seeing there what it has on, and in the details too, the two always the same; every change waits for Save. A new fighter type is picked as a model, by its picture, and configured after: he didn't know what to type into an empty box.
 
 ## Preferences
 

@@ -26,6 +26,8 @@ export interface EditTarget {
   readonly itemThumbs?: (path: Path, item: JsonObject) => readonly HTMLElement[];
   /** Which item of such a list the page shows elsewhere too, as in 3D. */
   readonly preview?: ItemPreview;
+  /** Takes a picture of an item of a list, one that isn't in it yet too; null where it can't be taken. */
+  readonly pictureOf?: (path: Path, item: JsonObject) => Promise<string | null>;
 }
 
 /** The one item of a list that a page shows beside its record. */
@@ -50,10 +52,19 @@ export function setValue(target: EditTarget, path: Path, value: Json): void {
 
 /** Calls back after every edit for as long as an element drawn for the view is on the page, and lets go once a redraw has replaced it. */
 export function followWhileShown(element: HTMLElement, target: EditTarget, follow: () => void): void {
-  let shown = false;
+  // What is drawn is put on the page in the same go: after that, an element that isn't there was replaced.
+  let isDrawn = false;
+  queueMicrotask(() => (isDrawn = true));
   const stop = target.workspace.onChange(() => {
-    if (element.isConnected) shown = true;
-    else if (shown) return stop();
+    if (element.isConnected) isDrawn = true;
+    else if (isDrawn) return stop();
     follow();
+  });
+}
+
+/** Has an input show the value at the path whenever something else on the page changed it, such as the same choice offered over the 3D view. What is being typed in is left alone. */
+export function followValue(input: HTMLElement, target: EditTarget, path: Path, show: (value: Json | undefined) => void): void {
+  followWhileShown(input, target, () => {
+    if (input !== input.ownerDocument.activeElement) show(valueAt(target, path));
   });
 }

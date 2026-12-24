@@ -1,4 +1,4 @@
-import { AnimationGroup, ArcRotateCamera, Color3, LoadAssetContainerAsync, PBRMaterial, Quaternion, Scene, Vector3 } from "@babylonjs/core";
+import { AnimationGroup, ArcRotateCamera, BoundingInfo, Color3, LoadAssetContainerAsync, PBRMaterial, Quaternion, Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine, AbstractMesh, AssetContainer, InstantiatedEntries, Material, Mesh, Node, TransformNode } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import type { Figure, FigureMove, ModelLoader } from "./figure.ts";
@@ -46,6 +46,8 @@ interface Shown {
   readonly attached: readonly InstantiatedEntries[];
   /** Those of them the figure is shown for, where it isn't shown for itself. */
   readonly inFocus: readonly InstantiatedEntries[];
+  /** What each of its meshes is when it is pointed at, for those that are something. */
+  readonly parts: ReadonlyMap<AbstractMesh, string>;
 }
 
 /** Where a figure's label is on the screen, in pixels from the canvas's top left. */
@@ -195,6 +197,18 @@ export class ModelStage {
     });
   }
 
+  /** What is drawn at this spot of the canvas, in page pixels from its top left: the part of a figure in front there, as the figure names it. */
+  partAt(x: number, y: number): string | null {
+    const parts = new Map(this.shown.flatMap((shown) => [...shown.parts]));
+    const hit = asPosed([...parts.keys()], () => this.scene.pick(x, y, (mesh) => parts.has(mesh) && mesh.isEnabled()));
+    return (hit.pickedMesh && parts.get(hit.pickedMesh)) ?? null;
+  }
+
+  /** Waits until all that is shown can be drawn: a model's shaders and pictures are made ready after it is there. */
+  async ready(): Promise<void> {
+    await this.scene.whenReadyAsync();
+  }
+
   render(): void {
     this.look.draw();
   }
@@ -219,12 +233,16 @@ export class ModelStage {
     const dress = scenery === undefined ? (mesh: Mesh) => this.look.body(mesh) : (mesh: Mesh) => this.look.scenery(mesh, scenery);
     paint(body, figure, materials, dress);
     const entries = [body];
+    const parts = new Map<AbstractMesh, string>();
+    const isPart = (model: InstantiatedEntries, part: string | undefined) => part !== undefined && meshesOf({ entries: [model] }).forEach((mesh) => parts.set(mesh, part));
+    isPart(body, figure.part);
     const attached: InstantiatedEntries[] = [];
     const inFocus: InstantiatedEntries[] = [];
     for (const piece of figure.worn ?? []) {
       const made = await this.instantiate(piece.model, problems);
       if (!made) continue;
       paint(made, { ...figure, show: undefined, tints: piece.tints }, materials, dress);
+      isPart(made, piece.part);
       follow(made, body, bones);
       entries.push(made);
     }
@@ -238,6 +256,7 @@ export class ModelStage {
       const holder = part?.rootNodes[0] as TransformNode | undefined;
       if (!part || !holder) continue;
       for (const mesh of meshesOf({ entries: [part] })) this.look.held(mesh as Mesh);
+      isPart(part, attachment.part);
       putInside(holder, bone);
       const [x, y, z] = attachment.offset ?? [0, 0, 0];
       const [turnX, turnY, turnZ] = (attachment.turn ?? [0, 0, 0]).map((degrees) => (degrees * Math.PI) / 180);
@@ -251,7 +270,7 @@ export class ModelStage {
     const clips = animationsOf(made);
     // Only a move that ends does so by itself: one that goes on and on is stopped.
     for (const clip of clips) clip.onAnimationGroupEndObservable.add(() => this.resting.set(clip, REST));
-    return { attached, inFocus, ...made, moves: movesOf(figure, clips), materials, label: figure.label, forScale: figure.forScale === true, top: Vector3.Zero() };
+    return { attached, inFocus, parts, ...made, moves: movesOf(figure, clips), materials, label: figure.label, forScale: figure.forScale === true, top: Vector3.Zero() };
   }
 
   /** The clips a model shares with others, read once, made to move this copy's bones, by name. None where it names none. */
@@ -337,6 +356,17 @@ export class ModelStage {
     const size = Math.max(around.max.y - around.min.y, across("x") / aspect, across("z")) + (inFocus.length > 0 ? 2 * FOCUS_ROOM : 0);
     this.camera.radius = (size / 2 / Math.tan(this.camera.fov / 2)) * FRAMING_MARGIN;
   }
+}
+
+/** Looks something up while each mesh is taken to be where its bones have it now, as it is drawn, rather than where it was modelled. */
+function asPosed<Found>(meshes: readonly AbstractMesh[], look: () => Found): Found {
+  const boxes = meshes.map((mesh) => mesh.getBoundingInfo());
+  const asModelled = boxes.map(({ minimum, maximum }) => new BoundingInfo(minimum.clone(), maximum.clone()));
+  for (const mesh of meshes) mesh.refreshBoundingInfo({ applySkeleton: true, applyMorph: true });
+  const found = look();
+  // The camera is set by the boxes as modelled, whatever move was being made.
+  meshes.forEach((mesh, index) => mesh.setBoundingInfo(asModelled[index] as BoundingInfo));
+  return found;
 }
 
 /** The box round all the meshes of these nodes, or round those `counted`. */

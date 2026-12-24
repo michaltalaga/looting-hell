@@ -10,7 +10,7 @@ import { HANDLINGS, partHandlings } from "./handling.ts";
 import type { Section } from "./slots.ts";
 
 /** The body of a new figure. */
-const newBody = ({ id, colour, stout }: Body): JsonObject => ({ build: id, [colour.key]: colour.blank, ...(stout ? { stoutness: 0 } : {}) });
+const newBody = ({ id, colour, stout }: Body): JsonObject => ({ build: id, ...(colour ? { [colour.key]: colour.blank } : {}), ...(stout ? { stoutness: 0 } : {}) });
 
 /** What each slot of a section offers a new figure first, and its colour. */
 function blankSlots({ slots }: Section, body: JsonObject): JsonObject {
@@ -18,10 +18,10 @@ function blankSlots({ slots }: Section, body: JsonObject): JsonObject {
   return Object.fromEntries(slots.flatMap((slot): [string, Json][] => [[slot.key, offeredBy(slotField(slot), place)[0]?.id ?? ""], ...(slot.dye ? [[slot.dye.key, slot.dye.blank] satisfies [string, Json]] : [])]));
 }
 
-/** A new figure on this body, in the first of everything it can wear. */
+/** A new figure on this body, in what it plainly wears, else in the first of everything it can wear. */
 function blankFigure(body: Body): JsonObject {
   const own = newBody(body);
-  return { body: own, ...Object.fromEntries(body.wears.map((section) => [section.key, blankSlots(section, own)])), hands: Object.fromEntries(body.grips.map(({ key }) => [key, null])) };
+  return { body: own, ...Object.fromEntries(body.wears.map((section) => [section.key, { ...blankSlots(section, own), ...objectAt(body.plain ?? {}, section.key) }])), hands: Object.fromEntries(body.grips.map(({ key }) => [key, null])) };
 }
 
 /** All that is chosen of a figure: its body, what it wears and what it holds. */
@@ -39,9 +39,9 @@ export function figureField(bodies: readonly Body[] = BODIES): GroupField {
   return { kind: "group", key: "figure", label: "Looks", fields: figureFields(bodies), folded: true, apart: true };
 }
 
-/** A new fighter type's figure, to be dressed, under an id no other figure has. */
-export function newFigure(name: string, content: ContentSnapshot = new Map(), bodies: readonly Body[] = BODIES): JsonObject {
-  return { id: uniqueId(name, figuresIn(content).map(({ figure }) => idOf(figure))), ...blankFigure(bodyOf({}, bodies)) };
+/** A new fighter type's figure on the body of this id, to be dressed, under an id no other figure has, nor a creature, whose models are filed the same way. */
+export function newFigure(name: string, build: string, content: ContentSnapshot = new Map(), bodies: readonly Body[] = BODIES): JsonObject {
+  return { id: uniqueId(name, [...figuresIn(content).map(({ figure }) => idOf(figure)), ...bodies.filter(({ whole }) => whole).map(({ id }) => id)]), ...blankFigure(bodyOf({ body: { build } }, bodies)) };
 }
 
 /** A dressed figure, and whose it is in words. */

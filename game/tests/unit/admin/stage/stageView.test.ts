@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { NullEngine } from "@babylonjs/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ModelStage } from "../../../../admin/stage/modelStage.ts";
 import { StageView } from "../../../../admin/stage/stageView.ts";
 import { FULL, pixelVersion } from "./fakeVersions.ts";
 import { tinyFigure } from "./tinyModels.ts";
@@ -12,6 +13,7 @@ afterEach(() => {
   view?.dispose();
   view = null;
   host.remove();
+  vi.restoreAllMocks();
 });
 
 function opened(): StageView {
@@ -93,6 +95,35 @@ describe("the stage on the page", () => {
     q<HTMLButtonElement>(".stage-reset").click();
     expect(q(".stage").getAttribute("data-state")).toBe("shown");
     expect(q<HTMLCanvasElement>("canvas").title).not.toBe("");
+  });
+
+  it("tells what part of a figure is pointed at and clicked, but not what is dragged over", async () => {
+    // What is where is the model stage's to know; here the right half of the view is a hat.
+    vi.spyOn(ModelStage.prototype, "partAt").mockImplementation((x) => (x > 50 ? "hat" : null));
+    const told: (string | null)[] = [];
+    await opened().show([{ model: "/figure.glb", label: "Hag" }], FULL);
+    view!.listenForParts({ over: (part) => told.push(part), clicked: (part) => told.push(`clicked ${part}`) });
+    let now = 1000;
+    const point = (type: string, x: number, more: object = {}) => {
+      const event = Object.assign(new Event(type), { offsetX: x, offsetY: 0, buttons: 0, button: 0, isPrimary: true, ...more });
+      Object.defineProperty(event, "timeStamp", { value: now += 1000 });
+      q("canvas").dispatchEvent(event);
+    };
+    point("pointermove", 80);
+    point("pointermove", 90);
+    expect(q("canvas").classList.contains("over-part")).toBe(true);
+    point("pointermove", 10);
+    expect(q("canvas").classList.contains("over-part")).toBe(false);
+    expect(told.splice(0)).toEqual(["hat", null]);
+    point("pointerdown", 80);
+    point("pointerup", 80);
+    point("pointerdown", 10);
+    point("pointerup", 10);
+    point("pointermove", 80, { buttons: 1 });
+    expect(told.splice(0)).toEqual(["clicked hat"]);
+    point("pointermove", 80);
+    point("pointerleave", 80);
+    expect(told).toEqual(["hat", null]);
   });
 
   it("takes itself off the page when it is done", () => {

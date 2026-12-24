@@ -132,6 +132,37 @@ describe("Looting Hell's content in the editor", () => {
     }
   });
 
+  it("starts a new fighter type on any of the models there are, saved as it is, called after the model until it gets a name", async () => {
+    const workspace = await workspaceOnRealFiles();
+    const recruits = workspace.collection("warbands")!.schema.fields.find((field) => field.key === "recruits");
+    if (recruits?.kind !== "list" || !recruits.starts) throw new Error("Fighter types start as nothing");
+    const { starts } = recruits;
+    const mob = () => workspace.record("warbands", "mad-megs-mob")!;
+    const types = () => asArray(mob()["recruits"]).filter(isJsonObject);
+    const offered = starts.from(mob(), workspace.snapshot());
+    expect(offered.map(({ id }) => id)).toEqual(expect.arrayContaining(["woman", "man", "skeleton", "flayer", "hellhound"]));
+    const [woman] = offered;
+    for (const start of [...offered, woman!]) {
+      const added = starts.item(start, types(), mob(), workspace.snapshot());
+      expect(objectAt(objectAt(added, "figure"), "body")["build"]).toBe(start.id);
+      workspace.edit("warbands", "mad-megs-mob", ["recruits"], [...types(), added]);
+    }
+    expect(workspace.problems()).toEqual([]);
+    expect(types().slice(-offered.length - 1).map((type) => type["name"])).toEqual([...offered.map(({ label }) => label), `${woman!.label} 2`]);
+  });
+
+  it("starts a starting fighter as one of its warband's types, under a name of the warband's that nobody has yet", async () => {
+    const workspace = await workspaceOnRealFiles();
+    const roster = workspace.collection("warbands")!.schema.fields.find((field) => field.key === "startingRoster");
+    if (roster?.kind !== "list" || !roster.starts) throw new Error("Starting fighters start as nothing");
+    const band: JsonObject = { recruits: [{ id: "hag", name: "Hag" }], namePool: ["Griet", "Lijsbet"], startingRoster: [] };
+    const [hag] = roster.starts.from(band, workspace.snapshot());
+    expect(hag).toEqual({ id: "hag", label: "Hag" });
+    const started = [{ name: "Griet" }, { name: "Lijsbet" }].map((_one, taken, all) => roster.starts!.item(hag!, all.slice(0, taken), band, workspace.snapshot()));
+    expect(started).toEqual([{ recruitId: "hag", name: "Griet" }, { recruitId: "hag", name: "Lijsbet" }]);
+    expect(roster.starts.item(hag!, started, band, workspace.snapshot())).toEqual({ recruitId: "hag", name: "Hag" });
+  });
+
   it("gives a warband its art: concept art first and big, how it was drawn folded with it, and concept art drafted only from a prompt", async () => {
     const workspace = await workspaceOnRealFiles();
     const warbands = workspace.collection("warbands")!;

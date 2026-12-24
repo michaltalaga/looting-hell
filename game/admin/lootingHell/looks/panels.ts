@@ -19,16 +19,16 @@ const SETTLE_MS = 150;
 
 /**
  * Looting Hell's 3D panels, each beside its record: a model or a figure dressed from the wardrobe, big,
- * since it is what its page is for; the fighter type of a warband being looked at, and in a section of its own the
- * whole band; a thing in hand, a prop, a thing in camp, a body. Each draws its record as it is
+ * since it is what its page is for; the fighter type of a warband being looked at, with what it has on, to be changed
+ * there too, and in a section of its own the whole band; a thing in hand, a prop, a thing in camp, a body. Each draws its record as it is
  * being edited, at full quality, or in pixel art while that is chosen over it and there is such a version.
  */
 export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader, versions: Versions): readonly RecordPanel[] {
-  const panel = (collection: string, describe: Describe, shown: Pick<RecordPanel, "section" | "large"> = {}): RecordPanel => ({ collection, ...shown, mount: (host, view) => mountStage(host, view, describe, new StageView(host, makeEngine, load), versions) });
+  const panel = (collection: string, describe: Describe, shown: Pick<RecordPanel, "section" | "large" | "edits"> = {}): RecordPanel => ({ collection, ...shown, mount: (host, view) => mountStage(host, view, describe, new StageView(host, makeEngine, load), versions) });
   return [
     panel("figures", figureScene, { large: true }),
     panel(MODELS.id, modelScene),
-    panel("warbands", fighterScene, { large: true }),
+    panel("warbands", fighterScene, { large: true, edits: { list: "recruits", group: "figure" } }),
     panel("warbands", bandScene, { section: LINEUP_SECTION }),
     panel("parts", partScene, { large: true }),
     panel("props", propScene),
@@ -65,7 +65,7 @@ function figureOfCell(model: ShownModel, record: PanelView): Figure {
   return madeFigure(recruit?.["look"], model.url, undefined, (collection, id) => record.madeFileUrl(collection, id), partFits(content));
 }
 
-/** Keeps a stage showing its record's scene in the version chosen over it, until stopped. */
+/** Keeps a stage showing its record's scene in the version chosen over it, until stopped. What is chosen of the thing shown lies over it, and a click on a part of the thing opens the choices for that. */
 function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stage: StageView, versions: Versions): () => void {
   const document = host.ownerDocument;
   const picker = new VersionSwitch(document, versions, () => draw());
@@ -76,6 +76,11 @@ function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stag
   notes.className = "panel-notes";
   notes.setAttribute("data-testid", "panel-notes");
   host.append(top, notes);
+  const { chosen } = view;
+  if (chosen) {
+    stage.layList(chosen.element);
+    stage.listenForParts({ over: (part) => chosen.point(part), clicked: (part) => chosen.open(part) });
+  }
   let shown = "";
   let timer: ReturnType<typeof setTimeout> | undefined;
   const draw = () => {
@@ -87,6 +92,8 @@ function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stag
     const figures = pixelArt ?? scene.figures;
     picker.element.hidden = !scene.pixelArt;
     tag.hidden = scene.simple !== true || pixelArt !== undefined;
+    // Pixel art is made from a figure by hand-run scripts, so a change wouldn't show on it.
+    if (chosen) chosen.element.hidden = pixelArt !== undefined;
     notes.replaceChildren(...scene.notes.map((note) => Object.assign(document.createElement("li"), { textContent: note })));
     const next = JSON.stringify([figures, seenIn.id]);
     if (next === shown) return;

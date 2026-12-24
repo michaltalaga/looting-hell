@@ -8,6 +8,7 @@ import { MAKE_TASK } from "../jobs.ts";
 import type { JobSummary, Jobs } from "../jobs.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../json.ts";
 import type { Json } from "../json.ts";
+import type { ItemPictures } from "../itemPictures.ts";
 import type { MadeFiles } from "../madeFiles.ts";
 import { menuTree } from "../menu.ts";
 import type { MenuRecords } from "../menu.ts";
@@ -21,6 +22,7 @@ import { isShown } from "../schema.ts";
 import type { ColorsField, Comparison, PanelView, RecordPanel } from "../schema.ts";
 import type { SourceFiles } from "../sourceFiles.ts";
 import type { Workspace } from "../workspace.ts";
+import { ChosenList } from "./chosenList.ts";
 import { comparisonTable } from "./comparisonTable.ts";
 import type { Place, PlaceKeeper } from "../places.ts";
 import { button, h } from "./dom.ts";
@@ -71,6 +73,8 @@ export interface EditorServices {
   readonly sections?: OpenSections;
   /** Makes the 3D view a record's page shows the models of its grids' cells in, such as its fighters. */
   readonly viewer?: ModelViewMaker;
+  /** Takes pictures of a list's items, for picking what a new one starts as. */
+  readonly pictures?: ItemPictures;
   /** Reads a picture's colours, for colours taken from a record's picture when another is put there. */
   readonly colours?: PictureColours | null;
 }
@@ -106,6 +110,7 @@ export class EditorApp {
   /** The item the user turned to last in each list of the record shown, by the list's key, for the panels that show one. */
   private readonly previewed = new Map<string, string>();
   private readonly viewer: ModelViewMaker | null;
+  private readonly pictures: ItemPictures | null;
   /** The menu on the left, and the tabs of the record shown, where it has them. */
   private readonly menu: SideMenu;
   private tabs: Tabs | null = null;
@@ -139,6 +144,7 @@ export class EditorApp {
     this.links = services.links ?? [];
     this.sections = services.sections ?? new MemoryOpenSections();
     this.viewer = services.viewer ?? null;
+    this.pictures = services.pictures ?? null;
     this.gridBoard = services.grids
       ? new GridBoard(services.grids, {
         content: () => workspace.snapshot(),
@@ -529,25 +535,7 @@ export class EditorApp {
     const collection = this.workspace.collection(collectionId);
     const record = this.workspace.record(collectionId, recordId);
     if (!collection || !record) return h("p", { className: "muted" }, "This record isn't there any more.");
-    const target: EditTarget = {
-      workspace: this.workspace,
-      collectionId,
-      recordId,
-      redraw: () => this.drawMain(),
-      files: this.files,
-      sections: this.sections,
-      onFileSet: (path, file) => void this.takeColours(collectionId, recordId, path, file),
-      itemPanels: (path, item, pictured) => this.onItem(collectionId, path, (grid, board, label) => board.itemView(grid, recordId, idOf(item), label, pictured)),
-      itemThumbs: (path, item) => this.onItem(collectionId, path, (grid, board) => board.thumbView(grid, recordId, idOf(item))),
-      preview: {
-        shown: (path) => this.previewedItem(collectionId, recordId, path),
-        show: (path, item) => {
-          this.previewed.set(path.join("."), idOf(item));
-          this.onItem(collectionId, path, (grid, board) => grid.cellModels && board.showModel(grid, recordId, idOf(item)));
-          this.tellPanels();
-        },
-      },
-    };
+    const target = this.targetOf(collectionId, recordId);
     if (collection.made && this.made) this.madeBar = h("div", { className: "made", attrs: { "data-testid": "made" } });
     const draftField = collection.drafts ? collection.schema.fields.find((field) => field.key === collection.drafts?.field) : undefined;
     if (this.drafts && draftField && isShown(draftField, { holder: record, fields: collection.schema.fields, record })) this.draftsArea = h("section", { className: "drafts", attrs: { "data-testid": "drafts" } });
@@ -566,6 +554,30 @@ export class EditorApp {
     const aside = [...(extras.viewer ? [h("div", { className: "model-view" }, caption, extras.viewer.host)] : []), ...extras.aside];
     const layout = [collection.given ? "sole" : "", extras.viewer || extras.large ? "wide" : "", extras.large ? "large" : ""].filter(Boolean).join(" ");
     return aside.length > 0 ? h("div", { className: `with-panel ${layout}` }, view, h("aside", { className: "panel", attrs: { "data-testid": "panel" } }, ...aside)) : view;
+  }
+
+  /** The record being edited, on its own page. */
+  private targetOf(collectionId: string, recordId: string): EditTarget {
+    return {
+      workspace: this.workspace,
+      collectionId,
+      recordId,
+      redraw: () => this.drawMain(),
+      files: this.files,
+      sections: this.sections,
+      onFileSet: (path, file) => void this.takeColours(collectionId, recordId, path, file),
+      itemPanels: (path, item, pictured) => this.onItem(collectionId, path, (grid, board, label) => board.itemView(grid, recordId, idOf(item), label, pictured)),
+      itemThumbs: (path, item) => this.onItem(collectionId, path, (grid, board) => board.thumbView(grid, recordId, idOf(item))),
+      preview: {
+        shown: (path) => this.previewedItem(collectionId, recordId, path),
+        show: (path, item) => {
+          this.previewed.set(path.join("."), idOf(item));
+          this.onItem(collectionId, path, (grid, board) => grid.cellModels && board.showModel(grid, recordId, idOf(item)));
+          this.tellPanels();
+        },
+      },
+      pictureOf: (path, item) => this.pictures?.pictureOf(path.join("."), item, this.panelView(collectionId, recordId)) ?? Promise.resolve(null),
+    };
   }
 
   /** The grids whose rows are this collection's records, where the local server makes their cells. */
@@ -594,7 +606,9 @@ export class EditorApp {
     const stops: (() => void)[] = [];
     const aside = panels.filter((panel) => !panel.section).map((panel) => {
       const host = h("div", { className: "panel-host" });
-      stops.push(panel.mount(host, this.panelView(collectionId, recordId)));
+      const view = this.panelView(collectionId, recordId);
+      const chosen = panel.edits ? new ChosenList(this.targetOf(collectionId, recordId), panel.edits, view) : null;
+      stops.push(panel.mount(host, chosen ? { ...view, chosen } : view), () => chosen?.dispose());
       return host;
     });
     const sections = panels.flatMap((panel) => (panel.section ? [{ title: panel.section, element: this.panelSection(panel, panel.section, recordId, stops) }] : []));

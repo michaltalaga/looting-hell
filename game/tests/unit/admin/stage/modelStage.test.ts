@@ -74,6 +74,15 @@ describe("the model stage", () => {
     expect(parent?.name).toBe("socket_hand_r");
   });
 
+  it("knows what part of a figure is at a spot of the picture, as the figure names it, and none beside it", async () => {
+    await stage.show([{ model: "/figure.glb", show: ["body"], part: "skin", attached: [{ model: "/part.glb", bone: "socket_hand_r", part: "hand" }] }]);
+    stage.render();
+    const seen = new Set<string | null>();
+    const [width, height, steps] = [engine.getRenderWidth(), engine.getRenderHeight(), 40];
+    for (let x = 0; x <= steps; x += 1) for (let y = 0; y <= steps; y += 1) seen.add(stage.partAt((width * x) / steps, (height * y) / steps));
+    expect(seen).toEqual(new Set([null, "skin", "hand"]));
+  });
+
   it("dresses a figure in models that move with its own bones, leaving out what they cover, all as stout as asked", async () => {
     const dressed = { model: "/figure.glb", hide: ["head"], worn: [{ model: "/coat.glb", tints: { coat: "#804020" } }], shapes: { stout: 0.5 }, exactColours: true };
     expect(await stage.show([dressed])).toEqual([]);

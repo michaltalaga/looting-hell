@@ -385,6 +385,49 @@ button.link.add::before {
   margin-top: 4px;
 }
 
+/* What a new item may start as, each by its picture */
+.list > .adder.start-adder {
+  max-width: none;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.start-adder > button {
+  align-self: flex-start;
+}
+
+.start-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+}
+
+button.start-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 120px;
+  padding: 4px 4px 6px;
+}
+
+.start-picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #6b645d;
+}
+
+/* Taken square, so the figure fills its height; its sides are empty */
+.start-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
 .jobs {
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
@@ -714,6 +757,7 @@ button.choice[aria-pressed="true"] {
 input[type="range"] {
   appearance: none;
   flex: 1;
+  min-width: 0;
   max-width: 260px;
   height: 4px;
   padding: 0;
@@ -1522,6 +1566,116 @@ details.panel-section .stage {
   color: var(--gold);
   font-size: 12px;
   white-space: nowrap;
+}
+
+/* A part of a figure that a click opens the choices for */
+.stage-canvas.over-part {
+  cursor: pointer;
+}
+
+/* Figures stand in the middle of what a list over their left side leaves free: the canvas is wider than what is seen of it by as much as the list takes */
+.stage-view.beside-list > .stage-canvas {
+  width: calc(100% + 160px);
+}
+
+/* What the figure shown has on, over it: a line for each thing, which opens into its choices */
+.chosen {
+  position: absolute;
+  top: 44px;
+  left: 8px;
+  bottom: 40px;
+  width: min(230px, 48%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  /* The figure is turned by a drag between the lines too */
+  pointer-events: none;
+}
+
+.chosen:empty {
+  display: none;
+}
+
+.chosen-line {
+  flex: none;
+  max-width: 100%;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: rgba(18, 14, 11, 0.8);
+  pointer-events: auto;
+}
+
+.chosen-line:has(> .chosen-choices) {
+  width: 100%;
+  border-color: var(--line-strong);
+  background: rgba(18, 14, 11, 0.92);
+}
+
+.chosen-line.pointed-at,
+.chosen-line:hover {
+  border-color: var(--gold);
+}
+
+.chosen-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 3px 8px;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  text-align: left;
+}
+
+.chosen-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.chosen-colour {
+  width: 11px;
+  height: 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+}
+
+.chosen-add > .chosen-head {
+  color: var(--gold);
+}
+
+.chosen-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 4px 8px 8px;
+}
+
+.chosen-choices.choices {
+  gap: 4px;
+}
+
+.chosen-choices > .choices-field {
+  display: block;
+  width: 100%;
+}
+
+.chosen-choices > .slider-field {
+  width: 100%;
+  min-width: 0;
+}
+
+/* The line already says what is chosen, so the label is only for screen readers */
+.chosen-choices > .choices-field > .label {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+.chosen-choices .choices-kind {
+  margin-right: 0;
 }
 
 .stage-bar {

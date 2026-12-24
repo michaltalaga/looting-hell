@@ -12,6 +12,7 @@ import { previewButton } from "./previewButton.ts";
 import { sectionKey, sectionsOf } from "./folds.ts";
 import { renameButton } from "./rename.ts";
 import { itemRows } from "./rowList.ts";
+import { startPicker } from "./startPicker.ts";
 import { offeredChoices, recordChoices, select } from "./valueInputs.ts";
 
 /** Says which item an element of a list is. */
@@ -31,7 +32,7 @@ export interface ListedItem {
 
 /** A list of objects under its title and how many there are: open cards, lines that open into cards, or rows of a table, as the field asks. */
 export function listEditor(field: ListField, target: EditTarget, path: Path, fieldsOf: ItemFields): HTMLElement {
-  const { label, item: schema } = field;
+  const { label } = field;
   // Items are edited in place without drawing again, so adding and removing read the list as it is now.
   const current = () => asArray(valueAt(target, path)).filter(isJsonObject);
   const update = (change: (items: readonly JsonObject[]) => readonly JsonObject[]) => {
@@ -44,14 +45,13 @@ export function listEditor(field: ListField, target: EditTarget, path: Path, fie
     title: itemTitle(field, target, item, index),
     remove: () => update((listed) => listed.filter((_, i) => i !== index)),
   }));
-  const add = (name: string) => {
-    const item = schema.blank(current(), name, target.workspace.snapshot());
+  const add = (item: JsonObject) => {
     setValue(target, path, [...current(), item]);
     showAdded(field, target, path, item);
     target.redraw();
   };
   const summary = [h("span", { className: "list-title" }, label), h("span", { className: "list-count" }, String(items.length))];
-  return foldable(sectionKey(target, path, "list"), sectionsOf(target), field.folded !== true, "list", summary, drawnItems(field, target, path, items, fieldsOf), itemAdder(field, target, add));
+  return foldable(sectionKey(target, path, "list"), sectionsOf(target), field.folded !== true, "list", summary, drawnItems(field, target, path, items, fieldsOf), itemAdder(field, target, path, current, add));
 }
 
 /** An item just added is what the user works on next: its line opens, and the page's preview turns to it. */
@@ -91,9 +91,11 @@ function itemTitle(field: ListField, target: EditTarget, item: JsonObject, index
   return textOf(value, itemLabel);
 }
 
-/** What adds an item: a record to pick where a reference names it, a plain button where nothing does, else a box for its name. */
-function itemAdder(field: ListField, target: EditTarget, add: (name: string) => void): HTMLElement {
-  const { itemLabel, item: schema } = field;
+/** What adds an item: what it starts as to pick from, a record where a reference names it, a plain button where nothing does, else a box for its name. */
+function itemAdder(field: ListField, target: EditTarget, path: Path, existing: () => readonly JsonObject[], addItem: (item: JsonObject) => void): HTMLElement {
+  const { itemLabel, item: schema, starts } = field;
+  if (starts) return startPicker(itemLabel, starts, existing, target, path, addItem);
+  const add = (name: string) => addItem(schema.blank(existing(), name, target.workspace.snapshot()));
   const named = schema.fields.find((candidate) => candidate.key === schema.titleKey);
   if (named?.kind === "text") return adder(itemLabel, add);
   const label = `Add ${itemLabel}`;

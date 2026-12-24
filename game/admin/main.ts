@@ -2,6 +2,7 @@ import { composeBattlefield } from "../src/composition/composeBattlefield.ts";
 import { FIRST_TRIAL_LOOK, trialLooks } from "../src/composition/composeTrial.ts";
 import { SeededRandom } from "../src/infrastructure/random/seededRandom.ts";
 import { boardEngine } from "../src/presentation/battle/babylon/boardEngine.ts";
+import { webglStudioCanvas } from "../src/presentation/battle/babylon/studioCanvas.ts";
 import { startingStyle } from "../src/presentation/battle/stylePicker.ts";
 import { EffectRegistry } from "../src/rules/effects/effectRegistry.ts";
 import { STANDARD_EFFECT_HANDLERS } from "../src/rules/effects/handlers.ts";
@@ -25,7 +26,9 @@ import { drawnDesign } from "./lootingHell/fighters/drawn/drawnDesign.ts";
 import { battlefieldPanel } from "./lootingHell/terrain/battlefieldPanel.ts";
 import { GAME_VERSIONS } from "./lootingHell/looks/gameLooks.ts";
 import { lootingHellPanels, stageViewer } from "./lootingHell/looks/panels.ts";
+import { fighterPictures } from "./lootingHell/looks/pictures.ts";
 import { themeCheck } from "./lootingHell/themeCheck.ts";
+import { FigurePictures } from "./stage/figurePictures.ts";
 import { UI_COMPONENT_PANEL } from "./lootingHell/uiKit/componentPanel.ts";
 import "./admin.css";
 
@@ -65,6 +68,7 @@ try {
     links: [{ label: "Concept art", href: "/gallery.html" }],
     sections: new BrowserOpenSections(window.localStorage),
     viewer: stageViewer(boardEngine, loadModel, GAME_VERSIONS[0]),
+    pictures: fighterPictures(new FigurePictures(webglStudioCanvas, loadModel, GAME_VERSIONS[0].look)),
     colours: canvasPictureColours(document),
   });
   await app.readMadeFiles();

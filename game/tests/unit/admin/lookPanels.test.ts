@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import { BLANK_LOOK } from "../../../admin/lootingHell/looks/look.ts";
 import { lootingHellPanels, stageViewer } from "../../../admin/lootingHell/looks/panels.ts";
+import { fighterPictures } from "../../../admin/lootingHell/looks/pictures.ts";
+import { fighterAlone } from "../../../admin/lootingHell/looks/scenes.ts";
 import type { ModelLoader } from "../../../admin/stage/figure.ts";
+import { FigurePictures } from "../../../admin/stage/figurePictures.ts";
 import type { Version, Versions } from "../../../admin/stage/versions.ts";
 import { FakeView } from "./fakePanelView.ts";
 import { FULL, pressVersion, twoVersions } from "./stage/fakeVersions.ts";
@@ -90,6 +93,28 @@ describe("a warband's page", () => {
     view.changed();
     await vi.waitFor(() => expect(filesRead()).toContain("boots.glb"));
   });
+
+  it("lays what the fighter has on over it, except over pixel art, which no change shows on", async () => {
+    const view = band();
+    const list = document.createElement("div");
+    view.chosen = { element: list, open: () => {}, point: () => {} };
+    view.records.set("warbands", [{ id: "mob", recruits: [{ id: "a", name: "Halberdier", figure: figure("halberdier") }] }]);
+    mounted(view);
+    await shown();
+    expect(stage().contains(list)).toBe(true);
+    expect(list.hidden).toBe(false);
+    pressVersion(host, pixel.label);
+    await shown();
+    expect(list.hidden).toBe(true);
+    pressVersion(host, FULL.label);
+    expect(list.hidden).toBe(false);
+  });
+
+  it("says what each piece of the fighter is, so a click on one finds its choices", () => {
+    const record = { ...figure("hag", { feet: "boots" }), hands: { right: "ladle", left: null } };
+    const { part, worn, attached } = fighterAlone({ id: "a", name: "Hag", figure: record }, band());
+    expect([part, ...(worn ?? []).map((piece) => piece.part), ...(attached ?? []).map((thing) => thing.part)]).toEqual(["body.build", "head.head", "clothes.main", "clothes.feet", "hands.right"]);
+  });
 });
 
 describe("a figure dressed from the wardrobe", () => {
@@ -139,6 +164,17 @@ describe("a figure dressed from the wardrobe", () => {
     expect(view.listening).toBe(0);
     expect(host.children).toHaveLength(0);
     expect(reads).toEqual([]);
+  });
+});
+
+describe("pictures to pick a new fighter by", () => {
+  it("are taken of a warband's fighter types, and of nothing else", async () => {
+    const pictures = fighterPictures(new FigurePictures(() => ({ engine: new NullEngine(), picture: () => "a picture" }), loader(), FULL.look));
+    const hag = { id: "a", name: "Hag", figure: figure("hag") };
+    const view = new FakeView("warbands", "mob");
+    expect(await pictures.pictureOf("recruits", hag, view)).toBe("a picture");
+    expect(await pictures.pictureOf("startingRoster", hag, view)).toBeNull();
+    host = document.createElement("div");
   });
 });
 

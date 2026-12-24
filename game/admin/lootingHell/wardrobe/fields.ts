@@ -16,10 +16,10 @@ const colourField = ({ key, label, blank }: Dye, shownWhen: Condition): Field =>
 
 /** Which body a figure stands on, its colour, and how stout it is where it can be. */
 export function bodyFields(bodies: readonly Body[]): readonly Field[] {
-  const colours = oneOfEach(bodies.map((body) => body.colour));
+  const colours = oneOfEach(bodies.flatMap(({ colour }) => (colour ? [colour] : [])));
   return [
     { kind: "choice", key: "build", label: "Model", options: bodies, buttons: true },
-    ...colours.map((colour) => colourField(colour, onBodies(bodies, (body) => body.colour.key === colour.key))),
+    ...colours.map((colour) => colourField(colour, onBodies(bodies, (body) => body.colour?.key === colour.key))),
     { kind: "number", key: "stoutness", label: "Weight", min: 0, max: STOUTEST, step: STOUTNESS_STEP, slider: { low: "Lean", high: "Stout" }, shownWhen: onBodies(bodies, (body) => body.stout) },
   ];
 }

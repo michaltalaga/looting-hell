@@ -2,10 +2,11 @@ import { blankGroup } from "../blank.ts";
 import { asArray, isJsonObject, textOf } from "../json.ts";
 import type { Path } from "../paths.ts";
 import { placeToHash } from "../places.ts";
-import { headingField, isCover, isShown, lookedAt, offeredBy, standsAt } from "../schema.ts";
-import type { Choice, ChoiceField, ColorsField, Field, GroupField, NumberField, Option, Place, RecordSchema, RefField, TextsField } from "../schema.ts";
+import { headingField, isCover, isShown, lookedAt } from "../schema.ts";
+import type { ChoiceField, ColorsField, Field, GroupField, NumberField, Place, RecordSchema, RefField, TextsField } from "../schema.ts";
+import { choiceButtons, choicesNow, chosenId } from "./choices.ts";
 import { button, h } from "./dom.ts";
-import { followWhileShown, recordOf, setValue, valueAt } from "./editTarget.ts";
+import { followValue, followWhileShown, recordOf, setValue, valueAt } from "./editTarget.ts";
 import type { EditTarget } from "./editTarget.ts";
 import { fileEditor } from "./fileInputs.ts";
 import { foldable } from "./foldable.ts";
@@ -40,9 +41,9 @@ function kindEditor(field: Field, target: EditTarget, path: Path, place: Place):
     case "list":
       return listEditor(field, target, path, fieldsEditor);
     case "ref":
-      return field.buttons ? choiceButtons(field.label, refButtons(field, target, textOf(valueAt(target, path))), textOf(valueAt(target, path)), target, path) : field.opens ? openedRef(field, target, path) : labelled(field.label, valueInput(field, target, path));
+      return field.buttons ? choosingEditor(field, target, path, place) : field.opens ? openedRef(field, target, path) : labelled(field.label, valueInput(field, target, path));
     case "choice":
-      return choiceEditor(field, target, path, place);
+      return choosingEditor(field, target, path, place);
     case "number":
       if (field.slider) return slider(field, field.slider, target, path);
       return field.suggest ? suggestedNumber(field, field.suggest, target, path) : labelled(field.label, numberInput(field, target, path));
@@ -95,7 +96,7 @@ function advancedSection(editors: readonly HTMLElement[], target: EditTarget, pa
  * Editors for the fields shown in the object at the path, as the fields they depend on stand now; none for those hidden.
  * Changing a field others depend on, or whose choices do, draws the view again, so they come or go.
  */
-function shownEditors(fields: readonly Field[], target: EditTarget, path: Path, siblings: readonly Field[] = fields): HTMLElement[] {
+export function shownEditors(fields: readonly Field[], target: EditTarget, path: Path, siblings: readonly Field[] = fields): HTMLElement[] {
   const place = placeAt(target, path, siblings);
   return fields
     .filter((field) => !field.hidden && isShown(field, place))
@@ -114,7 +115,8 @@ function decides(field: Field, target: EditTarget, path: Path, siblings: readonl
   return path.length === whole.path.length + 1 && lookedAt(all).some((looked) => looked.in === path.at(-1) && looked.key === field.key);
 }
 
-function placeAt(target: EditTarget, path: Path, fields: readonly Field[]): Place {
+/** Where some fields are: the object at the path, and what their conditions look at, as they stand now. */
+export function placeAt(target: EditTarget, path: Path, fields: readonly Field[]): Place {
   const holder = valueAt(target, path);
   const whole = target.within ? valueAt(target, target.within.path) : recordOf(target);
   return { holder: isJsonObject(holder) ? holder : undefined, fields, record: isJsonObject(whole) ? whole : undefined };
@@ -153,10 +155,15 @@ function foldedGroup(field: GroupField, target: EditTarget, path: Path): HTMLEle
 }
 
 function groupFieldEditors(field: GroupField, target: EditTarget, path: Path): HTMLElement[] {
-  if (field.apart) return shownEditors(field.fields, { ...target, within: { path, fields: field.fields } }, path);
+  if (field.apart) return shownEditors(field.fields, apart(field, target, path), path);
   if (!field.tiles) return shownEditors(field.fields, target, path);
   const place = placeAt(target, path, field.fields);
   return field.fields.map((inner) => (inner.kind === "number" ? labelled(inner.label, numberInput(inner, target, [...path, inner.key]), "stat-tile") : fieldEditor(inner, target, [...path, inner.key], place)));
+}
+
+/** Edits within a group that stands apart from the rest of its record: what its fields' conditions look at is in it. */
+export function apart({ fields }: GroupField, target: EditTarget, path: Path): EditTarget {
+  return { ...target, within: { path, fields } };
 }
 
 /** The box that puts an optional group in its record, or takes it out of it, and draws the view again. */
@@ -247,41 +254,14 @@ function openedRef(field: RefField, target: EditTarget, path: Path): HTMLElement
   return h("div", { className: "opened-ref" }, labelled(field.label, input), link);
 }
 
-/** What a reference shown as buttons offers: none first, where it may name no record, as the empty id. */
-function refButtons(field: RefField, target: EditTarget, current: string): Option[] {
-  return [...(field.none === undefined ? [] : [{ id: "", label: field.none }]), ...refChoices(field, target, current)];
-}
-
-/** The choices a field offers now, as buttons or a list, the one it stands at marked. */
-function choiceEditor(field: ChoiceField, target: EditTarget, path: Path, place: Place): HTMLElement {
-  const offered = offeredBy(field, place);
-  const current = textOf(standsAt(field, place));
-  if (field.buttons) return choiceButtons(field.label, offered, current, target, path);
-  return labelled(field.label, select(offered, current, (id) => setValue(target, path, id), "Choose…"));
-}
-
-/** Every choice as a button in a row under the field's label, the one in use pressed, those of one kind together after its name; the empty id is stored as null. */
-function choiceButtons(label: string, choices: readonly Choice[], current: string, target: EditTarget, path: Path): HTMLElement {
-  const buttons = choices.map((choice) => ({
-    id: choice.id,
-    element: button(choice.label, () => {
-      if (textOf(valueAt(target, path)) === choice.id) return;
-      setValue(target, path, choice.id === "" ? null : choice.id);
-      mark(choice.id);
-      host.dispatchEvent(new Event("change", { bubbles: true }));
-    }, { className: "choice" }),
-  }));
-  const mark = (used: string) => {
-    for (const { id, element } of buttons) element.setAttribute("aria-pressed", String(id === used));
-  };
-  const kinds = [...new Set(choices.map((choice) => choice.under))];
-  const rows = kinds.map((kind) => {
-    const alike = buttons.filter((_button, place) => choices[place]?.under === kind).map(({ element }) => element);
-    return kind === undefined ? alike : [h("span", { className: "choices-kind" }, h("span", {}, kind), ...alike)];
-  });
-  const host = h("div", { className: "choices", attrs: { role: "group", "aria-label": label } }, ...rows.flat());
-  mark(current);
-  return titled(label, host, "choices-field");
+/** The choices a field offers now, the one it stands at marked: as buttons in a row under its label, or a list to open. */
+function choosingEditor(field: ChoiceField | RefField, target: EditTarget, path: Path, place: Place): HTMLElement {
+  const chosen = () => chosenId(field, target, path, placeAt(target, path.slice(0, -1), place.fields));
+  const offered = choicesNow(field, target, path, place);
+  if (field.buttons) return titled(field.label, choiceButtons(field.label, offered, chosen, target, path), "choices-field");
+  const list = select(offered, chosen(), (id) => setValue(target, path, id), "Choose…");
+  followValue(list, target, path, () => (list.value = chosen()));
+  return labelled(field.label, list);
 }
 
 /** A number slid between two named ends. */
@@ -289,6 +269,7 @@ function slider(field: NumberField, ends: NonNullable<NumberField["slider"]>, ta
   const input = h("input", { attrs: { type: "range", min: String(field.min), max: String(field.max), step: String(field.step ?? 1), "aria-label": field.label } });
   input.value = textOf(valueAt(target, path), String(field.min));
   input.addEventListener("input", () => setValue(target, path, clamp(Number(input.value), field)));
+  followValue(input, target, path, (value) => (input.value = textOf(value, String(field.min))));
   return labelled(field.label, h("span", { className: "slider" }, h("span", {}, ends.low), input, h("span", {}, ends.high)), "field slider-field");
 }
 
