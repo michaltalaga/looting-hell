@@ -12,14 +12,25 @@ interface TrialModel {
   readonly held?: readonly HeldPart[];
 }
 
+/** Hell's creatures (`pipeline/creatures/`), each sculpted once for ordinary 3D and once more for pixel art, as what they hold is. */
+const creaturesMadeFor = (look: "smooth" | "pixel"): Readonly<Record<string, TrialModel>> => {
+  const folder = `creatures/${look}`;
+  const creature = (id: string, weapon?: string): TrialModel => ({ file: `${folder}/${id}`, meshes: ["fighter"], ...(weapon ? { held: [heldIn("socket_hand_r", `${FOLDER}/${folder}/held/${weapon}.glb`, 0)] } : {}) });
+  return {
+    "nailed-skeleton": creature("nailed-skeleton", "notched-sword"),
+    flayer: creature("flayer", "flaying-blade"),
+    hellhound: creature("hellhound"),
+  };
+};
 /** The figures made for ordinary 3D from the start, drawn in every look; what each holds is part of its model. */
 const IN_EVERY_LOOK: Readonly<Record<string, TrialModel>> = {
   "peasant-woman": { file: "peasant-woman", meshes: ["Wiesniaczka"] },
   skeleton: { file: "skeleton", meshes: ["Skeleton"] },
 };
-/** The others as made for pixel art, light and blocky; what each holds is part of its model. */
+/** The others as made for pixel art, light and blocky; what each holds is part of its model, or sculpted with it. */
 const FOR_PIXELS: Readonly<Record<string, TrialModel>> = {
   ...IN_EVERY_LOOK,
+  ...creaturesMadeFor("pixel"),
   "three-armed-man": { file: "three-armed-man", meshes: ["Human_Body", "Sword", "Dagger", "Shield"] },
   worm: { file: "worm", meshes: ["Worm_Body", "Mound"] },
   dog: { file: "dog", meshes: ["Dog_Body"] },
@@ -28,6 +39,7 @@ const FOR_PIXELS: Readonly<Record<string, TrialModel>> = {
 /** The same ones sculpted in code for ordinary 3D (`pipeline/trial/sculpt/`), with the game's own weapons in their hands. */
 const FOR_3D: Readonly<Record<string, TrialModel>> = {
   ...IN_EVERY_LOOK,
+  ...creaturesMadeFor("smooth"),
   "three-armed-man": { file: "sculpted/three-armed-man", meshes: ["Human_Body", "Shield"], held: [heldIn("socket_hand_r", SWORD, -14), heldIn("socket_hand_r2", KNIFE, 76)] },
   worm: { file: "sculpted/worm", meshes: ["Worm_Body", "Mound"] },
   dog: { file: "sculpted/dog", meshes: ["Dog_Body"] },

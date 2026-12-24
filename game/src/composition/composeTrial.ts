@@ -30,8 +30,8 @@ import { boardLooks, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "./boardLooks";
 import type { ComposedTactics } from "./composeTactics";
 import { composeTactics } from "./composeTactics";
 
-/** How many fighters a side may bring: every dressed figure once, every figure once, and as many as two whole bands would. */
-export const TRIAL_BAND_SIZES = [10, 16, 20] as const;
+/** How many fighters a side may bring: its dressed figures and hell's creatures once, or every figure there is, as many as two whole bands would. */
+export const TRIAL_BAND_SIZES = [13, 20] as const;
 /** The look the trial battle opens in, ordinary 3D: it is there to judge it. */
 export const FIRST_TRIAL_LOOK = "3d";
 /** What in the address picks the size of the bands, the place and its mood. */

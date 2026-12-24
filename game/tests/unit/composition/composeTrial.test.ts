@@ -25,9 +25,12 @@ const PLACES = trialPlaces("bright");
 const KINDS = [...new Set(TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)))];
 /** Everyone the figures on trial draw: the trial's own fighters, and those that only missions field. */
 const EVERYONE = [...new Set([...KINDS, ...Object.keys(DRESSED_MODELS.smooth)])];
+const CREATURES = ["nailed-skeleton", "flayer", "hellhound"];
 const PLAYED = ["idle", "walk", "attack", "death"];
 /** The bone a figure strikes with: at the tip of what it strikes with, or where it holds the weapon the game gives it. */
 const STRIKES = "socket_hand_r";
+/** How broad a held thing may be across its length, in metres. */
+const WIDEST_HELD = 0.7;
 /** How near its target's middle a blow must come to be seen to land, and how far past it would come out behind, in metres. */
 const LANDS = 0.4;
 const HALF_A_BODY = 0.2;
@@ -81,9 +84,11 @@ describe("the trial battle", () => {
     expect(moodFrom("", null)).toBe("grimdark");
   });
 
-  it("fields only dressed figures while its bands are small", () => {
+  it("fields dressed figures and all of hell's creatures, and nothing older, while its bands are small", () => {
     const { state } = trial(TRIAL_BAND_SIZES[0]).battle;
-    expect(Object.keys(DRESSED_MODELS.smooth)).toEqual(expect.arrayContaining(state.reserve.map((fighter) => fighter.recruitId)));
+    const fielded = state.reserve.map((fighter) => fighter.recruitId);
+    expect(fielded).toEqual(expect.arrayContaining(CREATURES));
+    expect([...Object.keys(DRESSED_MODELS.smooth), ...CREATURES]).toEqual(expect.arrayContaining(fielded));
   });
 
   it("draws in pixel art the figures sculpted for it, where there are any, and the script's elsewhere", () => {
@@ -93,7 +98,7 @@ describe("the trial battle", () => {
   });
 
   it("offers another fight, not a camp, once it is over", () => {
-    const { battle, last, finished } = trial(10);
+    const { battle, last, finished } = trial(TRIAL_BAND_SIZES[0]);
     battle.handle({ type: "placeRest" });
     battle.handle({ type: "startBattle" });
     battle.handle({ type: "retreat" });
@@ -173,6 +178,15 @@ describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURE
     expect(body.parts.map((part) => part.name).sort()).toEqual([...figureOf(kind)!.show].sort());
     for (const clip of PLAYED) expect(body.clips.has(clip), clip).toBe(true);
     for (const { bone } of figureOf(kind)!.held) expect(body.sockets.has(bone), bone).toBe(true);
+  });
+
+  it.each(EVERYONE)("%s holds things a hand can hold, and nothing left over from their making", async (kind) => {
+    for (const { model } of figureOf(kind)!.held) {
+      const { corners } = heldModelOf(await library.get(model), () => {});
+      const sizes = (["x", "y", "z"] as const).map((axis) => Math.max(...corners.map((corner) => corner[axis])) - Math.min(...corners.map((corner) => corner[axis])));
+      const [, breadth] = sizes.sort((a, b) => b - a);
+      expect(breadth, model).toBeLessThan(WIDEST_HELD);
+    }
   });
 
   it.each(EVERYONE)("%s strikes the enemy beside it, never coming out behind", async (kind) => {

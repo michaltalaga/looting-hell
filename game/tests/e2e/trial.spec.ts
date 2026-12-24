@@ -10,8 +10,8 @@ const LAYOUT_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("layoutOn
 /** The same battlefield every time. */
 const SEED = "seed=3";
 /** How many fighters a side the page opens with, and the next size it offers. */
-const OPENING_BAND = 10;
-const BIGGER_BAND = 16;
+const OPENING_BAND = 13;
+const BIGGER_BAND = 20;
 const PHONE = { width: 412, height: 839 };
 const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 /** What a player must be able to see and tap at once, whatever the screen. */

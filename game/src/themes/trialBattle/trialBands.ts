@@ -15,6 +15,13 @@ const DRESSED: readonly RecruitType[] = [
   recruit("masked-brute", "Masked brute", [4, 5, 20, 2], ["mallet"]),
 ];
 
+/** Hell's own, sculpted in code twice: for ordinary 3D and for pixel art. */
+const CREATURES: readonly RecruitType[] = [
+  recruit("nailed-skeleton", "Nailed skeleton", [4, 4, 12, 2], ["notched-sword"]),
+  recruit("flayer", "Flayer demon", [5, 5, 26, 3], ["flaying-blade"]),
+  recruit("hellhound", "Hellhound", [6, 4, 14, 2], ["jaws"]),
+];
+
 /** Whole figures sculpted by script, each a model of its own. */
 const WHOLE: readonly RecruitType[] = [
   recruit("peasant-woman", "Peasant woman", [4, 3, 12, 2], ["frying-pan"]),
@@ -27,14 +34,16 @@ const WHOLE: readonly RecruitType[] = [
 
 /**
  * The trial battle's bands: figures put on a battlefield of their own to see how they look and how fast they draw. Both
- * bands field every figure, the dressed ones first, so all of those are in view from the start. Numbers are placeholders.
+ * bands field every figure, the newest first, so all of those are in view from the start. Numbers are placeholders.
  */
-const RECRUITS: readonly RecruitType[] = [...DRESSED, ...WHOLE];
+const RECRUITS: readonly RecruitType[] = [...DRESSED, ...CREATURES, ...WHOLE];
 
-/** What the figures without a weapon strike with. */
+/** What the figures strike with that the game has no weapon for. */
 export const TRIAL_WEAPONS: readonly EquipmentDefinition[] = [
   { id: "claws", name: "Claws", weapon: { range: 1, attacks: 3, strength: 3, damage: 2, critical: 4 } },
   { id: "jaws", name: "Jaws", weapon: { range: 1, attacks: 3, strength: 3, damage: 2, critical: 4 } },
+  { id: "notched-sword", name: "Notched sword", weapon: { range: 1, attacks: 3, strength: 4, damage: 2, critical: 4 } },
+  { id: "flaying-blade", name: "Flaying blade", weapon: { range: 1, attacks: 3, strength: 5, damage: 3, critical: 6 } },
   { id: "maw", name: "Maw", weapon: { range: 2, attacks: 2, strength: 5, damage: 4, critical: 8 } },
 ];
 
