@@ -56,7 +56,7 @@ function fighterCard(row: RosterRowModel, emit: Emit, { look, pictures }: CampSe
   return el(
     "article",
     { className: "card camp-card fighter-card", attrs: { "data-fighter-card": row.fighterId, "aria-label": row.name } },
-    pictureSlot("fighter-card-figure", pictures.fighter(look, row.recruitId, row.recovering), () => figureSvg(row.figure, STAND_IN_HEIGHT)),
+    pictureSlot("fighter-card-figure", (wanted) => pictures.fighter(look, row.recruitId, row.recovering, wanted), () => figureSvg(row.figure, STAND_IN_HEIGHT)),
     el("div", { className: "card-top" }, el("h3", { className: "fell" }, row.name), el("span", { className: "muted" }, `${row.level} · ${row.detail}`)),
     row.badge && el("div", { className: "tags" }, badge(row.badge)),
     el("p", { className: "small", attrs: { "data-testid": "wage" } }, row.wage),

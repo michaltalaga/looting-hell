@@ -106,7 +106,7 @@ function standingTile(fighter: VeteranModel, setting: CampSetting): HTMLElement 
 
 /** The fighter head to toe, on their feet or down; a painted figure stands in where no picture can be taken. */
 function pictureOf(fighter: VeteranModel, down: boolean, className: string, standInHeight: number, { look, pictures }: CampSetting): HTMLElement {
-  return pictureSlot(className, pictures.fighter(look, fighter.recruitId, down), () => figureSvg(fighter.figure, standInHeight));
+  return pictureSlot(className, (wanted) => pictures.fighter(look, fighter.recruitId, down, wanted), () => figureSvg(fighter.figure, standInHeight));
 }
 
 function gains(fighter: VeteranModel): HTMLElement[] {

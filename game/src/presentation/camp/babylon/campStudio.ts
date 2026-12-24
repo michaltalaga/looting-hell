@@ -6,7 +6,7 @@ import { litForTheViewer, surroundings } from "../../battle/babylon/fighterLight
 import { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { modelOfBuilding } from "../campScene";
-import type { CampPictures } from "../campScene";
+import type { PictureTaker } from "../keptPictures";
 import type { Build, CampLook } from "../road/campLook";
 import { POSES } from "../road/poses";
 import { CampBand } from "./campBand";
@@ -44,11 +44,10 @@ const SKY = { colour: "#b3aaa8", ground: "#5a382a", strength: 1.5 } as const;
 /** How long a model may take to load before its picture is given up, and how often it is looked at, in ms. */
 const PATIENCE = { atMost: 30_000, every: 30 } as const;
 
-/** Takes pictures of the camp's models against nothing at all, one after another, on a stage nobody sees. */
-export class CampStudio implements CampPictures {
+/** Takes pictures of the camp's models against nothing at all, on a stage nobody sees. */
+export class CampStudio implements PictureTaker {
   private readonly makeCanvas: StudioCanvasFactory;
   private readonly readModel: ReadModel;
-  private last: Promise<unknown> = Promise.resolve();
 
   constructor(makeCanvas: StudioCanvasFactory, readModel: ReadModel) {
     this.makeCanvas = makeCanvas;
@@ -58,7 +57,7 @@ export class CampStudio implements CampPictures {
   fighter(look: CampLook, recruitId: string, wounded: boolean): Promise<string | null> {
     const figure = look.figureOf(recruitId);
     if (!figure) return Promise.resolve(null);
-    return this.inTurn(() => this.take(FIGHTER, look.clips, async ({ band, aim }) => {
+    return this.take(FIGHTER, look.clips, async ({ band, aim }) => {
       band.show([{ id: recruitId, figure, pose: POSES[wounded ? "crouch" : "stand"], x: 0, z: 0, turn: TURNED.fighter, height: 0 }]);
       await until(() => {
         band.update(0);
@@ -66,25 +65,18 @@ export class CampStudio implements CampPictures {
       });
       band.update(0);
       aim(new Vector3(0, FIGHTER.metres / 2 - FLOOR, 0), FIGHTER.metres);
-    }));
+    });
   }
 
-  building(look: CampLook, building: Parameters<CampPictures["building"]>[1]): Promise<string | null> {
-    return this.inTurn(() => this.take(BUILDING, look.clips, async ({ models, aim }) => {
+  building(look: CampLook, building: Parameters<PictureTaker["building"]>[1]): Promise<string | null> {
+    return this.take(BUILDING, look.clips, async ({ models, aim }) => {
       models.place("building", { x: 0, z: 0, turn: TURNED.building, height: 0, model: modelOfBuilding(look, building) });
       await until(() => !models.loading);
       const { min, max } = models.boundsOf("building") ?? { min: Vector3.Zero(), max: Vector3.One() };
       const wide = Math.hypot(max.x - min.x, (max.z - min.z) * Math.sin(BUILDING.down)) * (BUILDING.height / BUILDING.width);
       const high = max.y - min.y + (max.z - min.z) * Math.sin(BUILDING.down);
       aim(min.add(max).scale(0.5), Math.max(wide, high) * MARGIN);
-    }));
-  }
-
-  /** One picture at a time: each has the graphics card to itself, and the page stays quick meanwhile. */
-  private inTurn<T>(take: () => Promise<T>): Promise<T> {
-    const taken = this.last.then(take, take);
-    this.last = taken;
-    return taken;
+    });
   }
 
   private async take({ width, height, away, down }: Shot, clips: Readonly<Record<Build, string>>, set: (stage: StudioStage) => Promise<void>): Promise<string> {

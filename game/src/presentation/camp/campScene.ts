@@ -45,11 +45,14 @@ export interface CampSceneModel {
   readonly selected: CampTarget | null;
 }
 
-/** Pictures of the camp's models, each taken the first time it is asked for; null where one can't be. */
+/** Whether whoever asked for a picture still has a place for it. */
+export type Wanted = () => boolean;
+
+/** Pictures of the camp's models, each taken the first time it is asked for; null where one can't be, or isn't wanted any more by the time its turn comes. */
 export interface CampPictures {
   /** A fighter head to toe, with what they carry; a wounded one shows it. */
-  fighter(look: CampLook, recruitId: string, wounded: boolean): Promise<string | null>;
-  building(look: CampLook, building: Pick<SceneBuilding, "id" | "level" | "status">): Promise<string | null>;
+  fighter(look: CampLook, recruitId: string, wounded: boolean, wanted: Wanted): Promise<string | null>;
+  building(look: CampLook, building: Pick<SceneBuilding, "id" | "level" | "status">, wanted: Wanted): Promise<string | null>;
 }
 
 /** What a scene is drawn from: what the warband's camp is made of, and pictures of it. */

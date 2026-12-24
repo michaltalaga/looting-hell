@@ -32,7 +32,7 @@ afterEach(() => {
 });
 
 describe("the camp's studio", () => {
-  it("takes a tall picture of a fighter and a wide one of a building, one at a time, and frees what drew it", async () => {
+  it("takes a tall picture of a fighter and a wide one of a building, and frees what drew it", async () => {
     const studio = new CampStudio(makeCanvas, read);
     const pictures = await Promise.all([studio.fighter(LOOK, "rioter", false), studio.fighter(LOOK, "rioter", true), studio.building(LOOK, building("smithy", 1))]);
     expect(pictures.every((picture) => /^[1-9]\d* meshes$/.test(picture ?? ""))).toBe(true);
@@ -47,16 +47,10 @@ describe("the camp's studio", () => {
     expect(engines).toHaveLength(0);
   });
 
-  it("goes on with the next picture after one that couldn't be taken", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const failing: StudioCanvasFactory = (width, height) => {
-      if (engines.length > 0) return makeCanvas(width, height);
-      engines.push(new NullEngine());
+  it("takes none where nothing can be drawn", async () => {
+    const failing: StudioCanvasFactory = () => {
       throw new Error("no WebGL");
     };
-    const studio = new CampStudio(failing, read);
-    const [failed, taken] = await Promise.allSettled([studio.building(LOOK, building("smithy", 1)), studio.building(LOOK, building("healer", 1))]);
-    expect(failed?.status).toBe("rejected");
-    expect(taken?.status).toBe("fulfilled");
+    await expect(new CampStudio(failing, read).building(LOOK, building("smithy", 1))).rejects.toThrow();
   });
 });
