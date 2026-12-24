@@ -2,6 +2,10 @@
 
 An LLM writes all the code in this repository. These rules apply to every change, however small, and to every session: cloud or local, a project thread or a plain session, a GitHub Action, and any sub-session or agent a session starts.
 
+## Reuse components and code
+
+Always reuse existing components and code (Michal, 2026-12-24). Before you build something, look for a component that already does it, and use or extend it; never make a second one for the same job. The same thing shown in different places (the game, the admin, previews) is drawn by the same component.
+
 ## Where these rules come from
 
 This file, the Claude Code hooks, the lint and format settings and the GitHub workflows come from the Copier template `michaltalaga/project-template` (answers in `.copier-answers.yml`). A generic improvement belongs there, so every project gets it: change it in the template, then pull it in here with `node scripts/update-templates.ts`. The workflows here only call the template's shared workflows, so a change to those reaches this project at once.
