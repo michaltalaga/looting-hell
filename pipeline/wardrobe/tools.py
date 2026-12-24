@@ -54,6 +54,16 @@ MALLET = {"wood": Finish(grim.timber), "pale_wood": Finish(grim.bloodied(grim.ti
 HANDBELL = {"bronze": Finish(grim.brass), "wood": Finish(grim.timber)}
 
 
+def halberd_edge(points: np.ndarray) -> np.ndarray:
+    """From the axe's edge, and from the tip of the spike over it."""
+    return np.minimum(points[:, 1] + 0.26, 1.56 - points[:, 2])
+
+
+HALBERD = {"steel": Finish(grim.bloodied(ground(black_iron, halberd_edge), (0, -0.20, 1.10), (0.03, 0.10, 0.12))), "iron": Finish(black_iron), "wood": Finish(grim.timber)}
+TWO_HANDED_SWORD = {"steel": Finish(grim.bloodied(ground(black_iron, lambda points: 0.026 - np.abs(points[:, 0])), (0, 0, 1.05), (0.05, 0.03, 0.22))), "iron": Finish(black_iron), "leather": Finish(grim.hide)}
+ARQUEBUS = {"wood": Finish(grim.timber), "iron": Finish(black_iron)}
+
+
 def repainted(name: str, finishes: dict[str, Finish], side: int) -> Callable[[Path], Made]:
     """Paints the plain model of this name, a piece for each of its materials."""
 
@@ -95,5 +105,8 @@ REPAINTED: dict[str, Callable[[Path], Made]] = {
     "cleaver": repainted("cleaver", CLEAVER, 512),
     "mallet": repainted("mallet", MALLET, 512),
     "handbell": repainted("handbell", HANDBELL, 256),
+    "halberd": repainted("halberd", HALBERD, 512),
+    "two-handed-sword": repainted("two-handed-sword", TWO_HANDED_SWORD, 512),
+    "arquebus": repainted("arquebus", ARQUEBUS, 512),
 }
 """The plain tools painted anew, each from the folder that holds the game's plain parts."""

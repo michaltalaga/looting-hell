@@ -12,8 +12,8 @@ const STOUT = "stout";
 /** What a stout figure's record holds at its stoutest. */
 export const STOUTEST = 100;
 
-/** What is carried made in the wardrobe's look, held in place of the plain part of the same id: kitchen things sculpted anew, plain tools painted anew. */
-export const WARDROBE_PARTS: readonly string[] = ["frying-pan", "ladle", "knife", "cleaver", "mallet", "handbell"];
+/** What is carried made in the wardrobe's look, held in place of the plain part of the same id: kitchen things sculpted anew, plain tools and weapons painted anew. */
+export const WARDROBE_PARTS: readonly string[] = ["frying-pan", "ladle", "knife", "cleaver", "mallet", "handbell", "halberd", "two-handed-sword", "arquebus"];
 
 /** The hands, and the bone each holds things at. */
 export const HANDS = [
