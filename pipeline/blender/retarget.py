@@ -23,6 +23,7 @@ from mathutils import Quaternion, Vector
 FPS = 30
 MOVING_BONE = "pelvis"  # the one game bone that moves as well as turns
 MIDDLE_SHARE = 0.01  # a bone this close to the body's middle, as a share of the rig's height, is the trunk's
+FINGERS = ("thumb_", "index_", "middle_", "ring_", "pinky_")
 
 
 def hierarchy(armature: bpy.types.Object) -> list[bpy.types.Bone]:
@@ -120,13 +121,16 @@ class Clip:
             curve.update()
 
 
-def retarget(rig: bpy.types.Object, library: bpy.types.Object, pairs: dict[str, str], source: bpy.types.Action, name: str) -> None:
+def retarget(rig: bpy.types.Object, library: bpy.types.Object, pairs: dict[str, str], source: bpy.types.Action, name: str, frames: int | None = None) -> None:
+    """Copies a library's clip onto the rig, or only its first frames."""
     aligned = aligned_rests(rig, library, pairs)
     library_rests = {bone.name: rest_rotation(bone) for bone in library.data.bones}
     order = hierarchy(rig)
     moving_from = library.data.bones[pairs[MOVING_BONE]].head_local
     scale = rig.data.bones[MOVING_BONE].head_local.z / moving_from.z
     first, last = (round(f) for f in source.frame_range)
+    if frames:
+        last = min(last, first + frames - 1)
     library.animation_data.action = source
     library.animation_data.action_slot = source.slots[0]
     clip = Clip(rig, name, [b.name for b in order if b.name in pairs], last - first + 1)
@@ -151,10 +155,15 @@ def retarget(rig: bpy.types.Object, library: bpy.types.Object, pairs: dict[str, 
     clip.write()
 
 
-def add_clips(rig: bpy.types.Object, animations: str) -> None:
+def without_fingers(pairs: dict[str, str]) -> dict[str, str]:
+    return {bone: other for bone, other in pairs.items() if not bone.startswith(FINGERS)}
+
+
+def add_clips(rig: bpy.types.Object, animations: str, named: str = "clips.json") -> None:
+    """Every clip of a list, by the name it gives. A clip's `frames` takes only that many from its start; its `fingers`, when false, leaves them to whoever plays it, as they are closed round what the fighter holds."""
     folder = Path(animations)
     sources = json.loads((folder / "sources.json").read_text(encoding="utf-8"))
-    clips = json.loads((folder / "clips.json").read_text(encoding="utf-8"))
+    clips = json.loads((folder / named).read_text(encoding="utf-8"))
     bpy.context.scene.render.fps = FPS
     rig.animation_data_create()
     for bone in rig.pose.bones:
@@ -167,7 +176,7 @@ def add_clips(rig: bpy.types.Object, animations: str) -> None:
         pairs = bone_pairs(rig, library, source.get("bones", {}))
         for name, clip in clips.items():
             if clip["library"] == library_id:
-                retarget(rig, library, pairs, imported[clip["clip"]], name)
+                retarget(rig, library, pairs if clip.get("fingers", True) else without_fingers(pairs), imported[clip["clip"]], name, clip.get("frames"))
         armature = library.data
         bpy.data.objects.remove(library, do_unlink=True)
         bpy.data.armatures.remove(armature)

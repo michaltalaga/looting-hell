@@ -1,0 +1,63 @@
+{
+  "talk": {
+    "library": "ual1",
+    "clip": "Idle_Talking_Loop",
+    "fingers": false
+  },
+  "fold-arms": {
+    "library": "ual2",
+    "clip": "Idle_FoldArms_Loop",
+    "fingers": false
+  },
+  "refuse": {
+    "library": "ual2",
+    "clip": "Idle_No_Loop",
+    "fingers": false
+  },
+  "nod": {
+    "library": "ual2",
+    "clip": "Yes",
+    "fingers": false
+  },
+  "drink": {
+    "library": "ual2",
+    "clip": "Consume",
+    "fingers": false
+  },
+  "lean": {
+    "library": "ual2",
+    "clip": "Idle_Rail_Loop",
+    "fingers": false
+  },
+  "sit": {
+    "library": "ual1",
+    "clip": "Sitting_Idle_Loop",
+    "fingers": false
+  },
+  "sit-talk": {
+    "library": "ual1",
+    "clip": "Sitting_Talking_Loop",
+    "fingers": false
+  },
+  "crouch": {
+    "library": "ual1",
+    "clip": "Crouch_Idle_Loop",
+    "fingers": false
+  },
+  "tend": {
+    "library": "ual1",
+    "clip": "Fixing_Kneeling",
+    "fingers": false
+  },
+  "hammer": {
+    "library": "ual2",
+    "clip": "TreeChopping_Loop",
+    "fingers": false
+  },
+  "lie": {
+    "library": "ual2",
+    "clip": "LayToIdle",
+    "fingers": false,
+    "frames": 1
+  }
+}

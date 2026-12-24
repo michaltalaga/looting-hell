@@ -414,5 +414,5 @@ SURFACES: dict[str, Callable[[Place], Coat]] = {
     "red_cloth": linen("#a02a1c", 3),
     "black_cloth": linen("#4a433e", 5),
 }
-SHINING = frozenset({"ember", "flame", "coals", "soul", "blood_glass"})
+SHINING = {"ember", "flame", "coals", "soul", "blood_glass"}
 """What gives off light, which dirt doesn't dim."""
