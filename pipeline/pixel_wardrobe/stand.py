@@ -13,8 +13,6 @@ from skeleton import Skeleton
 
 MAN_HIGH = 1.624
 """How high a man's head joint is, in metres: pieces are sculpted to a man's size and made as much smaller as the figure is."""
-LAST_BONE = 0.08
-"""How long a bone with nothing after it is taken to be, in metres."""
 HEAD_SIZE = 1.06
 """How large every head is beside what it was sculpted as."""
 LOOKS_UP = np.radians(20)
@@ -33,14 +31,8 @@ class Stand:
     bones: dict[str, tuple[np.ndarray, np.ndarray]] = field(init=False)
 
     def __post_init__(self) -> None:
-        places = {name: self.skeleton.place_of(joint)[:3, 3] for joint, name in enumerate(self.skeleton.names)}
-        self.size = places["head"][1] / MAN_HIGH
-        self.bones = {name: (place, self.end_of(name, places)) for name, place in places.items()}
-
-    def end_of(self, name: str, places: dict[str, np.ndarray]) -> np.ndarray:
-        node = self.skeleton.joints[self.skeleton.names.index(name)]
-        after = [places[each] for child in self.skeleton.nodes[node].get("children", []) if (each := self.skeleton.nodes[child]["name"]) in places and not each.startswith("socket")]
-        return np.mean(after, 0) if after else places[name] + self.skeleton.place_of(self.skeleton.names.index(name))[:3, 1] * LAST_BONE
+        self.bones = self.skeleton.lines()
+        self.size = self.bones["head"][0][1] / MAN_HIGH
 
     def at(self, bone: str, x: float = 0, y: float = 0, z: float = 0) -> np.ndarray:
         """A joint's place, moved by this much of a man's metres: to the figure's left, up, and ahead."""
@@ -57,6 +49,10 @@ class Stand:
         """The head's own axes as columns: to its left, up its neck, and ahead of its face."""
         sine, cosine = np.sin(LOOKS_UP), np.cos(LOOKS_UP)
         return np.array([[1, 0, 0], [0, cosine, sine], [0, -sine, cosine]], np.float32)
+
+    def is_head(self, points: np.ndarray) -> np.ndarray:
+        """Which of these points are the head's, which is kept finer than the rest."""
+        return points[:, 1] > self.bones["head"][0][1]
 
     def on_head(self, spot: tuple[float, float, float]) -> np.ndarray:
         """Where a spot measured along the head's own axes from its joint is; heads are as large on everyone, as a face needs its pixels."""

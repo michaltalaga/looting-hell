@@ -1,6 +1,7 @@
 """A figure's proportions for a size of a few dozen pixels: a bigger head that looks up at the camera, bigger hands and
 feet. What such a bone moves grows with it, so hats, hair and gloves still fit."""
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 import numpy as np
@@ -37,10 +38,10 @@ GROWN = [
 ]
 
 
-def grown(skeleton: Skeleton, layers: list[Layer]) -> tuple[Skeleton, list[Layer]]:
+def grown(skeleton: Skeleton, layers: list[Layer], growths: Sequence[Growth] = GROWN) -> tuple[Skeleton, list[Layer]]:
     """The skeleton and the layers it moves, in these proportions."""
     moves = np.tile(np.eye(4), (len(skeleton.joints), 1, 1))
-    for growth in GROWN:
+    for growth in growths:
         moves[list(skeleton.under(growth.bone))] = growth.about(skeleton.place_of(skeleton.names.index(growth.bone))[:3, 3])
     shaped = [replace(layer, points=moved(layer.points, 1.0, layer, moves), normals=unit(moved(layer.normals, 0.0, layer, moves))) for layer in layers]
     return skeleton.shifted([matrix @ skeleton.place_of(joint)[:, 3] for joint, matrix in enumerate(moves)]), shaped

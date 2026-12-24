@@ -68,6 +68,7 @@ def repainted(name: str, finishes: dict[str, Finish], side: int) -> Callable[[Pa
     """Paints the plain model of this name, a piece for each of its materials."""
 
     def made(plain: Path) -> Made:
+        bpy.ops.wm.read_homefile(use_empty=True)
         bpy.ops.import_scene.gltf(filepath=str(plain / f"{name}.glb"))
         thing = next(thing for thing in bpy.data.objects if thing.type == "MESH")
         thing.data.transform(thing.matrix_world)

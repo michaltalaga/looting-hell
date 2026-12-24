@@ -75,7 +75,7 @@ def turned(first: np.ndarray, then: np.ndarray) -> np.ndarray:
     return np.append(d * b + e * a + np.cross(a, b), d * e - a @ b)
 
 
-def write_clip(writer: GlbWriter, name: str, keys: dict, nodes: list[dict], seconds: float | None, keys_a_second: int = KEYS_A_SECOND) -> dict:
+def write_clip(writer: GlbWriter, name: str, keys: dict, nodes: list[dict], seconds: float | None, keys_a_second: int = KEYS_A_SECOND, hips: str = HIPS) -> dict:
     """One clip: turns of bones as small whole numbers, the hips' moves as given; `seconds` stretches it to last so long."""
     place_of = {node["name"]: place for place, node in enumerate(nodes)}
     end = max(times[-1] for times, _ in keys.values())
@@ -85,7 +85,7 @@ def write_clip(writer: GlbWriter, name: str, keys: dict, nodes: list[dict], seco
     clip = {"name": name, "samplers": [], "channels": []}
     for (bone, path), (times, values) in keys.items():
         # A bone keeps its own length: only the hips travel.
-        if bone not in place_of or path == "scale" or (path == "translation" and bone != HIPS):
+        if bone not in place_of or path == "scale" or (path == "translation" and bone != hips):
             continue
         if path == "rotation":
             # Neighbouring keys take the short way round.

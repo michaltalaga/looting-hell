@@ -1,6 +1,7 @@
 """A dressed figure sculpted for pixel art: every piece it wears has shapes of its own here, few and large, in flat colours.
 They are joined into one lump of clay on the figure's bones, whose skin is cut to few triangles and painted by the same
 shapes."""
+from collections.abc import Callable
 from pathlib import Path
 
 from stand import Face, Sculpted, Stand
@@ -10,11 +11,11 @@ import numpy as np
 import oklab
 from cut_down import MARGIN, Skin, decimate, read, unfold, upright
 from face import SOCKET
-from for_pixels import HEAD_CUT, HEAD_SIZE, KEYS_A_SECOND, MOST_BONES, PICTURE, TRIANGLES, unwelded
+from for_pixels import HEAD_CUT, HEAD_SIZE, KEYS_A_SECOND, MOST_BONES, PICTURE, SHINES, TRIANGLES, unwelded
 from forms import Clay
 from glb import Glb, GlbWriter
 from outfit import Outfit
-from paints import PALETTE, SKIN, SKIN_DARK
+from paints import PALETTE, SHINING, SKIN, SKIN_DARK
 from picture import Picture
 from pieces import PIECES
 from proportions import grown
@@ -51,7 +52,11 @@ def pieces_of(outfit: Outfit) -> list[str]:
 def write_sculpted(outfit: Outfit, library: Glb, clips: dict, path: Path) -> int:
     """Writes the model and gives its triangles."""
     stand = Stand(grown(outfit.skeleton, [])[0], outfit.stout, frozenset(pieces_of(outfit)))
-    figure = sculpted(stand, outfit)
+    return write_shapes(sculpted(stand, outfit), stand, colours_of(outfit), lambda writer: clips_of(writer, stand.skeleton.nodes, library, clips, KEYS_A_SECOND), path)
+
+
+def write_shapes(figure: Sculpted, stand: Stand, colours: dict[str, str], clips: Callable[[GlbWriter], list[dict]], path: Path) -> int:
+    """Writes shapes on their bones as one model with the moves that `clips` adds to it, and gives its triangles."""
     clay = Clay(figure.forms)
     cut = cut_skin(clay, stand)
     _, shares = bone_shares(clay, cut.points.astype(np.float32), stand.bones, stiff=False)
@@ -59,13 +64,13 @@ def write_sculpted(outfit: Outfit, library: Glb, clips: dict, path: Path) -> int
     weights = np.take_along_axis(shares, joints, 1)
     points, normals, uvs, joints, weights, triangles = unwelded(cut, joints, weights / weights.sum(1, keepdims=True))
     writer = GlbWriter()
-    image = writer.add_picture(painted(cut, clay, figure, colours_of(outfit)))
+    image = writer.add_picture(painted(cut, clay, figure, colours))
     writer.json |= {"textures": [{"source": image, "sampler": 0}], "samplers": [{"magFilter": 9728, "minFilter": 9728}]}
     material = {"name": "paint", "doubleSided": True, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0}}
     write_figure(writer, stand.skeleton, mesh_fields(writer, points, normals, uvs, joints, weights), triangles, material)
     socket = stand.skeleton.joints[stand.skeleton.names.index(SOCKET)]
     writer.json["nodes"][socket] = {**writer.json["nodes"][socket], "extras": {"face": extras(figure.face, stand)}}
-    writer.json["animations"] = clips_of(writer, stand.skeleton.nodes, library, clips, KEYS_A_SECOND)
+    writer.json["animations"] = clips(writer)
     writer.write(path)
     return len(triangles)
 
@@ -108,7 +113,6 @@ def hexed(colour: np.ndarray) -> str:
 def cut_skin(clay: Clay, stand: Stand) -> Skin:
     """The clay's skin cut to few triangles, the head kept finer and drawn larger."""
     points, faces = skin(clay, STEP)
-    on_head = lambda asked: asked[:, 1] > stand.bones["head"][0][1]
     bpy.ops.wm.read_homefile(use_empty=True)
     mesh = bpy.data.meshes.new("skin")
     # Blender takes the third axis as up.
@@ -117,8 +121,8 @@ def cut_skin(clay: Clay, stand: Stand) -> Skin:
     bpy.context.collection.objects.link(whole)
     bpy.context.view_layer.objects.active = whole
     whole.select_set(True)
-    decimate(whole, TRIANGLES, np.where(on_head(points), HEAD_CUT, 1.0))
-    unfold(whole.data, lambda middles: np.where(on_head(upright(middles)), HEAD_SIZE, 1.0), MARGIN / PICTURE)
+    decimate(whole, TRIANGLES, np.where(stand.is_head(points), HEAD_CUT, 1.0))
+    unfold(whole.data, lambda middles: np.where(stand.is_head(upright(middles)), HEAD_SIZE, 1.0), MARGIN / PICTURE)
     return read(whole.data)
 
 
@@ -136,7 +140,8 @@ def painted(cut: Skin, clay: Clay, figure: Sculpted, colours: dict[str, str]) ->
         paints = np.where(there, mark.form.paint, paints)
     names, kinds = np.unique(paints, return_inverse=True)
     shades = np.array([rgb(colours[name]) for name in names])
-    return picture.painted(np.c_[shades[kinds], np.full(len(kinds), 255, np.uint8)])
+    solid = np.array([SHINES if name in SHINING else 255 for name in names], np.uint8)
+    return picture.painted(np.c_[shades[kinds], solid[kinds]])
 
 
 def extras(face: Face, stand: Stand) -> dict:

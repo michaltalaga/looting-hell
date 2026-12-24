@@ -184,6 +184,11 @@ def mirrored(form: Form) -> Form:
     )
 
 
+def knuckled(line: np.ndarray, shaft: float, joint: float, bone: str, paint: str) -> list[Form]:
+    """Bones end to end along a line, thicker where they meet."""
+    return [limb([start, start + 0.3 * (end - start), start + 0.7 * (end - start), end], [joint, shaft, shaft, joint], bone, paint, rounds=2) for start, end in zip(line[:-1], line[1:])]
+
+
 def both(*forms: Form) -> list[Form]:
     """Each form, made on the left, on both sides."""
     return [side for form in forms for side in (form, mirrored(form))]

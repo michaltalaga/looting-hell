@@ -30,7 +30,6 @@ if __name__ == "__main__":
     rig, name, folder, *wanted = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
     for piece in wanted:
         if name == "held":
-            bpy.ops.wm.read_homefile(use_empty=True)
             write_held(HELD[piece](Path(rig)), Path(folder) / f"{piece}.glb")
             continue
         if piece == "clips":

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from forms import Form, ball, limb
+from forms import Form, ball, knuckled, limb
 
 REACH = 0.067
 """From the wrist to the middle of the grip."""
@@ -60,8 +60,3 @@ def bony_fist(wrist: np.ndarray, ahead: np.ndarray, thumb: np.ndarray, bone: str
     palm = [knuckled(np.array([hand.at(line_at * 0.65, -0.043, 0.012), line[0]]), 0.0042, 0.0072, bone, paint) for line, (line_at, _, _) in zip(hand.fingers, FINGERS)]
     fingers = [knuckled(line, 0.0040, 0.0070, bone, paint) for line in hand.fingers]
     return [*small, *(form for forms in (*palm, *fingers, knuckled(hand.thumb, 0.0046, 0.0076, bone, paint)) for form in forms)]
-
-
-def knuckled(line: np.ndarray, shaft: float, joint: float, bone: str, paint: str) -> list[Form]:
-    """Bones end to end along a line, thicker where they meet."""
-    return [limb([start, start + 0.3 * (end - start), start + 0.7 * (end - start), end], [joint, shaft, shaft, joint], bone, paint, rounds=2) for start, end in zip(line[:-1], line[1:])]

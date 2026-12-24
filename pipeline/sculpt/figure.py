@@ -80,13 +80,8 @@ def make(figure: Figure, rig: Path, out: Path) -> None:
     """Writes the figure as a GLB, with the bones and moves of the model `rig`."""
     armature = load_rig(rig)
     bones = {bone.name: (np.array(bone.head_local, np.float32), np.array(bone.tail_local, np.float32)) for bone in armature.data.bones}
-    objects = [mesh_of(piece, f"piece {index}", figure.attention) for index, piece in enumerate(figure.pieces)]
-    lay_out(objects, figure)
-    atlas = Atlas(figure.side)
-    around = [piece.uncut for piece in figure.pieces]
-    for made, piece in zip(objects, figure.pieces):
-        atlas.bake(piece.uncut, around, corners_of(made.data), figure.paints, figure.size, piece.unlike_clay)
-    material = material_with(atlas.pictures(), out.stem)
+    objects, pictures = modelled(figure)
+    material = material_with(pictures, out.stem)
     for made, piece in zip(objects, figure.pieces):
         made.data.materials.append(material)
         follow(made, shares_of(piece, points_of(made.data), bones))
@@ -96,6 +91,17 @@ def make(figure: Figure, rig: Path, out: Path) -> None:
         joined.modifiers.new("bones", "ARMATURE").object = armature
         print(name, len(joined.data.polygons), "triangles")
     bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB", export_image_format="JPEG", export_image_quality=90, export_tangents=True, export_animation_mode="ACTIONS", export_force_sampling=False, export_yup=True)
+
+
+def modelled(figure: Figure) -> tuple[list[bpy.types.Object], dict[str, np.ndarray]]:
+    """A mesh for each of the figure's pieces, and the pictures they share."""
+    objects = [mesh_of(piece, f"piece {index}", figure.attention) for index, piece in enumerate(figure.pieces)]
+    lay_out(objects, figure)
+    atlas = Atlas(figure.side)
+    around = [piece.uncut for piece in figure.pieces]
+    for made, piece in zip(objects, figure.pieces):
+        atlas.bake(piece.uncut, around, corners_of(made.data), figure.paints, figure.size, piece.unlike_clay)
+    return objects, atlas.pictures()
 
 
 def load_rig(path: Path) -> bpy.types.Object:

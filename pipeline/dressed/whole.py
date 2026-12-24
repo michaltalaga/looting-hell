@@ -33,8 +33,17 @@ def write_whole(outfit: Outfit, library: Glb, clips: dict, path: Path) -> int:
         np.concatenate([layer.weights for layer in outfit.layers]),
     )
     sheets = {kind: sheet for kind in (COLOUR, NORMAL, SURFACE, GLOW) if (sheet := sheet_of(cells, kind)) is not None}
+    write_figure(writer, outfit.skeleton, fields, triangles, painted_with(writer, sheets))
+    writer.json["animations"] = clips_of(writer, outfit.skeleton.nodes, library, clips, KEYS_A_SECOND)
+    writer.write(path)
+    return len(triangles)
+
+
+def painted_with(writer: GlbWriter, sheets: dict[str, np.ndarray]) -> dict:
+    """A material that shows these pictures."""
+    writer.json["textures"] = [{"source": writer.add_photo(sheet, QUALITY[kind])} for kind, sheet in sheets.items()]
     at = {kind: {"index": place} for place, kind in enumerate(sheets)}
-    material = {
+    return {
         "name": "paint",
         "doubleSided": True,
         "normalTexture": at[NORMAL],
@@ -42,11 +51,6 @@ def write_whole(outfit: Outfit, library: Glb, clips: dict, path: Path) -> int:
         "pbrMetallicRoughness": {"baseColorTexture": at[COLOUR], "metallicRoughnessTexture": at[SURFACE]},
         **({"emissiveTexture": at[GLOW], "emissiveFactor": [1, 1, 1]} if GLOW in at else {}),
     }
-    writer.json["textures"] = [{"source": writer.add_photo(sheet, QUALITY[kind])} for kind, sheet in sheets.items()]
-    write_figure(writer, outfit.skeleton, fields, triangles, material)
-    writer.json["animations"] = clips_of(writer, outfit.skeleton.nodes, library, clips, KEYS_A_SECOND)
-    writer.write(path)
-    return len(triangles)
 
 
 def mesh_fields(writer: GlbWriter, points: np.ndarray, normals: np.ndarray, uvs: np.ndarray, joints: np.ndarray, weights: np.ndarray) -> dict:

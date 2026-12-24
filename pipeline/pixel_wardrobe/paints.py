@@ -4,6 +4,9 @@ SKIN, SKIN_DARK, WOUND, BONE, HAIR = "skin", "skin-dark", "wound", "bone", "hair
 CLOTH, HOOD, CLOAK, LEGWEAR, WRAPS, RAGS = "cloth", "hood", "cloak", "legwear", "wraps", "rags"
 IRON, RUSTED, RUST, SPIKE, BRASS = "iron", "rusted", "rust", "spike", "brass"
 LEATHER, BOOT, STRAP, FILTH, BLOOD, INSIDE = "leather", "boot", "strap", "filth", "blood", "inside"
+EMBER = "ember"
+SHINING = frozenset({EMBER})
+"""The paints that shine by themselves, in light and dark alike."""
 
 PALETTE = {
     SKIN: "#c98573",
@@ -28,5 +31,6 @@ PALETTE = {
     FILTH: "#3d2417",
     BLOOD: "#8f0f0d",
     INSIDE: "#170a09",
+    EMBER: "#ff7a1e",
 }
 """Neighbours are light beside dark, and blood is the one bright hue."""

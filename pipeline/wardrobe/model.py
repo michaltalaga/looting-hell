@@ -64,6 +64,8 @@ def give_stoutness(thing: bpy.types.Object, build: Build) -> None:
 
 def write_held(made: Made, out: Path) -> None:
     """Writes a rigid thing as a GLB without bones, its grip at the middle."""
+    # All of the scene is written, so nothing may be left in it: not Blender's own cube, nor the thing made before.
+    bpy.ops.wm.read_homefile(use_empty=True)
     objects, images = painted(made, out.stem)
     export(joined(objects, made), images, out)
 
