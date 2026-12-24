@@ -83,8 +83,24 @@ test("the player walks up the road to the gate by wheel, and back by dragging", 
   await expect.poll(away, WALKED).toBeLessThan(walked);
 });
 
-test("the notice board where the band gathers opens the missions", async ({ page }) => {
+test("the player walks up to the board where the band gathers, reads the missions there, and walks back", async ({ page }) => {
   await openCamp(page, "Landsknecht company");
+  const board = page.getByTestId("board-screen");
+  const start = await plateDown(page, "bell-of-alarms");
   await scene(page).getByRole("button", { name: "Mission board" }).click();
-  await expect(page.getByTestId("board-screen")).toBeVisible();
+  await expect(board).toHaveAttribute("data-reading", "there", WALKED);
+  await expect(board.locator("[data-mission]")).toHaveCount(4);
+  // The camp is still there behind the sheets, without its own buttons.
+  await expect(scene(page).locator("canvas")).toBeVisible();
+  await expect(scene(page).locator("[data-plot]").first()).toBeHidden();
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("missions-3d.png", { ...KIT_LAYOUT, ...DRAWN });
+
+  // Whoever thinks better of a mission is before the board again at once.
+  await board.getByRole("button", { name: "Choose who goes" }).first().click();
+  await page.getByRole("button", { name: "Other missions" }).click();
+  await expect(board).toHaveAttribute("data-reading", "there", WALKED);
+  await page.getByRole("button", { name: "Back to camp" }).click();
+  await expect(board).toBeHidden();
+  await expect.poll(async () => Math.abs((await plateDown(page, "bell-of-alarms")) - start), WALKED).toBeLessThan(1);
 });

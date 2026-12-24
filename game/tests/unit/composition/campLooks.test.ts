@@ -5,8 +5,10 @@ import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
 import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
 import type { CampFighter } from "../../../src/presentation/camp/road/arrangeBand";
-import { DOINGS } from "../../../src/presentation/camp/road/gathering";
+import { DOINGS, missionBoardOf } from "../../../src/presentation/camp/road/gathering";
+import { besideOf } from "../../../src/presentation/camp/road/ground";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
+import { PLANKS } from "../../../src/presentation/camp/road/missionBoard";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { CAMP_BUILDINGS, GATHERINGS } from "../../../src/themes/lootingHell/camp";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
@@ -19,6 +21,8 @@ const recruits = new Set(LOOTING_HELL.warbandTypes.flatMap((warband) => warband.
 /** The most fighters a camp is laid out for, and how near two of them may stand, in metres. */
 const FULL_BAND = 20;
 const ELBOW_ROOM = 0.6;
+/** Whoever reads the missions stands at most this far before the board, in metres; a fighter is so wide to each side, and what stands nearer the reader than the last of these is behind them. */
+const READER = { away: 3.6, shoulder: 0.45, behind: 0.2 };
 
 describe("what each warband's camp is made of", () => {
   it.each(warbands)("has every model $warband.id's camp shows: its buildings at every level, its scenery and its fighters", ({ warband, look, buildings }) => {
@@ -82,6 +86,20 @@ describe("what each warband's camp is made of", () => {
         for (const recruit of post.suits) expect(recruits).toContain(recruit);
       }
     }
+  });
+
+  it.each(warbands)("leaves nobody and nothing standing between $warband.id's mission board and whoever reads it", ({ look: { gathering } }) => {
+    const board = missionBoardOf(gathering);
+    if (!board) throw new Error("No board");
+    const reader = besideOf(board, { x: 0, out: PLANKS.out + READER.away, turn: 0 });
+    const [towards, along] = [{ x: (board.x - reader.x) / READER.away, z: (board.z - reader.z) / READER.away }, READER.away];
+    const between = ({ x, z }: GroundPoint) => {
+      const ahead = (x - reader.x) * towards.x + (z - reader.z) * towards.z;
+      const aside = Math.abs((x - reader.x) * towards.z - (z - reader.z) * towards.x);
+      return ahead > READER.behind && ahead < along - READER.behind && aside < (PLANKS.wide / 2) * (ahead / along) + READER.shoulder;
+    };
+    const things = [...gathering.scenery.filter((thing) => thing !== board), ...gathering.seats, ...gathering.beds, gathering.leader, gathering.hire];
+    expect(things.filter(between)).toEqual([]);
   });
 
   it.each(warbands)("finds room for a full band of $warband.id, wounded or not, with nobody on anybody's toes", ({ warband, look, buildings }) => {

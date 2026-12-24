@@ -7,6 +7,7 @@ import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { CampSceneModel } from "../campScene";
 import { arrangeBand } from "../road/arrangeBand";
 import type { CampLook } from "../road/campLook";
+import { missionBoardOf } from "../road/gathering";
 import type { GroundPoint, Standing } from "../road/ground";
 import { POSES } from "../road/poses";
 import type { RoadPlan } from "../road/roadPlan";
@@ -15,6 +16,7 @@ import { CampBand } from "./campBand";
 import type { CastMember } from "./campBand";
 import { lickingFlames, THROAT_FIRE } from "./campFlames";
 import { CampModels, pointAt } from "./campModels";
+import { MissionSheets } from "./missionSheets";
 import { Rings } from "./rings";
 import { RoadCamera } from "./roadCamera";
 import { roadGround } from "./roadGround";
@@ -59,6 +61,8 @@ export class CampStage {
   readonly models: CampModels;
   readonly band: CampBand;
   readonly rings: Rings;
+  /** The missions' sheets, on the board where the band gathers; null where there is none. */
+  readonly sheets: MissionSheets | null;
   private readonly scene: Scene;
   private readonly smoke: HellSmoke;
   private readonly burn: (seconds: number) => void;
@@ -89,6 +93,8 @@ export class CampStage {
     });
     this.band = new CampBand(scene, library, litForTheViewer(scene, this.camera.camera), spot);
     this.rings = new Rings(scene);
+    const board = missionBoardOf(look.gathering);
+    this.sheets = board ? new MissionSheets(scene, board, plan.heightAt(board)) : null;
     this.furnish(look);
   }
 

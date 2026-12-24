@@ -3,11 +3,11 @@ import { NullEngine } from "@babylonjs/core";
 import type { AbstractMesh, Mesh, Scene, TargetCamera } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { roadCampScene } from "../../../../src/presentation/camp/babylon/roadCampScene";
-import type { CampScene, CampSceneModel, CampTarget } from "../../../../src/presentation/camp/campScene";
+import type { CampScene, CampSceneModel, CampTarget, SheetMaker } from "../../../../src/presentation/camp/campScene";
 import { POSES } from "../../../../src/presentation/camp/road/poses";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { withCubeTextures } from "../../support/cubeTextures";
-import { building, CAMP, CAMP_CLIPS, fighter, LOOK, PICTURES, settle, WOMAN } from "./campFixtures";
+import { building, CAMP, CAMP_CLIPS, fighter, LOOK, mission, PICTURES, settle, SHEETS, WOMAN } from "./campFixtures";
 
 const SIZE = { width: 1200, height: 800 };
 const CLIPS = Object.values(POSES).map(({ clip }) => clip);
@@ -21,6 +21,13 @@ let reads: string[];
 let missing: string | null;
 /** When the gate's model comes. */
 let gate: Promise<void>;
+/** How the missions' sheets are drawn, and which were asked for. */
+let drawSheets: SheetMaker;
+let asked: string[][];
+const sheets: SheetMaker = (missions) => {
+  asked.push(missions.map(({ missionId }) => missionId));
+  return drawSheets(missions);
+};
 
 const read = (url: string) => {
   reads.push(url);
@@ -30,10 +37,15 @@ const read = (url: string) => {
   return Promise.resolve(url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 
+/** What the page's clock says, in milliseconds: it moves on only as frames are drawn, so a walk takes the same frames on any machine. */
+let clock = 0;
+const FRAME_TIME = 100;
+
 /** Every timer turn draws one frame, as the render loop would. */
 async function draw(frames = FRAMES): Promise<void> {
   for (let frame = 0; frame < frames; frame += 1) {
     await settle();
+    clock += FRAME_TIME;
     engine._renderLoop();
   }
 }
@@ -59,6 +71,9 @@ beforeEach(() => {
   reads = [];
   missing = null;
   gate = Promise.resolve();
+  asked = [];
+  drawSheets = SHEETS;
+  vi.spyOn(performance, "now").mockImplementation(() => clock);
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -68,9 +83,11 @@ beforeEach(() => {
   );
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(SIZE.width);
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(SIZE.height);
+  // The page draws no canvas of its own here.
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
   engine = withCubeTextures(new NullEngine({ renderWidth: SIZE.width, renderHeight: SIZE.height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 }));
   vi.spyOn(engine, "createDepthStencilTexture").mockImplementation((_size, _options, target) => target.texture as never);
-  scene = roadCampScene(() => engine, read)({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target));
+  scene = roadCampScene(() => engine, read)({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets);
   document.body.append(scene.element);
 });
 
@@ -165,10 +182,6 @@ describe("the camp in 3D", () => {
     scene.show(CAMP);
     await draw(1);
     const start = camera().position.z;
-    vi.spyOn(performance, "now").mockImplementation((() => {
-      let now = 0;
-      return () => (now += 100);
-    })());
     at("canvas").dispatchEvent(new WheelEvent("wheel", { deltaY: -300, bubbles: true, cancelable: true }));
     await draw(20);
     expect(camera().position.z).toBeGreaterThan(start + 8);
@@ -241,5 +254,79 @@ describe("the camp in 3D", () => {
     expect(warned).toHaveBeenCalled();
     expect(scene.element.dataset["state"]).toBe("ready");
     expect(bodies()).toBe(3);
+  });
+
+  describe("its mission board", () => {
+    const nailed = () => drawn().meshes.filter((mesh) => mesh.name === "mission sheets");
+    const corners = () => nailed()[0]?.getTotalVertices() ?? 0;
+    /** A room for the missions in the middle of the view. */
+    const ROOM = { left: 200, top: 200, wide: 800, high: 400 };
+    const boardAt = LOOK.gathering.scenery[0] ?? { x: Number.NaN, z: Number.NaN };
+    const fromBoard = () => Math.hypot(camera().position.x - boardAt.x, camera().position.z - boardAt.z);
+    const board = () => {
+      if (!scene.board) throw new Error("No board");
+      return scene.board;
+    };
+
+    it("has a sheet nailed up for each mission, and others only when the missions change", async () => {
+      scene.show(CAMP);
+      await draw(2);
+      const three = corners();
+      expect(nailed()).toHaveLength(1);
+      scene.show({ ...CAMP, selected: { kind: "hire" } });
+      expect(asked).toEqual([["mill", "vault", "crypt"]]);
+      scene.show({ ...CAMP, missions: [mission("mill")] });
+      await draw(2);
+      expect(asked).toHaveLength(2);
+      expect(nailed()).toHaveLength(1);
+      expect(corners()).toBe(three / 3);
+      scene.show({ ...CAMP, missions: [] });
+      await draw(2);
+      expect(nailed()).toHaveLength(0);
+    });
+
+    it("stands bare where the sheets can't be drawn", async () => {
+      const warned = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      drawSheets = () => Promise.reject(new Error("no canvas"));
+      scene.show(CAMP);
+      await draw();
+      expect(warned).toHaveBeenCalledOnce();
+      expect(nailed()).toHaveLength(0);
+      expect(scene.element.dataset["state"]).toBe("ready");
+    });
+
+    it("is walked up to and back from, with the camp's buttons and its own sheets out of the way while it is read", async () => {
+      scene.show(CAMP);
+      await draw();
+      const start = camera().position.clone();
+      const come = vi.fn();
+      void board().comeUp(() => ROOM, false).then(come);
+      expect(at(".camp-overlay").hidden).toBe(true);
+      await draw(2);
+      expect(fromBoard()).toBeGreaterThan(4);
+      expect(come).not.toHaveBeenCalled();
+      expect(nailed()[0]?.isEnabled()).toBe(true);
+      await draw(20);
+      expect(come).toHaveBeenCalledOnce();
+      expect(fromBoard()).toBeLessThan(4);
+      expect(camera().position.z).toBeLessThan(boardAt.z);
+      expect(nailed()[0]?.isEnabled()).toBe(false);
+      board().goBack();
+      expect(at(".camp-overlay").hidden).toBe(false);
+      expect(nailed()[0]?.isEnabled()).toBe(true);
+      await draw(20);
+      expect(camera().position.subtract(start).length()).toBeLessThan(0.01);
+    });
+
+    it("is stood before at once, but only once the camp round it is there", async () => {
+      const come = vi.fn();
+      void board().comeUp(() => ROOM, true).then(come);
+      scene.show(CAMP);
+      engine._renderLoop();
+      expect(fromBoard()).toBeLessThan(4);
+      expect(come).not.toHaveBeenCalled();
+      await draw();
+      expect(come).toHaveBeenCalledOnce();
+    });
   });
 });

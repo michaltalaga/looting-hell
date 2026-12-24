@@ -1,21 +1,43 @@
-/* The board of missions: rough planks filling the screen, a parchment nailed up for each mission, and the same parchment beside the band while a team is picked. */
+/* The missions, laid over the camp: a parchment for each, nailed to the board that stands there and is seen up close behind them; and the same parchment beside the band while a team is picked. */
 
 .quest-board {
-  position: relative;
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 28px;
-  padding: 24px 28px 32px;
-  /* As wide as the screen, but never so small or so large that the planks look wrong; more of them below, as far as the sheets go. */
+  justify-content: safe center;
+  gap: 20px;
+  padding: var(--hud-room) 28px 24px;
+  overflow: hidden auto;
+  outline: none;
+}
+/* Where no view of the camp has the board standing, rough planks fill the screen: as wide as it is, but never so small or so large that they look wrong, and more of them below, as far as the sheets go. */
+.quest-board[data-reading="planks"] {
   background: #1a120c url("./board.webp") center top / clamp(1100px, 100%, 2000px) auto;
   box-shadow: inset 0 0 160px 40px rgb(0 0 0 / 0.75);
+}
+/* While the player walks up to the board, its own sheets are seen, and these lie over them once they are there. */
+.quest-board > * {
+  transition: opacity 250ms ease-out;
+}
+.quest-board[data-reading="coming"] > * {
+  opacity: 0;
+  pointer-events: none;
+}
+/* Whoever stands before the board can see what it is. */
+.quest-board:not([data-reading="planks"]) .quest-board-name {
+  position: absolute;
+  clip-path: inset(50%);
 }
 .quest-board-name {
   color: #e2cfa4;
   font-size: 2.6rem;
   text-shadow: 0 2px 0 #000, 0 0 18px #000;
+}
+/* It lies on wood: a kit's own button brings its own ground. */
+.quest-board-back {
+  background-color: rgb(18 14 11 / 0.82);
 }
 .quest-sheets {
   display: flex;
@@ -106,22 +128,10 @@
 }
 
 .quest-offer {
-  width: 268px;
+  --width: 268px;
+  width: var(--width);
+  transform: rotate(var(--tilt)) translateY(calc(var(--drop) * var(--width)));
   transition: transform 160ms ease-out, filter 160ms ease-out;
-}
-.quest-offer:nth-child(4n+1) {
-  transform: rotate(-1.6deg);
-}
-.quest-offer:nth-child(4n+2) {
-  --sheet: url("./parchment-2.webp");
-  transform: rotate(1.1deg) translateY(10px);
-}
-.quest-offer:nth-child(4n+3) {
-  --sheet: url("./parchment-3.webp");
-  transform: rotate(-0.7deg) translateY(-4px);
-}
-.quest-offer:nth-child(4n+4) {
-  transform: rotate(1.9deg) translateY(6px);
 }
 .quest-offer:has(.quest-take:hover:not(:disabled)),
 .quest-offer:has(.quest-take:focus-visible) {
@@ -169,33 +179,43 @@
 
 @media (max-width: 700px) {
   .quest-board {
-    justify-content: flex-start;
     gap: 18px;
-    padding: 16px 12px 24px;
+    padding: var(--hud-room) 12px 24px;
   }
   .quest-board-name {
     font-size: 2rem;
   }
+  .quest-sheets {
+    width: 100%;
+  }
   .quest-offer {
-    width: min(100%, 300px);
+    --width: min(100%, 300px);
+    transform: rotate(var(--tilt));
   }
 }
 
-/* In a low window the sheets are shorter, so that the whole board is in sight. */
+/* In a low window the sheets are smaller, so that the whole board and some of the camp round it are in sight. */
 @media (max-height: 760px) and (min-width: 701px) {
   .quest-board {
     gap: 14px;
-    padding: 14px 28px 18px;
+    padding: var(--hud-room) 28px 18px;
   }
   .quest-board-name {
     font-size: 2rem;
   }
+  .quest-sheets {
+    gap: 20px;
+  }
   .quest-offer {
-    gap: 7px;
-    padding: 34px 30px 20px;
+    --width: 240px;
+    gap: 6px;
+    padding: 32px 24px 18px;
+  }
+  .quest-offer h2 {
+    font-size: 1.4rem;
   }
   .quest-offer .quest-picture {
-    width: 75%;
+    width: 80%;
     margin: 0 auto;
   }
   .quest-take {

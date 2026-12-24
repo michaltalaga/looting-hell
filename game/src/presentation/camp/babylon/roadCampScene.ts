@@ -6,9 +6,12 @@ import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { retireEngine } from "../../battle/babylon/retireEngine";
 import { el } from "../../dom/elements";
 import { isSameTarget, modelOfBuilding } from "../campScene";
-import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding } from "../campScene";
+import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding, SheetMaker, StandingBoard } from "../campScene";
 import type { CampLook } from "../road/campLook";
 import { listenForDrags } from "../road/dragging";
+import { BOARD, readingSpot } from "../road/missionBoard";
+import type { Room } from "../road/missionBoard";
+import { missionBoardOf } from "../road/gathering";
 import type { RoadPlan } from "../road/roadPlan";
 import { layRoad } from "../road/roadPlan";
 import { pointAt } from "./campModels";
@@ -21,16 +24,16 @@ import type { Ringed } from "./rings";
 /** Makes the engine that draws on the canvas: WebGL in the browser. */
 export type CampEngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
 
-/** How tall the mission board is to the pointer, in metres. */
-const BOARD_TALL = 2.4;
 /** How wide the rings are round what can be picked, in metres. */
-const RING = { fighter: 1.15, hire: 1, board: 2.3, building: 6.2 } as const;
+const RING = { fighter: 1.15, hire: 1, board: 3.6, building: 6.2 } as const;
 /** How high over a building's top its plate hangs, in metres. */
 const PLATE_ABOVE = 0.35;
 /** What a wheel's notch walks up the road, in metres. */
 const NOTCH = 4;
 /** Frames further apart than this many seconds are drawn as if they weren't. */
 const LONGEST_FRAME = 0.1;
+/** How long after the viewer has come up to the board its own sheets are still drawn, in seconds: until those laid over them are all there. */
+const SHEETS_SWAPPED = 0.4;
 const MS = 1000;
 
 /**
@@ -39,7 +42,7 @@ const MS = 1000;
  * buttons laid over the picture, so the camp also works with a keyboard and a screen reader.
  */
 export function roadCampScene(makeEngine: CampEngineFactory, readModel: ReadModel): CampSceneMaker {
-  return (setting, pick) => new RoadCampScene(setting, pick, makeEngine, readModel);
+  return (setting, pick, sheets) => new RoadCampScene(setting, pick, sheets, makeEngine, readModel);
 }
 
 /** Something the player can pick: its button, and the ring that shows it picked. */
@@ -48,10 +51,20 @@ interface Pickable extends Ringed {
   readonly button: HTMLButtonElement;
 }
 
+/** The viewer before the mission board, or on the way there. */
+interface Visit {
+  readonly roomOf: () => Room;
+  readonly atOnce: boolean;
+  readonly come: () => void;
+  /** How long they have been there, in seconds; null until they are. */
+  since: number | null;
+}
+
 class RoadCampScene implements CampScene {
   readonly element: HTMLElement;
   private readonly look: CampLook;
   private readonly pick: (target: CampTarget) => void;
+  private readonly sheets: SheetMaker;
   private readonly engine: AbstractEngine;
   private readonly scene: Scene;
   private readonly canvas: HTMLCanvasElement;
@@ -65,14 +78,19 @@ class RoadCampScene implements CampScene {
   private readonly makeStage: (plan: RoadPlan) => CampStage;
   private stage: CampStage | null = null;
   private stageKey = "";
+  /** The missions whose sheets hang on the board, as the stage was told of them, and whether their picture is still being made. */
+  private nailed = "";
+  private nailing = false;
+  private visit: Visit | null = null;
   private model: CampSceneModel | null = null;
   private pointed: CampTarget | null = null;
   private stale = true;
   private last = performance.now();
 
-  constructor({ look }: CampSetting, pick: (target: CampTarget) => void, makeEngine: CampEngineFactory, readModel: ReadModel) {
+  constructor({ look }: CampSetting, pick: (target: CampTarget) => void, sheets: SheetMaker, makeEngine: CampEngineFactory, readModel: ReadModel) {
     this.look = look;
     this.pick = pick;
+    this.sheets = sheets;
     this.canvas = el("canvas", { className: "camp-canvas", attrs: { "aria-hidden": "true" } });
     const layer = el("div", { className: "camp-overlay" });
     this.element = el("div", { className: "camp-scene road", attrs: { "data-testid": "camp-scene", "data-scene": "camp", "data-state": "loading" } }, this.canvas, layer);
@@ -97,6 +115,24 @@ class RoadCampScene implements CampScene {
     this.setShown(true);
   }
 
+  readonly board: StandingBoard = {
+    comeUp: (roomOf, atOnce) => {
+      this.pointed = null;
+      this.overlay.element.hidden = true;
+      this.markPicked();
+      return new Promise((come) => {
+        this.visit = { roomOf, atOnce, come, since: null };
+      });
+    },
+    goBack: () => {
+      this.visit = null;
+      this.overlay.element.hidden = false;
+      this.stage?.sheets?.setShown(true);
+      this.stage?.camera.letBack();
+      this.stale = true;
+    },
+  };
+
   show(model: CampSceneModel): void {
     this.model = model;
     const plan = this.planFor(model.buildings);
@@ -110,7 +146,7 @@ class RoadCampScene implements CampScene {
     const present = new Set(["missions", "hire", ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => `fighter ${id}`)]);
     for (const place of places) this.showFighter(place);
     this.showHire(pointAt(this.look.gathering.hire, plan.heightAt(this.look.gathering.hire)));
-    this.showBoard(plan);
+    this.showBoard(plan, model);
     for (const [name, { button }] of this.pickables) {
       if (present.has(name)) continue;
       this.overlay.take(button);
@@ -156,11 +192,27 @@ class RoadCampScene implements CampScene {
     this.last = now;
     const stage = this.stage;
     if (!stage) return;
-    const moved = stage.update(Math.min(LONGEST_FRAME, passed), this.engine.getRenderWidth() / this.engine.getRenderHeight());
-    this.curtain.draw(stage.loading, passed);
+    const seconds = Math.min(LONGEST_FRAME, passed);
+    this.lead(stage, seconds);
+    const moved = stage.update(seconds, this.engine.getRenderWidth() / this.engine.getRenderHeight());
+    this.curtain.draw(this.loading, passed);
     // Where things are on the screen is known only once they have been drawn.
     if (!this.curtain.isClosed && (moved || this.stale)) this.layButtons();
     this.sayState();
+  }
+
+  /** Keeps the viewer who came to read the missions before the board, and says once they are there. */
+  private lead(stage: CampStage, seconds: number): void {
+    const visit = this.visit;
+    const standing = missionBoardOf(this.look.gathering);
+    if (!visit || !standing) return;
+    const view = { wide: this.element.clientWidth, high: this.element.clientHeight };
+    if (view.wide === 0) return;
+    stage.camera.lead(readingSpot(standing, stage.plan.heightAt(standing), this.model?.missions.length ?? 0, visit.roomOf(), view, stage.camera.camera.fov), visit.atOnce);
+    if (!stage.camera.atSpot || this.curtain.isClosed) return;
+    if (visit.since === null) visit.come();
+    visit.since = (visit.since ?? 0) + seconds;
+    if (visit.since > SHEETS_SWAPPED) stage.sheets?.setShown(false);
   }
 
   /** The plates go over their buildings' tops once those are known. */
@@ -181,8 +233,12 @@ class RoadCampScene implements CampScene {
     this.stale = true;
   }
 
+  private get loading(): boolean {
+    return this.nailing || (this.stage?.loading ?? true);
+  }
+
   private sayState(): void {
-    const state = this.curtain.isClosed || this.stage?.loading ? "loading" : "ready";
+    const state = this.curtain.isClosed || this.loading ? "loading" : "ready";
     if (this.element.dataset["state"] !== state) this.element.dataset["state"] = state;
   }
 
@@ -214,14 +270,27 @@ class RoadCampScene implements CampScene {
     this.overlay.lay(button, at, 0);
   }
 
-  /** The board the missions are nailed to opens them. */
-  private showBoard(plan: RoadPlan): void {
-    const board = this.look.gathering.scenery.find(({ opens }) => opens === "missions");
+  /** The board the missions are nailed to, a sheet for each, opens them. */
+  private showBoard(plan: RoadPlan, { missions }: CampSceneModel): void {
+    const board = missionBoardOf(this.look.gathering);
     if (!board) return;
     const at = pointAt(board, plan.heightAt(board));
     const button = this.pickable("missions", { kind: "missions" }, "camp-figure-button board", "Mission board", at, RING.board, { "data-focus": "board" });
     button.replaceChildren(el("span", { className: "plate" }, "Missions"));
-    this.overlay.lay(button, at, BOARD_TALL);
+    this.overlay.lay(button, at, BOARD.high, BOARD.wide / BOARD.high);
+    const key = JSON.stringify([this.stageKey, missions]);
+    if (key === this.nailed) return;
+    this.nailed = key;
+    this.nailing = true;
+    const stillWanted = () => key === this.nailed && !this.engine.isDisposed;
+    this.sheets(missions).catch((error: unknown) => {
+      console.warn("The missions' sheets couldn't be drawn", error);
+      return null;
+    }).then((strip) => {
+      if (!stillWanted()) return;
+      this.nailing = false;
+      this.stage?.sheets?.nail(strip);
+    }).catch((error: unknown) => console.warn("The missions' sheets couldn't be nailed up", error));
   }
 
   /** The button of something that can be picked, made the first time; where it stands may change. */

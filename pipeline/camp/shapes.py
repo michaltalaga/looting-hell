@@ -46,4 +46,5 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "sickbed": gathering.sickbed,
     "kegs": gathering.kegs,
     "whetstone": gathering.whetstone,
+    "mission-board": gathering.mission_board,
 }

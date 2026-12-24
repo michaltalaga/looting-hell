@@ -336,7 +336,10 @@
   color: var(--hurt, var(--ember-soft));
 }
 
-/* What is laid over the scene. */
+/* What is laid over the scene, but for the missions while they are read. */
+.camp.reading .camp-hud {
+  display: none;
+}
 .camp-hud {
   position: absolute;
   inset: 0;

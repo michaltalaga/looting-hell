@@ -44,6 +44,11 @@ export interface Gathering {
   readonly hire: GroundPoint;
 }
 
+/** The board the missions are nailed to, where one stands. */
+export function missionBoardOf({ scenery }: Gathering): Scenery | undefined {
+  return scenery.find(({ opens }) => opens === "missions");
+}
+
 /** A place at a building, for the kinds of fighter it suits. */
 export interface Post extends Beside {
   readonly doing: Doing;

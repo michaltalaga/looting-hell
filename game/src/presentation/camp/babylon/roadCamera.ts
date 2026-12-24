@@ -1,5 +1,6 @@
 import { TargetCamera, Vector3 } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
+import type { Lookout as Spot } from "../road/missionBoard";
 import type { RoadPlan } from "../road/roadPlan";
 
 /** A place on the way up the road: how far along it the viewer is, how high over the ground, how far down they look (radians), and how far to the sides they may step. */
@@ -25,6 +26,8 @@ const FELT = 5;
 const OPENING = { usual: 0.67, half: 9.5, most: 1.25 } as const;
 /** How quickly the viewer comes to where they are bound: this share of the way is left after a second. */
 const LAG = 0.002;
+/** How long the way takes from the road up to a spot off it, or back, in seconds. */
+const LED = 1.1;
 const NEAR = 0.5;
 const FAR = 420;
 
@@ -36,6 +39,10 @@ export class RoadCamera {
   private bound = { along: WAY[0]?.z ?? 0, aside: 0 };
   private at = { ...this.bound };
   private aspect = 0;
+  /** A spot off the road the viewer was led to, whether they are still wanted there, and how much of the way to it they are, from 0 to 1. */
+  private spot: Spot | null = null;
+  private led = false;
+  private onWay = 0;
 
   constructor(scene: Scene, plan: RoadPlan) {
     this.plan = plan;
@@ -51,6 +58,24 @@ export class RoadCamera {
     const z = Math.max(first.z, Math.min(last.z, this.bound.along + along));
     const most = lookoutAt(z).aside;
     this.bound = { along: z, aside: Math.max(-most, Math.min(most, this.bound.aside + aside)) };
+  }
+
+  /** Leads the viewer off the road to a spot, where they stay until let back; at once, or as a walk. */
+  lead(spot: Spot, atOnce: boolean): void {
+    this.led = true;
+    if (atOnce) this.onWay = 1;
+    this.spot = spot;
+    this.stand();
+  }
+
+  /** Lets the viewer walk back to where they were on the road. */
+  letBack(): void {
+    this.led = false;
+  }
+
+  /** Whether the viewer has come to the spot they were led to. */
+  get atSpot(): boolean {
+    return this.led && this.onWay === 1;
   }
 
   /** How many metres of the ground before the viewer's band one pixel of a picture this high covers. */
@@ -69,8 +94,9 @@ export class RoadCamera {
       this.camera.fov = Math.min(OPENING.most, Math.max(OPENING.usual, wanted));
     }
     const left = { along: this.bound.along - this.at.along, aside: this.bound.aside - this.at.aside };
-    const there = Math.hypot(left.along, left.aside) < 0.001;
+    const there = Math.hypot(left.along, left.aside) < 0.001 && this.onWay === (this.led ? 1 : 0);
     if (there) return resized;
+    this.onWay = Math.max(0, Math.min(1, this.onWay + (this.led ? 1 : -1) * (seconds / LED)));
     const share = 1 - LAG ** Math.min(seconds, 1);
     this.at = { along: this.at.along + left.along * share, aside: this.at.aside + left.aside * share };
     this.stand();
@@ -81,8 +107,12 @@ export class RoadCamera {
     const { along, aside } = this.at;
     const { above, down } = lookoutAt(along);
     const ground = [-FELT, 0, FELT].reduce((sum, step) => sum + this.plan.heightAt({ x: 0, z: along + step }) / 3, 0);
-    this.camera.position.set(aside, Math.max(0, ground) + above, along);
-    this.camera.rotation.set(down, 0, 0);
+    const { x, y, z, turn } = this.spot ?? { x: 0, y: 0, z: 0, turn: 0 };
+    // Setting off and stopping gently.
+    const share = this.onWay ** 2 * (3 - 2 * this.onWay);
+    const mix = (road: number, spot: number) => road + (spot - road) * share;
+    this.camera.position.set(mix(aside, x), mix(Math.max(0, ground) + above, y), mix(along, z));
+    this.camera.rotation.set(mix(down, 0), mix(0, (turn * Math.PI) / 180), 0);
   }
 }
 

@@ -361,9 +361,10 @@ describe("muster screen", () => {
 describe("mission board", () => {
   const offered = (state: typeof camp) => boardModel(state, ctx).missions;
 
-  it("is a screen of its own, with the way home", () => {
+  it("is read in the camp, whose own board shows the same missions, with the way back", () => {
     const { screen } = strategicViewModel(run(camp, { type: "goTo", phase: "board" }, ctx), ctx, { notice: null, busy: false });
-    expect(screen).toMatchObject({ kind: "board", heading: "Missions", back: { intent: { type: "goTo", phase: "camp" } } });
+    expect(screen).toMatchObject({ kind: "board", heading: "Missions", camp: campModel(camp, ctx), back: { intent: { type: "goTo", phase: "camp" } } });
+    expect(campModel(camp, ctx).missions.map(({ missionId }) => missionId)).toEqual(offered(camp).map(({ missionId }) => missionId));
   });
 
   it("offers the band's missions with rough word of their guards", () => {

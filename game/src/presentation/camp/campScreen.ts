@@ -1,4 +1,5 @@
-import type { CampScreenModel } from "../../application/view/viewModel";
+import type { BoardScreenModel, CampScreenModel } from "../../application/view/viewModel";
+import type { LaidBoard, MissionBoardView } from "../dom/board/missionBoardView";
 import type { Emit } from "../dom/elements";
 import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
 import { logo } from "../dom/logo";
@@ -6,6 +7,7 @@ import { campCard } from "./campCards";
 import "./camp.css";
 import type { CampPictures, CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget } from "./campScene";
 import type { CampLooks } from "./road/campLook";
+import type { Room } from "./road/missionBoard";
 
 /** A view of the camp the player may switch to, such as the camp itself or the band side by side; loaded only when chosen. */
 export interface CampSceneKind {
@@ -31,13 +33,21 @@ export interface CampScreenParts {
 }
 
 /**
+ * Where the missions are read. On `planks`, painted ones that fill the screen, while no view has a board standing in
+ * it; in a view that has, the player is `coming` up to that board, and once `there` the camp is seen round the sheets.
+ */
+type Reading = "planks" | "coming" | "there";
+
+/**
  * The camp between fights, the game's main screen: a scene the player clicks in, with what they pick shown on
- * a card beside it. The ways on, to a mission and to hire, stand in the camp itself. Each view is kept once
- * made, put away while another is looked at, and only told what changed; they are made again when the warband changes.
+ * a card beside it. The ways on, to the missions and to hire, stand in the camp itself, and the missions are read
+ * there too. Each view is kept once made, put away while another is looked at, and only told what changed; they are
+ * made again when the warband changes.
  */
 export class CampScreen {
   readonly element: HTMLElement;
   private readonly parts: CampScreenParts;
+  private readonly missions: MissionBoardView;
   private readonly stage: HTMLElement;
   private readonly hud: HTMLElement;
   private model: CampScreenModel | null = null;
@@ -50,27 +60,69 @@ export class CampScreen {
   /** Whether a view couldn't be shown here, as the 3D one in a browser that draws no 3D: then the board in it can't be clicked. */
   private viewMissing = false;
   private readonly logo = logo();
+  /** The missions laid out to be read, and where; null while the player is about the camp. */
+  private laid: LaidBoard | null = null;
+  /** Leaves the missions for the camp, while they are read. */
+  private goBack: (() => void) | null = null;
+  private reading: Reading = "planks";
 
-  constructor(parts: CampScreenParts) {
+  constructor(parts: CampScreenParts, missions: MissionBoardView) {
     this.parts = parts;
+    this.missions = missions;
     this.kind = parts.kinds.some((kind) => kind.id === parts.chosen) ? parts.chosen : (parts.kinds[0]?.id ?? "");
     this.stage = el("div", { className: "camp-stage" });
     this.hud = el("div", { className: "camp-hud" });
     this.element = el("section", { className: "screen camp", attrs: { "data-testid": "camp-screen" } }, this.stage, this.hud);
     this.element.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && this.selected) this.select(null);
+      if (event.key !== "Escape") return;
+      if (this.goBack) this.goBack();
+      else if (this.selected) this.select(null);
     });
   }
 
   render(model: CampScreenModel, emit: Emit): HTMLElement {
     this.model = model;
     this.emit = emit;
+    if (this.laid) this.leaveBoard();
     this.ensureScene(model);
     this.draw();
     return this.element;
   }
 
+  /** The missions, read at the board that stands in the camp: from the camp the player walks up to it. */
+  renderBoard(board: BoardScreenModel, emit: Emit): HTMLElement {
+    const walks = this.laid === null && this.model !== null && this.element.isConnected;
+    const isNew = this.laid === null;
+    this.model = board.camp;
+    this.emit = emit;
+    this.selected = null;
+    this.laid?.element.remove();
+    this.laid = this.missions.board(board, emit);
+    this.goBack = () => emit(board.back.intent);
+    if (isNew) this.reading = "planks";
+    this.element.append(this.laid.element);
+    this.ensureScene(board.camp);
+    this.draw();
+    if (isNew) this.comeUp(walks);
+    this.showReading();
+    return this.element;
+  }
+
+  /** Puts the camp away while the player is on another screen, to be found as it was. */
+  rest(): void {
+    for (const scene of this.scenes.values()) scene?.setShown(false);
+  }
+
   dispose(): void {
+    this.laid?.element.remove();
+    this.laid = null;
+    this.goBack = null;
+    this.model = null;
+    this.showReading();
+    this.dropScenes();
+  }
+
+  private dropScenes(): void {
     for (const scene of this.scenes.values()) scene?.dispose();
     this.scenes.clear();
     this.warband = null;
@@ -78,7 +130,7 @@ export class CampScreen {
 
   /** Shows the view of the kind chosen, made the first time it is; the others are put away. */
   private ensureScene(model: CampScreenModel): void {
-    if (model.warbandType !== this.warband) this.dispose();
+    if (model.warbandType !== this.warband) this.dropScenes();
     this.warband = model.warbandType;
     if (!this.scenes.has(this.kind)) this.make(this.kind, model.warbandType);
     this.showChosen();
@@ -92,8 +144,9 @@ export class CampScreen {
     const isWanted = () => this.warband === warband && this.scenes.get(kindId) === null;
     kind.load().then((make) => {
       if (!isWanted()) return;
-      this.scenes.set(kindId, make(setting, (target) => this.pick(target)));
+      this.scenes.set(kindId, make(setting, (target) => this.pick(target), (missions) => this.missions.strip(missions)));
       this.showChosen();
+      if (this.laid && this.kind === kindId) this.comeUp(false);
       if (this.kind === kindId) this.openOn(kindId);
       this.draw();
     }).catch((error: unknown) => {
@@ -103,6 +156,41 @@ export class CampScreen {
       this.viewMissing = true;
       if (this.kind === kindId && kindId !== this.parts.fallback) this.turnTo(this.parts.fallback);
     });
+  }
+
+  /** Brings the viewer up to the board standing in the view shown, if it has one, right behind the sheets. */
+  private comeUp(walks: boolean): void {
+    const board = this.scenes.get(this.kind)?.board;
+    if (!board) return;
+    if (walks) this.reading = "coming";
+    board.comeUp(() => this.roomForSheets(), !walks).then(() => {
+      if (!this.laid) return;
+      this.reading = "there";
+      this.showReading();
+      if (walks) this.laid.element.focus({ preventScroll: true });
+    }).catch((error: unknown) => console.warn("The mission board couldn't be come up to", error));
+  }
+
+  private leaveBoard(): void {
+    this.laid?.element.remove();
+    this.laid = null;
+    this.goBack = null;
+    this.reading = "planks";
+    for (const scene of this.scenes.values()) scene?.board?.goBack();
+    this.showReading();
+  }
+
+  private showReading(): void {
+    this.element.classList.toggle("reading", this.laid !== null);
+    if (this.laid) this.laid.element.dataset["reading"] = this.reading;
+  }
+
+  /** The part of the view the sheets take, as much of them as is in sight. */
+  private roomForSheets(): Room {
+    const view = this.element.getBoundingClientRect();
+    const sheets = this.laid?.sheets.getBoundingClientRect() ?? view;
+    const [left, top] = [Math.max(sheets.left, view.left), Math.max(sheets.top, view.top)];
+    return { left: left - view.left, top: top - view.top, wide: Math.min(sheets.right, view.right) - left, high: Math.min(sheets.bottom, view.bottom) - top };
   }
 
   private showChosen(): void {
@@ -201,6 +289,7 @@ function sceneModelOf(model: CampScreenModel, selected: CampTarget | null): Camp
       levelLabel: improvement.levelLabel,
     })),
     band: model.roster.map(({ fighterId, recruitId, figure, recovering, owed, level, wounds }) => ({ id: fighterId, recruitId, figure, recovering, owed, level, wounds })),
+    missions: model.missions,
     selected,
   };
 }

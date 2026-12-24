@@ -27,16 +27,14 @@ export class DomStrategicView implements StrategicView {
   private readonly dresser: UiKitDresser;
   private readonly camp: CampScreen;
   private readonly parts: CampScreenParts;
-  private readonly quests: MissionBoardView;
   private readonly muster: MusterScreen;
   private readonly hud = new Hud();
 
   constructor(root: HTMLElement, camp: CampScreenParts, quests: MissionBoardView, kits: UiKits = NO_KITS) {
     this.root = root;
-    this.quests = quests;
     this.muster = new MusterScreen(quests, camp);
     this.dresser = new UiKitDresser(root, kits);
-    this.camp = new CampScreen(camp);
+    this.camp = new CampScreen(camp, quests);
     this.parts = camp;
   }
 
@@ -59,20 +57,25 @@ export class DomStrategicView implements StrategicView {
   private layout(model: StrategicViewModel): HTMLElement {
     return el(
       "div",
-      { className: `app${model.busy ? " busy" : ""}${model.screen.kind === "camp" ? " app-camp" : ""}`, attrs: { "aria-busy": String(model.busy) } },
+      { className: `app${model.busy ? " busy" : ""}${model.screen.kind === "camp" || model.screen.kind === "board" ? " app-camp" : ""}`, attrs: { "aria-busy": String(model.busy) } },
       this.hud.render(model, this.emit),
       model.notice ? this.notice(model.notice) : null,
-      this.screen(model.screen),
+      this.screen(model.screen, model.busy),
     );
   }
 
-  private screen(screen: ScreenModel): HTMLElement {
-    if (screen.kind !== "camp") this.camp.dispose();
+  /**
+   * The missions are read in the camp, so it is kept, resting, while a team is picked for one of them. A battle and
+   * what comes of it need the room it takes: it is made again after.
+   */
+  private screen(screen: ScreenModel, inBattle: boolean): HTMLElement {
+    if (screen.kind === "aftermath" || inBattle) this.camp.dispose();
+    else if (screen.kind === "muster") this.camp.rest();
     switch (screen.kind) {
       case "camp":
         return this.camp.render(screen, this.emit);
       case "board":
-        return this.quests.board(screen, this.emit);
+        return this.camp.renderBoard(screen, this.emit);
       case "muster":
         return this.muster.render(screen, this.emit);
       case "aftermath":
