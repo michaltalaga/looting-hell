@@ -134,17 +134,11 @@ describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURE
   let library: ModelLibrary;
   let crowd: FighterCrowd;
 
-  beforeAll(async () => {
+  beforeAll(() => {
     engine = new NullEngine();
     scene = new Scene(engine);
     library = new ModelLibrary(scene, read);
     crowd = new FighterCrowd(scene, library);
-    const everyKind = EVERYONE.map((recruitId) => fighterOf(recruitId, "south", { recruitId, at: SPOT }));
-    crowd.draw(everyKind, ({ recruitId }) => figureOf(recruitId), 0);
-    await crowd.settled();
-    // What they hold is asked for once their bodies are there.
-    crowd.draw(everyKind, ({ recruitId }) => figureOf(recruitId), 0);
-    await crowd.settled();
   });
 
   afterAll(() => {
@@ -153,7 +147,18 @@ describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURE
     engine.dispose();
   });
 
-  const bodyOf = (kind: string) => crowd.bakedBodies().find((body) => body.url === figureOf(kind)?.body);
+  /** A figure's body, made ready when its own test asks for it: all of them at once take longer than a slow machine may. */
+  async function bodyOf(kind: string) {
+    const fighter = fighterOf(kind, "south", { recruitId: kind, at: SPOT });
+    const made = async () => {
+      crowd.draw([fighter], ({ recruitId }) => figureOf(recruitId), 0);
+      await crowd.settled();
+    };
+    await made();
+    // What it holds is asked for once its body is there.
+    await made();
+    return crowd.bakedBodies().find((body) => body.url === figureOf(kind)?.body);
+  }
 
   /** The corners of what a figure strikes with, in its striking bone's own axes. */
   async function strikingPoints({ held }: FighterFigure): Promise<readonly Vector3[]> {
@@ -163,8 +168,8 @@ describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURE
     return corners.map((corner) => Vector3.TransformCoordinates(corner, fitMatrix(weapon, length)));
   }
 
-  it.each(EVERYONE)("%s has every mesh it shows, and every move the battle plays", (kind) => {
-    const body = bodyOf(kind)!;
+  it.each(EVERYONE)("%s has every mesh it shows, and every move the battle plays", async (kind) => {
+    const body = (await bodyOf(kind))!;
     expect(body.parts.map((part) => part.name).sort()).toEqual([...figureOf(kind)!.show].sort());
     for (const clip of PLAYED) expect(body.clips.has(clip), clip).toBe(true);
     for (const { bone } of figureOf(kind)!.held) expect(body.sockets.has(bone), bone).toBe(true);
@@ -173,7 +178,7 @@ describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURE
   it.each(EVERYONE)("%s strikes the enemy beside it, never coming out behind", async (kind) => {
     const figure = figureOf(kind) as FighterFigure;
     const fighter = fighterOf(kind, "south", { recruitId: kind, at: SPOT });
-    const strikes = bodyOf(kind)!.sockets.get(STRIKES)!;
+    const strikes = (await bodyOf(kind))!.sockets.get(STRIKES)!;
     const points = await strikingPoints(figure);
     const distance = nextDistance();
     let time = 10;
