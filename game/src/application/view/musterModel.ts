@@ -10,7 +10,7 @@ import type { Intent } from "./intent";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
 import type { AbilityCardModel, ActionModel, MissionCostModel, MusterChoiceModel, MusterScreenModel, RosterTableRowModel } from "./viewModel";
-import { abilityName, amountOrRange, describeRefusal, fighterName, improvementName, missesMissions, money, plural, statLabel } from "./words";
+import { abilityName, amountOrRange, backHome, describeRefusal, fighterName, improvementName, missesMissions, money, plural, statLabel } from "./words";
 import { billTotal } from "../../domain/rules/ruleset";
 
 const NOTHING = "—";
@@ -33,6 +33,7 @@ export function musterModel(state: CampaignState, context: CampaignContext, busy
     fight: fightAction("Quick battle", { type: "fight" }, state, context, busy),
     fightOnBoard: fightAction("Start the mission", { type: "fightOnBoard" }, state, context, busy),
     back: { label: "Other missions", intent: { type: "goTo", phase: "board" }, enabled: !busy, reason: null },
+    toCamp: { label: backHome(context), intent: { type: "goTo", phase: "camp" }, enabled: !busy, reason: null },
   };
 }
 

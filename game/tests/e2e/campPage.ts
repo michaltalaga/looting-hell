@@ -51,17 +51,20 @@ export async function hires(page: Page) {
   return hireCard;
 }
 
-/** Opens the coffer's card, with the ledger, unless it is open already. */
+/** Opens the ledger by clicking the gold, unless it is open already. */
 export async function coffer(page: Page) {
-  if (!(await page.getByTestId("ledger").isVisible())) await page.getByTestId("coffer").click();
+  if (!(await page.getByTestId("ledger").isVisible())) await page.getByTestId("coffer").getByRole("button").click();
   await expect(page.getByTestId("ledger")).toBeVisible();
   return page.getByTestId("ledger");
 }
 
-/** Goes from the camp to the board of missions, unless it shows already. */
+/** Goes from the camp to the board of missions, unless it shows already: by the board that stands in the camp, or by the button a browser that draws no 3D has instead. */
 export async function missions(page: Page) {
   const board = page.getByTestId("board-screen");
-  if (!(await board.isVisible())) await page.getByTestId("camp-screen").getByRole("button", { name: "Missions", exact: true }).click();
+  if (!(await board.isVisible())) {
+    await page.locator('[data-kind="camp"]').click();
+    await page.getByTestId("camp-screen").getByRole("button", { name: /^(Mission board|Missions)$/ }).click();
+  }
   await expect(board).toBeVisible();
   return board;
 }

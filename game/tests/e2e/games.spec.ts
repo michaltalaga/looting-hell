@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { signInAs } from "./signInPage.ts";
+import { funds } from "./campPage.ts";
 import { isSave, SEED } from "./newGame.ts";
 
 /** Layout only, at the threshold that absorbs edges drawn differently by Chromium's builds (docs/memory.md). */
@@ -29,9 +30,8 @@ async function newGame(page: Page, warband: string): Promise<string> {
   await page.getByRole("button", { name: `Lead ${warband}` }).click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
   await saved;
-  await expect(page.locator(".warband-name")).toHaveText(warband);
   const gameId = new URL(page.url()).searchParams.get("game") ?? "";
-  await page.getByRole("button", { name: "Your games" }).click();
+  await page.goto("/games");
   await expect(list(page)).toBeVisible();
   return gameId;
 }
@@ -51,7 +51,7 @@ test("a guest starts a game with the warband they choose, and finds it in their 
   await newGame(page, "Landsknecht company");
   await expect(slot(page, "Landsknecht company")).toContainText("No battles yet");
   await slot(page, "Landsknecht company").getByRole("button", { name: "Continue" }).click();
-  await expect(page.locator(".warband-name")).toHaveText("Landsknecht company");
+  await expect(funds(page)).toContainText("600 gold");
 });
 
 test("a game is deleted only once the player confirms", async ({ page }) => {
@@ -104,5 +104,6 @@ test("the games screens are laid out tidily on a desktop and a phone", async ({ 
   await page.setViewportSize(PHONE);
   await expect(page).toHaveScreenshot("choose-phone.png", { ...LAYOUT_ONLY, fullPage: true });
   await page.getByRole("button", { name: "Back" }).click();
+  await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("list-phone.png", { ...LAYOUT_ONLY, mask, fullPage: true });
 });

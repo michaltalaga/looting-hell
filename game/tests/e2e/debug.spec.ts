@@ -4,6 +4,9 @@ import { expect, test } from "./fixtures.ts";
 import { isSave, startGame } from "./newGame.ts";
 import { signInAs } from "./signInPage.ts";
 
+// What the tools do needs no 3D to be seen.
+test.use({ draws3d: false });
+
 const debug = (page: Page) => page.getByTestId("debug");
 
 test("a guest's camp offers no debug tools", async ({ page }) => {

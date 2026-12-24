@@ -74,7 +74,7 @@ const lineUpCard = (fighterId: string) => {
   return found;
 };
 
-/** Clicks a thing in the camp's view, or its coffer, to open its card. */
+/** Clicks a thing in the camp's view, to open its card, or the gold, to open the ledger. */
 const open = (selector: string) => {
   const found = root.querySelector<HTMLElement>(selector);
   if (!found) throw new Error(`No ${selector}`);
@@ -88,13 +88,11 @@ const turnToBand = async () => {
 };
 
 describe("DOM strategic view: camp", () => {
-  it("draws the camp's buildings, the coffer and, a click away, its band", async () => {
+  it("draws the camp's buildings, the gold over them and, a click away, its band", async () => {
     await show(modelOf(withLevels(camp, { "gaping-jaw": 1, "cauldron-forge": 1, reliquary: 1 })));
     expect(testId("funds").textContent).toContain("500 gold");
     expect(testId("camp-scene").querySelectorAll("[data-plot]")).toHaveLength(6);
     expect(testId("camp-scene").querySelectorAll(".status-built")).toHaveLength(2);
-    expect(testId("coffer").textContent).toContain("500");
-    expect(root.querySelector('[aria-current="step"]')?.textContent).toBe("Camp");
     expect(root.querySelector(".app")?.getAttribute("aria-busy")).toBe("false");
     expect(root.querySelector(".camp-card")).toBeNull();
     await turnToBand();
@@ -108,8 +106,6 @@ describe("DOM strategic view: camp", () => {
     open('[data-plot="reliquary"]');
     expect(root.querySelector('[data-improvement="gaping-jaw"]')).toBeNull();
     expect(root.querySelector('[data-improvement="reliquary"] .next.warn')?.textContent).toBe("Needs Cauldron Forge, level 2.");
-    open('[data-testid="coffer"]');
-    expect(testId("ledger-total").textContent).toBe("500");
     button("×").click();
     expect(root.querySelector(".camp-card")).toBeNull();
   });
@@ -122,20 +118,12 @@ describe("DOM strategic view: camp", () => {
     open('[data-kind="buildings"]');
     open('[data-plot="gaping-jaw"]');
     root.querySelector<HTMLButtonElement>('[data-improvement="gaping-jaw"] button')?.click();
-    button("Missions").click();
-    button("Your games").click();
+    button("Main menu").click();
     expect(intents).toEqual([
       { type: "hire", recruitId: "rioter" },
       { type: "raise", improvementId: "gaping-jaw" },
-      { type: "goTo", phase: "board" },
-      { type: "toGames" },
+      { type: "toMainMenu" },
     ]);
-  });
-
-  it("goes back to the muster of a mission already chosen", async () => {
-    await show(modelOf({ ...camp, missionId: "toll-gate" }));
-    button("Muster").click();
-    expect(intents).toEqual([{ type: "goTo", phase: "muster" }]);
   });
 
   it("disables what cannot be done and says why", async () => {
@@ -150,12 +138,11 @@ describe("DOM strategic view: camp", () => {
     expect(root.querySelector('[data-improvement="bell-of-alarms"]')?.textContent).toContain("Highest level");
   });
 
-  it("shows healing, badges, the stash and a capacity line", async () => {
+  it("shows healing and badges", async () => {
     const hurt = updateFighter(camp, matriarch.id, {
       condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 },
     });
-    const stashed = { ...hurt, warband: { ...hurt.warband, stash: [{ lootId: "gilded-lead-cloak", amount: 1 }] } };
-    await show(modelOf(stashed));
+    await show(modelOf(hurt));
     await turnToBand();
     expect(root.querySelector(`[data-fighter="${matriarch.id}"]`)?.classList.contains("recovering")).toBe(true);
     expect(root.querySelector(`[data-fighter="${matriarch.id}"]`)?.textContent).toContain("deep wounds");
@@ -163,12 +150,6 @@ describe("DOM strategic view: camp", () => {
     expect(root.querySelector(`[data-fighter-card="${matriarch.id}"] .badge`)?.textContent).toBe("Misses 1 mission");
     button("Heal").click();
     expect(intents).toEqual([{ type: "heal", fighterId: matriarch.id }]);
-    open('[data-testid="coffer"]');
-    expect(root.textContent).toContain("Gilded lead cloak");
-    const model = modelOf(camp);
-    if (model.screen.kind !== "camp") throw new Error("camp expected");
-    await show({ ...model, screen: { ...model.screen, capacityLabel: "1 of 4 tents" } });
-    expect(root.textContent).toContain("1 of 4 tents");
   });
 
   it("keeps the scene between redraws, and drops a card whose fighter is gone", async () => {
@@ -224,11 +205,13 @@ describe("DOM strategic view: muster", () => {
     button("Start the mission").click();
     button("Quick battle").click();
     button("Other missions").click();
+    button("Back to camp").click();
     expect(intents).toEqual([
       { type: "toggleMuster", fighterId: matriarch.id },
       { type: "fightOnBoard" },
       { type: "fight" },
       { type: "goTo", phase: "board" },
+      { type: "goTo", phase: "camp" },
     ]);
   });
 
@@ -370,6 +353,32 @@ describe("DOM strategic view: behaviour", () => {
   });
 });
 
+describe("DOM strategic view: the gold", () => {
+  const tray = () => root.querySelector<HTMLElement>(".coffer-tray");
+
+  it("opens the ledger and the stash over any screen", () => {
+    const stashed = { ...camp, warband: { ...camp.warband, stash: [{ lootId: "gilded-lead-cloak", amount: 1 }] } };
+    for (const state of [stashed, mustered(ctx, stashed)]) {
+      view.render(modelOf(state));
+      expect(tray()?.hidden).toBe(true);
+      open(".coffer-toggle");
+      expect(tray()?.hidden).toBe(false);
+      expect(testId("ledger-total").textContent).toBe("500");
+      expect(tray()?.textContent).toContain("Gilded lead cloak");
+      open(".coffer-toggle");
+    }
+  });
+
+  it("closes the ledger, with nothing to open, in the aftermath", () => {
+    const state = mustered(ctx, camp);
+    view.render(modelOf(state));
+    open(".coffer-toggle");
+    view.render(modelOf(run(state, { type: "recordBattle", report: report(state) }, ctx)));
+    expect(tray()?.hidden).toBe(true);
+    expect(root.querySelector<HTMLButtonElement>(".coffer-toggle")?.disabled).toBe(true);
+  });
+});
+
 describe("DOM strategic view: debug mode", () => {
   const withDebug = (state: CampaignState) => strategicViewModel(state, ctx, { notice: null, busy: false }, STANDARD_DEBUG_TOOLS);
   const debugMenu = () => root.querySelector<HTMLElement>("[data-testid=debug]");
@@ -387,7 +396,7 @@ describe("DOM strategic view: debug mode", () => {
 
   it("puts the tools beside the funds, folded away until the wrench is clicked, and sends each one's intent", async () => {
     await show(withDebug(camp));
-    expect(debugMenu()?.closest("[data-testid=funds]")).not.toBeNull();
+    expect(debugMenu()?.previousElementSibling?.contains(testId("funds"))).toBe(true);
     expect(tray()?.hidden).toBe(true);
     toggle().click();
     expect(tray()?.hidden).toBe(false);

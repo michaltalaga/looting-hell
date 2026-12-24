@@ -6,10 +6,9 @@ import { CampScreen } from "../camp/campScreen";
 import type { CampScreenParts } from "../camp/campScreen";
 import { aftermathView } from "./aftermathView";
 import type { MissionBoardView } from "./board/missionBoardView";
-import { DebugPanel } from "./debugPanel";
 import type { Emit } from "./elements";
 import { el } from "./elements";
-import { headerView } from "./headerView";
+import { Hud } from "./hud";
 import { MusterScreen } from "./musterScreen";
 import { UiKitDresser } from "./uiKit";
 import type { UiKits } from "./uiKit";
@@ -30,7 +29,7 @@ export class DomStrategicView implements StrategicView {
   private readonly parts: CampScreenParts;
   private readonly quests: MissionBoardView;
   private readonly muster: MusterScreen;
-  private readonly debug = new DebugPanel();
+  private readonly hud = new Hud();
 
   constructor(root: HTMLElement, camp: CampScreenParts, quests: MissionBoardView, kits: UiKits = NO_KITS) {
     this.root = root;
@@ -61,15 +60,10 @@ export class DomStrategicView implements StrategicView {
     return el(
       "div",
       { className: `app${model.busy ? " busy" : ""}${model.screen.kind === "camp" ? " app-camp" : ""}`, attrs: { "aria-busy": String(model.busy) } },
-      this.header(model),
+      this.hud.render(model, this.emit),
       model.notice ? this.notice(model.notice) : null,
       this.screen(model.screen),
     );
-  }
-
-  /** The top bar, with debug mode's tools beside the funds for a player allowed them. */
-  private header(model: StrategicViewModel): HTMLElement {
-    return headerView(model.header, this.emit, model.debug ? this.debug.render(model.debug, this.emit) : null);
   }
 
   private screen(screen: ScreenModel): HTMLElement {
@@ -89,7 +83,7 @@ export class DomStrategicView implements StrategicView {
   private notice(text: string): HTMLElement {
     return el(
       "div",
-      { className: "notice", attrs: { role: "alert" } },
+      { className: "notice toast", attrs: { role: "alert" } },
       el("span", {}, text),
       el(
         "button",

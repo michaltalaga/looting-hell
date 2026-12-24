@@ -1,21 +1,20 @@
-import type { CampaignState, LedgerEntry } from "../../domain/model/campaign";
+import type { CampaignState } from "../../domain/model/campaign";
 import type { Fighter } from "../../domain/model/fighter";
 import type { ImprovementDefinition, ImprovementEffect } from "../../domain/model/home";
 import type { RecruitType } from "../../domain/model/warband";
 import type { EffectCategory } from "../../domain/rules/effects";
 import type { CampaignContext } from "../campaignContext";
 import { homeRulesOf, wagesOf, warbandTypeOf } from "../campaignContext";
-import { fighterCapacity, healCost, hireCost, upkeepBill } from "../queries";
+import { fighterCapacity, healCost, hireCost } from "../queries";
 import { wagesOwed } from "../../domain/model/fighter";
 import { linedUpFighter } from "./linedUpFighter";
-import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, LedgerModel, RosterRowModel } from "./viewModel";
-import { abilityName, capitalised, describeRefusal, fighterName, improvementName, lootName, missesMissions, money, plural, signed } from "./words";
+import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, RosterRowModel } from "./viewModel";
+import { abilityName, describeRefusal, missesMissions, money, plural } from "./words";
 import type { Wage } from "../../domain/model/warband";
 
 export function campModel(state: CampaignState, context: CampaignContext): CampScreenModel {
   const skin = context.theme.skin;
   const rules = homeRulesOf(context, state);
-  const homeCapacity = rules.capacity(state.home);
   const capacity = fighterCapacity(context, state);
   return {
     kind: "camp",
@@ -23,17 +22,11 @@ export function campModel(state: CampaignState, context: CampaignContext): CampS
     homeName: skin.homeName,
     tagline: skin.homeTagline,
     legend: (["roster", "ability", "home"] as const).map((category) => categoryBadge(category, context)),
-    rosterHeading: skin.rosterHeading,
     bandLabel: `${state.warband.fighters.length} of ${capacity} places`,
-    freePlaces: Math.max(0, capacity - state.warband.fighters.length),
     roster: state.warband.fighters.map((fighter) => rosterRow(fighter, state, context)),
     hires: hireableRecruits(state, context).map((recruit) => hireModel(recruit, capacity, state, context)),
     improvements: rules.improvements().map((improvement) => improvementCard(improvement, state, context)),
-    capacityLabel: homeCapacity ? `${homeCapacity.used} of ${homeCapacity.budget} ${context.theme.home.capacity?.name ?? ""}`.trim() : null,
-    ledger: ledgerModel(state, context),
-    stash: state.warband.stash.map((item) => ({ name: lootName(context, item.lootId), amount: `×${item.amount}` })),
     toMissions: { label: "Missions", intent: { type: "goTo", phase: "board" }, enabled: true, reason: null },
-    toGames: { label: "Your games", intent: { type: "toGames" }, enabled: true, reason: null },
   };
 }
 
@@ -190,47 +183,5 @@ function categoryBadge(category: EffectCategory, context: CampaignContext): Badg
       return { text: "Ability", tone: "gold" };
     case "home":
       return { text: `${context.theme.skin.homeShortName} only`, tone: "muted" };
-  }
-}
-
-function ledgerModel(state: CampaignState, context: CampaignContext): LedgerModel {
-  const everyone = state.warband.fighters.map((fighter) => fighter.id);
-  const allStay = upkeepBill(context, state, []);
-  const allGo = upkeepBill(context, state, everyone);
-  const owed = wagesOwed(state.warband.fighters);
-  return {
-    heading: "Ledger",
-    rows: [
-      { label: "When you arrived", amount: String(state.ledger.opening), tone: "plain" },
-      ...state.ledger.entries.map((entry) => ({
-        label: ledgerLabel(entry, state, context),
-        amount: signed(entry.amount),
-        tone: entry.amount < 0 ? ("ember" as const) : ("green" as const),
-      })),
-    ],
-    totalLabel: "In the coffer now",
-    total: String(state.funds),
-    note: [
-      `Each mission costs ${money(allStay.buildings, context)} for the buildings, and ${allStay.wages}${allGo.wages > allStay.wages ? `–${allGo.wages}` : ""} in wages by who goes.`,
-      ...(owed > 0 ? [`Your fighters are owed ${money(owed, context)}: it is paid first after the next mission, and until then nobody is hired and nothing is built.`] : []),
-    ].join(" "),
-  };
-}
-
-function ledgerLabel(entry: LedgerEntry, state: CampaignState, context: CampaignContext): string {
-  const subject = entry.subjectId ?? "";
-  switch (entry.kind) {
-    case "upkeep":
-      return "Upkeep";
-    case "wages":
-      return "Wages";
-    case "hire":
-      return `Hire ${fighterName(state, subject)}`;
-    case "heal":
-      return `Heal ${fighterName(state, subject)}`;
-    case "raise":
-      return `${capitalised(context.theme.skin.improvementNoun)}: ${improvementName(context, subject)}`;
-    case "grant":
-      return "Added in debug mode";
   }
 }

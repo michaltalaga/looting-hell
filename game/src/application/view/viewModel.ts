@@ -18,20 +18,6 @@ export interface ActionModel {
   readonly reason: string | null;
 }
 
-export interface StepModel {
-  readonly label: string;
-  readonly status: "done" | "current" | "upcoming";
-  readonly intent: Intent | null;
-}
-
-export interface HeaderModel {
-  readonly warbandName: string;
-  readonly summary: string;
-  readonly fundsLabel: string;
-  readonly fundsNote: string;
-  readonly steps: readonly StepModel[];
-}
-
 /** A fighter as any line-up of the band shows them: who they are, how far they have come and what is wrong with them. */
 export interface LinedUpFighterModel {
   readonly fighterId: string;
@@ -91,6 +77,16 @@ export interface LedgerModel {
   readonly note: string;
 }
 
+/** What the band has to spend, shown over every screen; opened, it tells where it came from and went. */
+export interface FundsModel {
+  readonly label: string;
+  /** What is to know about it now, such as what falls due after the mission. */
+  readonly note: string;
+  /** Null right after a battle, whose gains and wages are entered only on the way home. */
+  readonly ledger: LedgerModel | null;
+  readonly stash: readonly { readonly name: string; readonly amount: string }[];
+}
+
 /** A kind of fighter to hire: the button, and what they will be paid. */
 export interface HireModel {
   readonly action: ActionModel;
@@ -129,21 +125,13 @@ export interface CampScreenModel {
   readonly homeName: string;
   readonly tagline: string;
   readonly legend: readonly BadgeModel[];
-  readonly rosterHeading: string;
   /** How many are in the band, of how many it may keep. */
   readonly bandLabel: string;
-  /** Places left for hires. */
-  readonly freePlaces: number;
   readonly roster: readonly RosterRowModel[];
   readonly hires: readonly HireModel[];
   readonly improvements: readonly ImprovementCardModel[];
-  readonly capacityLabel: string | null;
-  readonly ledger: LedgerModel;
-  readonly stash: readonly { readonly name: string; readonly amount: string }[];
   /** The way to the board of missions, which are always on offer. */
   readonly toMissions: ActionModel;
-  /** Leaves for the list of the player's games. */
-  readonly toGames: ActionModel;
 }
 
 /** The board of missions, a screen of its own: every mission on offer, and the way home. */
@@ -210,6 +198,7 @@ export interface MusterScreenModel {
   readonly fightOnBoard: ActionModel;
   /** Back to the board of missions. */
   readonly back: ActionModel;
+  readonly toCamp: ActionModel;
 }
 
 /** A fighter who went on the mission, as the aftermath shows them. */
@@ -270,8 +259,10 @@ export interface DebugModel {
 }
 
 export interface StrategicViewModel {
-  readonly header: HeaderModel;
   readonly screen: ScreenModel;
+  readonly funds: FundsModel;
+  /** Leaves the game, which is saved as it is played, for the main menu. */
+  readonly toMainMenu: ActionModel;
   readonly notice: string | null;
   readonly busy: boolean;
   /** The warband whose UI kit the screens wear, by its type's id; a piece it has no kit for keeps the game's own look. */

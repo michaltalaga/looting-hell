@@ -7,7 +7,7 @@ import { figureInBand } from "../figures";
 import { leaderTypeOf } from "../../domain/model/warband";
 import type { InjuryOutcome } from "../../domain/rules/ruleset";
 import type { AftermathScreenModel, FallenModel, Fate, VeteranModel } from "./viewModel";
-import { abilityName, fighterName, injuryName, lootName, missesMissions, missionName, money, plural, signed, statLabel } from "./words";
+import { abilityName, backHome, fighterName, injuryName, lootName, missesMissions, missionName, money, plural, signed, statLabel } from "./words";
 
 const TITLES: Readonly<Record<BattleOutcome, string>> = { won: "Victory", lost: "Driven off", draw: "Stalemate" };
 const VERBS: Readonly<Record<BattleOutcome, string>> = { won: "Beat", lost: "Lost to", draw: "Drew with" };
@@ -47,7 +47,7 @@ export function aftermathModel(state: CampaignState, context: CampaignContext): 
     total: money(record.fundsGained, context),
     upkeepNote: `Upkeep for this mission, ${money(bill.buildings + bill.wages, context)} (wages ${bill.wages}, buildings ${bill.buildings}), is paid at ${context.theme.skin.homeShortName.toLowerCase()}.`,
     continue: {
-      label: `Back to ${context.theme.skin.phaseNames.camp.toLowerCase()}`,
+      label: backHome(context),
       intent: { type: "enterCamp" },
       enabled: true,
       reason: null,

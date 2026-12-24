@@ -41,7 +41,7 @@ export class MusterScreen {
       el(
         "section",
         { className: "lineup", attrs: { "aria-label": model.heading } },
-        el("div", { className: "lineup-heading" }, el("h1", { className: "fell" }, model.heading), el("span", { className: "gold" }, model.countLabel)),
+        el("div", { className: "lineup-heading" }, el("h1", { className: "fell" }, model.heading), el("span", { className: "gold" }, model.countLabel), actionButton(model.toCamp, emit, "button button-small button-quiet to-camp")),
         el("div", { className: "line-up", attrs: { role: "group", "aria-label": "Band" } }, ...[...this.cards.values()].map(({ button }) => button)),
         this.numbers(model),
       ),

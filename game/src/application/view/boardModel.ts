@@ -4,6 +4,7 @@ import type { CampaignContext } from "../campaignContext";
 import { missionsOffered } from "../queries";
 import { missionCard } from "./missionModel";
 import type { BoardScreenModel, MissionOfferModel } from "./viewModel";
+import { backHome } from "./words";
 
 /** The board of missions: every one on offer to the warband, each to be taken down and a team picked for it. */
 export function boardModel(state: CampaignState, context: CampaignContext): BoardScreenModel {
@@ -11,7 +12,7 @@ export function boardModel(state: CampaignState, context: CampaignContext): Boar
     kind: "board",
     heading: context.theme.skin.phaseNames.board,
     missions: missionsOffered(context, state).map((mission) => missionOnOffer(mission, state, context)),
-    back: { label: `Back to ${context.theme.skin.phaseNames.camp.toLowerCase()}`, intent: { type: "goTo", phase: "camp" }, enabled: true, reason: null },
+    back: { label: backHome(context), intent: { type: "goTo", phase: "camp" }, enabled: true, reason: null },
   };
 }
 

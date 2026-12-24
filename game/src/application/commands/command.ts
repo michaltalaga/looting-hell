@@ -9,7 +9,7 @@ export type Command =
   | { readonly type: "hire"; readonly recruitId: string }
   | { readonly type: "heal"; readonly fighterId: string }
   | { readonly type: "raise"; readonly improvementId: string }
-  | { readonly type: "goTo"; readonly phase: Exclude<Phase, "aftermath"> }
+  | { readonly type: "goTo"; readonly phase: "camp" | "board" }
   | { readonly type: "chooseMission"; readonly missionId: string }
   | { readonly type: "toggleMuster"; readonly fighterId: string }
   | { readonly type: "recordBattle"; readonly report: BattleReport }

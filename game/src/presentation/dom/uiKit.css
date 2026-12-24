@@ -4,8 +4,7 @@
  * them, its edge width and its ink from the variables the dresser sets (uiKit.ts).
  */
 
-.kit-window .panel.side,
-.kit-window .camp-title {
+.kit-window .panel.side {
   border-style: solid;
   border-width: var(--kit-window-edge);
   border-image: var(--kit-window-normal) var(--kit-window-slice) fill / var(--kit-window-edge) round;
@@ -15,13 +14,6 @@
   --muted: color-mix(in srgb, var(--kit-window-ink) 72%, transparent);
   --gold: var(--kit-window-ink);
   color: var(--text);
-}
-
-/* A small window lies over the camp's picture, so its frame is half as heavy. */
-.kit-window .camp-title {
-  --edge: calc(var(--kit-window-edge) / 2);
-  border-width: var(--edge);
-  border-image: var(--kit-window-normal) var(--kit-window-slice) fill / var(--edge) round;
 }
 
 .kit-tooltip .card,

@@ -1,3 +1,10 @@
+/* The loot stands under the gold it adds to. */
+@media (min-width: 1101px) {
+  .aftermath .panel.side:last-child {
+    margin-top: var(--hud-room);
+  }
+}
+
 /* What became of those who fell: a card each, shown one after another, the fate stamped on it. */
 .fates {
   --blood: #8c1f12;

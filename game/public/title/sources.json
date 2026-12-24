@@ -9,6 +9,7 @@
     "manuscript.webp": { "model": "flux-3-image-klein", "draft": "manuscript" },
     "manuscript-gold.png": { "model": "flux-3-image-klein", "draft": "manuscript", "made": "a mask of the draft's gold, for the shine" },
     "molten.webp": { "model": "ming-image-0.2-design", "draft": "molten gold" },
+    "molten-logo.webp": { "model": "ming-image-0.2-design", "draft": "molten gold", "made": "the lettering and its skull cut out of molten.webp, small, for the game's screens" },
     "painting-base.webp": { "model": "ming-image-0.2-design", "draft": "Bosch painting", "made": "the painting without its sign" },
     "painting-sign.webp": { "model": "ming-image-0.2-design", "draft": "Bosch painting", "made": "the sign, cut out so it can swing" },
     "painting-backdrop.webp": { "model": "ming-image-0.2-design", "draft": "Bosch painting", "made": "a small blurred copy that fills the screen behind the painting" },

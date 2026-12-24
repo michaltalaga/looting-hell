@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { KIT_LAYOUT, band, building, card, chooseMission, coffer, funds, hires, lineUp, scene, takeMission, turnTo } from "./campPage.ts";
+import { KIT_LAYOUT, band, building, card, chooseMission, coffer, funds, hires, lineUp, missions, scene, takeMission, turnTo } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, startGame } from "./newGame.ts";
 
@@ -14,8 +14,7 @@ test("a new campaign starts at camp with the starting mob", async ({ page }) => 
   await expect(page).toHaveTitle(/Looting Hell/);
   await expect(funds(page)).toContainText("500 gold");
   await expect(await band(page)).toHaveCount(6);
-  await expect(page.getByText("6 of 10 places", { exact: true })).toBeVisible();
-  await expect(page.locator('[aria-current="step"]')).toHaveText("Camp");
+  await expect(await hires(page)).toContainText("6 of 10 places");
   await expect(await building(page, "bonesetters-tent")).toContainText("Level 1 of 2");
 });
 
@@ -27,13 +26,29 @@ test("the buildings stand side by side, and what is clicked is told on a card be
   await expect(jaw).toContainText("The Gaping Jaw");
   await building(page, "reliquary");
   await expect(jaw).toBeHidden();
-  await coffer(page);
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.locator(".camp-card")).toHaveCount(0);
   await (await building(page, "gaping-jaw")).getByRole("button", { name: "Build · 160 gold" }).click();
   await expect(scene(page).locator('[data-plot="gaping-jaw"].status-built')).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".camp-card")).toHaveCount(0);
+});
+
+test("the gold floats over the camp and opens the ledger, until a click elsewhere", async ({ page }) => {
+  await coffer(page);
+  await scene(page).click({ position: { x: 5, y: 400 } });
+  await expect(page.getByTestId("ledger")).toBeHidden();
+  await coffer(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("ledger")).toBeHidden();
+});
+
+test("the logo is a sign: clicking it leads nowhere", async ({ page }) => {
+  const address = page.url();
+  const box = (await page.getByRole("img", { name: "Looting Hell" }).boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await expect(page.getByTestId("camp-screen")).toBeVisible();
+  expect(page.url()).toBe(address);
 });
 
 test("the whole band stands side by side, its leader told of first, and stays so after a reload", async ({ page }) => {
@@ -66,9 +81,15 @@ test("on a phone the band and the buildings fit the screen, and a card covers th
   }
 });
 
-test("a browser that draws no 3D shows the buildings in place of the camp", async ({ page }) => {
+test("a browser that draws no 3D shows the buildings in place of the camp, with a button to the missions", async ({ page }) => {
+  const toMissions = page.getByTestId("camp-screen").getByRole("button", { name: "Missions", exact: true });
+  await expect(toMissions).toHaveCount(0);
   await page.locator('[data-kind="camp"]').click();
   await expect(scene(page)).toHaveAttribute("data-scene", "buildings");
+  await page.setViewportSize({ width: 390, height: 780 });
+  await expect(toMissions).toBeInViewport({ ratio: 1 });
+  await toMissions.click();
+  await expect(page.getByTestId("board-screen")).toBeVisible();
 });
 
 test("each band has its own buildings beside the shared ones", async ({ page }) => {
@@ -80,7 +101,7 @@ test("each band has its own buildings beside the shared ones", async ({ page }) 
   await expect(scene(page).locator('[data-plot="drill-yard"]')).toBeVisible();
   await expect(scene(page).locator('[data-plot="gaping-jaw"]')).toHaveCount(0);
   await expect(funds(page)).toContainText("600 gold");
-  await expect(page.getByText("6 of 7 places", { exact: true })).toBeVisible();
+  await expect(await hires(page)).toContainText("6 of 7 places");
 });
 
 test("the whole loop: build, hire, muster, fight, aftermath, back to camp", async ({ page }) => {
@@ -125,7 +146,6 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await expect(ledger).toContainText("Upkeep−20");
   await expect(ledger).toContainText("Wages−72");
   await expect(page.getByTestId("ledger-total")).toHaveText(String(285 + gained - 92));
-  await expect(page.getByText("1 mission done")).toBeVisible();
 });
 
 test("the same seed fights the same battle", async ({ page, browser }) => {
@@ -173,37 +193,31 @@ test("the band can't outgrow its camp, until a tavern makes room", async ({ page
   const rioter = async () => (await hires(page)).getByRole("button", { name: /Hire a rioter/ });
   for (let hired = 0; hired < 4; hired++) await (await rioter()).click();
   await expect(await band(page)).toHaveCount(10);
-  await expect(page.getByText("10 of 10 places", { exact: true }).first()).toBeVisible();
+  await expect(await hires(page)).toContainText("10 of 10 places");
   await expect(await rioter()).toBeDisabled();
   await expect(await rioter()).toHaveAttribute("title", "No free places: the warband holds 10.");
   await page.keyboard.press("Escape");
   await (await building(page, "gaping-jaw")).getByRole("button", { name: /Build/ }).click();
-  await expect(page.getByText("10 of 12 places", { exact: true }).first()).toBeVisible();
+  await expect(await hires(page)).toContainText("10 of 12 places");
   await expect(await rioter()).toBeEnabled();
 });
 
-test("the steps move between camp, the missions and the muster of the one chosen", async ({ page }) => {
-  const steps = page.getByRole("navigation", { name: "Between fights" });
-  await expect(steps.getByRole("button", { name: "Muster" })).toHaveCount(0);
-  await steps.getByRole("button", { name: "Missions" }).click();
-  await expect(page.getByTestId("board-screen")).toBeVisible();
-  await takeMission(page);
-  await steps.getByRole("button", { name: "Camp" }).click();
+test("the camp leads into the missions, and every screen on the way leads back to it", async ({ page }) => {
+  const back = page.getByRole("button", { name: "Back to camp" });
+  await missions(page);
+  await back.click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
-  await steps.getByRole("button", { name: "Muster" }).click();
-  await expect(page.getByTestId("muster-screen")).toBeVisible();
-  await expect(page.locator('[aria-current="step"]')).toHaveText("Muster");
-  await page.getByRole("navigation", { name: "Between fights" }).getByRole("button", { name: "Camp" }).click();
+  await takeMission(page);
+  await back.click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
 });
 
-test("Your games leads back to the list, where the game goes on as it was left", async ({ page }) => {
-  const saved = page.waitForResponse(isSave);
+test("Main menu leads out of the game, which goes on later as it was left", async ({ page }) => {
   await (await building(page, "gaping-jaw")).getByRole("button", { name: /Build/ }).click();
   await expect(funds(page)).toContainText("340 gold");
-  await saved;
-  await page.getByRole("button", { name: "Your games" }).click();
-  await expect(page.getByTestId("games-list")).toBeVisible();
+  await page.getByRole("button", { name: "Main menu" }).click();
+  await expect(page.getByTestId("title-screen")).toBeVisible();
+  await page.goto("/games");
   await page.getByRole("article", { name: "Mad Meg's mob" }).getByRole("button", { name: "Continue" }).click();
   await expect(funds(page)).toContainText("340 gold");
   await expect(await building(page, "gaping-jaw")).toContainText("Level 1 of 3");
@@ -238,14 +252,13 @@ test("the camp wears its warband's UI kit", async ({ page }) => {
   const fileOf = (value: string) => /url\("?([^")]+)"?\)/.exec(value)?.[1]?.split("/").pop() ?? "none";
   const piece = (name: string) => app.evaluate((element, variable) => getComputedStyle(element).getPropertyValue(variable), `--kit-${name}`).then(fileOf);
   const shown = (locator: ReturnType<Page["locator"]>) => locator.evaluate((element) => getComputedStyle(element).borderImageSource).then(fileOf);
-  const toMissions = page.getByTestId("camp-screen").getByRole("button", { name: "Missions", exact: true });
+  const toMainMenu = page.getByRole("button", { name: "Main menu" });
   await expect.poll(() => page.locator(".coffer-token").evaluate((element) => getComputedStyle(element).backgroundImage).then(fileOf)).toBe(await piece("token-normal"));
-  await expect.poll(() => shown(page.locator(".camp-title"))).toBe(await piece("window-normal"));
   const jaw = await building(page, "gaping-jaw");
   await expect.poll(() => shown(jaw)).toBe(await piece("tooltip-normal"));
-  await expect.poll(() => shown(toMissions)).toBe(await piece("button-normal"));
-  await toMissions.hover();
-  await expect.poll(() => shown(toMissions)).toBe(await piece("button-hover"));
+  await expect.poll(() => shown(toMainMenu)).toBe(await piece("button-normal"));
+  await toMainMenu.hover();
+  await expect.poll(() => shown(toMainMenu)).toBe(await piece("button-hover"));
   expect(await piece("button-hover")).not.toBe(await piece("button-normal"));
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("camp-in-ui-kit.png", KIT_LAYOUT);

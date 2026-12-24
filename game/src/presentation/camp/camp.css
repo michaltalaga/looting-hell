@@ -1,4 +1,4 @@
-/* The camp between fights: a scene filling the screen, with the coffer, the card of what was picked and the way on laid over it. */
+/* The camp between fights: a scene filling the screen, with the logo, the switch of views and the card of what was picked laid over it. */
 
 .app-camp {
   height: 100vh;
@@ -130,6 +130,11 @@
   font: inherit;
   cursor: pointer;
 }
+.camp-overlay > .camp-hire {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
 .hire-mark {
   display: grid;
   place-items: center;
@@ -151,7 +156,7 @@
 /* The band and the buildings side by side, in the room the HUD leaves free round the edges. */
 .camp-scene.sheet {
   display: flex;
-  padding: 136px 384px 84px 24px;
+  padding: 142px 384px 20px 24px;
 }
 .sheet-free {
   flex: 1;
@@ -324,20 +329,19 @@
   position: absolute;
   pointer-events: auto;
 }
-.camp-title {
-  top: 16px;
-  left: 20px;
-  max-width: 420px;
-  padding: 10px 16px;
-  border-radius: 6px;
-  background: rgb(18 14 11 / 0.72);
+/* The logo in the corner, with the switch of views beside it. */
+.camp-top {
+  top: 8px;
+  left: 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
 }
-.camp-title h1.fell {
-  font-size: 1.6rem;
+/* Beside the logo, level with the gold across the screen. */
+.camp-top > :not(.logo) {
+  margin-top: 10px;
 }
 .camp-switch {
-  top: 16px;
-  right: 20px;
   display: flex;
   border: 1px solid #6b5230;
   border-radius: 6px;
@@ -357,51 +361,11 @@
   background: #3a2a18;
   color: var(--gold);
 }
-.camp-coffer {
-  top: 66px;
-  right: 20px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
-  border: 1px solid #6b5230;
-  border-radius: 6px;
-  background: rgb(36 27 18 / 0.9);
-  color: var(--gold);
-  font: inherit;
-  cursor: pointer;
-}
-.camp-coffer.selected,
-.camp-coffer:hover {
-  border-color: var(--gold);
-}
-.coffer-label {
-  font-family: var(--display);
-}
-.coffer-amount {
-  font-size: 1.2rem;
-  font-weight: 600;
-  font-variant-numeric: lining-nums tabular-nums;
-}
-.camp-band-label {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin: 0;
-}
-.camp-actions {
-  right: 20px;
-  bottom: 16px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  white-space: nowrap;
-}
 .camp-card-slot {
-  top: 142px;
+  top: var(--hud-room);
   right: 20px;
   width: min(340px, calc(100% - 40px));
-  max-height: calc(100% - 222px);
+  max-height: calc(100% - var(--hud-room) - 16px);
   overflow: auto;
 }
 .camp-card-slot .card {
@@ -485,38 +449,25 @@
 
 /* On a narrow screen nothing stands beside anything: the views take the whole width, and a card comes up from the bottom, over them. */
 @container (max-width: 899px) {
-  .camp-title {
-    top: 8px;
+  .camp-top {
+    top: 6px;
     left: 8px;
-    padding: 6px 10px;
+    gap: 8px;
   }
-  .camp-title h1.fell {
-    font-size: 1.1rem;
+  .camp-top .logo {
+    --logo-width: 84px;
   }
-  .camp-switch {
-    top: 72px;
-    right: auto;
-    left: 8px;
-  }
-  .camp-coffer {
-    top: 8px;
-    right: 8px;
-    padding: 6px 10px;
-  }
-  .coffer-label {
-    display: none;
+  /* Under the gold, which takes the row beside the logo. */
+  .camp-top > :not(.logo) {
+    margin-top: 58px;
   }
   .camp-scene.sheet {
-    padding: 120px 8px 76px;
-  }
-  .camp-actions {
-    right: 8px;
-    bottom: 10px;
+    padding: 112px 8px 8px;
   }
   .camp-card-slot {
     top: auto;
     right: 8px;
-    bottom: 76px;
+    bottom: 8px;
     width: calc(100% - 16px);
     max-height: 62%;
   }
@@ -530,6 +481,17 @@
   }
   .fighter-card-figure {
     height: 200px;
+  }
+}
+
+/* On a phone the way to the missions, where it is a button, still fits beside the switch. */
+@container (max-width: 480px) {
+  .camp-switch button {
+    padding: 4px 7px;
+    font-size: 0.9rem;
+  }
+  .camp-top .button svg {
+    display: none;
   }
 }
 

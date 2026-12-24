@@ -64,13 +64,13 @@ test.describe("with less motion, so each screen is still", () => {
     await expect(entry(page, /Title screen/)).toContainText("Emblem");
   });
 
-  test("Campaign opens the player's games, whose name leads back to the title screen", async ({ page }) => {
+  test("Campaign opens the player's games, which lead back to the main menu", async ({ page }) => {
     await openMenu(page);
     await entry(page, /Campaign/).click();
     // Cloudflare serves games.html at /games.
     await expect(page).toHaveURL(/\/games/);
     await expect(page.getByTestId("games-list")).toBeVisible();
-    await page.getByRole("link", { name: "Looting Hell" }).click();
+    await page.getByRole("button", { name: "Main menu" }).click();
     await expect(screen(page)).toBeVisible();
   });
 

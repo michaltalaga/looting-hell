@@ -104,9 +104,9 @@ class RoadCampScene implements CampScene {
     beds.forEach((bed, index) => stage.models.place(`bed ${index}`, { ...bed, model: this.look.models.bed, height: plan.heightAt(bed) }));
     stage.models.keepOnly((name) => !name.startsWith("bed ") || Number(name.slice("bed ".length)) < beds.length);
     stage.band.show(band);
-    const present = new Set(["missions", ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => `fighter ${id}`), ...(model.freePlaces > 0 ? ["hire"] : [])]);
+    const present = new Set(["missions", "hire", ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => `fighter ${id}`)]);
     for (const place of places) this.showFighter(place);
-    if (model.freePlaces > 0) this.showHire(pointAt(this.look.gathering.hire, plan.heightAt(this.look.gathering.hire)));
+    this.showHire(pointAt(this.look.gathering.hire, plan.heightAt(this.look.gathering.hire)));
     this.showBoard(plan);
     for (const [name, { button }] of this.pickables) {
       if (present.has(name)) continue;
@@ -206,7 +206,7 @@ class RoadCampScene implements CampScene {
 
   private showHire(at: Vector3): void {
     const button = this.pickable("hire", { kind: "hire" }, "camp-hire", "Hire a fighter", at, RING.hire, { "data-focus": "hire" });
-    button.replaceChildren(el("span", { className: "hire-mark", attrs: { "aria-hidden": "true" } }, "+"));
+    button.replaceChildren(el("span", { className: "plate" }, "Hire"), el("span", { className: "hire-mark", attrs: { "aria-hidden": "true" } }, "+"));
     this.overlay.lay(button, at, 0);
   }
 

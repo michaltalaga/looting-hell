@@ -1,0 +1,108 @@
+/* What floats over every screen between fights: the gold, debug mode's tools and the way out, in the top right corner. */
+.app {
+  /* How much of a screen's top the HUD takes, for what stands under it. */
+  --hud-room: 78px;
+}
+.hud {
+  position: absolute;
+  z-index: 10;
+  top: 14px;
+  right: 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.coffer-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 5px 14px 5px 10px;
+  border: 1px solid #6b5230;
+  border-radius: 6px;
+  background: rgb(36 27 18 / 0.92);
+  color: var(--gold);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.coffer-toggle:disabled {
+  cursor: default;
+}
+.coffer-token {
+  display: grid;
+}
+.funds {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.funds-amount {
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.debug-toggle {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px dashed #6b5b48;
+  border-radius: 4px;
+  background: rgb(18 14 11 / 0.8);
+  color: #cfc3aa;
+  cursor: pointer;
+}
+.coffer-toggle:hover:not(:disabled),
+.coffer-toggle[aria-expanded="true"],
+.debug-toggle:hover,
+.debug-toggle[aria-expanded="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.coffer-toggle:focus-visible,
+.debug-toggle:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+/* A tray opens under the whole HUD, at its right edge. */
+.tray {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  overflow: auto;
+  max-height: calc(100vh - 100px);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+.tray[hidden] {
+  display: none;
+}
+.coffer-tray {
+  width: min(340px, calc(100vw - 16px));
+}
+.debug-tray {
+  min-width: 180px;
+}
+
+@media (max-width: 900px) {
+  .hud {
+    top: 8px;
+    right: 8px;
+    gap: 6px;
+  }
+  .hud .coffer-toggle {
+    gap: 6px;
+    padding: 3px 8px;
+  }
+  .hud .funds-amount {
+    font-size: 1.05rem;
+  }
+}
+/* On a phone the way out is its door alone; its name is still there for a screen reader. */
+@media (max-width: 600px) {
+  .hud .hud-menu {
+    gap: 0;
+    font-size: 0;
+  }
+}

@@ -1,8 +1,8 @@
 import type { CampScreenModel } from "../../application/view/viewModel";
 import type { Emit } from "../dom/elements";
-import { ARROW_ICON, COIN_ICON, actionButton, el, icon } from "../dom/elements";
+import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
+import { logo } from "../dom/logo";
 import { campCard } from "./campCards";
-import { isSameTarget } from "./campScene";
 import "./camp.css";
 import type { CampPictures, CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget } from "./campScene";
 import type { CampLooks } from "./road/campLook";
@@ -31,9 +31,9 @@ export interface CampScreenParts {
 }
 
 /**
- * The camp between fights: the camp as a scene the player clicks in, with what they pick shown on a
- * card beside it, the coffer, and the way on to the muster. Each view is kept once made, put away
- * while another is looked at, and only told what changed; they are made again when the warband changes.
+ * The camp between fights, the game's main screen: a scene the player clicks in, with what they pick shown on
+ * a card beside it. The ways on, to a mission and to hire, stand in the camp itself. Each view is kept once
+ * made, put away while another is looked at, and only told what changed; they are made again when the warband changes.
  */
 export class CampScreen {
   readonly element: HTMLElement;
@@ -47,13 +47,16 @@ export class CampScreen {
   /** The views made so far of this warband's camp, by kind; null while one is being made. */
   private readonly scenes = new Map<string, CampScene | null>();
   private warband: string | null = null;
+  /** Whether a view couldn't be shown here, as the 3D one in a browser that draws no 3D: then the board in it can't be clicked. */
+  private viewMissing = false;
+  private readonly logo = logo();
 
   constructor(parts: CampScreenParts) {
     this.parts = parts;
     this.kind = parts.kinds.some((kind) => kind.id === parts.chosen) ? parts.chosen : (parts.kinds[0]?.id ?? "");
     this.stage = el("div", { className: "camp-stage" });
     this.hud = el("div", { className: "camp-hud" });
-    this.element = el("section", { className: "screen camp", attrs: { "data-testid": "camp-screen", "aria-label": "Camp" } }, this.stage, this.hud);
+    this.element = el("section", { className: "screen camp", attrs: { "data-testid": "camp-screen" } }, this.stage, this.hud);
     this.element.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && this.selected) this.select(null);
     });
@@ -97,6 +100,7 @@ export class CampScreen {
       console.warn(`The camp couldn't be shown as ${kindId}`, error);
       if (!isWanted()) return;
       this.scenes.delete(kindId);
+      this.viewMissing = true;
       if (this.kind === kindId && kindId !== this.parts.fallback) this.turnTo(this.parts.fallback);
     });
   }
@@ -116,7 +120,7 @@ export class CampScreen {
     return { look: this.parts.looks.lookFor(warband), pictures: this.parts.pictures };
   }
 
-  /** The board of missions, wherever a scene has it standing, leaves the camp as the button does; anything else shows its card. */
+  /** The board of missions, wherever a scene has it standing, leaves the camp; anything else shows its card. */
   private pick(target: CampTarget): void {
     if (target.kind === "missions") {
       if (this.model) this.emit(this.model.toMissions.intent);
@@ -156,11 +160,9 @@ export class CampScreen {
     const card = this.selected ? campCard(this.selected, model, this.emit, this.settingFor(model.warbandType)) : null;
     if (this.selected && !card) this.selected = null;
     this.scenes.get(this.kind)?.show(sceneModelOf(model, this.selected));
+    this.element.setAttribute("aria-label", model.homeName);
     const parts = [
-      el("div", { className: "camp-title" }, el("h1", { className: "fell" }, model.homeName), el("p", { className: "camp-band-label" }, el("span", { className: "fell" }, model.rosterHeading), el("span", { className: "muted small" }, model.bandLabel)), model.capacityLabel && el("p", { className: "small" }, model.capacityLabel)),
-      this.kindSwitch(),
-      this.coffer(model),
-      el("div", { className: "camp-actions" }, actionButton(model.toGames, this.emit, "button button-quiet"), this.toMissions(model)),
+      el("div", { className: "camp-top" }, this.logo, this.kindSwitch(), this.viewMissing && this.toMissions(model)),
       card ? el("aside", { className: "camp-card-slot", attrs: { "aria-label": "Chosen" } }, card, this.closeButton()) : null,
     ];
     this.hud.replaceChildren(...parts.filter((part): part is HTMLElement => part !== null));
@@ -174,23 +176,9 @@ export class CampScreen {
     );
   }
 
-  private coffer(model: CampScreenModel): HTMLElement {
-    const target: CampTarget = { kind: "coffer" };
-    return el(
-      "button",
-      {
-        className: `camp-coffer${isSameTarget(target, this.selected) ? " selected" : ""}`,
-        attrs: { type: "button", "data-testid": "coffer", "aria-pressed": String(isSameTarget(target, this.selected)), "data-focus": "coffer" },
-        onClick: () => this.select(isSameTarget(target, this.selected) ? null : target),
-      },
-      el("span", { className: "coffer-token" }, icon(COIN_ICON, 26)),
-      el("span", { className: "stack" }, el("span", { className: "coffer-label" }, model.ledger.heading), el("span", { className: "coffer-amount" }, model.ledger.total)),
-    );
-  }
-
-  /** Leaves for the board of missions. */
+  /** Leaves for the board of missions, for a player who can't click the one standing in the camp. */
   private toMissions(model: CampScreenModel): HTMLButtonElement {
-    const button = actionButton(model.toMissions, this.emit, "button button-primary button-wide");
+    const button = actionButton(model.toMissions, this.emit, "button button-primary button-small");
     button.append(icon(ARROW_ICON, 18));
     return button;
   }
@@ -213,8 +201,6 @@ function sceneModelOf(model: CampScreenModel, selected: CampTarget | null): Camp
       levelLabel: improvement.levelLabel,
     })),
     band: model.roster.map(({ fighterId, recruitId, figure, recovering, owed, level, wounds }) => ({ id: fighterId, recruitId, figure, recovering, owed, level, wounds })),
-    // The band has no cap, so one place to hire into is always shown while anyone can be hired.
-    freePlaces: model.freePlaces,
     selected,
   };
 }

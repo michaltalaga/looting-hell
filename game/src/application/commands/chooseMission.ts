@@ -1,4 +1,5 @@
-import { selectionOnArrival } from "./goTo";
+import type { CampaignState } from "../../domain/model/campaign";
+import type { CampaignContext } from "../campaignContext";
 import type { Command, CommandHandler } from "./command";
 import { accepted, refused, requirePhase } from "./command";
 
@@ -14,3 +15,8 @@ export const chooseMission: CommandHandler<Extract<Command, { type: "chooseMissi
     { type: "phaseChanged", phase: "muster" },
   );
 };
+
+/** Those picked last who can still go: the team of the last mission, less its dead and wounded, or nobody before the first. */
+function selectionOnArrival(state: CampaignState, context: CampaignContext): readonly string[] {
+  return state.musterSelection.filter((id) => state.warband.fighters.some((fighter) => fighter.id === id && context.ruleset.muster.isEligible(fighter)));
+}

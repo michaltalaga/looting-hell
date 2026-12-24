@@ -35,7 +35,7 @@ class BandScene implements CampScene {
   }
 
   show(model: CampSceneModel): void {
-    const shown = [...model.band.map((fighter) => this.fighter(fighter)), ...(model.freePlaces > 0 ? [this.hire()] : [])];
+    const shown = [...model.band.map((fighter) => this.fighter(fighter)), this.hire()];
     this.cards = new Map(shown);
     const buttons = shown.map(([, { button }]) => button);
     // Cards that stay are left in place, so what the player looks at doesn't flicker.

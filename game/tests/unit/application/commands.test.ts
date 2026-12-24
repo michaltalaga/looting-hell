@@ -184,25 +184,12 @@ describe("chooseMission", () => {
 });
 
 describe("goTo", () => {
-  it("goes back to the muster only for a mission already chosen", () => {
-    expect(refusalOf(attempt(camp, { type: "goTo", phase: "muster" }, ctx))).toEqual({ code: "noMission" });
-    const back = run(mustered(ctx, camp), { type: "goTo", phase: "camp" }, ctx);
-    expect(run(back, { type: "goTo", phase: "muster" }, ctx).missionId).toBe(firstMission(ctx, camp).id);
-  });
-
-  it("keeps an earlier choice that still holds", () => {
-    const mustering = mustered(ctx, camp);
-    const chosen = run(mustering, { type: "toggleMuster", fighterId: matriarch.id }, ctx);
-    const back = run(run(chosen, { type: "goTo", phase: "camp" }, ctx), { type: "goTo", phase: "muster" }, ctx);
-    expect(back.musterSelection).toEqual(chosen.musterSelection);
-  });
-
-  it("walks between home, the board and the muster", () => {
-    const board = run(mustered(ctx, camp), { type: "goTo", phase: "board" }, ctx);
+  it("walks between home and the board, and back to either from the muster", () => {
+    const board = run(camp, { type: "goTo", phase: "board" }, ctx);
     expect(board.phase).toBe("board");
-    expect(run(board, { type: "goTo", phase: "muster" }, ctx).phase).toBe("muster");
     expect(run(board, { type: "goTo", phase: "camp" }, ctx).phase).toBe("camp");
-    expect(refusalOf(attempt(run(camp, { type: "goTo", phase: "board" }, ctx), { type: "goTo", phase: "muster" }, ctx))).toEqual({ code: "noMission" });
+    expect(run(mustered(ctx, camp), { type: "goTo", phase: "board" }, ctx).phase).toBe("board");
+    expect(run(mustered(ctx, camp), { type: "goTo", phase: "camp" }, ctx).phase).toBe("camp");
   });
 
   it("refuses to leave from the wrong place", () => {
@@ -211,7 +198,7 @@ describe("goTo", () => {
       expected: "muster",
       actual: "camp",
     });
-    expect(refusalOf(attempt(inPhase(camp, "aftermath"), { type: "goTo", phase: "muster" }, ctx)).code).toBe("wrongPhase");
+    expect(refusalOf(attempt(inPhase(camp, "aftermath"), { type: "goTo", phase: "board" }, ctx)).code).toBe("wrongPhase");
   });
 });
 

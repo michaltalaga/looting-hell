@@ -29,8 +29,7 @@ describe("the whole band side by side", () => {
     expect(at('[data-fighter="b"]').textContent).toContain("Level 1");
     expect(at('[data-fighter="b"] .line-up-wounds').textContent).toBe("broken arm, one ear");
     expect(at('[data-fighter="a"] .line-up-wounds').classList.contains("muted")).toBe(true);
-    scene.show({ ...CAMP, freePlaces: 0 });
-    expect(scene.element.querySelector(".camp-hire")).toBeNull();
+    expect(at(".camp-hire").textContent).toContain("Hire");
   });
 
   it("draws a stand-in for a fighter no picture can be taken of", async () => {
@@ -57,7 +56,7 @@ describe("the whole band side by side", () => {
     const { scene } = shown(bandScene);
     expect(scene.opensOn(CAMP)).toEqual({ kind: "fighter", id: "a" });
     expect(scene.opensOn({ ...CAMP, selected: { kind: "fighter", id: "c" } })).toEqual({ kind: "fighter", id: "c" });
-    expect(scene.opensOn({ ...CAMP, band: [fighter("c")], selected: { kind: "coffer" } })).toEqual({ kind: "fighter", id: "c" });
+    expect(scene.opensOn({ ...CAMP, band: [fighter("c")], selected: { kind: "hire" } })).toEqual({ kind: "fighter", id: "c" });
     expect(scene.opensOn({ ...CAMP, band: [] })).toBeNull();
   });
 });

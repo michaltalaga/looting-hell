@@ -7,8 +7,7 @@ export type CampTarget =
   | { readonly kind: "building"; readonly id: string }
   | { readonly kind: "fighter"; readonly id: string }
   | { readonly kind: "hire" }
-  | { readonly kind: "missions" }
-  | { readonly kind: "coffer" };
+  | { readonly kind: "missions" };
 
 /** A building as the scene shows it: built or not, and how far. */
 export interface SceneBuilding {
@@ -36,12 +35,10 @@ export interface SceneFighter {
   readonly wounds: readonly string[];
 }
 
-/** What the scene shows now: its buildings, its band, its free places, and what the player picked. */
+/** What the scene shows now: its buildings, its band, and what the player picked. */
 export interface CampSceneModel {
   readonly buildings: readonly SceneBuilding[];
   readonly band: readonly SceneFighter[];
-  /** Places in the band no fighter takes yet: one of them is shown, to hire a fighter into. */
-  readonly freePlaces: number;
   readonly selected: CampTarget | null;
 }
 

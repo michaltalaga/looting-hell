@@ -151,6 +151,26 @@ describe("the camp screen", () => {
     expect(remembered).toEqual([]);
   });
 
+  it("offers a button for the missions only where the camp with their board can't be shown", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const toMissions = () => [...element.querySelectorAll("button")].find((button) => button.textContent === "Missions");
+    open();
+    await settle();
+    expect(toMissions()).toBeUndefined();
+    screen.dispose();
+    open({ kinds: [{ id: "camp", name: "Camp", load: () => Promise.reject(new Error("no WebGL")) }, kind("band")] });
+    await settle();
+    toMissions()?.click();
+    expect(intents).toEqual([{ type: "goTo", phase: "board" }]);
+  });
+
+  it("shows the game's logo as a sign that leads nowhere", () => {
+    open();
+    const sign = element.querySelector('img[alt="Looting Hell"]');
+    expect(sign).not.toBeNull();
+    expect(sign?.closest("a, button")).toBeNull();
+  });
+
   it("starts on the first view when the one remembered is no longer offered", async () => {
     open({ chosen: "painted" });
     await settle();

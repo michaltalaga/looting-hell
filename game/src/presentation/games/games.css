@@ -8,7 +8,17 @@
   flex-direction: column;
   gap: 26px;
 }
+/* The logo in the corner, and the heading as tall as it, so that nothing else reaches it. */
+.games-app > .logo {
+  --logo-width: 100px;
+  position: absolute;
+  top: 8px;
+  left: 16px;
+}
 .games-heading {
+  display: grid;
+  place-content: center;
+  min-height: 78px;
   font-size: 2.6rem;
   text-align: center;
   color: var(--gold);
@@ -219,10 +229,15 @@
 }
 
 @media (max-width: 600px) {
+  .games-app > .logo {
+    position: static;
+    margin: 12px auto 0;
+  }
   .games {
-    padding: 24px 14px 36px;
+    padding: 0 14px 36px;
   }
   .games-heading {
+    min-height: 0;
     font-size: 2rem;
   }
 }

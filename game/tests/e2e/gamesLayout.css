@@ -7,6 +7,11 @@
   text-shadow: none;
 }
 
+/* The logo is a painted picture, which scales differently between Chromium's builds. */
+.logo {
+  visibility: hidden;
+}
+
 /* When a game was last played is one line long on some days and two on others: kept to one, so a card is as tall every day. */
 .slot-text .small {
   overflow: hidden;

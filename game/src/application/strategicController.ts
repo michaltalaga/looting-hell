@@ -20,7 +20,7 @@ export interface ControllerDependencies {
   readonly battles: BattleReportSource;
   /** Fights the mission itself, which the player leads turn by turn. */
   readonly boardBattles: BattleReportSource;
-  /** Opens the list of the player's games. */
+  /** Opens the main menu. */
   readonly navigator: PageNavigator;
   /** Debug mode's tools, offered beside the game; none for a player not allowed to debug. */
   readonly debugTools?: readonly DebugTool[];
@@ -63,8 +63,8 @@ export class StrategicController {
         return this.fight(this.deps.battles);
       case "fightOnBoard":
         return this.fight(this.deps.boardBattles);
-      case "toGames":
-        this.deps.navigator.open("games");
+      case "toMainMenu":
+        this.deps.navigator.open("title");
         return;
       case "dismissNotice":
         this.notice = null;

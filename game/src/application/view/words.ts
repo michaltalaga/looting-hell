@@ -5,6 +5,11 @@ import { missionsMissed } from "../queries";
 
 const MINUS = "−";
 
+/** The way home, such as "Back to camp". */
+export function backHome(context: CampaignContext): string {
+  return `Back to ${context.theme.skin.phaseNames.camp.toLowerCase()}`;
+}
+
 /** "25 gold". */
 export function money(amount: number, context: CampaignContext): string {
   return `${amount} ${context.theme.skin.currencyName}`;
@@ -93,8 +98,6 @@ export function describeRefusal(refusal: Refusal, state: CampaignState, context:
       return `Still being built: ready after ${plural(refusal.missionsLeft, "mission", "missions")}.`;
     case "unknownMission":
       return "That mission isn't on offer.";
-    case "noMission":
-      return "Choose a mission first.";
     case "wrongPhase":
       return `That can't be done during the ${refusal.actual}.`;
     case "notEligible":

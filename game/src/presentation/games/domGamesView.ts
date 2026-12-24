@@ -1,6 +1,7 @@
 import type { GamesIntent, GamesScreenModel, GamesView, GamesViewModel, SavedGameCardModel, WarbandChoiceModel } from "../../application/games/gamesView";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import { el } from "../dom/elements";
+import { logo } from "../dom/logo";
 import { figureSvg } from "./figure";
 import "../dom/styles.css";
 import "./games.css";
@@ -16,6 +17,7 @@ const PLAYED_AT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "lon
 export class DomGamesView implements GamesView {
   private readonly listeners = new Set<(intent: GamesIntent) => void>();
   private readonly root: HTMLElement;
+  private readonly logo = logo();
   private busy = false;
 
   constructor(root: HTMLElement) {
@@ -42,7 +44,7 @@ export class DomGamesView implements GamesView {
     return el(
       "div",
       { className: model.busy ? "app games-app busy" : "app games-app", attrs: { "aria-busy": String(model.busy) } },
-      el("header", { className: "topbar" }, el("a", { className: "wordmark", attrs: { href: "./", title: "Back to the title screen" } }, "Looting Hell")),
+      this.logo,
       model.notice ? el("div", { className: "notice", attrs: { role: "alert" } }, model.notice) : null,
       el("main", { className: "games", attrs: { "data-testid": `games-${model.screen.kind}` } }, ...this.screen(model.screen)),
     );
@@ -56,14 +58,14 @@ export class DomGamesView implements GamesView {
         return [
           el("h1", { className: "fell games-heading" }, "Your games"),
           el("p", { className: "games-problem" }, screen.message),
-          el("div", { className: "games-actions" }, this.button("Try again", { type: "retry" }, "button button-primary"), this.button("Title screen", { type: "back" }, "button button-quiet")),
+          el("div", { className: "games-actions" }, this.button("Try again", { type: "retry" }, "button button-primary"), this.button("Main menu", { type: "back" }, "button button-quiet")),
         ];
       case "list":
         return [
           el("h1", { className: "fell games-heading" }, "Your games"),
           ...(screen.guestNote ? [el("div", { className: "guest-note" }, el("p", {}, screen.guestNote), this.button("Sign in", { type: "signIn" }))] : []),
           el("div", { className: "slots" }, ...screen.games.map((game) => this.slot(game)), this.newGameSlot()),
-          el("div", { className: "games-actions" }, this.button("Title screen", { type: "back" }, "button button-quiet")),
+          el("div", { className: "games-actions" }, this.button("Main menu", { type: "back" }, "button button-quiet")),
         ];
       case "choose":
         return [

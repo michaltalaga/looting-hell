@@ -145,11 +145,11 @@ describe("strategic controller", () => {
     expect(odd.view.last.notice).toBe("The battle could not be fought: odd");
   });
 
-  it("leaves for the list of games, keeping the campaign as it is", () => {
+  it("leaves for the main menu, keeping the campaign as it is", () => {
     const { view, session, navigator } = controllerFor({ fight: vi.fn() });
     view.perform({ type: "raise", improvementId: "gaping-jaw" });
-    view.perform({ type: "toGames" });
-    expect(navigator.opened).toEqual([{ page: "games", query: undefined }]);
+    view.perform({ type: "toMainMenu" });
+    expect(navigator.opened).toEqual([{ page: "title", query: undefined }]);
     expect(session.state.home.levels["gaping-jaw"]).toBe(1);
   });
 

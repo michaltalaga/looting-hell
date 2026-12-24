@@ -58,7 +58,7 @@ describe("games screen in the DOM", () => {
     button("Continue").click();
     button("Delete Mad Meg's mob").click();
     button("New game").click();
-    button("Title screen").click();
+    button("Main menu").click();
     expect(intents).toEqual([{ type: "continue", gameId: "g1" }, { type: "askDelete", gameId: "g1" }, { type: "newGame" }, { type: "back" }]);
   });
 

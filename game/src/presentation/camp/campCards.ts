@@ -1,4 +1,4 @@
-import type { CampScreenModel, ImprovementCardModel, LedgerModel, RosterRowModel } from "../../application/view/viewModel";
+import type { CampScreenModel, ImprovementCardModel, RosterRowModel } from "../../application/view/viewModel";
 import type { Emit } from "../dom/elements";
 import { actionButton, badge, el } from "../dom/elements";
 import { figureSvg } from "../games/figure";
@@ -21,8 +21,6 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit,
     }
     case "hire":
       return hireCard(model, emit);
-    case "coffer":
-      return cofferCard(model);
     case "missions":
       return null;
   }
@@ -72,44 +70,6 @@ function hireCard(model: CampScreenModel, emit: Emit): HTMLElement {
       "div",
       { className: "hires" },
       ...model.hires.map((hire) => el("div", { className: "hire" }, actionButton(hire.action, emit, "button button-small"), el("span", { className: "muted small" }, hire.wage))),
-    ),
-  );
-}
-
-function cofferCard(model: CampScreenModel): HTMLElement {
-  return el(
-    "article",
-    { className: "card camp-card coffer-card", attrs: { "aria-label": model.ledger.heading } },
-    ledgerTable(model.ledger),
-    el("p", { className: "muted small" }, model.ledger.note),
-    model.stash.length > 0 &&
-      el(
-        "div",
-        { className: "stack" },
-        el("h3", { className: "fell" }, "Stash"),
-        ...model.stash.map((item) => el("div", { className: "spread" }, el("span", {}, item.name), el("span", { className: "muted" }, item.amount))),
-      ),
-  );
-}
-
-function ledgerTable(ledger: LedgerModel): HTMLElement {
-  return el(
-    "div",
-    { className: "stack" },
-    el("h3", { className: "fell" }, ledger.heading),
-    el(
-      "table",
-      { className: "ledger num", attrs: { "data-testid": "ledger" } },
-      el(
-        "tbody",
-        {},
-        ...ledger.rows.map((row) => el("tr", {}, el("th", { attrs: { scope: "row" } }, row.label), el("td", { className: `tone-${row.tone}` }, row.amount))),
-      ),
-      el(
-        "tfoot",
-        {},
-        el("tr", {}, el("th", { attrs: { scope: "row" } }, ledger.totalLabel), el("td", { attrs: { "data-testid": "ledger-total" } }, ledger.total)),
-      ),
     ),
   );
 }

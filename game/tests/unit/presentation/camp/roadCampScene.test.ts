@@ -140,12 +140,12 @@ describe("the camp in 3D", () => {
     expect(Number.parseFloat(at('[data-fighter="a"]').style.height)).toBeGreaterThan(Number.parseFloat(at('[data-fighter="b"]').style.height));
   });
 
-  it("takes away the button of a fighter who left, and the place to hire once the band is full", async () => {
+  it("takes away the button of a fighter who left, and keeps the place to hire at", async () => {
     scene.show(CAMP);
     await draw(1);
-    scene.show({ ...CAMP, band: CAMP.band.slice(0, 2), freePlaces: 0 } satisfies CampSceneModel);
+    scene.show({ ...CAMP, band: CAMP.band.slice(0, 2) } satisfies CampSceneModel);
     expect(scene.element.querySelector('[data-fighter="c"]')).toBeNull();
-    expect(scene.element.querySelector(".camp-hire")).toBeNull();
+    expect(scene.element.querySelector(".camp-hire")).not.toBeNull();
   });
 
   it("puts out a bed for each of the wounded and takes it in once they are well", async () => {
@@ -192,7 +192,7 @@ describe("the camp in 3D", () => {
 
   it("leaves what was picked as it is when the player turns to it", () => {
     expect(scene.opensOn(CAMP)).toBeNull();
-    expect(scene.opensOn({ ...CAMP, selected: { kind: "coffer" } })).toEqual({ kind: "coffer" });
+    expect(scene.opensOn({ ...CAMP, selected: { kind: "hire" } })).toEqual({ kind: "hire" });
   });
 
   it("shows the rest of the camp when one model or figure can't be read", async () => {
