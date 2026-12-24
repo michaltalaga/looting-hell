@@ -66,8 +66,9 @@ interface Spot {
   readonly y: number;
 }
 
+/** The middle of something known to show: a page busy drawing on the CPU can take longer to answer than `MEASURED`. */
 async function middleOf(shown: Locator): Promise<Spot> {
-  const { x, y, width, height } = (await shown.boundingBox(MEASURED))!;
+  const { x, y, width, height } = (await shown.boundingBox(DRAWN))!;
   return { x: x + width / 2, y: y + height / 2 };
 }
 

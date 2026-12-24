@@ -23,6 +23,8 @@
 @media (min-width: 761px) and (min-height: 501px) {
   .tactics .skirmish-bar > :not(.grow) {
     flex: 0 0 170px;
+    /* Clipped things still take their longest word's room unless told they needn't. */
+    min-width: 0;
     box-sizing: border-box;
     overflow-x: clip;
     white-space: nowrap;
