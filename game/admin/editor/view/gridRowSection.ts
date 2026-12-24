@@ -1,6 +1,6 @@
 import type { GridItem } from "../grids.ts";
 import { button, h } from "./dom.ts";
-import { STATE_ORDER, STATE_WORDS, cellDetails, cellLine, cellsToMake, makeButton, noteInput } from "./gridTable.ts";
+import { STATE_ORDER, STATE_WORDS, cellDetails, cellLine, cellsToMake, isBusy, makeButton, noteInput } from "./gridTable.ts";
 import type { CellShown, GridActions, GridShown } from "./gridTable.ts";
 
 /** How many cells stand how, as short words, such as "4 ready" and "2 missing". */
@@ -17,14 +17,14 @@ export function countChips(cells: readonly CellShown[]): HTMLElement[] {
  * piece's steps and versions.
  */
 export function rowBody(label: string, row: string, shown: GridShown, act: GridActions): HTMLElement[] {
-  return [h("div", { className: "grid-row-head" }, generateMissing(label, shown, act)), ...(shown.notes ? [remakeRow(label, row, shown, act)] : []), ...rowCells(shown, act)];
+  return [generateMissing(label, shown, act), ...(shown.notes ? [remakeRow(label, row, shown, act)] : []), ...rowCells(shown, act)].filter((element) => element !== null);
 }
 
 /** A folded note for the whole row, and the button that makes every cell of it again with it. */
 function remakeRow(label: string, row: string, shown: GridShown, act: GridActions): HTMLElement {
   const makeable = shown.cells.filter((cell) => cell.state !== "cannot");
   const remake = button(`Make all ${makeable.length} again`, () => act.remakeRow(row), { className: "small", attrs: { "aria-label": `Make all of ${label} again with the note` } });
-  remake.disabled = makeable.length === 0 || makeable.some((cell) => cell.making?.busy === true || cell.waiting);
+  remake.disabled = makeable.length === 0 || makeable.some(isBusy);
   const fold = h(
     "details",
     { className: "row-not-right" },
@@ -47,22 +47,31 @@ export function rowStrip(row: GridItem, shown: GridShown, act: GridActions, open
   );
 }
 
+/** An item's cell as its line in a list shows it: a small picture, and its state where it isn't ready. */
+export function itemThumb(cell: CellShown): HTMLElement[] {
+  const busy = isBusy(cell);
+  const words = busy ? "Being made" : cell.state === "ready" ? null : STATE_WORDS[cell.state];
+  return [cell.picture ? h("img", { attrs: { src: cell.picture, alt: "" } }) : h("span", { className: "thumb-none" }), ...(words ? [h("span", { className: `cell-state ${busy ? "missing" : cell.state}` }, words)] : [])];
+}
+
 /** What clicking a cell's picture does, and the words that say so. */
 export interface CellOpening {
   readonly title: string;
   readonly run: () => void;
+  /** Whether the page shows it now, as in 3D. */
+  readonly isViewed: boolean;
 }
 
-/** One item's cell, such as a fighter type's look: its picture, which shows it in 3D or opens its steps, its state, and Generate or "Not right?", which opens it in its row's section. */
-export function itemCell(cell: CellShown, label: string, name: string, act: GridActions, open: CellOpening, notRight: () => void, isViewed: boolean): HTMLElement[] {
+/** One item's cell, such as a fighter type's look: its picture, where clicking it does something, its state, and Generate or "Not right?", which opens it in its row's section. */
+export function itemCell(cell: CellShown, label: string, name: string, act: GridActions, open: CellOpening | null, notRight: () => void): HTMLElement[] {
   const picture = cell.picture ? h("img", { attrs: { src: cell.picture, alt: "" } }) : h("span", { className: "cell-empty" }, "—");
   return [
-    h("button", { className: `cell-picture${isViewed ? " viewed" : ""}`, attrs: { type: "button", "aria-label": `Open ${label} of ${name}`, title: open.title, "aria-pressed": String(isViewed) }, on: { click: open.run } }, picture),
+    open && h("button", { className: `cell-picture${open.isViewed ? " viewed" : ""}`, attrs: { type: "button", "aria-label": `Open ${label} of ${name}`, title: open.title, "aria-pressed": String(open.isViewed) }, on: { click: open.run } }, picture),
     h("span", { className: "item-cell-label" }, label),
     h("span", { className: `cell-state ${cell.state}`, attrs: { "data-item-cell": `${cell.row}/${cell.column}`, "data-state": cell.state } }, STATE_WORDS[cell.state]),
     h("span", { className: "cell-line", attrs: { title: cellLine(cell) } }, cellLine(cell)),
     makeButton(cell, `${label} of ${name}`, act, notRight),
-  ];
+  ].filter((element) => element !== null);
 }
 
 /** The words over a record's 3D view: the name and state of the cell it shows, or that none is made yet. */
@@ -82,11 +91,11 @@ function rowCells(shown: GridShown, act: GridActions, rowName = ""): HTMLElement
   ];
 }
 
-function generateMissing(label: string, shown: GridShown, act: GridActions): HTMLButtonElement {
+/** One Generate for all of a row that are missing or out of date; none where there are none. */
+function generateMissing(label: string, shown: GridShown, act: GridActions): HTMLButtonElement | null {
   const toMake = cellsToMake(shown.cells);
-  const make = button(`Generate (${toMake.length})`, () => act.makeMany(toMake), { className: "small primary", attrs: { "aria-label": `Generate what ${label} is missing`, title: "Makes the missing and out of date pieces, one after another" } });
-  make.disabled = toMake.length === 0;
-  return make;
+  if (toMake.length === 0) return null;
+  return button(`Generate (${toMake.length})`, () => act.makeMany(toMake), { className: "small primary", attrs: { "aria-label": `Generate what ${label} is missing`, title: "Makes the missing and out of date pieces, one after another" } });
 }
 
 /** A piece: its picture where it was made, its name and state, and a button that makes it, or makes it again. */

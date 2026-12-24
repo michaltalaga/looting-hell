@@ -75,6 +75,12 @@ const buttonNamed = (name: string, within: ParentNode = root) => {
   if (!found) throw new Error(`No button ${name}`);
   return found;
 };
+/** The box a heading's Rename turns into, for the page's record or an item inside it. */
+const nameBox = (within: ParentNode = root) => {
+  click(buttonNamed("Rename", within));
+  return within.querySelector<HTMLInputElement>('.renaming [aria-label="Name"]')!;
+};
+const press = (element: Element, key: string) => element.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
 const loud = () => workspace.record("bands", "loud");
 
 describe("places", () => {
@@ -164,11 +170,35 @@ describe("the editor page", () => {
     expect(buttonNamed("The Loud").className).not.toContain("unsaved-dot");
   });
 
-  it("edits a record's fields, and its heading follows its name", async () => {
+  it("renames a record at its heading, letter by letter, and lets go of the box once done", async () => {
     await open({ kind: "record", collection: "bands", id: "loud" });
-    type(fieldNamed("Name"), "The Louder");
+    const box = nameBox(q(".heading"));
+    expect(box.value).toBe("The Loud");
+    type(box, "The Louder");
     expect(q(".view-title").textContent).toBe("The Louder");
     expect(loud()?.["name"]).toBe("The Louder");
+    press(box, "Enter");
+    expect(root.querySelector(".renaming")).toBeNull();
+    expect(q(".view-title").textContent).toBe("The Louder");
+  });
+
+  it("brings the old name back on Escape, and when the box is left empty", async () => {
+    await open({ kind: "record", collection: "bands", id: "loud" });
+    const box = nameBox(q(".heading"));
+    type(box, "Oops");
+    press(box, "Escape");
+    expect(loud()?.["name"]).toBe("The Loud");
+    expect(q(".view-title").textContent).toBe("The Loud");
+    const again = nameBox(q(".heading"));
+    type(again, "");
+    again.dispatchEvent(new Event("blur"));
+    expect(loud()?.["name"]).toBe("The Loud");
+    expect(root.querySelector(".renaming")).toBeNull();
+  });
+
+  it("edits a record's fields, and names it only in its heading", async () => {
+    await open({ kind: "record", collection: "bands", id: "loud" });
+    expect([...root.querySelectorAll(".record-fields > label .label")].map((label) => label.textContent)).not.toContain("Name");
     expect(fieldNamed("Id").disabled).toBe(true);
     pick(fieldNamed<HTMLSelectElement>("Signature instrument"), "lute");
     expect(loud()?.["signature"]).toBe("lute");
@@ -177,7 +207,7 @@ describe("the editor page", () => {
   it("offers only the records a reference's filter lets through, its fixed values, and none", async () => {
     await open({ kind: "record", collection: "bands", id: "loud" });
     const opener = fieldNamed<HTMLSelectElement>("Opening sound");
-    expect([...opener.options].map((option) => option.textContent)).toEqual(["Silence", "Voice alone", "Lute", "Harp"]);
+    expect([...opener.options].map((option) => option.textContent)).toEqual(["Silence", "Voice alone", "Harp", "Lute"]);
     pick(opener, "voice");
     expect(loud()?.["opener"]).toBe("voice");
     pick(opener, "harp");
@@ -226,7 +256,7 @@ describe("the editor page", () => {
     click(buttonNamed("Add the new member"));
     expect(asNames(getAt(loud(), ["members"]))).toEqual(["Ann", "Bo", "Dee"]);
     const dee = q('[data-item="dee"]');
-    type(fieldNamed("Name", dee), "Deedee");
+    type(nameBox(dee), "Deedee");
     expect(q('[data-item="dee"] h4').textContent).toBe("Deedee");
     type(fieldNamed("Per gig", dee), "30");
     expect(getAt(loud(), ["members", 2, "pay", "gig"])).toBe(30);
@@ -274,7 +304,9 @@ describe("the editor page", () => {
 
   it("adds a record from the list where the collection allows it", async () => {
     await open(null);
-    expect(root.querySelector('[data-collection="bands"] .adder')).toBeNull();
+    expect([...root.querySelectorAll(".menu .add")].map((line) => line.textContent)).toEqual(["New instrument"]);
+    expect(root.querySelector(".menu .adder")).toBeNull();
+    click(buttonNamed("New instrument"));
     type(byLabel("Name of the new instrument"), "Fiddle");
     byLabel("Name of the new instrument").dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
     expect(place).toEqual({ kind: "record", collection: "instruments", id: "fiddle" });
@@ -284,7 +316,7 @@ describe("the editor page", () => {
   it("shows the game's problems and won't save until they are fixed", async () => {
     await open({ kind: "record", collection: "bands", id: "loud" }, (content) => ((content.get("bands") as { name: string }[]).some((band) => band.name === "") ? ["a band needs a name"] : []));
     expect(q('[data-testid="problems"]').hidden).toBe(true);
-    type(fieldNamed("Name"), "");
+    type(nameBox(q(".heading")), "");
     expect(q('[data-testid="problems"]').hidden).toBe(false);
     expect(q('[data-testid="problems"] li').textContent).toBe("a band needs a name");
     expect(buttonNamed("Save").disabled).toBe(true);
@@ -373,15 +405,15 @@ describe("files made from records", () => {
     await settle();
     expect(made.made.get("instruments")?.get("drum")).toEqual({ name: "Drum" });
     expect(state()).toBe("current");
-    type(fieldNamed("Name"), "Big drum");
+    type(nameBox(q(".heading")), "Big drum");
     expect(state()).toBe("outdated");
   });
 
-  it("says why a record's file can't be made here, and offers no button that works", async () => {
+  it("says why a record's file can't be made here, and offers no button for it", async () => {
     await openWithMade({ kind: "record", collection: "instruments", id: "harp" });
     expect(state()).toBe("cannot");
     expect(q(".made-state").textContent).toContain("Harps are recorded elsewhere");
-    expect(buttonNamed("Generate sound sample").disabled).toBe(true);
+    expect(() => buttonNamed("Generate sound sample")).toThrow();
     await app.make("instruments", "harp");
     expect(made.made.size).toBe(0);
   });
@@ -440,13 +472,13 @@ describe("fields shown by another, and files", () => {
 
   it("shows a field only while the field it depends on holds one of its values, and keeps its value while hidden", async () => {
     await openWithFiles({ kind: "record", collection: "instruments", id: "drum" });
-    expect(shownLabels()).toEqual(["Id", "Name", "Source"]);
+    expect(shownLabels()).toEqual(["Id", "Source"]);
     pick(fieldNamed<HTMLSelectElement>("Source"), "recorded");
-    expect(shownLabels()).toEqual(["Id", "Name", "Source", "Recording"]);
+    expect(shownLabels()).toEqual(["Id", "Source", "Recording"]);
     choose("recording", "Take.wav");
     await settle();
     pick(fieldNamed<HTMLSelectElement>("Source"), "bought");
-    expect(shownLabels()).toEqual(["Id", "Name", "Source", "Photo"]);
+    expect(shownLabels()).toEqual(["Id", "Source", "Photo"]);
     expect(workspace.record("instruments", "drum")?.["recording"]).toBe("instruments/drum/take.wav");
   });
 
@@ -609,7 +641,7 @@ describe("panels beside a record", () => {
     const { panel, seen } = countingPanel();
     await openWithPanel({ kind: "record", collection: "instruments", id: "drum" }, panel);
     expect(q('[data-testid="panel"]').textContent).toBe("Drum");
-    type(fieldNamed("Name"), "Snare");
+    type(nameBox(q(".heading")), "Snare");
     expect(q('[data-testid="panel"]').textContent).toBe("Snare");
     app.go({ kind: "record", collection: "instruments", id: "drum" });
     expect(seen.mounts).toBe(1);
@@ -649,7 +681,7 @@ describe("panels beside a record", () => {
     section.dispatchEvent(new Event("toggle"));
     expect(seen.mounts).toBe(1);
     expect(section.textContent).toContain("Drum");
-    type(fieldNamed("Name"), "Snare");
+    type(nameBox(q(".heading")), "Snare");
     expect(q("[data-panel-section='All in 3D']")).toBe(section);
     section.open = false;
     section.dispatchEvent(new Event("toggle"));

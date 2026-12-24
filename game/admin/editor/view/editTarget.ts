@@ -17,8 +17,12 @@ export interface EditTarget {
   readonly sections?: OpenSections;
   /** Called when a file was put in a file field, so what is taken from it follows, such as the colours of a picture. */
   readonly onFileSet?: (path: Path, file: string) => void;
-  /** What else an item of a list shows besides its fields, such as the state of what a factory made for it. */
-  readonly itemPanels?: (path: Path, item: JsonObject) => readonly HTMLElement[];
+  /** What else an item of a list shows besides its fields, such as the state of what a factory made for it, with its picture unless the item's line shows it. */
+  readonly itemPanels?: (path: Path, item: JsonObject, pictured: boolean) => readonly HTMLElement[];
+  /** What stands for an item on its line in a list whose items fold, such as a small picture of what was made for it. */
+  readonly itemThumbs?: (path: Path, item: JsonObject) => readonly HTMLElement[];
+  /** Called when the user unfolds an item of such a list, so the page can show it elsewhere too, as in 3D. */
+  readonly onItemOpened?: (path: Path, item: JsonObject) => void;
 }
 
 export function recordOf(target: EditTarget): JsonObject | undefined {
@@ -32,4 +36,14 @@ export function valueAt(target: EditTarget, path: Path): Json | undefined {
 
 export function setValue(target: EditTarget, path: Path, value: Json): void {
   target.workspace.edit(target.collectionId, target.recordId, path, value);
+}
+
+/** Calls back after every edit for as long as an element drawn for the view is on the page, and lets go once a redraw has replaced it. */
+export function followWhileShown(element: HTMLElement, target: EditTarget, follow: () => void): void {
+  let shown = false;
+  const stop = target.workspace.onChange(() => {
+    if (element.isConnected) shown = true;
+    else if (shown) return stop();
+    follow();
+  });
 }

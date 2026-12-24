@@ -204,7 +204,7 @@ describe("grid pages", () => {
     await open(tours);
     expect(stateOf("loud/drum")).toBe("missing");
     expect(stateOf("loud/harp")).toBe("cannot");
-    expect(buttonNamed("Generate The Loud Harp").disabled).toBe(true);
+    expect(() => buttonNamed("Generate The Loud Harp")).toThrow();
     buttonNamed("Generate The Loud Drum").click();
     expect(cell("loud/drum").textContent).toContain("tuning");
     expect(buttonNamed("Generate The Loud Drum").disabled).toBe(true);
@@ -241,7 +241,7 @@ describe("grid pages", () => {
     }
     expect(cells.order).toEqual(["loud/drum", "loud/lute", "quiet/drum"]);
     expect(["loud/drum", "loud/lute", "quiet/drum", "quiet/lute"].map(stateOf)).toEqual(["ready", "ready", "ready", "ready"]);
-    expect(buttonNamed("Generate every missing or out of date cell").disabled).toBe(true);
+    expect(() => buttonNamed("Generate every missing or out of date cell")).toThrow();
   });
 
   it("make a row's or a column's cells, and no others", async () => {
@@ -356,7 +356,7 @@ describe("a grid's row on its record's page", () => {
     }
     expect(cells.order).toEqual(["loud/drum", "loud/lute"]);
     expect(["loud/drum", "loud/lute"].map(stateOf)).toEqual(["ready", "ready"]);
-    expect(buttonNamed("Generate what Tour kit is missing").disabled).toBe(true);
+    expect(() => buttonNamed("Generate what Tour kit is missing")).toThrow();
     expect(buttonNamed("Drum is not right").textContent).toBe("Not right?");
   });
 
@@ -417,11 +417,11 @@ const outfits: Place = { kind: "grid", id: "outfits" };
 const itemCell = (at: string) => root.querySelector<HTMLElement>(`[data-item-cell="${at}"]`);
 
 describe("a record's rows, its items' cells, and a grid of records' page", () => {
-  it("come before the record's fields, each folded under how its cells stand", async () => {
+  it("come after the record's plain fields, each folded under how its cells stand", async () => {
     cells.made.set("outfits/loud/ann", { member: "Ann" });
     await open(loud, true, OUTFITS);
     const parts = [...(root.querySelector(".view")?.children ?? [])];
-    expect(parts.indexOf(section()!)).toBeLessThan(parts.indexOf(root.querySelector(".view > .record-fields")!));
+    expect(parts.indexOf(section()!)).toBeGreaterThan(parts.indexOf(root.querySelector(".view > .record-fields")!));
     expect(section()?.querySelector("summary [data-count='ready']")?.textContent).toContain("1");
     expect(section()?.querySelector("summary [data-count='missing']")?.textContent).toContain("1");
     expect(section()?.hasAttribute("open")).toBe(false);

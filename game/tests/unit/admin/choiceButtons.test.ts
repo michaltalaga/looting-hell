@@ -74,8 +74,8 @@ describe("choices shown as buttons", () => {
     expect(host.querySelector("input[type=color]")).toBeNull();
   });
 
-  it("offers another collection's records, and none of them, which is kept as null", () => {
-    expect(buttons("Tray").map((button) => button.textContent)).toEqual(["Empty", "Tin", "Silver"]);
+  it("offers another collection's records by name, and none of them, which is kept as null", () => {
+    expect(buttons("Tray").map((button) => button.textContent)).toEqual(["Empty", "Silver", "Tin"]);
     expect(pressed("Tray")).toEqual(["Empty"]);
     press("Tray", "Silver");
     expect(jo()["tray"]).toBe("silver");

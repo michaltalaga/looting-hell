@@ -1,5 +1,6 @@
 import type { FactoryGrid } from "./grids.ts";
 import type { Json, JsonObject } from "./json.ts";
+import type { MenuEntry } from "./menu.ts";
 
 /**
  * What the editor knows about content comes only from these descriptions, which a game's
@@ -13,6 +14,11 @@ interface FieldBase {
   readonly shownWhen?: { readonly key: string; readonly is: readonly string[] };
   /** Kept out of sight under Advanced: a setting that tools or an LLM look after, which a person rarely changes. */
   readonly advanced?: boolean;
+  /**
+   * Kept with what it is for rather than among the record's fields, folded away there: "cover" with the
+   * record's main picture (how it was drawn), "made" with the file made from the record (what it is made from).
+   */
+  readonly beside?: "cover" | "made";
   /** Kept in the file but never shown: a setting the game's code looks after alone, which nobody chooses in the editor. */
   readonly hidden?: boolean;
   /** A few words under the field on what it is for, where its name alone doesn't say. */
@@ -95,10 +101,16 @@ export interface RefsField extends FieldBase {
   readonly note?: (record: JsonObject) => string | undefined;
 }
 
-/** One part of a field of references: the records that have a value at a key (`has` true), or those that don't. */
+/** The records of a collection that have a value at a key (`has` true), or those that don't. */
+export interface RecordsWith {
+  readonly key: string;
+  readonly has: boolean;
+}
+
+/** One part of a field of references, such as the weapons among a fighter's equipment. */
 export interface RefsPart {
   readonly label: string;
-  readonly only: { readonly key: string; readonly has: boolean };
+  readonly only: RecordsWith;
   /** Each record shown as a card with the numbers of its group field of this key, such as a weapon's, rather than as a chip; its name opens the record. */
   readonly cards?: string;
 }
@@ -161,6 +173,14 @@ export interface ListField extends FieldBase {
   readonly item: RecordSchema;
   /** Shown folded under its title until opened, for a long list that isn't the first thing a page is for. */
   readonly folded?: boolean;
+  /**
+   * How its items are laid out, where not as open cards. "rows" is a table with a line for each, for items
+   * of a few short fields. "folded" is a line for each, its name and what `brief` says of it, that opens
+   * into its card.
+   */
+  readonly layout?: "rows" | "folded";
+  /** An item in a few words, beside its name while it is folded, such as a fighter's price and numbers. */
+  readonly brief?: (item: JsonObject) => string;
 }
 
 export type Field = TextField | NumberField | BooleanField | ChoiceField | ColorField | RefField | RefsField | SiblingRefField | TextsField | ColorsField | FileField | GroupField | ListField;
@@ -174,11 +194,22 @@ export function isShown(field: Field, holder: JsonObject | undefined, beside: re
   return typeof value === "string" && shownWhen.is.includes(value) && (!depended || isShown(depended, holder, beside));
 }
 
+/** Whether a field is its record's main picture, drawn at the top of its page rather than among its fields. */
+export function isCover(field: Field): field is FileField {
+  return field.kind === "file" && field.cover === true;
+}
+
+/** The text that names a record or an item, which its heading shows and renames, so no field repeats it. */
+export function headingField(schema: RecordSchema): TextField | null {
+  const field = schema.fields.find((candidate) => candidate.key === schema.titleKey);
+  return field?.kind === "text" && !field.readOnly ? field : null;
+}
+
 export interface RecordSchema {
   readonly fields: readonly Field[];
-  /** The key of the text that names a record or an item. */
+  /** The key of the text that names a record or an item. An item of a list may be named by the record it refers to, or by a number. */
   readonly titleKey: string;
-  /** A new record or item with the name given, and an id none of those already there has. */
+  /** A new record or item with the name given, and an id none of those already there has. Where a reference names the item, the name is the id of the record chosen. */
   blank(existing: readonly JsonObject[], name: string): JsonObject;
 }
 
@@ -195,6 +226,19 @@ export interface Collection {
   readonly made?: MadeFile;
   /** Drafts a tool makes for a record to pick one from, such as pictures from a prompt, with a button that asks for more. */
   readonly drafts?: DraftsOf;
+  /** For a page that holds too much to show at once: tabs under its main picture, one shown at a time. What no tab names is in the last. */
+  readonly tabs?: readonly PageTab[];
+}
+
+/** A tab of a record's page, and what is in it. */
+export interface PageTab {
+  readonly label: string;
+  /** Keys of the record's fields. */
+  readonly fields?: readonly string[];
+  /** Ids of grids that show the record's row. */
+  readonly grids?: readonly string[];
+  /** Titles of panels' sections. */
+  readonly sections?: readonly string[];
 }
 
 /**
@@ -271,6 +315,8 @@ export interface EditorContent {
   readonly title: string;
   readonly collections: readonly Collection[];
   readonly comparisons: readonly Comparison[];
+  /** How the list on the left is arranged, in groups that fold. What it leaves out is listed after it, so new content is never out of reach. */
+  readonly menu?: readonly MenuEntry[];
   readonly check: ContentCheck;
   readonly panels?: readonly RecordPanel[];
   /** Things made in bulk from content, such as each warband's fighters, shown as grids of what is missing or out of date. */

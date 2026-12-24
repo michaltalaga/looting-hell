@@ -1,0 +1,128 @@
+import { asArray, idOf, isJsonObject, textOf } from "../json.ts";
+import type { JsonObject } from "../json.ts";
+import type { Path } from "../paths.ts";
+import { headingField } from "../schema.ts";
+import type { ListField, RecordSchema } from "../schema.ts";
+import { adder } from "./adder.ts";
+import { button, h } from "./dom.ts";
+import { followWhileShown, setValue, valueAt } from "./editTarget.ts";
+import type { EditTarget } from "./editTarget.ts";
+import { foldable } from "./foldable.ts";
+import { sectionKey, sectionsOf } from "./folds.ts";
+import { renameButton } from "./rename.ts";
+import { itemRows } from "./rowList.ts";
+import { recordChoices, select } from "./valueInputs.ts";
+
+/** Draws the fields of an item at the path. */
+export type ItemFields = (schema: RecordSchema, target: EditTarget, path: Path) => readonly HTMLElement[];
+
+/** An item of a list as its editors need it: where it is, what it is called, and what takes it out. */
+export interface ListedItem {
+  readonly item: JsonObject;
+  readonly path: Path;
+  readonly title: string;
+  readonly remove: () => void;
+}
+
+/** A list of objects under its title and how many there are: open cards, lines that open into cards, or rows of a table, as the field asks. */
+export function listEditor(field: ListField, target: EditTarget, path: Path, fieldsOf: ItemFields): HTMLElement {
+  const { label, item: schema } = field;
+  // Items are edited in place without drawing again, so adding and removing read the list as it is now.
+  const current = () => asArray(valueAt(target, path)).filter(isJsonObject);
+  const update = (change: (items: readonly JsonObject[]) => readonly JsonObject[]) => {
+    setValue(target, path, change(current()));
+    target.redraw();
+  };
+  const items = current().map((item, index): ListedItem => ({
+    item,
+    path: [...path, index],
+    title: itemTitle(field, target, item, index),
+    remove: () => update((listed) => listed.filter((_, i) => i !== index)),
+  }));
+  const summary = [h("span", { className: "list-title" }, label), h("span", { className: "list-count" }, String(items.length))];
+  return foldable(sectionKey(target, path, "list"), sectionsOf(target), field.folded !== true, "list", summary, drawnItems(field, target, path, items, fieldsOf), itemAdder(field, target, (name) => update((listed) => [...listed, schema.blank(listed, name)])));
+}
+
+function drawnItems(field: ListField, target: EditTarget, path: Path, items: readonly ListedItem[], fieldsOf: ItemFields): HTMLElement | null {
+  if (items.length === 0) return null;
+  if (field.layout === "rows") return itemRows(field, target, items);
+  const draw = field.layout === "folded" ? foldedItem : openItem;
+  return h("div", { className: "items" }, ...items.map((item) => draw(field, target, path, item, fieldsOf)));
+}
+
+/** What an item is called: its name, the record it refers to, or where only a number tells it apart, its place in the list. */
+function itemTitle(field: ListField, target: EditTarget, item: JsonObject, index: number): string {
+  const { itemLabel, item: schema } = field;
+  const named = schema.fields.find((candidate) => candidate.key === schema.titleKey);
+  const value = item[schema.titleKey];
+  if (named?.kind === "number") return `${itemLabel} ${index + 1}`;
+  if (named?.kind === "ref") return recordChoices(target, named.collection).find((choice) => choice.id === value)?.label ?? textOf(value, itemLabel);
+  return textOf(value, itemLabel);
+}
+
+/** What adds an item: a record to pick where a reference names it, a plain button where nothing does, else a box for its name. */
+function itemAdder(field: ListField, target: EditTarget, add: (name: string) => void): HTMLElement {
+  const { itemLabel, item: schema } = field;
+  const named = schema.fields.find((candidate) => candidate.key === schema.titleKey);
+  if (named?.kind === "text") return adder(itemLabel, add);
+  const label = `Add ${itemLabel}`;
+  if (named?.kind !== "ref") return h("div", { className: "adder" }, button(label, () => add(""), { className: "small" }));
+  const picker = select(recordChoices(target, named.collection, named.where), "", add, `+ ${label}`);
+  picker.setAttribute("aria-label", label);
+  return h("div", { className: "adder" }, picker);
+}
+
+function openItem(field: ListField, target: EditTarget, path: Path, listed: ListedItem, fieldsOf: ItemFields): HTMLElement {
+  const { item, path: itemPath } = listed;
+  const title = h("h4", {}, listed.title);
+  return h(
+    "article",
+    { className: "item", attrs: { "data-item": idOf(item) || String(itemPath.at(-1)) } },
+    h("header", {}, title, itemButtons(field, target, listed, (name) => (title.textContent = name))),
+    ...(target.itemPanels?.(path, item, true) ?? []),
+    h("div", { className: "item-fields" }, ...fieldsOf(field.item, target, itemPath)),
+  );
+}
+
+/** An item as one line: what was made for it, its name and a few words on it, which opens into its card. */
+function foldedItem(field: ListField, target: EditTarget, path: Path, listed: ListedItem, fieldsOf: ItemFields): HTMLElement {
+  const { item, path: itemPath } = listed;
+  const id = idOf(item) || String(itemPath.at(-1));
+  const title = h("h4", {}, listed.title);
+  const brief = h("span", { className: "item-brief" }, field.brief?.(item) ?? "");
+  const card = foldable(
+    sectionKey(target, path, `item/${target.recordId}/${id}`),
+    sectionsOf(target),
+    false,
+    "item folded",
+    [...(target.itemThumbs?.(path, item) ?? []), title, brief],
+    h("header", {}, ...(target.itemPanels?.(path, item, false) ?? []), itemButtons(field, target, listed, (name) => (title.textContent = name))),
+    h("div", { className: "item-fields" }, ...fieldsOf(field.item, target, itemPath)),
+  );
+  card.setAttribute("data-item", id);
+  card.querySelector("summary")?.addEventListener("click", () => {
+    if (!card.open) target.onItemOpened?.(path, item);
+  });
+  followBrief(field, target, itemPath, brief);
+  return card;
+}
+
+/** Keeps the few words on an item as it is edited, for as long as its line is on the page. */
+function followBrief(field: ListField, target: EditTarget, path: Path, brief: HTMLElement): void {
+  const say = field.brief;
+  if (!say) return;
+  followWhileShown(brief, target, () => {
+    const item = valueAt(target, path);
+    if (isJsonObject(item)) brief.textContent = say(item);
+  });
+}
+
+function itemButtons(field: ListField, target: EditTarget, { path, title, remove }: ListedItem, onName: (name: string) => void): HTMLElement {
+  const named = headingField(field.item);
+  const removeButton = button("Remove", remove, { className: "quiet danger", attrs: { "aria-label": `Remove ${title}` } });
+  const rename = named && renameButton(named, target, [...path, named.key], (name) => {
+    onName(name);
+    removeButton.setAttribute("aria-label", `Remove ${name}`);
+  });
+  return h("div", { className: "item-buttons" }, rename, removeButton);
+}

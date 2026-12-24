@@ -194,13 +194,12 @@ describe("a number with a suggested value", () => {
     expect(workspace.record("cooks", "jo")?.["pay"]).toBe(5);
   });
 
-  it("puts the suggestion in when its button is pressed, and then says the field holds it", () => {
+  it("puts the suggestion in when its button is pressed, and then has nothing more to offer", () => {
     const host = page("cooks", "jo");
     use(host).click();
     expect(workspace.record("cooks", "jo")?.["pay"]).toBe(9);
     expect(host.querySelector<HTMLInputElement>(".suggested-field input")?.value).toBe("9");
-    expect(words(host)).not.toBe("Suggested 9");
-    expect(use(host).hidden).toBe(true);
+    expect(suggestion(host).hidden).toBe(true);
   });
 
   it("stops following edits once it has left the page", () => {

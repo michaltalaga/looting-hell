@@ -20,6 +20,11 @@
   box-sizing: border-box;
 }
 
+/* Out of sight, whatever way of laying out its class gives it */
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   background: var(--ground);
@@ -177,6 +182,24 @@ button.danger {
   color: var(--danger);
 }
 
+/* A button that is there when it is looked for, but doesn't ask to be pressed */
+button.quiet {
+  background: none;
+  border-color: transparent;
+  padding: 3px 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+button.quiet:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+button.quiet.danger:hover {
+  color: var(--danger);
+}
+
 .muted {
   color: var(--muted);
 }
@@ -226,7 +249,7 @@ button.danger {
   font-weight: 400;
 }
 
-/* The list on the left and the content beside it */
+/* The menu on the left and the content beside it */
 .body {
   display: grid;
   grid-template-columns: 250px minmax(0, 1fr);
@@ -235,21 +258,27 @@ button.danger {
 
 .sidebar {
   overflow-y: auto;
-  padding: 14px 12px;
+  padding: 12px 10px 24px;
   background: var(--panel);
   border-right: 1px solid var(--line);
 }
 
-.sidebar section {
-  margin-bottom: 18px;
+/* Stays in sight while a long menu scrolls under it */
+.menu-find {
+  position: sticky;
+  top: -12px;
+  z-index: 1;
+  margin: -12px 0 0;
+  padding: 12px 0 10px;
+  background: var(--panel);
 }
 
-.sidebar h2 {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-  margin: 0 0 6px 8px;
+.menu-search {
+  width: 100%;
+}
+
+.menu-none {
+  margin: 0 8px;
 }
 
 button.link {
@@ -261,15 +290,78 @@ button.link {
   padding: 5px 8px;
 }
 
+.menu button.link {
+  padding: 4px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu button.link:hover {
+  background: var(--card);
+  border-color: transparent;
+}
+
+.menu button.link.current,
 button.link.current {
   background: var(--card);
   border-color: var(--line-strong);
   color: var(--gold);
 }
 
-button.link.unsaved-dot::after {
-  content: " ●";
-  color: var(--gold);
+/* A branch's own lines stand further in than its label, along a thin rule */
+.branch > :not(summary) {
+  margin-left: 12px;
+  width: calc(100% - 12px);
+}
+
+.branch > summary {
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 4px;
+}
+
+.branch > summary:hover {
+  background: var(--card);
+}
+
+/* A line's words start where the names of the branches beside it do */
+.branch > button.link {
+  padding-left: 22px;
+}
+
+.menu-tree > .branch {
+  margin-bottom: 6px;
+}
+
+.menu-tree > .branch > summary {
+  padding: 7px 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.branch-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.unsaved-dot::after {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 7px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+button.link.add {
+  color: var(--muted);
+}
+
+button.link.add::before {
+  content: "+ " / "";
 }
 
 .adder {
@@ -282,8 +374,12 @@ button.link.unsaved-dot::after {
   flex: 1;
 }
 
+.adder select {
+  color: var(--muted);
+}
+
 .sidebar .adder {
-  padding: 0 4px;
+  margin-top: 4px;
 }
 
 .jobs {
@@ -350,6 +446,88 @@ button.link.unsaved-dot::after {
 .view-title {
   font-size: 20px;
   margin-bottom: 14px;
+}
+
+/* A record's page: its parts one under another */
+.view[data-record],
+.tab-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  max-width: 1100px;
+}
+
+.view[data-record] > *,
+.tab-panel > * {
+  margin: 0;
+}
+
+/* A record's name, and where it is changed */
+.heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+}
+
+.heading .view-title {
+  margin: 0;
+}
+
+.heading:has(.renaming) .view-title {
+  display: none;
+}
+
+.heading .renaming {
+  flex: 1;
+}
+
+.heading .renaming input {
+  width: 100%;
+  max-width: 460px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* Tabs under a record's picture, one thing to work on at a time */
+.tab-list {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.tab-list > button {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: -1px;
+  padding: 8px 14px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--muted);
+}
+
+.tab-list > button:hover {
+  color: var(--text);
+}
+
+.tab-list > button[aria-selected="true"] {
+  border-bottom-color: var(--ember);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.to-make {
+  color: var(--gold);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.to-make:empty {
+  display: none;
 }
 
 /* A record's fields */
@@ -493,6 +671,19 @@ button.choice[aria-pressed="true"] {
   display: grid;
   grid-template-columns: 96px minmax(0, 1fr);
   align-items: center;
+}
+
+/* Sliders one under another, their names in a column of their own */
+:is(.record-fields, .advanced-fields) > .slider-field {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: center;
+}
+
+:is(.record-fields, .advanced-fields) > .slider-field .slider > :first-child {
+  width: 64px;
+  text-align: right;
 }
 
 /* A number slid between two ends, drawn by the page so that every browser draws it alike */
@@ -722,6 +913,7 @@ input[type="range"]::-webkit-slider-thumb {
 
 .items {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
 }
 
@@ -759,6 +951,118 @@ input[type="range"]::-webkit-slider-thumb {
 
 .list > .adder {
   max-width: 420px;
+}
+
+/* Items as lines that open into their cards, such as fighter types */
+.items:has(> .item.folded) {
+  gap: 4px;
+}
+
+.item.folded {
+  padding: 0;
+}
+
+.item.folded > summary {
+  padding: 6px 12px 6px 10px;
+  min-height: 52px;
+}
+
+.item.folded > summary:hover {
+  background: var(--input);
+}
+
+.item.folded[open] > :not(summary) {
+  margin-left: 12px;
+  margin-right: 12px;
+}
+
+.item.folded[open] > :last-child {
+  margin-bottom: 12px;
+}
+
+.item.folded h4 {
+  white-space: nowrap;
+}
+
+.item-brief {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.item-buttons {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+}
+
+.item.folded .item-cell {
+  flex: 1;
+  margin: 0;
+}
+
+.item.folded .item-buttons {
+  margin-left: auto;
+}
+
+/* What was made for an item stands before its name, and how that is, where it isn't ready, at the line's end */
+.item-thumb {
+  display: contents;
+}
+
+.item-thumb img,
+.item-thumb .thumb-none {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  background: var(--input);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+
+.item.folded > summary > h4 {
+  order: 1;
+}
+
+.item-brief {
+  order: 2;
+}
+
+.item-thumb .cell-state {
+  order: 3;
+  flex: none;
+  font-size: 12px;
+}
+
+/* Items as the rows of a table, for a few short values each */
+.item-rows {
+  border-collapse: collapse;
+}
+
+.item-rows th {
+  padding: 0 8px 4px 0;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.item-rows td {
+  padding: 2px 8px 2px 0;
+}
+
+.item-rows input.num {
+  width: 72px;
+}
+
+.item-rows select {
+  max-width: 260px;
 }
 
 /* Comparison tables */
@@ -802,6 +1106,12 @@ table.comparison input[type="text"] {
   width: 150px;
 }
 
+/* Values read as a table until one is pointed at or typed in */
+table.comparison :is(input:not([type="checkbox"]), select):not(:hover, :focus) {
+  background-color: transparent;
+  border-color: transparent;
+}
+
 button.sort {
   background: none;
   border: none;
@@ -815,15 +1125,52 @@ th[aria-sort] button.sort {
 }
 
 /* A file made from the record, such as its 3D model, and the button that makes it */
+.made-box,
+.cover-change {
+  padding: 10px 12px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
 .made {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin: -4px 0 16px;
-  padding: 8px 12px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 6px;
+  min-height: 32px;
+}
+
+.made + .made-from {
+  margin-top: 6px;
+}
+
+.made-from > summary,
+.cover-change > summary {
+  color: var(--muted);
+}
+
+.made-from[open] > summary,
+.cover-change[open] > summary {
+  margin-bottom: 12px;
+}
+
+/* Folded in with what they are for, drafts need no box of their own */
+:is(.made-from, .cover-change) .drafts {
+  grid-column: 1 / -1;
+  margin-top: 6px;
+  padding: 0;
+  background: none;
+  border: none;
+}
+
+.cover-change > .record-fields {
+  margin-top: 12px;
+}
+
+.cover-upload {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 .made-state.current {
@@ -906,7 +1253,6 @@ th[aria-sort] button.sort {
 
 /* A panel in a folding section of its own, such as the whole band in 3D */
 details.panel-section {
-  margin: 12px 0 0;
   padding: 10px 12px;
   max-width: 1100px;
   background: var(--card);
@@ -1353,7 +1699,6 @@ table.grid th .grid-head {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin: -4px 0 18px;
   padding: 10px 12px 12px;
   max-width: 1100px;
   background: var(--card);
@@ -1441,7 +1786,7 @@ table.grid th .grid-head {
 .cover-picture img {
   display: block;
   width: 100%;
-  max-height: 70vh;
+  max-height: 52vh;
   object-fit: contain;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -1450,7 +1795,9 @@ table.grid th .grid-head {
 
 .cover-picture.none {
   display: flex;
+  flex-direction: column;
   align-items: center;
+  gap: 12px;
   justify-content: center;
   height: 160px;
   cursor: default;
@@ -1460,23 +1807,13 @@ table.grid th .grid-head {
   border-radius: 6px;
 }
 
-.cover-bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.cover-bar > .button-like {
-  margin-left: auto;
-}
-
-.cover-bar > .file-status {
-  flex-basis: auto;
+.swatches:empty {
+  display: none;
 }
 
 .swatches {
   display: flex;
+  margin-left: auto;
   overflow: hidden;
   border: 1px solid var(--line-strong);
   border-radius: 4px;
@@ -1505,11 +1842,6 @@ table.grid th .grid-head {
   display: none;
 }
 
-/* A record's fields after its main picture or what is made from it */
-.view > :not(.view-title, .made) + .record-fields {
-  margin-top: 16px;
-}
-
 /* Settings that tools or an LLM look after, folded away */
 .record-fields > .advanced {
   grid-column: 1 / -1;
@@ -1520,14 +1852,19 @@ table.grid th .grid-head {
   cursor: pointer;
 }
 
-.advanced[open] {
+.advanced[open] > summary {
+  margin-bottom: 10px;
+}
+
+.advanced-fields {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 12px 16px;
   align-items: start;
 }
 
-.advanced[open] > summary {
+.advanced-fields > .field:has(textarea),
+.advanced-fields > .group:has(.group, .choices-field) {
   grid-column: 1 / -1;
 }
 
@@ -1592,6 +1929,13 @@ details.list {
   border-radius: 6px;
 }
 
+/* Lines that open are boxes themselves, so the list round them needs none */
+details.list:has(> .items > .item.folded) {
+  padding: 0;
+  background: none;
+  border: none;
+}
+
 details.list > .adder {
   margin-top: 10px;
 }
@@ -1610,14 +1954,6 @@ details.grid-row[open] {
 
 details.grid-row > summary {
   margin: -2px 0;
-}
-
-.grid-page > .grid-row {
-  margin: 0;
-}
-
-details.grid-row {
-  margin: 12px 0 0;
 }
 
 button.link.grid-row-title {

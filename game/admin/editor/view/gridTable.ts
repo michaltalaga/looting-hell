@@ -110,10 +110,10 @@ export function filteredBy(shown: GridShown, state: CellState | null): GridShown
   return { ...shown, cells, rows: shown.rows.filter((row) => cells.some((cell) => cell.row === row.id)) };
 }
 
-function bulkButton(label: string, cells: readonly CellShown[], act: GridActions, ariaLabel: string): HTMLButtonElement {
-  const make = button(`${label} (${cells.length})`, () => act.makeMany(cells), { className: "small", attrs: { "aria-label": ariaLabel, title: "Makes the cells that are missing or out of date, one after another" } });
-  make.disabled = cells.length === 0;
-  return make;
+/** A button that makes these cells one after another; none where there are none to make. */
+function bulkButton(label: string, cells: readonly CellShown[], act: GridActions, ariaLabel: string): HTMLButtonElement | null {
+  if (cells.length === 0) return null;
+  return button(`${label} (${cells.length})`, () => act.makeMany(cells), { className: "small", attrs: { "aria-label": ariaLabel, title: "Makes the cells that are missing or out of date, one after another" } });
 }
 
 function gridTable(grid: FactoryGrid, shown: GridShown, act: GridActions): HTMLElement {
@@ -159,18 +159,19 @@ export function cellLine(cell: CellShown): string {
 }
 
 /** Whether a cell is busy: being made, or waiting its turn. */
-const isBusy = (cell: CellShown) => cell.making?.busy === true || cell.waiting;
+export const isBusy = (cell: CellShown) => cell.making?.busy === true || cell.waiting;
 
 /**
  * Generate for a cell not made yet or out of date; "Not right?" for one made, which opens it to try
- * again; neither while it is made or waits, nor when it can't be. The button is named after the cell.
+ * again; neither can be pressed while it is made or waits. None where it can't be made. The button is named after the cell.
  */
-export function makeButton(cell: CellShown, name: string, act: GridActions, notRight: () => void): HTMLButtonElement {
+export function makeButton(cell: CellShown, name: string, act: GridActions, notRight: () => void): HTMLButtonElement | null {
+  if (cell.state === "cannot") return null;
   const made = cell.state === "ready";
   const make = made
     ? button("Not right?", notRight, { className: "small", attrs: { "aria-label": `${name} is not right`, title: "Opens it to make more tries and pick one" } })
     : button("Generate", () => act.make(cell.row, cell.column), { className: "small", attrs: { "aria-label": `Generate ${name}` } });
-  make.disabled = cell.state === "cannot" || isBusy(cell);
+  make.disabled = isBusy(cell);
   return make;
 }
 

@@ -1,3 +1,4 @@
+import { blankValue } from "../blank.ts";
 import type { ComparisonSort } from "../comparison.ts";
 import { DRAFTS_TASK } from "../drafts.ts";
 import type { Drafts } from "../drafts.ts";
@@ -6,23 +7,24 @@ import type { FactoryGrid, GridCells } from "../grids.ts";
 import { MAKE_TASK } from "../jobs.ts";
 import type { JobSummary, Jobs } from "../jobs.ts";
 import { idOf, textOf } from "../json.ts";
-import type { Json, JsonObject } from "../json.ts";
+import type { Json } from "../json.ts";
 import type { MadeFiles } from "../madeFiles.ts";
+import { menuTree } from "../menu.ts";
+import type { MenuRecords } from "../menu.ts";
 import type { ModelView, ModelViewMaker } from "../modelView.ts";
 import { MemoryOpenSections } from "../openSections.ts";
 import type { OpenSections } from "../openSections.ts";
 import type { Path } from "../paths.ts";
 import type { PictureColours } from "../pictureColours.ts";
 import { isShown } from "../schema.ts";
-import type { Collection, ColorsField, Comparison, PanelView, RecordPanel } from "../schema.ts";
+import type { ColorsField, Comparison, PanelView, RecordPanel } from "../schema.ts";
 import type { SourceFiles } from "../sourceFiles.ts";
 import type { Workspace } from "../workspace.ts";
 import { comparisonTable } from "./comparisonTable.ts";
-import { placeToHash } from "./places.ts";
-import type { Place, PlaceKeeper } from "./places.ts";
+import type { Place, PlaceKeeper } from "../places.ts";
 import { button, h } from "./dom.ts";
 import { draftsBox } from "./draftsBox.ts";
-import { adder, coverEditors, fieldsEditor, isCover } from "./fieldEditors.ts";
+import type { EditTarget } from "./editTarget.ts";
 import { foldable } from "./foldable.ts";
 import { GridBoard } from "./gridBoard.ts";
 import { jobsList } from "./jobsList.ts";
@@ -31,9 +33,13 @@ import { madeFileBar } from "./madeFileBar.ts";
 import type { MakingNow } from "./madeFileBar.ts";
 import { pageLinks } from "./pageLinks.ts";
 import type { PageLink } from "./pageLinks.ts";
+import { recordPage } from "./recordPage.ts";
+import type { RowLook } from "./recordPage.ts";
+import { SideMenu } from "./sideMenu.ts";
+import type { Tabs } from "./tabs.ts";
 
-export { placeFromHash, placeToHash } from "./places.ts";
-export type { Place, PlaceKeeper } from "./places.ts";
+export { placeFromHash, placeToHash } from "../places.ts";
+export type { Place, PlaceKeeper } from "../places.ts";
 
 /**
  * What is drawn beside a record or in its folding sections, such as 3D views, kept while that record is
@@ -45,7 +51,7 @@ interface RecordExtras {
   readonly aside: readonly HTMLElement[];
   /** Whether what stands beside the fields is what the page is mostly looked at for. */
   readonly large: boolean;
-  readonly sections: readonly HTMLElement[];
+  readonly sections: readonly { readonly title: string; readonly element: HTMLElement }[];
   readonly viewer: { readonly host: HTMLElement; readonly view: ModelView; readonly grids: readonly FactoryGrid[] } | null;
   readonly stops: (() => void)[];
 }
@@ -97,6 +103,9 @@ export class EditorApp {
   private readonly madeListeners = new Set<() => void>();
   private extras: RecordExtras | null = null;
   private readonly viewer: ModelViewMaker | null;
+  /** The menu on the left, and the tabs of the record shown, where it has them. */
+  private readonly menu: SideMenu;
+  private tabs: Tabs | null = null;
   /** The server's jobs as last read, and the list of them in the sidebar, drawn again only when they change. */
   private jobList: readonly JobSummary[] = [];
   /** Jobs seen at work from this page: only those are listed once they end, so an old job's end isn't news. */
@@ -136,11 +145,22 @@ export class EditorApp {
         sections: this.sections,
         openRecord: (collection, id) => this.go({ kind: "record", collection, id }),
         cellsChanged: () => this.tellMadeListeners(),
+        bringForward: (section) => this.tabs?.bringForward(section),
       })
       : null;
+    this.menu = new SideMenu({
+      nodes: () => menuTree({ content: workspace.content, records: workspace.snapshot(), grids: this.gridBoard ? (workspace.content.grids ?? []) : [], isUnsaved: (collection, record) => workspace.isUnsaved(collection, record) }),
+      here: () => this.place(),
+      go: (place) => this.go(place),
+      itemLabel: (records) => records.itemLabel ?? workspace.collection(records.collection)?.itemLabel ?? records.collection,
+      add: (records, name) => this.add(records, name),
+      sections: this.sections,
+    });
   }
 
   mount(root: HTMLElement): () => void {
+    this.jobsBox.hidden = this.jobsBox.childElementCount === 0;
+    this.sidebar.replaceChildren(this.jobsBox, this.menu.element);
     root.replaceChildren(this.bar, h("div", { className: "body" }, this.sidebar, h("div", { className: "content" }, this.problems, this.main)));
     const stop = this.workspace.onChange(() => this.drawChrome());
     const onKey = (event: KeyboardEvent) => {
@@ -151,6 +171,7 @@ export class EditorApp {
     };
     root.ownerDocument.addEventListener("keydown", onKey);
     this.drawChrome();
+    this.menu.reveal();
     this.drawMain();
     return () => {
       stop();
@@ -270,6 +291,7 @@ export class EditorApp {
     for (const [key, drafting] of this.drafting) if (!drafting.busy) this.drafting.delete(key);
     this.gridBoard?.forgetEnded();
     this.drawChrome();
+    this.menu.reveal();
     this.drawMain();
   }
 
@@ -293,10 +315,10 @@ export class EditorApp {
     return collection && record ? { kind: "record", collection: collection.id, id: idOf(record) } : null;
   }
 
-  /** The bar, the list and the problems: drawn again on every edit, since they hold no inputs being typed in. */
+  /** The bar, the menu and the problems: drawn again on every edit, since they hold no inputs being typed in. */
   private drawChrome(): void {
     this.drawBar();
-    this.drawSidebar();
+    this.menu.draw();
     this.drawProblems();
     this.drawMadeBar();
     this.drawDrafts();
@@ -436,40 +458,19 @@ export class EditorApp {
     );
   }
 
-  private drawSidebar(): void {
-    const here = this.place();
-    const link = (label: string, place: Place, unsaved: boolean) => {
-      const current = here !== null && placeToHash(here) === placeToHash(place);
-      return button(label, () => this.go(place), { className: `link${current ? " current" : ""}${unsaved ? " unsaved-dot" : ""}`, attrs: current ? { "aria-current": "page" } : {} });
-    };
-    const comparisons = this.workspace.content.comparisons;
-    const grids = this.gridBoard ? (this.workspace.content.grids ?? []) : [];
-    this.jobsBox.hidden = this.jobsBox.childElementCount === 0;
-    this.sidebar.replaceChildren(
-      this.jobsBox,
-      ...(grids.length > 0 ? [h("section", {}, h("h2", {}, "Generate"), ...grids.map((grid) => link(grid.label, { kind: "grid", id: grid.id }, false)))] : []),
-      ...(comparisons.length > 0 ? [h("section", {}, h("h2", {}, "Compare"), ...comparisons.map((comparison) => link(comparison.label, { kind: "comparison", id: comparison.id }, false)))] : []),
-      ...this.workspace.content.collections.map((collection) =>
-        h(
-          "section",
-          { attrs: { "data-collection": collection.id } },
-          h("h2", {}, collection.label),
-          ...this.workspace.records(collection.id).map((record) => link(textOf(record[collection.schema.titleKey], idOf(record)), { kind: "record", collection: collection.id, id: idOf(record) }, this.workspace.isUnsaved(collection.id, record))),
-          collection.canAdd && adder(collection.itemLabel, (name) => this.add(collection, name)),
-        )
-      ),
-    );
-  }
-
   private drawProblems(): void {
     const problems = this.workspace.problems();
     this.problems.hidden = problems.length === 0;
     this.problems.replaceChildren(h("h2", {}, problems.length === 1 ? "1 problem" : `${problems.length} problems`), h("ul", {}, ...problems.map((problem) => h("li", {}, problem))));
   }
 
-  private add(collection: Collection, name: string): void {
-    const record = this.workspace.add(collection.id, name);
-    this.go({ kind: "record", collection: collection.id, id: idOf(record) });
+  /** Adds a record to a line of the menu: where that lists only those with a value, such as weapons, the new one gets it at its plainest. */
+  private add(records: MenuRecords, name: string): void {
+    const { collection, only } = records;
+    const id = idOf(this.workspace.add(collection, name));
+    const field = only?.has ? this.workspace.collection(collection)?.schema.fields.find((candidate) => candidate.key === only.key) : undefined;
+    if (field) this.workspace.edit(collection, id, [field.key], blankValue(field));
+    this.go({ kind: "record", collection, id });
   }
 
   /** The main area: drawn again only when inputs come or go, so typing never loses its place. */
@@ -480,6 +481,7 @@ export class EditorApp {
     const grid = place?.kind === "grid" && this.gridBoard ? this.workspace.content.grids?.find((candidate) => candidate.id === place.id) : undefined;
     this.madeBar = null;
     this.draftsArea = null;
+    this.tabs = null;
     this.gridBoard?.leave();
     if (comparison) this.main.replaceChildren(this.comparisonView(comparison));
     else if (grid && this.gridBoard) this.main.replaceChildren(this.gridBoard.view(grid));
@@ -503,38 +505,32 @@ export class EditorApp {
     const collection = this.workspace.collection(collectionId);
     const record = this.workspace.record(collectionId, recordId);
     if (!collection || !record) return h("p", { className: "muted" }, "This record isn't there any more.");
-    const title = h("h2", { className: "view-title" }, textOf(record[collection.schema.titleKey], recordId));
-    const target = {
+    const target: EditTarget = {
       workspace: this.workspace,
       collectionId,
       recordId,
       redraw: () => this.drawMain(),
       files: this.files,
       sections: this.sections,
-      onFileSet: (path: Path, file: string) => void this.takeColours(collectionId, recordId, path, file),
-      itemPanels: (path: Path, item: JsonObject) => this.itemCells(collectionId, recordId, path, item),
+      onFileSet: (path, file) => void this.takeColours(collectionId, recordId, path, file),
+      itemPanels: (path, item, pictured) => this.onItem(collectionId, path, (grid, board, label) => board.itemView(grid, recordId, idOf(item), label, pictured)),
+      itemThumbs: (path, item) => this.onItem(collectionId, path, (grid, board) => board.thumbView(grid, recordId, idOf(item))),
+      onItemOpened: (path, item) => void this.onItem(collectionId, path, (grid, board) => grid.cellModels && board.showModel(grid, recordId, idOf(item))),
     };
     if (collection.made && this.made) this.madeBar = h("div", { className: "made", attrs: { "data-testid": "made" } });
     const draftField = collection.drafts ? collection.schema.fields.find((field) => field.key === collection.drafts?.field) : undefined;
     if (this.drafts && draftField && isShown(draftField, record, collection.schema.fields)) this.draftsArea = h("section", { className: "drafts", attrs: { "data-testid": "drafts" } });
-    const draftsUnderCover = draftField !== undefined && isCover(draftField);
-    const onRecords = this.gridsOnRecords(collectionId);
-    const fields = h("div", { className: "record-fields" }, ...fieldsEditor(collection.schema, target, [], (text) => (title.textContent = text)));
-    const rows = onRecords.map((grid) => this.gridBoard?.rowView(grid, recordId, grid.rowsOnRecords?.label ?? grid.label) ?? null);
     const extras = this.extrasFor(collectionId, recordId);
-    // The record's main picture comes first, then what is made from the record, then its fields.
-    const view = h(
-      "div",
-      { className: "view", attrs: { "data-record": `${collectionId}/${recordId}` } },
-      title,
-      this.madeBar,
-      ...coverEditors(collection.schema, target),
-      draftsUnderCover ? this.draftsArea : null,
-      ...rows,
-      ...extras.sections,
-      fields,
-      draftsUnderCover ? null : this.draftsArea,
-    );
+    const board = this.gridBoard;
+    const { element: view, tabs } = recordPage(collection, target, {
+      madeBar: this.madeBar,
+      isMade: this.madeFrom.get(collectionId)?.has(recordId) === true,
+      drafts: this.draftsArea && draftField ? { area: this.draftsArea, field: draftField } : null,
+      rows: !board ? [] : this.gridsOnRecords(collectionId).map((grid) => ({ grid, draw: (look: RowLook) => board.rowView(grid, recordId, grid.rowsOnRecords?.label ?? grid.label, look) })),
+      sections: extras.sections,
+      toMake: (grids) => board?.toMakeView(grids, recordId) ?? h("span"),
+    });
+    this.tabs = tabs;
     const caption = extras.viewer && this.gridBoard ? this.gridBoard.modelView(extras.viewer.grids, recordId, extras.viewer.view) : null;
     const aside = [...(extras.viewer ? [h("div", { className: "model-view" }, caption, extras.viewer.host)] : []), ...extras.aside];
     return aside.length > 0 ? h("div", { className: `with-panel${extras.viewer || extras.large ? " wide" : ""}${extras.large ? " large" : ""}` }, view, h("aside", { className: "panel", attrs: { "data-testid": "panel" } }, ...aside)) : view;
@@ -546,11 +542,11 @@ export class EditorApp {
     return (this.workspace.content.grids ?? []).filter((grid) => grid.rowsOnRecords?.collection === collectionId);
   }
 
-  /** The cells an item of a record's list shows, from each grid whose columns are that list's items. */
-  private itemCells(collectionId: string, recordId: string, path: Path, item: JsonObject): HTMLElement[] {
+  /** What each grid whose columns are the items of a record's list has for one of them. */
+  private onItem<T>(collectionId: string, path: Path, take: (grid: FactoryGrid, board: GridBoard, label: string) => T): T[] {
     const board = this.gridBoard;
     if (!board || path.length !== 1) return [];
-    return this.gridsOnRecords(collectionId).flatMap((grid) => (grid.cellsOnItems?.list === path[0] ? [board.itemView(grid, recordId, idOf(item), grid.cellsOnItems.label)] : []));
+    return this.gridsOnRecords(collectionId).flatMap((grid) => (grid.cellsOnItems?.list === path[0] ? [take(grid, board, grid.cellsOnItems.label)] : []));
   }
 
   /**
@@ -568,7 +564,7 @@ export class EditorApp {
       stops.push(panel.mount(host, this.panelView(collectionId, recordId)));
       return host;
     });
-    const sections = panels.flatMap((panel) => (panel.section ? [this.panelSection(panel, panel.section, recordId, stops)] : []));
+    const sections = panels.flatMap((panel) => (panel.section ? [{ title: panel.section, element: this.panelSection(panel, panel.section, recordId, stops) }] : []));
     const modelGrids = this.gridsOnRecords(collectionId).filter((grid) => grid.cellModels);
     const viewer = this.viewer && modelGrids.length > 0 ? this.modelViewer(modelGrids, this.panelView(collectionId, recordId), stops) : null;
     this.extras = { key, aside, large: panels.some((panel) => panel.large), sections, viewer, stops };

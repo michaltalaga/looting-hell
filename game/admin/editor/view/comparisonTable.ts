@@ -7,7 +7,8 @@ import type { Comparison, RefsField } from "../schema.ts";
 import type { Workspace } from "../workspace.ts";
 import { button, h } from "./dom.ts";
 import type { EditTarget } from "./editTarget.ts";
-import { recordChoices, referencedId, valueInput } from "./fieldEditors.ts";
+import { referencedId } from "./refsEditor.ts";
+import { recordChoices, valueInput } from "./valueInputs.ts";
 
 /** Every item of the comparison's list in one table, each value editable in place, sorted by a column on a click of its heading. */
 export function comparisonTable(workspace: Workspace, comparison: Comparison, sort: ComparisonSort | null, onSort: (sort: ComparisonSort) => void, redraw: () => void): HTMLElement {

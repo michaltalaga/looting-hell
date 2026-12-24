@@ -104,13 +104,21 @@ afterEach(() => {
 });
 
 describe("a record's main picture", () => {
-  it("comes first on its page, before its drafts and fields, and says there is none yet", async () => {
+  it("comes first on its page, before its fields, and folds away all that changes it, but where there is none yet, a file can be put there at once", async () => {
     await open();
     const view = root.querySelector(".view")!;
     const order = [...view.children].map((child) => child.className.split(" ")[0]);
-    expect(order.slice(0, 4)).toEqual(["view-title", "cover", "drafts", "record-fields"]);
+    expect(order.slice(0, 3)).toEqual(["heading", "cover", "record-fields"]);
+    const change = () => cover()?.querySelector<HTMLDetailsElement>("details.cover-change");
+    const picker = () => root.querySelector('[aria-label="Choose the poster file"]');
+    expect(change()?.open).toBe(false);
+    expect(change()?.contains(picker())).toBe(false);
+    expect(change()?.querySelector(".drafts")).not.toBeNull();
     expect(cover()?.textContent).toContain("No poster yet");
     expect([...root.querySelectorAll(".record-fields .label")].map((label) => label.textContent)).not.toContain("Poster");
+    upload("Gig.png");
+    await settle();
+    expect(change()?.contains(picker())).toBe(true);
   });
 
   it("put there from the computer, is shown big, and its colours become the colours that follow it", async () => {

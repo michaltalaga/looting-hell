@@ -8,9 +8,10 @@ import type { OpenSections } from "../openSections.ts";
 import type { ContentSnapshot } from "../schema.ts";
 import { h } from "./dom.ts";
 import type { MakingNow } from "./madeFileBar.ts";
-import { countChips, itemCell, modelCaption, rowBody, rowStrip } from "./gridRowSection.ts";
+import { countChips, itemCell, itemThumb, modelCaption, rowBody, rowStrip } from "./gridRowSection.ts";
 import { filteredBy, gridPage, gridSummary } from "./gridTable.ts";
 import type { CellShown, GridActions, GridFilter, GridShown, VersionShown } from "./gridTable.ts";
+import type { RowLook } from "./recordPage.ts";
 
 /** What the grid pages need from the page around them. */
 export interface GridHost {
@@ -26,6 +27,8 @@ export interface GridHost {
   readonly sections: OpenSections;
   /** Goes to a record's page, as from a row of a grid whose rows are records. */
   openRecord(collection: string, id: string): void;
+  /** Brings a section of the page into sight where it is on a tab not shown now. */
+  bringForward?(section: HTMLElement): void;
   /** Called when a cell was made again, so views of the files made, such as a 3D panel, read them anew. */
   cellsChanged?(): void;
 }
@@ -125,23 +128,49 @@ export class GridBoard {
     return h("div", { className: "view", attrs: { "data-grid": grid.id } }, h("h2", { className: "view-title" }, grid.label), area);
   }
 
-  /** One row's cells, folded under the title the grid gives them with how many stand how, for the page of the record the row stands for. */
-  rowView(grid: FactoryGrid, row: string, label: string): HTMLElement {
-    const key = `${grid.id}/row`;
-    const area = h("details", { className: "foldable grid-row", attrs: { "data-grid-row": `${grid.id}/${row}`, "aria-label": label } });
-    area.open = this.host.sections.isOpen(key, false);
-    area.addEventListener("toggle", () => this.host.sections.setOpen(key, area.open));
+  /** One row's cells for the page of the record the row stands for: folded under the title the grid gives them with how many stand how, or open, with that title only where asked. */
+  rowView(grid: FactoryGrid, row: string, label: string, look: RowLook): HTMLElement {
+    const attrs = { "data-grid-row": `${grid.id}/${row}`, "aria-label": label };
+    const area = look === "folded" ? h("details", { className: "foldable grid-row", attrs }) : h("section", { className: "grid-row", attrs });
+    if (area instanceof HTMLDetailsElement) this.keepOpen(area, `${grid.id}/row`);
     if (this.opened && (this.opened.grid !== grid.id || this.opened.row !== row)) this.opened = null;
     const act = this.actions(grid);
     this.watchArea(area, () => {
       const shown = this.shownOf(grid, row);
-      return { words: JSON.stringify(shown), nodes: [h("summary", {}, h("span", { className: "list-title" }, label), ...countChips(shown.cells)), ...rowBody(label, row, shown, act)] };
+      const title = look === "bare" ? null : h("span", { className: "list-title" }, label);
+      const head = look === "folded" ? h("summary", {}, title, ...countChips(shown.cells)) : h("div", { className: "grid-row-head" }, title, ...countChips(shown.cells));
+      return { words: JSON.stringify(shown), nodes: [head, ...rowBody(label, row, shown, act)] };
     });
     return area;
   }
 
-  /** The cell of one item of a record, such as a fighter type's look on its warband's page, with its state and Generate. */
-  itemView(grid: FactoryGrid, row: string, column: string, label: string): HTMLElement {
+  private keepOpen(section: HTMLDetailsElement, key: string): void {
+    section.open = this.host.sections.isOpen(key, false);
+    section.addEventListener("toggle", () => this.host.sections.setOpen(key, section.open));
+  }
+
+  /** How many cells of a record's rows are missing or out of date, in a word or two; nothing where all are made. */
+  toMakeView(grids: readonly FactoryGrid[], row: string): HTMLElement {
+    const area = h("span", { className: "to-make" });
+    this.watchArea(area, () => {
+      const count = grids.flatMap((grid) => this.shownOf(grid, row).cells).filter((cell) => cell.state === "missing" || cell.state === "outdated").length;
+      return { words: String(count), nodes: count > 0 ? [h("span", {}, `${count} to make`)] : [] };
+    });
+    return area;
+  }
+
+  /** What was made for one item of a record, small, for the item's line in a list, with its state where it isn't ready. */
+  thumbView(grid: FactoryGrid, row: string, column: string): HTMLElement {
+    const area = h("span", { className: "item-thumb" });
+    this.watchArea(area, () => {
+      const cell = this.shownOf(grid, row).cells.find((candidate) => candidate.column === column);
+      return { words: JSON.stringify([cell?.picture, cell?.state, cell?.making?.busy, cell?.waiting]), nodes: cell ? itemThumb(cell) : [] };
+    });
+    return area;
+  }
+
+  /** The cell of one item of a record, such as a fighter type's look on its warband's page, with its picture where asked, its state and Generate. */
+  itemView(grid: FactoryGrid, row: string, column: string, label: string, pictured: boolean): HTMLElement {
     const area = h("div", { className: "item-cell" });
     const act = this.actions(grid);
     this.watchArea(area, () => {
@@ -151,8 +180,8 @@ export class GridBoard {
       const viewed = this.viewedCell([grid], row);
       const isViewed = viewed?.column === column;
       const inRow = () => void this.open(grid, row, column, true);
-      const open = grid.cellModels ? { title: "Shows it in 3D", run: () => this.showModel(grid, row, column) } : { title: "Shows the pictures of each step", run: inRow };
-      return { words: JSON.stringify([cell ?? null, isViewed]), nodes: cell ? itemCell(cell, label, name, act, open, inRow, isViewed) : [] };
+      const showing = grid.cellModels ? { title: "Shows it in 3D", run: () => this.showModel(grid, row, column) } : { title: "Shows the pictures of each step", run: inRow };
+      return { words: JSON.stringify([cell ?? null, isViewed]), nodes: cell ? itemCell(cell, label, name, act, pictured ? { ...showing, isViewed } : null, inRow) : [] };
     });
     return area;
   }
@@ -211,8 +240,9 @@ export class GridBoard {
   /** Opens a row's section on its record's page and brings it into view. */
   private reveal(gridId: string, row: string): void {
     const section = this.areas.map((place) => place.area).find((area) => area.getAttribute("data-grid-row") === `${gridId}/${row}`);
-    if (!(section instanceof HTMLDetailsElement)) return;
-    section.open = true;
+    if (!section) return;
+    this.host.bringForward?.(section);
+    if (section instanceof HTMLDetailsElement) section.open = true;
     section.scrollIntoView?.({ block: "start", behavior: "smooth" });
   }
 
