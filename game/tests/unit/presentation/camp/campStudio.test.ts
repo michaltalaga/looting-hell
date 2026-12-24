@@ -2,7 +2,7 @@
 import { InternalTexture, InternalTextureSource, NullEngine } from "@babylonjs/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CampStudio } from "../../../../src/presentation/camp/babylon/campStudio";
-import type { StudioCanvasFactory } from "../../../../src/presentation/camp/babylon/campStudio";
+import type { StudioCanvasFactory } from "../../../../src/presentation/battle/babylon/studioCanvas";
 import { POSES } from "../../../../src/presentation/camp/road/poses";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { building, CAMP_CLIPS, LOOK } from "./campFixtures";

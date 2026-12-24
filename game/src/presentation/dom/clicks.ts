@@ -1,0 +1,15 @@
+/** How far a press may move and still count as a click rather than a drag, in pixels. */
+const CLICK_SLOP = 6;
+
+/** Calls back for each press on the element that didn't drag, as a drag turns the camera there; a second finger, wherever it lands, never clicks. */
+export function listenForClicks(element: HTMLElement, onClick: (event: PointerEvent) => void): void {
+  let press: { readonly x: number; readonly y: number } | null = null;
+  element.addEventListener("pointerdown", (event) => {
+    press = event.isPrimary ? { x: event.offsetX, y: event.offsetY } : null;
+  });
+  element.addEventListener("pointerup", (event) => {
+    const began = press;
+    press = null;
+    if (began && Math.hypot(event.offsetX - began.x, event.offsetY - began.y) <= CLICK_SLOP) onClick(event);
+  });
+}

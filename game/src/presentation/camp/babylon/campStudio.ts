@@ -1,5 +1,4 @@
 import { Color3, Color4, HemisphericLight, Scene, TargetCamera, Vector3 } from "@babylonjs/core";
-import type { AbstractEngine } from "@babylonjs/core";
 import { gradePicture, GRIM_GRADE } from "../../battle/babylon/atmosphere/pictureGrading";
 import { softSpot } from "../../battle/babylon/atmosphere/softSpots";
 import { litForTheViewer, surroundings } from "../../battle/babylon/fighterLight";
@@ -11,15 +10,7 @@ import type { CampLook } from "../road/campLook";
 import { POSES } from "../road/poses";
 import { CampBand } from "./campBand";
 import { CampModels } from "./campModels";
-
-/** Something to draw on, and what is drawn there as a picture's address. */
-export interface StudioCanvas {
-  readonly engine: AbstractEngine;
-  readonly picture: () => string;
-}
-
-/** Makes something to draw on, this many points wide and high, that keeps what was drawn. */
-export type StudioCanvasFactory = (width: number, height: number) => StudioCanvas;
+import type { StudioCanvasFactory } from "../../battle/babylon/studioCanvas";
 
 /** How a kind of picture is taken: its size in points, how much of the world is in it from top to bottom, in metres, from how far, and how far down the camera looks, in radians. */
 interface Shot {

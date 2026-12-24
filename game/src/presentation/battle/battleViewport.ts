@@ -1,4 +1,5 @@
 import type { BattleFighter } from "../../domain/battle/battleState";
+import { listenForClicks } from "../dom/clicks";
 import { el } from "../dom/elements";
 import type { EngineFactory } from "./babylon/battleStage";
 import { retireEngine } from "./babylon/retireEngine";
@@ -6,8 +7,6 @@ import type { BoardStage } from "./boardStage";
 import { FrameRateMeter } from "./frameRate";
 import type { FrameRateReading } from "./frameRate";
 
-/** How far a press may move and still count as a click rather than turning the camera, in pixels. */
-const CLICK_SLOP = 6;
 const MS_PER_SECOND = 1000;
 /** How fast held keys move the camera: its aim in metres a second, its turn in radians a second, its zoom in steps a second (see BattleStage.zoom). */
 const PAN_SPEED = 14;
@@ -63,7 +62,6 @@ export class BattleViewport<Stage extends BoardStage> {
   private readonly held = new Set<string>();
   /** Camera keys pressed since the last frame: one let go before a slow frame comes still moves the camera for that frame. */
   private readonly pressed = new Set<string>();
-  private press: { x: number; y: number } | null = null;
   private input: BoardInput | null = null;
 
   constructor(makeEngine: EngineFactory, makeStage: StageFactory<Stage>) {
@@ -151,18 +149,10 @@ export class BattleViewport<Stage extends BoardStage> {
     this.stage.zoom(zoom * ZOOM_SPEED * seconds);
   }
 
-  /** Clicks on the board are passed on; a press that drags turns the camera instead, and so does a second finger, wherever it lands. */
+  /** Clicks on the board are passed on; a press that drags turns the camera instead. */
   private listen(): void {
     this.canvas.addEventListener("contextmenu", (event) => event.preventDefault());
-    this.canvas.addEventListener("pointerdown", (event) => {
-      this.press = event.isPrimary ? { x: event.offsetX, y: event.offsetY } : null;
-    });
-    this.canvas.addEventListener("pointerup", (event) => {
-      const press = this.press;
-      this.press = null;
-      if (!press || Math.hypot(event.offsetX - press.x, event.offsetY - press.y) > CLICK_SLOP) return;
-      this.input?.click(event.offsetX, event.offsetY, event.shiftKey);
-    });
+    listenForClicks(this.canvas, (event) => this.input?.click(event.offsetX, event.offsetY, event.shiftKey));
     this.canvas.addEventListener("keydown", (event) => {
       if (event.code in CAMERA_KEYS) {
         this.held.add(event.code);

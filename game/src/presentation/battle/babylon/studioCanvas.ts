@@ -1,0 +1,17 @@
+import { Engine } from "@babylonjs/core";
+import type { AbstractEngine } from "@babylonjs/core";
+
+/** Something to draw on, and what is drawn there as a picture's address. */
+export interface StudioCanvas {
+  readonly engine: AbstractEngine;
+  readonly picture: () => string;
+}
+
+/** Makes something to draw on, this many points wide and high, that keeps what was drawn. */
+export type StudioCanvasFactory = (width: number, height: number) => StudioCanvas;
+
+/** A canvas nobody sees, drawn on with WebGL, to take pictures of models with. */
+export const webglStudioCanvas: StudioCanvasFactory = (width, height) => {
+  const canvas = Object.assign(document.createElement("canvas"), { width, height });
+  return { engine: new Engine(canvas, true, { alpha: true, premultipliedAlpha: false, preserveDrawingBuffer: true, stencil: true }), picture: () => canvas.toDataURL("image/png") };
+};
