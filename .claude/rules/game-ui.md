@@ -1,3 +1,5 @@
 # Game UI
 
 This is a game, not a web app. Don't design screens as web pages: no plain tables, forms, panels, admin-style dashboards or default browser controls. Menus, the HUD and every panel are themed, graphical game UI that fits the game's art style, the way a video game's interface looks. Show stats and lists as game elements such as cards, slots and icon rows, not as rows of text.
+
+Every screen fits a laptop's window (checked down to 1366 by 633) without scrolling; only a really long list may scroll (Michal, 2026-12-24). A low window makes pictures smaller first, then the gaps, never hides what a player decides by. A new screen joins `tests/e2e/fits.spec.ts`.

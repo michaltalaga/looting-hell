@@ -163,3 +163,39 @@
     background: var(--bar);
   }
 }
+
+/* In a low window the notice and the bill take less, so that the buttons under them stay in sight. */
+@media (max-height: 760px) and (min-width: 901px) {
+  .lineup {
+    gap: 12px;
+    padding-top: 16px;
+  }
+  .muster-side {
+    gap: 8px;
+    padding: 8px 24px 12px 4px;
+  }
+  .quest-notice {
+    gap: 4px;
+    padding: 28px 34px 18px;
+  }
+  .quest-notice .quest-picture {
+    width: 42%;
+  }
+  .muster-bill {
+    gap: 8px;
+  }
+  .mission-costs {
+    padding: 8px 14px;
+  }
+}
+@media (max-height: 680px) and (min-width: 901px) {
+  .quest-notice .quest-picture {
+    width: 34%;
+  }
+  .cost-part {
+    display: none;
+  }
+  .muster-bill .button-primary {
+    min-height: 44px;
+  }
+}

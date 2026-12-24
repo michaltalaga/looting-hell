@@ -158,17 +158,17 @@
   min-width: 0;
   overflow: auto;
   /* Room for the outline of a picked card at the edges, and below for the fade that says there is more. */
-  padding: 4px 4px 28px;
-  mask-image: linear-gradient(to top, transparent, #000 28px);
+  padding: 4px 4px 14px;
+  mask-image: linear-gradient(to top, transparent, #000 14px);
 }
 .picture-pending {
   background: radial-gradient(closest-side, rgb(120 70 40 / 0.35), transparent);
 }
 
-/* The line-up: a tall card for each fighter, head to toe. */
+/* The line-up: a tall card for each fighter, head to toe. In a low room there are more columns than a card's usual width gives (`allInSight.ts`). */
 .line-up {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  grid-template-columns: repeat(var(--columns, auto-fill), minmax(var(--card-width, 132px), 1fr));
   gap: 12px;
   align-content: start;
 }
@@ -210,6 +210,15 @@
   height: 100%;
   object-fit: contain;
   object-position: 50% 100%;
+}
+/* The drawn figure that stands in for a picture is as tall as its place at most. */
+.line-up-figure,
+.fighter-card-figure {
+  grid-template-rows: 100%;
+}
+.line-up-figure svg,
+.fighter-card-figure svg {
+  max-height: 100%;
 }
 .line-up-name {
   font-size: 1.05rem;
@@ -257,9 +266,13 @@
 
 .building-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  grid-template-columns: repeat(var(--columns, auto-fill), minmax(var(--card-width, 190px), 1fr));
   gap: 12px;
   align-content: start;
+}
+/* As many columns as the room asks for share its width, however narrow. */
+.sheet-free > [style*="--columns"] {
+  --card-width: 0;
 }
 .building-tile {
   align-items: center;
@@ -414,7 +427,8 @@
   display: grid;
   place-items: end center;
   align-self: stretch;
-  height: 300px;
+  /* In a low window the figure gives way to the words under it, so the card needs no scroll. */
+  height: clamp(110px, 100cqh - 410px, 300px);
   background: radial-gradient(ellipse 50% 55% at 50% 100%, rgb(150 52 20 / 0.45), transparent);
 }
 .hire-card .hires {
@@ -507,14 +521,32 @@
     max-height: 62%;
   }
   .line-up {
-    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    --card-width: 104px;
     gap: 8px;
   }
   .building-grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    --card-width: 150px;
     gap: 8px;
   }
   .fighter-card-figure {
     height: 200px;
+  }
+}
+
+/* In a low window the hires stand closer, so all of them are in sight. */
+@container (max-height: 620px) and (min-width: 900px) {
+  .hire-card {
+    gap: 2px;
+    padding: 6px 14px 4px;
+  }
+  .hire-card .hires {
+    gap: 2px;
+  }
+  .hire-card .hire {
+    gap: 0;
+    line-height: 1.05;
+  }
+  .hire-card .button {
+    min-height: 28px;
   }
 }

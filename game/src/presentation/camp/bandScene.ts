@@ -1,7 +1,12 @@
 import { el } from "../dom/elements";
+import { keepAllInSight } from "./allInSight";
+import type { AllInSight } from "./allInSight";
 import { isSameTarget } from "./campScene";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneFighter } from "./campScene";
 import { lineUpCard } from "./lineUpCard";
+
+/** The narrowest a fighter's card may get so that the whole band is seen at once, in pixels. */
+const LEAST_CARD_WIDTH = 104;
 
 /** The whole band side by side, so that nobody has to be looked for: each fighter head to toe on a tall card, their name, level and wounds underneath, and a last card to hire on. */
 export const bandScene: CampSceneMaker = (setting, pick) => new BandScene(setting, pick);
@@ -17,13 +22,16 @@ class BandScene implements CampScene {
   private readonly setting: CampSetting;
   private readonly pick: (target: CampTarget) => void;
   private readonly row: HTMLElement;
+  private readonly sight: AllInSight;
   private cards = new Map<string, Card>();
 
   constructor(setting: CampSetting, pick: (target: CampTarget) => void) {
     this.setting = setting;
     this.pick = pick;
     this.row = el("div", { className: "line-up", attrs: { role: "group", "aria-label": "Band" } });
-    this.element = el("div", { className: "camp-scene sheet", attrs: { "data-testid": "camp-scene", "data-scene": "band" } }, el("div", { className: "sheet-free" }, this.row));
+    const room = el("div", { className: "sheet-free" }, this.row);
+    this.element = el("div", { className: "camp-scene sheet", attrs: { "data-testid": "camp-scene", "data-scene": "band" } }, room);
+    this.sight = keepAllInSight(room, this.row, LEAST_CARD_WIDTH);
   }
 
   show(model: CampSceneModel): void {
@@ -37,6 +45,7 @@ class BandScene implements CampScene {
       button.classList.toggle("selected", chosen);
       button.setAttribute("aria-pressed", String(chosen));
     }
+    this.sight.fit();
   }
 
   setShown(): void {
@@ -50,6 +59,7 @@ class BandScene implements CampScene {
   }
 
   dispose(): void {
+    this.sight.dispose();
     this.element.remove();
   }
 

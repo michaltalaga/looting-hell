@@ -127,3 +127,29 @@
     transform: scale(1.8);
   }
 }
+
+/* In a low window the figures are lower and everything stands closer, so that a usual battle's fates are seen at once. */
+@media (max-height: 760px) and (min-width: 1101px) {
+  .panel.fates {
+    gap: 10px;
+    padding: 12px 28px;
+  }
+  .aftermath .panel.side {
+    gap: 9px;
+    padding: 12px 18px;
+  }
+  .fate-card {
+    padding-bottom: 6px;
+  }
+  .fate-figure {
+    aspect-ratio: 3 / 2;
+  }
+  .standing-figure {
+    width: 46px;
+  }
+}
+@media (max-height: 680px) and (min-width: 1101px) {
+  .fate-figure {
+    aspect-ratio: 2 / 1;
+  }
+}

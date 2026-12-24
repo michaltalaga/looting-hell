@@ -1,7 +1,12 @@
 import { el } from "../dom/elements";
+import { keepAllInSight } from "./allInSight";
+import type { AllInSight } from "./allInSight";
 import { isSameTarget } from "./campScene";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding } from "./campScene";
 import { pictureSlot } from "./picture";
+
+/** The narrowest a building's tile may get so that all of them are seen at once, in pixels. */
+const LEAST_TILE_WIDTH = 140;
 
 /** The camp's buildings side by side, one card each: its picture as it stands, its level and state. */
 export const buildingsScene: CampSceneMaker = (setting, pick) => new BuildingsScene(setting, pick);
@@ -11,16 +16,20 @@ class BuildingsScene implements CampScene {
   private readonly setting: CampSetting;
   private readonly pick: (target: CampTarget) => void;
   private readonly grid: HTMLElement;
+  private readonly sight: AllInSight;
 
   constructor(setting: CampSetting, pick: (target: CampTarget) => void) {
     this.setting = setting;
     this.pick = pick;
     this.grid = el("div", { className: "building-grid", attrs: { role: "group", "aria-label": "Buildings" } });
-    this.element = el("div", { className: "camp-scene sheet", attrs: { "data-testid": "camp-scene", "data-scene": "buildings" } }, el("div", { className: "sheet-free" }, this.grid));
+    const room = el("div", { className: "sheet-free" }, this.grid);
+    this.element = el("div", { className: "camp-scene sheet", attrs: { "data-testid": "camp-scene", "data-scene": "buildings" } }, room);
+    this.sight = keepAllInSight(room, this.grid, LEAST_TILE_WIDTH);
   }
 
   show(model: CampSceneModel): void {
     this.grid.replaceChildren(...model.buildings.map((building) => this.tile(building, model.selected)));
+    this.sight.fit();
   }
 
   setShown(): void {
@@ -33,6 +42,7 @@ class BuildingsScene implements CampScene {
   }
 
   dispose(): void {
+    this.sight.dispose();
     this.element.remove();
   }
 

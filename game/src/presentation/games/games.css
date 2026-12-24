@@ -226,3 +226,22 @@
     font-size: 2rem;
   }
 }
+
+/* In a low window everything stands closer, so that a warband is chosen without scrolling. */
+@media (max-height: 760px) and (min-width: 601px) {
+  .games {
+    padding: 16px 32px;
+    gap: 14px;
+  }
+  .games-heading {
+    font-size: 2rem;
+  }
+  .band {
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 14px 20px;
+  }
+  .band-figures {
+    padding: 8px 10px;
+  }
+}

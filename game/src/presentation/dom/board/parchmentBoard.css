@@ -180,3 +180,25 @@
     width: min(100%, 300px);
   }
 }
+
+/* In a low window the sheets are shorter, so that the whole board is in sight. */
+@media (max-height: 760px) and (min-width: 701px) {
+  .quest-board {
+    gap: 14px;
+    padding: 14px 28px 18px;
+  }
+  .quest-board-name {
+    font-size: 2rem;
+  }
+  .quest-offer {
+    gap: 7px;
+    padding: 34px 30px 20px;
+  }
+  .quest-offer .quest-picture {
+    width: 75%;
+    margin: 0 auto;
+  }
+  .quest-take {
+    min-height: 32px;
+  }
+}

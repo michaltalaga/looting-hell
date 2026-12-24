@@ -1,0 +1,62 @@
+import type { Page } from "@playwright/test";
+import { band, building, chooseMission, coffer, hires, missions, turnTo } from "./campPage.ts";
+import { expect, test } from "./fixtures.ts";
+import { startGame } from "./newGame.ts";
+
+// Every screen fits the window of a laptop, so that nothing on it has to be scrolled to. What fits a low window fits a tall one.
+test.use({ draws3d: false });
+
+const LAPTOPS = [{ width: 1536, height: 730 }, { width: 1366, height: 633 }];
+
+/** What scrolls down on the page, by its class: the page itself or a box on it. */
+const scrolling = (page: Page) =>
+  page.evaluate(() =>
+    [document.documentElement, ...document.querySelectorAll("body *")]
+      .filter((part) => part.scrollHeight > part.clientHeight + 1 && (part === document.documentElement || (part.checkVisibility() && /auto|scroll/.test(getComputedStyle(part).overflowY))))
+      .map((part) => (part === document.documentElement ? "the page" : part.className))
+  );
+
+async function expectToFit(page: Page, screen: string) {
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  for (const size of LAPTOPS) {
+    await page.setViewportSize(size);
+    await expect.poll(() => scrolling(page), `${screen} at ${size.width} by ${size.height}`).toEqual([]);
+  }
+}
+
+test("the title, the player's games and the choice of a warband fit a laptop's window", async ({ page }) => {
+  await page.goto("/");
+  await expectToFit(page, "the title");
+  await page.goto("/games");
+  await expectToFit(page, "the games");
+  await page.getByRole("button", { name: "New game" }).click();
+  await expect(page.getByRole("button", { name: "Lead Mad Meg's mob" })).toBeVisible();
+  await expectToFit(page, "the choice of a warband");
+});
+
+for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
+  test(`the camp of ${warband}, its cards and its missions fit a laptop's window`, async ({ page }) => {
+    await startGame(page, warband);
+    await turnTo(page, "buildings");
+    await expectToFit(page, "the buildings");
+    await building(page, "bell-of-alarms");
+    await expectToFit(page, "a building's card");
+    await band(page);
+    await expectToFit(page, "the band");
+    await hires(page);
+    await expectToFit(page, "the hires");
+    await coffer(page);
+    await expectToFit(page, "the ledger");
+    await missions(page);
+    await expectToFit(page, "the missions");
+  });
+
+  test(`${warband} picked for a mission, and what became of it, fit a laptop's window`, async ({ page }) => {
+    await startGame(page, warband);
+    await chooseMission(page, "Break into the counting house");
+    await expectToFit(page, "the team");
+    await page.getByRole("button", { name: "Quick battle" }).click();
+    await expect(page.getByTestId("aftermath-screen")).toBeVisible();
+    await expectToFit(page, "the aftermath");
+  });
+}
