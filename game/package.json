@@ -33,7 +33,7 @@
   },
   "dependencies": {
     "better-auth": "1.7.30",
-    "kysely": "0.29.9",
+    "kysely": "0.29.10",
     "kysely-durable-objects": "0.3.0"
   },
   "devDependencies": {
@@ -58,9 +58,9 @@
     "oxlint-tsgolint": "^7.0.2009",
     "sharp": "0.35.6",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2",
+    "vite": "^8.4.4",
     "vitest": "^5.1.2",
-    "wrangler": "4.173.1"
+    "wrangler": "4.175.0"
   },
   "lint-staged": {
     "*": [
