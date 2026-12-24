@@ -1,0 +1,16 @@
+{
+  "id": "grim-puppet-booth",
+  "name": "Puppet booth, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_puppet_booth",
+  "size": {
+    "width": 2.1,
+    "depth": 1.4,
+    "height": 3.5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}
