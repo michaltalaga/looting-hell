@@ -66,7 +66,8 @@ export const litForTheViewer: FighterLightFactory = (scene, camera) => {
   };
 };
 
-function surroundings(scene: Scene): RawCubeTexture {
+/** What the fighters mirror, as a texture for whatever stands by them: whoever makes it disposes it. */
+export function surroundings(scene: Scene): RawCubeTexture {
   const faces = FACE_WAYS.map((wayOf) => faceOf(wayOf));
   const [right, left, up, down, front, back] = faces.map(({ light }) => light) as [Float32Array, Float32Array, Float32Array, Float32Array, Float32Array, Float32Array];
   const texture = new RawCubeTexture(scene, faces.map(({ shown }) => shown), FACE, Constants.TEXTUREFORMAT_RGBA, Constants.TEXTURETYPE_UNSIGNED_BYTE, true, false, Texture.TRILINEAR_SAMPLINGMODE);

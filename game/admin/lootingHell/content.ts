@@ -1,10 +1,11 @@
+import { GATHERINGS } from "../../src/themes/lootingHell/camp.ts";
 import type { StatDefinition } from "../../src/domain/model/stats.ts";
 import type { Ruleset } from "../../src/domain/rules/ruleset.ts";
 import { uniqueId } from "../editor/ids.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../editor/json.ts";
 import type { Json, JsonObject } from "../editor/json.ts";
 import type { Collection, Comparison, ContentCheck, ContentSnapshot, EditorContent, Field, RecordPanel, RecordSchema } from "../editor/schema.ts";
-import { menuOf } from "./menu.ts";
+import { MENU } from "./menu.ts";
 import { ART_FIELDS, BLANK_ART, CONCEPT_ART_DRAFTS } from "./art/warbandArt.ts";
 import { BODIES } from "./looks/bodies.ts";
 import { GARMENTS } from "./looks/garments.ts";
@@ -13,11 +14,10 @@ import { PARTS } from "./looks/parts.ts";
 import { PROPS } from "./terrain/props.ts";
 import { TERRAINS, TERRAINS_CHECK } from "./terrain/terrains.ts";
 import { UI_COMPONENTS } from "./uiKit/uiComponents.ts";
-import { warbandTabs } from "./warbandTabs.ts";
+import { WARBAND_TABS } from "./warbandTabs.ts";
 import { FIGURES, FIGURES_CHECK } from "./wardrobe/figures.ts";
 import { UI_KIT_GRID_OF } from "./uiKit/uiKitGrid.ts";
 import type { FighterDesign } from "./fighters/fighterDesign.ts";
-import type { FactoryGrid } from "../editor/grids.ts";
 import { fighterGrid } from "./fighters/fighterGrid.ts";
 import { suggestedPrice } from "./fighterPrice.ts";
 
@@ -117,7 +117,7 @@ const STARTING_FIGHTER: RecordSchema = {
   blank: (_existing, name) => ({ recruitId: "", name }),
 };
 
-function warbands(numbers: GameNumbers, fighters: FighterDesign, camps: readonly FactoryGrid[]): Collection {
+function warbands(numbers: GameNumbers, fighters: FighterDesign): Collection {
   return {
     id: "warbands",
     label: "Warbands",
@@ -126,7 +126,7 @@ function warbands(numbers: GameNumbers, fighters: FighterDesign, camps: readonly
     canAdd: false,
     drafts: CONCEPT_ART_DRAFTS,
     // Its concept art comes first, big; under it the warband's fighters, then what is made for it, then what is seldom changed.
-    tabs: warbandTabs(camps),
+    tabs: WARBAND_TABS,
     schema: {
       titleKey: "name",
       fields: [
@@ -134,15 +134,14 @@ function warbands(numbers: GameNumbers, fighters: FighterDesign, camps: readonly
         ID,
         NAME,
         { kind: "text", key: "tagline", label: "Tagline", long: true },
-        { kind: "text", key: "campLook", label: "Camp", long: true, advanced: true, hint: "What the warband's camp looks like: its camp is painted from these words, in the style of its concept art." },
-        { kind: "texts", key: "campClutter", label: "Clutter", advanced: true, hint: "Things lying about the camp, such as a cart or barrels: each is painted on its own, and the game scatters them round the camp." },
+        { kind: "choice", key: "gathersAt", label: "Gathers", options: Object.values(GATHERINGS).map(({ id, name }) => ({ id, label: name })) },
         { kind: "number", key: "baseCapacity", label: "Places", min: 1, max: MAX_PLACES },
         { ...ABILITIES, label: "Warband abilities" },
         { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterTypeSchema(numbers, fighters), layout: "folded", brief: (fighterType) => fighterTypeBrief(numbers.stats, fighterType) },
         { kind: "list", key: "startingRoster", label: "Starting fighters", itemLabel: "starting fighter", item: STARTING_FIGHTER, folded: true, layout: "rows" },
         { kind: "texts", key: "namePool", label: "Names for new hires", folded: true },
       ],
-      blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, tagline: "", campLook: "", campClutter: [], ...BLANK_ART, baseCapacity: 1, abilities: [], recruits: [], startingRoster: [], namePool: [] }),
+      blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name, tagline: "", gathersAt: GATHERINGS.street.id, ...BLANK_ART, baseCapacity: 1, abilities: [], recruits: [], startingRoster: [], namePool: [] }),
     },
   };
 }
@@ -207,16 +206,15 @@ function figureProblems(figure: Json | undefined, owner: string, content: Conten
  * What Looting Hell lets the editor change: its warbands, equipment and abilities, checked by the
  * game's own theme check; the figures dressed from its wardrobe; the bodies and parts its fighters look like; the props and terrain types
  * its battlefields are generated from; and the generic pieces of its interface, which each warband's
- * art draws in its own style. Its fighters are made the way the design given says, its camps as the camp grids
- * given say; the panels given draw them.
+ * art draws in its own style. Its fighters are made the way the design given says; the panels given draw them.
  */
-export function lootingHellContent(numbers: GameNumbers, themeCheck: ContentCheck, fighters: FighterDesign, camps: readonly FactoryGrid[], panels: readonly RecordPanel[] = []): EditorContent {
+export function lootingHellContent(numbers: GameNumbers, themeCheck: ContentCheck, fighters: FighterDesign, panels: readonly RecordPanel[] = []): EditorContent {
   return {
     title: "Looting Hell · content",
-    collections: [warbands(numbers, fighters, camps), FIGURES, equipment(numbers), ABILITY_TEXTS, BODIES, ...(fighters.collections ?? []), GARMENTS, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
+    collections: [warbands(numbers, fighters), FIGURES, equipment(numbers), ABILITY_TEXTS, BODIES, ...(fighters.collections ?? []), GARMENTS, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
     comparisons: [fighterTypesSideBySide(numbers.stats)],
-    menu: menuOf(camps),
-    grids: [fighterGrid(fighters), UI_KIT_GRID_OF, ...camps],
+    menu: MENU,
+    grids: [fighterGrid(fighters), UI_KIT_GRID_OF],
     check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...FIGURES_CHECK.problems(content), ...TERRAINS_CHECK.problems(content)] },
     panels,
   };

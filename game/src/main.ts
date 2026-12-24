@@ -11,12 +11,11 @@ import { LibraryCampaignStore } from "./infrastructure/storage/libraryCampaignSt
 import { DomStrategicView } from "./presentation/dom/domStrategicView";
 import { BundledUiKits } from "./presentation/dom/bundledUiKits";
 import { UI_KIT_NOTES, UI_KIT_PICTURES } from "./themes/lootingHell/uiKits";
-import { CAMP_MODELS, CAMP_NOTES, CAMP_PICTURES } from "./themes/lootingHell/camps";
-import { BundledCampArt } from "./presentation/camp/bundledCampArt";
-import { HORSESHOE_PLANNER } from "./presentation/camp/campPlan";
+import { campLooks } from "./composition/campLooks";
+import { bandScene } from "./presentation/camp/bandScene";
+import { buildingsScene } from "./presentation/camp/buildingsScene";
 import type { CampSceneKind } from "./presentation/camp/campScreen";
-import { paintedCampScene } from "./presentation/camp/paintedCampScene";
-import { cardsCampScene } from "./presentation/camp/cardsCampScene";
+import { KeptPictures } from "./presentation/camp/keptPictures";
 import { KeyValueSettingStore } from "./infrastructure/storage/keyValueSettingStore";
 
 const SEED_RANGE = 4_294_967_296;
@@ -28,18 +27,16 @@ const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
 
 const SETTINGS_PREFIX = "looting-hell.";
-/** The setting that keeps how the camp was drawn last; `?camp=` in the address asks for one. */
+/** The setting that keeps which view of the camp was looked at last; `?camp=` in the address asks for one. */
 const CAMP_SCENE_SETTING = "camp-scene";
 
-/** How the camp may be drawn: building cards first, then painted; the 3D camp loads its engine only when chosen. */
+/** The 3D engine and what the camp draws with it, loaded when first needed. */
+const campIn3D = () => import("./presentation/camp/babylon/webglRoadCamp");
+/** The views of the camp: the camp itself, then its band and its buildings, each side by side. */
 const CAMP_SCENES: readonly CampSceneKind[] = [
-  { id: "cards", name: "Cards", load: () => Promise.resolve(cardsCampScene) },
-  { id: "painted", name: "Painted", load: () => Promise.resolve(paintedCampScene) },
-  {
-    id: "3d",
-    name: "3D",
-    load: () => import("./presentation/camp/babylon/webglCampScene").then(({ webglCampScene }) => webglCampScene(readModel)),
-  },
+  { id: "camp", name: "Camp", load: () => campIn3D().then(({ webglRoadCamp }) => webglRoadCamp(readModel)) },
+  { id: "band", name: "Band", load: () => Promise.resolve(bandScene) },
+  { id: "buildings", name: "Buildings", load: () => Promise.resolve(buildingsScene) },
 ];
 
 async function readModel(url: string): Promise<Uint8Array> {
@@ -72,10 +69,11 @@ async function openCamp(app: HTMLElement): Promise<void> {
   composeGame({
     view: new DomStrategicView(app, {
       kinds: CAMP_SCENES,
-      chosen: new URLSearchParams(window.location.search).get("camp") ?? settings.read(CAMP_SCENE_SETTING) ?? "cards",
+      chosen: new URLSearchParams(window.location.search).get("camp") ?? settings.read(CAMP_SCENE_SETTING) ?? "camp",
       remember: (kind) => settings.write(CAMP_SCENE_SETTING, kind),
-      arts: new BundledCampArt({ notes: CAMP_NOTES, pictures: CAMP_PICTURES, models: CAMP_MODELS }),
-      planner: HORSESHOE_PLANNER,
+      fallback: "buildings",
+      looks: campLooks(),
+      pictures: new KeptPictures(() => campIn3D().then(({ webglCampPictures }) => webglCampPictures(readModel))),
     }, new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES)),
     store: new LibraryCampaignStore(library, gameId, campaign, (error) => console.warn("The game couldn't be saved", error)),
     random,

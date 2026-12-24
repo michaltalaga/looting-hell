@@ -1,8 +1,10 @@
-import { BakedVertexAnimationManager, Color3, Constants, Matrix, PBRMaterial, RawTexture, StandardMaterial, Texture, TransformNode } from "@babylonjs/core";
-import type { AssetContainer, Mesh, Scene, Skeleton } from "@babylonjs/core";
+import { AnimationGroup, BakedVertexAnimationManager, Color3, Constants, Matrix, PBRMaterial, RawTexture, StandardMaterial, Texture, TransformNode } from "@babylonjs/core";
+import type { AssetContainer, Mesh, Node, Scene, Skeleton } from "@babylonjs/core";
 
 /** Rows of the animation texture per second of animation. */
 export const BAKE_FPS = 30;
+/** The shader divides by how many rows a clip has after its first, so a pose held still has its one row twice. */
+const FEWEST_ROWS = 2;
 /** Frames per second of glTF animations in Babylon. */
 const GLTF_FPS = 60;
 /** Meshes whose colour never changes from fighter to fighter. */
@@ -48,6 +50,12 @@ export interface BakedBody {
   readonly skeleton: Skeleton;
 }
 
+/** Clips of another model with the same bones, for a body that lacks them. What they don't move stays as the body's own clip `after` starts, such as fingers closed round what it holds. */
+export interface LentClips {
+  readonly groups: readonly AnimationGroup[];
+  readonly after: string;
+}
+
 /** A mesh's name as the model gave it: glTF splits a mesh of several materials into primitives. */
 export function partName(mesh: { readonly name: string }): string {
   return mesh.name.replace(/^.*? /, "").split("_primitive")[0]?.split(".")[0] ?? mesh.name;
@@ -62,7 +70,7 @@ export function sharedMesh(mesh: Mesh): SharedMesh {
  * Plays the clips asked for of a body's model, frame by frame, recording the bone matrices and each
  * socket's place. Meshes that sit alike in the model share one recording and one texture.
  */
-export function bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>): BakedBody {
+export function bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>, lent: LentClips | null = null): BakedBody {
   const copy = container.instantiateModelsToScene((name) => `baked ${name}`, true, { doNotInstantiate: true });
   const root = copy.rootNodes[0] as TransformNode;
   const skeleton = copy.skeletons[0];
@@ -74,11 +82,12 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
   const sourceOf = meshes.map((mesh, index) => meshes.findIndex((other, at) => at <= index && other.getWorldMatrix().equalsWithEpsilon(mesh.getWorldMatrix())));
   const sources = [...new Set(sourceOf)];
   const socketNodes = new Map(skeleton.bones.filter((bone) => bone.name.startsWith("socket_")).map((bone) => [bone.name, bone.getTransformNode() as TransformNode]));
-  const groups = copy.animationGroups.filter((group) => wanted.has(clipName(group.name)));
+  const borrowed = lent ? borrowedClips(lent.groups.filter((group) => wanted.has(group.name)), nodes, scene) : [];
+  const groups = [...copy.animationGroups.filter((group) => wanted.has(clipName(group.name))), ...borrowed];
   const clips = new Map<string, ClipRows>();
   let rowCount = 0;
   for (const group of groups) {
-    const rows = Math.floor(((group.to - group.from) / GLTF_FPS) * BAKE_FPS) + 1;
+    const rows = Math.max(FEWEST_ROWS, Math.floor(((group.to - group.from) / GLTF_FPS) * BAKE_FPS) + 1);
     clips.set(clipName(group.name), { start: rowCount, end: rowCount + rows - 1 });
     rowCount += rows;
   }
@@ -94,6 +103,13 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
     for (const [name, node] of socketNodes) node.getWorldMatrix().copyToArray(sockets.get(name) as Float32Array, row * 16);
   };
   if (groups.length === 0) record(0);
+  const before = lent && copy.animationGroups.find((group) => clipName(group.name) === lent.after);
+  if (before) {
+    before.start(false);
+    before.pause();
+    before.goToFrame(before.from);
+    before.stop();
+  }
   for (const group of groups) {
     const rows = clips.get(clipName(group.name)) as ClipRows;
     group.start(false);
@@ -104,7 +120,7 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
     }
     group.stop();
   }
-  for (const group of copy.animationGroups) group.dispose();
+  for (const group of [...copy.animationGroups, ...borrowed]) group.dispose();
   const managers = new Map(sources.map((source) => {
     const manager = new BakedVertexAnimationManager(scene);
     manager.texture = RawTexture.CreateRGBATexture(boneData.get(source) as Float32Array, floatsPerRow / 4, rowCount, scene, false, false, Texture.NEAREST_NEAREST, Constants.TEXTURETYPE_FLOAT);
@@ -133,9 +149,22 @@ function nearName(name: string): string {
   return name.startsWith(FAR_PREFIX) ? name.slice(FAR_PREFIX.length) : name;
 }
 
-/** A clip's name without the prefix its copy was given. */
-function clipName(groupName: string): string {
-  return groupName.replace(/^baked /, "");
+/** Another model's clips, played on this copy's bones, found by their names. */
+function borrowedClips(groups: readonly AnimationGroup[], nodes: readonly TransformNode[], scene: Scene): readonly AnimationGroup[] {
+  const bones = new Map(nodes.map((node) => [clipName(node.name), node]));
+  return groups.map((group) => {
+    const own = new AnimationGroup(group.name, scene);
+    for (const { animation, target } of group.targetedAnimations) {
+      const bone = bones.get((target as Node).name);
+      if (bone) own.addTargetedAnimation(animation, bone);
+    }
+    return own;
+  });
+}
+
+/** A clip's name, or a bone's, without the prefix its copy was given. */
+function clipName(copied: string): string {
+  return copied.replace(/^baked /, "");
 }
 
 function whiten(mesh: Mesh): void {

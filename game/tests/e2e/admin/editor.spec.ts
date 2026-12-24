@@ -581,40 +581,14 @@ test("a UI kit piece that isn't right gets a note and four more tries, the one p
   for (const piece of Object.values(made)) expect(piece).toMatchObject({ steer: { note: "darker wood", variation: 0 } });
 });
 
-test("a warband's page makes its camp, painted and in 3D: Generate makes what is missing, and new words for the camp only mark it out of date", async ({ page }) => {
+test("a warband's page says where its band gathers in camp", async ({ page }) => {
   await page.goto("/#record/warbands/landsknechts");
-  const painted = page.locator("[data-grid-row='camp-painted/landsknechts']");
-  const modelled = page.locator("[data-grid-row='camp-3d/landsknechts']");
-  await turnTo(page, "Camp");
-  await expect(painted).toContainText("Give the warband its concept art first");
-  const pieces = await painted.locator("[data-cell]").count();
-  expect(pieces).toBeGreaterThan(2);
-  await uploadConceptArt(page, CONCEPT_ART);
-  await expect(painted.locator("[data-state='missing']")).toHaveCount(pieces);
-  await painted.getByRole("button", { name: "Generate what Painted camp is missing" }).click();
-  await expect(painted.locator("[data-state='ready']")).toHaveCount(pieces, { timeout: DRAWN.timeout * pieces });
-  await expect(painted.locator("[data-cell] img")).toHaveCount(pieces);
-  // A band's camp has the shared buildings and its own, never another band's.
-  await expect(painted.locator('[data-cell="landsknechts/drill-yard"]')).toHaveCount(1);
-  await expect(painted.locator('[data-cell="landsknechts/gaping-jaw"]')).toHaveCount(0);
-  await painted.getByRole("button", { name: "Open Drill Yard", exact: true }).click();
-  await expect(painted.getByTestId("cell-details").locator("figcaption")).toHaveText(["Result", "1-guide", "2-paint", "3-cut-out"]);
-  // The painted camp also has its ground, fire and clutter; only buildings are made in 3D.
-  const scenery = await painted.locator('[data-cell$="/camp-ground"], [data-cell$="/camp-fire"], [data-cell*="/clutter-"]').count();
-  expect(scenery).toBeGreaterThan(2);
-  const buildings = await modelled.locator("[data-cell]").count();
-  expect(buildings).toBe(pieces - scenery);
-  await modelled.getByRole("button", { name: "Generate Drill Yard", exact: true }).click();
-  await expect(modelled.locator("[data-cell][data-state='ready']")).toHaveCount(1, DRAWN);
-  await page.getByRole("tabpanel", { name: "Camp" }).getByTestId("advanced").locator("summary").click();
-  await page.getByRole("textbox", { name: /^Camp/ }).fill("a camp of grey tents");
-  await expect(painted.locator("[data-state='outdated']")).toHaveCount(pieces);
-  await expect(modelled.locator("[data-state='outdated']")).toHaveCount(1);
-  await (await openMenu(page, "Warbands", "All warbands")).getByRole("button", { name: "Painted camps", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Painted camps", level: 2 })).toBeVisible();
-  await expect(page.locator('[data-cell="landsknechts/drill-yard"]')).toHaveAttribute("data-state", "outdated");
-  // Another warband's camp, made before, stays as it was.
-  await expect(page.locator('[data-cell="mad-megs-mob/gaping-jaw"]')).toHaveAttribute("data-state", "ready");
+  await turnTo(page, "Details");
+  const place = page.getByRole("combobox", { name: /^Gathers/ });
+  await expect(place).toHaveValue("tavern");
+  await place.selectOption({ label: "In the street" });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => savedContent("warbands/landsknechts.json")).toMatchObject({ gathersAt: "street" });
 });
 
 test("a UI component's page shows only its name and its sketch without any warband's style", async ({ page }) => {

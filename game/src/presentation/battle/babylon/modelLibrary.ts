@@ -10,6 +10,7 @@ export class ModelLibrary {
   private readonly scene: Scene;
   private readonly read: ReadModel;
   private readonly loaded = new Map<string, Promise<AssetContainer>>();
+  private pending = 0;
 
   constructor(scene: Scene, read: ReadModel) {
     this.scene = scene;
@@ -19,9 +20,19 @@ export class ModelLibrary {
   get(url: string): Promise<AssetContainer> {
     let found = this.loaded.get(url);
     if (!found) {
-      found = this.read(url).then((bytes) => LoadAssetContainerAsync(bytes, this.scene, { pluginExtension: ".glb" }));
+      this.pending += 1;
+      found = this.read(url)
+        .then((bytes) => LoadAssetContainerAsync(bytes, this.scene, { pluginExtension: ".glb" }))
+        .finally(() => {
+          this.pending -= 1;
+        });
       this.loaded.set(url, found);
     }
     return found;
+  }
+
+  /** Whether a model asked for is still on its way. */
+  get loading(): boolean {
+    return this.pending > 0;
   }
 }

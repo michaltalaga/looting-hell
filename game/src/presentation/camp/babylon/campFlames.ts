@@ -1,17 +1,21 @@
 import { CreatePlane, Matrix, Mesh, ShaderMaterial, Vector3 } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
 
-/**
- * The tongues of flame: how wide and tall each sheet of flame is, in metres, where it stands from the fire's middle, and
- * how far its flicker runs ahead of the others', so no two flicker alike.
- */
-const SHEETS: readonly { readonly width: number; readonly height: number; readonly offset: Vector3; readonly start: number }[] = [
-  { width: 2.1, height: 2.6, offset: Vector3.Zero(), start: 0 },
-  { width: 1.5, height: 1.9, offset: new Vector3(0.5, 0, 0.25), start: 3.7 },
-  { width: 1.4, height: 1.7, offset: new Vector3(-0.45, 0, -0.3), start: 7.1 },
-  { width: 1.3, height: 1.5, offset: new Vector3(-0.15, 0, 0.5), start: 11.3 },
+/** A tongue of flame: how wide and tall its sheet is, in metres, where it stands from the fire's middle, and how far its flicker runs ahead of the others', so no two flicker alike. */
+interface Tongue {
+  readonly width: number;
+  readonly height: number;
+  readonly offset: Vector3;
+  readonly start: number;
+}
+
+/** What burns in the gate's throat: sheets of flame one behind another, the furthest the tallest. */
+export const THROAT_FIRE: readonly Tongue[] = [
+  { width: 7.6, height: 9.6, offset: new Vector3(0.3, 0, 1.6), start: 0 },
+  { width: 5.4, height: 6.6, offset: new Vector3(-1.9, 0, 0.8), start: 3.7 },
+  { width: 5, height: 5.8, offset: new Vector3(2, 0, 0.6), start: 7.1 },
+  { width: 4, height: 3.8, offset: new Vector3(-0.2, 0, 0), start: 11.3 },
 ];
-const MS_PER_SECOND = 1000;
 
 const VERTEX = `
 precision highp float;
@@ -83,23 +87,27 @@ void main() {
   gl_FragColor = vec4(colour, smoothstep(0.02, 0.25, heat));
 }`;
 
-/** Tongues of flame rising from the fire at `at`: a few sheets of flame, each flickering on its own. */
-export function lickingFlames(scene: Scene, at: Vector3): void {
-  const sheets = SHEETS.map((sheet, index) => {
-    const flame = CreatePlane(`camp-fire-flame-${index}`, { width: sheet.width, height: sheet.height }, scene);
+/** A fire of licking flames at `at`; what it returns moves them on by so many seconds. */
+export function lickingFlames(scene: Scene, at: Vector3, tongues: readonly Tongue[]): (seconds: number) => void {
+  const sheets = tongues.map((tongue, index) => {
+    const flame = CreatePlane(`camp flame ${index}`, { width: tongue.width, height: tongue.height }, scene);
     // Its foot stays on the fire as it turns to face the camera.
-    flame.bakeTransformIntoVertices(Matrix.Translation(0, sheet.height / 2, 0));
-    flame.position = at.add(sheet.offset);
+    flame.bakeTransformIntoVertices(Matrix.Translation(0, tongue.height / 2, 0));
+    flame.position = at.add(tongue.offset);
     flame.billboardMode = Mesh.BILLBOARDMODE_Y;
     flame.isPickable = false;
-    const material = new ShaderMaterial(`camp-fire-flame-${index}`, scene, { vertexSource: VERTEX, fragmentSource: FRAGMENT }, { attributes: ["position", "uv"], uniforms: ["worldViewProjection", "time", "start"], needAlphaBlending: true });
+    flame.applyFog = false;
+    // Over the ground, under whatever smoke and sparks fly before it.
+    flame.alphaIndex = 20 + index;
+    const material = new ShaderMaterial(`camp flame ${index}`, scene, { vertexSource: VERTEX, fragmentSource: FRAGMENT }, { attributes: ["position", "uv"], uniforms: ["worldViewProjection", "time", "start"], needAlphaBlending: true });
     material.backFaceCulling = false;
-    material.setFloat("start", sheet.start);
+    material.setFloat("start", tongue.start);
     flame.material = material;
     return material;
   });
-  scene.onBeforeRenderObservable.add(() => {
-    const seconds = performance.now() / MS_PER_SECOND;
-    for (const material of sheets) material.setFloat("time", seconds);
-  });
+  let time = 0;
+  return (seconds) => {
+    time += seconds;
+    for (const material of sheets) material.setFloat("time", time);
+  };
 }

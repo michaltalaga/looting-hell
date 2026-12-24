@@ -2,13 +2,12 @@
 
 Usage: blender --background --python clean_model.py -- <in> part <length> <out.glb>
        blender --background --python clean_model.py -- <in> prop <height> <out.glb>
-       blender --background --python clean_model.py -- <in> building <width> <out.glb>
 (or a Python with the bpy module: python clean_model.py <in> ...)
 
 It keeps the meshes alone, joined into one with their materials and textures, and scales them
 uniformly: a part so its longest side is its length, centred on the origin, where its fit at the
 socket moves it from; a prop so it is as tall as its height, standing on the origin at the bottom
-centre of its footprint; a building likewise, but so its footprint's longer side is its width. A model with more triangles than a game piece may have is simplified, and
+centre of its footprint. A model with more triangles than a game piece may have is simplified, and
 its metal is toned down for the game's light.
 The script prints one line starting with REPORT and a JSON object: seconds taken and triangles.
 """
@@ -24,9 +23,8 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 import blib  # noqa: E402
 
-# The most triangles each kind of model may keep: a part is small on screen, a prop is drawn many times,
-# a camp's building is drawn once but beside a dozen others.
-MAX_TRIANGLES = {"part": 6000, "prop": 20000, "building": 15000}
+# The most triangles each kind of model may keep: a part is small on screen, a prop is drawn many times.
+MAX_TRIANGLES = {"part": 6000, "prop": 20000}
 # The share of its metalness a surface keeps. The game lights its scenes without reflections, in which
 # full metal (as models made by AI have) shows black but for a few specks of light.
 METAL_KEPT = 0.5
@@ -87,11 +85,6 @@ def as_prop(obj: bpy.types.Object, height: float) -> None:
     placed(obj, height / (high.z - low.z), Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z)))
 
 
-def as_building(obj: bpy.types.Object, width: float) -> None:
-    low, high = bounds(obj)
-    placed(obj, width / max(high.x - low.x, high.y - low.y), Vector(((low.x + high.x) / 2, (low.y + high.y) / 2, low.z)))
-
-
 def simplified(obj: bpy.types.Object, most: int) -> None:
     triangles = blib.triangles(obj)
     if triangles <= most:
@@ -127,14 +120,12 @@ def metal_softened(obj: bpy.types.Object) -> None:
 def main(source: str, kind: str, size: str, out: str) -> None:
     started = time.time()
     if kind not in MAX_TRIANGLES:
-        raise SystemExit(f"Unknown kind {kind!r}: part, prop or building")
+        raise SystemExit(f"Unknown kind {kind!r}: part or prop")
     blib.reset_scene()
     imported(source)
     obj = meshes_joined()
     if kind == "part":
         as_part(obj, float(size))
-    elif kind == "building":
-        as_building(obj, float(size))
     else:
         as_prop(obj, float(size))
     simplified(obj, MAX_TRIANGLES[kind])

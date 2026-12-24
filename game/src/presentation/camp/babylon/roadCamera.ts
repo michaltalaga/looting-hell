@@ -1,0 +1,95 @@
+import { TargetCamera, Vector3 } from "@babylonjs/core";
+import type { Scene } from "@babylonjs/core";
+import type { RoadPlan } from "../road/roadPlan";
+
+/** A place on the way up the road: how far along it the viewer is, how high over the ground, how far down they look (radians), and how far to the sides they may step. */
+interface Lookout {
+  readonly z: number;
+  readonly above: number;
+  readonly down: number;
+  readonly aside: number;
+}
+
+/** From the first look at the whole camp, closer to the band, then over the bridge and up to the gate. */
+const WAY: readonly Lookout[] = [
+  { z: -26, above: 9, down: 0.085, aside: 9 },
+  { z: -15, above: 5.8, down: 0.2, aside: 11 },
+  { z: -6, above: 5.4, down: 0.2, aside: 9 },
+  { z: 10, above: 6.2, down: 0.12, aside: 4 },
+  { z: 30, above: 6.4, down: 0.08, aside: 3 },
+  { z: 42, above: 6, down: -0.04, aside: 2 },
+];
+/** The ground under the viewer is felt this far ahead and behind, in metres, so that small rises don't shake them. */
+const FELT = 5;
+/** How high the picture opens, in radians, on a screen wide enough; on a narrow one it opens until this much shows to each side of the band, in metres, but no more than this. */
+const OPENING = { usual: 0.67, half: 9.5, most: 1.25 } as const;
+/** How quickly the viewer comes to where they are bound: this share of the way is left after a second. */
+const LAG = 0.002;
+const NEAR = 0.5;
+const FAR = 420;
+
+/** The viewer's eye, which walks up and down the road and steps aside from it, and never goes through anything. */
+export class RoadCamera {
+  readonly camera: TargetCamera;
+  private readonly plan: RoadPlan;
+  /** Where the viewer is bound, and where they are: how far along the road, and aside. */
+  private bound = { along: WAY[0]?.z ?? 0, aside: 0 };
+  private at = { ...this.bound };
+  private aspect = 0;
+
+  constructor(scene: Scene, plan: RoadPlan) {
+    this.plan = plan;
+    this.camera = new TargetCamera("camp camera", Vector3.Zero(), scene);
+    this.camera.minZ = NEAR;
+    this.camera.maxZ = FAR;
+    this.stand();
+  }
+
+  /** Walks this many metres up the road, and steps this many to the right. */
+  move(along: number, aside: number): void {
+    const [first, last] = [WAY[0] as Lookout, WAY.at(-1) as Lookout];
+    const z = Math.max(first.z, Math.min(last.z, this.bound.along + along));
+    const most = lookoutAt(z).aside;
+    this.bound = { along: z, aside: Math.max(-most, Math.min(most, this.bound.aside + aside)) };
+  }
+
+  /** How many metres of the ground before the viewer's band one pixel of a picture this high covers. */
+  metresPerPixel(height: number): number {
+    const { above, down } = lookoutAt(this.at.along);
+    const away = above / Math.sin(Math.max(down, OPENING.usual / 4) + this.camera.fov / 6);
+    return (2 * away * Math.tan(this.camera.fov / 2)) / Math.max(height, 1);
+  }
+
+  /** Comes nearer to where the viewer is bound; says whether they moved, or see more or less than before. */
+  update(seconds: number, aspect: number): boolean {
+    const resized = aspect !== this.aspect && Number.isFinite(aspect) && aspect > 0;
+    if (resized) {
+      this.aspect = aspect;
+      const wanted = 2 * Math.atan(OPENING.half / Math.abs(WAY[0]?.z ?? 1) / aspect);
+      this.camera.fov = Math.min(OPENING.most, Math.max(OPENING.usual, wanted));
+    }
+    const left = { along: this.bound.along - this.at.along, aside: this.bound.aside - this.at.aside };
+    const there = Math.hypot(left.along, left.aside) < 0.001;
+    if (there) return resized;
+    const share = 1 - LAG ** Math.min(seconds, 1);
+    this.at = { along: this.at.along + left.along * share, aside: this.at.aside + left.aside * share };
+    this.stand();
+    return true;
+  }
+
+  private stand(): void {
+    const { along, aside } = this.at;
+    const { above, down } = lookoutAt(along);
+    const ground = [-FELT, 0, FELT].reduce((sum, step) => sum + this.plan.heightAt({ x: 0, z: along + step }) / 3, 0);
+    this.camera.position.set(aside, Math.max(0, ground) + above, along);
+    this.camera.rotation.set(down, 0, 0);
+  }
+}
+
+function lookoutAt(z: number): Lookout {
+  const next = Math.max(1, WAY.findIndex((lookout) => lookout.z >= z));
+  const [from, to] = [WAY[next - 1] as Lookout, WAY[next] as Lookout];
+  const share = Math.max(0, Math.min(1, (z - from.z) / (to.z - from.z)));
+  const mix = (a: number, b: number) => a + (b - a) * share;
+  return { z, above: mix(from.above, to.above), down: mix(from.down, to.down), aside: mix(from.aside, to.aside) };
+}

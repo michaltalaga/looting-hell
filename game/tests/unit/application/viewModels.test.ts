@@ -108,7 +108,11 @@ describe("camp screen", () => {
     expect(model.bandLabel).toBe("6 of 10 places");
     expect(model.freePlaces).toBe(4);
     expect(model.roster[0]).toMatchObject({
+      recruitId: "leader",
       name: "Mother Geertruy",
+      level: "Level 1",
+      owed: false,
+      wounds: [],
       detail: "Matriarch",
       wage: "Takes no wage",
       badge: { text: "0 XP", tone: "muted" },
@@ -141,7 +145,7 @@ describe("camp screen", () => {
     expect(full.hires.every((hire) => !hire.action.enabled && hire.action.reason === "No free places: the warband holds 10.")).toBe(true);
     const owing = updateFighter(camp, fighterNamed(camp, "Neel Ladle").id, { owed: 9 });
     const model = campModel(owing, ctx);
-    expect(model.roster.find((row) => row.name === "Neel Ladle")?.badge).toEqual({ text: "Owed 9 gold", tone: "ember" });
+    expect(model.roster.find((row) => row.name === "Neel Ladle")).toMatchObject({ owed: true, badge: { text: "Owed 9 gold", tone: "ember" } });
     expect(model.hires[0]?.action).toMatchObject({ enabled: false, reason: "Your fighters are owed 9 gold in wages: pay them first." });
     expect(card(model, "gaping-jaw").action).toMatchObject({ enabled: false, reason: "Your fighters are owed 9 gold in wages: pay them first." });
     expect(model.ledger.note).toContain("owed 9 gold");
@@ -158,6 +162,7 @@ describe("camp screen", () => {
     const row = campModel(hurt, ctx).roster[0];
     expect(row).toMatchObject({
       detail: "Matriarch · lost an eye · cracked skull",
+      wounds: ["cracked skull", "lost an eye"],
       badge: { text: "Misses 2 missions", tone: "ember" },
     });
     expect(row?.action).toMatchObject({

@@ -3,13 +3,14 @@ import type { Emit } from "../dom/elements";
 import { actionButton, badge, el } from "../dom/elements";
 import { missionEntry } from "../dom/missionView";
 import { figureSvg } from "../games/figure";
-import type { CampTarget } from "./campScene";
+import type { CampSetting, CampTarget } from "./campScene";
+import { pictureSlot } from "./picture";
 
-/** How tall a fighter's figure stands on their card, in pixels. */
-const CARD_FIGURE_HEIGHT = 96;
+/** How tall a painted figure stands in for a fighter's picture on their card, in pixels. */
+const STAND_IN_HEIGHT = 200;
 
 /** The card of what the player picked in the camp, or null when it is gone (such as a fighter no longer in the band). */
-export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit): HTMLElement | null {
+export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit, setting: CampSetting): HTMLElement | null {
   switch (target.kind) {
     case "building": {
       const card = model.improvements.find((improvement) => improvement.improvementId === target.id);
@@ -17,7 +18,7 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit)
     }
     case "fighter": {
       const row = model.roster.find((fighter) => fighter.fighterId === target.id);
-      return row ? fighterCard(row, emit) : null;
+      return row ? fighterCard(row, emit, setting) : null;
     }
     case "hire":
       return hireCard(model, emit);
@@ -51,16 +52,13 @@ function buildingCard(card: ImprovementCardModel, emit: Emit): HTMLElement {
   );
 }
 
-function fighterCard(row: RosterRowModel, emit: Emit): HTMLElement {
+function fighterCard(row: RosterRowModel, emit: Emit, { look, pictures }: CampSetting): HTMLElement {
   return el(
     "article",
     { className: "card camp-card fighter-card", attrs: { "data-fighter-card": row.fighterId, "aria-label": row.name } },
-    el(
-      "div",
-      { className: "fighter-card-top" },
-      el("span", { className: "fighter-card-figure" }, figureSvg(row.figure, CARD_FIGURE_HEIGHT)),
-      el("div", { className: "stack" }, el("h3", { className: "fell" }, row.name), el("span", { className: "muted" }, row.detail), row.badge && badge(row.badge)),
-    ),
+    pictureSlot("fighter-card-figure", pictures.fighter(look, row.recruitId, row.recovering), () => figureSvg(row.figure, STAND_IN_HEIGHT)),
+    el("div", { className: "card-top" }, el("h3", { className: "fell" }, row.name), el("span", { className: "muted" }, `${row.level} · ${row.detail}`)),
+    row.badge && el("div", { className: "tags" }, badge(row.badge)),
     el("p", { className: "small", attrs: { "data-testid": "wage" } }, row.wage),
     row.action && el("div", { className: "card-foot" }, actionButton(row.action, emit, "button button-small")),
   );

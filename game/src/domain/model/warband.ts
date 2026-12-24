@@ -33,6 +33,8 @@ export interface WarbandType {
   readonly id: string;
   readonly name: string;
   readonly tagline: string;
+  /** Where in its camp it gathers, by the gathering place's id, such as a street or a tavern; without one, where bands usually do. */
+  readonly gathersAt?: string;
   readonly recruits: readonly RecruitType[];
   readonly startingRoster: readonly StartingFighter[];
   /** How many fighters the band may keep before its buildings add places: more for a horde, fewer for an elite. */

@@ -1,0 +1,39 @@
+{
+  "bonesetters-tent": {
+    "models": 2,
+    "beds": [{ "x": 2.2, "out": 3.6, "turn": 0 }, { "x": 3.6, "out": 3.2, "turn": 0 }, { "x": 0.8, "out": 4.0, "turn": 0 }, { "x": 5.0, "out": 2.8, "turn": 0 }, { "x": -2.4, "out": 3.9, "turn": 0 }],
+    "posts": [{ "x": -0.6, "out": 2.4, "turn": 20, "doing": "stand", "suits": ["hag", "camp-follower"] }]
+  },
+  "bell-of-alarms": {
+    "models": 2,
+    "posts": [{ "x": -1.5, "out": 2.5, "turn": 15, "doing": "stand", "suits": ["ringer", "drummer", "arquebusier"] }]
+  },
+  "gaping-jaw": {
+    "models": 3,
+    "posts": [{ "x": 1.9, "out": 3.0, "turn": -50, "doing": "talk", "suits": ["rioter", "looter"] }, { "x": 3.2, "out": 3.2, "turn": 50, "doing": "drink", "suits": ["rioter", "brute"] }]
+  },
+  "cauldron-forge": {
+    "models": 3,
+    "posts": [{ "x": 0.75, "out": 1.75, "turn": 180, "doing": "hammer", "suits": ["brute", "looter"], "levels": [1, 2] }, { "x": 0.55, "out": 2.95, "turn": 180, "doing": "hammer", "suits": ["brute", "looter"], "levels": [3] }]
+  },
+  "fences-stall": {
+    "models": 2,
+    "posts": [{ "x": -0.2, "out": 1.9, "turn": 180, "doing": "talk", "suits": ["looter", "rioter"] }]
+  },
+  "reliquary": {
+    "models": 2,
+    "posts": [{ "x": 0.0, "out": 3.0, "turn": 180, "doing": "tend", "suits": ["hag", "ringer"] }]
+  },
+  "sutlers-wagon": {
+    "models": 2,
+    "posts": [{ "x": 0.4, "out": 2.6, "turn": 180, "doing": "talk", "suits": ["halberdier", "camp-follower"] }, { "x": 1.7, "out": 3.0, "turn": -40, "doing": "drink", "suits": ["halberdier", "double-pay"] }]
+  },
+  "tent-lines": {
+    "models": 2,
+    "posts": [{ "x": -0.4, "out": 3.1, "turn": 40, "doing": "talk", "suits": ["arquebusier", "halberdier"] }, { "x": 1.1, "out": 3.2, "turn": -60, "doing": "nod", "suits": ["double-pay", "arquebusier", "camp-follower"] }]
+  },
+  "drill-yard": {
+    "models": 2,
+    "posts": [{ "x": -0.9, "out": 1.0, "turn": 180, "doing": "drill", "suits": ["halberdier", "double-pay"] }, { "x": 1.0, "out": 1.9, "turn": 0, "doing": "stand", "suits": ["drummer", "captain"] }]
+  }
+}

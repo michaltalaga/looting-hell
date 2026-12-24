@@ -62,10 +62,14 @@ function rosterRow(fighter: Fighter, state: CampaignState, context: CampaignCont
   const recovering = fighter.condition.kind === "recovering" ? injuryName(context, fighter.condition.injuryId).toLowerCase() : null;
   return {
     fighterId: fighter.id,
+    recruitId: fighter.recruitId,
     name: fighter.name,
     wage: wageWords(wagesOf(context, state.warband.typeId)(fighter), context),
     figure: figureOf(fighter.name, recruit ?? { name: fighter.recruitId, hireable: true }),
     recovering: fighter.condition.kind === "recovering",
+    owed: (fighter.owed ?? 0) > 0,
+    level: `Level ${fighter.advances + 1}`,
+    wounds: [...(recovering ? [recovering] : []), ...injuries],
     detail: [recruit?.name ?? fighter.recruitId, ...injuries, ...(recovering ? [recovering] : [])].join(" · "),
     badge: badgeFor(fighter, state, context),
     action: healAction(fighter, state, context),

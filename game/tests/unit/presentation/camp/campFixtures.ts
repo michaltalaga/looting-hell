@@ -1,0 +1,73 @@
+import { figureOf } from "../../../../src/application/figures";
+import type { CampPictures, CampSceneModel, SceneBuilding, SceneFighter } from "../../../../src/presentation/camp/campScene";
+import type { CampFigure, CampLook } from "../../../../src/presentation/camp/road/campLook";
+import type { BuildingLife, Gathering } from "../../../../src/presentation/camp/road/gathering";
+
+// A small made-up camp for the camp's tests: two groups to sit in, a healer, a smithy and a shrine.
+
+export const YARD: Gathering = {
+  id: "yard",
+  scenery: [{ model: "props/board", x: 4, z: 4, turn: 0, opens: "missions" }, { model: "camp/table", x: -3, z: 0, turn: 0, scale: 2 }],
+  lamp: { x: 2, z: 2, high: 3 },
+  leader: { x: 0, z: 0, turn: 5, doing: "stand" },
+  groups: { table: { x: -3, z: 0 }, dice: { x: 3, z: 0 } },
+  seats: [
+    { group: "table", x: -3, z: 1, doing: "talk", alone: "stand" },
+    { group: "table", x: -3, z: -1, doing: "sit-talk", alone: "sit", turn: 180 },
+    { group: "dice", x: 3, z: 1, doing: "crouch", alone: "drink" },
+    { group: "dice", x: 4, z: 0, doing: "nod", alone: "lean" },
+  ],
+  beds: [{ x: -6, z: 0, turn: 0 }, { x: -7, z: 0, turn: 0 }],
+  hire: { x: 1, z: -3 },
+};
+
+const LIVES: Readonly<Record<string, BuildingLife>> = {
+  healer: { beds: [{ x: 1, out: 3, turn: 0 }, { x: 2.5, out: 3, turn: 0 }], posts: [{ x: 0, out: 2, turn: 0, doing: "stand", suits: ["hag"] }] },
+  smithy: { posts: [{ x: 0, out: 2, turn: 180, doing: "hammer", suits: ["brute"], levels: [1] }, { x: 0, out: 3, turn: 180, doing: "hammer", suits: ["brute"], levels: [2] }] },
+};
+
+const WOMAN: CampFigure = { body: "/figure.glb", show: ["body", "head"], tints: {}, held: [{ model: "/pan.glb", bone: "socket_hand_r", fit: null }], build: "woman" };
+
+/** What the made-up camp is made of; fighters of the type "ghost" have no figure. */
+export const LOOK: CampLook = {
+  gathering: YARD,
+  roadside: [{ model: "props/rock", x: 8, z: 20, turn: 0 }],
+  models: { gate: "/gate.glb", bridge: "/bridge.glb", bed: "/bed.glb", emptyPlot: "/empty.glb", buildingSite: "/site.glb" },
+  clips: { woman: "/clips.glb", man: "/clips.glb" },
+  sceneryModel: (model) => `/${model}.glb`,
+  buildingModel: (id, level) => (id === "shrine" ? null : `/${id}-${level}.glb`),
+  lifeAt: (id) => LIVES[id] ?? {},
+  figureOf: (recruitId) => (recruitId === "ghost" ? null : WOMAN),
+};
+
+export const building = (id: string, level: number, more: Partial<SceneBuilding> = {}): SceneBuilding => ({
+  id,
+  name: `The ${id}`,
+  kindName: "Hut",
+  status: level > 0 ? "built" : "unbuilt",
+  level,
+  maxLevel: 2,
+  levelLabel: level > 0 ? `Level ${level} of 2` : "Not built",
+  ...more,
+});
+
+export const fighter = (id: string, more: Partial<SceneFighter> & { readonly leader?: boolean } = {}): SceneFighter => {
+  const { leader = false, ...rest } = more;
+  return { id, recruitId: "rioter", figure: { ...figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), leader }, recovering: false, owed: false, level: "Level 1", wounds: [], ...rest };
+};
+
+export const CAMP: CampSceneModel = {
+  buildings: [building("smithy", 1), building("healer", 1), building("shrine", 0)],
+  band: [fighter("a", { leader: true }), fighter("b", { recovering: true, wounds: ["broken arm", "one ear"] }), fighter("c")],
+  freePlaces: 2,
+  selected: null,
+};
+
+/** Pictures named for what they show; none of a "ghost" or of the shrine. */
+export const PICTURES: CampPictures = {
+  fighter: (_look, recruitId, wounded) => Promise.resolve(recruitId === "ghost" ? null : `${recruitId}${wounded ? "-hurt" : ""}.png`),
+  building: (_look, { id, level }) => Promise.resolve(id === "shrine" ? null : `${id}-${level}.png`),
+};
+
+/** Lets loads finish. */
+export const settle = () => new Promise((resolve) => setTimeout(resolve, 0));

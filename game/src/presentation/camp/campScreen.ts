@@ -2,34 +2,38 @@ import type { CampScreenModel } from "../../application/view/viewModel";
 import type { Emit } from "../dom/elements";
 import { ARROW_ICON, COIN_ICON, actionButton, el, icon } from "../dom/elements";
 import { campCard } from "./campCards";
-import type { CampArts } from "./campArt";
-import type { CampPlanner } from "./campPlan";
 import { isSameTarget } from "./campScene";
 import "./camp.css";
-import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget } from "./campScene";
+import type { CampPictures, CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget } from "./campScene";
+import type { CampLooks } from "./road/campLook";
 
-/** A way of drawing the camp the player may switch to, such as painted or 3D; loaded only when chosen. */
+/** A view of the camp the player may switch to, such as the camp itself or the band side by side; loaded only when chosen. */
 export interface CampSceneKind {
   readonly id: string;
   readonly name: string;
   load(): Promise<CampSceneMaker>;
 }
 
-/** What the camp screen is drawn with: the kinds of scene to switch between, the warbands' camp art and how a camp is laid out. */
+/** On a screen narrower than this, in pixels, a card lies over the view instead of beside it. */
+const WIDE_ENOUGH = 900;
+
+/** What the camp screen is drawn with: the views to switch between, and what each warband's camp is made of. */
 export interface CampScreenParts {
   readonly kinds: readonly CampSceneKind[];
   /** The kind shown first, by id. */
   readonly chosen: string;
   /** Keeps the player's choice of kind for next time. */
   readonly remember: (kindId: string) => void;
-  readonly arts: CampArts;
-  readonly planner: CampPlanner;
+  /** The kind shown where the one chosen can't be, as the 3D one in a browser that draws no 3D. */
+  readonly fallback: string;
+  readonly looks: CampLooks;
+  readonly pictures: CampPictures;
 }
 
 /**
  * The camp between fights: the camp as a scene the player clicks in, with what they pick shown on a
- * card beside it, the coffer, and the way on to the muster. The scene is kept between redraws and
- * only told what changed; it is made again when the player switches its kind or the warband changes.
+ * card beside it, the coffer, and the way on to the muster. Each view is kept once made, put away
+ * while another is looked at, and only told what changed; they are made again when the warband changes.
  */
 export class CampScreen {
   readonly element: HTMLElement;
@@ -40,9 +44,9 @@ export class CampScreen {
   private emit: Emit = () => undefined;
   private selected: CampTarget | null = null;
   private kind: string;
-  private scene: CampScene | null = null;
-  /** The warband and kind the scene is made or being made for, so a late one is dropped. */
-  private sceneKey: string | null = null;
+  /** The views made so far of this warband's camp, by kind; null while one is being made. */
+  private readonly scenes = new Map<string, CampScene | null>();
+  private warband: string | null = null;
 
   constructor(parts: CampScreenParts) {
     this.parts = parts;
@@ -64,33 +68,52 @@ export class CampScreen {
   }
 
   dispose(): void {
-    this.scene?.dispose();
-    this.scene = null;
-    this.sceneKey = null;
+    for (const scene of this.scenes.values()) scene?.dispose();
+    this.scenes.clear();
+    this.warband = null;
   }
 
+  /** Shows the view of the kind chosen, made the first time it is; the others are put away. */
   private ensureScene(model: CampScreenModel): void {
-    const key = `${model.warbandType}/${this.kind}`;
-    if (key === this.sceneKey) return;
-    this.dispose();
-    this.sceneKey = key;
-    this.stage.replaceChildren(el("p", { className: "camp-loading muted" }, "Setting up camp…"));
-    const kind = this.parts.kinds.find((candidate) => candidate.id === this.kind);
+    if (model.warbandType !== this.warband) this.dispose();
+    this.warband = model.warbandType;
+    if (!this.scenes.has(this.kind)) this.make(this.kind, model.warbandType);
+    this.showChosen();
+  }
+
+  private make(kindId: string, warband: string): void {
+    const kind = this.parts.kinds.find((candidate) => candidate.id === kindId);
     if (!kind) return;
-    const setting = this.settingFor(model);
-    void kind.load().then((make) => {
-      if (this.sceneKey !== key) return;
-      this.scene = make(setting, (target) => this.select(isSameTarget(target, this.selected) ? null : target));
-      this.stage.replaceChildren(this.scene.element);
+    this.scenes.set(kindId, null);
+    const setting = this.settingFor(warband);
+    const isWanted = () => this.warband === warband && this.scenes.get(kindId) === null;
+    kind.load().then((make) => {
+      if (!isWanted()) return;
+      this.scenes.set(kindId, make(setting, (target) => this.select(target)));
+      this.showChosen();
+      if (this.kind === kindId) this.openOn(kindId);
       this.draw();
+    }).catch((error: unknown) => {
+      console.warn(`The camp couldn't be shown as ${kindId}`, error);
+      if (!isWanted()) return;
+      this.scenes.delete(kindId);
+      if (this.kind === kindId && kindId !== this.parts.fallback) this.turnTo(this.parts.fallback);
     });
   }
 
-  /** The warband's art, and its buildings laid out by the planner: the painted ground knows nothing of them. */
-  private settingFor(model: CampScreenModel): CampSetting {
-    const { arts, planner } = this.parts;
-    const plan = planner.plan(model.improvements.map((improvement) => improvement.improvementId));
-    return { art: arts.artFor(model.warbandType), plan, bandPlaces: (count) => planner.bandPlaces(plan, count) };
+  private showChosen(): void {
+    const chosen = this.scenes.get(this.kind);
+    for (const [kindId, scene] of this.scenes) {
+      if (!scene) continue;
+      scene.element.hidden = kindId !== this.kind;
+      scene.setShown(kindId === this.kind);
+    }
+    const made = [...this.scenes.values()].flatMap((scene) => (scene ? [scene.element] : []));
+    this.stage.replaceChildren(...made, ...(chosen ? [] : [el("p", { className: "camp-loading muted" }, "Setting up camp…")]));
+  }
+
+  private settingFor(warband: string): CampSetting {
+    return { look: this.parts.looks.lookFor(warband), pictures: this.parts.pictures };
   }
 
   private select(target: CampTarget | null): void {
@@ -100,23 +123,34 @@ export class CampScreen {
 
   private switchTo(kindId: string): void {
     if (kindId === this.kind) return;
-    this.kind = kindId;
     this.parts.remember(kindId);
+    this.turnTo(kindId);
+  }
+
+  private turnTo(kindId: string): void {
+    this.kind = kindId;
     if (this.model) this.ensureScene(this.model);
+    this.openOn(kindId);
     this.draw();
+  }
+
+  /** A view that leaves room for a card at its side opens with one, so the player sees at once what a card tells. */
+  private openOn(kindId: string): void {
+    const scene = this.scenes.get(kindId);
+    if (!this.model || !scene || this.element.clientWidth < WIDE_ENOUGH) return;
+    this.selected = scene.opensOn(sceneModelOf(this.model, this.selected));
   }
 
   private draw(): void {
     const model = this.model;
     if (!model) return;
-    const card = this.selected ? campCard(this.selected, model, this.emit) : null;
+    const card = this.selected ? campCard(this.selected, model, this.emit, this.settingFor(model.warbandType)) : null;
     if (this.selected && !card) this.selected = null;
-    this.scene?.show(sceneModelOf(model, this.selected));
+    this.scenes.get(this.kind)?.show(sceneModelOf(model, this.selected));
     const parts = [
-      el("div", { className: "camp-title" }, el("h1", { className: "fell" }, model.homeName), el("p", { className: "muted small" }, model.tagline), model.capacityLabel && el("p", { className: "small" }, model.capacityLabel)),
+      el("div", { className: "camp-title" }, el("h1", { className: "fell" }, model.homeName), el("p", { className: "camp-band-label" }, el("span", { className: "fell" }, model.rosterHeading), el("span", { className: "muted small" }, model.bandLabel)), model.capacityLabel && el("p", { className: "small" }, model.capacityLabel)),
       this.kindSwitch(),
       this.coffer(model),
-      el("p", { className: "camp-band-label" }, el("span", { className: "fell" }, model.rosterHeading), el("span", { className: "muted small" }, model.bandLabel)),
       el("div", { className: "camp-actions" }, actionButton(model.toGames, this.emit, "button button-quiet"), this.toMissions(model)),
       card ? el("aside", { className: "camp-card-slot", attrs: { "aria-label": "Chosen" } }, card, this.closeButton()) : null,
     ];
@@ -126,7 +160,7 @@ export class CampScreen {
   private kindSwitch(): HTMLElement {
     return el(
       "div",
-      { className: "camp-switch", attrs: { role: "group", "aria-label": "How the camp is drawn" } },
+      { className: "camp-switch", attrs: { role: "group", "aria-label": "What is shown" } },
       ...this.parts.kinds.map((kind) => el("button", { className: kind.id === this.kind ? "switch-on" : "", attrs: { type: "button", "aria-pressed": String(kind.id === this.kind), "data-kind": kind.id }, onClick: () => this.switchTo(kind.id) }, kind.name)),
     );
   }
@@ -175,7 +209,7 @@ function sceneModelOf(model: CampScreenModel, selected: CampTarget | null): Camp
       maxLevel: improvement.maxLevel,
       levelLabel: improvement.levelLabel,
     })),
-    band: model.roster.map((row) => ({ id: row.fighterId, figure: row.figure, recovering: row.recovering })),
+    band: model.roster.map(({ fighterId, recruitId, figure, recovering, owed, level, wounds }) => ({ id: fighterId, recruitId, figure, recovering, owed, level, wounds })),
     // The band has no cap, so one place to hire into is always shown while anyone can be hired.
     freePlaces: model.freePlaces,
     selected,

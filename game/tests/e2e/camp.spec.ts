@@ -1,7 +1,10 @@
 import type { Page } from "@playwright/test";
-import { KIT_LAYOUT, band, building, card, chooseMission, coffer, funds, hires, missions, scene } from "./campPage.ts";
+import { KIT_LAYOUT, band, building, card, chooseMission, coffer, funds, hires, missions, scene, turnTo } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, startGame } from "./newGame.ts";
+
+// What the 3D camp shows is looked at in camp3d.spec.ts.
+test.use({ draws3d: false });
 
 test.beforeEach(async ({ page }) => {
   await startGame(page);
@@ -10,24 +13,20 @@ test.beforeEach(async ({ page }) => {
 test("a new campaign starts at camp with the starting mob", async ({ page }) => {
   await expect(page).toHaveTitle(/Looting Hell/);
   await expect(funds(page)).toContainText("500 gold");
-  await expect(band(page)).toHaveCount(6);
+  await expect(await band(page)).toHaveCount(6);
   await expect(page.getByText("6 of 10 places", { exact: true })).toBeVisible();
   await expect(page.locator('[aria-current="step"]')).toHaveText("Camp");
   await expect(await building(page, "bonesetters-tent")).toContainText("Level 1 of 2");
 });
 
-test("the camp shows its buildings as cards, the band beneath, and a card for whatever is clicked", async ({ page }) => {
-  await expect(scene(page)).toHaveAttribute("data-scene", "cards");
+test("the buildings stand side by side, and what is clicked is told on a card beside them", async ({ page }) => {
   await expect(scene(page).locator("[data-plot]")).toHaveCount(6);
   await expect(scene(page).locator(".building-tile.status-built")).toHaveCount(1);
-  await expect(page.locator(".camp-card")).toHaveCount(0);
+  await expect(page.locator(".camp-card")).toHaveCount(1);
   const jaw = await building(page, "gaping-jaw");
   await expect(jaw).toContainText("The Gaping Jaw");
-  await band(page).first().click();
-  await expect(page.locator("[data-fighter-card]")).toBeVisible();
+  await building(page, "reliquary");
   await expect(jaw).toBeHidden();
-  await band(page).first().click();
-  await expect(page.locator(".camp-card")).toHaveCount(0);
   await coffer(page);
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.locator(".camp-card")).toHaveCount(0);
@@ -37,15 +36,39 @@ test("the camp shows its buildings as cards, the band beneath, and a card for wh
   await expect(page.locator(".camp-card")).toHaveCount(0);
 });
 
-test("the camp can be drawn as a painted scene instead, and stays so after a reload", async ({ page }) => {
-  await page.getByRole("button", { name: "Painted", exact: true }).click();
-  await expect(scene(page)).toHaveAttribute("data-scene", "painted");
-  await expect(scene(page).locator("[data-plot]")).toHaveCount(6);
-  await expect(scene(page).locator(".camp-building.built")).toHaveCount(1);
+test("the whole band stands side by side, its leader told of first, and stays so after a reload", async ({ page }) => {
+  const fighters = await band(page);
+  await expect(fighters).toHaveCount(6);
+  const told = page.locator("[data-fighter-card]");
+  await expect(told).toContainText("Mother Geertruy");
+  for (const fighter of await fighters.all()) {
+    await fighter.click();
+    await expect(fighter).toHaveAttribute("aria-pressed", "true");
+    await expect(told).toContainText((await fighter.locator(".line-up-name").textContent()) ?? "");
+    await expect(fighter).toContainText("Level 1");
+    await expect(fighter).toContainText("unhurt");
+  }
   await page.reload();
-  await expect(scene(page)).toHaveAttribute("data-scene", "painted");
-  await page.getByRole("button", { name: "Cards", exact: true }).click();
-  await expect(scene(page)).toHaveAttribute("data-scene", "cards");
+  await expect(scene(page)).toHaveAttribute("data-scene", "band");
+  await expect(scene(page).locator("[data-fighter]")).toHaveCount(6);
+});
+
+test("on a phone the band and the buildings fit the screen, and a card covers them until it is closed", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 });
+  await page.reload();
+  for (const view of ["band", "buildings"] as const) {
+    await turnTo(page, view);
+    await expect(page.locator(".camp-card")).toHaveCount(0);
+    await scene(page).getByRole("group").getByRole("button").first().click();
+    await expect(page.locator(".camp-card")).toBeInViewport();
+    await page.getByRole("button", { name: "Close" }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+});
+
+test("a browser that draws no 3D shows the buildings in place of the camp", async ({ page }) => {
+  await page.locator('[data-kind="camp"]').click();
+  await expect(scene(page)).toHaveAttribute("data-scene", "buildings");
 });
 
 test("each band has its own buildings beside the shared ones", async ({ page }) => {
@@ -67,7 +90,7 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
 
   await (await hires(page)).getByRole("button", { name: "Hire a rioter · 55 gold" }).click();
   await expect(funds(page)).toContainText("285 gold");
-  await expect(band(page)).toHaveCount(7);
+  await expect(await band(page)).toHaveCount(7);
   await expect(await coffer(page)).toContainText("The Gaping Jaw");
   await expect(page.getByTestId("ledger")).toContainText("Hire Grietje");
   await expect(page.getByTestId("ledger-total")).toHaveText("285");
@@ -157,7 +180,7 @@ test("locked and unaffordable choices are disabled and say why", async ({ page }
 test("the band can't outgrow its camp, until a tavern makes room", async ({ page }) => {
   const rioter = async () => (await hires(page)).getByRole("button", { name: /Hire a rioter/ });
   for (let hired = 0; hired < 4; hired++) await (await rioter()).click();
-  await expect(band(page)).toHaveCount(10);
+  await expect(await band(page)).toHaveCount(10);
   await expect(page.getByText("10 of 10 places", { exact: true }).first()).toBeVisible();
   await expect(await rioter()).toBeDisabled();
   await expect(await rioter()).toHaveAttribute("title", "No free places: the warband holds 10.");
@@ -211,6 +234,7 @@ test("an address naming no saved game leads to the list of games", async ({ page
 });
 
 test("the keyboard can drive the camp", async ({ page }) => {
+  await turnTo(page, "band");
   await scene(page).locator(".camp-hire").focus();
   await page.keyboard.press("Enter");
   const hire = (await hires(page)).getByRole("button", { name: "Hire a ringer · 55 gold" });

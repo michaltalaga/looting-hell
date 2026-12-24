@@ -24,7 +24,7 @@ def dice_barrel() -> Prop:
 
 
 def sickbed() -> Prop:
-    return Prop(pallet((0, 0, 0), 180, 20), 512, mud=0.35, shade_reach=0.35, stains=(Stain("blood", (0.1, 0.2, 0.40), (0.25, 0.35, 0.12)),))
+    return Prop(pallet((0, 0, 0), 0, 20), 512, mud=0.35, shade_reach=0.35, stains=(Stain("blood", (0.1, 0.2, 0.40), (0.25, 0.35, 0.12)),))
 
 
 def kegs() -> Prop:

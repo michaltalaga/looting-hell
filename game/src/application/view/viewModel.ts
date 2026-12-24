@@ -34,6 +34,8 @@ export interface HeaderModel {
 
 export interface RosterRowModel {
   readonly fighterId: string;
+  /** Their fighter type, by id: what they are drawn as. */
+  readonly recruitId: string;
   readonly name: string;
   /** What they are paid, in camp and on a mission. */
   readonly wage: string;
@@ -41,6 +43,12 @@ export interface RosterRowModel {
   readonly figure: FigureModel;
   /** Whether they are hurt, and miss battles until they mend. */
   readonly recovering: boolean;
+  /** Whether they wait for wages the band couldn't pay. */
+  readonly owed: boolean;
+  /** How far they have come, such as "Level 2". */
+  readonly level: string;
+  /** What is wrong with them: what they are recovering from first, then what stays with them. */
+  readonly wounds: readonly string[];
   readonly detail: string;
   readonly badge: BadgeModel | null;
   readonly action: ActionModel | null;

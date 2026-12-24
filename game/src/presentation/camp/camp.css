@@ -14,253 +14,38 @@
   container-type: size;
 }
 .camp-stage {
-  position: relative;
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  width: 100%;
-  height: 100%;
+  /* Its plates sort among themselves, under everything laid over the stage. */
+  isolation: isolate;
 }
 .camp-loading {
   font-family: var(--display);
 }
 
+/* A view of the camp fills the stage; those put away take no room. */
 .camp-scene {
-  --scene-aspect: 1.75;
-  position: relative;
-  width: max(100cqw, calc(100cqh * var(--scene-aspect)));
-  aspect-ratio: var(--scene-aspect);
+  position: absolute;
+  inset: 0;
   overflow: hidden;
   user-select: none;
 }
-.camp-ground {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.camp-ground.plain {
-  background:
-    radial-gradient(ellipse 60% 40% at 50% 62%, #5a3a24 0%, #3e281a 55%, transparent 100%),
-    linear-gradient(to bottom, #6b1e0e 0%, #c24a18 calc(var(--horizon) - 2%), #3e281a calc(var(--horizon) + 4%), #2a1b12 100%);
-}
-.camp-things {
-  position: absolute;
-  inset: 0;
+/* Whatever a view's own layout is. */
+.camp-stage .camp-scene[hidden] {
+  display: none;
 }
 
-/* The campfire and the camp's clutter: painted pieces standing at their foot, never picked. */
-.camp-scenery {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
+/* The camp in 3D: a canvas, with its buttons laid over it where each thing stands. */
+.camp-scene.road {
+  cursor: grab;
+  touch-action: none;
 }
-.camp-fire,
-.camp-clutter {
-  --foot-x: 50%;
-  --foot-y: 100%;
-  position: absolute;
-  transform: translate(calc(-1 * var(--foot-x)), calc(-1 * var(--foot-y)));
+.camp-scene.road:active {
+  cursor: grabbing;
 }
-.camp-fire > *,
-.camp-clutter > * {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.camp-clutter.mirrored > * {
-  transform: scaleX(-1);
-}
-/* Clutter sits on the ground by a soft shadow, as buildings do. */
-.camp-clutter::before {
-  content: "";
-  position: absolute;
-  left: var(--foot-x);
-  top: var(--foot-y);
-  z-index: -1;
-  width: 90%;
-  aspect-ratio: 4;
-  transform: translate(-50%, -55%);
-  background: radial-gradient(closest-side, rgb(25 12 4 / 0.55), rgb(25 12 4 / 0.25) 55%, transparent);
-}
-.stand-in .stone {
-  fill: #6d5f52;
-  stroke: #2a1f16;
-  stroke-width: 1.5;
-}
-.stand-in .flame {
-  fill: #e8701a;
-  stroke: #ffc35a;
-  stroke-width: 2;
-}
-
-/* Every thing in the scene is a button standing at its foot. */
-.camp-building,
-.camp-fighter,
-.camp-hire {
-  position: absolute;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.camp-building {
-  --foot-x: 50%;
-  --foot-y: 100%;
-  transform: translate(calc(-1 * var(--foot-x)), calc(-1 * var(--foot-y)));
-}
-.camp-building.unbuilt {
-  --foot-y: 50%;
-}
-/* A soft shadow where a built building meets the ground, so one painted with no ground of its own sits on the camp's. */
-.camp-building.built::before {
-  content: "";
-  position: absolute;
-  left: var(--foot-x);
-  top: var(--foot-y);
-  z-index: -1;
-  width: 95%;
-  aspect-ratio: 4;
-  transform: translate(-50%, -55%);
-  background: radial-gradient(closest-side, rgb(25 12 4 / 0.6), rgb(25 12 4 / 0.3) 55%, transparent);
-  pointer-events: none;
-}
-.camp-building .building-picture,
-.camp-building .stand-in {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.camp-building:hover .building-picture,
-.camp-building:hover .stand-in,
-.camp-building.selected .building-picture,
-.camp-building.selected .stand-in,
-.camp-fighter:hover svg,
-.camp-fighter.selected svg {
-  filter: drop-shadow(0 0 4px #ffd27a) drop-shadow(0 0 10px rgb(255 160 60 / 0.7));
-}
-.camp-building:focus-visible,
-.camp-fighter:focus-visible,
-.camp-hire:focus-visible,
-.camp-plate:focus-visible,
-.camp-figure-button:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
-}
-.stand-in .wall {
-  fill: #9c7b58;
-  stroke: #2a1b12;
-  stroke-width: 2;
-}
-.stand-in .roof {
-  fill: #7a2a18;
-  stroke: #2a1b12;
-  stroke-width: 2;
-}
-.stand-in .door {
-  fill: #3a2618;
-}
-.stand-in .banner {
-  fill: var(--gold);
-  stroke: #2a1b12;
-  stroke-width: 1;
-}
-.stand-in .plot {
-  fill: rgb(40 25 15 / 0.45);
-  stroke: #d9b67a;
-  stroke-width: 1.5;
-  stroke-dasharray: 5 4;
-}
-.stand-in .peg {
-  stroke: #d9b67a;
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
-.stand-in .hammer {
-  stroke: var(--gold);
-  stroke-width: 3;
-  stroke-linecap: round;
-}
-/* An empty plot on the painted ground: a faint grey ring, lit under the pointer or when picked. */
-.stand-in .plot-ring {
-  fill: rgb(230 220 205 / 0.06);
-  stroke: rgb(230 220 205 / 0.35);
-  stroke-width: 1.5;
-  transition: stroke 0.15s, fill 0.15s;
-}
-.camp-building:hover .stand-in .plot-ring,
-.camp-building:focus-visible .stand-in .plot-ring,
-.camp-building.selected .stand-in .plot-ring {
-  fill: rgb(255 210 122 / 0.16);
-  stroke: #ffd27a;
-}
-.camp-building.status-locked .stand-in {
-  opacity: 0.55;
-}
-
-/* A building's or empty plot's name plate: under the pointer or when picked. */
-.plate {
-  position: absolute;
-  left: 50%;
-  bottom: 100%;
-  transform: translate(-50%, -4px);
-  padding: 2px 10px;
-  border: 1px solid #6b5230;
-  border-radius: 4px;
-  background: rgb(23 18 14 / 0.88);
-  color: var(--text);
-  font-family: var(--display);
-  font-size: clamp(0.7rem, 1.1cqw, 1rem);
-  white-space: nowrap;
-  pointer-events: none;
-}
-.camp-building .plate {
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-.camp-building:hover .plate,
-.camp-building:focus-visible .plate,
-.camp-building.selected .plate {
-  opacity: 1;
-}
-
-.camp-fighter {
-  transform: translate(-50%, -100%);
-}
-.camp-fighter svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-.camp-fighter.recovering svg {
-  opacity: 0.6;
-}
-.camp-hire {
-  transform: translate(-50%, -100%);
-  display: grid;
-  place-items: end center;
-}
-.hire-mark {
-  display: grid;
-  place-items: center;
-  width: 2.2em;
-  height: 2.2em;
-  border: 2px dashed #d9b67a;
-  border-radius: 50%;
-  background: rgb(23 18 14 / 0.6);
-  color: var(--gold);
-  font-size: clamp(0.8rem, 1.4cqw, 1.3rem);
-  line-height: 1;
-}
-.camp-hire:hover .hire-mark,
-.camp-hire.selected .hire-mark {
-  border-style: solid;
-  background: rgb(60 40 20 / 0.85);
-}
-
-/* The 3D camp: a canvas, with its buttons laid over it where each thing stands. */
-.camp-scene.three .camp-canvas {
+.camp-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -270,43 +55,250 @@
 .camp-overlay {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   pointer-events: none;
 }
 .camp-overlay > * {
   position: absolute;
   left: 0;
   top: 0;
-  pointer-events: auto;
-}
-.camp-plate {
   padding: 0;
   border: 0;
   background: none;
+  color: inherit;
   font: inherit;
   cursor: pointer;
-}
-.camp-plate .plate {
-  position: static;
-  display: block;
-  transform: none;
   pointer-events: auto;
 }
-.camp-plate.selected .plate,
-.camp-plate:hover .plate {
+.plate {
+  display: block;
+  padding: 1px 9px 3px;
+  border: 1px solid #6b5230;
+  border-radius: 4px;
+  background: rgb(23 18 14 / 0.84);
+  color: var(--text);
+  font-family: var(--display);
+  font-size: clamp(0.7rem, 0.55rem + 0.5cqw, 1rem);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.plate .pips {
+  justify-content: center;
+}
+.plate .pip {
+  width: 14px;
+  height: 4px;
+}
+.camp-overlay > :hover .plate,
+.camp-overlay > .selected .plate {
   border-color: var(--gold);
   color: var(--gold);
 }
-.camp-figure-button {
-  width: 3.5cqw;
-  height: 9cqh;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: none;
+.camp-overlay > .selected,
+.camp-overlay > :hover,
+.camp-overlay > :focus-visible {
+  z-index: 2000 !important;
+}
+.camp-plate.status-unbuilt .plate,
+.camp-plate.status-locked .plate {
+  border-style: dashed;
+  color: var(--muted);
+}
+/* A fighter is picked by clicking them; their name shows over their head once pointed at or picked. */
+.camp-figure-button .plate {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translate(-50%, -2px);
+  opacity: 0;
+  pointer-events: none;
+}
+.camp-figure-button:hover .plate,
+.camp-figure-button:focus-visible .plate,
+.camp-figure-button.selected .plate,
+.camp-figure-button.board .plate {
+  opacity: 1;
+}
+.camp-plate:focus-visible .plate,
+.camp-figure-button:focus-visible,
+.camp-hire:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.camp-hire {
+  color: inherit;
+  font: inherit;
   cursor: pointer;
 }
-.camp-figure-button.selected {
-  box-shadow: 0 0 0 2px var(--gold);
+.hire-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 2px dashed #d9b67a;
+  border-radius: 50%;
+  background: rgb(23 18 14 / 0.6);
+  color: var(--gold);
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.camp-hire:hover .hire-mark,
+.camp-hire.selected .hire-mark {
+  border-style: solid;
+  background: rgb(60 40 20 / 0.85);
+}
+
+/* The band and the buildings side by side, in the room the HUD leaves free round the edges. */
+.camp-scene.sheet {
+  display: flex;
+  padding: 136px 384px 84px 24px;
+}
+.sheet-free {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  /* Room for the outline of a picked card at the edges, and below for the fade that says there is more. */
+  padding: 4px 4px 28px;
+  mask-image: linear-gradient(to top, transparent, #000 28px);
+}
+.picture-pending {
+  background: radial-gradient(closest-side, rgb(120 70 40 / 0.35), transparent);
+}
+
+/* The line-up: a tall card for each fighter, head to toe. */
+.line-up {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 12px;
+  align-content: start;
+}
+.line-up-card,
+.line-up-hire {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  max-width: 210px;
+  overflow: hidden;
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+/* Over the padding every card has. */
+.line-up .line-up-card {
+  padding: 0 0 10px;
+}
+.line-up-figure {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  width: 100%;
+  aspect-ratio: 9 / 13;
+  margin-bottom: 4px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 9% at 50% 95%, rgb(0 0 0 / 0.7), transparent),
+    radial-gradient(ellipse 90% 55% at 50% 100%, rgb(150 52 20 / 0.42), transparent);
+}
+/* A fighter's picture shows them head to toe, whatever the shape of its place. */
+.line-up-figure img,
+.fighter-card-figure img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.line-up-name {
+  font-size: 1.05rem;
+  line-height: 1.15;
+}
+.line-up-level {
+  color: var(--gold);
+}
+.line-up-wounds {
+  color: var(--hurt, var(--ember-soft));
+}
+.line-up-wounds::first-letter {
+  text-transform: uppercase;
+}
+.line-up-wounds.muted {
+  color: var(--muted);
+}
+.line-up-hire {
+  justify-content: center;
+  gap: 10px;
+  min-height: 220px;
+  border: 2px dashed #6b5230;
+  border-radius: 6px;
+  background: rgb(18 14 11 / 0.5);
+}
+.line-up-card:hover,
+.line-up-hire:hover,
+.building-tile:hover,
+.line-up-card.selected,
+.line-up-hire.selected,
+.building-tile.selected {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 1px var(--gold), 0 6px 18px rgb(0 0 0 / 0.5);
+}
+/* The picked card is told apart in a kit too, whose drawn frame covers the border and whose gold may be ink. */
+.line-up-card.selected,
+.building-tile.selected {
+  box-shadow: 0 0 0 3px #ffd35c, 0 0 22px rgb(255 190 80 / 0.55);
+}
+.line-up-card:focus-visible,
+.building-tile:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.building-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  align-content: start;
+}
+.building-tile {
+  align-items: center;
+  gap: 2px;
+  padding: 10px;
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.tile-picture {
+  display: grid;
+  place-items: end center;
+  width: 100%;
+  aspect-ratio: 24 / 17;
+}
+.tile-picture img {
+  max-width: 100%;
+  max-height: 100%;
+}
+.tile-blank {
+  align-self: center;
+  color: #6b5230;
+  font-size: 3rem;
+}
+.building-tile.status-locked .tile-picture,
+.building-tile.status-unbuilt .tile-picture {
+  opacity: 0.7;
+}
+.tile-name {
+  font-size: 1.05rem;
+  line-height: 1.15;
+}
+.tile-state {
+  color: var(--muted);
+}
+.building-tile.status-building .tile-state,
+.building-tile.status-dormant .tile-state {
+  color: var(--hurt, var(--ember-soft));
 }
 
 /* What is laid over the scene. */
@@ -379,15 +371,10 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 .camp-band-label {
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
   display: flex;
   align-items: baseline;
   gap: 10px;
-  padding: 4px 14px;
-  border-radius: 6px;
-  background: rgb(18 14 11 / 0.72);
+  margin: 0;
 }
 .camp-actions {
   right: 20px;
@@ -395,12 +382,13 @@
   display: flex;
   align-items: center;
   gap: 10px;
+  white-space: nowrap;
 }
 .camp-card-slot {
-  top: 130px;
+  top: 142px;
   right: 20px;
   width: min(340px, calc(100% - 40px));
-  max-height: calc(100% - 210px);
+  max-height: calc(100% - 222px);
   overflow: auto;
 }
 .camp-card-slot .card {
@@ -421,13 +409,13 @@
 .camp-card-close:hover {
   color: var(--text);
 }
-.fighter-card-top {
-  display: flex;
-  gap: 14px;
-  align-items: center;
-}
 .fighter-card-figure {
-  flex: none;
+  position: relative;
+  display: grid;
+  place-items: end center;
+  align-self: stretch;
+  height: 300px;
+  background: radial-gradient(ellipse 50% 55% at 50% 100%, rgb(150 52 20 / 0.45), transparent);
 }
 .hire-card .hires {
   display: flex;
@@ -437,116 +425,9 @@
 .camp-card .card-top {
   padding-right: 28px;
 }
-
-/* The camp as cards: the buildings in a grid, the band in a row beneath, clear of what the HUD lays over the edges. */
-.camp-scene.cards {
-  width: 100cqw;
-  height: 100cqh;
-  aspect-ratio: auto;
-  display: flex;
-  /* Clear of the HUD round the edges. */
-  padding: 184px 390px 84px 24px;
-}
-/* The room the HUD leaves free: the buildings scroll in it, and the band's row stays at its foot. */
-.camp-cards-free {
-  flex: 1;
-  min-height: 0;
-  display: flex;
+.fighter-card .card-top {
   flex-direction: column;
-  gap: 18px;
-  overflow: auto;
-}
-.camp-card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 12px;
-  align-content: start;
-}
-.building-tile {
-  align-items: center;
-  gap: 2px;
-  padding: 10px;
-  color: var(--text);
-  font: inherit;
-  text-align: center;
-  cursor: pointer;
-}
-.building-tile:hover,
-.building-tile.selected {
-  border-color: var(--gold);
-  box-shadow: 0 0 0 1px var(--gold), 0 6px 18px rgb(0 0 0 / 0.5);
-}
-.building-tile:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
-}
-.tile-picture {
-  display: grid;
-  place-items: end center;
-  width: 100%;
-  aspect-ratio: 16 / 10;
-}
-.tile-picture img,
-.tile-picture svg {
-  max-width: 100%;
-  max-height: 100%;
-}
-.building-tile.status-locked .tile-picture,
-.building-tile.status-unbuilt .tile-picture {
-  opacity: 0.7;
-}
-.tile-name {
-  font-size: 1.05rem;
-  line-height: 1.15;
-}
-.tile-state {
-  color: var(--muted);
-}
-.building-tile.status-building .tile-state,
-.building-tile.status-dormant .tile-state {
-  color: var(--ember-soft);
-}
-.camp-band-row {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 6px;
-  margin-top: auto;
-  padding: 10px 14px;
-  border-radius: 6px;
-  background: rgb(18 14 11 / 0.92);
-}
-.camp-band-figure {
-  padding: 2px;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  cursor: pointer;
-}
-.camp-band-figure:hover,
-.camp-band-figure.selected {
-  background: rgb(255 210 122 / 0.15);
-  box-shadow: 0 0 0 2px var(--gold);
-}
-.camp-band-figure:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
-}
-.camp-band-figure.recovering svg {
-  opacity: 0.6;
-}
-.camp-scene.cards .camp-hire {
-  position: static;
-  transform: none;
-  height: 84px;
-  align-self: stretch;
-}
-@container (max-width: 900px) {
-  .camp-scene.cards {
-    padding-right: 24px;
-  }
+  gap: 0;
 }
 
 /* The missions on offer, on the card beside the scene. */
@@ -586,4 +467,54 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+/* On a narrow screen nothing stands beside anything: the views take the whole width, and a card comes up from the bottom, over them. */
+@container (max-width: 899px) {
+  .camp-title {
+    top: 8px;
+    left: 8px;
+    padding: 6px 10px;
+  }
+  .camp-title h1.fell {
+    font-size: 1.1rem;
+  }
+  .camp-switch {
+    top: 72px;
+    right: auto;
+    left: 8px;
+  }
+  .camp-coffer {
+    top: 8px;
+    right: 8px;
+    padding: 6px 10px;
+  }
+  .coffer-label {
+    display: none;
+  }
+  .camp-scene.sheet {
+    padding: 120px 8px 76px;
+  }
+  .camp-actions {
+    right: 8px;
+    bottom: 10px;
+  }
+  .camp-card-slot {
+    top: auto;
+    right: 8px;
+    bottom: 76px;
+    width: calc(100% - 16px);
+    max-height: 62%;
+  }
+  .line-up {
+    grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+    gap: 8px;
+  }
+  .building-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+  }
+  .fighter-card-figure {
+    height: 200px;
+  }
 }

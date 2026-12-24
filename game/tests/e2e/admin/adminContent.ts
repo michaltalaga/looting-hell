@@ -4,7 +4,6 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { CONTENT_FOLDER } from "../../../admin/lootingHell/contentFiles.ts";
 import { MODELS_FOLDER } from "../../../admin/lootingHell/looks/makers.ts";
-import { CAMPS_FOLDER } from "../../../admin/lootingHell/camp/campMaker.ts";
 import { UI_KITS_FOLDER } from "../../../admin/lootingHell/uiKit/uiKitMaker.ts";
 
 /** The editor in the browser tests runs on a port of its own, on a copy of the content, so it never touches the real files or a running editor. */
@@ -33,11 +32,11 @@ export const FAKE_BLENDER = "node tests/e2e/admin/fakeBlender.ts";
 /** tAIverns' stand-in, which the test editor runs for an AI job. */
 export const FAKE_AI = "node tests/e2e/admin/fakeAi.ts";
 
-/** Puts a fresh copy of the game's content, of the models, UI kits and camps made from it, and of the source files it names, where the test editor reads them. */
+/** Puts a fresh copy of the game's content, of the models and UI kits made from it, and of the source files it names, where the test editor reads them. */
 export async function resetContent(): Promise<void> {
   for (const folder of [ADMIN_SOURCES_ROOT, ADMIN_DRAFTS_ROOT, ADMIN_GRID_STEPS_ROOT, ADMIN_GRID_VERSIONS_ROOT]) await rm(folder, { recursive: true, force: true });
   for (const folder of NAMED_SOURCES) await cp(join(PIPELINE_SOURCES, folder), join(ADMIN_SOURCES_ROOT, folder), { recursive: true });
-  for (const folder of [CONTENT_FOLDER, MODELS_FOLDER, UI_KITS_FOLDER, CAMPS_FOLDER]) {
+  for (const folder of [CONTENT_FOLDER, MODELS_FOLDER, UI_KITS_FOLDER]) {
     if (await exists(join(GAME, folder))) await putAfresh(join(GAME, folder), join(ADMIN_CONTENT_ROOT, folder));
   }
 }

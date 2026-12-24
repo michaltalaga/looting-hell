@@ -2,11 +2,7 @@
   "id": "mad-megs-mob",
   "name": "Mad Meg's mob",
   "tagline": "Fearless peasant women who carry off anything not nailed down.",
-  "campLook": "a ring of stolen carts, upturned tubs and patched washing lines; every building is cobbled together from looted church pews, barrels, doors, pots and pans",
-  "campClutter": [
-    "Wooden cart",
-    "Stack of barrels"
-  ],
+  "gathersAt": "street",
   "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
   "palette": [
     "#ea8d23",

@@ -21,8 +21,6 @@ import { PROJECT_TAG, conceptArtDrafter, pictureDrafter, propPictureDrafter } fr
 import { MODEL_FILES, PICTURE_FILES } from "./lootingHell/sources/modelSource.ts";
 import { SHARP_PICTURE_FILES } from "./lootingHell/uiKit/sharpPictureFiles.ts";
 import { UI_KITS_FOLDER, uiKitMaker } from "./lootingHell/uiKit/uiKitMaker.ts";
-import { MODELLED_CAMP, PAINTED_CAMP } from "./lootingHell/camp/campDesign.ts";
-import { CAMPS_FOLDER, campMaker, modelledRecipe, paintedRecipe } from "./lootingHell/camp/campMaker.ts";
 
 /**
  * The content editor, run on the developer's own machine with `npm run admin`. It is never built or
@@ -71,7 +69,7 @@ export default defineConfig({
     port: 5175,
     strictPort: true,
     // The page reads content and models through the API, so a saved or made file must not reload it.
-    watch: { ignored: [`**/${CONTENT_FOLDER}/**`, `**/${MODELS_FOLDER}/**`, `**/${UI_KITS_FOLDER}/**`, `**/${CAMPS_FOLDER}/**`] },
+    watch: { ignored: [`**/${CONTENT_FOLDER}/**`, `**/${MODELS_FOLDER}/**`, `**/${UI_KITS_FOLDER}/**`] },
   },
   plugins: [
     contentApi(lootingHellFiles(contentRoot)),
@@ -83,8 +81,6 @@ export default defineConfig({
       [
         fighterMaker(pipelineFolders, [drawnFighters(pipelineFolders, blender, ai), kitFighters(QUATERNIUS_KIT, pipelineFolders, blender), sewnFighters(pipelineFolders, blender, ai)]),
         uiKitMaker({ contentRoot, sources: sourcesRoot }, ai, SHARP_PICTURE_FILES),
-        campMaker(PAINTED_CAMP, pipelineFolders, paintedRecipe(PAINTED_CAMP, ai, SHARP_PICTURE_FILES), SHARP_PICTURE_FILES),
-        campMaker(MODELLED_CAMP, pipelineFolders, modelledRecipe(MODELLED_CAMP, ai, SHARP_PICTURE_FILES, blender, join(PIPELINE_FOLDER, "blender")), SHARP_PICTURE_FILES),
       ],
       { steps: gridStepsRoot, versions: gridVersionsRoot },
       board,

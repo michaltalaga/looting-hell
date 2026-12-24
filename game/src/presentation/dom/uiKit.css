@@ -17,6 +17,13 @@
   color: var(--text);
 }
 
+/* A small window lies over the camp's picture, so its frame is half as heavy. */
+.kit-window .camp-title {
+  --edge: calc(var(--kit-window-edge) / 2);
+  border-width: var(--edge);
+  border-image: var(--kit-window-normal) var(--kit-window-slice) fill / var(--edge) round;
+}
+
 .kit-tooltip .card,
 .kit-tooltip .box,
 .kit-tooltip .notice {
@@ -29,6 +36,8 @@
   --body: var(--kit-tooltip-ink);
   --muted: color-mix(in srgb, var(--kit-tooltip-ink) 72%, transparent);
   --gold: var(--kit-tooltip-ink);
+  /* Red that is read on the kit's paper, pale or dark. */
+  --hurt: color-mix(in srgb, var(--kit-tooltip-ink) 35%, #d8341c);
   color: var(--text);
 }
 

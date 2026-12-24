@@ -1,0 +1,36 @@
+import type { Doing } from "./gathering";
+
+/** How a figure shows what a fighter does. */
+export interface Pose {
+  /** The clip it plays, over and over. */
+  readonly clip: string;
+  /** Whether what it holds shows: hands busy with something else have put it down. */
+  readonly holds: boolean;
+  /** How high its floor is, in metres, such as a bed's. */
+  readonly raised: number;
+}
+
+/** The clips every figure's own model holds; the rest are the camp's, lent to it. */
+export const OWN_CLIPS: ReadonlySet<string> = new Set(["idle", "attack"]);
+/** How high the backbone of somebody lying in a sickbed is, in metres: over the sack by as much as a body is thick there. */
+const BED = 0.51;
+
+const standing = (clip: string): Pose => ({ clip, holds: true, raised: 0 });
+const handsFull = (clip: string, raised = 0): Pose => ({ clip, holds: false, raised });
+
+export const POSES: Readonly<Record<Doing, Pose>> = {
+  stand: standing("idle"),
+  drill: standing("attack"),
+  talk: standing("talk"),
+  nod: standing("nod"),
+  refuse: standing("refuse"),
+  hammer: standing("hammer"),
+  "fold-arms": handsFull("fold-arms"),
+  drink: handsFull("drink"),
+  lean: handsFull("lean"),
+  sit: handsFull("sit"),
+  "sit-talk": handsFull("sit-talk"),
+  crouch: handsFull("crouch"),
+  tend: handsFull("tend"),
+  lie: handsFull("lie", BED),
+};
