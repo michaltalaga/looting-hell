@@ -11,7 +11,8 @@ The code follows `CLAUDE.md`: the domain and rules know nothing of the browser, 
 ```sh
 cd game
 npm install          # also installs the pre-commit hook
-npm run dev          # http://localhost:5174
+npm start            # the whole game, saved games included, as Cloudflare runs it, http://localhost:5174
+npm run dev          # the pages alone, updated as you edit, at the same address; without the Worker no campaign can be started
 npm run admin        # the content editor and the concept art, http://localhost:5175 (local only, never deployed)
 npm test             # unit tests
 npm run test:coverage
@@ -20,7 +21,9 @@ npm run e2e          # Playwright, against the production build that wrangler se
 npm run check        # everything CI runs
 ```
 
-Add `?seed=123` to the URL to make every roll repeatable. The campaign is saved in the browser's local storage.
+On Windows, `game.ps1` and `admin.ps1` in the root start the game and the content editor.
+
+Add `?seed=123` to the URL to make every roll repeatable. Campaigns are saved by the Worker, on your own machine when it runs there.
 
 ### Deploy to Cloudflare
 
