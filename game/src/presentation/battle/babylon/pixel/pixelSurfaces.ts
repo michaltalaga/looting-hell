@@ -10,8 +10,10 @@ import type { PixelMaterials } from "./pixelMaterials";
 const WHOLE_STONE_KINDS: ReadonlySet<PropKind> = new Set(["rock"]);
 const STONE = "stone";
 const WHOLE_STONE = "boulder";
+/** A picture this many points across or fewer was made for pixels; a finer one for smooth 3D. */
+const PIXEL_PICTURE = 256;
 
-/** Scenery in pixel tiles: every material a model names is a tile laid flat on its faces, in metres; a model with a picture of its own keeps it. */
+/** Scenery in pixel tiles: every material a model names is a tile laid flat on its faces, in metres; a model with a picture of its own keeps it, brought to a few colours if it was made for smooth 3D. */
 export class PixelSurfaces implements SceneryLook {
   private readonly materials: PixelMaterials;
 
@@ -24,9 +26,9 @@ export class PixelSurfaces implements SceneryLook {
   }
 
   dress(mesh: Mesh, kind: PropKind): void {
-    const picture = pictureOf(mesh.material);
+    const { picture, glow } = picturesOf(mesh.material);
     if (picture) {
-      mesh.material = this.materials.painted(mesh.name, picture);
+      mesh.material = picture.getSize().width > PIXEL_PICTURE ? this.materials.stepped(mesh.name, picture, glow) : this.materials.painted(mesh.name, picture);
       return;
     }
     const name = mesh.material?.name ?? "";
@@ -38,7 +40,7 @@ export class PixelSurfaces implements SceneryLook {
   }
 }
 
-/** The picture a model's material is drawn with, if it has one. */
-function pictureOf(material: Material | null): BaseTexture | null {
-  return material instanceof PBRMaterial ? material.albedoTexture : null;
+/** The picture a model's material is drawn with, and that of what shines on it, if it has them. */
+function picturesOf(material: Material | null): { readonly picture: BaseTexture | null; readonly glow: BaseTexture | null } {
+  return material instanceof PBRMaterial ? { picture: material.albedoTexture, glow: material.emissiveTexture } : { picture: null, glow: null };
 }

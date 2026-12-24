@@ -30,6 +30,9 @@ function boxOf(material: string, picture: RawTexture | null = null): Mesh {
 }
 
 const pictureOf = () => RawTexture.CreateRGBTexture(new Uint8Array([200, 40, 40]), 1, 1, scene);
+const FINE = 512;
+const finePictureOf = () => RawTexture.CreateRGBTexture(new Uint8Array(FINE * FINE * 3), FINE, FINE, scene);
+const shaderOf = (mesh: Mesh) => (mesh.material as ShaderMaterial).shaderPath;
 const uvsOf = (mesh: Mesh) => [...(mesh.getVerticesData(VertexBuffer.UVKind) ?? [])];
 const texturesOf = (mesh: Mesh) => (mesh.material as ShaderMaterial).getActiveTextures();
 
@@ -41,6 +44,15 @@ describe("scenery in pixels", () => {
     surfaces.dress(statue, "other");
     expect(texturesOf(statue)).toContain(picture);
     expect(uvsOf(statue)).toEqual(lay);
+  });
+
+  it("brings a picture made for smooth 3D to a few colours, and lets what glows in it shine", () => {
+    const [small, fine, glow] = [pictureOf(), finePictureOf(), pictureOf()];
+    const [toy, cottage] = [boxOf("painted", small), boxOf("scenery", fine)];
+    (cottage.material as PBRMaterial).emissiveTexture = glow;
+    for (const mesh of [toy, cottage]) surfaces.dress(mesh, "building");
+    expect(texturesOf(cottage)).toEqual(expect.arrayContaining([fine, glow]));
+    expect(shaderOf(cottage)).not.toBe(shaderOf(toy));
   });
 
   it("paints a model without one by its materials' names, a tile laid over it in metres, the same tile for the same name", () => {

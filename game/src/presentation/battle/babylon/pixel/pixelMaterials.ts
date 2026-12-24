@@ -25,6 +25,11 @@ const SCENERY_TONES: Tones = [
 ];
 /** Colours darker than this lightness (Oklab) are marks, such as an eye or a belt's edge: light leaves them alone. */
 const DARKEST_LIT = 0.215;
+/** How many halvings coarser than it lies a picture made for smooth 3D is read, so that neighbouring pixels agree. */
+const SOFTER = 1;
+/** The steps its colours are brought to, in Oklab, those of hue so small that greys don't part into green and pink; and how bright a point of its glow must be to shine. */
+const COLOUR_STEP = { light: 0.075, hue: 0.01 } as const;
+const SHINING = 0.45;
 /** The names of materials that shine by themselves, each in its colour. */
 const GLOWING: Readonly<Record<string, string>> = { flame: "#ff8a24", lamp_glass: "#ffd27a", glow: "#ffcf70", lit_window: "#ffc861", red_window: "#ff5a2a", soul: "#8ff0d0" };
 
@@ -37,6 +42,8 @@ interface Paint {
   readonly kind: PixelKind;
   readonly tones: Tones;
   readonly declare: string;
+  /** GLSL functions that finding the colour takes, if any; they may use the colour conversions. */
+  readonly helpers?: string;
   /** GLSL that gives the point's colour as sRGB, and how opaque it is: what is less so than SHINES_BELOW shines by itself. */
   readonly colour: string;
 }
@@ -67,6 +74,31 @@ export class PixelMaterials {
   /** Scenery that brings a picture of its own, as a model made from one does, rather than surfaces known by name. */
   painted(name: string, picture: BaseTexture): ShaderMaterial {
     return this.pictured(`painted ${name}`, KIND.scenery, SCENERY_TONES, picture);
+  }
+
+  /** Scenery whose picture was made for smooth 3D, full of fine shades: each point takes the average there, brought to a few steps of light and hue, and what shines in it, by the picture `glow`, shines. */
+  stepped(name: string, picture: BaseTexture, glow: BaseTexture | null): ShaderMaterial {
+    const shines = glow ? "vec3 shine = shown(texture2D(glow, vUv, SOFTER).rgb); if (max(shine.r, shine.g) > SHINING) return vec4(shine, 0.0);" : "";
+    const material = this.solid({
+      name: `stepped ${name}`,
+      kind: KIND.scenery,
+      tones: SCENERY_TONES,
+      declare: `uniform sampler2D picture, glow;
+      const float SOFTER = ${SOFTER.toFixed(1)};
+      const float SHINING = ${SHINING.toFixed(2)};
+      const vec3 STEP = vec3(${COLOUR_STEP.light.toFixed(3)}, ${COLOUR_STEP.hue.toFixed(3)}, ${COLOUR_STEP.hue.toFixed(3)});`,
+      helpers: `
+      vec3 shown(vec3 texel) { return ${readsLinear(picture) ? "toSrgb(texel)" : "texel"}; }
+      vec4 stepped() {
+        ${shines}
+        vec3 lab = toLab(shown(texture2D(picture, vUv, SOFTER).rgb));
+        return vec4(fromLab(floor(lab / STEP + 0.5) * STEP), 1.0);
+      }`,
+      colour: "stepped()",
+    });
+    material.setTexture("picture", picture);
+    if (glow) material.setTexture("glow", glow);
+    return material;
   }
 
   /** One flat colour, for something a fighter holds. */
@@ -152,21 +184,20 @@ export class PixelMaterials {
 
   private pictured(name: string, kind: PixelKind, tones: Tones, picture: BaseTexture): ShaderMaterial {
     picture.updateSamplingMode(Texture.NEAREST_SAMPLINGMODE);
-    // A picture the graphics card reads as sRGB arrives linear, and is turned back.
-    const linear = picture.getInternalTexture()?._useSRGBBuffer === true;
     const texel = "texture2D(picture, vUv)";
-    const material = this.solid({ name, kind, tones, declare: "uniform sampler2D picture;", colour: linear ? `vec4(toSrgb(${texel}.rgb), ${texel}.a)` : texel });
+    const material = this.solid({ name, kind, tones, declare: "uniform sampler2D picture;", colour: readsLinear(picture) ? `vec4(toSrgb(${texel}.rgb), ${texel}.a)` : texel });
     material.setTexture("picture", picture);
     return material;
   }
 
-  private solid({ name, kind, tones, declare, colour }: Paint): ShaderMaterial {
+  private solid({ name, kind, tones, declare, helpers = "", colour }: Paint): ShaderMaterial {
     const fragmentSource = `
       varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv;
       ${declare}
       ${OKLAB_GLSL}
       ${LIGHT_GLSL}
       ${tonesGlsl(tones)}
+      ${helpers}
       void main() {
         vec4 own = ${colour};
         vec3 lab = toLab(own.rgb);
@@ -180,6 +211,11 @@ export class PixelMaterials {
         }
         gl_FragColor = vec4(fromLab(underNight(lab, lampSteps(vAt, 0.0))), ${alphaOf(kind)});
       }`;
-    return this.keep(name, { vertexSource: SOLID_VERTEX, fragmentSource }, { uniforms: ["ownColour"], samplers: ["picture", "tile"] });
+    return this.keep(name, { vertexSource: SOLID_VERTEX, fragmentSource }, { uniforms: ["ownColour"], samplers: ["picture", "tile", "glow"] });
   }
+}
+
+/** Whether the graphics card reads a picture as sRGB: its colours then arrive linear, and must be turned back. */
+function readsLinear(picture: BaseTexture): boolean {
+  return picture.getInternalTexture()?._useSRGBBuffer === true;
 }
