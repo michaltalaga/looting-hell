@@ -27,8 +27,8 @@ export type Describe = (record: JsonObject, view: PanelView) => Scene;
 const nothing = (note: string): Scene => ({ figures: [], notes: [note] });
 const NOT_MADE = nothing("No model yet: generate it.");
 
-/** The dressed figure that shows how big things are, and holds what is made to be held. */
-const SCALE_FIGURE = "halberdier";
+/** The dressed figure that shows how big things are: one whose arms hang at its sides, with nothing in its hands, in either version. */
+const SCALE_FIGURE = "drummer";
 /** Where the pixel looks' models of what is held are. */
 const PIXEL_HELD = "models/trial/dressed/pixel/held";
 /** The bone of the hand a thing is shown in. */
@@ -37,24 +37,39 @@ const HAND = "socket_hand_r";
 const figureRecord = (view: PanelView, id: string): JsonObject | undefined => view.content().get("figures")?.find((figure) => idOf(figure) === id);
 const dressedNow = (view: PanelView, figure: JsonObject): Figure => dressedFigure(figure, (collection, id) => view.madeFileUrl(collection, id), partFits(view.content()), partHandlings(view.content()));
 
-/** The figure for scale, its hands empty or holding one thing; none where the content has no such figure. */
-function scaleFigure(view: PanelView, held: string | null = null): Figure[] {
+/** A dressed figure with nothing in its hands but this, in its right one. */
+const holding = (view: PanelView, figure: JsonObject, held: string | null): Figure => dressedNow(view, { ...figure, hands: { right: held, left: null } });
+
+/** The figure for scale; none where the content has no such figure. */
+function scaleFigure(view: PanelView): Figure[] {
   const record = figureRecord(view, SCALE_FIGURE);
-  if (!record) return [];
-  const figure = dressedNow(view, { ...record, hands: { right: held, left: null } });
-  return [{ ...figure, attached: figure.attached?.map((part) => ({ ...part, inFocus: true })) }];
+  return record ? [holding(view, record, null)] : [];
 }
 
-/** The same as the pixel looks draw it, its hands empty. */
+/** The same as the pixel looks draw it. */
 function scaleFigureInPixels(): Figure[] {
   const figure = dressedInPixels(SCALE_FIGURE);
   return figure ? [{ ...figure, attached: [] }] : [];
 }
 
+const inRightHand = (figure: JsonObject): string => (isJsonObject(figure["hands"]) ? textOf(figure["hands"]["right"]) : "");
+
+/**
+ * Who shows a thing in hand: a figure that holds it, or else one that holds something used the same way. So its hands and
+ * its moves fit it in pixel art too, where a figure's model has only the moves for what it holds itself.
+ */
+function holderOf(view: PanelView, id: string): JsonObject | undefined {
+  const figures = view.content().get("figures") ?? [];
+  const handlingOf = partHandlings(view.content());
+  const way = handlingOf(id);
+  return figures.find((figure) => inRightHand(figure) === id) ?? figures.find((figure) => way !== undefined && handlingOf(inRightHand(figure)) === way) ?? figureRecord(view, SCALE_FIGURE);
+}
+
 /** A figure dressed from the wardrobe, as its choices stand now; its pixel-art model is made from it by hand-run scripts, so that one stands as last made. */
 export const figureScene: Describe = (record, view) => {
-  const inPixels = dressedInPixels(idOf(record));
-  return { figures: [dressedNow(view, record)], ...(inPixels ? { pixelArt: [inPixels] } : {}), notes: [] };
+  const figure = dressedNow(view, record);
+  const inPixels = dressedInPixels(idOf(record), figure.moves);
+  return { figures: [figure], ...(inPixels ? { pixelArt: [inPixels] } : {}), notes: [] };
 };
 
 /** A creature, in the model the game draws in ordinary 3D and the one it draws in pixel art, where that is another. */
@@ -68,12 +83,15 @@ export const creatureScene: Describe = (record) => {
 /** Fighter types of a warband side by side, each named, as the dressed figure it fights as. */
 function fighters(recruits: readonly JsonObject[], view: PanelView): Scene {
   const shown = recruits.flatMap((recruit) => {
-    const figure = figureRecord(view, textOf(recruit["figure"]));
-    return figure ? [{ figure, label: textOf(recruit["name"], idOf(recruit)) }] : [];
+    const record = figureRecord(view, textOf(recruit["figure"]));
+    return record ? [{ id: idOf(record), figure: { ...dressedNow(view, record), label: textOf(recruit["name"], idOf(recruit)) } }] : [];
   });
-  const inPixels = shown.map(({ figure, label }) => ({ figure: dressedInPixels(idOf(figure)), label })).flatMap(({ figure, label }) => (figure ? [{ ...figure, label }] : []));
+  const inPixels = shown.flatMap(({ id, figure }) => {
+    const pixelArt = dressedInPixels(id, figure.moves);
+    return pixelArt ? [{ ...pixelArt, label: figure.label }] : [];
+  });
   return {
-    figures: shown.map(({ figure, label }) => ({ ...dressedNow(view, figure), label })),
+    figures: shown.map(({ figure }) => figure),
     ...(inPixels.length > 0 ? { pixelArt: inPixels } : {}),
     notes: recruits.filter((recruit) => !figureRecord(view, textOf(recruit["figure"]))).map((recruit) => `${textOf(recruit["name"], idOf(recruit))}: choose a figure`),
   };
@@ -91,19 +109,23 @@ export const fighterScene: Describe = (warband, view) => {
 /** All of a warband's fighter types. */
 export const bandScene: Describe = (warband, view) => fighters(recruitsOf(warband), view);
 
-/** A thing in the hand of the figure for scale; on its own where there is nobody to hold it, or it isn't held. */
+/** A thing in the hand of a figure that uses it so; on its own where there is nobody to hold it, or it isn't held. */
 export const partScene: Describe = (record, view) => {
   const id = idOf(record);
   const painted = isInWardrobe(id);
   const plain = view.madeFileUrl("parts", id);
   if (!painted && !plain) return NOT_MADE;
-  const holders = textOf(record["place"], "hand") === "hand" ? scaleFigure(view, id) : [];
-  const figures = holders.length > 0 || !plain ? holders : [{ model: plain }];
-  if (!painted) return { figures, simple: true, notes: [] };
-  const fit = partFits(view.content())(id);
-  const held = { model: servedFrom(`${PIXEL_HELD}/${id}.glb`), bone: HAND, ...fit, inFocus: true };
-  return { figures, pixelArt: scaleFigureInPixels().map((figure) => ({ ...figure, attached: [held] })), notes: [] };
+  const holder = textOf(record["place"], "hand") === "hand" ? holderOf(view, id) : undefined;
+  if (!holder) return { figures: plain ? [{ model: plain }] : [], ...(painted ? {} : { simple: true }), notes: [] };
+  const figure = lookedAt(holding(view, holder, id));
+  if (!painted) return { figures: [figure], simple: true, notes: [] };
+  const inPixels = dressedInPixels(idOf(holder), figure.moves);
+  const held = { model: servedFrom(`${PIXEL_HELD}/${id}.glb`), bone: HAND, ...partFits(view.content())(id) };
+  return { figures: [figure], ...(inPixels ? { pixelArt: [lookedAt({ ...inPixels, attached: [held] })] } : {}), notes: [] };
 };
+
+/** A figure shown for what it holds. */
+const lookedAt = (figure: Figure): Figure => ({ ...figure, attached: figure.attached?.map((part) => ({ ...part, inFocus: true })) });
 
 /** A prop beside the figure for scale: the grim one that stands in for it in ordinary 3D, where there is one; in pixel art, the plain one. */
 export const propScene: Describe = (record, view) => {

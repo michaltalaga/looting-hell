@@ -3,6 +3,7 @@ import type { JsonObject } from "../../../admin/editor/json.ts";
 import { campScene, creatureScene, fighterScene, figureScene, partScene, propScene } from "../../../admin/lootingHell/looks/scenes.ts";
 import { CAMP_MODELS } from "../../../admin/lootingHell/campModels.ts";
 import { CREATURES } from "../../../admin/lootingHell/creatures.ts";
+import type { Figure } from "../../../admin/stage/figure.ts";
 import { FakeView } from "./fakePanelView.ts";
 
 const fileOf = (model: string | undefined) => model?.split("/").at(-1);
@@ -11,7 +12,8 @@ const figure = (id: string, hands: JsonObject = {}): JsonObject => ({ id, name: 
 /** A record's page, with a figure for scale among the content. */
 function viewOf(collection: string, id: string, made: readonly string[] = []): FakeView {
   const view = new FakeView(collection, id);
-  view.records.set("figures", [figure("halberdier"), figure("nobody-in-pixels")]);
+  view.records.set("figures", [figure("drummer"), figure("brute", { left: "cleaver" }), figure("halberdier", { right: "halberd" }), figure("nobody-in-pixels")]);
+  view.records.set("parts", [{ id: "mallet", handling: "chop" }, { id: "cleaver", handling: "chop" }, { id: "halberd", handling: "pole" }, { id: "partisan", handling: "pole" }, { id: "arquebus", handling: "gun" }]);
   view.made = new Set(made);
   return view;
 }
@@ -19,11 +21,19 @@ function viewOf(collection: string, id: string, made: readonly string[] = []): F
 describe("a weapon's page", () => {
   it("shows it in the hand of a dressed figure as every figure holds it, painted, and looks at it", () => {
     const { figures, pixelArt, simple } = partScene({ id: "cleaver", place: "hand" }, viewOf("parts", "cleaver", ["parts/cleaver"]));
-    const asHeld = figureScene(figure("halberdier", { right: "cleaver" }), viewOf("figures", "halberdier")).figures[0]!;
+    const asHeld = figureScene(figure("drummer", { right: "cleaver" }), viewOf("figures", "drummer")).figures[0]!;
     expect(figures[0]!.attached).toEqual(asHeld.attached!.map((part) => ({ ...part, inFocus: true })));
     expect(figures[0]!.attached![0]!.model).toContain("/wardrobe/held/");
     expect(pixelArt![0]!.attached).toMatchObject([{ bone: asHeld.attached![0]!.bone, inFocus: true }]);
     expect(simple).toBeUndefined();
+  });
+
+  it("shows it with somebody who uses such a thing, in both versions, so the hands and the moves fit it", () => {
+    const { figures, pixelArt } = partScene({ id: "halberd", place: "hand" }, viewOf("parts", "halberd"));
+    expect(fileOf(pixelArt![0]!.model)).toBe("halberdier.glb");
+    expect(figures[0]!.moves!.find(({ id }) => id === "attack")!.clip).toBe("pole-attack");
+    const partisan = partScene({ id: "partisan", place: "hand" }, viewOf("parts", "partisan", ["parts/partisan"]));
+    expect(partisan.figures[0]!.moves).toEqual(figures[0]!.moves);
   });
 
   it("shows a new one, that no script painted yet, as the simple model it is, and what isn't held on its own", () => {
@@ -56,6 +66,14 @@ describe("a figure's and a warband's page", () => {
   it("have a pixel-art version only for figures that were made in it", () => {
     expect(figureScene(figure("halberdier"), viewOf("figures", "halberdier")).pixelArt).toHaveLength(1);
     expect(figureScene(figure("nobody-in-pixels"), viewOf("figures", "nobody-in-pixels")).pixelArt).toBeUndefined();
+  });
+
+  it("offer in pixel art the moves its model has, called as in full quality", () => {
+    const { figures, pixelArt } = figureScene(figure("arquebusier", { right: "arquebus" }), viewOf("figures", "arquebusier"));
+    const shot = (scene: readonly Figure[]) => scene[0]!.moves!.find(({ id }) => id === "attack")!;
+    expect(shot(pixelArt!).label).toBe(shot(figures).label);
+    expect(shot(figures).clip).not.toBe("attack");
+    expect(pixelArt![0]!.moves!.map(({ clip }) => clip)).toEqual(["idle", "walk", "attack", "death"]);
   });
 
   it("show the fighter type opened last, the first until then", () => {
