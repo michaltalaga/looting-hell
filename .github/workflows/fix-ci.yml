@@ -2,6 +2,8 @@
 # shared workflow, which also holds the security checks: Claude fixes main and announces the change, or opens an
 # issue saying why it can't. Needs the Actions secret CLAUDE_CODE_OAUTH_TOKEN.
 name: Fix CI
+# In the Actions list, a run says what it does, not the name of the event that started it.
+run-name: "${{ github.event.action == 'main-failed' && 'CI failed, Claude fixes it' || 'CI passed, nothing to fix' }}: ${{ github.event.client_payload.title || github.event.client_payload.commit }}"
 
 on:
   repository_dispatch:
