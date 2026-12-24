@@ -2,3 +2,8 @@
 .battlefield canvas {
   visibility: hidden;
 }
+
+/* CI's machines round each letter's width and others don't, so buttons as wide as their words would differ: measured exactly, they are the same everywhere. */
+* {
+  text-rendering: geometricPrecision;
+}
