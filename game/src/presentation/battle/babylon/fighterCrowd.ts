@@ -2,12 +2,13 @@ import { Color3, Matrix, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, Mesh, Scene } from "@babylonjs/core";
 import type { Activity, BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
 import type { FighterFigure, HeldPart } from "../fighterFigure";
-import type { BakedBody } from "./bakedBody";
-import { BAKE_FPS, bakeBody, offsetToStart, shownRow, UNTINTED } from "./bakedBody";
+import type { BakedBody, ClipRows } from "./bakedBody";
+import { BAKE_FPS, bakeBody, offsetToStart, shownRow, stillAt, UNTINTED } from "./bakedBody";
 import type { HeldModel } from "./heldModel";
 import { fitMatrix, heldModelOf } from "./heldModel";
 import { InstanceBatch } from "./instanceBatch";
 import type { ModelLibrary } from "./modelLibrary";
+import { strikeRow } from "./strikeClip";
 import { furthestStep, steppedOn, stepToStrike } from "./strikeStep";
 import type { Reach } from "./weaponReach";
 import { reachIn } from "./weaponReach";
@@ -159,10 +160,11 @@ export class FighterCrowd {
     const shown = this.follow(fighter, body, time, elapsed);
     const rows = body.clips.get(shown.clip) ?? body.clips.values().next().value;
     if (!rows) return;
-    const holding = PLAYED_ONCE.has(shown.clip) && time - shown.startedAt >= (rows.end - rows.start + 1) / BAKE_FPS;
-    const setting = holding ? ([Math.max(rows.start, rows.end - 1), rows.end, 0, BAKE_FPS] as const) : ([rows.start, rows.end, shown.offset, BAKE_FPS] as const);
-    shown.row = holding ? rows.end : shownRow(time, rows, shown.offset);
-    shown.step = fighter.activity === "striking" ? this.strikingStep(shown, fighter, this.reach(figure, body), shown.row - rows.start, elapsed) : steppedOn(shown.step, 0, 0, elapsed);
+    const reach = fighter.blow ? this.reach(figure, body) : null;
+    const still = this.stillRow(shown, fighter, rows, reach, time);
+    const setting = still === null ? ([rows.start, rows.end, shown.offset, BAKE_FPS] as const) : stillAt(still);
+    shown.row = still ?? shownRow(time, rows, shown.offset);
+    shown.step = fighter.blow && reach ? this.strikingStep(shown, fighter, reach, shown.row - rows.start, { timeLeft: fighter.blow.endsAt - time, elapsed }) : steppedOn(shown.step, 0, 0, elapsed);
     shown.position.set(fighter.at.x + Math.sin(shown.turn) * shown.step, 0, fighter.at.z + Math.cos(shown.turn) * shown.step);
     const place = placementOf(shown.turn, shown.position.x, shown.position.z, this.scratch.place);
     const far = this.isFar(shown.position);
@@ -206,10 +208,17 @@ export class FighterCrowd {
     return shown;
   }
 
+  /** The one row a fighter shows now, where the battle's clock says which: a strike's by its blow, and the last of a clip that has played to its end. Null while its clip plays on by itself. */
+  private stillRow(shown: Shown, { blow }: BattleFighter, rows: ClipRows, reach: Reach | null, time: number): number | null {
+    if (blow && reach) return strikeRow(blow, time, rows, reach);
+    const played = PLAYED_ONCE.has(shown.clip) && time - shown.startedAt >= (rows.end - rows.start + 1) / BAKE_FPS;
+    return played ? rows.end : null;
+  }
+
   /** How far toward the one it strikes a fighter stands, or back from it, so that what it holds lands there; it is back on its spot by the strike's end. */
-  private strikingStep(shown: Shown, fighter: BattleFighter, reach: Reach, row: number, elapsed: number): number {
+  private strikingStep(shown: Shown, fighter: BattleFighter, reach: Reach, row: number, { timeLeft, elapsed }: { readonly timeLeft: number; readonly elapsed: number }): number {
     const distance = Math.hypot(fighter.facing.x, fighter.facing.z);
-    const smooth = steppedOn(shown.step, stepToStrike(distance, reach.furthest), fighter.recovery, elapsed);
+    const smooth = steppedOn(shown.step, stepToStrike(distance, reach.furthest), timeLeft, elapsed);
     // However long a weapon is and however soon it swings, it never comes out behind the target.
     return Math.min(smooth, furthestStep(distance, reach.byRow[row] ?? 0));
   }

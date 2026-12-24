@@ -4,12 +4,12 @@ import type { BattleKnowledge, FlowStep } from "../../../domain/battle/ports/bat
 import type { Point } from "../../../domain/battle/point";
 import { canReach, targetOf } from "./reach";
 
-/** Fighters walk along their ways as far as their speed takes them; one that arrives stands still. */
+/** Fighters walk along their ways as far as their speed takes them; one that arrives stands still, and one striking keeps its feet planted until its blow has landed. */
 export const walk: FlowStep = (state, seconds, context) => {
   const fighters = state.fighters.map((fighter) => {
-    if (!isStanding(fighter)) return fighter;
+    if (!isStanding(fighter) || (fighter.blow && !fighter.blow.landed)) return fighter;
     const target = targetOf(state, fighter);
-    if (fighter.route.length === 0 || (target && canReach(fighter, target, context))) return { ...fighter, activity: "idle" as const };
+    if (fighter.route.length === 0 || (target && canReach(fighter, target, context))) return fighter.blow ? fighter : { ...fighter, activity: "idle" as const };
     return walked(fighter, seconds, context);
   });
   return { state: { ...state, fighters }, events: [] };
@@ -34,5 +34,5 @@ function walked(fighter: BattleFighter, seconds: number, { space, rules }: Battl
     }
   }
   const arrived = route.length === 0;
-  return { ...fighter, at, facing, route, activity: arrived ? "idle" : "moving", order: arrived && fighter.order.type === "moveTo" ? HOLD : fighter.order };
+  return { ...fighter, at, facing, route, blow: null, activity: arrived ? "idle" : "moving", order: arrived && fighter.order.type === "moveTo" ? HOLD : fighter.order };
 }

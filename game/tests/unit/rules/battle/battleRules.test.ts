@@ -15,6 +15,7 @@ import { StandardBattleRules } from "../../../../src/rules/battle/standardBattle
 import { chase } from "../../../../src/rules/battle/steps/chase";
 import { declareWinner } from "../../../../src/rules/battle/steps/declareWinner";
 import { keepApart } from "../../../../src/rules/battle/steps/keepApart";
+import { landBlows } from "../../../../src/rules/battle/steps/landBlows";
 import { strike } from "../../../../src/rules/battle/steps/strike";
 import { walk } from "../../../../src/rules/battle/steps/walk";
 import { ScriptedRandom } from "../../support/fixtures";
@@ -182,30 +183,85 @@ describe("real-time steps", () => {
     expect(fighter(chase(state, 0.1, contextOn()).state, "a")).toMatchObject({ order: HOLD, route: [] });
   });
 
-  it("strike a target in reach once recovered, and fell it when its wounds run out", () => {
-    const wounding = contextOn([], new ScriptedRandom([0]));
-    const blow = rules.strike(fighterOf("a", "south"), fighterOf("t", "north"), 0, new ScriptedRandom([0])).wounds;
-    const state = battleOf([fighterOf("a", "south", { at: { x: 10, z: 9 }, order: { type: "attack", targetId: "t" } }), fighterOf("t", "north", { at: { x: 10, z: 10 }, wounds: 2 * blow, woundsLeft: 2 * blow })]);
-    const first = strike(state, 0.1, wounding);
-    expect(first.events).toEqual([{ type: "struck", attackerId: "a", defenderId: "t", result: "wounded" }]);
-    expect(fighter(first.state, "t").woundsLeft).toBe(blow);
-    expect(fighter(first.state, "a")).toMatchObject({ activity: "striking", recovery: rules.strikeInterval(fighter(first.state, "a")) });
-    // Still recovering: no strike yet.
-    const resting = strike(first.state, 0.1, wounding);
-    expect(resting.events).toEqual([]);
-    expect(fighter(resting.state, "a").recovery).toBeLessThan(fighter(first.state, "a").recovery);
-    const second = strike(first.state, 10, wounding);
-    expect(second.events.map((event) => event.type)).toEqual(["struck", "fighterDown"]);
-    expect(fighter(second.state, "t")).toMatchObject({ activity: "down", woundsLeft: 0 });
-  });
+  describe("strike", () => {
+    const flow = new RealTimeFlow([chase, walk, landBlows, strike]);
+    const BLOW = rules.strike(fighterOf("a", "south"), fighterOf("t", "north"), 0, new ScriptedRandom([0])).wounds;
+    const LANDS = rules.blowLandsAfter(fighterOf("a", "south"));
+    const INTERVAL = rules.strikeInterval(fighterOf("a", "south"));
+    const attacker = (more: Partial<BattleFighter> = {}) => fighterOf("a", "south", { at: { x: 10, z: 9 }, order: { type: "attack", targetId: "t" }, ...more });
+    const target = (more: Partial<BattleFighter> = {}) => fighterOf("t", "north", { at: { x: 10, z: 10 }, wounds: 2 * BLOW, woundsLeft: 2 * BLOW, ...more });
+    const hitting = contextOn([], new ScriptedRandom([0]));
+    const typesOf = ({ events }: { readonly events: readonly { readonly type: string }[] }) => events.map((event) => event.type);
 
-  it("record a miss without a wound, and let recovery run out away from a target", () => {
-    const missing = contextOn([], new ScriptedRandom([0.99]));
-    const state = battleOf([fighterOf("a", "south", { at: { x: 10, z: 9 }, order: { type: "attack", targetId: "t" } }), fighterOf("t", "north"), fighterOf("idle", "south", { at: { x: 2, z: 2 }, recovery: 1 })]);
-    const result = strike(state, 0.5, missing);
-    expect(result.events).toEqual([{ type: "struck", attackerId: "a", defenderId: "t", result: "missed" }]);
-    expect(fighter(result.state, "t").woundsLeft).toBe(1);
-    expect(fighter(result.state, "idle").recovery).toBe(0.5);
+    it("a target in reach: the blow lands a while after the swing, and only then takes wounds", () => {
+      const swung = flow.advance(battleOf([attacker(), target()]), 0.1, hitting);
+      expect(swung.events).toEqual([{ type: "swung", attackerId: "a", defenderId: "t" }]);
+      expect(fighter(swung.state, "a")).toMatchObject({ activity: "striking", recovery: INTERVAL });
+      const early = flow.advance(swung.state, LANDS / 2, hitting);
+      expect(early.events).toEqual([]);
+      expect(fighter(early.state, "t").woundsLeft).toBe(2 * BLOW);
+      const landed = flow.advance(early.state, LANDS / 2, hitting);
+      expect(landed.events).toEqual([{ type: "struck", attackerId: "a", defenderId: "t", result: "wounded", wounds: BLOW }]);
+      expect(fighter(landed.state, "t").woundsLeft).toBe(BLOW);
+      expect(fighter(landed.state, "a").activity).toBe("striking");
+    });
+
+    it("again once recovered, and fell the target when its wounds run out; the striker follows through, then stands idle", () => {
+      let state = battleOf([attacker(), target()]);
+      const seen: string[] = [];
+      for (let passed = 0; passed < INTERVAL + LANDS + 0.2; passed += 0.1) {
+        const step = flow.advance(state, 0.1, hitting);
+        seen.push(...typesOf(step));
+        state = step.state;
+      }
+      expect(seen).toEqual(["swung", "struck", "swung", "struck", "fighterDown"]);
+      expect(fighter(state, "t")).toMatchObject({ activity: "down", woundsLeft: 0 });
+      expect(fighter(state, "a").activity).toBe("striking");
+      expect(fighter(flow.advance(state, INTERVAL, hitting).state, "a")).toMatchObject({ activity: "idle", blow: null });
+    });
+
+    it("without a wound on a miss", () => {
+      const missing = contextOn([], new ScriptedRandom([0.99]));
+      const swung = flow.advance(battleOf([attacker(), target()]), 0.1, missing);
+      const landed = flow.advance(swung.state, LANDS, missing);
+      expect(landed.events).toEqual([{ type: "struck", attackerId: "a", defenderId: "t", result: "missed", wounds: 0 }]);
+      expect(fighter(landed.state, "t").woundsLeft).toBe(2 * BLOW);
+    });
+
+    it("nothing when the target has got out of reach, fallen or gone by the time the blow lands", () => {
+      const { state } = flow.advance(battleOf([attacker(), target()]), 0.1, hitting);
+      const landing = (fighters: readonly BattleFighter[]) => flow.advance({ ...state, fighters }, LANDS, hitting);
+      const swinger = fighter(state, "a");
+      const away = landing([swinger, target({ at: { x: 10, z: 14 } })]);
+      expect(away.events).toEqual([{ type: "struck", attackerId: "a", defenderId: "t", result: "missed", wounds: 0 }]);
+      expect(typesOf(landing([swinger, target({ activity: "down" })]))).toEqual([]);
+      expect(typesOf(landing([swinger]))).toEqual([]);
+    });
+
+    it("no blow once felled on the way to landing it", () => {
+      const both = battleOf([attacker(), target({ woundsLeft: 1, order: { type: "attack", targetId: "a" } })]);
+      const swung = flow.advance(both, 0.1, hitting);
+      expect(typesOf(swung)).toEqual(["swung", "swung"]);
+      const landed = flow.advance(swung.state, LANDS, hitting);
+      expect(typesOf(landed)).toEqual(["struck", "fighterDown"]);
+      expect(fighter(landed.state, "a")).toMatchObject({ woundsLeft: 1 });
+      expect(fighter(landed.state, "t").blow).toBeNull();
+    });
+
+    it("with their feet planted until the blow has landed, whatever they are told meanwhile", () => {
+      const { state } = flow.advance(battleOf([attacker(), target()]), 0.1, hitting);
+      const ordered = { ...state, fighters: [{ ...fighter(state, "a"), order: { type: "moveTo", to: { x: 2, z: 2 } } as const, route: [{ x: 2, z: 2 }] }, fighter(state, "t")] };
+      const planted = flow.advance(ordered, LANDS / 2, hitting).state;
+      expect(fighter(planted, "a")).toMatchObject({ at: { x: 10, z: 9 }, activity: "striking" });
+      const landed = flow.advance(planted, LANDS / 2, hitting).state;
+      expect(fighter(landed, "t").woundsLeft).toBe(BLOW);
+      expect(fighter(flow.advance(landed, 0.1, hitting).state, "a")).toMatchObject({ activity: "moving", blow: null });
+    });
+
+    it("no sooner for having walked off and back: recovery runs out away from a target too", () => {
+      const resting = strike(battleOf([fighterOf("idle", "south", { recovery: 1 })]), 0.5, hitting);
+      expect(fighter(resting.state, "idle").recovery).toBe(0.5);
+    });
   });
 
   it("push crowded fighters apart where there is room, and part two on one spot", () => {

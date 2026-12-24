@@ -19,6 +19,7 @@ import { SimpleAi } from "../../../../src/rules/battle/simpleAi";
 import { StandardBattleRules } from "../../../../src/rules/battle/standardBattleRules";
 import { chase } from "../../../../src/rules/battle/steps/chase";
 import { declareWinner } from "../../../../src/rules/battle/steps/declareWinner";
+import { landBlows } from "../../../../src/rules/battle/steps/landBlows";
 import { strike } from "../../../../src/rules/battle/steps/strike";
 import { walk } from "../../../../src/rules/battle/steps/walk";
 import { STANDARD_STATS } from "../../../../src/rules/standard/stats";
@@ -56,7 +57,7 @@ function skirmishOn(board: Board = boardOf({ obstacles: [{ area: { x0: 0, z0: 9,
     content: { terrains: [terrainOf()], props: [propOf("crate")], warbandTypes: LOOTING_HELL.warbandTypes, stats: STANDARD_STATS, parts: [] },
     generator: { generate: () => board },
     spaceFor: (made) => new FreeSpace(made),
-    flow: new RealTimeFlow([chase, walk, strike, declareWinner]),
+    flow: new RealTimeFlow([chase, walk, landBlows, strike, declareWinner]),
     rules: new StandardBattleRules(),
     bus: new SimpleEventBus<BattleSessionEvent>(),
     random: new SeededRandom(1),

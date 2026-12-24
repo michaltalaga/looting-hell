@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { landBlow } from "../../../../src/application/battle/tactics/landBlow";
 import { handleTacticalCommand } from "../../../../src/application/battle/tactics/tacticalCommands";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import { followingThrough, swinging } from "../../../../src/domain/battle/blow";
 import type { Point } from "../../../../src/domain/battle/point";
 import { seenBy } from "../../../../src/domain/battle/sight";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
@@ -110,10 +112,15 @@ describe("playing moves out step by step", () => {
   });
 
   it("shows a strike for a moment, then the fighter stands idle; fallen fighters stay down", () => {
-    const battle = battleOf([fighterOf("a", "south", { activity: "striking", recovery: STEP_BY_STEP.strikeSeconds }), fighterOf("x", "north", { activity: "down" })]);
-    const swinging = STEP_BY_STEP.advance(battle, STEP_BY_STEP.strikeSeconds / 2);
-    expect((swinging.fighters[0] as BattleFighter).activity).toBe("striking");
-    const done = STEP_BY_STEP.advance(swinging, STEP_BY_STEP.strikeSeconds);
+    const { landsAfter, endsAfter } = STEP_BY_STEP.strike;
+    const target = fighterOf("x", "north", { activity: "down" });
+    const battle = battleOf([swinging(fighterOf("a", "south"), target, 0, STEP_BY_STEP.strike), target]);
+    const partway = STEP_BY_STEP.advance(battle, landsAfter);
+    expect((partway.fighters[0] as BattleFighter).activity).toBe("striking");
+    // The battle lands the blow, not the playback: until it has, the strike isn't over.
+    expect(STEP_BY_STEP.busy(STEP_BY_STEP.advance(partway, endsAfter))).toBe(true);
+    const landed = { ...partway, fighters: partway.fighters.map((one) => followingThrough(one, partway.clock)) };
+    const done = STEP_BY_STEP.advance(landed, endsAfter - landsAfter);
     expect((done.fighters[0] as BattleFighter).activity).toBe("idle");
     expect((done.fighters[1] as BattleFighter).activity).toBe("down");
     expect(STEP_BY_STEP.busy(done)).toBe(false);
@@ -199,7 +206,7 @@ describe("the computer in a turn-based battle", () => {
       const command = ai.decide(state, state.sideToAct, dice) ?? { type: "endActivation", sideId: state.sideToAct };
       const outcome = handleTacticalCommand(state, command, dice);
       if (!outcome.ok) throw new Error(`refused: ${outcome.refusal.code}`);
-      state = { ...outcome.state, battle: dice.playback.advance(outcome.state.battle, 60) };
+      state = landBlow({ ...outcome.state, battle: dice.playback.advance(outcome.state.battle, 60) }, dice).state;
     }
     expect(state.phase).toBe("over");
     expect(state.battle.winner).not.toBeNull();

@@ -1,7 +1,7 @@
 import type { BattleEvent } from "../../domain/battle/battleEvents";
 import type { BattleRefusal } from "../../domain/battle/battleRefusal";
 import type { BattleFighter, BattleState, Order } from "../../domain/battle/battleState";
-import { findBattleFighter, HOLD, isStanding, replaceBattleFighter } from "../../domain/battle/battleState";
+import { findBattleFighter, HOLD, isStanding, replaceBattleFighter, wounded } from "../../domain/battle/battleState";
 import type { BattleFlow, FlowContext } from "../../domain/battle/ports/battleFlow";
 import type { Point } from "../../domain/battle/point";
 import { centreOf } from "../../domain/battle/point";
@@ -70,6 +70,7 @@ function place(state: BattleState, command: Extract<BattleCommand, { type: "plac
     order: HOLD,
     route: [],
     activity: "idle",
+    blow: null,
     recovery: 0,
   };
   return accepted({ ...state, fighters: [...state.fighters, fighter], nextSerial: state.nextSerial + 1 }, { type: "fighterPlaced", fighterId: fighter.id });
@@ -124,10 +125,9 @@ function bomb(state: BattleState, command: Extract<BattleCommand, { type: "bomb"
     const wounds = isStanding(fighter) ? context.rules.blast(Math.hypot(fighter.at.x - at.x, fighter.at.z - at.z)) : 0;
     if (wounds <= 0) return fighter;
     hit.push(fighter.id);
-    const woundsLeft = Math.max(0, fighter.woundsLeft - wounds);
-    if (woundsLeft > 0) return { ...fighter, woundsLeft };
-    felled.push(fighter.id);
-    return { ...fighter, woundsLeft, activity: "down", order: HOLD, route: [] };
+    const after = wounded(fighter, wounds);
+    if (!isStanding(after)) felled.push(fighter.id);
+    return after;
   });
   return accepted({ ...state, fighters }, { type: "bombed", at, hit }, ...felled.map((fighterId): BattleEvent => ({ type: "fighterDown", fighterId })));
 }

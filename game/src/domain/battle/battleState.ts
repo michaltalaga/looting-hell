@@ -1,4 +1,5 @@
 import type { Stats } from "../model/stats";
+import type { Blow } from "./blow";
 import type { Board } from "./board";
 import type { Point } from "./point";
 
@@ -37,7 +38,9 @@ export interface BattleFighter {
   /** The spots it still walks through to carry out its order, nearest first. */
   readonly route: readonly Point[];
   readonly activity: Activity;
-  /** Seconds before it can strike again. */
+  /** The blow it is striking, from its swing until it has followed through; null while it does anything else. */
+  readonly blow: Blow | null;
+  /** Seconds before it can strike again, where only time keeps it from doing so. */
   readonly recovery: number;
 }
 
@@ -61,6 +64,13 @@ export function findBattleFighter(state: BattleState, id: BattleFighterId): Batt
 
 export function isStanding(fighter: BattleFighter): boolean {
   return fighter.activity !== "down";
+}
+
+/** The fighter with this many wounds less; left with none it falls, and whatever it was doing ends there. */
+export function wounded(fighter: BattleFighter, wounds: number): BattleFighter {
+  const woundsLeft = Math.max(0, fighter.woundsLeft - wounds);
+  if (woundsLeft > 0) return { ...fighter, woundsLeft };
+  return { ...fighter, woundsLeft, activity: "down", order: HOLD, route: [], blow: null };
 }
 
 export function replaceBattleFighter(state: BattleState, updated: BattleFighter): BattleState {

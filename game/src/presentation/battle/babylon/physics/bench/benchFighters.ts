@@ -50,6 +50,7 @@ export function standingFighter(id: string, at: { readonly x: number; readonly z
     order: { type: "hold" },
     route: [],
     activity,
+    blow: null,
     recovery: 0,
   };
 }

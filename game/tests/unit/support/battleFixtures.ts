@@ -37,7 +37,7 @@ export function boardOf(more: Partial<Board> = {}): Board {
 export const AVERAGE: Stats = { move: 4, toughness: 3, wounds: 1, size: 2 };
 
 export function fighterOf(id: string, sideId: string, more: Partial<BattleFighter> = {}): BattleFighter {
-  return { id, sideId, name: id, recruitId: "rioter", stats: AVERAGE, at: { x: 10, z: 10 }, facing: { x: 0, z: 1 }, wounds: 1, woundsLeft: 1, order: HOLD, route: [], activity: "idle", recovery: 0, ...more };
+  return { id, sideId, name: id, recruitId: "rioter", stats: AVERAGE, at: { x: 10, z: 10 }, facing: { x: 0, z: 1 }, wounds: 1, woundsLeft: 1, order: HOLD, route: [], activity: "idle", blow: null, recovery: 0, ...more };
 }
 
 export function battleOf(fighters: readonly BattleFighter[], more: Partial<BattleState> = {}): BattleState {

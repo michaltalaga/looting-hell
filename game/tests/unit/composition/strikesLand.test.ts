@@ -4,6 +4,7 @@ import { Matrix, NullEngine, Scene, VertexBuffer } from "@babylonjs/core";
 import type { Mesh, TransformNode } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { BattleFighter } from "../../../src/domain/battle/battleState";
+import { doneStriking, followingThrough, swinging } from "../../../src/domain/battle/blow";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import type { FigureOrder } from "../../../src/presentation/battle/boardLook";
@@ -21,6 +22,8 @@ import { boardOf, fighterOf } from "../support/battleFixtures";
 const HALF_A_BODY = 0.2;
 /** How near the target's middle a blow must come to be seen to land, in metres. */
 const LANDS = 0.4;
+/** How near to as far as it gets a weapon must be as the blow lands, in metres. */
+const ARRIVED = 0.1;
 /** How far from its spot a clip's hips may take a fighter, in metres. */
 const SWAY = 0.15;
 const FRAME = 1 / 30;
@@ -78,8 +81,9 @@ function figureFor({ recruitId, warbandTypeId, look }: (typeof TYPES)[number], d
   return { ...figure, held: figure.held.filter((part) => part.bone.startsWith("socket_hand")) };
 }
 
-/** A moment of a strike, both in metres ahead of the fighter's spot: how far what it holds gets above the ground, and where the fighter stands. */
+/** A moment of a strike, in seconds from its start; both in metres ahead of the fighter's spot: how far what it holds gets above the ground, and where the fighter stands. */
 interface Moment {
+  readonly at: number;
   readonly reached: number;
   readonly stood: number;
 }
@@ -95,11 +99,16 @@ async function strikeOf(figure: FighterFigure, distance: number): Promise<Moment
     await crowd.settled();
   }
   const moments: Moment[] = [];
-  for (let left = STEP_BY_STEP.strikeSeconds; left > 0; left -= FRAME) {
+  const target = fighterOf("t", "north", { at: { x: SPOT.x, z: SPOT.z + distance } });
+  const swung = time;
+  for (let fighter = swinging(idle, target, swung, STEP_BY_STEP.strike); fighter.blow; fighter = doneStriking(fighter, time)) {
+    if (time >= fighter.blow.landsAt) fighter = followingThrough(fighter, time);
+    show(fighter);
+    moments.push({ at: time - swung, reached: furthestHeld() - SPOT.z, stood: crowd.poseOf("a", figure)!.position.z - SPOT.z });
     time += FRAME;
-    show({ ...idle, facing: { x: 0, z: distance }, activity: "striking", recovery: left });
-    moments.push({ reached: furthestHeld() - SPOT.z, stood: crowd.poseOf("a", figure)!.position.z - SPOT.z });
   }
+  // Back on its spot, for the next strike.
+  show(idle);
   return moments;
 }
 
@@ -130,6 +139,20 @@ describe.each(Object.entries(LOOKS))("a strike in %s", (_look, draw) => {
       const furthest = furthestOf(await strikeOf(figure, NEXT));
       expect(furthest, type.id).toBeLessThan(NEXT + HALF_A_BODY);
       expect(furthest, type.id).toBeGreaterThan(NEXT - LANDS);
+    }
+  });
+
+  it("gets every fighter's weapon to the enemy as the battle lands the blow, and no sooner", async () => {
+    for (const type of TYPES) {
+      const figure = figureFor(type, draw);
+      // A gun points at its target all along.
+      if (figure.held.length === 0 || (draw === pixelFigureOf && type.look?.rightHand === "arquebus")) continue;
+      const moments = await strikeOf(figure, NEXT);
+      const { landsAfter } = STEP_BY_STEP.strike;
+      const landing = moments.find(({ at }) => at >= landsAfter)!;
+      expect(landing.reached, type.id).toBeGreaterThan(furthestOf(moments) - ARRIVED);
+      const before = moments.filter(({ at }) => at < landsAfter - 3 * FRAME);
+      expect(furthestOf(before), type.id).toBeLessThan(landing.reached);
     }
   });
 

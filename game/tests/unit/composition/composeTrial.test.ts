@@ -4,6 +4,7 @@ import { Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { TacticalViewModel } from "../../../src/application/battle/tactics/tacticalModel";
 import { bandSizeFrom, composeTrial, FIRST_TRIAL_LOOK, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_FIGURES, TRIAL_MOODS, trialLooks, trialPlaces } from "../../../src/composition/composeTrial";
+import { swinging } from "../../../src/domain/battle/blow";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
@@ -34,6 +35,8 @@ const WIDEST_HELD = 0.7;
 /** How near its target's middle a blow must come to be seen to land, and how far past it would come out behind, in metres. */
 const LANDS = 0.4;
 const HALF_A_BODY = 0.2;
+/** How near to as far as it gets what strikes must be as the blow lands, in metres. */
+const ARRIVED = 0.1;
 const FRAME = 1 / 30;
 const SPOT = { x: 10, z: 10 };
 
@@ -189,22 +192,26 @@ describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURE
     }
   });
 
-  it.each(EVERYONE)("%s strikes the enemy beside it, never coming out behind", async (kind) => {
+  it.each(EVERYONE)("%s reaches the enemy beside it as the battle lands its blow, never coming out behind", async (kind) => {
     const figure = figureOf(kind) as FighterFigure;
     const fighter = fighterOf(kind, "south", { recruitId: kind, at: SPOT });
     const strikes = (await bodyOf(kind))!.sockets.get(STRIKES)!;
     const points = await strikingPoints(figure);
     const distance = nextDistance();
     let time = 10;
-    let furthest = 0;
-    for (let left = STEP_BY_STEP.strikeSeconds; left > 0; left -= FRAME) {
-      time += FRAME;
-      crowd.draw([{ ...fighter, facing: { x: 0, z: distance }, activity: "striking", recovery: left }], () => figure, time);
+    const reached: { readonly landed: boolean; readonly z: number }[] = [];
+    const { landsAfter, endsAfter } = STEP_BY_STEP.strike;
+    const striking = swinging(fighter, { ...fighter, id: "target", at: { x: SPOT.x, z: SPOT.z + distance } }, time, STEP_BY_STEP.strike);
+    const landsAt = time + landsAfter;
+    for (const ends = time + endsAfter; time < ends; time += FRAME) {
+      crowd.draw([striking], () => figure, time);
       const pose = crowd.poseOf(kind, figure)!;
       const place = Matrix.FromArray(strikes, pose.row * 16);
       const seen = points.map((point) => Vector3.TransformCoordinates(point, place)).filter(({ y }) => y > 0);
-      furthest = Math.max(furthest, pose.position.z - SPOT.z + Math.max(...seen.map(({ z }) => z)));
+      reached.push({ landed: time >= landsAt, z: pose.position.z - SPOT.z + Math.max(...seen.map(({ z }) => z)) });
     }
+    const furthest = Math.max(...reached.map(({ z }) => z));
+    expect(reached.find(({ landed }) => landed)!.z).toBeGreaterThan(furthest - ARRIVED);
     expect(furthest).toBeGreaterThan(distance - LANDS);
     expect(furthest).toBeLessThan(distance + HALF_A_BODY);
   });

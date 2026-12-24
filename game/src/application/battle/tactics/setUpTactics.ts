@@ -66,7 +66,7 @@ export function setUpTactics(setup: TacticalSetup): TacticalState {
 
 function toBattle(fighter: FighterToField, side: BattleSide, rules: BattleRules, at: Point): BattleFighter {
   const wounds = rules.wounds(fighter.stats);
-  return { id: fighter.id, sideId: side.id, name: fighter.name, recruitId: fighter.recruitId, stats: fighter.stats, at, facing: { x: 0, z: 1 }, wounds, woundsLeft: wounds, order: HOLD, route: [], activity: "idle", recovery: 0 };
+  return { id: fighter.id, sideId: side.id, name: fighter.name, recruitId: fighter.recruitId, stats: fighter.stats, at, facing: { x: 0, z: 1 }, wounds, woundsLeft: wounds, order: HOLD, route: [], activity: "idle", blow: null, recovery: 0 };
 }
 
 /** Each fighter on a cell of the zone picked by the dice, no two on one, facing the middle of the board; those that find no cell stay out. */

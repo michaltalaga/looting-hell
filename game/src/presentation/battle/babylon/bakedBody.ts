@@ -173,6 +173,11 @@ function whiten(mesh: Mesh): void {
   if (material instanceof StandardMaterial) material.diffuseColor = Color3.White();
 }
 
+/** The animation setting that keeps a body still in this one row: the shader counts a clip's rows from its second one on, so the clip is this row and the one before. */
+export function stillAt(row: number): readonly [number, number, number, number] {
+  return [row - 1, row, 0, BAKE_FPS];
+}
+
 /** The row of the animation texture the shader shows at this time, worked out as the shader does. */
 export function shownRow(time: number, clip: ClipRows, offset: number): number {
   const total = clip.end - clip.start + 1;

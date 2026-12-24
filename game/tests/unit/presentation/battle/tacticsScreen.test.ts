@@ -146,6 +146,8 @@ describe("the hex battle's screen", () => {
     expect(odds?.getAttribute("title")).toContain("attacks");
     expect(root.querySelector('[data-testid="strike-line"]')).toBeNull();
     battle.handle({ type: "pointAtFighter", fighterId: enemy.id });
+    expect(root.querySelector('[data-testid="strike-line"]')).toBeNull();
+    screen.frame(1);
     expect(text("strike-line")).toContain(first.name);
   });
 

@@ -277,7 +277,7 @@ export class TacticalBattle {
   private onlyUnseenMoving(): boolean {
     const { playback } = this.deps.session.context;
     if (!playback.busy(this.state.battle)) return false;
-    const moving = this.state.battle.fighters.filter((fighter) => isStanding(fighter) && (fighter.route.length > 0 || fighter.recovery > 0));
+    const moving = this.state.battle.fighters.filter((fighter) => isStanding(fighter) && (fighter.route.length > 0 || fighter.blow !== null));
     const seen = this.seen();
     return moving.every((fighter) => fighter.sideId !== this.deps.sideId && !seen.has(fighter.id));
   }

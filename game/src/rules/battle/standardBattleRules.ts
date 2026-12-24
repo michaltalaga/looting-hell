@@ -4,6 +4,7 @@ import type { RandomSource } from "../../domain/ports/randomSource";
 import { chance } from "../../domain/ports/randomSource";
 import type { Stats } from "../../domain/model/stats";
 import { MOVE, TOUGHNESS, WOUNDS } from "../standard/stats";
+import { BLOW_LANDS_AFTER } from "./strikeMoments";
 
 /** Metres a second a fighter walks for each point of Move. */
 const SPEED_PER_MOVE = 0.4;
@@ -48,6 +49,10 @@ export class StandardBattleRules implements BattleRules {
 
   strikeInterval(_fighter: BattleFighter): number {
     return STRIKE_INTERVAL;
+  }
+
+  blowLandsAfter(_fighter: BattleFighter): number {
+    return BLOW_LANDS_AFTER;
   }
 
   strike(_attacker: BattleFighter, defender: BattleFighter, edge: number, random: RandomSource): StrikeOutcome {

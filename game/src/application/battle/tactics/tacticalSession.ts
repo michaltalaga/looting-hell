@@ -1,11 +1,12 @@
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
-import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
+import type { TacticalEvent, TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import type { EventBus } from "../../../domain/ports/eventBus";
+import { landBlow } from "./landBlow";
 import type { TacticalContext, TacticalOutcome } from "./tacticalCommands";
 import { handleTacticalCommand } from "./tacticalCommands";
 
-/** Holds one turn-based battle's state. Every change goes through a command or the playback, and every command's facts are announced on the bus. */
+/** Holds one turn-based battle's state. Every change goes through a command or comes with time, and is announced on the bus. */
 export class TacticalSession {
   readonly context: TacticalContext;
   private readonly bus: EventBus<TacticalSessionEvent>;
@@ -32,13 +33,19 @@ export class TacticalSession {
       this.bus.publish({ type: "tacticalRefused", refusal: outcome.refusal });
       return outcome;
     }
-    this.current = outcome.state;
-    for (const event of outcome.events) this.bus.publish(event);
+    this.commit(outcome.state, outcome.events);
     return outcome;
   }
 
-  /** Lets this many seconds pass: what was decided plays out, and the battle's clock, which fighters breathe by, runs on. */
+  /** Lets this many seconds pass: fighters walk on, a blow whose moment has come lands, and the battle's clock, which fighters breathe by, runs on. */
   advance(seconds: number): void {
-    this.current = { ...this.current, battle: this.context.playback.advance(this.current.battle, seconds) };
+    const { playback } = this.context;
+    const { state, events } = landBlow({ ...this.current, battle: playback.advance(this.current.battle, seconds) }, this.context);
+    this.commit(state, events);
+  }
+
+  private commit(state: TacticalState, events: readonly TacticalEvent[]): void {
+    this.current = state;
+    for (const event of events) this.bus.publish(event);
   }
 }

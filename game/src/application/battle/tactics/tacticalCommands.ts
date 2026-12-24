@@ -1,5 +1,6 @@
-import type { BattleFighter, BattleState, SideId } from "../../../domain/battle/battleState";
+import type { BattleFighter, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
+import { swinging } from "../../../domain/battle/blow";
 import type { Playback } from "../../../domain/battle/ports/playback";
 import type { TacticalKnowledge } from "../../../domain/battle/ports/tacticalRules";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
@@ -10,6 +11,8 @@ import { zoneOf } from "../../../domain/battle/tacticalState";
 import { bestStrike } from "../../../domain/battle/strikes";
 import { enemiesWithinReach, walksOf } from "../../../domain/battle/walks";
 import type { RandomSource } from "../../../domain/ports/randomSource";
+import { landBlow } from "./landBlow";
+import { afterActivation } from "./turns";
 
 /** The providers one turn-based battle runs on. */
 export interface TacticalContext extends TacticalKnowledge {
@@ -40,7 +43,7 @@ export function handleTacticalCommand(state: TacticalState, command: TacticalCom
     case "endActivation":
       return endActivation(state, command, context);
     case "retreat":
-      return retreat(state, command);
+      return retreat(state, command, context);
   }
 }
 
@@ -100,7 +103,7 @@ function walk(state: TacticalState, command: Extract<TacticalCommand, { type: "w
   return accepted(ended.state, ...events, ...ended.events);
 }
 
-/** The fighter acting strikes an enemy within its reach, with the edges the situation gives it; a strike ends its activation. */
+/** The fighter acting starts a strike at an enemy within its reach. What it does is known only once its blow lands (`landBlow`), which ends its activation. */
 function strike(state: TacticalState, command: Extract<TacticalCommand, { type: "strike" }>, context: TacticalContext): TacticalOutcome {
   const acting = actingFighter(state, command.sideId, command.fighterId, context);
   if (!acting.ok) return refused(acting.refusal);
@@ -110,27 +113,12 @@ function strike(state: TacticalState, command: Extract<TacticalCommand, { type: 
   if (!target) return refused({ code: "unknownFighter", fighterId: command.targetId });
   if (target.sideId === fighter.sideId) return refused({ code: "notAnEnemy", fighterId: target.id });
   if (!isStanding(target)) return refused({ code: "fighterDown", fighterId: target.id });
-  const odds = bestStrike(state, fighter, target, walked, context);
-  if (!odds) return refused({ code: "tooFar" });
-  const outcome = context.tactics.strike(odds, context.random);
-  const events: TacticalEvent[] = [
-    { type: "struck", attackerId: fighter.id, defenderId: target.id, result: outcome.wounds > 0 ? "wounded" : "missed" },
-    { type: "strikeRolled", attackerId: fighter.id, defenderId: target.id, weaponName: odds.weapon.name, attacks: odds.attacks, hits: outcome.hits, criticals: outcome.criticals, wounds: outcome.wounds },
-  ];
-  const swinging: BattleFighter = { ...fighter, facing: { x: target.at.x - fighter.at.x, z: target.at.z - fighter.at.z }, activity: "striking", recovery: context.playback.strikeSeconds };
-  let battle = replaceBattleFighter(state.battle, swinging);
-  let takedowns = state.takedowns;
-  const woundsLeft = Math.max(0, target.woundsLeft - outcome.wounds);
-  if (outcome.wounds > 0) battle = replaceBattleFighter(battle, woundsLeft > 0 ? { ...target, woundsLeft } : { ...target, woundsLeft, activity: "down", route: [], recovery: 0 });
-  if (outcome.wounds > 0 && woundsLeft === 0) {
-    events.push({ type: "fighterDown", fighterId: target.id });
-    takedowns = { ...takedowns, [fighter.id]: (takedowns[fighter.id] ?? 0) + 1 };
-  }
-  const struckState: TacticalState = { ...state, battle, takedowns, activation: { fighterId: fighter.id, walked, struck: true } };
-  const winner = lastSideStanding(battle);
-  if (winner) return accepted({ ...struckState, phase: "over", activation: null, battle: { ...battle, winner } }, ...events, { type: "battleWon", sideId: winner });
-  const ended = afterActivation(struckState, fighter.id);
-  return accepted(ended.state, ...events, ...ended.events);
+  if (!bestStrike(state, fighter, target, walked, context)) return refused({ code: "tooFar" });
+  const striking = swinging(fighter, target, state.battle.clock, context.playback.strike);
+  return accepted(
+    { ...state, battle: replaceBattleFighter(state.battle, striking), activation: { fighterId: fighter.id, walked, struck: true } },
+    { type: "swung", attackerId: fighter.id, defenderId: target.id },
+  );
 }
 
 /** The side's fighter acting is done for this round. */
@@ -142,13 +130,16 @@ function endActivation(state: TacticalState, command: Extract<TacticalCommand, {
   return accepted(ended.state, ...ended.events);
 }
 
-/** The side leaves the field, and the other holds it. */
-function retreat(state: TacticalState, command: Extract<TacticalCommand, { type: "retreat" }>): TacticalOutcome {
-  if (state.phase === "over") return refused({ code: "wrongPhase" });
-  if (!state.battle.sides.some((side) => side.id === command.sideId)) return refused({ code: "unknownSide", sideId: command.sideId });
+/** The side leaves the field, and the other holds it. A blow already swung isn't escaped by leaving: it lands first, and may end the battle itself. */
+function retreat(before: TacticalState, command: Extract<TacticalCommand, { type: "retreat" }>, context: TacticalContext): TacticalOutcome {
+  if (before.phase === "over") return refused({ code: "wrongPhase" });
+  if (!before.battle.sides.some((side) => side.id === command.sideId)) return refused({ code: "unknownSide", sideId: command.sideId });
+  const { state, events } = landBlow(before, context, Infinity);
+  if (state.phase === "over") return accepted(state, ...events);
   const winner = state.battle.sides.find((side) => side.id !== command.sideId)?.id ?? null;
   return accepted(
     { ...state, phase: "over", activation: null, retreated: command.sideId, battle: { ...state.battle, winner } },
+    ...events,
     { type: "retreated", sideId: command.sideId },
     ...(winner ? [{ type: "battleWon", sideId: winner } as const] : []),
   );
@@ -171,26 +162,4 @@ function actingFighter(state: TacticalState, sideId: SideId, fighterId: string, 
   const fighter = findBattleFighter(state.battle, fighterId);
   if (!fighter || fighter.sideId !== sideId || state.activation?.fighterId !== fighter.id) return { ok: false, refusal: { code: "notActing", fighterId } };
   return { ok: true, fighter, walked: state.activation.walked, struck: state.activation.struck };
-}
-
-/** The one side with fighters still standing, once every other has none; null while two or more stand. */
-function lastSideStanding(battle: BattleState): SideId | null {
-  const standing = battle.sides.filter((side) => battle.fighters.some((fighter) => fighter.sideId === side.id && isStanding(fighter)));
-  return standing.length === 1 ? (standing[0]?.id ?? null) : null;
-}
-
-/** Marks the fighter as having acted, and hands the turn on: to the other side if it has a fighter yet to act, else back; a new round once all have acted. */
-function afterActivation(state: TacticalState, fighterId: string): { state: TacticalState; events: TacticalEvent[] } {
-  const spent = [...state.spent, fighterId];
-  const events: TacticalEvent[] = [{ type: "activationEnded", fighterId }];
-  const ready = (sideId: SideId) => state.battle.fighters.some((fighter) => fighter.sideId === sideId && isStanding(fighter) && !spent.includes(fighter.id));
-  const sides = state.battle.sides.map((side) => side.id);
-  const after = sides.indexOf(state.sideToAct);
-  const next = [...sides.slice(after + 1), ...sides.slice(0, after + 1)].find(ready);
-  if (next) return { state: { ...state, spent, activation: null, sideToAct: next }, events };
-  const round = state.round + 1;
-  // Sides take turns to open a round.
-  const opener = sides[(round - 1) % sides.length] as SideId;
-  events.push({ type: "roundStarted", round });
-  return { state: { ...state, spent: [], activation: null, round, sideToAct: opener }, events };
 }

@@ -58,7 +58,7 @@ function open(seed = 5, theme: Theme = LOOTING_HELL) {
 function settle(battle: TacticalBattle, seconds = PLAYED_OUT): void {
   for (let passed = 0; passed < seconds; passed += FRAME) {
     battle.frame(FRAME);
-    if (battle.state.phase !== "fighting" || (battle.state.sideToAct === "south" && !battle.state.battle.fighters.some((one) => one.route.length > 0 || one.recovery > 0))) return;
+    if (battle.state.phase !== "fighting" || (battle.state.sideToAct === "south" && !battle.state.battle.fighters.some((one) => one.route.length > 0 || one.blow))) return;
   }
 }
 
@@ -179,9 +179,11 @@ describe("a turn-based battle from the muster", () => {
     battle.handle({ type: "chooseFighter", fighterId: second.id });
     battle.handle({ type: "endActivation" });
     battle.frame(SLOW_FRAME);
-    expect(battle.lastStrike?.attackerId).toBe(enemy.id);
+    expect(battle.shown.fighters.find((one) => one.id === enemy.id)?.activity).toBe("striking");
+    expect(battle.lastStrike).toBeNull();
     expect(view.last.turn).toBe("Watch them move");
     battle.frame(SLOW_FRAME);
+    expect(battle.lastStrike?.attackerId).toBe(enemy.id);
     expect(session.busy).toBe(false);
     expect(battle.state.sideToAct).toBe("south");
     expect(view.last.turn).toBe("Your turn");
@@ -219,9 +221,12 @@ describe("a turn-based battle from the muster", () => {
     expect(aim?.odds.hitChance).toBeGreaterThan(0);
     expect(view.last.strikeLine).toBeNull();
     battle.handle({ type: "pointAtCell", at: next });
-    expect(battle.state.spent).toContain(first.id);
     expect(battle.highlights.targets).toHaveLength(0);
     expect(battle.highlights.aims).toHaveLength(0);
+    // What the strike did is told once its blow lands.
+    expect(view.last.strikeLine).toBeNull();
+    settle(battle, 1);
+    expect(battle.state.spent).toContain(first.id);
     expect(battle.lastStrike?.weaponName).toBe(aim?.odds.weapon.name);
     expect(view.last.strikeLine).toContain(aim?.odds.weapon.name);
   });
@@ -250,7 +255,7 @@ describe("a turn-based battle from the muster", () => {
     deployAll(battle);
     const session = battle["deps"].session;
     const hidden = battle.state.battle.fighters.find((one) => one.sideId === "north" && !battle.shown.fighters.includes(one)) as BattleFighter;
-    session["current"] = { ...session.state, battle: battleOf(session.state.battle.fighters.map((one) => (one.id === hidden.id ? { ...one, recovery: 3, activity: "striking" as const } : one)), { board: session.state.battle.board, sides: session.state.battle.sides }) };
+    session["current"] = { ...session.state, battle: battleOf(session.state.battle.fighters.map((one) => (one.id === hidden.id ? { ...one, route: [{ x: one.at.x + 1, z: one.at.z }], activity: "moving" as const } : one)), { board: session.state.battle.board, sides: session.state.battle.sides }) };
     battle.frame(FRAME);
     expect(session.busy).toBe(false);
   });

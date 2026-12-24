@@ -1,27 +1,29 @@
 import type { BattleFighter } from "../../../domain/battle/battleState";
 import { isStanding } from "../../../domain/battle/battleState";
+import { doneStriking } from "../../../domain/battle/blow";
 import type { Playback } from "../../../domain/battle/ports/playback";
 import type { Point } from "../../../domain/battle/point";
+import { BLOW_LANDS_AFTER } from "../strikeMoments";
 
 /** How fast a fighter walks its way on screen, in metres a second. */
 const SHOWN_SPEED = 2.4;
-/** How long a strike is shown, in seconds. */
+/** How long a strike takes from its start to its end, in seconds. */
 const STRIKE_SECONDS = 1.1;
 
-/** Fighters walk their ways from cell to cell at a steady pace, and each strike is shown for a moment. */
+/** Fighters walk their ways from cell to cell at a steady pace, and each strike takes a moment. */
 export const STEP_BY_STEP: Playback = {
-  strikeSeconds: STRIKE_SECONDS,
-  busy: (state) => state.fighters.some((fighter) => isStanding(fighter) && (fighter.route.length > 0 || fighter.recovery > 0)),
-  advance: (state, seconds) => ({ ...state, clock: state.clock + seconds, fighters: state.fighters.map((fighter) => playedOut(fighter, seconds)) }),
+  strike: { landsAfter: BLOW_LANDS_AFTER, endsAfter: STRIKE_SECONDS },
+  busy: (state) => state.fighters.some((fighter) => isStanding(fighter) && (fighter.route.length > 0 || fighter.blow !== null)),
+  advance: (state, seconds) => {
+    const clock = state.clock + seconds;
+    return { ...state, clock, fighters: state.fighters.map((fighter) => playedOut(fighter, seconds, clock)) };
+  },
 };
 
-function playedOut(fighter: BattleFighter, seconds: number): BattleFighter {
+function playedOut(fighter: BattleFighter, seconds: number, clock: number): BattleFighter {
   if (!isStanding(fighter)) return fighter;
   if (fighter.route.length > 0) return walked(fighter, seconds);
-  if (fighter.recovery > 0) {
-    const recovery = Math.max(0, fighter.recovery - seconds);
-    return { ...fighter, recovery, activity: recovery > 0 ? "striking" : "idle" };
-  }
+  if (fighter.blow) return doneStriking(fighter, clock);
   return fighter.activity === "idle" ? fighter : { ...fighter, activity: "idle" };
 }
 
