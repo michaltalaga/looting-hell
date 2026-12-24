@@ -1,4 +1,4 @@
-import { Color3, Matrix, Mesh, VertexData } from "@babylonjs/core";
+import { Color3, Matrix, Mesh, Vector3, VertexData } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
 import type { BattleFighter } from "../../../../domain/battle/battleState";
 import { isStanding } from "../../../../domain/battle/battleState";
@@ -24,7 +24,14 @@ void main() {
   gl_FragColor = vec4(vInk, ${alphaOf(KIND.ground)});
 }`;
 
-/** The rings under standing fighters, each in its side's colour. */
+/** A ring on the ground: its middle, how far from it the line runs, in metres, and its colour (`#rrggbb`). */
+export interface PixelRing {
+  readonly at: Vector3;
+  readonly radius: number;
+  readonly colour: string;
+}
+
+/** Rings on the ground, such as those under standing fighters, each in its side's colour. */
 export class PixelMarks {
   private readonly rings: InstanceBatch;
   private readonly material;
@@ -55,8 +62,13 @@ export class PixelMarks {
   }
 
   draw(fighters: readonly BattleFighter[], sideIndex: (sideId: string) => number): void {
+    this.ring(fighters.filter(isStanding).map(({ at, sideId }) => ({ at: new Vector3(at.x, 0, at.z), radius: RING_RADIUS, colour: SIDE_COLOURS[sideIndex(sideId) % SIDE_COLOURS.length] as string })));
+  }
+
+  /** Draws these rings and no others. */
+  ring(rings: readonly PixelRing[]): void {
     this.rings.begin();
-    for (const fighter of fighters.filter(isStanding)) this.rings.add(Matrix.Translation(fighter.at.x, LIFT, fighter.at.z), Color3.FromHexString(SIDE_COLOURS[sideIndex(fighter.sideId) % SIDE_COLOURS.length] as string));
+    for (const { at, radius, colour } of rings) this.rings.add(Matrix.Scaling(radius / RING_RADIUS, 1, radius / RING_RADIUS).multiply(Matrix.Translation(at.x, at.y + LIFT, at.z)), Color3.FromHexString(colour));
     this.rings.finish();
   }
 

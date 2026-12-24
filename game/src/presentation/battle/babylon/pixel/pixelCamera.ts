@@ -20,6 +20,14 @@ export interface PictureSpot {
   readonly depth: number;
 }
 
+/** Where a viewer stands: their eye, which way they look (0 is along +z) and how far down, in radians, and how many metres ahead lies what they look at. */
+export interface Standpoint {
+  readonly eye: { readonly x: number; readonly y: number; readonly z: number };
+  readonly yaw: number;
+  readonly pitch: number;
+  readonly ahead: number;
+}
+
 /**
  * The pixel board's camera. It moves by whole art pixels at its aim, so still things there keep the same pixels
  * while it pans; through a lens with parallel rays, so do all others.
@@ -38,6 +46,8 @@ export class PixelCamera {
   private perMetre = 1;
   /** How far from its aim it stands, in metres. */
   private distance = 1;
+  /** Whether it stands in the scene, rather than over a board: what lies far beyond then moves only as it turns. */
+  private stands = false;
   private readonly lens: PixelLens;
   /** The spot in the picture's middle, on a whole art pixel, and the picture's own axes. */
   private readonly middle = new Vector3();
@@ -69,6 +79,8 @@ export class PixelCamera {
 
   /** How far the board has moved in the picture, in whole art pixels: what lies far beyond it moves along. */
   get drift(): { readonly x: number; readonly y: number } {
+    const turned = this.distance * this.perMetre;
+    if (this.stands) return { x: Math.round(this.yaw * turned), y: Math.round(-this.tilt * turned) };
     return { x: Math.round(Vector3.Dot(this.middle, this.right) * this.perMetre - this.columns / 2), y: Math.round(Vector3.Dot(this.middle, this.up) * this.perMetre - this.rows / 2) };
   }
 
@@ -76,6 +88,16 @@ export class PixelCamera {
   aimAt(at: Point): void {
     this.aim = at;
     this.goal = null;
+  }
+
+  /** Stands here at once and looks this way, however steeply, its aim so many metres ahead. */
+  standAt({ eye, yaw, pitch, ahead }: Standpoint): void {
+    this.stands = true;
+    this.yaw = yaw;
+    this.tilt = pitch;
+    const level = ahead * Math.cos(pitch);
+    this.aimAt({ x: eye.x + Math.sin(yaw) * level, z: eye.z + Math.cos(yaw) * level });
+    this.aimHeight = eye.y - ahead * Math.sin(pitch);
   }
 
   /** Glides until it aims at this spot, unless it is moved by hand first. */

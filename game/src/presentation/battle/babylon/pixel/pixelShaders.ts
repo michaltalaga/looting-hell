@@ -1,3 +1,5 @@
+import { LAND_GLSL } from "./pixelLand";
+
 /** What a point of the scene belongs to, carried in its alpha: the picture draws outlines and shadows by it. */
 export const KIND = { none: 0, ground: 1, scenery: 2, figure: 3, glow: 4, cliff: 5 } as const;
 export type PixelKind = (typeof KIND)[keyof typeof KIND];
@@ -9,6 +11,15 @@ export const alphaOf = (kind: PixelKind): string => (kind * KIND_STEP).toFixed(4
 
 /** Most lamps that light the board at once; the nearest to the camera's aim get a place. */
 export const MOST_LAMPS = 12;
+
+/** Defines `float noise(vec2 p)`: a smooth, repeatable number from 0 to 1, in patches one wide, and `hash`, a sudden one. */
+export const NOISE_GLSL = `
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+}`;
 
 /** Colours to and from Oklab, where a step of lightness looks alike in every colour. In and out are sRGB, as the screen shows them. */
 export const OKLAB_GLSL = `
@@ -140,13 +151,14 @@ void main() {
   gl_Position = viewProjection * at;
 }`;
 
-/** Things pressed flat onto the ground along the light: their shadows. */
+/** Things pressed flat onto the ground along the light, however it lies: their shadows. */
 export const PRESSED_VERTEX = `${WORLD_VERTEX}
 uniform vec2 slant;
+${LAND_GLSL}
 void main() {
   ${TO_WORLD}
-  at.xz += slant * max(at.y, 0.0);
-  at.y = 0.0;
+  at.xz += slant * max(at.y - landAt(at.xz), 0.0);
+  at.y = landAt(at.xz);
   gl_Position = viewProjection * at;
 }`;
 export const PRESSED_FRAGMENT = "void main() { gl_FragColor = vec4(1.0); }";

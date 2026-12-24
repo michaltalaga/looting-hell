@@ -1,6 +1,8 @@
 import { Color3, Constants, RawTexture, ShaderMaterial, Texture } from "@babylonjs/core";
 import type { BaseTexture, Scene } from "@babylonjs/core";
 import type { LiquidKind } from "../../../../domain/model/battlefield";
+import type { LandTexture, PixelLand } from "./pixelLand";
+import { landTexture, LEVEL_LAND } from "./pixelLand";
 import type { PixelLight } from "./pixelLight";
 import { LIQUID_ATTRIBUTES, pixelLiquid } from "./pixelLiquid";
 import type { PixelKind, Tones } from "./pixelShaders";
@@ -46,6 +48,8 @@ interface Paint {
   readonly declare: string;
   /** GLSL functions that finding the colour takes, if any; they may use the colour conversions. */
   readonly helpers?: string;
+  /** Whether its sheets are seen from both sides, as a tent's cloth is: light then falls on the side the viewer sees, whichever way its normals point. */
+  readonly bothSides?: boolean;
   /** GLSL that gives the point's colour as sRGB, and how opaque it is: what is less so than SHINES_BELOW shines by itself. */
   readonly colour: string;
 }
@@ -61,11 +65,21 @@ export class PixelMaterials {
   private readonly light: PixelLight;
   private readonly made = new Map<string, ShaderMaterial>();
   private readonly tiles = new Map<string, RawTexture>();
+  private land: LandTexture | null = null;
 
   constructor(scene: Scene, light: PixelLight) {
     this.scene = scene;
     this.light = light;
-    this.pressed = this.keep("pressed", { vertexSource: PRESSED_VERTEX, fragmentSource: PRESSED_FRAGMENT });
+    this.pressed = this.keep("pressed", { vertexSource: PRESSED_VERTEX, fragmentSource: PRESSED_FRAGMENT }, { uniforms: ["landNet"], samplers: ["land"] });
+    this.lieOn(LEVEL_LAND);
+  }
+
+  /** Has shadows fall on ground that lies like this from now on. */
+  lieOn(land: PixelLand): void {
+    this.land?.land.dispose();
+    this.land = landTexture(land, this.scene);
+    this.pressed.setTexture("land", this.land.land);
+    this.pressed.setVector3("landNet", this.land.net);
   }
 
   /** A fighter's own picture: a few flat colours, each a patch of it. */
@@ -85,6 +99,7 @@ export class PixelMaterials {
       name: `stepped ${name}`,
       kind: KIND.scenery,
       tones: SCENERY_TONES,
+      bothSides: true,
       declare: `uniform sampler2D picture, glow;
       const float SOFTER = ${SOFTER.toFixed(1)};
       const float SHINING = ${SHINING.toFixed(2)};
@@ -182,6 +197,7 @@ export class PixelMaterials {
   dispose(): void {
     for (const material of this.made.values()) material.dispose();
     for (const tile of this.tiles.values()) tile.dispose();
+    this.land?.land.dispose();
   }
 
   private tile(surface: string): RawTexture {
@@ -207,7 +223,7 @@ export class PixelMaterials {
     return material;
   }
 
-  private solid({ name, kind, tones, declare, helpers = "", colour }: Paint): ShaderMaterial {
+  private solid({ name, kind, tones, declare, helpers = "", bothSides = false, colour }: Paint): ShaderMaterial {
     const fragmentSource = `
       varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv;
       ${declare}
@@ -215,6 +231,11 @@ export class PixelMaterials {
       ${LIGHT_GLSL}
       ${tonesGlsl(tones)}
       ${helpers}
+      vec3 outward() {
+        vec3 normal = normalize(vNormal);
+        ${bothSides ? "if (dot(normal, cross(dFdy(vAt), dFdx(vAt))) < 0.0) normal = -normal;" : ""}
+        return normal;
+      }
       void main() {
         vec4 own = ${colour};
         vec3 lab = toLab(own.rgb);
@@ -223,7 +244,7 @@ export class PixelMaterials {
           return;
         }
         if (lab.x >= ${DARKEST_LIT}) {
-          lab += toneOf(dot(normalize(vNormal), sun));
+          lab += toneOf(dot(outward(), sun));
           lab.x = max(lab.x, 0.12);
         }
         gl_FragColor = vec4(fromLab(underNight(lab, lampSteps(vAt, 0.0))), ${alphaOf(kind)});

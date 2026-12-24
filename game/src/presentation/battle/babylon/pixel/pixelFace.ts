@@ -38,8 +38,8 @@ export function faceOn(skeleton: Skeleton): PlacedFace | null {
   return face ? { face, head: socket.computeWorldMatrix(true) } : null;
 }
 
-/** The face of a fighter of the crowd; null for one whose model says nothing of it: a plain body keeps the eyes it was made with. */
-export function faceInPose({ body, row, placement }: FighterPose): PlacedFace | null {
+/** The face of a fighter drawn from a baked body; null for one whose model says nothing of it: a plain body keeps the eyes it was made with. */
+export function faceInPose({ body, row, placement }: Pick<FighterPose, "body" | "row" | "placement">): PlacedFace | null {
   let face = faces.get(body);
   if (face === undefined) {
     const socket = socketOf(body.skeleton);

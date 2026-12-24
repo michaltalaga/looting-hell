@@ -34,14 +34,14 @@ export const FLAT: PixelLens = {
   depthGlsl: `mix(${glsl(NEAREST)}, ${glsl(FARTHEST)}, depth)`,
 };
 
-/** As the smooth 3D look sees, from this many metres on: near things are larger. Only what lies as deep as the aim keeps its art pixels while the camera moves. */
-export const perspectiveFrom = (nearest: number): PixelLens => ({
-  distanceFor,
+/** As the smooth 3D look sees, from this many metres on: near things are larger. Only what lies as deep as the aim keeps its art pixels while the camera moves. `opening`: how high the picture opens now, in radians. */
+export const perspectiveFrom = (nearest: number, opening: () => number = () => FIELD_OF_VIEW): PixelLens => ({
+  distanceFor: (metresHigh) => distanceFor(metresHigh, opening()),
   spread: (depth, distance) => Math.max(depth, nearest) / distance,
   fit(camera, wide, high) {
     seeing(camera, nearest);
     // Worked out here, as Babylon would take the canvas's shape: the picture's is a little wider or higher, being whole art pixels.
-    camera.freezeProjectionMatrix(Matrix.PerspectiveFovLH(FIELD_OF_VIEW, wide / high, nearest, FARTHEST, camera.getEngine().isNDCHalfZRange));
+    camera.freezeProjectionMatrix(Matrix.PerspectiveFovLH(opening(), wide / high, nearest, FARTHEST, camera.getEngine().isNDCHalfZRange));
   },
   depthGlsl: `${glsl(nearest * FARTHEST)} / (${glsl(FARTHEST)} - depth * ${glsl(FARTHEST - nearest)})`,
 });

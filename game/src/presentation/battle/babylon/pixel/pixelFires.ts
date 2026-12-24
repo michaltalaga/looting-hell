@@ -9,7 +9,7 @@ import { hueOf } from "./oklab";
 import type { PixelCamera } from "./pixelCamera";
 import type { PixelLamp } from "./pixelLight";
 import type { PixelMaterials } from "./pixelMaterials";
-import { alphaOf, INKED_VERTEX, KIND, OKLAB_GLSL } from "./pixelShaders";
+import { alphaOf, INKED_VERTEX, KIND, NOISE_GLSL, OKLAB_GLSL } from "./pixelShaders";
 
 /** A fire narrower than this, in metres, such as a lantern's, would be a speck: only its light is drawn. */
 const LEAST_DRAWN = 0.4;
@@ -31,12 +31,7 @@ const FLAME_FRAGMENT = `
 varying vec2 vUv; varying vec3 vInk;
 uniform float time;
 ${OKLAB_GLSL}
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
+${NOISE_GLSL}
 void main() {
   vec2 p = vUv;
   // Each fire burns in its own time: its ink's red is a number of its own, and its green the hue it burns in.
@@ -50,6 +45,11 @@ void main() {
   float hue = vInk.g * ${TURN.toFixed(5)} + colour.z;
   gl_FragColor = vec4(fromLab(vec3(colour.x, colour.y * cos(hue), colour.y * sin(hue))), ${alphaOf(KIND.glow)});
 }`;
+
+/** Something that burns or shines: its colour, where its light comes from, how far that reaches, in metres, and its fires. */
+export interface PixelGlow extends Pick<GlowingPiece, "colour" | "light" | "fires"> {
+  readonly reach: number;
+}
 
 /** The fires on the board: flames that always face the viewer, and the lamps that light what is near them. */
 export class PixelFires {
@@ -81,9 +81,13 @@ export class PixelFires {
 
   /** Lights this board's glowing props. */
   show(board: Board, props: readonly PropDefinition[]): void {
-    const glowing = glowingPieces(board, props);
-    this.shining = glowing.map((piece) => ({ at: piece.light, reach: reachOf(piece), colour: piece.colour }));
-    this.fires = glowing.flatMap(({ colour, fires }) => fires.filter(isDrawn).map((fire) => ({ ...fire, hue: hueOf(colour) })));
+    this.light(glowingPieces(board, props).map((piece) => ({ ...piece, reach: reachOf(piece) })));
+  }
+
+  /** Lights these, and puts out the rest. */
+  light(glows: readonly PixelGlow[]): void {
+    this.shining = glows.map(({ light, reach, colour }) => ({ at: light, reach, colour }));
+    this.fires = glows.flatMap(({ colour, fires }) => fires.filter(isDrawn).map((fire) => ({ ...fire, hue: hueOf(colour) })));
   }
 
   /** Turns the flames to the viewer. */

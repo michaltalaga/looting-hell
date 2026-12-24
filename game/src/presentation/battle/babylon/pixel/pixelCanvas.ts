@@ -4,7 +4,7 @@ import type { Point } from "../../../../domain/battle/point";
 import type { FighterDress } from "../fighterCrowd";
 import type { SceneryLook } from "../surfaceLook";
 import type { PixelBeyond } from "./pixelBeyond";
-import type { PictureSpot } from "./pixelCamera";
+import type { PictureSpot, Standpoint } from "./pixelCamera";
 import { PixelCamera } from "./pixelCamera";
 import { PixelEyes } from "./pixelEyes";
 import type { PixelLens } from "./pixelLens";
@@ -82,6 +82,14 @@ export class PixelCanvas {
     const size = { columns: Math.max(1, Math.ceil(width / pixel)), rows: Math.max(1, Math.ceil(height / pixel)), pixel };
     this.picture.resize(size);
     this.camera.place({ ...size, density: this.perMetre / this.pagePixel }, bounds, seconds);
+  }
+
+  /** Has the scene seen from here, `opening` radians of it from the picture's top to its bottom, and turns the light with the viewer. */
+  lookFrom(viewer: Standpoint, opening: number): void {
+    this.camera.standAt(viewer);
+    this.perMetre = this.pageHeight / (2 * viewer.ahead * Math.tan(opening / 2));
+    this.place(null, 0);
+    this.light.follow(this.camera.yaw, this.camera.target);
   }
 
   /** Where a spot of the scene is on a canvas this many page pixels high. */

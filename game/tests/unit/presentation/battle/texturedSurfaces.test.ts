@@ -61,9 +61,11 @@ describe("planar mapping", () => {
     expect(extent(triangles(doubled, ([, , z]) => (z as number) > 0.5))).toEqual({ across: 4, up: 2 });
   });
 
-  it("works out normals for a shape that has none", () => {
+  it("works out normals for a shape that has none, whether its corners are listed or not", () => {
     const data = new VertexData();
     data.positions = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+    expect(planarMapped(data).normals).toHaveLength(9);
+    data.indices = [];
     expect(planarMapped(data).normals).toHaveLength(9);
   });
 });

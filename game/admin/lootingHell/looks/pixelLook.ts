@@ -78,14 +78,7 @@ class PixelLook implements StageLook {
 
   /** Has the pixel camera see as much, from the same side, round the same spot, as the user's would. */
   private follow(): void {
-    const { alpha, beta, radius, fov, target } = this.hand;
-    const { camera, light } = this.canvas;
-    camera.yaw = Math.atan2(-Math.cos(alpha), -Math.sin(alpha));
-    camera.pitch = LEVEL - beta;
-    camera.aimAt({ x: target.x, z: target.z });
-    camera.aimHeight = target.y;
-    this.canvas.perMetre = this.canvas.pageHeight / (2 * radius * Math.tan(fov / 2));
-    this.canvas.place(null, 0);
-    light.follow(camera.yaw, camera.target);
+    const { alpha, beta, radius, fov, position } = this.hand;
+    this.canvas.lookFrom({ eye: position, yaw: Math.atan2(-Math.cos(alpha), -Math.sin(alpha)), pitch: LEVEL - beta, ahead: radius }, fov);
   }
 }

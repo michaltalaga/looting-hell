@@ -216,6 +216,35 @@ describe("the pixel camera", () => {
     expect(camera.target.x).toBeGreaterThan(5);
   });
 
+  it("stands where a viewer stands and sees what they see, however steeply they look", () => {
+    const eye = new Vector3(3, 9, -20);
+    const [yaw, pitch, ahead, opening] = [0.4, -0.2, 20, 0.7];
+    const seen = new PixelCamera(new Scene(engine), perspectiveFrom(0.5, () => opening));
+    seen.standAt({ eye, yaw, pitch, ahead });
+    seen.place({ ...PICTURE, density: PICTURE.rows / (2 * ahead * Math.tan(opening / 2)) }, null, 0);
+    // It stands on whole art pixels, so a little off the eye.
+    expect(Vector3.Distance(seen.camera.position, eye)).toBeLessThan(1 / 10);
+    const far = eye.add(new Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).scale(35));
+    const spot = seen.spotOf(far);
+    expect(Math.abs(spot.x - PICTURE.columns / 2)).toBeLessThanOrEqual(1);
+    expect(Math.abs(spot.y - PICTURE.rows / 2)).toBeLessThanOrEqual(1);
+    expect(spot.depth).toBeCloseTo(35, 1);
+  });
+
+  it("moves what lies far beyond along with a board, but for a viewer who stands in the scene only as they turn", () => {
+    const { drift } = camera;
+    camera.pan(4, 0);
+    camera.place(PICTURE, BOUNDS, 0);
+    expect(camera.drift).not.toEqual(drift);
+    const stood = (x: number, yaw: number) => {
+      camera.standAt({ eye: { x, y: 9, z: 0 }, yaw, pitch: 0.2, ahead: 20 });
+      camera.place(PICTURE, null, 0);
+      return camera.drift;
+    };
+    expect(stood(5, 0.1)).toEqual(stood(0, 0.1));
+    expect(stood(0, 0.4).x).toBeGreaterThan(stood(0, 0.1).x);
+  });
+
   it("tilts only so far, and lays a square over whole art pixels", () => {
     camera.pitch = 10;
     const steepest = camera.pitch;

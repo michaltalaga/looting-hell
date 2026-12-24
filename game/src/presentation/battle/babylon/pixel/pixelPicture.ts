@@ -103,26 +103,27 @@ void main() {
     if (depthOf(next) < nearest) { nearest = depthOf(next); beside = next; }
   }
   vec3 c = me.rgb;
+  float shown = 1.0;
   if (body(kind)) {
     if (gap > ${APART_GAP.toFixed(2)}) c = outlined(beside.rgb);
     else if (gap > ${FOLD_GAP.toFixed(2)}) { vec3 l = toLab(c); c = fromLab(vec3(l.x * 0.62, l.yz * 0.9)); }
   } else if (kind != ${KIND.glow}) {
     if (nearest < depth + 0.12 || (kind == ${KIND.none} && nearest < 9000.0)) c = outlined(beside.rgb);
-    else if (kind == ${KIND.none}) c = beyond(p, slab);
+    else if (kind == ${KIND.none}) { vec4 far = beyond(p, slab); c = far.rgb; shown = far.a; }
     else if (kind == ${KIND.ground}) {
       float dark = 0.0;
       for (int i = 0; i < ${SHADOW_ACROSS * SHADOW_ACROSS}; i++) dark += texelFetch(shadows, p * ${SHADOW_ACROSS} + ivec2(i % ${SHADOW_ACROSS}, i / ${SHADOW_ACROSS}), 0).r;
       if (dark > ${(SHADOW_ACROSS * SHADOW_ACROSS) / 2 - 0.5}) { vec3 l = toLab(c); c = fromLab(vec3(l.x * 0.74, l.y * 0.8 + 0.012, l.z * 0.7 - 0.012)); }
     }
   }
-  gl_FragColor = vec4(over(p, c), 1.0);
+  gl_FragColor = vec4(over(p, c), shown);
 }`;
 
 /** Every art pixel as a square of the canvas's own pixels, all the same size. */
 const SHOW = `
 uniform sampler2D picture;
 uniform int pixel;
-void main() { gl_FragColor = vec4(texelFetch(picture, ivec2(gl_FragCoord.xy) / pixel, 0).rgb, 1.0); }`;
+void main() { gl_FragColor = texelFetch(picture, ivec2(gl_FragCoord.xy) / pixel, 0); }`;
 
 /** What changes from picture to picture. */
 export interface PictureMoment {

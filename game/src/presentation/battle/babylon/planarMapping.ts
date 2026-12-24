@@ -12,7 +12,8 @@ const LIES_FLAT = 0.1;
 export function planarMapped(data: VertexData, toMetres: Matrix = Matrix.Identity()): VertexData {
   const positions = data.positions ?? [];
   const normals = data.normals ?? [];
-  const indices = data.indices ?? Array.from({ length: positions.length / 3 }, (_, index) => index);
+  // A shape whose corners aren't listed takes them as they come.
+  const indices = data.indices?.length ? data.indices : Array.from({ length: positions.length / 3 }, (_, index) => index);
   const mapped = { positions: [] as number[], normals: [] as number[], uvs: [] as number[] };
   for (let first = 0; first + 2 < indices.length; first += 3) {
     const corners = [indices[first], indices[first + 1], indices[first + 2]] as [number, number, number];
