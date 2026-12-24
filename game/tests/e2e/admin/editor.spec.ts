@@ -583,7 +583,7 @@ test("a warband's concept art comes first: uploaded, or drawn from its prompt an
   await expect(page.locator(".draft img")).toHaveCount(4, DRAWN);
   await page.getByRole("button", { name: "Use draft 2" }).click();
   await expect(coverPicture(page)).toHaveAttribute("src", /warbands\/landsknechts\//);
-  await expect.poll(() => colours(page)).not.toEqual(uploaded);
+  await expect.poll(() => colours(page), DRAWN).not.toEqual(uploaded);
   await page.getByRole("heading", { name: "Landsknecht company", level: 2 }).scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("warband-concept-art.png", { ...pageAlone(page), mask: [stage(page), coverPicture(page), page.locator(".draft img")] });
