@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from glb import Glb, GlbWriter
-from moves import TRAVELLING, aimed, on_the_spot, write_clip
+from moves import HELD, TRAVELLING, on_the_spot, write_clip
 from outfit import COLOUR, GLOW, NORMAL, SURFACE, Outfit
 from sheet import laid_out, sheet_of
 from skeleton import Skeleton
@@ -18,7 +18,7 @@ SHARES = 65535
 BYTE_SHARES = 255
 
 
-def write_whole(outfit: Outfit, library: Glb, clips: dict, path: Path) -> int:
+def write_whole(outfit: Outfit, library: Glb, clips: dict[str, str], path: Path) -> int:
     """Writes the model and gives its triangles."""
     cells = laid_out(outfit.layers)
     writer = GlbWriter()
@@ -79,15 +79,17 @@ def write_figure(writer: GlbWriter, skeleton: Skeleton, fields: dict, triangles:
     }
 
 
-def clips_of(writer: GlbWriter, nodes: list[dict], library: Glb, clips: dict, keys_a_second: int) -> list[dict]:
-    """The moves asked for, by the names a battle plays them by, each kept on the spot unless it is meant to travel, and with
-    what is held aimed ahead where the move says so."""
+def clips_of(writer: GlbWriter, nodes: list[dict], library: Glb, clips: dict[str, str], keys_a_second: int) -> list[dict]:
+    """The library's clips asked for, by the names a battle plays them by, each kept on the spot unless it is meant to
+    travel."""
     written = []
     for name, clip in clips.items():
-        keys = library.clip(clip["clip"])
-        if name not in TRAVELLING:
-            keys = on_the_spot(keys, nodes)
-        if "aims" in clip:
-            keys = aimed(keys, nodes, clip["aims"])
-        written.append(write_clip(writer, name, keys, nodes, clip.get("seconds"), keys_a_second))
+        keys = in_own_hands(library.clip(clip), nodes, library.json["nodes"])
+        written.append(write_clip(writer, name, keys if name in TRAVELLING else on_the_spot(keys, nodes), nodes, None, keys_a_second))
     return written
+
+
+def in_own_hands(keys: dict, nodes: list[dict], library_nodes: list[dict]) -> dict:
+    """The clip with what is held as much further out as these hands are larger than the library's body has them."""
+    rest, own = ({node["name"]: np.array(node.get("translation", (0, 0, 0))) for node in each} for each in (library_nodes, nodes))
+    return {(bone, path): (times, values + own[bone] - rest[bone]) if path == "translation" and bone.startswith(HELD) else (times, values) for (bone, path), (times, values) in keys.items()}

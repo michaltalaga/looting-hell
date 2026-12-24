@@ -29,26 +29,28 @@ from whole import write_whole
 GAME = REPOSITORY / "game"
 PUBLIC = GAME / "public"
 OUTFITS = GAME / "tools" / "figures" / "outfits.ts"
-SOURCES = REPOSITORY / "pipeline" / "sources" / "dressed-figures"
+FACES = REPOSITORY / "pipeline" / "sources" / "dressed-figures" / "faces.json"
 MODELS = PUBLIC / "models" / "trial" / "dressed"
 DRAWN_FROM = GAME / "src" / "themes" / "trialBattle" / "content" / "dressedFigures.json"
 """Where the game reads which models each look draws a figure from."""
+PLAYED = ("idle", "walk", "attack", "death")
+"""The moves a battle plays."""
 SMOOTH, PIXEL, SCULPTED, HELD = "smooth", "pixel", "sculpted", "held"
 AT_ONCE = 3
 """How many figures are made at the same time."""
 
 
-def clips_for(held: list[dict], moves: dict) -> dict:
-    """The moves a figure plays: its strike by what is in its right hand."""
-    weapon = Path(held[0]["model"]).stem if held else ""
-    return moves["clips"] | {"attack": moves["strikes"].get(weapon, moves["clips"]["attack"])}
+def clips_for(record: dict) -> dict[str, str]:
+    """The clips a battle plays of a figure, by its moves: those the content editor shows, which fit what it holds."""
+    clip_of = {move["id"]: move["clip"] for move in record["moves"]}
+    return {move: clip_of[move] for move in PLAYED}
 
 
 def make_figure(record: dict, out: Path) -> str:
     """Writes a figure's models and says how large they came out."""
-    moves, faces = (json.loads((SOURCES / name).read_text()) for name in ("moves.json", "faces.json"))
+    faces = json.loads(FACES.read_text())
     outfit = outfit_of(record, PUBLIC)
-    library, clips = Glb(outfit.clips), clips_for(outfit.held, moves)
+    library, clips = Glb(outfit.clips), clips_for(record)
     said = [outfit.id]
     writers = {SMOOTH: write_whole, PIXEL: partial(write_for_pixels, faces=faces)} | ({SCULPTED: write_sculpted} if can_be_sculpted(outfit) else {})
     for look, write in writers.items():
