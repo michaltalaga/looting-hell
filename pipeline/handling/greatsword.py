@@ -1,6 +1,7 @@
 """A sword for two hands: the right under its guard, the left at its pommel."""
 from dataclasses import replace
 
+from both_hands import dodge, get_up, knockback
 from motion import Drop, Moment, Move
 
 POMMEL = -0.16
@@ -9,6 +10,8 @@ SLOPED = Moment(0, grip=(-0.13, -0.24, 0.27), along=(-0.10, 0.66, -0.74), up=(0,
 STANCE = {"hips": (0, -0.08, 0), "left_foot": (0.02, 0, 0.14), "right_foot": (-0.02, 0, -0.08)}
 RAISED = Moment(0, grip=(-0.05, -0.32, 0.36), along=(0.08, 0.72, 0.68), up=(0, 0.68, -0.72), left=POMMEL, chest=(-10, 6, 0), **STANCE)
 """On guard, its point toward the foe's face."""
+HUGGED = Moment(0, grip=(-0.06, -0.36, 0.30), along=(0.25, 0.95, 0.15), up=(-0.95, 0.25, 0), left=POMMEL)
+"""Held up before the chest."""
 
 MOVES = {
     "greatsword-idle": Move((SLOPED,), "idle"),
@@ -22,6 +25,9 @@ MOVES = {
         loops=False,
     ),
     "greatsword-hit": Move((SLOPED,), "hit"),
+    "greatsword-dodge": dodge(SLOPED, RAISED),
+    "greatsword-knockback": knockback(HUGGED),
+    "greatsword-get-up": get_up(HUGGED, SLOPED),
     "greatsword-attack": Move(
         (
             SLOPED,

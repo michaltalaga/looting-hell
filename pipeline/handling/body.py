@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -91,13 +92,13 @@ class Pose:
         above = self.body.above[place]
         self.moves[:, place] = (np.swapaxes(turns[:, above], -1, -2) @ (spots - all_spots[:, above])[..., None])[..., 0]
 
-    def keys(self, times: np.ndarray) -> dict:
-        """The pose as a clip's keys: every bone's turn, and the moves of the hips and of what the hands hold."""
+    def keys(self, times: np.ndarray, travels: Collection[str] = (HIPS, *SOCKETS)) -> dict:
+        """The pose as a clip's keys: every bone's turn, and the moves of those that travel: the hips and what the hands hold."""
         found = {}
         for place, name in enumerate(self.body.names):
             if self.body.above[place] is None or self.body.nodes[place].get("mesh") is not None:
                 continue
             found[(name, "rotation")] = (times, quaternions(self.turns[:, place]))
-            if name == HIPS or name in SOCKETS:
+            if name in travels:
                 found[(name, "translation")] = (times, self.moves[:, place])
         return found

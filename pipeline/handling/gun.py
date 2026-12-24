@@ -1,6 +1,7 @@
 """A long gun, held in both hands: the right on the neck of its stock, the left under its barrel."""
 from dataclasses import replace
 
+from both_hands import dodge, get_up, knockback
 from motion import Drop, Moment, Move
 
 FORE = 0.40
@@ -32,6 +33,9 @@ MOVES = {
         **HELD,
     ),
     "gun-hit": Move((CARRIED,), "hit", **HELD),
+    "gun-dodge": dodge(CARRIED, CARRIED, **HELD),
+    "gun-knockback": knockback(CARRIED, **HELD),
+    "gun-get-up": get_up(CARRIED, CARRIED, **HELD),
     "gun-shoot": Move(
         (
             CARRIED,

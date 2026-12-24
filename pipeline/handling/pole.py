@@ -1,6 +1,7 @@
 """A long weapon on a pole, its blade far ahead of the hands: the right hand behind, the left one ahead."""
 from dataclasses import replace
 
+from both_hands import dodge, get_up, knockback
 from motion import Drop, Moment, Move
 
 AHEAD_OF_IT = 0.46
@@ -12,6 +13,9 @@ SLOPED = Moment(0, grip=(-0.16, -0.20, 0.27), along=(-0.03, 0.55, -0.83), up=(0,
 """On the right shoulder, as on a march."""
 STANCE = {"hips": (0, -0.09, 0), "left_foot": (0.02, 0, 0.16), "right_foot": (-0.02, 0, -0.10)}
 LEVELLED = Moment(0, grip=(-0.22, -0.44, 0.10), along=(0.16, 0.20, 0.97), up=(0, 0.97, -0.2), left=AHEAD_OF_IT, chest=(-18, 8, 0), **STANCE)
+
+HUGGED = Moment(0, grip=(-0.20, -0.36, 0.22), along=(0.80, 0.60, 0.05), up=(-0.6, 0.8, 0), left=0.40)
+"""Held slantwise to the chest."""
 
 HELD = {"foot": -0.75}
 
@@ -30,6 +34,9 @@ MOVES = {
         **HELD,
     ),
     "pole-hit": Move((STOOD,), "hit", follows=0, **HELD),
+    "pole-dodge": dodge(STOOD, LEVELLED, **HELD),
+    "pole-knockback": knockback(HUGGED, **HELD),
+    "pole-get-up": get_up(HUGGED, STOOD, **HELD),
     "pole-attack": Move(
         (
             STOOD,

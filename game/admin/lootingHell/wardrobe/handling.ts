@@ -33,8 +33,8 @@ function oneHanded(blow: string): readonly FigureMove[] {
 
 /** Held in both hands: every move is its own, named after what is held. */
 function twoHanded(kind: string, own: readonly FigureMove[]): readonly FigureMove[] {
-  const [idle, walk, run, hit, death] = ["idle", "walk", "run", "hit", "death"].map((name) => `${kind}-${name}`);
-  return [move("idle", "Idle", idle), move("walk", "Walk", walk), move("run", "Run", run), ...own, endingMove("hit", "Hit", hit), endingMove("death", "Death", death)];
+  const everyones = [move("idle", "Idle"), move("walk", "Walk"), move("run", "Run"), ...own, ...REACTIONS];
+  return everyones.map((each) => ({ ...each, clip: `${kind}-${each.clip}` }));
 }
 
 /** Every way of using something held. A new weapon takes one of them; a new way is a line here and its clips in the pipeline. */
@@ -46,19 +46,19 @@ export const HANDLINGS: readonly Handling[] = [
     id: "greatsword",
     label: "Two-handed sword",
     bothHands: true,
-    moves: twoHanded("greatsword", [move("ready", "Ready", "greatsword-ready"), endingMove("attack", "Attack", "greatsword-attack"), endingMove("block", "Block", "greatsword-block")]),
+    moves: twoHanded("greatsword", [move("ready", "Ready"), endingMove("attack", "Attack"), endingMove("block", "Block")]),
   },
   {
     id: "pole",
     label: "Pole weapon",
     bothHands: true,
-    moves: twoHanded("pole", [move("carry", "Carry", "pole-carry"), move("ready", "Ready", "pole-ready"), endingMove("attack", "Attack", "pole-attack"), endingMove("block", "Block", "pole-block")]),
+    moves: twoHanded("pole", [move("carry", "Carry"), move("ready", "Ready"), endingMove("attack", "Attack"), endingMove("block", "Block")]),
   },
   {
     id: "gun",
     label: "Long gun",
     bothHands: true,
-    moves: twoHanded("gun", [move("carry", "Carry", "gun-carry"), move("ready", "Aim", "gun-aim"), endingMove("attack", "Shoot", "gun-shoot"), endingMove("reload", "Reload", "gun-reload")]),
+    moves: twoHanded("gun", [move("carry", "Carry"), move("ready", "Aim", "aim"), endingMove("attack", "Shoot", "shoot"), endingMove("reload", "Reload")]),
   },
 ];
 
