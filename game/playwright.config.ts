@@ -33,6 +33,11 @@ const HEAVY_3D_SPECS = ["**/battle.spec.ts", "**/tactics.spec.ts", "**/trial.spe
 const HEAVY_3D_FRAMES_PER_SECOND = 10;
 /** How long those specs wait for what a frame draws, such as a tag over a fighter's head: one frame drawn on the CPU can take longer than Playwright's own 5 s. */
 const HEAVY_3D_EXPECT_TIMEOUT_MS = 30_000;
+/**
+ * How often one of those specs' tests is tried again on CI once it failed: how long a frame drawn on the CPU takes varies
+ * twofold between CI's machines, and a page too slow once is seldom so twice. A test that needed it is a warning on the run.
+ */
+const HEAVY_3D_RETRIES = ON_CI ? 1 : 0;
 /** Their screenshots are named for the browser, as the other projects' are, not for the project. */
 const SAME_BROWSER_SNAPSHOTS = "{snapshotDir}/{testFileDir}/{testFileName}-snapshots/{arg}-chromium{-snapshotSuffix}{ext}";
 /** How every project compares screenshots. */
@@ -49,7 +54,7 @@ const CHROMIUM = {
 
 export default defineConfig<PageOptions>({
   fullyParallel: true,
-  reporter: "list",
+  reporter: [["list"], ["./tests/e2e/retriedTests.ts"]],
   // Outside CI, a missing screenshot baseline is written (look at it before committing it). CI never
   // writes one, so a baseline that wasn't committed fails CI.
   updateSnapshots: ON_CI ? "none" : "missing",
@@ -60,7 +65,7 @@ export default defineConfig<PageOptions>({
   },
   projects: [
     { name: "chromium", testDir: "tests/e2e", testIgnore: HEAVY_3D_SPECS, use: CHROMIUM },
-    { name: "chromium-3d", testDir: "tests/e2e", testMatch: HEAVY_3D_SPECS, expect: { ...EXPECT, timeout: HEAVY_3D_EXPECT_TIMEOUT_MS }, use: { ...CHROMIUM, framesPerSecond: HEAVY_3D_FRAMES_PER_SECOND }, dependencies: ["chromium"], workers: 1, snapshotPathTemplate: SAME_BROWSER_SNAPSHOTS },
+    { name: "chromium-3d", testDir: "tests/e2e", testMatch: HEAVY_3D_SPECS, expect: { ...EXPECT, timeout: HEAVY_3D_EXPECT_TIMEOUT_MS }, use: { ...CHROMIUM, framesPerSecond: HEAVY_3D_FRAMES_PER_SECOND }, dependencies: ["chromium"], workers: 1, retries: HEAVY_3D_RETRIES, snapshotPathTemplate: SAME_BROWSER_SNAPSHOTS },
     // The performance check (docs/engineering/performance.md): after every other test and one page at a
     // time, so nothing else runs on the machine while it times frames.
     { name: "perf", testDir: "tests/perf", use: CHROMIUM, dependencies: ["chromium", "chromium-3d"], workers: 1, timeout: PERF_TEST_TIMEOUT_MS },
