@@ -40,6 +40,13 @@ afterEach(() => {
   engine.dispose();
 });
 
+const IDLE = { id: "idle", label: "Idle", clip: "idle" };
+const FRAME_MS = 16;
+/** How long the tiny figure's clips last, and more than a figure ever rests after a move. */
+const CLIP_MS = 1000;
+const REST_AT_MOST_MS = 1500;
+const offered = () => stage.moves().map((move) => move.id);
+const playing = () => stage.scene.animationGroups.filter((group) => group.isPlaying).map((group) => group.name);
 const enabledMeshes = () => stage.scene.meshes.filter((mesh) => mesh.isEnabled() && mesh.getTotalVertices() > 0 && mesh.name !== "ground").map((mesh) => mesh.name);
 const roots = () => stage.scene.rootNodes.filter((node) => node.name === "__root__") as TransformNode[];
 
@@ -141,21 +148,56 @@ describe("the model stage", () => {
     expect(stage.camera.radius).toBeCloseTo(front.radius);
   });
 
-  it("offers its figures' animations as poses, and plays the one chosen", async () => {
+  it("offers a move for each clip of its figures, and plays the one chosen", async () => {
     await stage.show([{ model: "/figure.glb" }]);
-    expect(stage.poses()).toEqual(["idle", "walk"]);
-    const playing = () => stage.scene.animationGroups.filter((group) => group.isPlaying).map((group) => group.name);
+    expect(offered()).toEqual(["idle", "walk"]);
     expect(playing()).toEqual(["idle"]);
-    stage.pose("walk");
+    stage.play("walk");
     expect(playing()).toEqual(["walk"]);
     await stage.show([{ model: "/figure.glb" }]);
     expect(playing()).toEqual(["walk"]);
+    expect(stage.playing()).toBe("walk");
+  });
+
+  it("offers only the moves its figures are shown making and have clips for, each making them its own way", async () => {
+    const stander = { model: "/figure.glb", moves: [IDLE, { id: "attack", label: "Attack", clip: "idle" }, { id: "swim", label: "Swim", clip: "swim" }] };
+    const walker = { model: "/figure.glb", moves: [IDLE, { id: "attack", label: "Charge", clip: "walk" }, { id: "march", label: "March", clip: "walk" }] };
+    await stage.show([stander, walker]);
+    expect(stage.moves().map((move) => move.label)).toEqual(["Idle", "Attack", "March"]);
+    stage.play("attack");
+    expect(playing()).toEqual(["idle", "walk"]);
+    // The first can't march, so it stands idle meanwhile.
+    stage.play("march");
+    expect(playing()).toEqual(["idle", "walk"]);
+    await stage.show([stander]);
+    expect(stage.playing()).toBe("idle");
+    expect(playing()).toEqual(["idle"]);
+  });
+
+  it("stays a moment as a move that ends leaves it, then makes it again", async () => {
+    await stage.show([{ model: "/figure.glb", moves: [IDLE, { id: "death", label: "Death", clip: "walk", ends: true }] }]);
+    stage.play("death");
+    // Time goes by a frame's worth at each frame drawn, for the clips and the stage alike.
+    stage.scene.useConstantAnimationDeltaTime = true;
+    engine.getDeltaTime = () => FRAME_MS;
+    const seen: boolean[] = [];
+    for (let time = 0; time < 2 * (CLIP_MS + REST_AT_MOST_MS); time += FRAME_MS) {
+      stage.render();
+      seen.push(playing().includes("walk"));
+    }
+    const changes = seen.filter((now, frame) => frame > 0 && now !== seen[frame - 1]).length;
+    expect(seen[0]).toBe(true);
+    expect(changes).toBeGreaterThanOrEqual(2);
+    expect(seen.filter((now) => !now).length * FRAME_MS).toBeGreaterThan(500);
+    stage.play("idle");
+    for (let time = 0; time < CLIP_MS + REST_AT_MOST_MS; time += FRAME_MS) stage.render();
+    expect(playing()).toEqual(["idle"]);
   });
 
   it("plays the clips figures share, read once from the file their models name, on each figure's own bones", async () => {
     expect(await stage.show([{ model: "/band/mob/hag/fighter.glb" }, { model: "/band/mob/brute/fighter.glb" }])).toEqual([]);
     expect(reads.filter((url) => url.endsWith(".clips.glb"))).toEqual(["/band/woman.clips.glb"]);
-    expect(stage.poses()).toEqual(["idle", "run"]);
+    expect(offered()).toEqual(["idle", "run"]);
     const playing = stage.scene.animationGroups.filter((group) => group.isPlaying);
     expect(playing).toHaveLength(2);
     const turned = playing.map((group) => group.targetedAnimations.map(({ target }) => (target as TransformNode).name));
@@ -170,7 +212,7 @@ describe("the model stage", () => {
     const problems = await stage.show([{ model: "/band/mob/lost/fighter.glb" }]);
     expect(problems).toHaveLength(1);
     expect(enabledMeshes()).toHaveLength(2);
-    expect(stage.poses()).toEqual([]);
+    expect(offered()).toEqual([]);
   });
 
   it("puts each label over its figure's head", async () => {

@@ -509,6 +509,26 @@ test.describe("dressed figures", () => {
     });
   });
 
+  test("a figure is shown making each move that fits what it holds, at a click", async ({ page }) => {
+    await page.goto("/#record/figures/arquebusier");
+    await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+    const moves = choices(page, "Moves").getByRole("button");
+    await expect(choices(page, "Moves").getByRole("button", { name: "Idle", exact: true })).toHaveAttribute("aria-pressed", "true");
+    for (const move of await moves.allTextContents()) {
+      await choose(page, "Moves", move);
+      await expect(choices(page, "Moves").locator('[aria-pressed="true"]')).toHaveText([move]);
+    }
+    await choose(page, "Moves", "Reload");
+    // A knife isn't loaded, so the figure stands idle again, with a knife's moves.
+    await choose(page, "Right hand", "Knife");
+    await expect(choices(page, "Moves").getByRole("button", { name: "Reload", exact: true })).toHaveCount(0, DRAWN);
+    await expect(choices(page, "Moves").locator('[aria-pressed="true"]')).toHaveText(["Idle"]);
+    await choose(page, "Moves", "Attack");
+    await choose(page, "Right hand", "Halberd");
+    await expect(choices(page, "Moves").getByRole("button", { name: "Carry", exact: true })).toBeVisible(DRAWN);
+    await expect(choices(page, "Moves").locator('[aria-pressed="true"]')).toHaveText(["Attack"]);
+  });
+
   for (const build of ["Woman", "Man"]) {
     test(`every piece of the wardrobe goes on a new figure at a click: ${build}`, async ({ page }) => {
       await page.goto("/");

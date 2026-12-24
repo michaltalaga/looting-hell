@@ -21,19 +21,23 @@ function opened(): StageView {
 }
 
 const q = <E extends Element>(selector: string) => host.querySelector<E>(selector)!;
+const buttons = () => [...host.querySelectorAll<HTMLButtonElement>('[role="group"][aria-label="Moves"] button')];
+const moves = () => buttons().map((button) => button.textContent);
+const moveButton = (label: string) => buttons().find((button) => button.textContent === label)!;
+const making = () => buttons().filter((button) => button.getAttribute("aria-pressed") === "true").map((button) => button.textContent);
 
 describe("the stage on the page", () => {
-  it("shows figures with their names, and offers their poses", async () => {
+  it("shows figures with their names, and a button for each move, the one they are making marked", async () => {
     await opened().show([{ model: "/figure.glb", label: "Hag" }]);
     expect(q(".stage").getAttribute("data-state")).toBe("shown");
     expect(q(".stage").getAttribute("data-figures")).toBe("1");
-    const poses = q<HTMLSelectElement>('select[aria-label="Pose"]');
-    expect([...poses.options].map((option) => option.textContent)).toEqual(["Idle", "Walk"]);
-    expect(poses.value).toBe("idle");
-    poses.value = "walk";
-    poses.dispatchEvent(new Event("change"));
+    expect(q(".stage-moves").hasAttribute("hidden")).toBe(false);
+    expect(moves()).toEqual(["Idle", "Walk"]);
+    expect(making()).toEqual(["Idle"]);
+    moveButton("Walk").click();
+    expect(making()).toEqual(["Walk"]);
     await view!.show([{ model: "/figure.glb", label: "Hag" }, { model: "/figure.glb", label: "Brute" }]);
-    expect(poses.value).toBe("walk");
+    expect(making()).toEqual(["Walk"]);
   });
 
   it("puts the names over the figures as it draws them", async () => {
@@ -49,7 +53,7 @@ describe("the stage on the page", () => {
     await opened().show([{ model: "/missing.glb" }]);
     expect(q(".stage").getAttribute("data-state")).toBe("problems");
     expect(q('[data-testid="stage-status"]').textContent).toContain("/missing.glb");
-    expect(q<HTMLSelectElement>('select[aria-label="Pose"]').hidden).toBe(true);
+    expect(q<HTMLElement>(".stage-moves").hidden).toBe(true);
     const showing = view!.show([]);
     expect(q('[data-testid="stage-status"]').textContent).not.toBe("");
     await showing;

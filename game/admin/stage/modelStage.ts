@@ -1,7 +1,7 @@
-import { AnimationGroup, ArcRotateCamera, Color3, Color4, DirectionalLight, HemisphericLight, LoadAssetContainerAsync, Matrix, MeshBuilder, PBRMaterial, Quaternion, Scene, ShadowGenerator, StandardMaterial, Vector3 } from "@babylonjs/core";
+import { AnimationGroup, ArcRotateCamera, BackgroundMaterial, Color3, Color4, DirectionalLight, HemisphericLight, LoadAssetContainerAsync, Matrix, MeshBuilder, PBRMaterial, Quaternion, Scene, ShadowGenerator, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine, AbstractMesh, AssetContainer, InstantiatedEntries, Material, Node, TransformNode } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
-import type { Figure, ModelLoader } from "./figure.ts";
+import type { Figure, FigureMove, ModelLoader } from "./figure.ts";
 
 /** The least room a figure in a row is given, in metres: a fighter's, so a warband stands evenly. */
 const SPACING = 0.95;
@@ -20,8 +20,14 @@ const SHADOW_MAP_SIZE = 1024;
 const GROUND_SIZE = 40;
 /** How far above a figure's head its label sits, in metres. */
 const LABEL_RISE = 0.12;
-/** The pose a figure takes when shown, where its model has it. */
-const FIRST_POSE = "idle";
+/** What is behind the figures, and the ground they stand on, one with it: a warm grey, light enough for dark clothes to stand out from. */
+const BACKDROP = "#6b645d";
+/** How light the ground is in shadow, from 0, black, to 1, as light as the rest of it. */
+const SHADOW_LEVEL = 0.4;
+/** The move a figure is shown making at first. */
+const FIRST_MOVE = "idle";
+/** How long a figure stays as a move that ends leaves it, such as lying dead, before it makes the move again, in seconds. */
+const REST = 0.9;
 /**
  * A model that shares its clips with others holds none of its own: its skeleton's glTF extras name the
  * file they are in, from the model's own folder. The clips move bones of the same names.
@@ -30,10 +36,11 @@ const CLIPS_EXTRA = "clips";
 /** Stands in for the page's address when finding a shared clips file from a model's: only the path is kept. */
 const MODEL_ADDRESS = "http://models.invalid";
 
-/** A figure on the stage: what was made of its models, its clips where it shares them, and where its label goes. */
+/** A figure on the stage: what was made of its models, its clips where it shares them, the moves it can make, and where its label goes. */
 interface Shown {
   readonly entries: InstantiatedEntries[];
   readonly clips: AnimationGroup[];
+  readonly moves: readonly FigureMove[];
   readonly materials: Material[];
   readonly label: string | undefined;
   readonly top: Vector3;
@@ -62,7 +69,9 @@ export class ModelStage {
   private shown: Shown[] = [];
   /** The models of the figures the camera was last pointed at. */
   private framed = "";
-  private poseName = FIRST_POSE;
+  private asked = FIRST_MOVE;
+  /** The clips that came to their end, each with how long it still rests before it is played again, in seconds. */
+  private readonly resting = new Map<AnimationGroup, number>();
   /** Counts calls to show, so a slower one that was overtaken drops what it built. */
   private generation = 0;
 
@@ -70,7 +79,7 @@ export class ModelStage {
     this.engine = engine;
     this.load = load;
     this.scene = new Scene(engine);
-    this.scene.clearColor = new Color4(0.09, 0.07, 0.06, 1);
+    this.scene.clearColor = Color4.FromColor3(Color3.FromHexString(BACKDROP));
     this.camera = new ArcRotateCamera("camera", CAMERA_TURN, CAMERA_TILT, 4, new Vector3(0, 0.9, 0), this.scene);
     this.camera.minZ = 0.05;
     this.camera.lowerRadiusLimit = 0.3;
@@ -84,11 +93,15 @@ export class ModelStage {
     this.shadows = new ShadowGenerator(SHADOW_MAP_SIZE, sun);
     this.shadows.useBlurExponentialShadowMap = true;
     const ground = MeshBuilder.CreateGround("ground", { width: GROUND_SIZE, height: GROUND_SIZE }, this.scene);
-    const groundMaterial = new StandardMaterial("ground", this.scene);
-    groundMaterial.diffuseColor = new Color3(0.1, 0.085, 0.075);
-    groundMaterial.specularColor = Color3.Black();
+    // Drawn unlit, in the backdrop's colour, so that only the shadows on it show and there is no edge behind the figures.
+    const groundMaterial = new BackgroundMaterial("ground", this.scene);
+    groundMaterial.primaryColor = Color3.FromHexString(BACKDROP).toLinearSpace();
+    groundMaterial.useRGBColor = false;
+    groundMaterial.shadowLights = [sun];
+    groundMaterial.shadowLevel = SHADOW_LEVEL;
     ground.material = groundMaterial;
     ground.receiveShadows = true;
+    this.scene.onBeforeAnimationsObservable.add(() => this.playAgain(engine.getDeltaTime() / 1000));
   }
 
   /** Shows these figures in place of those shown before. Says which models couldn't be read. */
@@ -111,7 +124,7 @@ export class ModelStage {
     for (const shown of this.shown) for (const mesh of meshesOf(shown)) this.shadows.addShadowCaster(mesh);
     // Materials decide whether they read the shadow map when they compile, so they must look again now there are casters.
     this.scene.markAllMaterialsAsDirty(1);
-    this.pose(this.poseName);
+    this.play(this.asked);
     // The same figures dressed otherwise are looked at from where the camera was left, such as close to a head.
     const models = JSON.stringify(figures.map((figure) => figure.model));
     if (models !== this.framed) this.frame();
@@ -124,17 +137,39 @@ export class ModelStage {
     return this.shown.flatMap(meshesOf).filter((mesh) => mesh.isEnabled()).reduce((sum, mesh) => sum + (mesh.getTotalIndices() || mesh.getTotalVertices()) / 3, 0);
   }
 
-  /** The names of the poses the figures shown can take: their models' animations, or the clips they share. */
-  poses(): readonly string[] {
-    return [...new Set(this.shown.flatMap(animationsOf).map((group) => group.name))];
+  /** The moves the figures shown can make, each once: any of them may lack some. */
+  moves(): readonly FigureMove[] {
+    const moves = this.shown.flatMap((shown) => shown.moves);
+    return moves.filter((move, index) => moves.findIndex((other) => other.id === move.id) === index);
   }
 
-  /** Every figure that has this pose takes it, looping. */
-  pose(name: string): void {
-    this.poseName = name;
-    for (const group of this.shown.flatMap(animationsOf)) {
-      if (group.name === name) group.start(true);
-      else group.stop();
+  /** The move the figures were last asked for that any of them can make, or their first. */
+  playing(): string | undefined {
+    const moves = this.moves();
+    return (moves.find((move) => move.id === this.asked) ?? firstOf(moves))?.id;
+  }
+
+  /** Every figure makes this move, over and over; one that can't makes its first. */
+  play(id: string): void {
+    this.asked = id;
+    this.resting.clear();
+    for (const shown of this.shown) {
+      const move = shown.moves.find((candidate) => candidate.id === id) ?? firstOf(shown.moves);
+      for (const clip of animationsOf(shown)) {
+        clip.stop(true);
+        if (clip.name === move?.clip) clip.start(!move.ends);
+      }
+    }
+  }
+
+  /** Plays the clips that have rested long enough once more. */
+  private playAgain(seconds: number): void {
+    for (const [clip, left] of this.resting) {
+      if (left > seconds) this.resting.set(clip, left - seconds);
+      else {
+        this.resting.delete(clip);
+        clip.start(false);
+      }
     }
   }
 
@@ -195,7 +230,11 @@ export class ModelStage {
       entries.push(part);
       if (attachment.inFocus) inFocus.push(part);
     }
-    return { inFocus, entries, clips: await this.sharedClips(figure.model, bones, problems), materials, label: figure.label, top: Vector3.Zero() };
+    const made = { entries, clips: await this.sharedClips(figure.model, bones, problems) };
+    const clips = animationsOf(made);
+    // Only a move that ends does so by itself: one that goes on and on is stopped.
+    for (const clip of clips) clip.onAnimationGroupEndObservable.add(() => this.resting.set(clip, REST));
+    return { inFocus, ...made, moves: movesOf(figure, clips), materials, label: figure.label, top: Vector3.Zero() };
   }
 
   /** The clips a model shares with others, read once, made to move this copy's bones, by name. None where it names none. */
@@ -374,8 +413,25 @@ function besideModel(model: string, relative: string): string {
   return found.origin === MODEL_ADDRESS ? found.pathname : found.href;
 }
 
+/** The moves a figure can make with these clips: those it is shown making, or, where it says none that it can, one for each clip. */
+function movesOf(figure: Figure, clips: readonly AnimationGroup[]): readonly FigureMove[] {
+  const names = [...new Set(clips.map((clip) => clip.name))];
+  const asked = (figure.moves ?? []).filter((move) => names.includes(move.clip));
+  return asked.length > 0 ? asked : names.map((name) => ({ id: name, label: worded(name), clip: name }));
+}
+
+/** The move a figure makes when it can't make the one asked for. */
+function firstOf(moves: readonly FigureMove[]): FigureMove | undefined {
+  return moves.find((move) => move.id === FIRST_MOVE) ?? moves[0];
+}
+
+/** A clip's name as words: "get-up" as "Get up". */
+function worded(name: string): string {
+  return name.charAt(0).toUpperCase() + name.slice(1).replaceAll("-", " ");
+}
+
 /** A figure's animations: its models' own and the clips it shares. */
-function animationsOf(shown: Shown): AnimationGroup[] {
+function animationsOf(shown: Pick<Shown, "entries" | "clips">): AnimationGroup[] {
   return [...shown.entries.flatMap((entries) => entries.animationGroups), ...shown.clips];
 }
 
