@@ -36,6 +36,7 @@ const COVER_LOOKS: Readonly<Record<Cover, { readonly material: GroundMaterial; r
   stagnant: { material: "ground", colour: "#4b5138" },
   sand: { material: "ground", colour: "#d8b47c" },
   scorched: { material: "ground", colour: "#7a5a3c" },
+  withered: { material: "grass", colour: "#8c7462" },
 };
 /** How much a cell's shade may differ from the next one's. */
 const SHADE_SPREAD = 0.1;

@@ -24,6 +24,7 @@ export const SOILS: readonly Option[] = [
   { id: "mire", label: "Blood-soaked mud" },
   { id: "marsh", label: "Marsh" },
   { id: "sand", label: "Burning sand" },
+  { id: "blight", label: "Dead grass and mud" },
 ];
 
 /** Where a generator puts the props of a rule. */

@@ -10,7 +10,7 @@ import { fraction } from "./shapeBuilder";
 /** The board as a slab cut along its cells: which cells it has, and what each is covered with. Every look that draws a slab shares it. */
 
 /** The kinds of ground a cell can be covered with, in the order they lie in the pixel looks' sheet of tiles. */
-export const COVERS = ["grass", "earth", "rock", "cobble", "ash", "cinders", "crust", "lava_cracks", "ice", "snow", "flesh", "gristle", "flagstone", "mud", "gore", "bog", "stagnant", "sand", "scorched"] as const;
+export const COVERS = ["grass", "earth", "rock", "cobble", "ash", "cinders", "crust", "lava_cracks", "ice", "snow", "flesh", "gristle", "flagstone", "mud", "gore", "bog", "stagnant", "sand", "scorched", "withered"] as const;
 export type Cover = (typeof COVERS)[number];
 
 /** What the slab is made of under its cover, as its sides show. */
@@ -23,7 +23,7 @@ const RAGGED_SHARE = 0.45;
 export const PAST_DARK = 0.8;
 /** How deep the slab of ground is, in metres. */
 export const SLAB_DEPTH = 2.6;
-/** Ground with buildings this near, in metres, is worn to bare earth. */
+/** Ground with buildings this near, in metres, is worn. */
 const WORN_NEAR = 0.7;
 /** Patches of another cover: how wide, in metres, and what share of the ground they take. */
 const PATCH_SIZE = 5;
@@ -47,9 +47,10 @@ const MIXES: Readonly<Record<Soil, GroundMix>> = {
   mire: { main: "mud", patch: "gore", patches: 0.24, under: "earth" },
   marsh: { main: "bog", patch: "stagnant", patches: 0.34, under: "earth" },
   sand: { main: "sand", patch: "scorched", patches: 0.22, under: "earth" },
+  blight: { main: "withered", patch: "mud", patches: 0.42, under: "earth" },
 };
-/** Grounds that people and wheels wear down to bare earth round a house. */
-const WORN: ReadonlySet<Soil> = new Set(["grass", "earth"]);
+/** Grounds that people and wheels wear down round a house, and what they wear them down to. */
+const WORN: Readonly<Partial<Record<Soil, Cover>>> = { grass: "earth", earth: "earth", blight: "mud" };
 /** The ground a kind of surface laid on the board, such as a road, is covered with. */
 const SURFACE_COVERS: Readonly<Record<string, Cover>> = { road: "cobble" };
 
@@ -59,7 +60,8 @@ export function coverOf(cell: LatticeCell, board: Board): Cover {
   const surface = board.surfaces.find(({ area }) => contains(area, cell.at));
   const laid = surface ? SURFACE_COVERS[surface.kind] : undefined;
   if (laid) return laid;
-  if (WORN.has(board.soil) && board.obstacles.some(({ area, blocksMovement, height }) => blocksMovement && height > 2.5 && area.x1 - area.x0 > 2 && nearTo(area, cell.at))) return "earth";
+  const worn = WORN[board.soil];
+  if (worn && board.obstacles.some(({ area, blocksMovement, height }) => blocksMovement && height > 2.5 && area.x1 - area.x0 > 2 && nearTo(area, cell.at))) return worn;
   return patchiness(cell.at) < mix.patches ? mix.patch : mix.main;
 }
 

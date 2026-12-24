@@ -157,6 +157,11 @@ export const COVER_TILES: Readonly<Record<Cover, Painter>> = {
   stagnant: () => new PixelTile("#2c3a3a", 281).speckle(["#263232", "#334343"], 180, 9).speckle(["#5c6f45"], 34, 3).speckle(["#6f8f8a"], 10, 5),
   sand: () => new PixelTile("#a06c45", 283).speckle(["#96643f", "#aa754d"], 260, 7).speckle(["#c08d61"], 30, 3),
   scorched: () => new PixelTile("#6f4a38", 293).speckle(["#644232", "#7a5340"], 260, 6).speckle(["#e0761c"], 6),
+  withered: () => {
+    const tile = new PixelTile("#5b5240", 307).speckle(["#514938", "#645a46"], 420, 4);
+    for (let index = 0; index < 26; index += 1) tile.rect(tile.upTo(TILE_SIZE), tile.upTo(TILE_SIZE), 1, 2 + tile.upTo(3), "#7d7052");
+    return tile;
+  },
 };
 
 /** The slab's sides under ground of each cover: layers of earth or rock. */
