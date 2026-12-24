@@ -183,6 +183,8 @@ export interface ListField extends FieldBase {
   readonly layout?: "rows" | "folded";
   /** An item in a few words, beside its name while it is folded, such as a fighter's price and numbers. */
   readonly brief?: (item: JsonObject) => string;
+  /** The panel beside the record shows its items one at a time: each line has a button that shows its item there, as unfolding it does. Only where items fold. */
+  readonly previewed?: boolean;
 }
 
 export type Field = TextField | NumberField | BooleanField | ChoiceField | ColorField | RefField | RefsField | SiblingRefField | TextsField | ColorsField | FileField | GroupField | ListField;
@@ -312,11 +314,11 @@ export interface PanelView {
   content(): ContentSnapshot;
   /** Where the file made from a record can be read, or null when none has been made. Changes when it is made again. */
   madeFileUrl(collection: string, recordId: string): string | null;
-  /** The id of the item of one of the record's lists, by the list's key, that the user opened last, or null before they did. */
-  openedItem(list: string): string | null;
+  /** The id of the item of one of the record's lists, by the list's key, that is to be shown: the one the user turned to last, the first until then, or null where the list is empty. */
+  previewedItem(list: string): string | null;
   /** Where the 3D model a grid made for a cell can be read, or null when none has been made. Changes when it is made again. */
   cellModelUrl(gridId: string, rowId: string, columnId: string): string | null;
-  /** Called after every edit, after a file is made and after an item is opened. Returns what stops it. */
+  /** Called after every edit, after a file is made and after the user turned to another item of a list. Returns what stops it. */
   onChange(listener: () => void): () => void;
 }
 

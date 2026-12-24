@@ -5,7 +5,7 @@ import type { JsonObject } from "../../../admin/editor/json.ts";
 import type { MadeFiles } from "../../../admin/editor/madeFiles.ts";
 import { menuTree } from "../../../admin/editor/menu.ts";
 import type { MenuEntry, MenuNode } from "../../../admin/editor/menu.ts";
-import type { Collection, EditorContent, Field, PanelView } from "../../../admin/editor/schema.ts";
+import type { Collection, EditorContent, Field } from "../../../admin/editor/schema.ts";
 import { EditorApp } from "../../../admin/editor/view/editorApp.ts";
 import type { Place } from "../../../admin/editor/view/editorApp.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
@@ -137,29 +137,5 @@ describe("a reference that opens what it names", () => {
     expect(root.querySelector(".opened-ref a")!.getAttribute("href")).toBe("#record/instruments/harp");
     pick("");
     expect(root.querySelector<HTMLAnchorElement>(".opened-ref a")!.hidden).toBe(true);
-  });
-});
-
-describe("a panel beside a record", () => {
-  it("is told which item of a list was opened last, until another record is shown", async () => {
-    let seen: PanelView | null = null;
-    let told = 0;
-    const panel = {
-      collection: "bands",
-      mount: (_host: HTMLElement, view: PanelView) => {
-        seen = view;
-        return view.onChange(() => told++);
-      },
-    };
-    const { schema } = BANDS_CONTENT().collections[0]!;
-    const folded = (field: Field): Field => (field.kind === "list" && field.key === "members" ? { ...field, layout: "folded" } : field);
-    await open(contentWith({ bands: { schema: { ...schema, fields: schema.fields.map(folded) } } }, { panels: [panel] }), LOUD);
-    const openedNow = () => seen!.openedItem("members");
-    expect(openedNow()).toBeNull();
-    root.querySelector<HTMLElement>('[data-item="bo"] > summary')!.click();
-    expect(openedNow()).toBe("bo");
-    expect(told).toBeGreaterThan(0);
-    app.go({ kind: "record", collection: "bands", id: "quiet" });
-    expect(openedNow()).toBeNull();
   });
 });

@@ -2,6 +2,7 @@
 import { NullEngine } from "@babylonjs/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StageView } from "../../../../admin/stage/stageView.ts";
+import { FULL, pixelVersion } from "./fakeVersions.ts";
 import { tinyFigure } from "./tinyModels.ts";
 
 let view: StageView | null = null;
@@ -28,7 +29,7 @@ const making = () => buttons().filter((button) => button.getAttribute("aria-pres
 
 describe("the stage on the page", () => {
   it("shows figures with their names, and a button for each move, the one they are making marked", async () => {
-    await opened().show([{ model: "/figure.glb", label: "Hag" }]);
+    await opened().show([{ model: "/figure.glb", label: "Hag" }], FULL);
     expect(q(".stage").getAttribute("data-state")).toBe("shown");
     expect(q(".stage").getAttribute("data-figures")).toBe("1");
     expect(q(".stage-moves").hasAttribute("hidden")).toBe(false);
@@ -36,56 +37,59 @@ describe("the stage on the page", () => {
     expect(making()).toEqual(["Idle"]);
     moveButton("Walk").click();
     expect(making()).toEqual(["Walk"]);
-    await view!.show([{ model: "/figure.glb", label: "Hag" }, { model: "/figure.glb", label: "Brute" }]);
+    await view!.show([{ model: "/figure.glb", label: "Hag" }, { model: "/figure.glb", label: "Brute" }], FULL);
     expect(making()).toEqual(["Walk"]);
   });
 
   it("puts the names over the figures as it draws them", async () => {
-    await opened().show([{ model: "/figure.glb", label: "Hag" }, { model: "/figure.glb", label: "Brute" }]);
+    await opened().show([{ model: "/figure.glb", label: "Hag" }, { model: "/figure.glb", label: "Brute" }], FULL);
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect([...q(".stage-labels").children].map((label) => label.textContent)).toEqual(["Hag", "Brute"]);
-    await view!.show([{ model: "/figure.glb", label: "Hag" }]);
+    const labels = [...q(".stage-labels").children] as HTMLElement[];
+    expect(labels.map((label) => label.textContent)).toEqual(["Hag", "Brute"]);
+    // A spot that is no number is dropped from the style, and leaves the label in the corner.
+    expect(labels.map((label) => label.style.transform)).not.toContain("");
+    await view!.show([{ model: "/figure.glb", label: "Hag" }], FULL);
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(q(".stage-labels").children).toHaveLength(1);
   });
 
   it("says which models couldn't be read, and when there is nothing to show", async () => {
-    await opened().show([{ model: "/missing.glb" }]);
+    await opened().show([{ model: "/missing.glb" }], FULL);
     expect(q(".stage").getAttribute("data-state")).toBe("problems");
     expect(q('[data-testid="stage-status"]').textContent).toContain("/missing.glb");
     expect(q<HTMLElement>(".stage-moves").hidden).toBe(true);
-    const showing = view!.show([]);
+    const showing = view!.show([], FULL);
     expect(q('[data-testid="stage-status"]').textContent).not.toBe("");
     await showing;
   });
 
-  it("draws in large square points while it is looked at as pixel art, and sharp again after", async () => {
-    const engine = new NullEngine();
-    let points = engine.getHardwareScalingLevel();
-    // A null engine draws nothing, at no scale of its own: only what it is asked for is kept.
-    vi.spyOn(engine, "setHardwareScalingLevel").mockImplementation((level) => (points = level));
-    const sharp = points;
-    host = document.createElement("div");
-    document.body.append(host);
-    view = new StageView(host, () => engine, () => Promise.resolve(tinyFigure()));
-    await view.show([{ model: "/figure.glb" }], { pixelArt: true });
-    expect(q(".stage").getAttribute("data-pixel-art")).toBe("true");
-    expect(points).toBeGreaterThan(sharp);
-    await view.show([{ model: "/figure.glb" }]);
-    expect(q(".stage").getAttribute("data-pixel-art")).toBe("false");
-    expect(points).toBe(sharp);
+  it("draws in the version asked for, and takes down the one before", async () => {
+    const pixel = pixelVersion();
+    await opened().show([{ model: "/figure.glb", label: "Hag" }], FULL);
+    moveButton("Walk").click();
+    await view!.show([{ model: "/figure.glb", label: "Hag" }], pixel);
+    expect(q(".stage").getAttribute("data-version")).toBe("pixel");
+    expect(pixel.told).toMatchObject({ standing: 1, dressed: ["body body", "body head"] });
+    // Making the move the other was asked for.
+    expect(making()).toEqual(["Walk"]);
+    await vi.waitFor(() => expect(pixel.told.drawn).toBeGreaterThan(0));
+    await view!.show([{ model: "/figure.glb", label: "Hag" }], FULL);
+    expect(q(".stage").getAttribute("data-version")).toBe("full");
+    expect(pixel.told.standing).toBe(0);
   });
 
   it("lets what was asked for last have the say, however the ones before end", async () => {
-    const older = opened().show([{ model: "/missing.glb" }], { pixelArt: true });
-    const newer = view!.show([{ model: "/figure.glb" }]);
+    const pixel = pixelVersion();
+    const older = opened().show([{ model: "/missing.glb" }], pixel);
+    const newer = view!.show([{ model: "/figure.glb" }], FULL);
     await Promise.all([older, newer]);
     expect(q(".stage").getAttribute("data-state")).toBe("shown");
-    expect(q(".stage").getAttribute("data-pixel-art")).toBe("false");
+    expect(q(".stage").getAttribute("data-version")).toBe("full");
+    expect(pixel.told.standing).toBe(0);
   });
 
   it("brings its camera back to the front at a click", async () => {
-    await opened().show([{ model: "/figure.glb", label: "Hag" }]);
+    await opened().show([{ model: "/figure.glb", label: "Hag" }], FULL);
     q<HTMLButtonElement>(".stage-reset").click();
     expect(q(".stage").getAttribute("data-state")).toBe("shown");
     expect(q<HTMLCanvasElement>("canvas").title).not.toBe("");

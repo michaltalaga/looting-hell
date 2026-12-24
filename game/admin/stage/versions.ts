@@ -1,15 +1,25 @@
-/** How a thing is looked at: as good as it has been made, or as it is drawn in pixel art. */
-export type Version = "full" | "pixel";
+import type { StageLookFactory } from "./stageLook.ts";
 
-const VERSIONS: readonly { readonly id: Version; readonly label: string }[] = [
-  { id: "full", label: "Full quality" },
-  { id: "pixel", label: "Pixel art" },
-];
+/** A version things are looked at in. */
+export interface Version {
+  readonly id: string;
+  readonly label: string;
+  /** Whether it shows what was made for pixel art, where a thing has it: otherwise the best there is. */
+  readonly pixelArt: boolean;
+  /** How a 3D view draws in it. */
+  readonly look: StageLookFactory;
+}
 
-/** The version last chosen, one for all 3D views, so it stays from page to page: full quality until the user turns to the other. */
+/** The versions there are, the one shown at first in front, and the one last chosen: one choice for all 3D views, so it stays from page to page. */
 export class VersionChoice {
-  private chosen: Version = "full";
+  readonly versions: readonly [Version, ...Version[]];
+  private chosen: Version;
   private readonly listeners = new Set<() => void>();
+
+  constructor(versions: readonly [Version, ...Version[]]) {
+    this.versions = versions;
+    this.chosen = versions[0];
+  }
 
   get current(): Version {
     return this.chosen;
@@ -28,20 +38,20 @@ export class VersionChoice {
   }
 }
 
-/** The switch between the versions, for the top of a 3D view of something that has both: two buttons, the one in use pressed. */
+/** The switch between the versions, for the top of a 3D view of something that has them all: a button for each, the one in use pressed. */
 export function versionSwitch(document: Document, choice: VersionChoice): { readonly element: HTMLElement; readonly stop: () => void } {
   const element = document.createElement("div");
   element.className = "version-switch";
   element.setAttribute("role", "group");
   element.setAttribute("aria-label", "Version");
-  const buttons = VERSIONS.map(({ id, label }) => {
+  const buttons = choice.versions.map((version) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = label;
-    button.addEventListener("click", () => choice.choose(id));
-    return { id, button };
+    button.textContent = version.label;
+    button.addEventListener("click", () => choice.choose(version));
+    return { version, button };
   });
-  const mark = () => buttons.forEach(({ id, button }) => button.setAttribute("aria-pressed", String(id === choice.current)));
+  const mark = () => buttons.forEach(({ version, button }) => button.setAttribute("aria-pressed", String(version === choice.current)));
   mark();
   element.append(...buttons.map(({ button }) => button));
   return { element, stop: choice.onChange(mark) };

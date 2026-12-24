@@ -3,6 +3,7 @@ import type { TransformNode } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ModelLoader } from "../../../../admin/stage/figure.ts";
 import { ModelStage } from "../../../../admin/stage/modelStage.ts";
+import { FULL, pixelVersion } from "./fakeVersions.ts";
 import { tinyClips, tinyFigure, tinyPart } from "./tinyModels.ts";
 
 /** A prop's width, in metres: much wider than a fighter. */
@@ -32,7 +33,7 @@ const loader: ModelLoader = (url) => {
 beforeEach(() => {
   engine = new NullEngine();
   reads = [];
-  stage = new ModelStage(engine, loader);
+  stage = new ModelStage(engine, loader, FULL.look);
 });
 
 afterEach(() => {
@@ -97,6 +98,25 @@ describe("the model stage", () => {
     expect(stage.camera.radius).not.toBe(0.5);
   });
 
+  it("looks on as another stage did at the same, and only from the same side at more of it", async () => {
+    await stage.show([{ model: "/figure.glb" }]);
+    stage.camera.radius = 0.5;
+    stage.camera.alpha = 0.3;
+    stage.play("walk");
+    const other = new ModelStage(engine, loader, FULL.look);
+    other.lookAs(stage.sight!);
+    await other.show([{ model: "/figure.glb" }]);
+    expect(other.camera).toMatchObject({ radius: 0.5, alpha: 0.3 });
+    expect(other.playing()).toBe("walk");
+    const more = new ModelStage(engine, loader, FULL.look);
+    more.lookAs(stage.sight!);
+    await more.show([{ model: "/figure.glb" }, { model: "/house.glb" }]);
+    expect(more.camera.alpha).toBe(0.3);
+    expect(more.camera.radius).toBeGreaterThan(0.5);
+    other.dispose();
+    more.dispose();
+  });
+
   it("looks closely at a thing in focus, from near enough to see it and the hand that holds it", async () => {
     const holding = (inFocus: boolean) => ({ model: "/figure.glb", attached: [{ model: "/part.glb", bone: "socket_hand_r", inFocus }] });
     await stage.show([holding(false)]);
@@ -108,9 +128,36 @@ describe("the model stage", () => {
     expect(stage.camera.radius).toBeLessThan(whole.radius);
   });
 
+  it("aims at the figure itself, however far what it holds reaches, with room for all of it", async () => {
+    await stage.show([{ model: "/figure.glb" }]);
+    const bare = { x: stage.camera.target.x, z: stage.camera.target.z, radius: stage.camera.radius };
+    await stage.show([{ model: "/part.glb" }]);
+    await stage.show([{ model: "/figure.glb", attached: [{ model: "/house.glb", bone: "socket_hand_r", offset: [0, 0, 2] }] }]);
+    expect(stage.camera.target.z).toBeCloseTo(bare.z);
+    expect(stage.camera.radius).toBeGreaterThan(bare.radius);
+  });
+
+  it("looks at a thing in focus from beside the hand that holds it, and close again in another version, whose hand is elsewhere", async () => {
+    const holding = { model: "/figure.glb", attached: [{ model: "/part.glb", bone: "socket_hand_r", inFocus: true }] };
+    await stage.show([holding]);
+    // Seen from the front, a figure has its right hand on the left, where +X is.
+    expect(stage.camera.position.x).toBeGreaterThan(stage.camera.target.x);
+    const front = { alpha: stage.camera.alpha, radius: stage.camera.radius };
+    stage.camera.alpha += 1;
+    stage.camera.radius *= 3;
+    const other = new ModelStage(engine, loader, FULL.look);
+    other.lookAs(stage.sight!);
+    await other.show([holding]);
+    expect(other.camera.alpha).toBeCloseTo(front.alpha + 1);
+    expect(other.camera.radius).toBeCloseTo(front.radius);
+    other.resetView();
+    expect(other.camera.alpha).toBeCloseTo(front.alpha);
+    other.dispose();
+  });
+
   it("keeps a figure out of sight until all it wears and holds is there, with what stood there before still shown", async () => {
     let arrive: (file: Uint8Array) => void = () => undefined;
-    const slow = new ModelStage(engine, (url) => (url === "/part.glb" ? new Promise((resolve) => (arrive = resolve)) : loader(url)));
+    const slow = new ModelStage(engine, (url) => (url === "/part.glb" ? new Promise((resolve) => (arrive = resolve)) : loader(url)), FULL.look);
     const seen = () => slow.scene.meshes.filter((mesh) => mesh.isEnabled() && mesh.getTotalVertices() > 0 && mesh.name !== "ground").map((mesh) => mesh.name);
     await slow.show([{ model: "/coat.glb" }]);
     const showing = slow.show([{ model: "/figure.glb", attached: [{ model: "/part.glb", bone: "socket_hand_r" }] }]);
@@ -174,6 +221,28 @@ describe("the model stage", () => {
     expect(playing()).toEqual(["idle"]);
   });
 
+  it("offers no move of what only stands by for scale, which goes on standing", async () => {
+    const byIt = { model: "/figure.glb", forScale: true };
+    await stage.show([{ model: "/house.glb" }, byIt]);
+    expect(offered()).toEqual([]);
+    expect(playing()).toEqual(["idle"]);
+    await stage.show([{ model: "/figure.glb" }, byIt]);
+    stage.play("walk");
+    expect(playing().sort()).toEqual(["idle", "walk"]);
+  });
+
+  it("has its look dress what a figure wears, what it holds and scenery each as such, before it is said to stand there", async () => {
+    const pixel = pixelVersion();
+    const dressing = new ModelStage(engine, loader, pixel.look);
+    await dressing.show([{ model: "/figure.glb", worn: [{ model: "/coat.glb" }], attached: [{ model: "/part.glb", bone: "socket_hand_r" }] }, { model: "/house.glb", scenery: "building" }]);
+    expect(pixel.told.dressed).toEqual(["body body", "body head", "body coat", "held blade", "building blade"]);
+    expect(pixel.told.stood).toHaveLength(1);
+    expect(pixel.told.stood[0]!.meshes.map((mesh) => mesh.name)).toEqual(expect.arrayContaining(["body", "head", "coat", "blade"]));
+    expect(pixel.told.stood[0]!.skeletons.length).toBeGreaterThan(0);
+    dressing.dispose();
+    expect(pixel.told.standing).toBe(0);
+  });
+
   it("stays a moment as a move that ends leaves it, then makes it again", async () => {
     await stage.show([{ model: "/figure.glb", moves: [IDLE, { id: "death", label: "Death", clip: "walk", ends: true }] }]);
     stage.play("death");
@@ -221,6 +290,12 @@ describe("the model stage", () => {
     const spots = stage.labelSpots(800, 600);
     expect(spots.map((spot) => spot.label)).toEqual(["Left", "Right"]);
     expect(spots[0]!.x).toBeLessThan(spots[1]!.x);
+    // What it holds, however far it reaches, moves the label nowhere.
+    const [bare] = spots;
+    const pike = { model: "/house.glb", bone: "socket_hand_r" };
+    await stage.show([{ model: "/figure.glb", label: "Left", attached: [pike] }, { model: "/figure.glb" }, { model: "/figure.glb", label: "Right" }]);
+    stage.render();
+    expect(stage.labelSpots(800, 600)[0]!.y).toBeCloseTo(bare!.y, 0);
   });
 
   it("says which models couldn't be read, and shows the rest", async () => {

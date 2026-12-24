@@ -1,3 +1,4 @@
+import { asArray, idOf, isJsonObject } from "../../../admin/editor/json.ts";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import type { PanelView } from "../../../admin/editor/schema.ts";
 
@@ -9,8 +10,8 @@ export class FakeView implements PanelView {
   made = new Set<string>();
   /** The cells grids made, as `grid/row/column`. */
   cells = new Set<string>();
-  /** The id of the item the user opened last in each list. */
-  opened = new Map<string, string>();
+  /** The id of the item the user turned to last in each list. */
+  turnedTo = new Map<string, string>();
   private readonly listeners = new Set<() => void>();
 
   constructor(collection: string, recordId: string) {
@@ -31,8 +32,10 @@ export class FakeView implements PanelView {
     return this.cells.has(cell) ? `/bodies/${cell}.glb` : null;
   }
 
-  openedItem(list: string): string | null {
-    return this.opened.get(list) ?? null;
+  previewedItem(list: string): string | null {
+    const record = this.records.get(this.collection)?.find((candidate) => idOf(candidate) === this.recordId);
+    const first = asArray(record?.[list]).find(isJsonObject);
+    return this.turnedTo.get(list) ?? (first ? idOf(first) : null);
   }
 
   onChange(listener: () => void): () => void {

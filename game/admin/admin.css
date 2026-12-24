@@ -994,6 +994,44 @@ input[type="range"]::-webkit-slider-thumb {
   font-size: 13px;
 }
 
+/* The magnifying glass on an item's line, at its end, toward the preview; the item shown there is marked */
+.item-preview {
+  order: 4;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+}
+
+.item-preview svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.item-preview:hover {
+  border-color: var(--line);
+  color: var(--text);
+}
+
+.item-preview[aria-pressed="true"] {
+  background: var(--gold);
+  color: #17120e;
+}
+
+.item.folded:has(> summary > .item-preview[aria-pressed="true"]) {
+  border-color: var(--gold);
+}
+
 .item-buttons {
   display: flex;
   justify-content: flex-end;
@@ -1225,7 +1263,7 @@ th[aria-sort] button.sort {
 }
 
 /* A panel its page is mostly looked at for, such as a figure being dressed: as tall as the window lets it be */
-.with-panel.large .stage {
+.with-panel.large > .panel .stage {
   aspect-ratio: 3 / 4;
 }
 
@@ -1410,11 +1448,6 @@ details.panel-section .stage {
   height: 100%;
   outline: none;
   touch-action: none;
-}
-
-/* Each art pixel a square with hard edges */
-.stage[data-pixel-art="true"] .stage-canvas {
-  image-rendering: pixelated;
 }
 
 .stage-labels {

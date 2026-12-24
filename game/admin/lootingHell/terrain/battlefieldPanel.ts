@@ -21,9 +21,9 @@ export interface BattlefieldSources {
   readonly makeEngine: EngineFactory;
   /** Makes a battlefield as the game does, or says what is wrong with its kind: the same number gives the same dice. */
   readonly make: (terrain: TerrainType, props: readonly PropDefinition[], number: number) => EmptyBattlefield | { readonly problems: readonly string[] };
-  /** How battlefields are drawn in full quality and as pixel art, with the models found where the editor keeps them. */
-  readonly looks: (modelUrl: ModelUrl, opening: OpeningSight) => Readonly<Record<Version, BoardLook>>;
-  /** Which of the two is shown, chosen for every 3D view at once. */
+  /** How battlefields are drawn in each version, with the models found where the editor keeps them. */
+  readonly looks: (modelUrl: ModelUrl, opening: OpeningSight) => (version: Version) => BoardLook;
+  /** Which version is shown, chosen for every 3D view at once. */
   readonly versions: VersionChoice;
 }
 
@@ -44,9 +44,9 @@ function mountBattlefield(host: HTMLElement, record: PanelView, sources: Battlef
     draw();
   };
   const { versions } = sources;
-  const looks = sources.looks((collection, id) => record.madeFileUrl(collection, id), openingOnWhole(() => view.aspect));
+  const lookOf = sources.looks((collection, id) => record.madeFileUrl(collection, id), openingOnWhole(() => view.aspect));
   const picker = versionSwitch(host.ownerDocument, versions);
-  const view = new BattlefieldView(host, sources.makeEngine, looks[versions.current], { next: () => turnTo(number + 1), back: () => turnTo(number - 1) }, picker.element);
+  const view = new BattlefieldView(host, sources.makeEngine, lookOf(versions.current), { next: () => turnTo(number + 1), back: () => turnTo(number - 1) }, picker.element);
   const draw = () => {
     const content = record.content();
     // The editor's records are the theme's own data files, so they have the theme's shapes.
@@ -64,7 +64,7 @@ function mountBattlefield(host: HTMLElement, record: PanelView, sources: Battlef
     view.show(field, number);
   };
   draw();
-  const stopVersions = versions.onChange(() => view.wear(looks[versions.current]));
+  const stopVersions = versions.onChange(() => view.wear(lookOf(versions.current)));
   const stopEdits = record.onChange(() => {
     clearTimeout(timer);
     timer = setTimeout(draw, SETTLE_MS);

@@ -44,8 +44,8 @@ test("a battlefield's page shows one, then the next, and back, in full quality o
   await shown(page);
 
   const inFull = await pieces(page);
-  await page.getByRole("button", { name: "Pixel art" }).click();
-  await expect(page.getByRole("button", { name: "Pixel art" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Pixel 3" }).click();
+  await expect(page.getByRole("button", { name: "Pixel 3" })).toHaveAttribute("aria-pressed", "true");
   await shown(page);
   await expect(number).toHaveText(firstNumber!);
   expect(await pieces(page)).toBe(inFull);

@@ -8,10 +8,15 @@ import { button, h } from "./dom.ts";
 import { followWhileShown, setValue, valueAt } from "./editTarget.ts";
 import type { EditTarget } from "./editTarget.ts";
 import { foldable } from "./foldable.ts";
+import { previewButton } from "./previewButton.ts";
 import { sectionKey, sectionsOf } from "./folds.ts";
 import { renameButton } from "./rename.ts";
 import { itemRows } from "./rowList.ts";
 import { offeredChoices, recordChoices, select } from "./valueInputs.ts";
+
+/** Says which item an element of a list is. */
+const ITEM = "data-item";
+const PREVIEW_BUTTON = ".item-preview";
 
 /** Draws the fields of an item at the path. */
 export type ItemFields = (schema: RecordSchema, target: EditTarget, path: Path) => readonly HTMLElement[];
@@ -46,8 +51,19 @@ export function listEditor(field: ListField, target: EditTarget, path: Path, fie
 function drawnItems(field: ListField, target: EditTarget, path: Path, items: readonly ListedItem[], fieldsOf: ItemFields): HTMLElement | null {
   if (items.length === 0) return null;
   if (field.layout === "rows") return itemRows(field, target, items);
-  const draw = field.layout === "folded" ? foldedItem : openItem;
-  return h("div", { className: "items" }, ...items.map((item) => draw(field, target, path, item, fieldsOf)));
+  if (field.layout !== "folded") return h("div", { className: "items" }, ...items.map((item) => openItem(field, target, path, item, fieldsOf)));
+  const { preview } = target;
+  const lines = items.map((item) => foldedItem(field, target, path, item, fieldsOf, () => turnTo(item.item)));
+  const markShown = () => {
+    const shown = preview?.shown(path);
+    for (const line of lines) line.querySelector(PREVIEW_BUTTON)?.setAttribute("aria-pressed", String(line.getAttribute(ITEM) === shown));
+  };
+  const turnTo = (item: JsonObject) => {
+    preview?.show(path, item);
+    markShown();
+  };
+  markShown();
+  return h("div", { className: "items" }, ...lines);
 }
 
 /** What an item is called: its name, the record it refers to, or where only a number tells it apart, its place in the list. */
@@ -77,15 +93,15 @@ function openItem(field: ListField, target: EditTarget, path: Path, listed: List
   const title = h("h4", {}, listed.title);
   return h(
     "article",
-    { className: "item", attrs: { "data-item": idOf(item) || String(itemPath.at(-1)) } },
+    { className: "item", attrs: { [ITEM]: idOf(item) || String(itemPath.at(-1)) } },
     h("header", {}, title, itemButtons(field, target, listed, (name) => (title.textContent = name))),
     ...(target.itemPanels?.(path, item, true) ?? []),
     h("div", { className: "item-fields" }, ...fieldsOf(field.item, target, itemPath)),
   );
 }
 
-/** An item as one line: what was made for it, its name and a few words on it, which opens into its card. */
-function foldedItem(field: ListField, target: EditTarget, path: Path, listed: ListedItem, fieldsOf: ItemFields): HTMLElement {
+/** An item as one line: what was made for it, its name and a few words on it, which opens into its card. `turnTo` shows it in the page's preview. */
+function foldedItem(field: ListField, target: EditTarget, path: Path, listed: ListedItem, fieldsOf: ItemFields, turnTo: () => void): HTMLElement {
   const { item, path: itemPath } = listed;
   const id = idOf(item) || String(itemPath.at(-1));
   const title = h("h4", {}, listed.title);
@@ -95,13 +111,13 @@ function foldedItem(field: ListField, target: EditTarget, path: Path, listed: Li
     sectionsOf(target),
     false,
     "item folded",
-    [...(target.itemThumbs?.(path, item) ?? []), title, brief],
+    [...(target.itemThumbs?.(path, item) ?? []), title, brief, ...(field.previewed && target.preview ? [previewButton(listed.title, turnTo)] : [])],
     h("header", {}, ...(target.itemPanels?.(path, item, false) ?? []), itemButtons(field, target, listed, (name) => (title.textContent = name))),
     h("div", { className: "item-fields" }, ...fieldsOf(field.item, target, itemPath)),
   );
-  card.setAttribute("data-item", id);
+  card.setAttribute(ITEM, id);
   card.querySelector("summary")?.addEventListener("click", () => {
-    if (!card.open) target.onItemOpened?.(path, item);
+    if (!card.open) turnTo();
   });
   followBrief(field, target, itemPath, brief);
   return card;

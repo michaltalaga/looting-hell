@@ -5,7 +5,6 @@ import { CREATURES } from "../../../admin/lootingHell/creatures.ts";
 import { drawnDesign } from "../../../admin/lootingHell/fighters/drawn/drawnDesign.ts";
 import { creatureScene, figureScene } from "../../../admin/lootingHell/looks/scenes.ts";
 import type { Describe } from "../../../admin/lootingHell/looks/scenes.ts";
-import { CREATURE_MOVES } from "../../../admin/lootingHell/wardrobe/handling.ts";
 import { FIGURES } from "../../../admin/lootingHell/wardrobe/figures.ts";
 import { standardRuleset } from "../../../src/rules/standard/standardRuleset.ts";
 import { FilesView, clipsOf, gameRecords } from "./gameFiles.ts";
@@ -31,10 +30,10 @@ describe("the moves a page can show", () => {
   it("are at least a run, a hit and all else that everyone does for each creature, in every version, and each has its button", () => {
     const creatures = shown(CREATURES.id, creatureScene).filter(({ id }) => !NOT_YET.includes(id));
     expect(creatures.length).toBeGreaterThan(0);
-    const buttons = CREATURE_MOVES.map(({ id }) => id);
     for (const { id, figures, pixelArt } of creatures) {
-      for (const { model } of [...figures, ...pixelArt]) {
+      for (const { model, moves = [] } of [...figures, ...pixelArt]) {
         const clips = clipsOf(model);
+        const buttons = moves.map(({ clip }) => clip);
         expect(clips, `${id}: ${model}`).toEqual(expect.arrayContaining(EVERYONES));
         expect(clips.filter((clip) => !buttons.includes(clip)), `${id}: ${model}`).toEqual([]);
       }

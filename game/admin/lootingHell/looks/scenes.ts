@@ -6,7 +6,7 @@ import type { PanelView } from "../../editor/schema.ts";
 import type { Figure } from "../../stage/figure.ts";
 import { dressedInPixels, figureInGame, servedFrom } from "../gameFigures.ts";
 import { dressedFigure, isInWardrobe } from "../wardrobe/figure.ts";
-import { partHandlings } from "../wardrobe/handling.ts";
+import { inRightHand, partHandlings } from "../wardrobe/handling.ts";
 import { BLANK_LOOK, lookFigure, partFits } from "./look.ts";
 
 /** What a 3D view shows for its record. */
@@ -43,16 +43,14 @@ const holding = (view: PanelView, figure: JsonObject, held: string | null): Figu
 /** The figure for scale; none where the content has no such figure. */
 function scaleFigure(view: PanelView): Figure[] {
   const record = figureRecord(view, SCALE_FIGURE);
-  return record ? [holding(view, record, null)] : [];
+  return record ? [{ ...holding(view, record, null), forScale: true }] : [];
 }
 
 /** The same as the pixel looks draw it. */
 function scaleFigureInPixels(): Figure[] {
   const figure = dressedInPixels(SCALE_FIGURE);
-  return figure ? [{ ...figure, attached: [] }] : [];
+  return figure ? [{ ...figure, attached: [], forScale: true }] : [];
 }
-
-const inRightHand = (figure: JsonObject): string => (isJsonObject(figure["hands"]) ? textOf(figure["hands"]["right"]) : "");
 
 /**
  * Who shows a thing in hand: a figure that holds it, or else one that holds something used the same way. So its hands and
@@ -99,11 +97,11 @@ function fighters(recruits: readonly JsonObject[], view: PanelView): Scene {
 
 const recruitsOf = (warband: JsonObject): JsonObject[] => asArray(warband["recruits"]).filter(isJsonObject);
 
-/** The fighter type whose line the user opened last, the first until then. */
+/** The fighter type the user turned to last, the first until then. */
 export const fighterScene: Describe = (warband, view) => {
-  const recruits = recruitsOf(warband);
-  const opened = recruits.find((recruit) => idOf(recruit) === view.openedItem("recruits")) ?? recruits[0];
-  return opened ? fighters([opened], view) : nothing("No fighter types yet.");
+  const shown = view.previewedItem("recruits");
+  const recruit = recruitsOf(warband).find((candidate) => idOf(candidate) === shown);
+  return recruit ? fighters([recruit], view) : nothing("No fighter types yet.");
 };
 
 /** All of a warband's fighter types. */
@@ -127,15 +125,23 @@ export const partScene: Describe = (record, view) => {
 /** A figure shown for what it holds. */
 const lookedAt = (figure: Figure): Figure => ({ ...figure, attached: figure.attached?.map((part) => ({ ...part, inFocus: true })) });
 
-/** A prop beside the figure for scale: the grim one that stands in for it in ordinary 3D, where there is one; in pixel art, the plain one. */
+/** What the battle's moods call the two makes of a prop in the pixel looks: the grim one that a mission shows, and the plain one. */
+const GRIM_IN_PIXELS = "Grimdark";
+const PLAIN_IN_PIXELS = "Bright";
+
+/**
+ * A prop beside the figure for scale: the grim one that stands in for it in ordinary 3D, where there is one. In pixel
+ * art, both, as the battle has the one in its grim mood and the other in its bright one.
+ */
 export const propScene: Describe = (record, view) => {
   const id = idOf(record);
+  const scenery = textOf(record["kind"]);
   const modelUrl = (collection: string, prop: string) => view.madeFileUrl(collection, prop);
   const [best, plain] = [grimScenery(modelUrl)("props", id), modelUrl("props", id)];
   if (!best) return NOT_MADE;
-  const figures = [{ model: best }, ...scaleFigure(view)];
-  if (isGrimId(id) || !plain) return { figures, notes: [] };
-  return { figures, pixelArt: [{ model: plain }, ...scaleFigureInPixels()], simple: best === plain, notes: [] };
+  const drawn = [{ model: best, scenery }];
+  const pixelArt = isGrimId(id) || !plain || best === plain ? drawn : [{ ...drawn[0], label: GRIM_IN_PIXELS }, { model: plain, scenery, label: PLAIN_IN_PIXELS }];
+  return { figures: [...drawn, ...scaleFigure(view)], pixelArt: [...pixelArt, ...scaleFigureInPixels()], simple: best === plain && !isGrimId(id), notes: [] };
 };
 
 /** A thing in camp beside the figure for scale: a building at each of its levels, side by side. */

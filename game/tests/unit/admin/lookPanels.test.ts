@@ -5,8 +5,9 @@ import type { JsonObject } from "../../../admin/editor/json.ts";
 import { BLANK_LOOK } from "../../../admin/lootingHell/looks/look.ts";
 import { lootingHellPanels, stageViewer } from "../../../admin/lootingHell/looks/panels.ts";
 import type { ModelLoader } from "../../../admin/stage/figure.ts";
-import { VersionChoice } from "../../../admin/stage/versions.ts";
+import type { Version, VersionChoice } from "../../../admin/stage/versions.ts";
 import { FakeView } from "./fakePanelView.ts";
+import { FULL, twoVersions } from "./stage/fakeVersions.ts";
 import { tinyFigure, tinyPart } from "./stage/tinyModels.ts";
 
 /** Longer than the panel waits after an edit before it draws again. */
@@ -18,7 +19,8 @@ const figure = (id: string, clothes: JsonObject = {}): JsonObject => ({ id, name
 let reads: string[] = [];
 let host: HTMLElement;
 let stop: (() => void) | null = null;
-let version = new VersionChoice();
+let version: VersionChoice;
+let pixel: Version;
 
 /** Models with a skeleton: bodies, the wardrobe's pieces made for a build, and whole figures. */
 const RIGGED = /^\/bodies\/|\/wardrobe\/(woman|man)\/|\/trial\/dressed\/(?!.*\/held\/)/;
@@ -50,7 +52,7 @@ const versions = () => host.querySelector<HTMLElement>(".version-switch")!;
 const tag = () => host.querySelector<HTMLElement>(".version-tag")!;
 
 beforeEach(() => {
-  version = new VersionChoice();
+  ({ choice: version, pixel } = twoVersions());
 });
 
 afterEach(() => {
@@ -62,11 +64,10 @@ afterEach(() => {
 });
 
 describe("a warband's page", () => {
-  const band = (opened?: string): FakeView => {
+  const band = (): FakeView => {
     const view = new FakeView("warbands", "mob");
     view.records.set("figures", [figure("hag"), figure("brute")]);
     view.records.set("warbands", [{ id: "mob", recruits: [{ id: "a", name: "Hag", figure: "hag" }, { id: "b", name: "Brute", figure: "brute" }, { id: "c", name: "Nobody", figure: null }] }]);
-    if (opened) view.opened.set("recruits", opened);
     return view;
   };
 
@@ -82,12 +83,12 @@ describe("a warband's page", () => {
     expect(notes()).toHaveLength(1);
   });
 
-  it("turns to the fighter type whose line is opened", () => {
+  it("turns to the fighter type the user turns to", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const view = band();
     mounted(view);
     expect(notes()).toHaveLength(0);
-    view.opened.set("recruits", "c");
+    view.turnedTo.set("recruits", "c");
     view.changed();
     vi.advanceTimersByTime(AFTER_EDITS);
     expect(notes()).toHaveLength(1);
@@ -140,7 +141,7 @@ describe("a figure dressed from the wardrobe", () => {
     stop = null;
     expect(view.listening).toBe(0);
     expect(host.children).toHaveLength(0);
-    version.choose("pixel");
+    version.choose(pixel);
     expect(reads).toEqual([]);
   });
 });
@@ -152,28 +153,28 @@ describe("the version a panel shows", () => {
     mounted(view);
     await shown();
     expect(versions().hidden).toBe(false);
-    expect(stage().getAttribute("data-pixel-art")).toBe("false");
+    expect(stage().getAttribute("data-version")).toBe("full");
     expect(filesRead()).toContain("dress.glb");
     reads.length = 0;
     [...versions().querySelectorAll("button")].at(-1)!.click();
-    await vi.waitFor(() => expect(stage().getAttribute("data-pixel-art")).toBe("true"));
+    await vi.waitFor(() => expect(stage().getAttribute("data-version")).toBe("pixel"));
     await shown();
     expect(filesRead()[0]).toBe("hag.glb");
     stop!();
     host.remove();
     mounted(view);
     await shown();
-    expect(stage().getAttribute("data-pixel-art")).toBe("true");
+    expect(stage().getAttribute("data-version")).toBe("pixel");
   });
 
   it("can't be chosen for what was never made in pixel art, which stays in full quality", async () => {
-    version.choose("pixel");
+    version.choose(pixel);
     const view = new FakeView("figures", "meg");
     view.records.set("figures", [figure("meg")]);
     mounted(view);
     await shown();
     expect(versions().hidden).toBe(true);
-    expect(stage().getAttribute("data-pixel-art")).toBe("false");
+    expect(stage().getAttribute("data-version")).toBe("full");
     expect(tag().hidden).toBe(true);
   });
 
@@ -183,7 +184,7 @@ describe("the version a panel shows", () => {
     view.made.add("props/hut");
     mounted(view);
     expect(tag().hidden).toBe(false);
-    version.choose("pixel");
+    version.choose(pixel);
     expect(tag().hidden).toBe(true);
   });
 });
@@ -213,7 +214,7 @@ describe("the big 3D view of a made model", () => {
   it("shows the model asked for, reads it only once however often it is asked, and shows nothing when asked", async () => {
     host = document.createElement("div");
     document.body.append(host);
-    const view = stageViewer(() => new NullEngine(), loader())(host, new FakeView("warbands", "mob"));
+    const view = stageViewer(() => new NullEngine(), loader(), FULL)(host, new FakeView("warbands", "mob"));
     view.show({ url: "/bodies/fighter.glb", label: "Hag" });
     view.show({ url: "/bodies/fighter.glb", label: "Hag" });
     await shown();
@@ -231,7 +232,7 @@ describe("the big 3D view of a made model", () => {
     const record = new FakeView("warbands", "mob");
     record.records.set("warbands", [{ id: "mob", recruits: [recruit("Brute", { body: "", rightHand: "ladle", hat: "coif", head: "skull" })] }]);
     record.made = new Set(["parts/ladle", "parts/coif", "parts/skull"]);
-    const view = stageViewer(() => new NullEngine(), loader())(host, record);
+    const view = stageViewer(() => new NullEngine(), loader(), FULL)(host, record);
     view.show({ url: "/bodies/fighters/mob/brute.glb", label: "Brute", cell: { grid: "fighters", row: "mob", column: "brute" } });
     await shown();
     expect(reads).toEqual(["/bodies/fighters/mob/brute.glb", "/parts/ladle.glb"]);

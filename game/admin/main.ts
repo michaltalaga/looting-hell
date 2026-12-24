@@ -8,7 +8,6 @@ import { EffectRegistry } from "../src/rules/effects/effectRegistry.ts";
 import { STANDARD_EFFECT_HANDLERS } from "../src/rules/effects/handlers.ts";
 import { standardRuleset } from "../src/rules/standard/standardRuleset.ts";
 import { LOOTING_HELL } from "../src/themes/lootingHell/lootingHellTheme.ts";
-import { Engine } from "@babylonjs/core";
 import { CONTENT_API, DRAFTS_API, JOBS_API, MADE_API, SOURCES_API } from "./editor/api.ts";
 import { GRIDS_API } from "./editor/grids.ts";
 import { BrowserOpenSections } from "./editor/infrastructure/browserOpenSections.ts";
@@ -25,6 +24,7 @@ import { Workspace } from "./editor/workspace.ts";
 import { lootingHellContent } from "./lootingHell/content.ts";
 import { drawnDesign } from "./lootingHell/fighters/drawn/drawnDesign.ts";
 import { battlefieldPanel } from "./lootingHell/terrain/battlefieldPanel.ts";
+import { GAME_VERSIONS } from "./lootingHell/looks/gameLooks.ts";
 import { lootingHellPanels, stageViewer } from "./lootingHell/looks/panels.ts";
 import { themeCheck } from "./lootingHell/themeCheck.ts";
 import { UI_COMPONENT_PANEL } from "./lootingHell/uiKit/componentPanel.ts";
@@ -42,21 +42,20 @@ const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
 const http = (url: string, init?: RequestInit) => fetch(url, init);
 const jobs = new HttpJobs(JOBS_API, http);
 const madeFiles = new HttpMadeFiles(MADE_API, http, jobs);
-const makeEngine = (canvas: HTMLCanvasElement) => new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true }, true);
 const loadModel = async (url: string) => new Uint8Array(await (await fetch(url)).arrayBuffer());
-/** Full quality or pixel art, for every 3D view alike. */
-const version = new VersionChoice();
-/** Battlefields as a mission opens on them: in the look it opens in, and in the pixel look closest to being chosen. */
+/** Full quality or one of the pixel looks, for every 3D view alike. */
+const version = new VersionChoice(GAME_VERSIONS);
+/** Battlefields as a mission opens on them, in the look it opens in and in its pixel looks. */
 const battlefields = battlefieldPanel({
   makeEngine: boardEngine,
   make: (terrain, props, number) => composeBattlefield(terrain, props, new SeededRandom(number)),
   looks: (modelUrl, opening) => {
     const looks = trialLooks({ read: loadModel, modelUrl, settings }, opening).grimdark;
-    return { full: startingStyle(looks, FIRST_TRIAL_LOOK, null), pixel: startingStyle(looks, "pixel-3", null) };
+    return ({ id, pixelArt }) => startingStyle(looks, pixelArt ? id : FIRST_TRIAL_LOOK, null);
   },
   versions: version,
 });
-const panels = [...lootingHellPanels(makeEngine, loadModel, version), battlefields, UI_COMPONENT_PANEL];
+const panels = [...lootingHellPanels(boardEngine, loadModel, version), battlefields, UI_COMPONENT_PANEL];
 /** How Generate makes fighters: drawn by AI in four views and made 3D from them. Another design here makes them another way (`kitDesign(QUATERNIUS_KIT)` dresses a ready-made body). */
 const fighters = drawnDesign();
 const content = lootingHellContent(ruleset, themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS)), fighters, panels);
@@ -72,7 +71,7 @@ try {
     grids: new HttpGrids(GRIDS_API, http, jobs),
     links: [{ label: "Concept art", href: "/gallery.html" }],
     sections: new BrowserOpenSections(window.localStorage),
-    viewer: stageViewer(makeEngine, loadModel),
+    viewer: stageViewer(boardEngine, loadModel, GAME_VERSIONS[0]),
     colours: canvasPictureColours(document),
   });
   await app.readMadeFiles();

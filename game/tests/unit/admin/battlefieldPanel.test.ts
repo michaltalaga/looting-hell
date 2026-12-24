@@ -4,8 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import { battlefieldPanel } from "../../../admin/lootingHell/terrain/battlefieldPanel.ts";
 import { TERRAINS } from "../../../admin/lootingHell/terrain/terrains.ts";
-import { VersionChoice } from "../../../admin/stage/versions.ts";
-import type { Version } from "../../../admin/stage/versions.ts";
+import type { Version, VersionChoice } from "../../../admin/stage/versions.ts";
 import { composeBattlefield } from "../../../src/composition/composeBattlefield.ts";
 import type { Board } from "../../../src/domain/battle/board.ts";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom.ts";
@@ -13,6 +12,7 @@ import type { BoardLook } from "../../../src/presentation/battle/boardLook.ts";
 import type { GridStage, StageFrame } from "../../../src/presentation/battle/boardStage.ts";
 import { propOf } from "../support/battleFixtures.ts";
 import { FakeView } from "./fakePanelView.ts";
+import { FULL, twoVersions } from "./stage/fakeVersions.ts";
 
 /** Longer than the panel waits after an edit before it makes the battlefield anew. */
 const AFTER_EDITS = 1000;
@@ -28,7 +28,7 @@ class FakeLook implements BoardLook {
   standing = 0;
   isReady = true;
 
-  constructor(id: Version) {
+  constructor(id: string) {
     this.id = id;
     this.name = id;
   }
@@ -57,8 +57,9 @@ class FakeLook implements BoardLook {
   };
 }
 
-let looks: Record<Version, FakeLook>;
+let looks: { readonly full: FakeLook; readonly pixel: FakeLook };
 let versions: VersionChoice;
+let pixel: Version;
 let view: FakeView;
 let host: HTMLElement;
 let stop: () => void;
@@ -80,7 +81,7 @@ function edited(...props: JsonObject[]): void {
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   looks = { full: new FakeLook("full"), pixel: new FakeLook("pixel") };
-  versions = new VersionChoice();
+  ({ choice: versions, pixel } = twoVersions());
   view = new FakeView("terrains", "field");
   view.records.set("props", [propOf("hut", { width: 4, depth: 4 }), propOf("crate")] as unknown as JsonObject[]);
   field(HUTS, crates(3));
@@ -92,7 +93,7 @@ beforeEach(() => {
       return engine;
     },
     make: (terrain, props, number) => composeBattlefield(terrain, props, new SeededRandom(number)),
-    looks: () => looks,
+    looks: () => (version) => (version.pixelArt ? looks.pixel : looks.full),
     versions,
   });
   stop = panel.mount(host, view);
@@ -111,7 +112,7 @@ const press = (name: string) => {
   frame();
 };
 const back = () => host.querySelector<HTMLButtonElement>('[aria-label="Previous battlefield"]')!;
-const shownIn = (version: Version) => looks[version].boards.at(-1)!;
+const shownIn = (version: keyof typeof looks) => looks[version].boards.at(-1)!;
 const propsOn = (board: Board, propId: string) => board.pieces.filter((piece) => piece.propId === propId);
 
 describe("a battlefield's preview", () => {
@@ -169,11 +170,11 @@ describe("a battlefield's preview", () => {
   });
 
   it("draws the same battlefield as pixel art when that is chosen, and in full quality again", () => {
-    versions.choose("pixel");
+    versions.choose(pixel);
     frame();
     expect(shownIn("pixel")).toBe(shownIn("full"));
     expect([looks.full.standing, looks.pixel.standing]).toEqual([0, 1]);
-    versions.choose("full");
+    versions.choose(FULL);
     expect([looks.full.standing, looks.pixel.standing]).toEqual([1, 0]);
   });
 
@@ -189,7 +190,7 @@ describe("a battlefield's preview", () => {
   it("takes everything down when its page is left", () => {
     stop();
     expect([looks.full.standing, view.listening, host.childElementCount]).toEqual([0, 0, 0]);
-    versions.choose("pixel");
+    versions.choose(pixel);
     expect(looks.pixel.standing).toBe(0);
     stop = () => {};
   });

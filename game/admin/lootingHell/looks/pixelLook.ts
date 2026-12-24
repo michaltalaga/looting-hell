@@ -1,0 +1,86 @@
+import { CreateGround } from "@babylonjs/core";
+import type { AbstractMesh, ArcRotateCamera, Mesh, Scene, Skeleton, Vector3 } from "@babylonjs/core";
+import type { PropKind } from "../../../src/domain/model/battlefield.ts";
+import { plainBeyond } from "../../../src/presentation/battle/babylon/pixel/pixelBeyond.ts";
+import { PixelCanvas } from "../../../src/presentation/battle/babylon/pixel/pixelCanvas.ts";
+import { faceOn } from "../../../src/presentation/battle/babylon/pixel/pixelFace.ts";
+import { FLAT } from "../../../src/presentation/battle/babylon/pixel/pixelLens.ts";
+import { HIGHEST_PITCH, LOWEST_PITCH } from "../../../src/presentation/battle/boardSight.ts";
+import type { StageLook, StageLookFactory, Standing } from "../../stage/stageLook.ts";
+import { BACKDROP } from "../../stage/stageLook.ts";
+
+/** How wide the ground is, in metres: far past the picture's edges even when it is looked at as low as it can be. */
+const GROUND_SIZE = 1000;
+const LEVEL = Math.PI / 2;
+
+/** Pixel art as the battle's pixel looks draw it, through the same code, its pixels this many page pixels wide: only the ground is plain, and it is always day. */
+export const pixelLook = (pixelSize: number): StageLookFactory => (scene, camera) => new PixelLook(scene, camera, pixelSize);
+
+class PixelLook implements StageLook {
+  private readonly scene: Scene;
+  /** The camera the user moves: the pixel camera looks as it does. */
+  private readonly hand: ArcRotateCamera;
+  private readonly canvas: PixelCanvas;
+  private readonly ground: Mesh;
+  private skeletons: readonly Skeleton[] = [];
+
+  constructor(scene: Scene, camera: ArcRotateCamera, pixelSize: number) {
+    this.scene = scene;
+    this.hand = camera;
+    camera.lowerBetaLimit = LEVEL - HIGHEST_PITCH;
+    camera.upperBetaLimit = LEVEL - LOWEST_PITCH;
+    this.canvas = new PixelCanvas(scene, { pixelSize, lens: FLAT }, plainBeyond(BACKDROP));
+    this.ground = CreateGround("ground", { width: GROUND_SIZE, height: GROUND_SIZE }, scene);
+    this.ground.material = this.canvas.materials.plainGround(BACKDROP);
+    // Eyes go where the heads are once this frame's moves were made.
+    scene.onAfterAnimationsObservable.add(() => this.canvas.eyes.draw(this.skeletons.flatMap((skeleton) => faceOn(skeleton) ?? []), this.canvas.camera));
+  }
+
+  body(mesh: Mesh): void {
+    this.canvas.fighters.body(mesh);
+  }
+
+  held(mesh: Mesh): void {
+    this.canvas.fighters.held(mesh);
+  }
+
+  scenery(mesh: Mesh, kind: string): void {
+    // The content's kinds of prop are the game's.
+    this.canvas.scenery.dress(mesh, kind as PropKind);
+  }
+
+  show({ meshes, skeletons }: Standing): void {
+    this.skeletons = skeletons;
+    const seen: AbstractMesh[] = [this.ground, ...meshes, ...this.canvas.eyes.drawn];
+    this.canvas.list(seen, meshes, true);
+  }
+
+  draw(): void {
+    // The scene is drawn by the pixel camera, so nothing else asks this one to follow the mouse.
+    this.hand.update();
+    this.follow();
+    this.canvas.light.time += this.scene.getEngine().getDeltaTime() / 1000;
+    this.canvas.render();
+  }
+
+  spotOf(at: Vector3, _width: number, height: number): { readonly x: number; readonly y: number } {
+    return this.canvas.onPage(at, height);
+  }
+
+  dispose(): void {
+    this.canvas.dispose();
+  }
+
+  /** Has the pixel camera see as much, from the same side, round the same spot, as the user's would. */
+  private follow(): void {
+    const { alpha, beta, radius, fov, target } = this.hand;
+    const { camera, light } = this.canvas;
+    camera.yaw = Math.atan2(-Math.cos(alpha), -Math.sin(alpha));
+    camera.pitch = LEVEL - beta;
+    camera.aimAt({ x: target.x, z: target.z });
+    camera.aimHeight = target.y;
+    this.canvas.perMetre = this.canvas.pageHeight / (2 * radius * Math.tan(fov / 2));
+    this.canvas.place(null, 0);
+    light.follow(camera.yaw, camera.target);
+  }
+}

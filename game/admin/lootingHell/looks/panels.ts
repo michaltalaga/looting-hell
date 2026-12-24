@@ -5,7 +5,7 @@ import type { Figure, ModelLoader } from "../../stage/figure.ts";
 import { StageView } from "../../stage/stageView.ts";
 import type { EngineFactory } from "../../stage/stageView.ts";
 import { versionSwitch } from "../../stage/versions.ts";
-import type { VersionChoice } from "../../stage/versions.ts";
+import type { Version, VersionChoice } from "../../stage/versions.ts";
 import { CAMP_MODELS } from "../campModels.ts";
 import { CREATURES } from "../creatures.ts";
 import { FIGHTER_GRID } from "../fighters/fighterGrid.ts";
@@ -37,8 +37,8 @@ export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader, 
   ];
 }
 
-/** The editor's big 3D view of one made model, such as a fighter (holding its look's parts), on the game's stage: a figure shown again isn't read again. */
-export function stageViewer(makeEngine: EngineFactory, load: ModelLoader): ModelViewMaker {
+/** The editor's big 3D view of one made model, such as a fighter (holding its look's parts), on the game's stage, in this version: a figure shown again isn't read again. */
+export function stageViewer(makeEngine: EngineFactory, load: ModelLoader, version: Version): ModelViewMaker {
   return (host, record) => {
     const stage = new StageView(host, makeEngine, load);
     let shown: string | null = null;
@@ -48,7 +48,7 @@ export function stageViewer(makeEngine: EngineFactory, load: ModelLoader): Model
         const next = JSON.stringify(figures);
         if (next === shown) return;
         shown = next;
-        void stage.show(figures);
+        void stage.show(figures, version);
       },
       dispose: () => stage.dispose(),
     };
@@ -81,14 +81,17 @@ function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stag
   const draw = () => {
     const record = view.content().get(view.collection)?.find((candidate) => candidate["id"] === view.recordId);
     const scene: Scene = record ? describe(record, view) : { figures: [], notes: [] };
-    const pixelArt = version.current === "pixel" ? scene.pixelArt : undefined;
+    const pixelArt = version.current.pixelArt ? scene.pixelArt : undefined;
+    // What was never made in pixel art is shown at its best.
+    const seenIn = pixelArt ? version.current : version.versions[0];
+    const figures = pixelArt ?? scene.figures;
     versions.hidden = !scene.pixelArt;
     tag.hidden = scene.simple !== true || pixelArt !== undefined;
     notes.replaceChildren(...scene.notes.map((note) => Object.assign(document.createElement("li"), { textContent: note })));
-    const next = JSON.stringify([pixelArt ?? scene.figures, pixelArt !== undefined]);
+    const next = JSON.stringify([figures, seenIn.id]);
     if (next === shown) return;
     shown = next;
-    void stage.show(pixelArt ?? scene.figures, { pixelArt: pixelArt !== undefined });
+    void stage.show(figures, seenIn);
   };
   draw();
   const stopVersion = version.onChange(draw);

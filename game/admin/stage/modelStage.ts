@@ -1,7 +1,8 @@
-import { AnimationGroup, ArcRotateCamera, BackgroundMaterial, Color3, Color4, DirectionalLight, HemisphericLight, LoadAssetContainerAsync, Matrix, MeshBuilder, PBRMaterial, Quaternion, Scene, ShadowGenerator, Vector3 } from "@babylonjs/core";
-import type { AbstractEngine, AbstractMesh, AssetContainer, InstantiatedEntries, Material, Node, TransformNode } from "@babylonjs/core";
+import { AnimationGroup, ArcRotateCamera, Color3, LoadAssetContainerAsync, PBRMaterial, Quaternion, Scene, Vector3 } from "@babylonjs/core";
+import type { AbstractEngine, AbstractMesh, AssetContainer, InstantiatedEntries, Material, Mesh, Node, TransformNode } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import type { Figure, FigureMove, ModelLoader } from "./figure.ts";
+import type { StageDress, StageLook, StageLookFactory } from "./stageLook.ts";
 
 /** The least room a figure in a row is given, in metres: a fighter's, so a warband stands evenly. */
 const SPACING = 0.95;
@@ -9,21 +10,17 @@ const SPACING = 0.95;
 const GAP = 0.4;
 /** How much room the camera leaves round what it shows. */
 const FRAMING_MARGIN = 1.25;
-/** How much more it leaves round a thing in focus, so the hand that holds it is seen too. */
-const FOCUS_MARGIN = 2;
+/** How much more it leaves on each side of a thing in focus, in metres, so the hand that holds it is seen too. */
+const FOCUS_ROOM = 0.25;
 /** The camera's angle from straight overhead, in radians. */
 const CAMERA_TILT = 1.2;
 /** The camera faces the figures: glTF models face +Z, so it stands on that side. */
 const CAMERA_TURN = Math.PI / 2;
-/** Size of the shadow map, in pixels. */
-const SHADOW_MAP_SIZE = 1024;
-const GROUND_SIZE = 40;
-/** How far above a figure's head its label sits, in metres. */
+/** At a thing in focus it looks from the side of the hand that holds it, where blades show their flat and no clothes are in the way. */
+const FOCUS_TURN = CAMERA_TURN - 0.9;
+/** How far above a figure's head its label sits, in metres, and how much room the label takes there, as a share of the figure's height. */
 const LABEL_RISE = 0.12;
-/** What is behind the figures, and the ground they stand on, one with it: a warm grey, light enough for dark clothes to stand out from. */
-const BACKDROP = "#6b645d";
-/** How light the ground is in shadow, from 0, black, to 1, as light as the rest of it. */
-const SHADOW_LEVEL = 0.4;
+const LABEL_ROOM = 0.12;
 /** The move a figure is shown making at first. */
 const FIRST_MOVE = "idle";
 /** How long a figure stays as a move that ends leaves it, such as lying dead, before it makes the move again, in seconds. */
@@ -43,8 +40,11 @@ interface Shown {
   readonly moves: readonly FigureMove[];
   readonly materials: Material[];
   readonly label: string | undefined;
+  readonly forScale: boolean;
   readonly top: Vector3;
-  /** The models the figure is shown for, where it isn't shown for itself. */
+  /** What hangs from its bones, such as a sword in its hand. */
+  readonly attached: readonly InstantiatedEntries[];
+  /** Those of them the figure is shown for, where it isn't shown for itself. */
   readonly inFocus: readonly InstantiatedEntries[];
 }
 
@@ -55,8 +55,18 @@ export interface LabelSpot {
   readonly y: number;
 }
 
+/** How a stage is looked at: which way the camera is turned, from how far, at what, how many figures it shows, and the move they were asked for. */
+export interface StageSight {
+  readonly figures: number;
+  readonly turn: number;
+  readonly tilt: number;
+  readonly radius: number;
+  readonly aim: Vector3;
+  readonly move: string;
+}
+
 /**
- * A 3D stage that shows figures standing in a row on the ground, lit, with shadows, framed by a
+ * A 3D stage that shows figures standing in a row on the ground, in the look given, framed by a
  * camera that can be turned: the editor's preview of what the game will assemble at runtime.
  */
 export class ModelStage {
@@ -64,44 +74,45 @@ export class ModelStage {
   readonly camera: ArcRotateCamera;
   private readonly engine: AbstractEngine;
   private readonly load: ModelLoader;
-  private readonly shadows: ShadowGenerator;
+  private readonly look: StageLook;
   private readonly containers = new Map<string, Promise<AssetContainer>>();
   private shown: Shown[] = [];
   /** The models of the figures the camera was last pointed at. */
   private framed = "";
+  /** The camera stays as it was set if this many figures are shown next. */
+  private setFor = 0;
   private asked = FIRST_MOVE;
   /** The clips that came to their end, each with how long it still rests before it is played again, in seconds. */
   private readonly resting = new Map<AnimationGroup, number>();
   /** Counts calls to show, so a slower one that was overtaken drops what it built. */
   private generation = 0;
 
-  constructor(engine: AbstractEngine, load: ModelLoader) {
+  constructor(engine: AbstractEngine, load: ModelLoader, look: StageLookFactory) {
     this.engine = engine;
     this.load = load;
     this.scene = new Scene(engine);
-    this.scene.clearColor = Color4.FromColor3(Color3.FromHexString(BACKDROP));
     this.camera = new ArcRotateCamera("camera", CAMERA_TURN, CAMERA_TILT, 4, new Vector3(0, 0.9, 0), this.scene);
     this.camera.minZ = 0.05;
     this.camera.lowerRadiusLimit = 0.3;
     this.camera.wheelDeltaPercentage = 0.01;
-    const sky = new HemisphericLight("sky", new Vector3(0, 1, 0), this.scene);
-    sky.intensity = 0.65;
-    sky.groundColor = new Color3(0.25, 0.2, 0.18);
-    const sun = new DirectionalLight("sun", new Vector3(-0.5, -1, 0.7), this.scene);
-    sun.position = new Vector3(5, 10, -7);
-    sun.intensity = 2.2;
-    this.shadows = new ShadowGenerator(SHADOW_MAP_SIZE, sun);
-    this.shadows.useBlurExponentialShadowMap = true;
-    const ground = MeshBuilder.CreateGround("ground", { width: GROUND_SIZE, height: GROUND_SIZE }, this.scene);
-    // Drawn unlit, in the backdrop's colour, so that only the shadows on it show and there is no edge behind the figures.
-    const groundMaterial = new BackgroundMaterial("ground", this.scene);
-    groundMaterial.primaryColor = Color3.FromHexString(BACKDROP).toLinearSpace();
-    groundMaterial.useRGBColor = false;
-    groundMaterial.shadowLights = [sun];
-    groundMaterial.shadowLevel = SHADOW_LEVEL;
-    ground.material = groundMaterial;
-    ground.receiveShadows = true;
+    this.look = look(this.scene, this.camera);
     this.scene.onBeforeAnimationsObservable.add(() => this.playAgain(engine.getDeltaTime() / 1000));
+  }
+
+  /** How it is looked at now; null before it showed anything. */
+  get sight(): StageSight | null {
+    const { alpha: turn, beta: tilt, radius, target } = this.camera;
+    return this.framed === "" ? null : { figures: this.shown.length, turn, tilt, radius, aim: target.clone(), move: this.asked };
+  }
+
+  /** Looks at what is shown next as another stage did, such as one that shows the same in another look: from the same side, and as near where as many figures stand. */
+  lookAs({ figures, turn, tilt, radius, aim, move }: StageSight): void {
+    this.camera.target = aim.clone();
+    this.camera.alpha = turn;
+    this.camera.beta = tilt;
+    this.camera.radius = radius;
+    this.asked = move;
+    this.setFor = figures;
   }
 
   /** Shows these figures in place of those shown before. Says which models couldn't be read. */
@@ -121,13 +132,15 @@ export class ModelStage {
     this.shown.forEach(dispose);
     this.shown = built.map((shown) => ({ ...shown, top: this.topOf(shown) }));
     for (const shown of this.shown) unveil(shown, true);
-    for (const shown of this.shown) for (const mesh of meshesOf(shown)) this.shadows.addShadowCaster(mesh);
-    // Materials decide whether they read the shadow map when they compile, so they must look again now there are casters.
-    this.scene.markAllMaterialsAsDirty(1);
+    this.look.show({ meshes: this.shown.flatMap(meshesOf), skeletons: this.shown.flatMap(({ entries }) => entries.flatMap(({ skeletons }) => skeletons)) });
     this.play(this.asked);
     // The same figures dressed otherwise are looked at from where the camera was left, such as close to a head.
     const models = JSON.stringify(figures.map((figure) => figure.model));
-    if (models !== this.framed) this.frame();
+    // What a hand holds is elsewhere in another version, whose figure is another size.
+    const isSet = this.setFor === this.shown.length && this.shown.every(({ inFocus }) => inFocus.length === 0);
+    if (this.framed === "" && this.setFor === 0) this.camera.alpha = this.front;
+    if (models !== this.framed && !isSet) this.frame();
+    this.setFor = 0;
     this.framed = models;
     return problems;
   }
@@ -137,9 +150,9 @@ export class ModelStage {
     return this.shown.flatMap(meshesOf).filter((mesh) => mesh.isEnabled()).reduce((sum, mesh) => sum + (mesh.getTotalIndices() || mesh.getTotalVertices()) / 3, 0);
   }
 
-  /** The moves the figures shown can make, each once: any of them may lack some. */
+  /** The moves the figures shown can make, each once: any of them may lack some. What stands by for scale has none to show. */
   moves(): readonly FigureMove[] {
-    const moves = this.shown.flatMap((shown) => shown.moves);
+    const moves = this.shown.flatMap((shown) => (shown.forScale ? [] : shown.moves));
     return moves.filter((move, index) => moves.findIndex((other) => other.id === move.id) === index);
   }
 
@@ -149,12 +162,12 @@ export class ModelStage {
     return (moves.find((move) => move.id === this.asked) ?? firstOf(moves))?.id;
   }
 
-  /** Every figure makes this move, over and over; one that can't makes its first. */
+  /** Every figure makes this move, over and over; one that can't makes its first, as what stands by for scale always does. */
   play(id: string): void {
     this.asked = id;
     this.resting.clear();
     for (const shown of this.shown) {
-      const move = shown.moves.find((candidate) => candidate.id === id) ?? firstOf(shown.moves);
+      const move = (shown.forScale ? undefined : shown.moves.find((candidate) => candidate.id === id)) ?? firstOf(shown.moves);
       for (const clip of animationsOf(shown)) {
         clip.stop(true);
         if (clip.name === move?.clip) clip.start(!move.ends);
@@ -175,23 +188,22 @@ export class ModelStage {
 
   /** Where each label goes on a canvas of this size, as the camera sees the figures now. */
   labelSpots(width: number, height: number): readonly LabelSpot[] {
-    const transform = this.scene.getTransformMatrix();
-    const viewport = this.camera.viewport.toGlobal(width, height);
-    return this.shown.flatMap((shown) => {
-      if (!shown.label) return [];
-      const spot = Vector3.Project(shown.top, Matrix.Identity(), transform, viewport);
-      return [{ label: shown.label, x: spot.x, y: spot.y }];
+    return this.shown.flatMap(({ label, top }) => {
+      if (!label) return [];
+      const { x, y } = this.look.spotOf(top, width, height);
+      return [{ label, x, y }];
     });
   }
 
   render(): void {
-    this.scene.render();
+    this.look.draw();
   }
 
   dispose(): void {
     this.generation += 1;
     this.shown.forEach(dispose);
     this.shown = [];
+    this.look.dispose();
     this.scene.dispose();
   }
 
@@ -203,13 +215,16 @@ export class ModelStage {
     // The figure's own bones, found before anything is put on it: what it wears has bones of the same names.
     const bones = nodesByName(body);
     const materials: Material[] = [];
-    paint(body, figure, materials);
+    const { scenery } = figure;
+    const dress = scenery === undefined ? (mesh: Mesh) => this.look.body(mesh) : (mesh: Mesh) => this.look.scenery(mesh, scenery);
+    paint(body, figure, materials, dress);
     const entries = [body];
+    const attached: InstantiatedEntries[] = [];
     const inFocus: InstantiatedEntries[] = [];
     for (const piece of figure.worn ?? []) {
       const made = await this.instantiate(piece.model, problems);
       if (!made) continue;
-      paint(made, { ...figure, show: undefined, tints: piece.tints }, materials);
+      paint(made, { ...figure, show: undefined, tints: piece.tints }, materials, dress);
       follow(made, body, bones);
       entries.push(made);
     }
@@ -222,19 +237,21 @@ export class ModelStage {
       const part = await this.instantiate(attachment.model, problems);
       const holder = part?.rootNodes[0] as TransformNode | undefined;
       if (!part || !holder) continue;
+      for (const mesh of meshesOf({ entries: [part] })) this.look.held(mesh as Mesh);
       putInside(holder, bone);
       const [x, y, z] = attachment.offset ?? [0, 0, 0];
       const [turnX, turnY, turnZ] = (attachment.turn ?? [0, 0, 0]).map((degrees) => (degrees * Math.PI) / 180);
       holder.position = new Vector3(x, y, z);
       holder.rotationQuaternion = Quaternion.FromEulerAngles(turnX ?? 0, turnY ?? 0, turnZ ?? 0);
-      entries.push(part);
+      attached.push(part);
       if (attachment.inFocus) inFocus.push(part);
     }
+    entries.push(...attached);
     const made = { entries, clips: await this.sharedClips(figure.model, bones, problems) };
     const clips = animationsOf(made);
     // Only a move that ends does so by itself: one that goes on and on is stopped.
     for (const clip of clips) clip.onAnimationGroupEndObservable.add(() => this.resting.set(clip, REST));
-    return { inFocus, ...made, moves: movesOf(figure, clips), materials, label: figure.label, top: Vector3.Zero() };
+    return { attached, inFocus, ...made, moves: movesOf(figure, clips), materials, label: figure.label, forScale: figure.forScale === true, top: Vector3.Zero() };
   }
 
   /** The clips a model shares with others, read once, made to move this copy's bones, by name. None where it names none. */
@@ -279,40 +296,59 @@ export class ModelStage {
     return container;
   }
 
+  /** Just over the head: a sword held up or out to a side moves the label nowhere. */
   private topOf(shown: Shown): Vector3 {
     const root = shown.entries[0]?.rootNodes[0];
     if (!root) return Vector3.Zero();
-    const { min, max } = root.getHierarchyBoundingVectors(true);
+    const held = new Set(meshesOf({ entries: shown.attached }));
+    const { min, max } = boundsOf([root], (mesh) => !held.has(mesh));
     return new Vector3((min.x + max.x) / 2, max.y + LABEL_RISE, (min.z + max.z) / 2);
   }
 
   /** Turns the camera back to the front of what is shown, far enough back to see all of it, as after the user moved it about. */
   resetView(): void {
-    this.camera.alpha = CAMERA_TURN;
+    this.camera.alpha = this.front;
     this.camera.beta = CAMERA_TILT;
     this.frame();
   }
 
-  /** Points the camera at everything shown, or at what is in focus, far enough back to see all of it. */
-  private frame(): void {
-    const inFocus = this.shown.flatMap((shown) => shown.inFocus);
-    const roots = (inFocus.length > 0 ? inFocus : this.shown.flatMap((shown) => shown.entries.slice(0, 1))).flatMap((entries) => entries.rootNodes);
-    if (roots.length === 0) return;
-    // A thing in hand is where the pose has it only once a frame of that was drawn.
-    if (inFocus.length > 0) this.render();
-    const min = new Vector3(Infinity, Infinity, Infinity);
-    const max = new Vector3(-Infinity, -Infinity, -Infinity);
-    for (const root of roots) {
-      const bounds = root.getHierarchyBoundingVectors(true);
-      min.minimizeInPlace(bounds.min);
-      max.maximizeInPlace(bounds.max);
-    }
-    const size = max.subtract(min);
-    this.camera.target = min.add(max).scale(0.5);
-    const aspect = this.engine.getAspectRatio(this.camera) || 1;
-    const across = Math.max(size.y, size.x / aspect, size.z);
-    this.camera.radius = (across / 2 / Math.tan(this.camera.fov / 2)) * (inFocus.length > 0 ? FOCUS_MARGIN : FRAMING_MARGIN);
+  /** The side to look at what is shown from. */
+  private get front(): number {
+    return this.shown.some(({ inFocus }) => inFocus.length > 0) ? FOCUS_TURN : CAMERA_TURN;
   }
+
+  /** Points the camera at the figures shown, or at what is in focus, far enough back to see all of it, and all that the figures hold. */
+  private frame(): void {
+    if (this.shown.length === 0) return;
+    // A thing in hand is where the pose has it only once a frame of that was drawn.
+    this.render();
+    const inFocus = this.shown.flatMap((shown) => shown.inFocus).flatMap(({ rootNodes }) => rootNodes);
+    const roots = inFocus.length > 0 ? inFocus : this.shown.flatMap(({ entries }) => entries.slice(0, 1)).flatMap(({ rootNodes }) => rootNodes);
+    const held = new Set(this.shown.flatMap(({ attached }) => meshesOf({ entries: attached })));
+    const around = boundsOf(roots);
+    if (inFocus.length === 0 && this.shown.some((shown) => shown.label)) around.max.y += (around.max.y - around.min.y) * LABEL_ROOM;
+    // At the figures themselves, wherever what they hold reaches: they look no smaller for a sword held out in front.
+    const aim = inFocus.length > 0 ? around : boundsOf(roots, (mesh) => !held.has(mesh));
+    const centre = new Vector3((aim.min.x + aim.max.x) / 2, (around.min.y + around.max.y) / 2, (aim.min.z + aim.max.z) / 2);
+    const across = (axis: "x" | "z") => 2 * Math.max(around.max[axis] - centre[axis], centre[axis] - around.min[axis]);
+    // From the same side as before: by itself the camera would stay where it is and turn to its new target.
+    this.camera.setTarget(centre, false, false, true);
+    const aspect = this.engine.getAspectRatio(this.camera) || 1;
+    const size = Math.max(around.max.y - around.min.y, across("x") / aspect, across("z")) + (inFocus.length > 0 ? 2 * FOCUS_ROOM : 0);
+    this.camera.radius = (size / 2 / Math.tan(this.camera.fov / 2)) * FRAMING_MARGIN;
+  }
+}
+
+/** The box round all the meshes of these nodes, or round those `counted`. */
+function boundsOf(roots: readonly Node[], counted?: (mesh: AbstractMesh) => boolean): { readonly min: Vector3; readonly max: Vector3 } {
+  const min = new Vector3(Infinity, Infinity, Infinity);
+  const max = new Vector3(-Infinity, -Infinity, -Infinity);
+  for (const root of roots) {
+    const bounds = root.getHierarchyBoundingVectors(true, counted);
+    min.minimizeInPlace(bounds.min);
+    max.maximizeInPlace(bounds.max);
+  }
+  return { min, max };
 }
 
 /**
@@ -350,8 +386,8 @@ function baseName(name: string): string {
   return name.replace(/_primitive\d+$/, "");
 }
 
-/** Shows, colours and shapes a model's meshes the way its figure asks; the materials made for it are added to those to dispose of. */
-function paint(model: InstantiatedEntries, asked: Pick<Figure, "show" | "hide" | "tints" | "shapes" | "exactColours">, materials: Material[]): void {
+/** Shows, colours and shapes a model's meshes the way its figure asks, then dresses them for the stage's look; the materials made for it are added to those to dispose of. */
+function paint(model: InstantiatedEntries, asked: Pick<Figure, "show" | "hide" | "tints" | "shapes" | "exactColours">, materials: Material[], dress: StageDress["body"]): void {
   for (const mesh of meshesOf({ entries: [model] })) {
     const name = baseName(mesh.name);
     mesh.setEnabled((!asked.show || asked.show.includes(name)) && !asked.hide?.includes(name));
@@ -359,6 +395,7 @@ function paint(model: InstantiatedEntries, asked: Pick<Figure, "show" | "hide" |
     const tint = asked.tints?.[name];
     if (tint && mesh.material) materials.push(mesh.material = tinted(mesh.material, tint, asked.exactColours === true));
     takeShapes(mesh, asked.shapes ?? {});
+    dress(mesh as Mesh);
   }
 }
 

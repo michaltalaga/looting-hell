@@ -45,16 +45,20 @@ describe("a weapon's page", () => {
 });
 
 describe("a prop's page", () => {
-  it("shows the grim one that stands in for it, and the plain one as pixel art", () => {
-    const { figures, pixelArt, simple } = propScene({ id: "barrel" }, viewOf("props", "barrel", ["props/barrel", "props/grim-barrel"]));
+  it("shows the grim one that stands in for it, and both, told apart, as pixel art, dressed as scenery of its kind", () => {
+    const { figures, pixelArt, simple } = propScene({ id: "barrel", kind: "obstacle" }, viewOf("props", "barrel", ["props/barrel", "props/grim-barrel"]));
     expect(figures.map(({ model }) => fileOf(model))).toEqual(["grim-barrel.glb", "body.glb"]);
-    expect(fileOf(pixelArt![0]!.model)).toBe("barrel.glb");
+    const inPixels = pixelArt!.filter(({ forScale }) => !forScale);
+    expect(inPixels.map(({ model }) => fileOf(model))).toEqual(["grim-barrel.glb", "barrel.glb"]);
+    expect(new Set(inPixels.map(({ label }) => label)).size).toBe(2);
+    expect([...figures, ...pixelArt!].filter(({ forScale }) => !forScale).map(({ scenery }) => scenery)).toEqual(["obstacle", "obstacle", "obstacle"]);
     expect(simple).toBe(false);
   });
 
   it("says that one with no grim one yet is only simple, and shows a grim one on its own page as it is", () => {
     expect(propScene({ id: "gallows" }, viewOf("props", "gallows", ["props/gallows"]))).toMatchObject({ simple: true, figures: [{ model: "/props/gallows.glb" }, {}] });
-    expect(propScene({ id: "grim-barrel" }, viewOf("props", "grim-barrel", ["props/barrel", "props/grim-barrel"])).pixelArt).toBeUndefined();
+    const itself = propScene({ id: "grim-barrel" }, viewOf("props", "grim-barrel", ["props/barrel", "props/grim-barrel"]));
+    for (const shown of [itself.figures, itself.pixelArt!]) expect(shown.filter(({ forScale }) => !forScale).map(({ model }) => fileOf(model))).toEqual(["grim-barrel.glb"]);
   });
 
   it("has nothing to show before its model is made", () => {
@@ -73,14 +77,16 @@ describe("a figure's and a warband's page", () => {
     const shot = (scene: readonly Figure[]) => scene[0]!.moves!.find(({ id }) => id === "attack")!;
     expect(shot(pixelArt!).label).toBe(shot(figures).label);
     expect(shot(figures).clip).not.toBe("attack");
-    expect(pixelArt![0]!.moves!.map(({ clip }) => clip)).toEqual(["idle", "walk", "attack", "death"]);
+    // The clips of a battle figure are named after its moves.
+    expect(pixelArt![0]!.moves!.map(({ clip }) => clip)).toEqual(figures[0]!.moves!.map(({ id }) => id));
   });
 
-  it("show the fighter type opened last, the first until then", () => {
+  it("show the fighter type the user turned to last, the first until then", () => {
     const view = viewOf("warbands", "mob");
     const band: JsonObject = { id: "mob", recruits: [{ id: "a", name: "First", figure: "halberdier" }, { id: "b", name: "Second", figure: "halberdier" }] };
+    view.records.set("warbands", [band]);
     expect(fighterScene(band, view).figures.map(({ label }) => label)).toEqual(["First"]);
-    view.opened.set("recruits", "b");
+    view.turnedTo.set("recruits", "b");
     expect(fighterScene(band, view).figures.map(({ label }) => label)).toEqual(["Second"]);
     expect(fighterScene({ id: "mob", recruits: [] }, view).notes).toHaveLength(1);
   });

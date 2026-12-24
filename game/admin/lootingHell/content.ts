@@ -141,7 +141,7 @@ function warbands(numbers: GameNumbers, fighters: FighterDesign): Collection {
         { kind: "choice", key: "gathersAt", label: "Gathers", options: Object.values(GATHERINGS).map(({ id, name }) => ({ id, label: name })) },
         { kind: "number", key: "baseCapacity", label: "Places", min: 1, max: MAX_PLACES },
         { ...ABILITIES, label: "Warband abilities" },
-        { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterTypeSchema(numbers, fighters), layout: "folded", brief: (fighterType) => fighterTypeBrief(numbers.stats, fighterType) },
+        { kind: "list", key: "recruits", label: "Fighter types", itemLabel: "fighter type", item: fighterTypeSchema(numbers, fighters), layout: "folded", previewed: true, brief: (fighterType) => fighterTypeBrief(numbers.stats, fighterType) },
         { kind: "list", key: "startingRoster", label: "Starting fighters", itemLabel: "starting fighter", item: STARTING_FIGHTER, folded: true, layout: "rows" },
         { kind: "texts", key: "namePool", label: "Names for new hires", folded: true },
       ],

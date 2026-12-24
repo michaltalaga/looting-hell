@@ -21,8 +21,15 @@ export interface EditTarget {
   readonly itemPanels?: (path: Path, item: JsonObject, pictured: boolean) => readonly HTMLElement[];
   /** What stands for an item on its line in a list whose items fold, such as a small picture of what was made for it. */
   readonly itemThumbs?: (path: Path, item: JsonObject) => readonly HTMLElement[];
-  /** Called when the user unfolds an item of such a list, so the page can show it elsewhere too, as in 3D. */
-  readonly onItemOpened?: (path: Path, item: JsonObject) => void;
+  /** Which item of such a list the page shows elsewhere too, as in 3D. */
+  readonly preview?: ItemPreview;
+}
+
+/** The one item of a list that a page shows beside its record. */
+export interface ItemPreview {
+  /** The id of the list's item shown; null where the list is empty. */
+  shown(list: Path): string | null;
+  show(list: Path, item: JsonObject): void;
 }
 
 export function recordOf(target: EditTarget): JsonObject | undefined {

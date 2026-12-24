@@ -1,0 +1,84 @@
+// @vitest-environment jsdom
+import { InternalTexture, InternalTextureSource, NullEngine, Vector3 } from "@babylonjs/core";
+import type { Mesh } from "@babylonjs/core";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { GAME_VERSIONS } from "../../../admin/lootingHell/looks/gameLooks.ts";
+import type { Figure } from "../../../admin/stage/figure.ts";
+import { ModelStage } from "../../../admin/stage/modelStage.ts";
+import type { Version } from "../../../admin/stage/versions.ts";
+import { boardLooks } from "../../../src/composition/boardLooks.ts";
+import { PixelStage } from "../../../src/presentation/battle/babylon/pixel/pixelStage.ts";
+import { withCubeTextures } from "../support/cubeTextures.ts";
+import { tinyFigure, tinyPart } from "./stage/tinyModels.ts";
+
+const WIDTH = 600;
+const HEIGHT = 400;
+const FILES: Record<string, Uint8Array> = { "/figure.glb": tinyFigure(), "/part.glb": tinyPart(), "/house.glb": tinyPart(6) };
+const PIXELS = GAME_VERSIONS.filter(({ pixelArt }) => pixelArt);
+
+let engine: NullEngine;
+let stage: ModelStage;
+
+const open = (version: Version) => (stage = new ModelStage(engine, (url) => Promise.resolve(FILES[url]!), version.look));
+const materialOf = (name: string) => (stage.scene.getMeshByName(name) as Mesh).material?.getClassName();
+
+beforeEach(() => {
+  engine = withCubeTextures(new NullEngine({ renderWidth: WIDTH, renderHeight: HEIGHT, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 1 }));
+  engine.getRenderingCanvas = () => document.createElement("canvas");
+  // The null engine has no depth textures of its own.
+  engine.createDepthStencilTexture = () => new InternalTexture(engine, InternalTextureSource.DepthStencil);
+});
+
+afterEach(() => {
+  stage?.dispose();
+  engine.dispose();
+});
+
+describe("the versions the editor shows things in", () => {
+  it("are full quality first, then each of the battle's pixel looks under its own id and name", () => {
+    const looks = boardLooks({ read: () => Promise.reject(new Error("not read")), modelUrl: () => null, settings: { read: () => null, write: () => {} } });
+    const inPixels = looks.filter((look) => {
+      const drawnBy = look.stage(engine);
+      drawnBy.dispose();
+      return drawnBy instanceof PixelStage;
+    });
+    expect(GAME_VERSIONS[0].pixelArt).toBe(false);
+    expect(PIXELS.map(({ id, label }) => ({ id, label }))).toEqual(inPixels.map(({ id, name }) => ({ id, label: name })));
+  });
+});
+
+describe.each(PIXELS.map((version) => [version.label, version] as const))("%s", (_, version) => {
+  const MOB: readonly Figure[] = [{ model: "/figure.glb", label: "Hag", attached: [{ model: "/part.glb", bone: "socket_hand_r" }] }, { model: "/house.glb", scenery: "building" }];
+
+  it("draws figures, what they hold and scenery in the battle's pixel materials", async () => {
+    await open(GAME_VERSIONS[0]).show(MOB);
+    const smooth = ["body", "blade"].map(materialOf);
+    stage.dispose();
+    expect(await open(version).show(MOB)).toEqual([]);
+    stage.render();
+    for (const material of ["body", "blade"].map(materialOf)) expect(smooth).not.toContain(material);
+  });
+
+  it("looks from where the user turned and moved the camera", async () => {
+    await open(version).show([{ model: "/figure.glb", label: "Hag" }]);
+    const spotOf = (at: Vector3) => {
+      stage.render();
+      return stage["look"].spotOf(at, WIDTH, HEIGHT);
+    };
+    const { target } = stage.camera;
+    const middle = spotOf(target);
+    // The picture is made of whole art pixels, so the middle is off by one at most.
+    expect(Math.abs(middle.x - WIDTH / 2)).toBeLessThanOrEqual(4);
+    expect(Math.abs(middle.y - HEIGHT / 2)).toBeLessThanOrEqual(4);
+    // Seen from the front, as a figure's face is, +X is on the left, and from behind on the right.
+    const aside = target.add(new Vector3(0.3, 0, 0));
+    stage.camera.alpha = Math.PI / 2;
+    expect(spotOf(aside).x).toBeLessThan(middle.x - 4);
+    stage.camera.alpha = -Math.PI / 2;
+    expect(spotOf(aside).x).toBeGreaterThan(middle.x + 4);
+    const far = spotOf(aside).x - middle.x;
+    stage.camera.radius /= 2;
+    expect(spotOf(aside).x - middle.x).toBeCloseTo(2 * far, -1);
+    expect(stage.labelSpots(WIDTH, HEIGHT)[0]!.y).toBeLessThan(HEIGHT / 2);
+  });
+});

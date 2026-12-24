@@ -19,6 +19,10 @@ export interface Figure {
   /** How far each shape its models can take is taken, from 0 to 1, by the shape's name, such as how stout it is. */
   readonly shapes?: Readonly<Record<string, number>>;
   readonly attached?: readonly Attachment[];
+  /** The kind of scenery it is, such as a building, where it is a piece of it: a look may draw scenery by materials of its own. */
+  readonly scenery?: string;
+  /** It only stands by to show how big the others are: it stays at rest, and none of its moves are offered. */
+  readonly forScale?: boolean;
   /** Words shown over the figure, such as its name. */
   readonly label?: string;
   /** The moves it is shown making, leaving out those whose clip it lacks; every clip it has when none are left. */

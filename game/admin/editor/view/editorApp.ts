@@ -6,7 +6,7 @@ import { CELL_TASK } from "../grids.ts";
 import type { FactoryGrid, GridCells } from "../grids.ts";
 import { MAKE_TASK } from "../jobs.ts";
 import type { JobSummary, Jobs } from "../jobs.ts";
-import { idOf, textOf } from "../json.ts";
+import { asArray, idOf, isJsonObject, textOf } from "../json.ts";
 import type { Json } from "../json.ts";
 import type { MadeFiles } from "../madeFiles.ts";
 import { menuTree } from "../menu.ts";
@@ -14,6 +14,7 @@ import type { MenuRecords } from "../menu.ts";
 import type { ModelView, ModelViewMaker } from "../modelView.ts";
 import { MemoryOpenSections } from "../openSections.ts";
 import type { OpenSections } from "../openSections.ts";
+import { getAt } from "../paths.ts";
 import type { Path } from "../paths.ts";
 import type { PictureColours } from "../pictureColours.ts";
 import { isShown } from "../schema.ts";
@@ -102,8 +103,8 @@ export class EditorApp {
   private readonly making = new Map<string, MakingNow>();
   private readonly panelListeners = new Set<() => void>();
   private extras: RecordExtras | null = null;
-  /** The item opened last in each list of the record shown, by the list's key. */
-  private readonly opened = new Map<string, string>();
+  /** The item the user turned to last in each list of the record shown, by the list's key, for the panels that show one. */
+  private readonly previewed = new Map<string, string>();
   private readonly viewer: ModelViewMaker | null;
   /** The menu on the left, and the tabs of the record shown, where it has them. */
   private readonly menu: SideMenu;
@@ -517,10 +518,13 @@ export class EditorApp {
       onFileSet: (path, file) => void this.takeColours(collectionId, recordId, path, file),
       itemPanels: (path, item, pictured) => this.onItem(collectionId, path, (grid, board, label) => board.itemView(grid, recordId, idOf(item), label, pictured)),
       itemThumbs: (path, item) => this.onItem(collectionId, path, (grid, board) => board.thumbView(grid, recordId, idOf(item))),
-      onItemOpened: (path, item) => {
-        this.opened.set(path.join("."), idOf(item));
-        this.onItem(collectionId, path, (grid, board) => grid.cellModels && board.showModel(grid, recordId, idOf(item)));
-        this.tellPanels();
+      preview: {
+        shown: (path) => this.previewedItem(collectionId, recordId, path),
+        show: (path, item) => {
+          this.previewed.set(path.join("."), idOf(item));
+          this.onItem(collectionId, path, (grid, board) => grid.cellModels && board.showModel(grid, recordId, idOf(item)));
+          this.tellPanels();
+        },
       },
     };
     if (collection.made && this.made) this.madeBar = h("div", { className: "made", attrs: { "data-testid": "made" } });
@@ -564,7 +568,7 @@ export class EditorApp {
     const key = `${collectionId}/${recordId}`;
     if (this.extras?.key === key) return this.extras;
     this.stopExtras();
-    this.opened.clear();
+    this.previewed.clear();
     const panels = (this.workspace.content.panels ?? []).filter((candidate) => candidate.collection === collectionId);
     const stops: (() => void)[] = [];
     const aside = panels.filter((panel) => !panel.section).map((panel) => {
@@ -611,13 +615,20 @@ export class EditorApp {
     this.extras = null;
   }
 
+  /** The item of a record's list that its panels show: the one the user turned to last, while it is there, or else the first. */
+  private previewedItem(collectionId: string, recordId: string, list: Path): string | null {
+    const ids = asArray(getAt(this.workspace.record(collectionId, recordId), list)).filter(isJsonObject).map(idOf);
+    const turnedTo = this.previewed.get(list.join("."));
+    return ids.find((id) => id === turnedTo) ?? ids[0] ?? null;
+  }
+
   private panelView(collection: string, recordId: string): PanelView {
     return {
       collection,
       recordId,
       content: () => this.workspace.snapshot(),
       madeFileUrl: (collectionId, id) => (this.made && this.madeFrom.get(collectionId)?.has(id) ? `${this.made.fileUrl(collectionId, id)}?v=${this.madeVersions.get(`${collectionId}/${id}`) ?? 0}` : null),
-      openedItem: (list) => this.opened.get(list) ?? null,
+      previewedItem: (list) => this.previewedItem(collection, recordId, list.split(".")),
       cellModelUrl: (gridId, row, column) => this.gridBoard?.modelUrl(gridId, row, column) ?? null,
       onChange: (listener) => {
         const stopEdits = this.workspace.onChange(listener);

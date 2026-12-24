@@ -1,14 +1,13 @@
 import type { AbstractEngine } from "@babylonjs/core";
 import type { Figure, FigureMove, ModelLoader } from "./figure.ts";
 import { ModelStage } from "./modelStage.ts";
+import type { Version } from "./versions.ts";
 
 /** Makes the engine that draws on the canvas: WebGL in the browser, a stand-in in tests. */
 export type EngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
 
 /** How the camera is moved, the usual way for 3D views. */
 const CONTROLS = "Drag to turn, right-drag to move, wheel to zoom";
-/** How many of the screen's points wide an art pixel is, as in the battle's middle pixel look. */
-const ART_PIXEL = 3;
 
 /**
  * A stage on the page: the canvas, the figures' names over them, a button that brings the camera back, a line
@@ -21,9 +20,9 @@ export class StageView {
   private readonly moves: HTMLElement;
   private readonly status: HTMLElement;
   private readonly engine: AbstractEngine;
-  /** The engine's own scale: one drawn point to each of the screen's. */
-  private readonly sharp: number;
-  private readonly stage: ModelStage;
+  private readonly load: ModelLoader;
+  /** The stage drawn now, in the version its figures were asked for in. */
+  private drawn: { readonly stage: ModelStage; readonly version: Version } | null = null;
   private readonly resizes: ResizeObserver | null;
   /** Counts calls to show, so a slower one that was overtaken changes nothing. */
   private turn = 0;
@@ -48,7 +47,7 @@ export class StageView {
     reset.type = "button";
     reset.className = "small stage-reset";
     reset.textContent = "Reset view";
-    reset.addEventListener("click", () => this.stage.resetView());
+    reset.addEventListener("click", () => this.drawn?.stage.resetView());
     const bar = document.createElement("div");
     bar.className = "stage-bar";
     bar.append(this.status, reset);
@@ -60,29 +59,29 @@ export class StageView {
     this.element.append(view, this.moves);
     host.append(this.element);
     this.engine = makeEngine(this.canvas);
-    this.sharp = this.engine.getHardwareScalingLevel();
-    this.stage = new ModelStage(this.engine, load);
-    this.stage.scene.onAfterRenderObservable.add(() => this.placeLabels());
-    // The wheel zooms the camera and doesn't scroll the page behind it.
-    this.stage.camera.attachControl(false);
-    this.engine.runRenderLoop(() => this.stage.render());
+    this.load = load;
+    this.engine.runRenderLoop(() => this.drawn?.stage.render());
     const View = document.defaultView;
     this.resizes = View && "ResizeObserver" in View ? new View.ResizeObserver(() => this.engine.resize()) : null;
     this.resizes?.observe(this.canvas);
   }
 
-  /** Shows these figures, saying so while their models load, and which couldn't be read; in square pixels, where they are looked at as pixel art. */
-  async show(figures: readonly Figure[], { pixelArt = false }: { readonly pixelArt?: boolean } = {}): Promise<void> {
+  /** Shows these figures in this version, saying so while their models load, and which couldn't be read. */
+  async show(figures: readonly Figure[], version: Version): Promise<void> {
     const turn = ++this.turn;
     this.element.setAttribute("data-state", "loading");
     this.status.textContent = figures.length === 0 ? "Nothing to show yet." : "Loading…";
-    const problems = await this.stage.show(figures);
+    const stage = this.stageFor(version);
+    const problems = await stage.show(figures);
     // Others were asked for meanwhile: what is said of the view is theirs to say.
-    if (turn !== this.turn) return;
-    this.element.setAttribute("data-pixel-art", String(pixelArt));
-    this.engine.setHardwareScalingLevel(pixelArt ? ART_PIXEL : this.sharp);
-    this.status.textContent = problems.length > 0 || figures.length === 0 ? problems.join(" ") : `${Math.round(this.stage.triangles()).toLocaleString("en")} triangles`;
-    this.drawMoves();
+    if (turn !== this.turn) {
+      if (stage !== this.drawn?.stage) stage.dispose();
+      return;
+    }
+    this.turnTo(stage, version);
+    this.element.setAttribute("data-version", version.id);
+    this.status.textContent = problems.length > 0 || figures.length === 0 ? problems.join(" ") : `${Math.round(stage.triangles()).toLocaleString("en")} triangles`;
+    this.drawMoves(stage);
     this.element.setAttribute("data-state", problems.length > 0 ? "problems" : "shown");
     this.element.setAttribute("data-figures", String(figures.length - problems.length));
   }
@@ -91,32 +90,53 @@ export class StageView {
     this.turn += 1;
     this.resizes?.disconnect();
     this.engine.stopRenderLoop();
-    this.stage.dispose();
+    this.drawn?.stage.dispose();
+    this.drawn = null;
     this.engine.dispose();
     this.element.remove();
   }
 
-  private drawMoves(): void {
-    const playing = this.stage.playing();
-    this.moves.replaceChildren(...this.stage.moves().map((move) => this.moveButton(move, move.id === playing)));
+  /** The stage that shows things in this version: the one drawn now, or a new one that looks at them the same way. */
+  private stageFor(version: Version): ModelStage {
+    if (this.drawn?.version === version) return this.drawn.stage;
+    const stage = new ModelStage(this.engine, this.load, version.look);
+    const sight = this.drawn?.stage.sight;
+    if (sight) stage.lookAs(sight);
+    return stage;
+  }
+
+  /** Draws this stage from now on, moved by the mouse, in place of the one before. */
+  private turnTo(stage: ModelStage, version: Version): void {
+    const before = this.drawn?.stage;
+    if (before === stage) return;
+    this.drawn = { stage, version };
+    before?.dispose();
+    stage.scene.onAfterRenderObservable.add(() => this.placeLabels(stage));
+    // The wheel zooms the camera and doesn't scroll the page behind it.
+    stage.camera.attachControl(false);
+  }
+
+  private drawMoves(stage: ModelStage): void {
+    const playing = stage.playing();
+    this.moves.replaceChildren(...stage.moves().map((move) => this.moveButton(stage, move, move.id === playing)));
     this.moves.hidden = this.moves.childElementCount === 0;
   }
 
-  private moveButton(move: FigureMove, pressed: boolean): HTMLButtonElement {
+  private moveButton(stage: ModelStage, move: FigureMove, pressed: boolean): HTMLButtonElement {
     const button = this.canvas.ownerDocument.createElement("button");
     button.type = "button";
     button.className = "choice";
     button.textContent = move.label;
     button.setAttribute("aria-pressed", String(pressed));
     button.addEventListener("click", () => {
-      this.stage.play(move.id);
+      stage.play(move.id);
       for (const other of this.moves.children) other.setAttribute("aria-pressed", String(other === button));
     });
     return button;
   }
 
-  private placeLabels(): void {
-    const spots = this.stage.labelSpots(this.canvas.clientWidth, this.canvas.clientHeight);
+  private placeLabels(stage: ModelStage): void {
+    const spots = stage.labelSpots(this.canvas.clientWidth, this.canvas.clientHeight);
     const document = this.canvas.ownerDocument;
     while (this.labels.children.length < spots.length) this.labels.append(document.createElement("span"));
     while (this.labels.children.length > spots.length) this.labels.lastElementChild?.remove();
