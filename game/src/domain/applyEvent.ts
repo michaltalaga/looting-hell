@@ -1,0 +1,105 @@
+import type { StateEvent } from "./events";
+import type { CampaignState, FundsReason } from "./model/campaign";
+import { addLedgerEntry, openLedger } from "./model/campaign";
+import type { Fighter } from "./model/fighter";
+import { READY } from "./model/fighter";
+import type { HomeState } from "./model/home";
+import { withLevel, withWork } from "./model/home";
+import type { Stats } from "./model/stats";
+import { joinedBy } from "./model/warband";
+
+/** The campaign once something has happened in it. It asks no rules and rolls no dice: the event holds what came of them. */
+export function applyEvent(state: CampaignState, event: StateEvent): CampaignState {
+  switch (event.type) {
+    case "campaignOpened":
+      return event.campaign;
+    case "fundsGained":
+      return withFunds(state, event.amount, event.reason, event.subjectId);
+    case "fundsSpent":
+      return withFunds(state, -event.amount, event.reason, event.subjectId);
+    case "fighterHired":
+      return { ...state, warband: joinedBy(state.warband, event.fighter) };
+    case "fighterHealed":
+      return withFighter(state, event.fighterId, (fighter) => ({ ...fighter, condition: READY }));
+    case "fighterMended":
+      return withFighter(state, event.fighterId, (fighter) => mended(fighter, event.missions));
+    case "fighterWounded":
+      return withFighter(state, event.fighterId, (fighter) => ({ ...fighter, condition: { kind: "recovering", injuryId: event.injuryId, battlesToMiss: event.battlesToMiss } }));
+    case "fighterScarred":
+      return withFighter(state, event.fighterId, (fighter) => ({ ...withStat(fighter, event.statId, event.amount), lastingInjuries: [...fighter.lastingInjuries, event.injuryId] }));
+    case "fighterDied":
+      return {
+        ...state,
+        warband: { ...state.warband, fighters: state.warband.fighters.filter((fighter) => fighter.id !== event.fighterId) },
+        musterSelection: state.musterSelection.filter((id) => id !== event.fighterId),
+      };
+    case "experienceGained":
+      return withFighter(state, event.fighterId, (fighter) => ({ ...fighter, experience: fighter.experience + event.amount }));
+    case "levelGained":
+      return withFighter(state, event.fighterId, (fighter) => ({ ...withStat(fighter, event.statId, event.amount), advances: fighter.advances + 1 }));
+    case "leaderSucceeded":
+      return withFighter(state, event.newLeaderId, (fighter) => ({ ...fighter, leadsAs: event.leadsAs, abilities: [...fighter.abilities, ...event.abilities] }));
+    case "wagesOwed":
+      return withFighter(state, event.fighterId, ({ owed: _before, ...fighter }) => (event.amount > 0 ? { ...fighter, owed: event.amount } : fighter));
+    case "fighterUpdated":
+      return withFighter(state, event.fighterId, (fighter) => ({ ...fighter, stats: event.stats, gains: event.gains, equipment: event.equipment, abilities: event.abilities }));
+    case "improvementRaised":
+      return withHome(state, (home) => withWork(withLevel(home, event.improvementId, event.level), event.improvementId, event.missionsToBuild));
+    case "improvementLowered":
+      return withHome(state, (home) => withWork(withLevel(home, event.improvementId, event.level), event.improvementId, 0));
+    case "improvementBuilt":
+      return withHome(state, (home) => withWork(home, event.improvementId, event.missionsLeft));
+    case "improvementFinished":
+      return withHome(state, (home) => withWork(home, event.improvementId, 0));
+    case "missionChosen":
+      return { ...state, missionId: event.missionId };
+    case "musterChanged":
+      return { ...state, musterSelection: event.selection };
+    case "battleRecorded":
+      return {
+        ...state,
+        warband: { ...state.warband, battlesPlayed: state.warband.battlesPlayed + 1 },
+        lastAftermath: event.aftermath,
+        battlesSinceUpkeep: state.battlesSinceUpkeep + 1,
+      };
+    case "ledgerOpened":
+      return { ...state, ledger: openLedger(state.funds), battlesSinceUpkeep: 0 };
+    case "phaseChanged":
+      return { ...state, phase: event.phase };
+    case "battleJoined":
+    case "momentKept":
+      return state;
+  }
+}
+
+/** The campaign once all of these have happened in it, in order. */
+export function applyEvents(state: CampaignState, events: readonly StateEvent[]): CampaignState {
+  return events.reduce(applyEvent, state);
+}
+
+function withFunds(state: CampaignState, amount: number, kind: FundsReason, subjectId: string | null): CampaignState {
+  return { ...state, funds: state.funds + amount, ledger: addLedgerEntry(state.ledger, { kind, subjectId, amount }) };
+}
+
+function withFighter(state: CampaignState, fighterId: string, change: (fighter: Fighter) => Fighter): CampaignState {
+  return { ...state, warband: { ...state.warband, fighters: state.warband.fighters.map((fighter) => (fighter.id === fighterId ? change(fighter) : fighter)) } };
+}
+
+function withHome(state: CampaignState, change: (home: HomeState) => HomeState): CampaignState {
+  return { ...state, home: change(state.home) };
+}
+
+/** One of the fighter's numbers changed for good, by something that befell them and not their type. */
+function withStat(fighter: Fighter, statId: string, amount: number): Fighter {
+  return { ...fighter, stats: added(fighter.stats, statId, amount), ...(fighter.gains ? { gains: added(fighter.gains, statId, amount) } : {}) };
+}
+
+function added(stats: Stats, statId: string, amount: number): Stats {
+  return { ...stats, [statId]: (stats[statId] ?? 0) + amount };
+}
+
+function mended(fighter: Fighter, missions: number): Fighter {
+  if (fighter.condition.kind !== "recovering") return fighter;
+  const battlesToMiss = fighter.condition.battlesToMiss - missions;
+  return { ...fighter, condition: battlesToMiss > 0 ? { ...fighter.condition, battlesToMiss } : READY };
+}

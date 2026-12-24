@@ -1,7 +1,6 @@
-import { addLedgerEntry } from "../../domain/model/campaign";
 import { findRecruit } from "../../domain/model/warband";
 import { warbandTypeOf } from "../campaignContext";
-import { enlist, nameForHire } from "../fighterFactory";
+import { nameForHire, newFighter } from "../fighterFactory";
 import { fighterCapacity, hireCost } from "../queries";
 import type { Command, CommandHandler } from "./command";
 import { accepted, refused, requireFunds, requireNoWagesOwed, requirePhase } from "./command";
@@ -20,14 +19,6 @@ export const hire: CommandHandler<Extract<Command, { type: "hire" }>> = (state, 
   const cost = hireCost(context, state, recruit);
   const short = requireFunds(state, cost);
   if (short) return refused(short);
-  const { warband, fighter } = enlist(state.warband, recruit, nameForHire(type, state.warband));
-  return accepted(
-    {
-      ...state,
-      warband,
-      funds: state.funds - cost,
-      ledger: addLedgerEntry(state.ledger, { kind: "hire", subjectId: fighter.id, amount: -cost }),
-    },
-    { type: "fighterHired", fighterId: fighter.id, cost },
-  );
+  const fighter = newFighter(state.warband, recruit, nameForHire(type, state.warband));
+  return accepted(state, { type: "fighterHired", fighter }, { type: "fundsSpent", amount: cost, reason: "hire", subjectId: fighter.id });
 };

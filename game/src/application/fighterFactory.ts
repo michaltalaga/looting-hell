@@ -2,23 +2,20 @@ import type { Fighter } from "../domain/model/fighter";
 import { READY } from "../domain/model/fighter";
 import type { RecruitType, Warband, WarbandType } from "../domain/model/warband";
 
-/** Adds a new fighter of a recruit type to the warband, with a fresh id. */
-export function enlist(warband: Warband, recruit: RecruitType, name: string): { warband: Warband; fighter: Fighter } {
-  const fighter: Fighter = {
+/** A new fighter of a recruit type for the warband, with a fresh id: not in it until they are hired. */
+export function newFighter(warband: Warband, recruit: RecruitType, name: string): Fighter {
+  return {
     id: `${warband.id}-f${warband.nextSerial}`,
     name,
     recruitId: recruit.id,
     stats: recruit.stats,
+    gains: {},
     equipment: recruit.equipment,
     abilities: recruit.abilities,
     experience: 0,
     advances: 0,
     condition: READY,
     lastingInjuries: [],
-  };
-  return {
-    fighter,
-    warband: { ...warband, fighters: [...warband.fighters, fighter], nextSerial: warband.nextSerial + 1 },
   };
 }
 

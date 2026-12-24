@@ -2,10 +2,10 @@ import type { CampaignState } from "../domain/model/campaign";
 import { openLedger } from "../domain/model/campaign";
 import type { HomeState } from "../domain/model/home";
 import type { Warband } from "../domain/model/warband";
-import { findRecruit } from "../domain/model/warband";
+import { findRecruit, joinedBy } from "../domain/model/warband";
 import type { CampaignContext } from "./campaignContext";
 import { warbandTypeOf } from "./campaignContext";
-import { enlist } from "./fighterFactory";
+import { newFighter } from "./fighterFactory";
 
 const ID_RADIX = 36;
 const ID_RANGE = 1_000_000_000;
@@ -25,7 +25,7 @@ export function createCampaign(context: CampaignContext, warbandTypeId: string):
   const warband = type.startingRoster.reduce((current, starter) => {
     const recruit = findRecruit(type, starter.recruitId);
     if (!recruit) throw new Error(`Starting roster names unknown recruit "${starter.recruitId}"`);
-    return enlist(current, recruit, starter.name).warband;
+    return joinedBy(current, newFighter(current, recruit, starter.name));
   }, empty);
   const funds = type.startingFunds ?? context.theme.startingFunds;
   const home: HomeState = { levels: Object.fromEntries((type.startingBuildings ?? []).map((building) => [building.id, building.level])) };

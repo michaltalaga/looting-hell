@@ -1,10 +1,12 @@
 import { updateFighterAftermath } from "../../../domain/model/aftermath";
+import type { StateEvent } from "../../../domain/events";
 import type { Fighter } from "../../../domain/model/fighter";
 import type { StatDefinition } from "../../../domain/model/stats";
-import { adjustStat } from "../../../domain/model/stats";
-import { findFighter, replaceFighter } from "../../../domain/model/warband";
+import { roomFor } from "../../../domain/model/stats";
+import { findFighter } from "../../../domain/model/warband";
 import { rollBetween } from "../../../domain/ports/randomSource";
 import type { PostBattleContext, PostBattleStep } from "../../../domain/rules/postBattle";
+import { happened } from "../../../domain/rules/postBattle";
 import type { InjuryDefinition } from "../../../domain/rules/ruleset";
 import type { InjuryTableEntry } from "../injuries";
 import { INJURY_ROLL_SIDES, injuryForRoll } from "../injuries";
@@ -22,39 +24,34 @@ export class InjuryStep implements PostBattleStep {
   }
 
   apply(context: PostBattleContext): PostBattleContext {
-    const takenOut = context.report.fighters.filter((r) => r.warbandId === context.warband.id && r.takenOut);
+    const takenOut = context.report.fighters.filter((r) => r.warbandId === context.campaign.warband.id && r.takenOut);
     return takenOut.reduce((current, result) => this.injure(current, result.fighterId), context);
   }
 
   private injure(context: PostBattleContext, fighterId: string): PostBattleContext {
-    const fighter = findFighter(context.warband, fighterId);
+    const fighter = findFighter(context.campaign.warband, fighterId);
     if (!fighter) return context;
     const injury = injuryForRoll(this.table, rollBetween(context.random, 1, INJURY_ROLL_SIDES));
-    const died = injury.outcome.kind === "dead";
-    const warband = died
-      ? { ...context.warband, fighters: context.warband.fighters.filter((f) => f.id !== fighterId) }
-      : replaceFighter(context.warband, this.injured(fighter, injury));
     const aftermath = updateFighterAftermath(context.aftermath, fighterId, (entry) => ({
       ...entry,
       injuryId: injury.id,
-      died,
+      died: injury.outcome.kind === "dead",
     }));
-    return { ...context, warband, aftermath };
+    return happened({ ...context, aftermath }, ...this.outcome(fighter, injury));
   }
 
-  private injured(fighter: Fighter, injury: InjuryDefinition): Fighter {
-    const outcome = injury.outcome;
+  /** What the wound does to the fighter: nothing, where they walk it off. */
+  private outcome(fighter: Fighter, { id: injuryId, outcome }: InjuryDefinition): StateEvent[] {
+    const fighterId = fighter.id;
     switch (outcome.kind) {
+      case "dead":
+        return [{ type: "fighterDied", fighterId }];
+      case "recovered":
+        return [];
       case "missBattles":
-        return { ...fighter, condition: { kind: "recovering", injuryId: injury.id, battlesToMiss: outcome.battles } };
+        return [{ type: "fighterWounded", fighterId, injuryId, battlesToMiss: outcome.battles }];
       case "lasting":
-        return {
-          ...fighter,
-          stats: adjustStat(fighter.stats, this.stat(outcome.statId), outcome.amount),
-          lastingInjuries: [...fighter.lastingInjuries, injury.id],
-        };
-      default:
-        return fighter;
+        return [{ type: "fighterScarred", fighterId, injuryId, statId: outcome.statId, amount: roomFor(fighter.stats, this.stat(outcome.statId), outcome.amount) }];
     }
   }
 

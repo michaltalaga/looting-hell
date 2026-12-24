@@ -1,6 +1,7 @@
 import { updateFighterAftermath } from "../../../domain/model/aftermath";
-import { findFighter, replaceFighter } from "../../../domain/model/warband";
+import { findFighter } from "../../../domain/model/warband";
 import type { PostBattleContext, PostBattleStep } from "../../../domain/rules/postBattle";
+import { happened } from "../../../domain/rules/postBattle";
 
 export interface ExperienceAwards {
   /** For a fighter who was still standing at the end. */
@@ -28,28 +29,22 @@ export class ExperienceStep implements PostBattleStep {
   }
 
   apply(context: PostBattleContext): PostBattleContext {
-    const ownResults = context.report.fighters.filter((r) => r.warbandId === context.warband.id);
-    return ownResults.reduce((current, result) => this.award(current, result.fighterId, this.earned(context, result.fighterId, !result.takenOut)), context);
+    const ownResults = context.report.fighters.filter((r) => r.warbandId === context.campaign.warband.id);
+    return ownResults.reduce((current, result) => giveExperience(current, result.fighterId, this.earned(context, result.fighterId, !result.takenOut)), context);
   }
 
   private earned(context: PostBattleContext, fighterId: string, survived: boolean): number {
-    const won = context.report.winnerWarbandId === context.warband.id;
+    const won = context.report.winnerWarbandId === context.campaign.warband.id;
     const fromActions = context.report.actions
-      .filter((action) => action.warbandId === context.warband.id && action.fighterId === fighterId)
+      .filter((action) => action.warbandId === context.campaign.warband.id && action.fighterId === fighterId)
       .reduce((total, action) => total + (this.awards.perAction[action.kind] ?? 0) * action.count, 0);
     return fromActions + (survived ? this.awards.surviving : 0) + (won ? this.awards.victory : 0);
   }
+}
 
-  private award(context: PostBattleContext, fighterId: string, amount: number): PostBattleContext {
-    const fighter = findFighter(context.warband, fighterId);
-    if (!fighter || amount === 0) return context;
-    return {
-      ...context,
-      warband: replaceFighter(context.warband, { ...fighter, experience: fighter.experience + amount }),
-      aftermath: updateFighterAftermath(context.aftermath, fighterId, (entry) => ({
-        ...entry,
-        experienceGained: entry.experienceGained + amount,
-      })),
-    };
-  }
+/** Gives a fighter still in the band so much experience, and notes it in the aftermath. */
+export function giveExperience(context: PostBattleContext, fighterId: string, amount: number): PostBattleContext {
+  if (!findFighter(context.campaign.warband, fighterId) || amount === 0) return context;
+  const aftermath = updateFighterAftermath(context.aftermath, fighterId, (entry) => ({ ...entry, experienceGained: entry.experienceGained + amount }));
+  return happened({ ...context, aftermath }, { type: "experienceGained", fighterId, amount });
 }

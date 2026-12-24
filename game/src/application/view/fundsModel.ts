@@ -64,6 +64,12 @@ function ledgerLabel(entry: LedgerEntry, state: CampaignState, context: Campaign
       return `Heal ${fighterName(state, subject)}`;
     case "raise":
       return `${capitalised(context.theme.skin.improvementNoun)}: ${improvementName(context, subject)}`;
+    case "loot":
+      return "Loot";
+    case "prize":
+      return "The mission's prize";
+    case "underdog":
+      return "Against the odds";
     case "grant":
       return "Added in debug mode";
   }

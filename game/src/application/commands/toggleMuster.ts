@@ -13,5 +13,5 @@ export const toggleMuster: CommandHandler<Extract<Command, { type: "toggleMuster
     return refused({ code: "notEligible", fighterId: fighter.id });
   }
   const selection = selected ? state.musterSelection.filter((id) => id !== fighter.id) : [...state.musterSelection, fighter.id];
-  return accepted({ ...state, musterSelection: selection }, { type: "musterChanged", selection });
+  return accepted(state, { type: "musterChanged", selection });
 };

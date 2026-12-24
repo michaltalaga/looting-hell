@@ -182,8 +182,8 @@ export function stepContext(ctx: CampaignContext, state: CampaignState, battle: 
     theme: ctx.theme,
     hooks: hooksFor(ctx, state),
     random,
-    warband: state.warband,
-    funds: state.funds,
+    campaign: state,
+    events: [],
     aftermath: {
       reportId: battle.id,
       opponentName: "the Malebranche",

@@ -8,7 +8,7 @@ export class MissionRewardStep implements PostBattleStep {
   readonly id = "missionReward";
 
   apply(context: PostBattleContext): PostBattleContext {
-    if (!context.mission || context.report.winnerWarbandId !== context.warband.id) return context;
+    if (!context.mission || context.report.winnerWarbandId !== context.campaign.warband.id) return context;
     return context.mission.reward.reduce((current, line) => this.pay(current, line), context);
   }
 

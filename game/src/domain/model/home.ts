@@ -76,6 +76,21 @@ export function homeForWarband(home: HomeDefinition, warbandTypeId: string): Hom
   return { ...home, improvements: home.improvements.filter((improvement) => !improvement.warbands || improvement.warbands.includes(warbandTypeId)) };
 }
 
+/** The home with an improvement at a level; none takes it away. */
+export function withLevel(home: HomeState, improvementId: string, level: number): HomeState {
+  if (level > 0) return { ...home, levels: { ...home.levels, [improvementId]: level } };
+  const { [improvementId]: _gone, ...levels } = home.levels;
+  return { ...home, levels };
+}
+
+/** The home with so many missions of work left on an improvement; none clears it. */
+export function withWork(home: HomeState, improvementId: string, missions: number): HomeState {
+  const { [improvementId]: _done, ...others } = home.building ?? {};
+  const building = missions > 0 ? { ...others, [improvementId]: missions } : others;
+  const { building: _old, ...rest } = home;
+  return Object.keys(building).length > 0 ? { ...rest, building } : rest;
+}
+
 /** An effect together with the improvement that produced it. */
 export interface SourcedEffect {
   readonly effect: ImprovementEffect;

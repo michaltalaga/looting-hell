@@ -11,6 +11,8 @@ export interface Fighter {
   readonly name: string;
   readonly recruitId: string;
   readonly stats: Stats;
+  /** What the fighter gained and lost themselves on top of their type's numbers, by stat; not known in an older save. */
+  readonly gains?: Stats;
   readonly equipment: readonly string[];
   readonly abilities: readonly AbilityGrant[];
   readonly experience: number;

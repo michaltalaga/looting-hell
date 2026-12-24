@@ -63,8 +63,9 @@ export function findFighter(warband: Warband, fighterId: string): Fighter | unde
   return warband.fighters.find((fighter) => fighter.id === fighterId);
 }
 
-export function replaceFighter(warband: Warband, updated: Fighter): Warband {
-  return { ...warband, fighters: warband.fighters.map((f) => (f.id === updated.id ? updated : f)) };
+/** The band with a new fighter in it; the next one gets the next number. */
+export function joinedBy(warband: Warband, fighter: Fighter): Warband {
+  return { ...warband, fighters: [...warband.fighters, fighter], nextSerial: warband.nextSerial + 1 };
 }
 
 /** The type of fighter that leads a warband of this type; none for a band without leaders. */

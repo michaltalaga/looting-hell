@@ -1,6 +1,6 @@
-import type { Fighter } from "../../../domain/model/fighter";
-import { READY } from "../../../domain/model/fighter";
 import type { PostBattleContext, PostBattleStep } from "../../../domain/rules/postBattle";
+import { happened } from "../../../domain/rules/postBattle";
+import { isRecovering } from "../../../domain/model/fighter";
 import { MENDED_PER_MISSION } from "../healing";
 
 /** Fighters who sat this mission out while recovering are a mission closer to fighting again, or more with a field hospital. */
@@ -8,15 +8,10 @@ export class RecoveryStep implements PostBattleStep {
   readonly id = "recovery";
 
   apply(context: PostBattleContext): PostBattleContext {
-    const fought = new Set(context.report.fighters.filter((r) => r.warbandId === context.warband.id).map((r) => r.fighterId));
-    const mended = context.hooks.recovery(MENDED_PER_MISSION);
-    const fighters = context.warband.fighters.map((fighter) => fought.has(fighter.id) ? fighter : this.recover(fighter, mended));
-    return { ...context, warband: { ...context.warband, fighters } };
-  }
-
-  private recover(fighter: Fighter, missions: number): Fighter {
-    if (fighter.condition.kind !== "recovering") return fighter;
-    const battlesToMiss = fighter.condition.battlesToMiss - missions;
-    return { ...fighter, condition: battlesToMiss > 0 ? { ...fighter.condition, battlesToMiss } : READY };
+    const { warband } = context.campaign;
+    const fought = new Set(context.report.fighters.filter((r) => r.warbandId === warband.id).map((r) => r.fighterId));
+    const missions = context.hooks.recovery(MENDED_PER_MISSION);
+    const mending = warband.fighters.filter((fighter) => isRecovering(fighter) && !fought.has(fighter.id));
+    return happened(context, ...mending.map((fighter) => ({ type: "fighterMended" as const, fighterId: fighter.id, missions })));
   }
 }

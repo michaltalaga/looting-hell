@@ -1,6 +1,4 @@
-import type { DomainEvent } from "../../domain/events";
-import type { Ledger } from "../../domain/model/campaign";
-import { addLedgerEntry, openLedger } from "../../domain/model/campaign";
+import type { StateEvent } from "../../domain/events";
 import type { Fighter } from "../../domain/model/fighter";
 import type { HomeState } from "../../domain/model/home";
 import type { HomeRules } from "../../domain/rules/homeRules";
@@ -27,49 +25,41 @@ export const enterCamp: CommandHandler<Extract<Command, { type: "enterCamp" }>> 
     homeRules: rules,
     dueFor: (home) => upkeepBill(context, { ...state, home }, sent, state.battlesSinceUpkeep).buildings,
   });
-  const owedBefore = new Map(state.warband.fighters.map((fighter) => [fighter.id, fighter.owed ?? 0]));
-  const due = wagesDue(context, state, sent, state.battlesSinceUpkeep).map((wage) => ({ ...wage, amount: wage.amount + (owedBefore.get(wage.fighterId) ?? 0) }));
+  const { fighters } = state.warband;
+  const due = wagesDue(context, state, sent, state.battlesSinceUpkeep).map((wage, index) => ({ ...wage, amount: wage.amount + (fighters[index]?.owed ?? 0) }));
   const payment = context.ruleset.wages.pay(state.funds - settlement.paid, due);
-  const ledger = withCharge(withCharge(openLedger(state.funds), "upkeep", settlement.paid), "wages", payment.paid);
-  const lowered: DomainEvent[] = settlement.lowered.map((improvementId) => ({
-    type: "improvementLowered",
-    improvementId,
-    level: rules.level(settlement.home, improvementId),
-  }));
-  const home = rules.afterMission(settlement.home);
-  const paid = settlement.paid + payment.paid;
   return accepted(
-    {
-      ...state,
-      home,
-      warband: { ...state.warband, fighters: state.warband.fighters.map((fighter) => withOwed(fighter, payment)) },
-      funds: state.funds - paid,
-      ledger,
-      phase: "camp",
-      battlesSinceUpkeep: 0,
-    },
-    ...lowered,
-    ...finished(settlement.home, home, rules),
-    { type: "upkeepCharged", amount: paid },
+    state,
+    { type: "ledgerOpened" },
+    ...settlement.lowered.map((improvementId) => ({ type: "improvementLowered" as const, improvementId, level: rules.level(settlement.home, improvementId) })),
+    ...spent("upkeep", settlement.paid),
+    ...spent("wages", payment.paid),
+    ...debts(fighters, payment),
+    ...building(settlement.home, rules),
     { type: "phaseChanged", phase: "camp" },
   );
 };
 
-function withCharge(ledger: Ledger, kind: "upkeep" | "wages", amount: number): Ledger {
-  return amount > 0 ? addLedgerEntry(ledger, { kind, subjectId: null, amount: -amount }) : ledger;
+function spent(reason: "upkeep" | "wages", amount: number): StateEvent[] {
+  return amount > 0 ? [{ type: "fundsSpent", amount, reason, subjectId: null }] : [];
 }
 
-/** The fighter with what they are still owed after the pay, if anything. */
-function withOwed(fighter: Fighter, payment: WagePayment): Fighter {
-  const { owed: _before, ...rest } = fighter;
-  const owed = payment.owed.get(fighter.id) ?? 0;
-  return owed > 0 ? { ...rest, owed } : rest;
+/** What each fighter is still owed after the pay, for those whose debt it changed. */
+function debts(fighters: readonly Fighter[], payment: WagePayment): StateEvent[] {
+  return fighters
+    .map((fighter) => ({ before: fighter.owed ?? 0, fighterId: fighter.id, amount: payment.owed.get(fighter.id) ?? 0 }))
+    .filter(({ before, amount }) => amount !== before)
+    .map(({ fighterId, amount }) => ({ type: "wagesOwed", fighterId, amount }));
 }
 
-/** The buildings whose newest level stood up during the mission. */
-function finished(before: HomeState, after: HomeState, rules: HomeRules): DomainEvent[] {
+/** The buildings under way: each a mission nearer done, or standing. */
+function building(home: HomeState, rules: HomeRules): StateEvent[] {
+  const after = rules.afterMission(home);
   return rules
     .improvements()
-    .filter((improvement) => rules.missionsToBuild(before, improvement.id) > 0 && rules.missionsToBuild(after, improvement.id) === 0)
-    .map((improvement) => ({ type: "improvementFinished", improvementId: improvement.id, level: rules.level(after, improvement.id) }));
+    .filter(({ id }) => rules.missionsToBuild(home, id) > 0)
+    .map(({ id: improvementId }) => {
+      const missionsLeft = rules.missionsToBuild(after, improvementId);
+      return missionsLeft > 0 ? { type: "improvementBuilt", improvementId, missionsLeft } : { type: "improvementFinished", improvementId, level: rules.level(after, improvementId) };
+    });
 }

@@ -10,8 +10,9 @@ export const chooseMission: CommandHandler<Extract<Command, { type: "chooseMissi
   const offered = context.missions.missionsFor(state.warband.typeId).some((mission) => mission.id === command.missionId);
   if (!offered) return refused({ code: "unknownMission", missionId: command.missionId });
   return accepted(
-    { ...state, phase: "muster", missionId: command.missionId, musterSelection: selectionOnArrival(state, context) },
+    state,
     { type: "missionChosen", missionId: command.missionId },
+    { type: "musterChanged", selection: selectionOnArrival(state, context) },
     { type: "phaseChanged", phase: "muster" },
   );
 };

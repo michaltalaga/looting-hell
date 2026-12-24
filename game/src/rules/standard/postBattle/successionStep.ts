@@ -1,7 +1,8 @@
-import type { AbilityGrant } from "../../../domain/model/abilities";
+import { lacking } from "../../../domain/model/abilities";
 import type { Fighter } from "../../../domain/model/fighter";
-import { leaderTypeOf, leads, replaceFighter } from "../../../domain/model/warband";
+import { leaderTypeOf, leads } from "../../../domain/model/warband";
 import type { PostBattleContext, PostBattleStep } from "../../../domain/rules/postBattle";
+import { happened } from "../../../domain/rules/postBattle";
 import type { SuccessionRule } from "../../../domain/rules/succession";
 
 /**
@@ -18,22 +19,15 @@ export class SuccessionStep implements PostBattleStep {
   }
 
   apply(context: PostBattleContext): PostBattleContext {
-    const type = context.theme.warbandTypes.find((candidate) => candidate.id === context.warband.typeId);
+    const type = context.theme.warbandTypes.find((candidate) => candidate.id === context.campaign.warband.typeId);
     const leader = type && leaderTypeOf(type);
-    if (!leader || context.warband.fighters.some((fighter) => leads(type, fighter))) return context;
-    const heir = this.rule.heir(context.warband.fighters);
+    if (!leader || context.campaign.warband.fighters.some((fighter) => leads(type, fighter))) return context;
+    const heir = this.rule.heir(context.campaign.warband.fighters);
     if (!heir) return context;
-    const abilities = withAbilities(heir.abilities, leader.abilities);
-    return {
-      ...context,
-      warband: replaceFighter(context.warband, { ...heir, leadsAs: leader.id, abilities }),
-      aftermath: { ...context.aftermath, newLeaderId: heir.id },
-    };
+    const abilities = lacking(heir.abilities, leader.abilities);
+    const aftermath = { ...context.aftermath, newLeaderId: heir.id };
+    return happened({ ...context, aftermath }, { type: "leaderSucceeded", newLeaderId: heir.id, leadsAs: leader.id, abilities });
   }
-}
-
-function withAbilities(own: readonly AbilityGrant[], gained: readonly AbilityGrant[]): readonly AbilityGrant[] {
-  return [...own, ...gained.filter((grant) => !own.some((known) => known.id === grant.id))];
 }
 
 /** The most experienced fighter left takes over; of equals, the one longest with the band. */

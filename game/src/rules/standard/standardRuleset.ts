@@ -1,8 +1,9 @@
 import type { Ruleset } from "../../domain/rules/ruleset";
+import { ADVANCE_THRESHOLDS, AutomaticChoice, StatBranches, ThresholdAdvancement } from "./advancement";
 import { InjuryHealing } from "./healing";
 import { ExperienceRating } from "./rating";
 import { INJURY_TABLE } from "./injuries";
-import { ADVANCE_THRESHOLDS, AdvancementStep, AutomaticChoice, StatBranches } from "./postBattle/advancementStep";
+import { AdvancementStep } from "./postBattle/advancementStep";
 import { ExperienceStep, STANDARD_EXPERIENCE } from "./postBattle/experienceStep";
 import { InjuryStep } from "./postBattle/injuryStep";
 import { LootStep } from "./postBattle/lootStep";
@@ -18,18 +19,20 @@ import { LowerLevelsWhenUnpaid, OweWhatIsUnpaid, PerMissionUpkeep } from "./upke
 /** The first ruleset: Mordheim-like injuries and experience, missions that pay on success, upkeep and wages per mission. */
 export function standardRuleset(): Ruleset {
   const injuries = INJURY_TABLE.map((entry) => entry.injury);
+  const advancement = new ThresholdAdvancement(ADVANCE_THRESHOLDS, STANDARD_STATS, new StatBranches(ADVANCEABLE_STATS), new AutomaticChoice());
   return {
     id: "standard-1",
     stats: STANDARD_STATS,
     weaponStats: WEAPON_STATS,
     pricing: new PointsPricing(),
     injuries,
+    advancement,
     postBattle: [
       new RecoveryStep(),
       new InjuryStep(INJURY_TABLE, STANDARD_STATS),
       new ExperienceStep(STANDARD_EXPERIENCE),
       new UnderdogStep(STANDARD_UNDERDOG),
-      new AdvancementStep(ADVANCE_THRESHOLDS, STANDARD_STATS, new StatBranches(ADVANCEABLE_STATS), new AutomaticChoice()),
+      new AdvancementStep(advancement),
       new SuccessionStep(new MostExperienced()),
       new LootStep(),
       new MissionRewardStep(),

@@ -11,9 +11,13 @@ export interface StatDefinition {
   readonly max: number;
 }
 
+/** How much of a change a stat has room for inside its limits. */
+export function roomFor(stats: Stats, definition: StatDefinition, delta: number): number {
+  const current = stats[definition.id] ?? 0;
+  return Math.min(definition.max, Math.max(definition.min, current + delta)) - current;
+}
+
 /** Returns new stats with one stat changed by delta, kept inside the stat's limits. */
 export function adjustStat(stats: Stats, definition: StatDefinition, delta: number): Stats {
-  const current = stats[definition.id] ?? 0;
-  const next = Math.min(definition.max, Math.max(definition.min, current + delta));
-  return { ...stats, [definition.id]: next };
+  return { ...stats, [definition.id]: (stats[definition.id] ?? 0) + roomFor(stats, definition, delta) };
 }

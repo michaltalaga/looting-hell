@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { accepted } from "../../../src/application/commands/command";
-import { enlist, nameForHire } from "../../../src/application/fighterFactory";
+import { nameForHire, newFighter } from "../../../src/application/fighterFactory";
 import { createCampaign } from "../../../src/application/newCampaign";
 import { chosenMission, encounterOf, healCost, hireCost, intelLevel, previewMuster, upkeepBill, wagesDue } from "../../../src/application/queries";
 import { reportProblem } from "../../../src/application/reportCheck";
 import { warbandTypeOf } from "../../../src/application/campaignContext";
+import { joinedBy } from "../../../src/domain/model/warband";
 import { LANDSKNECHTS } from "../../../src/themes/lootingHell/landsknechts";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { ScriptedRandom, attempt, context, d100, fighterNamed, firstMission, inPhase, mustered, newCampaign, refusalOf, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
@@ -55,7 +56,7 @@ describe("hire", () => {
     expect(hired).toMatchObject({ name: "Grietje", recruitId: "rioter", experience: 0 });
     expect(outcome.state.funds).toBe(500 - rioterCost);
     expect(outcome.state.ledger.entries).toEqual([{ kind: "hire", subjectId: hired?.id, amount: -rioterCost }]);
-    expect(outcome.events).toEqual([{ type: "fighterHired", fighterId: hired?.id, cost: rioterCost }]);
+    expect(outcome.events).toEqual([{ type: "fighterHired", fighter: hired }, { type: "fundsSpent", amount: rioterCost, reason: "hire", subjectId: hired?.id }]);
   });
 
   it("charges less with a tavern", () => {
@@ -100,7 +101,7 @@ describe("heal", () => {
     if (!outcome.ok) throw new Error("refused");
     expect(fighterNamed(outcome.state, "Mother Geertruy").condition).toEqual({ kind: "ready" });
     expect(outcome.state.funds).toBe(500 - 75);
-    expect(outcome.events).toEqual([{ type: "fighterHealed", fighterId: matriarch.id, cost: 75 }]);
+    expect(outcome.events).toEqual([{ type: "fighterHealed", fighterId: matriarch.id }, { type: "fundsSpent", amount: 75, reason: "heal", subjectId: matriarch.id }]);
   });
 
   it("charges less with a field hospital's second level", () => {
@@ -124,7 +125,10 @@ describe("raise", () => {
     expect(outcome.state.home).toEqual({ levels: { "bonesetters-tent": 1, "gaping-jaw": 1 } });
     expect(outcome.state.funds).toBe(340);
     expect(outcome.state.ledger.entries).toEqual([{ kind: "raise", subjectId: "gaping-jaw", amount: -160 }]);
-    expect(outcome.events).toEqual([{ type: "improvementRaised", improvementId: "gaping-jaw", level: 1, cost: 160 }]);
+    expect(outcome.events).toEqual([
+      { type: "improvementRaised", improvementId: "gaping-jaw", level: 1, missionsToBuild: 0 },
+      { type: "fundsSpent", amount: 160, reason: "raise", subjectId: "gaping-jaw" },
+    ]);
   });
 
   it("refuses the wrong phase, the home's own refusals and short funds", () => {
@@ -160,7 +164,7 @@ describe("chooseMission", () => {
     expect(outcome.state.phase).toBe("muster");
     expect(outcome.state.missionId).toBe("counting-house");
     expect(outcome.state.musterSelection).toEqual([]);
-    expect(outcome.events).toEqual([{ type: "missionChosen", missionId: "counting-house" }, { type: "phaseChanged", phase: "muster" }]);
+    expect(outcome.events).toEqual([{ type: "missionChosen", missionId: "counting-house" }, { type: "musterChanged", selection: [] }, { type: "phaseChanged", phase: "muster" }]);
   });
 
   it("keeps the team of the last mission, less those who can no longer go", () => {
@@ -249,7 +253,9 @@ describe("recordBattle", () => {
       fundsGained: 20 + (reward?.funds ?? 0),
     });
     expect(state.lastAftermath?.fighters.map((f) => f.name)).toEqual(mustering.warband.fighters.map((f) => f.name));
-    expect(outcome.events.map((e) => e.type)).toEqual(["battleRecorded", "phaseChanged"]);
+    expect(outcome.events.map((e) => e.type).slice(-2)).toEqual(["battleRecorded", "phaseChanged"]);
+    expect(outcome.events).toContainEqual({ type: "fundsGained", amount: 20, reason: "loot", subjectId: "mammons-gold" });
+    expect(outcome.events).toContainEqual({ type: "fundsGained", amount: reward?.funds, reason: "prize", subjectId: "mammons-gold" });
   });
 
   it("announces deaths and drops the dead from the muster", () => {
@@ -274,7 +280,7 @@ describe("recordBattle", () => {
     if (!outcome.ok) throw new Error("refused");
     const newLeaderId = outcome.state.lastAftermath?.newLeaderId;
     expect(outcome.state.warband.fighters.find((fighter) => fighter.id === newLeaderId)?.leadsAs).toBe(matriarch.recruitId);
-    expect(outcome.events).toContainEqual({ type: "leaderSucceeded", newLeaderId });
+    expect(outcome.events).toContainEqual(expect.objectContaining({ type: "leaderSucceeded", newLeaderId, leadsAs: matriarch.recruitId }));
   });
 
   it("names a loss, which pays nothing, and copes with a report without an opponent", () => {
@@ -342,7 +348,9 @@ describe("enterCamp", () => {
       ],
     });
     expect(outcome.events).toEqual([
-      { type: "upkeepCharged", amount: buildings + wages },
+      { type: "ledgerOpened" },
+      { type: "fundsSpent", amount: buildings, reason: "upkeep", subjectId: null },
+      { type: "fundsSpent", amount: wages, reason: "wages", subjectId: null },
       { type: "phaseChanged", phase: "camp" },
     ]);
   });
@@ -365,7 +373,7 @@ describe("enterCamp", () => {
     expect(outcome.state.home).toEqual({ levels: {} });
     expect(outcome.state.funds).toBe(0);
     expect(outcome.state.ledger.entries).toEqual([{ kind: "wages", subjectId: null, amount: -1 }]);
-    expect(outcome.events[0]).toEqual({ type: "improvementLowered", improvementId: "bell-of-alarms", level: 0 });
+    expect(outcome.events).toContainEqual({ type: "improvementLowered", improvementId: "bell-of-alarms", level: 0 });
   });
 
   it("owes each fighter the wages the coffer can't pay, in roster order, and pays them first after the next mission", () => {
@@ -426,7 +434,7 @@ describe("grantFunds", () => {
     if (!outcome.ok) throw new Error("refused");
     expect(outcome.state.funds).toBe(camp.funds + 100);
     expect(outcome.state.ledger.entries).toEqual([{ kind: "grant", subjectId: null, amount: 100 }]);
-    expect(outcome.events).toEqual([{ type: "fundsGranted", amount: 100 }]);
+    expect(outcome.events).toEqual([{ type: "fundsGained", amount: 100, reason: "grant", subjectId: null }]);
   });
 
   it("works in every phase, so a tester can top up wherever they are", () => {
@@ -504,15 +512,16 @@ describe("fighter factory", () => {
   it("names hires from the pool, then numbers them", () => {
     const pool = { ...MAD_MEGS_MOB, namePool: ["Grietje"] };
     expect(nameForHire(pool, camp.warband)).toBe("Grietje");
-    const taken = enlist(camp.warband, MAD_MEGS_MOB.recruits[1]!, "Grietje").warband;
+    const taken = joinedBy(camp.warband, newFighter(camp.warband, MAD_MEGS_MOB.recruits[1]!, "Grietje"));
     expect(nameForHire(pool, taken)).toBe(`Grietje ${taken.nextSerial}`);
     expect(nameForHire({ ...pool, namePool: [] }, taken)).toBe(`Recruit ${taken.nextSerial}`);
   });
 
   it("gives every fighter a fresh id", () => {
-    const { warband, fighter } = enlist(camp.warband, MAD_MEGS_MOB.recruits[1]!, "New");
-    expect(fighter.id).toBe(`${camp.warband.id}-f${camp.warband.nextSerial}`);
-    expect(warband.nextSerial).toBe(camp.warband.nextSerial + 1);
+    const recruit = MAD_MEGS_MOB.recruits[1]!;
+    const first = newFighter(camp.warband, recruit, "New");
+    const second = newFighter(joinedBy(camp.warband, first), recruit, "Newer");
+    expect(new Set([...camp.warband.fighters, first, second].map((fighter) => fighter.id)).size).toBe(camp.warband.fighters.length + 2);
   });
 
   it("builds an accepted outcome", () => {

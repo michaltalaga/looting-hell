@@ -1,8 +1,10 @@
+import { applyEvents } from "../applyEvent";
 import type { BattleReport } from "../contracts/battleReport";
+import type { StateEvent } from "../events";
 import type { AftermathRecord } from "../model/aftermath";
+import type { CampaignState } from "../model/campaign";
 import type { MissionDefinition } from "../model/mission";
 import type { Theme } from "../model/theme";
-import type { Warband } from "../model/warband";
 import type { RandomSource } from "../ports/randomSource";
 import type { EffectHooks } from "./effects";
 
@@ -14,9 +16,17 @@ export interface PostBattleContext {
   readonly theme: Theme;
   readonly hooks: EffectHooks;
   readonly random: RandomSource;
-  readonly warband: Warband;
-  readonly funds: number;
+  /** The campaign as the steps so far have left it: changed only by what happens (`happened`). */
+  readonly campaign: CampaignState;
+  /** What the steps so far made happen, in order. */
+  readonly events: readonly StateEvent[];
+  /** The summary the steps write for the player, beside what they make happen. */
   readonly aftermath: AftermathRecord;
+}
+
+/** The sequence once these have happened too. */
+export function happened(context: PostBattleContext, ...events: readonly StateEvent[]): PostBattleContext {
+  return { ...context, campaign: applyEvents(context.campaign, events), events: [...context.events, ...events] };
 }
 
 /**

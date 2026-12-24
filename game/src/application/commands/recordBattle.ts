@@ -1,5 +1,4 @@
 import type { BattleReport } from "../../domain/contracts/battleReport";
-import type { DomainEvent } from "../../domain/events";
 import type { AftermathRecord, BattleOutcome } from "../../domain/model/aftermath";
 import type { Warband } from "../../domain/model/warband";
 import { findFighter } from "../../domain/model/warband";
@@ -24,30 +23,11 @@ export const recordBattle: CommandHandler<Extract<Command, { type: "recordBattle
     theme: context.theme,
     hooks: hooksFor(context, state),
     random: context.random,
-    warband: state.warband,
-    funds: state.funds,
+    campaign: state,
+    events: [],
     aftermath: { ...firstAftermath(command.report, state.warband), missionId: mission?.id ?? null },
   });
-  const deaths: DomainEvent[] = result.aftermath.fighters
-    .filter((entry) => entry.died)
-    .map((entry) => ({ type: "fighterDied", fighterId: entry.fighterId }));
-  const { newLeaderId } = result.aftermath;
-  const succession: DomainEvent[] = newLeaderId === undefined ? [] : [{ type: "leaderSucceeded", newLeaderId }];
-  return accepted(
-    {
-      ...state,
-      warband: { ...result.warband, battlesPlayed: result.warband.battlesPlayed + 1 },
-      funds: result.funds,
-      phase: "aftermath",
-      lastAftermath: result.aftermath,
-      battlesSinceUpkeep: state.battlesSinceUpkeep + 1,
-      musterSelection: state.musterSelection.filter((id) => result.warband.fighters.some((f) => f.id === id)),
-    },
-    { type: "battleRecorded", reportId: command.report.id, fundsGained: result.aftermath.fundsGained },
-    ...deaths,
-    ...succession,
-    { type: "phaseChanged", phase: "aftermath" },
-  );
+  return accepted(state, ...result.events, { type: "battleRecorded", aftermath: result.aftermath }, { type: "phaseChanged", phase: "aftermath" });
 };
 
 /** The aftermath before any step has run: who fought, who took them out, and the result. */

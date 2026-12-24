@@ -12,7 +12,7 @@ describe("campaign session", () => {
   it("announces the domain events and then the new state", () => {
     const { session, events } = sessionFor(context());
     session.dispatch({ type: "raise", improvementId: "gaping-jaw" });
-    expect(events.map((e) => e.type)).toEqual(["improvementRaised", "stateChanged"]);
+    expect(events.map((e) => e.type)).toEqual(["improvementRaised", "fundsSpent", "stateChanged"]);
     expect(session.state.home.levels["gaping-jaw"]).toBe(1);
   });
 

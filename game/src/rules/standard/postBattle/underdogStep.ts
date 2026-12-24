@@ -1,6 +1,6 @@
-import { updateFighterAftermath } from "../../../domain/model/aftermath";
-import { findFighter, replaceFighter } from "../../../domain/model/warband";
 import type { PostBattleContext, PostBattleStep } from "../../../domain/rules/postBattle";
+import { happened } from "../../../domain/rules/postBattle";
+import { giveExperience } from "./experienceStep";
 
 export interface UnderdogTuning {
   /** The smallest rating gap that earns a bonus. */
@@ -32,41 +32,17 @@ export class UnderdogStep implements PostBattleStep {
   apply(context: PostBattleContext): PostBattleContext {
     const gap = this.ratingGap(context);
     if (gap < this.tuning.minimumGap) return context;
+    const { experience } = this.tuning;
     const funds = Math.min(this.tuning.maximumFunds, Math.floor(gap / this.tuning.ratingPerFund));
-    const withExperience = this.giveExperience(context);
-    return {
-      ...withExperience,
-      funds: withExperience.funds + funds,
-      aftermath: {
-        ...withExperience.aftermath,
-        underdog: { ratingGap: gap, funds, experience: this.tuning.experience },
-        fundsGained: withExperience.aftermath.fundsGained + funds,
-      },
-    };
+    const fought = context.report.fighters.filter((r) => r.warbandId === context.campaign.warband.id);
+    const learned = fought.reduce((current, result) => giveExperience(current, result.fighterId, experience), context);
+    const aftermath = { ...learned.aftermath, underdog: { ratingGap: gap, funds, experience }, fundsGained: learned.aftermath.fundsGained + funds };
+    return happened({ ...learned, aftermath }, { type: "fundsGained", amount: funds, reason: "underdog", subjectId: null });
   }
 
   private ratingGap(context: PostBattleContext): number {
-    const own = context.report.participants.find((p) => p.warbandId === context.warband.id);
-    const strongestRival = Math.max(0, ...context.report.participants.filter((p) => p.warbandId !== context.warband.id).map((p) => p.rating));
+    const own = context.report.participants.find((p) => p.warbandId === context.campaign.warband.id);
+    const strongestRival = Math.max(0, ...context.report.participants.filter((p) => p.warbandId !== context.campaign.warband.id).map((p) => p.rating));
     return own ? strongestRival - own.rating : 0;
-  }
-
-  private giveExperience(context: PostBattleContext): PostBattleContext {
-    const fought = context.report.fighters.filter((r) => r.warbandId === context.warband.id);
-    return fought.reduce((current, result) => {
-      const fighter = findFighter(current.warband, result.fighterId);
-      if (!fighter) return current;
-      return {
-        ...current,
-        warband: replaceFighter(current.warband, {
-          ...fighter,
-          experience: fighter.experience + this.tuning.experience,
-        }),
-        aftermath: updateFighterAftermath(current.aftermath, fighter.id, (entry) => ({
-          ...entry,
-          experienceGained: entry.experienceGained + this.tuning.experience,
-        })),
-      };
-    }, context);
   }
 }

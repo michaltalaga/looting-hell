@@ -5,17 +5,18 @@ import type { Warband } from "./warband";
 /** Where the warband is in the loop between fights: counting the last one, at home, reading the board of missions, or choosing who goes. */
 export type Phase = "aftermath" | "camp" | "board" | "muster";
 
-export type LedgerEntryKind = "upkeep" | "wages" | "hire" | "heal" | "raise" | "grant";
+/** What the funds were gained by or spent on. */
+export type FundsReason = "upkeep" | "wages" | "hire" | "heal" | "raise" | "grant" | "loot" | "prize" | "underdog";
 
 export interface LedgerEntry {
-  readonly kind: LedgerEntryKind;
-  /** The fighter, recruit or improvement the entry is about. */
+  readonly kind: FundsReason;
+  /** The fighter, improvement or loot the entry is about. */
   readonly subjectId: string | null;
   /** Signed: spending is negative. */
   readonly amount: number;
 }
 
-/** Every change to the funds during one visit to the home. */
+/** Every change to the funds since the band last came home. */
 export interface Ledger {
   readonly opening: number;
   readonly entries: readonly LedgerEntry[];
@@ -35,6 +36,8 @@ export interface CampaignState {
   readonly lastAftermath: AftermathRecord | null;
   /** Missions gone on since upkeep was last charged. */
   readonly battlesSinceUpkeep: number;
+  /** How many steps of its chronicle led here; none in a game saved before campaigns had one. */
+  readonly steps?: number;
 }
 
 export function openLedger(funds: number): Ledger {

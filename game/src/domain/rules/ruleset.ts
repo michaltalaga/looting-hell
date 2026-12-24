@@ -1,6 +1,7 @@
 import type { Fighter } from "../model/fighter";
 import type { HomeState } from "../model/home";
 import type { StatDefinition } from "../model/stats";
+import type { AdvancementRule } from "./advancement";
 import type { FighterPricing } from "./pricing";
 import type { EquipmentDefinition } from "../model/equipment";
 import type { Wage, Warband, WarbandType } from "../model/warband";
@@ -112,6 +113,7 @@ export interface Ruleset {
   /** What a fighter type is worth, suggested to whoever sets its price. */
   readonly pricing: FighterPricing;
   readonly injuries: readonly InjuryDefinition[];
+  readonly advancement: AdvancementRule;
   readonly postBattle: readonly PostBattleStep[];
   readonly upkeep: UpkeepPolicy;
   readonly arrears: ArrearsRule;

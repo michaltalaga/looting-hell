@@ -1,4 +1,5 @@
 import type { HomeDefinition, HomeState, ImprovementDefinition, ImprovementLevel, SourcedEffect } from "../../domain/model/home";
+import { withLevel, withWork } from "../../domain/model/home";
 import type { Refusal } from "../../domain/model/refusal";
 import type { HomeRules, RaiseCheck } from "../../domain/rules/homeRules";
 
@@ -44,12 +45,12 @@ export class DataDrivenHomeRules implements HomeRules {
     if (check.refusals.length > 0) {
       throw new Error(`Can't raise ${improvementId}: ${check.refusals.map((r) => r.code).join(", ")}`);
     }
-    const raised = this.withLevel(home, improvementId, this.level(home, improvementId) + 1);
-    return this.withWork(raised, improvementId, check.nextLevel?.buildMissions ?? 0);
+    const raised = withLevel(home, improvementId, this.level(home, improvementId) + 1);
+    return withWork(raised, improvementId, check.nextLevel?.buildMissions ?? 0);
   }
 
   lower(home: HomeState, improvementId: string): HomeState {
-    return this.withWork(this.withLevel(home, improvementId, Math.max(0, this.level(home, improvementId) - 1)), improvementId, 0);
+    return withWork(withLevel(home, improvementId, Math.max(0, this.level(home, improvementId) - 1)), improvementId, 0);
   }
 
   isDormant(home: HomeState, improvementId: string): boolean {
@@ -63,7 +64,7 @@ export class DataDrivenHomeRules implements HomeRules {
   }
 
   afterMission(home: HomeState): HomeState {
-    return Object.keys(home.building ?? {}).reduce((current, id) => this.withWork(current, id, this.missionsToBuild(current, id) - 1), home);
+    return Object.keys(home.building ?? {}).reduce((current, id) => withWork(current, id, this.missionsToBuild(current, id) - 1), home);
   }
 
   improvementUpkeep(home: HomeState, improvementId: string): number {
@@ -99,21 +100,6 @@ export class DataDrivenHomeRules implements HomeRules {
   /** The highest level that stands, leaving out one still being built. */
   private standingLevel(home: HomeState, improvementId: string): number {
     return this.level(home, improvementId) - (this.missionsToBuild(home, improvementId) > 0 ? 1 : 0);
-  }
-
-  private withLevel(home: HomeState, improvementId: string, level: number): HomeState {
-    const levels = { ...home.levels };
-    if (level === 0) delete levels[improvementId];
-    else levels[improvementId] = level;
-    return { ...home, levels };
-  }
-
-  /** The home with so many missions of work left on an improvement; none clears it. */
-  private withWork(home: HomeState, improvementId: string, missions: number): HomeState {
-    const { [improvementId]: _done, ...others } = home.building ?? {};
-    const building = missions > 0 ? { ...others, [improvementId]: missions } : others;
-    const { building: _old, ...rest } = home;
-    return Object.keys(building).length > 0 ? { ...rest, building } : rest;
   }
 
   private stillBuilding(home: HomeState, improvementId: string): Refusal[] {

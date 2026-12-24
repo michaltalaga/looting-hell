@@ -62,3 +62,8 @@ export function fighterScope(fighterId: string): AbilityScope {
 export function referenceFrom(grant: AbilityGrant, scope: AbilityScope): AbilityReference {
   return { id: grant.id, params: grant.params ?? {}, scope };
 }
+
+/** Those abilities on offer that aren't among one's own. */
+export function lacking(own: readonly AbilityGrant[], offered: readonly AbilityGrant[]): readonly AbilityGrant[] {
+  return offered.filter((grant) => !own.some((known) => known.id === grant.id));
+}

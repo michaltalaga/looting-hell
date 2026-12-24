@@ -6,5 +6,5 @@ export const goTo: CommandHandler<Extract<Command, { type: "goTo" }>> = (state, 
   if (state.phase === "aftermath" || state.phase === command.phase) {
     return refused({ code: "wrongPhase", expected: command.phase === "camp" ? "muster" : "camp", actual: state.phase });
   }
-  return accepted({ ...state, phase: command.phase }, { type: "phaseChanged", phase: command.phase });
+  return accepted(state, { type: "phaseChanged", phase: command.phase });
 };

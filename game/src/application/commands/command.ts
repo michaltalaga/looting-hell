@@ -1,5 +1,6 @@
 import type { BattleReport } from "../../domain/contracts/battleReport";
-import type { DomainEvent } from "../../domain/events";
+import { applyEvents } from "../../domain/applyEvent";
+import type { DomainEvent, StateEvent } from "../../domain/events";
 import type { CampaignState, Phase } from "../../domain/model/campaign";
 import { wagesOwed } from "../../domain/model/fighter";
 import type { Refusal } from "../../domain/model/refusal";
@@ -22,11 +23,12 @@ export type Outcome =
   | { readonly ok: true; readonly state: CampaignState; readonly events: readonly DomainEvent[] }
   | { readonly ok: false; readonly refusal: Refusal };
 
-/** Handles one type of command. Pure: it reads the state and returns a new one. */
+/** Handles one type of command. Pure: it reads the state and answers with what happens, which makes the new one. */
 export type CommandHandler<C extends Command> = (state: CampaignState, command: C, context: CampaignContext) => Outcome;
 
-export function accepted(state: CampaignState, ...events: DomainEvent[]): Outcome {
-  return { ok: true, state, events };
+/** The command goes ahead: these happen, in order, and the new state is what they come to. */
+export function accepted(state: CampaignState, ...events: readonly StateEvent[]): Outcome {
+  return { ok: true, state: applyEvents(state, events), events };
 }
 
 export function refused(refusal: Refusal): Outcome {

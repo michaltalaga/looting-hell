@@ -2,6 +2,12 @@ import type { StatAdvance } from "../model/aftermath";
 import type { Fighter } from "../model/fighter";
 import type { RandomSource } from "../ports/randomSource";
 
+/** Turns a fighter's experience into levels. */
+export interface AdvancementRule {
+  /** What each level the fighter has earned and not had yet gives them, in order. */
+  levelUps(fighter: Fighter, random: RandomSource): readonly StatAdvance[];
+}
+
 /** The ways a fighter may grow at their next level-up, such as two branches to choose between. */
 export interface AdvancementPath {
   options(fighter: Fighter, random: RandomSource): readonly StatAdvance[];

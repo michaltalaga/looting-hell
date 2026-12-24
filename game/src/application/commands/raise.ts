@@ -1,4 +1,3 @@
-import { addLedgerEntry } from "../../domain/model/campaign";
 import { homeRulesOf } from "../campaignContext";
 import type { Command, CommandHandler } from "./command";
 import { accepted, refused, requireFunds, requireNoWagesOwed, requirePhase } from "./command";
@@ -17,19 +16,11 @@ export const raise: CommandHandler<Extract<Command, { type: "raise" }>> = (state
   const cost = check.nextLevel.cost;
   const short = requireFunds(state, cost);
   if (short) return refused(short);
-  const home = rules.raise(state.home, command.improvementId);
+  const { improvementId } = command;
+  const home = rules.raise(state.home, improvementId);
   return accepted(
-    {
-      ...state,
-      home,
-      funds: state.funds - cost,
-      ledger: addLedgerEntry(state.ledger, { kind: "raise", subjectId: command.improvementId, amount: -cost }),
-    },
-    {
-      type: "improvementRaised",
-      improvementId: command.improvementId,
-      level: rules.level(home, command.improvementId),
-      cost,
-    },
+    state,
+    { type: "improvementRaised", improvementId, level: rules.level(home, improvementId), missionsToBuild: rules.missionsToBuild(home, improvementId) },
+    { type: "fundsSpent", amount: cost, reason: "raise", subjectId: improvementId },
   );
 };
