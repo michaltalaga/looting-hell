@@ -1,5 +1,6 @@
 import { Color4, Constants, EffectRenderer, EffectWrapper, RenderTargetTexture } from "@babylonjs/core";
 import type { AbstractEngine, AbstractMesh, Camera, Effect, Material, Scene } from "@babylonjs/core";
+import type { PixelBeyond } from "./pixelBeyond";
 import type { PixelLens } from "./pixelLens";
 import { KIND, OKLAB_GLSL } from "./pixelShaders";
 
@@ -65,8 +66,8 @@ void main() {
   gl_FragColor = vec4(at[best].rgb, float(kindOf(at[best]) * ${KIND_WORTH}) + ${depthGlsl});
 }`;
 
-/** Outlines round what stands on the ground, folds inside it, shadows on the ground, and the hell beyond the board. */
-const FINISH = `
+/** Outlines round what stands on the ground, folds inside it, shadows on the ground, and what lies beyond the board. */
+const finishBefore = ({ colourGlsl, overGlsl }: PixelBeyond): string => `
 uniform sampler2D art;
 uniform sampler2D shadows;
 uniform float time;
@@ -76,31 +77,8 @@ int kindOf(vec4 p) { return int(p.a / ${KIND_WORTH.toFixed(1)}); }
 float depthOf(vec4 p) { return mod(p.a, ${KIND_WORTH.toFixed(1)}); }
 bool body(int kind) { return kind == ${KIND.scenery} || kind == ${KIND.figure}; }
 vec3 outlined(vec3 srgb) { vec3 l = toLab(srgb); return fromLab(vec3(min(l.x * 0.36, 0.25), l.yz * 0.55)); }
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
-/** Slow smoke lit from far below, in five flat colours, its bands broken into a checker. */
-vec3 beyond(ivec2 p) {
-  vec2 at = (vec2(p) + drift) / 34.0;
-  float glow = noise(at * vec2(0.6, 1.0) + vec2(0.0, -time * 0.10)) * 0.62 + noise(at * vec2(1.7, 2.6) + vec2(3.0, -time * 0.22)) * 0.38;
-  glow += (float((p.x + p.y) & 1) - 0.5) * 0.045;
-  if (glow > 0.74) return vec3(0.52, 0.16, 0.06);
-  if (glow > 0.63) return vec3(0.33, 0.08, 0.05);
-  if (glow > 0.50) return vec3(0.20, 0.05, 0.05);
-  if (glow > 0.36) return vec3(0.12, 0.035, 0.045);
-  return vec3(0.075, 0.025, 0.035);
-}
-/** Embers rising over everything: one now and then in each square of the picture. */
-bool ember(ivec2 p) {
-  vec2 square = floor(vec2(p) / 48.0);
-  float id = hash(square + 7.0);
-  float life = fract(time * (0.05 + id * 0.06) + id);
-  vec2 at = (square + vec2(0.2 + 0.6 * id + 0.12 * sin(time * 0.9 + id * 40.0), life)) * 48.0;
-  return id > 0.55 && life < 0.85 && ivec2(at) == p;
-}
+${colourGlsl}
+${overGlsl}
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   ivec2 last = textureSize(art, 0) - 1;
@@ -130,15 +108,14 @@ void main() {
     else if (gap > ${FOLD_GAP.toFixed(2)}) { vec3 l = toLab(c); c = fromLab(vec3(l.x * 0.62, l.yz * 0.9)); }
   } else if (kind != ${KIND.glow}) {
     if (nearest < depth + 0.12 || (kind == ${KIND.none} && nearest < 9000.0)) c = outlined(beside.rgb);
-    else if (kind == ${KIND.none}) c = slab ? vec3(0.05, 0.02, 0.03) : beyond(p);
+    else if (kind == ${KIND.none}) c = beyond(p, slab);
     else if (kind == ${KIND.ground}) {
       float dark = 0.0;
       for (int i = 0; i < ${SHADOW_ACROSS * SHADOW_ACROSS}; i++) dark += texelFetch(shadows, p * ${SHADOW_ACROSS} + ivec2(i % ${SHADOW_ACROSS}, i / ${SHADOW_ACROSS}), 0).r;
       if (dark > ${(SHADOW_ACROSS * SHADOW_ACROSS) / 2 - 0.5}) { vec3 l = toLab(c); c = fromLab(vec3(l.x * 0.74, l.y * 0.8 + 0.012, l.z * 0.7 - 0.012)); }
     }
   }
-  if (ember(p)) c = vec3(1.0, 0.58, 0.16);
-  gl_FragColor = vec4(c, 1.0);
+  gl_FragColor = vec4(over(p, c), 1.0);
 }`;
 
 /** Every art pixel as a square of the canvas's own pixels, all the same size. */
@@ -180,8 +157,8 @@ export class PixelPicture {
   private seen: AbstractMesh[] = [];
   private casters: AbstractMesh[] = [];
 
-  /** `lens` is the camera's; `pressed` draws a thing flat on the ground, for its shadow. */
-  constructor(scene: Scene, camera: Camera, lens: PixelLens, pressed: Material) {
+  /** `lens` is the camera's; `pressed` draws a thing flat on the ground, for its shadow; `beyond` is what is seen where nothing stands. */
+  constructor(scene: Scene, camera: Camera, lens: PixelLens, pressed: Material, beyond: PixelBeyond) {
     this.scene = scene;
     this.engine = scene.getEngine();
     this.camera = camera;
@@ -200,7 +177,7 @@ export class PixelPicture {
         effect.setDepthStencilTexture("depths", points);
         effect.setInt("across", across);
       }),
-      finish: pass("pixel finish", FINISH, ["time", "drift"], ["art", "shadows"], (effect, { art, shadows }) => {
+      finish: pass("pixel finish", finishBefore(beyond), ["time", "drift"], ["art", "shadows"], (effect, { art, shadows }) => {
         effect.setTexture("art", art);
         effect.setTexture("shadows", shadows);
         effect.setFloat("time", this.moment.time);

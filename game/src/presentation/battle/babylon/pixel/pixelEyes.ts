@@ -1,11 +1,8 @@
-import { Color3, Matrix, Mesh, Vector3, VertexData } from "@babylonjs/core";
+import { Color3, Mesh, Vector3, VertexData } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
-import type { BakedBody } from "../bakedBody";
-import type { FighterPose } from "../fighterCrowd";
 import { InstanceBatch } from "../instanceBatch";
 import type { PixelCamera } from "./pixelCamera";
-import type { PixelFace } from "./pixelFace";
-import { FACE_SOCKET, faceOf } from "./pixelFace";
+import type { PixelFace, PlacedFace } from "./pixelFace";
 import type { PixelMaterials } from "./pixelMaterials";
 import { alphaOf, INKED_VERTEX, KIND } from "./pixelShaders";
 
@@ -21,7 +18,7 @@ const BEFORE_FACE = 0.1;
  */
 export class PixelEyes {
   private readonly batch: InstanceBatch;
-  private readonly faces = new WeakMap<BakedBody, { readonly face: PixelFace | null; readonly ink: Color3 }>();
+  private readonly inks = new WeakMap<PixelFace, Color3>();
 
   constructor(scene: Scene, materials: PixelMaterials) {
     const mesh = new Mesh("eyes", scene);
@@ -41,12 +38,9 @@ export class PixelEyes {
     return [this.batch.mesh];
   }
 
-  draw(poses: readonly FighterPose[], camera: PixelCamera): void {
+  draw(faces: readonly PlacedFace[], camera: PixelCamera): void {
     this.batch.begin();
-    for (const pose of poses) {
-      const { face, ink } = this.faceOf(pose.body);
-      if (face) this.look(face, ink, pose, camera);
-    }
+    for (const face of faces) this.look(face, camera);
     this.batch.finish();
   }
 
@@ -54,10 +48,7 @@ export class PixelEyes {
     this.batch.mesh.dispose();
   }
 
-  private look(face: PixelFace, ink: Color3, pose: FighterPose, camera: PixelCamera): void {
-    const socket = pose.body.sockets.get(FACE_SOCKET);
-    if (!socket) return;
-    const head = Matrix.FromArray(socket, pose.row * 16).multiply(pose.placement);
+  private look({ face, head }: PlacedFace, camera: PixelCamera): void {
     const toward = camera.towardViewer(head.getTranslation());
     const [ahead, side] = [face.ahead, face.side].map((way) => Vector3.TransformNormal(Vector3.FromArray(way), head).normalize()) as [Vector3, Vector3];
     const seen = [-1, 1].map((way) => Vector3.Dot(ahead.add(side.scale(way * TO_ITS_SIDE)).normalize(), toward) > SEEN_FROM) as [boolean, boolean];
@@ -68,18 +59,17 @@ export class PixelEyes {
       const spot = spots[index];
       if (left === null || !spot) continue;
       const bottom = Math.round((spots.reduce((sum, each) => sum + each.y, 0) / spots.length) - height / 2);
-      this.batch.add(camera.squareAt(left, bottom, depth - BEFORE_FACE, width, height), ink);
+      this.batch.add(camera.squareAt(left, bottom, depth - BEFORE_FACE, width, height), this.inkOf(face));
     }
   }
 
-  private faceOf(body: BakedBody): { readonly face: PixelFace | null; readonly ink: Color3 } {
-    let known = this.faces.get(body);
-    if (!known) {
-      const face = faceOf(body);
-      known = { face, ink: Color3.FromHexString(face?.ink ?? "#000000") };
-      this.faces.set(body, known);
+  private inkOf(face: PixelFace): Color3 {
+    let ink = this.inks.get(face);
+    if (!ink) {
+      ink = Color3.FromHexString(face.ink);
+      this.inks.set(face, ink);
     }
-    return known;
+    return ink;
   }
 }
 

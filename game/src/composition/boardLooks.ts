@@ -20,7 +20,7 @@ import { pixelFigureOf } from "../presentation/battle/pixelFigure";
 import { startingStyle } from "../presentation/battle/stylePicker";
 
 /** The sizes an art pixel comes in, in page pixels. */
-const PIXEL_SIZES = [2, 3, 4] as const;
+export const PIXEL_SIZES = [2, 3, 4] as const;
 /** Where the looks' pictures are served from, beside the page. */
 const PICTURE_FOLDER = "textures/boards";
 

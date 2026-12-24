@@ -1,0 +1,141 @@
+import { Color4, PBRMaterial, Vector3 } from "@babylonjs/core";
+import type { AbstractEngine, AbstractMesh, Mesh, Scene } from "@babylonjs/core";
+import type { Point } from "../../../../domain/battle/point";
+import type { FighterDress } from "../fighterCrowd";
+import type { SceneryLook } from "../surfaceLook";
+import type { PixelBeyond } from "./pixelBeyond";
+import type { PictureSpot } from "./pixelCamera";
+import { PixelCamera } from "./pixelCamera";
+import { PixelEyes } from "./pixelEyes";
+import type { PixelLens } from "./pixelLens";
+import { PixelLight } from "./pixelLight";
+import { PixelMaterials } from "./pixelMaterials";
+import { PixelPicture } from "./pixelPicture";
+import { PixelSurfaces } from "./pixelSurfaces";
+
+/** How a scene shows in pixels: how many page pixels wide each is, and how the camera sees depth. */
+export interface PixelView {
+  readonly pixelSize: number;
+  readonly lens: PixelLens;
+}
+
+/** A spot of the scene on the page, in page pixels from the canvas's top left, with how deep it lies in metres and the page pixels to a metre there. */
+export interface PageSpot extends PictureSpot {
+  readonly perMetre: number;
+}
+
+/**
+ * A scene drawn as pixel art on a canvas: what dresses its fighters and scenery, its light, its camera, and the
+ * picture made of it. Every view that draws pixel art, the battle's and the content editor's, draws through this,
+ * so a thing looks the same in all of them.
+ */
+export class PixelCanvas {
+  readonly light = new PixelLight();
+  readonly camera: PixelCamera;
+  readonly materials: PixelMaterials;
+  readonly eyes: PixelEyes;
+  /** Draws fighters' own pictures, and what they hold in flat colours. */
+  readonly fighters: FighterDress;
+  readonly scenery: SceneryLook;
+  /** Page pixels to a metre at the camera's aim; 0 until it is set. */
+  perMetre = 0;
+  private readonly engine: AbstractEngine;
+  private readonly picture: PixelPicture;
+  private readonly pixelSize: number;
+  private listed = 0;
+
+  constructor(scene: Scene, { pixelSize, lens }: PixelView, beyond: PixelBeyond) {
+    this.engine = scene.getEngine();
+    this.pixelSize = pixelSize;
+    scene.skipPointerMovePicking = true;
+    scene.clearColor = new Color4(0, 0, 0, 1);
+    this.camera = new PixelCamera(scene, lens);
+    // The scene itself draws nothing: everything goes through the picture's own targets.
+    scene.activeCamera = this.camera.camera;
+    this.camera.camera.layerMask = 0;
+    this.materials = new PixelMaterials(scene, this.light);
+    this.picture = new PixelPicture(scene, this.camera.camera, lens, this.materials.pressed, beyond);
+    this.eyes = new PixelEyes(scene, this.materials);
+    this.fighters = dressedBy(this.materials);
+    this.scenery = new PixelSurfaces(this.materials);
+  }
+
+  /** Whether all that makes the picture has compiled. */
+  get isReady(): boolean {
+    return this.picture.isReady;
+  }
+
+  /** Points drawn along an art pixel's side. */
+  get across(): number {
+    return this.picture.across;
+  }
+
+  /** The canvas's height on the page, in pixels. */
+  get pageHeight(): number {
+    return this.engine.getRenderHeight() * this.engine.getHardwareScalingLevel();
+  }
+
+  /** Readies the picture for the canvas's size as it is now, and the camera for it, keeping its aim within `bounds`, where there are any. */
+  place(bounds: { readonly width: number; readonly depth: number } | null, seconds: number): void {
+    const [width, height] = [this.engine.getRenderWidth(), this.engine.getRenderHeight()];
+    const pixel = this.canvasPixel;
+    const size = { columns: Math.max(1, Math.ceil(width / pixel)), rows: Math.max(1, Math.ceil(height / pixel)), pixel };
+    this.picture.resize(size);
+    this.camera.place({ ...size, density: this.perMetre / this.pagePixel }, bounds, seconds);
+  }
+
+  /** Where a spot of the scene is on a canvas this many page pixels high. */
+  onPage(at: Vector3, canvasHeight: number): PageSpot {
+    const spot = this.camera.spotOf(at);
+    return { x: spot.x * this.pagePixel, y: canvasHeight - spot.y * this.pagePixel, depth: spot.depth, perMetre: this.camera.densityAt(spot.depth) * this.pagePixel };
+  }
+
+  /** The spot on the ground seen at this spot of a canvas this many page pixels high; null where it shows none. */
+  groundAt(x: number, y: number, canvasHeight: number): Point | null {
+    return this.camera.groundAt(x / this.pagePixel, (canvasHeight - y) / this.pagePixel);
+  }
+
+  /** What is in the picture, and which of it throws a shadow: taken in when there is more or less of it than before, or when `anew`. */
+  list(seen: readonly AbstractMesh[], casters: readonly AbstractMesh[], anew = false): void {
+    if (!anew && seen.length === this.listed) return;
+    this.listed = seen.length;
+    this.picture.list([...seen], [...casters]);
+  }
+
+  /** Draws the scene as it is now, and puts the picture on the canvas. */
+  render(): void {
+    this.materials.update();
+    this.picture.draw({ time: this.light.time, drift: this.camera.drift });
+  }
+
+  dispose(): void {
+    this.picture.dispose();
+    this.eyes.dispose();
+    this.materials.dispose();
+  }
+
+  /** The canvas's own pixels to an art pixel: whole, so all are the same size. */
+  private get canvasPixel(): number {
+    return Math.max(1, Math.round(this.pixelSize / this.engine.getHardwareScalingLevel()));
+  }
+
+  /** An art pixel's size on the page. */
+  private get pagePixel(): number {
+    return this.canvasPixel * this.engine.getHardwareScalingLevel();
+  }
+}
+
+/** Draws fighters' own pictures and what they hold in pixel materials. */
+function dressedBy(materials: PixelMaterials): FighterDress {
+  const plain = (mesh: Mesh) => {
+    if (mesh.material instanceof PBRMaterial) mesh.material = materials.held(mesh.material.albedoColor.toGammaSpace());
+  };
+  return {
+    held: plain,
+    body: (mesh) => {
+      const picture = mesh.material instanceof PBRMaterial ? mesh.material.albedoTexture : null;
+      if (picture) mesh.material = materials.figure(picture.uniqueId.toString(), picture);
+      else plain(mesh);
+    },
+  };
+}

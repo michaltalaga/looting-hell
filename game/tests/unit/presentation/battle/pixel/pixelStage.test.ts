@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { TacticalHighlights } from "../../../../../src/application/battle/tactics/tacticalBattle";
 import type { BattleFighter, BattleState } from "../../../../../src/domain/battle/battleState";
 import type { Board } from "../../../../../src/domain/battle/board";
+import type { PixelView } from "../../../../../src/presentation/battle/babylon/pixel/pixelCanvas";
 import { FLAT, PERSPECTIVE } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
-import type { PixelView } from "../../../../../src/presentation/battle/babylon/pixel/pixelStage";
 import { PixelStage } from "../../../../../src/presentation/battle/babylon/pixel/pixelStage";
 import { SightKeeper } from "../../../../../src/presentation/battle/boardSight";
 import type { StageFrame } from "../../../../../src/presentation/battle/boardStage";
@@ -121,7 +121,7 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     expect(drawn("blood spots")).toBe(spilled);
     // It is in the picture, which draws only what it is told of.
     stage.render();
-    expect(stage["picture"]["seen"]).toEqual(expect.arrayContaining([...stage["blood"].drawn]));
+    expect(stage["canvas"]["picture"]["seen"]).toEqual(expect.arrayContaining([...stage["blood"].drawn]));
   });
 
   it("puts eyes on a pixel fighter that faces the viewer, and none on one that looks away", async () => {
@@ -187,7 +187,7 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
   it("zooms within limits, and turns, tilts and pushes the board by the mouse", async () => {
     stage.zoom(1);
     await show(frameOf([]));
-    const [start, density] = [{ yaw: camera().yaw, pitch: camera().pitch, aim: camera().target }, stage["perMetre"]];
+    const [start, density] = [{ yaw: camera().yaw, pitch: camera().pitch, aim: camera().target }, stage["canvas"].perMetre];
     const canvas = engine.getRenderingCanvas() as HTMLCanvasElement;
     const mouse = (type: string, x: number, y: number, button = 0) => canvas.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, button }));
     mouse("pointermove", 50, 50);
@@ -201,11 +201,11 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     mouse("pointermove", 60, 0, 2);
     expect(camera().target).not.toEqual(start.aim);
     canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -200 }));
-    expect(stage["perMetre"]).toBeGreaterThan(density);
+    expect(stage["canvas"].perMetre).toBeGreaterThan(density);
     stage.zoom(100);
-    const nearest = stage["perMetre"];
+    const nearest = stage["canvas"].perMetre;
     stage.zoom(1);
-    expect(stage["perMetre"]).toBe(nearest);
+    expect(stage["canvas"].perMetre).toBe(nearest);
   });
 
   it("shows the view another pixel size left, keeps it on another board of the same terrain, and starts afresh on another terrain", async () => {
@@ -214,13 +214,13 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     stage.pan(3, 2);
     stage.zoom(0.3);
     stage.draw(frameOf([]));
-    const [yaw, aim, density] = [camera().yaw, camera().target, stage["perMetre"]];
+    const [yaw, aim, density] = [camera().yaw, camera().target, stage["canvas"].perMetre];
     stage.dispose();
     stage = new PixelStage(engine, read, modelUrl, { ...view, pixelSize: 4 }, sights);
     await show(frameOf([]));
     expect(camera().yaw).toBe(yaw);
     expect(camera().target.x).toBeCloseTo(aim.x, 5);
-    expect(stage["perMetre"]).toBeCloseTo(density, 5);
+    expect(stage["canvas"].perMetre).toBeCloseTo(density, 5);
     await show(frameOf([], boardOf()));
     expect(camera().yaw).toBe(yaw);
     await show(frameOf([], boardOf({ terrainId: "cave" })));

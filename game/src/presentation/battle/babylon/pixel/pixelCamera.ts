@@ -28,6 +28,8 @@ export class PixelCamera {
   readonly camera: FreeCamera;
   /** Its turn about the upright, in radians: 0 looks along +z. */
   yaw = START_YAW;
+  /** How high over the ground its aim is, in metres. */
+  aimHeight = 0;
   private tilt = START_PITCH;
   private aim: Point = { x: 0, z: 0 };
   private goal: Point | null = null;
@@ -92,10 +94,10 @@ export class PixelCamera {
     this.aimAt({ x: this.aim.x + cos * right + sin * forward, z: this.aim.z - sin * right + cos * forward });
   }
 
-  /** Readies the camera for a picture of this size and density, keeping its aim within `bounds`. */
-  place(picture: { readonly columns: number; readonly rows: number; readonly density: number }, bounds: { readonly width: number; readonly depth: number }, seconds: number): void {
+  /** Readies the camera for a picture of this size and density, keeping its aim within `bounds`, where there are any. */
+  place(picture: { readonly columns: number; readonly rows: number; readonly density: number }, bounds: { readonly width: number; readonly depth: number } | null, seconds: number): void {
     this.glide(seconds);
-    this.aim = { x: Math.min(bounds.width, Math.max(0, this.aim.x)), z: Math.min(bounds.depth, Math.max(0, this.aim.z)) };
+    if (bounds) this.aim = { x: Math.min(bounds.width, Math.max(0, this.aim.x)), z: Math.min(bounds.depth, Math.max(0, this.aim.z)) };
     this.columns = picture.columns;
     this.rows = picture.rows;
     this.perMetre = picture.density;
@@ -103,7 +105,7 @@ export class PixelCamera {
     this.forward.set(sinYaw * cosPitch, -sinPitch, cosYaw * cosPitch);
     this.right.set(cosYaw, 0, -sinYaw);
     Vector3.CrossToRef(this.forward, this.right, this.up);
-    const aim = new Vector3(this.aim.x, 0, this.aim.z);
+    const aim = new Vector3(this.aim.x, this.aimHeight, this.aim.z);
     this.middle.copyFrom(aim).addInPlace(this.right.scale(this.toWhole(Vector3.Dot(aim, this.right)))).addInPlace(this.up.scale(this.toWhole(Vector3.Dot(aim, this.up))));
     const [wide, high] = [this.columns / this.perMetre, this.rows / this.perMetre];
     this.distance = this.lens.distanceFor(high);

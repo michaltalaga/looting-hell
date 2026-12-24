@@ -124,6 +124,11 @@ export class PixelMaterials {
     return material;
   }
 
+  /** Ground of one colour (`#rrggbb`), on which only shadows show. */
+  plainGround(colour: string): ShaderMaterial {
+    return this.unlit(`plain ground ${colour}`, KIND.ground, colour);
+  }
+
   /** A material with shaders of its own that takes part in the shared light: the ground's, a fire's. */
   keep(name: string, source: { readonly vertexSource: string; readonly fragmentSource: string }, extra: { readonly attributes?: readonly string[]; readonly uniforms?: readonly string[]; readonly samplers?: readonly string[] } = {}): ShaderMaterial {
     const found = this.made.get(name);
@@ -177,7 +182,12 @@ export class PixelMaterials {
   }
 
   private glowing(colour: string): ShaderMaterial {
-    const material = this.keep(`glow ${colour}`, { vertexSource: SOLID_VERTEX, fragmentSource: `uniform vec3 ownColour; void main() { gl_FragColor = vec4(ownColour, ${alphaOf(KIND.glow)}); }` }, { uniforms: ["ownColour"] });
+    return this.unlit(`glow ${colour}`, KIND.glow, colour);
+  }
+
+  /** One colour whatever light there is. */
+  private unlit(name: string, kind: PixelKind, colour: string): ShaderMaterial {
+    const material = this.keep(name, { vertexSource: SOLID_VERTEX, fragmentSource: `uniform vec3 ownColour; void main() { gl_FragColor = vec4(ownColour, ${alphaOf(kind)}); }` }, { uniforms: ["ownColour"] });
     material.setColor3("ownColour", Color3.FromHexString(colour));
     return material;
   }
