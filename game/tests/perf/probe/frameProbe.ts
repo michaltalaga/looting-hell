@@ -12,8 +12,10 @@ export interface FrameProbe {
   frames(): FrameSample[];
   /** Resolves once this many frames have finished since the last restart. */
   whenFrames(count: number): Promise<void>;
-  /** Shader programs linked since the page started loading. */
+  /** Shader programs linked since the page started loading, or since `forgetLoading`. */
   shaderPrograms(): number;
+  /** Forgets the files and shaders loaded so far, for a scenario that passes through other screens on its way to its own. */
+  forgetLoading(): void;
 }
 
 declare global {
@@ -124,5 +126,9 @@ export function installFrameProbe(): void {
         else waiting.push({ count, resolve });
       }),
     shaderPrograms: () => programs,
+    forgetLoading: () => {
+      programs = 0;
+      performance.clearResourceTimings();
+    },
   };
 }

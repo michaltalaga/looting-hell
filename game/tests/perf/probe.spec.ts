@@ -18,6 +18,19 @@ test("the probe counts what a page draws in a frame, the time its frames take an
   expect(measured.speedTestMs).toBeGreaterThan(0);
 });
 
+test("a scenario can leave out what was loaded on the way to its own screen", async ({ page }) => {
+  const measured = await measure(page, {
+    ...samplePage,
+    async open(opened) {
+      await samplePage.open(opened);
+      await opened.evaluate(() => window.frameProbe?.forgetLoading());
+    },
+  });
+  expect(measured.shaderPrograms).toBe(0);
+  expect(measured.bytesLoaded).toBeLessThan(SAMPLE.payloadBytes);
+  expect(measured.drawCalls).toBe(2);
+});
+
 test("the page's clock moves on 1/60 s from one frame to the next", async ({ page }) => {
   await page.addInitScript(installFrameProbe);
   await samplePage.open(page);
