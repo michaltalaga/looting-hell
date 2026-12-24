@@ -42,8 +42,9 @@ const CHROMIUM = {
   ...devices["Desktop Chrome"],
   viewport: { width: 1280, height: 800 },
   // A Chromium of the machine's own, where Playwright's isn't installed (a Claude cloud session), and
-  // WebGL drawn on the CPU, as CI and a cloud session have no graphics card, for the 3D views.
-  launchOptions: { executablePath: process.env["CHROMIUM_PATH"] || undefined, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
+  // WebGL drawn on the CPU, as CI and a cloud session have no graphics card, for the 3D views. Letters
+  // unhinted, so words are as wide on every machine: CI's hint, and round each letter to whole pixels.
+  launchOptions: { executablePath: process.env["CHROMIUM_PATH"] || undefined, args: ["--font-render-hinting=none", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] },
 };
 
 export default defineConfig<PageOptions>({
