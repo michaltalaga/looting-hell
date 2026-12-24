@@ -7,7 +7,7 @@ import { isStanding } from "../../../../domain/battle/battleState";
 import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../../domain/battle/point";
 import type { SightKeeper } from "../../boardSight";
-import { LEAST_HIGH, mostHigh } from "../../boardSight";
+import { isSamePlace, LEAST_HIGH, mostHigh } from "../../boardSight";
 import type { BoardEvent, GridStage, Picked, ScreenSpot, StageFrame } from "../../boardStage";
 import type { ModelUrl } from "../../modelCatalogue";
 import { Spatter } from "../blood/spatter";
@@ -223,10 +223,11 @@ export class PixelStage implements GridStage {
   }
 
   private showBoard(board: Board, frame: StageFrame): void {
+    const samePlace = isSamePlace(this.board, board);
     this.board = board;
     this.space = null;
     this.light.night = board.mood.darkness / 100;
-    this.lookAt(board);
+    if (!samePlace) this.lookAt(board);
     // Whoever is chosen already doesn't move the view it opens with.
     [this.followed = null] = frame.chosen;
     this.sceneryPending = true;

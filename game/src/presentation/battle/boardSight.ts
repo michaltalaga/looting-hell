@@ -32,6 +32,11 @@ export function distanceFor(metresHigh: number, fieldOfView = FIELD_OF_VIEW): nu
   return metresHigh / (2 * Math.tan(fieldOfView / 2));
 }
 
+/** Whether one board stands where the other did: another roll of the same terrain, or the same board with a prop set down or taken away. A look showing it goes on from where its camera is. */
+export function isSamePlace(before: Board | null, after: Board): boolean {
+  return before?.terrainId === after.terrainId && before.width === after.width && before.depth === after.depth;
+}
+
 /** How a board not yet looked at is first shown. */
 export type OpeningSight = (board: Board) => Sight;
 

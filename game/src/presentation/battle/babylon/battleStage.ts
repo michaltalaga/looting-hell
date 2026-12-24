@@ -6,7 +6,7 @@ import { isStanding } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
 import type { Mood, PropDefinition } from "../../../domain/model/battlefield";
 import type { Sight, SightKeeper } from "../boardSight";
-import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../boardSight";
+import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, isSamePlace, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../boardSight";
 import type { BoardEvent, BoardStage, Picked, ScreenSpot, StageFrame } from "../boardStage";
 import type { ModelUrl } from "../modelCatalogue";
 import { BloodView } from "./blood/bloodView";
@@ -257,10 +257,10 @@ export class BattleStage implements BoardStage {
   }
 
   private showBoard(board: Board, props: readonly PropDefinition[]): void {
-    // Another board of the same terrain, or this one changed (a prop set down or taken away), keeps the light and the camera as they are.
-    const sameTerrain = this.shownBoard?.terrainId === board.terrainId && this.shownBoard.width === board.width && this.shownBoard.depth === board.depth;
+    // A board in the same place keeps the light and the camera as they are.
+    const samePlace = isSamePlace(this.shownBoard, board);
     this.shownBoard = board;
-    if (!sameTerrain) {
+    if (!samePlace) {
       this.setMood(board.mood);
       this.frameBoard(board);
       const seen = this.sights?.of(board);

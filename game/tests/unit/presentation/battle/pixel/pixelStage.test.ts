@@ -208,7 +208,7 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     expect(stage["perMetre"]).toBe(nearest);
   });
 
-  it("shows the view another pixel size left, but a new board from where the player sets up", async () => {
+  it("shows the view another pixel size left, keeps it on another board of the same terrain, and starts afresh on another terrain", async () => {
     await show(frameOf([]));
     stage.turn(1);
     stage.pan(3, 2);
@@ -222,6 +222,8 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     expect(camera().target.x).toBeCloseTo(aim.x, 5);
     expect(stage["perMetre"]).toBeCloseTo(density, 5);
     await show(frameOf([], boardOf()));
+    expect(camera().yaw).toBe(yaw);
+    await show(frameOf([], boardOf({ terrainId: "cave" })));
     expect(camera().yaw).not.toBe(yaw);
   });
 });
