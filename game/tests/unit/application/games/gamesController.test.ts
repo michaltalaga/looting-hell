@@ -35,6 +35,8 @@ class FakeView implements GamesView {
   }
 }
 
+const NO_HEAD_START = { begin: () => undefined };
+
 /** Waits for the promises a started controller set off (the list of games, who is signed in) to settle. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -43,7 +45,7 @@ async function started(options: { signedIn?: boolean; library?: MemoryGameLibrar
   const library = options.library ?? new MemoryGameLibrary();
   const navigator = new RecordingNavigator();
   const ctx = options.ctx ?? context();
-  const controller = new GamesController({ view, library, navigator, account: { signedIn: () => Promise.resolve(options.signedIn ?? true) }, context: ctx });
+  const controller = new GamesController({ view, library, navigator, account: { signedIn: () => Promise.resolve(options.signedIn ?? true) }, context: ctx, headStart: NO_HEAD_START });
   const stop = controller.start();
   await settle();
   return { view, library, navigator, controller, stop, ctx };
@@ -57,10 +59,26 @@ describe("games screen", () => {
     const played = run(newCampaign(ctx), { type: "raise", improvementId: "gaping-jaw" }, ctx);
     const newer = await library.create(played);
     const view = new FakeView();
-    new GamesController({ view, library, navigator: new RecordingNavigator(), account: { signedIn: () => Promise.resolve(true) }, context: ctx }).start();
+    new GamesController({ view, library, navigator: new RecordingNavigator(), account: { signedIn: () => Promise.resolve(true) }, context: ctx, headStart: NO_HEAD_START }).start();
     expect(view.last.screen.kind).toBe("loading");
     await settle();
     expect(view.screen("list").games.map((game) => game.gameId)).toEqual([newer, older]);
+  });
+
+  it("has the camp of the game played last got ready, and none for a player with no games", async () => {
+    const begun: string[] = [];
+    const arrive = async (library: MemoryGameLibrary) => {
+      new GamesController({ view: new FakeView(), library, navigator: new RecordingNavigator(), account: { signedIn: () => Promise.resolve(true) }, context: context(), headStart: { begin: (warband) => begun.push(warband) } }).start();
+      await settle();
+    };
+    await arrive(new MemoryGameLibrary());
+    expect(begun).toEqual([]);
+    const library = new MemoryGameLibrary();
+    const game = newCampaign(context());
+    await library.create(game);
+    await library.create({ ...game, warband: { ...game.warband, typeId: "landsknechts" } });
+    await arrive(library);
+    expect(begun).toEqual(["landsknechts"]);
   });
 
   it("describes each saved game: its warband, its leader, and how many battles it fought", async () => {
@@ -190,7 +208,7 @@ describe("games screen", () => {
 
   it("keeps to the warbands when the list of games arrives after the player chose a new game", async () => {
     const view = new FakeView();
-    const controller = new GamesController({ view, library: new MemoryGameLibrary(), navigator: new RecordingNavigator(), account: { signedIn: () => Promise.resolve(true) }, context: context() });
+    const controller = new GamesController({ view, library: new MemoryGameLibrary(), navigator: new RecordingNavigator(), account: { signedIn: () => Promise.resolve(true) }, context: context(), headStart: NO_HEAD_START });
     controller.start();
     await controller.handle({ type: "newGame" });
     await settle();

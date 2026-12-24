@@ -1,3 +1,4 @@
+import KEPT_FILES from "virtual:kept-files";
 import { FIRST_TRIAL_LOOK, trialLooks } from "./composition/composeTrial";
 import { composeTactics } from "./composition/composeTactics";
 import type { BattleEncounter } from "./domain/contracts/battleEncounter";
@@ -5,6 +6,7 @@ import type { BattleReadyRoster } from "./domain/contracts/battleReadyRoster";
 import type { BattleReport } from "./domain/contracts/battleReport";
 import type { RandomSource } from "./domain/ports/randomSource";
 import type { SettingStore } from "./domain/ports/settingStore";
+import { keptAddresses } from "./infrastructure/site/keptAddresses";
 import { boardEngine } from "./presentation/battle/babylon/boardEngine";
 import { modelCatalogue } from "./presentation/battle/modelCatalogue";
 import { siteModelFiles } from "./presentation/battle/siteModelFiles";
@@ -21,7 +23,8 @@ const MISSION_LOOK_SETTING = "mission-look";
  * player chooses another. Resolves with the battle's report once the player leaves the field.
  */
 export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, random: RandomSource, settings: SettingStore): Promise<BattleReport> {
-  const files = siteModelFiles((url) => fetch(url));
+  const servedAt = keptAddresses(KEPT_FILES);
+  const files = siteModelFiles((url) => fetch(servedAt(url)));
   const looks = trialLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files) }, openingOnBand(window.innerWidth, window.innerHeight)).grimdark;
   const look = startingStyle(looks, new URLSearchParams(window.location.search).get("look"), settings.read(MISSION_LOOK_SETTING) ?? FIRST_TRIAL_LOOK);
   const host = document.body.appendChild(document.createElement("div"));

@@ -1,5 +1,6 @@
 import type { AccountStatus } from "../../domain/ports/accountStatus";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
+import type { CampHeadStart } from "../../domain/ports/campHeadStart";
 import type { GameLibrary } from "../../domain/ports/gameLibrary";
 import type { PageNavigator } from "../../domain/ports/pageNavigator";
 import type { CampaignContext } from "../campaignContext";
@@ -13,6 +14,7 @@ export interface GamesDependencies {
   readonly library: GameLibrary;
   readonly navigator: PageNavigator;
   readonly account: AccountStatus;
+  readonly headStart: CampHeadStart;
   /** The rules a new game is made with. */
   readonly context: CampaignContext;
 }
@@ -71,6 +73,8 @@ export class GamesController {
       const games = await this.deps.library.list();
       this.state = { ...this.state, games };
       stage = "list";
+      // The game played last is the one most likely opened.
+      if (games[0]) this.deps.headStart.begin(games[0].warbandTypeId);
     } catch {
       stage = "failed";
     }

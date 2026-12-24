@@ -1,3 +1,4 @@
+import KEPT_FILES from "virtual:kept-files";
 import { composeGame } from "./composition/composeGame";
 import type { BattleReportSource } from "./domain/ports/battleReportSource";
 import type { DebugAccess } from "./domain/ports/debugAccess";
@@ -6,6 +7,7 @@ import { AdminDebugAccess } from "./infrastructure/account/adminDebugAccess";
 import { LocationNavigator, PAGE_ADDRESSES } from "./infrastructure/navigation/locationNavigator";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
+import { keptAddresses } from "./infrastructure/site/keptAddresses";
 import { CloudGameLibrary } from "./infrastructure/storage/cloudGameLibrary";
 import { LibraryCampaignStore } from "./infrastructure/storage/libraryCampaignStore";
 import { ParchmentBoard } from "./presentation/dom/board/parchmentBoard";
@@ -13,11 +15,16 @@ import { DomStrategicView } from "./presentation/dom/domStrategicView";
 import { BundledUiKits } from "./presentation/dom/bundledUiKits";
 import { MISSION_PICTURES } from "./themes/lootingHell/missionPictures";
 import { UI_KIT_NOTES, UI_KIT_PICTURES } from "./themes/lootingHell/uiKits";
+import { CAMP_IN_3D, campSceneToOpen, CAMP_SCENE_SETTING, SETTINGS_PREFIX } from "./composition/campChoice";
 import { campLooks } from "./composition/campLooks";
 import { bandScene } from "./presentation/camp/bandScene";
 import { buildingsScene } from "./presentation/camp/buildingsScene";
 import type { CampSceneKind } from "./presentation/camp/campScreen";
 import { KeptPictures } from "./presentation/camp/keptPictures";
+import { MadePictures } from "./presentation/camp/madePictures";
+import type { ReadModel } from "./presentation/battle/babylon/modelLibrary";
+import { siteModelFiles } from "./presentation/battle/siteModelFiles";
+import { CAMP_PICTURES } from "./themes/lootingHell/campPictures";
 import { KeyValueSettingStore } from "./infrastructure/storage/keyValueSettingStore";
 
 const SEED_RANGE = 4_294_967_296;
@@ -28,24 +35,17 @@ const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.fl
 const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
 
-const SETTINGS_PREFIX = "looting-hell.";
-/** The setting that keeps which view of the camp was looked at last; `?camp=` in the address asks for one. */
-const CAMP_SCENE_SETTING = "camp-scene";
-
 /** The 3D engine and what the camp draws with it, loaded when first needed. */
 const campIn3D = () => import("./presentation/camp/babylon/webglRoadCamp");
 /** The views of the camp: the camp itself, then its band and its buildings, each side by side. */
 const CAMP_SCENES: readonly CampSceneKind[] = [
-  { id: "camp", name: "Camp", load: () => campIn3D().then(({ webglRoadCamp }) => webglRoadCamp(readModel)) },
+  { id: CAMP_IN_3D, name: "Camp", load: () => campIn3D().then(({ webglRoadCamp }) => webglRoadCamp(readModel)) },
   { id: "band", name: "Band", load: () => Promise.resolve(bandScene) },
   { id: "buildings", name: "Buildings", load: () => Promise.resolve(buildingsScene) },
 ];
 
-async function readModel(url: string): Promise<Uint8Array> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: ${response.status}`);
-  return new Uint8Array(await response.arrayBuffer());
-}
+const servedAt = keptAddresses(KEPT_FILES);
+const readModel: ReadModel = (url) => siteModelFiles((address) => fetch(servedAt(address))).read(url);
 
 const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
 const fetchFromSite = (address: string, init: RequestInit) => window.fetch(address, init);
@@ -58,6 +58,10 @@ const navigator = new LocationNavigator((url) => window.location.assign(url), PA
 function boardBattles(random: RandomSource): BattleReportSource {
   return { fight: (roster, encounter) => import("./tacticsOverlay").then(({ fightOnBoard }) => fightOnBoard(roster, encounter, random, settings)) };
 }
+
+const chosenScene = campSceneToOpen(window.location.search, settings);
+// The engine is the camp's largest file: sent for at once, it comes while the game itself is being looked up.
+if (chosenScene === CAMP_IN_3D) void campIn3D();
 
 /** Opens the saved game the address names, or sends the player to their list of games when there is none to open. */
 async function openCamp(app: HTMLElement): Promise<void> {
@@ -73,11 +77,11 @@ async function openCamp(app: HTMLElement): Promise<void> {
       app,
       {
         kinds: CAMP_SCENES,
-        chosen: new URLSearchParams(window.location.search).get("camp") ?? settings.read(CAMP_SCENE_SETTING) ?? "camp",
+        chosen: chosenScene,
         remember: (kind) => settings.write(CAMP_SCENE_SETTING, kind),
         fallback: "buildings",
         looks: campLooks(),
-        pictures: new KeptPictures(() => campIn3D().then(({ webglCampPictures }) => webglCampPictures(readModel))),
+        pictures: new MadePictures(CAMP_PICTURES, new KeptPictures(() => campIn3D().then(({ webglCampPictures }) => webglCampPictures(readModel)))),
       },
       new ParchmentBoard(MISSION_PICTURES),
       new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES),

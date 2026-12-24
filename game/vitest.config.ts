@@ -8,7 +8,7 @@ export default defineConfig({
       provider: "v8",
       include: ["src/**/*.ts", "admin/**/*.ts", "tools/**/*.ts"],
       // The entry points only wire real objects together; the end-to-end tests cover them.
-      exclude: ["src/main.ts", "src/title.ts", "src/games.ts", "src/tacticsOverlay.ts", "src/trial.ts", "admin/main.ts", "admin/galleryMain.ts", "admin/vite.config.ts", "tools/textures/bake.ts"],
+      exclude: ["src/main.ts", "src/title.ts", "src/games.ts", "src/tacticsOverlay.ts", "src/trial.ts", "admin/main.ts", "admin/galleryMain.ts", "admin/vite.config.ts", "tools/textures/bake.ts", "tools/campPictures/bake.ts", "tools/campPictures/studio.ts"],
       thresholds: { lines: 95, functions: 95, branches: 90, statements: 95 },
     },
   },

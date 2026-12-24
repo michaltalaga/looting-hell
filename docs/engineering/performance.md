@@ -11,6 +11,16 @@ Design for headroom, not just for "it runs". At 60 frames per second a frame has
 
 These techniques belong to the presentation provider, so game code never deals with them. Measure every performance-related change before and after, by CPU and frame time per frame, and record the numbers in the commit message.
 
+## Loading
+
+A screen opens whole and at once. What would come in piece by piece is made ready before, or kept out of sight until all of it is there.
+
+- **A picture of a model is made ahead** (`npm run bake:pictures`), never taken in the browser as a card is shown: that needs the 3D engine, the whole model and a second set-up of the graphics card for each. Taking one live is only the way out where none was made.
+- **The browser keeps every file for good.** A built script, picture or model is served under a name that changes with its content, so the next visit asks for nothing. The game's code names models as they lie in `public/`, and only the entry points look up where each is served.
+- **The 3D engine is one file**, shaders included. Left to the build tool, it came as over 500, and nothing was drawn before the last.
+- **A 3D view opens on its first whole picture**, and draws nothing until then, as drawing holds up what is loading.
+- **The next page is fetched on the way to it**: the list of games fetches the camp's scripts, and the models of the camp played last.
+
 ## The automatic check
 
 CI fails when a change makes a measured page cost more than its baseline (`game/tests/perf/`), or more than this budget where a scenario names a hard limit. Each scenario opens a page in a fixed state, such as a battle with a fixed seed and number of fighters, and measures it in the page itself, so it works with any engine.

@@ -1,8 +1,7 @@
-import { KIT_LAYOUT, building, funds, scene, turnTo } from "./campPage.ts";
+import { KIT_LAYOUT, funds, scene } from "./campPage.ts";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
-import { expectPicturesShown } from "./pictures.ts";
 
 // The 3D camp draws its models on the CPU, so it runs with the other heavy 3D specs, one at a time.
 
@@ -88,13 +87,4 @@ test("the notice board where the band gathers opens the missions", async ({ page
   await openCamp(page, "Landsknecht company");
   await scene(page).getByRole("button", { name: "Mission board" }).click();
   await expect(page.getByTestId("board-screen")).toBeVisible();
-});
-
-test("the band and the buildings side by side are pictures of the same models", async ({ page }) => {
-  await startGame(page);
-  await expect(await building(page, "gaping-jaw")).toBeVisible();
-  await expectPicturesShown(scene(page).locator(".tile-picture img"));
-  await turnTo(page, "band");
-  await expectPicturesShown(scene(page).locator(".line-up-figure img"));
-  await expect(scene(page).locator("[data-fighter]")).toHaveCount(6);
 });

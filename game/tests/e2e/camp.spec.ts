@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { KIT_LAYOUT, band, building, card, chooseMission, coffer, funds, hires, lineUp, missions, scene, takeMission, turnTo } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, startGame } from "./newGame.ts";
+import { expectPicturesShown } from "./pictures.ts";
 
 // What the 3D camp shows is looked at in camp3d.spec.ts.
 test.use({ draws3d: false });
@@ -49,6 +50,32 @@ test("the logo is a sign: clicking it leads nowhere", async ({ page }) => {
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   await expect(page.getByTestId("camp-screen")).toBeVisible();
   expect(page.url()).toBe(address);
+});
+
+test("every building and fighter side by side has its picture at once, with no model loaded for it", async ({ page }) => {
+  const models: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith(".glb")) models.push(request.url());
+  });
+  // This browser draws no 3D, so a picture shown was made ahead.
+  await page.reload();
+  await expectPicturesShown(scene(page).locator(".tile-picture img"));
+  await expect(scene(page).locator(".tile-picture img")).toHaveCount(6);
+  await band(page);
+  await expectPicturesShown(scene(page).locator(".line-up-figure img"));
+  await expect(scene(page).locator(".line-up-figure img")).toHaveCount(6);
+  expect(models).toEqual([]);
+});
+
+test("the game's own files come from the browser's store the second time", async ({ page }) => {
+  await expectPicturesShown(scene(page).locator(".tile-picture img"));
+  await page.goto("/games");
+  await page.getByRole("button", { name: "New game" }).waitFor();
+  await page.goBack();
+  await expectPicturesShown(scene(page).locator(".tile-picture img"));
+  const files = await page.evaluate(() => (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).filter(({ name }) => name.includes("/assets/")).map(({ name, transferSize }) => ({ name, fetched: transferSize > 0 })));
+  expect(files.length).toBeGreaterThan(0);
+  expect(files.filter(({ fetched }) => fetched)).toEqual([]);
 });
 
 test("the whole band stands side by side, its leader told of first, and stays so after a reload", async ({ page }) => {

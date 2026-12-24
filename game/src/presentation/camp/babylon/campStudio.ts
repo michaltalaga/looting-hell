@@ -12,6 +12,9 @@ import { CampBand } from "./campBand";
 import { CampModels } from "./campModels";
 import type { StudioCanvasFactory } from "../../battle/babylon/studioCanvas";
 
+/** Which way of taking pictures this is. Raise it whenever the same models would come out looking different, so that those made ahead (`tools/campPictures/`) are made again. */
+export const STUDIO_RECIPE = 1;
+
 /** How a kind of picture is taken: its size in points, how much of the world is in it from top to bottom, in metres, from how far, and how far down the camera looks, in radians. */
 interface Shot {
   readonly width: number;

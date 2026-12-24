@@ -1,6 +1,6 @@
 import type { CampPictures, SceneBuilding, Wanted } from "./campScene";
+import { buildingPictureName, fighterPictureName } from "./pictureNames";
 import type { CampLook } from "./road/campLook";
-import { modelOfBuilding } from "./campScene";
 
 /** Takes a picture of a model whenever it is told to. */
 export interface PictureTaker {
@@ -26,12 +26,12 @@ export class KeptPictures implements CampPictures {
   }
 
   fighter(look: CampLook, recruitId: string, wounded: boolean, wanted: Wanted): Promise<string | null> {
-    const figure = look.figureOf(recruitId);
-    return figure ? this.once(`${figure.body} ${wounded}`, wanted, (taker) => taker.fighter(look, recruitId, wounded)) : Promise.resolve(null);
+    const name = fighterPictureName(look, recruitId, wounded);
+    return name === null ? Promise.resolve(null) : this.once(name, wanted, (taker) => taker.fighter(look, recruitId, wounded));
   }
 
   building(look: CampLook, building: Parameters<PictureTaker["building"]>[1], wanted: Wanted): Promise<string | null> {
-    return this.once(modelOfBuilding(look, building), wanted, (taker) => taker.building(look, building));
+    return this.once(buildingPictureName(look, building), wanted, (taker) => taker.building(look, building));
   }
 
   private once(key: string, wanted: Wanted, take: (taker: PictureTaker) => Promise<string | null>): Promise<string | null> {

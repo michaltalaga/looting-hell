@@ -1,15 +1,30 @@
+import KEPT_FILES from "virtual:kept-files";
+import { CAMP_IN_3D, campSceneToOpen, SETTINGS_PREFIX } from "./composition/campChoice";
+import { campLooks } from "./composition/campLooks";
+import { campModelsAhead } from "./composition/campModelsAhead";
 import { composeGames } from "./composition/composeGames";
 import { SessionAccountStatus } from "./infrastructure/account/sessionAccountStatus";
 import { LocationNavigator, PAGE_ADDRESSES } from "./infrastructure/navigation/locationNavigator";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
+import { FetchedAhead } from "./infrastructure/site/fetchedAhead";
+import { keptAddresses } from "./infrastructure/site/keptAddresses";
 import { CloudGameLibrary } from "./infrastructure/storage/cloudGameLibrary";
+import { KeyValueSettingStore } from "./infrastructure/storage/keyValueSettingStore";
 import { DomGamesView } from "./presentation/games/domGamesView";
+import { LOOTING_HELL } from "./themes/lootingHell/lootingHellTheme";
 
 const SEED_RANGE = 4_294_967_296;
 
 const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
+
+const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
+const looks = campLooks();
+const servedAt = keptAddresses(KEPT_FILES);
+/** What the camp in 3D is made of: nothing for a player who left it on another view, which needs none of it. */
+const campFiles = (warbandTypeId: string) => (campSceneToOpen("", settings) === CAMP_IN_3D ? campModelsAhead(LOOTING_HELL.warbandTypes, looks, warbandTypeId).map(servedAt) : []);
+const fetchQuietly = (address: string) => window.fetch(address, { priority: "low" }).then((response) => response.arrayBuffer());
 
 const fetchFromSite = (address: string, init: RequestInit) => window.fetch(address, init);
 
@@ -18,5 +33,6 @@ composeGames({
   library: new CloudGameLibrary(fetchFromSite),
   navigator: new LocationNavigator((url) => window.location.assign(url), PAGE_ADDRESSES),
   account: new SessionAccountStatus(fetchFromSite),
+  headStart: new FetchedAhead(campFiles, fetchQuietly),
   random: new SeededRandom(seedFrom(window.location.search, () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(Math.random() * SEED_RANGE))),
 }).start();
