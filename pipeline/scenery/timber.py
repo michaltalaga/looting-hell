@@ -3,7 +3,7 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from part import BOUNDLESS, Part, Vector, along, sheet, tube
+from part import BOUNDLESS, Part, Vector, along, lathe, panel, sheet, tube
 
 WOOD = "wood"
 
@@ -107,3 +107,46 @@ def wheel(at: Vector, radius: float, axis: Vector, spokes: int = 8, thick: float
         made.append(part.but(half=(step * radius / 2, thick / 2, radius * 0.075), rounded=0.01))
     made.append(beam(middle - turn[:, 0] * thick * 1.1, middle + turn[:, 0] * thick * 1.1, radius * 0.3, radius * 0.3, "iron", seed + 80, tuple(high), 0, 0.05, 0))
     return made
+
+
+def staves(profile: Sequence[tuple[float, float]], count: int, thick: float, paint: str = WOOD, seed: int = 0, lost: Sequence[int] = (), broken: Sequence[int] = ()) -> list[Part]:
+    """A barrel's staves, side by side round an upright axis: its radius and height, from its foot up. Those `lost` are missing, and those `broken` end early."""
+    rng = np.random.default_rng(seed)
+    made = []
+    for index in range(count):
+        if index in lost:
+            continue
+        angle = 2 * np.pi * index / count
+        out = np.array((np.cos(angle), np.sin(angle), 0))
+        push, high = rng.uniform(-0.004, 0.006), rng.uniform(-0.012, 0.012)
+        line = np.array([out * (radius + push) + (0, 0, z + high * (z > 0.1)) for radius, z in profile], np.float32)
+        widths = np.array([2 * np.pi * radius / count * 0.965 for radius, _ in profile])
+        if index in broken:
+            kept = max(2, round(len(line) * rng.uniform(0.45, 0.65)))
+            line, widths = line[:kept], widths[:kept]
+        corners = np.array([(-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5)])
+        rings = corners[None] * np.stack([widths, np.full(len(widths), thick)], -1)[:, None]
+        part = tube(line, rings.astype(np.float32), paint, np.broadcast_to(out, line.shape), seed=seed * 61 + index, smooth_skin=False)
+        part = part.but(half=(float(np.ptp(line[:, 2])) / 2, float(widths.max()) / 2, thick / 2), rounded=0.004)
+        made.append(finished(part, ("sawn", "broken" if index in broken else "sawn"), np.array((0, 0, 1)), float(widths[-1]) * 0.8, rng))
+    return made
+
+
+def lid(at: Vector, radius: float, thick: float, count: int = 4, turn: np.ndarray | None = None, paint: str = WOOD, seed: int = 0, sides: int = 14) -> list[Part]:
+    """A round lid of planks, lying flat until it is turned."""
+    axes = np.eye(3, dtype=np.float32) if turn is None else turn
+    made = []
+    edges = np.linspace(-radius, radius, count + 1)
+    for index, (low, high) in enumerate(zip(edges[:-1], edges[1:])):
+        gap = 0.012 * radius / 0.25
+        ys = np.linspace(low + gap / 2, high - gap / 2, max(3, sides // count + 1))
+        reach = np.sqrt(np.maximum(radius**2 - ys**2, (0.12 * radius) ** 2))
+        outline = [(x, y) for x, y in zip(reach, ys)] + [(-x, y) for x, y in zip(reach[::-1], ys[::-1])]
+        middle = (low + high) / 2
+        made.append(panel([(x, y - middle) for x, y in outline], thick, paint, np.array(at, np.float32) + axes @ np.array((0, middle, 0), np.float32), axes, seed * 17 + index, rounded=0.004))
+    return made
+
+
+def band(radius: float, at: Vector, wide: float = 0.05, thick: float = 0.008, turn: np.ndarray | None = None, sides: int = 14, seed: int = 0) -> Part:
+    """An iron hoop round something upright."""
+    return lathe([(radius, -wide / 2), (radius + thick, -wide / 2 + thick / 2), (radius + thick, wide / 2 - thick / 2), (radius, wide / 2)], "iron", sides, at, turn, seed, 0.006, smooth_skin=False)

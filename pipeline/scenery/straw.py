@@ -49,3 +49,29 @@ def verge(ridge: Vector, eave: Vector, thick: float, out: Vector, seed: int = 0,
     long = float(np.linalg.norm(foot - top))
     flat = np.stack([np.stack([np.full(7, drop), shares * long, np.zeros(7)], -1) for drop in (0.0, thick)], 0).astype(np.float32)
     return sheet(grid, flat, paint, seed=seed)
+
+
+def tufts(profile: Sequence[tuple[float, float]], columns: int, seed: int = 0, paint: str = "thatch") -> list[Part]:
+    """A stack of straw: a round heap of this radius at each height, from its foot up, built in layers that hang over each other in tatters."""
+    rng = np.random.default_rng(seed)
+    made = []
+    angles = np.linspace(0, 2 * np.pi, columns + 1)
+    round_it = np.stack([np.cos(angles), np.sin(angles), np.zeros(columns + 1)], -1)
+    for layer, ((low_radius, low), (high_radius, high)) in enumerate(zip(profile[:-1], profile[1:])):
+        uneven = 1 + 0.10 * rng.uniform(-1, 1, (3, columns + 1))
+        uneven[:, -1] = uneven[:, 0]
+        hang = 0.34 * np.where(np.arange(columns + 1) % 2 == layer % 2, 1.0, 0.35) * rng.uniform(0.5, 1.0, columns + 1)
+        hang[-1] = hang[0]
+        top = round_it * (high_radius * 0.84 * uneven[0])[:, None] + (0, 0, high + 0.18)
+        middle = round_it * ((high_radius + low_radius) / 2 * 1.03 * uneven[1])[:, None] + (0, 0, (low + high) / 2)
+        hem = round_it * (low_radius * 1.10 * uneven[2])[:, None] + (0, 0, low) - (0, 0, 1) * hang[:, None] * (layer > 0)
+        under = hem * (0.90, 0.90, 1) + (0, 0, 0.05)
+        long = high - low
+        drops = np.array([0, long / 2, long + 0.1, long + 0.25]) + 2.3 * layer
+        grid = np.array([top, middle, hem, under], np.float32)
+        flat = np.stack([np.broadcast_to(drops[:, None], grid.shape[:2]), np.broadcast_to(angles * low_radius, grid.shape[:2]), np.zeros(grid.shape[:2])], -1).astype(np.float32)
+        made.append(sheet(grid, flat, paint, seed=seed * 7 + layer))
+    peak, height = profile[-1]
+    crown = np.stack([round_it * peak * 1.6 + (0, 0, height - 0.02), round_it * 0.01 + (0, 0, height + 0.10)][::-1]).astype(np.float32)
+    made.append(sheet(crown, np.stack([np.stack([np.full(columns + 1, drop), angles * peak, np.zeros(columns + 1)], -1) for drop in (0.0, 0.25)]).astype(np.float32), paint, seed=seed * 7 + 90))
+    return made

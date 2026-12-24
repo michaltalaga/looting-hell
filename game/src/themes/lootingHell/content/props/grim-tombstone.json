@@ -1,0 +1,16 @@
+{
+  "id": "grim-tombstone",
+  "name": "Tombstone, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_tombstone",
+  "size": {
+    "width": 1,
+    "depth": 1.9,
+    "height": 1.3
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

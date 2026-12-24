@@ -1,0 +1,16 @@
+{
+  "id": "grim-market-stall",
+  "name": "Soul market stall, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_market_stall",
+  "size": {
+    "width": 2.6,
+    "depth": 1.55,
+    "height": 2.45
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

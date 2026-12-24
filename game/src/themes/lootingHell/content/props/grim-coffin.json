@@ -1,0 +1,16 @@
+{
+  "id": "grim-coffin",
+  "name": "Open coffin, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_coffin",
+  "size": {
+    "width": 2.15,
+    "depth": 1.2,
+    "height": 0.7
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

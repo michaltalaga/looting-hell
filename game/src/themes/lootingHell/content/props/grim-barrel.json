@@ -1,0 +1,15 @@
+{
+  "id": "grim-barrel",
+  "name": "Barrel, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_barrel",
+  "size": {
+    "width": 0.62,
+    "depth": 0.62,
+    "height": 1.0
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

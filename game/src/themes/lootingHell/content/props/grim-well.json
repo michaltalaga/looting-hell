@@ -1,0 +1,15 @@
+{
+  "id": "grim-well",
+  "name": "Well, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_well",
+  "size": {
+    "width": 2.05,
+    "depth": 1.6,
+    "height": 2.65
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

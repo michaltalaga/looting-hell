@@ -1,0 +1,16 @@
+{
+  "id": "grim-notice-board",
+  "name": "Notice board, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_notice_board",
+  "size": {
+    "width": 2.1,
+    "depth": 0.6,
+    "height": 2.4
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

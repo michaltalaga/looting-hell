@@ -1,0 +1,15 @@
+{
+  "id": "grim-tall-house",
+  "name": "Tall house, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_tall_house",
+  "size": {
+    "width": 5,
+    "depth": 5,
+    "height": 9
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

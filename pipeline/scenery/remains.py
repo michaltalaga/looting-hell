@@ -3,8 +3,8 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from forms import Clay, Form, ball, limb
-from part import Part, Vector, all_moved, along, lathe, pole, sheet, turned
+from forms import ball, limb
+from part import Part, Vector, all_moved, along, larger, lathe, moved, pole, sheet, turned
 from sculpted import sculpted
 
 BONES = ("prop",)
@@ -127,3 +127,68 @@ def rag(top: tuple[Vector, Vector], drop: float, paint: str = "cloth", seed: int
 
 def heap(parts: Sequence[Part], by: Vector, turn: Vector = (0, 0, 0)) -> list[Part]:
     return all_moved(parts, by, turned(turn))
+
+
+def ribs(at: Vector, size: float = 0.42, turn: Vector = (0, 0, 0), pairs: int = 5, seed: int = 0, paint: str = "bone") -> list[Part]:
+    """A ribcage on its spine, this tall, its middle at `at`, looking to the front before it is turned."""
+    rng = np.random.default_rng(seed)
+    parts = [pole([(0, 0.13, 0.56), (0, 0.19, 0.2), (0, 0.18, -0.15), (0, 0.12, -0.55)], [0.05, 0.055, 0.055, 0.06], paint, 4, 1, seed, rough=0.25)]
+    for pair in range(pairs):
+        share = pair / (pairs - 1)
+        high, wide, deep = 0.40 - 0.62 * share, 0.27 + 0.13 * np.sin(np.pi * (0.25 + 0.6 * share)), 0.24 + 0.05 * share
+        for side in (-1, 1):
+            reach = 0.55 if rng.uniform() < 0.18 else 1.0
+            line = [(side * 0.03, 0.17, high + 0.05), (side * wide * 0.85, 0.12, high + 0.02), (side * wide, -0.06, high - 0.07), (side * wide * 0.62, -deep, high - 0.14), (side * 0.05, -deep * 1.08, high - 0.13)]
+            parts.append(pole(line[: 5 if reach == 1 else 3], [0.030, 0.034, 0.032, 0.028, 0.022][: 5 if reach == 1 else 3], paint, 3, 1, seed + pair * 2 + side, ends=(False, False)))
+    return [moved(larger(part, size), at, turned(turn)) for part in parts]
+
+
+def claw(at: Vector, size: float = 0.2, turn: Vector = (0, 0, 0), arm: float = 1.2, seed: int = 0, paint: str = "bone") -> list[Part]:
+    """A dead hand reaching up, its fingers half closed, on this much of its forearm (in hands); its wrist at `at`, its palm to the front before it is turned."""
+    rng = np.random.default_rng(seed)
+    parts = [sculpted([ball((0, 0, 0.24), (0.20, 0.09, 0.26), BONES, paint), ball((0, 0, 0.02), (0.13, 0.085, 0.10), BONES, paint, melt=0.06)], 0.05, 60)]
+    for index, across in enumerate((-0.17, -0.06, 0.06, 0.17)):
+        long, bend = (0.44, 0.52, 0.50, 0.40)[index], rng.uniform(0.7, 1.25)
+        parts.append(pole([(across, 0, 0.42), (across * 1.25, -0.03 * bend, 0.42 + long * 0.45), (across * 1.3, -0.17 * bend, 0.42 + long * 0.78), (across * 1.25, -0.30 * bend, 0.42 + long * 0.86)], [0.050, 0.042, 0.038, 0.012], paint, 4, seed=seed + index, rough=0.15))
+    parts.append(pole([(0.16, -0.01, 0.10), (0.32, -0.08, 0.30), (0.36, -0.20, 0.44)], [0.052, 0.044, 0.012], paint, 4, seed=seed + 5, rough=0.15))
+    if arm:
+        parts += [pole([(side * 0.07, 0, 0.0), (side * 0.10, 0, -arm / 2), (side * 0.06, 0, -arm)], [0.055, 0.042, 0.06], paint, 4, seed=seed + 7 + side, rough=0.1) for side in (-1, 1)]
+    return [moved(larger(part, size), at, turned(turn)) for part in parts]
+
+
+def shrouded(head: Vector, feet: Vector, thick: float = 0.20, seed: int = 0, paint: str = "cloth", triangles: int = 260) -> list[Part]:
+    """Somebody wound in a filthy sheet and tied with rope, from head to feet."""
+    first, last = np.array(head, np.float32), np.array(feet, np.float32)
+    long = float(np.linalg.norm(last - first))
+    turn = along(last - first, (0, 0, 1))
+    wide = np.array((0, 1, 0), np.float32)
+    body = limb(
+        [(0, 0, 0), (0.10 * long, 0, 0.01), (0.17 * long, 0, 0), (0.27 * long, 0, 0.02), (0.50 * long, 0, 0), (0.80 * long, 0, 0), (0.95 * long, 0, 0.05), (long, 0, 0.09)],
+        [(thick * 0.42, thick * 0.45), (thick * 0.58, thick * 0.62), (thick * 0.50, thick * 0.48), (thick * 1.25, thick * 0.72), (thick * 0.98, thick * 0.66), (thick * 0.62, thick * 0.48), (thick * 0.52, thick * 0.60), (thick * 0.36, thick * 0.55)],
+        BONES,
+        paint,
+        wide,
+    )
+    parts = [sculpted([body], 0.034, triangles, first, turn, 1.0, seed)]
+    for share, broad in ((0.175, 0.56), (0.42, 1.12), (0.63, 0.92), (0.88, 0.62)):
+        ring = [first + turn @ np.array((share * long + 0.02 * np.sin(angle * 2), np.cos(angle) * thick * broad * 1.03, np.sin(angle) * thick * max(broad * 0.70, 0.52))) for angle in np.linspace(0, 2 * np.pi, 9)]
+        parts.append(pole(ring, [0.013] * 9, "rope", 3, seed=seed + int(share * 100), ends=(False, False)))
+    return parts
+
+
+def cage(at: tuple[float, float, float], tall: float, wide: float, seed: int) -> list[Part]:
+    """A gibbet cage hung by its top at a place, somebody still in it."""
+    x, y, z = at
+    parts = []
+    for index, turn in enumerate(np.arange(7) * 2 * np.pi / 7):
+        out = np.array((np.cos(turn), np.sin(turn), 0)) * wide / 2
+        parts.append(pole([(x, y, z), out * 0.75 + (x, y, z - tall * 0.12), out + (x, y, z - tall * 0.42), out * 0.95 + (x, y, z - tall * 0.80), out * 0.45 + (x, y, z - tall)], [0.018] * 5, "iron", 4, seed=seed + index, ends=(False, False)))
+    for share, radius in ((0.14, 0.40), (0.42, 0.51), (0.78, 0.49), (0.98, 0.26)):
+        parts.append(pole([(x + np.cos(turn) * wide * radius, y + np.sin(turn) * wide * radius, z - tall * share) for turn in np.linspace(0, 2 * np.pi, 9)], [0.017] * 9, "iron", 4, seed=seed + 10, ends=(False, False)))
+    parts.append(lathe([(wide * 0.36, z - tall * 0.93), (0.0, z - tall * 0.93)], "dark_wood", 7, (x, y, 0), seed=seed + 12))
+    parts += ribs((x, y + 0.02, z - tall * 0.52), tall * 0.34, (14, 0, 10), 5, seed + 13)
+    parts.append(skull((x + 0.02, y - 0.10, z - tall * 0.27), 0.24, (22, 10, 12), True, 200, seed=seed + 14))
+    parts += [bone((x + side * 0.08, y, z - tall * 0.70), (x + side * 0.16, y - 0.18, z - tall * 0.78), 0.024, seed + 15 + side) for side in (-1, 1)]
+    parts += claw((x - 0.12, y - wide * 0.52, z - tall * 0.50), 0.18, (30, 0, 0), 1.4, seed + 18)
+    parts += chain([(x, y, z + 0.42), (x, y, z)], 0.10, seed + 19)
+    return parts

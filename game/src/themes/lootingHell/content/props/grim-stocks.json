@@ -1,0 +1,16 @@
+{
+  "id": "grim-stocks",
+  "name": "Stocks, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_stocks",
+  "size": {
+    "width": 1.75,
+    "depth": 1.1,
+    "height": 2
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

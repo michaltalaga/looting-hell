@@ -1,0 +1,15 @@
+{
+  "id": "grim-bush",
+  "name": "Bush, grim",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "grim_bush",
+  "size": {
+    "width": 1.55,
+    "depth": 1.2,
+    "height": 0.98
+  },
+  "cover": "light",
+  "blocksMovement": false,
+  "glow": null
+}

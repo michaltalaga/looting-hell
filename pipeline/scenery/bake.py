@@ -17,6 +17,8 @@ from surfaces import MOSS, MOSS_DARK, SHINING, SURFACES, Place
 
 GAP = 5
 """Between patches of the pictures, in points."""
+SPOTS_APART, MOST_STEPS = 0.30, 7
+"""How far apart the spots of a big face are that are looked for, in metres, and how many of them there are at most from its middle to its edge."""
 BATCH = 6000
 """Spots painted at a time."""
 STEEPEST = 1.4
@@ -96,6 +98,17 @@ def sky_ways() -> np.ndarray:
     return np.array(ways, np.float32)
 
 
+def looked_for(corners: np.ndarray) -> np.ndarray:
+    """The spots of a face that are looked for: its middle, near its corners, and between them every so often, so that a wall whose middle and corners are covered isn't taken for hidden."""
+    middle = corners.mean(0)
+    spots = [middle[None], middle * 0.12 + corners * 0.88]
+    steps = min(int(np.ptp(corners, 0).max() / SPOTS_APART), MOST_STEPS)
+    if steps > 1:
+        first, second = 0.94 / steps * np.array([(one, other) for one in range(steps + 1) for other in range(steps + 1 - one) if one + other], np.float32).T[..., None]
+        spots += [middle + first * (corner - middle) + second * (after - middle) for corner, after in zip(corners, np.roll(corners, -1, 0))]
+    return np.concatenate(spots)
+
+
 def sight_of_sky(whole: Whole) -> np.ndarray:
     """From how many of those ways each face can be seen at all, as a share."""
     ways = sky_ways()
@@ -106,10 +119,9 @@ def sight_of_sky(whole: Whole) -> np.ndarray:
         shares = np.zeros(part.stop - part.start, np.float32)
         for place, index in enumerate(range(part.start, part.stop)):
             corners = whole.points[list(whole.faces[index])]
-            middle = corners.mean(0)
             out = np.cross(corners[1] - corners[0], corners[-1] - corners[0]) + np.cross(corners[2] - corners[1], corners[0] - corners[1])
             out /= max(np.linalg.norm(out), 1e-12)
-            spots = [middle, *(middle * 0.12 + corners * 0.88)]
+            spots = looked_for(corners)
             facing = ways @ out
             for way, front in zip(aims, facing):
                 off = out * (OFF if front > 0 else -OFF)
@@ -258,7 +270,14 @@ def painted(whole: Whole, thing: bpy.types.Object, openness: np.ndarray, prop: P
     pictures["normal"] = bumped(pictures["normal"], spread(pictures.pop("relief"), filled)[..., 0], metres)
     if not pictures["glow"].any():
         del pictures["glow"]
-    return {name: spread(np.clip(picture, 0, 1), filled) for name, picture in pictures.items()}
+    whole_pictures = {name: spread(np.clip(picture, 0, 1), filled) for name, picture in pictures.items()}
+    return {**whole_pictures, "surface": halved(whole_pictures["surface"])}
+
+
+def halved(picture: np.ndarray) -> np.ndarray:
+    """The picture at half its width and height: shade, roughness and metal change too softly for the difference to show."""
+    side = len(picture) // 2
+    return picture.reshape(side, 2, side, 2, 3).mean((1, 3))
 
 
 def point_sizes(places: np.ndarray, flat: np.ndarray) -> np.ndarray:
@@ -281,7 +300,6 @@ def coated(whole: Whole, faces: np.ndarray, own: np.ndarray, there: np.ndarray, 
     count = len(own)
     owners = whole.part[faces]
     axes = whole.axes[faces]
-    clays = np.array([whole.parts[index].clay is not None for index in owners])
     grain, out = np.tile(np.array((1, 0, 0), np.float32), (count, 1)), up.copy()
     shares: dict[str, np.ndarray] = {}
     for index in np.unique(owners):
@@ -331,7 +349,7 @@ def worn_round(spots: Place, rounded: np.ndarray, texel: float) -> np.ndarray:
 def weathered(coat: Coat, there: np.ndarray, out: np.ndarray, openness: np.ndarray, prop: Prop, shares: dict[str, np.ndarray]) -> Coat:
     """What years outdoors in Hell do to anything: grime in every corner, earth splashed up its foot, moss on its back, blood and soot where they were spilt."""
     dull = 1 - np.minimum(sum((share for name, share in shares.items() if name in SHINING), np.zeros(len(there), np.float32)), 1)
-    colour, rough, relief = coat.colour, np.asarray(coat.rough), coat.relief
+    colour, rough = coat.colour, np.asarray(coat.rough)
     grime = rise(openness + 0.35 * (cloudy(there, 0.12, 301) - 0.5), 0.62, 0.12) * dull
     colour = mix(colour, GRIME, 0.52 * grime)
     if prop.mud > 0:
@@ -343,7 +361,7 @@ def weathered(coat: Coat, there: np.ndarray, out: np.ndarray, openness: np.ndarr
         colour = mix(colour, mix(MOSS_DARK, MOSS, blotches(there, 0.03, 305)), 0.85 * grown)
     for stain in prop.stains:
         colour, rough = STAINS[stain.kind](stain, colour, rough, there, dull)
-    return Coat(colour, rough, coat.metal, relief, coat.glow)
+    return Coat(colour, rough, coat.metal, coat.relief, coat.glow)
 
 
 def near_stain(stain: Stain, there: np.ndarray) -> np.ndarray:

@@ -1,0 +1,15 @@
+{
+  "id": "grim-crate",
+  "name": "Crate, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_crate",
+  "size": {
+    "width": 0.9,
+    "depth": 0.95,
+    "height": 0.82
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

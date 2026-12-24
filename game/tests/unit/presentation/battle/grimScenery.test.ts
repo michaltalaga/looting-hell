@@ -10,8 +10,8 @@ const PROPS = join(GAME, "src/themes/lootingHell/content/props");
 const MODELS = join(GAME, "public/models/props");
 /** The most a grim prop may weigh, so that a place built of them still opens fast on a phone. */
 const MOST_BYTES = 2_500_000;
-/** How much bigger or smaller than its plain one a grim prop may be, in metres: a skull more on a fence's stake. */
-const SPARE = 0.15;
+/** How much bigger or smaller than its plain one a grim prop may be, in metres: a handle that sticks out, a candle on a table, a bell over a cart. */
+const SPARE = { width: 0.25, depth: 0.25, height: 0.5 } as const;
 
 interface Prop {
   readonly id: string;
@@ -38,7 +38,7 @@ describe("the grim scenery", () => {
     expect(grimProps.length).toBeGreaterThan(0);
     for (const { id, size } of grimProps) {
       const plain = props.find((prop) => `grim-${prop.id}` === id)?.size;
-      for (const side of ["width", "depth", "height"] as const) expect(Math.abs(size[side] - (plain?.[side] ?? Infinity)), `${id}'s ${side}`).toBeLessThanOrEqual(SPARE);
+      for (const side of ["width", "depth", "height"] as const) expect(Math.abs(size[side] - (plain?.[side] ?? Infinity)), `${id}'s ${side}`).toBeLessThanOrEqual(SPARE[side]);
     }
   });
 

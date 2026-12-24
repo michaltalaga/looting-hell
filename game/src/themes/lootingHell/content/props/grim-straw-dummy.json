@@ -1,0 +1,16 @@
+{
+  "id": "grim-straw-dummy",
+  "name": "Straw man, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_straw_dummy",
+  "size": {
+    "width": 2.05,
+    "depth": 1.5,
+    "height": 2.8
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null,
+  "hasFront": true
+}

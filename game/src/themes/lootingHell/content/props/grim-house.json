@@ -1,0 +1,15 @@
+{
+  "id": "grim-house",
+  "name": "House, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_house",
+  "size": {
+    "width": 6,
+    "depth": 5,
+    "height": 6
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

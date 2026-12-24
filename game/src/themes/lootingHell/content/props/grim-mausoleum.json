@@ -1,0 +1,16 @@
+{
+  "id": "grim-mausoleum",
+  "name": "Mausoleum, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_mausoleum",
+  "size": {
+    "width": 3.6,
+    "depth": 3.6,
+    "height": 4.2
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": "#8ff0d0",
+  "hasFront": true
+}

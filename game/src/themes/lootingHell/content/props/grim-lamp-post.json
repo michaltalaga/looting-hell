@@ -1,0 +1,23 @@
+{
+  "id": "grim-lamp-post",
+  "name": "Lamp post, grim",
+  "kind": "light",
+  "source": "shape",
+  "shape": "grim_lamp_post",
+  "size": {
+    "width": 0.55,
+    "depth": 0.55,
+    "height": 3.2
+  },
+  "cover": "none",
+  "blocksMovement": true,
+  "glow": "#ffb347",
+  "fires": [
+    {
+      "right": 0,
+      "front": 0.13,
+      "height": 2.72,
+      "width": 0.3
+    }
+  ]
+}

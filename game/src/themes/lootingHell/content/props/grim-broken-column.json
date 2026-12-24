@@ -1,0 +1,15 @@
+{
+  "id": "grim-broken-column",
+  "name": "Broken column, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_broken_column",
+  "size": {
+    "width": 2.5,
+    "depth": 2.1,
+    "height": 3
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

@@ -180,6 +180,14 @@ def rock(spots: Place) -> Coat:
     return Coat(mix(mix(colour, STONE_PALE, 0.5 * rubbed), MORTAR, 0.8 * split + 0.35 * pits), 0.94, 0, 0.014 * rough - 0.010 * split - 0.004 * pits)
 
 
+def cob(spots: Place) -> Coat:
+    """Clay slapped on by hand, baked, cracked and black with smoke."""
+    coat = rock(spots)
+    crazed, _ = pebbles(spots.at, 0.16, 126)
+    split = rise(crazed, 0.09, 0.02)
+    return Coat(mix(coat.colour * np.array((0.80, 0.58, 0.44), np.float32), MORTAR, 0.8 * split), 0.95, 0, coat.relief - 0.010 * split)
+
+
 def tiled(base: np.ndarray, dark: np.ndarray, pale: np.ndarray, wide: float) -> Callable[[Place], Coat]:
     """A row of shingles or slates: its own x runs down the roof and its y along the row."""
 
@@ -208,7 +216,8 @@ def thatch(spots: Place) -> Coat:
     straws = strands(at, spots.grain, spots.fine(0.010), 0.32, 141)
     bundles = strands(at, spots.grain, 0.075, 0.55, 142)
     rot = cloudy(at, 0.60, 143, 4)
-    colour = mix(mix(STRAW, STRAW_ROTTEN, rise(rot, 0.26, 0.56)), STRAW_PALE, 0.55 * rise(straws, 0.55, 0.95) * rise(rot, 0.58, 0.32))
+    # Straw and rot differ little, in wide soft spots: patches of bright straw, dark rot and green moss looked like an army's camouflage.
+    colour = mix(mix(STRAW, STRAW_ROTTEN, 0.55 + 0.35 * rise(rot, 0.20, 0.75)), STRAW_PALE, 0.22 * rise(straws, 0.60, 0.95))
     colour = colour * (0.42 + 0.60 * straws + 0.42 * bundles)[:, None]
     return Coat(colour, 0.97, 0, 0.010 * straws + 0.030 * bundles)
 
@@ -268,6 +277,21 @@ def ember(spots: Place) -> Coat:
     return Coat(colour, 0.6, 0, 0, 0.9 * (1 - soot))
 
 
+def blood_glass(spots: Place) -> Coat:
+    """Red panes, some black with soot, with a fire behind them."""
+    pane = np.floor(spots.own[:, :2] / 0.115)
+    which = random_at(np.stack([pane[:, 0], pane[:, 1], spots.seed], -1), 199)
+    hot = cloudy(spots.at, 0.30, 200)
+    lit = rise(which, 0.12, 0.35) * (0.55 + 0.6 * hot)
+    return Coat(mix(rgb("#1c0504"), mix(rgb("#8c1208"), rgb("#ff7a30"), rise(hot + 0.4 * (which - 0.5), 0.45, 0.80)), lit), 0.5, 0, 0, 0.85 * lit)
+
+
+def soul(spots: Place) -> Coat:
+    """The cold green light of what isn't quite dead."""
+    hot = cloudy(spots.at * (1, 0.5, 1), 0.22, 198)
+    return Coat(mix(rgb("#12594a"), rgb("#b8ffe6"), rise(hot, 0.35, 0.72)), 0.6, 0, 0, 0.35 + 0.6 * rise(hot, 0.35, 0.7))
+
+
 def coals(spots: Place) -> Coat:
     lump, which = pebbles(spots.at, 0.060, 197)
     glowing = rise(lump, 0.42, 0.08) * (0.4 + 0.6 * which)
@@ -284,11 +308,22 @@ def soil(spots: Place) -> Coat:
     return Coat(mix(rgb("#241a12"), rgb("#4b3826"), 0.5 * which + 0.5 * cloudy(spots.at, 0.10, 202)), 0.98, 0, 0.012 * lump)
 
 
+def ashes(spots: Place) -> Coat:
+    drift = cloudy(spots.at, 0.35, 203, 4)
+    return Coat(mix(CHAR * 1.4, ASH, rise(drift, 0.35, 0.72)), 1.0, 0, 0.02 * drift)
+
+
 def meat(spots: Place) -> Coat:
     at = spots.at
     sinew = strands(at, spots.grain, spots.fine(0.010), 0.10, 211)
     fat = rise(cloudy(at * (0.5, 1, 1), 0.07, 212), 0.56, 0.68)
     return Coat(mix(mix(MEAT, MEAT_DARK, rise(sinew, 0.6, 0.3)), FAT, 0.75 * fat), 0.42, 0, 0.004 * sinew)
+
+
+def gore(spots: Place) -> Coat:
+    """What fills a bucket or a trough here, thick and still wet."""
+    clots, which = pebbles(spots.at, 0.05, 215)
+    return Coat(mix(rgb("#3a0806"), rgb("#7a120c"), 0.4 * which + 0.5 * clots), 0.18, 0, 0.004 * clots)
 
 
 def foliage(spots: Place) -> Coat:
@@ -299,10 +334,17 @@ def foliage(spots: Place) -> Coat:
     return Coat(mix(LEAF_DARK * 0.5, colour, rise(leaf, 0.04, 0.45)), 0.92, 0, 0.022 * leaf)
 
 
+def dead_leaf(spots: Place) -> Coat:
+    """Curled brown and rust-red leaves, each of another shade."""
+    shade, warm = cloudy(spots.own, 0.45, 224, 2), cloudy(spots.own, 0.45, 225, 2)
+    colour = mix(mix(rgb("#2a1c12"), rgb("#6a4a26"), rise(shade, 0.35, 0.68)), rgb("#64220f"), 0.8 * rise(warm, 0.52, 0.66))
+    return Coat(colour * (0.75 + 0.5 * strands(spots.at, spots.grain, spots.fine(0.012), 0.08, 226))[:, None], 0.92)
+
+
 def needles(spots: Place) -> Coat:
     lines = strands(spots.at, spots.grain, spots.fine(0.014), 0.12, 231)
-    dead = rise(cloudy(spots.at, 0.40, 232), 0.52, 0.68)
-    colour = mix(mix(rgb("#0e130c"), rgb("#2f3a20"), lines), rgb("#4b3820") * (0.6 + 0.6 * lines)[:, None], 0.8 * dead)
+    dead = rise(cloudy(spots.at, 0.40, 232), 0.42, 0.60)
+    colour = mix(mix(rgb("#0f110b"), rgb("#2d321d"), lines), rgb("#573c20") * (0.6 + 0.6 * lines)[:, None], 0.9 * dead)
     return Coat(colour, 0.95, 0, 0.012 * lines)
 
 
@@ -339,6 +381,7 @@ SURFACES: dict[str, Callable[[Place], Coat]] = {
     "round_masonry": round_masonry,
     "brick": brick,
     "rock": rock,
+    "cob": cob,
     "shingle": tiled(rgb("#5d4a39"), rgb("#261d17"), rgb("#8d7c67"), 0.24),
     "slate": tiled(SLATE, SLATE_DARK, SLATE_PALE, 0.28),
     "thatch": thatch,
@@ -350,10 +393,15 @@ SURFACES: dict[str, Callable[[Place], Coat]] = {
     "horn": horn,
     "ember": ember,
     "coals": coals,
+    "soul": soul,
+    "blood_glass": blood_glass,
     "pit": pit,
     "soil": soil,
+    "ashes": ashes,
     "meat": meat,
+    "gore": gore,
     "foliage": foliage,
+    "dead_leaf": dead_leaf,
     "needles": needles,
     "bone": as_grim(grim.bone, 0.92),
     "hollow": as_grim(grim.hollow, 0.6),
@@ -362,8 +410,9 @@ SURFACES: dict[str, Callable[[Place], Coat]] = {
     "rope": as_grim(grim.rope, 0.8),
     "hide": as_grim(grim.hide),
     "cloth": linen("#b0a184"),
+    "sacking": linen("#8a6f4c", 7),
     "red_cloth": linen("#a02a1c", 3),
     "black_cloth": linen("#4a433e", 5),
 }
-SHINING = frozenset({"ember", "flame", "coals"})
+SHINING = frozenset({"ember", "flame", "coals", "soul", "blood_glass"})
 """What gives off light, which dirt doesn't dim."""

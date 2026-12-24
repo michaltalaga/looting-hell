@@ -1,13 +1,44 @@
 """Every grim prop, by the name of its shape."""
 from collections.abc import Callable
 
+import carts
+import fire
+import goods
+import graves
 import homes
 import woods
 import yard
 from part import Prop
 
 SHAPES: dict[str, Callable[[], Prop]] = {
+    "grim_barrel": goods.barrel,
+    "grim_bread_oven": fire.bread_oven,
+    "grim_broad_tree": woods.broad_tree,
+    "grim_broken_cart": carts.broken_cart,
+    "grim_broken_column": graves.broken_column,
+    "grim_bush": woods.bush,
+    "grim_cart": carts.cart,
+    "grim_chair": goods.chair,
+    "grim_coffin": graves.coffin,
     "grim_cottage": homes.cottage,
+    "grim_crate": goods.crate,
     "grim_dead_tree": woods.dead_tree,
     "grim_fence": yard.fence,
+    "grim_haystack": yard.haystack,
+    "grim_house": homes.house,
+    "grim_iron_fence": yard.iron_fence,
+    "grim_lamp_post": yard.lamp_post,
+    "grim_market_stall": carts.market_stall,
+    "grim_mausoleum": graves.mausoleum,
+    "grim_notice_board": yard.notice_board,
+    "grim_pine": woods.pine,
+    "grim_rock": woods.rock,
+    "grim_ruin": fire.ruin,
+    "grim_stocks": yard.stocks,
+    "grim_straw_dummy": yard.straw_dummy,
+    "grim_stump": woods.stump,
+    "grim_table": goods.table,
+    "grim_tall_house": homes.tall_house,
+    "grim_tombstone": graves.tombstone,
+    "grim_well": yard.well,
 }

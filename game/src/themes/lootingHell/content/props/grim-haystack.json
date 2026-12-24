@@ -1,0 +1,15 @@
+{
+  "id": "grim-haystack",
+  "name": "Haystack, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_haystack",
+  "size": {
+    "width": 2.1,
+    "depth": 2.1,
+    "height": 2.4
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

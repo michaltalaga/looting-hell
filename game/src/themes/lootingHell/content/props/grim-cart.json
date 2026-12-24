@@ -1,0 +1,15 @@
+{
+  "id": "grim-cart",
+  "name": "Cart, grim",
+  "kind": "other",
+  "source": "shape",
+  "shape": "grim_cart",
+  "size": {
+    "width": 1.75,
+    "depth": 3.6,
+    "height": 1.7
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

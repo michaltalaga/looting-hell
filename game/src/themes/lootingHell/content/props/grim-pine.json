@@ -1,0 +1,15 @@
+{
+  "id": "grim-pine",
+  "name": "Pine, grim",
+  "kind": "tree",
+  "source": "shape",
+  "shape": "grim_pine",
+  "size": {
+    "width": 2.6,
+    "depth": 2.6,
+    "height": 6.6
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

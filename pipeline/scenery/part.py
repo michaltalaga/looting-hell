@@ -104,6 +104,12 @@ def all_moved(parts: Sequence[Part], by: Vector = (0, 0, 0), turn: np.ndarray | 
     return [moved(part, by, turn, about) for part in parts]
 
 
+def larger(part: Part, times: float) -> Part:
+    """A part made this many times larger about the prop's middle."""
+    grown = part.but(points=part.points * times, uvs=tuple(patch * times for patch in part.uvs))
+    return grown.but(scale=part.scale * times) if part.clay else grown.but(own=part.own * times, half=tuple(side * times for side in part.half))
+
+
 def warped(part: Part, warp: Callable[[np.ndarray], np.ndarray]) -> Part:
     """A part bent with the whole prop; what was sculpted keeps its shape and only goes along."""
     if part.clay is None:

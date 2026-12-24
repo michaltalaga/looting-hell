@@ -1,0 +1,15 @@
+{
+  "id": "grim-table",
+  "name": "Table, grim",
+  "kind": "furniture",
+  "source": "shape",
+  "shape": "grim_table",
+  "size": {
+    "width": 1.62,
+    "depth": 1.0,
+    "height": 0.98
+  },
+  "cover": "light",
+  "blocksMovement": true,
+  "glow": null
+}

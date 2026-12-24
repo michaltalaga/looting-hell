@@ -1,0 +1,15 @@
+{
+  "id": "grim-ruin",
+  "name": "Burnt ruin, grim",
+  "kind": "building",
+  "source": "shape",
+  "shape": "grim_ruin",
+  "size": {
+    "width": 5,
+    "depth": 3.6,
+    "height": 2.7
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

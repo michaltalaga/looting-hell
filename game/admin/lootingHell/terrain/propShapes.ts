@@ -209,9 +209,36 @@ const HELLISH: readonly Option[] = [
 
 /** Earthly things again, sculpted and painted in the grim style of the dressed figures (`pipeline/scenery/`). */
 const GRIM: readonly Option[] = [
-  { id: "grim_cottage", label: "Cottage, grim" },
+  { id: "grim_barrel", label: "Barrel, grim" },
+  { id: "grim_bread_oven", label: "Oven, grim" },
+  { id: "grim_broad_tree", label: "Broad tree, grim" },
+  { id: "grim_broken_cart", label: "Overturned cart, grim" },
+  { id: "grim_broken_column", label: "Broken column, grim" },
+  { id: "grim_bush", label: "Bush, grim" },
+  { id: "grim_cart", label: "Cart, grim" },
+  { id: "grim_chair", label: "Chair, grim" },
+  { id: "grim_coffin", label: "Open coffin, grim" },
+  { id: "grim_cottage", label: "Thatched cottage, grim" },
+  { id: "grim_crate", label: "Crate, grim" },
   { id: "grim_dead_tree", label: "Dead tree, grim" },
   { id: "grim_fence", label: "Fence, grim" },
+  { id: "grim_haystack", label: "Haystack, grim" },
+  { id: "grim_house", label: "House, grim" },
+  { id: "grim_iron_fence", label: "Graveyard railings, grim" },
+  { id: "grim_lamp_post", label: "Lamp post, grim" },
+  { id: "grim_market_stall", label: "Soul market stall, grim" },
+  { id: "grim_mausoleum", label: "Mausoleum, grim" },
+  { id: "grim_notice_board", label: "Notice board, grim" },
+  { id: "grim_pine", label: "Pine, grim" },
+  { id: "grim_rock", label: "Rock, grim" },
+  { id: "grim_ruin", label: "Burnt ruin, grim" },
+  { id: "grim_stocks", label: "Stocks, grim" },
+  { id: "grim_straw_dummy", label: "Straw man, grim" },
+  { id: "grim_stump", label: "Stump, grim" },
+  { id: "grim_table", label: "Table, grim" },
+  { id: "grim_tall_house", label: "Tall house, grim" },
+  { id: "grim_tombstone", label: "Tombstone, grim" },
+  { id: "grim_well", label: "Well, grim" },
 ];
 const GRIM_IDS: ReadonlySet<string> = new Set(GRIM.map(({ id }) => id));
 
