@@ -7,7 +7,7 @@ import type { CampScene, CampSceneModel, CampTarget } from "../../../../src/pres
 import { POSES } from "../../../../src/presentation/camp/road/poses";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { withCubeTextures } from "../../support/cubeTextures";
-import { building, CAMP, fighter, LOOK, PICTURES, settle } from "./campFixtures";
+import { building, CAMP, CAMP_CLIPS, fighter, LOOK, PICTURES, settle, WOMAN } from "./campFixtures";
 
 const SIZE = { width: 1200, height: 800 };
 const CLIPS = Object.values(POSES).map(({ clip }) => clip);
@@ -23,7 +23,7 @@ let missing: string | null;
 const read = (url: string) => {
   reads.push(url);
   if (url === missing) return Promise.reject(new Error("no such model"));
-  if (url === LOOK.clips.woman) return Promise.resolve(tinyClips(CLIPS));
+  if (url === CAMP_CLIPS) return Promise.resolve(tinyClips(CLIPS));
   return Promise.resolve(url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 
@@ -102,6 +102,15 @@ describe("the camp in 3D", () => {
     expect(bodies()).toBe(4);
     // Somebody with no figure can still be picked.
     expect(at('[data-fighter="g"]')).toBeTruthy();
+  });
+
+  it("has those whose bodies have no moves for the camp stand about, whatever the others do", async () => {
+    vi.spyOn(LOOK, "figureOf").mockReturnValue({ ...WOMAN, campClips: null });
+    scene.show(CAMP);
+    await draw();
+    expect(bodies()).toBe(3);
+    expect(reads).not.toContain(CAMP_CLIPS);
+    expect(copiesOf((mesh) => mesh.name.includes("held") || mesh.name.endsWith("blade"))).toBe(3);
   });
 
   it("reports what is clicked, and rings what is picked and what is pointed at", async () => {

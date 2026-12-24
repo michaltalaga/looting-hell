@@ -7,7 +7,7 @@ from scipy.spatial import cKDTree
 
 import oklab
 from cut_down import Skin, cut_down
-from face import HEAD, SOCKET, face_of, marked
+from face import HEAD, SOCKET, Face, face_of, marked
 from flat_colours import Paint, paint_of, strengthened, touching_kinds
 from glb import Glb, GlbWriter
 from outfit import Outfit
@@ -49,8 +49,9 @@ def write_for_pixels(outfit: Outfit, library: Glb, clips: dict, faces: dict, pat
     writer.json |= {"textures": [{"source": image, "sampler": 0}], "samplers": [{"magFilter": 9728, "minFilter": 9728}]}
     material = {"name": "paint", "doubleSided": True, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0}}
     write_figure(writer, skeleton, mesh_fields(writer, points, normals, uvs, joints, weights), triangles, material)
-    socket = skeleton.joints[skeleton.names.index(SOCKET)]
-    writer.json["nodes"][socket] = {**writer.json["nodes"][socket], "extras": {"face": face.extras(skeleton)}}
+    if face:
+        socket = skeleton.joints[skeleton.names.index(SOCKET)]
+        writer.json["nodes"][socket] = {**writer.json["nodes"][socket], "extras": {"face": face.extras(skeleton)}}
     writer.json["animations"] = clips_of(writer, skeleton.nodes, library, clips, KEYS_A_SECOND)
     writer.write(path)
     return len(triangles)
@@ -96,16 +97,18 @@ def unwelded(skin: Skin, joints: np.ndarray, weights: np.ndarray) -> tuple[np.nd
     return skin.points[owner], normals[owner], kept[:, 1:], joints[owner], weights[owner], numbers.reshape(-1, 3)
 
 
-def picture_of(skin: Skin, paint: Paint, face: object) -> np.ndarray:
+def picture_of(skin: Skin, paint: Paint, face: Face | None) -> np.ndarray:
     picture = Picture(skin, PICTURE)
     kinds = picture.kinds(paint)
     count = len(paint.colours)
     shares = np.bincount(kinds, minlength=count) / len(kinds) + 1e-4
     colours = strengthened(paint.colours, shares, touching_kinds(picture.points, kinds, paint), paint.flames)
-    is_skin = np.array([piece == face.head and mesh == "skin" for piece, mesh in paint.meshes])
-    skins = np.flatnonzero(is_skin)
-    skin_colour = colours[skins[shares[skins].argmax()]] if len(skins) else np.zeros(3)
-    shown = marked(face, colours[kinds], picture.points, picture.normals, is_skin[kinds], skin_colour, paint.layers)
+    shown = colours[kinds]
+    if face:
+        is_skin = np.array([piece == face.head and mesh == "skin" for piece, mesh in paint.meshes])
+        skins = np.flatnonzero(is_skin)
+        skin_colour = colours[skins[shares[skins].argmax()]] if len(skins) else np.zeros(3)
+        shown = marked(face, shown, picture.points, picture.normals, is_skin[kinds], skin_colour, paint.layers)
     shown[picture.hollow(paint)] = INSIDE
     solid = np.where(paint.flames[kinds], SHINES, 255).astype(np.uint8)
     return picture.painted(np.c_[oklab.to_rgb(shown), solid])

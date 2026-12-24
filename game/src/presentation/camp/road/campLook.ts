@@ -1,12 +1,10 @@
 import type { FighterFigure } from "../../battle/fighterFigure";
 import type { BuildingLife, Gathering, Scenery } from "./gathering";
 
-/** Which of the wardrobe's bodies a figure is dressed on: each plays clips made for its bones. */
-export type Build = "woman" | "man" | "skeleton";
-
 /** A fighter type as it is drawn in camp. */
 export interface CampFigure extends FighterFigure {
-  readonly build: Build;
+  /** The model that holds what such a body does in camp, sitting or tending the hurt, as moves of its bones; null for one that only stands about. */
+  readonly campClips: string | null;
 }
 
 /** What one warband's camp is made of. Every model is an address the page can read. */
@@ -17,8 +15,6 @@ export interface CampLook {
   readonly roadside: readonly Scenery[];
   /** The models every camp has: the gate at the road's end, the bridge, a bed, a plot nobody built on, and one being built on. */
   readonly models: Readonly<Record<"gate" | "bridge" | "bed" | "emptyPlot" | "buildingSite", string>>;
-  /** What fighters do in camp, played on each build's bones. */
-  readonly clips: Readonly<Record<Build, string>>;
   /** Where a piece of scenery's model is. */
   readonly sceneryModel: (model: string) => string;
   /** A building's model at a level, or null where none was made. */

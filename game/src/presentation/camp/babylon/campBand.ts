@@ -8,9 +8,9 @@ import type { HeldModel } from "../../battle/babylon/heldModel";
 import { fitMatrix, heldModelOf } from "../../battle/babylon/heldModel";
 import { InstanceBatch } from "../../battle/babylon/instanceBatch";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
-import type { Build, CampFigure } from "../road/campLook";
+import type { CampFigure } from "../road/campLook";
 import type { Pose } from "../road/poses";
-import { OWN_CLIPS } from "../road/poses";
+import { OWN_CLIPS, poseShown } from "../road/poses";
 import { turnOf } from "./campModels";
 
 const FLOATS_PER_MATRIX = 16;
@@ -41,7 +41,6 @@ type Act = BakedBody | "waiting" | null;
 export class CampBand {
   private readonly scene: Scene;
   private readonly library: ModelLibrary;
-  private readonly clips: Readonly<Record<Build, string>>;
   private readonly dress: FighterDress;
   private readonly acts = new Map<string, Act>();
   private readonly held = new Map<string, HeldModel | "waiting" | null>();
@@ -52,18 +51,17 @@ export class CampBand {
   private cast: readonly CastMember[] = [];
   private time = 0;
 
-  constructor(scene: Scene, library: ModelLibrary, clips: Readonly<Record<Build, string>>, dress: FighterDress, spot: Texture) {
+  constructor(scene: Scene, library: ModelLibrary, dress: FighterDress, spot: Texture) {
     this.scene = scene;
     this.library = library;
-    this.clips = clips;
     this.dress = dress;
     this.shadow = new InstanceBatch(softShadow(scene, spot), { colours: false, settings: false });
   }
 
   /** Who is in the camp now. */
   show(cast: readonly CastMember[]): void {
-    this.cast = cast;
-    for (const { figure, pose } of cast) {
+    this.cast = cast.map((member) => ({ ...member, pose: poseShown(member.pose, member.figure) }));
+    for (const { figure, pose } of this.cast) {
       this.act(figure, pose);
       if (pose.holds) { for (const part of figure.held) this.heldModel(part.model); }
     }
@@ -120,7 +118,7 @@ export class CampBand {
 
   private async readied(figure: CampFigure, clip: string, key: string): Promise<void> {
     try {
-      const [container, lent] = await Promise.all([this.library.get(figure.body), OWN_CLIPS.has(clip) ? null : this.library.get(this.clips[figure.build])]);
+      const [container, lent] = await Promise.all([this.library.get(figure.body), OWN_CLIPS.has(clip) || !figure.campClips ? null : this.library.get(figure.campClips)]);
       this.toBake.push(() => this.acts.set(key, this.baked(figure.body, container, clip, lent)));
     } catch (error) {
       console.warn(`${key} couldn't be drawn`, error);

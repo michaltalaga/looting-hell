@@ -7,7 +7,7 @@ import { drawnDesign } from "../../../admin/lootingHell/fighters/drawn/drawnDesi
 import { bandScene, campScene, creatureScene, figureScene, partScene, propScene } from "../../../admin/lootingHell/looks/scenes.ts";
 import type { Describe } from "../../../admin/lootingHell/looks/scenes.ts";
 import { wardrobeModel } from "../../../admin/lootingHell/wardrobe/figure.ts";
-import { BUILDS } from "../../../admin/lootingHell/wardrobe/slots.ts";
+import { BODIES } from "../../../admin/lootingHell/wardrobe/bodies.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
 import { standardRuleset } from "../../../src/rules/standard/standardRuleset.ts";
 import { FilesView, MODELS, fileAt, gameRecords } from "./gameFiles.ts";
@@ -39,7 +39,7 @@ async function shownModels(): Promise<Set<string>> {
     const scene = record && SCENES[place.collection]?.(record, new FilesView(place.collection, place.id, records));
     return scene ? modelsOf([...scene.figures, ...(scene.pixelArt ?? [])]) : [];
   });
-  return new Set([...onPages, ...BUILDS.flatMap((build) => piecesFor(build.id).map((piece) => wardrobeModel(build.id, piece)))]);
+  return new Set([...onPages, ...BODIES.flatMap((body) => piecesFor(body).map((piece) => wardrobeModel(body.id, piece)))]);
 }
 
 describe("the editor's pages", () => {

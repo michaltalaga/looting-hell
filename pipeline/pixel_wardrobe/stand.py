@@ -11,6 +11,8 @@ sys.path[:0] = [str(PIPELINE / folder) for folder in ("pixel", "sculpt", "dresse
 from forms import Form
 from skeleton import Skeleton
 
+PEOPLES = frozenset(("head", "spine_03", "hand_l", "hand_r", "foot_l", "foot_r"))
+"""Joints that a body must have for these pieces, which are sculpted for people, alive or dead: a beast is only made from its own model."""
 MAN_HIGH = 1.624
 """How high a man's head joint is, in metres: pieces are sculpted to a man's size and made as much smaller as the figure is."""
 HEAD_SIZE = 1.06

@@ -1,65 +1,53 @@
-"""Makes pieces of the wardrobe for a build, each a model of its own on the build's bones; the piece `clips` is the moves they all share, and the build `held` makes what is carried.
+"""Makes pieces of the wardrobe for a body, each a model of its own on the body's bones; the piece `clips` is the moves they all share, and the body `held` makes what is carried.
 
-Usage: python make.py <model with the build's bones.glb> <build> <folder the models go into> <piece>...
+Usage: python make.py <model with the body's bones.glb> <body> <folder the models go into> <piece>...
 For what is carried, the first is the folder of the game's plain parts instead.
 """
 import sys
+from functools import partial
 from pathlib import Path
-
-import bpy
-from mathutils import Vector
 
 HERE = Path(__file__).parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "sculpt")]
-import hands
-from build import SHAPES, Shape, build_of
+from bodies import BODIES, Body
 from figure import load_rig
 from model import bones_of, write, write_held
-from pieces import HELD, pieces_for
+from pieces import HELD
 
 CLIPS = "clips.glb"
 
 
-def open_rig(path: Path, shape: Shape) -> bpy.types.Object:
-    """A build's bones and moves, its joints where its shape has them and its sockets where its hands hold things."""
-    armature = load_rig(path)
-    move_joints(armature, shape)
-    hands.give_grips(armature)
-    return armature
+def make_clips(rig: Path, body: Body, folder: Path) -> None:
+    """Writes the moves that all pieces of a body share."""
+    # Imported last: it puts Blender's own folder of scripts first, whose `atlas` is another than the sculptor's.
+    sys.path.append(str(HERE.parent / "blender" / "drawn"))
+    import family_clips
+
+    armature = load_rig(rig)
+    body.ready(armature)
+    body.moves(armature)
+    family_clips.write_clips(str(folder / CLIPS))
 
 
-def move_joints(armature: bpy.types.Object, shape: Shape) -> None:
-    """Moves joints with all that hangs from them. Moves turn each bone anew, so they still fit."""
-    bpy.context.view_layer.objects.active = armature
-    bpy.ops.object.mode_set(mode="EDIT")
-    for name, (across, back, up) in shape.moved.items():
-        for bone, side in {name: 1, f"{name.removesuffix('_l')}_r": -1}.items() if name.endswith("_l") else [(name, 1)]:
-            joint = armature.data.edit_bones[bone]
-            for moved in (joint, *joint.children_recursive):
-                moved.head += (way := Vector((side * across, back, up)))
-                moved.tail += way
-    bpy.ops.object.mode_set(mode="OBJECT")
+def make_piece(rig: Path, body: Body, piece: str, folder: Path) -> None:
+    """Writes one piece, or the bare body, at rest on the body's bones."""
+    armature = load_rig(rig)
+    body.ready(armature)
+    for clip in list(armature.animation_data.nla_tracks) if armature.animation_data else []:
+        armature.animation_data.nla_tracks.remove(clip)
+    armature.data.pose_position = "REST"
+    if piece == "body":
+        armature["clips"] = CLIPS  # The skeleton's glTF extra that names the file of its moves.
+    bones = bones_of(armature)
+    write(body.pieces(bones)[piece](), bones, body.stout and partial(body.stout, bones), armature, folder / f"{piece}.glb")
 
 
 if __name__ == "__main__":
-    rig, name, folder, *wanted = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
+    source, name, folder, *wanted = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else sys.argv[1:]
     for piece in wanted:
         if name == "held":
-            write_held(HELD[piece](Path(rig)), Path(folder) / f"{piece}.glb")
-            continue
-        if piece == "clips":
-            # Imported last: it puts Blender's own folder of scripts first, whose `atlas` is another than the sculptor's.
-            sys.path.append(str(HERE.parent / "blender" / "drawn"))
-            import family_clips
-
-            hands.close_hands(open_rig(Path(rig), SHAPES[name]))
-            family_clips.write_clips(str(Path(folder) / CLIPS))
-            continue
-        armature = open_rig(Path(rig), SHAPES[name])
-        for clip in list(armature.animation_data.nla_tracks) if armature.animation_data else []:
-            armature.animation_data.nla_tracks.remove(clip)
-        armature.data.pose_position = "REST"
-        if piece == "body":
-            armature["clips"] = CLIPS  # The skeleton's glTF extra that names the file of its moves.
-        build = build_of(name, bones_of(armature))
-        write(pieces_for(build)[piece](build), build, armature, Path(folder) / f"{piece}.glb")
+            write_held(HELD[piece](Path(source)), Path(folder) / f"{piece}.glb")
+        elif piece == "clips":
+            make_clips(Path(source), BODIES[name], Path(folder))
+        else:
+            make_piece(Path(source), BODIES[name], piece, Path(folder))

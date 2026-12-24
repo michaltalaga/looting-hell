@@ -7,7 +7,7 @@ import { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { modelOfBuilding } from "../campScene";
 import type { PictureTaker } from "../keptPictures";
-import type { Build, CampLook } from "../road/campLook";
+import type { CampLook } from "../road/campLook";
 import { POSES } from "../road/poses";
 import { CampBand } from "./campBand";
 import { CampModels } from "./campModels";
@@ -57,7 +57,7 @@ export class CampStudio implements PictureTaker {
   fighter(look: CampLook, recruitId: string, wounded: boolean): Promise<string | null> {
     const figure = look.figureOf(recruitId);
     if (!figure) return Promise.resolve(null);
-    return this.take(FIGHTER, look.clips, async ({ band, aim }) => {
+    return this.take(FIGHTER, async ({ band, aim }) => {
       band.show([{ id: recruitId, figure, pose: POSES[wounded ? "crouch" : "stand"], x: 0, z: 0, turn: TURNED.fighter, height: 0 }]);
       await until(() => {
         band.update(0);
@@ -69,7 +69,7 @@ export class CampStudio implements PictureTaker {
   }
 
   building(look: CampLook, building: Parameters<PictureTaker["building"]>[1]): Promise<string | null> {
-    return this.take(BUILDING, look.clips, async ({ models, aim }) => {
+    return this.take(BUILDING, async ({ models, aim }) => {
       models.place("building", { x: 0, z: 0, turn: TURNED.building, height: 0, model: modelOfBuilding(look, building) });
       await until(() => !models.loading);
       const { min, max } = models.boundsOf("building") ?? { min: Vector3.Zero(), max: Vector3.One() };
@@ -79,7 +79,7 @@ export class CampStudio implements PictureTaker {
     });
   }
 
-  private async take({ width, height, away, down }: Shot, clips: Readonly<Record<Build, string>>, set: (stage: StudioStage) => Promise<void>): Promise<string> {
+  private async take({ width, height, away, down }: Shot, set: (stage: StudioStage) => Promise<void>): Promise<string> {
     const { engine, picture } = this.makeCanvas(width, height);
     const scene = new Scene(engine);
     try {
@@ -94,7 +94,7 @@ export class CampStudio implements PictureTaker {
       const library = new ModelLibrary(scene, this.readModel);
       const light = litForTheViewer(scene, camera);
       await set({
-        band: new CampBand(scene, library, clips, light, softSpot(scene)),
+        band: new CampBand(scene, library, light, softSpot(scene)),
         models: new CampModels(scene, library, surroundings(scene), () => undefined, light),
         aim: (at, metres) => {
           camera.position = at.add(new Vector3(0, away * Math.sin(down), -away * Math.cos(down)));

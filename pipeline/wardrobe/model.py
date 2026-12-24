@@ -1,4 +1,5 @@
 """Makes a piece of the wardrobe as a model of its own: its meshes painted from its clay, on its build's bones, without clips."""
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -7,11 +8,10 @@ import numpy as np
 
 import figure as sculptor
 from atlas import Atlas
-from build import Build
 from figure import Attention, Piece
 from paint import Paint
 from regions import Parts
-from stout import stout
+from weights import Bones
 
 STOUT = "stout"
 """The shape every piece can be moved toward, from 0 to 1: its wearer grown very stout."""
@@ -35,28 +35,31 @@ class Made:
     """How its clays are cut into meshes that can be hidden one by one under what is worn over them."""
 
 
-def bones_of(armature: bpy.types.Object) -> dict[str, tuple[np.ndarray, np.ndarray]]:
+def bones_of(armature: bpy.types.Object) -> Bones:
     return {bone.name: (np.array(bone.head_local, np.float32), np.array(bone.tail_local, np.float32)) for bone in armature.data.bones}
 
 
-def write(made: Made, build: Build, armature: bpy.types.Object, out: Path) -> None:
-    """Writes it as a GLB on the armature's bones."""
+Grows = Callable[[np.ndarray], np.ndarray]
+"""How far each place moves outward on a wearer grown very stout."""
+
+
+def write(made: Made, bones: Bones, stout: Grows | None, armature: bpy.types.Object, out: Path) -> None:
+    """Writes it as a GLB on the armature's bones, able to grow stout where its wearer can."""
     objects, images = painted(made, out.stem)
     for thing, piece in zip(objects, made.pieces):
-        sculptor.follow(thing, sculptor.shares_of(piece, sculptor.points_of(thing.data), build.bones))
+        sculptor.follow(thing, sculptor.shares_of(piece, sculptor.points_of(thing.data), bones))
     parts = split(objects, made.pieces, made.parts) if made.parts else joined(objects, made)
     for thing in parts.values():
-        give_stoutness(thing, build)
+        if stout:
+            give_stoutness(thing, stout)
         thing.parent = armature
         thing.modifiers.new("bones", "ARMATURE").object = armature
     export(parts, images, out)
 
 
-def give_stoutness(thing: bpy.types.Object, build: Build) -> None:
-    if build.shape.fleshless:
-        return
+def give_stoutness(thing: bpy.types.Object, stout: Grows) -> None:
     points = sculptor.points_of(thing.data)
-    moves = stout(build, points)
+    moves = stout(points)
     if np.linalg.norm(moves, axis=-1).max() < LEAST_MOVE:
         return
     thing.shape_key_add(name="as made")

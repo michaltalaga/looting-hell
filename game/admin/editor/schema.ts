@@ -21,6 +21,8 @@ interface FieldBase {
   readonly label: string;
   /** Shown only while this holds, as the fields of one way to make a model are. A hidden field keeps its value. */
   readonly shownWhen?: Condition;
+  /** What it stands at in a record that says nothing of it, such as one made before the field was: for a choice or a colour, so that a new field needs no change to the records there are. */
+  readonly unset?: Json;
   /** Kept out of sight under Advanced: a setting that tools or an LLM look after, which a person rarely changes. */
   readonly advanced?: boolean;
   /**
@@ -221,9 +223,9 @@ export function offeredBy(field: ChoiceField, place: Place): readonly Choice[] {
   return field.options.filter(({ offeredWhen }) => !offeredWhen || holds(offeredWhen, place));
 }
 
-/** The value a field stands at: what is stored, or the first choice offered where the stored one isn't any more. */
+/** The value a field stands at: what is stored, or else what it is unset, or the first choice offered where that one isn't any more. */
 export function standsAt(field: Field, place: Place): Json | undefined {
-  const stored = place.holder?.[field.key];
+  const { [field.key]: stored = field.unset } = place.holder ?? {};
   if (field.kind !== "choice" || !field.options.some((choice) => choice.id === stored)) return stored;
   const offered = offeredBy(field, place);
   return offered.some((choice) => choice.id === stored) ? stored : offered[0]?.id;

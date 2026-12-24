@@ -5,7 +5,7 @@ import { CampStudio } from "../../../../src/presentation/camp/babylon/campStudio
 import type { StudioCanvasFactory } from "../../../../src/presentation/camp/babylon/campStudio";
 import { POSES } from "../../../../src/presentation/camp/road/poses";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
-import { building, LOOK } from "./campFixtures";
+import { building, CAMP_CLIPS, LOOK } from "./campFixtures";
 
 const engines: NullEngine[] = [];
 const sizes: [number, number][] = [];
@@ -20,7 +20,7 @@ const makeCanvas: StudioCanvasFactory = (width, height) => {
   return { engine, picture: () => `${engine.scenes[0]?.meshes.filter((mesh) => mesh.getTotalVertices() > 0).length ?? 0} meshes` };
 };
 const read = (url: string) => {
-  if (url === LOOK.clips.woman) return Promise.resolve(tinyClips(Object.values(POSES).map(({ clip }) => clip)));
+  if (url === CAMP_CLIPS) return Promise.resolve(tinyClips(Object.values(POSES).map(({ clip }) => clip)));
   if (url === "/missing-1.glb") return Promise.reject(new Error("no such model"));
   return Promise.resolve(url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };

@@ -78,7 +78,8 @@ function checkbox(_field: BooleanField, target: EditTarget, path: Path): HTMLInp
 
 /** A colour picker, and for an optional colour a box that turns it on and off. */
 function colorInput(field: ColorField, target: EditTarget, path: Path): HTMLElement {
-  const value = valueAt(target, path);
+  const stored = valueAt(target, path);
+  const value = stored === undefined ? field.unset : stored;
   const picker = h("input", { attrs: { type: "color", "aria-label": field.label, title: field.label } });
   picker.value = typeof value === "string" ? value : DEFAULT_COLOR;
   picker.addEventListener("input", () => setValue(target, path, picker.value));

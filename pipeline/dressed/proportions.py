@@ -41,7 +41,8 @@ GROWN = [
 def grown(skeleton: Skeleton, layers: list[Layer], growths: Sequence[Growth] = GROWN) -> tuple[Skeleton, list[Layer]]:
     """The skeleton and the layers it moves, in these proportions."""
     moves = np.tile(np.eye(4), (len(skeleton.joints), 1, 1))
-    for growth in growths:
+    # A beast has neither hands nor feet to grow.
+    for growth in (growth for growth in growths if growth.bone in skeleton.names):
         moves[list(skeleton.under(growth.bone))] = growth.about(skeleton.place_of(skeleton.names.index(growth.bone))[:3, 3])
     shaped = [replace(layer, points=moved(layer.points, 1.0, layer, moves), normals=unit(moved(layer.normals, 0.0, layer, moves))) for layer in layers]
     return skeleton.shifted([matrix @ skeleton.place_of(joint)[:, 3] for joint, matrix in enumerate(moves)]), shaped

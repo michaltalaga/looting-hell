@@ -133,6 +133,8 @@ RICHER, RICHEST = 1.25, 0.16
 """How much stronger colours are made than more light would make them, and the strongest any may be."""
 GREY = 0.04
 """A colour weaker than this is as good as grey, and made stronger only by its share of this: rich steel is pink."""
+BLACK = 0.01
+"""A colour darker than this is black: how many times lighter it gets says nothing."""
 NEIGHBOURS = 0.11
 """How far apart in Oklab the colours of pieces that touch end up, where that takes a push of no more than `PUSHED`."""
 PUSHED = 0.06
@@ -147,7 +149,7 @@ def strengthened(colours: np.ndarray, shares: np.ndarray, touching: np.ndarray, 
     middle = np.average(colours[:, 0], weights=shares)
     result[:, 0] = np.clip(middle + (MIDDLE - middle) * brighter + (colours[:, 0] - middle) * SPREAD, *LIGHTNESS)
     strength = np.linalg.norm(colours[:, 1:], axis=1)
-    richer = strength * np.maximum(result[:, 0] / colours[:, 0], 1) * (1 + (RICHER - 1) * np.minimum(strength / GREY, 1))
+    richer = strength * np.maximum(result[:, 0] / np.maximum(colours[:, 0], BLACK), 1) * (1 + (RICHER - 1) * np.minimum(strength / GREY, 1))
     result[:, 1:] *= (np.minimum(richer, np.maximum(RICHEST, strength)) / np.maximum(strength, 1e-6))[:, None]
     result[fixed] = colours[fixed]
     before = result[:, 0].copy()

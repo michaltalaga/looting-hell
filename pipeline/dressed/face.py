@@ -47,9 +47,11 @@ class Face:
         }
 
 
-def face_of(skeleton: Skeleton, layers: list[Layer], faces: dict) -> Face:
-    """The face of a grown figure, by its head's name in faces.json."""
-    head = next(layer.piece for layer in layers if layer.piece.removesuffix(SCARRED) in faces)
+def face_of(skeleton: Skeleton, layers: list[Layer], faces: dict) -> Face | None:
+    """The face of a grown figure, by its head's name in faces.json; none where that names no head of it, as for a body whose own head has its eyes painted."""
+    head = next((layer.piece for layer in layers if layer.piece.removesuffix(SCARRED) in faces), None)
+    if head is None:
+        return None
     spec = faces[head.removesuffix(SCARRED)]
     growth = next(growth for growth in GROWN if growth.bone == HEAD)
     joint = skeleton.place_of(skeleton.names.index(HEAD))[:3, 3]

@@ -22,11 +22,15 @@ from motion import FRAMES_A_SECOND, played
 from moves import write_clip
 
 WARDROBE = REPOSITORY / "game" / "public" / "models" / "wardrobe"
-BUILDS = ("woman", "man", "skeleton")
 CLIPS = "clips.glb"
 MOVES = one_hand.MOVES | gun.MOVES | pole.MOVES | greatsword.MOVES
 FAR = 0.02
 """How far off its hold a hand may be before it is said, in metres."""
+
+
+def builds() -> list[str]:
+    """The wardrobe's bodies that have hands to hold things in."""
+    return sorted(library.parent.name for library in WARDROBE.glob(f"*/{CLIPS}") if set(SOCKETS) <= set(Glb(library).names()))
 
 
 def with_moves(library: Glb) -> GlbWriter:
@@ -52,10 +56,10 @@ def in_place(body: Body) -> dict:
 
 if __name__ == "__main__":
     asked = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    asked.add_argument("--build", choices=BUILDS, help="only this build")
+    asked.add_argument("--build", choices=builds(), help="only this build")
     asked.add_argument("--to", type=Path, default=WARDROBE)
     given = asked.parse_args()
-    for build in [given.build] if given.build else BUILDS:
+    for build in [given.build] if given.build else builds():
         print(build)
         path = given.to / build / CLIPS
         path.parent.mkdir(parents=True, exist_ok=True)

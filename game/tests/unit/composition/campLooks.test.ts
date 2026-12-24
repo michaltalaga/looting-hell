@@ -22,8 +22,8 @@ const ELBOW_ROOM = 0.6;
 
 describe("what each warband's camp is made of", () => {
   it.each(warbands)("has every model $warband.id's camp shows: its buildings at every level, its scenery and its fighters", ({ warband, look, buildings }) => {
-    const { gathering, roadside, models, clips } = look;
-    for (const model of [...Object.values(models), ...Object.values(clips), ...[...gathering.scenery, ...roadside].map((scenery) => look.sceneryModel(scenery.model))]) expect(isMade(model), model).toBe(true);
+    const { gathering, roadside, models } = look;
+    for (const model of [...Object.values(models), ...[...gathering.scenery, ...roadside].map((scenery) => look.sceneryModel(scenery.model))]) expect(isMade(model), model).toBe(true);
     for (const { id, levels } of buildings) {
       for (const [index] of levels.entries()) {
         const model = look.buildingModel(id, index + 1);
@@ -32,7 +32,7 @@ describe("what each warband's camp is made of", () => {
     }
     for (const { id } of warband.recruits) {
       const figure = look.figureOf(id);
-      expect(figure && [figure.body, ...figure.held.map(({ model }) => model)].every(isMade), id).toBe(true);
+      expect(figure && [figure.body, figure.campClips ?? "no moves for the camp", ...figure.held.map(({ model }) => model)].every(isMade), id).toBe(true);
     }
   });
 

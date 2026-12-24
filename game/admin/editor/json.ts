@@ -13,6 +13,12 @@ export function asArray(value: Json | undefined): readonly Json[] {
   return Array.isArray(value) ? value : [];
 }
 
+/** The object kept under a key, or an empty one where there is none. */
+export function objectAt(holder: JsonObject, key: string): JsonObject {
+  const value = holder[key];
+  return isJsonObject(value) ? value : {};
+}
+
 /** A value as text where it is one (a string, a number, yes or no), else the fallback. */
 export function textOf(value: Json | undefined, fallback = ""): string {
   if (typeof value === "string") return value;

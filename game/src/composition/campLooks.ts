@@ -24,6 +24,8 @@ const USUAL_PLACE = "street";
 const FIGURES = dressedFigures(DRESSED_MODELS.smooth);
 /** Who stands in for a fighter whose own figure isn't made yet, so that nobody of a band is missing from its camp. */
 const STAND_IN = "masked-brute";
+/** What is done in camp, for the wardrobe's bodies that have moves for it. A skeleton stands on a man's bones, so his are its own. */
+const CAMP_CLIPS: Readonly<Record<string, string>> = { woman: "clips-woman", man: "clips-man", skeleton: "clips-man" };
 
 /** What each warband's camp is made of: the theme's gathering places and buildings, and the dressed figures its fighters are drawn as. */
 export function campLooks(warbands: readonly WarbandType[] = LOOTING_HELL.warbandTypes): CampLooks {
@@ -46,8 +48,6 @@ function lookOf(warband: WarbandType): CampLook {
     gathering,
     roadside: ROADSIDE,
     models: { gate: campModel("gate-of-hell"), bridge: campModel("bridge"), bed: campModel("sickbed"), emptyPlot: campModel("empty-plot"), buildingSite: campModel("building-site") },
-    // A skeleton stands on a man's bones, so his moves are its own.
-    clips: { woman: campModel("clips-woman"), man: campModel("clips-man"), skeleton: campModel("clips-man") },
     sceneryModel: modelAt,
     buildingModel: (id, level) => ((BUILDINGS[id]?.models ?? 0) >= level ? campModel(`${id}-${level}`) : null),
     lifeAt: (id) => BUILDINGS[id] ?? {},
@@ -61,5 +61,7 @@ function figureOf({ figure }: RecruitType): CampFigure | null {
 
 function dressed(figureId: string): CampFigure | null {
   const figure = FIGURES(figureId);
-  return figure ? { ...figure, build: FIGURE_BUILDS.get(figureId) ?? "man" } : null;
+  if (!figure) return null;
+  const clips = CAMP_CLIPS[FIGURE_BUILDS.get(figureId) ?? ""];
+  return { ...figure, campClips: clips ? campModel(clips) : null };
 }

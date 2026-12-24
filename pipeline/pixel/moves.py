@@ -9,9 +9,10 @@ from glb import GlbWriter
 
 # Keys a second kept of each clip: enough for figures a few dozen pixels tall.
 KEYS_A_SECOND = 12
-# The bone the whole body hangs from, and the only clips in which it may leave its spot: everywhere else the game moves
-# the fighter, and a swing that walks on by itself (some of the library's do, by up to 2.7 metres) goes through its target.
-HIPS = "pelvis"
+# What the bone that the whole body hangs from is called, on people and on beasts, and the only clips in which it may leave
+# its spot: everywhere else the game moves the fighter, and a swing that walks on by itself (some of the library's do, by up
+# to 2.7 metres) goes through its target.
+HIPS = ("pelvis", "hips")
 # What the bones that hold things in the hands are called.
 HELD = "socket_hand"
 TRAVELLING = {"death", "knockback", "get-up"}
@@ -44,13 +45,14 @@ def sampled(times: np.ndarray, values: np.ndarray, at: np.ndarray) -> np.ndarray
 
 def on_the_spot(keys: dict, nodes: list[dict]) -> dict:
     """The clip with its hips kept over the fighter's spot: they sway, rise, sink and turn, but go nowhere."""
-    if (HIPS, "translation") not in keys:
+    travels = next((place for place, node in enumerate(nodes) if node["name"] in HIPS and (node["name"], "translation") in keys), None)
+    if travels is None:
         return keys
-    to_world = place_above(nodes, next(place for place, node in enumerate(nodes) if node["name"] == HIPS))
-    times, values = keys[(HIPS, "translation")]
+    path, to_world = (nodes[travels]["name"], "translation"), place_above(nodes, travels)
+    times, values = keys[path]
     world = values @ to_world[:3, :3].T + to_world[:3, 3]
     world[:, [0, 2]] = np.clip(world[:, [0, 2]], -SWAY, SWAY)
-    return keys | {(HIPS, "translation"): (times, (world - to_world[:3, 3]) @ np.linalg.inv(to_world[:3, :3]).T)}
+    return keys | {path: (times, (world - to_world[:3, 3]) @ np.linalg.inv(to_world[:3, :3]).T)}
 
 
 def place_above(nodes: list[dict], place: int) -> np.ndarray:
@@ -83,7 +85,7 @@ def turned(first: np.ndarray, then: np.ndarray) -> np.ndarray:
     return np.append(d * b + e * a + np.cross(a, b), d * e - a @ b)
 
 
-def write_clip(writer: GlbWriter, name: str, keys: dict, nodes: list[dict], seconds: float | None, keys_a_second: int = KEYS_A_SECOND, travels: Collection[str] = (HIPS,)) -> dict:
+def write_clip(writer: GlbWriter, name: str, keys: dict, nodes: list[dict], seconds: float | None, keys_a_second: int = KEYS_A_SECOND, travels: Collection[str] = HIPS) -> dict:
     """One clip: turns of bones as small whole numbers, the moves of those that travel as given; `seconds` stretches it to last so long."""
     place_of = {node["name"]: place for place, node in enumerate(nodes)}
     end = max(times[-1] for times, _ in keys.values())

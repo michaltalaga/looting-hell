@@ -4,7 +4,7 @@ shapes."""
 from collections.abc import Callable
 from pathlib import Path
 
-from stand import Face, Sculpted, Stand
+from stand import PEOPLES, Face, Sculpted, Stand
 
 import bpy
 import numpy as np
@@ -44,8 +44,8 @@ FACES_IT = 0.2
 
 
 def can_be_sculpted(outfit: Outfit) -> bool:
-    """Whether everything a figure wears and holds has shapes here."""
-    return set(pieces_of(outfit)) <= set(PIECES) and {Path(thing["model"]).stem for thing in outfit.held} <= set(TOOLS)
+    """Whether a figure is a person, and everything it wears and holds has shapes here."""
+    return PEOPLES <= set(outfit.skeleton.names) and set(pieces_of(outfit)) <= set(PIECES) and {Path(thing["model"]).stem for thing in outfit.held} <= set(TOOLS)
 
 
 def pieces_of(outfit: Outfit) -> list[str]:

@@ -34,3 +34,6 @@ export const POSES: Readonly<Record<Doing, Pose>> = {
   tend: handsFull("tend"),
   lie: handsFull("lie", BED),
 };
+
+/** What a figure shows of a pose: the pose itself, or standing where its body has no such move. */
+export const poseShown = (pose: Pose, { campClips }: { readonly campClips: string | null }): Pose => (OWN_CLIPS.has(pose.clip) || campClips ? pose : POSES.stand);

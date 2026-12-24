@@ -5,8 +5,9 @@ import type { JsonObject } from "../../editor/json.ts";
 import type { PanelView } from "../../editor/schema.ts";
 import type { Figure } from "../../stage/figure.ts";
 import { dressedInPixels, figureInGame, servedFrom } from "../gameFigures.ts";
+import { heldInUse, holdingOnly } from "../wardrobe/bodies.ts";
 import { dressedFigure, isInWardrobe } from "../wardrobe/figure.ts";
-import { inRightHand, partHandlings } from "../wardrobe/handling.ts";
+import { partHandlings } from "../wardrobe/handling.ts";
 import { BLANK_LOOK, lookFigure, partFits } from "./look.ts";
 
 /** What a 3D view shows for its record. */
@@ -31,14 +32,12 @@ const NOT_MADE = nothing("No model yet: generate it.");
 const SCALE_FIGURE = "drummer";
 /** Where the pixel looks' models of what is held are. */
 const PIXEL_HELD = "models/trial/dressed/pixel/held";
-/** The bone of the hand a thing is shown in. */
-const HAND = "socket_hand_r";
 
 const figureRecord = (view: PanelView, id: string): JsonObject | undefined => view.content().get("figures")?.find((figure) => idOf(figure) === id);
 const dressedNow = (view: PanelView, figure: JsonObject): Figure => dressedFigure(figure, (collection, id) => view.madeFileUrl(collection, id), partFits(view.content()), partHandlings(view.content()));
 
-/** A dressed figure with nothing in its hands but this, in its right one. */
-const holding = (view: PanelView, figure: JsonObject, held: string | null): Figure => dressedNow(view, { ...figure, hands: { right: held, left: null } });
+/** A dressed figure with nothing in its hands but this. */
+const holding = (view: PanelView, figure: JsonObject, held: string | null): Figure => dressedNow(view, holdingOnly(figure, held));
 
 /** The figure for scale; none where the content has no such figure. */
 function scaleFigure(view: PanelView): Figure[] {
@@ -60,7 +59,7 @@ function holderOf(view: PanelView, id: string): JsonObject | undefined {
   const figures = view.content().get("figures") ?? [];
   const handlingOf = partHandlings(view.content());
   const way = handlingOf(id);
-  return figures.find((figure) => inRightHand(figure) === id) ?? figures.find((figure) => way !== undefined && handlingOf(inRightHand(figure)) === way) ?? figureRecord(view, SCALE_FIGURE);
+  return figures.find((figure) => heldInUse(figure) === id) ?? figures.find((figure) => way !== undefined && handlingOf(heldInUse(figure)) === way) ?? figureRecord(view, SCALE_FIGURE);
 }
 
 /** A figure dressed from the wardrobe, as its choices stand now; its pixel-art model is made from it by hand-run scripts, so that one stands as last made. */
@@ -118,8 +117,8 @@ export const partScene: Describe = (record, view) => {
   const figure = lookedAt(holding(view, holder, id));
   if (!painted) return { figures: [figure], simple: true, notes: [] };
   const inPixels = dressedInPixels(idOf(holder), figure.moves);
-  const held = { model: servedFrom(`${PIXEL_HELD}/${id}.glb`), bone: HAND, ...partFits(view.content())(id) };
-  return { figures: [figure], ...(inPixels ? { pixelArt: [lookedAt({ ...inPixels, attached: [held] })] } : {}), notes: [] };
+  const attached = figure.attached?.map((held) => ({ ...held, model: servedFrom(`${PIXEL_HELD}/${id}.glb`) }));
+  return { figures: [figure], ...(inPixels ? { pixelArt: [{ ...inPixels, attached }] } : {}), notes: [] };
 };
 
 /** A figure shown for what it holds. */

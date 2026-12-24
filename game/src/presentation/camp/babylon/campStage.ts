@@ -86,7 +86,7 @@ export class CampStage {
       this.castShadows();
       changed();
     });
-    this.band = new CampBand(scene, library, look.clips, litForTheViewer(scene, this.camera.camera), spot);
+    this.band = new CampBand(scene, library, litForTheViewer(scene, this.camera.camera), spot);
     this.rings = new Rings(scene);
     this.furnish(look);
   }

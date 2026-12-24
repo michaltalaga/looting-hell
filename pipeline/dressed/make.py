@@ -23,7 +23,7 @@ from for_pixels import KEYS_A_SECOND, write_for_pixels
 from glb import Glb
 from held import is_painted, write_plain
 from moves import write_moves
-from outfit import is_fleshless, outfit_of
+from outfit import outfit_of
 from pixel_figure import can_be_sculpted, write_sculpted
 from proportions import grown
 from tools import TOOLS, write_tool
@@ -101,7 +101,7 @@ def drawn_from(record: dict, look: str) -> dict:
     def held(thing: dict) -> dict:
         return {"model": model_of(thing), "bone": thing["bone"], "fit": {name: dict(zip("xyz", thing.get(name, (0, 0, 0)))) for name in ("turn", "offset")}}
 
-    body = {"body": address(MODELS / look / f"{record['id']}.glb")} | ({"fleshless": True} if is_fleshless(record) else {})
+    body = {"body": address(MODELS / look / f"{record['id']}.glb")} | ({"fleshless": True} if record["fleshless"] else {})
     return body | {"held": [held(thing) for thing in record["attached"]]}
 
 

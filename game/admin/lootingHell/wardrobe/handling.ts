@@ -1,5 +1,4 @@
-import { idOf, isJsonObject, textOf } from "../../editor/json.ts";
-import type { JsonObject } from "../../editor/json.ts";
+import { idOf } from "../../editor/json.ts";
 import type { ContentSnapshot, Option } from "../../editor/schema.ts";
 import type { FigureMove } from "../../stage/figure.ts";
 
@@ -84,9 +83,6 @@ export const HANDLINGS: readonly Handling[] = [
     moves: twoHanded("gun", [move("carry", "Carry"), move("ready", "Aim", "aim"), endingMove("attack", "Shoot", "shoot"), endingMove("reload", "Reload")]),
   },
 ];
-
-/** The part a dressed figure's record puts in its right hand, which says what moves it makes; nothing where that is empty. */
-export const inRightHand = (figure: JsonObject): string => (isJsonObject(figure["hands"]) ? textOf(figure["hands"]["right"]) : "");
 
 /** How something held is used, by its part's id: what its record says, or nothing for a part that isn't held or isn't there. */
 export type HandlingOf = (partId: string) => Handling | undefined;

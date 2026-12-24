@@ -106,11 +106,11 @@ function shownEditors(fields: readonly Field[], target: EditTarget, path: Path, 
     });
 }
 
-/** Whether what else is on the page depends on a field: a field beside it, or one in another of the record's groups. */
+/** Whether what else is on the page depends on a field: a field beside it, or another of the record's groups or a field in one. */
 function decides(field: Field, target: EditTarget, path: Path, siblings: readonly Field[]): boolean {
   if (lookedAt(siblings).some((looked) => looked.in === "" && looked.key === field.key)) return true;
-  const groups = (target.workspace.collection(target.collectionId)?.schema.fields ?? []).filter((candidate) => candidate.kind === "group");
-  return path.length === 1 && lookedAt(groups.flatMap((group) => group.fields)).some((looked) => looked.in === path[0] && looked.key === field.key);
+  const all = (target.workspace.collection(target.collectionId)?.schema.fields ?? []).flatMap((candidate) => (candidate.kind === "group" ? [candidate, ...candidate.fields] : [candidate]));
+  return path.length === 1 && lookedAt(all).some((looked) => looked.in === path[0] && looked.key === field.key);
 }
 
 function placeAt(target: EditTarget, path: Path, fields: readonly Field[]): Place {

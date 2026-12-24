@@ -26,14 +26,15 @@ const LIVES: Readonly<Record<string, BuildingLife>> = {
   smithy: { posts: [{ x: 0, out: 2, turn: 180, doing: "hammer", suits: ["brute"], levels: [1] }, { x: 0, out: 3, turn: 180, doing: "hammer", suits: ["brute"], levels: [2] }] },
 };
 
-const WOMAN: CampFigure = { body: "/figure.glb", show: ["body", "head"], tints: {}, held: [{ model: "/pan.glb", bone: "socket_hand_r", fit: null }], build: "woman" };
+/** Where the camp's moves are. */
+export const CAMP_CLIPS = "/clips.glb";
+export const WOMAN: CampFigure = { body: "/figure.glb", show: ["body", "head"], tints: {}, held: [{ model: "/pan.glb", bone: "socket_hand_r", fit: null }], campClips: CAMP_CLIPS };
 
 /** What the made-up camp is made of; fighters of the type "ghost" have no figure. */
 export const LOOK: CampLook = {
   gathering: YARD,
   roadside: [{ model: "props/rock", x: 8, z: 20, turn: 0 }],
   models: { gate: "/gate.glb", bridge: "/bridge.glb", bed: "/bed.glb", emptyPlot: "/empty.glb", buildingSite: "/site.glb" },
-  clips: { woman: "/clips.glb", man: "/clips.glb", skeleton: "/clips.glb" },
   sceneryModel: (model) => `/${model}.glb`,
   buildingModel: (id, level) => (id === "shrine" ? null : `/${id}-${level}.glb`),
   lifeAt: (id) => LIVES[id] ?? {},

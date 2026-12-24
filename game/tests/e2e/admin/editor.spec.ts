@@ -542,8 +542,8 @@ test.describe("dressed figures", () => {
     await expect(page.getByLabel("Skin colour", { exact: true })).toBeVisible();
     await choose(page, "Build", "Skeleton");
     await expect(choices(page, "Clothes").getByRole("button", { name: "Rags", exact: true })).toHaveAttribute("aria-pressed", "true");
-    await versionButton(page, "Pixel art").click();
-    await expect(stage(page)).toHaveAttribute("data-pixel-art", "true", DRAWN);
+    await versionButton(page, "Pixel 3").click();
+    await expect(stage(page)).toHaveAttribute("data-version", "pixel-3", DRAWN);
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(unsaved(page)).toHaveText("All saved");
     expect(await savedContent("figures/nailed-skeleton.json")).toMatchObject({
