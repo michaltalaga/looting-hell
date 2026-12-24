@@ -11,6 +11,7 @@ import { FLAT, PERSPECTIVE } from "../../../../src/presentation/battle/babylon/p
 import { PixelStage } from "../../../../src/presentation/battle/babylon/pixel/pixelStage";
 import { SightKeeper } from "../../../../src/presentation/battle/boardSight";
 import type { BoardStage, StageFrame } from "../../../../src/presentation/battle/boardStage";
+import { grimBoard } from "../../../../src/presentation/battle/grimBoard";
 import { openingOnBand } from "../../../../src/presentation/battle/tactics/openingView";
 import { battleOf, boardOf } from "../../support/battleFixtures";
 
@@ -109,6 +110,15 @@ describe("changing how a board is drawn", () => {
         expectSameView(left, back);
       }
     }
+  });
+
+  it("keeps the view of a board shown on other ground and in another light, and opens another battle's anew", () => {
+    const sights = new SightKeeper();
+    const board = boardOf();
+    const sight = openingOnBand(WIDTH, HEIGHT)(board);
+    sights.keep(board, sight);
+    expect(sights.of(grimBoard(board))).toBe(sight);
+    expect(sights.of(boardOf())).toBeNull();
   });
 
   it("opens every look on the same view, where one is given, and moves it alike", () => {

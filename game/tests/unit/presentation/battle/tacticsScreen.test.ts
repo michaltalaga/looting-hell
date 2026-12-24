@@ -167,6 +167,22 @@ describe("the hex battle's screen", () => {
     expect(root.querySelector(".tray-name")?.textContent).toBe("other");
   });
 
+  it("wears the look of the same name at once when others are offered, shown its board as it asks, the battle going on", async () => {
+    button("Set the rest down").click();
+    await untilReady();
+    const { stage: before } = screen;
+    const { board } = tactics.battle.shown;
+    const night = { ...board, mood: { ...board.mood, darkness: 100 } };
+    screen.offerLooks(LOOKS, () => {});
+    expect(screen.stage).toBe(before);
+    screen.offerLooks(LOOKS.map((look) => ({ ...look, boardAs: () => night })), () => {});
+    expect(screen.stage).not.toBe(before);
+    const drawn = vi.spyOn(screen.stage, "draw");
+    screen.frame(0.016);
+    expect(drawn.mock.calls.at(-1)?.[0].state.board).toBe(night);
+    expect(tactics.battle.shown.board).toBe(board);
+  });
+
   it("picks an enemy in sight by a click on it", () => {
     const pointAt = vi.spyOn(tactics.battle, "handle");
     button("Set the rest down").click();

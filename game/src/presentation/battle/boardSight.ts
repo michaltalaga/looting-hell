@@ -35,9 +35,9 @@ export function distanceFor(metresHigh: number, fieldOfView = FIELD_OF_VIEW): nu
 /** How a board not yet looked at is first shown. */
 export type OpeningSight = (board: Board) => Sight;
 
-/** Remembers how a board was last looked at, so that another look shows the same view of it. */
+/** Remembers how a board was last looked at, so that another look shows the same view of it. A board shown on other ground or in another light is the same one while it holds the same pieces. */
 export class SightKeeper {
-  private readonly kept = new WeakMap<Board, Sight>();
+  private readonly kept = new WeakMap<Board["pieces"], Sight>();
   private readonly opening: OpeningSight | null;
 
   /** Without an opening, each look shows a new board in its own way. */
@@ -46,10 +46,10 @@ export class SightKeeper {
   }
 
   keep(board: Board, sight: Sight): void {
-    this.kept.set(board, sight);
+    this.kept.set(board.pieces, sight);
   }
 
   of(board: Board): Sight | null {
-    return this.kept.get(board) ?? this.opening?.(board) ?? null;
+    return this.kept.get(board.pieces) ?? this.opening?.(board) ?? null;
   }
 }

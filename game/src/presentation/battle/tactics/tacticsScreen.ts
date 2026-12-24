@@ -65,14 +65,15 @@ export class TacticsScreen implements TacticalView {
     return this.viewport.stage;
   }
 
-  /** Lets the player choose how the battle is drawn, among looks that hold the one it opened in; `remember` keeps the choice. */
+  /** Lets the player choose how the battle is drawn, among these looks from now on: the one of the same name as the last is worn at once. `remember` keeps the choice. */
   offerLooks(looks: readonly BoardLook[], remember: (id: string) => void): void {
-    const picker = new StylePicker(looks, this.look.id, (id) => {
+    const wear = (id: string) => {
       const look = looks.find((each) => each.id === id);
-      if (!look) return;
-      this.look = look;
-      this.figures.clear();
-      this.viewport.restage(look.stage);
+      if (look && look !== this.look) this.wear(look);
+    };
+    wear(this.look.id);
+    const picker = new StylePicker(looks, this.look.id, (id) => {
+      wear(id);
       remember(id);
     });
     this.lookSlot.replaceChildren(picker.element);
@@ -112,7 +113,8 @@ export class TacticsScreen implements TacticalView {
     const { battle } = scene;
     battle.frame(seconds);
     const shown = battle.shown;
-    this.viewport.stage.draw({ state: shown, chosen: battle.selection, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
+    const state = this.look.boardAs ? { ...shown, board: this.look.boardAs(shown.board) } : shown;
+    this.viewport.stage.draw({ state, chosen: battle.selection, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
     this.viewport.stage.drawCells(scene.space, battle.highlights);
     const { aims } = battle.highlights;
     const aimAt = (fighter: BattleFighter) => aims.find((aim) => aim.fighterId === fighter.id);
@@ -122,8 +124,14 @@ export class TacticsScreen implements TacticalView {
       return [`${fighter.name} `, woundMeter(fighter.woundsLeft, fighter.wounds), ...(aim ? [el("span", { className: "tag-odds", attrs: { "data-testid": "hit-chance", title: oddsTitle(aim) } }, oddsLabel(aim))] : [])];
     });
     this.viewport.stage.render();
-    const state = this.viewport.stage.isReady ? "ready" : "loading";
-    if (this.element.getAttribute("data-state") !== state) this.element.setAttribute("data-state", state);
+    const readiness = this.viewport.stage.isReady ? "ready" : "loading";
+    if (this.element.getAttribute("data-state") !== readiness) this.element.setAttribute("data-state", readiness);
+  }
+
+  private wear(look: BoardLook): void {
+    this.look = look;
+    this.figures.clear();
+    this.viewport.restage(look.stage);
   }
 
   private figureOf(fighter: BattleFighter): FighterFigure | null {

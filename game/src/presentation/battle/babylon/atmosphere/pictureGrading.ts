@@ -23,6 +23,13 @@ export const HELL_GRADE: Grade = {
   vignette: 1.2,
   curves: { shadowsHue: 12, shadowsDensity: 14, shadowsSaturation: 6, highlightsHue: 38, highlightsDensity: 6, highlightsSaturation: 4 },
 };
+/** Dusk over the same board: little colour but the fires', cold shadows, dark corners. */
+export const GRIM_GRADE: Grade = {
+  exposure: 2.05,
+  contrast: 1.25,
+  vignette: 2.4,
+  curves: { globalSaturation: -25, shadowsHue: 215, shadowsDensity: 20, shadowsSaturation: 6, highlightsHue: 30, highlightsDensity: 20, highlightsSaturation: 15 },
+};
 /** Bright parts (fire, sparks, the moon) bleed light round them: from this brightness, this strongly, this far. */
 const BLOOM = { threshold: 0.8, weight: 0.4, kernel: 64, scale: 0.5 } as const;
 

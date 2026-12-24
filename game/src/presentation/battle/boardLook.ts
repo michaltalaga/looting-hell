@@ -1,4 +1,5 @@
 import type { BattleFighter } from "../../domain/battle/battleState";
+import type { Board } from "../../domain/battle/board";
 import type { FighterLook, PartFit } from "../../domain/model/look";
 import type { EngineFactory } from "./babylon/battleStage";
 import type { GridStage } from "./boardStage";
@@ -17,5 +18,7 @@ export interface FigureOrder {
 /** A way to draw the battle on the hex board: the stage it is drawn on, and the figures its fighters are drawn with. */
 export interface BoardLook extends StyleChoice {
   readonly stage: (engine: ReturnType<EngineFactory>) => GridStage;
+  /** The board as this look shows it, where that isn't as the battle has it: on other ground, or in another light. The same board must always give the same one. */
+  readonly boardAs?: (board: Board) => Board;
   readonly figureOf: (order: FigureOrder) => FighterFigure | null;
 }

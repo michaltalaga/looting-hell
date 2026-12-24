@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { addressWith } from "../../../../src/presentation/battle/tactics/addressWith";
 import { bandSizePicker } from "../../../../src/presentation/battle/tactics/bandSizePicker";
+import { moodPicker } from "../../../../src/presentation/battle/tactics/moodPicker";
 import { openingOnBand } from "../../../../src/presentation/battle/tactics/openingView";
 import { placePicker } from "../../../../src/presentation/battle/tactics/placePicker";
 import { boardOf } from "../../support/battleFixtures";
@@ -24,6 +25,14 @@ describe("the trial battle's page", () => {
     expect(links.map((link) => link.getAttribute("href"))).toEqual(["?place=farm", "?place=woods"]);
     expect(links.map((link) => link.getAttribute("aria-current"))).toEqual([null, "page"]);
     expect(links.map((link) => link.querySelector("img")?.getAttribute("src"))).toEqual(["farm.webp", "woods.webp"]);
+  });
+
+  it("marks the mood shown, and tells which other one is chosen", () => {
+    const choose = vi.fn();
+    const buttons = [...moodPicker([{ id: "dark", name: "Dark" }, { id: "light", name: "Light" }], "dark", choose).querySelectorAll("button")];
+    expect(buttons.map((button) => button.getAttribute("aria-pressed"))).toEqual(["true", "false"]);
+    for (const button of buttons) button.click();
+    expect(choose.mock.calls).toEqual([["light"]]);
   });
 
   it("keeps what else the address asks for when one thing of it is chosen anew", () => {

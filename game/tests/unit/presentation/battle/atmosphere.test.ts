@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Glow } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { distantFireSpots } from "../../../../src/presentation/battle/babylon/atmosphere/distantFires";
-import { HellAtmosphere } from "../../../../src/presentation/battle/babylon/atmosphere/hellAtmosphere";
+import { HELL_DUSK, HellAtmosphere } from "../../../../src/presentation/battle/babylon/atmosphere/hellAtmosphere";
 import { NightAtmosphere } from "../../../../src/presentation/battle/babylon/atmosphere/nightAtmosphere";
 import { applyLook } from "../../../../src/presentation/battle/babylon/atmosphere/particleLook";
 import { gradePicture, NIGHT_GRADE } from "../../../../src/presentation/battle/babylon/atmosphere/pictureGrading";
@@ -165,6 +165,7 @@ describe("the night atmosphere", () => {
 
 describe("hell round the board", () => {
   const hell = () => new HellAtmosphere({ scene, camera, moon }, { bloom: false });
+  const dusk = () => new HellAtmosphere({ scene, camera, moon }, { bloom: false, light: HELL_DUSK });
 
   it("wraps the board in smoke wherever the camera looks, within its sight, drawn before all else that is see-through", () => {
     const atmosphere = hell();
@@ -189,10 +190,26 @@ describe("hell round the board", () => {
     expect(systems()).toBeGreaterThan(1);
   });
 
-  it("lights the board strongly from above, so shadows show", () => {
-    moon.intensity = 1;
-    hell().show(BOARD, []);
-    expect(moon.intensity).toBeGreaterThan(1);
+  it("lights the board strongly from above, so shadows show, at dusk too", () => {
+    for (const atmosphere of [hell(), dusk()]) {
+      moon.intensity = 1;
+      atmosphere.show(BOARD, []);
+      expect(moon.intensity).toBeGreaterThan(1);
+      atmosphere.dispose();
+    }
+  });
+
+  it("drifts ash and mist over the board at dusk, and takes them away again", () => {
+    const day = hell();
+    day.show(BOARD, []);
+    const byDay = systems();
+    day.dispose();
+    const atmosphere = dusk();
+    atmosphere.show(BOARD, []);
+    atmosphere.update(1);
+    expect(systems()).toBeGreaterThan(byDay);
+    atmosphere.dispose();
+    expect(systems()).toBe(0);
   });
 
   it("takes everything it made away again", () => {

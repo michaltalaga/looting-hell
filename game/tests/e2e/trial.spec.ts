@@ -14,7 +14,7 @@ const BIGGER_BAND = 16;
 const PHONE = { width: 412, height: 839 };
 const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 /** What a player must be able to see and tap at once, whatever the screen. */
-const CONTROLS = [".skirmish-look-slot button", ".skirmish-bar .fight-button", ".band-sizes", ".place-picker button", "[data-testid=frame-rate]", ".skirmish-hint", ".tactics .side-slot.first"];
+const CONTROLS = [".skirmish-look-slot button", ".skirmish-bar .fight-button", ".band-sizes", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".skirmish-hint", ".tactics .side-slot.first"];
 /** How far a fighter near the middle of the screen may move, in pixels, when 3D gives way to flat pixels: 3D draws near things larger, those don't. */
 const PERSPECTIVE = 40;
 /** The same for pixels with perspective, which show what 3D does, but move their camera by whole art pixels, 3 wide. */
@@ -78,6 +78,19 @@ async function holdUntilMoved(page: Page, key: string, shown: Locator, distance:
   await page.keyboard.down(key);
   await expect.poll(async () => apart(await middleOf(shown), from), DRAWN).toBeGreaterThan(distance);
   await page.keyboard.up(key);
+}
+
+/** Where what is shown comes to rest: the camera glides on after its keys are up, drawing slowly, and a tag follows it a frame behind. */
+async function whereItStops(page: Page, shown: Locator): Promise<Spot> {
+  await framesDrawn(page);
+  let last = await middleOf(shown);
+  await expect.poll(async () => {
+    await framesDrawn(page);
+    const before = last;
+    last = await middleOf(shown);
+    return apart(last, before);
+  }, DRAWN).toBe(0);
+  return last;
 }
 
 /** Checks that all of this shows within the screen. */
@@ -150,22 +163,13 @@ test("every look opens on the same view", async ({ page }) => {
 });
 
 test("changing the look keeps the camera where it is", async ({ page }) => {
-  const battle = await openTrial(page);
+  // Bright, as the pixel looks' plain scenery is there sooner than the grim one.
+  const battle = await openTrial(page, "&mood=bright");
   const tag = await tagOfMiddle(page);
   await page.getByTestId("battlefield").focus();
   await holdUntilMoved(page, "KeyE", tag, PERSPECTIVE);
   await holdUntilMoved(page, "Minus", tag, 0);
-  // The tag follows the camera a frame behind, and the keys may have moved it in the last frame.
-  await framesDrawn(page);
-
-  // The camera glides on after the keys are up, drawing slowly: take where it stops.
-  let moved = await middleOf(tag);
-  await expect.poll(async () => {
-    await framesDrawn(page);
-    const before = moved;
-    moved = await middleOf(tag);
-    return apart(moved, before);
-  }, DRAWN).toBe(0);
+  const moved = await whereItStops(page, tag);
   const allowed = { "pixel-3": PERSPECTIVE, "pixel-3-old-figures": PERSPECTIVE, "pixel-3-perspective": ART_PIXELS, "3d": 1 };
   for (const look of ["pixel-3", "pixel-3-old-figures", "pixel-3-perspective", "3d"] as const) {
     await page.getByRole("button", { name: /^Look/ }).click();
@@ -175,6 +179,38 @@ test("changing the look keeps the camera where it is", async ({ page }) => {
     await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
     expect(apart(await middleOf(tag), moved), look).toBeLessThanOrEqual(allowed[look]);
   }
+});
+
+test("the battlefield turns bright and grimdark again while the battle and the camera stay as they are", async ({ page }) => {
+  const battle = await openTrial(page);
+  const mood = (name: string) => page.getByRole("group", { name: "Mood of the battlefield" }).getByRole("button", { name });
+  await expect(mood("Grimdark")).toHaveAttribute("aria-pressed", "true");
+  const tag = await tagOfMiddle(page);
+  await page.getByTestId("battlefield").focus();
+  await holdUntilMoved(page, "KeyE", tag, PERSPECTIVE);
+  const moved = await whereItStops(page, tag);
+  for (const [name, folder] of [["Bright", "bright"], ["Grimdark", "grimdark"]] as const) {
+    await mood(name).click();
+    await framesDrawn(page);
+    await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
+    await expect(mood(name)).toHaveAttribute("aria-pressed", "true");
+    await expect(page).toHaveURL(new RegExp(`mood=${folder}`));
+    await expect(chips(page, "placed")).toHaveCount(OPENING_BAND);
+    expect(apart(await middleOf(tag), moved), name).toBeLessThanOrEqual(1);
+    // The other places are shown as they would look.
+    await page.getByRole("button", { name: /^Place/ }).click();
+    const pictures = page.getByRole("group", { name: "Places" }).locator(`img[src*="/${folder}/"]`);
+    await expect(pictures).toHaveCount(6);
+    for (const picture of await pictures.all()) await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await page.getByRole("button", { name: /^Place/ }).click();
+  }
+});
+
+test("a battlefield left bright opens bright the next time", async ({ page }) => {
+  await openTrial(page, "&mood=grimdark");
+  await page.getByRole("button", { name: "Bright" }).click();
+  await openTrial(page);
+  await expect(page.getByRole("button", { name: "Bright" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test.describe("on a phone", () => {

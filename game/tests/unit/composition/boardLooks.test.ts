@@ -80,6 +80,6 @@ describe("the art style chosen in the skirmish", () => {
 
   it("is worn by the hex battle's 3D, but not by the trial battle's, which shows its figures as made", async () => {
     expect(await isInked(boardLooks(INKED))).toBe(true);
-    expect(await isInked(trialLooks(INKED, openingOnBand(1280, 800)))).toBe(false);
+    for (const looks of Object.values(trialLooks(INKED, openingOnBand(1280, 800)))) expect(await isInked(looks)).toBe(false);
   });
 });

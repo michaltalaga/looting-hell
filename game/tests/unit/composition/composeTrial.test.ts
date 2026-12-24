@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { TacticalViewModel } from "../../../src/application/battle/tactics/tacticalModel";
-import { bandSizeFrom, composeTrial, FIRST_TRIAL_LOOK, placeFrom, TRIAL_BAND_SIZES, TRIAL_FIGURES, TRIAL_PLACES, trialLooks } from "../../../src/composition/composeTrial";
+import { bandSizeFrom, composeTrial, FIRST_TRIAL_LOOK, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_FIGURES, TRIAL_MOODS, trialLooks, trialPlaces } from "../../../src/composition/composeTrial";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
@@ -21,6 +21,7 @@ import { boardOf, fighterOf } from "../support/battleFixtures";
 const PUBLIC = join(import.meta.dirname, "../../../public");
 const read = (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))));
 const BIGGEST = Math.max(...TRIAL_BAND_SIZES);
+const PLACES = trialPlaces("bright");
 const KINDS = [...new Set(TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)))];
 const PLAYED = ["idle", "walk", "attack", "death"];
 /** The bone a figure strikes with: at the tip of what it strikes with, or where it holds the weapon the game gives it. */
@@ -48,7 +49,7 @@ describe("the trial battle", () => {
     for (const weapons of Object.values(state.arms)) expect(weapons.length).toBeGreaterThan(0);
   });
 
-  it.each(TRIAL_PLACES.map(({ id }) => id))("%s has buildings and more, and room for the biggest bands", (id) => {
+  it.each(PLACES.map(({ id }) => id))("%s has buildings and more, and room for the biggest bands", (id) => {
     for (const seed of [1, 2, 3]) {
       const { battle } = trial(BIGGEST, seed, id);
       const { board } = battle.state.battle;
@@ -62,11 +63,20 @@ describe("the trial battle", () => {
     }
   });
 
-  it("shows a picture of each place, and opens in the first unless the address asks for another", () => {
-    for (const { picture } of TRIAL_PLACES) expect(existsSync(join(PUBLIC, picture)), picture).toBe(true);
-    const [first, second] = TRIAL_PLACES;
+  it("shows a picture of each place in each mood, and opens in the first unless the address asks for another", () => {
+    const pictures = TRIAL_MOODS.flatMap(({ id }) => trialPlaces(id)).map(({ picture }) => picture);
+    expect(new Set(pictures).size).toBe(PLACES.length * TRIAL_MOODS.length);
+    for (const picture of pictures) expect(existsSync(join(PUBLIC, picture)), picture).toBe(true);
+    const [first, second] = PLACES;
     expect(placeFrom(`?place=${second?.id}`).id).toBe(second?.id);
     for (const search of ["", "?place=nowhere"]) expect(placeFrom(search).id).toBe(first?.id);
+  });
+
+  it("opens in the mood the address asks for, else the one last chosen, else grimdark", () => {
+    expect(moodFrom("?mood=bright", "grimdark")).toBe("bright");
+    expect(moodFrom("?mood=cheerful", "bright")).toBe("bright");
+    expect(moodFrom("", "cheerful")).toBe("grimdark");
+    expect(moodFrom("", null)).toBe("grimdark");
   });
 
   it("fields every dressed figure of the content from the start", () => {
@@ -97,13 +107,18 @@ describe("the trial battle", () => {
   });
 
   it("draws the hex battle's looks with the figures made for each, opening in ordinary 3D", () => {
-    const looks = trialLooks({ read, modelUrl: () => null, settings: { read: () => null, write: () => {} } }, openingOnBand(1280, 800));
+    const { bright: looks, grimdark } = trialLooks({ read, modelUrl: () => null, settings: { read: () => null, write: () => {} } }, openingOnBand(1280, 800));
     expect(looks.map((look) => look.id)).toEqual(expect.arrayContaining([FIRST_TRIAL_LOOK, "pixel-3", "pixel-3-perspective"]));
     const others: Readonly<Record<string, TrialFigures>> = { [FIRST_TRIAL_LOOK]: TRIAL_FIGURES.smooth, "pixel-3-old-figures": TRIAL_FIGURES.pixelByScript };
     for (const look of looks) {
       expect(existsSync(join(PUBLIC, look.picture as string)), look.id).toBe(true);
       for (const recruitId of KINDS) expect(look.figureOf({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId: "trial-band", look: null, fitOf: () => null })).toBe((others[look.id] ?? TRIAL_FIGURES.pixel)(recruitId));
     }
+    // The same looks in both moods, but for the ground and the light.
+    expect(grimdark.map(({ id }) => id)).toEqual(looks.map(({ id }) => id));
+    const board = boardOf({ soil: "grass" });
+    for (const look of looks) expect(look.boardAs?.(board) ?? board, look.id).toBe(board);
+    for (const look of grimdark) expect(look.boardAs?.(board).soil, look.id).not.toBe(board.soil);
     for (const figures of Object.values(TRIAL_FIGURES)) {
       for (const recruitId of KINDS) expect(figures(recruitId)).not.toBeNull();
       expect(figures("nobody")).toBeNull();

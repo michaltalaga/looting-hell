@@ -19,7 +19,8 @@
   border-radius: 18px;
   background: rgba(18, 14, 11, 0.85);
 }
-.band-sizes {
+.band-sizes,
+.moods {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -29,6 +30,9 @@
   background: rgba(18, 14, 11, 0.85);
   color: var(--muted);
   font-size: 0.85rem;
+}
+.moods {
+  padding-left: 5px;
 }
 .band-sizes-label {
   margin-right: 4px;
@@ -41,6 +45,16 @@
   text-align: center;
   text-decoration: none;
 }
+.mood {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: var(--body);
+  font: inherit;
+  cursor: pointer;
+}
+.mood[aria-pressed="true"],
 .band-size[aria-current] {
   background: var(--gold-tag);
   color: var(--gold-tag-text);
@@ -158,8 +172,15 @@
   }
 }
 
-/* Upright, the frame rate has no room beside the choices; on its side, there is only room for one row of cards. */
+/* Upright, the choices take two rows, the mood beside the frame rate; on its side, there is only room for one row of cards. */
 @media (max-width: 480px) {
+  .trial-choices {
+    flex-flow: row wrap;
+    right: 8px;
+  }
+  .moods {
+    order: 1;
+  }
   .tactics .frame-rate {
     top: 96px;
   }

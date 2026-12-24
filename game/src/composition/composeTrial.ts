@@ -4,16 +4,19 @@ import type { TerrainType } from "../domain/model/battlefield";
 import type { Theme } from "../domain/model/theme";
 import type { RecruitType, WarbandType } from "../domain/model/warband";
 import type { RandomSource } from "../domain/ports/randomSource";
-import { HellAtmosphere } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
+import type { HellLight } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
+import { HELL_DAY, HELL_DUSK, HellAtmosphere } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
 import { DARK_LINES } from "../presentation/battle/babylon/cellOverlay";
 import { litForTheViewer } from "../presentation/battle/babylon/fighterLight";
 import { slabGround } from "../presentation/battle/babylon/slabGround";
 import type { BoardLook } from "../presentation/battle/boardLook";
 import type { OpeningSight } from "../presentation/battle/boardSight";
 import { SightKeeper } from "../presentation/battle/boardSight";
+import type { MoodChoice } from "../presentation/battle/tactics/moodPicker";
 import type { PlaceChoice } from "../presentation/battle/tactics/placePicker";
 import { dressedFigures } from "../presentation/battle/dressedFigure";
 import { IN_HAND } from "../presentation/battle/pixelFigure";
+import { grimBoard } from "../presentation/battle/grimBoard";
 import { grimScenery } from "../presentation/battle/grimScenery";
 import type { TrialFigures } from "../presentation/battle/trialFigure";
 import { firstOf, trialFiguresFor3D, trialFiguresForPixels } from "../presentation/battle/trialFigure";
@@ -31,13 +34,19 @@ import { composeTactics } from "./composeTactics";
 export const TRIAL_BAND_SIZES = [10, 16, 20] as const;
 /** The look the trial battle opens in, ordinary 3D: it is there to judge it. */
 export const FIRST_TRIAL_LOOK = "3d";
-/** What in the address picks the size of the bands and the place. */
-export const TRIAL_CHOICES = { size: "fighters", place: "place" } as const;
+/** What in the address picks the size of the bands, the place and its mood. */
+export const TRIAL_CHOICES = { size: "fighters", place: "place", mood: "mood" } as const;
 /** Where the places' pictures, taken in the trial itself, are served from, beside the page. */
 const PLACE_PICTURES = "textures/places";
 
-/** The places on offer, each with its picture. */
-export const TRIAL_PLACES: readonly PlaceChoice[] = TRIAL_TERRAINS.map(({ id, name }) => ({ id, name, picture: `${PLACE_PICTURES}/${id}.webp` }));
+/** How the places can be shown: made grim at dusk, or bright, with every detail in plain sight. */
+export type TrialMood = "grimdark" | "bright";
+export const TRIAL_MOODS: readonly MoodChoice<TrialMood>[] = [{ id: "grimdark", name: "Grimdark" }, { id: "bright", name: "Bright" }];
+
+/** The places on offer, each with its picture in this mood. */
+export function trialPlaces(mood: TrialMood): readonly PlaceChoice[] {
+  return TRIAL_TERRAINS.map(({ id, name }) => ({ id, name, picture: `${PLACE_PICTURES}/${mood}/${id}.webp` }));
+}
 
 /** The trial battle's theme: the game's own scenery and weapons, with the figures on trial for its bands, in one of its places. */
 const themeAt = (place: TerrainType): Theme => ({
@@ -64,7 +73,7 @@ export function composeTrial({ fightersASide, place, view, random, finish }: Tri
 }
 
 /** The smooth 3D look's board, cut out along its hexes and adrift in hell, as the pixel looks show theirs, its fighters lit so that the player sees them. It wears no art style chosen elsewhere: the figures are there to be judged as made. */
-const ADRIFT_IN_HELL: Setting3D = { ground: slabGround((board) => new HexSpace(board)), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true }), lines: DARK_LINES, fighterLight: litForTheViewer };
+const adriftInHell = (light: HellLight): Setting3D => ({ ground: slabGround((board) => new HexSpace(board)), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true, light }), lines: DARK_LINES, fighterLight: litForTheViewer });
 
 const BY_SCRIPT = firstOf(dressedFigures(DRESSED_MODELS.pixel, IN_HAND), trialFiguresForPixels);
 /** What the figures on trial are drawn as: in ordinary 3D, in pixel art (sculpted for it, where they have been), and in pixel art made by script alone. */
@@ -78,9 +87,18 @@ export const TRIAL_FIGURES = {
 const COMPARED_LOOK = "pixel-3";
 const OLD_FIGURES = { id: `${COMPARED_LOOK}-old-figures`, name: "Pixel 3 old figures", picture: `textures/boards/${COMPARED_LOOK}-old-figures.webp` } as const;
 
-/** The hex battle's looks, the pixel ones with and without perspective, each drawing the figures on trial as made for it, all opening on the same view; and one of them once more with the old figures. The scenery made grim, as the figures are, stands in ordinary 3D alone. */
-export function trialLooks(sources: LookSources, opening: OpeningSight): readonly BoardLook[] {
-  const looks = boardLooks(sources, { setting: ADRIFT_IN_HELL, sights: new SightKeeper(opening), depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE], smoothModels: grimScenery });
+/** The trial's looks in each mood, the same ones in both, all opening on the same view and keeping it from one to another. In the grim one, the pixel looks show the scenery made grim too. */
+export function trialLooks(sources: LookSources, opening: OpeningSight): Readonly<Record<TrialMood, readonly BoardLook[]>> {
+  const sights = new SightKeeper(opening);
+  return {
+    grimdark: looksIn(HELL_DUSK, { ...sources, modelUrl: grimScenery(sources.modelUrl) }, sights).map((look) => ({ ...look, boardAs: grimBoard })),
+    bright: looksIn(HELL_DAY, sources, sights),
+  };
+}
+
+/** The hex battle's looks, the pixel ones with and without perspective, each drawing the figures on trial as made for it; and one of them once more with the old figures. In ordinary 3D the scenery is the one made grim, as the figures are. */
+function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper): readonly BoardLook[] {
+  const looks = boardLooks(sources, { setting: adriftInHell(light), sights, depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE], smoothModels: grimScenery });
   return [
     ...looks.map((look) => drawing(look, look.id === FIRST_TRIAL_LOOK ? TRIAL_FIGURES.smooth : TRIAL_FIGURES.pixel)),
     ...looks.filter(({ id }) => id === COMPARED_LOOK).map((look) => ({ ...drawing(look, TRIAL_FIGURES.pixelByScript), ...OLD_FIGURES })),
@@ -96,6 +114,13 @@ function drawing(look: BoardLook, figures: TrialFigures): BoardLook {
 export function bandSizeFrom(search: string): number {
   const asked = Number(new URLSearchParams(search).get(TRIAL_CHOICES.size));
   return TRIAL_BAND_SIZES.find((size) => size === asked) ?? TRIAL_BAND_SIZES[0];
+}
+
+/** The mood asked for in the address (`?mood=bright`), else the one last chosen, else the first. */
+export function moodFrom(search: string, remembered: string | null): TrialMood {
+  const asked = new URLSearchParams(search).get(TRIAL_CHOICES.mood);
+  const offered = (wanted: string | null) => TRIAL_MOODS.find(({ id }) => id === wanted);
+  return (offered(asked) ?? offered(remembered) ?? (TRIAL_MOODS[0] as MoodChoice<TrialMood>)).id;
 }
 
 /** The place asked for in the address (`?place=farm`), if it is one on offer; else the first. */
