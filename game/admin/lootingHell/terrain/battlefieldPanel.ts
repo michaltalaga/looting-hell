@@ -7,8 +7,8 @@ import type { ModelUrl } from "../../../src/presentation/battle/modelCatalogue.t
 import { openingOnWhole } from "../../../src/presentation/battle/tactics/openingView.ts";
 import { idOf } from "../../editor/json.ts";
 import type { PanelView, RecordPanel } from "../../editor/schema.ts";
-import { versionSwitch } from "../../stage/versions.ts";
-import type { Version, VersionChoice } from "../../stage/versions.ts";
+import { VersionSwitch } from "../../stage/versions.ts";
+import type { Version, Versions } from "../../stage/versions.ts";
 import { BattlefieldView } from "./battlefieldView.ts";
 import { TERRAINS } from "./terrains.ts";
 
@@ -23,8 +23,8 @@ export interface BattlefieldSources {
   readonly make: (terrain: TerrainType, props: readonly PropDefinition[], number: number) => EmptyBattlefield | { readonly problems: readonly string[] };
   /** How battlefields are drawn in each version, with the models found where the editor keeps them. */
   readonly looks: (modelUrl: ModelUrl, opening: OpeningSight) => (version: Version) => BoardLook;
-  /** Which version is shown, chosen for every 3D view at once. */
-  readonly versions: VersionChoice;
+  /** The versions a battlefield is shown in. */
+  readonly versions: Versions;
 }
 
 /**
@@ -43,10 +43,9 @@ function mountBattlefield(host: HTMLElement, record: PanelView, sources: Battlef
     number = next;
     draw();
   };
-  const { versions } = sources;
   const lookOf = sources.looks((collection, id) => record.madeFileUrl(collection, id), openingOnWhole(() => view.aspect));
-  const picker = versionSwitch(host.ownerDocument, versions);
-  const view = new BattlefieldView(host, sources.makeEngine, lookOf(versions.current), { next: () => turnTo(number + 1), back: () => turnTo(number - 1) }, picker.element);
+  const picker = new VersionSwitch(host.ownerDocument, sources.versions, () => view.wear(lookOf(picker.current)));
+  const view = new BattlefieldView(host, sources.makeEngine, lookOf(picker.current), { next: () => turnTo(number + 1), back: () => turnTo(number - 1) }, picker.element);
   const draw = () => {
     const content = record.content();
     // The editor's records are the theme's own data files, so they have the theme's shapes.
@@ -64,7 +63,6 @@ function mountBattlefield(host: HTMLElement, record: PanelView, sources: Battlef
     view.show(field, number);
   };
   draw();
-  const stopVersions = versions.onChange(() => view.wear(lookOf(versions.current)));
   const stopEdits = record.onChange(() => {
     clearTimeout(timer);
     timer = setTimeout(draw, SETTLE_MS);
@@ -72,8 +70,6 @@ function mountBattlefield(host: HTMLElement, record: PanelView, sources: Battlef
   return () => {
     clearTimeout(timer);
     stopEdits();
-    stopVersions();
-    picker.stop();
     view.dispose();
   };
 }

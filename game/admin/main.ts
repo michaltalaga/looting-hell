@@ -28,7 +28,6 @@ import { GAME_VERSIONS } from "./lootingHell/looks/gameLooks.ts";
 import { lootingHellPanels, stageViewer } from "./lootingHell/looks/panels.ts";
 import { themeCheck } from "./lootingHell/themeCheck.ts";
 import { UI_COMPONENT_PANEL } from "./lootingHell/uiKit/componentPanel.ts";
-import { VersionChoice } from "./stage/versions.ts";
 import "./admin.css";
 
 /** The editor's composition root: the game's ruleset and checks, its panels, and the content and made files behind the local server. */
@@ -43,8 +42,6 @@ const http = (url: string, init?: RequestInit) => fetch(url, init);
 const jobs = new HttpJobs(JOBS_API, http);
 const madeFiles = new HttpMadeFiles(MADE_API, http, jobs);
 const loadModel = async (url: string) => new Uint8Array(await (await fetch(url)).arrayBuffer());
-/** Full quality or one of the pixel looks, for every 3D view alike. */
-const version = new VersionChoice(GAME_VERSIONS);
 /** Battlefields as a mission opens on them, in the look it opens in and in its pixel looks. */
 const battlefields = battlefieldPanel({
   makeEngine: boardEngine,
@@ -53,9 +50,9 @@ const battlefields = battlefieldPanel({
     const looks = trialLooks({ read: loadModel, modelUrl, settings }, opening).grimdark;
     return ({ id, pixelArt }) => startingStyle(looks, pixelArt ? id : FIRST_TRIAL_LOOK, null);
   },
-  versions: version,
+  versions: GAME_VERSIONS,
 });
-const panels = [...lootingHellPanels(boardEngine, loadModel, version), battlefields, UI_COMPONENT_PANEL];
+const panels = [...lootingHellPanels(boardEngine, loadModel, GAME_VERSIONS), battlefields, UI_COMPONENT_PANEL];
 /** How Generate makes fighters: drawn by AI in four views and made 3D from them. Another design here makes them another way (`kitDesign(QUATERNIUS_KIT)` dresses a ready-made body). */
 const fighters = drawnDesign();
 const content = lootingHellContent(ruleset, themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS)), fighters, panels);

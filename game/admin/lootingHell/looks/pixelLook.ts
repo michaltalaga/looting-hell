@@ -3,8 +3,9 @@ import type { AbstractMesh, ArcRotateCamera, Mesh, Scene, Skeleton, Vector3 } fr
 import type { PropKind } from "../../../src/domain/model/battlefield.ts";
 import { plainBeyond } from "../../../src/presentation/battle/babylon/pixel/pixelBeyond.ts";
 import { PixelCanvas } from "../../../src/presentation/battle/babylon/pixel/pixelCanvas.ts";
+import type { PixelView } from "../../../src/presentation/battle/babylon/pixel/pixelCanvas.ts";
 import { faceOn } from "../../../src/presentation/battle/babylon/pixel/pixelFace.ts";
-import { FLAT } from "../../../src/presentation/battle/babylon/pixel/pixelLens.ts";
+import type { PixelLens } from "../../../src/presentation/battle/babylon/pixel/pixelLens.ts";
 import { HIGHEST_PITCH, LOWEST_PITCH } from "../../../src/presentation/battle/boardSight.ts";
 import type { StageLook, StageLookFactory, Standing } from "../../stage/stageLook.ts";
 import { BACKDROP } from "../../stage/stageLook.ts";
@@ -13,8 +14,8 @@ import { BACKDROP } from "../../stage/stageLook.ts";
 const GROUND_SIZE = 1000;
 const LEVEL = Math.PI / 2;
 
-/** Pixel art as the battle's pixel looks draw it, through the same code, its pixels this many page pixels wide: only the ground is plain, and it is always day. */
-export const pixelLook = (pixelSize: number): StageLookFactory => (scene, camera) => new PixelLook(scene, camera, pixelSize);
+/** Pixel art as the battle's pixel looks draw it, through the same code, its pixels this many page pixels wide, seen through this lens: only the ground is plain, and it is always day. */
+export const pixelLook = (pixelSize: number, lens: PixelLens): StageLookFactory => (scene, camera) => new PixelLook(scene, camera, { pixelSize, lens });
 
 class PixelLook implements StageLook {
   private readonly scene: Scene;
@@ -24,12 +25,12 @@ class PixelLook implements StageLook {
   private readonly ground: Mesh;
   private skeletons: readonly Skeleton[] = [];
 
-  constructor(scene: Scene, camera: ArcRotateCamera, pixelSize: number) {
+  constructor(scene: Scene, camera: ArcRotateCamera, view: PixelView) {
     this.scene = scene;
     this.hand = camera;
     camera.lowerBetaLimit = LEVEL - HIGHEST_PITCH;
     camera.upperBetaLimit = LEVEL - LOWEST_PITCH;
-    this.canvas = new PixelCanvas(scene, { pixelSize, lens: FLAT }, plainBeyond(BACKDROP));
+    this.canvas = new PixelCanvas(scene, view, plainBeyond(BACKDROP));
     this.ground = CreateGround("ground", { width: GROUND_SIZE, height: GROUND_SIZE }, scene);
     this.ground.material = this.canvas.materials.plainGround(BACKDROP);
     // Eyes go where the heads are once this frame's moves were made.

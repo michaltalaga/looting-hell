@@ -24,29 +24,37 @@ export const FLAT: PixelLens = {
   distanceFor: () => STAND_BACK,
   spread: () => 1,
   fit(camera, wide, high) {
-    seeing(camera);
+    seeing(camera, NEAREST);
     camera.mode = Camera.ORTHOGRAPHIC_CAMERA;
     camera.orthoLeft = -wide / 2;
     camera.orthoRight = wide / 2;
     camera.orthoTop = high / 2;
     camera.orthoBottom = -high / 2;
   },
-  depthGlsl: `mix(${NEAREST.toFixed(1)}, ${FARTHEST.toFixed(1)}, depth)`,
+  depthGlsl: `mix(${glsl(NEAREST)}, ${glsl(FARTHEST)}, depth)`,
 };
 
-/** As the smooth 3D look sees: near things are larger. Only what lies as deep as the aim keeps its art pixels while the camera moves. */
-export const PERSPECTIVE: PixelLens = {
+/** As the smooth 3D look sees, from this many metres on: near things are larger. Only what lies as deep as the aim keeps its art pixels while the camera moves. */
+export const perspectiveFrom = (nearest: number): PixelLens => ({
   distanceFor,
-  spread: (depth, distance) => Math.max(depth, NEAREST) / distance,
+  spread: (depth, distance) => Math.max(depth, nearest) / distance,
   fit(camera, wide, high) {
-    seeing(camera);
+    seeing(camera, nearest);
     // Worked out here, as Babylon would take the canvas's shape: the picture's is a little wider or higher, being whole art pixels.
-    camera.freezeProjectionMatrix(Matrix.PerspectiveFovLH(FIELD_OF_VIEW, wide / high, NEAREST, FARTHEST, camera.getEngine().isNDCHalfZRange));
+    camera.freezeProjectionMatrix(Matrix.PerspectiveFovLH(FIELD_OF_VIEW, wide / high, nearest, FARTHEST, camera.getEngine().isNDCHalfZRange));
   },
-  depthGlsl: `${(NEAREST * FARTHEST).toFixed(1)} / (${FARTHEST.toFixed(1)} - depth * ${(FARTHEST - NEAREST).toFixed(1)})`,
-};
+  depthGlsl: `${glsl(nearest * FARTHEST)} / (${glsl(FARTHEST)} - depth * ${glsl(FARTHEST - nearest)})`,
+});
 
-function seeing(camera: Camera): void {
-  camera.minZ = NEAREST;
+/** Perspective over a battlefield, where the camera stands well back. */
+export const PERSPECTIVE = perspectiveFrom(NEAREST);
+
+/** A number as GLSL writes one that isn't whole. */
+function glsl(metres: number): string {
+  return metres.toFixed(3);
+}
+
+function seeing(camera: Camera, nearest: number): void {
+  camera.minZ = nearest;
   camera.maxZ = FARTHEST;
 }

@@ -1312,7 +1312,14 @@ th[aria-sort] button.sort {
 
 .version-switch {
   display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: flex-end;
+  gap: 6px;
   margin-left: auto;
+}
+
+.version-buttons {
+  display: flex;
   border: 1px solid var(--line);
   border-radius: 4px;
   overflow: hidden;
@@ -1320,6 +1327,7 @@ th[aria-sort] button.sort {
 }
 
 .version-switch[hidden],
+.version-buttons[hidden],
 .version-tag[hidden] {
   display: none;
 }

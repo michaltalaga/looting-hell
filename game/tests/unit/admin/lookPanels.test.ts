@@ -5,9 +5,9 @@ import type { JsonObject } from "../../../admin/editor/json.ts";
 import { BLANK_LOOK } from "../../../admin/lootingHell/looks/look.ts";
 import { lootingHellPanels, stageViewer } from "../../../admin/lootingHell/looks/panels.ts";
 import type { ModelLoader } from "../../../admin/stage/figure.ts";
-import type { Version, VersionChoice } from "../../../admin/stage/versions.ts";
+import type { Version, Versions } from "../../../admin/stage/versions.ts";
 import { FakeView } from "./fakePanelView.ts";
-import { FULL, twoVersions } from "./stage/fakeVersions.ts";
+import { FULL, pressVersion, twoVersions } from "./stage/fakeVersions.ts";
 import { tinyFigure, tinyPart } from "./stage/tinyModels.ts";
 
 /** Longer than the panel waits after an edit before it draws again. */
@@ -19,7 +19,7 @@ const figure = (id: string, clothes: JsonObject = {}): JsonObject => ({ id, name
 let reads: string[] = [];
 let host: HTMLElement;
 let stop: (() => void) | null = null;
-let version: VersionChoice;
+let offered: Versions;
 let pixel: Version;
 
 /** Models with a skeleton: bodies, the wardrobe's pieces made for a build, and whole figures. */
@@ -35,7 +35,7 @@ function loader(): ModelLoader {
 }
 const filesRead = () => reads.map((url) => url.split("/").at(-1));
 
-const panels = () => lootingHellPanels(() => new NullEngine(), loader(), version);
+const panels = () => lootingHellPanels(() => new NullEngine(), loader(), offered);
 
 /** The record's panel, on a page of its own: the one beside it, or the one in a section. */
 function mounted(view: FakeView, { inSection = false } = {}): void {
@@ -52,7 +52,7 @@ const versions = () => host.querySelector<HTMLElement>(".version-switch")!;
 const tag = () => host.querySelector<HTMLElement>(".version-tag")!;
 
 beforeEach(() => {
-  ({ choice: version, pixel } = twoVersions());
+  ({ versions: offered, pixel } = twoVersions());
 });
 
 afterEach(() => {
@@ -133,7 +133,7 @@ describe("a figure dressed from the wardrobe", () => {
     expect(reads.length).toBe(before);
   });
 
-  it("stops listening, to edits and to the version, and takes itself off the page when the record is left", () => {
+  it("stops listening to edits, and takes itself off the page when the record is left", () => {
     const view = new FakeView("figures", "gone");
     mounted(view);
     expect(view.listening).toBe(1);
@@ -141,13 +141,12 @@ describe("a figure dressed from the wardrobe", () => {
     stop = null;
     expect(view.listening).toBe(0);
     expect(host.children).toHaveLength(0);
-    version.choose(pixel);
     expect(reads).toEqual([]);
   });
 });
 
 describe("the version a panel shows", () => {
-  it("is full quality until pixel art is chosen, which every panel then keeps to", async () => {
+  it("is full quality until pixel art is chosen over it, which leaves the other panels as they are", async () => {
     const view = new FakeView("figures", "hag");
     view.records.set("figures", [figure("hag")]);
     mounted(view);
@@ -156,7 +155,7 @@ describe("the version a panel shows", () => {
     expect(stage().getAttribute("data-version")).toBe("full");
     expect(filesRead()).toContain("dress.glb");
     reads.length = 0;
-    [...versions().querySelectorAll("button")].at(-1)!.click();
+    pressVersion(host, pixel.label);
     await vi.waitFor(() => expect(stage().getAttribute("data-version")).toBe("pixel"));
     await shown();
     expect(filesRead()[0]).toBe("hag.glb");
@@ -164,14 +163,14 @@ describe("the version a panel shows", () => {
     host.remove();
     mounted(view);
     await shown();
-    expect(stage().getAttribute("data-version")).toBe("pixel");
+    expect(stage().getAttribute("data-version")).toBe("full");
   });
 
   it("can't be chosen for what was never made in pixel art, which stays in full quality", async () => {
-    version.choose(pixel);
     const view = new FakeView("figures", "meg");
     view.records.set("figures", [figure("meg")]);
     mounted(view);
+    pressVersion(host, pixel.label);
     await shown();
     expect(versions().hidden).toBe(true);
     expect(stage().getAttribute("data-version")).toBe("full");
@@ -184,7 +183,7 @@ describe("the version a panel shows", () => {
     view.made.add("props/hut");
     mounted(view);
     expect(tag().hidden).toBe(false);
-    version.choose(pixel);
+    pressVersion(host, pixel.label);
     expect(tag().hidden).toBe(true);
   });
 });

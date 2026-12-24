@@ -6,7 +6,7 @@ import { GAME_VERSIONS } from "../../../admin/lootingHell/looks/gameLooks.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
 import { ModelStage } from "../../../admin/stage/modelStage.ts";
 import type { Version } from "../../../admin/stage/versions.ts";
-import { boardLooks } from "../../../src/composition/boardLooks.ts";
+import { boardLooks, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "../../../src/composition/boardLooks.ts";
 import { PixelStage } from "../../../src/presentation/battle/babylon/pixel/pixelStage.ts";
 import { withCubeTextures } from "../support/cubeTextures.ts";
 import { tinyFigure, tinyPart } from "./stage/tinyModels.ts";
@@ -35,19 +35,24 @@ afterEach(() => {
 });
 
 describe("the versions the editor shows things in", () => {
-  it("are full quality first, then each of the battle's pixel looks under its own id and name", () => {
-    const looks = boardLooks({ read: () => Promise.reject(new Error("not read")), modelUrl: () => null, settings: { read: () => null, write: () => {} } });
+  it("are full quality first, then each of the battle's pixel looks under its own id, with perspective until that is turned off", () => {
+    const looks = boardLooks({ read: () => Promise.reject(new Error("not read")), modelUrl: () => null, settings: { read: () => null, write: () => {} } }, { depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE] });
     const inPixels = looks.filter((look) => {
       const drawnBy = look.stage(engine);
       drawnBy.dispose();
       return drawnBy instanceof PixelStage;
     });
     expect(GAME_VERSIONS[0].pixelArt).toBe(false);
-    expect(PIXELS.map(({ id, label }) => ({ id, label }))).toEqual(inPixels.map(({ id, name }) => ({ id, label: name })));
+    const { id: ending } = PIXELS_IN_PERSPECTIVE;
+    expect(PIXELS.flatMap(({ id, flat }) => [flat!.id, id])).toEqual(inPixels.map(({ id }) => id));
+    for (const { id, label, flat } of PIXELS) {
+      expect(id).toBe(`${flat!.id}${ending}`);
+      expect(inPixels.map(({ name }) => name)).toContain(label);
+    }
   });
 });
 
-describe.each(PIXELS.map((version) => [version.label, version] as const))("%s", (_, version) => {
+describe.each(PIXELS.flatMap((version) => [version, version.flat!]).map((version) => [version.id, version] as const))("%s", (_, version) => {
   const MOB: readonly Figure[] = [{ model: "/figure.glb", label: "Hag", attached: [{ model: "/part.glb", bone: "socket_hand_r" }] }, { model: "/house.glb", scenery: "building" }];
 
   it("draws figures, what they hold and scenery in the battle's pixel materials", async () => {

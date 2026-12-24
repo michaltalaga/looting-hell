@@ -49,7 +49,11 @@ test("a battlefield's page shows one, then the next, and back, in full quality o
   await shown(page);
   await expect(number).toHaveText(firstNumber!);
   expect(await pieces(page)).toBe(inFull);
-  expect((await picture(page)).equals(first)).toBe(false);
+  const inPerspective = await picture(page);
+  expect(inPerspective.equals(first)).toBe(false);
+  await page.getByRole("button", { name: "Perspective" }).click();
+  await shown(page);
+  expect((await picture(page)).equals(inPerspective)).toBe(false);
   await page.getByRole("button", { name: "Full quality" }).click();
   await shown(page);
 });

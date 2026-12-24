@@ -8,51 +8,70 @@ export interface Version {
   readonly pixelArt: boolean;
   /** How a 3D view draws in it. */
   readonly look: StageLookFactory;
+  /** The same seen without perspective, where that is a choice: a thing then keeps its size however far off it stands. */
+  readonly flat?: Version;
 }
 
-/** The versions there are, the one shown at first in front, and the one last chosen: one choice for all 3D views, so it stays from page to page. */
-export class VersionChoice {
-  readonly versions: readonly [Version, ...Version[]];
+/** The versions there are, the one shown at first in front. */
+export type Versions = readonly [Version, ...Version[]];
+
+/**
+ * The switch between the versions, for the top of one 3D view: a button for each, the one in use pressed, and one
+ * that turns perspective off and on again while a version that offers the choice is shown. Every view has a switch
+ * of its own, so what is chosen over one leaves all the others as they are.
+ */
+export class VersionSwitch {
+  readonly element: HTMLElement;
   private chosen: Version;
-  private readonly listeners = new Set<() => void>();
+  private inPerspective = true;
+  private readonly buttons: readonly { readonly version: Version; readonly button: HTMLButtonElement }[];
+  private readonly perspective: HTMLButtonElement;
+  private readonly changed: () => void;
 
-  constructor(versions: readonly [Version, ...Version[]]) {
-    this.versions = versions;
+  /** `changed` is told whenever another version is to be shown. */
+  constructor(document: Document, versions: Versions, changed: () => void) {
     this.chosen = versions[0];
+    this.changed = changed;
+    this.buttons = versions.map((version) => ({ version, button: pressable(document, version.label, () => this.choose(version, this.inPerspective)) }));
+    this.perspective = pressable(document, "Perspective", () => this.choose(this.chosen, !this.inPerspective));
+    this.element = boxOf(document, "version-switch", [boxOf(document, "version-buttons", [this.perspective]), boxOf(document, "version-buttons", this.buttons.map(({ button }) => button))]);
+    this.element.setAttribute("role", "group");
+    this.element.setAttribute("aria-label", "Version");
+    this.mark();
   }
 
+  /** The version to show now. */
   get current(): Version {
-    return this.chosen;
+    return this.inPerspective ? this.chosen : (this.chosen.flat ?? this.chosen);
   }
 
-  choose(version: Version): void {
-    if (version === this.chosen) return;
+  private choose(version: Version, inPerspective: boolean): void {
+    const before = this.current;
     this.chosen = version;
-    for (const listener of [...this.listeners]) listener();
+    this.inPerspective = inPerspective;
+    if (this.current === before) return;
+    this.mark();
+    this.changed();
   }
 
-  /** Returns what stops it. */
-  onChange(listener: () => void): () => void {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+  private mark(): void {
+    for (const { version, button } of this.buttons) button.setAttribute("aria-pressed", String(version === this.chosen));
+    this.perspective.setAttribute("aria-pressed", String(this.inPerspective));
+    (this.perspective.parentElement as HTMLElement).hidden = !this.chosen.flat;
   }
 }
 
-/** The switch between the versions, for the top of a 3D view of something that has them all: a button for each, the one in use pressed. */
-export function versionSwitch(document: Document, choice: VersionChoice): { readonly element: HTMLElement; readonly stop: () => void } {
-  const element = document.createElement("div");
-  element.className = "version-switch";
-  element.setAttribute("role", "group");
-  element.setAttribute("aria-label", "Version");
-  const buttons = choice.versions.map((version) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = version.label;
-    button.addEventListener("click", () => choice.choose(version));
-    return { version, button };
-  });
-  const mark = () => buttons.forEach(({ version, button }) => button.setAttribute("aria-pressed", String(version === choice.current)));
-  mark();
-  element.append(...buttons.map(({ button }) => button));
-  return { element, stop: choice.onChange(mark) };
+function pressable(document: Document, label: string, press: () => void): HTMLButtonElement {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = label;
+  button.addEventListener("click", press);
+  return button;
+}
+
+function boxOf(document: Document, className: string, inside: readonly HTMLElement[]): HTMLElement {
+  const box = document.createElement("div");
+  box.className = className;
+  box.append(...inside);
+  return box;
 }

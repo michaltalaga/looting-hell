@@ -7,7 +7,7 @@ import { PixelCamera } from "../../../../../src/presentation/battle/babylon/pixe
 import { eyeColumns } from "../../../../../src/presentation/battle/babylon/pixel/pixelEyes";
 import { coverOf, COVERS } from "../../../../../src/presentation/battle/babylon/groundCover";
 import type { PixelLens } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
-import { FLAT, PERSPECTIVE } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
+import { FLAT, PERSPECTIVE, perspectiveFrom } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
 import { PixelLight } from "../../../../../src/presentation/battle/babylon/pixel/pixelLight";
 import { PixelTile, SHINING, TILE_SIZE } from "../../../../../src/presentation/battle/babylon/pixel/pixelTile";
 import { CLIFF_TILES, COVER_TILES, SURFACE_TILES } from "../../../../../src/presentation/battle/babylon/pixel/pixelTiles";
@@ -143,6 +143,19 @@ describe("the pixel camera", () => {
       expect(((drawn.x + 1) / 2) * PICTURE.columns).toBeCloseTo(spot.x, 2);
       expect(((drawn.y + 1) / 2) * PICTURE.rows).toBeCloseTo(spot.y, 2);
     }
+  });
+
+  it("sees what is as near as its lens lets it, as a thing in a hand is, and nothing nearer", () => {
+    const depthOf = (seen: PixelCamera, metresAway: number) => {
+      const { position } = seen.camera;
+      const ahead = seen.camera.getForwardRay().direction.scale(metresAway);
+      return Vector3.TransformCoordinates(position.add(ahead), seen.camera.getViewMatrix(true).multiply(seen.camera.getProjectionMatrix(true))).z;
+    };
+    const [near, far] = [0.3, 1.5];
+    const nearest = seenThrough(PERSPECTIVE).camera.getEngine().isNDCHalfZRange ? 0 : -1;
+    const isSeen = (lens: PixelLens, metresAway: number) => depthOf(seenThrough(lens), metresAway) > nearest;
+    expect([isSeen(PERSPECTIVE, near), isSeen(PERSPECTIVE, far)]).toEqual([false, true]);
+    expect([isSeen(perspectiveFrom(0.1), near), isSeen(perspectiveFrom(0.1), 0.05)]).toEqual([true, false]);
   });
 
   it("draws near things larger only with perspective, and then sees over the horizon when it looks low", () => {

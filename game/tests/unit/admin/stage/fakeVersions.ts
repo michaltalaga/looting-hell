@@ -1,7 +1,6 @@
 import { smoothLook } from "../../../../admin/stage/smoothLook.ts";
 import type { Standing } from "../../../../admin/stage/stageLook.ts";
-import { VersionChoice } from "../../../../admin/stage/versions.ts";
-import type { Version } from "../../../../admin/stage/versions.ts";
+import type { Version, Versions } from "../../../../admin/stage/versions.ts";
 
 /** What a stage told the pixel-art double: the meshes it gave to be dressed, by what they are, and what it said stands there. */
 export interface TellTale {
@@ -42,8 +41,14 @@ export function pixelVersion(id = "pixel"): Version & { readonly told: TellTale 
   };
 }
 
-/** Full quality and one pixel art, as a page would have them. */
-export function twoVersions(): { readonly choice: VersionChoice; readonly pixel: Version & { readonly told: TellTale } } {
-  const pixel = pixelVersion();
-  return { choice: new VersionChoice([FULL, pixel]), pixel };
+/** Full quality and one pixel art, which is also seen flat, as a page would have them. */
+export function twoVersions(): { readonly versions: Versions; readonly pixel: Version & { readonly told: TellTale }; readonly flat: Version & { readonly told: TellTale } } {
+  const flat = pixelVersion("flat");
+  const pixel = { ...pixelVersion(), flat };
+  return { versions: [FULL, pixel], pixel, flat };
+}
+
+/** Presses one of the switch's buttons over a view, by its name. */
+export function pressVersion(host: ParentNode, name: string): void {
+  [...host.querySelectorAll<HTMLButtonElement>(".version-switch button")].find((button) => button.textContent === name)!.click();
 }

@@ -4,8 +4,8 @@ import type { PanelView, RecordPanel } from "../../editor/schema.ts";
 import type { Figure, ModelLoader } from "../../stage/figure.ts";
 import { StageView } from "../../stage/stageView.ts";
 import type { EngineFactory } from "../../stage/stageView.ts";
-import { versionSwitch } from "../../stage/versions.ts";
-import type { Version, VersionChoice } from "../../stage/versions.ts";
+import { VersionSwitch } from "../../stage/versions.ts";
+import type { Version, Versions } from "../../stage/versions.ts";
 import { CAMP_MODELS } from "../campModels.ts";
 import { CREATURES } from "../creatures.ts";
 import { FIGHTER_GRID } from "../fighters/fighterGrid.ts";
@@ -21,10 +21,10 @@ const SETTLE_MS = 150;
  * Looting Hell's 3D panels, each beside its record: a figure dressed from the wardrobe, big, since it is
  * what its page is for; the fighter type of a warband being looked at, and in a section of its own the
  * whole band; a creature, a thing in hand, a prop, a thing in camp, a body. Each draws its record as it is
- * being edited, at full quality, or in pixel art while that is chosen and there is such a version.
+ * being edited, at full quality, or in pixel art while that is chosen over it and there is such a version.
  */
-export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader, version: VersionChoice): readonly RecordPanel[] {
-  const panel = (collection: string, describe: Describe, shown: Pick<RecordPanel, "section" | "large"> = {}): RecordPanel => ({ collection, ...shown, mount: (host, view) => mountStage(host, view, describe, new StageView(host, makeEngine, load), version) });
+export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader, versions: Versions): readonly RecordPanel[] {
+  const panel = (collection: string, describe: Describe, shown: Pick<RecordPanel, "section" | "large"> = {}): RecordPanel => ({ collection, ...shown, mount: (host, view) => mountStage(host, view, describe, new StageView(host, makeEngine, load), versions) });
   return [
     panel("figures", figureScene, { large: true }),
     panel(CREATURES.id, creatureScene),
@@ -65,13 +65,13 @@ function figureOfCell(model: ShownModel, record: PanelView): Figure {
   return madeFigure(recruit?.["look"], model.url, undefined, (collection, id) => record.madeFileUrl(collection, id), partFits(content));
 }
 
-/** Keeps a stage showing its record's scene in the version chosen, with the switch between them over it, until stopped. */
-function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stage: StageView, version: VersionChoice): () => void {
+/** Keeps a stage showing its record's scene in the version chosen over it, until stopped. */
+function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stage: StageView, versions: Versions): () => void {
   const document = host.ownerDocument;
-  const { element: versions, stop: stopSwitch } = versionSwitch(document, version);
+  const picker = new VersionSwitch(document, versions, () => draw());
   const tag = Object.assign(document.createElement("span"), { className: "version-tag", textContent: "Not in full quality yet" });
   const top = Object.assign(document.createElement("div"), { className: "version-bar" });
-  top.append(tag, versions);
+  top.append(tag, picker.element);
   const notes = document.createElement("ul");
   notes.className = "panel-notes";
   notes.setAttribute("data-testid", "panel-notes");
@@ -81,11 +81,11 @@ function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stag
   const draw = () => {
     const record = view.content().get(view.collection)?.find((candidate) => candidate["id"] === view.recordId);
     const scene: Scene = record ? describe(record, view) : { figures: [], notes: [] };
-    const pixelArt = version.current.pixelArt ? scene.pixelArt : undefined;
+    const pixelArt = picker.current.pixelArt ? scene.pixelArt : undefined;
     // What was never made in pixel art is shown at its best.
-    const seenIn = pixelArt ? version.current : version.versions[0];
+    const seenIn = pixelArt ? picker.current : versions[0];
     const figures = pixelArt ?? scene.figures;
-    versions.hidden = !scene.pixelArt;
+    picker.element.hidden = !scene.pixelArt;
     tag.hidden = scene.simple !== true || pixelArt !== undefined;
     notes.replaceChildren(...scene.notes.map((note) => Object.assign(document.createElement("li"), { textContent: note })));
     const next = JSON.stringify([figures, seenIn.id]);
@@ -94,7 +94,6 @@ function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stag
     void stage.show(figures, seenIn);
   };
   draw();
-  const stopVersion = version.onChange(draw);
   const stop = view.onChange(() => {
     clearTimeout(timer);
     timer = setTimeout(draw, SETTLE_MS);
@@ -102,8 +101,6 @@ function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stag
   return () => {
     clearTimeout(timer);
     stop();
-    stopVersion();
-    stopSwitch();
     stage.dispose();
     top.remove();
     notes.remove();

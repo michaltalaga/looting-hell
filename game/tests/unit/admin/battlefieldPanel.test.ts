@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import { battlefieldPanel } from "../../../admin/lootingHell/terrain/battlefieldPanel.ts";
 import { TERRAINS } from "../../../admin/lootingHell/terrain/terrains.ts";
-import type { Version, VersionChoice } from "../../../admin/stage/versions.ts";
+import type { Version, Versions } from "../../../admin/stage/versions.ts";
 import { composeBattlefield } from "../../../src/composition/composeBattlefield.ts";
 import type { Board } from "../../../src/domain/battle/board.ts";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom.ts";
@@ -12,7 +12,7 @@ import type { BoardLook } from "../../../src/presentation/battle/boardLook.ts";
 import type { GridStage, StageFrame } from "../../../src/presentation/battle/boardStage.ts";
 import { propOf } from "../support/battleFixtures.ts";
 import { FakeView } from "./fakePanelView.ts";
-import { FULL, twoVersions } from "./stage/fakeVersions.ts";
+import { FULL, pressVersion, twoVersions } from "./stage/fakeVersions.ts";
 
 /** Longer than the panel waits after an edit before it makes the battlefield anew. */
 const AFTER_EDITS = 1000;
@@ -58,7 +58,7 @@ class FakeLook implements BoardLook {
 }
 
 let looks: { readonly full: FakeLook; readonly pixel: FakeLook };
-let versions: VersionChoice;
+let versions: Versions;
 let pixel: Version;
 let view: FakeView;
 let host: HTMLElement;
@@ -81,7 +81,7 @@ function edited(...props: JsonObject[]): void {
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   looks = { full: new FakeLook("full"), pixel: new FakeLook("pixel") };
-  ({ choice: versions, pixel } = twoVersions());
+  ({ versions, pixel } = twoVersions());
   view = new FakeView("terrains", "field");
   view.records.set("props", [propOf("hut", { width: 4, depth: 4 }), propOf("crate")] as unknown as JsonObject[]);
   field(HUTS, crates(3));
@@ -170,11 +170,11 @@ describe("a battlefield's preview", () => {
   });
 
   it("draws the same battlefield as pixel art when that is chosen, and in full quality again", () => {
-    versions.choose(pixel);
+    pressVersion(host, pixel.label);
     frame();
     expect(shownIn("pixel")).toBe(shownIn("full"));
     expect([looks.full.standing, looks.pixel.standing]).toEqual([0, 1]);
-    versions.choose(FULL);
+    pressVersion(host, FULL.label);
     expect([looks.full.standing, looks.pixel.standing]).toEqual([1, 0]);
   });
 
@@ -190,8 +190,6 @@ describe("a battlefield's preview", () => {
   it("takes everything down when its page is left", () => {
     stop();
     expect([looks.full.standing, view.listening, host.childElementCount]).toEqual([0, 0, 0]);
-    versions.choose(pixel);
-    expect(looks.pixel.standing).toBe(0);
     stop = () => {};
   });
 });
