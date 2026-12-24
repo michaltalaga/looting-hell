@@ -5,7 +5,10 @@ import type { JsonObject } from "../../../admin/editor/json.ts";
 import type { EditorContent } from "../../../admin/editor/schema.ts";
 import { readRecords } from "../../../admin/editor/server/contentFiles.ts";
 import { lootingHellFiles } from "../../../admin/lootingHell/contentFiles.ts";
+import { IN_GAME_MADE_FROM, MadePixelFigures } from "../../../admin/lootingHell/looks/pixelFigures.ts";
+import type { PixelFigures } from "../../../admin/lootingHell/looks/pixelFigures.ts";
 import { FakeView } from "./fakePanelView.ts";
+import { MemoryMadeFiles } from "./memoryMadeFiles.ts";
 
 const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const PUBLIC = resolve(GAME, "public");
@@ -30,6 +33,12 @@ export class FilesView extends FakeView {
   override madeFileUrl(collection: string, recordId: string): string | null {
     return existsSync(resolve(MODELS, collection, `${recordId}.glb`)) ? `/models/${collection}/${recordId}.glb` : null;
   }
+}
+
+/** Dressed figures' models for pixel art as the game has them; one of a figure changed since is still being made. */
+export function gamePixels(): PixelFigures {
+  const madeFrom = JSON.parse(readFileSync(fileAt(IN_GAME_MADE_FROM), "utf8")) as JsonObject;
+  return new MadePixelFigures(new MemoryMadeFiles(), new Map(Object.entries(madeFrom)));
 }
 
 interface ModelJson {

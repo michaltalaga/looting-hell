@@ -32,6 +32,7 @@ export class StageView {
   private readonly labels: HTMLElement;
   private readonly moves: HTMLElement;
   private readonly status: HTMLElement;
+  private readonly work: HTMLElement;
   private readonly engine: AbstractEngine;
   private readonly load: ModelLoader;
   /** The stage drawn now, in the version its figures were asked for in. */
@@ -56,6 +57,10 @@ export class StageView {
     this.status = document.createElement("span");
     this.status.className = "stage-status";
     this.status.setAttribute("data-testid", "stage-status");
+    this.work = document.createElement("span");
+    this.work.className = "stage-work";
+    this.work.setAttribute("role", "status");
+    this.work.hidden = true;
     const reset = document.createElement("button");
     reset.type = "button";
     reset.className = "small stage-reset";
@@ -63,7 +68,7 @@ export class StageView {
     reset.addEventListener("click", () => this.drawn?.stage.resetView());
     const bar = document.createElement("div");
     bar.className = "stage-bar";
-    bar.append(this.status, reset);
+    bar.append(this.status, this.work, reset);
     this.view = document.createElement("div");
     this.view.className = "stage-view";
     this.view.append(this.canvas, this.labels, bar);
@@ -97,6 +102,13 @@ export class StageView {
     this.drawMoves(stage);
     this.element.setAttribute("data-state", problems.length > 0 ? "problems" : "shown");
     this.element.setAttribute("data-figures", String(figures.length - problems.length));
+  }
+
+  /** Says under the figures what is being done to them while they show as they were; nothing when there are no words. */
+  sayWork(words: string): void {
+    this.work.textContent = words;
+    this.work.title = words;
+    this.work.hidden = words === "";
   }
 
   /** Lays a list over the left of the view, such as what a figure has on, and has the figures stand beside it. */

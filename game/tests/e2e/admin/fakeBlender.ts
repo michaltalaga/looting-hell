@@ -21,6 +21,7 @@ const COPIED = {
   "family_clips.py": model("bodies", "woman.glb"),
   "clean_figure.py": model("bodies", "woman.glb"),
   "rig_figure.py": model("bodies", "woman.glb"),
+  "draft.py": model("pixel-fighters", "mad-megs-mob.leader.glb"),
   "render_preview.py": join(GAME, "..", "pipeline", "sources", "textures", "linen.jpg"),
 } as const;
 /** Scripts that make several pictures: each of them, from what it was given to make (a prefix, a folder), a copy of the preview's picture. */

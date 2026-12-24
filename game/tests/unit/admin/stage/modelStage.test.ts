@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ModelLoader } from "../../../../admin/stage/figure.ts";
 import { ModelStage } from "../../../../admin/stage/modelStage.ts";
 import { FULL, pixelVersion } from "./fakeVersions.ts";
-import { tinyClips, tinyFigure, tinyPart } from "./tinyModels.ts";
+import { tinyClips, tinyFigure, tinyJoined, tinyPart } from "./tinyModels.ts";
 
 /** A prop's width, in metres: much wider than a fighter. */
 const HOUSE_WIDTH = 6;
@@ -13,6 +13,8 @@ const FILES: Record<string, Uint8Array> = {
   "/part.glb": tinyPart(),
   "/coat.glb": tinyFigure(["coat"], undefined, "stout"),
   "/house.glb": tinyPart(HOUSE_WIDTH),
+  "/joined.glb": tinyJoined(["hood", "dress", "body", "sash"]),
+  "/joined-anew.glb": tinyJoined(["hood", "body"]),
   "/broken.glb": new Uint8Array([1, 2, 3]),
   "/band/mob/hag/fighter.glb": tinyFigure(undefined, "../../woman.clips.glb"),
   "/band/mob/brute/fighter.glb": tinyFigure(undefined, "../../woman.clips.glb"),
@@ -49,6 +51,13 @@ const REST_AT_MOST_MS = 1500;
 const offered = () => stage.moves().map((move) => move.id);
 const playing = () => stage.scene.animationGroups.filter((group) => group.isPlaying).map((group) => group.name);
 const enabledMeshes = () => stage.scene.meshes.filter((mesh) => mesh.isEnabled() && mesh.getTotalVertices() > 0 && mesh.name !== "ground").map((mesh) => mesh.name);
+/** All that a stage finds when every spot of the picture is pointed at. */
+function partsSeen(): Set<string | null> {
+  stage.render();
+  const [width, height, steps] = [engine.getRenderWidth(), engine.getRenderHeight(), 40];
+  const spots = Array.from({ length: (steps + 1) ** 2 }, (_, index) => [index % (steps + 1), Math.floor(index / (steps + 1))] as const);
+  return new Set(spots.map(([x, y]) => stage.partAt((width * x) / steps, (height * y) / steps)));
+}
 const roots = () => stage.scene.rootNodes.filter((node) => node.name === "__root__") as TransformNode[];
 
 describe("the model stage", () => {
@@ -76,11 +85,12 @@ describe("the model stage", () => {
 
   it("knows what part of a figure is at a spot of the picture, as the figure names it, and none beside it", async () => {
     await stage.show([{ model: "/figure.glb", show: ["body"], part: "skin", attached: [{ model: "/part.glb", bone: "socket_hand_r", part: "hand" }] }]);
-    stage.render();
-    const seen = new Set<string | null>();
-    const [width, height, steps] = [engine.getRenderWidth(), engine.getRenderHeight(), 40];
-    for (let x = 0; x <= steps; x += 1) for (let y = 0; y <= steps; y += 1) seen.add(stage.partAt((width * x) / steps, (height * y) / steps));
-    expect(seen).toEqual(new Set([null, "skin", "hand"]));
+    expect(partsSeen()).toEqual(new Set([null, "skin", "hand"]));
+  });
+
+  it("knows the parts of a figure joined into one mesh by the pieces its model names", async () => {
+    await stage.show([{ model: "/joined.glb", pieces: { hood: "head.hat", dress: "clothes.main", body: "skin" } }]);
+    expect(partsSeen()).toEqual(new Set([null, "head.hat", "clothes.main", "skin"]));
   });
 
   it("dresses a figure in models that move with its own bones, leaving out what they cover, all as stout as asked", async () => {
@@ -103,6 +113,9 @@ describe("the model stage", () => {
     stage.camera.radius = 0.5;
     await stage.show([{ model: "/figure.glb", worn: [{ model: "/coat.glb" }] }]);
     expect(stage.camera.radius).toBe(0.5);
+    await stage.show([{ model: "/joined.glb", body: "/figure.glb" }]);
+    await stage.show([{ model: "/joined-anew.glb", body: "/figure.glb" }]);
+    expect(stage.camera.radius).toBe(0.5);
     await stage.show([{ model: "/part.glb" }]);
     expect(stage.camera.radius).not.toBe(0.5);
   });
@@ -124,6 +137,18 @@ describe("the model stage", () => {
     expect(more.camera.radius).toBeGreaterThan(0.5);
     other.dispose();
     more.dispose();
+  });
+
+  it("takes in all of what another stage's was made as, larger or smaller, unless the user had come nearer", async () => {
+    await stage.show([{ model: "/figure.glb" }]);
+    const framed = stage.camera.radius;
+    stage.camera.alpha = 0.3;
+    const larger = new ModelStage(engine, loader, FULL.look);
+    larger.lookAs(stage.sight!);
+    await larger.show([{ model: "/house.glb" }]);
+    expect(larger.camera.alpha).toBe(0.3);
+    expect(larger.camera.radius).toBeGreaterThan(framed);
+    larger.dispose();
   });
 
   it("looks closely at a thing in focus, from near enough to see it and the hand that holds it", async () => {

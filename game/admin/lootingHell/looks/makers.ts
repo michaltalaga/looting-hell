@@ -9,6 +9,7 @@ import type { Maker } from "../../editor/server/madeFilesApi.ts";
 import { sourceFile } from "../../editor/server/sourcesApi.ts";
 import { meshFromPicture } from "../sources/aiSources.ts";
 import { isGrim } from "../terrain/propShapes.ts";
+import { PIXEL_DRAFTS } from "./pixelFigures.ts";
 
 /** The Blender release the pipeline's scripts are written for. */
 export const PIPELINE_BLENDER: BlenderRelease = { version: "5.3.1" };
@@ -30,11 +31,14 @@ export interface MakerFolders {
   readonly pipeline: string;
   readonly contentRoot: string;
   readonly sources: string;
+  /** Where the models made only to be seen in the editor are kept. */
+  readonly pixelDrafts: string;
 }
 
 /**
  * Looting Hell's makers: bodies from their sliders, and parts and props from their shapes, from a
- * model imported, or from one AI made from a picture, by the pipeline's Blender scripts.
+ * model imported, or from one AI made from a picture, by the pipeline's Blender scripts; and dressed figures as they
+ * stand in the editor, for pixel art.
  */
 export function lootingHellMakers(folders: MakerFolders, blender: Blender, ai: AiJobs): readonly Maker[] {
   const scripts = join(folders.pipeline, "blender");
@@ -51,20 +55,28 @@ export function lootingHellMakers(folders: MakerFolders, blender: Blender, ai: A
     const [model, drawing] = [mesh, picture].map((source) => join(folders.sources, source)) as [string, string];
     await blender.run(join(scripts, "make_crisp_prop.py"), [model, drawing, String(height), String(PROP_TRIANGLES), out], say);
   };
+  /** Runs a script on a file that says what to make the model from, there only meanwhile. */
+  const fromSpec = async (script: string, from: Json, args: readonly string[], out: string, say: (line: string) => void) => {
+    const spec = `${out}.spec.json`;
+    await writeFile(spec, JSON.stringify(from));
+    try {
+      await blender.run(script, [spec, ...args, out], say);
+    } finally {
+      await rm(spec, { force: true });
+    }
+  };
   return [
     {
       collection: "bodies",
       folder: join(models, "bodies"),
       extension: ".glb",
-      async make(from, out, say) {
-        const spec = `${out}.spec.json`;
-        await writeFile(spec, JSON.stringify(from));
-        try {
-          await blender.run(join(scripts, "build_body.py"), [spec, join(folders.pipeline, "sources"), out], say);
-        } finally {
-          await rm(spec, { force: true });
-        }
-      },
+      make: (from, out, say) => fromSpec(join(scripts, "build_body.py"), from, [join(folders.pipeline, "sources")], out, say),
+    },
+    {
+      collection: PIXEL_DRAFTS,
+      folder: folders.pixelDrafts,
+      extension: ".glb",
+      make: (from, out, say) => fromSpec(join(folders.pipeline, "dressed", "draft.py"), from, [], out, say),
     },
     {
       collection: "parts",

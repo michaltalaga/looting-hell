@@ -30,6 +30,8 @@ const REST = 0.9;
  * file they are in, from the model's own folder. The clips move bones of the same names.
  */
 const CLIPS_EXTRA = "clips";
+/** A mesh joined of several pieces says in its glTF extras which triangles are whose: each piece's name with how many are its, in their order. */
+const PIECES_EXTRA = "pieces";
 /** Stands in for the page's address when finding a shared clips file from a model's: only the path is kept. */
 const MODEL_ADDRESS = "http://models.invalid";
 
@@ -47,8 +49,11 @@ interface Shown {
   /** Those of them the figure is shown for, where it isn't shown for itself. */
   readonly inFocus: readonly InstantiatedEntries[];
   /** What each of its meshes is when it is pointed at, for those that are something. */
-  readonly parts: ReadonlyMap<AbstractMesh, string>;
+  readonly parts: ReadonlyMap<AbstractMesh, PartOfFace>;
 }
+
+/** What a triangle of a mesh is when it is pointed at, by its number; nothing where it is no part of anything. */
+type PartOfFace = (face: number) => string | undefined;
 
 /** Where a figure's label is on the screen, in pixels from the canvas's top left. */
 export interface LabelSpot {
@@ -64,6 +69,8 @@ export interface StageSight {
   readonly tilt: number;
   readonly radius: number;
   readonly aim: Vector3;
+  /** Whether the user came nearer, went further or moved aside: otherwise it is looked at as the stage itself framed it. */
+  readonly moved: boolean;
   readonly move: string;
 }
 
@@ -81,6 +88,10 @@ export class ModelStage {
   private shown: Shown[] = [];
   /** The models of the figures the camera was last pointed at. */
   private framed = "";
+  /** From how far, and at what, the stage itself last set the camera to look. */
+  private framing: { readonly radius: number; readonly aim: Vector3 } | null = null;
+  /** The camera is turned as another stage's was. */
+  private turned = false;
   /** The camera stays as it was set if this many figures are shown next. */
   private setFor = 0;
   private asked = FIRST_MOVE;
@@ -104,17 +115,19 @@ export class ModelStage {
   /** How it is looked at now; null before it showed anything. */
   get sight(): StageSight | null {
     const { alpha: turn, beta: tilt, radius, target } = this.camera;
-    return this.framed === "" ? null : { figures: this.shown.length, turn, tilt, radius, aim: target.clone(), move: this.asked };
+    const moved = !this.framing || radius !== this.framing.radius || !target.equals(this.framing.aim);
+    return this.framed === "" ? null : { figures: this.shown.length, turn, tilt, radius, aim: target.clone(), moved, move: this.asked };
   }
 
-  /** Looks at what is shown next as another stage did, such as one that shows the same in another look: from the same side, and as near where as many figures stand. */
-  lookAs({ figures, turn, tilt, radius, aim, move }: StageSight): void {
+  /** Looks at what is shown next as another stage did, such as one that shows the same in another look: from the same side, and as near where the user chose how near and as many figures stand. */
+  lookAs({ figures, turn, tilt, radius, aim, moved, move }: StageSight): void {
     this.camera.target = aim.clone();
     this.camera.alpha = turn;
     this.camera.beta = tilt;
     this.camera.radius = radius;
     this.asked = move;
-    this.setFor = figures;
+    this.turned = true;
+    this.setFor = moved ? figures : 0;
   }
 
   /** Shows these figures in place of those shown before. Says which models couldn't be read. */
@@ -137,10 +150,10 @@ export class ModelStage {
     this.look.show({ meshes: this.shown.flatMap(meshesOf), skeletons: this.shown.flatMap(({ entries }) => entries.flatMap(({ skeletons }) => skeletons)) });
     this.play(this.asked);
     // The same figures dressed otherwise are looked at from where the camera was left, such as close to a head.
-    const models = JSON.stringify(figures.map((figure) => figure.model));
+    const models = JSON.stringify(figures.map((figure) => figure.body ?? figure.model));
     // What a hand holds is elsewhere in another version, whose figure is another size.
     const isSet = this.setFor === this.shown.length && this.shown.every(({ inFocus }) => inFocus.length === 0);
-    if (this.framed === "" && this.setFor === 0) this.camera.alpha = this.front;
+    if (this.framed === "" && !this.turned) this.camera.alpha = this.front;
     if (models !== this.framed && !isSet) this.frame();
     this.setFor = 0;
     this.framed = models;
@@ -201,7 +214,7 @@ export class ModelStage {
   partAt(x: number, y: number): string | null {
     const parts = new Map(this.shown.flatMap((shown) => [...shown.parts]));
     const hit = asPosed([...parts.keys()], () => this.scene.pick(x, y, (mesh) => parts.has(mesh) && mesh.isEnabled()));
-    return (hit.pickedMesh && parts.get(hit.pickedMesh)) ?? null;
+    return (hit.pickedMesh && parts.get(hit.pickedMesh)?.(hit.faceId)) ?? null;
   }
 
   /** Waits until all that is shown can be drawn: a model's shaders and pictures are made ready after it is there. */
@@ -233,9 +246,11 @@ export class ModelStage {
     const dress = scenery === undefined ? (mesh: Mesh) => this.look.body(mesh) : (mesh: Mesh) => this.look.scenery(mesh, scenery);
     paint(body, figure, materials, dress);
     const entries = [body];
-    const parts = new Map<AbstractMesh, string>();
-    const isPart = (model: InstantiatedEntries, part: string | undefined) => part !== undefined && meshesOf({ entries: [model] }).forEach((mesh) => parts.set(mesh, part));
+    const parts = new Map<AbstractMesh, PartOfFace>();
+    const isPart = (model: InstantiatedEntries, part: string | undefined) => part !== undefined && meshesOf({ entries: [model] }).forEach((mesh) => parts.set(mesh, () => part));
     isPart(body, figure.part);
+    const { pieces } = figure;
+    if (pieces) { for (const mesh of meshesOf({ entries: [body] })) parts.set(mesh, partsByPiece(mesh, pieces)); }
     const attached: InstantiatedEntries[] = [];
     const inFocus: InstantiatedEntries[] = [];
     for (const piece of figure.worn ?? []) {
@@ -355,6 +370,7 @@ export class ModelStage {
     const aspect = this.engine.getAspectRatio(this.camera) || 1;
     const size = Math.max(around.max.y - around.min.y, across("x") / aspect, across("z")) + (inFocus.length > 0 ? 2 * FOCUS_ROOM : 0);
     this.camera.radius = (size / 2 / Math.tan(this.camera.fov / 2)) * FRAMING_MARGIN;
+    this.framing = { radius: this.camera.radius, aim: centre };
   }
 }
 
@@ -470,8 +486,25 @@ function tinted(material: Material, hex: string, exact: boolean): Material {
 
 /** The file of clips a node names in its glTF extras, if it names one. */
 function clipsNamedBy(node: TransformNode): string | undefined {
-  const named: unknown = (node.metadata as { gltf?: { extras?: Record<string, unknown> } } | null)?.gltf?.extras?.[CLIPS_EXTRA];
+  const named = extraOf(node, CLIPS_EXTRA);
   return typeof named === "string" && named !== "" ? named : undefined;
+}
+
+/** What each triangle of a mesh joined of pieces is, by what its pieces are. */
+function partsByPiece(mesh: AbstractMesh, parts: Readonly<Record<string, string | undefined>>): PartOfFace {
+  const said = extraOf(mesh, PIECES_EXTRA);
+  const pieces = Array.isArray(said) ? (said as readonly (readonly [string, number])[]) : [];
+  let end = 0;
+  const ends = pieces.map(([name, triangles]) => ({ name, end: end += triangles }));
+  return (face) => {
+    const piece = ends.find((candidate) => face < candidate.end);
+    return piece && parts[piece.name];
+  };
+}
+
+/** What a node says under this name in its glTF extras. */
+function extraOf(node: TransformNode, name: string): unknown {
+  return (node.metadata as { gltf?: { extras?: Record<string, unknown> } } | null)?.gltf?.extras?.[name];
 }
 
 /** Where a file a model names, from the model's own folder, is. */

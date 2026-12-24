@@ -1732,13 +1732,31 @@ details.panel-section[open] > summary {
   background: rgba(18, 14, 11, 0.7);
   color: var(--text);
   font-size: 12px;
+  flex: none;
 }
 
 .stage-status:empty {
   display: none;
 }
 
+.stage-work {
+  min-width: 0;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(18, 14, 11, 0.8);
+  color: var(--gold);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage-work[hidden] {
+  display: none;
+}
+
 button.stage-reset {
+  flex: none;
   margin-left: auto;
 }
 

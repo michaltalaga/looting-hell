@@ -11,6 +11,7 @@ import { MODELS } from "../models.ts";
 import { FIGHTER_GRID } from "../fighters/fighterGrid.ts";
 import { LINEUP_SECTION } from "../warbandTabs.ts";
 import { madeFigure, partFits } from "./look.ts";
+import type { PixelFigures } from "./pixelFigures.ts";
 import { bandScene, bodyScene, campScene, fighterScene, figureScene, modelScene, partScene, propScene } from "./scenes.ts";
 import type { Describe, Scene } from "./scenes.ts";
 
@@ -23,8 +24,8 @@ const SETTLE_MS = 150;
  * there too, and in a section of its own the whole band; a thing in hand, a prop, a thing in camp, a body. Each draws its record as it is
  * being edited, at full quality, or in pixel art while that is chosen over it and there is such a version.
  */
-export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader, versions: Versions): readonly RecordPanel[] {
-  const panel = (collection: string, describe: Describe, shown: Pick<RecordPanel, "section" | "large" | "edits"> = {}): RecordPanel => ({ collection, ...shown, mount: (host, view) => mountStage(host, view, describe, new StageView(host, makeEngine, load), versions) });
+export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader, versions: Versions, pixels: PixelFigures): readonly RecordPanel[] {
+  const panel = (collection: string, describe: Describe, shown: Pick<RecordPanel, "section" | "large" | "edits"> = {}): RecordPanel => ({ collection, ...shown, mount: (host, view) => mountStage(host, view, describe, new StageView(host, makeEngine, load), versions, pixels) });
   return [
     panel("figures", figureScene, { large: true }),
     panel(MODELS.id, modelScene),
@@ -66,7 +67,7 @@ function figureOfCell(model: ShownModel, record: PanelView): Figure {
 }
 
 /** Keeps a stage showing its record's scene in the version chosen over it, until stopped. What is chosen of the thing shown lies over it, and a click on a part of the thing opens the choices for that. */
-function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stage: StageView, versions: Versions): () => void {
+function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stage: StageView, versions: Versions, pixels: PixelFigures): () => void {
   const document = host.ownerDocument;
   const picker = new VersionSwitch(document, versions, () => draw());
   const tag = Object.assign(document.createElement("span"), { className: "version-tag", textContent: "Not in full quality yet" });
@@ -85,16 +86,15 @@ function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stag
   let timer: ReturnType<typeof setTimeout> | undefined;
   const draw = () => {
     const record = view.content().get(view.collection)?.find((candidate) => candidate["id"] === view.recordId);
-    const scene: Scene = record ? describe(record, view) : { figures: [], notes: [] };
-    const pixelArt = picker.current.pixelArt ? scene.pixelArt : undefined;
+    const scene: Scene = record ? describe(record, view, pixels) : { figures: [], notes: [] };
+    const pixelArt = picker.current.pixelArt ? scene.pixelArt?.() : undefined;
     // What was never made in pixel art is shown at its best.
     const seenIn = pixelArt ? picker.current : versions[0];
-    const figures = pixelArt ?? scene.figures;
+    const { figures, notes: said } = pixelArt ?? scene;
     picker.element.hidden = !scene.pixelArt;
     tag.hidden = scene.simple !== true || pixelArt !== undefined;
-    // Pixel art is made from a figure by hand-run scripts, so a change wouldn't show on it.
-    if (chosen) chosen.element.hidden = pixelArt !== undefined;
-    notes.replaceChildren(...scene.notes.map((note) => Object.assign(document.createElement("li"), { textContent: note })));
+    stage.sayWork(pixelArt?.making ?? "");
+    notes.replaceChildren(...said.map((note) => Object.assign(document.createElement("li"), { textContent: note })));
     const next = JSON.stringify([figures, seenIn.id]);
     if (next === shown) return;
     shown = next;
@@ -105,9 +105,11 @@ function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stag
     clearTimeout(timer);
     timer = setTimeout(draw, SETTLE_MS);
   });
+  const stopPixels = pixels.onChange(draw);
   return () => {
     clearTimeout(timer);
     stop();
+    stopPixels();
     stage.dispose();
     top.remove();
     notes.remove();

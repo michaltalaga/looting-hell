@@ -25,6 +25,10 @@ export interface Figure {
   readonly forScale?: boolean;
   /** What the figure itself is when it is pointed at, by the name its maker gives; nothing is found there when not given. What it wears and holds have names of their own. */
   readonly part?: string;
+  /** What each of the pieces that its model is joined of is when it is pointed at, by the piece's name, where the model says which of its triangles are of which piece. */
+  readonly pieces?: Readonly<Record<string, string | undefined>>;
+  /** The model it stands on, where its own is made anew whenever something on it changes: figures on the same bodies are looked at from where the camera was left. */
+  readonly body?: string;
   /** Words shown over the figure, such as its name. */
   readonly label?: string;
   /** The moves it is shown making, leaving out those whose clip it lacks; every clip it has when none are left. */

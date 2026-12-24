@@ -17,6 +17,7 @@ import { CONTENT_FOLDER, lootingHellFiles } from "./lootingHell/contentFiles.ts"
 import { drawnFighters, fighterMaker, kitFighters, sewnFighters } from "./lootingHell/fighters/fighterMaker.ts";
 import { QUATERNIUS_KIT } from "./lootingHell/fighters/kit/quaterniusKit.ts";
 import { MODELS_FOLDER, PIPELINE_BLENDER, PIPELINE_MPFB, lootingHellMakers } from "./lootingHell/looks/makers.ts";
+import { pixelDraftsFolder } from "./lootingHell/looks/pixelDraftsFolder.ts";
 import { PROJECT_TAG, conceptArtDrafter, pictureDrafter, propPictureDrafter } from "./lootingHell/sources/aiSources.ts";
 import { MODEL_FILES, PICTURE_FILES } from "./lootingHell/sources/modelSource.ts";
 import { SHARP_PICTURE_FILES } from "./lootingHell/uiKit/sharpPictureFiles.ts";
@@ -42,6 +43,8 @@ const draftsRoot = env["ADMIN_DRAFTS_ROOT"] ?? join(cache, "drafts");
 const gridStepsRoot = env["ADMIN_GRID_STEPS_ROOT"] ?? join(cache, "grids");
 /** Every version of a grid's cells made, to put an earlier one back in use: in the user's own cache, never committed. */
 const gridVersionsRoot = env["ADMIN_GRID_VERSIONS_ROOT"] ?? join(cache, "grid-versions");
+/** Models of dressed figures for pixel art as they stand in the editor, made only to be seen there: in the user's own cache, never committed. */
+const pixelDraftsRoot = env["ADMIN_PIXEL_DRAFTS_ROOT"] ?? join(cache, "pixel-drafts");
 /** Public domain paintings and prints kept as concept art, shown in the gallery beside the editor; the browser tests show a few of their own. */
 const conceptArtFolder = env["ADMIN_CONCEPT_ART"] ?? resolve(GAME_FOLDER, "..", "concept-art");
 // One Blender at a time, since one may load the whole machine.
@@ -76,7 +79,7 @@ export default defineConfig({
     jobsApi(board),
     sourcesApi(sourcesRoot, SOURCE_FILES),
     draftsApi({ drafts: draftsRoot, sources: sourcesRoot, accept: SOURCE_FILES }, [pictureDrafter("parts", ai), propPictureDrafter("props", ai), conceptArtDrafter("warbands", ai)], board),
-    madeFilesApi(lootingHellMakers(pipelineFolders, blender, ai), board),
+    madeFilesApi(lootingHellMakers({ ...pipelineFolders, pixelDrafts: pixelDraftsFolder(pixelDraftsRoot, PIPELINE_FOLDER) }, blender, ai), board),
     gridsApi(
       [
         fighterMaker(pipelineFolders, [drawnFighters(pipelineFolders, blender, ai), kitFighters(QUATERNIUS_KIT, pipelineFolders, blender), sewnFighters(pipelineFolders, blender, ai)]),

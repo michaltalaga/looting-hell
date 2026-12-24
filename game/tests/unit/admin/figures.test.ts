@@ -11,10 +11,12 @@ import { WARDROBE_PARTS, dressedFigure, wardrobeModel } from "../../../admin/loo
 import { FIGURES, FIGURES_CHECK, figuresCheckOn, figuresOn, newFigure } from "../../../admin/lootingHell/wardrobe/figures.ts";
 import { HANDLINGS, partHandlings } from "../../../admin/lootingHell/wardrobe/handling.ts";
 import { none, one } from "../../../admin/lootingHell/wardrobe/slots.ts";
-import { wearableBy } from "./wearable.ts";
+import { piecesFor, wearableBy } from "./wearable.ts";
 
 const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const PUBLIC = resolve(GAME, "public");
+/** The script that names the shapes standing for each of the wardrobe's pieces in pixel art, a line each. */
+const PIXEL_PIECES = resolve(GAME, "../pipeline/pixel_wardrobe/pieces.py");
 const FIGURE_FILES = resolve(GAME, "src/themes/lootingHell/content/figures");
 /** What Michal set for a whole figure (2026-12-23): 7,000 to 8,000 triangles, 10,000 where it needs them. */
 const MOST_TRIANGLES = 10_000;
@@ -310,6 +312,12 @@ describe("the wardrobe's models", () => {
 
   it("has things of its own to hold", () => {
     for (const part of WARDROBE_PARTS) expect(meshesIn(wardrobeModel("held", part)).size, part).toBeGreaterThan(0);
+  });
+
+  it("has shapes for pixel art for all that can be worn or held, or a figure that puts one on couldn't be shown there", () => {
+    const shaped = [...readFileSync(PIXEL_PIECES, "utf8").matchAll(/^ {4}"([\w-]+)": /gm)].map(([, piece]) => piece);
+    expect(DRESSED.flatMap(piecesFor).filter((piece) => !shaped.includes(piece))).toEqual([]);
+    for (const part of WARDROBE_PARTS) expect(meshesIn(`/models/trial/dressed/sculpted/held/${part}.glb`).size, part).toBeGreaterThan(0);
   });
 
   it.each(readdirSync(FIGURE_FILES))("dresses %s in no more triangles than a figure may have", (file) => {

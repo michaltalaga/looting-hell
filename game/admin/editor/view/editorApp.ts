@@ -262,11 +262,16 @@ export class EditorApp {
     if (shown === this.jobsShown) return;
     this.jobsShown = shown;
     const items = jobsList(
-      this.jobList.filter((job) => this.watched.has(job.id)),
+      this.jobList.filter((job) => this.watched.has(job.id) && this.isListed(job)),
       (job) => this.jobWords(job),
     );
     this.jobsBox.hidden = items.length === 0;
     this.jobsBox.replaceChildren(...items);
+  }
+
+  /** Whether a job makes something the editor has a place for. A preview that has a model made only to be seen in it says itself how that goes. */
+  private isListed(job: JobSummary): boolean {
+    return job.task === CELL_TASK || this.workspace.collection(job.collection) !== undefined;
   }
 
   private jobWords(job: JobSummary): JobWords {

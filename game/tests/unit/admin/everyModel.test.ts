@@ -11,7 +11,7 @@ import { wardrobeModel } from "../../../admin/lootingHell/wardrobe/figure.ts";
 import { BODIES } from "../../../admin/lootingHell/wardrobe/bodies.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
 import { standardRuleset } from "../../../src/rules/standard/standardRuleset.ts";
-import { FilesView, MODELS, fileAt, gameRecords } from "./gameFiles.ts";
+import { FilesView, MODELS, fileAt, gamePixels, gameRecords } from "./gameFiles.ts";
 import { piecesFor } from "./wearable.ts";
 
 /** How each collection with models of its own shows a record. */
@@ -38,12 +38,12 @@ async function shownModels(): Promise<Set<string>> {
   const onPages = leavesOf(menuTree({ content, records, grids: [], isUnsaved: () => false })).flatMap(({ place }) => {
     if (place.kind !== "record") return [];
     const record = records.get(place.collection)?.find((candidate) => candidate["id"] === place.id);
-    const scene = record && SCENES[place.collection]?.(record, new FilesView(place.collection, place.id, records));
-    return scene ? modelsOf([...scene.figures, ...(scene.pixelArt ?? [])]) : [];
+    const scene = record && SCENES[place.collection]?.(record, new FilesView(place.collection, place.id, records), gamePixels());
+    return scene ? modelsOf([...scene.figures, ...(scene.pixelArt?.().figures ?? [])]) : [];
   });
   const foes = (records.get("figures") ?? []).flatMap((figure) => {
-    const { figures, pixelArt = [] } = figureScene(figure, new FilesView("figures", idOf(figure), records));
-    return modelsOf([...figures, ...pixelArt]);
+    const { figures, pixelArt } = figureScene(figure, new FilesView("figures", idOf(figure), records), gamePixels());
+    return modelsOf([...figures, ...(pixelArt?.().figures ?? [])]);
   });
   return new Set([...onPages, ...foes, ...BODIES.flatMap((body) => piecesFor(body).map((piece) => wardrobeModel(body.id, piece)))]);
 }

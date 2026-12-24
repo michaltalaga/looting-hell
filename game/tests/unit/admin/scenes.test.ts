@@ -1,12 +1,33 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import { isPutAway } from "../../../admin/editor/schema.ts";
-import { campScene, fighterScene, figureScene, modelScene, partScene, propScene } from "../../../admin/lootingHell/looks/scenes.ts";
+import * as scenes from "../../../admin/lootingHell/looks/scenes.ts";
+import type { Describe } from "../../../admin/lootingHell/looks/scenes.ts";
 import { newFigure } from "../../../admin/lootingHell/wardrobe/figures.ts";
 import { CAMP_MODELS } from "../../../admin/lootingHell/campModels.ts";
 import { MODELS } from "../../../admin/lootingHell/models.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
 import { FakeView } from "./fakePanelView.ts";
+import { FakePixelFigures } from "./fakePixelFigures.ts";
+
+let pixels: FakePixelFigures;
+beforeEach(() => {
+  pixels = new FakePixelFigures();
+});
+
+/** A scene, with what it shows in pixel art asked for as when that is chosen: its figures, and all that is said of them. */
+const both = (describe: Describe) => (record: JsonObject, view: FakeView) => {
+  const scene = describe(record, view, pixels);
+  const inPixels = scene.pixelArt?.();
+  return { ...scene, pixelArt: inPixels?.figures, inPixels };
+};
+const bandScene = both(scenes.bandScene);
+const campScene = both(scenes.campScene);
+const fighterScene = both(scenes.fighterScene);
+const figureScene = both(scenes.figureScene);
+const modelScene = both(scenes.modelScene);
+const partScene = both(scenes.partScene);
+const propScene = both(scenes.propScene);
 
 const fileOf = (model: string | undefined) => model?.split("/").at(-1);
 const figure = (id: string, hands: JsonObject = {}): JsonObject => ({ id, name: id, body: { build: "man" }, head: { head: "head-young" }, clothes: { main: "tunic" }, hands: { right: "mallet", left: null, ...hands } });
@@ -14,7 +35,7 @@ const figure = (id: string, hands: JsonObject = {}): JsonObject => ({ id, name: 
 /** A record's page, with a figure for scale among the content. */
 function viewOf(collection: string, id: string, made: readonly string[] = []): FakeView {
   const view = new FakeView(collection, id);
-  view.records.set("figures", [figure("drummer"), figure("brute", { left: "cleaver" }), figure("halberdier", { right: "halberd" }), figure("nobody-in-pixels")]);
+  view.records.set("figures", [figure("drummer"), figure("brute", { left: "cleaver" }), figure("halberdier", { right: "halberd" })]);
   view.records.set("parts", [{ id: "mallet", handling: "chop" }, { id: "cleaver", handling: "chop" }, { id: "halberd", handling: "pole" }, { id: "partisan", handling: "pole" }, { id: "arquebus", handling: "gun" }]);
   view.made = new Set(made);
   return view;
@@ -69,9 +90,40 @@ describe("a prop's page", () => {
 });
 
 describe("a figure's and a warband's page", () => {
-  it("have a pixel-art version only for figures that were made in it", () => {
-    expect(figureScene(figure("halberdier"), viewOf("figures", "halberdier")).pixelArt).toHaveLength(1);
-    expect(figureScene(figure("nobody-in-pixels"), viewOf("figures", "nobody-in-pixels")).pixelArt).toBeUndefined();
+  it("ask for a figure's model for pixel art only when that is to be shown", () => {
+    const { pixelArt } = scenes.figureScene(figure("halberdier"), viewOf("figures", "halberdier"), pixels);
+    expect(pixels.asked).toEqual([]);
+    pixelArt!();
+    expect(pixels.asked).toEqual(["halberdier"]);
+  });
+
+  it("show in pixel art what the figure holds as made for that, and find each thing on it as in full quality", () => {
+    const { figures: [full], pixelArt: [sculpted] = [] } = figureScene(figure("brute", { left: "cleaver" }), viewOf("figures", "brute"));
+    expect(sculpted!.attached!.map(({ model }) => fileOf(model))).toEqual(["mallet.glb", "cleaver.glb"]);
+    for (const { model } of sculpted!.attached!) expect(model).toContain("/sculpted/held/");
+    expect(sculpted!.attached!.map(({ part, bone }) => [part, bone])).toEqual(full!.attached!.map(({ part, bone }) => [part, bone]));
+    expect(new Set(Object.values(sculpted!.pieces!))).toEqual(new Set([full!.part, ...full!.worn!.map(({ part }) => part)]));
+    expect(sculpted!.pieces!["tunic"]).toBe("clothes.main");
+  });
+
+  it("show a figure that never had a model for pixel art as it is in full quality, until it has one, and say that it is being made", () => {
+    pixels.stands = () => ({ model: null, making: "" });
+    const { figures, inPixels } = figureScene(figure("newcomer"), viewOf("figures", "newcomer"));
+    expect(inPixels!.figures).toEqual(figures);
+    expect(inPixels!.making).not.toBe("");
+    pixels.stands = () => ({ model: null, making: "Downloading" });
+    expect(figureScene(figure("newcomer"), viewOf("figures", "newcomer")).inPixels!.making).toBe("Downloading");
+  });
+
+  it("say of a whole band that one of it is being made, or couldn't be", () => {
+    const view = viewOf("warbands", "mob");
+    const band: JsonObject = { id: "mob", recruits: [{ id: "a", name: "First", figure: figure("one") }, { id: "b", name: "Second", figure: figure("two") }] };
+    expect(bandScene(band, view).inPixels).toMatchObject({ figures: [{ label: "First" }, { label: "Second" }], notes: [] });
+    expect(bandScene(band, view).inPixels!.making).toBeUndefined();
+    pixels.stands = (id) => (id === "two" ? { model: null, making: "" } : { model: "/one.glb", failed: "no Blender" });
+    const { making, notes } = bandScene(band, view).inPixels!;
+    expect(making).toBeDefined();
+    expect(notes).toEqual([expect.stringContaining("no Blender")]);
   });
 
   it("offer in pixel art the moves its model has, called as in full quality", () => {

@@ -8,6 +8,8 @@ import { EffectRegistry } from "../src/rules/effects/effectRegistry.ts";
 import { STANDARD_EFFECT_HANDLERS } from "../src/rules/effects/handlers.ts";
 import { standardRuleset } from "../src/rules/standard/standardRuleset.ts";
 import { LOOTING_HELL } from "../src/themes/lootingHell/lootingHellTheme.ts";
+import { isJsonObject } from "./editor/json.ts";
+import type { Json } from "./editor/json.ts";
 import { CONTENT_API, DRAFTS_API, JOBS_API, MADE_API, SOURCES_API } from "./editor/api.ts";
 import { GRIDS_API } from "./editor/grids.ts";
 import { BrowserOpenSections } from "./editor/infrastructure/browserOpenSections.ts";
@@ -27,6 +29,7 @@ import { battlefieldPanel } from "./lootingHell/terrain/battlefieldPanel.ts";
 import { GAME_VERSIONS } from "./lootingHell/looks/gameLooks.ts";
 import { lootingHellPanels, stageViewer } from "./lootingHell/looks/panels.ts";
 import { fighterPictures } from "./lootingHell/looks/pictures.ts";
+import { IN_GAME_MADE_FROM, MadePixelFigures } from "./lootingHell/looks/pixelFigures.ts";
 import { themeCheck } from "./lootingHell/themeCheck.ts";
 import { FigurePictures } from "./stage/figurePictures.ts";
 import { UI_COMPONENT_PANEL } from "./lootingHell/uiKit/componentPanel.ts";
@@ -51,7 +54,10 @@ const battlefields = battlefieldPanel({
   },
   versions: GAME_VERSIONS,
 });
-const panels = [...lootingHellPanels(boardEngine, loadModel, GAME_VERSIONS), battlefields, UI_COMPONENT_PANEL];
+/** What the game's own models of dressed figures for pixel art were made from. */
+const madeInGame = (await (await fetch(IN_GAME_MADE_FROM)).json()) as Json;
+const pixelFigures = new MadePixelFigures(madeFiles, new Map(isJsonObject(madeInGame) ? Object.entries(madeInGame) : []));
+const panels = [...lootingHellPanels(boardEngine, loadModel, GAME_VERSIONS, pixelFigures), battlefields, UI_COMPONENT_PANEL];
 /** How Generate makes fighters: drawn by AI in four views and made 3D from them. Another design here makes them another way (`kitDesign(QUATERNIUS_KIT)` dresses a ready-made body). */
 const fighters = drawnDesign();
 const content = lootingHellContent(ruleset, themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS)), fighters, panels);
@@ -59,6 +65,7 @@ const workspace = new Workspace(content, new HttpContentStore(CONTENT_API, http)
 
 try {
   await workspace.load();
+  await pixelFigures.read();
   const app = new EditorApp(workspace, hashPlaces(window), {
     made: madeFiles,
     jobs,

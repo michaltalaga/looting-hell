@@ -660,6 +660,40 @@ test.describe("dressed figures", () => {
     expect((await recruit("mad-megs-mob", "leader"))?.figure).toMatchObject({ head: { hat: "hat-kettle", scar: "eye" }, clothes: { apron: "apron" } });
   });
 
+  test("a fighter type is dressed in pixel art too, where its model is made again to show it as it is now", async ({ page }) => {
+    await page.goto("/#record/warbands/mad-megs-mob");
+    await expect(viewer(page)).toHaveAttribute("data-state", "shown", DRAWN);
+    await versionButton(page, "Pixel 3").first().click();
+    await expect(viewer(page)).toHaveAttribute("data-version", "pixel-3-perspective", DRAWN);
+    await expect(viewer(page)).toHaveAttribute("data-state", "shown", DRAWN);
+    const work = viewer(page).getByRole("status");
+    // The game's own model shows it as it is, so none is made.
+    await expect(work).toBeHidden();
+    const line = (place: string) => page.getByTestId("chosen").locator(`[data-place="${place}"]`);
+
+    // The one mesh it is drawn as says which of it is what.
+    const box = (await viewer(page).locator("canvas").boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    const opened = page.getByTestId("chosen").locator('[data-place]:has([aria-expanded="true"])');
+    await expect(opened).toHaveAttribute("data-place", /^clothes\./);
+    await opened.locator(".chosen-head").click();
+
+    const made = page.waitForResponse((response) => /\/pixel-drafts\/\w+$/.test(response.url()) && response.request().method() === "GET", DRAWN);
+    await line("head.hat").locator(".chosen-head").click();
+    await choose(line("head.hat"), "Hat", "Hood");
+    await expect(line("head.hat")).toContainText("Hood");
+    expect((await made).ok()).toBe(true);
+    await expect(work).toBeHidden(DRAWN);
+    await expect(viewer(page)).toHaveAttribute("data-state", "shown", DRAWN);
+    await expect(viewer(page)).toHaveAttribute("data-version", "pixel-3-perspective");
+    // It has no place in the editor, so it isn't among the jobs.
+    await expect(page.getByTestId("jobs")).toBeHidden();
+
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(unsaved(page)).toHaveText("All saved");
+    expect((await recruit("mad-megs-mob", "leader"))?.figure).toMatchObject({ head: { hat: "hat-hood" } });
+  });
+
   test("a new fighter type is picked from pictures of the models there are, a creature too, which has nothing to put on", async ({ page }) => {
     await page.goto("/#record/warbands/mad-megs-mob");
     await expect(viewer(page)).toHaveAttribute("data-state", "shown", DRAWN);

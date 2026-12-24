@@ -8,7 +8,7 @@ import type { Describe } from "../../../admin/lootingHell/looks/scenes.ts";
 import { MODELS } from "../../../admin/lootingHell/models.ts";
 import { figuresIn } from "../../../admin/lootingHell/wardrobe/figures.ts";
 import { standardRuleset } from "../../../src/rules/standard/standardRuleset.ts";
-import { FilesView, clipsOf, gameRecords } from "./gameFiles.ts";
+import { FilesView, clipsOf, gamePixels, gameRecords } from "./gameFiles.ts";
 
 /** What everything that fights can do, whatever body it has. */
 const EVERYONES = ["idle", "walk", "run", "attack", "hit", "death"];
@@ -16,12 +16,13 @@ const EVERYONES = ["idle", "walk", "run", "attack", "hit", "death"];
 const lootingHell = lootingHellContent(standardRuleset(), { problems: () => [] }, drawnDesign(), []);
 const records = await gameRecords(lootingHell);
 
-/** Each of these records with the figures it is shown as, in every version. */
+/** Each of these records with the figures it is shown as, in every version; in pixel art, only where the game's model shows it as it is now. */
 function shown(all: readonly JsonObject[], scene: Describe) {
   return all.map((record) => {
     const id = idOf(record);
-    const { figures, pixelArt = [] } = scene(record, new FilesView("models", id, records));
-    return { id, figures, pixelArt };
+    const { figures, pixelArt } = scene(record, new FilesView("models", id, records), gamePixels());
+    const inPixels = pixelArt?.();
+    return { id, figures, pixelArt: inPixels && inPixels.making === undefined ? inPixels.figures : [] };
   });
 }
 

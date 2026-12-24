@@ -16,6 +16,7 @@ export const ADMIN_DRAFTS_ROOT = join(ADMIN_CONTENT_ROOT, "drafts");
 /** Where the grids' step pictures go, kept out of the user's cache. */
 export const ADMIN_GRID_STEPS_ROOT = join(ADMIN_CONTENT_ROOT, "grid-steps");
 export const ADMIN_GRID_VERSIONS_ROOT = join(ADMIN_CONTENT_ROOT, "grid-versions");
+export const ADMIN_PIXEL_DRAFTS_ROOT = join(ADMIN_CONTENT_ROOT, "pixel-drafts");
 
 const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const PIPELINE_SOURCES = join(GAME, "..", "pipeline", "sources");
@@ -34,7 +35,7 @@ export const FAKE_AI = "node tests/e2e/admin/fakeAi.ts";
 
 /** Puts a fresh copy of the game's content, of the models and UI kits made from it, and of the source files it names, where the test editor reads them. */
 export async function resetContent(): Promise<void> {
-  for (const folder of [ADMIN_SOURCES_ROOT, ADMIN_DRAFTS_ROOT, ADMIN_GRID_STEPS_ROOT, ADMIN_GRID_VERSIONS_ROOT]) await rm(folder, { recursive: true, force: true });
+  for (const folder of [ADMIN_SOURCES_ROOT, ADMIN_DRAFTS_ROOT, ADMIN_GRID_STEPS_ROOT, ADMIN_GRID_VERSIONS_ROOT, ADMIN_PIXEL_DRAFTS_ROOT]) await rm(folder, { recursive: true, force: true });
   for (const folder of NAMED_SOURCES) await cp(join(PIPELINE_SOURCES, folder), join(ADMIN_SOURCES_ROOT, folder), { recursive: true });
   for (const folder of [CONTENT_FOLDER, MODELS_FOLDER, UI_KITS_FOLDER]) {
     if (await exists(join(GAME, folder))) await putAfresh(join(GAME, folder), join(ADMIN_CONTENT_ROOT, folder));

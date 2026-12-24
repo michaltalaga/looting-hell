@@ -97,6 +97,23 @@ export function tinyPart(width = 0.2): Uint8Array {
   return glb(json, [{ data: triangle(0, 0.8, width), target: ARRAY_BUFFER }]);
 }
 
+/** A thing joined of pieces into one mesh, a triangle each, side by side, which says whose each triangle is. */
+export function tinyJoined(pieces: readonly string[]): Uint8Array {
+  const corners = pieces.flatMap((_, index) => [index, 0, 0, index + 1, 0, 0, index, 1, 0]);
+  const json = {
+    asset: { version: "2.0" },
+    scene: 0,
+    scenes: [{ nodes: [0] }],
+    nodes: [{ name: "joined", mesh: 0, extras: { pieces: pieces.map((name) => [name, 1]) } }],
+    meshes: [{ name: "joined", primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
+    accessors: [
+      { bufferView: 0, componentType: FLOAT, count: corners.length / 3, type: "VEC3", min: [0, 0, 0], max: [pieces.length, 1, 0] },
+      { bufferView: 1, componentType: UNSIGNED_BYTE, count: corners.length / 3, type: "SCALAR" },
+    ],
+  };
+  return glb(json, [{ data: new Float32Array(corners).buffer, target: ARRAY_BUFFER }, { data: new Uint8Array([...corners.keys()].slice(0, corners.length / 3)).buffer }]);
+}
+
 function identity(x = 0, y = 0, z = 0): number[] {
   return [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
 }

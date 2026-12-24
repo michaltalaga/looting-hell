@@ -14,6 +14,7 @@ import type { MadeFiles, MakeResult } from "../../../admin/editor/madeFiles.ts";
 import type { RecordPanel } from "../../../admin/editor/schema.ts";
 import type { SourceFiles } from "../../../admin/editor/sourceFiles.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
+import { MemoryMadeFiles } from "./memoryMadeFiles.ts";
 import { BANDS_CONTENT, MemoryStore, bandsData, loadedWorkspace } from "./support.ts";
 
 let root: HTMLElement;
@@ -381,30 +382,6 @@ function asNames(value: unknown): unknown[] {
   return (value as { name: string }[]).map((item) => item.name);
 }
 
-/** Made files kept in memory: a make says one line, then succeeds or fails as told. */
-class MemoryMadeFiles implements MadeFiles {
-  readonly made = new Map<string, Map<string, Json>>();
-  failWith: string | null = null;
-  release: () => void = () => undefined;
-
-  madeFrom(collectionId: string): Promise<ReadonlyMap<string, Json>> {
-    return Promise.resolve(new Map(this.made.get(collectionId)));
-  }
-
-  async make(collectionId: string, recordId: string, from: Json, onLine: (line: string) => void, onJob?: (jobId: string) => void): Promise<MakeResult> {
-    onLine("tuning");
-    onJob?.(recordId);
-    await new Promise<void>((resolve) => (this.release = resolve));
-    if (this.failWith) return { failed: this.failWith };
-    this.made.set(collectionId, new Map([...(this.made.get(collectionId) ?? []), [recordId, from]]));
-    return { made: true };
-  }
-
-  fileUrl(collectionId: string, recordId: string): string {
-    return `/files/${collectionId}/${recordId}`;
-  }
-}
-
 describe("files made from records", () => {
   let made: MemoryMadeFiles;
 
@@ -592,6 +569,13 @@ describe("jobs on the server", () => {
     ]);
     click(buttonNamed("Drum: sound sample"));
     expect(place).toEqual({ kind: "record", collection: "instruments", id: "drum" });
+  });
+
+  it("doesn't list what is made only to be seen in a preview, which has no page of its own", async () => {
+    await openWithJobs({ kind: "record", collection: "instruments", id: "lute" });
+    jobs.jobs = [{ ...job("lute-as-it-stands", "running", "x"), collection: "previews" }];
+    await app.readJobs();
+    expect(q('[data-testid="jobs"]').hidden).toBe(true);
   });
 
   it("shows a make started elsewhere on its record's page, and takes in the file when it ends", async () => {

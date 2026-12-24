@@ -50,6 +50,7 @@ Lasting decisions, Michal's preferences and hard-won facts, one line each. Every
 - Grimdark battlefields (Michal, 2026-12-24): the trial battle's places are shown grimdark (dead grass, bloody mud, dusk), as they were too colourful; the bright ones stay beside them, because details show on them. A switch on the page changes one for the other in the middle of a battle.
 - Figure moves (Michal, 2026-12-24): in the editor's 3D view, moves are buttons, never a list to open, and only those that fit what the figure holds; the view's background is lighter than the page, so details show. For now the editor shows figures in full quality first.
 - Dressing at the 3D view (Michal, 2026-12-24): a fighter is dressed mostly on its 3D view, seeing there what it has on, and in the details too, the two always the same; every change waits for Save. A new fighter type is picked as a model, by its picture, and configured after: he didn't know what to type into an empty box.
+- Dressing in pixel art too (Michal, 2026-12-24): what a fighter has on can be changed and added to in the editor's pixel view as in full quality, each change shown once its model is made, about 4 seconds in a cloud session. All the wardrobe has shapes for pixel art since then. Tried first and dropped: drawing the full-quality figure through the pixel look, which came out muddy and unlike the game's figure.
 
 ## Preferences
 

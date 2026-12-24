@@ -4,35 +4,50 @@ import { asArray, idOf, isJsonObject, objectAt, textOf } from "../../editor/json
 import type { JsonObject } from "../../editor/json.ts";
 import type { PanelView } from "../../editor/schema.ts";
 import type { Figure } from "../../stage/figure.ts";
-import { dressedInPixels, figureInGame, servedFrom } from "../gameFigures.ts";
+import { figureInGame, servedFrom } from "../gameFigures.ts";
 import { BODIES, bodyOf, heldInUse, holdingOnly } from "../wardrobe/bodies.ts";
 import { BODY_PART, dressedFigure, isInWardrobe } from "../wardrobe/figure.ts";
 import { figuresIn } from "../wardrobe/figures.ts";
 import { partHandlings } from "../wardrobe/handling.ts";
+import { outfitOf } from "../wardrobe/outfit.ts";
 import { BLANK_LOOK, lookFigure, partFits } from "./look.ts";
+import type { PixelFigures } from "./pixelFigures.ts";
 
 /** What a 3D view shows for its record. */
 export interface Scene {
   /** At the best quality there is. */
   readonly figures: readonly Figure[];
-  /** As the game's pixel looks draw it, where it has models for them. */
-  readonly pixelArt?: readonly Figure[];
+  /** As the game's pixel looks draw it, where they can. Asked for only when it is to be shown, as what isn't made yet is then made. */
+  readonly pixelArt?: () => PixelArt;
   /** Whether nothing better was made yet than the simple models drawn for pixel art. */
   readonly simple?: boolean;
   /** What can't be shown yet, and why. */
   readonly notes: readonly string[];
 }
 
+/** A scene in pixel art. */
+export interface PixelArt {
+  readonly figures: readonly Figure[];
+  /** Said while some of the figures still show as they were, as they are being made as they are now. */
+  readonly making?: string;
+  /** What couldn't be made, and why. */
+  readonly notes: readonly string[];
+}
+
 /** What to show for a record as it stands now, with the models made so far. */
-export type Describe = (record: JsonObject, view: PanelView) => Scene;
+export type Describe = (record: JsonObject, view: PanelView, pixels: PixelFigures) => Scene;
 
 const nothing = (note: string): Scene => ({ figures: [], notes: [note] });
 const NOT_MADE = nothing("No model yet: generate it.");
 
 /** The dressed figure that shows how big things are: one whose arms hang at its sides, with nothing in its hands, in either version. */
 const SCALE_FIGURE = "drummer";
-/** Where the pixel looks' models of what is held are. */
-const PIXEL_HELD = "models/trial/dressed/pixel/held";
+/** Where the models of what is held are, and those of the same things for the pixel looks. */
+const HELD = "/wardrobe/held/";
+const HELD_IN_PIXELS = "/trial/dressed/sculpted/held/";
+/** What a model for pixel art calls the body itself, among the pieces it is made of. */
+const BODY_PIECE = "body";
+const MAKING = "Making it in pixel art…";
 
 const figuresNow = (view: PanelView): readonly JsonObject[] => figuresIn(view.content()).map(({ figure }) => figure);
 const figureRecord = (view: PanelView, id: string): JsonObject | undefined => figuresNow(view).find((figure) => idOf(figure) === id);
@@ -45,11 +60,40 @@ function figureNow(view: PanelView, figure: JsonObject): Figure {
   return dressedFigure(figure, (collection, own) => view.madeFileUrl(collection, own), partFits(view.content()), partHandlings(view.content()));
 }
 
-/** The same in the model the game's pixel looks draw, which makes the same moves; null while there is none. */
-function figureInPixels(figure: JsonObject, { moves }: Figure): Figure | null {
-  const { id, whole } = bodyOf(figure);
+/** The same as the game's pixel looks draw it: the creature it is, or the model sculpted for them of what it has on. One that never had a model stands in for it as it is in full quality. */
+function figureInPixels(record: JsonObject, shown: Figure, pixels: PixelFigures): PixelArt {
+  const { id, whole } = bodyOf(record);
   const creature = whole ? trialFiguresForPixels(id) : null;
-  return creature ? figureInGame(creature) : dressedInPixels(idOf(figure), moves);
+  if (creature) return { figures: [{ ...figureInGame(creature), part: BODY_PART, label: shown.label }], notes: [] };
+  const { model, making, failed } = pixels.modelOf(idOf(record), outfitOf(record, shown));
+  return {
+    figures: [model ? sculptedAs(shown, model) : shown],
+    ...(making === undefined ? {} : { making: making || MAKING }),
+    notes: failed === undefined ? [] : [`It couldn't be made in pixel art as it is now: ${failed}`],
+  };
+}
+
+/** A dressed figure in one model sculpted for pixel art, with what it holds as sculpted for it too. */
+function sculptedAs({ model: body, part, worn = [], attached = [], moves = [], label }: Figure, model: string): Figure {
+  const pieces = Object.fromEntries([[BODY_PIECE, part], ...worn.map((piece) => [nameOf(piece.model), piece.part])]) as Record<string, string | undefined>;
+  return {
+    model,
+    body,
+    pieces,
+    attached: attached.map((held) => ({ ...held, model: held.model.replace(HELD, HELD_IN_PIXELS) })),
+    // Its clips are named after the moves they show.
+    moves: moves.map((move) => ({ ...move, clip: move.id })),
+    label,
+  };
+}
+
+/** A model's name: its file's, without the folder and the ending. */
+const nameOf = (model: string): string => model.slice(model.lastIndexOf("/") + 1, model.lastIndexOf("."));
+
+/** Several scenes in pixel art as one, side by side. */
+function sideBySide(scenes: readonly PixelArt[]): PixelArt {
+  const making = scenes.find((scene) => scene.making !== undefined)?.making;
+  return { figures: scenes.flatMap(({ figures }) => figures), ...(making === undefined ? {} : { making }), notes: scenes.flatMap(({ notes }) => notes) };
 }
 
 /** A dressed figure with nothing in its hands but this. */
@@ -62,9 +106,11 @@ function scaleFigure(view: PanelView): Figure[] {
 }
 
 /** The same as the pixel looks draw it. */
-function scaleFigureInPixels(): Figure[] {
-  const figure = dressedInPixels(SCALE_FIGURE);
-  return figure ? [{ ...figure, attached: [], forScale: true }] : [];
+function scaleFigureInPixels(view: PanelView, pixels: PixelFigures): PixelArt {
+  const record = figureRecord(view, SCALE_FIGURE);
+  if (!record) return { figures: [], notes: [] };
+  const drawn = figureInPixels(record, figureNow(view, record), pixels);
+  return { ...drawn, figures: drawn.figures.map((figure) => ({ ...figure, attached: [], forScale: true })) };
 }
 
 /**
@@ -78,11 +124,10 @@ function holderOf(view: PanelView, id: string): JsonObject | undefined {
   return figures.find((figure) => heldInUse(figure) === id) ?? figures.find((figure) => way !== undefined && handlingOf(heldInUse(figure)) === way) ?? figureRecord(view, SCALE_FIGURE);
 }
 
-/** A figure dressed from the wardrobe, as its choices stand now; its pixel-art model is made from it by hand-run scripts, so that one stands as last made. */
-export const figureScene: Describe = (record, view) => {
+/** A figure dressed from the wardrobe, as its choices stand now. */
+export const figureScene: Describe = (record, view, pixels) => {
   const figure = figureNow(view, record);
-  const inPixels = figureInPixels(record, figure);
-  return { figures: [figure], ...(inPixels ? { pixelArt: [inPixels] } : {}), notes: [] };
+  return { figures: [figure], pixelArt: () => figureInPixels(record, figure, pixels), notes: [] };
 };
 
 /** A model fighters and foes are made of: every build of one to be dressed, side by side, in as little as they may have on; or a creature. */
@@ -98,43 +143,35 @@ export const modelScene: Describe = (record, view) => {
 function creatureScene(id: string): Scene {
   const [smooth, pixel] = [trialFiguresFor3D(id), trialFiguresForPixels(id)];
   if (!smooth) return nothing("The game has no figure of it.");
-  return { figures: [figureInGame(smooth)], ...(pixel && pixel.body !== smooth.body ? { pixelArt: [figureInGame(pixel)] } : {}), notes: [] };
+  return { figures: [figureInGame(smooth)], ...(pixel && pixel.body !== smooth.body ? { pixelArt: () => ({ figures: [figureInGame(pixel)], notes: [] }) } : {}), notes: [] };
 }
 
 /** Fighter types of a warband side by side, each named, as the figure it fights as. */
-function fighters(recruits: readonly JsonObject[], view: PanelView): Scene {
+function fighters(recruits: readonly JsonObject[], view: PanelView, pixels: PixelFigures): Scene {
   const shown = recruits.map((recruit) => {
     const own = objectAt(recruit, "figure");
     return { own, figure: { ...figureNow(view, own), label: textOf(recruit["name"], idOf(recruit)) } };
   });
-  const inPixels = shown.flatMap(({ own, figure }) => {
-    const pixelArt = figureInPixels(own, figure);
-    return pixelArt ? [{ ...pixelArt, label: figure.label }] : [];
-  });
-  return {
-    figures: shown.map(({ figure }) => figure),
-    ...(inPixels.length > 0 ? { pixelArt: inPixels } : {}),
-    notes: [],
-  };
+  return { figures: shown.map(({ figure }) => figure), pixelArt: () => sideBySide(shown.map(({ own, figure }) => figureInPixels(own, figure, pixels))), notes: [] };
 }
 
 const recruitsOf = (warband: JsonObject): JsonObject[] => asArray(warband["recruits"]).filter(isJsonObject);
 
 /** The fighter type the user turned to last, the first until then. */
-export const fighterScene: Describe = (warband, view) => {
+export const fighterScene: Describe = (warband, view, pixels) => {
   const shown = view.previewedItem("recruits");
   const recruit = recruitsOf(warband).find((candidate) => idOf(candidate) === shown);
-  return recruit ? fighters([recruit], view) : nothing("No fighter types yet.");
+  return recruit ? fighters([recruit], view, pixels) : nothing("No fighter types yet.");
 };
 
 /** A fighter type by itself, one that isn't in its warband yet too. */
 export const fighterAlone = (recruit: JsonObject, view: PanelView): Figure => figureNow(view, objectAt(recruit, "figure"));
 
 /** All of a warband's fighter types. */
-export const bandScene: Describe = (warband, view) => fighters(recruitsOf(warband), view);
+export const bandScene: Describe = (warband, view, pixels) => fighters(recruitsOf(warband), view, pixels);
 
 /** A thing in the hand of a figure that uses it so; on its own where there is nobody to hold it, or it isn't held. */
-export const partScene: Describe = (record, view) => {
+export const partScene: Describe = (record, view, pixels) => {
   const id = idOf(record);
   const painted = isInWardrobe(id);
   const plain = view.madeFileUrl("parts", id);
@@ -143,9 +180,7 @@ export const partScene: Describe = (record, view) => {
   if (!holder) return { figures: plain ? [{ model: plain }] : [], ...(painted ? {} : { simple: true }), notes: [] };
   const figure = lookedAt(holding(view, holder, id));
   if (!painted) return { figures: [figure], simple: true, notes: [] };
-  const inPixels = dressedInPixels(idOf(holder), figure.moves);
-  const attached = figure.attached?.map((held) => ({ ...held, model: servedFrom(`${PIXEL_HELD}/${id}.glb`) }));
-  return { figures: [figure], ...(inPixels ? { pixelArt: [{ ...inPixels, attached }] } : {}), notes: [] };
+  return { figures: [figure], pixelArt: () => figureInPixels(holder, figure, pixels), notes: [] };
 };
 
 /** A figure shown for what it holds. */
@@ -159,7 +194,7 @@ const PLAIN_IN_PIXELS = "Bright";
  * A prop beside the figure for scale: the grim one that stands in for it in ordinary 3D, where there is one. In pixel
  * art, both, as the battle has the one in its grim mood and the other in its bright one.
  */
-export const propScene: Describe = (record, view) => {
+export const propScene: Describe = (record, view, pixels) => {
   const id = idOf(record);
   const scenery = textOf(record["kind"]);
   const modelUrl = (collection: string, prop: string) => view.madeFileUrl(collection, prop);
@@ -167,7 +202,7 @@ export const propScene: Describe = (record, view) => {
   if (!best) return NOT_MADE;
   const drawn = [{ model: best, scenery }];
   const pixelArt = isGrimId(id) || !plain || best === plain ? drawn : [{ ...drawn[0], label: GRIM_IN_PIXELS }, { model: plain, scenery, label: PLAIN_IN_PIXELS }];
-  return { figures: [...drawn, ...scaleFigure(view)], pixelArt: [...pixelArt, ...scaleFigureInPixels()], simple: best === plain && !isGrimId(id), notes: [] };
+  return { figures: [...drawn, ...scaleFigure(view)], pixelArt: () => sideBySide([{ figures: pixelArt, notes: [] }, scaleFigureInPixels(view, pixels)]), simple: best === plain && !isGrimId(id), notes: [] };
 };
 
 /** A thing in camp beside the figure for scale: a building at each of its levels, side by side. */

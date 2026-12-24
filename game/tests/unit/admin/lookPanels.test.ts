@@ -10,6 +10,7 @@ import type { ModelLoader } from "../../../admin/stage/figure.ts";
 import { FigurePictures } from "../../../admin/stage/figurePictures.ts";
 import type { Version, Versions } from "../../../admin/stage/versions.ts";
 import { FakeView } from "./fakePanelView.ts";
+import { FakePixelFigures } from "./fakePixelFigures.ts";
 import { FULL, pressVersion, twoVersions } from "./stage/fakeVersions.ts";
 import { tinyFigure, tinyPart } from "./stage/tinyModels.ts";
 
@@ -24,6 +25,7 @@ let host: HTMLElement;
 let stop: (() => void) | null = null;
 let offered: Versions;
 let pixel: Version;
+let pixels: FakePixelFigures;
 
 /** Models with a skeleton: bodies, the wardrobe's pieces made for a build, and whole figures. */
 const RIGGED = /^\/bodies\/|\/wardrobe\/(woman|man)\/|\/trial\/dressed\/(?!.*\/held\/)/;
@@ -38,7 +40,7 @@ function loader(): ModelLoader {
 }
 const filesRead = () => reads.map((url) => url.split("/").at(-1));
 
-const panels = () => lootingHellPanels(() => new NullEngine(), loader(), offered);
+const panels = () => lootingHellPanels(() => new NullEngine(), loader(), offered, pixels);
 
 /** The record's panel, on a page of its own: the one beside it, or the one in a section. */
 function mounted(view: FakeView, { inSection = false } = {}): void {
@@ -52,10 +54,12 @@ const stage = () => host.querySelector(".stage")!;
 const notes = () => [...host.querySelectorAll('[data-testid="panel-notes"] li')].map((note) => note.textContent);
 const shown = () => vi.waitFor(() => expect(stage().getAttribute("data-state")).not.toBe("loading"));
 const versions = () => host.querySelector<HTMLElement>(".version-switch")!;
+const work = () => host.querySelector<HTMLElement>(".stage-work")!;
 const tag = () => host.querySelector<HTMLElement>(".version-tag")!;
 
 beforeEach(() => {
   ({ versions: offered, pixel } = twoVersions());
+  pixels = new FakePixelFigures();
 });
 
 afterEach(() => {
@@ -94,20 +98,37 @@ describe("a warband's page", () => {
     await vi.waitFor(() => expect(filesRead()).toContain("boots.glb"));
   });
 
-  it("lays what the fighter has on over it, except over pixel art, which no change shows on", async () => {
+  it("lays what the fighter has on over it, in pixel art too", async () => {
     const view = band();
     const list = document.createElement("div");
     view.chosen = { element: list, open: () => {}, point: () => {} };
-    view.records.set("warbands", [{ id: "mob", recruits: [{ id: "a", name: "Halberdier", figure: figure("halberdier") }] }]);
     mounted(view);
     await shown();
     expect(stage().contains(list)).toBe(true);
-    expect(list.hidden).toBe(false);
     pressVersion(host, pixel.label);
     await shown();
-    expect(list.hidden).toBe(true);
-    pressVersion(host, FULL.label);
+    expect(stage().contains(list)).toBe(true);
     expect(list.hidden).toBe(false);
+  });
+
+  it("shows the fighter in pixel art as it is dressed now once its model is made, and says so meanwhile", async () => {
+    const view = band();
+    mounted(view);
+    pressVersion(host, pixel.label);
+    await vi.waitFor(() => expect(filesRead()).toContain("hag.glb"));
+    expect(work().hidden).toBe(true);
+    pixels.stands = () => ({ model: "/models/trial/dressed/sculpted/hag.glb", making: "" });
+    pixels.changed();
+    expect(work().hidden).toBe(false);
+    pixels.stands = () => ({ model: "/models/trial/dressed/sculpted/hag-in-boots.glb" });
+    pixels.changed();
+    expect(work().hidden).toBe(true);
+    await vi.waitFor(() => expect(filesRead()).toContain("hag-in-boots.glb"));
+    pixels.stands = () => ({ model: "/models/trial/dressed/sculpted/hag-in-boots.glb", failed: "no Blender" });
+    pixels.changed();
+    expect(notes()).toEqual([expect.stringContaining("no Blender")]);
+    pressVersion(host, FULL.label);
+    expect(notes()).toEqual([]);
   });
 
   it("says what each piece of the fighter is, so a click on one finds its choices", () => {
@@ -158,10 +179,10 @@ describe("a figure dressed from the wardrobe", () => {
   it("stops listening to edits, and takes itself off the page when the record is left", () => {
     const view = new FakeView("figures", "gone");
     mounted(view);
-    expect(view.listening).toBe(1);
+    expect([view.listening, pixels.listening]).toEqual([1, 1]);
     stop!();
     stop = null;
-    expect(view.listening).toBe(0);
+    expect([view.listening, pixels.listening]).toEqual([0, 0]);
     expect(host.children).toHaveLength(0);
     expect(reads).toEqual([]);
   });
@@ -200,8 +221,9 @@ describe("the version a panel shows", () => {
   });
 
   it("can't be chosen for what was never made in pixel art, which stays in full quality", async () => {
-    const view = new FakeView("figures", "meg");
-    view.records.set("figures", [figure("meg")]);
+    const view = new FakeView("bodies", "woman");
+    view.records.set("bodies", [{ id: "woman", name: "Woman" }]);
+    view.made.add("bodies/woman");
     mounted(view);
     pressVersion(host, pixel.label);
     await shown();
