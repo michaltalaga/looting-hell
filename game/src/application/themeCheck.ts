@@ -12,7 +12,7 @@ import type { Ruleset } from "../domain/rules/ruleset";
 
 /**
  * Lists every broken reference in a theme: unknown stats, gear, abilities, recruits, improvements, effects,
- * loot, foes, battlefields or warband types, weapons without their numbers, and costs the game doesn't know. The composition root
+ * loot, foes, battlefields or warband types, warbands without fighter types, weapons without their numbers, and costs the game doesn't know. The composition root
  * refuses to start with any.
  */
 export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEngine): string[] {
@@ -110,6 +110,7 @@ function warbandListProblems(warbands: readonly string[] | undefined, known: Kno
 function warbandTypeProblems(type: WarbandType, known: KnownIds, abilityProblems: (grants: readonly AbilityGrant[], where: string) => string[]): string[] {
   const recruits = new Set(type.recruits.map((recruit) => recruit.id));
   return [
+    ...(type.recruits.length === 0 ? [`warband ${type.id}: has no fighter types`] : []),
     ...abilityProblems(type.abilities, `warband ${type.id}`),
     ...type.recruits.flatMap((recruit) => {
       const where = `recruit ${type.id}/${recruit.id}`;

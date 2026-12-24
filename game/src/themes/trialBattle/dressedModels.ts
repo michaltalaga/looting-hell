@@ -14,6 +14,9 @@ interface Models {
 /** The content's dressed figures as each look draws them, by their ids; `pipeline/dressed/` makes the models and writes the list. */
 export const DRESSED_MODELS: Readonly<Record<DressedLook, Readonly<Record<string, Models>>>> = { smooth: modelsFor("smooth"), pixel: modelsFor("pixel"), sculpted: modelsFor("sculpted") };
 
+/** Who stands in for a fighter without a figure of its own, so that nobody is missing from a camp or a battle: its figure isn't made yet, or its type was deleted while a saved game still had it. */
+export const STAND_IN_FIGURE = "masked-brute";
+
 function modelsFor(look: DressedLook): Readonly<Record<string, Models>> {
   const figures: readonly (readonly [string, Partial<Record<DressedLook, Models>>])[] = Object.entries(DRESSED);
   return Object.fromEntries(figures.flatMap(([id, looks]) => (looks[look] ? [[id, looks[look]]] : [])));

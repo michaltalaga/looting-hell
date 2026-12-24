@@ -6,7 +6,7 @@ import { firstOf, trialFiguresFor3D } from "../presentation/battle/trialFigure";
 import { CAMP_BUILDINGS, GATHERINGS, ROADSIDE } from "../themes/lootingHell/camp";
 import { FIGURE_BUILDS } from "../themes/lootingHell/figures";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
-import { DRESSED_MODELS } from "../themes/trialBattle/dressedModels";
+import { DRESSED_MODELS, STAND_IN_FIGURE } from "../themes/trialBattle/dressedModels";
 
 /** Where the site serves models from, beside the page. */
 const MODELS = "models";
@@ -23,8 +23,6 @@ const PLACES = GATHERINGS as Readonly<Record<string, Gathering>>;
 /** Where a band gathers whose type doesn't say. */
 const USUAL_PLACE = "street";
 const FIGURES = firstOf(dressedFigures(DRESSED_MODELS.smooth), trialFiguresFor3D);
-/** Who stands in for a fighter whose own figure isn't made yet, so that nobody of a band is missing from its camp. */
-const STAND_IN = "masked-brute";
 /** What is done in camp, for the wardrobe's bodies that have moves for it. A skeleton stands on a man's bones, so his are its own. */
 const CAMP_CLIPS: Readonly<Record<string, string>> = { woman: "clips-woman", man: "clips-man", skeleton: "clips-man" };
 
@@ -52,12 +50,12 @@ function lookOf(warband: WarbandType): CampLook {
     sceneryModel: modelAt,
     buildingModel: (id, level) => ((BUILDINGS[id]?.models ?? 0) >= level ? campModel(`${id}-${level}`) : null),
     lifeAt: (id) => BUILDINGS[id] ?? {},
-    figureOf: (recruitId) => recruits.get(recruitId) ?? null,
+    figureOf: (recruitId) => recruits.get(recruitId) ?? dressed(STAND_IN_FIGURE),
   };
 }
 
 function figureOf({ figure }: RecruitType): CampFigure | null {
-  return (figure ? dressed(figure) : null) ?? dressed(STAND_IN);
+  return (figure ? dressed(figure) : null) ?? dressed(STAND_IN_FIGURE);
 }
 
 function dressed(figureId: string): CampFigure | null {

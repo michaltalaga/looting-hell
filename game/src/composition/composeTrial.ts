@@ -20,7 +20,7 @@ import { grimScenery } from "../presentation/battle/grimScenery";
 import type { TrialFigures } from "../presentation/battle/trialFigure";
 import { firstOf, trialFiguresFor3D, trialFiguresForPixels } from "../presentation/battle/trialFigure";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
-import { DRESSED_MODELS } from "../themes/trialBattle/dressedModels";
+import { DRESSED_MODELS, STAND_IN_FIGURE } from "../themes/trialBattle/dressedModels";
 import { TRIAL_BANDS, TRIAL_WEAPONS } from "../themes/trialBattle/trialBands";
 import { TRIAL_TERRAINS } from "../themes/trialBattle/trialTerrains";
 import { gridOf } from "./battlefieldProviders";
@@ -106,9 +106,9 @@ function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper): r
   ];
 }
 
-/** A look that draws its fighters as these figures, and those whose kind has none among them as it did. */
+/** A look that draws its fighters as these figures, and those whose kind has none among them as it did; somebody stands in for one it can't draw either. */
 function drawing(look: BoardLook, figures: TrialFigures): BoardLook {
-  return { ...look, figureOf: (order) => (order.figure ? figures(order.figure) : null) ?? look.figureOf(order) };
+  return { ...look, figureOf: (order) => (order.figure ? figures(order.figure) : null) ?? look.figureOf(order) ?? figures(STAND_IN_FIGURE) };
 }
 
 /** The band size asked for in the address (`?fighters=12`), if a side may bring that many; else the smallest on offer. */

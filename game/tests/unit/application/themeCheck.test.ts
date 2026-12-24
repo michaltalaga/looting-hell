@@ -131,6 +131,11 @@ describe("theme check", () => {
     ]);
   });
 
+  it("finds a warband with no fighter types, as nobody could be fielded for it", () => {
+    const others = LOOTING_HELL.warbandTypes.filter((type) => type !== MAD_MEGS_MOB);
+    expect(check({ ...LOOTING_HELL, warbandTypes: [{ ...MAD_MEGS_MOB, recruits: [], startingRoster: [] }, ...others] })).toEqual(["warband mad-megs-mob: has no fighter types"]);
+  });
+
   it("copes with a theme without exclusive groups", () => {
     const { exclusiveGroups: _dropped, ...home } = DIVINE.home;
     expect(check({ ...DIVINE, home })).toContain('improvement patron-of-war: unknown exclusive group "patron"');
@@ -186,7 +191,7 @@ describe("warband economy", () => {
     expect(withEconomy(bare, {})).toBe(bare);
   });
 
-  it("refuses wages for a fighter type the band doesn't have", () => {
-    expect(() => withEconomy(MAD_MEGS_MOB, { [MAD_MEGS_MOB.id]: { wages: { ghost: wage } } })).toThrow();
+  it("passes over the wage of a fighter type deleted since", () => {
+    expect(withEconomy(unpaid, { [MAD_MEGS_MOB.id]: { wages: { ghost: wage } } })).toEqual(unpaid);
   });
 });

@@ -6,7 +6,7 @@ import economy from "./content/economy.json";
 export interface WarbandEconomy {
   readonly startingFunds?: number;
   readonly startingBuildings?: readonly StartingImprovement[];
-  /** Each fighter type's wage, by its id. */
+  /** Each fighter type's wage, by its id. The types are edited apart from it, so it may still hold the wage of one deleted since, which nobody is paid. */
   readonly wages?: Readonly<Record<string, Wage>>;
 }
 
@@ -24,8 +24,6 @@ export function withEconomy(type: WarbandType, economies: Readonly<Record<string
   const own = economies[type.id];
   if (!own) return type;
   const wages = own.wages ?? {};
-  const unknown = Object.keys(wages).filter((recruitId) => !type.recruits.some((recruit) => recruit.id === recruitId));
-  if (unknown.length > 0) throw new Error(`The economy of ${type.id} pays unknown fighter types: ${unknown.join(", ")}`);
   return {
     ...type,
     ...(own.startingFunds === undefined ? {} : { startingFunds: own.startingFunds }),

@@ -23,6 +23,9 @@ import type { StatDefinition } from "../../../src/domain/model/stats.ts";
 import { EffectRegistry } from "../../../src/rules/effects/effectRegistry.ts";
 import { STANDARD_EFFECT_HANDLERS } from "../../../src/rules/effects/handlers.ts";
 import { standardRuleset } from "../../../src/rules/standard/standardRuleset.ts";
+import { withEconomy } from "../../../src/themes/lootingHell/economy.ts";
+import { warbandOf } from "../../../src/themes/lootingHell/figures.ts";
+import type { WarbandFile } from "../../../src/themes/lootingHell/figures.ts";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme.ts";
 import { MemoryStore } from "./support.ts";
 
@@ -100,6 +103,22 @@ describe("Looting Hell's content in the editor", () => {
     expect(workspace.problems()).toEqual([]);
     workspace.edit("warbands", "mad-megs-mob", ["startingRoster"], [...asArray(mob["startingRoster"]), roster.item.blank([], "Nobody")]);
     expect(workspace.problems()).toHaveLength(1);
+  });
+
+  it("lets any fighter type be deleted that no starting fighter is of, and the game takes the warband as it is then", async () => {
+    const workspace = await workspaceOnRealFiles();
+    for (const warband of workspace.records("warbands")) {
+      const id = idOf(warband);
+      const types = asArray(warband["recruits"]).filter(isJsonObject);
+      for (const kept of types) {
+        workspace.edit("warbands", id, ["startingRoster"], []);
+        workspace.edit("warbands", id, ["recruits"], [kept]);
+        expect(workspace.problems(), `${id} with ${idOf(kept)} alone`).toEqual([]);
+        const inGame = withEconomy(warbandOf(workspace.record("warbands", id) as unknown as WarbandFile));
+        expect(inGame.recruits.map((recruit) => recruit.id)).toEqual([idOf(kept)]);
+      }
+      workspace.discard();
+    }
   });
 
   it("finds the problem when a fighter type the starting roster uses is removed, or an item that is carried", async () => {

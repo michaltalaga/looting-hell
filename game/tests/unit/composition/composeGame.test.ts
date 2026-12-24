@@ -65,6 +65,31 @@ describe("composition root", () => {
     expect(services.store.load()?.phase).toBe("camp");
   });
 
+  it("goes on with a saved game whose fighters' types were deleted since", async () => {
+    const [band, ...others] = LOOTING_HELL.warbandTypes;
+    if (!band) throw new Error("No warbands");
+    const [kept] = band.recruits;
+    if (!kept) throw new Error("No fighter types");
+    const saved = newCampaign(context());
+    const orphans = saved.warband.fighters.filter((fighter) => fighter.recruitId !== kept.id);
+    expect(orphans.length).toBeGreaterThan(0);
+    const theme = { ...LOOTING_HELL, warbandTypes: [{ ...band, recruits: [kept], startingRoster: [] }, ...others] };
+    const services = host({ theme, store: new MemoryCampaignStore(saved) });
+    const game = composeGame(services);
+    game.start();
+    expect(game.session.state).toBe(saved);
+
+    await game.controller.handle({ type: "goTo", phase: "board" });
+    await game.controller.handle({ type: "chooseMission", missionId: "toll-gate" });
+    for (const { id } of orphans) await game.controller.handle({ type: "toggleMuster", fighterId: id });
+    expect(game.session.state.musterSelection).toHaveLength(orphans.length);
+    await game.controller.handle({ type: "fight" });
+    expect(services.view.last.screen.kind).toBe("aftermath");
+    await game.controller.handle({ type: "enterCamp" });
+    expect(services.view.last.screen.kind).toBe("camp");
+    expect(game.session.state.warband.battlesPlayed).toBe(1);
+  });
+
   it("offers debug mode only when the host allows it, and its gold is saved like any change", () => {
     const player = host();
     composeGame(player).start();

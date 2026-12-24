@@ -135,6 +135,14 @@ describe("the trial battle", () => {
     }
   });
 
+  it("has somebody stand in, in every look, for a fighter whose type was deleted since they were hired", () => {
+    const { bright, grimdark } = trialLooks({ read, modelUrl: () => null }, openingOnBand(1280, 800));
+    for (const look of [...bright, ...grimdark]) {
+      const figure = look.figureOf({ fighter: fighterOf("a", "south", { recruitId: "deleted-since" }), warbandTypeId: "mad-megs-mob", figure: null, look: null, fitOf: () => null });
+      expect(existsSync(join(PUBLIC, figure?.body ?? "nobody")), look.id).toBe(true);
+    }
+  });
+
   it("draws skeletons that splinter where the others bleed", () => {
     for (const figures of Object.values(TRIAL_FIGURES)) {
       for (const recruitId of KINDS) expect(figures(recruitId)?.spills?.wet ?? true, recruitId).toBe(!recruitId.includes("skeleton"));

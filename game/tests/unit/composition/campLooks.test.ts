@@ -46,13 +46,13 @@ describe("what each warband's camp is made of", () => {
     expect(() => looks.lookFor("nobody")).toThrow();
   });
 
-  it("has somebody stand in for a fighter whose figure isn't made", () => {
+  it("has somebody stand in for a fighter whose figure isn't made, or whose type was deleted since they were hired", () => {
     const [first] = LOOTING_HELL.warbandTypes;
     const [recruit] = first?.recruits ?? [];
     if (!first || !recruit) throw new Error("No fighters");
     const look = campLooks([{ ...first, recruits: [{ ...recruit, figure: "never-made" }] }]).lookFor(first.id);
     expect(look.figureOf(recruit.id)).not.toBeNull();
-    expect(look.figureOf("nobody")).toBeNull();
+    expect(look.figureOf("deleted-since")).toEqual(look.figureOf(recruit.id));
     expect(look.buildingModel("nowhere", 1)).toBeNull();
     expect(look.lifeAt("nowhere")).toEqual({});
   });
