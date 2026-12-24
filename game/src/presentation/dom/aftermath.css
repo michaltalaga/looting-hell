@@ -1,0 +1,129 @@
+/* What became of those who fell: a card each, shown one after another, the fate stamped on it. */
+.fates {
+  --blood: #8c1f12;
+  --rust: #8a4a16;
+  --bruise: #574a6b;
+  --moss: #4d5c26;
+  --stamp-ink: #fbeedd;
+}
+.fallen {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 14px;
+}
+.fate-card {
+  gap: 6px;
+  max-width: 230px;
+  padding: 0 0 12px;
+  overflow: hidden;
+  text-align: center;
+}
+.fate-figure {
+  display: grid;
+  place-items: end center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 9% at 50% 95%, rgb(0 0 0 / 0.7), transparent),
+    radial-gradient(ellipse 90% 55% at 50% 100%, rgb(150 52 20 / 0.42), transparent);
+}
+.fate-figure img,
+.standing-figure img {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+/* Those who are down are low in their picture: the empty air over them is cut off. */
+.fate-dead .fate-figure img,
+.fate-wounded .fate-figure img {
+  object-fit: cover;
+}
+.fate-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0 8px;
+}
+.fate-stamp {
+  margin: 8px 0 4px;
+  padding: 3px 10px;
+  border-radius: 3px;
+  background: var(--stamp);
+  color: var(--stamp-ink);
+  font-family: var(--display);
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+.fate-consequence {
+  font-weight: 600;
+}
+.fate-dead {
+  --stamp: var(--blood);
+}
+.fate-scarred {
+  --stamp: var(--rust);
+}
+.fate-wounded {
+  --stamp: var(--bruise);
+}
+.fate-recovered {
+  --stamp: var(--moss);
+}
+.fate-dead .fate-figure > * {
+  filter: grayscale(1) brightness(0.75);
+}
+
+.succession {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--gold);
+}
+.succession > svg {
+  flex: none;
+}
+.succession-title {
+  font-size: 1.35rem;
+}
+
+.standing {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px 18px;
+}
+.standing-figure {
+  flex: none;
+  display: grid;
+  place-items: end center;
+  width: 62px;
+  aspect-ratio: 9 / 13;
+}
+.standing-tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fate-card {
+    animation: fate-card 0.3s ease-out calc(var(--order) * 0.35s) backwards;
+  }
+  .fate-stamp {
+    animation: fate-stamp 0.2s ease-in calc(var(--order) * 0.35s + 0.35s) backwards;
+  }
+}
+@keyframes fate-card {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes fate-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}

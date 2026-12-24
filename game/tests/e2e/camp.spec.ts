@@ -111,7 +111,7 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await page.getByRole("button", { name: "Quick battle" }).click();
   const aftermath = page.getByTestId("aftermath-screen");
   await expect(aftermath).toBeVisible();
-  await expect(page.getByTestId("fates").locator("tbody [data-fighter]")).toHaveCount(6);
+  await expect(page.getByTestId("fates").locator("[data-fighter]")).toHaveCount(6);
   await expect(aftermath).toContainText("Rob the toll-gate");
   await expect(aftermath).toContainText("Upkeep for this mission, 92 gold (wages 72, buildings 20)");
   const gained = Number((await page.getByTestId("aftermath-total").textContent())?.replace(/\D/g, ""));

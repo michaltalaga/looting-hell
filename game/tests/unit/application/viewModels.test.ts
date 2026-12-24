@@ -163,7 +163,7 @@ describe("camp screen", () => {
     expect(row).toMatchObject({
       detail: "Matriarch · lost an eye · cracked skull",
       wounds: ["cracked skull", "lost an eye"],
-      badge: { text: "Misses 2 missions", tone: "ember" },
+      badge: { text: "Misses 1 mission", tone: "ember" },
     });
     expect(row?.action).toMatchObject({
       label: "Heal · 75 gold",
@@ -401,6 +401,13 @@ describe("mission board", () => {
     expect(campModel(newCampaign(single), single).missions[0]?.reward).toEqual(["30 gold", "Gilded lead cloak"]);
   });
 
+  it("shows whoever took over as the band's leader, still looking as they did", () => {
+    const heir = fighterNamed(camp, "Old Trui");
+    const led = updateFighter(camp, heir.id, { leadsAs: "leader" });
+    const row = campModel(led, ctx).roster.find((candidate) => candidate.fighterId === heir.id);
+    expect(row).toMatchObject({ recruitId: heir.recruitId, detail: "Matriarch", figure: { role: "Matriarch", leader: true }, wage: "Takes no wage" });
+  });
+
   it("marks the chosen mission", () => {
     expect(offered({ ...camp, missionId: "burning-chapel" }).map((m) => m.chosen)).toEqual([false, true, false, false]);
   });
@@ -473,17 +480,17 @@ describe("aftermath screen", () => {
       summary: "Beat the Malebranche after 5 rounds.",
       total: "39 gold",
     });
-    expect(model.facts.map((f) => f.value)).toEqual(["bridge", "3 of 5", "2"]);
+    expect(model.battlefield).toBe("bridge");
+    expect(model.fellLabel).toBe("3 of 5 fell");
     expect(model.abilities).toEqual([{ name: "Riot", when: "round 2" }]);
-    expect(model.fighters.map((f) => `${f.result}|${f.tone}`)).toEqual([
-      "Dead|ember",
-      "Misses 3 missions|ember",
-      "−1 Toughness, for good|ember",
-      "Advance: +1 Move|gold",
-      "—|muted",
+    expect(model.fallen.map((f) => [f.name, f.fate, f.consequence])).toEqual([
+      ["A", "dead", "Gone for good"],
+      ["C", "scarred", "−1 Toughness, for good"],
+      ["B", "wounded", "Misses 3 missions"],
     ]);
-    expect(model.fighters[0]).toMatchObject({ takenOut: "By a devil", injury: "Dead", experience: "+0" });
-    expect(model.fighters[4]).toMatchObject({ takenOut: "Stood to the end", injury: "—" });
+    expect(model.fallen.map((f) => f.gains)).toEqual([[], ["+1 experience"], ["+1 experience"]]);
+    expect(model.standing.map((f) => [f.name, f.gains])).toEqual([["D", ["+3 experience", "Level up: +1 Move"]], ["E", ["+2 experience"]]]);
+    expect(model.succession).toBeNull();
     expect(model.loot).toEqual([
       { name: "Mammon's gold", detail: "Into the coffer", amount: "+24" },
       { name: "Gilded lead cloak", detail: "To the stash, ×1", amount: "—" },
@@ -508,12 +515,33 @@ describe("aftermath screen", () => {
     expect(aftermathModel(lost, ctx)).toMatchObject({
       title: "Driven off",
       underdog: null,
-      facts: [{ value: "Not recorded" }, {}, {}],
+      battlefield: null,
     });
     const draw = { ...state, lastAftermath: { ...record, outcome: "draw" as const } };
     expect(aftermathModel(draw, ctx).summary).toBe("Drew with the Malebranche after 5 rounds.");
     const short = { ...state, lastAftermath: { ...record, rounds: 1 } };
     expect(aftermathModel(short, ctx).summary).toBe("Beat the Malebranche after 1 round.");
+  });
+
+  it("counts the missions a wound costs as the band's field hospital mends it", () => {
+    const nursed = { ...withLevels(state, { "bonesetters-tent": 1 }), lastAftermath: record };
+    expect(aftermathModel(nursed, ctx).fallen.find((f) => f.fate === "wounded")?.consequence).toBe("Misses 2 missions");
+  });
+
+  it("tells who is none the worse, who nobody felled, and what kind of fighter each is", () => {
+    const [first] = record.fighters;
+    const fighters = [{ ...first!, recruitId: "hag", injuryId: "full-recovery", died: false }];
+    expect(aftermathModel({ ...state, lastAftermath: { ...record, fighters } }, ctx).fallen).toMatchObject([{ recruitId: "hag", figure: { role: "Hag" }, fate: "recovered" }]);
+    const unhurt = aftermathModel({ ...state, lastAftermath: { ...record, fighters: record.fighters.slice(4) } }, ctx);
+    expect(unhurt.fallen).toEqual([]);
+    expect(unhurt.fellLabel).toBe("Nobody fell");
+  });
+
+  it("names the fighter who took over the band and what they are now", () => {
+    const heir = fighterNamed(camp, "Old Trui");
+    const succession = aftermathModel({ ...state, lastAftermath: { ...record, newLeaderId: heir.id } }, ctx).succession;
+    expect(succession?.title).toContain("Old Trui");
+    expect(succession?.title).toContain("Matriarch");
   });
 
   it("needs a recorded battle", () => {

@@ -2,6 +2,7 @@ import type { BattleReport } from "../../domain/contracts/battleReport";
 import type { DomainEvent } from "../../domain/events";
 import type { AftermathRecord, BattleOutcome } from "../../domain/model/aftermath";
 import type { Warband } from "../../domain/model/warband";
+import { findFighter } from "../../domain/model/warband";
 import { runSteps } from "../../domain/rules/postBattle";
 import { chosenMission, hooksFor } from "../queries";
 import { reportProblem } from "../reportCheck";
@@ -30,6 +31,8 @@ export const recordBattle: CommandHandler<Extract<Command, { type: "recordBattle
   const deaths: DomainEvent[] = result.aftermath.fighters
     .filter((entry) => entry.died)
     .map((entry) => ({ type: "fighterDied", fighterId: entry.fighterId }));
+  const { newLeaderId } = result.aftermath;
+  const succession: DomainEvent[] = newLeaderId === undefined ? [] : [{ type: "leaderSucceeded", newLeaderId }];
   return accepted(
     {
       ...state,
@@ -42,6 +45,7 @@ export const recordBattle: CommandHandler<Extract<Command, { type: "recordBattle
     },
     { type: "battleRecorded", reportId: command.report.id, fundsGained: result.aftermath.fundsGained },
     ...deaths,
+    ...succession,
     { type: "phaseChanged", phase: "aftermath" },
   );
 };
@@ -57,9 +61,12 @@ function firstAftermath(report: BattleReport, warband: Warband): AftermathRecord
     locationTag: report.locationTag,
     fighters: report.fighters
       .filter((result) => result.warbandId === warband.id)
-      .map((result) => ({
+      .map((result) => ({ result, fighter: findFighter(warband, result.fighterId) }))
+      .map(({ result, fighter }) => ({
         fighterId: result.fighterId,
-        name: warband.fighters.find((fighter) => fighter.id === result.fighterId)?.name ?? result.fighterId,
+        name: fighter?.name ?? result.fighterId,
+        ...(fighter ? { recruitId: fighter.recruitId } : {}),
+        ...(fighter?.leadsAs === undefined ? {} : { leadsAs: fighter.leadsAs }),
         takenOutBy: result.takenOut?.by ?? null,
         injuryId: null,
         died: false,

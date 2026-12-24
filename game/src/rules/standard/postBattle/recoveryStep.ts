@@ -1,9 +1,7 @@
 import type { Fighter } from "../../../domain/model/fighter";
 import { READY } from "../../../domain/model/fighter";
 import type { PostBattleContext, PostBattleStep } from "../../../domain/rules/postBattle";
-
-/** A mission's worth of mending, before home effects such as a field hospital. */
-const MENDED_PER_MISSION = 1;
+import { MENDED_PER_MISSION } from "../healing";
 
 /** Fighters who sat this mission out while recovering are a mission closer to fighting again, or more with a field hospital. */
 export class RecoveryStep implements PostBattleStep {

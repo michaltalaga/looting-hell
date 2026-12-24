@@ -17,7 +17,7 @@ export interface RecruitType extends FighterKind {
   readonly stats: Stats;
   readonly equipment: readonly string[];
   readonly abilities: readonly AbilityGrant[];
-  /** False for fighters a warband only starts with, such as its leader. */
+  /** False for the fighters a warband only starts with: those who lead it. */
   readonly hireable: boolean;
   /** Its pay; without one, the theme's usual wage. */
   readonly wage?: Wage;
@@ -65,6 +65,21 @@ export function findFighter(warband: Warband, fighterId: string): Fighter | unde
 
 export function replaceFighter(warband: Warband, updated: Fighter): Warband {
   return { ...warband, fighters: warband.fighters.map((f) => (f.id === updated.id ? updated : f)) };
+}
+
+/** The type of fighter that leads a warband of this type; none for a band without leaders. */
+export function leaderTypeOf(type: WarbandType): RecruitType | undefined {
+  return type.recruits.find((recruit) => !recruit.hireable);
+}
+
+/** The type a fighter counts as in the band: their own, or the leader's whose place they took. */
+export function roleOf(type: WarbandType, fighter: Pick<Fighter, "recruitId" | "leadsAs">): RecruitType | undefined {
+  return findRecruit(type, fighter.leadsAs ?? fighter.recruitId);
+}
+
+/** Whether a fighter leads the band: from its start, or having taken over since. */
+export function leads(type: WarbandType, fighter: Pick<Fighter, "recruitId" | "leadsAs">): boolean {
+  return roleOf(type, fighter)?.hireable === false;
 }
 
 export function findRecruit(type: WarbandType, recruitId: string): RecruitType | undefined {

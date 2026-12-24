@@ -32,6 +32,11 @@ export function healCost(context: CampaignContext, state: CampaignState, fighter
   return base === null ? null : hooksFor(context, state).healCost(base);
 }
 
+/** How many missions a wound that takes so many to mend keeps a fighter from: fewer with a field hospital. */
+export function missionsMissed(context: CampaignContext, state: CampaignState, battlesToMiss: number): number {
+  return Math.ceil(battlesToMiss / hooksFor(context, state).recovery(context.ruleset.healing.mendedPerMission));
+}
+
 /** What upkeep will cost after a mission that these fighters go on: buildings' keep and everyone's wages. */
 export function upkeepBill(context: CampaignContext, state: CampaignState, sent: readonly string[], missions = 1): UpkeepBill {
   return context.ruleset.upkeep.bill(upkeepContext(context, state, sent, missions));
@@ -53,12 +58,16 @@ function upkeepContext(context: CampaignContext, state: CampaignState, sent: rea
   };
 }
 
-/** In the aftermath, a fighter is paid at the wage they were sent at: a level gained on the mission raises their pay from the next one. */
+/** In the aftermath, a fighter is paid at the wage they were sent at: a level gained on the mission, or the band taken over after it, changes their pay from the next one. */
 function paidAsSent(wageOf: (fighter: Fighter) => Wage, state: CampaignState): (fighter: Fighter) => Wage {
   const record = state.phase === "aftermath" ? state.lastAftermath : null;
   if (!record) return wageOf;
   const gained = new Map(record.fighters.map((entry) => [entry.fighterId, entry.advances.length]));
-  return (fighter) => wageOf({ ...fighter, advances: Math.max(0, fighter.advances - (gained.get(fighter.id) ?? 0)) });
+  return (fighter) => {
+    const { leadsAs, ...rest } = fighter;
+    const led = leadsAs !== undefined && fighter.id !== record.newLeaderId;
+    return wageOf({ ...rest, ...(led ? { leadsAs } : {}), advances: Math.max(0, fighter.advances - (gained.get(fighter.id) ?? 0)) });
+  };
 }
 
 /** The missions on offer to the campaign's warband. */

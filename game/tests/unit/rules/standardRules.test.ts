@@ -166,6 +166,7 @@ describe("standard ruleset", () => {
       "experience",
       "underdog",
       "advancement",
+      "succession",
       "loot",
       "missionReward",
     ]);

@@ -192,27 +192,48 @@ export interface MusterScreenModel {
   readonly back: ActionModel;
 }
 
-export interface AftermathFighterRowModel {
+/** A fighter who went on the mission, as the aftermath shows them. */
+export interface VeteranModel {
   readonly fighterId: string;
+  /** Their fighter type, by id: what they are drawn as. */
+  readonly recruitId: string;
   readonly name: string;
-  readonly takenOut: string;
-  readonly injury: string;
-  readonly experience: string;
-  readonly result: string;
-  readonly tone: Tone;
+  /** The fighter as a small painted figure, where no picture of them can be taken. */
+  readonly figure: FigureModel;
+  /** What they gained by it, such as experience or a level. */
+  readonly gains: readonly string[];
+}
+
+/** What became of a fighter who fell: gone for good, marked for good, laid up for a while, or none the worse. */
+export type Fate = "dead" | "scarred" | "wounded" | "recovered";
+
+export interface FallenModel extends VeteranModel {
+  readonly fate: Fate;
+  /** What befell them, such as "Cracked skull", and what it means for the band. */
+  readonly verdict: string;
+  readonly consequence: string;
 }
 
 export interface AftermathScreenModel {
   readonly kind: "aftermath";
+  readonly warbandType: string;
   readonly title: string;
   /** The mission fought for, by name. */
   readonly mission: string | null;
   readonly outcome: BattleOutcome;
   readonly summary: string;
-  readonly facts: readonly { readonly label: string; readonly value: string }[];
+  /** Where it was fought, where that is known. */
+  readonly battlefield: string | null;
   readonly abilities: readonly { readonly name: string; readonly when: string }[];
   readonly underdog: { readonly amount: string; readonly text: string } | null;
-  readonly fighters: readonly AftermathFighterRowModel[];
+  /** How many fell of those who went, such as "3 of 6 fell". */
+  readonly fellLabel: string;
+  /** Who leads the band now that its leader is dead; null while the leader lives. */
+  readonly succession: { readonly title: string; readonly text: string } | null;
+  /** Those who fell, the worst off first. */
+  readonly fallen: readonly FallenModel[];
+  /** Those who stood to the end. */
+  readonly standing: readonly VeteranModel[];
   readonly loot: readonly { readonly name: string; readonly detail: string; readonly amount: string }[];
   readonly totalLabel: string;
   readonly total: string;

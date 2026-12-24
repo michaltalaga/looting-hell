@@ -19,6 +19,8 @@ export interface Fighter {
   readonly lastingInjuries: readonly string[];
   /** Wages the fighter was due and not paid, carried until the coffer can pay them. */
   readonly owed?: number;
+  /** The leader's type, by recruit id, whose place the fighter took when the band had lost its own; they lead it and are paid as that type is. */
+  readonly leadsAs?: string;
 }
 
 export const READY: FighterCondition = { kind: "ready" };

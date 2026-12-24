@@ -9,6 +9,10 @@ export interface StatAdvance {
 export interface FighterAftermath {
   readonly fighterId: string;
   readonly name: string;
+  /** What kind of fighter they are, or were; not known in an older save. */
+  readonly recruitId?: string;
+  /** The leader's type, for one who had taken over from a leader before. */
+  readonly leadsAs?: string;
   readonly takenOutBy: string | null;
   readonly injuryId: string | null;
   readonly died: boolean;
@@ -43,6 +47,8 @@ export interface AftermathRecord {
   readonly fighters: readonly FighterAftermath[];
   readonly loot: readonly LootLine[];
   readonly underdog: UnderdogBonus | null;
+  /** Who took over the band, its leader dead; none while its leader lives. */
+  readonly newLeaderId?: string;
   readonly abilitiesUsed: readonly { readonly abilityId: string; readonly round: number }[];
   readonly fundsGained: number;
 }

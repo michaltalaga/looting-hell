@@ -8,6 +8,7 @@ import { InjuryStep } from "./postBattle/injuryStep";
 import { LootStep } from "./postBattle/lootStep";
 import { MissionRewardStep } from "./postBattle/missionRewardStep";
 import { RecoveryStep } from "./postBattle/recoveryStep";
+import { MostExperienced, SuccessionStep } from "./postBattle/successionStep";
 import { STANDARD_UNDERDOG, UnderdogStep } from "./postBattle/underdogStep";
 import { PointsPricing } from "./pricing";
 import { StandardMuster } from "./standardMuster";
@@ -29,6 +30,7 @@ export function standardRuleset(): Ruleset {
       new ExperienceStep(STANDARD_EXPERIENCE),
       new UnderdogStep(STANDARD_UNDERDOG),
       new AdvancementStep(ADVANCE_THRESHOLDS, STANDARD_STATS, new StatBranches(ADVANCEABLE_STATS), new AutomaticChoice()),
+      new SuccessionStep(new MostExperienced()),
       new LootStep(),
       new MissionRewardStep(),
     ],

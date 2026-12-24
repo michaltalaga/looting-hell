@@ -7,6 +7,7 @@ import { ExperienceStep, STANDARD_EXPERIENCE } from "../../../src/rules/standard
 import { InjuryStep } from "../../../src/rules/standard/postBattle/injuryStep";
 import { LootStep } from "../../../src/rules/standard/postBattle/lootStep";
 import { RecoveryStep } from "../../../src/rules/standard/postBattle/recoveryStep";
+import { MostExperienced, SuccessionStep } from "../../../src/rules/standard/postBattle/successionStep";
 import { STANDARD_UNDERDOG, UnderdogStep } from "../../../src/rules/standard/postBattle/underdogStep";
 import { INJURY_TABLE } from "../../../src/rules/standard/injuries";
 import { ADVANCEABLE_STATS, MOVE, STANDARD_STATS, TOUGHNESS, WOUNDS } from "../../../src/rules/standard/stats";
@@ -84,6 +85,45 @@ describe("injury step", () => {
     expect(step.apply(stepContext(ctx, base, ghost)).warband).toEqual(base.warband);
     const broken = new InjuryStep([{ upTo: 100, injury: { id: "x", name: "X", outcome: { kind: "lasting", statId: "luck", amount: -1 } } }], STANDARD_STATS);
     expect(() => broken.apply(stepContext(ctx, base, report(base, { fighters: [matriarch.id], takenOut: [matriarch.id] })))).toThrow(/unknown stat/);
+  });
+});
+
+describe("succession step", () => {
+  const step = new SuccessionStep(new MostExperienced());
+  const after = (state: typeof base) => step.apply(stepContext(ctx, state, report(state, { fighters: [] })));
+  const without = (state: typeof base, ...ids: readonly string[]) => ({ ...state, warband: { ...state.warband, fighters: state.warband.fighters.filter((f) => !ids.includes(f.id)) } });
+  const mayken = fighterNamed(base, "Fat Mayken");
+
+  it("leaves a band alone while its leader lives", () => {
+    const result = after(base);
+    expect(result.warband).toEqual(base.warband);
+    expect(result.aftermath.newLeaderId).toBeUndefined();
+  });
+
+  it("puts the most experienced fighter left in a dead leader's place, with the leader's abilities beside their own", () => {
+    const result = after(without(updateFighter(base, mayken.id, { experience: 3 }), matriarch.id));
+    const heir = result.warband.fighters.find((f) => f.id === mayken.id);
+    expect(result.aftermath.newLeaderId).toBe(mayken.id);
+    expect(heir).toMatchObject({ recruitId: mayken.recruitId, stats: mayken.stats, leadsAs: matriarch.recruitId });
+    expect(heir?.abilities.map((ability) => ability.id)).toEqual([...new Set([...mayken.abilities, ...matriarch.abilities].map((ability) => ability.id))]);
+    expect(result.warband.fighters.filter((f) => f.leadsAs !== undefined)).toHaveLength(1);
+  });
+
+  it("takes the one longest with the band among equals", () => {
+    expect(after(without(base, matriarch.id)).aftermath.newLeaderId).toBe(trui.id);
+  });
+
+  it("keeps the new leader until they die too, then finds another", () => {
+    const led = { ...base, warband: after(without(base, matriarch.id)).warband };
+    expect(after(updateFighter(led, mayken.id, { experience: 9 })).aftermath.newLeaderId).toBeUndefined();
+    expect(after(without(updateFighter(led, mayken.id, { experience: 9 }), trui.id)).aftermath.newLeaderId).toBe(mayken.id);
+  });
+
+  it("has nobody to choose in a band with no one left, and no place to fill in one that never had a leader", () => {
+    expect(after({ ...base, warband: { ...base.warband, fighters: [] } }).aftermath.newLeaderId).toBeUndefined();
+    const leaderless = context({ ...ctx.theme, warbandTypes: ctx.theme.warbandTypes.map((type) => ({ ...type, recruits: type.recruits.map((recruit) => ({ ...recruit, hireable: true })) })) });
+    const battle = report(base, { fighters: [] });
+    expect(step.apply(stepContext(leaderless, base, battle)).aftermath.newLeaderId).toBeUndefined();
   });
 });
 

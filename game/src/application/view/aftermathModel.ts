@@ -2,36 +2,42 @@ import type { AftermathRecord, BattleOutcome, FighterAftermath, LootLine } from 
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
 import { upkeepBill } from "../queries";
-import type { AftermathFighterRowModel, AftermathScreenModel } from "./viewModel";
-import { abilityName, injuryName, lootName, missionName, money, plural, signed, statLabel } from "./words";
+import { warbandTypeOf } from "../campaignContext";
+import { figureInBand } from "../figures";
+import { leaderTypeOf } from "../../domain/model/warband";
+import type { InjuryOutcome } from "../../domain/rules/ruleset";
+import type { AftermathScreenModel, FallenModel, Fate, VeteranModel } from "./viewModel";
+import { abilityName, fighterName, injuryName, lootName, missesMissions, missionName, money, plural, signed, statLabel } from "./words";
 
 const TITLES: Readonly<Record<BattleOutcome, string>> = { won: "Victory", lost: "Driven off", draw: "Stalemate" };
 const VERBS: Readonly<Record<BattleOutcome, string>> = { won: "Beat", lost: "Lost to", draw: "Drew with" };
-const UNRECORDED_LOCATION = "Not recorded";
 const NOTHING = "—";
+/** The fates from the gravest to the lightest. */
+const GRAVEST_FIRST: readonly Fate[] = ["dead", "scarred", "wounded", "recovered"];
 
 export function aftermathModel(state: CampaignState, context: CampaignContext): AftermathScreenModel {
   const record = state.lastAftermath;
   if (!record) throw new Error("The aftermath screen needs a recorded battle");
-  const takenOut = record.fighters.filter((fighter) => fighter.takenOutBy !== null).length;
+  const fell = record.fighters.filter((fighter) => fighter.takenOutBy !== null);
+  const stood = record.fighters.filter((fighter) => fighter.takenOutBy === null);
   const bill = upkeepBill(context, state, record.fighters.map((fighter) => fighter.fighterId), state.battlesSinceUpkeep);
   return {
     kind: "aftermath",
+    warbandType: state.warband.typeId,
     title: TITLES[record.outcome],
     mission: record.missionId ? missionName(context, record.missionId) : null,
     outcome: record.outcome,
     summary: `${VERBS[record.outcome]} ${record.opponentName} after ${plural(record.rounds, "round", "rounds")}.`,
-    facts: [
-      { label: "Battlefield", value: record.locationTag ?? UNRECORDED_LOCATION },
-      { label: "Taken out", value: `${takenOut} of ${record.fighters.length}` },
-      { label: "Loot carried off", value: String(record.loot.length) },
-    ],
+    battlefield: record.locationTag,
     abilities: record.abilitiesUsed.map((use) => ({
       name: abilityName(context, use.abilityId),
       when: `round ${use.round}`,
     })),
     underdog: underdogLine(record, context),
-    fighters: record.fighters.map((fighter) => fighterRow(fighter, context)),
+    fellLabel: fell.length > 0 ? `${fell.length} of ${record.fighters.length} fell` : "Nobody fell",
+    succession: successionOf(record, state, context),
+    fallen: fell.map((fighter) => fallen(fighter, state, context)).toSorted((a, b) => GRAVEST_FIRST.indexOf(a.fate) - GRAVEST_FIRST.indexOf(b.fate)),
+    standing: stood.map((fighter) => veteran(fighter, state, context)),
     loot: record.loot.map((line) => ({
       name: lootName(context, line.lootId),
       detail: `${line.reward ? "Mission prize · " : ""}${lootFate(line, context)}`,
@@ -65,27 +71,42 @@ function underdogLine(record: AftermathRecord, context: CampaignContext): Afterm
   };
 }
 
-function fighterRow(fighter: FighterAftermath, context: CampaignContext): AftermathFighterRowModel {
+function successionOf(record: AftermathRecord, state: CampaignState, context: CampaignContext): AftermathScreenModel["succession"] {
+  const role = leaderTypeOf(warbandTypeOf(context, state.warband.typeId))?.name;
+  if (record.newLeaderId === undefined || !role) return null;
+  return { title: `${fighterName(state, record.newLeaderId)} takes over as ${role}`, text: "The old one is dead. The band goes on." };
+}
+
+function veteran(fighter: FighterAftermath, state: CampaignState, context: CampaignContext): VeteranModel {
+  const { recruitId = "", leadsAs } = fighter;
+  const levels = fighter.advances.map((advance) => `Level up: ${signed(advance.amount)} ${statLabel(context, advance.statId)}`);
   return {
     fighterId: fighter.fighterId,
     name: fighter.name,
-    takenOut: fighter.takenOutBy ? `By ${fighter.takenOutBy}` : "Stood to the end",
-    injury: fighter.injuryId ? injuryName(context, fighter.injuryId) : NOTHING,
-    experience: signed(fighter.experienceGained),
-    ...resultOf(fighter, context),
+    recruitId,
+    figure: figureInBand(fighter.name, { recruitId, ...(leadsAs === undefined ? {} : { leadsAs }) }, warbandTypeOf(context, state.warband.typeId)),
+    gains: fighter.died ? [] : [...(fighter.experienceGained > 0 ? [`${signed(fighter.experienceGained)} experience`] : []), ...levels],
   };
 }
 
-function resultOf(fighter: FighterAftermath, context: CampaignContext): Pick<AftermathFighterRowModel, "result" | "tone"> {
-  if (fighter.died) return { result: "Dead", tone: "ember" };
-  const outcome = context.ruleset.injuries.find((injury) => injury.id === fighter.injuryId)?.outcome;
-  if (outcome?.kind === "missBattles") return { result: `Misses ${plural(outcome.battles, "mission", "missions")}`, tone: "ember" };
-  if (outcome?.kind === "lasting") {
-    return { result: `${signed(outcome.amount)} ${statLabel(context, outcome.statId)}, for good`, tone: "ember" };
+function fallen(fighter: FighterAftermath, state: CampaignState, context: CampaignContext): FallenModel {
+  const outcome: InjuryOutcome = context.ruleset.injuries.find((injury) => injury.id === fighter.injuryId)?.outcome ?? { kind: "recovered" };
+  return {
+    ...veteran(fighter, state, context),
+    ...fateOf(outcome, state, context),
+    verdict: fighter.injuryId ? injuryName(context, fighter.injuryId) : NOTHING,
+  };
+}
+
+function fateOf(outcome: InjuryOutcome, state: CampaignState, context: CampaignContext): Pick<FallenModel, "fate" | "consequence"> {
+  switch (outcome.kind) {
+    case "dead":
+      return { fate: "dead", consequence: "Gone for good" };
+    case "lasting":
+      return { fate: "scarred", consequence: `${signed(outcome.amount)} ${statLabel(context, outcome.statId)}, for good` };
+    case "missBattles":
+      return { fate: "wounded", consequence: missesMissions(outcome.battles, state, context) };
+    case "recovered":
+      return { fate: "recovered", consequence: "Ready to fight again" };
   }
-  if (fighter.advances.length > 0) {
-    const gains = fighter.advances.map((advance) => `${signed(advance.amount)} ${statLabel(context, advance.statId)}`);
-    return { result: `Advance: ${gains.join(", ")}`, tone: "gold" };
-  }
-  return { result: NOTHING, tone: "muted" };
 }

@@ -5,6 +5,7 @@ export type DomainEvent =
   | { readonly type: "fighterHired"; readonly fighterId: string; readonly cost: number }
   | { readonly type: "fighterHealed"; readonly fighterId: string; readonly cost: number }
   | { readonly type: "fighterDied"; readonly fighterId: string }
+  | { readonly type: "leaderSucceeded"; readonly newLeaderId: string }
   | {
     readonly type: "improvementRaised";
     readonly improvementId: string;

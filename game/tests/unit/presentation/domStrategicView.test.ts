@@ -10,8 +10,8 @@ import { buildingsScene } from "../../../src/presentation/camp/buildingsScene";
 import type { CampScreenParts } from "../../../src/presentation/camp/campScreen";
 import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
-import { context, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
-import { LOOK, PICTURES } from "./camp/campFixtures";
+import { ScriptedRandom, context, d100, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
+import { LOOK, PICTURES, settle } from "./camp/campFixtures";
 
 const ctx = context();
 const camp = newCampaign(ctx);
@@ -238,13 +238,26 @@ describe("DOM strategic view: aftermath", () => {
     expect(testId("aftermath-screen").textContent).toContain("Victory");
     expect(testId("aftermath-screen").textContent).toContain("Rob the toll-gate");
     expect(testId("aftermath-screen").textContent).toContain("Mission prize");
-    expect(testId("fates").querySelectorAll("tbody [data-fighter]")).toHaveLength(6);
+    expect(testId("fates").querySelectorAll("[data-fighter]")).toHaveLength(6);
     expect(testId("underdog").textContent).toContain("+35 gold");
     expect(testId("aftermath-total").textContent).toBe(`${fought.lastAftermath?.fundsGained ?? 0} gold`);
     expect(fought.lastAftermath?.fundsGained).toBeGreaterThan(50);
     expect(root.textContent).toContain("Riot");
     button("Back to camp").click();
     expect(intents).toEqual([{ type: "enterCamp" }]);
+  });
+
+  it("gives each fighter who fell a card with their fate, and says who takes over from a dead leader", async () => {
+    const state = mustered(ctx, camp);
+    const leader = fighterNamed(state, "Mother Geertruy");
+    const deadly = { ...ctx, random: new ScriptedRandom([d100(1)]) };
+    const fought = run(state, { type: "recordBattle", report: report(state, { takenOut: [leader.id] }) }, deadly);
+    view.render(modelOf(fought));
+    const cards = [...testId("fates").querySelectorAll("[data-fate]")];
+    expect(cards.map((card) => [card.getAttribute("data-fighter"), card.getAttribute("data-fate")])).toEqual([[leader.id, "dead"]]);
+    await settle();
+    expect(cards[0]?.querySelector("img")?.getAttribute("src")).toBe(`${leader.recruitId}-hurt.png`);
+    expect(testId("succession").textContent).toContain(fought.warband.fighters.find((f) => f.id === fought.lastAftermath?.newLeaderId)?.name);
   });
 
   it("says when nothing was carried off", () => {

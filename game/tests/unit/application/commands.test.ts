@@ -263,6 +263,16 @@ describe("recordBattle", () => {
     expect(outcome.state.musterSelection).not.toContain(matriarch.id);
     expect(outcome.state.lastAftermath?.outcome).toBe("draw");
     expect(outcome.state.lastAftermath?.abilitiesUsed).toEqual([{ abilityId: "riot", round: 2 }]);
+    expect(outcome.state.lastAftermath?.fighters[0]).toMatchObject({ died: true, recruitId: matriarch.recruitId });
+  });
+
+  it("goes on under a new leader when the leader dies, and announces them", () => {
+    const deadly = { ...ctx, random: new ScriptedRandom([d100(1)]) };
+    const outcome = attempt(mustering, { type: "recordBattle", report: report(mustering, { takenOut: [matriarch.id] }) }, deadly);
+    if (!outcome.ok) throw new Error("refused");
+    const newLeaderId = outcome.state.lastAftermath?.newLeaderId;
+    expect(outcome.state.warband.fighters.find((fighter) => fighter.id === newLeaderId)?.leadsAs).toBe(matriarch.recruitId);
+    expect(outcome.events).toContainEqual({ type: "leaderSucceeded", newLeaderId });
   });
 
   it("names a loss, which pays nothing, and copes with a report without an opponent", () => {
@@ -388,6 +398,19 @@ describe("enterCamp", () => {
     const wageOf = (state: typeof camp) => wagesDue(ctx, state, [trui.id]).find((wage) => wage.fighterId === trui.id)?.amount;
     expect(wageOf(fought)).toBe(15);
     expect(wageOf(run(fought, { type: "enterCamp" }, ctx))).toBe(15 + 3 * trui.advances);
+  });
+
+  it("pays whoever took over at their old wage for the mission they were sent on, and as a leader from the next", () => {
+    const going = mustered(ctx, camp);
+    const deadly = { ...ctx, random: new ScriptedRandom([d100(1)]) };
+    const fought = run(going, { type: "recordBattle", report: report(going, { takenOut: [matriarch.id] }) }, deadly);
+    const heirId = fought.lastAftermath?.newLeaderId ?? "";
+    const wageOf = (state: typeof camp) => wagesDue(ctx, state, [heirId]).find((wage) => wage.fighterId === heirId)?.amount;
+    expect(wageOf(fought)).toBe(wagesDue(ctx, going, [heirId]).find((wage) => wage.fighterId === heirId)?.amount);
+    expect(wageOf(fought)).toBeGreaterThan(0);
+    const home = run(fought, { type: "enterCamp" }, ctx);
+    expect(wageOf(home)).toBe(0);
+    expect(wageOf({ ...fought, warband: home.warband, lastAftermath: { ...fought.lastAftermath!, newLeaderId: "another" } })).toBe(0);
   });
 
   it("refuses outside the aftermath", () => {

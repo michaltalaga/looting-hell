@@ -5,12 +5,12 @@ import type { RecruitType } from "../../domain/model/warband";
 import type { EffectCategory } from "../../domain/rules/effects";
 import type { CampaignContext } from "../campaignContext";
 import { homeRulesOf, wagesOf, warbandTypeOf } from "../campaignContext";
-import { figureOf } from "../figures";
+import { figureInBand } from "../figures";
 import { fighterCapacity, healCost, hireCost, missionsOffered, upkeepBill } from "../queries";
 import { wagesOwed } from "../../domain/model/fighter";
 import { missionCard } from "./missionModel";
 import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, LedgerModel, MissionCardModel, RosterRowModel } from "./viewModel";
-import { abilityName, capitalised, describeRefusal, fighterName, improvementName, injuryName, lootName, money, plural, signed } from "./words";
+import { abilityName, capitalised, describeRefusal, fighterName, improvementName, injuryName, lootName, missesMissions, money, plural, signed } from "./words";
 import type { Wage } from "../../domain/model/warband";
 import type { MissionDefinition } from "../../domain/model/mission";
 
@@ -57,7 +57,7 @@ export function wageWords(wage: Wage, context: CampaignContext): string {
 }
 
 function rosterRow(fighter: Fighter, state: CampaignState, context: CampaignContext): RosterRowModel {
-  const recruit = warbandTypeOf(context, state.warband.typeId).recruits.find((r) => r.id === fighter.recruitId);
+  const figure = figureInBand(fighter.name, fighter, warbandTypeOf(context, state.warband.typeId));
   const injuries = fighter.lastingInjuries.map((id) => injuryName(context, id).toLowerCase());
   const recovering = fighter.condition.kind === "recovering" ? injuryName(context, fighter.condition.injuryId).toLowerCase() : null;
   return {
@@ -65,12 +65,12 @@ function rosterRow(fighter: Fighter, state: CampaignState, context: CampaignCont
     recruitId: fighter.recruitId,
     name: fighter.name,
     wage: wageWords(wagesOf(context, state.warband.typeId)(fighter), context),
-    figure: figureOf(fighter.name, recruit ?? { name: fighter.recruitId, hireable: true }),
+    figure,
     recovering: fighter.condition.kind === "recovering",
     owed: (fighter.owed ?? 0) > 0,
     level: `Level ${fighter.advances + 1}`,
     wounds: [...(recovering ? [recovering] : []), ...injuries],
-    detail: [recruit?.name ?? fighter.recruitId, ...injuries, ...(recovering ? [recovering] : [])].join(" · "),
+    detail: [figure.role, ...injuries, ...(recovering ? [recovering] : [])].join(" · "),
     badge: badgeFor(fighter, state, context),
     action: healAction(fighter, state, context),
   };
@@ -78,7 +78,7 @@ function rosterRow(fighter: Fighter, state: CampaignState, context: CampaignCont
 
 function badgeFor(fighter: Fighter, state: CampaignState, context: CampaignContext): BadgeModel | null {
   if (fighter.condition.kind === "recovering") {
-    return { text: `Misses ${plural(fighter.condition.battlesToMiss, "mission", "missions")}`, tone: "ember" };
+    return { text: missesMissions(fighter.condition.battlesToMiss, state, context), tone: "ember" };
   }
   if (fighter.owed) return { text: `Owed ${money(fighter.owed, context)}`, tone: "ember" };
   if (state.ledger.entries.some((entry) => entry.kind === "hire" && entry.subjectId === fighter.id)) {

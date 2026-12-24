@@ -25,12 +25,14 @@ export class DomStrategicView implements StrategicView {
   private readonly root: HTMLElement;
   private readonly dresser: UiKitDresser;
   private readonly camp: CampScreen;
+  private readonly parts: CampScreenParts;
   private readonly debug = new DebugPanel();
 
   constructor(root: HTMLElement, camp: CampScreenParts, kits: UiKits = NO_KITS) {
     this.root = root;
     this.dresser = new UiKitDresser(root, kits);
     this.camp = new CampScreen(camp);
+    this.parts = camp;
   }
 
   render(model: StrategicViewModel): void {
@@ -72,7 +74,7 @@ export class DomStrategicView implements StrategicView {
       case "muster":
         return musterView(screen, this.emit);
       case "aftermath":
-        return aftermathView(screen, this.emit);
+        return aftermathView(screen, this.emit, { look: this.parts.looks.lookFor(screen.warbandType), pictures: this.parts.pictures });
     }
   }
 

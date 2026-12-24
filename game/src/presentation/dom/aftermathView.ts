@@ -1,13 +1,23 @@
-import type { AftermathScreenModel } from "../../application/view/viewModel";
+import type { AftermathScreenModel, FallenModel, VeteranModel } from "../../application/view/viewModel";
+import type { CampSetting } from "../camp/campScene";
+import { pictureSlot } from "../camp/picture";
+import { figureSvg } from "../games/figure";
 import type { Emit } from "./elements";
 import { ARROW_ICON, actionButton, el, icon } from "./elements";
+import "./aftermath.css";
 
-export function aftermathView(model: AftermathScreenModel, emit: Emit): HTMLElement {
+/** How tall the painted figures stand in for pictures, in pixels: of those who fell, and of those who stood. */
+const FALLEN_FIGURE_HEIGHT = 108;
+const STANDING_FIGURE_HEIGHT = 60;
+const CROWN_ICON = ["M4 18h16", "M4 15L3 7l5 4 4-6 4 6 5-4-1 8z"];
+
+/** What became of the band on a mission; the band's figures are drawn as their camp draws them. */
+export function aftermathView(model: AftermathScreenModel, emit: Emit, setting: CampSetting): HTMLElement {
   return el(
     "div",
     { className: "screen aftermath", attrs: { "data-testid": "aftermath-screen" } },
     reportPanel(model),
-    fatesPanel(model),
+    fatesPanel(model, setting),
     lootPanel(model, emit),
   );
 }
@@ -19,11 +29,7 @@ function reportPanel(model: AftermathScreenModel): HTMLElement {
     el("span", { className: "eyebrow" }, model.mission ?? "Battle report"),
     el("h1", { className: `fell outcome outcome-${model.outcome}` }, model.title),
     el("p", { className: "lede" }, model.summary),
-    el(
-      "div",
-      { className: "stack" },
-      ...model.facts.map((fact) => el("div", { className: "spread" }, el("span", { className: "muted" }, fact.label), el("span", {}, fact.value))),
-    ),
+    model.battlefield && el("p", { className: "muted" }, model.battlefield),
     model.abilities.length > 0 &&
       el(
         "div",
@@ -46,41 +52,65 @@ function reportPanel(model: AftermathScreenModel): HTMLElement {
   );
 }
 
-function fatesPanel(model: AftermathScreenModel): HTMLElement {
+/** What became of everyone who went: those who fell on cards of their own, then those who stood to the end. */
+function fatesPanel(model: AftermathScreenModel, setting: CampSetting): HTMLElement {
   return el(
     "main",
-    { className: "panel main" },
+    { className: "panel main fates", attrs: { "data-testid": "fates" } },
+    el("h2", { className: "fell big" }, model.fellLabel),
+    model.succession && successionBanner(model.succession),
+    model.fallen.length > 0 && el("div", { className: "fallen" }, ...model.fallen.map((fighter, order) => fallenCard(fighter, order, setting))),
+    model.standing.length > 0 && el("h3", { className: "fell" }, "Stood to the end"),
+    model.standing.length > 0 && el("div", { className: "standing" }, ...model.standing.map((fighter) => standingTile(fighter, setting))),
+  );
+}
+
+function successionBanner(succession: NonNullable<AftermathScreenModel["succession"]>): HTMLElement {
+  return el(
+    "div",
+    { className: "succession", attrs: { "data-testid": "succession" } },
+    icon(CROWN_ICON, 34),
+    el("div", { className: "stack" }, el("span", { className: "fell succession-title" }, succession.title), el("span", { className: "muted" }, succession.text)),
+  );
+}
+
+/** One who fell, their fate stamped over them; the cards show one after another. */
+function fallenCard(fighter: FallenModel, order: number, setting: CampSetting): HTMLElement {
+  const down = fighter.fate === "dead" || fighter.fate === "wounded";
+  const card = el(
+    "article",
+    { className: `card fate-card fate-${fighter.fate}`, attrs: { "data-fighter": fighter.fighterId, "data-fate": fighter.fate, "aria-label": `${fighter.name}: ${fighter.verdict}` } },
+    pictureOf(fighter, down, "fate-figure", FALLEN_FIGURE_HEIGHT, setting),
     el(
       "div",
-      { className: "spread baseline" },
-      el("h2", { className: "fell big" }, "Who came back, and how"),
-      el("span", { className: "muted" }, "Injuries are rolled for every fighter taken out"),
-    ),
-    el(
-      "table",
-      { className: "ready num", attrs: { "data-testid": "fates" } },
-      el(
-        "thead",
-        {},
-        el("tr", {}, ...["Fighter", "Taken out", "Injury roll", "Experience", "Outcome"].map((label) => el("th", { attrs: { scope: "col" } }, label))),
-      ),
-      el(
-        "tbody",
-        {},
-        ...model.fighters.map((row) =>
-          el(
-            "tr",
-            { attrs: { "data-fighter": row.fighterId } },
-            el("th", { attrs: { scope: "row" } }, row.name),
-            el("td", {}, row.takenOut),
-            el("td", {}, row.injury),
-            el("td", { className: "right" }, row.experience),
-            el("td", { className: `tone-${row.tone}` }, row.result),
-          )
-        ),
-      ),
+      { className: "fate-text" },
+      el("h3", { className: "fell" }, fighter.name),
+      el("span", { className: "muted small" }, fighter.figure.role),
+      el("strong", { className: "fate-stamp" }, fighter.verdict),
+      el("span", { className: "fate-consequence" }, fighter.consequence),
+      ...gains(fighter),
     ),
   );
+  card.style.setProperty("--order", String(order));
+  return card;
+}
+
+function standingTile(fighter: VeteranModel, setting: CampSetting): HTMLElement {
+  return el(
+    "article",
+    { className: "standing-tile", attrs: { "data-fighter": fighter.fighterId, "aria-label": fighter.name } },
+    pictureOf(fighter, false, "standing-figure", STANDING_FIGURE_HEIGHT, setting),
+    el("div", { className: "stack" }, el("span", { className: "name" }, fighter.name), ...gains(fighter)),
+  );
+}
+
+/** The fighter head to toe, on their feet or down; a painted figure stands in where no picture can be taken. */
+function pictureOf(fighter: VeteranModel, down: boolean, className: string, standInHeight: number, { look, pictures }: CampSetting): HTMLElement {
+  return pictureSlot(className, pictures.fighter(look, fighter.recruitId, down), () => figureSvg(fighter.figure, standInHeight));
+}
+
+function gains(fighter: VeteranModel): HTMLElement[] {
+  return fighter.gains.map((gain) => el("span", { className: "muted small" }, gain));
 }
 
 function lootPanel(model: AftermathScreenModel, emit: Emit): HTMLElement {

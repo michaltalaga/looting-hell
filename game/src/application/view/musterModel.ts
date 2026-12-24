@@ -8,7 +8,7 @@ import { chosenMission, previewMuster, upkeepBill } from "../queries";
 import type { Intent } from "./intent";
 import { missionCard, rewardWords } from "./missionModel";
 import type { AbilityCardModel, ActionModel, MissionCostModel, MusterChoiceModel, MusterScreenModel, RosterTableRowModel } from "./viewModel";
-import { abilityName, describeRefusal, fighterName, improvementName, money, plural, statLabel } from "./words";
+import { abilityName, describeRefusal, fighterName, improvementName, missesMissions, money, plural, statLabel } from "./words";
 import { billTotal } from "../../domain/rules/ruleset";
 
 const NOTHING = "—";
@@ -78,7 +78,7 @@ function choice(fighter: Fighter, state: CampaignState, context: CampaignContext
     detail: `${recruit?.name ?? fighter.recruitId} · wage ${wage.mission}`,
     checked,
     enabled: checked || (eligible && room),
-    note: fighter.condition.kind === "recovering" ? `Misses ${plural(fighter.condition.battlesToMiss, "mission", "missions")}` : null,
+    note: fighter.condition.kind === "recovering" ? missesMissions(fighter.condition.battlesToMiss, state, context) : null,
     intent: { type: "toggleMuster", fighterId: fighter.id },
   };
 }

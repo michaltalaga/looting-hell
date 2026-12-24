@@ -111,7 +111,7 @@ test("the muster leads into the mission: set the band down by hand, take turns w
   await expect(aftermath).toBeVisible(DRAWN);
   await expect(aftermath).toContainText("Rob the toll-gate");
   await expect(aftermath).toContainText("Upkeep for this mission");
-  await expect(page.getByTestId("fates").locator("tbody [data-fighter]")).toHaveCount(band);
+  await expect(page.getByTestId("fates").locator("[data-fighter]")).toHaveCount(band);
 });
 
 /** The share of neighbouring pixels in a patch of the board that differ only where squares of this size meet: 1 when it is all whole squares. */

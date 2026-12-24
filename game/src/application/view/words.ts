@@ -1,6 +1,7 @@
 import type { CampaignState } from "../../domain/model/campaign";
 import type { Refusal } from "../../domain/model/refusal";
 import type { CampaignContext } from "../campaignContext";
+import { missionsMissed } from "../queries";
 
 const MINUS = "−";
 
@@ -20,6 +21,11 @@ export function plural(count: number, one: string, many: string): string {
 
 export function capitalised(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** "Misses 2 missions", for a wound that takes so many to mend: fewer with a field hospital. */
+export function missesMissions(battlesToMiss: number, state: CampaignState, context: CampaignContext): string {
+  return `Misses ${plural(missionsMissed(context, state, battlesToMiss), "mission", "missions")}`;
 }
 
 export function improvementName(context: CampaignContext, improvementId: string): string {

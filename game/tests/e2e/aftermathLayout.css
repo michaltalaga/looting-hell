@@ -1,0 +1,9 @@
+/*
+ * Words are wider or narrower by a fraction of a pixel in another build of Chromium, which moves the edge of a
+ * stamp drawn round them, or breaks a line elsewhere: in a layout screenshot each line of a fate card is as wide as its card.
+ */
+.fate-text > * {
+  align-self: stretch;
+  overflow-x: clip;
+  white-space: nowrap;
+}

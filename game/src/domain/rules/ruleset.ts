@@ -84,8 +84,11 @@ export interface WageRule {
   pay(funds: number, due: readonly WageDue[]): WagePayment;
 }
 
-/** The price of healing a recovering fighter, before home effects; null if they can't be healed. */
+/** How wounds mend, before home effects. */
 export interface HealingRule {
+  /** How much of a wound mends with each mission sat out. */
+  readonly mendedPerMission: number;
+  /** The price of healing a recovering fighter at once; null if they can't be healed. */
   baseCost(fighter: Fighter): number | null;
 }
 
