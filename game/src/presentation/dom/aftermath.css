@@ -144,6 +144,11 @@
   .fate-figure {
     aspect-ratio: 3 / 2;
   }
+  /* So low a picture would lose those who still sit up. */
+  .fate-dead .fate-figure img,
+  .fate-wounded .fate-figure img {
+    object-fit: contain;
+  }
   .standing-figure {
     width: 46px;
   }
