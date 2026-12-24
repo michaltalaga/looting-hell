@@ -11,8 +11,6 @@ import { FilesView, clipsOf, gameRecords } from "./gameFiles.ts";
 
 /** What everything that fights can do, whatever body it has. */
 const EVERYONES = ["idle", "walk", "run", "attack", "hit", "death"];
-/** Being made anew as figures the wardrobe dresses, whose library has every move. */
-const NOT_YET = ["skeleton", "nailed-skeleton", "skeleton-swordsman"];
 
 const lootingHell = lootingHellContent(standardRuleset(), { problems: () => [] }, drawnDesign(), []);
 const records = await gameRecords(lootingHell);
@@ -28,7 +26,7 @@ function shown(collection: string, scene: Describe) {
 
 describe("the moves a page can show", () => {
   it("are at least a run, a hit and all else that everyone does for each creature, in every version, and each has its button", () => {
-    const creatures = shown(CREATURES.id, creatureScene).filter(({ id }) => !NOT_YET.includes(id));
+    const creatures = shown(CREATURES.id, creatureScene);
     expect(creatures.length).toBeGreaterThan(0);
     for (const { id, figures, pixelArt } of creatures) {
       for (const { model, moves = [] } of [...figures, ...pixelArt]) {
