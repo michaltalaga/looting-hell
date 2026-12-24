@@ -33,6 +33,8 @@ export interface GridSpace {
   neighbours(cell: Point): readonly Point[];
   /** Every cell a fighter here can walk to in at most this many steps, with the way there; the cell it stands on is not among them. */
   reachable(from: Point, steps: number, limits: WalkLimits): readonly Walk[];
+  /** Every open cell joined to these, going from each cell to the next over none but those let in; the ones it starts from are among them. */
+  joinedTo(from: readonly Point[], letIn: (cell: Point) => boolean): readonly Point[];
   /** Whether nothing tall stands between two spots, so one can see the other. */
   canSee(from: Point, to: Point): boolean;
 }

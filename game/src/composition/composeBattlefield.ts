@@ -2,8 +2,7 @@ import type { BattleState } from "../domain/battle/battleState";
 import type { GridSpace } from "../domain/battle/ports/gridSpace";
 import type { PropDefinition, TerrainType } from "../domain/model/battlefield";
 import type { RandomSource } from "../domain/ports/randomSource";
-import { HexSpace } from "../rules/battle/hexSpace";
-import { boardsOf } from "./battlefieldProviders";
+import { boardsOf, gridOf } from "./battlefieldProviders";
 
 /** A battlefield with nobody on it, as a turn-based battle would find it: what a stage draws. */
 export interface EmptyBattlefield {
@@ -17,5 +16,5 @@ export function composeBattlefield(terrain: TerrainType, props: readonly PropDef
   const boards = boardsOf({ terrains: [terrain], props });
   if ("problems" in boards) return boards;
   const board = boards.generator.generate(terrain, props, random);
-  return { state: { board, sides: [], fighters: [], clock: 0, winner: null }, space: new HexSpace(board), props };
+  return { state: { board, sides: [], fighters: [], clock: 0, winner: null }, space: gridOf(board), props };
 }

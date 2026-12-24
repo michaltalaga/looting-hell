@@ -36,6 +36,10 @@ The Look button switches, in the middle of a battle too, between ordinary 3D and
 
 A terrain type (content, edited in the editor) names a layout, which plans the board's shape and where the sides set up, and for each prop a count and a placement (scatter, rows, edges, clusters). Both are providers registered in the composition root. The board the generator makes carries its own geometric twin (obstacles with their footprint, height and cover), which the rules read; the view only draws it, from the pipeline's models where they exist and simple stand-ins where they don't.
 
+Every board can be crossed (Michal, 24 December 2026, after he met one that couldn't: up to one board in five with a river had its only gap closed by a rock). What every board must keep is a list of requirements the generator asks before it puts each piece down, whatever the terrain asks for, and a piece that would break one isn't put there. The first is ways across: the board's west, middle and east each keep a way of their own from one side to the other, and no cell is walled in, so an enemy can always be reached. It counts them in the cells the battle is fought on.
+
+Boards are 36 m a side, a cave 30 (Michal, 24 December 2026, wanted them a bit bigger than 30 and 24), with about as many pieces as before, so there is more room between them.
+
 ## Drawing in 3D
 
 Fighters are drawn as the performance budget asks: every body part and held part is one instanced mesh for all fighters, with only the clips a battle plays baked into a texture per body, so the graphics card animates them.

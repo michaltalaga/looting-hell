@@ -1,20 +1,30 @@
 import { battlefieldProblems } from "../application/battle/battlefieldCheck";
+import type { Board } from "../domain/battle/board";
 import type { BoardGenerator } from "../domain/battle/ports/boardMaking";
+import type { GridSpace } from "../domain/battle/ports/gridSpace";
 import type { Theme } from "../domain/model/theme";
 import type { BattlefieldContent } from "../domain/model/battlefield";
+import { HexSpace } from "../rules/battle/hexSpace";
 import { LayoutBoardGenerator } from "../rules/battlefield/layoutBoardGenerator";
 import { CAVE_LAYOUT, OPEN_LAYOUT, SQUARE_LAYOUT, STREET_LAYOUT } from "../rules/battlefield/layouts";
 import { across, clusters, edges, rows, scatter } from "../rules/battlefield/placements";
+import { waysAcross } from "../rules/battlefield/waysAcross";
 
 /** The board layouts terrain types may name. */
 const LAYOUTS = { open: OPEN_LAYOUT, street: STREET_LAYOUT, square: SQUARE_LAYOUT, cave: CAVE_LAYOUT };
 /** The ways of placing props terrain types may name. */
 const PLACEMENTS = { scatter, rows, edges, clusters, across };
 
+/** The cells a board is fought on: the same ones its ways across are found in while it is made. */
+export const gridOf = (board: Pick<Board, "width" | "depth" | "obstacles">): GridSpace => new HexSpace(board);
+
+/** What every board keeps, whatever its terrain asks for. */
+const REQUIREMENTS = [waysAcross(gridOf)];
+
 /** What makes boards from this content, or what is wrong with it: every battle's boards are made the same way. */
 export function boardsOf(battlefield: BattlefieldContent): { readonly generator: BoardGenerator } | { readonly problems: readonly string[] } {
   const problems = battlefieldProblems(battlefield, new Set(Object.keys(LAYOUTS)), new Set(Object.keys(PLACEMENTS)));
-  return problems.length > 0 ? { problems } : { generator: new LayoutBoardGenerator(LAYOUTS, PLACEMENTS) };
+  return problems.length > 0 ? { problems } : { generator: new LayoutBoardGenerator(LAYOUTS, PLACEMENTS, REQUIREMENTS) };
 }
 
 /** The theme's battlefield content and what makes its boards, once checked. */

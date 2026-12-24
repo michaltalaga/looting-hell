@@ -1,6 +1,6 @@
 import type { PropDefinition, TerrainType } from "../../model/battlefield";
 import type { RandomSource } from "../../ports/randomSource";
-import type { Board, QuarterTurns, Surface } from "../board";
+import type { Board, Obstacle, QuarterTurns, Surface } from "../board";
 import type { Area, Point } from "../point";
 
 /** Makes a board from a terrain type. The same dice give the same board. */
@@ -24,6 +24,20 @@ export interface BoardLayout {
   plan(size: { readonly width: number; readonly depth: number }): BoardPlan;
 }
 
+/** A board while it is being made: its size and shape, and what stands on it so far. */
+export interface BoardDraft {
+  readonly width: number;
+  readonly depth: number;
+  readonly plan: BoardPlan;
+  readonly obstacles: readonly Obstacle[];
+}
+
+/**
+ * Something every board must keep whatever is put on it, such as ways across. Asked before each piece
+ * goes down, whether the board would still keep it with that piece; one that would break it isn't put there.
+ */
+export type BoardRequirement = (draft: BoardDraft, added: Obstacle) => boolean;
+
 /** Where one prop rule's pieces may go, and how to put one down. */
 export interface PlacementSite {
   readonly width: number;
@@ -33,7 +47,7 @@ export interface PlacementSite {
   readonly random: RandomSource;
   /** The free metres every piece keeps round it: pieces set side by side must leave this between them. */
   readonly gap: number;
-  /** Puts a piece here if it fits: on the board, off clear ground and this far from other pieces (`gap` unless given; pieces that join up need none). Says whether it did. */
+  /** Puts a piece here if it fits: on the board, off clear ground, this far from other pieces (`gap` unless given; pieces that join up need none), and the board keeps what every board must. Says whether it did. */
   put(at: Point, turn: QuarterTurns, room?: number): boolean;
 }
 

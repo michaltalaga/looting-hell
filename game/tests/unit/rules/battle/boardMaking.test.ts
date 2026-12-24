@@ -1,21 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { battlefieldProblems } from "../../../../src/application/battle/battlefieldCheck";
-import type { Board } from "../../../../src/domain/battle/board";
+import type { Board, Obstacle } from "../../../../src/domain/battle/board";
 import { footprintOf } from "../../../../src/domain/battle/board";
-import type { Placement } from "../../../../src/domain/battle/ports/boardMaking";
+import type { BoardDraft, Placement } from "../../../../src/domain/battle/ports/boardMaking";
 import type { Area } from "../../../../src/domain/battle/point";
 import { contains } from "../../../../src/domain/battle/point";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
+import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { LayoutBoardGenerator } from "../../../../src/rules/battlefield/layoutBoardGenerator";
 import { CAVE_LAYOUT, OPEN_LAYOUT, SQUARE_LAYOUT, STREET_LAYOUT } from "../../../../src/rules/battlefield/layouts";
 import { across, clusters, edges, rows, scatter } from "../../../../src/rules/battlefield/placements";
+import { waysAcross } from "../../../../src/rules/battlefield/waysAcross";
 import { BATTLEFIELD } from "../../../../src/themes/lootingHell/battlefield";
+import { TRIAL_TERRAINS } from "../../../../src/themes/trialBattle/trialTerrains";
 import { ScriptedRandom } from "../../support/fixtures";
 import { propOf, terrainOf } from "../../support/battleFixtures";
 
 const LAYOUTS = { open: OPEN_LAYOUT, street: STREET_LAYOUT, square: SQUARE_LAYOUT, cave: CAVE_LAYOUT };
 const PLACEMENTS: Record<string, Placement> = { scatter, rows, edges, clusters, across };
-const generator = new LayoutBoardGenerator(LAYOUTS, PLACEMENTS);
+/** What places pieces wherever they fit. */
+const generator = new LayoutBoardGenerator(LAYOUTS, PLACEMENTS, []);
+const keepsWays = waysAcross((board) => new HexSpace(board));
+/** What makes the game's boards: none that can't be crossed. */
+const crossable = new LayoutBoardGenerator(LAYOUTS, PLACEMENTS, [keepsWays]);
 
 /** What rounding may take off where two pieces only touch, in metres. */
 const HAIR = 1e-6;
@@ -194,6 +201,70 @@ describe("placements", () => {
     const board = generator.generate(terrainOf({ props: [{ prop: "crate", count: { min: 3, max: 3 }, place: "scatter" }, { prop: "barrel", count: { min: 3, max: 3 }, place: "clusters" }] }), [propOf("crate"), propOf("barrel")], random);
     // Every spot rolled is the board's centre: the first piece takes it, nothing else fits.
     expect(board.pieces).toHaveLength(1);
+  });
+});
+
+describe("ways across a board", () => {
+  const SEEDS = [1, 2, 3, 4, 5, 6];
+  const ANY_STEPS = 1000;
+  /** How many of the board's west, middle and east can be walked from the south side's strip to the north's without leaving them. */
+  const waysOver = (board: Board): number => {
+    const space = new HexSpace(board);
+    const [south, north] = board.deployment as [Area, Area];
+    return [0, 1, 2].filter((lane) => {
+      const outside = ({ x }: { readonly x: number }) => x < (board.width * lane) / 3 || x > (board.width * (lane + 1)) / 3;
+      const starts = space.cells.filter((cell) => !outside(cell) && cell.z <= south.z1);
+      return starts.some((start) => space.reachable(start, ANY_STEPS, { occupied: outside, stopsAt: () => false }).some(({ to }) => to.z >= north.z0));
+    }).length;
+  };
+  /** How many cells no one can walk to from the first of them. */
+  const cutOff = (board: Board): number => {
+    const space = new HexSpace(board);
+    return space.cells.length - 1 - space.reachable(space.cells[0]!, ANY_STEPS, { occupied: () => false, stopsAt: () => false }).length;
+  };
+  const crowded = terrainOf({ props: [{ prop: "river", count: { min: 50, max: 50 }, place: "across" }, { prop: "boulder", count: { min: 30, max: 30 }, place: "scatter" }] });
+  const river = propOf("river", { width: 4, depth: 2 });
+  const boulder = propOf("boulder", { width: 2.5, depth: 2.5 });
+
+  it.each([...BATTLEFIELD.terrains, ...TRIAL_TERRAINS].map((terrain) => [terrain.name, terrain] as const))("%s can be crossed in the west, the middle and the east, and nobody on it is walled in", (_name, terrain) => {
+    for (const seed of SEEDS) {
+      const board = crossable.generate(terrain, BATTLEFIELD.props, new SeededRandom(seed));
+      expect(waysOver(board), `seed ${seed}`).toBe(3);
+      expect(cutOff(board), `seed ${seed}`).toBe(0);
+    }
+  });
+
+  it("stay open however much a terrain asks for, where pieces put wherever they fit would close them", () => {
+    const boards = (from: LayoutBoardGenerator) => SEEDS.map((seed) => from.generate(crowded, [river, boulder], new SeededRandom(seed)));
+    expect(boards(generator).some((board) => waysOver(board) === 0)).toBe(true);
+    for (const board of boards(crossable)) {
+      expect(waysOver(board)).toBe(3);
+      expect(cutOff(board)).toBe(0);
+      expect(board.pieces.length).toBeGreaterThan(5);
+    }
+  });
+
+  describe("are asked about before each piece", () => {
+    const obstacle = (x0: number, z0: number, x1: number, z1: number, blocksMovement = true): Obstacle => ({ area: { x0, z0, x1, z1 }, height: 1, cover: "light", blocksMovement });
+    const draft = (...obstacles: Obstacle[]): BoardDraft => ({ width: 20, depth: 20, plan: OPEN_LAYOUT.plan({ width: 20, depth: 20 }), obstacles });
+
+    it("one that closes a lane is refused, though others stay open, and one that leaves a gap in it isn't", () => {
+      expect(keepsWays(draft(), obstacle(0, 9, 8, 11))).toBe(false);
+      expect(keepsWays(draft(), obstacle(0, 9, 3, 11))).toBe(true);
+    });
+
+    it("one that closes the last gap between others is refused", () => {
+      const wall = [obstacle(0, 9, 3, 11)];
+      expect(keepsWays(draft(...wall), obstacle(3, 9, 7, 11))).toBe(false);
+    });
+
+    it("one that walls in a corner is refused", () => {
+      expect(keepsWays(draft(obstacle(0, 13, 4, 14)), obstacle(3, 14, 4, 20))).toBe(false);
+    });
+
+    it("one that can be walked over never is", () => {
+      expect(keepsWays(draft(), obstacle(0, 9, 20, 11, false))).toBe(true);
+    });
   });
 });
 

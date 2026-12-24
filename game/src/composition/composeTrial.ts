@@ -19,11 +19,11 @@ import { grimBoard } from "../presentation/battle/grimBoard";
 import { grimScenery } from "../presentation/battle/grimScenery";
 import type { TrialFigures } from "../presentation/battle/trialFigure";
 import { firstOf, trialFiguresFor3D, trialFiguresForPixels } from "../presentation/battle/trialFigure";
-import { HexSpace } from "../rules/battle/hexSpace";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
 import { DRESSED_MODELS } from "../themes/trialBattle/dressedModels";
 import { TRIAL_BANDS, TRIAL_WEAPONS } from "../themes/trialBattle/trialBands";
 import { TRIAL_TERRAINS } from "../themes/trialBattle/trialTerrains";
+import { gridOf } from "./battlefieldProviders";
 import type { LookSources, Setting3D } from "./boardLooks";
 import { boardLooks, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "./boardLooks";
 import type { ComposedTactics } from "./composeTactics";
@@ -74,7 +74,7 @@ export function composeTrial({ fightersASide, place, view, random, finish }: Tri
 }
 
 /** The smooth 3D look's board, cut out along its hexes and adrift in hell, as the pixel looks show theirs, its fighters lit so that the player sees them. */
-const adriftInHell = (light: HellLight): Setting3D => ({ ground: slabGround((board) => new HexSpace(board)), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true, light }), fighterLight: litForTheViewer });
+const adriftInHell = (light: HellLight): Setting3D => ({ ground: slabGround(gridOf), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true, light }), fighterLight: litForTheViewer });
 
 const BY_SCRIPT = firstOf(dressedFigures(DRESSED_MODELS.pixel, IN_HAND), trialFiguresForPixels);
 /** What the figures on trial are drawn as: in ordinary 3D, in pixel art (sculpted for it, where they have been), and in pixel art made by script alone. */

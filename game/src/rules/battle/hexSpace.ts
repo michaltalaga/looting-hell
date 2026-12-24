@@ -47,7 +47,7 @@ export class HexSpace implements GridSpace {
   private readonly open: Uint8Array;
   private readonly screens: readonly Area[];
 
-  constructor(board: Board, size = HEX_SIZE) {
+  constructor(board: Pick<Board, "width" | "depth" | "obstacles">, size = HEX_SIZE) {
     this.size = size;
     const across = SQRT3 * size;
     const along = 1.5 * size;
@@ -128,6 +128,17 @@ export class HexSpace implements GridSpace {
       }
     }
     return walks;
+  }
+
+  joinedTo(from: readonly Point[], letIn: (cell: Point) => boolean): readonly Point[] {
+    const joined = new Set(from.map((cell) => this.indexAt(cell)).filter((index): index is number => index !== null && this.open[index] === 1));
+    // A set goes on over what is added to it on the way.
+    for (const index of joined) {
+      for (const next of this.openNeighbours(index)) {
+        if (!joined.has(next) && letIn(this.centreOf(next))) joined.add(next);
+      }
+    }
+    return [...joined].map((index) => this.centreOf(index));
   }
 
   private routeTo(index: number, cameFrom: ReadonlyMap<number, number>): Point[] {

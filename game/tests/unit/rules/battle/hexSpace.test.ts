@@ -115,6 +115,15 @@ describe("hexes on a board", () => {
     expect(space.reachable({ x: -5, z: -5 }, 3, OPEN_WALK)).toEqual([]);
   });
 
+  it("finds the open hexes joined to others, on one side of a wall only, and over none but those let in", () => {
+    const walled = new HexSpace(boardOf({ obstacles: [obstacle(0, 9, 20, 11)] }));
+    const south = walled.cells.filter((cell) => cell.z < 10);
+    const start = south[0] as Point;
+    expect(new Set(walled.joinedTo([start], () => true))).toEqual(new Set(south));
+    expect(walled.joinedTo([start], () => false)).toEqual([start]);
+    expect(walled.joinedTo([{ x: 10, z: 10 }, { x: -5, z: 10 }], () => true)).toEqual([]);
+  });
+
   it("lets a fighter see past low or light scenery, but not through a tall wall", () => {
     const tall = new HexSpace(boardOf({ obstacles: [obstacle(9, 2, 11, 18)] }));
     expect(tall.canSee({ x: 5, z: 10 }, { x: 15, z: 10 })).toBe(false);

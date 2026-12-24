@@ -1,6 +1,6 @@
 import type { Board, Obstacle, QuarterTurns, SceneryPiece } from "../../domain/battle/board";
 import { obstacleOf } from "../../domain/battle/board";
-import type { BoardGenerator, BoardLayout, Placement, PlacementSite } from "../../domain/battle/ports/boardMaking";
+import type { BoardGenerator, BoardLayout, BoardRequirement, Placement, PlacementSite } from "../../domain/battle/ports/boardMaking";
 import type { Area, Point } from "../../domain/battle/point";
 import type { PropDefinition, TerrainType } from "../../domain/model/battlefield";
 import type { RandomSource } from "../../domain/ports/randomSource";
@@ -13,16 +13,19 @@ const TOUCHING = 1e-6;
 
 /**
  * Makes a board from a terrain type: its layout plans the board's shape, then each prop rule's
- * placement puts its pieces down. Layouts and placements are providers, found by the names the
- * terrain gives, so a new one is new code registered in the composition root.
+ * placement puts its pieces down, but none that would break what every board must keep. Layouts and
+ * placements are providers, found by the names the terrain gives, and the requirements are a list, so a
+ * new one of any is new code registered in the composition root.
  */
 export class LayoutBoardGenerator implements BoardGenerator {
   private readonly layouts: Readonly<Record<string, BoardLayout>>;
   private readonly placements: Readonly<Record<string, Placement>>;
+  private readonly requirements: readonly BoardRequirement[];
 
-  constructor(layouts: Readonly<Record<string, BoardLayout>>, placements: Readonly<Record<string, Placement>>) {
+  constructor(layouts: Readonly<Record<string, BoardLayout>>, placements: Readonly<Record<string, Placement>>, requirements: readonly BoardRequirement[]) {
     this.layouts = layouts;
     this.placements = placements;
+    this.requirements = requirements;
   }
 
   generate(terrain: TerrainType, props: readonly PropDefinition[], random: RandomSource): Board {
@@ -42,6 +45,7 @@ export class LayoutBoardGenerator implements BoardGenerator {
         const obstacle = obstacleOf(prop, at, turn);
         const { area } = obstacle;
         if (!within(area, width, depth) || keepClear.some((clear) => overlaps(area, clear)) || obstacles.some((taken) => overlaps(grown(area, room - TOUCHING), taken.area))) return false;
+        if (!this.requirements.every((keeps) => keeps({ width, depth, plan, obstacles }, obstacle))) return false;
         pieces.push({ propId: prop.id, at, turn });
         obstacles.push(obstacle);
         return true;

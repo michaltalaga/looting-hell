@@ -19,14 +19,13 @@ import type { RecruitType, WarbandType } from "../domain/model/warband";
 import type { RandomSource } from "../domain/ports/randomSource";
 import { pickFrom } from "../domain/ports/randomSource";
 import { SimpleEventBus } from "../infrastructure/events/simpleEventBus";
-import { HexSpace } from "../rules/battle/hexSpace";
 import { EDGE_AND_FAR_HALF } from "../rules/battle/tactics/edgeAndFarHalf";
 import { STEP_BY_STEP } from "../rules/battle/tactics/stepByStepPlayback";
 import { StandardTacticalRules } from "../rules/battle/tactics/standardTacticalRules";
 import { charging, flanking } from "../rules/battle/tactics/strikeEdges";
 import { TacticalAi } from "../rules/battle/tactics/tacticalAi";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
-import { battlefieldOf } from "./battlefieldProviders";
+import { battlefieldOf, gridOf } from "./battlefieldProviders";
 
 /** The player's side, which sets up along the south edge and acts first, and the computer's. */
 const PLAYER_SIDE = "south";
@@ -70,7 +69,7 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
   const theme = host.theme ?? LOOTING_HELL;
   const { battlefield, generator } = battlefieldOf(theme);
   const board = generator.generate(pickFrom(host.random, terrainsFor(host.encounter, battlefield.terrains)), battlefield.props, host.random);
-  const space = new HexSpace(board);
+  const space = gridOf(board);
   const tactics = new StandardTacticalRules();
   const enemy = host.encounter ? guardsOf(host.encounter, theme.equipment) : rivalOf(host.roster, theme, host.random);
   const sides: BattleSide[] = [
