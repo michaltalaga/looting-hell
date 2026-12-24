@@ -8,9 +8,10 @@ import type { BattleSide } from "../domain/battle/battleState";
 import type { GridSpace } from "../domain/battle/ports/gridSpace";
 import type { Weapon } from "../domain/battle/weapon";
 import type { TacticalSessionEvent } from "../domain/battle/tacticalEvents";
-import type { BattleReadyRoster } from "../domain/contracts/battleReadyRoster";
+import type { BattleEncounter } from "../domain/contracts/battleEncounter";
+import type { BattleReadyRoster, RosterFighter } from "../domain/contracts/battleReadyRoster";
 import type { BattleReport } from "../domain/contracts/battleReport";
-import type { PropDefinition } from "../domain/model/battlefield";
+import type { PropDefinition, TerrainType } from "../domain/model/battlefield";
 import type { EquipmentDefinition } from "../domain/model/equipment";
 import type { PartDefinition } from "../domain/model/look";
 import type { Theme } from "../domain/model/theme";
@@ -32,7 +33,9 @@ import { battlefieldOf } from "./battlefieldProviders";
 const PLAYER_SIDE = "south";
 const RIVAL_SIDE = "north";
 const RIVAL_WARBAND_ID = "rival";
-/** Loot paid out for each enemy a fighter fells: a placeholder until missions have a value of their own. */
+/** What a side of the theme's foes goes by where a warband has its type. */
+const FOES = "foes";
+/** Loot paid out for each enemy a fighter fells where no mission pays for the battle. */
 const CURRENCY_PER_TAKEDOWN = 10;
 const ID_RADIX = 36;
 const ID_RANGE = 1_000_000_000;
@@ -40,6 +43,8 @@ const ID_RANGE = 1_000_000_000;
 /** What only the host can give a turn-based battle: the roster sent in, where the panels go, the dice, and what to do with the report. */
 export interface TacticsHost {
   readonly roster: BattleReadyRoster;
+  /** The mission fought: against its guards, on its kinds of battlefield, for what it pays. Without one, a rival band as big as the roster is met anywhere. */
+  readonly encounter?: BattleEncounter;
   readonly view: TacticalView;
   readonly random: RandomSource;
   /** Called once the player leaves the field, with the battle's report. */
@@ -65,13 +70,13 @@ export interface ComposedTactics {
 export function composeTactics(host: TacticsHost): ComposedTactics {
   const theme = host.theme ?? LOOTING_HELL;
   const { battlefield, generator } = battlefieldOf(theme);
-  const board = generator.generate(pickFrom(host.random, battlefield.terrains), battlefield.props, host.random);
+  const board = generator.generate(pickFrom(host.random, terrainsFor(host.encounter, battlefield.terrains)), battlefield.props, host.random);
   const space = new HexSpace(board);
   const rules = new StandardBattleRules();
-  const rivalType = theme.warbandTypes.find((type) => type.id !== host.roster.warbandTypeId) ?? pickFrom(host.random, theme.warbandTypes);
+  const enemy = host.encounter ? guardsOf(host.encounter, theme.equipment) : rivalOf(host.roster, theme, host.random);
   const sides: BattleSide[] = [
     { id: PLAYER_SIDE, name: host.roster.warbandName, warbandTypeId: host.roster.warbandTypeId },
-    { id: RIVAL_SIDE, name: rivalType.name, warbandTypeId: rivalType.id },
+    { id: RIVAL_SIDE, name: enemy.name, warbandTypeId: enemy.kindsId },
   ];
   const state = setUpTactics({
     board,
@@ -80,8 +85,8 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
     rules,
     random: host.random,
     sides: [
-      { side: sides[0] as BattleSide, fighters: host.roster.fighters.map((fighter) => ({ ...fighter, weapons: weaponsOf(fighter.equipment, theme.equipment) })), placement: "byHand" },
-      { side: sides[1] as BattleSide, fighters: rivalBand(rivalType, host.roster.fighters.length, theme.equipment), placement: "atRandom" },
+      { side: sides[0] as BattleSide, fighters: armed(host.roster.fighters, theme.equipment), placement: "byHand" },
+      { side: sides[1] as BattleSide, fighters: enemy.fighters, placement: "atRandom" },
     ],
   });
   const bus = new SimpleEventBus<TacticalSessionEvent>();
@@ -93,21 +98,51 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
     bus,
     sideId: PLAYER_SIDE,
     computer: new TacticalAi(),
-    warbandTypes: theme.warbandTypes,
+    kinds: [...theme.warbandTypes, { id: FOES, recruits: theme.foes }],
     view: host.view,
+    ...(host.encounter ? { title: host.encounter.name } : {}),
     ...(host.leaveLabel ? { leaveLabel: host.leaveLabel } : {}),
     finish: (ended) =>
       host.finish(tacticalReport(ended, {
         id: reportId,
         roster: host.roster,
         sideId: PLAYER_SIDE,
-        opponent: { warbandId: RIVAL_WARBAND_ID, name: rivalType.name, rating: host.roster.rating },
+        opponent: { warbandId: RIVAL_WARBAND_ID, name: enemy.name, rating: enemy.rating },
         opponentSideId: RIVAL_SIDE,
         currencyId: currency?.id ?? null,
-        currencyPerTakedown: CURRENCY_PER_TAKEDOWN,
+        // A mission pays its own prize for success, in the aftermath.
+        currencyPerTakedown: host.encounter ? 0 : CURRENCY_PER_TAKEDOWN,
       })),
   });
   return { battle, space, props: battlefield.props, parts: theme.parts ?? [] };
+}
+
+/** Who stands against the roster: their name, the kinds of fighter they are, by the id of the warband type or the foes, and how they weigh. */
+interface Enemy {
+  readonly name: string;
+  readonly kindsId: string;
+  readonly rating: number;
+  readonly fighters: readonly FighterToField[];
+}
+
+/** The mission's own battlefields; any, where it names none that the theme has. */
+function terrainsFor(encounter: BattleEncounter | undefined, terrains: readonly TerrainType[]): readonly TerrainType[] {
+  const own = terrains.filter((terrain) => encounter?.terrains.includes(terrain.id));
+  return own.length > 0 ? own : terrains;
+}
+
+function guardsOf({ opposition }: BattleEncounter, equipment: readonly EquipmentDefinition[]): Enemy {
+  return { name: opposition.name, kindsId: FOES, rating: opposition.rating, fighters: armed(opposition.fighters, equipment) };
+}
+
+function rivalOf(roster: BattleReadyRoster, theme: Theme, random: RandomSource): Enemy {
+  const type = theme.warbandTypes.find((candidate) => candidate.id !== roster.warbandTypeId) ?? pickFrom(random, theme.warbandTypes);
+  return { name: type.name, kindsId: type.id, rating: roster.rating, fighters: rivalBand(type, roster.fighters.length, theme.equipment) };
+}
+
+/** A roster's fighters with the weapons among their gear. */
+function armed(fighters: readonly RosterFighter[], equipment: readonly EquipmentDefinition[]): FighterToField[] {
+  return fighters.map((fighter) => ({ ...fighter, weapons: weaponsOf(fighter.equipment, equipment) }));
 }
 
 /** A rival band as big as the roster: the warband type's kinds of fighter in turn, named from its pool, with their kind's gear. */

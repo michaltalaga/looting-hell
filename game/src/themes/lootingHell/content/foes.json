@@ -1,0 +1,100 @@
+[
+  {
+    "id": "imp",
+    "name": "Imp",
+    "stats": {
+      "move": 5,
+      "toughness": 2,
+      "wounds": 6,
+      "size": 1
+    },
+    "equipment": [
+      "knife"
+    ],
+    "figure": "imp"
+  },
+  {
+    "id": "hypocrite",
+    "name": "Hypocrite",
+    "stats": {
+      "move": 2,
+      "toughness": 5,
+      "wounds": 15,
+      "size": 2
+    },
+    "equipment": [
+      "mallet"
+    ],
+    "figure": "hypocrite"
+  },
+  {
+    "id": "cantor",
+    "name": "Cantor",
+    "stats": {
+      "move": 3,
+      "toughness": 3,
+      "wounds": 10,
+      "size": 2
+    },
+    "equipment": [
+      "handbell"
+    ],
+    "figure": "goat-preacher"
+  },
+  {
+    "id": "clerk-devil",
+    "name": "Clerk-devil",
+    "stats": {
+      "move": 4,
+      "toughness": 3,
+      "wounds": 8,
+      "size": 2
+    },
+    "equipment": [
+      "knife"
+    ],
+    "figure": "clerk-devil"
+  },
+  {
+    "id": "horned-warden",
+    "name": "Horned warden",
+    "stats": {
+      "move": 4,
+      "toughness": 4,
+      "wounds": 20,
+      "size": 3
+    },
+    "equipment": [
+      "mallet"
+    ],
+    "figure": "masked-brute"
+  },
+  {
+    "id": "malebranche",
+    "name": "Malebranche",
+    "stats": {
+      "move": 4,
+      "toughness": 4,
+      "wounds": 15,
+      "size": 2
+    },
+    "equipment": [
+      "halberd"
+    ],
+    "figure": "malebranche"
+  },
+  {
+    "id": "fiend",
+    "name": "Fiend",
+    "stats": {
+      "move": 4,
+      "toughness": 4,
+      "wounds": 20,
+      "size": 3
+    },
+    "equipment": [
+      "cleaver"
+    ],
+    "figure": "fiend"
+  }
+]

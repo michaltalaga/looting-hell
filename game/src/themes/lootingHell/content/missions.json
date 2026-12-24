@@ -3,18 +3,16 @@
     "id": "toll-gate",
     "name": "Rob the toll-gate",
     "description": "Imps take a toll of souls at the bridge over the Styx. Their strongbox is never full for long.",
+    "terrains": [
+      "marsh-of-styx",
+      "banks-of-acheron"
+    ],
     "guards": {
       "name": "Toll-imps",
       "groups": [
         {
-          "name": "Imp",
-          "count": 3,
-          "stats": {
-            "move": 5,
-            "toughness": 2,
-            "wounds": 6,
-            "size": 1
-          }
+          "foe": "imp",
+          "count": 3
         }
       ]
     },
@@ -30,28 +28,19 @@
     "id": "burning-chapel",
     "name": "Strip the burning chapel",
     "description": "The hypocrites walk their endless procession round a chapel that never burns down. Its plate is gilded lead, but the offerings are real.",
+    "terrains": [
+      "black-chapel"
+    ],
     "guards": {
       "name": "the hypocrites' procession",
       "groups": [
         {
-          "name": "Hypocrite",
-          "count": 4,
-          "stats": {
-            "move": 2,
-            "toughness": 5,
-            "wounds": 15,
-            "size": 2
-          }
+          "foe": "hypocrite",
+          "count": 4
         },
         {
-          "name": "Cantor",
-          "count": 1,
-          "stats": {
-            "move": 3,
-            "toughness": 3,
-            "wounds": 10,
-            "size": 2
-          }
+          "foe": "cantor",
+          "count": 1
         }
       ]
     },
@@ -72,28 +61,19 @@
     "id": "counting-house",
     "name": "Break into the counting house",
     "description": "Mammon's clerks tally every coin that falls into Hell. Their wardens are many, and their vault is deep.",
+    "terrains": [
+      "mammons-vault"
+    ],
     "guards": {
       "name": "Mammon's clerks and wardens",
       "groups": [
         {
-          "name": "Clerk-devil",
-          "count": 4,
-          "stats": {
-            "move": 4,
-            "toughness": 3,
-            "wounds": 8,
-            "size": 2
-          }
+          "foe": "clerk-devil",
+          "count": 4
         },
         {
-          "name": "Horned warden",
-          "count": 3,
-          "stats": {
-            "move": 4,
-            "toughness": 4,
-            "wounds": 20,
-            "size": 3
-          }
+          "foe": "horned-warden",
+          "count": 3
         }
       ]
     },
@@ -117,18 +97,15 @@
     "warbands": [
       "mad-megs-mob"
     ],
+    "terrains": [
+      "malebolge"
+    ],
     "guards": {
       "name": "the Malebranche",
       "groups": [
         {
-          "name": "Malebranche",
-          "count": 5,
-          "stats": {
-            "move": 4,
-            "toughness": 4,
-            "wounds": 15,
-            "size": 2
-          }
+          "foe": "malebranche",
+          "count": 5
         }
       ]
     },
@@ -152,28 +129,20 @@
     "warbands": [
       "landsknechts"
     ],
+    "terrains": [
+      "siege-of-dis",
+      "street-of-dis"
+    ],
     "guards": {
       "name": "the defaulter's bodyguard",
       "groups": [
         {
-          "name": "Fiend",
-          "count": 4,
-          "stats": {
-            "move": 4,
-            "toughness": 4,
-            "wounds": 20,
-            "size": 3
-          }
+          "foe": "fiend",
+          "count": 4
         },
         {
-          "name": "Imp",
-          "count": 2,
-          "stats": {
-            "move": 5,
-            "toughness": 2,
-            "wounds": 6,
-            "size": 1
-          }
+          "foe": "imp",
+          "count": 2
         }
       ]
     },

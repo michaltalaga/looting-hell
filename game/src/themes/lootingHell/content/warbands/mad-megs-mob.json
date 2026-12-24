@@ -63,6 +63,7 @@
         }
       ],
       "hireable": false,
+      "figure": "matriarch",
       "look": {
         "body": "stout-woman",
         "skin": "#d9a882",
@@ -128,6 +129,7 @@
         }
       ],
       "hireable": true,
+      "figure": "rioter",
       "look": {
         "body": "woman",
         "skin": "#e0b090",
@@ -194,6 +196,7 @@
         }
       ],
       "hireable": true,
+      "figure": "looter",
       "look": {
         "body": "woman",
         "skin": "#c89070",
@@ -262,6 +265,7 @@
         }
       ],
       "hireable": true,
+      "figure": "hag",
       "look": {
         "body": "old-woman",
         "skin": "#e8c0a0",
@@ -324,6 +328,7 @@
         }
       ],
       "hireable": true,
+      "figure": "ringer",
       "look": {
         "body": "woman",
         "skin": "#d9a882",
@@ -386,6 +391,7 @@
         }
       ],
       "hireable": true,
+      "figure": "brute",
       "look": {
         "body": "stout-woman",
         "skin": "#a87058",

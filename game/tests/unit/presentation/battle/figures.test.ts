@@ -67,7 +67,7 @@ describe("a fighter's figure", () => {
 });
 
 describe("a pixel fighter's figure", () => {
-  const order = (look: FighterLook | null) => ({ fighter: fighterOf("a", "south", { recruitId: "rioter" }), warbandTypeId: "mob", look, fitOf });
+  const order = (look: FighterLook | null) => ({ fighter: fighterOf("a", "south", { recruitId: "rioter" }), warbandTypeId: "mob", figure: null, look, fitOf });
 
   it("is its kind's own model, holding its look's things bigger than made", async () => {
     const figure = pixelFigureOf(order(LOOK), await modelCatalogue(files({ bodies: ["man"], parts: ["hood", "club"], "pixel-fighters": ["mob.rioter"] })))!;

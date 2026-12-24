@@ -1,6 +1,7 @@
 import { ABILITY_COST_KINDS } from "../domain/model/abilities";
 import type { AbilityDefinition, AbilityGrant, Params } from "../domain/model/abilities";
 import type { EquipmentDefinition } from "../domain/model/equipment";
+import type { FoeType } from "../domain/model/foe";
 import type { ImprovementDefinition } from "../domain/model/home";
 import type { MissionDefinition } from "../domain/model/mission";
 import type { Stats } from "../domain/model/stats";
@@ -11,7 +12,7 @@ import type { Ruleset } from "../domain/rules/ruleset";
 
 /**
  * Lists every broken reference in a theme: unknown stats, gear, abilities, recruits, improvements, effects,
- * loot or warband types, weapons without their numbers, and costs the game doesn't know. The composition root
+ * loot, foes, battlefields or warband types, weapons without their numbers, and costs the game doesn't know. The composition root
  * refuses to start with any.
  */
 export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEngine): string[] {
@@ -24,6 +25,8 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     groups: new Set((theme.home.exclusiveGroups ?? []).map((group) => group.id)),
     warbands: new Set(theme.warbandTypes.map((type) => type.id)),
     loot: new Set(theme.loot.map((loot) => loot.id)),
+    foes: new Set(theme.foes.map((foe) => foe.id)),
+    terrains: new Set((theme.battlefield?.terrains ?? []).map((terrain) => terrain.id)),
   };
   const abilityProblems = (grants: readonly AbilityGrant[], where: string) => grants.filter((grant) => !known.abilities.has(grant.id)).map((grant) => `${where}: unknown ability "${grant.id}"`);
   return [
@@ -33,6 +36,7 @@ export function themeProblems(theme: Theme, ruleset: Ruleset, effects: EffectEng
     ...theme.abilities.flatMap(costProblems),
     ...theme.home.improvements.flatMap((improvement) => improvementProblems(improvement, known, effects)),
     ...theme.home.improvements.flatMap((improvement) => prerequisiteReachProblems(improvement, theme)),
+    ...theme.foes.flatMap((foe) => foeProblems(foe, known)),
     ...theme.missions.flatMap((mission) => missionProblems(mission, known)),
     ...theme.loot.filter((loot) => loot.kind === "item" && !(loot.price && loot.price > 0)).map((loot) => `loot ${loot.id}: an item with no price to sell at`),
   ];
@@ -55,6 +59,8 @@ interface KnownIds {
   readonly groups: ReadonlySet<string>;
   readonly warbands: ReadonlySet<string>;
   readonly loot: ReadonlySet<string>;
+  readonly foes: ReadonlySet<string>;
+  readonly terrains: ReadonlySet<string>;
 }
 
 /** Whether a warband type may raise an improvement: a shared one, or one naming it. */
@@ -87,7 +93,8 @@ function missionProblems(mission: MissionDefinition, known: KnownIds): string[] 
   return [
     ...warbandListProblems(mission.warbands, known, where),
     ...(mission.guards.groups.length === 0 ? [`${where}: has no guards`] : []),
-    ...mission.guards.groups.flatMap((group) => statProblems(group.stats, known.stats, `${where} guard "${group.name}"`)),
+    ...mission.guards.groups.filter((group) => !known.foes.has(group.foe)).map((group) => `${where}: unknown foe "${group.foe}"`),
+    ...(mission.terrains ?? []).filter((id) => !known.terrains.has(id)).map((id) => `${where}: unknown battlefield "${id}"`),
     ...(mission.reward.length === 0 ? [`${where}: pays nothing`] : []),
     ...mission.reward.flatMap((line) => [
       ...(known.loot.has(line.lootId) ? [] : [`${where}: unknown loot "${line.lootId}"`]),
@@ -108,9 +115,7 @@ function warbandTypeProblems(type: WarbandType, known: KnownIds, abilityProblems
       const where = `recruit ${type.id}/${recruit.id}`;
       return [
         ...statProblems(recruit.stats, known.stats, where),
-        ...recruit.equipment
-          .filter((id) => !known.equipment.has(id))
-          .map((id) => `${where}: unknown equipment "${id}"`),
+        ...gearProblems(recruit.equipment, known, where),
         ...abilityProblems(recruit.abilities, where),
       ];
     }),
@@ -118,6 +123,15 @@ function warbandTypeProblems(type: WarbandType, known: KnownIds, abilityProblems
       .filter((starter) => !recruits.has(starter.recruitId))
       .map((starter) => `warband ${type.id}: starting roster names unknown recruit "${starter.recruitId}"`),
   ];
+}
+
+function foeProblems(foe: FoeType, known: KnownIds): string[] {
+  const where = `foe ${foe.id}`;
+  return [...statProblems(foe.stats, known.stats, where), ...gearProblems(foe.equipment, known, where)];
+}
+
+function gearProblems(equipment: readonly string[], known: KnownIds, where: string): string[] {
+  return equipment.filter((id) => !known.equipment.has(id)).map((id) => `${where}: unknown equipment "${id}"`);
 }
 
 /** Stats must be exactly the ruleset's: none unknown, none missing. */

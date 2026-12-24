@@ -1,8 +1,10 @@
-import type { BattleOpposition, BattleReadyRoster, RosterFighter } from "../domain/contracts/battleReadyRoster";
+import type { BattleEncounter } from "../domain/contracts/battleEncounter";
+import type { BattleReadyRoster, RosterFighter } from "../domain/contracts/battleReadyRoster";
 import type { CampaignState } from "../domain/model/campaign";
 import type { Fighter } from "../domain/model/fighter";
 import { READY } from "../domain/model/fighter";
-import type { MissionDefinition } from "../domain/model/mission";
+import type { FoeType } from "../domain/model/foe";
+import type { GuardGroup, MissionDefinition } from "../domain/model/mission";
 import type { RecruitType, Wage } from "../domain/model/warband";
 import type { EffectHooks, MusterDraft } from "../domain/rules/effects";
 import { rosterFromDraft } from "../domain/rules/roster";
@@ -90,24 +92,32 @@ export function previewMuster(context: CampaignContext, state: CampaignState): M
   return { draft, roster };
 }
 
-/** A mission's guards as the battle receives them, rated by the same rule as the warband. */
-export function oppositionOf(context: CampaignContext, mission: MissionDefinition): BattleOpposition {
-  const guards: Fighter[] = mission.guards.groups.flatMap((group, groupIndex) =>
-    Array.from({ length: group.count }, (_, index) => ({
+/** The foe that a group of guards is made of. */
+export function foeOf(context: CampaignContext, group: GuardGroup): FoeType {
+  const foe = context.theme.foes.find((candidate) => candidate.id === group.foe);
+  if (!foe) throw new Error(`Theme "${context.theme.id}" has no foe "${group.foe}"`);
+  return foe;
+}
+
+/** The fight a mission leads to, as the battle receives it: its guards, rated by the same rule as the warband, on its own kinds of battlefield. */
+export function encounterOf(context: CampaignContext, mission: MissionDefinition): BattleEncounter {
+  const guards: Fighter[] = mission.guards.groups.flatMap((group, groupIndex) => {
+    const { id: recruitId, name, stats, equipment } = foeOf(context, group);
+    return Array.from({ length: group.count }, (_, index) => ({
       id: `guard-${groupIndex + 1}-${index + 1}`,
-      name: group.name,
-      recruitId: group.name,
-      stats: group.stats,
-      equipment: [],
+      name,
+      recruitId,
+      stats,
+      equipment,
       abilities: [],
       experience: 0,
       advances: 0,
       condition: READY,
       lastingInjuries: [],
-    }))
-  );
-  const fighters: RosterFighter[] = guards.map((guard) => ({ id: guard.id, name: guard.name, recruitId: guard.recruitId, stats: guard.stats, equipment: [] }));
-  return { name: mission.guards.name, rating: context.ruleset.rating.rate(guards), fighters };
+    }));
+  });
+  const fighters: RosterFighter[] = guards.map(({ id, name, recruitId, stats, equipment }) => ({ id, name, recruitId, stats, equipment }));
+  return { name: mission.name, opposition: { name: mission.guards.name, rating: context.ruleset.rating.rate(guards), fighters }, terrains: mission.terrains ?? [] };
 }
 
 /** The first eligible fighters, up to the muster limit. */

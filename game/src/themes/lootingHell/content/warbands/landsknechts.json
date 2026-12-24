@@ -37,6 +37,7 @@
         }
       ],
       "hireable": false,
+      "figure": "captain",
       "look": {
         "body": "man",
         "skin": "#e0b090",
@@ -99,6 +100,7 @@
         }
       ],
       "hireable": true,
+      "figure": "double-pay",
       "look": {
         "body": "stocky-man",
         "skin": "#c89070",
@@ -160,6 +162,7 @@
         }
       ],
       "hireable": true,
+      "figure": "halberdier",
       "look": {
         "body": "man",
         "skin": "#d9a882",
@@ -222,6 +225,7 @@
         }
       ],
       "hireable": true,
+      "figure": "arquebusier",
       "look": {
         "body": "man",
         "skin": "#a87058",
@@ -280,6 +284,7 @@
       ],
       "abilities": [],
       "hireable": true,
+      "figure": "drummer",
       "look": {
         "body": "man",
         "skin": "#e8c0a0",
@@ -341,6 +346,7 @@
         }
       ],
       "hireable": true,
+      "figure": "camp-follower",
       "look": {
         "body": "woman",
         "skin": "#c89070",

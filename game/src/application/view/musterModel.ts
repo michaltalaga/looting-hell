@@ -29,8 +29,8 @@ export function musterModel(state: CampaignState, context: CampaignContext, busy
     statHeaders: context.ruleset.stats.map((stat) => stat.label),
     rows: draft.fighters.map((fighter) => tableRow(fighter, context)),
     abilities: abilityCards(draft, state, context),
-    fight: fightAction("Seal the roster and fight", { type: "fight" }, state, context, busy),
-    fightOnBoard: fightAction("Fight on the hex board", { type: "fightOnBoard" }, state, context, busy),
+    fight: fightAction("Quick battle", { type: "fight" }, state, context, busy),
+    fightOnBoard: fightAction("Start the mission", { type: "fightOnBoard" }, state, context, busy),
     back: {
       label: `Back to ${context.theme.skin.phaseNames.camp.toLowerCase()}`,
       intent: { type: "goTo", phase: "camp" },

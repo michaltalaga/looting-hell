@@ -14,9 +14,9 @@ const ENEMY_TURN = { timeout: 120_000 };
 const LAYOUT_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("layoutOnly.css", import.meta.url)), ...SCREENSHOT_TAKEN };
 /** Where on the board, as a share of its height from the top, to look for the lit deployment hexes. */
 const ZONE_SEARCH = [0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5];
-/** Every look the hex battle has, in the tray's order, and the one it starts in. */
-const LOOKS = ["pixel-2", "pixel-3", "pixel-4", "3d"];
-const FIRST_LOOK = "pixel-3";
+/** Every look a mission has, in the tray's order, and the one it starts in. */
+const LOOKS = ["pixel-2", "pixel-2-perspective", "pixel-3", "pixel-3-perspective", "pixel-4", "pixel-4-perspective", "3d", "pixel-3-old-figures"];
+const FIRST_LOOK = "3d";
 /** The page's pixels an art pixel takes, by look. */
 const PIXEL_SIZES = { "pixel-2": 2, "pixel-3": 3, "pixel-4": 4 } as const;
 /** The part of the board looked at for its pixels: whole art pixels of every size, clear of the panels. */
@@ -36,7 +36,7 @@ const chips = (page: Page, standing: string) => page.locator(`.tactics-chip.stan
 async function openBoard(page: Page): Promise<Locator> {
   await startGame(page);
   await chooseMission(page);
-  await page.getByRole("button", { name: "Fight on the hex board" }).click();
+  await page.getByRole("button", { name: "Start the mission" }).click();
   const battle = page.getByTestId("hex-battle");
   await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
   return battle;
@@ -65,9 +65,10 @@ async function takeAStep(page: Page, chip: Locator, nameTag: Locator): Promise<v
   throw new Error("No hex ahead of the fighter took them");
 }
 
-test("the muster leads to the hex board: set the band down by hand, take turns with the enemy, retreat to the aftermath", async ({ page }) => {
+test("the muster leads into the mission: set the band down by hand, take turns with the enemy, retreat to the aftermath", async ({ page }) => {
   const battle = await openBoard(page);
   await expect(battle).toHaveAttribute("data-phase", "deployment");
+  await expect(battle).toContainText("Rob the toll-gate");
   await expect(page.getByTestId("round")).toHaveText("Deployment");
   await expect(page.getByTestId("enemies")).toHaveText("The enemy hides somewhere in the north");
   const band = await chips(page, "toPlace").count();
@@ -105,7 +106,10 @@ test("the muster leads to the hex board: set the band down by hand, take turns w
   const banner = page.getByTestId("banner");
   await expect(banner).toContainText("Defeat");
   await banner.getByRole("button", { name: "Back to camp" }).click();
-  await expect(page.getByTestId("aftermath-screen")).toBeVisible(DRAWN);
+  const aftermath = page.getByTestId("aftermath-screen");
+  await expect(aftermath).toBeVisible(DRAWN);
+  await expect(aftermath).toContainText("Rob the toll-gate");
+  await expect(aftermath).toContainText("Upkeep for this mission");
   await expect(page.getByTestId("fates").locator("tbody [data-fighter]")).toHaveCount(band);
 });
 
@@ -128,12 +132,12 @@ async function inSquaresOf(page: Page, size: number): Promise<number> {
   }, { png: picture.toString("base64"), size });
 }
 
-test("the battle is drawn as pixel art in the size chosen from the Look tray, or in 3D, and the choice is kept", async ({ page }) => {
+test("a mission is drawn in ordinary 3D, or as pixel art in the size chosen from the Look tray, and the choice is kept", async ({ page }) => {
   const battle = await openBoard(page);
   await page.getByRole("button", { name: "Set the rest down" }).click();
   const band = await chips(page, "placed").count();
   const look = page.getByRole("button", { name: /^Look/ });
-  await expect(look).toContainText("Pixel 3");
+  await expect(look).toContainText("3D");
 
   await look.click();
   const cards = page.getByRole("group", { name: "Looks" }).getByRole("button");
@@ -144,9 +148,8 @@ test("the battle is drawn as pixel art in the size chosen from the Look tray, or
   await expect(page).toHaveScreenshot("looks.png", { ...LAYOUT_ONLY, mask: [cards.locator("img")] });
   await look.click();
   await expect(cards).toHaveCount(0);
-  expect(await inSquaresOf(page, PIXEL_SIZES[FIRST_LOOK])).toBe(1);
 
-  for (const id of ["pixel-2", "pixel-4", "3d"] as const) {
+  for (const id of ["pixel-2", "pixel-3", "pixel-4"] as const) {
     await look.click();
     await page.locator(`[data-look="${id}"]`).click();
     await expect(cards).toHaveCount(0);
@@ -154,12 +157,12 @@ test("the battle is drawn as pixel art in the size chosen from the Look tray, or
     // The battle goes on as it was: only its look changes.
     await expect(chips(page, "placed")).toHaveCount(band);
     // The new look is drawn a frame or two after the board reports ready, so wait for its pixels.
-    if (id !== "3d") await expect.poll(() => inSquaresOf(page, PIXEL_SIZES[id]), { message: id, timeout: DRAWN.timeout }).toBe(1);
+    await expect.poll(() => inSquaresOf(page, PIXEL_SIZES[id]), { message: id, timeout: DRAWN.timeout }).toBe(1);
   }
 
-  // A battle fought later opens in the look chosen last.
+  // A mission later on opens in the look chosen last.
   await page.getByRole("button", { name: "Start the battle" }).click();
   await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
   await page.getByRole("button", { name: "Retreat" }).click();
-  expect(await page.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(localStorage))))).toContain("3d");
+  expect(await page.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(localStorage))))).toContain("pixel-4");
 });

@@ -15,3 +15,19 @@
   -webkit-text-fill-color: transparent;
   text-shadow: none;
 }
+
+/*
+ * Words are wider or narrower by a fraction of a pixel in another build of Chromium, which can move all that stands
+ * after them in the hex battle's bar, and the tray under it, by a whole one: there each gets the same room everywhere.
+ */
+@media (min-width: 761px) and (min-height: 501px) {
+  .tactics .skirmish-bar > :not(.grow) {
+    flex: 0 0 170px;
+    box-sizing: border-box;
+    overflow-x: clip;
+    white-space: nowrap;
+  }
+  .tactics .skirmish-bar > .skirmish-look-slot {
+    overflow: visible;
+  }
+}

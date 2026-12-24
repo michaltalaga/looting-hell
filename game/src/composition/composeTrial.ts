@@ -105,9 +105,9 @@ function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper): r
   ];
 }
 
-/** A look that draws its fighters as these figures. */
+/** A look that draws its fighters as these figures, and those whose kind has none among them as it did. */
 function drawing(look: BoardLook, figures: TrialFigures): BoardLook {
-  return { ...look, figureOf: ({ fighter }) => figures(fighter.recruitId) };
+  return { ...look, figureOf: (order) => (order.figure ? figures(order.figure) : null) ?? look.figureOf(order) };
 }
 
 /** The band size asked for in the address (`?fighters=12`), if it is one on offer; else the smallest. */

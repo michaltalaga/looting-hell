@@ -1,30 +1,36 @@
-import { Engine } from "@babylonjs/core";
+import { FIRST_TRIAL_LOOK, trialLooks } from "./composition/composeTrial";
 import { composeTactics } from "./composition/composeTactics";
+import type { BattleEncounter } from "./domain/contracts/battleEncounter";
 import type { BattleReadyRoster } from "./domain/contracts/battleReadyRoster";
 import type { BattleReport } from "./domain/contracts/battleReport";
 import type { RandomSource } from "./domain/ports/randomSource";
 import type { SettingStore } from "./domain/ports/settingStore";
-import { boardLooks, BOARD_LOOK_SETTING, FIRST_BOARD_LOOK } from "./composition/boardLooks";
+import { boardEngine } from "./presentation/battle/babylon/boardEngine";
 import { modelCatalogue } from "./presentation/battle/modelCatalogue";
 import { siteModelFiles } from "./presentation/battle/siteModelFiles";
 import { startingStyle } from "./presentation/battle/stylePicker";
+import { openingOnBand } from "./presentation/battle/tactics/openingView";
 import { TacticsScreen } from "./presentation/battle/tactics/tacticsScreen";
 
+/** The setting that keeps how a mission was drawn last; `?look=` in the address asks for a look. */
+const MISSION_LOOK_SETTING = "mission-look";
+
 /**
- * The turn-based battle on the hex board, opened over the camp: loaded only when a player leads their
- * roster onto the board, since it brings the 3D engine. Resolves with the battle's report once the
- * player leaves the field.
+ * A mission fought turn by turn on the hex board, opened over the camp: loaded only when a player leads their
+ * roster onto it, since it brings the 3D engine. It is drawn in the trial battle's grimdark looks, ordinary 3D until the
+ * player chooses another. Resolves with the battle's report once the player leaves the field.
  */
-export async function fightOnBoard(roster: BattleReadyRoster, random: RandomSource, settings: SettingStore): Promise<BattleReport> {
+export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, random: RandomSource, settings: SettingStore): Promise<BattleReport> {
   const files = siteModelFiles((url) => fetch(url));
-  const looks = boardLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files), settings });
+  const looks = trialLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files), settings }, openingOnBand(window.innerWidth, window.innerHeight)).grimdark;
+  const look = startingStyle(looks, new URLSearchParams(window.location.search).get("look"), settings.read(MISSION_LOOK_SETTING) ?? FIRST_TRIAL_LOOK);
   const host = document.body.appendChild(document.createElement("div"));
-  const look = startingStyle(looks, new URLSearchParams(window.location.search).get("look"), settings.read(BOARD_LOOK_SETTING) ?? FIRST_BOARD_LOOK);
-  const screen = new TacticsScreen(host, (canvas) => new Engine(canvas, true, { stencil: true }, true), look);
-  screen.offerLooks(looks, (id) => settings.write(BOARD_LOOK_SETTING, id));
+  const screen = new TacticsScreen(host, boardEngine, look);
+  screen.offerLooks(looks, (id) => settings.write(MISSION_LOOK_SETTING, id));
   return new Promise((resolve) => {
     const tactics = composeTactics({
       roster,
+      ...(encounter ? { encounter } : {}),
       view: screen,
       random,
       finish: (report) => {

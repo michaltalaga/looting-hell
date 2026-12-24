@@ -1,7 +1,7 @@
 import type { AbilityGrant } from "./abilities";
 import type { Fighter } from "./fighter";
+import type { FighterKind } from "./fighterKind";
 import type { StartingImprovement } from "./home";
-import type { FighterLook } from "./look";
 import type { StashedItem } from "./loot";
 import type { Stats } from "./stats";
 
@@ -12,17 +12,13 @@ export interface Wage {
 }
 
 /** A kind of fighter a warband type can field: its starting numbers, gear and price. */
-export interface RecruitType {
-  readonly id: string;
-  readonly name: string;
+export interface RecruitType extends FighterKind {
   readonly cost: number;
   readonly stats: Stats;
   readonly equipment: readonly string[];
   readonly abilities: readonly AbilityGrant[];
   /** False for fighters a warband only starts with, such as its leader. */
   readonly hireable: boolean;
-  /** How it looks on the battlefield. */
-  readonly look?: FighterLook;
   /** Its pay; without one, the theme's usual wage. */
   readonly wage?: Wage;
 }

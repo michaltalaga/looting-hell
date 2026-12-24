@@ -118,12 +118,13 @@ export const DIVINE: Theme = {
   abilities: [{ id: "ward", name: "Ward", rule: "Ignore the first wound each battle." }],
   loot: [{ id: "grace", name: "Grace", kind: "currency" }],
   rivals: ["the doubters"],
+  foes: [{ id: "doubter", name: "Doubter", stats: { move: 3, toughness: 2, wounds: 1, size: 2 }, equipment: [] }],
   missions: [
     {
       id: "vigil",
       name: "Keep the vigil",
       description: "Watch through the night at the shrine.",
-      guards: { name: "The doubters", groups: [{ name: "Doubter", count: 2, stats: { move: 3, toughness: 2, wounds: 1, size: 2 } }] },
+      guards: { name: "The doubters", groups: [{ foe: "doubter", count: 2 }] },
       reward: [{ lootId: "grace", min: 5, max: 10 }],
     },
   ],

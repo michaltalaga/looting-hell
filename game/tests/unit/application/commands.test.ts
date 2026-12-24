@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { accepted } from "../../../src/application/commands/command";
 import { enlist, nameForHire } from "../../../src/application/fighterFactory";
 import { createCampaign } from "../../../src/application/newCampaign";
-import { chosenMission, defaultSelection, healCost, hireCost, intelLevel, oppositionOf, previewMuster, upkeepBill, wagesDue } from "../../../src/application/queries";
+import { chosenMission, defaultSelection, encounterOf, healCost, hireCost, intelLevel, previewMuster, upkeepBill, wagesDue } from "../../../src/application/queries";
 import { reportProblem } from "../../../src/application/reportCheck";
 import { warbandTypeOf } from "../../../src/application/campaignContext";
 import { LANDSKNECHTS } from "../../../src/themes/lootingHell/landsknechts";
@@ -445,10 +445,15 @@ describe("queries", () => {
   });
 
   it("sends a mission's guards into battle, rated as the warband is", () => {
-    const opposition = oppositionOf(ctx, firstMission(ctx, camp));
+    const mission = firstMission(ctx, camp);
+    const { name, opposition, terrains } = encounterOf(ctx, mission);
+    expect(name).toBe(mission.name);
+    expect(terrains).toEqual(mission.terrains);
     expect(opposition.name).toBe("Toll-imps");
     expect(opposition.fighters).toHaveLength(3);
     expect(new Set(opposition.fighters.map((fighter) => fighter.id)).size).toBe(3);
+    expect(new Set(opposition.fighters.map((fighter) => fighter.recruitId))).toEqual(new Set(["imp"]));
+    expect(opposition.fighters.every((fighter) => fighter.equipment.length > 0)).toBe(true);
     expect(opposition.rating).toBe(30);
   });
 

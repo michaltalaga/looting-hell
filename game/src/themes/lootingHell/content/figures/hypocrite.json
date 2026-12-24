@@ -1,0 +1,44 @@
+{
+  "id": "hypocrite",
+  "name": "Hypocrite",
+  "body": {
+    "build": "man",
+    "skin": "#b8a595",
+    "stoutness": 35
+  },
+  "head": {
+    "head": "head-old",
+    "furColour": "#6b5a4a",
+    "scar": "none",
+    "mark": "none",
+    "hair": "none",
+    "hairColour": "#4a3a2e",
+    "beard": "none",
+    "beardColour": "#4a3a2e",
+    "hat": "hat-hood",
+    "hatColour": "#a07f2c",
+    "mask": "none"
+  },
+  "clothes": {
+    "main": "dress",
+    "mainColour": "#7a5f24",
+    "legs": "trousers",
+    "legsColour": "#4a4038",
+    "over": "none",
+    "apron": "none",
+    "belt": "belt",
+    "neck": "none",
+    "neckColour": "#6b2a22",
+    "back": "cloak",
+    "backColour": "#a8842f",
+    "shoulder": "none",
+    "arms": "wraps-arms",
+    "armsColour": "#d8cbb0",
+    "feet": "wraps-feet",
+    "feetColour": "#b5a68c"
+  },
+  "hands": {
+    "right": "mallet",
+    "left": null
+  }
+}

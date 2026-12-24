@@ -107,6 +107,18 @@ describe("a turn-based battle from the muster", () => {
     expect(mine(battle)).toHaveLength(1);
   });
 
+  it("sets the rest down along the board's edge, from the middle of the zone", () => {
+    const { battle, roster: sent } = open();
+    const across = freeZone(battle).map((cell) => cell.x);
+    const middle = (Math.min(...across) + Math.max(...across)) / 2;
+    const edge = Math.min(...freeZone(battle).map((cell) => cell.z));
+    battle.handle({ type: "placeRest" });
+    const placed = mine(battle).filter((one) => one.at.z === edge).map((one) => one.at.x);
+    expect(mine(battle)).toHaveLength(sent.fighters.length);
+    const stillFree = freeZone(battle).filter((cell) => cell.z === edge).map((cell) => Math.abs(cell.x - middle));
+    expect(Math.max(...placed.map((x) => Math.abs(x - middle)))).toBeLessThanOrEqual(Math.min(Infinity, ...stillFree));
+  });
+
   it("starts once everyone stands, the player first; their fighter walks where they click, lit hexes showing where it may", () => {
     const { battle, view } = open();
     deployAll(battle);
@@ -250,8 +262,8 @@ describe("a turn-based battle from the muster", () => {
     const same = open(5, lone).battle;
     expect(same.state.battle.sides[1]?.warbandTypeId).toBe(same.state.battle.sides[0]?.warbandTypeId);
     const fighter = same.state.battle.fighters[0] as BattleFighter;
-    expect(same.lookOf(fighter)).not.toBeNull();
-    expect(same.lookOf({ ...fighter, recruitId: "nobody" })).toBeNull();
+    expect(same.kindOf(fighter)).not.toBeNull();
+    expect(same.kindOf({ ...fighter, recruitId: "nobody" })).toBeNull();
     expect(same.sideIndex("north")).toBe(1);
   });
 });
@@ -327,7 +339,7 @@ describe("the turn-based battle's words", () => {
 
   it("names the victor, and how many enemies are in sight", () => {
     const won = tacticalOf([fighterOf("a", "south")], { phase: "over", battle: battleOf([fighterOf("a", "south")], { winner: "south" }) });
-    const snapshot = { state: won, sideId: "south", seen: new Set<string>(), chosen: null, busy: false, stepsLeft: 1, warbandTypes: LOOTING_HELL.warbandTypes, notice: null, lastStrike: null };
+    const snapshot = { state: won, sideId: "south", seen: new Set<string>(), chosen: null, busy: false, stepsLeft: 1, kinds: LOOTING_HELL.warbandTypes, notice: null, lastStrike: null };
     const model = tacticalModel(snapshot);
     expect(model.banner?.title).toBe("Victory");
     expect(model.banner?.won).toBe(true);
@@ -348,7 +360,7 @@ describe("the turn-based battle's words", () => {
 
   it("lists each fighter's weapons, and says what the last strike did", () => {
     const state = tacticalOf([fighterOf("a", "south"), fighterOf("x", "north", { activity: "down", woundsLeft: 0 })], { arms: { a: [weaponOf("Cleaver", 1, 3, 4, 2, 4)] } });
-    const snapshot = { state, sideId: "south", seen: new Set<string>(), chosen: null, busy: false, stepsLeft: 1, warbandTypes: LOOTING_HELL.warbandTypes, notice: null, lastStrike: null };
+    const snapshot = { state, sideId: "south", seen: new Set<string>(), chosen: null, busy: false, stepsLeft: 1, kinds: LOOTING_HELL.warbandTypes, notice: null, lastStrike: null };
     expect(tacticalModel(snapshot).fighters[0]?.weapons).toEqual(["Cleaver"]);
     expect(tacticalModel(snapshot).strikeLine).toBeNull();
     const strike = { type: "strikeRolled" as const, attackerId: "a", defenderId: "x", weaponName: "Cleaver", attacks: 3, hits: 2, criticals: 1, wounds: 6 };

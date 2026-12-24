@@ -1,0 +1,44 @@
+{
+  "id": "double-pay",
+  "name": "Double-pay man",
+  "body": {
+    "build": "man",
+    "skin": "#b98468",
+    "stoutness": 75
+  },
+  "head": {
+    "head": "head-young",
+    "furColour": "#6b5a4a",
+    "scar": "none",
+    "mark": "none",
+    "hair": "none",
+    "hairColour": "#4a3a2e",
+    "beard": "beard",
+    "beardColour": "#5a3a20",
+    "hat": "hat-kettle",
+    "hatColour": "#6e6558",
+    "mask": "none"
+  },
+  "clothes": {
+    "main": "tunic",
+    "mainColour": "#26354f",
+    "legs": "trousers",
+    "legsColour": "#6b2a22",
+    "over": "breastplate",
+    "apron": "none",
+    "belt": "none",
+    "neck": "none",
+    "neckColour": "#6b2a22",
+    "back": "none",
+    "backColour": "#3a3430",
+    "shoulder": "shoulder-plate",
+    "arms": "wraps-arms",
+    "armsColour": "#d8cbb0",
+    "feet": "boots",
+    "feetColour": "#b5a68c"
+  },
+  "hands": {
+    "right": "two-handed-sword",
+    "left": null
+  }
+}

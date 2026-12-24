@@ -46,10 +46,10 @@ async function clashes(page: Page): Promise<readonly string[]> {
   return [...cutOff, ...over];
 }
 
-/** Sets the band down in its row and chooses the fighter halfway along it, who stands near the middle of the screen: gives the tag over its head. */
+/** Sets the band down, each row from its middle, and chooses the first, who stands near the middle of the screen: gives the tag over its head. */
 async function tagOfMiddle(page: Page): Promise<Locator> {
   await page.getByRole("button", { name: "Set the rest down" }).click();
-  await chips(page, "placed").nth(OPENING_BAND / 2).click();
+  await chips(page, "placed").first().click();
   const tag = page.getByTestId("fighter-tag");
   await expect(tag).toBeVisible();
   return tag;

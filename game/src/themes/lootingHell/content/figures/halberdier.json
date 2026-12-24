@@ -1,0 +1,44 @@
+{
+  "id": "halberdier",
+  "name": "Halberdier",
+  "body": {
+    "build": "man",
+    "skin": "#c79a7c",
+    "stoutness": 20
+  },
+  "head": {
+    "head": "head-young",
+    "furColour": "#6b5a4a",
+    "scar": "none",
+    "mark": "none",
+    "hair": "none",
+    "hairColour": "#4a3a2e",
+    "beard": "none",
+    "beardColour": "#4a3a2e",
+    "hat": "hat-kettle",
+    "hatColour": "#6e6558",
+    "mask": "none"
+  },
+  "clothes": {
+    "main": "tunic",
+    "mainColour": "#77683a",
+    "legs": "trousers",
+    "legsColour": "#2c3a55",
+    "over": "jerkin",
+    "apron": "none",
+    "belt": "belt",
+    "neck": "scarf",
+    "neckColour": "#6b2a22",
+    "back": "none",
+    "backColour": "#3a3430",
+    "shoulder": "none",
+    "arms": "none",
+    "armsColour": "#d8cbb0",
+    "feet": "boots",
+    "feetColour": "#b5a68c"
+  },
+  "hands": {
+    "right": "halberd",
+    "left": null
+  }
+}

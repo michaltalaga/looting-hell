@@ -18,9 +18,9 @@ A fighter type's `look` (in its warband's file) names a body, a skin colour, its
 
 ## Dressed figures
 
-`content/figures/<id>.json`: a figure put together from the wardrobe, asked for by Michal on 23 December 2026 in place of making each of Mad Meg's band whole. One bare woman and one bare man, everything else on them a piece of its own, in a grim style (Trench Crusade, Diablo), at 7,000 to 8,000 triangles, at most 10,000. Only the trial battle (`hex-battle.md`) draws them yet.
+`content/figures/<id>.json`: a figure put together from the wardrobe, asked for by Michal on 23 December 2026 in place of making each of Mad Meg's band whole. One bare woman and one bare man, everything else on them a piece of its own, in a grim style (Trench Crusade, Diablo), at 7,000 to 8,000 triangles, at most 10,000. Missions and the trial battle (`hex-battle.md`) draw them: a fighter type or a foe names its `figure`.
 
-- Each piece is a model per build, `game/public/models/wardrobe/<build>/<piece>.glb`, skinned to the bones of that build's body, so it is worn by making its bones follow the body's of the same names. `body.glb` names the moves they share (`clips.glb`) the way made fighters do. What is held is one model for all, under `held/`: kitchen things sculpted anew and the plain tools above painted to match; other weapons are the parts above as they are.
+- Each piece is a model per build, `game/public/models/wardrobe/<build>/<piece>.glb`, skinned to the bones of that build's body, so it is worn by making its bones follow the body's of the same names. `body.glb` names the moves they share (`clips.glb`) the way made fighters do. What is held is one model for all, under `held/`: kitchen things sculpted anew, and the plain tools and weapons above that figures carry painted to match.
 - Meshes named `skin…` take the figure's skin colour, `dyed…` the colour of the slot, others neither. Colours are as a colour picker shows them, so turn them into linear light first.
 - Clothes leave out what they cover: the body's skin is a mesh for each region, and hair is a crown and its lengths. Skin left under clothes would poke through them.
 - Every piece has the shape `stout`, from lean (0) to stout (1); set them all alike.

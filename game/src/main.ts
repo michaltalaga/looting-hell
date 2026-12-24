@@ -55,9 +55,9 @@ const library = new CloudGameLibrary(fetchFromSite);
 const debugAccess: DebugAccess = new AdminDebugAccess(fetchFromSite);
 const navigator = new LocationNavigator((url) => window.location.assign(url), PAGE_ADDRESSES);
 
-/** The turn-based battle on the hex board, whose 3D engine loads only when a player first leads their roster onto it. */
+/** Missions fought turn by turn, whose 3D engine loads only when a player first leads their roster into one. */
 function boardBattles(random: RandomSource): BattleReportSource {
-  return { fight: (roster) => import("./tacticsOverlay").then(({ fightOnBoard }) => fightOnBoard(roster, random, settings)) };
+  return { fight: (roster, encounter) => import("./tacticsOverlay").then(({ fightOnBoard }) => fightOnBoard(roster, encounter, random, settings)) };
 }
 
 /** Opens the saved game the address names, or sends the player to their list of games when there is none to open. */

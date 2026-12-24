@@ -1,4 +1,48 @@
 {
+  "arquebusier": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/arquebusier.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/arquebus.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/arquebusier.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/arquebus.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
   "brute": {
     "smooth": {
       "body": "models/trial/dressed/smooth/brute.glb",
@@ -112,6 +156,302 @@
       ]
     }
   },
+  "camp-follower": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/camp-follower.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/knife.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/camp-follower.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/knife.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "captain": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/captain.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/two-handed-sword.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/captain.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/two-handed-sword.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "clerk-devil": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/clerk-devil.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/knife.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/clerk-devil.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/knife.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "double-pay": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/double-pay.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/two-handed-sword.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/double-pay.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/two-handed-sword.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "drummer": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/drummer.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/knife.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/drummer.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/knife.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "fiend": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/fiend.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/cleaver.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/wardrobe/held/cleaver.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/fiend.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/cleaver.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        },
+        {
+          "model": "models/trial/dressed/pixel/held/cleaver.glb",
+          "bone": "socket_hand_l",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
   "goat-preacher": {
     "smooth": {
       "body": "models/trial/dressed/smooth/goat-preacher.glb",
@@ -200,6 +540,50 @@
       ]
     }
   },
+  "halberdier": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/halberdier.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/halberd.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/halberdier.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/halberd.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
   "hooded-skull": {
     "smooth": {
       "body": "models/trial/dressed/smooth/hooded-skull.glb",
@@ -265,6 +649,115 @@
       ]
     }
   },
+  "hypocrite": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/hypocrite.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/mallet.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/hypocrite.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/mallet.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/hypocrite.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/sculpted/held/mallet.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "imp": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/imp.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/knife.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/imp.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/knife.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
   "looter": {
     "smooth": {
       "body": "models/trial/dressed/smooth/looter.glb",
@@ -297,6 +790,50 @@
             "turn": {
               "x": 0,
               "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "malebranche": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/malebranche.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/halberd.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/malebranche.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/halberd.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": -90,
               "z": 0
             },
             "offset": {

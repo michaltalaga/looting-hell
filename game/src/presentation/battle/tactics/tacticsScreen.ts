@@ -88,7 +88,7 @@ export class TacticsScreen implements TacticalView {
 
   show(model: TacticalViewModel): void {
     this.element.setAttribute("data-phase", model.phase);
-    this.put("bar", [model.heading, model.turn, model.actions, model.retreat], () => this.bar(model));
+    this.put("bar", [model.title, model.heading, model.turn, model.actions, model.retreat], () => this.bar(model));
     this.put("panel", [model.fighters, model.enemiesLabel, model.warbandName], () => this.panel(model));
     this.put("hint", [model.hint, model.notice, model.strikeLine], () =>
       el(
@@ -140,7 +140,8 @@ export class TacticsScreen implements TacticalView {
     if (!this.figures.has(key)) {
       const warbandTypeId = scene.battle.shown.sides.find((side) => side.id === fighter.sideId)?.warbandTypeId ?? "";
       const fitOf = (partId: string) => scene.parts.find((part) => part.id === partId)?.fit ?? null;
-      this.figures.set(key, this.look.figureOf({ fighter, warbandTypeId, look: scene.battle.lookOf(fighter), fitOf }));
+      const kind = scene.battle.kindOf(fighter);
+      this.figures.set(key, this.look.figureOf({ fighter, warbandTypeId, figure: kind?.figure ?? null, look: kind?.look ?? null, fitOf }));
     }
     return this.figures.get(key) ?? null;
   }
@@ -178,7 +179,7 @@ export class TacticsScreen implements TacticalView {
     return el(
       "header",
       { className: "skirmish-bar" },
-      el("span", { className: "skirmish-title" }, "Hex battle"),
+      el("span", { className: "skirmish-title" }, model.title),
       el("span", { className: "tactics-heading", attrs: { "data-testid": "round" } }, model.heading),
       model.turn ? el("span", { className: `tactics-turn${model.yourTurn ? " yours" : ""}`, attrs: { "data-testid": "turn" } }, model.turn) : null,
       this.lookSlot,

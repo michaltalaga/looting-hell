@@ -61,7 +61,7 @@ export function musterView(model: MusterScreenModel, emit: Emit): HTMLElement {
         el(
           "p",
           { className: "muted" },
-          "On the hex board you set your fighters down and lead them turn by turn. Sealing the roster rolls a quick simulated battle instead.",
+          "On the mission you set your fighters down and lead them turn by turn. A quick battle rolls the whole fight for you instead.",
         ),
         actionButton(model.back, emit, "button button-quiet"),
         actionButton(model.fight, emit, "button"),

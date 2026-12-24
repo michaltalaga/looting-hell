@@ -1,9 +1,9 @@
-import type { BattleFighter, BattleFighterId, SideId } from "../../../domain/battle/battleState";
+import type { BattleFighter, BattleFighterId, BattleSide, SideId } from "../../../domain/battle/battleState";
 import { isStanding } from "../../../domain/battle/battleState";
 import type { StrikeRolled } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalPhase, TacticalState } from "../../../domain/battle/tacticalState";
-import type { WarbandType } from "../../../domain/model/warband";
+import type { FighterKind, FighterKinds } from "../../../domain/model/fighterKind";
 import { describeBattleRefusal } from "../skirmishModel";
 import type { TacticalIntent } from "./tacticalIntent";
 
@@ -43,6 +43,8 @@ export interface TacticalBanner {
 
 export interface TacticalViewModel {
   readonly phase: TacticalPhase;
+  /** What the battle is called. */
+  readonly title: string;
   readonly heading: string;
   /** Whose turn it is, in a line. */
   readonly turn: string;
@@ -71,9 +73,11 @@ export interface TacticalSnapshot {
   readonly busy: boolean;
   /** Cells the player's fighter acting may still walk. */
   readonly stepsLeft: number;
-  readonly warbandTypes: readonly WarbandType[];
+  readonly kinds: readonly FighterKinds[];
   readonly notice: string | null;
   readonly lastStrike: StrikeRolled | null;
+  /** What the battle is called; the hex battle unless told otherwise. */
+  readonly title?: string;
   /** What the button that leaves the field says once the battle is over; back to camp unless told otherwise. */
   readonly leaveLabel?: string;
 }
@@ -98,6 +102,7 @@ export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
   const inSight = enemies.filter((enemy) => snapshot.seen.has(enemy.id)).length;
   return {
     phase: state.phase,
+    title: snapshot.title ?? "Hex battle",
     heading: state.phase === "deployment" ? "Deployment" : state.phase === "fighting" ? `Round ${state.round}` : "The battle is over",
     turn: turnLine(snapshot, yourTurn),
     yourTurn,
@@ -113,6 +118,12 @@ export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
   };
 }
 
+/** A fighter's kind among those its side may field, or null when it isn't one of them. */
+export function kindOf(fighter: BattleFighter, sides: readonly BattleSide[], kinds: readonly FighterKinds[]): FighterKind | null {
+  const side = sides.find((candidate) => candidate.id === fighter.sideId);
+  return kinds.find((candidate) => candidate.id === side?.warbandTypeId)?.recruits.find((kind) => kind.id === fighter.recruitId) ?? null;
+}
+
 /** What a strike did, such as "Old Trui strikes Hans (Cleaver): 2 of 3 hit, 1 critical, 7 wounds. Hans falls." */
 function strikeLine(strike: StrikeRolled, { state }: TacticalSnapshot): string {
   const nameOf = (fighterId: BattleFighterId) => state.battle.fighters.find((fighter) => fighter.id === fighterId)?.name ?? fighterId;
@@ -126,12 +137,11 @@ function strikeLine(strike: StrikeRolled, { state }: TacticalSnapshot): string {
 
 function card(fighter: BattleFighter, snapshot: TacticalSnapshot): TacticalFighterCard {
   const standing = standingOf(fighter, snapshot);
-  const type = snapshot.warbandTypes.find((candidate) => candidate.id === snapshot.state.battle.sides.find((side) => side.id === fighter.sideId)?.warbandTypeId);
   const choosable = snapshot.state.phase === "deployment" || standing === "ready" || standing === "acting";
   return {
     id: fighter.id,
     name: fighter.name,
-    kind: type?.recruits.find((recruit) => recruit.id === fighter.recruitId)?.name ?? fighter.recruitId,
+    kind: kindOf(fighter, snapshot.state.battle.sides, snapshot.kinds)?.name ?? fighter.recruitId,
     weapons: (snapshot.state.arms[fighter.id] ?? []).map((weapon) => weapon.name),
     woundsLeft: fighter.woundsLeft,
     wounds: fighter.wounds,

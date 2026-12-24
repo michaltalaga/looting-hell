@@ -133,7 +133,7 @@ These are ideas from the brainstorm, not decisions.
 
 Single player and PvE for now. Numbers are placeholders on a scale of hundreds (a coffer of about 500, a fighter 50 to 150, a relic 100 to 300), kept in content files.
 
-- **Missions are always on offer**, some shared, some a band's own. Each shows a rough reward and rough word of its guards; a scouting building tells more. A won mission pays its prize, sold at a fixed price for now; anything found on the field is sold too, so nothing is kept unsold.
+- **Missions are always on offer**, some shared, some a band's own. Each shows a rough reward and rough word of its guards; a scouting building tells more. Starting it opens the turn-based battle ([hex-battle.md](hex-battle.md)) against its guards, on battlefields it names. A won mission pays its prize, sold at a fixed price for now; anything found on the field is sold too, so nothing is kept unsold.
 - **Time is counted in missions.** Upkeep falls due after each one, an injured fighter sits out one or more by the wound, and a building may take missions to stand (none for now).
 - **Two limits on a band, each with a reason in the world.** Wages: every fighter is paid after every mission, more if they went, and more for each level gained, so sending everyone isn't worth it. Places: each band houses so many (a horde more, an elite fewer), and a barracks or a tavern makes room for more.
 - **Unpaid wages are owed**, to each fighter by name. Nobody deserts yet (what debt leads to is open), but while anything is owed the band can't hire or build.

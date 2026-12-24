@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { startAutosave } from "../../../src/application/autosave";
 import { StrategicController } from "../../../src/application/strategicController";
+import type { BattleEncounter } from "../../../src/domain/contracts/battleEncounter";
 import type { BattleReadyRoster } from "../../../src/domain/contracts/battleReadyRoster";
 import type { BattleReportSource } from "../../../src/domain/ports/battleReportSource";
 import { MemoryCampaignStore } from "../../../src/infrastructure/storage/memoryCampaignStore";
@@ -100,15 +101,16 @@ describe("strategic controller", () => {
     expect(view.last.busy).toBe(false);
   });
 
-  it("fights on the hex board with the board's own battle, leaving the quick one alone", async () => {
+  it("starts the mission on the hex board with the board's own battle, leaving the quick one alone", async () => {
     let state = () => newCampaign(context());
     const quick = vi.fn();
-    const board = vi.fn((roster: BattleReadyRoster) => reportingBattle(state).fight(roster));
+    const board = vi.fn((roster: BattleReadyRoster, _encounter?: BattleEncounter) => reportingBattle(state).fight(roster));
     const { session, controller } = controllerFor({ fight: quick }, { fight: board });
     state = () => session.state;
     await controller.handle({ type: "chooseMission", missionId: "toll-gate" });
     await controller.handle({ type: "fightOnBoard" });
     expect(board).toHaveBeenCalledTimes(1);
+    expect(board.mock.calls[0]?.[1]).toMatchObject({ name: "Rob the toll-gate", opposition: { name: "Toll-imps" } });
     expect(quick).not.toHaveBeenCalled();
     expect(session.state.phase).toBe("aftermath");
   });

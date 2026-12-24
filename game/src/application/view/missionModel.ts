@@ -2,7 +2,7 @@ import type { CampaignState } from "../../domain/model/campaign";
 import type { MissionDefinition, MissionGuards, RewardLine } from "../../domain/model/mission";
 import { guardCount } from "../../domain/model/mission";
 import type { CampaignContext } from "../campaignContext";
-import { intelLevel } from "../queries";
+import { foeOf, intelLevel } from "../queries";
 import type { ActionModel, BadgeModel, MissionCardModel } from "./viewModel";
 import { lootName, money } from "./words";
 
@@ -26,7 +26,7 @@ export function missionCard(mission: MissionDefinition, state: CampaignState, co
     description: mission.description,
     reward: mission.reward.map((line) => rewardWords(line, context)),
     guards: scouted ? `${mission.guards.name}: ${guardCount(mission.guards)}` : roughGuards(mission.guards),
-    guardGroups: scouted ? mission.guards.groups.map((group) => ({ name: group.name, count: group.count })) : null,
+    guardGroups: scouted ? mission.guards.groups.map((group) => ({ name: foeOf(context, group).name, count: group.count })) : null,
     intel: intelBadge(scouted),
     chosen: state.missionId === mission.id,
     action,

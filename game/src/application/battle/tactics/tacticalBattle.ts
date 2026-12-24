@@ -10,11 +10,10 @@ import type { StrikeRolled, TacticalSessionEvent } from "../../../domain/battle/
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { zoneOf } from "../../../domain/battle/tacticalState";
 import { enemiesWithinReach, walksOf } from "../../../domain/battle/walks";
-import type { FighterLook } from "../../../domain/model/look";
-import type { WarbandType } from "../../../domain/model/warband";
+import type { FighterKind, FighterKinds } from "../../../domain/model/fighterKind";
 import type { EventBus, Unsubscribe } from "../../../domain/ports/eventBus";
 import type { TacticalIntent } from "./tacticalIntent";
-import { describeTacticalRefusal, tacticalModel } from "./tacticalModel";
+import { describeTacticalRefusal, kindOf, tacticalModel } from "./tacticalModel";
 import type { TacticalSession } from "./tacticalSession";
 import type { TacticalView } from "./tacticalView";
 
@@ -46,10 +45,13 @@ export interface TacticalBattleDeps {
   /** The side the player commands; the computer commands the others. */
   readonly sideId: SideId;
   readonly computer: TacticalController;
-  readonly warbandTypes: readonly WarbandType[];
+  /** The kinds of fighter each side may field. */
+  readonly kinds: readonly FighterKinds[];
   readonly view: TacticalView;
   /** Called once the player leaves the field after the battle, with how it ended. */
   readonly finish: (state: TacticalState) => void;
+  /** What the battle is called, such as the mission it is; the hex battle unless told otherwise. */
+  readonly title?: string;
   /** What the button that leaves the field says; back to camp unless told otherwise. */
   readonly leaveLabel?: string;
 }
@@ -117,11 +119,9 @@ export class TacticalBattle {
     return this.struck;
   }
 
-  /** How a fighter on the board looks: its kind's look in its side's warband. */
-  lookOf(fighter: BattleFighter): FighterLook | null {
-    const side = this.state.battle.sides.find((candidate) => candidate.id === fighter.sideId);
-    const type = this.deps.warbandTypes.find((candidate) => candidate.id === side?.warbandTypeId);
-    return type?.recruits.find((recruit) => recruit.id === fighter.recruitId)?.look ?? null;
+  /** What kind of fighter one on the board is, which says how it looks; null for a kind nobody knows. */
+  kindOf(fighter: BattleFighter): FighterKind | null {
+    return kindOf(fighter, this.state.battle.sides, this.deps.kinds);
   }
 
   /** Where a side stands in the order of sides, which the view colours them by. */
@@ -233,11 +233,12 @@ export class TacticalBattle {
     if (acting && this.seen().has(fighterId)) this.dispatch({ type: "strike", sideId: this.deps.sideId, fighterId: acting.id, targetId: fighterId });
   }
 
-  /** Sets every fighter still waiting down on the free cells of the zone, in order. */
+  /** Sets every fighter still waiting down on the free cells of the zone: row by row from the board's edge, each filled from its middle. */
   private placeRest(): void {
     const { space } = this.deps.session.context;
+    const cells = rowsFromTheMiddle(zoneOf(this.state, this.deps.sideId));
     for (const fighter of this.state.reserve.filter((one) => one.sideId === this.deps.sideId)) {
-      const free = zoneOf(this.state, this.deps.sideId).find((cell) => !this.state.battle.fighters.some((other) => space.sameCell(other.at, cell)));
+      const free = cells.find((cell) => !this.state.battle.fighters.some((other) => space.sameCell(other.at, cell)));
       if (!free) break;
       this.dispatch({ type: "deploy", sideId: this.deps.sideId, fighterId: fighter.id, at: free });
     }
@@ -294,10 +295,18 @@ export class TacticalBattle {
       chosen: this.chosen,
       busy: this.deps.session.busy,
       stepsLeft: acting && activation ? Math.max(0, this.deps.session.context.tactics.steps(acting) - activation.walked) : 0,
-      warbandTypes: this.deps.warbandTypes,
+      kinds: this.deps.kinds,
       notice: this.notice,
       lastStrike: this.struck,
+      ...(this.deps.title ? { title: this.deps.title } : {}),
       ...(this.deps.leaveLabel ? { leaveLabel: this.deps.leaveLabel } : {}),
     }));
   }
+}
+
+/** The cells of a zone in rows, the nearest to the board's edge first, each from its middle outwards. */
+function rowsFromTheMiddle(zone: readonly Point[]): readonly Point[] {
+  const across = zone.map(({ x }) => x);
+  const middle = (Math.min(...across) + Math.max(...across)) / 2;
+  return zone.toSorted((a, b) => a.z - b.z || Math.abs(a.x - middle) - Math.abs(b.x - middle));
 }

@@ -109,6 +109,14 @@ describe("Looting Hell's content in the editor", () => {
     expect(fresh.problems()).toHaveLength(1);
   });
 
+  it("finds a fighter type whose dressed figure doesn't exist, and takes one with none", async () => {
+    const workspace = await workspaceOnRealFiles();
+    workspace.edit("warbands", "landsknechts", ["recruits", 0, "figure"], null);
+    expect(workspace.problems()).toEqual([]);
+    workspace.edit("warbands", "landsknechts", ["recruits", 0, "figure"], "nobody");
+    expect(workspace.problems()).toHaveLength(1);
+  });
+
   it("gives a warband its art: concept art first and big, how it was drawn folded with it, and concept art drafted only from a prompt", async () => {
     const workspace = await workspaceOnRealFiles();
     const warbands = workspace.collection("warbands")!;

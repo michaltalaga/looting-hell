@@ -32,6 +32,7 @@ describe("theme check", () => {
         },
       ],
       missions: [],
+      foes: [],
       equipment: [{ id: "frying-pan", name: "Pan", abilities: [{ id: "sizzle" }] }],
       home: {
         exclusiveGroups: [],
@@ -82,7 +83,7 @@ describe("theme check", () => {
 
   it("lists broken missions, starting buildings and buildings a band can't reach", () => {
     const [toll] = LOOTING_HELL.missions;
-    const [guard] = toll!.guards.groups;
+    const [imp] = LOOTING_HELL.foes;
     const shared = { cost: 1, upkeep: 0, summary: "", effects: [] };
     const broken: Theme = {
       ...LOOTING_HELL,
@@ -98,13 +99,15 @@ describe("theme check", () => {
           { id: "hall", name: "Hall", kindName: "Hut", warbands: ["ghosts"], levels: [shared] },
         ],
       },
+      foes: [{ ...imp!, stats: { ...imp!.stats, luck: 1 }, equipment: ["bazooka"] }],
       missions: [
         { ...toll!, id: "empty", guards: { name: "Nobody", groups: [] }, reward: [] },
         {
           ...toll!,
           id: "odd",
           warbands: ["ghosts"],
-          guards: { name: "Odd", groups: [{ ...guard!, stats: { ...guard!.stats, luck: 1 } }] },
+          terrains: ["heaven"],
+          guards: { name: "Odd", groups: [{ foe: "angel", count: 1 }] },
           reward: [{ lootId: "moonbeam", min: 1, max: 2 }, { lootId: "mammons-gold", min: 5, max: 2 }],
         },
       ],
@@ -116,10 +119,13 @@ describe("theme check", () => {
       'improvement tower: unknown warband "landsknechts"',
       'improvement hall: unknown warband "ghosts"',
       'improvement shrine: needs "tower", which mad-megs-mob may not build',
+      'foe imp: unknown stat "luck"',
+      'foe imp: unknown equipment "bazooka"',
       "mission empty: has no guards",
       "mission empty: pays nothing",
       'mission odd: unknown warband "ghosts"',
-      'mission odd guard "Imp": unknown stat "luck"',
+      'mission odd: unknown foe "angel"',
+      'mission odd: unknown battlefield "heaven"',
       'mission odd: unknown loot "moonbeam"',
       'mission odd: pays "mammons-gold" from 5 up to less, 2',
     ]);

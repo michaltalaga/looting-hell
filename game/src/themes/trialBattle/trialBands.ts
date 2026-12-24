@@ -41,7 +41,7 @@ export const TRIAL_WEAPONS: readonly EquipmentDefinition[] = [
 export const TRIAL_BANDS: readonly WarbandType[] = [band("trial-band", "The trial band"), band("trial-rivals", "Their rivals")];
 
 function recruit(id: string, name: string, [move, toughness, wounds, size]: readonly [number, number, number, number], equipment: readonly string[]): RecruitType {
-  return { id, name, cost: 0, stats: { move, toughness, wounds, size }, equipment, abilities: [], hireable: false };
+  return { id, name, cost: 0, stats: { move, toughness, wounds, size }, equipment, abilities: [], hireable: false, figure: id };
 }
 
 /** A band of every figure, each fighter called by its kind. */

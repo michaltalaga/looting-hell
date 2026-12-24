@@ -1,0 +1,44 @@
+{
+  "id": "fiend",
+  "name": "Fiend",
+  "body": {
+    "build": "man",
+    "skin": "#6e2a22",
+    "stoutness": 100
+  },
+  "head": {
+    "head": "head-goat",
+    "furColour": "#241a19",
+    "scar": "none",
+    "mark": "none",
+    "hair": "none",
+    "hairColour": "#4a3a2e",
+    "beard": "none",
+    "beardColour": "#4a3a2e",
+    "hat": "none",
+    "hatColour": "#6e6558",
+    "mask": "none"
+  },
+  "clothes": {
+    "main": "tunic",
+    "mainColour": "#3a2a24",
+    "legs": "trousers",
+    "legsColour": "#2b2226",
+    "over": "breastplate",
+    "apron": "apron",
+    "belt": "none",
+    "neck": "none",
+    "neckColour": "#6b2a22",
+    "back": "none",
+    "backColour": "#3a3430",
+    "shoulder": "shoulder-plate",
+    "arms": "wraps-arms",
+    "armsColour": "#7a6a58",
+    "feet": "none",
+    "feetColour": "#b5a68c"
+  },
+  "hands": {
+    "right": "cleaver",
+    "left": "cleaver"
+  }
+}

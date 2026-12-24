@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from glb import Glb, GlbWriter
-from moves import TRAVELLING, on_the_spot, write_clip
+from moves import TRAVELLING, aimed, on_the_spot, write_clip
 from outfit import COLOUR, GLOW, NORMAL, SURFACE, Outfit
 from sheet import laid_out, sheet_of
 from skeleton import Skeleton
@@ -76,11 +76,14 @@ def write_figure(writer: GlbWriter, skeleton: Skeleton, fields: dict, triangles:
 
 
 def clips_of(writer: GlbWriter, nodes: list[dict], library: Glb, clips: dict, keys_a_second: int) -> list[dict]:
-    """The moves asked for, by the names a battle plays them by, each kept on the spot unless it is meant to travel."""
+    """The moves asked for, by the names a battle plays them by, each kept on the spot unless it is meant to travel, and with
+    what is held aimed ahead where the move says so."""
     written = []
     for name, clip in clips.items():
         keys = library.clip(clip["clip"])
         if name not in TRAVELLING:
             keys = on_the_spot(keys, nodes)
+        if "aims" in clip:
+            keys = aimed(keys, nodes, clip["aims"])
         written.append(write_clip(writer, name, keys, nodes, clip.get("seconds"), keys_a_second))
     return written

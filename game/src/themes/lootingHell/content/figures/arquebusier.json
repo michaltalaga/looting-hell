@@ -1,0 +1,44 @@
+{
+  "id": "arquebusier",
+  "name": "Arquebusier",
+  "body": {
+    "build": "man",
+    "skin": "#a87058",
+    "stoutness": 15
+  },
+  "head": {
+    "head": "head-young",
+    "furColour": "#6b5a4a",
+    "scar": "none",
+    "mark": "none",
+    "hair": "none",
+    "hairColour": "#4a3a2e",
+    "beard": "beard",
+    "beardColour": "#1a1008",
+    "hat": "hat-hood",
+    "hatColour": "#3a2e22",
+    "mask": "none"
+  },
+  "clothes": {
+    "main": "tunic",
+    "mainColour": "#4f5a30",
+    "legs": "trousers",
+    "legsColour": "#8d8372",
+    "over": "jerkin",
+    "apron": "none",
+    "belt": "belt",
+    "neck": "none",
+    "neckColour": "#6b2a22",
+    "back": "none",
+    "backColour": "#3a3430",
+    "shoulder": "none",
+    "arms": "wraps-arms",
+    "armsColour": "#8d8372",
+    "feet": "boots",
+    "feetColour": "#b5a68c"
+  },
+  "hands": {
+    "right": "arquebus",
+    "left": null
+  }
+}

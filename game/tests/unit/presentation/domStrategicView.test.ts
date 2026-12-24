@@ -193,10 +193,12 @@ describe("DOM strategic view: muster", () => {
     const checkbox = root.querySelector<HTMLInputElement>(`[data-fighter="${matriarch.id}"] input`);
     expect(checkbox?.checked).toBe(true);
     checkbox?.dispatchEvent(new Event("change"));
-    button("Seal the roster").click();
+    button("Start the mission").click();
+    button("Quick battle").click();
     button("Back to camp").click();
     expect(intents).toEqual([
       { type: "toggleMuster", fighterId: matriarch.id },
+      { type: "fightOnBoard" },
       { type: "fight" },
       { type: "goTo", phase: "camp" },
     ]);
@@ -209,7 +211,8 @@ describe("DOM strategic view: muster", () => {
     expect(checkbox?.disabled).toBe(true);
     expect(root.querySelector(`[data-fighter="${matriarch.id}"]`)?.textContent).toContain("Misses 1 mission");
     expect(root.querySelector(".app")?.classList.contains("busy")).toBe(true);
-    expect(button("Seal the roster").disabled).toBe(true);
+    expect(button("Start the mission").disabled).toBe(true);
+    expect(button("Quick battle").disabled).toBe(true);
     expect(root.textContent).not.toContain("Applied from home");
   });
 });

@@ -1,0 +1,44 @@
+{
+  "id": "camp-follower",
+  "name": "Camp follower",
+  "body": {
+    "build": "woman",
+    "skin": "#c79a7c",
+    "stoutness": 30
+  },
+  "head": {
+    "head": "head-young",
+    "furColour": "#6b5a4a",
+    "scar": "none",
+    "mark": "none",
+    "hair": "none",
+    "hairColour": "#4a3a2e",
+    "beard": "none",
+    "beardColour": "#4a3a2e",
+    "hat": "hat-coif",
+    "hatColour": "#a89c84",
+    "mask": "none"
+  },
+  "clothes": {
+    "main": "dress",
+    "mainColour": "#4a3a4a",
+    "legs": "trousers",
+    "legsColour": "#4a4038",
+    "over": "jerkin",
+    "apron": "apron",
+    "belt": "none",
+    "neck": "none",
+    "neckColour": "#6b2a22",
+    "back": "none",
+    "backColour": "#3a3430",
+    "shoulder": "none",
+    "arms": "none",
+    "armsColour": "#d8cbb0",
+    "feet": "wraps-feet",
+    "feetColour": "#b5a68c"
+  },
+  "hands": {
+    "right": "knife",
+    "left": null
+  }
+}

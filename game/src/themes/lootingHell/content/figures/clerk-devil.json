@@ -1,0 +1,44 @@
+{
+  "id": "clerk-devil",
+  "name": "Clerk-devil",
+  "body": {
+    "build": "man",
+    "skin": "#8a8078",
+    "stoutness": 0
+  },
+  "head": {
+    "head": "head-goat",
+    "furColour": "#3b3a3d",
+    "scar": "none",
+    "mark": "none",
+    "hair": "none",
+    "hairColour": "#4a3a2e",
+    "beard": "none",
+    "beardColour": "#4a3a2e",
+    "hat": "none",
+    "hatColour": "#6e6558",
+    "mask": "none"
+  },
+  "clothes": {
+    "main": "dress",
+    "mainColour": "#25222a",
+    "legs": "trousers",
+    "legsColour": "#4a4038",
+    "over": "none",
+    "apron": "none",
+    "belt": "belt",
+    "neck": "scarf",
+    "neckColour": "#c2b79c",
+    "back": "none",
+    "backColour": "#3a3430",
+    "shoulder": "none",
+    "arms": "none",
+    "armsColour": "#d8cbb0",
+    "feet": "boots",
+    "feetColour": "#b5a68c"
+  },
+  "hands": {
+    "right": "knife",
+    "left": null
+  }
+}

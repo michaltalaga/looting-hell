@@ -1,10 +1,7 @@
-import type { Stats } from "./stats";
-
-/** Guards of one kind on a mission: how many stand there, and each one's numbers. */
+/** Guards of one kind on a mission: the theme's foe they are, by id, and how many stand there. */
 export interface GuardGroup {
-  readonly name: string;
+  readonly foe: string;
   readonly count: number;
-  readonly stats: Stats;
 }
 
 /** Who guards a mission's prize: a name a rough word from the road gives, and the groups a scout counts. */
@@ -25,6 +22,8 @@ export interface MissionDefinition {
   readonly id: string;
   readonly name: string;
   readonly description: string;
+  /** The kinds of battlefield it is fought on, by id, one of them each time; none listed means any. */
+  readonly terrains?: readonly string[];
   readonly guards: MissionGuards;
   readonly reward: readonly RewardLine[];
   /** The warband types offered it, by id; none listed means every warband is. */

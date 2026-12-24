@@ -23,6 +23,8 @@ const read = (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(P
 const BIGGEST = Math.max(...TRIAL_BAND_SIZES);
 const PLACES = trialPlaces("bright");
 const KINDS = [...new Set(TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)))];
+/** Everyone the figures on trial draw: the trial's own fighters, and those that only missions field. */
+const EVERYONE = [...new Set([...KINDS, ...Object.keys(DRESSED_MODELS.smooth)])];
 const PLAYED = ["idle", "walk", "attack", "death"];
 /** The bone a figure strikes with: at the tip of what it strikes with, or where it holds the weapon the game gives it. */
 const STRIKES = "socket_hand_r";
@@ -79,9 +81,9 @@ describe("the trial battle", () => {
     expect(moodFrom("", null)).toBe("grimdark");
   });
 
-  it("fields every dressed figure of the content from the start", () => {
+  it("fields only dressed figures while its bands are small", () => {
     const { state } = trial(TRIAL_BAND_SIZES[0]).battle;
-    expect(new Set(state.reserve.map((fighter) => fighter.recruitId))).toEqual(new Set(Object.keys(DRESSED_MODELS.smooth)));
+    expect(Object.keys(DRESSED_MODELS.smooth)).toEqual(expect.arrayContaining(state.reserve.map((fighter) => fighter.recruitId)));
   });
 
   it("draws in pixel art the figures sculpted for it, where there are any, and the script's elsewhere", () => {
@@ -112,7 +114,7 @@ describe("the trial battle", () => {
     const others: Readonly<Record<string, TrialFigures>> = { [FIRST_TRIAL_LOOK]: TRIAL_FIGURES.smooth, "pixel-3-old-figures": TRIAL_FIGURES.pixelByScript };
     for (const look of looks) {
       expect(existsSync(join(PUBLIC, look.picture as string)), look.id).toBe(true);
-      for (const recruitId of KINDS) expect(look.figureOf({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId: "trial-band", look: null, fitOf: () => null })).toBe((others[look.id] ?? TRIAL_FIGURES.pixel)(recruitId));
+      for (const recruitId of KINDS) expect(look.figureOf({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId: "trial-band", figure: recruitId, look: null, fitOf: () => null })).toBe((others[look.id] ?? TRIAL_FIGURES.pixel)(recruitId));
     }
     // The same looks in both moods, but for the ground and the light.
     expect(grimdark.map(({ id }) => id)).toEqual(looks.map(({ id }) => id));
@@ -137,7 +139,7 @@ describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURE
     scene = new Scene(engine);
     library = new ModelLibrary(scene, read);
     crowd = new FighterCrowd(scene, library);
-    const everyKind = KINDS.map((recruitId) => fighterOf(recruitId, "south", { recruitId, at: SPOT }));
+    const everyKind = EVERYONE.map((recruitId) => fighterOf(recruitId, "south", { recruitId, at: SPOT }));
     crowd.draw(everyKind, ({ recruitId }) => figureOf(recruitId), 0);
     await crowd.settled();
     // What they hold is asked for once their bodies are there.
@@ -161,14 +163,14 @@ describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURE
     return corners.map((corner) => Vector3.TransformCoordinates(corner, fitMatrix(weapon, length)));
   }
 
-  it.each(KINDS)("%s has every mesh it shows, and every move the battle plays", (kind) => {
+  it.each(EVERYONE)("%s has every mesh it shows, and every move the battle plays", (kind) => {
     const body = bodyOf(kind)!;
     expect(body.parts.map((part) => part.name).sort()).toEqual([...figureOf(kind)!.show].sort());
     for (const clip of PLAYED) expect(body.clips.has(clip), clip).toBe(true);
     for (const { bone } of figureOf(kind)!.held) expect(body.sockets.has(bone), bone).toBe(true);
   });
 
-  it.each(KINDS)("%s strikes the enemy beside it, never coming out behind", async (kind) => {
+  it.each(EVERYONE)("%s strikes the enemy beside it, never coming out behind", async (kind) => {
     const figure = figureOf(kind) as FighterFigure;
     const fighter = fighterOf(kind, "south", { recruitId: kind, at: SPOT });
     const strikes = bodyOf(kind)!.sockets.get(STRIKES)!;

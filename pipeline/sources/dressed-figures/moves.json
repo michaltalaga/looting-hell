@@ -6,6 +6,9 @@
     "death": { "clip": "death" }
   },
   "strikes": {
-    "mallet": { "clip": "attack", "seconds": 1.1 }
+    "mallet": { "clip": "attack", "seconds": 1.1 },
+    "two-handed-sword": { "clip": "attack", "seconds": 1.1 },
+    "halberd": { "clip": "attack", "seconds": 1.1 },
+    "arquebus": { "clip": "shoot", "seconds": 1.1, "aims": "socket_hand_r" }
   }
 }

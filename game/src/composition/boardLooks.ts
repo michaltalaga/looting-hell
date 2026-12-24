@@ -19,10 +19,6 @@ import type { ModelUrl } from "../presentation/battle/modelCatalogue";
 import { pixelFigureOf } from "../presentation/battle/pixelFigure";
 import { startingStyle } from "../presentation/battle/stylePicker";
 
-/** The setting that keeps how the hex battle was last drawn; `?look=` in the address asks for a look. */
-export const BOARD_LOOK_SETTING = "hex-battle-look";
-/** The look a player who has chosen none starts with. */
-export const FIRST_BOARD_LOOK = "pixel-3";
 /** The sizes an art pixel comes in, in page pixels. */
 const PIXEL_SIZES = [2, 3, 4] as const;
 /** Where the looks' pictures are served from, beside the page. */

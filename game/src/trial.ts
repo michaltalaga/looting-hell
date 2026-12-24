@@ -1,9 +1,9 @@
-import { Engine } from "@babylonjs/core";
 import type { TrialMood } from "./composition/composeTrial";
 import { bandSizeFrom, composeTrial, FIRST_TRIAL_LOOK, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_CHOICES, TRIAL_MOODS, trialLooks, trialPlaces } from "./composition/composeTrial";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
 import { KeyValueSettingStore } from "./infrastructure/storage/keyValueSettingStore";
+import { boardEngine } from "./presentation/battle/babylon/boardEngine";
 import { modelCatalogue } from "./presentation/battle/modelCatalogue";
 import { siteModelFiles } from "./presentation/battle/siteModelFiles";
 import { el } from "./presentation/dom/elements";
@@ -23,8 +23,6 @@ const SETTINGS_PREFIX = "looting-hell.";
 const TRIAL_LOOK_SETTING = "trial-battle-look";
 const TRIAL_MOOD_SETTING = "trial-battle-mood";
 const SEED_RANGE = 4_294_967_296;
-/** Phones have three or more dots to a page pixel: past two a side the eye gains nothing and the graphics card draws twice as much. */
-const MOST_DOTS_A_PIXEL = 2;
 
 const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
@@ -34,7 +32,7 @@ const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
 const looks = trialLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files), settings }, openingOnBand(window.innerWidth, window.innerHeight));
 const mood = moodFrom(search, settings.read(TRIAL_MOOD_SETTING));
 const look = startingStyle(looks[mood], new URLSearchParams(search).get("look"), settings.read(TRIAL_LOOK_SETTING) ?? FIRST_TRIAL_LOOK);
-const screen = new TacticsScreen(root, (canvas) => new Engine(canvas, true, { stencil: true, limitDeviceRatio: MOST_DOTS_A_PIXEL }, true), look);
+const screen = new TacticsScreen(root, boardEngine, look);
 const fightersASide = bandSizeFrom(search);
 const place = placeFrom(search);
 const choices = root.appendChild(el("div", { className: "trial-choices" }));

@@ -1,4 +1,5 @@
-import type { BattleOpposition, BattleReadyRoster, RosterFighter } from "../../domain/contracts/battleReadyRoster";
+import type { BattleEncounter } from "../../domain/contracts/battleEncounter";
+import type { BattleReadyRoster, RosterFighter } from "../../domain/contracts/battleReadyRoster";
 import type { BattleReport, FighterAction } from "../../domain/contracts/battleReport";
 import type { LootTaken } from "../../domain/model/loot";
 import type { Theme } from "../../domain/model/theme";
@@ -43,8 +44,8 @@ const ID_RANGE = 1_000_000_000;
 
 /**
  * Stands in for the battle engine until it produces real reports: rolls a plausible battle report
- * against the opposition given, or else a rival with a rating near the warband's. Against an
- * opposition, such as a mission's guards, nothing is carried off: the mission pays for success.
+ * against a mission's guards, or else a rival with a rating near the warband's. On a mission nothing
+ * is carried off: the mission pays for success.
  */
 export class SimulatedBattle implements BattleReportSource {
   private readonly theme: Theme;
@@ -57,7 +58,8 @@ export class SimulatedBattle implements BattleReportSource {
     this.tuning = tuning;
   }
 
-  async fight(roster: BattleReadyRoster, opposition?: BattleOpposition): Promise<BattleReport> {
+  async fight(roster: BattleReadyRoster, encounter?: BattleEncounter): Promise<BattleReport> {
+    const opposition = encounter?.opposition;
     const rivalName = opposition?.name ?? pickFrom(this.random, this.theme.rivals);
     const rivalRating = opposition?.rating ?? Math.max(0, roster.rating + rollBetween(this.random, -this.tuning.rivalRatingSpread, this.tuning.rivalRatingSpread));
     const actions = roster.fighters.flatMap((fighter) => this.actionsOf(roster.warbandId, fighter));

@@ -85,7 +85,7 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await expect(page.getByTestId("battle-roster").locator("tbody [data-fighter]")).toHaveCount(6);
   await expect(page.getByTestId("mission-cost")).toHaveText("92 gold");
 
-  await page.getByRole("button", { name: "Seal the roster and fight" }).click();
+  await page.getByRole("button", { name: "Quick battle" }).click();
   const aftermath = page.getByTestId("aftermath-screen");
   await expect(aftermath).toBeVisible();
   await expect(page.getByTestId("fates").locator("tbody [data-fighter]")).toHaveCount(6);
@@ -106,7 +106,7 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
 test("the same seed fights the same battle", async ({ page, browser }) => {
   const fight = async (target: Page) => {
     await chooseMission(target);
-    await target.getByRole("button", { name: "Seal the roster and fight" }).click();
+    await target.getByRole("button", { name: "Quick battle" }).click();
     return target.getByTestId("fates").textContent();
   };
   const other = await browser.newPage();
@@ -183,9 +183,10 @@ test("the steps move between camp and the muster of the mission chosen", async (
 test("an empty muster cannot fight", async ({ page }) => {
   await chooseMission(page);
   for (const box of await page.getByRole("checkbox").all()) await box.uncheck();
-  const seal = page.getByRole("button", { name: "Seal the roster and fight" });
-  await expect(seal).toBeDisabled();
-  await expect(seal).toHaveAttribute("title", "Choose at least one fighter.");
+  const quick = page.getByRole("button", { name: "Quick battle" });
+  await expect(quick).toBeDisabled();
+  await expect(quick).toHaveAttribute("title", "Choose at least one fighter.");
+  await expect(page.getByRole("button", { name: "Start the mission" })).toBeDisabled();
 });
 
 test("Your games leads back to the list, where the game goes on as it was left", async ({ page }) => {

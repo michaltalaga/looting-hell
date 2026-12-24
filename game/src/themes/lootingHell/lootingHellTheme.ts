@@ -8,6 +8,7 @@ import { LANDSKNECHTS } from "./landsknechts";
 import { MAD_MEGS_MOB } from "./madMegsMob";
 import abilities from "./content/abilities.json";
 import equipment from "./content/equipment.json";
+import foes from "./content/foes.json";
 import missions from "./content/missions.json";
 
 /** The first theme: mortal warbands raiding Hell for loot. */
@@ -29,6 +30,7 @@ export const LOOTING_HELL: Theme = {
   },
   home: HELLMOUTH_CAMP,
   missions,
+  foes,
   // The first is the warband a new campaign starts with.
   warbandTypes: [MAD_MEGS_MOB, LANDSKNECHTS],
   equipment,

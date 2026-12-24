@@ -2,7 +2,7 @@ import type { StatDefinition } from "../../src/domain/model/stats.ts";
 import type { Ruleset } from "../../src/domain/rules/ruleset.ts";
 import { uniqueId } from "../editor/ids.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../editor/json.ts";
-import type { JsonObject } from "../editor/json.ts";
+import type { Json, JsonObject } from "../editor/json.ts";
 import type { Collection, Comparison, ContentCheck, ContentSnapshot, EditorContent, Field, RecordPanel, RecordSchema } from "../editor/schema.ts";
 import { menuOf } from "./menu.ts";
 import { ART_FIELDS, BLANK_ART, CONCEPT_ART_DRAFTS } from "./art/warbandArt.ts";
@@ -60,6 +60,9 @@ function cooldownNote(ability: JsonObject): string | undefined {
 
 const idsOf = (records: readonly JsonObject[]) => records.map(idOf);
 
+/** The dressed figure a fighter type fights as on missions. */
+const FIGURE: Field = { kind: "ref", key: "figure", label: "Dressed figure", collection: "figures", none: "None: put together from its look", advanced: true };
+
 /**
  * A fighter type as a game's card shows it: its price, its stats big, its weapons with their
  * numbers, its other gear and its abilities; how it looks is under Advanced, beside its made figure. The
@@ -78,6 +81,7 @@ function fighterTypeSchema(numbers: GameNumbers, fighters: FighterDesign): Recor
       statTiles("stats", "Stats", stats),
       CARRIED,
       ABILITIES,
+      FIGURE,
       { ...LOOK, advanced: true },
       ...fighters.fighterFields,
     ],
@@ -92,6 +96,7 @@ function fighterTypeSchema(numbers: GameNumbers, fighters: FighterDesign): Recor
         stats: lowest,
         equipment: [],
         abilities: [],
+        figure: null,
         look: BLANK_LOOK,
         ...fighters.blank,
       };
@@ -180,15 +185,23 @@ function fighterTypesSideBySide(stats: readonly StatDefinition[]): Comparison {
   return { id: "fighter-types", label: "Fighter types side by side", collection: "warbands", list: "recruits", columns: ["name", "cost", ...stats.map((stat) => `stats.${stat.id}`), "hireable", "equipment"] };
 }
 
-/** Every fighter type's look checked against the bodies and parts there are. */
+/** Every fighter type's look and dressed figure checked against the bodies, parts and figures there are. */
 const LOOKS_CHECK: ContentCheck = {
   problems: (content: ContentSnapshot) =>
     (content.get("warbands") ?? []).flatMap((warband) =>
       asArray(warband["recruits"])
         .filter(isJsonObject)
-        .flatMap((recruit) => lookProblems(recruit["look"], `${textOf(warband["name"])}: ${textOf(recruit["name"])}`, content))
+        .flatMap((recruit) => {
+          const owner = `${textOf(warband["name"])}: ${textOf(recruit["name"])}`;
+          return [...lookProblems(recruit["look"], owner, content), ...figureProblems(recruit["figure"], owner, content)];
+        })
     ),
 };
+
+function figureProblems(figure: Json | undefined, owner: string, content: ContentSnapshot): string[] {
+  if (typeof figure !== "string" || (content.get("figures") ?? []).some((record) => record["id"] === figure)) return [];
+  return [`${owner}'s dressed figure "${figure}" doesn't exist`];
+}
 
 /**
  * What Looting Hell lets the editor change: its warbands, equipment and abilities, checked by the

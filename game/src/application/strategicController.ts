@@ -5,7 +5,7 @@ import type { PageNavigator } from "../domain/ports/pageNavigator";
 import type { CampaignContext } from "./campaignContext";
 import type { CampaignSession, SessionEvent } from "./campaignSession";
 import type { DebugTool } from "./debug/debugTools";
-import { chosenMission, oppositionOf } from "./queries";
+import { chosenMission, encounterOf } from "./queries";
 import type { Intent } from "./view/intent";
 import type { StrategicView } from "./view/strategicView";
 import { strategicViewModel } from "./view/strategicViewModel";
@@ -18,7 +18,7 @@ export interface ControllerDependencies {
   readonly view: StrategicView;
   /** Fights a quick battle from a roster. */
   readonly battles: BattleReportSource;
-  /** Fights a battle the player leads turn by turn on the hex board. */
+  /** Fights the mission itself, which the player leads turn by turn. */
   readonly boardBattles: BattleReportSource;
   /** Opens the list of the player's games. */
   readonly navigator: PageNavigator;
@@ -87,7 +87,7 @@ export class StrategicController {
     this.render();
     try {
       const mission = chosenMission(this.deps.context, this.deps.session.state);
-      const report = await battles.fight(roster, mission ? oppositionOf(this.deps.context, mission) : undefined);
+      const report = await battles.fight(roster, mission ? encounterOf(this.deps.context, mission) : undefined);
       this.busy = false;
       this.deps.session.dispatch({ type: "recordBattle", report });
     } catch (error) {

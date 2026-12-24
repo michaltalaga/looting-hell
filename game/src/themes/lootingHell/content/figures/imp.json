@@ -1,0 +1,44 @@
+{
+  "id": "imp",
+  "name": "Imp",
+  "body": {
+    "build": "man",
+    "skin": "#a34a35",
+    "stoutness": 0
+  },
+  "head": {
+    "head": "head-goat",
+    "furColour": "#7a2a1c",
+    "scar": "none",
+    "mark": "none",
+    "hair": "none",
+    "hairColour": "#4a3a2e",
+    "beard": "none",
+    "beardColour": "#4a3a2e",
+    "hat": "none",
+    "hatColour": "#6e6558",
+    "mask": "none"
+  },
+  "clothes": {
+    "main": "tunic",
+    "mainColour": "#3a2620",
+    "legs": "trousers",
+    "legsColour": "#2f221e",
+    "over": "none",
+    "apron": "none",
+    "belt": "none",
+    "neck": "none",
+    "neckColour": "#6b2a22",
+    "back": "none",
+    "backColour": "#3a3430",
+    "shoulder": "none",
+    "arms": "wraps-arms",
+    "armsColour": "#6e5a48",
+    "feet": "none",
+    "feetColour": "#b5a68c"
+  },
+  "hands": {
+    "right": "knife",
+    "left": null
+  }
+}

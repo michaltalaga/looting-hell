@@ -74,7 +74,7 @@ type Draw = (order: FigureOrder, modelUrl: ModelUrl) => FighterFigure | null;
 
 /** A fighter type as a look draws it, with only what it holds in its hands; `weapon` in its right hand in place of its own. */
 function figureFor({ recruitId, warbandTypeId, look }: (typeof TYPES)[number], draw: Draw, weapon = look?.rightHand ?? null): FighterFigure {
-  const figure = draw({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId, look: look && { ...look, rightHand: weapon }, fitOf }, modelUrl) as FighterFigure;
+  const figure = draw({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId, figure: null, look: look && { ...look, rightHand: weapon }, fitOf }, modelUrl) as FighterFigure;
   return { ...figure, held: figure.held.filter((part) => part.bone.startsWith("socket_hand")) };
 }
 

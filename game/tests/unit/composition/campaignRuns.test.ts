@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CampaignContext } from "../../../src/application/campaignContext";
-import { chosenMission, missionsOffered, oppositionOf, previewMuster } from "../../../src/application/queries";
+import { chosenMission, encounterOf, missionsOffered, previewMuster } from "../../../src/application/queries";
 import type { CampaignState } from "../../../src/domain/model/campaign";
 import type { RandomSource } from "../../../src/domain/ports/randomSource";
 import { SimulatedBattle } from "../../../src/infrastructure/battle/simulatedBattle";
@@ -36,7 +36,7 @@ function toMuster(state: CampaignState, ctx: CampaignContext) {
 function fightMission(battle: SimulatedBattle, state: CampaignState, ctx: CampaignContext) {
   const mission = chosenMission(ctx, state);
   if (!mission) throw new Error("No mission chosen");
-  return battle.fight(previewMuster(ctx, state).roster, oppositionOf(ctx, mission));
+  return battle.fight(previewMuster(ctx, state).roster, encounterOf(ctx, mission));
 }
 
 async function playCampaign(ctx: CampaignContext, battleRandom: RandomSource, battles: number) {

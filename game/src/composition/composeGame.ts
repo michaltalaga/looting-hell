@@ -35,7 +35,7 @@ export interface HostServices {
   readonly theme?: Theme;
   /** Defaults to a simulated battle until the battle engine produces reports. */
   readonly battles?: BattleReportSource;
-  /** The turn-based battle on the hex board, which needs a screen of its own; defaults to the quick battle. */
+  /** Missions fought turn by turn, which need a screen of their own; defaults to the quick battle. */
   readonly boardBattles?: BattleReportSource;
   /** Whether the player may use debug mode's tools, such as adding gold. Defaults to no. */
   readonly debug?: boolean;

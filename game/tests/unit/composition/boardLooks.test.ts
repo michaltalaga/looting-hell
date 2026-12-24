@@ -5,7 +5,7 @@ import { NullEngine } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
 import { trialLooks } from "../../../src/composition/composeTrial";
 import type { LookSources } from "../../../src/composition/boardLooks";
-import { boardLooks, FIRST_BOARD_LOOK, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "../../../src/composition/boardLooks";
+import { boardLooks, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "../../../src/composition/boardLooks";
 import { modelPath } from "../../../src/presentation/battle/modelCatalogue";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import type { GridBattleStage } from "../../../src/presentation/battle/babylon/gridBattleStage";
@@ -20,9 +20,8 @@ const bothWays = boardLooks(SOURCES, { depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTI
 const inPublic = (path: string) => existsSync(join(import.meta.dirname, "../../../public", path));
 
 describe("the hex battle's looks", () => {
-  it("are pixel art in three sizes and the smooth 3D, each with a picture, starting with a size of pixel", () => {
+  it("are pixel art in three sizes and the smooth 3D, each with a picture", () => {
     expect(looks.map((look) => look.id)).toEqual(["pixel-2", "pixel-3", "pixel-4", "3d"]);
-    expect(looks.some((look) => look.id === FIRST_BOARD_LOOK)).toBe(true);
     for (const look of looks) expect(inPublic(look.picture as string), look.id).toBe(true);
   });
 
@@ -48,12 +47,12 @@ describe("the hex battle's looks", () => {
     const [pixel, smooth] = [looks[0]!, looks[3]!];
     for (const type of LOOTING_HELL.warbandTypes) {
       for (const recruit of type.recruits) {
-        const order = { fighter: fighterOf("a", "south", { recruitId: recruit.id }), warbandTypeId: type.id, look: recruit.look ?? null, fitOf: () => null };
+        const order = { fighter: fighterOf("a", "south", { recruitId: recruit.id }), warbandTypeId: type.id, figure: null, look: recruit.look ?? null, fitOf: () => null };
         expect(inPublic(pixel.figureOf(order)!.body), `${type.id} ${recruit.id}`).toBe(true);
         expect(smooth.figureOf(order)!.body).toContain("bodies");
       }
     }
-    expect(smooth.figureOf({ fighter: fighterOf("a", "south"), warbandTypeId: "mob", look: null, fitOf: () => null })).toBeNull();
+    expect(smooth.figureOf({ fighter: fighterOf("a", "south"), warbandTypeId: "mob", figure: null, look: null, fitOf: () => null })).toBeNull();
   });
 });
 

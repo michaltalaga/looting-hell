@@ -5,7 +5,7 @@ import type { Stats } from "../model/stats";
 export interface RosterFighter {
   readonly id: string;
   readonly name: string;
-  /** The kind of fighter it is in its warband type, which says how it looks. */
+  /** The kind of fighter it is, in its warband type or among the theme's foes, which says how it looks. */
   readonly recruitId: string;
   readonly stats: Stats;
   readonly equipment: readonly string[];
