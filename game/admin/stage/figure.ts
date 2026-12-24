@@ -1,3 +1,5 @@
+import type { Mesh } from "@babylonjs/core";
+
 /**
  * What the stage shows: a model, which of its meshes show and in what colours, and other models held
  * at its bones, such as a body dressed, armed and given a hat. A model with no skeleton (a sword alone)
@@ -21,6 +23,8 @@ export interface Figure {
   readonly attached?: readonly Attachment[];
   /** The kind of scenery it is, such as a building, where it is a piece of it: a look may draw scenery by materials of its own. */
   readonly scenery?: string;
+  /** What lies in it that is drawn by code rather than read from a file, such as the water in a pool. It casts no shadow. */
+  readonly surfaces?: readonly Surface[];
   /** It only stands by to show how big the others are: it stays at rest, and none of its moves are offered. */
   readonly forScale?: boolean;
   /** What the figure itself is when it is pointed at, by the name its maker gives; nothing is found there when not given. What it wears and holds have names of their own. */
@@ -33,6 +37,14 @@ export interface Figure {
   readonly label?: string;
   /** The moves it is shown making, leaving out those whose clip it lacks; every clip it has when none are left. */
   readonly moves?: readonly FigureMove[];
+}
+
+/** A surface drawn by code: the material a look has for it, by its name, and its shape, given to a mesh made for it. */
+export interface Surface {
+  readonly material: string;
+  /** What its shape was made from, as words: a surface of other words is drawn anew. */
+  readonly madeFrom: string;
+  applyTo(mesh: Mesh): void;
 }
 
 /** A move a figure can be shown making, such as a walk or a blow. */

@@ -78,7 +78,6 @@ def oil_vat(m) -> list:
     return [
         lathe("vat", [(0.0, 0.4), (0.62, 0.42), (0.68, 1.1), (0.58, 1.12), (0.58, 0.98), (0.0, 0.98)], m["rust"], SIDES),
         lathe("pitch", [(0.0, 1.0), (0.6, 1.0), (0.0, 1.02)], m["pitch"], SIDES),
-        *(rugged("bubble", (0.18, 0.18, 0.12), at, m["pitch"], seed=3, roughness=0.04) for at in ((0.2, 0.15, 1.02), (-0.24, -0.1, 1.02))),
         *(bar("leg", (0.62 * math.cos(math.radians(turn)), 0.62 * math.sin(math.radians(turn)), 0.0), (0.5 * math.cos(math.radians(turn)), 0.5 * math.sin(math.radians(turn)), 0.6), 0.07, m["iron"]) for turn in (45, 135, 225, 315)),
         lathe("coals", [(0.0, 0.0), (0.5, 0.0), (0.3, 0.16), (0.0, 0.2)], m["flame"], 9),
         bar("ladle", (0.15, 0.1, 1.0), (0.75, 0.55, 1.75), 0.045, m["wood"]),

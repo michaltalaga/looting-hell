@@ -79,9 +79,13 @@ export function offRoad(road: readonly GroundPoint[], at: GroundPoint): number {
 }
 
 /** How deep in the stream's bed a place is, from 0 on its banks to 1 at the bottom. */
-export function inStream({ x, z }: GroundPoint): number {
-  const off = Math.abs(z - STREAM.z - STREAM.bend * x * Math.sin(x * 0.21));
-  return 1 - eased((off - STREAM.halfWidth) / STREAM.bank);
+export function inStream(at: GroundPoint): number {
+  return 1 - eased((Math.abs(fromStream(at)) - STREAM.halfWidth) / STREAM.bank);
+}
+
+/** How far past the middle of the winding stream a place is, in metres: less than 0 on the viewer's side. */
+export function fromStream({ x, z }: GroundPoint): number {
+  return z - STREAM.z - STREAM.bend * x * Math.sin(x * 0.21);
 }
 
 function roadsidePlot(id: string, index: number, road: readonly GroundPoint[]): RoadPlot {

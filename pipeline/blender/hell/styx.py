@@ -2,13 +2,13 @@
 import math
 import random
 
+from hell.acheron import shore
 from solids import bar, box, lathe, placed, rugged, skull, tapered
 
 
 def bog_pool(m) -> list:
     """A pool of black water with rotten leaves on it, two drowned faces under the surface."""
-    built = [lathe("water", [(0.0, 0.07), (1.35, 0.07), (1.45, 0.0)], m["black_water"], 13)]
-    built += [rugged("bank", (0.7, 0.5, 0.3), (1.42 * math.cos(math.tau * index / 12), 1.42 * math.sin(math.tau * index / 12), 0.03), m["bog"], seed=70 + index, roughness=0.18) for index in range(12)]
+    built = shore(m["bog"], 1.42, 0.42, 70)
     built += [lathe("pad", [(0.0, 0.1), (size, 0.1), (size, 0.08)], m["leaves"], 8) for size in (0.26, 0.2, 0.3)]
     for pad, at in zip(built[-3:], ((-0.65, 0.4), (0.3, 0.75), (0.75, -0.55))):
         pad.location = (*at, 0)

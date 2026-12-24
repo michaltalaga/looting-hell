@@ -1,7 +1,8 @@
 import { Color3, PBRMaterial, Texture, VertexData } from "@babylonjs/core";
 import type { Material, Mesh, Scene } from "@babylonjs/core";
-import type { PropKind } from "../../../domain/model/battlefield";
+import type { LiquidKind, PropKind } from "../../../domain/model/battlefield";
 import { MAX_LIGHTS } from "./flatSurfaces";
+import { LiquidMaterials } from "./liquid/liquidMaterials";
 import { planarMapped } from "./planarMapping";
 import type { SurfaceName } from "./shapeBuilder";
 import type { SurfaceLook } from "./surfaceLook";
@@ -52,6 +53,7 @@ export class TexturedSurfaces implements SurfaceLook {
   private readonly scene: Scene;
   private readonly folder: string;
   private readonly plain: SurfaceLook;
+  private readonly liquids: LiquidMaterials;
   private readonly textures = new Map<string, Texture>();
   private readonly materials = new Map<string, PBRMaterial>();
 
@@ -60,6 +62,7 @@ export class TexturedSurfaces implements SurfaceLook {
     this.scene = scene;
     this.folder = folder;
     this.plain = plain;
+    this.liquids = new LiquidMaterials(scene);
   }
 
   material(surface: SurfaceName, glow: string | null): Material {
@@ -75,6 +78,10 @@ export class TexturedSurfaces implements SurfaceLook {
     mesh.geometry?.releaseForMesh(mesh);
     mapped.applyToMesh(mesh);
     mesh.material = material;
+  }
+
+  liquid(kind: LiquidKind): Material {
+    return this.liquids.of(kind);
   }
 
   ground(kind: string): Material | null {

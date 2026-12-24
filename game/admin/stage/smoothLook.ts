@@ -1,5 +1,5 @@
 import { BackgroundMaterial, Color3, Color4, DirectionalLight, HemisphericLight, Matrix, MeshBuilder, ShadowGenerator, Vector3 } from "@babylonjs/core";
-import type { ArcRotateCamera, Mesh, Scene } from "@babylonjs/core";
+import type { ArcRotateCamera, Material, Mesh, Scene } from "@babylonjs/core";
 import type { StageDress, StageLook, StageLookFactory, Standing } from "./stageLook.ts";
 import { BACKDROP } from "./stageLook.ts";
 
@@ -59,9 +59,13 @@ class SmoothLook implements StageLook {
     this.dress?.scenery(mesh, kind);
   }
 
-  show({ meshes }: Standing): void {
+  surface(name: string): Material | null {
+    return this.dress?.surface(name) ?? null;
+  }
+
+  show({ meshes, surfaces }: Standing): void {
     const map = this.shadows.getShadowMap();
-    if (map) map.renderList = [...meshes];
+    if (map) map.renderList = meshes.filter((mesh) => !surfaces.includes(mesh));
     // Materials decide whether they read the shadow map when they compile, so they must look again now there are casters.
     this.scene.markAllMaterialsAsDirty(LIGHTS_CHANGED);
   }

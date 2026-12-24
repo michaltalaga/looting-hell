@@ -6,26 +6,46 @@ from solids import bar, box, chain, lathe, prism, rugged, ship_hull, skull
 from parts import placed
 
 
-def river(m, water: str, seed: int) -> list:
-    """A stretch of river four metres long and three wide, to lay end to end: ragged banks, the water low between them."""
+def river(m, seed: int) -> list:
+    """The banks of a stretch of river four metres long and three wide, to lay end to end: rocks of every size, some lying in the water. The game draws the water itself, moving (a prop's `liquid`)."""
     rng = random.Random(seed)
-    built = [box("water", (4.0, 2.9, 0.1), (0, 0, 0.05), m[water])]
+    built = []
     for side in (-1, 1):
-        x = -1.75
-        while x < 1.9:
-            long = min(rng.uniform(0.5, 0.95), 2.0 - x)
-            built.append(rugged("bank", (long * 1.25, rng.uniform(0.42, 0.62), rng.uniform(0.36, 0.6)), (min(1.62, x + long / 2 - 0.12), side * rng.uniform(1.34, 1.46), 0.06), m["basalt"], seed=seed + len(built)))
-            x += long
+        # Rocks lie in heaps, a big one with smaller ones round it, with bare bank between, so it doesn't look like a kerb.
+        for middle in rng.sample((-1.55, -0.75, 0.1, 0.9, 1.6), 3 if side == 1 else 2):
+            wide = rng.uniform(0.4, 1.05)
+            at = (max(wide / 2 - 2.0, min(2.0 - wide / 2, middle + rng.uniform(-0.25, 0.25))), side * rng.uniform(1.25, 1.5))
+            built.append(rugged("bank", (wide, wide * rng.uniform(0.55, 0.85), wide * rng.uniform(0.4, 0.75)), (*at, 0.0), m["basalt"], seed=seed + len(built)))
+            for _ in range(rng.randint(1, 4)):
+                turn, small = rng.uniform(0, math.tau), wide * rng.uniform(0.2, 0.45)
+                out = wide * rng.uniform(0.5, 0.95)
+                spot = (max(-1.9, min(1.9, at[0] + out * math.cos(turn))), max(-1.65, min(1.65, at[1] + out * 0.7 * math.sin(turn))), 0.0)
+                built.append(rugged("stone", (small, small * rng.uniform(0.7, 1.0), small * rng.uniform(0.5, 0.9)), spot, m["basalt"], seed=seed + len(built)))
+    # The banks reach the ends of the stretch, so that it keeps its size.
+    built += [rugged("stone", (0.3, 0.26, 0.16), (end * 1.85, end * 1.6, 0.0), m["basalt"], seed=seed + 90, roughness=0.1) for end in (-1, 1)]
+    return built
+
+
+def shore(mat, radius: float, tall: float, seed: int) -> list:
+    """The rocks or tufts round a pool: big ones this tall in uneven bunches, small ones between them and in the shallows."""
+    rng = random.Random(seed)
+    built = []
+    for index in range(8):
+        turn, wide = math.tau * (index + rng.uniform(-0.32, 0.32)) / 8, rng.uniform(0.45, 0.85)
+        built.append(rugged("bank", (wide, wide * rng.uniform(0.65, 0.9), tall * rng.uniform(0.6, 1.15)), (radius * math.cos(turn), radius * math.sin(turn), 0.0), mat, seed=seed + index, roughness=0.18))
+    for index in range(12):
+        turn, out, wide = rng.uniform(0, math.tau), radius * rng.uniform(0.82, 1.08), rng.uniform(0.12, 0.28)
+        built.append(rugged("stone", (wide, wide, wide * 0.7), (out * math.cos(turn), out * math.sin(turn), 0.0), mat, seed=seed + 20 + index, roughness=0.18))
     return built
 
 
 def black_river(m) -> list:
-    return [*river(m, "black_water", 71), *skull((0.7, 0.3, -0.02), 0.36, m, turn=30, lean=-30), bar("arm", (-0.8, -0.2, 0.0), (-0.72, -0.24, 0.5), 0.06, m["pale_flesh"], 5), box("hand", (0.16, 0.07, 0.2), (-0.7, -0.25, 0.58), m["pale_flesh"], (0, 14, 0))]
+    return [*river(m, 71), *skull((0.7, 0.3, -0.02), 0.36, m, turn=30, lean=-30), bar("arm", (-0.8, -0.2, 0.0), (-0.72, -0.24, 0.5), 0.06, m["pale_flesh"], 5), box("hand", (0.16, 0.07, 0.2), (-0.7, -0.25, 0.58), m["pale_flesh"], (0, 14, 0))]
 
 
 def blood_river(m) -> list:
     bones = [bar("rib", (x, 0.1, 0.0), (x + 0.06, -0.12, 0.42), 0.04, m["bone"], 5, 0.02) for x in (-0.4, -0.22, -0.04)]
-    return [*river(m, "blood", 79), *bones, *skull((0.9, -0.25, -0.02), 0.34, m, turn=-20, lean=-24)]
+    return [*river(m, 79), *bones, *skull((0.9, -0.25, -0.02), 0.34, m, turn=-20, lean=-24)]
 
 
 def ferry(m) -> list:

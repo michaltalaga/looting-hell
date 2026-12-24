@@ -1,4 +1,4 @@
-import type { AbstractMesh, ArcRotateCamera, Mesh, Scene, Skeleton, Vector3 } from "@babylonjs/core";
+import type { AbstractMesh, ArcRotateCamera, Material, Mesh, Scene, Skeleton, Vector3 } from "@babylonjs/core";
 
 /** What is behind the figures, and the ground they stand on, one with it: a warm grey, light enough for dark clothes to stand out from. */
 export const BACKDROP = "#6b645d";
@@ -11,11 +11,14 @@ export interface StageDress {
   held(mesh: Mesh): void;
   /** A mesh of a piece of scenery of this kind. */
   scenery(mesh: Mesh, kind: string): void;
+  /** The material for a surface drawn by code, such as water, by its name; null where the look has none. */
+  surface(name: string): Material | null;
 }
 
-/** What stands on a stage: every mesh drawn, and the bones of the figures among it. */
+/** What stands on a stage: every mesh drawn, those of them that lie flat and cast no shadow, and the bones of the figures among it. */
 export interface Standing {
   readonly meshes: readonly AbstractMesh[];
+  readonly surfaces: readonly AbstractMesh[];
   readonly skeletons: readonly Skeleton[];
 }
 

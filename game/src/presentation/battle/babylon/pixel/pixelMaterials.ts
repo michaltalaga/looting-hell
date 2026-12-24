@@ -1,6 +1,8 @@
 import { Color3, Constants, RawTexture, ShaderMaterial, Texture } from "@babylonjs/core";
 import type { BaseTexture, Scene } from "@babylonjs/core";
+import type { LiquidKind } from "../../../../domain/model/battlefield";
 import type { PixelLight } from "./pixelLight";
+import { LIQUID_ATTRIBUTES, pixelLiquid } from "./pixelLiquid";
 import type { PixelKind, Tones } from "./pixelShaders";
 import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, PRESSED_FRAGMENT, PRESSED_VERTEX, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
 import { TILE_SIZE } from "./pixelTile";
@@ -122,6 +124,11 @@ export class PixelMaterials {
     });
     material.setTexture("tile", this.tile(surface));
     return material;
+  }
+
+  /** Water, blood or pitch, for the meshes a `LiquidView` makes. */
+  liquid(kind: LiquidKind): ShaderMaterial {
+    return this.keep(`liquid ${kind}`, pixelLiquid(kind, TEXELS_PER_METRE), { attributes: LIQUID_ATTRIBUTES });
   }
 
   /** Ground of one colour (`#rrggbb`), on which only shadows show. */

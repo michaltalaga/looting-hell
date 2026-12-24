@@ -14,5 +14,21 @@
   "cover": "heavy",
   "blocksMovement": true,
   "glow": null,
-  "hasFront": true
+  "hasFront": true,
+  "liquids": [
+    {
+      "kind": "blood",
+      "form": "bowl",
+      "width": 2.4,
+      "depth": 2.4,
+      "height": 0.8
+    },
+    {
+      "kind": "blood",
+      "form": "bowl",
+      "width": 1.96,
+      "depth": 1.96,
+      "height": 1.8
+    }
+  ]
 }

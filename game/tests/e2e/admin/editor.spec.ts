@@ -422,6 +422,12 @@ async function openFromMenu(page: Page, way: readonly string[], name: string): P
   await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible();
 }
 
+/** The middle of a river on its page, as drawn now; nothing there moves but the river itself. */
+async function river(page: Page): Promise<Buffer> {
+  const { x, y, width, height } = (await stage(page).boundingBox())!;
+  return page.screenshot({ ...DRAWN, clip: { x: x + width * 0.25, y: y + height * 0.42, width: width * 0.25, height: height * 0.12 } });
+}
+
 test("a preview fits its page at any window's size, so nothing scrolls on a page that holds little else", async ({ page }) => {
   for (const place of ["models/hellhound", "camp/bell-of-alarms", "parts/cleaver", "props/barrel"]) {
     await page.goto(`/#record/${place}`);
@@ -532,6 +538,21 @@ test("a prop is one entry with its full-quality model, whose page a link opens; 
   await openFromMenu(page, ["Assets", "Props", "Buildings", "Not in full quality yet"], "Gallows");
   await expect(stage(page)).toHaveAttribute("data-figures", "2", DRAWN);
   await expect(page.locator(".version-tag")).toBeVisible();
+});
+
+test("a river's page shows its blood flowing, and as it is changed: gone once it is taken out, back once Discard is pressed", async ({ page }) => {
+  await page.goto("/#record/props/blood-river");
+  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+  const inFull = await triangles(page);
+  const flowing = await river(page);
+  await expect.poll(async () => (await river(page)).equals(flowing), DRAWN).toBe(false);
+
+  await page.getByText("How it is made").click();
+  await page.getByText("Water, blood and pitch").click();
+  await page.getByRole("button", { name: "Remove blood" }).click();
+  await expect.poll(() => triangles(page), DRAWN).toBeLessThan(inFull);
+  await page.getByRole("button", { name: "Discard" }).click();
+  await expect.poll(() => triangles(page), DRAWN).toBe(inFull);
 });
 
 test("a building of the camp stands at each of its levels, each named, with no switch where there is no pixel art", async ({ page }) => {

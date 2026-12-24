@@ -53,7 +53,6 @@ def cauldron(m) -> list:
     built = [
         lathe("pot", [(0.0, 0.42), (0.55, 0.45), (0.92, 0.75), (1.02, 1.15), (0.95, 1.5), (1.06, 1.6), (0.98, 1.66), (0.86, 1.56), (0.86, 1.38), (0.0, 1.38)], m["iron"], 16),
         lathe("stew", [(0.0, 1.4), (0.88, 1.4), (0.0, 1.43)], m["blood"], 16),
-        *(rugged("bubble", (0.22, 0.22, 0.16), at, m["blood"], seed=index, roughness=0.05) for index, at in enumerate(((0.35, 0.2, 1.42), (-0.3, -0.3, 1.42), (-0.15, 0.42, 1.42)))),
         *(rugged("stone", (0.42, 0.42, 0.6), (0.72 * math.cos(math.radians(turn)), 0.72 * math.sin(math.radians(turn)), 0.24), m["cave_stone"], seed=turn, roughness=0.12) for turn in (30, 150, 270)),
         *(bar("log", (0.62 * math.cos(math.radians(turn)), 0.62 * math.sin(math.radians(turn)), 0.09), (-0.12 * math.cos(math.radians(turn)), -0.12 * math.sin(math.radians(turn)), 0.16), 0.09, m["charred"], 6) for turn in (-30, 90, 205, 340)),
         lathe("coals", [(0.0, 0.0), (0.66, 0.0), (0.4, 0.14), (0.0, 0.2)], m["flame"], 11),

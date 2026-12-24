@@ -1,6 +1,6 @@
 import { PBRMaterial, VertexData } from "@babylonjs/core";
 import type { BaseTexture, Material, Mesh } from "@babylonjs/core";
-import type { PropKind } from "../../../../domain/model/battlefield";
+import type { LiquidKind, PropKind } from "../../../../domain/model/battlefield";
 import { planarMapped } from "../planarMapping";
 import type { SurfaceName } from "../shapeBuilder";
 import type { SceneryLook } from "../surfaceLook";
@@ -23,6 +23,10 @@ export class PixelSurfaces implements SceneryLook {
 
   material(surface: SurfaceName, glow: string | null): Material {
     return this.materials.surface(surface, glow);
+  }
+
+  liquid(kind: LiquidKind): Material {
+    return this.materials.liquid(kind);
   }
 
   dress(mesh: Mesh, kind: PropKind): void {

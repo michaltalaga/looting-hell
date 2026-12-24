@@ -1,6 +1,6 @@
 import { PIXEL_SIZES, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "../../../src/composition/boardLooks.ts";
 import type { PixelDepth } from "../../../src/composition/boardLooks.ts";
-import type { PropKind } from "../../../src/domain/model/battlefield.ts";
+import type { LiquidKind, PropKind } from "../../../src/domain/model/battlefield.ts";
 import { FlatSurfaces } from "../../../src/presentation/battle/babylon/flatSurfaces.ts";
 import { litForTheViewer } from "../../../src/presentation/battle/babylon/fighterLight.ts";
 import { perspectiveFrom } from "../../../src/presentation/battle/babylon/pixel/pixelLens.ts";
@@ -19,6 +19,7 @@ const asInBattle: StageDressFactory = (scene, camera) => {
     body: (mesh) => light.body(mesh),
     held: (mesh) => light.held(mesh),
     scenery: (mesh, kind) => surfaces.dress(mesh, kind as PropKind),
+    surface: (name) => surfaces.liquid(name as LiquidKind),
     dispose: () => light.dispose(),
   };
 };

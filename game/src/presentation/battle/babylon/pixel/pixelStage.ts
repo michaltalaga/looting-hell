@@ -122,7 +122,7 @@ export class PixelStage implements GridStage {
   drawCells(space: GridSpace, highlights: TacticalHighlights): void {
     if (space !== this.space && this.board) {
       this.space = space;
-      this.ground.show(this.board, space);
+      this.ground.show(this.board, space, this.lastFrame?.props ?? []);
       this.changed = true;
     }
     this.ground.light(highlights);

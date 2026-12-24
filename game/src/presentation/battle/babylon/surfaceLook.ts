@@ -1,5 +1,5 @@
 import type { Material, Mesh, Scene } from "@babylonjs/core";
-import type { PropKind } from "../../../domain/model/battlefield";
+import type { LiquidKind, PropKind } from "../../../domain/model/battlefield";
 import type { SurfaceName } from "./shapeBuilder";
 
 /** How the board's scenery looks: plain colours, textures, or whatever a new look brings. */
@@ -11,6 +11,8 @@ export interface SceneryLook {
    * the look may draw it with a material of its own, and give it what that needs (texture coordinates), or leave it.
    */
   dress(mesh: Mesh, kind: PropKind): void;
+  /** The material a liquid is drawn with, for the meshes a `LiquidView` makes. */
+  liquid(kind: LiquidKind): Material;
 }
 
 /** How the whole board looks: its scenery, and the ground under it. */

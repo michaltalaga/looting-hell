@@ -64,6 +64,42 @@ const FIRES: Field = {
   },
 };
 
+/** What a liquid in a prop is, and how it lies there. */
+const LIQUID_KINDS: readonly Option[] = [
+  { id: "water", label: "Water" },
+  { id: "blood", label: "Blood" },
+  { id: "pitch", label: "Pitch" },
+];
+const LIQUID_FORMS: readonly Option[] = [
+  { id: "stream", label: "Stream, on into the next piece" },
+  { id: "pool", label: "Pool on the ground" },
+  { id: "bowl", label: "Round, full to its rim" },
+  { id: "trough", label: "Square, full to its rim" },
+];
+
+/** The liquids in a prop, which the game draws moving over its model. */
+const LIQUIDS: Field = {
+  kind: "list",
+  key: "liquids",
+  label: "Water, blood and pitch",
+  itemLabel: "liquid",
+  beside: "made",
+  folded: true,
+  layout: "rows",
+  item: {
+    titleKey: "kind",
+    fields: [
+      { kind: "choice", key: "kind", label: "What", options: LIQUID_KINDS },
+      { kind: "choice", key: "form", label: "How it lies", options: LIQUID_FORMS },
+      { kind: "number", key: "width", label: "Width (m)", ...METRES },
+      { kind: "number", key: "depth", label: "Depth, front to back (m)", ...METRES },
+      { kind: "number", key: "height", label: "Above the ground (m)", min: 0, max: METRES.max, step: METRES.step },
+      { kind: "boolean", key: "boils", label: "Boils" },
+    ],
+    blank: () => ({ kind: "water", form: "pool", width: 2, depth: 2, height: 0, boils: false }),
+  },
+};
+
 /** Whether a prop was made again in full quality, as the grim one that ordinary 3D shows in its place. */
 export const hasGrimTwin = (prop: JsonObject, props: readonly JsonObject[]): boolean => props.some((other) => idOf(other) === grimId(idOf(prop)));
 
@@ -99,8 +135,9 @@ export const PROPS: Collection = {
       { kind: "choice", key: "cover", label: "Cover", options: COVER },
       { kind: "boolean", key: "blocksMovement", label: "Blocks movement" },
       { kind: "color", key: "glow", label: "Glow", optional: true, beside: "made" },
-      { kind: "boolean", key: "hasFront", label: "Has a front (faces the player)", beside: "made" },
       FIRES,
+      LIQUIDS,
+      { kind: "boolean", key: "hasFront", label: "Has a front (faces the player)", beside: "made" },
     ],
     blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, kind: "other", ...BLANK_SOURCE, size: { width: 1, depth: 1, height: 1 }, cover: "none", blocksMovement: true, glow: null }),
   },

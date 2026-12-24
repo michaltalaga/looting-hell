@@ -11,5 +11,14 @@
   },
   "cover": "light",
   "blocksMovement": true,
-  "glow": null
+  "glow": null,
+  "liquids": [
+    {
+      "kind": "blood",
+      "form": "bowl",
+      "width": 1.08,
+      "depth": 1.08,
+      "height": 1.105
+    }
+  ]
 }

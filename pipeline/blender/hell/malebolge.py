@@ -3,7 +3,7 @@ import math
 
 from mathutils import Vector
 
-from hell.acheron import river
+from hell.acheron import river, shore
 from solids import bar, box, crystal, lathe, placed, ring, rugged, tapered
 
 
@@ -31,15 +31,12 @@ def feet_field(m) -> list:
 
 def pitch_ditch(m) -> list:
     """A ditch of boiling pitch four metres long, to lay end to end, a hand reaching out of it."""
-    bubbles = [rugged("bubble", (size, size, size * 0.7), (x, y, 0.1), m["pitch"], seed=index, roughness=0.04) for index, (x, y, size) in enumerate(((-1.1, 0.4, 0.42), (0.2, -0.5, 0.5), (1.2, 0.3, 0.36), (1.45, -0.55, 0.28)))]
-    return [*river(m, "pitch", 83), *bubbles, bar("arm", (-0.5, 0.1, 0.0), (-0.36, 0.0, 0.62), 0.08, m["pale_flesh"], 6), *(bar("finger", (-0.36 + (index - 1) * 0.06, 0.0, 0.6), (-0.36 + (index - 1) * 0.13, -0.05, 0.82), 0.035, m["pale_flesh"], 4) for index in range(3))]
+    return [*river(m, 83), bar("arm", (-0.5, 0.1, 0.0), (-0.36, 0.0, 0.62), 0.08, m["pale_flesh"], 6), *(bar("finger", (-0.36 + (index - 1) * 0.06, 0.0, 0.6), (-0.36 + (index - 1) * 0.13, -0.05, 0.82), 0.035, m["pale_flesh"], 4) for index in range(3))]
 
 
 def pitch_pool(m) -> list:
     """A pool of boiling pitch, sinners' hands and a face at its surface, a demon's hook left in it."""
-    built = [lathe("pool", [(0.0, 0.1), (1.4, 0.1), (1.4, 0.0)], m["pitch"], 14)]
-    built += [rugged("bank", (0.75, 0.6, 0.5), (1.45 * math.cos(math.tau * index / 11), 1.45 * math.sin(math.tau * index / 11), 0.05), m["cave_stone"], seed=50 + index, roughness=0.16) for index in range(11)]
-    built += [rugged("bubble", (size, size, size * 0.7), (x, y, 0.12), m["pitch"], seed=index, roughness=0.04) for index, (x, y, size) in enumerate(((0.6, 0.6, 0.5), (-0.7, -0.5, 0.42), (0.1, -0.8, 0.32)))]
+    built = shore(m["cave_stone"], 1.45, 0.62, 50)
     for x, y, lean in ((-0.45, 0.3, -0.12), (0.75, -0.2, 0.16)):
         built += [bar("arm", (x, y, 0.0), (x + lean, y - 0.05, 0.72), 0.085, m["pale_flesh"], 6), *(bar("finger", (x + lean + (index - 1) * 0.05, y - 0.05, 0.7), (x + lean + (index - 1) * 0.14, y - 0.1, 0.94), 0.036, m["pale_flesh"], 4) for index in range(3))]
     return built + [rugged("head", (0.36, 0.38, 0.4), (0.1, 0.0, 0.2), m["pale_flesh"], seed=2, roughness=0.05), box("mouth", (0.13, 0.08, 0.1), (0.1, -0.18, 0.16), m["pitch"]), bar("hook", (0.1, 0.9, 0.1), (0.9, 1.0, 2.3), 0.05, m["wood"], 5), bar("hook", (0.9, 1.0, 2.3), (0.98, 1.0, 2.6), 0.05, m["iron"], 5), bar("hook", (0.98, 1.0, 2.58), (1.24, 1.0, 2.4), 0.05, m["iron"], 5, 0.01)]

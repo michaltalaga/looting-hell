@@ -24,6 +24,27 @@ export interface PropFire {
   readonly width: number;
 }
 
+/** What a liquid is. */
+export type LiquidKind = "water" | "blood" | "pitch";
+
+/**
+ * How a liquid lies: a stream runs along its prop's width, on into the next piece in line and over the gaps between
+ * them, shallow there; a pool lies on the ground with a ragged shore; a bowl (round) or a trough (square) is full to its rim.
+ */
+export type LiquidForm = "stream" | "pool" | "bowl" | "trough";
+
+/** A liquid that lies in a prop, over the middle of its footprint. Its size is in metres; a stream is as wide as its `depth`. */
+export interface PropLiquid {
+  readonly kind: LiquidKind;
+  readonly form: LiquidForm;
+  readonly width: number;
+  readonly depth: number;
+  /** How high above the ground its surface is. */
+  readonly height: number;
+  /** Whether it seethes with bubbles. */
+  readonly boils?: boolean;
+}
+
 /** A piece of scenery. Its model's origin is the bottom centre of its footprint, +Z its front. */
 export interface PropDefinition {
   readonly id: string;
@@ -37,6 +58,8 @@ export interface PropDefinition {
   readonly glow: string | null;
   /** The fires that burn on it, in the colour of its glow. One that glows without any, such as a pool of lava, only shines. */
   readonly fires?: readonly PropFire[];
+  /** The liquids in it: water in a river, blood in the two basins of a fountain. The view draws them moving, over whatever its model has there. */
+  readonly liquids?: readonly PropLiquid[];
   /** Whether it is made to be looked at from its front, like a face or an oven's mouth: placed freely, it faces the board's near side (-Z). */
   readonly hasFront?: boolean;
   /** Which stand-in shape to draw until the prop has a model. */

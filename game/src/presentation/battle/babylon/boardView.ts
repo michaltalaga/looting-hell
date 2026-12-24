@@ -46,7 +46,7 @@ export class BoardView {
   async show(board: Board, props: readonly PropDefinition[]): Promise<boolean> {
     const drawn = await this.scenery.show(board, props, () => {
       this.clear();
-      this.ground.show(board);
+      this.ground.show(board, props);
     });
     if (!drawn) return false;
     this.lamps(board, props);

@@ -10,6 +10,7 @@ import { BODY_PART, dressedFigure, isInWardrobe } from "../wardrobe/figure.ts";
 import { figuresIn } from "../wardrobe/figures.ts";
 import { partHandlings } from "../wardrobe/handling.ts";
 import { outfitOf } from "../wardrobe/outfit.ts";
+import { liquidsOf } from "./liquids.ts";
 import { BLANK_LOOK, lookFigure, partFits } from "./look.ts";
 import type { PixelFigures } from "./pixelFigures.ts";
 
@@ -200,8 +201,9 @@ export const propScene: Describe = (record, view, pixels) => {
   const modelUrl = (collection: string, prop: string) => view.madeFileUrl(collection, prop);
   const [best, plain] = [grimScenery(modelUrl)("props", id), modelUrl("props", id)];
   if (!best) return NOT_MADE;
-  const drawn = [{ model: best, scenery }];
-  const pixelArt = isGrimId(id) || !plain || best === plain ? drawn : [{ ...drawn[0], label: GRIM_IN_PIXELS }, { model: plain, scenery, label: PLAIN_IN_PIXELS }];
+  const surfaces = liquidsOf(record);
+  const drawn = [{ model: best, scenery, surfaces }];
+  const pixelArt = isGrimId(id) || !plain || best === plain ? drawn : [{ ...drawn[0], label: GRIM_IN_PIXELS }, { model: plain, scenery, surfaces, label: PLAIN_IN_PIXELS }];
   return { figures: [...drawn, ...scaleFigure(view)], pixelArt: () => sideBySide([{ figures: pixelArt, notes: [] }, scaleFigureInPixels(view, pixels)]), simple: best === plain && !isGrimId(id), notes: [] };
 };
 

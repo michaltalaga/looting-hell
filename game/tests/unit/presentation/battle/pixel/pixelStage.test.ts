@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { TacticalHighlights } from "../../../../../src/application/battle/tactics/tacticalBattle";
 import type { BattleFighter, BattleState } from "../../../../../src/domain/battle/battleState";
 import type { Board } from "../../../../../src/domain/battle/board";
+import type { Point } from "../../../../../src/domain/battle/point";
 import type { PixelView } from "../../../../../src/presentation/battle/babylon/pixel/pixelCanvas";
 import { FLAT, PERSPECTIVE } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
 import { PixelStage } from "../../../../../src/presentation/battle/babylon/pixel/pixelStage";
@@ -27,7 +28,8 @@ const HOUSE = propOf("house", { width: 6, depth: 4, height: 5 }, { kind: "buildi
 const FIRE = propOf("fire", { width: 0.7, depth: 0.7 }, { kind: "light", glow: "#ff8800", shape: "brazier", fires: [{ right: 0, front: 0, height: 1, width: 0.7 }] });
 const LANTERN = propOf("lantern", { width: 0.3, depth: 0.3, height: 3 }, { kind: "light", glow: "#ffcc66", shape: "lamp-post", fires: [{ right: 0, front: 0.1, height: 2.7, width: 0.3 }] });
 const ROCK = propOf("rock", {}, { kind: "rock", shape: "rock" });
-const PROPS = [HOUSE, FIRE, LANTERN, ROCK];
+const RIVER = propOf("river", { width: 4, depth: 3.4, height: 0.5 }, { kind: "wall", shape: "rock", liquids: [{ kind: "water", form: "stream", width: 4, depth: 2.6, height: 0 }] });
+const PROPS = [HOUSE, FIRE, LANTERN, ROCK, RIVER];
 const BOARD = boardOf({
   pieces: [{ propId: "house", at: { x: 5, z: 12 }, turn: 1 }, { propId: "fire", at: { x: 10, z: 8 }, turn: 0 }, { propId: "lantern", at: { x: 14, z: 8 }, turn: 0 }, { propId: "rock", at: { x: 16, z: 14 }, turn: 0 }],
 });
@@ -59,6 +61,8 @@ afterEach(() => {
 
 const scene = () => stage["scene"] as Scene;
 const drawn = (name: string) => (scene().getMeshByName(name) as Mesh | null)?.thinInstanceCount ?? 0;
+/** How many of the ground's cells are lit in the mesh of this name. */
+const litIn = (name: string) => [...((stage["ground"]["cells"].find(({ mesh }) => mesh.name === name)?.["data"]) ?? [])].filter((value, index) => index % 4 === 1 && value > 0).length;
 const camera = () => stage["camera"];
 
 function frameOf(fighters: readonly BattleFighter[], board: Board = BOARD, chosen: readonly string[] = []): StageFrame {
@@ -135,7 +139,7 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     const space = new HexSpace(BOARD);
     const frame = frameOf([]);
     await show(frame);
-    const lit = () => [...(stage["ground"]["data"] as Float32Array)].filter((value, index) => index % 4 === 1 && value > 0).length;
+    const lit = () => litIn("cells");
     stage.drawCells(space, DARK);
     expect(lit()).toBe(0);
     const [a, b, c, d] = space.cells as [never, never, never, never];
@@ -143,6 +147,21 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     expect(lit()).toBe(4);
     stage.drawCells(space, { ...DARK, walks: [b, { x: -50, z: -50 }] });
     expect(lit()).toBe(1);
+  });
+
+  it("draws the board's river, and the light of the cells under it on top of it", async () => {
+    const board: Board = { ...BOARD, pieces: [{ propId: RIVER.id, at: { x: 10, z: 10 }, turn: 0 }] };
+    const space = new HexSpace(board);
+    const nearest = (at: Point) => [...space.cells].sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z))[0] as Point;
+    await show(frameOf([], board));
+    const water = scene().getMeshByName("liquid water");
+    expect(water).not.toBeNull();
+    expect(stage["canvas"]["picture"]["seen"]).toContain(water);
+    stage.drawCells(stage["space"] ?? space, { ...DARK, walks: [nearest({ x: 10, z: 10 }), nearest({ x: 10, z: 2 })] });
+    expect([litIn("cells"), litIn("wet cells")]).toEqual([2, 1]);
+    await show(frameOf([]));
+    expect(scene().getMeshByName("liquid water")).toBeNull();
+    expect(scene().getMeshByName("wet cells")).toBeNull();
   });
 
   it("finds the fighter a click lands on, or else the ground there, or nothing off the board", async () => {

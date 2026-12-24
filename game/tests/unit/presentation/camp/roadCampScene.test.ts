@@ -218,7 +218,7 @@ describe("the camp in 3D", () => {
 
   it("rests while it is put away", async () => {
     scene.show(CAMP);
-    await draw(1);
+    await draw();
     scene.setShown(false);
     const before = drawn().getRenderId();
     await draw(3);

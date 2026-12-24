@@ -20,5 +20,15 @@
       "height": 0.05,
       "width": 0.42
     }
+  ],
+  "liquids": [
+    {
+      "kind": "pitch",
+      "form": "bowl",
+      "width": 1.18,
+      "depth": 1.18,
+      "height": 1.025,
+      "boils": true
+    }
   ]
 }

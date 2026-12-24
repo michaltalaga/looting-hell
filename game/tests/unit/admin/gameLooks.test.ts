@@ -3,6 +3,7 @@ import { InternalTexture, InternalTextureSource, NullEngine, Vector3 } from "@ba
 import type { Mesh } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GAME_VERSIONS } from "../../../admin/lootingHell/looks/gameLooks.ts";
+import { liquidsOf } from "../../../admin/lootingHell/looks/liquids.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
 import { ModelStage } from "../../../admin/stage/modelStage.ts";
 import type { Version } from "../../../admin/stage/versions.ts";
@@ -52,6 +53,26 @@ describe("the versions the editor shows things in", () => {
       expect(id).toBe(`${flat!.id}${ending}`);
       expect(inPixels.map(({ name }) => name)).toContain(label);
     }
+  });
+});
+
+describe.each(GAME_VERSIONS.map((version) => [version.id, version] as const))("water shown in %s", (_, version) => {
+  it("is drawn in the game's own material for it, and casts no shadow", async () => {
+    open(version);
+    const cast: (readonly string[])[] = [];
+    const look = stage["look"];
+    const show = look.show.bind(look);
+    look.show = (standing) => {
+      cast.push(standing.surfaces.map(({ name }) => name));
+      show(standing);
+    };
+    await stage.show([{ model: "/house.glb", scenery: "rock", surfaces: liquidsOf({ id: "pond", size: { width: 3, depth: 3, height: 0.2 }, liquids: [{ kind: "water", form: "pool", width: 2, depth: 2, height: 0 }] }) }]);
+    const water = stage.scene.getMeshByName("water") as Mesh;
+    expect(water.material).toBe(look.surface("water"));
+    expect(water.getTotalVertices()).toBeGreaterThan(0);
+    expect(cast).toEqual([["water"]]);
+    await stage.show([{ model: "/house.glb", scenery: "rock" }]);
+    expect(stage.scene.getMeshByName("water")).toBeNull();
   });
 });
 

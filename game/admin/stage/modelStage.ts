@@ -1,5 +1,5 @@
-import { AnimationGroup, ArcRotateCamera, BoundingInfo, Color3, LoadAssetContainerAsync, PBRMaterial, Quaternion, Scene, Vector3 } from "@babylonjs/core";
-import type { AbstractEngine, AbstractMesh, AssetContainer, InstantiatedEntries, Material, Mesh, Node, TransformNode } from "@babylonjs/core";
+import { AnimationGroup, ArcRotateCamera, BoundingInfo, Color3, LoadAssetContainerAsync, Mesh, PBRMaterial, Quaternion, Scene, Vector3 } from "@babylonjs/core";
+import type { AbstractEngine, AbstractMesh, AssetContainer, InstantiatedEntries, Material, Node, TransformNode } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
 import type { Figure, FigureMove, ModelLoader } from "./figure.ts";
 import type { StageDress, StageLook, StageLookFactory } from "./stageLook.ts";
@@ -41,6 +41,8 @@ interface Shown {
   readonly clips: AnimationGroup[];
   readonly moves: readonly FigureMove[];
   readonly materials: Material[];
+  /** What is drawn by code in it, such as water. */
+  readonly surfaces: readonly Mesh[];
   readonly label: string | undefined;
   readonly forScale: boolean;
   readonly top: Vector3;
@@ -147,7 +149,7 @@ export class ModelStage {
     this.shown.forEach(dispose);
     this.shown = built.map((shown) => ({ ...shown, top: this.topOf(shown) }));
     for (const shown of this.shown) unveil(shown, true);
-    this.look.show({ meshes: this.shown.flatMap(meshesOf), skeletons: this.shown.flatMap(({ entries }) => entries.flatMap(({ skeletons }) => skeletons)) });
+    this.look.show({ meshes: this.shown.flatMap(meshesOf), surfaces: this.shown.flatMap(({ surfaces }) => surfaces), skeletons: this.shown.flatMap(({ entries }) => entries.flatMap(({ skeletons }) => skeletons)) });
     this.play(this.asked);
     // The same figures dressed otherwise are looked at from where the camera was left, such as close to a head.
     const models = JSON.stringify(figures.map((figure) => figure.body ?? figure.model));
@@ -245,6 +247,7 @@ export class ModelStage {
     const { scenery } = figure;
     const dress = scenery === undefined ? (mesh: Mesh) => this.look.body(mesh) : (mesh: Mesh) => this.look.scenery(mesh, scenery);
     paint(body, figure, materials, dress);
+    const surfaces = this.surfacesOf(figure, body.rootNodes[0] as TransformNode);
     const entries = [body];
     const parts = new Map<AbstractMesh, PartOfFace>();
     const isPart = (model: InstantiatedEntries, part: string | undefined) => part !== undefined && meshesOf({ entries: [model] }).forEach((mesh) => parts.set(mesh, () => part));
@@ -285,7 +288,19 @@ export class ModelStage {
     const clips = animationsOf(made);
     // Only a move that ends does so by itself: one that goes on and on is stopped.
     for (const clip of clips) clip.onAnimationGroupEndObservable.add(() => this.resting.set(clip, REST));
-    return { attached, inFocus, parts, ...made, moves: movesOf(figure, clips), materials, label: figure.label, forScale: figure.forScale === true, top: Vector3.Zero() };
+    return { attached, inFocus, parts, surfaces, ...made, moves: movesOf(figure, clips), materials, label: figure.label, forScale: figure.forScale === true, top: Vector3.Zero() };
+  }
+
+  /** What is drawn by code in a figure, put in its model, in the look's materials. */
+  private surfacesOf({ surfaces = [] }: Figure, root: TransformNode): readonly Mesh[] {
+    return surfaces.map((surface) => {
+      const mesh = new Mesh(surface.material, this.scene);
+      surface.applyTo(mesh);
+      mesh.material = this.look.surface(surface.material);
+      mesh.receiveShadows = true;
+      mesh.parent = root;
+      return mesh;
+    });
   }
 
   /** The clips a model shares with others, read once, made to move this copy's bones, by name. None where it names none. */

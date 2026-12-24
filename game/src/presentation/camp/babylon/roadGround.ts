@@ -1,11 +1,13 @@
-import { Color3, Mesh, PBRMaterial, RawTexture, Texture, Vector3, VertexData } from "@babylonjs/core";
+import { Color3, Mesh, VertexData } from "@babylonjs/core";
 import type { Material, Scene } from "@babylonjs/core";
 import { FlatSurfaces } from "../../battle/babylon/flatSurfaces";
+import { LiquidView } from "../../battle/babylon/liquid/liquidView";
 import { TEXTURE_FOLDER } from "../../battle/babylon/surfaceTextures";
 import { TexturedSurfaces } from "../../battle/babylon/texturedSurfaces";
 import type { GroundPoint } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
 import { inStream, offRoad, STREAM } from "../road/roadPlan";
+import { campStream } from "./campStream";
 
 /** Where the ground's lines run, in metres: close together where people stand and the road goes, far apart at the valley's sides. */
 const ACROSS = spaced([[-70, 6], [-28, 2], [-16, 0.9], [16, 2], [28, 6], [70, 1]]);
@@ -21,10 +23,6 @@ const ROAD = { half: 2.5, whole: 1.5, bank: STREAM.halfWidth + 0.9 } as const;
 const ROAD_COLUMNS = 6;
 /** Each layer lies this far over the one under it, in metres, and is drawn after it. */
 const LAYER = 0.02;
-/** The stream's surface: how far under its banks it runs, how far it reaches to each side, its colour, how smooth it is, how wide its picture of waves is laid, in metres, how rough they are, and how much of a lamp's light it throws back. */
-const WATER = { below: 0.95, reach: 72, colour: "#4a0c08", smooth: 0.22, wave: 4, choppy: 0.8, shine: 0.3 } as const;
-/** The picture of its waves: how many points to a side, how flat they lie, and the waves laid over each other: how many cross it each way, and how high each is. */
-const WAVES = { points: 64, flat: 6, over: [{ x: 1, z: 2, high: 1 }, { x: -2, z: 3, high: 0.7 }, { x: 3, z: 5, high: 0.45 }, { x: -5, z: 4, high: 0.35 }, { x: 7, z: -6, high: 0.2 }] } as const;
 
 /** The camp's ground: the muddy valley and its hill, dead grass in patches, the cobbled road, and the red stream. */
 export function roadGround(scene: Scene, plan: RoadPlan): readonly Mesh[] {
@@ -32,7 +30,10 @@ export function roadGround(scene: Scene, plan: RoadPlan): readonly Mesh[] {
   const mud = layer(scene, "camp ground", surfaces.ground("ground"), lattice(plan, 0, (at) => [...tintAt(at), 1]));
   const grass = layer(scene, "camp grass", surfaces.ground("grass"), lattice(plan, 1, (at) => [...linear(COLOURS.withered), grassAt(plan, at)]), 1);
   const road = layer(scene, "camp road", surfaces.ground("road"), roadway(plan), 2);
-  return [mud, grass, road, stream(scene)];
+  const stream = new LiquidView(scene, (kind) => surfaces.liquid(kind));
+  stream.show(new Map([["blood", campStream()]]));
+  for (const mesh of stream.drawn) mesh.freezeWorldMatrix();
+  return [mud, grass, road, ...stream.drawn];
 }
 
 type Tint = readonly [red: number, green: number, blue: number, alpha: number];
@@ -89,42 +90,6 @@ function sheet(places: readonly GroundPoint[], columns: number, plan: RoadPlan, 
   data.normals = [];
   VertexData.ComputeNormals(data.positions, data.indices, data.normals);
   return data;
-}
-
-function stream(scene: Scene): Mesh {
-  const mesh = new Mesh("camp stream", scene);
-  const { below, reach } = WATER;
-  const half = STREAM.halfWidth + STREAM.bank;
-  // Wide enough to reach under its winding banks.
-  const far = half + STREAM.bend * reach;
-  Object.assign(new VertexData(), { positions: [-reach, -below, STREAM.z - far, reach, -below, STREAM.z - far, reach, -below, STREAM.z + far, -reach, -below, STREAM.z + far], normals: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], uvs: [0, 0, reach * 2, 0, reach * 2, far * 2, 0, far * 2].map((metres) => metres / WATER.wave), indices: [0, 2, 3, 0, 1, 2] }).applyToMesh(mesh);
-  const material = new PBRMaterial("camp stream", scene);
-  material.albedoColor = Color3.FromHexString(WATER.colour).toLinearSpace();
-  material.metallic = 0;
-  material.roughness = WATER.smooth;
-  material.specularIntensity = WATER.shine;
-  material.bumpTexture = waves(scene);
-  material.bumpTexture.level = WATER.choppy;
-  material.backFaceCulling = false;
-  mesh.material = material;
-  mesh.isPickable = false;
-  mesh.freezeWorldMatrix();
-  return mesh;
-}
-
-/** Small waves as a picture of which way their surface leans, which repeats without a seam. */
-function waves(scene: Scene): RawTexture {
-  const { points, flat, over } = WAVES;
-  const pixels = new Uint8Array(points * points * 4);
-  for (let index = 0; index < points * points; index += 1) {
-    const u = ((index % points) / points) * 2 * Math.PI;
-    const v = (Math.floor(index / points) / points) * 2 * Math.PI;
-    const slopes = over.map(({ x, z, high }) => ({ x, z, slope: high * Math.cos(u * x + v * z + x) }));
-    const lean = (way: "x" | "z") => slopes.reduce((sum, wave) => sum - wave.slope * wave[way], 0);
-    const normal = new Vector3(lean("x"), lean("z"), flat).normalize();
-    pixels.set([normal.x, normal.y, normal.z, 1].map((part) => Math.round((part * 0.5 + 0.5) * 255)), index * 4);
-  }
-  return RawTexture.CreateRGBATexture(pixels, points, points, scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
 }
 
 /** What the mud looks like here: wet by the stream, burnt by the gate. */

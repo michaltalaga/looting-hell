@@ -1,6 +1,6 @@
 import { CreateGround } from "@babylonjs/core";
-import type { AbstractMesh, ArcRotateCamera, Mesh, Scene, Skeleton, Vector3 } from "@babylonjs/core";
-import type { PropKind } from "../../../src/domain/model/battlefield.ts";
+import type { AbstractMesh, ArcRotateCamera, Material, Mesh, Scene, Skeleton, Vector3 } from "@babylonjs/core";
+import type { LiquidKind, PropKind } from "../../../src/domain/model/battlefield.ts";
 import { plainBeyond } from "../../../src/presentation/battle/babylon/pixel/pixelBeyond.ts";
 import { PixelCanvas } from "../../../src/presentation/battle/babylon/pixel/pixelCanvas.ts";
 import type { PixelView } from "../../../src/presentation/battle/babylon/pixel/pixelCanvas.ts";
@@ -50,10 +50,14 @@ class PixelLook implements StageLook {
     this.canvas.scenery.dress(mesh, kind as PropKind);
   }
 
-  show({ meshes, skeletons }: Standing): void {
+  surface(name: string): Material {
+    return this.canvas.scenery.liquid(name as LiquidKind);
+  }
+
+  show({ meshes, surfaces, skeletons }: Standing): void {
     this.skeletons = skeletons;
     const seen: AbstractMesh[] = [this.ground, ...meshes, ...this.canvas.eyes.drawn];
-    this.canvas.list(seen, meshes, true);
+    this.canvas.list(seen, meshes.filter((mesh) => !surfaces.includes(mesh)), true);
   }
 
   draw(): void {

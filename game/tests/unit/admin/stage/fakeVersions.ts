@@ -28,6 +28,10 @@ export function pixelVersion(id = "pixel"): Version & { readonly told: TellTale 
         body: (mesh) => told.dressed.push(`body ${mesh.name}`),
         held: (mesh) => told.dressed.push(`held ${mesh.name}`),
         scenery: (mesh, kind) => told.dressed.push(`${kind} ${mesh.name}`),
+        surface: (name) => {
+          told.dressed.push(`surface ${name}`);
+          return null;
+        },
         show: (standing) => told.stood.push(standing),
         draw: () => {
           told.drawn += 1;

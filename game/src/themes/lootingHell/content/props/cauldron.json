@@ -32,5 +32,15 @@
       "height": 0.05,
       "width": 0.4
     }
+  ],
+  "liquids": [
+    {
+      "kind": "blood",
+      "form": "bowl",
+      "width": 1.74,
+      "depth": 1.74,
+      "height": 1.44,
+      "boils": true
+    }
   ]
 }

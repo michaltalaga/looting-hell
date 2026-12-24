@@ -1,5 +1,7 @@
 import { Color3, StandardMaterial } from "@babylonjs/core";
 import type { Material, Scene } from "@babylonjs/core";
+import type { LiquidKind } from "../../../domain/model/battlefield";
+import { LIQUID_LOOKS } from "./liquid/liquidLooks";
 import type { SurfaceName } from "./shapeBuilder";
 import type { SurfaceLook } from "./surfaceLook";
 
@@ -41,6 +43,17 @@ export class FlatSurfaces implements SurfaceLook {
 
   dress(): void {
     // Models keep their own materials.
+  }
+
+  liquid(kind: LiquidKind): Material {
+    const key = `liquid ${kind}`;
+    let material = this.made.get(key);
+    if (!material) {
+      material = lit(key, this.scene);
+      material.diffuseColor = Color3.FromHexString(LIQUID_LOOKS[kind].shallow);
+      this.made.set(key, material);
+    }
+    return material;
   }
 
   ground(): null {

@@ -3,10 +3,12 @@ import type { Scene, ShaderMaterial } from "@babylonjs/core";
 import type { TacticalHighlights } from "../../../../application/battle/tactics/tacticalBattle";
 import type { Board } from "../../../../domain/battle/board";
 import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
-import type { Point } from "../../../../domain/battle/point";
-import type { CellLattice } from "../cellLattice";
-import { keyOf } from "../cellLattice";
+import type { PropDefinition } from "../../../../domain/model/battlefield";
+import type { CellLattice, LatticeCell } from "../cellLattice";
 import { coverOf, COVERS, PAST_DARK, SLAB_DEPTH, slabLattice, underOf } from "../groundCover";
+import { boardLiquids } from "../liquid/boardLiquids";
+import { LiquidView } from "../liquid/liquidView";
+import { PixelCells } from "./pixelCells";
 import type { PixelMaterials } from "./pixelMaterials";
 import { TEXELS_PER_METRE } from "./pixelMaterials";
 import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
@@ -15,11 +17,19 @@ import { CLIFF_TILES } from "./pixelTiles";
 
 /** How far the ground's cover hangs over the slab's side, in texels: at least, and by how much more. */
 const DRIP = { least: 3, more: 5 };
-/** How a cell is lit, by its place in this list: not at all, where to set fighters down, where to walk, whom to strike, who acts. */
+/** The colour a cell is lit in, in the order of `LIT`. */
 const LIT_COLOURS = ["#000000", "#e0a43a", "#6f9cf0", "#f0482c", "#fff2c0"] as const;
-const LIT = { none: 0, zone: 1, walk: 2, target: 3, acting: 4 } as const;
+/** The light of a cell under water lies this far over the ground, in metres, so it shows on top of the water. */
+const OVER_LIQUID = 0.016;
+/** Water no deeper than this, in metres, can be waded: the grid's lines show through it. */
+const WADED = 0.3;
 
 const CELL_VERTEX = SOLID_VERTEX.replace("varying vec2 vUv;", "varying vec2 vUv;\nattribute vec4 cell;\nvarying vec4 vCell;").replace("vUv = uv;", "vUv = uv;\n  vCell = cell;");
+
+/** `leftToEdge()`: how many art pixels are left to the cell's edge; vUv.x runs from 0 in its middle to 1 there. */
+const EDGE_GLSL = `
+uniform float across;
+float leftToEdge() { return (1.0 - vUv.x) / max(length(vec2(dFdx(vUv.x), dFdy(vUv.x))), 0.00001) / across; }`;
 
 /**
  * A cell's top: its cover, a thin dark line along its edges where the grid is, and its light: a tint and a bright
@@ -29,7 +39,7 @@ const CELL_FRAGMENT = `
 varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv; varying vec4 vCell;
 uniform sampler2D covers;
 uniform vec4 lit[${LIT_COLOURS.length}];
-uniform float across;
+${EDGE_GLSL}
 ${OKLAB_GLSL}
 ${LIGHT_GLSL}
 void main() {
@@ -39,8 +49,7 @@ void main() {
   vec4 own = texelFetch(covers, (texel & ${TILE_SIZE - 1}) + ivec2(cover * ${TILE_SIZE}, 0), 0);
   float checker = float((texel.x + texel.y) & 1) - 0.5;
   vec3 lab = own.a < ${SHINES_BELOW} ? shining(toLab(own.rgb), vAt) : underNight(toLab(own.rgb), lampSteps(vAt, checker));
-  // vUv.x runs from 0 in the cell's middle to 1 on its edge: how many art pixels are left to it.
-  float left = (1.0 - vUv.x) / max(length(vec2(dFdx(vUv.x), dFdy(vUv.x))), 0.00001) / across;
+  float left = leftToEdge();
   if (state > 0) {
     vec3 glow = toLab(lit[state].rgb);
     lab = mix(lab, glow, state == 4 ? 0.42 : 0.26);
@@ -51,6 +60,25 @@ void main() {
   if (vCell.z < 0.5 && left < (open ? 1.05 : 0.55)) lab = vec3(lab.x * 0.76, lab.yz * 0.9);
   if (vCell.z > 0.5) lab = vec3(lab.x * ${PAST_DARK}, lab.yz * 0.85);
   gl_FragColor = vec4(fromLab(lab), ${alphaOf(KIND.ground)});
+}`;
+
+/** What shows of a cell on the water that covers it: its light, the same border and the tint as points here and there, and where it can be waded the grid's lines, broken. */
+const WET_CELL_FRAGMENT = `
+varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv; varying vec4 vCell;
+uniform vec4 lit[${LIT_COLOURS.length}];
+${EDGE_GLSL}
+void main() {
+  int state = int(vCell.y + 0.5);
+  float left = leftToEdge();
+  ivec2 texel = ivec2(floor(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)}));
+  if (state == 0) {
+    if (vCell.x < 0.5 || vCell.z > 0.5 || left >= 0.55 || ((texel.x + texel.y) & 3) == 0) discard;
+    gl_FragColor = vec4(0.08, 0.05, 0.07, ${alphaOf(KIND.ground)});
+    return;
+  }
+  bool border = left < 2.0 && left >= 1.0;
+  if (!border && ((texel.x + texel.y) & 1) + (texel.x & 1) != 0) discard;
+  gl_FragColor = vec4(lit[state].rgb * (border ? 0.9 : 0.8), ${alphaOf(KIND.ground)});
 }`;
 
 /** The slab's side: layers of earth or rock, the cover hanging ragged over its edge. */
@@ -79,85 +107,53 @@ export class PixelGround {
   private readonly scene: Scene;
   private readonly materials: PixelMaterials;
   private readonly top: ShaderMaterial;
-  private meshes: Mesh[] = [];
-  private data = new Float32Array(0);
-  private places = new Map<string, number>();
-  private lit: number[] = [];
+  private readonly wet: ShaderMaterial;
+  private readonly liquids: LiquidView;
+  /** The cells' tops, and the light of those under water. */
+  private cells: PixelCells[] = [];
+  private side: Mesh | null = null;
 
   constructor(scene: Scene, materials: PixelMaterials) {
     this.scene = scene;
     this.materials = materials;
+    this.liquids = new LiquidView(scene, (kind) => materials.liquid(kind));
     this.top = materials.keep("cells", { vertexSource: CELL_VERTEX, fragmentSource: CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit", "across"], samplers: ["covers"] });
     this.top.setTexture("covers", materials.covers());
-    this.top.setArray4("lit", LIT_COLOURS.flatMap((colour) => Color4.FromHexString(`${colour}ff`).asArray()));
+    this.wet = materials.keep("wet cells", { vertexSource: CELL_VERTEX, fragmentSource: WET_CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit", "across"] });
+    for (const material of [this.top, this.wet]) material.setArray4("lit", LIT_COLOURS.flatMap((colour) => Color4.FromHexString(`${colour}ff`).asArray()));
   }
 
   get drawn(): readonly Mesh[] {
-    return this.meshes;
+    return [...this.cells.map(({ mesh }) => mesh), ...(this.side ? [this.side] : []), ...this.liquids.drawn];
   }
 
   /** How many points lie along an art pixel's side, so lines come out a pixel wide. */
   set pointsAcross(points: number) {
-    this.top.setFloat("across", points);
+    for (const material of [this.top, this.wet]) material.setFloat("across", points);
   }
 
-  show(board: Board, space: GridSpace): void {
-    this.clear();
+  show(board: Board, space: GridSpace, props: readonly PropDefinition[]): void {
+    this.dispose();
     const lattice = slabLattice(space);
-    this.meshes = [this.cells(lattice, board), this.cliff(lattice, board)];
+    const liquids = boardLiquids(board.pieces, props, lattice);
+    const wetted = new Map([...liquids.values()].flatMap((sheet) => [...sheet.wetted]));
+    this.side = this.cliff(lattice, board);
+    this.liquids.show(liquids);
+    const coverAt = (cell: LatticeCell) => COVERS.indexOf(coverOf(cell, board));
+    this.cells = [new PixelCells("cells", this.scene, this.top, lattice.cells, lattice.corners, coverAt)];
+    if (wetted.size > 0) this.cells.push(new PixelCells("wet cells", this.scene, this.wet, [...wetted.keys()], lattice.corners, (cell) => ((wetted.get(cell) as number) < WADED ? 1 : 0), OVER_LIQUID));
   }
 
   /** Lights these cells, and puts out the rest. */
   light(highlights: TacticalHighlights): void {
-    const before = this.lit;
-    this.lit = [];
-    for (const place of before) this.data[place * 4 + 1] = LIT.none;
-    const light = (cells: readonly Point[], state: number) => {
-      for (const cell of cells) {
-        const place = this.places.get(keyOf(cell));
-        if (place === undefined) continue;
-        this.data[place * 4 + 1] = state;
-        this.lit.push(place);
-      }
-    };
-    light(highlights.zone, LIT.zone);
-    light(highlights.walks, LIT.walk);
-    light(highlights.targets, LIT.target);
-    if (highlights.acting) light([highlights.acting], LIT.acting);
-    if (before.length > 0 || this.lit.length > 0) this.meshes[0]?.thinInstanceBufferUpdated("cell");
+    for (const cells of this.cells) cells.light(highlights);
   }
 
   dispose(): void {
-    this.clear();
-  }
-
-  private clear(): void {
-    for (const mesh of this.meshes) mesh.dispose();
-    this.meshes = [];
-    this.lit = [];
-  }
-
-  /** Every cell's top: one shape, an instance for each. */
-  private cells({ cells, corners }: CellLattice, board: Board): Mesh {
-    // A triangle of its own for each side, so each point knows which side it lies by.
-    const sides = corners.map((corner, side) => ({ corner, next: corners[(side + 1) % corners.length] as Point, side }));
-    const mesh = this.mesh("cells", {
-      positions: sides.flatMap(({ corner, next }) => [0, 0, 0, next.x, 0, next.z, corner.x, 0, corner.z]),
-      normals: sides.flatMap(() => [0, 1, 0, 0, 1, 0, 0, 1, 0]),
-      uvs: sides.flatMap(({ side }) => [0, side, 1, side, 1, side]),
-      indices: sides.flatMap(({ side }) => [side * 3, side * 3 + 1, side * 3 + 2]),
-    });
-    mesh.material = this.top;
-    const matrices = new Float32Array(cells.length * 16);
-    this.data = new Float32Array(cells.length * 4);
-    this.places = new Map(cells.map((cell, place) => [keyOf(cell.at), place]));
-    cells.forEach((cell, place) => {
-      matrices.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, cell.at.x, 0, cell.at.z, 1], place * 16);
-      this.data.set([COVERS.indexOf(coverOf(cell, board)), LIT.none, cell.past, cell.open], place * 4);
-    });
-    mesh.thinInstanceSetBuffer("matrix", matrices, 16, true);
-    mesh.thinInstanceSetBuffer("cell", this.data, 4, false);
-    return mesh;
+    for (const cells of this.cells.splice(0)) cells.dispose();
+    this.side?.dispose();
+    this.side = null;
+    this.liquids.dispose();
   }
 
   /** The slab's sides, along every edge with no cell beyond it; each keeps the cover of its cell in its second texture coordinate. */
@@ -177,20 +173,15 @@ export class PixelGround {
       shape.indices.push(first, first + 1, first + 2, first, first + 2, first + 3);
       along += length;
     }
-    const mesh = this.mesh("cliff", shape);
+    const mesh = new Mesh("cliff", this.scene);
+    Object.assign(new VertexData(), shape).applyToMesh(mesh);
+    mesh.alwaysSelectAsActiveMesh = true;
+    mesh.isPickable = false;
     const under = underOf(board);
     const material = this.materials.keep(`cliff ${under}`, { vertexSource: SOLID_VERTEX, fragmentSource: CLIFF_FRAGMENT }, { samplers: ["tile", "covers"] });
     material.setTexture("tile", this.materials.texture(`cliff ${under}`, 1, () => CLIFF_TILES[under]().bytes));
     material.setTexture("covers", this.materials.covers());
     mesh.material = material;
-    return mesh;
-  }
-
-  private mesh(name: string, shape: { positions: number[]; normals: number[]; uvs: number[]; indices: number[] }): Mesh {
-    const mesh = new Mesh(name, this.scene);
-    Object.assign(new VertexData(), shape).applyToMesh(mesh);
-    mesh.alwaysSelectAsActiveMesh = true;
-    mesh.isPickable = false;
     return mesh;
   }
 }

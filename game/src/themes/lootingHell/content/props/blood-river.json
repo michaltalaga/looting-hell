@@ -11,5 +11,15 @@
   },
   "cover": "none",
   "blocksMovement": true,
-  "glow": null
+  "glow": null,
+  "liquids": [
+    {
+      "kind": "blood",
+      "form": "stream",
+      "width": 4.0,
+      "depth": 2.6,
+      "height": 0,
+      "boils": true
+    }
+  ]
 }

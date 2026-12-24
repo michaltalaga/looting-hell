@@ -12,5 +12,15 @@
   "cover": "light",
   "blocksMovement": true,
   "glow": null,
-  "hasFront": true
+  "hasFront": true,
+  "liquids": [
+    {
+      "kind": "pitch",
+      "form": "pool",
+      "width": 2.9,
+      "depth": 2.9,
+      "height": 0,
+      "boils": true
+    }
+  ]
 }

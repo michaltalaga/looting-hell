@@ -1,11 +1,12 @@
 import type { Scene } from "@babylonjs/core";
 import type { Board } from "../../../domain/battle/board";
+import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { SurfaceLook } from "./surfaceLook";
 
-/** The ground under a board's scenery. */
+/** The ground under a board's scenery, with the water, or worse, that lies on it and in its scenery. */
 export interface BoardGround {
   /** Draws this board's ground in place of the one before. */
-  show(board: Board): void;
+  show(board: Board, props: readonly PropDefinition[]): void;
   dispose(): void;
 }
 

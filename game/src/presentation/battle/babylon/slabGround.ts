@@ -3,12 +3,15 @@ import type { Material, Scene, StandardMaterial } from "@babylonjs/core";
 import type { Board } from "../../../domain/battle/board";
 import type { Point } from "../../../domain/battle/point";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
+import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { BoardGround, BoardGroundFactory } from "./boardGround";
 import type { CellLattice, LatticeCell } from "./cellLattice";
 import { cliffOf } from "./cliffShape";
 import { lit } from "./flatSurfaces";
 import type { Cover } from "./groundCover";
 import { coverOf, PAST_DARK, slabLattice, underOf } from "./groundCover";
+import { boardLiquids } from "./liquid/boardLiquids";
+import { LiquidView } from "./liquid/liquidView";
 import { fraction } from "./shapeBuilder";
 import type { SurfaceLook } from "./surfaceLook";
 
@@ -59,6 +62,7 @@ export class SlabGround implements BoardGround {
   private readonly look: SurfaceLook;
   private readonly gridOf: (board: Board) => GridSpace;
   private readonly plain: StandardMaterial;
+  private readonly liquids: LiquidView;
   private readonly meshes: Mesh[] = [];
 
   constructor(scene: Scene, look: SurfaceLook, gridOf: (board: Board) => GridSpace) {
@@ -67,17 +71,20 @@ export class SlabGround implements BoardGround {
     this.gridOf = gridOf;
     // White, for the ground's own colours, where the look has no material for a kind of ground.
     this.plain = lit("plain ground", scene);
+    this.liquids = new LiquidView(scene, (kind) => look.liquid(kind));
   }
 
-  show(board: Board): void {
+  show(board: Board, props: readonly PropDefinition[]): void {
     this.clear();
     const lattice = slabLattice(this.gridOf(board));
     this.top(lattice, board);
     this.mesh("cliff", cliffOf(lattice.rim, underOf(board)), "ground");
+    this.liquids.show(boardLiquids(board.pieces, props, lattice));
   }
 
   dispose(): void {
     this.clear();
+    this.liquids.dispose();
     this.plain.dispose();
   }
 
