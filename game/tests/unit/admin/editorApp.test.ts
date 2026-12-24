@@ -698,24 +698,27 @@ describe("panels beside a record", () => {
   it("draws a panel that asks for a section of its own there, folded, only while it is open", async () => {
     const { panel, seen } = countingPanel();
     await openWithPanel({ kind: "record", collection: "instruments", id: "drum" }, { ...panel, section: "All in 3D" });
-    const section = q<HTMLDetailsElement>("[data-panel-section='All in 3D']");
+    const drawn = q("[data-panel-section='All in 3D']");
+    const fold = () => q("[data-panel-section='All in 3D']").closest("details")!;
+    const turn = (isOpen: boolean) => {
+      fold().open = isOpen;
+      fold().dispatchEvent(new Event("toggle"));
+    };
     expect(root.querySelector('[data-testid="panel"]')).toBeNull();
-    expect(section.open).toBe(false);
+    expect(fold().open).toBe(false);
     expect(seen.mounts).toBe(0);
-    section.open = true;
-    section.dispatchEvent(new Event("toggle"));
+    turn(true);
     expect(seen.mounts).toBe(1);
-    expect(section.textContent).toContain("Drum");
+    expect(drawn.textContent).toBe("Drum");
     type(nameBox(q(".heading")), "Snare");
-    expect(q("[data-panel-section='All in 3D']")).toBe(section);
-    section.open = false;
-    section.dispatchEvent(new Event("toggle"));
+    expect(q("[data-panel-section='All in 3D']")).toBe(drawn);
+    expect(seen).toMatchObject({ mounts: 1, stops: 0 });
+    turn(false);
     expect(seen.stops).toBe(1);
-    section.open = true;
-    section.dispatchEvent(new Event("toggle"));
+    turn(true);
     app.go({ kind: "record", collection: "instruments", id: "lute" });
     expect(seen).toMatchObject({ mounts: 3, stops: 2 });
-    expect(q<HTMLDetailsElement>("[data-panel-section='All in 3D']").open).toBe(true);
+    expect(fold().open).toBe(true);
     expect(seen.name).toBe("Lute");
   });
 

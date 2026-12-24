@@ -6,7 +6,7 @@ import type { Json } from "../../../admin/editor/json.ts";
 import type { MadeFiles } from "../../../admin/editor/madeFiles.ts";
 import { MemoryOpenSections } from "../../../admin/editor/openSections.ts";
 import { getAt } from "../../../admin/editor/paths.ts";
-import type { Collection, EditorContent, Field, ListField } from "../../../admin/editor/schema.ts";
+import type { Collection, EditorContent, Field, ListField, RecordPanel } from "../../../admin/editor/schema.ts";
 import { EditorApp } from "../../../admin/editor/view/editorApp.ts";
 import type { Place } from "../../../admin/editor/view/editorApp.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
@@ -37,19 +37,25 @@ const TABS: Collection["tabs"] = [
 const RENTALS: Field = { kind: "list", key: "rentals", label: "Rentals", itemLabel: "rental", layout: "rows", item: { titleKey: "instrument", fields: [{ kind: "ref", key: "instrument", label: "Instrument", collection: "instruments" }, { kind: "group", key: "days", label: "Days", fields: [{ kind: "number", key: "from", label: "From", min: 1, max: 31 }] }], blank: (_existing, instrument) => ({ instrument, days: { from: 1 } }) } };
 const BREAKS: Field = { kind: "list", key: "breaks", label: "Breaks", itemLabel: "break", layout: "rows", item: { titleKey: "minutes", fields: [{ kind: "number", key: "minutes", label: "Minutes", min: 1, max: 60 }], blank: () => ({ minutes: 10 }) } };
 
+/** What a test changes of the bands' page: its tabs, and what is drawn on it. */
+interface Laid {
+  readonly tabs?: Collection["tabs"];
+  readonly panels?: readonly RecordPanel[];
+}
+
 /** The bands' content with the band's page in tabs, its members folded to lines, its line-up as rows; an instrument's sources stand with its sound sample. */
-function content(): EditorContent {
+function content({ tabs = TABS, panels = [] }: Laid = {}): EditorContent {
   const layout = (field: Field): Field => {
     if (field.kind !== "list") return field;
     const laidOut: Partial<ListField> = field.key === "members" ? { layout: "folded", brief: (member) => `skill ${JSON.stringify(member["skill"])}` } : { layout: "rows" };
     return { ...field, ...laidOut };
   };
   const collections = BANDS_CONTENT().collections.map((collection): Collection => {
-    if (collection.id === "bands") return { ...collection, tabs: TABS, schema: { ...collection.schema, fields: [...collection.schema.fields.map(layout), RENTALS, BREAKS] } };
+    if (collection.id === "bands") return { ...collection, tabs, schema: { ...collection.schema, fields: [...collection.schema.fields.map(layout), RENTALS, BREAKS] } };
     if (collection.id === "instruments") return { ...collection, drafts: undefined, schema: { ...collection.schema, fields: collection.schema.fields.map((field): Field => (field.key === "source" ? { ...field, beside: "made" } : field)) } };
     return collection;
   });
-  return { ...BANDS_CONTENT(), collections, grids: [OUTFITS, POSTERS] };
+  return { ...BANDS_CONTENT(), collections, panels, grids: [OUTFITS, POSTERS] };
 }
 
 /** Cells of which only Bo's outfit was made. */
@@ -74,9 +80,9 @@ let app: EditorApp;
 let sections: MemoryOpenSections;
 let unmount: () => void;
 
-async function open(at: Place): Promise<void> {
+async function open(at: Place, laid?: Laid): Promise<void> {
   let place: Place | null = at;
-  workspace = new Workspace(content(), new MemoryStore(bandsData()));
+  workspace = new Workspace(content(laid), new MemoryStore(bandsData()));
   await workspace.load();
   sections = new MemoryOpenSections();
   app = new EditorApp(workspace, { get: () => place, set: (next) => (place = next) }, { sections, grids: cells, made });
@@ -127,6 +133,19 @@ describe("a record's page in tabs", () => {
     expect(panel("People").querySelector("[data-grid-row]")).toBeInstanceOf(HTMLDetailsElement);
     expect(panel("Posters").querySelector("[data-grid-row]")).not.toBeInstanceOf(HTMLDetailsElement);
     expect(panel("Posters").querySelector("[data-cell='loud/front']")).not.toBeNull();
+  });
+
+  it("shows a panel that has a tab to itself without a fold, drawn only while its tab is the one shown", async () => {
+    const drawn: string[] = [];
+    const together: RecordPanel = { collection: "bands", section: "Together", mount: (_host, view) => (drawn.push(`draws ${view.recordId}`), () => drawn.push("stops")) };
+    await open(LOUD, { tabs: [{ label: "All", sections: ["Together"] }, ...TABS], panels: [together] });
+    expect(panel("All").querySelector("[data-panel-section='Together']")).not.toBeNull();
+    expect(panel("All").querySelector("details")).toBeNull();
+    expect(drawn).toEqual(["draws loud"]);
+    tab("People").click();
+    expect(drawn).toEqual(["draws loud", "stops"]);
+    tab("All").click();
+    expect(drawn).toEqual(["draws loud", "stops", "draws loud"]);
   });
 
   it("turns to the tab that holds what a button elsewhere leads to", async () => {

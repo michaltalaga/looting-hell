@@ -373,7 +373,7 @@ export interface DraftsOf {
 /** Something drawn beside a record's fields that follows its edits, such as a 3D view. */
 export interface RecordPanel {
   readonly collection: string;
-  /** Shown in a folding section of the record's page under this title, and drawn only while it is open, rather than beside the fields. */
+  /** Shown on the record's page itself under this title, rather than beside the fields: in the tab that names it, or folded. Drawn only while it is seen. */
   readonly section?: string;
   /** What its record's page is mostly looked at for, such as a figure being dressed: given more of the page's width, and taller. */
   readonly large?: boolean;

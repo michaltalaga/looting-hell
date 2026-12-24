@@ -87,7 +87,7 @@ async function openLooks(fighter: Locator): Promise<Locator> {
 }
 /** The section a warband's whole band stands in, side by side in 3D, and its stage once it is opened. */
 const BAND_SECTION = "[data-panel-section='Whole band in 3D']";
-const openBand = (page: Page) => page.locator(`${BAND_SECTION} > summary`).click();
+const openBand = (page: Page) => page.getByRole("tab", { name: "Whole band" }).click();
 const bandStage = (page: Page) => page.locator(`${BAND_SECTION} .stage`);
 /** The big 3D view of one fighter beside a warband's fields. */
 const viewer = (page: Page) => page.getByTestId("panel").locator(".stage");
@@ -432,6 +432,46 @@ test("a preview fits its page at any window's size, so nothing scrolls on a page
       expect(await page.locator("main").evaluate((main) => main.scrollHeight - main.clientHeight), `${place} at ${size.width} by ${size.height}`).toBe(0);
     }
   }
+});
+
+/** What on the page scrolls down, by its class: the page or a box on it, though not a box of text. */
+const scrolling = (page: Page) =>
+  page.locator("main").evaluate((main) =>
+    [main, ...main.querySelectorAll(":not(textarea)")]
+      .filter((part) => part.checkVisibility() && /auto|scroll/.test(getComputedStyle(part).overflowY) && part.scrollHeight > part.clientHeight + 1)
+      .map((part) => part.className)
+  );
+
+test("pages with more on them fit a window too: only a long list scrolls, inside its own box", async ({ page }) => {
+  const LARGE = { width: 2560, height: 1289 };
+  const LAPTOP = { width: 1536, height: 730 };
+  const LOW = { width: 1280, height: 593 };
+  const tabs = async (place: string, names: readonly string[]) => {
+    await page.goto(place);
+    for (const name of names) {
+      await page.getByRole("tab", { name }).click();
+      for (const size of [LARGE, LAPTOP]) {
+        await page.setViewportSize(size);
+        await expect.poll(() => scrolling(page), `${name} at ${size.width} by ${size.height}`).toEqual([]);
+      }
+    }
+  };
+  await tabs("/#record/warbands/mad-megs-mob", ["Fighters", "Whole band", "UI kit", "Details"]);
+  await page.getByRole("tab", { name: "Fighters" }).click();
+  await page.setViewportSize(LOW);
+  await expect.poll(() => scrolling(page)).toEqual(["foldable list"]);
+
+  await page.goto("/#record/terrains/devils-fair");
+  await expect.poll(() => scrolling(page)).toEqual(["foldable list"]);
+  const addProp = page.getByRole("combobox", { name: "Add prop" });
+  await expect(addProp).toBeInViewport({ ratio: 1 });
+  await addProp.selectOption({ label: "Barrel" });
+  await expect(page.locator(".item-rows tbody tr").last()).toBeInViewport({ ratio: 1 });
+  await expect(addProp).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize(LAPTOP);
+
+  await page.goto("/#grid/ui-kits");
+  await expect.poll(() => scrolling(page)).toEqual([]);
 });
 
 test("the models have a page each: people and the skeleton as they are before they are dressed, and hell's creatures, in full quality first, and in pixel art once that is chosen over it, with perspective or without", async ({ page }) => {

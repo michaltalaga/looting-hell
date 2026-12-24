@@ -51,7 +51,7 @@ export function listEditor(field: ListField, target: EditTarget, path: Path, fie
     target.redraw();
   };
   const summary = [h("span", { className: "list-title" }, label), h("span", { className: "list-count" }, String(items.length))];
-  return foldable(sectionKey(target, path, "list"), sectionsOf(target), field.folded !== true, "list", summary, drawnItems(field, target, path, items, fieldsOf), itemAdder(field, target, path, current, add));
+  return foldable(sectionKey(target, path, "list"), sectionsOf(target), field.folded !== true, "list", summary, itemAdder(field, target, path, current, add), drawnItems(field, target, path, items, fieldsOf));
 }
 
 /** An item just added is what the user works on next: its line opens, and the page's preview turns to it. */

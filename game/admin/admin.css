@@ -16,7 +16,7 @@
   --font: "Liberation Sans", Arial, Helvetica, sans-serif;
   --bar-height: 52px;
   /* The most a preview may take: what its page has in sight, though never too little to see anything in */
-  --preview-room: max(100cqh, 320px);
+  --page-room: max(100cqh, 320px);
 }
 
 * {
@@ -387,13 +387,18 @@ button.link.add::before {
 
 /* What a new item may start as, each by its picture */
 .list > .adder.start-adder {
-  max-width: none;
   flex-direction: column;
-  align-items: stretch;
 }
 
 .start-adder > button {
-  align-self: flex-start;
+  align-self: flex-end;
+}
+
+/* Its pictures, once open, take the list's whole width, over its lines */
+.list > .adder.start-adder:has(> .start-cards:not([hidden])) {
+  position: static;
+  width: auto;
+  max-width: none;
 }
 
 .start-cards {
@@ -483,12 +488,12 @@ button.start-card {
   padding-left: 20px;
 }
 
-/* Previews are measured by the room in here (cqh), so nothing round them has to be counted off by hand */
+/* Pages and previews are measured by the room in here (cqh), so nothing round them has to be counted off by hand */
 .main {
   container-type: size;
   flex: 1;
   overflow: auto;
-  padding: 18px 20px 40px;
+  padding: 18px 20px;
 }
 
 .view-title {
@@ -496,18 +501,35 @@ button.start-card {
   margin-bottom: 14px;
 }
 
-/* A record's page: its parts one under another */
-.view[data-record],
-.tab-panel {
+/*
+ * A record's page: one grid as tall as the window's room, whose rows its tabs and boxes of fields fill straight,
+ * so that of all on it a long list gives way first and scrolls inside. The page itself scrolls only once what was opened on it needs more.
+ */
+.view[data-record] {
+  --outline-room: 3px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  align-content: start;
+  align-items: start;
+  gap: 14px 16px;
   max-width: 1100px;
+  height: calc(var(--page-room) + 2 * var(--outline-room));
+  margin: calc(-1 * var(--outline-room));
+  padding: var(--outline-room);
+  overflow-y: auto;
 }
 
 .view[data-record] > *,
 .tab-panel > * {
+  grid-column: 1 / -1;
   margin: 0;
+}
+
+.view[data-record] > .record-fields,
+.tabs,
+.tab-panel,
+.tab-panel > .record-fields {
+  display: contents;
 }
 
 /* A record's name, and where it is changed */
@@ -539,9 +561,9 @@ button.start-card {
 
 /* Tabs under a record's picture, one thing to work on at a time */
 .tab-list {
+  grid-column: 1 / -1;
   display: flex;
   gap: 4px;
-  margin-bottom: 14px;
   border-bottom: 1px solid var(--line-strong);
 }
 
@@ -611,7 +633,8 @@ button.start-card {
 
 .record-fields > .chips-field,
 .record-fields > .field:has(textarea),
-.record-fields > .list {
+.record-fields > .group:has(> .choices-field),
+.record-fields > .list[open] {
   grid-column: 1 / -1;
 }
 
@@ -1028,8 +1051,15 @@ input[type="range"]::-webkit-slider-thumb {
   padding: 0 8px 0 0;
 }
 
+/* What adds an item stands at the end of the list's title line, so that however long the list is, nobody scrolls to its end to add one */
 .list > .adder {
-  max-width: 420px;
+  --title-line: 34px;
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  width: fit-content;
+  max-width: calc(100% - 160px);
+  margin: calc(-1 * var(--title-line)) 0 6px auto;
 }
 
 /* Items as lines that open into their cards, such as fighter types */
@@ -1042,8 +1072,8 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 .item.folded > summary {
-  padding: 6px 12px 6px 10px;
-  min-height: 52px;
+  padding: 5px 12px 5px 10px;
+  min-height: 44px;
 }
 
 .item.folded > summary:hover {
@@ -1171,7 +1201,7 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 .item-rows td {
-  padding: 2px 8px 2px 0;
+  padding: 1px 8px 1px 0;
 }
 
 .item-rows input.num {
@@ -1346,7 +1376,7 @@ th[aria-sort] button.sort {
   aspect-ratio: 3 / 4;
 }
 
-.with-panel.large .record-fields {
+.with-panel.large .record-fields .record-fields {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -1355,11 +1385,12 @@ th[aria-sort] button.sort {
   display: flex;
   flex-direction: column;
   align-items: stretch;
-  max-height: var(--preview-room);
+  max-height: var(--page-room);
 }
 
 .with-panel.sole > .view {
   flex: none;
+  height: auto;
 }
 
 .with-panel.sole .stage {
@@ -1374,7 +1405,7 @@ th[aria-sort] button.sort {
   flex-direction: column;
   gap: 6px;
   min-height: 0;
-  max-height: var(--preview-room);
+  max-height: var(--page-room);
 }
 
 /* Which version a 3D view shows, over its top: what is still to be made better, and the switch */
@@ -1493,7 +1524,14 @@ th[aria-sort] button.sort {
   font-weight: 600;
 }
 
-/* A panel in a folding section of its own, such as the whole band in 3D */
+/* A panel on the page itself, such as the whole band in 3D: as large as the page has room for */
+.tab-panel > .panel-host {
+  align-self: stretch;
+  min-height: 240px;
+  overflow: hidden;
+}
+
+/* The same folded, on a page that holds more */
 details.panel-section {
   padding: 10px 12px;
   max-width: 1100px;
@@ -1506,7 +1544,7 @@ details.panel-section[open] > summary {
   margin-bottom: 10px;
 }
 
-details.panel-section .stage {
+:is(details.panel-section, .tab-panel > .panel-host) .stage {
   aspect-ratio: 2 / 1;
 }
 
@@ -1517,7 +1555,7 @@ details.panel-section .stage {
   flex-direction: column;
   aspect-ratio: 1;
   min-height: 0;
-  max-height: var(--preview-room);
+  max-height: var(--page-room);
   border: 1px solid var(--line);
   border-radius: 6px;
   overflow: hidden;
@@ -1792,9 +1830,14 @@ button.stage-reset {
 
 /* A factory's grid: rows such as warbands, columns such as fighter types, each cell made by a tool */
 .grid-page {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+  align-items: start;
   gap: 14px;
+}
+
+.grid-page > :not(.grid-row) {
+  grid-column: 1 / -1;
 }
 
 .grid-summary {
@@ -2127,7 +2170,7 @@ table.grid th .grid-head {
 
 .grid-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
   gap: 10px;
 }
 
@@ -2173,8 +2216,12 @@ table.grid th .grid-head {
   color: var(--muted);
 }
 
-/* A record's main picture, such as a warband's concept art: big, first on its page, with the colours taken from it */
+/*
+ * A record's main picture, such as a warband's concept art: big, first on its page, with the colours taken from it.
+ * It takes what is left of the page by the lines of about six items under it, the same on every tab.
+ */
 .cover {
+  --cover-height: clamp(130px, 100cqh - 545px, 52cqh);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -2189,7 +2236,7 @@ table.grid th .grid-head {
 .cover-picture img {
   display: block;
   width: 100%;
-  max-height: 52vh;
+  height: var(--cover-height);
   object-fit: contain;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -2202,12 +2249,43 @@ table.grid th .grid-head {
   align-items: center;
   gap: 12px;
   justify-content: center;
-  height: 160px;
+  height: min(160px, var(--cover-height));
   cursor: default;
   color: var(--muted);
   background: var(--panel);
   border: 1px dashed var(--line-strong);
   border-radius: 6px;
+}
+
+/* In a low window what changes the picture stands beside it, not under it */
+@container (height < 760px) {
+  .cover:not(:has(> .cover-change[open])) {
+    --cover-height: clamp(130px, 100cqh - 495px, 52cqh);
+    flex-direction: row;
+  }
+
+  .cover:not(:has(> .cover-change[open])) img {
+    width: auto;
+    max-width: 100%;
+  }
+
+  .cover:not(:has(> .cover-change[open])) > .cover-picture.none {
+    flex: 1;
+  }
+
+  .cover > .cover-change:not([open]) {
+    padding: 0 4px;
+    background: none;
+    border: none;
+  }
+
+  .cover > .cover-change:not([open]) > summary {
+    flex-wrap: wrap;
+  }
+
+  .cover > .cover-change:not([open]) .swatches {
+    margin: 0;
+  }
 }
 
 .swatches:empty {
@@ -2334,17 +2412,30 @@ details.list {
 
 /* Lines that open are boxes themselves, so the list round them needs none */
 details.list:has(> .items > .item.folded) {
-  padding: 0;
+  margin: 0 calc(-1 * var(--outline-room, 0px));
+  padding: 0 var(--outline-room, 0px);
   background: none;
   border: none;
 }
 
-details.list > .adder {
-  margin-top: 10px;
+details.list[open] > summary {
+  min-height: 28px;
+  margin-bottom: 6px;
+}
+
+/* A list of more than a few lines gives way to the rest of the page and scrolls under its title. Not while a card is open in it, or pictures to pick from: those are seen at their full length. */
+.record-fields > details.list[open]:has(> .items > :nth-child(5), > .item-rows > tbody > :nth-child(5)):not(:has(> .items > .item[open], > .start-adder > .start-cards:not([hidden]))) {
+  align-self: stretch;
+  min-height: 190px;
+  overflow-y: auto;
+  scroll-padding-top: 60px;
 }
 
 details.list[open] > summary {
-  margin-bottom: 10px;
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  background: inherit;
 }
 
 details.grid-row {

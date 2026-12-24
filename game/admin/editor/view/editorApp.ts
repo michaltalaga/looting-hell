@@ -28,7 +28,7 @@ import type { Place, PlaceKeeper } from "../places.ts";
 import { button, h } from "./dom.ts";
 import { draftsBox } from "./draftsBox.ts";
 import type { EditTarget } from "./editTarget.ts";
-import { foldable } from "./foldable.ts";
+import { drawInPlace } from "./drawInPlace.ts";
 import { GridBoard } from "./gridBoard.ts";
 import { jobsList } from "./jobsList.ts";
 import type { JobWords } from "./jobsList.ts";
@@ -37,7 +37,7 @@ import type { MakingNow } from "./madeFileBar.ts";
 import { pageLinks } from "./pageLinks.ts";
 import type { PageLink } from "./pageLinks.ts";
 import { recordPage } from "./recordPage.ts";
-import type { RowLook } from "./recordPage.ts";
+import type { PageSection, RowLook } from "./recordPage.ts";
 import { SideMenu } from "./sideMenu.ts";
 import type { Tabs } from "./tabs.ts";
 
@@ -45,7 +45,7 @@ export { placeFromHash, placeToHash } from "../places.ts";
 export type { Place, PlaceKeeper } from "../places.ts";
 
 /**
- * What is drawn beside a record or in its folding sections, such as 3D views, kept while that record is
+ * What is drawn beside a record or in sections of its page, such as 3D views, kept while that record is
  * shown so they aren't built again on every redraw: the panels the game gives, and the 3D view of the
  * models its grids made.
  */
@@ -54,7 +54,7 @@ interface RecordExtras {
   readonly aside: readonly HTMLElement[];
   /** Whether what stands beside the fields is what the page is mostly looked at for. */
   readonly large: boolean;
-  readonly sections: readonly { readonly title: string; readonly element: HTMLElement }[];
+  readonly sections: readonly PageSection[];
   readonly viewer: { readonly host: HTMLElement; readonly view: ModelView; readonly grids: readonly FactoryGrid[] } | null;
   readonly stops: (() => void)[];
 }
@@ -505,7 +505,10 @@ export class EditorApp {
 
   /** The main area: drawn again only when inputs come or go, so typing never loses its place. */
   private drawMain(): void {
-    const scroll = this.main.scrollTop;
+    drawInPlace(this.main, () => this.drawPlace());
+  }
+
+  private drawPlace(): void {
     const place = this.place();
     const comparison = place?.kind === "comparison" ? this.workspace.content.comparisons.find((candidate) => candidate.id === place.id) : undefined;
     const grid = place?.kind === "grid" && this.gridBoard ? this.workspace.content.grids?.find((candidate) => candidate.id === place.id) : undefined;
@@ -520,7 +523,6 @@ export class EditorApp {
     if (place?.kind !== "record") this.stopExtras();
     this.drawMadeBar();
     this.drawDrafts();
-    this.main.scrollTop = scroll;
   }
 
   private comparisonView(comparison: Comparison): HTMLElement {
@@ -594,7 +596,7 @@ export class EditorApp {
   }
 
   /**
-   * What the game draws for this record, beside it or in folding sections, and the 3D view of the
+   * What the game draws for this record, beside it or in sections of its page, and the 3D view of the
    * models its grids made: those already shown when it is still the same record.
    */
   private extrasFor(collectionId: string, recordId: string): RecordExtras {
@@ -611,30 +613,24 @@ export class EditorApp {
       stops.push(panel.mount(host, chosen ? { ...view, chosen } : view), () => chosen?.dispose());
       return host;
     });
-    const sections = panels.flatMap((panel) => (panel.section ? [{ title: panel.section, element: this.panelSection(panel, panel.section, recordId, stops) }] : []));
+    const sections = panels.flatMap((panel) => (panel.section ? [this.panelSection(panel, panel.section, recordId, stops)] : []));
     const modelGrids = this.gridsOnRecords(collectionId).filter((grid) => grid.cellModels);
     const viewer = this.viewer && modelGrids.length > 0 ? this.modelViewer(modelGrids, this.panelView(collectionId, recordId), stops) : null;
     this.extras = { key, aside, large: panels.some((panel) => panel.large), sections, viewer, stops };
     return this.extras;
   }
 
-  /** A panel in a folding section of its own, drawn only while the section is open, so a closed one costs nothing. */
-  private panelSection(panel: RecordPanel, title: string, recordId: string, stops: (() => void)[]): HTMLElement {
-    const body = h("div", { className: "panel-host" });
-    const section = foldable(`${panel.collection}/panel/${title}`, this.sections, false, "panel-section", [h("span", { className: "list-title" }, title)], body);
-    section.setAttribute("data-panel-section", title);
+  /** A panel under a title of its own on the page, drawn while it is shown and put away while it isn't. */
+  private panelSection(panel: RecordPanel, title: string, recordId: string, stops: (() => void)[]): PageSection {
+    const element = h("div", { className: "panel-host", attrs: { "data-panel-section": title } });
     let stop: (() => void) | null = null;
-    const follow = () => {
-      if (section.open && !stop) stop = panel.mount(body, this.panelView(panel.collection, recordId));
-      else if (!section.open && stop) {
-        stop();
-        stop = null;
-      }
+    const show = (shown: boolean) => {
+      if (shown === (stop !== null)) return;
+      if (stop) stop();
+      stop = shown ? panel.mount(element, this.panelView(panel.collection, recordId)) : null;
     };
-    section.addEventListener("toggle", follow);
-    follow();
-    stops.push(() => stop?.());
-    return section;
+    stops.push(() => show(false));
+    return { title, element, show };
   }
 
   private modelViewer(grids: readonly FactoryGrid[], record: PanelView, stops: (() => void)[]): RecordExtras["viewer"] {

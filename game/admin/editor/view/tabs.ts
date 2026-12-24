@@ -6,6 +6,8 @@ export interface Tab {
   readonly label: string;
   readonly badge: HTMLElement | null;
   readonly content: readonly HTMLElement[];
+  /** Told whenever the tab is turned to or away from, for what is drawn only while it is seen. */
+  readonly onShow?: (shown: boolean) => void;
 }
 
 export interface Tabs {
@@ -26,6 +28,7 @@ export function tabbed(key: string, sections: OpenSections, tabs: readonly Tab[]
     for (const { tab, choose: tabButton, panel } of drawn) {
       tabButton.setAttribute("aria-selected", String(tab === chosen));
       panel.hidden = tab !== chosen;
+      tab.onShow?.(tab === chosen);
     }
   };
   const choose = (chosen: Tab) => {
