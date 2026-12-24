@@ -1,5 +1,6 @@
 /* The content editor: a work tool, not a game screen, in the game's colours. Its fonts are ones every machine has, so screenshots match. */
 :root {
+  color-scheme: dark;
   --ground: #120e0b;
   --panel: #17120e;
   --bar: #1b1511;
@@ -14,6 +15,8 @@
   --danger: #e0806a;
   --font: "Liberation Sans", Arial, Helvetica, sans-serif;
   --bar-height: 52px;
+  /* The most a preview may take: what its page has in sight, though never too little to see anything in */
+  --preview-room: max(100cqh, 320px);
 }
 
 * {
@@ -437,7 +440,9 @@ button.link.add::before {
   padding-left: 20px;
 }
 
+/* Previews are measured by the room in here (cqh), so nothing round them has to be counted off by hand */
 .main {
+  container-type: size;
   flex: 1;
   overflow: auto;
   padding: 18px 20px 40px;
@@ -1301,22 +1306,31 @@ th[aria-sort] button.sort {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* A page with nothing to change on it, such as a creature's: all of its width is for what it shows */
+/* A page with nothing to change on it, such as a creature's: all the room under its name is for what it shows */
 .with-panel.sole {
-  grid-template-columns: minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  max-height: var(--preview-room);
+}
+
+.with-panel.sole > .view {
+  flex: none;
 }
 
 .with-panel.sole .stage {
   aspect-ratio: 16 / 9;
-  width: 100%;
 }
 
+/* As tall as the page lets it be: what is in it gives way, the 3D view first, before the page has to scroll for it */
 .panel {
   position: sticky;
   top: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-height: 0;
+  max-height: var(--preview-room);
 }
 
 /* Which version a 3D view shows, over its top: what is still to be made better, and the switch */
@@ -1402,11 +1416,13 @@ th[aria-sort] button.sort {
   padding-bottom: 7px;
 }
 
-.panel-host {
+.panel-host,
+.model-view-host {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-height: 0;
 }
 
 /* The big 3D view of one made model, its name and state over it */
@@ -1414,6 +1430,7 @@ th[aria-sort] button.sort {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-height: 0;
 }
 
 .model-view .stage {
@@ -1455,7 +1472,8 @@ details.panel-section .stage {
   display: flex;
   flex-direction: column;
   aspect-ratio: 1;
-  max-height: calc(100vh - var(--bar-height) - 60px);
+  min-height: 0;
+  max-height: var(--preview-room);
   border: 1px solid var(--line);
   border-radius: 6px;
   overflow: hidden;

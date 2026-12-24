@@ -412,6 +412,18 @@ async function openFromMenu(page: Page, way: readonly string[], name: string): P
   await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible();
 }
 
+test("a preview fits its page at any window's size, so nothing scrolls on a page that holds little else", async ({ page }) => {
+  for (const place of ["models/hellhound", "camp/bell-of-alarms", "parts/cleaver", "props/barrel"]) {
+    await page.goto(`/#record/${place}`);
+    await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+    for (const size of [{ width: 2560, height: 1289 }, { width: 1536, height: 730 }, { width: 1280, height: 593 }]) {
+      await page.setViewportSize(size);
+      await expect(stage(page)).toBeInViewport({ ratio: 1 });
+      expect(await page.locator("main").evaluate((main) => main.scrollHeight - main.clientHeight), `${place} at ${size.width} by ${size.height}`).toBe(0);
+    }
+  }
+});
+
 test("the models have a page each: people and the skeleton as they are before they are dressed, and hell's creatures, in full quality first, and in pixel art once that is chosen over it, with perspective or without", async ({ page }) => {
   await page.goto("/");
   await expect((await openMenu(page, "Assets", "Models")).getByRole("button")).toHaveText(["Flayer demon", "Hellhound", "Human", "Skeleton"]);
