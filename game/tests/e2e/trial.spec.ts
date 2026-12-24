@@ -1,6 +1,7 @@
 import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
+import { expectPicturesShown } from "./pictures.ts";
 
 /** Drawn on the CPU, as in CI, the board, a turn and a screenshot each take many seconds (see `tactics.spec.ts`). */
 const DRAWN = { timeout: 90_000 };
@@ -144,7 +145,7 @@ test("another place is chosen from pictures of them, keeping the bands' size", a
   const cards = tray.getByRole("link");
   await expect(cards).toHaveCount(6);
   await expect(cards.filter({ hasText: "Cottages" })).toHaveAttribute("aria-current", "page");
-  for (const picture of await cards.locator("img").all()) await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  await expectPicturesShown(cards.locator("img"));
   await cards.filter({ hasText: "Market square" }).click();
   await expect(page).toHaveURL(/place=market-square/);
   await expect(page.getByTestId("hex-battle")).toHaveAttribute("data-state", "ready", DRAWN);
@@ -173,7 +174,7 @@ test("changing the look keeps the camera where it is", async ({ page }) => {
   const allowed = { "pixel-3": PERSPECTIVE, "pixel-3-old-figures": PERSPECTIVE, "pixel-3-perspective": ART_PIXELS, "3d": 1 };
   for (const look of ["pixel-3", "pixel-3-old-figures", "pixel-3-perspective", "3d"] as const) {
     await page.getByRole("button", { name: /^Look/ }).click();
-    for (const picture of await page.locator("[data-look] img").all()) await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await expectPicturesShown(page.locator("[data-look] img"));
     await page.locator(`[data-look="${look}"]`).click();
     await framesDrawn(page);
     await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
@@ -201,7 +202,7 @@ test("the battlefield turns bright and grimdark again while the battle and the c
     await page.getByRole("button", { name: /^Place/ }).click();
     const pictures = page.getByRole("group", { name: "Places" }).locator(`img[src*="/${folder}/"]`);
     await expect(pictures).toHaveCount(6);
-    for (const picture of await pictures.all()) await expect.poll(() => picture.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await expectPicturesShown(pictures);
     await page.getByRole("button", { name: /^Place/ }).click();
   }
 });

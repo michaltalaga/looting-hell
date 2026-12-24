@@ -3,6 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { chooseMission } from "./campPage.ts";
 import { startGame } from "./newGame.ts";
+import { expectPicturesShown } from "./pictures.ts";
 
 /** How long the board and its fighters may take to show: drawn on the CPU, as in CI, a board takes seconds. */
 const DRAWN = { timeout: 90_000 };
@@ -144,7 +145,7 @@ test("a mission is drawn in ordinary 3D, or as pixel art in the size chosen from
   await expect(cards).toHaveCount(LOOKS.length);
   expect(await cards.evaluateAll((all) => all.map((card) => (card as HTMLElement).dataset["look"]))).toEqual(LOOKS);
   await expect(page.locator(`[data-look="${FIRST_LOOK}"]`)).toHaveAttribute("aria-pressed", "true");
-  for (const picture of await cards.locator("img").all()) await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expectPicturesShown(cards.locator("img"));
   await expect(page).toHaveScreenshot("looks.png", { ...LAYOUT_ONLY, mask: [cards.locator("img")] });
   await look.click();
   await expect(cards).toHaveCount(0);
