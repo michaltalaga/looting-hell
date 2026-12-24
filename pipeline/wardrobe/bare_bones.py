@@ -9,7 +9,7 @@ from forms import Form, ball, both, facing, knuckled, limb, shaped, trimmed, uni
 SPINE = np.array([(0.050, 0.985), (0.046, 1.043), (0.046, 1.114), (0.060, 1.200), (0.066, 1.300), (0.056, 1.385), (0.036, 1.455)], np.float32)
 """How far back the spine is at these heights, up to where the neck leaves the back."""
 BETWEEN_VERTEBRAE = 0.0375
-"""How far each of the spine's bones is from the next, in metres."""
+"""About how far each of the spine's bones is from the next, in metres."""
 RIBS = [(0.074, -0.055, 1.360), (0.102, -0.082, 1.332), (0.122, -0.098, 1.304), (0.136, -0.104, 1.274), (0.144, -0.106, 1.244), (0.147, -0.104, 1.220), (0.140, -0.086, None)]
 """Each pair of ribs from the top: half their width, how far forward they come, and where they meet the breastbone (none: they end short of it)."""
 STOUT = 0.0030
@@ -39,7 +39,7 @@ def spine_line(build: Build) -> np.ndarray:
     foot, skull = build.at("neck_01"), build.head.there((0, 0.022, -0.018))
     line = np.concatenate([np.c_[0 * SPINE[:, 0], SPINE], [foot + (0, 0.030, 0.0)], [skull]])
     walked = np.r_[0, np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=-1))]
-    steps = np.arange(0, walked[-1], BETWEEN_VERTEBRAE)
+    steps = np.linspace(0, walked[-1], round(walked[-1] / BETWEEN_VERTEBRAE) + 1)
     return np.stack([np.interp(steps, walked, line[:, axis]) for axis in range(3)], -1)
 
 
@@ -153,8 +153,11 @@ def hands(build: Build) -> list[Form]:
     knuckles = {finger: build.at(f"{finger}_01_l") for finger in FINGERS}
     middle = np.mean(list(knuckles.values()), 0)
     across = unit(knuckles["index"] - knuckles["pinky"])
-    small = [ball(wrist + share * (middle - wrist) + way * 0.0115 * across, 0.0105, "hand_l", "bones", melt=0.006) for share in (0.08, 0.26) for way in (-1.3, 0, 1.3)]
-    found = [*small]
+    # The wrist's small bones as one lump, reaching up to the forearm, so that no bend opens a gap there.
+    found = [
+        limb([wrist - 0.09 * (middle - wrist), wrist + 0.12 * (middle - wrist), wrist + 0.34 * (middle - wrist)], [(0.0150, 0.0090), (0.0210, 0.0100), (0.0230, 0.0085)], "hand_l", "bones", wide=across),
+        *[ball(wrist + share * (middle - wrist) + way * 0.0150 * across, 0.0100, "hand_l", "bones", melt=0.006) for share in (0.08, 0.26) for way in (-1, 1)],
+    ]
     for finger, knuckle in knuckles.items():
         joints = [knuckle, build.at(f"{finger}_02_l"), build.at(f"{finger}_03_l"), finger_tip(build, finger)]
         found += knuckled(np.array([wrist + 0.30 * (knuckle - wrist), knuckle]), 0.0044, 0.0074, "hand_l", "bones")
@@ -212,3 +215,8 @@ def feet(build: Build) -> list[Form]:
             limb([arch, there(1.04 * across, 0.146 - 1.25 * back, 0.0190), tip], [0.0080 * thick, 0.0060 * thick, 0.0060 * thick], "ball_l", "bones", rounds=3),
         ]
     return [trimmed(form, (0, 0, 0.0005), (0, 0, -1)) for form in both(*found)]
+
+
+def under_clothes(build: Build) -> list[Form]:
+    """The bones that clothes are to lie over: all but the hands and the skull."""
+    return stouter([*vertebrae(build), *rib_cage({}), *shoulders(build), *pelvis(build), *upper_arms(build), *forearms(build), *thighs(build), *shins(build), *feet(build)])

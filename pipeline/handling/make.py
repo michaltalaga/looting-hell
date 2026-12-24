@@ -22,7 +22,7 @@ from motion import FRAMES_A_SECOND, played
 from moves import write_clip
 
 WARDROBE = REPOSITORY / "game" / "public" / "models" / "wardrobe"
-BUILDS = ("woman", "man")
+BUILDS = ("woman", "man", "skeleton")
 CLIPS = "clips.glb"
 MOVES = one_hand.MOVES | gun.MOVES | pole.MOVES | greatsword.MOVES
 FAR = 0.02

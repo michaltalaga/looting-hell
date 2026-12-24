@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
+import bare_bones
 import body
 import build as builds
 import forms
@@ -73,7 +74,7 @@ class Kept:
 
 def kept_skin(build: Build, clay: Clay) -> Kept:
     """The build's skin, worked out once for all the clothes made for it: it is kept in the machine's temporary folder until the body's shape changes."""
-    made_from = "".join(inspect.getsource(module) for module in (body, builds, forms)) + str((CELL, KEPT_REACH)) + str([(name, *start, *end) for name, (start, end) in build.bones.items()])
+    made_from = "".join(inspect.getsource(module) for module in (bare_bones, body, builds, forms)) + str((CELL, KEPT_REACH)) + str([(name, *start, *end) for name, (start, end) in build.bones.items()])
     place = Path(tempfile.gettempdir()) / "looting-hell-wardrobe" / f"{build.name}-{hashlib.sha256(made_from.encode()).hexdigest()[:16]}.npz"
     if place.exists():
         with np.load(place) as saved:

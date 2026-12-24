@@ -54,6 +54,10 @@ PLATE_THICK = 0.0235
 """How far off the skin a breastplate lies, in metres."""
 
 
+ARMPIT = 0.120
+"""How far under the shoulder's joint a breastplate's armhole ends, in metres."""
+
+
 def plate_waist(build: Build) -> float:
     return float(build.at("spine_02")[2]) + 0.050
 
@@ -77,7 +81,9 @@ def breastplate(wearer: Wearer) -> Made:
 
     def armholes(points: np.ndarray) -> np.ndarray:
         x, _, z = points.T
-        return np.where(np.abs(x) > 0.05, np.abs(x) - shoulder[0] + 0.024 - 0.20 * (z - shoulder[2]), -9.0)
+        # Only as far down as the armpit: under it the plates meet at the sides.
+        hole = np.minimum(np.abs(x) - shoulder[0] + 0.024 - 0.20 * (z - shoulder[2]), z - shoulder[2] + ARMPIT)
+        return np.where(np.abs(x) > 0.05, hole, -9.0)
 
     neckline = neck_opening(wearer.build, 0.036, 0.045)
 

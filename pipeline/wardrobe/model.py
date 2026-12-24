@@ -32,7 +32,7 @@ class Made:
     """The pictures' width and height, in points."""
     attention: Attention = field(default=lambda points: np.ones(len(points)))
     parts: Parts | None = None
-    """How its first clay is cut into meshes that can be hidden one by one under what is worn over them."""
+    """How its clays are cut into meshes that can be hidden one by one under what is worn over them."""
 
 
 def bones_of(armature: bpy.types.Object) -> dict[str, tuple[np.ndarray, np.ndarray]]:
@@ -44,7 +44,7 @@ def write(made: Made, build: Build, armature: bpy.types.Object, out: Path) -> No
     objects, images = painted(made, out.stem)
     for thing, piece in zip(objects, made.pieces):
         sculptor.follow(thing, sculptor.shares_of(piece, sculptor.points_of(thing.data), build.bones))
-    parts = split(objects[0], made.pieces[0], made.parts) if made.parts else joined(objects, made)
+    parts = split(objects, made.pieces, made.parts) if made.parts else joined(objects, made)
     for thing in parts.values():
         give_stoutness(thing, build)
         thing.parent = armature
@@ -53,6 +53,8 @@ def write(made: Made, build: Build, armature: bpy.types.Object, out: Path) -> No
 
 
 def give_stoutness(thing: bpy.types.Object, build: Build) -> None:
+    if build.shape.fleshless:
+        return
     points = sculptor.points_of(thing.data)
     moves = stout(build, points)
     if np.linalg.norm(moves, axis=-1).max() < LEAST_MOVE:
@@ -79,8 +81,9 @@ def painted(made: Made, name: str) -> tuple[list[bpy.types.Object], dict[str, bp
     """A mesh for each of its clays, and the pictures they share."""
     objects = [sculptor.mesh_of(piece, f"piece {index}", made.attention) for index, piece in enumerate(made.pieces)]
     if made.parts:
-        made.parts.cut(objects[0].data)
-        sculptor.settle(objects[0].data, made.pieces[0])
+        for thing, piece in zip(objects, made.pieces):
+            made.parts.cut(thing.data)
+            sculptor.settle(thing.data, piece)
     sculptor.lay_out(objects, made)
     atlas = Atlas(made.side)
     around = [piece.uncut for piece in made.pieces]
@@ -101,8 +104,17 @@ def export(parts: dict[str, bpy.types.Object], images: dict[str, bpy.types.Image
     bpy.ops.export_scene.gltf(filepath=str(out), export_format="GLB", export_image_format="JPEG", export_image_quality=QUALITY, export_tangents=True, export_animations=False, export_yup=True, export_extras=True, export_morph_normal=False, export_morph_tangent=False)
 
 
-def split(thing: bpy.types.Object, piece: Piece, cut: Parts) -> dict[str, bpy.types.Object]:
-    """The faces shared out into a mesh for each part they are in."""
+def split(objects: list[bpy.types.Object], pieces: list[Piece], cut: Parts) -> dict[str, bpy.types.Object]:
+    """The faces of every clay shared out into a mesh for each part they are in."""
+    found: dict[str, list[bpy.types.Object]] = {}
+    for thing, piece in zip(objects, pieces):
+        for name, part in parts_of(thing, piece, cut).items():
+            found.setdefault(f"{piece.mesh}-{name}", []).append(part)
+    return {name: sculptor.join(parts, name) for name, parts in found.items()}
+
+
+def parts_of(thing: bpy.types.Object, piece: Piece, cut: Parts) -> dict[str, bpy.types.Object]:
+    """A clay's faces, shared out by the part they are in."""
     import bmesh
 
     faces = np.array([face.center for face in thing.data.polygons], np.float32)
@@ -119,6 +131,6 @@ def split(thing: bpy.types.Object, piece: Piece, cut: Parts) -> dict[str, bpy.ty
         kept.to_mesh(part.data)
         kept.free()
         sculptor.give_normals(part.data, piece)
-        parts[f"{piece.mesh}-{name}"] = part
+        parts[str(name)] = part
     bpy.data.objects.remove(thing)
     return parts

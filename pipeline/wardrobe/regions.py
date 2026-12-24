@@ -18,6 +18,10 @@ WIDEST_NECK = (0.032, 0.075)
 """How wide and deep the widest neckline of any top is cut."""
 COLLAR_PAST = 0.030
 """How far the skin is still drawn under a neckline's edge, in metres."""
+SHINS_FROM = 0.065
+"""How far under the knee the shins begin, which boots and foot wraps cover, in metres."""
+BONES_RUN_ON = 0.045
+"""How much further down bare bones do: a boot stands off them, so one looks into it."""
 
 
 @dataclass(frozen=True)
@@ -81,7 +85,7 @@ class Regions(Parts):
         self.arm_line = np.array([shoulder, elbow, wrist, build.at("middle_01_l"), build.tip("middle_03_l")])
         knee, ankle = build.at("calf_l")[2], build.at("foot_l")[2]
         self.opening = neck_opening(build, *WIDEST_NECK)
-        self.heights = {"shoulders": float(build.at("clavicle_l")[2] - 0.035), "waist": float(build.at("spine_02")[2] + 0.02), "legs": float(build.at("thigh_l")[2] - 0.075), "knees": knee + 0.075, "shins": knee - 0.065, "feet": ankle + 0.050}
+        self.heights = {"shoulders": float(build.at("clavicle_l")[2] - 0.035), "waist": float(build.at("spine_02")[2] + 0.02), "legs": float(build.at("thigh_l")[2] - 0.075), "knees": knee + 0.075, "shins": knee - SHINS_FROM - BONES_RUN_ON * build.shape.fleshless, "feet": ankle + 0.050}
 
     def of(self, points: np.ndarray) -> np.ndarray:
         """The name of the region each point is in."""

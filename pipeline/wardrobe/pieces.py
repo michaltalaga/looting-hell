@@ -6,7 +6,9 @@ import numpy as np
 
 import armour
 import beasts
+import blades
 import body
+import dead
 import garments
 import hair
 import headwear
@@ -77,7 +79,7 @@ SCARRED: dict[str, Callable[[Build], Made]] = {
 }
 """The heads that can have a scar, each made once more with it: a scar is cut into the skin, so it can't be a piece laid over it."""
 
-PIECES: dict[str, Callable[[Build], Made]] = {
+FOR_ALL: dict[str, Callable[[Build], Made]] = {
     "body": bare_body,
     "head-young": human_head(),
     "head-old": human_head(human.aged),
@@ -114,9 +116,15 @@ PIECES: dict[str, Callable[[Build], Made]] = {
 }
 
 
+def pieces_for(build: Build) -> dict[str, Callable[[Build], Made]]:
+    """How each piece is made for a build: a skeleton has some of its own."""
+    return {**FOR_ALL, **dead.PIECES} if build.shape.fleshless else FOR_ALL
+
+
 HELD: dict[str, Callable[[Path], Made]] = {
     "frying-pan": lambda plain: kitchen.frying_pan(),
     "ladle": lambda plain: kitchen.ladle(),
+    "notched-sword": lambda plain: blades.notched_sword(),
     **tools.REPAINTED,
 }
 """What is carried, the same for every build, made with the folder of the game's plain parts at hand."""

@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+import bare_bones
 from build import BONE_CHAIN, FINGERS, Build
 from forms import Form, ball, both, facing, limb, trimmed, unit
 
@@ -12,6 +13,8 @@ FINE = 9
 FINGER_THICK = {"index": 0.0100, "middle": 0.0103, "ring": 0.0098, "pinky": 0.0086}
 TOES = [(-0.60, 0.0150, 1.00), (-0.09, 0.0094, 0.97), (0.23, 0.0088, 0.88), (0.53, 0.0084, 0.76), (0.81, 0.0082, 0.60)]
 """Each toe's place across the foot (from its inner to its outer edge, -1 to 1), its thickness, and how long it is."""
+BONES_MELT = 0.020
+"""How softly a skeleton's bones push out the clothes over them, in metres."""
 TOE_LONG = 0.50
 """How long the longest toe is beside the bone that all of them bend with, which runs on past them."""
 
@@ -209,5 +212,6 @@ def limbs(build: Build) -> list[Form]:
 
 
 def body(build: Build) -> list[Form]:
-    """The whole body, its neck uncut."""
-    return [*torso(build), *limbs(build)]
+    """The whole body, its neck uncut. A skeleton's is what its clothes hang on, not seen itself: a gaunt body that holds all of its bones."""
+    held = [form.but(melt=BONES_MELT) for form in bare_bones.under_clothes(build)] if build.shape.fleshless else []
+    return [*torso(build), *limbs(build), *held]
