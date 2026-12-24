@@ -650,10 +650,22 @@ button.chip-remove {
   align-items: baseline;
 }
 
-.choices {
+.choices,
+.choices-kind {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+}
+
+/* Choices of one kind, after its name, set off from the next */
+.choices-kind {
+  align-items: baseline;
+  margin-right: 12px;
+}
+
+.choices-kind > span {
+  color: var(--muted);
+  font-size: 13px;
 }
 
 button.choice {
@@ -945,8 +957,26 @@ input[type="range"]::-webkit-slider-thumb {
 
 .item-fields > .group,
 .item-fields > .chips-field,
-.item-fields > .field:has(textarea) {
+.item-fields > .field:has(textarea),
+.item-fields > .list {
   grid-column: 1 / -1;
+}
+
+/* A group folded under its title, such as how a fighter looks: the groups in it are set apart by a line, as the box is round them all */
+.group-fold > .group-fields {
+  display: grid;
+  gap: 14px;
+}
+
+.group-fold > .group-fields > .group {
+  border: none;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 8px 0 0;
+}
+
+.group-fold > .group-fields > .group > legend {
+  padding: 0 8px 0 0;
 }
 
 .list > .adder {

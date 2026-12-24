@@ -44,9 +44,24 @@ export function listEditor(field: ListField, target: EditTarget, path: Path, fie
     title: itemTitle(field, target, item, index),
     remove: () => update((listed) => listed.filter((_, i) => i !== index)),
   }));
+  const add = (name: string) => {
+    const item = schema.blank(current(), name, target.workspace.snapshot());
+    setValue(target, path, [...current(), item]);
+    showAdded(field, target, path, item);
+    target.redraw();
+  };
   const summary = [h("span", { className: "list-title" }, label), h("span", { className: "list-count" }, String(items.length))];
-  return foldable(sectionKey(target, path, "list"), sectionsOf(target), field.folded !== true, "list", summary, drawnItems(field, target, path, items, fieldsOf), itemAdder(field, target, (name) => update((listed) => [...listed, schema.blank(listed, name)])));
+  return foldable(sectionKey(target, path, "list"), sectionsOf(target), field.folded !== true, "list", summary, drawnItems(field, target, path, items, fieldsOf), itemAdder(field, target, add));
 }
+
+/** An item just added is what the user works on next: its line opens, and the page's preview turns to it. */
+function showAdded(field: ListField, target: EditTarget, path: Path, item: JsonObject): void {
+  if (field.layout === "folded") sectionsOf(target).setOpen(cardKey(target, path, idOf(item)), true);
+  if (field.previewed) target.preview?.show(path, item);
+}
+
+/** The key of an item's card among the folding sections. */
+const cardKey = (target: EditTarget, path: Path, itemId: string): string => sectionKey(target, path, `item/${target.recordId}/${itemId}`);
 
 function drawnItems(field: ListField, target: EditTarget, path: Path, items: readonly ListedItem[], fieldsOf: ItemFields): HTMLElement | null {
   if (items.length === 0) return null;
@@ -107,7 +122,7 @@ function foldedItem(field: ListField, target: EditTarget, path: Path, listed: Li
   const title = h("h4", {}, listed.title);
   const brief = h("span", { className: "item-brief" }, field.brief?.(item) ?? "");
   const card = foldable(
-    sectionKey(target, path, `item/${target.recordId}/${id}`),
+    cardKey(target, path, id),
     sectionsOf(target),
     false,
     "item folded",

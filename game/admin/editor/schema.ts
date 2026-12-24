@@ -82,6 +82,8 @@ export interface Option {
 /** A choice, which may be offered only while something holds. */
 export interface Choice extends Option {
   readonly offeredWhen?: Condition;
+  /** What it is one kind of, such as the human that a woman and a man both are: among buttons, those of one kind stand together after its name. */
+  readonly under?: string;
 }
 
 /** A colour, as `#rrggbb`. An optional one can be turned off, which is stored as null. */
@@ -182,6 +184,10 @@ export interface GroupField extends FieldBase {
    * title turns it on, each number at its lowest, and off, which takes it out of the record.
    */
   readonly optional?: boolean;
+  /** Shown folded under its title until opened, for a long group that isn't the first thing a page is for. */
+  readonly folded?: boolean;
+  /** A whole of its own within the record, such as how a fighter looks: its fields' conditions see only this group, and its groups, as those of a record see the record. */
+  readonly apart?: boolean;
 }
 
 /** A list of objects, each edited like a record, such as a warband's fighter types. */
@@ -206,7 +212,7 @@ export interface ListField extends FieldBase {
 
 export type Field = TextField | NumberField | BooleanField | ChoiceField | ColorField | RefField | RefsField | SiblingRefField | TextsField | ColorsField | FileField | GroupField | ListField;
 
-/** The object that holds some fields, and what their conditions may look at besides it: those fields, and the whole record. */
+/** The object that holds some fields, and what their conditions may look at besides it: those fields, and the whole record, or the part of it that stands apart. */
 export interface Place {
   readonly holder: JsonObject | undefined;
   readonly fields: readonly Field[];
@@ -264,8 +270,11 @@ export interface RecordSchema {
   readonly fields: readonly Field[];
   /** The key of the text that names a record or an item. An item of a list may be named by the record it refers to, or by a number. */
   readonly titleKey: string;
-  /** A new record or item with the name given, and an id none of those already there has. Where a reference names the item, the name is the id of the record chosen. */
-  blank(existing: readonly JsonObject[], name: string): JsonObject;
+  /**
+   * A new record or item with the name given, and an id none of those already there has. Where a reference names the
+   * item, the name is the id of the record chosen. All content is given too, for what must differ from more than its neighbours.
+   */
+  blank(existing: readonly JsonObject[], name: string, content?: ContentSnapshot): JsonObject;
 }
 
 /** A kind of content, such as warbands or equipment. Each record has a string `id`. */

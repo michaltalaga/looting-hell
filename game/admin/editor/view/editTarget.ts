@@ -2,6 +2,7 @@ import type { Json, JsonObject } from "../json.ts";
 import type { OpenSections } from "../openSections.ts";
 import { getAt } from "../paths.ts";
 import type { Path } from "../paths.ts";
+import type { Field } from "../schema.ts";
 import type { SourceFiles } from "../sourceFiles.ts";
 import type { Workspace } from "../workspace.ts";
 
@@ -11,6 +12,8 @@ export interface EditTarget {
   readonly collectionId: string;
   readonly recordId: string;
   readonly redraw: () => void;
+  /** The part of the record that the fields being drawn are in, where it stands apart from the rest: what their conditions look at in place of the record. */
+  readonly within?: { readonly path: Path; readonly fields: readonly Field[] };
   /** Where files for file fields are kept; without it they can't be changed. */
   readonly files?: SourceFiles | null;
   /** Which folding sections (lists, Advanced) are open, so they stay as they were left when the view is drawn again. */

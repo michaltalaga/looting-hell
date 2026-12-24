@@ -68,7 +68,7 @@ export class Workspace {
     const collection = this.collection(collectionId);
     if (!collection?.canAdd) throw new Error(`Records can't be added to "${collectionId}"`);
     const records = this.records(collectionId);
-    const record = collection.schema.blank(records, name);
+    const record = collection.schema.blank(records, name, this.snapshot());
     this.current.set(collectionId, [...records, record]);
     this.discarded = null;
     this.changed();

@@ -1,10 +1,24 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it } from "vitest";
 import type { JsonObject } from "../../../admin/editor/json.ts";
-import type { EditorContent } from "../../../admin/editor/schema.ts";
+import type { EditorContent, GroupField } from "../../../admin/editor/schema.ts";
 import { fieldsEditor } from "../../../admin/editor/view/fieldEditors.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
 import { MemoryStore } from "./support.ts";
+
+/** What a waiter's helper wears and carries, a whole of its own within the waiter's record, whose groups are named as the waiter's are. */
+const HELPER: GroupField = {
+  kind: "group",
+  key: "helper",
+  label: "Helper",
+  folded: true,
+  apart: true,
+  fields: [
+    { kind: "text", key: "badge", label: "Badge", hidden: true },
+    { kind: "group", key: "post", label: "Post", fields: [{ kind: "choice", key: "room", label: "Helper's room", buttons: true, options: [{ id: "hall", label: "Hall", under: "Upstairs" }, { id: "attic", label: "Attic", under: "Upstairs" }, { id: "cellar", label: "Cellar" }] }] },
+    { kind: "group", key: "hands", label: "Hands", fields: [{ kind: "choice", key: "gloves", label: "Helper's gloves", buttons: true, options: [{ id: "white", label: "White", offeredWhen: { in: "post", key: "room", is: ["hall"] } }, { id: "none", label: "None" }] }] },
+  ],
+};
 
 /** Waiters dressed for the evening: a jacket that may be striped, whose stripes have a colour, a tray from the kitchen, and gloves that go with where they work. */
 const WAITERS: EditorContent = {
@@ -33,6 +47,7 @@ const WAITERS: EditorContent = {
               { kind: "number", key: "washed", label: "Washed", min: 0, max: 9, shownWhen: { key: "gloves", is: ["rubber"] } },
             ],
           },
+          HELPER,
         ],
         blank: (_existing, name) => ({ id: name, name }),
       },
@@ -58,7 +73,7 @@ const pressed = (label: string) => buttons(label).filter((button) => button.getA
 const jo = (): JsonObject => workspace.record("waiters", "jo")!;
 
 beforeEach(async () => {
-  workspace = new Workspace(WAITERS, new MemoryStore({ waiters: [{ id: "jo", name: "Jo", jacket: "none", cloth: "striped", stripes: "#aa0000", tray: null, pace: 4, post: { room: "hall" }, hands: { gloves: "white", washed: 1 } }], trays: [{ id: "tin", name: "Tin" }, { id: "silver", name: "Silver" }] }));
+  workspace = new Workspace(WAITERS, new MemoryStore({ waiters: [{ id: "jo", name: "Jo", jacket: "none", cloth: "striped", stripes: "#aa0000", tray: null, pace: 4, post: { room: "hall" }, hands: { gloves: "white", washed: 1 }, helper: { badge: "7", post: { room: "cellar" }, hands: { gloves: "white" } } }], trays: [{ id: "tin", name: "Tin" }, { id: "silver", name: "Silver" }] }));
   await workspace.load();
   host = document.createElement("div");
   document.body.replaceChildren(host);
@@ -98,6 +113,13 @@ describe("choices shown as buttons", () => {
     expect(host.textContent).not.toContain("Washed");
   });
 
+  it("puts those of one kind together after its name, and those of no kind on their own", () => {
+    const kinds = [...row("Helper's room")!.querySelectorAll(".choices-kind")];
+    expect(kinds.map((kind) => [kind.firstChild!.textContent, [...kind.querySelectorAll("button")].map((button) => button.textContent)])).toEqual([["Upstairs", ["Hall", "Attic"]]]);
+    expect(buttons("Helper's room").map((button) => button.textContent)).toEqual(["Hall", "Attic", "Cellar"]);
+    expect(row("Room")!.querySelector(".choices-kind")).toBeNull();
+  });
+
   it("offers another collection's records by name, and none of them, which is kept as null", () => {
     expect(buttons("Tray").map((button) => button.textContent)).toEqual(["Empty", "Silver", "Tin"]);
     expect(pressed("Tray")).toEqual(["Empty"]);
@@ -105,6 +127,28 @@ describe("choices shown as buttons", () => {
     expect(jo()["tray"]).toBe("silver");
     press("Tray", "Empty");
     expect(jo()["tray"]).toBeNull();
+  });
+});
+
+describe("a group folded under its title that stands apart from the rest of the record", () => {
+  const helper = () => host.querySelector<HTMLDetailsElement>("[data-group=helper]")!;
+
+  it("is closed until opened, and leaves out what is hidden in it", () => {
+    expect(helper().open).toBe(false);
+    expect(helper().textContent).toContain("Helper's gloves");
+    expect(helper().textContent).not.toContain("Badge");
+  });
+
+  it("goes by its own choices, never by those of the record around it, nor the record by them", () => {
+    const offered = (label: string) => buttons(label).map((button) => button.textContent);
+    // The waiter is in the hall, its helper in the cellar.
+    expect(offered("Gloves")).toContain("White");
+    expect(offered("Helper's gloves")).toEqual(["None"]);
+    press("Helper's room", "Hall");
+    expect(offered("Helper's gloves")).toEqual(["White", "None"]);
+    press("Room", "Cellar");
+    expect(offered("Helper's gloves")).toEqual(["White", "None"]);
+    expect(offered("Gloves")).not.toContain("White");
   });
 });
 

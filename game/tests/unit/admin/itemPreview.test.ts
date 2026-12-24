@@ -93,6 +93,16 @@ describe("a list whose items are shown one at a time in a panel", () => {
     expect(marked()).toEqual(["cy"]);
   });
 
+  it("opens an item just added and turns the panel to it", async () => {
+    await open();
+    root.querySelector<HTMLInputElement>('input[aria-label="Name of the new member"]')!.value = "Di";
+    root.querySelector<HTMLButtonElement>('button[aria-label="Add the new member"]')!.click();
+    expect(line("di").open).toBe(true);
+    expect(line("bo").open).toBe(false);
+    expect(panel.previewedItem("members")).toBe("di");
+    expect(marked()).toEqual(["di"]);
+  });
+
   it("has no glasses where no panel shows its items", async () => {
     await open({ previewed: false });
     expect(line("bo")).not.toBeNull();

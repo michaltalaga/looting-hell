@@ -3,7 +3,7 @@ import { asArray, isJsonObject, textOf } from "../json.ts";
 import type { Path } from "../paths.ts";
 import { placeToHash } from "../places.ts";
 import { headingField, isCover, isShown, lookedAt, offeredBy, standsAt } from "../schema.ts";
-import type { ChoiceField, ColorsField, Field, GroupField, NumberField, Option, Place, RecordSchema, RefField, TextsField } from "../schema.ts";
+import type { Choice, ChoiceField, ColorsField, Field, GroupField, NumberField, Option, Place, RecordSchema, RefField, TextsField } from "../schema.ts";
 import { button, h } from "./dom.ts";
 import { followWhileShown, recordOf, setValue, valueAt } from "./editTarget.ts";
 import type { EditTarget } from "./editTarget.ts";
@@ -70,7 +70,7 @@ export function fieldsEditor(schema: RecordSchema, target: EditTarget, path: Pat
 
 /** The same fields, only those asked for, in the two parts a page may put something between. */
 export function layOutFields(schema: RecordSchema, target: EditTarget, path: Path, isAsked: (field: Field) => boolean = () => true): LaidOutFields {
-  const shown = schema.fields.filter((field) => !field.hidden && !field.beside && !isCover(field) && field !== headingField(schema) && isAsked(field));
+  const shown = schema.fields.filter((field) => !field.beside && !isCover(field) && field !== headingField(schema) && isAsked(field));
   const editors = (fields: readonly Field[]) => shownEditors(fields, target, path, schema.fields);
   const folds = (field: Field) => (field.kind === "list" || field.kind === "texts") && field.folded === true;
   const advanced = editors(shown.filter((field) => field.advanced && !folds(field)));
@@ -82,7 +82,7 @@ export function layOutFields(schema: RecordSchema, target: EditTarget, path: Pat
 
 /** The fields kept beside a record's main picture or its made file. */
 export function fieldsBeside(schema: RecordSchema, target: EditTarget, what: "cover" | "made"): HTMLElement[] {
-  return shownEditors(schema.fields.filter((field) => !field.hidden && field.beside === what), target, [], schema.fields);
+  return shownEditors(schema.fields.filter((field) => field.beside === what), target, [], schema.fields);
 }
 
 function advancedSection(editors: readonly HTMLElement[], target: EditTarget, path: Path): HTMLElement {
@@ -92,13 +92,13 @@ function advancedSection(editors: readonly HTMLElement[], target: EditTarget, pa
 }
 
 /**
- * Editors for the fields shown in the object at the path, as the fields they depend on stand now.
+ * Editors for the fields shown in the object at the path, as the fields they depend on stand now; none for those hidden.
  * Changing a field others depend on, or whose choices do, draws the view again, so they come or go.
  */
 function shownEditors(fields: readonly Field[], target: EditTarget, path: Path, siblings: readonly Field[] = fields): HTMLElement[] {
   const place = placeAt(target, path, siblings);
   return fields
-    .filter((field) => isShown(field, place))
+    .filter((field) => !field.hidden && isShown(field, place))
     .map((field) => {
       const editor = fieldEditor(field, target, [...path, field.key], place);
       if (decides(field, target, path, siblings)) editor.addEventListener("change", () => target.redraw());
@@ -106,16 +106,18 @@ function shownEditors(fields: readonly Field[], target: EditTarget, path: Path, 
     });
 }
 
-/** Whether what else is on the page depends on a field: a field beside it, or another of the record's groups or a field in one. */
+/** Whether what else is on the page depends on a field: a field beside it, or another of the groups of the record, or of the part of it that stands apart, or a field in one. */
 function decides(field: Field, target: EditTarget, path: Path, siblings: readonly Field[]): boolean {
   if (lookedAt(siblings).some((looked) => looked.in === "" && looked.key === field.key)) return true;
-  const all = (target.workspace.collection(target.collectionId)?.schema.fields ?? []).flatMap((candidate) => (candidate.kind === "group" ? [candidate, ...candidate.fields] : [candidate]));
-  return path.length === 1 && lookedAt(all).some((looked) => looked.in === path[0] && looked.key === field.key);
+  const whole = target.within ?? { path: [], fields: target.workspace.collection(target.collectionId)?.schema.fields ?? [] };
+  const all = whole.fields.flatMap((candidate) => (candidate.kind === "group" ? [candidate, ...candidate.fields] : [candidate]));
+  return path.length === whole.path.length + 1 && lookedAt(all).some((looked) => looked.in === path.at(-1) && looked.key === field.key);
 }
 
 function placeAt(target: EditTarget, path: Path, fields: readonly Field[]): Place {
   const holder = valueAt(target, path);
-  return { holder: isJsonObject(holder) ? holder : undefined, fields, record: recordOf(target) };
+  const whole = target.within ? valueAt(target, target.within.path) : recordOf(target);
+  return { holder: isJsonObject(holder) ? holder : undefined, fields, record: isJsonObject(whole) ? whole : undefined };
 }
 
 function labelled(label: string, input: HTMLElement, className = "field"): HTMLElement {
@@ -131,10 +133,11 @@ function titled(title: string, controls: HTMLElement, className: string): HTMLEl
 }
 
 /**
- * A group's fields under its title: its numbers as tiles where it asks for them. An optional group has a
- * box in its title that puts it in the record, each value at its lowest, or takes it out.
+ * A group's fields under its title: its numbers as tiles where it asks for them, or all of them folded away. An
+ * optional group has a box in its title that puts it in the record, each value at its lowest, or takes it out.
  */
 function groupEditor(field: GroupField, target: EditTarget, path: Path): HTMLElement {
+  if (field.folded) return foldedGroup(field, target, path);
   const present = isJsonObject(valueAt(target, path));
   const numbersOnly = field.fields.every((inner) => inner.kind === "number");
   const look = field.tiles ? " stat-tiles" : numbersOnly ? " numbers" : "";
@@ -143,7 +146,14 @@ function groupEditor(field: GroupField, target: EditTarget, path: Path): HTMLEle
   return h("fieldset", { className: `group${look}`, attrs: { "data-group": field.key } }, title, ...editors);
 }
 
+function foldedGroup(field: GroupField, target: EditTarget, path: Path): HTMLElement {
+  const section = foldable(sectionKey(target, path, "group"), sectionsOf(target), false, "list group-fold", [h("span", { className: "list-title" }, field.label)], h("div", { className: "group-fields" }, ...groupFieldEditors(field, target, path)));
+  section.setAttribute("data-group", field.key);
+  return section;
+}
+
 function groupFieldEditors(field: GroupField, target: EditTarget, path: Path): HTMLElement[] {
+  if (field.apart) return shownEditors(field.fields, { ...target, within: { path, fields: field.fields } }, path);
   if (!field.tiles) return shownEditors(field.fields, target, path);
   const place = placeAt(target, path, field.fields);
   return field.fields.map((inner) => (inner.kind === "number" ? labelled(inner.label, numberInput(inner, target, [...path, inner.key]), "stat-tile") : fieldEditor(inner, target, [...path, inner.key], place)));
@@ -250,8 +260,8 @@ function choiceEditor(field: ChoiceField, target: EditTarget, path: Path, place:
   return labelled(field.label, select(offered, current, (id) => setValue(target, path, id), "Choose…"));
 }
 
-/** Every choice as a button in a row under the field's label, the one in use pressed; the empty id is stored as null. */
-function choiceButtons(label: string, choices: readonly Option[], current: string, target: EditTarget, path: Path): HTMLElement {
+/** Every choice as a button in a row under the field's label, the one in use pressed, those of one kind together after its name; the empty id is stored as null. */
+function choiceButtons(label: string, choices: readonly Choice[], current: string, target: EditTarget, path: Path): HTMLElement {
   const buttons = choices.map((choice) => ({
     id: choice.id,
     element: button(choice.label, () => {
@@ -264,7 +274,12 @@ function choiceButtons(label: string, choices: readonly Option[], current: strin
   const mark = (used: string) => {
     for (const { id, element } of buttons) element.setAttribute("aria-pressed", String(id === used));
   };
-  const host = h("div", { className: "choices", attrs: { role: "group", "aria-label": label } }, ...buttons.map(({ element }) => element));
+  const kinds = [...new Set(choices.map((choice) => choice.under))];
+  const rows = kinds.map((kind) => {
+    const alike = buttons.filter((_button, place) => choices[place]?.under === kind).map(({ element }) => element);
+    return kind === undefined ? alike : [h("span", { className: "choices-kind" }, h("span", {}, kind), ...alike)];
+  });
+  const host = h("div", { className: "choices", attrs: { role: "group", "aria-label": label } }, ...rows.flat());
   mark(current);
   return titled(label, host, "choices-field");
 }
