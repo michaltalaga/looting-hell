@@ -1,6 +1,7 @@
 # Tests main with project-template's shared check: each push to it, and each change a workflow announces (main-changed),
 # since GitHub starts no workflow for a push made with a run's own token.
 # A push that changes only Markdown outside the app (docs, memory, rules for Claude) can't break it, so it skips the check.
+# A newer commit cancels the run of an older one on the same branch. A cancelled run announces nothing: the newer one tells whether main works.
 # The result on main is announced (main-passed or main-failed) for the workflows that listen for it; CI knows none of them.
 # By hand: Actions > CI > Run workflow, on main.
 name: CI
@@ -16,6 +17,10 @@ on:
     types: [main-changed]
   workflow_dispatch:
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -28,7 +33,7 @@ jobs:
   announce:
     name: Announce the result
     needs: check
-    if: always() && github.ref == 'refs/heads/main' && (needs.check.result == 'success' || needs.check.result == 'failure')
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (needs.check.result == 'success' || needs.check.result == 'failure') }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
