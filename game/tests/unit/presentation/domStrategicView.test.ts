@@ -8,6 +8,7 @@ import type { CampaignState } from "../../../src/domain/model/campaign";
 import { bandScene } from "../../../src/presentation/camp/bandScene";
 import { buildingsScene } from "../../../src/presentation/camp/buildingsScene";
 import type { CampScreenParts } from "../../../src/presentation/camp/campScreen";
+import { ParchmentBoard } from "../../../src/presentation/dom/board/parchmentBoard";
 import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { ScriptedRandom, context, d100, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
@@ -31,6 +32,9 @@ const CAMP: CampScreenParts = {
   pictures: PICTURES,
 };
 
+/** The board of missions, with a picture on the first mission's parchment alone. */
+const QUESTS = new ParchmentBoard(new Map([["toll-gate", "toll-gate.webp"]]));
+
 let root: HTMLElement;
 let view: DomStrategicView;
 let intents: Intent[];
@@ -45,7 +49,7 @@ async function show(model: StrategicViewModel): Promise<void> {
 beforeEach(() => {
   root = document.createElement("div");
   document.body.append(root);
-  view = new DomStrategicView(root, CAMP);
+  view = new DomStrategicView(root, CAMP, QUESTS);
   intents = [];
   view.onIntent((intent) => intents.push(intent));
 });
@@ -60,6 +64,13 @@ const testId = (id: string) => {
 const button = (text: string) => {
   const found = [...root.querySelectorAll("button")].find((b) => b.textContent?.includes(text));
   if (!found) throw new Error(`No button "${text}"`);
+  return found;
+};
+
+/** A fighter's card where a team is picked. */
+const lineUpCard = (fighterId: string) => {
+  const found = root.querySelector<HTMLButtonElement>(`.line-up [data-fighter="${fighterId}"]`);
+  if (!found) throw new Error(`No card of ${fighterId}`);
   return found;
 };
 
@@ -111,34 +122,20 @@ describe("DOM strategic view: camp", () => {
     open('[data-kind="buildings"]');
     open('[data-plot="gaping-jaw"]');
     root.querySelector<HTMLButtonElement>('[data-improvement="gaping-jaw"] button')?.click();
-    expect(root.querySelector(".step-link")).toBeNull();
     button("Missions").click();
-    expect(root.querySelector('[aria-label="Missions"]')?.querySelectorAll("[data-mission]")).toHaveLength(4);
-    button("Choose who goes").click();
     button("Your games").click();
     expect(intents).toEqual([
       { type: "hire", recruitId: "rioter" },
       { type: "raise", improvementId: "gaping-jaw" },
-      { type: "chooseMission", missionId: "toll-gate" },
+      { type: "goTo", phase: "board" },
       { type: "toGames" },
     ]);
   });
 
   it("goes back to the muster of a mission already chosen", async () => {
     await show(modelOf({ ...camp, missionId: "toll-gate" }));
-    root.querySelector<HTMLButtonElement>(".step-link")?.click();
+    button("Muster").click();
     expect(intents).toEqual([{ type: "goTo", phase: "muster" }]);
-  });
-
-  it("shows each mission's reward and guards, and closes the board on a second press", async () => {
-    await show(modelOf(withLevels(camp, { "bell-of-alarms": 1 })));
-    button("Missions").click();
-    const toll = root.querySelector<HTMLElement>('[data-mission="toll-gate"]');
-    expect(toll?.textContent).toContain("100–160 gold");
-    expect(toll?.textContent).toContain("Toll-imps: 3");
-    expect(toll?.textContent).toContain("Scouted");
-    button("Missions").click();
-    expect(root.querySelector('[aria-label="Missions"]')).toBeNull();
   });
 
   it("disables what cannot be done and says why", async () => {
@@ -188,6 +185,31 @@ describe("DOM strategic view: camp", () => {
   });
 });
 
+describe("DOM strategic view: board of missions", () => {
+  const board = (state: CampaignState) => run(state, { type: "goTo", phase: "board" }, ctx);
+
+  it("nails up a parchment for each mission, with its prize and guards, taken down by a click", () => {
+    view.render(modelOf(board(withLevels(camp, { "bell-of-alarms": 1 }))));
+    const sheets = testId("board-screen").querySelectorAll<HTMLElement>("[data-mission]");
+    expect(sheets).toHaveLength(4);
+    expect(sheets[0]?.textContent).toContain("100–160 gold");
+    expect(sheets[0]?.textContent).toContain("Toll-imps: 3");
+    expect(sheets[0]?.textContent).toContain("3 × Imp");
+    expect(sheets[0]?.querySelector("img")?.getAttribute("src")).toBe("toll-gate.webp");
+    expect(sheets[1]?.querySelector("img")).toBeNull();
+    sheets[1]?.querySelector("button")?.click();
+    button("Back to camp").click();
+    expect(intents).toEqual([{ type: "chooseMission", missionId: "burning-chapel" }, { type: "goTo", phase: "camp" }]);
+  });
+
+  it("lets nobody go when all are wounded", () => {
+    const wounded = camp.warband.fighters.reduce((state, fighter) => updateFighter(state, fighter.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }), board(camp));
+    view.render(modelOf(wounded));
+    expect(button("Choose who goes").disabled).toBe(true);
+    expect(button("Choose who goes").title).toBe("Nobody is fit to fight.");
+  });
+});
+
 describe("DOM strategic view: muster", () => {
   it("lists choices and the sealed roster, and sends toggles and the fight", () => {
     const state = mustered(ctx, withLevels(camp, { "cauldron-forge": 3, "bell-of-alarms": 1 }));
@@ -197,26 +219,60 @@ describe("DOM strategic view: muster", () => {
     expect(roster.querySelector(".green")?.textContent).toBe("5");
     expect(roster.textContent).toContain("Cleaver · Cauldron Forge");
     expect(root.textContent).toContain("Applied from home");
-    const checkbox = root.querySelector<HTMLInputElement>(`[data-fighter="${matriarch.id}"] input`);
-    expect(checkbox?.checked).toBe(true);
-    checkbox?.dispatchEvent(new Event("change"));
+    expect(lineUpCard(matriarch.id).getAttribute("aria-pressed")).toBe("true");
+    lineUpCard(matriarch.id).click();
     button("Start the mission").click();
     button("Quick battle").click();
-    button("Back to camp").click();
+    button("Other missions").click();
     expect(intents).toEqual([
       { type: "toggleMuster", fighterId: matriarch.id },
       { type: "fightOnBoard" },
       { type: "fight" },
-      { type: "goTo", phase: "camp" },
+      { type: "goTo", phase: "board" },
     ]);
+  });
+
+  it("keeps the mission's parchment beside the band, with its tale and the bill", () => {
+    view.render(modelOf(mustered(ctx, camp)));
+    expect(testId("muster-mission").textContent).toContain("Imps take a toll of souls");
+    expect(testId("mission-cost").textContent).toBe("81 gold");
+    expect(testId("mission-kept").textContent).toBe("19 to 79 gold");
+  });
+
+  it("keeps the numbers open between redraws once a player opens them", async () => {
+    const state = mustered(ctx, camp);
+    const fold = () => root.querySelector<HTMLDetailsElement>(".muster-numbers")!;
+    view.render(modelOf(state));
+    expect(fold().open).toBe(false);
+    fold().open = true;
+    fold().dispatchEvent(new Event("toggle"));
+    view.render(modelOf(run(state, { type: "toggleMuster", fighterId: matriarch.id }, ctx)));
+    expect(fold().open).toBe(true);
+  });
+
+  it("keeps the cards in place as fighters are picked, so their pictures don't flicker", () => {
+    const state = mustered(ctx, camp);
+    view.render(modelOf(state));
+    const card = lineUpCard(matriarch.id);
+    view.render(modelOf(run(state, { type: "toggleMuster", fighterId: matriarch.id }, ctx)));
+    expect(lineUpCard(matriarch.id)).toBe(card);
+    expect(card.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("asks for the pictures again when the player comes back, as those nobody waited for were never taken", () => {
+    const state = mustered(ctx, camp);
+    view.render(modelOf(state));
+    const card = lineUpCard(matriarch.id);
+    view.render(modelOf(run(state, { type: "goTo", phase: "board" }, ctx)));
+    view.render(modelOf(state));
+    expect(lineUpCard(matriarch.id)).not.toBe(card);
   });
 
   it("marks unfit fighters and shows a busy screen", () => {
     const state = mustered(ctx, updateFighter(camp, matriarch.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }));
     view.render(modelOf(state, { busy: true }));
-    const checkbox = root.querySelector<HTMLInputElement>(`[data-fighter="${matriarch.id}"] input`);
-    expect(checkbox?.disabled).toBe(true);
-    expect(root.querySelector(`[data-fighter="${matriarch.id}"]`)?.textContent).toContain("Misses 1 mission");
+    expect(lineUpCard(matriarch.id).disabled).toBe(true);
+    expect(lineUpCard(matriarch.id).textContent).toContain("Misses 1 mission");
     expect(root.querySelector(".app")?.classList.contains("busy")).toBe(true);
     expect(button("Start the mission").disabled).toBe(true);
     expect(button("Quick battle").disabled).toBe(true);
@@ -370,7 +426,7 @@ describe("DOM strategic view: UI kit", () => {
     const element = document.createElement("div");
     const asked: string[] = [];
     const kits = { kitFor: (warband: string) => (asked.push(warband), Promise.resolve(new Map([["token", { scaling: "whole" as const, width: 9, height: 9, border: 0, ink: null, looks: new Map([["normal", "t.webp"]]) }]]))) };
-    const themed = new DomStrategicView(element, CAMP, kits);
+    const themed = new DomStrategicView(element, CAMP, QUESTS, kits);
     themed.render({ ...modelOf(camp), uiKit: "mob" });
     await Promise.resolve();
     await Promise.resolve();

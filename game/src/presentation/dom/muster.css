@@ -1,0 +1,165 @@
+/* Picking a team: the band in the camp's line-up of tall cards, and the mission's parchment beside it with the bill under it. */
+
+.screen.muster {
+  grid-template-columns: minmax(0, 1fr) 360px;
+  align-items: start;
+  background: radial-gradient(ellipse at 40% 0%, #2a1a12 0%, var(--ground) 65%);
+}
+.lineup {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+  padding: 24px 28px 32px;
+}
+.lineup-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+.lineup-heading .gold {
+  font-size: 1.2rem;
+}
+/* Who goes stands out in gold with a seal by them; who stays is dimmed a little, and the wounded a lot. */
+.muster .line-up-card {
+  position: relative;
+  transition: transform 120ms, border-color 120ms, filter 120ms;
+}
+.muster .line-up-card:not(.going) .line-up-figure {
+  filter: brightness(0.62) saturate(0.7);
+}
+.muster .line-up-card:not(.going):hover .line-up-figure {
+  filter: brightness(0.85);
+}
+.muster .line-up-card.going {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px #ffd35c, 0 8px 18px rgb(0 0 0 / 0.55);
+  transform: translateY(-4px);
+}
+.muster .line-up-card.going::after {
+  content: "";
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffd35c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='%23241608' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 0.6);
+}
+.muster .line-up-card:disabled {
+  cursor: not-allowed;
+  border-style: dashed;
+  border-color: #7a3524;
+  box-shadow: none;
+}
+.muster .line-up-card:disabled .line-up-figure {
+  filter: brightness(0.42) saturate(0.35);
+}
+.muster-wage {
+  margin-top: 4px;
+  color: var(--gold);
+  font-weight: 600;
+}
+.muster-stays {
+  align-self: stretch;
+  margin: 4px 8px 0;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: #6d2415;
+  color: #ffe3d2;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.muster-side {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 24px 20px 4px;
+}
+/* Small enough that the bill and the buttons under it fit a laptop's screen. */
+.quest-notice {
+  gap: 6px;
+  padding: 34px 34px 26px;
+}
+.quest-notice .quest-picture {
+  width: 60%;
+  margin: 0 auto;
+}
+.muster-bill {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.mission-costs {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 14px 16px;
+  border: 1px solid #6b5230;
+  border-radius: 6px;
+  background: #1d150e;
+}
+.mission-costs .num {
+  text-align: right;
+}
+.cost-kept {
+  padding-top: 8px;
+  border-top: 1px solid #6b5230;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.muster-ways {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.muster-numbers summary {
+  width: fit-content;
+  padding: 6px 0;
+  color: var(--muted);
+  cursor: pointer;
+}
+.muster-numbers > * + * {
+  margin-top: 14px;
+}
+
+@media (max-width: 900px) {
+  .screen.muster {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* The notice first, then the band, with the bill always in sight at the foot of the screen. */
+  .muster-side {
+    display: contents;
+  }
+  .muster-side > [data-testid="muster-mission"] {
+    order: -1;
+    padding: 12px 16px 0;
+  }
+  .lineup {
+    padding: 16px;
+  }
+  /* Only what a player weighs while picking. */
+  .cost-part {
+    display: none;
+  }
+  .mission-costs {
+    padding: 8px 12px;
+  }
+  .cost-kept {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .muster-bill {
+    position: sticky;
+    bottom: 0;
+    gap: 8px;
+    padding: 10px 16px 14px;
+    border-top: 1px solid var(--line-strong);
+    background: var(--bar);
+  }
+}

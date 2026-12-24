@@ -32,23 +32,27 @@ export interface HeaderModel {
   readonly steps: readonly StepModel[];
 }
 
-export interface RosterRowModel {
+/** A fighter as any line-up of the band shows them: who they are, how far they have come and what is wrong with them. */
+export interface LinedUpFighterModel {
   readonly fighterId: string;
   /** Their fighter type, by id: what they are drawn as. */
   readonly recruitId: string;
   readonly name: string;
-  /** What they are paid, in camp and on a mission. */
-  readonly wage: string;
   /** The fighter as a small painted figure, in their type's look. */
   readonly figure: FigureModel;
   /** Whether they are hurt, and miss battles until they mend. */
   readonly recovering: boolean;
-  /** Whether they wait for wages the band couldn't pay. */
-  readonly owed: boolean;
   /** How far they have come, such as "Level 2". */
   readonly level: string;
   /** What is wrong with them: what they are recovering from first, then what stays with them. */
   readonly wounds: readonly string[];
+}
+
+export interface RosterRowModel extends LinedUpFighterModel {
+  /** What they are paid, in camp and on a mission. */
+  readonly wage: string;
+  /** Whether they wait for wages the band couldn't pay. */
+  readonly owed: boolean;
   readonly detail: string;
   readonly badge: BadgeModel | null;
   readonly action: ActionModel | null;
@@ -99,7 +103,7 @@ export interface GuardGroupModel {
   readonly count: number;
 }
 
-/** A mission on offer: what it pays and who guards it, as much as is known. */
+/** A mission: what it pays and who guards it, as much as is known. */
 export interface MissionCardModel {
   readonly missionId: string;
   readonly name: string;
@@ -111,8 +115,10 @@ export interface MissionCardModel {
   /** Each group of guards, once scouted; null while only a rough word is known. */
   readonly guardGroups: readonly GuardGroupModel[] | null;
   readonly intel: BadgeModel;
-  /** Whether it is the mission the warband is getting ready for. */
-  readonly chosen: boolean;
+}
+
+/** A mission on offer, to be taken. */
+export interface MissionOfferModel extends MissionCardModel {
   readonly action: ActionModel;
 }
 
@@ -134,19 +140,27 @@ export interface CampScreenModel {
   readonly capacityLabel: string | null;
   readonly ledger: LedgerModel;
   readonly stash: readonly { readonly name: string; readonly amount: string }[];
-  readonly missionsHeading: string;
-  /** Missions are always on offer; picking one goes to the muster. */
-  readonly missions: readonly MissionCardModel[];
+  /** The way to the board of missions, which are always on offer. */
+  readonly toMissions: ActionModel;
   /** Leaves for the list of the player's games. */
   readonly toGames: ActionModel;
 }
 
-export interface MusterChoiceModel {
-  readonly fighterId: string;
-  readonly name: string;
-  readonly detail: string;
+/** The board of missions, a screen of its own: every mission on offer, and the way home. */
+export interface BoardScreenModel {
+  readonly kind: "board";
+  readonly heading: string;
+  readonly missions: readonly MissionOfferModel[];
+  readonly back: ActionModel;
+}
+
+/** A fighter in the line-up a team is picked from. */
+export interface MusterChoiceModel extends LinedUpFighterModel {
+  /** What sending them adds to the bill, such as "+4 gold", or that it adds nothing. */
+  readonly wage: string;
   readonly checked: boolean;
   readonly enabled: boolean;
+  /** Why they stay behind, such as "Misses 2 missions", or null for somebody who may go. */
   readonly note: string | null;
   readonly intent: Intent;
 }
@@ -169,12 +183,17 @@ export interface MissionCostModel {
   readonly lines: readonly { readonly label: string; readonly amount: string }[];
   readonly totalLabel: string;
   readonly total: string;
-  readonly rewardLabel: string;
-  readonly reward: string;
+  readonly keptLabel: string;
+  /** What is left of the prize once everyone is paid, from the least it may pay to the most. */
+  readonly kept: string;
+  /** Green when any prize covers the bill, ember when none does. */
+  readonly keptTone: Tone;
 }
 
 export interface MusterScreenModel {
   readonly kind: "muster";
+  /** What kind of warband it is, by id: what its fighters are drawn as. */
+  readonly warbandType: string;
   readonly heading: string;
   /** The mission they go on, or null in a game saved before missions with none on offer. */
   readonly mission: MissionCardModel | null;
@@ -189,6 +208,7 @@ export interface MusterScreenModel {
   readonly fight: ActionModel;
   /** Leads the fighters into a turn-based battle on the hex board. */
   readonly fightOnBoard: ActionModel;
+  /** Back to the board of missions. */
   readonly back: ActionModel;
 }
 
@@ -241,7 +261,7 @@ export interface AftermathScreenModel {
   readonly continue: ActionModel;
 }
 
-export type ScreenModel = CampScreenModel | MusterScreenModel | AftermathScreenModel;
+export type ScreenModel = CampScreenModel | BoardScreenModel | MusterScreenModel | AftermathScreenModel;
 
 /** Tools for testing the game, such as adding gold, offered only to a player allowed to debug. */
 export interface DebugModel {

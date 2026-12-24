@@ -3,7 +3,7 @@ import { DataDrivenHomeRules } from "../../../src/rules/home/dataDrivenHomeRules
 import { InjuryHealing } from "../../../src/rules/standard/healing";
 import { INJURY_TABLE, injuryForRoll } from "../../../src/rules/standard/injuries";
 import { ExperienceRating, RATING_PER_FIGHTER } from "../../../src/rules/standard/rating";
-import { MAX_FIGHTERS_IN_BATTLE, StandardMuster } from "../../../src/rules/standard/standardMuster";
+import { StandardMuster } from "../../../src/rules/standard/standardMuster";
 import { standardRuleset } from "../../../src/rules/standard/standardRuleset";
 import { LowerLevelsWhenUnpaid, OweWhatIsUnpaid, PerMissionUpkeep } from "../../../src/rules/standard/upkeep";
 import { HELLMOUTH_CAMP } from "../../../src/themes/lootingHell/home";
@@ -132,8 +132,7 @@ describe("standard muster", () => {
   const trui = fighterNamed(state, "Old Trui");
   const ringer = { ...trui, id: "ringer", recruitId: "ringer", equipment: ["handbell", "unknown-gear"], abilities: [] };
 
-  it("lets only ready fighters fight, up to the limit", () => {
-    expect(muster.maxFighters).toBe(MAX_FIGHTERS_IN_BATTLE);
+  it("lets only ready fighters fight", () => {
     expect(muster.isEligible(trui)).toBe(true);
     expect(muster.isEligible({ ...trui, condition: { kind: "recovering", injuryId: "x", battlesToMiss: 1 } })).toBe(false);
   });

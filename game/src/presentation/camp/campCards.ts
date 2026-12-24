@@ -1,7 +1,6 @@
 import type { CampScreenModel, ImprovementCardModel, LedgerModel, RosterRowModel } from "../../application/view/viewModel";
 import type { Emit } from "../dom/elements";
 import { actionButton, badge, el } from "../dom/elements";
-import { missionEntry } from "../dom/missionView";
 import { figureSvg } from "../games/figure";
 import type { CampSetting, CampTarget } from "./campScene";
 import { pictureSlot } from "./picture";
@@ -9,7 +8,7 @@ import { pictureSlot } from "./picture";
 /** How tall a painted figure stands in for a fighter's picture on their card, in pixels. */
 const STAND_IN_HEIGHT = 200;
 
-/** The card of what the player picked in the camp, or null when it is gone (such as a fighter no longer in the band). */
+/** The card of what the player picked in the camp, or null when it has none or is gone (such as a fighter no longer in the band). */
 export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit, setting: CampSetting): HTMLElement | null {
   switch (target.kind) {
     case "building": {
@@ -25,7 +24,7 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit,
     case "coffer":
       return cofferCard(model);
     case "missions":
-      return missionBoard(model, emit);
+      return null;
   }
 }
 
@@ -74,16 +73,6 @@ function hireCard(model: CampScreenModel, emit: Emit): HTMLElement {
       { className: "hires" },
       ...model.hires.map((hire) => el("div", { className: "hire" }, actionButton(hire.action, emit, "button button-small"), el("span", { className: "muted small" }, hire.wage))),
     ),
-  );
-}
-
-/** Every mission on offer: what it pays, who guards it, and the way to choose who goes. */
-function missionBoard(model: CampScreenModel, emit: Emit): HTMLElement {
-  return el(
-    "article",
-    { className: "card camp-card mission-board", attrs: { "aria-label": model.missionsHeading } },
-    el("div", { className: "card-top" }, el("h3", { className: "fell" }, model.missionsHeading)),
-    ...model.missions.map((mission) => missionEntry(mission, emit)),
   );
 }
 

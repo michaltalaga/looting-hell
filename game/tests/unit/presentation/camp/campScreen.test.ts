@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Intent } from "../../../../src/application/view/intent";
 import { strategicViewModel } from "../../../../src/application/view/strategicViewModel";
 import type { CampScreenModel } from "../../../../src/application/view/viewModel";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampTarget } from "../../../../src/presentation/camp/campScene";
@@ -45,6 +46,7 @@ class RecordingScene implements CampScene {
 
 let made: Map<string, RecordingScene[]>;
 let remembered: string[];
+let intents: Intent[];
 let screen: CampScreen;
 let element: HTMLElement;
 
@@ -61,7 +63,7 @@ function open(overrides: Partial<CampScreenParts> = {}, width = WIDE): void {
   screen = new CampScreen({ kinds: [kind("camp"), kind("band")], chosen: "camp", fallback: "band", remember: (id) => remembered.push(id), looks: { lookFor: () => LOOK }, pictures: PICTURES, ...overrides });
   element = screen.element;
   Object.defineProperty(element, "clientWidth", { value: width });
-  screen.render(model, () => undefined);
+  screen.render(model, (intent) => intents.push(intent));
 }
 
 const sceneOf = (id: string) => {
@@ -75,6 +77,7 @@ const card = () => element.querySelector(".camp-card");
 beforeEach(() => {
   made = new Map();
   remembered = [];
+  intents = [];
 });
 
 afterEach(() => {
@@ -166,6 +169,14 @@ describe("the camp screen", () => {
     element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect(card()).toBeNull();
     expect(sceneOf("camp").shown.at(-1)?.selected).toBeNull();
+  });
+
+  it("leaves for the missions when a view reports their board picked", async () => {
+    open();
+    await settle();
+    sceneOf("camp").pick({ kind: "missions" });
+    expect(intents).toEqual([{ type: "goTo", phase: "board" }]);
+    expect(card()).toBeNull();
   });
 
   it("opens a view on its own first pick where a card fits beside it, and not on a narrow screen", async () => {

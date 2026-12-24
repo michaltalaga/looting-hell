@@ -2,13 +2,13 @@ import type { FigureModel } from "../../application/figures";
 import type { ImprovementStatus } from "../../application/view/viewModel";
 import type { CampLook } from "./road/campLook";
 
-/** What the player can pick in the camp, to see it on a card beside the scene. */
+/** What the player can pick in the camp: the missions are a way out of it, and everything else shows its card beside the scene. */
 export type CampTarget =
   | { readonly kind: "building"; readonly id: string }
   | { readonly kind: "fighter"; readonly id: string }
   | { readonly kind: "hire" }
-  | { readonly kind: "coffer" }
-  | { readonly kind: "missions" };
+  | { readonly kind: "missions" }
+  | { readonly kind: "coffer" };
 
 /** A building as the scene shows it: built or not, and how far. */
 export interface SceneBuilding {

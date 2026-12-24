@@ -56,7 +56,9 @@ describe("composition root", () => {
     const services = host();
     const game = composeGame(services);
     game.start();
+    await game.controller.handle({ type: "goTo", phase: "board" });
     await game.controller.handle({ type: "chooseMission", missionId: "toll-gate" });
+    for (const { id } of game.session.state.warband.fighters) await game.controller.handle({ type: "toggleMuster", fighterId: id });
     await game.controller.handle({ type: "fight" });
     expect(services.view.last.screen.kind).toBe("aftermath");
     await game.controller.handle({ type: "enterCamp" });

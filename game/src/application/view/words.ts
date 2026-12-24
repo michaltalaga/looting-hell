@@ -10,6 +10,12 @@ export function money(amount: number, context: CampaignContext): string {
   return `${amount} ${context.theme.skin.currencyName}`;
 }
 
+/** "25", or "−5 to 60" when it may come to anything between. */
+export function amountOrRange(least: number, most: number): string {
+  const words = (amount: number) => (amount < 0 ? `${MINUS}${Math.abs(amount)}` : String(amount));
+  return least === most ? words(least) : `${words(least)} to ${words(most)}`;
+}
+
 /** "+25" or "−18". */
 export function signed(amount: number): string {
   return amount < 0 ? `${MINUS}${Math.abs(amount)}` : `+${amount}`;
@@ -91,8 +97,6 @@ export function describeRefusal(refusal: Refusal, state: CampaignState, context:
       return "Choose a mission first.";
     case "wrongPhase":
       return `That can't be done during the ${refusal.actual}.`;
-    case "musterFull":
-      return `At most ${refusal.max} fighters can go.`;
     case "notEligible":
       return `${fighterName(state, refusal.fighterId)} can't fight yet.`;
     case "emptyMuster":

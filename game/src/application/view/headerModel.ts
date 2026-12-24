@@ -6,7 +6,7 @@ import type { Intent } from "./intent";
 import type { HeaderModel, StepModel } from "./viewModel";
 import { money, plural, signed } from "./words";
 
-const LOOP: readonly Phase[] = ["aftermath", "camp", "muster"];
+const LOOP: readonly Phase[] = ["aftermath", "camp", "board", "muster"];
 const BATTLE_STEP_LABEL = "Battle";
 
 export function headerModel(state: CampaignState, context: CampaignContext): HeaderModel {
@@ -27,9 +27,10 @@ function fundsNote(state: CampaignState, context: CampaignContext): string {
     case "aftermath":
       return `${signed(state.lastAftermath?.fundsGained ?? 0)} from this mission`;
     case "camp":
+    case "board":
       return `Arrived with ${state.ledger.opening}`;
     case "muster":
-      return `Upkeep after the mission: ${billTotal(upkeepBill(context, state, state.musterSelection))}`;
+      return `Due after: ${billTotal(upkeepBill(context, state, state.musterSelection))}`;
   }
 }
 
@@ -39,9 +40,8 @@ function step(phase: Phase, state: CampaignState, context: CampaignContext): Ste
   return { label: context.theme.skin.phaseNames[phase], status, intent: stepIntent(phase, state.phase, Boolean(state.missionId)) };
 }
 
-/** Only the moves the loop allows: home to muster, for a mission already chosen, and back. */
+/** Only the moves the loop allows: between home, the board and the muster, the last for a mission already chosen. */
 function stepIntent(target: Phase, current: Phase, missionChosen: boolean): Intent | null {
-  if (target === "muster" && current === "camp" && missionChosen) return { type: "goTo", phase: "muster" };
-  if (target === "camp" && current === "muster") return { type: "goTo", phase: "camp" };
-  return null;
+  if (target === "aftermath" || current === "aftermath" || target === current) return null;
+  return target !== "muster" || missionChosen ? { type: "goTo", phase: target } : null;
 }

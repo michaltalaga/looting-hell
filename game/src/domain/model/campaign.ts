@@ -2,8 +2,8 @@ import type { AftermathRecord } from "./aftermath";
 import type { HomeState } from "./home";
 import type { Warband } from "./warband";
 
-/** Where the warband is in the loop between fights. */
-export type Phase = "aftermath" | "camp" | "muster";
+/** Where the warband is in the loop between fights: counting the last one, at home, reading the board of missions, or choosing who goes. */
+export type Phase = "aftermath" | "camp" | "board" | "muster";
 
 export type LedgerEntryKind = "upkeep" | "wages" | "hire" | "heal" | "raise" | "grant";
 

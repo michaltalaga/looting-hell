@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addFunds, debugModel, STANDARD_DEBUG_TOOLS } from "../../../src/application/debug/debugTools";
 import { aftermathModel } from "../../../src/application/view/aftermathModel";
 import { campModel } from "../../../src/application/view/campModel";
+import { boardModel } from "../../../src/application/view/boardModel";
 import { headerModel } from "../../../src/application/view/headerModel";
 import { musterModel } from "../../../src/application/view/musterModel";
 import { strategicViewModel } from "../../../src/application/view/strategicViewModel";
@@ -50,7 +51,6 @@ describe("words", () => {
     [{ code: "unknownFighter", fighterId: "ghost" }, "That fighter isn't in the warband."],
     [{ code: "unknownImprovement", improvementId: "moat" }, "There is no such building."],
     [{ code: "wrongPhase", expected: "camp", actual: "muster" }, "That can't be done during the muster."],
-    [{ code: "musterFull", max: 7 }, "At most 7 fighters can go."],
     [{ code: "notEligible", fighterId: matriarch.id }, "Mother Geertruy can't fight yet."],
     [{ code: "emptyMuster" }, "Choose at least one fighter."],
     [{ code: "invalidReport", reason: "no" }, "The battle report was rejected: no."],
@@ -76,21 +76,22 @@ describe("header", () => {
     expect(header.steps.map((s) => `${s.label}:${s.status}`)).toEqual([
       "Aftermath:done",
       "Camp:current",
+      "Missions:upcoming",
       "Muster:upcoming",
       "Battle:upcoming",
     ]);
-    expect(header.steps.map((s) => s.intent)).toEqual([null, null, null, null]);
+    expect(header.steps.map((s) => s.intent)).toEqual([null, null, { type: "goTo", phase: "board" }, null, null]);
   });
 
   it("offers the muster step once a mission is chosen", () => {
     const chosen = { ...camp, missionId: "toll-gate" };
-    expect(headerModel(chosen, ctx).steps[2]?.intent).toEqual({ type: "goTo", phase: "muster" });
+    expect(headerModel(chosen, ctx).steps[3]?.intent).toEqual({ type: "goTo", phase: "muster" });
   });
 
   it("offers the way back from the muster and notes upkeep", () => {
     const header = headerModel(mustered(ctx, withLevels(camp, { "gaping-jaw": 1 })), ctx);
     // The tavern's keep (8) and everyone's wage on a mission (0 + 15 + 12 + 18 + 12 + 12).
-    expect(header.fundsNote).toBe("Upkeep after the mission: 77");
+    expect(header.fundsNote).toBe("Due after: 77");
     expect(header.steps[1]?.intent).toEqual({ type: "goTo", phase: "camp" });
   });
 
@@ -161,7 +162,7 @@ describe("camp screen", () => {
     });
     const row = campModel(hurt, ctx).roster[0];
     expect(row).toMatchObject({
-      detail: "Matriarch · lost an eye · cracked skull",
+      detail: "Matriarch · cracked skull · lost an eye",
       wounds: ["cracked skull", "lost an eye"],
       badge: { text: "Misses 1 mission", tone: "ember" },
     });
@@ -265,7 +266,7 @@ describe("camp screen", () => {
       (state, f) => updateFighter(state, f.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }),
       camp,
     );
-    expect(campModel(sick, ctx).missions[0]?.action).toMatchObject({ enabled: false, reason: "Nobody is fit to fight." });
+    expect(boardModel(sick, ctx).missions[0]?.action).toMatchObject({ enabled: false, reason: "Nobody is fit to fight." });
   });
 
   it("shows a capacity budget when the home has one", () => {
@@ -283,13 +284,15 @@ describe("muster screen", () => {
   it("shows choices, the sealed roster and its abilities", () => {
     const state = mustered(ctx, withLevels(camp, { "cauldron-forge": 3, "bell-of-alarms": 2 }));
     const model = musterModel(state, ctx, false);
-    expect(model.countLabel).toBe("6 of 7 places");
+    expect(model.countLabel).toBe("6 going");
     expect(model.statHeaders).toEqual(["Move", "Toughness", "Wounds", "Size"]);
     expect(model.choices[0]).toMatchObject({
       name: "Mother Geertruy",
-      detail: "Matriarch · wage 0",
+      figure: { role: "Matriarch" },
+      wage: "No extra cost",
       checked: true,
       enabled: true,
+      recovering: false,
       note: null,
     });
     expect(model.applied).toEqual([
@@ -325,14 +328,37 @@ describe("muster screen", () => {
   it("shows the chosen mission and what it costs against what it pays", () => {
     const state = mustered(ctx, camp);
     const model = musterModel(state, ctx, false);
-    expect(model.mission).toMatchObject({ missionId: state.missionId, chosen: true, action: { intent: { type: "goTo", phase: "camp" } } });
+    expect(model.mission).toMatchObject({ missionId: state.missionId });
+    expect(model.back.intent).toEqual({ type: "goTo", phase: "board" });
     expect(model.costs.lines.map((line) => line.amount)).toEqual(["69 gold", "12 gold"]);
     expect(model.costs.total).toBe("81 gold");
-    expect(model.costs.reward).toBe("100–160 gold");
     const fewer = musterModel(run(state, { type: "toggleMuster", fighterId: fighterNamed(state, "Fat Mayken").id }, ctx), ctx, false);
     expect(fewer.costs.total).not.toBe(model.costs.total);
     const noMissions = context({ ...LOOTING_HELL, missions: [] });
-    expect(musterModel(state, noMissions, false)).toMatchObject({ mission: null, costs: { reward: "—" } });
+    expect(musterModel(state, noMissions, false)).toMatchObject({ mission: null, costs: { kept: "—", keptTone: "plain" } });
+  });
+
+  it("weighs the prize against the bill as the team grows", () => {
+    const [prize] = LOOTING_HELL.missions;
+    const paying = (least: number, most: number) => {
+      const within = context({ ...LOOTING_HELL, missions: [{ ...prize!, reward: [{ lootId: "mammons-gold", min: least, max: most }] }] });
+      return musterModel(mustered(within, newCampaign(within)), within, false).costs;
+    };
+    // Everyone going costs 81.
+    expect(paying(81, 181)).toMatchObject({ kept: "0 to 100 gold", keptTone: "green" });
+    expect(paying(61, 101)).toMatchObject({ kept: "−20 to 20 gold", keptTone: "plain" });
+    expect(paying(50, 50)).toMatchObject({ kept: "−31 gold", keptTone: "ember" });
+  });
+
+  it("counts a thing in the prize at what the band's fence pays for it", () => {
+    const [prize] = LOOTING_HELL.missions;
+    const cloak = context({ ...LOOTING_HELL, missions: [{ ...prize!, reward: [{ lootId: "gilded-lead-cloak", min: 1, max: 1 }] }] });
+    const kept = (levels: Record<string, number>) => {
+      const { costs } = musterModel(mustered(cloak, withLevels(newCampaign(cloak), levels)), cloak, false);
+      return Number.parseInt(costs.kept, 10) + Number.parseInt(costs.total, 10);
+    };
+    expect(kept({})).toBe(120);
+    expect(kept({ "fences-stall": 1 })).toBeGreaterThan(120);
   });
 
   it("labels gear abilities and unknown items", () => {
@@ -342,7 +368,7 @@ describe("muster screen", () => {
     const model = musterModel(state, ctx, false);
     expect(model.abilities.map((a) => a.source)).toContain("Handbell · Grietje");
     expect(model.rows[0]?.gear).toEqual([{ name: "mystery", fromHome: null }]);
-    expect(model.choices[0]?.detail).toBe("ghost · wage 12");
+    expect(model.choices[0]).toMatchObject({ figure: { role: "ghost" }, wage: "+9 gold" });
   });
 
   it("shows unknown abilities and stats by id", () => {
@@ -358,7 +384,7 @@ describe("muster screen", () => {
       fight: { enabled: false, reason: "The battle is under way." },
       back: { enabled: false },
     });
-    expect(musterModel(state, ctx, false).choices[0]).toMatchObject({ enabled: false, note: "Misses 1 mission" });
+    expect(musterModel(state, ctx, false).choices[0]).toMatchObject({ enabled: false, recovering: true, note: "Misses 1 mission" });
     const empty = { ...state, musterSelection: [] };
     expect(musterModel(empty, ctx, false).fight).toMatchObject({
       enabled: false,
@@ -368,7 +394,12 @@ describe("muster screen", () => {
 });
 
 describe("mission board", () => {
-  const offered = (state: typeof camp) => campModel(state, ctx).missions;
+  const offered = (state: typeof camp) => boardModel(state, ctx).missions;
+
+  it("is a screen of its own, with the way home", () => {
+    const { screen } = strategicViewModel(run(camp, { type: "goTo", phase: "board" }, ctx), ctx, { notice: null, busy: false });
+    expect(screen).toMatchObject({ kind: "board", heading: "Missions", back: { intent: { type: "goTo", phase: "camp" } } });
+  });
 
   it("offers the band's missions with rough word of their guards", () => {
     const missions = offered(camp);
@@ -378,7 +409,6 @@ describe("mission board", () => {
       guards: "Toll-imps, a handful",
       guardGroups: null,
       intel: { text: "Rough word", tone: "muted" },
-      chosen: false,
       action: { label: "Choose who goes", intent: { type: "chooseMission", missionId: "toll-gate" }, enabled: true },
     });
     expect(missions[1]?.reward).toEqual(["150–240 gold", "Gilded lead cloak"]);
@@ -398,7 +428,7 @@ describe("mission board", () => {
   it("names a mission's reward of one thing or one exact sum plainly", () => {
     const exact = { ...LOOTING_HELL.missions[0]!, reward: [{ lootId: "mammons-gold", min: 30, max: 30 }, { lootId: "gilded-lead-cloak", min: 1, max: 1 }] };
     const single = context({ ...LOOTING_HELL, missions: [exact] });
-    expect(campModel(newCampaign(single), single).missions[0]?.reward).toEqual(["30 gold", "Gilded lead cloak"]);
+    expect(boardModel(newCampaign(single), single).missions[0]?.reward).toEqual(["30 gold", "Gilded lead cloak"]);
   });
 
   it("shows whoever took over as the band's leader, still looking as they did", () => {
@@ -406,10 +436,6 @@ describe("mission board", () => {
     const led = updateFighter(camp, heir.id, { leadsAs: "leader" });
     const row = campModel(led, ctx).roster.find((candidate) => candidate.fighterId === heir.id);
     expect(row).toMatchObject({ recruitId: heir.recruitId, detail: "Matriarch", figure: { role: "Matriarch", leader: true }, wage: "Takes no wage" });
-  });
-
-  it("marks the chosen mission", () => {
-    expect(offered({ ...camp, missionId: "burning-chapel" }).map((m) => m.chosen)).toEqual([false, true, false, false]);
   });
 });
 
@@ -581,7 +607,7 @@ describe("strategic view model", () => {
     const divine = context(DIVINE);
     const model = strategicViewModel(newCampaign(divine), divine, { notice: null, busy: false });
     expect(model.header.fundsLabel).toBe("30 favour");
-    expect(model.header.steps.map((s) => s.label)).toEqual(["Judgement", "Devotion", "Procession", "Battle"]);
+    expect(model.header.steps.map((s) => s.label)).toEqual(["Judgement", "Devotion", "Callings", "Procession", "Battle"]);
     expect(model.screen.kind === "camp" && model.screen.legend[2]?.text).toBe("Devotion only");
   });
 });

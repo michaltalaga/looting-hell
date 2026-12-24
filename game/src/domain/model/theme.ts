@@ -1,5 +1,6 @@
 import type { AbilityDefinition } from "./abilities";
 import type { BattlefieldContent } from "./battlefield";
+import type { Phase } from "./campaign";
 import type { EquipmentDefinition } from "./equipment";
 import type { FoeType } from "./foe";
 import type { HomeDefinition } from "./home";
@@ -15,7 +16,7 @@ export interface ThemeSkin {
   readonly homeTagline: string;
   readonly improvementNoun: string;
   readonly currencyName: string;
-  readonly phaseNames: Readonly<Record<"aftermath" | "camp" | "muster", string>>;
+  readonly phaseNames: Readonly<Record<Phase, string>>;
   readonly rosterHeading: string;
   readonly musterHeading: string;
 }

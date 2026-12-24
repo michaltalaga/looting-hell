@@ -16,7 +16,7 @@ export const DIVINE: Theme = {
     homeTagline: "Choose one patron, then earn their blessings.",
     improvementNoun: "blessing",
     currencyName: "favour",
-    phaseNames: { aftermath: "Judgement", camp: "Devotion", muster: "Procession" },
+    phaseNames: { aftermath: "Judgement", camp: "Devotion", board: "Callings", muster: "Procession" },
     rosterHeading: "The faithful",
     musterHeading: "Who walks?",
   },

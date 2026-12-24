@@ -6,10 +6,12 @@ import type { RandomSource } from "../../../src/domain/ports/randomSource";
 import { SimulatedBattle } from "../../../src/infrastructure/battle/simulatedBattle";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
-import { attempt, context, newCampaign, refusalOf, run } from "../support/fixtures";
+import { attempt, context, newCampaign, refusalOf, run, sendEveryone } from "../support/fixtures";
 
 const BATTLES_PER_CAMPAIGN = 200;
 const SEEDS = [1, 2, 3, 4, 5];
+/** How many go in a new team: a band sent whole comes home wounded whole. */
+const TEAM = 7;
 
 /** A greedy player: heals everyone, hires when there is room, then builds whatever it can still afford. */
 function spend(state: CampaignState, ctx: CampaignContext): CampaignState {
@@ -26,10 +28,13 @@ function spend(state: CampaignState, ctx: CampaignContext): CampaignState {
   return current;
 }
 
-/** Takes the first mission on offer to the muster, or refuses as the camp does when nobody can go. */
-function toMuster(state: CampaignState, ctx: CampaignContext) {
+/** Takes the first mission on offer with what is left of the last team, or a new one once none of it is fit; null when nobody is. */
+function toMuster(state: CampaignState, ctx: CampaignContext): CampaignState | null {
   const [first] = missionsOffered(ctx, state);
-  return attempt(state, { type: "chooseMission", missionId: first?.id ?? "" }, ctx);
+  const mustering = run(state, { type: "chooseMission", missionId: first?.id ?? "" }, ctx);
+  if (mustering.musterSelection.length > 0) return mustering;
+  const team = state.warband.fighters.filter((fighter) => ctx.ruleset.muster.isEligible(fighter)).slice(0, TEAM);
+  return team.length > 0 ? team.reduce((current, { id }) => run(current, { type: "toggleMuster", fighterId: id }, ctx), mustering) : null;
 }
 
 /** Fights the chosen mission's guards with the sealed roster. */
@@ -47,11 +52,11 @@ async function playCampaign(ctx: CampaignContext, battleRandom: RandomSource, ba
   for (let i = 0; i < battles; i += 1) {
     state = spend(state, ctx);
     const mustering = toMuster(state, ctx);
-    if (!mustering.ok) {
+    if (!mustering) {
       wipedOut = true;
       break;
     }
-    state = mustering.state;
+    state = mustering;
     const report = await fightMission(battle, state, ctx);
     state = run(state, { type: "recordBattle", report }, ctx);
     state = run(state, { type: "enterCamp" }, ctx);
@@ -78,8 +83,8 @@ describe("long campaigns", () => {
     for (let i = 0; i < 20; i += 1) {
       state = spend(state, ctx);
       const mustering = toMuster(state, ctx);
-      if (!mustering.ok) break;
-      state = mustering.state;
+      if (!mustering) break;
+      state = mustering;
       state = run(state, { type: "recordBattle", report: await fightMission(battle, state, ctx) }, ctx);
       state = run(state, { type: "enterCamp" }, ctx);
     }
@@ -101,7 +106,7 @@ describe("the divine test theme", () => {
     expect(refusalOf(attempt(state, { type: "raise", improvementId: "quick-feet" }, ctx)).code).toBe("prerequisite");
     state = { ...state, funds: 100 };
     state = run(state, { type: "raise", improvementId: "shield-of-faith" }, ctx);
-    state = run(state, { type: "chooseMission", missionId: "vigil" }, ctx);
+    state = sendEveryone(ctx, run(state, { type: "chooseMission", missionId: "vigil" }, ctx));
     const { roster } = previewMuster(ctx, state);
     expect(roster.abilities.map((a) => a.id)).toEqual(["ward"]);
     expect(roster.fighters.every((f) => f.stats["toughness"] === 4)).toBe(true);

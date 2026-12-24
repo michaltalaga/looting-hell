@@ -34,7 +34,9 @@ describe("campaign session", () => {
   it("previews the muster for the current state", () => {
     const { session } = sessionFor(context());
     session.dispatch({ type: "chooseMission", missionId: "toll-gate" });
-    expect(session.musterPreview().roster.fighters).toHaveLength(6);
+    expect(session.musterPreview().roster.fighters).toHaveLength(0);
+    for (const { id } of session.state.warband.fighters.slice(0, 2)) session.dispatch({ type: "toggleMuster", fighterId: id });
+    expect(session.musterPreview().roster.fighters).toHaveLength(2);
   });
 });
 
@@ -59,6 +61,12 @@ function controllerFor(battles: BattleReportSource, boardBattles: BattleReportSo
   const controller = new StrategicController({ session, context: ctx, bus, view, battles, boardBattles, navigator });
   const stop = controller.start();
   return { session, view, controller, stop, navigator };
+}
+
+/** Takes the first mission and picks everyone for it, as a player clicking through the line-up. */
+async function setOut({ controller, session }: Pick<ReturnType<typeof controllerFor>, "controller" | "session">): Promise<void> {
+  await controller.handle({ type: "chooseMission", missionId: "toll-gate" });
+  for (const { id } of session.state.warband.fighters) await controller.handle({ type: "toggleMuster", fighterId: id });
 }
 
 const reportingBattle = (sessionState: () => ReturnType<typeof newCampaign>): BattleReportSource => ({
@@ -90,7 +98,7 @@ describe("strategic controller", () => {
     const fight = vi.fn((roster: BattleReadyRoster) => reportingBattle(state).fight(roster));
     const { session, controller, view } = controllerFor({ fight });
     state = () => session.state;
-    await controller.handle({ type: "chooseMission", missionId: "toll-gate" });
+    await setOut({ controller, session });
     const pending = controller.handle({ type: "fight" });
     expect(view.last.busy).toBe(true);
     await controller.handle({ type: "fight" });
@@ -107,7 +115,7 @@ describe("strategic controller", () => {
     const board = vi.fn((roster: BattleReadyRoster, _encounter?: BattleEncounter) => reportingBattle(state).fight(roster));
     const { session, controller } = controllerFor({ fight: quick }, { fight: board });
     state = () => session.state;
-    await controller.handle({ type: "chooseMission", missionId: "toll-gate" });
+    await setOut({ controller, session });
     await controller.handle({ type: "fightOnBoard" });
     expect(board).toHaveBeenCalledTimes(1);
     expect(board.mock.calls[0]?.[1]).toMatchObject({ name: "Rob the toll-gate", opposition: { name: "Toll-imps" } });
@@ -117,10 +125,8 @@ describe("strategic controller", () => {
 
   it("refuses to fight with nobody", async () => {
     const fight = vi.fn();
-    const { session, controller, view } = controllerFor({ fight });
+    const { controller, view } = controllerFor({ fight });
     await controller.handle({ type: "chooseMission", missionId: "toll-gate" });
-    for (const fighter of session.state.warband.fighters)
-      await controller.handle({ type: "toggleMuster", fighterId: fighter.id });
     await controller.handle({ type: "fight" });
     expect(fight).not.toHaveBeenCalled();
     expect(view.last.notice).toBe("Choose at least one fighter.");
@@ -128,13 +134,13 @@ describe("strategic controller", () => {
 
   it("shows a notice when the battle fails", async () => {
     const { controller, view, session } = controllerFor({ fight: () => Promise.reject(new Error("engine crashed")) });
-    await controller.handle({ type: "chooseMission", missionId: "toll-gate" });
+    await setOut({ controller, session });
     await controller.handle({ type: "fight" });
     expect(view.last.notice).toBe("The battle could not be fought: engine crashed");
     expect(view.last.busy).toBe(false);
     expect(session.state.phase).toBe("muster");
     const odd = controllerFor({ fight: () => Promise.reject("odd") });
-    await odd.controller.handle({ type: "chooseMission", missionId: "toll-gate" });
+    await setOut(odd);
     await odd.controller.handle({ type: "fight" });
     expect(odd.view.last.notice).toBe("The battle could not be fought: odd");
   });

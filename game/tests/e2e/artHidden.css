@@ -7,3 +7,12 @@ canvas,
 img {
   visibility: hidden;
 }
+
+/* The same goes for the missions' board and its parchments, painted pictures too: each sheet is a plain box here. */
+.quest-board {
+  background: #1a120c !important;
+}
+.quest-sheet {
+  background: #d8c08c !important;
+  filter: none !important;
+}

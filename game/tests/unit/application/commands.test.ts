@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { accepted } from "../../../src/application/commands/command";
 import { enlist, nameForHire } from "../../../src/application/fighterFactory";
 import { createCampaign } from "../../../src/application/newCampaign";
-import { chosenMission, defaultSelection, encounterOf, healCost, hireCost, intelLevel, previewMuster, upkeepBill, wagesDue } from "../../../src/application/queries";
+import { chosenMission, encounterOf, healCost, hireCost, intelLevel, previewMuster, upkeepBill, wagesDue } from "../../../src/application/queries";
 import { reportProblem } from "../../../src/application/reportCheck";
 import { warbandTypeOf } from "../../../src/application/campaignContext";
 import { LANDSKNECHTS } from "../../../src/themes/lootingHell/landsknechts";
@@ -153,14 +153,21 @@ describe("raise", () => {
 });
 
 describe("chooseMission", () => {
-  it("picks a mission on offer and musters the first ready fighters by default", () => {
-    const hurt = updateFighter(camp, matriarch.id, { condition: recovering });
-    const outcome = attempt(hurt, { type: "chooseMission", missionId: "counting-house" }, ctx);
+  it("takes a mission off the board and starts the muster with nobody picked", () => {
+    const board = run(camp, { type: "goTo", phase: "board" }, ctx);
+    const outcome = attempt(board, { type: "chooseMission", missionId: "counting-house" }, ctx);
     if (!outcome.ok) throw new Error("refused");
     expect(outcome.state.phase).toBe("muster");
     expect(outcome.state.missionId).toBe("counting-house");
-    expect(outcome.state.musterSelection).toEqual(hurt.warband.fighters.slice(1).map((f) => f.id));
+    expect(outcome.state.musterSelection).toEqual([]);
     expect(outcome.events).toEqual([{ type: "missionChosen", missionId: "counting-house" }, { type: "phaseChanged", phase: "muster" }]);
+  });
+
+  it("keeps the team of the last mission, less those who can no longer go", () => {
+    const sent = mustered(ctx, camp);
+    const hurt = updateFighter(run(sent, { type: "goTo", phase: "board" }, ctx), matriarch.id, { condition: recovering });
+    const next = run(hurt, { type: "chooseMission", missionId: "counting-house" }, ctx);
+    expect(next.musterSelection).toEqual(sent.musterSelection.filter((id) => id !== matriarch.id));
   });
 
   it("offers each warband its own missions beside the shared ones", () => {
@@ -190,6 +197,14 @@ describe("goTo", () => {
     expect(back.musterSelection).toEqual(chosen.musterSelection);
   });
 
+  it("walks between home, the board and the muster", () => {
+    const board = run(mustered(ctx, camp), { type: "goTo", phase: "board" }, ctx);
+    expect(board.phase).toBe("board");
+    expect(run(board, { type: "goTo", phase: "muster" }, ctx).phase).toBe("muster");
+    expect(run(board, { type: "goTo", phase: "camp" }, ctx).phase).toBe("camp");
+    expect(refusalOf(attempt(run(camp, { type: "goTo", phase: "board" }, ctx), { type: "goTo", phase: "muster" }, ctx))).toEqual({ code: "noMission" });
+  });
+
   it("refuses to leave from the wrong place", () => {
     expect(refusalOf(attempt(camp, { type: "goTo", phase: "camp" }, ctx))).toEqual({
       code: "wrongPhase",
@@ -211,16 +226,16 @@ describe("toggleMuster", () => {
     expect(run(out.state, { type: "toggleMuster", fighterId: matriarch.id }, ctx).musterSelection).toContain(matriarch.id);
   });
 
-  it("refuses the wrong phase, unknown or recovering fighters, and a full muster", () => {
+  it("refuses the wrong phase, and unknown or recovering fighters", () => {
     expect(refusalOf(attempt(camp, { type: "toggleMuster", fighterId: matriarch.id }, ctx)).code).toBe("wrongPhase");
     expect(refusalOf(attempt(mustering, { type: "toggleMuster", fighterId: "ghost" }, ctx)).code).toBe("unknownFighter");
     const hurt = run(updateFighter(mustering, matriarch.id, { condition: recovering }), { type: "toggleMuster", fighterId: matriarch.id }, ctx);
     expect(refusalOf(attempt(hurt, { type: "toggleMuster", fighterId: matriarch.id }, ctx)).code).toBe("notEligible");
-    const crowd = { ...mustering, musterSelection: ["a", "b", "c", "d", "e", "f", "g"] };
-    expect(refusalOf(attempt(crowd, { type: "toggleMuster", fighterId: matriarch.id }, ctx))).toEqual({
-      code: "musterFull",
-      max: 7,
-    });
+  });
+
+  it("lets everyone fit go, however many they are", () => {
+    const crowd = { ...camp, warband: { ...camp.warband, fighters: Array.from({ length: 20 }, (_, index) => ({ ...matriarch, id: `f-${index}` })) } };
+    expect(mustered(ctx, crowd).musterSelection).toHaveLength(20);
   });
 });
 
@@ -428,7 +443,7 @@ describe("grantFunds", () => {
   });
 
   it("works in every phase, so a tester can top up wherever they are", () => {
-    for (const phase of ["camp", "muster", "aftermath"] as const) {
+    for (const phase of ["camp", "board", "muster", "aftermath"] as const) {
       expect(run(inPhase(camp, phase), { type: "grantFunds", amount: 5 }, ctx).funds).toBe(camp.funds + 5);
     }
   });
@@ -490,10 +505,6 @@ describe("queries", () => {
       kind: "home",
       improvementId: "bell-of-alarms",
     });
-  });
-
-  it("defaults the muster to eligible fighters, up to the limit", () => {
-    expect(defaultSelection(ctx, camp)).toHaveLength(6);
   });
 
   it("finds the warband type or fails loudly", () => {

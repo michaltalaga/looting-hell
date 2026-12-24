@@ -9,7 +9,7 @@
   text-rendering: geometricPrecision !important;
   border-image-source: none !important;
   -webkit-text-fill-color: transparent;
-  text-shadow: none;
+  text-shadow: none !important;
 }
 
 svg {

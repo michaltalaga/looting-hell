@@ -16,7 +16,6 @@ export type Refusal =
   | { readonly code: "unknownMission"; readonly missionId: string }
   | { readonly code: "noMission" }
   | { readonly code: "wrongPhase"; readonly expected: string; readonly actual: string }
-  | { readonly code: "musterFull"; readonly max: number }
   | { readonly code: "notEligible"; readonly fighterId: string }
   | { readonly code: "emptyMuster" }
   | { readonly code: "invalidReport"; readonly reason: string }

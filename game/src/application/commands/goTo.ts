@@ -1,20 +1,19 @@
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
-import { defaultSelection } from "../queries";
 import type { Command, CommandHandler } from "./command";
 import { accepted, refused } from "./command";
 
-/** Moves between the home and the muster; back to the muster only for a mission already chosen. The aftermath is left with enterCamp. */
+/** Moves between the home, the board of missions and the muster, the last only for a mission already chosen. The aftermath is left with enterCamp. */
 export const goTo: CommandHandler<Extract<Command, { type: "goTo" }>> = (state, command, context) => {
-  const from = command.phase === "muster" ? "camp" : "muster";
-  if (state.phase !== from) return refused({ code: "wrongPhase", expected: from, actual: state.phase });
-  if (command.phase === "muster" && !state.missionId) return refused({ code: "noMission" });
-  const musterSelection = command.phase === "muster" ? selectionOnArrival(state, context) : state.musterSelection;
-  return accepted({ ...state, phase: command.phase, musterSelection }, { type: "phaseChanged", phase: command.phase });
+  if (state.phase === "aftermath" || state.phase === command.phase) {
+    return refused({ code: "wrongPhase", expected: command.phase === "camp" ? "muster" : "camp", actual: state.phase });
+  }
+  if (command.phase !== "muster") return accepted({ ...state, phase: command.phase }, { type: "phaseChanged", phase: command.phase });
+  if (!state.missionId) return refused({ code: "noMission" });
+  return accepted({ ...state, phase: "muster", musterSelection: selectionOnArrival(state, context) }, { type: "phaseChanged", phase: "muster" });
 };
 
-/** Keeps the last choice where it still holds; starts from a default when nothing is left. */
+/** Those picked last who can still go: the team of the last mission, less its dead and wounded, or nobody before the first. */
 export function selectionOnArrival(state: CampaignState, context: CampaignContext): readonly string[] {
-  const stillEligible = state.musterSelection.filter((id) => state.warband.fighters.some((fighter) => fighter.id === id && context.ruleset.muster.isEligible(fighter)));
-  return stillEligible.length > 0 ? stillEligible : defaultSelection(context, state);
+  return state.musterSelection.filter((id) => state.warband.fighters.some((fighter) => fighter.id === id && context.ruleset.muster.isEligible(fighter)));
 }

@@ -5,14 +5,16 @@ import type { Unsubscribe } from "../../domain/ports/eventBus";
 import { CampScreen } from "../camp/campScreen";
 import type { CampScreenParts } from "../camp/campScreen";
 import { aftermathView } from "./aftermathView";
+import type { MissionBoardView } from "./board/missionBoardView";
 import { DebugPanel } from "./debugPanel";
 import type { Emit } from "./elements";
 import { el } from "./elements";
 import { headerView } from "./headerView";
-import { musterView } from "./musterView";
+import { MusterScreen } from "./musterScreen";
 import { UiKitDresser } from "./uiKit";
 import type { UiKits } from "./uiKit";
 import "./styles.css";
+import "./muster.css";
 import "./uiKit.css";
 
 /** No UI kits: every screen keeps the game's own look. */
@@ -26,10 +28,14 @@ export class DomStrategicView implements StrategicView {
   private readonly dresser: UiKitDresser;
   private readonly camp: CampScreen;
   private readonly parts: CampScreenParts;
+  private readonly quests: MissionBoardView;
+  private readonly muster: MusterScreen;
   private readonly debug = new DebugPanel();
 
-  constructor(root: HTMLElement, camp: CampScreenParts, kits: UiKits = NO_KITS) {
+  constructor(root: HTMLElement, camp: CampScreenParts, quests: MissionBoardView, kits: UiKits = NO_KITS) {
     this.root = root;
+    this.quests = quests;
+    this.muster = new MusterScreen(quests, camp);
     this.dresser = new UiKitDresser(root, kits);
     this.camp = new CampScreen(camp);
     this.parts = camp;
@@ -71,8 +77,10 @@ export class DomStrategicView implements StrategicView {
     switch (screen.kind) {
       case "camp":
         return this.camp.render(screen, this.emit);
+      case "board":
+        return this.quests.board(screen, this.emit);
       case "muster":
-        return musterView(screen, this.emit);
+        return this.muster.render(screen, this.emit);
       case "aftermath":
         return aftermathView(screen, this.emit, { look: this.parts.looks.lookFor(screen.warbandType), pictures: this.parts.pictures });
     }

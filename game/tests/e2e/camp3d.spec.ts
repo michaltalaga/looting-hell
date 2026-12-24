@@ -87,7 +87,7 @@ test("the player walks up the road to the gate by wheel, and back by dragging", 
 test("the notice board where the band gathers opens the missions", async ({ page }) => {
   await openCamp(page, "Landsknecht company");
   await scene(page).getByRole("button", { name: "Mission board" }).click();
-  await expect(page.getByRole("article", { name: "Missions" })).toBeVisible();
+  await expect(page.getByTestId("board-screen")).toBeVisible();
 });
 
 test("the band and the buildings side by side are pictures of the same models", async ({ page }) => {

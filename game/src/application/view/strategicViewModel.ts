@@ -3,6 +3,7 @@ import type { CampaignContext } from "../campaignContext";
 import type { DebugTool } from "../debug/debugTools";
 import { debugModel } from "../debug/debugTools";
 import { aftermathModel } from "./aftermathModel";
+import { boardModel } from "./boardModel";
 import { campModel } from "./campModel";
 import { headerModel } from "./headerModel";
 import { musterModel } from "./musterModel";
@@ -29,6 +30,8 @@ function screenModel(state: CampaignState, context: CampaignContext, busy: boole
   switch (state.phase) {
     case "camp":
       return campModel(state, context);
+    case "board":
+      return boardModel(state, context);
     case "muster":
       return musterModel(state, context, busy);
     case "aftermath":

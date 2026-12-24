@@ -153,9 +153,16 @@ export function firstMission(ctx: CampaignContext, state: CampaignState): Missio
   return mission;
 }
 
-/** A campaign that has chosen the first mission and mustered its default selection, ready to record a battle. */
+/** A campaign that has chosen the first mission and sends everyone fit, ready to record a battle. */
 export function mustered(ctx: CampaignContext, state: CampaignState = newCampaign(ctx)): CampaignState {
-  return run(state, { type: "chooseMission", missionId: firstMission(ctx, state).id }, ctx);
+  return sendEveryone(ctx, run(state, { type: "chooseMission", missionId: firstMission(ctx, state).id }, ctx));
+}
+
+/** Picks everyone fit to go who isn't picked yet. */
+export function sendEveryone(ctx: CampaignContext, state: CampaignState): CampaignState {
+  return state.warband.fighters
+    .filter((fighter) => ctx.ruleset.muster.isEligible(fighter) && !state.musterSelection.includes(fighter.id))
+    .reduce((current, fighter) => run(current, { type: "toggleMuster", fighterId: fighter.id }, ctx), state);
 }
 
 export function sessionFor(ctx: CampaignContext, state: CampaignState = newCampaign(ctx)) {

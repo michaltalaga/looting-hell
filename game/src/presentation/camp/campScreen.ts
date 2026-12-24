@@ -89,7 +89,7 @@ export class CampScreen {
     const isWanted = () => this.warband === warband && this.scenes.get(kindId) === null;
     kind.load().then((make) => {
       if (!isWanted()) return;
-      this.scenes.set(kindId, make(setting, (target) => this.select(target)));
+      this.scenes.set(kindId, make(setting, (target) => this.pick(target)));
       this.showChosen();
       if (this.kind === kindId) this.openOn(kindId);
       this.draw();
@@ -114,6 +114,15 @@ export class CampScreen {
 
   private settingFor(warband: string): CampSetting {
     return { look: this.parts.looks.lookFor(warband), pictures: this.parts.pictures };
+  }
+
+  /** The board of missions, wherever a scene has it standing, leaves the camp as the button does; anything else shows its card. */
+  private pick(target: CampTarget): void {
+    if (target.kind === "missions") {
+      if (this.model) this.emit(this.model.toMissions.intent);
+    } else {
+      this.select(target);
+    }
   }
 
   private select(target: CampTarget | null): void {
@@ -179,15 +188,9 @@ export class CampScreen {
     );
   }
 
-  /** Opens the board of missions on the card beside the scene. */
+  /** Leaves for the board of missions. */
   private toMissions(model: CampScreenModel): HTMLButtonElement {
-    const target: CampTarget = { kind: "missions" };
-    const chosen = isSameTarget(target, this.selected);
-    const button = el(
-      "button",
-      { className: "button button-primary button-wide", attrs: { type: "button", "aria-pressed": String(chosen), "data-focus": "missions" }, onClick: () => this.select(chosen ? null : target) },
-      model.missionsHeading,
-    );
+    const button = actionButton(model.toMissions, this.emit, "button button-primary button-wide");
     button.append(icon(ARROW_ICON, 18));
     return button;
   }

@@ -1,0 +1,182 @@
+/* The board of missions: rough planks filling the screen, a parchment nailed up for each mission, and the same parchment beside the band while a team is picked. */
+
+.quest-board {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  padding: 24px 28px 32px;
+  /* As wide as the screen, but never so small or so large that the planks look wrong; more of them below, as far as the sheets go. */
+  background: #1a120c url("./board.webp") center top / clamp(1100px, 100%, 2000px) auto;
+  box-shadow: inset 0 0 160px 40px rgb(0 0 0 / 0.75);
+}
+.quest-board-name {
+  color: #e2cfa4;
+  font-size: 2.6rem;
+  text-shadow: 0 2px 0 #000, 0 0 18px #000;
+}
+.quest-sheets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: 32px 26px;
+}
+
+.quest-sheet {
+  --ink: #2a1a10;
+  --ink-faded: #5b4330;
+  --ink-red: #7c1d10;
+  /* Plain paper within the sheet's torn edges, so that its words can be read before its picture has loaded. */
+  --paper: linear-gradient(#cdb88a, #cdb88a) center / 86% 88% no-repeat;
+  --sheet: url("./parchment-1.webp");
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 40px 30px 30px;
+  background:
+    var(--sheet) center / 100% 100% no-repeat,
+    var(--paper);
+  color: var(--ink);
+  line-height: 1.25;
+  filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.6));
+}
+/* The nail that holds it. */
+.quest-sheet::before {
+  content: "";
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #a79a8c 0%, #4d443c 40%, #17120e 80%);
+  box-shadow: 1px 4px 4px rgb(0 0 0 / 0.55);
+}
+.quest-sheet h2 {
+  font-size: 1.55rem;
+  line-height: 1.05;
+  text-align: center;
+}
+.quest-picture {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 11;
+  object-fit: cover;
+  /* Ink on the parchment: the paper of the print lets it through, and its edges fade out. */
+  mix-blend-mode: multiply;
+  -webkit-mask: radial-gradient(ellipse 72% 72% at center, #000 72%, transparent 100%);
+  mask: radial-gradient(ellipse 72% 72% at center, #000 72%, transparent 100%);
+}
+.quest-prize {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--ink-red);
+  font-size: 1.15rem;
+  font-weight: 700;
+  text-align: center;
+}
+.quest-prize svg {
+  flex: none;
+}
+.quest-guards {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.quest-intel,
+.quest-guard-groups {
+  color: var(--ink-faded);
+  font-size: 0.9rem;
+}
+.quest-intel {
+  font-style: italic;
+}
+.quest-tale {
+  color: var(--ink-faded);
+  font-style: italic;
+  text-align: center;
+}
+
+.quest-offer {
+  width: 268px;
+  transition: transform 160ms ease-out, filter 160ms ease-out;
+}
+.quest-offer:nth-child(4n+1) {
+  transform: rotate(-1.6deg);
+}
+.quest-offer:nth-child(4n+2) {
+  --sheet: url("./parchment-2.webp");
+  transform: rotate(1.1deg) translateY(10px);
+}
+.quest-offer:nth-child(4n+3) {
+  --sheet: url("./parchment-3.webp");
+  transform: rotate(-0.7deg) translateY(-4px);
+}
+.quest-offer:nth-child(4n+4) {
+  transform: rotate(1.9deg) translateY(6px);
+}
+.quest-offer:has(.quest-take:hover:not(:disabled)),
+.quest-offer:has(.quest-take:focus-visible) {
+  z-index: 1;
+  transform: scale(1.04);
+  filter: drop-shadow(0 18px 16px rgb(0 0 0 / 0.7)) brightness(1.06);
+}
+.quest-take {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: auto;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-red);
+  font: inherit;
+  font-family: var(--display);
+  font-size: 1.15rem;
+  cursor: pointer;
+}
+/* The whole sheet takes the click. */
+.quest-take::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.quest-take:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.quest-take:focus-visible {
+  outline: none;
+}
+.quest-take:focus-visible::after {
+  outline: 3px solid var(--gold);
+  outline-offset: -6px;
+}
+.quest-take:disabled {
+  color: var(--ink-faded);
+  cursor: not-allowed;
+}
+
+@media (max-width: 700px) {
+  .quest-board {
+    justify-content: flex-start;
+    gap: 18px;
+    padding: 16px 12px 24px;
+  }
+  .quest-board-name {
+    font-size: 2rem;
+  }
+  .quest-offer {
+    width: min(100%, 300px);
+  }
+}

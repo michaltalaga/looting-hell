@@ -5,14 +5,12 @@ import type { RecruitType } from "../../domain/model/warband";
 import type { EffectCategory } from "../../domain/rules/effects";
 import type { CampaignContext } from "../campaignContext";
 import { homeRulesOf, wagesOf, warbandTypeOf } from "../campaignContext";
-import { figureInBand } from "../figures";
-import { fighterCapacity, healCost, hireCost, missionsOffered, upkeepBill } from "../queries";
+import { fighterCapacity, healCost, hireCost, upkeepBill } from "../queries";
 import { wagesOwed } from "../../domain/model/fighter";
-import { missionCard } from "./missionModel";
-import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, LedgerModel, MissionCardModel, RosterRowModel } from "./viewModel";
-import { abilityName, capitalised, describeRefusal, fighterName, improvementName, injuryName, lootName, missesMissions, money, plural, signed } from "./words";
+import { linedUpFighter } from "./linedUpFighter";
+import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, LedgerModel, RosterRowModel } from "./viewModel";
+import { abilityName, capitalised, describeRefusal, fighterName, improvementName, lootName, missesMissions, money, plural, signed } from "./words";
 import type { Wage } from "../../domain/model/warband";
-import type { MissionDefinition } from "../../domain/model/mission";
 
 export function campModel(state: CampaignState, context: CampaignContext): CampScreenModel {
   const skin = context.theme.skin;
@@ -34,20 +32,9 @@ export function campModel(state: CampaignState, context: CampaignContext): CampS
     capacityLabel: homeCapacity ? `${homeCapacity.used} of ${homeCapacity.budget} ${context.theme.home.capacity?.name ?? ""}`.trim() : null,
     ledger: ledgerModel(state, context),
     stash: state.warband.stash.map((item) => ({ name: lootName(context, item.lootId), amount: `×${item.amount}` })),
-    missionsHeading: "Missions",
-    missions: missionsOffered(context, state).map((mission) => missionOnOffer(mission, state, context)),
+    toMissions: { label: "Missions", intent: { type: "goTo", phase: "board" }, enabled: true, reason: null },
     toGames: { label: "Your games", intent: { type: "toGames" }, enabled: true, reason: null },
   };
-}
-
-function missionOnOffer(mission: MissionDefinition, state: CampaignState, context: CampaignContext): MissionCardModel {
-  const anyoneFit = state.warband.fighters.some((fighter) => context.ruleset.muster.isEligible(fighter));
-  return missionCard(mission, state, context, {
-    label: "Choose who goes",
-    intent: { type: "chooseMission", missionId: mission.id },
-    enabled: anyoneFit,
-    reason: anyoneFit ? null : "Nobody is fit to fight.",
-  });
 }
 
 /** "Paid 1 in camp, 4 gold on a mission", or that the fighter takes no wage. */
@@ -57,20 +44,12 @@ export function wageWords(wage: Wage, context: CampaignContext): string {
 }
 
 function rosterRow(fighter: Fighter, state: CampaignState, context: CampaignContext): RosterRowModel {
-  const figure = figureInBand(fighter.name, fighter, warbandTypeOf(context, state.warband.typeId));
-  const injuries = fighter.lastingInjuries.map((id) => injuryName(context, id).toLowerCase());
-  const recovering = fighter.condition.kind === "recovering" ? injuryName(context, fighter.condition.injuryId).toLowerCase() : null;
+  const lined = linedUpFighter(fighter, state, context);
   return {
-    fighterId: fighter.id,
-    recruitId: fighter.recruitId,
-    name: fighter.name,
+    ...lined,
     wage: wageWords(wagesOf(context, state.warband.typeId)(fighter), context),
-    figure,
-    recovering: fighter.condition.kind === "recovering",
     owed: (fighter.owed ?? 0) > 0,
-    level: `Level ${fighter.advances + 1}`,
-    wounds: [...(recovering ? [recovering] : []), ...injuries],
-    detail: [figure.role, ...injuries, ...(recovering ? [recovering] : [])].join(" · "),
+    detail: [lined.figure.role, ...lined.wounds].join(" · "),
     badge: badgeFor(fighter, state, context),
     action: healAction(fighter, state, context),
   };

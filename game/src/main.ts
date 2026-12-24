@@ -8,8 +8,10 @@ import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
 import { CloudGameLibrary } from "./infrastructure/storage/cloudGameLibrary";
 import { LibraryCampaignStore } from "./infrastructure/storage/libraryCampaignStore";
+import { ParchmentBoard } from "./presentation/dom/board/parchmentBoard";
 import { DomStrategicView } from "./presentation/dom/domStrategicView";
 import { BundledUiKits } from "./presentation/dom/bundledUiKits";
+import { MISSION_PICTURES } from "./themes/lootingHell/missionPictures";
 import { UI_KIT_NOTES, UI_KIT_PICTURES } from "./themes/lootingHell/uiKits";
 import { campLooks } from "./composition/campLooks";
 import { bandScene } from "./presentation/camp/bandScene";
@@ -67,14 +69,19 @@ async function openCamp(app: HTMLElement): Promise<void> {
   }
   const random = new SeededRandom(seedFrom(window.location.search, freshSeed));
   composeGame({
-    view: new DomStrategicView(app, {
-      kinds: CAMP_SCENES,
-      chosen: new URLSearchParams(window.location.search).get("camp") ?? settings.read(CAMP_SCENE_SETTING) ?? "camp",
-      remember: (kind) => settings.write(CAMP_SCENE_SETTING, kind),
-      fallback: "buildings",
-      looks: campLooks(),
-      pictures: new KeptPictures(() => campIn3D().then(({ webglCampPictures }) => webglCampPictures(readModel))),
-    }, new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES)),
+    view: new DomStrategicView(
+      app,
+      {
+        kinds: CAMP_SCENES,
+        chosen: new URLSearchParams(window.location.search).get("camp") ?? settings.read(CAMP_SCENE_SETTING) ?? "camp",
+        remember: (kind) => settings.write(CAMP_SCENE_SETTING, kind),
+        fallback: "buildings",
+        looks: campLooks(),
+        pictures: new KeptPictures(() => campIn3D().then(({ webglCampPictures }) => webglCampPictures(readModel))),
+      },
+      new ParchmentBoard(MISSION_PICTURES),
+      new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES),
+    ),
     store: new LibraryCampaignStore(library, gameId, campaign, (error) => console.warn("The game couldn't be saved", error)),
     random,
     boardBattles: boardBattles(random),

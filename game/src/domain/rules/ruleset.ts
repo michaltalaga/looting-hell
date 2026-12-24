@@ -97,9 +97,8 @@ export interface WarbandRating {
   rate(fighters: readonly Fighter[]): number;
 }
 
-/** Who may fight and what the base roster looks like before home effects. */
+/** Who may fight and what the base roster looks like before home effects. As many as are fit may go: what keeps a band small is each one's wage. */
 export interface MusterRules {
-  readonly maxFighters: number;
   isEligible(fighter: Fighter): boolean;
   draft(warband: Warband, selection: readonly string[], type: WarbandType, equipment: readonly EquipmentDefinition[]): MusterDraft;
 }

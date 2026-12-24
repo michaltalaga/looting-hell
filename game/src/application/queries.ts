@@ -4,7 +4,8 @@ import type { CampaignState } from "../domain/model/campaign";
 import type { Fighter } from "../domain/model/fighter";
 import { READY } from "../domain/model/fighter";
 import type { FoeType } from "../domain/model/foe";
-import type { GuardGroup, MissionDefinition } from "../domain/model/mission";
+import { lootWorth } from "../domain/model/loot";
+import type { GuardGroup, MissionDefinition, RewardLine } from "../domain/model/mission";
 import type { RecruitType, Wage } from "../domain/model/warband";
 import type { EffectHooks, MusterDraft } from "../domain/rules/effects";
 import { rosterFromDraft } from "../domain/rules/roster";
@@ -81,6 +82,17 @@ export function chosenMission(context: CampaignContext, state: CampaignState): M
   return chosen ?? missionsOffered(context, state)[0] ?? null;
 }
 
+/** What a mission's prize may be worth in the funds, at its least and at its most, after home effects. */
+export function prizeWorth(context: CampaignContext, state: CampaignState, mission: MissionDefinition): { readonly least: number; readonly most: number } {
+  const hooks = hooksFor(context, state);
+  const worth = (amountOf: (line: RewardLine) => number) =>
+    mission.reward.reduce((total, line) => {
+      const loot = context.theme.loot.find((candidate) => candidate.id === line.lootId);
+      return loot ? total + hooks.lootValue(lootWorth(loot, amountOf(line)), loot) : total;
+    }, 0);
+  return { least: worth((line) => line.min), most: worth((line) => line.max) };
+}
+
 /** How much is known of missions' guards: 0 is a rough word from the road; a scout's report is more. */
 export function intelLevel(context: CampaignContext, state: CampaignState): number {
   return hooksFor(context, state).intel(0);
@@ -127,12 +139,4 @@ export function encounterOf(context: CampaignContext, mission: MissionDefinition
   });
   const fighters: RosterFighter[] = guards.map(({ id, name, recruitId, stats, equipment }) => ({ id, name, recruitId, stats, equipment }));
   return { name: mission.name, opposition: { name: mission.guards.name, rating: context.ruleset.rating.rate(guards), fighters }, terrains: mission.terrains ?? [] };
-}
-
-/** The first eligible fighters, up to the muster limit. */
-export function defaultSelection(context: CampaignContext, state: CampaignState): readonly string[] {
-  return state.warband.fighters
-    .filter((fighter) => context.ruleset.muster.isEligible(fighter))
-    .slice(0, context.ruleset.muster.maxFighters)
-    .map((fighter) => fighter.id);
 }

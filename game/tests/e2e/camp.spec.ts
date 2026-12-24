@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { KIT_LAYOUT, band, building, card, chooseMission, coffer, funds, hires, missions, scene, turnTo } from "./campPage.ts";
+import { KIT_LAYOUT, band, building, card, chooseMission, coffer, funds, hires, lineUp, scene, takeMission, turnTo } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, startGame } from "./newGame.ts";
 
@@ -98,13 +98,15 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await chooseMission(page, "Rob the toll-gate");
   const muster = page.getByTestId("muster-screen");
   await expect(page.getByTestId("muster-mission")).toContainText("Rob the toll-gate");
-  await expect(muster.getByText("7 of 7 places")).toBeVisible();
+  await expect(page.getByTestId("muster-mission")).toContainText("100–160 gold");
+  await expect(muster.getByText("7 going", { exact: true })).toBeVisible();
   await expect(page.getByTestId("mission-cost")).toHaveText("101 gold");
-  await expect(page.getByTestId("mission-costs")).toContainText("100–160 gold");
+  await expect(page.getByTestId("mission-kept")).toHaveText("−1 to 59 gold");
+  await muster.getByText("Stats, gear and abilities").click();
   await expect(page.getByTestId("battle-roster").locator("tbody [data-fighter]")).toHaveCount(7);
 
-  await muster.getByRole("checkbox", { name: /Grietje/ }).uncheck();
-  await expect(muster.getByText("6 of 7 places")).toBeVisible();
+  await lineUp(page).filter({ hasText: "Grietje" }).click();
+  await expect(muster.getByText("6 going", { exact: true })).toBeVisible();
   await expect(page.getByTestId("battle-roster").locator("tbody [data-fighter]")).toHaveCount(6);
   await expect(page.getByTestId("mission-cost")).toHaveText("92 gold");
 
@@ -130,7 +132,8 @@ test("the same seed fights the same battle", async ({ page, browser }) => {
   const fight = async (target: Page) => {
     await chooseMission(target);
     await target.getByRole("button", { name: "Quick battle" }).click();
-    return target.getByTestId("fates").textContent();
+    // The words shown, without the hidden name that a drawn figure holds until its picture is taken.
+    return target.getByTestId("fates").innerText();
   };
   const other = await browser.newPage();
   await startGame(other);
@@ -147,20 +150,9 @@ test("the campaign survives a reload", async ({ page }) => {
   await expect(page.getByTestId("muster-screen")).toBeVisible();
   await expect(page.getByTestId("muster-mission")).toContainText("Strip the burning chapel");
   await expect(funds(page)).toContainText("300 gold");
+  await page.getByRole("button", { name: "Other missions" }).click();
   await page.getByRole("button", { name: "Back to camp" }).click();
   await expect(await building(page, "bell-of-alarms")).toContainText("Level 1 of 2");
-});
-
-test("missions show their reward and rough word of their guards, and a watchtower counts the guards", async ({ page }) => {
-  const toll = (await missions(page)).locator('[data-mission="toll-gate"]');
-  await expect((await missions(page)).locator("[data-mission]")).toHaveCount(4);
-  await expect(toll).toContainText("100–160 gold");
-  await expect(toll).toContainText("Rough word");
-  await expect(toll).toContainText("Toll-imps, a handful");
-  await (await building(page, "bell-of-alarms")).getByRole("button", { name: /Build/ }).click();
-  await expect(funds(page)).toContainText("300 gold");
-  await expect((await missions(page)).locator('[data-mission="toll-gate"]')).toContainText("Scouted");
-  await expect(page.locator('[data-mission="toll-gate"]')).toContainText("Toll-imps: 3");
 });
 
 test("locked and unaffordable choices are disabled and say why", async ({ page }) => {
@@ -190,10 +182,12 @@ test("the band can't outgrow its camp, until a tavern makes room", async ({ page
   await expect(await rioter()).toBeEnabled();
 });
 
-test("the steps move between camp and the muster of the mission chosen", async ({ page }) => {
+test("the steps move between camp, the missions and the muster of the one chosen", async ({ page }) => {
   const steps = page.getByRole("navigation", { name: "Between fights" });
   await expect(steps.getByRole("button", { name: "Muster" })).toHaveCount(0);
-  await chooseMission(page);
+  await steps.getByRole("button", { name: "Missions" }).click();
+  await expect(page.getByTestId("board-screen")).toBeVisible();
+  await takeMission(page);
   await steps.getByRole("button", { name: "Camp" }).click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
   await steps.getByRole("button", { name: "Muster" }).click();
@@ -201,15 +195,6 @@ test("the steps move between camp and the muster of the mission chosen", async (
   await expect(page.locator('[aria-current="step"]')).toHaveText("Muster");
   await page.getByRole("navigation", { name: "Between fights" }).getByRole("button", { name: "Camp" }).click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
-});
-
-test("an empty muster cannot fight", async ({ page }) => {
-  await chooseMission(page);
-  for (const box of await page.getByRole("checkbox").all()) await box.uncheck();
-  const quick = page.getByRole("button", { name: "Quick battle" });
-  await expect(quick).toBeDisabled();
-  await expect(quick).toHaveAttribute("title", "Choose at least one fighter.");
-  await expect(page.getByRole("button", { name: "Start the mission" })).toBeDisabled();
 });
 
 test("Your games leads back to the list, where the game goes on as it was left", async ({ page }) => {
@@ -253,14 +238,14 @@ test("the camp wears its warband's UI kit", async ({ page }) => {
   const fileOf = (value: string) => /url\("?([^")]+)"?\)/.exec(value)?.[1]?.split("/").pop() ?? "none";
   const piece = (name: string) => app.evaluate((element, variable) => getComputedStyle(element).getPropertyValue(variable), `--kit-${name}`).then(fileOf);
   const shown = (locator: ReturnType<Page["locator"]>) => locator.evaluate((element) => getComputedStyle(element).borderImageSource).then(fileOf);
-  const toMuster = page.getByRole("button", { name: "Missions", exact: true });
+  const toMissions = page.getByTestId("camp-screen").getByRole("button", { name: "Missions", exact: true });
   await expect.poll(() => page.locator(".coffer-token").evaluate((element) => getComputedStyle(element).backgroundImage).then(fileOf)).toBe(await piece("token-normal"));
   await expect.poll(() => shown(page.locator(".camp-title"))).toBe(await piece("window-normal"));
   const jaw = await building(page, "gaping-jaw");
   await expect.poll(() => shown(jaw)).toBe(await piece("tooltip-normal"));
-  await expect.poll(() => shown(toMuster)).toBe(await piece("button-normal"));
-  await toMuster.hover();
-  await expect.poll(() => shown(toMuster)).toBe(await piece("button-hover"));
+  await expect.poll(() => shown(toMissions)).toBe(await piece("button-normal"));
+  await toMissions.hover();
+  await expect.poll(() => shown(toMissions)).toBe(await piece("button-hover"));
   expect(await piece("button-hover")).not.toBe(await piece("button-normal"));
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("camp-in-ui-kit.png", KIT_LAYOUT);

@@ -24,7 +24,7 @@ export const LOOTING_HELL: Theme = {
     homeTagline: "Buildings stay between raids. Upkeep and wages are paid once for each mission, never by the day.",
     improvementNoun: "building",
     currencyName: "gold",
-    phaseNames: { aftermath: "Aftermath", camp: "Camp", muster: "Muster" },
+    phaseNames: { aftermath: "Aftermath", camp: "Camp", board: "Missions", muster: "Muster" },
     rosterHeading: "The mob",
     musterHeading: "Who goes down?",
   },

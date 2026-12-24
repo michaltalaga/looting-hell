@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
-import { KIT_LAYOUT, band, chooseMission } from "./campPage.ts";
+import { KIT_LAYOUT, band, chooseMission, lineUp } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, startGame } from "./newGame.ts";
 
@@ -39,10 +39,11 @@ test("each fighter who fell gets a card with their fate; the dead are gone for g
   await expect(await band(page)).toHaveCount(5);
 
   await chooseMission(page);
-  const muster = page.getByTestId("muster-screen");
-  await expect(muster.getByRole("checkbox", { name: new RegExp(LEADER) })).toHaveCount(0);
-  await expect(muster.getByRole("checkbox", { name: /Neel Ladle/ })).toBeDisabled();
-  await expect(muster.getByRole("checkbox", { name: /Old Trui/ })).toBeEnabled();
+  await expect(lineUp(page).filter({ hasText: LEADER })).toHaveCount(0);
+  await expect(lineUp(page).filter({ hasText: "Neel Ladle" })).toBeDisabled();
+  await expect(lineUp(page).filter({ hasText: "Neel Ladle" })).toContainText("Misses 2 missions");
+  await expect(lineUp(page).filter({ hasText: "Old Trui" })).toContainText("Matriarch");
+  await expect(lineUp(page).filter({ hasText: "Old Trui" })).toBeEnabled();
 });
 
 test("the fates fit a computer's screen and a phone's", async ({ page }) => {

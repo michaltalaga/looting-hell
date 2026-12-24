@@ -1,0 +1,22 @@
+import type { Fighter } from "../../domain/model/fighter";
+import { isRecovering } from "../../domain/model/fighter";
+import type { CampaignState } from "../../domain/model/campaign";
+import type { CampaignContext } from "../campaignContext";
+import { warbandTypeOf } from "../campaignContext";
+import { figureInBand } from "../figures";
+import type { LinedUpFighterModel } from "./viewModel";
+import { injuryName } from "./words";
+
+/** A fighter of the band as its line-ups show them, in camp and where a team is picked. */
+export function linedUpFighter(fighter: Fighter, state: CampaignState, context: CampaignContext): LinedUpFighterModel {
+  const injuries = fighter.condition.kind === "recovering" ? [fighter.condition.injuryId, ...fighter.lastingInjuries] : fighter.lastingInjuries;
+  return {
+    fighterId: fighter.id,
+    recruitId: fighter.recruitId,
+    name: fighter.name,
+    figure: figureInBand(fighter.name, fighter, warbandTypeOf(context, state.warband.typeId)),
+    recovering: isRecovering(fighter),
+    level: `Level ${fighter.advances + 1}`,
+    wounds: injuries.map((id) => injuryName(context, id).toLowerCase()),
+  };
+}

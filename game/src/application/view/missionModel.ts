@@ -3,7 +3,7 @@ import type { MissionDefinition, MissionGuards, RewardLine } from "../../domain/
 import { guardCount } from "../../domain/model/mission";
 import type { CampaignContext } from "../campaignContext";
 import { foeOf, intelLevel } from "../queries";
-import type { ActionModel, BadgeModel, MissionCardModel } from "./viewModel";
+import type { BadgeModel, MissionCardModel } from "./viewModel";
 import { lootName, money } from "./words";
 
 /** From this level of intel on, a mission's guards are counted, group by group. */
@@ -17,8 +17,8 @@ const GUARD_NUMBERS: readonly { readonly upTo: number; readonly words: string }[
 ];
 const EN_DASH = "–";
 
-/** A mission as a card: its reward, and its guards as much as the warband's scouts know. */
-export function missionCard(mission: MissionDefinition, state: CampaignState, context: CampaignContext, action: ActionModel): MissionCardModel {
+/** A mission as it is written up: its reward, and its guards as much as the warband's scouts know. */
+export function missionCard(mission: MissionDefinition, state: CampaignState, context: CampaignContext): MissionCardModel {
   const scouted = intelLevel(context, state) >= SCOUTED;
   return {
     missionId: mission.id,
@@ -28,13 +28,11 @@ export function missionCard(mission: MissionDefinition, state: CampaignState, co
     guards: scouted ? `${mission.guards.name}: ${guardCount(mission.guards)}` : roughGuards(mission.guards),
     guardGroups: scouted ? mission.guards.groups.map((group) => ({ name: foeOf(context, group).name, count: group.count })) : null,
     intel: intelBadge(scouted),
-    chosen: state.missionId === mission.id,
-    action,
   };
 }
 
 /** "25–40 gold", or a thing's name, with how many when more than one. */
-export function rewardWords(line: RewardLine, context: CampaignContext): string {
+function rewardWords(line: RewardLine, context: CampaignContext): string {
   const loot = context.theme.loot.find((candidate) => candidate.id === line.lootId);
   const amount = line.min === line.max ? String(line.min) : `${line.min}${EN_DASH}${line.max}`;
   if (loot?.kind === "currency") return line.min === line.max ? money(line.min, context) : `${amount} ${context.theme.skin.currencyName}`;

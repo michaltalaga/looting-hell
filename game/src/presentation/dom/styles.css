@@ -123,7 +123,7 @@ h3.fell {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px 28px;
+  gap: 16px 22px;
   padding: 12px 32px;
   border-bottom: 1px solid var(--line-strong);
   background: var(--bar);
@@ -160,7 +160,7 @@ h3.fell {
   margin-left: auto;
 }
 .step {
-  padding: 12px 10px;
+  padding: 12px 8px;
   color: var(--muted);
   font: inherit;
   background: none;
@@ -267,9 +267,6 @@ h3.fell {
   flex-grow: 1;
   display: grid;
   grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(280px, 340px);
-}
-.screen.muster {
-  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
 }
 .panel {
   padding: 24px 22px;
@@ -538,47 +535,15 @@ table {
   align-items: center;
 }
 
-.choices {
-  display: flex;
-  flex-direction: column;
-}
-.choice {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 4px 0;
-  border-bottom: 1px solid #2e241c;
-  cursor: pointer;
-}
-.choice input {
-  width: 20px;
-  height: 20px;
-  margin: 0;
-  accent-color: var(--ember);
-}
 .abilities {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 12px;
 }
 .ability-name {
-  color: var(--gold-tag-text);
+  color: var(--gold);
   font-weight: 600;
 }
-.muster-foot {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
-  padding-top: 16px;
-  border-top: 1px solid var(--line);
-}
-.muster-foot p {
-  flex: 1 1 320px;
-}
-
 .outcome {
   font-size: 2.5rem;
 }
@@ -595,8 +560,7 @@ table {
 }
 
 @media (max-width: 1100px) {
-  .screen,
-  .screen.muster {
+  .screen {
     grid-template-columns: 1fr;
   }
   .panel.side,
@@ -609,41 +573,9 @@ table {
   }
   .steps {
     margin-left: 0;
+    gap: 0;
   }
-}
-
-/* The muster's mission, and what it costs with those chosen against what it pays. */
-.muster-mission .mission {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.muster-mission .mission p,
-.mission-costs p {
-  margin: 0;
-}
-.muster-mission .mission .button {
-  align-self: flex-start;
-}
-.mission-costs {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.mission-costs .cost-total {
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
-  font-weight: 600;
-}
-.mission-costs .cost-reward {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  font-weight: 600;
-}
-.mission-costs .cost-reward .num {
-  text-align: left;
-}
-.mission-costs .spread .num {
-  white-space: nowrap;
+  .step {
+    padding: 10px 5px;
+  }
 }
