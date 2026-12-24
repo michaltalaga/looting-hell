@@ -1,0 +1,37 @@
+{
+  "made": "2026-12-24",
+  "by": "tAIverns",
+  "model": "flux-3-image-klein@1",
+  "job": "fa021b29-6c9e-42ba-b81f-4308e99c8670",
+  "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+  "negativePrompt": "text, letters, writing, signature, watermark, frame, border, colour, grey wash, photo, 3d render, modern",
+  "cfg": 2.5,
+  "steps": 16,
+  "size": [
+    1024,
+    704
+  ],
+  "then": "edges cropped, made grey with the paper cleared to white, scaled to 600 px wide",
+  "pictures": {
+    "toll-gate": {
+      "prompt": "Three small horned imps guard a stone bridge with a toll-gate over a black river, one sits on an iron-bound strongbox of coins and holds out its hand. Early 16th-century German woodcut print, bold black ink lines and coarse hatching on plain white paper, crude and grim, like a broadsheet of the 1520s, one clear scene that reads small, thick outlines, white background fading out at the edges. No frame, no border, no text, no letters.",
+      "seed": 4100
+    },
+    "burning-chapel": {
+      "prompt": "A small gothic chapel in tall flames, and four hooded monks in heavy cloaks walk past it in a line, heads bowed. Early 16th-century German woodcut print, bold black ink lines and coarse hatching on plain white paper, crude and grim, like a broadsheet of the 1520s, one clear scene that reads small, thick outlines, white background fading out at the edges. No frame, no border, no text, no letters.",
+      "seed": 4103
+    },
+    "counting-house": {
+      "prompt": "A horned devil clerk with spectacles sits at a desk writing in a huge ledger, heaps of coins and a pair of scales before him, sacks of money behind. Early 16th-century German woodcut print, bold black ink lines and coarse hatching on plain white paper, crude and grim, like a broadsheet of the 1520s, one clear scene that reads small, thick outlines, white background fading out at the edges. No frame, no border, no text, no letters.",
+      "seed": 4106
+    },
+    "relic-procession": {
+      "prompt": "Two winged horned devils carry on their shoulders a litter with a golden reliquary shaped like a human foot, candles burning on it. Early 16th-century German woodcut print, bold black ink lines and coarse hatching on plain white paper, crude and grim, like a broadsheet of the 1520s, one clear scene that reads small, thick outlines, white background fading out at the edges. No frame, no border, no text, no letters.",
+      "seed": 4109
+    },
+    "devils-arrears": {
+      "prompt": "A fat crowned devil sits hugging a money chest, and two fiends with halberds stand guard on both sides of him. Early 16th-century German woodcut print, bold black ink lines and coarse hatching on plain white paper, crude and grim, like a broadsheet of the 1520s, one clear scene that reads small, thick outlines, white background fading out at the edges. No frame, no border, no text, no letters.",
+      "seed": 4112
+    }
+  }
+}
