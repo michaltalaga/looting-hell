@@ -4,6 +4,7 @@
   "body": {
     "build": "man",
     "skin": "#b98468",
+    "bone": "#d6c69e",
     "stoutness": 75
   },
   "head": {
@@ -27,6 +28,7 @@
     "over": "breastplate",
     "apron": "none",
     "belt": "none",
+    "ribs": "none",
     "neck": "none",
     "neckColour": "#6b2a22",
     "back": "none",

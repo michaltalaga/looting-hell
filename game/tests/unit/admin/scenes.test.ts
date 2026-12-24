@@ -95,9 +95,9 @@ describe("a figure's and a warband's page", () => {
 describe("what the game's own code lists", () => {
   it("has hell's newest creatures among the figures no wardrobe dresses, each in both versions", () => {
     const names = (CREATURES.given ?? []).map(({ id }) => id);
-    expect(names).toEqual(expect.arrayContaining(["nailed-skeleton", "flayer", "hellhound"]));
-    expect(names).not.toContain("hag");
-    for (const id of ["nailed-skeleton", "flayer", "hellhound"]) {
+    expect(names).toEqual(expect.arrayContaining(["flayer", "hellhound"]));
+    for (const dressed of ["hag", "skeleton", "nailed-skeleton"]) expect(names).not.toContain(dressed);
+    for (const id of ["flayer", "hellhound"]) {
       const { figures, pixelArt } = creatureScene({ id }, viewOf("creatures", id));
       expect(figures[0]!.model).not.toBe(pixelArt![0]!.model);
     }

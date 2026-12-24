@@ -10,14 +10,6 @@ ARMED = {"ready": Move("one-hand-ready"), "run": Move("run"), "block": Move("one
 LYING = ("death", "knockback", "get-up")
 """The moves that begin or end on the ground, which don't repeat."""
 
-NAILED_SKELETON = Stance(
-    MAN,
-    {"idle": Move("idle"), "walk": Move("walk"), "attack": Move("slash", 1.1), "death": Move("death")},
-    ARMED,
-    on_both_sides({"neck_01": (0, -0.012, 0.040), "head": (0, -0.018, 0.030), "clavicle_l": (0, -0.012, 0.018)}),
-)
-"""Hunched, his skull hanging forward."""
-
 FLAYER_TAIL = Tail([(0, 0.120, 1.110), (0, 0.250, 0.960), (0, 0.375, 0.780), (0, 0.500, 0.620), (0, 0.650, 0.520), (0, 0.810, 0.520), (0, 0.940, 0.610)], "pelvis")
 CLAWING = 0.60
 """How far the demon's empty hand is open."""

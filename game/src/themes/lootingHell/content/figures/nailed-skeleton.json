@@ -1,0 +1,46 @@
+{
+  "id": "nailed-skeleton",
+  "name": "Nailed skeleton",
+  "body": {
+    "build": "skeleton",
+    "skin": "#d9b9a0",
+    "bone": "#d6c69e",
+    "stoutness": 0
+  },
+  "head": {
+    "head": "head-skull-nailed",
+    "furColour": "#6b5a4a",
+    "scar": "none",
+    "mark": "none",
+    "hair": "none",
+    "hairColour": "#4a3a2e",
+    "beard": "none",
+    "beardColour": "#4a3a2e",
+    "hat": "none",
+    "hatColour": "#6e6558",
+    "mask": "none"
+  },
+  "clothes": {
+    "main": "rags",
+    "mainColour": "#7f6b5e",
+    "legs": "trousers",
+    "legsColour": "#4a4038",
+    "over": "none",
+    "apron": "none",
+    "belt": "none",
+    "ribs": "nailed-heart",
+    "neck": "collar-chain",
+    "neckColour": "#6b2a22",
+    "back": "none",
+    "backColour": "#3a3430",
+    "shoulder": "shoulder-spikes",
+    "arms": "none",
+    "armsColour": "#d8cbb0",
+    "feet": "none",
+    "feetColour": "#b5a68c"
+  },
+  "hands": {
+    "right": "notched-sword",
+    "left": null
+  }
+}

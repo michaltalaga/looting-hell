@@ -4,6 +4,7 @@
   "body": {
     "build": "woman",
     "skin": "#c79a7c",
+    "bone": "#d6c69e",
     "stoutness": 30
   },
   "head": {
@@ -27,6 +28,7 @@
     "over": "jerkin",
     "apron": "apron",
     "belt": "none",
+    "ribs": "none",
     "neck": "none",
     "neckColour": "#6b2a22",
     "back": "none",

@@ -1,5 +1,6 @@
 """One sheet for all of a figure's pictures: the part of each that its layer uses, side by side, dyed as it is worn."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from itertools import combinations
 
 import numpy as np
 from PIL import Image
@@ -22,21 +23,35 @@ SHRINK = 0.96
 
 @dataclass
 class Cell:
-    """A layer's cut of its pictures, as shares of the picture, and where it lies on the sheet, in the sheet's points."""
+    """A cut of a piece's pictures, as shares of the picture, and where it lies on the sheet, in the sheet's points."""
 
     layer: Layer
+    """The first of the layers painted with this cut; the others have the same pictures and dye."""
     low: np.ndarray
     high: np.ndarray
-    points: np.ndarray
-    corner: np.ndarray
+    points: np.ndarray = field(default_factory=lambda: np.zeros(2))
+    corner: np.ndarray = field(default_factory=lambda: np.zeros(2))
+
+    @property
+    def area(self) -> float:
+        return float(np.prod(self.high - self.low))
+
+    def joined(self, other: "Cell") -> "Cell":
+        """The cut that holds both."""
+        return Cell(self.layer, np.minimum(self.low, other.low), np.maximum(self.high, other.high))
+
+    def is_beside(self, other: "Cell") -> bool:
+        """Whether one cut for both takes no more room than two: a body's regions lie mixed on its picture."""
+        alike = self.layer.pictures[COLOUR] is other.layer.pictures[COLOUR] and self.layer.dye == other.layer.dye
+        return alike and self.joined(other).area <= self.area + other.area
 
     def shrunk(self, scale: float) -> float:
         """How large it is drawn where the rest is drawn at this scale."""
         return 1.0 if self.layer.piece.startswith(HEAD) else scale
 
-    def uvs(self) -> np.ndarray:
-        """The layer's places on the sheet, as shares of it."""
-        return (self.corner + (self.layer.uvs - self.low) / (self.high - self.low) * self.points) / SIDE
+    def uvs(self, layer: Layer) -> np.ndarray:
+        """The places on the sheet of a layer painted with this cut, as shares of the sheet."""
+        return (self.corner + (layer.uvs - self.low) / (self.high - self.low) * self.points) / SIDE
 
 
 def linear(colours: np.ndarray) -> np.ndarray:
@@ -57,18 +72,31 @@ def dyed(picture: np.ndarray, dye: str | None) -> np.ndarray:
 
 
 def laid_out(layers: list[Layer]) -> list[Cell]:
-    """Each layer's cut on the sheet, all as large as they were made if they fit; or the heads as made, and the rest smaller alike."""
-    cells = []
+    """The cut on the sheet that each layer is painted with, all as large as they were made if they fit; or the heads as made, and the rest smaller alike."""
+    cuts: list[Cell] = []
     for layer in layers:
         size = layer.pictures[COLOUR].shape[0]
-        low, high = np.clip(layer.uvs.min(0) - ROOM / size, 0, 1), np.clip(layer.uvs.max(0) + ROOM / size, 0, 1)
-        cells.append(Cell(layer, low, high, (high - low) * size, np.zeros(2)))
+        cuts.append(Cell(layer, np.clip(layer.uvs.min(0) - ROOM / size, 0, 1), np.clip(layer.uvs.max(0) + ROOM / size, 0, 1)))
+    cells, painted_with = shared(cuts)
+    for cell in cells:
+        cell.points = (cell.high - cell.low) * cell.layer.pictures[COLOUR].shape[0]
     scale = 1.0
     while not placed(cells, scale):
         scale *= SHRINK
     for cell in cells:
         cell.points = np.floor(cell.points * cell.shrunk(scale))
-    return cells
+    return [cells[place] for place in painted_with]
+
+
+def shared(cuts: list[Cell]) -> tuple[list[Cell], list[int]]:
+    """The cuts with those that lie over one another made one, and which of these each became."""
+    cells, became = list(cuts), list(range(len(cuts)))
+    while pair := next(((one, other) for one, other in combinations(sorted(set(became)), 2) if cells[one].is_beside(cells[other])), None):
+        one, other = pair
+        cells[one] = cells[one].joined(cells[other])
+        became = [one if place == other else place for place in became]
+    kept = sorted(set(became))
+    return [cells[place] for place in kept], [kept.index(place) for place in became]
 
 
 def placed(cells: list[Cell], scale: float) -> bool:
@@ -92,7 +120,7 @@ def sheet_of(cells: list[Cell], kind: str) -> np.ndarray | None:
     side = SIDES[kind]
     sheet = np.empty((side, side, 3), np.uint8)
     sheet[:] = EMPTY[kind]
-    for cell in cells:
+    for cell in {id(cell): cell for cell in cells}.values():
         picture = cell.layer.pictures.get(kind)
         if picture is None:
             continue

@@ -46,7 +46,8 @@ function lookOf(warband: WarbandType): CampLook {
     gathering,
     roadside: ROADSIDE,
     models: { gate: campModel("gate-of-hell"), bridge: campModel("bridge"), bed: campModel("sickbed"), emptyPlot: campModel("empty-plot"), buildingSite: campModel("building-site") },
-    clips: { woman: campModel("clips-woman"), man: campModel("clips-man") },
+    // A skeleton stands on a man's bones, so his moves are its own.
+    clips: { woman: campModel("clips-woman"), man: campModel("clips-man"), skeleton: campModel("clips-man") },
     sceneryModel: modelAt,
     buildingModel: (id, level) => ((BUILDINGS[id]?.models ?? 0) >= level ? campModel(`${id}-${level}`) : null),
     lifeAt: (id) => BUILDINGS[id] ?? {},

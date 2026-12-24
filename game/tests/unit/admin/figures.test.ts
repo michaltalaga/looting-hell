@@ -8,8 +8,8 @@ import type { GroupField } from "../../../admin/editor/schema.ts";
 import { HANDS, WARDROBE_PARTS, dressedFigure, wardrobeModel } from "../../../admin/lootingHell/wardrobe/figure.ts";
 import { EMPTY_HANDED, HANDLINGS, partHandlings } from "../../../admin/lootingHell/wardrobe/handling.ts";
 import { FIGURES, FIGURES_CHECK } from "../../../admin/lootingHell/wardrobe/figures.ts";
-import { BUILDS, CLOTHES_SLOTS, HAIR_MESHES, HEAD_SLOTS, SKIN_MESHES } from "../../../admin/lootingHell/wardrobe/slots.ts";
-import type { SlotChoice } from "../../../admin/lootingHell/wardrobe/slots.ts";
+import { BUILDS, HAIR_MESHES, SKIN_MESHES } from "../../../admin/lootingHell/wardrobe/slots.ts";
+import { wearableBy } from "./wearable.ts";
 
 const GAME = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const PUBLIC = resolve(GAME, "public");
@@ -36,7 +36,7 @@ function figure(change: { readonly body?: JsonObject; readonly head?: JsonObject
 const shown = (record: JsonObject) => dressedFigure(record, partUrl, () => null, handlingOf);
 const pieces = (record: JsonObject) => (shown(record).worn ?? []).map((worn) => worn.model.split("/").at(-1));
 const group = (key: string) => FIGURES.schema.fields.find((field): field is GroupField => field.kind === "group" && field.key === key)!;
-const fieldsShown = (key: string, record: JsonObject) => group(key).fields.filter((field) => isShown(field, record[key] as JsonObject, group(key).fields)).map((field) => field.key);
+const fieldsShown = (key: string, record: JsonObject) => group(key).fields.filter((field) => isShown(field, { holder: record[key] as JsonObject, fields: group(key).fields, record })).map((field) => field.key);
 const problems = (record: JsonObject, parts = PARTS) => FIGURES_CHECK.problems(new Map([["figures", [record]], ["parts", parts]]));
 const clipOf = (record: JsonObject, id: string) => shown(record).moves?.find((move) => move.id === id)?.clip;
 
@@ -127,6 +127,32 @@ describe("a figure dressed from the wardrobe", () => {
     expect(red.shapes?.["stout"]).toBeCloseTo(0.5);
   });
 
+  it("is bare bones as readily as skin: clothed as the living are, in a colour of its own, and never stout", () => {
+    const dead = figure({ body: { build: "skeleton", skin: "#aa8866", bone: "#eeddbb", stoutness: 50 }, head: { head: "head-skull", hat: "hat-kettle" }, clothes: { main: "tunic", legs: "trousers", over: "breastplate", feet: "boots" } });
+    expect(new Set(pieces(dead))).toEqual(new Set(["head-skull.glb", "hat-kettle.glb", "tunic.glb", "trousers.glb", "breastplate.glb", "boots.glb"]));
+    expect(shown(dead).model).toBe(wardrobeModel("skeleton", "body"));
+    expect(shown(dead).tints?.["skin-hands"]).toBe("#eeddbb");
+    expect(shown(dead).worn?.find((worn) => worn.model.endsWith("/head-skull.glb"))?.tints?.["skin"]).toBe("#eeddbb");
+    expect(shown(dead).shapes?.["stout"] ?? 0).toBe(0);
+    expect(fieldsShown("body", dead)).toEqual(["build", "bone"]);
+    expect(fieldsShown("body", figure())).toEqual(["build", "skin", "stoutness"]);
+  });
+
+  it("may be a skeleton with nothing on, which nobody with flesh may be", () => {
+    const bare = { head: { head: "head-skull" }, clothes: { main: "none", over: "none", belt: "belt", feet: "none" } };
+    expect(pieces(figure({ body: { build: "skeleton" }, ...bare }))).toEqual(["head-skull.glb"]);
+    expect(pieces(figure({ body: { build: "woman" }, ...bare }))).toEqual(["head-skull.glb", "dress.glb", "belt.glb"]);
+  });
+
+  it("puts on what was chosen for bones only while its body is bones, and keeps the choice", () => {
+    const nailed = { head: { head: "head-skull-nailed" }, clothes: { main: "rags", ribs: "nailed-heart", neck: "collar-chain", shoulder: "shoulder-spikes", feet: "none" } };
+    expect(new Set(pieces(figure({ body: { build: "skeleton" }, ...nailed })))).toEqual(new Set(["head-skull-nailed.glb", "rags.glb", "nailed-heart.glb", "collar-chain.glb", "shoulder-spikes.glb"]));
+    const woman = figure({ body: { build: "woman" }, ...nailed });
+    expect(pieces(woman)).toEqual(["head-young.glb", "dress.glb"]);
+    expect((woman["clothes"] as JsonObject)["ribs"]).toBe("nailed-heart");
+    expect(problems(woman)).toEqual([]);
+  });
+
   it("holds the game's own parts in either hand, but the wardrobe's where it has them", () => {
     const held = shown(figure({ hands: { right: "ladle", left: "sword" } })).attached;
     expect(held?.map(({ model, bone }) => [model, bone])).toEqual([[wardrobeModel("held", "ladle"), "socket_hand_r"], ["/api/made/parts/sword", "socket_hand_l"]]);
@@ -156,13 +182,11 @@ describe("a figure dressed from the wardrobe", () => {
 });
 
 describe("the wardrobe's models", () => {
-  const choices: readonly SlotChoice[] = [...HEAD_SLOTS, ...CLOTHES_SLOTS].flatMap((slot) => slot.choices);
-  const pieceNames = [...new Set(choices.flatMap((choice) => choice.pieces))];
-
-  it.each(BUILDS.map((build) => build.id))("has every piece for the %s, with something to dye in each that is dyed", (build) => {
+  it.each(BUILDS.map((build) => build.id))("has every piece the %s can wear, with something to dye in each that is dyed", (build) => {
+    const choices = wearableBy(build);
     expect(existsSync(resolve(PUBLIC, wardrobeModel(build, "clips").slice(1)))).toBe(true);
     expect(new Set(meshesIn(wardrobeModel(build, "body")).keys())).toEqual(new Set(SKIN_MESHES));
-    for (const piece of pieceNames) expect(meshesIn(wardrobeModel(build, piece)).size, piece).toBeGreaterThan(0);
+    for (const piece of new Set(choices.flatMap((choice) => choice.pieces))) expect(meshesIn(wardrobeModel(build, piece)).size, piece).toBeGreaterThan(0);
     for (const choice of choices.filter((candidate) => candidate.dyed)) {
       const dyed = choice.pieces.flatMap((piece) => [...meshesIn(wardrobeModel(build, piece)).keys()]).filter((mesh) => ["dyed", ...HAIR_MESHES].includes(mesh));
       expect(dyed.length, choice.id).toBeGreaterThan(0);

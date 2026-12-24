@@ -1003,6 +1003,74 @@
       ]
     }
   },
+  "nailed-skeleton": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/nailed-skeleton.glb",
+      "fleshless": true,
+      "held": [
+        {
+          "model": "models/wardrobe/held/notched-sword.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/nailed-skeleton.glb",
+      "fleshless": true,
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/notched-sword.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/nailed-skeleton.glb",
+      "fleshless": true,
+      "held": [
+        {
+          "model": "models/trial/dressed/sculpted/held/notched-sword.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
   "pig-butcher": {
     "smooth": {
       "body": "models/trial/dressed/smooth/pig-butcher.glb",
@@ -1187,6 +1255,74 @@
       "held": [
         {
           "model": "models/trial/dressed/pixel/held/frying-pan.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
+  "skeleton": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/skeleton.glb",
+      "fleshless": true,
+      "held": [
+        {
+          "model": "models/wardrobe/held/notched-sword.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/skeleton.glb",
+      "fleshless": true,
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/notched-sword.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/skeleton.glb",
+      "fleshless": true,
+      "held": [
+        {
+          "model": "models/trial/dressed/sculpted/held/notched-sword.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {

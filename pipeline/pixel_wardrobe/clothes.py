@@ -1,7 +1,7 @@
 """Bodies and what they wear, in shapes that read at a few dozen pixels: each larger than an art pixel by several times,
 in one flat colour, and dark beside light. They are drawn as one with the body under them."""
 import numpy as np
-from draped import LEGS, Limit, Ring, ahead_of, bell, hanging, rise, stripe, within
+from draped import LEGS, Limit, Ring, ahead_of, bell, hanging, rise, stripe, torn, within
 from forms import Form, ball, both, facing, hoop, limb, slab, unit
 from paints import BLOOD, BOOT, BRASS, CLOAK, CLOTH, FILTH, INSIDE, LEATHER, LEGWEAR, RAGS, SKIN, STRAP, WRAPS
 from stand import Mark, Sculpted, Stand
@@ -34,7 +34,8 @@ def tunic(stand: Stand) -> Sculpted:
 
 
 def neck(stand: Stand) -> list[Form]:
-    return [limb([stand.at("spine_03", 0, 0.26, -0.01), stand.at("head", 0, 0.03, 0)], stand.metres(0.12, 0.095), ("spine_03", "neck_01", "head"), SKIN, melt=0.02)]
+    """A bare neck, but for those who are bones there."""
+    return [] if stand.fleshless else [limb([stand.at("spine_03", 0, 0.26, -0.01), stand.at("head", 0, 0.03, 0)], stand.metres(0.12, 0.095), ("spine_03", "neck_01", "head"), SKIN, melt=0.02)]
 
 
 def along(stand: Stand, bone: str) -> np.ndarray:
@@ -44,7 +45,9 @@ def along(stand: Stand, bone: str) -> np.ndarray:
 
 
 def forearms(stand: Stand) -> list[Form]:
-    """Bare forearms with fists that close round what they hold."""
+    """Bare forearms with fists that close round what they hold, but for those who are bones there."""
+    if stand.fleshless:
+        return []
     arm = limb([stand.between("upperarm_l", "lowerarm_l", 0.9), stand.between("lowerarm_l", "hand_l", 0.4), stand.at("hand_l")], stand.metres(0.062, 0.066, 0.05), "lowerarm_l", SKIN)
     grip = stand.bones["socket_hand_l"][0]
     fist = ball(grip * 0.72 + stand.at("hand_l") * 0.28, stand.metres(0.062, 0.062, 0.078), "hand_l", SKIN, turn=along(stand, "hand_l"), melt=0.02)
@@ -165,8 +168,7 @@ def cloak(stand: Stand) -> Sculpted:
     behind = within(bell(stand, rings, CLOAK, bones=(*LEGS, "spine_03"), follow=down_the_back), ahead_of(stand.at("pelvis", 0, 0, -0.075), (0, 0, -1)))
     lining = slab(stand.at("pelvis", 0, 0, -0.05), stand.metres(0.6, 1.2, 0.06), "pelvis", INSIDE)
     tears = [ball((stand.size * x, stand.at("foot_l", 0, 0.08)[1], -0.3), stand.metres(0.045, high, 0.4), "pelvis", CLOAK) for x, high in ((-0.24, 0.16), (-0.07, 0.24), (0.12, 0.15), (0.27, 0.22))]
-    torn = within(behind, *(lambda points, tear=tear: -tear.distance(points) for tear in tears))
-    return Sculpted([torn], [Mark(lining, (CLOAK,), (0, 0, 1))])
+    return Sculpted([torn(behind, *tears)], [Mark(lining, (CLOAK,), (0, 0, 1))])
 
 
 def foot_wraps(stand: Stand) -> Sculpted:

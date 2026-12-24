@@ -9,13 +9,14 @@ from stand import Face, Sculpted, Stand
 import bpy
 import numpy as np
 import oklab
+from bones import bones
 from cut_down import MARGIN, Skin, decimate, read, unfold, upright
 from face import SOCKET
 from for_pixels import HEAD_CUT, HEAD_SIZE, KEYS_A_SECOND, MOST_BONES, PICTURE, SHINES, TRIANGLES, unwelded
 from forms import Clay
 from glb import Glb, GlbWriter
 from outfit import Outfit
-from paints import PALETTE, SHINING, SKIN, SKIN_DARK
+from paints import BONE, OLD_BONE, PALETTE, SHINING, SKIN, SKIN_DARK
 from picture import Picture
 from pieces import PIECES
 from proportions import grown
@@ -32,6 +33,8 @@ WORN, WEATHERED = np.array([0.86, 1.0, 1.0]), np.array([0.93, 1.1, 1.1])
 """What old cloth and weathered skin do to their colour, in Oklab."""
 SHADE = np.array([-0.17, 0.035, 0.01])
 """How the shade on skin differs from it: darker and redder."""
+BLEACHED, YELLOWED = np.array([0.035, 0.0, 0.0]), np.array([-0.165, 0.006, 0.012])
+"""How the bones that catch the light, and those behind them, differ from the colour a skeleton's are given."""
 STEP = 0.009
 """The cells the clay's skin is drawn through, in metres: a third of an art pixel."""
 CREASE = 0.0005
@@ -51,7 +54,7 @@ def pieces_of(outfit: Outfit) -> list[str]:
 
 def write_sculpted(outfit: Outfit, library: Glb, clips: dict, path: Path) -> int:
     """Writes the model and gives its triangles."""
-    stand = Stand(grown(outfit.skeleton, [])[0], outfit.stout, frozenset(pieces_of(outfit)))
+    stand = Stand(grown(outfit.skeleton, [])[0], outfit.stout, frozenset(pieces_of(outfit)), outfit.fleshless)
     return write_shapes(sculpted(stand, outfit), stand, colours_of(outfit), lambda writer: clips_of(writer, stand.skeleton.nodes, library, clips, KEYS_A_SECOND), path)
 
 
@@ -77,7 +80,7 @@ def write_shapes(figure: Sculpted, stand: Stand, colours: dict[str, str], clips:
 
 def sculpted(stand: Stand, outfit: Outfit) -> Sculpted:
     """All the pieces of a figure on its bones, from the skin outward."""
-    whole = Sculpted()
+    whole = bones(stand) if stand.fleshless else Sculpted()
     for name in pieces_of(outfit):
         made = PIECES[name][0](stand)
         whole.forms += made.forms
@@ -94,8 +97,12 @@ def colours_of(outfit: Outfit) -> dict[str, str]:
         if paint and layer.dye and layer.mesh.startswith(DYED):
             colours[paint] = hexed(lab(layer.dye) * WORN)
         if layer.dye and layer.mesh.startswith(BARE):
-            colours |= {SKIN: hexed(lab(layer.dye) * WEATHERED), SKIN_DARK: hexed(lab(layer.dye) + SHADE)}
+            colours |= bone_colours(layer.dye) if outfit.fleshless else {SKIN: hexed(lab(layer.dye) * WEATHERED), SKIN_DARK: hexed(lab(layer.dye) + SHADE)}
     return colours
+
+
+def bone_colours(dye: str) -> dict[str, str]:
+    return {BONE: hexed(lab(dye) + BLEACHED), OLD_BONE: hexed(lab(dye) + YELLOWED)}
 
 
 def rgb(colour: str) -> np.ndarray:

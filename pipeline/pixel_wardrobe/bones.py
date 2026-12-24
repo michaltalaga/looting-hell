@@ -1,19 +1,20 @@
-"""The nailed skeleton for pixel art: a great pale skull under a crown of nails, wide ribs over the dark, one iron
-shoulder and a blood-red rag."""
+"""Bare bones for pixel art, and what the dead alone wear: ribs wide over the dark, a crown of nails, a bloody rag."""
 import numpy as np
-from armour import shoulder_plate
-from draped import bell, within
+from draped import bell, torn, within
 from forms import Form, ball, both, facing, hoop, limb, slab
 from heads import HEAD, set_on, skull
-from paints import BLOOD, BONE, CLOTH, FILTH, INSIDE, IRON, PALETTE, RUST, RUSTED
-from pixel_model import Pixels, torn
+from paints import BLOOD, BONE, CLOTH, FILTH, INSIDE, IRON, OLD_BONE, RUST, RUSTED
 from stand import Face, Mark, Sculpted, Stand
 
-OLD_BONE = "old-bone"
-COLOURS = PALETTE | {BONE: "#e2d2a8", OLD_BONE: "#a98f63", CLOTH: "#5c2620", FILTH: "#2c1712", IRON: "#73757c", INSIDE: "#1a0d0b"}
 NAILS = ((-72, 0.20), (72, 0.20), (132, 0.16), (-132, 0.16), (-8, 0.02))
 """The nails in his skull: how far round from the front, in degrees, and how far each leans out; none stands before his face, or the crown reads as a hat."""
 SPINE = ("pelvis", "spine_01", "spine_02", "spine_03")
+
+
+def bones(stand: Stand) -> Sculpted:
+    """A whole skeleton but for its skull; what it wears lies over it, thicker than any bone."""
+    chest = trunk(stand)
+    return Sculpted([*chest.forms, *limbs(stand)], chest.marks)
 
 
 def trunk(stand: Stand) -> Sculpted:
@@ -50,7 +51,7 @@ def limbs(stand: Stand) -> list[Form]:
     return both(*arm, *leg)
 
 
-def rag(stand: Stand) -> Sculpted:
+def rags(stand: Stand) -> Sculpted:
     """A rag round the hips, long before and behind, open over the right leg."""
     top, low = stand.at("spine_01", 0, 0.01)[1], stand.between("calf_l", "foot_l", 0.25)[1]
     cloth = bell(stand, [(top, *stand.metres(0.150, 0.120), 0.0), (stand.at("pelvis", 0, -0.04)[1], *stand.metres(0.190, 0.160), 0.0), (low, *stand.metres(0.235, 0.205), 0.0)], CLOTH)
@@ -63,8 +64,21 @@ def rag(stand: Stand) -> Sculpted:
     return Sculpted([torn(cloth, *tears), cord], [*(Mark(form, (CLOTH,)) for form in (hem, *blood)), Mark(floor, (CLOTH, FILTH), (0, -1, 0))])
 
 
-def crown(stand: Stand) -> Sculpted:
-    """Nails as thick as fingers driven in round the skull, and what ran down from each."""
+def collar(stand: Stand) -> Sculpted:
+    """An iron collar; its chain's links are too small to draw."""
+    return Sculpted([hoop(stand.at("neck_01", 0, 0.035, 0.0), (0, 1, 0.25), stand.metres(0.098, 0.090), 0.045 * stand.size, 0.058 * stand.size, "neck_01", RUSTED)])
+
+
+def nailed_heart(stand: Stand) -> Sculpted:
+    """A raw heart bulging out between the ribs, a great nail through it."""
+    heart = ball(stand.at("spine_03", 0.045, 0.045, 0.105), stand.metres(0.056, 0.064, 0.050), "spine_03", BLOOD)
+    nail = limb([stand.at("spine_03", 0.045, 0.050, 0.12), stand.at("spine_03", 0.070, 0.090, 0.215)], stand.metres(0.018, 0.018), "spine_03", IRON)
+    head = ball(stand.at("spine_03", 0.071, 0.092, 0.218), stand.metres(0.036, 0.036, 0.022), "spine_03", IRON)
+    return Sculpted([heart, nail, head])
+
+
+def nailed_skull(stand: Stand) -> Sculpted:
+    """A skull with nails as thick as fingers driven in all round it, what ran down from each, and wider sockets."""
     nails, runs = [], []
     for turn, lean in NAILS:
         side, ahead = np.sin(np.radians(turn)), np.cos(np.radians(turn))
@@ -73,13 +87,5 @@ def crown(stand: Stand) -> Sculpted:
         nails += [limb([at(root, 0.215), at(root + lean * 0.4, 0.315)], [0.018, 0.018], HEAD, IRON), ball(at(root + lean * 0.42, 0.318), (0.042, 0.022, 0.042), HEAD, IRON)]
         runs.append(limb([at(root, 0.260), at(0.120, 0.200), at(0.140, 0.150)], [0.026, 0.018, 0.012], HEAD, BLOOD))
     sockets = both(ball((0.053, 0.112, 0.120), (0.046, 0.045, 0.070), HEAD, INSIDE))
-    return Sculpted(set_on(stand, nails), [Mark(form, (BONE,)) for form in set_on(stand, [*runs, *sockets])])
-
-
-def shapes(stand: Stand) -> Sculpted:
-    collar = hoop(stand.at("neck_01", 0, 0.035, 0.0), (0, 1, 0.25), stand.metres(0.098, 0.090), 0.045 * stand.size, 0.058 * stand.size, "neck_01", RUSTED)
-    parts = [trunk(stand), Sculpted([*limbs(stand), collar]), rag(stand), shoulder_plate(stand), skull(stand), crown(stand)]
-    return Sculpted([form for part in parts for form in part.forms], [mark for part in parts for mark in part.marks], Face((0.050, 0.112, 0.128), (0.034, 0.034), "#ff8a2a"))
-
-
-PIXELS = Pixels(shapes, COLOURS)
+    plain = skull(stand)
+    return Sculpted([*plain.forms, *set_on(stand, nails)], [*plain.marks, *(Mark(form, (BONE,)) for form in set_on(stand, [*runs, *sockets]))], Face((0.050, 0.112, 0.128), (0.034, 0.034), "#ff8a2a"))

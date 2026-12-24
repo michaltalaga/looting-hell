@@ -56,6 +56,11 @@ def within(form: Form, *limits: Limit) -> Form:
     return form.but(distance=lambda points: np.maximum.reduce([form.distance(points), *(limit(points) for limit in limits)]))
 
 
+def torn(form: Form, *holes: Form) -> Form:
+    """A form with what lies in the holes gone."""
+    return within(form, *(lambda points, hole=hole: -hole.distance(points) for hole in holes))
+
+
 def ahead_of(place: np.ndarray, way: tuple[float, float, float]) -> Limit:
     """A limit: only what lies further than this place, going this way."""
     end, forward = np.asarray(place, np.float32), unit(way)

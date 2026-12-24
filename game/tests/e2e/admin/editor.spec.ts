@@ -513,6 +513,46 @@ test.describe("dressed figures", () => {
     });
   });
 
+  test("a skeleton is dressed as people are, or goes bare as only it may, and says so when it turns into one of them", async ({ page }) => {
+    await page.goto("/#record/figures/nailed-skeleton");
+    await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+    await page.mouse.move(0, 0);
+    await expect(page).toHaveScreenshot("skeleton-page.png", pageAlone(page));
+    await expect(page.getByLabel("Bone colour", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Weight", { exact: true })).toHaveCount(0);
+    await expect(choices(page, "Hair")).toHaveCount(0);
+
+    await choose(page, "Clothes", "Bare bones");
+    await expect(choices(page, "Belt")).toHaveCount(0);
+    await choose(page, "Between the ribs", "Nothing");
+    await choose(page, "Clothes", "Tunic");
+    await expect(choices(page, "Between the ribs")).toHaveCount(0);
+    await choose(page, "Legs", "Trousers");
+    await choose(page, "Over it", "Breastplate");
+    await choose(page, "Feet", "Boots");
+    await choose(page, "Head", "Skull");
+    await choose(page, "Hat", "Kettle hat");
+    await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+
+    // Somebody with flesh can't have a nailed skull or go bare: what they wear instead shows as chosen, and turning back finds the bones as they were.
+    await choose(page, "Clothes", "Rags");
+    await choose(page, "Build", "Woman");
+    await expect(choices(page, "Clothes").getByRole("button", { name: "Rags", exact: true })).toHaveCount(0);
+    await expect(choices(page, "Clothes").getByRole("button", { name: "Dress", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByLabel("Skin colour", { exact: true })).toBeVisible();
+    await choose(page, "Build", "Skeleton");
+    await expect(choices(page, "Clothes").getByRole("button", { name: "Rags", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await versionButton(page, "Pixel art").click();
+    await expect(stage(page)).toHaveAttribute("data-pixel-art", "true", DRAWN);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(unsaved(page)).toHaveText("All saved");
+    expect(await savedContent("figures/nailed-skeleton.json")).toMatchObject({
+      body: { build: "skeleton" },
+      head: { head: "head-skull", hat: "hat-kettle" },
+      clothes: { main: "rags", over: "breastplate", feet: "boots", ribs: "none" },
+    });
+  });
+
   test("a figure is shown making each move that fits what it holds, at a click", async ({ page }) => {
     await page.goto("/#record/figures/arquebusier");
     await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
@@ -533,7 +573,7 @@ test.describe("dressed figures", () => {
     await expect(choices(page, "Moves").locator('[aria-pressed="true"]')).toHaveText(["Attack"]);
   });
 
-  for (const build of ["Woman", "Man"]) {
+  for (const build of ["Woman", "Man", "Skeleton"]) {
     test(`every piece of the wardrobe goes on a new figure at a click: ${build}`, async ({ page }) => {
       await page.goto("/");
       await addRecord(page, ["Assets", "Figures"], "figure", "Butcher");

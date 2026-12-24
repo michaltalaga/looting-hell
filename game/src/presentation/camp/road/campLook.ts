@@ -1,8 +1,8 @@
 import type { FighterFigure } from "../../battle/fighterFigure";
 import type { BuildingLife, Gathering, Scenery } from "./gathering";
 
-/** Which of the wardrobe's two bodies a figure is dressed on: each has clips of its own. */
-export type Build = "woman" | "man";
+/** Which of the wardrobe's bodies a figure is dressed on: each plays clips made for its bones. */
+export type Build = "woman" | "man" | "skeleton";
 
 /** A fighter type as it is drawn in camp. */
 export interface CampFigure extends FighterFigure {

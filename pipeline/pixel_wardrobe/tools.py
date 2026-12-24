@@ -8,8 +8,11 @@ from glb import GlbWriter
 from sheet import linear
 
 STEEL, EDGE, IRON, WOOD, GRIP, BLOOD = "#7c7f86", "#e4e6e8", "#4b4a50", "#a5743e", "#5a3a22", "#8f0f0d"
+RUST, DARK_IRON = "#8a4a2a", "#565459"
 Part = tuple[str, np.ndarray, np.ndarray]
 """A colour, points, and triangles."""
+ACROSS = np.array([[0, 0, -1], [0, 1, 0], [1, 0, 0]], float)
+"""Turns a thing whose edge is ahead to a blade's place in the hand, its edge to the side."""
 
 
 def plate(colour: str, outline: list[tuple[float, float]], half: float, off: float = 0.0) -> Part:
@@ -82,7 +85,22 @@ def frying_pan() -> list[Part]:
     ]
 
 
-TOOLS = {"cleaver": cleaver, "knife": knife, "mallet": mallet, "ladle": ladle, "frying-pan": frying_pan}
+def notched_sword() -> list[Part]:
+    """Rusted, its edges bitten, its point broken off."""
+    return edgewise(
+        round_thing(GRIP, (0, 0, 0), "y", [(-0.12, 0.026), (0.08, 0.026)], 6),
+        plate(DARK_IRON, [(-0.13, 0.070), (0.13, 0.085), (0.13, 0.130), (-0.13, 0.115)], 0.026),
+        plate(EDGE, [(-0.052, 0.12), (0.052, 0.12), (0.052, 0.36), (0.020, 0.40), (0.050, 0.45), (0.046, 0.80), (-0.030, 0.92), (-0.046, 0.62), (-0.018, 0.58), (-0.050, 0.53)], 0.014),
+        plate(RUST, [(-0.030, 0.12), (0.030, 0.12), (0.022, 0.36), (0.012, 0.42), (-0.010, 0.55), (-0.028, 0.45)], 0.018),
+        plate(BLOOD, [(-0.044, 0.66), (0.048, 0.60), (0.047, 0.80), (-0.029, 0.93)], 0.018),
+    )
+
+
+def edgewise(*parts: Part) -> list[Part]:
+    return [(colour, points @ ACROSS.T, triangles) for colour, points, triangles in parts]
+
+
+TOOLS = {"cleaver": cleaver, "knife": knife, "mallet": mallet, "ladle": ladle, "frying-pan": frying_pan, "notched-sword": notched_sword}
 
 
 def write_tool(parts: list[Part], path: Path) -> None:

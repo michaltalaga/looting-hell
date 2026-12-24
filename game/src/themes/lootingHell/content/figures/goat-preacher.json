@@ -4,6 +4,7 @@
   "body": {
     "build": "man",
     "skin": "#b89a84",
+    "bone": "#d6c69e",
     "stoutness": 10
   },
   "head": {
@@ -27,6 +28,7 @@
     "over": "none",
     "apron": "none",
     "belt": "belt",
+    "ribs": "none",
     "neck": "scarf",
     "neckColour": "#8d8372",
     "back": "cloak",

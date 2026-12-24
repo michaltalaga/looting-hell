@@ -20,7 +20,7 @@ SHARED = ("pixel", "dressed", "sculpt")
 """The folders of tools that both looks are made with."""
 KITS = {SMOOTH: "wardrobe", PIXEL: "pixel_wardrobe"}
 """The folder whose pieces each look's shapes borrow. The two name their modules alike, so each look is made in a process of its own."""
-CREATURES = ("nailed-skeleton", "flayer", "hellhound")
+CREATURES = ("flayer", "hellhound")
 AT_ONCE = 3
 """How many models are made at the same time."""
 

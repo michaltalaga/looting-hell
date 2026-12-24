@@ -6,6 +6,8 @@ export type DressedLook = "smooth" | "pixel" | "sculpted";
 
 interface Models {
   readonly body: string;
+  /** All bones, under whatever it wears. */
+  readonly fleshless?: boolean;
   readonly held: readonly { readonly model: string; readonly bone: string; readonly fit: PartFit }[];
 }
 

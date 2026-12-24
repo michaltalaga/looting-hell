@@ -4,6 +4,7 @@
   "body": {
     "build": "woman",
     "skin": "#d9b9a0",
+    "bone": "#d6c69e",
     "stoutness": 10
   },
   "head": {
@@ -27,6 +28,7 @@
     "over": "none",
     "apron": "none",
     "belt": "belt",
+    "ribs": "none",
     "neck": "scarf",
     "neckColour": "#6b2a22",
     "back": "none",

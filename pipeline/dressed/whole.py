@@ -28,7 +28,7 @@ def write_whole(outfit: Outfit, library: Glb, clips: dict[str, str], path: Path)
         writer,
         np.concatenate([layer.points for layer in outfit.layers]),
         np.concatenate([layer.normals for layer in outfit.layers]),
-        np.concatenate([cell.uvs() for cell in cells]),
+        np.concatenate([cell.uvs(layer) for cell, layer in zip(cells, outfit.layers)]),
         np.concatenate([layer.joints for layer in outfit.layers]),
         np.concatenate([layer.weights for layer in outfit.layers]),
     )

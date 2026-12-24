@@ -26,7 +26,7 @@ const PLACES = trialPlaces("bright");
 const KINDS = [...new Set(TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)))];
 /** Everyone the figures on trial draw: the trial's own fighters, and those that only missions field. */
 const EVERYONE = [...new Set([...KINDS, ...Object.keys(DRESSED_MODELS.smooth)])];
-const CREATURES = ["nailed-skeleton", "flayer", "hellhound"];
+const CREATURES = ["flayer", "hellhound"];
 const PLAYED = ["idle", "walk", "attack", "death"];
 /** The bone a figure strikes with: at the tip of what it strikes with, or where it holds the weapon the game gives it. */
 const STRIKES = "socket_hand_r";

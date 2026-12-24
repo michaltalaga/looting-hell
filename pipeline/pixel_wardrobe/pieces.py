@@ -2,6 +2,7 @@
 from functools import partial
 
 import armour
+import bones
 import clothes
 import heads
 import headwear
@@ -16,11 +17,16 @@ PIECES = {
     "boots": (clothes.boots, None),
     "breastplate": (armour.breastplate, None),
     "shoulder-plate": (armour.shoulder_plate, None),
+    "shoulder-spikes": (armour.shoulder_plate, None),
     "cloak": (clothes.cloak, CLOAK),
     "wraps-arms": (clothes.arm_wraps, WRAPS),
     "wraps-feet": (clothes.foot_wraps, RAGS),
     "head-pig": (heads.pig, None),
     "head-skull": (heads.skull, None),
+    "head-skull-nailed": (bones.nailed_skull, None),
+    "rags": (bones.rags, CLOTH),
+    "nailed-heart": (bones.nailed_heart, None),
+    "collar-chain": (bones.collar, None),
     "head-young": (heads.human, None),
     "head-young-scarred": (partial(heads.human, scarred=True), None),
     "head-old": (partial(heads.human, old=True), None),

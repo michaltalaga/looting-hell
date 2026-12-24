@@ -26,6 +26,8 @@ class Stand:
     """How stout the figure is, 0 to 1."""
     worn: frozenset[str] = frozenset()
     """The names of all it wears, for what is worn over something."""
+    fleshless: bool = False
+    """All bones, under whatever it wears."""
     size: float = field(init=False)
     """How large the figure is beside a man."""
     bones: dict[str, tuple[np.ndarray, np.ndarray]] = field(init=False)

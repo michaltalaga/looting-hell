@@ -3,7 +3,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
-from draped import within
 from for_pixels import KEYS_A_SECOND
 from forms import Form, ball
 from paints import IRON
@@ -37,8 +36,3 @@ def write_pixels(pixels: Pixels, stance: Stance, path: Path) -> int:
 def beads(places: Sequence[Sequence[float]], size: float, bones: str | tuple[str, ...]) -> list[Form]:
     """A chain, whose links are too small to draw: a bead for each."""
     return [ball(place, size, bones, IRON) for place in places]
-
-
-def torn(form: Form, *holes: Form) -> Form:
-    """A form with what lies in the holes gone."""
-    return within(form, *(lambda points, hole=hole: -hole.distance(points) for hole in holes))

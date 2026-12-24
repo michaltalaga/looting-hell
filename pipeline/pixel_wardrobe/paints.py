@@ -1,6 +1,6 @@
 """The flat colours a figure is painted with, by name. What the outfit dyes takes its dye instead."""
 
-SKIN, SKIN_DARK, WOUND, BONE, HAIR = "skin", "skin-dark", "wound", "bone", "hair"
+SKIN, SKIN_DARK, WOUND, BONE, OLD_BONE, HAIR = "skin", "skin-dark", "wound", "bone", "old-bone", "hair"
 CLOTH, HOOD, CLOAK, LEGWEAR, WRAPS, RAGS = "cloth", "hood", "cloak", "legwear", "wraps", "rags"
 IRON, RUSTED, RUST, SPIKE, BRASS = "iron", "rusted", "rust", "spike", "brass"
 LEATHER, BOOT, STRAP, FILTH, BLOOD, INSIDE = "leather", "boot", "strap", "filth", "blood", "inside"
@@ -13,6 +13,7 @@ PALETTE = {
     SKIN_DARK: "#8c3d38",
     WOUND: "#b3261c",
     BONE: "#e6d7b0",
+    OLD_BONE: "#a98f63",
     HAIR: "#2f2620",
     CLOTH: "#5e5a48",
     HOOD: "#2b2a2e",

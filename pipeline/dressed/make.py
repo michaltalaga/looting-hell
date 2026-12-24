@@ -23,7 +23,7 @@ from for_pixels import KEYS_A_SECOND, write_for_pixels
 from glb import Glb
 from held import is_painted, write_plain
 from moves import write_moves
-from outfit import outfit_of
+from outfit import is_fleshless, outfit_of
 from pixel_figure import can_be_sculpted, write_sculpted
 from proportions import grown
 from tools import TOOLS, write_tool
@@ -101,7 +101,8 @@ def drawn_from(record: dict, look: str) -> dict:
     def held(thing: dict) -> dict:
         return {"model": model_of(thing), "bone": thing["bone"], "fit": {name: dict(zip("xyz", thing.get(name, (0, 0, 0)))) for name in ("turn", "offset")}}
 
-    return {"body": address(MODELS / look / f"{record['id']}.glb"), "held": [held(thing) for thing in record["attached"]]}
+    body = {"body": address(MODELS / look / f"{record['id']}.glb")} | ({"fleshless": True} if is_fleshless(record) else {})
+    return body | {"held": [held(thing) for thing in record["attached"]]}
 
 
 def address(path: Path) -> str:
@@ -123,7 +124,13 @@ def main(wanted: list[str], out: Path, models_only: bool) -> None:
     make_moves(records, out)
     make_held(records, out)
     if out == MODELS:
-        DRAWN_FROM.write_text(json.dumps({record["id"]: {look: drawn_from(record, look) for look in (SMOOTH, PIXEL, SCULPTED) if (MODELS / look / f"{record['id']}.glb").exists()} for record in records}, indent=2) + "\n")
+        write_list(records)
+
+
+def write_list(records: list[dict]) -> None:
+    """Says in the game's content which models each look draws each figure from."""
+    drawn = {record["id"]: {look: drawn_from(record, look) for look in (SMOOTH, PIXEL, SCULPTED) if (MODELS / look / f"{record['id']}.glb").exists()} for record in records}
+    DRAWN_FROM.write_text(json.dumps(drawn, indent=2) + "\n")
 
 
 if __name__ == "__main__":

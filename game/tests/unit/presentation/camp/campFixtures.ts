@@ -33,7 +33,7 @@ export const LOOK: CampLook = {
   gathering: YARD,
   roadside: [{ model: "props/rock", x: 8, z: 20, turn: 0 }],
   models: { gate: "/gate.glb", bridge: "/bridge.glb", bed: "/bed.glb", emptyPlot: "/empty.glb", buildingSite: "/site.glb" },
-  clips: { woman: "/clips.glb", man: "/clips.glb" },
+  clips: { woman: "/clips.glb", man: "/clips.glb", skeleton: "/clips.glb" },
   sceneryModel: (model) => `/${model}.glb`,
   buildingModel: (id, level) => (id === "shrine" ? null : `/${id}-${level}.glb`),
   lifeAt: (id) => LIVES[id] ?? {},

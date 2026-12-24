@@ -7,10 +7,11 @@ import { drawnDesign } from "../../../admin/lootingHell/fighters/drawn/drawnDesi
 import { bandScene, campScene, creatureScene, figureScene, partScene, propScene } from "../../../admin/lootingHell/looks/scenes.ts";
 import type { Describe } from "../../../admin/lootingHell/looks/scenes.ts";
 import { wardrobeModel } from "../../../admin/lootingHell/wardrobe/figure.ts";
-import { BUILDS, CLOTHES_SLOTS, HEAD_SLOTS } from "../../../admin/lootingHell/wardrobe/slots.ts";
+import { BUILDS } from "../../../admin/lootingHell/wardrobe/slots.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
 import { standardRuleset } from "../../../src/rules/standard/standardRuleset.ts";
 import { FilesView, MODELS, fileAt, gameRecords } from "./gameFiles.ts";
+import { piecesFor } from "./wearable.ts";
 
 /** How each collection with models of its own shows a record. */
 const SCENES: Readonly<Record<string, Describe>> = { figures: figureScene, creatures: creatureScene, warbands: bandScene, parts: partScene, props: propScene, camp: campScene };
@@ -20,6 +21,7 @@ const NOT_SHOWN: Readonly<Record<string, RegExp>> = {
   "moves, with nothing to see": /\/(clips(-\w+)?|moves\/[\w-]+)\.glb$/,
   "the first fighters' bodies, clothes and gear, which the first skirmish still draws": /^(bodies|fighters|parts)\//,
   "the first pixel fighters": /^pixel-fighters\//,
+  "the skeletons made whole, before there was one to dress": /^trial\/((sculpted\/)?skeleton(-swordsman)?|creatures\/\w+\/(nailed-skeleton|held\/notched-sword))\.glb$/,
   "a dressed figure's pieces melted into one for the battle: the editor shows them put together": /^trial\/dressed\/smooth\//,
   "pixel art cut down from a figure, where a sculpted one took its place": /^trial\/dressed\/pixel\//,
 };
@@ -37,9 +39,7 @@ async function shownModels(): Promise<Set<string>> {
     const scene = record && SCENES[place.collection]?.(record, new FilesView(place.collection, place.id, records));
     return scene ? modelsOf([...scene.figures, ...(scene.pixelArt ?? [])]) : [];
   });
-  const choices = [...HEAD_SLOTS, ...CLOTHES_SLOTS].flatMap((slot) => slot.choices);
-  const pieces = choices.flatMap((choice) => [...choice.pieces, ...Object.values(choice.instead ?? {})]);
-  return new Set([...onPages, ...BUILDS.flatMap((build) => pieces.map((piece) => wardrobeModel(build.id, piece)))]);
+  return new Set([...onPages, ...BUILDS.flatMap((build) => piecesFor(build.id).map((piece) => wardrobeModel(build.id, piece)))]);
 }
 
 describe("the editor's pages", () => {
