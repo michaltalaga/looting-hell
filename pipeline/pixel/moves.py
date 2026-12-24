@@ -1,5 +1,8 @@
 """The moves of figures small enough to be pixel art, or made of one mesh for a battle: clips of a skeleton taken from
 its library, kept on the spot, aimed, and written with few keys."""
+from collections.abc import Callable, Collection
+from pathlib import Path
+
 import numpy as np
 
 from glb import GlbWriter
@@ -11,7 +14,7 @@ KEYS_A_SECOND = 12
 HIPS = "pelvis"
 # What the bones that hold things in the hands are called.
 HELD = "socket_hand"
-TRAVELLING = {"death"}
+TRAVELLING = {"death", "knockback", "get-up"}
 # How far from its spot the hips may sway in the others, in metres.
 SWAY = 0.06
 # Which way fighters face, and which way parts held in a hand lie along its socket.
@@ -19,6 +22,9 @@ AHEAD = np.array([0.0, 0.0, 1.0])
 ALONG_HELD = np.array([0.0, 1.0, 0.0])
 # A bone that turns or moves less than this over a clip holds still in it, in quaternion units and metres.
 STILL = 0.0015
+# The glTF extra by which a model names the file of the moves it leaves out, from its own folder. A model holds only what a
+# battle plays of it: the rest, kept beside it, isn't downloaded there.
+MOVES_IN = "clips"
 
 
 def trs(node: dict) -> np.ndarray:
@@ -77,8 +83,8 @@ def turned(first: np.ndarray, then: np.ndarray) -> np.ndarray:
     return np.append(d * b + e * a + np.cross(a, b), d * e - a @ b)
 
 
-def write_clip(writer: GlbWriter, name: str, keys: dict, nodes: list[dict], seconds: float | None, keys_a_second: int = KEYS_A_SECOND, hips: str = HIPS) -> dict:
-    """One clip: turns of bones as small whole numbers, the hips' moves as given; `seconds` stretches it to last so long."""
+def write_clip(writer: GlbWriter, name: str, keys: dict, nodes: list[dict], seconds: float | None, keys_a_second: int = KEYS_A_SECOND, travels: Collection[str] = (HIPS,)) -> dict:
+    """One clip: turns of bones as small whole numbers, the moves of those that travel as given; `seconds` stretches it to last so long."""
     place_of = {node["name"]: place for place, node in enumerate(nodes)}
     end = max(times[-1] for times, _ in keys.values())
     at = np.linspace(0, end, max(2, round(end * keys_a_second) + 1))
@@ -87,7 +93,7 @@ def write_clip(writer: GlbWriter, name: str, keys: dict, nodes: list[dict], seco
     clip = {"name": name, "samplers": [], "channels": []}
     for (bone, path), (times, values) in keys.items():
         # A bone keeps its own length: only the hips travel, and what a hand holds slides through it.
-        if bone not in place_of or path == "scale" or (path == "translation" and bone != hips and not bone.startswith(HELD)):
+        if bone not in place_of or path == "scale" or (path == "translation" and bone not in travels and not bone.startswith(HELD)):
             continue
         if path == "rotation":
             # Neighbouring keys take the short way round.
@@ -104,3 +110,13 @@ def write_clip(writer: GlbWriter, name: str, keys: dict, nodes: list[dict], seco
         clip["samplers"].append({"input": still if holds else moving, "output": packed})
         clip["channels"].append({"sampler": len(clip["samplers"]) - 1, "target": {"node": place_of[bone], "path": path}})
     return clip
+
+
+def write_moves(path: Path, nodes: list[dict], root: int, clips: Callable[[GlbWriter], list[dict]]) -> None:
+    """Writes the moves that a model on these bones leaves out, with the bones they turn and nothing to see."""
+    writer = GlbWriter()
+    bones = [{key: value for key, value in node.items() if key not in ("mesh", "skin", "extras")} for node in nodes]
+    writer.json |= {"scene": 0, "scenes": [{"nodes": [root]}], "nodes": bones}
+    writer.json["animations"] = clips(writer)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    writer.write(path)

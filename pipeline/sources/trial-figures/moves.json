@@ -1,0 +1,121 @@
+{
+  "dog": {
+    "file": "dog.glb",
+    "travels": [
+      "hips"
+    ],
+    "own": {
+      "run": "Run",
+      "bark": "Bark",
+      "sit": "Sit",
+      "jump": "Jump",
+      "hit": "Hit",
+      "get-up": "Rise"
+    },
+    "made": {
+      "dodge": {
+        "way": "hopped-aside",
+        "jump": "Jump",
+        "far": 0.45,
+        "high": 0.5,
+        "seconds": 1.1
+      },
+      "knockback": {
+        "way": "thrown-down",
+        "fall": "Death",
+        "until": 0.9,
+        "seconds": 0.6,
+        "high": 0.15
+      }
+    }
+  },
+  "worm": {
+    "file": "worm.glb",
+    "travels": [
+      "seg_00",
+      "mound"
+    ],
+    "own": {
+      "run": "Run",
+      "slam": "Attack_Slam",
+      "roar": "Roar",
+      "burrow": "Burrow",
+      "emerge": "Emerge",
+      "hit": "Hit"
+    }
+  },
+  "three-armed-man": {
+    "file": "three-armed-man.glb",
+    "travels": [
+      "hips"
+    ],
+    "own": {
+      "run": "Run",
+      "three-blows": "Attack_Triple",
+      "block": "Block",
+      "jump": "Jump",
+      "hit": "Hit",
+      "get-up": "Rise"
+    },
+    "made": {
+      "dodge": {
+        "way": "hopped-aside",
+        "jump": "Jump",
+        "far": 0.5,
+        "high": 0.35,
+        "seconds": 1.2
+      },
+      "knockback": {
+        "way": "thrown-down",
+        "fall": "Death",
+        "until": 1.2,
+        "seconds": 0.8,
+        "high": 0.25
+      }
+    }
+  },
+  "peasant-woman": {
+    "file": "peasant-woman.glb",
+    "travels": [
+      "Hips"
+    ],
+    "own": {
+      "hit": "Hit"
+    },
+    "lent": {
+      "build": "woman",
+      "stands": "Idle",
+      "bones": {
+        "Hips": "pelvis",
+        "Spine": "spine_01",
+        "Chest": "spine_03",
+        "Neck": "neck_01",
+        "Head": "head",
+        "UpperArm_L": "upperarm_l",
+        "LowerArm_L": "lowerarm_l",
+        "Hand_L": "hand_l",
+        "UpperLeg_L": "thigh_l",
+        "LowerLeg_L": "calf_l",
+        "Foot_L": "foot_l",
+        "Toe_L": "ball_l",
+        "UpperArm_R": "upperarm_r",
+        "LowerArm_R": "lowerarm_r",
+        "Hand_R": "hand_r",
+        "UpperLeg_R": "thigh_r",
+        "LowerLeg_R": "calf_r",
+        "Foot_R": "foot_r",
+        "Toe_R": "ball_r"
+      },
+      "moves": {
+        "run": "run",
+        "block": "one-hand-block",
+        "dodge": "dodge",
+        "knockback": "knockback",
+        "get-up": "get-up"
+      },
+      "strides": {
+        "run": 0.75
+      }
+    }
+  }
+}

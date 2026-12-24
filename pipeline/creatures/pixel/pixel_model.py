@@ -6,13 +6,12 @@ from pathlib import Path
 from draped import within
 from for_pixels import KEYS_A_SECOND
 from forms import Form, ball
-from moves import write_clip
 from paints import IRON
 from pixel_figure import write_shapes
 from proportions import GROWN, Growth, grown
 from stand import Sculpted, Stand
 
-from rig import Stance
+from rig import Stance, naming_moves
 
 FRONT, BACK = (0, 0, 1), (0, 0, -1)
 
@@ -29,10 +28,10 @@ class Pixels:
 
 def write_pixels(pixels: Pixels, stance: Stance, path: Path) -> int:
     """Writes the model and gives its triangles."""
-    skeleton = grown(stance.skeleton(), [], pixels.growths)[0]
+    skeleton = naming_moves(grown(stance.skeleton(), [], pixels.growths)[0], path)
     stand = pixels.stand(skeleton, 0.0)
-    moves = stance.clips(skeleton)
-    return write_shapes(pixels.shapes(stand), stand, pixels.colours, lambda writer: [write_clip(writer, name, keys, skeleton.nodes, seconds, KEYS_A_SECOND, stance.rig.hips) for name, (keys, seconds) in moves.items()], path)
+    stance.write_more(skeleton, path, KEYS_A_SECOND)
+    return write_shapes(pixels.shapes(stand), stand, pixels.colours, lambda writer: stance.write_clips(stance.played, skeleton, writer, KEYS_A_SECOND), path)
 
 
 def beads(places: Sequence[Sequence[float]], size: float, bones: str | tuple[str, ...]) -> list[Form]:

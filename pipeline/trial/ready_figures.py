@@ -1,5 +1,5 @@
 """Readies whole figures made elsewhere, rigged and animated, for the trial battle: smaller pictures, only the moves the
-battle plays, under the names it plays them by, and either a bone where each figure's strike ends, which the battle
+battle plays, under the names it plays them by (the file of the rest, which `more_moves.py` writes, is named in the model), and either a bone where each figure's strike ends, which the battle
 measures its reach by, or one in each hand that the game puts a weapon in. Shapes, weights and moves stay as made.
 
 Usage: python ready_figures.py <figures.json> <originals folder> <out folder> [id ...]
@@ -15,6 +15,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "pixel"))
 from glb import CHUNK_HEADER, HEADER, Glb
+from moves import MOVES_IN
 
 # The bone the battle measures a figure's reach from when it holds nothing the game put there.
 STRIKE_BONE = "socket_hand_r"
@@ -46,6 +47,11 @@ class Figure:
         """Keeps these moves alone, given as the battle's name for each and the figure's own."""
         names = {own: name for name, own in moves.items()}
         self.json["animations"] = [{**clip, "name": names[clip["name"]]} for clip in self.json["animations"] if clip["name"] in names]
+
+    def name_moves(self, file: str) -> None:
+        """Says in the model where the rest of its moves are."""
+        [root] = self.json["scenes"][0]["nodes"]
+        self.json["nodes"][root].setdefault("extras", {})[MOVES_IN] = file
 
     def mark_strike(self, bone: str, share: float) -> None:
         """Hangs the strike bone on this one, this share of the way to the furthest point that moves with it."""
@@ -145,6 +151,8 @@ def main(figures: Path, originals: Path, out: Path, wanted: list[str]) -> None:
         if "picture" in spec:
             figure.shrink_pictures(spec["picture"])
         figure.keep_moves(spec["moves"])
+        if "more" in spec:
+            figure.name_moves(spec["more"])
         if "strikes" in spec:
             figure.mark_strike(spec["strikes"]["bone"], spec["strikes"].get("share", 1))
         for hand, bone in spec.get("holds", {}).items():

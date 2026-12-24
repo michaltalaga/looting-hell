@@ -9,7 +9,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "pixel"))
 from glb import Glb
-from moves import place_above, trs
+from moves import MOVES_IN, place_above, trs
 
 
 LAST_BONE = 0.08
@@ -81,6 +81,10 @@ class Skeleton:
             if parent in self.joints:
                 nodes[self.joints[joint]]["translation"] = (np.linalg.inv(places[self.joints.index(parent)]) @ place)[:3, 3].tolist()
         return Skeleton(nodes, self.joints, self.root)
+
+    def with_moves_in(self, file: str) -> Skeleton:
+        """The same bones, on which a model names the file of the moves it leaves out."""
+        return Skeleton([{**node, "extras": {MOVES_IN: file}} if place == self.root else node for place, node in enumerate(self.nodes)], self.joints, self.root)
 
     def under(self, bone: str) -> set[int]:
         """A bone and all that hang from it, by their numbers."""

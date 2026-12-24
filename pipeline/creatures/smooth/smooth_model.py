@@ -1,19 +1,18 @@
 """A creature as one model for ordinary 3D: its clay as one mesh with one set of pictures, on its bones, with the moves a
-battle plays."""
+battle plays; the rest are in a file beside it."""
 from pathlib import Path
 
 import bpy
 import numpy as np
 from figure import Figure, corners_of, modelled, points_of, shares_of, values_of
 from glb import GlbWriter
-from moves import write_clip
 from outfit import COLOUR, GLOW, NORMAL, SURFACE
 from PIL import Image
 from skeleton import Skeleton
 from weights import MOST_BONES
 from whole import KEYS_A_SECOND, mesh_fields, painted_with, write_figure
 
-from rig import UPRIGHT, Stance, for_blender
+from rig import UPRIGHT, Stance, for_blender, naming_moves
 
 SHARES = {COLOUR: 1.0, NORMAL: 0.75, SURFACE: 0.5, GLOW: 0.5}
 """How large each picture is kept beside the one the creature is painted in: a bump or a shine needs fewer points than a colour."""
@@ -30,9 +29,10 @@ def write_smooth(figure: Figure, stance: Stance, skeleton: Skeleton, path: Path)
     triangles = np.concatenate([part[5] + start for part, start in zip(parts, starts)])
     writer = GlbWriter()
     fields = mesh_fields(writer, points, normals, uvs, joints, weights)
-    write_figure(writer, skeleton, fields, triangles, painted_with(writer, {kind: photo(pictures[kind], share) for kind, share in SHARES.items() if kind in pictures}))
-    writer.json["animations"] = [write_clip(writer, name, keys, skeleton.nodes, seconds, KEYS_A_SECOND, stance.rig.hips) for name, (keys, seconds) in stance.clips(skeleton).items()]
+    write_figure(writer, naming_moves(skeleton, path), fields, triangles, painted_with(writer, {kind: photo(pictures[kind], share) for kind, share in SHARES.items() if kind in pictures}))
+    writer.json["animations"] = stance.write_clips(stance.played, skeleton, writer, KEYS_A_SECOND)
     writer.write(path)
+    stance.write_more(skeleton, path, KEYS_A_SECOND)
     return len(triangles)
 
 

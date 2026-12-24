@@ -10,6 +10,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "pixel"))
 from glb import Glb
+from moves import MOVES_IN
 from skeleton import Skeleton
 
 STOUT = "stout"
@@ -66,7 +67,7 @@ def outfit_of(record: dict, public: Path) -> Outfit:
 
 
 def clips_named_by(body: Glb) -> str:
-    return next(node["extras"]["clips"] for node in body.json["nodes"] if "clips" in node.get("extras", {}))
+    return next(node["extras"][MOVES_IN] for node in body.json["nodes"] if MOVES_IN in node.get("extras", {}))
 
 
 def layers_of(piece: str, glb: Glb, dyes: dict, hidden: set[str], shapes: dict, bones: list[str]) -> list[Layer]:

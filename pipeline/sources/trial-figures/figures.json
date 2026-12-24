@@ -11,7 +11,8 @@
       "walk": "Walk",
       "attack": "Attack",
       "death": "Death"
-    }
+    },
+    "more": "moves/peasant-woman.glb"
   },
   "skeleton": {
     "file": "skeleton.glb",
@@ -48,7 +49,8 @@
       "walk": "Walk",
       "attack": "Attack_Slash",
       "death": "Death"
-    }
+    },
+    "more": "moves/three-armed-man.glb"
   },
   "dog": {
     "file": "dog.glb",
@@ -60,7 +62,8 @@
       "walk": "Walk",
       "attack": "Attack_Bite",
       "death": "Death"
-    }
+    },
+    "more": "moves/dog.glb"
   },
   "worm": {
     "file": "worm.glb",
@@ -72,7 +75,8 @@
       "walk": "Walk",
       "attack": "Attack_Bite",
       "death": "Death"
-    }
+    },
+    "more": "moves/worm.glb"
   },
   "sculpted/skeleton-swordsman": {
     "file": "sculpted/skeleton-swordsman.glb",
@@ -97,7 +101,8 @@
       "walk": "Walk",
       "attack": "Attack_Slash",
       "death": "Death"
-    }
+    },
+    "more": "../moves/three-armed-man.glb"
   },
   "sculpted/dog": {
     "file": "sculpted/dog.glb",
@@ -109,7 +114,8 @@
       "walk": "Walk",
       "attack": "Attack_Bite",
       "death": "Death"
-    }
+    },
+    "more": "../moves/dog.glb"
   },
   "sculpted/worm": {
     "file": "sculpted/worm.glb",
@@ -121,6 +127,7 @@
       "walk": "Walk",
       "attack": "Attack_Bite",
       "death": "Death"
-    }
+    },
+    "more": "../moves/worm.glb"
   }
 }

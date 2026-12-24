@@ -8,7 +8,7 @@ import { idOf, textOf } from "../../admin/editor/json.ts";
 import type { JsonObject } from "../../admin/editor/json.ts";
 import { partFits } from "../../admin/lootingHell/looks/look.ts";
 import { dressedFigure } from "../../admin/lootingHell/wardrobe/figure.ts";
-import { partHandlings } from "../../admin/lootingHell/wardrobe/handling.ts";
+import { inRightHand, partHandlings } from "../../admin/lootingHell/wardrobe/handling.ts";
 import type { Figure } from "../../admin/stage/figure.ts";
 
 const GAME = join(import.meta.dirname, "..", "..");
@@ -19,7 +19,12 @@ const CONTENT = join(GAME, "src/themes/lootingHell/content");
 export interface Outfit extends Figure {
   readonly id: string;
   readonly name: string;
+  /** How it uses what its right hand holds, which says what moves it has. */
+  readonly handling: string;
 }
+
+/** What `handling` says of a figure with nothing in its right hand. */
+const EMPTY_HAND = "empty-handed";
 
 function recordsOf(collection: string): JsonObject[] {
   const folder = join(CONTENT, collection);
@@ -32,7 +37,8 @@ export function outfits(): Outfit[] {
     const url = `/models/${collection}/${id}.glb`;
     return existsSync(join(PUBLIC, url)) ? url : null;
   };
-  return recordsOf("figures").map((record) => ({ id: idOf(record), name: textOf(record["name"]), ...dressedFigure(record, modelUrl, partFits(parts), partHandlings(parts)) }));
+  const handlingOf = partHandlings(parts);
+  return recordsOf("figures").map((record) => ({ id: idOf(record), name: textOf(record["name"]), handling: handlingOf(inRightHand(record))?.id ?? EMPTY_HAND, ...dressedFigure(record, modelUrl, partFits(parts), handlingOf) }));
 }
 
 if (import.meta.main) console.log(JSON.stringify(outfits(), null, 2));

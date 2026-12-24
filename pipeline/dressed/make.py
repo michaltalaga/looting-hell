@@ -13,18 +13,21 @@ import json
 import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
 from functools import partial
 from pathlib import Path
 
 REPOSITORY = Path(__file__).parent.parent.parent
 sys.path[:0] = [str(REPOSITORY / "pipeline" / folder) for folder in ("pixel", "pixel_wardrobe")]
-from for_pixels import write_for_pixels
+from for_pixels import KEYS_A_SECOND, write_for_pixels
 from glb import Glb
 from held import is_painted, write_plain
+from moves import write_moves
 from outfit import outfit_of
 from pixel_figure import can_be_sculpted, write_sculpted
+from proportions import grown
 from tools import TOOLS, write_tool
-from whole import write_whole
+from whole import clips_of, write_whole
 
 GAME = REPOSITORY / "game"
 PUBLIC = GAME / "public"
@@ -34,28 +37,33 @@ MODELS = PUBLIC / "models" / "trial" / "dressed"
 DRAWN_FROM = GAME / "src" / "themes" / "trialBattle" / "content" / "dressedFigures.json"
 """Where the game reads which models each look draws a figure from."""
 PLAYED = ("idle", "walk", "attack", "death")
-"""The moves a battle plays."""
-SMOOTH, PIXEL, SCULPTED, HELD = "smooth", "pixel", "sculpted", "held"
+"""The moves a battle plays, which every model holds. The rest are in files that the models for pixel art name, one for all of a build that use what they hold alike; in ordinary 3D the wardrobe's own library has them."""
+SMOOTH, PIXEL, SCULPTED, HELD, MOVES = "smooth", "pixel", "sculpted", "held", "moves"
 AT_ONCE = 3
 """How many figures are made at the same time."""
 
 
-def clips_for(record: dict) -> dict[str, str]:
-    """The clips a battle plays of a figure, by its moves: those the content editor shows, which fit what it holds."""
-    clip_of = {move["id"]: move["clip"] for move in record["moves"]}
-    return {move: clip_of[move] for move in PLAYED}
+def clips_for(record: dict, played: bool) -> dict[str, str]:
+    """The clips of a figure that a battle plays, or the rest, by its moves: those the content editor shows, which fit what it holds."""
+    return {move["id"]: move["clip"] for move in record["moves"] if (move["id"] in PLAYED) == played}
+
+
+def moves_file(record: dict) -> str:
+    """The file of the rest of a figure's moves: that of its build and of how it uses what it holds."""
+    return f"{Path(record['model']).parent.name}-{record['handling']}.glb"
 
 
 def make_figure(record: dict, out: Path) -> str:
     """Writes a figure's models and says how large they came out."""
     faces = json.loads(FACES.read_text())
     outfit = outfit_of(record, PUBLIC)
-    library, clips = Glb(outfit.clips), clips_for(record)
+    library, clips = Glb(outfit.clips), clips_for(record, played=True)
+    for_pixels = replace(outfit, skeleton=outfit.skeleton.with_moves_in(f"../{MOVES}/{moves_file(record)}"))
     said = [outfit.id]
-    writers = {SMOOTH: write_whole, PIXEL: partial(write_for_pixels, faces=faces)} | ({SCULPTED: write_sculpted} if can_be_sculpted(outfit) else {})
-    for look, write in writers.items():
+    writers = {SMOOTH: (write_whole, outfit), PIXEL: (partial(write_for_pixels, faces=faces), for_pixels)} | ({SCULPTED: (write_sculpted, for_pixels)} if can_be_sculpted(outfit) else {})
+    for look, (write, made) in writers.items():
         path = out / look / f"{outfit.id}.glb"
-        triangles = write(outfit, library, clips, path=path)
+        triangles = write(made, library, clips, path=path)
         said.append(f"{look}: {triangles} triangles, {path.stat().st_size // 1024} KB")
     return "; ".join(said)
 
@@ -63,6 +71,14 @@ def make_figure(record: dict, out: Path) -> str:
 def make_alone(id: str, out: Path) -> str:
     """Makes one figure in a process of its own: Blender keeps one scene in a process."""
     return subprocess.run([sys.executable, __file__, "--to", out, "--models-only", id], check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
+
+
+def make_moves(records: list[dict], out: Path) -> None:
+    """The moves no battle plays, on bones in the proportions of pixel art."""
+    for file, record in {moves_file(record): record for record in records}.items():
+        outfit = outfit_of(record, PUBLIC)
+        bones, library = grown(outfit.skeleton, [])[0], Glb(outfit.clips)
+        write_moves(out / MOVES / file, bones.nodes, bones.root, lambda writer: clips_of(writer, bones.nodes, library, clips_for(record, played=False), KEYS_A_SECOND))
 
 
 def make_held(records: list[dict], out: Path) -> None:
@@ -104,6 +120,7 @@ def main(wanted: list[str], out: Path, models_only: bool) -> None:
     with ThreadPoolExecutor(AT_ONCE) as workers:
         for said in workers.map(partial(make_alone, out=out), [record["id"] for record in chosen]):
             print(said, flush=True)
+    make_moves(records, out)
     make_held(records, out)
     if out == MODELS:
         DRAWN_FROM.write_text(json.dumps({record["id"]: {look: drawn_from(record, look) for look in (SMOOTH, PIXEL, SCULPTED) if (MODELS / look / f"{record['id']}.glb").exists()} for record in records}, indent=2) + "\n")
