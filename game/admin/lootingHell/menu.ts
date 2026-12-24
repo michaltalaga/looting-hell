@@ -1,14 +1,20 @@
+import { idOf } from "../editor/json.ts";
 import type { MenuEntry } from "../editor/menu.ts";
-import { FAMILIES } from "./fighters/drawn/bodyFamilies.ts";
-import { FIGHTER_GRID } from "./fighters/fighterGrid.ts";
-import { PROP_KINDS } from "./terrain/props.ts";
+import { CAMP_KINDS, CAMP_MODELS } from "./campModels.ts";
+import { CREATURES } from "./creatures.ts";
+import { hasGrimTwin, PROP_KINDS } from "./terrain/props.ts";
 import { UI_COMPONENTS_ID } from "./uiKit/uiComponents.ts";
 import { UI_KIT_GRID } from "./uiKit/uiKitGrid.ts";
+import { isInWardrobe } from "./wardrobe/figure.ts";
+
+/** Where models wait that were made simple, for pixel art, and not in full quality yet. */
+const NOT_YET = "Not in full quality yet";
 
 /**
  * The editor's menu: the warbands, with what is made for all of them in bulk; the items their fighters
- * carry and what they can do; and the assets the game is built from, those seen most first. A new kind of
- * content gets its line here; until it has one, the editor lists it at the end.
+ * carry and what they can do; and the assets the game is built from, those seen most first, each thing
+ * once, those in full quality before the rest. A new kind of content gets its line here; until it has one,
+ * the editor lists it at the end.
  */
 export const MENU: readonly MenuEntry[] = [
   {
@@ -17,7 +23,7 @@ export const MENU: readonly MenuEntry[] = [
     openAtFirst: true,
     entries: [
       { kind: "records", collection: "warbands", inline: true },
-      { kind: "group", label: "All warbands", entries: [{ kind: "comparison", id: "fighter-types" }, ...[FIGHTER_GRID, UI_KIT_GRID].map((id): MenuEntry => ({ kind: "grid", id }))] },
+      { kind: "group", label: "All warbands", entries: [{ kind: "comparison", id: "fighter-types" }, { kind: "grid", id: UI_KIT_GRID }] },
     ],
   },
   {
@@ -34,18 +40,11 @@ export const MENU: readonly MenuEntry[] = [
     label: "Assets",
     entries: [
       { kind: "records", collection: "figures" },
+      { kind: "records", collection: CREATURES.id },
+      { kind: "records", collection: "parts", later: { label: NOT_YET, holds: (part) => !isInWardrobe(idOf(part)) } },
       { kind: "records", collection: "terrains" },
-      { kind: "records", collection: "props", by: { key: "kind", groups: PROP_KINDS.map(({ id, plural }) => ({ value: id, label: plural })) } },
-      {
-        kind: "group",
-        label: "Fighter parts",
-        entries: [
-          { kind: "records", collection: "bodies" },
-          { kind: "records", collection: FAMILIES },
-          { kind: "records", collection: "garments" },
-          { kind: "records", collection: "parts" },
-        ],
-      },
+      { kind: "records", collection: "props", by: { key: "kind", groups: PROP_KINDS.map(({ id, plural }) => ({ value: id, label: plural })) }, later: { label: NOT_YET, holds: (prop, props) => !hasGrimTwin(prop, props) } },
+      { kind: "records", collection: CAMP_MODELS.id, by: { key: "kind", groups: CAMP_KINDS.map(({ id, label }) => ({ value: id, label })) } },
       { kind: "records", collection: UI_COMPONENTS_ID },
     ],
   },

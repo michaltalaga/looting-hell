@@ -15,6 +15,9 @@ export const STOUTEST = 100;
 /** What is carried made in the wardrobe's look, held in place of the plain part of the same id: kitchen things sculpted anew, plain tools and weapons painted anew. */
 export const WARDROBE_PARTS: readonly string[] = ["frying-pan", "ladle", "knife", "cleaver", "mallet", "handbell", "halberd", "two-handed-sword", "arquebus"];
 
+/** Whether a part of this id is held as the wardrobe's look has it. */
+export const isInWardrobe = (part: string): boolean => WARDROBE_PARTS.includes(part);
+
 /** The hands, and the bone each holds things at. */
 export const HANDS = [
   { key: "right", label: "Right hand", bone: "socket_hand_r" },
@@ -58,7 +61,7 @@ export function dressedFigure(record: JsonObject, modelUrl: ModelUrl, fitOf: Par
 function heldBy(hands: JsonObject, modelUrl: ModelUrl, fitOf: PartFit): Attachment[] {
   return HANDS.flatMap(({ key, bone }) => {
     const part = textOf(hands[key]);
-    const model = WARDROBE_PARTS.includes(part) ? wardrobeModel("held", part) : part ? modelUrl("parts", part) : null;
+    const model = isInWardrobe(part) ? wardrobeModel("held", part) : part ? modelUrl("parts", part) : null;
     return model ? [{ model, bone, ...fitOf(part) }] : [];
   });
 }

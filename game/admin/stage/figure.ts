@@ -37,6 +37,8 @@ export interface Attachment {
   /** How it sits there: turned about the bone's own axes, in degrees, then moved along them, in metres. As modelled when not given. */
   readonly turn?: Xyz;
   readonly offset?: Xyz;
+  /** What the figure is shown for: the camera starts close to it, rather than taking in the whole figure. */
+  readonly inFocus?: boolean;
 }
 
 /** Three numbers along x, y and z. */

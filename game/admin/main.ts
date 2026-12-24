@@ -20,6 +20,7 @@ import { lootingHellContent } from "./lootingHell/content.ts";
 import { drawnDesign } from "./lootingHell/fighters/drawn/drawnDesign.ts";
 import { lootingHellPanels, stageViewer } from "./lootingHell/looks/panels.ts";
 import { themeCheck } from "./lootingHell/themeCheck.ts";
+import { VersionChoice } from "./stage/versions.ts";
 import { UI_COMPONENT_PANEL } from "./lootingHell/uiKit/componentPanel.ts";
 import "./admin.css";
 
@@ -33,7 +34,9 @@ const jobs = new HttpJobs(JOBS_API, http);
 const madeFiles = new HttpMadeFiles(MADE_API, http, jobs);
 const makeEngine = (canvas: HTMLCanvasElement) => new Engine(canvas, true, { preserveDrawingBuffer: true, stencil: true }, true);
 const loadModel = async (url: string) => new Uint8Array(await (await fetch(url)).arrayBuffer());
-const panels = [...lootingHellPanels(makeEngine, loadModel), UI_COMPONENT_PANEL];
+/** Full quality or pixel art, for every 3D view alike. */
+const version = new VersionChoice();
+const panels = [...lootingHellPanels(makeEngine, loadModel, version), UI_COMPONENT_PANEL];
 /** How Generate makes fighters: drawn by AI in four views and made 3D from them. Another design here makes them another way (`kitDesign(QUATERNIUS_KIT)` dresses a ready-made body). */
 const fighters = drawnDesign();
 const content = lootingHellContent(ruleset, themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS)), fighters, panels);

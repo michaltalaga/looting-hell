@@ -1214,6 +1214,16 @@ th[aria-sort] button.sort {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* A page with nothing to change on it, such as a creature's: all of its width is for what it shows */
+.with-panel.sole {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.with-panel.sole .stage {
+  aspect-ratio: 16 / 9;
+  width: 100%;
+}
+
 .panel {
   position: sticky;
   top: 0;
@@ -1222,7 +1232,83 @@ th[aria-sort] button.sort {
   gap: 6px;
 }
 
+/* Which version a 3D view shows, over its top: what is still to be made better, and the switch */
+.version-bar {
+  position: absolute;
+  z-index: 1;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.version-tag {
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgba(18, 14, 11, 0.8);
+  color: var(--gold);
+  font-size: 12px;
+}
+
+.version-switch {
+  display: flex;
+  margin-left: auto;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  pointer-events: auto;
+}
+
+.version-switch[hidden],
+.version-tag[hidden] {
+  display: none;
+}
+
+.version-switch button {
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 0;
+  background: rgba(18, 14, 11, 0.8);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.version-switch button[aria-pressed="true"] {
+  background: var(--gold);
+  color: #17120e;
+}
+
+.made-elsewhere {
+  margin: 0;
+  font-size: 13px;
+}
+
+.made-elsewhere a,
+.opened-ref > a {
+  color: var(--gold);
+}
+
+/* A reference, and the link that opens what it names */
+.opened-ref {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.opened-ref > label {
+  flex: 1;
+  min-width: 0;
+}
+
+.opened-ref > a {
+  padding-bottom: 7px;
+}
+
 .panel-host {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1284,6 +1370,11 @@ details.panel-section .stage {
   height: 100%;
   outline: none;
   touch-action: none;
+}
+
+/* Each art pixel a square with hard edges */
+.stage[data-pixel-art="true"] .stage-canvas {
+  image-rendering: pixelated;
 }
 
 .stage-labels {

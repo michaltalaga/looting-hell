@@ -1,7 +1,8 @@
 import type { FactoryGrid } from "../grids.ts";
 import { textOf } from "../json.ts";
+import { placeToHash } from "../places.ts";
 import { headingField, isCover } from "../schema.ts";
-import type { Collection, Field, PageTab } from "../schema.ts";
+import type { Collection, Field, MadeElsewhere, PageTab } from "../schema.ts";
 import { coverEditor } from "./coverEditor.ts";
 import { h } from "./dom.ts";
 import { recordOf } from "./editTarget.ts";
@@ -52,10 +53,18 @@ export function recordPage(collection: Collection, target: EditTarget, parts: Pa
   const title = heading(textOf(recordOf(target)?.[schema.titleKey], target.recordId), headingField(schema), target);
   const covers = schema.fields.filter(isCover).map((field) => coverEditor(field, schema, target, h("div", { className: "record-fields" }, ...fieldsBeside(schema, target, "cover")), drafts?.field === field ? drafts.area : null));
   const how = [...fieldsBeside(schema, target, "made"), ...(drafts && !isCover(drafts.field) ? [drafts.area] : [])];
-  const made = madeBox(target, { bar: parts.madeBar, isMade: parts.isMade, how });
+  const record = recordOf(target);
+  const elsewhere = record ? collection.madeElsewhere?.(record, target.workspace.records(collection.id)) : null;
+  const made = elsewhere ? madeElsewhere(collection, target, elsewhere) : madeBox(target, { bar: parts.madeBar, isMade: parts.isMade, how });
   const tabs = collection.tabs ? tabbed(collection.id, sectionsOf(target), collection.tabs.map((tab, index) => ({ label: tab.label, badge: parts.toMake(gridsOn(tab, parts)), content: tabContent(collection, target, parts, tab, index === (collection.tabs?.length ?? 0) - 1) }))) : null;
   const body = tabs ? [made, tabs.element] : pageContent(target, collection, parts, made);
   return { element: h("div", { className: "view", attrs: { "data-record": `${target.collectionId}/${target.recordId}` } }, title, ...covers, ...body), tabs };
+}
+
+/** Where the record's file is made, for one that isn't made here: in words, and a link to the page that makes it. */
+function madeElsewhere(collection: Collection, target: EditTarget, { words, on }: MadeElsewhere): HTMLElement {
+  const name = on && textOf(target.workspace.record(collection.id, on)?.[collection.schema.titleKey], on);
+  return h("p", { className: "made-elsewhere muted" }, words, on && h("a", { attrs: { href: placeToHash({ kind: "record", collection: collection.id, id: on }) } }, name));
 }
 
 /** A page without tabs: the fields a person sets, what is made from the record, then what folds away. */

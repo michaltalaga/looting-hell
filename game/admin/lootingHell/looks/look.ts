@@ -38,9 +38,9 @@ export const LOOK: GroupField = {
   ],
 };
 
-/** A new fighter type's look: plain clothes, its body still to be chosen. */
+/** A new fighter type's look: a man in plain clothes, since the editor no longer asks for one. */
 export const BLANK_LOOK: JsonObject = {
-  body: "",
+  body: "man",
   skin: "#c89070",
   head: null,
   hat: null,

@@ -5,6 +5,8 @@ import { uniqueId } from "../editor/ids.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../editor/json.ts";
 import type { Json, JsonObject } from "../editor/json.ts";
 import type { Collection, Comparison, ContentCheck, ContentSnapshot, EditorContent, Field, RecordPanel, RecordSchema } from "../editor/schema.ts";
+import { CAMP_MODELS } from "./campModels.ts";
+import { CREATURES } from "./creatures.ts";
 import { MENU } from "./menu.ts";
 import { ART_FIELDS, BLANK_ART, CONCEPT_ART_DRAFTS } from "./art/warbandArt.ts";
 import { BODIES } from "./looks/bodies.ts";
@@ -60,14 +62,17 @@ function cooldownNote(ability: JsonObject): string | undefined {
 
 const idsOf = (records: readonly JsonObject[]) => records.map(idOf);
 
-/** The dressed figure a fighter type fights as on missions. */
-const FIGURE: Field = { kind: "ref", key: "figure", label: "Dressed figure", collection: "figures", none: "None: put together from its look", advanced: true };
+/** The dressed figure a fighter type is, on missions and in camp. */
+const FIGURE: Field = { kind: "ref", key: "figure", label: "Figure", collection: "figures", none: "None yet", opens: true };
+
+/** What only the first fighters were made from, before the dressed figures: kept in the files, since the first skirmish still draws them, and shown nowhere. */
+const hidden = (field: Field): Field => ({ ...field, hidden: true });
+const putAway = (collection: Collection): Collection => ({ ...collection, putAway: true });
 
 /**
- * A fighter type as a game's card shows it: its price, its stats big, its weapons with their
- * numbers, its other gear and its abilities; how it looks is under Advanced, beside its made figure. The
- * stats come from the ruleset, so a ruleset with other stats gets other tiles; the way fighters are made
- * adds the fields it needs.
+ * A fighter type as a game's card shows it: its price, its figure, its stats big, its weapons with their
+ * numbers, its other gear and its abilities. The stats come from the ruleset, so a ruleset with other
+ * stats gets other tiles.
  */
 function fighterTypeSchema(numbers: GameNumbers, fighters: FighterDesign): RecordSchema {
   const stats = numbers.stats;
@@ -78,12 +83,11 @@ function fighterTypeSchema(numbers: GameNumbers, fighters: FighterDesign): Recor
       NAME,
       { kind: "number", key: "cost", label: "Cost", min: 0, max: MAX_COST, suggest: (fighterType, content) => suggestedPrice(numbers.pricing, fighterType, content) },
       { kind: "boolean", key: "hireable", label: "Can be hired" },
+      FIGURE,
       statTiles("stats", "Stats", stats),
       CARRIED,
       ABILITIES,
-      FIGURE,
-      { ...LOOK, advanced: true },
-      ...fighters.fighterFields,
+      ...[LOOK, ...fighters.fighterFields].map(hidden),
     ],
     blank: (existing, name) => {
       const lowest = Object.fromEntries(stats.map((stat) => [stat.id, stat.min]));
@@ -204,17 +208,19 @@ function figureProblems(figure: Json | undefined, owner: string, content: Conten
 
 /**
  * What Looting Hell lets the editor change: its warbands, equipment and abilities, checked by the
- * game's own theme check; the figures dressed from its wardrobe; the bodies and parts its fighters look like; the props and terrain types
- * its battlefields are generated from; and the generic pieces of its interface, which each warband's
- * art draws in its own style. Its fighters are made the way the design given says; the panels given draw them.
+ * game's own theme check; the figures dressed from its wardrobe, and the weapons and tools they hold; the
+ * props and terrain types its battlefields are generated from; and the generic pieces of its interface,
+ * which each warband's art draws in its own style. Its creatures and its camp's models are there to be
+ * looked at. What the first fighters were made from, the way the design given says, is put away. The
+ * panels given draw what has a 3D model.
  */
 export function lootingHellContent(numbers: GameNumbers, themeCheck: ContentCheck, fighters: FighterDesign, panels: readonly RecordPanel[] = []): EditorContent {
   return {
     title: "Looting Hell · content",
-    collections: [warbands(numbers, fighters), FIGURES, equipment(numbers), ABILITY_TEXTS, BODIES, ...(fighters.collections ?? []), GARMENTS, PARTS, PROPS, TERRAINS, UI_COMPONENTS],
+    collections: [warbands(numbers, fighters), FIGURES, CREATURES, equipment(numbers), ABILITY_TEXTS, PARTS, PROPS, TERRAINS, CAMP_MODELS, UI_COMPONENTS, ...[BODIES, ...(fighters.collections ?? []), GARMENTS].map(putAway)],
     comparisons: [fighterTypesSideBySide(numbers.stats)],
     menu: MENU,
-    grids: [fighterGrid(fighters), UI_KIT_GRID_OF],
+    grids: [UI_KIT_GRID_OF, { ...fighterGrid(fighters), putAway: true }],
     check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...FIGURES_CHECK.problems(content), ...TERRAINS_CHECK.problems(content)] },
     panels,
   };

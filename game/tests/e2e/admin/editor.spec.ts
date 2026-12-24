@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { ADMIN_CONCEPT_ART, ADMIN_SOURCES_ROOT, ADMIN_URL, kitMadeFrom, madeFrom, resetContent, savedContent } from "./adminContent.ts";
 
 interface SavedWarband {
-  readonly recruits: readonly { readonly id: string; readonly cost: number; readonly stats: Readonly<Record<string, number>>; readonly equipment: readonly string[]; readonly look: Readonly<Record<string, unknown>>; readonly appearance?: string; readonly family?: string }[];
+  readonly recruits: readonly { readonly id: string; readonly cost: number; readonly stats: Readonly<Record<string, number>>; readonly equipment: readonly string[]; readonly figure: string | null }[];
 }
 
 test.use({ baseURL: ADMIN_URL });
@@ -73,9 +73,8 @@ async function openFighter(page: Page, id: string): Promise<Locator> {
 const BAND_SECTION = "[data-panel-section='Whole band in 3D']";
 const openBand = (page: Page) => page.locator(`${BAND_SECTION} > summary`).click();
 const bandStage = (page: Page) => page.locator(`${BAND_SECTION} .stage`);
-/** The big 3D view of one fighter beside a warband's fields, and the words over it. */
+/** The big 3D view of one fighter beside a warband's fields. */
 const viewer = (page: Page) => page.getByTestId("panel").locator(".stage");
-const viewerCaption = (page: Page) => page.getByTestId("model-caption");
 /** A warband's concept art, big at the top of its page, and the colours taken from it. */
 const cover = (page: Page) => page.locator("[data-cover='conceptArt']");
 const coverPicture = (page: Page) => cover(page).locator(".cover-picture img");
@@ -84,8 +83,6 @@ const colours = (page: Page) => cover(page).locator(".swatch").evaluateAll((swat
 const CONCEPT_ART = join(ADMIN_CONCEPT_ART, "megs-mob.jpg");
 const OTHER_CONCEPT_ART = join(ADMIN_CONCEPT_ART, "dulle-griet.jpg");
 const uploadConceptArt = (page: Page, file: string) => page.getByLabel("Choose the concept art file").setInputFiles(file);
-/** Opens what a model is made from, folded under its state. */
-const showHowMade = (page: Page) => page.locator(".made-from > summary").click();
 /** What folds away under a warband's concept art: how to change it. */
 const changeConceptArt = (page: Page) => cover(page).locator("details > summary").click();
 const warband = async (file: string) => (await savedContent(`warbands/${file}.json`)) as SavedWarband;
@@ -204,7 +201,7 @@ test("a fighter type shows its stats big, each weapon with its numbers, its othe
   await expect(knife.locator(".stat-tile .label")).toHaveText(["Range", "Attacks", "Strength", "Damage", "Critical"]);
   await expect(knife.locator(".stat-tile .value")).toHaveText(["1", "3", "3", "1", "3"]);
   await expect(drummer.locator(".chip", { hasText: "Drum" })).toBeVisible();
-  await expect(drummer.getByRole("combobox", { name: "Hat", exact: true })).toBeHidden();
+  await expect(drummer.getByRole("combobox", { name: "Figure", exact: true })).toHaveValue("drummer");
   await expect(drummer).toHaveScreenshot("fighter-type-card.png", TEXT_PAGE);
 
   await page.goto("/#record/warbands/mad-megs-mob");
@@ -267,51 +264,63 @@ test("a new weapon is added among the weapons, renamed, and saved to the equipme
   expect(await savedContent("equipment.json")).toContainEqual({ id: "spike", name: "Pike", weapon: { range: 1, attacks: 1, strength: 1, damage: 1, critical: 1 }, abilities: [{ id: "pike-wall" }] });
 });
 
-test("a warband's fighter types stand side by side in 3D, each named, as their looks make them, in a section of their own", async ({ page }) => {
-  await page.goto("/#record/warbands/landsknechts");
-  await expect(bandStage(page)).toHaveCount(0);
-  await openBand(page);
-  await expect(bandStage(page)).toHaveAttribute("data-state", "shown", DRAWN);
-  await expect(bandStage(page)).toHaveAttribute("data-figures", "6", DRAWN);
-  await expect(page.locator(".stage-labels span")).toHaveCount(6);
-  await expect(page.locator(".stage-labels span").first()).toHaveText("Captain");
-  await expect(page.getByTestId("panel-notes")).toBeHidden();
+test.describe("a warband's whole band", () => {
+  // Six dressed figures at once: drawn flat out on the CPU, their view would leave the page waiting.
+  test.use({ framesPerSecond: 2 });
+
+  test("stands side by side in 3D, each named, as the figures they are, in a section of their own", async ({ page }) => {
+    await page.goto("/#record/warbands/landsknechts");
+    await expect(bandStage(page)).toHaveCount(0);
+    await openBand(page);
+    await expect(bandStage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+    await expect(bandStage(page)).toHaveAttribute("data-figures", "6", DRAWN);
+    await expect(bandStage(page).locator(".stage-labels span")).toHaveCount(6);
+    await expect(bandStage(page).locator(".stage-labels span").first()).toHaveText("Captain");
+    await expect(page.locator(BAND_SECTION).getByTestId("panel-notes")).toBeHidden();
+  });
 });
 
-test("a fighter type's look is changed, drawn again and saved", async ({ page }) => {
+test("a fighter type is given another figure, seen in 3D at once and opened from there, and saved", async ({ page }) => {
   await page.goto("/#record/warbands/landsknechts");
-  await openBand(page);
-  await expect(bandStage(page)).toHaveAttribute("data-figures", "6", DRAWN);
   const captain = await openFighter(page, "captain");
-  await captain.getByTestId("advanced").locator("summary").click();
-  await captain.getByRole("combobox", { name: "Hat", exact: true }).selectOption({ label: "Felt cap" });
-  await captain.getByLabel("Has Skirt").check();
-  await captain.getByRole("combobox", { name: "Body", exact: true }).selectOption("");
-  await expect(page.getByTestId("panel-notes")).toContainText("Captain");
-  await expect(bandStage(page)).toHaveAttribute("data-figures", "5", DRAWN);
+  const figure = captain.getByRole("combobox", { name: "Figure", exact: true });
+  await figure.selectOption("");
+  await expect(captain.getByRole("link", { name: "Open" })).toBeHidden();
+  await expect(page.getByTestId("panel").getByTestId("panel-notes")).toContainText("Captain");
+  await expect(viewer(page)).toHaveAttribute("data-figures", "0", DRAWN);
+  await figure.selectOption({ label: "Pig butcher" });
+  await expect(viewer(page)).toHaveAttribute("data-figures", "1", DRAWN);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
-  expect((await recruit("landsknechts", "captain"))?.look).toMatchObject({ body: "", hat: "felt-cap", clothes: { skirt: expect.any(String) } });
+  expect((await recruit("landsknechts", "captain"))?.figure).toBe("pig-butcher");
+  await captain.getByRole("link", { name: "Open" }).click();
+  await expect(page.getByRole("heading", { name: "Pig butcher", level: 2 })).toBeVisible();
 });
 
-test("a part's model is generated again when its shape changes", async ({ page }) => {
-  await page.goto("/#record/parts/halberd");
-  await expect(modelState(page)).toHaveAttribute("data-state", "current");
+/** Adds a weapon to hold, whose model is still to be made. */
+const addWeapon = (page: Page, name: string) => addRecord(page, ["Assets", "Weapons and tools"], "weapon or tool", name);
+
+test("a new weapon to hold is made from a shape, seen in a figure's hand, and made again when its shape changes", async ({ page }) => {
+  await page.goto("/");
+  await addWeapon(page, "Reaper");
+  await expect(modelState(page)).toHaveAttribute("data-state", "cannot");
+  await page.getByRole("combobox", { name: "Shape", exact: true }).selectOption({ label: "Halberd" });
+  await page.getByRole("button", { name: "Generate 3D model", exact: true }).click();
+  await expect(modelState(page)).toHaveAttribute("data-state", "current", DRAWN);
+  await expect(page.getByTestId("made-line")).toHaveText("Made.");
   await expect(stage(page)).toHaveAttribute("data-figures", "1", DRAWN);
-  await showHowMade(page);
+  await expect(page.locator(".version-tag")).toBeVisible();
   await page.getByRole("combobox", { name: "Shape", exact: true }).selectOption({ label: "Scythe" });
   await expect(modelState(page)).toHaveAttribute("data-state", "outdated");
   await page.getByRole("button", { name: "Generate 3D model", exact: true }).click();
   await expect(modelState(page)).toHaveAttribute("data-state", "current", DRAWN);
-  await expect(page.getByTestId("made-line")).toHaveText("Made.");
-  expect((await madeFrom("parts"))["halberd"]).toEqual({ shape: "scythe" });
+  expect((await madeFrom("parts"))["reaper"]).toEqual({ shape: "scythe" });
   await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
 });
 
-test("a part's model is imported from a file under a licence, made for the game, fitted in the hand and saved", async ({ page }) => {
-  await page.goto("/#record/parts/halberd");
-  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
-  await showHowMade(page);
+test("a weapon's model is imported from a file under a licence, made for the game, fitted in the hand and saved", async ({ page }) => {
+  await page.goto("/");
+  await addWeapon(page, "Pike");
   await page.getByRole("combobox", { name: "Model from" }).selectOption({ label: "Imported model" });
   await expect(modelState(page)).toHaveAttribute("data-state", "cannot");
   await page.getByLabel("Choose the model file").setInputFiles(fileURLToPath(new URL("../../../public/models/props/barrel.glb", import.meta.url)));
@@ -320,7 +329,7 @@ test("a part's model is imported from a file under a licence, made for the game,
   await expect(modelState(page)).toHaveAttribute("data-state", "cannot");
   await page.getByLabel("Author", { exact: true }).fill("Anna");
   await page.getByLabel("Length (m)").fill("2.5");
-  await expect(modelState(page)).toHaveAttribute("data-state", "outdated");
+  await expect(modelState(page)).toHaveAttribute("data-state", "none");
   await page.getByRole("button", { name: "Generate 3D model", exact: true }).click();
   await expect(modelState(page)).toHaveAttribute("data-state", "current", DRAWN);
   await page.getByTestId("advanced").locator("summary").click();
@@ -333,66 +342,129 @@ test("a part's model is imported from a file under a licence, made for the game,
   await expect(page).toHaveScreenshot("import-page.png", { ...pageAlone(page), mask: [...pageAlone(page).mask, page.getByTestId("file-model")] });
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
-  const saved = (await savedContent("parts/halberd.json")) as { model: string };
+  const saved = (await savedContent("parts/pike.json")) as { model: string };
   expect(saved).toMatchObject({ source: "import", licence: "cc-by", author: "Anna", length: 2.5, fit: { turn: { z: 90 } } });
   expect(existsSync(join(ADMIN_SOURCES_ROOT, saved.model))).toBe(true);
-  expect((await madeFrom("parts"))["halberd"]).toEqual({ model: saved.model, length: 2.5 });
+  expect((await madeFrom("parts"))["pike"]).toEqual({ model: saved.model, length: 2.5 });
 });
 
-test("a part is made by AI: pictures drafted from a prompt, one used, its 3D model made from it, and saved", async ({ page }) => {
-  await page.goto("/#record/parts/knife");
-  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
-  await showHowMade(page);
+test("a weapon is made by AI: pictures drafted from a prompt, one used, its 3D model made from it, and saved", async ({ page }) => {
+  await page.goto("/");
+  await addWeapon(page, "Billhook");
   await page.getByRole("combobox", { name: "Model from" }).selectOption({ label: "Made by AI from a prompt" });
   const make = page.getByRole("button", { name: "Make pictures" });
   await expect(make).toBeDisabled();
-  await page.getByLabel("Prompt", { exact: true }).fill("A butcher's knife, rusty, with a wooden handle");
+  await page.getByLabel("Prompt", { exact: true }).fill("A billhook, rusty, with a wooden handle");
   await make.click();
   await expect(page.locator(".draft")).toHaveCount(4, DRAWN);
   await page.mouse.move(0, 0);
   await expect(jobsListed(page)).toHaveCount(1);
   await expect(page).toHaveScreenshot("pictures-page.png", pageAlone(page));
   await page.getByRole("button", { name: "Use draft 2" }).click();
-  await expect(page.getByTestId("file-picture")).toHaveText(/^knife-2-1-[0-9a-f]{8}\.jpg$/);
+  await expect(page.getByTestId("file-picture")).toHaveText(/^billhook-2-1-[0-9a-f]{8}\.jpg$/);
   await expect(page.locator(".file-picture")).toBeVisible();
-  await expect(modelState(page)).toHaveAttribute("data-state", "outdated");
+  await expect(modelState(page)).toHaveAttribute("data-state", "none");
   await page.getByRole("button", { name: "Generate 3D model", exact: true }).click();
   await expect(modelState(page)).toHaveAttribute("data-state", "current", DRAWN);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
-  const saved = (await savedContent("parts/knife.json")) as { picture: string; length: number };
-  expect(saved).toMatchObject({ source: "ai", prompt: "A butcher's knife, rusty, with a wooden handle" });
-  expect((await madeFrom("parts"))["knife"]).toEqual({ picture: saved.picture, length: saved.length });
+  const saved = (await savedContent("parts/billhook.json")) as { picture: string; length: number };
+  expect(saved).toMatchObject({ source: "ai", prompt: "A billhook, rusty, with a wooden handle" });
+  expect((await madeFrom("parts"))["billhook"]).toEqual({ picture: saved.picture, length: saved.length });
   const mesh = saved.picture.replace(/\.jpg$/, "-mesh.glb");
   expect(existsSync(join(ADMIN_SOURCES_ROOT, mesh))).toBe(true);
-  const notes = JSON.parse(await readFile(join(ADMIN_SOURCES_ROOT, "parts", "knife", "sources.json"), "utf8")) as Record<string, unknown>;
+  const notes = JSON.parse(await readFile(join(ADMIN_SOURCES_ROOT, "parts", "billhook", "sources.json"), "utf8")) as Record<string, unknown>;
   expect(new Set(Object.keys(notes))).toEqual(new Set([saved.picture, mesh].map((path) => path.split("/").at(-1))));
 });
 
-test("a new body is added, its model generated, and it is saved", async ({ page }) => {
+/** How many triangles the 3D view says it draws, once it has drawn the last change. */
+const triangles = async (page: Page) => Number(((await page.getByTestId("stage-status").textContent()) ?? "").replace(/\D/g, ""));
+/** The switch over a 3D view between full quality and pixel art. */
+const versionButton = (page: Page, name: "Full quality" | "Pixel art") => page.getByTestId("panel").getByRole("button", { name, exact: true });
+/** Opens a record from the menu. */
+async function openFromMenu(page: Page, way: readonly string[], name: string): Promise<void> {
+  await (await openMenu(page, ...way)).getByRole("button", { name, exact: true }).click();
+  await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible();
+}
+
+test("hell's creatures have a page each, in full quality first, and in pixel art from page to page once that is chosen", async ({ page }) => {
   await page.goto("/");
-  await addRecord(page, ["Assets", "Fighter parts", "Bodies"], "body", "Giant");
-  await expect(modelState(page)).toHaveAttribute("data-state", "none");
-  await expect(page.getByTestId("panel-notes")).toBeVisible();
+  await openFromMenu(page, ["Assets", "Creatures"], "Flayer demon");
+  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+  await expect(stage(page)).toHaveAttribute("data-pixel-art", "false");
+  await expect(versionButton(page, "Full quality")).toHaveAttribute("aria-pressed", "true");
+  const inFull = await triangles(page);
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("creature-page.png", pageAlone(page));
+  await versionButton(page, "Pixel art").click();
+  await expect(stage(page)).toHaveAttribute("data-pixel-art", "true", DRAWN);
+  expect(await triangles(page)).toBeLessThan(inFull);
+  await openFromMenu(page, ["Assets", "Creatures"], "Nailed skeleton");
+  await expect(stage(page)).toHaveAttribute("data-pixel-art", "true", DRAWN);
+  await versionButton(page, "Full quality").click();
+  await expect(stage(page)).toHaveAttribute("data-pixel-art", "false", DRAWN);
+  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+});
+
+test("a weapon the figures hold is shown in a figure's hand, in both versions, and says that it isn't made here", async ({ page }) => {
+  await page.goto("/");
+  await openFromMenu(page, ["Assets", "Weapons and tools"], "Cleaver");
+  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+  await expect(page.locator(".version-tag")).toBeHidden();
+  await expect(modelState(page)).toHaveCount(0);
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("weapon-page.png", pageAlone(page));
+  await versionButton(page, "Pixel art").click();
+  await expect(stage(page)).toHaveAttribute("data-pixel-art", "true", DRAWN);
+  await expect(stage(page)).toHaveAttribute("data-state", "shown");
+});
+
+test("a prop is one entry with its full-quality model, whose page a link opens; one without says so", async ({ page }) => {
+  await page.goto("/");
+  await openFromMenu(page, ["Assets", "Props", "Furniture"], "Barrel");
+  await expect(stage(page)).toHaveAttribute("data-figures", "2", DRAWN);
+  await expect(page.locator(".version-tag")).toBeHidden();
+  const inFull = await triangles(page);
+  await versionButton(page, "Pixel art").click();
+  await expect(stage(page)).toHaveAttribute("data-pixel-art", "true", DRAWN);
+  expect(await triangles(page)).toBeLessThan(inFull);
+  await versionButton(page, "Full quality").click();
+  await page.locator(".made-elsewhere").getByRole("link").click();
+  await expect(page.locator("[data-record='props/grim-barrel']")).toBeVisible();
+  await expect(modelState(page)).toHaveAttribute("data-state", "current");
+  await openFromMenu(page, ["Assets", "Props", "Buildings", "Not in full quality yet"], "Gallows");
+  await expect(stage(page)).toHaveAttribute("data-figures", "2", DRAWN);
+  await expect(page.locator(".version-tag")).toBeVisible();
+});
+
+test("a building of the camp stands at each of its levels, each named, with no switch where there is no pixel art", async ({ page }) => {
+  await page.goto("/");
+  await openFromMenu(page, ["Assets", "Camp", "Buildings"], "The Gaping Jaw");
+  await expect(stage(page)).toHaveAttribute("data-figures", "4", DRAWN);
+  await expect(page.locator(".stage-labels span")).toHaveText(["Level 1", "Level 2", "Level 3"]);
+  await expect(page.locator(".version-switch")).toBeHidden();
+  await expect(page.locator(".view input, .view select, .view textarea")).toHaveCount(0);
+});
+
+test("what was put away is in no menu, and still opens, is made and is saved at its address", async ({ page }) => {
+  await page.goto("/#record/bodies/man");
+  await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
+  const assets = await openMenu(page, "Assets");
+  await expect(assets.locator('[data-branch="Creatures"]')).toBeVisible();
+  await expect(assets.locator('[data-branch="Bodies"], [data-branch="Garments"], [data-branch="Fighter parts"]')).toHaveCount(0);
   await page.getByLabel("Height", { exact: true }).fill("90");
   await page.getByRole("button", { name: "Generate 3D model", exact: true }).click();
   await expect(modelState(page)).toHaveAttribute("data-state", "current", DRAWN);
   await expect(stage(page)).toHaveAttribute("data-figures", "1", DRAWN);
-  await expect(page.getByTestId("panel-notes")).toBeHidden();
-  await page.mouse.move(0, 0);
-  await expect(jobsListed(page)).toHaveCount(1);
-  await expect(page).toHaveScreenshot("body-page.png", pageAlone(page));
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
-  expect(await savedContent("bodies/giant.json")).toMatchObject({ id: "giant", height: 90 });
-  expect((await madeFrom("bodies"))["giant"]).toMatchObject({ name: "giant", macros: { height: 0.9 } });
+  expect(await savedContent("bodies/man.json")).toMatchObject({ height: 90 });
+  expect((await madeFrom("bodies"))["man"]).toMatchObject({ macros: { height: 0.9 } });
 });
 
 /** A row of choices shown as buttons, such as a figure's hats. */
 const choices = (page: Page, row: string) => page.getByRole("group", { name: row, exact: true });
 const choose = (page: Page, row: string, choice: string) => choices(page, row).getByRole("button", { name: choice, exact: true }).click();
-/** How many triangles the 3D view says it draws, once it has drawn the last change. */
-const triangles = async (page: Page) => Number(((await page.getByTestId("stage-status").textContent()) ?? "").replace(/\D/g, ""));
 
 test.describe("dressed figures", () => {
   // Every click dresses the figure again: drawn flat out on the CPU, its view would leave the clicks waiting.
@@ -617,8 +689,7 @@ test("a garment's page shows what it is, with its sewing pattern's numbers folde
 });
 
 test("the fighters' grid makes a fighter type of a warband from its art, showing each step, and can't yet for a warband with no concept art", async ({ page }) => {
-  await page.goto("/");
-  await (await openMenu(page, "Warbands", "All warbands")).getByRole("button", { name: "Fighters", exact: true }).click();
+  await page.goto("/#grid/fighters");
   await expect(page.getByRole("heading", { name: "Fighters", level: 2 })).toBeVisible();
   await expect(page.locator('[data-cell="landsknechts/captain"]')).toHaveAttribute("data-state", "cannot");
   await expect(page.getByRole("button", { name: "Generate Landsknecht company Captain", exact: true })).toHaveCount(0);
@@ -651,30 +722,13 @@ test("the fighters' grid makes a fighter type of a warband from its art, showing
   await expect(page.locator('[data-cell="landsknechts/captain"]')).toBeVisible();
 });
 
-test("a fighter type's appearance and body family, folded under Advanced, are changed and saved", async ({ page }) => {
+test("a warband's page shows a fighter type big in 3D, another once its line is opened, in both versions", async ({ page }) => {
   await page.goto("/#record/warbands/mad-megs-mob");
-  const rioter = await openFighter(page, "rioter");
-  await expect(rioter.getByRole("textbox", { name: /^Appearance/ })).toBeHidden();
-  await rioter.getByTestId("advanced").locator(":scope > summary").click();
-  await rioter.getByRole("textbox", { name: /^Appearance/ }).fill("a wiry rioter with a green coif");
-  await rioter.getByRole("combobox", { name: "Body family", exact: true }).selectOption({ label: "Three-armed" });
-  await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(unsaved(page)).toHaveText("All saved");
-  expect(await recruit("mad-megs-mob", "rioter")).toMatchObject({ appearance: "a wiry rioter with a green coif", family: "three-armed" });
-});
-
-test("a warband's page shows a fighter type's made fighter big in 3D, another once its line is opened, and the whole band in a section of its own", async ({ page }) => {
-  await page.goto("/#record/warbands/mad-megs-mob");
-  await expect(viewerCaption(page)).toContainText("Matriarch");
   await expect(viewer(page)).toHaveAttribute("data-figures", "1", DRAWN);
+  const name = viewer(page).locator(".stage-labels span");
+  await expect(name).toHaveText("Matriarch");
   await openFighter(page, "rioter");
-  await expect(viewerCaption(page)).toContainText("Rioter");
-  await expect(viewerCaption(page)).toContainText("Missing");
-  await expect(viewer(page)).toHaveAttribute("data-figures", "0", DRAWN);
-  await page.getByRole("button", { name: "Generate Look of Rioter", exact: true }).click();
-  await expect(page.locator("[data-item-cell='mad-megs-mob/rioter']")).toHaveAttribute("data-state", "ready", DRAWN);
-  await expect(viewerCaption(page)).toContainText("Ready");
-  await expect(viewer(page)).toHaveAttribute("data-figures", "1", DRAWN);
+  await expect(name).toHaveText("Rioter", DRAWN);
   const canvas = viewer(page).locator("canvas");
   const box = (await canvas.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -682,9 +736,11 @@ test("a warband's page shows a fighter type's made fighter big in 3D, another on
   await page.mouse.move(box.x + box.width / 4, box.y + box.height / 3, { steps: 5 });
   await page.mouse.up();
   await viewer(page).getByRole("button", { name: "Reset view" }).click();
-  await openBand(page);
-  await expect(bandStage(page)).toHaveAttribute("data-state", "shown", DRAWN);
-  await expect(page.locator(`${BAND_SECTION} .stage-labels span`).first()).toHaveText("Matriarch");
+  await versionButton(page, "Pixel art").click();
+  await expect(viewer(page)).toHaveAttribute("data-pixel-art", "true", DRAWN);
+  await expect(name).toHaveText("Rioter");
+  await versionButton(page, "Full quality").click();
+  await expect(viewer(page)).toHaveAttribute("data-pixel-art", "false", DRAWN);
   await page.getByRole("heading", { name: "Mad Meg's mob", level: 2 }).scrollIntoViewIfNeeded();
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("warband-fighter-in-3d.png", { ...pageAlone(page), mask: [stage(page), coverPicture(page)] });

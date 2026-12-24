@@ -1,6 +1,7 @@
 import { blankGroup } from "../blank.ts";
 import { asArray, isJsonObject, textOf } from "../json.ts";
 import type { Path } from "../paths.ts";
+import { placeToHash } from "../places.ts";
 import { headingField, isCover, isShown } from "../schema.ts";
 import type { ColorsField, Field, GroupField, NumberField, Option, RecordSchema, RefField, TextsField } from "../schema.ts";
 import { button, h } from "./dom.ts";
@@ -39,7 +40,7 @@ function kindEditor(field: Field, target: EditTarget, path: Path): HTMLElement {
     case "list":
       return listEditor(field, target, path, fieldsEditor);
     case "ref":
-      return field.buttons ? choiceButtons(field.label, refButtons(field, target), target, path) : labelled(field.label, valueInput(field, target, path));
+      return field.buttons ? choiceButtons(field.label, refButtons(field, target, textOf(valueAt(target, path))), target, path) : field.opens ? openedRef(field, target, path) : labelled(field.label, valueInput(field, target, path));
     case "choice":
       return field.buttons ? choiceButtons(field.label, field.options, target, path) : labelled(field.label, valueInput(field, target, path));
     case "number":
@@ -210,9 +211,24 @@ function colorsEditor(field: ColorsField, target: EditTarget, path: Path): HTMLE
   return host;
 }
 
+/** A reference with a link beside it that opens the record it names, outside its label so that a click on that doesn't follow it. */
+function openedRef(field: RefField, target: EditTarget, path: Path): HTMLElement {
+  const link = h("a", { className: "open-ref" }, "Open");
+  const follow = () => {
+    const id = textOf(valueAt(target, path));
+    link.hidden = id === "";
+    link.href = placeToHash({ kind: "record", collection: field.collection, id });
+    link.title = `Opens ${refChoices(field, target, id).find((choice) => choice.id === id)?.label ?? id}`;
+  };
+  follow();
+  const input = valueInput(field, target, path);
+  input.addEventListener("change", follow);
+  return h("div", { className: "opened-ref" }, labelled(field.label, input), link);
+}
+
 /** What a reference shown as buttons offers: none first, where it may name no record, as the empty id. */
-function refButtons(field: RefField, target: EditTarget): Option[] {
-  return [...(field.none === undefined ? [] : [{ id: "", label: field.none }]), ...refChoices(field, target)];
+function refButtons(field: RefField, target: EditTarget, current: string): Option[] {
+  return [...(field.none === undefined ? [] : [{ id: "", label: field.none }]), ...refChoices(field, target, current)];
 }
 
 /** Every choice as a button in a row under the field's label, the one in use pressed; the empty id is stored as null. */

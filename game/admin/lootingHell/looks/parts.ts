@@ -2,6 +2,7 @@ import { uniqueId } from "../../editor/ids.ts";
 import { idOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import type { Collection, Field, Option } from "../../editor/schema.ts";
+import { isInWardrobe } from "../wardrobe/figure.ts";
 import { BLANK_SOURCE, PICTURE_DRAFTS, sourceFields, sourceOf } from "../sources/modelSource.ts";
 
 /** Where a part goes on a fighter. Each is a bone of the pipeline's skeleton that a part is held at. */
@@ -62,14 +63,19 @@ export const FIT: Field = {
 /** A part that sits at its socket as modelled. */
 export const NO_FIT: JsonObject = { turn: { x: 0, y: 0, z: 0 }, offset: { x: 0, y: 0, z: 0 } };
 
+/** Placeholders only the first skirmish's fighters hold; the dressed figures have better. */
+const OLD_HELD: readonly string[] = ["sword", "katzbalger"];
+
 /**
- * A rigid part a fighter holds, wears or carries: a weapon, a hat, a sack. Its model is a placeholder
- * shape, an imported model, or one made by AI from a picture, scaled to its length.
+ * A rigid part a fighter holds: a weapon, a tool. Those of the dressed figures are painted by the
+ * wardrobe's scripts; another's model is a placeholder shape, an imported model, or one made by AI from a
+ * picture, scaled to its length. What the first skirmish's fighters wear and carry on their backs is here
+ * too, but put away: a dressed figure's clothes are the wardrobe's.
  */
 export const PARTS: Collection = {
   id: "parts",
-  label: "Carried and worn",
-  itemLabel: "part",
+  label: "Weapons and tools",
+  itemLabel: "weapon or tool",
   canAdd: true,
   made: {
     label: "3D model",
@@ -78,13 +84,15 @@ export const PARTS: Collection = {
       return "from" in what && !("shape" in what.from) ? { from: { ...what.from, length: record["length"] ?? 1 } } : what;
     },
   },
+  madeElsewhere: (part) => (isInWardrobe(idOf(part)) ? { words: "Its model is made by the wardrobe's scripts, not here." } : null),
+  putAway: (part) => part["place"] !== "hand" || OLD_HELD.includes(idOf(part)),
   drafts: PICTURE_DRAFTS,
   schema: {
     titleKey: "name",
     fields: [
       { kind: "text", key: "id", label: "Id", hidden: true },
       { kind: "text", key: "name", label: "Name" },
-      { kind: "choice", key: "place", label: "Goes", options: PART_PLACES },
+      { kind: "choice", key: "place", label: "Goes", options: PART_PLACES, hidden: true },
       ...sourceFields(PART_SHAPES),
       LENGTH,
       FIT,

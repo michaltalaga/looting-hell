@@ -7,7 +7,7 @@ import type { GroupField, NumberField, RefsField, RefsPart } from "../schema.ts"
 import { button, h } from "./dom.ts";
 import { setValue, valueAt } from "./editTarget.ts";
 import type { EditTarget } from "./editTarget.ts";
-import { recordChoices, select } from "./valueInputs.ts";
+import { offeredChoices, recordChoices, select } from "./valueInputs.ts";
 
 /** The id a reference holds: the entry itself, or its object's key. */
 export function referencedId(field: RefsField, entry: Json): string {
@@ -24,7 +24,7 @@ export function refsEditor(field: RefsField, target: EditTarget, path: Path, par
   const idIn = (entry: Json) => referencedId(field, entry);
   const records = new Map(target.workspace.records(field.collection).map((record) => [idOf(record), record]));
   const taken = (id: string) => !part || isWith(records.get(id), part.only);
-  const choices = recordChoices(target, field.collection).filter((choice) => taken(choice.id));
+  const choices = offeredChoices(target, field.collection).filter((choice) => taken(choice.id));
   const labelOf = (id: string) => recordChoices(target, field.collection).find((choice) => choice.id === id)?.label ?? `${id} (missing)`;
   const update = (next: readonly Json[]) => {
     setValue(target, path, next);

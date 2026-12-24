@@ -1,5 +1,7 @@
 import { uniqueId } from "../../editor/ids.ts";
+import { grimId, isGrimId } from "../../../src/presentation/battle/grimScenery.ts";
 import { idOf } from "../../editor/json.ts";
+import type { JsonObject } from "../../editor/json.ts";
 import type { Collection, Field, Option } from "../../editor/schema.ts";
 import { BLANK_SOURCE, PICTURE_DRAFTS, sourceFields, sourceOf } from "../sources/modelSource.ts";
 import { PROP_SHAPES } from "./propShapes.ts";
@@ -62,10 +64,14 @@ const FIRES: Field = {
   },
 };
 
+/** Whether a prop was made again in full quality, as the grim one that ordinary 3D shows in its place. */
+export const hasGrimTwin = (prop: JsonObject, props: readonly JsonObject[]): boolean => props.some((other) => idOf(other) === grimId(idOf(prop)));
+
 /**
  * A thing that stands on a battlefield: a house, a barrel, a dead tree. Its size is what the rules
  * use (the footprint fighters walk round, the height that blocks sight), and its model is scaled to it:
- * a placeholder shape, an imported model, or one made by AI from a picture.
+ * a placeholder shape, an imported model, or one made by AI from a picture. Its full-quality model is a
+ * prop of its own in the files, its grim twin; the editor shows both as this one.
  */
 export const PROPS: Collection = {
   id: "props",
@@ -79,6 +85,8 @@ export const PROPS: Collection = {
       return "from" in what ? { from: { ...what.from, size: record["size"] ?? null } } : what;
     },
   },
+  madeElsewhere: (prop, props) => (hasGrimTwin(prop, props) ? { words: "How its full-quality model is made: ", on: grimId(idOf(prop)) } : null),
+  putAway: (prop) => isGrimId(idOf(prop)),
   drafts: PICTURE_DRAFTS,
   schema: {
     titleKey: "name",

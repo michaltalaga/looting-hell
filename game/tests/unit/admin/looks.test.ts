@@ -8,7 +8,6 @@ import type { Blender } from "../../../admin/blender/blender.ts";
 import { chosenBlender, userCacheFolder } from "../../../admin/blender/chosenBlender.ts";
 import type { BlenderChoice } from "../../../admin/blender/chosenBlender.ts";
 import { PythonBlender } from "../../../admin/blender/pythonBlender.ts";
-import { isJsonObject } from "../../../admin/editor/json.ts";
 import type { Json, JsonObject } from "../../../admin/editor/json.ts";
 import type { Field } from "../../../admin/editor/schema.ts";
 import { BODIES, bodySpec } from "../../../admin/lootingHell/looks/bodies.ts";
@@ -323,9 +322,8 @@ describe("the Blender the editor runs", () => {
 });
 
 describe("a new fighter type's look", () => {
-  it("is a look with nothing missing but its body", () => {
-    expect(isJsonObject(BLANK_LOOK["clothes"])).toBe(true);
-    expect(lookFigure(BLANK_LOOK, "New", modelUrl)).toHaveProperty("missing");
-    expect(lookProblems(BLANK_LOOK, "New", new Map())).toEqual([]);
+  it("has a body from the start, as no page asks for one any more, and nothing missing", () => {
+    expect(lookFigure(BLANK_LOOK, "New", modelUrl)).not.toHaveProperty("missing");
+    expect(lookProblems(BLANK_LOOK, "New", new Map([["bodies", [{ id: "man" }]]]))).toEqual([]);
   });
 });

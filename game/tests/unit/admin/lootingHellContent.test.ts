@@ -3,11 +3,12 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { comparisonColumns } from "../../../admin/editor/comparison.ts";
-import { asArray, isJsonObject } from "../../../admin/editor/json.ts";
+import { asArray, idOf, isJsonObject } from "../../../admin/editor/json.ts";
 import type { JsonObject } from "../../../admin/editor/json.ts";
 import { menuTree } from "../../../admin/editor/menu.ts";
 import type { MenuLeaf, MenuNode } from "../../../admin/editor/menu.ts";
 import { placeToHash } from "../../../admin/editor/places.ts";
+import { isPutAway } from "../../../admin/editor/schema.ts";
 import type { RecordSchema } from "../../../admin/editor/schema.ts";
 import { readRecords } from "../../../admin/editor/server/contentFiles.ts";
 import { Workspace } from "../../../admin/editor/workspace.ts";
@@ -136,7 +137,7 @@ describe("Looting Hell's content in the editor", () => {
     expect(schemas.flatMap((schema) => schema.fields.filter((field) => field.key === "id" && !field.hidden))).toEqual([]);
   });
 
-  it("gives everything a place in its menu, once, in the three groups there are", async () => {
+  it("gives everything not put away a place in its menu, once, in the three groups there are", async () => {
     const workspace = await workspaceOnRealFiles();
     const grids = content.grids ?? [];
     const branches = menuTree({ content, records: workspace.snapshot(), grids, isUnsaved: () => false });
@@ -144,14 +145,25 @@ describe("Looting Hell's content in the editor", () => {
     const leaves = (nodes: readonly MenuNode[]): MenuLeaf[] => nodes.flatMap((node) => (node.kind === "leaf" ? [node] : leaves(node.nodes)));
     const places = leaves(branches).map((leaf) => placeToHash(leaf.place));
     expect(new Set(places).size).toBe(places.length);
-    const records = content.collections.reduce((sum, collection) => sum + workspace.records(collection.id).length, 0);
-    expect(places).toHaveLength(records + content.comparisons.length + grids.length);
+    const records = content.collections.flatMap((collection) => workspace.records(collection.id).filter((record) => !isPutAway(collection, record)));
+    expect(places).toHaveLength(records.length + content.comparisons.length + grids.filter((grid) => !grid.putAway).length);
+  });
+
+  it("keeps the first fighters' content, for the skirmish that still draws them, but shows none of it", async () => {
+    const workspace = await workspaceOnRealFiles();
+    const away = (id: string) => workspace.records(id).filter((record) => isPutAway(workspace.collection(id), record)).map(idOf);
+    for (const id of ["bodies", "families", "garments"]) expect(away(id)).toEqual(workspace.records(id).map(idOf));
+    expect(away("parts")).toEqual(expect.arrayContaining(["sword", "coif", "drum"]));
+    expect(away("parts")).not.toContain("cleaver");
+    const recruits = workspace.collection("warbands")!.schema.fields.find((field) => field.key === "recruits");
+    const fields = recruits?.kind === "list" ? recruits.item.fields : [];
+    for (const key of ["look", ...fighters.fighterFields.map((field) => field.key)]) expect(fields.find((field) => field.key === key)?.hidden, key).toBe(true);
   });
 
   it("shows a warband's things to make on tabs, each named for what the page has", () => {
     const { tabs = [], schema } = content.collections.find((collection) => collection.id === "warbands")!;
     expect(tabs.flatMap((tab) => tab.fields ?? []).filter((key) => !schema.fields.some((field) => field.key === key))).toEqual([]);
-    const grids = (content.grids ?? []).filter((grid) => grid.rowsOnRecords?.collection === "warbands").map((grid) => grid.id);
+    const grids = (content.grids ?? []).filter((grid) => !grid.putAway && grid.rowsOnRecords?.collection === "warbands").map((grid) => grid.id);
     expect(tabs.flatMap((tab) => tab.grids ?? []).toSorted()).toEqual(grids.toSorted());
   });
 
@@ -165,7 +177,7 @@ describe("Looting Hell's content in the editor", () => {
     expect(workspace.problems()).toEqual([]);
   });
 
-  it("shows a fighter type as a card: stats as tiles, its weapons as cards and other gear as chips, and how it looks under Advanced", () => {
+  it("shows a fighter type as a card: stats as tiles, its weapons as cards and other gear as chips, its figure in plain view with a link to it", () => {
     const warbands = content.collections.find((collection) => collection.id === "warbands")!;
     const recruits = warbands.schema.fields.find((field) => field.key === "recruits");
     if (recruits?.kind !== "list") throw new Error("Warbands lost their fighter types");
@@ -175,7 +187,9 @@ describe("Looting Hell's content in the editor", () => {
     expect(stats?.kind === "group" && stats.fields.map((field) => field.key)).toEqual(ruleset.stats.map((stat) => stat.id));
     const carried = fields.find((field) => field.key === "equipment");
     expect(carried?.kind === "refs" && carried.parts?.map((part) => [part.only.has, part.cards])).toEqual([[true, "weapon"], [false, undefined]]);
-    expect(fields.filter((field) => field.advanced).map((field) => field.key)).toEqual(expect.arrayContaining(["look"]));
+    const figure = fields.find((field) => field.key === "figure");
+    expect(figure).toMatchObject({ kind: "ref", collection: "figures", opens: true });
+    expect(figure?.advanced).toBeUndefined();
   });
 
   it("gives an item a weapon's numbers only when ticked, from the ruleset, and an ability's chip how often it can be used", async () => {

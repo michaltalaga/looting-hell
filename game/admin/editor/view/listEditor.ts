@@ -11,7 +11,7 @@ import { foldable } from "./foldable.ts";
 import { sectionKey, sectionsOf } from "./folds.ts";
 import { renameButton } from "./rename.ts";
 import { itemRows } from "./rowList.ts";
-import { recordChoices, select } from "./valueInputs.ts";
+import { offeredChoices, recordChoices, select } from "./valueInputs.ts";
 
 /** Draws the fields of an item at the path. */
 export type ItemFields = (schema: RecordSchema, target: EditTarget, path: Path) => readonly HTMLElement[];
@@ -67,7 +67,7 @@ function itemAdder(field: ListField, target: EditTarget, add: (name: string) => 
   if (named?.kind === "text") return adder(itemLabel, add);
   const label = `Add ${itemLabel}`;
   if (named?.kind !== "ref") return h("div", { className: "adder" }, button(label, () => add(""), { className: "small" }));
-  const picker = select(recordChoices(target, named.collection, named.where), "", add, `+ ${label}`);
+  const picker = select(offeredChoices(target, named.collection, named.where), "", add, `+ ${label}`);
   picker.setAttribute("aria-label", label);
   return h("div", { className: "adder" }, picker);
 }

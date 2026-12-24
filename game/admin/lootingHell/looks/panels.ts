@@ -1,90 +1,40 @@
-import { asArray, isJsonObject, textOf } from "../../editor/json.ts";
-import type { JsonObject } from "../../editor/json.ts";
+import { asArray, isJsonObject } from "../../editor/json.ts";
 import type { ModelViewMaker, ShownModel } from "../../editor/modelView.ts";
 import type { PanelView, RecordPanel } from "../../editor/schema.ts";
 import type { Figure, ModelLoader } from "../../stage/figure.ts";
 import { StageView } from "../../stage/stageView.ts";
 import type { EngineFactory } from "../../stage/stageView.ts";
-import { BLANK_LOOK, lookFigure, madeFigure, partFits } from "./look.ts";
-import type { ModelUrl } from "./look.ts";
-import type { ContentSnapshot } from "../../editor/schema.ts";
+import { versionSwitch } from "../../stage/versions.ts";
+import type { VersionChoice } from "../../stage/versions.ts";
+import { CAMP_MODELS } from "../campModels.ts";
+import { CREATURES } from "../creatures.ts";
 import { FIGHTER_GRID } from "../fighters/fighterGrid.ts";
-import { dressedFigure } from "../wardrobe/figure.ts";
 import { LINEUP_SECTION } from "../warbandTabs.ts";
+import { madeFigure, partFits } from "./look.ts";
+import { bandScene, bodyScene, campScene, creatureScene, fighterScene, figureScene, partScene, propScene } from "./scenes.ts";
+import type { Describe, Scene } from "./scenes.ts";
 
 /** How long the panel waits after an edit before it shows the change, so typing doesn't reload models at every key. */
 const SETTLE_MS = 150;
 
-/** What a panel shows for its record: the figures, and notes on what can't be shown yet. */
-interface Scene {
-  readonly figures: readonly Figure[];
-  readonly notes: readonly string[];
-}
-
-/** Where the 3D model a grid made for a cell is read, or null while none is made. */
-type CellModelUrl = (gridId: string, rowId: string, columnId: string) => string | null;
-
-type Describe = (record: JsonObject, modelUrl: ModelUrl, content: ContentSnapshot, cellModel: CellModelUrl) => Scene;
-
-/** Each fighter type of a warband standing side by side: the fighter made for it, or, until one is, as its look makes it. */
-const lineup: Describe = (warband, modelUrl, content, cellModel) => {
-  const figures: Figure[] = [];
-  const notes: string[] = [];
-  for (const recruit of asArray(warband["recruits"]).filter(isJsonObject)) {
-    const name = textOf(recruit["name"], textOf(recruit["id"]));
-    const made = cellModel(FIGHTER_GRID, textOf(warband["id"]), textOf(recruit["id"]));
-    if (made) {
-      figures.push(madeFigure(recruit["look"], made, name, modelUrl, partFits(content)));
-      continue;
-    }
-    const figure = lookFigure(recruit["look"], name, modelUrl, partFits(content));
-    if ("missing" in figure) notes.push(figure.missing);
-    else figures.push(figure);
-  }
-  return { figures, notes };
-};
-
-/** A body in plain clothes. */
-const body: Describe = (record, modelUrl) => {
-  const figure = lookFigure({ ...BLANK_LOOK, body: textOf(record["id"]) }, textOf(record["name"]), modelUrl);
-  return "missing" in figure ? { figures: [], notes: ["No model yet: generate it."] } : { figures: [{ ...figure, label: undefined }], notes: [] };
-};
-
-/** The body that holds a part, and stands beside a prop, to show how it fits and how big it is. */
-const SCALE_BODY = "man";
-
-/** The slot of a look a part of each place goes in. */
-const SLOT_OF_PLACE: Readonly<Record<string, string>> = { hand: "rightHand", hat: "hat", head: "head", back: "back" };
-
-/** A part held, worn or carried by a man, as it fits there; on its own until his body is made. */
-const part: Describe = (record, modelUrl, content) => {
-  const id = textOf(record["id"]);
-  const model = modelUrl("parts", id);
-  if (!model) return { figures: [], notes: ["No model yet: generate it."] };
-  const slot = SLOT_OF_PLACE[textOf(record["place"])] ?? "rightHand";
-  const man = lookFigure({ ...BLANK_LOOK, body: SCALE_BODY, [slot]: id }, "", modelUrl, partFits(content));
-  return { figures: ["missing" in man ? { model } : { ...man, label: undefined }], notes: [] };
-};
-
-/** A prop, with a man beside it for scale once his body is made. */
-const prop: Describe = (record, modelUrl) => {
-  const model = modelUrl("props", textOf(record["id"]));
-  if (!model) return { figures: [], notes: ["No model yet: generate it."] };
-  const man = lookFigure({ ...BLANK_LOOK, body: SCALE_BODY }, "", modelUrl);
-  return { figures: "missing" in man ? [{ model }] : [{ model }, { ...man, label: undefined }], notes: [] };
-};
-
-/** A figure dressed from the wardrobe, as its choices stand now. */
-const dressed: Describe = (record, modelUrl, content) => ({ figures: [dressedFigure(record, modelUrl, partFits(content))], notes: [] });
-
 /**
- * Looting Hell's 3D panels: a figure dressed from the wardrobe, big, since it is what its page is for; a warband's fighter types side by side (in a section of its own, since its
- * page shows each fighter big), a body, a part, a prop. Each draws
- * its record as it is being edited, with the models made so far.
+ * Looting Hell's 3D panels, each beside its record: a figure dressed from the wardrobe, big, since it is
+ * what its page is for; the fighter type of a warband being looked at, and in a section of its own the
+ * whole band; a creature, a thing in hand, a prop, a thing in camp, a body. Each draws its record as it is
+ * being edited, at full quality, or in pixel art while that is chosen and there is such a version.
  */
-export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader): readonly RecordPanel[] {
-  const panel = (collection: string, describe: Describe, shown: Pick<RecordPanel, "section" | "large"> = {}): RecordPanel => ({ collection, ...shown, mount: (host, view) => mountStage(host, view, describe, makeEngine, load) });
-  return [panel("figures", dressed, { large: true }), panel("warbands", lineup, { section: LINEUP_SECTION }), panel("bodies", body), panel("parts", part), panel("props", prop)];
+export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader, version: VersionChoice): readonly RecordPanel[] {
+  const panel = (collection: string, describe: Describe, shown: Pick<RecordPanel, "section" | "large"> = {}): RecordPanel => ({ collection, ...shown, mount: (host, view) => mountStage(host, view, describe, new StageView(host, makeEngine, load), version) });
+  return [
+    panel("figures", figureScene, { large: true }),
+    panel(CREATURES.id, creatureScene),
+    panel("warbands", fighterScene, { large: true }),
+    panel("warbands", bandScene, { section: LINEUP_SECTION }),
+    panel("parts", partScene, { large: true }),
+    panel("props", propScene),
+    panel(CAMP_MODELS.id, campScene),
+    panel("bodies", bodyScene),
+  ];
 }
 
 /** The editor's big 3D view of one made model, such as a fighter (holding its look's parts), on the game's stage: a figure shown again isn't read again. */
@@ -115,24 +65,33 @@ function figureOfCell(model: ShownModel, record: PanelView): Figure {
   return madeFigure(recruit?.["look"], model.url, undefined, (collection, id) => record.madeFileUrl(collection, id), partFits(content));
 }
 
-function mountStage(host: HTMLElement, view: PanelView, describe: Describe, makeEngine: EngineFactory, load: ModelLoader): () => void {
-  const stage = new StageView(host, makeEngine, load);
-  const notes = host.ownerDocument.createElement("ul");
+/** Keeps a stage showing its record's scene in the version chosen, with the switch between them over it, until stopped. */
+function mountStage(host: HTMLElement, view: PanelView, describe: Describe, stage: StageView, version: VersionChoice): () => void {
+  const document = host.ownerDocument;
+  const { element: versions, stop: stopSwitch } = versionSwitch(document, version);
+  const tag = Object.assign(document.createElement("span"), { className: "version-tag", textContent: "Not in full quality yet" });
+  const top = Object.assign(document.createElement("div"), { className: "version-bar" });
+  top.append(tag, versions);
+  const notes = document.createElement("ul");
   notes.className = "panel-notes";
   notes.setAttribute("data-testid", "panel-notes");
-  host.append(notes);
+  host.append(top, notes);
   let shown = "";
   let timer: ReturnType<typeof setTimeout> | undefined;
   const draw = () => {
     const record = view.content().get(view.collection)?.find((candidate) => candidate["id"] === view.recordId);
-    const scene = record ? describe(record, (collection, id) => view.madeFileUrl(collection, id), view.content(), (grid, row, column) => view.cellModelUrl(grid, row, column)) : { figures: [], notes: [] };
-    notes.replaceChildren(...scene.notes.map((note) => Object.assign(host.ownerDocument.createElement("li"), { textContent: note })));
-    const next = JSON.stringify(scene.figures);
+    const scene: Scene = record ? describe(record, view) : { figures: [], notes: [] };
+    const pixelArt = version.current === "pixel" ? scene.pixelArt : undefined;
+    versions.hidden = !scene.pixelArt;
+    tag.hidden = scene.simple !== true || pixelArt !== undefined;
+    notes.replaceChildren(...scene.notes.map((note) => Object.assign(document.createElement("li"), { textContent: note })));
+    const next = JSON.stringify([pixelArt ?? scene.figures, pixelArt !== undefined]);
     if (next === shown) return;
     shown = next;
-    void stage.show(scene.figures);
+    void stage.show(pixelArt ?? scene.figures, { pixelArt: pixelArt !== undefined });
   };
   draw();
+  const stopVersion = version.onChange(draw);
   const stop = view.onChange(() => {
     clearTimeout(timer);
     timer = setTimeout(draw, SETTLE_MS);
@@ -140,7 +99,10 @@ function mountStage(host: HTMLElement, view: PanelView, describe: Describe, make
   return () => {
     clearTimeout(timer);
     stop();
+    stopVersion();
+    stopSwitch();
     stage.dispose();
+    top.remove();
     notes.remove();
   };
 }

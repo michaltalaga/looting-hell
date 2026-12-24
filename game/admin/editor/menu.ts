@@ -2,11 +2,13 @@ import type { FactoryGrid } from "./grids.ts";
 import { idOf, textOf } from "./json.ts";
 import type { JsonObject } from "./json.ts";
 import type { Place } from "./places.ts";
+import { isPutAway } from "./schema.ts";
 import type { Collection, ContentSnapshot, EditorContent, RecordsWith } from "./schema.ts";
 
 /**
  * A line of the editor's menu, as a game's provider arranges it: a group that folds, a collection's
- * records, a comparison or a grid. What the provider's menu leaves out still gets a line, at its end.
+ * records, a comparison or a grid. What the provider's menu leaves out still gets a line, at its end,
+ * unless it was put away.
  */
 export type MenuEntry = MenuGroup | MenuRecords | MenuPage;
 
@@ -29,6 +31,8 @@ export interface MenuRecords {
   readonly only?: RecordsWith;
   /** Folded further by what the records hold at a key, such as props by kind; those that hold none of these stand after the groups. */
   readonly by?: { readonly key: string; readonly groups: readonly { readonly value: string; readonly label: string }[] };
+  /** Records that come after the others, folded under a label of their own, such as models still to be made better. */
+  readonly later?: { readonly label: string; readonly holds: (record: JsonObject, records: readonly JsonObject[]) => boolean };
   /** The records stand right in the group this entry is in, which already says what they are. */
   readonly inline?: boolean;
 }
@@ -70,7 +74,7 @@ export interface MenuSource {
   isUnsaved(collectionId: string, record: JsonObject): boolean;
 }
 
-/** The menu as the content's provider arranged it, then a line for everything it left out. */
+/** The menu as the content's provider arranged it, then a line for everything it left out, but for what was put away. */
 export function menuTree(source: MenuSource): MenuNode[] {
   const { content, grids } = source;
   const arranged = content.menu ?? [];
@@ -78,8 +82,8 @@ export function menuTree(source: MenuSource): MenuNode[] {
   const leftOut = (entry: MenuEntry) => namesIn(entry).every((name) => !named.has(name));
   const rest: MenuEntry[] = [
     ...content.comparisons.map(({ id }): MenuEntry => ({ kind: "comparison", id })),
-    ...grids.map(({ id }): MenuEntry => ({ kind: "grid", id })),
-    ...content.collections.map(({ id }): MenuEntry => ({ kind: "records", collection: id })),
+    ...grids.filter((grid) => !grid.putAway).map(({ id }): MenuEntry => ({ kind: "grid", id })),
+    ...content.collections.filter((collection) => collection.putAway !== true).map(({ id }): MenuEntry => ({ kind: "records", collection: id })),
   ];
   return nodesOf([...arranged, ...rest.filter(leftOut)], source, "menu");
 }
@@ -113,17 +117,23 @@ function pageNodes(entry: MenuPage, source: MenuSource): MenuLeaf[] {
 function recordNodes(entry: MenuRecords, source: MenuSource, path: string): MenuNode[] {
   const collection = source.content.collections.find((candidate) => candidate.id === entry.collection);
   if (!collection) return [];
-  const records = (source.records.get(collection.id) ?? []).filter((record) => !entry.only || isWith(record, entry.only));
+  const all = source.records.get(collection.id) ?? [];
+  const records = all.filter((record) => !isPutAway(collection, record) && (!entry.only || isWith(record, entry.only)));
   const leaves = (some: readonly JsonObject[]) => byName(some.map((record) => leafOf(collection, record, source)));
   if (entry.inline) return leaves(records);
   const label = entry.label ?? collection.label;
   const key = `${path}/${label}`;
-  const { by } = entry;
+  const { by, later } = entry;
+  const laterLast = (some: readonly JsonObject[], branch: string): MenuNode[] => {
+    const last = later ? some.filter((record) => later.holds(record, all)) : [];
+    if (!later || last.length === 0) return leaves(some);
+    return [...leaves(some.filter((record) => !last.includes(record))), { kind: "branch", key: `${branch}/${later.label}`, label: later.label, nodes: leaves(last), openAtFirst: false, count: last.length, adds: null }];
+  };
   const groups = (by?.groups ?? []).map((group) => ({ ...group, records: records.filter((record) => record[by?.key ?? ""] === group.value) })).filter((group) => group.records.length > 0);
   const grouped = new Set(groups.flatMap((group) => group.records));
   const nodes = [
-    ...groups.map((group): MenuBranch => ({ kind: "branch", key: `${key}/${group.label}`, label: group.label, nodes: leaves(group.records), openAtFirst: false, count: group.records.length, adds: null })),
-    ...leaves(records.filter((record) => !grouped.has(record))),
+    ...groups.map((group): MenuBranch => ({ kind: "branch", key: `${key}/${group.label}`, label: group.label, nodes: laterLast(group.records, `${key}/${group.label}`), openAtFirst: false, count: group.records.length, adds: null })),
+    ...laterLast(records.filter((record) => !grouped.has(record)), key),
   ];
   return [{ kind: "branch", key, label, nodes, openAtFirst: false, count: records.length, adds: collection.canAdd ? entry : null }];
 }

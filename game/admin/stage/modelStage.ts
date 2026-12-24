@@ -9,6 +9,8 @@ const SPACING = 0.95;
 const GAP = 0.4;
 /** How much room the camera leaves round what it shows. */
 const FRAMING_MARGIN = 1.25;
+/** How much more it leaves round a thing in focus, so the hand that holds it is seen too. */
+const FOCUS_MARGIN = 2;
 /** The camera's angle from straight overhead, in radians. */
 const CAMERA_TILT = 1.2;
 /** The camera faces the figures: glTF models face +Z, so it stands on that side. */
@@ -35,6 +37,8 @@ interface Shown {
   readonly materials: Material[];
   readonly label: string | undefined;
   readonly top: Vector3;
+  /** The models the figure is shown for, where it isn't shown for itself. */
+  readonly inFocus: readonly InstantiatedEntries[];
 }
 
 /** Where a figure's label is on the screen, in pixels from the canvas's top left. */
@@ -103,6 +107,7 @@ export class ModelStage {
     }
     this.shown.forEach(dispose);
     this.shown = built.map((shown) => ({ ...shown, top: this.topOf(shown) }));
+    for (const shown of this.shown) unveil(shown, true);
     for (const shown of this.shown) for (const mesh of meshesOf(shown)) this.shadows.addShadowCaster(mesh);
     // Materials decide whether they read the shadow map when they compile, so they must look again now there are casters.
     this.scene.markAllMaterialsAsDirty(1);
@@ -158,11 +163,14 @@ export class ModelStage {
   private async build(figure: Figure, problems: string[]): Promise<Shown | null> {
     const body = await this.instantiate(figure.model, problems);
     if (!body) return null;
+    // Out of sight until all of it is there, with what stood on the stage before still shown.
+    unveil({ entries: [body] }, false);
     // The figure's own bones, found before anything is put on it: what it wears has bones of the same names.
     const bones = nodesByName(body);
     const materials: Material[] = [];
     paint(body, figure, materials);
     const entries = [body];
+    const inFocus: InstantiatedEntries[] = [];
     for (const piece of figure.worn ?? []) {
       const made = await this.instantiate(piece.model, problems);
       if (!made) continue;
@@ -185,8 +193,9 @@ export class ModelStage {
       holder.position = new Vector3(x, y, z);
       holder.rotationQuaternion = Quaternion.FromEulerAngles(turnX ?? 0, turnY ?? 0, turnZ ?? 0);
       entries.push(part);
+      if (attachment.inFocus) inFocus.push(part);
     }
-    return { entries, clips: await this.sharedClips(figure.model, bones, problems), materials, label: figure.label, top: Vector3.Zero() };
+    return { inFocus, entries, clips: await this.sharedClips(figure.model, bones, problems), materials, label: figure.label, top: Vector3.Zero() };
   }
 
   /** The clips a model shares with others, read once, made to move this copy's bones, by name. None where it names none. */
@@ -245,10 +254,13 @@ export class ModelStage {
     this.frame();
   }
 
-  /** Points the camera at everything shown, far enough back to see all of it. */
+  /** Points the camera at everything shown, or at what is in focus, far enough back to see all of it. */
   private frame(): void {
-    const roots = this.shown.flatMap((shown) => shown.entries[0]?.rootNodes ?? []);
+    const inFocus = this.shown.flatMap((shown) => shown.inFocus);
+    const roots = (inFocus.length > 0 ? inFocus : this.shown.flatMap((shown) => shown.entries.slice(0, 1))).flatMap((entries) => entries.rootNodes);
     if (roots.length === 0) return;
+    // A thing in hand is where the pose has it only once a frame of that was drawn.
+    if (inFocus.length > 0) this.render();
     const min = new Vector3(Infinity, Infinity, Infinity);
     const max = new Vector3(-Infinity, -Infinity, -Infinity);
     for (const root of roots) {
@@ -260,7 +272,7 @@ export class ModelStage {
     this.camera.target = min.add(max).scale(0.5);
     const aspect = this.engine.getAspectRatio(this.camera) || 1;
     const across = Math.max(size.y, size.x / aspect, size.z);
-    this.camera.radius = (across / 2 / Math.tan(this.camera.fov / 2)) * FRAMING_MARGIN;
+    this.camera.radius = (across / 2 / Math.tan(this.camera.fov / 2)) * (inFocus.length > 0 ? FOCUS_MARGIN : FRAMING_MARGIN);
   }
 }
 
@@ -282,6 +294,11 @@ function standInRow(figures: readonly Shown[]): void {
     if (root) root.position.x = edge - room / 2 - (spans[index]?.centre ?? 0);
     edge -= room;
   });
+}
+
+/** Shows a figure's body and all that hangs from it, or takes it out of sight. */
+function unveil(shown: { readonly entries: readonly InstantiatedEntries[] }, seen: boolean): void {
+  for (const root of shown.entries[0]?.rootNodes ?? []) root.setEnabled(seen);
 }
 
 /** Every mesh with something to draw, once each: parts held at bones are inside their body's root too. */

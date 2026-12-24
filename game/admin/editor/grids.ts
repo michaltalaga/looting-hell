@@ -47,6 +47,8 @@ export interface FactoryGrid {
    * varies the cell.
    */
   readonly notes?: boolean;
+  /** Out of date, as a collection put away is: in no menu and on no record's page, though its address still opens it. */
+  readonly putAway?: true;
   rows(content: ContentSnapshot): readonly GridItem[];
   columns(content: ContentSnapshot): readonly GridItem[];
   /**

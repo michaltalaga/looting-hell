@@ -7,6 +7,8 @@ export type EngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
 
 /** How the camera is moved, the usual way for 3D views. */
 const CONTROLS = "Drag to turn, right-drag to move, wheel to zoom";
+/** How many of the screen's points wide an art pixel is, as in the battle's middle pixel look. */
+const ART_PIXEL = 3;
 
 /**
  * A stage on the page: the canvas, the figures' names over them, a choice of pose, a button that brings
@@ -19,8 +21,12 @@ export class StageView {
   private readonly poseSelect: HTMLSelectElement;
   private readonly status: HTMLElement;
   private readonly engine: AbstractEngine;
+  /** The engine's own scale: one drawn point to each of the screen's. */
+  private readonly sharp: number;
   private readonly stage: ModelStage;
   private readonly resizes: ResizeObserver | null;
+  /** Counts calls to show, so a slower one that was overtaken changes nothing. */
+  private turn = 0;
 
   constructor(host: HTMLElement, makeEngine: EngineFactory, load: ModelLoader) {
     const document = host.ownerDocument;
@@ -49,6 +55,7 @@ export class StageView {
     this.element.append(this.canvas, this.labels, bar);
     host.append(this.element);
     this.engine = makeEngine(this.canvas);
+    this.sharp = this.engine.getHardwareScalingLevel();
     this.stage = new ModelStage(this.engine, load);
     this.stage.scene.onAfterRenderObservable.add(() => this.placeLabels());
     // The wheel zooms the camera and doesn't scroll the page behind it.
@@ -59,11 +66,16 @@ export class StageView {
     this.resizes?.observe(this.canvas);
   }
 
-  /** Shows these figures, saying so while their models load, and which couldn't be read. */
-  async show(figures: readonly Figure[]): Promise<void> {
+  /** Shows these figures, saying so while their models load, and which couldn't be read; in square pixels, where they are looked at as pixel art. */
+  async show(figures: readonly Figure[], { pixelArt = false }: { readonly pixelArt?: boolean } = {}): Promise<void> {
+    const turn = ++this.turn;
     this.element.setAttribute("data-state", "loading");
     this.status.textContent = figures.length === 0 ? "Nothing to show yet." : "Loading…";
     const problems = await this.stage.show(figures);
+    // Others were asked for meanwhile: what is said of the view is theirs to say.
+    if (turn !== this.turn) return;
+    this.element.setAttribute("data-pixel-art", String(pixelArt));
+    this.engine.setHardwareScalingLevel(pixelArt ? ART_PIXEL : this.sharp);
     this.status.textContent = problems.length > 0 || figures.length === 0 ? problems.join(" ") : `${Math.round(this.stage.triangles()).toLocaleString("en")} triangles`;
     this.drawPoses();
     this.element.setAttribute("data-state", problems.length > 0 ? "problems" : "shown");
@@ -71,6 +83,7 @@ export class StageView {
   }
 
   dispose(): void {
+    this.turn += 1;
     this.resizes?.disconnect();
     this.engine.stopRenderLoop();
     this.stage.dispose();

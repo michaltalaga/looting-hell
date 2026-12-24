@@ -30,7 +30,7 @@ export class Workspace {
 
   async load(): Promise<void> {
     for (const collection of this.content.collections) {
-      const records = await this.store.load(collection.id);
+      const records = collection.given ?? (await this.store.load(collection.id));
       this.current.set(collection.id, records);
       this.saved.set(collection.id, new Map(records.map((record) => [idOf(record), record])));
     }

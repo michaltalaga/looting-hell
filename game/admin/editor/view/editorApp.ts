@@ -100,8 +100,10 @@ export class EditorApp {
   private readonly madeVersions = new Map<string, number>();
   /** Files being made from this page, or made last, by record. */
   private readonly making = new Map<string, MakingNow>();
-  private readonly madeListeners = new Set<() => void>();
+  private readonly panelListeners = new Set<() => void>();
   private extras: RecordExtras | null = null;
+  /** The item opened last in each list of the record shown, by the list's key. */
+  private readonly opened = new Map<string, string>();
   private readonly viewer: ModelViewMaker | null;
   /** The menu on the left, and the tabs of the record shown, where it has them. */
   private readonly menu: SideMenu;
@@ -144,7 +146,7 @@ export class EditorApp {
         afterMake: () => this.readJobs(),
         sections: this.sections,
         openRecord: (collection, id) => this.go({ kind: "record", collection, id }),
-        cellsChanged: () => this.tellMadeListeners(),
+        cellsChanged: () => this.tellPanels(),
         bringForward: (section) => this.tabs?.bringForward(section),
       })
       : null;
@@ -327,11 +329,11 @@ export class EditorApp {
 
   private madeChanged(): void {
     this.drawChrome();
-    this.tellMadeListeners();
+    this.tellPanels();
   }
 
-  private tellMadeListeners(): void {
-    for (const listener of [...this.madeListeners]) listener();
+  private tellPanels(): void {
+    for (const listener of [...this.panelListeners]) listener();
   }
 
   /** The state of the shown record's made file and the button that makes it, drawn again as edits change what it would be made from. */
@@ -515,7 +517,11 @@ export class EditorApp {
       onFileSet: (path, file) => void this.takeColours(collectionId, recordId, path, file),
       itemPanels: (path, item, pictured) => this.onItem(collectionId, path, (grid, board, label) => board.itemView(grid, recordId, idOf(item), label, pictured)),
       itemThumbs: (path, item) => this.onItem(collectionId, path, (grid, board) => board.thumbView(grid, recordId, idOf(item))),
-      onItemOpened: (path, item) => void this.onItem(collectionId, path, (grid, board) => grid.cellModels && board.showModel(grid, recordId, idOf(item))),
+      onItemOpened: (path, item) => {
+        this.opened.set(path.join("."), idOf(item));
+        this.onItem(collectionId, path, (grid, board) => grid.cellModels && board.showModel(grid, recordId, idOf(item)));
+        this.tellPanels();
+      },
     };
     if (collection.made && this.made) this.madeBar = h("div", { className: "made", attrs: { "data-testid": "made" } });
     const draftField = collection.drafts ? collection.schema.fields.find((field) => field.key === collection.drafts?.field) : undefined;
@@ -533,13 +539,14 @@ export class EditorApp {
     this.tabs = tabs;
     const caption = extras.viewer && this.gridBoard ? this.gridBoard.modelView(extras.viewer.grids, recordId, extras.viewer.view) : null;
     const aside = [...(extras.viewer ? [h("div", { className: "model-view" }, caption, extras.viewer.host)] : []), ...extras.aside];
-    return aside.length > 0 ? h("div", { className: `with-panel${extras.viewer || extras.large ? " wide" : ""}${extras.large ? " large" : ""}` }, view, h("aside", { className: "panel", attrs: { "data-testid": "panel" } }, ...aside)) : view;
+    const layout = [collection.given ? "sole" : "", extras.viewer || extras.large ? "wide" : "", extras.large ? "large" : ""].filter(Boolean).join(" ");
+    return aside.length > 0 ? h("div", { className: `with-panel ${layout}` }, view, h("aside", { className: "panel", attrs: { "data-testid": "panel" } }, ...aside)) : view;
   }
 
   /** The grids whose rows are this collection's records, where the local server makes their cells. */
   private gridsOnRecords(collectionId: string): FactoryGrid[] {
     if (!this.gridBoard) return [];
-    return (this.workspace.content.grids ?? []).filter((grid) => grid.rowsOnRecords?.collection === collectionId);
+    return (this.workspace.content.grids ?? []).filter((grid) => !grid.putAway && grid.rowsOnRecords?.collection === collectionId);
   }
 
   /** What each grid whose columns are the items of a record's list has for one of them. */
@@ -557,6 +564,7 @@ export class EditorApp {
     const key = `${collectionId}/${recordId}`;
     if (this.extras?.key === key) return this.extras;
     this.stopExtras();
+    this.opened.clear();
     const panels = (this.workspace.content.panels ?? []).filter((candidate) => candidate.collection === collectionId);
     const stops: (() => void)[] = [];
     const aside = panels.filter((panel) => !panel.section).map((panel) => {
@@ -609,13 +617,14 @@ export class EditorApp {
       recordId,
       content: () => this.workspace.snapshot(),
       madeFileUrl: (collectionId, id) => (this.made && this.madeFrom.get(collectionId)?.has(id) ? `${this.made.fileUrl(collectionId, id)}?v=${this.madeVersions.get(`${collectionId}/${id}`) ?? 0}` : null),
+      openedItem: (list) => this.opened.get(list) ?? null,
       cellModelUrl: (gridId, row, column) => this.gridBoard?.modelUrl(gridId, row, column) ?? null,
       onChange: (listener) => {
         const stopEdits = this.workspace.onChange(listener);
-        this.madeListeners.add(listener);
+        this.panelListeners.add(listener);
         return () => {
           stopEdits();
-          this.madeListeners.delete(listener);
+          this.panelListeners.delete(listener);
         };
       },
     };

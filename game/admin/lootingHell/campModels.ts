@@ -1,0 +1,37 @@
+import { CAMP_BUILDINGS } from "../../src/themes/lootingHell/camp.ts";
+import { HELLMOUTH_CAMP } from "../../src/themes/lootingHell/home.ts";
+import { givenModels } from "./givenModels.ts";
+
+/** What the camp's models are for, which the menu groups them by. */
+export const CAMP_KINDS = [
+  { id: "building", label: "Buildings" },
+  { id: "road", label: "The road" },
+  { id: "gathering", label: "Where the band gathers" },
+] as const;
+type CampKind = (typeof CAMP_KINDS)[number]["id"];
+
+/** What stands in every camp besides its buildings, by its model's name (`pipeline/camp/shapes.py`). A new one needs a line here. */
+const THINGS: Readonly<Record<Exclude<CampKind, "building">, Readonly<Record<string, string>>>> = {
+  road: { "gate-of-hell": "Gate of Hell", bridge: "Bridge", "empty-plot": "Empty plot", "building-site": "Building site" },
+  gathering: { "tap-house": "Tap house", "long-table": "Long table", bench: "Bench", kegs: "Kegs", "dice-barrel": "Dice barrel", plunder: "Plunder", whetstone: "Whetstone", sickbed: "Sickbed" },
+};
+
+/** A page of the camp's: one thing, and its model; or a building, and its model at each of its levels. */
+type CampThing = {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: CampKind;
+  readonly models: readonly { readonly model: string; readonly label: string | null }[];
+};
+
+const levelsOf: Readonly<Record<string, { readonly models: number } | undefined>> = CAMP_BUILDINGS;
+const buildings = HELLMOUTH_CAMP.improvements.map(({ id, name }): CampThing => ({
+  id,
+  name,
+  kind: "building",
+  models: Array.from({ length: levelsOf[id]?.models ?? 0 }, (_, index) => ({ model: `${id}-${index + 1}`, label: `Level ${index + 1}` })),
+}));
+const things = (["road", "gathering"] as const).flatMap((kind) => Object.entries(THINGS[kind]).map(([id, name]): CampThing => ({ id, name, kind, models: [{ model: id, label: null }] })));
+
+/** The camp's models (`docs/design/camps.md`): each building at every level it has, what stands along the road, and what the band gathers round. */
+export const CAMP_MODELS = givenModels({ id: "camp", label: "Camp", itemLabel: "thing in camp", given: [...buildings, ...things] });

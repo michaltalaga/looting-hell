@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { NullEngine } from "@babylonjs/core";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { StageView } from "../../../../admin/stage/stageView.ts";
 import { tinyFigure } from "./tinyModels.ts";
 
@@ -53,6 +53,31 @@ describe("the stage on the page", () => {
     const showing = view!.show([]);
     expect(q('[data-testid="stage-status"]').textContent).not.toBe("");
     await showing;
+  });
+
+  it("draws in large square points while it is looked at as pixel art, and sharp again after", async () => {
+    const engine = new NullEngine();
+    let points = engine.getHardwareScalingLevel();
+    // A null engine draws nothing, at no scale of its own: only what it is asked for is kept.
+    vi.spyOn(engine, "setHardwareScalingLevel").mockImplementation((level) => (points = level));
+    const sharp = points;
+    host = document.createElement("div");
+    document.body.append(host);
+    view = new StageView(host, () => engine, () => Promise.resolve(tinyFigure()));
+    await view.show([{ model: "/figure.glb" }], { pixelArt: true });
+    expect(q(".stage").getAttribute("data-pixel-art")).toBe("true");
+    expect(points).toBeGreaterThan(sharp);
+    await view.show([{ model: "/figure.glb" }]);
+    expect(q(".stage").getAttribute("data-pixel-art")).toBe("false");
+    expect(points).toBe(sharp);
+  });
+
+  it("lets what was asked for last have the say, however the ones before end", async () => {
+    const older = opened().show([{ model: "/missing.glb" }], { pixelArt: true });
+    const newer = view!.show([{ model: "/figure.glb" }]);
+    await Promise.all([older, newer]);
+    expect(q(".stage").getAttribute("data-state")).toBe("shown");
+    expect(q(".stage").getAttribute("data-pixel-art")).toBe("false");
   });
 
   it("brings its camera back to the front at a click", async () => {

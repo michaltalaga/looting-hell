@@ -85,6 +85,8 @@ export interface RefField extends FieldBase {
   readonly extra?: readonly Option[];
   /** Every choice in sight as a button, the one in use marked, rather than a list to open. */
   readonly buttons?: boolean;
+  /** A link beside it opens the record chosen, for one that is often looked at or changed from here. */
+  readonly opens?: boolean;
 }
 
 /** Ids of records in another collection, stored as plain ids, or as objects that carry the id under `objectKey`. */
@@ -226,8 +228,33 @@ export interface Collection {
   readonly made?: MadeFile;
   /** Drafts a tool makes for a record to pick one from, such as pictures from a prompt, with a button that asks for more. */
   readonly drafts?: DraftsOf;
+  /**
+   * Where a record's made file comes from, for one that isn't made on its own page, such as a model sculpted
+   * by hand-run scripts: a few words, and the record whose page makes it, if one does. The page then says so
+   * in place of the file's state and what it is made from. Null for the others.
+   */
+  readonly madeElsewhere?: (record: JsonObject, records: readonly JsonObject[]) => MadeElsewhere | null;
+  /**
+   * Out of date, all of it or some records: kept, read and checked like the rest, for what still uses it, but
+   * in no menu and offered nowhere. Only its address, or a link to it, still opens it.
+   */
+  readonly putAway?: true | ((record: JsonObject) => boolean);
+  /** Its records, where the game's own code gives them rather than files of content: shown, never changed. */
+  readonly given?: readonly JsonObject[];
   /** For a page that holds too much to show at once: tabs under its main picture, one shown at a time. What no tab names is in the last. */
   readonly tabs?: readonly PageTab[];
+}
+
+/** Whether a record is kept but no longer shown among the others. */
+export function isPutAway(collection: Collection | undefined, record: JsonObject): boolean {
+  const { putAway } = collection ?? {};
+  return typeof putAway === "function" ? putAway(record) : putAway === true;
+}
+
+export interface MadeElsewhere {
+  readonly words: string;
+  /** The id of the record, in the same collection, whose page makes it. */
+  readonly on?: string;
 }
 
 /** A tab of a record's page, and what is in it. */
@@ -285,9 +312,11 @@ export interface PanelView {
   content(): ContentSnapshot;
   /** Where the file made from a record can be read, or null when none has been made. Changes when it is made again. */
   madeFileUrl(collection: string, recordId: string): string | null;
+  /** The id of the item of one of the record's lists, by the list's key, that the user opened last, or null before they did. */
+  openedItem(list: string): string | null;
   /** Where the 3D model a grid made for a cell can be read, or null when none has been made. Changes when it is made again. */
   cellModelUrl(gridId: string, rowId: string, columnId: string): string | null;
-  /** Called after every edit, and after a file is made. Returns what stops it. */
+  /** Called after every edit, after a file is made and after an item is opened. Returns what stops it. */
   onChange(listener: () => void): () => void;
 }
 

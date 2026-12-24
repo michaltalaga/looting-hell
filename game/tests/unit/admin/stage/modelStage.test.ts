@@ -1,6 +1,6 @@
 import { Color3, NullEngine, PBRMaterial } from "@babylonjs/core";
 import type { TransformNode } from "@babylonjs/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ModelLoader } from "../../../../admin/stage/figure.ts";
 import { ModelStage } from "../../../../admin/stage/modelStage.ts";
 import { tinyClips, tinyFigure, tinyPart } from "./tinyModels.ts";
@@ -88,6 +88,31 @@ describe("the model stage", () => {
     expect(stage.camera.radius).toBe(0.5);
     await stage.show([{ model: "/part.glb" }]);
     expect(stage.camera.radius).not.toBe(0.5);
+  });
+
+  it("looks closely at a thing in focus, from near enough to see it and the hand that holds it", async () => {
+    const holding = (inFocus: boolean) => ({ model: "/figure.glb", attached: [{ model: "/part.glb", bone: "socket_hand_r", inFocus }] });
+    await stage.show([holding(false)]);
+    const whole = { radius: stage.camera.radius, height: stage.camera.target.y };
+    await stage.show([{ model: "/part.glb" }]);
+    await stage.show([holding(true)]);
+    expect(stage.camera.target.y).toBeGreaterThan(whole.height);
+    expect(stage.camera.target.y).toBeCloseTo(1.4, 1);
+    expect(stage.camera.radius).toBeLessThan(whole.radius);
+  });
+
+  it("keeps a figure out of sight until all it wears and holds is there, with what stood there before still shown", async () => {
+    let arrive: (file: Uint8Array) => void = () => undefined;
+    const slow = new ModelStage(engine, (url) => (url === "/part.glb" ? new Promise((resolve) => (arrive = resolve)) : loader(url)));
+    const seen = () => slow.scene.meshes.filter((mesh) => mesh.isEnabled() && mesh.getTotalVertices() > 0 && mesh.name !== "ground").map((mesh) => mesh.name);
+    await slow.show([{ model: "/coat.glb" }]);
+    const showing = slow.show([{ model: "/figure.glb", attached: [{ model: "/part.glb", bone: "socket_hand_r" }] }]);
+    await vi.waitFor(() => expect(slow.scene.meshes.some((mesh) => mesh.name === "head")).toBe(true));
+    expect(seen()).toEqual(["coat"]);
+    arrive(tinyPart());
+    await showing;
+    expect(seen().sort()).toEqual(["blade", "body", "head"]);
+    slow.dispose();
   });
 
   it("gives a wide figure room, so the one beside it stands clear of it", async () => {

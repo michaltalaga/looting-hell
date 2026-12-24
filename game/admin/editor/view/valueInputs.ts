@@ -1,5 +1,6 @@
 import { asArray, idOf, isJsonObject, textOf } from "../json.ts";
 import type { Path } from "../paths.ts";
+import { isPutAway } from "../schema.ts";
 import type { BooleanField, ChoiceField, ColorField, Field, NumberField, Option, RefField, SiblingRefField, TextField } from "../schema.ts";
 import { h } from "./dom.ts";
 import { recordOf, setValue, valueAt } from "./editTarget.ts";
@@ -105,9 +106,16 @@ export function recordChoices(target: EditTarget, collectionId: string, where?: 
     .toSorted((a, b) => a.label.localeCompare(b.label, "en"));
 }
 
+/** The same choices but for the records put away, which only where one is chosen already (`current`) is still named. */
+export function offeredChoices(target: EditTarget, collectionId: string, where?: RefField["where"], current = ""): Option[] {
+  const collection = target.workspace.collection(collectionId);
+  const away = new Set(target.workspace.records(collectionId).filter((record) => isPutAway(collection, record)).map(idOf));
+  return recordChoices(target, collectionId, where).filter(({ id }) => id === current || !away.has(id));
+}
+
 /** Every choice a reference offers: its fixed values first, then the records. */
-export function refChoices(field: RefField, target: EditTarget): Option[] {
-  return [...(field.extra ?? []), ...recordChoices(target, field.collection, field.where)];
+export function refChoices(field: RefField, target: EditTarget, current: string): Option[] {
+  return [...(field.extra ?? []), ...offeredChoices(target, field.collection, field.where, current)];
 }
 
 /** A list to pick one of the choices from, with words for none; a value no choice has stays, marked as missing. */
@@ -126,7 +134,8 @@ export function select(choices: readonly Option[], current: string, onPick: (id:
 
 function refSelect(field: RefField, target: EditTarget, path: Path): HTMLSelectElement {
   const store = (id: string) => setValue(target, path, id === "" && field.none !== undefined ? null : id);
-  return select(refChoices(field, target), textOf(valueAt(target, path)), store, field.none ?? "Choose…");
+  const current = textOf(valueAt(target, path));
+  return select(refChoices(field, target, current), current, store, field.none ?? "Choose…");
 }
 
 function choiceSelect(field: ChoiceField, target: EditTarget, path: Path): HTMLSelectElement {
