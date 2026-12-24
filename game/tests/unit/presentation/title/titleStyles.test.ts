@@ -11,7 +11,7 @@ import { ManualFrames, stubCanvases } from "./titleTestKit";
 
 const ENTRIES: readonly TitleEntryModel[] = [
   { id: "campaign", label: "Campaign", value: null },
-  { id: "skirmish", label: "Skirmish", value: null },
+  { id: "account", label: "Account", value: null },
   { id: "style", label: "Title screen", value: "Any" },
 ];
 /** Long enough for every style's opening, its timed effects and several of its repeating ones. */

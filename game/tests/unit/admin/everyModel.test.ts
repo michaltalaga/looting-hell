@@ -20,7 +20,7 @@ const SCENES: Readonly<Record<string, Describe>> = { models: modelScene, warband
 /** The models no page of the editor shows, on purpose. Anything else in the game's models folder must be on one. */
 const NOT_SHOWN: Readonly<Record<string, RegExp>> = {
   "moves, with nothing to see": /\/(clips(-\w+)?|moves\/[\w-]+)\.glb$/,
-  "the first fighters' bodies, clothes and gear, which the first skirmish still draws": /^(bodies|fighters|parts)\//,
+  "the first fighters' bodies, clothes and gear, drawn only for a fighter type without a dressed figure": /^(bodies|fighters|parts)\//,
   "the first pixel fighters": /^pixel-fighters\//,
   "the skeletons made whole, before there was one to dress": /^trial\/((sculpted\/)?skeleton(-swordsman)?|creatures\/\w+\/(nailed-skeleton|held\/notched-sword))\.glb$/,
   "models of the style before the grim one, which only the trial battle still fields": /^trial\/(sculpted\/)?(dog|peasant-woman|three-armed-man|worm)\.glb$/,

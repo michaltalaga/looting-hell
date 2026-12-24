@@ -47,19 +47,16 @@ interface Shown {
   row: number;
 }
 
-/** Where a fighter is drawn and what it plays, for effects that take its place, such as a ragdoll. */
+/** Where a fighter is drawn and the frame it shows, for what is drawn on it, such as lit eyes. */
 export interface FighterPose {
   readonly position: Vector3;
   /** Its turn about the upright, in radians: 0 faces +Z. */
   readonly turn: number;
   /** Its turn and move together, without the model's mirror: a part's instance matrix is `world × placement × worldInverse`. */
   readonly placement: Matrix;
-  readonly clip: string;
   /** The row of its body's animation texture shown now. */
   readonly row: number;
   readonly body: BakedBody;
-  /** The body's parts it shows, by index into `body.parts`, each in its colour. */
-  readonly wears: readonly { readonly part: number; readonly colour: Color3 }[];
 }
 
 /**
@@ -78,7 +75,6 @@ export class FighterCrowd {
   private readonly held = new Map<string, HeldModel | Promise<unknown> | null>();
   private readonly batches = new Map<Mesh, InstanceBatch>();
   private readonly shown = new Map<BattleFighterId, Shown>();
-  private readonly hidden = new Set<BattleFighterId>();
   private readonly scratch = { place: new Matrix(), socket: new Matrix(), product: new Matrix() };
   private readonly fits = new WeakMap<HeldPart, Matrix>();
   /** How far ahead of its spot each figure strikes, worked out at its first strike. */
@@ -108,28 +104,19 @@ export class FighterCrowd {
       present.add(fighter.id);
       const figure = figureOf(fighter);
       const body = figure ? this.body(figure.body) : null;
-      if (!figure || !body || this.hidden.has(fighter.id)) continue;
+      if (!figure || !body) continue;
       this.drawFighter(fighter, figure, body, time, elapsed);
     }
     for (const id of this.shown.keys()) if (!present.has(id)) this.shown.delete(id);
     for (const batch of this.batches.values()) batch.finish();
   }
 
-  hide(fighterId: BattleFighterId): void {
-    this.hidden.add(fighterId);
-  }
-
-  show(fighterId: BattleFighterId): void {
-    this.hidden.delete(fighterId);
-  }
-
   poseOf(fighterId: BattleFighterId, figure: FighterFigure | null): FighterPose | null {
     const shown = this.shown.get(fighterId);
     const body = figure ? this.body(figure.body) : null;
-    if (!shown || !body || !figure) return null;
+    if (!shown || !body) return null;
     const placement = placementOf(shown.turn, shown.position.x, shown.position.z, new Matrix());
-    const wears = body.parts.flatMap((part, index) => (figure.show.includes(part.name) ? [{ part: index, colour: colourOf(figure, part.name) }] : []));
-    return { position: shown.position.clone(), turn: shown.turn, placement, clip: shown.clip, row: shown.row, body, wears };
+    return { position: shown.position.clone(), turn: shown.turn, placement, row: shown.row, body };
   }
 
   /** How tall a figure stands, in metres; null while its body is loading. */

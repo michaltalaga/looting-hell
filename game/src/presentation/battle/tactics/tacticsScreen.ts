@@ -16,7 +16,7 @@ import type { GridStage } from "../boardStage";
 import type { FighterFigure } from "../fighterFigure";
 import { StylePicker } from "../stylePicker";
 import "../../dom/styles.css";
-import "../skirmish.css";
+import "../battleScreen.css";
 import "./tactics.css";
 
 const PERCENT = 100;
@@ -49,15 +49,15 @@ export class TacticsScreen implements TacticalView {
     this.look = look;
     this.viewport = new BattleViewport(makeEngine, look.stage);
     // The bar is drawn again whenever what it shows changes; the look's picker moves into each new bar, keeping its state.
-    this.lookSlot = el("div", { className: "skirmish-look-slot" });
+    this.lookSlot = el("div", { className: "battle-look-slot" });
     this.slots = {
-      bar: el("div", { className: "skirmish-bar-slot" }),
+      bar: el("div", { className: "battle-bar-slot" }),
       panel: el("div", { className: "side-slot first" }),
-      hint: el("div", { className: "skirmish-hint-slot" }),
+      hint: el("div", { className: "battle-hint-slot" }),
       banner: el("div", { className: "tactics-banner-slot" }),
     };
     const { canvas, tags, frameRate } = this.viewport;
-    this.element = el("div", { className: "skirmish tactics", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, tags, this.slots.bar, this.slots.panel, this.slots.hint, this.slots.banner, frameRate);
+    this.element = el("div", { className: "battle-screen tactics", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, tags, this.slots.bar, this.slots.panel, this.slots.hint, this.slots.banner, frameRate);
     root.append(this.element);
     this.viewport.attach({ click: (x, y) => this.clickAt(x, y), key: (code) => this.key(code) });
   }
@@ -98,7 +98,7 @@ export class TacticsScreen implements TacticalView {
         "div",
         { className: "tactics-lines" },
         model.strikeLine ? el("p", { className: "tactics-strike", attrs: { "data-testid": "strike-line", role: "log" } }, model.strikeLine) : null,
-        el("p", { className: `skirmish-hint${model.notice ? " notice" : ""}`, attrs: { "data-testid": "hint", role: "status" } }, model.notice ?? model.hint),
+        el("p", { className: `battle-hint${model.notice ? " notice" : ""}`, attrs: { "data-testid": "hint", role: "status" } }, model.notice ?? model.hint),
       ));
     this.put("banner", [model.banner], () => (model.banner ? this.banner(model.banner) : el("span")));
   }
@@ -182,8 +182,8 @@ export class TacticsScreen implements TacticalView {
   private bar(model: TacticalViewModel): HTMLElement {
     return el(
       "header",
-      { className: "skirmish-bar" },
-      el("span", { className: "skirmish-title" }, model.title),
+      { className: "battle-bar" },
+      el("span", { className: "battle-title" }, model.title),
       el("span", { className: "tactics-heading", attrs: { "data-testid": "round" } }, model.heading),
       model.turn ? el("span", { className: `tactics-turn${model.yourTurn ? " yours" : ""}`, attrs: { "data-testid": "turn" } }, model.turn) : null,
       this.lookSlot,

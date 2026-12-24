@@ -1,13 +1,14 @@
 import { Matrix, Mesh, NullEngine, PBRMaterial, Scene, StandardMaterial, Texture, VertexBuffer, VertexData } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { BoardView } from "../../../../src/presentation/battle/babylon/boardView";
-import { SheetGround } from "../../../../src/presentation/battle/babylon/sheetGround";
+import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
 import { planarMapped } from "../../../../src/presentation/battle/babylon/planarMapping";
 import { ShapeBuilder } from "../../../../src/presentation/battle/babylon/shapeBuilder";
 import { SURFACE_TEXTURES } from "../../../../src/presentation/battle/babylon/surfaceTextures";
 import { TexturedSurfaces } from "../../../../src/presentation/battle/babylon/texturedSurfaces";
+import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { boardOf } from "../../support/battleFixtures";
 
 let engine: NullEngine;
@@ -126,16 +127,12 @@ describe("textured surfaces", () => {
     // The board's own ground is trodden earth, coloured by the board in its vertices.
     expect(((surfaces.ground("ground") as PBRMaterial).albedoTexture as Texture).url).toBe("textures/surfaces/earth-albedo.png");
     const board = boardOf({ surfaces: [{ kind: "road", area: { x0: 7, z0: 0, x1: 13, z1: 20 } }] });
-    await new BoardView(scene, new SheetGround(scene, surfaces), surfaces, new ModelLibrary(scene, () => Promise.reject(new Error("no models"))), () => null).show(board, []);
-    const patch = scene.getMeshByName("road") as Mesh;
+    const slab = slabGround((shown) => new HexSpace(shown))(scene, surfaces);
+    await new BoardView(scene, slab, surfaces, new ModelLibrary(scene, () => Promise.reject(new Error("no models"))), () => null).show(board, []);
+    const patch = scene.getMeshByName("cells road") as Mesh;
     expect(patch.material).toBe(road);
-    const ground = scene.getMeshByName("ground") as Mesh;
-    expect(ground.material).toBe(surfaces.ground("ground"));
-    expect(ground.isVerticesDataPresent(VertexBuffer.ColorKind)).toBe(true);
-    expect((scene.getMeshByName("surrounds") as Mesh).material).toBe(ground.material);
-    const us = (patch.getVerticesData(VertexBuffer.UVKind) ?? []).filter((_, index) => index % 2 === 0);
-    expect(Math.min(...us)).toBeCloseTo(7);
-    expect(Math.max(...us)).toBeCloseTo(13);
+    expect(patch.isVerticesDataPresent(VertexBuffer.ColorKind)).toBe(true);
+    expect((scene.getMeshByName("cliff") as Mesh).material).toBe(surfaces.ground("ground"));
   });
 
   it("plain surfaces leave models' own materials and every patch of ground plain", () => {

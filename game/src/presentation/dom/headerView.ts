@@ -11,7 +11,6 @@ export function headerView(model: HeaderModel, emit: Emit, besideFunds: HTMLElem
     el("span", { className: "divider", attrs: { "aria-hidden": "true" } }),
     el("div", { className: "warband" }, el("span", { className: "warband-name" }, model.warbandName), el("span", { className: "muted small" }, model.summary)),
     el("nav", { className: "steps", attrs: { "aria-label": "Between fights" } }, ...stepItems(model.steps, emit)),
-    el("a", { className: "skirmish-link", attrs: { href: "battle.html", title: "Try fighters and boards in 3D" } }, "Skirmish"),
     el(
       "div",
       { className: "funds", attrs: { "data-testid": "funds" } },

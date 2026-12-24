@@ -4,7 +4,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Point } from "../../../../src/domain/battle/point";
 import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { BattleStage } from "../../../../src/presentation/battle/babylon/battleStage";
-import { deathClipsOnly } from "../../../../src/presentation/battle/babylon/fallShow";
+import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
+import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
 import type { PixelLens } from "../../../../src/presentation/battle/babylon/pixel/pixelLens";
 import { FLAT, PERSPECTIVE } from "../../../../src/presentation/battle/babylon/pixel/pixelLens";
@@ -41,7 +42,7 @@ beforeEach(() => {
 afterEach(() => engine.dispose());
 
 type Look = (sights: SightKeeper) => BoardStage;
-const smooth: Look = (sights) => new BattleStage(engine, NO_FILES, () => null, { surfaces: (scene) => new FlatSurfaces(scene), falls: deathClipsOnly, atmosphere: stillAir, sights });
+const smooth: Look = (sights) => new BattleStage(engine, NO_FILES, () => null, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir, sights });
 const pixelsThrough = (lens: PixelLens): Look => (sights) => new PixelStage(engine, NO_FILES, () => null, { pixelSize: PIXEL, lens }, sights);
 const pixels = pixelsThrough(FLAT);
 const pixelsInPerspective = pixelsThrough(PERSPECTIVE);

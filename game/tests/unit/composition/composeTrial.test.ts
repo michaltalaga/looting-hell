@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { TacticalViewModel } from "../../../src/application/battle/tactics/tacticalModel";
-import { bandSizeFrom, composeTrial, FIRST_TRIAL_LOOK, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_FIGURES, TRIAL_MOODS, trialLooks, trialPlaces } from "../../../src/composition/composeTrial";
+import { bandSizeFrom, MOST_A_SIDE, composeTrial, FIRST_TRIAL_LOOK, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_FIGURES, TRIAL_MOODS, trialLooks, trialPlaces } from "../../../src/composition/composeTrial";
 import { swinging } from "../../../src/domain/battle/blow";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
@@ -21,7 +21,7 @@ import { boardOf, fighterOf } from "../support/battleFixtures";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 const read = (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))));
-const BIGGEST = Math.max(...TRIAL_BAND_SIZES);
+const BIGGEST = MOST_A_SIDE;
 const PLACES = trialPlaces("bright");
 const KINDS = [...new Set(TRIAL_BANDS.flatMap((band) => band.recruits.map((recruit) => recruit.id)))];
 /** Everyone the figures on trial draw: the trial's own fighters, and those that only missions field. */
@@ -111,13 +111,13 @@ describe("the trial battle", () => {
     expect(finished()).toBe(1);
   });
 
-  it("takes its size from the address, if it is one on offer", () => {
-    expect(bandSizeFrom("?fighters=20")).toBe(20);
-    for (const search of ["", "?fighters=7", "?fighters=many", "?fighters=2000"]) expect(bandSizeFrom(search)).toBe(TRIAL_BAND_SIZES[0]);
+  it("takes its size from the address, if a side may bring that many", () => {
+    for (const size of [1, 7, 20, 50]) expect(bandSizeFrom(`?fighters=${size}`)).toBe(size);
+    for (const search of ["", "?fighters=0", "?fighters=7.5", "?fighters=many", "?fighters=2000"]) expect(bandSizeFrom(search)).toBe(TRIAL_BAND_SIZES[0]);
   });
 
   it("draws the hex battle's looks with the figures made for each, opening in ordinary 3D", () => {
-    const { bright: looks, grimdark } = trialLooks({ read, modelUrl: () => null, settings: { read: () => null, write: () => {} } }, openingOnBand(1280, 800));
+    const { bright: looks, grimdark } = trialLooks({ read, modelUrl: () => null }, openingOnBand(1280, 800));
     expect(looks.map((look) => look.id)).toEqual(expect.arrayContaining([FIRST_TRIAL_LOOK, "pixel-3", "pixel-3-perspective"]));
     const others: Readonly<Record<string, TrialFigures>> = { [FIRST_TRIAL_LOOK]: TRIAL_FIGURES.smooth, "pixel-3-old-figures": TRIAL_FIGURES.pixelByScript };
     for (const look of looks) {

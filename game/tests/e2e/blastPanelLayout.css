@@ -1,8 +1,0 @@
-/* The blast test panel's screenshot holds its layout only: no 3D view behind its corners, and no letters, which CI's Chromium draws a little differently. */
-.bench-canvas {
-  visibility: hidden;
-}
-.bench-hud * {
-  -webkit-text-fill-color: transparent;
-  text-shadow: none;
-}

@@ -1,7 +1,6 @@
 import { composeBattlefield } from "../src/composition/composeBattlefield.ts";
 import { FIRST_TRIAL_LOOK, trialLooks } from "../src/composition/composeTrial.ts";
 import { SeededRandom } from "../src/infrastructure/random/seededRandom.ts";
-import { KeyValueSettingStore } from "../src/infrastructure/storage/keyValueSettingStore.ts";
 import { boardEngine } from "../src/presentation/battle/babylon/boardEngine.ts";
 import { startingStyle } from "../src/presentation/battle/stylePicker.ts";
 import { EffectRegistry } from "../src/rules/effects/effectRegistry.ts";
@@ -34,10 +33,7 @@ import "./admin.css";
 const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
 
-const SETTINGS_PREFIX = "looting-hell.";
-
 const ruleset = standardRuleset();
-const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
 const http = (url: string, init?: RequestInit) => fetch(url, init);
 const jobs = new HttpJobs(JOBS_API, http);
 const madeFiles = new HttpMadeFiles(MADE_API, http, jobs);
@@ -47,7 +43,7 @@ const battlefields = battlefieldPanel({
   makeEngine: boardEngine,
   make: (terrain, props, number) => composeBattlefield(terrain, props, new SeededRandom(number)),
   looks: (modelUrl, opening) => {
-    const looks = trialLooks({ read: loadModel, modelUrl, settings }, opening).grimdark;
+    const looks = trialLooks({ read: loadModel, modelUrl }, opening).grimdark;
     return ({ id, pixelArt }) => startingStyle(looks, pixelArt ? id : FIRST_TRIAL_LOOK, null);
   },
   versions: GAME_VERSIONS,

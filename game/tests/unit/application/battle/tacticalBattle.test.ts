@@ -16,8 +16,8 @@ import type { BattleReport } from "../../../../src/domain/contracts/battleReport
 import type { Theme } from "../../../../src/domain/model/theme";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
-import { StandardBattleRules } from "../../../../src/rules/battle/standardBattleRules";
 import { EDGE_AND_FAR_HALF } from "../../../../src/rules/battle/tactics/edgeAndFarHalf";
+import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/standardTacticalRules";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 import { battleOf, boardOf, fighterOf, tacticalOf, weaponOf } from "../../support/battleFixtures";
 import { context, mustered } from "../../support/fixtures";
@@ -305,7 +305,7 @@ describe("setting a turn-based battle up", () => {
   const band = (prefix: string, count: number) => Array.from({ length: count }, (_, index) => ({ id: `${prefix}${index}`, name: `${prefix}${index}`, recruitId: "rioter", stats: { move: 4, wounds: 2 }, weapons: [weaponOf(`${prefix}-club`, 1, 2, 3, 1, 3)] }));
 
   it("keeps fighters set down by hand in the reserve, and puts the rest on distinct hexes of their zone", () => {
-    const state = setUpTactics({ board, space, plan: EDGE_AND_FAR_HALF, rules: new StandardBattleRules(), random: new SeededRandom(2), sides: [{ side: side("south"), fighters: band("a", 3), placement: "byHand" }, { side: side("north"), fighters: band("x", 5), placement: "atRandom" }] });
+    const state = setUpTactics({ board, space, plan: EDGE_AND_FAR_HALF, tactics: new StandardTacticalRules(), random: new SeededRandom(2), sides: [{ side: side("south"), fighters: band("a", 3), placement: "byHand" }, { side: side("north"), fighters: band("x", 5), placement: "atRandom" }] });
     expect(state.reserve.map((one) => one.id)).toEqual(["a0", "a1", "a2"]);
     const placed = state.battle.fighters;
     expect(placed).toHaveLength(5);
@@ -318,7 +318,7 @@ describe("setting a turn-based battle up", () => {
 
   it("leaves out fighters its zone has no room for", () => {
     const tight = { ...EDGE_AND_FAR_HALF, zone: () => [space.cells[0] as Point] };
-    const state = setUpTactics({ board, space, plan: tight, rules: new StandardBattleRules(), random: new SeededRandom(2), sides: [{ side: side("north"), fighters: band("x", 3), placement: "atRandom" }] });
+    const state = setUpTactics({ board, space, plan: tight, tactics: new StandardTacticalRules(), random: new SeededRandom(2), sides: [{ side: side("north"), fighters: band("x", 3), placement: "atRandom" }] });
     expect(state.battle.fighters).toHaveLength(1);
   });
 });

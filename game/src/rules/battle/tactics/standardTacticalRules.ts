@@ -4,7 +4,7 @@ import type { StrikeOdds, StrikeRoll, TacticalRules } from "../../../domain/batt
 import type { Weapon } from "../../../domain/battle/weapon";
 import type { Stats } from "../../../domain/model/stats";
 import type { RandomSource } from "../../../domain/ports/randomSource";
-import { ATTACKS, CRITICAL, DAMAGE, MOVE, RANGE, STRENGTH, TOUGHNESS } from "../../standard/stats";
+import { ATTACKS, CRITICAL, DAMAGE, MOVE, RANGE, STRENGTH, TOUGHNESS, WOUNDS } from "../../standard/stats";
 
 /** Cells a fighter walks in an activation for each point of Move. */
 const STEPS_PER_MOVE = 1;
@@ -30,6 +30,10 @@ const stat = (stats: Stats, id: string) => stats[id] ?? 0;
  */
 export class StandardTacticalRules implements TacticalRules {
   readonly unarmed = BARE_HANDS;
+
+  wounds(stats: Stats): number {
+    return Math.max(1, stat(stats, WOUNDS.id));
+  }
 
   steps(fighter: BattleFighter): number {
     return Math.max(1, stat(fighter.stats, MOVE.id) * STEPS_PER_MOVE);

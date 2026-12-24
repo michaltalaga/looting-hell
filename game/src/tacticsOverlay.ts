@@ -22,7 +22,7 @@ const MISSION_LOOK_SETTING = "mission-look";
  */
 export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, random: RandomSource, settings: SettingStore): Promise<BattleReport> {
   const files = siteModelFiles((url) => fetch(url));
-  const looks = trialLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files), settings }, openingOnBand(window.innerWidth, window.innerHeight)).grimdark;
+  const looks = trialLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files) }, openingOnBand(window.innerWidth, window.innerHeight)).grimdark;
   const look = startingStyle(looks, new URLSearchParams(window.location.search).get("look"), settings.read(MISSION_LOOK_SETTING) ?? FIRST_TRIAL_LOOK);
   const host = document.body.appendChild(document.createElement("div"));
   const screen = new TacticsScreen(host, boardEngine, look);

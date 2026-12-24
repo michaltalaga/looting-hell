@@ -56,10 +56,6 @@ export class DriftingAir {
     this.spot = spot;
   }
 
-  get systemCount(): number {
-    return this.systems.length;
-  }
-
   /** Fills the air over this board, in place of the last board's. */
   fill(board: Board): void {
     this.clear();

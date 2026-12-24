@@ -1,6 +1,5 @@
 import type { Board } from "../../../src/domain/battle/board";
 import type { BattleFighter, BattleState } from "../../../src/domain/battle/battleState";
-import { HOLD } from "../../../src/domain/battle/battleState";
 import type { Area } from "../../../src/domain/battle/point";
 import type { PropDefinition, TerrainType } from "../../../src/domain/model/battlefield";
 import type { Stats } from "../../../src/domain/model/stats";
@@ -9,7 +8,6 @@ import type { TacticalState } from "../../../src/domain/battle/tacticalState";
 import type { RandomSource } from "../../../src/domain/ports/randomSource";
 import type { TacticalContext } from "../../../src/application/battle/tactics/tacticalCommands";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
-import { StandardBattleRules } from "../../../src/rules/battle/standardBattleRules";
 import { StandardTacticalRules } from "../../../src/rules/battle/tactics/standardTacticalRules";
 import { charging, flanking } from "../../../src/rules/battle/tactics/strikeEdges";
 import { STEP_BY_STEP } from "../../../src/rules/battle/tactics/stepByStepPlayback";
@@ -37,7 +35,7 @@ export function boardOf(more: Partial<Board> = {}): Board {
 export const AVERAGE: Stats = { move: 4, toughness: 3, wounds: 1, size: 2 };
 
 export function fighterOf(id: string, sideId: string, more: Partial<BattleFighter> = {}): BattleFighter {
-  return { id, sideId, name: id, recruitId: "rioter", stats: AVERAGE, at: { x: 10, z: 10 }, facing: { x: 0, z: 1 }, wounds: 1, woundsLeft: 1, order: HOLD, route: [], activity: "idle", blow: null, recovery: 0, ...more };
+  return { id, sideId, name: id, recruitId: "rioter", stats: AVERAGE, at: { x: 10, z: 10 }, facing: { x: 0, z: 1 }, wounds: 1, woundsLeft: 1, route: [], activity: "idle", blow: null, ...more };
 }
 
 export function battleOf(fighters: readonly BattleFighter[], more: Partial<BattleState> = {}): BattleState {
@@ -49,7 +47,6 @@ export function battleOf(fighters: readonly BattleFighter[], more: Partial<Battl
     ],
     fighters,
     clock: 0,
-    nextSerial: fighters.length + 1,
     winner: null,
     ...more,
   };
@@ -67,6 +64,5 @@ export function tacticalOf(fighters: readonly BattleFighter[], more: Partial<Tac
 
 /** The providers of a turn-based battle on an empty board of hexes, its dice given. */
 export function tacticalContext(random: RandomSource, board: Board = boardOf()): TacticalContext {
-  const rules = new StandardBattleRules();
-  return { space: new HexSpace(board), rules, tactics: new StandardTacticalRules(), edges: [flanking, charging], playback: STEP_BY_STEP, random };
+  return { space: new HexSpace(board), tactics: new StandardTacticalRules(), edges: [flanking, charging], playback: STEP_BY_STEP, random };
 }

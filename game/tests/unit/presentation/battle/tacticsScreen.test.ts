@@ -9,7 +9,8 @@ import type { Point } from "../../../../src/domain/battle/point";
 import type { BattleReport } from "../../../../src/domain/contracts/battleReport";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
-import { deathClipsOnly } from "../../../../src/presentation/battle/babylon/fallShow";
+import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
+import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
 import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
 import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
@@ -27,7 +28,7 @@ const lookNamed = (id: string): BoardLook => ({
   id,
   name: id,
   picture: null,
-  stage: (engine) => new GridBattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), falls: deathClipsOnly, atmosphere: stillAir }),
+  stage: (engine) => new GridBattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir }),
   figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
 });
 const LOOKS = [lookNamed("plain"), lookNamed("other")];

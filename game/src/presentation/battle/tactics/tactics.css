@@ -1,4 +1,4 @@
-/* The turn-based battle on hexes: the skirmish screen's look, with the round in the bar and a banner to leave by. */
+/* The turn-based battle on hexes: the battle screen's look (battleScreen.css), with the round in the bar and a banner to leave by. */
 .tactics {
   z-index: 20;
 }
@@ -19,7 +19,7 @@
   background: var(--gold-tag);
   color: var(--gold-tag-text);
 }
-.tactics .skirmish-bar button:disabled,
+.tactics .battle-bar button:disabled,
 .tactics-chip:disabled {
   opacity: 0.55;
   cursor: default;
@@ -131,11 +131,11 @@
 
 /* A phone, held either way: one line of actions at the top, the band in a row along the bottom, the board between. */
 @media (max-width: 760px), (max-height: 500px) {
-  .tactics .skirmish-bar {
+  .tactics .battle-bar {
     gap: 8px;
     padding: 6px 8px;
   }
-  .tactics .skirmish-title,
+  .tactics .battle-title,
   .tactics .tactics-turn,
   .tactics .side-head,
   .tactics[data-phase="deployment"] .tactics-heading {
@@ -145,8 +145,8 @@
     font-size: 1rem;
     white-space: nowrap;
   }
-  .tactics .skirmish-bar .plain-button,
-  .tactics .skirmish-bar .fight-button {
+  .tactics .battle-bar .plain-button,
+  .tactics .battle-bar .fight-button {
     min-width: 0;
     padding: 8px 10px;
     font-size: 0.95rem;
@@ -191,11 +191,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .tactics .skirmish-hint-slot {
+  .tactics .battle-hint-slot {
     bottom: 84px;
     width: 94%;
   }
-  .tactics .skirmish-hint {
+  .tactics .battle-hint {
     padding: 4px 12px;
     font-size: 0.8rem;
     text-align: center;

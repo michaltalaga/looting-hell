@@ -29,7 +29,7 @@ if (!root) throw new Error("The page has no #app element");
 const { search } = window.location;
 const files = siteModelFiles((url) => fetch(url));
 const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
-const looks = trialLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files), settings }, openingOnBand(window.innerWidth, window.innerHeight));
+const looks = trialLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files) }, openingOnBand(window.innerWidth, window.innerHeight));
 const mood = moodFrom(search, settings.read(TRIAL_MOOD_SETTING));
 const look = startingStyle(looks[mood], new URLSearchParams(search).get("look"), settings.read(TRIAL_LOOK_SETTING) ?? FIRST_TRIAL_LOOK);
 const screen = new TacticsScreen(root, boardEngine, look);

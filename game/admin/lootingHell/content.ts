@@ -62,7 +62,7 @@ function cooldownNote(ability: JsonObject): string | undefined {
 
 const idsOf = (records: readonly JsonObject[]) => records.map(idOf);
 
-/** What only the first fighters were made from, before the dressed figures: kept in the files, since the first skirmish still draws them, and shown nowhere. */
+/** What only the first fighters were made from, before the dressed figures: kept in the files, since a fighter type without a dressed figure is still drawn from them, and shown nowhere. */
 const hidden = (field: Field): Field => ({ ...field, hidden: true });
 const putAway = (collection: Collection): Collection => ({ ...collection, putAway: true });
 

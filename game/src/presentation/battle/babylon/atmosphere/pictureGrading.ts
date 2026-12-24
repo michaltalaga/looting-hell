@@ -9,13 +9,6 @@ export interface Grade {
   readonly curves: Readonly<Partial<Record<"globalSaturation" | "shadowsHue" | "shadowsDensity" | "shadowsSaturation" | "highlightsHue" | "highlightsDensity" | "highlightsSaturation", number>>>;
 }
 
-/** The scene test's night: brighter, more contrast, less colour overall, blue in the shadows, warm in the highlights: moonlight and firelight. */
-export const NIGHT_GRADE: Grade = {
-  exposure: 1.6,
-  contrast: 1.25,
-  vignette: 2.4,
-  curves: { globalSaturation: -12, shadowsHue: 215, shadowsDensity: 35, shadowsSaturation: 30, highlightsHue: 32, highlightsDensity: 25, highlightsSaturation: 20 },
-};
 /** Daylight over a board in hell: bright and full of colour, the shadows warmed by the fires below. */
 export const HELL_GRADE: Grade = {
   exposure: 1.65,

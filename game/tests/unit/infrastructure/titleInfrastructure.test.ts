@@ -45,10 +45,9 @@ describe("location navigator", () => {
     const visited: string[] = [];
     const navigator = new LocationNavigator((url) => visited.push(url), PAGE_ADDRESSES);
     navigator.open("games");
-    navigator.open("skirmish");
     navigator.open("account");
     navigator.open("title");
-    expect(visited).toEqual(["games.html", "battle.html", "/account", "./"]);
+    expect(visited).toEqual(["games.html", "/account", "./"]);
   });
 
   it("opens a page with what it shows in its address", () => {

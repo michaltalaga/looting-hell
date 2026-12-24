@@ -125,11 +125,6 @@ export class Fires {
     this.flame = flame;
   }
 
-  /** How many particle systems burn now: a few for each kind of glowing prop, however many there are. */
-  get systemCount(): number {
-    return this.systems.length;
-  }
-
   /** Lights these glows' fires, in place of those burning before: their lights burn as bright as fire, and flicker. What shines without burning keeps its steady light. */
   light(glows: readonly Glow[]): void {
     this.clear();

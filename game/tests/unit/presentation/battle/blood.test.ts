@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import type { TacticalEvent } from "../../../../src/domain/battle/tacticalEvents";
 import { Spatter } from "../../../../src/presentation/battle/babylon/blood/spatter";
 import type { Spill } from "../../../../src/presentation/battle/babylon/blood/spill";
 import { BLOOD, spillOf } from "../../../../src/presentation/battle/babylon/blood/spill";
-import type { BoardEvent, StageFrame } from "../../../../src/presentation/battle/boardStage";
+import type { StageFrame } from "../../../../src/presentation/battle/boardStage";
 import type { FighterFigure, Spillage } from "../../../../src/presentation/battle/fighterFigure";
 import { battleOf, boardOf, fighterOf } from "../../support/battleFixtures";
 
@@ -17,7 +18,7 @@ describe("what an event spills", () => {
   const striker = fighterOf("a", "south", { at: { x: 10, z: 8 } });
   const hurt = fighterOf("b", "north", { at: { x: 10, z: 10 }, facing: { x: 0, z: -1 } });
   const frameOf = (fighters: readonly BattleFighter[], figure: FighterFigure | null = FIGURE): StageFrame => ({ state: battleOf(fighters), chosen: new Set(), props: [], sideIndex: () => 0, figureOf: () => figure });
-  const wounded: BoardEvent = { type: "struck", attackerId: "a", defenderId: "b", result: "wounded", wounds: 3 };
+  const wounded: TacticalEvent = { type: "struck", attackerId: "a", defenderId: "b", result: "wounded", wounds: 3 };
   const tall = () => TALL;
 
   it("is blood, from the body of the one wounded, the way the blow went", () => {

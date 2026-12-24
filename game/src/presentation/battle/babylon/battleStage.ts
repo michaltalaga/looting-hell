@@ -4,10 +4,11 @@ import type { Board } from "../../../domain/battle/board";
 import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
 import { isStanding } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
-import type { Mood, PropDefinition } from "../../../domain/model/battlefield";
+import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
+import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { Sight, SightKeeper } from "../boardSight";
 import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, isSamePlace, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../boardSight";
-import type { BoardEvent, BoardStage, Picked, ScreenSpot, StageFrame } from "../boardStage";
+import type { BoardStage, Picked, ScreenSpot, StageFrame } from "../boardStage";
 import type { ModelUrl } from "../modelCatalogue";
 import { BloodView } from "./blood/bloodView";
 import { Spatter } from "./blood/spatter";
@@ -21,12 +22,8 @@ import { Markers } from "./markers";
 import { ModelLibrary } from "./modelLibrary";
 import type { ReadModel } from "./modelLibrary";
 import { applyMood } from "./mood";
-import { SheetGround } from "./sheetGround";
-import type { FallShow, FallShowFactory } from "./fallShow";
 import type { SurfaceLookFactory } from "./surfaceLook";
 import type { AtmosphereFactory, BoardAtmosphere } from "./atmosphere/boardAtmosphere";
-import type { ArtStyle, StageStyling, StageStylingFactory } from "./artStyle";
-import { UNSTYLED } from "./artStyle";
 
 const SHADOW_MAP_SIZE = 2048;
 /** The way moonlight travels: from high in the north, toward the camera as it first looks up the board. */
@@ -46,22 +43,17 @@ const PICK_RADIUS = 30;
 const CHEST_HEIGHT = 1;
 const HEAD_HEIGHT = 2;
 
-const flatGround: BoardGroundFactory = (scene, look) => new SheetGround(scene, look);
-
 /** Makes the engine that draws on the canvas: WebGL in the browser, a stand-in in tests. */
 export type EngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
 
-/** How the stage shows things that are only for show: the scenery's look, the ground, fighters falling, and the air over the board. */
+/** How the stage shows things that are only for show: the scenery's look, the ground, and the air over the board. */
 export interface StageLooks {
   readonly surfaces: SurfaceLookFactory;
-  /** What the board stands on; without it, a flat sheet of ground running on past its edges. */
-  readonly ground?: BoardGroundFactory;
-  readonly falls: FallShowFactory;
+  /** What the board stands on. */
+  readonly ground: BoardGroundFactory;
   readonly atmosphere: AtmosphereFactory;
   /** Light for the fighters alone; without it, they have only the board's. */
   readonly fighterLight?: FighterLightFactory;
-  /** How a chosen art style is put on the board and the fighters; without it, they stay as made. */
-  readonly styling?: StageStylingFactory;
   /** Shows a board as these last saw it, and keeps for them how it was left; without them, every board opens whole. */
   readonly sights?: SightKeeper;
 }
@@ -79,16 +71,13 @@ export class BattleStage implements BoardStage {
   private readonly shadows: ShadowGenerator;
   private readonly boardView: BoardView;
   private readonly markers: Markers;
-  private readonly falls: FallShow;
   private readonly spatter = new Spatter();
   private readonly blood: BloodView;
   private readonly atmosphere: BoardAtmosphere;
   private readonly fighterLight: FighterLight | undefined;
-  private readonly styling: StageStyling;
   private readonly sights: SightKeeper | null;
   private shownBoard: Board | null = null;
   private lastFrame: StageFrame | null = null;
-  private shownMood: Mood | null = null;
   private boardShown: Promise<void> = Promise.resolve();
   private boardPending = false;
   private casterCount = -1;
@@ -117,15 +106,13 @@ export class BattleStage implements BoardStage {
     this.shadows.usePercentageCloserFiltering = true;
     const library = new ModelLibrary(this.scene, read);
     const surfaces = looks.surfaces(this.scene);
-    const ground = (looks.ground ?? flatGround)(this.scene, surfaces);
+    const ground = looks.ground(this.scene, surfaces);
     this.boardView = new BoardView(this.scene, ground, surfaces, library, modelUrl);
     this.fighterLight = looks.fighterLight?.(this.scene, this.camera);
     this.crowd = new FighterCrowd(this.scene, library, farBySize(this.camera, engine), this.fighterLight);
     this.markers = new Markers(this.scene);
-    this.falls = looks.falls(this.scene, this.crowd);
     this.blood = new BloodView(this.scene);
     this.atmosphere = looks.atmosphere({ scene: this.scene, camera: this.camera, moon: this.moon });
-    this.styling = (looks.styling ?? UNSTYLED)(this.scene);
   }
 
   /** Resolves once the board last asked for is drawn. */
@@ -142,7 +129,6 @@ export class BattleStage implements BoardStage {
     this.lastFrame = frame;
     const seconds = Math.min(this.scene.getEngine().getDeltaTime() / MS_PER_SECOND, LONGEST_STEP);
     if (frame.state.board !== this.shownBoard) this.showBoard(frame.state.board, frame.props);
-    this.falls.update(frame.state, frame.figureOf);
     this.crowd.draw(frame.state.fighters, frame.figureOf, frame.state.clock);
     this.markers.draw(frame.state.fighters, frame.chosen, frame.sideIndex);
     this.spatter.step(seconds, frame.state.board);
@@ -152,16 +138,10 @@ export class BattleStage implements BoardStage {
     this.atmosphere.update(seconds);
   }
 
-  /** A blow that wounds spills blood; a bomb bursts, and throws the fighters it felled. */
-  announce(event: BoardEvent): void {
-    if (event.type === "bombed") this.falls.blast(event.at);
+  /** A blow that wounds spills blood. */
+  announce(event: TacticalSessionEvent): void {
     const spill = this.lastFrame && spillOf(event, this.lastFrame, (figure) => this.crowd.heightOf(figure));
     if (spill) this.spatter.spill(spill);
-  }
-
-  /** Draws the board and the fighters in this art style from now on. */
-  useStyle(style: ArtStyle): void {
-    this.styling.use(style);
   }
 
   /** The fighter a click at these canvas pixels landed on, or else the spot on the board, or nothing. */
@@ -183,36 +163,6 @@ export class BattleStage implements BoardStage {
     const board = this.shownBoard;
     if (!ground || !board || ground.x < 0 || ground.z < 0 || ground.x > board.width || ground.z > board.depth) return null;
     return ground;
-  }
-
-  /** How the board looks now: its own mood, or one set since. */
-  get mood(): Mood | null {
-    return this.shownMood;
-  }
-
-  /** Lights the board in another mood until the next board. */
-  setMood(mood: Mood): void {
-    this.shownMood = mood;
-    applyMood(this.scene, this.sky, this.moon, mood);
-  }
-
-  /** The camera's field of view, top to bottom, in radians. */
-  get fieldOfView(): number {
-    return this.camera.fov;
-  }
-
-  set fieldOfView(radians: number) {
-    this.camera.fov = radians;
-  }
-
-  /** Looks straight down on the middle of the board. */
-  viewFromAbove(): void {
-    this.camera.beta = LOWEST_TILT;
-  }
-
-  /** Back to where the camera starts on this board. */
-  resetView(): void {
-    if (this.shownBoard) this.frameBoard(this.shownBoard);
   }
 
   /** Where these fighters' heads are on a canvas of this size. */
@@ -245,9 +195,7 @@ export class BattleStage implements BoardStage {
 
   dispose(): void {
     if (this.shownBoard) this.sights?.keep(this.shownBoard, this.sight);
-    this.styling.dispose();
     this.atmosphere.dispose();
-    this.falls.dispose();
     this.blood.dispose();
     this.boardView.dispose();
     this.crowd.dispose();
@@ -261,7 +209,7 @@ export class BattleStage implements BoardStage {
     const samePlace = isSamePlace(this.shownBoard, board);
     this.shownBoard = board;
     if (!samePlace) {
-      this.setMood(board.mood);
+      applyMood(this.scene, this.sky, this.moon, board.mood);
       this.frameBoard(board);
       const seen = this.sights?.of(board);
       if (seen) this.lookFrom(seen);
@@ -311,8 +259,6 @@ export class BattleStage implements BoardStage {
     if (map) map.renderList = casters;
     // Materials decide whether they read the shadow map when they compile, so they must look again now the casters changed.
     this.scene.markAllMaterialsAsDirty(Material.LightDirtyFlag);
-    // What casts a shadow stands on the board: new fighters' and scenery's materials and meshes take the style.
-    this.styling.refresh(casters);
   }
 
   private keepCameraOnBoard(): void {

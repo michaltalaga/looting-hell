@@ -163,7 +163,7 @@ describe("Looting Hell's content in the editor", () => {
     expect(places).toHaveLength(records.length + content.comparisons.length + grids.filter((grid) => !grid.putAway).length);
   });
 
-  it("keeps the first fighters' content, for the skirmish that still draws them, but shows none of it", async () => {
+  it("keeps the first fighters' content, for a fighter type without a dressed figure, but shows none of it", async () => {
     const workspace = await workspaceOnRealFiles();
     const away = (id: string) => workspace.records(id).filter((record) => isPutAway(workspace.collection(id), record)).map(idOf);
     for (const id of ["bodies", "families", "garments"]) expect(away(id)).toEqual(workspace.records(id).map(idOf));

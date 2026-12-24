@@ -21,6 +21,5 @@ export const PAGE_ADDRESSES: Readonly<Record<GamePage, string>> = {
   title: "./",
   games: "games.html",
   camp: "camp.html",
-  skirmish: "battle.html",
   account: "/account",
 };

@@ -6,7 +6,7 @@ import type { FighterLook } from "../../../../src/domain/model/look";
 import { BAKE_FPS, bakeBody, partName, shownRow } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { BattleStage } from "../../../../src/presentation/battle/babylon/battleStage";
 import { BoardView } from "../../../../src/presentation/battle/babylon/boardView";
-import { SheetGround } from "../../../../src/presentation/battle/babylon/sheetGround";
+import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
 import { FighterCrowd } from "../../../../src/presentation/battle/babylon/fighterCrowd";
 import { InstanceBatch } from "../../../../src/presentation/battle/babylon/instanceBatch";
 import { Markers } from "../../../../src/presentation/battle/babylon/markers";
@@ -14,19 +14,19 @@ import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelL
 import { applyMood } from "../../../../src/presentation/battle/babylon/mood";
 import { placeholderShape } from "../../../../src/presentation/battle/babylon/placeholders";
 import { fraction } from "../../../../src/presentation/battle/babylon/shapeBuilder";
-import { deathClipsOnly } from "../../../../src/presentation/battle/babylon/fallShow";
 import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
-import { AS_MADE } from "../../../../src/presentation/battle/babylon/artStyle";
 import type { FighterFigure } from "../../../../src/presentation/battle/fighterFigure";
 import { figureOf } from "../../../../src/presentation/battle/fighterFigure";
 import type { ModelUrl } from "../../../../src/presentation/battle/modelCatalogue";
 import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
+import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { battleOf, boardOf, fighterOf, propOf } from "../../support/battleFixtures";
 
 /** A prop's width, in metres: much wider than a fighter. */
 const HOUSE_WIDTH = 6;
+const ground = slabGround((board) => new HexSpace(board));
 /** Seconds to a frame. */
 const STEP = 1 / 60;
 const FILES: Record<string, Uint8Array> = {
@@ -100,11 +100,12 @@ describe("the board view", () => {
 
   function view() {
     const scene = new Scene(engine);
-    return { scene, view: new BoardView(scene, new SheetGround(scene, new FlatSurfaces(scene)), new FlatSurfaces(scene), new ModelLibrary(scene, read), modelUrl) };
+    const surfaces = new FlatSurfaces(scene);
+    return { scene, view: new BoardView(scene, ground(scene, surfaces), surfaces, new ModelLibrary(scene, read), modelUrl) };
   }
 
+  const groundMeshes = (scene: Scene) => scene.meshes.filter((mesh) => mesh.metadata === "ground");
   const board = boardOf({
-    surfaces: [{ kind: "road", area: { x0: 7, z0: 0, x1: 13, z1: 20 } }, { kind: "mud", area: { x0: 0, z0: 0, x1: 1, z1: 1 } }],
     pieces: [
       { propId: "house", at: { x: 3, z: 10 }, turn: 1 },
       { propId: "house", at: { x: 17, z: 10 }, turn: 3 },
@@ -114,12 +115,10 @@ describe("the board view", () => {
     ],
   });
 
-  it("draws the ground, the road, each prop once for all its pieces, and lights only a few lamps", async () => {
+  it("draws the ground, each prop once for all its pieces, and lights only a few lamps", async () => {
     const { scene, view: boardView } = view();
     expect(await boardView.show(board, PROPS)).toBe(true);
-    expect(scene.getMeshByName("ground")).not.toBeNull();
-    expect(scene.getMeshByName("road")).not.toBeNull();
-    expect(scene.getMeshByName("mud")).toBeNull();
+    expect(groundMeshes(scene)).not.toHaveLength(0);
     expect(drawnCount(scene, "house")).toBe(2);
     expect(scene.meshes.filter((mesh) => mesh.name.startsWith("lamp ")).every((mesh) => (mesh as Mesh).thinInstanceCount === 9)).toBe(true);
     const lamps = scene.lights.filter((light) => light instanceof PointLight);
@@ -140,7 +139,7 @@ describe("the board view", () => {
     expect(drawnCount(scene, "house")).toBe(0);
     expect(scene.lights).toHaveLength(0);
     boardView.dispose();
-    expect(scene.getMeshByName("ground")).toBeNull();
+    expect(groundMeshes(scene)).toHaveLength(0);
   });
 });
 
@@ -160,21 +159,20 @@ describe("baked bodies", () => {
     expect(walk.end).toBe(BAKE_FPS);
     expect(body.parts.map((part) => part.name).sort()).toEqual(["body", "head"]);
     expect(body.sockets.get("socket_hand_r")).toHaveLength(16 * (walk.end + 1));
-    expect(body.floatsPerRow).toBe((body.boneCount + 1) * 16);
   });
 
   it("share one recording between meshes placed alike", async () => {
     const body = await baked(new Set(["idle", "walk"]));
     const [first, second] = body.parts;
-    expect(first!.rows).toBe(second!.rows);
     expect(first!.manager).toBe(second!.manager);
-    expect(first!.rows).toHaveLength(body.floatsPerRow * (body.clips.get("walk")!.end + 1));
+    // A row for each frame of every clip.
+    expect(first!.manager.texture!.getSize().height).toBe(body.clips.get("walk")!.end + 1);
   });
 
   it("record the rest pose when no clip asked for is there", async () => {
     const body = await baked(new Set());
     expect(body.clips.size).toBe(0);
-    expect(body.parts[0]!.rows).toHaveLength(body.floatsPerRow);
+    expect(body.parts[0]!.manager.texture!.getSize().height).toBe(1);
   });
 
   it("refuse a model without a skeleton", async () => {
@@ -241,7 +239,6 @@ describe("the fighter crowd", () => {
     // A part with no simple copy is drawn as it is, near or far.
     expect(drawnCount(scene, "baked head")).toBe(2);
     expect(crowd.casters.map((mesh) => mesh.name)).toContain("baked far-body");
-    expect(crowd.poseOf("b", FIGURE)!.wears.map((worn) => body.parts[worn.part]?.name).sort()).toEqual(["body", "head"]);
   });
 
   it("hangs held parts at the bones the body has, and only there, placed by their fit", async () => {
@@ -254,27 +251,22 @@ describe("the fighter crowd", () => {
     expect(Vector3.Distance(bladeOf(scene), bladeOf(raised.scene))).toBeCloseTo(0.5);
   });
 
-  it("leaves out hidden fighters, those with no figure, and those whose body can't be read", async () => {
+  it("leaves out fighters with no figure, and those whose body can't be read", async () => {
     const fighters = [fighterOf("a", "south"), fighterOf("b", "north", { at: { x: 5, z: 5 } })];
     const { scene, crowd } = await crowdWith(fighters);
-    crowd.hide("a");
     crowd.draw(fighters, (fighter) => (fighter.id === "b" ? null : FIGURE), 0.2);
-    expect(drawnCount(scene, "baked body")).toBe(0);
-    crowd.show("a");
-    crowd.draw(fighters, () => FIGURE, 0.3);
-    expect(drawnCount(scene, "baked body")).toBe(2);
+    expect(drawnCount(scene, "baked body")).toBe(1);
     const broken = await crowdWith(fighters, { ...FIGURE, body: modelPath("bodies", "broken") });
     expect(broken.crowd.bakedBodies()).toEqual([]);
     expect(broken.crowd.loading).toBe(false);
   });
 
-  it("tells where a fighter stands, what it shows and in what colours, for effects that take its place", async () => {
+  it("tells where a fighter stands and what it shows, for what is drawn on it", async () => {
     const { crowd } = await crowdWith([fighterOf("a", "south", { at: { x: 4, z: 6 }, facing: { x: 1, z: 0 } })]);
     const pose = crowd.poseOf("a", FIGURE)!;
     expect(pose.position.x).toBe(4);
     expect(pose.position.z).toBe(6);
     expect(pose.body).toBe(crowd.bakedBodies()[0]);
-    expect(pose.wears.map((worn) => pose.body.parts[worn.part]?.name).sort()).toEqual(["body", "head"]);
     expect(Vector3.TransformCoordinates(Vector3.Zero(), pose.placement).x).toBeCloseTo(4);
     expect(crowd.poseOf("nobody", FIGURE)).toBeNull();
     expect(crowd.poseOf("a", null)).toBeNull();
@@ -321,14 +313,13 @@ describe("instance batches", () => {
 });
 
 describe("markers", () => {
-  it("mark every standing fighter, ring those chosen, and show where they are headed", () => {
+  it("mark every standing fighter, and ring those chosen", () => {
     const scene = new Scene(engine);
     const markers = new Markers(scene);
-    const fighters = [fighterOf("a", "south", { order: { type: "moveTo", to: { x: 1, z: 1 } } }), fighterOf("b", "north"), fighterOf("c", "north", { activity: "down" })];
+    const fighters = [fighterOf("a", "south"), fighterOf("b", "north"), fighterOf("c", "north", { activity: "down" })];
     markers.draw(fighters, new Set(["a", "c"]), (sideId) => (sideId === "south" ? 0 : 1));
     expect((scene.getMeshByName("bases") as Mesh).thinInstanceCount).toBe(2);
     expect((scene.getMeshByName("chosen") as Mesh).thinInstanceCount).toBe(1);
-    expect((scene.getMeshByName("headed") as Mesh).thinInstanceCount).toBe(1);
     markers.dispose();
     expect(scene.getMeshByName("bases")).toBeNull();
   });
@@ -350,6 +341,7 @@ describe("the mood", () => {
 describe("the battle stage", () => {
   const WIDTH = 800;
   const HEIGHT = 600;
+  const DARK = { sky: "#102030", fog: "#203040", darkness: 90 };
   const STATE: BattleState = battleOf([fighterOf("a", "south", { at: { x: 8, z: 4 } }), fighterOf("b", "north", { at: { x: 12, z: 16 } }), fighterOf("c", "north", { at: { x: 12, z: 14 }, activity: "down" })]);
   const frame = (state: BattleState = STATE) => ({ state, chosen: new Set(["a"]), props: [propOf("crate")], sideIndex: () => 0, figureOf: () => FIGURE });
 
@@ -364,26 +356,13 @@ describe("the battle stage", () => {
   }
 
   async function readyStage() {
-    const stage = new BattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), falls: deathClipsOnly, atmosphere: stillAir });
+    const stage = new BattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), ground, atmosphere: stillAir });
     stage.draw(frame());
     expect(stage.isReady).toBe(false);
     await drawUntilReady(stage);
     stage.render();
     return stage;
   }
-
-  it("styles what stands on the board as it comes, in the look chosen", async () => {
-    const used: string[] = [];
-    let standing: readonly unknown[] = [];
-    const styling = { use: (style: { id: string }) => used.push(style.id), refresh: (meshes: readonly unknown[]) => (standing = meshes), dispose: () => used.push("disposed") };
-    const stage = new BattleStage(engine, read, modelUrl, { surfaces: (scene) => new FlatSurfaces(scene), falls: deathClipsOnly, atmosphere: stillAir, styling: () => styling });
-    stage.useStyle(AS_MADE);
-    await drawUntilReady(stage);
-    // The crate on the board, and the fighters' meshes.
-    expect(standing.length).toBeGreaterThan(1);
-    stage.dispose();
-    expect(used).toEqual(["as-made", "disposed"]);
-  });
 
   it("shows blood where a blow wounds, flying and then lying on the ground, and none for a miss", async () => {
     const stage = await readyStage();
@@ -460,20 +439,8 @@ describe("the battle stage", () => {
     stage.dispose();
   });
 
-  it("changes its light, field of view and view when asked, and goes back to the starting view", async () => {
+  it("finds the spot on the board under a click, and none past its edge", async () => {
     const stage = await readyStage();
-    const start = { alpha: stage.camera.alpha, beta: stage.camera.beta, radius: stage.camera.radius };
-    const dark = { sky: "#102030", fog: "#203040", darkness: 90 };
-    stage.setMood(dark);
-    expect(stage.mood).toEqual(dark);
-    stage.fieldOfView = 1.2;
-    expect(stage.camera.fov).toBe(1.2);
-    stage.viewFromAbove();
-    expect(stage.camera.beta).toBeLessThan(start.beta);
-    stage.pan(3, 3);
-    stage.resetView();
-    expect(stage.camera.target.x).toBe(10);
-    expect({ alpha: stage.camera.alpha, beta: stage.camera.beta, radius: stage.camera.radius }).toEqual(start);
     expect(stage.groundPoint(WIDTH / 2, HEIGHT / 2 + 100, WIDTH, HEIGHT)?.x).toBeCloseTo(10, 0);
     expect(stage.groundPoint(WIDTH / 2, 0, WIDTH, HEIGHT)).toBeNull();
     stage.dispose();
@@ -481,20 +448,19 @@ describe("the battle stage", () => {
 
   it("keeps the light and the camera when the board changes on the same terrain, and starts afresh on another", async () => {
     const stage = await readyStage();
-    const dark = { sky: "#102030", fog: "#203040", darkness: 90 };
-    stage.setMood(dark);
-    stage.viewFromAbove();
-    const beta = stage.camera.beta;
-    const withCrate = { ...STATE, board: { ...STATE.board, pieces: [{ propId: "crate", at: { x: 5, z: 10 }, turn: 0 as const }] } };
+    const opening = stage.camera.alpha;
+    stage.turn(0.5);
+    const withCrate = { ...STATE, board: { ...STATE.board, mood: DARK, pieces: [{ propId: "crate", at: { x: 5, z: 10 }, turn: 0 as const }] } };
+    const fog = stage.scene.fogDensity;
     stage.draw(frame(withCrate));
     await drawUntilReady(stage, withCrate);
-    expect(stage.mood).toEqual(dark);
-    expect(stage.camera.beta).toBe(beta);
-    const cave = { ...STATE, board: boardOf({ terrainId: "cave" }) };
+    expect(stage.scene.fogDensity).toBe(fog);
+    expect(stage.camera.alpha).toBeCloseTo(opening + 0.5);
+    const cave = { ...STATE, board: boardOf({ terrainId: "cave", mood: DARK }) };
     stage.draw(frame(cave));
     await drawUntilReady(stage, cave);
-    expect(stage.mood).toEqual(cave.board.mood);
-    expect(stage.camera.beta).toBeGreaterThan(beta);
+    expect(stage.scene.fogDensity).toBeGreaterThan(fog);
+    expect(stage.camera.alpha).toBe(opening);
     stage.dispose();
   });
 });

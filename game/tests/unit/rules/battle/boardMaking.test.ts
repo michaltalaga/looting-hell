@@ -1,17 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { battlefieldProblems } from "../../../../src/application/battle/battlefieldCheck";
 import type { Board } from "../../../../src/domain/battle/board";
-import { footprintOf, withoutPieceAt, withPiece } from "../../../../src/domain/battle/board";
+import { footprintOf } from "../../../../src/domain/battle/board";
 import type { Placement } from "../../../../src/domain/battle/ports/boardMaking";
 import type { Area } from "../../../../src/domain/battle/point";
-import { centreOf, contains } from "../../../../src/domain/battle/point";
+import { contains } from "../../../../src/domain/battle/point";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { LayoutBoardGenerator } from "../../../../src/rules/battlefield/layoutBoardGenerator";
 import { CAVE_LAYOUT, OPEN_LAYOUT, SQUARE_LAYOUT, STREET_LAYOUT } from "../../../../src/rules/battlefield/layouts";
 import { across, clusters, edges, rows, scatter } from "../../../../src/rules/battlefield/placements";
 import { BATTLEFIELD } from "../../../../src/themes/lootingHell/battlefield";
 import { ScriptedRandom } from "../../support/fixtures";
-import { boardOf, propOf, terrainOf } from "../../support/battleFixtures";
+import { propOf, terrainOf } from "../../support/battleFixtures";
 
 const LAYOUTS = { open: OPEN_LAYOUT, street: STREET_LAYOUT, square: SQUARE_LAYOUT, cave: CAVE_LAYOUT };
 const PLACEMENTS: Record<string, Placement> = { scatter, rows, edges, clusters, across };
@@ -32,40 +32,15 @@ function expectTidy(board: Board, clear: readonly Area[] = []): void {
 }
 
 describe("points and footprints", () => {
-  it("knows what an area contains and where its centre is", () => {
+  it("knows what an area contains", () => {
     const area = { x0: 0, z0: 0, x1: 4, z1: 2 };
     expect(contains(area, { x: 4, z: 2 })).toBe(true);
     expect(contains(area, { x: 4.1, z: 1 })).toBe(false);
-    expect(centreOf(area)).toEqual({ x: 2, z: 1 });
   });
 
   it("swaps a piece's width and depth when it is turned a quarter", () => {
     expect(footprintOf({ x: 5, z: 5 }, 4, 2, 0)).toEqual({ x0: 3, z0: 4, x1: 7, z1: 6 });
     expect(footprintOf({ x: 5, z: 5 }, 4, 2, 1)).toEqual({ x0: 4, z0: 3, x1: 6, z1: 7 });
-  });
-});
-
-describe("changing a board by hand", () => {
-  const house = propOf("house", { width: 4, depth: 2, height: 3 }, { cover: "heavy" });
-  const rock = propOf("rock", { width: 1, depth: 1 }, { blocksMovement: false });
-
-  it("puts a piece down wherever it is asked, turned, with its obstacle", () => {
-    const board = withPiece(boardOf(), house, { x: 5, z: 5 }, 1);
-    expect(board.pieces).toEqual([{ propId: "house", at: { x: 5, z: 5 }, turn: 1 }]);
-    expect(board.obstacles).toEqual([{ area: { x0: 4, z0: 3, x1: 6, z1: 7 }, height: 3, cover: "heavy", blocksMovement: true }]);
-  });
-
-  it("takes away the last piece put down at a spot, with its obstacle, and leaves the rest", () => {
-    const board = withPiece(withPiece(withPiece(boardOf(), house, { x: 5, z: 5 }, 0), rock, { x: 5, z: 5 }, 0), rock, { x: 15, z: 15 }, 0);
-    const taken = withoutPieceAt(board, { x: 5.2, z: 5.2 });
-    expect(taken.pieces.map((piece) => piece.at)).toEqual([{ x: 5, z: 5 }, { x: 15, z: 15 }]);
-    expect(taken.pieces.map((piece) => piece.propId)).toEqual(["house", "rock"]);
-    expect(taken.obstacles.map((obstacle) => obstacle.cover)).toEqual(["heavy", "light"]);
-  });
-
-  it("keeps the same board when nothing stands at the spot", () => {
-    const board = withPiece(boardOf(), rock, { x: 5, z: 5 }, 0);
-    expect(withoutPieceAt(board, { x: 10, z: 10 })).toBe(board);
   });
 });
 
@@ -75,7 +50,7 @@ describe("layouts", () => {
       const [south, north] = layout.plan({ width: 30, depth: 30 }).deployment;
       expect(south!.z1).toBeLessThan(15);
       expect(north!.z0).toBeGreaterThan(15);
-      expect(centreOf(south!).x).toBe(15);
+      expect((south!.x0 + south!.x1) / 2).toBe(15);
     }
   });
 

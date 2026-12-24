@@ -1,6 +1,7 @@
 import { findBattleFighter } from "../../../../domain/battle/battleState";
 import type { Point } from "../../../../domain/battle/point";
-import type { BoardEvent, StageFrame } from "../../boardStage";
+import type { TacticalSessionEvent } from "../../../../domain/battle/tacticalEvents";
+import type { StageFrame } from "../../boardStage";
 import type { FighterFigure, Spillage } from "../../fighterFigure";
 
 /** What most fighters spill. */
@@ -17,7 +18,7 @@ export interface Spill {
 }
 
 /** What an event spills, going by the board as last drawn: only a blow that wounds spills anything, and only from a fighter the player sees. */
-export function spillOf(event: BoardEvent, { state, figureOf }: StageFrame, heightOf: (figure: FighterFigure) => number | null): Spill | null {
+export function spillOf(event: TacticalSessionEvent, { state, figureOf }: StageFrame, heightOf: (figure: FighterFigure) => number | null): Spill | null {
   if (event.type !== "struck" || event.wounds <= 0) return null;
   const hurt = findBattleFighter(state, event.defenderId);
   const figure = hurt ? figureOf(hurt) : null;

@@ -15,11 +15,13 @@ const BIGGER_BAND = 20;
 const PHONE = { width: 412, height: 839 };
 const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 /** What a player must be able to see and tap at once, whatever the screen. */
-const CONTROLS = [".skirmish-look-slot button", ".skirmish-bar .fight-button", ".band-sizes", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".skirmish-hint", ".tactics .side-slot.first"];
+const CONTROLS = [".battle-look-slot button", ".battle-bar .fight-button", ".band-sizes", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first"];
 /** How far a fighter near the middle of the screen may move, in pixels, when 3D gives way to flat pixels: 3D draws near things larger, those don't. */
 const PERSPECTIVE = 40;
 /** The same for pixels with perspective, which show what 3D does, but move their camera by whole art pixels, 3 wide. */
 const ART_PIXELS = 6;
+/** How far the mouse drags the board, and one push of its wheel, in pixels. */
+const DRAG = 250;
 /** How long a control may take to be measured: a wrong name then fails at once, not when the whole test runs out. */
 const MEASURED = { timeout: 15_000 };
 
@@ -176,6 +178,26 @@ test("changing the look keeps the camera where it is", async ({ page }) => {
     await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
     expect(apart(await middleOf(tag), moved), look).toBeLessThanOrEqual(allowed[look]);
   }
+});
+
+test("dragging the board turns the view and the mouse wheel zooms, and neither lets the chosen fighter go", async ({ page }) => {
+  await openTrial(page, "&mood=bright");
+  const tag = await tagOfMiddle(page);
+  const board = (await page.getByTestId("battlefield").boundingBox(DRAWN))!;
+  const middle = { x: board.x + board.width / 2, y: board.y + board.height / 2 };
+  const start = await whereItStops(page, tag);
+  await page.mouse.move(middle.x, middle.y);
+  await page.mouse.down();
+  await page.mouse.move(middle.x + DRAG, middle.y, { steps: 10 });
+  await page.mouse.up();
+  await expect.poll(async () => apart(await middleOf(tag), start), DRAWN).toBeGreaterThan(PERSPECTIVE);
+  const turned = await whereItStops(page, tag);
+  // While the CPU draws the board a wheel event can be lost, so the wheel turns again until the view has zoomed.
+  await expect.poll(async () => {
+    await page.mouse.wheel(0, -DRAG);
+    return apart(await middleOf(tag), turned);
+  }, DRAWN).toBeGreaterThan(0);
+  await expect(tag).toHaveCount(1);
 });
 
 test("the battlefield turns bright and grimdark again while the battle and the camera stay as they are", async ({ page }) => {

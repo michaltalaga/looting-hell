@@ -20,7 +20,6 @@ import type { RandomSource } from "../domain/ports/randomSource";
 import { pickFrom } from "../domain/ports/randomSource";
 import { SimpleEventBus } from "../infrastructure/events/simpleEventBus";
 import { HexSpace } from "../rules/battle/hexSpace";
-import { StandardBattleRules } from "../rules/battle/standardBattleRules";
 import { EDGE_AND_FAR_HALF } from "../rules/battle/tactics/edgeAndFarHalf";
 import { STEP_BY_STEP } from "../rules/battle/tactics/stepByStepPlayback";
 import { StandardTacticalRules } from "../rules/battle/tactics/standardTacticalRules";
@@ -72,7 +71,7 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
   const { battlefield, generator } = battlefieldOf(theme);
   const board = generator.generate(pickFrom(host.random, terrainsFor(host.encounter, battlefield.terrains)), battlefield.props, host.random);
   const space = new HexSpace(board);
-  const rules = new StandardBattleRules();
+  const tactics = new StandardTacticalRules();
   const enemy = host.encounter ? guardsOf(host.encounter, theme.equipment) : rivalOf(host.roster, theme, host.random);
   const sides: BattleSide[] = [
     { id: PLAYER_SIDE, name: host.roster.warbandName, warbandTypeId: host.roster.warbandTypeId },
@@ -82,7 +81,7 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
     board,
     space,
     plan: EDGE_AND_FAR_HALF,
-    rules,
+    tactics,
     random: host.random,
     sides: [
       { side: sides[0] as BattleSide, fighters: armed(host.roster.fighters, theme.equipment), placement: "byHand" },
@@ -90,7 +89,7 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
     ],
   });
   const bus = new SimpleEventBus<TacticalSessionEvent>();
-  const context = { space, rules, tactics: new StandardTacticalRules(), edges: [flanking, charging], playback: STEP_BY_STEP, random: host.random };
+  const context = { space, tactics, edges: [flanking, charging], playback: STEP_BY_STEP, random: host.random };
   const reportId = `board-${Math.floor(host.random.next() * ID_RANGE).toString(ID_RADIX)}`;
   const currency = theme.loot.find((loot) => loot.kind === "currency");
   const battle = new TacticalBattle({

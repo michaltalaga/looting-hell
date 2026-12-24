@@ -6,7 +6,6 @@ import type { RecruitType, WarbandType } from "../domain/model/warband";
 import type { RandomSource } from "../domain/ports/randomSource";
 import type { HellLight } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
 import { HELL_DAY, HELL_DUSK, HellAtmosphere } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
-import { DARK_LINES } from "../presentation/battle/babylon/cellOverlay";
 import { litForTheViewer } from "../presentation/battle/babylon/fighterLight";
 import { slabGround } from "../presentation/battle/babylon/slabGround";
 import type { BoardLook } from "../presentation/battle/boardLook";
@@ -32,6 +31,8 @@ import { composeTactics } from "./composeTactics";
 
 /** How many fighters a side may bring: its dressed figures and hell's creatures once, or every figure there is, as many as two whole bands would. */
 export const TRIAL_BAND_SIZES = [14, 20] as const;
+/** The most a side may bring when the address asks for more than is on offer, as the performance check does. */
+export const MOST_A_SIDE = 50;
 /** The look the trial battle opens in, ordinary 3D: it is there to judge it. */
 export const FIRST_TRIAL_LOOK = "3d";
 /** What in the address picks the size of the bands, the place and its mood. */
@@ -72,8 +73,8 @@ export function composeTrial({ fightersASide, place, view, random, finish }: Tri
   return composeTactics({ roster: rosterOf(TRIAL_BANDS[0] as WarbandType, fightersASide), view, random, finish, theme: themeAt(place), leaveLabel: "Fight again" });
 }
 
-/** The smooth 3D look's board, cut out along its hexes and adrift in hell, as the pixel looks show theirs, its fighters lit so that the player sees them. It wears no art style chosen elsewhere: the figures are there to be judged as made. */
-const adriftInHell = (light: HellLight): Setting3D => ({ ground: slabGround((board) => new HexSpace(board)), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true, light }), lines: DARK_LINES, fighterLight: litForTheViewer });
+/** The smooth 3D look's board, cut out along its hexes and adrift in hell, as the pixel looks show theirs, its fighters lit so that the player sees them. */
+const adriftInHell = (light: HellLight): Setting3D => ({ ground: slabGround((board) => new HexSpace(board)), atmosphere: (stage) => new HellAtmosphere(stage, { bloom: true, light }), fighterLight: litForTheViewer });
 
 const BY_SCRIPT = firstOf(dressedFigures(DRESSED_MODELS.pixel, IN_HAND), trialFiguresForPixels);
 /** What the figures on trial are drawn as: in ordinary 3D, in pixel art (sculpted for it, where they have been), and in pixel art made by script alone. */
@@ -110,10 +111,10 @@ function drawing(look: BoardLook, figures: TrialFigures): BoardLook {
   return { ...look, figureOf: (order) => (order.figure ? figures(order.figure) : null) ?? look.figureOf(order) };
 }
 
-/** The band size asked for in the address (`?fighters=12`), if it is one on offer; else the smallest. */
+/** The band size asked for in the address (`?fighters=12`), if a side may bring that many; else the smallest on offer. */
 export function bandSizeFrom(search: string): number {
   const asked = Number(new URLSearchParams(search).get(TRIAL_CHOICES.size));
-  return TRIAL_BAND_SIZES.find((size) => size === asked) ?? TRIAL_BAND_SIZES[0];
+  return Number.isInteger(asked) && asked >= 1 && asked <= MOST_A_SIDE ? asked : TRIAL_BAND_SIZES[0];
 }
 
 /** The mood asked for in the address (`?mood=bright`), else the one last chosen, else the first. */

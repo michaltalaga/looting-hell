@@ -23,6 +23,11 @@ const at = (id: string, sideId: string, x: number, z: number, more: Partial<Batt
 const beside = (spot: Point, towardZ: number) => space.neighbours(spot).find((next) => Math.sign(next.z - spot.z) === Math.sign(towardZ)) as Point;
 
 describe("the standard numbers of a turn-based fight", () => {
+  it("starts a fighter with its wounds, at least one", () => {
+    expect(tactics.wounds({ move: 4, wounds: 3 })).toBe(3);
+    expect(tactics.wounds({ move: 4 })).toBe(1);
+  });
+
   it("walks a hex for each point of Move, at least one", () => {
     expect(tactics.steps(fighterOf("a", "south"))).toBe(4);
     expect(tactics.steps(fighterOf("a", "south", { stats: { move: 0 } }))).toBe(1);

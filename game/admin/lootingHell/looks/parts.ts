@@ -64,13 +64,13 @@ export const FIT: Field = {
 /** A part that sits at its socket as modelled. */
 export const NO_FIT: JsonObject = { turn: { x: 0, y: 0, z: 0 }, offset: { x: 0, y: 0, z: 0 } };
 
-/** Placeholders only the first skirmish's fighters hold; the dressed figures have better. */
+/** Placeholders only the first fighters hold; the dressed figures have better. */
 const OLD_HELD: readonly string[] = ["sword", "katzbalger"];
 
 /**
  * A rigid part a fighter holds: a weapon, a tool. Those of the dressed figures are painted by the
  * wardrobe's scripts; another's model is a placeholder shape, an imported model, or one made by AI from a
- * picture, scaled to its length. What the first skirmish's fighters wear and carry on their backs is here
+ * picture, scaled to its length. What the first fighters wear and carry on their backs is here
  * too, but put away: a dressed figure's clothes are the wardrobe's.
  */
 export const PARTS: Collection = {

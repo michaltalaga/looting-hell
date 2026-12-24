@@ -7,7 +7,10 @@ import type { Figure } from "../../../admin/stage/figure.ts";
 import { ModelStage } from "../../../admin/stage/modelStage.ts";
 import type { Version } from "../../../admin/stage/versions.ts";
 import { boardLooks, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "../../../src/composition/boardLooks.ts";
+import { stillAir } from "../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere.ts";
 import { PixelStage } from "../../../src/presentation/battle/babylon/pixel/pixelStage.ts";
+import { slabGround } from "../../../src/presentation/battle/babylon/slabGround.ts";
+import { HexSpace } from "../../../src/rules/battle/hexSpace.ts";
 import { withCubeTextures } from "../support/cubeTextures.ts";
 import { tinyFigure, tinyPart } from "./stage/tinyModels.ts";
 
@@ -36,7 +39,7 @@ afterEach(() => {
 
 describe("the versions the editor shows things in", () => {
   it("are full quality first, then each of the battle's pixel looks under its own id, with perspective until that is turned off", () => {
-    const looks = boardLooks({ read: () => Promise.reject(new Error("not read")), modelUrl: () => null, settings: { read: () => null, write: () => {} } }, { depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE] });
+    const looks = boardLooks({ read: () => Promise.reject(new Error("not read")), modelUrl: () => null }, { setting: { ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir }, depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE] });
     const inPixels = looks.filter((look) => {
       const drawnBy = look.stage(engine);
       drawnBy.dispose();

@@ -143,7 +143,7 @@ Each stage ends with pictures Michal looks at. Nothing of the editor is touched 
 0. **Proof by hand.** With throwaway scripts: the matriarch, a thinner woman of the mob, and a lizardman from a brief alone, from guide to raw model. Show the concept figure, the picture and the raw model from six sides. It also settles, by trying both: the guide as clay, as a line drawing, or none (the pose asked for in words); the sheet as a painted miniature or in the concept art's style; TRELLIS.2 at 512 or 1024. **Stop here if the raw models aren't clearly better than the orange gown**: then the model step needs another provider, not more scripts.
 1. **Stands and walks.** Clean, rig and clips for those three; contact sheets with poses. Stop and show: this is where others' attempts broke (arms that don't bend, skirts that tear).
 2. **In the grid.** The steps in the Fighters grid, remembered step by step; choosing a picture; the command line; the golden set.
-3. **In the game.** The skirmish draws made fighters with their parts in hand; performance baselines updated.
+3. **In the game.** The battle draws made fighters with their parts in hand; performance baselines updated.
 4. **A warband in one go.** Briefs for a whole warband, its row made at once, the warband page. Improve the weakest step by the golden set. Remove what goes.
 5. **Not human.** The back view, then the lizardman with its tail through the same line.
 

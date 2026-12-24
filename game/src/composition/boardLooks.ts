@@ -1,15 +1,10 @@
-import type { SettingStore } from "../domain/ports/settingStore";
-import { ART_STYLES, BATTLEFIELD_LOOK_SETTING } from "../presentation/battle/artStyles";
-import { NightAtmosphere } from "../presentation/battle/babylon/atmosphere/nightAtmosphere";
-import { deathClipsOnly } from "../presentation/battle/babylon/fallShow";
+import type { StageLooks } from "../presentation/battle/babylon/battleStage";
 import { FlatSurfaces } from "../presentation/battle/babylon/flatSurfaces";
-import type { GridStageLooks } from "../presentation/battle/babylon/gridBattleStage";
 import { GridBattleStage } from "../presentation/battle/babylon/gridBattleStage";
 import type { ReadModel } from "../presentation/battle/babylon/modelLibrary";
 import type { PixelLens } from "../presentation/battle/babylon/pixel/pixelLens";
 import { FLAT, PERSPECTIVE } from "../presentation/battle/babylon/pixel/pixelLens";
 import { PixelStage } from "../presentation/battle/babylon/pixel/pixelStage";
-import { StageStyler } from "../presentation/battle/babylon/stageStyler";
 import { TEXTURE_FOLDER } from "../presentation/battle/babylon/surfaceTextures";
 import { TexturedSurfaces } from "../presentation/battle/babylon/texturedSurfaces";
 import type { BoardLook } from "../presentation/battle/boardLook";
@@ -17,24 +12,20 @@ import { SightKeeper } from "../presentation/battle/boardSight";
 import { figureOf } from "../presentation/battle/fighterFigure";
 import type { ModelUrl } from "../presentation/battle/modelCatalogue";
 import { pixelFigureOf } from "../presentation/battle/pixelFigure";
-import { startingStyle } from "../presentation/battle/stylePicker";
 
 /** The sizes an art pixel comes in, in page pixels. */
 export const PIXEL_SIZES = [2, 3, 4] as const;
 /** Where the looks' pictures are served from, beside the page. */
 const PICTURE_FOLDER = "textures/boards";
 
-/** What the looks are drawn with: the made models, and the player's settings. */
+/** What the looks are drawn with: the made models. */
 export interface LookSources {
   readonly read: ReadModel;
   readonly modelUrl: ModelUrl;
-  readonly settings: SettingStore;
 }
 
-/** What lies under and round the board in the smooth 3D look, how the fighters on it are lit, and whether it wears the art style chosen in the skirmish. */
-export type Setting3D = Pick<GridStageLooks, "ground" | "atmosphere" | "lines" | "fighterLight" | "styling">;
-/** The skirmish's: flat ground running on into the night, in its art style. */
-const NIGHT: Setting3D = { atmosphere: (stage) => new NightAtmosphere(stage, { bloom: true }), styling: (scene) => new StageStyler(scene) };
+/** What lies under and round the board in the smooth 3D look, and how the fighters on it are lit. */
+export type Setting3D = Pick<StageLooks, "ground" | "atmosphere" | "fighterLight">;
 
 /** A way the pixel looks see depth, and what it adds to their ids and names. */
 export interface PixelDepth {
@@ -45,9 +36,9 @@ export interface PixelDepth {
 export const PIXELS_FLAT: PixelDepth = { lens: FLAT, id: "", name: "" };
 export const PIXELS_IN_PERSPECTIVE: PixelDepth = { lens: PERSPECTIVE, id: "-perspective", name: " perspective" };
 
-/** What a page may choose for its looks; the hex battle's own where it doesn't. */
+/** What a page chooses for its looks. */
 export interface LookChoices {
-  readonly setting?: Setting3D;
+  readonly setting: Setting3D;
   /** Shared by all the looks, so changing the look keeps the view. */
   readonly sights?: SightKeeper;
   /** The ways each pixel size is offered. */
@@ -56,8 +47,8 @@ export interface LookChoices {
   readonly smoothModels?: (modelUrl: ModelUrl) => ModelUrl;
 }
 
-/** The ways the hex battle can be drawn: pixel art in each pixel size, and the smooth 3D it began with, in the skirmish's look. */
-export function boardLooks({ read, modelUrl, settings }: LookSources, { setting = NIGHT, sights = new SightKeeper(), depths = [PIXELS_FLAT], smoothModels = (same) => same }: LookChoices = {}): readonly BoardLook[] {
+/** The ways the hex battle can be drawn: pixel art in each pixel size, and smooth 3D. */
+export function boardLooks({ read, modelUrl }: LookSources, { setting, sights = new SightKeeper(), depths = [PIXELS_FLAT], smoothModels = (same) => same }: LookChoices): readonly BoardLook[] {
   const pixels = PIXEL_SIZES.flatMap((pixelSize) => depths.map((depth) => ({ pixelSize, ...depth })));
   return [
     ...pixels.map(({ pixelSize, lens, id, name }): BoardLook => ({
@@ -71,16 +62,12 @@ export function boardLooks({ read, modelUrl, settings }: LookSources, { setting 
       id: "3d",
       name: "3D",
       picture: `${PICTURE_FOLDER}/3d.webp`,
-      stage: (engine) => {
-        const stage = new GridBattleStage(engine, read, smoothModels(modelUrl), {
+      stage: (engine) =>
+        new GridBattleStage(engine, read, smoothModels(modelUrl), {
           surfaces: (scene) => new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene)),
-          falls: deathClipsOnly,
           sights,
           ...setting,
-        });
-        stage.useStyle(startingStyle(ART_STYLES, null, settings.read(BATTLEFIELD_LOOK_SETTING)));
-        return stage;
-      },
+        }),
       figureOf: ({ look, fitOf }) => (look ? figureOf(look, modelUrl, fitOf) : null),
     },
   ];

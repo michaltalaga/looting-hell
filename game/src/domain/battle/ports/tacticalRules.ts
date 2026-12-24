@@ -1,7 +1,7 @@
+import type { Stats } from "../../model/stats";
 import type { RandomSource } from "../../ports/randomSource";
 import type { BattleFighter, BattleState } from "../battleState";
 import type { Weapon } from "../weapon";
-import type { BattleRules } from "./battleRules";
 import type { GridSpace } from "./gridSpace";
 
 /** What one strike with a weapon may do: how many attacks it rolls, each one's chance to hit and to be critical, and the wounds of a hit and of a critical one. */
@@ -26,6 +26,8 @@ export interface StrikeRoll {
 
 /** The numbers of a turn-based battle on a grid: how far fighters walk and see, how far weapons strike, and what a strike does. */
 export interface TacticalRules {
+  /** How many wounds a fighter with these stats starts a battle with. */
+  wounds(stats: Stats): number;
   /** What a fighter with no weapon strikes with. */
   readonly unarmed: Weapon;
   /** How many cells a fighter may walk in one activation. */
@@ -52,10 +54,9 @@ export interface StrikeSituation {
 /** One thing that gives a strike an edge, such as flanking: asked in turn, their edges added up. Hooks, so new ones plug in. */
 export type StrikeEdge = (situation: StrikeSituation) => number;
 
-/** What a turn-based battle's rules work with: its grid, its numbers and edges, the plain numbers of a fight, and its dice. */
+/** What a turn-based battle's rules work with: its grid, its numbers and its edges. */
 export interface TacticalKnowledge {
   readonly space: GridSpace;
   readonly tactics: TacticalRules;
   readonly edges: readonly StrikeEdge[];
-  readonly rules: BattleRules;
 }

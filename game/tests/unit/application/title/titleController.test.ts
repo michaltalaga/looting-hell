@@ -98,7 +98,7 @@ describe("title controller", () => {
   it("draws the first screen's opening, and refuses a game with no screens", () => {
     const { view } = setUp();
     expect(view.last).toMatchObject({ styleId: "woodcut", stage: "intro" });
-    expect(view.last.entries.map((entry) => entry.id)).toEqual(["campaign", "skirmish", "account", "style"]);
+    expect(view.last.entries.map((entry) => entry.id)).toEqual(["campaign", "account", "style"]);
     expect(() => new TitleController({ view, styles: [], settings: new MemorySettings(), navigator: new RecordingNavigator(), account: new PendingAccount() })).toThrow();
   });
 
@@ -108,12 +108,11 @@ describe("title controller", () => {
     expect(setUp({ saved: "gone", requested: "missing" }).view.last.styleId).toBe("woodcut");
   });
 
-  it("opens the list of games from Campaign and the skirmish from Skirmish", () => {
+  it("opens the list of games from Campaign", () => {
     const { view, navigator } = setUp();
     openMenu(view);
     view.send({ type: "choose", index: entryIndex(view, "campaign") });
-    view.send({ type: "choose", index: entryIndex(view, "skirmish") });
-    expect(navigator.opened).toEqual(["games", "skirmish"]);
+    expect(navigator.opened).toEqual(["games"]);
   });
 
   it("offers signing in until the site says the player is signed in, then the account; either opens the account page", async () => {

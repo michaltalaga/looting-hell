@@ -1,8 +1,11 @@
-import type { BattleRefusal } from "./battleRefusal";
-
-/** Why a command of a turn-based battle can't go ahead: those of any battle, and its turns'. */
+/** Why a command of a turn-based battle can't go ahead. Presentation turns these into words. */
 export type TacticalRefusal =
-  | BattleRefusal
+  | { readonly code: "unknownSide"; readonly sideId: string }
+  | { readonly code: "unknownFighter"; readonly fighterId: string }
+  | { readonly code: "notYourFighter"; readonly fighterId: string }
+  | { readonly code: "fighterDown"; readonly fighterId: string }
+  | { readonly code: "notAnEnemy"; readonly fighterId: string }
+  | { readonly code: "noRoom" }
   | { readonly code: "wrongPhase" }
   | { readonly code: "notYourTurn" }
   | { readonly code: "stillMoving" }

@@ -4,7 +4,6 @@ import type { StrikeRolled } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalPhase, TacticalState } from "../../../domain/battle/tacticalState";
 import type { FighterKind, FighterKinds } from "../../../domain/model/fighterKind";
-import { describeBattleRefusal } from "../skirmishModel";
 import type { TacticalIntent } from "./tacticalIntent";
 
 /** Where one of the player's fighters is in the battle. */
@@ -222,7 +221,17 @@ export function describeTacticalRefusal(refusal: TacticalRefusal): string {
       return "That is out of reach.";
     case "alreadyStruck":
       return "That fighter has already struck.";
-    default:
-      return describeBattleRefusal(refusal);
+    case "unknownSide":
+      return "There is no such side.";
+    case "unknownFighter":
+      return "That fighter isn't on the board.";
+    case "notYourFighter":
+      return "That fighter isn't yours to command.";
+    case "fighterDown":
+      return "That fighter is down.";
+    case "notAnEnemy":
+      return "That fighter is on the same side.";
+    case "noRoom":
+      return "There is no room there.";
   }
 }

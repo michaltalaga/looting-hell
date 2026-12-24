@@ -6,9 +6,10 @@ import type { BattleFighter, BattleFighterId } from "../../../../domain/battle/b
 import { isStanding } from "../../../../domain/battle/battleState";
 import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../../domain/battle/point";
+import type { TacticalSessionEvent } from "../../../../domain/battle/tacticalEvents";
 import type { SightKeeper } from "../../boardSight";
 import { isSamePlace, LEAST_HIGH, mostHigh } from "../../boardSight";
-import type { BoardEvent, GridStage, Picked, ScreenSpot, StageFrame } from "../../boardStage";
+import type { GridStage, Picked, ScreenSpot, StageFrame } from "../../boardStage";
 import type { ModelUrl } from "../../modelCatalogue";
 import { Spatter } from "../blood/spatter";
 import { spillOf } from "../blood/spill";
@@ -113,7 +114,7 @@ export class PixelStage implements GridStage {
     this.canvas.eyes.draw(poses.flatMap((pose) => faceInPose(pose) ?? []), this.camera);
   }
 
-  announce(event: BoardEvent): void {
+  announce(event: TacticalSessionEvent): void {
     const spill = this.lastFrame && spillOf(event, this.lastFrame, (figure) => this.crowd.heightOf(figure));
     if (spill) this.spatter.spill(spill);
   }

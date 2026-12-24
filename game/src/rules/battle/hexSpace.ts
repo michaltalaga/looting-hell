@@ -74,27 +74,6 @@ export class HexSpace implements GridSpace {
     return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
   }
 
-  canStand(at: Point): boolean {
-    const index = this.indexAt(at);
-    return index !== null && this.open[index] === 1;
-  }
-
-  nearestOpen(at: Point): Point | null {
-    const index = this.indexAt(at);
-    if (index !== null && this.open[index] === 1) return this.centreOf(index);
-    let nearest: Point | null = null;
-    for (const cell of this.cells) if (!nearest || metres(at, cell) < metres(at, nearest)) nearest = cell;
-    return nearest;
-  }
-
-  route(from: Point, to: Point): readonly Point[] | null {
-    const goal = this.nearestOpen(to);
-    if (!goal) return null;
-    const walk = this.walksFrom(from, Infinity, { occupied: () => false, stopsAt: () => false }).find((each) => this.sameCell(each.to, goal));
-    if (walk) return walk.route;
-    return this.sameCell(from, goal) ? [goal] : null;
-  }
-
   cellAt(at: Point): Point | null {
     const index = this.indexAt(at);
     return index === null ? null : this.centreOf(index);
@@ -115,10 +94,6 @@ export class HexSpace implements GridSpace {
     return index === null ? [] : this.openNeighbours(index).map((next) => this.centreOf(next));
   }
 
-  reachable(from: Point, steps: number, limits: WalkLimits): readonly Walk[] {
-    return this.walksFrom(from, steps, limits);
-  }
-
   canSee(from: Point, to: Point): boolean {
     const count = Math.ceil(metres(from, to) / SIGHT_STEP);
     for (let step = 1; step < count; step += 1) {
@@ -129,8 +104,8 @@ export class HexSpace implements GridSpace {
     return true;
   }
 
-  /** Every open hex reachable from here within the steps, nearest first, each with its way (breadth first). */
-  private walksFrom(from: Point, steps: number, limits: WalkLimits): Walk[] {
+  /** The hexes nearest first, each with its way (breadth first). */
+  reachable(from: Point, steps: number, limits: WalkLimits): readonly Walk[] {
     const start = this.indexAt(from);
     if (start === null) return [];
     const cameFrom = new Map<number, number>([[start, -1]]);

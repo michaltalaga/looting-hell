@@ -17,5 +17,5 @@ export function composeBattlefield(terrain: TerrainType, props: readonly PropDef
   const boards = boardsOf({ terrains: [terrain], props });
   if ("problems" in boards) return boards;
   const board = boards.generator.generate(terrain, props, random);
-  return { state: { board, sides: [], fighters: [], clock: 0, nextSerial: 1, winner: null }, space: new HexSpace(board), props };
+  return { state: { board, sides: [], fighters: [], clock: 0, winner: null }, space: new HexSpace(board), props };
 }

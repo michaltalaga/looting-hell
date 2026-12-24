@@ -6,7 +6,7 @@ Write for the people who play Looting Hell, not for those who build it:
 
 - One bullet for each change they would notice: something new they can do, something that looks or works differently, a bug fixed, something faster or clearer. Name the screen or the thing by the name they see.
 - One short sentence a bullet, of 20 words at most, in plain English, saying what changed for them, not how it was done: no file names, class names, numbers of the code or other internals. Several commits about one change make one bullet.
-- As many bullets as there are such changes, and no more, the biggest change first. Leave out refactoring, tests, CI, builds, docs, the content editor (also called the admin), the test pages `/trial` and `/physics`, and every detail that changes nothing they see: those are in the commits.
+- As many bullets as there are such changes, and no more, the biggest change first. Leave out refactoring, tests, CI, builds, docs, the content editor (also called the admin), the test page `/trial`, and every detail that changes nothing they see: those are in the commits.
 - A change that takes away or breaks something they had starts with **Changed:** and says what to do instead.
 - If nothing they would notice changed, write one bullet saying so.
 

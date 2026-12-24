@@ -29,8 +29,6 @@ export interface SharedMesh {
 export interface BodyPart extends SharedMesh {
   readonly name: string;
   readonly manager: BakedVertexAnimationManager;
-  /** Its baked bone matrices, `floatsPerRow` floats a row, as its animation texture holds them; parts placed alike share them. */
-  readonly rows: Float32Array;
   /** Its simple copy, with far fewer triangles, for fighters too far off to show the difference; null where the model has none. */
   readonly far: BodyPart | null;
 }
@@ -45,10 +43,7 @@ export interface BakedBody {
   readonly sockets: ReadonlyMap<string, Float32Array>;
   /** How high its highest mesh reaches as modelled, standing, in metres. */
   readonly height: number;
-  readonly boneCount: number;
-  /** Floats in one row of a part's baked bone matrices: a matrix per bone and one more. */
-  readonly floatsPerRow: number;
-  /** The skeleton the parts were baked from, for effects that need its bones. */
+  /** The skeleton the parts were baked from, for what is drawn at its bones. */
   readonly skeleton: Skeleton;
 }
 
@@ -140,11 +135,11 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
     const name = partName(mesh);
     // Each fighter's colour multiplies the material's, so tinted meshes start from white; a simple copy shares its part's material.
     if (!UNTINTED.has(nearName(name))) whiten(mesh);
-    return { ...sharedMesh(mesh), name, manager, rows: boneData.get(source) as Float32Array, far: null };
+    return { ...sharedMesh(mesh), name, manager, far: null };
   });
   const byName = new Map(every.map((part) => [part.name, part]));
   const parts = every.filter((part) => !part.name.startsWith(FAR_PREFIX)).map((part) => ({ ...part, far: byName.get(FAR_PREFIX + part.name) ?? null }));
-  return { url, parts, clips, sockets, height, boneCount: skeleton.bones.length, floatsPerRow, skeleton };
+  return { url, parts, clips, sockets, height, skeleton };
 }
 
 /** The name of the part a mesh shows: a simple copy's is its part's. */

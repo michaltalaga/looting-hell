@@ -1,6 +1,4 @@
-import type { Board } from "../board";
 import type { Point } from "../point";
-import type { BattleSpace } from "./battleSpace";
 
 /** One way a fighter can walk in a move: where it ends, how many cells it crosses, and the cells it walks through, ending there. */
 export interface Walk {
@@ -17,12 +15,14 @@ export interface WalkLimits {
 
 /**
  * A space cut into cells, one fighter to a cell, such as hexes: what turn-based battles are fought on.
- * Spots are the centres of cells; its distance counts the cells between two spots. Rules ask it, never
- * knowing the cells' shape.
+ * Spots are the centres of cells; rules ask it about distances and ways, never
+ * knowing the cells' shape or doing geometry themselves.
  */
-export interface GridSpace extends BattleSpace {
+export interface GridSpace {
   /** The centre of every cell a fighter may stand on. */
   readonly cells: readonly Point[];
+  /** How many cells apart two spots are. */
+  distance(from: Point, to: Point): number;
   /** The centre of the cell holding this spot, open or not, or null off the grid. */
   cellAt(at: Point): Point | null;
   /** Whether two spots lie in the same cell. */
@@ -36,6 +36,3 @@ export interface GridSpace extends BattleSpace {
   /** Whether nothing tall stands between two spots, so one can see the other. */
   canSee(from: Point, to: Point): boolean;
 }
-
-/** Makes the grid for a board, from the board's geometric twin. */
-export type GridSpaceFactory = (board: Board) => GridSpace;

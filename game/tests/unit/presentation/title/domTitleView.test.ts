@@ -9,7 +9,7 @@ import { ManualFrames, stubCanvases } from "./titleTestKit";
 
 const ENTRIES: readonly TitleEntryModel[] = [
   { id: "campaign", label: "Campaign", value: null },
-  { id: "skirmish", label: "Skirmish", value: null },
+  { id: "account", label: "Account", value: null },
   { id: "style", label: "Title screen", value: "Plain" },
 ];
 const INTRO_MS = 1000;
@@ -82,7 +82,7 @@ describe("DOM title view", () => {
     expect(screen().dataset["style"]).toBe("plain");
     expect(screen().dataset["stage"]).toBe("intro");
     expect(root.querySelector(".ts-art img")).not.toBeNull();
-    expect(entries().map((entry) => entry.dataset["entry"])).toEqual(["campaign", "skirmish", "style"]);
+    expect(entries().map((entry) => entry.dataset["entry"])).toEqual(["campaign", "account", "style"]);
     expect(entries()[2]?.querySelector(".ts-value")?.textContent).toBe("Plain");
     expect(root.querySelectorAll(".ts-back canvas, .ts-front canvas")).toHaveLength(2);
   });
@@ -181,7 +181,7 @@ describe("DOM title view", () => {
     view.render(model({ stage: "menu" }));
     view.cue({ type: "chosen", index: 1 });
     view.cue({ type: "skipped" });
-    expect(plain.cues.map(({ cue, entry }) => [cue.type, entry?.dataset["entry"] ?? null])).toEqual([["chosen", "skirmish"], ["skipped", null]]);
+    expect(plain.cues.map(({ cue, entry }) => [cue.type, entry?.dataset["entry"] ?? null])).toEqual([["chosen", "account"], ["skipped", null]]);
     expect(entries()[1]?.classList.contains("chosen")).toBe(true);
     expect(screen().classList.contains("is-skipped")).toBe(true);
   });

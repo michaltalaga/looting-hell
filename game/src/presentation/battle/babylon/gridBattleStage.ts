@@ -5,23 +5,16 @@ import type { GridStage } from "../boardStage";
 import type { ModelUrl } from "../modelCatalogue";
 import type { StageLooks } from "./battleStage";
 import { BattleStage } from "./battleStage";
-import type { GridLines } from "./cellOverlay";
 import { CellOverlay } from "./cellOverlay";
 import type { ReadModel } from "./modelLibrary";
-
-/** How a stage with a grid looks. */
-export interface GridStageLooks extends StageLooks {
-  /** The lines of the grid; pale ones, for dark ground, unless given. */
-  readonly lines?: GridLines;
-}
 
 /** The 3D battlefield with a grid's cells drawn on its ground. */
 export class GridBattleStage extends BattleStage implements GridStage {
   private readonly cells: CellOverlay;
 
-  constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl, looks: GridStageLooks) {
+  constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl, looks: StageLooks) {
     super(engine, read, modelUrl, looks);
-    this.cells = new CellOverlay(this.scene, looks.lines);
+    this.cells = new CellOverlay(this.scene);
   }
 
   drawCells(space: GridSpace, highlights: TacticalHighlights): void {

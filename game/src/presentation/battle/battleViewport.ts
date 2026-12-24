@@ -67,8 +67,8 @@ export class BattleViewport<Stage extends BoardStage> {
   private input: BoardInput | null = null;
 
   constructor(makeEngine: EngineFactory, makeStage: StageFactory<Stage>) {
-    this.canvas = el("canvas", { className: "skirmish-canvas", attrs: { "data-testid": "battlefield", tabindex: "0" } });
-    this.tags = el("div", { className: "skirmish-tags" });
+    this.canvas = el("canvas", { className: "battle-canvas", attrs: { "data-testid": "battlefield", tabindex: "0" } });
+    this.tags = el("div", { className: "battle-tags" });
     this.frameRate = el("div", { className: "frame-rate", attrs: { "data-testid": "frame-rate", title: "Frame rate" } });
     this.engine = makeEngine(this.canvas);
     this.shown = makeStage(this.engine);

@@ -1,5 +1,5 @@
 /** The game's pages a screen can send the player to. */
-export type GamePage = "title" | "games" | "camp" | "skirmish" | "account";
+export type GamePage = "title" | "games" | "camp" | "account";
 
 /** What a page is opened with, such as which saved game the camp shows. */
 export type PageQuery = Readonly<Record<string, string>>;

@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { Obstacle } from "../../../../src/domain/battle/board";
 import type { Point } from "../../../../src/domain/battle/point";
+import type { Walk } from "../../../../src/domain/battle/ports/gridSpace";
 import { HEX_SIZE, HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { boardOf } from "../../support/battleFixtures";
 
+/** More steps than any walk on these boards takes. */
+const ANY_STEPS = 100;
 const OPEN_WALK = { occupied: () => false, stopsAt: () => false };
 const metres = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -59,46 +62,38 @@ describe("hexes on a board", () => {
     for (const corner of corners) expect(metres(corner, middle)).toBeCloseTo(HEX_SIZE, 5);
   });
 
-  it("closes every hex scenery stands over, and leaves no fighter standing in it", () => {
+  it("closes every hex scenery stands over", () => {
     const space = new HexSpace(boardOf({ obstacles: [obstacle(8, 8, 12, 12)] }));
-    expect(space.canStand({ x: 10, z: 10 })).toBe(false);
-    expect(space.canStand({ x: 3, z: 3 })).toBe(true);
-    expect(space.canStand({ x: 50, z: 3 })).toBe(false);
     expect(space.cells.some((cell) => cell.x > 8 && cell.x < 12 && cell.z > 8 && cell.z < 12)).toBe(false);
     expect(space.cells.length).toBeLessThan(open().cells.length);
-    const nearest = space.nearestOpen({ x: 10, z: 10 }) as Point;
-    expect(space.canStand(nearest)).toBe(true);
-    expect(metres(nearest, { x: 10, z: 10 })).toBeLessThan(3.5);
-    const free = space.cellAt({ x: 3, z: 3 }) as Point;
-    expect(space.nearestOpen({ x: free.x + 0.2, z: free.z })).toEqual(free);
   });
 
   it("finds no open hex on a board scenery covers whole", () => {
     const space = new HexSpace(boardOf({ obstacles: [obstacle(0, 0, 20, 20)] }));
     expect(space.cells).toHaveLength(0);
-    expect(space.nearestOpen({ x: 10, z: 10 })).toBeNull();
-    expect(space.route({ x: 2, z: 2 }, { x: 18, z: 18 })).toBeNull();
+    expect(space.reachable({ x: 2, z: 2 }, ANY_STEPS, OPEN_WALK)).toEqual([]);
   });
 
-  it("leads a way round scenery from hex to neighbouring hex, ending at the hex asked for", () => {
+  it("leads a way round scenery from hex to neighbouring hex, ending at the hex it leads to", () => {
     const space = new HexSpace(boardOf({ obstacles: [obstacle(4, 9, 16, 11)] }));
     const from = space.cellAt({ x: 10, z: 6 }) as Point;
     const to = space.cellAt({ x: 10, z: 14 }) as Point;
-    const route = space.route(from, to) as readonly Point[];
+    const { route } = space.reachable(from, ANY_STEPS, OPEN_WALK).find((walk) => space.sameCell(walk.to, to)) as Walk;
     expect(route.at(-1)).toEqual(to);
     expect(route.length).toBeGreaterThan(space.distance(from, to));
     let at = from;
     for (const step of route) {
       expect(space.distance(at, step)).toBe(1);
-      expect(space.canStand(step)).toBe(true);
+      expect(space.cells).toContainEqual(step);
       at = step;
     }
-    expect(space.route(from, from)).toEqual([from]);
   });
 
   it("finds no way across a wall from edge to edge", () => {
     const space = new HexSpace(boardOf({ obstacles: [obstacle(-1, 9, 21, 11)] }));
-    expect(space.route({ x: 10, z: 5 }, { x: 10, z: 15 })).toBeNull();
+    const reached = space.reachable({ x: 10, z: 5 }, ANY_STEPS, OPEN_WALK);
+    expect(reached.length).toBeGreaterThan(0);
+    expect(reached.every((walk) => walk.to.z < 9)).toBe(true);
   });
 
   it("reaches the hexes within a number of steps, never through a taken hex, and stops a walk where it must", () => {

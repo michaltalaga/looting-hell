@@ -1,4 +1,3 @@
-import type { BattleSessionEvent } from "../../application/battle/battleSession";
 import type { TacticalHighlights } from "../../application/battle/tactics/tacticalBattle";
 import type { BattleFighter, BattleFighterId, BattleState } from "../../domain/battle/battleState";
 import type { GridSpace } from "../../domain/battle/ports/gridSpace";
@@ -9,9 +8,6 @@ import type { FighterFigure } from "./fighterFigure";
 
 /** What a click on the board landed on. */
 export type Picked = { readonly fighterId: BattleFighterId } | { readonly ground: Point } | null;
-
-/** What a battle announces, in real time or in turns. */
-export type BoardEvent = BattleSessionEvent | TacticalSessionEvent;
 
 /** What the stage draws each frame. */
 export interface StageFrame {
@@ -35,7 +31,7 @@ export interface BoardStage {
   readonly isReady: boolean;
   draw(frame: StageFrame): void;
   /** Something happened in the battle just now: the stage shows it its own way, such as blood from a wound, or not at all. */
-  announce(event: BoardEvent): void;
+  announce(event: TacticalSessionEvent): void;
   render(): void;
   /** The fighter a click at these canvas pixels landed on, or else the spot on the board, or nothing. */
   pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked;

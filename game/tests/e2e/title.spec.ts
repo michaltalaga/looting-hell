@@ -28,7 +28,7 @@ test.describe("with less motion, so each screen is still", () => {
     await expect(screen(page)).toHaveAttribute("data-stage", "ready");
     await expect(page.getByRole("menuitem")).toHaveCount(0);
     await page.keyboard.press("x");
-    await expect(page.getByRole("menuitem")).toHaveText(["Campaign", "Skirmish", "Sign in", /^Title screen/]);
+    await expect(page.getByRole("menuitem")).toHaveText(["Campaign", "Sign in", /^Title screen/]);
     await page.keyboard.press("Escape");
     await expect(page.getByText("Press any key")).toBeVisible();
   });
@@ -72,15 +72,6 @@ test.describe("with less motion, so each screen is still", () => {
     await expect(page.getByTestId("games-list")).toBeVisible();
     await page.getByRole("link", { name: "Looting Hell" }).click();
     await expect(screen(page)).toBeVisible();
-  });
-
-  test("Skirmish opens the skirmish", async ({ page }) => {
-    // The skirmish's 3D board is the battle tests' to check; here only the way there counts.
-    await page.route(/\/battle/, (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Skirmish</title>" }));
-    await openMenu(page);
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("Enter");
-    await expect(page).toHaveURL(/\/battle/);
   });
 
   test("Sign in opens the account page, and once signed in the menu offers the account instead", async ({ page }) => {

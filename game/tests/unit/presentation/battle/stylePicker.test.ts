@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { ART_STYLES } from "../../../../src/presentation/battle/artStyles";
 import type { StyleChoice } from "../../../../src/presentation/battle/stylePicker";
 import { startingStyle, StylePicker } from "../../../../src/presentation/battle/stylePicker";
 
@@ -43,21 +42,12 @@ describe("the style picker", () => {
   });
 });
 
-describe("the looks offered", () => {
-  it("start as made, and every other look has its picture and a texture for every surface it changes", () => {
-    expect(ART_STYLES[0]?.id).toBe("as-made");
-    for (const style of ART_STYLES.slice(1)) {
-      expect(style.picture).toMatch(new RegExp(`${style.id}/picture\\.jpg$`));
-      expect(Object.keys(style.textures)).toEqual(expect.arrayContaining(["skin", "linen", "wool", "leather", "iron", "plaster", "stone", "wood", "roof", "road", "ground"]));
-    }
-    expect(new Set(ART_STYLES.map((style) => style.id)).size).toBe(ART_STYLES.length);
-  });
-
-  it("start in the look the address asks for, else the one last chosen, else the first", () => {
-    const [first, second, third] = ART_STYLES;
-    expect(startingStyle(ART_STYLES, third?.id ?? null, second?.id ?? null)).toBe(third);
-    expect(startingStyle(ART_STYLES, "no-such-look", second?.id ?? null)).toBe(second);
-    expect(startingStyle(ART_STYLES, null, null)).toBe(first);
+describe("the look to start in", () => {
+  it("is the one the address asks for, else the one last chosen, else the first", () => {
+    const [first, second, third] = STYLES;
+    expect(startingStyle(STYLES, "painted", "inked")).toBe(third);
+    expect(startingStyle(STYLES, "no-such-look", "inked")).toBe(second);
+    expect(startingStyle(STYLES, null, null)).toBe(first);
     expect(() => startingStyle([], null, null)).toThrow();
   });
 });
