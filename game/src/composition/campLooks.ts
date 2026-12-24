@@ -2,6 +2,7 @@ import type { RecruitType, WarbandType } from "../domain/model/warband";
 import type { CampFigure, CampLook, CampLooks } from "../presentation/camp/road/campLook";
 import type { BuildingLife, Gathering } from "../presentation/camp/road/gathering";
 import { dressedFigures } from "../presentation/battle/dressedFigure";
+import { firstOf, trialFiguresFor3D } from "../presentation/battle/trialFigure";
 import { CAMP_BUILDINGS, GATHERINGS, ROADSIDE } from "../themes/lootingHell/camp";
 import { FIGURE_BUILDS } from "../themes/lootingHell/figures";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
@@ -21,13 +22,13 @@ const BUILDINGS = CAMP_BUILDINGS as Readonly<Record<string, CampBuilding>>;
 const PLACES = GATHERINGS as Readonly<Record<string, Gathering>>;
 /** Where a band gathers whose type doesn't say. */
 const USUAL_PLACE = "street";
-const FIGURES = dressedFigures(DRESSED_MODELS.smooth);
+const FIGURES = firstOf(dressedFigures(DRESSED_MODELS.smooth), trialFiguresFor3D);
 /** Who stands in for a fighter whose own figure isn't made yet, so that nobody of a band is missing from its camp. */
 const STAND_IN = "masked-brute";
 /** What is done in camp, for the wardrobe's bodies that have moves for it. A skeleton stands on a man's bones, so his are its own. */
 const CAMP_CLIPS: Readonly<Record<string, string>> = { woman: "clips-woman", man: "clips-man", skeleton: "clips-man" };
 
-/** What each warband's camp is made of: the theme's gathering places and buildings, and the dressed figures its fighters are drawn as. */
+/** What each warband's camp is made of: the theme's gathering places and buildings, and the figures its fighters are drawn as. */
 export function campLooks(warbands: readonly WarbandType[] = LOOTING_HELL.warbandTypes): CampLooks {
   const looks = new Map(warbands.map((warband) => [warband.id, lookOf(warband)]));
   return {

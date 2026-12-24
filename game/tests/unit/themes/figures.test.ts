@@ -13,6 +13,12 @@ describe("the dressed figures a warband's file holds", () => {
     expect(warbandOf(file).recruits.map(({ id, figure }) => [id, figure])).toEqual([[first.id, "drummer"], [second.id, null]]);
   });
 
+  it("are a creature's models where the fighter is a creature, whatever its figure is called", () => {
+    const [first] = MAD_MEGS_MOB.recruits;
+    const file: WarbandFile = { ...MAD_MEGS_MOB, recruits: [{ ...first!, figure: { id: "rex", body: { build: "hellhound" } } }] };
+    expect(warbandOf(file).recruits.map(({ figure }) => figure)).toEqual(["hellhound"]);
+  });
+
   it("each say which body they stand on, a skeleton that foes field among them", () => {
     for (const { figure } of [...MAD_MEGS_MOB.recruits, ...LANDSKNECHTS.recruits]) expect(FIGURE_BUILDS.get(figure!)).toMatch(/^(woman|man)$/);
     expect(FIGURE_BUILDS.get("nailed-skeleton")).toBe("skeleton");

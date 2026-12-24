@@ -57,6 +57,15 @@ describe("what each warband's camp is made of", () => {
     expect(look.lifeAt("nowhere")).toEqual({});
   });
 
+  it("shows a fighter that is a creature as itself, not as whoever stands in", () => {
+    const [first] = LOOTING_HELL.warbandTypes;
+    const [recruit] = first?.recruits ?? [];
+    if (!first || !recruit) throw new Error("No fighters");
+    const figure = campLooks([{ ...first, recruits: [{ ...recruit, figure: "hellhound" }] }]).lookFor(first.id).figureOf(recruit.id);
+    expect(figure?.body).toContain("hellhound");
+    expect(isMade(figure?.body ?? "")).toBe(true);
+  });
+
   it("names only things there are: what one does, the groups one sits with, the fighters a building suits", () => {
     for (const { seats, groups, leader, scenery } of Object.values(GATHERINGS)) {
       expect(DOINGS).toContain(leader.doing);
