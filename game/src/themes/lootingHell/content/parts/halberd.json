@@ -2,6 +2,7 @@
   "id": "halberd",
   "name": "Halberd",
   "place": "hand",
+  "handling": "pole",
   "source": "shape",
   "shape": "halberd",
   "length": 2.3,

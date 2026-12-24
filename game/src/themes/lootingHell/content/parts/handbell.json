@@ -2,6 +2,7 @@
   "id": "handbell",
   "name": "Handbell",
   "place": "hand",
+  "handling": "swing",
   "source": "shape",
   "shape": "handbell",
   "length": 0.23,

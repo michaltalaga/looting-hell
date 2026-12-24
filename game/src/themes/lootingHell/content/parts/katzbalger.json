@@ -2,6 +2,7 @@
   "id": "katzbalger",
   "name": "Katzbalger",
   "place": "hand",
+  "handling": "swing",
   "source": "shape",
   "shape": "katzbalger",
   "length": 0.77,

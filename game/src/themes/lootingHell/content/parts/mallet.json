@@ -2,6 +2,7 @@
   "id": "mallet",
   "name": "Mallet",
   "place": "hand",
+  "handling": "chop",
   "source": "shape",
   "shape": "mallet",
   "length": 0.63,

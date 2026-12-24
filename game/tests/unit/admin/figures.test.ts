@@ -6,6 +6,7 @@ import type { JsonObject } from "../../../admin/editor/json.ts";
 import { isShown } from "../../../admin/editor/schema.ts";
 import type { GroupField } from "../../../admin/editor/schema.ts";
 import { HANDS, WARDROBE_PARTS, dressedFigure, wardrobeModel } from "../../../admin/lootingHell/wardrobe/figure.ts";
+import { EMPTY_HANDED, HANDLINGS, partHandlings } from "../../../admin/lootingHell/wardrobe/handling.ts";
 import { FIGURES, FIGURES_CHECK } from "../../../admin/lootingHell/wardrobe/figures.ts";
 import { BUILDS, CLOTHES_SLOTS, HAIR_MESHES, HEAD_SLOTS, SKIN_MESHES } from "../../../admin/lootingHell/wardrobe/slots.ts";
 import type { SlotChoice } from "../../../admin/lootingHell/wardrobe/slots.ts";
@@ -17,11 +18,13 @@ const FIGURE_FILES = resolve(GAME, "src/themes/lootingHell/content/figures");
 const MOST_TRIANGLES = 10_000;
 
 const PARTS: JsonObject[] = [
-  { id: "knife", name: "Knife", place: "hand" },
-  { id: "sword", name: "Sword", place: "hand" },
-  { id: "ladle", name: "Ladle", place: "hand" },
+  { id: "knife", name: "Knife", place: "hand", handling: "stab" },
+  { id: "sword", name: "Sword", place: "hand", handling: "swing" },
+  { id: "ladle", name: "Ladle", place: "hand", handling: "swing" },
+  { id: "arquebus", name: "Arquebus", place: "hand", handling: "gun" },
   { id: "beret", name: "Beret", place: "hat" },
 ];
+const handlingOf = partHandlings(new Map([["parts", PARTS]]));
 const partUrl = (_collection: string, id: string) => `/api/made/parts/${id}`;
 
 /** A new figure, changed as asked in each of its groups. */
@@ -30,18 +33,19 @@ function figure(change: { readonly body?: JsonObject; readonly head?: JsonObject
   return { ...blank, ...Object.fromEntries(Object.entries(change).map(([key, values]) => [key, { ...(blank[key] as JsonObject), ...values }])) };
 }
 
-const shown = (record: JsonObject) => dressedFigure(record, partUrl, () => null);
+const shown = (record: JsonObject) => dressedFigure(record, partUrl, () => null, handlingOf);
 const pieces = (record: JsonObject) => (shown(record).worn ?? []).map((worn) => worn.model.split("/").at(-1));
 const group = (key: string) => FIGURES.schema.fields.find((field): field is GroupField => field.kind === "group" && field.key === key)!;
 const fieldsShown = (key: string, record: JsonObject) => group(key).fields.filter((field) => isShown(field, record[key] as JsonObject, group(key).fields)).map((field) => field.key);
-const problems = (record: JsonObject) => FIGURES_CHECK.problems(new Map([["figures", [record]], ["parts", PARTS]]));
+const problems = (record: JsonObject, parts = PARTS) => FIGURES_CHECK.problems(new Map([["figures", [record]], ["parts", parts]]));
+const clipOf = (record: JsonObject, id: string) => shown(record).moves?.find((move) => move.id === id)?.clip;
 
 interface ModelFile {
   readonly meshes?: { name: string; primitives: { indices: number }[] }[];
-  readonly accessors: { count: number; bufferView: number; byteOffset?: number }[];
+  readonly accessors: { count: number; bufferView: number; byteOffset?: number; componentType: number }[];
   readonly bufferViews: { byteOffset?: number }[];
   readonly nodes: { name: string; translation?: number[] }[];
-  readonly animations?: { name: string; channels: { sampler: number; target: { node: number } }[]; samplers: { output: number }[] }[];
+  readonly animations?: { name: string; channels: { sampler: number; target: { node: number; path: string } }[]; samplers: { output: number }[] }[];
 }
 
 /** What a model's file says it holds, and the numbers it holds. */
@@ -51,11 +55,21 @@ function modelFile(url: string): ModelFile & { readonly numbers: Buffer } {
   return { ...(JSON.parse(file.subarray(20, end).toString("utf8")) as ModelFile), numbers: file.subarray(end + 8) };
 }
 
+/** How glTF marks turns kept as whole numbers, each a share of the largest there is. */
+const SHORT = 5122;
+const LARGEST_SHORT = 32767;
+
 /** The turns, four numbers each, that a part of a model's numbers holds. */
 function turnsAt(model: ReturnType<typeof modelFile>, accessor: number): number[][] {
-  const { count, bufferView, byteOffset = 0 } = model.accessors[accessor]!;
+  const { count, bufferView, byteOffset = 0, componentType } = model.accessors[accessor]!;
   const start = byteOffset + (model.bufferViews[bufferView]!.byteOffset ?? 0);
-  return Array.from({ length: count }, (_, turn) => [0, 1, 2, 3].map((part) => model.numbers.readFloatLE(start + 4 * (4 * turn + part))));
+  const read = (at: number) => (componentType === SHORT ? model.numbers.readInt16LE(start + 2 * at) / LARGEST_SHORT : model.numbers.readFloatLE(start + 4 * at));
+  return Array.from({ length: count }, (_, turn) => [0, 1, 2, 3].map((part) => read(4 * turn + part)));
+}
+
+/** Whether two turns are one: four numbers and their opposites stand for the same turn. */
+function sameTurn(one: readonly number[], other: readonly number[]): boolean {
+  return [1, -1].some((sign) => one.every((part, index) => Math.abs(part - sign * other[index]!) <= 0.001));
 }
 
 /** A model's meshes with their triangles. */
@@ -118,6 +132,22 @@ describe("a figure dressed from the wardrobe", () => {
     expect(held?.map(({ model, bone }) => [model, bone])).toEqual([[wardrobeModel("held", "ladle"), "socket_hand_r"], ["/api/made/parts/sword", "socket_hand_l"]]);
   });
 
+  it("moves as what is in its right hand is used, whatever the left one holds", () => {
+    const attacks = [null, "knife", "sword", "arquebus"].map((right) => clipOf(figure({ hands: { right } }), "attack"));
+    expect(new Set(attacks).size).toBe(attacks.length);
+    expect(clipOf(figure({ hands: { right: "knife", left: "sword" } }), "attack")).toBe(clipOf(figure({ hands: { right: "knife" } }), "attack"));
+    expect(clipOf(figure({ hands: { right: "arquebus" } }), "idle")).not.toBe(clipOf(figure({ hands: { right: "knife" } }), "idle"));
+    expect(clipOf(figure({ hands: { right: "arquebus" } }), "reload")).toBeDefined();
+    expect(clipOf(figure({ hands: { right: "knife" } }), "reload")).toBeUndefined();
+  });
+
+  it("isn't saved with a thing for two hands in its left one, or beside another, nor with one that doesn't say how it is used", () => {
+    expect(problems(figure({ hands: { right: "arquebus" } }))).toEqual([]);
+    expect(problems(figure({ hands: { right: "arquebus", left: "knife" } }))).toHaveLength(1);
+    expect(problems(figure({ hands: { left: "arquebus" } }))).toHaveLength(1);
+    expect(problems(figure(), [{ id: "club", name: "Club", place: "hand" }])).toHaveLength(1);
+  });
+
   it("isn't saved with a piece the wardrobe hasn't got, or something in a hand that isn't held", () => {
     expect(problems(figure({ hands: { right: "knife" } }))).toEqual([]);
     expect(problems(figure({ clothes: { over: "ballgown" } }))).toHaveLength(1);
@@ -153,12 +183,22 @@ describe("the wardrobe's models", () => {
         for (const turn of turnsAt(clips, samplers[sampler]!.output)) {
           const first = closed.get(target.node) ?? turn;
           closed.set(target.node, first);
-          if (turn.some((part, index) => Math.abs(part - first[index]!) > 0.001)) opening.add(name);
+          if (!sameTurn(turn, first)) opening.add(name);
         }
       }
     }
     expect(closed.size).toBe(30);
     expect([...opening]).toEqual([]);
+  });
+
+  it.each(BUILDS.map((build) => build.id))("has the %s's clip for every move a figure is offered, and what it holds in its place in each", (build) => {
+    const clips = modelFile(wardrobeModel(build, "clips"));
+    const made = new Map((clips.animations ?? []).map(({ name, channels }) => [name, channels.map((channel) => `${clips.nodes[channel.target.node]!.name} ${channel.target.path}`)]));
+    for (const { id, clip } of [...EMPTY_HANDED, ...HANDLINGS.flatMap((handling) => handling.moves)]) {
+      expect(made.has(clip), `${id}: ${clip}`).toBe(true);
+      // A clip that said nothing of what is held would leave it where the clip before had it.
+      for (const { bone } of HANDS) expect(made.get(clip), clip).toEqual(expect.arrayContaining([`${bone} rotation`, `${bone} translation`]));
+    }
   });
 
   it("has things of its own to hold", () => {

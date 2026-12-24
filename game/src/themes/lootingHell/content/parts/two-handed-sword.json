@@ -2,6 +2,7 @@
   "id": "two-handed-sword",
   "name": "Two-handed sword",
   "place": "hand",
+  "handling": "greatsword",
   "source": "shape",
   "shape": "two_handed_sword",
   "length": 1.57,

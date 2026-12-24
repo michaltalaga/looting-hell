@@ -21,6 +21,20 @@ export interface Figure {
   readonly attached?: readonly Attachment[];
   /** Words shown over the figure, such as its name. */
   readonly label?: string;
+  /** The moves it is shown making, leaving out those whose clip it lacks; every clip it has when none are left. */
+  readonly moves?: readonly FigureMove[];
+}
+
+/** A move a figure can be shown making, such as a walk or a blow. */
+export interface FigureMove {
+  /** What the move is for, the same for every figure, whatever clip shows it: one asked to attack stabs, another shoots. */
+  readonly id: string;
+  /** What it is called where it is chosen. */
+  readonly label: string;
+  /** The clip that shows it. */
+  readonly clip: string;
+  /** It comes to an end, as a blow or a fall does: the figure stays so a moment before it is made again. Otherwise it goes on and on. */
+  readonly ends?: boolean;
 }
 
 /** A model skinned to a figure's skeleton: its bones follow the figure's of the same names. */

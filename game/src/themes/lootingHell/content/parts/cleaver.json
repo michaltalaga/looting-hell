@@ -2,6 +2,7 @@
   "id": "cleaver",
   "name": "Cleaver",
   "place": "hand",
+  "handling": "chop",
   "source": "shape",
   "shape": "cleaver",
   "length": 0.33,

@@ -6,6 +6,7 @@ import type { PanelView } from "../../editor/schema.ts";
 import type { Figure } from "../../stage/figure.ts";
 import { dressedInPixels, figureInGame, servedFrom } from "../gameFigures.ts";
 import { dressedFigure, isInWardrobe } from "../wardrobe/figure.ts";
+import { partHandlings } from "../wardrobe/handling.ts";
 import { BLANK_LOOK, lookFigure, partFits } from "./look.ts";
 
 /** What a 3D view shows for its record. */
@@ -34,7 +35,7 @@ const PIXEL_HELD = "models/trial/dressed/pixel/held";
 const HAND = "socket_hand_r";
 
 const figureRecord = (view: PanelView, id: string): JsonObject | undefined => view.content().get("figures")?.find((figure) => idOf(figure) === id);
-const dressedNow = (view: PanelView, figure: JsonObject): Figure => dressedFigure(figure, (collection, id) => view.madeFileUrl(collection, id), partFits(view.content()));
+const dressedNow = (view: PanelView, figure: JsonObject): Figure => dressedFigure(figure, (collection, id) => view.madeFileUrl(collection, id), partFits(view.content()), partHandlings(view.content()));
 
 /** The figure for scale, its hands empty or holding one thing; none where the content has no such figure. */
 function scaleFigure(view: PanelView, held: string | null = null): Figure[] {

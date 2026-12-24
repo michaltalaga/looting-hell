@@ -2,6 +2,7 @@
   "id": "ladle",
   "name": "Ladle",
   "place": "hand",
+  "handling": "swing",
   "source": "shape",
   "shape": "ladle",
   "length": 0.5,

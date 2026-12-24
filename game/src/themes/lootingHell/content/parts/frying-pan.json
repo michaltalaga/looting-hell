@@ -2,6 +2,7 @@
   "id": "frying-pan",
   "name": "Frying pan",
   "place": "hand",
+  "handling": "swing",
   "source": "shape",
   "shape": "frying_pan",
   "length": 0.5,

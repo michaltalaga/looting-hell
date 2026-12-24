@@ -2,6 +2,7 @@
   "id": "sword",
   "name": "Sword",
   "place": "hand",
+  "handling": "swing",
   "source": "shape",
   "shape": "sword",
   "length": 0.91,

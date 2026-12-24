@@ -1,0 +1,250 @@
+"""A move told by a few moments: how the hips and chest lean, where the feet step, and where the weapon is. What lies between
+them is worked out, both hands staying on the weapon, on top of one of the library's moves."""
+from __future__ import annotations
+
+from dataclasses import dataclass, fields
+
+import numpy as np
+from scipy.interpolate import PchipInterpolator
+
+from body import HIPS, SOCKETS, Body, Pose
+from limbs import Grip, hold, stand
+from turns import AHEAD, across, frame, leaned, share_of, unit
+
+FRAMES_A_SECOND = 30
+OFF_HAND_UP = (0.0, 0.8, 0.6)
+"""Which way the left hand holds what it has while the right one strikes."""
+SPINE = ("spine_01", "spine_02", "spine_03")
+ARM = 0.5295
+"""How long the arm is that moments are told for, in metres: a longer or shorter one holds things farther or nearer."""
+HIPS_HIGH = 0.914
+"""How high the hips are that moments are told for."""
+
+Way = tuple[float, float, float]
+"""Three numbers: to the figure's left, up and ahead, in metres; or a turn to the left, a lean ahead and a lean to the right, in degrees."""
+
+
+@dataclass(frozen=True)
+class Moment:
+    """How the figure is at one time of a move. What isn't said is as in the library's move under it."""
+
+    at: float
+    """When, in seconds."""
+    grip: Way
+    """Where the right hand is, from the middle between the shoulders."""
+    along: Way
+    """Which way the weapon points."""
+    up: Way
+    """Which way the side of the weapon that faces up when it is levelled points: a gun's barrel, the back of a blade."""
+    slide: float = 0.0
+    """How far along the weapon from its own grip the right hand holds it, in metres."""
+    left: float = 0.0
+    """How far along the weapon from its own grip the left hand holds it."""
+    right_on: float = 1.0
+    """Whether the right hand is where `grip` says (1), or does as in the library's move, the weapon with it (0)."""
+    left_on: float = 1.0
+    """Whether the left hand is on the weapon, or where `left_at` says (1), or does as in the library's move (0)."""
+    left_at: Way = (0.22, -0.28, 0.28)
+    """In a move of one hand, where the left hand is, from the middle between the shoulders."""
+    stands: float = 0.0
+    """Whether the weapon stands on the ground (1), sliding through the right hand to reach it."""
+    aside: Way = (0.0, 0.0, 0.0)
+    """How far off the weapon the left hand is, such as when it loads a gun."""
+    hips: Way = (0.0, 0.0, 0.0)
+    hips_turn: Way = (0.0, 0.0, 0.0)
+    chest: Way = (0.0, 0.0, 0.0)
+    """How far the back turns and leans, over that of the hips."""
+    head: Way = (0.0, 0.0, 0.0)
+    left_foot: Way = (0.0, 0.0, 0.0)
+    right_foot: Way = (0.0, 0.0, 0.0)
+    feet_turn: tuple[float, float] = (0.0, 0.0)
+    """How far each foot turns out to the figure's left, the left one first, in degrees."""
+
+
+@dataclass(frozen=True)
+class Drop:
+    """How a weapon falls out of the hands and lies on the ground."""
+
+    at: float
+    """When it is let go, in seconds."""
+    down: float
+    """When it lies still."""
+    spot: Way
+    """Where its own grip then is, from the point between the feet."""
+    along: Way
+    up: Way
+
+
+@dataclass(frozen=True)
+class Move:
+    """A move of a figure that holds a weapon in both hands."""
+
+    moments: tuple[Moment, ...]
+    under: str
+    """The library's move it goes on top of."""
+    seconds: float | None = None
+    """How long it lasts: as long as the library's when not said."""
+    still: bool = False
+    """The library's move is held at its first moment, so that the feet stay where they stand."""
+    follows: float = 1.0
+    """How much the weapon turns with the chest, from not at all to wholly."""
+    tilt: float = 0.0
+    """How far the right hand's hold is tipped up from the weapon's line, in degrees, as on the neck of a gun's stock."""
+    loops: bool = True
+    keeps_head: float = 1.0
+    """How much the head keeps facing as the library's move has it while the back turns."""
+    one_hand: bool = False
+    """The weapon is in the right hand alone, and the left one is free, or holds a thing of its own."""
+    drops: Drop | None = None
+    blade: bool = True
+    """The weapon has an edge, on the side away from `up`; otherwise it is a gun, its barrel on the side of `up`."""
+    foot: float = 0.0
+    """How far the weapon goes on from its own grip to the end it stands on, in metres: behind the grip when less than nothing."""
+
+
+def played(body: Body, move: Move) -> tuple[np.ndarray, Pose, float]:
+    """The move on this body: its times, its pose at each, and how far a hand is off its hold at worst, in metres."""
+    lasts = move.seconds or body.lasts(move.under)
+    times = np.linspace(0, lasts, round(lasts * FRAMES_A_SECOND) + 1)
+    under = np.zeros_like(times) if move.still else times % (body.lasts(move.under) + 1e-6)
+    pose = body.posed(move.under, under)
+    track = tracks(move, times, lasts)
+    before = pose.copy()
+    lean(pose, before, track, move)
+    step(pose, before, track)
+    return times, pose, take_up(pose, before, track, move, times)
+
+
+def tracks(move: Move, times: np.ndarray, lasts: float) -> dict[str, np.ndarray]:
+    """Everything that moments say, at each time: it eases from one to the next and never overshoots."""
+    moments = move.moments
+    told = np.array([moment.at for moment in moments])
+    if move.loops and len(moments) > 1 and told[-1] < lasts:
+        moments, told = (*moments, moments[0]), np.append(told, lasts)
+    found = {}
+    for name in (each.name for each in fields(Moment) if each.name != "at"):
+        values = np.array([getattr(moment, name) for moment in moments], float)
+        if name not in ("along", "up"):
+            found[name] = eased(told, values.reshape(len(moments), -1), times)
+    held = np.array([frame(np.array(moment.along, float), np.array(moment.up, float)) for moment in moments])
+    found["held"] = turned_through(told, held, times)
+    return found
+
+
+def eased(told: np.ndarray, values: np.ndarray, times: np.ndarray) -> np.ndarray:
+    return np.repeat(values[:1], len(times), 0) if len(told) == 1 else PchipInterpolator(told, values)(np.clip(times, told[0], told[-1]))
+
+
+def turned_through(told: np.ndarray, turns: np.ndarray, times: np.ndarray) -> np.ndarray:
+    """Turns between those told, each reached by the shortest way at an even, eased pace."""
+    if len(told) == 1:
+        return np.repeat(turns[:1], len(times), 0)
+    steps = np.swapaxes(turns[:-1], -1, -2) @ turns[1:]
+    way = eased(told, np.arange(len(told), dtype=float), times)
+    place = np.clip(way.astype(int), 0, len(steps) - 1)
+    return turns[place] @ share_of(steps[place], way - place)
+
+
+def lean(pose: Pose, before: Pose, track: dict[str, np.ndarray], move: Move) -> None:
+    """Moves and turns the hips, bends the back and keeps the head up."""
+    turns, spots = before.places()
+    size = spots[0, pose.body.at(HIPS), 1] / HIPS_HIGH
+    pose.move_to(HIPS, spots[:, pose.body.at(HIPS)] + track["hips"] * size)
+    pose.turn_by(HIPS, leaned(track["hips_turn"]))
+    for bone in SPINE:
+        pose.turn_by(bone, leaned(track["chest"] / len(SPINE)))
+    head = pose.body.at("head")
+    now = pose.places()[0][:, head]
+    kept = share_of(turns[:, head] @ np.swapaxes(now, -1, -2), move.keeps_head)
+    pose.turn_by("neck_01", share_of(kept, 0.5))
+    pose.turn_to("head", leaned(track["head"]) @ kept @ now)
+
+
+def step(pose: Pose, before: Pose, track: dict[str, np.ndarray]) -> None:
+    """Keeps the feet where the library's move has them, or steps off from there."""
+    turns, spots = before.places()
+    size = spots[0, pose.body.at(HIPS), 1] / HIPS_HIGH
+    for number, (side, moved) in enumerate((("l", "left_foot"), ("r", "right_foot"))):
+        thigh, calf, foot = (pose.body.at(f"{bone}_{side}") for bone in ("thigh", "calf", "foot"))
+        turn = leaned(np.stack([track["feet_turn"][:, number], *np.zeros((2, len(spots)))], -1))
+        middle = (spots[:, thigh] + spots[:, foot]) / 2
+        knees = (turn @ unit(spots[:, calf] - middle + 0.1 * AHEAD)[..., None])[..., 0]
+        stand(pose, side, spots[:, foot] + track[moved] * size, turn @ turns[:, foot], knees)
+
+
+def take_up(pose: Pose, before: Pose, track: dict[str, np.ndarray], move: Move, times: np.ndarray) -> float:
+    """Brings the hands and the weapon to where the move has them. Says how far off a hand is at worst, in metres."""
+    body = pose.body
+    turns, spots = pose.places()
+    middle = (spots[:, body.at("upperarm_r")] + spots[:, body.at("upperarm_l")]) / 2
+    chest = body.at("spine_03")
+    facing = share_of(turns[:, chest] @ body.posed("idle", np.zeros(1)).places()[0][0, chest].T, move.follows)
+    size = arm_of(body) / ARM
+    held = facing @ track["held"]
+    along, up = held[..., 0], held[..., 1]
+    from_middle = lambda ways: (facing @ ways[..., None])[..., 0] * size
+    right = middle + from_middle(track["grip"])
+    slide = track["slide"] * size
+    slide += track["stands"] * (standing(right, along, move.foot) - slide)
+    grip = right - along * slide
+    tilt = np.radians(move.tilt)
+    on = {"r": track["right_on"][:, 0], "l": track["left_on"][:, 0]}
+    off = hold(pose, "r", Grip(right, np.cos(tilt) * along + np.sin(tilt) * up, np.cos(tilt) * up - np.sin(tilt) * along), on["r"], move.loops)
+    # The weapon goes into the hand before the hand is let back to what the library's move does, so that it goes along.
+    put(pose, grip, along, up, move.blade)
+    ease_back(pose, before, "r", on["r"])
+    if on["l"].any():
+        if move.one_hand:
+            left = Grip(middle + from_middle(track["left_at"]), facing @ unit(np.array(OFF_HAND_UP)), facing @ np.array([0.0, -OFF_HAND_UP[2], OFF_HAND_UP[1]]))
+        else:
+            left = Grip(grip + along * track["left"] * size + from_middle(track["aside"]), along, up)
+        off = max(off, hold(pose, "l", left, on["l"], move.loops))
+        ease_back(pose, before, "l", on["l"])
+    if move.drops:
+        fall(pose, move.drops, times, move.blade)
+    return off
+
+
+def ease_back(pose: Pose, before: Pose, side: str, on: np.ndarray) -> None:
+    """Leaves an arm, and what it holds, as far from the library's move as it is `on`."""
+    for bone in ("clavicle", "upperarm", "lowerarm", "hand", *(("socket_hand",) if side == "r" else ())):
+        place = pose.body.at(f"{bone}_{side}")
+        free = before.turns[:, place]
+        pose.turns[:, place] = free @ share_of(np.swapaxes(free, -1, -2) @ pose.turns[:, place], on)
+        pose.moves[:, place] = before.moves[:, place] + (pose.moves[:, place] - before.moves[:, place]) * on[:, None]
+
+
+def fall(pose: Pose, drop: Drop, times: np.ndarray, blade: bool) -> None:
+    """Lets the weapon go from where it is held at that time, faster and faster, until it lies on the ground."""
+    turns, spots = pose.place(SOCKETS[0])
+    let_go = np.searchsorted(times, drop.at)
+    share = np.clip((times - drop.at) / (drop.down - drop.at), 0, 1)
+    lying = weapon_turn(unit(np.array(drop.along)), across(np.array(drop.up), unit(np.array(drop.along))), blade)
+    start, way = turns[let_go], turns[let_go].T @ lying
+    turned = start @ share_of(np.repeat(way[None], len(times), 0), share**1.5)
+    moved = spots[let_go] + (np.array(drop.spot) - spots[let_go]) * np.stack([share, share**2, share], -1)
+    gone = times >= drop.at
+    pose.turn_to(SOCKETS[0], np.where(gone[:, None, None], turned, turns))
+    pose.move_to(SOCKETS[0], np.where(gone[:, None], moved, spots))
+
+
+def standing(right: np.ndarray, along: np.ndarray, foot: float) -> np.ndarray:
+    """How far along a weapon from its grip a hand holds it when the weapon's end is on the ground."""
+    steep = np.where(np.abs(along[:, 1:2]) < 0.3, 0.3, along[:, 1:2])
+    return right[:, 1:2] / steep + foot
+
+
+def arm_of(body: Body) -> float:
+    return float(sum(np.linalg.norm(body.moves[body.at(bone)]) for bone in ("lowerarm_r", "hand_r")))
+
+
+def put(pose: Pose, grip: np.ndarray, along: np.ndarray, up: np.ndarray, blade: bool) -> None:
+    """Turns and moves the weapon in the right hand's hold, whichever way the hand is turned: its own grip here, pointing there."""
+    pose.turn_to(SOCKETS[0], weapon_turn(along, up, blade))
+    pose.move_to(SOCKETS[0], grip)
+
+
+def weapon_turn(along: np.ndarray, up: np.ndarray, blade: bool) -> np.ndarray:
+    """What is held points along its socket's second axis; a blade cuts against the first, and a gun's barrel lies against the third."""
+    first = up if blade else np.cross(up, along)
+    return np.stack([first, along, np.cross(first, along)], -1)

@@ -2,6 +2,8 @@ import { isJsonObject, textOf } from "../../editor/json.ts";
 import type { Json, JsonObject } from "../../editor/json.ts";
 import type { Attachment, Figure, Worn } from "../../stage/figure.ts";
 import type { ModelUrl, PartFit } from "../looks/look.ts";
+import { EMPTY_HANDED } from "./handling.ts";
+import type { HandlingOf } from "./handling.ts";
 import { CLOTHES_SLOTS, HAIR_MESHES, HEAD_SLOTS, SKIN_MESHES } from "./slots.ts";
 import type { Slot, SlotChoice } from "./slots.ts";
 
@@ -39,11 +41,12 @@ export function chosen(slots: readonly Slot[], worn: Json | undefined): { readon
   });
 }
 
-/** A dressed figure as the stage shows it: its body, the pieces it wears, coloured, and what it holds. */
-export function dressedFigure(record: JsonObject, modelUrl: ModelUrl, fitOf: PartFit): Figure {
+/** A dressed figure as the stage shows it: its body, the pieces it wears, coloured, what it holds, and the moves it makes with that. */
+export function dressedFigure(record: JsonObject, modelUrl: ModelUrl, fitOf: PartFit, handlingOf: HandlingOf): Figure {
   const body = objectAt(record, "body");
   const build = textOf(body["build"]);
   const skin = textOf(body["skin"]);
+  const hands = objectAt(record, "hands");
   const parts = [{ worn: objectAt(record, "head"), slots: HEAD_SLOTS }, { worn: objectAt(record, "clothes"), slots: CLOTHES_SLOTS }];
   const taken = parts.flatMap(({ worn, slots }) => chosen(slots, worn).map(({ slot, choice }) => ({ choice, colour: choice.dyed && slot.dye ? textOf(worn[slot.dye.key]) : "" })));
   const instead: Readonly<Record<string, string>> = Object.assign({}, ...taken.map(({ choice }) => choice.instead));
@@ -54,7 +57,8 @@ export function dressedFigure(record: JsonObject, modelUrl: ModelUrl, fitOf: Par
     exactColours: true,
     worn: taken.flatMap(({ choice, colour }) => choice.pieces.map((piece): Worn => ({ model: wardrobeModel(build, instead[piece] ?? piece), tints: { ...everyOf(["skin"], skin), ...everyOf(["dyed", ...HAIR_MESHES], colour) } }))),
     shapes: { [STOUT]: (Number(body["stoutness"]) || 0) / STOUTEST },
-    attached: heldBy(objectAt(record, "hands"), modelUrl, fitOf),
+    attached: heldBy(hands, modelUrl, fitOf),
+    moves: handlingOf(textOf(hands["right"]))?.moves ?? EMPTY_HANDED,
   };
 }
 

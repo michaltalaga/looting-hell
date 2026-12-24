@@ -9,6 +9,8 @@ KEYS_A_SECOND = 12
 # The bone the whole body hangs from, and the only clips in which it may leave its spot: everywhere else the game moves
 # the fighter, and a swing that walks on by itself (some of the library's do, by up to 2.7 metres) goes through its target.
 HIPS = "pelvis"
+# What the bones that hold things in the hands are called.
+HELD = "socket_hand"
 TRAVELLING = {"death"}
 # How far from its spot the hips may sway in the others, in metres.
 SWAY = 0.06
@@ -84,8 +86,8 @@ def write_clip(writer: GlbWriter, name: str, keys: dict, nodes: list[dict], seco
     moving, still = writer.add_key(shown.astype(np.float32), bounds=True), writer.add_key(np.zeros(1, np.float32), bounds=True)
     clip = {"name": name, "samplers": [], "channels": []}
     for (bone, path), (times, values) in keys.items():
-        # A bone keeps its own length: only the hips travel.
-        if bone not in place_of or path == "scale" or (path == "translation" and bone != hips):
+        # A bone keeps its own length: only the hips travel, and what a hand holds slides through it.
+        if bone not in place_of or path == "scale" or (path == "translation" and bone != hips and not bone.startswith(HELD)):
             continue
         if path == "rotation":
             # Neighbouring keys take the short way round.

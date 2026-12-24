@@ -2,6 +2,7 @@
   "id": "knife",
   "name": "Knife",
   "place": "hand",
+  "handling": "stab",
   "source": "shape",
   "shape": "knife",
   "length": 0.3,

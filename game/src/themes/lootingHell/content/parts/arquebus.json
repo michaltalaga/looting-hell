@@ -2,6 +2,7 @@
   "id": "arquebus",
   "name": "Arquebus",
   "place": "hand",
+  "handling": "gun",
   "source": "shape",
   "shape": "arquebus",
   "length": 1.36,

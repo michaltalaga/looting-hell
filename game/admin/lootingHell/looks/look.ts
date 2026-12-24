@@ -1,7 +1,8 @@
 import { isJsonObject, textOf } from "../../editor/json.ts";
 import type { Json, JsonObject } from "../../editor/json.ts";
 import type { ContentSnapshot, Field, GroupField } from "../../editor/schema.ts";
-import type { Attachment, Figure, Xyz } from "../../stage/figure.ts";
+import type { Attachment, Figure, FigureMove, Xyz } from "../../stage/figure.ts";
+import { libraryMoves } from "../wardrobe/handling.ts";
 
 /** The layers of clothing a body's model holds, each a mesh of it that a look shows or hides. */
 const CLOTHES = [
@@ -84,7 +85,7 @@ export function lookFigure(look: Json | undefined, label: string, modelUrl: Mode
   const head = look["head"];
   const ownHead = head === null || head === undefined;
   const tints: Record<string, string> = Object.fromEntries([...(skin ? ["body", "head", "stump", ...bareSkin].map((mesh) => [mesh, skin]) : []), ...worn.map((layer) => [layer.id, textOf(clothes[layer.id])])]);
-  return { model, show: ["body", ...bareSkin, ...worn.map((layer) => layer.id), ...(ownHead ? ["head", "eyes"] : ["stump"])], tints, attached: attachmentsOf(look, modelUrl, fitOf), label };
+  return { model, show: ["body", ...bareSkin, ...worn.map((layer) => layer.id), ...(ownHead ? ["head", "eyes"] : ["stump"])], tints, attached: attachmentsOf(look, modelUrl, fitOf), label, moves: movesOf(look) };
 }
 
 /**
@@ -93,7 +94,11 @@ export function lookFigure(look: Json | undefined, label: string, modelUrl: Mode
  * made model has its own, and a part shaped for another body's head would sit over its face.
  */
 export function madeFigure(look: Json | undefined, model: string, label: string | undefined, modelUrl: ModelUrl, fitOf: PartFit = () => null): Figure {
-  return { model, attached: isJsonObject(look) ? attachmentsOf(look, modelUrl, fitOf, false) : [], ...(label === undefined ? {} : { label }) };
+  return { model, attached: isJsonObject(look) ? attachmentsOf(look, modelUrl, fitOf, false) : [], moves: movesOf(look), ...(label === undefined ? {} : { label }) };
+}
+
+function movesOf(look: Json | undefined): readonly FigureMove[] {
+  return libraryMoves(isJsonObject(look) && textOf(look["rightHand"]) !== "");
 }
 
 /** The look's parts that have a model, each at its slot's socket as it fits there; those worn on the head only when asked. */

@@ -3,6 +3,7 @@ import { idOf, isJsonObject, textOf } from "../../editor/json.ts";
 import type { Json, JsonObject } from "../../editor/json.ts";
 import type { Collection, ContentCheck, ContentSnapshot, Field } from "../../editor/schema.ts";
 import { HANDS, STOUTEST } from "./figure.ts";
+import { HANDLINGS, partHandlings } from "./handling.ts";
 import { BUILDS, CLOTHES_SLOTS, HEAD_SLOTS } from "./slots.ts";
 import type { Slot } from "./slots.ts";
 
@@ -65,10 +66,15 @@ export const FIGURES: Collection = {
   },
 };
 
-/** Every figure's choices checked against what the wardrobe and the parts offer. */
+/** Every figure's choices checked against what the wardrobe and the parts offer, and that it can be shown using what it holds. */
 export const FIGURES_CHECK: ContentCheck = {
-  problems: (content) => (content.get("figures") ?? []).flatMap((figure) => figureProblems(figure, content)),
+  problems: (content) => [...(content.get("parts") ?? []).flatMap(handlingProblems), ...(content.get("figures") ?? []).flatMap((figure) => figureProblems(figure, content))],
 };
+
+function handlingProblems(part: JsonObject): string[] {
+  if (part["place"] !== "hand" || HANDLINGS.some((handling) => handling.id === part["handling"])) return [];
+  return [`${textOf(part["name"], idOf(part))}: say how it's used`];
+}
 
 function figureProblems(figure: JsonObject, content: ContentSnapshot): string[] {
   const name = textOf(figure["name"], idOf(figure));
@@ -80,7 +86,9 @@ function figureProblems(figure: JsonObject, content: ContentSnapshot): string[] 
   const unknown = choices.filter(({ part, key, offered }) => !offered.some((option) => option.id === at(part, key))).map(({ part, key, label }) => `${name}: ${label.toLowerCase()} "${at(part, key)}" doesn't exist`);
   const parts = content.get("parts") ?? [];
   const hands = HANDS.filter(({ key }) => at("hands", key) !== "" && !parts.some((part) => idOf(part) === at("hands", key) && part["place"] === "hand")).map(({ key, label }) => `${name}: nothing called "${at("hands", key)}" can be held in the ${label.toLowerCase()}`);
-  return [...unknown, ...hands];
+  const bothHands = HANDS.map(({ key }) => at("hands", key)).filter((held) => partHandlings(content)(held)?.bothHands);
+  const crowded = bothHands.length > 0 && (at("hands", "left") !== "" || at("hands", "right") === "");
+  return [...unknown, ...hands, ...(crowded ? [`${name}: "${bothHands[0]}" takes both hands, so it goes in the right one, and the left stays empty`] : [])];
 }
 
 const slotsOf = (part: string, slots: readonly Slot[]) => slots.map((slot) => ({ part, key: slot.key, label: slot.label, offered: slot.choices }));

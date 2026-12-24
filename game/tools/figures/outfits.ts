@@ -8,6 +8,7 @@ import { idOf, textOf } from "../../admin/editor/json.ts";
 import type { JsonObject } from "../../admin/editor/json.ts";
 import { partFits } from "../../admin/lootingHell/looks/look.ts";
 import { dressedFigure } from "../../admin/lootingHell/wardrobe/figure.ts";
+import { partHandlings } from "../../admin/lootingHell/wardrobe/handling.ts";
 import type { Figure } from "../../admin/stage/figure.ts";
 
 const GAME = join(import.meta.dirname, "..", "..");
@@ -26,12 +27,12 @@ function recordsOf(collection: string): JsonObject[] {
 }
 
 export function outfits(): Outfit[] {
-  const fitOf = partFits(new Map([["parts", recordsOf("parts")]]));
+  const parts = new Map([["parts", recordsOf("parts")]]);
   const modelUrl = (collection: string, id: string) => {
     const url = `/models/${collection}/${id}.glb`;
     return existsSync(join(PUBLIC, url)) ? url : null;
   };
-  return recordsOf("figures").map((record) => ({ id: idOf(record), name: textOf(record["name"]), ...dressedFigure(record, modelUrl, fitOf) }));
+  return recordsOf("figures").map((record) => ({ id: idOf(record), name: textOf(record["name"]), ...dressedFigure(record, modelUrl, partFits(parts), partHandlings(parts)) }));
 }
 
 if (import.meta.main) console.log(JSON.stringify(outfits(), null, 2));

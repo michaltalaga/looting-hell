@@ -3,6 +3,7 @@ import { idOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import type { Collection, Field, Option } from "../../editor/schema.ts";
 import { isInWardrobe } from "../wardrobe/figure.ts";
+import { HANDLINGS } from "../wardrobe/handling.ts";
 import { BLANK_SOURCE, PICTURE_DRAFTS, sourceFields, sourceOf } from "../sources/modelSource.ts";
 
 /** Where a part goes on a fighter. Each is a bone of the pipeline's skeleton that a part is held at. */
@@ -93,10 +94,11 @@ export const PARTS: Collection = {
       { kind: "text", key: "id", label: "Id", hidden: true },
       { kind: "text", key: "name", label: "Name" },
       { kind: "choice", key: "place", label: "Goes", options: PART_PLACES, hidden: true },
+      { kind: "choice", key: "handling", label: "How it's used", options: HANDLINGS, shownWhen: { key: "place", is: ["hand"] } },
       ...sourceFields(PART_SHAPES),
       LENGTH,
       FIT,
     ],
-    blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, place: "hand", ...BLANK_SOURCE, length: 1, fit: NO_FIT }),
+    blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, place: "hand", handling: "swing", ...BLANK_SOURCE, length: 1, fit: NO_FIT }),
   },
 };
