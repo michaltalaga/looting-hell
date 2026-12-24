@@ -2,9 +2,11 @@
  * Screenshots of a screen in a UI kit check its layout: where each piece sits and how wide its edges
  * are. The kit's pictures are drawn as flat borders and the letters as grey bars, because Chromium's
  * builds scale pictures and draw glyph edges differently (a cloud session against CI); the tests check
- * that each piece is worn, and the words, themselves.
+ * that each piece is worn, and the words, themselves. Letters are measured exactly (geometricPrecision),
+ * or each machine rounds them to pixels its own way, and what is as wide as its words differs by pixels.
  */
 * {
+  text-rendering: geometricPrecision !important;
   border-image-source: none !important;
   -webkit-text-fill-color: transparent;
   text-shadow: none;

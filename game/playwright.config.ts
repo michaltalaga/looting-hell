@@ -31,8 +31,12 @@ const HEAVY_3D_SPECS = ["**/battle.spec.ts", "**/tactics.spec.ts", "**/trial.spe
  * until the queue was drawn: 17 s to 2.5 minutes at a time in CI, which failed the hex battle's test.
  */
 const HEAVY_3D_FRAMES_PER_SECOND = 10;
+/** How long those specs wait for what a frame draws, such as a tag over a fighter's head: one frame drawn on the CPU can take longer than Playwright's own 5 s. */
+const HEAVY_3D_EXPECT_TIMEOUT_MS = 30_000;
 /** Their screenshots are named for the browser, as the other projects' are, not for the project. */
 const SAME_BROWSER_SNAPSHOTS = "{snapshotDir}/{testFileDir}/{testFileName}-snapshots/{arg}-chromium{-snapshotSuffix}{ext}";
+/** How every project compares screenshots. */
+const EXPECT = { toHaveScreenshot: { maxDiffPixels: MAX_DIFF_PIXELS } };
 /** Browser options every project shares. */
 const CHROMIUM = {
   ...devices["Desktop Chrome"],
@@ -48,14 +52,14 @@ export default defineConfig<PageOptions>({
   // Outside CI, a missing screenshot baseline is written (look at it before committing it). CI never
   // writes one, so a baseline that wasn't committed fails CI.
   updateSnapshots: ON_CI ? "none" : "missing",
-  expect: { toHaveScreenshot: { maxDiffPixels: MAX_DIFF_PIXELS } },
+  expect: EXPECT,
   use: {
     baseURL: BASE_URL,
     trace: "off",
   },
   projects: [
     { name: "chromium", testDir: "tests/e2e", testIgnore: HEAVY_3D_SPECS, use: CHROMIUM },
-    { name: "chromium-3d", testDir: "tests/e2e", testMatch: HEAVY_3D_SPECS, use: { ...CHROMIUM, framesPerSecond: HEAVY_3D_FRAMES_PER_SECOND }, dependencies: ["chromium"], workers: 1, snapshotPathTemplate: SAME_BROWSER_SNAPSHOTS },
+    { name: "chromium-3d", testDir: "tests/e2e", testMatch: HEAVY_3D_SPECS, expect: { ...EXPECT, timeout: HEAVY_3D_EXPECT_TIMEOUT_MS }, use: { ...CHROMIUM, framesPerSecond: HEAVY_3D_FRAMES_PER_SECOND }, dependencies: ["chromium"], workers: 1, snapshotPathTemplate: SAME_BROWSER_SNAPSHOTS },
     // The performance check (docs/engineering/performance.md): after every other test and one page at a
     // time, so nothing else runs on the machine while it times frames.
     { name: "perf", testDir: "tests/perf", use: CHROMIUM, dependencies: ["chromium", "chromium-3d"], workers: 1, timeout: PERF_TEST_TIMEOUT_MS },
