@@ -1,7 +1,7 @@
 import { AnimationGroup, BakedVertexAnimationManager, Color3, Constants, Matrix, PBRMaterial, RawTexture, StandardMaterial, Texture, TransformNode } from "@babylonjs/core";
 import type { AssetContainer, Mesh, Node, Scene, Skeleton } from "@babylonjs/core";
 
-/** Rows of the animation texture per second of animation. */
+/** Rows of the animation texture per second of animation, for a clip not asked for finer. */
 export const BAKE_FPS = 30;
 /** The shader divides by how many rows a clip has after its first, so a pose held still has its one row twice. */
 const FEWEST_ROWS = 2;
@@ -12,10 +12,11 @@ export const UNTINTED = new Set(["eyes"]);
 /** A part's simple copy is named after it with this in front. */
 export const FAR_PREFIX = "far-";
 
-/** Where a clip's frames are in the animation texture: its first and last row. */
+/** Where a clip's frames are in the animation texture: its first and last row, and how many it plays a second. */
 export interface ClipRows {
   readonly start: number;
   readonly end: number;
+  readonly rate: number;
 }
 
 /** One mesh shared by many fighters, each a thin instance with its own data. */
@@ -41,6 +42,8 @@ export interface BakedBody {
   readonly clips: ReadonlyMap<string, ClipRows>;
   /** Each socket bone's place in the model, row by row. */
   readonly sockets: ReadonlyMap<string, Float32Array>;
+  /** Where each joint is in the model, row by row: three numbers a row. */
+  readonly joints: readonly Float32Array[];
   /** How high its highest mesh reaches as modelled, standing, in metres. */
   readonly height: number;
   /** The skeleton the parts were baked from, for what is drawn at its bones. */
@@ -51,6 +54,13 @@ export interface BakedBody {
 export interface LentClips {
   readonly groups: readonly AnimationGroup[];
   readonly after: string;
+}
+
+/** What a bake may be told besides which clips it takes. */
+export interface BakeOptions {
+  readonly lent?: LentClips | null;
+  /** Rows a second for the clips that need more than `BAKE_FPS`. */
+  readonly rates?: ReadonlyMap<string, number>;
 }
 
 /** A mesh's name as the model gave it: glTF splits a mesh of several materials into primitives. */
@@ -67,7 +77,7 @@ export function sharedMesh(mesh: Mesh): SharedMesh {
  * Plays the clips asked for of a body's model, frame by frame, recording the bone matrices and each
  * socket's place. Meshes that sit alike in the model share one recording and one texture.
  */
-export function bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>, lent: LentClips | null = null): BakedBody {
+export function bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>, { lent = null, rates = new Map() }: BakeOptions = {}): BakedBody {
   const copy = container.instantiateModelsToScene((name) => `baked ${name}`, true, { doNotInstantiate: true });
   const root = copy.rootNodes[0] as TransformNode;
   const skeleton = copy.skeletons[0];
@@ -80,13 +90,16 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
   const sourceOf = meshes.map((mesh, index) => meshes.findIndex((other, at) => at <= index && other.getWorldMatrix().equalsWithEpsilon(mesh.getWorldMatrix())));
   const sources = [...new Set(sourceOf)];
   const socketNodes = new Map(skeleton.bones.filter((bone) => bone.name.startsWith("socket_")).map((bone) => [bone.name, bone.getTransformNode() as TransformNode]));
+  const jointNodes = skeleton.bones.map((bone) => bone.getTransformNode()).filter((node) => node !== null);
   const borrowed = lent ? borrowedClips(lent.groups.filter((group) => wanted.has(group.name)), nodes, scene) : [];
   const groups = [...copy.animationGroups.filter((group) => wanted.has(clipName(group.name))), ...borrowed];
+  const rateOf = (group: AnimationGroup) => rates.get(clipName(group.name)) ?? BAKE_FPS;
   const clips = new Map<string, ClipRows>();
   let rowCount = 0;
   for (const group of groups) {
-    const rows = Math.max(FEWEST_ROWS, Math.floor(((group.to - group.from) / GLTF_FPS) * BAKE_FPS) + 1);
-    clips.set(clipName(group.name), { start: rowCount, end: rowCount + rows - 1 });
+    const rate = rateOf(group);
+    const rows = Math.max(FEWEST_ROWS, Math.floor(((group.to - group.from) / GLTF_FPS) * rate) + 1);
+    clips.set(clipName(group.name), { start: rowCount, end: rowCount + rows - 1, rate });
     rowCount += rows;
   }
   for (const group of copy.animationGroups) group.stop();
@@ -94,11 +107,13 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
   const floatsPerRow = (skeleton.bones.length + 1) * 16;
   const boneData = new Map(sources.map((source) => [source, new Float32Array(floatsPerRow * rowCount)]));
   const sockets = new Map([...socketNodes.keys()].map((name) => [name, new Float32Array(16 * rowCount)]));
+  const joints = jointNodes.map(() => new Float32Array(3 * rowCount));
   const record = (row: number) => {
     for (const node of nodes) node.computeWorldMatrix(true);
     skeleton.prepare(true);
     for (const [source, data] of boneData) data.set(skeleton.getTransformMatrices(meshes[source] as Mesh), row * floatsPerRow);
     for (const [name, node] of socketNodes) node.getWorldMatrix().copyToArray(sockets.get(name) as Float32Array, row * 16);
+    for (const [joint, node] of jointNodes.entries()) node.getAbsolutePosition().toArray(joints[joint] as Float32Array, row * 3);
   };
   if (groups.length === 0) record(0);
   const before = lent && copy.animationGroups.find((group) => clipName(group.name) === lent.after);
@@ -113,7 +128,7 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
     group.start(false);
     group.pause();
     for (let row = rows.start; row <= rows.end; row += 1) {
-      group.goToFrame(Math.min(group.from + ((row - rows.start) * GLTF_FPS) / BAKE_FPS, group.to));
+      group.goToFrame(Math.min(group.from + ((row - rows.start) * GLTF_FPS) / rows.rate, group.to));
       record(row);
     }
     group.stop();
@@ -139,7 +154,7 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
   });
   const byName = new Map(every.map((part) => [part.name, part]));
   const parts = every.filter((part) => !part.name.startsWith(FAR_PREFIX)).map((part) => ({ ...part, far: byName.get(FAR_PREFIX + part.name) ?? null }));
-  return { url, parts, clips, sockets, height, skeleton };
+  return { url, parts, clips, sockets, joints, height, skeleton };
 }
 
 /** The name of the part a mesh shows: a simple copy's is its part's. */
@@ -179,7 +194,7 @@ export function stillAt(row: number): readonly [number, number, number, number] 
 /** The row of the animation texture the shader shows at this time, worked out as the shader does. */
 export function shownRow(time: number, clip: ClipRows, offset: number): number {
   const total = clip.end - clip.start + 1;
-  const loops = (time * BAKE_FPS) / total;
+  const loops = (time * clip.rate) / total;
   const correction = loops < 1 || total === 1 ? 0 : 1;
   const count = total - correction;
   const frame = ((((loops - Math.floor(loops)) * count + offset) % count) + count) % count;

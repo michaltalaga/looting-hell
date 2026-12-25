@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { BattleFighter, BattleState } from "../../../../src/domain/battle/battleState";
 import type { PropDefinition, PropKind } from "../../../../src/domain/model/battlefield";
 import type { FighterLook } from "../../../../src/domain/model/look";
+import type { BakeOptions } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { BAKE_FPS, bakeBody, partName, shownRow } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { BattleStage } from "../../../../src/presentation/battle/babylon/battleStage";
 import { BoardView } from "../../../../src/presentation/battle/babylon/boardView";
@@ -144,10 +145,10 @@ describe("the board view", () => {
 });
 
 describe("baked bodies", () => {
-  async function baked(wanted: ReadonlySet<string>) {
+  async function baked(wanted: ReadonlySet<string>, options: BakeOptions = {}) {
     const scene = new Scene(engine);
     const container = await new ModelLibrary(scene, read).get(modelPath("bodies", "man"));
-    return bakeBody("man", container, scene, wanted);
+    return bakeBody("man", container, scene, wanted, options);
   }
 
   it("bake only the clips asked for, one after another, and record each socket", async () => {
@@ -159,6 +160,15 @@ describe("baked bodies", () => {
     expect(walk.end).toBe(BAKE_FPS);
     expect(body.parts.map((part) => part.name).sort()).toEqual(["body", "head"]);
     expect(body.sockets.get("socket_hand_r")).toHaveLength(16 * (walk.end + 1));
+  });
+
+  it("give a clip as many rows a second as asked for, and record where each joint is in all of them", async () => {
+    const body = await baked(new Set(["idle", "walk"]), { rates: new Map([["walk", 2 * BAKE_FPS]]) });
+    const [idle, walk] = [body.clips.get("idle")!, body.clips.get("walk")!];
+    expect(walk.end - walk.start).toBe(2 * (idle.end - idle.start));
+    expect(shownRow(0.5, walk, 0) - walk.start).toBe(2 * (shownRow(0.5, idle, 0) - idle.start));
+    expect(body.joints.length).toBeGreaterThan(0);
+    for (const joint of body.joints) expect(joint).toHaveLength(3 * (Math.max(idle.end, walk.end) + 1));
   });
 
   it("share one recording between meshes placed alike", async () => {
@@ -187,14 +197,14 @@ describe("baked bodies", () => {
   });
 
   it("work out the row the shader shows", () => {
-    const clip = { start: 10, end: 19 };
+    const clip = { start: 10, end: 19, rate: BAKE_FPS };
     expect(shownRow(0, clip, 0)).toBe(10);
     for (const time of [0.2, 1.7, 13.3]) {
       const row = shownRow(time, clip, 3);
       expect(row).toBeGreaterThanOrEqual(clip.start);
       expect(row).toBeLessThanOrEqual(clip.end);
     }
-    expect(shownRow(5, { start: 4, end: 4 }, 0)).toBe(4);
+    expect(shownRow(5, { start: 4, end: 4, rate: BAKE_FPS }, 0)).toBe(4);
   });
 });
 

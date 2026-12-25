@@ -2,7 +2,7 @@ import { Color3, Matrix } from "@babylonjs/core";
 import type { AssetContainer, Mesh, Scene } from "@babylonjs/core";
 import type { HeldPart } from "../../battle/fighterFigure";
 import type { BakedBody } from "../../battle/babylon/bakedBody";
-import { BAKE_FPS, bakeBody, shownRow } from "../../battle/babylon/bakedBody";
+import { bakeBody, shownRow } from "../../battle/babylon/bakedBody";
 import type { FighterPose } from "../../battle/babylon/fighterCrowd";
 import type { HeldModel } from "../../battle/babylon/heldModel";
 import { fitMatrix, heldModelOf } from "../../battle/babylon/heldModel";
@@ -111,7 +111,7 @@ export class CampBand {
     const offset = spread(member.id) * (clip.end - clip.start);
     for (const part of body.parts) {
       part.manager.time = this.time;
-      if (figure.show.includes(part.name)) this.batch(part.mesh, true).add(part.world.multiply(place).multiply(part.worldInverse), Color3.White(), [clip.start, clip.end, offset, BAKE_FPS]);
+      if (figure.show.includes(part.name)) this.batch(part.mesh, true).add(part.world.multiply(place).multiply(part.worldInverse), Color3.White(), [clip.start, clip.end, offset, clip.rate]);
     }
     const row = shownRow(this.time, clip, offset);
     this.posed.push({ body, row, placement: place });
@@ -147,7 +147,7 @@ export class CampBand {
   }
 
   private baked(url: string, container: AssetContainer, clip: string, lent: AssetContainer | null): BakedBody {
-    const body = bakeBody(url, container, this.scene, new Set([clip]), lent ? { groups: lent.animationGroups, after: HANDS_CLOSED } : null);
+    const body = bakeBody(url, container, this.scene, new Set([clip]), { lent: lent && { groups: lent.animationGroups, after: HANDS_CLOSED } });
     for (const { mesh } of body.parts) {
       // The same figure doing something else is drawn with instances of its own.
       mesh.makeGeometryUnique();

@@ -48,6 +48,21 @@ class Figure:
         names = {own: name for name, own in moves.items()}
         self.json["animations"] = [{**clip, "name": names[clip["name"]]} for clip in self.json["animations"] if clip["name"] in names]
 
+    def stretch_move(self, name: str, seconds: float) -> None:
+        """Makes one of the moves kept last this long."""
+        [clip] = [clip for clip in self.json["animations"] if clip["name"] == name]
+        inputs = sorted({sampler["input"] for sampler in clip["samplers"]})
+        end = max(self.glb.array(old).max() for old in inputs)
+        stretched = {old: self.add_times(self.glb.array(old)[:, 0] * seconds / end) for old in inputs}
+        for sampler in clip["samplers"]:
+            sampler["input"] = stretched[sampler["input"]]
+
+    def add_times(self, times: np.ndarray) -> int:
+        kept = times.astype("<f4")
+        self.views.append(kept.tobytes())
+        self.json["accessors"].append({"bufferView": len(self.views) - 1, "componentType": FLOAT, "count": len(kept), "type": "SCALAR", "min": [float(kept.min())], "max": [float(kept.max())]})
+        return len(self.json["accessors"]) - 1
+
     def name_moves(self, file: str) -> None:
         """Says in the model where the rest of its moves are."""
         [root] = self.json["scenes"][0]["nodes"]
@@ -151,6 +166,8 @@ def main(figures: Path, originals: Path, out: Path, wanted: list[str]) -> None:
         if "picture" in spec:
             figure.shrink_pictures(spec["picture"])
         figure.keep_moves(spec["moves"])
+        for move, seconds in spec.get("lasts", {}).items():
+            figure.stretch_move(move, seconds)
         if "more" in spec:
             figure.name_moves(spec["more"])
         if "strikes" in spec:

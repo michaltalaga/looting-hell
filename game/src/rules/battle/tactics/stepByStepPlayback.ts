@@ -4,8 +4,8 @@ import { doneStriking } from "../../../domain/battle/blow";
 import type { Playback } from "../../../domain/battle/ports/playback";
 import type { Point } from "../../../domain/battle/point";
 
-/** How fast a fighter walks its way on screen, in metres a second. */
-const SHOWN_SPEED = 2.4;
+/** How fast a fighter walks its way on screen, in metres a second: briskly, for one who has to walk. */
+const SHOWN_SPEED = 1.6;
 /** Seconds from the start of a strike until its blow lands: about when most fighters' own swings reach furthest. */
 const BLOW_LANDS_AFTER = 0.6;
 /** How long a strike takes from its start to its end, in seconds. */

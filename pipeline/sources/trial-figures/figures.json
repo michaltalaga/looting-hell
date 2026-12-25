@@ -46,9 +46,12 @@
     },
     "moves": {
       "idle": "Idle",
-      "walk": "Walk",
+      "walk": "Run",
       "attack": "Attack_Slash",
       "death": "Death"
+    },
+    "lasts": {
+      "walk": 0.95
     },
     "more": "moves/three-armed-man.glb"
   },
@@ -59,9 +62,12 @@
     },
     "moves": {
       "idle": "Idle",
-      "walk": "Walk",
+      "walk": "Run",
       "attack": "Attack_Bite",
       "death": "Death"
+    },
+    "lasts": {
+      "walk": 0.85
     },
     "more": "moves/dog.glb"
   },
@@ -98,9 +104,12 @@
     },
     "moves": {
       "idle": "Idle",
-      "walk": "Walk",
+      "walk": "Run",
       "attack": "Attack_Slash",
       "death": "Death"
+    },
+    "lasts": {
+      "walk": 0.95
     },
     "more": "../moves/three-armed-man.glb"
   },
@@ -111,9 +120,12 @@
     },
     "moves": {
       "idle": "Idle",
-      "walk": "Walk",
+      "walk": "Run",
       "attack": "Attack_Bite",
       "death": "Death"
+    },
+    "lasts": {
+      "walk": 0.85
     },
     "more": "../moves/dog.glb"
   },

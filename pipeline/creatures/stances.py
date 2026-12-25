@@ -40,7 +40,8 @@ HOUND_HEAD = (0, -0.075, 0.050)
 """How far the hellhound's head is carried lower and further forward than the dog's: to its left, up, and ahead."""
 HELLHOUND = Stance(
     DOG,
-    {name: Move(name) for name in ("idle", "walk", "attack", "death")},
+    # A dog's walk is all small steps, far too slow for a battle, so there it lopes.
+    {"idle": Move("idle"), "walk": Move("run", 1.1), "attack": Move("attack"), "death": Move("death")},
     {name: Move(name) for name in ("run", "bark", "sit", "jump", "dodge", "hit", "knockback", "get-up")},
     {"chest": (0, 0.030, 0), "foreleg_up_L": (0, -0.030, 0), "foreleg_up_R": (0, -0.030, 0), "neck": (0, -0.020, 0.010), "head": (0, HOUND_HEAD[1] - 0.010, HOUND_HEAD[2] - 0.010)},
     1.34,

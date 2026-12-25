@@ -44,6 +44,8 @@ Boards are 36 m a side, a cave 30 (Michal, 24 December 2026, wanted them a bit b
 
 Fighters are drawn as the performance budget asks: every body part and held part is one instanced mesh for all fighters, with only the clips a battle plays baked into a texture per body, so the graphics card animates them.
 
+A walk follows the ground covered, not the clock (Michal, 25 December 2026: fighters slid): each body's stride is measured on its own model, so at any walking pace, in 3D and in pixel art alike, the foot it stands on stays put. A pace far from a model's own would make its legs race or crawl instead, so it walks at a brisk human pace, and a creature whose walk is all tiny steps goes into battle with its run, slowed, as its walk. `stepsHoldTheGround.test.ts` checks both for every figure.
+
 How the stage looks is made of providers, chosen in the composition root:
 
 - **Scenery** (`SurfaceLook`): houses, walls, furniture and the ground are textured with plaster, stone, wood, roof tiles, cobbles and earth, drawn by code and baked once into PNG files (`npm run bake:textures`), kept small because players download them. It swaps the plain materials of the placeholder models by their names and maps each triangle onto its own plane, since those models carry no texture coordinates. Models with textures of their own keep them.
