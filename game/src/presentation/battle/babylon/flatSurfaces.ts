@@ -1,12 +1,10 @@
 import { Color3, StandardMaterial } from "@babylonjs/core";
 import type { Material, Scene } from "@babylonjs/core";
 import type { LiquidKind } from "../../../domain/model/battlefield";
+import { MAX_LIGHTS, takeLights } from "./lightCap";
 import { LIQUID_LOOKS } from "./liquid/liquidLooks";
 import type { SurfaceName } from "./shapeBuilder";
 import type { SurfaceLook } from "./surfaceLook";
-
-/** Lights one material takes into account: the sky, the moon and the lamps the board lights. */
-export const MAX_LIGHTS = 8;
 
 const COLOURS: Readonly<Record<Exclude<SurfaceName, "glow">, string>> = {
   plaster: "#8a7a64",
@@ -65,7 +63,7 @@ export class FlatSurfaces implements SurfaceLook {
 export function lit(name: string, scene: Scene): StandardMaterial {
   const material = new StandardMaterial(name, scene);
   material.specularColor = Color3.Black();
-  material.maxSimultaneousLights = MAX_LIGHTS;
+  takeLights(material, MAX_LIGHTS);
   material.backFaceCulling = false;
   return material;
 }

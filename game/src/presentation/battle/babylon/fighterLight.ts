@@ -1,6 +1,7 @@
 import { Color3, Constants, CubeMapToSphericalPolynomialTools, DirectionalLight, PBRMaterial, RawCubeTexture, Texture, Vector3 } from "@babylonjs/core";
 import type { Camera, Mesh, Scene } from "@babylonjs/core";
 import type { FighterDress } from "./fighterCrowd";
+import { MAX_LIGHTS, takeLights } from "./lightCap";
 
 /** Light of the fighters' own, on top of the board's: they are lit to be seen, the board to look like a place. */
 export interface FighterLight extends FighterDress {
@@ -12,8 +13,8 @@ export type FighterLightFactory = (scene: Scene, camera: Camera) => FighterLight
 
 /** The light that comes from over the viewer's left shoulder, so that the side of a fighter turned to the player is never in shade: its way as the camera sees it, colour and strength. */
 const KEY = { way: new Vector3(0.75, -0.7, 0.6), colour: Color3.FromHexString("#ffe2b8"), strength: 3.6 } as const;
-/** How many lights a fighter takes at once: the sky's, the board's, this one, and the nearest fires. */
-const MOST_LIGHTS = 6;
+/** How many lights a fighter takes at once: all of the board's, and this one. */
+const MOST_LIGHTS = MAX_LIGHTS + 1;
 
 /** What surrounds the fighters, as bare metal and wet leather mirror it: dim walls, a glow from below, and a few lamps. Colours are red, green and blue in linear light, 0 to 1. */
 const SURROUNDINGS = {
@@ -54,7 +55,7 @@ export const litForTheViewer: FighterLightFactory = (scene, camera) => {
     key.setEnabled(true);
     if (!(mesh.material instanceof PBRMaterial)) return;
     mesh.material.reflectionTexture = around;
-    mesh.material.maxSimultaneousLights = MOST_LIGHTS;
+    takeLights(mesh.material, MOST_LIGHTS);
   };
   return {
     body: light,

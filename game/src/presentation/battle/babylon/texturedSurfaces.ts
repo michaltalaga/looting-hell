@@ -1,7 +1,7 @@
 import { Color3, PBRMaterial, Texture, VertexData } from "@babylonjs/core";
 import type { Material, Mesh, Scene } from "@babylonjs/core";
 import type { LiquidKind, PropKind } from "../../../domain/model/battlefield";
-import { MAX_LIGHTS } from "./flatSurfaces";
+import { MAX_LIGHTS, takeLights } from "./lightCap";
 import { LiquidMaterials } from "./liquid/liquidMaterials";
 import { planarMapped } from "./planarMapping";
 import type { SurfaceName } from "./shapeBuilder";
@@ -104,7 +104,7 @@ export class TexturedSurfaces implements SurfaceLook {
       material.albedoColor = Color3.FromHexString(surface.tint);
       material.metallic = 0;
       material.roughness = 1;
-      material.maxSimultaneousLights = MAX_LIGHTS;
+      takeLights(material, MAX_LIGHTS);
       material.backFaceCulling = false;
       this.materials.set(name, material);
     }

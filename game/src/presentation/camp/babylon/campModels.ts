@@ -1,6 +1,7 @@
 import { PBRMaterial, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, BaseTexture, Mesh, Scene } from "@babylonjs/core";
 import type { FighterDress } from "../../battle/babylon/fighterCrowd";
+import { takeLights } from "../../battle/babylon/lightCap";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { Standing } from "../road/ground";
 
@@ -120,7 +121,7 @@ export class CampModels {
     if (!(mesh.material instanceof PBRMaterial)) return;
     mesh.material.reflectionTexture = this.surroundings;
     mesh.material.environmentIntensity = MIRRORED;
-    mesh.material.maxSimultaneousLights = LIGHTS;
+    takeLights(mesh.material, LIGHTS);
     mesh.material.emissiveIntensity = GLOWING;
   }
 }

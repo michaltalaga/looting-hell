@@ -6,7 +6,7 @@ import type { ModelUrl } from "../modelCatalogue";
 import type { BoardGround } from "./boardGround";
 import type { ModelLibrary } from "./modelLibrary";
 import { glowingPieces } from "./glowingPieces";
-import { MAX_LIGHTS } from "./flatSurfaces";
+import { MAX_LIGHTS } from "./lightCap";
 import { SceneryView } from "./sceneryView";
 import type { SurfaceLook } from "./surfaceLook";
 import type { Glow } from "./atmosphere/boardAtmosphere";

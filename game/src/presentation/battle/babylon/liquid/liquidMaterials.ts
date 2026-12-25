@@ -1,7 +1,7 @@
 import { Color3, Material, MaterialPluginBase, PBRMaterial, PointLight, ShaderLanguage } from "@babylonjs/core";
 import type { AbstractEngine, AbstractMesh, BaseTexture, MaterialDefines, Scene, SubMesh, UniformBuffer } from "@babylonjs/core";
 import type { LiquidKind } from "../../../../domain/model/battlefield";
-import { MAX_LIGHTS } from "../flatSurfaces";
+import { MAX_LIGHTS, takeLights } from "../lightCap";
 import type { LiquidLook } from "./liquidLooks";
 import { LIQUID_LOOKS } from "./liquidLooks";
 import { LIQUID_FRAGMENT, LIQUID_UNIFORMS, LIQUID_VERTEX, MOST_FIRES } from "./liquidShader";
@@ -37,7 +37,7 @@ export class LiquidMaterials {
       material = new PBRMaterial(`liquid ${kind}`, this.scene);
       material.metallic = 0;
       material.roughness = LIQUID_LOOKS[kind].rough;
-      material.maxSimultaneousLights = MAX_LIGHTS;
+      takeLights(material, MAX_LIGHTS);
       material.backFaceCulling = false;
       material.transparencyMode = Material.MATERIAL_ALPHABLEND;
       new LiquidPlugin(material, LIQUID_LOOKS[kind], this.running());
