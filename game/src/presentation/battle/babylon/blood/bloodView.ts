@@ -1,7 +1,7 @@
 import { Color3, Matrix, Mesh, MeshBuilder, Quaternion, StandardMaterial, Vector3, VertexData } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
 import { InstanceBatch } from "../instanceBatch";
-import { fraction } from "../shapeBuilder";
+import { fraction } from "../../fraction";
 import type { FlyingDrop, Spatter, Spot } from "./spatter";
 
 /** How much longer than wide a drop is drawn for each metre a second it flies: a streak reads as flying. */

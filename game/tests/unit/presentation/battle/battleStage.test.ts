@@ -15,7 +15,7 @@ import { Markers } from "../../../../src/presentation/battle/babylon/markers";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
 import { applyMood } from "../../../../src/presentation/battle/babylon/mood";
 import { placeholderShape } from "../../../../src/presentation/battle/babylon/placeholders";
-import { fraction } from "../../../../src/presentation/battle/babylon/shapeBuilder";
+import { fraction } from "../../../../src/presentation/battle/fraction";
 import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
 import type { FighterFigure } from "../../../../src/presentation/battle/fighterFigure";

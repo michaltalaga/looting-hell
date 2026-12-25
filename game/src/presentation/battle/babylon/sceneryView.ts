@@ -1,12 +1,13 @@
-import { Matrix, Mesh } from "@babylonjs/core";
+import { Mesh } from "@babylonjs/core";
 import type { AbstractMesh, AssetContainer, Scene, TransformNode } from "@babylonjs/core";
 import type { Board, SceneryPiece } from "../../../domain/battle/board";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { ModelUrl } from "../modelCatalogue";
+import { drawAtAll, modelAtAll } from "./manyPlaces";
 import type { ModelLibrary } from "./modelLibrary";
 import { pieceMatrix } from "./piecePlace";
 import { placeholderShape } from "./placeholders";
-import { fraction } from "./shapeBuilder";
+import { fraction } from "../fraction";
 import type { SceneryLook } from "./surfaceLook";
 
 /** The board's scenery: each prop's model, or its stand-in, drawn in one go for all its pieces, in the look given. */
@@ -16,7 +17,7 @@ export class SceneryView {
   private readonly library: ModelLibrary;
   private readonly modelUrl: ModelUrl;
   private readonly meshes: AbstractMesh[] = [];
-  private readonly roots: AbstractMesh[] = [];
+  private readonly roots: TransformNode[] = [];
   /** Counts calls to show, so a slower one that was overtaken draws nothing. */
   private generation = 0;
 
@@ -67,18 +68,9 @@ export class SceneryView {
 
   /** A prop with a model: each of its meshes drawn once for all its pieces. */
   private modelPieces(model: AssetContainer, prop: PropDefinition, pieces: readonly SceneryPiece[]): void {
-    const copy = model.instantiateModelsToScene((name) => `${prop.id} ${name}`, false, { doNotInstantiate: true });
-    for (const group of copy.animationGroups) group.dispose();
-    const root = copy.rootNodes[0] as TransformNode | undefined;
-    for (const mesh of root?.getChildMeshes(false) ?? []) {
-      if (mesh.getTotalVertices() === 0) continue;
-      // The model's own matrix keeps glTF's mirror; each copy only adds where it stands.
-      const world = mesh.computeWorldMatrix(true).clone();
-      const inverse = Matrix.Invert(world);
-      this.look.dress(mesh as Mesh, prop.kind);
-      this.instance(mesh as Mesh, pieces.map((piece) => world.multiply(pieceMatrix(piece, prop)).multiply(inverse)));
-    }
-    if (root) this.roots.push(root as AbstractMesh);
+    const { root, meshes } = modelAtAll(model, prop.id, pieces.map((piece) => pieceMatrix(piece, prop)), (mesh) => this.look.dress(mesh, prop.kind));
+    this.meshes.push(...meshes.map(asScenery));
+    if (root) this.roots.push(root);
   }
 
   /** A prop without a model yet: its stand-in, one mesh per material, drawn once for all its pieces. */
@@ -88,18 +80,14 @@ export class SceneryView {
       const mesh = new Mesh(`${prop.id} ${surface}`, this.scene);
       data.applyToMesh(mesh);
       mesh.material = this.look.material(surface, prop.glow);
-      this.instance(mesh, pieces.map((piece) => pieceMatrix(piece, prop)));
+      drawAtAll(mesh, pieces.map((piece) => pieceMatrix(piece, prop)));
+      this.meshes.push(asScenery(mesh));
     }
   }
+}
 
-  private instance(mesh: Mesh, matrices: readonly Matrix[]): void {
-    const buffer = new Float32Array(matrices.length * 16);
-    matrices.forEach((matrix, index) => matrix.copyToArray(buffer, index * 16));
-    mesh.thinInstanceSetBuffer("matrix", buffer, 16, true);
-    mesh.thinInstanceRefreshBoundingInfo(false);
-    mesh.receiveShadows = true;
-    mesh.isPickable = false;
-    mesh.metadata = "scenery";
-    this.meshes.push(mesh);
-  }
+function asScenery(mesh: Mesh): Mesh {
+  mesh.receiveShadows = true;
+  mesh.metadata = "scenery";
+  return mesh;
 }

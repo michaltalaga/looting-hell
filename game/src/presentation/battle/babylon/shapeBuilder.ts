@@ -1,3 +1,4 @@
+import { fraction } from "../fraction";
 import { Matrix, Quaternion, Vector3, VertexData } from "@babylonjs/core";
 import { planarMapped } from "./planarMapping";
 
@@ -80,11 +81,4 @@ export class ShapeBuilder {
     this.parts.set(surface, [...(this.parts.get(surface) ?? []), data]);
     return this;
   }
-}
-
-/** A repeatable number from 0 to 1 for a whole number: the same key always gives the same number. */
-export function fraction(key: number): number {
-  let value = Math.imul(key ^ 0x9e3779b9, 0x85ebca6b);
-  value = Math.imul(value ^ (value >>> 13), 0xc2b2ae35);
-  return ((value ^ (value >>> 16)) >>> 0) / 4_294_967_296;
 }

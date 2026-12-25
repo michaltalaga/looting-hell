@@ -1,6 +1,7 @@
 import type { PropDefinition, PropKind, PropSize } from "../../../domain/model/battlefield";
 import type { Shape } from "./shapeBuilder";
-import { fraction, ShapeBuilder } from "./shapeBuilder";
+import { fraction } from "../fraction";
+import { ShapeBuilder } from "./shapeBuilder";
 
 /** Builds a stand-in of this size; the seed varies details such as a tree's branches. */
 type ShapeMaker = (size: PropSize, seed: number) => Shape;

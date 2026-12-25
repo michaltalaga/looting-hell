@@ -1,5 +1,5 @@
 import type { Board } from "../../../../domain/battle/board";
-import { fraction } from "../shapeBuilder";
+import { fraction } from "../../fraction";
 import type { Spillage } from "../../fighterFigure";
 import type { Spill } from "./spill";
 

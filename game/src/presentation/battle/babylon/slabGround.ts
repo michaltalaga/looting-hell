@@ -12,7 +12,7 @@ import type { Cover } from "./groundCover";
 import { coverOf, PAST_DARK, slabLattice, underOf } from "./groundCover";
 import { boardLiquids, streamsOver } from "./liquid/boardLiquids";
 import { LiquidView } from "./liquid/liquidView";
-import { fraction } from "./shapeBuilder";
+import { fraction } from "../fraction";
 import type { SurfaceLook } from "./surfaceLook";
 
 /** The look's ground materials the slab is drawn with. */

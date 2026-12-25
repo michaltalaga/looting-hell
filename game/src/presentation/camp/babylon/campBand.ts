@@ -1,6 +1,7 @@
 import { Color3, Matrix } from "@babylonjs/core";
 import type { AssetContainer, Mesh, Scene } from "@babylonjs/core";
 import type { HeldPart } from "../../battle/fighterFigure";
+import { fractionOf } from "../../battle/fraction";
 import type { BakedBody } from "../../battle/babylon/bakedBody";
 import { bakeBody, shownRow, stillAt } from "../../battle/babylon/bakedBody";
 import type { FighterPose } from "../../battle/babylon/fighterCrowd";
@@ -110,7 +111,7 @@ export class CampBand {
     if (!clip) return;
     const place = Matrix.RotationY(turnOf(turn)).multiply(Matrix.Translation(x, height + pose.raised, z));
     // Everybody starts at their own point of the clip, so two who do the same don't move as one.
-    const offset = spread(member.id) * (clip.end - clip.start);
+    const offset = fractionOf(member.id) * (clip.end - clip.start);
     const still = pose.at === undefined ? null : Math.round(clip.start + pose.at * (clip.end - clip.start));
     const setting = still === null ? ([clip.start, clip.end, offset, clip.rate] as const) : stillAt(still);
     for (const part of body.parts) {
@@ -202,11 +203,4 @@ function under({ joints }: BakedBody, row: number, wide: number): Matrix {
 interface Spread {
   readonly middle: number;
   readonly size: number;
-}
-
-/** A repeatable share from 0 to 1 for a fighter. */
-function spread(id: string): number {
-  let hash = 0;
-  for (const character of id) hash = Math.imul(hash ^ character.charCodeAt(0), 0x01000193);
-  return (hash >>> 0) / 4_294_967_296;
 }

@@ -1,4 +1,4 @@
-import { fraction } from "../shapeBuilder";
+import { fraction } from "../../fraction";
 
 /** Texels along a tile's side; a power of two, so shaders can wrap it cheaply. */
 export const TILE_SIZE = 64;

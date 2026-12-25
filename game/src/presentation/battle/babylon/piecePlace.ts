@@ -1,7 +1,7 @@
 import { Matrix } from "@babylonjs/core";
 import type { SceneryPiece } from "../../../domain/battle/board";
 import type { PropDefinition } from "../../../domain/model/battlefield";
-import { fraction } from "./shapeBuilder";
+import { fraction } from "../fraction";
 
 /** Props of these kinds look round from above, so each is spun its own way, unless it has a front: only how it looks, not where it stands. */
 const SPUN_KINDS = new Set(["tree", "rock"]);

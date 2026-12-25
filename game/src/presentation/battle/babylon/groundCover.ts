@@ -5,7 +5,7 @@ import { contains } from "../../../domain/battle/point";
 import type { Soil } from "../../../domain/model/battlefield";
 import type { CellLattice, LatticeCell } from "./cellLattice";
 import { latticeOf } from "./cellLattice";
-import { fraction } from "./shapeBuilder";
+import { fraction } from "../fraction";
 
 /** The board as a slab cut along its cells: which cells it has, and what each is covered with. Every look that draws a slab shares it. */
 
