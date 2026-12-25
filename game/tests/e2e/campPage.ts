@@ -53,20 +53,24 @@ export async function takeMission(page: Page, name?: string) {
   const board = await missions(page);
   const mission = name ? board.locator("[data-mission]").filter({ hasText: name }) : board.locator("[data-mission]").first();
   await mission.getByRole("button", { name: "Choose who goes" }).click();
-  await expect(page.getByTestId("muster-screen")).toBeVisible();
+  await expect(musterView(page)).toHaveAttribute("data-state", "ready", BAND_DRAWN);
 }
 
-/** The band's cards where a team is picked: pressed for those who go. */
-export const lineUp = (page: Page) => page.getByTestId("muster-screen").locator(".line-up-card");
+/** What shows the band where a team is picked: the band in 3D before the gate, or cards in a browser that draws none. */
+export const musterView = (page: Page) => page.getByTestId("muster-screen").locator(".muster-view");
+/** Everybody in the band where a team is picked, each to be clicked: pressed for those who go. */
+export const lineUp = (page: Page) => musterView(page).locator("button[data-fighter]");
+/** What sends the team off, into the battle on the board. */
+export const setOut = (page: Page) => page.getByRole("button", { name: "Through the gate" });
+/** How long the band in 3D may take to load and be drawn, on a CPU. */
+const BAND_DRAWN = { timeout: 90_000 };
 
 /** Takes a mission off the board and sends everyone fit on it. */
 export async function chooseMission(page: Page, name?: string) {
   await takeMission(page, name);
-  for (const fighter of await lineUp(page).all()) {
-    const stays = (await fighter.getAttribute("aria-pressed")) === "false";
-    if (stays && await fighter.isEnabled()) await fighter.click();
-  }
-  await expect(page.getByRole("button", { name: "Start the mission" })).toBeEnabled();
+  // All at once: a click by the mouse waits for the button to hold still for some frames, seconds of them where the band is drawn in 3D.
+  await lineUp(page).evaluateAll((fighters: HTMLElement[]) => fighters.filter((fighter) => fighter.getAttribute("aria-pressed") === "false").forEach((fighter) => fighter.click()));
+  await expect(setOut(page)).toBeEnabled();
 }
 
 /** After a battle: learns every fallen fighter's fate at once and goes on to what the battle brought. */

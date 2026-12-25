@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { KIT_LAYOUT, chooseMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
-import { countPixels } from "./pictures.ts";
+import { GLOW, glowOfHell } from "./pictures.ts";
 
 // Everybody in 3D before the gate of Hell once a battle is over, drawn on the CPU, so it runs with the other heavy 3D specs.
 // With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up.
@@ -15,8 +15,6 @@ const SLOW_TEST = 180_000;
 const WINDOW = { width: 960, height: 640 };
 /** Somebody who sits up is at least this many times as tall as lying. */
 const SAT_UP = 1.5;
-/** So many pixels at least are the red of the glow deep in the gate. */
-const GLOW = 500;
 
 test.describe.configure({ timeout: SLOW_TEST });
 test.use({ viewport: WINDOW });
@@ -35,8 +33,7 @@ test("after a battle the fallen lie before the gate, and a click on one shows wh
   await expect(screen.locator("[data-fighter]")).toHaveCount(6);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("after-battle-3d.png", { ...KIT_LAYOUT, ...DRAWN });
-  const picture = await screen.locator("canvas").screenshot({ style: ".camp-overlay { visibility: hidden }", ...DRAWN });
-  expect(await countPixels(page, picture, (red, green, blue) => red > 100 && green < red * 0.35 && blue < red * 0.4)).toBeGreaterThan(GLOW);
+  expect(await glowOfHell(page, screen, DRAWN)).toBeGreaterThan(GLOW);
 
   const lying = { leader: await tallness(page, "Mother Geertruy"), wounded: await tallness(page, "Neel Ladle") };
   await fallen(page, "Neel Ladle").click();

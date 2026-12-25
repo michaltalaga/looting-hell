@@ -7,17 +7,16 @@ import { AfterBattleScreen } from "../afterBattle/afterBattleScreen";
 import { CampScreen } from "../camp/campScreen";
 import type { CampScreenParts } from "../camp/campScreen";
 import type { CampStyles } from "../camp/campStyles";
+import { MusterScreen } from "../muster/musterScreen";
 import { aftermathView } from "./aftermathView";
 import type { MissionBoardView } from "./board/missionBoardView";
 import type { Emit } from "./elements";
 import { el, focusKey } from "./elements";
 import { Hud } from "./hud";
-import { MusterScreen } from "./musterScreen";
 import { statisticsSheet } from "../statistics/statisticsSheet";
 import { UiKitDresser } from "./uiKit";
 import type { UiKits } from "./uiKit";
 import "./styles.css";
-import "./muster.css";
 import "./uiKit.css";
 
 /** No UI kits: every screen keeps the game's own look. */
@@ -110,6 +109,7 @@ export class DomStrategicView implements StrategicView {
   private screen(screen: ScreenModel, inBattle: boolean): HTMLElement {
     if (screen.kind === "aftermath" || inBattle) this.camp.dispose();
     else if (screen.kind === "muster") this.camp.rest();
+    if (screen.kind !== "muster") this.muster.dispose();
     if (screen.kind !== "aftermath" || screen.battleId !== this.afterBattle?.battleId) this.endAfterBattle();
     switch (screen.kind) {
       case "camp":
@@ -117,7 +117,7 @@ export class DomStrategicView implements StrategicView {
       case "board":
         return this.camp.renderBoard(screen, this.emit);
       case "muster":
-        return this.muster.render(screen, this.emit);
+        return this.muster.render(screen, this.emit, inBattle);
       case "aftermath":
         return this.aftermath(screen);
     }

@@ -18,6 +18,7 @@ export const DIVINE: Theme = {
     currencyName: "favour",
     phaseNames: { camp: "Devotion", board: "Callings" },
     musterHeading: "Who walks?",
+    setOutLabel: "Set out",
   },
   home: {
     exclusiveGroups: [{ id: "patron", name: "Patron" }],

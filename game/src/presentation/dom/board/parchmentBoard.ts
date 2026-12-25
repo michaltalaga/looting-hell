@@ -74,8 +74,8 @@ export class ParchmentBoard implements MissionBoardView {
     return picture && { picture, hangs };
   }
 
-  notice(mission: MissionCardModel): HTMLElement {
-    return this.sheet(mission, "quest-notice", el("p", { className: "quest-tale" }, mission.description));
+  notice(mission: MissionCardModel, bill: HTMLElement): HTMLElement {
+    return this.sheet(mission, "quest-notice", el("p", { className: "quest-tale" }, mission.description), bill);
   }
 
   /** A mission on the board; its button covers the whole sheet, so a click anywhere takes it down. */
@@ -88,7 +88,7 @@ export class ParchmentBoard implements MissionBoardView {
     return sheet;
   }
 
-  private sheet(mission: MissionCardModel, className: string, foot: HTMLElement): HTMLElement {
+  private sheet(mission: MissionCardModel, className: string, ...foot: HTMLElement[]): HTMLElement {
     const picture = this.pictures.get(mission.missionId);
     return el(
       "article",
@@ -103,7 +103,7 @@ export class ParchmentBoard implements MissionBoardView {
         mission.guardGroups && el("span", { className: "quest-guard-groups" }, mission.guardGroups.map((group) => `${group.count} × ${group.name}`).join(", ")),
         el("span", { className: "quest-intel" }, mission.intel.text),
       ),
-      foot,
+      ...foot,
     );
   }
 }

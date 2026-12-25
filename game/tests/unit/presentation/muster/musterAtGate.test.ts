@@ -1,0 +1,150 @@
+// @vitest-environment jsdom
+import { VertexBuffer } from "@babylonjs/core";
+import type { Mesh } from "@babylonjs/core";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import type { MusterChoiceModel } from "../../../../src/application/view/viewModel";
+import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
+import { musterAtGate } from "../../../../src/presentation/muster/babylon/musterAtGate";
+import type { MusterView } from "../../../../src/presentation/muster/musterView";
+import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
+import { CAMP_CLIPS, LOOK, PICTURES } from "../camp/campFixtures";
+import { NullStage } from "../camp/nullStage";
+import { choice, hurt } from "./musterModels";
+
+const PATIENCE_MS = 15_000;
+const FRAME_TIME = 100;
+/** Frames enough to have everybody made ready, or to walk there. */
+const LONG = 18;
+const BENCH = "/camp/bench.glb";
+
+let art = smoothArt;
+let stage: NullStage;
+let view: MusterView;
+let pressed: MusterChoiceModel[];
+let asked: string[];
+
+const read = (url: string) => {
+  asked.push(url);
+  return Promise.resolve(url === CAMP_CLIPS ? tinyClips(["idle", "sit"]) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
+};
+const show = async (choices: readonly MusterChoiceModel[], still = false) => {
+  view = musterAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still })({ look: LOOK, pictures: PICTURES }, { room: document.createElement("div"), press: (each) => pressed.push(each) });
+  document.body.append(view.element);
+  view.show(choices);
+  await draw(LONG);
+};
+const draw = (frames: number) => stage.draw(frames, FRAME_TIME);
+const button = (id: string) => view.element.querySelector<HTMLButtonElement>(`[data-fighter="${id}"]`);
+
+/** Everybody drawn, by how far from the gate they stand, nearest the viewer first: where, how much light they show, and whether they walk. */
+function drawn() {
+  const bodies = stage.scene.meshes.filter((mesh) => mesh.name.endsWith("body") && (mesh as Mesh).thinInstanceCount > 0) as Mesh[];
+  const all = bodies.flatMap((mesh) => {
+    const colours = (mesh.getVerticesData(VertexBuffer.ColorInstanceKind) ?? mesh.getVerticesData(VertexBuffer.ColorKind) ?? []) as readonly number[];
+    // Read from what is drawn: Babylon's own list of the matrices is kept from the first time it is asked for.
+    const matrices = mesh._thinInstanceDataStorage.matrixData ?? [];
+    return Array.from({ length: mesh.thinInstanceCount }, (_, index) => ({ z: matrices[index * 16 + 14] ?? Number.NaN, lit: colours[index * 4] ?? Number.NaN }));
+  });
+  return all.toSorted((one, other) => one.z - other.z);
+}
+
+beforeEach(() => {
+  stage = new NullStage(1200, 800);
+  pressed = [];
+  asked = [];
+});
+afterEach(async () => {
+  view.dispose();
+  await stage.leave();
+});
+
+describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("picking a team before the gate in %s", { timeout: PATIENCE_MS }, (_, drawnIn) => {
+  beforeAll(() => {
+    art = drawnIn;
+  });
+
+  it("stands those who go in front in the light, the rest behind in the dark, each with a button", async () => {
+    await show([choice("a", { leader: true, checked: true }), choice("b"), choice("c")]);
+    expect(view.element.dataset["state"]).toBe("ready");
+    const [goes, ...stay] = drawn();
+    expect(stay).toHaveLength(2);
+    expect(stay[0]!.z - goes!.z).toBeGreaterThan(2);
+    expect(goes!.lit).toBeCloseTo(1);
+    for (const { lit } of stay) expect(lit).toBeLessThan(0.5);
+    button("b")?.click();
+    expect(pressed.map(({ fighterId }) => fighterId)).toEqual(["b"]);
+  });
+});
+
+describe("the band before the gate as a team is picked", { timeout: PATIENCE_MS }, () => {
+  beforeAll(() => {
+    art = smoothArt;
+  });
+
+  it("has whoever is sent walk forward out of the dark", async () => {
+    await show([choice("a"), choice("b")]);
+    const before = drawn();
+    view.show([choice("a"), choice("b", { checked: true })]);
+    await draw(6);
+    const onTheWay = drawn();
+    expect(onTheWay[0]!.z).toBeLessThan(before[0]!.z - 0.3);
+    expect(onTheWay[0]!.lit).toBeGreaterThan(before[0]!.lit);
+    await draw(LONG);
+    const there = drawn();
+    expect(there[0]!.z).toBeLessThan(onTheWay[0]!.z - 0.3);
+    expect(there[0]!.lit).toBeCloseTo(1);
+    expect(there[1]!.z).toBeCloseTo(before[1]!.z, 1);
+  });
+
+  it("has whoever is called back walk home into the dark, where the others stand", async () => {
+    await show([choice("a"), choice("b", { checked: true })]);
+    view.show([choice("a"), choice("b")]);
+    await draw(LONG);
+    const [one, other] = drawn();
+    expect(one!.z).toBeCloseTo(other!.z, 0);
+    expect(one!.lit).toBeCloseTo(other!.lit);
+  });
+
+  it("puts them there at once for whoever wants no motion", async () => {
+    await show([choice("a"), choice("b")], true);
+    const before = drawn();
+    view.show([choice("a"), choice("b", { checked: true })]);
+    await draw(1);
+    expect(drawn()[0]!.z).toBeLessThan(before[0]!.z - 2);
+  });
+
+  it("shows whoever is pointed at more light, but not the hurt, who can't go", async () => {
+    await show([choice("a"), hurt("b")]);
+    const before = Math.max(...drawn().map(({ lit }) => lit));
+    button("b")!.dispatchEvent(new Event("pointerenter"));
+    await draw(1);
+    expect(Math.max(...drawn().map(({ lit }) => lit))).toBeCloseTo(before);
+    button("a")!.dispatchEvent(new Event("pointerenter"));
+    await draw(1);
+    expect(Math.max(...drawn().map(({ lit }) => lit))).toBeGreaterThan(before + 0.2);
+    button("a")!.dispatchEvent(new Event("pointerleave"));
+    await draw(1);
+    expect(Math.max(...drawn().map(({ lit }) => lit))).toBeCloseTo(before);
+  });
+
+  it("sits the hurt on benches, and brings none for a band that is whole", async () => {
+    await show([choice("a"), choice("b")]);
+    expect(asked).not.toContain(BENCH);
+    view.show([choice("a"), hurt("b")]);
+    await draw(LONG);
+    expect(asked).toContain(BENCH);
+    expect(button("b")!.disabled).toBe(true);
+    expect(button("a")!.disabled).toBe(false);
+  });
+
+  it("drops whoever left the band, and names nobody's price where many stand close", async () => {
+    const many = Array.from({ length: 16 }, (_, index) => choice(`f${index}`));
+    await show(many);
+    expect(view.element.classList.contains("crowded")).toBe(true);
+    view.show(many.slice(0, 3));
+    await draw(1);
+    expect(view.element.classList.contains("crowded")).toBe(false);
+    expect(view.element.querySelectorAll("[data-fighter]")).toHaveLength(3);
+    expect(drawn()).toHaveLength(3);
+  });
+});

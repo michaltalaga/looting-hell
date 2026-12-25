@@ -2,7 +2,7 @@
 
 Status: built 20 December 2026 as a prototype beside a real-time skirmish, which Michal had removed on 24 December 2026, being quite unlike the game's battles. Its numbers are placeholders.
 
-Michal asked for a battle like XCOM or Jagged Alliance, but mostly melee, as in Mordheim 2015, on hexes. The camp stays the strategic layer: the muster's "Start the mission" opens it, and its report goes to the same aftermath as the quick simulated battle, which stays as the other button.
+Michal asked for a battle like XCOM or Jagged Alliance, but mostly melee, as in Mordheim 2015, on hexes. The camp stays the strategic layer: the muster's "Through the gate" opens it, and its report goes to the same aftermath as the quick simulated battle, which stays as the other button.
 
 ## A mission is fought here (Michal, 24 December 2026)
 

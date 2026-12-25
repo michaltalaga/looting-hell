@@ -52,3 +52,11 @@ export async function inSquaresOf(page: Page, url: string, size: number): Promis
     return Math.max(...changes) / changes.reduce((sum, count) => sum + count, 0);
   }, { url, size });
 }
+
+/** So many pixels at least are the red of the glow deep in the gate of Hell, wherever the gate is in sight. */
+export const GLOW = 500;
+/** How many pixels of the 3D picture in a view are the red of the glow deep in the gate of Hell. */
+export async function glowOfHell(page: Page, view: Locator, { timeout }: { readonly timeout: number }): Promise<number> {
+  const picture = await view.locator("canvas").screenshot({ style: ".camp-overlay { visibility: hidden }", timeout });
+  return countPixels(page, picture, (red, green, blue) => red > 100 && green < red * 0.35 && blue < red * 0.4);
+}

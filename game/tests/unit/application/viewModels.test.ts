@@ -260,6 +260,7 @@ describe("muster screen", () => {
       enabled: true,
       recovering: false,
       note: null,
+      gear: ["Sword", "Breastplate", "Cleaver"],
     });
     expect(model.applied).toEqual([
       "Cauldron Forge: cleaver for Mother Geertruy",
@@ -289,6 +290,15 @@ describe("muster screen", () => {
       ["Hidden in the crowd", "Bell of Alarms"],
     ]);
     expect(model.fight).toMatchObject({ enabled: true, reason: null });
+  });
+
+  it("tells what somebody would be in the battle, with what the home adds, whether they are sent or not", () => {
+    const state = mustered(ctx, withLevels(camp, { "cauldron-forge": 3 }));
+    const mayken = fighterNamed(state, "Fat Mayken").id;
+    const statsIn = (now: typeof state) => musterModel(now, ctx, false).choices.find(({ fighterId }) => fighterId === mayken)?.stats;
+    expect(statsIn(state)?.map(({ label }) => label)).toEqual(["Move", "Toughness", "Wounds", "Size"]);
+    expect(statsIn(state)?.[1]).toMatchObject({ text: "5", boosted: true });
+    expect(statsIn(run(state, { type: "toggleMuster", fighterId: mayken }, ctx))).toEqual(statsIn(state));
   });
 
   it("shows the chosen mission and what it costs against what it pays", () => {

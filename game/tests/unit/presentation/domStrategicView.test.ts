@@ -193,9 +193,17 @@ describe("DOM strategic view: board of missions", () => {
 });
 
 describe("DOM strategic view: muster", () => {
-  it("lists choices and the sealed roster, and sends toggles and the fight", () => {
+  /** The style draws no 3D here, so the band is shown as cards, and the page says so. */
+  beforeEach(() => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("lists choices and the sealed roster, and sends toggles and the fight", async () => {
     const state = mustered(ctx, withLevels(camp, { "cauldron-forge": 3, "bell-of-alarms": 1 }));
-    view.render(modelOf(state));
+    await show(modelOf(state));
     const roster = testId("battle-roster");
     expect(roster.querySelectorAll("tbody [data-fighter]")).toHaveLength(6);
     expect(roster.querySelector(".green")?.textContent).toBe("5");
@@ -203,62 +211,62 @@ describe("DOM strategic view: muster", () => {
     expect(root.textContent).toContain("Applied from home");
     expect(lineUpCard(matriarch.id).getAttribute("aria-pressed")).toBe("true");
     lineUpCard(matriarch.id).click();
-    button("Start the mission").click();
+    button("Through the gate").click();
     button("Quick battle").click();
     button("Other missions").click();
-    button("Back to camp").click();
     expect(intents).toEqual([
       { type: "toggleMuster", fighterId: matriarch.id },
       { type: "fightOnBoard" },
       { type: "fight" },
       { type: "goTo", phase: "board" },
-      { type: "goTo", phase: "camp" },
     ]);
   });
 
-  it("keeps the mission's parchment beside the band, with its tale and the bill", () => {
-    view.render(modelOf(mustered(ctx, camp)));
+  it("keeps the mission's parchment beside the band, with its tale and the bill", async () => {
+    await show(modelOf(mustered(ctx, camp)));
     expect(testId("muster-mission").textContent).toContain("Imps take a toll of souls");
     expect(testId("mission-cost").textContent).toBe("81 gold");
     expect(testId("mission-kept").textContent).toBe("19 to 79 gold");
   });
 
-  it("keeps the numbers open between redraws once a player opens them", async () => {
+  it("opens the numbers from a button, keeps them open between redraws, and closes them at a click elsewhere", async () => {
     const state = mustered(ctx, camp);
-    const fold = () => root.querySelector<HTMLDetailsElement>(".muster-numbers")!;
-    view.render(modelOf(state));
-    expect(fold().open).toBe(false);
-    fold().open = true;
-    fold().dispatchEvent(new Event("toggle"));
-    view.render(modelOf(run(state, { type: "toggleMuster", fighterId: matriarch.id }, ctx)));
-    expect(fold().open).toBe(true);
+    await show(modelOf(state));
+    const isHidden = () => root.querySelector<HTMLElement>(".muster-numbers-tray")?.hidden;
+    expect(isHidden()).toBe(true);
+    button("Stats, gear and abilities").click();
+    await show(modelOf(run(state, { type: "toggleMuster", fighterId: matriarch.id }, ctx)));
+    expect(isHidden()).toBe(false);
+    lineUpCard(matriarch.id).dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(isHidden()).toBe(true);
   });
 
-  it("keeps the cards in place as fighters are picked, so their pictures don't flicker", () => {
+  it("keeps the cards in place as fighters are picked, so their pictures don't flicker", async () => {
     const state = mustered(ctx, camp);
-    view.render(modelOf(state));
+    await show(modelOf(state));
     const card = lineUpCard(matriarch.id);
-    view.render(modelOf(run(state, { type: "toggleMuster", fighterId: matriarch.id }, ctx)));
+    await show(modelOf(run(state, { type: "toggleMuster", fighterId: matriarch.id }, ctx)));
     expect(lineUpCard(matriarch.id)).toBe(card);
     expect(card.getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("asks for the pictures again when the player comes back, as those nobody waited for were never taken", () => {
+  it("asks for the pictures again when the player comes back, as those nobody waited for were never taken", async () => {
     const state = mustered(ctx, camp);
-    view.render(modelOf(state));
+    await show(modelOf(state));
     const card = lineUpCard(matriarch.id);
-    view.render(modelOf(run(state, { type: "goTo", phase: "board" }, ctx)));
-    view.render(modelOf(state));
+    await show(modelOf(run(state, { type: "goTo", phase: "board" }, ctx)));
+    await show(modelOf(state));
     expect(lineUpCard(matriarch.id)).not.toBe(card);
   });
 
-  it("marks unfit fighters and shows a busy screen", () => {
+  it("marks unfit fighters and shows a busy screen", async () => {
     const state = mustered(ctx, updateFighter(camp, matriarch.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }));
-    view.render(modelOf(state, { busy: true }));
+    await show(modelOf(state));
+    await show(modelOf(state, { busy: true }));
     expect(lineUpCard(matriarch.id).disabled).toBe(true);
     expect(lineUpCard(matriarch.id).textContent).toContain("Misses 1 mission");
     expect(root.querySelector(".app")?.classList.contains("busy")).toBe(true);
-    expect(button("Start the mission").disabled).toBe(true);
+    expect(button("Through the gate").disabled).toBe(true);
     expect(button("Quick battle").disabled).toBe(true);
     expect(root.textContent).not.toContain("Applied from home");
   });

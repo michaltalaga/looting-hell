@@ -17,6 +17,8 @@ export interface ThemeSkin {
   readonly currencyName: string;
   readonly phaseNames: Readonly<Record<"camp" | "board", string>>;
   readonly musterHeading: string;
+  /** What the button says that takes the fighters picked into the mission's battle. */
+  readonly setOutLabel: string;
 }
 
 /**

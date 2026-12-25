@@ -12,7 +12,7 @@
   --ink: var(--kit-card-ink);
   --accent: var(--kit-card-accent);
 }
-.kit-note .app :is(.box, .notice, .mission-costs) {
+.kit-note .app :is(.box, .notice) {
   --worn: var(--kit-note-normal);
   --paper: var(--kit-note-paper, transparent);
   --ink: var(--kit-note-ink);
@@ -48,7 +48,7 @@
 
 /* How any piece is worn. */
 .kit-card .app :is(.card, .panel.side),
-.kit-note .app :is(.box, .notice, .mission-costs),
+.kit-note .app :is(.box, .notice),
 .kit-button .app :is(.button, .tray-button, .coffer-toggle),
 .kit-token .app :is(.coffer-token, .options-toggle) {
   border: 0 solid transparent;
@@ -86,7 +86,7 @@
 .kit-card .app .card {
   padding: 24px 28px 22px;
 }
-.kit-note .app :is(.box, .notice, .mission-costs) {
+.kit-note .app :is(.box, .notice) {
   padding: 13px 24px;
 }
 .kit-button .app :is(.button, .tray-button) {

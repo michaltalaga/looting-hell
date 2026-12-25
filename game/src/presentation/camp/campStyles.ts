@@ -1,6 +1,7 @@
 import type { GameLook } from "../../application/options/gameLook";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { AfterBattleViewMaker } from "../afterBattle/afterBattleView";
+import type { MusterViewMaker } from "../muster/musterView";
 import type { CampPictures, CampSceneMaker, CampSetting } from "./campScene";
 import type { CampLooks } from "./road/campLook";
 
@@ -13,6 +14,8 @@ export interface CampStyle {
   readonly pictures: CampPictures;
   /** Loads what draws the camp itself. */
   camp(): Promise<CampSceneMaker>;
+  /** Loads what draws the band while a team is picked from it. */
+  muster(): Promise<MusterViewMaker>;
   /** Loads what draws the band once a battle is over. */
   afterBattle(): Promise<AfterBattleViewMaker>;
 }

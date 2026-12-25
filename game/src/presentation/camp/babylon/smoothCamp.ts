@@ -39,7 +39,7 @@ class SmoothCamp implements CampDrawing {
   private readonly shadows: ShadowGenerator;
   private readonly rings: Rings;
 
-  constructor(scene: Scene, { plan, lamp, throat, viewer }: CampPlace) {
+  constructor(scene: Scene, { plan, lamp, throat, viewer, daylight = 1 }: CampPlace) {
     this.scene = scene;
     scene.activeCamera = viewer;
     scene.clearColor = Color4.FromColor3(Color3.FromHexString(HAZE.colour).toLinearSpace(), 1);
@@ -47,7 +47,7 @@ class SmoothCamp implements CampDrawing {
     scene.fogDensity = HAZE.thickness;
     scene.fogColor = Color3.FromHexString(HAZE.colour).toLinearSpace();
     gradePicture(scene, viewer, CAMP_GRADE, true);
-    this.shadows = stillShadows(this.light(throat, lamp));
+    this.shadows = stillShadows(this.light(throat, lamp, daylight));
     this.smoke = new HellSmoke(scene);
     this.smoke.resize(SMOKE_RADIUS);
     roadGround(scene, plan);
@@ -83,14 +83,14 @@ class SmoothCamp implements CampDrawing {
     this.scene.render();
   }
 
-  private light(throat: Vector3, lamp: Vector3): DirectionalLight {
+  private light(throat: Vector3, lamp: Vector3, daylight: number): DirectionalLight {
     const sky = new HemisphericLight("camp sky", new Vector3(0, 1, -0.3), this.scene);
     sky.diffuse = Color3.FromHexString(SKY.colour);
     sky.groundColor = Color3.FromHexString(SKY.ground);
-    sky.intensity = SKY.strength;
+    sky.intensity = SKY.strength * daylight;
     const sun = new DirectionalLight("camp sun", SUN.way.normalizeToNew(), this.scene);
     sun.diffuse = Color3.FromHexString(SUN.colour);
-    sun.intensity = SUN.strength;
+    sun.intensity = SUN.strength * daylight;
     this.fire("camp gate glow", throat.add(GATE_GLOW.from), GATE_GLOW);
     this.fire("camp lamp", lamp, LAMP);
     return sun;

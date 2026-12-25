@@ -11,16 +11,27 @@ const CLOSE = { raised: 0.36, nearest: 4.6, wide: 2.7 } as const;
 const MIDDLE = 0.75;
 /** How quickly the viewer comes to what they turn to: this share of the way is left after a second. */
 const LAG = 0.012;
+/** A sight that differs by less than this, in metres and radians together, is the same one. */
+const SAME = 0.002;
 const NEAR = 0.3;
 const FAR = 420;
 
-/** Where the viewer stands, and how far down they look, in radians. */
+/** How the viewer sees something: from how far away, in metres, from how high up, how far over it the middle of the picture is, and how far to the right of it, all in radians. */
+export interface Framing {
+  readonly away: number;
+  readonly raised: number;
+  readonly over: number;
+  readonly aside?: number;
+}
+
+/** Where the viewer stands, and how far down and to the right they look, in radians. */
 interface Sight {
   readonly eye: Vector3;
   readonly down: number;
+  readonly aside: number;
 }
 
-/** The viewer after a battle: before everybody, or over one of them. */
+/** The viewer before the gate: before everybody, or over one of them. */
 export class FieldCamera {
   readonly camera: TargetCamera;
   private aspect = 1;
@@ -32,23 +43,30 @@ export class FieldCamera {
     this.camera.minZ = NEAR;
     this.camera.maxZ = FAR;
     this.camera.fov = OPENING;
-    this.wanted = () => ({ eye: Vector3.Zero(), down: 0 });
+    this.wanted = () => ({ eye: Vector3.Zero(), down: 0, aside: 0 });
+  }
+
+  /** How far the top edge of the picture is from its middle, for each metre away. */
+  get halfUp(): number {
+    return Math.tan(OPENING / 2);
+  }
+
+  /** Looks at a place, framed as is asked for at each moment. */
+  look(at: () => Vector3, framing: () => Framing): void {
+    this.wanted = () => {
+      const { away, raised, over, aside = 0 } = framing();
+      return { eye: eyeFrom(at(), away, raised), down: raised - over, aside };
+    };
   }
 
   /** Looks at everybody: the first row's middle, and how far they reach to each side of it, in metres. */
   lookAtAll(firstRow: Vector3, halfWide: () => number): void {
-    this.wanted = () => {
-      const away = Math.max(WHOLE.nearest, halfWide() / this.halfAcross);
-      return { eye: eyeFrom(firstRow, away, WHOLE.raised), down: WHOLE.raised - (this.aspect < 1 ? WHOLE.over.tall : WHOLE.over.wide) };
-    };
+    this.look(() => firstRow, () => ({ away: Math.max(WHOLE.nearest, halfWide() / this.halfAcross), raised: WHOLE.raised, over: this.aspect < 1 ? WHOLE.over.tall : WHOLE.over.wide }));
   }
 
   /** Comes close to somebody. */
   lookAtOne(foot: () => Vector3): void {
-    this.wanted = () => {
-      const away = Math.max(CLOSE.nearest, CLOSE.wide / 2 / this.halfAcross);
-      return { eye: eyeFrom(foot().add(new Vector3(0, MIDDLE, 0)), away, CLOSE.raised), down: CLOSE.raised };
-    };
+    this.look(() => foot().add(new Vector3(0, MIDDLE, 0)), () => ({ away: Math.max(CLOSE.nearest, CLOSE.wide / 2 / this.halfAcross), raised: CLOSE.raised, over: 0 }));
   }
 
   /** Comes nearer to where the viewer is bound, or there at once; says whether they moved, or see more or less than before. */
@@ -57,17 +75,18 @@ export class FieldCamera {
     if (resized) this.aspect = aspect;
     const goal = this.wanted();
     const from = this.at;
-    if (from && !resized && Vector3.Distance(from.eye, goal.eye) < 0.002) return false;
+    if (from && !resized && Vector3.Distance(from.eye, goal.eye) + Math.abs(from.down - goal.down) + Math.abs(from.aside - goal.aside) < SAME) return false;
     const share = from && !atOnce && !resized ? 1 - LAG ** seconds : 1;
-    this.at = from ? { eye: Vector3.Lerp(from.eye, goal.eye, share), down: from.down + (goal.down - from.down) * share } : goal;
+    const toward = (start: number, end: number) => start + (end - start) * share;
+    this.at = from ? { eye: Vector3.Lerp(from.eye, goal.eye, share), down: toward(from.down, goal.down), aside: toward(from.aside, goal.aside) } : goal;
     this.camera.position.copyFrom(this.at.eye);
-    this.camera.rotation.set(this.at.down, 0, 0);
+    this.camera.rotation.set(this.at.down, this.at.aside, 0);
     return true;
   }
 
   /** How far to one side the picture shows, for each metre away. */
   private get halfAcross(): number {
-    return Math.tan(OPENING / 2) * this.aspect;
+    return this.halfUp * this.aspect;
   }
 }
 

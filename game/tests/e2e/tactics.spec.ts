@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { DRAWN, skipOpening } from "./battlePage.ts";
-import { chooseMission, learnFates, lineUp, takeMission } from "./campPage.ts";
+import { chooseMission, learnFates, lineUp, setOut, takeMission } from "./campPage.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
 import { chooseLook, openOptions, paces } from "./optionsTray.ts";
@@ -44,7 +44,7 @@ const chips = (page: Page, standing: string) => page.locator(`.tactics-chip.stan
 async function openBoard(page: Page): Promise<Locator> {
   await startGame(page);
   await chooseMission(page);
-  await page.getByRole("button", { name: "Start the mission" }).click();
+  await setOut(page).click();
   await expect(page.getByTestId("battle-opening")).toContainText("Rob the toll-gate", DRAWN);
   return skipOpening(page);
 }

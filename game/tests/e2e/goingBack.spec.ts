@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { band, building, chooseMission, funds, KIT_LAYOUT, learnFates, takeMission } from "./campPage.ts";
+import { band, building, chooseMission, funds, KIT_LAYOUT, learnFates, lineUp, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
 
@@ -58,7 +58,7 @@ async function quickBattle(page: Page) {
 test("with nothing saved, the player goes back to before the last battle, the one before it and the beginning", async ({ page }) => {
   await startGame(page);
   await chooseMission(page);
-  const team = page.getByTestId("muster-screen").locator('.line-up-card[aria-pressed="true"]');
+  const team = lineUp(page).and(page.locator('[aria-pressed="true"]'));
   const first = await team.count();
   await quickBattle(page);
   const gold = /\d+ gold/.exec(await funds(page).innerText())?.[0] ?? "no gold shown";

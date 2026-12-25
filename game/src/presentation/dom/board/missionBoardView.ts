@@ -46,8 +46,8 @@ export interface SheetStrip {
 export interface MissionBoardView {
   /** The missions, one of them to be picked. */
   board(model: BoardScreenModel, emit: Emit): LaidBoard;
-  /** One mission written up as it is on the board, to keep beside the band while a team is picked. */
-  notice(mission: MissionCardModel): HTMLElement;
+  /** One mission written up as it is on the board, with the bill under it, to keep beside the band while a team is picked. */
+  notice(mission: MissionCardModel, bill: HTMLElement): HTMLElement;
   /** The same sheets as they are seen from across the camp; null where no picture can be drawn. */
   strip(missions: readonly MissionCardModel[]): Promise<SheetStrip | null>;
 }

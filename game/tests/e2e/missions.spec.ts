@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { KIT_LAYOUT, building, funds, learnFates, lineUp, missions, takeMission } from "./campPage.ts";
+import { KIT_LAYOUT, building, funds, learnFates, lineUp, missions, setOut, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
 
@@ -47,7 +47,7 @@ test("clicking who goes grows the bill, and nobody goes until picked", async ({ 
   const quick = page.getByRole("button", { name: "Quick battle" });
   await expect(quick).toBeDisabled();
   await expect(quick).toHaveAttribute("title", "Choose at least one fighter.");
-  await expect(page.getByRole("button", { name: "Start the mission" })).toBeDisabled();
+  await expect(setOut(page)).toBeDisabled();
   await expect(cost(page)).toHaveText("30 gold");
   await expect(left(page)).toHaveText("70 to 130 gold");
 
@@ -90,6 +90,6 @@ test("on a phone the board and the line-up fit the screen, with the bill in sigh
   await takeMission(page);
   await lineUp(page).last().click();
   await expect(cost(page)).toBeInViewport();
-  await expect(page.getByRole("button", { name: "Start the mission" })).toBeInViewport();
+  await expect(setOut(page)).toBeInViewport();
   expect(await fitsAcross(page)).toBe(true);
 });

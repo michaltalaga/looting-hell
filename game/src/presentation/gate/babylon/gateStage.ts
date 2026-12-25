@@ -14,9 +14,13 @@ import { groundUnderfoot } from "../../camp/babylon/roadLand";
 import type { CampLook } from "../../camp/road/campLook";
 import type { GroundPoint } from "../../camp/road/ground";
 import { el } from "../../dom/elements";
-import { gateGround } from "../gateGround";
+import { FIRST_ROW, gateGround } from "../gateGround";
 import { FieldCamera } from "./fieldCamera";
 
+/** What stands along the camp's road from here on up stands before the gate too, in metres: only the rocks at its foot, as nothing should draw the eye from it. */
+const SCENERY_FROM = FIRST_ROW + 20;
+/** How wide a ring round somebody is, in metres. */
+const RING = 1.05;
 /** Frames further apart than this many seconds are drawn as if they weren't. */
 const LONGEST_FRAME = 0.1;
 const MS = 1000;
@@ -35,6 +39,8 @@ export interface GateSetting {
   readonly look: CampLook;
   /** Where the lamp over the band hangs, and how high, in metres. */
   readonly lamp: GroundPoint & { readonly high: number };
+  /** How much of the camp's daylight there is, from 0 to 1. */
+  readonly daylight?: number;
   /** The class of the view's element, and what is read over it until it can be seen. */
   readonly className: string;
   readonly waiting: string;
@@ -74,7 +80,7 @@ export class GateStage {
   private restood = true;
   private last = performance.now();
 
-  constructor({ makeEngine, readModel, drawn, still }: GateDrawing, { look, lamp, className, waiting }: GateSetting) {
+  constructor({ makeEngine, readModel, drawn, still }: GateDrawing, { look, lamp, daylight = 1, className, waiting }: GateSetting) {
     this.still = still();
     const canvas = el("canvas", { className: "camp-canvas", attrs: { "aria-hidden": "true" } });
     const layer = el("div", { className: "camp-overlay" });
@@ -90,6 +96,7 @@ export class GateStage {
       plan: this.ground,
       lamp: pointAt(lamp, this.ground.heightAt(lamp) + lamp.high),
       throat: pointAt(throat, this.ground.heightAt(throat)),
+      daylight,
       viewer: this.viewer.camera,
     });
     const library = new ModelLibrary(this.scene, readModel);
@@ -97,7 +104,13 @@ export class GateStage {
       this.restood = true;
     });
     this.models.place("gate", { ...gate, model: look.models.gate, height: this.ground.heightAt(gate) });
+    for (const [index, { model, ...at }] of look.roadside.entries()) if (at.z > SCENERY_FROM) this.models.place(`roadside ${index}`, { ...at, model: look.sceneryModel(model), height: this.ground.heightAt(at) });
     this.band = new CampBand(this.scene, library, this.drawing);
+  }
+
+  /** Puts a ring round somebody pointed at there, or none. */
+  point(at: GroundPoint | null): void {
+    this.drawing.ring(null, at && { at: this.footOf(at), ring: RING });
   }
 
   /** The view's width for each point of its height; 1 while it has no size. */

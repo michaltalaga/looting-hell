@@ -40,14 +40,14 @@ class PixelCamp implements CampDrawing {
   /** What is in the picture has changed though there may be as much of it. */
   private changed = true;
 
-  constructor(scene: Scene, { plan, lamp, throat, viewer }: CampPlace, pixelSize: number) {
+  constructor(scene: Scene, { plan, lamp, throat, viewer, daylight = 1 }: CampPlace, pixelSize: number) {
     this.scene = scene;
     this.viewer = viewer;
     this.canvas = new PixelCanvas(scene, { pixelSize, lens: perspectiveFrom(viewer.minZ, () => viewer.fov) }, HELL_BEYOND);
     const { materials, light } = this.canvas;
     ({ fighters: this.fighters, still: this.still, paper: this.paper } = pixelDress(this.canvas));
     materials.lieOn(landOf(plan));
-    light.night = DUSK;
+    light.night = 1 - (1 - DUSK) * daylight;
     this.ground = new PixelRoadGround(scene, plan, materials);
     this.fires = new PixelFires(scene, materials);
     this.fires.light([{ colour: GATE_GLOW.colour, light: throat.add(GATE_GLOW.from), reach: GATE_GLOW.reach, fires: [] }, { colour: LAMP.colour, light: lamp, reach: LAMP.reach, fires: [] }]);

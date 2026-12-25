@@ -137,9 +137,12 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await expect(muster.getByText("7 going", { exact: true })).toBeVisible();
   await expect(page.getByTestId("mission-cost")).toHaveText("101 gold");
   await expect(page.getByTestId("mission-kept")).toHaveText("−1 to 59 gold");
-  await muster.getByText("Stats, gear and abilities").click();
+  await muster.getByRole("button", { name: "Stats, gear and abilities" }).click();
+  await expect(page.getByTestId("battle-roster")).toBeVisible();
   await expect(page.getByTestId("battle-roster").locator("tbody [data-fighter]")).toHaveCount(7);
 
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("battle-roster")).toBeHidden();
   await lineUp(page).filter({ hasText: "Grietje" }).click();
   await expect(muster.getByText("6 going", { exact: true })).toBeVisible();
   await expect(page.getByTestId("battle-roster").locator("tbody [data-fighter]")).toHaveCount(6);
@@ -222,6 +225,7 @@ test("the camp leads into the missions, and every screen on the way leads back t
   await back.click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
   await takeMission(page);
+  await page.getByRole("button", { name: "Other missions" }).click();
   await back.click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
 });

@@ -10,10 +10,12 @@ export interface Pose {
   readonly raised: number;
   /** How far through the clip it is held still, from 0 to 1; without it, the clip plays. */
   readonly at?: number;
+  /** How far it has walked, in metres: the clip then goes on by that alone, so that no foot slides over the ground. */
+  readonly walked?: number;
 }
 
 /** The clips every figure's own model holds; the rest are the camp's, lent to it. */
-export const OWN_CLIPS: ReadonlySet<string> = new Set(["idle", "attack", "death"]);
+export const OWN_CLIPS: ReadonlySet<string> = new Set(["idle", "walk", "attack", "death"]);
 /** How high the straw sack of a sickbed is where somebody lies on it, in metres. */
 const BED = 0.42;
 
@@ -36,6 +38,9 @@ export const POSES: Readonly<Record<Doing, Pose>> = {
   tend: handsFull("tend"),
   lie: handsFull("lie", BED),
 };
+
+/** Somebody on their way, this many metres since they set off. */
+export const walking = (walked: number): Pose => ({ ...standing("walk"), walked });
 
 /** What a figure shows of a pose: the pose itself, or standing where its body has no such move. */
 export const poseShown = (pose: Pose, { campClips }: { readonly campClips: string | null }): Pose => (OWN_CLIPS.has(pose.clip) || campClips ? pose : POSES.stand);

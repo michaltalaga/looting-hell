@@ -26,6 +26,7 @@ export const LOOTING_HELL: Theme = {
     currencyName: "gold",
     phaseNames: { camp: "Camp", board: "Missions" },
     musterHeading: "Who goes down?",
+    setOutLabel: "Through the gate",
   },
   home: HELLMOUTH_CAMP,
   missions,

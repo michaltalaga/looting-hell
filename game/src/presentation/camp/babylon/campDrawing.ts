@@ -28,6 +28,8 @@ export interface CampPlace {
   readonly lamp: Vector3;
   /** Where the fire burns in the gate's throat. */
   readonly throat: Vector3;
+  /** How much of the camp's daylight there is, from 0 to 1, so that the lamp and the fires stand out; all of it when left out. */
+  readonly daylight?: number;
   /** The eye the camp is seen through. */
   readonly viewer: TargetCamera;
 }

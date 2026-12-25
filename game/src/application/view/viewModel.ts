@@ -172,6 +172,13 @@ export interface BoardScreenModel {
   readonly back: ActionModel;
 }
 
+/** One of a fighter's numbers, such as Move 5; `boosted` when something adds to it. */
+export interface StatModel {
+  readonly label: string;
+  readonly text: string;
+  readonly boosted: boolean;
+}
+
 /** A fighter in the line-up a team is picked from. */
 export interface MusterChoiceModel extends LinedUpFighterModel {
   /** What sending them adds to the bill, such as "+4 gold", or that it adds nothing. */
@@ -180,6 +187,10 @@ export interface MusterChoiceModel extends LinedUpFighterModel {
   readonly enabled: boolean;
   /** Why they stay behind, such as "Misses 2 missions", or null for somebody who may go. */
   readonly note: string | null;
+  /** Their numbers in the battle, with what the home adds to them, whether they are sent or not. */
+  readonly stats: readonly StatModel[];
+  /** What they would carry into it. */
+  readonly gear: readonly string[];
   readonly intent: Intent;
 }
 
@@ -228,7 +239,6 @@ export interface MusterScreenModel {
   readonly fightOnBoard: ActionModel;
   /** Back to the board of missions. */
   readonly back: ActionModel;
-  readonly toCamp: ActionModel;
 }
 
 /** A fighter who went on the mission, as the aftermath shows them. */

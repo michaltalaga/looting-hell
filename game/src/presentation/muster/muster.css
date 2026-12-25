@@ -1,0 +1,372 @@
+/* Picking a team: the band before the gate of Hell fills the window, and over it lie the mission's parchment with the bill, and the ways on. */
+
+.app:has(> .muster) {
+  height: 100vh;
+}
+.screen.muster {
+  /* What is left for the band: from the top, the right, the bottom and the left. */
+  --room: 84px 24px 74px 344px;
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: block;
+  overflow: hidden;
+  background: #070504;
+}
+.muster-stage,
+.muster-view {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+.muster-room {
+  position: absolute;
+  inset: var(--room);
+  visibility: hidden;
+}
+.muster-title,
+.muster-side,
+.muster-foot {
+  position: absolute;
+  z-index: 1;
+}
+.muster-title {
+  top: 18px;
+  left: 28px;
+  text-shadow: 0 2px 10px #000, 0 0 30px #000;
+}
+.muster-title h1 {
+  font-size: 2.3rem;
+}
+.muster-side {
+  top: 94px;
+  left: 18px;
+  width: 316px;
+}
+.quest-notice {
+  gap: 7px;
+  padding: 36px 34px 30px;
+}
+.quest-notice .quest-picture {
+  width: 74%;
+  margin: 0 auto;
+}
+/* The bill is written on the parchment itself. */
+.quest-bill {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 8px;
+}
+.quest-sheet .quest-bill {
+  border-top: 1px solid rgb(42 26 16 / 0.35);
+}
+.quest-sheet .bill-part {
+  color: var(--ink-faded);
+}
+.quest-bill .num {
+  text-align: right;
+}
+.bill-kept {
+  padding-top: 3px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.quest-sheet .kept-green {
+  color: #35500f;
+}
+.quest-sheet .kept-ember {
+  color: var(--ink-red);
+}
+
+.muster-foot {
+  inset: auto 28px 22px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  pointer-events: none;
+}
+.muster-foot > * {
+  pointer-events: auto;
+}
+.muster-ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+.muster-ways .button {
+  background-color: rgb(23 18 14 / 0.86);
+}
+.muster-go {
+  flex: none;
+  min-height: 52px;
+  padding: 6px 34px;
+  font-family: var(--display);
+  font-size: 1.45rem;
+}
+/* The numbers open over the parchment, and close at a click on anything else. */
+.muster-numbers-toggle {
+  padding: 6px 4px;
+  border: 0;
+  background: none;
+  color: #cbbb99;
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  text-decoration-color: rgb(203 187 153 / 0.45);
+  text-underline-offset: 4px;
+  text-shadow: 0 1px 6px #000;
+  cursor: pointer;
+}
+.muster-numbers-toggle:hover {
+  color: #fff3d6;
+}
+.tray-menu > .muster-numbers-tray {
+  inset: auto auto calc(100% + 14px) 0;
+  z-index: 2;
+  overflow: visible;
+  width: min(760px, calc(100vw - 80px));
+  max-height: none;
+}
+.muster-roster {
+  max-height: calc(100vh - 240px);
+  overflow-y: auto;
+}
+.muster-roster > * + * {
+  margin-top: 14px;
+}
+
+/* A fighter: clicked wherever they are seen, their name on the ground before their feet. */
+.muster-fighter:disabled {
+  cursor: default;
+}
+.muster-name {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  display: grid;
+  width: max-content;
+  max-width: 170%;
+  transform: translateX(-50%);
+  color: var(--text);
+  line-height: 1.05;
+  text-align: center;
+  text-shadow: 0 0 3px #000, 0 1px 5px #000, 0 0 12px #000;
+}
+.muster-word {
+  color: #ffd35c;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.muster-fighter:not(.going) .muster-name {
+  color: #a8987c;
+  font-size: 0.88rem;
+}
+.muster-fighter:not(.going) .muster-word {
+  color: #94866d;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+.muster-fighter.hurt .muster-word,
+.muster-wounds {
+  color: #ff8a6a;
+}
+.muster-fighter:not(:disabled):hover .muster-name {
+  color: #fff3d6;
+}
+.muster-fighter:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+/* Where many stand close together, only who they are is written; the rest is told of whoever is pointed at. Their neighbours stand nearer or further off, so there is room for it on one line. */
+.crowded .muster-fighter:not(.hurt) .muster-word {
+  display: none;
+}
+.crowded .going .muster-name {
+  font-size: 0.87rem;
+}
+.crowded .muster-name,
+.muster-fighter.hurt .muster-name {
+  max-width: none;
+  white-space: nowrap;
+}
+/* Two on one bench sit closer than their names are long. */
+.named-lower .muster-name {
+  padding-top: 2.15em;
+}
+
+/* What a player weighs in sending somebody, over the head of whoever is pointed at. */
+.muster-tip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: -14px;
+  display: none;
+  justify-items: start;
+  gap: 4px;
+  width: 224px;
+  padding: 10px 14px 11px;
+  border: 1px solid #6b5230;
+  border-radius: 4px;
+  background: rgb(15 10 8 / 0.93);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.6);
+  color: var(--text);
+  line-height: 1.2;
+  text-align: left;
+  pointer-events: none;
+}
+.leftward .muster-tip {
+  right: -14px;
+  left: auto;
+}
+.muster-tip strong {
+  color: var(--gold);
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+.muster-stats {
+  display: flex;
+  gap: 14px;
+  padding: 2px 0;
+}
+.muster-stats > span {
+  display: grid;
+  justify-items: center;
+}
+.muster-stats b {
+  font-size: 1.15rem;
+}
+.muster-stats small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.muster-act {
+  color: var(--gold);
+}
+.muster-act.muster-wounds {
+  color: #ff8a6a;
+}
+.muster-fighter:focus-visible .muster-tip {
+  display: grid;
+}
+@media (hover: hover) {
+  .muster-fighter:hover .muster-tip {
+    display: grid;
+  }
+}
+
+/* On the way into a battle all of it goes dark. */
+.busy .muster > * {
+  animation: going-dark 0.6s ease-in forwards;
+}
+@keyframes going-dark {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Where 3D can't be drawn: the band as a line-up of cards in the room there is. Who goes stands out in gold with a seal by them; who stays is dimmed a little, and the wounded a lot. */
+.muster-view.in-cards {
+  inset: var(--room);
+  padding: 6px;
+  overflow-y: auto;
+}
+.in-cards .line-up-card {
+  position: relative;
+}
+.in-cards .line-up-card:not(.going) .line-up-figure {
+  filter: brightness(0.62) saturate(0.7);
+}
+.in-cards .line-up-card:not(.going):hover .line-up-figure {
+  filter: brightness(0.85);
+}
+.in-cards .line-up-card.going {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 2px #ffd35c;
+}
+.in-cards .line-up-card:disabled {
+  cursor: not-allowed;
+  border-style: dashed;
+}
+.muster-wage {
+  color: var(--gold);
+  font-weight: 600;
+}
+.muster-stays {
+  color: #ff8a6a;
+  font-weight: 600;
+}
+
+/* In a low window the parchment tells less, so that all of it stays in sight. */
+@media (max-height: 860px) and (min-width: 701px) {
+  .quest-notice .quest-tale {
+    display: none;
+  }
+}
+@media (max-height: 740px) and (min-width: 701px) {
+  .muster-title {
+    top: 12px;
+  }
+  .muster-side {
+    top: 80px;
+  }
+  .quest-notice {
+    gap: 4px;
+    padding: 32px 34px 22px;
+  }
+  .quest-notice .quest-picture {
+    width: 56%;
+  }
+}
+
+/* On a phone the parchment lies across the top, telling only what is weighed while picking, and the ways on under the band. */
+@media (max-width: 700px) {
+  .screen.muster {
+    --room: 232px 30px 172px 30px;
+  }
+  .muster-title {
+    top: 66px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .muster-title h1 {
+    font-size: 1.7rem;
+  }
+  .muster-side {
+    top: 100px;
+    left: 8px;
+    width: calc(100% - 16px);
+  }
+  .quest-notice {
+    padding: 26px 34px 20px;
+  }
+  .quest-notice :is(.quest-picture, .quest-tale, .quest-guards),
+  .quest-bill .bill-part {
+    display: none;
+  }
+  /* There is no room for a large band's names side by side: whoever is tapped is named. */
+  .crowded .muster-fighter:not(:focus) .muster-name {
+    display: none;
+  }
+  .muster-foot {
+    inset: auto 10px 12px;
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .muster-ways {
+    justify-content: center;
+  }
+  .tray-menu > .muster-numbers-tray {
+    position: fixed;
+    inset: auto 8px 172px;
+    width: auto;
+  }
+  .muster-roster {
+    max-height: calc(100vh - 310px);
+  }
+}

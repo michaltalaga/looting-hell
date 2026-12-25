@@ -23,10 +23,10 @@ const TEST_SIGN_IN_SECRET = "browser-tests-only-not-the-deployed-secret";
 const TEST_SETTINGS = { TEST_SIGN_IN_URL: SIGN_IN_PROVIDER_URL, BETTER_AUTH_SECRET: TEST_SIGN_IN_SECRET };
 const WRANGLER_VARS = Object.entries(TEST_SETTINGS).map(([name, value]) => `--var ${name}:${value}`).join(" ");
 /**
- * Specs that draw 3D scenes on the CPU: a battle, what comes after it, the camp, the editor's battlefields. They load the machine so
+ * Specs that draw 3D scenes on the CPU: a battle, what comes before and after it, the camp, the editor's battlefields. They load the machine so
  * heavily that other tests beside them time out (CI has two cores), so they run after the others, one at a time.
  */
-const HEAVY_3D_SPECS = ["**/tactics.spec.ts", "**/trial.spec.ts", "**/camp3d.spec.ts", "**/afterBattle3d.spec.ts", "**/admin/battlefield.spec.ts", "**/admin/fromTheGame.spec.ts"];
+const HEAVY_3D_SPECS = ["**/tactics.spec.ts", "**/trial.spec.ts", "**/camp3d.spec.ts", "**/afterBattle3d.spec.ts", "**/muster3d.spec.ts", "**/admin/battlefield.spec.ts", "**/admin/fromTheGame.spec.ts"];
 /** How long those specs wait for what a frame draws, such as a tag over a fighter's head: one frame drawn on the CPU can take longer than what the others wait. */
 const HEAVY_3D_EXPECT_TIMEOUT_MS = 30_000;
 /**

@@ -1,0 +1,183 @@
+import type { AbilityCardModel, MissionCostModel, MusterChoiceModel, MusterScreenModel, RosterTableRowModel } from "../../application/view/viewModel";
+import type { CampStyles } from "../camp/campStyles";
+import type { MissionBoardView } from "../dom/board/missionBoardView";
+import type { Emit } from "../dom/elements";
+import { actionButton, el } from "../dom/elements";
+import { Tray } from "../dom/tray";
+import { musterCards } from "./musterCards";
+import type { MusterView, MusterViewMaker } from "./musterView";
+import "../camp/camp.css";
+import "./muster.css";
+
+/** How long the band is still drawn as it goes dark over it on the way into a battle, in ms. */
+const GOING_DARK = 700;
+
+/** The band on show, kept between redraws. */
+interface Shown {
+  /** Whose band it is, and the style it is drawn in. */
+  readonly key: string;
+  readonly stage: HTMLElement;
+  /** The part of the screen that is left for the band. */
+  readonly room: HTMLElement;
+  view: MusterView | null;
+  /** Going dark on the way into a battle, to be gone when this timer runs out. */
+  leaving: number | null;
+  choices: readonly MusterChoiceModel[];
+  press: (choice: MusterChoiceModel) => void;
+}
+
+/**
+ * Picking a team: the band as its view shows it, each to be clicked, and beside it the mission's notice with the bill on it,
+ * which grows with everyone picked. The numbers behind it are folded away in a tray.
+ */
+export class MusterScreen {
+  private readonly quests: MissionBoardView;
+  private readonly styles: CampStyles;
+  private shown: Shown | null = null;
+  private readonly numbers = new Tray("muster-numbers");
+
+  /** The band is drawn in the style the camp is drawn in. */
+  constructor(quests: MissionBoardView, styles: CampStyles) {
+    this.quests = quests;
+    this.styles = styles;
+  }
+
+  /** `inBattle`: those picked are on their way into a battle, which needs the room the band takes: it goes dark, and is gone. */
+  render(model: MusterScreenModel, emit: Emit, inBattle = false): HTMLElement {
+    const { stage, room } = this.show(model, emit, inBattle);
+    const bill = billOf(model.costs);
+    return el(
+      "main",
+      { className: "screen muster", attrs: { "data-testid": "muster-screen", "aria-label": model.heading } },
+      stage,
+      room,
+      el("header", { className: "muster-title" }, el("h1", { className: "fell" }, model.heading), el("p", { className: "gold" }, model.countLabel)),
+      el("aside", { className: "muster-side", attrs: { "aria-label": "The mission", "data-testid": "muster-mission" } }, model.mission ? this.quests.notice(model.mission, bill) : el("div", { className: "box" }, bill)),
+      el(
+        "footer",
+        { className: "muster-foot" },
+        el("div", { className: "muster-ways" }, actionButton(model.back, emit, "button button-small button-quiet"), actionButton(model.fight, emit, "button button-small button-quiet"), this.numbersOf(model)),
+        actionButton(model.fightOnBoard, emit, "button button-primary muster-go"),
+      ),
+    );
+  }
+
+  /** The player has turned to something else. */
+  dispose(): void {
+    this.numbers.close();
+    if (!this.shown) return;
+    if (this.shown.leaving !== null) window.clearTimeout(this.shown.leaving);
+    leave(this.shown);
+    this.shown = null;
+  }
+
+  private show({ warbandType, choices }: MusterScreenModel, emit: Emit, inBattle: boolean): Shown {
+    const key = `${warbandType} ${this.styles.chosen.id}`;
+    if (this.shown && (this.shown.key !== key || (this.shown.leaving !== null && !inBattle))) this.dispose();
+    const shown = this.shown ?? this.opened(key, warbandType);
+    this.shown = shown;
+    shown.choices = choices;
+    shown.press = ({ intent }) => emit(intent);
+    shown.view?.show(choices);
+    if (inBattle) shown.leaving ??= window.setTimeout(() => leave(shown), GOING_DARK);
+    return shown;
+  }
+
+  /** The band in the style the camp is drawn in, or as cards where that can't be drawn. */
+  private opened(key: string, warbandType: string): Shown {
+    const shown: Shown = { key, stage: el("div", { className: "muster-stage", attrs: { role: "group", "aria-label": "Band" } }), room: el("div", { className: "muster-room", attrs: { "aria-hidden": "true" } }), view: null, leaving: null, choices: [], press: () => undefined };
+    const setting = this.styles.settingFor(warbandType);
+    const showWith = (make: MusterViewMaker) => {
+      if (this.shown !== shown || shown.leaving !== null) return;
+      const view = make(setting, { room: shown.room, press: (choice) => shown.press(choice) });
+      shown.view = view;
+      shown.stage.replaceChildren(view.element);
+      view.show(shown.choices);
+    };
+    this.styles.chosen.muster().then(showWith).catch((error: unknown) => {
+      console.warn("The band couldn't be shown in 3D while a team is picked", error);
+      showWith(musterCards);
+    });
+    return shown;
+  }
+
+  /** The roster exactly as the battle gets it, for a player who wants the numbers. */
+  private numbersOf(model: MusterScreenModel): HTMLElement {
+    const heading = "Stats, gear and abilities";
+    return this.numbers.render(heading, [el("span", {}, heading)], [el("div", { className: "muster-roster" }, rosterTable(model), appliedBox(model.applied), abilityCards(model.abilities))]);
+  }
+}
+
+/** Lets go of the band's view, once. */
+function leave(shown: Shown): void {
+  shown.view?.dispose();
+  shown.view = null;
+}
+
+/** What the mission costs with those chosen, against what it pays: the trade a player weighs in choosing who goes. */
+function billOf(costs: MissionCostModel): HTMLElement {
+  return el(
+    "div",
+    { className: "quest-bill", attrs: { "data-testid": "mission-costs" } },
+    ...costs.lines.map((line) => el("div", { className: "spread small bill-part" }, el("span", {}, line.label), el("span", { className: "num" }, line.amount))),
+    el("div", { className: "spread" }, el("span", {}, costs.totalLabel), el("span", { className: "num", attrs: { "data-testid": "mission-cost" } }, costs.total)),
+    el("div", { className: "spread bill-kept" }, el("span", {}, costs.keptLabel), el("span", { className: `num kept-${costs.keptTone}`, attrs: { "data-testid": "mission-kept" } }, costs.kept)),
+  );
+}
+
+function appliedBox(applied: readonly string[]): HTMLElement | null {
+  if (applied.length === 0) return null;
+  return el("div", { className: "stack" }, el("h2", { className: "fell" }, "Applied from home"), ...applied.map((line) => el("p", { className: "small" }, line)));
+}
+
+function abilityCards(abilities: readonly AbilityCardModel[]): HTMLElement {
+  return el(
+    "div",
+    { className: "abilities" },
+    ...abilities.map((ability) =>
+      el(
+        "div",
+        { className: "ability" },
+        el("div", { className: "spread baseline" }, el("span", { className: "ability-name" }, ability.name), el("span", { className: "muted small" }, ability.source)),
+        el("span", { className: "small" }, ability.rule),
+      )
+    ),
+  );
+}
+
+function rosterTable(model: MusterScreenModel): HTMLElement {
+  return el(
+    "table",
+    { className: "ready num", attrs: { "data-testid": "battle-roster" } },
+    el(
+      "thead",
+      {},
+      el(
+        "tr",
+        {},
+        el("th", { attrs: { scope: "col" } }, "Fighter"),
+        ...model.statHeaders.map((header) => el("th", { className: "right", attrs: { scope: "col" } }, header)),
+        el("th", { attrs: { scope: "col" } }, "Gear"),
+      ),
+    ),
+    el("tbody", {}, ...model.rows.map(tableRow)),
+  );
+}
+
+function tableRow(row: RosterTableRowModel): HTMLElement {
+  return el(
+    "tr",
+    { attrs: { "data-fighter": row.fighterId } },
+    el("th", { attrs: { scope: "row" } }, row.name),
+    ...row.values.map((value) => el("td", { className: value.boosted ? "right green" : "right" }, value.text)),
+    el(
+      "td",
+      {},
+      el(
+        "span",
+        { className: "gear" },
+        ...row.gear.map((item) => item.fromHome ? el("span", { className: "badge tone-green" }, `${item.name} · ${item.fromHome}`) : el("span", {}, item.name)),
+      ),
+    ),
+  );
+}
