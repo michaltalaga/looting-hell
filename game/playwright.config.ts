@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import type { PageOptions } from "./tests/e2e/fixtures.ts";
-import { HEAVY_3D_FRAMES_PER_SECOND } from "./tests/e2e/frameCap.ts";
+import { FRAMES_PER_SECOND } from "./tests/e2e/frameCap.ts";
 import { ADMIN_CONCEPT_ART, ADMIN_CONTENT_ROOT, ADMIN_DRAFTS_ROOT, ADMIN_GRID_STEPS_ROOT, ADMIN_GRID_VERSIONS_ROOT, ADMIN_PIXEL_DRAFTS_ROOT, ADMIN_PORT, ADMIN_SOURCES_ROOT, ADMIN_URL, FAKE_AI, FAKE_BLENDER } from "./tests/e2e/admin/adminContent.ts";
 
 /** Where `wrangler dev` serves the app for the tests. */
@@ -59,8 +59,8 @@ export default defineConfig<PageOptions>({
     trace: "off",
   },
   projects: [
-    { name: "chromium", testDir: "tests/e2e", testIgnore: HEAVY_3D_SPECS, use: CHROMIUM },
-    { name: "chromium-3d", testDir: "tests/e2e", testMatch: HEAVY_3D_SPECS, expect: { ...EXPECT, timeout: HEAVY_3D_EXPECT_TIMEOUT_MS }, use: { ...CHROMIUM, framesPerSecond: HEAVY_3D_FRAMES_PER_SECOND }, dependencies: ["chromium"], workers: 1, retries: HEAVY_3D_RETRIES, snapshotPathTemplate: SAME_BROWSER_SNAPSHOTS },
+    { name: "chromium", testDir: "tests/e2e", testIgnore: HEAVY_3D_SPECS, use: { ...CHROMIUM, framesPerSecond: FRAMES_PER_SECOND } },
+    { name: "chromium-3d", testDir: "tests/e2e", testMatch: HEAVY_3D_SPECS, expect: { ...EXPECT, timeout: HEAVY_3D_EXPECT_TIMEOUT_MS }, use: { ...CHROMIUM, framesPerSecond: FRAMES_PER_SECOND }, dependencies: ["chromium"], workers: 1, retries: HEAVY_3D_RETRIES, snapshotPathTemplate: SAME_BROWSER_SNAPSHOTS },
     // The performance check (docs/engineering/performance.md): after every other test and one page at a
     // time, so nothing else runs on the machine while it times frames.
     { name: "perf", testDir: "tests/perf", use: CHROMIUM, dependencies: ["chromium", "chromium-3d"], workers: 1, timeout: PERF_TEST_TIMEOUT_MS },

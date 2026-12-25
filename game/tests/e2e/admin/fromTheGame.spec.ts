@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "../fixtures.ts";
 import { band } from "../campPage.ts";
-import { HEAVY_3D_FRAMES_PER_SECOND } from "../frameCap.ts";
 import { startGame } from "../newGame.ts";
 import { LOCAL_GAME_URLS, startLocalGame } from "./localGame.ts";
 import type { LocalGame } from "./localGame.ts";
@@ -17,8 +16,7 @@ const WINDOWS = [{ width: 1536, height: 730 }, { width: 1366, height: 633 }];
 
 let game: LocalGame;
 
-// The editor's 3D view fills the window: drawn flat out, it kept the page too busy to close within a test's wait in CI.
-test.use({ baseURL: LOCAL_GAME_URLS.editor, framesPerSecond: HEAVY_3D_FRAMES_PER_SECOND });
+test.use({ baseURL: LOCAL_GAME_URLS.editor });
 test.describe.configure({ mode: "default", timeout: TIMEOUT_MS });
 test.beforeAll(async () => {
   test.setTimeout(TIMEOUT_MS);

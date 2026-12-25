@@ -1,9 +1,10 @@
 /**
- * The most frames a second a page heavy with 3D draws in the tests, each only once the last one is done. Drawn on the
- * CPU, a page drawing flat out queued more drawing than the machine could do, and the next wait on it (a shader made,
- * a texture loaded, a screenshot, a view closed) froze the page until the queue was drawn: 5 s to 2.5 minutes at a time in CI.
+ * The most frames a second a page draws in the browser tests, each only once the last one is done. Drawn on the CPU, a
+ * 3D view drawing flat out queued more drawing than the machine could do: the next wait on it (a shader made, a texture
+ * loaded, a screenshot, a view closed) froze its page for 5 s to 2.5 minutes in CI, and the test beside it had hardly any
+ * CPU left. So every page has the cap, but for the performance check's, which times the frames.
  */
-export const HEAVY_3D_FRAMES_PER_SECOND = 10;
+export const FRAMES_PER_SECOND = 10;
 
 /**
  * Lets the page draw at most this many frames a second, and none while the one before is still being drawn:
