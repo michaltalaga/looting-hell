@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { signInAs } from "./signInPage.ts";
 import { chooseMission, funds } from "./campPage.ts";
-import { isSave, SEED } from "./newGame.ts";
+import { isSave, leadWarband, SEED } from "./newGame.ts";
 import { expectPicturesShown } from "./pictures.ts";
 
 /** Layout only, at the threshold that absorbs edges drawn differently by Chromium's builds (docs/memory.md). */
@@ -26,11 +26,7 @@ async function openGames(page: Page): Promise<void> {
 /** Starts a game with the warband from the list of games, and comes back to the list once the camp has saved it. */
 async function newGame(page: Page, warband: string): Promise<string> {
   await page.getByRole("button", { name: "New game" }).click();
-  const saved = page.waitForResponse(isSave);
-  await page.getByRole("button", { name: `Lead ${warband}` }).click();
-  await expect(page.getByTestId("camp-screen")).toBeVisible();
-  await saved;
-  const gameId = new URL(page.url()).searchParams.get("game") ?? "";
+  const gameId = await leadWarband(page, warband);
   await page.goto("/games");
   await expect(list(page)).toBeVisible();
   return gameId;

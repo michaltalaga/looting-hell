@@ -6,9 +6,12 @@ import { OWN_COMPUTER, startGame } from "./newGame.ts";
 test.use({ draws3d: false, ...OWN_COMPUTER });
 
 test("dragging the mouse over the title, the player's games and the camp selects nothing", async ({ page }) => {
+  // Without its opening, which on a busy machine could outlast the wait for the menu.
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await expect(page.getByRole("menuitem", { name: /Campaign/ })).toBeVisible();
   await expectDragToTakeNothing(page, "the title");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
 
   await startGame(page);
   await expectDragToTakeNothing(page, "the camp");

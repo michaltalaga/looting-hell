@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { ADMIN_ACCOUNT, PLAYER_ACCOUNTS } from "../../../admin/localAccounts.ts";
 import { funds } from "../campPage.ts";
 import { expect, test } from "../fixtures.ts";
-import { isSave, startGame } from "../newGame.ts";
+import { startGame } from "../newGame.ts";
 import { LOCAL_GAME_URLS, startLocalGame } from "./localGame.ts";
 import type { LocalGame } from "./localGame.ts";
 
@@ -40,14 +40,6 @@ async function become(page: Page, verb: "Sign in as" | "Switch to", account: str
   await expect(page).toHaveURL("/");
 }
 
-/** Starts a game and waits until it is saved. */
-async function startSavedGame(page: Page): Promise<string> {
-  const saved = page.waitForResponse(isSave);
-  const id = await startGame(page);
-  await saved;
-  return id;
-}
-
 test("the game opens signed in as the admin, on the page that was asked for", async ({ page }) => {
   await openGames(page);
   await expect(page).toHaveURL("/games");
@@ -60,14 +52,14 @@ test("the game opens signed in as the admin, on the page that was asked for", as
 });
 
 test("one click switches to another account, with games of its own and no debug tools", async ({ page }) => {
-  const adminsGame = await startSavedGame(page);
+  const adminsGame = await startGame(page);
   await expect(debugTools(page)).toBeVisible();
 
   await become(page, "Switch to", PLAYER);
   await openGames(page);
   await expect(guestNote(page)).toHaveCount(0);
   await expect(page.locator("[data-game]")).toHaveCount(0);
-  const playersGame = await startSavedGame(page);
+  const playersGame = await startGame(page);
   await expect(funds(page)).toBeVisible();
   await expect(debugTools(page)).toHaveCount(0);
 
