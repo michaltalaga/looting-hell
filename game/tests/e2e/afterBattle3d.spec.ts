@@ -15,8 +15,8 @@ const SLOW_TEST = 180_000;
 const WINDOW = { width: 960, height: 640 };
 /** Somebody who sits up is at least this many times as tall as lying. */
 const SAT_UP = 1.5;
-/** So many pixels at least are the colour of the gate's fire. */
-const FIRE = 500;
+/** So many pixels at least are the red of the glow deep in the gate. */
+const GLOW = 500;
 
 test.describe.configure({ timeout: SLOW_TEST });
 test.use({ viewport: WINDOW });
@@ -36,7 +36,7 @@ test("after a battle the fallen lie before the gate, and a click on one shows wh
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("after-battle-3d.png", { ...KIT_LAYOUT, ...DRAWN });
   const picture = await screen.locator("canvas").screenshot({ style: ".camp-overlay { visibility: hidden }", ...DRAWN });
-  expect(await countPixels(page, picture, (red, green, blue) => red > 150 && green > 50 && green < red * 0.75 && blue < green * 0.7)).toBeGreaterThan(FIRE);
+  expect(await countPixels(page, picture, (red, green, blue) => red > 100 && green < red * 0.35 && blue < red * 0.4)).toBeGreaterThan(GLOW);
 
   const lying = { leader: await tallness(page, "Mother Geertruy"), wounded: await tallness(page, "Neel Ladle") };
   await fallen(page, "Neel Ladle").click();

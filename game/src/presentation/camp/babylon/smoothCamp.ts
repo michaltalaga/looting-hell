@@ -5,7 +5,6 @@ import { gradePicture, GRIM_GRADE } from "../../battle/babylon/atmosphere/pictur
 import { softSpot } from "../../battle/babylon/atmosphere/softSpots";
 import { fillAir } from "./campAir";
 import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed } from "./campDrawing";
-import { lickingFlames, THROAT_FIRE } from "./campFlames";
 import { Rings } from "./rings";
 import { roadGround } from "./roadGround";
 import { smoothDress } from "./smoothDress";
@@ -13,8 +12,8 @@ import { smoothDress } from "./smoothDress";
 /** The light: a cold sky, a low sun behind the viewer's shoulder, the fire in the gate and the lamps where the band is. */
 const SKY = { colour: "#8d8796", ground: "#4a2a20", strength: 0.95 } as const;
 const SUN = { way: new Vector3(0.62, -0.72, 0.5), colour: "#e8cfb0", strength: 4.2 } as const;
-/** The gate's fire lights the road from this high over its throat and this far before it, in metres. */
-const GATE_FIRE = { colour: "#ff6a26", strength: 2600, reach: 75, from: new Vector3(0, 5, -7.6) } as const;
+/** The glow from the gate's throat falls on its lips and on the road from its mouth: from this high over the throat's end and this far before it, in metres. The throat itself is painted lit. */
+const GATE_GLOW = { colour: "#ff3a1c", strength: 55, reach: 16, from: new Vector3(0, 1.8, -15) } as const;
 const LAMP = { colour: "#ff9a4a", strength: 160, reach: 26 } as const;
 /** Haze, red from the fires, that takes over with distance. */
 const HAZE = { colour: "#5a2418", thickness: 0.0085 } as const;
@@ -22,8 +21,8 @@ const HAZE = { colour: "#5a2418", thickness: 0.0085 } as const;
 const CAMP_GRADE = { ...GRIM_GRADE, exposure: 2.6 } as const;
 /** The smoke all round is this far off, in metres: inside the camera's far limit. */
 const SMOKE_RADIUS = 300;
-/** Where embers blow from, off the fire in the gate's throat, in metres. */
-const EMBERS_FROM = new Vector3(0, 3, -4);
+/** Where embers blow from, off the end of the gate's throat, in metres. */
+const EMBERS_FROM = new Vector3(0, 3, -10);
 /** What stands still casts its shadow once: the shadows' picture is this many points across, and this dark. */
 const SHADOWS = { size: 4096, light: 0.25, bias: 0.002, normalBias: 0.03, reach: 70 } as const;
 
@@ -37,7 +36,6 @@ class SmoothCamp implements CampDrawing {
   readonly paper: CampDress["paper"];
   private readonly scene: Scene;
   private readonly smoke: HellSmoke;
-  private readonly burn: (seconds: number) => void;
   private readonly shadows: ShadowGenerator;
   private readonly rings: Rings;
 
@@ -53,7 +51,6 @@ class SmoothCamp implements CampDrawing {
     this.smoke = new HellSmoke(scene);
     this.smoke.resize(SMOKE_RADIUS);
     roadGround(scene, plan);
-    this.burn = lickingFlames(scene, throat, THROAT_FIRE);
     const spot = softSpot(scene);
     fillAir(scene, spot, throat.add(EMBERS_FROM));
     ({ fighters: this.fighters, footSpot: this.footSpot, still: this.still, paper: this.paper } = smoothDress(scene, viewer, spot));
@@ -80,7 +77,6 @@ class SmoothCamp implements CampDrawing {
 
   update(seconds: number): void {
     this.smoke.update(seconds);
-    this.burn(seconds);
   }
 
   draw(): void {
@@ -95,7 +91,7 @@ class SmoothCamp implements CampDrawing {
     const sun = new DirectionalLight("camp sun", SUN.way.normalizeToNew(), this.scene);
     sun.diffuse = Color3.FromHexString(SUN.colour);
     sun.intensity = SUN.strength;
-    this.fire("camp gate fire", throat.add(GATE_FIRE.from), GATE_FIRE);
+    this.fire("camp gate glow", throat.add(GATE_GLOW.from), GATE_GLOW);
     this.fire("camp lamp", lamp, LAMP);
     return sun;
   }

@@ -3,7 +3,6 @@ import type { AbstractMesh, Scene, TargetCamera } from "@babylonjs/core";
 import { HELL_BEYOND } from "../../battle/babylon/pixel/pixelBeyond";
 import { PixelCanvas } from "../../battle/babylon/pixel/pixelCanvas";
 import { faceInPose } from "../../battle/babylon/pixel/pixelFace";
-import type { PixelGlow } from "../../battle/babylon/pixel/pixelFires";
 import { PixelFires } from "../../battle/babylon/pixel/pixelFires";
 import { perspectiveFrom } from "../../battle/babylon/pixel/pixelLens";
 import { PixelMarks } from "../../battle/babylon/pixel/pixelMarks";
@@ -15,8 +14,8 @@ import { RING_COLOURS, RING_LIFT } from "./rings";
 
 /** How dark the dusk is: 0 for day, 1 for a pitch-black night. */
 const DUSK = 0.4;
-/** The fire in the gate's throat: its colour, how far its light reaches, in metres, and its flames, by where each stands from the fire's middle and how wide it is. */
-const THROAT_FIRE = { colour: "#ff6a26", reach: 30, flames: [{ right: 0.3, back: 1.6, width: 5.4 }, { right: -1.9, back: 0.8, width: 3.8 }, { right: 2, back: 0.6, width: 3.6 }] } as const;
+/** The glow from the gate's throat: its colour, how far it reaches, and where it falls from, just inside the gate's mouth, off the throat's end, in metres. */
+const GATE_GLOW = { colour: "#ff3a1c", reach: 13, from: new Vector3(0, 2.5, -11.5) } as const;
 /** The lamp where the band gathers. */
 const LAMP = { colour: "#ff9a4a", reach: 11 } as const;
 /** What the viewer looks at lies about this far ahead, in metres: there, still things keep their pixels as the viewer moves. */
@@ -51,7 +50,7 @@ class PixelCamp implements CampDrawing {
     light.night = DUSK;
     this.ground = new PixelRoadGround(scene, plan, materials);
     this.fires = new PixelFires(scene, materials);
-    this.fires.light([throatFire(throat), { colour: LAMP.colour, light: lamp, reach: LAMP.reach, fires: [] }]);
+    this.fires.light([{ colour: GATE_GLOW.colour, light: throat.add(GATE_GLOW.from), reach: GATE_GLOW.reach, fires: [] }, { colour: LAMP.colour, light: lamp, reach: LAMP.reach, fires: [] }]);
     light.shine(this.fires.lamps);
     this.marks = new PixelMarks(scene, materials);
   }
@@ -87,9 +86,4 @@ class PixelCamp implements CampDrawing {
     this.changed = false;
     canvas.render();
   }
-}
-
-function throatFire(light: Vector3): PixelGlow {
-  const { colour, reach, flames } = THROAT_FIRE;
-  return { colour, light, reach, fires: flames.map(({ right, back, width }) => ({ at: light.add(new Vector3(right, 0, back)), width })) };
 }

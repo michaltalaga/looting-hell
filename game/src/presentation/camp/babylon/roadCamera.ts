@@ -20,7 +20,7 @@ const WAY: readonly Lookout[] = [
   { z: -6, above: 5.4, down: 0.2, aside: 9 },
   { z: 10, above: 6.2, down: 0.12, aside: 4 },
   { z: 30, above: 6.4, down: 0.08, aside: 3 },
-  { z: 42, above: 6, down: -0.04, aside: 2 },
+  { z: 42, above: 9.6, down: -0.19, aside: 2 },
 ];
 /** Where the viewer stands at first: at the foot of the way. */
 const COMING_IN: RoadSpot = { along: WAY[0]?.z ?? 0, aside: 0 };

@@ -18,11 +18,11 @@ const FROM_THE_GATE = new Vector3(0.05, 0, -0.5);
 /** Embers blown out of the gate. */
 const EMBERS: Drift = {
   name: "camp embers",
-  box: new Vector3(7, 3, 2),
+  box: new Vector3(3.5, 2.5, 2),
   most: 220,
   perSecond: 18,
   look: {
-    colours: [[0, new Color4(1.8, 0.6, 0.12, 0)], [0.08, new Color4(2, 0.8, 0.2, 1)], [0.7, new Color4(1.5, 0.4, 0.06, 0.8)], [1, new Color4(0.5, 0.05, 0, 0)]],
+    colours: [[0, new Color4(1.8, 0.4, 0.08, 0)], [0.08, new Color4(2, 0.5, 0.1, 1)], [0.7, new Color4(1.5, 0.25, 0.04, 0.8)], [1, new Color4(0.5, 0.05, 0, 0)]],
     size: [0.07, 0.17],
     life: [7, 12],
     direction: [new Vector3(-0.5, 0.5, -1), new Vector3(0.5, 1, -0.5)],

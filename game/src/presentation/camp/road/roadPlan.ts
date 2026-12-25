@@ -21,13 +21,19 @@ export interface RoadPlan {
   readonly plots: readonly RoadPlot[];
   readonly bridge: Standing;
   readonly gate: Standing;
+  /** The end of the gate's tunnel, where Hell glows. */
+  readonly throat: GroundPoint;
   heightAt(at: GroundPoint): number;
 }
 
 /** The stream between the gathering place and the hill: where it crosses the road, how wide it is and how deep its bed lies, in metres. */
 export const STREAM = { z: 12.5, halfWidth: 2.6, bank: 1.6, depth: 1.9, bend: 0.045 } as const;
-/** The hill Hell's gate stands on: where it starts to rise, where the gate stands, how high, and how much the slope steepens on the way. */
+/** The hill Hell's gate stands on: where it starts to rise, where it is level again, how high, and how much the slope steepens on the way. */
 const HILL = { foot: 16, top: 66, height: 16, steepening: 1.1 } as const;
+/** Where the gate's own hill begins, in metres: the ground is level from here on. */
+export const GATE_FOOT = HILL.top;
+/** Hell's gate, itself a hill that shuts the valley from side to side: where its middle stands, and how far behind that its tunnel ends, where it glows, in metres. */
+const GATE = { z: 75, throat: 6 } as const;
 /** The sides of the valley: how far from its middle they start to rise, how steeply, in metres a metre squared, and how ragged their tops are, as a share of their height. */
 const SIDES = { from: 20, rise: 0.03, ragged: 0.7 } as const;
 /** The road's bends, by their middles: straight over the bridge, then winding up. */
@@ -42,6 +48,7 @@ const BENDS: readonly GroundPoint[] = [
   { x: -1.2, z: 52 },
   { x: 0, z: 60 },
   { x: 0, z: 68 },
+  { x: 0, z: 84 },
 ];
 /** How many points the road has between two bends. */
 const ROAD_STEPS = 8;
@@ -59,12 +66,13 @@ export function layRoad(buildings: readonly RoadsideBuilding[]): RoadPlan {
   const others = buildings.filter((building) => building !== healer);
   const plots = [...(healer ? [{ id: healer.id, ...HEALER }] : []), ...others.map(({ id }, index) => roadsidePlot(id, index, road))];
   const levels = plots.map((plot) => ({ plot, height: hillAt(plot) }));
-  const gate = { x: 0, z: HILL.top, turn: 0 };
+  const gate = { x: 0, z: GATE.z, turn: 0 };
   return {
     road,
     plots,
     bridge: { x: 0, z: STREAM.z, turn: 0 },
     gate,
+    throat: { x: gate.x, z: gate.z + GATE.throat },
     heightAt(at) {
       const hill = hillAt(at);
       const levelled = levels.reduce((height, level) => height + (level.height - height) * levelledBy(Math.hypot(at.x - level.plot.x, at.z - level.plot.z)), hill);

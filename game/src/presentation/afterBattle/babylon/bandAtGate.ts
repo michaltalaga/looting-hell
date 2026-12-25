@@ -25,8 +25,7 @@ import type { LineUp } from "../lineUp";
 import { risen, stirring } from "../rising";
 import { FieldCamera } from "./fieldCamera";
 
-/** How far behind the gate's threshold its fire burns, and where the light over the fallen hangs, in metres. */
-const THROAT = 8;
+/** Where the light over the fallen hangs, in metres. */
 const LIGHT = { x: -5, z: FIRST_ROW - 10, high: 9 } as const;
 /** The room somebody takes to the pointer: how tall they are, in metres, and how wide, as a share of that. */
 const TAKES = { lying: { tall: 0.75, wide: 2.6 }, standing: { tall: 1.85, wide: 0.62 } } as const;
@@ -88,11 +87,11 @@ class BandAtGate implements AfterBattleView {
     this.scene.skipPointerMovePicking = true;
     this.curtain = new Curtain(this.element, "Counting heads…");
     this.viewer = new FieldCamera(this.scene);
-    const { gate } = this.ground;
+    const { gate, throat } = this.ground;
     this.drawing = drawn(this.scene, {
       plan: this.ground,
       lamp: pointAt(LIGHT, this.ground.heightAt(LIGHT) + LIGHT.high),
-      throat: pointAt({ x: gate.x, z: gate.z + THROAT }, this.ground.heightAt(gate)),
+      throat: pointAt(throat, this.ground.heightAt(throat)),
       viewer: this.viewer.camera,
     });
     const library = new ModelLibrary(this.scene, readModel);

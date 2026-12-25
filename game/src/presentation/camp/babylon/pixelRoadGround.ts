@@ -23,7 +23,7 @@ const SLOPE_TONES: Tones = [
 /** The valley's sides sink into the dark: from this far off its middle, in metres, a step darker every so many more, by so much (Oklab), at most so many times. */
 const SIDES = { from: 15, every: 5, darker: 0.032, most: 5 } as const;
 /** The net the ground's height is told by, for shadows: from here to here, in metres, its lines a metre apart. */
-const NET = { x: [-36, 36], z: [-36, 90] } as const;
+const NET = { x: [-50, 50], z: [-36, 90] } as const;
 
 const LAND_VERTEX = SOLID_VERTEX.replace("varying vec2 vUv;", "varying vec2 vUv;\nattribute vec4 color;\nvarying vec4 vLies;").replace("vUv = uv;", "vUv = uv;\n  vLies = color;");
 

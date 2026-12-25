@@ -1,20 +1,21 @@
-"""What only a camp at the gate of Hell is made of, beside the scenery's own surfaces: masonry grown together with skin, a staring eye, gilt, and the dyed cloth of tents."""
+"""What only a camp at the gate of Hell is made of, beside the scenery's own surfaces: dried mud and the people in it, the red light below, great masonry, gilt, and the dyed cloth of tents."""
 from collections.abc import Callable
 
 import numpy as np
 
 import grim
-from noise import blotches, cloudy, pebbles, strands
+from noise import blotches, cloudy, pebbles
 from paint import Coat, mix, rgb, rise
-from surfaces import MORTAR, SHINING, STONE, STONE_DARK, STONE_PALE, SURFACES, WOOD_DEEP, Place, as_grim, courses, linen, stones
+from surfaces import STONE, STONE_DARK, STONE_PALE, SURFACES, WOOD_DEEP, Place, as_grim, courses, linen, stones
 
-SKIN_STONE, SKIN_STONE_DARK, SKIN_STONE_RED = rgb("#7a6151"), rgb("#33241d"), rgb("#7c3a28")
-LIP, LIP_DARK = rgb("#5a2a1e"), rgb("#23100c")
 GILT, GILT_DARK = rgb("#c08a2e"), rgb("#4a2f10")
+DEAD, DEAD_DARK, DEAD_ASH, DEAD_DEEP = rgb("#37322e"), rgb("#1b1817"), rgb("#5d5750"), rgb("#070605")
+BELOW, BELOW_HOT = rgb("#b81a0a"), rgb("#ff3214")
+TAKEN, TAKEN_DARK, TAKEN_PALE = rgb("#6b625b"), rgb("#403935"), rgb("#8a7f75")
 STRIP = 0.62
 """How wide the strips are that a tent is sewn from, in metres."""
 BLOCK_WIDE, BLOCK_HIGH = 0.85, 0.46
-"""The size of the blocks the gate is built of, in metres."""
+"""The size of the blocks a great wall is built of, in metres."""
 
 
 def great_masonry(spots: Place) -> Coat:
@@ -27,13 +28,6 @@ def great_masonry(spots: Place) -> Coat:
     return Coat(wall.colour * np.array((1.08, 0.95, 0.86), np.float32), 0.92, 0, np.asarray(wall.relief) * 2.2)
 
 
-def living_masonry(spots: Place) -> Coat:
-    """Great blocks laid round a face, grown over in places by a hide as hard as they are."""
-    wall, hide = great_masonry(spots), leather(spots)
-    grown = rise(cloudy(spots.there, 2.6, 601, 4) + 0.05 * (blotches(spots.there, 0.3, 602) - 0.5), 0.50, 0.545)
-    return Coat(mix(wall.colour, hide.colour, grown), 0.92, 0, np.asarray(wall.relief) * (1 - grown) + np.asarray(hide.relief) * grown)
-
-
 def cobbles(spots: Place) -> Coat:
     """Round stones trodden into the mud, their crowns polished by carts."""
     stone, which = pebbles(spots.there * (1, 1, 0.2), 0.27, 605)
@@ -42,39 +36,49 @@ def cobbles(spots: Place) -> Coat:
     return Coat(mix(rgb("#2a1f17"), colour, rise(stone, 0.03, 0.16)), 0.9 - 0.3 * crown, 0, 0.035 * crown)
 
 
-def leather(spots: Place) -> Coat:
-    """Hide like cracked rock, flushed red where the fire is behind it."""
-    there = spots.there
-    crazed, which = pebbles(there * (1, 1, 1.7) + 0.35 * (cloudy(there, 0.6, 614)[:, None] - 0.5), 0.75, 611)
-    wrinkle = rise(crazed, 0.13, 0.02)
-    aged = cloudy(there, 1.3, 612, 4)
-    colour = mix(mix(SKIN_STONE, SKIN_STONE_DARK, rise(aged, 0.60, 0.30)), SKIN_STONE_RED, 0.6 * rise(cloudy(there, 1.9, 613), 0.52, 0.75))
-    pores = blotches(there, 0.10, 615)
-    return Coat(mix(colour * (0.84 + 0.18 * which + 0.22 * pores)[:, None], MORTAR, 0.62 * wrinkle), 0.86, 0, 0.040 * rise(crazed, 0, 0.35) + 0.012 * pores)
+def dead_mud(spots: Place) -> Coat:
+    """Black mud dried for ages: flat plates parted by thin deep cracks, finer cracks across some of them, ash lying on what faces up."""
+    there = spots.own
+    drawn = there + 0.9 * np.stack([cloudy(there, 1.7, seed) - 0.5 for seed in (711, 717, 718)], -1)
+    plate, which = pebbles(drawn, 0.95, 712)
+    chip, small = pebbles(drawn, 0.36, 713)
+    whole = rise(cloudy(there, 3.2, 719), 0.64, 0.40)
+    gap, hair = (0.3 + 0.7 * whole) * rise(plate, spots.fine(0.045) / 0.6, 0.01), whole * rise(chip, spots.fine(0.03) / 0.23, 0.02) * rise(which, 0.35, 0.6)
+    aged, grain = cloudy(there, 2.4, 714, 4), cloudy(there, 0.16, 716)
+    colour = mix(mix(DEAD, DEAD_DARK, rise(aged, 0.60, 0.36)), DEAD_ASH, 0.6 * rise(spots.out[:, 2] + 0.9 * (cloudy(there, 0.7, 715) - 0.5), 0.35, 0.95))
+    colour = colour * (0.80 + 0.12 * which + 0.06 * small + 0.24 * grain)[:, None]
+    split = np.maximum(gap, 0.6 * hair)
+    return Coat(mix(colour, DEAD_DEEP, 0.9 * split), 0.66 + 0.3 * split, 0, (0.3 + 0.7 * whole) * (0.034 * rise(plate, 0, 0.14) + 0.022 * which + 0.010 * rise(chip, 0, 0.2)) + 0.035 * grain)
 
 
-def lip(spots: Place) -> Coat:
-    """The wet red rim of a mouth, split by heat."""
-    there = spots.there
-    split = rise(strands(there, spots.grain, spots.fine(0.10), 0.5, 621), 0.66, 0.86)
-    colour = mix(mix(LIP, LIP_DARK, rise(cloudy(there, 0.8, 622), 0.42, 0.72)), WOOD_DEEP, 0.7 * split)
-    return Coat(colour, 0.5, 0, 0.03 * (1 - split))
+def hollow_mud(spots: Place) -> Coat:
+    """The same mud where a hollow goes in, until there is only dark."""
+    coat = dead_mud(spots)
+    return Coat(mix(coat.colour, DEAD_DEEP * 0.25, rise(spots.own[:, 1], -6.2, -4.4)), 0.95, 0, coat.relief)
 
 
-def staring_eye(spots: Place) -> Coat:
-    """An eye that looks to its part's own front (-y): a black pupil in an iris lit from behind, on a bloodshot ball."""
-    own = spots.own / np.maximum(np.linalg.norm(spots.own, axis=-1, keepdims=True), 1e-6)
-    off = np.degrees(np.arccos(np.clip(-own[:, 1], -1, 1)))
-    round_it = np.arctan2(own[:, 2], own[:, 0])
-    rays = 0.5 + 0.5 * np.sin(round_it * 23 + 4 * cloudy(own, 0.3, 631))
-    veins = rise(np.abs(cloudy(own * (1, 0.4, 1), 0.16, 632, 4) - 0.5), 0.022, 0.0) * rise(off, 26, 50)
-    ball = mix(mix(rgb("#a8977a"), rgb("#4d3a2a"), rise(off, 42, 85)), rgb("#6d1510"), 0.8 * veins)
-    iris = mix(rgb("#c9a25a"), rgb("#4a2a14"), 0.35 + 0.65 * rays * rise(off, 8, 21))
-    lit = (off > 8) & (off < 22)
-    colour = np.where(lit[:, None], iris, ball)
-    colour = np.where((off <= 8)[:, None], rgb("#050303"), colour)
-    colour = mix(colour, rgb("#120806"), rise(np.abs(off - 22), 2.4, 0.4))
-    return Coat(colour, 0.25, 0, 0, np.where(lit, 0.45, 0.0))
+def gullet(spots: Place) -> Coat:
+    """The way down: wet mud, red on whatever turns to the light far below."""
+    coat, deep = dead_mud(spots), spots.own[:, 1]
+    lit = rise(deep, -5, 8) * (0.3 + 0.7 * rise(spots.out[:, 1] + 0.5 * (cloudy(spots.own, 0.5, 721) - 0.5), -0.25, 0.75))
+    return Coat(mix(coat.colour, BELOW, lit), 0.5, 0, coat.relief, 0.9 * np.sqrt(lit))
+
+
+def far_glow(spots: Place) -> Coat:
+    """What shines at the end of the way down: red smoke, brightest low."""
+    there = spots.own
+    smoke, middle = cloudy(there * (1, 1, 1.6), 1.3, 731, 4), rise(np.hypot(there[:, 0], there[:, 2]), 3.1, 0.9)
+    hot = np.clip(0.55 - 0.16 * there[:, 2] + 1.3 * (smoke - 0.5), 0, 1) * middle
+    return Coat(mix(BELOW * 0.3, BELOW_HOT, hot), 1.0, 0, 0, 0.45 + 0.4 * hot)
+
+
+def taken_skin(spots: Place) -> Coat:
+    """Skin the grey of ash, on which the mud has begun to grow and crack."""
+    there, mud = spots.own, dead_mud(spots)
+    colour = mix(mix(TAKEN, TAKEN_DARK, rise(cloudy(there, 0.6, 741, 4), 0.55, 0.30)), TAKEN_PALE, 0.4 * rise(cloudy(there, 0.35, 742), 0.55, 0.8))
+    grown = rise(cloudy(there, 0.75, 743, 4), 0.48, 0.70)
+    colour = mix(colour * (0.88 + 0.2 * blotches(there, 0.07, 744))[:, None], mud.colour, 0.8 * grown)
+    return Coat(colour, 0.55 + 0.1 * grown, 0, 0.3 * grown * np.asarray(mud.relief))
 
 
 def gilt(spots: Place) -> Coat:
@@ -136,11 +140,12 @@ def painted_saint(spots: Place) -> Coat:
 SURFACES.update(
     {
         "great_masonry": great_masonry,
-        "living_masonry": living_masonry,
+        "dead_mud": dead_mud,
+        "hollow_mud": hollow_mud,
+        "gullet": gullet,
+        "far_glow": far_glow,
+        "taken_skin": taken_skin,
         "cobbles": cobbles,
-        "leather": leather,
-        "lip": lip,
-        "staring_eye": staring_eye,
         "gilt": gilt,
         "silver": silver,
         "painted_saint": painted_saint,
@@ -152,4 +157,3 @@ SURFACES.update(
         "strap": as_grim(grim.strap),
     }
 )
-SHINING.add("staring_eye")

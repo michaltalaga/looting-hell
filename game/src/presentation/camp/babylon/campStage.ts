@@ -18,8 +18,6 @@ import { MissionSheets } from "./missionSheets";
 import { RoadCamera } from "./roadCamera";
 import { groundUnderfoot } from "./roadLand";
 
-/** How far behind the gate's threshold its fire burns, in metres. */
-const THROAT = 2.6;
 /** What a fighter covers to the pointer, from the ground up: so tall, in metres, and this share of it wide. Whoever lies down covers their bed. */
 const TAKES = { standing: { tall: 1.85, wide: 0.62 }, low: { tall: 1.25, wide: 0.62 }, lying: { tall: 1, wide: 1.5 } } as const;
 const LOW: ReadonlySet<string> = new Set(["crouch", "tend", "sit", "sit-talk"]);
@@ -64,12 +62,12 @@ export class CampStage implements Curtained {
     this.plan = plan;
     this.whereabouts = whereabouts;
     this.camera = new RoadCamera(scene, plan, whereabouts);
-    const { gate } = plan;
+    const { throat } = plan;
     const { lamp } = look.gathering;
     this.drawing = drawn(scene, {
       plan,
       lamp: pointAt(lamp, plan.heightAt(lamp) + lamp.high),
-      throat: pointAt({ x: gate.x, z: gate.z + THROAT }, plan.heightAt(gate)),
+      throat: pointAt(throat, plan.heightAt(throat)),
       viewer: this.camera.camera,
     });
     const restood = () => {
