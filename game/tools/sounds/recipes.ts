@@ -60,6 +60,8 @@ const HORN = "horn/their-coming.ogg";
 const DRUMS = "war-drums/horde.opus";
 
 const drum = (at: number, gain: number): Cut => ({ file: DRUMS, from: 0, to: 0.9, at, gain, filter: "afade=t=out:st=0.15:d=0.75" });
+/** A drum heard as a heart: only its lowest, and soon over. */
+const HEART = "lowpass=f=220,afade=t=out:st=0.06:d=0.22,atrim=end=0.3";
 /** When the letters of a battle's opening slam down, after its horn begins (`openingTimeline.ts`). */
 const LETTERS_SLAM = 0.42;
 
@@ -171,6 +173,8 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
   deploy: each("falls/boots-leather-jump-01.flac", "falls/boots-leather-jump-02.flac", "falls/boots-leather-jump-03.flac"),
 
   "round-drum": [fading(0.5, drum(0, 0), drum(0.42, -4))],
+  heartbeat: [shot({ ...drum(0, 0), filter: HEART }, { ...drum(0.2, -4), filter: HEART })],
+  "fate-told": [fading(0.6, drum(0, 0), { file: DRUMS, from: 0, to: 0.9, gain: 1, filter: slowed(0.55) })],
   "war-cry": [{ ...fading(1.4, { file: "crowd/shouting.ogg", from: 0.1, to: 3.8 }), fadeIn: 0.1 }],
   "opening-battle": [fading(0.8, { file: HORN, from: 0, to: 2.72 }, drum(LETTERS_SLAM, 3), drum(LETTERS_SLAM + 0.9, -4), drum(LETTERS_SLAM + 1.8, -4))],
   "opening-deployment": [fading(0.8, drum(LETTERS_SLAM, 0), { file: HORN, from: 3.4, to: 6.16, gain: -9 })],

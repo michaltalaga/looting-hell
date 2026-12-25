@@ -40,7 +40,6 @@ const CAMP = kind("camp", {
   hammering: ["Hammering", 0.3],
   sawing: ["Sawing", 0.15],
   anvil: ["A building done", 0.4],
-  bell: ["A fighter died", 0.5],
 });
 
 const BATTLE = kind("battle", {
@@ -50,6 +49,9 @@ const BATTLE = kind("battle", {
   "round-drum": ["A new round", 0.5],
   deploy: ["Set down", 0.4],
   fall: ["A body falls", 0.6],
+  heartbeat: ["A fate awaited", 0.7],
+  "fate-told": ["A fate told", 0.8],
+  bell: ["A fighter died", 0.5],
 });
 
 const STEPS = kind("steps", {

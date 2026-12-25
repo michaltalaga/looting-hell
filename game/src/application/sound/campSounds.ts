@@ -10,7 +10,6 @@ const HEARD: Readonly<Partial<Record<DomainEvent["type"], GameSound>>> = {
   fundsSpent: "coins",
   improvementRaised: "hammering",
   improvementFinished: "anvil",
-  fighterDied: "bell",
   missionChosen: "parchment",
 };
 /** Seconds between two sounds of one step, such as paying for a building and the hammers starting on it. */
@@ -20,6 +19,8 @@ const APART = 0.45;
 export class CampSounds {
   private readonly player: SoundPlayer;
   private readonly theme: SoundTheme;
+  /** What a battle brought to the camp, heard once the player is back there: heard as it ends, it would tell too soon. */
+  private readonly news = new Set<GameSound>();
 
   constructor(player: SoundPlayer, theme: SoundTheme) {
     this.player = player;
@@ -36,10 +37,17 @@ export class CampSounds {
   hear(event: SessionEvent): void {
     if (event.type === "commandRefused") this.player.play("refusal");
     if (event.type !== "stateChanged") return;
+    const { state, step: { events } } = event;
+    if (events.some(({ type }) => type === "wentBack")) this.news.clear();
     // Paying ten fighters is one jingle of coins, not ten.
-    const sounds = new Set(event.step.events.flatMap(({ type }) => HEARD[type] ?? []));
-    for (const [index, sound] of [...sounds].entries()) this.player.play(sound, { after: index * APART });
-    if (event.step.events.some(({ type }) => type.startsWith("improvement") || type === "wentBack")) this.surround(event.state);
+    for (const sound of events.flatMap(({ type }) => HEARD[type] ?? [])) this.news.add(sound);
+    if (state.phase !== "aftermath") this.tellNews();
+    if (events.some(({ type }) => type.startsWith("improvement") || type === "wentBack")) this.surround(state);
+  }
+
+  private tellNews(): void {
+    for (const [index, sound] of [...this.news].entries()) this.player.play(sound, { after: index * APART });
+    this.news.clear();
   }
 
   private surround({ home }: CampaignState): void {

@@ -54,4 +54,15 @@ test.describe("in a person's browser", () => {
     await expect(slider(again, "Master volume")).toHaveValue("60");
     await expect(slider(again, "Music")).toHaveValue("0");
   });
+
+  test("after a battle a heart beats while a fate is awaited", async ({ page }) => {
+    const listener = await listenTo(page, { asPerson: true });
+    await startGame(page);
+    await chooseMission(page, "Rob the toll-gate");
+    await page.getByRole("button", { name: "Quick battle" }).click();
+    await expect(page.getByTestId("after-battle")).toHaveAttribute("data-phase", "choosing");
+    await expect.poll(() => [...listener.files]).toEqual(expect.arrayContaining(["heartbeat", "fate-told", "bell"]));
+    await page.getByTestId("after-battle").locator("button[data-fighter]").first().click();
+    await expect.poll(() => listener.loudness()).toBeGreaterThan(UNHEARD);
+  });
 });

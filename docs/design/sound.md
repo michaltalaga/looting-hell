@@ -6,4 +6,5 @@ What Michal asked for (2026-12-25): music in the camp and in battle, blows, surr
 - **Browsers keep a page silent until the player first clicks or presses a key in it.** The title screen has no "press any key" and won't get one for this: the music simply begins with the first click. Whatever would have been heard before that is dropped, never played late.
 - **Music** is played in turn, a breath of quiet between two pieces, and gives way when the player goes from the camp to a battle and back.
 - **Surroundings** follow the place: each battlefield names what it sounds like (hell, a cave, open country), and what stands on it adds its own: blood or water that runs, a cauldron that boils, fires. Rain is made and waits for the first place it rains in.
+- **A fate is never heard before it is told.** What a battle brought (coins, a building done) waits until the player is back in the camp. On the screen after the battle a heart beats faster and faster while a fallen fighter's fate is awaited, a blow comes as it is told, and a bell tolls for the dead alone.
 - **Voices** go by the body: women, men, skeletons, demons and hounds each cry out as what they are.

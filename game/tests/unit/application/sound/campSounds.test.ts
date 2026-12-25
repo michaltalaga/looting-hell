@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { SessionEvent } from "../../../../src/application/campaignSession";
 import { CampSounds } from "../../../../src/application/sound/campSounds";
 import type { DomainEvent } from "../../../../src/domain/events";
-import type { CampaignState } from "../../../../src/domain/model/campaign";
+import type { CampaignState, Phase } from "../../../../src/domain/model/campaign";
 import { LOOTING_HELL_SOUNDS } from "../../../../src/themes/lootingHell/sounds";
 import { RecordingPlayer } from "../../support/recordingPlayer";
 
-const campWith = (building: Readonly<Record<string, number>> = {}) => ({ home: { levels: {}, building } }) as unknown as CampaignState;
+const campWith = (building: Readonly<Record<string, number>> = {}, phase: Phase = "camp") => ({ phase, home: { levels: {}, building } }) as unknown as CampaignState;
 const changed = (events: readonly DomainEvent[], state = campWith()) => ({ type: "stateChanged", state, step: { events } }) as unknown as SessionEvent;
 const spent = (amount: number): DomainEvent => ({ type: "fundsSpent", amount, reason: "wages", subjectId: null }) as DomainEvent;
 const RAISED: DomainEvent = { type: "improvementRaised", improvementId: "forge", level: 1, missionsToBuild: 2 };
@@ -48,6 +48,23 @@ describe("the camp's sounds", () => {
     camp.hear(changed([spent(10), spent(12), { type: "ledgerOpened" }]));
     expect(player.heard()).toEqual(["coins"]);
     expect(player.places, "the surroundings stay as they were").toEqual([]);
+  });
+
+  it("keep what a battle brought until the player is back, and give no death away", () => {
+    const { player, camp } = setUp();
+    camp.hear(changed([{ type: "fighterDied", fighterId: "f1" }, spent(80), { type: "improvementFinished", improvementId: "forge", level: 1 }], campWith({}, "aftermath")));
+    expect(player.heard()).toEqual([]);
+    camp.hear(changed([{ type: "phaseChanged", phase: "camp" }]));
+    expect(player.heard()).toEqual(["coins", "anvil"]);
+    camp.hear(changed([{ type: "phaseChanged", phase: "board" }]));
+    expect(player.heard()).toEqual([]);
+  });
+
+  it("forget what a battle brought once the player goes back to before it", () => {
+    const { player, camp } = setUp();
+    camp.hear(changed([spent(80)], campWith({}, "aftermath")));
+    camp.hear(changed([{ type: "wentBack" }] as unknown as DomainEvent[]));
+    expect(player.heard()).toEqual([]);
   });
 
   it("answer what may not be done", () => {

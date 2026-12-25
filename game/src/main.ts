@@ -23,6 +23,7 @@ import { bandScene } from "./presentation/camp/bandScene";
 import { buildingsScene } from "./presentation/camp/buildingsScene";
 import type { CampSceneKind } from "./presentation/camp/campScreen";
 import { CampStyles } from "./presentation/camp/campStyles";
+import { afterBattleSounds } from "./presentation/sound/afterBattleSounds";
 import { SoundTray } from "./presentation/sound/soundTray";
 import type { ReadModel } from "./presentation/battle/babylon/modelLibrary";
 import { siteModelFiles } from "./presentation/battle/siteModelFiles";
@@ -96,7 +97,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
       },
       new ParchmentBoard(MISSION_PICTURES),
       new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES),
-      { options: [new SoundTray(sounds.options).element] },
+      { options: [new SoundTray(sounds.options).element], announce: afterBattleSounds(sounds.player) },
     ),
     store: new LibraryCampaignStore(library, gameId, campaign, {
       onFailure: (error) => console.warn("The game couldn't be saved", error),
