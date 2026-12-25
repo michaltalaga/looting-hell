@@ -3,6 +3,7 @@ import type { PickedInjury } from "./application/debug/endByHand";
 import { boardLookIn } from "./composition/boardLooks";
 import { trialLooks } from "./composition/composeTrial";
 import { composeTactics } from "./composition/composeTactics";
+import { dressBattle } from "./composition/dressBattle";
 import type { PlayerOptions } from "./application/options/playerOptions";
 import type { SoundPlayer } from "./application/sound/soundPlayer";
 import { battleSplashes, hearBattle } from "./composition/composeSound";
@@ -39,6 +40,7 @@ export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleE
   const files = siteModelFiles((url) => fetch(servedAt(url)));
   const looks = trialLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files) }, openingOnBand(window.innerWidth, window.innerHeight)).grimdark;
   const host = document.body.appendChild(document.createElement("div"));
+  dressBattle(host, roster.warbandTypeId);
   const screen = new TacticsScreen(host, boardEngine, boardLookIn(looks, options.look.chosen));
   const stopLook = options.look.listen((chosen) => screen.wear(boardLookIn(looks, chosen)));
   const splash = { ...browserSplash(window), announce: battleSplashes(sounds) };

@@ -1,15 +1,14 @@
-import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { DRAWN, skipOpening } from "./battlePage.ts";
+import { DRAWN, LAYOUT_ONLY, skipOpening } from "./battlePage.ts";
 import { expectDragToTakeNothing } from "./dragging.ts";
+import { expectToWear } from "./kitWorn.ts";
 import { listenTo, PERSONS_BROWSER, UNHEARD } from "./listener.ts";
 import { countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
 import { openOptions } from "./optionsTray.ts";
 
 /** Drawn on the CPU, as in CI, the board, a turn and a screenshot each take many seconds (see `tactics.spec.ts`). */
 const ENEMY_TURN = { timeout: 120_000 };
-const LAYOUT_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("layoutOnly.css", import.meta.url)), timeout: 60_000 };
 /** The same battlefield every time. */
 const SEED = "seed=3";
 /** How many fighters a side the page opens with, and the next size it offers. */
@@ -201,7 +200,9 @@ test.describe("frame by frame, on a clock of its own", () => {
     await playedTo(page, "data-ending", "told");
     await expectPicturesShown(page.locator(".splash-lettering"));
     await expectOnScreen(page, page.getByRole("img", { name: "Defeat" }));
-    await expectOnScreen(page, leave);
+    await expectOnScreen(page, page.getByTestId("banner"));
+    await expectToWear(page.getByTestId("banner"), "note-normal");
+    await expectToWear(leave, "main-button-normal");
     await expect(page).toHaveScreenshot("ending-defeat.png", LAYOUT_ONLY);
 
     await leave.click();

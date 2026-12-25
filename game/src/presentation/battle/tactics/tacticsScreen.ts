@@ -25,6 +25,7 @@ import { StylePicker } from "../stylePicker";
 import { BattleHistoryTray } from "./battleHistoryTray";
 import { EndTray } from "./endTray";
 import "../../dom/styles.css";
+import "../../dom/uiKit.css";
 import "../battleScreen.css";
 import "./tactics.css";
 
@@ -83,7 +84,7 @@ export class TacticsScreen implements TacticalView {
       banner: el("div", { className: "tactics-banner-slot" }),
     };
     const { canvas, tags, frameRate } = this.viewport;
-    this.element = el("div", { className: "battle-screen tactics", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, tags, this.slots.bar, this.slots.panel, this.slots.hint, this.slots.banner, frameRate);
+    this.element = el("div", { className: "battle-screen tactics in-kit", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, tags, this.slots.bar, this.slots.panel, this.slots.hint, this.slots.banner, frameRate);
     root.append(this.element);
     this.viewport.attach({ click: (x, y) => this.clickAt(x, y), key: (code) => this.key(code), holdable: [GROUND_KEY] });
   }
@@ -351,11 +352,11 @@ export class TacticsScreen implements TacticalView {
   private banner(banner: TacticalBanner): HTMLElement {
     return el(
       "div",
-      { className: `tactics-banner${banner.won ? " won" : ""}`, attrs: { "data-testid": "banner", role: "dialog", "aria-label": banner.title } },
+      { className: "box tactics-banner", attrs: { "data-testid": "banner", role: "dialog", "aria-label": banner.title } },
       // The ending's splash says it already.
-      this.ending ? null : el("h2", { className: "tactics-banner-title" }, banner.title),
+      this.ending ? null : el("h2", { className: "fell big" }, banner.title),
       el("p", { className: "tactics-banner-detail" }, banner.detail),
-      el("div", { className: "tactics-banner-actions" }, banner.goBack && this.action(banner.goBack, "plain-button"), this.action(banner.leave, "fight-button", () => this.leave(banner.leave.intent))),
+      el("div", { className: "tactics-banner-actions" }, banner.goBack && this.action(banner.goBack, "button"), this.action(banner.leave, "button button-primary", () => this.leave(banner.leave.intent))),
     );
   }
 

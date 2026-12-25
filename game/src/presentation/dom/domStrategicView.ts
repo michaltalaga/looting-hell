@@ -100,7 +100,7 @@ export class DomStrategicView implements StrategicView {
     for (const under of [hud, screen]) under.toggleAttribute("inert", statistics !== null);
     return el(
       "div",
-      { className: `app${model.busy ? " busy" : ""}${model.screen.kind === "camp" || model.screen.kind === "board" ? " app-camp" : ""}`, attrs: { "aria-busy": String(model.busy) } },
+      { className: `app in-kit${model.busy ? " busy" : ""}${model.screen.kind === "camp" || model.screen.kind === "board" ? " app-camp" : ""}`, attrs: { "aria-busy": String(model.busy) } },
       hud,
       model.notice ? this.notice(model.notice) : null,
       screen,

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { BundledUiKits } from "../../../src/presentation/dom/bundledUiKits";
-import { UiKitDresser, kitStyle } from "../../../src/presentation/dom/uiKit";
+import { UiKitDresser, kitStyle, orKitOf } from "../../../src/presentation/dom/uiKit";
 import type { KitPiece, UiKit, UiKits } from "../../../src/presentation/dom/uiKit";
 
 const BUTTON: KitPiece = { scaling: "nine-slice", width: 160, height: 56, cornerWidth: 40, cornerHeight: 20, reach: 6, paper: "#c8bea0", ink: "#201010", accent: "#6b1a10", looks: new Map([["normal", "ui/mob/button/normal.webp"], ["hover", "ui/mob/button/hover.webp"]]) };
@@ -68,6 +68,16 @@ describe("dressing the screens in a kit", () => {
     kits.fail("saints");
     await second;
     expect(element.classList.length).toBe(0);
+  });
+});
+
+describe("a stand-in for warbands with no kit", () => {
+  it("is worn only by a warband that has none of its own", async () => {
+    const own: UiKit = new Map([["button", BUTTON]]);
+    const standIn: UiKit = new Map([["token", TOKEN]]);
+    const kits = orKitOf("mob", { kitFor: (warband) => Promise.resolve(warband === "mob" ? standIn : warband === "saints" ? own : new Map()) });
+    expect(await kits.kitFor("saints")).toBe(own);
+    expect(await kits.kitFor("beggars")).toBe(standIn);
   });
 });
 

@@ -1,8 +1,8 @@
-import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { DRAWN, skipOpening } from "./battlePage.ts";
+import { DRAWN, LAYOUT_ONLY, skipOpening } from "./battlePage.ts";
 import { chooseMission, learnAll, lineUp, setOut, takeMission } from "./campPage.ts";
+import { expectToWear } from "./kitWorn.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
 import { chooseLook, openOptions, paces } from "./optionsTray.ts";
@@ -11,8 +11,6 @@ import { chooseLook, openOptions, paces } from "./optionsTray.ts";
 const SCREENSHOT_TAKEN = { timeout: 60_000 };
 /** The computer's whole turn, played out step by step at a couple of frames a second. */
 const ENEMY_TURN = { timeout: 120_000 };
-/** Screenshots show the layout only: the 3D board and the letters are hidden (see `battle.spec.ts`). */
-const LAYOUT_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("layoutOnly.css", import.meta.url)), ...SCREENSHOT_TAKEN };
 /** Where on the board, as a share of its height from the top, to look for the lit deployment hexes. */
 const ZONE_SEARCH = [0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5];
 /** The page's pixels an art pixel takes, by look. */
@@ -198,7 +196,12 @@ test.describe("in a small window, which is drawn faster", () => {
       await tray.getByRole("button", { name: "End the battle" }).click();
 
       await expect(page.getByTestId("battle-ending").getByAltText("Victory")).toBeVisible(DRAWN);
-      await page.getByTestId("banner").getByRole("button", { name: "Count the losses" }).click(DRAWN);
+      const banner = page.getByTestId("banner");
+      const leave = banner.getByRole("button", { name: "Count the losses" });
+      await expect(leave).toBeVisible(DRAWN);
+      await expectToWear(banner, "note-normal");
+      await expectToWear(leave, "main-button-normal");
+      await leave.click();
       const afterBattle = await learnAll(page, DRAWN);
       const fates = { "Mother Geertruy": "dead", "Kaat the Sack": "scarred", "Fat Mayken": "wounded", "Old Trui": "recovered" };
       for (const [name, fate] of Object.entries(fates)) await expect(afterBattle.locator("button[data-fighter]").filter({ hasText: name })).toHaveAttribute("data-fate", fate, DRAWN);

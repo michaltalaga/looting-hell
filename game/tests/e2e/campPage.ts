@@ -8,7 +8,7 @@ import { expect } from "./fixtures.ts";
  * The camp in its UI kit, compared by layout: where each piece sits and how wide its edges are, the painted
  * pictures and the 3D drawing left out (only the windows, plates and buttons laid over them are compared).
  */
-export const KIT_LAYOUT = { threshold: 0.6, fullPage: true, stylePath: ["kitLayout.css", "artHidden.css"].map((file) => fileURLToPath(new URL(file, import.meta.url))) };
+export const KIT_LAYOUT = { threshold: 0.6, fullPage: true, stylePath: ["kitPieces.css", "kitLayout.css", "artHidden.css"].map((file) => fileURLToPath(new URL(file, import.meta.url))) };
 
 export const funds = (page: Page) => page.getByTestId("funds");
 /** What shows the camp: the camp in 3D, or what stands in for it in a browser that draws none (`draws3d: false`). */

@@ -25,7 +25,7 @@ export class EndTray {
 
   constructor(emit: (intent: TacticalIntent) => void) {
     this.emit = emit;
-    this.end = el("button", { className: "fight-button", attrs: { type: "button" }, onClick: () => emit({ type: "endByHand" }) });
+    this.end = el("button", { className: "button button-primary", attrs: { type: "button" }, onClick: () => emit({ type: "endByHand" }) });
   }
 
   get element(): HTMLElement {

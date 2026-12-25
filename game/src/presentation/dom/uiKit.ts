@@ -28,6 +28,16 @@ export interface UiKits {
   kitFor(warband: string): Promise<UiKit>;
 }
 
+/** These kits, and for a warband that has none that of another. */
+export function orKitOf(standIn: string, kits: UiKits): UiKits {
+  return {
+    kitFor: async (warband) => {
+      const own = await kits.kitFor(warband);
+      return own.size > 0 ? own : kits.kitFor(standIn);
+    },
+  };
+}
+
 /** Pieces are made at twice the size they are drawn, so they stay sharp on fine screens. */
 const PIXELS_PER_CSS_PIXEL = 2;
 

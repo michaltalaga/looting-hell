@@ -18,7 +18,7 @@
     "coin-mask.png": { "model": "ming-image-0.2-design", "draft": "minimal emblem", "made": "the coin's shape, for the shine" },
     "battle-begins.webp": { "model": "ming-image-0.2-design", "draft": "nailed edict, 2026-12-25", "made": "the parchment cut out of its black, holes and all, with a dark haze left round it" },
     "deployment.webp": { "model": "ming-image-0.2-design", "draft": "nailed edict, 2026-12-25", "made": "cut out as battle-begins.webp was" },
-    "victory.webp": { "model": "ming-image-0.2-design", "draft": "nailed edict, 2026-12-25", "made": "cut out as battle-begins.webp was" },
+    "victory.webp": { "model": "ming-image-0.2-design", "draft": "nailed edict, 2026-12-25", "made": "cut out as battle-begins.webp was, the crosses the model drew beside the word painted over with parchment" },
     "defeat.webp": { "model": "ming-image-0.2-design", "draft": "nailed edict, 2026-12-25", "made": "cut out as battle-begins.webp was" }
   }
 }

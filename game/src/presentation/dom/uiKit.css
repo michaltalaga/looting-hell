@@ -2,23 +2,23 @@
  * The warband's UI kit, worn on top of the game's own look: a rule applies only while the kit has its
  * piece (`kit-<piece>` on the root). `--worn` is the piece's look as a whole `border-image`, torn edge,
  * shadow and all, which the dresser sets (uiKit.ts), and everything written on a piece takes its colours
- * from the piece's two inks. A screen wears the kit by the classes here, so a new one needs no rule of its own.
+ * from the piece's two inks. A screen wears the kit by the classes here, within what is marked `in-kit`, so a new one needs no rule of its own.
  */
 
 /* What wears which piece. */
-.kit-card .app .card {
+.kit-card .in-kit .card {
   --worn: var(--kit-card-normal);
   --paper: var(--kit-card-paper, transparent);
   --ink: var(--kit-card-ink);
   --accent: var(--kit-card-accent);
 }
-.kit-note .app :is(.box, .notice) {
+.kit-note .in-kit :is(.box, .notice) {
   --worn: var(--kit-note-normal);
   --paper: var(--kit-note-paper, transparent);
   --ink: var(--kit-note-ink);
   --accent: var(--kit-note-accent);
 }
-.kit-button .app :is(.button, .tray-button, .coffer-toggle) {
+.kit-button .in-kit :is(.button, .tray-button, .coffer-toggle) {
   --worn: var(--kit-button-normal);
   --lit: var(--kit-button-hover, var(--kit-button-normal));
   --down: var(--kit-button-pressed, var(--kit-button-normal));
@@ -28,7 +28,7 @@
   --accent: var(--kit-button-accent);
 }
 /* What the screen is for: the way into battle, raising a building. */
-.kit-main-button .app :is(.button-primary, .card-foot .button:not(.button-quiet)) {
+.kit-main-button .in-kit :is(.button-primary, .card-foot .button:not(.button-quiet)) {
   --worn: var(--kit-main-button-normal);
   --lit: var(--kit-main-button-hover, var(--kit-main-button-normal));
   --down: var(--kit-main-button-pressed, var(--kit-main-button-normal));
@@ -37,7 +37,7 @@
   --ink: var(--kit-main-button-ink);
   --accent: var(--kit-main-button-accent);
 }
-.kit-token .app :is(.coffer-token, .options-toggle) {
+.kit-token .in-kit :is(.coffer-token, .options-toggle) {
   --worn: var(--kit-token-normal);
   --lit: var(--kit-token-hover, var(--kit-token-normal));
   --down: var(--kit-token-pressed, var(--kit-token-normal));
@@ -47,10 +47,10 @@
 }
 
 /* How any piece is worn. */
-.kit-card .app .card,
-.kit-note .app :is(.box, .notice),
-.kit-button .app :is(.button, .tray-button, .coffer-toggle),
-.kit-token .app :is(.coffer-token, .options-toggle) {
+.kit-card .in-kit .card,
+.kit-note .in-kit :is(.box, .notice),
+.kit-button .in-kit :is(.button, .tray-button, .coffer-toggle),
+.kit-token .in-kit :is(.coffer-token, .options-toggle) {
   border: 0 solid transparent;
   border-image: var(--worn);
   border-radius: 0;
@@ -71,118 +71,122 @@
   --line: color-mix(in srgb, var(--ink) 35%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 50%, transparent);
 }
-:is(.kit-button, .kit-token) .app :is(.button, .tray-button, .coffer-toggle, .options-toggle):is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled) {
+:is(.kit-button, .kit-token) .in-kit :is(.button, .tray-button, .coffer-toggle, .options-toggle):is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled) {
   border-image: var(--lit);
 }
-:is(.kit-button, .kit-token) .app :is(.button, .tray-button, .coffer-toggle, .options-toggle):active:not(:disabled) {
+:is(.kit-button, .kit-token) .in-kit :is(.button, .tray-button, .coffer-toggle, .options-toggle):active:not(:disabled) {
   border-image: var(--down);
 }
-.kit-button .app .button:disabled {
+.kit-button .in-kit .button:disabled {
   border-image: var(--off);
   color: color-mix(in srgb, var(--ink) 65%, transparent);
 }
 
 /* Room for what fixes a piece in its corners and at its ends. */
-.kit-card .app .card {
+.kit-card .in-kit .card {
   padding: 24px 28px 22px;
 }
-.kit-note .app :is(.box, .notice) {
+.kit-note .in-kit :is(.box, .notice) {
   padding: 13px 24px;
 }
-.kit-button .app :is(.button, .tray-button) {
+/* A sheet of its own, not a line in a screen: its words stand clear of its four nails. */
+.kit-note .in-kit .tactics-banner {
+  padding: 30px 60px 34px;
+}
+.kit-button .in-kit :is(.button, .tray-button) {
   padding: 0 32px;
   white-space: nowrap;
 }
 /* Its ends keep their size, so a short word needs some strip between them. */
-.kit-button .app .button:not(.hud-menu) {
+.kit-button .in-kit .button:not(.hud-menu) {
   min-width: 120px;
 }
 /* Torn ends need more room between two buttons than straight ones. */
-.kit-button .app :is(.status-save, .history-save, .card-foot) {
+.kit-button .in-kit :is(.status-save, .history-save, .card-foot) {
   gap: 16px;
 }
-.kit-button .app .history-tray {
+.kit-button .in-kit .history-tray {
   gap: 18px;
 }
-.kit-button .app .options-panel + .button {
+.kit-button .in-kit .options-panel + .button {
   margin-top: 8px;
 }
-.kit-button .app .coffer-toggle {
+.kit-button .in-kit .coffer-toggle {
   padding: 5px 34px 5px 12px;
 }
-.kit-button .app .funds-amount {
+.kit-button .in-kit .funds-amount {
   color: var(--accent);
 }
-.kit-button .app .hud {
+.kit-button .in-kit .hud {
   gap: 12px;
 }
 /* The gold and the menu, longer in a kit, reach past the column under them. */
 @media (min-width: 1101px) {
-  .kit-button .app .to-camp {
+  .kit-button .in-kit .to-camp {
     margin-right: 56px;
   }
 }
 @media (max-width: 900px) {
-  .kit-button .app .hud {
+  .kit-button .in-kit .hud {
     gap: 8px;
   }
-  .kit-button .app .hud .coffer-toggle {
+  .kit-button .in-kit .hud .coffer-toggle {
     padding: 3px 26px 3px 8px;
     white-space: nowrap;
   }
 }
-.kit-token .app .coffer-token {
+.kit-token .in-kit .coffer-token {
   place-items: center;
   width: 42px;
   height: 42px;
   flex: none;
 }
-.kit-token .app .options-toggle {
+.kit-token .in-kit .options-toggle {
   width: 44px;
   height: 44px;
 }
 
 @media (max-width: 600px) {
-  .kit-button .app .hud .hud-menu {
+  .kit-button .in-kit .hud .hud-menu {
     padding: 0 24px;
   }
 }
 
 /* A torn sheet has no straight edge to draw a line along: what is picked glows round its own outline. */
-.kit-card .app :is(.line-up-card, .plain-building):is(.selected, .going) {
+.kit-card .in-kit :is(.line-up-card, .plain-building):is(.selected, .going) {
   filter: drop-shadow(0 0 2px #ffdf9a) drop-shadow(0 0 7px #ffb84a);
 }
 /* A figure on a sheet stands on it, with no fire behind it. */
-.kit-card .app :is(.line-up-figure, .fighter-card-figure, .fate-figure, .champion-figure) {
+.kit-card .in-kit :is(.line-up-figure, .fighter-card-figure, .fate-figure, .champion-figure) {
   background: radial-gradient(ellipse 44% 7% at 50% 92%, rgb(0 0 0 / 0.6), transparent);
 }
-.kit-card .app .line-up .line-up-card {
+.kit-card .in-kit .line-up .line-up-card {
   padding: 8px 6px 20px;
 }
-.kit-card .app .plain-building {
+.kit-card .in-kit .plain-building {
   padding: 16px 18px;
 }
 /* Small labels are stamped on it in ink. */
-.kit-card .app .card .badge {
+.kit-card .in-kit .card .badge {
   border: 1px solid currentcolor;
   background: none;
 }
-.kit-card .app .card .badge:is(.tone-muted, .tone-plain) {
+.kit-card .in-kit .card .badge:is(.tone-muted, .tone-plain) {
   color: var(--muted);
 }
-.kit-card .app .card .pip-on {
+.kit-card .in-kit .card .pip-on {
   background: var(--accent);
 }
 /* What was drawn in the game's own dark colours inside a tray is drawn in ink on a sheet. */
-.kit-card .app .card :is(.option-switch, .option-switch button) {
+.kit-card .in-kit .card :is(.option-switch, .option-switch button, .end-battle-fighter) {
   border-color: var(--line-strong);
   background: none;
 }
-.kit-card .app .card :is(.option-switch button, .debug-choice)[aria-pressed="true"] {
+.kit-card .in-kit .card :is(.option-switch button, .debug-choice)[aria-pressed="true"] {
   background: color-mix(in srgb, var(--accent) 22%, transparent);
   color: var(--accent);
 }
-.kit-card .app .card :is(.options-panel, .sound-panel) {
+.kit-card .in-kit .card :is(.options-panel, .sound-panel) {
   --gold: var(--accent);
   --muted: color-mix(in srgb, var(--ink) 74%, transparent);
   --groove: var(--line);
@@ -190,22 +194,22 @@
   --knob: linear-gradient(#6a5748, #2a1d15);
 }
 /* The looks are dark cards, so the one chosen is lit in gold, not ink. */
-.kit-card .app .card .look-panel-cards {
+.kit-card .in-kit .card .look-panel-cards {
   --gold: #e6c06a;
 }
 /* A box that scrolls cuts off what sticks out of it, so its buttons' torn ends get room inside. */
-.kit-button .app .history-battles {
+.kit-button .in-kit .history-battles {
   margin: -10px;
   padding: 10px;
 }
 /* The words under a button stand clear of its shadow. */
-.kit-button .app .hire > .button + * {
+.kit-button .in-kit .hire > .button + * {
   display: block;
   margin-top: 6px;
 }
 
 /* The card's box cuts off what reaches past it, so it is wider than the card by a sheet's torn edge and shadow. */
-.kit-card .app .camp-card-slot {
+.kit-card .in-kit .camp-card-slot {
   --round: 20px;
   top: calc(var(--hud-room) - var(--round) + 6px);
   right: 4px;
@@ -215,12 +219,12 @@
 }
 /* The way to another part of the camp stands clear of that wider box. */
 @container (min-width: 900px) {
-  .kit-card .app .camp:has(.camp-card-slot) .camp-overlay > .camp-way[data-edge="right"] {
+  .kit-card .in-kit .camp:has(.camp-card-slot) .camp-overlay > .camp-way[data-edge="right"] {
     right: calc(min(400px, 100%) + 4px);
   }
 }
 @container (max-width: 899px) {
-  .kit-card .app .camp-card-slot {
+  .kit-card .in-kit .camp-card-slot {
     top: auto;
     right: 0;
     bottom: 0;
@@ -229,12 +233,12 @@
   }
 }
 /* Further in than the game's own, clear of the nail, so it stands over what the card says there. */
-.kit-card .app .camp-card-close {
+.kit-card .in-kit .camp-card-close {
   z-index: 1;
   top: calc(var(--round, 0px) + 12px);
   right: calc(var(--round, 0px) + 24px);
   color: color-mix(in srgb, var(--kit-card-ink) 74%, transparent);
 }
-.kit-card .app .camp-card-close:hover {
+.kit-card .in-kit .camp-card-close:hover {
   color: var(--kit-card-ink);
 }

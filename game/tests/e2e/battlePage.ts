@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { expect } from "./fixtures.ts";
 
@@ -5,6 +6,9 @@ import { expect } from "./fixtures.ts";
 
 /** How long the board and its fighters may take to show: drawn on the CPU, as in CI, a board takes seconds. */
 export const DRAWN = { timeout: 90_000 };
+
+/** How a battle's screenshots are compared: by layout only, with the 3D board, the letters and the UI kit's pictures left out. Drawn on the CPU, taking one takes seconds. */
+export const LAYOUT_ONLY = { threshold: 0.6, stylePath: ["kitPieces.css", "layoutOnly.css"].map((file) => fileURLToPath(new URL(file, import.meta.url))), timeout: 60_000 };
 
 /** Waits for a battle that is opening to be ready, skipping its splash by a key as a player may, which leaves the panels and the board to the player. */
 export async function skipOpening(page: Page): Promise<Locator> {
