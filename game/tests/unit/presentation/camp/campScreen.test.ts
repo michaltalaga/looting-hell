@@ -6,6 +6,7 @@ import { strategicViewModel } from "../../../../src/application/view/strategicVi
 import type { BoardScreenModel, CampScreenModel } from "../../../../src/application/view/viewModel";
 import { ParchmentBoard } from "../../../../src/presentation/dom/board/parchmentBoard";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SheetsOver, StandingBoard } from "../../../../src/presentation/camp/campScene";
+import { PICKED } from "../../../../src/presentation/dom/clicks";
 import { CampScreen } from "../../../../src/presentation/camp/campScreen";
 import type { CampScreenParts } from "../../../../src/presentation/camp/campScreen";
 import type { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
@@ -30,9 +31,9 @@ class RecordingScene implements CampScene {
   /** The visits to its board: whether each was at once, the sheets laid over it, and what says the viewer is there, and back on the road once they leave. */
   readonly visits: { readonly atOnce: boolean; readonly sheets: SheetsOver; readonly come: () => void; back: (() => void) | null }[] = [];
   readonly board?: StandingBoard;
-  readonly pick: (target: CampTarget) => void;
+  readonly pick: (target: CampTarget | null) => void;
 
-  constructor(kind: string, setting: CampSetting, hasBoard: boolean, pick: (target: CampTarget) => void, whereabouts: Whereabouts) {
+  constructor(kind: string, setting: CampSetting, hasBoard: boolean, pick: (target: CampTarget | null) => void, whereabouts: Whereabouts) {
     this.setting = setting;
     this.whereabouts = whereabouts;
     if (hasBoard) {
@@ -241,6 +242,22 @@ describe("the camp screen", () => {
     element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect(card()).toBeNull();
     expect(sceneNow().shown.at(-1)?.selected).toBeNull();
+  });
+
+  it("closes the card on a click beside everything in the camp, with a click's sound only where there is one to close", async () => {
+    open();
+    await settle();
+    const heard = vi.fn<() => void>();
+    element.addEventListener(PICKED, heard);
+    sceneNow().pick(null);
+    expect(heard).not.toHaveBeenCalled();
+    sceneNow().pick(LEADER);
+    expect(card()).not.toBeNull();
+    sceneNow().pick(null);
+    expect(card()).toBeNull();
+    expect(sceneNow().shown.at(-1)?.selected).toBeNull();
+    expect(heard).toHaveBeenCalledTimes(2);
+    expect(intents).toEqual([]);
   });
 
   it("opens with the card it is told to, and offers to edit a fighter's type only where there is an editor", async () => {

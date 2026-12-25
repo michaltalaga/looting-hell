@@ -114,6 +114,10 @@ test("the camp opens on its road, where every building and every fighter can be 
   await fighters.last().click();
   await expect(fighters.last()).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("[data-fighter-card]")).toHaveAttribute("data-fighter-card", (await fighters.last().getAttribute("data-fighter")) ?? "");
+  // A click on the bare road lets go of whoever was picked.
+  await page.mouse.click(BARE.x, BARE.y);
+  await expect(page.locator("[data-fighter-card]")).toHaveCount(0);
+  await expect(fighters.last()).toHaveAttribute("aria-pressed", "false");
   await house(page, "gaping-jaw").click();
   await page.getByRole("button", { name: "Build · 160 gold" }).click();
   await expect(funds(page)).toContainText("340 gold");
@@ -206,6 +210,7 @@ test("the player walks up the road to the gate by wheel, and back by dragging", 
   await openCamp(page);
   const start = await plateDown(page, "gaping-jaw");
   const away = async () => Math.abs((await plateDown(page, "gaping-jaw")) - start);
+  await house(page, "bonesetters-tent").click();
   await page.mouse.move(BARE.x, BARE.y);
   await page.mouse.wheel(0, -PUSH);
   await expect.poll(away, WALKED).toBeGreaterThan(WALKED_ON);
@@ -214,6 +219,8 @@ test("the player walks up the road to the gate by wheel, and back by dragging", 
   await page.mouse.move(BARE.x, BARE.y - DRAG, { steps: 10 });
   await page.mouse.up();
   await expect.poll(away, WALKED).toBeLessThan(walked);
+  // Walking on is no click beside the building picked.
+  await expect(card(page, "bonesetters-tent")).toBeVisible();
 });
 
 test("the player walks up to the board where the band gathers, reads the missions there, and walks back", async ({ page }) => {

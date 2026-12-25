@@ -236,10 +236,11 @@ export class CampScreen {
     return { left: left - view.left, top: top - view.top, wide: Math.min(sheets.right, view.right) - left, high: Math.min(sheets.bottom, view.bottom) - top };
   }
 
-  /** The board of missions leaves the camp; anything else shows its card. */
-  private pick(target: CampTarget): void {
+  /** The board of missions leaves the camp, anything else shows its card, and a click beside them all closes the one open. */
+  private pick(target: CampTarget | null): void {
+    if (!target && !this.selected) return;
     this.element.dispatchEvent(new Event(PICKED, { bubbles: true }));
-    if (target.kind === "missions") {
+    if (target?.kind === "missions") {
       if (this.model) this.emit(this.model.toMissions.intent);
     } else {
       this.select(target);

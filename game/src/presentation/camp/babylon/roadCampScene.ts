@@ -74,7 +74,7 @@ function signpost(text: string, label: string): HTMLButtonElement {
 class RoadCampScene implements CampScene {
   readonly element: HTMLElement;
   private readonly look: CampLook;
-  private readonly pick: (target: CampTarget) => void;
+  private readonly pick: (target: CampTarget | null) => void;
   private readonly sheets: SheetMaker;
   private readonly engine: AbstractEngine;
   private readonly scene: Scene;
@@ -100,11 +100,12 @@ class RoadCampScene implements CampScene {
   private stale = true;
   private last = performance.now();
 
-  constructor({ look }: CampSetting, pick: (target: CampTarget) => void, sheets: SheetMaker, whereabouts: Whereabouts, makeEngine: CampEngineFactory, readModel: ReadModel, drawn: CampDrawingMaker) {
+  constructor({ look }: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts, makeEngine: CampEngineFactory, readModel: ReadModel, drawn: CampDrawingMaker) {
     this.look = look;
     this.pick = pick;
     this.sheets = sheets;
-    this.canvas = el("canvas", { className: "camp-canvas", attrs: { "aria-hidden": "true" } });
+    // Whatever can be picked lies over the picture, so a click on the picture itself is one beside all of it.
+    this.canvas = el("canvas", { className: "camp-canvas", attrs: { "aria-hidden": "true" }, onClick: () => this.pick(null) });
     const layer = el("div", { className: "camp-overlay" });
     this.element = el("div", { className: "camp-scene road", attrs: { "data-testid": "camp-scene", "data-scene": "camp", "data-state": "loading" } }, this.canvas, layer);
     this.overlay = new Overlay(layer);

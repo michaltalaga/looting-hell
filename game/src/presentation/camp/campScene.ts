@@ -114,8 +114,8 @@ export interface CampScene {
   dispose(): void;
 }
 
-/** Makes a camp scene, which reports what the player picks. One the player walks about in starts at their `whereabouts` and keeps them. */
-export type CampSceneMaker = (setting: CampSetting, pick: (target: CampTarget) => void, sheets: SheetMaker, whereabouts: Whereabouts) => CampScene;
+/** Makes a camp scene, which reports what the player picks, or null once they click where there is nothing to pick. One the player walks about in starts at their `whereabouts` and keeps them. */
+export type CampSceneMaker = (setting: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts) => CampScene;
 
 /** The same target, whatever object holds it. */
 export function isSameTarget(a: CampTarget | null, b: CampTarget | null): boolean {

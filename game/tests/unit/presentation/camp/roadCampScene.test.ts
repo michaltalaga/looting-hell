@@ -21,7 +21,7 @@ const FRAMES = 12;
 let art = smoothArt;
 let stage: NullStage;
 let scene: CampScene;
-let picks: CampTarget[];
+let picks: (CampTarget | null)[];
 let reads: string[];
 let missing: string | null;
 /** When the gate's model comes. */
@@ -165,6 +165,21 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(rings()).toBe(2);
     at('[data-plot="smithy"]').dispatchEvent(new Event("pointerleave"));
     expect(rings()).toBe(1);
+  });
+
+  it("reports a click beside everything that can be picked, but not the end of a drag there", async () => {
+    scene.show(CAMP);
+    await draw(1);
+    const pointer = (type: string, x: number) => at("canvas").dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: 700 }), { pointerId: 1 }));
+    pointer("pointerdown", 600);
+    pointer("pointermove", 400);
+    pointer("pointerup", 400);
+    pointer("click", 400);
+    expect(picks).toEqual([]);
+    pointer("pointerdown", 600);
+    pointer("pointerup", 600);
+    pointer("click", 600);
+    expect(picks).toEqual([null]);
   });
 
   describe("a building", () => {

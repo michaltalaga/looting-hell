@@ -5,7 +5,7 @@ import { plainCampScene } from "../../../../src/presentation/camp/plainCampScene
 import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
 import { building, CAMP, fighter, LOOK, PICTURES, settle, SHEETS } from "./campFixtures";
 
-let picks: CampTarget[];
+let picks: (CampTarget | null)[];
 let scene: CampScene;
 
 const at = (selector: string) => {
