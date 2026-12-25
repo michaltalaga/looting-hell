@@ -19,6 +19,8 @@ const ROAD = { half: 2.5, whole: 1.5, bank: STREAM.halfWidth + 0.9 } as const;
 const ROAD_COLUMNS = 6;
 /** Each layer lies this far over the one under it, in metres, and is drawn after it. */
 const LAYER = 0.02;
+/** The ground's layers, from the lowest up. */
+export const OVER = { mud: 0, grass: 1, road: 2 } as const;
 
 /** What a corner of the ground carries to whatever draws it: four numbers from 0 to 1. */
 export type Corner = readonly [red: number, green: number, blue: number, alpha: number];
@@ -42,6 +44,12 @@ export function roadway(plan: RoadPlan, over: number, corner: (at: GroundPoint) 
     });
   });
   return sheet(places, ROAD_COLUMNS + 1, plan, over, corner);
+}
+
+/** How high the ground is where somebody stands or lies, with what grows or is laid on it there. */
+export function groundUnderfoot(plan: RoadPlan, at: GroundPoint): number {
+  const over = cobbledAt(plan, at) > 0 ? OVER.road : grassAt(plan, at) > 0 ? OVER.grass : OVER.mud;
+  return plan.heightAt(at) + over * LAYER;
 }
 
 /** Rows of places as a sheet over the ground, its texture laid from above, in metres. */

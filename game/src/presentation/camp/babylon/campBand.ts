@@ -17,8 +17,8 @@ import { turnOf } from "./campModels";
 const FLOATS_PER_MATRIX = 16;
 /** The pose a figure's hands are closed in round what they hold: the camp's clips leave fingers as this one has them. */
 const HANDS_CLOSED = "idle";
-/** How far over the ground the spot of shadow under a fighter lies, in metres. */
-const SHADOW_LIFT = 0.05;
+/** How far over the ground the spot of shadow under a fighter lies, and how far past the body it reaches in all on either way, in metres. */
+const SHADOW = { lift: 0.05, past: 0.5 } as const;
 
 /** Someone in the camp: how they look, what they do and where. */
 export interface CastMember {
@@ -109,7 +109,6 @@ export class CampBand {
     const clip = body.clips.values().next().value;
     if (!clip) return;
     const place = Matrix.RotationY(turnOf(turn)).multiply(Matrix.Translation(x, height + pose.raised, z));
-    this.shadow?.add(Matrix.Translation(x, height + SHADOW_LIFT + pose.raised, z));
     // Everybody starts at their own point of the clip, so two who do the same don't move as one.
     const offset = spread(member.id) * (clip.end - clip.start);
     const still = pose.at === undefined ? null : Math.round(clip.start + pose.at * (clip.end - clip.start));
@@ -120,6 +119,7 @@ export class CampBand {
     }
     const row = still ?? shownRow(this.time, clip, offset);
     this.posed.push({ body, row, placement: place });
+    if (this.shadow && pose.raised === 0) this.shadow.add(under(body, row, this.shadow.mesh.getBoundingInfo().boundingBox.extendSize.x * 2).multiply(place));
     if (pose.holds) { for (const part of figure.held) this.drawHeld(part, body, row, place); }
   }
 
@@ -186,6 +186,22 @@ export class CampBand {
     }
     return found;
   }
+}
+
+/** Lays a spot this wide under a body as it is held in this row: as it is under somebody standing, drawn out along somebody lying. */
+function under({ joints }: BakedBody, row: number, wide: number): Matrix {
+  const [across, along] = [0, 2].map((axis) => {
+    const places = joints.map((joint) => joint[row * 3 + axis] ?? 0);
+    const [least, most] = [Math.min(...places), Math.max(...places)];
+    return { middle: (least + most) / 2, size: Math.max(1, (most - least + SHADOW.past) / wide) };
+  }) as [Spread, Spread];
+  return Matrix.Scaling(across.size, 1, along.size).multiply(Matrix.Translation(across.middle, SHADOW.lift, along.middle));
+}
+
+/** Where the middle of something is on one way over the ground, and how many times as large it is drawn that way. */
+interface Spread {
+  readonly middle: number;
+  readonly size: number;
 }
 
 /** A repeatable share from 0 to 1 for a fighter. */

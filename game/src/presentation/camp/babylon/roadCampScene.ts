@@ -20,6 +20,7 @@ import { CampStage } from "./campStage";
 import type { FighterPlace } from "./campStage";
 import { Curtain } from "./curtain";
 import { lookOf, Overlay, seenBy } from "./overlay";
+import { groundUnderfoot } from "./roadLand";
 
 /** Makes the engine that draws on the canvas: WebGL in the browser. */
 export type CampEngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
@@ -140,12 +141,12 @@ class RoadCampScene implements CampScene {
     if (!stage) return;
     const { band, places, beds } = stage.settle(model, this.look, plan);
     this.showBuildings(model.buildings, plan);
-    beds.forEach((bed, index) => stage.models.place(`bed ${index}`, { ...bed, model: this.look.models.bed, height: plan.heightAt(bed) }));
+    beds.forEach((bed, index) => stage.models.place(`bed ${index}`, { ...bed, model: this.look.models.bed, height: groundUnderfoot(plan, bed) }));
     stage.models.keepOnly((name) => !name.startsWith("bed ") || Number(name.slice("bed ".length)) < beds.length);
     stage.band.show(band);
     const present = new Set(["missions", "hire", ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => `fighter ${id}`)]);
     for (const place of places) this.showFighter(place);
-    this.showHire(pointAt(this.look.gathering.hire, plan.heightAt(this.look.gathering.hire)));
+    this.showHire(pointAt(this.look.gathering.hire, groundUnderfoot(plan, this.look.gathering.hire)));
     this.showBoard(plan, model);
     for (const [name, { button, covering }] of this.pickables) {
       if (present.has(name)) continue;
@@ -209,7 +210,7 @@ class RoadCampScene implements CampScene {
     if (!visit || visit.back || !standing) return;
     const view = { wide: this.element.clientWidth, high: this.element.clientHeight };
     if (view.wide === 0) return;
-    stage.camera.lead(readingSpot(standing, stage.plan.heightAt(standing), this.model?.missions.length ?? 0, visit.sheets.room(), view, stage.camera.camera.fov), visit.atOnce);
+    stage.camera.lead(readingSpot(standing, groundUnderfoot(stage.plan, standing), this.model?.missions.length ?? 0, visit.sheets.room(), view, stage.camera.camera.fov), visit.atOnce);
     if (stage.camera.atSpot && !this.curtain.isClosed) visit.come();
   }
 
@@ -301,7 +302,7 @@ class RoadCampScene implements CampScene {
   private showBoard(plan: RoadPlan, { missions }: CampSceneModel): void {
     const board = missionBoardOf(this.look.gathering);
     if (!board) return;
-    const at = pointAt(board, plan.heightAt(board));
+    const at = pointAt(board, groundUnderfoot(plan, board));
     const button = this.pickable("missions", { kind: "missions" }, "camp-figure-button board", "Mission board", at, RING.board, { "data-focus": "board" });
     button.replaceChildren(el("span", { className: "plate" }, "Missions"));
     this.overlay.lay(button, at, BOARD.high, BOARD.wide / BOARD.high);

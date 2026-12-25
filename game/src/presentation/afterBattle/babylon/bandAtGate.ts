@@ -11,6 +11,7 @@ import { CampModels, pointAt } from "../../camp/babylon/campModels";
 import { Curtain } from "../../camp/babylon/curtain";
 import { Overlay } from "../../camp/babylon/overlay";
 import type { CampEngineFactory } from "../../camp/babylon/roadCampScene";
+import { groundUnderfoot } from "../../camp/babylon/roadLand";
 import type { CampFigure, CampLook } from "../../camp/road/campLook";
 import type { Standing } from "../../camp/road/ground";
 import { POSES } from "../../camp/road/poses";
@@ -161,7 +162,7 @@ class BandAtGate implements AfterBattleView {
       if (!figure || !spot) return [];
       const downed = this.downed.get(id);
       const up = downed ? this.upOf(downed) : 1;
-      return [{ id, figure, pose: poseUp(up, figure), x: spot.x, z: spot.z, turn: spot.turn * (downed ? 1 - up : 1), height: this.ground.heightAt(spot) }];
+      return [{ id, figure, pose: poseUp(up, figure), x: spot.x, z: spot.z, turn: spot.turn * (downed ? 1 - up : 1), height: groundUnderfoot(this.ground, spot) }];
     });
   }
 
@@ -173,7 +174,7 @@ class BandAtGate implements AfterBattleView {
 
   private footOf(fighterId: string): Vector3 {
     const spot: Standing = this.line.spots.get(fighterId) ?? { x: 0, z: FIRST_ROW, turn: 0 };
-    return pointAt(spot, this.ground.heightAt(spot));
+    return pointAt(spot, groundUnderfoot(this.ground, spot));
   }
 
   private layTags(): void {

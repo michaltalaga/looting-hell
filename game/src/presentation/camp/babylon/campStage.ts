@@ -5,7 +5,7 @@ import { arrangeBand } from "../road/arrangeBand";
 import type { Placement } from "../road/arrangeBand";
 import type { CampLook } from "../road/campLook";
 import { missionBoardOf } from "../road/gathering";
-import type { GroundPoint, Standing } from "../road/ground";
+import type { Standing } from "../road/ground";
 import { POSES } from "../road/poses";
 import type { RoadPlan } from "../road/roadPlan";
 import type { Whereabouts } from "../road/whereabouts";
@@ -16,6 +16,7 @@ import { CampModels, pointAt } from "./campModels";
 import type { Curtained } from "./curtain";
 import { MissionSheets } from "./missionSheets";
 import { RoadCamera } from "./roadCamera";
+import { groundUnderfoot } from "./roadLand";
 
 /** How far behind the gate's threshold its fire burns, in metres. */
 const THROAT = 2.6;
@@ -36,7 +37,7 @@ export interface FighterPlace {
 
 export function placeOf({ id, x, z, doing }: Placement, plan: RoadPlan): FighterPlace {
   const takes = doing === "lie" ? TAKES.lying : LOW.has(doing) ? TAKES.low : TAKES.standing;
-  return { id, ground: pointAt({ x, z }, plan.heightAt({ x, z })), raised: POSES[doing].raised, ...takes };
+  return { id, ground: pointAt({ x, z }, groundUnderfoot(plan, { x, z })), raised: POSES[doing].raised, ...takes };
 }
 
 /** Who is where in the camp, and the beds put out. */
@@ -76,7 +77,7 @@ export class CampStage implements Curtained {
     this.models = new CampModels(scene, library, this.drawing, restood);
     this.band = new CampBand(scene, library, this.drawing);
     const board = missionBoardOf(look.gathering);
-    this.sheets = board ? new MissionSheets(scene, this.drawing, board, plan.heightAt(board), restood) : null;
+    this.sheets = board ? new MissionSheets(scene, this.drawing, board, groundUnderfoot(plan, board), restood) : null;
     this.furnish(look);
   }
 
@@ -100,7 +101,7 @@ export class CampStage implements Curtained {
     const places = fighters.map((fighter) => placeOf(fighter, plan));
     const band = fighters.flatMap(({ id, doing, ...at }) => {
       const figure = look.figureOf(recruitOf.get(id) ?? "");
-      return figure ? [{ id, figure, pose: POSES[doing], ...at, height: plan.heightAt(at) }] : [];
+      return figure ? [{ id, figure, pose: POSES[doing], ...at, height: groundUnderfoot(plan, at) }] : [];
     });
     return { band, places, beds };
   }
@@ -126,11 +127,11 @@ export class CampStage implements Curtained {
 
   /** Puts down what every camp has and what stands where this band gathers. */
   private furnish({ gathering, roadside, models, sceneryModel }: CampLook): void {
-    const on = (at: GroundPoint) => this.plan.heightAt(at);
-    this.models.place("gate", { ...this.plan.gate, model: models.gate, height: on(this.plan.gate) });
+    const { gate } = this.plan;
+    this.models.place("gate", { ...gate, model: models.gate, height: this.plan.heightAt(gate) });
     this.models.place("bridge", { ...this.plan.bridge, model: models.bridge, height: 0 });
     [...gathering.scenery, ...roadside].forEach(({ model, x, z, turn, scale }, index) => {
-      this.models.place(`scenery ${index}`, { x, z, turn, ...(scale === undefined ? {} : { scale }), model: sceneryModel(model), height: on({ x, z }) });
+      this.models.place(`scenery ${index}`, { x, z, turn, ...(scale === undefined ? {} : { scale }), model: sceneryModel(model), height: groundUnderfoot(this.plan, { x, z }) });
     });
   }
 }

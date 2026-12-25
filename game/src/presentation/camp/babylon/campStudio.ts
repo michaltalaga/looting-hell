@@ -11,7 +11,7 @@ import type { StudioArt } from "./studioArt";
 import { until } from "./until";
 
 /** Which way of taking pictures this is. Raise it whenever the same models would come out looking different, so that those made ahead (`tools/campPictures/`) are made again. */
-export const STUDIO_RECIPE = 2;
+export const STUDIO_RECIPE = 3;
 
 /** How a fighter's picture is taken: its usual size in points, how much of the world is in it from top to bottom, in metres, from how far, and how far down the camera looks, in radians. Head to toe, which is what a place shows of them at least; everybody at one scale, so a brute is seen to be bigger. */
 const SHOT = { width: 360, height: 640, metres: 2, away: 9, down: 0.06 } as const;

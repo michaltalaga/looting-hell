@@ -13,7 +13,7 @@ const GLOWING = 0.6;
 /** How much of the camp's light pale paper gives back, and how much it shines of its own: so that it can be made out as well in a dim corner as beside a lamp, where it would glare. */
 const PAPER = { lit: new Color3(0.2, 0.17, 0.13), own: new Color3(0.19, 0.168, 0.13) } as const;
 /** The soft shadow under a fighter: how wide, in metres, and how dark. */
-const SPOT = { width: 1.25, dark: 0.62 } as const;
+const SPOT = { width: 1.25, dark: 0.8 } as const;
 
 /** The camp's things as their models are, in ordinary 3D. `spot`: a soft round spot, shared, not owned; `keyed`: things that stand still take the fighters' own light too. */
 export function smoothDress(scene: Scene, camera: Camera, spot: Texture, keyed = false): CampDress {

@@ -58,6 +58,8 @@ const at = (selector: string) => {
 };
 /** How many of a kind of mesh the graphics card draws, all their copies counted. */
 const copiesOf = (named: (mesh: AbstractMesh) => boolean) => drawn().meshes.filter(named).reduce((sum, mesh) => sum + (mesh as Mesh).thinInstanceCount, 0);
+/** Where each copy of a kind of mesh is. */
+const places = (named: (mesh: AbstractMesh) => boolean) => (drawn().meshes.filter(named) as Mesh[]).flatMap((mesh) => (mesh.thinInstanceCount > 0 ? mesh.thinInstanceGetWorldMatrices().map((matrix) => matrix.getTranslation()) : []));
 const bodies = () => copiesOf((mesh) => mesh.name.endsWith("body"));
 /** How many rings lie on the ground: each a mesh of its own in ordinary 3D, copies of one in pixel art. */
 const rings = () => drawn().meshes.filter((mesh) => mesh.name.startsWith("camp ring ") && mesh.isEnabled()).length + copiesOf((mesh) => mesh.name === "rings");
@@ -125,6 +127,13 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(bodies()).toBe(4);
     // Somebody with no figure can still be picked.
     expect(at('[data-fighter="g"]')).toBeTruthy();
+  });
+
+  it("stands everybody on top of the road, not in it", async () => {
+    scene.show({ ...CAMP, band: [fighter("a", { leader: true })] });
+    await draw();
+    const [leader] = places((mesh) => mesh.name.endsWith("body"));
+    expect(leader!.y).toBeCloseTo(roadHeightNear(leader!), 2);
   });
 
   it("has those whose bodies have no moves for the camp stand about, whatever the others do", async () => {

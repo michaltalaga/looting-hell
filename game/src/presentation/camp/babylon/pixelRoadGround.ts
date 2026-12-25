@@ -11,7 +11,7 @@ import type { Tones } from "../../battle/babylon/pixel/pixelShaders";
 import { TILE_SIZE } from "../../battle/babylon/pixel/pixelTile";
 import type { RoadPlan } from "../road/roadPlan";
 import { campStream } from "./campStream";
-import { burntAt, cobbledAt, grassAt, roadway, wetAt, wholeGround } from "./roadLand";
+import { burntAt, cobbledAt, grassAt, OVER, roadway, wetAt, wholeGround } from "./roadLand";
 
 /** The light on slopes: the hill and the valley's sides fall away from it a step at a time; level ground keeps its own colours. */
 const SLOPE_TONES: Tones = [
@@ -92,8 +92,8 @@ export class PixelRoadGround {
     const stream = new LiquidView(scene, (kind) => materials.liquid(kind));
     stream.show(new Map([["blood", campStream()]]));
     this.drawn = [
-      laid(scene, "camp ground", wholeGround(plan, 0, (at) => [wetAt(at), burntAt(at), grassAt(plan, at), 1]), material("camp ground", GROUND_FRAGMENT)),
-      laid(scene, "camp road", roadway(plan, 2, (at) => [0, burntAt(at), 0, cobbledAt(plan, at)]), material("camp road", ROAD_FRAGMENT)),
+      laid(scene, "camp ground", wholeGround(plan, OVER.mud, (at) => [wetAt(at), burntAt(at), grassAt(plan, at), 1]), material("camp ground", GROUND_FRAGMENT)),
+      laid(scene, "camp road", roadway(plan, OVER.road, (at) => [0, burntAt(at), 0, cobbledAt(plan, at)]), material("camp road", ROAD_FRAGMENT)),
       ...stream.drawn,
     ];
   }

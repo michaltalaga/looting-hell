@@ -7,7 +7,7 @@ import { TexturedSurfaces } from "../../battle/babylon/texturedSurfaces";
 import type { GroundPoint } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
 import { campStream } from "./campStream";
-import { burntAt, cobbledAt, grassAt, roadway, wetAt, wholeGround } from "./roadLand";
+import { burntAt, cobbledAt, grassAt, OVER, roadway, wetAt, wholeGround } from "./roadLand";
 
 /** The colours of the ground by what lies there, as they tint its texture. */
 const COLOURS = { mud: "#6d543d", wet: "#3d2a22", scorched: "#40302d", withered: "#8b7a5e" } as const;
@@ -17,9 +17,9 @@ const COBBLES = { clean: [0.72, 0.66, 0.62], burnt: [0.324, 0.297, 0.279] } as c
 /** The camp's ground: the muddy valley and its hill, dead grass in patches, the cobbled road, and the red stream. */
 export function roadGround(scene: Scene, plan: RoadPlan): readonly Mesh[] {
   const surfaces = new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene));
-  const mud = layer(scene, "camp ground", surfaces.ground("ground"), wholeGround(plan, 0, (at) => [...tintAt(at), 1]));
-  const grass = layer(scene, "camp grass", surfaces.ground("grass"), wholeGround(plan, 1, (at) => [...linear(COLOURS.withered), grassAt(plan, at)]), 1);
-  const road = layer(scene, "camp road", surfaces.ground("road"), roadway(plan, 2, (at) => [...cobblesAt(at), cobbledAt(plan, at)]), 2);
+  const mud = layer(scene, "camp ground", surfaces.ground("ground"), wholeGround(plan, OVER.mud, (at) => [...tintAt(at), 1]));
+  const grass = layer(scene, "camp grass", surfaces.ground("grass"), wholeGround(plan, OVER.grass, (at) => [...linear(COLOURS.withered), grassAt(plan, at)]), OVER.grass);
+  const road = layer(scene, "camp road", surfaces.ground("road"), roadway(plan, OVER.road, (at) => [...cobblesAt(at), cobbledAt(plan, at)]), OVER.road);
   const stream = new LiquidView(scene, (kind) => surfaces.liquid(kind));
   stream.show(new Map([["blood", campStream()]]));
   for (const mesh of stream.drawn) mesh.freezeWorldMatrix();
