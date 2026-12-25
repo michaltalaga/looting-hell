@@ -29,6 +29,7 @@ import { CampStyles } from "./presentation/camp/campStyles";
 import { plainCampScene } from "./presentation/camp/plainCampScene";
 import { noDragging } from "./presentation/dom/noDragging";
 import { afterBattleSounds } from "./presentation/sound/afterBattleSounds";
+import { buildingSounds } from "./presentation/sound/buildingSounds";
 import { OptionsTray } from "./presentation/options/optionsTray";
 import type { ReadModel } from "./presentation/battle/babylon/modelLibrary";
 import { siteModelFiles } from "./presentation/battle/siteModelFiles";
@@ -92,7 +93,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
   const game = composeGame({
     view: new DomStrategicView(
       app,
-      { styles, standIn: plainCampScene, ...editing },
+      { styles, standIn: plainCampScene, hear: buildingSounds(sounds, () => performance.now() / 1000), ...editing },
       new ParchmentBoard(MISSION_PICTURES),
       new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES),
       { options: [new OptionsTray(options, [{ label: "Show statistics", open: showStatistics }]).element], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },

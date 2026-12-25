@@ -108,6 +108,19 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
 
   hammering: stretches(PLANKS, [0.15, 2.2], [3.95, 6], [6.1, 7.75]),
   sawing: [{ ...fading(0.3, { file: "wood/saw.ogg" }), fadeIn: 0.15 }],
+  "board-driven": [
+    shot({ file: "wood/wood_hammer_01.ogg", filter: slowed(0.8) }, { file: "wood/wood_hit_01.ogg", gain: -6 }),
+    shot({ file: "wood/wood_hammer_02.ogg", filter: slowed(0.8) }, { file: "wood/wood_hit_03.ogg", gain: -6 }),
+    shot({ file: "wood/wood_hammer_01.ogg", filter: slowed(0.7) }, { file: "wood/wood_hit_05.ogg", gain: -6 }),
+    shot({ file: "wood/wood_hammer_02.ogg", filter: slowed(0.9) }, { file: "wood/wood_hit_01.ogg", gain: -8 }),
+  ],
+  "timber-lands": ["wood/wood_hit_01.ogg", "wood/wood_hit_03.ogg", "wood/wood_hit_05.ogg"].map((file) => shot({ file, filter: slowed(0.55) }, { file: "falls/stomp_01.ogg", at: 0.01, gain: -5 })),
+  "stone-lands": [
+    shot({ file: "flesh/item_stone_01.ogg", filter: slowed(0.45) }, { file: "falls/stomp_01.ogg", at: 0.02, gain: -3, filter: slowed(0.8) }),
+    shot({ file: "flesh/item_stone_02.ogg", filter: slowed(0.45) }, { file: "falls/stomp_01.ogg", at: 0.02, gain: -3, filter: slowed(0.7) }),
+    shot({ file: "flesh/item_stone_01.ogg", filter: slowed(0.38) }, { file: "falls/stomp_01.ogg", at: 0.03, gain: -4, filter: slowed(0.65) }),
+  ],
+  "cloth-drawn": ["swings/swish-1.flac", "swings/swish-4.flac", "swings/swish-9.flac"].map((file, take) => fading(0.15, { file, filter: `${slowed(0.24)},lowpass=f=1600` }, { file: `household/bookFlip${take === 1 ? 3 : 2}.ogg`, at: 0.05, gain: -5, filter: slowed(0.6) })),
   anvil: [fading(0.4, { file: "anvil/forger.ogg" })],
   bell: [fading(0.8, { file: "bells/bell_01.ogg" })],
 

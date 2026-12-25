@@ -4,15 +4,13 @@ import type { GameSound, SoundTheme } from "../../domain/model/sound";
 import type { SessionEvent } from "../campaignSession";
 import type { SoundPlayer } from "./soundPlayer";
 
-/** What each thing that happens in a campaign sounds like; most happen quietly. */
+/** What each thing that happens in a campaign sounds like; most happen quietly, or are heard as they are seen, as a building going up is. */
 const HEARD: Readonly<Partial<Record<DomainEvent["type"], GameSound>>> = {
   fundsGained: "coins",
   fundsSpent: "coins",
-  improvementRaised: "hammering",
-  improvementFinished: "anvil",
   missionChosen: "parchment",
 };
-/** Seconds between two sounds of one step, such as paying for a building and the hammers starting on it. */
+/** Seconds between two sounds of one step, such as choosing a mission and being paid for it. */
 const APART = 0.45;
 
 /** What is heard between fights: the camp's music and surroundings, with hammers where a building goes up, and what happens there. */

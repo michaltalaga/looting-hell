@@ -39,6 +39,10 @@ const CAMP = kind("camp", {
   parchment: ["Parchment", 0.5],
   hammering: ["Hammering", 0.3],
   sawing: ["Sawing", 0.15],
+  "board-driven": ["A board is knocked on", 0.3],
+  "timber-lands": ["A beam lands", 0.35],
+  "stone-lands": ["Stone grinds", 0.4],
+  "cloth-drawn": ["A tent's cloth is drawn", 0.35],
   anvil: ["A building done", 0.4],
 });
 

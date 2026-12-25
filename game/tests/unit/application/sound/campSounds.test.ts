@@ -36,10 +36,10 @@ describe("the camp's sounds", () => {
     expect(strays(player)).toContain("hammering");
   });
 
-  it("answer what happens, one after another: gold first, then the hammers it pays for", () => {
+  it("answer what happens, one after another: gold first, then what comes of it", () => {
     const { player, camp } = setUp();
-    camp.hear(changed([spent(100), RAISED]));
-    expect(player.played.map(({ sound }) => sound)).toEqual(["coins", "hammering"]);
+    camp.hear(changed([{ type: "missionChosen" }, spent(100)] as unknown as DomainEvent[]));
+    expect(player.played.map(({ sound }) => sound)).toEqual(["parchment", "coins"]);
     expect(player.played[1]!.after).toBeGreaterThan(player.played[0]!.after);
   });
 
@@ -62,7 +62,7 @@ describe("the camp's sounds", () => {
     camp.hear(changed([{ type: "fighterDied", fighterId: "f1" }, spent(80), { type: "improvementFinished", improvementId: "forge", level: 1 }], campWith({}, "aftermath")));
     expect(player.heard()).toEqual([]);
     camp.hear(changed([{ type: "phaseChanged", phase: "camp" }]));
-    expect(player.heard()).toEqual(["coins", "anvil"]);
+    expect(player.heard()).toEqual(["coins"]);
     camp.hear(changed([{ type: "phaseChanged", phase: "board" }]));
     expect(player.heard()).toEqual([]);
   });
