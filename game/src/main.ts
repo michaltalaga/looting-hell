@@ -1,5 +1,6 @@
 import KEPT_FILES from "virtual:kept-files";
 import { composeGame } from "./composition/composeGame";
+import { composeOptions } from "./composition/composeOptions";
 import { campSounds, composeSound } from "./composition/composeSound";
 import type { BattleReportSource } from "./domain/ports/battleReportSource";
 import type { DebugAccess } from "./domain/ports/debugAccess";
@@ -21,7 +22,7 @@ import { campStylesToOpen, SETTINGS_PREFIX } from "./composition/campChoice";
 import { plainCampScene } from "./presentation/camp/plainCampScene";
 import { noDragging } from "./presentation/dom/noDragging";
 import { afterBattleSounds } from "./presentation/sound/afterBattleSounds";
-import { SoundTray } from "./presentation/sound/soundTray";
+import { OptionsTray } from "./presentation/options/optionsTray";
 import type { ReadModel } from "./presentation/battle/babylon/modelLibrary";
 import { siteModelFiles } from "./presentation/battle/siteModelFiles";
 import { KeyValueSettingStore } from "./infrastructure/storage/keyValueSettingStore";
@@ -39,7 +40,8 @@ const servedAt = keptAddresses(KEPT_FILES);
 const readModel: ReadModel = (url) => siteModelFiles((address) => fetch(servedAt(address))).read(url);
 
 const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
-const sounds = composeSound(window, settings);
+const options = composeOptions(settings);
+const sounds = composeSound(window, options.sound);
 const fetchFromSite = (address: string, init: RequestInit) => window.fetch(address, init);
 const library = new CloudGameLibrary(fetchFromSite);
 const ownComputer = onOwnComputer(window.location);
@@ -49,7 +51,7 @@ const navigator = new LocationNavigator((url) => window.location.assign(url), PA
 
 /** Missions fought turn by turn, whose 3D engine loads only when a player first leads their roster into one. `onReturn` is told when the player is back at camp. */
 function boardBattles(random: RandomSource, onReturn: () => void): BattleReportSource {
-  return { fight: (roster, encounter) => import("./tacticsOverlay").then(({ fightOnBoard }) => fightOnBoard(roster, encounter, random, settings, sounds)).finally(onReturn) };
+  return { fight: (roster, encounter) => import("./tacticsOverlay").then(({ fightOnBoard }) => fightOnBoard(roster, encounter, random, { settings, options, sounds })).finally(onReturn) };
 }
 
 const styles = campStylesToOpen(window.location.search, settings, readModel);
@@ -71,7 +73,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
   // Only the game run on the developer's own machine has the content editor beside it: a built game has no trace of this.
   const editing = import.meta.env.DEV ? (await import("./localEditing")).localEditing(window) : {};
   const random = new SeededRandom(seedFrom(window.location.search, freshSeed));
-  const heard = campSounds(sounds.player);
+  const heard = campSounds(sounds);
   const enterCamp = () => heard.enter(game.session.state);
   const game = composeGame({
     view: new DomStrategicView(
@@ -79,7 +81,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
       { styles, standIn: plainCampScene, ...editing },
       new ParchmentBoard(MISSION_PICTURES),
       new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES),
-      { options: [new SoundTray(sounds.options).element], announce: afterBattleSounds(sounds.player) },
+      { options: [new OptionsTray(options).element], announce: afterBattleSounds(sounds) },
     ),
     store: new LibraryCampaignStore(library, gameId, campaign, {
       onFailure: (error) => console.warn("The game couldn't be saved", error),

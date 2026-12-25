@@ -1,0 +1,24 @@
+/* The options: how fast fighters move, then the volumes. */
+.options-panel {
+  --gold: #e6c06a;
+  --muted: #b3a68c;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  text-align: left;
+}
+.pace-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #3a2d23;
+}
+.pace-panel .option-switch {
+  /* Dark on any card, a warband's parchment too. */
+  background: #17120e;
+}
+.pace-panel .option-switch button {
+  flex: auto;
+  padding: 4px 8px;
+}

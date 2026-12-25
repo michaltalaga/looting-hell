@@ -14,11 +14,10 @@ import type { FighterFigure } from "../../../src/presentation/battle/fighterFigu
 import type { TrialFigures } from "../../../src/presentation/battle/trialFigure";
 import { openingOnBand } from "../../../src/presentation/battle/tactics/openingView";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
-import { STEP_BY_STEP } from "../../../src/rules/battle/tactics/stepByStepPlayback";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
-import { boardOf, fighterOf } from "../support/battleFixtures";
+import { boardOf, fighterOf, USUAL_PLAYBACK } from "../support/battleFixtures";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 const read = (url: string) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url))));
@@ -215,8 +214,8 @@ describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURE
     const distance = nextDistance();
     let time = 10;
     const reached: { readonly landed: boolean; readonly z: number }[] = [];
-    const { landsAfter, endsAfter } = STEP_BY_STEP.strike;
-    const striking = swinging(fighter, { ...fighter, id: "target", at: { x: SPOT.x, z: SPOT.z + distance } }, time, STEP_BY_STEP.strike);
+    const { landsAfter, endsAfter } = USUAL_PLAYBACK.strike;
+    const striking = swinging(fighter, { ...fighter, id: "target", at: { x: SPOT.x, z: SPOT.z + distance } }, time, USUAL_PLAYBACK.strike);
     const landsAt = time + landsAfter;
     for (const ends = time + endsAfter; time < ends; time += FRAME) {
       crowd.draw([striking], () => figure, time);

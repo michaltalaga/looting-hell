@@ -154,7 +154,7 @@ describe("walking", () => {
     const walked = (outcome as Extract<TacticalOutcome, { ok: true }>).state;
     const a = fighter(walked, "a");
     expect(a.route.at(-1)).toEqual(to);
-    expect(a.activity).toBe("moving");
+    expect(a.activity).toBe("walking");
     expect(walked.activation?.walked).toBe(ctx.space.distance(cell(10, 4), to));
   });
 

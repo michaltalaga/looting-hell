@@ -6,6 +6,7 @@ import { TacticalSession } from "../application/battle/tactics/tacticalSession";
 import type { TacticalView } from "../application/battle/tactics/tacticalView";
 import type { HeardBattle } from "../application/sound/battleSounds";
 import type { BattleSide } from "../domain/battle/battleState";
+import type { Pace } from "../domain/battle/pace";
 import type { GridSpace } from "../domain/battle/ports/gridSpace";
 import type { Weapon } from "../domain/battle/weapon";
 import type { TacticalSessionEvent } from "../domain/battle/tacticalEvents";
@@ -21,7 +22,8 @@ import type { RandomSource } from "../domain/ports/randomSource";
 import { pickFrom } from "../domain/ports/randomSource";
 import { SimpleEventBus } from "../infrastructure/events/simpleEventBus";
 import { EDGE_AND_FAR_HALF } from "../rules/battle/tactics/edgeAndFarHalf";
-import { STEP_BY_STEP } from "../rules/battle/tactics/stepByStepPlayback";
+import { USUAL_PACE } from "../rules/battle/tactics/paces";
+import { stepByStep } from "../rules/battle/tactics/stepByStepPlayback";
 import { StandardTacticalRules } from "../rules/battle/tactics/standardTacticalRules";
 import { charging, flanking } from "../rules/battle/tactics/strikeEdges";
 import { TacticalAi } from "../rules/battle/tactics/tacticalAi";
@@ -46,6 +48,8 @@ export interface TacticsHost {
   readonly encounter?: BattleEncounter;
   readonly view: TacticalView;
   readonly random: RandomSource;
+  /** How fast fighters go their ways now, asked all the time; at the usual pace unless told otherwise. */
+  readonly pace?: () => Pace;
   /** Called once the player leaves the field, with the battle's report. */
   readonly finish: (report: BattleReport) => void;
   /** What the button that leaves the field says; counting the losses, which comes next in a campaign, unless told otherwise. */
@@ -92,7 +96,8 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
     ],
   });
   const bus = new SimpleEventBus<TacticalSessionEvent>();
-  const context = { space, tactics, edges: [flanking, charging], playback: STEP_BY_STEP, random: host.random };
+  const playback = stepByStep(host.pace ?? (() => USUAL_PACE));
+  const context = { space, tactics, edges: [flanking, charging], playback, random: host.random };
   const reportId = `board-${Math.floor(host.random.next() * ID_RANGE).toString(ID_RADIX)}`;
   const currency = theme.loot.find((loot) => loot.kind === "currency");
   const battle = new TacticalBattle({
@@ -116,7 +121,7 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
         currencyPerTakedown: host.encounter ? 0 : CURRENCY_PER_TAKEDOWN,
       })),
   });
-  const heard = { battle, terrain, props: battlefield.props, equipment: theme.equipment, landsAfter: STEP_BY_STEP.strike.landsAfter };
+  const heard = { battle, terrain, props: battlefield.props, equipment: theme.equipment, landsAfter: playback.strike.landsAfter };
   return { battle, space, props: battlefield.props, parts: theme.parts ?? [], heard };
 }
 

@@ -109,7 +109,7 @@ export class TacticsScreen implements TacticalView {
     this.endingScript = script;
   }
 
-  /** Puts options that have nothing to do with this battle, such as those of the sound, in its bar. */
+  /** Puts options that have nothing to do with this battle, such as those of the whole game, in its bar. */
   offerOptions(...options: readonly HTMLElement[]): void {
     this.optionsSlot.replaceChildren(...options);
   }

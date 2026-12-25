@@ -10,7 +10,8 @@ import type { TacticalContext } from "../../../src/application/battle/tactics/ta
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { StandardTacticalRules } from "../../../src/rules/battle/tactics/standardTacticalRules";
 import { charging, flanking } from "../../../src/rules/battle/tactics/strikeEdges";
-import { STEP_BY_STEP } from "../../../src/rules/battle/tactics/stepByStepPlayback";
+import { USUAL_PACE } from "../../../src/rules/battle/tactics/paces";
+import { stepByStep } from "../../../src/rules/battle/tactics/stepByStepPlayback";
 
 /** A prop of the given footprint; other fields as a crate's. */
 export function propOf(id: string, size: Partial<PropDefinition["size"]> = {}, more: Partial<PropDefinition> = {}): PropDefinition {
@@ -62,7 +63,10 @@ export function tacticalOf(fighters: readonly BattleFighter[], more: Partial<Tac
   return { battle: battleOf(fighters), phase: "fighting", reserve: [], zones: [], round: 1, sideToAct: "south", activation: null, spent: [], takedowns: {}, retreated: null, arms: {}, ...more };
 }
 
+/** Moves played out at the usual pace. */
+export const USUAL_PLAYBACK = stepByStep(() => USUAL_PACE);
+
 /** The providers of a turn-based battle on an empty board of hexes, its dice given. */
 export function tacticalContext(random: RandomSource, board: Board = boardOf()): TacticalContext {
-  return { space: new HexSpace(board), tactics: new StandardTacticalRules(), edges: [flanking, charging], playback: STEP_BY_STEP, random };
+  return { space: new HexSpace(board), tactics: new StandardTacticalRules(), edges: [flanking, charging], playback: USUAL_PLAYBACK, random };
 }

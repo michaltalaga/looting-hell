@@ -222,7 +222,7 @@ describe("the fighter crowd", () => {
   }
 
   it("draws every fighter's shown meshes as instances of one mesh each, once its body has loaded", async () => {
-    const fighters = [fighterOf("a", "south"), fighterOf("b", "north", { at: { x: 5, z: 5 }, activity: "moving" })];
+    const fighters = [fighterOf("a", "south"), fighterOf("b", "north", { at: { x: 5, z: 5 }, activity: "walking" })];
     const { scene, crowd } = await crowdWith(fighters);
     expect(crowd.loading).toBe(false);
     expect(drawnCount(scene, "baked body")).toBe(2);

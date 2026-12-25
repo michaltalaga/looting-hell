@@ -16,13 +16,17 @@ import type { Reach } from "./weaponReach";
 import { reachIn } from "./weaponReach";
 
 /** The clip each thing a fighter does plays. */
-const CLIPS: Readonly<Record<Activity, string>> = { idle: "idle", moving: "walk", striking: "attack", down: "death" };
+const CLIPS: Readonly<Record<Activity, string>> = { idle: "idle", walking: "walk", running: "run", striking: "attack", down: "death" };
 /** Only these clips are baked: a body's model holds many more. */
 const PLAYED = new Set(Object.values(CLIPS));
 /** Clips that play once from their start and then hold their last frame. */
 const PLAYED_ONCE = new Set(["death"]);
-/** Rows a second of the walk, twice as fine as the rest: a foot on the ground is seen to slip by up to a row. */
-const RATES = new Map([[CLIPS.moving, 2 * BAKE_FPS]]);
+/** Clips that take a fighter along its way. */
+const STEPPED = new Set([CLIPS.walking, CLIPS.running]);
+/** Rows a second of those, twice as fine as the rest: a foot on the ground is seen to slip by up to a row. */
+const RATES = new Map([...STEPPED].map((clip) => [clip, 2 * BAKE_FPS]));
+/** How fast a body that goes on no feet, such as a worm, is taken to go in its walk as it was made, in metres a second. */
+const FOOTLESS_SPEED = 1.6;
 /** How fast a fighter turns to face a new way, in radians a second. */
 const TURN_SPEED = 10;
 const FLOATS_PER_MATRIX = 16;
@@ -85,8 +89,8 @@ export class FighterCrowd {
   private readonly fits = new WeakMap<HeldPart, Matrix>();
   /** How far ahead of its spot each figure strikes, worked out at its first strike. */
   private readonly reaches = new WeakMap<FighterFigure, Reach>();
-  /** How far each body gets with one round of its walk, worked out as it first sets off; null for one with no feet. */
-  private readonly strides = new WeakMap<BakedBody, number | null>();
+  /** How far a body gets with one round of its walk or run, by the clip's rows, worked out as it first sets off. */
+  private readonly strides = new WeakMap<ClipRows, number>();
   private lastTime = 0;
 
   constructor(scene: Scene, library: ModelLibrary, isFar: FarTest = NEVER_FAR, dress: FighterDress = AS_THE_MODEL) {
@@ -190,7 +194,7 @@ export class FighterCrowd {
 
   /** Keeps track of what a fighter shows: a new clip starts from its first frame, and the fighter turns smoothly. */
   private follow(fighter: BattleFighter, body: BakedBody, time: number, elapsed: number): Shown {
-    const clip = CLIPS[fighter.activity];
+    const clip = clipFor(fighter.activity, body);
     const facing = Math.atan2(fighter.facing.x, fighter.facing.z);
     let shown = this.shown.get(fighter.id);
     if (!shown) {
@@ -211,11 +215,10 @@ export class FighterCrowd {
     return shown;
   }
 
-  /** The one row a fighter shows now, where the battle says which: a strike's by its blow, a walk's by how far it has walked, and a clip that is played once by when it started, staying on its last. Null for a clip that loops by itself. */
+  /** The one row a fighter shows now, where the battle says which: a strike's by its blow, a walk's or a run's by how far it has got, and a clip that is played once by when it started, staying on its last. Null for a clip that loops by itself. */
   private stillRow(shown: Shown, { blow }: BattleFighter, { body, rows, reach }: { readonly body: BakedBody; readonly rows: ClipRows; readonly reach: Reach | null }, time: number): number | null {
     if (blow && reach) return strikeRow(blow, time, rows, reach);
-    const stride = shown.clip === CLIPS.moving ? this.stride(body, rows) : null;
-    if (stride !== null) return walkRow(shown.walked, stride, rows, shown.offset / (rows.end - rows.start));
+    if (STEPPED.has(shown.clip)) return walkRow(shown.walked, this.stride(body, rows), rows, shown.offset / (rows.end - rows.start));
     return PLAYED_ONCE.has(shown.clip) ? Math.min(rows.end, rows.start + Math.floor((time - shown.startedAt) * rows.rate)) : null;
   }
 
@@ -240,12 +243,12 @@ export class FighterCrowd {
     return reach;
   }
 
-  /** How far a body gets with one round of its walk. */
-  private stride(body: BakedBody, walk: ClipRows): number | null {
-    let stride = this.strides.get(body);
+  /** How far a body gets with one round of its walk or run. */
+  private stride(body: BakedBody, rows: ClipRows): number {
+    let stride = this.strides.get(rows);
     if (stride === undefined) {
-      stride = strideIn(body.joints, walk);
-      this.strides.set(body, stride);
+      stride = strideIn(body.joints, rows) ?? (FOOTLESS_SPEED * (rows.end - rows.start)) / rows.rate;
+      this.strides.set(rows, stride);
     }
     return stride;
   }
@@ -298,6 +301,12 @@ export class FighterCrowd {
     }
     return found && !(found instanceof Promise) ? found : null;
   }
+}
+
+/** The clip a body plays for what its fighter does: one that never learned to run walks faster. */
+function clipFor(activity: Activity, body: BakedBody): string {
+  const clip = CLIPS[activity];
+  return clip === CLIPS.running && !body.clips.has(clip) ? CLIPS.walking : clip;
 }
 
 /** A fighter's turn and move, into the matrix given. */

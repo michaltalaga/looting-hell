@@ -2,6 +2,7 @@ import KEPT_FILES from "virtual:kept-files";
 import type { TrialMood } from "./composition/composeTrial";
 import { bandSizeFrom, composeTrial, FIRST_TRIAL_LOOK, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_CHOICES, TRIAL_MOODS, trialLooks, trialPlaces } from "./composition/composeTrial";
 import { browserSplash } from "./composition/browserSplash";
+import { composeOptions } from "./composition/composeOptions";
 import { battleSplashes, composeSound, hearBattle } from "./composition/composeSound";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
@@ -18,6 +19,7 @@ import { moodPicker } from "./presentation/battle/tactics/moodPicker";
 import { openingOnBand } from "./presentation/battle/tactics/openingView";
 import { placePicker } from "./presentation/battle/tactics/placePicker";
 import { TacticsScreen } from "./presentation/battle/tactics/tacticsScreen";
+import { OptionsTray } from "./presentation/options/optionsTray";
 import "./presentation/battle/tactics/trialBattle.css";
 import { noDragging } from "./presentation/dom/noDragging";
 
@@ -44,17 +46,20 @@ const fightersASide = bandSizeFrom(search);
 const place = placeFrom(search);
 const choices = root.appendChild(el("div", { className: "trial-choices" }));
 showIn(mood);
+const options = composeOptions(settings);
 const trial = composeTrial({
   fightersASide,
   place,
   view: screen,
   random: new SeededRandom(seedFrom(search, () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(Math.random() * SEED_RANGE))),
+  pace: () => options.pace.chosen,
   finish: () => window.location.reload(),
 });
-const sounds = composeSound(window, settings);
+const sounds = composeSound(window, options.sound);
 const splash = { ...browserSplash(window), announce: battleSplashes(sounds) };
 screen.openWith({ place: place.name, ...splash });
 screen.endWith(splash);
+screen.offerOptions(new OptionsTray(options).element);
 hearBattle(screen, trial, sounds);
 trial.battle.start();
 

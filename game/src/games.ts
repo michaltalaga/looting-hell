@@ -2,6 +2,7 @@ import KEPT_FILES from "virtual:kept-files";
 import { campStylesToOpen, SETTINGS_PREFIX } from "./composition/campChoice";
 import { campModelsAhead } from "./composition/campModelsAhead";
 import { composeGames } from "./composition/composeGames";
+import { composeOptions } from "./composition/composeOptions";
 import { composeSound } from "./composition/composeSound";
 import { SessionAccountStatus } from "./infrastructure/account/sessionAccountStatus";
 import { onOwnComputer } from "./infrastructure/ownComputer";
@@ -35,7 +36,7 @@ const fetchQuietly = (address: string) => window.fetch(address, { priority: "low
 const fetchFromSite = (address: string, init: RequestInit) => window.fetch(address, init);
 
 // Nothing is played here but the clicks.
-composeSound(window, settings);
+composeSound(window, composeOptions(settings).sound);
 
 composeGames({
   view: new DomGamesView(root, styles),

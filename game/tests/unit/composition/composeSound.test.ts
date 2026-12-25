@@ -46,7 +46,7 @@ describe("a page's sound", () => {
   it("is silence where a program drives the browser or it has no window: no sound engine is even started", () => {
     for (const browser of [{ webdriver: true }, { userAgent: "HeadlessChrome" }]) {
       const { page, engines } = pageIn(browser, new FakeAudio());
-      expect(composeSound(page, settings).player).toBe(SILENCE);
+      expect(composeSound(page, new SoundOptions(settings))).toBe(SILENCE);
       expect(engines()).toBe(0);
     }
   });
@@ -55,7 +55,8 @@ describe("a page's sound", () => {
     const audio = new FakeAudio();
     audio.state = "suspended";
     const { page, engines } = pageIn({}, audio);
-    const { player, options } = composeSound(page, settings);
+    const options = new SoundOptions(settings);
+    const player = composeSound(page, options);
     expect(engines()).toBe(1);
     player.music(["music-victory"]);
     expect(audio.heard()).toEqual([]);
@@ -75,16 +76,14 @@ describe("a page's sound", () => {
 });
 
 describe("a battle", () => {
-  it("is heard from its deployment on, its sound options in its bar, until it is left", () => {
+  it("is heard from its deployment on, until it is left", () => {
     const player = new RecordingPlayer();
-    const offered: HTMLElement[] = [];
     let scene: TacticsScene | null = null;
-    const screen = { offerOptions: (...options: HTMLElement[]) => void offered.push(...options), connect: (shown: TacticsScene) => void (scene = shown) } as unknown as TacticsScreen;
+    const screen = { connect: (shown: TacticsScene) => void (scene = shown) } as unknown as TacticsScreen;
     const ctx = context();
     const tactics = composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: { show: () => undefined }, random: new SeededRandom(1), finish: () => undefined });
-    const silence = hearBattle(screen, tactics, { player, options: new SoundOptions(settings) });
+    const silence = hearBattle(screen, tactics, player);
     tactics.battle.start();
-    expect(offered[0]?.querySelectorAll("input[type=range]")).toHaveLength(3);
     tactics.battle.handle({ type: "placeRest" });
     tactics.battle.handle({ type: "startBattle" });
     expect(player.heard()).toEqual(expect.arrayContaining(["deploy", "war-cry"]));

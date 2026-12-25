@@ -1,4 +1,5 @@
 import type { TacticalView } from "../application/battle/tactics/tacticalView";
+import type { Pace } from "../domain/battle/pace";
 import type { BattleReadyRoster } from "../domain/contracts/battleReadyRoster";
 import type { TerrainType } from "../domain/model/battlefield";
 import type { Theme } from "../domain/model/theme";
@@ -63,12 +64,14 @@ export interface TrialHost {
   readonly place: TerrainType;
   readonly view: TacticalView;
   readonly random: RandomSource;
+  /** How fast fighters go their ways now. */
+  readonly pace?: () => Pace;
   readonly finish: () => void;
 }
 
 /** A battle on the hex board between two bands of the figures on trial, by the hex battle's own rules; nothing of it reaches a campaign. */
-export function composeTrial({ fightersASide, place, view, random, finish }: TrialHost): ComposedTactics {
-  return composeTactics({ roster: rosterOf(TRIAL_BANDS[0] as WarbandType, fightersASide), view, random, finish, theme: themeAt(place), leaveLabel: "Fight again" });
+export function composeTrial({ fightersASide, place, ...host }: TrialHost): ComposedTactics {
+  return composeTactics({ roster: rosterOf(TRIAL_BANDS[0] as WarbandType, fightersASide), ...host, theme: themeAt(place), leaveLabel: "Fight again" });
 }
 
 /** The smooth 3D look's board, cut out along its hexes and adrift in hell, as the pixel looks show theirs, its fighters lit so that the player sees them. */

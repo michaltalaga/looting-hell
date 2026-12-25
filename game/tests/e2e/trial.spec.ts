@@ -5,6 +5,7 @@ import { DRAWN, skipOpening } from "./battlePage.ts";
 import { expectDragToTakeNothing } from "./dragging.ts";
 import { listenTo, PERSONS_BROWSER, UNHEARD } from "./listener.ts";
 import { countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
+import { openOptions } from "./optionsTray.ts";
 
 /** Drawn on the CPU, as in CI, the board, a turn and a screenshot each take many seconds (see `tactics.spec.ts`). */
 const ENEMY_TURN = { timeout: 120_000 };
@@ -17,7 +18,7 @@ const BIGGER_BAND = 20;
 const PHONE = { width: 412, height: 839 };
 const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 /** What a player must be able to see and tap at once, whatever the screen. */
-const CONTROLS = [".battle-look-slot button", "[data-testid=sound] button", ".battle-bar .fight-button", ".band-sizes", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first"];
+const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar .fight-button", ".band-sizes", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first"];
 /** How far a fighter near the middle of the screen may move, in pixels, when 3D gives way to flat pixels: 3D draws near things larger, those don't. */
 const PERSPECTIVE = 40;
 /** The same for pixels with perspective, which show what 3D does, but move their camera by whole art pixels, 3 wide. */
@@ -233,7 +234,7 @@ test.describe("in a person's browser", () => {
     expect(kinds().filter((kind) => kind.startsWith("music-battle"))).toHaveLength(1);
     await expect.poll(() => listener.loudness(), DRAWN).toBeGreaterThan(UNHEARD);
 
-    await page.getByTestId("sound").getByRole("button").click();
+    await openOptions(page);
     await page.getByRole("slider", { name: "Master volume" }).fill("0");
     await expect.poll(() => listener.loudness(), DRAWN).toBeLessThan(UNHEARD);
 

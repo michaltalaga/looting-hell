@@ -1,5 +1,6 @@
 import type { BattleFighter, BattleFighterId, BattleState } from "../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../domain/battle/battleState";
+import type { Gait } from "../../domain/battle/pace";
 import type { Board } from "../../domain/battle/board";
 import type { Point } from "../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../domain/battle/tacticalEvents";
@@ -10,8 +11,8 @@ import type { SoundTheme, Soundscape, WeaponSounds } from "../../domain/model/so
 import type { TacticalBattle } from "../battle/tactics/tacticalBattle";
 import type { SoundPlayer } from "./soundPlayer";
 
-/** Metres a fighter walks between two footsteps. */
-const STRIDE = 0.75;
+/** Metres a fighter gets between two footsteps. */
+const STRIDES: Readonly<Record<Gait, number>> = { walking: 0.75, running: 1.5 };
 /** Seconds before a blow lands that its weapon is heard cutting the air. */
 const SWING_LEAD = 0.2;
 /** Seconds from a blow to the cry it draws, and to the body hitting the ground. */
@@ -58,17 +59,18 @@ export class BattleSounds {
     };
   }
 
-  /** One frame of the battle as the player sees it: fighters walking there are heard. */
+  /** One frame of the battle as the player sees it: fighters going their ways there are heard. */
   follow({ board, fighters }: BattleState): void {
     for (const { id, at, activity } of fighters) {
-      if (activity !== "moving") {
+      if (activity !== "walking" && activity !== "running") {
         this.walks.delete(id);
         continue;
       }
-      const last = this.walks.get(id) ?? { at, since: STRIDE / 2 };
+      const stride = STRIDES[activity];
+      const last = this.walks.get(id) ?? { at, since: stride / 2 };
       const walked = last.since + Math.hypot(at.x - last.at.x, at.z - last.at.z);
-      if (walked >= STRIDE) this.player.play(this.theme.steps[board.soil]);
-      this.walks.set(id, { at, since: walked % STRIDE });
+      if (walked >= stride) this.player.play(this.theme.steps[board.soil]);
+      this.walks.set(id, { at, since: walked % stride });
     }
   }
 

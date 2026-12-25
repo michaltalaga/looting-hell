@@ -1,7 +1,8 @@
 import KEPT_FILES from "virtual:kept-files";
 import { FIRST_TRIAL_LOOK, trialLooks } from "./composition/composeTrial";
 import { composeTactics } from "./composition/composeTactics";
-import type { GameSounds } from "./composition/composeSound";
+import type { PlayerOptions } from "./application/options/playerOptions";
+import type { SoundPlayer } from "./application/sound/soundPlayer";
 import { battleSplashes, hearBattle } from "./composition/composeSound";
 import type { BattleEncounter } from "./domain/contracts/battleEncounter";
 import type { BattleReadyRoster } from "./domain/contracts/battleReadyRoster";
@@ -16,16 +17,24 @@ import { siteModelFiles } from "./presentation/battle/siteModelFiles";
 import { startingStyle } from "./presentation/battle/stylePicker";
 import { openingOnBand } from "./presentation/battle/tactics/openingView";
 import { TacticsScreen } from "./presentation/battle/tactics/tacticsScreen";
+import { OptionsTray } from "./presentation/options/optionsTray";
 
 /** The setting that keeps how a mission was drawn last; `?look=` in the address asks for a look. */
 const MISSION_LOOK_SETTING = "mission-look";
+
+/** What the page the battle is opened over shares with it. */
+export interface BattlePage {
+  readonly settings: SettingStore;
+  readonly options: PlayerOptions;
+  readonly sounds: SoundPlayer;
+}
 
 /**
  * A mission fought turn by turn on the hex board, opened over the camp: loaded only when a player leads their
  * roster onto it, since it brings the 3D engine. It is drawn in the trial battle's grimdark looks, ordinary 3D until the
  * player chooses another. Resolves with the battle's report once the player leaves the field.
  */
-export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, random: RandomSource, settings: SettingStore, sounds: GameSounds): Promise<BattleReport> {
+export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, random: RandomSource, { settings, options, sounds }: BattlePage): Promise<BattleReport> {
   const servedAt = keptAddresses(KEPT_FILES);
   const files = siteModelFiles((url) => fetch(servedAt(url)));
   const looks = trialLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files) }, openingOnBand(window.innerWidth, window.innerHeight)).grimdark;
@@ -36,15 +45,19 @@ export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleE
   const splash = { ...browserSplash(window), announce: battleSplashes(sounds) };
   screen.openWith({ place: encounter?.name ?? "", ...splash });
   screen.endWith(splash);
+  const tray = new OptionsTray(options);
+  screen.offerOptions(tray.element);
   return new Promise((resolve) => {
     const tactics = composeTactics({
       roster,
       ...(encounter ? { encounter } : {}),
       view: screen,
       random,
+      pace: () => options.pace.chosen,
       finish: (report) => {
         stop();
         stopSounds();
+        tray.dispose();
         screen.dispose();
         host.remove();
         resolve(report);

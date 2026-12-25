@@ -62,7 +62,9 @@ Boards are 36 m a side, a cave 30 (Michal, 24 December 2026, wanted them a bit b
 
 Fighters are drawn as the performance budget asks: every body part and held part is one instanced mesh for all fighters, with only the clips a battle plays baked into a texture per body, so the graphics card animates them.
 
-A walk follows the ground covered, not the clock (Michal, 25 December 2026: fighters slid): each body's stride is measured on its own model, so at any walking pace, in 3D and in pixel art alike, the foot it stands on stays put. A pace far from a model's own would make its legs race or crawl instead, so it walks at a brisk human pace, and a creature whose walk is all tiny steps goes into battle with its run, slowed, as its walk. `stepsHoldTheGround.test.ts` checks both for every figure.
+A walk follows the ground covered, not the clock (Michal, 25 December 2026: fighters slid): each body's stride is measured on its own model, so at any pace, in 3D and in pixel art alike, the foot it stands on stays put. A pace far from a model's own would make its legs race or crawl instead, so it walks at a brisk human pace, and a creature whose walk is all tiny steps goes into battle with its run, slowed, as its walk. `stepsHoldTheGround.test.ts` checks both for every figure, at every pace.
+
+The player chooses the pace in the options (Michal, 25 December 2026): normal, fast or very fast. It is for both sides, may change in the middle of a walk, and touches nothing but the way fighters go: strikes take as long as ever. Fighters walk at the normal pace and run at the others. The animation library's run leaps so far that at these paces it would float, so theirs is a run of our own between its walk and its run (`pipeline/handling/jog.py`).
 
 How the stage looks is made of providers, chosen in the composition root:
 

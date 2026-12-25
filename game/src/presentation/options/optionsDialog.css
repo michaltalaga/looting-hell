@@ -1,5 +1,5 @@
 /* The options over the title screen, which has none of the game's other styles: a dark plate edged in gold, whatever picture is behind it. */
-.sound-dialog {
+.options-dialog {
   box-sizing: border-box;
   width: min(380px, calc(100vw - 32px));
   max-height: calc(100vh - 24px);
@@ -11,20 +11,20 @@
   color: #e9dfc8;
   font: 600 16px/1.3 Cinzel, serif;
 }
-.sound-dialog::backdrop {
+.options-dialog::backdrop {
   background: rgb(0 0 0 / 0.6);
 }
-.sound-dialog h2 {
+.options-dialog h2 {
   margin: 0;
   padding: 20px 24px 0;
   color: #e6c06a;
   font-size: 1.4rem;
   text-align: center;
 }
-.sound-dialog .sound-panel {
+.options-dialog .options-panel {
   padding: 16px 24px;
 }
-.sound-done {
+.options-done {
   display: block;
   margin: 0 auto 20px;
   padding: 9px 28px;
@@ -35,8 +35,8 @@
   font: inherit;
   cursor: pointer;
 }
-.sound-done:hover,
-.sound-done:focus-visible {
+.options-done:hover,
+.options-done:focus-visible {
   border-color: #e6c06a;
   background: #4c3a1f;
   outline: none;

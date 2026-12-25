@@ -5,6 +5,7 @@ import { DRAWN, skipOpening } from "./battlePage.ts";
 import { chooseMission, learnFates, lineUp, takeMission } from "./campPage.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { countPixels, expectPicturesShown, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
+import { openOptions, paces } from "./optionsTray.ts";
 
 /** While the CPU draws the board, taking one screenshot takes seconds (over 5 s in CI). */
 const SCREENSHOT_TAKEN = { timeout: 60_000 };
@@ -74,7 +75,7 @@ async function takeAStep(page: Page, chip: Locator, nameTag: Locator): Promise<v
   throw new Error("No hex ahead of the fighter took them");
 }
 
-test("the muster leads into the mission: set the band down by hand, take turns with the enemy, retreat to the aftermath", async ({ page }) => {
+test("the muster leads into the mission: set the band down by hand, take turns with the enemy at the pace chosen, retreat to the aftermath", async ({ page }) => {
   const battle = await openBoard(page);
   await expect(battle).toHaveAttribute("data-phase", "deployment");
   await expect(battle).toContainText("Rob the toll-gate");
@@ -93,6 +94,11 @@ test("the muster leads into the mission: set the band down by hand, take turns w
   await page.getByRole("button", { name: "Start the battle" }).click();
   await expect(battle).toHaveAttribute("data-phase", "fighting");
   await expect(page.getByTestId("round")).toHaveText("Round 1");
+
+  await paces(await openOptions(battle)).getByRole("button", { name: "Very fast" }).click();
+  await expect(paces(battle).getByRole("button", { pressed: true })).toHaveText("Very fast");
+  await page.keyboard.press("Escape");
+  await expect(paces(battle)).toBeHidden();
 
   // The opening side alternates by round, so the enemy may move first.
   await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);

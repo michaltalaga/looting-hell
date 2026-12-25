@@ -274,7 +274,7 @@ describe("a turn-based battle from the muster", () => {
     deployAll(battle);
     const session = battle["deps"].session;
     const hidden = battle.state.battle.fighters.find((one) => one.sideId === "north" && !battle.shown.fighters.includes(one)) as BattleFighter;
-    session["current"] = { ...session.state, battle: battleOf(session.state.battle.fighters.map((one) => (one.id === hidden.id ? { ...one, route: [{ x: one.at.x + 1, z: one.at.z }], activity: "moving" as const } : one)), { board: session.state.battle.board, sides: session.state.battle.sides }) };
+    session["current"] = { ...session.state, battle: battleOf(session.state.battle.fighters.map((one) => (one.id === hidden.id ? { ...one, route: [{ x: one.at.x + 1, z: one.at.z }], activity: "walking" as const } : one)), { board: session.state.battle.board, sides: session.state.battle.sides }) };
     battle.frame(FRAME);
     expect(session.busy).toBe(false);
   });

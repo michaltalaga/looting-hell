@@ -2,34 +2,34 @@ import type { BattleFighter } from "../../../domain/battle/battleState";
 import { isStanding } from "../../../domain/battle/battleState";
 import { doneStriking } from "../../../domain/battle/blow";
 import type { Playback } from "../../../domain/battle/ports/playback";
+import type { Pace } from "../../../domain/battle/pace";
 import type { Point } from "../../../domain/battle/point";
 
-/** How fast a fighter walks its way on screen, in metres a second: briskly, for one who has to walk. */
-const SHOWN_SPEED = 1.6;
 /** Seconds from the start of a strike until its blow lands: about when most fighters' own swings reach furthest. */
 const BLOW_LANDS_AFTER = 0.6;
 /** How long a strike takes from its start to its end, in seconds. */
 const STRIKE_SECONDS = 1.1;
 
-/** Fighters walk their ways from cell to cell at a steady pace, and each strike takes a moment. */
-export const STEP_BY_STEP: Playback = {
+/** Fighters go their ways from cell to cell at a steady pace, asked for anew each moment as the player may change it, and each strike takes a moment. */
+export const stepByStep = (pace: () => Pace): Playback => ({
   strike: { landsAfter: BLOW_LANDS_AFTER, endsAfter: STRIKE_SECONDS },
+  gait: () => pace().gait,
   busy: (state) => state.fighters.some((fighter) => isStanding(fighter) && (fighter.route.length > 0 || fighter.blow !== null)),
   advance: (state, seconds) => {
     const clock = state.clock + seconds;
-    return { ...state, clock, fighters: state.fighters.map((fighter) => playedOut(fighter, seconds, clock)) };
+    return { ...state, clock, fighters: state.fighters.map((fighter) => playedOut(fighter, seconds, clock, pace())) };
   },
-};
+});
 
-function playedOut(fighter: BattleFighter, seconds: number, clock: number): BattleFighter {
+function playedOut(fighter: BattleFighter, seconds: number, clock: number, pace: Pace): BattleFighter {
   if (!isStanding(fighter)) return fighter;
-  if (fighter.route.length > 0) return walked(fighter, seconds);
+  if (fighter.route.length > 0) return movedOn(fighter, seconds, pace);
   if (fighter.blow) return doneStriking(fighter, clock);
   return fighter.activity === "idle" ? fighter : { ...fighter, activity: "idle" };
 }
 
-function walked(fighter: BattleFighter, seconds: number): BattleFighter {
-  let left = SHOWN_SPEED * seconds;
+function movedOn(fighter: BattleFighter, seconds: number, { speed, gait }: Pace): BattleFighter {
+  let left = speed * seconds;
   let at = fighter.at;
   let facing = fighter.facing;
   const route = [...fighter.route];
@@ -46,5 +46,5 @@ function walked(fighter: BattleFighter, seconds: number): BattleFighter {
       left = 0;
     }
   }
-  return { ...fighter, at, facing, route, activity: route.length > 0 ? "moving" : "idle" };
+  return { ...fighter, at, facing, route, activity: route.length > 0 ? gait : "idle" };
 }

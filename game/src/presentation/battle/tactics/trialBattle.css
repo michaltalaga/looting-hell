@@ -64,8 +64,8 @@
   background: var(--gold-tag);
   color: var(--gold-tag-text);
 }
-/* They lie over the bar's trays, so they give way to the sound options, which open there. */
-.tactics:has(.sound-tray:not([hidden])) ~ .trial-choices {
+/* They lie over the bar's trays, so they give way to the options, which open there. */
+.tactics:has(.options-tray:not([hidden])) ~ .trial-choices {
   visibility: hidden;
 }
 

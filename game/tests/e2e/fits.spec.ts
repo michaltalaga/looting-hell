@@ -2,6 +2,7 @@ import { band, building, chooseMission, coffer, hires, learnFates, missions } fr
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
+import { openOptions } from "./optionsTray.ts";
 
 // What is drawn in 3D is checked with the rest of the 3D camp (camp3d.spec.ts).
 test.use({ draws3d: false });
@@ -52,9 +53,8 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
   test(`the camp of ${warband}, its cards and its missions fit a laptop's window`, async ({ page }) => {
     await startGame(page, warband);
     await expectToFit(page, "the camp");
-    await page.getByTestId("sound").getByRole("button").click();
-    await expect(page.getByRole("group", { name: "Sound" })).toBeInViewport({ ratio: 1 });
-    await expectToFit(page, "the sound options");
+    await expect(await openOptions(page)).toBeInViewport({ ratio: 1 });
+    await expectToFit(page, "the options");
     await page.keyboard.press("Escape");
     await building(page, "bell-of-alarms");
     await expectToFit(page, "a building's card");

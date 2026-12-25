@@ -3,16 +3,18 @@ import { landBlow } from "../../../../src/application/battle/tactics/landBlow";
 import { handleTacticalCommand } from "../../../../src/application/battle/tactics/tacticalCommands";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import { followingThrough, swinging } from "../../../../src/domain/battle/blow";
+import type { Pace } from "../../../../src/domain/battle/pace";
 import type { Point } from "../../../../src/domain/battle/point";
 import { seenBy } from "../../../../src/domain/battle/sight";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { EDGE_AND_FAR_HALF } from "../../../../src/rules/battle/tactics/edgeAndFarHalf";
-import { STEP_BY_STEP } from "../../../../src/rules/battle/tactics/stepByStepPlayback";
+import { PACES } from "../../../../src/rules/battle/tactics/paces";
+import { stepByStep } from "../../../../src/rules/battle/tactics/stepByStepPlayback";
 import { charging, flanking } from "../../../../src/rules/battle/tactics/strikeEdges";
 import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
-import { battleOf, boardOf, fighterOf, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
+import { battleOf, boardOf, fighterOf, tacticalContext, tacticalOf, USUAL_PLAYBACK, weaponOf } from "../../support/battleFixtures";
 import { ScriptedRandom } from "../../support/fixtures";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 
@@ -102,34 +104,54 @@ describe("playing moves out step by step", () => {
   it("walks a fighter along its way at a steady pace, facing where it goes, until it arrives", () => {
     const start = cell(10, 4);
     const route = [beside(start, 1), beside(beside(start, 1), 1)];
-    const battle = battleOf([fighterOf("a", "south", { at: start, route, activity: "moving" })]);
-    expect(STEP_BY_STEP.busy(battle)).toBe(true);
-    const partway = STEP_BY_STEP.advance(battle, 0.3);
+    const battle = battleOf([fighterOf("a", "south", { at: start, route, activity: "walking" })]);
+    expect(USUAL_PLAYBACK.busy(battle)).toBe(true);
+    const partway = USUAL_PLAYBACK.advance(battle, 0.3);
     const walker = partway.fighters[0] as BattleFighter;
     expect(walker.at.z).toBeGreaterThan(start.z);
     expect(walker.facing.z).toBeGreaterThan(0);
-    expect(walker.activity).toBe("moving");
+    expect(walker.activity).toBe("walking");
     expect(partway.clock).toBeCloseTo(0.3);
-    const arrived = STEP_BY_STEP.advance(partway, 10);
+    const arrived = USUAL_PLAYBACK.advance(partway, 10);
     expect((arrived.fighters[0] as BattleFighter).at).toEqual(route[1]);
     expect((arrived.fighters[0] as BattleFighter).activity).toBe("idle");
-    expect(STEP_BY_STEP.busy(arrived)).toBe(false);
+    expect(USUAL_PLAYBACK.busy(arrived)).toBe(false);
+  });
+
+  it("goes as fast as the pace chosen, walking or running, from the moment it is changed", () => {
+    const start = cell(10, 4);
+    const route = [beside(start, 1), beside(beside(start, 1), 1)];
+    let pace = PACES[0] as Pace;
+    const playback = stepByStep(() => pace);
+    const SECONDS = 0.1;
+    let battle = battleOf([fighterOf("a", "south", { at: start, route, activity: playback.gait() })]);
+    for (pace of PACES) {
+      const before = (battle.fighters[0] as BattleFighter).at;
+      battle = playback.advance(battle, SECONDS);
+      const { at, activity } = battle.fighters[0] as BattleFighter;
+      expect(Math.hypot(at.x - before.x, at.z - before.z), pace.id).toBeCloseTo(pace.speed * SECONDS);
+      expect([activity, playback.gait()], pace.id).toEqual([pace.gait, pace.gait]);
+    }
+  });
+
+  it("takes as long over a strike at any pace", () => {
+    expect(new Set(PACES.map((pace) => JSON.stringify(stepByStep(() => pace).strike))).size).toBe(1);
   });
 
   it("shows a strike for a moment, then the fighter stands idle; fallen fighters stay down", () => {
-    const { landsAfter, endsAfter } = STEP_BY_STEP.strike;
+    const { landsAfter, endsAfter } = USUAL_PLAYBACK.strike;
     const target = fighterOf("x", "north", { activity: "down" });
-    const battle = battleOf([swinging(fighterOf("a", "south"), target, 0, STEP_BY_STEP.strike), target]);
-    const partway = STEP_BY_STEP.advance(battle, landsAfter);
+    const battle = battleOf([swinging(fighterOf("a", "south"), target, 0, USUAL_PLAYBACK.strike), target]);
+    const partway = USUAL_PLAYBACK.advance(battle, landsAfter);
     expect((partway.fighters[0] as BattleFighter).activity).toBe("striking");
     // The battle lands the blow, not the playback: until it has, the strike isn't over.
-    expect(STEP_BY_STEP.busy(STEP_BY_STEP.advance(partway, endsAfter))).toBe(true);
+    expect(USUAL_PLAYBACK.busy(USUAL_PLAYBACK.advance(partway, endsAfter))).toBe(true);
     const landed = { ...partway, fighters: partway.fighters.map((one) => followingThrough(one, partway.clock)) };
-    const done = STEP_BY_STEP.advance(landed, endsAfter - landsAfter);
+    const done = USUAL_PLAYBACK.advance(landed, endsAfter - landsAfter);
     expect((done.fighters[0] as BattleFighter).activity).toBe("idle");
     expect((done.fighters[1] as BattleFighter).activity).toBe("down");
-    expect(STEP_BY_STEP.busy(done)).toBe(false);
-    const stray = STEP_BY_STEP.advance(battleOf([fighterOf("a", "south", { activity: "moving" })]), 0.1);
+    expect(USUAL_PLAYBACK.busy(done)).toBe(false);
+    const stray = USUAL_PLAYBACK.advance(battleOf([fighterOf("a", "south", { activity: "walking" })]), 0.1);
     expect((stray.fighters[0] as BattleFighter).activity).toBe("idle");
   });
 });

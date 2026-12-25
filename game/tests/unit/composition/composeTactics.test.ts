@@ -5,10 +5,12 @@ import type { TacticalViewModel } from "../../../src/application/battle/tactics/
 import { encounterOf, previewMuster } from "../../../src/application/queries";
 import { composeTactics } from "../../../src/composition/composeTactics";
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
+import type { Pace } from "../../../src/domain/battle/pace";
 import type { BattleEncounter } from "../../../src/domain/contracts/battleEncounter";
 import type { BattleReport } from "../../../src/domain/contracts/battleReport";
 import type { MissionDefinition } from "../../../src/domain/model/mission";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
+import { PACES } from "../../../src/rules/battle/tactics/paces";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { context, mustered } from "../support/fixtures";
 
@@ -68,6 +70,36 @@ describe("a mission fought on the board", () => {
     };
     expect(coins(encounterOf(ctx, mission!))).toBe(0);
     expect(coins(undefined)).toBeGreaterThan(0);
+  });
+});
+
+describe("the pace chosen for battles", () => {
+  it("is how fast fighters go their ways, from the moment it is changed, and changes nothing of where they get", () => {
+    const walked = (paces: readonly Pace[]) => {
+      let pace = paces[0] as Pace;
+      const { battle } = composeTactics({ roster, view: { show: () => {} }, random: new SeededRandom(1), pace: () => pace, finish: () => {} });
+      battle.start();
+      battle.handle({ type: "placeRest" });
+      battle.handle({ type: "startBattle" });
+      const walker = () => battle.state.battle.fighters.find((fighter) => fighter.sideId === PLAYER)!;
+      battle.handle({ type: "chooseFighter", fighterId: walker().id });
+      battle.handle({ type: "pointAtCell", at: battle.highlights.walks.at(-1)! });
+      const gaits = [walker().activity];
+      let frames = 0;
+      for (; walker().route.length > 0; frames++) {
+        pace = paces[Math.min(frames, paces.length - 1)] as Pace;
+        battle.frame(FRAME);
+        if (walker().route.length > 0) gaits.push(walker().activity);
+      }
+      return { gaits: [...new Set(gaits)], frames, at: walker().at };
+    };
+    const [usual, fast, fastest] = PACES.map((pace) => walked([pace])) as [ReturnType<typeof walked>, ReturnType<typeof walked>, ReturnType<typeof walked>];
+    expect(usual.gaits).toEqual(["walking"]);
+    expect(fast.gaits).toEqual(["running"]);
+    expect(fast.frames).toBeLessThan(usual.frames);
+    expect(fastest.frames).toBeLessThan(fast.frames);
+    expect([fast.at, fastest.at]).toEqual([usual.at, usual.at]);
+    expect(walked([PACES[0]!, PACES[0]!, PACES[2]!])).toMatchObject({ gaits: ["walking", "running"], at: usual.at });
   });
 });
 

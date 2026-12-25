@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BattleSounds, surroundingsOf } from "../../../../src/application/sound/battleSounds";
 import type { HeardBattle } from "../../../../src/application/sound/battleSounds";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import type { Gait } from "../../../../src/domain/battle/pace";
 import type { TacticalSessionEvent } from "../../../../src/domain/battle/tacticalEvents";
 import type { PropDefinition, TerrainType } from "../../../../src/domain/model/battlefield";
 import type { EquipmentDefinition } from "../../../../src/domain/model/equipment";
@@ -110,22 +111,28 @@ describe("a battle's sounds", () => {
     expect(player.heard()).toEqual(["click", "deploy", "war-cry", "round-drum", "refusal"]);
   });
 
-  it("have a footstep every stride a fighter walks, on the ground it walks on, and none while it stands", () => {
+  it("have a footstep every stride a fighter walks or runs, on the ground it goes on, and none while it stands", () => {
     const { player, change, follow } = setUp();
     follow();
     expect(player.heard()).toEqual([]);
     const FRAMES = 60;
     const METRES = 6;
-    for (let frame = 0; frame <= FRAMES; frame++) {
-      change("meg", { activity: "moving", at: { x: 5 + (METRES * frame) / FRAMES, z: 5 } });
+    const stepsOf = (gait: Gait) => {
+      for (let frame = 0; frame <= FRAMES; frame++) {
+        change("meg", { activity: gait, at: { x: 5 + (METRES * frame) / FRAMES, z: 5 } });
+        follow();
+      }
+      change("meg", { activity: "idle" });
       follow();
-    }
-    const steps = player.heard();
+      return player.heard();
+    };
+    const steps = stepsOf("walking");
     expect(new Set(steps)).toEqual(new Set([LOOTING_HELL_SOUNDS.steps[boardOf().soil]]));
     expect(steps.length).toBeGreaterThanOrEqual(METRES);
     expect(steps.length).toBeLessThanOrEqual(METRES * 2);
-    change("meg", { activity: "idle" });
-    follow();
+    const running = stepsOf("running");
+    expect(running.length).toBeGreaterThan(0);
+    expect(running.length, "a run's steps are longer").toBeLessThan(steps.length);
     change("meg", { at: { x: 30, z: 30 } });
     follow();
     expect(player.heard(), "set down somewhere else, it walked nowhere").toEqual([]);

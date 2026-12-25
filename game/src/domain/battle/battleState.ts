@@ -1,6 +1,7 @@
 import type { Stats } from "../model/stats";
 import type { Blow } from "./blow";
 import type { Board } from "./board";
+import type { Gait } from "./pace";
 import type { Point } from "./point";
 
 export type SideId = string;
@@ -14,7 +15,7 @@ export interface BattleSide {
 }
 
 /** What a fighter is doing this moment. The view picks its animation from it. */
-export type Activity = "idle" | "moving" | "striking" | "down";
+export type Activity = "idle" | Gait | "striking" | "down";
 
 export interface BattleFighter {
   readonly id: BattleFighterId;

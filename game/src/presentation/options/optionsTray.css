@@ -1,5 +1,5 @@
-/* The sound options' button and tray, the same in the camp's corner and in a battle's bar. */
-.sound-toggle {
+/* The options' button and tray, the same in the camp's corner and in a battle's bar. */
+.options-toggle {
   display: grid;
   place-items: center;
   width: 38px;
@@ -11,15 +11,15 @@
   color: var(--gold);
   cursor: pointer;
 }
-.sound-toggle:hover,
-.sound-toggle[aria-expanded="true"] {
+.options-toggle:hover,
+.options-toggle[aria-expanded="true"] {
   border-color: var(--gold);
 }
-.sound-toggle:focus-visible {
+.options-toggle:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
-.sound-tray {
+.options-tray {
   z-index: 3;
   width: min(290px, calc(100vw - 16px));
   padding: 14px 16px;

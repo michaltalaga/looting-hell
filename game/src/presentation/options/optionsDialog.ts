@@ -1,28 +1,28 @@
-import type { SoundOptions } from "../../application/sound/soundOptions";
+import type { PlayerOptions } from "../../application/options/playerOptions";
 import type { OptionsView } from "../../application/title/titleView";
 import { el } from "../dom/elements";
-import { SoundPanel } from "./soundPanel";
-import "./soundDialog.css";
+import "./optionsDialog.css";
+import { OptionsPanel } from "./optionsPanel";
 
 /** The game's options over a page that has no bar to open them from, such as the title screen. While they are open, keys are theirs alone. */
-export class SoundDialog implements OptionsView {
+export class OptionsDialog implements OptionsView {
   private readonly host: HTMLElement;
-  private readonly options: SoundOptions;
+  private readonly options: PlayerOptions;
 
-  constructor(host: HTMLElement, options: SoundOptions) {
+  constructor(host: HTMLElement, options: PlayerOptions) {
     this.host = host;
     this.options = options;
   }
 
   open(): void {
     const page = this.host.ownerDocument;
-    const panel = new SoundPanel(this.options);
+    const panel = new OptionsPanel(this.options);
     const dialog = el(
       "dialog",
-      { className: "sound-dialog", attrs: { "aria-label": "Options", "data-testid": "options" } },
+      { className: "options-dialog", attrs: { "aria-label": "Options", "data-testid": "options" } },
       el("h2", {}, "Options"),
       panel.element,
-      el("button", { className: "sound-done", attrs: { type: "button" }, onClick: () => dialog.close() }, "Done"),
+      el("button", { className: "options-done", attrs: { type: "button" }, onClick: () => dialog.close() }, "Done"),
     );
     const keepKeys = (event: Event) => event.stopPropagation();
     page.addEventListener("keydown", keepKeys, { capture: true });

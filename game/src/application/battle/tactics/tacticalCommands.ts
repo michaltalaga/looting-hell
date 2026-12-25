@@ -94,7 +94,7 @@ function walk(state: TacticalState, command: Extract<TacticalCommand, { type: "w
   if (struck) return refused({ code: "alreadyStruck" });
   const found = walksOf(state.battle, fighter, context.tactics.steps(fighter) - walked, context).find((each) => context.space.sameCell(each.to, command.to));
   if (!found) return refused({ code: "tooFar" });
-  const moving: BattleFighter = { ...fighter, route: found.route, activity: "moving" };
+  const moving: BattleFighter = { ...fighter, route: found.route, activity: context.playback.gait() };
   const next: TacticalState = { ...state, battle: replaceBattleFighter(state.battle, moving), activation: { fighterId: fighter.id, walked: walked + found.steps, struck } };
   const events: TacticalEvent[] = [{ type: "walked", fighterId: fighter.id, steps: found.steps }];
   const nothingLeft = walked + found.steps >= context.tactics.steps(fighter) && enemiesWithinReach(next, { ...fighter, at: found.to }, context).length === 0;
