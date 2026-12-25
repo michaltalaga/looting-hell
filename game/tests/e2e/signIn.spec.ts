@@ -16,13 +16,25 @@ test("a player signs in with a provider and signs out again", async ({ page }) =
   await page.getByRole("link", { name: "Sign in with Test" }).click();
   await page.getByRole("link", { name: `Sign in as ${TEST_PLAYER.name}` }).click();
 
-  await expect(page.getByText(TEST_PLAYER.name)).toBeVisible();
+  await expect(page, "signing in leads into the game").toHaveURL("/");
+  await openAccountOf(page, TEST_PLAYER);
   await expect(page).toHaveScreenshot("signed-in.png", TEXT_TOLERANT);
 
   await page.getByRole("button", { name: "Sign out" }).click();
 
   await expect(page.getByRole("link", { name: "Sign in with Test" })).toBeVisible();
   await expect(page.getByText(TEST_PLAYER.name)).toHaveCount(0);
+});
+
+test("the account page leads back to the title screen, signed in or not", async ({ page }) => {
+  await page.goto("/account");
+  await page.getByRole("link", { name: "Back to the start page" }).click();
+  await expect(page.getByTestId("title-screen")).toBeVisible();
+
+  await signInAs(page, TEST_PLAYER);
+  await openAccountOf(page, TEST_PLAYER);
+  await page.getByRole("link", { name: "Back to the start page" }).click();
+  await expect(page.getByTestId("title-screen")).toBeVisible();
 });
 
 test("signing in again keeps the same account", async ({ page }) => {
@@ -35,17 +47,20 @@ test("signing in again keeps the same account", async ({ page }) => {
 
 test("the first player is admin and sees every account; a later player isn't and can't", async ({ page }) => {
   await signInAs(page, TEST_PLAYER);
+  await openAccountOf(page, TEST_PLAYER);
   await page.getByRole("link", { name: "Every account" }).click();
   await expect(page.getByRole("cell", { name: TEST_PLAYER.email })).toBeVisible();
   await page.getByRole("link", { name: "Back to my account" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
 
   await signInAs(page, SECOND_PLAYER);
+  await openAccountOf(page, SECOND_PLAYER);
   await expect(page.getByRole("link", { name: "Every account" })).toHaveCount(0);
   expect((await page.request.get("/account/all")).status()).toBe(403);
   await page.getByRole("button", { name: "Sign out" }).click();
 
   await signInAs(page, TEST_PLAYER);
+  await openAccountOf(page, TEST_PLAYER);
   await page.getByRole("link", { name: "Every account" }).click();
   await expect(page.getByRole("cell", { name: SECOND_PLAYER.email })).toBeVisible();
 });
@@ -74,9 +89,16 @@ test("a provider that isn't set up can't be used", async ({ request }) => {
   expect(response.status()).toBeGreaterThanOrEqual(400);
 });
 
-/** Signs a player in from the account page and returns their account's id, as the session gives it. */
+/** Opens the account page, which shows the signed-in player. */
+async function openAccountOf(page: Page, player: { readonly name: string }): Promise<void> {
+  await page.goto("/account");
+  await expect(page.getByText(player.name)).toBeVisible();
+}
+
+/** Signs a player in, opens their account page and returns their account's id, as the session gives it. */
 async function signInAndReadUserId(page: Page, player: { readonly name: string } = TEST_PLAYER): Promise<string> {
   await signInAs(page, player);
+  await openAccountOf(page, player);
   const session = (await (await page.request.get("/api/auth/get-session")).json()) as { user: { id: string } };
   return session.user.id;
 }

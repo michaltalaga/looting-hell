@@ -87,15 +87,13 @@ test.describe("with less motion, so each screen is still", () => {
     await expect(screen(page)).toBeVisible();
   });
 
-  test("Sign in opens the account page, and once signed in the menu offers the account instead", async ({ page }) => {
+  test("Sign in opens the account page, and signing in leads back to the menu, which offers the account instead", async ({ page }) => {
     await openMenu(page);
     await entry(page, /Sign in$/).click();
     await expect(page).toHaveURL(/\/account$/);
     await page.getByRole("link", { name: "Sign in with Test" }).click();
     await page.getByRole("link", { name: `Sign in as ${TEST_PLAYER.name}` }).click();
-    await expect(page.getByText(TEST_PLAYER.name)).toBeVisible();
-
-    await openMenu(page);
+    await expect(page).toHaveURL("/");
     await expect(entry(page, /Account$/)).toBeVisible();
     await expect(entry(page, /Sign in$/)).toHaveCount(0);
     await entry(page, /Account$/).click();
