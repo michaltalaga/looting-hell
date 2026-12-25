@@ -2,6 +2,7 @@ import { idOf } from "../editor/json.ts";
 import type { MenuEntry } from "../editor/menu.ts";
 import { CAMP_KINDS, CAMP_MODELS } from "./campModels.ts";
 import { MODELS } from "./models.ts";
+import { SOUND_KINDS, SOUNDS } from "./sounds/sounds.ts";
 import { hasGrimTwin, PROP_KINDS } from "./terrain/props.ts";
 import { UI_COMPONENTS_ID } from "./uiKit/uiComponents.ts";
 import { UI_KIT_GRID } from "./uiKit/uiKitGrid.ts";
@@ -44,6 +45,7 @@ export const MENU: readonly MenuEntry[] = [
       { kind: "records", collection: "terrains" },
       { kind: "records", collection: "props", by: { key: "kind", groups: PROP_KINDS.map(({ id, plural }) => ({ value: id, label: plural })) }, later: { label: NOT_YET, holds: (prop, props) => !hasGrimTwin(prop, props) } },
       { kind: "records", collection: CAMP_MODELS.id, by: { key: "kind", groups: CAMP_KINDS.map(({ id, label }) => ({ value: id, label })) } },
+      { kind: "records", collection: SOUNDS.id, by: { key: "kind", groups: SOUND_KINDS } },
       { kind: "records", collection: UI_COMPONENTS_ID },
     ],
   },

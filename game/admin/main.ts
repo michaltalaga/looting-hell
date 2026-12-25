@@ -4,11 +4,13 @@ import { SeededRandom } from "../src/infrastructure/random/seededRandom.ts";
 import { boardEngine } from "../src/presentation/battle/babylon/boardEngine.ts";
 import { webglStudioCanvas } from "../src/presentation/battle/babylon/studioCanvas.ts";
 import { startingStyle } from "../src/presentation/battle/stylePicker.ts";
+import { isAutomated } from "../src/presentation/sound/automatedBrowser.ts";
 import { tellGame } from "../src/presentation/editorFrame/editorNews.ts";
 import { EffectRegistry } from "../src/rules/effects/effectRegistry.ts";
 import { STANDARD_EFFECT_HANDLERS } from "../src/rules/effects/handlers.ts";
 import { standardRuleset } from "../src/rules/standard/standardRuleset.ts";
 import { LOOTING_HELL } from "../src/themes/lootingHell/lootingHellTheme.ts";
+import { LOOTING_HELL_SOUNDS } from "../src/themes/lootingHell/sounds.ts";
 import { isJsonObject } from "./editor/json.ts";
 import type { Json } from "./editor/json.ts";
 import { AFTER_SAVE_API, CONTENT_API, DRAFTS_API, JOBS_API, MADE_API, SOURCES_API } from "./editor/api.ts";
@@ -32,6 +34,7 @@ import { GAME_VERSIONS } from "./lootingHell/looks/gameLooks.ts";
 import { lootingHellPanels, stageViewer } from "./lootingHell/looks/panels.ts";
 import { fighterPictures } from "./lootingHell/looks/pictures.ts";
 import { IN_GAME_MADE_FROM, MadePixelFigures } from "./lootingHell/looks/pixelFigures.ts";
+import { soundPanel } from "./lootingHell/sounds/soundPanel.ts";
 import { themeCheck } from "./lootingHell/themeCheck.ts";
 import { FigurePictures } from "./stage/figurePictures.ts";
 import { UI_COMPONENT_PANEL } from "./lootingHell/uiKit/componentPanel.ts";
@@ -59,7 +62,9 @@ const battlefields = battlefieldPanel({
 /** What the game's own models of dressed figures for pixel art were made from. */
 const madeInGame = (await (await fetch(IN_GAME_MADE_FROM)).json()) as Json;
 const pixelFigures = new MadePixelFigures(madeFiles, new Map(isJsonObject(madeInGame) ? Object.entries(madeInGame) : []));
-const panels = [...lootingHellPanels(boardEngine, loadModel, GAME_VERSIONS, pixelFigures), battlefields, UI_COMPONENT_PANEL];
+/** Muted where a program drives the browser, as the game is. */
+const sounds = soundPanel(LOOTING_HELL_SOUNDS.sounds, isAutomated(navigator));
+const panels = [...lootingHellPanels(boardEngine, loadModel, GAME_VERSIONS, pixelFigures), battlefields, UI_COMPONENT_PANEL, sounds];
 /** How Generate makes fighters: drawn by AI in four views and made 3D from them. Another design here makes them another way (`kitDesign(QUATERNIUS_KIT)` dresses a ready-made body). */
 const fighters = drawnDesign();
 const content = lootingHellContent(ruleset, themeCheck(LOOTING_HELL, ruleset, new EffectRegistry(STANDARD_EFFECT_HANDLERS)), fighters, panels);

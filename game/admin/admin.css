@@ -2390,6 +2390,26 @@ table.grid th .grid-head {
   font-size: 13px;
 }
 
+/* A sound's takes, each played on its own */
+.sound-takes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: var(--page-room);
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.sound-takes audio {
+  display: block;
+  width: 100%;
+  max-width: 460px;
+  height: 40px;
+  color-scheme: dark;
+}
+
 /* Sections that fold away under their title: lists, a record's rows of a grid, Advanced */
 .foldable > summary {
   display: flex;

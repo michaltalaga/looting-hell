@@ -587,6 +587,32 @@ test("a building of the camp stands at each of its levels, each named, with no s
   await expect(page.locator(".view input, .view select, .view textarea")).toHaveCount(0);
 });
 
+test("a sound is listened to on its page, silently here, and a weapon is given what it sounds like", async ({ page }) => {
+  await page.goto(`${ADMIN_URL}#record/sounds/hit-blade`);
+  const takes = page.locator(".sound-takes audio");
+  await expect(takes.first()).toBeVisible();
+  expect(await takes.count()).toBeGreaterThan(1);
+  const played = await takes.first().evaluate(async (take: HTMLAudioElement) => {
+    const over = new Promise((resolve) => take.addEventListener("ended", resolve));
+    await take.play();
+    await over;
+    return { seconds: take.duration, muted: take.muted };
+  });
+  expect(played.seconds).toBeGreaterThan(0);
+  expect(played.muted).toBe(true);
+
+  await page.goto(`${ADMIN_URL}#record/equipment/ladle`);
+  const sound = page.getByLabel("Sounds like");
+  await expect(sound).toHaveValue("blunt");
+  await sound.selectOption({ label: "Frying pan" });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(unsaved(page)).toHaveText("All saved");
+  await page.reload();
+  await expect(sound).toHaveValue("pan");
+  await page.getByRole("checkbox", { name: "Weapon" }).uncheck();
+  await expect(sound, "only a weapon sounds like one").toHaveCount(0);
+});
+
 test("what was put away is in no menu, and still opens, is made and is saved at its address", async ({ page }) => {
   await page.goto("/#record/bodies/man");
   await expect(page.getByRole("heading", { level: 2 })).toBeVisible();

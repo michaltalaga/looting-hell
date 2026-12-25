@@ -1,6 +1,7 @@
 import { uniqueId } from "../../editor/ids.ts";
 import { asArray, idOf, isJsonObject, textOf } from "../../editor/json.ts";
 import type { Json } from "../../editor/json.ts";
+import { PLACE_SOUND } from "../sounds/sounds.ts";
 import type { Collection, ContentCheck, Option, RecordSchema } from "../../editor/schema.ts";
 
 /** How a terrain's generator lays out a battlefield. Each is a generator of its own in the game. */
@@ -68,6 +69,7 @@ export const TERRAINS: Collection = {
       { kind: "choice", key: "layout", label: "Layout", options: LAYOUTS },
       { kind: "group", key: "size", label: "Size (m)", advanced: true, fields: [{ kind: "number", key: "width", label: "Width", min: 1, max: MAX_BOARD_METRES }, { kind: "number", key: "depth", label: "Depth", min: 1, max: MAX_BOARD_METRES }] },
       { kind: "choice", key: "soil", label: "Ground", options: SOILS },
+      PLACE_SOUND,
       { kind: "color", key: "ground", label: "Ground colour", advanced: true },
       { kind: "group", key: "mood", label: "Light", advanced: true, fields: [{ kind: "color", key: "sky", label: "Sky" }, { kind: "color", key: "fog", label: "Fog" }, { kind: "number", key: "darkness", label: "Darkness (%)", min: 0, max: PERCENT }] },
       { kind: "list", key: "props", label: "Props", itemLabel: "prop", item: PROP_RULE, layout: "rows" },

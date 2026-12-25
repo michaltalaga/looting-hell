@@ -7,8 +7,8 @@ export function wearableBy({ id, wears }: Body): readonly SlotChoice[] {
   const slots = wears.flatMap((section) => section.slots);
   const canHold = (condition: Condition | undefined): boolean => {
     if (!condition) return true;
-    if (condition.in === "body") return condition.is.includes(id);
-    return offered(slots.find((slot) => slot.key === condition.key)!).some((choice) => condition.is.includes(choice.id));
+    if (condition.in === "body") return (condition.is ?? []).includes(id);
+    return offered(slots.find((slot) => slot.key === condition.key)!).some((choice) => (condition.is ?? []).includes(choice.id));
   };
   const offered = (slot: Slot): readonly SlotChoice[] => (canHold(slot.onlyWith) ? slot.choices.filter((choice) => canHold(choice.offeredWhen)) : []);
   return slots.flatMap(offered);
