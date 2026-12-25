@@ -30,6 +30,9 @@ export function wardrobeModel(folder: string, piece: string): string {
   return `${WARDROBE_URL}/${folder}/${piece}.glb`;
 }
 
+/** The piece that a wardrobe model is of. */
+export const pieceOf = (model: string): string => model.slice(model.lastIndexOf("/") + 1, model.lastIndexOf("."));
+
 /** What a figure has in each slot of a section, leaving out slots its other choices or its body rule out, such as a goat's hat. */
 function chosen({ key, slots }: Section, record: JsonObject): { readonly slot: Slot; readonly choice: SlotChoice }[] {
   const place = { holder: objectAt(record, key), fields: slots.map(slotField), record };

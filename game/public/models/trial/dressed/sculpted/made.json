@@ -88,6 +88,25 @@
         }
       }
     ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/man/patch-young.glb",
+        "tints": {
+          "skin": "#a87058"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/man/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/man/bound-hand.glb",
+        "tints": {}
+      }
+    ],
     "shapes": {
       "stout": 0.15
     },
@@ -224,6 +243,25 @@
         }
       }
     ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/woman/patch-young.glb",
+        "tints": {
+          "skin": "#b98468"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/woman/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/woman/bound-hand.glb",
+        "tints": {}
+      }
+    ],
     "shapes": {
       "stout": 1
     },
@@ -341,6 +379,25 @@
           "skin": "#c79a7c",
           "dyed": "#b5a68c"
         }
+      }
+    ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/woman/patch-young.glb",
+        "tints": {
+          "skin": "#c79a7c"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/woman/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/woman/bound-hand.glb",
+        "tints": {}
       }
     ],
     "shapes": {
@@ -487,6 +544,25 @@
         }
       }
     ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/man/patch-young.glb",
+        "tints": {
+          "skin": "#c9987a"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/man/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/man/bound-hand.glb",
+        "tints": {}
+      }
+    ],
     "shapes": {
       "stout": 0.25
     },
@@ -596,6 +672,26 @@
         "tints": {
           "skin": "#8a8078"
         }
+      }
+    ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/man/patch-goat.glb",
+        "tints": {
+          "skin": "#8a8078",
+          "dyed": "#3b3a3d"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/man/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/man/bound-hand.glb",
+        "tints": {}
       }
     ],
     "shapes": {
@@ -736,6 +832,25 @@
         }
       }
     ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/man/patch-young.glb",
+        "tints": {
+          "skin": "#b98468"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/man/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/man/bound-hand.glb",
+        "tints": {}
+      }
+    ],
     "shapes": {
       "stout": 0.75
     },
@@ -870,6 +985,25 @@
         }
       }
     ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/man/patch-young.glb",
+        "tints": {
+          "skin": "#d9b9a0"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/man/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/man/bound-hand.glb",
+        "tints": {}
+      }
+    ],
     "shapes": {
       "stout": 0
     },
@@ -993,6 +1127,26 @@
         }
       }
     ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/man/patch-goat.glb",
+        "tints": {
+          "skin": "#6e2a22",
+          "dyed": "#241a19"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/man/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/man/bound-hand.glb",
+        "tints": {}
+      }
+    ],
     "shapes": {
       "stout": 1
     },
@@ -1110,6 +1264,26 @@
           "skin": "#b89a84",
           "dyed": "#b5a68c"
         }
+      }
+    ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/man/patch-goat.glb",
+        "tints": {
+          "skin": "#b89a84",
+          "dyed": "#5a4a3c"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/man/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/man/bound-hand.glb",
+        "tints": {}
       }
     ],
     "shapes": {
@@ -1236,6 +1410,25 @@
           "skin": "#cdb8a4",
           "dyed": "#b5a68c"
         }
+      }
+    ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/woman/patch-old.glb",
+        "tints": {
+          "skin": "#cdb8a4"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/woman/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/woman/bound-hand.glb",
+        "tints": {}
       }
     ],
     "shapes": {
@@ -1366,6 +1559,25 @@
         "tints": {
           "skin": "#c79a7c"
         }
+      }
+    ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/man/patch-young.glb",
+        "tints": {
+          "skin": "#c79a7c"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/man/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/man/bound-hand.glb",
+        "tints": {}
       }
     ],
     "shapes": {
@@ -1507,6 +1719,25 @@
         }
       }
     ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/man/patch-skull.glb",
+        "tints": {
+          "skin": "#a89a8a"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/man/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/man/bound-hand.glb",
+        "tints": {}
+      }
+    ],
     "shapes": {
       "stout": 0
     },
@@ -1635,6 +1866,25 @@
         }
       }
     ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/man/patch-old.glb",
+        "tints": {
+          "skin": "#b8a595"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/man/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/man/bound-hand.glb",
+        "tints": {}
+      }
+    ],
     "shapes": {
       "stout": 0.35
     },
@@ -1738,6 +1988,26 @@
           "skin": "#a34a35",
           "dyed": "#6e5a48"
         }
+      }
+    ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/man/patch-goat.glb",
+        "tints": {
+          "skin": "#a34a35",
+          "dyed": "#7a2a1c"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/man/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/man/bound-hand.glb",
+        "tints": {}
       }
     ],
     "shapes": {
@@ -1872,6 +2142,25 @@
         }
       }
     ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/woman/patch-young.glb",
+        "tints": {
+          "skin": "#c79a7c"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/woman/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/woman/bound-hand.glb",
+        "tints": {}
+      }
+    ],
     "shapes": {
       "stout": 0
     },
@@ -2004,6 +2293,25 @@
         "tints": {
           "skin": "#7d2e25"
         }
+      }
+    ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/man/patch-old.glb",
+        "tints": {
+          "skin": "#7d2e25"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/man/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/man/bound-hand.glb",
+        "tints": {}
       }
     ],
     "shapes": {
@@ -2154,6 +2462,25 @@
         }
       }
     ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/man/patch-mask.glb",
+        "tints": {
+          "skin": "#c08e72"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/man/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/man/bound-hand.glb",
+        "tints": {}
+      }
+    ],
     "shapes": {
       "stout": 0.6
     },
@@ -2292,6 +2619,25 @@
         }
       }
     ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/woman/patch-old.glb",
+        "tints": {
+          "skin": "#d2a98c"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/woman/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/woman/bound-hand.glb",
+        "tints": {}
+      }
+    ],
     "shapes": {
       "stout": 0.85
     },
@@ -2390,6 +2736,25 @@
         "tints": {
           "skin": "#d6c69e"
         }
+      }
+    ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/skeleton/patch-skull.glb",
+        "tints": {
+          "skin": "#d6c69e"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/skeleton/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/skeleton/bound-hand.glb",
+        "tints": {}
       }
     ],
     "shapes": {},
@@ -2512,6 +2877,25 @@
         "tints": {
           "skin": "#d6a08c"
         }
+      }
+    ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/man/patch-pig.glb",
+        "tints": {
+          "skin": "#d6a08c"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/man/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/man/bound-hand.glb",
+        "tints": {}
       }
     ],
     "shapes": {
@@ -2644,6 +3028,25 @@
           "skin": "#d9b9a0",
           "dyed": "#b5a68c"
         }
+      }
+    ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/woman/patch-mask.glb",
+        "tints": {
+          "skin": "#d9b9a0"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/woman/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/woman/bound-hand.glb",
+        "tints": {}
       }
     ],
     "shapes": {
@@ -2786,6 +3189,25 @@
         }
       }
     ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/woman/patch-young.glb",
+        "tints": {
+          "skin": "#d9b9a0"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/woman/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/woman/bound-hand.glb",
+        "tints": {}
+      }
+    ],
     "shapes": {
       "stout": 0.1
     },
@@ -2859,6 +3281,25 @@
         "tints": {
           "skin": "#d6c69e"
         }
+      }
+    ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/skeleton/patch-skull.glb",
+        "tints": {
+          "skin": "#d6c69e"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/skeleton/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/skeleton/bound-hand.glb",
+        "tints": {}
       }
     ],
     "shapes": {},

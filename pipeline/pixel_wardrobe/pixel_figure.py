@@ -1,8 +1,8 @@
 """A dressed figure sculpted for pixel art: every piece it wears has shapes of its own here, few and large, in flat colours.
 They are joined into one lump of clay on the figure's bones, whose skin is cut to few triangles and painted by the same
 shapes."""
-from collections.abc import Callable
-from dataclasses import replace
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from stand import Face, Sculpted, Stand
@@ -15,16 +15,17 @@ from clothes import bare_feet
 from cut_down import MARGIN, Skin, decimate, read, unfold, upright
 from face import SOCKET
 from for_pixels import HEAD_CUT, HEAD_SIZE, KEYS_A_SECOND, MOST_BONES, PICTURE, SHINES, TRIANGLES, unwelded
-from forms import Clay
+from forms import Clay, trimmed
 from glb import Glb, GlbWriter
-from outfit import Outfit
+from outfit import Injury, Outfit
 from paints import BONE, OLD_BONE, PALETTE, SHINING, SKIN, SKIN_DARK
 from picture import Picture
 from pieces import PIECES, SHOES
 from proportions import grown
 from skin import skin
+from stumps import Stump
 from weights import bone_shares
-from whole import clips_of, mesh_fields, write_figure
+from whole import MESH, Drawn, OnBones, clips_of, without, write_figure
 
 BODY = "body"
 """The piece that is the body itself: whatever covers it is sculpted with it."""
@@ -38,6 +39,10 @@ SHADE = np.array([-0.17, 0.035, 0.01])
 """How the shade on skin differs from it: darker and redder."""
 BLEACHED, YELLOWED = np.array([0.035, 0.0, 0.0]), np.array([-0.165, 0.006, 0.012])
 """How the bones that catch the light, and those behind them, differ from the colour a skeleton's are given."""
+MARK_TRIANGLES, MARKS_PICTURE = 170, 128
+"""The triangles of each of a figure's injuries, and the side of the picture they share, in points."""
+PAINT = "paint"
+"""What the models' materials are called."""
 STEP = 0.009
 """The cells the clay's skin is drawn through, in metres: a third of an art pixel."""
 CREASE = 0.0005
@@ -47,42 +52,90 @@ FACES_IT = 0.2
 
 
 def pieces_of(outfit: Outfit) -> list[str]:
-    """What a figure wears, each piece once. All of it must have shapes here: a new piece of the wardrobe gets them with its model."""
-    pieces = [piece for piece in dict.fromkeys(layer.piece for layer in outfit.layers) if piece != BODY]
-    if shapeless := set(pieces) - set(PIECES):
+    """What a figure wears, each piece once."""
+    return with_shapes(piece for piece in dict.fromkeys(layer.piece for layer in outfit.layers) if piece != BODY)
+
+
+def with_shapes(pieces: Iterable[str]) -> list[str]:
+    """These pieces, all of which must have shapes here: a new piece of the wardrobe gets them with its model."""
+    wanted = list(pieces)
+    if shapeless := set(wanted) - set(PIECES):
         raise SystemExit(f"No shapes for pixel art yet: {', '.join(sorted(shapeless))} (pipeline/pixel_wardrobe/pieces.py)")
-    return pieces
+    return wanted
 
 
 def write_sculpted(outfit: Outfit, library: Glb, clips: dict, path: Path) -> int:
-    """Writes the model and gives its triangles."""
+    """Writes the model and gives its triangles, those of one who is hurt not counted."""
     stand = Stand(grown(outfit.skeleton, [])[0], outfit.stout, frozenset(pieces_of(outfit)), outfit.fleshless)
-    return write_shapes(sculpted(stand, outfit), stand, colours_of(outfit), lambda writer: clips_of(writer, stand.skeleton.nodes, library, clips, KEYS_A_SECOND), path)
+    return write_shapes(sculpted(stand, outfit), stand, colours_of(outfit), lambda writer: clips_of(writer, stand.skeleton.nodes, library, clips, KEYS_A_SECOND), path, outfit.injuries)
 
 
-def write_shapes(figure: Sculpted, stand: Stand, colours: dict[str, str], clips: Callable[[GlbWriter], list[dict]], path: Path) -> int:
+def write_shapes(figure: Sculpted, stand: Stand, colours: dict[str, str], clips: Callable[[GlbWriter], list[dict]], path: Path, injuries: Sequence[Injury] = ()) -> int:
     """Writes shapes on their bones as one model with the moves that `clips` adds to it, and gives its triangles."""
+    writer = GlbWriter()
+    body = modelled(figure, stand, colours, TRIANGLES, PICTURE)
+    meshes, pictures = {MESH: Drawn(body.mesh.fields(writer), body.mesh.triangles)}, [body.picture]
+    for injury in injuries:
+        if injury.stump:
+            rest = modelled(shortened(figure, stand, injury.stump), stand, colours, TRIANGLES, PICTURE)
+            meshes[without(injury.id)] = Drawn(rest.mesh.fields(writer), rest.mesh.triangles, len(pictures))
+            pictures.append(rest.picture)
+    if injuries:
+        each = [marked(stand, injury) for injury in injuries]
+        marks = modelled(together(each), stand, PALETTE, MARK_TRIANGLES, MARKS_PICTURE, [Clay(mark.forms) for mark in each])
+        fields, starts = marks.mesh.fields(writer), np.cumsum([0, *(count for _, count in marks.pieces)])
+        meshes |= {injury: Drawn(fields, marks.mesh.triangles[start : start + count], len(pictures)) for (injury, count), start in zip(marks.pieces, starts)}
+        pictures.append(marks.picture)
+    writer.json |= {"textures": [{"source": writer.add_picture(picture), "sampler": 0} for picture in pictures], "samplers": [{"magFilter": 9728, "minFilter": 9728}]}
+    write_figure(writer, stand.skeleton, meshes, [{"name": PAINT, "doubleSided": True, "pbrMetallicRoughness": {"baseColorTexture": {"index": place}, "metallicFactor": 0}} for place in range(len(pictures))])
+    socket = stand.skeleton.joints[stand.skeleton.names.index(SOCKET)]
+    writer.json["nodes"][socket] = {**writer.json["nodes"][socket], "extras": {"face": extras(figure.face, stand)}}
+    if body.pieces:
+        next(node for node in writer.json["nodes"] if "mesh" in node)["extras"] = {"pieces": body.pieces}
+    writer.json["animations"] = clips(writer)
+    writer.write(path)
+    return len(body.mesh.triangles)
+
+
+def shortened(figure: Sculpted, stand: Stand, stump: Stump) -> Sculpted:
+    """A figure's shapes without a limb from its stump on. Cloth that hangs over it has a way of its own to follow, and stays."""
+    end, down = stump.end_on(stand.skeleton)
+    limb = {stand.skeleton.names[joint] for joint in stand.skeleton.under(stump.bone)}
+    taken = lambda form: form.follow is None and not limb.isdisjoint(form.bones)
+    return replace(figure, forms=[trimmed(form, end, down) if taken(form) else form for form in figure.forms], pieces=[])
+
+
+@dataclass(frozen=True)
+class Modelled:
+    """Shapes as a mesh with its picture, and how many of its triangles, in their order, are of each piece, where the shapes say so."""
+
+    mesh: OnBones
+    picture: np.ndarray
+    pieces: list[list]
+
+
+def modelled(figure: Sculpted, stand: Stand, colours: dict[str, str], triangles: int, side: int, lumps: Sequence[Clay] = ()) -> Modelled:
+    """The skin of shapes on their bones, cut to this many triangles and painted in a picture of this side; where they are several lumps that share a picture, each cut to as many."""
     clay = Clay(figure.forms)
-    cut = cut_skin(clay, stand)
-    shown = []
+    cut, pieces = cut_skin(lumps or [clay], stand, triangles, side), []
     if figure.pieces:
-        cut, shown = by_piece(cut, clay, figure.pieces)
+        cut, pieces = by_piece(cut, clay, figure.pieces)
     _, shares = bone_shares(clay, cut.points.astype(np.float32), stand.bones, stiff=False)
     joints = np.argsort(-shares, axis=1)[:, :MOST_BONES]
     weights = np.take_along_axis(shares, joints, 1)
-    points, normals, uvs, joints, weights, triangles = unwelded(cut, joints, weights / weights.sum(1, keepdims=True))
-    writer = GlbWriter()
-    image = writer.add_picture(painted(cut, clay, figure, colours))
-    writer.json |= {"textures": [{"source": image, "sampler": 0}], "samplers": [{"magFilter": 9728, "minFilter": 9728}]}
-    material = {"name": "paint", "doubleSided": True, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0}}
-    write_figure(writer, stand.skeleton, mesh_fields(writer, points, normals, uvs, joints, weights), triangles, material)
-    socket = stand.skeleton.joints[stand.skeleton.names.index(SOCKET)]
-    writer.json["nodes"][socket] = {**writer.json["nodes"][socket], "extras": {"face": extras(figure.face, stand)}}
-    if shown:
-        next(node for node in writer.json["nodes"] if "mesh" in node)["extras"] = {"pieces": shown}
-    writer.json["animations"] = clips(writer)
-    writer.write(path)
-    return len(triangles)
+    return Modelled(OnBones(*unwelded(cut, joints, weights / weights.sum(1, keepdims=True))), painted(cut, clay, figure, colours, side), pieces)
+
+
+def marked(stand: Stand, injury: Injury) -> Sculpted:
+    """What an injury leaves to be seen of a figure, whose shapes say that they are of it."""
+    mark = together([PIECES[name][0](stand) for name in with_shapes(dict.fromkeys(layer.piece for layer in injury.layers))])
+    mark.pieces = [injury.id] * len(mark.forms)
+    return mark
+
+
+def together(parts: Sequence[Sculpted]) -> Sculpted:
+    """Several pieces' shapes as one's, without a face."""
+    return Sculpted(*([each for part in parts for each in getattr(part, kind)] for kind in ("forms", "marks")), None, [piece for part in parts for piece in part.pieces])
 
 
 def by_piece(cut: Skin, clay: Clay, pieces: list[str]) -> tuple[Skin, list[list]]:
@@ -142,25 +195,28 @@ def hexed(colour: np.ndarray) -> str:
     return "#" + bytes(oklab.to_rgb(colour[None])[0]).hex()
 
 
-def cut_skin(clay: Clay, stand: Stand) -> Skin:
-    """The clay's skin cut to few triangles, the head kept finer and drawn larger."""
-    points, faces = skin(clay, STEP)
+def cut_skin(lumps: Sequence[Clay], stand: Stand, triangles: int, side: int) -> Skin:
+    """The skin of each lump cut to this many triangles, its head kept finer and drawn larger."""
     bpy.ops.wm.read_homefile(use_empty=True)
-    mesh = bpy.data.meshes.new("skin")
-    # Blender takes the third axis as up.
-    mesh.from_pydata(np.c_[points[:, 0], -points[:, 2], points[:, 1]].tolist(), [], faces.tolist())
-    whole = bpy.data.objects.new("skin", mesh)
-    bpy.context.collection.objects.link(whole)
-    bpy.context.view_layer.objects.active = whole
-    whole.select_set(True)
-    decimate(whole, TRIANGLES, np.where(stand.is_head(points), HEAD_CUT, 1.0))
-    unfold(whole.data, lambda middles: np.where(stand.is_head(upright(middles)), HEAD_SIZE, 1.0), MARGIN / PICTURE)
+    for clay in lumps:
+        points, faces = skin(clay, STEP)
+        mesh = bpy.data.meshes.new("skin")
+        # Blender takes the third axis as up.
+        mesh.from_pydata(np.c_[points[:, 0], -points[:, 2], points[:, 1]].tolist(), [], faces.tolist())
+        whole = bpy.data.objects.new("skin", mesh)
+        bpy.context.collection.objects.link(whole)
+        bpy.context.view_layer.objects.active = whole
+        whole.select_set(True)
+        decimate(whole, triangles, np.where(stand.is_head(points), HEAD_CUT, 1.0))
+    if len(lumps) > 1:
+        bpy.ops.object.join()
+    unfold(whole.data, lambda middles: np.where(stand.is_head(upright(middles)), HEAD_SIZE, 1.0), MARGIN / side)
     return read(whole.data)
 
 
-def painted(cut: Skin, clay: Clay, figure: Sculpted, colours: dict[str, str]) -> np.ndarray:
+def painted(cut: Skin, clay: Clay, figure: Sculpted, colours: dict[str, str], side: int) -> np.ndarray:
     """The skin's picture: at each point the colour of the shape it lies on, or of the last mark there."""
-    picture = Picture(cut, PICTURE)
+    picture = Picture(cut, side)
     points = picture.points.astype(np.float32)
     paints = np.array([form.paint for form in clay.forms])[clay.shares(points, CREASE).argmax(1)]
     for mark in figure.marks:

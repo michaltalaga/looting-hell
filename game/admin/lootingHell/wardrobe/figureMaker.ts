@@ -41,7 +41,7 @@ export function figureMaker(files: FigureFiles, blender: Blender, script: string
       }
     }
     for (const id of await files.writeList(figures)) changed.add(id);
-    for (const id of changed) await files.dropPictures(id);
+    for (const figure of figures.filter(({ id }) => changed.has(id))) await files.dropPictures(figure);
     if (failures.length > 0) throw new Error(failures.join("\n"));
   };
 }

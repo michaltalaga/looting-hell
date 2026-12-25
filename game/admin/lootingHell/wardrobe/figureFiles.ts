@@ -13,9 +13,9 @@ import type { BattleFigure } from "./battleFigures.ts";
 const COLLECTIONS: readonly string[] = ["parts", "warbands", "figures"];
 /** Where the game reads which models each look draws a figure from. */
 const LIST = "src/themes/trialBattle/content/dressedFigures.json";
-/** Pictures of the camp's fighters taken ahead (`npm run bake:pictures`), each named for the model it shows, whole and wounded. */
+/** Pictures of the camp's fighters taken ahead (`npm run bake:pictures`), each named for the model it shows and what is wrong with them (`src/presentation/camp/pictureNames.ts`). */
 const PICTURES = "src/themes/lootingHell/campPictures/3d";
-const PICTURED = ["", "-wounded"];
+const WOUNDED = "-wounded";
 
 /** The game's dressed figures on disk: the content they are in, their models, and the list the game finds those by. */
 export class FigureFiles {
@@ -50,8 +50,9 @@ export class FigureFiles {
   }
 
   /** Takes away the pictures of a figure as it was: the camp then takes them live, until they are made ahead again. */
-  async dropPictures(id: string): Promise<void> {
+  async dropPictures({ id, outfit }: BattleFigure): Promise<void> {
     const name = battleModel("smooth", id).replace(/^\/models\/|\.glb$/g, "");
-    for (const kind of PICTURED) await rm(join(this.game, PICTURES, `${name}${kind}.webp`), { force: true });
+    const pictured = ["", ...outfit.injuries.map((injury) => `-${injury.id}`)].flatMap((hurt) => [hurt, `${hurt}${WOUNDED}`]);
+    for (const kind of pictured) await rm(join(this.game, PICTURES, `${name}${kind}.webp`), { force: true });
   }
 }

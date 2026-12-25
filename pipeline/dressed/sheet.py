@@ -17,6 +17,8 @@ ROOM = 12
 """How far round what it uses a layer's picture is kept, in its own points, so that nothing beside it bleeds in when drawn small."""
 HEAD = "head-"
 """What the names of heads start with: a face is what people look at, so its pictures are never made smaller."""
+MARKED = 0.6
+"""How large what only an injury shows is drawn beside the rest, as few fighters show it and all pay for its room."""
 SHRINK = 0.96
 """How much smaller all pictures are tried, each time they don't fit."""
 
@@ -29,6 +31,8 @@ class Cell:
     """The first of the layers painted with this cut; the others have the same pictures and dye."""
     low: np.ndarray
     high: np.ndarray
+    mark: bool = False
+    """Whether it paints what only an injury shows."""
     points: np.ndarray = field(default_factory=lambda: np.zeros(2))
     corner: np.ndarray = field(default_factory=lambda: np.zeros(2))
 
@@ -38,15 +42,17 @@ class Cell:
 
     def joined(self, other: "Cell") -> "Cell":
         """The cut that holds both."""
-        return Cell(self.layer, np.minimum(self.low, other.low), np.maximum(self.high, other.high))
+        return Cell(self.layer, np.minimum(self.low, other.low), np.maximum(self.high, other.high), self.mark)
 
     def is_beside(self, other: "Cell") -> bool:
         """Whether one cut for both takes no more room than two: a body's regions lie mixed on its picture."""
-        alike = self.layer.pictures[COLOUR] is other.layer.pictures[COLOUR] and self.layer.dye == other.layer.dye
+        alike = self.layer.pictures[COLOUR] is other.layer.pictures[COLOUR] and self.layer.dye == other.layer.dye and self.mark == other.mark
         return alike and self.joined(other).area <= self.area + other.area
 
     def shrunk(self, scale: float) -> float:
         """How large it is drawn where the rest is drawn at this scale."""
+        if self.mark:
+            return MARKED * scale
         return 1.0 if self.layer.piece.startswith(HEAD) else scale
 
     def uvs(self, layer: Layer) -> np.ndarray:
@@ -71,12 +77,12 @@ def dyed(picture: np.ndarray, dye: str | None) -> np.ndarray:
     return shown(linear(np.arange(256))[picture] * linear([int(dye[place : place + 2], 16) for place in (1, 3, 5)]))
 
 
-def laid_out(layers: list[Layer]) -> list[Cell]:
-    """The cut on the sheet that each layer is painted with, all as large as they were made if they fit; or the heads as made, and the rest smaller alike."""
+def laid_out(layers: list[Layer], marks: list[Layer] | tuple[()] = ()) -> list[Cell]:
+    """The cut on the sheet that each layer is painted with, and then each of those that only an injury shows: all as large as they were made if they fit; or the heads as made, and the rest smaller alike."""
     cuts: list[Cell] = []
-    for layer in layers:
+    for place, layer in enumerate([*layers, *marks]):
         size = layer.pictures[COLOUR].shape[0]
-        cuts.append(Cell(layer, np.clip(layer.uvs.min(0) - ROOM / size, 0, 1), np.clip(layer.uvs.max(0) + ROOM / size, 0, 1)))
+        cuts.append(Cell(layer, np.clip(layer.uvs.min(0) - ROOM / size, 0, 1), np.clip(layer.uvs.max(0) + ROOM / size, 0, 1), place >= len(layers)))
     cells, painted_with = shared(cuts)
     for cell in cells:
         cell.points = (cell.high - cell.low) * cell.layer.pictures[COLOUR].shape[0]

@@ -10,6 +10,7 @@ prints one line starting with REPORT and a JSON object: seconds taken and triang
 import json
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -24,7 +25,8 @@ PUBLIC = HERE.parent.parent / "game" / "public"
 def main(spec: str, out: str) -> None:
     started = time.time()
     record = json.loads(Path(spec).read_text(encoding="utf8"))
-    outfit = outfit_of(record, PUBLIC)
+    # Nobody on a card in the editor is hurt.
+    outfit = replace(outfit_of(record, PUBLIC), injuries=[])
     triangles = write_sculpted(outfit, Glb(outfit.clips), {move["id"]: move["clip"] for move in record["moves"]}, Path(out))
     print("REPORT " + json.dumps({"seconds": round(time.time() - started, 1), "triangles": triangles}), flush=True)
 

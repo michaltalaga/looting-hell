@@ -1,6 +1,6 @@
 """Makes a piece of the wardrobe as a model of its own: its meshes painted from its clay, on its build's bones, without clips."""
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 import bpy
@@ -21,6 +21,15 @@ QUALITY = 86
 """How finely the pictures are kept, of 100."""
 
 
+@dataclass(frozen=True)
+class Stump:
+    """What of its wearer a piece stands in for, such as a peg for a foot: all that moves with a bone and those under it, but for what hangs loose over them."""
+
+    bone: str
+    start: float
+    """How far down the bone it is taken off, in metres."""
+
+
 @dataclass
 class Made:
     """What a piece of the wardrobe is made from."""
@@ -33,6 +42,7 @@ class Made:
     attention: Attention = field(default=lambda points: np.ones(len(points)))
     parts: Parts | None = None
     """How its clays are cut into meshes that can be hidden one by one under what is worn over them."""
+    stump: Stump | None = None
 
 
 def bones_of(armature: bpy.types.Object) -> Bones:
@@ -45,6 +55,8 @@ Grows = Callable[[np.ndarray], np.ndarray]
 
 def write(made: Made, bones: Bones, stout: Grows | None, armature: bpy.types.Object, out: Path) -> None:
     """Writes it as a GLB on the armature's bones, able to grow stout where its wearer can."""
+    if made.stump:
+        armature["stump"] = asdict(made.stump)  # Read as the skeleton's glTF extra.
     objects, images = painted(made, out.stem)
     for thing, piece in zip(objects, made.pieces):
         sculptor.follow(thing, sculptor.shares_of(piece, sculptor.points_of(thing.data), bones))

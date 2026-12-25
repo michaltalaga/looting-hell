@@ -14,7 +14,7 @@ from outfit import Outfit
 from picture import Picture
 from proportions import grown
 from skeleton import Skeleton
-from whole import clips_of, mesh_fields, write_figure
+from whole import MESH, Drawn, clips_of, mesh_fields, write_figure
 
 TRIANGLES = 1200
 PICTURE = 256
@@ -48,7 +48,7 @@ def write_for_pixels(outfit: Outfit, library: Glb, clips: dict, faces: dict, pat
     image = writer.add_picture(picture_of(skin, paint, face))
     writer.json |= {"textures": [{"source": image, "sampler": 0}], "samplers": [{"magFilter": 9728, "minFilter": 9728}]}
     material = {"name": "paint", "doubleSided": True, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0}}
-    write_figure(writer, skeleton, mesh_fields(writer, points, normals, uvs, joints, weights), triangles, material)
+    write_figure(writer, skeleton, {MESH: Drawn(mesh_fields(writer, points, normals, uvs, joints, weights), triangles)}, [material])
     if face:
         socket = skeleton.joints[skeleton.names.index(SOCKET)]
         writer.json["nodes"][socket] = {**writer.json["nodes"][socket], "extras": {"face": face.extras(skeleton)}}

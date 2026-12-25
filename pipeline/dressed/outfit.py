@@ -12,9 +12,12 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "pixel"))
 from glb import Glb
 from moves import MOVES_IN
 from skeleton import Skeleton
+from stumps import Stump
 
 STOUT = "stout"
 """The body's shape that makes it stout."""
+STUMP = "stump"
+"""What a piece of the wardrobe says it stands in for (`Stump` there)."""
 COLOUR, NORMAL, SURFACE, GLOW = "colour", "normal", "surface", "glow"
 
 
@@ -37,6 +40,16 @@ class Layer:
 
 
 @dataclass
+class Injury:
+    """What a lasting injury adds to a figure once it has it, which is not to be seen until then."""
+
+    id: str
+    layers: list[Layer]
+    stump: Stump | None
+    """What of the figure goes when it is there, if it stands in for a limb."""
+
+
+@dataclass
 class Outfit:
     """What a figure's models are made from, as the wardrobe reads it: its body's skeleton, and its layers from the skin outward."""
 
@@ -49,6 +62,7 @@ class Outfit:
     """Whether its body is all bones."""
     clips: Path
     """The file of the moves that the body shares with all that wear it."""
+    injuries: list[Injury]
 
 
 def outfit_of(record: dict, public: Path) -> Outfit:
@@ -59,14 +73,23 @@ def outfit_of(record: dict, public: Path) -> Outfit:
     shapes = record["shapes"]
     worn = [(at(record["model"]), body, record["tints"])]
     worn += [(at(each["model"]), Glb(at(each["model"])), each["tints"]) for each in record["worn"]]
-    outfit = Outfit(body, Skeleton.of(body), [], shapes.get(STOUT, 0), record["fleshless"], at(record["model"]).parent / clips_named_by(body))
+    outfit = Outfit(body, Skeleton.of(body), [], shapes.get(STOUT, 0), record["fleshless"], at(record["model"]).parent / clips_named_by(body), [])
     for path, glb, tints in worn:
         outfit.layers += layers_of(path.stem, glb, tints, hidden, shapes, outfit.skeleton.names)
+    for each in record["injuries"]:
+        glb = Glb(at(each["model"]))
+        stump = said_of(glb, STUMP)
+        outfit.injuries.append(Injury(each["id"], layers_of(at(each["model"]).stem, glb, each["tints"], hidden, shapes, outfit.skeleton.names), Stump(**stump) if stump else None))
     return outfit
 
 
 def clips_named_by(body: Glb) -> str:
-    return next(node["extras"][MOVES_IN] for node in body.json["nodes"] if MOVES_IN in node.get("extras", {}))
+    return said_of(body, MOVES_IN)
+
+
+def said_of(glb: Glb, key: str) -> object:
+    """What a model says of itself under this name, beside its bones; None where it says nothing."""
+    return next((node["extras"][key] for node in glb.json["nodes"] if key in node.get("extras", {})), None)
 
 
 def layers_of(piece: str, glb: Glb, dyes: dict, hidden: set[str], shapes: dict, bones: list[str]) -> list[Layer]:

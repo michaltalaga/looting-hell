@@ -1,6 +1,6 @@
 import type { Condition } from "../../editor/schema.ts";
 import { none, one } from "./slots.ts";
-import type { Section, Slot } from "./slots.ts";
+import type { InjuryMark, Section, Slot } from "./slots.ts";
 
 /** Bodies of flesh and bare bones that wear the same clothes, each piece cut to each. */
 export const LIVING_PEOPLE = ["woman", "man"] as const;
@@ -29,6 +29,26 @@ const HUMAN: Condition = { key: "head", is: HUMAN_HEADS };
 const HATTED: Condition = { key: "head", is: [...HUMAN_HEADS, "head-skull"] };
 /** The heads with skin to cut. A scar goes into the skin, so each has a model of its own with it. */
 const FACES = [...HUMAN_HEADS, "head-goat", "head-pig"];
+/** What a lost eye is covered with: a patch tied on each head, and a plate over a mask that hides the face. */
+const LOST_EYE_COVERS: Readonly<Record<string, string>> = {
+  "mask-iron": "patch-mask",
+  "head-young": "patch-young",
+  "head-young-scarred": "patch-young",
+  "head-old": "patch-old",
+  "head-old-scarred": "patch-old",
+  "head-goat": "patch-goat",
+  "head-goat-scarred": "patch-goat",
+  "head-pig": "patch-pig",
+  "head-pig-scarred": "patch-pig",
+  "head-skull": "patch-skull",
+  "head-skull-nailed": "patch-skull",
+};
+/** What people's lasting injuries leave to be seen. */
+export const PEOPLES_INJURIES: readonly InjuryMark[] = [
+  { id: "lost-eye", piece: LOST_EYE_COVERS },
+  { id: "smashed-leg", piece: "peg-leg" },
+  { id: "mangled-hand", piece: "bound-hand" },
+];
 /** A head's model with a scar. */
 const scarred = (head: string): string => `${head}-scarred`;
 

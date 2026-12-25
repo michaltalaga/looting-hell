@@ -13,6 +13,7 @@ import garments
 import hair
 import headwear
 import human
+import injuries
 import joint
 import kitchen
 import skins
@@ -79,6 +80,16 @@ SCARRED: dict[str, Callable[[Build], Made]] = {
 }
 """The heads that can have a scar, each made once more with it: a scar is cut into the skin, so it can't be a piece laid over it."""
 
+PATCHED: dict[str, Callable[[Build], Made]] = {
+    "patch-young": injuries.patch(human_head(), injuries.FACE),
+    "patch-old": injuries.patch(human_head(human.aged), injuries.FACE),
+    "patch-goat": injuries.patch(beasts.goat, injuries.GOAT),
+    "patch-pig": injuries.patch(beasts.pig, injuries.PIG),
+    "patch-skull": injuries.patch(beasts.bare_skull, injuries.SKULL),
+    "patch-mask": injuries.plated_mask,
+}
+"""What covers a lost eye, made for each head and for the mask that hides one."""
+
 FOR_ALL: dict[str, Callable[[Build], Made]] = {
     "body": bare_body,
     "head-young": human_head(),
@@ -113,6 +124,9 @@ FOR_ALL: dict[str, Callable[[Build], Made]] = {
     "wraps-arms": worn(garments.arm_wraps),
     "wraps-feet": worn(garments.foot_wraps),
     "shoulder-plate": worn(armour.shoulder_plate),
+    **PATCHED,
+    "peg-leg": injuries.peg_leg,
+    "bound-hand": injuries.bound_hand,
 }
 
 

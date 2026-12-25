@@ -10,7 +10,7 @@ from outfit import COLOUR, GLOW, NORMAL, SURFACE
 from PIL import Image
 from skeleton import Skeleton
 from weights import MOST_BONES
-from whole import KEYS_A_SECOND, mesh_fields, painted_with, write_figure
+from whole import KEYS_A_SECOND, MESH, Drawn, mesh_fields, painted_with, write_figure
 
 from rig import UPRIGHT, Stance, for_blender, naming_moves
 
@@ -29,7 +29,7 @@ def write_smooth(figure: Figure, stance: Stance, skeleton: Skeleton, path: Path)
     triangles = np.concatenate([part[5] + start for part, start in zip(parts, starts)])
     writer = GlbWriter()
     fields = mesh_fields(writer, points, normals, uvs, joints, weights)
-    write_figure(writer, naming_moves(skeleton, path), fields, triangles, painted_with(writer, {kind: photo(pictures[kind], share) for kind, share in SHARES.items() if kind in pictures}))
+    write_figure(writer, naming_moves(skeleton, path), {MESH: Drawn(fields, triangles)}, [painted_with(writer, {kind: photo(pictures[kind], share) for kind, share in SHARES.items() if kind in pictures})])
     writer.json["animations"] = stance.write_clips(stance.played, skeleton, writer, KEYS_A_SECOND)
     writer.write(path)
     stance.write_more(skeleton, path, KEYS_A_SECOND)

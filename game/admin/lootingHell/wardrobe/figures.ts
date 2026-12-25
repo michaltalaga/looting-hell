@@ -48,12 +48,14 @@ export function newFigure(name: string, build: string, content: ContentSnapshot 
 export interface OwnedFigure {
   readonly figure: JsonObject;
   readonly owner: string;
+  /** What it is called, without whose band it is in. */
+  readonly name: string;
 }
 
 /** Every figure of the content: each warband's fighter types', then those put together ready, for foes. */
 export function figuresIn(content: ContentSnapshot): readonly OwnedFigure[] {
-  const fighters = (content.get("warbands") ?? []).flatMap((warband) => asArray(warband["recruits"]).filter(isJsonObject).filter((recruit) => isJsonObject(recruit["figure"])).map((recruit) => ({ figure: objectAt(recruit, "figure"), owner: `${textOf(warband["name"])}: ${textOf(recruit["name"], idOf(recruit))}` })));
-  return [...fighters, ...(content.get("figures") ?? []).map((figure) => ({ figure, owner: textOf(figure["name"], idOf(figure)) }))];
+  const fighters = (content.get("warbands") ?? []).flatMap((warband) => asArray(warband["recruits"]).filter(isJsonObject).filter((recruit) => isJsonObject(recruit["figure"])).map((recruit) => ({ figure: objectAt(recruit, "figure"), name: textOf(recruit["name"], idOf(recruit)) })).map((own) => ({ ...own, owner: `${textOf(warband["name"])}: ${own.name}` })));
+  return [...fighters, ...(content.get("figures") ?? []).map((figure) => ({ figure, name: textOf(figure["name"], idOf(figure)) })).map((own) => ({ ...own, owner: own.name }))];
 }
 
 /** Figures put together ready, for foes and the trial battle. They are put away until it is settled where foes are composed. */

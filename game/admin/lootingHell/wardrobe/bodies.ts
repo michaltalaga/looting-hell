@@ -5,8 +5,8 @@ import type { Option } from "../../editor/schema.ts";
 import { CREATURES } from "../../../src/themes/lootingHell/creatures.ts";
 import type { FigureMove } from "../../stage/figure.ts";
 import { CREATURE_MOVES, EMPTY_HANDED } from "./handling.ts";
-import { HANDS, PEOPLES_REGIONS, PEOPLES_WEAR, SKELETON } from "./people.ts";
-import type { Dye, Section } from "./slots.ts";
+import { HANDS, PEOPLES_INJURIES, PEOPLES_REGIONS, PEOPLES_WEAR, SKELETON } from "./people.ts";
+import type { Dye, InjuryMark, Section } from "./slots.ts";
 
 /** Where a body holds a thing, such as a hand: the key the thing is kept under, and the bone that holds it. */
 export interface Grip {
@@ -39,12 +39,14 @@ export interface Body extends Option {
   readonly moves: readonly FigureMove[];
   /** What it has on where its model is shown for itself, and as a new figure, slot by slot: as little as hides none of its shape. The first of everything where not given. */
   readonly plain?: JsonObject;
+  /** What each lasting injury leaves to be seen on it; one without a mark here shows nothing. */
+  readonly injuries?: readonly InjuryMark[];
   /** All bones: struck, it loses splinters, not blood. */
   readonly fleshless?: boolean;
 }
 
 /** What a person is, of flesh or bare bones. */
-const PERSON = { regions: PEOPLES_REGIONS, wears: PEOPLES_WEAR, grips: HANDS, moves: EMPTY_HANDED } satisfies Partial<Body>;
+const PERSON = { regions: PEOPLES_REGIONS, wears: PEOPLES_WEAR, grips: HANDS, moves: EMPTY_HANDED, injuries: PEOPLES_INJURIES } satisfies Partial<Body>;
 const HUMAN = { ...PERSON, under: "Human", stout: true, colour: { key: "skin", label: "Skin colour", blank: "#d9b9a0" }, plain: { clothes: { main: "tunic", legs: "trousers" } } } satisfies Partial<Body>;
 
 /** One of hell's creatures, sculpted whole. */

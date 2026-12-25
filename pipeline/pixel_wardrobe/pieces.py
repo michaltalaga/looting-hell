@@ -6,7 +6,11 @@ import bones
 import clothes
 import heads
 import headwear
-from paints import BEARD, CLOAK, CLOTH, FUR, HAIR, HOOD, LEGWEAR, RAGS, SCARF, WRAPS
+import injuries
+from paints import BEARD, CLOAK, CLOTH, FUR, HAIR, HIDE, HOOD, LEGWEAR, RAGS, SCARF, WRAPS
+
+FACE_WOUND = ((0.050, 0.225, 0.090), (0.074, 0.120, 0.110), (0.050, 0.005, 0.110))
+"""Where the wound that took an eye runs down a person's face."""
 
 PIECES = {
     "tunic": (clothes.tunic, CLOTH),
@@ -49,6 +53,15 @@ PIECES = {
     "hat-coif": (headwear.coif, HOOD),
     "mask-iron": (headwear.iron_mask, None),
     "hat-hood": (headwear.hood, HOOD),
+    "patch-young": (injuries.patch(heads.human, wound=FACE_WOUND), None),
+    "patch-old": (injuries.patch(partial(heads.human, old=True), wound=FACE_WOUND), None),
+    # Over a black socket, or on black fur, a black patch wouldn't show.
+    "patch-pig": (injuries.patch(heads.pig, HIDE, ((0.060, 0.260, 0.060), (0.100, 0.130, 0.120), (0.085, 0.010, 0.130))), None),
+    "patch-goat": (injuries.patch(heads.goat, HIDE, ((0.060, 0.235, 0.070), (0.085, 0.130, 0.090), (0.050, 0.020, 0.165))), None),
+    "patch-skull": (injuries.patch(heads.skull, HIDE), None),
+    "patch-mask": (injuries.plated_mask, None),
+    "peg-leg": (injuries.peg_leg, None),
+    "bound-hand": (injuries.bound_hand, None),
 }
 """Each piece's shapes, and the paint that takes the colour it is dyed in, if any does."""
 

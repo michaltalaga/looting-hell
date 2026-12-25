@@ -1,14 +1,17 @@
 """A dressed figure as one model for ordinary 3D: one mesh with one sheet of pictures, on the body's bones, with the
-moves a battle plays. So it is drawn in one go, where its pieces would take ten."""
+moves a battle plays. So it is drawn in one go, where its pieces would take ten. What its lasting injuries leave to be seen
+are meshes of their own, named after them, which the game shows on a fighter that has them."""
+from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
 from glb import Glb, GlbWriter
 from moves import HELD, TRAVELLING, on_the_spot, write_clip
-from outfit import COLOUR, GLOW, NORMAL, SURFACE, Outfit
-from sheet import laid_out, sheet_of
+from outfit import COLOUR, GLOW, NORMAL, SURFACE, Layer, Outfit
+from sheet import Cell, laid_out, sheet_of
 from skeleton import Skeleton
+from stumps import Shortened, shortened
 
 MESH = "fighter"
 QUALITY = {COLOUR: 88, NORMAL: 86, SURFACE: 80, GLOW: 85}
@@ -18,25 +21,78 @@ SHARES = 65535
 BYTE_SHARES = 255
 
 
-def write_whole(outfit: Outfit, library: Glb, clips: dict[str, str], path: Path) -> int:
-    """Writes the model and gives its triangles."""
-    cells = laid_out(outfit.layers)
-    writer = GlbWriter()
-    starts = np.cumsum([0, *(len(layer.points) for layer in outfit.layers)])
-    triangles = np.concatenate([layer.triangles + start for layer, start in zip(outfit.layers, starts)])
-    fields = mesh_fields(
-        writer,
-        np.concatenate([layer.points for layer in outfit.layers]),
-        np.concatenate([layer.normals for layer in outfit.layers]),
-        np.concatenate([cell.uvs(layer) for cell, layer in zip(cells, outfit.layers)]),
-        np.concatenate([layer.joints for layer in outfit.layers]),
-        np.concatenate([layer.weights for layer in outfit.layers]),
+@dataclass(frozen=True)
+class Drawn:
+    """One mesh of a figure: its points as glTF keeps them, its triangles, and which of the model's materials paints it."""
+
+    fields: dict
+    triangles: np.ndarray
+    material: int = 0
+
+
+@dataclass(frozen=True)
+class OnBones:
+    """A mesh whose points each follow some bones."""
+
+    points: np.ndarray
+    normals: np.ndarray
+    uvs: np.ndarray
+    joints: np.ndarray
+    weights: np.ndarray
+    triangles: np.ndarray
+
+    def fields(self, writer: GlbWriter, end: Shortened | None = None) -> dict:
+        """Its points as glTF keeps them, with those more that it needs where a limb of it ends, if one does."""
+        if end is None:
+            return mesh_fields(writer, self.points, self.normals, self.uvs, self.joints, self.weights)
+        more = lambda values: np.concatenate([values, values[end.copied]])
+        return mesh_fields(writer, np.concatenate([self.points, end.places]), more(self.normals), more(self.uvs), more(self.joints), more(self.weights))
+
+
+def joined(layers: list[Layer], cells: list[Cell]) -> OnBones:
+    """The layers as one mesh, each painted from its own place on the sheet."""
+    starts = np.cumsum([0, *(len(layer.points) for layer in layers)])
+    return OnBones(
+        np.concatenate([layer.points for layer in layers]),
+        np.concatenate([layer.normals for layer in layers]),
+        np.concatenate([cell.uvs(layer) for cell, layer in zip(cells, layers)]),
+        np.concatenate([layer.joints for layer in layers]),
+        np.concatenate([layer.weights for layer in layers]),
+        np.concatenate([layer.triangles + start for layer, start in zip(layers, starts)]),
     )
+
+
+def write_whole(outfit: Outfit, library: Glb, clips: dict[str, str], path: Path) -> int:
+    """Writes the model and gives its triangles, those of one who is hurt not counted."""
+    marks = [layer for injury in outfit.injuries for layer in injury.layers]
+    cells = laid_out(outfit.layers, marks)
+    writer = GlbWriter()
+    body = joined(outfit.layers, cells)
+    meshes = whole_and_shortened(writer, body, outfit)
+    rest = cells[len(outfit.layers) :]
+    for injury in outfit.injuries:
+        mark, rest = joined(injury.layers, rest[: len(injury.layers)]), rest[len(injury.layers) :]
+        meshes[injury.id] = Drawn(mark.fields(writer), mark.triangles)
     sheets = {kind: sheet for kind in (COLOUR, NORMAL, SURFACE, GLOW) if (sheet := sheet_of(cells, kind)) is not None}
-    write_figure(writer, outfit.skeleton, fields, triangles, painted_with(writer, sheets))
+    write_figure(writer, outfit.skeleton, meshes, [painted_with(writer, sheets)])
     writer.json["animations"] = clips_of(writer, outfit.skeleton.nodes, library, clips, KEYS_A_SECOND)
     writer.write(path)
-    return len(triangles)
+    return len(body.triangles)
+
+
+def whole_and_shortened(writer: GlbWriter, body: OnBones, outfit: Outfit) -> dict[str, Drawn]:
+    """A figure's own mesh, and, for the injury that takes a limb, the same one without it: both share their points."""
+    lost = next((injury for injury in outfit.injuries if injury.stump), None)
+    if lost is None:
+        return {MESH: Drawn(body.fields(writer), body.triangles)}
+    end = shortened(body.points, body.joints, body.weights, body.triangles, outfit.skeleton, lost.stump)
+    fields = body.fields(writer, end)
+    return {MESH: Drawn(fields, body.triangles), without(lost.id): Drawn(fields, end.triangles)}
+
+
+def without(injury: str) -> str:
+    """The name of the figure's own mesh as it is with an injury that takes a limb, drawn in place of the whole one (the game knows it by the same: `src/presentation/battle/injuredFigure.ts`)."""
+    return f"{MESH}-{injury}"
 
 
 def painted_with(writer: GlbWriter, sheets: dict[str, np.ndarray]) -> dict:
@@ -67,15 +123,16 @@ def mesh_fields(writer: GlbWriter, points: np.ndarray, normals: np.ndarray, uvs:
     }
 
 
-def write_figure(writer: GlbWriter, skeleton: Skeleton, fields: dict, triangles: np.ndarray, material: dict) -> None:
-    """Puts the mesh and its skeleton in the model."""
+def write_figure(writer: GlbWriter, skeleton: Skeleton, meshes: dict[str, Drawn], materials: list[dict]) -> None:
+    """Puts the meshes and their skeleton in the model."""
+    first = len(skeleton.nodes)
     writer.json |= {
         "scene": 0,
-        "scenes": [{"nodes": [skeleton.root, len(skeleton.nodes)]}],
-        "nodes": [*skeleton.nodes, {"name": MESH, "mesh": 0, "skin": 0}],
-        "meshes": [{"name": MESH, "primitives": [{"attributes": fields, "indices": writer.add(triangles.reshape(-1).astype(np.uint16)), "material": 0}]}],
+        "scenes": [{"nodes": [skeleton.root, *range(first, first + len(meshes))]}],
+        "nodes": [*skeleton.nodes, *({"name": name, "mesh": place, "skin": 0} for place, name in enumerate(meshes))],
+        "meshes": [{"name": name, "primitives": [{"attributes": drawn.fields, "indices": writer.add(drawn.triangles.reshape(-1).astype(np.uint16)), "material": drawn.material}]} for name, drawn in meshes.items()],
         "skins": [{"joints": skeleton.joints, "inverseBindMatrices": writer.add(skeleton.binds())}],
-        "materials": [material],
+        "materials": materials,
     }
 
 

@@ -35,6 +35,14 @@ export interface Section {
   readonly slots: readonly Slot[];
 }
 
+/** What a lasting injury leaves to be seen on whoever has it, over all they wear: a piece of the wardrobe too, but one the game puts on, never chosen. */
+export interface InjuryMark {
+  /** The injury's id in the ruleset. */
+  readonly id: string;
+  /** The piece, or, where it is made to fit what else is worn, the one for each of those pieces: the first of them that is on. */
+  readonly piece: string | Readonly<Record<string, string>>;
+}
+
 /** Nothing in a slot. */
 export const none = (label: string): SlotChoice => ({ id: "none", label, pieces: [], empty: true });
 /** One piece, called by its own name. */
