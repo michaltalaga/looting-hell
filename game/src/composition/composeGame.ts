@@ -48,6 +48,8 @@ export interface HostServices {
   readonly boardBattles?: BattleReportSource;
   /** Whether the player may use debug mode's tools, such as adding gold. Defaults to no. */
   readonly debug?: boolean;
+  /** Whether the player may give fighters any status by hand, a wound or death. Defaults to no. */
+  readonly givesStatuses?: boolean;
   /** Every step of the saved game so far, for a player who may go back to them. Without it, going back isn't offered. */
   readonly steps?: readonly CampaignStep[];
   /** Whoever else hears all that happens in the campaign, such as its sounds. */
@@ -85,7 +87,7 @@ export function composeGame(host: HostServices): Game {
     dice: host.random,
     navigator: host.navigator,
     debugTools: host.debug ? STANDARD_DEBUG_TOOLS : [],
-    statuses: host.debug ? fighterStatuses(context.ruleset) : [],
+    statuses: host.givesStatuses ? fighterStatuses(context.ruleset) : [],
     ...(chronicle ? { chronicle } : {}),
   });
   return {

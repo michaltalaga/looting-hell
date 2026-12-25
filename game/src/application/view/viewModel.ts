@@ -47,7 +47,7 @@ export interface RosterRowModel extends LinedUpFighterModel {
   readonly detail: string;
   readonly badge: BadgeModel | null;
   readonly action: ActionModel | null;
-  /** Every status, to switch on and off in debug mode; none for a player not allowed it. */
+  /** Every status, to switch on and off by hand; none for a player not allowed to. */
   readonly statuses: readonly StatusModel[];
 }
 

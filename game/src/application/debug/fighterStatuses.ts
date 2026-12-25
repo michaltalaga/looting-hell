@@ -10,7 +10,7 @@ import type { CampaignContext } from "../campaignContext";
 import { wagesOf, warbandTypeOf } from "../campaignContext";
 
 /**
- * Something that may be the matter with a fighter, such as a wound or wages owed, which debug mode gives and takes
+ * Something that may be the matter with a fighter, such as a wound or wages owed, which whoever makes the game gives and takes
  * away to see what the game makes of it, without the battles it would take. What happens is what happens in the game.
  */
 export interface FighterStatus {

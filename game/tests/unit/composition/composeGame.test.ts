@@ -8,7 +8,7 @@ import { DIVINE } from "../../../src/themes/divine/divineTheme";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { RecordingNavigator, context, newCampaign, withFunds } from "../support/fixtures";
 
-function host(overrides: { theme?: Theme; store?: MemoryCampaignStore; debug?: boolean } = {}) {
+function host(overrides: { theme?: Theme; store?: MemoryCampaignStore; debug?: boolean; givesStatuses?: boolean } = {}) {
   return {
     view: new HeadlessStrategicView(),
     store: overrides.store ?? new MemoryCampaignStore(),
@@ -16,6 +16,7 @@ function host(overrides: { theme?: Theme; store?: MemoryCampaignStore; debug?: b
     navigator: new RecordingNavigator(),
     ...(overrides.theme ? { theme: overrides.theme } : {}),
     ...(overrides.debug === undefined ? {} : { debug: overrides.debug }),
+    ...(overrides.givesStatuses === undefined ? {} : { givesStatuses: overrides.givesStatuses }),
   };
 }
 
@@ -106,15 +107,15 @@ describe("composition root", () => {
     expect(tester.view.last.funds.label).toBe(`${tester.store.load()?.funds} gold`);
   });
 
-  it("offers to give fighters statuses only when the host allows debug mode", () => {
+  it("offers to give fighters statuses only when the host allows it, debug mode or not", () => {
     const statuses = ({ view }: ReturnType<typeof host>) => {
       const { screen } = view.last;
       return screen.kind === "camp" ? screen.roster.flatMap((row) => row.statuses) : [];
     };
-    const player = host();
+    const player = host({ debug: true });
     composeGame(player).start();
     expect(statuses(player)).toEqual([]);
-    const tester = host({ debug: true });
+    const tester = host({ givesStatuses: true });
     composeGame(tester).start();
     const [wound] = statuses(tester);
     if (!wound) throw new Error("No statuses offered");

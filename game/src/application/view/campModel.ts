@@ -14,7 +14,7 @@ import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCa
 import { abilityName, describeRefusal, missesMissions, money, plural } from "./words";
 import type { Wage } from "../../domain/model/warband";
 
-/** `statuses` are those debug mode may give a fighter, where the player has it. */
+/** `statuses` are those the player may give a fighter by hand, if any. */
 export function campModel(state: CampaignState, context: CampaignContext, statuses: readonly FighterStatus[] = []): CampScreenModel {
   const skin = context.theme.skin;
   const rules = homeRulesOf(context, state);

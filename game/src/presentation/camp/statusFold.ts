@@ -4,7 +4,7 @@ import { WRENCH_ICON, actionButton, el, icon } from "../dom/elements";
 import "./statusFold.css";
 
 /**
- * Debug mode's statuses on a fighter's card, folded away until asked for. A card is drawn anew after every change and
+ * The statuses a fighter can be given by hand, on their card, folded away until asked for. A card is drawn anew after every change and
  * for every fighter, so this remembers whether it was left open.
  */
 export class StatusFold {

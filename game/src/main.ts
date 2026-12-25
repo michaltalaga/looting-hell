@@ -109,6 +109,8 @@ async function openCamp(app: HTMLElement): Promise<void> {
     listeners: [(event) => heard.hear(event)],
     navigator,
     debug,
+    // Not for an admin of the live site: only here can a death be undone, by going back.
+    givesStatuses: ownComputer,
     ...(steps ? { steps } : {}),
   });
   game.start();

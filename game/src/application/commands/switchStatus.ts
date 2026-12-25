@@ -3,7 +3,7 @@ import { fighterStatuses } from "../debug/fighterStatuses";
 import type { Command, CommandHandler } from "./command";
 import { accepted, refused, requirePhase } from "./command";
 
-/** Gives a fighter in camp a status, such as a wound, or takes away one they have: how debug mode shows what the game makes of it. */
+/** Gives a fighter in camp a status, such as a wound, or takes away one they have: how whoever makes the game sees what comes of it. */
 export const switchStatus: CommandHandler<Extract<Command, { type: "switchStatus" }>> = (state, { fighterId, statusId }, context) => {
   const wrongPhase = requirePhase(state, "camp");
   if (wrongPhase) return refused(wrongPhase);

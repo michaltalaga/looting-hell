@@ -21,7 +21,7 @@ const TO_MAIN_MENU: ActionModel = { label: "Main menu", intent: { type: "toMainM
 export interface TestingAids {
   /** Debug mode's tools, when the player has any. */
   readonly debugTools?: readonly DebugTool[];
-  /** The statuses debug mode may give a fighter in camp, when the player has any. */
+  /** The statuses the player may give a fighter in camp by hand, if any. */
   readonly statuses?: readonly FighterStatus[];
   /** The way back to earlier moments, where it is offered. */
   readonly history?: HistoryModel | null;

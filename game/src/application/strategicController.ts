@@ -30,7 +30,7 @@ export interface ControllerDependencies {
   readonly navigator: PageNavigator;
   /** Debug mode's tools, offered beside the game; none for a player not allowed to debug. */
   readonly debugTools?: readonly DebugTool[];
-  /** The statuses debug mode may give a fighter; none for a player not allowed to debug. */
+  /** The statuses the player may give a fighter by hand; none for one not allowed to. */
   readonly statuses?: readonly FighterStatus[];
   /** The campaign's steps, where the player may go back to them. */
   readonly chronicle?: Chronicle;
