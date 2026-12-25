@@ -1,4 +1,5 @@
-import type { Mesh, Vector3 } from "@babylonjs/core";
+import { Vector3 } from "@babylonjs/core";
+import type { Mesh } from "@babylonjs/core";
 import type { Fate } from "../../../application/view/viewModel";
 import { glideAlong, walkAlong } from "../../battle/babylon/footwork";
 import type { CastMember } from "../../camp/babylon/campBand";
@@ -20,14 +21,14 @@ import type { Stance } from "../troupe/performer";
 import { shareOut } from "../troupe/pockets";
 import { Troupe } from "../troupe/troupe";
 import type { Throw, Walker } from "../troupe/troupe";
-import { DepartingSouls, LIMP } from "./departingSouls";
+import { DepartingSouls } from "./departingSouls";
 import { FieldClock } from "./fieldClock";
 import { FieldLight } from "./fieldLight";
 import { LevelShafts } from "./levelShafts";
 import { FALLS, Spoils } from "./spoils";
 
-/** Where the light over the fallen hangs, in metres. */
-const LIGHT = { x: -5, z: FIRST_ROW - 10, high: 9 } as const;
+/** Where the lamp over the fallen hangs, in metres: over their middle. */
+const LIGHT = { x: 0, z: FIRST_ROW - 3, high: 11 } as const;
 /** The room somebody takes to the pointer: how tall they are, in metres, and how wide, as a share of that. */
 const TAKES = { lying: { tall: 0.75, wide: 2.6 }, standing: { tall: 1.85, wide: 0.62 } } as const;
 /** The hand that takes things out of a pocket, by its bone. */
@@ -75,7 +76,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
     this.stage = new GateStage(drawing, { look, lamp: LIGHT, className: "after-battle-view", waiting: "Counting heads…", flowing: fought.length });
     this.spoils = new Spoils(this.stage.scene, this.stage.library, this.stage.drawing);
     this.spoils.makeReady(loot.flatMap(({ lootId }) => look.lootModel(lootId) ?? []));
-    this.souls = new DepartingSouls(this.stage.drawing.soul);
+    this.souls = new DepartingSouls(this.stage.drawing);
     this.light = new FieldLight(this.stage.drawing);
     this.shafts = new LevelShafts(this.stage.drawing);
     this.makeReady();
@@ -97,7 +98,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
   awaitFate(fighterId: string): Promise<void> {
     const wait = this.troupe.attend(fighterId, this.clock.now);
     this.stage.viewer.lookAtOne(() => this.footOf(fighterId));
-    this.light.over(this.footOf(fighterId), "awaited");
+    this.light.over(() => this.middleOf(fighterId), "awaited");
     return this.clock.after(wait);
   }
 
@@ -108,8 +109,8 @@ class BandAtGate implements AfterBattleView, GatePlay {
   showFate(fighterId: string, fate: Fate): Promise<void> {
     const wait = this.troupe.tell(fighterId, fate, this.clock.now);
     this.known.add(fighterId);
-    if (fate === "dead") this.souls.leave(fighterId, this.clock.now);
-    this.light.over(this.footOf(fighterId), fate === "dead" ? "dead" : "alive");
+    if (fate === "dead") this.souls.leave(() => this.lineOf(fighterId), this.clock.now);
+    this.light.over(() => this.middleOf(fighterId), fate === "dead" ? "dead" : "alive");
     return this.clock.after(wait);
   }
 
@@ -124,7 +125,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
     const throws = this.troupe.emptyPockets(now);
     const chest = this.stage.footOf(this.line.chest);
     this.stage.viewer.lookAtChest(chest);
-    this.light.over(chest, "chest");
+    this.light.over(() => chest, "chest");
     await Promise.all(this.throwIn(throws).map(({ at, spoil, share }) => this.clock.after(at + FALLS - now).then(() => landed(spoil, share))));
     await this.clock.after(CHEST_FULL);
     this.lookAtAll();
@@ -135,7 +136,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
     const times = this.troupe.exult(fighterIds, now, RISE_WITHIN);
     await Promise.all([...times].map(([id, at]) => this.clock.after(at - now).then(() => {
       this.shafts.fall(this.footOf(id), this.clock.now);
-      this.light.over(this.footOf(id), "risen");
+      this.light.over(() => this.middleOf(id), "risen");
       rises(id);
     })));
     await this.clock.after(RISEN_FOR);
@@ -167,13 +168,14 @@ class BandAtGate implements AfterBattleView, GatePlay {
 
   cast(): readonly CastMember[] {
     this.stances = this.troupe.at(this.clock.now);
-    return this.souls.among(this.everybody(), this.clock.now);
+    return this.everybody();
   }
 
   moved(seconds: number): void {
     this.spoils.update(this.clock.now, (id) => this.stage.band.jointOf(id, POCKET_HAND));
     this.light.update(seconds);
     this.shafts.update(this.clock.now);
+    this.souls.update(this.clock.now);
   }
 
   layTags(overlay: Overlay): void {
@@ -218,6 +220,16 @@ class BandAtGate implements AfterBattleView, GatePlay {
     return this.stage.footOf(this.troupe.at(this.clock.now).get(fighterId) ?? { x: 0, z: FIRST_ROW });
   }
 
+  /** From where to where somebody's body reaches, whether they lie, get up or stand. */
+  private lineOf(fighterId: string): readonly [Vector3, Vector3] {
+    const foot = this.footOf(fighterId);
+    return this.stage.band.lineOf(fighterId) ?? [foot, foot];
+  }
+
+  private middleOf(fighterId: string): Vector3 {
+    return Vector3.Center(...this.lineOf(fighterId));
+  }
+
   private linedUp(): LineUp {
     return lineUp(this.fought.map(({ id, fell, figure }) => ({ id, fell, leads: figure.leader })), this.stage.aspect);
   }
@@ -244,7 +256,6 @@ class BandAtGate implements AfterBattleView, GatePlay {
       if (!figure) continue;
       const moves = [...MOVES.onFeet, ...(fighter.fell ? MOVES.fallen : [])];
       for (const clip of moves) this.stage.band.makeReady(figure, { clip, holds: true, raised: 0 });
-      if (fighter.fell) this.stage.band.makeReady(figure, LIMP, true);
     }
   }
 }

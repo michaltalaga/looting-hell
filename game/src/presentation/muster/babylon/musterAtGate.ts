@@ -14,8 +14,8 @@ import { MusterTag } from "../musterTag";
 import type { MusterPlace, MusterView, MusterViewMaker } from "../musterView";
 import { Steps } from "../steps";
 
-/** Where the lamp hangs whose light those who go step into, in metres. */
-const LAMP = { x: -2.6, z: FIRST_ROW - 4.6, high: 4.4 } as const;
+/** Where the lamp hangs whose light those who go step into, in metres: over the middle of their row, only so far before it that their faces are lit. */
+const LAMP = { x: 0, z: FIRST_ROW - 1.6, high: 5.4 } as const;
 /** Little daylight, so that the lamp and Hell's own fire are what one steps into. */
 const DAYLIGHT = 0.4;
 /** How much of the light on them shows on whoever stands in the dark, and on one of those the player points at. */

@@ -7,12 +7,14 @@ import { PixelFires } from "../../battle/babylon/pixel/pixelFires";
 import { perspectiveFrom } from "../../battle/babylon/pixel/pixelLens";
 import { PixelMarks } from "../../battle/babylon/pixel/pixelMarks";
 import type { BandDrawn } from "./campBand";
-import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed, Shaft, Spotlight } from "./campDrawing";
+import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed, Shaft, Spotlight, Vapour } from "./campDrawing";
 import { LightShaft } from "./lightShaft";
 import { pixelDress } from "./pixelDress";
 import { landOf, PixelRoadGround } from "./pixelRoadGround";
 import { pixelShaft } from "./pixelShaft";
+import { pixelVapour } from "./pixelVapour";
 import { RING_COLOURS, RING_LIFT } from "./rings";
+import { VapourSheet } from "./vapour";
 
 /** How dark the dusk is: 0 for day, 1 for a pitch-black night. */
 const DUSK = 0.4;
@@ -30,7 +32,6 @@ export const pixelCamp = (pixelSize: number): CampDrawingMaker => (scene, place)
 
 class PixelCamp implements CampDrawing {
   readonly fighters: CampDress["fighters"];
-  readonly soul: CampDress["soul"];
   readonly footSpot = null;
   readonly still: CampDress["still"];
   readonly paper: CampDress["paper"];
@@ -41,6 +42,7 @@ class PixelCamp implements CampDrawing {
   private readonly fires: PixelFires;
   private readonly marks: PixelMarks;
   private readonly falling: LightShaft;
+  private readonly rising: VapourSheet;
   private readonly place: Pick<CampPlace, "lamp" | "throat">;
   /** How dark it is here while no light is held over anybody. */
   private readonly dusk: number;
@@ -54,7 +56,7 @@ class PixelCamp implements CampDrawing {
     this.viewer = viewer;
     this.canvas = new PixelCanvas(scene, { pixelSize, lens: perspectiveFrom(viewer.minZ, () => viewer.fov) }, HELL_BEYOND);
     const { materials } = this.canvas;
-    ({ fighters: this.fighters, soul: this.soul, still: this.still, paper: this.paper } = pixelDress(this.canvas));
+    ({ fighters: this.fighters, still: this.still, paper: this.paper } = pixelDress(this.canvas));
     materials.lieOn(landOf(plan));
     this.ground = new PixelRoadGround(scene, plan, materials);
     this.fires = new PixelFires(scene, materials);
@@ -63,6 +65,7 @@ class PixelCamp implements CampDrawing {
     this.spotlight(null);
     const falling = pixelShaft(materials);
     this.falling = new LightShaft(scene, falling, (share) => falling.setFloat("seen", share));
+    this.rising = new VapourSheet(scene, viewer, pixelVapour(materials));
     this.marks = new PixelMarks(scene, materials);
   }
 
@@ -85,13 +88,17 @@ class PixelCamp implements CampDrawing {
     const { lamp, throat } = this.place;
     const isHeld = light !== null && share > HELD_LIGHT.from;
     this.canvas.light.night = this.dusk + (HELD_LIGHT.dark - this.dusk) * (light?.dark ?? 0) * share;
-    const glow = { colour: LAMP.colour, light: isHeld ? light.at : lamp, reach: isHeld ? HELD_LIGHT.reach * Math.sqrt(light.strength) : LAMP.reach, fires: [] };
+    const glow = { colour: LAMP.colour, light: isHeld ? light.on : lamp, reach: isHeld ? HELD_LIGHT.reach * Math.sqrt(light.strength) : LAMP.reach, fires: [] };
     this.fires.light([{ colour: GATE_GLOW.colour, light: throat.add(GATE_GLOW.from), reach: GATE_GLOW.reach, fires: [] }, glow]);
     this.canvas.light.shine(this.fires.lamps);
   }
 
   shaft(shaft: Shaft | null): void {
     this.falling.show(shaft);
+  }
+
+  vapour(vapour: Vapour | null): void {
+    this.rising.show(vapour);
   }
 
   update(seconds: number): void {
@@ -104,7 +111,7 @@ class PixelCamp implements CampDrawing {
     this.fires.draw(canvas.camera);
     canvas.eyes.draw(band.poses.flatMap((pose) => faceInPose(pose) ?? []), canvas.camera);
     const casters = [...this.standing, ...band.meshes];
-    canvas.list([...this.ground.drawn, ...casters, ...this.sheets, ...this.marks.drawn, ...band.souls, this.falling.mesh, ...canvas.eyes.drawn, ...this.fires.drawn], casters, this.changed);
+    canvas.list([...this.ground.drawn, ...casters, ...this.sheets, ...this.marks.drawn, this.falling.mesh, this.rising.mesh, ...canvas.eyes.drawn, ...this.fires.drawn], casters, this.changed);
     this.changed = false;
     canvas.render();
   }

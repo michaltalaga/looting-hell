@@ -54,7 +54,7 @@ const drawOpen = async () => {
 const camera = () => (stage.scene.activeCamera as TargetCamera).position.clone();
 /** How many show a patch. */
 const patched = () => stage.scene.meshes.filter((mesh) => mesh.name.endsWith("head")).reduce((sum, mesh) => sum + (mesh as Mesh).thinInstanceCount, 0);
-/** How many bodies are drawn, a soul leaving one counted too. */
+/** How many bodies are drawn. */
 const bodies = () => stage.scene.meshes.filter((mesh) => mesh.name.endsWith("body")).reduce((sum, mesh) => sum + (mesh as Mesh).thinInstanceCount, 0);
 /** What is drawn many times over, by the names of its meshes: how often. */
 const drawnOf = (name: string) => stage.scene.meshes.filter((mesh) => mesh.name.includes(name) && mesh.isVisible && mesh.isEnabled()).reduce((sum, mesh) => sum + (mesh as Mesh).thinInstanceCount, 0);
@@ -198,21 +198,23 @@ describe("the fallen before the gate", { timeout: PATIENCE_MS }, () => {
     expect(patched()).toBe(1);
   });
 
-  it("let go of a soul only when they die, which is gone after a while", async () => {
+  it("have their soul steam off them only when they die, which is gone after a while", async () => {
     show();
     await drawOpen();
+    const steams = () => stage.scene.getMeshByName("vapour")?.isVisible ?? false;
     const seen = async (id: string, fate: "dead" | "wounded") => {
       void view.showFate(id, fate);
-      let most = 0;
+      let ever = false;
       for (let frame = 0; frame < LONG * 2; frame += 2) {
         await draw(2);
-        most = Math.max(most, bodies());
+        ever ||= steams();
       }
-      return most;
+      return ever;
     };
-    expect(await seen("a", "wounded")).toBe(3);
-    expect(await seen("b", "dead")).toBe(4);
-    expect(bodies()).toBe(3);
+    expect(await seen("a", "wounded")).toBe(false);
+    expect(await seen("b", "dead")).toBe(true);
+    await draw(LONG);
+    expect(steams()).toBe(false);
   });
 
   it("resolve what is awaited of them once it is seen, sooner for one who hurries", async () => {

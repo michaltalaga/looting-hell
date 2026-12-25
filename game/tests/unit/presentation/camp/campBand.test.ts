@@ -31,7 +31,7 @@ beforeEach(() => {
   scene = new Scene(engine);
   spot = CreateGround("spot", { width: SPOT, height: SPOT }, scene);
   const library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
-  bandOf = (flowing) => new CampBand(scene, library, { fighters: { body: () => undefined, held: () => undefined }, soul: { body: () => undefined, show: () => undefined }, footSpot: spot }, flowing);
+  bandOf = (flowing) => new CampBand(scene, library, { fighters: { body: () => undefined, held: () => undefined }, footSpot: spot }, flowing);
   band = bandOf(0);
 });
 
@@ -123,5 +123,38 @@ describe("the shadow under a fighter of the band", () => {
 
   it("is left out under one in a bed, which has its own", async () => {
     expect(await shadowsUnder(POSES.lie)).toHaveLength(0);
+  });
+});
+
+describe("the line through a fighter of the band", () => {
+  const lineOf = async (pose: Pose, turn = 0) => {
+    band.show([{ id: "a", figure: RIOTER, pose, turn, ...AT }]);
+    while (band.loading) {
+      await settle();
+      band.update(0);
+    }
+    band.update(0);
+    return band.lineOf("a")!;
+  };
+
+  it("goes from end to end of one who lies, low over the ground, whichever way they are turned", async () => {
+    for (const turn of [0, 90]) {
+      const [one, other] = await lineOf(LYING, turn);
+      const along = other.subtract(one);
+      expect(Math.hypot(along.x, along.z), `turned by ${turn}`).toBeGreaterThan(1);
+      const middle = Vector3.Center(one, other);
+      expect(middle.y - AT.height).toBeLessThan(0.5);
+      expect(Math.hypot(middle.x - AT.x, middle.z - AT.z)).toBeLessThan(1);
+    }
+  });
+
+  it("goes up through one who stands", async () => {
+    const [one, other] = await lineOf(POSES.stand);
+    expect(Math.abs(other.y - one.y)).toBeGreaterThan(1);
+  });
+
+  it("is none through somebody who isn't there", async () => {
+    await lineOf(POSES.stand);
+    expect(band.lineOf("nobody")).toBeNull();
   });
 });

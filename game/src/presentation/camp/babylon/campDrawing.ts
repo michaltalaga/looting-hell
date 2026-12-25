@@ -3,16 +3,12 @@ import type { FighterDress } from "../../battle/babylon/fighterCrowd";
 import type { RoadPlan } from "../road/roadPlan";
 import type { BandDrawn } from "./campBand";
 
-/** How souls look: pale, and seen through. */
-export interface SoulDress {
-  body(mesh: Mesh): void;
-  /** How much of every soul is still seen, from 0 to 1. */
-  show(share: number): void;
-}
-
 /** A light held over somebody while the rest of the place goes dark. */
 export interface Spotlight {
-  readonly at: Vector3;
+  /** The middle of what it falls on: its light lies all round this. */
+  readonly on: Vector3;
+  /** Where it hangs from there, in metres. */
+  readonly from: Vector3;
   /** How bright it burns: 1 is as bright as the lamp where the band gathers. */
   readonly strength: number;
   /** How dark all else is, from 0, as it always is, to 1. */
@@ -25,14 +21,18 @@ export interface Shaft {
   readonly share: number;
 }
 
+/** Vapour that comes off a body: from where to where the body lies, and how much of it is over, from 0 to 1. */
+export interface Vapour {
+  readonly off: readonly [Vector3, Vector3];
+  readonly share: number;
+}
+
 /** How one way of drawing makes the camp's things look, each dressed once as its model loads. */
 export interface CampDress {
   /** Fighters, and what they hold. */
   readonly fighters: FighterDress;
   /** The spot of shadow laid under each fighter; null where their shadows fall by themselves. */
   readonly footSpot: Mesh | null;
-  /** A soul that has left its body. */
-  readonly soul: SoulDress;
   /** A thing that stands still: a building, scenery, a bed. */
   readonly still: (mesh: Mesh) => void;
   /** Pale sheets of paper with a picture on them, cut out along its edge. */
@@ -73,6 +73,8 @@ export interface CampDrawing extends CampDress {
   spotlight(light: Spotlight | null, share?: number): void;
   /** Lets light fall on somebody; null has none. */
   shaft(shaft: Shaft | null): void;
+  /** Has vapour come off somebody; null has none. */
+  vapour(vapour: Vapour | null): void;
   /** Moves its fires, its smoke and its light on by so many seconds. */
   update(seconds: number): void;
   /** Draws the camp as the viewer sees it. */

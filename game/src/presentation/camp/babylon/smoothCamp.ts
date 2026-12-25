@@ -5,12 +5,13 @@ import { gradePicture, GRIM_GRADE } from "../../battle/babylon/atmosphere/pictur
 import { softSpot } from "../../battle/babylon/atmosphere/softSpots";
 import type { FighterLight } from "../../battle/babylon/fighterLight";
 import { fillAir } from "./campAir";
-import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed, Shaft, Spotlight } from "./campDrawing";
+import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed, Shaft, Spotlight, Vapour } from "./campDrawing";
 import type { LightShaft } from "./lightShaft";
 import { softShaft } from "./lightShaft";
 import { Rings } from "./rings";
 import { roadGround } from "./roadGround";
 import { smoothDress } from "./smoothDress";
+import { softVapour, VapourSheet } from "./vapour";
 
 /** The light: a cold sky, a low sun behind the viewer's shoulder, the fire in the gate and the lamps where the band is. */
 const SKY = { colour: "#8d8796", ground: "#4a2a20", strength: 0.95 } as const;
@@ -45,7 +46,6 @@ export const smoothCamp: CampDrawingMaker = (scene, place) => new SmoothCamp(sce
 
 class SmoothCamp implements CampDrawing {
   readonly fighters: FighterLight;
-  readonly soul: CampDress["soul"];
   readonly footSpot: CampDress["footSpot"];
   readonly still: CampDress["still"];
   readonly paper: CampDress["paper"];
@@ -57,6 +57,7 @@ class SmoothCamp implements CampDrawing {
   private readonly lampAt: Vector3;
   private readonly daylight: number;
   private readonly falling: LightShaft;
+  private readonly rising: VapourSheet;
 
   constructor(scene: Scene, { plan, lamp, throat, viewer, daylight = 1 }: CampPlace) {
     this.scene = scene;
@@ -75,9 +76,11 @@ class SmoothCamp implements CampDrawing {
     roadGround(scene, plan);
     const spot = softSpot(scene);
     fillAir(scene, spot, throat.add(EMBERS_FROM));
-    ({ fighters: this.fighters, soul: this.soul, footSpot: this.footSpot, still: this.still, paper: this.paper } = smoothDress(scene, viewer, spot));
+    ({ fighters: this.fighters, footSpot: this.footSpot, still: this.still, paper: this.paper } = smoothDress(scene, viewer, spot));
     this.rings = new Rings(scene);
     this.falling = softShaft(scene);
+    this.rising = new VapourSheet(scene, viewer, softVapour(scene));
+    this.rising.mesh.alphaIndex = this.falling.mesh.alphaIndex;
   }
 
   isReady(): boolean {
@@ -108,13 +111,17 @@ class SmoothCamp implements CampDrawing {
     this.fighters.dim(left(LEFT.fighters));
     // It dies down where it hangs before it burns up where it is held: on its way at full strength it would flare on whoever it passed.
     const isHeld = light !== null && held > 0.5;
-    lamp.position.copyFrom(isHeld ? light.at : this.lampAt);
+    lamp.position.copyFrom(isHeld ? light.on.add(light.from) : this.lampAt);
     lamp.intensity = LAMP.strength * (isHeld ? light.strength : 1) * Math.abs(2 * held - 1);
     lamp.range = isHeld ? HELD_LIGHT_REACH : LAMP.reach;
   }
 
   shaft(shaft: Shaft | null): void {
     this.falling.show(shaft);
+  }
+
+  vapour(vapour: Vapour | null): void {
+    this.rising.show(vapour);
   }
 
   update(seconds: number): void {

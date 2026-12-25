@@ -1,13 +1,17 @@
 import { Vector3 } from "@babylonjs/core";
 import type { CampDrawing, Spotlight } from "../../camp/babylon/campDrawing";
 
-/** Where the light is held, from the foot of whom it falls on, and how bright it is and how dark all else: over one whose fate is awaited, over one found alive or dead, over the chest, and over one who rises a level. */
+/**
+ * Where the light hangs from the middle of what it falls on, and how bright it is and how dark all else: over one whose fate is
+ * awaited, over one found alive or dead, over the chest, and over one who rises a level. It hangs right above them, or its light
+ * would lie beside them on the ground; only so far before those who stand that their faces are lit.
+ */
 export const LIGHTS = {
-  awaited: { over: new Vector3(0.5, 1.05, -0.35), strength: 0.075, dark: 1 },
-  alive: { over: new Vector3(0.4, 2.7, -1.5), strength: 0.26, dark: 0.7 },
-  dead: { over: new Vector3(0.5, 1.05, -0.35), strength: 0.02, dark: 1 },
-  chest: { over: new Vector3(0, 2.1, -1.3), strength: 0.3, dark: 0.45 },
-  risen: { over: new Vector3(0, 2.9, -1.5), strength: 0.34, dark: 0.5 },
+  awaited: { from: new Vector3(0, 1.9, 0), strength: 0.19, dark: 1 },
+  alive: { from: new Vector3(0, 2.1, -0.6), strength: 0.26, dark: 0.7 },
+  dead: { from: new Vector3(0, 1.9, 0), strength: 0.05, dark: 1 },
+  chest: { from: new Vector3(0, 2.1, -0.3), strength: 0.3, dark: 0.45 },
+  risen: { from: new Vector3(0, 2.2, -0.6), strength: 0.34, dark: 0.5 },
 } as const;
 /** How long the light takes to change, in seconds. */
 const CHANGES = 0.8;
@@ -18,7 +22,7 @@ const BEAT = { brighter: 0.9, fades: 0.28 } as const;
 export class FieldLight {
   private readonly drawing: Pick<CampDrawing, "spotlight">;
   private from: Spotlight | null = null;
-  private to: Spotlight | null = null;
+  private to: (() => Spotlight) | null = null;
   private held = 0;
   private changed = 1;
   private sinceBeat = Infinity;
@@ -27,12 +31,10 @@ export class FieldLight {
     this.drawing = drawing;
   }
 
-  /** Holds the light over a spot; null lets go of it. */
-  over(foot: Vector3 | null, light: keyof typeof LIGHTS = "awaited"): void {
-    const now = this.now;
-    const { over, strength, dark } = LIGHTS[light];
-    this.from = this.held > 0 ? now : null;
-    this.to = foot && { at: foot.add(over), strength, dark };
+  /** Holds the light over something, wherever its middle goes; null lets go of it. */
+  over(middle: (() => Vector3) | null, light: keyof typeof LIGHTS = "awaited"): void {
+    this.from = this.held > 0 ? this.now : null;
+    this.to = middle && (() => ({ on: middle(), ...LIGHTS[light] }));
     this.changed = 0;
   }
 
@@ -52,11 +54,12 @@ export class FieldLight {
 
   /** The light on its way from what it was to what it will be. */
   private get now(): Spotlight | null {
-    const { from, to } = this;
+    const { from } = this;
+    const to = this.to?.() ?? null;
     if (!from || !to) return to ?? from;
     const share = eased(this.changed);
     const mix = (one: number, other: number) => one + (other - one) * share;
-    return { at: Vector3.Lerp(from.at, to.at, share), strength: mix(from.strength, to.strength), dark: mix(from.dark, to.dark) };
+    return { on: Vector3.Lerp(from.on, to.on, share), from: Vector3.Lerp(from.from, to.from, share), strength: mix(from.strength, to.strength), dark: mix(from.dark, to.dark) };
   }
 }
 

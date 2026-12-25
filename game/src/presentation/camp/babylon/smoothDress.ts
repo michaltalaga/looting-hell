@@ -4,7 +4,6 @@ import type { FighterLight } from "../../battle/babylon/fighterLight";
 import { litForTheViewer, surroundings } from "../../battle/babylon/fighterLight";
 import { takeLights } from "../../battle/babylon/lightCap";
 import type { CampDress } from "./campDrawing";
-import { soulLight } from "./soulLook";
 
 /** How many lights shine on the camp's things at once: the sky's, the moon's, the gate's and the gathering place's. */
 const LIGHTS = 4;
@@ -23,7 +22,6 @@ export function smoothDress(scene: Scene, camera: Camera, spot: Texture, keyed =
   const fighters = litForTheViewer(scene, camera);
   return {
     fighters,
-    soul: soulLight(scene),
     footSpot: softShadow(scene, spot),
     still(mesh) {
       mesh.receiveShadows = true;

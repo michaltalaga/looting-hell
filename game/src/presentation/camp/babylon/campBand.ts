@@ -48,8 +48,6 @@ export interface CastMember {
   readonly lit?: number;
   /** Where on the ground what they hold is put down, and how far it is on its way there from their hands, from 0 to 1. */
   readonly putDown?: Standing & { readonly height: number; readonly share: number };
-  /** For a soul that has left its body: how it is lifted from where the body lies. It is drawn as souls are, and holds nothing. */
-  readonly lifted?: Matrix;
 }
 
 /** How somebody was held last, and the pose they are flowing out of, since when. */
@@ -63,11 +61,10 @@ interface Flow {
 /** How someone in the camp holds their body now. */
 export type CampPose = Pick<FighterPose, "figure" | "body" | "row" | "placement">;
 
-/** Everybody as they are drawn now: how they hold their bodies, their own meshes with those of what they hold, and the meshes of souls. */
+/** Everybody as they are drawn now: how they hold their bodies, and their own meshes with those of what they hold. */
 export interface BandDrawn {
   readonly poses: readonly CampPose[];
   readonly meshes: readonly Mesh[];
-  readonly souls: readonly Mesh[];
 }
 
 /** One figure doing one thing, ready to be drawn by the graphics card for everybody who does it. */
@@ -82,7 +79,7 @@ type Act = BakedBody | "waiting" | null;
 export class CampBand implements BandDrawn {
   private readonly scene: Scene;
   private readonly library: ModelLibrary;
-  private readonly dress: Pick<CampDress, "fighters" | "soul">;
+  private readonly dress: Pick<CampDress, "fighters">;
   private readonly acts = new Map<string, Act>();
   private readonly held = new Map<string, HeldModel | "waiting" | null>();
   private readonly fits = new Map<HeldPart, Matrix>();
@@ -99,10 +96,9 @@ export class CampBand implements BandDrawn {
   private cast: readonly CastMember[] = [];
   private posed: CampPose[] = [];
   private readonly posedBy = new Map<string, CampPose>();
-  private readonly ofSouls = new Set<Mesh>();
   private time = 0;
 
-  constructor(scene: Scene, library: ModelLibrary, { footSpot, ...dress }: Pick<CampDress, "fighters" | "soul" | "footSpot">, flowing = 0) {
+  constructor(scene: Scene, library: ModelLibrary, { footSpot, ...dress }: Pick<CampDress, "fighters" | "footSpot">, flowing = 0) {
     this.scene = scene;
     this.library = library;
     this.dress = dress;
@@ -117,8 +113,7 @@ export class CampBand implements BandDrawn {
   }
 
   /** Has a figure ready to take a pose, so that nobody waits for it once they do. */
-  makeReady(figure: CampFigure, pose: Pose, asSoul = false): void {
-    if (asSoul) this.act(figure, poseShown(pose, figure).clip, true);
+  makeReady(figure: CampFigure, pose: Pose): void {
     this.act(figure, poseShown(pose, figure).clip);
     if (this.flowing > 0) this.act(figure, POSES.stand.clip);
     for (const { clip } of pose.over ?? []) if (this.has(figure, clip)) this.act(figure, clip);
@@ -138,11 +133,7 @@ export class CampBand implements BandDrawn {
   }
 
   get meshes(): readonly Mesh[] {
-    return [...this.batches.keys()].filter((mesh) => !this.ofSouls.has(mesh));
-  }
-
-  get souls(): readonly Mesh[] {
-    return [...this.batches.keys()].filter((mesh) => this.ofSouls.has(mesh));
+    return [...this.batches.keys()];
   }
 
   get poses(): readonly CampPose[] {
@@ -154,6 +145,16 @@ export class CampBand implements BandDrawn {
     const pose = this.posedBy.get(id);
     const joint = pose && jointsOf(pose.body).get(bone);
     return joint ? Vector3.TransformCoordinates(Vector3.FromArray(joint, pose.row * FLOATS_PER_PLACE), pose.placement) : null;
+  }
+
+  /** The line through the middle of somebody's body, the way it is longest as it is held now, from end to end; null while they aren't drawn. */
+  lineOf(id: string): readonly [Vector3, Vector3] | null {
+    const pose = this.posedBy.get(id);
+    if (!pose) return null;
+    const reach = reachOf(pose.body, pose.row);
+    const longest = Math.max(...reach.map(({ long }) => long));
+    const end = (way: number) => Vector3.TransformCoordinates(Vector3.FromArray(reach.map(({ middle, long }) => middle + (long === longest ? (way * long) / 2 : 0))), pose.placement);
+    return [end(-1), end(1)];
   }
 
   /** Sets everybody as they are this many seconds later. */
@@ -172,7 +173,7 @@ export class CampBand implements BandDrawn {
   }
 
   private draw(member: CastMember): void {
-    const { figure, pose, x, z, turn, height, lifted, lit = 1 } = member;
+    const { figure, pose, x, z, turn, height, lit = 1 } = member;
     const shown = this.shown(member);
     if (!shown) {
       this.isIncomplete = true;
@@ -181,12 +182,10 @@ export class CampBand implements BandDrawn {
     const { body, row } = shown;
     const light = new Color3(lit, lit, lit);
     const setting = showing(row);
-    const stood = Matrix.RotationY(turnOf(turn)).multiply(Matrix.Translation(x, height + pose.raised, z));
-    const place = lifted ? lifted.multiply(stood) : stood;
+    const place = Matrix.RotationY(turnOf(turn)).multiply(Matrix.Translation(x, height + pose.raised, z));
     for (const part of body.parts) {
       if (figure.show.includes(part.name)) this.batch(part.mesh, true).add(part.world.multiply(place).multiply(part.worldInverse), light, setting);
     }
-    if (lifted) return;
     const held = { figure, body, row, placement: place };
     this.posed.push(held);
     this.posedBy.set(member.id, held);
@@ -196,10 +195,10 @@ export class CampBand implements BandDrawn {
 
   /** The body somebody is drawn with and the row of it shown now; null while it is being made ready. */
   private shown(member: CastMember): { readonly body: BakedBody; readonly row: number } | null {
-    const { figure, pose, lifted } = member;
-    const body = this.act(figure, pose.clip, lifted !== undefined);
+    const { figure, pose } = member;
+    const body = this.act(figure, pose.clip);
     if (!body || body === "waiting" || body.clips.size === 0) return null;
-    return this.flowing > 0 && !lifted ? this.flown(member, body) : { body, row: Math.round(this.rowOf(member, body)) };
+    return this.flowing > 0 ? this.flown(member, body) : { body, row: Math.round(this.rowOf(member, body)) };
   }
 
   /**
@@ -255,26 +254,26 @@ export class CampBand implements BandDrawn {
   }
 
   /** A figure doing one thing: asked for the first time, it starts to load. */
-  private act(figure: CampFigure, clip: string, asSoul = false): Act {
-    const key = `${figure.body} ${clip}${asSoul ? " soul" : ""}`;
+  private act(figure: CampFigure, clip: string): Act {
+    const key = `${figure.body} ${clip}`;
     const found = this.acts.get(key);
     if (found !== undefined) return found;
     this.acts.set(key, "waiting");
-    void this.readied(figure, clip, key, asSoul);
+    void this.readied(figure, clip, key);
     return "waiting";
   }
 
-  private async readied(figure: CampFigure, clip: string, key: string, asSoul: boolean): Promise<void> {
+  private async readied(figure: CampFigure, clip: string, key: string): Promise<void> {
     try {
       const [container, lent] = await Promise.all([this.library.get(figure.body), OWN_CLIPS.has(clip) || !figure.campClips ? null : this.library.get(figure.campClips)]);
-      this.acts.set(key, await this.work.add(key, this.baked(figure, container, clip, lent, asSoul)));
+      this.acts.set(key, await this.work.add(key, this.baked(figure, container, clip, lent)));
     } catch (error) {
       console.warn(`${key} couldn't be drawn`, error);
       this.acts.set(key, null);
     }
   }
 
-  private *baked(figure: CampFigure, container: AssetContainer, clip: string, lent: AssetContainer | null, asSoul: boolean): Steps<BakedBody> {
+  private *baked(figure: CampFigure, container: AssetContainer, clip: string, lent: AssetContainer | null): Steps<BakedBody> {
     const stands = clip === POSES.stand.clip;
     const body = yield* bakeBody(figure.body, container, this.scene, new Set(stands ? STANDING : [clip]), {
       lent: lent && { groups: lent.animationGroups, after: HANDS_CLOSED },
@@ -285,9 +284,7 @@ export class CampBand implements BandDrawn {
     for (const { mesh } of body.parts) {
       // The same figure doing something else is drawn with instances of its own.
       mesh.makeGeometryUnique();
-      if (asSoul) this.ofSouls.add(mesh);
-      if (asSoul) this.dress.soul.body(mesh);
-      else this.dress.fighters.body(mesh);
+      this.dress.fighters.body(mesh);
     }
     return body;
   }
@@ -327,19 +324,26 @@ function lying({ corners }: HeldModel, { x, z, turn, height }: Standing & { read
 }
 
 /** Lays a spot this wide under a body as it is held in this row: as it is under somebody standing, drawn out along somebody lying. */
-function under({ joints }: BakedBody, row: number, wide: number): Matrix {
-  const [across, along] = [0, 2].map((axis) => {
-    const places = joints.map((joint) => joint[row * 3 + axis] ?? 0);
-    const [least, most] = [Math.min(...places), Math.max(...places)];
-    return { middle: (least + most) / 2, size: Math.max(1, (most - least + SHADOW.past) / wide) };
-  }) as [Spread, Spread];
-  return Matrix.Scaling(across.size, 1, along.size).multiply(Matrix.Translation(across.middle, SHADOW.lift, along.middle));
+function under(body: BakedBody, row: number, wide: number): Matrix {
+  const [across, , along] = reachOf(body, row);
+  const larger = ({ long }: Reach) => Math.max(1, (long + SHADOW.past) / wide);
+  return Matrix.Scaling(larger(across), 1, larger(along)).multiply(Matrix.Translation(across.middle, SHADOW.lift, along.middle));
 }
 
-/** Where the middle of something is on one way over the ground, and how many times as large it is drawn that way. */
-interface Spread {
+/** How far a body's joints reach one way: where the middle of that is, and how long it is, in metres. */
+interface Reach {
   readonly middle: number;
-  readonly size: number;
+  readonly long: number;
+}
+
+/** How far a body reaches along each axis as it is held in this row. */
+function reachOf({ joints }: BakedBody, row: number): readonly [x: Reach, y: Reach, z: Reach] {
+  const along = (axis: number): Reach => {
+    const places = joints.map((joint) => joint[row * FLOATS_PER_PLACE + axis] ?? 0);
+    const [least, most] = [Math.min(...places), Math.max(...places)];
+    return { middle: (least + most) / 2, long: most - least };
+  };
+  return [along(0), along(1), along(2)];
 }
 
 const joints = new WeakMap<BakedBody, ReadonlyMap<string, Float32Array>>();

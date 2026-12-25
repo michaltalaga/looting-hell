@@ -1,13 +1,10 @@
-import { Matrix, Vector3 } from "@babylonjs/core";
+import { Vector3 } from "@babylonjs/core";
 import { describe, expect, it, vi } from "vitest";
 import { DepartingSouls } from "../../../../../src/presentation/afterBattle/babylon/departingSouls";
 import { FieldClock } from "../../../../../src/presentation/afterBattle/babylon/fieldClock";
 import { FieldLight, LIGHTS } from "../../../../../src/presentation/afterBattle/babylon/fieldLight";
 import { LevelShafts } from "../../../../../src/presentation/afterBattle/babylon/levelShafts";
-import type { CastMember } from "../../../../../src/presentation/camp/babylon/campBand";
-import type { Shaft, Spotlight } from "../../../../../src/presentation/camp/babylon/campDrawing";
-import { POSES } from "../../../../../src/presentation/camp/road/poses";
-import { WOMAN } from "../../camp/campFixtures";
+import type { Shaft, Spotlight, Vapour } from "../../../../../src/presentation/camp/babylon/campDrawing";
 
 const FRAME = 0.05;
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -51,20 +48,33 @@ describe("the light over whoever all look at", () => {
   it("comes over somebody, goes on to the next without jumping, and leaves them all", () => {
     const { light, pass } = setUp();
     expect(pass(1)).toEqual([null, 0]);
-    light.over(new Vector3(0, 0, 0), "awaited");
-    expect(pass(2)).toEqual([{ at: LIGHTS.awaited.over, strength: LIGHTS.awaited.strength, dark: LIGHTS.awaited.dark }, 1]);
-    light.over(new Vector3(4, 0, 0), "alive");
+    light.over(() => Vector3.Zero(), "awaited");
+    expect(pass(2)).toEqual([{ on: Vector3.Zero(), ...LIGHTS.awaited }, 1]);
+    light.over(() => new Vector3(4, 0, 0), "alive");
     const [begins] = pass(FRAME);
-    expect(begins!.at.x).toBeLessThan(1);
-    expect(pass(2)[0]!.at.x).toBeCloseTo(4 + LIGHTS.alive.over.x);
+    expect(begins!.on.x).toBeLessThan(1);
+    expect(pass(2)[0]!.on.x).toBeCloseTo(4);
     light.over(null);
     expect(pass(FRAME)[1]).toBeGreaterThan(0.9);
     expect(pass(2)[1]).toBe(0);
   });
 
+  it("stays on the middle of them wherever they go", () => {
+    const { light, pass } = setUp();
+    const middle = Vector3.Zero();
+    light.over(() => middle.clone(), "awaited");
+    pass(2);
+    middle.x = 3;
+    expect(pass(FRAME)[0]!.on.x).toBe(3);
+  });
+
+  it("hangs right above them, never to one side", () => {
+    for (const { from } of Object.values(LIGHTS)) expect(from.x).toBe(0);
+  });
+
   it("flares up with each beat of the heart", () => {
     const { light, pass } = setUp();
-    light.over(new Vector3(0, 0, 0), "awaited");
+    light.over(() => Vector3.Zero(), "awaited");
     const still = pass(2)[0]!.strength;
     light.beat();
     expect(pass(FRAME)[0]!.strength).toBeGreaterThan(still * 1.5);
@@ -95,25 +105,39 @@ describe("the light on whoever rises a level", () => {
 });
 
 describe("the souls of the dead", () => {
-  const body = (id: string): CastMember => ({ id, figure: WOMAN, pose: POSES.stand, x: 1, z: 2, turn: 30, height: 0 });
+  const lyingAt = (x: number): Vapour["off"] => [new Vector3(x, 0, 0), new Vector3(x + 2, 0, 0)];
+  const setUp = () => {
+    let shown: Vapour | null = null;
+    const souls = new DepartingSouls({ vapour: (vapour) => void (shown = vapour) });
+    const at = (now: number) => {
+      souls.update(now);
+      return shown as Vapour | null;
+    };
+    return { souls, at };
+  };
 
-  it("rise out of their bodies alone, higher and higher, and are gone", () => {
-    const show = vi.fn();
-    const souls = new DepartingSouls({ body: () => undefined, show });
-    const cast = [body("a"), body("b")];
-    expect(souls.among(cast, 0)).toEqual(cast);
-    souls.leave("a", 0);
-    const seen = Array.from({ length: 60 }, (_, step) => souls.among(cast, step * 0.1).slice(2));
-    const heights = seen.flatMap(([soul]) => (soul ? [Vector3.TransformCoordinates(Vector3.Zero(), soul.lifted ?? Matrix.Identity()).y] : []));
-    expect(heights.length).toBeGreaterThan(20);
-    expect(heights).toEqual(heights.toSorted((a, b) => a - b));
-    expect(new Set(seen.map(({ length }) => length))).toEqual(new Set([0, 1]));
-    expect(seen.at(-1)).toEqual([]);
-    const brightness = show.mock.calls.map(([share]) => share as number);
-    expect(Math.min(...brightness)).toBeLessThan(0.1);
-    expect(Math.max(...brightness)).toBeLessThan(1);
-    souls.leave("b", 10);
+  it("steam off the body more and more, from where it lies by then, and are gone", () => {
+    const { souls, at } = setUp();
+    expect(at(0)).toBeNull();
+    let lies = lyingAt(1);
+    souls.leave(() => lies, 0);
+    expect(at(0.1)).toBeNull();
+    const first = at(1);
+    expect(first?.off).toBe(lies);
+    lies = lyingAt(1.5);
+    const next = at(3);
+    expect(next?.off).toBe(lies);
+    expect(next!.share).toBeGreaterThan(first!.share);
+    expect(at(20)).toBeNull();
+    expect(at(1)).toBeNull();
+  });
+
+  it("are seen of the latest dead alone, and no more once all is skipped", () => {
+    const { souls, at } = setUp();
+    souls.leave(() => lyingAt(1), 0);
+    souls.leave(() => lyingAt(5), 1);
+    expect(at(3)?.off[0].x).toBe(5);
     souls.clear();
-    expect(souls.among(cast, 12)).toEqual(cast);
+    expect(at(3.1)).toBeNull();
   });
 });

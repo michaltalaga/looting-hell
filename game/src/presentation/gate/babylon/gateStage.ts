@@ -180,8 +180,8 @@ export class GateStage {
   }
 
   private drawn({ things }: GatePlay): BandDrawn {
-    const { poses, meshes, souls } = this.band;
-    return { poses, meshes: things ? [...meshes, ...things.meshes] : meshes, souls };
+    const { poses, meshes } = this.band;
+    return { poses, meshes: things ? [...meshes, ...things.meshes] : meshes };
   }
 
   private fit(): void {
