@@ -61,11 +61,9 @@ const HORN = "horn/their-coming.ogg";
 const DRUMS = "war-drums/horde.opus";
 
 const drum = (at: number, gain: number): Cut => ({ file: DRUMS, from: 0, to: 0.9, at, gain, filter: "afade=t=out:st=0.15:d=0.75" });
-/** One of the two blows of a heart's beat: a heart's own, driven so hard that a laptop's loudspeakers have something of it to play, over the lowest of a drum. */
-const heartblow = (from: number, to: number, at: number, gain: number): readonly Cut[] => [
-  { file: "heart/heartbeat.flac", from, to, at, gain, filter: "volume=14dB,asoftclip=type=tanh,lowpass=f=700,afade=t=out:st=0.1:d=0.09" },
-  { ...drum(at, gain - 5), filter: "lowpass=f=200,afade=t=out:st=0.05:d=0.2,atrim=end=0.26" },
-];
+const HEART = "heart/heartbeat-slow.flac";
+/** One of the two blows of a heart's beat as it is heard from inside the body: deep and dull, yet with enough over the deepest for a laptop's loudspeakers to play. */
+const heartblow = (from: number, to: number, at: number, gain: number): Cut => ({ file: HEART, from, to, at, gain, filter: `${slowed(0.82)},equalizer=f=150:width_type=q:w=1:g=8,lowpass=f=600,acompressor=threshold=0.06:ratio=4:attack=1:release=60` });
 /** When the letters of a battle's opening slam down, after its horn begins (`openingTimeline.ts`). */
 const LETTERS_SLAM = 0.42;
 
@@ -179,7 +177,8 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
   deploy: each("falls/boots-leather-jump-01.flac", "falls/boots-leather-jump-02.flac", "falls/boots-leather-jump-03.flac"),
 
   "round-drum": [fading(0.5, drum(0, 0), drum(0.42, -4))],
-  heartbeat: [shot(...heartblow(0.18, 0.37, 0, 0), ...heartblow(0.54, 0.7, 0.24, -4))],
+  // Its two blows are as close as a racing heart's, so that a beat is over before the next even at its fastest.
+  heartbeat: [shot(heartblow(0, 0.2, 0, -7), heartblow(0.29, 0.5, 0.23, 0))],
   "soul-leaves": [
     { ...fading(1.1, { file: "wind/wind.opus", from: 36, to: 38.4, filter: `${slowed(0.8)},highpass=f=300` }, { file: MAN, from: 14.48, to: 15.98, at: 0.3, gain: -7, filter: `${slowed(0.7)},${FAR_OFF}` }), fadeIn: 0.5 },
   ],

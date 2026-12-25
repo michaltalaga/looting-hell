@@ -5,8 +5,8 @@ import type { AfterBattleListener } from "../afterBattle/afterBattleMoments";
 const TOLLS_AFTER = 0.15;
 
 /**
- * What is heard on the screen after a battle: a heart while a fate is awaited, which stops dead as the fate befalls; the soul leaving the
- * dead; a blow as a fate is told, with a bell for the dead; what falls into the chest; a new level.
+ * What is heard on the screen after a battle: a heart while a fate is awaited, which stops dead as somebody dies; the soul leaving
+ * them; a blow as a fate is told, with a bell for the dead; what falls into the chest; a new level.
  */
 export function afterBattleSounds(player: Pick<SoundPlayer, "play" | "hush" | "prepare">): AfterBattleListener {
   return (moment) => {
@@ -18,12 +18,12 @@ export function afterBattleSounds(player: Pick<SoundPlayer, "play" | "hush" | "p
         player.play("heartbeat");
         break;
       case "fateBefalls":
+        if (moment.fate !== "dead") break;
         player.hush("heartbeat");
-        if (moment.fate === "dead") player.play("soul-leaves");
+        player.play("soul-leaves");
         break;
       // Told all at once, many fates are one blow: the player takes a sound asked for again at the same moment as one.
       case "fateRevealed":
-        player.hush("heartbeat");
         player.play("slam");
         if (moment.fate === "dead") player.play("bell", { after: TOLLS_AFTER });
         break;

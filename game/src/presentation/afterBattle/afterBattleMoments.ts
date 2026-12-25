@@ -4,7 +4,7 @@ import type { Fate } from "../../application/view/viewModel";
 export type AfterBattleMoment =
   /** Everybody who fought comes out of the dark. */
   | { readonly type: "opened" }
-  /** A heart beats once: they come faster and faster while a fate is awaited, and stop as it befalls. */
+  /** A heart beats once: the beats come faster and faster while a fate is awaited, stop as somebody dies, and calm down for one who lives. */
   | { readonly type: "heartBeats" }
   /** A fate is seen to befall a fallen fighter, before a word of it. */
   | { readonly type: "fateBefalls"; readonly fate: Fate }

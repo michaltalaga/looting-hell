@@ -185,7 +185,8 @@ export class AfterBattleScreen {
     this.heart.start();
     await this.unlessOver(view.awaitFate(fighterId));
     await this.unlessOver(this.waits.after(SUSPENSE));
-    this.heart.stop();
+    if (fate === "dead") this.heart.stop();
+    else this.heart.calm();
     this.parts.announce({ type: "fateBefalls", fate });
     await this.unlessOver(view.showFate(fighterId, fate));
     this.tell(fighterId);
@@ -196,6 +197,7 @@ export class AfterBattleScreen {
 
   /** Looks up from the one just learnt of; a player at the keyboard is taken to the next. Once all are known, the rest is told. */
   private async lookUp(tag: FateTag, view: AfterBattleView): Promise<void> {
+    this.heart.stop();
     view.lookAtAll();
     tag.lookAway();
     const [next] = this.unknown;

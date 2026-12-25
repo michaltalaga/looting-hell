@@ -15,14 +15,15 @@ describe("the sounds of the screen after a battle", () => {
     expect([...player.prepared]).toEqual(expect.arrayContaining(["heartbeat", "soul-leaves", "slam", "bell", "coins", "relic-lands", "level-reached"]));
   });
 
-  it("are one beat of a heart at a time, which stops dead as the fate befalls", () => {
+  it("are one beat of a heart at a time, which stops dead for the dead alone", () => {
     const { player, announce } = setUp();
     announce({ type: "heartBeats" });
     announce({ type: "heartBeats" });
     expect(player.heard()).toEqual(["heartbeat", "heartbeat"]);
     announce({ type: "fateBefalls", fate: "wounded" });
+    expect([player.hushed, player.heard()]).toEqual([[], []]);
+    announce({ type: "fateBefalls", fate: "dead" });
     expect(player.hushed).toEqual(["heartbeat"]);
-    expect(player.heard()).toEqual([]);
   });
 
   it("are a soul leaving the dead, then a blow as the fate is told, and a bell only for the dead", () => {

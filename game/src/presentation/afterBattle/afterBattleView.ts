@@ -40,7 +40,7 @@ export interface AfterBattleView {
   readonly opened: Promise<void>;
   /** Turns to a fallen fighter, who hangs between life and death until their fate is shown; resolves once somebody is with them. */
   awaitFate(fighterId: string): Promise<void>;
-  /** A heart beats while a fate is awaited. */
+  /** A heart beats once, while a fate is awaited or after somebody has come through. */
   beat(): void;
   /** What befalls a fallen fighter is seen; resolves once it may be put into words. */
   showFate(fighterId: string, fate: Fate): Promise<void>;

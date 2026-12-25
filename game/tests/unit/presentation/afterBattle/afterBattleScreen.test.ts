@@ -151,17 +151,34 @@ describe("the screen after a battle", () => {
     expect(told).toHaveLength(3);
   });
 
-  it("has the heart beat faster and faster until the fate befalls", async () => {
-    await open();
-    const beats: number[] = [];
-    tag("a").click();
-    for (let ms = 0; ms < 2500; ms += 10) {
-      const before = moments.length;
+  /** How long it is from one beat of the heart to the next, before a fate befalls somebody and after it, in milliseconds. */
+  const heartOver = async (id: string) => {
+    const [before, after]: [number[], number[]] = [[], []];
+    let [last, befell] = [0, false];
+    tag(id).click();
+    for (let ms = 0; ms < A_WHILE; ms += 10) {
+      const known = moments.length;
       await vi.advanceTimersByTimeAsync(10);
-      if (moments.slice(before).some(({ type }) => type === "heartBeats")) beats.push(ms);
+      const now = moments.slice(known).map(({ type }) => type);
+      if (now.includes("heartBeats") && ms > 0) {
+        (befell ? after : before).push(ms - last);
+        last = ms;
+      }
+      befell ||= now.includes("fateBefalls");
     }
-    const gaps = beats.slice(1).map((beat, index) => beat - (beats[index] ?? 0));
-    expect(gaps).toEqual(gaps.toSorted((one, other) => other - one));
+    return { before, after };
+  };
+
+  it("has the heart race while a fate is awaited, stop as somebody dies, and calm down for one who lives", async () => {
+    await open();
+    const lives = await heartOver("a");
+    expect(lives.before.length).toBeGreaterThan(1);
+    expect(lives.before).toEqual(lives.before.toSorted((one, other) => other - one));
+    expect(lives.after.length).toBeGreaterThan(1);
+    expect(lives.after).toEqual(lives.after.toSorted((one, other) => one - other));
+    const dies = await heartOver("c");
+    expect(dies.before.length).toBeGreaterThan(1);
+    expect(dies.after).toEqual([]);
   });
 
   it("asks after the next while the last is still looked at, without looking away in between", async () => {
