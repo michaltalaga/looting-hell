@@ -26,9 +26,9 @@ const WRANGLER_VARS = Object.entries(TEST_SETTINGS).map(([name, value]) => `--va
  */
 const HEAVY_3D_SPECS = ["**/tactics.spec.ts", "**/trial.spec.ts", "**/camp3d.spec.ts", "**/admin/battlefield.spec.ts"];
 /**
- * The most frames a second those specs' pages draw. Drawn on the CPU, a page drawing flat out queued more
- * drawing than the machine could do, and the next wait on it (a shader made, a texture loaded) froze the page
- * until the queue was drawn: 17 s to 2.5 minutes at a time in CI, which failed the hex battle's test.
+ * The most frames a second those specs' pages draw, each only once the last one is done (`frameCap.ts`). Drawn on the
+ * CPU, a page drawing flat out queued more drawing than the machine could do, and the next wait on it (a shader made,
+ * a texture loaded, a screenshot) froze the page until the queue was drawn: 17 s to 2.5 minutes at a time in CI.
  */
 const HEAVY_3D_FRAMES_PER_SECOND = 10;
 /** How long those specs wait for what a frame draws, such as a tag over a fighter's head: one frame drawn on the CPU can take longer than Playwright's own 5 s. */
