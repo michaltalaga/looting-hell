@@ -29,7 +29,7 @@ class RecordingScene implements CampScene {
   readonly awake: boolean[] = [];
   disposed = false;
   /** The visits to its board: whether each was at once, the sheets laid over it, and what says the viewer is there, and back on the road once they leave. */
-  readonly visits: { readonly atOnce: boolean; readonly sheets: SheetsOver; readonly come: () => void; back: (() => void) | null }[] = [];
+  readonly visits: { readonly atOnce: boolean; readonly sheets: SheetsOver; readonly come: () => void; back: (() => void) | null; leftAtOnce?: boolean }[] = [];
   readonly board?: StandingBoard;
   readonly pick: (target: CampTarget | null) => void;
 
@@ -42,10 +42,10 @@ class RecordingScene implements CampScene {
           sheets.room();
           return new Promise((come) => this.visits.push({ atOnce, sheets, come, back: null }));
         },
-        goBack: () =>
+        goBack: (atOnce) =>
           new Promise((back) => {
             const visit = this.visits.at(-1);
-            if (visit) visit.back = back;
+            if (visit) Object.assign(visit, { back, leftAtOnce: atOnce });
           }),
       };
     }
@@ -387,6 +387,7 @@ describe("the camp screen", () => {
       const [visit] = sceneNow().visits;
       screen.render(model, emit);
       expect(visit?.back).not.toBeNull();
+      expect(visit?.leftAtOnce).toBe(false);
       // Whoever turned back on the way there is no longer coming.
       visit?.come();
       await settle();
@@ -474,6 +475,22 @@ describe("the camp screen", () => {
       expect(sceneNow().awake.at(-1)).toBe(true);
       expect(made.camp).toHaveLength(1);
       expect(reading()).toBe("there");
+    });
+
+    it("is in the camp at once, with no missions in the way, when the player comes straight back from the line-up", async () => {
+      open({ styles: withBoard() });
+      await settle();
+      screen.renderBoard(board, emit);
+      const [visit] = sceneNow().visits;
+      visit?.come();
+      await settle();
+      screen.rest();
+      element.remove();
+      document.body.append(screen.render(model, emit));
+      expect(visit?.leftAtOnce).toBe(true);
+      expect(element.querySelector(".quest-board")).toBeNull();
+      expect(element.classList.contains("reading")).toBe(false);
+      expect(sceneNow().awake.at(-1)).toBe(true);
     });
 
     it("lays the sheets on painted planks where no board stands", async () => {

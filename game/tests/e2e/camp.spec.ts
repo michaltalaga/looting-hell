@@ -227,6 +227,10 @@ test("the camp leads into the missions, and every screen on the way leads back t
   await page.getByRole("button", { name: "Other missions" }).click();
   await back.click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
+  await takeMission(page);
+  await back.click();
+  await expect(scene(page)).toBeVisible();
+  await expect(page.getByTestId("board-screen")).toBeHidden();
 });
 
 test("Main menu leads out of the game, which goes on later as it was left", async ({ page }) => {

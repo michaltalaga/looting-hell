@@ -559,7 +559,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       const lefts = seen?.nailed.map(({ now }) => now?.[0].x ?? Number.NaN) ?? [];
       expect(lefts).toEqual([...lefts].sort((one, other) => one - other));
       const back = vi.fn();
-      void board().goBack().then(back);
+      void board().goBack(false).then(back);
       expect(at(".camp-overlay").hidden).toBe(false);
       await draw(2);
       expect(back).not.toHaveBeenCalled();
@@ -583,13 +583,31 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(nailed()[0]?.isEnabled()).toBe(false);
     });
 
+    it("is left at once by whoever comes back from elsewhere, who is where they were on the road", async () => {
+      scene.show(CAMP);
+      await draw();
+      const start = camera().position.clone();
+      void board().comeUp(sheetsOver().over, true);
+      await draw(2);
+      scene.setShown(false);
+      const back = vi.fn();
+      void board().goBack(true).then(back);
+      scene.setShown(true);
+      await settle();
+      expect(back).toHaveBeenCalledOnce();
+      expect(at(".camp-overlay").hidden).toBe(false);
+      await draw();
+      expect(camera().position.subtract(start).length()).toBeLessThan(0.01);
+      expect(nailed()[0]?.isEnabled()).toBe(true);
+    });
+
     it("lets whoever is on the way back look elsewhere", async () => {
       scene.show(CAMP);
       await draw();
       void board().comeUp(sheetsOver().over, true);
       await draw(2);
       const back = vi.fn();
-      void board().goBack().then(back);
+      void board().goBack(false).then(back);
       await draw(2);
       scene.setShown(false);
       await settle();

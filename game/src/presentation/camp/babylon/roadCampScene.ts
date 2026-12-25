@@ -138,13 +138,14 @@ class RoadCampScene implements CampScene {
         this.visit = { sheets, atOnce, come, back: null };
       });
     },
-    goBack: () => {
+    goBack: (atOnce) => {
       this.overlay.element.hidden = false;
-      this.stage?.camera.letBack();
+      this.stage?.camera.letBack(atOnce);
       this.stale = true;
       return new Promise((back) => {
         if (this.visit) this.visit = { ...this.visit, back };
         else back();
+        if (atOnce) this.endVisit();
       });
     },
   };

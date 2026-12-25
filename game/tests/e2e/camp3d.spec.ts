@@ -265,7 +265,17 @@ test("the player walks up to the board where the band gathers, reads the mission
   await expect(board).toHaveAttribute("data-reading", "there", WALKED);
   await page.getByRole("button", { name: "Back to camp" }).click();
   await expect(board).toBeHidden(WALKED);
-  await expect.poll(async () => Math.abs((await plateDown(page, "bell-of-alarms")) - start), WALKED).toBeLessThan(1);
+  const atStart = () => expect.poll(async () => Math.abs((await plateDown(page, "bell-of-alarms")) - start), WALKED).toBeLessThan(1);
+  await atStart();
+
+  // Straight back to the camp from picking a team, no board of missions is in the way.
+  await scene(page).getByRole("button", { name: "Mission board" }).click();
+  await expect(board).toHaveAttribute("data-reading", "there", WALKED);
+  await take();
+  await page.getByRole("button", { name: "Back to camp" }).click();
+  await expect(page.getByTestId("camp-screen")).toBeVisible();
+  expect(await board.count()).toBe(0);
+  await atStart();
 });
 
 test("the camp, its fighters' pictures and the band among the games are pixel art once that is chosen in the options", async ({ page }) => {

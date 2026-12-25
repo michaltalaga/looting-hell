@@ -197,13 +197,14 @@ export class CampScreen {
     }).catch((error: unknown) => console.warn("The mission board couldn't be come up to", error));
   }
 
-  /** The sheets go back to the board they hang on in the camp, if it has one. */
+  /** The sheets go back to the board they hang on in the camp, if it has one; at once, unless the player was just reading them. */
   private leaveBoard(): void {
+    const walks = this.element.isConnected;
     const laid = this.laid;
     const board = this.scene?.board;
     this.laid = null;
     this.goBack = null;
-    if (laid && board && this.reading !== "planks") {
+    if (laid && board && walks && this.reading !== "planks") {
       this.left = laid;
       laid.keepPlaces();
       laid.element.inert = true;
@@ -212,7 +213,7 @@ export class CampScreen {
       laid?.element.remove();
     }
     this.reading = "planks";
-    board?.goBack().then(() => {
+    board?.goBack(!walks).then(() => {
       if (this.left === laid) this.putAwayLeft();
     }).catch((error: unknown) => console.warn("The mission board couldn't be left", error));
     this.showReading();

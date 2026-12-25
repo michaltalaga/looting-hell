@@ -305,7 +305,9 @@ describe("muster screen", () => {
     const state = mustered(ctx, camp);
     const model = musterModel(state, ctx, false);
     expect(model.mission).toMatchObject({ missionId: state.missionId });
-    expect(model.back.intent).toEqual({ type: "goTo", phase: "board" });
+    expect([model.back, model.toCamp].map(({ intent, enabled }) => [intent, enabled])).toEqual([[{ type: "goTo", phase: "board" }, true], [{ type: "goTo", phase: "camp" }, true]]);
+    const underWay = musterModel(state, ctx, true);
+    expect([underWay.back.enabled, underWay.toCamp.enabled]).toEqual([false, false]);
     expect(model.costs.lines.map((line) => line.amount)).toEqual(["69 gold", "12 gold"]);
     expect(model.costs.total).toBe("81 gold");
     const fewer = musterModel(run(state, { type: "toggleMuster", fighterId: fighterNamed(state, "Fat Mayken").id }, ctx), ctx, false);

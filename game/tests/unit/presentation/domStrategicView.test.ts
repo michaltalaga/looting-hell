@@ -219,11 +219,13 @@ describe("DOM strategic view: muster", () => {
     button("Through the gate").click();
     button("Quick battle").click();
     button("Other missions").click();
+    button("Back to camp").click();
     expect(intents).toEqual([
       { type: "toggleMuster", fighterId: matriarch.id },
       { type: "fightOnBoard" },
       { type: "fight" },
       { type: "goTo", phase: "board" },
+      { type: "goTo", phase: "camp" },
     ]);
   });
 

@@ -106,9 +106,12 @@ export class RoadCamera {
     this.stand();
   }
 
-  /** Lets the viewer walk back to where they were on the road. */
-  letBack(): void {
+  /** Lets the viewer walk back to where they were on the road, or has them there at once. */
+  letBack(atOnce: boolean): void {
     this.led = false;
+    if (!atOnce) return;
+    this.onWay = 0;
+    this.stand();
   }
 
   /** How much of the way to the spot they were led to is behind the viewer, from 0, on the road, to 1. */

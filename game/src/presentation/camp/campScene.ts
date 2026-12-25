@@ -95,8 +95,8 @@ export interface StandingBoard {
    * they are there, with the camp drawn round them when they didn't walk.
    */
   comeUp(sheets: SheetsOver, atOnce: boolean): Promise<void>;
-  /** Lets the viewer walk back to where they were, the sheets following again; resolves once those are of no more use. */
-  goBack(): Promise<void>;
+  /** Lets the viewer walk back to where they were, the sheets following again, or has them there at once; resolves once those are of no more use. */
+  goBack(atOnce: boolean): Promise<void>;
 }
 
 /**

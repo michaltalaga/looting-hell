@@ -240,6 +240,8 @@ export interface MusterScreenModel {
   readonly fightOnBoard: ActionModel;
   /** Back to the board of missions. */
   readonly back: ActionModel;
+  /** Straight home, past the board. */
+  readonly toCamp: ActionModel;
 }
 
 /** A fighter who went on the mission, as the aftermath shows them. */

@@ -56,7 +56,7 @@ export class MusterScreen {
       el(
         "footer",
         { className: "muster-foot" },
-        el("div", { className: "muster-ways" }, actionButton(model.back, emit, "button button-small button-quiet"), actionButton(model.fight, emit, "button button-small button-quiet"), this.numbersOf(model)),
+        el("div", { className: "muster-ways" }, ...[model.toCamp, model.back, model.fight].map((way) => actionButton(way, emit, "button button-small button-quiet")), this.numbersOf(model)),
         actionButton(model.fightOnBoard, emit, "button button-primary muster-go"),
       ),
     );
