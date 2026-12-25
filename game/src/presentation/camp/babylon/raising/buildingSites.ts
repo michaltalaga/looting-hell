@@ -8,6 +8,10 @@ import type { Strike } from "./construction";
 export interface SiteListener {
   /** This building is about to change. */
   begin(id: string): void;
+  /** All that is to be seen of the change is there, so it is known how much room it takes. */
+  ready(id: string): void;
+  /** Whether the work is to wait, such as for whoever is on the way to watch it. */
+  waits(): boolean;
   /** A piece struck the ground or the building. */
   strike(strike: Strike): void;
   /** Something moved. */
@@ -65,7 +69,7 @@ export class BuildingSites {
     const site = this.sites.get(id);
     const seen = site?.works ?? this.seen.get(id) ?? works;
     this.seen.set(id, works);
-    if (site && (isSame(seen, works) || this.turnsTo(site, works))) return;
+    if (site && (isSame(seen, works) || this.turnsTo(id, site, works))) return;
     site?.construction?.release();
     const change = changeFrom(this.atOnce() ? works : seen, works);
     const models = change ? [change.before, change.after] : [works.model];
@@ -79,8 +83,10 @@ export class BuildingSites {
   update(seconds: number): void {
     for (const [id, site] of this.sites) {
       if (!site.busy || !site.change) continue;
-      if (site.construction) site.construction.update(seconds);
-      else if (!this.begin(id, site, site.change)) continue;
+      if (site.construction) {
+        if (this.hear.waits()) continue;
+        site.construction.update(seconds);
+      } else if (!this.begin(id, site, site.change)) continue;
       this.hear.stir();
       if (!site.construction || site.construction.rests) this.end(id, site, site.change);
     }
@@ -118,15 +124,20 @@ export class BuildingSites {
   }
 
   /** Has what is going on go on to these works instead, if they are one end of it. */
-  private turnsTo(site: Site, works: BuildingWorks): boolean {
+  private turnsTo(id: string, site: Site, works: BuildingWorks): boolean {
     const { construction, change } = site;
     if (!construction || !change) return false;
     const goal = works.model === change.after ? works.share : works.model === change.before && works.share === 1 ? 0 : null;
     if (goal === null) return false;
+    const rested = !site.busy;
     construction.goal = goal;
     site.works = works;
     site.level = Math.min(site.level, standingLevel(works));
     site.busy = true;
+    if (rested) {
+      this.hear.begin(id);
+      this.hear.ready(id);
+    }
     return true;
   }
 
@@ -138,6 +149,7 @@ export class BuildingSites {
     if (!one || !other) return true;
     // What a building covers is found once, so it is found while all of it still stands.
     for (const model of [before, after]) this.models.outlineOf(nameOf(id, model));
+    if (from !== to) this.hear.ready(id);
     site.construction = new Construction(one, other, follows, from, (strike) => this.hear.strike(strike));
     site.construction.goal = to;
     return true;

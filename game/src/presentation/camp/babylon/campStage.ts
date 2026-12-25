@@ -73,8 +73,6 @@ export interface StageListener {
   readonly still: () => boolean;
 }
 
-/** How high over the ground a building is looked at that goes up, in metres. */
-const BUILDING_MIDDLE = 1.8;
 /** What is set down by hand, hung up or lit raises no dust; whatever falls does. */
 const DUSTY: ReadonlySet<Strike["way"]> = new Set(["rise", "stand", "lower"]);
 const raisesDust = ({ way, direction }: Strike) => (direction === "up" ? DUSTY.has(way) : way !== "kindle");
@@ -122,11 +120,9 @@ export class CampStage implements Curtained {
     };
     this.models = new CampModels(scene, library, this.drawing, restood);
     this.sites = new BuildingSites(this.models, whereabouts.buildings, {
-      begin: (id) => {
-        const plot = plan.plots.find((candidate) => candidate.id === id);
-        if (plot) this.onlooker.watch(id, pointAt(plot, plan.heightAt(plot) + BUILDING_MIDDLE));
-        hear({ type: "workBegins" });
-      },
+      begin: () => hear({ type: "workBegins" }),
+      ready: (id) => this.onlooker.watch(id, this.sites.cornersOf(id)),
+      waits: () => this.onlooker.isComing,
       strike: (strike) => {
         if (raisesDust(strike)) this.drawing.strike(strike.at, strike.wide);
         hear({ type: "pieceStrikes", way: strike.way, direction: strike.direction });
@@ -224,6 +220,7 @@ export class CampStage implements Curtained {
 
   /** Moves everything on by so many seconds; says whether the viewer moved. `seen`: whether the player sees it, as building waits for that. */
   update(seconds: number, aspect: number, seen: boolean): boolean {
+    const moved = this.camera.update(seconds, aspect);
     this.sites.update(seen ? seconds : 0);
     this.onlooker.update(seconds);
     this.goings.pass(seconds);
@@ -235,7 +232,7 @@ export class CampStage implements Curtained {
     if (this.stale) this.drawing.stand(this.models.drawn, this.sheets?.meshes ?? []);
     this.stale = false;
     this.drawing.update(seconds);
-    return this.camera.update(seconds, aspect);
+    return moved;
   }
 
   draw(): void {

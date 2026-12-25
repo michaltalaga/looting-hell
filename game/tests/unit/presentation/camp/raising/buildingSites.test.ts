@@ -32,10 +32,14 @@ let told: string[];
 let strikes: Strike[];
 let sites: BuildingSites;
 let atOnce: boolean;
+/** Whether the work is to wait for somebody. */
+let waited: boolean;
 
 const makeSites = () =>
   new BuildingSites(models, seen, {
     begin: () => told.push("begins"),
+    ready: () => told.push("ready"),
+    waits: () => waited,
     strike: (strike) => strikes.push(strike),
     stir: () => undefined,
     rest: (_id, raised) => told.push(raised ? "raised" : "rests"),
@@ -44,7 +48,7 @@ const makeSites = () =>
 beforeEach(() => {
   engine = new NullEngine();
   scene = new Scene(engine);
-  [seen, told, strikes, atOnce] = [new Map(), [], [], false];
+  [seen, told, strikes, atOnce, waited] = [new Map(), [], [], false, false];
   models = new CampModels(scene, new ModelLibrary(scene, (url) => (FILES[url] ? Promise.resolve(FILES[url]) : Promise.reject(new Error("no such model")))), { still: () => undefined }, () => undefined);
   sites = makeSites();
 });
@@ -100,7 +104,7 @@ describe("the camp's building sites", () => {
     expect(order).toEqual([1, 2, 0]);
     expect(isWhole("/forge-1.glb")).toBe(true);
     expect(piecesOf("/empty.glb")).toBeNull();
-    expect([sites.busy, sites.levelOf("forge"), told]).toEqual([false, 1, ["begins", "raised"]]);
+    expect([sites.busy, sites.levelOf("forge"), told]).toEqual([false, 1, ["begins", "ready", "raised"]]);
     // The plot's peg falls as it is cleared away, and each new piece strikes once, as it lands.
     expect(strikes.filter(({ direction }) => direction === "down").map(({ way }) => way)).toEqual(["set"]);
     expect(strikes.filter(({ direction }) => direction === "up").map(({ way }) => way)).toEqual(["stand", "stand", "knock"]);
@@ -124,7 +128,7 @@ describe("the camp's building sites", () => {
     await show(FIRST);
     expect(sites.levelOf("forge")).toBe(1);
     pass(WHILE);
-    expect([isWhole("/forge-1.glb"), piecesOf("/forge-2.glb"), told]).toEqual([true, null, ["begins", "rests"]]);
+    expect([isWhole("/forge-1.glb"), piecesOf("/forge-2.glb"), told]).toEqual([true, null, ["begins", "ready", "rests"]]);
     await show(SECOND);
     pass(WHILE);
     await show(EMPTY);
@@ -138,16 +142,30 @@ describe("the camp's building sites", () => {
     await show({ ...FIRST, share: 0.5 });
     pass(WHILE);
     expect(inSight("/forge-1.glb")).toEqual([false, true, true]);
-    expect([sites.busy, sites.levelOf("forge"), told]).toEqual([false, 0, ["begins", "rests"]]);
+    expect([sites.busy, sites.levelOf("forge"), told]).toEqual([false, 0, ["begins", "ready", "rests"]]);
     // Seen anew, as after a battle, it stands as far as it had come, and what was done meanwhile is still shown.
     models.keepOnly(() => false);
     sites = makeSites();
     await show({ ...FIRST, share: 0.5 });
     pass(FRAME);
     expect(inSight("/forge-1.glb")).toEqual([false, true, true]);
+    told = [];
     await show(FIRST);
     pass(WHILE);
-    expect([isWhole("/forge-1.glb"), sites.levelOf("forge"), told.at(-1)]).toEqual([true, 1, "raised"]);
+    expect([isWhole("/forge-1.glb"), sites.levelOf("forge"), told]).toEqual([true, 1, ["begins", "ready", "raised"]]);
+  });
+
+  it("wait with the work for whoever is on the way to watch it, what stood there still standing, and knowing the room it will take", async () => {
+    await show(EMPTY);
+    waited = true;
+    await show(FIRST);
+    pass(WHILE);
+    expect([sites.busy, told]).toEqual([true, ["begins", "ready"]]);
+    expect([isWhole("/empty.glb"), inSight("/forge-1.glb"), strikes]).toEqual([true, [false, false, false], []]);
+    expect(Math.max(...sites.cornersOf("forge").map(({ y }) => y))).toBeCloseTo(1, 1);
+    waited = false;
+    pass(WHILE);
+    expect([isWhole("/forge-1.glb"), told.at(-1)]).toEqual([true, "raised"]);
   });
 
   it("show what changed while the player was away once they are back", async () => {

@@ -141,7 +141,7 @@ class RoadCampScene implements CampScene {
         if (this.model) this.show(this.model);
       },
       hear,
-      clear: () => this.middleOf(room()),
+      clear: () => this.partOf(room()),
       still,
     });
     this.stopListening = listenForDrags(this.element, {
@@ -340,10 +340,10 @@ class RoadCampScene implements CampScene {
     this.stale = true;
   }
 
-  /** Where the middle of a part of the view is in the picture. */
-  private middleOf({ left, top, wide, high }: Room): PicturePart {
+  /** Which part of the picture a part of the view is. */
+  private partOf({ left, top, wide, high }: Room): PicturePart {
     const [width, height] = [Math.max(1, this.element.clientWidth), Math.max(1, this.element.clientHeight)];
-    return { right: (2 * left + wide) / width - 1, up: 1 - (2 * top + high) / height };
+    return { right: (2 * left + wide) / width - 1, up: 1 - (2 * top + high) / height, wide: wide / width, high: high / height };
   }
 
   private get loading(): boolean {

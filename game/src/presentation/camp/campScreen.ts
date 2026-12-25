@@ -241,12 +241,13 @@ export class CampScreen {
     return { left: left - view.left, top: top - view.top, wide: Math.min(sheets.right, view.right) - left, high: Math.min(sheets.bottom, view.bottom) - top };
   }
 
-  /** The part of the view the open card leaves free: beside it, or over it where it is as wide as the view. */
+  /** The part of the view the open card leaves free: beside it, no higher than it, as the gold and the menu lie along the top, or over it where it is as wide as the view. */
   private roomBesideCard(): Room {
     const view = this.element.getBoundingClientRect();
     const card = this.hud.querySelector(".camp-card-slot")?.getBoundingClientRect();
-    const [beside, over] = card ? [card.left - view.left, card.top - view.top] : [view.width, view.height];
-    return beside * view.height > view.width * over ? { left: 0, top: 0, wide: beside, high: view.height } : { left: 0, top: 0, wide: view.width, high: over };
+    if (!card) return { left: 0, top: 0, wide: view.width, high: view.height };
+    const [beside, over] = [card.left - view.left, card.top - view.top];
+    return beside * view.height > view.width * over ? { left: 0, top: over, wide: beside, high: view.height - over } : { left: 0, top: 0, wide: view.width, high: over };
   }
 
   /** The board of missions leaves the camp, anything else shows its card, and a click beside them all closes the one open. */

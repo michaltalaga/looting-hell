@@ -65,7 +65,7 @@ describe("walking about the camp", () => {
     const improvements = homeForWarband(LOOTING_HELL.home, warband.id).improvements;
     const plan = layRoad(improvements.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
     const still = { spotlight: () => undefined, ring: () => undefined, stand: () => undefined, still: () => undefined, update: () => undefined };
-    const stage = new CampStage(scene, plan, look, library, () => still as never, new Whereabouts(), { changed: () => undefined, rested: () => undefined, hear: () => undefined, clear: () => ({ right: 0, up: 0 }), still: () => true });
+    const stage = new CampStage(scene, plan, look, library, () => still as never, new Whereabouts(), { changed: () => undefined, rested: () => undefined, hear: () => undefined, clear: () => ({ right: 0, up: 0, wide: 1, high: 1 }), still: () => true });
     const healers = improvements.flatMap(({ id }) => (look.lifeAt(id).beds ? [id] : []));
     const all = improvements.map(({ id }) => id);
     const camp = (hurt: number, standing: readonly string[]): CampSceneModel => ({

@@ -30,8 +30,12 @@ const OVER_GRAVES = { from: 11, until: 21, above: 3.6, down: 0.24, back: 6.5 } a
 export const COMING_IN: RoadSpot = { along: WAY[0]?.z ?? 0, aside: 0 };
 /** How far before something the viewer stops who goes to look at it, in metres. */
 const LOOKED_AT_FROM = 13;
-/** The same for somebody who watches it for longer, and so sees it whole. */
-const WATCHED_FROM = 15;
+/** Whoever watches something for longer stops where they see it whole: no nearer than the first of these, in metres, and further back by such steps until it fills no more than this share of the room it has in the picture, or they are as far as they go. */
+const WATCHED = { from: 15, step: 0.5, most: 40, fills: 0.86 } as const;
+/** So many times over the viewer's gaze is set right by how far off the middle they still see something: a gaze straight at it is off by a little, as what is nearer looks larger. */
+const AIMS = 4;
+/** This near to where they are bound the viewer is as good as there: how far, in metres, and how far their gaze has to turn yet, in radians, all in one. */
+const AS_GOOD_AS_THERE = 0.4;
 /** The ground under the viewer is felt this far ahead and behind, in metres, so that small rises don't shake them. */
 const FELT = 5;
 /** How high the picture opens, in radians, on a screen wide enough; on a narrow one it opens until this much shows to each side of the band, in metres, but no more than this. */
@@ -48,10 +52,12 @@ const NOWHERE: Spot = { x: 0, y: 0, z: 0, turn: 0 };
 const NEAR = 0.5;
 const FAR = 420;
 
-/** The middle of a part of the picture, by how far right and up of the picture's own middle it is, as a share of the way to its edge. */
+/** A part of the picture: how far right and up of the picture's own middle its middle is, and how far from there it reaches to each side, all as a share of the way to the picture's edge. */
 export interface PicturePart {
   readonly right: number;
   readonly up: number;
+  readonly wide: number;
+  readonly high: number;
 }
 
 /** The viewer's eye, which walks up and down the road and steps aside from it, and never goes through anything. */
@@ -89,16 +95,16 @@ export class RoadCamera {
     this.goTo({ along: z - LOOKED_AT_FROM - OVER_GRAVES.back * overGraves(x), aside: x });
   }
 
-  /** Walks to where a point is seen from near and turns to it, so that it is in the middle of this part of the picture. */
-  watch(point: Vector3, part: PicturePart): void {
-    this.goTo({ along: point.z - WATCHED_FROM, aside: point.x });
-    const spot = this.bound;
-    const [away, right] = [point.z - spot.along, point.x - spot.aside];
-    const lower = this.eyeAt(spot) - point.y;
-    const high = Math.tan(this.camera.fov / 2);
-    const turn = Math.atan2(right, away) - Math.atan(part.right * high * this.aspect);
-    const down = Math.atan2(lower, Math.hypot(away, right)) + Math.atan(part.up * high);
-    this.whereabouts.spot = { ...spot, gaze: { turn, down: down - seenFrom(spot).down } };
+  /** Walks to as near as something with these corners is seen whole, and turns to it, so that it is in the middle of this part of the picture and nowhere outside. */
+  watch(corners: readonly Vector3[], part: PicturePart): void {
+    const [low, high] = [corners.reduce((one, other) => Vector3.Minimize(one, other)), corners.reduce((one, other) => Vector3.Maximize(one, other))];
+    const middle = Vector3.Center(low, high);
+    for (let back: number = WATCHED.from; back <= WATCHED.most; back += WATCHED.step) {
+      this.goTo({ along: middle.z - back, aside: middle.x });
+      const { gaze, seen } = this.aimed(this.bound, middle, corners, part);
+      this.whereabouts.spot = { ...this.bound, gaze };
+      if (seen && seen.wide <= part.wide * WATCHED.fills && seen.high <= part.high * WATCHED.fills) return;
+    }
   }
 
   /** Walks to a spot, or as near to it as the road lets the viewer. */
@@ -169,8 +175,8 @@ export class RoadCamera {
       const wanted = 2 * Math.atan(OPENING.half / Math.abs(WAY[0]?.z ?? 1) / aspect);
       this.camera.fov = Math.min(OPENING.most, Math.max(OPENING.usual, wanted));
     }
-    const [gaze, wanted] = [this.at.gaze ?? AHEAD, this.bound.gaze ?? AHEAD];
-    const left = { along: this.bound.along - this.at.along, aside: this.bound.aside - this.at.aside, turn: wanted.turn - gaze.turn, down: wanted.down - gaze.down };
+    const { left } = this;
+    const gaze = this.at.gaze ?? AHEAD;
     const there = Math.hypot(...Object.values(left)) < 0.001 && this.onWay === (this.led ? 1 : 0);
     if (there) return resized;
     this.onWay = Math.max(0, Math.min(1, this.onWay + (this.led ? 1 : -1) * (seconds / LED)));
@@ -180,9 +186,35 @@ export class RoadCamera {
     return true;
   }
 
+  /** Whether the viewer is where they are bound, or as good as there. */
+  get isThere(): boolean {
+    return Math.hypot(...Object.values(this.left)) < AS_GOOD_AS_THERE;
+  }
+
   /** Where the viewer is bound: the same spot until they are bound for another. */
   get bound(): RoadSpot {
     return this.whereabouts.spot ?? COMING_IN;
+  }
+
+  /** How far the viewer still has to go, and to turn. */
+  private get left(): Omit<RoadSpot, "gaze"> & Gaze {
+    const [gaze, wanted] = [this.at.gaze ?? AHEAD, this.bound.gaze ?? AHEAD];
+    return { along: this.bound.along - this.at.along, aside: this.bound.aside - this.at.aside, turn: wanted.turn - gaze.turn, down: wanted.down - gaze.down };
+  }
+
+  /** The gaze from a spot that has something in the middle of this part of the picture, and which part of it that takes; null for what isn't all before the viewer. */
+  private aimed(spot: RoadSpot, middle: Vector3, corners: readonly Vector3[], part: PicturePart): { readonly gaze: Gaze; readonly seen: PicturePart | null } {
+    const eye = new Vector3(spot.aside, this.eyeAt(spot), spot.along);
+    const opening = { high: Math.tan(this.camera.fov / 2), wide: Math.tan(this.camera.fov / 2) * this.aspect };
+    const to = middle.subtract(eye);
+    let [turn, down] = [Math.atan2(to.x, to.z), Math.atan2(-to.y, Math.hypot(to.x, to.z))];
+    let seen = partTaken(corners, eye, { turn, down }, opening);
+    for (let aim = 0; aim < AIMS && seen; aim++) {
+      turn += Math.atan(seen.right * opening.wide) - Math.atan(part.right * opening.wide);
+      down += Math.atan(part.up * opening.high) - Math.atan(seen.up * opening.high);
+      seen = partTaken(corners, eye, { turn, down }, opening);
+    }
+    return { gaze: { turn, down: down - seenFrom(spot).down }, seen };
   }
 
   private stand(): void {
@@ -199,6 +231,16 @@ export class RoadCamera {
     const ground = [-FELT, 0, FELT].reduce((sum, step) => sum + this.plan.heightAt({ x: 0, z: spot.along + step }) / 3, 0);
     return Math.max(0, ground) + seenFrom(spot).above;
   }
+}
+
+/** The part of the picture that something with these corners takes for whoever looks this way, whose picture opens so far to each side of its middle, a metre away; null if any of it isn't before them. */
+function partTaken(corners: readonly Vector3[], eye: Vector3, { turn, down }: Gaze, opening: { readonly wide: number; readonly high: number }): PicturePart | null {
+  const look = Matrix.RotationYawPitchRoll(turn, down, 0).multiply(Matrix.Translation(eye.x, eye.y, eye.z)).invert();
+  const points = corners.map((corner) => Vector3.TransformCoordinates(corner, look));
+  if (points.some(({ z }) => z < NEAR)) return null;
+  const [rights, ups] = [points.map(({ x, z }) => x / z / opening.wide), points.map(({ y, z }) => y / z / opening.high)];
+  const [left, right, low, high] = [Math.min(...rights), Math.max(...rights), Math.min(...ups), Math.max(...ups)];
+  return { right: (left + right) / 2, up: (low + high) / 2, wide: (right - left) / 2, high: (high - low) / 2 };
 }
 
 function radians(degrees: number): number {

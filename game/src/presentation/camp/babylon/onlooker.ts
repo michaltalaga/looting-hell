@@ -21,13 +21,13 @@ export class Onlooker {
     this.clear = clear;
   }
 
-  /** Something begins to change at a building, whose middle is here. */
-  watch(id: string, middle: Vector3): void {
+  /** Something is to change at a building, which takes the room between these corners. */
+  watch(id: string, corners: readonly Vector3[]): void {
     this.watched.add(id);
     this.lingers = null;
     if (this.watched.size > 1) return this.goBack();
     const from = this.walk && this.camera.bound === this.walk.to ? this.walk.from : this.camera.bound;
-    this.camera.watch(middle, this.clear());
+    this.camera.watch(corners, this.clear());
     this.walk = { from, to: this.camera.bound };
   }
 
@@ -35,6 +35,11 @@ export class Onlooker {
   done(id: string): void {
     this.watched.delete(id);
     if (this.watched.size === 0) this.lingers = LINGERS;
+  }
+
+  /** Whether they are still on their way to what they are to watch. */
+  get isComing(): boolean {
+    return this.watched.size > 0 && this.walk !== null && this.camera.bound === this.walk.to && !this.camera.isThere;
   }
 
   /** Whether something is being watched, or has just been done. */
