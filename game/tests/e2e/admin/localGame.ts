@@ -15,18 +15,18 @@ export interface LocalGame {
 const GAME = resolve(fileURLToPath(new URL("../../..", import.meta.url)));
 /** What of the game's folder the server reads: its pages, its code, its files, its Worker and the editor. */
 const PARTS = ["index.html", "games.html", "camp.html", "trial.html", "package.json", "wrangler.jsonc", "src", "public", "worker", "admin"];
-const PORT = 5177;
-export const LOCAL_GAME_URL = `http://127.0.0.1:${PORT}`;
+/** Where each spec's game runs: specs run side by side, so each needs an address of its own. */
+export const LOCAL_GAME_URLS = { editor: "http://127.0.0.1:5177", accounts: "http://127.0.0.1:5178" };
 /** How often to look whether the server answers yet, and for how long. */
 const LOOK_AGAIN_MS = 250;
 const START_TIMEOUT_MS = 60_000;
 
-export async function startLocalGame(): Promise<LocalGame> {
+export async function startLocalGame(url: string): Promise<LocalGame> {
   const folder = await mkdtemp(join(tmpdir(), "looting-hell-local-game-"));
   await Promise.all(PARTS.map((part) => cp(join(GAME, part), join(folder, part), { recursive: true })));
   await linkPackages(join(GAME, "node_modules"), join(folder, "node_modules"));
   const vite = join(GAME, "node_modules", "vite", "bin", "vite.js");
-  const server = spawn(process.execPath, [vite, "--config", join(GAME, "admin", "game.vite.config.ts"), "--host", "127.0.0.1", "--port", String(PORT)], {
+  const server = spawn(process.execPath, [vite, "--config", join(GAME, "admin", "game.vite.config.ts"), "--host", "127.0.0.1", "--port", new URL(url).port], {
     cwd: GAME,
     env: { ...process.env, ADMIN_CONTENT_ROOT: folder, ADMIN_PIXEL_DRAFTS_ROOT: join(folder, "pixel-drafts"), ADMIN_BLENDER_COMMAND: FAKE_BLENDER },
     stdio: ["ignore", "ignore", "inherit"],
@@ -39,7 +39,7 @@ export async function startLocalGame(): Promise<LocalGame> {
     }
     await rm(folder, { recursive: true, force: true });
   };
-  for (const until = Date.now() + START_TIMEOUT_MS; !(await answers()); await new Promise((next) => setTimeout(next, LOOK_AGAIN_MS))) {
+  for (const until = Date.now() + START_TIMEOUT_MS; !(await answers(url)); await new Promise((next) => setTimeout(next, LOOK_AGAIN_MS))) {
     if (server.exitCode === null && Date.now() < until) continue;
     await stop();
     throw new Error("The game's local server didn't start");
@@ -47,7 +47,7 @@ export async function startLocalGame(): Promise<LocalGame> {
   return { folder, stop };
 }
 
-const answers = () => fetch(LOCAL_GAME_URL).then((response) => response.ok, () => false);
+const answers = (url: string) => fetch(url).then((response) => response.ok, () => false);
 
 /** The game's packages, each linked rather than the folder whole, so that what the server keeps beside them is the copy's own. */
 async function linkPackages(from: string, to: string): Promise<void> {

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { expect, test } from "../fixtures.ts";
 import { band } from "../campPage.ts";
 import { startGame } from "../newGame.ts";
-import { LOCAL_GAME_URL, startLocalGame } from "./localGame.ts";
+import { LOCAL_GAME_URLS, startLocalGame } from "./localGame.ts";
 import type { LocalGame } from "./localGame.ts";
 
 /** How long one test may take: the server starts anew, and the editor's 3D view is drawn on the CPU. */
@@ -16,11 +16,11 @@ const WINDOWS = [{ width: 1536, height: 730 }, { width: 1366, height: 633 }];
 
 let game: LocalGame;
 
-test.use({ baseURL: LOCAL_GAME_URL });
+test.use({ baseURL: LOCAL_GAME_URLS.editor });
 test.describe.configure({ mode: "default", timeout: TIMEOUT_MS });
 test.beforeAll(async () => {
   test.setTimeout(TIMEOUT_MS);
-  game = await startLocalGame();
+  game = await startLocalGame(LOCAL_GAME_URLS.editor);
 });
 test.afterAll(() => game.stop());
 
