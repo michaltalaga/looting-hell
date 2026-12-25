@@ -75,6 +75,10 @@ export interface CampDrawing extends CampDress {
   shaft(shaft: Shaft | null): void;
   /** Has vapour come off somebody; null has none. */
   vapour(vapour: Vapour | null): void;
+  /** Something this wide, in metres, struck the ground or a building here: earth and dust fly up. */
+  strike(at: Vector3, wide: number): void;
+  /** Something that stands still at other times has moved, as a building that goes up does: its shadow goes with it. */
+  stir(): void;
   /** Moves its fires, its smoke and its light on by so many seconds. */
   update(seconds: number): void;
   /** Draws the camp as the viewer sees it. */

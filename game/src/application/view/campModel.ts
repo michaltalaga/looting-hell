@@ -147,6 +147,11 @@ function fundedAction(label: string, intent: ActionModel["intent"], cost: number
   };
 }
 
+/** How much of a building is up while so many of the missions it takes are left: work begins before the first of them. */
+function raisedSoFar(missionsLeft: number, missions: number): number {
+  return 1 - missionsLeft / (Math.max(missions, missionsLeft) + 1);
+}
+
 function improvementCard(improvement: ImprovementDefinition, tools: readonly ImprovementTool[], state: CampaignState, context: CampaignContext): ImprovementCardModel {
   const rules = homeRulesOf(context, state);
   const level = rules.level(state.home, improvement.id);
@@ -165,6 +170,7 @@ function improvementCard(improvement: ImprovementDefinition, tools: readonly Imp
     status,
     level,
     maxLevel,
+    raised: raisedSoFar(missionsLeft, current?.buildMissions ?? 0),
     levelLabel: status === "building" ? `Level ${level} of ${maxLevel} · ready after ${plural(missionsLeft, "mission", "missions")}` : levelLabel(status, level, maxLevel),
     tags: effectTags(shown?.effects ?? [], context),
     summary: shown?.summary ?? "",

@@ -1,6 +1,7 @@
 import type { FigureModel } from "../../application/figures";
 import type { ImprovementStatus, MissionCardModel } from "../../application/view/viewModel";
 import type { LaidBoard, SheetStrip } from "../dom/board/missionBoardView";
+import type { CampListener } from "./campMoments";
 import type { CampLook, Likeness } from "./road/campLook";
 import type { Room } from "./road/missionBoard";
 import type { Whereabouts } from "./road/whereabouts";
@@ -20,6 +21,8 @@ export interface SceneBuilding {
   readonly status: ImprovementStatus;
   readonly level: number;
   readonly maxLevel: number;
+  /** How far it has come on its way up to its level, from 0 to 1: all of it unless it is being built. */
+  readonly raised: number;
   /** Its level in words, such as "Not built" or "Level 1 of 3". */
   readonly levelLabel: string;
 }
@@ -114,19 +117,11 @@ export interface CampScene {
   dispose(): void;
 }
 
-/** Makes a camp scene, which reports what the player picks, or null once they click where there is nothing to pick. One the player walks about in starts at their `whereabouts` and keeps them. */
-export type CampSceneMaker = (setting: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts) => CampScene;
+/** Makes a camp scene, which reports what the player picks, or null once they click where there is nothing to pick. One the player walks about in starts at their `whereabouts` and keeps them; one that shows things happen tells of them. */
+export type CampSceneMaker = (setting: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts, hear: CampListener) => CampScene;
 
 /** The same target, whatever object holds it. */
 export function isSameTarget(a: CampTarget | null, b: CampTarget | null): boolean {
   if (a === null || b === null) return a === b;
   return a.kind === b.kind && ("id" in a ? a.id : null) === ("id" in b ? b.id : null);
-}
-
-/** The model of a building as it stands: a staked-out plot, a building site, or the building at its level. */
-export function modelOfBuilding(look: CampLook, { id, level, status }: Pick<SceneBuilding, "id" | "level" | "status">): string {
-  if (level === 0) return look.models.emptyPlot;
-  // Being raised, it still looks as it did; the first time, there is only a frame to see.
-  const standing = status === "building" ? level - 1 : level;
-  return (standing > 0 ? look.buildingModel(id, standing) : null) ?? look.models.buildingSite;
 }

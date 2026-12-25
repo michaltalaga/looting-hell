@@ -1,8 +1,9 @@
 import type { Scene, Vector3 } from "@babylonjs/core";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
-import type { CampSceneModel, SceneFighter } from "../campScene";
+import type { CampSceneModel, SceneBuilding, SceneFighter } from "../campScene";
 import { arrangeBand } from "../road/arrangeBand";
 import type { Placement } from "../road/arrangeBand";
+import { worksOf } from "../road/buildingWorks";
 import type { CampLook } from "../road/campLook";
 import { CEMETERY_GATE, layCemetery, markerOf, MARKERS } from "../road/cemetery";
 import { missionBoardOf } from "../road/gathering";
@@ -16,6 +17,9 @@ import type { CampDrawing, CampDrawingMaker, Ringed } from "./campDrawing";
 import { CampModels, pointAt } from "./campModels";
 import type { Curtained } from "./curtain";
 import { MissionSheets } from "./missionSheets";
+import type { CampListener } from "../campMoments";
+import { BuildingSites } from "./raising/buildingSites";
+import type { Strike } from "./raising/construction";
 import { RoadCamera } from "./roadCamera";
 import { groundUnderfoot } from "./roadLand";
 
@@ -53,11 +57,27 @@ export interface Settled {
   readonly beds: readonly Standing[];
 }
 
+/** Told what goes on in a camp. */
+export interface StageListener {
+  /** Something else stands there now. */
+  readonly changed: () => void;
+  /** Work on a building has come to its end: people take up their places at it. */
+  readonly rested: () => void;
+  readonly hear: CampListener;
+  /** Whether the player would rather see nothing move that needn't. */
+  readonly still: () => boolean;
+}
+
+/** What is set down by hand, hung up or lit raises no dust; whatever falls does. */
+const DUSTY: ReadonlySet<Strike["way"]> = new Set(["rise", "stand", "lower"]);
+const raisesDust = ({ way, direction }: Strike) => (direction === "up" ? DUSTY.has(way) : way !== "kindle");
+
 /** A camp laid out one way: what stands where in it, who does what, and the viewer. How all that looks is its drawing's. */
 export class CampStage implements Curtained {
   readonly plan: RoadPlan;
   readonly camera: RoadCamera;
   readonly models: CampModels;
+  readonly sites: BuildingSites;
   readonly band: CampBand;
   /** The missions' sheets, on the board where the band gathers; null where there is none. */
   readonly sheets: MissionSheets | null;
@@ -66,7 +86,7 @@ export class CampStage implements Curtained {
   /** Whether what stands still has changed since the drawing was told of it. */
   private stale = true;
 
-  constructor(scene: Scene, plan: RoadPlan, look: CampLook, library: ModelLibrary, drawn: CampDrawingMaker, whereabouts: Whereabouts, changed: () => void) {
+  constructor(scene: Scene, plan: RoadPlan, look: CampLook, library: ModelLibrary, drawn: CampDrawingMaker, whereabouts: Whereabouts, { changed, rested, hear, still }: StageListener) {
     this.plan = plan;
     this.whereabouts = whereabouts;
     this.camera = new RoadCamera(scene, plan, whereabouts);
@@ -83,6 +103,18 @@ export class CampStage implements Curtained {
       changed();
     };
     this.models = new CampModels(scene, library, this.drawing, restood);
+    this.sites = new BuildingSites(this.models, whereabouts.buildings, {
+      begin: () => hear({ type: "workBegins" }),
+      strike: (strike) => {
+        if (raisesDust(strike)) this.drawing.strike(strike.at, strike.wide);
+        hear({ type: "pieceStrikes", way: strike.way, direction: strike.direction });
+      },
+      stir: () => this.drawing.stir(),
+      rest: (raised) => {
+        rested();
+        if (raised) hear({ type: "buildingRaised" });
+      },
+    }, still);
     this.band = new CampBand(scene, library, this.drawing);
     const board = missionBoardOf(look.gathering);
     this.sheets = board ? new MissionSheets(scene, this.drawing, board, groundUnderfoot(plan, board), restood) : null;
@@ -97,11 +129,19 @@ export class CampStage implements Curtained {
     return this.drawing.isReady();
   }
 
+  /** Puts every building on its plot as it is now, those that changed built or torn down for the player to see. */
+  build(buildings: readonly SceneBuilding[], look: CampLook): void {
+    for (const building of buildings) {
+      const plot = this.plan.plots.find(({ id }) => id === building.id);
+      if (plot) this.sites.show(building.id, worksOf(look, building), { x: plot.x, z: plot.z, turn: plot.turn, scale: plot.scale, height: this.plan.heightAt(plot) });
+    }
+  }
+
   /** Finds everyone something to do, those who have it already the same, and says where each is and how much of the picture they take there. */
   settle(model: CampSceneModel, look: CampLook, plan: RoadPlan): Settled {
-    const lively = model.buildings.flatMap(({ id, level, status }) => {
+    const lively = model.buildings.flatMap(({ id }) => {
       const plot = plan.plots.find((candidate) => candidate.id === id);
-      const standing = status === "building" ? level - 1 : level;
+      const standing = this.sites.levelOf(id);
       return plot && standing > 0 ? [{ plot, level: standing, life: look.lifeAt(id) }] : [];
     });
     const { fighters, beds } = this.whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, this.whereabouts.band);
@@ -135,8 +175,9 @@ export class CampStage implements Curtained {
     this.drawing.ring(picked, pointed);
   }
 
-  /** Moves everything on by so many seconds; says whether the viewer moved. */
-  update(seconds: number, aspect: number): boolean {
+  /** Moves everything on by so many seconds; says whether the viewer moved. `seen`: whether the player sees it, as building waits for that. */
+  update(seconds: number, aspect: number, seen: boolean): boolean {
+    this.sites.update(seen ? seconds : 0);
     this.band.update(seconds);
     // Once for everything that came since the last frame: while the camp loads, that is many things.
     if (this.stale) this.drawing.stand(this.models.drawn, this.sheets?.meshes ?? []);

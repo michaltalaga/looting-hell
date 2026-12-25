@@ -5,7 +5,8 @@ import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { retireEngine } from "../../battle/babylon/retireEngine";
 import type { Corners } from "../../dom/board/missionBoardView";
 import { el } from "../../dom/elements";
-import { isSameTarget, modelOfBuilding } from "../campScene";
+import { isSameTarget } from "../campScene";
+import type { CampListener } from "../campMoments";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding, SheetMaker, SheetsOver, StandingBoard } from "../campScene";
 import type { CampLook } from "../road/campLook";
 import { CEMETERY_GATE } from "../road/cemetery";
@@ -27,6 +28,15 @@ import { groundUnderfoot } from "./roadLand";
 /** Makes the engine that draws on the canvas: WebGL in the browser. */
 export type CampEngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
 
+/** What the camp is drawn with. */
+export interface CampMeans {
+  readonly makeEngine: CampEngineFactory;
+  readonly readModel: ReadModel;
+  readonly drawn: CampDrawingMaker;
+  /** Whether the player would rather see nothing move that needn't. */
+  readonly still: () => boolean;
+}
+
 /** How wide the rings are round what can be picked, in metres. */
 const RING = { fighter: 1.15, hire: 1, board: 3.6, building: 6.2, grave: 2.1 } as const;
 /** How high over a building's top its plate hangs, in metres. */
@@ -46,8 +56,8 @@ const MS = 1000;
  * of Hell. The player walks up and down the road by dragging or with the wheel, and picks whatever stands there by
  * buttons laid over the picture, so the camp also works with a keyboard and a screen reader.
  */
-export function roadCampScene(makeEngine: CampEngineFactory, readModel: ReadModel, drawn: CampDrawingMaker): CampSceneMaker {
-  return (setting, pick, sheets, whereabouts) => new RoadCampScene(setting, pick, sheets, whereabouts, makeEngine, readModel, drawn);
+export function roadCampScene(means: CampMeans): CampSceneMaker {
+  return (...asked) => new RoadCampScene(means, ...asked);
 }
 
 /** Something the player can pick: its button, and the ring that shows it picked. A building's button is its name alone, so the building itself is covered too, to be pointed at and clicked anywhere. */
@@ -100,7 +110,7 @@ class RoadCampScene implements CampScene {
   private stale = true;
   private last = performance.now();
 
-  constructor({ look }: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts, makeEngine: CampEngineFactory, readModel: ReadModel, drawn: CampDrawingMaker) {
+  constructor({ makeEngine, readModel, drawn, still }: CampMeans, { look }: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts, hear: CampListener) {
     this.look = look;
     this.pick = pick;
     this.sheets = sheets;
@@ -114,8 +124,15 @@ class RoadCampScene implements CampScene {
     this.scene.skipPointerMovePicking = true;
     this.curtain = new Curtain(this.element, "Setting up camp…");
     this.library = new ModelLibrary(this.scene, readModel);
-    this.makeStage = (plan) => new CampStage(this.scene, plan, look, this.library, drawn, whereabouts, () => {
-      this.stale = true;
+    this.makeStage = (plan) => new CampStage(this.scene, plan, look, this.library, drawn, whereabouts, {
+      changed: () => {
+        this.stale = true;
+      },
+      rested: () => {
+        if (this.model) this.show(this.model);
+      },
+      hear,
+      still,
     });
     this.stopListening = listenForDrags(this.element, {
       drag: (right, down) => {
@@ -155,8 +172,9 @@ class RoadCampScene implements CampScene {
     const plan = this.planFor(model.buildings);
     const stage = this.stage;
     if (!stage) return;
-    const { band, places, beds } = stage.settle(model, this.look, plan);
+    stage.build(model.buildings, this.look);
     this.showBuildings(model.buildings, plan);
+    const { band, places, beds } = stage.settle(model, this.look, plan);
     beds.forEach((bed, index) => stage.models.place(`bed ${index}`, { ...bed, model: this.look.models.bed, height: groundUnderfoot(plan, bed) }));
     stage.models.keepOnly((name) => !name.startsWith("bed ") || Number(name.slice("bed ".length)) < beds.length);
     stage.band.show(band);
@@ -224,7 +242,7 @@ class RoadCampScene implements CampScene {
     if (!stage) return;
     const seconds = Math.min(LONGEST_FRAME, passed);
     this.lead(stage);
-    const moved = stage.update(seconds, this.engine.getRenderWidth() / this.engine.getRenderHeight());
+    const moved = stage.update(seconds, this.engine.getRenderWidth() / this.engine.getRenderHeight(), !this.curtain.isClosed);
     this.curtain.draw({ loading: this.loading, isReady: () => stage.isReady(), draw: () => stage.draw() }, passed);
     // Where things are on the screen is known only once they have been drawn.
     if (!this.curtain.isClosed && (moved || this.stale)) this.layButtons();
@@ -276,9 +294,9 @@ class RoadCampScene implements CampScene {
     this.stale = false;
     for (const plot of this.stage?.plan.plots ?? []) {
       const placed = this.pickables.get(`building ${plot.id}`);
-      const top = this.stage?.models.topOf(`building ${plot.id}`);
+      const top = this.stage?.sites.topOf(plot.id);
       if (placed && top !== null && top !== undefined) this.overlay.lay(placed.button, new Vector3(plot.x, top + PLATE_ABOVE, plot.z), 0);
-      if (placed?.covering) this.overlay.cover(placed.covering, this.stage?.models.outlineOf(`building ${plot.id}`) ?? []);
+      if (placed?.covering) this.overlay.cover(placed.covering, this.stage?.sites.outlineOf(plot.id) ?? []);
     }
     if (this.stage) this.overlay.arrange(this.stage.camera.camera, this.element.clientWidth, this.element.clientHeight);
   }
@@ -294,8 +312,9 @@ class RoadCampScene implements CampScene {
     return this.nailing || (this.stage?.loading ?? true);
   }
 
+  /** `building`: all of the camp is there, and the player watches something of it go up or come down. */
   private sayState(): void {
-    const state = this.curtain.isClosed || this.loading ? "loading" : "ready";
+    const state = this.curtain.isClosed || this.loading ? "loading" : this.stage?.sites.busy ? "building" : "ready";
     if (this.element.dataset["state"] !== state) this.element.dataset["state"] = state;
   }
 
@@ -304,7 +323,6 @@ class RoadCampScene implements CampScene {
       const plot = plan.plots.find(({ id }) => id === building.id);
       if (!plot) continue;
       const height = plan.heightAt(plot);
-      this.stage?.models.place(`building ${building.id}`, { x: plot.x, z: plot.z, turn: plot.turn, scale: plot.scale, height, model: modelOfBuilding(this.look, building) });
       const button = this.pickable(`building ${building.id}`, { kind: "building", id: building.id }, "camp-plate", building.name, pointAt(plot, height), RING.building * plot.scale, { "data-plot": building.id, "data-focus": `plot:${building.id}` });
       button.className = `camp-plate status-${building.status}`;
       button.replaceChildren(el("span", { className: "plate" }, building.name, building.level > 0 && el("span", { className: "pips" }, ...Array.from({ length: building.maxLevel }, (_, index) => el("span", { className: index < building.level ? "pip pip-on" : "pip" })))));

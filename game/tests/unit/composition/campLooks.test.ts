@@ -1,8 +1,11 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { LoadAssetContainerAsync, NullEngine, Scene } from "@babylonjs/core";
+import "@babylonjs/loaders/glTF";
 import { describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
+import { piecesOf } from "../../../src/presentation/camp/babylon/raising/pieces";
 import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
 import type { CampFighter } from "../../../src/presentation/camp/road/arrangeBand";
 import { DOINGS, missionBoardOf } from "../../../src/presentation/camp/road/gathering";
@@ -21,6 +24,8 @@ const recruits = new Set(LOOTING_HELL.warbandTypes.flatMap((warband) => warband.
 /** The most fighters a camp is laid out for, and how near two of them may stand, in metres. */
 const FULL_BAND = 20;
 const ELBOW_ROOM = 0.6;
+/** Even the plainest building is put up from more pieces than this. */
+const FEWEST_PIECES = 20;
 /** Whoever reads the missions stands at most this far before the board, in metres; a fighter is so wide to each side, and what stands nearer the reader than the last of these is behind them. */
 const READER = { away: 3.6, shoulder: 0.45, behind: 0.2 };
 
@@ -38,6 +43,31 @@ describe("what each warband's camp is made of", () => {
       const figure = look.figureOf({ recruitId: id });
       expect(figure && [figure.body, figure.campClips ?? "no moves for the camp", ...figure.held.map(({ model }) => model)].every(isMade), id).toBe(true);
     }
+  });
+
+  it.each(warbands)("has every building of $warband.id's camp go up piece by piece, and keep some of the level below where the model says so", async ({ look, buildings }) => {
+    const engine = new NullEngine();
+    const scene = new Scene(engine);
+    const read = async (model: string | null) => {
+      const { meshes } = await LoadAssetContainerAsync(new Uint8Array(readFileSync(`${PUBLIC}${model}`)), scene, { pluginExtension: ".glb" });
+      const [mesh] = meshes.filter((each) => each.getTotalVertices() > 0);
+      return mesh ? piecesOf(mesh) : [];
+    };
+    for (const { id, levels } of buildings) {
+      let below = await read(look.models.emptyPlot);
+      for (const index of levels.keys()) {
+        const pieces = await read(look.buildingModel(id, index + 1));
+        const said = `${id}, level ${index + 1}: is it made of the pieces it says? Run pipeline/camp/raising.py`;
+        // One that says nothing, or what doesn't fit it, comes as a single piece.
+        expect(pieces.length, said).toBeGreaterThan(FEWEST_PIECES);
+        expect(new Set(pieces.map(({ way }) => way)).size, said).toBeGreaterThan(2);
+        const kept = pieces.flatMap(({ stood }) => stood ?? []);
+        expect(kept.filter(({ piece }) => piece >= below.length), said).toEqual([]);
+        expect(new Set(kept.map(({ piece }) => piece)).size, said).toBe(kept.length);
+        below = pieces;
+      }
+    }
+    engine.dispose();
   });
 
   it("has a model for everything a band may carry home but coin", () => {

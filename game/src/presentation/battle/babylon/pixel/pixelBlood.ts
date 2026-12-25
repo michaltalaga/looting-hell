@@ -1,6 +1,6 @@
 import { Color3, Matrix, Mesh, Quaternion, Vector3, VertexData } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
-import type { Spatter } from "../blood/spatter";
+import type { Spattered } from "../blood/spatter";
 import { InstanceBatch } from "../instanceBatch";
 import type { PixelCamera } from "./pixelCamera";
 import type { PixelMaterials } from "./pixelMaterials";
@@ -27,7 +27,7 @@ export class PixelBlood {
     return [this.drops.mesh, this.spots.mesh];
   }
 
-  draw({ flying, lying }: Spatter, camera: PixelCamera): void {
+  draw({ flying, lying }: Spattered, camera: PixelCamera): void {
     this.drops.begin();
     for (const { x, y, z, width, of } of flying) {
       const spot = camera.spotOf(new Vector3(x, y, z));

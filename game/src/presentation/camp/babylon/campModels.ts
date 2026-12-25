@@ -109,6 +109,12 @@ export class CampModels {
     return placed.outline;
   }
 
+  /** What a thing is drawn of: null until its model has loaded, and nothing if it couldn't be. */
+  meshesOf(name: string): readonly AbstractMesh[] | null {
+    const placed = this.things.get(name);
+    return (placed && this.meshes.get(placed)) ?? null;
+  }
+
   /** The room a thing takes, in the world. */
   boundsOf(name: string): { readonly min: Vector3; readonly max: Vector3 } | null {
     return this.things.get(name)?.node.getHierarchyBoundingVectors(true) ?? null;
@@ -142,6 +148,7 @@ export class CampModels {
       placed.outline = null;
       this.changed();
     } catch (error) {
+      this.meshes.set(placed, []);
       console.warn(`${model} couldn't be put in the camp`, error);
     }
   }

@@ -55,6 +55,7 @@ export const building = (id: string, level: number, more: Partial<SceneBuilding>
   status: level > 0 ? "built" : "unbuilt",
   level,
   maxLevel: 2,
+  raised: 1,
   levelLabel: level > 0 ? `Level ${level} of 2` : "Not built",
   ...more,
 });

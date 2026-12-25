@@ -150,6 +150,21 @@ describe("the camp screen", () => {
     expect(sceneNow().whereabouts.spot).toBeNull();
   });
 
+  it("still knows how the buildings were seen last once the player is back at camp, so what changed meanwhile is shown, but not another warband's", async () => {
+    open();
+    await settle();
+    sceneNow().whereabouts.spot = { along: 12, aside: 0 };
+    sceneNow().whereabouts.buildings.set("gaping-jaw", { level: 1, model: "/jaw-1.glb", over: "/empty.glb", share: 1 });
+    screen.dispose();
+    screen.render(model, () => undefined);
+    await settle();
+    expect(made.camp).toHaveLength(2);
+    expect([sceneNow().whereabouts.spot, sceneNow().whereabouts.buildings.get("gaping-jaw")?.level]).toEqual([null, 1]);
+    screen.render({ ...model, warbandType: "landsknechts" }, () => undefined);
+    await settle();
+    expect(sceneNow().whereabouts.buildings.size).toBe(0);
+  });
+
   it("is drawn anew in another look, where the player was and with what was picked still picked", async () => {
     const styles = drawnBy();
     open({ styles });

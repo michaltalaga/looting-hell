@@ -86,6 +86,8 @@ export interface ImprovementCardModel {
   readonly status: ImprovementStatus;
   readonly level: number;
   readonly maxLevel: number;
+  /** How far it has come on its way up to its level, from 0 to 1: all of it unless it is being built. What was only just ordered is begun already. */
+  readonly raised: number;
   readonly levelLabel: string;
   readonly tags: readonly BadgeModel[];
   readonly summary: string;

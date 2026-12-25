@@ -4,6 +4,7 @@ import type { AbstractMesh, Matrix, Mesh, TargetCamera } from "@babylonjs/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
 import { roadCampScene } from "../../../../src/presentation/camp/babylon/roadCampScene";
+import type { CampMoment } from "../../../../src/presentation/camp/campMoments";
 import type { CampScene, CampSceneModel, CampTarget, SheetMaker, SheetsOver } from "../../../../src/presentation/camp/campScene";
 import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
 import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
@@ -34,6 +35,9 @@ const sheets: SheetMaker = (missions) => {
   return drawSheets(missions);
 };
 let whereabouts: Whereabouts;
+/** Whether the player asked to be spared what moves. */
+let still: boolean;
+let moments: CampMoment[];
 
 const read = (url: string) => {
   reads.push(url);
@@ -47,7 +51,7 @@ const read = (url: string) => {
 const FRAME_TIME = 100;
 /** Frames enough to walk up to the board and have its sheets swapped, or to walk back from it. */
 const WALK = 15;
-const makeScene = () => roadCampScene(() => stage.engine, read, art.camp)({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts);
+const makeScene = () => roadCampScene({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still })({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts, (moment) => moments.push(moment));
 
 const draw = (frames = FRAMES) => stage.draw(frames, FRAME_TIME);
 const drawn = () => stage.scene;
@@ -89,6 +93,8 @@ beforeEach(() => {
   drawSheets = SHEETS;
   stage = new NullStage(SIZE.width, SIZE.height);
   whereabouts = new Whereabouts();
+  still = false;
+  moments = [];
   scene = makeScene();
   document.body.append(scene.element);
 });
@@ -239,6 +245,59 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       scene.show({ ...CAMP, buildings: CAMP.buildings.filter(({ id }) => id !== "smithy") });
       expect(scene.element.querySelector('[data-building="smithy"]')).toBeNull();
       expect(scene.element.querySelector('[data-building="healer"]')).not.toBeNull();
+    });
+  });
+
+  describe("a building that changes", () => {
+    const raised = (more: Partial<CampSceneModel["buildings"][number]> = {}): CampSceneModel => ({ ...CAMP, buildings: [building("smithy", 2, more), building("healer", 1), building("shrine", 0)] });
+    /** Frames enough for any building to go up. */
+    const RAISING = 110;
+
+    it("goes up before the player's eyes, says so, and is then heard to stand", async () => {
+      scene.show(CAMP);
+      await draw();
+      scene.show(raised());
+      await draw(4);
+      expect(scene.element.dataset["state"]).toBe("building");
+      await draw(RAISING);
+      expect(scene.element.dataset["state"]).toBe("ready");
+      expect([moments[0], moments.at(-1)]).toEqual([{ type: "workBegins" }, { type: "buildingRaised" }]);
+      expect(moments).toContainEqual({ type: "pieceStrikes", way: "rise", direction: "up" });
+    });
+
+    it("comes down again when it is lost, and nothing is heard to stand", async () => {
+      scene.show(raised());
+      await draw();
+      expect(moments).toEqual([]);
+      scene.show(CAMP);
+      await draw(RAISING);
+      expect(scene.element.dataset["state"]).toBe("ready");
+      expect(moments).toContainEqual({ type: "pieceStrikes", way: "rise", direction: "down" });
+      expect(moments).not.toContainEqual({ type: "buildingRaised" });
+    });
+
+    it("has nobody go to work at what isn't there yet", async () => {
+      const smithAt = () => at('[data-fighter="smith"]').style.transform;
+      // Enough of them that one may go to work at the smithy, whose anvil stands elsewhere at each level.
+      const whoWorks = { ...CAMP, band: [...CAMP.band, ...["d", "e", "f", "g", "h", "i"].map((id) => fighter(id)), fighter("smith", { recruitId: "brute" })] };
+      scene.show(whoWorks);
+      await draw();
+      const before = smithAt();
+      scene.show({ ...raised(), band: whoWorks.band });
+      await draw(4);
+      expect(smithAt()).toBe(before);
+      await draw(RAISING);
+      expect(smithAt()).not.toBe(before);
+    });
+
+    it("is there at once for a player who asked to be spared what moves", async () => {
+      still = true;
+      scene.show(CAMP);
+      await draw();
+      scene.show(raised());
+      await draw(4);
+      expect(scene.element.dataset["state"]).toBe("ready");
+      expect(moments).toEqual([]);
     });
   });
 

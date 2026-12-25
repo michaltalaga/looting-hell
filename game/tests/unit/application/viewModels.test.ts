@@ -236,6 +236,15 @@ describe("camp screen", () => {
     });
   });
 
+  it("says how much of a building is up: more with every mission, some of it at once, and all of it once it is ready", () => {
+    const raised = (missionsLeft: number) => card(campModel({ ...camp, home: { levels: { "gaping-jaw": 1 }, building: missionsLeft > 0 ? { "gaping-jaw": missionsLeft } : {} } }, ctx), "gaping-jaw").raised;
+    // One that takes two missions, as told from how many are left when it was only just ordered.
+    expect(raised(2)).toBeGreaterThan(0);
+    expect(raised(1)).toBeGreaterThan(raised(2));
+    expect(raised(1)).toBeLessThan(1);
+    expect(raised(0)).toBe(1);
+  });
+
   it("keeps a ledger of the visit", () => {
     let state = withFunds(camp, 500);
     state = run(state, { type: "raise", improvementId: "gaping-jaw" }, ctx);

@@ -43,8 +43,14 @@ export interface Spot {
   readonly of: Spillage;
 }
 
+/** What is thrown about: what still flies, and what lies on the ground. */
+export interface Spattered {
+  readonly flying: readonly FlyingDrop[];
+  readonly lying: readonly Spot[];
+}
+
 /** What blows have spilled, as drops that fly and fall and the spots they leave on the ground. The same blows always spill alike. */
-export class Spatter {
+export class Spatter implements Spattered {
   private drops: readonly FlyingDrop[] = [];
   private spots: readonly Spot[] = [];
   private spilled = 0;

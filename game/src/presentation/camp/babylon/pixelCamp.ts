@@ -1,6 +1,7 @@
 import { Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, Scene, TargetCamera } from "@babylonjs/core";
 import { HELL_BEYOND } from "../../battle/babylon/pixel/pixelBeyond";
+import { PixelBlood } from "../../battle/babylon/pixel/pixelBlood";
 import { PixelCanvas } from "../../battle/babylon/pixel/pixelCanvas";
 import { faceInPose } from "../../battle/babylon/pixel/pixelFace";
 import { PixelFires } from "../../battle/babylon/pixel/pixelFires";
@@ -13,6 +14,7 @@ import { pixelDress } from "./pixelDress";
 import { landOf, PixelRoadGround } from "./pixelRoadGround";
 import { pixelShaft } from "./pixelShaft";
 import { pixelVapour } from "./pixelVapour";
+import { Clods } from "./raising/dust";
 import { RING_COLOURS, RING_LIFT } from "./rings";
 import { VapourSheet } from "./vapour";
 
@@ -43,6 +45,8 @@ class PixelCamp implements CampDrawing {
   private readonly marks: PixelMarks;
   private readonly falling: LightShaft;
   private readonly rising: VapourSheet;
+  private readonly clods = new Clods();
+  private readonly flying: PixelBlood;
   private readonly place: Pick<CampPlace, "lamp" | "throat">;
   /** How dark it is here while no light is held over anybody. */
   private readonly dusk: number;
@@ -67,6 +71,7 @@ class PixelCamp implements CampDrawing {
     this.falling = new LightShaft(scene, falling, (share) => falling.setFloat("seen", share));
     this.rising = new VapourSheet(scene, viewer, pixelVapour(materials));
     this.marks = new PixelMarks(scene, materials);
+    this.flying = new PixelBlood(scene, materials);
   }
 
   isReady(): boolean {
@@ -101,17 +106,26 @@ class PixelCamp implements CampDrawing {
     this.rising.show(vapour);
   }
 
+  strike(at: Vector3, wide: number): void {
+    this.clods.strike(at, wide);
+  }
+
+  /** Every shadow is drawn anew with every picture here. */
+  stir(): void {}
+
   update(seconds: number): void {
     this.canvas.light.time += seconds;
+    this.clods.update(seconds);
   }
 
   draw(band: BandDrawn): void {
     const { canvas, viewer } = this;
     canvas.lookFrom({ eye: viewer.position, yaw: viewer.rotation.y, pitch: viewer.rotation.x, ahead: AHEAD }, viewer.fov);
     this.fires.draw(canvas.camera);
+    this.flying.draw(this.clods, canvas.camera);
     canvas.eyes.draw(band.poses.flatMap((pose) => faceInPose(pose) ?? []), canvas.camera);
     const casters = [...this.standing, ...band.meshes];
-    canvas.list([...this.ground.drawn, ...casters, ...this.sheets, ...this.marks.drawn, this.falling.mesh, this.rising.mesh, ...canvas.eyes.drawn, ...this.fires.drawn], casters, this.changed);
+    canvas.list([...this.ground.drawn, ...casters, ...this.sheets, ...this.marks.drawn, this.falling.mesh, this.rising.mesh, ...canvas.eyes.drawn, ...this.flying.drawn, ...this.fires.drawn], casters, this.changed);
     this.changed = false;
     canvas.render();
   }

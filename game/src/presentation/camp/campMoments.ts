@@ -1,0 +1,17 @@
+/** The ways pieces of a building go up, as `pipeline/camp/raising.py` names them: stone and great bones rise out of the ground, a wall's dark lining goes up behind its boards, posts are stood up, beams let down into place, boards knocked on, a tent's cloth hauled up, other cloth let down from its top, small things set down and fires lit. */
+export const WAYS = ["rise", "line", "stand", "lower", "knock", "hoist", "unroll", "set", "kindle"] as const;
+export type Way = (typeof WAYS)[number];
+
+/** The way a piece goes: up into its place, or down out of it. */
+export type Direction = "up" | "down";
+
+/** What happens in the camp before the player's eyes, for whoever wants to go along with it, such as with a sound. */
+export type CampMoment =
+  /** A building is about to change. */
+  | { readonly type: "workBegins" }
+  /** A piece of a building going up or being torn down strikes the ground or the building. */
+  | { readonly type: "pieceStrikes"; readonly way: Way; readonly direction: Direction }
+  /** A building stands whole. */
+  | { readonly type: "buildingRaised" };
+
+export type CampListener = (moment: CampMoment) => void;

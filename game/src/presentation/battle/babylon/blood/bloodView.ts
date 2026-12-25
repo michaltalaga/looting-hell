@@ -2,7 +2,7 @@ import { Color3, Matrix, Mesh, MeshBuilder, Quaternion, StandardMaterial, Vector
 import type { Scene } from "@babylonjs/core";
 import { InstanceBatch } from "../instanceBatch";
 import { fraction } from "../../fraction";
-import type { FlyingDrop, Spatter, Spot } from "./spatter";
+import type { FlyingDrop, Spattered, Spot } from "./spatter";
 
 /** How much longer than wide a drop is drawn for each metre a second it flies: a streak reads as flying. */
 const STREAK = 0.6;
@@ -31,7 +31,7 @@ export class BloodView {
     this.spots = batchOf(raggedSpot(scene), plain);
   }
 
-  draw({ flying, lying }: Spatter): void {
+  draw({ flying, lying }: Spattered): void {
     fill(this.drops, flying, dropPlace, () => 1);
     fill(this.spots, lying, spotPlace, ({ of }) => (of.wet ? SOAKED : 1));
   }

@@ -17,13 +17,16 @@ export { pixelArt, smoothArt } from "./campArt";
 
 const webglEngine = (canvas: HTMLCanvasElement) => new Engine(canvas, true, { stencil: true }, true);
 
+/** Whether the player asked their machine to spare them what moves. */
+const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 /** The 3D camp drawn with WebGL in this art, loaded only when the player looks at it. */
 export function webglRoadCamp(readModel: ReadModel, { camp }: CampArt): CampSceneMaker {
-  return roadCampScene(webglEngine, readModel, camp);
+  return roadCampScene({ makeEngine: webglEngine, readModel, drawn: camp, still });
 }
 
 /** What a view before the gate of Hell is drawn with. */
-const gateDrawing = (readModel: ReadModel, drawn: CampDrawingMaker): GateDrawing => ({ makeEngine: webglEngine, readModel, drawn, still: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches });
+const gateDrawing = (readModel: ReadModel, drawn: CampDrawingMaker): GateDrawing => ({ makeEngine: webglEngine, readModel, drawn, still });
 
 /** The band before the gate of Hell once a battle is over, drawn with WebGL in this art. */
 export function webglAfterBattle(readModel: ReadModel, { camp }: CampArt): AfterBattleViewMaker {

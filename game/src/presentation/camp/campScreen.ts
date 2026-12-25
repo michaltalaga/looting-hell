@@ -6,6 +6,7 @@ import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
 import { logo } from "../dom/logo";
 import { campCard } from "./campCards";
 import "./camp.css";
+import type { CampListener } from "./campMoments";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneFighter, SheetsOver } from "./campScene";
 import type { CampStyles } from "./campStyles";
 import type { Room } from "./road/missionBoard";
@@ -21,6 +22,8 @@ export interface CampScreenParts {
   readonly standIn: CampSceneMaker;
   /** What the camp opens with a card of. */
   readonly opensOn?: CampTarget | null;
+  /** Told what happens in the camp before the player's eyes. */
+  readonly hear?: CampListener;
   /** Edits the types of the band's fighters, on a machine where that can be done. */
   readonly typeEditor?: FighterTypeEditor;
 }
@@ -130,7 +133,8 @@ export class CampScreen {
     this.model = null;
     this.showReading();
     this.dropScene();
-    this.warband = null;
+    // Back from a battle, the player comes in anew, and sees what has been built meanwhile.
+    this.whereabouts = new Whereabouts(this.whereabouts.buildings);
   }
 
   private dropScene(): void {
@@ -165,12 +169,12 @@ export class CampScreen {
   }
 
   private make(setting: CampSetting): void {
-    const { styles, standIn } = this.parts;
+    const { styles, standIn, hear = () => undefined } = this.parts;
     const making = {};
     this.making = making;
     const raise = (makeScene: CampSceneMaker) => {
       if (this.making !== making || !this.model) return;
-      this.scene = makeScene(setting, (target) => this.pick(target), (missions) => this.missions.strip(missions), this.whereabouts);
+      this.scene = makeScene(setting, (target) => this.pick(target), (missions) => this.missions.strip(missions), this.whereabouts, hear);
       this.isStoodIn = makeScene === standIn;
       this.making = null;
       this.ensureScene(this.model);
@@ -289,6 +293,7 @@ function sceneModelOf(model: CampScreenModel, selected: CampTarget | null): Camp
       status: improvement.status,
       level: improvement.level,
       maxLevel: improvement.maxLevel,
+      raised: improvement.raised,
       levelLabel: improvement.levelLabel,
     })),
     band: model.roster.map(sceneFighterOf),

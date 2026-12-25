@@ -1,6 +1,7 @@
 import { Color3, Color4, DirectionalLight, HemisphericLight, PBRMaterial, PointLight, Scene, ShadowGenerator, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh } from "@babylonjs/core";
 import { HellSmoke } from "../../battle/babylon/atmosphere/hellSmoke";
+import { BloodView } from "../../battle/babylon/blood/bloodView";
 import { gradePicture, GRIM_GRADE } from "../../battle/babylon/atmosphere/pictureGrading";
 import { softSpot } from "../../battle/babylon/atmosphere/softSpots";
 import type { FighterLight } from "../../battle/babylon/fighterLight";
@@ -8,6 +9,8 @@ import { fillAir } from "./campAir";
 import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed, Shaft, Spotlight, Vapour } from "./campDrawing";
 import type { LightShaft } from "./lightShaft";
 import { softShaft } from "./lightShaft";
+import { Clods } from "./raising/dust";
+import { SoftDust } from "./raising/softDust";
 import { Rings } from "./rings";
 import { roadGround } from "./roadGround";
 import { smoothDress } from "./smoothDress";
@@ -32,6 +35,9 @@ const SMOKE_RADIUS = 300;
 const EMBERS_FROM = new Vector3(0, 3, -10);
 /** What stands still casts its shadow once: the shadows' picture is this many points across, and this dark. */
 const SHADOWS = { size: 4096, light: 0.25, bias: 0.002, normalBias: 0.03, reach: 70 } as const;
+
+/** While something that casts a shadow moves, the shadows are drawn anew this many times a second. */
+const SHADOWS_FOLLOW = 15;
 
 /** The camp's lights. */
 interface Lights {
@@ -58,6 +64,12 @@ class SmoothCamp implements CampDrawing {
   private readonly daylight: number;
   private readonly falling: LightShaft;
   private readonly rising: VapourSheet;
+  private readonly clods = new Clods();
+  private readonly flying: BloodView;
+  private readonly dust: SoftDust;
+  /** Whether something has moved since its shadow was drawn, and how long ago that was, in seconds. */
+  private stirred = false;
+  private sinceShadows = 0;
 
   constructor(scene: Scene, { plan, lamp, throat, viewer, daylight = 1 }: CampPlace) {
     this.scene = scene;
@@ -81,6 +93,8 @@ class SmoothCamp implements CampDrawing {
     this.falling = softShaft(scene);
     this.rising = new VapourSheet(scene, viewer, softVapour(scene));
     this.rising.mesh.alphaIndex = this.falling.mesh.alphaIndex;
+    this.flying = new BloodView(scene);
+    this.dust = new SoftDust(scene, spot);
   }
 
   isReady(): boolean {
@@ -124,11 +138,27 @@ class SmoothCamp implements CampDrawing {
     this.rising.show(vapour);
   }
 
+  strike(at: Vector3, wide: number): void {
+    this.clods.strike(at, wide);
+    this.dust.strike(at, wide);
+  }
+
+  stir(): void {
+    this.stirred = true;
+  }
+
   update(seconds: number): void {
     this.smoke.update(seconds);
+    this.clods.update(seconds);
+    this.sinceShadows += seconds;
+    if (!this.stirred || this.sinceShadows < 1 / SHADOWS_FOLLOW) return;
+    this.stirred = false;
+    this.sinceShadows = 0;
+    this.shadows.getShadowMap()?.resetRefreshCounter();
   }
 
   draw(): void {
+    this.flying.draw(this.clods);
     this.scene.render();
   }
 
