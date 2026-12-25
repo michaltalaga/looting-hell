@@ -72,7 +72,7 @@ Nothing is done until it is tested. Every change is covered by tests in the same
 - When you add the unit test config, set coverage thresholds in it, and never lower them.
 - Run the full check (`cd game && npm run check`) before you call work finished. After changing a hook in `.claude/hooks/` or a script in `.github/scripts/`, also run `node --test ".claude/hooks/*.test.ts"` (and `".github/scripts/*.test.ts"` when there are any).
 - CI runs `check`, or, where the app's `package.json` has scripts named `ci:<part>`, each part on a machine of its own, all at the same time. The parts must together cover everything `check` does: what you add to `check`, add to a part too.
-- A newer push to `main` cancels the CI run of an older one, so a cancelled run is no failure: the newest run tells whether `main` works.
+- CI tests one commit of `main` at a time and finishes it. Of the pushes that wait meanwhile only the newest is tested, so a cancelled run is no failure: the newest run tells whether `main` works.
 - When CI fails on `main`, the workflow "Fix CI" has Claude fix it, so two don't fix the same failure: if your own push broke `main`, cancel that run and fix it yourself, as you know what you meant; otherwise leave it to Fix CI.
 
 ## Documentation
