@@ -131,15 +131,14 @@ describe("a fall", () => {
 });
 
 describe.each(Object.entries(LOOKS))("a wounding blow in %s", (_look, draw) => {
-  it("makes everybody reel, for no longer than it takes till the next one acts", async () => {
+  // One test for each fighter type, so a slow machine needs no more time for the whole crowd.
+  it.each(TYPES)("makes $id reel, for no longer than it takes till the next one acts", async (type) => {
     const { landsAfter, endsAfter } = USUAL_PLAYBACK.strike;
-    for (const type of TYPES) {
-      const figure = figureFor(type, draw);
-      await strikeOf(figure, NEXT);
-      const { start, end, rate } = crowd.bakedBodies().find(({ url }) => url === figure.body)!.clips.get("hit")!;
-      expect(end, type.id).toBeGreaterThan(start);
-      expect((end - start) / rate, type.id).toBeLessThan(endsAfter - landsAfter + COMPUTER_PAUSE);
-    }
+    const figure = figureFor(type, draw);
+    await strikeOf(figure, NEXT);
+    const { start, end, rate } = crowd.bakedBodies().find(({ url }) => url === figure.body)!.clips.get("hit")!;
+    expect(end, type.id).toBeGreaterThan(start);
+    expect((end - start) / rate, type.id).toBeLessThan(endsAfter - landsAfter + COMPUTER_PAUSE);
   });
 });
 
