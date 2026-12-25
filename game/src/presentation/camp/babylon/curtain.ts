@@ -1,7 +1,5 @@
 import { el } from "../../dom/elements";
-
-/** How long the player waits for everything before being shown what there is, in seconds the view was looked at: a slow connection then fills in the rest. */
-const PATIENCE = 12;
+import { PATIENCE } from "../../dom/patience";
 
 /** What a curtain hides until all of it can be drawn. */
 export interface Curtained {
