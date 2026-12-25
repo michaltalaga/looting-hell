@@ -1,0 +1,177 @@
+/** A cut of a recording kept in `pipeline/sources/sounds/`: which one, from where to where in it (in seconds), and what is done to it. */
+export interface Cut {
+  readonly file: string;
+  readonly from?: number;
+  readonly to?: number;
+  /** Seconds after the start of the sound at which this cut comes in. */
+  readonly at?: number;
+  /** Louder (above 0) or quieter than the sound's other cuts, in decibels, each being made equally loud first. */
+  readonly gain?: number;
+  /** An ffmpeg audio filter, such as one that takes the hiss off. */
+  readonly filter?: string;
+}
+
+/** A sound the game plays once: its cuts laid over one another, the silence round them taken off. */
+export interface Shot {
+  readonly kind: "shot";
+  readonly cuts: readonly Cut[];
+  readonly fadeOut?: number;
+  readonly fadeIn?: number;
+}
+
+/** A sound that goes round without a seam: its end is melted into its start. */
+export interface Loop {
+  readonly kind: "loop";
+  readonly cuts: readonly Cut[];
+}
+
+/** A piece of music, in stereo. */
+export interface Music {
+  readonly kind: "music";
+  readonly cuts: readonly [Cut];
+  readonly fadeOut?: number;
+}
+
+export type Recipe = Shot | Loop | Music;
+
+const shot = (...cuts: Cut[]): Shot => ({ kind: "shot", cuts });
+const fading = (fadeOut: number, ...cuts: Cut[]): Shot => ({ kind: "shot", cuts, fadeOut });
+const loop = (...cuts: Cut[]): Loop => ({ kind: "loop", cuts });
+const music = (file: string): Music => ({ kind: "music", cuts: [{ file }] });
+/** The opening of a longer piece, dying away. */
+const opening = (file: string, seconds: number, fadeOut: number): Music => ({ kind: "music", cuts: [{ file, to: seconds }], fadeOut });
+/** One sound for each of several files. */
+const each = (...files: string[]): Shot[] => files.map((file) => shot({ file }));
+/** One sound for each stretch of one long recording. */
+const stretches = (file: string, ...times: (readonly [from: number, to: number])[]): Shot[] => times.map(([from, to]) => shot({ file, from, to }));
+
+/** Played slower, so lower and longer: a grown beast out of a small one. */
+const slowed = (rate: number) => `asetrate=48000*${rate},aresample=48000`;
+/** Heard from far off, over the hills: dull, and echoing. */
+const FAR_OFF = "highpass=f=180,lowpass=f=1100,aecho=0.8:0.7:180|340|610:0.5|0.35|0.22,apad=pad_dur=1.2";
+
+const WOMAN = "woman-groans/groans.ogg";
+const MAN = "man-grunts/grunts.opus";
+const GUN = "gunshots/black-powder.flac";
+const PLANKS = "workshop/wood-hammering.flac";
+const DRIPS = "drips/basement.flac";
+const CROWS = "crows/crows.ogg";
+const HORN = "horn/their-coming.ogg";
+const DRUMS = "war-drums/horde.opus";
+
+const drum = (at: number, gain: number): Cut => ({ file: DRUMS, from: 0, to: 0.9, at, gain, filter: "afade=t=out:st=0.15:d=0.75" });
+/** When the letters of a battle's opening slam down, after its horn begins (`openingTimeline.ts`). */
+const LETTERS_SLAM = 0.42;
+
+/** Everything the game plays, by its sound's name: a sound with several takes plays another each time, so steps and blows don't tick like a clock. */
+export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
+  "music-camp-lament": [music("music/lament-for-a-warriors-soul.mp3")],
+  "music-camp-ruins": [music("music/village-ruins.ogg")],
+  "music-camp-abyss": [music("music/the-abyss.opus")],
+  "music-battle-devils-dome": [music("music/the-march-of-devils-dome.mp3")],
+  "music-battle-sad": [music("music/the-sad-battle.mp3")],
+  "music-battle-raiders": [music("music/raiders-march.ogg")],
+  "music-victory": [opening("music/victory.mp3", 9, 3)],
+  "music-defeat": [opening("music/defeat.mp3", 13, 4)],
+
+  "ambience-wind": [loop({ file: "wind/wind.opus", from: 1, to: 31 })],
+  "ambience-hell": [loop({ file: "wind/wind.opus", from: 32, to: 52, filter: slowed(0.7) }, { file: "rumble/low-rumbling.mp3", to: 21.5, gain: -3, filter: "lowpass=f=260" })],
+  "ambience-cave": [loop({ file: "cave/dungeon.ogg", from: 0, to: 46 })],
+  "ambience-stream": [loop({ file: "water/flowing.ogg" })],
+  "ambience-boiling": [loop({ file: "water/boiling.ogg" })],
+  "ambience-fire": [loop({ file: "fire/fireplace.opus", filter: "highpass=f=140" })],
+  "ambience-rain": [loop({ file: "rain/rain.ogg", from: 0, to: 32 })],
+
+  crow: [
+    { ...fading(0.4, { file: CROWS, from: 0, to: 3 }), fadeIn: 0.1 },
+    { ...fading(0.4, { file: CROWS, from: 3, to: 6.1 }), fadeIn: 0.2 },
+    { ...fading(0.4, { file: CROWS, from: 6.1, to: 9.3 }), fadeIn: 0.2 },
+  ],
+  drip: stretches(DRIPS, [1.1, 1.8], [2.25, 2.85], [5.5, 5.8], [8.25, 8.8], [15.6, 15.9]),
+  wail: [
+    fading(1, { file: WOMAN, from: 4.98, to: 6.06, filter: FAR_OFF }),
+    fading(1, { file: WOMAN, from: 11.7, to: 12.5, filter: FAR_OFF }),
+    fading(1, { file: MAN, from: 14.48, to: 15.98, filter: FAR_OFF }),
+    fading(1, { file: MAN, from: 47.42, to: 48.76, filter: FAR_OFF }),
+  ],
+
+  click: each("household/bookPlace1.ogg", "household/bookPlace2.ogg", "household/bookPlace3.ogg"),
+  refusal: each("wood/wood_hammer_01.ogg", "wood/wood_hammer_02.ogg"),
+  parchment: each("household/bookFlip2.ogg", "household/bookFlip3.ogg"),
+  coins: each("coins/item_coins_01.ogg", "coins/item_coins_02.ogg", "coins/item_coins_03.ogg"),
+
+  hammering: stretches(PLANKS, [0.15, 2.2], [3.95, 6], [6.1, 7.75]),
+  sawing: [{ ...fading(0.3, { file: "wood/saw.ogg" }), fadeIn: 0.15 }],
+  anvil: [fading(0.4, { file: "anvil/forger.ogg" })],
+  bell: [fading(0.8, { file: "bells/bell_01.ogg" })],
+
+  "step-soft": each("steps/SandL1.flac", "steps/SandR1.flac", "steps/SandL2.flac", "steps/SandR2.flac", "steps/SandL3.flac", "steps/SandR3.flac"),
+  "step-stone": each("steps/StoneL1.flac", "steps/StoneR1.flac", "steps/StoneL2.flac", "steps/StoneR2.flac", "steps/StoneL3.flac", "steps/StoneR3.flac"),
+  "step-ice": each("steps/ice_01.flac", "steps/ice_02.flac", "steps/ice_03.flac", "steps/ice_04.flac"),
+  "step-wet": each("steps/footstep_wet_01.ogg", "steps/footstep_wet_02.ogg", "steps/footstep_wet_03.ogg"),
+
+  "swing-light": ["swings/swish-10.flac", "swings/swish-11.flac", "swings/swish-12.flac", "swings/swish-13.flac"].map((file) => shot({ file, filter: slowed(0.65) })),
+  "swing-heavy": ["swings/swish-1.flac", "swings/swish-4.flac", "swings/swish-9.flac"].map((file) => shot({ file, filter: slowed(0.42) })),
+
+  "hit-blade": [
+    shot({ file: "household/knifeSlice.ogg" }, { file: "flesh/slime_04.ogg", gain: -3 }),
+    shot({ file: "household/knifeSlice2.ogg" }, { file: "flesh/slime_09.ogg", gain: -3 }),
+    shot({ file: "household/chop.ogg" }, { file: "flesh/slime_15.ogg", gain: -3 }),
+    shot({ file: "household/knifeSlice.ogg" }, { file: "flesh/slime_16.ogg", gain: -2 }),
+  ],
+  "hit-heavy": [
+    shot({ file: "blows/hit21.flac" }, { file: "flesh/slime_09.ogg", at: 0.02, gain: -2 }, { file: "household/chop.ogg", gain: -4 }),
+    shot({ file: "blows/hit24.flac" }, { file: "flesh/slime_15.ogg", at: 0.02, gain: -2 }, { file: "household/chop.ogg", gain: -4 }),
+    shot({ file: "blows/hit33.flac" }, { file: "flesh/slime_04.ogg", at: 0.02, gain: -2 }, { file: "household/chop.ogg", gain: -4 }),
+  ],
+  "hit-blunt": each("blows/hit19.flac", "blows/hit21.flac", "blows/hit24.flac", "blows/hit33.flac"),
+  "hit-pan": [
+    shot({ file: "pans/clang-08.flac" }, { file: "blows/hit19.flac", gain: -5 }),
+    shot({ file: "pans/clang-10.flac" }, { file: "blows/hit21.flac", gain: -5 }),
+    shot({ file: "pans/clang-21.flac" }, { file: "blows/hit24.flac", gain: -5 }),
+    shot({ file: "pans/clang-26.flac" }, { file: "blows/hit33.flac", gain: -5 }),
+  ],
+  "hit-bell": [
+    shot({ file: "bells/bell_01.ogg" }, { file: "blows/hit19.flac", gain: -5 }),
+    shot({ file: "bells/bell_03.ogg" }, { file: "blows/hit24.flac", gain: -5 }),
+  ],
+  "hit-shot": [shot({ file: "flesh/slime_04.ogg" }), shot({ file: "flesh/slime_16.ogg" })],
+  shot: [
+    fading(0.35, { file: GUN, from: 0.12, to: 0.8 }),
+    fading(0.35, { file: GUN, from: 0.82, to: 1.5 }),
+    fading(0.35, { file: GUN, from: 2.24, to: 2.9 }),
+    fading(0.35, { file: GUN, from: 2.92, to: 3.46 }),
+  ],
+  "miss-blade": each("clashes/sword_clash.1.ogg", "clashes/sword_clash.3.ogg", "clashes/sword_clash.5.ogg", "clashes/sword_clash.8.ogg"),
+  "miss-blunt": each("wood/wood_hit_01.ogg", "wood/wood_hit_03.ogg", "wood/wood_hit_05.ogg"),
+  "miss-shot": each("flesh/item_stone_01.ogg", "flesh/item_stone_02.ogg"),
+
+  "woman-hurt": stretches(WOMAN, [0.48, 1.12], [2.08, 2.7], [3.7, 4.12], [7.32, 8.1], [9.36, 10.3]),
+  "woman-dies": [...stretches("woman-groans/scream.ogg", [0.6, 1.4]), ...stretches(WOMAN, [4.94, 6.1])],
+  "man-hurt": stretches(MAN, [6.92, 7.36], [8.34, 9.1], [29.84, 30.3], [38.8, 39.34], [40.38, 41.02]),
+  "man-dies": stretches(MAN, [0.48, 1.82], [35.96, 37.2], [47.38, 48.8]),
+  "bones-hurt": [
+    shot({ file: "bones/0.ogg" }, { file: "bones/3.ogg", at: 0.05 }, { file: "bones/6.ogg", at: 0.11 }),
+    shot({ file: "bones/2.ogg" }, { file: "bones/5.ogg", at: 0.06 }, { file: "bones/8.ogg", at: 0.1 }),
+    shot({ file: "bones/1.ogg" }, { file: "bones/9.ogg", at: 0.04 }, { file: "bones/4.ogg", at: 0.12 }),
+  ],
+  "bones-die": [shot({ file: "bones/collapse.flac" }, { file: "bones/2.ogg", at: 0.1 }, { file: "bones/5.ogg", at: 0.28 }, { file: "bones/8.ogg", at: 0.5, gain: -4 })],
+  "demon-hurt": [
+    shot({ file: "beasts/Monster-1.flac", filter: slowed(0.85) }),
+    shot({ file: "beasts/Monster-3.flac", filter: slowed(0.85) }),
+    shot({ file: "beasts/Monster-5.flac", filter: slowed(0.85) }),
+  ],
+  "demon-dies": each("beasts/roar_05.ogg", "beasts/roar_06.ogg"),
+  "hound-hurt": each("beasts/dog-growl.flac", "beasts/dog-grumble.flac", "beasts/dog-snarl.flac"),
+  "hound-dies": [fading(0.3, { file: "beasts/dog-snarl.flac", filter: slowed(0.72) })],
+  fall: [
+    shot({ file: "falls/boots-leather-jump-01.flac" }, { file: "falls/stomp_01.ogg", gain: -3 }),
+    shot({ file: "falls/boots-leather-jump-02.flac" }, { file: "falls/stomp_01.ogg", gain: -5 }),
+  ],
+  deploy: each("falls/boots-leather-jump-01.flac", "falls/boots-leather-jump-02.flac", "falls/boots-leather-jump-03.flac"),
+
+  "round-drum": [fading(0.5, drum(0, 0), drum(0.42, -4))],
+  "war-cry": [{ ...fading(1.4, { file: "crowd/shouting.ogg", from: 0.1, to: 3.8 }), fadeIn: 0.1 }],
+  "opening-battle": [fading(0.8, { file: HORN, from: 0, to: 2.72 }, drum(LETTERS_SLAM, 3), drum(LETTERS_SLAM + 0.9, -4), drum(LETTERS_SLAM + 1.8, -4))],
+  "opening-deployment": [fading(0.8, drum(LETTERS_SLAM, 0), { file: HORN, from: 3.4, to: 6.16, gain: -9 })],
+};

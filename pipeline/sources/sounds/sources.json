@@ -1,0 +1,954 @@
+{
+  "lament-for-a-warriors-soul": {
+    "name": "Fantasy: Lament for a Warrior's Soul",
+    "by": "RandomMind",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/fantasy-lament-for-a-warriors-soul",
+    "downloaded": "2026-12-25",
+    "files": {
+      "music/lament-for-a-warriors-soul.mp3": {
+        "download": "https://opengameart.org/sites/default/files/Lament_for_a_Warriors_Soul_REUPLOAD.mp3",
+        "sha256": "a754242196b16c9fc21f9c2d108d7022b56867e5503fe1c99cf85cc752d4176e"
+      }
+    }
+  },
+  "village-ruins": {
+    "name": "Village Ruins",
+    "by": "isaiah658",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/village-ruins",
+    "downloaded": "2026-12-25",
+    "files": {
+      "music/village-ruins.ogg": {
+        "download": "https://opengameart.org/sites/default/files/Village%20Ruins%20-%20isaiah658.ogg",
+        "sha256": "426f4e897495166306551f845f8b52735e58d5c337a745671ffb87a4b016d677"
+      }
+    }
+  },
+  "ambience-of-a-fallen-age": {
+    "name": "Ambience of a Fallen Age",
+    "by": "Umplix",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/ambience-of-a-fallen-age",
+    "downloaded": "2026-12-25",
+    "files": {
+      "music/the-abyss.opus": {
+        "download": "https://opengameart.org/sites/default/files/the_abyss.wav",
+        "sha256": "17b2dfc02c7a3feb5ef8f46a575fbe1636684dbff3a769989cdd393bad225734",
+        "packed": "as Opus, 192 kbit/s"
+      }
+    }
+  },
+  "the-march-of-devils-dome": {
+    "name": "The March of Devils Dome",
+    "by": "Eldritch Grim",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/the-march-of-devils-dome",
+    "downloaded": "2026-12-25",
+    "files": {
+      "music/the-march-of-devils-dome.mp3": {
+        "download": "https://opengameart.org/sites/default/files/the_march_of_devils_dome_2.mp3",
+        "sha256": "fb0de8ebe5fb9db27266c6442cfdee3508134ad0a5e41428afb9bf18ce9d0361"
+      }
+    }
+  },
+  "the-sad-battle": {
+    "name": "The Sad Battle",
+    "by": "Eldritch Grim",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/the-sad-battle",
+    "downloaded": "2026-12-25",
+    "files": {
+      "music/the-sad-battle.mp3": {
+        "download": "https://opengameart.org/sites/default/files/the_sad_battle_0.mp3",
+        "sha256": "7fa2d27b182ffa66ab872759c5bf52e2d60504d15a1ae7fa085396a21aefcb14"
+      }
+    }
+  },
+  "raiders-march": {
+    "name": "Raiders March",
+    "by": "Bobjt",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/raiders-march",
+    "downloaded": "2026-12-25",
+    "files": {
+      "music/raiders-march.ogg": {
+        "download": "https://opengameart.org/sites/default/files/raiders_march_-_loop.ogg",
+        "sha256": "49dd9f7a6ae995d9af8c85fc205daf21e41c42df8b36b8e3556b8a31aa222969"
+      }
+    }
+  },
+  "medieval-victory-theme": {
+    "name": "Medieval: Victory Theme",
+    "by": "RandomMind",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/medieval-victory-theme",
+    "downloaded": "2026-12-25",
+    "files": {
+      "music/victory.mp3": {
+        "download": "https://opengameart.org/sites/default/files/victory_0.mp3",
+        "sha256": "2d9efe57361c016ee8c86853abb8a5f58ba30d59dbae222537165c000eb080c4"
+      }
+    }
+  },
+  "medieval-defeat-theme": {
+    "name": "Medieval: Defeat Theme",
+    "by": "RandomMind",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/medieval-defeat-theme",
+    "downloaded": "2026-12-25",
+    "files": {
+      "music/defeat.mp3": {
+        "download": "https://opengameart.org/sites/default/files/defeat_0.mp3",
+        "sha256": "fe6124d13113ce9b330acf836a9f0b2402be1230d802e24368410cc2af6b769a"
+      }
+    }
+  },
+  "wind": {
+    "name": "wind1",
+    "by": "Luke.RUSTLTD",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/wind1",
+    "downloaded": "2026-12-25",
+    "files": {
+      "wind/wind.opus": {
+        "download": "https://opengameart.org/sites/default/files/wind1.wav",
+        "sha256": "a2856f794fbf77e05f8241dc4adeade7f62fa21c3c9dc49f7725b6c6218060c3",
+        "packed": "as Opus, 192 kbit/s"
+      }
+    }
+  },
+  "low-rumbling": {
+    "name": "Low Rumbling",
+    "by": "Musheran",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/low-rumbling",
+    "downloaded": "2026-12-25",
+    "files": {
+      "rumble/low-rumbling.mp3": {
+        "download": "https://opengameart.org/sites/default/files/low-rumbling-176033.mp3",
+        "sha256": "4fcd7b4a73ecdd1f8f1b84ff90300f1894ec1b5e1b6f196c4748ddd8f6d5c456"
+      }
+    }
+  },
+  "dungeon-ambience": {
+    "name": "Loopable Dungeon Ambience",
+    "by": "JaggedStone",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/loopable-dungeon-ambience",
+    "downloaded": "2026-12-25",
+    "files": {
+      "cave/dungeon.ogg": {
+        "download": "https://opengameart.org/sites/default/files/dungeon_ambient_1_0.ogg",
+        "sha256": "df491823e4877371c34dbda4e9321cd83a4a14fa7573cee0ebca1ae423b70e6e"
+      }
+    }
+  },
+  "boiling-water": {
+    "name": "boiling water loops",
+    "by": "TinyWorlds",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/boiling-water-loops",
+    "downloaded": "2026-12-25",
+    "files": {
+      "water/boiling.ogg": {
+        "download": "https://opengameart.org/sites/default/files/cooking_without_cover_01_0.ogg",
+        "sha256": "fea883de35adef8fefa8840f9460a5a01e43bfc8f61c70dd43d1fcfb8f468bc2"
+      }
+    }
+  },
+  "fireplace": {
+    "name": "Fireplace Sound loop",
+    "by": "PagDev",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/fireplace-sound-loop",
+    "downloaded": "2026-12-25",
+    "files": {
+      "fire/fireplace.opus": {
+        "download": "https://opengameart.org/sites/default/files/fire.wav",
+        "sha256": "85ca0cc60d0c037fff8b185e31ad1fcdbda6ce45eee17c3ee1318d1b8f59e330",
+        "packed": "as Opus, 192 kbit/s"
+      }
+    }
+  },
+  "rain": {
+    "name": "Rain (loopable)",
+    "by": "Ylmir",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/rain-loopable",
+    "downloaded": "2026-12-25",
+    "files": {
+      "rain/rain.ogg": {
+        "download": "https://opengameart.org/sites/default/files/Rain%20OGG.zip",
+        "fileInDownload": "3.ogg",
+        "sha256": "73a0f5ef19ed9f64599c0425b1fb52d857acfc42c0fd5eab85c4577ace18f0ed"
+      }
+    }
+  },
+  "crows": {
+    "name": "Crows singing",
+    "by": "IgnasD",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/crows-singing",
+    "downloaded": "2026-12-25",
+    "files": {
+      "crows/crows.ogg": {
+        "download": "https://opengameart.org/sites/default/files/Crows.ogg",
+        "sha256": "c2ac86edfe858402a5440488ad8bfa17921e2f4831b58facb544a928f20c3cad"
+      }
+    }
+  },
+  "dripping-water": {
+    "name": "Dripping water loop",
+    "by": "qubodup",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/dripping-water-loop",
+    "downloaded": "2026-12-25",
+    "files": {
+      "drips/basement.flac": {
+        "download": "https://opengameart.org/sites/default/files/atmosbasement.mp3_.flac",
+        "sha256": "247c0ef181c8ba8d190a6194f6ea02d9defb23b70194c52c7f9187b5b7b1cc61"
+      }
+    }
+  },
+  "female-groans": {
+    "name": "Female Hurt Grunts & Groans",
+    "by": "Nocturnal_Vanguard",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/female-hurt-grunts-groans",
+    "downloaded": "2026-12-25",
+    "files": {
+      "woman-groans/groans.ogg": {
+        "download": "https://opengameart.org/sites/default/files/female_hurt_grunts_groans_1.ogg",
+        "sha256": "80a9fb09203bb8feb065ba15197609b118cbe167c9a2264670a31ee22c384adb"
+      }
+    }
+  },
+  "female-scream": {
+    "name": "Female Scream 1",
+    "by": "Nocturnal_Vanguard",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/female-scream-1",
+    "downloaded": "2026-12-25",
+    "files": {
+      "woman-groans/scream.ogg": {
+        "download": "https://opengameart.org/sites/default/files/female_scream_1.ogg",
+        "sha256": "87b1a695b0106f9af6ca83b1f9f362b0d201663878aff231d634af69cd8ab516"
+      }
+    }
+  },
+  "male-grunts": {
+    "name": "grunts of male death and pain",
+    "by": "thebardofblasphemy",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/grunts-male-death-and-pain",
+    "downloaded": "2026-12-25",
+    "files": {
+      "man-grunts/grunts.opus": {
+        "download": "https://opengameart.org/sites/default/files/death%20pain%20grunts.wav",
+        "sha256": "3f00fba827f20ff9ccea1bc07d2c21ab8d3a36e81b48a6005cf8459f02779586",
+        "packed": "as Opus, 192 kbit/s"
+      }
+    }
+  },
+  "rpg-sounds-kenney": {
+    "name": "50 RPG sound effects",
+    "by": "Kenney",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/50-rpg-sound-effects",
+    "downloaded": "2026-12-25",
+    "files": {
+      "household/bookPlace1.ogg": {
+        "download": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+        "fileInDownload": "OGG/bookPlace1.ogg",
+        "sha256": "26f3ce60fbde85b678b0ad7f6624d80535fe540d88232ad1e38e47a96662d977"
+      },
+      "household/bookPlace2.ogg": {
+        "download": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+        "fileInDownload": "OGG/bookPlace2.ogg",
+        "sha256": "831874e8fd142d4d0a03ff009f1f83966338a7878c0f6f38c613ae5b80dd731e"
+      },
+      "household/bookPlace3.ogg": {
+        "download": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+        "fileInDownload": "OGG/bookPlace3.ogg",
+        "sha256": "b1afa711e1cabfe5b2c56e20e20e0f9d82142d067727447fa992ddc43dbdb06e"
+      },
+      "household/bookFlip2.ogg": {
+        "download": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+        "fileInDownload": "OGG/bookFlip2.ogg",
+        "sha256": "3409042acbfaebc24c1a6327dc073e36f9250841712e96c5040da566a97df73c"
+      },
+      "household/bookFlip3.ogg": {
+        "download": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+        "fileInDownload": "OGG/bookFlip3.ogg",
+        "sha256": "c85db5dceb3f1df073e960630277eaa88a5afda0477c1ddd68dad707621767be"
+      },
+      "household/knifeSlice.ogg": {
+        "download": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+        "fileInDownload": "OGG/knifeSlice.ogg",
+        "sha256": "4cd96dc630bed9840c15f1dd2306da2cc56a4da26a5d3f1a03c5a7265ac5e54f"
+      },
+      "household/knifeSlice2.ogg": {
+        "download": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+        "fileInDownload": "OGG/knifeSlice2.ogg",
+        "sha256": "6c2064d0ef988d1ec3d56868e823ea8823a5cac00f2742560052633529407def"
+      },
+      "household/chop.ogg": {
+        "download": "https://opengameart.org/sites/default/files/RPGsounds_Kenney.zip",
+        "fileInDownload": "OGG/chop.ogg",
+        "sha256": "d00c2b3c9fff07e376145c8c8c45c90e5084ec192f6ce0387db233f7b86f1486"
+      }
+    }
+  },
+  "metal-and-wood": {
+    "name": "100 CC0 metal and wood SFX",
+    "by": "rubberduck",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
+    "downloaded": "2026-12-25",
+    "files": {
+      "wood/wood_hammer_01.ogg": {
+        "download": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+        "fileInDownload": "wood_hammer_01.ogg",
+        "sha256": "7af2b82ed659153da6c3dd69024e15bdb3c3c5b101c4086ee2181c1f846fe28a"
+      },
+      "wood/wood_hammer_02.ogg": {
+        "download": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+        "fileInDownload": "wood_hammer_02.ogg",
+        "sha256": "f3e8812f053d35d5ebbaec39c7d7136ccfcf4ad7b420beded1401c9aaca13625"
+      },
+      "wood/wood_hit_01.ogg": {
+        "download": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+        "fileInDownload": "wood_hit_01.ogg",
+        "sha256": "cf3211d80094cd363e8e56906ad42a8baf10f31ef9e197f3f63464a957bade3a"
+      },
+      "wood/wood_hit_03.ogg": {
+        "download": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+        "fileInDownload": "wood_hit_03.ogg",
+        "sha256": "0f78a5cbe44d2ee45dfc1709f72af87bcbe5e3a8ad369b52535cfe6dbbd626a6"
+      },
+      "wood/wood_hit_05.ogg": {
+        "download": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+        "fileInDownload": "wood_hit_05.ogg",
+        "sha256": "a6e1a4cfb65c4fc46248b3db84666275d466c2434c283028c7f0ce70035e75de"
+      }
+    }
+  },
+  "sound-loops": {
+    "name": "30 CC0 SFX loops",
+    "by": "rubberduck",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/30-cc0-sfx-loops",
+    "downloaded": "2026-12-25",
+    "files": {
+      "wood/saw.ogg": {
+        "download": "https://opengameart.org/sites/default/files/sfx_loops.zip",
+        "fileInDownload": "saw.ogg",
+        "sha256": "395788a09e2916c25caa1e45a06e955ff4429d811a3d63d3bed2a7b3764bf261"
+      }
+    }
+  },
+  "rpg-sounds-rubberduck": {
+    "name": "80 CC0 RPG SFX",
+    "by": "rubberduck",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/80-cc0-rpg-sfx",
+    "downloaded": "2026-12-25",
+    "files": {
+      "coins/item_coins_01.ogg": {
+        "download": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip",
+        "fileInDownload": "item_coins_01.ogg",
+        "sha256": "4e701b281a4f88768beccbe87af4574d13ac5a4bc5cab6c522f0e79823d6e428"
+      },
+      "coins/item_coins_02.ogg": {
+        "download": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip",
+        "fileInDownload": "item_coins_02.ogg",
+        "sha256": "c1124868c928ef06e9b95fd9bd314eb3aa9a2869cbfde7f5aadcc341fe3edca0"
+      },
+      "coins/item_coins_03.ogg": {
+        "download": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip",
+        "fileInDownload": "item_coins_03.ogg",
+        "sha256": "cd89cae2221ab5e911f93c208e8b905290f695eea3b1830bc9012cc46f6c047b"
+      },
+      "flesh/item_stone_01.ogg": {
+        "download": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip",
+        "fileInDownload": "item_stone_01.ogg",
+        "sha256": "ca630a5d7420d031588b4f5f4e60273d5e6e30b71c6e5a34ec733fb10089b829"
+      },
+      "flesh/item_stone_02.ogg": {
+        "download": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip",
+        "fileInDownload": "item_stone_02.ogg",
+        "sha256": "bc9d36c83f44415b16411878f460a5005bea1ede42259daeb179f59d82a754b5"
+      }
+    }
+  },
+  "workshop": {
+    "name": "68 Workshop Sounds",
+    "by": "bart",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/68-workshop-sounds",
+    "downloaded": "2026-12-25",
+    "files": {
+      "workshop/wood-hammering.flac": {
+        "download": "https://opengameart.org/sites/default/files/workshop.7z",
+        "fileInDownload": "workshop/workshop - wood hammering.wav",
+        "sha256": "547c76339264546aa220cdbe1571895c219ff282835bd276292092e3374504ee",
+        "packed": "as FLAC, which loses nothing"
+      }
+    }
+  },
+  "hammer-on-anvil": {
+    "name": "Hammer on Anvil",
+    "by": "themightyglider",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/hammer-on-anvil",
+    "downloaded": "2026-12-25",
+    "files": {
+      "anvil/forger.ogg": {
+        "download": "https://opengameart.org/sites/default/files/forger_0.ogg",
+        "sha256": "c62556be3d4148586100b657c97e5a30499fdc80a917bd1a2e2d1cddf5098f39"
+      }
+    }
+  },
+  "sounds-rubberduck-1": {
+    "name": "100 CC0 SFX",
+    "by": "rubberduck",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/100-cc0-sfx",
+    "downloaded": "2026-12-25",
+    "files": {
+      "bells/bell_01.ogg": {
+        "download": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+        "fileInDownload": "bell_01.ogg",
+        "sha256": "b29cf8f3885eb2a266a16455227288dd3e004ea0414d2823b1a8677915f862d1"
+      },
+      "bells/bell_03.ogg": {
+        "download": "https://opengameart.org/sites/default/files/100-CC0-SFX_0.zip",
+        "fileInDownload": "bell_03.ogg",
+        "sha256": "9440896c5ffbc85d045b88953057d12019ddbf052f3694615216d83161a9e2d9"
+      }
+    }
+  },
+  "sounds-rubberduck-2": {
+    "name": "100 CC0 SFX #2",
+    "by": "rubberduck",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/100-cc0-sfx-2",
+    "downloaded": "2026-12-25",
+    "files": {
+      "steps/footstep_wet_01.ogg": {
+        "download": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+        "fileInDownload": "sfx100v2_footstep_wet_01.ogg",
+        "sha256": "c2663b62fc7239972c044719b95daec4004976fc9bd0a1678c06170d99a3d408"
+      },
+      "steps/footstep_wet_02.ogg": {
+        "download": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+        "fileInDownload": "sfx100v2_footstep_wet_02.ogg",
+        "sha256": "b2cfbdd75ee970dcb68cc157fec818eda2f5802989b0da684aa67817cb914b52"
+      },
+      "steps/footstep_wet_03.ogg": {
+        "download": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+        "fileInDownload": "sfx100v2_footstep_wet_03.ogg",
+        "sha256": "4d475dd54d72a862cb72fcff4d1970161e619352f500f8b75755a2f5e987513e"
+      },
+      "water/flowing.ogg": {
+        "download": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+        "fileInDownload": "sfx100v2_loop_water_02.ogg",
+        "sha256": "32bc3462ebd2376d9b84e8f602969f8c2a475f589adee9804207e19116cda768"
+      }
+    }
+  },
+  "footsteps-fantozzi": {
+    "name": "Fantozzi's Footsteps (Grass/Sand & Stone)",
+    "by": "qubodup",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
+    "downloaded": "2026-12-25",
+    "files": {
+      "steps/SandL1.flac": {
+        "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+        "fileInDownload": "Fantozzi-footsteps/flac/Fantozzi-SandL1.flac",
+        "sha256": "93a2630579a82507e3c6ceab9b012f71a50cf8922f4beadb14057dcc0636b099"
+      },
+      "steps/SandL2.flac": {
+        "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+        "fileInDownload": "Fantozzi-footsteps/flac/Fantozzi-SandL2.flac",
+        "sha256": "9bb57478cc96e1410cae27d926aa8d77d5f2d368d9776822f63cf0b37c6d2faf"
+      },
+      "steps/SandL3.flac": {
+        "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+        "fileInDownload": "Fantozzi-footsteps/flac/Fantozzi-SandL3.flac",
+        "sha256": "042820e65cc947d8bb8adf18524ffff7cdf5fc310f9412cbf8bdf7a139984c21"
+      },
+      "steps/SandR1.flac": {
+        "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+        "fileInDownload": "Fantozzi-footsteps/flac/Fantozzi-SandR1.flac",
+        "sha256": "3514d12f3369297233e915814364ed02902003d4103b010371c2ac15c2aa48fe"
+      },
+      "steps/SandR2.flac": {
+        "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+        "fileInDownload": "Fantozzi-footsteps/flac/Fantozzi-SandR2.flac",
+        "sha256": "0356f659313887f01a9f21fd5bedf57a77073d0d74d57b5621279ee453a80f3c"
+      },
+      "steps/SandR3.flac": {
+        "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+        "fileInDownload": "Fantozzi-footsteps/flac/Fantozzi-SandR3.flac",
+        "sha256": "7535306b6ff3b9e071256f12789eb53fb90769a913ff7e00b271298727e0f521"
+      },
+      "steps/StoneL1.flac": {
+        "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+        "fileInDownload": "Fantozzi-footsteps/flac/Fantozzi-StoneL1.flac",
+        "sha256": "7cfa4a2f500ae2bd19a961022296611d837c34ca2e556fe68deb692388f49971"
+      },
+      "steps/StoneL2.flac": {
+        "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+        "fileInDownload": "Fantozzi-footsteps/flac/Fantozzi-StoneL2.flac",
+        "sha256": "dcbd6be44af4b3206daa36c5398035ca527bb057c51ce00482b9ca6356be2468"
+      },
+      "steps/StoneL3.flac": {
+        "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+        "fileInDownload": "Fantozzi-footsteps/flac/Fantozzi-StoneL3.flac",
+        "sha256": "37a25f4254cf8f2e56d271912b0569f3bb15c57bf3fde9de492466eb23853b0d"
+      },
+      "steps/StoneR1.flac": {
+        "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+        "fileInDownload": "Fantozzi-footsteps/flac/Fantozzi-StoneR1.flac",
+        "sha256": "7073bddd2e3ba432e15a83844180c0ebc52835c2c6bab0fa902ee5952499c729"
+      },
+      "steps/StoneR2.flac": {
+        "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+        "fileInDownload": "Fantozzi-footsteps/flac/Fantozzi-StoneR2.flac",
+        "sha256": "d66330b4a32e93b0dfdcb8c53667654de8702a0fa48b2d06c48d94dc66b3e1cc"
+      },
+      "steps/StoneR3.flac": {
+        "download": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z",
+        "fileInDownload": "Fantozzi-footsteps/flac/Fantozzi-StoneR3.flac",
+        "sha256": "b98f2c4b932242739ce8687206f7eb3313ce30afd4af7b7e148507c5cbd26787"
+      }
+    }
+  },
+  "footsteps-snow-and-gravel": {
+    "name": "42 Snow and Gravel Footsteps",
+    "by": "qubodup",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/42-snow-and-gravel-footsteps",
+    "downloaded": "2026-12-25",
+    "files": {
+      "steps/ice_01.flac": {
+        "download": "https://opengameart.org/sites/default/files/corsica_s-walking_in_snow.7z",
+        "fileInDownload": "Corsica_S-Walking_in_Snow/Corsica_S-Walking_on_snow_covered_gravel_and_ice_01.flac",
+        "sha256": "5cafa1340f3c981c6c624c15f925373d0bb9c44a2e1c806ac1d7dc31cdb8cdfe"
+      },
+      "steps/ice_02.flac": {
+        "download": "https://opengameart.org/sites/default/files/corsica_s-walking_in_snow.7z",
+        "fileInDownload": "Corsica_S-Walking_in_Snow/Corsica_S-Walking_on_snow_covered_gravel_and_ice_02.flac",
+        "sha256": "a801a7bd981281625d92c41ac1b88f4760bf7d287f21348208a91fb8c2726f47"
+      },
+      "steps/ice_03.flac": {
+        "download": "https://opengameart.org/sites/default/files/corsica_s-walking_in_snow.7z",
+        "fileInDownload": "Corsica_S-Walking_in_Snow/Corsica_S-Walking_on_snow_covered_gravel_and_ice_03.flac",
+        "sha256": "17b53cd24dc83ef457206e6dfa03d51be6197cd7b5fd33f6dbdf49fdf76ded48"
+      },
+      "steps/ice_04.flac": {
+        "download": "https://opengameart.org/sites/default/files/corsica_s-walking_in_snow.7z",
+        "fileInDownload": "Corsica_S-Walking_in_Snow/Corsica_S-Walking_on_snow_covered_gravel_and_ice_04.flac",
+        "sha256": "b10c0da38f85a76bf04246fac369b651dee07be4dac0ea97ffc49b040da954ff"
+      }
+    }
+  },
+  "swishes": {
+    "name": "Swishes Sound Pack",
+    "by": "artisticdude",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/swishes-sound-pack",
+    "downloaded": "2026-12-25",
+    "files": {
+      "swings/swish-1.flac": {
+        "download": "https://opengameart.org/sites/default/files/swishes.zip",
+        "fileInDownload": "swishes/swish-1.wav",
+        "sha256": "9a15c881345c1ce1c39cc31f52f081c8c4dc81fa41111e0079400f39d3ba0e45",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "swings/swish-4.flac": {
+        "download": "https://opengameart.org/sites/default/files/swishes.zip",
+        "fileInDownload": "swishes/swish-4.wav",
+        "sha256": "0060f4a7040edce4cc50d1daa10a9cb76764128a942e4688339e69cd1d5d784c",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "swings/swish-9.flac": {
+        "download": "https://opengameart.org/sites/default/files/swishes.zip",
+        "fileInDownload": "swishes/swish-9.wav",
+        "sha256": "123883f006ce55feecbff11eea5f87c4493df4399989983037144570a23723c1",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "swings/swish-10.flac": {
+        "download": "https://opengameart.org/sites/default/files/swishes.zip",
+        "fileInDownload": "swishes/swish-10.wav",
+        "sha256": "4f7381a76f280d3f36f962ac3f44f16f77eec44797f30715d063c81ea3859024",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "swings/swish-11.flac": {
+        "download": "https://opengameart.org/sites/default/files/swishes.zip",
+        "fileInDownload": "swishes/swish-11.wav",
+        "sha256": "9e81d548d8215fbb36f7a41b5771d4b52c2fd02fbb9b5ff9a4c65118fd88ee4d",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "swings/swish-12.flac": {
+        "download": "https://opengameart.org/sites/default/files/swishes.zip",
+        "fileInDownload": "swishes/swish-12.wav",
+        "sha256": "0513a86d428d9ed8601e93b8554580a5932c6c1a82d39d81a8f48883f1807a67",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "swings/swish-13.flac": {
+        "download": "https://opengameart.org/sites/default/files/swishes.zip",
+        "fileInDownload": "swishes/swish-13.wav",
+        "sha256": "698230ba3fe05a68c18d68cd6b3a07fb98e6c1198bb1a4238592ee9912c02c77",
+        "packed": "as FLAC, which loses nothing"
+      }
+    }
+  },
+  "splash-and-slime": {
+    "name": "40 CC0 water / splash / slime SFX",
+    "by": "rubberduck",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/40-cc0-water-splash-slime-sfx",
+    "downloaded": "2026-12-25",
+    "files": {
+      "flesh/slime_04.ogg": {
+        "download": "https://opengameart.org/sites/default/files/water-splash-slime-sfx.zip",
+        "fileInDownload": "slime_04.ogg",
+        "sha256": "56f914928bf8f81662a1c4f354ef690600abd5172bb1cf259f55cb38ed7e4a1d"
+      },
+      "flesh/slime_09.ogg": {
+        "download": "https://opengameart.org/sites/default/files/water-splash-slime-sfx.zip",
+        "fileInDownload": "slime_09.ogg",
+        "sha256": "a3e04bf955878cc5316e9c480739504ee6fb2f7a3a94aba8ca4efa1c4b74fb3c"
+      },
+      "flesh/slime_15.ogg": {
+        "download": "https://opengameart.org/sites/default/files/water-splash-slime-sfx.zip",
+        "fileInDownload": "slime_15.ogg",
+        "sha256": "5e1581251516ed8e0e86f013cac317cfd574ffd5740e82798f5c4561915e8294"
+      },
+      "flesh/slime_16.ogg": {
+        "download": "https://opengameart.org/sites/default/files/water-splash-slime-sfx.zip",
+        "fileInDownload": "slime_16.ogg",
+        "sha256": "9f50f3732420288170866ad29afb46bccfc1eae5f7474937f02d4ed6ada69725"
+      }
+    }
+  },
+  "hits-and-punches": {
+    "name": "37 hits/punches",
+    "by": "qubodup",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/37-hitspunches",
+    "downloaded": "2026-12-25",
+    "files": {
+      "blows/hit19.flac": {
+        "download": "https://opengameart.org/sites/default/files/independent_nu_ljudbank-hits_and_punches.7z",
+        "fileInDownload": "hits/hit19.mp3.flac",
+        "sha256": "ef5773159eec3b6bc59f613acf7b7c8f0d7ff68d306f00f53dfa116f8c5bb438"
+      },
+      "blows/hit21.flac": {
+        "download": "https://opengameart.org/sites/default/files/independent_nu_ljudbank-hits_and_punches.7z",
+        "fileInDownload": "hits/hit21.mp3.flac",
+        "sha256": "a06bbc200da3feaac635a29e9078a6a09d08d99ba11ca0f887b1f3a53fe745b3"
+      },
+      "blows/hit24.flac": {
+        "download": "https://opengameart.org/sites/default/files/independent_nu_ljudbank-hits_and_punches.7z",
+        "fileInDownload": "hits/hit24.mp3.flac",
+        "sha256": "54cede756d133f5593f90dec636029841bb9a1cf294e97b18f159543d51c8469"
+      },
+      "blows/hit33.flac": {
+        "download": "https://opengameart.org/sites/default/files/independent_nu_ljudbank-hits_and_punches.7z",
+        "fileInDownload": "hits/hit33.mp3.flac",
+        "sha256": "013094a9bb67e416b85768152b40b9fd166ce2b2f6d030623834bcac5e0a9917"
+      }
+    }
+  },
+  "cast-iron-pans": {
+    "name": "33 metal clang sounds from cast iron pans",
+    "by": "bart",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/33-metal-clang-sounds-cast-iron-pans",
+    "downloaded": "2026-12-25",
+    "files": {
+      "pans/clang-08.flac": {
+        "download": "https://opengameart.org/sites/default/files/cast_iron_clangs.7z",
+        "fileInDownload": "cast iron clangs - Marker #8.wav",
+        "sha256": "cba3a32e42dc190e1f7c7b677149f0aa4515600628f36306b6c5b8f5261cce47",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "pans/clang-10.flac": {
+        "download": "https://opengameart.org/sites/default/files/cast_iron_clangs.7z",
+        "fileInDownload": "cast iron clangs - Marker #10.wav",
+        "sha256": "1d051176b4827cdd6f89b365596d259989f7bff92fc6d654ffd8ff295a80552d",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "pans/clang-21.flac": {
+        "download": "https://opengameart.org/sites/default/files/cast_iron_clangs.7z",
+        "fileInDownload": "cast iron clangs - Marker #21.wav",
+        "sha256": "eaa8b26f62d1f618015323d3c160a885520eeee5b45296255913455e5987e136",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "pans/clang-26.flac": {
+        "download": "https://opengameart.org/sites/default/files/cast_iron_clangs.7z",
+        "fileInDownload": "cast iron clangs - Marker #26.wav",
+        "sha256": "38c42ab4f2e06ed54ee1f1a67a399175ade4ded775d7f8f81d75a1174e46b39c",
+        "packed": "as FLAC, which loses nothing"
+      }
+    }
+  },
+  "gunshots": {
+    "name": "Gunshots",
+    "by": "kurt",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/gunshots",
+    "downloaded": "2026-12-25",
+    "files": {
+      "gunshots/black-powder.flac": {
+        "download": "https://opengameart.org/sites/default/files/Black%20Powder.wav",
+        "sha256": "495eadf1c1e41a1264ff75f08a58de9004b3f9792391a174d70fc5c796c41744",
+        "packed": "as FLAC, which loses nothing"
+      }
+    }
+  },
+  "sword-clashes": {
+    "name": "20 Sword Sound Effects (Attacks and Clashes)",
+    "by": "StarNinjas",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
+    "downloaded": "2026-12-25",
+    "files": {
+      "clashes/sword_clash.1.ogg": {
+        "download": "https://opengameart.org/sites/default/files/sword_clash_-_starninjas_0.zip",
+        "fileInDownload": "sword_clash.1.ogg",
+        "sha256": "5c5e78e466ba78fe2414f2b7a2a6eb674822ccfc8a8bc9fda32be22f5dde5e69"
+      },
+      "clashes/sword_clash.3.ogg": {
+        "download": "https://opengameart.org/sites/default/files/sword_clash_-_starninjas_0.zip",
+        "fileInDownload": "sword_clash.3.ogg",
+        "sha256": "6c588bc79b7e4fe202e3b65fa849954d684d2d2342f6ad04813540854c421663"
+      },
+      "clashes/sword_clash.5.ogg": {
+        "download": "https://opengameart.org/sites/default/files/sword_clash_-_starninjas_0.zip",
+        "fileInDownload": "sword_clash.5.ogg",
+        "sha256": "09e36369f2556e6a234ce78ec797447518ef7671f8224fc64747a7fa66ea229a"
+      },
+      "clashes/sword_clash.8.ogg": {
+        "download": "https://opengameart.org/sites/default/files/sword_clash_-_starninjas_0.zip",
+        "fileInDownload": "sword_clash.8.ogg",
+        "sha256": "1466349e10779cfede4538657031bd87f3757d6cf5139cfad6552fa859007172"
+      }
+    }
+  },
+  "bones-rattle": {
+    "name": "Bones rattle",
+    "by": "congusbongus",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/bones-rattle",
+    "downloaded": "2026-12-25",
+    "files": {
+      "bones/0.ogg": {
+        "download": "https://opengameart.org/sites/default/files/bones_rattle.zip",
+        "fileInDownload": "0.ogg",
+        "sha256": "979aef9bca51ed0aab0d21585ce979ca0a98da42b694b76b12c6b24a06e999c7"
+      },
+      "bones/1.ogg": {
+        "download": "https://opengameart.org/sites/default/files/bones_rattle.zip",
+        "fileInDownload": "1.ogg",
+        "sha256": "1fea2a69b0aa7498a2fcf06f6b7445ffcf68a567fb653e2df8d415c2d9e2c40f"
+      },
+      "bones/2.ogg": {
+        "download": "https://opengameart.org/sites/default/files/bones_rattle.zip",
+        "fileInDownload": "2.ogg",
+        "sha256": "c0addde3a96bb7ab44c71b6bb5bbbf77c1e4596c5b4f96161d49d3ace10ff9ce"
+      },
+      "bones/3.ogg": {
+        "download": "https://opengameart.org/sites/default/files/bones_rattle.zip",
+        "fileInDownload": "3.ogg",
+        "sha256": "2e06f7663fa3ea8e14f9ee3b3f2106f15716a82e83dee4a408b2d2c35929d560"
+      },
+      "bones/4.ogg": {
+        "download": "https://opengameart.org/sites/default/files/bones_rattle.zip",
+        "fileInDownload": "4.ogg",
+        "sha256": "7135cd58456cc485aa327b5be033c925ac869a206623fc838f0244c001ee694e"
+      },
+      "bones/5.ogg": {
+        "download": "https://opengameart.org/sites/default/files/bones_rattle.zip",
+        "fileInDownload": "5.ogg",
+        "sha256": "373349b942bf0afc23e4c10f2fb481173116bc60f6a356c192a617a059b5923d"
+      },
+      "bones/6.ogg": {
+        "download": "https://opengameart.org/sites/default/files/bones_rattle.zip",
+        "fileInDownload": "6.ogg",
+        "sha256": "c6d1029a19cd9846903c953fbba5436cccf91d564d7b78d7718cf481c9f7b409"
+      },
+      "bones/8.ogg": {
+        "download": "https://opengameart.org/sites/default/files/bones_rattle.zip",
+        "fileInDownload": "8.ogg",
+        "sha256": "e247dc515cfbec2beeeb1922a0381ebddba828346b88b2111edd80d5ff338e20"
+      },
+      "bones/9.ogg": {
+        "download": "https://opengameart.org/sites/default/files/bones_rattle.zip",
+        "fileInDownload": "9.ogg",
+        "sha256": "04ebbc0bae55b7b8c63f87efa482f262692b48ed765fc0f479c47246b369f453"
+      }
+    }
+  },
+  "skeleton": {
+    "name": "SkeletonSFXShortPack",
+    "by": "Colodical",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/skeletonsfxshortpack",
+    "downloaded": "2026-12-25",
+    "files": {
+      "bones/collapse.flac": {
+        "download": "https://opengameart.org/sites/default/files/skeleton2sfx_0.wav",
+        "sha256": "7cf78f2d8e4285cbfd0b7840597f867d4103a064171f9e2aaca263b25031ead0",
+        "packed": "as FLAC, which loses nothing"
+      }
+    }
+  },
+  "monsters": {
+    "name": "Monster Sound Pack, Volume 1",
+    "by": "Ogrebane",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/monster-sound-pack-volume-1",
+    "downloaded": "2026-12-25",
+    "files": {
+      "beasts/Monster-1.flac": {
+        "download": "https://opengameart.org/sites/default/files/monster-sounds-volume-2.zip",
+        "fileInDownload": "Monster-Sounds-Volume-2/Monster-1.wav",
+        "sha256": "ac042cd669d74d5fa92187f17f7ef0ab024f89f8fd9be9e854ccf248270f921a",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "beasts/Monster-3.flac": {
+        "download": "https://opengameart.org/sites/default/files/monster-sounds-volume-2.zip",
+        "fileInDownload": "Monster-Sounds-Volume-2/Monster-3.wav",
+        "sha256": "29aed55a2b146098fc00d88d273c7958d42d9f873c15226dac4b9522b0b0b772",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "beasts/Monster-5.flac": {
+        "download": "https://opengameart.org/sites/default/files/monster-sounds-volume-2.zip",
+        "fileInDownload": "Monster-Sounds-Volume-2/Monster-5.wav",
+        "sha256": "b6043984a93b2a571f2a0d299c3968f6331736aa674608f6f69d8d2caa77cfbf",
+        "packed": "as FLAC, which loses nothing"
+      }
+    }
+  },
+  "creatures-rubberduck": {
+    "name": "80 CC0 creture SFX #2",
+    "by": "rubberduck",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/80-cc0-creture-sfx-2",
+    "downloaded": "2026-12-25",
+    "files": {
+      "beasts/roar_05.ogg": {
+        "download": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
+        "fileInDownload": "roar_05.ogg",
+        "sha256": "26614607c1683d8bbb82993f285a0d11b6e5ca1ebd5176e6ea552c3e833479f1"
+      },
+      "beasts/roar_06.ogg": {
+        "download": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
+        "fileInDownload": "roar_06.ogg",
+        "sha256": "87c2c2658788e287c3f05f81605c7f343b56fc8197fe251bca0811c7520eeb7c"
+      },
+      "falls/stomp_01.ogg": {
+        "download": "https://opengameart.org/sites/default/files/80-CC0-creature-sfx-2.zip",
+        "fileInDownload": "stomp_01.ogg",
+        "sha256": "3524b2f6d6927480942a03f2db54da0b517f0a1dff00eebcc5e1bca8e81bb428"
+      }
+    }
+  },
+  "dog": {
+    "name": "Dog Snarl Grunt Grumble",
+    "by": "qubodup",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/dog-snarl-grunt-grumble",
+    "downloaded": "2026-12-25",
+    "files": {
+      "beasts/dog-growl.flac": {
+        "download": "https://opengameart.org/sites/default/files/dog_0.7z",
+        "fileInDownload": "dog/dog-growl.flac",
+        "sha256": "84a4ecc14152ad1523e62800223def75b92fe7b16c6b78943b8bd236ab82cd29"
+      },
+      "beasts/dog-grumble.flac": {
+        "download": "https://opengameart.org/sites/default/files/dog_0.7z",
+        "fileInDownload": "dog/dog-grumble.flac",
+        "sha256": "932580aca34cae6c9e8e54736a765e2688e15e4a949d1b039ff59f0465dcaed8"
+      },
+      "beasts/dog-snarl.flac": {
+        "download": "https://opengameart.org/sites/default/files/dog_0.7z",
+        "fileInDownload": "dog/dog-snarl.flac",
+        "sha256": "086614716a3d402c906079ea3ff1820a993a3fb7f6913653f50f1665eb444cab"
+      }
+    }
+  },
+  "weapons-and-apparel": {
+    "name": "Fantasy Weapons and Apparel SFX Library",
+    "by": "Vehicle",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/fantasy-weapons-and-apparel-sfx-library",
+    "downloaded": "2026-12-25",
+    "files": {
+      "falls/boots-leather-jump-01.flac": {
+        "download": "https://opengameart.org/sites/default/files/weapons-apparel.zip",
+        "fileInDownload": "sfx/boots-leather-jump-01.wav",
+        "sha256": "9b8b6e3ac1f0263df49c60c1e571974b421bfe12c576f26328397ee644bb3ac4",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "falls/boots-leather-jump-02.flac": {
+        "download": "https://opengameart.org/sites/default/files/weapons-apparel.zip",
+        "fileInDownload": "sfx/boots-leather-jump-02.wav",
+        "sha256": "abac208239b386f30daf87c52f8feef5b7d71c80f1cdffe4de86ebf1ca40fd5c",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "falls/boots-leather-jump-03.flac": {
+        "download": "https://opengameart.org/sites/default/files/weapons-apparel.zip",
+        "fileInDownload": "sfx/boots-leather-jump-03.wav",
+        "sha256": "10e6a8b20c225f463da1b1875c40458b8ab5bb5b383f7e1de347a3d0cc087181",
+        "packed": "as FLAC, which loses nothing"
+      }
+    }
+  },
+  "horde-war-drums": {
+    "name": "Horde War Drums loop",
+    "by": "William Hector",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/horde-war-drums-loop",
+    "downloaded": "2026-12-25",
+    "files": {
+      "war-drums/horde.opus": {
+        "download": "https://opengameart.org/sites/default/files/horde_war_drums_by_william_hector.wav",
+        "sha256": "a4d95514029dd928e5637c3b9edd659b8eaf14fa78d8afb2ab7ec4da064e4417",
+        "packed": "as Opus, 192 kbit/s"
+      }
+    }
+  },
+  "crowd-shouting": {
+    "name": "Crowd Shouting/Speaking Ambience",
+    "by": "StarNinjas",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/crowd-shoutingspeaking-ambience",
+    "downloaded": "2026-12-25",
+    "files": {
+      "crowd/shouting.ogg": {
+        "download": "https://opengameart.org/sites/default/files/crowd_shouting_0.ogg",
+        "sha256": "a2c23a64c127c77717cbe4abb21f138bac9d9aa6cb3cc89d62bab5d0d96dd7ca"
+      }
+    }
+  },
+  "horn": {
+    "name": "Their Coming (generic horn sound)",
+    "by": "StumpyStrust",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/their-coming-generic-horn-sound",
+    "downloaded": "2026-12-25",
+    "files": {
+      "horn/their-coming.ogg": {
+        "download": "https://opengameart.org/sites/default/files/theircoming_0.ogg",
+        "sha256": "949975ecdd9bece552aebf3e7823f785f686e56886a6b8dfc7a0f9b9692aa6ec"
+      }
+    }
+  }
+}

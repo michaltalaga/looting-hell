@@ -34,6 +34,7 @@
     "admin": "vite --config admin/vite.config.ts --open",
     "bake:textures": "node tools/textures/bake.ts",
     "bake:board": "node tools/missionBoard/bake.ts",
+    "bake:sounds": "node tools/sounds/make.ts",
     "bake:pictures": "node tools/campPictures/bake.ts"
   },
   "dependencies": {
