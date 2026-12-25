@@ -47,6 +47,7 @@ describe("games screen in the DOM", () => {
       "ResizeObserver",
       class {
         observe(): void {}
+        disconnect(): void {}
       },
     );
     pictured = [];

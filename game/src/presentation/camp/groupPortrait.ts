@@ -8,10 +8,10 @@ const BEHIND = { up: 0.42, smaller: 0.07 } as const;
 const CURVE = 0.045;
 /** The room one of them takes in the front row, in metres: as wide as what they hold, and as high as a hat. */
 const TAKES = { wide: 1.1, high: 1.85 } as const;
-/** Rows have at least so many on average, or people would stand in a file, hidden by one another's weapons. */
-const LEAST_IN_ROW = 3;
-/** Nobody is shown larger than if the front row were so wide, in metres, or one alone would be a giant beside other bands. */
-const LEAST_WIDE = 2 * APART + TAKES.wide;
+/** Rows have about so many at least, or people would stand in a file, hidden by one another's weapons. */
+const FEW_IN_ROW = 3;
+/** A row has at most so many for each row there is, or a band would stand in a line, not together. */
+const LONG_FOR_DEPTH = 4;
 
 /** Somebody to be in the picture. */
 export interface Sitter {
@@ -37,15 +37,21 @@ export interface GroupPortrait {
   readonly high: number;
 }
 
-/** Stands a band together as in a painter's group portrait, its leader in the middle of the front row, in the number of rows that shows them largest in a place this many times as wide as high. */
-export function groupPortrait(sitters: readonly Sitter[], aspect: number): GroupPortrait {
+/** Stands a band together as in a painter's group portrait, its leader in the middle of the front row, in as few or as many rows as still look like a band. */
+export function groupPortraits(sitters: readonly Sitter[]): readonly GroupPortrait[] {
   const inOrder = sitters.toSorted((a, b) => Number(b.leads) - Number(a.leads) || Number(b.low) - Number(a.low));
-  const portraits = Array.from({ length: Math.max(1, Math.floor(inOrder.length / LEAST_IN_ROW)) }, (_, index) => inSoManyRows(inOrder, index + 1));
-  return portraits.reduce((best, portrait) => (metreIn(portrait, aspect, 1) > metreIn(best, aspect, 1) ? portrait : best));
+  return Array.from({ length: Math.max(1, Math.round(inOrder.length / FEW_IN_ROW)) }, (_, index) => index + 1)
+    .filter((rows) => Math.ceil(inOrder.length / rows) <= LONG_FOR_DEPTH * rows)
+    .map((rows) => inSoManyRows(inOrder, rows));
+}
+
+/** The one of a band's portraits that shows it largest in a place this large. */
+export function largestIn(portraits: readonly GroupPortrait[], placeWide: number, placeHigh: number): GroupPortrait {
+  return portraits.reduce((best, portrait) => (metreIn(portrait, placeWide, placeHigh) > metreIn(best, placeWide, placeHigh) ? portrait : best));
 }
 
 /** How long a metre of the front row is where a portrait fills a place as large as it can. */
-export function metreIn({ wide, high }: Pick<GroupPortrait, "wide" | "high">, placeWide: number, placeHigh: number): number {
+export function metreIn({ wide, high }: GroupPortrait, placeWide: number, placeHigh: number): number {
   return Math.min(placeWide / wide, placeHigh / high);
 }
 
@@ -66,7 +72,7 @@ function inSoManyRows(sitters: readonly Sitter[], rows: number): GroupPortrait {
   const right = Math.max(0, ...stands.map(({ x, scale }) => x + (TAKES.wide * scale) / 2));
   return {
     stands: stands.map((stand) => ({ ...stand, x: stand.x - (left + right) / 2 })),
-    wide: Math.max(LEAST_WIDE, right - left),
+    wide: right - left,
     high: Math.max(TAKES.high, ...stands.map(({ up, scale }) => up + TAKES.high * scale)),
   };
 }

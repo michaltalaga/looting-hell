@@ -78,15 +78,13 @@
 .troops {
   flex: 1 1 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+  /* The columns are as wide as each band needs for everybody to be drawn at one size (`sideBySide.ts`). */
+  justify-content: center;
   /* The rows are shared by all: the band, its name, what is told of it, its buttons. So they all stand on one line. */
   grid-auto-rows: minmax(200px, 1fr) auto auto auto;
   gap: 5px 24px;
   width: 100%;
-  /* Few stand near each other, not at the window's ends: each has the width that a band as tall as the window leaves it takes. */
-  max-width: calc(var(--troops) * 84vh);
   min-height: 0;
-  margin: 0 auto;
 }
 .troop {
   display: grid;

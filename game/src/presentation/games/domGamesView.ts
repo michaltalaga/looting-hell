@@ -1,7 +1,9 @@
 import type { BandMemberModel, GamesIntent, GamesScreenModel, GamesView, GamesViewModel, SavedGameCardModel, StartsModel, WarbandChoiceModel } from "../../application/games/gamesView";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
-import { bandTogether } from "../camp/bandTogether";
+import { bandTogether, nobodyTogether } from "../camp/bandTogether";
+import type { StandingBand } from "../camp/bandTogether";
 import type { CampStyles } from "../camp/campStyles";
+import { SideBySide } from "../camp/sideBySide";
 import { COIN_ICON, el, HOURGLASS_ICON, icon } from "../dom/elements";
 import { logo } from "../dom/logo";
 import { optionSwitch } from "../dom/optionSwitch";
@@ -9,6 +11,8 @@ import "../dom/styles.css";
 import "./games.css";
 
 const FACT_ICON_SIZE = 20;
+/** The least a troop is wide, in pixels: what is told of it and its buttons. */
+const LEAST_TROOP = 236;
 
 /** When a game was last played, in the player's own time. */
 const PLAYED_AT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -16,7 +20,7 @@ const PLAYED_AT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "lon
 /** A band drawn, and who is in it. */
 interface ShownBand {
   readonly members: string;
-  readonly element: HTMLElement;
+  readonly standing: StandingBand;
 }
 
 /** Draws the games screen into a DOM element, its bands in the style the camp is drawn in, and reports clicks as intents. */
@@ -27,6 +31,7 @@ export class DomGamesView implements GamesView {
   private readonly logo = logo();
   /** The bands on the screen, by their troop's id. */
   private bands: ReadonlyMap<string, ShownBand> = new Map();
+  private readonly sideBySide = new SideBySide(LEAST_TROOP);
   private busy = false;
 
   constructor(root: HTMLElement, styles: Pick<CampStyles, "settingFor">) {
@@ -39,6 +44,7 @@ export class DomGamesView implements GamesView {
     this.busy = model.busy;
     this.bands = this.bandsOf(model.screen);
     this.root.replaceChildren(this.layout(model));
+    this.sideBySide.show(this.root.querySelector<HTMLElement>(".troops"), [...this.bands.values()].map(({ standing }) => standing));
     if (focused) [...this.root.querySelectorAll<HTMLElement>("[data-focus]")].find((element) => element.dataset["focus"] === focused)?.focus();
   }
 
@@ -75,13 +81,13 @@ export class DomGamesView implements GamesView {
         return [
           el("h1", { className: "fell games-heading" }, "Your games"),
           ...(screen.guestNote ? [el("div", { className: "guest-note" }, el("p", {}, screen.guestNote), this.button("Sign in", { type: "signIn" }))] : []),
-          screen.games.length > 0 ? sideBySide(screen.games.map((game) => this.savedGame(game))) : el("p", { className: "games-waiting" }, "No warband of yours stands before Hell yet."),
+          screen.games.length > 0 ? inLine(screen.games.map((game) => this.savedGame(game))) : el("p", { className: "games-waiting" }, "No warband of yours stands before Hell yet."),
           el("div", { className: "games-actions" }, this.button("New game", { type: "newGame" }), this.button("Main menu", { type: "back" }, "button button-quiet")),
         ];
       case "choose":
         return [
           el("h1", { className: "fell games-heading" }, "Choose your warband"),
-          sideBySide(screen.warbands.map((warband) => this.warband(warband))),
+          inLine(screen.warbands.map((warband) => this.warband(warband))),
           el("div", { className: "games-actions" }, this.button("Back", { type: "back" }, "button button-quiet"), screen.starts && this.starts(screen.starts)),
         ];
     }
@@ -147,17 +153,17 @@ export class DomGamesView implements GamesView {
         className: intent ? "troop-picture troop-picture-open" : "troop-picture",
         ...(intent ? { onClick: () => this.busy || this.emit(intent) } : {}),
       },
-      this.bands.get(troopId)?.element,
+      this.bands.get(troopId)?.standing.element,
     );
   }
 
   /** The bands a screen shows. One that is there already, and in which nobody has changed, stays, so that it doesn't flicker. */
   private bandsOf(screen: GamesScreenModel): ReadonlyMap<string, ShownBand> {
     return new Map(
-      troopsOf(screen).filter(({ band }) => band.length > 0).map(({ id, warbandTypeId, band }) => {
+      troopsOf(screen).map(({ id, warbandTypeId, band }) => {
         const members = JSON.stringify(band);
         const there = this.bands.get(id);
-        return [id, there?.members === members ? there : { members, element: bandTogether(this.styles.settingFor(warbandTypeId), band) }];
+        return [id, there?.members === members ? there : { members, standing: band.length > 0 ? bandTogether(this.styles.settingFor(warbandTypeId), band) : nobodyTogether() }];
       }),
     );
   }
@@ -190,7 +196,7 @@ function troopsOf(screen: GamesScreenModel): readonly { readonly id: string; rea
   }
 }
 
-const sideBySide = (troops: readonly HTMLElement[]) => el("div", { className: "troops", attrs: { style: `--troops: ${troops.length}` } }, ...troops);
+const inLine = (troops: readonly HTMLElement[]) => el("div", { className: "troops" }, ...troops);
 
 /** What a troop has and how far it has come, each with its sign. */
 function facts(funds: string | null, time: string | null): HTMLElement {

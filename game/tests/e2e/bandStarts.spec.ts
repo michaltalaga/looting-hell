@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { band, funds, hires } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
-import { OWN_COMPUTER, SEED } from "./newGame.ts";
+import { isSave, OWN_COMPUTER, SEED } from "./newGame.ts";
 
 test.use({ draws3d: false, ...OWN_COMPUTER });
 
@@ -43,4 +43,24 @@ test("a band starts experienced, every fighter a few levels up", async ({ page }
   await expect(fighters).toHaveCount(6);
   await expect(fighters.filter({ hasText: /Level [3-5]/ })).toHaveCount(6);
   await expect(funds(page)).toContainText("600 gold");
+});
+
+test("everybody is drawn at one size, a leader alone as those in a whole band, however large the window", async ({ page }) => {
+  for (const start of ["Leader only", "Ready band"]) {
+    await chooseStart(page, start);
+    const saved = page.waitForResponse(isSave);
+    await lead(page, "Mad Meg's mob");
+    await saved;
+  }
+  await page.goto("/games");
+  const games = page.getByRole("article");
+  await expect(games).toHaveCount(2);
+  const leaders = games.getByRole("img", { name: /Matriarch/ });
+  for (const width of [1500, 1000, 700, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(async () => {
+      const [one, other] = await leaders.evaluateAll((drawn) => drawn.map((leader) => Math.round(leader.getBoundingClientRect().height)));
+      return one === other && one! > 0;
+    }, `at ${width}`).toBe(true);
+  }
 });
