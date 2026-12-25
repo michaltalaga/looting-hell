@@ -13,6 +13,7 @@
     "fog": "#1a0f0c",
     "darkness": 90
   },
+  "sound": "country",
   "props": [
     {
       "prop": "dead-tree",

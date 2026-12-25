@@ -22,6 +22,14 @@ import "./uiKit.css";
 /** No UI kits: every screen keeps the game's own look. */
 const NO_KITS: UiKits = { kitFor: () => Promise.resolve(new Map()) };
 
+/** What a game may add to its screens. */
+export interface StrategicViewExtras {
+  /** They float over every screen beside the gold, such as those of the sound. */
+  readonly options?: readonly HTMLElement[];
+  /** Told what happens on the screen after a battle, such as for its sounds. */
+  readonly announce?: AfterBattleListener;
+}
+
 /** Draws the game between fights into a DOM element, in the warband's UI kit, and reports clicks as intents. */
 export class DomStrategicView implements StrategicView {
   private readonly listeners = new Set<(intent: Intent) => void>();
@@ -31,16 +39,16 @@ export class DomStrategicView implements StrategicView {
   private readonly camp: CampScreen;
   private readonly styles: CampStyles;
   private readonly muster: MusterScreen;
-  private readonly hud = new Hud();
+  private readonly hud: Hud;
   private readonly announce: AfterBattleListener;
   private model: StrategicViewModel | null = null;
   /** The battle whose fallen are being asked after, and the last one the player knows all of. */
   private afterBattle: { readonly battleId: string; readonly screen: AfterBattleScreen } | null = null;
   private settledBattle: string | null = null;
 
-  /** `announce`: told what happens on the screen after a battle, such as for its sounds. */
-  constructor(root: HTMLElement, camp: CampScreenParts, quests: MissionBoardView, kits: UiKits = NO_KITS, announce: AfterBattleListener = () => undefined) {
+  constructor(root: HTMLElement, camp: CampScreenParts, quests: MissionBoardView, kits: UiKits = NO_KITS, { options = [], announce = () => undefined }: StrategicViewExtras = {}) {
     this.root = root;
+    this.hud = new Hud(options);
     this.announce = announce;
     this.muster = new MusterScreen(quests, camp.styles);
     this.dresser = new UiKitDresser(root, kits);

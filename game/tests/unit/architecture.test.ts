@@ -96,6 +96,8 @@ describe("architecture", () => {
       "TitleController",
       "DomGamesView",
       "GamesController",
+      "SoundOptions",
+      "WebAudioPlayer",
     ];
     const outside = files.filter((file) => layerOf(file) !== "composition");
     for (const file of outside) {

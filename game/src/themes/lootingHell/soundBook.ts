@@ -1,0 +1,123 @@
+import type { SoundDefinition, SoundId, SoundKind, Soundscape, StraySound, WeaponSounds } from "../../domain/model/sound";
+
+/** A sound without the files it is played from: its name, what it is for and how loud it is beside the others. */
+export type SoundEntry = Omit<SoundDefinition, "takes">;
+
+/** The sounds of one kind: each one's name, and how loud it is beside the others. */
+function kind<Id extends SoundId>(of: SoundKind, sounds: Readonly<Record<Id, readonly [name: string, volume: number]>>): Readonly<Record<Id, SoundEntry>> {
+  const listed = Object.entries<readonly [string, number]>(sounds).map(([id, [name, volume]]) => [id, { name, kind: of, volume }]);
+  return Object.fromEntries(listed) as Record<Id, SoundEntry>;
+}
+
+const MUSIC = kind("music", {
+  "music-camp-lament": ["Lament for a warrior's soul", 0.5],
+  "music-camp-ruins": ["Village ruins", 0.5],
+  "music-camp-abyss": ["The abyss", 0.5],
+  "music-battle-devils-dome": ["The march of Devil's Dome", 0.55],
+  "music-battle-sad": ["The sad battle", 0.5],
+  "music-battle-raiders": ["Raiders' march", 0.5],
+  "music-victory": ["Victory", 0.7],
+  "music-defeat": ["Defeat", 0.7],
+});
+
+const SURROUNDINGS = kind("surroundings", {
+  "ambience-wind": ["Wind", 0.35],
+  "ambience-hell": ["Hell's wind", 0.4],
+  "ambience-cave": ["Cave", 0.6],
+  "ambience-stream": ["Stream", 0.3],
+  "ambience-boiling": ["Boiling", 0.3],
+  "ambience-fire": ["Fire", 0.35],
+  // Ready for the first place it rains in.
+  "ambience-rain": ["Rain", 0.5],
+  crow: ["Crows", 0.18],
+  drip: ["Dripping water", 0.25],
+  wail: ["Wails of the damned", 0.16],
+});
+
+const CAMP = kind("camp", {
+  coins: ["Coins", 0.45],
+  parchment: ["Parchment", 0.5],
+  hammering: ["Hammering", 0.3],
+  sawing: ["Sawing", 0.15],
+  anvil: ["A building done", 0.4],
+  bell: ["A fighter died", 0.5],
+});
+
+const BATTLE = kind("battle", {
+  "opening-battle": ["Battle horn", 0.8],
+  "opening-deployment": ["Deployment drum", 0.6],
+  "war-cry": ["War cry", 0.5],
+  "round-drum": ["A new round", 0.5],
+  deploy: ["Set down", 0.4],
+  fall: ["A body falls", 0.6],
+});
+
+const STEPS = kind("steps", {
+  "step-soft": ["On earth and grass", 0.22],
+  "step-stone": ["On stone", 0.2],
+  "step-ice": ["On ice and snow", 0.2],
+  "step-wet": ["In mud and flesh", 0.22],
+});
+
+const BLOWS = kind("blows", {
+  "swing-light": ["Light swing", 0.25],
+  "swing-heavy": ["Heavy swing", 0.35],
+  "hit-blade": ["Blade hits", 0.7],
+  "hit-heavy": ["Great blade hits", 0.8],
+  "hit-blunt": ["Blunt weapon hits", 0.75],
+  "hit-pan": ["Frying pan hits", 0.6],
+  "hit-bell": ["Handbell hits", 0.6],
+  "hit-shot": ["Bullet hits", 0.5],
+  shot: ["Gunshot", 0.9],
+  "miss-blade": ["Blade parried", 0.3],
+  "miss-blunt": ["Blunt weapon parried", 0.45],
+  "miss-shot": ["Bullet misses", 0.3],
+});
+
+const VOICES = kind("voices", {
+  "woman-hurt": ["Woman hurt", 0.45],
+  "woman-dies": ["Woman dies", 0.5],
+  "man-hurt": ["Man hurt", 0.45],
+  "man-dies": ["Man dies", 0.5],
+  "bones-hurt": ["Skeleton hurt", 0.5],
+  "bones-die": ["Skeleton falls apart", 0.6],
+  "demon-hurt": ["Demon hurt", 0.5],
+  "demon-dies": ["Demon dies", 0.6],
+  "hound-hurt": ["Hound hurt", 0.5],
+  "hound-dies": ["Hound dies", 0.55],
+});
+
+const INTERFACE = kind("interface", {
+  click: ["Click", 0.3],
+  refusal: ["Not allowed", 0.35],
+});
+
+/** Every sound of Looting Hell. A new one is a line here, and its files (`tools/sounds`). */
+export const SOUND_BOOK = { ...MUSIC, ...SURROUNDINGS, ...CAMP, ...BATTLE, ...STEPS, ...BLOWS, ...VOICES, ...INTERFACE };
+
+/** What each kind of weapon sounds like: equipment says which it is. */
+export const WEAPONS = {
+  blade: { name: "Blade", swing: "swing-light", fires: null, hit: "hit-blade", miss: "miss-blade" },
+  "great-blade": { name: "Great blade", swing: "swing-heavy", fires: null, hit: "hit-heavy", miss: "miss-blade" },
+  blunt: { name: "Blunt", swing: "swing-heavy", fires: null, hit: "hit-blunt", miss: "miss-blunt" },
+  pan: { name: "Frying pan", swing: "swing-heavy", fires: null, hit: "hit-pan", miss: "miss-blunt" },
+  bell: { name: "Bell", swing: "swing-light", fires: null, hit: "hit-bell", miss: null },
+  gun: { name: "Gun", swing: null, fires: "shot", hit: "hit-shot", miss: "miss-shot" },
+  bite: { name: "Bite", swing: null, fires: null, hit: "hit-blade", miss: null },
+} as const satisfies Readonly<Record<string, WeaponSounds>>;
+/** What a weapon sounds like that doesn't say. */
+export const USUAL_WEAPON: keyof typeof WEAPONS = "blunt";
+
+/** Far away and seldom, so they are noticed, not listened to. */
+export const CROWS: StraySound = { sound: "crow", every: { min: 22, max: 60 } };
+export const WAILS: StraySound = { sound: "wail", every: { min: 16, max: 45 } };
+const DRIPS: StraySound = { sound: "drip", every: { min: 2, max: 9 } };
+
+/** What is heard on each kind of place a battlefield may be: terrains say which. */
+export const PLACES = {
+  hell: { name: "Hell", beds: { "ambience-hell": 1 }, strays: [WAILS] },
+  cave: { name: "A cave", beds: { "ambience-cave": 1 }, strays: [DRIPS] },
+  country: { name: "Open country", beds: { "ambience-wind": 1 }, strays: [CROWS] },
+} as const satisfies Readonly<Record<string, Soundscape>>;
+/** What is heard on a battlefield that doesn't say. */
+export const USUAL_PLACE: keyof typeof PLACES = "hell";

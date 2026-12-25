@@ -13,6 +13,7 @@
     "fog": "#1a1210",
     "darkness": 80
   },
+  "sound": "cave",
   "props": [
     {
       "prop": "cliff",

@@ -1,4 +1,5 @@
 import { el } from "./elements";
+import "./tray.css";
 
 /**
  * A button that opens a tray of things laid over the screen, such as the ledger behind the gold. Its element is
@@ -26,13 +27,22 @@ export class Tray {
 
   /** Puts `face` on the button and `contents` in the tray; with nothing in it, there is nothing to open. */
   render(heading: string, face: readonly Node[], contents: readonly Node[]): HTMLElement {
+    this.face(heading, face);
+    this.fill(contents);
+    return this.element;
+  }
+
+  /** Changes the button alone: what is in the tray stays as it is, such as a slider being dragged. */
+  face(heading: string, face: readonly Node[]): void {
     this.toggle.title = heading;
-    this.toggle.replaceChildren(...face);
-    this.toggle.disabled = contents.length === 0;
     this.tray.setAttribute("aria-label", heading);
+    this.toggle.replaceChildren(...face);
+  }
+
+  private fill(contents: readonly Node[]): void {
+    this.toggle.disabled = contents.length === 0;
     this.tray.replaceChildren(...contents);
     if (this.toggle.disabled) this.show(false);
-    return this.element;
   }
 
   close(): void {

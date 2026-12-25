@@ -67,6 +67,7 @@ Lasting decisions, Michal's preferences and hard-won facts, one line each. Every
 - Dressing at the 3D view (Michal, 2026-12-24): a fighter is dressed mostly on its 3D view, seeing there what it has on, and in the details too, the two always the same; every change waits for Save. A new fighter type is picked as a model, by its picture, and configured after: he didn't know what to type into an empty box.
 - Dressing in pixel art too (Michal, 2026-12-24): what a fighter has on can be changed and added to in the editor's pixel view as in full quality, each change shown once its model is made, about 4 seconds in a cloud session. All the wardrobe has shapes for pixel art since then. Tried first and dropped: drawing the full-quality figure through the pixel look, which came out muddy and unlike the game's figure.
 - Screens open whole (Michal, 2026-12-24): he noticed buildings and fighters filling in one by one, about half a second each, as each card's picture was taken live of its 3D model; pictures are made ahead since, and the camp stays behind "Setting up camp…" until all of it is there. `docs/engineering/performance.md`, "Loading".
+- Sound (Michal, 2026-12-25): music in camp and in battle, effects, surroundings, footsteps, clicks; volumes in the options, no mute button needed. That sliders multiply, the switch that mutes the game in the background, and every sound and piece of music (picked without being able to hear them) are Claude's calls, open to Michal. `docs/design/sound.md`.
 
 ## Preferences
 
@@ -80,6 +81,7 @@ Lasting decisions, Michal's preferences and hard-won facts, one line each. Every
 - Editor menu and clutter (Michal, 2026-12-24): few things in the left menu, unfolding level by level (Warbands, Items, Assets, each with its own sublevels; the grouping is left to Claude), and every asset's and warband's page kept free of clutter.
 - Warband page (Michal, 2026-12-18): a fighter is shown big in 3D beside the page (classic orbit, pan and zoom), the whole band in a folded section. UI components show only their name and sketch: fields a game's code owns are `hidden` in the schema, not Advanced.
 - Don't check the live site in the cloud browser: each click there asks Michal to approve it, which he doesn't want (2026-12-16). A cloud session can't reach lootinghell.com itself; trust CI's tests and the Cloudflare API's deployment list.
+- Tests, checks and previews play no sound (Michal, 2026-12-25), above all where a program drives a headless browser. `.claude/rules/sound.md`.
 
 ## Learned
 
@@ -190,3 +192,5 @@ Lasting decisions, Michal's preferences and hard-won facts, one line each. Every
 - More lettering in the logo's molten gold (2026-12-25): `ming-image-0.2-design` spells short titles right at the first try, six in about 4 minutes. The logo's prompt works with other words, "on one single line" and "on a pure black background with wide black margins", 1536 by 768; cut it out by its brightness, blurred a little, so that a dark haze stays round the letters and they read over any picture.
 - A board said to be ready still missed its houses for a second or two (2026-12-25): models had loaded, but Babylon leaves a mesh out until its shader is made. A stage is ready only once every mesh shown says so after a drawing (`drawnWhole`); `scene.isReady()` asks the hidden ones too, and had 6 to 8 shaders made that nothing used.
 - Filming or testing a page frame by frame (2026-12-25): Playwright's `page.clock`, paused before the page opens, hands out one frame for each `fastForward`, however slowly the CPU draws; CSS animations keep to real time, so a film pauses them and sets their `currentTime` itself.
+- Free sounds (2026-12-25): OpenGameArt downloads work from a cloud session, and each work's page states its licence; for CC0 alone there is enough music, blows, steps, voices and surroundings. A Claude can't hear, so it judges a sound by its waveform and spectrogram: length, where its peak comes, how loud beside the rest, and whether a loop's end meets its start.
+- Listening in a browser test (2026-12-25): headless Chromium runs Web Audio without a sound card, so a test can read what the game sends to its loudspeakers with an `AnalyserNode` put before the destination (`tests/e2e/listener.ts`); a page passes for a person's with `navigator.webdriver` false and "Headless" out of its user agent.

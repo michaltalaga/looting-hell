@@ -27,7 +27,7 @@ test.describe("with less motion, so each screen is still", () => {
   test("the game opens on its title screen, and its menu opens by itself", async ({ page }) => {
     await page.goto("/?seed=3");
     await expect(page).toHaveTitle(/Looting Hell/);
-    await expect(page.getByRole("menuitem")).toHaveText(["Campaign", "Sign in", /^Title screen/]);
+    await expect(page.getByRole("menuitem")).toHaveText(["Campaign", "Options", "Sign in", /^Title screen/]);
   });
 
   for (const style of STYLES) {

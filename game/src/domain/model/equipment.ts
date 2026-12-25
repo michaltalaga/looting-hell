@@ -6,6 +6,8 @@ export interface EquipmentDefinition {
   readonly name: string;
   /** What it does as a weapon, keyed by the ruleset's weapon stats; none for gear that isn't one. A fighter may carry several. */
   readonly weapon?: Stats;
+  /** What it is heard as when it strikes, by the id of a kind of weapon the theme has sounds for. */
+  readonly sound?: string;
   /** Abilities a fighter carrying this item brings into battle. */
   readonly abilities?: readonly AbilityGrant[];
 }

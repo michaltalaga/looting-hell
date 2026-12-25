@@ -7,8 +7,8 @@ export type StrikeResult = "missed" | "wounded";
 /** Facts a turn-based battle announces after a change. The view, sound and the battle log listen. */
 export type TacticalEvent =
   // A strike began. What it came to is announced as `struck` once its blow lands.
-  | { readonly type: "swung"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId }
-  | { readonly type: "struck"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId; readonly result: StrikeResult; readonly wounds: number }
+  | { readonly type: "swung"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId; readonly weaponId: string }
+  | { readonly type: "struck"; readonly attackerId: BattleFighterId; readonly defenderId: BattleFighterId; readonly weaponId: string; readonly result: StrikeResult; readonly wounds: number }
   | { readonly type: "fighterDown"; readonly fighterId: BattleFighterId }
   | { readonly type: "battleWon"; readonly sideId: SideId }
   | { readonly type: "deployed"; readonly fighterId: BattleFighterId }

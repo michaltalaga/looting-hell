@@ -2,7 +2,7 @@ import type { Aim, TacticalBattle } from "../../../application/battle/tactics/ta
 import type { TacticalIntent } from "../../../application/battle/tactics/tacticalIntent";
 import type { TacticalAction, TacticalBanner, TacticalFighterCard, TacticalViewModel } from "../../../application/battle/tactics/tacticalModel";
 import type { TacticalView } from "../../../application/battle/tactics/tacticalView";
-import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
+import type { BattleFighter, BattleFighterId, BattleState } from "../../../domain/battle/battleState";
 import type { Board } from "../../../domain/battle/board";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
@@ -35,6 +35,8 @@ export interface TacticsScene {
   readonly space: GridSpace;
   readonly props: readonly PropDefinition[];
   readonly parts: readonly PartDefinition[];
+  /** Whoever follows the battle frame by frame as the player sees it, such as its footsteps. */
+  readonly follow?: (shown: BattleState) => void;
 }
 
 /**
@@ -49,6 +51,7 @@ export class TacticsScreen implements TacticalView {
   private readonly drawn = new Map<string, string>();
   private readonly figures = new Map<string, FighterFigure | null>();
   private readonly lookSlot: HTMLElement;
+  private readonly optionsSlot: HTMLElement;
   private look: BoardLook;
   private scene: TacticsScene | null = null;
   private stopListening: Unsubscribe | null = null;
@@ -61,8 +64,9 @@ export class TacticsScreen implements TacticalView {
   constructor(root: HTMLElement, makeEngine: EngineFactory, look: BoardLook) {
     this.look = look;
     this.viewport = new BattleViewport(makeEngine, look.stage, root.ownerDocument);
-    // The bar is drawn again whenever what it shows changes; the look's picker moves into each new bar, keeping its state.
+    // The bar is drawn again whenever what it shows changes; the look's picker and the options move into each new bar, keeping their state.
     this.lookSlot = el("div", { className: "battle-look-slot" });
+    this.optionsSlot = el("div", { className: "battle-options-slot" });
     this.slots = {
       bar: el("div", { className: "battle-bar-slot" }),
       panel: el("div", { className: "side-slot first" }),
@@ -103,6 +107,11 @@ export class TacticsScreen implements TacticalView {
   /** Ends the battle with a splash over its last fall; without this, its banner shows at once. */
   endWith(script: EndingScript): void {
     this.endingScript = script;
+  }
+
+  /** Puts options that have nothing to do with this battle, such as those of the sound, in its bar. */
+  offerOptions(...options: readonly HTMLElement[]): void {
+    this.optionsSlot.replaceChildren(...options);
   }
 
   /** Starts drawing this battle and passing it what the player does. */
@@ -147,6 +156,7 @@ export class TacticsScreen implements TacticalView {
     const shown = battle.shown;
     this.playOpening(seconds, shown.board);
     this.playEnding(seconds, shown.board);
+    scene.follow?.(shown);
     const state = this.look.boardAs ? { ...shown, board: this.look.boardAs(shown.board) } : shown;
     this.viewport.stage.draw({ state, chosen: battle.selection, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
     this.viewport.stage.drawCells(scene.space, battle.highlights);
@@ -249,6 +259,7 @@ export class TacticsScreen implements TacticalView {
       model.turn ? el("span", { className: `tactics-turn${model.yourTurn ? " yours" : ""}`, attrs: { "data-testid": "turn" } }, model.turn) : null,
       this.lookSlot,
       el("span", { className: "grow" }),
+      this.optionsSlot,
       model.retreat ? this.action(model.retreat, "plain-button") : null,
       ...model.actions.map((action, index) => this.action(action, index === model.actions.length - 1 ? "fight-button" : "plain-button")),
     );

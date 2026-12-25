@@ -70,18 +70,6 @@
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
-/* A tray opens under the whole HUD, at its right edge. */
-.tray-menu > .tray {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  overflow: auto;
-  max-height: calc(100vh - 100px);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
-}
-.tray-menu > .tray[hidden] {
-  display: none;
-}
 .coffer-tray {
   width: min(340px, calc(100vw - 16px));
 }

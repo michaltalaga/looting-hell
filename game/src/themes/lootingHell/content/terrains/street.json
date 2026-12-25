@@ -13,6 +13,7 @@
     "fog": "#0e0f13",
     "darkness": 100
   },
+  "sound": "country",
   "props": [
     {
       "prop": "house",

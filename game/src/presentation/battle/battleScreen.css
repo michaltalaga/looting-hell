@@ -240,6 +240,10 @@
   color: var(--ember-soft);
 }
 
-.battle-look-slot:empty {
+.battle-look-slot:empty,
+.battle-options-slot:empty {
   display: none;
+}
+.battle-options-slot .tray-menu {
+  position: relative;
 }

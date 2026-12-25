@@ -143,7 +143,7 @@
   font-variant-numeric: tabular-nums;
 }
 /* The looks open under their button, two by two: the bar's left side has no room to the left of it. */
-.tactics .tray {
+.tactics .choice-tray .tray {
   right: auto;
   left: 0;
   grid-template-columns: repeat(2, 156px);
@@ -230,11 +230,12 @@
     top: 58px;
     bottom: auto;
   }
-  /* The looks open from the screen's edge, wherever their button is. */
+  /* The looks and the options open from the screen's edge, wherever their button is. */
+  .tactics .battle-options-slot .tray-menu,
   .tactics .style-picker {
     position: static;
   }
-  .tactics .tray {
+  .tactics .choice-tray .tray {
     top: calc(100% + 4px);
     left: 8px;
     grid-template-columns: repeat(2, min(40vw, 156px));
@@ -243,9 +244,34 @@
   }
 }
 
+/* Upright, the bar has no room for more than the look's name. */
+@media (max-width: 480px) {
+  .tactics .battle-bar {
+    gap: 6px;
+  }
+  .tactics .battle-bar .grow {
+    display: none;
+  }
+  /* Out of sight, and still what a screen reader calls the button. */
+  .tactics .battle-bar .tray-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .tactics .battle-look-slot {
+    margin-right: auto;
+  }
+  .tactics .battle-bar .plain-button,
+  .tactics .battle-bar .fight-button {
+    padding: 8px;
+  }
+}
+
 /* On its side, there is only room for one row of cards. */
 @media (max-height: 500px) {
-  .tactics .tray {
+  .tactics .choice-tray .tray {
     grid-template-columns: none;
     grid-auto-columns: 118px;
     grid-auto-flow: column;

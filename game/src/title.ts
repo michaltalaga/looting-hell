@@ -1,10 +1,12 @@
 import RELEASE from "virtual:game-release";
+import { composeSound } from "./composition/composeSound";
 import { composeTitle, TITLE_STYLES } from "./composition/composeTitle";
 import { SessionAccountStatus } from "./infrastructure/account/sessionAccountStatus";
 import { LocationNavigator, PAGE_ADDRESSES } from "./infrastructure/navigation/locationNavigator";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
 import { KeyValueSettingStore } from "./infrastructure/storage/keyValueSettingStore";
+import { SoundDialog } from "./presentation/sound/soundDialog";
 import { DomTitleView } from "./presentation/title/domTitleView";
 
 const SETTINGS_PREFIX = "looting-hell.";
@@ -21,11 +23,14 @@ const view = new DomTitleView(root, TITLE_STYLES, {
   still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
 });
 
+const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
+
 composeTitle({
   view,
-  settings: new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX),
+  settings,
   navigator: new LocationNavigator((url) => window.location.assign(url), PAGE_ADDRESSES),
   account: new SessionAccountStatus((address, init) => window.fetch(address, init)),
+  options: new SoundDialog(document.body, composeSound(window, settings).options),
   release: RELEASE,
   requestedStyle: search.get("style"),
 }).start();

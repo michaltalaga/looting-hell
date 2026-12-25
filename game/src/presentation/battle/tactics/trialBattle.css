@@ -64,6 +64,10 @@
   background: var(--gold-tag);
   color: var(--gold-tag-text);
 }
+/* They lie over the bar's trays, so they give way to the sound options, which open there. */
+.tactics:has(.sound-tray:not([hidden])) ~ .trial-choices {
+  visibility: hidden;
+}
 
 /* On a phone they lie in one line under the bar. */
 @media (max-width: 760px), (max-height: 500px) {

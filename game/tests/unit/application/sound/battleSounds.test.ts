@@ -1,0 +1,167 @@
+import { describe, expect, it } from "vitest";
+import { BattleSounds, surroundingsOf } from "../../../../src/application/sound/battleSounds";
+import type { HeardBattle } from "../../../../src/application/sound/battleSounds";
+import type { BattleFighter } from "../../../../src/domain/battle/battleState";
+import type { TacticalSessionEvent } from "../../../../src/domain/battle/tacticalEvents";
+import type { PropDefinition, TerrainType } from "../../../../src/domain/model/battlefield";
+import type { EquipmentDefinition } from "../../../../src/domain/model/equipment";
+import { LOOTING_HELL_SOUNDS } from "../../../../src/themes/lootingHell/sounds";
+import { battleOf, boardOf, fighterOf } from "../../support/battleFixtures";
+import { RecordingPlayer } from "../../support/recordingPlayer";
+
+const LANDS_AFTER = 0.6;
+const PLAYER = "south";
+const RIVAL = "north";
+const EQUIPMENT = [{ id: "cleaver", sound: "blade" }, { id: "arquebus", sound: "gun" }, { id: "stick" }, { id: "relic", sound: "a sound nobody made" }] as unknown as readonly EquipmentDefinition[];
+const TERRAIN = { id: "plain", soil: "grass", sound: "country" } as unknown as TerrainType;
+const { weapons, places, usualPlace, scenery } = LOOTING_HELL_SOUNDS;
+
+function setUp({ figure = null as string | null } = {}) {
+  const player = new RecordingPlayer();
+  let fighters: readonly BattleFighter[] = [fighterOf("meg", PLAYER, { at: { x: 5, z: 5 } }), fighterOf("guard", RIVAL, { at: { x: 5, z: 7 } })];
+  const listeners = new Set<(event: TacticalSessionEvent) => void>();
+  const battle: HeardBattle["battle"] = {
+    sideId: PLAYER,
+    get shown() {
+      return battleOf(fighters);
+    },
+    kindOf: () => (figure ? { figure } : null) as never,
+    listen(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+  const sounds = new BattleSounds(player, LOOTING_HELL_SOUNDS, { battle, terrain: TERRAIN, props: [], equipment: EQUIPMENT, landsAfter: LANDS_AFTER });
+  return {
+    player,
+    sounds,
+    change: (id: string, more: Partial<BattleFighter>) => void (fighters = fighters.map((fighter) => (fighter.id === id ? { ...fighter, ...more } : fighter))),
+    follow: () => sounds.follow(battle.shown),
+    tell: (event: TacticalSessionEvent) => listeners.forEach((listener) => listener(event)),
+  };
+}
+const blow = (weaponId: string, result: "missed" | "wounded"): TacticalSessionEvent => ({ type: "struck", attackerId: "meg", defenderId: "guard", weaponId, result, wounds: result === "wounded" ? 2 : 0 });
+
+describe("a battle's sounds", () => {
+  it("are its music and its place until it is left, and nothing after", () => {
+    const { player, sounds, tell } = setUp();
+    const stop = sounds.start();
+    expect(player.pieces.at(-1)).toEqual({ pieces: LOOTING_HELL_SOUNDS.music.battle, times: "round" });
+    expect(player.places.at(-1)?.beds).toEqual(places["country"]!.beds);
+    stop();
+    expect(player.pieces.at(-1)?.pieces).toEqual([]);
+    expect(player.places.at(-1)).toBeNull();
+    tell({ type: "battleStarted" });
+    expect(player.heard()).toEqual([]);
+  });
+
+  it("have a weapon cut the air just before its blow lands, then hit and draw a cry", () => {
+    const { player, sounds, tell } = setUp();
+    sounds.start();
+    tell({ type: "swung", attackerId: "meg", defenderId: "guard", weaponId: "cleaver" });
+    const [swing] = player.played.splice(0);
+    expect(swing).toMatchObject({ sound: weapons["blade"]!.swing });
+    expect(swing!.after).toBeGreaterThan(0);
+    expect(swing!.after).toBeLessThan(LANDS_AFTER);
+    tell(blow("cleaver", "wounded"));
+    expect(player.heard()).toEqual([weapons["blade"]!.hit, "man-hurt"]);
+  });
+
+  it("have a gun go off whatever it hits, and no wound no cry", () => {
+    const { player, sounds, tell } = setUp();
+    sounds.start();
+    tell({ type: "swung", attackerId: "meg", defenderId: "guard", weaponId: "arquebus" });
+    expect(player.heard()).toEqual([]);
+    tell(blow("arquebus", "missed"));
+    expect(player.heard()).toEqual(["shot", weapons["gun"]!.miss]);
+    tell(blow("arquebus", "wounded"));
+    expect(player.heard()).toEqual(["shot", weapons["gun"]!.hit, "man-hurt"]);
+  });
+
+  it("give a weapon that names no sound, or one there isn't, the usual one", () => {
+    const { player, sounds, tell } = setUp();
+    sounds.start();
+    for (const weapon of ["stick", "relic", "a weapon since deleted"]) {
+      tell(blow(weapon, "wounded"));
+      expect(player.heard()[0], weapon).toBe(weapons[LOOTING_HELL_SOUNDS.usualWeapon]!.hit);
+    }
+  });
+
+  it("have the one it kills cry out for the last time, in the voice of its kind, and fall", () => {
+    const { player, sounds, tell, change } = setUp({ figure: "hellhound" });
+    sounds.start();
+    change("guard", { activity: "down", woundsLeft: 0 });
+    tell(blow("cleaver", "wounded"));
+    expect(player.played.map(({ sound }) => sound)).toEqual([weapons["blade"]!.hit, "hound-dies", "fall"]);
+    expect(player.played.map(({ after }) => after)).toEqual([...player.played.map(({ after }) => after)].sort((a, b) => a - b));
+  });
+
+  it("answer the player's own moves, not whom the enemy picks", () => {
+    const { player, sounds, tell } = setUp();
+    sounds.start();
+    tell({ type: "activated", fighterId: "guard" });
+    expect(player.heard()).toEqual([]);
+    tell({ type: "activated", fighterId: "meg" });
+    tell({ type: "deployed", fighterId: "meg" });
+    tell({ type: "battleStarted" });
+    tell({ type: "roundStarted", round: 2 });
+    tell({ type: "tacticalRefused", refusal: "notYourTurn" as never });
+    expect(player.heard()).toEqual(["click", "deploy", "war-cry", "round-drum", "refusal"]);
+  });
+
+  it("end in the music of whoever won, once", () => {
+    const { player, sounds, tell } = setUp();
+    sounds.start();
+    tell({ type: "battleWon", sideId: PLAYER });
+    expect(player.pieces.at(-1)).toEqual({ pieces: ["music-victory"], times: "once" });
+    tell({ type: "battleWon", sideId: RIVAL });
+    expect(player.pieces.at(-1)).toEqual({ pieces: ["music-defeat"], times: "once" });
+  });
+
+  it("have a footstep every stride a fighter walks, on the ground it walks on, and none while it stands", () => {
+    const { player, change, follow } = setUp();
+    follow();
+    expect(player.heard()).toEqual([]);
+    const FRAMES = 60;
+    const METRES = 6;
+    for (let frame = 0; frame <= FRAMES; frame++) {
+      change("meg", { activity: "moving", at: { x: 5 + (METRES * frame) / FRAMES, z: 5 } });
+      follow();
+    }
+    const steps = player.heard();
+    expect(new Set(steps)).toEqual(new Set([LOOTING_HELL_SOUNDS.steps[boardOf().soil]]));
+    expect(steps.length).toBeGreaterThanOrEqual(METRES);
+    expect(steps.length).toBeLessThanOrEqual(METRES * 2);
+    change("meg", { activity: "idle" });
+    follow();
+    change("meg", { at: { x: 30, z: 30 } });
+    follow();
+    expect(player.heard(), "set down somewhere else, it walked nowhere").toEqual([]);
+  });
+});
+
+describe("what is always heard on a battlefield", () => {
+  const props = [
+    { id: "river", liquids: [{ form: "stream" }] },
+    { id: "vat", liquids: [{ form: "pool", boils: true }], fires: [{}] },
+    { id: "brazier", fires: [{}] },
+    { id: "puddle", liquids: [{ form: "pool" }] },
+    { id: "rock" },
+  ] as unknown as readonly PropDefinition[];
+  const heardWith = (...ids: readonly string[]) => surroundingsOf(LOOTING_HELL_SOUNDS, TERRAIN, boardOf({ pieces: ids.map((propId) => ({ propId, at: { x: 0, z: 0 }, turn: 0 as const })) }), props).beds;
+
+  it("is a river that runs, a cauldron that boils and fires, the louder the more there are", () => {
+    expect(heardWith("rock", "puddle", "a prop since deleted")).toEqual(places["country"]!.beds);
+    expect(heardWith("river")).toHaveProperty(scenery.running);
+    const one = heardWith("brazier")[scenery.burning]!;
+    const many = heardWith("vat", ...Array.from({ length: 20 }, () => "brazier"));
+    expect(many).toHaveProperty(scenery.boiling);
+    expect(many[scenery.burning]).toBeGreaterThan(one);
+    expect(many[scenery.burning]).toBeLessThanOrEqual(1);
+  });
+
+  it("is the usual place's where a battlefield names none, or one there isn't", () => {
+    const { sound: _, ...unnamed } = TERRAIN;
+    for (const terrain of [unnamed, { ...TERRAIN, sound: "the moon" }]) expect(surroundingsOf(LOOTING_HELL_SOUNDS, terrain, boardOf(), []).name).toBe(places[usualPlace]!.name);
+  });
+});

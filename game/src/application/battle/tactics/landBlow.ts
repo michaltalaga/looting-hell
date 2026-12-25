@@ -38,7 +38,7 @@ function rolled(state: TacticalState, attacker: BattleFighter, blow: Blow, conte
   if (!target || !odds) return { state, events: [] };
   const roll = context.tactics.strike(odds, context.random);
   const events: TacticalEvent[] = [
-    { type: "struck", attackerId: attacker.id, defenderId: target.id, result: roll.wounds > 0 ? "wounded" : "missed", wounds: roll.wounds },
+    { type: "struck", attackerId: attacker.id, defenderId: target.id, weaponId: odds.weapon.id, result: roll.wounds > 0 ? "wounded" : "missed", wounds: roll.wounds },
     { type: "strikeRolled", attackerId: attacker.id, defenderId: target.id, weaponName: odds.weapon.name, attacks: odds.attacks, ...roll },
   ];
   if (roll.wounds === 0) return { state, events };

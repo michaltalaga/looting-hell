@@ -13,6 +13,7 @@
     "fog": "#10120f",
     "darkness": 85
   },
+  "sound": "country",
   "props": [
     {
       "prop": "pine",

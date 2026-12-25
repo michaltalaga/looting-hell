@@ -49,6 +49,8 @@ export interface HostServices {
   readonly debug?: boolean;
   /** Every step of the saved game so far, for a player who may go back to them. Without it, going back isn't offered. */
   readonly steps?: readonly CampaignStep[];
+  /** Whoever else hears all that happens in the campaign, such as its sounds. */
+  readonly listeners?: readonly ((event: SessionEvent) => void)[];
 }
 
 export interface Game {
@@ -90,11 +92,13 @@ export function composeGame(host: HostServices): Game {
     start() {
       const stopSaving = startAutosave(bus, host.store);
       const stopChronicle = onEvent(bus, "stateChanged", ({ step }) => chronicle?.add(step));
+      const stopListeners = (host.listeners ?? []).map((listener) => bus.subscribe(listener));
       session.open();
       session.dispatch({ type: "updateFighters" });
       const stopController = controller.start();
       return () => {
         stopController();
+        for (const stop of stopListeners) stop();
         stopChronicle();
         stopSaving();
       };

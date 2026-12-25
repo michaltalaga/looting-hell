@@ -2,7 +2,7 @@ import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { TitleCue, TitleInput, TitleStage } from "./titleFlow";
 
 /** What a menu entry does. */
-export type TitleEntryId = "campaign" | "account" | "style";
+export type TitleEntryId = "campaign" | "options" | "account" | "style";
 
 export interface TitleEntryModel {
   readonly id: TitleEntryId;
@@ -19,6 +19,11 @@ export interface TitleViewModel {
   readonly entries: readonly TitleEntryModel[];
   /** Which release of the game this is, as the player reads it. */
   readonly release: string;
+}
+
+/** The game's options, opened over the screen the player is on. */
+export interface OptionsView {
+  open(): void;
 }
 
 /** The presentation interface for the game's title screen. */

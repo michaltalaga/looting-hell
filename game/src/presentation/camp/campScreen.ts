@@ -1,5 +1,6 @@
 import type { BoardScreenModel, CampScreenModel } from "../../application/view/viewModel";
 import type { LaidBoard, MissionBoardView } from "../dom/board/missionBoardView";
+import { PICKED } from "../dom/clicks";
 import type { Emit } from "../dom/elements";
 import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
 import { logo } from "../dom/logo";
@@ -255,6 +256,7 @@ export class CampScreen {
 
   /** The board of missions, wherever a scene has it standing, leaves the camp; anything else shows its card. */
   private pick(target: CampTarget): void {
+    this.element.dispatchEvent(new Event(PICKED, { bubbles: true }));
     if (target.kind === "missions") {
       if (this.model) this.emit(this.model.toMissions.intent);
     } else {

@@ -91,6 +91,11 @@ export class TacticalBattle {
     return this.deps.session.state;
   }
 
+  /** The side the player commands. */
+  get sideId(): SideId {
+    return this.deps.sideId;
+  }
+
   /** The battle as the player may see it: enemies out of sight left out, and every enemy while setting up. */
   get shown(): BattleState {
     const battle = this.state.battle;

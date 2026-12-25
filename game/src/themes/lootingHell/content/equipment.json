@@ -8,7 +8,8 @@
       "strength": 4,
       "damage": 2,
       "critical": 5
-    }
+    },
+    "sound": "blade"
   },
   {
     "id": "breastplate",
@@ -23,7 +24,8 @@
       "strength": 3,
       "damage": 1,
       "critical": 4
-    }
+    },
+    "sound": "pan"
   },
   {
     "id": "knife",
@@ -34,7 +36,8 @@
       "strength": 3,
       "damage": 1,
       "critical": 3
-    }
+    },
+    "sound": "blade"
   },
   {
     "id": "great-sack",
@@ -49,7 +52,8 @@
       "strength": 3,
       "damage": 1,
       "critical": 4
-    }
+    },
+    "sound": "blunt"
   },
   {
     "id": "handbell",
@@ -65,7 +69,8 @@
       {
         "id": "ring-the-bell"
       }
-    ]
+    ],
+    "sound": "bell"
   },
   {
     "id": "mallet",
@@ -76,7 +81,8 @@
       "strength": 5,
       "damage": 2,
       "critical": 5
-    }
+    },
+    "sound": "blunt"
   },
   {
     "id": "cleaver",
@@ -87,7 +93,8 @@
       "strength": 4,
       "damage": 2,
       "critical": 4
-    }
+    },
+    "sound": "blade"
   },
   {
     "id": "katzbalger",
@@ -98,7 +105,8 @@
       "strength": 4,
       "damage": 2,
       "critical": 4
-    }
+    },
+    "sound": "blade"
   },
   {
     "id": "two-handed-sword",
@@ -109,7 +117,8 @@
       "strength": 5,
       "damage": 3,
       "critical": 6
-    }
+    },
+    "sound": "great-blade"
   },
   {
     "id": "halberd",
@@ -120,7 +129,8 @@
       "strength": 4,
       "damage": 2,
       "critical": 5
-    }
+    },
+    "sound": "great-blade"
   },
   {
     "id": "arquebus",
@@ -131,7 +141,8 @@
       "strength": 4,
       "damage": 4,
       "critical": 8
-    }
+    },
+    "sound": "gun"
   },
   {
     "id": "drum",

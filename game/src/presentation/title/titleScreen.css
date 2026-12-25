@@ -36,12 +36,13 @@ body {
 }
 
 .ts-stage {
+  --foot: max(14px, env(safe-area-inset-bottom));
   position: absolute;
   inset: 0;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   gap: clamp(6px, 1.6vh, 20px);
-  padding: max(14px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom));
+  padding: max(14px, env(safe-area-inset-top)) 16px var(--foot);
 }
 .ts-cell {
   container-type: size;
@@ -92,6 +93,13 @@ body {
   font: 600 12px/1 Cinzel, serif;
   opacity: 0.75;
   pointer-events: none;
+}
+
+/* A phone held upright: the menu takes the whole width, so it ends above the release's line. */
+@media (max-width: 600px) {
+  .ts-stage {
+    --foot: calc(max(8px, env(safe-area-inset-bottom)) + 24px);
+  }
 }
 
 /* A phone on its side: the picture beside the menu. */

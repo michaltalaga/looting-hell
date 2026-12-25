@@ -1,0 +1,151 @@
+import type { BattleFighter, BattleFighterId, BattleState } from "../../domain/battle/battleState";
+import { findBattleFighter, isStanding } from "../../domain/battle/battleState";
+import type { Board } from "../../domain/battle/board";
+import type { Point } from "../../domain/battle/point";
+import type { TacticalSessionEvent } from "../../domain/battle/tacticalEvents";
+import type { PropDefinition, TerrainType } from "../../domain/model/battlefield";
+import type { EquipmentDefinition } from "../../domain/model/equipment";
+import type { FighterKind } from "../../domain/model/fighterKind";
+import type { SoundTheme, Soundscape, WeaponSounds } from "../../domain/model/sound";
+import type { TacticalBattle } from "../battle/tactics/tacticalBattle";
+import type { SoundPlayer } from "./soundPlayer";
+
+/** Metres a fighter walks between two footsteps. */
+const STRIDE = 0.75;
+/** Seconds before a blow lands that its weapon is heard cutting the air. */
+const SWING_LEAD = 0.2;
+/** Seconds from a blow to the cry it draws, and to the body hitting the ground. */
+const CRY_AFTER = 0.08;
+const FALL_AFTER = 0.55;
+/** Fires on a board that sound as loud together as fires can; fewer are quieter. */
+const MANY_FIRES = 6;
+
+/** The battle that is heard. */
+export interface HeardBattle {
+  readonly battle: Pick<TacticalBattle, "listen" | "shown" | "sideId"> & { kindOf(fighter: BattleFighter): FighterKind | null };
+  readonly terrain: TerrainType;
+  readonly props: readonly PropDefinition[];
+  readonly equipment: readonly EquipmentDefinition[];
+  /** Seconds from the start of a strike until its blow lands. */
+  readonly landsAfter: number;
+}
+
+/** What is heard of a battle: its music and surroundings, each blow, cry and fall, and the footsteps of the fighters in sight. */
+export class BattleSounds {
+  private readonly player: SoundPlayer;
+  private readonly theme: SoundTheme;
+  private readonly heard: HeardBattle;
+  /** Where each fighter on the move was last, and how far it has walked since its last footstep. */
+  private readonly walks = new Map<BattleFighterId, { readonly at: Point; readonly since: number }>();
+
+  constructor(player: SoundPlayer, theme: SoundTheme, heard: HeardBattle) {
+    this.player = player;
+    this.theme = theme;
+    this.heard = heard;
+  }
+
+  /** The player comes onto the battlefield. Returns what ends it: the music and surroundings stop. */
+  start(): () => void {
+    const { battle, terrain, props } = this.heard;
+    this.player.music(this.theme.music.battle);
+    this.player.surround(surroundingsOf(this.theme, terrain, battle.shown.board, props));
+    this.player.prepare(["deploy", "round-drum", "war-cry", "refusal", "fall", this.theme.steps[terrain.soil]]);
+    const stopListening = battle.listen((event) => this.hear(event));
+    return () => {
+      stopListening();
+      this.player.music([]);
+      this.player.surround(null);
+    };
+  }
+
+  /** One frame of the battle as the player sees it: fighters walking there are heard. */
+  follow({ board, fighters }: BattleState): void {
+    for (const { id, at, activity } of fighters) {
+      if (activity !== "moving") {
+        this.walks.delete(id);
+        continue;
+      }
+      const last = this.walks.get(id) ?? { at, since: STRIDE / 2 };
+      const walked = last.since + Math.hypot(at.x - last.at.x, at.z - last.at.z);
+      if (walked >= STRIDE) this.player.play(this.theme.steps[board.soil]);
+      this.walks.set(id, { at, since: walked % STRIDE });
+    }
+  }
+
+  private hear(event: TacticalSessionEvent): void {
+    switch (event.type) {
+      case "deployed":
+        this.player.play("deploy");
+        break;
+      case "battleStarted":
+        this.player.play("war-cry");
+        break;
+      case "roundStarted":
+        this.player.play("round-drum");
+        break;
+      case "tacticalRefused":
+        this.player.play("refusal");
+        break;
+      case "activated":
+        if (this.fighter(event.fighterId)?.sideId === this.heard.battle.sideId) this.player.play("click");
+        break;
+      case "swung":
+        this.swing(this.weapon(event.weaponId));
+        break;
+      case "struck":
+        this.land(this.weapon(event.weaponId), event.result === "wounded", event.defenderId);
+        break;
+      case "battleWon":
+        this.player.music([event.sideId === this.heard.battle.sideId ? "music-victory" : "music-defeat"], "once");
+        break;
+      default:
+    }
+  }
+
+  private swing({ swing }: WeaponSounds): void {
+    if (swing) this.player.play(swing, { after: Math.max(0, this.heard.landsAfter - SWING_LEAD) });
+  }
+
+  private land({ fires, hit, miss }: WeaponSounds, wounded: boolean, defenderId: BattleFighterId): void {
+    if (fires) this.player.play(fires);
+    if (!wounded) {
+      if (miss) this.player.play(miss);
+      return;
+    }
+    this.player.play(hit);
+    const defender = this.fighter(defenderId);
+    if (!defender) return;
+    const voice = this.theme.voiceOf(this.heard.battle.kindOf(defender)?.figure ?? null);
+    this.player.play(isStanding(defender) ? voice.hurt : voice.dies, { after: CRY_AFTER });
+    if (!isStanding(defender)) this.player.play("fall", { after: FALL_AFTER });
+  }
+
+  private weapon(id: string): WeaponSounds {
+    const { weapons, usualWeapon } = this.theme;
+    const kind = this.heard.equipment.find((item) => item.id === id)?.sound ?? usualWeapon;
+    return (weapons[kind] ?? weapons[usualWeapon]) as WeaponSounds;
+  }
+
+  private fighter(id: BattleFighterId): BattleFighter | undefined {
+    return findBattleFighter(this.heard.battle.shown, id);
+  }
+}
+
+/** What is heard on a battlefield all the time: what its kind of place sounds like, and what runs, boils and burns on it. */
+export function surroundingsOf(theme: SoundTheme, terrain: TerrainType, board: Board, props: readonly PropDefinition[]): Soundscape {
+  const { places, usualPlace, scenery } = theme;
+  const place = (places[terrain.sound ?? usualPlace] ?? places[usualPlace]) as Soundscape;
+  const standing = new Map(props.map((prop) => [prop.id, prop]));
+  const pieces = board.pieces.flatMap(({ propId }) => standing.get(propId) ?? []);
+  const liquids = pieces.flatMap(({ liquids: held = [] }) => held);
+  const fires = pieces.reduce((sum, { fires: burning = [] }) => sum + burning.length, 0);
+  return {
+    ...place,
+    beds: {
+      ...place.beds,
+      ...(liquids.some(({ form }) => form === "stream") ? { [scenery.running]: 1 } : {}),
+      ...(liquids.some(({ boils }) => boils) ? { [scenery.boiling]: 1 } : {}),
+      ...(fires > 0 ? { [scenery.burning]: Math.min(1, fires / MANY_FIRES) } : {}),
+    },
+  };
+}

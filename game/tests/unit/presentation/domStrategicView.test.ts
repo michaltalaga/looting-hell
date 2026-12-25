@@ -334,7 +334,7 @@ describe("DOM strategic view: aftermath", () => {
 
   it("says what happens there to whoever listens, and that it is over once another screen opens", async () => {
     const heard: string[] = [];
-    view = new DomStrategicView(root, CAMP, QUESTS, undefined, ({ type }) => heard.push(type));
+    view = new DomStrategicView(root, CAMP, QUESTS, undefined, { announce: ({ type }) => heard.push(type) });
     const state = mustered(ctx, camp);
     await showAfterBattle(run(state, { type: "recordBattle", report: report(state) }, ctx));
     expect(heard).toEqual(["opened"]);

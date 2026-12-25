@@ -2,6 +2,7 @@ import KEPT_FILES from "virtual:kept-files";
 import { CAMP_IN_3D, campLooksToOpen, campSceneToOpen, SETTINGS_PREFIX } from "./composition/campChoice";
 import { campModelsAhead } from "./composition/campModelsAhead";
 import { composeGames } from "./composition/composeGames";
+import { composeSound } from "./composition/composeSound";
 import { SessionAccountStatus } from "./infrastructure/account/sessionAccountStatus";
 import { onOwnComputer } from "./infrastructure/ownComputer";
 import { LocationNavigator, PAGE_ADDRESSES } from "./infrastructure/navigation/locationNavigator";
@@ -27,6 +28,9 @@ const campFiles = (warbandTypeId: string) => (campSceneToOpen("", settings) === 
 const fetchQuietly = (address: string) => window.fetch(address, { priority: "low" }).then((response) => response.arrayBuffer());
 
 const fetchFromSite = (address: string, init: RequestInit) => window.fetch(address, init);
+
+// Nothing is played here but the clicks.
+composeSound(window, settings);
 
 composeGames({
   view: new DomGamesView(root),

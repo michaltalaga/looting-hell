@@ -39,10 +39,10 @@ const RECRUITS: readonly RecruitType[] = [...DRESSED, ...CREATURES, ...WHOLE];
 
 /** What the figures strike with that the game has no weapon for. */
 export const TRIAL_WEAPONS: readonly EquipmentDefinition[] = [
-  { id: "jaws", name: "Jaws", weapon: { range: 1, attacks: 3, strength: 3, damage: 2, critical: 4 } },
-  { id: "notched-sword", name: "Notched sword", weapon: { range: 1, attacks: 3, strength: 4, damage: 2, critical: 4 } },
-  { id: "flaying-blade", name: "Flaying blade", weapon: { range: 1, attacks: 3, strength: 5, damage: 3, critical: 6 } },
-  { id: "maw", name: "Maw", weapon: { range: 2, attacks: 2, strength: 5, damage: 4, critical: 8 } },
+  { id: "jaws", name: "Jaws", sound: "bite", weapon: { range: 1, attacks: 3, strength: 3, damage: 2, critical: 4 } },
+  { id: "notched-sword", name: "Notched sword", sound: "blade", weapon: { range: 1, attacks: 3, strength: 4, damage: 2, critical: 4 } },
+  { id: "flaying-blade", name: "Flaying blade", sound: "great-blade", weapon: { range: 1, attacks: 3, strength: 5, damage: 3, critical: 6 } },
+  { id: "maw", name: "Maw", sound: "bite", weapon: { range: 2, attacks: 2, strength: 5, damage: 4, critical: 8 } },
 ];
 
 export const TRIAL_BANDS: readonly WarbandType[] = [band("trial-band", "The trial band"), band("trial-rivals", "Their rivals")];

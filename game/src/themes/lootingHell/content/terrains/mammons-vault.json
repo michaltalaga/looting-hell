@@ -13,6 +13,7 @@
     "fog": "#171108",
     "darkness": 78
   },
+  "sound": "cave",
   "props": [
     {
       "prop": "gold-idol",

@@ -10,17 +10,22 @@ const DOOR_ICON = ["M13 4H5v16h8", "M10 12h10", "M16 8l4 4-4 4"];
 
 /**
  * What floats over every screen between fights, in its top right corner: the band's gold, which opens the ledger,
- * debug mode's tools and the way back to earlier moments for a player allowed them, and the way out to the main menu.
+ * debug mode's tools and the way back to earlier moments for a player allowed them, the options given, and the way out to the main menu.
  */
 export class Hud {
   private readonly funds = new Tray("coffer");
   private readonly debug = new Tray("debug");
   private readonly history = new HistoryTray();
+  private readonly options: readonly HTMLElement[];
+
+  constructor(options: readonly HTMLElement[] = []) {
+    this.options = options;
+  }
 
   render(model: Pick<StrategicViewModel, "funds" | "debug" | "history" | "toMainMenu">, emit: Emit): HTMLElement {
     const toMainMenu = actionButton(model.toMainMenu, emit, "button button-small hud-menu");
     toMainMenu.prepend(icon(DOOR_ICON, 18));
-    return el("div", { className: "hud" }, this.fundsTray(model.funds), model.debug && this.debugTray(model.debug, emit), model.history && this.history.render(model.history, emit), toMainMenu);
+    return el("div", { className: "hud" }, this.fundsTray(model.funds), model.debug && this.debugTray(model.debug, emit), model.history && this.history.render(model.history, emit), ...this.options, toMainMenu);
   }
 
   private fundsTray({ label, note, ledger, stash }: FundsModel): HTMLElement {

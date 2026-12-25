@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { DRAWN, skipOpening } from "./battlePage.ts";
+import { listenTo, PERSONS_BROWSER, UNHEARD } from "./listener.ts";
 import { countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
 
 /** Drawn on the CPU, as in CI, the board, a turn and a screenshot each take many seconds (see `tactics.spec.ts`). */
@@ -15,7 +16,7 @@ const BIGGER_BAND = 20;
 const PHONE = { width: 412, height: 839 };
 const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 /** What a player must be able to see and tap at once, whatever the screen. */
-const CONTROLS = [".battle-look-slot button", ".battle-bar .fight-button", ".band-sizes", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first"];
+const CONTROLS = [".battle-look-slot button", "[data-testid=sound] button", ".battle-bar .fight-button", ".band-sizes", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first"];
 /** How far a fighter near the middle of the screen may move, in pixels, when 3D gives way to flat pixels: 3D draws near things larger, those don't. */
 const PERSPECTIVE = 40;
 /** The same for pixels with perspective, which show what 3D does, but move their camera by whole art pixels, 3 wide. */
@@ -215,6 +216,26 @@ test("a click skips a battle's opening", async ({ page }) => {
   await page.getByTestId("battle-opening").click();
   await expect(battle).toHaveAttribute("data-opening", "over", DRAWN);
   await expect(page.getByRole("button", { name: "Set the rest down" })).toBeVisible();
+});
+
+test.describe("in a person's browser", () => {
+  test.use(PERSONS_BROWSER);
+
+  test("a battle is heard: its music, its fighters set down and its start, as loud as the options in its bar say", async ({ page }) => {
+    const listener = await listenTo(page, { asPerson: true });
+    await openTrial(page, "&mood=bright");
+    await page.getByRole("button", { name: "Set the rest down" }).click();
+    await page.getByRole("button", { name: "Start the battle" }).click();
+    await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
+    const kinds = () => [...listener.files].map((file) => file.replace(/-\d+$/, ""));
+    await expect.poll(kinds, DRAWN).toEqual(expect.arrayContaining(["ambience-wind", "click", "deploy", "war-cry"]));
+    expect(kinds().filter((kind) => kind.startsWith("music-battle"))).toHaveLength(1);
+    await expect.poll(() => listener.loudness(), DRAWN).toBeGreaterThan(UNHEARD);
+
+    await page.getByTestId("sound").getByRole("button").click();
+    await page.getByRole("slider", { name: "Master volume" }).fill("0");
+    await expect.poll(() => listener.loudness(), DRAWN).toBeLessThan(UNHEARD);
+  });
 });
 
 test("a bigger battle is chosen from the page", async ({ page }) => {

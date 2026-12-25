@@ -28,7 +28,7 @@
  * after them in the battle's bar, and the tray under it, by a whole one: there each gets the same room everywhere.
  */
 @media (min-width: 761px) and (min-height: 501px) {
-  .tactics .battle-bar > :not(.grow) {
+  .tactics .battle-bar > :not(.grow, .battle-options-slot) {
     flex: 0 0 170px;
     /* Clipped things still take their longest word's room unless told they needn't. */
     min-width: 0;

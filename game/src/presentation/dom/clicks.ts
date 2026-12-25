@@ -13,3 +13,6 @@ export function listenForClicks(element: HTMLElement, onClick: (event: PointerEv
     if (began && Math.hypot(event.offsetX - began.x, event.offsetY - began.y) <= CLICK_SLOP) onClick(event);
   });
 }
+
+/** Told by an element when something drawn in it, such as a building in the 3D camp, was picked. */
+export const PICKED = "picked";

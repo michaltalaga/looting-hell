@@ -87,9 +87,10 @@ function setUp(options: { saved?: string; requested?: string | null } = {}) {
   if (options.saved) settings.write(TITLE_STYLE_SETTING, options.saved);
   const navigator = new RecordingNavigator();
   const account = new PendingAccount();
-  const controller = new TitleController({ view, styles: STYLES, settings, navigator, account, release: RELEASE, requestedStyle: options.requested ?? null });
+  const optionsView = { opened: 0, open: () => void (optionsView.opened += 1) };
+  const controller = new TitleController({ view, styles: STYLES, settings, navigator, account, options: optionsView, release: RELEASE, requestedStyle: options.requested ?? null });
   const stop = controller.start();
-  return { view, settings, navigator, account, stop };
+  return { view, settings, navigator, account, optionsView, stop };
 }
 
 /** The opening ends, and the menu opens by itself. */
@@ -100,8 +101,8 @@ describe("title controller", () => {
   it("draws the first screen's opening, and refuses a game with no screens", () => {
     const { view } = setUp();
     expect(view.last).toMatchObject({ styleId: "woodcut", stage: "intro" });
-    expect(view.last.entries.map((entry) => entry.id)).toEqual(["campaign", "account", "style"]);
-    expect(() => new TitleController({ view, styles: [], settings: new MemorySettings(), navigator: new RecordingNavigator(), account: new PendingAccount(), release: RELEASE })).toThrow();
+    expect(view.last.entries.map((entry) => entry.id)).toEqual(["campaign", "options", "account", "style"]);
+    expect(() => new TitleController({ view, styles: [], settings: new MemorySettings(), navigator: new RecordingNavigator(), account: new PendingAccount(), options: { open: () => undefined }, release: RELEASE })).toThrow();
   });
 
   it("shows the screen picked last time, unless the address asks for another; an unknown one falls back", () => {
@@ -122,6 +123,19 @@ describe("title controller", () => {
     openMenu(view);
     view.send({ type: "choose", index: entryIndex(view, "campaign") });
     expect(navigator.opened).toEqual(["games"]);
+  });
+
+  it("opens the options over the menu when they are chosen, never by turning them", () => {
+    const { view, navigator, optionsView } = setUp();
+    openMenu(view);
+    const options = entryIndex(view, "options");
+    view.send({ type: "point", index: options });
+    view.send({ type: "turn", by: 1 });
+    expect(optionsView.opened).toBe(0);
+    view.send({ type: "choose" });
+    expect(optionsView.opened).toBe(1);
+    expect(view.last).toMatchObject({ stage: "menu", selected: options });
+    expect(navigator.opened).toEqual([]);
   });
 
   it("offers signing in until the site says the player is signed in, then the account; either opens the account page", async () => {

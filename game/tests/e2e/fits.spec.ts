@@ -27,6 +27,9 @@ async function expectToFit(page: Page, screen: string) {
 test("the title, the player's games and the choice of a warband fit a laptop's window", async ({ page }) => {
   await page.goto("/");
   await expectToFit(page, "the title");
+  await page.getByRole("menuitem", { name: "Options" }).click();
+  await expect(page.getByTestId("options")).toBeInViewport({ ratio: 1 });
+  await expectToFit(page, "the options");
   await page.goto("/games");
   await expectToFit(page, "the games");
   await page.getByRole("button", { name: "New game" }).click();
@@ -54,6 +57,10 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     await expect(page.getByRole("group", { name: "Looks" })).toBeInViewport({ ratio: 1 });
     await expectToFit(page, "the looks to choose from");
     await page.getByRole("button", { name: /^Look/ }).click();
+    await page.getByTestId("sound").getByRole("button").click();
+    await expect(page.getByRole("group", { name: "Sound" })).toBeInViewport({ ratio: 1 });
+    await expectToFit(page, "the sound options");
+    await page.keyboard.press("Escape");
     await building(page, "bell-of-alarms");
     await expectToFit(page, "a building's card");
     await band(page);

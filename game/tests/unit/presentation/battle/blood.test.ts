@@ -18,7 +18,7 @@ describe("what an event spills", () => {
   const striker = fighterOf("a", "south", { at: { x: 10, z: 8 } });
   const hurt = fighterOf("b", "north", { at: { x: 10, z: 10 }, facing: { x: 0, z: -1 } });
   const frameOf = (fighters: readonly BattleFighter[], figure: FighterFigure | null = FIGURE): StageFrame => ({ state: battleOf(fighters), chosen: new Set(), props: [], sideIndex: () => 0, figureOf: () => figure });
-  const wounded: TacticalEvent = { type: "struck", attackerId: "a", defenderId: "b", result: "wounded", wounds: 3 };
+  const wounded: TacticalEvent = { type: "struck", attackerId: "a", defenderId: "b", weaponId: "sword", result: "wounded", wounds: 3 };
   const tall = () => TALL;
 
   it("is blood, from the body of the one wounded, the way the blow went", () => {
@@ -41,7 +41,7 @@ describe("what an event spills", () => {
   it("is nothing for a blow that takes no wounds, for anything else, and for a fighter who isn't drawn", () => {
     const frame = frameOf([striker, hurt]);
     expect(spillOf({ ...wounded, result: "missed", wounds: 0 }, frame, tall)).toBeNull();
-    expect(spillOf({ type: "swung", attackerId: "a", defenderId: "b" }, frame, tall)).toBeNull();
+    expect(spillOf({ type: "swung", attackerId: "a", defenderId: "b", weaponId: "sword" }, frame, tall)).toBeNull();
     expect(spillOf(wounded, frameOf([striker]), tall)).toBeNull();
     expect(spillOf(wounded, frameOf([striker, hurt], null), tall)).toBeNull();
     expect(spillOf(wounded, frame, () => null)).toBeNull();

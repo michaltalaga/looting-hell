@@ -6,7 +6,7 @@ import type { GameRelease } from "./gameRelease";
 import { releaseLabel } from "./gameRelease";
 import type { TitleCue, TitleFlowState, TitleInput } from "./titleFlow";
 import { ARRIVAL, stepTitle } from "./titleFlow";
-import type { TitleEntryId, TitleEntryModel, TitleView } from "./titleView";
+import type { OptionsView, TitleEntryId, TitleEntryModel, TitleView } from "./titleView";
 
 /** A title screen the player can pick: its id, and the name the menu shows. */
 export interface TitleStyleChoice {
@@ -20,6 +20,7 @@ export interface TitleDependencies {
   readonly settings: SettingStore;
   readonly navigator: PageNavigator;
   readonly account: AccountStatus;
+  readonly options: OptionsView;
   /** The release of the game that is shown. */
   readonly release: GameRelease;
   /** A title screen asked for by name, such as from the page's address; otherwise the one last picked. */
@@ -29,7 +30,7 @@ export interface TitleDependencies {
 /** Where the picked title screen is kept. */
 export const TITLE_STYLE_SETTING = "titleStyle";
 
-/** The page each menu entry opens; the title screen entry opens none. */
+/** The page each menu entry opens; the options and the title screen entry open none. */
 const PAGE_OF: Readonly<Partial<Record<TitleEntryId, GamePage>>> = { campaign: "games", account: "account" };
 
 /** Connects the title screen's view to its rules: inputs become steps, and its menu opens pages or changes the screen. */
@@ -69,6 +70,7 @@ export class TitleController {
     if (cue.type !== "chosen" && cue.type !== "turned") return;
     const entry = this.entries()[cue.index];
     if (entry?.id === "style") this.restyle(cue.type === "turned" ? cue.by : 1);
+    if (entry?.id === "options" && cue.type === "chosen") this.deps.options.open();
     const page = entry && cue.type === "chosen" ? PAGE_OF[entry.id] : undefined;
     if (page) this.deps.navigator.open(page);
   }
@@ -89,6 +91,7 @@ export class TitleController {
   private entries(): readonly TitleEntryModel[] {
     return [
       { id: "campaign", label: "Campaign", value: null },
+      { id: "options", label: "Options", value: null },
       { id: "account", label: this.signedIn ? "Account" : "Sign in", value: null },
       { id: "style", label: "Title screen", value: this.style().name },
     ];

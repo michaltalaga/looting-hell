@@ -13,6 +13,7 @@
     "fog": "#1d1a1f",
     "darkness": 58
   },
+  "sound": "country",
   "props": [
     {
       "prop": "quarantine-fence",

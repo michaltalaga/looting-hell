@@ -113,11 +113,12 @@ function strike(state: TacticalState, command: Extract<TacticalCommand, { type: 
   if (!target) return refused({ code: "unknownFighter", fighterId: command.targetId });
   if (target.sideId === fighter.sideId) return refused({ code: "notAnEnemy", fighterId: target.id });
   if (!isStanding(target)) return refused({ code: "fighterDown", fighterId: target.id });
-  if (!bestStrike(state, fighter, target, walked, context)) return refused({ code: "tooFar" });
+  const odds = bestStrike(state, fighter, target, walked, context);
+  if (!odds) return refused({ code: "tooFar" });
   const striking = swinging(fighter, target, state.battle.clock, context.playback.strike);
   return accepted(
     { ...state, battle: replaceBattleFighter(state.battle, striking), activation: { fighterId: fighter.id, walked, struck: true } },
-    { type: "swung", attackerId: fighter.id, defenderId: target.id },
+    { type: "swung", attackerId: fighter.id, defenderId: target.id, weaponId: odds.weapon.id },
   );
 }
 

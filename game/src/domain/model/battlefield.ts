@@ -101,6 +101,8 @@ export interface TerrainType {
   readonly soil: Soil;
   readonly ground: string;
   readonly mood: Mood;
+  /** The kind of place it is heard as, by its id among the theme's; the theme's usual one where it doesn't say. */
+  readonly sound?: string;
   readonly props: readonly PropRule[];
 }
 

@@ -1,6 +1,8 @@
 import KEPT_FILES from "virtual:kept-files";
 import { FIRST_TRIAL_LOOK, trialLooks } from "./composition/composeTrial";
 import { composeTactics } from "./composition/composeTactics";
+import type { GameSounds } from "./composition/composeSound";
+import { hearBattle } from "./composition/composeSound";
 import type { BattleEncounter } from "./domain/contracts/battleEncounter";
 import type { BattleReadyRoster } from "./domain/contracts/battleReadyRoster";
 import type { BattleReport } from "./domain/contracts/battleReport";
@@ -23,7 +25,7 @@ const MISSION_LOOK_SETTING = "mission-look";
  * roster onto it, since it brings the 3D engine. It is drawn in the trial battle's grimdark looks, ordinary 3D until the
  * player chooses another. Resolves with the battle's report once the player leaves the field.
  */
-export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, random: RandomSource, settings: SettingStore): Promise<BattleReport> {
+export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, random: RandomSource, settings: SettingStore, sounds: GameSounds): Promise<BattleReport> {
   const servedAt = keptAddresses(KEPT_FILES);
   const files = siteModelFiles((url) => fetch(servedAt(url)));
   const looks = trialLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files) }, openingOnBand(window.innerWidth, window.innerHeight)).grimdark;
@@ -42,12 +44,13 @@ export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleE
       random,
       finish: (report) => {
         stop();
+        stopSounds();
         screen.dispose();
         host.remove();
         resolve(report);
       },
     });
-    screen.connect(tactics);
+    const stopSounds = hearBattle(screen, tactics, sounds);
     const stop = tactics.battle.start();
   });
 }

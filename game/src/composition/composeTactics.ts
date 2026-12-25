@@ -4,6 +4,7 @@ import { TacticalBattle } from "../application/battle/tactics/tacticalBattle";
 import { tacticalReport } from "../application/battle/tactics/tacticalReport";
 import { TacticalSession } from "../application/battle/tactics/tacticalSession";
 import type { TacticalView } from "../application/battle/tactics/tacticalView";
+import type { HeardBattle } from "../application/sound/battleSounds";
 import type { BattleSide } from "../domain/battle/battleState";
 import type { GridSpace } from "../domain/battle/ports/gridSpace";
 import type { Weapon } from "../domain/battle/weapon";
@@ -59,6 +60,8 @@ export interface ComposedTactics {
   readonly space: GridSpace;
   readonly props: readonly PropDefinition[];
   readonly parts: readonly PartDefinition[];
+  /** What is heard of it. */
+  readonly heard: HeardBattle;
 }
 
 /**
@@ -68,7 +71,8 @@ export interface ComposedTactics {
 export function composeTactics(host: TacticsHost): ComposedTactics {
   const theme = host.theme ?? LOOTING_HELL;
   const { battlefield, generator } = battlefieldOf(theme);
-  const board = generator.generate(pickFrom(host.random, terrainsFor(host.encounter, battlefield.terrains)), battlefield.props, host.random);
+  const terrain = pickFrom(host.random, terrainsFor(host.encounter, battlefield.terrains));
+  const board = generator.generate(terrain, battlefield.props, host.random);
   const space = gridOf(board);
   const tactics = new StandardTacticalRules();
   const enemy = host.encounter ? guardsOf(host.encounter, theme.equipment) : rivalOf(host.roster, theme, host.random);
@@ -112,7 +116,8 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
         currencyPerTakedown: host.encounter ? 0 : CURRENCY_PER_TAKEDOWN,
       })),
   });
-  return { battle, space, props: battlefield.props, parts: theme.parts ?? [] };
+  const heard = { battle, terrain, props: battlefield.props, equipment: theme.equipment, landsAfter: STEP_BY_STEP.strike.landsAfter };
+  return { battle, space, props: battlefield.props, parts: theme.parts ?? [], heard };
 }
 
 /** Who stands against the roster: their name, the kinds of fighter they are, by the id of the warband type or the foes, and how they weigh. */

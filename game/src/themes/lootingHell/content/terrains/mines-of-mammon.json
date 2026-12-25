@@ -13,6 +13,7 @@
     "fog": "#180f0a",
     "darkness": 82
   },
+  "sound": "cave",
   "props": [
     {
       "prop": "rails",

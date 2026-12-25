@@ -113,10 +113,10 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
   it("shows blood where a blow wounds, flying and then lying on the ground, and none for a miss", async () => {
     const frame = frameOf([fighterOf("a", "south", { at: { x: 10, z: 6 } }), fighterOf("b", "north", { at: { x: 10, z: 8 } })]);
     await show(frame);
-    stage.announce({ type: "struck", attackerId: "a", defenderId: "b", result: "missed", wounds: 0 });
+    stage.announce({ type: "struck", attackerId: "a", defenderId: "b", weaponId: "sword", result: "missed", wounds: 0 });
     stage.draw(frame);
     expect(drawn("blood drops")).toBe(0);
-    stage.announce({ type: "struck", attackerId: "a", defenderId: "b", result: "wounded", wounds: 2 });
+    stage.announce({ type: "struck", attackerId: "a", defenderId: "b", weaponId: "sword", result: "wounded", wounds: 2 });
     engine.getDeltaTime = () => 1000 * STEP;
     stage.draw(frame);
     const spilled = drawn("blood drops");
