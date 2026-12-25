@@ -142,8 +142,9 @@ export class BattleStage implements BoardStage {
     this.loaded = !this.boardPending && !this.crowd.loading;
   }
 
-  /** A blow that wounds spills blood. */
+  /** A blow that wounds spills blood, and whoever it wounds reels. */
   announce(event: TacticalSessionEvent): void {
+    this.crowd.announce(event);
     const spill = this.lastFrame && spillOf(event, this.lastFrame, (figure) => this.crowd.heightOf(figure));
     if (spill) this.spatter.spill(spill);
   }

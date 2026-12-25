@@ -81,6 +81,8 @@ A strike's wounds are taken when its blow lands, a moment the rules set (`BLOW_L
 
 The board's view hears the battle's events beside its state, and shows a wound as blood thrown away from the striker, more of it the worse the wound, which stays on the ground for the rest of the battle; what has no blood (skeletons) sheds splinters of bone. Every look draws it its own way, pixel art in whole art pixels. It is only for show: no rule reads it, and a miss spills nothing.
 
+Whoever is struck at turns to face the striker, and a blow that wounds shows at the moment it lands: it throws the wounded fighter back a step, folds it over and lets it up again (Michal, 25 December 2026), in every look. It is over before the computer's next fighter acts. A miss shows nothing yet, and a deadly blow goes straight to the fall.
+
 ## Melee depth (first try)
 
 - **Zone of control:** walking into a hex next to a standing enemy ends the walk.

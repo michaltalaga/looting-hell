@@ -2,6 +2,7 @@ import { Color3, Matrix, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, Mesh, Scene } from "@babylonjs/core";
 import type { Activity, BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
 import type { Point } from "../../../domain/battle/point";
+import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { FighterFigure, HeldPart } from "../fighterFigure";
 import type { BakedBody, ClipRows } from "./bakedBody";
 import { BAKE_FPS, bakeBody, shownRow, stillAt, UNTINTED } from "./bakedBody";
@@ -17,10 +18,12 @@ import { reachIn } from "./weaponReach";
 
 /** The clip each thing a fighter does plays. */
 const CLIPS: Readonly<Record<Activity, string>> = { idle: "idle", walking: "walk", running: "run", striking: "attack", down: "death" };
+/** The clip of a fighter whom a blow has just wounded, played while it does nothing else. */
+const REELING = "hit";
 /** Only these clips are baked: a body's model holds many more. */
-const PLAYED = new Set(Object.values(CLIPS));
+const PLAYED = new Set([...Object.values(CLIPS), REELING]);
 /** Clips that play once from their start and then hold their last frame. */
-const PLAYED_ONCE = new Set(["death"]);
+const PLAYED_ONCE = new Set([CLIPS.down, REELING]);
 /** Clips that take a fighter along its way. */
 const STEPPED = new Set([CLIPS.walking, CLIPS.running]);
 /** Rows a second of those, twice as fine as the rest: a foot on the ground is seen to slip by up to a row. */
@@ -48,6 +51,8 @@ const AS_THE_MODEL: FighterDress = { body: () => {}, held: () => {} };
 interface Shown {
   clip: string;
   startedAt: number;
+  /** A blow has just wounded it. */
+  reels: boolean;
   offset: number;
   at: Point;
   walked: number;
@@ -131,6 +136,15 @@ export class FighterCrowd {
     return { position: shown.position.clone(), turn: shown.turn, placement, row: shown.row, body };
   }
 
+  /** Something happened in the battle just now: a fighter whom a blow has wounded reels, unless it falls or has something else to do. */
+  announce(event: TacticalSessionEvent): void {
+    const shown = event.type === "struck" && event.wounds > 0 ? this.shown.get(event.defenderId) : undefined;
+    if (!shown) return;
+    shown.reels = true;
+    // One still reeling from the last blow starts over.
+    shown.clip = "";
+  }
+
   /** How tall a figure stands, in metres; null while its body is loading. */
   heightOf(figure: FighterFigure): number | null {
     return this.body(figure.body)?.height ?? null;
@@ -194,13 +208,16 @@ export class FighterCrowd {
 
   /** Keeps track of what a fighter shows: a new clip starts from its first frame, and the fighter turns smoothly. */
   private follow(fighter: BattleFighter, body: BakedBody, time: number, elapsed: number): Shown {
-    const clip = clipFor(fighter.activity, body);
     const facing = Math.atan2(fighter.facing.x, fighter.facing.z);
     let shown = this.shown.get(fighter.id);
     if (!shown) {
-      shown = { clip: "", startedAt: time, offset: 0, at: fighter.at, walked: 0, turn: facing, step: 0, position: new Vector3(), row: 0 };
+      shown = { clip: "", startedAt: time, reels: false, offset: 0, at: fighter.at, walked: 0, turn: facing, step: 0, position: new Vector3(), row: 0 };
       this.shown.set(fighter.id, shown);
     }
+    const reeling = body.clips.get(REELING);
+    const over = shown.clip === REELING && shown.row === reeling?.end;
+    shown.reels &&= fighter.activity === "idle" && reeling !== undefined && !over;
+    const clip = shown.reels ? REELING : clipFor(fighter.activity, body);
     if (shown.clip !== clip) {
       const rows = body.clips.get(clip);
       shown.clip = clip;

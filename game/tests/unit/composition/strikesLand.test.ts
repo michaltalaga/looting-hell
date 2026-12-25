@@ -4,6 +4,7 @@ import { Matrix, NullEngine, Scene, VertexBuffer } from "@babylonjs/core";
 import type { Mesh, TransformNode } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { BattleFighter } from "../../../src/domain/battle/battleState";
+import { COMPUTER_PAUSE } from "../../../src/application/battle/tactics/tacticalBattle";
 import { doneStriking, followingThrough, swinging } from "../../../src/domain/battle/blow";
 import { FighterCrowd } from "../../../src/presentation/battle/babylon/fighterCrowd";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
@@ -126,6 +127,19 @@ describe("a fall", () => {
     expect(rows[0]).toBe(start);
     expect(rows.at(-1)).toBe(end);
     for (const [index, row] of rows.entries()) expect(row).toBeGreaterThanOrEqual(rows[index - 1] ?? start);
+  });
+});
+
+describe.each(Object.entries(LOOKS))("a wounding blow in %s", (_look, draw) => {
+  it("makes everybody reel, for no longer than it takes till the next one acts", async () => {
+    const { landsAfter, endsAfter } = USUAL_PLAYBACK.strike;
+    for (const type of TYPES) {
+      const figure = figureFor(type, draw);
+      await strikeOf(figure, NEXT);
+      const { start, end, rate } = crowd.bakedBodies().find(({ url }) => url === figure.body)!.clips.get("hit")!;
+      expect(end, type.id).toBeGreaterThan(start);
+      expect((end - start) / rate, type.id).toBeLessThan(endsAfter - landsAfter + COMPUTER_PAUSE);
+    }
   });
 });
 

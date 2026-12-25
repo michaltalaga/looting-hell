@@ -1,8 +1,9 @@
 import { Color3, DirectionalLight, HemisphericLight, Matrix, Mesh, NullEngine, PointLight, Scene, Vector3 } from "@babylonjs/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BattleFighter, BattleState } from "../../../../src/domain/battle/battleState";
 import type { PropDefinition, PropKind } from "../../../../src/domain/model/battlefield";
 import type { FighterLook } from "../../../../src/domain/model/look";
+import type { TacticalSessionEvent } from "../../../../src/domain/battle/tacticalEvents";
 import type { BakeOptions } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { BAKE_FPS, bakeBody, partName, shownRow } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { BattleStage } from "../../../../src/presentation/battle/babylon/battleStage";
@@ -32,6 +33,7 @@ const ground = slabGround((board) => new HexSpace(board));
 const STEP = 1 / 60;
 const FILES: Record<string, Uint8Array> = {
   [modelPath("bodies", "man")]: tinyFigure(),
+  [modelPath("bodies", "reeling")]: tinyFigure(["body"], undefined, undefined, ["idle", "walk", "hit", "death"]),
   [modelPath("parts", "club")]: tinyPart(),
   [modelPath("props", "house")]: tinyPart(HOUSE_WIDTH),
   [modelPath("props", "broken")]: new Uint8Array([1, 2, 3]),
@@ -39,8 +41,12 @@ const FILES: Record<string, Uint8Array> = {
 };
 const MADE = new Set(Object.keys(FILES));
 const modelUrl: ModelUrl = (collection, id) => (MADE.has(modelPath(collection, id)) ? modelPath(collection, id) : null);
+/** What the battle tells of a blow by "b" at "a". */
+const blowAt = (wounds: number): TacticalSessionEvent => ({ type: "struck", attackerId: "b", defenderId: "a", weaponId: "club", result: wounds > 0 ? "wounded" : "missed", wounds });
 const LOOK: FighterLook = { body: "man", skin: "#c08060", head: null, hat: null, rightHand: "club", leftHand: null, back: null, clothes: {} };
 const FIGURE = figureOf(LOOK, modelUrl, () => null) as FighterFigure;
+/** One that has a clip for being hit. */
+const REELING: FighterFigure = { ...FIGURE, body: modelPath("bodies", "reeling") };
 /** The tiny figure holds its club at the one socket it has. */
 const HOLDING: FighterFigure = { ...FIGURE, held: [{ model: modelPath("parts", "club"), bone: "socket_hand_r", fit: null }, { model: modelPath("parts", "club"), bone: "socket_none", fit: null }] };
 /** The club raised half a metre along the socket's own up. */
@@ -305,6 +311,68 @@ describe("the fighter crowd", () => {
     expect(crowd.poseOf("a", FIGURE)!.row).toBe(held);
     crowd.dispose();
   });
+
+  describe("shows a fighter whom a blow wounds", () => {
+    /** Longer than a tiny figure's clip, in seconds. */
+    const LONG = 1.5;
+    const standing = fighterOf("a", "south");
+
+    /** A crowd of that one fighter, which `shows` the clip it plays after a moment more, doing what it is given to do. */
+    async function struckCrowd(figure: FighterFigure = REELING) {
+      const { crowd } = await crowdWith([standing], figure);
+      let time = 0.1;
+      const shows = (seconds: number, fighter: BattleFighter = standing) => {
+        time += seconds;
+        crowd.draw([fighter], () => figure, time);
+        const { row, body } = crowd.poseOf("a", figure)!;
+        return [...body.clips].find(([, clip]) => row >= clip.start && row <= clip.end)?.[0];
+      };
+      expect(shows(STEP)).toBe("idle");
+      return { crowd, shows };
+    }
+
+    it("reeling from it once, then standing as before", async () => {
+      const { crowd, shows } = await struckCrowd();
+      crowd.announce(blowAt(2));
+      expect(shows(STEP)).toBe("hit");
+      expect(shows(STEP)).toBe("hit");
+      shows(LONG);
+      for (let passed = 0; passed < LONG; passed += 10 * STEP) expect(shows(10 * STEP)).toBe("idle");
+    });
+
+    it("reeling anew from the next blow", async () => {
+      const { crowd, shows } = await struckCrowd();
+      const { start } = crowd.bakedBodies()[0]!.clips.get("hit")!;
+      crowd.announce(blowAt(2));
+      shows(STEP);
+      shows(LONG / 3);
+      expect(crowd.poseOf("a", REELING)!.row).toBeGreaterThan(start);
+      crowd.announce(blowAt(1));
+      shows(STEP);
+      expect(crowd.poseOf("a", REELING)!.row).toBe(start);
+    });
+
+    it("standing still when it is missed", async () => {
+      const { crowd, shows } = await struckCrowd();
+      crowd.announce(blowAt(0));
+      expect(shows(STEP)).toBe("idle");
+    });
+
+    it("falling when it kills, and walking when it has somewhere to go, with no reeling afterwards", async () => {
+      for (const [activity, clip] of [["down", "death"], ["walking", "walk"]] as const) {
+        const { crowd, shows } = await struckCrowd();
+        crowd.announce(blowAt(2));
+        expect(shows(STEP, { ...standing, activity })).toBe(clip);
+        expect(shows(STEP)).toBe("idle");
+      }
+    });
+
+    it("standing still when its body has no such clip", async () => {
+      const { crowd, shows } = await struckCrowd(FIGURE);
+      crowd.announce(blowAt(2));
+      expect(shows(STEP)).toBe("idle");
+    });
+  });
 });
 
 describe("instance batches", () => {
@@ -389,6 +457,14 @@ describe("the battle stage", () => {
     for (let passed = 0; passed < 3; passed += STEP) stage.draw(frame());
     expect(drawn("blood drops")).toBe(0);
     expect(drawn("blood spots")).toBe(spilled);
+    stage.dispose();
+  });
+
+  it("tells the fighters what happens to them", async () => {
+    const stage = await readyStage();
+    const told = vi.spyOn(stage.crowd, "announce");
+    stage.announce(blowAt(2));
+    expect(told).toHaveBeenCalledWith(blowAt(2));
     stage.dispose();
   });
 

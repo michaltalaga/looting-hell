@@ -17,10 +17,10 @@ const triangle = (x: number, top: number, width = 0.2) => new Float32Array([x, 0
 
 /**
  * A skinned figure: meshes named as asked ("body" and "head"), bones "hips" and "socket_hand_r", animations
- * "idle" and "walk"; or, where it shares its clips, no animations and the clips' file named in its skeleton.
+ * "idle" and "walk", or others; or, where it shares its clips, no animations and the clips' file named in its skeleton.
  * Its meshes can take the shape named, if one is.
  */
-export function tinyFigure(meshNames: readonly string[] = ["body", "head"], sharedClips?: string, shape?: string): Uint8Array {
+export function tinyFigure(meshNames: readonly string[] = ["body", "head"], sharedClips?: string, shape?: string, clips: readonly string[] = ["idle", "walk"]): Uint8Array {
   const chunks: Chunk[] = [
     { data: triangle(-0.2, 1.5), target: ARRAY_BUFFER },
     { data: triangle(0, 1.8), target: ARRAY_BUFFER },
@@ -58,7 +58,7 @@ export function tinyFigure(meshNames: readonly string[] = ["body", "head"], shar
       { bufferView: 5, componentType: FLOAT, count: 2, type: "SCALAR", min: [0], max: [1] },
       { bufferView: 6, componentType: FLOAT, count: 2, type: "VEC4" },
     ],
-    ...(sharedClips ? {} : { animations: turnsOf(["idle", "walk"], hips) }),
+    ...(sharedClips ? {} : { animations: turnsOf(clips, hips) }),
   };
   return glb(json, chunks);
 }
