@@ -68,6 +68,7 @@ export class OpeningTimeline {
   private begin(): void {
     if (this.hurried) {
       this.at = "over";
+      this.announce({ type: "openingSkipped" });
       return;
     }
     this.at = "battle";

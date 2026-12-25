@@ -16,7 +16,7 @@ export type GameSound =
   | "anvil"
   | "bell"
   | "heartbeat"
-  | "fate-told"
+  | "slam"
   | "deploy"
   | "round-drum"
   | "war-cry"

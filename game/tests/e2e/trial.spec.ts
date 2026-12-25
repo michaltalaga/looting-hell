@@ -235,6 +235,11 @@ test.describe("in a person's browser", () => {
     await page.getByTestId("sound").getByRole("button").click();
     await page.getByRole("slider", { name: "Master volume" }).fill("0");
     await expect.poll(() => listener.loudness(), DRAWN).toBeLessThan(UNHEARD);
+
+    expect(kinds()).not.toContain("music-defeat");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Retreat" }).click();
+    await expect.poll(kinds, DRAWN).toContain("music-defeat");
   });
 });
 

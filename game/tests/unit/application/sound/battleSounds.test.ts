@@ -43,11 +43,12 @@ function setUp({ figure = null as string | null } = {}) {
 const blow = (weaponId: string, result: "missed" | "wounded"): TacticalSessionEvent => ({ type: "struck", attackerId: "meg", defenderId: "guard", weaponId, result, wounds: result === "wounded" ? 2 : 0 });
 
 describe("a battle's sounds", () => {
-  it("are its music and its place until it is left, and nothing after", () => {
+  it("are those of its place until it is left, the camp's music ending, and nothing after", () => {
     const { player, sounds, tell } = setUp();
     const stop = sounds.start();
-    expect(player.pieces.at(-1)).toEqual({ pieces: LOOTING_HELL_SOUNDS.music.battle, times: "round" });
+    expect(player.pieces.at(-1)?.pieces).toEqual([]);
     expect(player.places.at(-1)?.beds).toEqual(places["country"]!.beds);
+    player.music(LOOTING_HELL_SOUNDS.music.battle);
     stop();
     expect(player.pieces.at(-1)?.pieces).toEqual([]);
     expect(player.places.at(-1)).toBeNull();
@@ -107,15 +108,6 @@ describe("a battle's sounds", () => {
     tell({ type: "roundStarted", round: 2 });
     tell({ type: "tacticalRefused", refusal: "notYourTurn" as never });
     expect(player.heard()).toEqual(["click", "deploy", "war-cry", "round-drum", "refusal"]);
-  });
-
-  it("end in the music of whoever won, once", () => {
-    const { player, sounds, tell } = setUp();
-    sounds.start();
-    tell({ type: "battleWon", sideId: PLAYER });
-    expect(player.pieces.at(-1)).toEqual({ pieces: ["music-victory"], times: "once" });
-    tell({ type: "battleWon", sideId: RIVAL });
-    expect(player.pieces.at(-1)).toEqual({ pieces: ["music-defeat"], times: "once" });
   });
 
   it("have a footstep every stride a fighter walks, on the ground it walks on, and none while it stands", () => {

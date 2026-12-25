@@ -2,7 +2,7 @@ import KEPT_FILES from "virtual:kept-files";
 import { FIRST_TRIAL_LOOK, trialLooks } from "./composition/composeTrial";
 import { composeTactics } from "./composition/composeTactics";
 import type { GameSounds } from "./composition/composeSound";
-import { hearBattle } from "./composition/composeSound";
+import { battleSplashes, hearBattle } from "./composition/composeSound";
 import type { BattleEncounter } from "./domain/contracts/battleEncounter";
 import type { BattleReadyRoster } from "./domain/contracts/battleReadyRoster";
 import type { BattleReport } from "./domain/contracts/battleReport";
@@ -33,7 +33,7 @@ export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleE
   const host = document.body.appendChild(document.createElement("div"));
   const screen = new TacticsScreen(host, boardEngine, look);
   screen.offerLooks(looks, (id) => settings.write(MISSION_LOOK_SETTING, id));
-  const splash = browserSplash(window);
+  const splash = { ...browserSplash(window), announce: battleSplashes(sounds) };
   screen.openWith({ place: encounter?.name ?? "", ...splash });
   screen.endWith(splash);
   return new Promise((resolve) => {

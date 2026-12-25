@@ -60,6 +60,6 @@ describe("a battle's opening in time", () => {
     expect(timeline.stage).toBe("waiting");
     timeline.frame(STEP, true);
     expect(timeline.stage).toBe("over");
-    expect(moments).toEqual([]);
+    expect(moments).toEqual(["openingSkipped"]);
   });
 });

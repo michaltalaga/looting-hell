@@ -2,7 +2,7 @@ import KEPT_FILES from "virtual:kept-files";
 import type { TrialMood } from "./composition/composeTrial";
 import { bandSizeFrom, composeTrial, FIRST_TRIAL_LOOK, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_CHOICES, TRIAL_MOODS, trialLooks, trialPlaces } from "./composition/composeTrial";
 import { browserSplash } from "./composition/browserSplash";
-import { composeSound, hearBattle } from "./composition/composeSound";
+import { battleSplashes, composeSound, hearBattle } from "./composition/composeSound";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
 import { keptAddresses } from "./infrastructure/site/keptAddresses";
@@ -49,10 +49,11 @@ const trial = composeTrial({
   random: new SeededRandom(seedFrom(search, () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(Math.random() * SEED_RANGE))),
   finish: () => window.location.reload(),
 });
-const splash = browserSplash(window);
+const sounds = composeSound(window, settings);
+const splash = { ...browserSplash(window), announce: battleSplashes(sounds) };
 screen.openWith({ place: place.name, ...splash });
 screen.endWith(splash);
-hearBattle(screen, trial, composeSound(window, settings));
+hearBattle(screen, trial, sounds);
 trial.battle.start();
 
 /** Shows the battle in this mood, and the choices with it: the other places' pictures are in the same one. */

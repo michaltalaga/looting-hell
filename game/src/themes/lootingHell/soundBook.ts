@@ -50,7 +50,7 @@ const BATTLE = kind("battle", {
   deploy: ["Set down", 0.4],
   fall: ["A body falls", 0.6],
   heartbeat: ["A fate awaited", 0.7],
-  "fate-told": ["A fate told", 0.8],
+  slam: ["A word slams down", 0.8],
   bell: ["A fighter died", 0.5],
 });
 

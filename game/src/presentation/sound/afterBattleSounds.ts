@@ -11,7 +11,7 @@ export function afterBattleSounds(player: Pick<SoundPlayer, "play" | "hush" | "p
   return (moment) => {
     switch (moment.type) {
       case "opened":
-        player.prepare(["heartbeat", "fate-told", "bell"]);
+        player.prepare(["heartbeat", "slam", "bell"]);
         break;
       case "fateAwaited":
         for (const part of HEARTBEATS) player.play("heartbeat", { after: part * moment.seconds });
@@ -19,7 +19,7 @@ export function afterBattleSounds(player: Pick<SoundPlayer, "play" | "hush" | "p
       // Told all at once, many fates are one blow: the player takes a sound asked for again at the same moment as one.
       case "fateRevealed":
         player.hush("heartbeat");
-        player.play("fate-told");
+        player.play("slam");
         if (moment.fate === "dead") player.play("bell", { after: TOLLS_AFTER });
         break;
       case "closed":

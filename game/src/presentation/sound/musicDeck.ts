@@ -4,6 +4,8 @@ import { rollBetween } from "../../domain/ports/randomSource";
 import { fadeTo } from "./fades";
 
 const FADE_IN = 1.5;
+/** A piece played once, such as a fanfare, starts at once. */
+const FADE_IN_ONCE = 0.05;
 const FADE_OUT = 1.5;
 /** Seconds of quiet between two pieces. */
 const BREATH = 4;
@@ -65,7 +67,7 @@ export class MusicDeck {
     const gain = context.createGain();
     gain.gain.value = 0;
     context.createMediaElementSource(element).connect(gain).connect(output);
-    fadeTo(gain.gain, piece.volume, FADE_IN, context.currentTime);
+    fadeTo(gain.gain, piece.volume, this.round ? FADE_IN : FADE_IN_ONCE, context.currentTime);
     const playing = { element, gain };
     this.playing = playing;
     const over = () => {

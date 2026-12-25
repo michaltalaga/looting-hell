@@ -30,7 +30,7 @@ export interface HeardBattle {
   readonly landsAfter: number;
 }
 
-/** What is heard of a battle: its music and surroundings, each blow, cry and fall, and the footsteps of the fighters in sight. */
+/** What is heard of a battle once it can be played: its surroundings, each blow, cry and fall, and the footsteps of the fighters in sight. */
 export class BattleSounds {
   private readonly player: SoundPlayer;
   private readonly theme: SoundTheme;
@@ -44,10 +44,10 @@ export class BattleSounds {
     this.heard = heard;
   }
 
-  /** The player comes onto the battlefield. Returns what ends it: the music and surroundings stop. */
+  /** The player comes onto the battlefield, where the camp's music ends. Returns what ends it: whatever music was begun meanwhile and the surroundings stop. */
   start(): () => void {
     const { battle, terrain, props } = this.heard;
-    this.player.music(this.theme.music.battle);
+    this.player.music([]);
     this.player.surround(surroundingsOf(this.theme, terrain, battle.shown.board, props));
     this.player.prepare(["deploy", "round-drum", "war-cry", "refusal", "fall", this.theme.steps[terrain.soil]]);
     const stopListening = battle.listen((event) => this.hear(event));
@@ -94,9 +94,6 @@ export class BattleSounds {
         break;
       case "struck":
         this.land(this.weapon(event.weaponId), event.result === "wounded", event.defenderId);
-        break;
-      case "battleWon":
-        this.player.music([event.sideId === this.heard.battle.sideId ? "music-victory" : "music-defeat"], "once");
         break;
       default:
     }

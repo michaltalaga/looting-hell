@@ -8,6 +8,7 @@ import { isAutomated } from "../presentation/sound/automatedBrowser";
 import type { TacticsScreen } from "../presentation/battle/tactics/tacticsScreen";
 import { clicksHeard, onBackground, onTouch } from "../presentation/sound/pageListeners";
 import { SoundTray } from "../presentation/sound/soundTray";
+import { splashSounds } from "../presentation/sound/splashSounds";
 import { WebAudioPlayer } from "../presentation/sound/webAudioPlayer";
 import { LOOTING_HELL_SOUNDS } from "../themes/lootingHell/sounds";
 import type { ComposedTactics } from "./composeTactics";
@@ -48,6 +49,9 @@ export function composeSound(window: Window & typeof globalThis, settings: Setti
 }
 
 export const campSounds = (player: SoundPlayer): CampSounds => new CampSounds(player, LOOTING_HELL_SOUNDS);
+
+/** What a battle's splashes, as it opens and as it ends, are heard by. */
+export const battleSplashes = ({ player }: GameSounds) => splashSounds(player, LOOTING_HELL_SOUNDS.music.battle);
 
 /** Shows a battle on its screen, heard from here on, with the sound options in its bar. Returns what silences it, once it is over. */
 export function hearBattle(screen: TacticsScreen, tactics: ComposedTactics, { player, options }: GameSounds): () => void {

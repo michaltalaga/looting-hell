@@ -12,7 +12,7 @@ describe("the sounds of the screen after a battle", () => {
     const { player, announce } = setUp();
     announce({ type: "opened" });
     expect(player.heard()).toEqual([]);
-    expect([...player.prepared]).toEqual(expect.arrayContaining(["heartbeat", "fate-told", "bell"]));
+    expect([...player.prepared]).toEqual(expect.arrayContaining(["heartbeat", "slam", "bell"]));
   });
 
   it("are a heart beating ever faster for as long as a fate is awaited", () => {
@@ -28,10 +28,10 @@ describe("the sounds of the screen after a battle", () => {
   it("are a blow as a fate is told, the heart stopped, and a bell only for the dead", () => {
     const { player, announce } = setUp();
     announce({ type: "fateRevealed", fate: "wounded" });
-    expect(player.heard()).toEqual(["fate-told"]);
+    expect(player.heard()).toEqual(["slam"]);
     expect(player.hushed).toEqual(["heartbeat"]);
     announce({ type: "fateRevealed", fate: "dead" });
-    expect(player.heard()).toEqual(["fate-told", "bell"]);
+    expect(player.heard()).toEqual(["slam", "bell"]);
   });
 
   it("stop when the player leaves in the middle of a wait", () => {
