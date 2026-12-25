@@ -1,0 +1,151 @@
+// @vitest-environment jsdom
+import type { Mesh, TargetCamera } from "@babylonjs/core";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { figureOf } from "../../../../src/application/figures";
+import type { AfterBattleView, Fought } from "../../../../src/presentation/afterBattle/afterBattleView";
+import { bandAtGate } from "../../../../src/presentation/afterBattle/babylon/bandAtGate";
+import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
+import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
+import { CAMP_CLIPS, LOOK, PICTURES } from "../camp/campFixtures";
+import { NullStage } from "../camp/nullStage";
+
+const PATIENCE_MS = 15_000;
+const FRAME_TIME = 100;
+const SECOND = 10;
+/** Frames enough to have everybody made ready, or to be done with whatever moves. */
+const LONG = 40;
+const CLIPS = ["idle", "get-up"];
+
+const person = (id: string, fell: boolean, recruitId = "rioter"): Fought => ({ id, recruitId, fell, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), tag: document.createElement("button") });
+
+let art = smoothArt;
+let stage: NullStage;
+let view: AfterBattleView;
+let fought: readonly Fought[];
+let arrive: () => void;
+
+const read = (url: string) => {
+  if (url === "/gate.glb") return new Promise<Uint8Array>((resolve) => (arrive = () => resolve(tinyPart(1))));
+  return Promise.resolve(url === CAMP_CLIPS ? tinyClips(CLIPS) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
+};
+const show = (still = false) => {
+  view = bandAtGate(() => stage.engine, read, art.camp, () => still)({ look: LOOK, pictures: PICTURES }, fought);
+  document.body.append(view.element);
+};
+const draw = (frames: number) => stage.draw(frames, FRAME_TIME);
+const drawOpen = async () => {
+  await draw(1);
+  arrive();
+  await draw(LONG);
+};
+const camera = () => (stage.scene.activeCamera as TargetCamera).position.clone();
+/** How everybody's body is held, each by the first frame of its animation that it plays. */
+const poses = () => {
+  const bodies = stage.scene.meshes.filter((mesh) => mesh.name.endsWith("body") && (mesh as Mesh).thinInstanceCount > 0) as Mesh[];
+  return bodies.flatMap((mesh) => {
+    const settings = (mesh.geometry?.getVerticesData("bakedVertexAnimationSettingsInstanced") ?? []) as readonly number[];
+    return Array.from({ length: mesh.thinInstanceCount }, (_, index) => settings[index * 4] ?? Number.NaN);
+  });
+};
+/** How tall somebody is to the pointer, in pixels. */
+const tall = (id: string) => Number.parseFloat(fought.find((each) => each.id === id)?.tag.style.height ?? "");
+
+beforeEach(() => {
+  stage = new NullStage(1200, 800);
+  fought = [person("a", true), person("b", true), person("c", false)];
+});
+afterEach(async () => {
+  view.dispose();
+  await stage.leave();
+});
+
+describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the band before the gate in %s", { timeout: PATIENCE_MS }, (_, drawnIn) => {
+  beforeAll(() => {
+    art = drawnIn;
+  });
+
+  it("opens once everything is there, everybody with their tag on the page", async () => {
+    show();
+    let isOpen = false;
+    void view.opened.then(() => (isOpen = true));
+    await draw(LONG);
+    expect(isOpen).toBe(false);
+    arrive();
+    await draw(LONG);
+    expect(isOpen).toBe(true);
+    expect(view.element.dataset["state"]).toBe("ready");
+    expect(poses()).toHaveLength(3);
+    for (const { tag } of fought) expect(tag.isConnected && tag.style.transform !== "").toBe(true);
+  });
+
+  it("comes close to the one whose fate is awaited, and goes back to everybody after", async () => {
+    show();
+    await drawOpen();
+    const before = camera();
+    view.awaitFate("a");
+    await draw(LONG);
+    const close = camera();
+    expect(close.subtract(before).length()).toBeGreaterThan(1);
+    view.lookAtAll();
+    await draw(LONG);
+    expect(camera().subtract(before).length()).toBeLessThan(0.1);
+  });
+
+  it("goes there at once for whoever wants no motion", async () => {
+    show(true);
+    await drawOpen();
+    view.awaitFate("b");
+    await draw(1);
+    const close = camera();
+    await draw(SECOND);
+    expect(camera().subtract(close).length()).toBeLessThan(0.01);
+  });
+});
+
+describe("the fallen before the gate", { timeout: PATIENCE_MS }, () => {
+  beforeAll(() => {
+    art = smoothArt;
+  });
+
+  it("lie still until their own fate is awaited, stir then, and get up only if they live", async () => {
+    show();
+    await drawOpen();
+    const lying = poses();
+    await draw(SECOND);
+    expect(poses()).toEqual(lying);
+
+    view.awaitFate("a");
+    await draw(4);
+    const stirring = poses();
+    expect(stirring).not.toEqual(lying);
+    // Only one of them does.
+    expect(stirring.filter((pose) => lying.includes(pose)).length).toBeGreaterThanOrEqual(2);
+
+    view.showFate("a", "dead");
+    await draw(LONG);
+    expect(poses()).toEqual(lying);
+
+    view.showFate("b", "recovered");
+    await draw(LONG);
+    // They stand as the one who never fell does, and the dead lies as before.
+    expect(poses().filter((pose) => lying.includes(pose))).toHaveLength(3);
+    expect(new Set(poses()).size).toBe(2);
+    expect(tall("b")).toBeGreaterThan(tall("a"));
+  });
+
+  it("show a fate once, whatever is asked after it is known, and leave out whoever has no figure", async () => {
+    fought = [person("a", true), person("ghost", true, "ghost")];
+    show();
+    await drawOpen();
+    expect(poses()).toHaveLength(1);
+    view.showFate("a", "recovered");
+    view.showFate("ghost", "dead");
+    await draw(LONG);
+    const standing = poses();
+    view.showFate("a", "dead");
+    view.awaitFate("a");
+    view.awaitFate("nobody");
+    await draw(LONG);
+    expect(poses()).toEqual(standing);
+  });
+});

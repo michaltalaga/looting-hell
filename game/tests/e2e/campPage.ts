@@ -89,3 +89,12 @@ export async function chooseMission(page: Page, name?: string) {
   }
   await expect(page.getByRole("button", { name: "Start the mission" })).toBeEnabled();
 }
+
+/** After a battle: learns every fallen fighter's fate at once and goes on to what the battle brought. */
+export async function learnFates(page: Page, { timeout }: { readonly timeout?: number } = {}) {
+  const afterBattle = page.getByTestId("after-battle");
+  await expect(afterBattle).toHaveAttribute("data-phase", /choosing|known/, timeout === undefined ? {} : { timeout });
+  if ((await afterBattle.getAttribute("data-phase")) === "choosing") await afterBattle.getByRole("button", { name: "Tell me all of them" }).click();
+  await afterBattle.getByRole("button", { name: "Count the loot" }).click();
+  await expect(page.getByTestId("aftermath-screen")).toBeVisible();
+}

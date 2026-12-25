@@ -229,6 +229,8 @@ export interface FallenModel extends VeteranModel {
 
 export interface AftermathScreenModel {
   readonly kind: "aftermath";
+  /** Tells one battle from another. */
+  readonly battleId: string;
   readonly warbandType: string;
   readonly title: string;
   /** The mission fought for, by name. */

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { NullEngine, Vector3 } from "@babylonjs/core";
-import type { AbstractMesh, Matrix, Mesh, Scene, TargetCamera } from "@babylonjs/core";
+import { Vector3 } from "@babylonjs/core";
+import type { AbstractMesh, Matrix, Mesh, TargetCamera } from "@babylonjs/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
 import { roadCampScene } from "../../../../src/presentation/camp/babylon/roadCampScene";
@@ -9,8 +9,8 @@ import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts"
 import type { SheetSight } from "../../../../src/presentation/dom/board/missionBoardView";
 import { POSES } from "../../../../src/presentation/camp/road/poses";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
-import { withCubeTextures } from "../../support/cubeTextures";
 import { building, CAMP, CAMP_CLIPS, fighter, LOOK, mission, PICTURES, settle, SHEETS, WOMAN } from "./campFixtures";
+import { NullStage } from "./nullStage";
 
 const SIZE = { width: 1200, height: 800 };
 const CLIPS = Object.values(POSES).map(({ clip }) => clip);
@@ -18,7 +18,7 @@ const CLIPS = Object.values(POSES).map(({ clip }) => clip);
 const FRAMES = 12;
 
 let art = smoothArt;
-let engine: NullEngine;
+let stage: NullStage;
 let scene: CampScene;
 let picks: CampTarget[];
 let reads: string[];
@@ -42,27 +42,14 @@ const read = (url: string) => {
   return Promise.resolve(url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 
-/** What the page's clock says, in milliseconds: it moves on only as frames are drawn, so a walk takes the same frames on any machine. */
-let clock = 0;
+/** In milliseconds. */
 const FRAME_TIME = 100;
 /** Frames enough to walk up to the board and have its sheets swapped, or to walk back from it. */
 const WALK = 15;
-const makeScene = () => roadCampScene(() => engine, read, art.camp)({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts);
+const makeScene = () => roadCampScene(() => stage.engine, read, art.camp)({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts);
 
-/** Every timer turn draws one frame, as the render loop would. */
-async function draw(frames = FRAMES): Promise<void> {
-  for (let frame = 0; frame < frames; frame += 1) {
-    await settle();
-    clock += FRAME_TIME;
-    engine._renderLoop();
-  }
-}
-
-const drawn = (): Scene => {
-  const [found] = engine.scenes;
-  if (!found) throw new Error("No scene");
-  return found;
-};
+const draw = (frames = FRAMES) => stage.draw(frames, FRAME_TIME);
+const drawn = () => stage.scene;
 const camera = () => drawn().activeCamera as TargetCamera;
 const at = (selector: string) => {
   const found = scene.element.querySelector<HTMLElement>(selector);
@@ -95,20 +82,7 @@ beforeEach(() => {
   gate = Promise.resolve();
   asked = [];
   drawSheets = SHEETS;
-  vi.spyOn(performance, "now").mockImplementation(() => clock);
-  vi.stubGlobal(
-    "ResizeObserver",
-    class {
-      observe(): void {}
-      disconnect(): void {}
-    },
-  );
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(SIZE.width);
-  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(SIZE.height);
-  // The page draws no canvas of its own here.
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-  engine = withCubeTextures(new NullEngine({ renderWidth: SIZE.width, renderHeight: SIZE.height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 }));
-  vi.spyOn(engine, "createDepthStencilTexture").mockImplementation((_size, _options, target) => target.texture as never);
+  stage = new NullStage(SIZE.width, SIZE.height);
   whereabouts = new Whereabouts();
   scene = makeScene();
   document.body.append(scene.element);
@@ -116,9 +90,7 @@ beforeEach(() => {
 
 afterEach(async () => {
   scene.dispose();
-  await vi.waitFor(() => expect(engine.isDisposed).toBe(true));
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
+  await stage.leave();
 });
 
 /** Every frame goes through a whole camp, which takes a busy machine a while. */
@@ -245,7 +217,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(at('[data-plot="smithy"]').style.cssText).toBe(plate);
     // What is raised later comes into a camp that stays in sight.
     scene.show({ ...CAMP, buildings: [building("smithy", 2)] });
-    engine._renderLoop();
+    stage.engine._renderLoop();
     expect(scene.element.classList.contains("curtained")).toBe(false);
   });
 
@@ -404,7 +376,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       const come = vi.fn();
       void board().comeUp(sheetsOver().over, true).then(come);
       scene.show(CAMP);
-      engine._renderLoop();
+      stage.engine._renderLoop();
       expect(fromBoard()).toBeLessThan(4);
       expect(come).not.toHaveBeenCalled();
       await draw();

@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { chooseMission, lineUp, takeMission } from "./campPage.ts";
+import { chooseMission, learnFates, lineUp, takeMission } from "./campPage.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { countPixels, expectPicturesShown, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
 
@@ -117,8 +117,8 @@ test("the muster leads into the mission: set the band down by hand, take turns w
   const banner = page.getByTestId("banner");
   await expect(banner).toContainText("Defeat");
   await banner.getByRole("button", { name: "Back to camp" }).click();
+  await learnFates(page, DRAWN);
   const aftermath = page.getByTestId("aftermath-screen");
-  await expect(aftermath).toBeVisible(DRAWN);
   await expect(aftermath).toContainText("Rob the toll-gate");
   await expect(aftermath).toContainText("Upkeep for this mission");
   await expect(page.getByTestId("fates").locator("[data-fighter]")).toHaveCount(band);
@@ -182,7 +182,7 @@ test.describe("in a small window, which is drawn faster", () => {
       const team = lineUp(page);
       for (const index of [0, 2, 3]) await team.nth(index).click();
       await page.getByRole("button", { name: "Quick battle" }).click();
-      await expect(page.getByTestId("aftermath-screen")).toBeVisible();
+      await expect(page.getByTestId("after-battle")).toBeVisible();
       for (let time = 0; time < 2; time += 1) {
         await page.getByTestId("history").getByRole("button", { name: "Go back", exact: true }).click();
         await page.getByRole("button", { name: /^Fight again: Before / }).click();

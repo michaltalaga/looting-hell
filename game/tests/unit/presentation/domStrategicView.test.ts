@@ -12,7 +12,7 @@ import { ParchmentBoard } from "../../../src/presentation/dom/board/parchmentBoa
 import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { NOW, ScriptedRandom, context, d100, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
-import { campStyles, settle } from "./camp/campFixtures";
+import { campStyles } from "./camp/campFixtures";
 
 const ctx = context();
 const camp = newCampaign(ctx);
@@ -33,6 +33,9 @@ const CAMP: CampScreenParts = {
 
 /** The board of missions, with a picture on the first mission's parchment alone. */
 const QUESTS = new ParchmentBoard(new Map([["toll-gate", "toll-gate.webp"]]));
+
+/** Longer than the title after a battle stands, and than a fate is waited for or looked at, in milliseconds. */
+const A_WHILE = 5000;
 
 let root: HTMLElement;
 let view: DomStrategicView;
@@ -284,7 +287,62 @@ describe("DOM strategic view: muster", () => {
 });
 
 describe("DOM strategic view: aftermath", () => {
-  it("tells the fates and goes back to camp", () => {
+  /** The style draws no 3D here, so everybody is shown as pictures, and the page says so. */
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  /** Shows what a battle led to, and lets the title over it pass. */
+  const showAfterBattle = async (state: CampaignState) => {
+    view.render(modelOf(state));
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+  };
+  const isTold = () => root.querySelector('[data-testid="aftermath-screen"]') !== null;
+
+  it("shows everybody who fought first, and what the battle brought only once the player knows every fate", async () => {
+    const state = mustered(ctx, camp);
+    const fought = run(state, { type: "recordBattle", report: report(state, { takenOut: [matriarch.id] }) }, { ...ctx, random: new ScriptedRandom([d100(1)]) });
+    await showAfterBattle(fought);
+    expect(testId("after-battle").querySelectorAll("[data-fighter]")).toHaveLength(6);
+    expect(isTold()).toBe(false);
+    expect(root.textContent).not.toContain("Dead");
+    // Drawn again, such as for the gold a tester adds, it goes on as it was.
+    const screen = testId("after-battle");
+    view.render(modelOf(withFunds(fought, 1000)));
+    expect(testId("after-battle")).toBe(screen);
+
+    testId("after-battle").querySelector<HTMLElement>(`button[data-fighter="${matriarch.id}"]`)?.click();
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+    expect(testId("after-battle").querySelector("[data-fate]")?.getAttribute("data-fate")).toBe("dead");
+    button("Count the loot").click();
+    expect(isTold()).toBe(true);
+    expect(root.querySelector('[data-testid="after-battle"]')).toBeNull();
+    // Told once, it isn't asked again.
+    view.render(modelOf(fought));
+    expect(isTold()).toBe(true);
+    // The next battle is.
+    const again = mustered(ctx, run(fought, { type: "enterCamp" }, ctx));
+    const next = run(again, { type: "recordBattle", report: { ...report(again), id: "next" } }, ctx);
+    await showAfterBattle(next);
+    expect(isTold()).toBe(false);
+  });
+
+  it("says what happens there to whoever listens, and that it is over once another screen opens", async () => {
+    const heard: string[] = [];
+    view = new DomStrategicView(root, CAMP, QUESTS, undefined, ({ type }) => heard.push(type));
+    const state = mustered(ctx, camp);
+    await showAfterBattle(run(state, { type: "recordBattle", report: report(state) }, ctx));
+    expect(heard).toEqual(["opened"]);
+    view.render(modelOf(camp));
+    expect(heard).toEqual(["opened", "closed"]);
+  });
+
+  it("tells the fates and goes back to camp", async () => {
     const state = mustered(ctx, camp);
     const battle = report(state, {
       loot: [{ lootId: "mammons-gold", amount: 15 }],
@@ -293,7 +351,8 @@ describe("DOM strategic view: aftermath", () => {
       abilitiesUsed: [{ abilityId: "riot", round: 1 }],
     });
     const fought = run(state, { type: "recordBattle", report: battle }, ctx);
-    view.render(modelOf(fought));
+    await showAfterBattle(fought);
+    button("Count the loot").click();
     expect(testId("aftermath-screen").textContent).toContain("Victory");
     expect(testId("aftermath-screen").textContent).toContain("Rob the toll-gate");
     expect(testId("aftermath-screen").textContent).toContain("Mission prize");
@@ -311,17 +370,20 @@ describe("DOM strategic view: aftermath", () => {
     const leader = fighterNamed(state, "Mother Geertruy");
     const deadly = { ...ctx, random: new ScriptedRandom([d100(1)]) };
     const fought = run(state, { type: "recordBattle", report: report(state, { takenOut: [leader.id] }) }, deadly);
-    view.render(modelOf(fought));
+    await showAfterBattle(fought);
+    button("Tell me all").click();
+    button("Count the loot").click();
     const cards = [...testId("fates").querySelectorAll("[data-fate]")];
     expect(cards.map((card) => [card.getAttribute("data-fighter"), card.getAttribute("data-fate")])).toEqual([[leader.id, "dead"]]);
-    await settle();
+    await vi.advanceTimersByTimeAsync(0);
     expect(cards[0]?.querySelector("img")?.getAttribute("src")).toBe(`${leader.recruitId}-hurt.png`);
     expect(testId("succession").textContent).toContain(fought.warband.fighters.find((f) => f.id === fought.lastAftermath?.newLeaderId)?.name);
   });
 
-  it("says when nothing was carried off", () => {
+  it("says when nothing was carried off", async () => {
     const state = mustered(ctx, camp);
-    view.render(modelOf(run(state, { type: "recordBattle", report: report(state, { winner: "them" }) }, ctx)));
+    await showAfterBattle(run(state, { type: "recordBattle", report: report(state, { winner: "them" }) }, ctx));
+    button("Count the loot").click();
     expect(root.textContent).toContain("Nothing was carried off.");
     expect(root.querySelector('[data-testid="underdog"]')).toBeNull();
   });

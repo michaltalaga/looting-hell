@@ -1,5 +1,6 @@
 import type { StyleChoice } from "../battle/stylePicker";
 import { startingStyle } from "../battle/stylePicker";
+import type { AfterBattleViewMaker } from "../afterBattle/afterBattleView";
 import type { CampPictures, CampSceneMaker, CampSetting } from "./campScene";
 import type { CampLooks } from "./road/campLook";
 
@@ -10,6 +11,8 @@ export interface CampStyle extends StyleChoice {
   readonly pictures: CampPictures;
   /** Loads what draws the camp itself. */
   camp(): Promise<CampSceneMaker>;
+  /** Loads what draws the band once a battle is over. */
+  afterBattle(): Promise<AfterBattleViewMaker>;
 }
 
 /** The ways the camp can be drawn, and the one chosen: shared by every screen that shows the band or its buildings, so all of them are drawn alike. */

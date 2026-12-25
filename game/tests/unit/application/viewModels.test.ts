@@ -465,6 +465,12 @@ describe("aftermath screen", () => {
     battlesSinceUpkeep: 1,
   };
 
+  it("says which battle it is of, so that a view can tell a new one from the one it shows", () => {
+    const again = { ...state, lastAftermath: { ...record, reportId: "another" } };
+    expect(aftermathModel(again, ctx).battleId).not.toBe(aftermathModel(state, ctx).battleId);
+    expect(aftermathModel({ ...state }, ctx).battleId).toBe(aftermathModel(state, ctx).battleId);
+  });
+
   it("tells what happened to every fighter", () => {
     const model = aftermathModel(state, ctx);
     expect(model).toMatchObject({

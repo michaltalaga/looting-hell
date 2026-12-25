@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { band, building, chooseMission, funds, KIT_LAYOUT, takeMission } from "./campPage.ts";
+import { band, building, chooseMission, funds, KIT_LAYOUT, learnFates, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
 
@@ -27,7 +27,7 @@ test("a moment saved under a name is gone back to as often as wanted, even after
   await expect(funds(page)).toContainText("340 gold");
   await chooseMission(page);
   await page.getByRole("button", { name: "Quick battle" }).click();
-  await expect(page.getByTestId("aftermath-screen")).toBeVisible();
+  await learnFates(page);
   await (await openHistory(page)).getByText("Every step so far").click();
   await expect(page).toHaveScreenshot("history-open.png", { ...KIT_LAYOUT, mask: [tray(page).locator(".muted.small")] });
   await page.keyboard.press("Escape");
@@ -48,7 +48,7 @@ test("a moment saved under a name is gone back to as often as wanted, even after
 /** Fights a mission at once with whoever is picked, and comes home; resolves once that is saved. */
 async function quickBattle(page: Page) {
   await page.getByRole("button", { name: "Quick battle" }).click();
-  await expect(page.getByTestId("aftermath-screen")).toBeVisible();
+  await learnFates(page);
   const saved = page.waitForResponse(isSave);
   await page.getByRole("button", { name: "Back to camp" }).click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { KIT_LAYOUT, building, funds, lineUp, missions, takeMission } from "./campPage.ts";
+import { KIT_LAYOUT, building, funds, learnFates, lineUp, missions, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
 
@@ -71,6 +71,7 @@ test("the wounded stay behind, and the rest of the last team is picked again", a
   await takeMission(page, "Break into the counting house");
   for (const fighter of await lineUp(page).all()) await fighter.click();
   await page.getByRole("button", { name: "Quick battle" }).click();
+  await learnFates(page);
   await page.getByRole("button", { name: "Back to camp" }).click();
   await takeMission(page);
   const wounded = lineUp(page).filter({ hasText: /Misses \d+ mission/ });

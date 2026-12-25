@@ -59,5 +59,10 @@
     "clip": "LayToIdle",
     "fingers": false,
     "frames": 1
+  },
+  "get-up": {
+    "library": "ual2",
+    "clip": "LayToIdle",
+    "fingers": false
   }
 }

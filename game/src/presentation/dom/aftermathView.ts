@@ -11,7 +11,7 @@ const FALLEN_FIGURE_HEIGHT = 108;
 const STANDING_FIGURE_HEIGHT = 60;
 const CROWN_ICON = ["M4 18h16", "M4 15L3 7l5 4 4-6 4 6 5-4-1 8z"];
 
-/** What became of the band on a mission; the band's figures are drawn as their camp draws them. */
+/** What a mission brought, once the player knows every fate (`AfterBattleScreen`); the band's figures are drawn as their camp draws them. */
 export function aftermathView(model: AftermathScreenModel, emit: Emit, setting: CampSetting): HTMLElement {
   return el(
     "div",
@@ -59,13 +59,13 @@ function fatesPanel(model: AftermathScreenModel, setting: CampSetting): HTMLElem
     { className: "panel main fates", attrs: { "data-testid": "fates" } },
     el("h2", { className: "fell big" }, model.fellLabel),
     model.succession && successionBanner(model.succession),
-    model.fallen.length > 0 && el("div", { className: "fallen" }, ...model.fallen.map((fighter, order) => fallenCard(fighter, order, setting))),
+    model.fallen.length > 0 && el("div", { className: "fallen" }, ...model.fallen.map((fighter) => fallenCard(fighter, setting))),
     model.standing.length > 0 && el("h3", { className: "fell" }, "Stood to the end"),
     model.standing.length > 0 && el("div", { className: "standing" }, ...model.standing.map((fighter) => standingTile(fighter, setting))),
   );
 }
 
-function successionBanner(succession: NonNullable<AftermathScreenModel["succession"]>): HTMLElement {
+export function successionBanner(succession: NonNullable<AftermathScreenModel["succession"]>): HTMLElement {
   return el(
     "div",
     { className: "succession", attrs: { "data-testid": "succession" } },
@@ -74,10 +74,10 @@ function successionBanner(succession: NonNullable<AftermathScreenModel["successi
   );
 }
 
-/** One who fell, their fate stamped over them; the cards show one after another. */
-function fallenCard(fighter: FallenModel, order: number, setting: CampSetting): HTMLElement {
+/** One who fell, their fate stamped over them. */
+function fallenCard(fighter: FallenModel, setting: CampSetting): HTMLElement {
   const down = fighter.fate === "dead" || fighter.fate === "wounded";
-  const card = el(
+  return el(
     "article",
     { className: `card fate-card fate-${fighter.fate}`, attrs: { "data-fighter": fighter.fighterId, "data-fate": fighter.fate, "aria-label": `${fighter.name}: ${fighter.verdict}` } },
     pictureOf(fighter, down, "fate-figure", FALLEN_FIGURE_HEIGHT, setting),
@@ -91,8 +91,6 @@ function fallenCard(fighter: FallenModel, order: number, setting: CampSetting): 
       ...gains(fighter),
     ),
   );
-  card.style.setProperty("--order", String(order));
-  return card;
 }
 
 function standingTile(fighter: VeteranModel, setting: CampSetting): HTMLElement {

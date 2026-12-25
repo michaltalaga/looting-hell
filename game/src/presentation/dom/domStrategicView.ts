@@ -1,7 +1,9 @@
 import type { Intent } from "../../application/view/intent";
 import type { StrategicView } from "../../application/view/strategicView";
-import type { ScreenModel, StrategicViewModel } from "../../application/view/viewModel";
+import type { AftermathScreenModel, ScreenModel, StrategicViewModel } from "../../application/view/viewModel";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
+import type { AfterBattleListener } from "../afterBattle/afterBattleMoments";
+import { AfterBattleScreen } from "../afterBattle/afterBattleScreen";
 import { CampScreen } from "../camp/campScreen";
 import type { CampScreenParts } from "../camp/campScreen";
 import type { CampStyles } from "../camp/campStyles";
@@ -30,9 +32,16 @@ export class DomStrategicView implements StrategicView {
   private readonly styles: CampStyles;
   private readonly muster: MusterScreen;
   private readonly hud = new Hud();
+  private readonly announce: AfterBattleListener;
+  private model: StrategicViewModel | null = null;
+  /** The battle whose fallen are being asked after, and the last one the player knows all of. */
+  private afterBattle: { readonly battleId: string; readonly screen: AfterBattleScreen } | null = null;
+  private settledBattle: string | null = null;
 
-  constructor(root: HTMLElement, camp: CampScreenParts, quests: MissionBoardView, kits: UiKits = NO_KITS) {
+  /** `announce`: told what happens on the screen after a battle, such as for its sounds. */
+  constructor(root: HTMLElement, camp: CampScreenParts, quests: MissionBoardView, kits: UiKits = NO_KITS, announce: AfterBattleListener = () => undefined) {
     this.root = root;
+    this.announce = announce;
     this.muster = new MusterScreen(quests, camp.styles);
     this.dresser = new UiKitDresser(root, kits);
     this.camp = new CampScreen(camp, quests);
@@ -40,6 +49,7 @@ export class DomStrategicView implements StrategicView {
   }
 
   render(model: StrategicViewModel): void {
+    this.model = model;
     void this.dresser.wear(model.uiKit);
     const focused = this.focusedKey();
     this.root.replaceChildren(this.layout(model));
@@ -72,6 +82,7 @@ export class DomStrategicView implements StrategicView {
   private screen(screen: ScreenModel, inBattle: boolean): HTMLElement {
     if (screen.kind === "aftermath" || inBattle) this.camp.dispose();
     else if (screen.kind === "muster") this.camp.rest();
+    if (screen.kind !== "aftermath" || screen.battleId !== this.afterBattle?.battleId) this.endAfterBattle();
     switch (screen.kind) {
       case "camp":
         return this.camp.render(screen, this.emit);
@@ -80,8 +91,27 @@ export class DomStrategicView implements StrategicView {
       case "muster":
         return this.muster.render(screen, this.emit);
       case "aftermath":
-        return aftermathView(screen, this.emit, this.styles.settingFor(screen.warbandType));
+        return this.aftermath(screen);
     }
+  }
+
+  /** Everybody who fought, until the player knows what became of each; then what the battle brought. */
+  private aftermath(screen: AftermathScreenModel): HTMLElement {
+    const { battleId, warbandType } = screen;
+    if (battleId === this.settledBattle) return aftermathView(screen, this.emit, this.styles.settingFor(warbandType));
+    this.afterBattle ??= { battleId, screen: new AfterBattleScreen(screen, { styles: this.styles, announce: this.announce }, () => this.settle(battleId)) };
+    return this.afterBattle.screen.element;
+  }
+
+  private settle(battleId: string): void {
+    this.settledBattle = battleId;
+    this.endAfterBattle();
+    if (this.model) this.render(this.model);
+  }
+
+  private endAfterBattle(): void {
+    this.afterBattle?.screen.dispose();
+    this.afterBattle = null;
   }
 
   private notice(text: string): HTMLElement {

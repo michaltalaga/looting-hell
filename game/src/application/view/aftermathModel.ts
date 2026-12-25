@@ -23,6 +23,7 @@ export function aftermathModel(state: CampaignState, context: CampaignContext): 
   const bill = upkeepBill(context, state, record.fighters.map((fighter) => fighter.fighterId), state.battlesSinceUpkeep);
   return {
     kind: "aftermath",
+    battleId: record.reportId,
     warbandType: state.warband.typeId,
     title: TITLES[record.outcome],
     mission: record.missionId ? missionName(context, record.missionId) : null,

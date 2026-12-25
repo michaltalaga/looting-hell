@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { band, building, chooseMission, coffer, hires, missions, turnTo } from "./campPage.ts";
+import { band, building, chooseMission, coffer, hires, learnFates, missions, turnTo } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 
@@ -71,7 +71,9 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     await chooseMission(page, "Break into the counting house");
     await expectToFit(page, "the team");
     await page.getByRole("button", { name: "Quick battle" }).click();
-    await expect(page.getByTestId("aftermath-screen")).toBeVisible();
+    await expect(page.getByTestId("after-battle")).toHaveAttribute("data-phase", /choosing|known/);
+    await expectToFit(page, "everybody after the battle");
+    await learnFates(page);
     await expectToFit(page, "the aftermath");
   });
 }

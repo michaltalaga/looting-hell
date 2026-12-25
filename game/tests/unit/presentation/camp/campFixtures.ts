@@ -75,8 +75,9 @@ export const PICTURES: CampPictures = {
   building: (_look, { id, level }) => Promise.resolve(id === "shrine" ? null : `${id}-${level}.png`),
 };
 
+const notDrawnHere = () => Promise.reject(new Error("not drawn here"));
 /** A way to draw the made-up camp, its pictures as above unless told otherwise. */
-export const style = (id: string, pictures = PICTURES): CampStyle => ({ id, name: id, picture: null, looks: { lookFor: () => LOOK }, pictures, camp: () => Promise.reject(new Error("not drawn here")) });
+export const style = (id: string, pictures = PICTURES): CampStyle => ({ id, name: id, picture: null, looks: { lookFor: () => LOOK }, pictures, camp: notDrawnHere, afterBattle: notDrawnHere });
 /** Pictures of the same things in pixel art. */
 export const PIXEL_PICTURES: CampPictures = {
   fighter: (...asked) => PICTURES.fighter(...asked).then((picture) => picture && `pixels/${picture}`),

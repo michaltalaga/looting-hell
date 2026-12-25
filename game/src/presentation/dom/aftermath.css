@@ -5,8 +5,9 @@
   }
 }
 
-/* What became of those who fell: a card each, shown one after another, the fate stamped on it. */
-.fates {
+/* What became of those who fell: a card each, the fate stamped on it. */
+.fates,
+.after-battle {
   --blood: #8c1f12;
   --rust: #8a4a16;
   --bruise: #574a6b;
@@ -112,27 +113,6 @@
   display: flex;
   align-items: center;
   gap: 10px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .fate-card {
-    animation: fate-card 0.3s ease-out calc(var(--order) * 0.35s) backwards;
-  }
-  .fate-stamp {
-    animation: fate-stamp 0.2s ease-in calc(var(--order) * 0.35s + 0.35s) backwards;
-  }
-}
-@keyframes fate-card {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-}
-@keyframes fate-stamp {
-  from {
-    opacity: 0;
-    transform: scale(1.8);
-  }
 }
 
 /* In a low window the figures are lower and everything stands closer, so that a usual battle's fates are seen at once. */

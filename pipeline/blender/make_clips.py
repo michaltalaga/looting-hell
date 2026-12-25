@@ -22,6 +22,9 @@ def main(model: str, animations: str, out: str, named: str = "clips.json") -> No
     rig = next(obj for obj in bpy.data.objects if obj.type == "ARMATURE")
     for obj in [obj for obj in bpy.data.objects if obj is not rig]:
         bpy.data.objects.remove(obj, do_unlink=True)
+    # Nor the clips that the base model holds itself.
+    for action in list(bpy.data.actions):
+        bpy.data.actions.remove(action)
     retarget.add_clips(rig, animations, named)
     # Only what the clips move: a bone's length stays its fighter's own.
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_animation_mode="ACTIONS", export_force_sampling=False, export_optimize_animation_size=True)

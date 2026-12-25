@@ -23,6 +23,7 @@ export function campStyles(read: ReadModel): readonly CampStyle[] {
       looks: campLooks(TRIAL_FIGURES.smooth),
       pictures: new MadePictures(CAMP_PICTURES, new KeptPictures(() => campIn3D().then(({ webglCampPictures, smoothArt }) => webglCampPictures(read, smoothArt)))),
       camp: () => campIn3D().then(({ webglRoadCamp, smoothArt }) => webglRoadCamp(read, smoothArt)),
+      afterBattle: () => campIn3D().then(({ webglAfterBattle, smoothArt }) => webglAfterBattle(read, smoothArt)),
     },
     ...PIXEL_SIZES.map((size): CampStyle => ({
       id: pixelStyleId(size),
@@ -31,6 +32,7 @@ export function campStyles(read: ReadModel): readonly CampStyle[] {
       looks: campLooks(TRIAL_FIGURES.pixel),
       pictures: new KeptPictures(() => campIn3D().then(({ webglCampPictures, pixelArt }) => webglCampPictures(read, pixelArt(size))), "made to fit"),
       camp: () => campIn3D().then(({ webglRoadCamp, pixelArt }) => webglRoadCamp(read, pixelArt(size))),
+      afterBattle: () => campIn3D().then(({ webglAfterBattle, pixelArt }) => webglAfterBattle(read, pixelArt(size))),
     })),
   ];
 }

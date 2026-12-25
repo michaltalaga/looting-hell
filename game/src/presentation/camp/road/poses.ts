@@ -8,10 +8,12 @@ export interface Pose {
   readonly holds: boolean;
   /** How high its floor is, in metres, such as a bed's. */
   readonly raised: number;
+  /** How far through the clip it is held still, from 0 to 1; without it, the clip plays. */
+  readonly at?: number;
 }
 
 /** The clips every figure's own model holds; the rest are the camp's, lent to it. */
-export const OWN_CLIPS: ReadonlySet<string> = new Set(["idle", "attack"]);
+export const OWN_CLIPS: ReadonlySet<string> = new Set(["idle", "attack", "death"]);
 /** How high the backbone of somebody lying in a sickbed is, in metres: over the sack by as much as a body is thick there. */
 const BED = 0.51;
 

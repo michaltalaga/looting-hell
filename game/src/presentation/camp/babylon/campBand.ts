@@ -2,7 +2,7 @@ import { Color3, Matrix } from "@babylonjs/core";
 import type { AssetContainer, Mesh, Scene } from "@babylonjs/core";
 import type { HeldPart } from "../../battle/fighterFigure";
 import type { BakedBody } from "../../battle/babylon/bakedBody";
-import { bakeBody, shownRow } from "../../battle/babylon/bakedBody";
+import { bakeBody, shownRow, stillAt } from "../../battle/babylon/bakedBody";
 import type { FighterPose } from "../../battle/babylon/fighterCrowd";
 import type { HeldModel } from "../../battle/babylon/heldModel";
 import { fitMatrix, heldModelOf } from "../../battle/babylon/heldModel";
@@ -66,10 +66,13 @@ export class CampBand {
   /** Who is in the camp now. */
   show(cast: readonly CastMember[]): void {
     this.cast = cast.map((member) => ({ ...member, pose: poseShown(member.pose, member.figure) }));
-    for (const { figure, pose } of this.cast) {
-      this.act(figure, pose);
-      if (pose.holds) { for (const part of figure.held) this.heldModel(part.model); }
-    }
+    for (const { figure, pose } of this.cast) this.makeReady(figure, pose);
+  }
+
+  /** Has a figure ready to take a pose, so that nobody waits for it once they do. */
+  makeReady(figure: CampFigure, pose: Pose): void {
+    this.act(figure, poseShown(pose, figure));
+    if (pose.holds) { for (const part of figure.held) this.heldModel(part.model); }
   }
 
   /** Whether anyone's figure is still being made ready. */
@@ -109,11 +112,13 @@ export class CampBand {
     this.shadow?.add(Matrix.Translation(x, height + SHADOW_LIFT + pose.raised, z));
     // Everybody starts at their own point of the clip, so two who do the same don't move as one.
     const offset = spread(member.id) * (clip.end - clip.start);
+    const still = pose.at === undefined ? null : Math.round(clip.start + pose.at * (clip.end - clip.start));
+    const setting = still === null ? ([clip.start, clip.end, offset, clip.rate] as const) : stillAt(still);
     for (const part of body.parts) {
       part.manager.time = this.time;
-      if (figure.show.includes(part.name)) this.batch(part.mesh, true).add(part.world.multiply(place).multiply(part.worldInverse), Color3.White(), [clip.start, clip.end, offset, clip.rate]);
+      if (figure.show.includes(part.name)) this.batch(part.mesh, true).add(part.world.multiply(place).multiply(part.worldInverse), Color3.White(), setting);
     }
-    const row = shownRow(this.time, clip, offset);
+    const row = still ?? shownRow(this.time, clip, offset);
     this.posed.push({ body, row, placement: place });
     if (pose.holds) { for (const part of figure.held) this.drawHeld(part, body, row, place); }
   }
