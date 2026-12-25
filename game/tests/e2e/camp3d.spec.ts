@@ -123,13 +123,13 @@ test("the player walks up to the board where the band gathers, reads the mission
   await scene(page).getByRole("button", { name: "Mission board" }).click();
   await expect(board).toHaveAttribute("data-reading", "there", WALKED);
   await expect(board.locator("[data-mission]")).toHaveCount(4);
-  // One set of sheets came nearer: the one to be read was there while still too small for it, and nothing took its place at the end.
   await expect.poll(async () => (await sheetSeen()).at(-1)?.reading).toBe("there");
-  const onWay = (await sheetSeen()).filter(({ reading, opacity }) => reading === "coming" && opacity === 1);
-  const read = (await sheetSeen()).at(-1);
-  expect(onWay[0]?.wide).toBeLessThan((read?.wide ?? Number.NaN) / 3);
-  expect(onWay.map(({ wide }) => wide)).toEqual(onWay.map(({ wide }) => wide).sort((a, b) => a - b));
-  expect(read?.opacity).toBe(1);
+  // One set of sheets came nearer: the one to be read was there while still too small for it, and from then on in every frame until it was read.
+  const frames = await sheetSeen();
+  const nearer = frames.slice(frames.findIndex(({ opacity }) => opacity === 1));
+  expect(nearer[0]?.wide).toBeLessThan((nearer.at(-1)?.wide ?? Number.NaN) / 3);
+  expect(nearer.map(({ wide }) => wide)).toEqual(nearer.map(({ wide }) => wide).sort((a, b) => a - b));
+  expect(nearer.filter(({ opacity }) => opacity !== 1)).toEqual([]);
   // The camp is still there behind the sheets, without its own buttons.
   await expect(scene(page).locator("canvas")).toBeVisible();
   await expect(scene(page).locator("[data-plot]").first()).toBeHidden();
