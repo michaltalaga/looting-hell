@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { Color3, NullEngine, PBRMaterial } from "@babylonjs/core";
 import type { TransformNode } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +10,8 @@ import { tinyClips, tinyFigure, tinyJoined, tinyPart } from "./tinyModels.ts";
 
 /** A prop's width, in metres: much wider than a fighter. */
 const HOUSE_WIDTH = 6;
+/** One of the game's own fighters, who falls as one does: the tiny figure only turns. */
+const FIGHTER = "models/trial/dressed/smooth/rioter.glb";
 const FILES: Record<string, Uint8Array> = {
   "/figure.glb": tinyFigure(),
   "/part.glb": tinyPart(),
@@ -15,6 +19,7 @@ const FILES: Record<string, Uint8Array> = {
   "/house.glb": tinyPart(HOUSE_WIDTH),
   "/joined.glb": tinyJoined(["hood", "dress", "body", "sash"]),
   "/joined-anew.glb": tinyJoined(["hood", "body"]),
+  "/fighter.glb": new Uint8Array(readFileSync(join(import.meta.dirname, "../../../../public", FIGHTER))),
   "/broken.glb": new Uint8Array([1, 2, 3]),
   "/band/mob/hag/fighter.glb": tinyFigure(undefined, "../../woman.clips.glb"),
   "/band/mob/brute/fighter.glb": tinyFigure(undefined, "../../woman.clips.glb"),
@@ -295,6 +300,25 @@ describe("the model stage", () => {
     stage.play("idle");
     for (let time = 0; time < CLIP_MS + REST_AT_MOST_MS; time += FRAME_MS) stage.render();
     expect(playing()).toEqual(["idle"]);
+  });
+
+  it("lays whoever falls on the ground, not in it, and stands them on it again", async () => {
+    await stage.show([{ model: "/fighter.glb", moves: [IDLE, { id: "death", label: "Death", clip: "death", ends: true }] }]);
+    stage.scene.useConstantAnimationDeltaTime = true;
+    const raised = () => {
+      stage.render();
+      return roots()[0]!.position.y;
+    };
+    expect(raised()).toBeCloseTo(0, 2);
+    stage.play("death");
+    const falling = Array.from({ length: (2 * CLIP_MS) / FRAME_MS }, raised);
+    expect(falling[0]).toBeCloseTo(0, 2);
+    // By as much as it is thicker than the body its moves were made for.
+    expect(Math.max(...falling)).toBeGreaterThan(0.05);
+    expect(Math.max(...falling)).toBeLessThan(0.3);
+    stage.play("idle");
+    raised();
+    expect(raised()).toBeCloseTo(0, 2);
   });
 
   it("plays the clips figures share, read once from the file their models name, on each figure's own bones", async () => {

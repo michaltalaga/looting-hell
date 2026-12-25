@@ -14,8 +14,8 @@ export interface Pose {
 
 /** The clips every figure's own model holds; the rest are the camp's, lent to it. */
 export const OWN_CLIPS: ReadonlySet<string> = new Set(["idle", "attack", "death"]);
-/** How high the backbone of somebody lying in a sickbed is, in metres: over the sack by as much as a body is thick there. */
-const BED = 0.51;
+/** How high the straw sack of a sickbed is where somebody lies on it, in metres. */
+const BED = 0.42;
 
 const standing = (clip: string): Pose => ({ clip, holds: true, raised: 0 });
 const handsFull = (clip: string, raised = 0): Pose => ({ clip, holds: false, raised });

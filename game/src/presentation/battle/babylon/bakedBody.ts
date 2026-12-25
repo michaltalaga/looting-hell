@@ -1,5 +1,6 @@
-import { AnimationGroup, BakedVertexAnimationManager, Color3, Constants, Matrix, PBRMaterial, RawTexture, StandardMaterial, Texture, TransformNode } from "@babylonjs/core";
+import { AnimationGroup, BakedVertexAnimationManager, Color3, Constants, Matrix, PBRMaterial, RawTexture, StandardMaterial, Texture, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AssetContainer, Mesh, Node, Scene, Skeleton } from "@babylonjs/core";
+import { sinkingOf } from "./sinking";
 
 /** Rows of the animation texture per second of animation, for a clip not asked for finer. */
 export const BAKE_FPS = 30;
@@ -75,7 +76,8 @@ export function sharedMesh(mesh: Mesh): SharedMesh {
 
 /**
  * Plays the clips asked for of a body's model, frame by frame, recording the bone matrices and each
- * socket's place. Meshes that sit alike in the model share one recording and one texture.
+ * socket's place, raised wherever the body would be in the ground. Meshes that sit alike in the model share one
+ * recording and one texture.
  */
 export function bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>, { lent = null, rates = new Map() }: BakeOptions = {}): BakedBody {
   const copy = container.instantiateModelsToScene((name) => `baked ${name}`, true, { doNotInstantiate: true });
@@ -108,12 +110,23 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
   const boneData = new Map(sources.map((source) => [source, new Float32Array(floatsPerRow * rowCount)]));
   const sockets = new Map([...socketNodes.keys()].map((name) => [name, new Float32Array(16 * rowCount)]));
   const joints = jointNodes.map(() => new Float32Array(3 * rowCount));
+  const sinking = sinkingOf(skeleton, meshes);
   const record = (row: number) => {
     for (const node of nodes) node.computeWorldMatrix(true);
     skeleton.prepare(true);
-    for (const [source, data] of boneData) data.set(skeleton.getTransformMatrices(meshes[source] as Mesh), row * floatsPerRow);
-    for (const [name, node] of socketNodes) node.getWorldMatrix().copyToArray(sockets.get(name) as Float32Array, row * 16);
-    for (const [joint, node] of jointNodes.entries()) node.getAbsolutePosition().toArray(joints[joint] as Float32Array, row * 3);
+    const raised = new Vector3(0, sinking(), 0);
+    for (const [source, data] of boneData) {
+      const mesh = meshes[source] as Mesh;
+      data.set(skeleton.getTransformMatrices(mesh), row * floatsPerRow);
+      // The mesh's bones move it in its own space.
+      raise(data.subarray(row * floatsPerRow, (row + 1) * floatsPerRow), Vector3.TransformNormal(raised, Matrix.Invert(mesh.getWorldMatrix())));
+    }
+    for (const [name, node] of socketNodes) {
+      const data = sockets.get(name) as Float32Array;
+      node.getWorldMatrix().copyToArray(data, row * 16);
+      raise(data.subarray(row * 16, (row + 1) * 16), raised);
+    }
+    for (const [joint, node] of jointNodes.entries()) node.getAbsolutePosition().add(raised).toArray(joints[joint] as Float32Array, row * 3);
   };
   if (groups.length === 0) record(0);
   const before = lent && copy.animationGroups.find((group) => clipName(group.name) === lent.after);
@@ -155,6 +168,13 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
   const byName = new Map(every.map((part) => [part.name, part]));
   const parts = every.filter((part) => !part.name.startsWith(FAR_PREFIX)).map((part) => ({ ...part, far: byName.get(FAR_PREFIX + part.name) ?? null }));
   return { url, parts, clips, sockets, joints, height, skeleton };
+}
+
+/** Moves everything these matrices place by as much. */
+function raise(matrices: Float32Array, { x, y, z }: Vector3): void {
+  for (let matrix = 0; matrix < matrices.length; matrix += 16) {
+    for (const [axis, by] of [x, y, z].entries()) matrices[matrix + 12 + axis] = (matrices[matrix + 12 + axis] ?? 0) + by;
+  }
 }
 
 /** The name of the part a mesh shows: a simple copy's is its part's. */
