@@ -44,11 +44,9 @@ ${OKLAB_GLSL}
 ${LIGHT_GLSL}
 void main() {
   lookAt(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)});
-  ivec2 texel = middleTexel(0);
   int state = int(vCell.y + 0.5);
   vec4 own = tileSeen(covers, int(vCell.x + 0.5), 0);
-  float checker = float((texel.x + texel.y) & 1) - 0.5;
-  vec3 lab = own.a < ${SHINES_BELOW} ? shining(toLab(own.rgb), vAt) : underNight(toLab(own.rgb), lampSteps(vAt, checker));
+  vec3 lab = own.a < ${SHINES_BELOW} ? shining(toLab(own.rgb), vAt) : underNight(toLab(own.rgb), lampSteps(vAt, checkered()));
   float left = leftToEdge();
   if (state > 0) {
     vec3 glow = toLab(lit[state].rgb);
@@ -92,7 +90,7 @@ ${LIGHT_GLSL}
 ${tonesGlsl([[-2, -0.1, 0.004, -0.02], [-0.1, -0.05, 0.002, -0.01], [0.36, 0, 0, 0]])}
 void main() {
   lookAt(vec2(vUv.x, -vAt.y) * ${TEXELS_PER_METRE.toFixed(1)});
-  ivec2 texel = middleTexel(0);
+  ivec2 texel = middleTexel();
   int column = texel.x * 7919 ^ (texel.x >> 2) * 104729;
   int drip = ${DRIP.least} + ((column >> 3) & 1023) % ${DRIP.more};
   vec3 lab = toLab(texel.y < drip ? tileSeen(covers, int(vUv.y + 0.5), 0).rgb : tileSeen(tile, 0, 0).rgb);

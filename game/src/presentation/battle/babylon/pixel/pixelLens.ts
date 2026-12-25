@@ -13,6 +13,8 @@ export interface PixelLens {
   distanceFor(metresHigh: number): number;
   /** How many times as many metres an art pixel covers this deep, in metres from the camera, as it does at the aim, `distance` deep. */
   spread(depth: number, distance: number): number;
+  /** Whether moving the camera by whole art pixels keeps every still thing in the same ones, so that it moves by no less. */
+  readonly holdsStill: boolean;
   /** Has the camera see this many metres at its aim. */
   fit(camera: Camera, wide: number, high: number): void;
   /** GLSL: how deep a point lies, in metres, by the depth buffer's `depth`. */
@@ -23,6 +25,7 @@ export interface PixelLens {
 export const FLAT: PixelLens = {
   distanceFor: () => STAND_BACK,
   spread: () => 1,
+  holdsStill: true,
   fit(camera, wide, high) {
     seeing(camera, NEAREST);
     camera.mode = Camera.ORTHOGRAPHIC_CAMERA;
@@ -34,10 +37,11 @@ export const FLAT: PixelLens = {
   depthGlsl: `mix(${glsl(NEAREST)}, ${glsl(FARTHEST)}, depth)`,
 };
 
-/** As the smooth 3D look sees, from this many metres on: near things are larger. Only what lies as deep as the aim keeps its art pixels while the camera moves. `opening`: how high the picture opens now, in radians. */
+/** As the smooth 3D look sees, from this many metres on: near things are larger, and move faster past the camera than far ones, so no step of it holds them all still, and it moves evenly. `opening`: how high the picture opens now, in radians. */
 export const perspectiveFrom = (nearest: number, opening: () => number = () => FIELD_OF_VIEW): PixelLens => ({
   distanceFor: (metresHigh) => distanceFor(metresHigh, opening()),
   spread: (depth, distance) => Math.max(depth, nearest) / distance,
+  holdsStill: false,
   fit(camera, wide, high) {
     seeing(camera, nearest);
     // Worked out here, as Babylon would take the canvas's shape: the picture's is a little wider or higher, being whole art pixels.

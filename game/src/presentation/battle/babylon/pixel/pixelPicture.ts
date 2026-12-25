@@ -27,7 +27,7 @@ export interface PictureSize {
   readonly pixel: number;
 }
 
-/** Each art pixel takes the commonest colour of its points, never a mix, and that point's depth and kind. */
+/** Each art pixel takes the commonest colour of its points, and that point's depth and kind; but scenery, whose fine shades would have another point win at every step of the viewer, takes the mean of its own points. */
 const voteThrough = ({ depthGlsl }: PixelLens): string => `
 uniform sampler2D points;
 uniform highp sampler2D depths;
@@ -63,7 +63,16 @@ void main() {
     }
   }
   float depth = texelFetch(depths, first + ivec2(best % across, best / across), 0).r;
-  gl_FragColor = vec4(at[best].rgb, float(kindOf(at[best]) * ${KIND_WORTH}) + ${depthGlsl});
+  vec3 colour = at[best].rgb;
+  if (!alike && kindOf(at[best]) == ${KIND.scenery}) {
+    vec4 all = vec4(0.0);
+    for (int i = 0; i < ${MOST_IN_PIXEL}; i++) {
+      if (i >= count) break;
+      if (kindOf(at[i]) == ${KIND.scenery}) all += vec4(at[i].rgb, 1.0);
+    }
+    colour = all.rgb / all.a;
+  }
+  gl_FragColor = vec4(colour, float(kindOf(at[best]) * ${KIND_WORTH}) + ${depthGlsl});
 }`;
 
 /** Outlines round what stands on the ground, folds inside it, shadows on the ground, and what lies beyond the board. */
@@ -143,8 +152,8 @@ interface Targets {
 }
 
 /**
- * Turns the scene into pixel art: it is drawn several points to an art pixel, each art pixel takes its commonest
- * colour, outlines and shadows are added pixel by pixel, and the picture goes on the canvas in whole squares.
+ * Turns the scene into pixel art: it is drawn several points to an art pixel, each art pixel takes one colour of
+ * them, outlines and shadows are added pixel by pixel, and the picture goes on the canvas in whole squares.
  */
 export class PixelPicture {
   private readonly scene: Scene;

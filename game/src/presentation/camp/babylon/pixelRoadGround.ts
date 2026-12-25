@@ -34,42 +34,48 @@ ${OKLAB_GLSL}
 ${LIGHT_GLSL}
 ${NOISE_GLSL}
 ${tonesGlsl(SLOPE_TONES)}
-/** How many halvings coarser the ground's texels are here, so that far ground isn't a rush of single pixels. */
-int coarser() {
-  float span = sqrt(length(rightward) * length(upward));
-  return clamp(int(floor(max(log2(max(span, 1.0)) - 0.3, 0.0))), 0, 4);
+/** Far ground is shown in coarser and coarser patterns, or it would be a rush of single pixels: so many halvings coarser is the finer of the two shown here, and so much of the next one is in it. */
+int finer;
+float ofNext;
+void lookAtLand() {
+  lookAt(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)});
+  float level = clamp(log2(max(sqrt(length(rightward) * length(upward)), 1.0)) - 0.3, 0.0, 4.0);
+  finer = int(level);
+  ofNext = fract(level);
 }
+vec4 coverSeen(int cover) {
+  vec4 own = tileSeen(covers, cover, finer);
+  if (ofNext == 0.0) return own;
+  vec4 next = tileSeen(covers, cover, finer + 1);
+  return vec4(mix(own.rgb, next.rgb, ofNext), ofNext < 0.5 ? own.a : next.a);
+}
+float clumps(vec2 at) { return noise(at / 9.0) * 0.55 + noise(at / 3.0 + 40.0) * 0.45; }
 /** From 0 to 1, in ragged clumps: where one cover gives way to another. */
-float ragged(vec2 texel) { return noise(texel / 9.0) * 0.55 + noise(texel / 3.0 + 40.0) * 0.45; }
-vec4 lit(vec4 own, ivec2 texel, float upTheSide) {
-  float checker = float((texel.x + texel.y) & 1) - 0.5;
+float ragged() { return mix(clumps(middle / float(1 << finer)), clumps(middle / float(2 << finer)), ofNext); }
+vec4 lit(vec4 own, float upTheSide) {
   if (own.a < ${SHINES_BELOW}) return vec4(fromLab(shining(toLab(own.rgb), vAt)), ${alphaOf(KIND.ground)});
   vec3 lab = toLab(own.rgb) + toneOf(dot(normalize(vNormal), sun));
-  lab.x = max(lab.x - ${SIDES.darker.toFixed(3)} * floor(upTheSide * ${SIDES.steps.toFixed(1)} + ragged(vec2(texel))), 0.1);
-  return vec4(fromLab(underNight(lab, lampSteps(vAt, checker))), ${alphaOf(KIND.ground)});
+  lab.x = max(lab.x - ${SIDES.darker.toFixed(3)} * floor(upTheSide * ${SIDES.steps.toFixed(1)} + ragged()), 0.1);
+  return vec4(fromLab(underNight(lab, lampSteps(vAt, checkered()))), ${alphaOf(KIND.ground)});
 }`;
 
 /** The ground: mud, wet mud, burnt earth and dead grass, by how much of each a corner carries. */
 const GROUND_FRAGMENT = `${LAND_GLSL}
 void main() {
-  lookAt(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)});
-  int level = coarser();
-  ivec2 texel = middleTexel(level);
-  float edge = 0.2 + 0.6 * ragged(vec2(texel << level));
+  lookAtLand();
+  float edge = 0.2 + 0.6 * ragged();
   int cover = vLies.z > edge ? ${coverIndex("withered")} : vLies.y > edge ? ${coverIndex("scorched")} : vLies.x > edge ? ${coverIndex("bog")} : ${coverIndex("mud")};
-  gl_FragColor = lit(tileSeen(covers, cover, level), texel, vLies.w);
+  gl_FragColor = lit(coverSeen(cover), vLies.w);
 }`;
 
 /** The road: cobbles, worn away in clumps at its edges. */
 const ROAD_FRAGMENT = `${LAND_GLSL}
 void main() {
-  lookAt(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)});
-  int level = coarser();
-  ivec2 texel = middleTexel(level);
-  if (vLies.w < 0.2 + 0.6 * ragged(vec2(texel << level))) discard;
-  vec4 own = tileSeen(covers, ${coverIndex("cobble")}, level);
+  lookAtLand();
+  if (vLies.w < 0.2 + 0.6 * ragged()) discard;
+  vec4 own = coverSeen(${coverIndex("cobble")});
   own.rgb *= 1.0 - 0.35 * vLies.y;
-  gl_FragColor = lit(own, texel, 0.0);
+  gl_FragColor = lit(own, 0.0);
 }`;
 
 /** The camp's ground in pixel art: the same land as in ordinary 3D, in the battle's pixel tiles. */

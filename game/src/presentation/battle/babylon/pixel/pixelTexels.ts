@@ -3,16 +3,14 @@ import { COVERS } from "../groundCover";
 import { SHINES_BELOW } from "./pixelShaders";
 import { TILE_SIZE } from "./pixelTile";
 
-/** At most this many texels along each way are read for one art pixel: about as many as it covers of ground seen almost along it. */
-const MOST_READ = 8;
-/** How far an art pixel's colour is drawn from the mean of its texels to the darkest of them, so that joints and cracks thinner than it stay lines. */
-const DARK_STANDS_OUT = 0.5;
+/** Texels are read for an art pixel at most this far from its middle, each way: about as far as it reaches over ground seen almost along it. */
+const FURTHEST_READ = 6;
 
 /**
  * Tiles as whole art pixels show them. A surface seen aslant has several texels to an art pixel: were one of them taken,
- * thin lines such as the joints of a road would come and go with every step of the viewer. Here every texel falls to the
- * one art pixel its middle lies in, and an art pixel takes the colour of all its texels together, so a line never goes
- * missing and never shows twice, however the camera moves.
+ * thin lines such as the joints of a road would come and go with every step of the viewer; were they shared out whole,
+ * the lines would jump from one row of art pixels to the next, each at another moment. Here an art pixel is the mean of
+ * what it covers, each texel weighing as much as lies in it, so whatever is on the surface flows evenly past the viewer.
  */
 export const TEXELS_GLSL = `
 uniform float across;
@@ -26,43 +24,42 @@ void lookAt(vec2 texels) {
   rightward *= across;
   upward *= across;
 }
-/** The texel in the art pixel's middle, of texels so many halvings coarser. */
-ivec2 middleTexel(int coarser) { return ivec2(floor(middle)) >> coarser; }
+/** The texel in the art pixel's middle. */
+ivec2 middleTexel() { return ivec2(floor(middle)); }
+/** Half more or half less, by turns from texel to texel, for dithering; the more of them an art pixel covers, the less, as they even out. */
+float checkered() {
+  ivec2 texel = middleTexel();
+  return (float((texel.x + texel.y) & 1) - 0.5) * clamp(2.0 - max(length(rightward), length(upward)), 0.0, 1.0);
+}
 vec4 texelAt(sampler2D sheet, int tile, ivec2 texel) { return texelFetch(sheet, (texel & ${TILE_SIZE - 1}) + ivec2(tile * ${TILE_SIZE}, 0), 0); }
-/** A tile of a sheet as the art pixel shows it, its texels so many halvings coarser: what shines in it, if anything does, or else its mean, drawn to its darkest. */
+/** A tile of a sheet as the art pixel shows it, its texels so many halvings coarser: what shines in it, if half a texel or more of that does, or else the mean of the rest. */
 vec4 tileSeen(sampler2D sheet, int tile, int coarser) {
   float size = float(1 << coarser);
   vec2 at = middle / size;
-  // At least a texel wide each way, or an art pixel between two middles would have none.
   vec2 wide = rightward / size, high = upward / size;
-  wide *= max(1.0, 1.0 / max(length(wide), 0.0001));
-  high *= max(1.0, 1.0 / max(length(high), 0.0001));
   vec4 nearest = texelAt(sheet, tile, ivec2(floor(at)));
   float area = wide.x * high.y - wide.y * high.x;
   if (abs(area) < 0.0001) return nearest;
-  vec2 reach = 0.5 * (abs(wide) + abs(high));
-  ivec2 first = ivec2(ceil(at - reach - 0.5));
-  ivec2 last = min(ivec2(floor(at + reach - 0.5)), first + ${MOST_READ - 1});
+  // Half the sides of a texel, as shares of the art pixel's.
+  vec2 texelSide = 0.5 * vec2(abs(high.x) + abs(high.y), abs(wide.x) + abs(wide.y)) / abs(area);
+  vec2 reach = min(0.5 * (abs(wide) + abs(high)), ${FURTHEST_READ.toFixed(1)});
+  ivec2 first = ivec2(floor(at - reach)), last = ivec2(floor(at + reach));
   vec4 solid = vec4(0.0), shines = vec4(0.0);
-  vec3 darkest = vec3(1.0);
-  const vec3 LIGHTNESS = vec3(0.3, 0.59, 0.11);
   for (int y = first.y; y <= last.y; y++) {
     for (int x = first.x; x <= last.x; x++) {
       vec2 off = vec2(x, y) + 0.5 - at;
-      vec2 place = vec2(off.x * high.y - off.y * high.x, wide.x * off.y - wide.y * off.x) / area + 0.5;
-      if (place.x < 0.0 || place.x >= 1.0 || place.y < 0.0 || place.y >= 1.0) continue;
+      vec2 place = vec2(off.x * high.y - off.y * high.x, wide.x * off.y - wide.y * off.x) / area;
+      vec2 shared = max(min(vec2(0.5), place + texelSide) - max(vec2(-0.5), place - texelSide), 0.0);
+      float share = shared.x * shared.y;
       vec4 texel = texelAt(sheet, tile, ivec2(x, y));
-      if (texel.a < ${SHINES_BELOW}) {
-        shines += vec4(texel.rgb, 1.0);
-        continue;
-      }
-      solid += vec4(texel.rgb, 1.0);
-      if (dot(texel.rgb, LIGHTNESS) < dot(darkest, LIGHTNESS)) darkest = texel.rgb;
+      if (texel.a < ${SHINES_BELOW}) shines += vec4(texel.rgb, 1.0) * share;
+      else solid += vec4(texel.rgb, 1.0) * share;
     }
   }
-  if (shines.a > 0.0) return vec4(shines.rgb / shines.a, 0.0);
+  vec2 whole = min(texelSide * 2.0, 1.0);
+  if (shines.a > 0.5 * whole.x * whole.y) return vec4(shines.rgb / shines.a, 0.0);
   if (solid.a == 0.0) return nearest;
-  return vec4(mix(solid.rgb / solid.a, darkest, ${DARK_STANDS_OUT.toFixed(2)}), 1.0);
+  return vec4(solid.rgb / solid.a, 1.0);
 }`;
 
 /** Where a cover lies in the sheet of the ground's tiles. */

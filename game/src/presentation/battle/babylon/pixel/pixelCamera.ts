@@ -29,8 +29,8 @@ export interface Standpoint {
 }
 
 /**
- * The pixel board's camera. It moves by whole art pixels at its aim, so still things there keep the same pixels
- * while it pans; through a lens with parallel rays, so do all others.
+ * The pixel board's camera. Through a lens with parallel rays it moves by whole art pixels, so still things keep the
+ * same pixels while it pans; through any other it moves evenly, as such steps would have the whole picture jump.
  */
 export class PixelCamera {
   readonly camera: FreeCamera;
@@ -49,7 +49,7 @@ export class PixelCamera {
   /** Whether it stands in the scene, rather than over a board: what lies far beyond then moves only as it turns. */
   private stands = false;
   private readonly lens: PixelLens;
-  /** The spot in the picture's middle, on a whole art pixel, and the picture's own axes. */
+  /** The spot in the picture's middle, and the picture's own axes. */
   private readonly middle = new Vector3();
   private readonly right = new Vector3(1, 0, 0);
   private readonly up = new Vector3(0, 1, 0);
@@ -128,7 +128,10 @@ export class PixelCamera {
     this.right.set(cosYaw, 0, -sinYaw);
     Vector3.CrossToRef(this.forward, this.right, this.up);
     const aim = new Vector3(this.aim.x, this.aimHeight, this.aim.z);
-    this.middle.copyFrom(aim).addInPlace(this.right.scale(this.toWhole(Vector3.Dot(aim, this.right)))).addInPlace(this.up.scale(this.toWhole(Vector3.Dot(aim, this.up))));
+    this.middle.copyFrom(aim);
+    if (this.lens.holdsStill) {
+      for (const axis of [this.right, this.up]) this.middle.addInPlace(axis.scale(this.toWhole(Vector3.Dot(aim, axis))));
+    }
     const [wide, high] = [this.columns / this.perMetre, this.rows / this.perMetre];
     this.distance = this.lens.distanceFor(high);
     this.camera.position.copyFrom(this.middle).subtractInPlace(this.forward.scale(this.distance));

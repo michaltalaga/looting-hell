@@ -172,23 +172,19 @@ describe("the pixel camera", () => {
     expect(leaning.groundAt(200, 0)).not.toBeNull();
   });
 
-  it("keeps the pixels of what is as deep as its aim while it moves sideways, with perspective too", () => {
+  it("moves evenly with perspective: no step, however small, has the picture stand still and then jump", () => {
     const leaning = seenThrough(PERSPECTIVE);
-    const { x: aimX, z: aimZ } = leaning.target;
-    const across = new Vector3(Math.cos(leaning.yaw), 0, -Math.sin(leaning.yaw)).scale(2);
-    const share = () => {
-      const { x } = leaning.spotOf(new Vector3(aimX + across.x, 0, aimZ + across.z));
-      return x - Math.floor(x);
-    };
-    const kept = share();
-    for (let step = 0; step < 5; step += 1) {
-      leaning.pan(0.137, 0);
+    const spots = Array.from({ length: 20 }, () => {
+      leaning.pan(0.01, 0.01);
       leaning.place(PICTURE, BOUNDS, 0);
-      expect(Math.abs(share() - kept)).toBeLessThan(0.05);
-    }
+      return leaning.spotOf(new Vector3(12, 0, 4));
+    });
+    const steps = spots.slice(1).map(({ x, y }, step) => Math.hypot(x - spots[step]!.x, y - spots[step]!.y));
+    expect(Math.min(...steps)).toBeGreaterThan(0);
+    expect(Math.max(...steps)).toBeLessThan(Math.min(...steps) * 1.1);
   });
 
-  it("moves by whole art pixels, so still things keep the same pixels", () => {
+  it("moves by whole art pixels without perspective, so still things keep the same pixels", () => {
     const share = () => {
       const { x, y } = camera.spotOf(new Vector3(3, 1, 4));
       return [x - Math.floor(x), y - Math.floor(y)];
@@ -222,8 +218,7 @@ describe("the pixel camera", () => {
     const seen = new PixelCamera(new Scene(engine), perspectiveFrom(0.5, () => opening));
     seen.standAt({ eye, yaw, pitch, ahead });
     seen.place({ ...PICTURE, density: PICTURE.rows / (2 * ahead * Math.tan(opening / 2)) }, null, 0);
-    // It stands on whole art pixels, so a little off the eye.
-    expect(Vector3.Distance(seen.camera.position, eye)).toBeLessThan(1 / 10);
+    expect(Vector3.Distance(seen.camera.position, eye)).toBeCloseTo(0, 4);
     const far = eye.add(new Vector3(Math.sin(yaw) * Math.cos(pitch), -Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)).scale(35));
     const spot = seen.spotOf(far);
     expect(Math.abs(spot.x - PICTURE.columns / 2)).toBeLessThanOrEqual(1);

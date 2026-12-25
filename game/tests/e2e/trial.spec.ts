@@ -20,7 +20,7 @@ const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar .fight-button", ".band-sizes", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first"];
 /** How far a fighter near the middle of the screen may move, in pixels, when 3D gives way to flat pixels: 3D draws near things larger, those don't. */
 const PERSPECTIVE = 40;
-/** The same for pixels with perspective, which show what 3D does, but move their camera by whole art pixels, 3 wide. */
+/** The same for pixels with perspective, which show what 3D does, but in art pixels, 3 wide. */
 const ART_PIXELS = 6;
 /** How far the mouse drags the board, and one push of its wheel, in pixels. */
 const DRAG = 250;
