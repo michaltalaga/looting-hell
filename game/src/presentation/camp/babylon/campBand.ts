@@ -3,16 +3,17 @@ import type { AssetContainer, Mesh, Scene } from "@babylonjs/core";
 import type { HeldPart } from "../../battle/fighterFigure";
 import { fractionOf } from "../../battle/fraction";
 import type { BakedBody } from "../../battle/babylon/bakedBody";
-import { bakeBody, shownRow, stillAt } from "../../battle/babylon/bakedBody";
+import { bakeBody, showing } from "../../battle/babylon/bakedBody";
 import type { FighterPose } from "../../battle/babylon/fighterCrowd";
 import type { HeldModel } from "../../battle/babylon/heldModel";
 import { fitMatrix, heldModelOf } from "../../battle/babylon/heldModel";
 import { InstanceBatch } from "../../battle/babylon/instanceBatch";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import { injuryMeshes } from "../../battle/injuredFigure";
+import { heldRow, paceOf, roundLasts, roundRow, STANDING, standingRound } from "../../battle/babylon/standing";
 import type { CampFigure } from "../road/campLook";
 import type { Pose } from "../road/poses";
-import { OWN_CLIPS, poseShown } from "../road/poses";
+import { OWN_CLIPS, POSES, poseShown } from "../road/poses";
 import type { CampDress } from "./campDrawing";
 import { turnOf } from "./campModels";
 
@@ -107,22 +108,22 @@ export class CampBand {
   private draw(member: CastMember): void {
     const { figure, pose, x, z, turn, height } = member;
     const body = this.act(figure, pose);
-    if (!body || body === "waiting") return;
-    const clip = body.clips.values().next().value;
-    if (!clip) return;
+    if (!body || body === "waiting" || body.clips.size === 0) return;
     const place = Matrix.RotationY(turnOf(turn)).multiply(Matrix.Translation(x, height + pose.raised, z));
-    // Everybody starts at their own point of the clip, so two who do the same don't move as one.
-    const offset = fractionOf(member.id) * (clip.end - clip.start);
-    const still = pose.at === undefined ? null : Math.round(clip.start + pose.at * (clip.end - clip.start));
-    const setting = still === null ? ([clip.start, clip.end, offset, clip.rate] as const) : stillAt(still);
+    const row = this.row(member, body);
+    const setting = showing(row);
     for (const part of body.parts) {
-      part.manager.time = this.time;
       if (figure.show.includes(part.name)) this.batch(part.mesh, true).add(part.world.multiply(place).multiply(part.worldInverse), Color3.White(), setting);
     }
-    const row = still ?? shownRow(this.time, clip, offset);
     this.posed.push({ figure, body, row, placement: place });
     if (this.shadow && pose.raised === 0) this.shadow.add(under(body, row, this.shadow.mesh.getBoundingInfo().boundingBox.extendSize.x * 2).multiply(place));
     if (pose.holds) { for (const part of figure.held) this.drawHeld(part, body, row, place); }
+  }
+
+  /** The row of its body's animation somebody shows now. Everybody goes through what they do from a moment of their own and at a pace of their own, so two who do the same don't move as one. */
+  private row({ id, pose }: CastMember, body: BakedBody): number {
+    const round = standingRound(body.clips);
+    return pose.at === undefined ? roundRow(round, fractionOf(id) * roundLasts(round) + this.time * paceOf(id)) : heldRow(round, pose.at);
   }
 
   private drawHeld(part: HeldPart, body: BakedBody, row: number, place: Matrix): void {
@@ -154,7 +155,7 @@ export class CampBand {
   }
 
   private baked(figure: CampFigure, container: AssetContainer, clip: string, lent: AssetContainer | null): BakedBody {
-    const body = bakeBody(figure.body, container, this.scene, new Set([clip]), { lent: lent && { groups: lent.animationGroups, after: HANDS_CLOSED }, leftOut: injuryMeshes(figure) });
+    const body = bakeBody(figure.body, container, this.scene, new Set(clip === POSES.stand.clip ? STANDING : [clip]), { lent: lent && { groups: lent.animationGroups, after: HANDS_CLOSED }, leftOut: injuryMeshes(figure) });
     for (const { mesh } of body.parts) {
       // The same figure doing something else is drawn with instances of its own.
       mesh.makeGeometryUnique();

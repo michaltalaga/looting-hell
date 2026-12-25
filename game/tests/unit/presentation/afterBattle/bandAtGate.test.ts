@@ -46,16 +46,22 @@ const drawOpen = async () => {
   await draw(LONG);
 };
 const camera = () => (stage.scene.activeCamera as TargetCamera).position.clone();
-/** How everybody's body is held, each by the first frame of its animation that it plays. */
-const poses = () => {
+/** The frame of its animation that everybody's body shows now. */
+const frames = () => {
   const bodies = stage.scene.meshes.filter((mesh) => mesh.name.endsWith("body") && (mesh as Mesh).thinInstanceCount > 0) as Mesh[];
   return bodies.flatMap((mesh) => {
     const settings = (mesh.geometry?.getVerticesData("bakedVertexAnimationSettingsInstanced") ?? []) as readonly number[];
-    return Array.from({ length: mesh.thinInstanceCount }, (_, index) => settings[index * 4] ?? Number.NaN);
+    return Array.from({ length: mesh.thinInstanceCount }, (_, index) => settings[index * 4 + 1] ?? Number.NaN);
   });
 };
 /** How many show a patch. */
 const patched = () => stage.scene.meshes.filter((mesh) => mesh.name.endsWith("head")).reduce((sum, mesh) => sum + (mesh as Mesh).thinInstanceCount, 0);
+/** How everybody's body is held: whoever stands about breathes, and whoever lies still stays on one frame. */
+const poses = async () => {
+  const before = frames();
+  await draw(1);
+  return frames().map((frame, index) => (frame === before[index] ? frame : "breathing"));
+};
 /** How tall somebody is to the pointer, in pixels. */
 const tall = (id: string) => Number.parseFloat(fought.find((each) => each.id === id)?.tag.style.height ?? "");
 
@@ -83,7 +89,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
     await draw(LONG);
     expect(isOpen).toBe(true);
     expect(view.element.dataset["state"]).toBe("ready");
-    expect(poses()).toHaveLength(3);
+    expect(await poses()).toHaveLength(3);
     for (const { tag } of fought) expect(tag.isConnected && tag.style.transform !== "").toBe(true);
   });
 
@@ -119,26 +125,26 @@ describe("the fallen before the gate", { timeout: PATIENCE_MS }, () => {
   it("lie still until their own fate is awaited, stir then, and get up only if they live", async () => {
     show();
     await drawOpen();
-    const lying = poses();
+    const lying = await poses();
     await draw(SECOND);
-    expect(poses()).toEqual(lying);
+    expect(await poses()).toEqual(lying);
 
     view.awaitFate("a");
     await draw(4);
-    const stirring = poses();
+    const stirring = await poses();
     expect(stirring).not.toEqual(lying);
     // Only one of them does.
     expect(stirring.filter((pose) => lying.includes(pose)).length).toBeGreaterThanOrEqual(2);
 
     view.showFate("a", "dead");
     await draw(LONG);
-    expect(poses()).toEqual(lying);
+    expect(await poses()).toEqual(lying);
 
     view.showFate("b", "recovered");
     await draw(LONG);
     // They stand as the one who never fell does, and the dead lies as before.
-    expect(poses().filter((pose) => lying.includes(pose))).toHaveLength(3);
-    expect(new Set(poses()).size).toBe(2);
+    expect((await poses()).filter((pose) => lying.includes(pose))).toHaveLength(3);
+    expect(new Set(await poses()).size).toBe(2);
     expect(tall("b")).toBeGreaterThan(tall("a"));
   });
 
@@ -159,15 +165,15 @@ describe("the fallen before the gate", { timeout: PATIENCE_MS }, () => {
     fought = [person("a", true), person("ghost", true, "ghost")];
     show();
     await drawOpen();
-    expect(poses()).toHaveLength(1);
+    expect(await poses()).toHaveLength(1);
     view.showFate("a", "recovered");
     view.showFate("ghost", "dead");
     await draw(LONG);
-    const standing = poses();
+    const standing = await poses();
     view.showFate("a", "dead");
     view.awaitFate("a");
     view.awaitFate("nobody");
     await draw(LONG);
-    expect(poses()).toEqual(standing);
+    expect(await poses()).toEqual(standing);
   });
 });

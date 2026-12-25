@@ -7,6 +7,8 @@ import { sinkingOf } from "./sinking";
 export const BAKE_FPS = 30;
 /** The shader divides by how many rows a clip has after its first, so a pose held still has its one row twice. */
 const FEWEST_ROWS = 2;
+/** The shader's own clock stands at this many seconds, past its first round of any one row: which row is shown is worked out here, for each body drawn. */
+const SHADER_CLOCK = 1;
 /** Frames per second of glTF animations in Babylon. */
 const GLTF_FPS = 60;
 /** Meshes whose colour never changes from fighter to fighter. */
@@ -155,6 +157,7 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
   for (const group of [...copy.animationGroups, ...borrowed]) group.dispose();
   const managers = new Map(sources.map((source) => {
     const manager = new BakedVertexAnimationManager(scene);
+    manager.time = SHADER_CLOCK;
     manager.texture = RawTexture.CreateRGBATexture(boneData.get(source) as Float32Array, floatsPerRow / 4, rowCount, scene, false, false, Texture.NEAREST_NEAREST, Constants.TEXTURETYPE_FLOAT);
     return [source, manager];
   }));
@@ -212,17 +215,7 @@ function whiten(mesh: Mesh): void {
   if (material instanceof StandardMaterial) material.diffuseColor = Color3.White();
 }
 
-/** The animation setting that keeps a body still in this one row: the shader counts a clip's rows from its second one on, so the clip is this row and the one before. */
-export function stillAt(row: number): readonly [number, number, number, number] {
+/** The animation setting that shows a body in this one row: the shader counts a clip's rows from its second one on, so the clip is this row and the one before. */
+export function showing(row: number): readonly [number, number, number, number] {
   return [row - 1, row, 0, BAKE_FPS];
-}
-
-/** The row of the animation texture the shader shows at this time, worked out as the shader does. */
-export function shownRow(time: number, clip: ClipRows, offset: number): number {
-  const total = clip.end - clip.start + 1;
-  const loops = (time * clip.rate) / total;
-  const correction = loops < 1 || total === 1 ? 0 : 1;
-  const count = total - correction;
-  const frame = ((((loops - Math.floor(loops)) * count + offset) % count) + count) % count;
-  return Math.floor(frame) + clip.start + correction;
 }

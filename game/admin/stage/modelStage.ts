@@ -25,6 +25,8 @@ const LABEL_RISE = 0.12;
 const LABEL_ROOM = 0.12;
 /** The move a figure is shown making at first. */
 const FIRST_MOVE = "idle";
+/** How far through a move each figure is ahead of the one before it, as a share of the move: the golden section, which keeps any few of them as far apart as they can be. */
+const APART = 0.618;
 /** How long a figure stays as a move that ends leaves it, such as lying dead, before it makes the move again, in seconds. */
 const REST = 0.9;
 /**
@@ -188,15 +190,17 @@ export class ModelStage {
     return (moves.find((move) => move.id === this.asked) ?? firstOf(moves))?.id;
   }
 
-  /** Every figure makes this move, over and over; one that can't makes its first, as what stands by for scale always does. */
+  /** Every figure makes this move, over and over; one that can't makes its first, as what stands by for scale always does. Those that go on and on are each at a moment of their own. */
   play(id: string): void {
     this.asked = id;
     this.resting.clear();
-    for (const shown of this.shown) {
+    for (const [index, shown] of this.shown.entries()) {
       const move = (shown.forScale ? undefined : shown.moves.find((candidate) => candidate.id === id)) ?? firstOf(shown.moves);
       for (const clip of animationsOf(shown)) {
         clip.stop(true);
-        if (clip.name === move?.clip) clip.start(!move.ends);
+        if (clip.name !== move?.clip) continue;
+        clip.start(!move.ends);
+        if (!move.ends) clip.goToFrame(clip.from + ((index * APART) % 1) * (clip.to - clip.from));
       }
     }
   }

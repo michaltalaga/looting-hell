@@ -248,6 +248,16 @@ describe("the model stage", () => {
     expect(stage.playing()).toBe("walk");
   });
 
+  it("has figures that make the same move over and over make it each in its own time, and one that ends all together", async () => {
+    const figure = { model: "/figure.glb", moves: [IDLE, { id: "death", label: "Death", clip: "walk", ends: true }] };
+    await stage.show([figure, figure, figure]);
+    const frames = () => stage.scene.animationGroups.filter((group) => group.isPlaying).map((group) => Math.round(group.getCurrentFrame()));
+    expect(frames()).toHaveLength(3);
+    expect(new Set(frames()).size).toBe(3);
+    stage.play("death");
+    expect(new Set(frames()).size).toBe(1);
+  });
+
   it("offers only the moves its figures are shown making and have clips for, each making them its own way", async () => {
     const stander = { model: "/figure.glb", moves: [IDLE, { id: "attack", label: "Attack", clip: "idle" }, { id: "swim", label: "Swim", clip: "swim" }] };
     const walker = { model: "/figure.glb", moves: [IDLE, { id: "attack", label: "Charge", clip: "walk" }, { id: "march", label: "March", clip: "walk" }] };

@@ -4,6 +4,7 @@ import { CreateGround, NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import type { Matrix, Mesh } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { campLooks } from "../../../../src/composition/campLooks";
+import type { ClipRows } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
 import { CampBand } from "../../../../src/presentation/camp/babylon/campBand";
 import { POSES } from "../../../../src/presentation/camp/road/poses";
@@ -49,6 +50,35 @@ async function shadowsUnder(pose: Pose): Promise<Matrix[]> {
 
 /** How far a shadow reaches either way over the ground, in metres. */
 const reaches = (shadow: Matrix) => [new Vector3(SPOT, 0, 0), new Vector3(0, 0, SPOT)].map((way) => Vector3.TransformNormal(way, shadow).length());
+
+/** The rows of their bodies' animation that these fighters show, once they are ready and this many seconds have passed. */
+async function rowsOf(poses: Readonly<Record<string, Pose>>, seconds = 0): Promise<{ readonly rows: readonly number[]; readonly clips: ReadonlyMap<string, ClipRows> }> {
+  band.show(Object.entries(poses).map(([id, pose]) => ({ id, figure: RIOTER, pose, turn: 0, ...AT })));
+  while (band.loading) {
+    await settle();
+    band.update(0);
+  }
+  band.update(seconds);
+  return { rows: band.poses.map(({ row }) => row), clips: band.poses[0]!.body.clips };
+}
+
+describe("the band's fighters", () => {
+  it("stand about each in their own time, doing more than breathing", async () => {
+    const seen = new Set<string>();
+    for (const seconds of [0, 1, 7, 30]) {
+      const { rows, clips } = await rowsOf({ "mob-f1": POSES.stand, "mob-f2": POSES.stand, "mob-f3": POSES.stand }, seconds);
+      expect(new Set(rows).size, `after ${seconds} s more`).toBe(3);
+      for (const row of rows) seen.add([...clips].find(([, { start, end }]) => row >= start && row <= end)![0]);
+    }
+    expect(seen.size).toBeGreaterThan(1);
+  });
+
+  it("are held still at the very end of what they do as at its start", async () => {
+    const { rows: [atStart, atEnd], clips } = await rowsOf({ a: { ...LYING, at: 0 }, b: { ...LYING, at: 1 } }, 5);
+    const { start, end } = clips.get(LYING.clip)!;
+    expect([atStart, atEnd]).toEqual([start, end]);
+  });
+});
 
 describe("the shadow under a fighter of the band", () => {
   it("lies on the ground round the feet of one who stands", async () => {

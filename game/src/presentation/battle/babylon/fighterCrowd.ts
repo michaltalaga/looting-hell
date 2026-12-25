@@ -5,12 +5,14 @@ import type { Point } from "../../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { FighterFigure, HeldPart } from "../fighterFigure";
 import { injuryMeshes } from "../injuredFigure";
+import { fractionOf } from "../fraction";
 import type { BakedBody, ClipRows } from "./bakedBody";
-import { BAKE_FPS, bakeBody, shownRow, stillAt, UNTINTED } from "./bakedBody";
+import { BAKE_FPS, bakeBody, showing, UNTINTED } from "./bakedBody";
 import type { HeldModel } from "./heldModel";
 import { fitMatrix, heldModelOf } from "./heldModel";
 import { InstanceBatch } from "./instanceBatch";
 import type { ModelLibrary } from "./modelLibrary";
+import { paceOf, roundLasts, roundRow, STANDING, standingRound } from "./standing";
 import { strikeRow } from "./strikeClip";
 import { furthestStep, steppedOn, stepToStrike } from "./strikeStep";
 import { strideIn, walkRow } from "./stride";
@@ -22,7 +24,7 @@ const CLIPS: Readonly<Record<Activity, string>> = { idle: "idle", walking: "walk
 /** The clip of a fighter whom a blow has just wounded, played while it does nothing else. */
 const REELING = "hit";
 /** Only these clips are baked: a body's model holds many more. */
-const PLAYED = new Set([...Object.values(CLIPS), REELING]);
+const PLAYED = new Set([...Object.values(CLIPS), ...STANDING, REELING]);
 /** Clips that play once from their start and then hold their last frame. */
 const PLAYED_ONCE = new Set([CLIPS.down, REELING]);
 /** Clips that take a fighter along its way. */
@@ -48,13 +50,13 @@ export interface FighterDress {
 
 const AS_THE_MODEL: FighterDress = { body: () => {}, held: () => {} };
 
-/** What a fighter shows now: its clip, when it started, where the battle has it and how far it has walked since it set off, which way it is turned, and how far it has stepped toward the one it strikes. */
+/** What a fighter shows now: its clip, when it started and how many seconds into it that was, where the battle has it and how far it has walked since it set off, which way it is turned, and how far it has stepped toward the one it strikes. */
 interface Shown {
   clip: string;
   startedAt: number;
   /** A blow has just wounded it. */
   reels: boolean;
-  offset: number;
+  headStart: number;
   at: Point;
   walked: number;
   turn: number;
@@ -112,12 +114,6 @@ export class FighterCrowd {
     const elapsed = Math.max(0, time - this.lastTime);
     this.lastTime = time;
     for (const batch of this.batches.values()) batch.begin();
-    for (const body of this.bakedBodies()) {
-      for (const part of body.parts) {
-        part.manager.time = time;
-        if (part.far) part.far.manager.time = time;
-      }
-    }
     const present = new Set<BattleFighterId>();
     for (const fighter of fighters) {
       present.add(fighter.id);
@@ -182,9 +178,8 @@ export class FighterCrowd {
     const rows = body.clips.get(shown.clip) ?? body.clips.values().next().value;
     if (!rows) return;
     const reach = fighter.blow ? this.reach(figure, body) : null;
-    const still = this.stillRow(shown, fighter, { body, rows, reach }, time);
-    const setting = still === null ? ([rows.start, rows.end, shown.offset, rows.rate] as const) : stillAt(still);
-    shown.row = still ?? shownRow(time, rows, shown.offset);
+    shown.row = this.row(shown, fighter, { body, rows, reach }, time);
+    const setting = showing(shown.row);
     shown.step = fighter.blow && reach ? this.strikingStep(shown, fighter, reach, shown.row - rows.start, { timeLeft: fighter.blow.endsAt - time, elapsed }) : steppedOn(shown.step, 0, 0, elapsed);
     shown.position.set(fighter.at.x + Math.sin(shown.turn) * shown.step, 0, fighter.at.z + Math.cos(shown.turn) * shown.step);
     const place = placementOf(shown.turn, shown.position.x, shown.position.z, this.scratch.place);
@@ -213,8 +208,9 @@ export class FighterCrowd {
   private follow(fighter: BattleFighter, body: BakedBody, time: number, elapsed: number): Shown {
     const facing = Math.atan2(fighter.facing.x, fighter.facing.z);
     let shown = this.shown.get(fighter.id);
+    const isNew = shown === undefined;
     if (!shown) {
-      shown = { clip: "", startedAt: time, reels: false, offset: 0, at: fighter.at, walked: 0, turn: facing, step: 0, position: new Vector3(), row: 0 };
+      shown = { clip: "", startedAt: time, reels: false, headStart: 0, at: fighter.at, walked: 0, turn: facing, step: 0, position: new Vector3(), row: 0 };
       this.shown.set(fighter.id, shown);
     }
     const reeling = body.clips.get(REELING);
@@ -222,12 +218,11 @@ export class FighterCrowd {
     shown.reels &&= fighter.activity === "idle" && reeling !== undefined && !over;
     const clip = shown.reels ? REELING : clipFor(fighter.activity, body);
     if (shown.clip !== clip) {
-      const rows = body.clips.get(clip);
       shown.clip = clip;
       shown.startedAt = time;
       shown.walked = 0;
-      // Looping clips start anywhere, so fighters doing the same thing don't move as one.
-      shown.offset = rows ? spread(fighter.id) * (rows.end - rows.start) : 0;
+      // All who are there from the start are each at a moment of their own. Later, one stands as the blow it struck has left it.
+      shown.headStart = isNew ? fractionOf(fighter.id) * roundLasts(standingRound(body.clips)) : 0;
     }
     shown.walked += Math.hypot(fighter.at.x - shown.at.x, fighter.at.z - shown.at.z);
     shown.at = fighter.at;
@@ -235,11 +230,13 @@ export class FighterCrowd {
     return shown;
   }
 
-  /** The one row a fighter shows now, where the battle says which: a strike's by its blow, a walk's or a run's by how far it has got, and a clip that is played once by when it started, staying on its last. Null for a clip that loops by itself. */
-  private stillRow(shown: Shown, { blow }: BattleFighter, { body, rows, reach }: { readonly body: BakedBody; readonly rows: ClipRows; readonly reach: Reach | null }, time: number): number | null {
+  /** The row a fighter shows now: a strike's by its blow, a walk's or a run's by how far it has got, that of a clip played once by when it started, staying on its last, and one who stands about by how long it has. */
+  private row(shown: Shown, { id, blow }: BattleFighter, { body, rows, reach }: { readonly body: BakedBody; readonly rows: ClipRows; readonly reach: Reach | null }, time: number): number {
     if (blow && reach) return strikeRow(blow, time, rows, reach);
-    if (STEPPED.has(shown.clip)) return walkRow(shown.walked, this.stride(body, rows), rows, shown.offset / (rows.end - rows.start));
-    return PLAYED_ONCE.has(shown.clip) ? Math.min(rows.end, rows.start + Math.floor((time - shown.startedAt) * rows.rate)) : null;
+    if (STEPPED.has(shown.clip)) return walkRow(shown.walked, this.stride(body, rows), rows, fractionOf(id));
+    const seconds = time - shown.startedAt;
+    if (PLAYED_ONCE.has(shown.clip)) return Math.min(rows.end, rows.start + Math.floor(seconds * rows.rate));
+    return roundRow(standingRound(body.clips), shown.headStart + seconds * paceOf(id));
   }
 
   /** How far toward the one it strikes a fighter stands, or back from it, so that what it holds lands there; it is back on its spot by the strike's end. */
@@ -339,13 +336,6 @@ function placementOf(turn: number, x: number, z: number, result: Matrix): Matrix
 function colourOf(figure: FighterFigure, part: string): Color3 {
   const tint = figure.tints[part];
   return tint && !UNTINTED.has(part) ? Color3.FromHexString(tint) : Color3.White();
-}
-
-/** A repeatable share from 0 to 1 for a fighter, so its looping clips start at its own point. */
-function spread(id: string): number {
-  let hash = 0;
-  for (const character of id) hash = Math.imul(hash ^ character.charCodeAt(0), 0x01000193);
-  return (hash >>> 0) / 4_294_967_296;
 }
 
 /** An angle turned toward another by at most this much, the short way round. */

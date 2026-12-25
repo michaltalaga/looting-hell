@@ -5,7 +5,7 @@ import type { PropDefinition, PropKind } from "../../../../src/domain/model/batt
 import type { FighterLook } from "../../../../src/domain/model/look";
 import type { TacticalSessionEvent } from "../../../../src/domain/battle/tacticalEvents";
 import type { BakeOptions } from "../../../../src/presentation/battle/babylon/bakedBody";
-import { BAKE_FPS, bakeBody, partName, shownRow } from "../../../../src/presentation/battle/babylon/bakedBody";
+import { BAKE_FPS, bakeBody, partName } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { BattleStage } from "../../../../src/presentation/battle/babylon/battleStage";
 import { BoardView } from "../../../../src/presentation/battle/babylon/boardView";
 import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
@@ -172,7 +172,7 @@ describe("baked bodies", () => {
     const body = await baked(new Set(["idle", "walk"]), { rates: new Map([["walk", 2 * BAKE_FPS]]) });
     const [idle, walk] = [body.clips.get("idle")!, body.clips.get("walk")!];
     expect(walk.end - walk.start).toBe(2 * (idle.end - idle.start));
-    expect(shownRow(0.5, walk, 0) - walk.start).toBe(2 * (shownRow(0.5, idle, 0) - idle.start));
+    expect([idle.rate, walk.rate]).toEqual([BAKE_FPS, 2 * BAKE_FPS]);
     expect(body.joints.length).toBeGreaterThan(0);
     for (const joint of body.joints) expect(joint).toHaveLength(3 * (Math.max(idle.end, walk.end) + 1));
   });
@@ -200,17 +200,6 @@ describe("baked bodies", () => {
   it("name a mesh as its model did", () => {
     expect(partName({ name: "baked body_primitive1" })).toBe("body");
     expect(partName({ name: "baked eyes.001" })).toBe("eyes");
-  });
-
-  it("work out the row the shader shows", () => {
-    const clip = { start: 10, end: 19, rate: BAKE_FPS };
-    expect(shownRow(0, clip, 0)).toBe(10);
-    for (const time of [0.2, 1.7, 13.3]) {
-      const row = shownRow(time, clip, 3);
-      expect(row).toBeGreaterThanOrEqual(clip.start);
-      expect(row).toBeLessThanOrEqual(clip.end);
-    }
-    expect(shownRow(5, { start: 4, end: 4, rate: BAKE_FPS }, 0)).toBe(4);
   });
 });
 
@@ -300,6 +289,28 @@ describe("the fighter crowd", () => {
     expect(Math.abs(crowd.poseOf("a", FIGURE)!.turn)).toBeCloseTo(Math.PI);
     crowd.draw([], () => FIGURE, 5.1);
     expect(crowd.poseOf("a", FIGURE)).toBeNull();
+  });
+
+  it("has no two of a band breathe together, nor one always as much ahead of the other", async () => {
+    const pair = [fighterOf("mob-f1", "south"), fighterOf("mob-f2", "south", { at: { x: 5, z: 5 } })];
+    const { crowd } = await crowdWith(pair);
+    const { start, end } = crowd.bakedBodies()[0]!.clips.get("idle")!;
+    const apartAt = (time: number) => {
+      crowd.draw(pair, () => FIGURE, time);
+      const [one, other] = pair.map(({ id }) => crowd.poseOf(id, FIGURE)!.row) as [number, number];
+      const apart = Math.abs(one - other);
+      return Math.min(apart, end - start - apart);
+    };
+    const atFirst = apartAt(0.2);
+    expect(atFirst).toBeGreaterThan((end - start) / 10);
+    expect(Math.abs(apartAt(5.2) - atFirst)).toBeGreaterThan(1);
+  });
+
+  it("stands a fighter as at the start of its breath once it has done what it did", async () => {
+    const walking = fighterOf("a", "south", { activity: "walking" });
+    const { crowd } = await crowdWith([walking]);
+    crowd.draw([{ ...walking, activity: "idle" }], () => FIGURE, 7.3);
+    expect(crowd.poseOf("a", FIGURE)!.row).toBe(crowd.bakedBodies()[0]!.clips.get("idle")!.start);
   });
 
   it("plays a fallen fighter's clip once and holds its last frame", async () => {
