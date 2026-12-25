@@ -18,7 +18,7 @@ export const card = (page: Page, id: string) => page.locator(`[data-improvement=
 
 /** Turns the camp to one of its views, unless it shows already. */
 export async function turnTo(page: Page, view: CampView) {
-  const chosen = page.locator(`[data-kind="${view}"]`);
+  const chosen = page.locator(`[data-option="${view}"]`);
   if ((await chosen.getAttribute("aria-pressed")) !== "true") await chosen.click();
   await expect(scene(page)).toHaveAttribute("data-scene", view);
 }
@@ -62,7 +62,7 @@ export async function coffer(page: Page) {
 export async function missions(page: Page) {
   const board = page.getByTestId("board-screen");
   if (!(await board.isVisible())) {
-    await page.locator('[data-kind="camp"]').click();
+    await page.locator('[data-option="camp"]').click();
     await page.getByTestId("camp-screen").getByRole("button", { name: /^(Mission board|Missions)$/ }).click();
   }
   await expect(board).toBeVisible();

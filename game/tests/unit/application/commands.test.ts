@@ -6,6 +6,7 @@ import { chosenMission, encounterOf, healCost, hireCost, intelLevel, previewMust
 import { reportProblem } from "../../../src/application/reportCheck";
 import { warbandTypeOf } from "../../../src/application/campaignContext";
 import { joinedBy } from "../../../src/domain/model/warband";
+import { READY_BAND } from "../../../src/rules/starts/bandStarts";
 import { LANDSKNECHTS } from "../../../src/themes/lootingHell/landsknechts";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { ScriptedRandom, attempt, context, d100, fighterNamed, firstMission, inPhase, mustered, newCampaign, refusalOf, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
@@ -29,22 +30,22 @@ describe("a new campaign", () => {
   });
 
   it("takes each warband's own starting funds and buildings from its type, and the theme's funds where it names none", () => {
-    const company = createCampaign(ctx, LANDSKNECHTS.id);
+    const company = createCampaign(ctx, LANDSKNECHTS.id, READY_BAND);
     expect(company.funds).toBe(LANDSKNECHTS.startingFunds);
     expect(company.funds).not.toBe(camp.funds);
     const plain = { ...ctx, theme: { ...ctx.theme, warbandTypes: [{ ...MAD_MEGS_MOB, startingFunds: undefined, startingBuildings: undefined }] } };
-    const bare = createCampaign(plain, MAD_MEGS_MOB.id);
+    const bare = createCampaign(plain, MAD_MEGS_MOB.id, READY_BAND);
     expect(bare.funds).toBe(ctx.theme.startingFunds);
     expect(bare.home).toEqual({ levels: {} });
   });
 
   it("refuses an unknown warband type or a broken starting roster", () => {
-    expect(() => createCampaign(ctx, "nobody")).toThrow(/no warband type/);
+    expect(() => createCampaign(ctx, "nobody", READY_BAND)).toThrow(/no warband type/);
     const broken = {
       ...ctx.theme,
       warbandTypes: [{ ...MAD_MEGS_MOB, startingRoster: [{ recruitId: "ghost", name: "G" }] }],
     };
-    expect(() => createCampaign({ ...ctx, theme: broken }, MAD_MEGS_MOB.id)).toThrow(/unknown recruit/);
+    expect(() => createCampaign({ ...ctx, theme: broken }, MAD_MEGS_MOB.id, READY_BAND)).toThrow(/unknown recruit/);
   });
 });
 
@@ -141,7 +142,7 @@ describe("raise", () => {
 
   it("refuses another warband's own building, but lets every warband raise a shared one", () => {
     expect(refusalOf(attempt(camp, { type: "raise", improvementId: "sutlers-wagon" }, ctx)).code).toBe("unknownImprovement");
-    const company = createCampaign(ctx, LANDSKNECHTS.id);
+    const company = createCampaign(ctx, LANDSKNECHTS.id, READY_BAND);
     expect(run(company, { type: "raise", improvementId: "sutlers-wagon" }, ctx).home.levels["sutlers-wagon"]).toBe(1);
     expect(refusalOf(attempt(company, { type: "raise", improvementId: "gaping-jaw" }, ctx)).code).toBe("unknownImprovement");
     expect(run(company, { type: "raise", improvementId: "bell-of-alarms" }, ctx).home.levels["bell-of-alarms"]).toBe(1);
@@ -176,7 +177,7 @@ describe("chooseMission", () => {
 
   it("offers each warband its own missions beside the shared ones", () => {
     expect(run(camp, { type: "chooseMission", missionId: "relic-procession" }, ctx).missionId).toBe("relic-procession");
-    const company = createCampaign(ctx, LANDSKNECHTS.id);
+    const company = createCampaign(ctx, LANDSKNECHTS.id, READY_BAND);
     expect(refusalOf(attempt(company, { type: "chooseMission", missionId: "relic-procession" }, ctx))).toEqual({ code: "unknownMission", missionId: "relic-procession" });
     expect(run(company, { type: "chooseMission", missionId: "devils-arrears" }, ctx).phase).toBe("muster");
   });

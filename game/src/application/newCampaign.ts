@@ -1,8 +1,11 @@
+import { applyEvents } from "../domain/applyEvent";
 import type { CampaignState } from "../domain/model/campaign";
 import { openLedger } from "../domain/model/campaign";
+import type { Fighter } from "../domain/model/fighter";
 import type { HomeState } from "../domain/model/home";
 import type { Warband } from "../domain/model/warband";
 import { findRecruit, joinedBy } from "../domain/model/warband";
+import type { BandStart } from "../domain/rules/bandStart";
 import type { CampaignContext } from "./campaignContext";
 import { warbandTypeOf } from "./campaignContext";
 import { newFighter } from "./fighterFactory";
@@ -10,8 +13,8 @@ import { newFighter } from "./fighterFactory";
 const ID_RADIX = 36;
 const ID_RANGE = 1_000_000_000;
 
-/** A fresh campaign: the warband type's starting roster, funds and buildings (the theme's funds where it names none). */
-export function createCampaign(context: CampaignContext, warbandTypeId: string): CampaignState {
+/** A fresh campaign: the warband type's fighters, funds and buildings (the theme's funds where it names none), as the start chosen has them. */
+export function createCampaign(context: CampaignContext, warbandTypeId: string, start: BandStart): CampaignState {
   const type = warbandTypeOf(context, warbandTypeId);
   const empty: Warband = {
     id: `wb-${Math.floor(context.random.next() * ID_RANGE).toString(ID_RADIX)}`,
@@ -22,14 +25,14 @@ export function createCampaign(context: CampaignContext, warbandTypeId: string):
     battlesPlayed: 0,
     nextSerial: 1,
   };
-  const warband = type.startingRoster.reduce((current, starter) => {
+  const warband = start.roster(type).reduce((current, starter) => {
     const recruit = findRecruit(type, starter.recruitId);
     if (!recruit) throw new Error(`Starting roster names unknown recruit "${starter.recruitId}"`);
     return joinedBy(current, newFighter(current, recruit, starter.name));
   }, empty);
-  const funds = type.startingFunds ?? context.theme.startingFunds;
+  const funds = (type.startingFunds ?? context.theme.startingFunds) + start.extraFunds(type);
   const home: HomeState = { levels: Object.fromEntries((type.startingBuildings ?? []).map((building) => [building.id, building.level])) };
-  return {
+  const campaign: CampaignState = {
     themeId: context.theme.id,
     warband,
     funds,
@@ -41,4 +44,15 @@ export function createCampaign(context: CampaignContext, warbandTypeId: string):
     lastAftermath: null,
     battlesSinceUpkeep: 0,
   };
+  return warband.fighters.reduce((current, fighter) => withPast(context, current, fighter, start.experience(context.random)), campaign);
+}
+
+/** The campaign with a fighter who has seen this much before it began, and has the levels that come with it. */
+function withPast(context: CampaignContext, campaign: CampaignState, fighter: Fighter, experience: number): CampaignState {
+  if (experience === 0) return campaign;
+  const gains = context.ruleset.advancement.levelUps({ ...fighter, experience }, context.random);
+  return applyEvents(campaign, [
+    { type: "experienceGained", fighterId: fighter.id, amount: experience },
+    ...gains.map((gain) => ({ type: "levelGained" as const, fighterId: fighter.id, ...gain })),
+  ]);
 }

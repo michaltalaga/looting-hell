@@ -86,7 +86,7 @@ const sceneOf = (id: string) => {
   if (!found) throw new Error(`No ${id} was made`);
   return found;
 };
-const switchTo = (id: string) => element.querySelector<HTMLButtonElement>(`[data-kind="${id}"]`)?.click();
+const switchTo = (id: string) => element.querySelector<HTMLButtonElement>(`[data-option="${id}"]`)?.click();
 const card = () => element.querySelector(".camp-card");
 
 beforeEach(() => {
@@ -119,7 +119,7 @@ describe("the camp screen", () => {
     switchTo("band");
     await settle();
     expect(remembered).toEqual(["band"]);
-    expect(element.querySelector('[data-kind="band"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(element.querySelector('[data-option="band"]')?.getAttribute("aria-pressed")).toBe("true");
     expect(sceneOf("camp").element.hidden).toBe(true);
     expect(sceneOf("camp").awake.at(-1)).toBe(false);
     expect(sceneOf("band").element.hidden).toBe(false);
@@ -162,7 +162,7 @@ describe("the camp screen", () => {
     open({ kinds: [{ id: "camp", name: "Camp", load: () => Promise.reject(new Error("no WebGL")) }, kind("band")] });
     await settle();
     expect(warned).toHaveBeenCalledOnce();
-    expect(element.querySelector('[data-kind="band"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(element.querySelector('[data-option="band"]')?.getAttribute("aria-pressed")).toBe("true");
     expect(sceneOf("band").element.hidden).toBe(false);
     expect(remembered).toEqual([]);
   });
@@ -190,7 +190,7 @@ describe("the camp screen", () => {
   it("starts on the first view when the one remembered is no longer offered", async () => {
     open({ chosen: "painted" });
     await settle();
-    expect(element.querySelector('[data-kind="camp"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(element.querySelector('[data-option="camp"]')?.getAttribute("aria-pressed")).toBe("true");
   });
 
   it("opens the card of what a view reports picked, and closes it on Escape", async () => {

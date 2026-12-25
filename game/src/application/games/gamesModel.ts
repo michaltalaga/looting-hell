@@ -1,10 +1,11 @@
-import type { WarbandType } from "../../domain/model/warband";
+import type { StartingFighter, WarbandType } from "../../domain/model/warband";
 import { findRecruit } from "../../domain/model/warband";
 import type { SavedGame } from "../../domain/ports/gameLibrary";
+import type { BandStart } from "../../domain/rules/bandStart";
 import type { CampaignContext } from "../campaignContext";
 import { figureOf } from "../figures";
 import { plural } from "../view/words";
-import type { FigureModel, GamesScreenModel, GamesViewModel, SavedGameCardModel, WarbandChoiceModel } from "./gamesView";
+import type { FigureModel, GamesScreenModel, GamesViewModel, SavedGameCardModel, StartsModel, WarbandChoiceModel } from "./gamesView";
 
 /** Where the games screen is: waiting for the list, showing it, choosing a new game's warband, or unable to reach the games. */
 export type GamesStage = "loading" | "list" | "choose" | "failed";
@@ -18,49 +19,67 @@ export interface GamesState {
   /** Unknown until the site answers. */
   readonly signedIn: boolean | null;
   readonly notice: string | null;
+  /** How the player has their next band start; null until they choose. */
+  readonly startId: string | null;
 }
 
-export const GAMES_ARRIVAL: GamesState = { stage: "loading", games: [], confirming: null, busy: false, signedIn: null, notice: null };
+export const GAMES_ARRIVAL: GamesState = { stage: "loading", games: [], confirming: null, busy: false, signedIn: null, notice: null, startId: null };
 
 export const GUEST_NOTE = "You're playing as a guest: this browser keeps your games only while it keeps its cookie. Sign in to keep them for good.";
 export const UNREACHABLE = "Your games couldn't be reached. Check your connection and try again.";
 
-export function gamesViewModel(state: GamesState, context: CampaignContext): GamesViewModel {
-  return { screen: screenModel(state, context), busy: state.busy, notice: state.notice };
+/** The start the player chose, or the usual one. */
+export function chosenStart(state: GamesState, starts: readonly BandStart[]): BandStart {
+  const start = starts.find(({ id }) => id === state.startId) ?? starts[0];
+  if (!start) throw new Error("A band needs a way to start");
+  return start;
 }
 
-function screenModel(state: GamesState, context: CampaignContext): GamesScreenModel {
+export function gamesViewModel(state: GamesState, context: CampaignContext, starts: readonly BandStart[]): GamesViewModel {
+  return { screen: screenModel(state, context, starts), busy: state.busy, notice: state.notice };
+}
+
+function screenModel(state: GamesState, context: CampaignContext, starts: readonly BandStart[]): GamesScreenModel {
   switch (state.stage) {
     case "loading":
       return { kind: "loading" };
     case "failed":
       return { kind: "failed", message: UNREACHABLE };
-    case "choose":
-      return { kind: "choose", warbands: context.theme.warbandTypes.map((type) => warbandChoice(type, context)) };
+    case "choose": {
+      const start = chosenStart(state, starts);
+      return { kind: "choose", warbands: context.theme.warbandTypes.map((type) => warbandChoice(type, start, context)), starts: startsModel(start, starts) };
+    }
     case "list":
       return { kind: "list", games: state.games.map((game) => savedGameCard(game, state, context)), guestNote: state.signedIn === false ? GUEST_NOTE : null };
   }
 }
 
+/** The starts side by side; with one alone there is nothing to choose. */
+function startsModel(chosen: BandStart, starts: readonly BandStart[]): StartsModel | null {
+  return starts.length < 2 ? null : { choices: starts.map(({ id, name }) => ({ id, name, chosen: id === chosen.id })), note: chosen.note };
+}
+
 function savedGameCard(game: SavedGame, state: GamesState, context: CampaignContext): SavedGameCardModel {
   const type = context.theme.warbandTypes.find((candidate) => candidate.id === game.warbandTypeId);
+  const figures = type ? figuresOf(type, type.startingRoster) : [];
   return {
     gameId: game.id,
     warbandName: game.warbandName,
-    emblem: type ? (startingFigures(type).find((figure) => figure.leader) ?? startingFigures(type)[0] ?? null) : null,
+    emblem: figures.find((figure) => figure.leader) ?? figures[0] ?? null,
     battlesLabel: game.battlesPlayed === 0 ? "No battles yet" : `${plural(game.battlesPlayed, "battle", "battles")} fought`,
     savedAt: game.savedAt,
     confirmingDelete: state.confirming === game.id,
   };
 }
 
-function warbandChoice(type: WarbandType, context: CampaignContext): WarbandChoiceModel {
+function warbandChoice(type: WarbandType, start: BandStart, context: CampaignContext): WarbandChoiceModel {
+  const roster = start.roster(type);
   return {
     warbandTypeId: type.id,
     name: type.name,
     tagline: type.tagline,
-    figures: startingFigures(type),
-    rosterLabel: rosterLabel(type),
+    figures: figuresOf(type, roster),
+    rosterLabel: rosterLabel(type, roster),
     abilities: type.abilities.flatMap((grant) => {
       const ability = context.theme.abilities.find((candidate) => candidate.id === grant.id);
       return ability ? [{ name: ability.name, rule: ability.rule }] : [];
@@ -69,18 +88,18 @@ function warbandChoice(type: WarbandType, context: CampaignContext): WarbandChoi
   };
 }
 
-/** The warband's starting fighters, each as a figure. */
-function startingFigures(type: WarbandType): FigureModel[] {
-  return type.startingRoster.flatMap((starter) => {
+/** Starting fighters of the warband, each as a figure. */
+function figuresOf(type: WarbandType, roster: readonly StartingFighter[]): FigureModel[] {
+  return roster.flatMap((starter) => {
     const recruit = findRecruit(type, starter.recruitId);
     return recruit ? [figureOf(starter.name, recruit)] : [];
   });
 }
 
 /** Each kind of starting fighter once, in the order they first appear, with how many there are. */
-function rosterLabel(type: WarbandType): string {
+function rosterLabel(type: WarbandType, roster: readonly StartingFighter[]): string {
   const counts = new Map<string, number>();
-  for (const starter of type.startingRoster) {
+  for (const starter of roster) {
     const name = findRecruit(type, starter.recruitId)?.name ?? starter.recruitId;
     counts.set(name, (counts.get(name) ?? 0) + 1);
   }

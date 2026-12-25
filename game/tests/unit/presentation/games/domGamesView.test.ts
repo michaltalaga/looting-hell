@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { FigureModel, GamesIntent, GamesViewModel } from "../../../../src/application/games/gamesView";
+import type { FigureModel, GamesIntent, GamesViewModel, StartsModel } from "../../../../src/application/games/gamesView";
 import { DomGamesView } from "../../../../src/presentation/games/domGamesView";
 
 const LEADER: FigureModel = { name: "Mother Geertruy", role: "Matriarch", leader: true, skin: "#d9a882", upper: "#8a3a2a", lower: "#4a3b30", skirt: true, armour: "#6e6e6e", feet: "#3a2a1e", hat: true };
@@ -19,14 +19,15 @@ const listOf = (confirming: boolean, guestNote: string | null = null): GamesView
   notice: null,
 });
 
-const choosing: GamesViewModel = {
+const choosing = (starts: StartsModel | null = null): GamesViewModel => ({
   screen: {
     kind: "choose",
+    starts,
     warbands: [{ warbandTypeId: "mob", name: "Mad Meg's mob", tagline: "Fearless", figures: [LEADER, RIOTER], rosterLabel: "Matriarch, Rioter", abilities: [{ name: "Riot", rule: "Starts riots." }], chooseLabel: "Lead Mad Meg's mob" }],
   },
   busy: false,
   notice: null,
-};
+});
 
 describe("games screen in the DOM", () => {
   let root: HTMLElement;
@@ -78,7 +79,7 @@ describe("games screen in the DOM", () => {
   });
 
   it("shows each warband with its fighters, roster and abilities, and reports the choice", () => {
-    view.render(choosing);
+    view.render(choosing());
     const card = root.querySelector('[data-warband="mob"]');
     expect(card?.querySelectorAll("svg.figure")).toHaveLength(2);
     expect(card?.querySelectorAll("svg.figure-leader")).toHaveLength(1);
@@ -86,6 +87,15 @@ describe("games screen in the DOM", () => {
     button("Lead Mad Meg's mob").click();
     button("Back").click();
     expect(intents).toEqual([{ type: "pick", warbandTypeId: "mob" }, { type: "back" }]);
+  });
+
+  it("offers the ways a band may start, the one chosen marked and explained, and reports another", () => {
+    view.render(choosing({ choices: [{ id: "ready", name: "Ready band", chosen: true }, { id: "leader", name: "Leader only", chosen: false }], note: "All of them." }));
+    expect(button("Ready band").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Leader only").getAttribute("aria-pressed")).toBe("false");
+    expect(root.textContent).toContain("All of them.");
+    button("Leader only").click();
+    expect(intents).toEqual([{ type: "chooseStart", startId: "leader" }]);
   });
 
   it("waits, fails, and says what went wrong", () => {

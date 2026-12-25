@@ -1,7 +1,8 @@
-import type { GamesIntent, GamesScreenModel, GamesView, GamesViewModel, SavedGameCardModel, WarbandChoiceModel } from "../../application/games/gamesView";
+import type { GamesIntent, GamesScreenModel, GamesView, GamesViewModel, SavedGameCardModel, StartsModel, WarbandChoiceModel } from "../../application/games/gamesView";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import { el } from "../dom/elements";
 import { logo } from "../dom/logo";
+import { optionSwitch } from "../dom/optionSwitch";
 import { figureSvg } from "./figure";
 import "../dom/styles.css";
 import "./games.css";
@@ -70,6 +71,7 @@ export class DomGamesView implements GamesView {
       case "choose":
         return [
           el("h1", { className: "fell games-heading" }, "Choose your warband"),
+          ...(screen.starts ? [this.starts(screen.starts)] : []),
           el("div", { className: "bands" }, ...screen.warbands.map((warband) => this.band(warband))),
           el("div", { className: "games-actions" }, this.button("Back", { type: "back" }, "button button-quiet")),
         ];
@@ -109,6 +111,17 @@ export class DomGamesView implements GamesView {
     const button = this.button("New game", { type: "newGame" }, "slot slot-new");
     button.prepend(el("span", { className: "slot-plus", attrs: { "aria-hidden": "true" } }));
     return button;
+  }
+
+  /** How the band sets out, chosen before the band itself, and what that means. */
+  private starts({ choices, note }: StartsModel): HTMLElement {
+    const chosen = choices.find((choice) => choice.chosen)?.id ?? "";
+    return el(
+      "div",
+      { className: "band-starts" },
+      optionSwitch("How the band starts", choices, chosen, (startId) => this.emit({ type: "chooseStart", startId })),
+      el("p", { className: "muted" }, note),
+    );
   }
 
   private band(warband: WarbandChoiceModel): HTMLElement {

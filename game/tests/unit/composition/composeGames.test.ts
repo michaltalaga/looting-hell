@@ -27,6 +27,17 @@ const host = (theme?: typeof DIVINE) => ({
 });
 
 describe("games screen's composition root", () => {
+  it("offers a choice of how the band starts only to a player who may choose", async () => {
+    for (const [choosesStart, offered] of [[true, true], [false, false]] as const) {
+      const services = { ...host(), choosesStart };
+      const games = composeGames(services);
+      games.start();
+      await games.handle({ type: "newGame" });
+      const screen = services.view.last?.screen;
+      expect(screen?.kind === "choose" && screen.starts !== null).toBe(offered);
+    }
+  });
+
   it("offers the looting Hell warbands by default, and another theme's when given", async () => {
     for (const [services, theme] of [[host(), LOOTING_HELL], [host(DIVINE), DIVINE]] as const) {
       const games = composeGames(services);

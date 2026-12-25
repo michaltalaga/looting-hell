@@ -6,6 +6,7 @@ import type { CampHeadStart } from "../domain/ports/campHeadStart";
 import type { GameLibrary } from "../domain/ports/gameLibrary";
 import type { PageNavigator } from "../domain/ports/pageNavigator";
 import type { RandomSource } from "../domain/ports/randomSource";
+import { BAND_STARTS, READY_BAND } from "../rules/starts/bandStarts";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
 import { campaignContext } from "./composeGame";
 
@@ -20,6 +21,8 @@ export interface GamesHost {
   readonly headStart?: CampHeadStart;
   /** Defaults to the looting Hell theme. */
   readonly theme?: Theme;
+  /** Whether the player may choose how their band starts, such as with its leader only. Defaults to no: every band starts as its type says. */
+  readonly choosesStart?: boolean;
 }
 
 const NO_HEAD_START: CampHeadStart = { begin: () => undefined };
@@ -33,5 +36,6 @@ export function composeGames(host: GamesHost): GamesController {
     account: host.account,
     headStart: host.headStart ?? NO_HEAD_START,
     context: campaignContext(host.theme ?? LOOTING_HELL, host.random),
+    starts: host.choosesStart ? BAND_STARTS : [READY_BAND],
   });
 }

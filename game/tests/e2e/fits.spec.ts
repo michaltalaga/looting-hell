@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { band, building, chooseMission, coffer, hires, missions, turnTo } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
-import { startGame } from "./newGame.ts";
+import { OWN_COMPUTER, startGame } from "./newGame.ts";
 
 // Every screen fits the window of a laptop, so that nothing on it has to be scrolled to. What fits a low window fits a tall one.
 test.use({ draws3d: false });
@@ -32,6 +32,17 @@ test("the title, the player's games and the choice of a warband fit a laptop's w
   await page.getByRole("button", { name: "New game" }).click();
   await expect(page.getByRole("button", { name: "Lead Mad Meg's mob" })).toBeVisible();
   await expectToFit(page, "the choice of a warband");
+});
+
+test.describe("on the computer that serves the game", () => {
+  test.use(OWN_COMPUTER);
+
+  test("the choice of how a warband starts fits a laptop's window", async ({ page }) => {
+    await page.goto("/games");
+    await page.getByRole("button", { name: "New game" }).click();
+    await expect(page.getByRole("group", { name: "How the band starts" })).toBeVisible();
+    await expectToFit(page, "the choice of a warband and its start");
+  });
 });
 
 for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {

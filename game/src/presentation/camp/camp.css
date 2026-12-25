@@ -361,26 +361,6 @@
 .camp-top > :not(.logo) {
   margin-top: 10px;
 }
-.camp-switch {
-  display: flex;
-  border: 1px solid #6b5230;
-  border-radius: 6px;
-  overflow: hidden;
-  background: rgb(18 14 11 / 0.8);
-}
-.camp-switch button {
-  min-height: 36px;
-  padding: 4px 14px;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-}
-.camp-switch button.switch-on {
-  background: #3a2a18;
-  color: var(--gold);
-}
 .camp-card-slot {
   top: var(--hud-room);
   right: 20px;
@@ -506,7 +486,7 @@
 
 /* On a phone the way to the missions, where it is a button, still fits beside the switch. */
 @container (max-width: 480px) {
-  .camp-switch button {
+  .camp-top .option-switch button {
     padding: 4px 7px;
     font-size: 0.9rem;
   }

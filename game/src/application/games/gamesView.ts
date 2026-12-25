@@ -8,6 +8,7 @@ export type GamesIntent =
   | { readonly type: "delete"; readonly gameId: string }
   | { readonly type: "keep" }
   | { readonly type: "newGame" }
+  | { readonly type: "chooseStart"; readonly startId: string }
   | { readonly type: "pick"; readonly warbandTypeId: string }
   | { readonly type: "back" }
   | { readonly type: "signIn" }
@@ -42,10 +43,23 @@ export interface WarbandChoiceModel {
   readonly chooseLabel: string;
 }
 
+/** A way a new band may start, such as with its leader only. */
+export interface StartChoiceModel {
+  readonly id: string;
+  readonly name: string;
+  readonly chosen: boolean;
+}
+
+/** The ways a new band may start, and what the one chosen means. */
+export interface StartsModel {
+  readonly choices: readonly StartChoiceModel[];
+  readonly note: string;
+}
+
 export type GamesScreenModel =
   | { readonly kind: "loading" }
   | { readonly kind: "list"; readonly games: readonly SavedGameCardModel[]; readonly guestNote: string | null }
-  | { readonly kind: "choose"; readonly warbands: readonly WarbandChoiceModel[] }
+  | { readonly kind: "choose"; readonly warbands: readonly WarbandChoiceModel[]; /** Null where there is nothing to choose. */ readonly starts: StartsModel | null }
   | { readonly kind: "failed"; readonly message: string };
 
 export interface GamesViewModel {

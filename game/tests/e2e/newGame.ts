@@ -4,6 +4,14 @@ import { expect } from "./fixtures.ts";
 /** The seed every test's rolls start from, so battles repeat. */
 export const SEED = 7;
 
+/**
+ * Has a spec's pages opened as on the computer that serves the game, by its own name: only there does a player get what
+ * whoever makes the game needs, such as the way back to earlier moments. For `test.use`.
+ */
+export const OWN_COMPUTER = {
+  baseURL: async ({ baseURL }: { readonly baseURL: string | undefined }, use: (baseURL: string | undefined) => Promise<void>) => use(baseURL?.replace("127.0.0.1", "localhost")),
+};
+
 /** A view of the camp: the camp itself in 3D, or its band or its buildings side by side. */
 export type CampView = "camp" | "band" | "buildings";
 /** Where the browser keeps the view looked at last. */

@@ -4,6 +4,7 @@ import { campLooks } from "./composition/campLooks";
 import { campModelsAhead } from "./composition/campModelsAhead";
 import { composeGames } from "./composition/composeGames";
 import { SessionAccountStatus } from "./infrastructure/account/sessionAccountStatus";
+import { onOwnComputer } from "./infrastructure/ownComputer";
 import { LocationNavigator, PAGE_ADDRESSES } from "./infrastructure/navigation/locationNavigator";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
@@ -34,5 +35,6 @@ composeGames({
   navigator: new LocationNavigator((url) => window.location.assign(url), PAGE_ADDRESSES),
   account: new SessionAccountStatus(fetchFromSite),
   headStart: new FetchedAhead(campFiles, fetchQuietly),
+  choosesStart: onOwnComputer(window.location),
   random: new SeededRandom(seedFrom(window.location.search, () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(Math.random() * SEED_RANGE))),
 }).start();

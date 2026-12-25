@@ -28,6 +28,7 @@ import { DataDrivenMissionBoard } from "../rules/missions/dataDrivenMissionBoard
 import { homeForWarband } from "../domain/model/home";
 import type { HomeRules } from "../domain/rules/homeRules";
 import { standardRuleset } from "../rules/standard/standardRuleset";
+import { READY_BAND } from "../rules/starts/bandStarts";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
 
 /** What only the host can give: where to draw, where to save, where randomness comes from, and how to leave for the list of games. */
@@ -65,7 +66,7 @@ export function composeGame(host: HostServices): Game {
   const context = campaignContext(theme, host.random);
   const [warbandType] = theme.warbandTypes;
   if (!warbandType) throw new Error(`Theme "${theme.id}" has no warband types`);
-  const startNewCampaign = () => createCampaign(context, warbandType.id);
+  const startNewCampaign = () => createCampaign(context, warbandType.id, READY_BAND);
   const saved = host.store.load();
   const bus = new SimpleEventBus<SessionEvent>();
   const session = new CampaignSession(context, bus, STANDARD_COMMAND_HANDLERS, host.clock ?? SYSTEM_CLOCK, saved && saved.themeId === theme.id ? saved : startNewCampaign());

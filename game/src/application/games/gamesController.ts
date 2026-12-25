@@ -3,10 +3,11 @@ import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { CampHeadStart } from "../../domain/ports/campHeadStart";
 import type { GameLibrary } from "../../domain/ports/gameLibrary";
 import type { PageNavigator } from "../../domain/ports/pageNavigator";
+import type { BandStart } from "../../domain/rules/bandStart";
 import type { CampaignContext } from "../campaignContext";
 import { createCampaign } from "../newCampaign";
 import type { GamesStage, GamesState } from "./gamesModel";
-import { GAMES_ARRIVAL, gamesViewModel } from "./gamesModel";
+import { chosenStart, GAMES_ARRIVAL, gamesViewModel } from "./gamesModel";
 import type { GamesIntent, GamesView } from "./gamesView";
 
 export interface GamesDependencies {
@@ -17,6 +18,8 @@ export interface GamesDependencies {
   readonly headStart: CampHeadStart;
   /** The rules a new game is made with. */
   readonly context: CampaignContext;
+  /** The ways a new band may start, the usual one first; the player chooses where there is more than one. */
+  readonly starts: readonly BandStart[];
 }
 
 export const NOT_CREATED = "The new game couldn't be saved. Try again.";
@@ -54,6 +57,8 @@ export class GamesController {
         return this.remove(intent.gameId);
       case "newGame":
         return this.update({ stage: "choose", confirming: null });
+      case "chooseStart":
+        return this.update({ startId: intent.startId });
       case "pick":
         return this.create(intent.warbandTypeId);
       case "back":
@@ -84,7 +89,7 @@ export class GamesController {
   private async create(warbandTypeId: string): Promise<void> {
     this.update({ busy: true });
     try {
-      const gameId = await this.deps.library.create(createCampaign(this.deps.context, warbandTypeId));
+      const gameId = await this.deps.library.create(createCampaign(this.deps.context, warbandTypeId, chosenStart(this.state, this.deps.starts)));
       this.deps.navigator.open("camp", { game: gameId });
     } catch {
       this.update({ busy: false, notice: NOT_CREATED });
@@ -107,6 +112,6 @@ export class GamesController {
   }
 
   private render(): void {
-    this.deps.view.render(gamesViewModel(this.state, this.deps.context));
+    this.deps.view.render(gamesViewModel(this.state, this.deps.context, this.deps.starts));
   }
 }

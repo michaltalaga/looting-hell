@@ -113,7 +113,7 @@ test("on a phone the band and the buildings fit the screen, and a card covers th
 test("a browser that draws no 3D shows the buildings in place of the camp, with a button to the missions", async ({ page }) => {
   const toMissions = page.getByTestId("camp-screen").getByRole("button", { name: "Missions", exact: true });
   await expect(toMissions).toHaveCount(0);
-  await page.locator('[data-kind="camp"]').click();
+  await page.locator('[data-option="camp"]').click();
   await expect(scene(page)).toHaveAttribute("data-scene", "buildings");
   await page.setViewportSize({ width: 390, height: 780 });
   await expect(toMissions).toBeInViewport({ ratio: 1 });

@@ -1,10 +1,9 @@
 import type { Page } from "@playwright/test";
 import { band, building, chooseMission, funds, KIT_LAYOUT } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
-import { isSave, startGame } from "./newGame.ts";
+import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
 
-// The way back to earlier moments is offered only on the computer that serves the game, by its own name.
-test.use({ draws3d: false, baseURL: async ({ baseURL }, use) => use(baseURL?.replace("127.0.0.1", "localhost")) });
+test.use({ draws3d: false, ...OWN_COMPUTER });
 
 const history = (page: Page) => page.getByTestId("history");
 const tray = (page: Page) => history(page).getByRole("group", { name: "Go back" });

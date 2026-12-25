@@ -82,7 +82,7 @@ const open = (selector: string) => {
 };
 /** Turns to the band, side by side. */
 const turnToBand = async () => {
-  open('[data-kind="band"]');
+  open('[data-option="band"]');
   await Promise.resolve();
   await Promise.resolve();
 };
@@ -115,7 +115,7 @@ describe("DOM strategic view: camp", () => {
     await turnToBand();
     open(".camp-hire");
     button("Hire a rioter").click();
-    open('[data-kind="buildings"]');
+    open('[data-option="buildings"]');
     open('[data-plot="gaping-jaw"]');
     root.querySelector<HTMLButtonElement>('[data-improvement="gaping-jaw"] button')?.click();
     button("Main menu").click();

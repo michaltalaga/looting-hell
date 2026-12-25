@@ -1,0 +1,46 @@
+import type { WarbandType } from "../../domain/model/warband";
+import { findRecruit } from "../../domain/model/warband";
+import { rollBetween } from "../../domain/ports/randomSource";
+import type { BandStart } from "../../domain/rules/bandStart";
+
+/** The experience a fighter of an experienced band has: enough for three or four levels. */
+const LEAST_EXPERIENCE = 9;
+const MOST_EXPERIENCE = 19;
+
+/** The band as its type says: every starting fighter, new to the trade. */
+export const READY_BAND: BandStart = {
+  id: "ready",
+  name: "Ready band",
+  note: "The starting fighters, new to the trade.",
+  roster: (type) => type.startingRoster,
+  extraFunds: () => 0,
+  experience: () => 0,
+};
+
+/** Whoever leads the band and nobody else, with the gold the others would have cost, so everyone is recruited in play. */
+export const LEADER_ONLY: BandStart = {
+  id: "leader",
+  name: "Leader only",
+  note: "Nobody but the leader, and the price of the rest in gold to recruit with.",
+  roster: leadersOf,
+  extraFunds: (type) => type.startingRoster.filter((starter) => !leadersOf(type).includes(starter)).reduce((sum, { recruitId }) => sum + (findRecruit(type, recruitId)?.cost ?? 0), 0),
+  experience: () => 0,
+};
+
+/** The ready band after many missions, each fighter a few levels up. */
+export const EXPERIENCED_BAND: BandStart = {
+  ...READY_BAND,
+  id: "experienced",
+  name: "Experienced band",
+  note: "The starting fighters with a few levels each, as after many missions.",
+  experience: (random) => rollBetween(random, LEAST_EXPERIENCE, MOST_EXPERIENCE),
+};
+
+/** Every way a band may set out, the usual one first. */
+export const BAND_STARTS: readonly BandStart[] = [READY_BAND, LEADER_ONLY, EXPERIENCED_BAND];
+
+/** The starting fighters nobody can hire, as they lead; in a band without a leader, the first one. */
+function leadersOf(type: WarbandType): WarbandType["startingRoster"] {
+  const leaders = type.startingRoster.filter(({ recruitId }) => findRecruit(type, recruitId)?.hireable === false);
+  return leaders.length > 0 ? leaders : type.startingRoster.slice(0, 1);
+}

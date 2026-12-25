@@ -1,8 +1,8 @@
 import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { chooseMission } from "./campPage.ts";
-import { startGame } from "./newGame.ts";
+import { chooseMission, lineUp, takeMission } from "./campPage.ts";
+import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
 
 /** How long the board and its fighters may take to show: drawn on the CPU, as in CI, a board takes seconds. */
@@ -188,6 +188,28 @@ async function bloodOnGround(page: Page): Promise<number> {
 
 test.describe("in a small window, which is drawn faster", () => {
   test.use({ viewport: SMALL_WINDOW });
+
+  test.describe("on the computer that serves the game", () => {
+    test.use(OWN_COMPUTER);
+
+    test("the last battle is fought again with the same team, as often as wanted", async ({ page }) => {
+      await startGame(page);
+      await takeMission(page);
+      const team = lineUp(page);
+      for (const index of [0, 2, 3]) await team.nth(index).click();
+      await page.getByRole("button", { name: "Quick battle" }).click();
+      await expect(page.getByTestId("aftermath-screen")).toBeVisible();
+      for (let time = 0; time < 2; time += 1) {
+        await page.getByTestId("history").getByRole("button", { name: "Go back", exact: true }).click();
+        await page.getByRole("button", { name: "Fight the last battle again" }).click();
+        await expect(page.getByTestId("hex-battle")).toHaveAttribute("data-state", "ready", DRAWN);
+        await expect(page.locator(".tactics-chip .chip-name")).toHaveText(["Mother Geertruy", "Kaat the Sack", "Fat Mayken"]);
+        // Left before its end, it is still the last battle.
+        await page.reload();
+        await expect(page.getByTestId("muster-screen")).toBeVisible();
+      }
+    });
+  });
 
   test("a fighter strikes the enemy beside it, and a wound leaves blood on the ground", async ({ page }) => {
     const battle = await openBoard(page);

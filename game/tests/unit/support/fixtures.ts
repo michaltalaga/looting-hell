@@ -17,6 +17,7 @@ import type { RandomSource } from "../../../src/domain/ports/randomSource";
 import type { PostBattleContext } from "../../../src/domain/rules/postBattle";
 import { SimpleEventBus } from "../../../src/infrastructure/events/simpleEventBus";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
+import { READY_BAND } from "../../../src/rules/starts/bandStarts";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 
 export const DEFAULT_SEED = 1234;
@@ -62,7 +63,7 @@ export function context(theme: Theme = LOOTING_HELL, random: RandomSource = new 
 export function newCampaign(ctx: CampaignContext = context()): CampaignState {
   const [type] = ctx.theme.warbandTypes;
   if (!type) throw new Error("Theme has no warband type");
-  return createCampaign(ctx, type.id);
+  return createCampaign(ctx, type.id, READY_BAND);
 }
 
 export function fighterNamed(state: CampaignState, name: string): Fighter {

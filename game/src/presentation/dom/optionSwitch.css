@@ -1,0 +1,21 @@
+/* A few options side by side in one frame, the one had now lit. */
+.option-switch {
+  display: flex;
+  border: 1px solid #6b5230;
+  border-radius: 6px;
+  overflow: hidden;
+  background: rgb(18 14 11 / 0.8);
+}
+.option-switch button {
+  min-height: 36px;
+  padding: 4px 14px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+.option-switch button[aria-pressed="true"] {
+  background: #3a2a18;
+  color: var(--gold);
+}

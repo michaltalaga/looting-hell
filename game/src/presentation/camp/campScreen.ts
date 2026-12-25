@@ -3,6 +3,7 @@ import type { LaidBoard, MissionBoardView } from "../dom/board/missionBoardView"
 import type { Emit } from "../dom/elements";
 import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
 import { logo } from "../dom/logo";
+import { optionSwitch } from "../dom/optionSwitch";
 import { campCard } from "./campCards";
 import "./camp.css";
 import type { CampPictures, CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget } from "./campScene";
@@ -256,18 +257,10 @@ export class CampScreen {
     this.scenes.get(this.kind)?.show(sceneModelOf(model, this.selected));
     this.element.setAttribute("aria-label", model.homeName);
     const parts = [
-      el("div", { className: "camp-top" }, this.logo, this.kindSwitch(), this.viewMissing && this.toMissions(model)),
+      el("div", { className: "camp-top" }, this.logo, optionSwitch("What is shown", this.parts.kinds, this.kind, (id) => this.switchTo(id)), this.viewMissing && this.toMissions(model)),
       card ? el("aside", { className: "camp-card-slot", attrs: { "aria-label": "Chosen" } }, card, this.closeButton()) : null,
     ];
     this.hud.replaceChildren(...parts.filter((part): part is HTMLElement => part !== null));
-  }
-
-  private kindSwitch(): HTMLElement {
-    return el(
-      "div",
-      { className: "camp-switch", attrs: { role: "group", "aria-label": "What is shown" } },
-      ...this.parts.kinds.map((kind) => el("button", { className: kind.id === this.kind ? "switch-on" : "", attrs: { type: "button", "aria-pressed": String(kind.id === this.kind), "data-kind": kind.id }, onClick: () => this.switchTo(kind.id) }, kind.name)),
-    );
   }
 
   /** Leaves for the board of missions, for a player who can't click the one standing in the camp. */
