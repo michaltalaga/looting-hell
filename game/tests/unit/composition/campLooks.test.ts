@@ -40,6 +40,15 @@ describe("what each warband's camp is made of", () => {
     }
   });
 
+  it("has a model for everything a band may carry home but coin", () => {
+    const [first] = LOOTING_HELL.warbandTypes;
+    if (!first) throw new Error("No warbands");
+    for (const { id, kind } of LOOTING_HELL.loot) {
+      const model = looks.lookFor(first.id).lootModel(id);
+      expect(kind === "currency" ? model === null : model !== null && isMade(model), id).toBe(true);
+    }
+  });
+
   it("gathers each warband where its type says, and one that doesn't say where bands usually do", () => {
     const [first] = LOOTING_HELL.warbandTypes;
     if (!first) throw new Error("No warbands");

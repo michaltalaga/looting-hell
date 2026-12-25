@@ -10,6 +10,7 @@ import loot
 import plots
 import sick
 import soldiers
+import spoils
 import tavern
 import watch
 from part import Prop
@@ -49,4 +50,8 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "whetstone": gathering.whetstone,
     "mission-board": gathering.mission_board,
     **cemetery.GRAVES,
+    "war-chest": spoils.war_chest,
+    "toe-reliquary": spoils.toe_reliquary,
+    "lead-cloak": spoils.lead_cloak,
+    "ledger-page": spoils.ledger_page,
 }

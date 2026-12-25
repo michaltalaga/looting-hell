@@ -1,5 +1,6 @@
-import { CAMP_BUILDINGS } from "../../src/themes/lootingHell/camp.ts";
+import { CAMP_BUILDINGS, LOOT_MODELS } from "../../src/themes/lootingHell/camp.ts";
 import { HELLMOUTH_CAMP } from "../../src/themes/lootingHell/home.ts";
+import { LOOTING_HELL } from "../../src/themes/lootingHell/lootingHellTheme.ts";
 import { givenModels } from "./givenModels.ts";
 
 /** What the camp's models are for, which the menu groups them by. */
@@ -8,6 +9,7 @@ export const CAMP_KINDS = [
   { id: "road", label: "The road" },
   { id: "gathering", label: "Where the band gathers" },
   { id: "cemetery", label: "The cemetery" },
+  { id: "spoils", label: "Loot" },
 ] as const;
 type CampKind = (typeof CAMP_KINDS)[number]["id"];
 
@@ -16,6 +18,7 @@ const THINGS: Readonly<Record<Exclude<CampKind, "building">, Readonly<Record<str
   road: { "gate-of-hell": "Gate of Hell", bridge: "Bridge", "empty-plot": "Empty plot", "building-site": "Building site" },
   gathering: { "tap-house": "Tap house", "long-table": "Long table", bench: "Bench", kegs: "Kegs", "dice-barrel": "Dice barrel", plunder: "Plunder", whetstone: "Whetstone", "mission-board": "Mission board", sickbed: "Sickbed" },
   cemetery: { "cemetery-gate": "Cemetery gate", "cemetery-fence": "Cemetery fence", "open-grave": "Open grave", "grave-cross": "Grave with a cross", "grave-stake": "Grave with a stake", "grave-board": "Grave with a board", "grave-stone": "Grave with a stone", "grave-leader": "Leader's tomb" },
+  spoils: { "war-chest": "War chest", ...Object.fromEntries(Object.entries(LOOT_MODELS).map(([lootId, model]) => [model, LOOTING_HELL.loot.find(({ id }) => id === lootId)?.name ?? lootId])) },
 };
 
 /** A page of the camp's: one thing, and its model; or a building, and its model at each of its levels. */
@@ -33,7 +36,7 @@ const buildings = HELLMOUTH_CAMP.improvements.map(({ id, name }): CampThing => (
   kind: "building",
   models: Array.from({ length: levelsOf[id]?.models ?? 0 }, (_, index) => ({ model: `${id}-${index + 1}`, label: `Level ${index + 1}` })),
 }));
-const things = (["road", "gathering", "cemetery"] as const).flatMap((kind) => Object.entries(THINGS[kind]).map(([id, name]): CampThing => ({ id, name, kind, models: [{ model: id, label: null }] })));
+const things = (["road", "gathering", "cemetery", "spoils"] as const).flatMap((kind) => Object.entries(THINGS[kind]).map(([id, name]): CampThing => ({ id, name, kind, models: [{ model: id, label: null }] })));
 
 /** The camp's models (`docs/design/camps.md`): each building at every level it has, what stands along the road, and what the band gathers round. */
 export const CAMP_MODELS = givenModels({ id: "camp", label: "Camp", itemLabel: "thing in camp", given: [...buildings, ...things] });

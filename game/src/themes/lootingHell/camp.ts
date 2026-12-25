@@ -9,3 +9,5 @@ export const GATHERINGS = { street, tavern } as const;
 export const ROADSIDE = roadside;
 /** How many of each building's levels have a model, and what goes on there. */
 export const CAMP_BUILDINGS = campBuildings;
+/** The model of each relic a band brings home, by the loot's id (`pipeline/camp/shapes.py`). Coin has none: it falls as coins. */
+export const LOOT_MODELS: Readonly<Record<string, string>> = { "toe-of-st-servatius": "toe-reliquary", "gilded-lead-cloak": "lead-cloak", "devils-ledger-page": "ledger-page" };

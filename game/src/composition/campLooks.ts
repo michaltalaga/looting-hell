@@ -3,7 +3,7 @@ import { injured } from "../presentation/battle/injuredFigure";
 import type { CampFigure, CampLook, CampLooks } from "../presentation/camp/road/campLook";
 import type { BuildingLife, Gathering } from "../presentation/camp/road/gathering";
 import type { TrialFigures } from "../presentation/battle/trialFigure";
-import { CAMP_BUILDINGS, GATHERINGS, ROADSIDE } from "../themes/lootingHell/camp";
+import { CAMP_BUILDINGS, GATHERINGS, LOOT_MODELS, ROADSIDE } from "../themes/lootingHell/camp";
 import { FIGURE_BUILDS } from "../themes/lootingHell/figures";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
 import { STAND_IN_FIGURE } from "../themes/trialBattle/dressedModels";
@@ -47,7 +47,7 @@ function lookOf(warband: WarbandType, figures: TrialFigures): CampLook {
   return {
     gathering,
     roadside: ROADSIDE,
-    models: { gate: campModel("gate-of-hell"), bridge: campModel("bridge"), bed: campModel("sickbed"), emptyPlot: campModel("empty-plot"), buildingSite: campModel("building-site") },
+    models: { gate: campModel("gate-of-hell"), bridge: campModel("bridge"), bed: campModel("sickbed"), emptyPlot: campModel("empty-plot"), buildingSite: campModel("building-site"), chest: campModel("war-chest") },
     cemetery: {
       gate: campModel("cemetery-gate"),
       fence: campModel("cemetery-fence"),
@@ -58,6 +58,7 @@ function lookOf(warband: WarbandType, figures: TrialFigures): CampLook {
       stone: campModel("grave-stone"),
       tomb: campModel("grave-leader"),
     },
+    lootModel: (lootId) => (LOOT_MODELS[lootId] ? campModel(LOOT_MODELS[lootId]) : null),
     sceneryModel: modelAt,
     buildingModel: (id, level) => ((BUILDINGS[id]?.models ?? 0) >= level ? campModel(`${id}-${level}`) : null),
     lifeAt: (id) => BUILDINGS[id] ?? {},
