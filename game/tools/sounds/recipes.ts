@@ -61,8 +61,11 @@ const HORN = "horn/their-coming.ogg";
 const DRUMS = "war-drums/horde.opus";
 
 const drum = (at: number, gain: number): Cut => ({ file: DRUMS, from: 0, to: 0.9, at, gain, filter: "afade=t=out:st=0.15:d=0.75" });
-/** A drum heard as a heart: only its lowest, and soon over. */
-const HEART = "lowpass=f=220,afade=t=out:st=0.06:d=0.22,atrim=end=0.3";
+/** One of the two blows of a heart's beat: a heart's own, driven so hard that a laptop's loudspeakers have something of it to play, over the lowest of a drum. */
+const heartblow = (from: number, to: number, at: number, gain: number): readonly Cut[] => [
+  { file: "heart/heartbeat.flac", from, to, at, gain, filter: "volume=14dB,asoftclip=type=tanh,lowpass=f=700,afade=t=out:st=0.1:d=0.09" },
+  { ...drum(at, gain - 5), filter: "lowpass=f=200,afade=t=out:st=0.05:d=0.2,atrim=end=0.26" },
+];
 /** When the letters of a battle's opening slam down, after its horn begins (`openingTimeline.ts`). */
 const LETTERS_SLAM = 0.42;
 
@@ -176,7 +179,17 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
   deploy: each("falls/boots-leather-jump-01.flac", "falls/boots-leather-jump-02.flac", "falls/boots-leather-jump-03.flac"),
 
   "round-drum": [fading(0.5, drum(0, 0), drum(0.42, -4))],
-  heartbeat: [shot({ ...drum(0, 0), filter: HEART }, { ...drum(0.2, -4), filter: HEART })],
+  heartbeat: [shot(...heartblow(0.18, 0.37, 0, 0), ...heartblow(0.54, 0.7, 0.24, -4))],
+  "soul-leaves": [
+    { ...fading(1.1, { file: "wind/wind.opus", from: 36, to: 38.4, filter: `${slowed(0.8)},highpass=f=300` }, { file: MAN, from: 14.48, to: 15.98, at: 0.3, gain: -7, filter: `${slowed(0.7)},${FAR_OFF}` }), fadeIn: 0.5 },
+  ],
+  "relic-lands": [
+    shot({ file: "wood/wood_hit_01.ogg" }, { file: "coins/item_coins_02.ogg", at: 0.03, gain: -9 }),
+    shot({ file: "wood/wood_hit_03.ogg" }, { file: "coins/item_coins_03.ogg", at: 0.03, gain: -9 }),
+  ],
+  "level-reached": [
+    { ...fading(1.6, { file: "music/catacombs-chanting.ogg", from: 9, to: 12.4, filter: slowed(0.9) }, { file: "bells/bell_03.ogg", at: 0.5, gain: -8, filter: `${slowed(0.6)},lowpass=f=1500` }), fadeIn: 0.45 },
+  ],
   slam: [fading(0.6, drum(0, 0), { file: DRUMS, from: 0, to: 0.9, gain: 1, filter: slowed(0.55) })],
   "war-cry": [{ ...fading(1.4, { file: "crowd/shouting.ogg", from: 0.1, to: 3.8 }), fadeIn: 0.1 }],
   "opening-battle": [fading(0.8, { file: HORN, from: 0, to: 2.72 }, drum(LETTERS_SLAM, 3), drum(LETTERS_SLAM + 0.9, -4), drum(LETTERS_SLAM + 1.8, -4))],

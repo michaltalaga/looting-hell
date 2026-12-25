@@ -49,7 +49,10 @@ const BATTLE = kind("battle", {
   "round-drum": ["A new round", 0.5],
   deploy: ["Set down", 0.4],
   fall: ["A body falls", 0.6],
-  heartbeat: ["A fate awaited", 0.7],
+  heartbeat: ["A heart beats once", 0.8],
+  "soul-leaves": ["A soul leaves", 0.45],
+  "relic-lands": ["A relic falls into the chest", 0.5],
+  "level-reached": ["A new level", 0.4],
   slam: ["A word slams down", 0.8],
   bell: ["A fighter died", 0.5],
 });

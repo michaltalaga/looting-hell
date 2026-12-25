@@ -922,5 +922,18 @@
         "sha256": "949975ecdd9bece552aebf3e7823f785f686e56886a6b8dfc7a0f9b9692aa6ec"
       }
     }
+  },
+  "heartbeat": {
+    "name": "Heartbeat (single sound)",
+    "by": "qubodup",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/heartbeat-single-sound",
+    "downloaded": "2026-12-25",
+    "files": {
+      "heart/heartbeat.flac": {
+        "download": "https://opengameart.org/sites/default/files/heartbeat.mp3_.flac",
+        "sha256": "7fe0850daa5c92c6a204fbb0a719ee8f8d2979e3416033d796abd6e30f3c118a"
+      }
+    }
   }
 }
