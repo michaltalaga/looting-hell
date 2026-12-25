@@ -9,10 +9,11 @@ import { InjuryStep } from "./postBattle/injuryStep";
 import { LootStep } from "./postBattle/lootStep";
 import { MissionRewardStep } from "./postBattle/missionRewardStep";
 import { RecoveryStep } from "./postBattle/recoveryStep";
-import { MostExperienced, SuccessionStep } from "./postBattle/successionStep";
+import { SuccessionStep } from "./postBattle/successionStep";
 import { STANDARD_UNDERDOG, UnderdogStep } from "./postBattle/underdogStep";
 import { PointsPricing } from "./pricing";
 import { StandardMuster } from "./standardMuster";
+import { MostExperienced } from "./succession";
 import { ADVANCEABLE_STATS, STANDARD_STATS, WEAPON_STATS } from "./stats";
 import { LowerLevelsWhenUnpaid, OweWhatIsUnpaid, PerMissionUpkeep } from "./upkeep";
 
@@ -20,6 +21,7 @@ import { LowerLevelsWhenUnpaid, OweWhatIsUnpaid, PerMissionUpkeep } from "./upke
 export function standardRuleset(): Ruleset {
   const injuries = INJURY_TABLE.map((entry) => entry.injury);
   const advancement = new ThresholdAdvancement(ADVANCE_THRESHOLDS, STANDARD_STATS, new StatBranches(ADVANCEABLE_STATS), new AutomaticChoice());
+  const succession = new MostExperienced();
   return {
     id: "standard-1",
     stats: STANDARD_STATS,
@@ -33,10 +35,11 @@ export function standardRuleset(): Ruleset {
       new ExperienceStep(STANDARD_EXPERIENCE),
       new UnderdogStep(STANDARD_UNDERDOG),
       new AdvancementStep(advancement),
-      new SuccessionStep(new MostExperienced()),
+      new SuccessionStep(succession),
       new LootStep(),
       new MissionRewardStep(),
     ],
+    succession,
     upkeep: new PerMissionUpkeep(),
     arrears: new LowerLevelsWhenUnpaid(),
     wages: new OweWhatIsUnpaid(),

@@ -4,7 +4,7 @@ import type { BattleOutcome } from "../../domain/model/aftermath";
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
 import type { ActionModel, HistoryModel, PastMomentModel } from "../view/viewModel";
-import { improvementName, missionName, money, plural } from "../view/words";
+import { improvementName, injuryName, missionName, money, plural } from "../view/words";
 
 const HEADING = "Go back";
 const OUTCOMES: Readonly<Record<BattleOutcome, string>> = { won: "Won", lost: "Lost", draw: "Drew" };
@@ -42,6 +42,7 @@ const TOLD: Told = {
   fighterMended: null,
   fighterWounded: null,
   fighterScarred: null,
+  fighterUnscarred: null,
   fighterDied: null,
   experienceGained: null,
   levelGained: null,
@@ -53,6 +54,15 @@ const TOLD: Told = {
   missionChosen: null,
   musterChanged: null,
   phaseChanged: null,
+};
+
+/** What befell one fighter, told only where nothing else in the step is: otherwise it came with a battle, or with the pay. */
+const TOLD_ALONE: Partial<Told> = {
+  fighterWounded: ({ fighterId, injuryId }, names) => `${names.fighter(fighterId)}: ${injuryName(names.context, injuryId).toLowerCase()}`,
+  fighterScarred: ({ fighterId, injuryId }, names) => `${names.fighter(fighterId)}: ${injuryName(names.context, injuryId).toLowerCase()}`,
+  fighterUnscarred: ({ fighterId, injuryId }, names) => `${names.fighter(fighterId)}: no more ${injuryName(names.context, injuryId).toLowerCase()}`,
+  fighterDied: ({ fighterId }, names) => `${names.fighter(fighterId)}: dead`,
+  wagesOwed: ({ fighterId, amount }, names) => `${names.fighter(fighterId)}: ${amount > 0 ? `owed ${money(amount, names.context)}` : "owed nothing"}`,
 };
 
 /** The moments of the campaign the player can go back to: those they saved under a name, before each battle, and every step worth telling. */
@@ -124,16 +134,18 @@ function isKept(events: readonly DomainEvent[]): boolean {
 
 /** What a step is called: by the first of its events worth telling. */
 function labelOf(events: readonly DomainEvent[], names: Names): string | null {
-  for (const event of events) {
-    const label = tell(event, names);
-    if (label !== null) return label;
+  for (const told of [TOLD, TOLD_ALONE]) {
+    for (const event of events) {
+      const label = tell(told, event, names);
+      if (label !== null) return label;
+    }
   }
   return null;
 }
 
-function tell<T extends DomainEventType>(event: Extract<DomainEvent, { type: T }>, names: Names): string | null {
-  const words = TOLD[event.type as T] as ((event: Extract<DomainEvent, { type: T }>, names: Names) => string | null) | null;
-  return words === null ? null : words(event, names);
+function tell<T extends DomainEventType>(told: Partial<Told>, event: Extract<DomainEvent, { type: T }>, names: Names): string | null {
+  const words = told[event.type as T] as ((event: Extract<DomainEvent, { type: T }>, names: Names) => string | null) | null | undefined;
+  return words ? words(event, names) : null;
 }
 
 function namesIn(steps: readonly CampaignStep[], context: CampaignContext): Names {

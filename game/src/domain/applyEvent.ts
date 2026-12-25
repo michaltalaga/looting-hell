@@ -27,6 +27,8 @@ export function applyEvent(state: CampaignState, event: StateEvent): CampaignSta
       return withFighter(state, event.fighterId, (fighter) => ({ ...fighter, condition: { kind: "recovering", injuryId: event.injuryId, battlesToMiss: event.battlesToMiss } }));
     case "fighterScarred":
       return withFighter(state, event.fighterId, (fighter) => ({ ...withStat(fighter, event.statId, event.amount), lastingInjuries: [...fighter.lastingInjuries, event.injuryId] }));
+    case "fighterUnscarred":
+      return withFighter(state, event.fighterId, (fighter) => ({ ...withStat(fighter, event.statId, event.amount), lastingInjuries: without(fighter.lastingInjuries, event.injuryId) }));
     case "fighterDied":
       return {
         ...state,
@@ -92,6 +94,12 @@ function withHome(state: CampaignState, change: (home: HomeState) => HomeState):
 /** One of the fighter's numbers changed for good, by something that befell them and not their type. */
 function withStat(fighter: Fighter, statId: string, amount: number): Fighter {
   return { ...fighter, stats: added(fighter.stats, statId, amount), ...(fighter.gains ? { gains: added(fighter.gains, statId, amount) } : {}) };
+}
+
+/** The list with one fewer of these: a wound may be had twice. */
+function without(ids: readonly string[], id: string): readonly string[] {
+  const at = ids.indexOf(id);
+  return at === -1 ? ids : ids.toSpliced(at, 1);
 }
 
 function added(stats: Stats, statId: string, amount: number): Stats {

@@ -5,6 +5,7 @@ import { Chronicle } from "../application/chronicle/chronicle";
 import { startAutosave } from "../application/autosave";
 import { STANDARD_COMMAND_HANDLERS } from "../application/commands/handlers";
 import { STANDARD_DEBUG_TOOLS } from "../application/debug/debugTools";
+import { fighterStatuses } from "../application/debug/fighterStatuses";
 import { createCampaign } from "../application/newCampaign";
 import { StrategicController } from "../application/strategicController";
 import { themeProblems } from "../application/themeCheck";
@@ -84,6 +85,7 @@ export function composeGame(host: HostServices): Game {
     dice: host.random,
     navigator: host.navigator,
     debugTools: host.debug ? STANDARD_DEBUG_TOOLS : [],
+    statuses: host.debug ? fighterStatuses(context.ruleset) : [],
     ...(chronicle ? { chronicle } : {}),
   });
   return {

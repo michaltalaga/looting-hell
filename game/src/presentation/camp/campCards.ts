@@ -4,13 +4,20 @@ import { actionButton, badge, el } from "../dom/elements";
 import { figureSvg } from "../games/figure";
 import type { CampSetting, CampTarget } from "./campScene";
 import { pictureSlot } from "./picture";
+import type { StatusFold } from "./statusFold";
 import type { FighterTypeEditor } from "./typeEditor";
 
 /** How tall a painted figure stands in for a fighter's picture on their card, in pixels. */
 const STAND_IN_HEIGHT = 200;
 
+/** What whoever makes the game finds on a fighter's card besides. */
+export interface FighterCardTools {
+  readonly statuses: StatusFold;
+  readonly editor?: FighterTypeEditor | undefined;
+}
+
 /** The card of what the player picked in the camp, or null when it has none or is gone (such as a fighter no longer in the band). */
-export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit, setting: CampSetting, editor?: FighterTypeEditor): HTMLElement | null {
+export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit, setting: CampSetting, { statuses, editor }: FighterCardTools): HTMLElement | null {
   switch (target.kind) {
     case "building": {
       const card = model.improvements.find((improvement) => improvement.improvementId === target.id);
@@ -18,7 +25,7 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit,
     }
     case "fighter": {
       const row = model.roster.find((fighter) => fighter.fighterId === target.id);
-      return row ? fighterCard(row, emit, setting, editor && (() => editor.open(model.warbandType, row))) : null;
+      return row ? fighterCard(row, emit, setting, statuses, editor && (() => editor.open(model.warbandType, row))) : null;
     }
     case "hire":
       return hireCard(model, emit);
@@ -51,12 +58,13 @@ function buildingCard(card: ImprovementCardModel, emit: Emit): HTMLElement {
 }
 
 /** `edit` opens the fighter's type in the content editor, where there is one beside the game. */
-function fighterCard(row: RosterRowModel, emit: Emit, { look, pictures }: CampSetting, edit?: () => void): HTMLElement {
+function fighterCard(row: RosterRowModel, emit: Emit, { look, pictures }: CampSetting, statuses: StatusFold, edit?: () => void): HTMLElement {
   const heal = row.action && actionButton(row.action, emit, "button button-small");
   const editType = edit && el("button", { className: "button button-small button-quiet", attrs: { type: "button" }, onClick: edit }, `Edit ${row.figure.role}`);
   return el(
     "article",
     { className: "card camp-card fighter-card", attrs: { "data-fighter-card": row.fighterId, "aria-label": row.name } },
+    statuses.render(row.statuses, emit),
     pictureSlot("fighter-card-figure", (room) => pictures.fighter(look, row.recruitId, row.recovering, room), () => figureSvg(row.figure, STAND_IN_HEIGHT)),
     el("div", { className: "card-top" }, el("h3", { className: "fell" }, row.name), el("span", { className: "muted" }, `${row.level} · ${row.detail}`)),
     row.badge && el("div", { className: "tags" }, badge(row.badge)),

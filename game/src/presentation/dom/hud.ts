@@ -1,11 +1,10 @@
 import type { DebugModel, FundsModel, LedgerModel, StrategicViewModel } from "../../application/view/viewModel";
 import type { Emit } from "./elements";
-import { COIN_ICON, actionButton, el, icon } from "./elements";
+import { COIN_ICON, WRENCH_ICON, actionButton, el, icon } from "./elements";
 import { HistoryTray } from "./historyTray";
 import { Tray } from "./tray";
 import "./hud.css";
 
-const WRENCH_ICON = ["M14.7 6.3a4 4 0 0 0-5.3 5.3L3.5 17.5a2.1 2.1 0 0 0 3 3l5.9-5.9a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"];
 const DOOR_ICON = ["M13 4H5v16h8", "M10 12h10", "M16 8l4 4-4 4"];
 
 /**

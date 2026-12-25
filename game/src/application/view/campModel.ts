@@ -4,16 +4,18 @@ import type { ImprovementDefinition, ImprovementEffect } from "../../domain/mode
 import type { RecruitType } from "../../domain/model/warband";
 import type { EffectCategory } from "../../domain/rules/effects";
 import type { CampaignContext } from "../campaignContext";
+import type { FighterStatus } from "../debug/fighterStatuses";
 import { homeRulesOf, wagesOf, warbandTypeOf } from "../campaignContext";
 import { fighterCapacity, healCost, hireCost, missionsOffered } from "../queries";
 import { wagesOwed } from "../../domain/model/fighter";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
-import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, RosterRowModel } from "./viewModel";
+import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, RosterRowModel, StatusModel } from "./viewModel";
 import { abilityName, describeRefusal, missesMissions, money, plural } from "./words";
 import type { Wage } from "../../domain/model/warband";
 
-export function campModel(state: CampaignState, context: CampaignContext): CampScreenModel {
+/** `statuses` are those debug mode may give a fighter, where the player has it. */
+export function campModel(state: CampaignState, context: CampaignContext, statuses: readonly FighterStatus[] = []): CampScreenModel {
   const skin = context.theme.skin;
   const rules = homeRulesOf(context, state);
   const capacity = fighterCapacity(context, state);
@@ -24,7 +26,7 @@ export function campModel(state: CampaignState, context: CampaignContext): CampS
     tagline: skin.homeTagline,
     legend: (["roster", "ability", "home"] as const).map((category) => categoryBadge(category, context)),
     bandLabel: `${state.warband.fighters.length} of ${capacity} places`,
-    roster: state.warband.fighters.map((fighter) => rosterRow(fighter, state, context)),
+    roster: state.warband.fighters.map((fighter) => rosterRow(fighter, statuses, state, context)),
     hires: hireableRecruits(state, context).map((recruit) => hireModel(recruit, capacity, state, context)),
     improvements: rules.improvements().map((improvement) => improvementCard(improvement, state, context)),
     missions: missionsOffered(context, state).map((mission) => missionCard(mission, state, context)),
@@ -38,7 +40,7 @@ export function wageWords(wage: Wage, context: CampaignContext): string {
   return `Paid ${wage.camp} in camp, ${money(wage.mission, context)} on a mission`;
 }
 
-function rosterRow(fighter: Fighter, state: CampaignState, context: CampaignContext): RosterRowModel {
+function rosterRow(fighter: Fighter, statuses: readonly FighterStatus[], state: CampaignState, context: CampaignContext): RosterRowModel {
   const lined = linedUpFighter(fighter, state, context);
   return {
     ...lined,
@@ -47,7 +49,14 @@ function rosterRow(fighter: Fighter, state: CampaignState, context: CampaignCont
     detail: [lined.figure.role, ...lined.wounds].join(" · "),
     badge: badgeFor(fighter, state, context),
     action: healAction(fighter, state, context),
+    statuses: statuses.map((status) => statusModel(status, fighter, state, context)),
   };
+}
+
+function statusModel(status: FighterStatus, fighter: Fighter, state: CampaignState, context: CampaignContext): StatusModel {
+  const isOn = status.isOn(fighter);
+  const refusal = isOn ? null : status.refusal(fighter, state, context);
+  return { label: status.name, isOn, intent: { type: "switchStatus", fighterId: fighter.id, statusId: status.id }, enabled: refusal === null, reason: refusal && describeRefusal(refusal, state, context) };
 }
 
 function badgeFor(fighter: Fighter, state: CampaignState, context: CampaignContext): BadgeModel | null {

@@ -191,7 +191,8 @@ h3.fell {
   padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  --card-gap: 9px;
+  gap: var(--card-gap);
 }
 .card.status-unbuilt,
 .card.status-locked {

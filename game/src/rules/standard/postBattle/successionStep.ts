@@ -1,14 +1,9 @@
-import { lacking } from "../../../domain/model/abilities";
-import type { Fighter } from "../../../domain/model/fighter";
-import { leaderTypeOf, leads } from "../../../domain/model/warband";
 import type { PostBattleContext, PostBattleStep } from "../../../domain/rules/postBattle";
 import { happened } from "../../../domain/rules/postBattle";
 import type { SuccessionRule } from "../../../domain/rules/succession";
+import { succession } from "../../../domain/rules/succession";
 
-/**
- * A band that has lost its leader goes on under one of those left, who gets the leader's abilities beside
- * their own. It asks who leads, not who died, so a band that somehow has no leader finds one too.
- */
+/** A band that comes home without its leader finds another. */
 export class SuccessionStep implements PostBattleStep {
   readonly id = "succession";
 
@@ -19,20 +14,10 @@ export class SuccessionStep implements PostBattleStep {
   }
 
   apply(context: PostBattleContext): PostBattleContext {
-    const type = context.theme.warbandTypes.find((candidate) => candidate.id === context.campaign.warband.typeId);
-    const leader = type && leaderTypeOf(type);
-    if (!leader || context.campaign.warband.fighters.some((fighter) => leads(type, fighter))) return context;
-    const heir = this.rule.heir(context.campaign.warband.fighters);
-    if (!heir) return context;
-    const abilities = lacking(heir.abilities, leader.abilities);
-    const aftermath = { ...context.aftermath, newLeaderId: heir.id };
-    return happened({ ...context, aftermath }, { type: "leaderSucceeded", newLeaderId: heir.id, leadsAs: leader.id, abilities });
-  }
-}
-
-/** The most experienced fighter left takes over; of equals, the one longest with the band. */
-export class MostExperienced implements SuccessionRule {
-  heir(fighters: readonly Fighter[]): Fighter | null {
-    return fighters.toSorted((a, b) => b.experience - a.experience)[0] ?? null;
+    const { typeId, fighters } = context.campaign.warband;
+    const type = context.theme.warbandTypes.find((candidate) => candidate.id === typeId);
+    const succeeded = type && succession(this.rule, type, fighters);
+    if (!succeeded) return context;
+    return happened({ ...context, aftermath: { ...context.aftermath, newLeaderId: succeeded.newLeaderId } }, succeeded);
   }
 }

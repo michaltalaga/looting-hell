@@ -1,13 +1,10 @@
 import { updateFighterAftermath } from "../../../domain/model/aftermath";
-import type { StateEvent } from "../../../domain/events";
-import type { Fighter } from "../../../domain/model/fighter";
 import type { StatDefinition } from "../../../domain/model/stats";
-import { roomFor } from "../../../domain/model/stats";
 import { findFighter } from "../../../domain/model/warband";
 import { rollBetween } from "../../../domain/ports/randomSource";
+import { injured } from "../../../domain/rules/injuries";
 import type { PostBattleContext, PostBattleStep } from "../../../domain/rules/postBattle";
 import { happened } from "../../../domain/rules/postBattle";
-import type { InjuryDefinition } from "../../../domain/rules/ruleset";
 import type { InjuryTableEntry } from "../injuries";
 import { INJURY_ROLL_SIDES, injuryForRoll } from "../injuries";
 
@@ -37,27 +34,6 @@ export class InjuryStep implements PostBattleStep {
       injuryId: injury.id,
       died: injury.outcome.kind === "dead",
     }));
-    return happened({ ...context, aftermath }, ...this.outcome(fighter, injury));
-  }
-
-  /** What the wound does to the fighter: nothing, where they walk it off. */
-  private outcome(fighter: Fighter, { id: injuryId, outcome }: InjuryDefinition): StateEvent[] {
-    const fighterId = fighter.id;
-    switch (outcome.kind) {
-      case "dead":
-        return [{ type: "fighterDied", fighterId }];
-      case "recovered":
-        return [];
-      case "missBattles":
-        return [{ type: "fighterWounded", fighterId, injuryId, battlesToMiss: outcome.battles }];
-      case "lasting":
-        return [{ type: "fighterScarred", fighterId, injuryId, statId: outcome.statId, amount: roomFor(fighter.stats, this.stat(outcome.statId), outcome.amount) }];
-    }
-  }
-
-  private stat(statId: string): StatDefinition {
-    const definition = this.stats.find((stat) => stat.id === statId);
-    if (!definition) throw new Error(`Injury refers to unknown stat "${statId}"`);
-    return definition;
+    return happened({ ...context, aftermath }, ...injured(fighter, injury, this.stats));
   }
 }

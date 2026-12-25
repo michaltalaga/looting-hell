@@ -8,6 +8,7 @@ import type { CampaignSession, SessionEvent } from "./campaignSession";
 import type { Chronicle } from "./chronicle/chronicle";
 import { historyModel } from "./chronicle/historyModel";
 import type { DebugTool } from "./debug/debugTools";
+import type { FighterStatus } from "./debug/fighterStatuses";
 import { chosenMission, encounterOf } from "./queries";
 import type { Intent } from "./view/intent";
 import type { StrategicView } from "./view/strategicView";
@@ -29,6 +30,8 @@ export interface ControllerDependencies {
   readonly navigator: PageNavigator;
   /** Debug mode's tools, offered beside the game; none for a player not allowed to debug. */
   readonly debugTools?: readonly DebugTool[];
+  /** The statuses debug mode may give a fighter; none for a player not allowed to debug. */
+  readonly statuses?: readonly FighterStatus[];
   /** The campaign's steps, where the player may go back to them. */
   readonly chronicle?: Chronicle;
 }
@@ -120,8 +123,8 @@ export class StrategicController {
   }
 
   private render(): void {
-    const { session, context, view, chronicle, debugTools = [] } = this.deps;
+    const { session, context, view, chronicle, debugTools = [], statuses = [] } = this.deps;
     const history = chronicle ? historyModel(chronicle.steps, session.state, context) : null;
-    view.render(strategicViewModel(session.state, context, { notice: this.notice, busy: this.busy }, { debugTools, history }));
+    view.render(strategicViewModel(session.state, context, { notice: this.notice, busy: this.busy }, { debugTools, statuses, history }));
   }
 }

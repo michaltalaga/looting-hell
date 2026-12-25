@@ -21,6 +21,8 @@ export type StateEvent =
   | { readonly type: "fighterWounded"; readonly fighterId: string; readonly injuryId: string; readonly battlesToMiss: number }
   /** A wound that stays, and what it does to one of the fighter's numbers. */
   | { readonly type: "fighterScarred"; readonly fighterId: string; readonly injuryId: string; readonly statId: string; readonly amount: number }
+  /** A lasting wound is gone as if it had never been, and what it took from one of the fighter's numbers is back. */
+  | { readonly type: "fighterUnscarred"; readonly fighterId: string; readonly injuryId: string; readonly statId: string; readonly amount: number }
   | { readonly type: "fighterDied"; readonly fighterId: string }
   | { readonly type: "experienceGained"; readonly fighterId: string; readonly amount: number }
   | { readonly type: "levelGained"; readonly fighterId: string; readonly statId: string; readonly amount: number }

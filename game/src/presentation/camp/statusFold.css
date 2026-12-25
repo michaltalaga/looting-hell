@@ -1,0 +1,91 @@
+/*
+ * Debug mode's statuses at the top of a fighter's card: dashed like its other tools, small, and those the fighter has
+ * lit. Folded, they are a word in the empty corner over the figure; that word stays where it is when they open.
+ */
+.status-fold {
+  --word: 24px;
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+}
+.status-fold:not([open]) {
+  margin-bottom: calc(-1 * (var(--word) + var(--card-gap)));
+}
+/* Clear of the cross that closes the card. */
+.status-fold[open] {
+  padding-right: 10px;
+}
+.status-fold summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  height: var(--word);
+  color: var(--muted);
+  font-size: 0.95rem;
+  cursor: pointer;
+  list-style: none;
+}
+.status-fold summary::-webkit-details-marker {
+  display: none;
+}
+/* An arrow drawn as a shape, as the game's own fonts have none. */
+.status-fold summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+.status-fold[open] summary::after {
+  transform: translateY(-2px) rotate(45deg);
+}
+.status-fold summary:hover,
+.status-fold[open] summary {
+  color: var(--gold);
+}
+.status-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+.status-choice {
+  min-height: 28px;
+  padding: 0 9px;
+  border: 1px dashed #6b5b48;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.status-choice:hover:not(:disabled) {
+  border-color: var(--gold);
+}
+.status-choice[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--ember);
+  background: #3d1c14;
+  color: var(--ember-soft);
+}
+.status-choice:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.status-fold summary:focus-visible,
+.status-choice:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+/* Opened, they take their room from the figure under them, so the card still needs no scroll in a low window: the camp behind shows the fighter as they are now. */
+.fighter-card:has(.status-fold[open]) .fighter-card-figure {
+  height: 110px;
+}
+@container (min-width: 900px) {
+  .fighter-card:has(.status-fold[open]) .fighter-card-figure {
+    height: clamp(110px, 100cqh - 523px, 300px);
+  }
+}

@@ -8,6 +8,7 @@ import type { Wage, Warband, WarbandType } from "../model/warband";
 import type { MusterDraft } from "./effects";
 import type { HomeRules } from "./homeRules";
 import type { PostBattleStep } from "./postBattle";
+import type { SuccessionRule } from "./succession";
 
 export type InjuryOutcome =
   | { readonly kind: "dead" }
@@ -115,6 +116,7 @@ export interface Ruleset {
   readonly injuries: readonly InjuryDefinition[];
   readonly advancement: AdvancementRule;
   readonly postBattle: readonly PostBattleStep[];
+  readonly succession: SuccessionRule;
   readonly upkeep: UpkeepPolicy;
   readonly arrears: ArrearsRule;
   readonly wages: WageRule;

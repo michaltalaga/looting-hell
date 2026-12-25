@@ -18,6 +18,8 @@ export type Command =
   | { readonly type: "recordBattle"; readonly report: BattleReport }
   | { readonly type: "enterCamp" }
   | { readonly type: "grantFunds"; readonly amount: number }
+  /** Gives a fighter a status, or takes away one they have. */
+  | { readonly type: "switchStatus"; readonly fighterId: string; readonly statusId: string }
   | { readonly type: "keepMoment"; readonly name: string }
   /** Goes back to how the campaign stood after an earlier step: `campaign`, as its chronicle tells it. */
   | { readonly type: "goBack"; readonly to: number; readonly campaign: CampaignState }

@@ -8,7 +8,8 @@ import { ExperienceStep, STANDARD_EXPERIENCE } from "../../../src/rules/standard
 import { InjuryStep } from "../../../src/rules/standard/postBattle/injuryStep";
 import { LootStep } from "../../../src/rules/standard/postBattle/lootStep";
 import { RecoveryStep } from "../../../src/rules/standard/postBattle/recoveryStep";
-import { MostExperienced, SuccessionStep } from "../../../src/rules/standard/postBattle/successionStep";
+import { SuccessionStep } from "../../../src/rules/standard/postBattle/successionStep";
+import { MostExperienced } from "../../../src/rules/standard/succession";
 import { STANDARD_UNDERDOG, UnderdogStep } from "../../../src/rules/standard/postBattle/underdogStep";
 import { INJURY_TABLE } from "../../../src/rules/standard/injuries";
 import { ADVANCEABLE_STATS, MOVE, STANDARD_STATS, TOUGHNESS, WOUNDS } from "../../../src/rules/standard/stats";

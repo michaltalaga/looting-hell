@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fighterStatuses } from "../../../../src/application/debug/fighterStatuses";
 import type { Intent } from "../../../../src/application/view/intent";
 import { strategicViewModel } from "../../../../src/application/view/strategicViewModel";
 import type { BoardScreenModel, CampScreenModel } from "../../../../src/application/view/viewModel";
@@ -13,10 +14,11 @@ import { context, newCampaign, run, withLevels } from "../../support/fixtures";
 import { campStyles, settle } from "./campFixtures";
 
 const ctx = context();
-const { screen: model } = strategicViewModel(withLevels(newCampaign(ctx), { "gaping-jaw": 1 }), ctx, { notice: null, busy: false }) as { screen: CampScreenModel };
+const campaign = withLevels(newCampaign(ctx), { "gaping-jaw": 1 });
+const { screen: model } = strategicViewModel(campaign, ctx, { notice: null, busy: false }) as { screen: CampScreenModel };
 const { screen: board } = strategicViewModel(run(newCampaign(ctx), { type: "goTo", phase: "board" }, ctx), ctx, { notice: null, busy: false }) as { screen: BoardScreenModel };
 const JAW: CampTarget = { kind: "building", id: "gaping-jaw" };
-const LEADER: CampTarget = { kind: "fighter", id: model.roster.find(({ recruitId }) => recruitId === "leader")?.fighterId ?? "" };
+const LEADER = { kind: "fighter", id: model.roster.find(({ recruitId }) => recruitId === "leader")?.fighterId ?? "" } as const satisfies CampTarget;
 const WIDE = 1280;
 const NARROW = 390;
 
@@ -284,6 +286,31 @@ describe("the camp screen", () => {
     expect(edited).toEqual([[model.warbandType, fighter]]);
     sceneOf("camp").pick(JAW);
     expect(editButton()).toBeUndefined();
+  });
+
+  it("folds debug mode's statuses away on a fighter's card, and once opened keeps them so through changes and other cards", async () => {
+    const { screen: tester } = strategicViewModel(campaign, ctx, { notice: null, busy: false }, { statuses: fighterStatuses(ctx.ruleset) }) as { screen: CampScreenModel };
+    const fold = () => element.querySelector<HTMLDetailsElement>(".camp-card details");
+    const emit = (intent: Intent) => intents.push(intent);
+    open({ opensOn: LEADER });
+    await settle();
+    expect(fold()).toBeNull();
+    screen.render(tester, emit);
+    expect(fold()?.open).toBe(false);
+    fold()?.querySelector("summary")?.click();
+    const [first] = tester.roster.find(({ fighterId }) => fighterId === LEADER.id)?.statuses ?? [];
+    const button = fold()?.querySelector("button");
+    expect(button?.getAttribute("aria-pressed")).toBe("false");
+    button?.click();
+    expect(intents).toEqual([first?.intent]);
+    screen.render(tester, emit);
+    expect(fold()?.open).toBe(true);
+    sceneOf("camp").pick(JAW);
+    sceneOf("camp").pick(LEADER);
+    expect(fold()?.open).toBe(true);
+    fold()?.querySelector("summary")?.click();
+    screen.render(tester, emit);
+    expect(fold()?.open).toBe(false);
   });
 
   it("leaves for the missions when a view reports their board picked", async () => {

@@ -2,6 +2,7 @@ import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
 import type { DebugTool } from "../debug/debugTools";
 import { debugModel } from "../debug/debugTools";
+import type { FighterStatus } from "../debug/fighterStatuses";
 import { aftermathModel } from "./aftermathModel";
 import { boardModel } from "./boardModel";
 import { campModel } from "./campModel";
@@ -20,14 +21,16 @@ const TO_MAIN_MENU: ActionModel = { label: "Main menu", intent: { type: "toMainM
 export interface TestingAids {
   /** Debug mode's tools, when the player has any. */
   readonly debugTools?: readonly DebugTool[];
+  /** The statuses debug mode may give a fighter in camp, when the player has any. */
+  readonly statuses?: readonly FighterStatus[];
   /** The way back to earlier moments, where it is offered. */
   readonly history?: HistoryModel | null;
 }
 
 /** Everything a view needs to draw the current moment of the campaign. */
-export function strategicViewModel(state: CampaignState, context: CampaignContext, status: ViewStatus, { debugTools = [], history = null }: TestingAids = {}): StrategicViewModel {
+export function strategicViewModel(state: CampaignState, context: CampaignContext, status: ViewStatus, { debugTools = [], statuses = [], history = null }: TestingAids = {}): StrategicViewModel {
   return {
-    screen: screenModel(state, context, status.busy),
+    screen: screenModel(state, context, status.busy, statuses),
     funds: fundsModel(state, context),
     toMainMenu: TO_MAIN_MENU,
     notice: status.notice,
@@ -38,10 +41,10 @@ export function strategicViewModel(state: CampaignState, context: CampaignContex
   };
 }
 
-function screenModel(state: CampaignState, context: CampaignContext, busy: boolean): ScreenModel {
+function screenModel(state: CampaignState, context: CampaignContext, busy: boolean, statuses: readonly FighterStatus[]): ScreenModel {
   switch (state.phase) {
     case "camp":
-      return campModel(state, context);
+      return campModel(state, context, statuses);
     case "board":
       return boardModel(state, context);
     case "muster":

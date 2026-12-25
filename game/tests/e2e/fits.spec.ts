@@ -46,6 +46,17 @@ test.describe("on the computer that serves the game", () => {
     await expect(page.getByRole("group", { name: "How the band starts" })).toBeVisible();
     await expectToFit(page, "the choice of a warband and its start");
   });
+
+  test("a fighter's card with every status open and nearly all of them given fits a laptop's window", async ({ page }) => {
+    await startGame(page);
+    await (await band(page)).last().click();
+    const statuses = page.getByTestId("statuses");
+    await expectToFit(page, "the card of a fighter");
+    await statuses.getByText("Status").click();
+    for (const status of ["Cracked skull", "Lost an eye", "Smashed leg", "Mangled hand", "Owed wages"]) await statuses.getByRole("button", { name: status }).click();
+    await expect(statuses.getByRole("button", { pressed: true })).toHaveCount(5);
+    await expectToFit(page, "the card of a fighter with the statuses open");
+  });
 });
 
 for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {

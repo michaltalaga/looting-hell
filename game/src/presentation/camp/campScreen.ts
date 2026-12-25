@@ -12,6 +12,7 @@ import type { CampScene, CampSceneMaker, CampSceneModel, CampTarget, SheetsOver 
 import type { CampStyle, CampStyles } from "./campStyles";
 import type { Room } from "./road/missionBoard";
 import { Whereabouts } from "./road/whereabouts";
+import { StatusFold } from "./statusFold";
 import type { FighterTypeEditor } from "./typeEditor";
 
 /** A view of the camp the player may switch to, such as the camp itself or the band side by side; loaded, in the style the camp is drawn in, only when chosen. */
@@ -73,6 +74,7 @@ export class CampScreen {
   /** Whether a view couldn't be shown here, as the 3D one in a browser that draws no 3D: then the board in it can't be clicked. */
   private viewMissing = false;
   private readonly logo = logo();
+  private readonly statuses = new StatusFold();
   /** The missions laid out to be read, and where; null while the player is about the camp. */
   private laid: LaidBoard | null = null;
   /** The missions just read, on their way back to the board that stands in the camp. */
@@ -292,7 +294,7 @@ export class CampScreen {
   private draw(): void {
     const model = this.model;
     if (!model) return;
-    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), this.parts.typeEditor) : null;
+    const card = this.selected ? campCard(this.selected, model, this.emit, this.parts.styles.settingFor(model.warbandType), { statuses: this.statuses, editor: this.parts.typeEditor }) : null;
     if (this.selected && !card) this.selected = null;
     this.scenes.get(this.kind)?.show(sceneModelOf(model, this.selected));
     this.element.setAttribute("aria-label", model.homeName);

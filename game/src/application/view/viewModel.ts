@@ -34,6 +34,11 @@ export interface LinedUpFighterModel {
   readonly wounds: readonly string[];
 }
 
+/** A status a fighter may have, such as a wound: pressing it gives it to them, or takes it away. */
+export interface StatusModel extends ActionModel {
+  readonly isOn: boolean;
+}
+
 export interface RosterRowModel extends LinedUpFighterModel {
   /** What they are paid, in camp and on a mission. */
   readonly wage: string;
@@ -42,6 +47,8 @@ export interface RosterRowModel extends LinedUpFighterModel {
   readonly detail: string;
   readonly badge: BadgeModel | null;
   readonly action: ActionModel | null;
+  /** Every status, to switch on and off in debug mode; none for a player not allowed it. */
+  readonly statuses: readonly StatusModel[];
 }
 
 export type ImprovementStatus = "unbuilt" | "built" | "complete" | "locked" | "dormant" | "building";

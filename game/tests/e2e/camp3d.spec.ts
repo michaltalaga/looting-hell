@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import { drawingsWhile } from "./drawings.ts";
 import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
+import { signInAs } from "./signInPage.ts";
 import { expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
 
 // The 3D camp draws its models on the CPU, so it runs with the other heavy 3D specs, one at a time.
@@ -102,6 +103,24 @@ test("the camp opens on its road, where every building and every fighter can be 
 
   await page.reload();
   await expect(scene(page)).toHaveAttribute("data-scene", "camp", LOADED);
+});
+
+test("a fighter an admin wounds is carried to the bed at the bonesetter's, and back once unhurt", async ({ page }) => {
+  await signInAs(page);
+  await openCamp(page);
+  const fighter = scene(page).locator("[data-fighter]").last();
+  const fromTent = async () => {
+    const [tent, hurt] = await Promise.all([plate(page, "bonesetters-tent").boundingBox(), fighter.boundingBox()]);
+    return tent && hurt ? Math.hypot(hurt.x - tent.x, hurt.y - tent.y) : Number.NaN;
+  };
+  const before = await fromTent();
+  await fighter.click();
+  await page.getByTestId("statuses").getByText("Status").click();
+  const wound = page.getByTestId("statuses").getByRole("button", { name: "Cracked skull" });
+  await wound.click();
+  await expect.poll(fromTent, LOADED).toBeLessThan(before / 2);
+  await wound.click();
+  await expect.poll(fromTent, LOADED).toBeCloseTo(before, 0);
 });
 
 test("the player walks up the road to the gate by wheel, and back by dragging", async ({ page }) => {

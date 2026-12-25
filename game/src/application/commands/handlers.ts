@@ -12,6 +12,7 @@ import { joinBattle } from "./joinBattle";
 import { keepMoment } from "./keepMoment";
 import { raise } from "./raise";
 import { recordBattle } from "./recordBattle";
+import { switchStatus } from "./switchStatus";
 import { toggleMuster } from "./toggleMuster";
 import { updateFighters } from "./updateFighters";
 
@@ -29,6 +30,7 @@ export const STANDARD_COMMAND_HANDLERS: CommandHandlers = {
   recordBattle,
   enterCamp,
   grantFunds,
+  switchStatus,
   keepMoment,
   goBack,
   updateFighters,

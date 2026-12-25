@@ -110,5 +110,9 @@ export function describeRefusal(refusal: Refusal, state: CampaignState, context:
       return "Give the moment a name first.";
     case "invalidAmount":
       return `${refusal.amount} isn't an amount that can be added.`;
+    case "unknownStatus":
+      return "There is no such status.";
+    case "takesNoWage":
+      return `${fighterName(state, refusal.fighterId)} takes no wage.`;
   }
 }

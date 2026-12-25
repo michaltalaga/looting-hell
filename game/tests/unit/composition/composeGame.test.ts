@@ -106,6 +106,22 @@ describe("composition root", () => {
     expect(tester.view.last.funds.label).toBe(`${tester.store.load()?.funds} gold`);
   });
 
+  it("offers to give fighters statuses only when the host allows debug mode", () => {
+    const statuses = ({ view }: ReturnType<typeof host>) => {
+      const { screen } = view.last;
+      return screen.kind === "camp" ? screen.roster.flatMap((row) => row.statuses) : [];
+    };
+    const player = host();
+    composeGame(player).start();
+    expect(statuses(player)).toEqual([]);
+    const tester = host({ debug: true });
+    composeGame(tester).start();
+    const [wound] = statuses(tester);
+    if (!wound) throw new Error("No statuses offered");
+    tester.view.perform(wound.intent);
+    expect(tester.store.load()?.warband.fighters[0]?.condition.kind).toBe("recovering");
+  });
+
   it("refuses a broken theme or one without warbands", () => {
     expect(() => composeGame(host({ theme: { ...DIVINE, abilities: [] } }))).toThrow(/broken:\n.*unknown ability "ward"/);
     expect(() => composeGame(host({ theme: { ...DIVINE, warbandTypes: [] } }))).toThrow(/no warband types/);
