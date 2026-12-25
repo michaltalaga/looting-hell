@@ -24,7 +24,7 @@ const WRANGLER_VARS = Object.entries(TEST_SETTINGS).map(([name, value]) => `--va
  * Specs that draw 3D scenes on the CPU: a battle, the camp's made buildings, the editor's battlefields. They load the machine so
  * heavily that other tests beside them time out (CI has two cores), so they run after the others, one at a time.
  */
-const HEAVY_3D_SPECS = ["**/tactics-probe.spec.ts", "**/tactics.spec.ts", "**/trial.spec.ts", "**/camp3d.spec.ts", "**/admin/battlefield.spec.ts"];
+const HEAVY_3D_SPECS = ["**/tactics.spec.ts", "**/trial.spec.ts", "**/camp3d.spec.ts", "**/admin/battlefield.spec.ts"];
 /**
  * The most frames a second those specs' pages draw. Drawn on the CPU, a page drawing flat out queued more
  * drawing than the machine could do, and the next wait on it (a shader made, a texture loaded) froze the page
