@@ -1,16 +1,16 @@
 import { el } from "../../dom/elements";
-import type { Lettering, SplashEnvironment } from "../splash/moltenSplash";
-import { lettering, MoltenSplash, splashLine, splashTitle } from "../splash/moltenSplash";
+import type { Lettering, SplashEnvironment } from "../splash/battleSplash";
+import { lettering, BattleSplash, splashLine, splashTitle } from "../splash/battleSplash";
 import type { OpeningStage } from "./openingTimeline";
 import "./openingSplash.css";
 
-const BATTLE_BEGINS: Lettering = { file: "battle-begins.webp", words: "Battle begins", width: 1200, height: 555 };
-const DEPLOYMENT: Lettering = { file: "deployment.webp", words: "Deployment", width: 1200, height: 429 };
+const BATTLE_BEGINS: Lettering = { file: "battle-begins.webp", words: "Battle begins", width: 1200, height: 534 };
+const DEPLOYMENT: Lettering = { file: "deployment.webp", words: "Deployment", width: 1200, height: 550 };
 
 /** The titles over a battle that opens: hell's dark while the board loads, "Battle begins" over the whole field, then "Deployment" as the camera comes down. */
 export class OpeningSplash {
   readonly element: HTMLElement;
-  private readonly splash: MoltenSplash;
+  private readonly splash: BattleSplash;
   private readonly dark: HTMLElement;
   private readonly titles: Readonly<Record<OpeningStage, HTMLElement | null>>;
   private stage: OpeningStage = "waiting";
@@ -20,7 +20,7 @@ export class OpeningSplash {
     const battle = splashTitle("battle", splashLine(place), lettering(BATTLE_BEGINS));
     const deployment = splashTitle("deployment", lettering(DEPLOYMENT), splashLine("Set your band down"));
     this.titles = { waiting: null, battle, deployment, over: null };
-    this.splash = new MoltenSplash(env, { testId: "battle-opening", titles: [battle, deployment] }, skip);
+    this.splash = new BattleSplash(env, { testId: "battle-opening", titles: [battle, deployment] }, skip);
     this.dark = el("div", { className: "splash-dark" }, splashLine(place));
     this.element = this.splash.element;
     this.element.prepend(this.dark);

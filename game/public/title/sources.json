@@ -16,9 +16,9 @@
     "cartoon.webp": { "model": "flux-3-image-klein", "draft": "cartoon" },
     "coin.webp": { "model": "ming-image-0.2-design", "draft": "minimal emblem", "made": "the coin, cut out" },
     "coin-mask.png": { "model": "ming-image-0.2-design", "draft": "minimal emblem", "made": "the coin's shape, for the shine" },
-    "battle-begins.webp": { "model": "ming-image-0.2-design", "draft": "battle splash, 2026-12-25, seed 13", "made": "the lettering cut out of its black, with a dark haze left round it" },
-    "deployment.webp": { "model": "ming-image-0.2-design", "draft": "battle splash, 2026-12-25, seed 11", "made": "cut out as battle-begins.webp was" },
-    "victory.webp": { "model": "ming-image-0.2-design", "draft": "battle splash, 2026-12-25, seed 11", "made": "cut out as battle-begins.webp was" },
-    "defeat.webp": { "model": "ming-image-0.2-design", "draft": "battle splash, 2026-12-25, seed 12", "made": "cut out as battle-begins.webp was" }
+    "battle-begins.webp": { "model": "ming-image-0.2-design", "draft": "nailed edict, 2026-12-25", "made": "the parchment cut out of its black, holes and all, with a dark haze left round it" },
+    "deployment.webp": { "model": "ming-image-0.2-design", "draft": "nailed edict, 2026-12-25", "made": "cut out as battle-begins.webp was" },
+    "victory.webp": { "model": "ming-image-0.2-design", "draft": "nailed edict, 2026-12-25", "made": "cut out as battle-begins.webp was" },
+    "defeat.webp": { "model": "ming-image-0.2-design", "draft": "nailed edict, 2026-12-25", "made": "cut out as battle-begins.webp was" }
   }
 }

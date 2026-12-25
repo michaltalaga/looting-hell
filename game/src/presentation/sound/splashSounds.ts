@@ -3,7 +3,7 @@ import type { SoundId } from "../../domain/model/sound";
 import type { EndingMoment } from "../battle/ending/endingTimeline";
 import type { OpeningMoment } from "../battle/opening/openingTimeline";
 
-/** Seconds from the start of an ending's title until it has slammed down (`moltenSplash.css`). */
+/** Seconds from the start of an ending's title until it has slammed down (`battleSplash.css`). */
 const TITLE_SLAMS = 0.42;
 const OPENING = ["opening-battle", "opening-deployment"] as const;
 

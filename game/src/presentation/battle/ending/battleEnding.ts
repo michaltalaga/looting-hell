@@ -3,7 +3,7 @@ import type { Point } from "../../../domain/battle/point";
 import type { Sight } from "../boardSight";
 import type { BoardStage } from "../boardStage";
 import { takeAnyKey } from "../splash/anyKey";
-import type { SplashEnvironment } from "../splash/moltenSplash";
+import type { SplashEnvironment } from "../splash/battleSplash";
 import { sweep } from "../splash/sweep";
 import { closeOn, CLOSING_SECONDS, DRAWING_BACK_SECONDS, wholeField } from "./endingFlight";
 import { EndingSplash } from "./endingSplash";

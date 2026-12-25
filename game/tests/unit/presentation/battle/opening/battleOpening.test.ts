@@ -130,7 +130,7 @@ describe("a battle's opening", () => {
     expect(opening.stage).toBe("battle");
   });
 
-  it("throws up embers as each title lands, and none for a player who asked for less motion, whose camera only cuts", () => {
+  it("shakes ash off each title as it lands, and none for a player who asked for less motion, whose camera only cuts", () => {
     open();
     stage.isReady = true;
     play(1);

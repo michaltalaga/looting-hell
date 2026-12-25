@@ -3,12 +3,12 @@ import type { BoardStage } from "../boardStage";
 import type { OpeningFlight } from "./openingFlight";
 import { cutOver, flightOver, LANDED } from "./openingFlight";
 import { takeAnyKey } from "../splash/anyKey";
-import type { SplashEnvironment } from "../splash/moltenSplash";
+import type { SplashEnvironment } from "../splash/battleSplash";
 import { OpeningSplash } from "./openingSplash";
 import type { OpeningListener, OpeningStage } from "./openingTimeline";
 import { OpeningTimeline } from "./openingTimeline";
 
-/** How long the splash takes to fade once it is over, in seconds (`moltenSplash.css`); then it is taken off the page. */
+/** How long the splash takes to fade once it is over, in seconds (`battleSplash.css`); then it is taken off the page. */
 const FADE_SECONDS = 0.6;
 
 /** How a battle opens: what it is called, what the splash needs, and who goes along with it, such as its sounds. */

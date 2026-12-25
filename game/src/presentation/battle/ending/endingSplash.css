@@ -1,19 +1,16 @@
-/* While the last fighter falls, the field shows without the fire: it comes with the title. */
-[data-testid="battle-ending"] :is(.splash-glow, .splash-embers) {
+/* While the last fighter falls, the field shows without the smoke: it comes with the title. */
+[data-testid="battle-ending"] :is(.splash-smoke, .splash-ash) {
   transition: opacity 0.6s;
 }
-[data-testid="battle-ending"][data-stage="fall"] :is(.splash-glow, .splash-embers) {
+[data-testid="battle-ending"][data-stage="fall"] :is(.splash-smoke, .splash-ash) {
   animation: none;
   opacity: 0;
 }
-/* A defeat is darker and bloodier, and flashes red. */
-.battle-splash.lost .splash-glow {
+/* A defeat is darker and bloodier. */
+.battle-splash.lost .splash-smoke {
   background:
-    radial-gradient(120% 60% at 50% 118%, rgba(150, 10, 0, 0.5), rgba(80, 5, 0, 0.3) 45%, transparent 72%),
-    radial-gradient(75% 75% at 50% 45%, rgba(5, 0, 0, 0.35) 30%, rgba(5, 0, 0, 0.92) 100%);
-}
-.battle-splash.lost .splash-flash {
-  background: radial-gradient(circle at 50% 45%, rgba(200, 20, 0, 0.6), rgba(90, 0, 0, 0.3) 50%, transparent 75%);
+    radial-gradient(120% 60% at 50% 118%, rgba(120, 8, 4, 0.55), rgba(60, 4, 2, 0.35) 45%, transparent 72%),
+    radial-gradient(75% 75% at 50% 45%, rgba(5, 3, 3, 0.45) 30%, rgba(4, 2, 2, 0.94) 100%);
 }
 /* Once the outcome is told, the field is the player's to look over. */
 [data-testid="battle-ending"][data-stage="told"] {

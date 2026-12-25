@@ -1,25 +1,23 @@
 import { el } from "../../dom/elements";
-import type { Lettering, SplashEnvironment } from "../splash/moltenSplash";
-import { lettering, MoltenSplash, splashTitle } from "../splash/moltenSplash";
+import type { Lettering, SplashEnvironment } from "../splash/battleSplash";
+import { lettering, BattleSplash, splashTitle } from "../splash/battleSplash";
 import type { EndingStage } from "./endingTimeline";
 import "./endingSplash.css";
 
-const VICTORY: Lettering = { file: "victory.webp", words: "Victory", width: 1200, height: 647 };
-const DEFEAT: Lettering = { file: "defeat.webp", words: "Defeat", width: 1200, height: 704 };
-/** A victory rains gold: this share of the embers are coins. */
-const VICTORY_COINS = 0.35;
+const VICTORY: Lettering = { file: "victory.webp", words: "Victory", width: 1200, height: 535 };
+const DEFEAT: Lettering = { file: "defeat.webp", words: "Defeat", width: 1200, height: 595 };
 
-/** The title over a battle that is over: nothing while the last fighter falls, then "Victory" among falling gold or "Defeat" in the dark, and hell's dark as the player leaves. */
+/** The title over a battle that is over: nothing while the last fighter falls, then "Victory", or "Defeat" in a deeper dark, and hell's dark as the player leaves. */
 export class EndingSplash {
   readonly element: HTMLElement;
-  private readonly splash: MoltenSplash;
+  private readonly splash: BattleSplash;
   private readonly title: HTMLElement;
   private readonly dark: HTMLElement;
   private stage: EndingStage = "fall";
 
   constructor(won: boolean, env: SplashEnvironment, clicked: () => void) {
     this.title = splashTitle(won ? "victory" : "defeat", lettering(won ? VICTORY : DEFEAT));
-    this.splash = new MoltenSplash(env, { testId: "battle-ending", titles: [this.title], coinShare: won ? VICTORY_COINS : 0 }, clicked);
+    this.splash = new BattleSplash(env, { testId: "battle-ending", titles: [this.title] }, clicked);
     this.dark = el("div", { className: "splash-dark gone" });
     this.element = this.splash.element;
     this.element.classList.add(won ? "won" : "lost");

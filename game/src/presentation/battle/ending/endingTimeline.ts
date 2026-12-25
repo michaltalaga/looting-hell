@@ -1,6 +1,6 @@
 /** How long the last fall is watched before the title, in seconds: a fall takes up to 2.4. */
 export const FALL_SECONDS = 2.6;
-/** How long the title has the screen to itself, in seconds: it slams down, stands and goes up (`moltenSplash.css`). */
+/** How long the title has the screen to itself, in seconds: it slams down, stands and goes up (`battleSplash.css`). */
 export const TITLE_SECONDS = 2.1;
 /** How long the field takes to go dark once the player leaves, in seconds (`endingSplash.css`). */
 export const LEAVING_SECONDS = 0.6;

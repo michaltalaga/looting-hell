@@ -23,7 +23,7 @@ export interface Ember {
 }
 
 /** Embers rising over a whole window, this share of them gold coins falling instead. */
-export function risingEmbers(random: RandomSource, view: Window | null, coinShare = 0): ParticleRules<Ember> {
+export function risingEmbers(random: RandomSource, view: Window | null, coinShare: number): ParticleRules<Ember> {
   const area = (view?.innerWidth ?? 0) * (view?.innerHeight ?? 0);
   return {
     count: Math.min(MAX_EMBERS, Math.round(area / SCREEN_PER_EMBER)),
