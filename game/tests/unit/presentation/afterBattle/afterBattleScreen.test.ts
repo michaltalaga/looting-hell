@@ -6,7 +6,7 @@ import { AfterBattleScreen } from "../../../../src/presentation/afterBattle/afte
 import type { AfterBattleViewMaker, Fought } from "../../../../src/presentation/afterBattle/afterBattleView";
 import { CampStyles } from "../../../../src/presentation/camp/campStyles";
 import { figureOf } from "../../../../src/application/figures";
-import { style } from "../camp/campFixtures";
+import { style, twoLooks } from "../camp/campFixtures";
 
 /** Longer than the title stands, and than a fate is waited for or looked at, in milliseconds. */
 const A_WHILE = 5000;
@@ -41,6 +41,8 @@ let told: string[];
 let shown: readonly Fought[];
 let moments: AfterBattleMoment[];
 let left: number;
+/** The game's look, 3D at first. */
+let look: ReturnType<typeof twoLooks>;
 let screen: AfterBattleScreen;
 
 /** A view that writes down what it is told, and lays out the tags. */
@@ -58,7 +60,7 @@ const written: AfterBattleViewMaker = (_setting, fought) => {
   };
 };
 const open = async (model = MODEL, afterBattle = () => Promise.resolve(written)) => {
-  const styles = new CampStyles([{ ...style("3d"), afterBattle }], { asked: null, last: null, remember: () => undefined });
+  const styles = new CampStyles([{ ...style("3d"), afterBattle }, { ...style("pixel"), afterBattle }], look);
   screen = new AfterBattleScreen(model, { styles, announce: (moment) => moments.push(moment) }, () => {
     left += 1;
   });
@@ -74,6 +76,7 @@ beforeEach(() => {
   told = [];
   moments = [];
   left = 0;
+  look = twoLooks();
 });
 afterEach(() => {
   screen.dispose();
@@ -167,6 +170,39 @@ describe("the screen after a battle", () => {
     button("Tell me all")?.click();
     await vi.advanceTimersByTimeAsync(0);
     expect(picture("c")).toBe("rioter-hurt.png");
+  });
+
+  it("draws everybody anew when the look changes, with what the player knows of them and whoever they wait to learn of", async () => {
+    await open();
+    tag("b").click();
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+    tag("c").click();
+    told = [];
+    look.choose("pixel");
+    screen.redress();
+    await vi.advanceTimersByTimeAsync(STILL_WAITING);
+    expect(told).toEqual(["gone", "b wounded", "await c"]);
+    expect(revealed()).toEqual(["b wounded"]);
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+    expect(told.slice(3)).toEqual(["c dead", "all"]);
+    expect(screen.element.dataset["phase"]).toBe("choosing");
+    // It opened once, and is still open.
+    expect(moments.map(({ type }) => type).filter((type) => type === "opened" || type === "closed")).toEqual(["opened"]);
+  });
+
+  it("makes one view when the look changes while one is loading", async () => {
+    const asked: ((make: AfterBattleViewMaker) => void)[] = [];
+    await open(MODEL, () => new Promise((load) => asked.push(load)));
+    look.choose("pixel");
+    screen.redress();
+    look.choose("3d");
+    screen.redress();
+    for (const load of asked) load(written);
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+    expect(screen.element.querySelectorAll(".after-battle-stage > div")).toHaveLength(1);
+    expect(told).toEqual([]);
+    screen.dispose();
+    expect(told).toEqual(["gone"]);
   });
 
   it("tells nothing more once it is left", async () => {

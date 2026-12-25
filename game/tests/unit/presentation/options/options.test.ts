@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { composeOptions } from "../../../../src/composition/composeOptions";
+import { GAME_LOOKS } from "../../../../src/composition/gameLooks";
 import { OptionsDialog } from "../../../../src/presentation/options/optionsDialog";
 import { OptionsTray } from "../../../../src/presentation/options/optionsTray";
 import { PACES } from "../../../../src/rules/battle/tactics/paces";
@@ -71,6 +72,34 @@ describe("the options' tray", () => {
     tray.dispose();
     options.pace.choose(PACES[0]!.id);
     expect(lit()).toEqual([PACES[1]!.id]);
+  });
+});
+
+describe("the game's look in the options", () => {
+  const cards = (host: ParentNode) => [...host.querySelectorAll<HTMLButtonElement>("[data-look]")];
+  const lit = (host: ParentNode) => cards(host).filter((card) => card.getAttribute("aria-pressed") === "true").map((card) => card.dataset["look"]);
+
+  it("is chosen by its card, and shows what was chosen elsewhere", () => {
+    const options = optionsOf();
+    const tray = new OptionsTray(options);
+    document.body.append(tray.element);
+    expect(cards(tray.element).map((card) => card.dataset["look"])).toEqual(GAME_LOOKS.map(({ id }) => id));
+    expect(lit(tray.element)).toEqual(["3d"]);
+    cards(tray.element)[2]!.click();
+    expect(options.look.chosen.id).toBe("pixel-3");
+    expect(lit(tray.element)).toEqual(["pixel-3"]);
+    options.look.choose("pixel-4");
+    expect(lit(tray.element)).toEqual(["pixel-4"]);
+    tray.dispose();
+    options.look.choose("3d");
+    expect(lit(tray.element)).toEqual(["pixel-4"]);
+  });
+
+  it("is not offered on a page with looks of its own", () => {
+    const { pace, sound } = optionsOf();
+    const tray = new OptionsTray({ pace, sound });
+    expect(cards(tray.element)).toEqual([]);
+    expect(tray.element.querySelector("[data-option]")).not.toBeNull();
   });
 });
 

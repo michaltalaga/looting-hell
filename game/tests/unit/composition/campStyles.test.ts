@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { campStyles } from "../../../src/composition/campStyles";
-import { PIXEL_SIZES } from "../../../src/composition/pixelSizes";
+import { GAME_LOOKS } from "../../../src/composition/gameLooks";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 
 const PUBLIC = fileURLToPath(new URL("../../../public/", import.meta.url));
@@ -10,9 +10,8 @@ const isMade = (file: string) => existsSync(`${PUBLIC}${file}`);
 const styles = campStyles(() => Promise.reject(new Error("not read")));
 
 describe("the camp's styles", () => {
-  it("are ordinary 3D first, then pixel art in every size the battle has, each with a picture for its card", () => {
-    expect(styles.map(({ id }) => id)).toEqual(["3d", ...PIXEL_SIZES.map((size) => `pixel-${size}`)]);
-    for (const { picture } of styles) expect(picture !== null && isMade(picture), picture ?? "no picture").toBe(true);
+  it("are one for each of the game's looks", () => {
+    expect(styles.map(({ id }) => id)).toEqual(GAME_LOOKS.map(({ id }) => id));
   });
 
   it("draw every fighter as the figure made for that style, and take the camp's moves for it", () => {

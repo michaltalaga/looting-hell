@@ -1,4 +1,6 @@
 import { figureOf } from "../../../../src/application/figures";
+import type { Choice } from "../../../../src/application/options/choiceOption";
+import { ChoiceOption } from "../../../../src/application/options/choiceOption";
 import type { MissionCardModel } from "../../../../src/application/view/viewModel";
 import type { CampPictures, CampSceneMaker, CampSceneModel, SceneBuilding, SceneFighter, SheetMaker } from "../../../../src/presentation/camp/campScene";
 import type { CampStyle } from "../../../../src/presentation/camp/campStyles";
@@ -78,13 +80,15 @@ export const PICTURES: CampPictures = {
 
 const notDrawnHere = () => Promise.reject(new Error("not drawn here"));
 /** A way to draw the made-up camp, its pictures as above and the camp itself not drawn unless told otherwise. */
-export const style = (id: string, pictures = PICTURES, camp: (styleId: string) => Promise<CampSceneMaker> = notDrawnHere): CampStyle => ({ id, name: id, picture: null, looks: { lookFor: () => LOOK }, pictures, camp: () => camp(id), afterBattle: notDrawnHere });
+export const style = (id: string, pictures = PICTURES, camp: (styleId: string) => Promise<CampSceneMaker> = notDrawnHere): CampStyle => ({ id, looks: { lookFor: () => LOOK }, pictures, camp: () => camp(id), afterBattle: notDrawnHere });
 /** Pictures of the same fighters in pixel art. */
 export const PIXEL_PICTURES: CampPictures = {
   fighter: (...asked) => PICTURES.fighter(...asked).then((picture) => picture && `pixels/${picture}`),
 };
-/** The made-up camp in 3D and in pixel art, in 3D at first. */
-export const campStyles = ({ remember = () => undefined, camp }: { readonly remember?: (styleId: string) => void; readonly camp?: (styleId: string) => Promise<CampSceneMaker> } = {}) => new CampStyles([style("3d", PICTURES, camp), style("pixel", PIXEL_PICTURES, camp)], { asked: null, last: null, remember });
+/** A choice between 3D, had at first, and pixel art, which nobody remembers. */
+export const twoLooks = () => new ChoiceOption({ read: () => null, write: () => undefined }, "look", [{ id: "3d" }, { id: "pixel" }]);
+/** The made-up camp in 3D and in pixel art, whichever is the look now. */
+export const campStyles = ({ look = twoLooks(), camp }: { readonly look?: ChoiceOption<Choice>; readonly camp?: (styleId: string) => Promise<CampSceneMaker> } = {}) => new CampStyles([style("3d", PICTURES, camp), style("pixel", PIXEL_PICTURES, camp)], look);
 
 /** The missions' sheets on a blank canvas, each hanging straight. */
 export const SHEETS: SheetMaker = (missions) => Promise.resolve({ picture: document.createElement("canvas"), hangs: missions.map(() => ({ tilt: 0, drop: 0 })) });

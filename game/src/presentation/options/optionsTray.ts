@@ -1,4 +1,4 @@
-import type { PlayerOptions } from "../../application/options/playerOptions";
+import type { OfferedOptions } from "../../application/options/playerOptions";
 import { el, icon } from "../dom/elements";
 import { Tray } from "../dom/tray";
 import { OptionsPanel } from "./optionsPanel";
@@ -22,7 +22,7 @@ export class OptionsTray {
   private readonly tray = new Tray("options");
   private readonly panel: OptionsPanel;
 
-  constructor(options: PlayerOptions, links: readonly OptionsLink[] = []) {
+  constructor(options: OfferedOptions, links: readonly OptionsLink[] = []) {
     this.panel = new OptionsPanel(options);
     this.tray.render(HEADING, [icon(GEAR, ICON_SIZE)], [this.panel.element, ...links.map((link) => this.link(link))]);
   }

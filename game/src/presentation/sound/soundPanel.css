@@ -2,24 +2,24 @@
 .sound-panel {
   --groove: #3a2d23;
   --filled: #e6c06a;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: max-content 1fr 2.2em;
+  gap: 8px 12px;
   text-align: left;
+}
+.sound-row,
+.sound-quiet {
+  grid-column: 1 / -1;
 }
 .sound-row {
   display: grid;
-  grid-template-columns: 1fr 2.2em;
+  grid-template-columns: subgrid;
   align-items: center;
-  column-gap: 10px;
 }
-.sound-name {
-  grid-column: 1 / -1;
-}
-.sound-music,
-.sound-effects {
+.sound-music .sound-name,
+.sound-effects .sound-name {
   /* Parts of the master volume, so they stand under it. */
-  margin-left: 16px;
+  padding-left: 12px;
 }
 .sound-value {
   opacity: 0.85;

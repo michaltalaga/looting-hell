@@ -4,7 +4,6 @@ import { PICKED } from "../dom/clicks";
 import type { Emit } from "../dom/elements";
 import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
 import { logo } from "../dom/logo";
-import { StylePicker } from "../battle/stylePicker";
 import { campCard } from "./campCards";
 import "./camp.css";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneFighter, SheetsOver } from "./campScene";
@@ -37,7 +36,7 @@ type Reading = "planks" | "coming" | "there" | "leaving";
  * The camp between fights, the game's main screen: a scene the player clicks in, with what they pick shown on
  * a card beside it. The ways on, to the missions and to hire, stand in the camp itself, and the missions are read
  * there too. The scene is kept once made, rests while the player is on another screen, and is only told what changed; it
- * is made again when the warband changes, or how the camp is drawn.
+ * is made again when the warband changes, or the game's look.
  */
 export class CampScreen {
   readonly element: HTMLElement;
@@ -46,7 +45,6 @@ export class CampScreen {
   private readonly missions: MissionBoardView;
   private readonly stage: HTMLElement;
   private readonly hud: HTMLElement;
-  private readonly stylePicker: StylePicker;
   private model: CampScreenModel | null = null;
   private emit: Emit = () => undefined;
   private selected: CampTarget | null = null;
@@ -76,7 +74,6 @@ export class CampScreen {
     this.selected = parts.opensOn ?? null;
     this.stage = el("div", { className: "camp-stage" });
     this.hud = el("div", { className: "camp-hud" });
-    this.stylePicker = new StylePicker(parts.styles.offered, parts.styles.chosen.id, (styleId) => this.drawIn(styleId), "Change how the camp is drawn");
     this.element = el("section", { className: "screen camp", attrs: { "data-testid": "camp-screen" } }, this.stage, this.hud);
     this.element.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
@@ -117,6 +114,13 @@ export class CampScreen {
   /** Puts the camp away while the player is on another screen, to be found as it was. */
   rest(): void {
     this.scene?.setShown(false);
+  }
+
+  /** Drops the camp as it is drawn, as the game's look has changed: it is made anew when next shown. Missions being read stay before the player, on planks until there is a board behind them again. */
+  redress(): void {
+    this.dropScene();
+    this.reading = "planks";
+    this.showReading();
   }
 
   dispose(): void {
@@ -232,13 +236,6 @@ export class CampScreen {
     return { left: left - view.left, top: top - view.top, wide: Math.min(sheets.right, view.right) - left, high: Math.min(sheets.bottom, view.bottom) - top };
   }
 
-  /** Draws the camp in another style from now on. */
-  private drawIn(styleId: string): void {
-    this.parts.styles.choose(styleId);
-    this.dropScene();
-    if (this.model) this.render(this.model, this.emit);
-  }
-
   /** The board of missions leaves the camp; anything else shows its card. */
   private pick(target: CampTarget): void {
     this.element.dispatchEvent(new Event(PICKED, { bubbles: true }));
@@ -262,8 +259,7 @@ export class CampScreen {
     this.scene?.show(sceneModelOf(model, this.selected));
     this.element.setAttribute("aria-label", model.homeName);
     const parts = [
-      // Where no 3D is drawn there are no looks to choose between.
-      el("div", { className: "camp-top" }, this.logo, this.isStoodIn ? this.toMissions(model) : this.stylePicker.element),
+      el("div", { className: "camp-top" }, this.logo, this.isStoodIn ? this.toMissions(model) : null),
       card ? el("aside", { className: "camp-card-slot", attrs: { "aria-label": "Chosen" } }, card, this.closeButton()) : null,
     ];
     this.hud.replaceChildren(...parts.filter((part): part is HTMLElement => part !== null));

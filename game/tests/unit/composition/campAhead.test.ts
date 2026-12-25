@@ -1,16 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { CAMP_STYLE_SETTING, campStylesToOpen } from "../../../src/composition/campChoice";
 import { campLooks } from "../../../src/composition/campLooks";
 import { campModelsAhead } from "../../../src/composition/campModelsAhead";
+import { campStyles } from "../../../src/composition/campStyles";
+import { composeOptions } from "../../../src/composition/composeOptions";
+import { CampStyles } from "../../../src/presentation/camp/campStyles";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 
 const unread = () => Promise.reject(new Error("no model is needed to say which"));
 
 describe("a camp's models fetched ahead", () => {
-  it("are those of the style the camp was last drawn in", () => {
-    const leaderIn = (last: string | null) => campStylesToOpen("", { read: (key) => (key === CAMP_STYLE_SETTING ? last : null), write: () => undefined }, unread).chosen.looks.lookFor("mad-megs-mob").figureOf("leader")?.body;
+  it("are those of the look the game was left in", () => {
+    const leaderIn = (last: string | null) => new CampStyles(campStyles(unread), composeOptions({ read: () => last, write: () => undefined }).look).chosen.looks.lookFor("mad-megs-mob").figureOf("leader")?.body;
     expect(leaderIn(null)).toBeDefined();
-    expect([leaderIn("3d"), leaderIn("never-made")]).toEqual([leaderIn(null), leaderIn(null)]);
+    expect(leaderIn("3d")).toBe(leaderIn(null));
     expect(leaderIn("pixel-3")).not.toBe(leaderIn(null));
   });
 

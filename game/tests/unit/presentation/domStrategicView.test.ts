@@ -11,7 +11,7 @@ import { ParchmentBoard } from "../../../src/presentation/dom/board/parchmentBoa
 import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { NOW, ScriptedRandom, context, d100, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
-import { campStyles, settle } from "./camp/campFixtures";
+import { campStyles, settle, twoLooks } from "./camp/campFixtures";
 
 const ctx = context();
 const camp = newCampaign(ctx);
@@ -407,6 +407,43 @@ describe("DOM strategic view: behaviour", () => {
     button("Hire a rioter").click();
     expect(heard).toEqual([]);
     expect(intents).toHaveLength(1);
+  });
+});
+
+describe("DOM strategic view: the game's look", () => {
+  let look: ReturnType<typeof twoLooks>;
+  /** The pictures of fighters on the screen, once taken. */
+  const pictures = async () => {
+    await settle();
+    return [...root.querySelectorAll<HTMLImageElement>("[data-fighter] img")].map((picture) => picture.getAttribute("src") ?? "");
+  };
+  const allInPixels = (shown: readonly string[]) => shown.length > 0 && shown.every((picture) => picture.startsWith("pixels/"));
+
+  beforeEach(() => {
+    look = twoLooks();
+    view = new DomStrategicView(root, { ...CAMP, styles: campStyles({ look, camp: plainly }) }, QUESTS);
+  });
+
+  it("changes on the screen the player is on, whichever that is", async () => {
+    await show(modelOf(camp));
+    const scene = testId("camp-scene");
+    look.choose("pixel");
+    await settle();
+    expect(testId("camp-scene")).not.toBe(scene);
+    look.choose("3d");
+    await show(modelOf(mustered(ctx, camp)));
+    expect((await pictures()).some((picture) => picture.startsWith("pixels/"))).toBe(false);
+    look.choose("pixel");
+    expect(allInPixels(await pictures())).toBe(true);
+  });
+
+  it("changes nothing under a battle, and is that of the screens after it", async () => {
+    await show(modelOf(mustered(ctx, camp), { busy: true }));
+    const covered = root.firstElementChild;
+    look.choose("pixel");
+    expect(root.firstElementChild).toBe(covered);
+    await show(modelOf(mustered(ctx, camp)));
+    expect(allInPixels(await pictures())).toBe(true);
   });
 });
 

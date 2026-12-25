@@ -2,7 +2,7 @@ import type { BandMemberModel, GamesIntent, GamesScreenModel, GamesView, GamesVi
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import { bandTogether, nobodyTogether } from "../camp/bandTogether";
 import type { StandingBand } from "../camp/bandTogether";
-import type { CampStyles } from "../camp/campStyles";
+import type { CampStyle, CampStyles } from "../camp/campStyles";
 import { SideBySide } from "../camp/sideBySide";
 import { COIN_ICON, el, HOURGLASS_ICON, icon } from "../dom/elements";
 import { logo } from "../dom/logo";
@@ -23,18 +23,23 @@ interface ShownBand {
   readonly standing: StandingBand;
 }
 
-/** Draws the games screen into a DOM element, its bands in the style the camp is drawn in, and reports clicks as intents. */
+/** What the screen is drawn in: the game's look, and each warband's figures in it. */
+export interface GamesStyle extends Pick<CampStyles, "settingFor"> {
+  readonly chosen: Pick<CampStyle, "id">;
+}
+
+/** Draws the games screen into a DOM element, its bands and the ground they stand on in the game's look, and reports clicks as intents. */
 export class DomGamesView implements GamesView {
   private readonly listeners = new Set<(intent: GamesIntent) => void>();
   private readonly root: HTMLElement;
-  private readonly styles: Pick<CampStyles, "settingFor">;
+  private readonly styles: GamesStyle;
   private readonly logo = logo();
   /** The bands on the screen, by their troop's id. */
   private bands: ReadonlyMap<string, ShownBand> = new Map();
   private readonly sideBySide = new SideBySide(LEAST_TROOP);
   private busy = false;
 
-  constructor(root: HTMLElement, styles: Pick<CampStyles, "settingFor">) {
+  constructor(root: HTMLElement, styles: GamesStyle) {
     this.root = root;
     this.styles = styles;
   }
@@ -60,7 +65,7 @@ export class DomGamesView implements GamesView {
   private layout(model: GamesViewModel): HTMLElement {
     return el(
       "div",
-      { className: model.busy ? "app games-app busy" : "app games-app", attrs: { "aria-busy": String(model.busy) } },
+      { className: model.busy ? "app games-app busy" : "app games-app", attrs: { "aria-busy": String(model.busy), "data-look": this.styles.chosen.id } },
       this.logo,
       model.notice ? el("div", { className: "notice", attrs: { role: "alert" } }, model.notice) : null,
       el("main", { className: "games", attrs: { "data-testid": `games-${model.screen.kind}` } }, ...this.screen(model.screen)),

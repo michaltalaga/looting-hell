@@ -359,7 +359,7 @@
   position: absolute;
   pointer-events: auto;
 }
-/* The logo in the corner, with the choice of looks beside it. */
+/* The logo in the corner, with the way to the missions beside it where no board stands to be clicked. */
 .camp-top {
   top: 8px;
   left: 16px;
@@ -370,16 +370,6 @@
 /* Beside the logo, level with the gold across the screen. */
 .camp-top > :not(.logo) {
   margin-top: 10px;
-}
-/* The tray of looks opens to the right, over the camp. */
-.camp-top .tray-button {
-  min-height: 38px;
-  align-items: center;
-}
-.camp-top .tray {
-  right: auto;
-  left: 0;
-  grid-template-columns: repeat(2, 156px);
 }
 .camp-card-slot {
   top: var(--hud-room);
@@ -504,13 +494,6 @@
   }
   .fighter-card-figure {
     height: 200px;
-  }
-}
-
-/* On a phone the tray of looks is as wide as the screen, whatever its button stands beside. */
-@container (max-width: 480px) {
-  .camp-top .choice-tray {
-    position: static;
   }
 }
 

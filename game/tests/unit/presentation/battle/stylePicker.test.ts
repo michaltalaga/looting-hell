@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import type { StyleChoice } from "../../../../src/presentation/battle/stylePicker";
-import { startingStyle, StylePicker } from "../../../../src/presentation/battle/stylePicker";
+import { StylePicker } from "../../../../src/presentation/battle/stylePicker";
+import type { LookChoice } from "../../../../src/application/options/gameLook";
 
-const STYLES: StyleChoice[] = [
+const STYLES: LookChoice[] = [
   { id: "as-made", name: "As made", picture: null },
   { id: "inked", name: "Inked", picture: "styles/inked/picture.jpg" },
   { id: "painted", name: "Painted", picture: "styles/painted/picture.jpg" },
@@ -39,15 +39,5 @@ describe("the style picker", () => {
     toggle(picker).click();
     cards(picker)[2]?.click();
     expect(chosen).toEqual(["painted"]);
-  });
-});
-
-describe("the look to start in", () => {
-  it("is the one the address asks for, else the one last chosen, else the first", () => {
-    const [first, second, third] = STYLES;
-    expect(startingStyle(STYLES, "painted", "inked")).toBe(third);
-    expect(startingStyle(STYLES, "no-such-look", "inked")).toBe(second);
-    expect(startingStyle(STYLES, null, null)).toBe(first);
-    expect(() => startingStyle([], null, null)).toThrow();
   });
 });

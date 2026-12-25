@@ -4,6 +4,7 @@ import { drawingsWhile } from "./drawings.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
+import { chooseLook } from "./optionsTray.ts";
 import { expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
 
 // The 3D camp draws its models on the CPU, so it runs with the other heavy 3D specs, one at a time.
@@ -250,33 +251,25 @@ test("the player walks up to the board where the band gathers, reads the mission
   await expect.poll(async () => Math.abs((await plateDown(page, "bell-of-alarms")) - start), WALKED).toBeLessThan(1);
 });
 
-test("the camp and its fighters' pictures are drawn as pixel art once that is chosen from the Look tray, and stay so after a reload", async ({ page }) => {
+test("the camp, its fighters' pictures and the band among the games are pixel art once that is chosen in the options", async ({ page }) => {
   await openCamp(page);
-  // Nothing else stands beside the logo: the camp is the one view there is.
-  const [look, ...others] = await page.locator(".camp-top button").all();
-  expect(others).toEqual([]);
-  await expect(look!).toContainText("3D");
   const picture = page.locator(".fighter-card-figure img");
   const pictureInSquares = async () => inSquaresOf(page, (await picture.getAttribute("src")) ?? "", PIXEL);
   await band(page).first().click();
   await expectPicturesShown(picture);
   expect(await pictureInSquares()).toBeLessThan(1);
 
-  await look!.click();
-  const cards = page.getByRole("group", { name: "Looks" }).getByRole("button");
-  await expect(cards).toHaveText(["3D", "Pixel 2", "Pixel 3", "Pixel 4"]);
-  await expectPicturesShown(cards.locator("img"));
-  await expect(page.getByRole("group", { name: "Looks" })).toBeInViewport({ ratio: 1 });
-  await page.locator(`[data-look="pixel-${PIXEL}"]`).click();
-  await expect(cards).toHaveCount(0);
-  await expect(look!).toContainText(`Pixel ${PIXEL}`);
+  await chooseLook(page, `pixel-${PIXEL}`);
   await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
   // Whoever was picked still is, their picture taken anew.
   await expectPicturesShown(picture);
   await expect.poll(pictureInSquares, LOADED).toBe(1);
 
-  await page.reload();
-  await expect(look!).toContainText(`Pixel ${PIXEL}`);
+  // The band before Hell, among the player's games, is drawn alike.
+  await page.goto("/games");
+  const inList = page.locator("[data-game] img").first();
+  await expect.poll(async () => inSquaresOf(page, (await inList.getAttribute("src")) ?? "", PIXEL), LOADED).toBe(1);
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
   const campInSquares = async () => inSquaresOf(page, shownAs(await page.screenshot(BARE_CAMP)), PIXEL);
   await expect.poll(campInSquares, LOADED).toBe(1);
@@ -284,14 +277,19 @@ test("the camp and its fighters' pictures are drawn as pixel art once that is ch
   await plate(page, "gaping-jaw").click();
   await expect(card(page, "gaping-jaw")).toBeVisible();
   await scene(page).getByRole("button", { name: "Mission board" }).click();
-  await expect(page.getByTestId("board-screen")).toHaveAttribute("data-reading", "there", WALKED);
+  const board = page.getByTestId("board-screen");
+  await expect(board).toHaveAttribute("data-reading", "there", WALKED);
   expect(await campInSquares()).toBe(1);
+
+  // Changed while the missions are read, the look changes round them: they stay before the player.
+  await chooseLook(page, "3d");
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
+  await expect(board).toHaveAttribute("data-reading", "there", WALKED);
+  await expect(board.locator("[data-mission]").first()).toBeVisible();
+  expect(await campInSquares()).toBeLessThan(1);
 });
 
-test("the 3D camp and its tray of looks fit a laptop's window", async ({ page }) => {
+test("the 3D camp fits a laptop's window", async ({ page }) => {
   await openCamp(page);
   await expectToFit(page, "the camp");
-  await page.getByRole("button", { name: /^Look/ }).click();
-  await expect(page.getByRole("group", { name: "Looks" })).toBeInViewport({ ratio: 1 });
-  await expectToFit(page, "the looks to choose from");
 });

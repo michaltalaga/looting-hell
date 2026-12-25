@@ -10,7 +10,7 @@ import { CampScreen } from "../../../../src/presentation/camp/campScreen";
 import type { CampScreenParts } from "../../../../src/presentation/camp/campScreen";
 import type { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
 import { context, newCampaign, run, withLevels } from "../../support/fixtures";
-import { campStyles, settle } from "./campFixtures";
+import { campStyles, settle, twoLooks } from "./campFixtures";
 
 const ctx = context();
 const campaign = withLevels(newCampaign(ctx), { "gaping-jaw": 1 });
@@ -65,7 +65,8 @@ class RecordingScene implements CampScene {
 
 /** The camps made so far: the camp itself, and what stands in for it. */
 let made: { readonly camp: RecordingScene[]; readonly standIn: RecordingScene[] };
-let restyled: string[];
+/** The game's look, 3D at first. */
+let look: ReturnType<typeof twoLooks>;
 let intents: Intent[];
 let screen: CampScreen;
 let element: HTMLElement;
@@ -76,7 +77,7 @@ const recording = (kind: keyof typeof made, hasBoard = false): CampSceneMaker =>
   return scene;
 };
 /** The camp's styles, drawing the camp by the recording one unless told otherwise. */
-const drawnBy = (camp: (styleId: string) => Promise<CampSceneMaker> = () => Promise.resolve(recording("camp"))) => campStyles({ remember: (id) => restyled.push(id), camp });
+const drawnBy = (camp: (styleId: string) => Promise<CampSceneMaker> = () => Promise.resolve(recording("camp"))) => campStyles({ look, camp });
 const withBoard = () => drawnBy(() => Promise.resolve(recording("camp", true)));
 const without3d = () => {
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
@@ -95,16 +96,17 @@ const sceneNow = (kind: keyof typeof made = "camp") => {
   if (!found) throw new Error(`No ${kind} was made`);
   return found;
 };
-/** Opens the tray of styles and picks one. */
-const drawIn = (styleId: string) => {
-  element.querySelector<HTMLButtonElement>(".style-picker .tray-button")?.click();
-  element.querySelector<HTMLButtonElement>(`[data-look="${styleId}"]`)?.click();
+/** Changes the game's look, and has the screen drawn again as the view does then. */
+const drawIn = (styleId: string, again = () => screen.render(model, (intent) => intents.push(intent))) => {
+  look.choose(styleId);
+  screen.redress();
+  again();
 };
 const card = () => element.querySelector(".camp-card");
 
 beforeEach(() => {
   made = { camp: [], standIn: [] };
-  restyled = [];
+  look = twoLooks();
   intents = [];
 });
 
@@ -126,10 +128,10 @@ describe("the camp screen", () => {
     expect(made.standIn).toEqual([]);
   });
 
-  it("offers the looks to draw the camp in, and no other view of it", async () => {
+  it("has nothing to click beside its logo: what can be done here stands in the camp", async () => {
     open();
     await settle();
-    expect([...element.querySelectorAll(".camp-top button")].map((button) => button.className)).toEqual([expect.stringContaining("tray-button")]);
+    expect(element.querySelector(".camp-top button")).toBeNull();
   });
 
   it("makes the camp again for another warband", async () => {
@@ -146,7 +148,7 @@ describe("the camp screen", () => {
     expect(sceneNow().whereabouts.spot).toBeNull();
   });
 
-  it("draws the camp in the style chosen from its tray, where the player was and with what was picked still picked, and remembers it", async () => {
+  it("is drawn anew in another look, where the player was and with what was picked still picked", async () => {
     const styles = drawnBy();
     open({ styles });
     await settle();
@@ -158,7 +160,6 @@ describe("the camp screen", () => {
     drawIn("pixel");
     await settle();
     expect(before.disposed).toBe(true);
-    expect(restyled).toEqual(["pixel"]);
     expect(made.camp).toHaveLength(2);
     expect(sceneNow().setting).toEqual(styles.settingFor("mad-megs-mob"));
     expect(sceneNow().shown.at(-1)?.selected).toEqual(LEADER);
@@ -166,7 +167,7 @@ describe("the camp screen", () => {
     expect(card()?.querySelector("img")?.getAttribute("src")).toBe("pixels/leader.png");
   });
 
-  it("drops a camp that finishes loading once another style is chosen", async () => {
+  it("drops a camp that finishes loading once the look has changed", async () => {
     let release = () => undefined as void;
     const slow = new Promise<void>((resolve) => {
       release = resolve;
@@ -207,8 +208,6 @@ describe("the camp screen", () => {
     expect(console.warn).toHaveBeenCalledOnce();
     expect(sceneNow("standIn").element.isConnected).toBe(true);
     expect(sceneNow("standIn").shown.at(-1)?.buildings).toHaveLength(model.improvements.length);
-    // Where no 3D is drawn there are no looks to choose between.
-    expect(element.querySelector(".style-picker")).toBeNull();
     toMissions()?.click();
     expect(intents).toEqual([{ type: "goTo", phase: "board" }]);
   });
@@ -394,7 +393,7 @@ describe("the camp screen", () => {
       expect(element.querySelector(".quest-board")).toBeNull();
     });
 
-    it("takes the sheets on their way back away with the camp, when it is drawn anew in another style", async () => {
+    it("takes the sheets on their way back away with the camp, when it is drawn anew in another look", async () => {
       open({ styles: withBoard() });
       await settle();
       screen.renderBoard(board, emit);
@@ -405,6 +404,24 @@ describe("the camp screen", () => {
       drawIn("pixel");
       await settle();
       expect(element.querySelector(".quest-board")).toBeNull();
+    });
+
+    it("keeps the missions before whoever reads them as the look changes, on planks until the new camp has its board", async () => {
+      open({ styles: withBoard() });
+      await settle();
+      screen.renderBoard(board, emit);
+      sceneNow().visits[0]?.come();
+      await settle();
+      drawIn("pixel", () => screen.renderBoard(board, emit));
+      expect(reading()).toBe("planks");
+      await settle();
+      expect(made.camp).toHaveLength(2);
+      const [visit] = sceneNow().visits;
+      expect(visit?.atOnce).toBe(true);
+      visit?.come();
+      await settle();
+      expect(reading()).toBe("there");
+      expect(element.querySelectorAll(".quest-board")).toHaveLength(1);
     });
 
     it("shows one set of sheets to whoever turns round on the way back", async () => {

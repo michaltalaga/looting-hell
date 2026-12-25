@@ -1,22 +1,6 @@
-import { el } from "../dom/elements";
+import type { LookChoice } from "../../application/options/gameLook";
+import { lookCard } from "../dom/lookCard";
 import { ChoiceTray } from "./choiceTray";
-
-/** A look the picker offers: its name, and a picture in it if there is one. */
-export interface StyleChoice {
-  readonly id: string;
-  readonly name: string;
-  readonly picture: string | null;
-}
-
-/** The look to start in: the one the address asks for, else the one last chosen, else the first. */
-export function startingStyle<Style extends StyleChoice>(styles: readonly Style[], requested: string | null, remembered: string | null): Style {
-  const first = styles[0];
-  if (!first) throw new Error("There are no looks to choose from");
-  return styles.find((style) => style.id === requested) ?? styles.find((style) => style.id === remembered) ?? first;
-}
-
-/** What the picker says of itself unless told otherwise: it stands over a battlefield. */
-const BATTLEFIELD = "Change how the battlefield is drawn";
 
 /**
  * The look of what is shown, chosen from a tray of cards, each with a picture painted in its style:
@@ -24,12 +8,12 @@ const BATTLEFIELD = "Change how the battlefield is drawn";
  */
 export class StylePicker {
   private readonly tray: ChoiceTray;
-  private readonly styles: readonly StyleChoice[];
+  private readonly styles: readonly LookChoice[];
   private readonly choose: (id: string) => void;
   private chosen: string;
 
-  constructor(styles: readonly StyleChoice[], chosen: string, choose: (id: string) => void, title = BATTLEFIELD) {
-    this.tray = new ChoiceTray({ label: "Look", title, trayLabel: "Looks" }, "style-picker");
+  constructor(styles: readonly LookChoice[], chosen: string, choose: (id: string) => void) {
+    this.tray = new ChoiceTray({ label: "Look", title: "Change how the battlefield is drawn", trayLabel: "Looks" }, "style-picker");
     this.styles = styles;
     this.chosen = chosen;
     this.choose = choose;
@@ -42,17 +26,7 @@ export class StylePicker {
 
   private draw(): void {
     const current = this.styles.find((style) => style.id === this.chosen);
-    this.tray.show(current?.name ?? "", this.styles.map((style) => this.card(style)));
-  }
-
-  private card(style: StyleChoice): HTMLElement {
-    const chosen = style.id === this.chosen;
-    return el(
-      "button",
-      { className: `look-card${chosen ? " chosen" : ""}`, attrs: { type: "button", "aria-pressed": String(chosen), "data-look": style.id }, onClick: () => this.pick(style.id) },
-      style.picture ? el("img", { className: "look-picture", attrs: { src: style.picture, alt: "" } }) : el("span", { className: "look-picture plain", attrs: { "aria-hidden": "true" } }),
-      el("span", { className: "look-card-name" }, style.name),
-    );
+    this.tray.show(current?.name ?? "", this.styles.map((style) => lookCard(style, style.id === this.chosen, (id) => this.pick(id))));
   }
 
   private pick(id: string): void {

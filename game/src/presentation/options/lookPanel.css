@@ -1,0 +1,37 @@
+/* The looks in the options: small cards side by side, each a picture with its name under it. */
+.look-panel {
+  text-align: left;
+}
+.look-panel-cards {
+  /* Dark on any card, a warband's parchment too, whose own colours are for ink. */
+  --card: #17120e;
+  --line: #3a2d23;
+  --body: #d8ccb2;
+  --text: #e9dfc8;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+}
+.look-panel .look-card {
+  gap: 4px;
+  padding: 4px;
+}
+.look-panel .look-card.chosen {
+  background: #3a2a18;
+}
+.look-panel .look-card-name {
+  font-size: 0.8em;
+  text-align: center;
+  white-space: nowrap;
+}
+/* The same fighter standing in camp. */
+.look-panel .look-picture {
+  aspect-ratio: 1;
+  object-fit: cover;
+}
+/* At its own size, so that the pixels are seen as large as they will be. */
+.look-panel [data-look^="pixel"] .look-picture {
+  object-fit: none;
+  image-rendering: pixelated;
+}

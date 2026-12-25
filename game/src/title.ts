@@ -1,4 +1,5 @@
 import RELEASE from "virtual:game-release";
+import { browserSettings } from "./composition/browserSettings";
 import { composeOptions } from "./composition/composeOptions";
 import { composeSound } from "./composition/composeSound";
 import { composeTitle, TITLE_STYLES } from "./composition/composeTitle";
@@ -6,12 +7,10 @@ import { SessionAccountStatus } from "./infrastructure/account/sessionAccountSta
 import { LocationNavigator, PAGE_ADDRESSES } from "./infrastructure/navigation/locationNavigator";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
-import { KeyValueSettingStore } from "./infrastructure/storage/keyValueSettingStore";
 import { noDragging } from "./presentation/dom/noDragging";
 import { OptionsDialog } from "./presentation/options/optionsDialog";
 import { DomTitleView } from "./presentation/title/domTitleView";
 
-const SETTINGS_PREFIX = "looting-hell.";
 const SEED_RANGE = 4_294_967_296;
 
 const root = document.getElementById("app");
@@ -26,7 +25,7 @@ const view = new DomTitleView(root, TITLE_STYLES, {
   still: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
 });
 
-const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
+const settings = browserSettings(window);
 const options = composeOptions(settings);
 composeSound(window, options.sound);
 

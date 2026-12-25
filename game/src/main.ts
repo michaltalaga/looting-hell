@@ -1,4 +1,5 @@
 import KEPT_FILES from "virtual:kept-files";
+import { browserSettings } from "./composition/browserSettings";
 import { composeGame } from "./composition/composeGame";
 import { composeOptions } from "./composition/composeOptions";
 import { campSounds, composeSound } from "./composition/composeSound";
@@ -21,14 +22,14 @@ import { DomStrategicView } from "./presentation/dom/domStrategicView";
 import { BundledUiKits } from "./presentation/dom/bundledUiKits";
 import { MISSION_PICTURES } from "./themes/lootingHell/missionPictures";
 import { UI_KIT_NOTES, UI_KIT_PICTURES } from "./themes/lootingHell/uiKits";
-import { campStylesToOpen, SETTINGS_PREFIX } from "./composition/campChoice";
+import { campStyles } from "./composition/campStyles";
+import { CampStyles } from "./presentation/camp/campStyles";
 import { plainCampScene } from "./presentation/camp/plainCampScene";
 import { noDragging } from "./presentation/dom/noDragging";
 import { afterBattleSounds } from "./presentation/sound/afterBattleSounds";
 import { OptionsTray } from "./presentation/options/optionsTray";
 import type { ReadModel } from "./presentation/battle/babylon/modelLibrary";
 import { siteModelFiles } from "./presentation/battle/siteModelFiles";
-import { KeyValueSettingStore } from "./infrastructure/storage/keyValueSettingStore";
 
 const SEED_RANGE = 4_294_967_296;
 
@@ -42,8 +43,7 @@ noDragging(document);
 const servedAt = keptAddresses(KEPT_FILES);
 const readModel: ReadModel = (url) => siteModelFiles((address) => fetch(servedAt(address))).read(url);
 
-const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
-const options = composeOptions(settings);
+const options = composeOptions(browserSettings(window), window.location.search);
 const sounds = composeSound(window, options.sound);
 const fetchFromSite = (address: string, init: RequestInit) => window.fetch(address, init);
 const library = new CloudGameLibrary(fetchFromSite);
@@ -57,10 +57,10 @@ const boardBattleCode = () => import("./tacticsOverlay");
 
 /** Missions fought turn by turn. `onReturn` is told when the player is back at camp. */
 function boardBattles(random: RepeatableRandom, injuries: readonly PickedInjury[] | null, onReturn: () => void): BattleReportSource {
-  return { fight: (roster, encounter) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { random, settings, options, sounds, injuries, goesBack: ownComputer })).finally(onReturn) };
+  return { fight: (roster, encounter) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { random, options, sounds, injuries, goesBack: ownComputer })).finally(onReturn) };
 }
 
-const styles = campStylesToOpen(window.location.search, settings, readModel);
+const styles = new CampStyles(campStyles(readModel), options.look);
 // The engine is the camp's largest file: sent for at once, it comes while the game itself is being looked up.
 // The battles' code comes right after, not as a mission starts: on one's own computer a pull may have changed it by then,
 // and code of two versions doesn't fit together. Where it can't be had yet, a mission asks for it again.

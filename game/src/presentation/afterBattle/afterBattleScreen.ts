@@ -42,6 +42,8 @@ export class AfterBattleScreen {
   private readonly tags: ReadonlyMap<string, HTMLElement>;
   private readonly learnt = new Set<string>();
   private view: AfterBattleView | null = null;
+  /** Who the player waits to learn of. */
+  private awaited: FallenModel | null = null;
   private phase: Phase = "opening";
   private timer = 0;
   private isGone = false;
@@ -73,22 +75,34 @@ export class AfterBattleScreen {
     this.parts.announce({ type: "closed" });
   }
 
+  /** Draws everybody anew, as the game's look has changed, with what the player knows of them so far. */
+  redress(): void {
+    this.view?.dispose();
+    this.view = null;
+    this.show();
+  }
+
   /** Everybody in the style the camp is drawn in, or as pictures where that can't be drawn. */
   private show(): void {
-    this.parts.styles.chosen.afterBattle().then((make) => this.shown(make)).catch((error: unknown) => {
+    const style = this.parts.styles.chosen;
+    const shown = (make: AfterBattleViewMaker) => {
+      if (!this.isGone && !this.view && this.parts.styles.chosen === style) this.shown(make);
+    };
+    style.afterBattle().then(shown).catch((error: unknown) => {
       console.warn("The band couldn't be shown in 3D after the battle", error);
-      this.shown(bandInPictures);
+      shown(bandInPictures);
     });
   }
 
   private shown(make: AfterBattleViewMaker): void {
-    if (this.isGone) return;
     const { warbandType, fallen, standing } = this.model;
     const view = make(this.parts.styles.settingFor(warbandType), inNoTellingOrder([...fallen.map((fighter) => this.fought(fighter, true)), ...standing.map((fighter) => this.fought(fighter, false))]));
     this.view = view;
     this.stage.replaceChildren(view.element);
+    for (const { fighterId, fate } of fallen) if (this.learnt.has(fighterId)) view.showFate(fighterId, fate);
+    if (this.awaited) view.awaitFate(this.awaited.fighterId);
     void view.opened.then(() => {
-      if (this.isGone) return;
+      if (this.isGone || this.phase !== "opening") return;
       this.element.classList.add("rising");
       this.parts.announce({ type: "opened" });
       this.after(RISING, () => this.turnTo(this.model.fallen.length > 0 ? "choosing" : "known"));
@@ -103,6 +117,7 @@ export class AfterBattleScreen {
   private ask(fighter: FallenModel): void {
     if (this.learnt.has(fighter.fighterId) || (this.phase !== "choosing" && this.phase !== "learnt")) return;
     this.turnTo("awaiting");
+    this.awaited = fighter;
     for (const tag of this.tags.values()) tag.classList.remove("looked-at");
     this.tagOf(fighter).classList.add("awaited", "looked-at");
     this.view?.awaitFate(fighter.fighterId);
@@ -125,6 +140,7 @@ export class AfterBattleScreen {
   private reveal(fighter: FallenModel): void {
     const { fighterId, fate, name, verdict, consequence } = fighter;
     this.learnt.add(fighterId);
+    this.awaited = null;
     const tag = this.tagOf(fighter);
     tag.classList.remove("awaited");
     tag.classList.add(`fate-${fate}`);

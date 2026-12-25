@@ -3,8 +3,8 @@ import type { PerfScenario } from "../scenario.ts";
 
 /** How long the camp and every building's model may take to show, drawn on the CPU. */
 const READY_TIMEOUT_MS = 60_000;
-/** Where the browser keeps the look the camp was last drawn in. */
-const LOOK_SETTING = "looting-hell.camp-style";
+/** Where the browser keeps the look the player chose for the game. */
+const LOOK_SETTING = "looting-hell.look";
 
 /** A new game's camp drawn in this look: Mad Meg's mob in the street, the road and the gate of Hell behind it. */
 const campIn = (name: string, look: string): PerfScenario => ({

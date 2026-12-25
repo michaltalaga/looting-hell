@@ -24,7 +24,7 @@ export class MusterScreen {
   private cards = new Map<string, Card>();
   private numbersOpen = false;
 
-  /** The band is drawn in its line-up in the style chosen for the camp. */
+  /** The band is drawn in its line-up in the style the camp is drawn in. */
   constructor(quests: MissionBoardView, styles: CampStyles) {
     this.quests = quests;
     this.styles = styles;
@@ -61,7 +61,7 @@ export class MusterScreen {
   /** A fighter head to toe: a click sends them or keeps them home, and the wounded can't be sent. */
   private cardOf(choice: MusterChoiceModel, warbandType: string, setting: CampSetting, emit: Emit): Card {
     const { fighterId, checked, enabled, note, wage, intent, ...lined } = choice;
-    const key = JSON.stringify([warbandType, fighterId, note, wage, lined]);
+    const key = JSON.stringify([this.styles.chosen.id, warbandType, fighterId, note, wage, lined]);
     const kept = this.cards.get(fighterId);
     // A card that has left the page may have given up waiting for its picture, so it is made anew.
     const card = kept?.key === key && kept.button.isConnected ? kept : { key, button: lineUpCard(setting, { id: fighterId, ...lined }, () => emit(intent)) };

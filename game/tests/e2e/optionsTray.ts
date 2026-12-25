@@ -11,3 +11,16 @@ export async function openOptions(within: Page | Locator): Promise<Locator> {
 
 /** The choice of how fast fighters move in battle, wherever the options are open. */
 export const paces = (options: Page | Locator): Locator => options.getByRole("group", { name: "Movement speed in battle" });
+
+/** The choice of how the whole game is drawn, wherever the options are open. */
+export const looks = (options: Page | Locator): Locator => options.getByRole("group", { name: "Look of the game" });
+
+/** Chooses how the whole game is drawn, from the options behind their button. */
+export async function chooseLook(within: Page | Locator, id: string): Promise<void> {
+  const options = await openOptions(within);
+  const card = options.locator(`[data-look="${id}"]`);
+  await card.click();
+  await expect(card).toHaveAttribute("aria-pressed", "true");
+  await card.press("Escape");
+  await expect(options).toBeHidden();
+}

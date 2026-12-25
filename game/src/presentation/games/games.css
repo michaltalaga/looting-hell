@@ -1,10 +1,40 @@
 /* The games screen: the player's warbands, or those to choose from, standing side by side before Hell, with nothing round them. */
 .games-app {
-  /* The picture was taken of the game's own ground before the gate of Hell (`afterBattle/`), without the gate. The ground is darkened where words stand on it. */
+  /* The pictures were taken of the game's own ground before the gate of Hell (`afterBattle/`), without the gate, in each of the game's looks. The ground is darkened where words stand on it. */
+  --before-hell: url("./before-hell.webp");
   --darkened: linear-gradient(to bottom, rgb(10 6 4 / 0.55), rgb(10 6 4 / 0.1) 26% 52%, rgb(10 6 4 / 0.86) 78%);
+  isolation: isolate;
+  background: #120e0b;
+}
+/* On an element of its own, as only the ground is to keep its pixels sharp. It stays where it is as a phone's page scrolls. */
+.games-app::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
   background:
     var(--darkened),
-    #120e0b url("./before-hell.webp") center / cover;
+    var(--before-hell) center / cover;
+}
+.games-app[data-look="pixel-2"] {
+  --before-hell: url("./before-hell-pixel-2.webp");
+}
+.games-app[data-look="pixel-3"] {
+  --before-hell: url("./before-hell-pixel-3.webp");
+}
+.games-app[data-look="pixel-4"] {
+  --before-hell: url("./before-hell-pixel-4.webp");
+}
+/* One point of the picture is one art pixel, as large as the fighters' are, so it keeps its size in any window, its horizon as high as in 3D. */
+.games-app[data-look^="pixel"]::before {
+  background-position: 0 0, 50% 38.5%;
+  background-size: auto, 2880px 1440px;
+  image-rendering: pixelated;
+}
+@media (min-width: 2881px), (min-height: 1441px) {
+  .games-app[data-look^="pixel"]::before {
+    background-size: auto, 5760px 2880px;
+  }
 }
 /* In more rows than one, words stand on the bright horizon too. */
 .games-app:has(.troop:nth-child(6)) {

@@ -1,4 +1,4 @@
-/* A choice among many: a button in the bar that opens a tray. The looks' tray holds cards, each with a picture in its style. */
+/* A choice among many: a button in the bar that opens a tray, such as one of cards with a picture each. */
 .choice-tray {
   position: relative;
 }
@@ -42,41 +42,4 @@
   border-radius: 6px;
   background: linear-gradient(rgba(27, 21, 17, 0.97), rgba(18, 14, 11, 0.97));
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-}
-.look-card {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 6px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--card);
-  color: var(--body);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.look-card:hover {
-  border-color: var(--gold);
-  color: var(--text);
-}
-.look-card.chosen {
-  border-color: var(--gold);
-  box-shadow: 0 0 10px rgba(230, 192, 106, 0.35);
-  color: var(--gold);
-}
-.look-picture {
-  display: block;
-  width: 100%;
-  aspect-ratio: 3 / 2;
-  object-fit: cover;
-  border-radius: 2px;
-}
-.look-picture.plain {
-  background:
-    radial-gradient(circle at 50% 120%, rgba(217, 103, 58, 0.45), transparent 60%),
-    linear-gradient(#2a211b, #14100c);
-}
-.look-card-name {
-  font-size: 0.95rem;
 }

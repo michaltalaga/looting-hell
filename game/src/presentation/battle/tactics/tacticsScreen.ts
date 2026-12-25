@@ -97,7 +97,7 @@ export class TacticsScreen implements TacticalView {
   offerLooks(looks: readonly BoardLook[], remember: (id: string) => void): void {
     const wear = (id: string) => {
       const look = looks.find((each) => each.id === id);
-      if (look && look !== this.look) this.wear(look);
+      if (look) this.wear(look);
     };
     wear(this.look.id);
     const picker = new StylePicker(looks, this.look.id, (id) => {
@@ -242,7 +242,9 @@ export class TacticsScreen implements TacticalView {
     this.historySlot.replaceChildren(this.history.element);
   }
 
-  private wear(look: BoardLook): void {
+  /** Draws the battle this way from now on; it goes on as it was, seen from the same spot. */
+  wear(look: BoardLook): void {
+    if (look === this.look) return;
     this.look = look;
     this.figures.clear();
     this.viewport.restage(look.stage);

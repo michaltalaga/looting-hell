@@ -52,6 +52,7 @@ describe("games screen in the DOM", () => {
     );
     pictured = [];
     view = new DomGamesView(root, {
+      chosen: { id: "pixel-3" },
       settingFor: (warband) => ({
         look: LOOK,
         pictures: {
@@ -85,6 +86,8 @@ describe("games screen in the DOM", () => {
     view.render(listOf(false));
     expect([...root.querySelectorAll("[data-game]")].map((game) => game.getAttribute("data-game"))).toEqual(["g1", "g2"]);
     expect(bandOf("g1")).toEqual(["Mother Geertruy, Matriarch", "Grietje, Rioter"]);
+    // The ground they stand on is drawn in the same look (games.css).
+    expect(root.querySelector(".games-app")?.getAttribute("data-look")).toBe("pixel-3");
     expect(pictured).toEqual([["mob", "leader", false], ["mob", "rioter", true]]);
     for (const told of ["340 gold", "After 4 battles", "Last played"]) expect(troop("g1")?.textContent).toContain(told);
     // A warband the game no longer has can't be drawn, nor its gold told.

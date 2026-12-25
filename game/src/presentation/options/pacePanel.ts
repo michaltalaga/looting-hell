@@ -1,4 +1,5 @@
-import type { PaceOption } from "../../application/options/paceOption";
+import type { ChoiceOption } from "../../application/options/choiceOption";
+import type { Pace } from "../../domain/battle/pace";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import { el } from "../dom/elements";
 import { markChosen, optionSwitch } from "../dom/optionSwitch";
@@ -10,8 +11,8 @@ export class PacePanel {
   readonly element: HTMLElement;
   private readonly stopListening: Unsubscribe;
 
-  constructor(option: PaceOption) {
-    const paces = optionSwitch(HEADING, option.paces, option.chosen.id, (id) => option.choose(id));
+  constructor(option: ChoiceOption<Pace>) {
+    const paces = optionSwitch(HEADING, option.offered, option.chosen.id, (id) => option.choose(id));
     this.element = el("div", { className: "pace-panel" }, el("span", {}, HEADING), paces);
     this.stopListening = option.listen(({ id }) => markChosen(paces, id));
   }

@@ -4,8 +4,8 @@ import { expect, test } from "./fixtures.ts";
 import { DRAWN, skipOpening } from "./battlePage.ts";
 import { chooseMission, learnFates, lineUp, takeMission } from "./campPage.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
-import { countPixels, expectPicturesShown, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
-import { openOptions, paces } from "./optionsTray.ts";
+import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
+import { chooseLook, openOptions, paces } from "./optionsTray.ts";
 
 /** While the CPU draws the board, taking one screenshot takes seconds (over 5 s in CI). */
 const SCREENSHOT_TAKEN = { timeout: 60_000 };
@@ -15,9 +15,6 @@ const ENEMY_TURN = { timeout: 120_000 };
 const LAYOUT_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("layoutOnly.css", import.meta.url)), ...SCREENSHOT_TAKEN };
 /** Where on the board, as a share of its height from the top, to look for the lit deployment hexes. */
 const ZONE_SEARCH = [0.9, 0.85, 0.8, 0.75, 0.7, 0.65, 0.6, 0.55, 0.5];
-/** Every look a mission has, in the tray's order, and the one it starts in. */
-const LOOKS = ["pixel-2", "pixel-2-perspective", "pixel-3", "pixel-3-perspective", "pixel-4", "pixel-4-perspective", "3d", "pixel-3-old-figures"];
-const FIRST_LOOK = "3d";
 /** The page's pixels an art pixel takes, by look. */
 const PIXEL_SIZES = { "pixel-2": 2, "pixel-3": 3, "pixel-4": 4 } as const;
 /** How far above a fighter's name tag to click to reach a hex two or three steps in front of them, in pixels. */
@@ -144,41 +141,29 @@ test("the muster leads into the mission: set the band down by hand, take turns w
 /** How much of a patch of the board is whole squares of this size. */
 const boardInSquaresOf = async (page: Page, size: number) => inSquaresOf(page, shownAs(await page.screenshot({ clip: PATCH, ...SCREENSHOT_TAKEN })), size);
 
-test("a mission is drawn in ordinary 3D, or as pixel art in the size chosen from the Look tray, and the choice is kept", async ({ page }) => {
+test("a mission is drawn in the game's look, which the options change in the middle of it, and so is what follows it", async ({ page }) => {
   const battle = await openBoard(page);
   await page.getByRole("button", { name: "Set the rest down" }).click();
   const band = await chips(page, "placed").count();
-  const look = page.getByRole("button", { name: /^Look/ });
-  await expect(look).toContainText("3D");
-
-  await look.click();
-  const cards = page.getByRole("group", { name: "Looks" }).getByRole("button");
-  await expect(cards).toHaveCount(LOOKS.length);
-  expect(await cards.evaluateAll((all) => all.map((card) => (card as HTMLElement).dataset["look"]))).toEqual(LOOKS);
-  await expect(page.locator(`[data-look="${FIRST_LOOK}"]`)).toHaveAttribute("aria-pressed", "true");
-  await expectPicturesShown(cards.locator("img"));
-  await expect(page).toHaveScreenshot("looks.png", { ...LAYOUT_ONLY, mask: [cards.locator("img")] });
-  await look.click();
-  await expect(cards).toHaveCount(0);
-
   // Pixel art is as many page pixels wide in any window, and a small one is drawn faster.
   await page.setViewportSize(SMALL_WINDOW);
-  for (const id of ["pixel-2", "pixel-3", "pixel-4"] as const) {
-    await look.click();
-    await page.locator(`[data-look="${id}"]`).click();
-    await expect(cards).toHaveCount(0);
+  for (const [id, size] of Object.entries(PIXEL_SIZES)) {
+    await chooseLook(battle, id);
     await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
     // The battle goes on as it was: only its look changes.
     await expect(chips(page, "placed")).toHaveCount(band);
     // The new look is drawn a frame or two after the board reports ready, so wait for its pixels.
-    await expect.poll(() => boardInSquaresOf(page, PIXEL_SIZES[id]), { message: id, timeout: DRAWN.timeout }).toBe(1);
+    await expect.poll(() => boardInSquaresOf(page, size), { message: id, timeout: DRAWN.timeout }).toBe(1);
   }
 
-  // A mission later on opens in the look chosen last.
   await page.getByRole("button", { name: "Start the battle" }).click();
   await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
   await page.getByRole("button", { name: "Retreat" }).click();
-  expect(await page.evaluate(() => JSON.stringify(Object.fromEntries(Object.entries(localStorage))))).toContain("pixel-4");
+  await page.getByTestId("banner").getByRole("button").click(DRAWN);
+  const gate = page.getByTestId("after-battle").locator('[data-view="gate"]');
+  await expect(gate).toHaveAttribute("data-state", "ready", DRAWN);
+  const gateInSquares = async () => inSquaresOf(page, shownAs(await gate.locator("canvas").screenshot({ style: ".camp-overlay, .hud, .after-battle > :not(.after-battle-stage) { visibility: hidden }", ...SCREENSHOT_TAKEN })), PIXEL_SIZES["pixel-4"]);
+  await expect.poll(gateInSquares, DRAWN).toBe(1);
 });
 
 /** How many pixels of the board have the colour of blood lying on the ground in pixel art, which draws every spot in the same. */
@@ -209,6 +194,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await pick("Fat Mayken", "Deep wounds");
       await pick("Old Trui", "Full recovery");
       await expect(tray).toBeInViewport({ ratio: 1 });
+      await page.mouse.move(0, 0);
       await expect(page).toHaveScreenshot("end-by-hand.png", LAYOUT_ONLY);
       await tray.getByRole("button", { name: "End the battle" }).click();
 
@@ -286,8 +272,7 @@ test.describe("in a small window, which is drawn faster", () => {
 
   test("a fighter strikes the enemy beside it, and a wound leaves blood on the ground", async ({ page }) => {
     const battle = await openBoard(page);
-    await page.getByRole("button", { name: /^Look/ }).click();
-    await page.locator('[data-look="pixel-4"]').click();
+    await chooseLook(battle, "pixel-4");
     await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
     await page.getByRole("button", { name: "Set the rest down" }).click();
     await page.getByRole("button", { name: "Start the battle" }).click();

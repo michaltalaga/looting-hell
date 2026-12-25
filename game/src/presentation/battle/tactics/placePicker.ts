@@ -1,4 +1,5 @@
 import { el } from "../../dom/elements";
+import { lookCardFace } from "../../dom/lookCard";
 import { ChoiceTray } from "../choiceTray";
 
 /** A place the battle can be fought in: its name, and a picture of it. */
@@ -15,8 +16,7 @@ export function placePicker(places: readonly PlaceChoice[], chosen: string, addr
     el(
       "a",
       { className: `look-card${id === chosen ? " chosen" : ""}`, attrs: { href: addressOf(id), ...(id === chosen ? { "aria-current": "page" } : {}) } },
-      el("img", { className: "look-picture", attrs: { src: picture, alt: "" } }),
-      el("span", { className: "look-card-name" }, name),
+      ...lookCardFace(name, picture),
     )
   );
   tray.show(places.find(({ id }) => id === chosen)?.name ?? "", cards);

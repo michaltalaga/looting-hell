@@ -46,6 +46,13 @@ export interface LookChoices {
   readonly smoothModels?: (modelUrl: ModelUrl) => ModelUrl;
 }
 
+/** How a battle is drawn in the game's look: pixel art with perspective where there is a choice, as the camp's always is. */
+export function boardLookIn(looks: readonly BoardLook[], { id }: { readonly id: string }): BoardLook {
+  const look = looks.find((each) => each.id === `${id}${PIXELS_IN_PERSPECTIVE.id}`) ?? looks.find((each) => each.id === id);
+  if (!look) throw new Error(`A battle can't be drawn in the look ${id}`);
+  return look;
+}
+
 /** The ways the hex battle can be drawn: pixel art in each pixel size, and smooth 3D. */
 export function boardLooks({ read, modelUrl }: LookSources, { setting, sights = new SightKeeper(), depths = [PIXELS_FLAT], smoothModels = (same) => same }: LookChoices): readonly BoardLook[] {
   const pixels = PIXEL_SIZES.flatMap((pixelSize) => depths.map((depth) => ({ pixelSize, ...depth })));

@@ -3,7 +3,7 @@ import { FIRST_TRIAL_LOOK, trialLooks } from "../src/composition/composeTrial.ts
 import { SeededRandom } from "../src/infrastructure/random/seededRandom.ts";
 import { boardEngine } from "../src/presentation/battle/babylon/boardEngine.ts";
 import { webglStudioCanvas } from "../src/presentation/battle/babylon/studioCanvas.ts";
-import { startingStyle } from "../src/presentation/battle/stylePicker.ts";
+import { startingChoice } from "../src/application/options/choiceOption.ts";
 import { isAutomated } from "../src/presentation/sound/automatedBrowser.ts";
 import { tellGame } from "../src/presentation/editorFrame/editorNews.ts";
 import { EffectRegistry } from "../src/rules/effects/effectRegistry.ts";
@@ -55,7 +55,7 @@ const battlefields = battlefieldPanel({
   make: (terrain, props, number) => composeBattlefield(terrain, props, new SeededRandom(number)),
   looks: (modelUrl, opening) => {
     const looks = trialLooks({ read: loadModel, modelUrl }, opening).grimdark;
-    return ({ id, pixelArt }) => startingStyle(looks, pixelArt ? id : FIRST_TRIAL_LOOK, null);
+    return ({ id, pixelArt }) => startingChoice(looks, pixelArt ? id : FIRST_TRIAL_LOOK, null);
   },
   versions: GAME_VERSIONS,
 });

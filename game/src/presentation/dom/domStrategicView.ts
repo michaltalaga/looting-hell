@@ -57,6 +57,7 @@ export class DomStrategicView implements StrategicView {
     this.dresser = new UiKitDresser(root, kits);
     this.camp = new CampScreen(camp, quests);
     this.styles = camp.styles;
+    this.styles.listen(() => this.redress());
   }
 
   render(model: StrategicViewModel): void {
@@ -73,6 +74,13 @@ export class DomStrategicView implements StrategicView {
   onIntent(listener: (intent: Intent) => void): Unsubscribe {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  /** Draws everything anew, as the game's look has changed. What a battle hides is drawn once the battle is over. */
+  private redress(): void {
+    this.camp.redress();
+    this.afterBattle?.screen.redress();
+    if (this.model && !this.model.busy) this.render(this.model);
   }
 
   private readonly emit: Emit = (intent) => {
