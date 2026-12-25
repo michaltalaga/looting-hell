@@ -219,7 +219,8 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
 
     it("is covered no more once it is gone", async () => {
       scene.show(CAMP);
-      await draw(2);
+      await draw();
+      expect(covering("smithy")).toBeTruthy();
       scene.show({ ...CAMP, buildings: CAMP.buildings.filter(({ id }) => id !== "smithy") });
       expect(scene.element.querySelector('[data-building="smithy"]')).toBeNull();
       expect(scene.element.querySelector('[data-building="healer"]')).not.toBeNull();

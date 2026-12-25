@@ -4,7 +4,10 @@ import { expect, vi } from "vitest";
 import { withCubeTextures } from "../../support/cubeTextures";
 import { settle } from "./campFixtures";
 
-/** A page's view drawn on nothing, so that a test can look into the scene. Its clock moves on only as frames are drawn, so whatever moves takes the same frames on any machine. */
+/** What names a frame that was asked for: anything but 0, which stands for none. */
+const NEVER_COMES = 1;
+
+/** A page's view drawn on nothing, so that a test can look into the scene. It draws only the frames a test asks for, and its clock moves on only with them, so whatever moves takes the same frames on any machine. */
 export class NullStage {
   readonly engine: NullEngine;
   private clock = 0;
@@ -24,6 +27,8 @@ export class NullStage {
     // The page draws no canvas of its own here.
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     this.engine = withCubeTextures(new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 }));
+    // Each frame drawn asks the page for another. Granted, they would all come beside the test's own: the more, the longer the test and the slower the machine.
+    this.engine.customAnimationFrameRequester = { requestAnimationFrame: () => NEVER_COMES };
     vi.spyOn(this.engine, "createDepthStencilTexture").mockImplementation((_size, _options, target) => target.texture as never);
   }
 
