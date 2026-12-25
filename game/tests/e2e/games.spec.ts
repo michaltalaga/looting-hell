@@ -16,8 +16,6 @@ const slot = (page: Page, warband: string) => page.getByRole("article", { name: 
 async function openGames(page: Page): Promise<void> {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(`/?seed=${SEED}`);
-  await expect(page.getByText("Press any key")).toBeVisible();
-  await page.keyboard.press("Enter");
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.getByRole("menuitem", { name: /Campaign/ }).click();
   await expect(list(page)).toBeVisible();

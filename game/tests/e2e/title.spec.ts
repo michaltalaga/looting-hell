@@ -7,31 +7,45 @@ const STYLES = ["woodcut", "manuscript", "molten", "painting", "cartoon", "emble
 /** Layout only (see the style sheet); at 0.6 the edges that CI's Chromium draws differently pass, a moved menu doesn't. */
 const LAYOUT_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("titleLayout.css", import.meta.url)) };
 const PHONE = { width: 390, height: 844 };
+/** The release's number and its day, such as "v0.1.9 · 25 Dec 2026". */
+const RELEASE = /^v\d+\.\d+\.\d+ · \d{1,2} [A-Z][a-z]+ \d{4}$/;
+/** How near to the corner the release stands, in pixels. */
+const CORNER = 20;
 
 const screen = (page: Page) => page.getByTestId("title-screen");
 const entry = (page: Page, name: RegExp) => page.getByRole("menuitem", { name });
 
-/** Opens the title screen and its menu, the way a player does: wait for the prompt, press a key. */
+/** Opens the title screen, whose menu then opens by itself. */
 async function openMenu(page: Page, address = "/?seed=3") {
   await page.goto(address);
-  await expect(page.getByText("Press any key")).toBeVisible();
-  await page.keyboard.press("Enter");
   await expect(entry(page, /Campaign/)).toBeVisible();
 }
 
 test.describe("with less motion, so each screen is still", () => {
   test.use({ reducedMotion: "reduce" });
 
-  test("the game opens on its title screen, and a key opens its menu", async ({ page }) => {
+  test("the game opens on its title screen, and its menu opens by itself", async ({ page }) => {
     await page.goto("/?seed=3");
     await expect(page).toHaveTitle(/Looting Hell/);
-    await expect(screen(page)).toHaveAttribute("data-stage", "ready");
-    await expect(page.getByRole("menuitem")).toHaveCount(0);
-    await page.keyboard.press("x");
     await expect(page.getByRole("menuitem")).toHaveText(["Campaign", "Sign in", /^Title screen/]);
-    await page.keyboard.press("Escape");
-    await expect(page.getByText("Press any key")).toBeVisible();
   });
+
+  for (const style of STYLES) {
+    test(`the ${style} screen says in its bottom right corner which release the game is, clear of the menu`, async ({ page }) => {
+      await openMenu(page, `/?seed=3&style=${style}`);
+      const release = page.getByText(RELEASE);
+      for (const size of [{ width: 1280, height: 800 }, { width: 1366, height: 633 }, PHONE, { width: PHONE.height, height: PHONE.width }]) {
+        await page.setViewportSize(size);
+        const box = (await release.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
+        expect(size.width - (box.x + box.width), "from the right").toBeLessThan(CORNER);
+        expect(size.height - (box.y + box.height), "from the bottom").toBeLessThan(CORNER);
+        for (const item of await page.getByRole("menuitem").all()) {
+          const { x, y, width, height } = (await item.boundingBox()) ?? box;
+          expect(x + width <= box.x || y + height <= box.y, `${await item.textContent()} clear of it at ${size.width} by ${size.height}`).toBe(true);
+        }
+      }
+    });
+  }
 
   test("Title screen turns through all six screens, and the game remembers the one picked", async ({ page }) => {
     await openMenu(page);
@@ -57,8 +71,7 @@ test.describe("with less motion, so each screen is still", () => {
   });
 
   test("the menu's entries can be clicked", async ({ page }) => {
-    await page.goto("/?seed=3&style=cartoon");
-    await screen(page).click();
+    await openMenu(page, "/?seed=3&style=cartoon");
     await entry(page, /Title screen/).click();
     await expect(screen(page)).toHaveAttribute("data-style", "emblem");
     await expect(entry(page, /Title screen/)).toContainText("Emblem");
@@ -100,20 +113,30 @@ test.describe("with less motion, so each screen is still", () => {
   }
 });
 
-test("a key during the opening skips it to the prompt", async ({ page }) => {
+test("the menu opens once the opening has played", async ({ page }) => {
+  await page.goto("/?seed=3&style=cartoon");
+  await expect(screen(page)).toHaveAttribute("data-stage", "intro");
+  await expect(page.getByRole("menuitem")).toHaveCount(0);
+  await expect(entry(page, /Campaign/)).toBeVisible();
+  await expect(screen(page)).not.toHaveClass(/is-skipped/);
+});
+
+test("a key during the opening skips it to the menu", async ({ page }) => {
   await page.goto("/?seed=3&style=woodcut");
   await expect(screen(page)).toHaveAttribute("data-stage", "intro");
   await page.keyboard.press("x");
-  await expect(screen(page)).toHaveAttribute("data-stage", "ready");
+  await expect(screen(page)).toHaveAttribute("data-stage", "menu");
   await expect(screen(page)).toHaveClass(/is-skipped/);
 });
 
-test("a tap opens the menu on a touch screen", async ({ browser }) => {
+test("a tap during the opening skips it on a touch screen, and chooses nothing", async ({ browser }) => {
   const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: PHONE });
   const page = await context.newPage();
   await page.goto("/?seed=3&style=emblem");
-  await expect(page.getByText("Tap to begin")).toBeVisible();
+  await expect(screen(page)).toHaveAttribute("data-stage", "intro");
   await screen(page).tap();
+  await expect(screen(page)).toHaveClass(/is-skipped/);
   await expect(entry(page, /Campaign/)).toBeVisible();
+  await expect(page).toHaveURL(/style=emblem/);
   await context.close();
 });

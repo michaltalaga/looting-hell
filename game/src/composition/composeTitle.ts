@@ -1,3 +1,4 @@
+import type { GameRelease } from "../application/title/gameRelease";
 import { TitleController } from "../application/title/titleController";
 import type { TitleView } from "../application/title/titleView";
 import type { AccountStatus } from "../domain/ports/accountStatus";
@@ -14,12 +15,13 @@ import type { TitleStyle } from "../presentation/title/titleStyle";
 /** Every title screen the game has, in the order its menu turns through them. The first is shown until one is picked. */
 export const TITLE_STYLES: readonly TitleStyle[] = [WOODCUT, MANUSCRIPT, MOLTEN_GOLD, OIL_PAINTING, CARTOON, EMBLEM];
 
-/** What only the host can give the title screen: where to draw, where to keep the choice, how to open a page, and who is signed in. */
+/** What only the host can give the title screen: where to draw, where to keep the choice, how to open a page, who is signed in, and which release of the game it is. */
 export interface TitleHost {
   readonly view: TitleView;
   readonly settings: SettingStore;
   readonly navigator: PageNavigator;
   readonly account: AccountStatus;
+  readonly release: GameRelease;
   /** A title screen asked for by its id, such as ?style=cartoon in the address. */
   readonly requestedStyle?: string | null;
   readonly styles?: readonly TitleStyle[];
@@ -33,6 +35,7 @@ export function composeTitle(host: TitleHost): TitleController {
     settings: host.settings,
     navigator: host.navigator,
     account: host.account,
+    release: host.release,
     requestedStyle: host.requestedStyle ?? null,
   });
 }

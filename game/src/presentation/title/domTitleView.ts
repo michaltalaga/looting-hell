@@ -16,7 +16,7 @@ export interface TitleScreenEnvironment {
   readonly still: boolean;
 }
 
-/** Keys that are never a "press any key". */
+/** Keys that don't skip the opening. */
 const IGNORED_KEYS = new Set(["Tab", "Shift", "Control", "Alt", "Meta", "CapsLock"]);
 const MENU_KEYS: Readonly<Record<string, TitleInput>> = {
   ArrowDown: { type: "move", by: 1 },
@@ -29,8 +29,6 @@ const MENU_KEYS: Readonly<Record<string, TitleInput>> = {
   a: { type: "turn", by: -1 },
   Enter: { type: "choose" },
   " ": { type: "choose" },
-  Escape: { type: "back" },
-  Backspace: { type: "back" },
 };
 
 interface Mounted {
@@ -41,7 +39,7 @@ interface Mounted {
 }
 
 /**
- * Draws the title screen: a style's picture over a prompt and a menu. The screen owns the flow's
+ * Draws the title screen: a style's picture over a menu, and the game's release in the corner. The screen owns the flow's
  * keys, taps and menu; the style (a provider) owns the look and its animations.
  */
 export class DomTitleView implements TitleView {
@@ -53,7 +51,7 @@ export class DomTitleView implements TitleView {
   private menu: HTMLElement | null = null;
   private mounted: Mounted | null = null;
   private model: TitleViewModel | null = null;
-  /** The tap that opens the menu is followed by a click; it mustn't also choose an entry. */
+  /** The tap that skips the opening is followed by a click; it mustn't also choose an entry. */
   private swallowClick = false;
 
   constructor(root: HTMLElement, styles: readonly TitleStyle[], env: TitleScreenEnvironment) {
@@ -109,11 +107,11 @@ export class DomTitleView implements TitleView {
     menu.setAttribute("role", "menu");
     menu.setAttribute("aria-label", "Title menu");
     const panel = element("nav", "ts-panel");
-    panel.append(prompt(), menu);
+    panel.append(menu);
     const cell = element("div", "ts-cell");
     cell.append(art);
     stage.append(cell, panel);
-    screen.append(back, stage, front);
+    screen.append(back, stage, element("p", "ts-release", model.release), front);
     screen.addEventListener("pointerdown", (event) => this.onPointerDown(event));
     this.root.replaceChildren(screen);
     this.screen = screen;
@@ -217,13 +215,6 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
   made.className = className;
   if (text !== undefined) made.textContent = text;
   return made;
-}
-
-/** "Press any key" on a keyboard, "Tap to begin" on a touch screen: CSS shows the one that fits. */
-function prompt(): HTMLElement {
-  const text = element("p", "ts-prompt");
-  text.append(element("span", "ts-key", "Press any key"), element("span", "ts-tap", "Tap to begin"));
-  return text;
 }
 
 function sameEntries(a: readonly TitleEntryModel[], b: readonly TitleEntryModel[]): boolean {

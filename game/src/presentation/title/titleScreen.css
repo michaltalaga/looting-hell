@@ -1,4 +1,4 @@
-/* The title screen's frame: a picture above (or beside) a prompt that turns into the menu. Each style dresses it. */
+/* The title screen's frame: a picture above (or beside) the menu, and the game's release in the corner. Each style dresses it. */
 html,
 body {
   height: 100%;
@@ -66,19 +66,6 @@ body {
   align-items: center;
   min-height: var(--panel, 190px);
 }
-.ts-prompt,
-.ts-menu {
-  grid-area: 1 / 1;
-}
-.ts-prompt {
-  margin: 0;
-  opacity: 0;
-  visibility: hidden;
-}
-.title-screen[data-stage="ready"] .ts-prompt {
-  opacity: 1;
-  visibility: visible;
-}
 .ts-menu {
   display: grid;
   justify-items: center;
@@ -96,16 +83,15 @@ body {
 .ts-value {
   opacity: 0.85;
 }
-.ts-tap {
-  display: none;
-}
-@media (pointer: coarse) {
-  .ts-key {
-    display: none;
-  }
-  .ts-tap {
-    display: inline;
-  }
+.ts-release {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: max(8px, env(safe-area-inset-bottom));
+  margin: 0;
+  /* One font on every screen: in some of their own, a 0 reads as an o. */
+  font: 600 12px/1 Cinzel, serif;
+  opacity: 0.75;
+  pointer-events: none;
 }
 
 /* A phone on its side: the picture beside the menu. */

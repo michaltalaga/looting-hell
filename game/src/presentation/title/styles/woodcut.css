@@ -145,35 +145,6 @@
     opacity: 0.95;
   }
 }
-[data-style="woodcut"] .ts-prompt {
-  font: 700 clamp(22px, 3.4vh, 32px)/1 "Grenze Gotisch", serif;
-  color: var(--red);
-  border: 3px solid currentColor;
-  border-radius: 6px;
-  padding: 0.3em 0.7em 0.38em;
-  transform: rotate(-3deg);
-}
-[data-style="woodcut"][data-stage="ready"] .ts-prompt {
-  animation: wc-stamp 0.32s cubic-bezier(0.3, 1.6, 0.6, 1) both, wc-breathe 2.4s 0.6s ease-in-out infinite;
-}
-@keyframes wc-stamp {
-  from {
-    opacity: 0;
-    transform: rotate(-3deg) scale(2.2);
-  }
-  to {
-    opacity: 1;
-    transform: rotate(-3deg) scale(1);
-  }
-}
-@keyframes wc-breathe {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.55;
-  }
-}
 [data-style="woodcut"] .ts-menu {
   position: relative;
   padding: 12px 34px;

@@ -17,6 +17,8 @@ export interface TitleViewModel {
   readonly stage: TitleStage;
   readonly selected: number;
   readonly entries: readonly TitleEntryModel[];
+  /** Which release of the game this is, as the player reads it. */
+  readonly release: string;
 }
 
 /** The presentation interface for the game's title screen. */

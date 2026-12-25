@@ -12,6 +12,8 @@ const STYLES = [
   { id: "emblem", name: "Emblem" },
 ];
 
+const RELEASE = { version: "v1.2.3", changedAt: "2026-12-25T12:00:00Z" };
+
 class FakeView implements TitleView {
   readonly models: TitleViewModel[] = [];
   readonly cues: TitleCue[] = [];
@@ -85,13 +87,13 @@ function setUp(options: { saved?: string; requested?: string | null } = {}) {
   if (options.saved) settings.write(TITLE_STYLE_SETTING, options.saved);
   const navigator = new RecordingNavigator();
   const account = new PendingAccount();
-  const controller = new TitleController({ view, styles: STYLES, settings, navigator, account, requestedStyle: options.requested ?? null });
+  const controller = new TitleController({ view, styles: STYLES, settings, navigator, account, release: RELEASE, requestedStyle: options.requested ?? null });
   const stop = controller.start();
   return { view, settings, navigator, account, stop };
 }
 
-/** Opens the menu the way a player does: the opening ends, then a key. */
-const openMenu = (view: FakeView) => view.send({ type: "introDone" }, { type: "press" });
+/** The opening ends, and the menu opens by itself. */
+const openMenu = (view: FakeView) => view.send({ type: "introDone" });
 const entryIndex = (view: FakeView, id: string) => view.last.entries.findIndex((entry) => entry.id === id);
 
 describe("title controller", () => {
@@ -99,13 +101,20 @@ describe("title controller", () => {
     const { view } = setUp();
     expect(view.last).toMatchObject({ styleId: "woodcut", stage: "intro" });
     expect(view.last.entries.map((entry) => entry.id)).toEqual(["campaign", "account", "style"]);
-    expect(() => new TitleController({ view, styles: [], settings: new MemorySettings(), navigator: new RecordingNavigator(), account: new PendingAccount() })).toThrow();
+    expect(() => new TitleController({ view, styles: [], settings: new MemorySettings(), navigator: new RecordingNavigator(), account: new PendingAccount(), release: RELEASE })).toThrow();
   });
 
   it("shows the screen picked last time, unless the address asks for another; an unknown one falls back", () => {
     expect(setUp({ saved: "emblem" }).view.last.styleId).toBe("emblem");
     expect(setUp({ saved: "emblem", requested: "cartoon" }).view.last.styleId).toBe("cartoon");
     expect(setUp({ saved: "gone", requested: "missing" }).view.last.styleId).toBe("woodcut");
+  });
+
+  it("shows which release the game is, from the opening on", () => {
+    const { view } = setUp();
+    expect(view.models[0]?.release).toContain(RELEASE.version);
+    openMenu(view);
+    expect(view.last.release).toBe(view.models[0]?.release);
   });
 
   it("opens the list of games from Campaign", () => {
@@ -169,7 +178,7 @@ describe("title controller", () => {
 
   it("passes every cue to the view, in the order it happened", () => {
     const { view } = setUp();
-    view.send({ type: "press" }, { type: "press" }, { type: "move", by: 1 }, { type: "choose" });
+    view.send({ type: "press" }, { type: "move", by: 1 }, { type: "choose" });
     expect(view.cues.map((cue) => cue.type)).toEqual(["skipped", "opened", "moved", "chosen"]);
   });
 

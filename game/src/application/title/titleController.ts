@@ -2,6 +2,8 @@ import type { AccountStatus } from "../../domain/ports/accountStatus";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { GamePage, PageNavigator } from "../../domain/ports/pageNavigator";
 import type { SettingStore } from "../../domain/ports/settingStore";
+import type { GameRelease } from "./gameRelease";
+import { releaseLabel } from "./gameRelease";
 import type { TitleCue, TitleFlowState, TitleInput } from "./titleFlow";
 import { ARRIVAL, stepTitle } from "./titleFlow";
 import type { TitleEntryId, TitleEntryModel, TitleView } from "./titleView";
@@ -18,6 +20,8 @@ export interface TitleDependencies {
   readonly settings: SettingStore;
   readonly navigator: PageNavigator;
   readonly account: AccountStatus;
+  /** The release of the game that is shown. */
+  readonly release: GameRelease;
   /** A title screen asked for by name, such as from the page's address; otherwise the one last picked. */
   readonly requestedStyle?: string | null;
 }
@@ -74,12 +78,12 @@ export class TitleController {
     const count = this.deps.styles.length;
     this.styleIndex = (((this.styleIndex + by) % count) + count) % count;
     this.deps.settings.write(TITLE_STYLE_SETTING, this.style().id);
-    this.flow = { stage: "intro", selected: this.flow.selected, afterIntro: "menu" };
+    this.flow = { stage: "intro", selected: this.flow.selected };
     this.render();
   }
 
   private render(): void {
-    this.deps.view.render({ styleId: this.style().id, stage: this.flow.stage, selected: this.flow.selected, entries: this.entries() });
+    this.deps.view.render({ styleId: this.style().id, stage: this.flow.stage, selected: this.flow.selected, entries: this.entries(), release: releaseLabel(this.deps.release) });
   }
 
   private entries(): readonly TitleEntryModel[] {

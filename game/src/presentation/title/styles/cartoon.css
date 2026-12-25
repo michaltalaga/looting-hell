@@ -137,31 +137,6 @@
     transform: translate(-120%, -30%) scale(1);
   }
 }
-[data-style="cartoon"] .ts-prompt {
-  font:
-    clamp(26px, 4.2vh, 40px)/1 "Luckiest Guy",
-    sans-serif;
-  color: var(--yellow);
-  text-shadow: 3px 3px 0 var(--ink), -2px -2px 0 var(--ink), 2px -2px 0 var(--ink), -2px 2px 0 var(--ink), 0 6px 0 var(--ink);
-}
-[data-style="cartoon"][data-stage="ready"] .ts-prompt {
-  animation: ct-pop 0.4s cubic-bezier(0.3, 1.8, 0.5, 1) both, ct-blink 1s 0.4s steps(1) infinite;
-}
-@keyframes ct-pop {
-  from {
-    opacity: 0;
-    transform: scale(0.2);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes ct-blink {
-  50% {
-    opacity: 0;
-  }
-}
 [data-style="cartoon"] .ts-menu {
   gap: 8px;
 }

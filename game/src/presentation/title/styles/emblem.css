@@ -171,30 +171,6 @@
 [data-style="emblem"] .ts-panel {
   align-items: start;
 }
-[data-style="emblem"] .ts-prompt {
-  align-self: center;
-  font: italic 500 clamp(19px, 2.6vh, 23px)/1 "Cormorant Garamond", serif;
-  color: var(--ink);
-}
-[data-style="emblem"][data-stage="ready"] .ts-prompt {
-  animation: em-fade 1s both, em-breathe 3s 1s ease-in-out infinite;
-}
-@keyframes em-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 0.85;
-  }
-}
-@keyframes em-breathe {
-  0%, 100% {
-    opacity: 0.85;
-  }
-  50% {
-    opacity: 0.3;
-  }
-}
 [data-style="emblem"] .ts-entry {
   font: 500 clamp(20px, 2.7vh, 24px)/1 "Cormorant Garamond", serif;
   color: #5a4040;
@@ -271,9 +247,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-style="emblem"] .ts-prompt {
-    opacity: 0.85;
-  }
   [data-style="emblem"] .em-sheen {
     display: none;
   }

@@ -1,9 +1,10 @@
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { defineConfig } from "vite";
 import { startLocalSignIn } from "../infra/signIn/localSignIn.ts";
+import { gameRelease } from "../tools/site/gameRelease.ts";
 import { keptFiles } from "../tools/site/keptFiles.ts";
 import { listsAnew } from "../tools/site/listsAnew.ts";
-import { CONTENT_ROOT, EDITOR_SERVER } from "./editorServer.ts";
+import { CONTENT_ROOT, EDITOR_SERVER, GAME_FOLDER } from "./editorServer.ts";
 import { ADMIN_ACCOUNT, PLAYER_ACCOUNTS, signedInFromTheStart } from "./localAccounts.ts";
 
 /**
@@ -19,6 +20,6 @@ export default defineConfig(async () => {
     cacheDir: "node_modules/.vite-game",
     // A page changes only when it is opened again: a file saved meanwhile would throw the player out of a battle.
     server: { port: 5174, strictPort: true, hmr: false },
-    plugins: [keptFiles("models"), listsAnew("src"), signedInFromTheStart(signIn), cloudflare({ config: { vars: signIn.settings } }), ...EDITOR_SERVER],
+    plugins: [gameRelease(GAME_FOLDER), keptFiles("models"), listsAnew("src"), signedInFromTheStart(signIn), cloudflare({ config: { vars: signIn.settings } }), ...EDITOR_SERVER],
   };
 });

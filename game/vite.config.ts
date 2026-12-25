@@ -1,10 +1,11 @@
 import { defineConfig } from "vite";
 import { engineShaders } from "./tools/site/engineShaders.ts";
+import { gameRelease } from "./tools/site/gameRelease.ts";
 import { headStart } from "./tools/site/headStart.ts";
 import { keptFiles } from "./tools/site/keptFiles.ts";
 
 export default defineConfig({
-  plugins: [keptFiles("models"), engineShaders(), headStart({ pages: ["index.html", "games.html"], scripts: ["camp", "webglRoadCamp"] })],
+  plugins: [gameRelease(import.meta.dirname), keptFiles("models"), engineShaders(), headStart({ pages: ["index.html", "games.html"], scripts: ["camp", "webglRoadCamp"] })],
   preview: { port: 4174, strictPort: true },
   build: {
     // One file of several megabytes on purpose: see the 3D engine below.

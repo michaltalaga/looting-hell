@@ -42,7 +42,7 @@ let drawCalls: () => number;
 
 function show(style: TitleStyle, still = false) {
   const view = new DomTitleView(root, [style], { random: new SeededRandom(7), frames, still });
-  const model = (stage: TitleViewModel["stage"]): TitleViewModel => ({ styleId: style.id, stage, selected: 0, entries: ENTRIES });
+  const model = (stage: TitleViewModel["stage"]): TitleViewModel => ({ styleId: style.id, stage, selected: 0, entries: ENTRIES, release: "v1.2.3" });
   view.render(model("intro"));
   return { view, model, screen: root.querySelector<HTMLElement>(".title-screen") as HTMLElement };
 }
@@ -82,7 +82,6 @@ describe.each(TITLE_STYLES.map((style) => [style.id, style] as const))("the %s t
   it("keeps drawing while it plays, through its opening, its menu and its repeating effects", () => {
     const { view, model } = show(original);
     play(original.introMs);
-    view.render(model("ready"));
     view.render(model("menu"));
     view.cue({ type: "opened", index: 0 });
     const before = drawCalls();
@@ -103,7 +102,7 @@ describe.each(TITLE_STYLES.map((style) => [style.id, style] as const))("the %s t
   it("answers every cue, about an entry or not", () => {
     const { view, model } = show(original);
     view.render(model("menu"));
-    const cues: TitleCue[] = [{ type: "skipped" }, { type: "opened", index: 2 }, { type: "moved", index: 1 }, { type: "turned", index: 2, by: 1 }, { type: "chosen", index: 0 }, { type: "closed" }];
+    const cues: TitleCue[] = [{ type: "skipped" }, { type: "opened", index: 2 }, { type: "moved", index: 1 }, { type: "turned", index: 2, by: 1 }, { type: "chosen", index: 0 }];
     for (const cue of cues) expect(() => view.cue(cue)).not.toThrow();
     play(A_WHILE_MS);
   });
@@ -143,7 +142,7 @@ describe("style details", () => {
     const before = particles(cartoon.fields);
     vi.advanceTimersByTime(1000);
     expect(particles(cartoon.fields)).toBe(before);
-    view.render(model("ready"));
+    view.render(model("menu"));
     vi.advanceTimersByTime(1000);
     expect(particles(cartoon.fields)).toBeGreaterThan(before);
   });

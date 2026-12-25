@@ -1,3 +1,4 @@
+import RELEASE from "virtual:game-release";
 import { composeTitle, TITLE_STYLES } from "./composition/composeTitle";
 import { SessionAccountStatus } from "./infrastructure/account/sessionAccountStatus";
 import { LocationNavigator, PAGE_ADDRESSES } from "./infrastructure/navigation/locationNavigator";
@@ -25,5 +26,6 @@ composeTitle({
   settings: new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX),
   navigator: new LocationNavigator((url) => window.location.assign(url), PAGE_ADDRESSES),
   account: new SessionAccountStatus((address, init) => window.fetch(address, init)),
+  release: RELEASE,
   requestedStyle: search.get("style"),
 }).start();

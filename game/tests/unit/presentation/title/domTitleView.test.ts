@@ -50,7 +50,7 @@ function setUp(still = false) {
   return { view, plain: plain.record, other: other.record };
 }
 
-const model = (overrides: Partial<TitleViewModel> = {}): TitleViewModel => ({ styleId: "plain", stage: "intro", selected: 0, entries: ENTRIES, ...overrides });
+const model = (overrides: Partial<TitleViewModel> = {}): TitleViewModel => ({ styleId: "plain", stage: "intro", selected: 0, entries: ENTRIES, release: "v1.2.3", ...overrides });
 const screen = () => root.querySelector<HTMLElement>(".title-screen") as HTMLElement;
 const entries = () => [...root.querySelectorAll<HTMLButtonElement>(".ts-entry")];
 const key = (name: string, options: KeyboardEventInit = {}) => {
@@ -87,6 +87,14 @@ describe("DOM title view", () => {
     expect(root.querySelectorAll(".ts-back canvas, .ts-front canvas")).toHaveLength(2);
   });
 
+  it("shows which release the game is while the opening plays, and after a change of style", () => {
+    const { view } = setUp();
+    for (const styleId of ["plain", "other"]) {
+      view.render(model({ styleId }));
+      expect(root.querySelector(".ts-release")?.textContent).toBe("v1.2.3");
+    }
+  });
+
   it("marks the picked entry only while the menu is open", () => {
     const { view } = setUp();
     view.render(model({ selected: 1 }));
@@ -120,9 +128,9 @@ describe("DOM title view", () => {
     expect(still.plain.ran).toEqual([]);
   });
 
-  it("turns any key into a press before the menu, but not a held key or a modifier", () => {
+  it("turns any key into a press during the opening, but not a held key or a modifier", () => {
     const { view } = setUp();
-    view.render(model({ stage: "ready" }));
+    view.render(model());
     key("x");
     key("x", { repeat: true });
     key("Shift");
@@ -133,8 +141,8 @@ describe("DOM title view", () => {
   it("maps the menu's keys to moves, turns, choices and back", () => {
     const { view } = setUp();
     view.render(model({ stage: "menu" }));
-    const pressed = ["ArrowDown", "w", "ArrowRight", "a", "Enter", "Escape"].map((name) => key(name));
-    expect(inputs).toEqual([{ type: "move", by: 1 }, { type: "move", by: -1 }, { type: "turn", by: 1 }, { type: "turn", by: -1 }, { type: "choose" }, { type: "back" }]);
+    const pressed = ["ArrowDown", "w", "ArrowRight", "a", "Enter"].map((name) => key(name));
+    expect(inputs).toEqual([{ type: "move", by: 1 }, { type: "move", by: -1 }, { type: "turn", by: 1 }, { type: "turn", by: -1 }, { type: "choose" }]);
     expect(pressed.every((event) => event.defaultPrevented)).toBe(true);
     expect(key("q").defaultPrevented).toBe(false);
   });
@@ -145,9 +153,9 @@ describe("DOM title view", () => {
     expect(inputs).toEqual([]);
   });
 
-  it("turns a tap into a press before the menu, without the click that follows choosing an entry", () => {
+  it("turns a tap into a press during the opening, without the click that follows choosing an entry", () => {
     const { view } = setUp();
-    view.render(model({ stage: "ready" }));
+    view.render(model());
     const entry = entries()[0] as HTMLButtonElement;
     pointer(entry, "pointerdown", "touch");
     view.render(model({ stage: "menu" }));
@@ -171,7 +179,7 @@ describe("DOM title view", () => {
 
   it("ignores a click on an entry while the menu is closed", () => {
     const { view } = setUp();
-    view.render(model({ stage: "ready" }));
+    view.render(model());
     entries()[0]?.click();
     expect(inputs).toEqual([]);
   });
@@ -216,7 +224,7 @@ describe("DOM title view", () => {
     const { view } = setUp();
     const heard: TitleInput[] = [];
     const leave = view.onInput((input) => heard.push(input));
-    view.render(model({ stage: "ready" }));
+    view.render(model());
     leave();
     key("x");
     expect(heard).toEqual([]);

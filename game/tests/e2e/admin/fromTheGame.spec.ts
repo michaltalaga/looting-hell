@@ -41,6 +41,12 @@ async function editRioter(page: Page): Promise<string> {
   return id;
 }
 
+test("the game run on one's own computer opens on its title screen, which says its release too", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("menuitem", { name: /Campaign/ })).toBeVisible(DRAWN);
+  await expect(page.getByText(/^v\d+\.\d+\.\d+ · /)).toBeVisible();
+});
+
 test("the editor over the camp fits its window, and is closed with nothing changed", async ({ page }) => {
   await editRioter(page);
   const stage = inEditor(page).locator(".stage").first();

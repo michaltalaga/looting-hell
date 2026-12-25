@@ -3,32 +3,22 @@ import type { TitleFlowState, TitleInput } from "../../../../src/application/tit
 import { ARRIVAL, stepTitle } from "../../../../src/application/title/titleFlow";
 
 const ENTRIES = 3;
-const READY: TitleFlowState = { ...ARRIVAL, stage: "ready" };
 const MENU: TitleFlowState = { ...ARRIVAL, stage: "menu" };
 const step = (state: TitleFlowState, input: TitleInput) => stepTitle(state, input, ENTRIES);
 
 describe("title flow", () => {
-  it("shows the prompt when the opening ends, and skips the opening on a press", () => {
-    expect(step(ARRIVAL, { type: "introDone" })).toEqual({ state: READY, cues: [] });
-    expect(step(ARRIVAL, { type: "press" })).toEqual({ state: READY, cues: [{ type: "skipped" }] });
+  it("opens the menu by itself when the opening ends, and at once when a press skips it", () => {
+    expect(step(ARRIVAL, { type: "introDone" })).toEqual({ state: MENU, cues: [{ type: "opened", index: 0 }] });
+    expect(step(ARRIVAL, { type: "press" })).toEqual({ state: MENU, cues: [{ type: "skipped" }, { type: "opened", index: 0 }] });
   });
 
-  it("ignores the menu's inputs while the opening plays or the prompt waits", () => {
-    const menuInputs: TitleInput[] = [{ type: "move", by: 1 }, { type: "choose" }, { type: "back" }, { type: "turn", by: 1 }];
-    for (const input of menuInputs) {
-      expect(step(ARRIVAL, input)).toEqual({ state: ARRIVAL, cues: [] });
-      expect(step(READY, input)).toEqual({ state: READY, cues: [] });
-    }
+  it("ignores the menu's inputs while the opening plays", () => {
+    const menuInputs: TitleInput[] = [{ type: "move", by: 1 }, { type: "choose" }, { type: "point", index: 1 }, { type: "turn", by: 1 }];
+    for (const input of menuInputs) expect(step(ARRIVAL, input)).toEqual({ state: ARRIVAL, cues: [] });
   });
 
-  it("opens the menu on the first entry at a press", () => {
-    expect(step({ ...READY, selected: 2 }, { type: "press" })).toEqual({ state: { ...MENU, selected: 0 }, cues: [{ type: "opened", index: 0 }] });
-  });
-
-  it("goes straight back to the menu, on the same entry, after an opening that follows a change of screen", () => {
-    const replaying: TitleFlowState = { stage: "intro", selected: 2, afterIntro: "menu" };
-    expect(step(replaying, { type: "introDone" })).toEqual({ state: { ...replaying, stage: "menu" }, cues: [{ type: "opened", index: 2 }] });
-    expect(step(replaying, { type: "press" }).cues).toEqual([{ type: "skipped" }, { type: "opened", index: 2 }]);
+  it("opens the menu on the entry the player was on, after an opening that follows a change of screen", () => {
+    expect(step({ ...ARRIVAL, selected: 2 }, { type: "introDone" })).toEqual({ state: { ...MENU, selected: 2 }, cues: [{ type: "opened", index: 2 }] });
   });
 
   it("moves through the menu and wraps at both ends", () => {
@@ -48,10 +38,6 @@ describe("title flow", () => {
 
   it("turns the picked entry's setting without moving", () => {
     expect(step({ ...MENU, selected: 2 }, { type: "turn", by: -1 })).toEqual({ state: { ...MENU, selected: 2 }, cues: [{ type: "turned", index: 2, by: -1 }] });
-  });
-
-  it("closes the menu back to the prompt", () => {
-    expect(step(MENU, { type: "back" })).toEqual({ state: READY, cues: [{ type: "closed" }] });
   });
 
   it("ignores a press or the opening's end while the menu is open", () => {
