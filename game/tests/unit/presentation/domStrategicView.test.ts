@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Intent } from "../../../src/application/view/intent";
 import { STANDARD_DEBUG_TOOLS } from "../../../src/application/debug/debugTools";
 import { strategicViewModel } from "../../../src/application/view/strategicViewModel";
-import type { HistoryModel, StrategicViewModel } from "../../../src/application/view/viewModel";
+import type { HistoryModel, StatisticsModel, StatisticsSheetModel, StrategicViewModel } from "../../../src/application/view/viewModel";
 import type { CampaignState } from "../../../src/domain/model/campaign";
 import type { CampScreenParts } from "../../../src/presentation/camp/campScreen";
 import { plainCampScene } from "../../../src/presentation/camp/plainCampScene";
@@ -484,6 +484,84 @@ describe("DOM strategic view: debug mode", () => {
     expect(tray()?.hidden).toBe(false);
     testId("muster-screen").dispatchEvent(new Event("pointerdown", { bubbles: true }));
     expect(tray()?.hidden).toBe(true);
+  });
+});
+
+describe("DOM strategic view: the statistics", () => {
+  const show = (of: "campaign" | number): Intent => ({ type: "showStatistics", of });
+  const figure = { name: "Grietje", role: "Rioter", leader: false, skin: "#fff", upper: "#fff", lower: "#fff", skirt: true, armour: null, feet: "#000", hat: false };
+  const row = (id: string, share: number) => ({ fighterId: id, name: id, damage: share * 20, share, detail: `${id} did this` });
+  const CAMPAIGN: StatisticsSheetModel = {
+    title: "The whole campaign",
+    subtitle: "1 battle",
+    tallies: [{ label: "Played", value: "2 h 5 min", note: null }, { label: "Attacks", value: "12", note: "50% hit" }],
+    champion: { title: "Most damage", name: "Grietje", recruitId: "rioter", figure, damage: "20 damage", detail: null },
+    fighters: [row("Grietje", 1), row("Trijn", 0.25)],
+    purchases: [{ label: "Fighters", detail: "Rioter ×2", amount: "100 gold" }],
+    funds: [{ label: "Wages", detail: "", amount: "−40" }],
+    note: "Not counted: one.",
+  };
+  const STATISTICS: StatisticsModel = {
+    heading: "Statistics",
+    warbandType: camp.warband.typeId,
+    close: { label: "Close", intent: { type: "closeStatistics" }, enabled: true, reason: null },
+    choices: [{ label: "The whole campaign", detail: "1 battle", outcome: null, isShown: true, intent: show("campaign") }, { label: "The toll-gate", detail: "Won", outcome: "won", isShown: false, intent: show(7) }],
+    sheet: CAMPAIGN,
+  };
+  const withStatistics = (statistics: StatisticsModel | null) => strategicViewModel(camp, ctx, { notice: null, busy: false }, {}, statistics);
+  const folds = () => [...testId("statistics").querySelectorAll("details")];
+  const opened = () => folds().filter(({ open }) => open).map((fold) => fold.querySelector("summary")?.textContent);
+
+  it("lie over the camp, which can't be reached until they are closed, by the cross, Escape or a click beside them", () => {
+    view.render(withStatistics(STATISTICS));
+    expect(testId("camp-screen").inert || testId("camp-screen").hasAttribute("inert")).toBe(true);
+    root.querySelector<HTMLButtonElement>('[aria-label="Close"]')?.click();
+    testId("statistics").dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    testId("statistics").dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    testId("statistics").querySelector(".tally")?.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    expect(intents).toEqual(Array.from({ length: 3 }, () => ({ type: "closeStatistics" })));
+    view.render(withStatistics(null));
+    expect(root.querySelector("[data-testid=statistics]")).toBeNull();
+    expect(testId("camp-screen").hasAttribute("inert")).toBe(false);
+  });
+
+  it("take the focus as they open and give it back once closed", () => {
+    view.render(withStatistics(null));
+    const before = root.querySelector<HTMLElement>(".coffer-toggle")!;
+    before.focus();
+    view.render(withStatistics(STATISTICS));
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Close");
+    view.render(withStatistics(STATISTICS));
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Close");
+    view.render(withStatistics(null));
+    expect(document.activeElement).toBe(before);
+  });
+
+  it("show each fighter's bar by their share, whoever dealt the most on their own, and the rest folded away", async () => {
+    view.render(withStatistics(STATISTICS));
+    await settle();
+    const bars = [...testId("statistics").querySelectorAll<HTMLElement>(".deeds-bar")];
+    expect(bars.map((bar) => bar.style.getPropertyValue("--share"))).toEqual(["1", "0.25"]);
+    expect(testId("champion").textContent).toContain("Grietje");
+    expect(testId("champion").querySelector("img, svg")).not.toBeNull();
+    expect(folds()).toHaveLength(3);
+    expect(opened()).toEqual(["Who did what"]);
+    // Folds of one name: the browser closes the others.
+    expect(new Set(folds().map((fold) => fold.getAttribute("name"))).size).toBe(1);
+  });
+
+  it("open on what was bought where nobody fought", () => {
+    view.render(withStatistics({ ...STATISTICS, sheet: { ...CAMPAIGN, champion: null, fighters: [] } }));
+    expect(opened()).toEqual(["What was bought"]);
+  });
+
+  it("choose a battle, and say they are being counted until they are", () => {
+    view.render(withStatistics(STATISTICS));
+    button("The toll-gate").click();
+    expect(intents).toEqual([show(7)]);
+    view.render(withStatistics({ ...STATISTICS, choices: [], sheet: null }));
+    expect(testId("statistics").querySelector(".statistics-sheet")).toBeNull();
+    expect(testId("statistics").textContent).toContain("Counting");
   });
 });
 

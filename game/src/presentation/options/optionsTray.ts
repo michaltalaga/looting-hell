@@ -1,5 +1,5 @@
 import type { PlayerOptions } from "../../application/options/playerOptions";
-import { icon } from "../dom/elements";
+import { el, icon } from "../dom/elements";
 import { Tray } from "../dom/tray";
 import { OptionsPanel } from "./optionsPanel";
 import "./optionsTray.css";
@@ -11,18 +11,33 @@ const GEAR = [
 const ICON_SIZE = 20;
 const HEADING = "Options";
 
+/** Something else a page opens from its options, such as the campaign's statistics. */
+export interface OptionsLink {
+  readonly label: string;
+  readonly open: () => void;
+}
+
 /** The game's options behind a gear, for a page with a corner or a bar to put it in. */
 export class OptionsTray {
   private readonly tray = new Tray("options");
   private readonly panel: OptionsPanel;
 
-  constructor(options: PlayerOptions) {
+  constructor(options: PlayerOptions, links: readonly OptionsLink[] = []) {
     this.panel = new OptionsPanel(options);
-    this.tray.render(HEADING, [icon(GEAR, ICON_SIZE)], [this.panel.element]);
+    this.tray.render(HEADING, [icon(GEAR, ICON_SIZE)], [this.panel.element, ...links.map((link) => this.link(link))]);
   }
 
   get element(): HTMLElement {
     return this.tray.element;
+  }
+
+  /** Closes the tray first, as what it opens is laid over it. */
+  private link({ label, open }: OptionsLink): HTMLElement {
+    const follow = () => {
+      this.tray.close();
+      open();
+    };
+    return el("button", { className: "button button-small", attrs: { type: "button" }, onClick: follow }, label);
   }
 
   dispose(): void {

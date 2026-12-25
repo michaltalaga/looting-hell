@@ -38,6 +38,20 @@ describe("the options' tray", () => {
     expect(slider(tray.element, "effects").value).toBe("15");
   });
 
+  it("opens what else the page has to open, closing first and keeping the focus on its own button", () => {
+    const open = vi.fn();
+    const tray = new OptionsTray(optionsOf(), [{ label: "Show statistics", open }]);
+    document.body.append(tray.element);
+    const toggle = tray.element.querySelector("button")!;
+    toggle.click();
+    const link = [...tray.element.querySelectorAll("button")].find((button) => button.textContent === "Show statistics")!;
+    link.focus();
+    link.click();
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(link.closest<HTMLElement>(".tray")?.hidden).toBe(true);
+    expect(document.activeElement).toBe(toggle);
+  });
+
   it("sets the pace, lights the one chosen, here or elsewhere, and stays open meanwhile", () => {
     const options = optionsOf();
     const tray = new OptionsTray(options);

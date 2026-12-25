@@ -1,0 +1,201 @@
+import { describe, expect, it } from "vitest";
+import { campaignStatistics } from "../../../../src/application/statistics/campaignStatistics";
+import { statisticsModel } from "../../../../src/application/statistics/statisticsModel";
+import type { StatisticsModel, StatisticsSheetModel } from "../../../../src/application/view/viewModel";
+import { composeGame } from "../../../../src/composition/composeGame";
+import type { CampaignStep } from "../../../../src/domain/chronicle";
+import type { CampaignStore } from "../../../../src/domain/ports/campaignStore";
+import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
+import { MemoryCampaignStore } from "../../../../src/infrastructure/storage/memoryCampaignStore";
+import { HeadlessStrategicView } from "../../../../src/presentation/headless/headlessStrategicView";
+import { playedOnBoard } from "../../support/boardBattles";
+import { context, newCampaign, NOW, RecordingNavigator } from "../../support/fixtures";
+
+const MINUTE = 60;
+const ctx = context();
+const MOB = newCampaign(ctx).warband.typeId;
+
+/** A game played on, each step taking a minute, its missions fought on the board. */
+function game({ store = new MemoryCampaignStore(), timed = true }: { readonly store?: CampaignStore; readonly timed?: boolean } = {}) {
+  const view = new HeadlessStrategicView();
+  const random = new SeededRandom(3);
+  const opened = composeGame({
+    view,
+    store,
+    navigator: new RecordingNavigator(),
+    random,
+    clock: { now: () => NOW },
+    ...(timed ? { timer: { take: () => MINUTE } } : {}),
+    boardBattles: () => playedOnBoard(random),
+    steps: [],
+  });
+  opened.start();
+  const { controller, session } = opened;
+  const fight = async (how: "fight" | "fightOnBoard") => {
+    await controller.handle({ type: "chooseMission", missionId: "toll-gate" });
+    for (const { id, condition } of session.state.warband.fighters) if (condition.kind === "ready" && !session.state.musterSelection.includes(id)) await controller.handle({ type: "toggleMuster", fighterId: id });
+    await controller.handle({ type: how });
+  };
+  const home = () => controller.handle({ type: "enterCamp" });
+  const statistics = (): StatisticsModel => view.last.statistics ?? expect.fail("The statistics aren't open");
+  const sheet = (): StatisticsSheetModel => statistics().sheet ?? expect.fail("Nothing is counted yet");
+  const steps = () => store.steps();
+  return { controller, session, view, fight, home, statistics, sheet, steps };
+}
+
+const tally = ({ tallies }: StatisticsSheetModel, label: string) => tallies.find((one) => one.label === label)?.value;
+
+describe("a campaign's statistics", () => {
+  it("count what was bought and what it cost, and the gold gained and spent by what for", async () => {
+    const { controller, session, steps } = game();
+    const before = session.state.funds;
+    await controller.handle({ type: "raise", improvementId: "gaping-jaw" });
+    await controller.handle({ type: "hire", recruitId: "rioter" });
+    await controller.handle({ type: "hire", recruitId: "rioter" });
+    const { hired, raised, healed, funds } = campaignStatistics(await steps());
+    expect(hired.times).toEqual(new Map([["rioter", 2]]));
+    expect(raised.times).toEqual(new Map([["gaping-jaw", 1]]));
+    expect(healed).toEqual({ times: new Map(), cost: 0 });
+    expect(hired.cost + raised.cost).toBe(before - session.state.funds);
+    expect(funds).toEqual(new Map([["raise", -raised.cost], ["hire", -hired.cost]]));
+  });
+
+  it("add up what each fighter did in every battle noted, and how many they fought", async () => {
+    const { fight, home, steps } = game();
+    await fight("fightOnBoard");
+    await home();
+    await fight("fightOnBoard");
+    const { battles, fighters } = campaignStatistics(await steps());
+    expect(battles.map(({ noted }) => noted)).toEqual([true, true]);
+    const sum = (id: string) => battles.flatMap((battle) => battle.fighters).filter(({ fighterId }) => fighterId === id).reduce((damage, { deeds }) => damage + (deeds?.damage ?? 0), 0);
+    expect(fighters.length).toBeGreaterThan(0);
+    for (const { fighterId, deeds, battles: fought } of fighters) {
+      expect(deeds?.damage).toBe(sum(fighterId));
+      expect(fought).toBe(battles.filter((battle) => battle.fighters.some((one) => one.fighterId === fighterId)).length);
+    }
+  });
+
+  it("leave out what was gone back from, but not the time it took", async () => {
+    const { controller, fight, steps } = game();
+    await controller.handle({ type: "hire", recruitId: "rioter" });
+    const hired = (await steps()).at(-1);
+    await fight("fight");
+    const played = campaignStatistics(await steps());
+    expect(played.battles).toHaveLength(1);
+    await controller.handle({ type: "goBack", to: hired?.number ?? 0 });
+    const after = campaignStatistics(await steps());
+    expect(after.battles).toHaveLength(0);
+    expect(after.hired).toEqual(played.hired);
+    expect(after.seconds).toBe(played.seconds + MINUTE);
+  });
+
+  it("count among the dead nobody who came back", () => {
+    const events = (["fighterDied", "fighterDied", "fighterRaised"] as const).map((type, index) => ({ type, fighterId: `f${index % 2}` }));
+    expect(campaignStatistics([{ number: 1, at: NOW, events: [{ type: "campaignOpened", campaign: newCampaign(ctx) }] }, { number: 2, at: NOW, events }]).died).toBe(1);
+  });
+
+  it("say since when time is counted in a game begun before it was, and which battles came before anything was kept", () => {
+    const campaign = newCampaign(ctx);
+    const opening: CampaignStep = { number: 1, at: NOW, events: [{ type: "campaignOpened", campaign: { ...campaign, warband: { ...campaign.warband, battlesPlayed: 4 } } }] };
+    const next: CampaignStep = { number: 2, at: NOW + 1, played: 5, events: [{ type: "momentKept", name: "Now" }] };
+    expect(campaignStatistics([opening, next])).toMatchObject({ seconds: 5, timedSince: NOW + 1, battlesBefore: 4 });
+    expect(campaignStatistics([{ ...opening, played: 0 }, next]).timedSince).toBeNull();
+    expect(campaignStatistics([opening]).timedSince).toBeNull();
+    const { sheet } = statisticsModel([opening, next], "campaign", MOB, ctx);
+    expect(sheet?.note).toContain("4 battles");
+    expect(sheet?.tallies[0]?.note).not.toBeNull();
+  });
+});
+
+describe("the statistics on the screen", () => {
+  it("open on the whole campaign or the last battle, list the battles latest first, and close", async () => {
+    const { controller, fight, home, statistics, sheet, view } = game();
+    expect(view.last.statistics).toBeNull();
+    await fight("fight");
+    await home();
+    await fight("fightOnBoard");
+    await controller.handle({ type: "showStatistics", of: "last" });
+    const battle = sheet();
+    expect(statistics().choices.map(({ isShown }) => isShown)).toEqual([false, true, false]);
+    expect(battle.champion?.name).toBe(battle.fighters[0]?.name);
+    expect(battle.fighters.map(({ damage }) => damage)).toEqual(battle.fighters.map(({ damage }) => damage).toSorted((a, b) => b - a));
+    expect(battle.fighters[0]?.share).toBe(1);
+    expect([battle.purchases, battle.funds, battle.note]).toEqual([[], [], null]);
+
+    await controller.handle(statistics().choices[0]?.intent ?? expect.fail("Nothing to choose"));
+    expect(sheet().title).not.toBe(battle.title);
+    // The quick battle tells nothing, so the campaign's numbers are the noted one's, and it says so.
+    expect(tally(sheet(), "Damage dealt")).toBe(tally(battle, "Damage dealt"));
+    expect(sheet().note).toContain("1 battle");
+    expect(sheet().funds.length).toBeGreaterThan(0);
+
+    await controller.handle(statistics().close.intent);
+    expect(view.last.statistics).toBeNull();
+  });
+
+  it("show a quick battle's outcome and say why there is no more", async () => {
+    const { controller, fight, sheet, statistics } = game();
+    await fight("fight");
+    await controller.handle({ type: "showStatistics", of: "last" });
+    expect(sheet()).toMatchObject({ champion: null, fighters: [] });
+    expect(sheet().note).not.toBeNull();
+    expect(statistics().choices[1]?.outcome).not.toBeNull();
+  });
+
+  it("have something to say of a campaign that has only begun", async () => {
+    const { controller, sheet } = game({ timed: false });
+    await controller.handle({ type: "showStatistics", of: "last" });
+    expect(sheet()).toMatchObject({ champion: null, fighters: [], purchases: [], funds: [] });
+    expect(tally(sheet(), "Bought")).toBe("0");
+  });
+
+  it("list what was bought, the most often first, and what it cost", async () => {
+    const { controller, sheet } = game();
+    await controller.handle({ type: "raise", improvementId: "gaping-jaw" });
+    for (const recruitId of ["looter", "rioter", "rioter"]) await controller.handle({ type: "hire", recruitId });
+    await controller.handle({ type: "showStatistics", of: "campaign" });
+    const [fighters, buildings, ...others] = sheet().purchases;
+    expect(fighters?.detail).toBe("Rioter ×2, Looter ×1");
+    expect(buildings?.detail).toContain("×1");
+    expect(others).toEqual([]);
+  });
+
+  it("are fetched once while open, and show that they are being counted meanwhile", async () => {
+    let asked = 0;
+    let answer: () => void = () => undefined;
+    const store = new MemoryCampaignStore();
+    const slow: CampaignStore = {
+      load: () => store.load(),
+      save: (state, step) => store.save(state, step),
+      steps: () => {
+        asked += 1;
+        return new Promise((resolve) => {
+          answer = () => resolve(store.steps());
+        });
+      },
+    };
+    const { controller, statistics, view } = game({ store: slow });
+    const opening = controller.handle({ type: "showStatistics", of: "campaign" });
+    expect(statistics()).toMatchObject({ choices: [], sheet: null });
+    answer();
+    await opening;
+    expect(statistics().sheet).not.toBeNull();
+    await controller.handle({ type: "showStatistics", of: "campaign" });
+    expect(asked).toBe(1);
+    await controller.handle({ type: "closeStatistics" });
+    const again = controller.handle({ type: "showStatistics", of: "campaign" });
+    await controller.handle({ type: "closeStatistics" });
+    answer();
+    await again;
+    expect(view.last.statistics).toBeNull();
+  });
+
+  it("give way to a notice where the steps can't be read", async () => {
+    const store = new MemoryCampaignStore();
+    const broken: CampaignStore = { load: () => store.load(), save: (state, step) => store.save(state, step), steps: () => Promise.reject(new Error("offline")) };
+    const { controller, view } = game({ store: broken });
+    await controller.handle({ type: "showStatistics", of: "campaign" });
+    expect(view.last.statistics).toBeNull();
+    expect(view.last.notice).not.toBeNull();
+  });
+});

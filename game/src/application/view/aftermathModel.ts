@@ -6,6 +6,7 @@ import { warbandTypeOf } from "../campaignContext";
 import { figureInBand } from "../figures";
 import { leaderTypeOf } from "../../domain/model/warband";
 import type { InjuryOutcome } from "../../domain/rules/ruleset";
+import { SHOW_LAST_BATTLE } from "../statistics/statisticsModel";
 import type { AftermathScreenModel, FallenModel, Fate, VeteranModel } from "./viewModel";
 import { abilityName, backHome, fighterName, injuryName, lootName, missesMissions, missionName, money, plural, signed, statLabel } from "./words";
 
@@ -47,6 +48,7 @@ export function aftermathModel(state: CampaignState, context: CampaignContext): 
     totalLabel: "Gained on this mission",
     total: money(record.fundsGained, context),
     upkeepNote: `Upkeep for this mission, ${money(bill.buildings + bill.wages, context)} (wages ${bill.wages}, buildings ${bill.buildings}), is paid at ${context.theme.skin.homeShortName.toLowerCase()}.`,
+    statistics: SHOW_LAST_BATTLE,
     continue: {
       label: backHome(context),
       intent: { type: "enterCamp" },

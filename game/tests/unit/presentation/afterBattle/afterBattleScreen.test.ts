@@ -33,6 +33,7 @@ const MODEL: AftermathScreenModel = {
   totalLabel: "",
   total: "",
   upkeepNote: "",
+  statistics: { label: "Statistics", intent: { type: "showStatistics", of: "last" }, enabled: true, reason: null },
   continue: { label: "Back", intent: { type: "enterCamp" }, enabled: true, reason: null },
 };
 

@@ -78,13 +78,14 @@ async function openCamp(app: HTMLElement): Promise<void> {
   const random = new SeededRandom(seedFrom(window.location.search, freshSeed));
   const heard = campSounds(sounds);
   const enterCamp = () => heard.enter(game.session.state);
+  const showStatistics = () => void game.controller.handle({ type: "showStatistics", of: "campaign" });
   const game = composeGame({
     view: new DomStrategicView(
       app,
       { styles, standIn: plainCampScene, ...editing },
       new ParchmentBoard(MISSION_PICTURES),
       new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES),
-      { options: [new OptionsTray(options).element], announce: afterBattleSounds(sounds) },
+      { options: [new OptionsTray(options, [{ label: "Show statistics", open: showStatistics }]).element], announce: afterBattleSounds(sounds) },
     ),
     store: new LibraryCampaignStore(library, gameId, campaign, {
       onFailure: (error) => console.warn("The game couldn't be saved", error),

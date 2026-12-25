@@ -2,6 +2,7 @@ import { band, building, chooseMission, coffer, hires, learnFates, missions } fr
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
+import { noteBlows } from "./notedBlows.ts";
 import { openOptions } from "./optionsTray.ts";
 
 // What is drawn in 3D is checked with the rest of the 3D camp (camp3d.spec.ts).
@@ -78,7 +79,16 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     await page.getByRole("button", { name: "Quick battle" }).click();
     await expect(page.getByTestId("after-battle")).toHaveAttribute("data-phase", /choosing|known/);
     await expectToFit(page, "everybody after the battle");
+    await noteBlows(page);
     await learnFates(page);
     await expectToFit(page, "the aftermath");
+    await page.getByRole("button", { name: "Statistics of this battle" }).click();
+    const statistics = page.getByTestId("statistics");
+    await expect(statistics.getByTestId("champion")).toBeVisible();
+    await expectToFit(page, "a battle's statistics");
+    await statistics.getByRole("button", { name: /The whole campaign/ }).click();
+    await expectToFit(page, "the campaign's statistics");
+    await statistics.getByText("Gold in and out").click();
+    await expectToFit(page, "the gold in and out");
   });
 }

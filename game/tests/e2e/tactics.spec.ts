@@ -75,6 +75,18 @@ async function takeAStep(page: Page, chip: Locator, nameTag: Locator): Promise<v
   throw new Error("No hex ahead of the fighter took them");
 }
 
+/** Has the next fighter of the player's do nothing in their turn, and tells who. */
+async function passTurn(page: Page): Promise<string> {
+  await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
+  const next = chips(page, "ready").first();
+  const name = (await next.locator(".chip-name").textContent()) ?? "";
+  await next.click();
+  await expect(chips(page, "acting")).toHaveCount(1);
+  await page.getByRole("button", { name: "End activation" }).click();
+  await expect(chips(page, "acting")).toHaveCount(0);
+  return name;
+}
+
 test("the muster leads into the mission: set the band down by hand, take turns with the enemy at the pace chosen, retreat to the aftermath", async ({ page }) => {
   const battle = await openBoard(page);
   await expect(battle).toHaveAttribute("data-phase", "deployment");
@@ -228,6 +240,47 @@ test.describe("in a small window, which is drawn faster", () => {
         await page.reload();
         await expect(page.getByTestId("muster-screen")).toBeVisible();
       }
+    });
+  });
+
+  test.describe("on the computer that serves the game", () => {
+    test.use(OWN_COMPUTER);
+
+    test("a turn, and then a retreat, are taken back, and the statistics tell of the battle as it went in the end", async ({ page }) => {
+      const battle = await openBoard(page);
+      const goBack = battle.getByTestId("history");
+      const earlier = goBack.getByRole("group", { name: "Go back" });
+      await page.getByRole("button", { name: "Set the rest down" }).click();
+      await page.getByRole("button", { name: "Start the battle" }).click();
+      const first = await passTurn(page);
+      const second = await passTurn(page);
+      await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
+      await expect(chips(page, "spent")).toHaveCount(2);
+
+      await goBack.getByRole("button", { name: "Go back", exact: true }).click();
+      await expect(earlier.getByRole("button", { name: /^Go back: Before .* acted$/ })).toHaveCount(2);
+      await expect(page).toHaveScreenshot("history-open.png", LAYOUT_ONLY);
+      await earlier.getByRole("button", { name: `Go back: Before ${second} acted` }).click();
+      await expect(earlier).toBeHidden();
+      await expect(chips(page, "spent")).toHaveCount(1);
+      await expect(chips(page, "spent")).toContainText(first);
+
+      await page.getByRole("button", { name: "Retreat" }).click();
+      const back = battle.getByRole("button", { name: "Back to my last turn" });
+      await expect(back).toBeVisible(ENEMY_TURN);
+      await back.click();
+      await expect(battle).toHaveAttribute("data-phase", "fighting");
+      await expect(back).toHaveCount(0);
+      await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
+
+      await page.getByRole("button", { name: "Retreat" }).click();
+      await page.getByRole("button", { name: "Count the losses" }).click(ENEMY_TURN);
+      await learnFates(page, DRAWN);
+      await page.getByRole("button", { name: "Statistics of this battle" }).click();
+      const statistics = page.getByTestId("statistics");
+      await expect(statistics.getByRole("region", { name: "Rob the toll-gate" })).toContainText("Lost against");
+      await expect(statistics.locator(".tally", { hasText: "Played" })).toContainText(/[1-9]\d* (s|min)/);
+      await expect(statistics.locator(".deeds > li").first()).toContainText("attacks hit");
     });
   });
 

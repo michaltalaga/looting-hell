@@ -79,7 +79,7 @@ function controllerFor(battles: BattleReportSource, boardBattles: BattleReportSo
   const view = new HeadlessStrategicView();
   const navigator = new RecordingNavigator();
   const store = new MemoryCampaignStore();
-  const controller = new StrategicController({ session, context: ctx, bus, view, battles, boardBattles, dice: new SeededRandom(5), navigator });
+  const controller = new StrategicController({ session, context: ctx, bus, view, battles, boardBattles, dice: new SeededRandom(5), steps: () => store.steps(), navigator });
   startAutosave(bus, store);
   const stop = controller.start();
   return { session, view, controller, stop, navigator };

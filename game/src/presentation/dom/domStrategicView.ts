@@ -10,9 +10,10 @@ import type { CampStyles } from "../camp/campStyles";
 import { aftermathView } from "./aftermathView";
 import type { MissionBoardView } from "./board/missionBoardView";
 import type { Emit } from "./elements";
-import { el } from "./elements";
+import { el, focusKey } from "./elements";
 import { Hud } from "./hud";
 import { MusterScreen } from "./musterScreen";
+import { statisticsSheet } from "../statistics/statisticsSheet";
 import { UiKitDresser } from "./uiKit";
 import type { UiKits } from "./uiKit";
 import "./styles.css";
@@ -45,6 +46,8 @@ export class DomStrategicView implements StrategicView {
   /** The battle whose fallen are being asked after, and the last one the player knows all of. */
   private afterBattle: { readonly battleId: string; readonly screen: AfterBattleScreen } | null = null;
   private settledBattle: string | null = null;
+  /** What had the keyboard's focus as the statistics were opened, to have it back once they close. */
+  private beforeStatistics: string | null = null;
 
   constructor(root: HTMLElement, camp: CampScreenParts, quests: MissionBoardView, kits: UiKits = NO_KITS, { options = [], announce = () => undefined }: StrategicViewExtras = {}) {
     this.root = root;
@@ -57,11 +60,14 @@ export class DomStrategicView implements StrategicView {
   }
 
   render(model: StrategicViewModel): void {
+    const wereOpen = Boolean(this.model?.statistics);
     this.model = model;
     void this.dresser.wear(model.uiKit);
     const focused = this.focusedKey();
     this.root.replaceChildren(this.layout(model));
-    this.restoreFocus(focused);
+    if (model.statistics && !wereOpen) this.beforeStatistics = focused;
+    const keepsFocus = Boolean(model.statistics) === wereOpen;
+    this.restoreFocus(keepsFocus ? focused : model.statistics ? focusKey(model.statistics.close.intent) : this.beforeStatistics);
   }
 
   onIntent(listener: (intent: Intent) => void): Unsubscribe {
@@ -74,12 +80,18 @@ export class DomStrategicView implements StrategicView {
   };
 
   private layout(model: StrategicViewModel): HTMLElement {
+    const { statistics } = model;
+    const hud = this.hud.render(model, this.emit);
+    const screen = this.screen(model.screen, model.busy);
+    // Nothing under the statistics can be reached while they are open.
+    for (const under of [hud, screen]) under.toggleAttribute("inert", statistics !== null);
     return el(
       "div",
       { className: `app${model.busy ? " busy" : ""}${model.screen.kind === "camp" || model.screen.kind === "board" ? " app-camp" : ""}`, attrs: { "aria-busy": String(model.busy) } },
-      this.hud.render(model, this.emit),
+      hud,
       model.notice ? this.notice(model.notice) : null,
-      this.screen(model.screen, model.busy),
+      screen,
+      statistics && statisticsSheet(statistics, this.emit, this.styles.settingFor(statistics.warbandType)),
     );
   }
 

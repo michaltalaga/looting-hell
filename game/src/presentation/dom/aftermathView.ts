@@ -134,6 +134,6 @@ function lootPanel(model: AftermathScreenModel, emit: Emit): HTMLElement {
       el("span", { className: "gold", attrs: { "data-testid": "aftermath-total" } }, model.total),
     ),
     el("p", { className: "muted" }, model.upkeepNote),
-    el("div", { className: "side-actions" }, back),
+    el("div", { className: "side-actions" }, actionButton(model.statistics, emit, "button button-quiet button-wide"), back),
   );
 }

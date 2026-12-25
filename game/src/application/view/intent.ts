@@ -13,5 +13,8 @@ export type Intent =
   | { readonly type: "goBack"; readonly to: number }
   // The battle joined at a step once more, on the hex board: the same team, battlefield, enemies and dice.
   | { readonly type: "fightAgain"; readonly step: number }
+  // The statistics of a battle, by the step it was recorded in, of the last one, or of the whole campaign.
+  | { readonly type: "showStatistics"; readonly of: number | "last" | "campaign" }
+  | { readonly type: "closeStatistics" }
   | { readonly type: "toMainMenu" }
   | { readonly type: "dismissNotice" };

@@ -93,6 +93,7 @@ export function composeGame(host: HostServices): Game {
     battles,
     boardBattles: host.boardBattles?.(host.decidesFates ? context.ruleset.injuries : null) ?? battles,
     dice: host.random,
+    steps: () => host.store.steps(),
     navigator: host.navigator,
     debugTools: host.debug ? STANDARD_DEBUG_TOOLS : [],
     statuses: host.decidesFates ? fighterStatuses(context.ruleset) : [],

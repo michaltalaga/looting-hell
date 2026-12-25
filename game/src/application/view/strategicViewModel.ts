@@ -8,7 +8,7 @@ import { boardModel } from "./boardModel";
 import { campModel } from "./campModel";
 import { fundsModel } from "./fundsModel";
 import { musterModel } from "./musterModel";
-import type { ActionModel, HistoryModel, ScreenModel, StrategicViewModel } from "./viewModel";
+import type { ActionModel, HistoryModel, ScreenModel, StatisticsModel, StrategicViewModel } from "./viewModel";
 
 export interface ViewStatus {
   readonly notice: string | null;
@@ -28,7 +28,7 @@ export interface TestingAids {
 }
 
 /** Everything a view needs to draw the current moment of the campaign. */
-export function strategicViewModel(state: CampaignState, context: CampaignContext, status: ViewStatus, { debugTools = [], statuses = [], history = null }: TestingAids = {}): StrategicViewModel {
+export function strategicViewModel(state: CampaignState, context: CampaignContext, status: ViewStatus, { debugTools = [], statuses = [], history = null }: TestingAids = {}, statistics: StatisticsModel | null = null): StrategicViewModel {
   return {
     screen: screenModel(state, context, status.busy, statuses),
     funds: fundsModel(state, context),
@@ -38,6 +38,7 @@ export function strategicViewModel(state: CampaignState, context: CampaignContex
     uiKit: state.warband.typeId,
     debug: debugModel(debugTools, state, context),
     history,
+    statistics,
   };
 }
 

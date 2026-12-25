@@ -5,6 +5,8 @@ import type { CampaignContext } from "../campaignContext";
 import { missionsMissed } from "../queries";
 
 const MINUS = "−";
+const SECONDS_A_MINUTE = 60;
+const MINUTES_AN_HOUR = 60;
 
 /** The way home, such as "Back to camp". */
 export function backHome(context: CampaignContext): string {
@@ -29,6 +31,14 @@ export function signed(amount: number): string {
 
 export function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
+}
+
+/** How long something took, in its two largest units: "45 s", "12 min", "2 h 5 min". */
+export function duration(seconds: number): string {
+  const minutes = Math.floor(seconds / SECONDS_A_MINUTE);
+  if (minutes === 0) return `${seconds} s`;
+  const hours = Math.floor(minutes / MINUTES_AN_HOUR);
+  return hours === 0 ? `${minutes} min` : `${hours} h ${minutes % MINUTES_AN_HOUR} min`;
 }
 
 /** How far a campaign has come, such as "After 4 battles". */

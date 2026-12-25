@@ -12,6 +12,8 @@ import { historyModel } from "./chronicle/historyModel";
 import type { DebugTool } from "./debug/debugTools";
 import type { FighterStatus } from "./debug/fighterStatuses";
 import { chosenMission, encounterOf } from "./queries";
+import type { StatisticsOf } from "./statistics/statisticsModel";
+import { statisticsModel } from "./statistics/statisticsModel";
 import type { Intent } from "./view/intent";
 import type { StrategicView } from "./view/strategicView";
 import { strategicViewModel } from "./view/strategicViewModel";
@@ -36,15 +38,19 @@ export interface ControllerDependencies {
   readonly statuses?: readonly FighterStatus[];
   /** The campaign's steps, where the player may go back to them. */
   readonly chronicle?: Chronicle<CampaignStep, CampaignState>;
+  /** Fetches every step of the campaign, which its statistics are worked out of. */
+  readonly steps: () => Promise<readonly CampaignStep[]>;
 }
 
 /**
  * Connects a view to the session: intents become commands, and every change on the
- * bus is drawn again. It holds only what is about the screen: a notice and a busy flag.
+ * bus is drawn again. It holds only what is about the screen: a notice, a busy flag and the statistics open over it.
  */
 export class StrategicController {
   private notice: string | null = null;
   private busy = false;
+  /** What the statistics are shown of while they are open, and the steps they are worked out of, once those have come. */
+  private statistics: { readonly of: StatisticsOf; readonly steps: readonly CampaignStep[] | null } | null = null;
 
   private readonly deps: ControllerDependencies;
 
@@ -80,6 +86,12 @@ export class StrategicController {
         return;
       case "fightAgain":
         return this.fightAgain(intent.step);
+      case "showStatistics":
+        return this.showStatistics(intent.of);
+      case "closeStatistics":
+        this.statistics = null;
+        this.render();
+        return;
       case "toMainMenu":
         this.deps.navigator.open("title");
         return;
@@ -124,9 +136,27 @@ export class StrategicController {
     await this.fight(this.deps.boardBattles);
   }
 
+  /** Opens the statistics, or shows them of something else; the steps are fetched as they open. */
+  private async showStatistics(of: StatisticsOf): Promise<void> {
+    const steps = this.statistics?.steps ?? null;
+    this.statistics = { of, steps };
+    this.render();
+    if (steps) return;
+    try {
+      const fetched = await this.deps.steps();
+      // They may have been closed meanwhile.
+      if (this.statistics) this.statistics = { ...this.statistics, steps: fetched };
+    } catch {
+      this.statistics = null;
+      this.notice = "The statistics couldn't be read. Try again in a moment.";
+    }
+    this.render();
+  }
+
   private render(): void {
     const { session, context, view, chronicle, debugTools = [], statuses = [] } = this.deps;
     const history = chronicle ? historyModel(chronicle.steps, session.state, context) : null;
-    view.render(strategicViewModel(session.state, context, { notice: this.notice, busy: this.busy }, { debugTools, statuses, history }));
+    const statistics = this.statistics && statisticsModel(this.statistics.steps, this.statistics.of, session.state.warband.typeId, context);
+    view.render(strategicViewModel(session.state, context, { notice: this.notice, busy: this.busy }, { debugTools, statuses, history }, statistics));
   }
 }
