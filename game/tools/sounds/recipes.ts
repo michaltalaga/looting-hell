@@ -37,9 +37,6 @@ export type Recipe = Shot | Loop | Music;
 const shot = (...cuts: Cut[]): Shot => ({ kind: "shot", cuts });
 const fading = (fadeOut: number, ...cuts: Cut[]): Shot => ({ kind: "shot", cuts, fadeOut });
 const loop = (...cuts: Cut[]): Loop => ({ kind: "loop", cuts });
-const music = (file: string): Music => ({ kind: "music", cuts: [{ file }] });
-/** The opening of a longer piece, dying away. */
-const opening = (file: string, seconds: number, fadeOut: number): Music => ({ kind: "music", cuts: [{ file, to: seconds }], fadeOut });
 /** One sound for each of several files. */
 const each = (...files: string[]): Shot[] => files.map((file) => shot({ file }));
 /** One sound for each stretch of one long recording. */
@@ -47,6 +44,10 @@ const stretches = (file: string, ...times: (readonly [from: number, to: number])
 
 /** Played slower, so lower and longer: a grown beast out of a small one. */
 const slowed = (rate: number) => `asetrate=48000*${rate},aresample=48000`;
+/** Less of the deepest rumble, which a laptop's loudspeakers can't play, so that the rest of a dark piece is heard on them too. */
+const LESS_RUMBLE = "highpass=f=45,bass=g=-10:f=170:w=0.6";
+/** A piece of music slowed to this part of its pace, which makes it lower, heavier and more hopeless, dying away at its end. */
+const dirge = (rate: number, fadeOut: number, cut: Cut): Music => ({ kind: "music", cuts: [{ ...cut, filter: `${slowed(rate)},${LESS_RUMBLE}` }], fadeOut });
 /** Heard from far off, over the hills: dull, and echoing. */
 const FAR_OFF = "highpass=f=180,lowpass=f=1100,aecho=0.8:0.7:180|340|610:0.5|0.35|0.22,apad=pad_dur=1.2";
 
@@ -67,14 +68,16 @@ const LETTERS_SLAM = 0.42;
 
 /** Everything the game plays, by its sound's name: a sound with several takes plays another each time, so steps and blows don't tick like a clock. */
 export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
-  "music-camp-lament": [music("music/lament-for-a-warriors-soul.mp3")],
-  "music-camp-ruins": [music("music/village-ruins.ogg")],
-  "music-camp-abyss": [music("music/the-abyss.opus")],
-  "music-battle-devils-dome": [music("music/the-march-of-devils-dome.mp3")],
-  "music-battle-sad": [music("music/the-sad-battle.mp3")],
-  "music-battle-raiders": [music("music/raiders-march.ogg")],
-  "music-victory": [opening("music/victory.mp3", 9, 3)],
-  "music-defeat": [opening("music/defeat.mp3", 13, 4)],
+  "music-camp-silence": [dirge(0.8, 8, { file: "music/cold-silence.ogg", to: 160 })],
+  "music-camp-chant": [dirge(0.72, 5, { file: "music/catacombs-chanting.ogg" })],
+  "music-camp-confined": [dirge(1, 4, { file: "music/confined-spaces.ogg" })],
+  "music-battle-apocalypse": [dirge(0.85, 4, { file: "music/apocalypse.ogg" })],
+  "music-battle-ancient-evil": [dirge(0.85, 4, { file: "music/ancient-evil-awakens.ogg" })],
+  "music-battle-catacombs": [dirge(0.72, 4, { file: "music/catacombs.ogg" })],
+  // One heavy chord and what is left of it: whoever wins in hell has nothing to cheer.
+  "music-victory": [dirge(0.8, 5, { file: "music/ancient-evil-awakens.ogg", from: 31, to: 42 })],
+  // A bell tolls.
+  "music-defeat": [dirge(0.6, 6, { file: "music/defeat.mp3", to: 12 })],
 
   "ambience-wind": [loop({ file: "wind/wind.opus", from: 1, to: 31 })],
   "ambience-hell": [loop({ file: "wind/wind.opus", from: 32, to: 52, filter: slowed(0.7) }, { file: "rumble/low-rumbling.mp3", to: 21.5, gain: -3, filter: "lowpass=f=260" })],

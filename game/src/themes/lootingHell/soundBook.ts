@@ -10,12 +10,12 @@ function kind<Id extends SoundId>(of: SoundKind, sounds: Readonly<Record<Id, rea
 }
 
 const MUSIC = kind("music", {
-  "music-camp-lament": ["Lament for a warrior's soul", 0.5],
-  "music-camp-ruins": ["Village ruins", 0.5],
-  "music-camp-abyss": ["The abyss", 0.5],
-  "music-battle-devils-dome": ["The march of Devil's Dome", 0.55],
-  "music-battle-sad": ["The sad battle", 0.5],
-  "music-battle-raiders": ["Raiders' march", 0.5],
+  "music-camp-silence": ["Cold silence", 0.5],
+  "music-camp-chant": ["Chant in the catacombs", 0.45],
+  "music-camp-confined": ["Confined spaces", 0.5],
+  "music-battle-apocalypse": ["Apocalypse", 0.5],
+  "music-battle-ancient-evil": ["Ancient evil awakens", 0.5],
+  "music-battle-catacombs": ["Catacombs", 0.5],
   "music-victory": ["Victory", 0.7],
   "music-defeat": ["Defeat", 0.7],
 });

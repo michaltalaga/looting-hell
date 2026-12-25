@@ -27,7 +27,10 @@ const BODY_VOICES: Readonly<Record<string, VoiceSounds>> = {
 /** Everything Looting Hell is heard by. */
 export const LOOTING_HELL_SOUNDS: SoundTheme = {
   sounds: SOUNDS,
-  music: { camp: ["music-camp-lament", "music-camp-ruins", "music-camp-abyss"], battle: ["music-battle-devils-dome", "music-battle-raiders", "music-battle-sad"] },
+  music: {
+    camp: ["music-camp-silence", "music-camp-chant", "music-camp-confined"],
+    battle: ["music-battle-apocalypse", "music-battle-ancient-evil", "music-battle-catacombs"],
+  },
   weapons: WEAPONS,
   usualWeapon: USUAL_WEAPON,
   voiceOf(figureId) {

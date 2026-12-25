@@ -1,93 +1,65 @@
 {
-  "lament-for-a-warriors-soul": {
-    "name": "Fantasy: Lament for a Warrior's Soul",
-    "by": "RandomMind",
+  "cold-silence": {
+    "name": "Cold Silence",
+    "by": "Eponasoft",
     "licence": "CC0 1.0 Universal (public domain dedication)",
-    "page": "https://opengameart.org/content/fantasy-lament-for-a-warriors-soul",
+    "page": "https://opengameart.org/content/cold-silence",
     "downloaded": "2026-12-25",
     "files": {
-      "music/lament-for-a-warriors-soul.mp3": {
-        "download": "https://opengameart.org/sites/default/files/Lament_for_a_Warriors_Soul_REUPLOAD.mp3",
-        "sha256": "a754242196b16c9fc21f9c2d108d7022b56867e5503fe1c99cf85cc752d4176e"
+      "music/cold-silence.ogg": {
+        "download": "https://opengameart.org/sites/default/files/cold_silence.ogg",
+        "sha256": "3e1912ca41639c381caeff80995f8663db911bbdb23490ac83cbde8577555c11"
       }
     }
   },
-  "village-ruins": {
-    "name": "Village Ruins",
-    "by": "isaiah658",
+  "catacombs-chanting-loop": {
+    "name": "Catacombs Chanting Loop",
+    "by": "beardalaxy",
     "licence": "CC0 1.0 Universal (public domain dedication)",
-    "page": "https://opengameart.org/content/village-ruins",
+    "page": "https://opengameart.org/content/catacombs-chanting-loop",
     "downloaded": "2026-12-25",
     "files": {
-      "music/village-ruins.ogg": {
-        "download": "https://opengameart.org/sites/default/files/Village%20Ruins%20-%20isaiah658.ogg",
-        "sha256": "426f4e897495166306551f845f8b52735e58d5c337a745671ffb87a4b016d677"
+      "music/catacombs-chanting.ogg": {
+        "download": "https://opengameart.org/sites/default/files/catacombs_in_game.ogg",
+        "sha256": "24f566db2215567668e0aefff4c2923fbbe2929f589207be264d1cf343ab289f"
       }
     }
   },
-  "ambience-of-a-fallen-age": {
-    "name": "Ambience of a Fallen Age",
-    "by": "Umplix",
+  "confined-spaces": {
+    "name": "Confined Spaces",
+    "by": "Tsorthan Grove",
     "licence": "CC0 1.0 Universal (public domain dedication)",
-    "page": "https://opengameart.org/content/ambience-of-a-fallen-age",
+    "page": "https://opengameart.org/content/confined-spaces",
     "downloaded": "2026-12-25",
     "files": {
-      "music/the-abyss.opus": {
-        "download": "https://opengameart.org/sites/default/files/the_abyss.wav",
-        "sha256": "17b2dfc02c7a3feb5ef8f46a575fbe1636684dbff3a769989cdd393bad225734",
-        "packed": "as Opus, 192 kbit/s"
+      "music/confined-spaces.ogg": {
+        "download": "https://opengameart.org/sites/default/files/confined_spaces_ogg_0.7z",
+        "fileInDownload": "Confined Spaces A.ogg",
+        "sha256": "225274b9d75cb76969e38e6ebcc1ff4bf4f7646d5d36dd1340952ed21bba1ae5"
       }
     }
   },
-  "the-march-of-devils-dome": {
-    "name": "The March of Devils Dome",
-    "by": "Eldritch Grim",
+  "jrpg-pack-3-evil": {
+    "name": "JRPG Pack 3 Evil",
+    "by": "Juhani Junkala (SubspaceAudio)",
     "licence": "CC0 1.0 Universal (public domain dedication)",
-    "page": "https://opengameart.org/content/the-march-of-devils-dome",
+    "page": "https://opengameart.org/content/jrpg-pack-3-evil",
     "downloaded": "2026-12-25",
     "files": {
-      "music/the-march-of-devils-dome.mp3": {
-        "download": "https://opengameart.org/sites/default/files/the_march_of_devils_dome_2.mp3",
-        "sha256": "fb0de8ebe5fb9db27266c6442cfdee3508134ad0a5e41428afb9bf18ce9d0361"
-      }
-    }
-  },
-  "the-sad-battle": {
-    "name": "The Sad Battle",
-    "by": "Eldritch Grim",
-    "licence": "CC0 1.0 Universal (public domain dedication)",
-    "page": "https://opengameart.org/content/the-sad-battle",
-    "downloaded": "2026-12-25",
-    "files": {
-      "music/the-sad-battle.mp3": {
-        "download": "https://opengameart.org/sites/default/files/the_sad_battle_0.mp3",
-        "sha256": "7fa2d27b182ffa66ab872759c5bf52e2d60504d15a1ae7fa085396a21aefcb14"
-      }
-    }
-  },
-  "raiders-march": {
-    "name": "Raiders March",
-    "by": "Bobjt",
-    "licence": "CC0 1.0 Universal (public domain dedication)",
-    "page": "https://opengameart.org/content/raiders-march",
-    "downloaded": "2026-12-25",
-    "files": {
-      "music/raiders-march.ogg": {
-        "download": "https://opengameart.org/sites/default/files/raiders_march_-_loop.ogg",
-        "sha256": "49dd9f7a6ae995d9af8c85fc205daf21e41c42df8b36b8e3556b8a31aa222969"
-      }
-    }
-  },
-  "medieval-victory-theme": {
-    "name": "Medieval: Victory Theme",
-    "by": "RandomMind",
-    "licence": "CC0 1.0 Universal (public domain dedication)",
-    "page": "https://opengameart.org/content/medieval-victory-theme",
-    "downloaded": "2026-12-25",
-    "files": {
-      "music/victory.mp3": {
-        "download": "https://opengameart.org/sites/default/files/victory_0.mp3",
-        "sha256": "2d9efe57361c016ee8c86853abb8a5f58ba30d59dbae222537165c000eb080c4"
+      "music/ancient-evil-awakens.ogg": {
+        "download": "https://opengameart.org/sites/default/files/JRPG%20Music%20Pack%20%233%20%5BEvil%5D%20by%20Juhani%20Junkala.zip",
+        "fileInDownload": "Evil1 - Ancient Evil Awakens.ogg",
+        "sha256": "5e43125b1f10a6ee311c47dfb84f5e75d8e2202bfbe4d6fefd6806b19b5a1c05"
+      },
+      "music/catacombs.ogg": {
+        "download": "https://opengameart.org/sites/default/files/JRPG%20Music%20Pack%20%233%20%5BEvil%5D%20by%20Juhani%20Junkala.zip",
+        "fileInDownload": "Evil2 - Catacombs.ogg",
+        "sha256": "44d618737d133c62712411cec22e7d03cfb945da4910b829c6754efcd145973b"
+      },
+      "music/apocalypse.ogg": {
+        "download": "https://opengameart.org/sites/default/files/JRPG%20Music%20Pack%20%233%20%5BEvil%5D%20by%20Juhani%20Junkala.zip",
+        "fileInDownload": "Evil3 - Apocalypse.ogg",
+        "sha256": "e0174e05bdab72559c4ed12e23632638dca4076a1ae4557e8311959dc5a94bd3"
       }
     }
   },
