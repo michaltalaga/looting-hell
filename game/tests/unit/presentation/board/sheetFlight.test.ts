@@ -80,7 +80,9 @@ describe("the sheets on the way between a scene's board and where they are read"
     flight.follow([{ now: NAILED.close, close: NAILED.close }], 0.99999);
     expectAt(READ);
     expect(flight.follow([NAILED], 1)).toBe(true);
-    expect(sheet.getAttribute("style") ?? "").toBe("");
+    // Still seen, whatever the page's style does until it says they are read.
+    expect(sheet.style.transform).toBe("");
+    expect(sheet.style.opacity).toBe("1");
   });
 
   it("appear where they are read when there are none to follow", () => {

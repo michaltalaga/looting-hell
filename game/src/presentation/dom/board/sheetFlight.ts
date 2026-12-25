@@ -44,6 +44,8 @@ export class SheetFlight {
   follow(nailed: readonly SheetSight[], way: number): boolean {
     if (way >= 1) {
       this.land();
+      // Until the page says they are read, its style hides them: they stay seen meanwhile.
+      for (const sheet of this.sheets) sheet.style.opacity = "1";
       return true;
     }
     this.land();
