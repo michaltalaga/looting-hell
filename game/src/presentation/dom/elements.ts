@@ -80,6 +80,8 @@ export const COIN_ICON = [
 /** Marks what debug mode offers. */
 export const WRENCH_ICON = ["M14.7 6.3a4 4 0 0 0-5.3 5.3L3.5 17.5a2.1 2.1 0 0 0 3 3l5.9-5.9a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"];
 
+export const HOURGLASS_ICON = ["M6 3h12", "M6 21h12", "M7 3v3c0 3 5 4.5 5 6s-5 3-5 6v3", "M17 3v3c0 3-5 4.5-5 6s5 3 5 6v3"];
+
 export const ARROW_ICON = ["M5 12h14", "M13 6l6 6-6 6"];
 
 export const JAW_ICON = [

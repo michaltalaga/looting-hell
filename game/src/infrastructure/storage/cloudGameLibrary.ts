@@ -1,7 +1,7 @@
 import type { CampaignStep } from "../../domain/chronicle";
 import type { CampaignState } from "../../domain/model/campaign";
-import type { GameLibrary, SavedGame } from "../../domain/ports/gameLibrary";
-import { GamePlayedElsewhere } from "../../domain/ports/gameLibrary";
+import type { GameLibrary, GameSummary, SavedGame } from "../../domain/ports/gameLibrary";
+import { GamePlayedElsewhere, summaryOf } from "../../domain/ports/gameLibrary";
 
 /** Where the site's Worker keeps the player's games: their account's, or a guest's named by a cookie. */
 export const GAMES_ADDRESS = "/api/games";
@@ -21,16 +21,9 @@ export class GameLibraryError extends Error {
   }
 }
 
-/** What the list of games needs to show a game without loading it. */
-interface Summary {
-  readonly warbandTypeId: string;
-  readonly warbandName: string;
-  readonly battlesPlayed: number;
-}
-
 interface Listing {
   readonly id: string;
-  readonly summary: Partial<Summary>;
+  readonly summary: Partial<GameSummary>;
   readonly updatedAt: number;
 }
 
@@ -38,6 +31,9 @@ interface SavedState {
   readonly version: number;
   readonly campaign: CampaignState;
 }
+
+/** What is shown of a game whose summary doesn't tell. */
+const UNTOLD: Omit<SavedGame, "id" | "savedAt"> = { warbandTypeId: "", warbandName: "", battlesPlayed: 0, funds: null, band: [] };
 
 const NOT_FOUND = 404;
 const CONFLICT = 409;
@@ -54,7 +50,7 @@ export class CloudGameLibrary implements GameLibrary {
 
   async list(): Promise<readonly SavedGame[]> {
     const { games } = (await this.ask(GAMES_ADDRESS, { method: "GET" }).then((response) => response.json())) as { games: Listing[] };
-    return games.map(savedGameOf);
+    return Promise.all(games.map((listing) => this.savedGameOf(listing)));
   }
 
   async create(state: CampaignState): Promise<string> {
@@ -87,6 +83,12 @@ export class CloudGameLibrary implements GameLibrary {
     await this.ask(gameAddress(id), { method: "DELETE" });
   }
 
+  /** A game as its summary tells it; one saved before summaries told of the band is looked up whole. */
+  private async savedGameOf({ id, summary, updatedAt }: Listing): Promise<SavedGame> {
+    const campaign = summary.band ? null : await this.load(id).catch(() => null);
+    return { ...UNTOLD, ...summary, ...(campaign ? summaryOf(campaign) : {}), id, savedAt: updatedAt };
+  }
+
   /** Sends a request; a refusal is an error. */
   private async ask(address: string, init: RequestInit): Promise<Response> {
     const response = await this.send(address, init);
@@ -108,21 +110,10 @@ function gameAddress(id: string): string {
 }
 
 /** The campaign as it is kept, with its summary for the list. */
-function saveOf(campaign: CampaignState): { readonly summary: Summary; readonly state: SavedState } {
-  const { typeId, name, battlesPlayed } = campaign.warband;
-  return { summary: { warbandTypeId: typeId, warbandName: name, battlesPlayed }, state: { version: SAVE_VERSION, campaign } };
+function saveOf(campaign: CampaignState): { readonly summary: GameSummary; readonly state: SavedState } {
+  return { summary: summaryOf(campaign), state: { version: SAVE_VERSION, campaign } };
 }
 
 function jsonBody(body: unknown): { readonly headers: Record<string, string>; readonly body: string } {
   return { headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
-}
-
-function savedGameOf(listing: Listing): SavedGame {
-  return {
-    id: listing.id,
-    warbandTypeId: listing.summary.warbandTypeId ?? "",
-    warbandName: listing.summary.warbandName ?? "",
-    battlesPlayed: listing.summary.battlesPlayed ?? 0,
-    savedAt: listing.updatedAt,
-  };
 }

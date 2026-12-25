@@ -1,12 +1,37 @@
 import type { CampaignStep } from "../chronicle";
 import type { CampaignState } from "../model/campaign";
+import type { Fighter } from "../model/fighter";
+import { isRecovering } from "../model/fighter";
 
-/** One of the player's saved games, as the list of games shows it. */
-export interface SavedGame {
-  readonly id: string;
+/** One of a saved game's band, with what it takes to show them. */
+export interface SavedFighter extends Pick<Fighter, "name" | "recruitId" | "leadsAs"> {
+  readonly recovering: boolean;
+}
+
+/** What is told of a game without loading it. */
+export interface GameSummary {
   readonly warbandTypeId: string;
   readonly warbandName: string;
   readonly battlesPlayed: number;
+  readonly funds: number;
+  readonly band: readonly SavedFighter[];
+}
+
+export function summaryOf({ warband, funds }: CampaignState): GameSummary {
+  return {
+    warbandTypeId: warband.typeId,
+    warbandName: warband.name,
+    battlesPlayed: warband.battlesPlayed,
+    funds,
+    band: warband.fighters.map((fighter) => ({ name: fighter.name, recruitId: fighter.recruitId, ...(fighter.leadsAs ? { leadsAs: fighter.leadsAs } : {}), recovering: isRecovering(fighter) })),
+  };
+}
+
+/** One of the player's saved games, as the list of games shows it. */
+export interface SavedGame extends Omit<GameSummary, "funds"> {
+  readonly id: string;
+  /** Null for a game too old to be read. */
+  readonly funds: number | null;
   /** When it was last saved, in milliseconds since 1970. */
   readonly savedAt: number;
 }

@@ -13,8 +13,8 @@ export const PUT_ALL_PATH = "/internal/games/put-all";
 
 /** The largest save the store takes. A campaign's state is a few kilobytes, and a step of it well under one. */
 export const MAX_GAME_BYTES = 256 * 1024;
-/** The largest summary: a few words and numbers for the list. */
-export const MAX_SUMMARY_BYTES = 2 * 1024;
+/** The largest summary: a few words and numbers for the list, and a line for each of the band, of whom there may be any number. */
+export const MAX_SUMMARY_BYTES = 32 * 1024;
 
 const STATUS = { ok: 200, created: 201, noContent: 204, badRequest: 400, notFound: 404, notAllowed: 405, conflict: 409, tooLarge: 413 } as const;
 const GAME_ID = /^[0-9a-f-]{36}$/;

@@ -1,8 +1,7 @@
 import type { SettingStore } from "../domain/ports/settingStore";
-import type { CampLooks } from "../presentation/camp/road/campLook";
-import { campLooks } from "./campLooks";
-import { PIXEL_SIZES, pixelStyleId } from "./pixelSizes";
-import { TRIAL_FIGURES } from "./trialFigures";
+import type { ReadModel } from "../presentation/battle/babylon/modelLibrary";
+import { CampStyles } from "../presentation/camp/campStyles";
+import { campStyles } from "./campStyles";
 
 /** What every setting this browser keeps for the game starts with. */
 export const SETTINGS_PREFIX = "looting-hell.";
@@ -18,8 +17,7 @@ export function campSceneToOpen(search: string, settings: SettingStore): string 
   return new URLSearchParams(search).get("camp") ?? settings.read(CAMP_SCENE_SETTING) ?? CAMP_IN_3D;
 }
 
-/** What the camp is made of in the style this browser drew it in last. */
-export function campLooksToOpen(settings: SettingStore): CampLooks {
-  const last = settings.read(CAMP_STYLE_SETTING);
-  return campLooks(PIXEL_SIZES.some((size) => pixelStyleId(size) === last) ? TRIAL_FIGURES.pixel : TRIAL_FIGURES.smooth);
+/** The ways the camp can be drawn, in the one `?look=` in the address asks for, as in a battle, or the one this browser drew it in last. */
+export function campStylesToOpen(search: string, settings: SettingStore, read: ReadModel): CampStyles {
+  return new CampStyles(campStyles(read), { asked: new URLSearchParams(search).get("look"), last: settings.read(CAMP_STYLE_SETTING), remember: (styleId) => settings.write(CAMP_STYLE_SETTING, styleId) });
 }

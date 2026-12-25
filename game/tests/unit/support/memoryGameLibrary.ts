@@ -1,7 +1,7 @@
 import type { CampaignStep } from "../../../src/domain/chronicle";
 import type { CampaignState } from "../../../src/domain/model/campaign";
 import type { GameLibrary, SavedGame } from "../../../src/domain/ports/gameLibrary";
-import { GamePlayedElsewhere } from "../../../src/domain/ports/gameLibrary";
+import { GamePlayedElsewhere, summaryOf } from "../../../src/domain/ports/gameLibrary";
 
 /** Keeps games in memory, numbering them from one; each call can be made to fail. */
 export class MemoryGameLibrary implements GameLibrary {
@@ -18,7 +18,7 @@ export class MemoryGameLibrary implements GameLibrary {
   list(): Promise<readonly SavedGame[]> {
     return this.answer(() =>
       [...this.games]
-        .map(([id, state]) => ({ id, warbandTypeId: state.warband.typeId, warbandName: state.warband.name, battlesPlayed: state.warband.battlesPlayed, savedAt: this.savedAt.get(id) ?? 0 }))
+        .map(([id, state]) => ({ ...summaryOf(state), id, savedAt: this.savedAt.get(id) ?? 0 }))
         .sort((a, b) => b.savedAt - a.savedAt)
     );
   }

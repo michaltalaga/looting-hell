@@ -37,6 +37,13 @@ test("the title, the player's games and the choice of a warband fit a laptop's w
   await expectToFit(page, "the choice of a warband");
 });
 
+test("the games of a player with several fit a laptop's window", async ({ page }) => {
+  for (const warband of ["Mad Meg's mob", "Landsknecht company", "Mad Meg's mob"]) await startGame(page, warband);
+  await page.goto("/games");
+  await expect(page.getByRole("button", { name: "Continue" })).toHaveCount(3);
+  await expectToFit(page, "the games");
+});
+
 test.describe("on the computer that serves the game", () => {
   test.use(OWN_COMPUTER);
 

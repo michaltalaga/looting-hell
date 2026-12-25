@@ -30,6 +30,11 @@ export function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
 
+/** How far a campaign has come, such as "After 4 battles". */
+export function campaignTime(battlesPlayed: number): string {
+  return battlesPlayed === 0 ? "Before the first battle" : `After ${plural(battlesPlayed, "battle", "battles")}`;
+}
+
 export function capitalised(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }

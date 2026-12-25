@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { DatabaseSync } from "node:sqlite";
-import { answerGames, MAX_GAME_BYTES } from "../../worker/games/gamesApi.ts";
+import { answerGames, MAX_GAME_BYTES, MAX_SUMMARY_BYTES } from "../../worker/games/gamesApi.ts";
 import { answerGamesRequest, GUEST_COOKIE, type GamesNamespace, type GamesRoute } from "../../worker/games/players.ts";
 import { MAX_GAMES_PER_PLAYER, MAX_STEPS_PER_GAME, SavedGames, type SqlRunner, type SqlValue } from "../../worker/games/savedGames.ts";
 
@@ -160,7 +160,7 @@ describe("the games API of a player's object", () => {
     assert.equal((await send(games, "POST", "/api/games", { state: {} })).status, 400);
     for (const steps of ["one", [{}], [{ number: 0 }], [{ number: 1.5 }]]) assert.equal((await send(games, "POST", "/api/games", { ...write("x"), steps })).status, 400);
     assert.equal((await send(games, "POST", "/api/games", { summary: [], state: {} })).status, 400);
-    assert.equal((await send(games, "POST", "/api/games", { summary: { name: "x".repeat(3000) }, state: {} })).status, 413);
+    assert.equal((await send(games, "POST", "/api/games", { summary: { name: "x".repeat(MAX_SUMMARY_BYTES) }, state: {} })).status, 413);
     assert.equal((await send(games, "POST", "/api/games", { summary: {}, state: "x".repeat(MAX_GAME_BYTES) })).status, 413);
     assert.deepEqual(games.list(), []);
   });

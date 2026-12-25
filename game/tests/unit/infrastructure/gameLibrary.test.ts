@@ -3,7 +3,7 @@ import { CloudGameLibrary, GameLibraryError, SAVE_VERSION } from "../../../src/i
 import { LibraryCampaignStore } from "../../../src/infrastructure/storage/libraryCampaignStore";
 import { MemoryGameLibrary } from "../support/memoryGameLibrary";
 import type { CampaignStep } from "../../../src/domain/chronicle";
-import { GamePlayedElsewhere } from "../../../src/domain/ports/gameLibrary";
+import { GamePlayedElsewhere, summaryOf } from "../../../src/domain/ports/gameLibrary";
 import { NOW, context, newCampaign, withFunds } from "../support/fixtures";
 
 const state = newCampaign(context());
@@ -30,16 +30,26 @@ describe("games kept in the cloud", () => {
     expect(asked[0]?.init.method).toBe("POST");
     expect(asked[0]?.init.credentials).toBe("same-origin");
     expect(bodyOf(asked[0]?.init ?? {})).toEqual({
-      summary: { warbandTypeId: state.warband.typeId, warbandName: state.warband.name, battlesPlayed: 0 },
+      summary: { warbandTypeId: state.warband.typeId, warbandName: state.warband.name, battlesPlayed: 0, funds: state.funds, band: state.warband.fighters.map(({ name, recruitId }) => ({ name, recruitId, recovering: false })) },
       state: { version: SAVE_VERSION, campaign: state },
     });
   });
 
-  it("lists games from their summaries, filling in what an odd summary lacks", async () => {
-    const { library } = site(json({ games: [{ id: "g1", summary: { warbandTypeId: "mob", warbandName: "Mob", battlesPlayed: 2 }, createdAt: 1, updatedAt: 5 }, { id: "g2", summary: {}, createdAt: 1, updatedAt: 3 }] }));
+  it("lists games from their summaries", async () => {
+    const summary = { warbandTypeId: "mob", warbandName: "Mob", battlesPlayed: 2, funds: 70, band: [{ name: "Griet", recruitId: "leader", recovering: true }] };
+    const { library, asked } = site(json({ games: [{ id: "g1", summary, createdAt: 1, updatedAt: 5 }] }));
+    expect(await library.list()).toEqual([{ ...summary, id: "g1", savedAt: 5 }]);
+    expect(asked).toHaveLength(1);
+  });
+
+  it("looks up whole a game listed before summaries told of its band, and lists it without where that fails too", async () => {
+    const older = { warbandTypeId: state.warband.typeId, warbandName: "Mob", battlesPlayed: 0 };
+    const listings = ["g1", "g2", "g3"].map((id) => ({ id, summary: id === "g3" ? {} : older, createdAt: 1, updatedAt: 5 }));
+    const { library } = site(json({ games: listings }), json({ state: { version: SAVE_VERSION, campaign: state } }), json({ state: { version: SAVE_VERSION + 1, campaign: {} } }), new Error("offline"));
     expect(await library.list()).toEqual([
-      { id: "g1", warbandTypeId: "mob", warbandName: "Mob", battlesPlayed: 2, savedAt: 5 },
-      { id: "g2", warbandTypeId: "", warbandName: "", battlesPlayed: 0, savedAt: 3 },
+      { ...summaryOf(state), id: "g1", savedAt: 5 },
+      { ...older, funds: null, band: [], id: "g2", savedAt: 5 },
+      { warbandTypeId: "", warbandName: "", battlesPlayed: 0, funds: null, band: [], id: "g3", savedAt: 5 },
     ]);
   });
 

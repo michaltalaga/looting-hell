@@ -3,7 +3,7 @@ import type { CampaignState } from "../domain/model/campaign";
 import { openLedger } from "../domain/model/campaign";
 import type { Fighter } from "../domain/model/fighter";
 import type { HomeState } from "../domain/model/home";
-import type { Warband } from "../domain/model/warband";
+import type { Warband, WarbandType } from "../domain/model/warband";
 import { findRecruit, joinedBy } from "../domain/model/warband";
 import type { BandStart } from "../domain/rules/bandStart";
 import type { CampaignContext } from "./campaignContext";
@@ -30,7 +30,7 @@ export function createCampaign(context: CampaignContext, warbandTypeId: string, 
     if (!recruit) throw new Error(`Starting roster names unknown recruit "${starter.recruitId}"`);
     return joinedBy(current, newFighter(current, recruit, starter.name));
   }, empty);
-  const funds = (type.startingFunds ?? context.theme.startingFunds) + start.extraFunds(type);
+  const funds = fundsToStart(context, type, start);
   const home: HomeState = { levels: Object.fromEntries((type.startingBuildings ?? []).map((building) => [building.id, building.level])) };
   const campaign: CampaignState = {
     themeId: context.theme.id,
@@ -45,6 +45,11 @@ export function createCampaign(context: CampaignContext, warbandTypeId: string, 
     battlesSinceUpkeep: 0,
   };
   return warband.fighters.reduce((current, fighter) => withPast(context, current, fighter, start.experience(context.random)), campaign);
+}
+
+/** What a band of this type sets out with in its coffer. */
+export function fundsToStart(context: CampaignContext, type: WarbandType, start: BandStart): number {
+  return (type.startingFunds ?? context.theme.startingFunds) + start.extraFunds(type);
 }
 
 /** The campaign with a fighter who has seen this much before it began, and has the levels that come with it. */

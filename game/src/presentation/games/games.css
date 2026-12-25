@@ -1,14 +1,31 @@
-/* The games screen: the player's saved games as cards, and the warbands to choose from, in the camp's colours. */
+/* The games screen: the player's warbands, or those to choose from, standing side by side before Hell, with nothing round them. */
+.games-app {
+  /* The picture was taken of the game's own ground before the gate of Hell (`afterBattle/`), without the gate. The ground is darkened where words stand on it. */
+  --darkened: linear-gradient(to bottom, rgb(10 6 4 / 0.55), rgb(10 6 4 / 0.1) 26% 52%, rgb(10 6 4 / 0.86) 78%);
+  background:
+    var(--darkened),
+    #120e0b url("./before-hell.webp") center / cover;
+}
+/* In more rows than one, words stand on the bright horizon too. */
+.games-app:has(.troop:nth-child(6)) {
+  --darkened: linear-gradient(to bottom, rgb(10 6 4 / 0.55), rgb(10 6 4 / 0.72) 30%);
+}
+/* Only a crowd scrolls: it would cut off a weapon held high in a single row. */
+.troops:has(.troop:nth-child(6)) {
+  overflow-y: auto;
+}
 .games {
-  width: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 36px 32px 48px;
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 26px;
+  gap: 14px;
+  width: 100%;
+  max-width: 1760px;
+  margin: 0 auto;
+  padding: 18px 32px 20px;
+  text-shadow: 0 1px 3px #000, 0 0 12px rgb(0 0 0 / 0.8);
 }
-/* The logo in the corner, and the heading as tall as it, so that nothing else reaches it. */
+/* The logo in the corner, and the heading beside it. */
 .games-app > .logo {
   --logo-width: 100px;
   position: absolute;
@@ -16,39 +33,39 @@
   left: 16px;
 }
 .games-heading {
-  display: grid;
-  place-content: center;
-  min-height: 78px;
   font-size: 2.6rem;
   text-align: center;
   color: var(--gold);
-  text-shadow: 0 2px 0 #000;
 }
 .games-waiting,
 .games-problem {
+  margin: auto;
   text-align: center;
-  font-size: 1.15rem;
+  font-size: 1.3rem;
 }
 .games-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 10px 14px;
+}
+.games .button {
+  text-shadow: none;
+}
+.games .button:not(.button-primary, .button-danger) {
+  background: rgb(18 14 11 / 0.72);
+}
+.games .button:not(.button-primary, .button-danger):hover:not(:disabled) {
+  background: #2a1d15;
 }
 .guest-note {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px 20px;
-  padding: 12px 16px;
-  border: 1px dashed var(--gold-tag-text);
-  border-radius: 6px;
-  background: var(--gold-tag);
+  justify-content: center;
+  gap: 6px 16px;
   color: var(--gold-tag-text);
-}
-.guest-note p {
-  flex: 1 1 360px;
 }
 .button-danger {
   border-color: #b3402a;
@@ -57,222 +74,154 @@
   font-weight: 700;
 }
 
-/* Saved games */
-.slots {
+/* The warbands side by side, as large as the window lets them be; so many that they would be too small to see stand in more rows. */
+.troops {
+  flex: 1 1 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+  /* The rows are shared by all: the band, its name, what is told of it, its buttons. So they all stand on one line. */
+  grid-auto-rows: minmax(200px, 1fr) auto auto auto;
+  gap: 5px 24px;
+  width: 100%;
+  /* Few stand near each other, not at the window's ends: each has the width that a band as tall as the window leaves it takes. */
+  max-width: calc(var(--troops) * 84vh);
+  min-height: 0;
+  margin: 0 auto;
 }
-.slot {
+.troop {
   display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 14px 18px;
-  padding: 18px;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  background: linear-gradient(160deg, #2a2019, var(--card) 55%, var(--card-dim));
-  box-shadow: inset 0 0 0 1px #00000040, 0 6px 18px #00000066;
-}
-.slot-emblem {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  width: 72px;
-  height: 104px;
-  border-radius: 50% 50% 8px 8px;
-  background: radial-gradient(circle at 50% 70%, #d9673a40, transparent 70%);
-}
-.slot-text {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.slot-text h2 {
-  font-size: 1.45rem;
-  color: var(--text);
-}
-.slot-buttons {
-  grid-column: 1 / -1;
-  display: flex;
-  gap: 10px;
-}
-.slot-buttons .button-primary {
-  flex: 1;
-}
-.slot-confirm {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-.slot-confirm .slot-buttons .button {
-  flex: 1;
-}
-.slot-new {
-  grid-template-columns: 1fr;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
   justify-items: center;
-  align-content: center;
-  min-height: 190px;
-  border: 2px dashed #6b5b48;
-  background: var(--card-dim);
-  box-shadow: none;
-  color: var(--ember-text);
-  font: inherit;
-  font-family: var(--display);
-  font-size: 1.5rem;
-  cursor: pointer;
-}
-.slot-new:hover:not(:disabled) {
-  border-color: var(--ember);
-  background: #241a14;
-}
-.slot-new:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 3px;
-}
-.slot-plus {
-  position: relative;
-  width: 44px;
-  height: 44px;
-  border: 2px solid var(--ember);
-  border-radius: 50%;
-}
-.slot-plus::before,
-.slot-plus::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 20px;
-  height: 3px;
-  background: var(--ember);
-  transform: translate(-50%, -50%);
-}
-.slot-plus::after {
-  transform: translate(-50%, -50%) rotate(90deg);
-}
-
-/* How a new band starts: the choice with what it means under it */
-.band-starts {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  min-width: 0;
   text-align: center;
 }
-/* With the choice under it, the heading needn't be as tall as the logo: the two together are taller. */
-.games-heading:has(+ .band-starts) {
+.troop-picture {
+  justify-self: stretch;
   min-height: 0;
+  /* Weapons held high reach over the band's heads. */
+  padding-top: 7vh;
+  transition: filter 0.2s ease;
 }
-
-/* Warbands to choose from */
-.bands {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 0 24px;
+.troop-picture-open {
+  cursor: pointer;
 }
-/* Each card's parts sit in rows shared across the cards, so their figures and buttons line up. */
-.band {
-  display: grid;
-  grid-row: span 6;
-  grid-template-rows: subgrid;
-  align-content: start;
-  gap: 14px;
-  padding: 24px;
-  border: 1px solid var(--line-strong);
-  border-top: 3px solid var(--ember);
-  border-radius: 8px;
-  background: linear-gradient(180deg, #2a1d16, var(--card) 40%, var(--card-dim));
-  box-shadow: 0 10px 28px #00000080;
-  margin-bottom: 24px;
+.troop-picture-open:hover,
+.troop:has(.button-primary:is(:hover, :focus-visible)) .troop-picture {
+  filter: brightness(1.22) drop-shadow(0 0 14px rgb(255 150 70 / 0.45));
 }
-.band-name {
-  font-size: 1.9rem;
-  color: var(--gold);
+.troop-name {
+  font-size: 1.75rem;
+  line-height: 1.1;
+  color: var(--text);
 }
-.band-tagline {
+.troop-told {
+  text-wrap: balance;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.troop-tagline {
   font-style: italic;
   color: var(--body);
 }
-.band-figures {
+.troop-facts {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
   justify-content: center;
-  gap: 4px;
-  padding: 18px 10px 10px;
-  border-radius: 8px;
-  background:
-    radial-gradient(ellipse at 50% 85%, #d9673a38, transparent 70%),
-    #16110d;
-  border: 1px solid var(--line);
+  gap: 2px 20px;
+  font-size: 1.15rem;
 }
-.figure-leader {
-  transform: scale(1.15);
-  transform-origin: 50% 100%;
-  margin: 0 6px;
+.troop-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
 }
-.band-roster {
-  text-align: center;
+.troop-played {
+  color: var(--muted);
 }
-.band-abilities {
-  list-style: none;
+.troop-abilities {
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  list-style: none;
+  color: var(--body);
 }
-.band-abilities li {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-left: 12px;
-  border-left: 2px solid var(--gold-tag-text);
-}
-.band-ability-name {
+.troop-ability {
   font-family: var(--display);
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   color: var(--gold-tag-text);
 }
-.band-choose {
-  align-self: end;
+.troop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 10px;
+  padding: 5px 0 6px;
+}
+.troop-actions .button {
+  min-height: 44px;
+}
+.troop-actions .button-primary {
+  min-width: 150px;
 }
 
+/* How a new band starts: the choice, with what it means beside it. */
+.band-starts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+}
+
+/* On a wide window the page is the window, and only a crowd of warbands scrolls. */
+@media (min-width: 601px) {
+  .games-app {
+    height: 100vh;
+  }
+  .games {
+    min-height: 0;
+  }
+}
+/* On a phone the warbands stand one under another, and the page scrolls. */
 @media (max-width: 600px) {
+  .games-app {
+    --darkened: linear-gradient(to bottom, rgb(10 6 4 / 0.55), rgb(10 6 4 / 0.78) 30%);
+  }
   .games-app > .logo {
     position: static;
     margin: 12px auto 0;
   }
   .games {
-    padding: 0 14px 36px;
+    padding: 0 14px 28px;
   }
   .games-heading {
-    min-height: 0;
     font-size: 2rem;
+  }
+  .troops {
+    flex: none;
+    grid-auto-rows: 300px auto auto auto;
+    overflow: visible;
+  }
+  .troop-picture {
+    padding-top: 50px;
   }
 }
-
-/* In a low window everything stands closer, so that a warband is chosen without scrolling. */
+/* In a low window everything stands closer, to leave the warbands their room. */
 @media (max-height: 760px) and (min-width: 601px) {
   .games {
-    padding: 14px 32px;
-    gap: 12px;
+    gap: 8px;
+    padding: 10px 32px 12px;
   }
   .games-heading {
     font-size: 2rem;
   }
-  .band-starts {
-    gap: 2px;
+  .troops {
+    row-gap: 3px;
   }
-  .band {
-    gap: 8px;
-    margin-bottom: 8px;
-    padding: 14px 20px;
-  }
-  .band-figures {
-    padding: 8px 10px;
+  .troop-name {
+    font-size: 1.5rem;
   }
 }

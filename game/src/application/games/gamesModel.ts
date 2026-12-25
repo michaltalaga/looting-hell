@@ -3,9 +3,10 @@ import { findRecruit } from "../../domain/model/warband";
 import type { SavedGame } from "../../domain/ports/gameLibrary";
 import type { BandStart } from "../../domain/rules/bandStart";
 import type { CampaignContext } from "../campaignContext";
-import { figureOf } from "../figures";
-import { plural } from "../view/words";
-import type { FigureModel, GamesScreenModel, GamesViewModel, SavedGameCardModel, StartsModel, WarbandChoiceModel } from "./gamesView";
+import { figureInBand, figureOf } from "../figures";
+import { fundsToStart } from "../newCampaign";
+import { campaignTime, money } from "../view/words";
+import type { BandMemberModel, GamesScreenModel, GamesViewModel, SavedGameCardModel, StartsModel, WarbandChoiceModel } from "./gamesView";
 
 /** Where the games screen is: waiting for the list, showing it, choosing a new game's warband, or unable to reach the games. */
 export type GamesStage = "loading" | "list" | "choose" | "failed";
@@ -61,12 +62,13 @@ function startsModel(chosen: BandStart, starts: readonly BandStart[]): StartsMod
 
 function savedGameCard(game: SavedGame, state: GamesState, context: CampaignContext): SavedGameCardModel {
   const type = context.theme.warbandTypes.find((candidate) => candidate.id === game.warbandTypeId);
-  const figures = type ? figuresOf(type, type.startingRoster) : [];
   return {
     gameId: game.id,
+    warbandTypeId: game.warbandTypeId,
     warbandName: game.warbandName,
-    emblem: figures.find((figure) => figure.leader) ?? figures[0] ?? null,
-    battlesLabel: game.battlesPlayed === 0 ? "No battles yet" : `${plural(game.battlesPlayed, "battle", "battles")} fought`,
+    band: type ? game.band.map((fighter) => ({ recruitId: fighter.recruitId, figure: figureInBand(fighter.name, fighter, type), recovering: fighter.recovering })) : [],
+    fundsLabel: game.funds === null ? null : money(game.funds, context),
+    timeLabel: campaignTime(game.battlesPlayed),
     savedAt: game.savedAt,
     confirmingDelete: state.confirming === game.id,
   };
@@ -78,7 +80,8 @@ function warbandChoice(type: WarbandType, start: BandStart, context: CampaignCon
     warbandTypeId: type.id,
     name: type.name,
     tagline: type.tagline,
-    figures: figuresOf(type, roster),
+    band: startingBand(type, roster),
+    fundsLabel: money(fundsToStart(context, type, start), context),
     rosterLabel: rosterLabel(type, roster),
     abilities: type.abilities.flatMap((grant) => {
       const ability = context.theme.abilities.find((candidate) => candidate.id === grant.id);
@@ -88,11 +91,10 @@ function warbandChoice(type: WarbandType, start: BandStart, context: CampaignCon
   };
 }
 
-/** Starting fighters of the warband, each as a figure. */
-function figuresOf(type: WarbandType, roster: readonly StartingFighter[]): FigureModel[] {
-  return roster.flatMap((starter) => {
-    const recruit = findRecruit(type, starter.recruitId);
-    return recruit ? [figureOf(starter.name, recruit)] : [];
+function startingBand(type: WarbandType, roster: readonly StartingFighter[]): BandMemberModel[] {
+  return roster.flatMap(({ name, recruitId }) => {
+    const recruit = findRecruit(type, recruitId);
+    return recruit ? [{ recruitId, figure: figureOf(name, recruit), recovering: false }] : [];
   });
 }
 

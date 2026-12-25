@@ -4,7 +4,7 @@ import type { BattleOutcome } from "../../domain/model/aftermath";
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignContext } from "../campaignContext";
 import type { ActionModel, HistoryModel, PastMomentModel } from "../view/viewModel";
-import { improvementName, injuryName, missionName, money, plural } from "../view/words";
+import { campaignTime, improvementName, injuryName, missionName, money } from "../view/words";
 
 const HEADING = "Go back";
 const OUTCOMES: Readonly<Record<BattleOutcome, string>> = { won: "Won", lost: "Lost", draw: "Drew" };
@@ -175,5 +175,5 @@ function nameFor(state: CampaignState, context: CampaignContext): string {
   const { battlesPlayed } = state.warband;
   if (state.phase === "muster" && state.missionId) return before(state.missionId, context);
   if (state.phase === "aftermath" && state.lastAftermath?.missionId) return `After ${missionName(context, state.lastAftermath.missionId)}`;
-  return battlesPlayed === 0 ? "Before the first battle" : `After ${plural(battlesPlayed, "battle", "battles")}`;
+  return campaignTime(battlesPlayed);
 }

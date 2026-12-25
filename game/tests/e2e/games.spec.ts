@@ -2,15 +2,17 @@ import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { signInAs } from "./signInPage.ts";
-import { funds } from "./campPage.ts";
+import { chooseMission, funds } from "./campPage.ts";
 import { isSave, SEED } from "./newGame.ts";
+import { expectPicturesShown } from "./pictures.ts";
 
 /** Layout only, at the threshold that absorbs edges drawn differently by Chromium's builds (docs/memory.md). */
 const LAYOUT_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("gamesLayout.css", import.meta.url)) };
 const PHONE = { width: 390, height: 844 };
 
 const list = (page: Page) => page.getByTestId("games-list");
-const slot = (page: Page, warband: string) => page.getByRole("article", { name: warband });
+/** A warband on either screen, with what is told of it. */
+const troop = (page: Page, warband: string) => page.getByRole("article", { name: warband });
 
 /** Opens the list of games from the title screen, as a player does. The title's intro is skipped (less motion) so a busy machine can't outlast the wait; the games screens are then seen with full motion. */
 async function openGames(page: Page): Promise<void> {
@@ -42,20 +44,49 @@ test("a guest starts a game with the warband they choose, and finds it in their 
   await page.getByRole("button", { name: "New game" }).click();
   const choices = page.getByTestId("games-choose");
   await expect(choices.getByRole("heading", { level: 2 })).toHaveText(["Mad Meg's mob", "Landsknecht company"]);
-  await expect(slot(page, "Landsknecht company").getByRole("img")).toHaveCount(6);
+  await expect(troop(page, "Landsknecht company").getByRole("img")).toHaveCount(6);
+  await expect(troop(page, "Landsknecht company")).toContainText("600 gold");
   await page.getByRole("button", { name: "Back" }).click();
   await expect(list(page)).toBeVisible();
 
   await newGame(page, "Landsknecht company");
-  await expect(slot(page, "Landsknecht company")).toContainText("No battles yet");
-  await slot(page, "Landsknecht company").getByRole("button", { name: "Continue" }).click();
+  await troop(page, "Landsknecht company").getByRole("button", { name: "Continue" }).click();
   await expect(funds(page)).toContainText("600 gold");
+});
+
+// Its camp and its mission are opened too, which are quicker without 3D.
+test.describe("in a browser without 3D", () => {
+  test.use({ draws3d: false });
+
+  test("a game shows its whole band in full view, its gold and how many battles it has fought, and a click on the band goes on with it", async ({ page }) => {
+    await openGames(page);
+    await newGame(page, "Mad Meg's mob");
+    const mob = troop(page, "Mad Meg's mob");
+    const fighters = mob.getByRole("img");
+    await expect(fighters).toHaveCount(6);
+    await expectPicturesShown(fighters.locator("img"));
+    // A fighter's picture has room above their head for a weapon held high, which may reach past the window's edge.
+    for (const fighter of await fighters.all()) await expect(fighter).toBeInViewport({ ratio: 0.9 });
+    await expect(mob).toContainText("500 gold");
+    await expect(mob).toContainText("Before the first battle");
+
+    await fighters.first().click();
+    await expect(page.getByTestId("camp-screen")).toBeVisible();
+    await chooseMission(page, "Break into the counting house");
+    const saved = page.waitForResponse(isSave);
+    await page.getByRole("button", { name: "Quick battle" }).click();
+    await saved;
+    const gold = (await funds(page).textContent()) ?? "";
+    await page.goto("/games");
+    await expect(mob).toContainText("After 1 battle");
+    await expect(mob).toContainText(/\d+ gold/.exec(gold)?.[0] ?? "no gold told");
+  });
 });
 
 test("a game is deleted only once the player confirms", async ({ page }) => {
   await openGames(page);
   await newGame(page, "Mad Meg's mob");
-  const game = slot(page, "Mad Meg's mob");
+  const game = troop(page, "Mad Meg's mob");
   await game.getByRole("button", { name: "Delete Mad Meg's mob" }).click();
   await game.getByRole("button", { name: "Keep" }).click();
   await expect(page.locator("[data-game]")).toHaveCount(1);
@@ -93,8 +124,8 @@ test("the games screens are laid out tidily on a desktop and a phone", async ({ 
   await openGames(page);
   await newGame(page, "Mad Meg's mob");
   await newGame(page, "Landsknecht company");
-  // Times differ run to run; their place on the card is what counts.
-  const mask = [page.locator(".slot-text .small")];
+  // Times differ run to run; their place under the band is what counts.
+  const mask = [page.locator(".troop-played")];
   await expect(page).toHaveScreenshot("list-desktop.png", { ...LAYOUT_ONLY, mask });
   await page.getByRole("button", { name: "New game" }).click();
   await expect(page).toHaveScreenshot("choose-desktop.png", { ...LAYOUT_ONLY, fullPage: true });
@@ -103,4 +134,9 @@ test("the games screens are laid out tidily on a desktop and a phone", async ({ 
   await page.getByRole("button", { name: "Back" }).click();
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("list-phone.png", { ...LAYOUT_ONLY, mask, fullPage: true });
+  // The band below holds its weapons up to the first game's buttons, and mustn't take the clicks meant for them.
+  const above = page.locator("[data-game]").first().getByRole("button", { name: /^Delete/ });
+  const { width, height } = (await above.boundingBox())!;
+  await above.click({ position: { x: width / 2, y: height - 4 } });
+  await expect(page.getByText("Delete this game for good?")).toBeVisible();
 });

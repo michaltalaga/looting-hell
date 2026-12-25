@@ -6,8 +6,9 @@ import type { CampaignContext } from "../../../../src/application/campaignContex
 import type { BandStart } from "../../../../src/domain/rules/bandStart";
 import { BAND_STARTS, LEADER_ONLY, READY_BAND } from "../../../../src/rules/starts/bandStarts";
 import { DIVINE } from "../../../../src/themes/divine/divineTheme";
+import { campaignTime } from "../../../../src/application/view/words";
 import { MemoryGameLibrary } from "../../support/memoryGameLibrary";
-import { RecordingNavigator, context, newCampaign, run } from "../../support/fixtures";
+import { RecordingNavigator, context, newCampaign, run, withFunds } from "../../support/fixtures";
 
 class FakeView implements GamesView {
   readonly models: GamesViewModel[] = [];
@@ -84,20 +85,33 @@ describe("games screen", () => {
     expect(begun).toEqual(["landsknechts"]);
   });
 
-  it("describes each saved game: its warband, its leader, and how many battles it fought", async () => {
+  it("describes each saved game: its warband, everybody in it, its gold, and how far it has come", async () => {
     const library = new MemoryGameLibrary();
     const ctx = context();
-    await library.create(newCampaign(ctx));
-    await library.create({ ...newCampaign(ctx), warband: { ...newCampaign(ctx).warband, battlesPlayed: 1 } });
-    await library.create({ ...newCampaign(ctx), warband: { ...newCampaign(ctx).warband, battlesPlayed: 3, typeId: "gone" } });
+    const fresh = withFunds(newCampaign(ctx), 123);
+    const { warband } = fresh;
+    const [leader, ...others] = warband.fighters;
+    await library.create(fresh);
+    await library.create({ ...fresh, warband: { ...warband, battlesPlayed: 1, fighters: others.map((fighter, index) => (index === 0 ? { ...fighter, leadsAs: leader?.recruitId ?? "", condition: { kind: "recovering", injuryId: "leg", battlesToMiss: 2 } } : fighter)) } });
+    await library.create({ ...fresh, warband: { ...warband, battlesPlayed: 3, typeId: "gone" } });
     const { view } = await started({ library, ctx });
-    const [gone, one, none] = view.screen("list").games;
-    expect(none?.warbandName).toBe(ctx.theme.warbandTypes[0]?.name);
-    expect(none?.battlesLabel).toBe("No battles yet");
-    expect(none?.emblem?.leader).toBe(true);
-    expect(one?.battlesLabel).toBe("1 battle fought");
-    expect(gone?.battlesLabel).toBe("3 battles fought");
-    expect(gone?.emblem).toBeNull();
+    const [gone, headless, first] = view.screen("list").games;
+    expect(first?.warbandName).toBe(ctx.theme.warbandTypes[0]?.name);
+    expect(first?.band.map(({ figure }) => figure.name)).toEqual(warband.fighters.map(({ name }) => name));
+    expect(first?.band.filter(({ figure }) => figure.leader).map(({ recruitId }) => recruitId)).toEqual([leader?.recruitId]);
+    expect(first?.band.some(({ recovering }) => recovering)).toBe(false);
+    expect(first?.fundsLabel).toContain("123");
+    expect([first, headless, gone].map((game) => game?.timeLabel)).toEqual([0, 1, 3].map(campaignTime));
+    // Whoever took over from a dead leader leads, hurt or not.
+    expect(headless?.band.map(({ figure, recovering }) => [figure.leader, recovering])).toEqual(others.map((_, index) => [index === 0, index === 0]));
+    expect(gone?.band).toEqual([]);
+  });
+
+  it("tells no gold of a game too old to be read", async () => {
+    const library = new MemoryGameLibrary();
+    library.list = () => Promise.resolve([{ id: "old", warbandTypeId: "mad-megs-mob", warbandName: "Mad Meg's mob", battlesPlayed: 2, funds: null, band: [], savedAt: 1 }]);
+    const { view } = await started({ library });
+    expect(view.screen("list").games.map(({ fundsLabel, band }) => [fundsLabel, band])).toEqual([[null, []]]);
   });
 
   it("asks a guest to sign in to keep their games, and opens the account page when they do", async () => {
@@ -140,7 +154,8 @@ describe("games screen", () => {
     const { starts, warbands: [band] } = view.screen("choose");
     expect(starts?.choices.filter((choice) => choice.chosen).map((choice) => choice.id)).toEqual([LEADER_ONLY.id]);
     expect(starts?.note).not.toBe(usual.starts?.note);
-    expect(band?.figures.map((figure) => figure.leader)).toEqual([true]);
+    expect(band?.band.map(({ figure }) => figure.leader)).toEqual([true]);
+    expect(band?.fundsLabel).not.toBe(usual.warbands[0]?.fundsLabel);
     await controller.handle({ type: "pick", warbandTypeId: band?.warbandTypeId ?? "" });
     expect([...library.games.values()].map((game) => game.warband.fighters.length)).toEqual([1]);
   });
@@ -224,7 +239,7 @@ describe("games screen", () => {
     const [choice] = view.screen("choose").warbands;
     const type = ctx.theme.warbandTypes[0];
     expect(choice?.name).toBe(type?.name);
-    expect(choice?.figures).toHaveLength(type?.startingRoster.length ?? -1);
+    expect(choice?.band).toHaveLength(type?.startingRoster.length ?? -1);
     expect(choice?.abilities.length).toBe(type?.abilities.length);
     expect(choice?.chooseLabel).toContain(type?.name);
   });

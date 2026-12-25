@@ -1,33 +1,43 @@
-import type { GamesIntent, GamesScreenModel, GamesView, GamesViewModel, SavedGameCardModel, StartsModel, WarbandChoiceModel } from "../../application/games/gamesView";
+import type { BandMemberModel, GamesIntent, GamesScreenModel, GamesView, GamesViewModel, SavedGameCardModel, StartsModel, WarbandChoiceModel } from "../../application/games/gamesView";
 import type { Unsubscribe } from "../../domain/ports/eventBus";
-import { el } from "../dom/elements";
+import { bandTogether } from "../camp/bandTogether";
+import type { CampStyles } from "../camp/campStyles";
+import { COIN_ICON, el, HOURGLASS_ICON, icon } from "../dom/elements";
 import { logo } from "../dom/logo";
 import { optionSwitch } from "../dom/optionSwitch";
-import { figureSvg } from "./figure";
 import "../dom/styles.css";
 import "./games.css";
 
-/** How tall figures stand on a saved game's card and on a warband's card. */
-const EMBLEM_HEIGHT = 96;
-const FIGURE_HEIGHT = 84;
+const FACT_ICON_SIZE = 20;
 
 /** When a game was last played, in the player's own time. */
 const PLAYED_AT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
-/** Draws the games screen into a DOM element and reports clicks as intents. */
+/** A band drawn, and who is in it. */
+interface ShownBand {
+  readonly members: string;
+  readonly element: HTMLElement;
+}
+
+/** Draws the games screen into a DOM element, its bands in the style the camp is drawn in, and reports clicks as intents. */
 export class DomGamesView implements GamesView {
   private readonly listeners = new Set<(intent: GamesIntent) => void>();
   private readonly root: HTMLElement;
+  private readonly styles: Pick<CampStyles, "settingFor">;
   private readonly logo = logo();
+  /** The bands on the screen, by their troop's id. */
+  private bands: ReadonlyMap<string, ShownBand> = new Map();
   private busy = false;
 
-  constructor(root: HTMLElement) {
+  constructor(root: HTMLElement, styles: Pick<CampStyles, "settingFor">) {
     this.root = root;
+    this.styles = styles;
   }
 
   render(model: GamesViewModel): void {
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement.dataset["focus"] : undefined;
     this.busy = model.busy;
+    this.bands = this.bandsOf(model.screen);
     this.root.replaceChildren(this.layout(model));
     if (focused) [...this.root.querySelectorAll<HTMLElement>("[data-focus]")].find((element) => element.dataset["focus"] === focused)?.focus();
   }
@@ -65,79 +75,90 @@ export class DomGamesView implements GamesView {
         return [
           el("h1", { className: "fell games-heading" }, "Your games"),
           ...(screen.guestNote ? [el("div", { className: "guest-note" }, el("p", {}, screen.guestNote), this.button("Sign in", { type: "signIn" }))] : []),
-          el("div", { className: "slots" }, ...screen.games.map((game) => this.slot(game)), this.newGameSlot()),
-          el("div", { className: "games-actions" }, this.button("Main menu", { type: "back" }, "button button-quiet")),
+          screen.games.length > 0 ? sideBySide(screen.games.map((game) => this.savedGame(game))) : el("p", { className: "games-waiting" }, "No warband of yours stands before Hell yet."),
+          el("div", { className: "games-actions" }, this.button("New game", { type: "newGame" }), this.button("Main menu", { type: "back" }, "button button-quiet")),
         ];
       case "choose":
         return [
           el("h1", { className: "fell games-heading" }, "Choose your warband"),
-          ...(screen.starts ? [this.starts(screen.starts)] : []),
-          el("div", { className: "bands" }, ...screen.warbands.map((warband) => this.band(warband))),
-          el("div", { className: "games-actions" }, this.button("Back", { type: "back" }, "button button-quiet")),
+          sideBySide(screen.warbands.map((warband) => this.warband(warband))),
+          el("div", { className: "games-actions" }, this.button("Back", { type: "back" }, "button button-quiet"), screen.starts && this.starts(screen.starts)),
         ];
     }
   }
 
-  private slot(game: SavedGameCardModel): HTMLElement {
+  private savedGame(game: SavedGameCardModel): HTMLElement {
+    const goOn: GamesIntent = { type: "continue", gameId: game.gameId };
     const actions = game.confirmingDelete
-      ? el(
-        "div",
-        { className: "slot-confirm" },
+      ? [
         el("p", { className: "ember" }, "Delete this game for good?"),
-        el("div", { className: "slot-buttons" }, this.button("Delete", { type: "delete", gameId: game.gameId }, "button button-danger"), this.button("Keep", { type: "keep" }, "button button-quiet")),
-      )
-      : el(
-        "div",
-        { className: "slot-buttons" },
-        this.button("Continue", { type: "continue", gameId: game.gameId }, "button button-primary"),
-        this.button("Delete", { type: "askDelete", gameId: game.gameId }, "button button-quiet button-small", `Delete ${game.warbandName}`),
-      );
+        this.button("Delete", { type: "delete", gameId: game.gameId }, "button button-danger"),
+        this.button("Keep", { type: "keep" }, "button button-quiet"),
+      ]
+      : [
+        this.button("Continue", goOn, "button button-primary"),
+        this.button("Delete", { type: "askDelete", gameId: game.gameId }, "button button-quiet", `Delete ${game.warbandName}`),
+      ];
     return el(
       "article",
-      { className: "slot", attrs: { "data-game": game.gameId, "aria-label": game.warbandName } },
-      el("div", { className: "slot-emblem" }, game.emblem ? figureSvg(game.emblem, EMBLEM_HEIGHT) : null),
-      el(
-        "div",
-        { className: "slot-text" },
-        el("h2", { className: "fell" }, game.warbandName),
-        el("p", {}, game.battlesLabel),
-        el("p", { className: "muted small" }, `Last played ${PLAYED_AT.format(game.savedAt)}`),
-      ),
-      actions,
+      { className: "troop", attrs: { "data-game": game.gameId, "aria-label": game.warbandName } },
+      this.troopPicture(game.gameId, game.confirmingDelete ? null : goOn),
+      el("h2", { className: "fell troop-name" }, game.warbandName),
+      el("div", { className: "troop-told" }, facts(game.fundsLabel, game.timeLabel), el("p", { className: "troop-played small" }, `Last played ${PLAYED_AT.format(game.savedAt)}`)),
+      el("div", { className: "troop-actions" }, ...actions),
     );
   }
 
-  private newGameSlot(): HTMLElement {
-    const button = this.button("New game", { type: "newGame" }, "slot slot-new");
-    button.prepend(el("span", { className: "slot-plus", attrs: { "aria-hidden": "true" } }));
-    return button;
-  }
-
-  /** How the band sets out, chosen before the band itself, and what that means. */
+  /** How the band sets out, and what that means. */
   private starts({ choices, note }: StartsModel): HTMLElement {
     const chosen = choices.find((choice) => choice.chosen)?.id ?? "";
     return el(
       "div",
       { className: "band-starts" },
       optionSwitch("How the band starts", choices, chosen, (startId) => this.emit({ type: "chooseStart", startId })),
-      el("p", { className: "muted" }, note),
+      el("p", {}, note),
     );
   }
 
-  private band(warband: WarbandChoiceModel): HTMLElement {
+  private warband(warband: WarbandChoiceModel): HTMLElement {
+    const pick: GamesIntent = { type: "pick", warbandTypeId: warband.warbandTypeId };
     return el(
       "article",
-      { className: "band", attrs: { "data-warband": warband.warbandTypeId, "aria-label": warband.name } },
-      el("h2", { className: "fell band-name" }, warband.name),
-      el("p", { className: "band-tagline" }, warband.tagline),
-      el("div", { className: "band-figures" }, ...warband.figures.map((figure) => figureSvg(figure, FIGURE_HEIGHT))),
-      el("p", { className: "band-roster muted" }, warband.rosterLabel),
+      { className: "troop", attrs: { "data-warband": warband.warbandTypeId, "aria-label": warband.name } },
+      this.troopPicture(warband.warbandTypeId, pick),
+      el("h2", { className: "fell troop-name" }, warband.name),
       el(
-        "ul",
-        { className: "band-abilities" },
-        ...warband.abilities.map((ability) => el("li", {}, el("span", { className: "band-ability-name" }, ability.name), el("span", { className: "muted" }, ability.rule))),
+        "div",
+        { className: "troop-told" },
+        el("p", { className: "troop-tagline" }, warband.tagline),
+        facts(warband.fundsLabel, null),
+        el("p", { className: "small" }, warband.rosterLabel),
+        el("ul", { className: "troop-abilities small" }, ...warband.abilities.map(({ name, rule }) => el("li", {}, el("span", { className: "troop-ability" }, name), ` ${rule}`))),
       ),
-      this.button(warband.chooseLabel, { type: "pick", warbandTypeId: warband.warbandTypeId }, "button button-primary band-choose"),
+      el("div", { className: "troop-actions" }, this.button(warband.chooseLabel, pick, "button button-primary")),
+    );
+  }
+
+  /** A troop's whole band, which a click takes the player to, as its button does; to nothing while something else is asked of them. */
+  private troopPicture(troopId: string, intent: GamesIntent | null): HTMLElement {
+    return el(
+      "div",
+      {
+        className: intent ? "troop-picture troop-picture-open" : "troop-picture",
+        ...(intent ? { onClick: () => this.busy || this.emit(intent) } : {}),
+      },
+      this.bands.get(troopId)?.element,
+    );
+  }
+
+  /** The bands a screen shows. One that is there already, and in which nobody has changed, stays, so that it doesn't flicker. */
+  private bandsOf(screen: GamesScreenModel): ReadonlyMap<string, ShownBand> {
+    return new Map(
+      troopsOf(screen).filter(({ band }) => band.length > 0).map(({ id, warbandTypeId, band }) => {
+        const members = JSON.stringify(band);
+        const there = this.bands.get(id);
+        return [id, there?.members === members ? there : { members, element: bandTogether(this.styles.settingFor(warbandTypeId), band) }];
+      }),
     );
   }
 
@@ -154,4 +175,29 @@ export class DomGamesView implements GamesView {
     button.disabled = this.busy;
     return button;
   }
+}
+
+/** Whoever stands on a screen: the bands of the saved games, or those to choose from. */
+function troopsOf(screen: GamesScreenModel): readonly { readonly id: string; readonly warbandTypeId: string; readonly band: readonly BandMemberModel[] }[] {
+  switch (screen.kind) {
+    case "list":
+      return screen.games.map(({ gameId, warbandTypeId, band }) => ({ id: gameId, warbandTypeId, band }));
+    case "choose":
+      return screen.warbands.map(({ warbandTypeId, band }) => ({ id: warbandTypeId, warbandTypeId, band }));
+    case "loading":
+    case "failed":
+      return [];
+  }
+}
+
+const sideBySide = (troops: readonly HTMLElement[]) => el("div", { className: "troops", attrs: { style: `--troops: ${troops.length}` } }, ...troops);
+
+/** What a troop has and how far it has come, each with its sign. */
+function facts(funds: string | null, time: string | null): HTMLElement {
+  return el(
+    "p",
+    { className: "troop-facts num" },
+    funds && el("span", { className: "troop-fact gold" }, icon(COIN_ICON, FACT_ICON_SIZE), funds),
+    time && el("span", { className: "troop-fact" }, icon(HOURGLASS_ICON, FACT_ICON_SIZE), time),
+  );
 }

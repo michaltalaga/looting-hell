@@ -1,0 +1,42 @@
+/* A band standing together with nothing round it. Lengths are metres of its front row, `--metre` pixels each (`groupPortrait.ts`). */
+.band-together {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  /* Those in front and behind are told apart only among themselves. */
+  isolation: isolate;
+}
+.together-place {
+  position: absolute;
+  bottom: calc(var(--metre, 0px) * var(--up, 0));
+  left: calc(50% + var(--metre, 0px) * var(--x, 0));
+  /* As much of the world as a fighter's picture shows across, and as high as its shape makes it (`campStudio.ts`). */
+  width: calc(var(--metre, 0px) * 1.125 * var(--scale, 1));
+  aspect-ratio: 360 / 800;
+  transform: translateX(-50%);
+  filter: brightness(calc(1 - 0.16 * var(--row, 0)));
+  pointer-events: none;
+}
+/* What can be pointed at is the fighter: the room above, for a weapon held high, reaches over whatever stands above the band, such as a button. */
+.together-place::after {
+  content: "";
+  position: absolute;
+  inset: 26% 0 0;
+  pointer-events: auto;
+}
+.together-figure {
+  display: grid;
+  place-items: end center;
+  width: 100%;
+  height: 100%;
+}
+.together-figure img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.together-figure svg {
+  width: auto;
+  height: 75%;
+}

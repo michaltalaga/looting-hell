@@ -16,12 +16,24 @@ export type GamesIntent =
 
 export type { FigureModel } from "../figures";
 
+/** One of a band, as they stand with the others. */
+export interface BandMemberModel {
+  readonly recruitId: string;
+  readonly figure: FigureModel;
+  /** Whether they are hurt and miss battles. */
+  readonly recovering: boolean;
+}
+
 export interface SavedGameCardModel {
   readonly gameId: string;
+  readonly warbandTypeId: string;
   readonly warbandName: string;
-  /** The warband's leader, standing for the warband; null for a warband the theme no longer has. */
-  readonly emblem: FigureModel | null;
-  readonly battlesLabel: string;
+  /** Everybody in it; nobody for a warband the theme no longer has. */
+  readonly band: readonly BandMemberModel[];
+  /** Null for a game too old to tell. */
+  readonly fundsLabel: string | null;
+  /** How far the campaign has come, such as "After 4 battles". */
+  readonly timeLabel: string;
   /** When it was last played, in milliseconds since 1970; the view writes it in the player's own time. */
   readonly savedAt: number;
   readonly confirmingDelete: boolean;
@@ -36,7 +48,9 @@ export interface WarbandChoiceModel {
   readonly warbandTypeId: string;
   readonly name: string;
   readonly tagline: string;
-  readonly figures: readonly FigureModel[];
+  readonly band: readonly BandMemberModel[];
+  /** The gold it sets out with. */
+  readonly fundsLabel: string;
   /** Who it starts with, such as "Matriarch, Rioter ×4, Brute". */
   readonly rosterLabel: string;
   readonly abilities: readonly AbilityModel[];

@@ -17,12 +17,10 @@ import { DomStrategicView } from "./presentation/dom/domStrategicView";
 import { BundledUiKits } from "./presentation/dom/bundledUiKits";
 import { MISSION_PICTURES } from "./themes/lootingHell/missionPictures";
 import { UI_KIT_NOTES, UI_KIT_PICTURES } from "./themes/lootingHell/uiKits";
-import { CAMP_IN_3D, campSceneToOpen, CAMP_SCENE_SETTING, CAMP_STYLE_SETTING, SETTINGS_PREFIX } from "./composition/campChoice";
-import { campStyles } from "./composition/campStyles";
+import { CAMP_IN_3D, campSceneToOpen, CAMP_SCENE_SETTING, campStylesToOpen, SETTINGS_PREFIX } from "./composition/campChoice";
 import { bandScene } from "./presentation/camp/bandScene";
 import { buildingsScene } from "./presentation/camp/buildingsScene";
 import type { CampSceneKind } from "./presentation/camp/campScreen";
-import { CampStyles } from "./presentation/camp/campStyles";
 import { afterBattleSounds } from "./presentation/sound/afterBattleSounds";
 import { SoundTray } from "./presentation/sound/soundTray";
 import type { ReadModel } from "./presentation/battle/babylon/modelLibrary";
@@ -62,8 +60,7 @@ function boardBattles(random: RandomSource, onReturn: () => void): BattleReportS
 }
 
 const chosenScene = campSceneToOpen(window.location.search, settings);
-/** How the camp is drawn: as `?look=` in the address asks, as in a battle, or as it was last. */
-const styles = new CampStyles(campStyles(readModel), { asked: new URLSearchParams(window.location.search).get("look"), last: settings.read(CAMP_STYLE_SETTING), remember: (styleId) => settings.write(CAMP_STYLE_SETTING, styleId) });
+const styles = campStylesToOpen(window.location.search, settings, readModel);
 // The engine is the camp's largest file: sent for at once, it comes while the game itself is being looked up.
 if (chosenScene === CAMP_IN_3D) void styles.chosen.camp();
 

@@ -1,19 +1,32 @@
 /*
- * Screenshots of the games screen check its layout: cards, figures, buttons and borders. Letters are hidden, as
- * Chromium's builds draw glyph edges differently in the game's fonts; the tests check every word themselves.
+ * Screenshots of the games screen check its layout: where the bands and everybody in them stand, buttons and borders.
+ * Letters are hidden, as Chromium's builds draw glyph edges differently in the game's fonts; the tests check every word
+ * themselves. Painted pictures and icons, which scale differently between the builds, are hidden too: each fighter's is
+ * a plain box here.
  */
 .games-app * {
   -webkit-text-fill-color: transparent;
   text-shadow: none;
 }
-
-/* The logo is a painted picture, which scales differently between Chromium's builds. */
-.logo {
+.games-app {
+  background: #120e0b !important;
+}
+.logo,
+.troop-fact svg,
+.together-figure > * {
   visibility: hidden;
 }
+.together-place {
+  filter: none;
+}
+.together-place::after {
+  outline: 2px solid #120e0b;
+  /* Bright, or a box that moved wouldn't count as a change (docs/memory.md, "Screenshots at threshold 0.6"). */
+  background: #f0dcb4;
+}
 
-/* When a game was last played is one line long on some days and two on others: kept to one, so a card is as tall every day. */
-.slot-text .small {
+/* When a game was last played is one line long on some days and two on others: kept to one, so what is under it stands as high every day. */
+.troop-played {
   overflow: hidden;
   white-space: nowrap;
 }
