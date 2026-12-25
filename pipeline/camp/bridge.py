@@ -1,4 +1,4 @@
-"""The bridge that carries the road over the red stream, as crowded with things on stakes as Bruegel's is with people."""
+"""The bridge that carries the road over the stream, as crowded with things on stakes as Bruegel's is with people."""
 import numpy as np
 
 import remains

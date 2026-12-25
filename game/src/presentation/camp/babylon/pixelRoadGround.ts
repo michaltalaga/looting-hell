@@ -62,7 +62,7 @@ void main() {
   int level = coarser();
   ivec2 texel = ivec2(floor(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)})) >> level;
   float edge = 0.2 + 0.6 * ragged(vec2(texel << level));
-  int cover = vLies.z > edge ? ${coverIndex("withered")} : vLies.y > edge ? ${coverIndex("scorched")} : vLies.x > edge ? ${coverIndex("gore")} : ${coverIndex("mud")};
+  int cover = vLies.z > edge ? ${coverIndex("withered")} : vLies.y > edge ? ${coverIndex("scorched")} : vLies.x > edge ? ${coverIndex("bog")} : ${coverIndex("mud")};
   gl_FragColor = lit(coverAt(cover, texel), texel);
 }`;
 
@@ -90,7 +90,7 @@ export class PixelRoadGround {
       return made;
     };
     const stream = new LiquidView(scene, (kind) => materials.liquid(kind));
-    stream.show(new Map([["blood", campStream()]]));
+    stream.show(campStream());
     this.drawn = [
       laid(scene, "camp ground", wholeGround(plan, OVER.mud, (at) => [wetAt(at), burntAt(at), grassAt(plan, at), 1]), material("camp ground", GROUND_FRAGMENT)),
       laid(scene, "camp road", roadway(plan, OVER.road, (at) => [0, burntAt(at), 0, cobbledAt(plan, at)]), material("camp road", ROAD_FRAGMENT)),

@@ -108,10 +108,10 @@ class LiquidPlugin extends MaterialPluginBase {
   }
 
   override bindForSubMesh(values: UniformBuffer, scene: Scene, _engine: AbstractEngine, subMesh: SubMesh): void {
-    const { deep, shallow, froth, scum, murk, frothy, scummy, speed, choppy, rough } = this.look;
+    const { deep, shallow, froth, scum, murk, frothy, scummy, speed, choppy, rough, mirrorsGlow } = this.look;
     values.updateFloat4("liquidMoves", this.shared.time, speed, choppy, rough);
     values.updateFloat4("liquidHolds", murk, frothy, scummy, this.mirror(scene));
-    values.updateFloat4("liquidDeep", deep.r, deep.g, deep.b, 1);
+    values.updateFloat4("liquidDeep", deep.r, deep.g, deep.b, mirrorsGlow);
     values.updateFloat4("liquidShallow", shallow.r, shallow.g, shallow.b, 1);
     values.updateFloat4("liquidFroth", froth.r, froth.g, froth.b, 1);
     values.updateFloat4("liquidScum", scum.r, scum.g, scum.b, 1);
@@ -132,4 +132,4 @@ class LiquidPlugin extends MaterialPluginBase {
   }
 }
 
-type LiquidLookNumbers = Pick<LiquidLook, "murk" | "frothy" | "scummy" | "speed" | "choppy" | "rough">;
+type LiquidLookNumbers = Pick<LiquidLook, "murk" | "frothy" | "scummy" | "speed" | "choppy" | "rough" | "mirrorsGlow">;

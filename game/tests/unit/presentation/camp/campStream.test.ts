@@ -7,10 +7,16 @@ import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
 /** Its shore lies within the water by at most this much, in metres. */
 const SLACK = 0.3;
 
+it("the camp's stream is no river of blood", () => {
+  const kinds = [...campStream().keys()];
+  expect(kinds).toHaveLength(1);
+  expect(kinds).not.toContain("blood");
+});
+
 it("the camp's stream fills its bed: under water exactly where its shores say, and out of sight under its banks past them", () => {
   const engine = new NullEngine();
   const mesh = new Mesh("stream", new Scene(engine));
-  campStream().applyTo(mesh);
+  for (const sheet of campStream().values()) sheet.applyTo(mesh);
   const plan = layRoad([]);
   const places = [...mesh.getVerticesData(VertexBuffer.PositionKind)!];
   const lies = [...mesh.getVerticesData(LIE)!];

@@ -1,9 +1,12 @@
+import type { LiquidKind } from "../../../domain/model/battlefield";
 import { LiquidSheet } from "../../battle/babylon/liquid/liquidSheet";
 import type { GroundPoint } from "../road/ground";
 import { fromStream, STREAM } from "../road/roadPlan";
 
+/** What runs in the camp's stream. */
+const RUNS: LiquidKind = "dirty-water";
 /** The surface of the camp's stream: how far under its banks it runs, how far it reaches to each side, and how deep it looks, in metres. */
-const WATER = { below: 0.95, reach: 72, deep: 0.6 } as const;
+const WATER = { below: 0.95, reach: 72, deep: 0.46 } as const;
 /** The ground is drawn in facets that cut into the water by up to this much, in metres, so the froth along its shores keeps clear of them. */
 const CLEAR = 0.2;
 /** Its banks slope evenly down to its bed, so their foot is under water and its shore lies this far from its middle, in metres. */
@@ -16,8 +19,8 @@ const ACROSS = 13;
 /** How much slower it runs along its banks than in its middle. */
 const SLOW_SHORES = 0.5;
 
-/** The stream's surface from one side of the valley to the other, winding as its bed does, running to the right. */
-export function campStream(): LiquidSheet {
+/** The camp's stream, its surface from one side of the valley to the other, winding as its bed does, running to the right. */
+export function campStream(): ReadonlyMap<LiquidKind, LiquidSheet> {
   const sheet = new LiquidSheet();
   const rows = Math.round((WATER.reach * 2) / APART);
   const half = SHORE + UNDER_BANK;
@@ -27,7 +30,7 @@ export function campStream(): LiquidSheet {
     return Array.from({ length: ACROSS }, (__, column) => cornerAt({ x, z: middle + half * ((column / (ACROSS - 1)) * 2 - 1) }));
   });
   sheet.grid(corners.flat(), ACROSS, false);
-  return sheet;
+  return new Map([[RUNS, sheet]]);
 }
 
 function cornerAt(at: GroundPoint): Parameters<LiquidSheet["grid"]>[0][number] {

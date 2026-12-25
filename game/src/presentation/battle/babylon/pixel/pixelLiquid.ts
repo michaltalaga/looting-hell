@@ -7,6 +7,7 @@ import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, SOLID_VERTEX } from "./pixelShad
 type LiquidColours = readonly [deep: string, middle: string, shallow: string, light: string, froth: string];
 const COLOURS: Readonly<Record<LiquidKind, LiquidColours>> = {
   water: ["#101d22", "#192b2f", "#2a403f", "#45605b", "#93a69c"],
+  "dirty-water": ["#393c2b", "#504f38", "#686347", "#8f8666", "#c6b993"],
   blood: ["#3c0608", "#5b0a0c", "#7f1511", "#a92a1e", "#d8705a"],
   pitch: ["#070609", "#0f0c11", "#1b161c", "#2f2830", "#4d434d"],
 };

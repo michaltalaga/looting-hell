@@ -1,5 +1,6 @@
 import { uniqueId } from "../../editor/ids.ts";
 import { grimId, isGrimId } from "../../../src/presentation/battle/grimScenery.ts";
+import type { LiquidKind } from "../../../src/domain/model/battlefield.ts";
 import { idOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import type { Collection, Field, Option } from "../../editor/schema.ts";
@@ -65,11 +66,8 @@ const FIRES: Field = {
 };
 
 /** What a liquid in a prop is, and how it lies there. */
-const LIQUID_KINDS: readonly Option[] = [
-  { id: "water", label: "Water" },
-  { id: "blood", label: "Blood" },
-  { id: "pitch", label: "Pitch" },
-];
+const LIQUID_LABELS: Readonly<Record<LiquidKind, string>> = { water: "Water", "dirty-water": "Dirty water", blood: "Blood", pitch: "Pitch" };
+const LIQUID_KINDS: readonly Option[] = Object.entries(LIQUID_LABELS).map(([id, label]) => ({ id, label }));
 const LIQUID_FORMS: readonly Option[] = [
   { id: "stream", label: "Stream, on into the next piece" },
   { id: "spring", label: "Spring, where a stream begins" },

@@ -25,7 +25,7 @@ export interface PropFire {
 }
 
 /** What a liquid is. */
-export type LiquidKind = "water" | "blood" | "pitch";
+export type LiquidKind = "water" | "dirty-water" | "blood" | "pitch";
 
 /**
  * How a liquid lies: a stream runs along its prop's width, on into the next piece in line and over the gaps between

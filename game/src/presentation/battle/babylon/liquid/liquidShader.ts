@@ -9,6 +9,7 @@ export const LIQUID_UNIFORMS = [
   { name: "liquidMoves", size: 4, type: "vec4" },
   /** How murky it is; how much froth and scum it has; how many fires it mirrors. */
   { name: "liquidHolds", size: 4, type: "vec4" },
+  /** Its colour where it is deep; how much it mirrors of the fire in the sky. */
   { name: "liquidDeep", size: 4, type: "vec4" },
   { name: "liquidShallow", size: 4, type: "vec4" },
   { name: "liquidFroth", size: 4, type: "vec4" },
@@ -79,7 +80,7 @@ vec4 liquidBubble(vec2 at, float size) {
 vec3 liquidSky(vec3 way) {
   float up = max(way.y, 0.0);
   float cloud = texture2D(liquidWaves, way.xz / (up + 0.4) * 0.16 + liquidMoves.x * 0.003).b;
-  return mix(liquidHaze.rgb * 0.5, LIQUID_SMOKE, smoothstep(0.0, 0.5, up)) + LIQUID_GLOW * pow(smoothstep(0.42, 0.85, cloud), 1.6);
+  return mix(liquidHaze.rgb * 0.5, LIQUID_SMOKE, smoothstep(0.0, 0.5, up)) + LIQUID_GLOW * liquidDeep.a * pow(smoothstep(0.42, 0.85, cloud), 1.6);
 }`;
 
 /** The liquid's colour, how much it hides of what lies under it, and which way its surface faces. */

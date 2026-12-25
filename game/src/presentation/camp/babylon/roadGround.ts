@@ -14,14 +14,14 @@ const COLOURS = { mud: "#6d543d", wet: "#3d2a22", scorched: "#40302d", withered:
 /** How the road's cobbles tint their texture, clean and burnt. */
 const COBBLES = { clean: [0.72, 0.66, 0.62], burnt: [0.324, 0.297, 0.279] } as const;
 
-/** The camp's ground: the muddy valley and its hill, dead grass in patches, the cobbled road, and the red stream. */
+/** The camp's ground: the muddy valley and its hill, dead grass in patches, the cobbled road, and the stream. */
 export function roadGround(scene: Scene, plan: RoadPlan): readonly Mesh[] {
   const surfaces = new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene));
   const mud = layer(scene, "camp ground", surfaces.ground("ground"), wholeGround(plan, OVER.mud, (at) => [...tintAt(at), 1]));
   const grass = layer(scene, "camp grass", surfaces.ground("grass"), wholeGround(plan, OVER.grass, (at) => [...linear(COLOURS.withered), grassAt(plan, at)]), OVER.grass);
   const road = layer(scene, "camp road", surfaces.ground("road"), roadway(plan, OVER.road, (at) => [...cobblesAt(at), cobbledAt(plan, at)]), OVER.road);
   const stream = new LiquidView(scene, (kind) => surfaces.liquid(kind));
-  stream.show(new Map([["blood", campStream()]]));
+  stream.show(campStream());
   for (const mesh of stream.drawn) mesh.freezeWorldMatrix();
   return [mud, grass, road, ...stream.drawn];
 }
