@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { cp, mkdir, mkdtemp, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,7 +25,6 @@ export async function startLocalGame(): Promise<LocalGame> {
   const folder = await mkdtemp(join(tmpdir(), "looting-hell-local-game-"));
   await Promise.all(PARTS.map((part) => cp(join(GAME, part), join(folder, part), { recursive: true })));
   await linkPackages(join(GAME, "node_modules"), join(folder, "node_modules"));
-  await writeFile(join(folder, ".dev.vars"), "BETTER_AUTH_SECRET=browser-tests-only-not-the-deployed-secret\n");
   const vite = join(GAME, "node_modules", "vite", "bin", "vite.js");
   const server = spawn(process.execPath, [vite, "--config", join(GAME, "admin", "game.vite.config.ts"), "--host", "127.0.0.1", "--port", String(PORT)], {
     cwd: GAME,
