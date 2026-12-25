@@ -36,6 +36,8 @@ test.describe.configure({ timeout: SLOW_TEST });
 test.use({ viewport: WINDOW });
 
 const plate = (page: Page, id: string) => scene(page).locator(`[data-plot="${id}"]`);
+/** What covers a building itself in the picture. */
+const house = (page: Page, id: string) => scene(page).locator(`[data-building="${id}"]`);
 
 async function openCamp(page: Page, warband?: string): Promise<void> {
   await startGame(page, warband);
@@ -89,10 +91,27 @@ test("the camp opens on its road, where every building and every fighter can be 
     }).map((fighter) => fighter.getAttribute("aria-label"))
   );
   expect(hidden).toEqual([]);
+
+  // A building is clicked anywhere on it: its name lights up once the mouse is on its walls, well below that name.
+  const covered = await scene(page).locator("[data-building]").evaluateAll((all) =>
+    all.filter((building) => {
+      const { x, y, width, height } = building.getBoundingClientRect();
+      return document.elementFromPoint(x + width / 2, y + height / 2) !== building;
+    }).map((building) => building.getAttribute("data-building"))
+  );
+  expect(covered).toEqual([]);
+  const tent = await house(page, "bonesetters-tent").boundingBox();
+  if (!tent) throw new Error("The tent isn't in sight");
+  await page.mouse.move(tent.x + tent.width / 2, tent.y + tent.height * 0.7);
+  await expect(plate(page, "bonesetters-tent")).toHaveClass(/pointed/);
+  await page.mouse.down();
+  await page.mouse.up();
+  await expect(card(page, "bonesetters-tent")).toBeVisible();
+
   await fighters.last().click();
   await expect(fighters.last()).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("[data-fighter-card]")).toHaveAttribute("data-fighter-card", (await fighters.last().getAttribute("data-fighter")) ?? "");
-  await plate(page, "gaping-jaw").click();
+  await house(page, "gaping-jaw").click();
   await page.getByRole("button", { name: "Build · 160 gold" }).click();
   await expect(funds(page)).toContainText("340 gold");
   // The tavern built stands there once its model has loaded.

@@ -3,6 +3,7 @@ import type { AbstractMesh, Mesh, Scene } from "@babylonjs/core";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { Standing } from "../road/ground";
 import type { CampDress } from "./campDrawing";
+import { furthestOut } from "./outline";
 
 /** How far a thing sinks into the ground, in metres, so that no edge of it hangs over a slope. */
 const SUNK = 0.04;
@@ -20,6 +21,8 @@ interface Placed {
   readonly node: TransformNode;
   /** Its highest point, in the world: the ground until its model has loaded. */
   top: number;
+  /** Its points furthest out, in the world, found once they are asked for; none until its model has loaded. */
+  outline: readonly Vector3[] | null;
 }
 
 /** What stands still in the camp: buildings, scenery, beds. A model loads once however many times it is put down. */
@@ -49,7 +52,7 @@ export class CampModels {
     node.position.set(thing.x, thing.height - SUNK, thing.z);
     node.rotation.y = turnOf(thing.turn);
     node.scaling.setAll(thing.scale ?? 1);
-    const placed: Placed = { key, node, top: thing.height };
+    const placed: Placed = { key, node, top: thing.height, outline: [] };
     this.things.set(name, placed);
     const load = this.load(placed, thing.model).finally(() => this.loads.delete(load));
     this.loads.add(load);
@@ -72,6 +75,14 @@ export class CampModels {
   /** The highest point of a thing. */
   topOf(name: string): number | null {
     return this.things.get(name)?.top ?? null;
+  }
+
+  /** The points of a thing furthest out on every side: what it covers, from wherever it is seen. None until its model has loaded. */
+  outlineOf(name: string): readonly Vector3[] {
+    const placed = this.things.get(name);
+    if (!placed) return [];
+    placed.outline ??= furthestOut(this.meshes.get(placed) ?? []);
+    return placed.outline;
   }
 
   /** The room a thing takes, in the world. */
@@ -102,6 +113,7 @@ export class CampModels {
       }
       this.meshes.set(placed, meshes);
       placed.top = placed.node.getHierarchyBoundingVectors(true).max.y;
+      placed.outline = null;
       this.changed();
     } catch (error) {
       console.warn(`${model} couldn't be put in the camp`, error);

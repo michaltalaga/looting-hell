@@ -155,6 +155,65 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(rings()).toBe(1);
   });
 
+  describe("a building", () => {
+    const covering = (id: string) => at(`[data-building="${id}"]`);
+    /** Where something laid over the picture is, in pixels: what a building's covering spans, and the spot its name hangs over. */
+    const spotOf = ({ style }: HTMLElement) => {
+      const [x = Number.NaN, y = Number.NaN] = [...style.transform.matchAll(/(-?[\d.]+)px/g)].map(([, pixels]) => Number(pixels));
+      return { x, y, right: x + Number.parseFloat(style.width), foot: y + Number.parseFloat(style.height) };
+    };
+
+    it("can be clicked and pointed at anywhere, not on its name alone", async () => {
+      scene.show(CAMP);
+      await draw();
+      covering("smithy").click();
+      expect(picks).toEqual([{ kind: "building", id: "smithy" }]);
+      covering("smithy").dispatchEvent(new Event("pointerenter"));
+      expect(rings()).toBe(1);
+      expect(at('[data-plot="smithy"]').classList.contains("pointed")).toBe(true);
+      expect(at('[data-plot="healer"]').classList.contains("pointed")).toBe(false);
+      expect(covering("smithy").classList.contains("pointed")).toBe(true);
+      covering("smithy").dispatchEvent(new Event("pointerleave"));
+      expect(rings()).toBe(0);
+      expect(at('[data-plot="smithy"]').classList.contains("pointed")).toBe(false);
+    });
+
+    it("is covered in its own outline, right under its name and under every button", async () => {
+      scene.show(CAMP);
+      await draw();
+      const [name, body] = [spotOf(at('[data-plot="smithy"]')), spotOf(covering("smithy"))];
+      expect(name.x).toBeGreaterThan(body.x);
+      expect(name.x).toBeLessThan(body.right);
+      expect(name.y).toBeLessThan(body.y);
+      expect(body.foot).toBeGreaterThan(body.y);
+      expect(covering("smithy").style.clipPath).toMatch(/^polygon\(/);
+      const layers = [...scene.element.querySelectorAll<HTMLElement>("button")].map(({ style }) => Number(style.zIndex));
+      expect(Math.max(...["smithy", "healer"].map((id) => Number(covering(id).style.zIndex)))).toBeLessThan(Math.min(...layers));
+    });
+
+    it("stays covered as the viewer walks up to it, until it is behind them", async () => {
+      scene.show(CAMP);
+      await draw();
+      const far = spotOf(covering("smithy"));
+      const walk = (notches: number) => at("canvas").dispatchEvent(new WheelEvent("wheel", { deltaY: -100 * notches, bubbles: true, cancelable: true }));
+      walk(3);
+      await draw();
+      const near = spotOf(covering("smithy"));
+      expect(near.right - near.x).toBeGreaterThan(far.right - far.x);
+      walk(40);
+      await draw(40);
+      expect(covering("smithy").style.display).toBe("none");
+    });
+
+    it("is covered no more once it is gone", async () => {
+      scene.show(CAMP);
+      await draw(2);
+      scene.show({ ...CAMP, buildings: CAMP.buildings.filter(({ id }) => id !== "smithy") });
+      expect(scene.element.querySelector('[data-building="smithy"]')).toBeNull();
+      expect(scene.element.querySelector('[data-building="healer"]')).not.toBeNull();
+    });
+  });
+
   it("lays each button over what it stands for, the band's before the buildings up the road", async () => {
     scene.show(CAMP);
     await draw();

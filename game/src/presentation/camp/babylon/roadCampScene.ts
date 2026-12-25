@@ -43,10 +43,11 @@ export function roadCampScene(makeEngine: CampEngineFactory, readModel: ReadMode
   return (setting, pick, sheets, whereabouts) => new RoadCampScene(setting, pick, sheets, whereabouts, makeEngine, readModel, drawn);
 }
 
-/** Something the player can pick: its button, and the ring that shows it picked. */
+/** Something the player can pick: its button, and the ring that shows it picked. A building's button is its name alone, so the building itself is covered too, to be pointed at and clicked anywhere. */
 interface Pickable extends Ringed {
   readonly target: CampTarget;
   readonly button: HTMLButtonElement;
+  readonly covering: HTMLElement | null;
 }
 
 /** The viewer before the mission board, on the way there or on the way back. */
@@ -146,9 +147,10 @@ class RoadCampScene implements CampScene {
     for (const place of places) this.showFighter(place);
     this.showHire(pointAt(this.look.gathering.hire, plan.heightAt(this.look.gathering.hire)));
     this.showBoard(plan, model);
-    for (const [name, { button }] of this.pickables) {
+    for (const [name, { button, covering }] of this.pickables) {
       if (present.has(name)) continue;
       this.overlay.take(button);
+      if (covering) this.overlay.take(covering);
       this.pickables.delete(name);
     }
     this.markPicked();
@@ -239,13 +241,14 @@ class RoadCampScene implements CampScene {
     this.stage?.sheets?.setShown(true);
   }
 
-  /** The plates go over their buildings' tops once those are known. */
+  /** The plates go over their buildings' tops, and what covers the buildings over them, once those are known. */
   private layButtons(): void {
     this.stale = false;
     for (const plot of this.stage?.plan.plots ?? []) {
       const placed = this.pickables.get(`building ${plot.id}`);
       const top = this.stage?.models.topOf(`building ${plot.id}`);
       if (placed && top !== null && top !== undefined) this.overlay.lay(placed.button, new Vector3(plot.x, top + PLATE_ABOVE, plot.z), 0);
+      if (placed?.covering) this.overlay.cover(placed.covering, this.stage?.models.outlineOf(`building ${plot.id}`) ?? []);
     }
     if (this.stage) this.overlay.arrange(this.stage.camera.camera, this.element.clientWidth, this.element.clientHeight);
   }
@@ -319,29 +322,40 @@ class RoadCampScene implements CampScene {
 
   /** The button of something that can be picked, made the first time; where it stands may change. */
   private pickable(name: string, target: CampTarget, className: string, label: string, at: Vector3, ring: number, attrs: Readonly<Record<string, string>>): HTMLButtonElement {
-    const button = this.pickables.get(name)?.button ?? this.button(target, className, attrs);
+    const before = this.pickables.get(name);
+    const button = before?.button ?? this.pointable(el("button", { className, attrs: { type: "button", ...attrs }, onClick: () => this.pick(target) }), target);
+    const covering = before ? before.covering : this.coveringOf(target);
     button.setAttribute("aria-label", label);
-    this.pickables.set(name, { target, button, at, ring });
+    this.pickables.set(name, { target, button, covering, at, ring });
     return button;
   }
 
-  private button(target: CampTarget, className: string, attrs: Readonly<Record<string, string>>): HTMLButtonElement {
-    const button = el("button", { className, attrs: { type: "button", ...attrs }, onClick: () => this.pick(target) });
+  /** What covers a building in the picture; a keyboard and a screen reader have its button. */
+  private coveringOf(target: CampTarget): HTMLElement | null {
+    if (target.kind !== "building") return null;
+    return this.pointable(el("div", { className: "camp-building", attrs: { "aria-hidden": "true", "data-building": target.id }, onClick: () => this.pick(target) }), target);
+  }
+
+  /** Shows what an element stands for as pointed at while the pointer is over it. */
+  private pointable<E extends HTMLElement>(element: E, target: CampTarget): E {
     const point = (to: CampTarget | null) => () => {
       this.pointed = to;
       this.markPicked();
     };
-    button.addEventListener("pointerenter", point(target));
-    button.addEventListener("pointerleave", point(null));
-    return button;
+    element.addEventListener("pointerenter", point(target));
+    element.addEventListener("pointerleave", point(null));
+    return element;
   }
 
   private markPicked(): void {
     const selected = this.model?.selected ?? null;
     const ringOf = (target: CampTarget | null) => [...this.pickables.values()].find((pickable) => target !== null && isSameTarget(pickable.target, target)) ?? null;
-    for (const { target, button } of this.pickables.values()) {
+    for (const { target, button, covering } of this.pickables.values()) {
       const picked = isSameTarget(target, selected);
-      button.classList.toggle("selected", picked);
+      for (const { classList } of covering ? [button, covering] : [button]) {
+        classList.toggle("selected", picked);
+        classList.toggle("pointed", isSameTarget(target, this.pointed));
+      }
       button.setAttribute("aria-pressed", String(picked));
     }
     this.stage?.ring(ringOf(selected), isSameTarget(this.pointed, selected) ? null : ringOf(this.pointed));

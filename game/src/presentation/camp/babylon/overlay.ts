@@ -1,5 +1,6 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import type { Camera } from "@babylonjs/core";
+import { outlineOf } from "./outline";
 
 /** A button laid over the 3D picture where the thing it stands for is seen. */
 interface Laid {
@@ -12,10 +13,20 @@ interface Laid {
   readonly wide: number;
 }
 
+/** An element that covers all of a thing in the picture, whatever its shape. */
+interface Covering {
+  readonly element: HTMLElement;
+  /** The points of the thing furthest out. */
+  readonly points: readonly Vector3[];
+  readonly middle: Vector3;
+}
+
 /** A figure is this much of its height wide: arms, and what they hold. */
 const WIDE = 0.62;
 /** A button for a figure far off is never smaller than this, in pixels. */
 const SMALLEST = { width: 22, height: 30 } as const;
+/** Of two things of a kind the nearer one is on top: from this, their distance from the viewer is taken, in metres. What covers a thing lies under every button. */
+const ON_TOP = { buttons: 1000, coverings: 500 } as const;
 
 /** What turns places into the picture for whoever looks through the camera, whether or not the picture is drawn with it. */
 export function lookOf(camera: Camera): Matrix {
@@ -31,10 +42,11 @@ export function seenBy(camera: Camera, look: Matrix, width: number, height: numb
   };
 }
 
-/** Keeps buttons over what they stand for as the viewer moves, the nearer ones on top. */
+/** Keeps buttons over what they stand for, and what covers a whole thing over it, as the viewer moves, the nearer ones on top. */
 export class Overlay {
   readonly element: HTMLElement;
   private readonly laid = new Map<HTMLElement, Laid>();
+  private readonly coverings = new Map<HTMLElement, Covering>();
 
   constructor(element: HTMLElement) {
     this.element = element;
@@ -45,9 +57,18 @@ export class Overlay {
     this.laid.set(button, { button, foot, tall, wide });
   }
 
-  take(button: HTMLElement): void {
-    this.laid.delete(button);
-    button.remove();
+  /** Has an element cover all of a thing in the picture, in the thing's own outline, under every button. */
+  cover(element: HTMLElement, points: readonly Vector3[]): void {
+    if (!this.coverings.has(element)) this.element.append(element);
+    if (this.coverings.get(element)?.points === points) return;
+    const middle = points.reduce((sum, point) => sum.add(point), Vector3.Zero()).scale(1 / Math.max(1, points.length));
+    this.coverings.set(element, { element, points, middle });
+  }
+
+  take(element: HTMLElement): void {
+    this.laid.delete(element);
+    this.coverings.delete(element);
+    element.remove();
   }
 
   /** Lays every button where its thing is now seen, in the size it is seen in. */
@@ -63,7 +84,22 @@ export class Overlay {
         button.style.width = `${Math.max(SMALLEST.width, high * wide).toFixed(1)}px`;
       }
       button.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`;
-      button.style.zIndex = String(Math.round(1000 - Vector3.Distance(foot, camera.globalPosition)));
+      button.style.zIndex = layerOf(ON_TOP.buttons, foot, camera);
+    }
+    for (const { element, points, middle } of this.coverings.values()) {
+      const outline = outlineOf(points.flatMap((point) => seen(point) ?? []));
+      element.style.display = outline.length > 2 ? "" : "none";
+      if (outline.length < 3) continue;
+      const [left, top] = [Math.min(...outline.map(({ x }) => x)), Math.min(...outline.map(({ y }) => y))];
+      element.style.width = `${(Math.max(...outline.map(({ x }) => x)) - left).toFixed(1)}px`;
+      element.style.height = `${(Math.max(...outline.map(({ y }) => y)) - top).toFixed(1)}px`;
+      element.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
+      element.style.clipPath = `polygon(${outline.map(({ x, y }) => `${(x - left).toFixed(1)}px ${(y - top).toFixed(1)}px`).join(", ")})`;
+      element.style.zIndex = layerOf(ON_TOP.coverings, middle, camera);
     }
   }
+}
+
+function layerOf(onTop: number, at: Vector3, camera: Camera): string {
+  return String(Math.round(onTop - Vector3.Distance(at, camera.globalPosition)));
 }
