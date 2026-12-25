@@ -3,7 +3,7 @@ import type { Scene } from "@babylonjs/core";
 import type { Lookout as Spot } from "../road/missionBoard";
 import type { GroundPoint } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
-import type { RoadSpot, Whereabouts } from "../road/whereabouts";
+import type { Gaze, RoadSpot, Whereabouts } from "../road/whereabouts";
 
 /** A place on the way up the road: how far along it the viewer is, how high over the ground, how far down they look (radians), and how far to the sides they may step. */
 interface Lookout {
@@ -30,6 +30,8 @@ const OVER_GRAVES = { from: 11, until: 21, above: 3.6, down: 0.24, back: 6.5 } a
 export const COMING_IN: RoadSpot = { along: WAY[0]?.z ?? 0, aside: 0 };
 /** How far before something the viewer stops who goes to look at it, in metres. */
 const LOOKED_AT_FROM = 13;
+/** The same for somebody who watches it for longer, and so sees it whole. */
+const WATCHED_FROM = 15;
 /** The ground under the viewer is felt this far ahead and behind, in metres, so that small rises don't shake them. */
 const FELT = 5;
 /** How high the picture opens, in radians, on a screen wide enough; on a narrow one it opens until this much shows to each side of the band, in metres, but no more than this. */
@@ -40,9 +42,17 @@ const LAG = 0.002;
 const FASTEST = 30;
 /** How long the way takes from the road up to a spot off it, or back, in seconds. */
 const LED = 1.1;
+/** Straight up the road, as far down as usual. */
+const AHEAD: Gaze = { turn: 0, down: 0 };
 const NOWHERE: Spot = { x: 0, y: 0, z: 0, turn: 0 };
 const NEAR = 0.5;
 const FAR = 420;
+
+/** The middle of a part of the picture, by how far right and up of the picture's own middle it is, as a share of the way to its edge. */
+export interface PicturePart {
+  readonly right: number;
+  readonly up: number;
+}
 
 /** The viewer's eye, which walks up and down the road and steps aside from it, and never goes through anything. */
 export class RoadCamera {
@@ -77,6 +87,18 @@ export class RoadCamera {
   /** Walks to where something on the ground is seen from near. */
   see({ x, z }: GroundPoint): void {
     this.goTo({ along: z - LOOKED_AT_FROM - OVER_GRAVES.back * overGraves(x), aside: x });
+  }
+
+  /** Walks to where a point is seen from near and turns to it, so that it is in the middle of this part of the picture. */
+  watch(point: Vector3, part: PicturePart): void {
+    this.goTo({ along: point.z - WATCHED_FROM, aside: point.x });
+    const spot = this.bound;
+    const [away, right] = [point.z - spot.along, point.x - spot.aside];
+    const lower = this.eyeAt(spot) - point.y;
+    const high = Math.tan(this.camera.fov / 2);
+    const turn = Math.atan2(right, away) - Math.atan(part.right * high * this.aspect);
+    const down = Math.atan2(lower, Math.hypot(away, right)) + Math.atan(part.up * high);
+    this.whereabouts.spot = { ...spot, gaze: { turn, down: down - seenFrom(spot).down } };
   }
 
   /** Walks to a spot, or as near to it as the road lets the viewer. */
@@ -147,30 +169,35 @@ export class RoadCamera {
       const wanted = 2 * Math.atan(OPENING.half / Math.abs(WAY[0]?.z ?? 1) / aspect);
       this.camera.fov = Math.min(OPENING.most, Math.max(OPENING.usual, wanted));
     }
-    const left = { along: this.bound.along - this.at.along, aside: this.bound.aside - this.at.aside };
-    const there = Math.hypot(left.along, left.aside) < 0.001 && this.onWay === (this.led ? 1 : 0);
+    const [gaze, wanted] = [this.at.gaze ?? AHEAD, this.bound.gaze ?? AHEAD];
+    const left = { along: this.bound.along - this.at.along, aside: this.bound.aside - this.at.aside, turn: wanted.turn - gaze.turn, down: wanted.down - gaze.down };
+    const there = Math.hypot(...Object.values(left)) < 0.001 && this.onWay === (this.led ? 1 : 0);
     if (there) return resized;
     this.onWay = Math.max(0, Math.min(1, this.onWay + (this.led ? 1 : -1) * (seconds / LED)));
     const share = Math.min(1 - LAG ** Math.min(seconds, 1), (FASTEST * seconds) / Math.max(Math.hypot(left.along, left.aside), 0.001));
-    this.at = { along: this.at.along + left.along * share, aside: this.at.aside + left.aside * share };
+    this.at = { along: this.at.along + left.along * share, aside: this.at.aside + left.aside * share, gaze: { turn: gaze.turn + left.turn * share, down: gaze.down + left.down * share } };
     this.stand();
     return true;
   }
 
-  /** Where the viewer is bound. */
-  private get bound(): RoadSpot {
+  /** Where the viewer is bound: the same spot until they are bound for another. */
+  get bound(): RoadSpot {
     return this.whereabouts.spot ?? COMING_IN;
   }
 
   private stand(): void {
-    const { along, aside } = this.at;
-    const { above, down } = seenFrom(this.at);
-    const ground = [-FELT, 0, FELT].reduce((sum, step) => sum + this.plan.heightAt({ x: 0, z: along + step }) / 3, 0);
+    const { along, aside, gaze = AHEAD } = this.at;
     const { x, y, z, turn } = this.spot ?? NOWHERE;
     const share = gently(this.onWay);
     const mix = (road: number, spot: number) => road + (spot - road) * share;
-    this.camera.position.set(mix(aside, x), mix(Math.max(0, ground) + above, y), mix(along, z));
-    this.camera.rotation.set(mix(down, 0), mix(0, radians(turn)), 0);
+    this.camera.position.set(mix(aside, x), mix(this.eyeAt(this.at), y), mix(along, z));
+    this.camera.rotation.set(mix(seenFrom(this.at).down + gaze.down, 0), mix(gaze.turn, radians(turn)), 0);
+  }
+
+  /** How high the eyes of a viewer at a spot are. */
+  private eyeAt(spot: RoadSpot): number {
+    const ground = [-FELT, 0, FELT].reduce((sum, step) => sum + this.plan.heightAt({ x: 0, z: spot.along + step }) / 3, 0);
+    return Math.max(0, ground) + seenFrom(spot).above;
   }
 }
 

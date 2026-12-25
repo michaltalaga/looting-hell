@@ -38,6 +38,8 @@ export class PiecedMesh {
     });
     const rooms = roomsOf(piecesOf(mesh), this.corners[0]?.made ?? new Float32Array());
     this.pieces = piecesOf(mesh).map((piece, index) => ({ ...piece, room: rooms[index] as PieceRoom }));
+    // Babylon has just measured the mesh anew, as if it stood in the middle of the world.
+    mesh.refreshBoundingInfo();
     // Its pieces go further out than its finished shape, by which the viewer's sight of it is judged.
     mesh.alwaysSelectAsActiveMesh = true;
   }

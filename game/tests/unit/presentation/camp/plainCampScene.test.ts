@@ -16,7 +16,7 @@ const at = (selector: string) => {
 
 beforeEach(() => {
   picks = [];
-  scene = plainCampScene({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), SHEETS, new Whereabouts(), () => undefined);
+  scene = plainCampScene({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), SHEETS, new Whereabouts(), () => undefined, () => ({ left: 0, top: 0, wide: 0, high: 0 }));
   scene.show(CAMP);
 });
 

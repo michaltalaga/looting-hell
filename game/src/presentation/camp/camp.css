@@ -110,8 +110,8 @@
 .camp-overlay > :not(.camp-building):is(.selected, .pointed, :hover, :focus-visible) {
   z-index: 2000 !important;
 }
-/* A building lights up, and its name with it, wherever on it the pointer is: what covers it brightens the picture under it, and fades out before its own edge. */
-.camp-building:is(.pointed, .selected) {
+/* A building lights up, and its name with it, wherever on it the pointer is: what covers it brightens the picture under it, and fades out before its own edge. One that the player watches go up doesn't (`unlit`). */
+.camp-building:not(.unlit):is(.pointed, .selected) {
   background: radial-gradient(closest-side, rgb(155 141 122), transparent);
   mix-blend-mode: color-dodge;
 }

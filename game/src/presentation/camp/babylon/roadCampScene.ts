@@ -12,6 +12,7 @@ import type { CampLook } from "../road/campLook";
 import { CEMETERY_GATE } from "../road/cemetery";
 import { listenForDrags } from "../road/dragging";
 import { BOARD, readingSpot } from "../road/missionBoard";
+import type { Room } from "../road/missionBoard";
 import { missionBoardOf } from "../road/gathering";
 import type { RoadPlan } from "../road/roadPlan";
 import type { Whereabouts } from "../road/whereabouts";
@@ -23,6 +24,7 @@ import type { FighterPlace, GravePlace } from "./campStage";
 import { Curtain } from "./curtain";
 import { lookOf, Overlay, seenBy } from "./overlay";
 import { COMING_IN } from "./roadCamera";
+import type { PicturePart } from "./roadCamera";
 import { groundUnderfoot } from "./roadLand";
 
 /** Makes the engine that draws on the canvas: WebGL in the browser. */
@@ -110,7 +112,7 @@ class RoadCampScene implements CampScene {
   private stale = true;
   private last = performance.now();
 
-  constructor({ makeEngine, readModel, drawn, still }: CampMeans, { look }: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts, hear: CampListener) {
+  constructor({ makeEngine, readModel, drawn, still }: CampMeans, { look }: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts, hear: CampListener, room: () => Room) {
     this.look = look;
     this.pick = pick;
     this.sheets = sheets;
@@ -132,6 +134,7 @@ class RoadCampScene implements CampScene {
         if (this.model) this.show(this.model);
       },
       hear,
+      clear: () => this.middleOf(room()),
       still,
     });
     this.stopListening = listenForDrags(this.element, {
@@ -296,7 +299,9 @@ class RoadCampScene implements CampScene {
       const placed = this.pickables.get(`building ${plot.id}`);
       const top = this.stage?.sites.topOf(plot.id);
       if (placed && top !== null && top !== undefined) this.overlay.lay(placed.button, new Vector3(plot.x, top + PLATE_ABOVE, plot.z), 0);
-      if (placed?.covering) this.overlay.cover(placed.covering, this.stage?.sites.outlineOf(plot.id) ?? []);
+      if (!placed?.covering) continue;
+      this.overlay.cover(placed.covering, this.stage?.sites.outlineOf(plot.id) ?? []);
+      placed.covering.classList.toggle("unlit", !this.stage?.lightsUp(plot.id));
     }
     if (this.stage) this.overlay.arrange(this.stage.camera.camera, this.element.clientWidth, this.element.clientHeight);
   }
@@ -306,6 +311,12 @@ class RoadCampScene implements CampScene {
     if (this.element.clientWidth === 0) return;
     this.engine.resize();
     this.stale = true;
+  }
+
+  /** Where the middle of a part of the view is in the picture. */
+  private middleOf({ left, top, wide, high }: Room): PicturePart {
+    const [width, height] = [Math.max(1, this.element.clientWidth), Math.max(1, this.element.clientHeight)];
+    return { right: (2 * left + wide) / width - 1, up: 1 - (2 * top + high) / height };
   }
 
   private get loading(): boolean {

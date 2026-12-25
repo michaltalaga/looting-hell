@@ -1,4 +1,4 @@
-import { NullEngine, Scene } from "@babylonjs/core";
+import { Frustum, NullEngine, Scene, TargetCamera, Vector3 } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ModelLibrary } from "../../../../../src/presentation/battle/babylon/modelLibrary";
 import { CampModels } from "../../../../../src/presentation/camp/babylon/campModels";
@@ -19,7 +19,7 @@ const FILES: Readonly<Record<string, Uint8Array>> = {
 const EMPTY: BuildingWorks = { level: 0, model: "/empty.glb", over: "/empty.glb", share: 1 };
 const FIRST: BuildingWorks = { level: 1, model: "/forge-1.glb", over: "/empty.glb", share: 1 };
 const SECOND: BuildingWorks = { level: 2, model: "/forge-2.glb", over: "/forge-1.glb", share: 1 };
-const PLOT = { x: 0, z: 0, turn: 0, height: 0 };
+const PLOT = { x: 40, z: 60, turn: 0, height: 0 };
 const FRAME = 0.05;
 /** Longer than any building takes. */
 const WHILE = 14;
@@ -38,7 +38,7 @@ const makeSites = () =>
     begin: () => told.push("begins"),
     strike: (strike) => strikes.push(strike),
     stir: () => undefined,
-    rest: (raised) => told.push(raised ? "raised" : "rests"),
+    rest: (_id, raised) => told.push(raised ? "raised" : "rests"),
   }, () => atOnce);
 
 beforeEach(() => {
@@ -188,6 +188,16 @@ describe("the camp's building sites", () => {
     const covers = sites.outlineOf("forge").map(({ x }) => x);
     expect(Math.max(...covers) - Math.min(...covers)).toBeCloseTo(3);
     expect(sites.topOf("forge")).toBeCloseTo(1, 1);
+  });
+
+  it("have a building seen where it stands once it is up, however near the viewer comes", async () => {
+    await show(EMPTY);
+    await show(FIRST);
+    pass(WHILE);
+    const viewer = new TargetCamera("near", new Vector3(PLOT.x, 1, PLOT.z - 5), scene);
+    const inSight = Frustum.GetPlanes(viewer.getViewMatrix(true).multiply(viewer.getProjectionMatrix(true)));
+    const meshes = models.meshesOf("building forge: /forge-1.glb")?.filter((mesh) => mesh.getTotalVertices() > 0) ?? [];
+    expect(meshes.map((mesh) => mesh.alwaysSelectAsActiveMesh || mesh.isInFrustum(inSight))).toEqual([true]);
   });
 
   it("have a building whose model can't be read simply stand as well as it can", async () => {

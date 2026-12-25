@@ -7,6 +7,7 @@ import { roadCampScene } from "../../../../src/presentation/camp/babylon/roadCam
 import type { CampMoment } from "../../../../src/presentation/camp/campMoments";
 import type { CampScene, CampSceneModel, CampTarget, SheetMaker, SheetsOver } from "../../../../src/presentation/camp/campScene";
 import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
+import type { Room } from "../../../../src/presentation/camp/road/missionBoard";
 import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
 import type { SheetSight } from "../../../../src/presentation/dom/board/missionBoardView";
 import { POSES } from "../../../../src/presentation/camp/road/poses";
@@ -38,6 +39,8 @@ let whereabouts: Whereabouts;
 /** Whether the player asked to be spared what moves. */
 let still: boolean;
 let moments: CampMoment[];
+/** The part of the view that nothing is laid over. */
+let room: Room;
 
 const read = (url: string) => {
   reads.push(url);
@@ -51,7 +54,7 @@ const read = (url: string) => {
 const FRAME_TIME = 100;
 /** Frames enough to walk up to the board and have its sheets swapped, or to walk back from it. */
 const WALK = 15;
-const makeScene = () => roadCampScene({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still })({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts, (moment) => moments.push(moment));
+const makeScene = () => roadCampScene({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still })({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts, (moment) => moments.push(moment), () => room);
 
 const draw = (frames = FRAMES) => stage.draw(frames, FRAME_TIME);
 const drawn = () => stage.scene;
@@ -95,6 +98,7 @@ beforeEach(() => {
   whereabouts = new Whereabouts();
   still = false;
   moments = [];
+  room = { left: 0, top: 0, wide: SIZE.width, high: SIZE.height };
   scene = makeScene();
   document.body.append(scene.element);
 });
@@ -276,8 +280,41 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(moments).not.toContainEqual({ type: "buildingRaised" });
     });
 
+    it("is watched from near, clear of what is laid over the picture, and the viewer goes back once it stands", async () => {
+      scene.show(CAMP);
+      await draw();
+      const before = camera().position.clone();
+      room = { left: 0, top: 0, wide: SIZE.width / 2, high: SIZE.height };
+      scene.show(raised());
+      await draw(RAISING / 3);
+      expect(camera().position.z).toBeGreaterThan(before.z + 5);
+      const across = Number(/-?[\d.]+(?=px)/.exec(at('[data-plot="smithy"]').style.transform)?.[0]);
+      expect(Math.abs(across - SIZE.width / 4)).toBeLessThan(SIZE.width / 10);
+      expect(at('.camp-building[data-building="smithy"]').classList).toContain("unlit");
+      await draw(RAISING);
+      expect(Vector3.Distance(camera().position, before)).toBeLessThan(0.1);
+      expect(camera().rotation.y).toBeCloseTo(0, 2);
+      expect(at('.camp-building[data-building="smithy"]').classList).not.toContain("unlit");
+    });
+
+    it("leaves the viewer alone who went elsewhere meanwhile", async () => {
+      scene.show(CAMP);
+      await draw();
+      scene.show(raised());
+      await draw(RAISING / 3);
+      at('.camp-way[aria-label="Go to the cemetery"]').click();
+      await draw(2 * WALK);
+      const chosen = camera().position.clone();
+      await draw(RAISING);
+      expect(Vector3.Distance(camera().position, chosen)).toBeLessThan(0.1);
+      expect(camera().position.x).toBeLessThan(-5);
+    });
+
     it("has nobody go to work at what isn't there yet", async () => {
-      const smithAt = () => at('[data-fighter="smith"]').style.transform;
+      const smithAt = () => {
+        const { x, z } = whereabouts.band.fighters.find(({ id }) => id === "smith") ?? {};
+        return `${x}, ${z}`;
+      };
       // Enough of them that one may go to work at the smithy, whose anvil stands elsewhere at each level.
       const whoWorks = { ...CAMP, band: [...CAMP.band, ...["d", "e", "f", "g", "h", "i"].map((id) => fighter(id)), fighter("smith", { recruitId: "brute" })] };
       scene.show(whoWorks);

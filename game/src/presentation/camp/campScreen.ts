@@ -174,7 +174,7 @@ export class CampScreen {
     this.making = making;
     const raise = (makeScene: CampSceneMaker) => {
       if (this.making !== making || !this.model) return;
-      this.scene = makeScene(setting, (target) => this.pick(target), (missions) => this.missions.strip(missions), this.whereabouts, hear);
+      this.scene = makeScene(setting, (target) => this.pick(target), (missions) => this.missions.strip(missions), this.whereabouts, hear, () => this.roomBesideCard());
       this.isStoodIn = makeScene === standIn;
       this.making = null;
       this.ensureScene(this.model);
@@ -239,6 +239,14 @@ export class CampScreen {
     const sheets = this.laid?.sheets.getBoundingClientRect() ?? view;
     const [left, top] = [Math.max(sheets.left, view.left), Math.max(sheets.top, view.top)];
     return { left: left - view.left, top: top - view.top, wide: Math.min(sheets.right, view.right) - left, high: Math.min(sheets.bottom, view.bottom) - top };
+  }
+
+  /** The part of the view the open card leaves free: beside it, or over it where it is as wide as the view. */
+  private roomBesideCard(): Room {
+    const view = this.element.getBoundingClientRect();
+    const card = this.hud.querySelector(".camp-card-slot")?.getBoundingClientRect();
+    const [beside, over] = card ? [card.left - view.left, card.top - view.top] : [view.width, view.height];
+    return beside * view.height > view.width * over ? { left: 0, top: 0, wide: beside, high: view.height } : { left: 0, top: 0, wide: view.width, high: over };
   }
 
   /** The board of missions leaves the camp, anything else shows its card, and a click beside them all closes the one open. */

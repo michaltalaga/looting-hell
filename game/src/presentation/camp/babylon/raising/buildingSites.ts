@@ -6,14 +6,14 @@ import type { Strike } from "./construction";
 
 /** Told of what goes on at the camp's building sites. */
 export interface SiteListener {
-  /** A building is about to change. */
-  begin(): void;
+  /** This building is about to change. */
+  begin(id: string): void;
   /** A piece struck the ground or the building. */
   strike(strike: Strike): void;
   /** Something moved. */
   stir(): void;
-  /** A building stands as it is to be, for now or for good; `raised`: it went up, and is whole. */
-  rest(raised: boolean): void;
+  /** This building stands as it is to be, for now or for good; `raised`: it went up, and is whole. */
+  rest(id: string, raised: boolean): void;
 }
 
 /** What a plot goes through from one look to another: the model that goes up, whichever way it goes now, and the one it goes up in place of. */
@@ -70,7 +70,7 @@ export class BuildingSites {
     const change = changeFrom(this.atOnce() ? works : seen, works);
     const models = change ? [change.before, change.after] : [works.model];
     this.sites.set(id, { at, works, level: Math.min(standingLevel(seen), standingLevel(works)), change, construction: null, busy: change !== null });
-    if (change && change.from !== change.to) this.hear.begin();
+    if (change && change.from !== change.to) this.hear.begin(id);
     this.clear(id, models);
     for (const model of models) this.models.place(nameOf(id, model), { ...at, model });
   }
@@ -89,6 +89,12 @@ export class BuildingSites {
   /** Whether anything is on its way up or down, or waits for its model to be. */
   get busy(): boolean {
     return [...this.sites.values()].some((site) => site.busy);
+  }
+
+  /** Whether all of a building stands, with nothing left to do there. */
+  isWhole(id: string): boolean {
+    const site = this.sites.get(id);
+    return site !== undefined && !site.busy && site.works.share === 1;
   }
 
   /** The level whose work is done at a building now: while it is being built up, the one before. */
@@ -146,7 +152,7 @@ export class BuildingSites {
       this.sites.delete(id);
       this.show(id, works, at);
     }
-    this.hear.rest(isUp && works.share === 1);
+    this.hear.rest(id, isUp && works.share === 1);
   }
 
   /** Takes away what stands on a plot, but for these models. */

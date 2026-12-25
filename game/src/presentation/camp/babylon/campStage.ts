@@ -20,7 +20,9 @@ import { MissionSheets } from "./missionSheets";
 import type { CampListener } from "../campMoments";
 import { BuildingSites } from "./raising/buildingSites";
 import type { Strike } from "./raising/construction";
+import { Onlooker } from "./onlooker";
 import { RoadCamera } from "./roadCamera";
+import type { PicturePart } from "./roadCamera";
 import { groundUnderfoot } from "./roadLand";
 
 /** What a fighter covers to the pointer, from the ground up: so tall, in metres, and this share of it wide. Whoever lies down covers their bed. */
@@ -64,10 +66,14 @@ export interface StageListener {
   /** Work on a building has come to its end: people take up their places at it. */
   readonly rested: () => void;
   readonly hear: CampListener;
+  /** The part of the picture that nothing is laid over now. */
+  readonly clear: () => PicturePart;
   /** Whether the player would rather see nothing move that needn't. */
   readonly still: () => boolean;
 }
 
+/** How high over the ground a building is looked at that goes up, in metres. */
+const BUILDING_MIDDLE = 1.8;
 /** What is set down by hand, hung up or lit raises no dust; whatever falls does. */
 const DUSTY: ReadonlySet<Strike["way"]> = new Set(["rise", "stand", "lower"]);
 const raisesDust = ({ way, direction }: Strike) => (direction === "up" ? DUSTY.has(way) : way !== "kindle");
@@ -83,13 +89,15 @@ export class CampStage implements Curtained {
   readonly sheets: MissionSheets | null;
   private readonly drawing: CampDrawing;
   private readonly whereabouts: Whereabouts;
+  private readonly onlooker: Onlooker;
   /** Whether what stands still has changed since the drawing was told of it. */
   private stale = true;
 
-  constructor(scene: Scene, plan: RoadPlan, look: CampLook, library: ModelLibrary, drawn: CampDrawingMaker, whereabouts: Whereabouts, { changed, rested, hear, still }: StageListener) {
+  constructor(scene: Scene, plan: RoadPlan, look: CampLook, library: ModelLibrary, drawn: CampDrawingMaker, whereabouts: Whereabouts, { changed, rested, hear, clear, still }: StageListener) {
     this.plan = plan;
     this.whereabouts = whereabouts;
     this.camera = new RoadCamera(scene, plan, whereabouts);
+    this.onlooker = new Onlooker(this.camera, clear);
     const { throat } = plan;
     const { lamp } = look.gathering;
     this.drawing = drawn(scene, {
@@ -104,13 +112,18 @@ export class CampStage implements Curtained {
     };
     this.models = new CampModels(scene, library, this.drawing, restood);
     this.sites = new BuildingSites(this.models, whereabouts.buildings, {
-      begin: () => hear({ type: "workBegins" }),
+      begin: (id) => {
+        const plot = plan.plots.find((candidate) => candidate.id === id);
+        if (plot) this.onlooker.watch(id, pointAt(plot, plan.heightAt(plot) + BUILDING_MIDDLE));
+        hear({ type: "workBegins" });
+      },
       strike: (strike) => {
         if (raisesDust(strike)) this.drawing.strike(strike.at, strike.wide);
         hear({ type: "pieceStrikes", way: strike.way, direction: strike.direction });
       },
       stir: () => this.drawing.stir(),
-      rest: (raised) => {
+      rest: (id, raised) => {
+        this.onlooker.done(id);
         rested();
         if (raised) hear({ type: "buildingRaised" });
       },
@@ -135,6 +148,11 @@ export class CampStage implements Curtained {
       const plot = this.plan.plots.find(({ id }) => id === building.id);
       if (plot) this.sites.show(building.id, worksOf(look, building), { x: plot.x, z: plot.z, turn: plot.turn, scale: plot.scale, height: this.plan.heightAt(plot) });
     }
+  }
+
+  /** Whether a building lights up once it is picked or pointed at. Not while it is put up, as the light would lie on the air where the rest of it is to be, nor while the viewer takes in what has been. */
+  lightsUp(id: string): boolean {
+    return this.sites.isWhole(id) && !this.onlooker.isWatching;
   }
 
   /** Finds everyone something to do, those who have it already the same, and says where each is and how much of the picture they take there. */
@@ -178,6 +196,7 @@ export class CampStage implements Curtained {
   /** Moves everything on by so many seconds; says whether the viewer moved. `seen`: whether the player sees it, as building waits for that. */
   update(seconds: number, aspect: number, seen: boolean): boolean {
     this.sites.update(seen ? seconds : 0);
+    this.onlooker.update(seconds);
     this.band.update(seconds);
     // Once for everything that came since the last frame: while the camp loads, that is many things.
     if (this.stale) this.drawing.stand(this.models.drawn, this.sheets?.meshes ?? []);

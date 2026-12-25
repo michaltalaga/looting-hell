@@ -6,6 +6,14 @@ import type { BuildingWorks } from "./buildingWorks";
 export interface RoadSpot {
   readonly along: number;
   readonly aside: number;
+  /** Where the viewer looks from there, when it isn't straight up the road. */
+  readonly gaze?: Gaze;
+}
+
+/** How far to the right of straight up the road somebody looks, and how much further down than usual, in radians. */
+export interface Gaze {
+  readonly turn: number;
+  readonly down: number;
 }
 
 /** Where everybody in the camp is, which a camp drawn anew, as in another style, begins with. */
