@@ -4,6 +4,7 @@ import { bandSizeFrom, composeTrial, FIRST_TRIAL_LOOK, moodFrom, placeFrom, TRIA
 import { browserSplash } from "./composition/browserSplash";
 import { composeOptions } from "./composition/composeOptions";
 import { battleSplashes, composeSound, hearBattle } from "./composition/composeSound";
+import { onOwnComputer } from "./infrastructure/ownComputer";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
 import { keptAddresses } from "./infrastructure/site/keptAddresses";
@@ -53,6 +54,7 @@ const trial = composeTrial({
   view: screen,
   random: new SeededRandom(seedFrom(search, () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(Math.random() * SEED_RANGE))),
   pace: () => options.pace.chosen,
+  goesBack: onOwnComputer(window.location),
   finish: () => window.location.reload(),
 });
 const sounds = composeSound(window, options.sound);

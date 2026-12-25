@@ -5,12 +5,14 @@ import { campSounds, composeSound } from "./composition/composeSound";
 import type { PickedInjury } from "./application/debug/endByHand";
 import type { BattleReportSource } from "./domain/ports/battleReportSource";
 import type { DebugAccess } from "./domain/ports/debugAccess";
-import type { RandomSource } from "./domain/ports/randomSource";
+import type { RepeatableRandom } from "./domain/ports/randomSource";
 import { onOwnComputer } from "./infrastructure/ownComputer";
 import { AdminDebugAccess } from "./infrastructure/account/adminDebugAccess";
 import { LocationNavigator, PAGE_ADDRESSES } from "./infrastructure/navigation/locationNavigator";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
+import { PresenceTimer } from "./infrastructure/time/presenceTimer";
+import { SYSTEM_CLOCK } from "./infrastructure/time/systemClock";
 import { keptAddresses } from "./infrastructure/site/keptAddresses";
 import { CloudGameLibrary } from "./infrastructure/storage/cloudGameLibrary";
 import { LibraryCampaignStore } from "./infrastructure/storage/libraryCampaignStore";
@@ -51,8 +53,8 @@ const debugAccess: DebugAccess = ownComputer ? { allowed: () => Promise.resolve(
 const navigator = new LocationNavigator((url) => window.location.assign(url), PAGE_ADDRESSES);
 
 /** Missions fought turn by turn, whose 3D engine loads only when a player first leads their roster into one. `onReturn` is told when the player is back at camp. */
-function boardBattles(random: RandomSource, injuries: readonly PickedInjury[] | null, onReturn: () => void): BattleReportSource {
-  return { fight: (roster, encounter) => import("./tacticsOverlay").then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { random, settings, options, sounds, injuries })).finally(onReturn) };
+function boardBattles(random: RepeatableRandom, injuries: readonly PickedInjury[] | null, onReturn: () => void): BattleReportSource {
+  return { fight: (roster, encounter) => import("./tacticsOverlay").then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { random, settings, options, sounds, injuries, goesBack: ownComputer })).finally(onReturn) };
 }
 
 const styles = campStylesToOpen(window.location.search, settings, readModel);
@@ -90,6 +92,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
       onPlayedElsewhere: () => window.location.reload(),
     }),
     random,
+    timer: new PresenceTimer(document, SYSTEM_CLOCK),
     boardBattles: (injuries) => boardBattles(random, injuries, enterCamp),
     listeners: [(event) => heard.hear(event)],
     navigator,

@@ -1,3 +1,5 @@
+import type { WentBack } from "./steps";
+import type { BattleCourse } from "./contracts/battleReport";
 import type { AbilityGrant } from "./model/abilities";
 import type { AftermathRecord } from "./model/aftermath";
 import type { CampaignState, FundsReason, Phase } from "./model/campaign";
@@ -47,17 +49,13 @@ export type StateEvent =
   /** The team sets out, with the dice as they lay, so the same battle can be fought again. */
   | { readonly type: "battleJoined"; readonly missionId: string | null; readonly dice: number }
   | { readonly type: "battleRecorded"; readonly aftermath: AftermathRecord }
+  /** How the battle recorded with it went, blow by blow. It changes nothing of the campaign: it is kept for the statistics. */
+  | { readonly type: "battleFought"; readonly course: BattleCourse }
   /** The band is home from its missions: what fell due since the last ledger is paid from the new one. */
   | { readonly type: "ledgerOpened" }
   | { readonly type: "phaseChanged"; readonly phase: Phase }
   /** The player keeps this moment under a name, to come back to. */
   | { readonly type: "momentKept"; readonly name: string };
-
-/** The campaign went back to how it stood after an earlier step of its chronicle. Only the chronicle knows what that was. */
-export interface WentBack {
-  readonly type: "wentBack";
-  readonly to: number;
-}
 
 /** Facts the campaign announces after a change. Anything may listen; nothing may change them. */
 export type DomainEvent = StateEvent | WentBack;

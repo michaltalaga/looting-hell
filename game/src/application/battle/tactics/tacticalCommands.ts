@@ -1,10 +1,11 @@
+import { applyTacticalEvent, applyTacticalEvents } from "../../../domain/battle/applyTacticalEvent";
 import type { BattleFighter, SideId } from "../../../domain/battle/battleState";
-import { findBattleFighter, isStanding, replaceBattleFighter, wounded } from "../../../domain/battle/battleState";
-import { notStriking, swinging, turnedTo } from "../../../domain/battle/blow";
+import { findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
+import { swinging } from "../../../domain/battle/blow";
 import type { Playback } from "../../../domain/battle/ports/playback";
 import type { TacticalKnowledge } from "../../../domain/battle/ports/tacticalRules";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
-import type { TacticalEvent } from "../../../domain/battle/tacticalEvents";
+import type { TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { zoneOf } from "../../../domain/battle/tacticalState";
@@ -21,10 +22,16 @@ export interface TacticalContext extends TacticalKnowledge {
 }
 
 export type TacticalOutcome =
-  | { readonly ok: true; readonly state: TacticalState; readonly events: readonly TacticalEvent[] }
+  | { readonly ok: true; readonly state: TacticalState; readonly events: readonly TacticalFact[] }
   | { readonly ok: false; readonly refusal: TacticalRefusal };
 
-const accepted = (state: TacticalState, ...events: TacticalEvent[]): TacticalOutcome => ({ ok: true, state, events });
+/** The battle with these things happened in it. */
+const accepted = (state: TacticalState, ...events: readonly TacticalFact[]): Extract<TacticalOutcome, { ok: true }> => ({ ok: true, state: applyTacticalEvents(state, events), events });
+/** The same, with this fighter still on its way to where the events have it: walking there, or swinging its weapon. */
+const underWay = (fighter: BattleFighter, state: TacticalState, ...events: readonly TacticalFact[]): TacticalOutcome => {
+  const outcome = accepted(state, ...events);
+  return { ...outcome, state: { ...outcome.state, battle: replaceBattleFighter(outcome.state.battle, fighter) } };
+};
 const refused = (refusal: TacticalRefusal): TacticalOutcome => ({ ok: false, refusal });
 
 /** Carries out one command of a turn-based battle. Pure: it reads the state and returns a new one, or says why not. */
@@ -58,10 +65,7 @@ function deploy(state: TacticalState, command: Extract<TacticalCommand, { type: 
   const cell = zoneOf(state, command.sideId).find((each) => space.sameCell(each, command.at));
   if (!cell) return refused({ code: "outOfZone" });
   if (state.battle.fighters.some((other) => other.id !== fighter.id && space.sameCell(other.at, cell))) return refused({ code: "noRoom" });
-  const centre = { x: state.battle.board.width / 2, z: state.battle.board.depth / 2 };
-  const placed: BattleFighter = { ...fighter, at: cell, facing: { x: centre.x - cell.x, z: centre.z - cell.z } };
-  const others = state.battle.fighters.filter((other) => other.id !== fighter.id);
-  return accepted({ ...state, reserve: state.reserve.filter((one) => one.id !== fighter.id), battle: { ...state.battle, fighters: [...others, placed] } }, { type: "deployed", fighterId: fighter.id });
+  return accepted(state, { type: "deployed", fighterId: fighter.id, at: cell });
 }
 
 /** Ends setting up once every fighter stands on the board, and begins the first round. */
@@ -70,7 +74,7 @@ function startBattle(state: TacticalState): TacticalOutcome {
   if (state.reserve.length > 0) return refused({ code: "reserveLeft" });
   const first = state.battle.sides[0];
   if (!first || state.battle.sides.some((side) => !state.battle.fighters.some((fighter) => fighter.sideId === side.id))) return refused({ code: "reserveLeft" });
-  return accepted({ ...state, phase: "fighting", round: 1, sideToAct: first.id, spent: [], activation: null }, { type: "battleStarted" }, { type: "roundStarted", round: 1 });
+  return accepted(state, { type: "battleStarted" }, { type: "roundStarted", round: 1, sideId: first.id });
 }
 
 /** Makes one of the side's fighters that hasn't acted this round the one acting: in place of another only while that one has done nothing. */
@@ -85,7 +89,7 @@ function activate(state: TacticalState, command: Extract<TacticalCommand, { type
   const current = state.activation;
   if (current?.fighterId === fighter.id) return accepted(state);
   if (current && (current.walked > 0 || current.struck)) return refused({ code: "anotherActing", fighterId: current.fighterId });
-  return accepted({ ...state, activation: { fighterId: fighter.id, walked: 0, struck: false } }, { type: "activated", fighterId: fighter.id });
+  return accepted(state, { type: "activated", fighterId: fighter.id });
 }
 
 /** The fighter acting walks to a cell it can reach with the steps it has left: never through another fighter, and stopping on coming next to an enemy. */
@@ -96,13 +100,11 @@ function walk(state: TacticalState, command: Extract<TacticalCommand, { type: "w
   if (struck) return refused({ code: "alreadyStruck" });
   const found = walksOf(state.battle, fighter, context.tactics.steps(fighter) - walked, context).find((each) => context.space.sameCell(each.to, command.to));
   if (!found) return refused({ code: "tooFar" });
-  const moving: BattleFighter = { ...fighter, route: found.route, activity: context.playback.gait() };
-  const next: TacticalState = { ...state, battle: replaceBattleFighter(state.battle, moving), activation: { fighterId: fighter.id, walked: walked + found.steps, struck } };
-  const events: TacticalEvent[] = [{ type: "walked", fighterId: fighter.id, steps: found.steps }];
-  const nothingLeft = walked + found.steps >= context.tactics.steps(fighter) && enemiesWithinReach(next, { ...fighter, at: found.to }, context).length === 0;
-  if (!nothingLeft) return accepted(next, ...events);
-  const ended = afterActivation(next, fighter.id);
-  return accepted(ended.state, ...events, ...ended.events);
+  const event: TacticalFact = { type: "walked", fighterId: fighter.id, steps: found.steps, route: found.route };
+  const there = applyTacticalEvent(state, event);
+  const nothingLeft = walked + found.steps >= context.tactics.steps(fighter) && enemiesWithinReach(there, { ...fighter, at: found.to }, context).length === 0;
+  const walking: BattleFighter = { ...fighter, route: found.route, activity: context.playback.gait() };
+  return underWay(walking, state, event, ...(nothingLeft ? afterActivation(there, fighter.id) : []));
 }
 
 /** The fighter acting starts a strike at an enemy within its reach, who turns to face it. What it does is known only once its blow lands (`landBlow`), which ends its activation. */
@@ -117,12 +119,7 @@ function strike(state: TacticalState, command: Extract<TacticalCommand, { type: 
   if (!isStanding(target)) return refused({ code: "fighterDown", fighterId: target.id });
   const odds = bestStrike(state, fighter, target, walked, context);
   if (!odds) return refused({ code: "tooFar" });
-  const striking = swinging(fighter, target, state.battle.clock, context.playback.strike);
-  const battle = replaceBattleFighter(replaceBattleFighter(state.battle, striking), turnedTo(target, fighter));
-  return accepted(
-    { ...state, battle, activation: { fighterId: fighter.id, walked, struck: true } },
-    { type: "swung", attackerId: fighter.id, defenderId: target.id, weaponId: odds.weapon.id },
-  );
+  return underWay(swinging(fighter, target, state.battle.clock, context.playback.strike), state, { type: "swung", attackerId: fighter.id, defenderId: target.id, weaponId: odds.weapon.id });
 }
 
 /** The side's fighter acting is done for this round. */
@@ -130,8 +127,7 @@ function endActivation(state: TacticalState, command: Extract<TacticalCommand, {
   const blocked = turnProblem(state, command.sideId, context);
   if (blocked) return refused(blocked);
   if (!state.activation) return refused({ code: "notActing", fighterId: "" });
-  const ended = afterActivation(state, state.activation.fighterId);
-  return accepted(ended.state, ...ended.events);
+  return accepted(state, ...afterActivation(state, state.activation.fighterId));
 }
 
 /** The side leaves the field, and the other holds it. A blow already swung isn't escaped by leaving: it lands first, and may end the battle itself. */
@@ -139,14 +135,10 @@ function retreat(before: TacticalState, command: Extract<TacticalCommand, { type
   if (before.phase === "over") return refused({ code: "wrongPhase" });
   if (!before.battle.sides.some((side) => side.id === command.sideId)) return refused({ code: "unknownSide", sideId: command.sideId });
   const { state, events } = landBlow(before, context, Infinity);
-  if (state.phase === "over") return accepted(state, ...events);
-  const winner = state.battle.sides.find((side) => side.id !== command.sideId)?.id ?? null;
-  return accepted(
-    { ...state, phase: "over", activation: null, retreated: command.sideId, battle: { ...state.battle, winner } },
-    ...events,
-    { type: "retreated", sideId: command.sideId },
-    ...(winner ? [{ type: "battleWon", sideId: winner } as const] : []),
-  );
+  if (state.phase === "over") return { ok: true, state, events };
+  const winner = state.battle.sides.find((side) => side.id !== command.sideId)?.id;
+  const left = accepted(state, { type: "retreated", sideId: command.sideId }, ...(winner ? [{ type: "battleWon", sideId: winner } as const] : []));
+  return { ...left, events: [...events, ...left.events] };
 }
 
 /** Ends the battle the way it is wanted, whatever was going on, a blow on its way included: the losing side leaves the field if any of it still stands. */
@@ -157,13 +149,13 @@ function endAs(state: TacticalState, { winnerId, fallen }: Extract<TacticalComma
   const unknown = Object.keys(fallen).find((fighterId) => !findBattleFighter(state.battle, fighterId));
   if (unknown !== undefined) return refused({ code: "unknownFighter", fighterId: unknown });
   const falling = Object.keys(fallen).filter((fighterId) => fighters.some((fighter) => fighter.id === fighterId && isStanding(fighter)));
-  const after = fighters.map((fighter) => (falling.includes(fighter.id) ? wounded(fighter, fighter.woundsLeft) : notStriking(fighter)));
-  const leaving = sides.find((side) => side.id !== winnerId && after.some((fighter) => fighter.sideId === side.id && isStanding(fighter)))?.id ?? null;
+  const leaving = fighters.find((fighter) => fighter.sideId !== winnerId && isStanding(fighter) && !falling.includes(fighter.id));
   const injuries = Object.fromEntries(Object.entries(fallen).filter((settled): settled is [string, string] => settled[1] !== null));
   return accepted(
-    { ...state, phase: "over", activation: null, retreated: leaving, injuries, battle: { ...state.battle, fighters: after, winner: winnerId } },
-    ...falling.map((fighterId) => ({ type: "fighterDown", fighterId }) as const),
-    ...(leaving === null ? [] : [{ type: "retreated", sideId: leaving } as const]),
+    state,
+    { type: "endedByHand", injuries },
+    ...falling.map((fighterId) => ({ type: "fighterDown", fighterId, by: null }) as const),
+    ...(leaving ? [{ type: "retreated", sideId: leaving.sideId } as const] : []),
     { type: "battleWon", sideId: winnerId },
   );
 }

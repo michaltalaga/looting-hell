@@ -100,6 +100,15 @@ describe("the spatter", () => {
     expect(spatter.flying).toHaveLength(0);
   });
 
+  it("is all gone once the battle goes back to before it, flying or lying", () => {
+    const spatter = settled(spattered(spillFrom()));
+    spatter.spill(spillFrom());
+    spatter.clean();
+    expect([...spatter.lying, ...spatter.flying]).toEqual([]);
+    spatter.spill(spillFrom());
+    expect(settled(spatter).lying.length).toBeGreaterThan(0);
+  });
+
   it("never piles up without end: the oldest spots go first", () => {
     const old = { ...DRY, colour: "#000000" };
     const spatter = settled(spattered(spillFrom({ of: old })));

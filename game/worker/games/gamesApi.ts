@@ -11,8 +11,8 @@ export const TAKE_ALL_PATH = "/internal/games/take-all";
 /** Where the Worker puts games taken from another player's object. */
 export const PUT_ALL_PATH = "/internal/games/put-all";
 
-/** The largest save the store takes. A campaign's state is a few kilobytes, and a step of it well under one. */
-export const MAX_GAME_BYTES = 256 * 1024;
+/** The largest save the store takes: a campaign's state is a few kilobytes, a step with a battle in it some 50, of a hundred fighters a megabyte, and a save holds every step since the last that arrived. */
+export const MAX_GAME_BYTES = 4 * 1024 * 1024;
 /** The largest summary: a few words and numbers for the list, and a line for each of the band, of whom there may be any number. */
 export const MAX_SUMMARY_BYTES = 32 * 1024;
 

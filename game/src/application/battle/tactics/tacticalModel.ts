@@ -6,6 +6,8 @@ import type { TacticalPhase, TacticalState } from "../../../domain/battle/tactic
 import { fightersOf } from "../../../domain/battle/tacticalState";
 import type { FighterKind, FighterKinds } from "../../../domain/model/fighterKind";
 import type { EndByHandModel } from "../../debug/endByHand";
+import type { ActionModel } from "../../view/viewModel";
+import type { BattleHistoryModel } from "./battleHistory";
 import type { TacticalIntent } from "./tacticalIntent";
 
 /** Where one of the player's fighters is in the battle. */
@@ -27,19 +29,15 @@ export interface TacticalFighterCard {
   readonly intent: TacticalIntent | null;
 }
 
-export interface TacticalAction {
-  readonly label: string;
-  readonly intent: TacticalIntent;
-  readonly enabled: boolean;
-  /** Why it can't be done now, for a disabled action. */
-  readonly reason: string | null;
-}
+export type TacticalAction = ActionModel<TacticalIntent>;
 
 export interface TacticalBanner {
   readonly title: string;
   readonly detail: string;
   readonly won: boolean;
   readonly leave: TacticalAction;
+  /** Back to the player's last turn, or null where going back isn't offered. */
+  readonly goBack: TacticalAction | null;
 }
 
 export interface TacticalViewModel {
@@ -63,6 +61,8 @@ export interface TacticalViewModel {
   /** What the last strike did, in a line, or null before the first. */
   readonly strikeLine: string | null;
   readonly banner: TacticalBanner | null;
+  /** The way back to earlier moments of the battle, or null where it isn't offered. */
+  readonly history: BattleHistoryModel | null;
 }
 
 /** What the panels are drawn from: the battle, the player's side and what it sees, and what the screen holds. */
@@ -79,6 +79,8 @@ export interface TacticalSnapshot {
   readonly kinds: readonly FighterKinds[];
   readonly notice: string | null;
   readonly lastStrike: StrikeRolled | null;
+  /** The way back to earlier moments, where it is offered. */
+  readonly history?: BattleHistoryModel | null;
   /** What the battle is called; the hex battle unless told otherwise. */
   readonly title?: string;
   /** What there is to pick of the battle's end, where the player may. */
@@ -121,6 +123,7 @@ export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
     notice: snapshot.notice,
     strikeLine: snapshot.lastStrike ? strikeLine(snapshot.lastStrike, snapshot) : null,
     banner: banner(snapshot),
+    history: snapshot.history ?? null,
   };
 }
 
@@ -198,11 +201,12 @@ function hint(snapshot: TacticalSnapshot, yourTurn: boolean): string {
   return "Click a blue hex to walk there, or a red-marked enemy to strike; its tag shows the chance each attack hits.";
 }
 
-function banner({ state, sideId, leaveLabel = "Count the losses" }: TacticalSnapshot): TacticalBanner | null {
+function banner({ state, sideId, history, leaveLabel = "Count the losses" }: TacticalSnapshot): TacticalBanner | null {
   if (state.phase !== "over") return null;
   const won = state.battle.winner === sideId;
   const detail = state.retreated === sideId ? "You left the field." : won ? "The enemy is broken. The field and its loot are yours." : "Your warband has fallen.";
-  return { title: won ? "Victory" : "Defeat", detail, won, leave: { label: leaveLabel, intent: { type: "leave" }, enabled: true, reason: null } };
+  const lastTurn = history?.rounds[0]?.moments[0]?.actions[0];
+  return { title: won ? "Victory" : "Defeat", detail, won, goBack: lastTurn ? { ...lastTurn, label: "Back to my last turn" } : null, leave: { label: leaveLabel, intent: { type: "leave" }, enabled: true, reason: null } };
 }
 
 /** A sentence a player can read for any refusal in a turn-based battle. */

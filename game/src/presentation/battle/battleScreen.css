@@ -246,3 +246,8 @@
 .battle-options-slot .tray-menu {
   position: relative;
 }
+/* Only the player's turns are in it, with no names or days, so it may be narrower than the camp's; in a small window it reaches over the band. */
+.battle-options-slot .history-tray {
+  z-index: 3;
+  width: min(330px, calc(100vw - 16px));
+}

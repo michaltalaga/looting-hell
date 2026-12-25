@@ -140,6 +140,18 @@ describe("the campaign kept as one game of the library", () => {
     expect(troubles.onPlayedElsewhere).not.toHaveBeenCalled();
   });
 
+  it("gives every step made: those the library has, one on its way, and one that failed to go through", async () => {
+    const { library, store } = opened();
+    store.save(withFunds(state, 1), step(1));
+    store.save(withFunds(state, 2), step(2));
+    expect((await store.steps()).map(({ number }) => number)).toEqual([1, 2]);
+    library.failing = true;
+    store.save(withFunds(state, 3), step(3));
+    await store.settled();
+    library.failing = false;
+    expect((await store.steps()).map(({ number }) => number)).toEqual([1, 2, 3]);
+  });
+
   it("saves nothing more once the game has been played on elsewhere, and says so once", async () => {
     const { library, store, troubles } = opened();
     library.playedElsewhere = true;

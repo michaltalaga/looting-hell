@@ -38,6 +38,7 @@ const TOLD: Told = {
     const target = names.moment(to);
     return target === null ? null : `Went back to: ${target}`;
   },
+  battleFought: null,
   fundsSpent: null,
   fighterMended: null,
   fighterWounded: null,

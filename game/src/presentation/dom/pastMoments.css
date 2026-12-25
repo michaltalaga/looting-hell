@@ -1,0 +1,31 @@
+/* The way back to earlier moments, of the campaign in the HUD and of a battle in its bar, for whoever is making the game. */
+.history-tray {
+  width: min(480px, calc(100vw - 16px));
+  gap: 12px;
+}
+.history-moments {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.history-moment {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.history-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 6px;
+}
+.history-folded summary {
+  color: var(--muted);
+  cursor: pointer;
+}
+.history-folded[open] summary {
+  margin-bottom: 10px;
+}

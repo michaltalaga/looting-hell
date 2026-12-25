@@ -2,13 +2,14 @@
 import { NullEngine } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { previewMuster } from "../../../../src/application/queries";
-import type { ComposedTactics } from "../../../../src/composition/composeTactics";
+import type { ComposedTactics, TacticsHost } from "../../../../src/composition/composeTactics";
 import { composeTactics } from "../../../../src/composition/composeTactics";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { BattleReport } from "../../../../src/domain/contracts/battleReport";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 import { stillAir } from "../../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere";
+import { Spatter } from "../../../../src/presentation/battle/babylon/blood/spatter";
 import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSurfaces";
@@ -40,24 +41,29 @@ let screen: TacticsScreen;
 let tactics: ComposedTactics;
 let reports: BattleReport[];
 
-beforeEach(() => {
+/** Opens a battle on a page of its own. */
+function open(more: Partial<TacticsHost> = {}): void {
   root = document.createElement("div");
   document.body.append(root);
   screen = new TacticsScreen(root, () => new NullEngine(), LOOKS[0] as BoardLook);
   const ctx = context();
   reports = [];
-  tactics = composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: screen, random: new SeededRandom(5), finish: (report) => reports.push(report) });
+  tactics = composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: screen, random: new SeededRandom(5), finish: (report) => reports.push(report), ...more });
   screen.connect(tactics);
   tactics.battle.start();
   const canvas = root.querySelector("canvas") as HTMLCanvasElement;
   Object.defineProperty(canvas, "clientWidth", { value: WIDTH });
   Object.defineProperty(canvas, "clientHeight", { value: HEIGHT });
-});
+}
 
-afterEach(() => {
+function close(): void {
   screen.dispose();
   root.remove();
-});
+}
+
+beforeEach(() => open());
+
+afterEach(close);
 
 const button = (name: string) => [...root.querySelectorAll("button")].find((candidate) => candidate.textContent === name) as HTMLButtonElement;
 const canvas = () => root.querySelector("canvas") as HTMLCanvasElement;
@@ -274,12 +280,8 @@ describe("the hex battle's screen", () => {
 
   it("has a battle ended as picked behind a wrench, where the player may, and waits while they pick", () => {
     expect(root.querySelector(".debug-toggle")).toBeNull();
-    screen.dispose();
-    const ctx = context();
-    screen = new TacticsScreen(root, () => new NullEngine(), LOOKS[0] as BoardLook);
-    tactics = composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: screen, random: new SeededRandom(5), finish: (report) => reports.push(report), injuries: ctx.ruleset.injuries });
-    screen.connect(tactics);
-    tactics.battle.start();
+    close();
+    open({ injuries: context().ruleset.injuries });
     button("Set the rest down").click();
     button("Start the battle").click();
     const wrench = root.querySelector(".debug-toggle") as HTMLButtonElement;
@@ -310,6 +312,80 @@ describe("the hex battle's screen", () => {
     expect(clock()).toBeGreaterThan(before);
     button("Count the losses").click();
     expect(reports[0]?.fighters.map(({ takenOut }) => takenOut?.injuryId ?? null).filter((injury) => injury !== null)).toEqual(["dead"]);
+  });
+
+  describe("for a player who may go back", () => {
+    beforeEach(() => {
+      close();
+      open({ goesBack: true });
+    });
+
+    const tray = () => root.querySelector<HTMLElement>(".history-tray");
+    const wayBack = (label: string) => root.querySelector<HTMLButtonElement>(`.history-tray button[aria-label="${label}"]`)!;
+    const spent = () => [...root.querySelectorAll(".tactics-chip.standing-spent .chip-name")].map((name) => name.textContent);
+    const passTurn = () => {
+      const chip = root.querySelector(".tactics-chip.standing-ready") as HTMLButtonElement;
+      const name = chip.querySelector(".chip-name")?.textContent ?? "";
+      chip.click();
+      button("End activation").click();
+      for (let frame = 0; frame < 300 && text("turn") !== "Your turn"; frame += 1) screen.frame(0.1);
+      return name;
+    };
+
+    it("takes a turn back from the hourglass, which closes, and offers the moment left", () => {
+      button("Set the rest down").click();
+      button("Start the battle").click();
+      const [first, second] = [passTurn(), passTurn()];
+      expect(spent()).toEqual([first, second]);
+      root.querySelector<HTMLButtonElement>(".history-toggle")?.click();
+      expect(tray()?.hidden).toBe(false);
+      const clock = tactics.battle.state.battle.clock;
+      screen.frame(0.1);
+      expect(tactics.battle.state.battle.clock).toBe(clock);
+      wayBack(`Go back: Before ${second} acted`).click();
+      expect(tray()?.hidden).toBe(true);
+      expect(spent()).toEqual([first]);
+      expect(tray()?.querySelector(".history-undo")).not.toBeNull();
+    });
+
+    it("wipes the board clean of the blood that was spilt since", () => {
+      button("Set the rest down").click();
+      button("Start the battle").click();
+      passTurn();
+      const clean = vi.spyOn(Spatter.prototype, "clean");
+      wayBack("Go back: Before the battle began").click();
+      expect(clean).toHaveBeenCalled();
+      expect(text("round")).toBe("Deployment");
+    });
+
+    it("takes back the end, its splash too, and tells it again when it comes again", () => {
+      const heard: string[] = [];
+      screen.endWith({ random: new SeededRandom(1), frames: { next: () => {} }, still: false, announce: ({ type }) => heard.push(type) });
+      const ending = () => root.querySelector(".tactics")?.getAttribute("data-ending") ?? null;
+      button("Set the rest down").click();
+      button("Start the battle").click();
+      for (const time of [1, 2]) {
+        passTurn();
+        button("Retreat").click();
+        for (let frame = 0; frame < 80 && ending() !== "told"; frame += 1) screen.frame(0.1);
+        expect(ending()).toBe("told");
+        expect(heard.filter((type) => type === "defeat")).toHaveLength(time);
+        button("Back to my last turn").click();
+        expect(ending()).toBeNull();
+        expect(root.querySelector('[data-testid="battle-ending"]')).toBeNull();
+        expect(text("banner")).toBeUndefined();
+        expect(text("turn")).toBe("Your turn");
+      }
+      expect(reports).toHaveLength(0);
+    });
+  });
+
+  it("offers no way back otherwise", () => {
+    expect(root.querySelector(".history-toggle")).toBeNull();
+    button("Set the rest down").click();
+    button("Start the battle").click();
+    button("Retreat").click();
+    expect(text("banner")).not.toContain("Back to my last turn");
   });
 
   it("picks an enemy in sight by a click on it", () => {

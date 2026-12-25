@@ -4,7 +4,7 @@ import type { BattleReadyRoster } from "../domain/contracts/battleReadyRoster";
 import type { TerrainType } from "../domain/model/battlefield";
 import type { Theme } from "../domain/model/theme";
 import type { RecruitType, WarbandType } from "../domain/model/warband";
-import type { RandomSource } from "../domain/ports/randomSource";
+import type { RepeatableRandom } from "../domain/ports/randomSource";
 import type { HellLight } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
 import { HELL_DAY, HELL_DUSK, HellAtmosphere } from "../presentation/battle/babylon/atmosphere/hellAtmosphere";
 import { litForTheViewer } from "../presentation/battle/babylon/fighterLight";
@@ -63,9 +63,11 @@ export interface TrialHost {
   readonly fightersASide: number;
   readonly place: TerrainType;
   readonly view: TacticalView;
-  readonly random: RandomSource;
+  readonly random: RepeatableRandom;
   /** How fast fighters go their ways now. */
   readonly pace?: () => Pace;
+  /** Whether the player may go back to earlier moments of the battle. */
+  readonly goesBack?: boolean;
   readonly finish: () => void;
 }
 

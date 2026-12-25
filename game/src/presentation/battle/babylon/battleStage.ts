@@ -147,6 +147,7 @@ export class BattleStage implements BoardStage {
     this.crowd.announce(event);
     const spill = this.lastFrame && spillOf(event, this.lastFrame, (figure) => this.crowd.heightOf(figure));
     if (spill) this.spatter.spill(spill);
+    if (event.type === "wentBack") this.spatter.clean();
   }
 
   /** The fighter a click at these canvas pixels landed on, or else the spot on the board, or nothing. */

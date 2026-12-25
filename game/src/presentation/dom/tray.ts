@@ -55,6 +55,8 @@ export class Tray {
   }
 
   private show(open: boolean): void {
+    // What had the focus in the tray is about to be hidden.
+    if (!open && this.tray.contains(this.tray.ownerDocument.activeElement)) this.toggle.focus();
     this.open = open;
     this.tray.hidden = !open;
     this.toggle.setAttribute("aria-expanded", String(open));

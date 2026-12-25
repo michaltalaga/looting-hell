@@ -10,9 +10,10 @@ export interface BadgeModel {
   readonly tone: Tone;
 }
 
-export interface ActionModel {
+/** Something the player may do: a button, and what it asks for; between fights unless told otherwise. */
+export interface ActionModel<I = Intent> {
   readonly label: string;
-  readonly intent: Intent;
+  readonly intent: I;
   readonly enabled: boolean;
   /** Why it is disabled, when it is. */
   readonly reason: string | null;
@@ -285,16 +286,16 @@ export interface DebugModel {
   readonly actions: readonly ActionModel[];
 }
 
-/** An earlier moment of the campaign, to go back to. */
-export interface PastMomentModel {
-  /** Its number among the campaign's steps. */
+/** An earlier moment of the campaign, or of a battle, to go back to. */
+export interface PastMomentModel<I = Intent> {
+  /** Its number among the campaign's or the battle's steps. */
   readonly step: number;
   readonly label: string;
-  /** When it was, in milliseconds since 1970; the view writes it in the player's own time. */
-  readonly at: number;
+  /** When it was, in milliseconds since 1970; the view writes it in the player's own time. Not told of a battle's. */
+  readonly at?: number;
   /** What came of it, where there is anything to say. */
   readonly outcome?: string;
-  readonly actions: readonly ActionModel[];
+  readonly actions: readonly ActionModel<I>[];
 }
 
 /** The way back to earlier moments of the campaign, for trying things out. */

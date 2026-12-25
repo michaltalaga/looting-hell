@@ -123,6 +123,7 @@ export class PixelStage implements GridStage {
     this.crowd.announce(event);
     const spill = this.lastFrame && spillOf(event, this.lastFrame, (figure) => this.crowd.heightOf(figure));
     if (spill) this.spatter.spill(spill);
+    if (event.type === "wentBack") this.spatter.clean();
   }
 
   drawCells(space: GridSpace, highlights: TacticalHighlights): void {

@@ -20,7 +20,7 @@ import type { EquipmentDefinition } from "../domain/model/equipment";
 import type { PartDefinition } from "../domain/model/look";
 import type { Theme } from "../domain/model/theme";
 import type { RecruitType, WarbandType } from "../domain/model/warband";
-import type { RandomSource } from "../domain/ports/randomSource";
+import type { RandomSource, RepeatableRandom } from "../domain/ports/randomSource";
 import { pickFrom } from "../domain/ports/randomSource";
 import { SimpleEventBus } from "../infrastructure/events/simpleEventBus";
 import { EDGE_AND_FAR_HALF } from "../rules/battle/tactics/edgeAndFarHalf";
@@ -49,7 +49,7 @@ export interface TacticsHost {
   /** The mission fought: against its guards, on its kinds of battlefield, for what it pays. Without one, a rival band as big as the roster is met anywhere. */
   readonly encounter?: BattleEncounter;
   readonly view: TacticalView;
-  readonly random: RandomSource;
+  readonly random: RepeatableRandom;
   /** How fast fighters go their ways now, asked all the time; at the usual pace unless told otherwise. */
   readonly pace?: () => Pace;
   /** Called once the player leaves the field, with the battle's report. */
@@ -58,6 +58,8 @@ export interface TacticsHost {
   readonly leaveLabel?: string;
   /** What to pick from for whoever falls, for a player who may end the battle as they like. Without it, only fighting or leaving ends it. */
   readonly injuries?: readonly PickedInjury[] | null;
+  /** Whether the player may go back to earlier moments of the battle; not unless told so. */
+  readonly goesBack?: boolean;
   /** Defaults to the looting Hell theme. */
   readonly theme?: Theme;
 }
@@ -114,7 +116,8 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
     ...(host.injuries ? { endByHand: new EndByHand(host.injuries) } : {}),
     ...(host.encounter ? { title: host.encounter.name } : {}),
     ...(host.leaveLabel ? { leaveLabel: host.leaveLabel } : {}),
-    finish: (ended) =>
+    goesBack: host.goesBack ?? false,
+    finish: (ended, course) =>
       host.finish(tacticalReport(ended, {
         id: reportId,
         roster: host.roster,
@@ -124,7 +127,7 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
         currencyId: currency?.id ?? null,
         // A mission pays its own prize for success, in the aftermath.
         currencyPerTakedown: host.encounter ? 0 : CURRENCY_PER_TAKEDOWN,
-      })),
+      }, course)),
   });
   const heard = { battle, terrain, props: battlefield.props, equipment: theme.equipment, landsAfter: playback.strike.landsAfter };
   return { battle, space, props: battlefield.props, parts: theme.parts ?? [], heard };

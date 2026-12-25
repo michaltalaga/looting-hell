@@ -85,6 +85,15 @@ The board's view hears the battle's events beside its state, and shows a wound a
 
 Whoever is struck at turns to face the striker, and a blow that wounds shows at the moment it lands: it throws the wounded fighter back a step, folds it over and lets it up again (Michal, 25 December 2026), in every look. It is over before the computer's next fighter acts. A miss shows nothing yet, and a deadly blow goes straight to the fall.
 
+## A battle told in events, and going back (Michal, 25 December 2026)
+
+He wanted statistics of all that happens, and to rewind a battle, so a battle is told in events as the campaign is (`strategic-layer.md`, section 5), by the same chronicle: whatever changes the battle is an event that holds what came of every roll, and the events alone, played again from the start, make the same battle.
+
+- **Going back** is offered to before each of the player's turns and to before the battle began, by the hourglass the camp has, and to the last turn once the battle is over, so a lost one or a retreat can be taken back. The dice go back too: the same moves meet the same luck, other moves other luck. The blood on the ground is wiped away.
+- **On the computer that serves the game only**, as in the camp: to players it would be a way to undo every bad roll. Claude's call, open to Michal.
+- **What was gone back from doesn't count.** A finished battle hands its events, as it went in the end, to the campaign with its report. A battle left halfway is not kept.
+- Moves of the fighters on the screen, sounds and effects are not in the events: they follow from them.
+
 ## Melee depth (first try)
 
 - **Zone of control:** walking into a hex next to a standing enemy ends the walk.

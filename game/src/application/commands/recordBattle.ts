@@ -27,7 +27,8 @@ export const recordBattle: CommandHandler<Extract<Command, { type: "recordBattle
     events: [],
     aftermath: { ...firstAftermath(command.report, state.warband), missionId: mission?.id ?? null },
   });
-  return accepted(state, ...result.events, { type: "battleRecorded", aftermath: result.aftermath }, { type: "phaseChanged", phase: "aftermath" });
+  const { course } = command.report;
+  return accepted(state, ...result.events, { type: "battleRecorded", aftermath: result.aftermath }, ...(course ? [{ type: "battleFought", course } as const] : []), { type: "phaseChanged", phase: "aftermath" });
 };
 
 /** The aftermath before any step has run: who fought, who took them out, and the result. */

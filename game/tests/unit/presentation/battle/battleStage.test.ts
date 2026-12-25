@@ -358,6 +358,14 @@ describe("the fighter crowd", () => {
       expect(shows(STEP)).toBe("idle");
     });
 
+    it("standing still once the blow is taken back", async () => {
+      const { crowd, shows } = await struckCrowd();
+      crowd.announce(blowAt(2));
+      expect(shows(STEP)).toBe("hit");
+      crowd.announce({ type: "wentBack", to: 1 });
+      expect(shows(STEP)).toBe("idle");
+    });
+
     it("falling when it kills, and walking when it has somewhere to go, with no reeling afterwards", async () => {
       for (const [activity, clip] of [["down", "death"], ["walking", "walk"]] as const) {
         const { crowd, shows } = await struckCrowd();

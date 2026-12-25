@@ -64,12 +64,17 @@ export class Spatter {
     this.spilled += count;
   }
 
+  /** All that was spilled is gone, as when the battle goes back to an earlier moment. */
+  clean(): void {
+    this.drops = [];
+    this.spots = [];
+  }
+
   /** Lets the drops fly on; those that come down on the board stay lying there, until another board takes its place. */
   step(seconds: number, board: Board): void {
     if (board !== this.board) {
       this.board = board;
-      this.drops = [];
-      this.spots = [];
+      this.clean();
     }
     if (this.drops.length === 0) return;
     const moved = this.drops.map((drop) => flownOn(drop, seconds));

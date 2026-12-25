@@ -136,8 +136,9 @@ export class FighterCrowd {
     return { position: shown.position.clone(), turn: shown.turn, placement, row: shown.row, body };
   }
 
-  /** Something happened in the battle just now: a fighter whom a blow has wounded reels, unless it falls or has something else to do. */
+  /** Something happened in the battle just now: a fighter whom a blow has wounded reels, unless it falls or has something else to do, or the blow is taken back. */
   announce(event: TacticalSessionEvent): void {
+    if (event.type === "wentBack") for (const each of this.shown.values()) each.reels = false;
     const shown = event.type === "struck" && event.wounds > 0 ? this.shown.get(event.defenderId) : undefined;
     if (!shown) return;
     shown.reels = true;

@@ -16,5 +16,7 @@ export type TacticalIntent =
   // Whoever makes the game picks how the battle ends, and ends it so.
   | EndByHandIntent
   | { readonly type: "endByHand" }
+  // Back to how the battle stood after one of its steps.
+  | { readonly type: "goBack"; readonly to: number }
   // Once the battle is over: back to the camp with its report.
   | { readonly type: "leave" };

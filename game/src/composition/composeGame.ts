@@ -11,12 +11,14 @@ import { StrategicController } from "../application/strategicController";
 import { themeProblems } from "../application/themeCheck";
 import type { StrategicView } from "../application/view/strategicView";
 import type { CampaignStep } from "../domain/chronicle";
+import { stateAfter } from "../domain/chronicle";
 import type { Theme } from "../domain/model/theme";
 import type { BattleReportSource } from "../domain/ports/battleReportSource";
 import type { CampaignStore } from "../domain/ports/campaignStore";
 import type { Clock } from "../domain/ports/clock";
 import type { Unsubscribe } from "../domain/ports/eventBus";
 import { onEvent } from "../domain/ports/eventBus";
+import type { PlayTimer } from "../domain/ports/playTimer";
 import type { PageNavigator } from "../domain/ports/pageNavigator";
 import type { RandomSource, RepeatableRandom } from "../domain/ports/randomSource";
 import { SimulatedBattle } from "../infrastructure/battle/simulatedBattle";
@@ -41,6 +43,8 @@ export interface HostServices {
   readonly random: RepeatableRandom;
   /** Defaults to the machine's own clock. */
   readonly clock?: Clock;
+  /** Counts how long the player plays; without it, no time is noted. */
+  readonly timer?: PlayTimer;
   /** Defaults to the looting Hell theme. */
   readonly theme?: Theme;
   /** Defaults to a simulated battle until the battle engine produces reports. */
@@ -78,9 +82,9 @@ export function composeGame(host: HostServices): Game {
   const startNewCampaign = () => createCampaign(context, warbandType.id, READY_BAND);
   const saved = host.store.load();
   const bus = new SimpleEventBus<SessionEvent>();
-  const session = new CampaignSession(context, bus, STANDARD_COMMAND_HANDLERS, host.clock ?? SYSTEM_CLOCK, saved && saved.themeId === theme.id ? saved : startNewCampaign());
+  const session = new CampaignSession(context, bus, STANDARD_COMMAND_HANDLERS, host.clock ?? SYSTEM_CLOCK, saved && saved.themeId === theme.id ? saved : startNewCampaign(), host.timer);
   const battles = host.battles ?? new SimulatedBattle(theme, host.random);
-  const chronicle = host.steps && new Chronicle(host.steps);
+  const chronicle = host.steps && new Chronicle(stateAfter, host.steps);
   const controller = new StrategicController({
     session,
     context,

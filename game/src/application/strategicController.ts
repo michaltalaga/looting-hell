@@ -1,3 +1,5 @@
+import type { CampaignStep } from "../domain/chronicle";
+import type { CampaignState } from "../domain/model/campaign";
 import type { BattleReportSource } from "../domain/ports/battleReportSource";
 import type { EventBus, Unsubscribe } from "../domain/ports/eventBus";
 import { onEvent } from "../domain/ports/eventBus";
@@ -33,7 +35,7 @@ export interface ControllerDependencies {
   /** The statuses the player may give a fighter by hand; none for one not allowed to. */
   readonly statuses?: readonly FighterStatus[];
   /** The campaign's steps, where the player may go back to them. */
-  readonly chronicle?: Chronicle;
+  readonly chronicle?: Chronicle<CampaignStep, CampaignState>;
 }
 
 /**

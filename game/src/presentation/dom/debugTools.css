@@ -12,12 +12,17 @@
   color: #cfc3aa;
   cursor: pointer;
 }
-.debug-toggle:hover,
+.debug-toggle:hover:not(:disabled),
 .debug-toggle[aria-expanded="true"],
-.history-toggle:hover,
+.history-toggle:hover:not(:disabled),
 .history-toggle[aria-expanded="true"] {
   border-color: var(--gold);
   color: var(--gold);
+}
+.debug-toggle:disabled,
+.history-toggle:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 /* Things to pick, those picked lit. */
 .debug-choices {

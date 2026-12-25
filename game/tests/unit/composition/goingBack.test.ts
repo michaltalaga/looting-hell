@@ -26,8 +26,12 @@ class KeptGame implements CampaignStore {
     this.kept.push(JSON.stringify(step));
   }
 
-  get steps(): readonly CampaignStep[] {
+  get all(): readonly CampaignStep[] {
     return this.kept.map((step) => JSON.parse(step) as CampaignStep);
+  }
+
+  steps(): Promise<readonly CampaignStep[]> {
+    return Promise.resolve(this.all);
   }
 }
 
@@ -43,7 +47,7 @@ function opened(kept = new KeptGame(), seed = 3) {
       return quick.fight(roster, encounter);
     },
   };
-  const game = composeGame({ view, store: kept, navigator: new RecordingNavigator(), random, clock: { now: () => NOW }, boardBattles: () => board, steps: kept.steps });
+  const game = composeGame({ view, store: kept, navigator: new RecordingNavigator(), random, clock: { now: () => NOW }, boardBattles: () => board, steps: kept.all });
   game.start();
   const history = (): HistoryModel => view.last.history ?? expect.fail("No way back is offered");
   const { controller, session } = game;

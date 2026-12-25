@@ -43,6 +43,14 @@ export class LibraryCampaignStore implements CampaignStore {
     if (!this.stopped) this.sending ??= this.sendUnsaved();
   }
 
+  /** Those the library has, then any that haven't gone through to it. */
+  async steps(): Promise<readonly CampaignStep[]> {
+    await this.settled();
+    const kept = await this.library.steps(this.gameId);
+    const last = kept.at(-1)?.number ?? 0;
+    return [...kept, ...this.unsaved.filter(({ number }) => number > last)];
+  }
+
   /** Resolves once every save made so far has been sent. */
   async settled(): Promise<void> {
     await this.sending;

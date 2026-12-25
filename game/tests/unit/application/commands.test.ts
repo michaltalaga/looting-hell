@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { applyEvent } from "../../../src/domain/applyEvent";
 import { accepted } from "../../../src/application/commands/command";
 import { nameForHire, newFighter } from "../../../src/application/fighterFactory";
 import { createCampaign } from "../../../src/application/newCampaign";
@@ -282,6 +283,14 @@ describe("recordBattle", () => {
     expect(outcome.events.map((e) => e.type).slice(-2)).toEqual(["battleRecorded", "phaseChanged"]);
     expect(outcome.events).toContainEqual({ type: "fundsGained", amount: 20, reason: "loot", subjectId: "mammons-gold" });
     expect(outcome.events).toContainEqual({ type: "fundsGained", amount: reward?.funds, reason: "prize", subjectId: "mammons-gold" });
+  });
+
+  it("keeps the course of a battle fought turn by turn, which changes nothing", () => {
+    const course = { sideId: "south", events: [{ type: "battleStarted" }] } as const;
+    const outcome = attempt(mustering, { type: "recordBattle", report: { ...report(mustering), course } }, ctx);
+    if (!outcome.ok) throw new Error("refused");
+    expect(outcome.events).toContainEqual({ type: "battleFought", course });
+    expect(applyEvent(mustering, { type: "battleFought", course })).toBe(mustering);
   });
 
   it("announces deaths and drops the dead from the muster", () => {

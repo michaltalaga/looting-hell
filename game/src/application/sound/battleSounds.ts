@@ -94,6 +94,10 @@ export class BattleSounds {
       case "swung":
         this.swing(this.weapon(event.weaponId));
         break;
+      case "wentBack":
+        // From the end of a battle too, whose music is another.
+        this.player.music(this.theme.music.battle);
+        break;
       case "struck":
         this.land(this.weapon(event.weaponId), event.result === "wounded", event.defenderId);
         break;

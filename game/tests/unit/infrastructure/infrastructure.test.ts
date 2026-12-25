@@ -8,7 +8,7 @@ import { SimpleEventBus } from "../../../src/infrastructure/events/simpleEventBu
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { MemoryCampaignStore } from "../../../src/infrastructure/storage/memoryCampaignStore";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
-import { ScriptedRandom, context, mustered, newCampaign } from "../support/fixtures";
+import { NOW, ScriptedRandom, context, mustered, newCampaign } from "../support/fixtures";
 
 describe("seeded random", () => {
   it("repeats for the same seed and stays in [0, 1)", () => {
@@ -61,13 +61,15 @@ describe("simple event bus", () => {
 describe("campaign stores", () => {
   const state = newCampaign();
 
-  it("keeps the campaign in memory", () => {
+  it("keeps the campaign in memory, and every step of it", async () => {
     const store = new MemoryCampaignStore(state);
     expect(store.load()).toBe(state);
     const empty = new MemoryCampaignStore();
     expect(empty.load()).toBeNull();
-    empty.save(state);
+    const step = { number: 1, at: NOW, events: [] };
+    empty.save(state, step);
     expect(empty.load()).toBe(state);
+    expect(await empty.steps()).toEqual([step]);
   });
 });
 

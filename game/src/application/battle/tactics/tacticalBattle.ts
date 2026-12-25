@@ -6,13 +6,14 @@ import type { Point } from "../../../domain/battle/point";
 import { seenBy } from "../../../domain/battle/sight";
 import { bestStrike } from "../../../domain/battle/strikes";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
-import type { StrikeRolled, TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
+import type { StrikeRolled, TacticalFact, TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import { zoneOf } from "../../../domain/battle/tacticalState";
 import { enemiesWithinReach, walksOf } from "../../../domain/battle/walks";
 import type { FighterKind, FighterKinds } from "../../../domain/model/fighterKind";
 import type { EventBus, Unsubscribe } from "../../../domain/ports/eventBus";
 import type { EndByHand } from "../../debug/endByHand";
+import { battleHistory } from "./battleHistory";
 import type { TacticalIntent } from "./tacticalIntent";
 import { describeTacticalRefusal, kindOf, tacticalModel } from "./tacticalModel";
 import type { TacticalSession } from "./tacticalSession";
@@ -58,14 +59,16 @@ export interface TacticalBattleDeps {
   /** The kinds of fighter each side may field. */
   readonly kinds: readonly FighterKinds[];
   readonly view: TacticalView;
-  /** Called once the player leaves the field after the battle, with how it ended. */
-  readonly finish: (state: TacticalState) => void;
+  /** Called once the player leaves the field after the battle, with how it ended and all that led there. */
+  readonly finish: (state: TacticalState, course: readonly TacticalFact[]) => void;
   /** Lets the player end the battle as they like; without it, only fighting or leaving does. */
   readonly endByHand?: EndByHand;
   /** What the battle is called, such as the mission it is; the hex battle unless told otherwise. */
   readonly title?: string;
   /** What the button that leaves the field says; counting the losses, which comes next in a campaign, unless told otherwise. */
   readonly leaveLabel?: string;
+  /** Whether the player may go back to earlier moments of the battle; not unless told so. */
+  readonly goesBack?: boolean;
 }
 
 /**
@@ -208,6 +211,9 @@ export class TacticalBattle {
       case "endByHand":
         this.endByHand();
         break;
+      case "goBack":
+        this.goBack(intent.to);
+        break;
       case "leave":
         this.leave();
         break;
@@ -302,10 +308,19 @@ export class TacticalBattle {
     this.dispatch(endByHand.command(this.state, sideId));
   }
 
+  /** Goes back to an earlier moment of the battle, even once it is over, until the player has left the field. */
+  private goBack(to: number): void {
+    if (!this.deps.goesBack || this.finished) return;
+    this.deps.session.goBack(to);
+    this.struck = null;
+    this.chosen = this.nextToPlace();
+    this.computerWait = COMPUTER_PAUSE;
+  }
+
   private leave(): void {
     if (this.state.phase !== "over" || this.finished) return;
     this.finished = true;
-    this.deps.finish(this.state);
+    this.deps.finish(this.state, this.deps.session.course);
   }
 
   /** Carries out what the player asked for, telling them why not when it can't be done. */
@@ -356,6 +371,7 @@ export class TacticalBattle {
       notice: this.notice,
       lastStrike: this.struck,
       endByHand: this.deps.endByHand?.model(state, this.deps.sideId) ?? null,
+      history: this.deps.goesBack ? battleHistory(this.deps.session.steps, this.deps.sideId) : null,
       ...(this.deps.title ? { title: this.deps.title } : {}),
       ...(this.deps.leaveLabel ? { leaveLabel: this.deps.leaveLabel } : {}),
     }));

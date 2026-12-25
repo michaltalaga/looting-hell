@@ -1,25 +1,51 @@
+import { battleAfter, battleCourse } from "../../../domain/battle/applyTacticalEvent";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
-import type { TacticalEvent, TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
+import type { TacticalEvent, TacticalFact, TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import type { EventBus } from "../../../domain/ports/eventBus";
+import type { RepeatableRandom } from "../../../domain/ports/randomSource";
+import type { Step } from "../../../domain/steps";
+import { Chronicle } from "../../chronicle/chronicle";
 import { landBlow } from "./landBlow";
 import type { TacticalContext, TacticalOutcome } from "./tacticalCommands";
 import { handleTacticalCommand } from "./tacticalCommands";
 
-/** Holds one turn-based battle's state. Every change goes through a command or comes with time, and is announced on the bus. */
+/** What one command, or the time gone by, made happen in a battle, and where the dice stood after it. */
+export interface BattleStep extends Step<TacticalEvent> {
+  readonly dice: number;
+}
+
+/** The providers a battle being fought runs on: its dice can be put back to where they stood. */
+export interface SessionContext extends TacticalContext {
+  readonly random: RepeatableRandom;
+}
+
+/** Holds one turn-based battle's state. Every change goes through a command or comes with time, is a step of the battle's chronicle, and is announced on the bus. */
 export class TacticalSession {
-  readonly context: TacticalContext;
+  readonly context: SessionContext;
   private readonly bus: EventBus<TacticalSessionEvent>;
+  private readonly chronicle = new Chronicle<BattleStep, TacticalState>(battleAfter);
   private current: TacticalState;
 
-  constructor(context: TacticalContext, bus: EventBus<TacticalSessionEvent>, state: TacticalState) {
+  constructor(context: SessionContext, bus: EventBus<TacticalSessionEvent>, state: TacticalState) {
     this.context = context;
     this.bus = bus;
     this.current = state;
+    this.note([{ type: "battleOpened", battle: state }]);
   }
 
   get state(): TacticalState {
     return this.current;
+  }
+
+  /** Every step of the battle so far. */
+  get steps(): readonly BattleStep[] {
+    return this.chronicle.steps;
+  }
+
+  /** Everything that led to how the battle stands, from its opening on, without what was gone back from. */
+  get course(): readonly TacticalFact[] {
+    return battleCourse(this.steps, this.steps.length);
   }
 
   /** Whether fighters are still walking or striking, so no one may act yet. */
@@ -44,8 +70,21 @@ export class TacticalSession {
     this.commit(state, events);
   }
 
+  /** Goes back to how the battle stood after a step, the dice too: whoever then does the same rolls the same. The clock runs on. */
+  goBack(to: number): void {
+    const earlier = this.chronicle.stateAfter(to);
+    this.context.random.position = (this.steps[to - 1] as BattleStep).dice;
+    this.commit({ ...earlier, battle: { ...earlier.battle, clock: this.current.battle.clock } }, [{ type: "wentBack", to }]);
+  }
+
   private commit(state: TacticalState, events: readonly TacticalEvent[]): void {
     this.current = state;
+    if (events.length === 0) return;
+    this.note(events);
     for (const event of events) this.bus.publish(event);
+  }
+
+  private note(events: readonly TacticalEvent[]): void {
+    this.chronicle.add({ number: this.steps.length + 1, dice: this.context.random.position, events });
   }
 }

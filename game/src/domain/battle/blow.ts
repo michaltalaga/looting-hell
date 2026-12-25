@@ -1,4 +1,5 @@
 import type { BattleFighter, BattleFighterId } from "./battleState";
+import { facingTo } from "./battleState";
 
 /** A blow a fighter strikes. Its moments are on the battle's clock, in seconds. */
 export interface Blow {
@@ -27,7 +28,7 @@ export function swinging(fighter: BattleFighter, target: BattleFighter, clock: n
 
 /** The fighter turned to another: one who strikes to its target, and the target to whoever comes at it. */
 export function turnedTo(fighter: BattleFighter, other: BattleFighter): BattleFighter {
-  return { ...fighter, facing: { x: other.at.x - fighter.at.x, z: other.at.z - fighter.at.z } };
+  return { ...fighter, facing: facingTo(fighter.at, other.at) };
 }
 
 /** The fighter's blow, if it hasn't landed yet and its moment has come. */

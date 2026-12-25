@@ -3,6 +3,7 @@ import type { DomainEvent } from "../domain/events";
 import type { CampaignState } from "../domain/model/campaign";
 import type { Refusal } from "../domain/model/refusal";
 import type { Clock } from "../domain/ports/clock";
+import type { PlayTimer } from "../domain/ports/playTimer";
 import type { EventBus } from "../domain/ports/eventBus";
 import type { CampaignContext } from "./campaignContext";
 import type { Command, Outcome } from "./commands/command";
@@ -26,14 +27,16 @@ export class CampaignSession {
   private readonly bus: EventBus<SessionEvent>;
   private readonly handlers: CommandHandlers;
   private readonly clock: Clock;
+  private readonly timer: PlayTimer | null;
   private current: CampaignState;
 
-  constructor(context: CampaignContext, bus: EventBus<SessionEvent>, handlers: CommandHandlers, clock: Clock, current: CampaignState) {
+  constructor(context: CampaignContext, bus: EventBus<SessionEvent>, handlers: CommandHandlers, clock: Clock, current: CampaignState, timer: PlayTimer | null = null) {
     this.context = context;
     this.bus = bus;
     this.handlers = handlers;
     this.clock = clock;
     this.current = current;
+    this.timer = timer;
   }
 
   get state(): CampaignState {
@@ -58,7 +61,7 @@ export class CampaignSession {
 
   private commit(state: CampaignState, events: readonly DomainEvent[]): void {
     if (events.length === 0) return;
-    const step: CampaignStep = { number: (this.current.steps ?? 0) + 1, at: this.clock.now(), events };
+    const step: CampaignStep = { number: (this.current.steps ?? 0) + 1, at: this.clock.now(), ...(this.timer ? { played: this.timer.take() } : {}), events };
     this.current = { ...state, steps: step.number };
     for (const event of events) this.bus.publish(event);
     this.bus.publish({ type: "stateChanged", state: this.current, step });

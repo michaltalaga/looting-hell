@@ -54,6 +54,16 @@ export function isStanding(fighter: BattleFighter): boolean {
   return fighter.activity !== "down";
 }
 
+/** Which way somebody at one point faces another, and how far that is. */
+export function facingTo(from: Point, to: Point): Point {
+  return { x: to.x - from.x, z: to.z - from.z };
+}
+
+/** Which way fighters face as they are set down: the middle of the board. */
+export function facingMiddle(board: Board, at: Point): Point {
+  return facingTo(at, { x: board.width / 2, z: board.depth / 2 });
+}
+
 /** The fighter with this many wounds less; left with none it falls, and whatever it was doing ends there. */
 export function wounded(fighter: BattleFighter, wounds: number): BattleFighter {
   const woundsLeft = Math.max(0, fighter.woundsLeft - wounds);

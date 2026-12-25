@@ -320,7 +320,7 @@ describe("ending a battle by hand", () => {
 
   it("gives the field to the side named, those named falling in that order, and keeps the injuries settled for them", () => {
     const outcome = ended(field(), "south", { b: "lost-eye", x: null });
-    expect(outcome).toMatchObject({ ok: true, events: [{ type: "fighterDown", fighterId: "b" }, { type: "fighterDown", fighterId: "x" }, { type: "battleWon", sideId: "south" }] });
+    expect(outcome).toMatchObject({ ok: true, events: [{ type: "endedByHand" }, { type: "fighterDown", fighterId: "b" }, { type: "fighterDown", fighterId: "x" }, { type: "battleWon", sideId: "south" }] });
     const state = stateOf(outcome);
     expect(state.phase).toBe("over");
     expect(state.battle.winner).toBe("south");
@@ -332,16 +332,16 @@ describe("ending a battle by hand", () => {
 
   it("has a losing side leave the field where any of it still stands, and not where nobody does", () => {
     const left = ended(field(), "north", { a: "dead" });
-    expect(eventTypes(left)).toEqual(["fighterDown", "retreated", "battleWon"]);
+    expect(eventTypes(left)).toEqual(["endedByHand", "fighterDown", "retreated", "battleWon"]);
     expect(stateOf(left).retreated).toBe("south");
     const fell = ended(field(), "north", { a: null, b: null });
-    expect(eventTypes(fell)).toEqual(["fighterDown", "fighterDown", "battleWon"]);
+    expect(eventTypes(fell)).toEqual(["endedByHand", "fighterDown", "fighterDown", "battleWon"]);
     expect(stateOf(fell).retreated).toBeNull();
   });
 
   it("settles the injury of a fighter already down, who doesn't fall again", () => {
     const outcome = ended(tacticalOf([fighterAt("a", "south", 10, 4, { activity: "down", woundsLeft: 0 }), fighterAt("x", "north", 10, 16)]), "north", { a: "dead" });
-    expect(eventTypes(outcome)).toEqual(["battleWon"]);
+    expect(eventTypes(outcome)).toEqual(["endedByHand", "battleWon"]);
     expect(stateOf(outcome).injuries).toEqual({ a: "dead" });
   });
 

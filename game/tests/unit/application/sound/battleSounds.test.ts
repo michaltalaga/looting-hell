@@ -57,6 +57,15 @@ describe("a battle's sounds", () => {
     expect(player.heard()).toEqual([]);
   });
 
+  it("turn from the end's music back to the battle's when it is taken back", () => {
+    const { player, sounds, tell } = setUp();
+    sounds.start();
+    tell({ type: "battleWon", sideId: RIVAL });
+    player.music(["music-defeat"], "once");
+    tell({ type: "wentBack", to: 2 });
+    expect(player.pieces.at(-1)?.pieces).toEqual(LOOTING_HELL_SOUNDS.music.battle);
+  });
+
   it("have a weapon cut the air just before its blow lands, then hit and draw a cry", () => {
     const { player, sounds, tell } = setUp();
     sounds.start();
@@ -104,9 +113,9 @@ describe("a battle's sounds", () => {
     tell({ type: "activated", fighterId: "guard" });
     expect(player.heard()).toEqual([]);
     tell({ type: "activated", fighterId: "meg" });
-    tell({ type: "deployed", fighterId: "meg" });
+    tell({ type: "deployed", fighterId: "meg", at: { x: 1, z: 1 } });
     tell({ type: "battleStarted" });
-    tell({ type: "roundStarted", round: 2 });
+    tell({ type: "roundStarted", round: 2, sideId: "south" });
     tell({ type: "tacticalRefused", refusal: "notYourTurn" as never });
     expect(player.heard()).toEqual(["click", "deploy", "war-cry", "round-drum", "refusal"]);
   });

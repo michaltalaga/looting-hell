@@ -1,4 +1,5 @@
 import type { Aim, TacticalBattle } from "../../../application/battle/tactics/tacticalBattle";
+import type { BattleHistoryModel } from "../../../application/battle/tactics/battleHistory";
 import type { TacticalIntent } from "../../../application/battle/tactics/tacticalIntent";
 import type { TacticalAction, TacticalBanner, TacticalFighterCard, TacticalViewModel } from "../../../application/battle/tactics/tacticalModel";
 import type { TacticalView } from "../../../application/battle/tactics/tacticalView";
@@ -21,6 +22,7 @@ import type { FighterFigure } from "../fighterFigure";
 import type { OpeningScript } from "../opening/battleOpening";
 import { BattleOpening } from "../opening/battleOpening";
 import { StylePicker } from "../stylePicker";
+import { BattleHistoryTray } from "./battleHistoryTray";
 import { EndTray } from "./endTray";
 import "../../dom/styles.css";
 import "../battleScreen.css";
@@ -55,6 +57,8 @@ export class TacticsScreen implements TacticalView {
   private readonly optionsSlot: HTMLElement;
   private readonly toolsSlot: HTMLElement;
   private readonly endTray = new EndTray((intent) => this.emit(intent));
+  private readonly historySlot: HTMLElement;
+  private readonly history = new BattleHistoryTray();
   private look: BoardLook;
   private scene: TacticsScene | null = null;
   private stopListening: Unsubscribe | null = null;
@@ -71,6 +75,7 @@ export class TacticsScreen implements TacticalView {
     this.lookSlot = el("div", { className: "battle-look-slot" });
     this.optionsSlot = el("div", { className: "battle-options-slot" });
     this.toolsSlot = el("div", { className: "battle-options-slot" });
+    this.historySlot = el("div", { className: "battle-options-slot" });
     this.slots = {
       bar: el("div", { className: "battle-bar-slot" }),
       panel: el("div", { className: "side-slot first" }),
@@ -130,6 +135,7 @@ export class TacticsScreen implements TacticalView {
     this.element.setAttribute("data-phase", model.phase);
     if (model.banner) this.end(model.banner);
     this.showEndTray(model.endByHand);
+    if (model.history) this.offerHistory(model.history);
     this.put("bar", [model.title, model.heading, model.turn, model.actions, model.retreat], () => this.bar(model));
     this.put("panel", [model.fighters, model.enemiesLabel, model.warbandName], () => this.panel(model));
     this.put("hint", [model.hint, model.notice, model.strikeLine], () =>
@@ -157,7 +163,7 @@ export class TacticsScreen implements TacticalView {
     if (!scene) return;
     const { battle } = scene;
     // The battle waits while its end is being picked, so that nobody falls meanwhile.
-    if (!this.endTray.isOpen) battle.frame(seconds);
+    if (!this.endTray.isOpen && !this.history.isOpen) battle.frame(seconds);
     battle.lookOverGround(this.viewport.isHeld(GROUND_KEY));
     const shown = battle.shown;
     this.playOpening(seconds, shown.board);
@@ -218,7 +224,22 @@ export class TacticsScreen implements TacticalView {
   private hear(event: TacticalSessionEvent): void {
     this.stage.announce(event);
     if (event.type === "fighterDown") this.lastFallen = event.fighterId;
-    if (event.type === "retreated") this.lastFallen = null;
+    if (event.type === "retreated" || event.type === "wentBack") this.lastFallen = null;
+    if (event.type === "wentBack") this.takeBackEnding();
+  }
+
+  /** The battle isn't over after all: the player went back in it. */
+  private takeBackEnding(): void {
+    this.ending?.dispose();
+    this.ending = null;
+    this.element.removeAttribute("data-ending");
+  }
+
+  /** The way back to earlier moments, drawn again only when there are others: a list being read stays as it is. */
+  private offerHistory(model: BattleHistoryModel): void {
+    if (!this.changed("history", [model])) return;
+    this.history.render(model, (intent) => this.emit(intent));
+    this.historySlot.replaceChildren(this.history.element);
   }
 
   private wear(look: BoardLook): void {
@@ -262,10 +283,15 @@ export class TacticsScreen implements TacticalView {
 
   /** Swaps a part of the screen only when what it shows changed, so a click is never lost to a redraw. */
   private put(slot: keyof TacticsScreen["slots"], shows: readonly unknown[], draw: () => HTMLElement): void {
+    if (this.changed(slot, shows)) this.slots[slot].replaceChildren(draw());
+  }
+
+  /** Whether a part of the screen shows something else than when it was last asked about. */
+  private changed(part: string, shows: readonly unknown[]): boolean {
     const key = JSON.stringify(shows);
-    if (this.drawn.get(slot) === key) return;
-    this.drawn.set(slot, key);
-    this.slots[slot].replaceChildren(draw());
+    if (this.drawn.get(part) === key) return false;
+    this.drawn.set(part, key);
+    return true;
   }
 
   private bar(model: TacticalViewModel): HTMLElement {
@@ -278,6 +304,7 @@ export class TacticsScreen implements TacticalView {
       this.lookSlot,
       el("span", { className: "grow" }),
       this.toolsSlot,
+      this.historySlot,
       this.optionsSlot,
       model.retreat ? this.action(model.retreat, "plain-button") : null,
       ...model.actions.map((action, index) => this.action(action, index === model.actions.length - 1 ? "fight-button" : "plain-button")),
@@ -317,7 +344,7 @@ export class TacticsScreen implements TacticalView {
       // The ending's splash says it already.
       this.ending ? null : el("h2", { className: "tactics-banner-title" }, banner.title),
       el("p", { className: "tactics-banner-detail" }, banner.detail),
-      this.action(banner.leave, "fight-button", () => this.leave(banner.leave.intent)),
+      el("div", { className: "tactics-banner-actions" }, banner.goBack && this.action(banner.goBack, "plain-button"), this.action(banner.leave, "fight-button", () => this.leave(banner.leave.intent))),
     );
   }
 

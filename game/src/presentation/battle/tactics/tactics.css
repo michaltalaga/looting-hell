@@ -112,6 +112,10 @@
 .tactics-banner.won .tactics-banner-title {
   color: var(--gold);
 }
+.tactics-banner-actions {
+  display: flex;
+  gap: 10px;
+}
 .tactics-banner-detail {
   margin: 0;
   color: var(--body);

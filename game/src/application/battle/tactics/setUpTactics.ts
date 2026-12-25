@@ -1,5 +1,6 @@
 import type { Board } from "../../../domain/battle/board";
 import type { BattleFighter, BattleSide } from "../../../domain/battle/battleState";
+import { facingMiddle } from "../../../domain/battle/battleState";
 import type { DeploymentPlan } from "../../../domain/battle/ports/deploymentPlan";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { TacticalRules } from "../../../domain/battle/ports/tacticalRules";
@@ -71,10 +72,9 @@ function toBattle(fighter: FighterToField, side: BattleSide, tactics: TacticalRu
 /** Each fighter on a cell of the zone picked by the dice, no two on one, facing the middle of the board; those that find no cell stay out. */
 function placedAtRandom(fighters: readonly BattleFighter[], cells: readonly Point[], board: Board, random: RandomSource): BattleFighter[] {
   const free = [...cells];
-  const centre = { x: board.width / 2, z: board.depth / 2 };
   return fighters.flatMap((fighter) => {
     if (free.length === 0) return [];
     const [cell] = free.splice(rollBetween(random, 0, free.length - 1), 1) as [Point];
-    return [{ ...fighter, at: cell, facing: { x: centre.x - cell.x, z: centre.z - cell.z } }];
+    return [{ ...fighter, at: cell, facing: facingMiddle(board, cell) }];
   });
 }

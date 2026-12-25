@@ -1,17 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { setUpTactics } from "../../../../src/application/battle/tactics/setUpTactics";
 import type { TacticalBattle } from "../../../../src/application/battle/tactics/tacticalBattle";
-import type { TacticalViewModel } from "../../../../src/application/battle/tactics/tacticalModel";
 import { describeTacticalRefusal, tacticalModel } from "../../../../src/application/battle/tactics/tacticalModel";
 import { tacticalReport } from "../../../../src/application/battle/tactics/tacticalReport";
-import { previewMuster } from "../../../../src/application/queries";
-import { composeTactics } from "../../../../src/composition/composeTactics";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
 import { isStanding } from "../../../../src/domain/battle/battleState";
 import type { GridSpace } from "../../../../src/domain/battle/ports/gridSpace";
 import type { Point } from "../../../../src/domain/battle/point";
+import type { TacticalFact } from "../../../../src/domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../../src/domain/battle/tacticalRefusal";
-import type { BattleReadyRoster, RosterFighter } from "../../../../src/domain/contracts/battleReadyRoster";
+import type { RosterFighter } from "../../../../src/domain/contracts/battleReadyRoster";
 import type { BattleReport } from "../../../../src/domain/contracts/battleReport";
 import type { Theme } from "../../../../src/domain/model/theme";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
@@ -20,55 +18,15 @@ import { EDGE_AND_FAR_HALF } from "../../../../src/rules/battle/tactics/edgeAndF
 import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/standardTacticalRules";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 import { battleOf, boardOf, fighterOf, tacticalOf, weaponOf } from "../../support/battleFixtures";
-import { context, mustered } from "../../support/fixtures";
+import { begin, FRAME, openedBattle, settle, wholeBand } from "../../support/playedBattle";
 
-/** Long enough for any walk or strike to play out, in seconds. */
-const PLAYED_OUT = 30;
-const FRAME = 0.1;
 /** A frame as slow as a screen drawn on the CPU makes, in seconds. */
 const SLOW_FRAME = 3;
 
-class RecordingView {
-  shown: TacticalViewModel[] = [];
-  get last(): TacticalViewModel {
-    const model = this.shown.at(-1);
-    if (!model) throw new Error("nothing shown yet");
-    return model;
-  }
-  show(model: TacticalViewModel): void {
-    this.shown.push(model);
-  }
-}
-
-function roster(): BattleReadyRoster {
-  const ctx = context();
-  return previewMuster(ctx, mustered(ctx)).roster;
-}
-
-function open(seed = 5, theme: Theme = LOOTING_HELL) {
-  const view = new RecordingView();
-  const reports: BattleReport[] = [];
-  const sent = roster();
-  const tactics = composeTactics({ roster: sent, view, random: new SeededRandom(seed), finish: (report) => reports.push(report), theme });
-  const stop = tactics.battle.start();
-  return { ...tactics, view, reports, roster: sent, stop };
-}
-
-/** Lets frames pass until nobody moves and the computer is done, or the time runs out. */
-function settle(battle: TacticalBattle, seconds = PLAYED_OUT): void {
-  for (let passed = 0; passed < seconds; passed += FRAME) {
-    battle.frame(FRAME);
-    if (battle.state.phase !== "fighting" || (battle.state.sideToAct === "south" && !battle.state.battle.fighters.some((one) => one.route.length > 0 || one.blow))) return;
-  }
-}
+const open = (seed = 5, theme: Theme = LOOTING_HELL) => openedBattle({ theme }, seed);
 
 const mine = (battle: TacticalBattle) => battle.state.battle.fighters.filter((one) => one.sideId === "south");
 const freeZone = (battle: TacticalBattle) => battle.highlights.zone;
-
-function deployAll(battle: TacticalBattle): void {
-  battle.handle({ type: "placeRest" });
-  battle.handle({ type: "startBattle" });
-}
 
 describe("a turn-based battle from the muster", () => {
   it("waits for the player to set the sent roster down in a lit zone, hiding the enemy meanwhile", () => {
@@ -121,7 +79,7 @@ describe("a turn-based battle from the muster", () => {
 
   it("starts once everyone stands, the player first; their fighter walks where they click, lit hexes showing where it may", () => {
     const { battle, view } = open();
-    deployAll(battle);
+    begin(battle);
     expect(battle.state.phase).toBe("fighting");
     expect(view.last.heading).toBe("Round 1");
     expect(view.last.turn).toBe("Your turn");
@@ -142,7 +100,7 @@ describe("a turn-based battle from the muster", () => {
 
   it("shows the ground only while the player looks it over: what is closed, and what is free of anyone they see", () => {
     const { battle, space } = open();
-    deployAll(battle);
+    begin(battle);
     const isIn = (cells: readonly Point[], at: Point) => cells.some((cell) => space.sameCell(cell, at));
     expect([battle.highlights.open, battle.highlights.closed]).toEqual([[], []]);
     battle.lookOverGround(true);
@@ -161,7 +119,7 @@ describe("a turn-based battle from the muster", () => {
 
   it("hands the turn to the computer, which acts and hands it back", () => {
     const { battle, view } = open();
-    deployAll(battle);
+    begin(battle);
     const [first] = mine(battle) as [BattleFighter];
     battle.handle({ type: "chooseFighter", fighterId: first.id });
     battle.handle({ type: "endActivation" });
@@ -176,7 +134,7 @@ describe("a turn-based battle from the muster", () => {
 
   it("keeps the computer's pace in time, not in frames: one slow frame lets it make several moves", () => {
     const { battle } = open();
-    deployAll(battle);
+    begin(battle);
     const [first] = mine(battle) as [BattleFighter];
     battle.handle({ type: "chooseFighter", fighterId: first.id });
     battle.handle({ type: "endActivation" });
@@ -187,7 +145,7 @@ describe("a turn-based battle from the muster", () => {
 
   it("shows the player's turn once the computer's strike has played out, even when one slow frame plays all of it out", () => {
     const { battle, view } = open();
-    deployAll(battle);
+    begin(battle);
     const [first, second] = mine(battle) as [BattleFighter, BattleFighter];
     const space = battle["deps"].session.context.space as GridSpace;
     const enemy = battle.state.battle.fighters.find((one) => one.sideId === "north") as BattleFighter;
@@ -210,7 +168,7 @@ describe("a turn-based battle from the muster", () => {
 
   it("tells the player why a click can't be done", () => {
     const { battle, view } = open();
-    deployAll(battle);
+    begin(battle);
     const [first, second] = mine(battle) as [BattleFighter, BattleFighter];
     battle.handle({ type: "chooseFighter", fighterId: first.id });
     battle.handle({ type: "pointAtCell", at: { x: first.at.x, z: battle.state.battle.board.depth - 1 } });
@@ -223,7 +181,7 @@ describe("a turn-based battle from the muster", () => {
 
   it("strikes an enemy in sight next to the fighter acting, when clicked or its hex is", () => {
     const { battle, view } = open();
-    deployAll(battle);
+    begin(battle);
     const [first] = mine(battle) as [BattleFighter];
     const space = battle["deps"].session.context.space as GridSpace;
     const enemy = battle.state.battle.fighters.find((one) => one.sideId === "north") as BattleFighter;
@@ -254,7 +212,7 @@ describe("a turn-based battle from the muster", () => {
     const { battle, view, reports, roster: sent } = open();
     battle.handle({ type: "leave" });
     expect(reports).toHaveLength(0);
-    deployAll(battle);
+    begin(battle);
     battle.handle({ type: "retreat" });
     expect(battle.state.phase).toBe("over");
     expect(view.last.banner?.title).toBe("Defeat");
@@ -271,7 +229,7 @@ describe("a turn-based battle from the muster", () => {
 
   it("speeds through moves the player can't see", () => {
     const { battle } = open();
-    deployAll(battle);
+    begin(battle);
     const session = battle["deps"].session;
     const hidden = battle.state.battle.fighters.find((one) => one.sideId === "north" && !battle.shown.fighters.includes(one)) as BattleFighter;
     session["current"] = { ...session.state, battle: battleOf(session.state.battle.fighters.map((one) => (one.id === hidden.id ? { ...one, route: [{ x: one.at.x + 1, z: one.at.z }], activity: "walking" as const } : one)), { board: session.state.battle.board, sides: session.state.battle.sides }) };
@@ -282,7 +240,7 @@ describe("a turn-based battle from the muster", () => {
   it("draws the rival from another warband type, and from the same one when the theme has no other", () => {
     const { battle } = open();
     expect(battle.state.battle.sides[1]?.warbandTypeId).not.toBe(battle.state.battle.sides[0]?.warbandTypeId);
-    const lone = { ...LOOTING_HELL, warbandTypes: LOOTING_HELL.warbandTypes.filter((type) => type.id === roster().warbandTypeId) };
+    const lone = { ...LOOTING_HELL, warbandTypes: LOOTING_HELL.warbandTypes.filter((type) => type.id === wholeBand().warbandTypeId) };
     const same = open(5, lone).battle;
     expect(same.state.battle.sides[1]?.warbandTypeId).toBe(same.state.battle.sides[0]?.warbandTypeId);
     const fighter = same.state.battle.fighters[0] as BattleFighter;
@@ -293,7 +251,7 @@ describe("a turn-based battle from the muster", () => {
 });
 
 describe("the report of a turn-based battle", () => {
-  const sent = roster();
+  const sent = wholeBand();
   const [a, b] = sent.fighters as [RosterFighter, RosterFighter];
   const facts = { id: "r1", roster: sent, sideId: "south", opponent: { warbandId: "rival", name: "The rival", rating: 50 }, opponentSideId: "north", currencyId: "coin", currencyPerTakedown: 10 };
   const ended = (winner: string | null, more = {}) => tacticalOf([fighterOf(a.id, "south", { activity: "down" }), fighterOf(b.id, "south"), fighterOf("rival-1", "north", { activity: "down" })], { phase: "over", round: 3, takedowns: { [b.id]: 2 }, battle: battleOf([fighterOf(a.id, "south", { activity: "down" }), fighterOf(b.id, "south"), fighterOf("rival-1", "north", { activity: "down" })], { winner }), ...more });
@@ -314,6 +272,15 @@ describe("the report of a turn-based battle", () => {
     expect(tacticalReport(ended("north"), facts).winnerWarbandId).toBe("rival");
     expect(tacticalReport(ended(null), facts).winnerWarbandId).toBeNull();
     expect(tacticalReport(ended("south"), { ...facts, currencyId: null }).loot[0]?.items).toEqual([]);
+  });
+
+  it("holds all that led there, without the cells the sides set up in; not of a battle gone on for too long to keep", () => {
+    const opening: TacticalFact = { type: "battleOpened", battle: tacticalOf([], { zones: [{ sideId: "south", cells: [{ x: 1, z: 1 }] }] }) };
+    const passed: TacticalFact = { type: "activationEnded", fighterId: a.id, next: "north" };
+    const { course } = tacticalReport(ended("south"), facts, [opening, passed]);
+    expect(course).toMatchObject({ sideId: "south", events: [{ type: "battleOpened", battle: { zones: [] } }, passed] });
+    expect(tacticalReport(ended("south"), facts, [opening, ...Array.from({ length: 20_000 }, () => passed)]).course).toBeUndefined();
+    expect(tacticalReport(ended("south"), facts).course).toBeUndefined();
   });
 });
 

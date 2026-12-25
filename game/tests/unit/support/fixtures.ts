@@ -13,7 +13,7 @@ import type { LootTaken } from "../../../src/domain/model/loot";
 import type { MissionDefinition } from "../../../src/domain/model/mission";
 import type { Theme } from "../../../src/domain/model/theme";
 import type { GamePage, PageNavigator, PageQuery } from "../../../src/domain/ports/pageNavigator";
-import type { RandomSource } from "../../../src/domain/ports/randomSource";
+import type { RandomSource, RepeatableRandom } from "../../../src/domain/ports/randomSource";
 import type { PostBattleContext } from "../../../src/domain/rules/postBattle";
 import { SimpleEventBus } from "../../../src/infrastructure/events/simpleEventBus";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
@@ -35,8 +35,9 @@ export class RecordingNavigator implements PageNavigator {
 }
 
 /** Returns the given numbers in order, then repeats the last one. */
-export class ScriptedRandom implements RandomSource {
-  private index = 0;
+export class ScriptedRandom implements RepeatableRandom {
+  /** The number it gives next, counted from 0. */
+  position = 0;
 
   private readonly values: readonly number[];
 
@@ -45,8 +46,8 @@ export class ScriptedRandom implements RandomSource {
   }
 
   next(): number {
-    const value = this.values[Math.min(this.index, this.values.length - 1)] ?? 0;
-    this.index += 1;
+    const value = this.values[Math.min(this.position, this.values.length - 1)] ?? 0;
+    this.position += 1;
     return value;
   }
 }

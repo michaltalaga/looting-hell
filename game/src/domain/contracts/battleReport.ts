@@ -1,3 +1,5 @@
+import type { SideId } from "../battle/battleState";
+import type { TacticalFact } from "../battle/tacticalEvents";
 import type { LootTaken } from "../model/loot";
 
 export interface ReportParticipant {
@@ -44,6 +46,13 @@ export interface BattlefieldDamage {
   readonly amount: number;
 }
 
+/** How a battle went, one fact after another from its opening on: every step, blow and fall. Whatever is to be known of it can be worked out of this later. */
+export interface BattleCourse {
+  /** The side of the campaign's band, whose fighters go by the same ids there. */
+  readonly sideId: SideId;
+  readonly events: readonly TacticalFact[];
+}
+
 /**
  * Contract out of the battle. Complete enough that a city built later could be
  * rebuilt by replaying old reports.
@@ -60,4 +69,6 @@ export interface BattleReport {
   readonly loot: readonly LootCarried[];
   readonly abilitiesUsed: readonly AbilityUse[];
   readonly battlefieldDamage: readonly BattlefieldDamage[];
+  /** None for a battle nobody saw, such as a quick one. */
+  readonly course?: BattleCourse;
 }

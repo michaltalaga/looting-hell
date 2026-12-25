@@ -1,8 +1,9 @@
 import type { BattleFighterId, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
+import type { TacticalFact } from "../../../domain/battle/tacticalEvents";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import type { BattleReadyRoster } from "../../../domain/contracts/battleReadyRoster";
-import type { BattleReport, TakenOut } from "../../../domain/contracts/battleReport";
+import type { BattleCourse, BattleReport, TakenOut } from "../../../domain/contracts/battleReport";
 
 /** The warband the roster fought, as the report names it. */
 export interface Opponent {
@@ -10,6 +11,9 @@ export interface Opponent {
   readonly name: string;
   readonly rating: number;
 }
+
+/** The longest course kept, about a megabyte: a battle of a hundred fighters comes to some 6,000 events. One gone on for longer still would be too large to save. */
+const LONGEST_COURSE = 10_000;
 
 /** What the report needs besides the battle: who fought on which side, the loot paid out per enemy felled (placeholder), and the report's id. */
 export interface ReportFacts {
@@ -23,8 +27,8 @@ export interface ReportFacts {
   readonly currencyPerTakedown: number;
 }
 
-/** The battle report a turn-based battle comes to, for the roster's side: who won, who fell, who felled whom, and the loot carried off. */
-export function tacticalReport(state: TacticalState, facts: ReportFacts): BattleReport {
+/** The battle report a turn-based battle comes to, for the roster's side: who won, who fell, who felled whom, the loot carried off, and all that led to it. */
+export function tacticalReport(state: TacticalState, facts: ReportFacts, course: readonly TacticalFact[] = []): BattleReport {
   const { roster, opponent } = facts;
   const takedowns = roster.fighters.map((fighter) => ({ fighterId: fighter.id, count: state.takedowns[fighter.id] ?? 0 })).filter((entry) => entry.count > 0);
   const coins = takedowns.reduce((sum, entry) => sum + entry.count, 0) * facts.currencyPerTakedown;
@@ -52,5 +56,11 @@ export function tacticalReport(state: TacticalState, facts: ReportFacts): Battle
     loot: [{ warbandId: roster.warbandId, items: facts.currencyId && coins > 0 ? [{ lootId: facts.currencyId, amount: coins }] : [] }],
     abilitiesUsed: [],
     battlefieldDamage: [],
+    ...(course.length > 0 && course.length <= LONGEST_COURSE ? { course: keptCourse(course, facts.sideId) } : {}),
   };
+}
+
+/** A battle's course as it is kept: without the cells the sides could set up in, half of its size and of no use once they have. */
+function keptCourse(events: readonly TacticalFact[], sideId: SideId): BattleCourse {
+  return { sideId, events: events.map((event) => (event.type === "battleOpened" ? { ...event, battle: { ...event.battle, zones: [] } } : event)) };
 }

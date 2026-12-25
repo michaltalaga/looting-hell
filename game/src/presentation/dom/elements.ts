@@ -24,12 +24,12 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, options: Eleme
 }
 
 /** A stable key for an intent, so focus can be put back after a redraw. */
-export function focusKey(intent: Intent): string {
+export function focusKey(intent: unknown): string {
   return JSON.stringify(intent);
 }
 
 /** A real button for an action; disabled ones explain why in their title. */
-export function actionButton(action: ActionModel, emit: Emit, className = "button"): HTMLButtonElement {
+export function actionButton<I = Intent>(action: ActionModel<I>, emit: (intent: I) => void, className = "button"): HTMLButtonElement {
   const button = el(
     "button",
     {

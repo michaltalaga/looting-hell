@@ -1,8 +1,3 @@
-/* The way back to earlier moments of the campaign, in the HUD of whoever is making the game. */
-.history-tray {
-  width: min(480px, calc(100vw - 16px));
-  gap: 12px;
-}
 .history-save {
   display: flex;
   gap: 8px;
@@ -20,35 +15,9 @@
   color: inherit;
   font: inherit;
 }
-.history-moments {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.history-moment {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.25;
-}
-.history-actions {
-  display: flex;
-  flex-shrink: 0;
-  gap: 6px;
-}
 /* A long campaign's battles scroll in a box of their own, so what is below them stays in sight. */
 .history-battles {
   flex-shrink: 0;
   overflow-y: auto;
   max-height: 40vh;
-}
-.history-earlier summary {
-  color: var(--muted);
-  cursor: pointer;
-}
-.history-earlier[open] summary {
-  margin-bottom: 10px;
 }

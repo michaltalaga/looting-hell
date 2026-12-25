@@ -8,7 +8,7 @@ import { battleSplashes, hearBattle } from "./composition/composeSound";
 import type { BattleEncounter } from "./domain/contracts/battleEncounter";
 import type { BattleReadyRoster } from "./domain/contracts/battleReadyRoster";
 import type { BattleReport } from "./domain/contracts/battleReport";
-import type { RandomSource } from "./domain/ports/randomSource";
+import type { RepeatableRandom } from "./domain/ports/randomSource";
 import type { SettingStore } from "./domain/ports/settingStore";
 import { keptAddresses } from "./infrastructure/site/keptAddresses";
 import { boardEngine } from "./presentation/battle/babylon/boardEngine";
@@ -25,12 +25,14 @@ const MISSION_LOOK_SETTING = "mission-look";
 
 /** What the camp lends a mission fought over it. */
 export interface MissionHost {
-  readonly random: RandomSource;
+  readonly random: RepeatableRandom;
   readonly settings: SettingStore;
   readonly options: PlayerOptions;
   readonly sounds: SoundPlayer;
   /** What to pick from for whoever falls, for a player who may end the battle as they like; null for anyone else. */
   readonly injuries: readonly PickedInjury[] | null;
+  /** Whether the player may go back to earlier moments of the battle. */
+  readonly goesBack: boolean;
 }
 
 /**
@@ -38,7 +40,7 @@ export interface MissionHost {
  * roster onto it, since it brings the 3D engine. It is drawn in the trial battle's grimdark looks, ordinary 3D until the
  * player chooses another. Resolves with the battle's report once the player leaves the field.
  */
-export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, { random, settings, options, sounds, injuries }: MissionHost): Promise<BattleReport> {
+export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, { random, settings, options, sounds, injuries, goesBack }: MissionHost): Promise<BattleReport> {
   const servedAt = keptAddresses(KEPT_FILES);
   const files = siteModelFiles((url) => fetch(servedAt(url)));
   const looks = trialLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files) }, openingOnBand(window.innerWidth, window.innerHeight)).grimdark;
@@ -59,6 +61,7 @@ export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleE
       random,
       pace: () => options.pace.chosen,
       injuries,
+      goesBack,
       finish: (report) => {
         stop();
         stopSounds();

@@ -70,6 +70,7 @@ export function applyEvent(state: CampaignState, event: StateEvent): CampaignSta
     case "phaseChanged":
       return { ...state, phase: event.phase };
     case "battleJoined":
+    case "battleFought":
     case "momentKept":
       return state;
   }
