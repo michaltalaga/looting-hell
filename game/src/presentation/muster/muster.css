@@ -63,13 +63,14 @@
 }
 .quest-sheet .bill-part {
   color: var(--ink-faded);
+  font-size: 1rem;
 }
 .quest-bill .num {
   text-align: right;
 }
 .bill-kept {
   padding-top: 3px;
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   font-weight: 700;
 }
 .quest-sheet .kept-green {

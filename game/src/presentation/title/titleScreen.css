@@ -88,7 +88,7 @@ body {
   bottom: max(8px, env(safe-area-inset-bottom));
   margin: 0;
   /* One font on every screen: in some of their own, a 0 reads as an o. */
-  font: 600 12px/1 Cinzel, serif;
+  font: 500 14px/1 Grenze, Georgia, serif;
   opacity: 0.75;
   pointer-events: none;
 }

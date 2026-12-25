@@ -19,8 +19,11 @@
   --gold-tag-text: #e0bb63;
   --green-tag: #26301a;
   --green-text: #b5c47a;
-  --serif: "EB Garamond", Georgia, serif;
+  /* The everyday font: all text, numbers and buttons but headings. */
+  --serif: "Grenze", Georgia, serif;
   --display: "IM Fell English SC", Georgia, serif;
+  /* What somebody wrote by hand, with a quill, such as the missions' sheets. Its letters are small: give them a larger size. */
+  --quill: "Jim Nightshade", "Palatino Linotype", cursive;
   /* What must scroll, such as a long band, has a bar in the game's colours, not the system's white one. */
   scrollbar-color: #6b5230 transparent;
   scrollbar-width: thin;
@@ -34,7 +37,11 @@ body {
   background: var(--ground);
   color: var(--text);
   font-family: var(--serif);
+  /* As tall as capitals: an old-style 0 beside a word reads as the letter o. */
+  font-variant-numeric: lining-nums;
   font-size: 16px;
+  /* Set, or it would be the font's own: screens laid out for one font would then grow with another. */
+  line-height: 1.3;
 }
 h1,
 h2,

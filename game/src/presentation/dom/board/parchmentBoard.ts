@@ -9,7 +9,7 @@ import type { MakeCanvas } from "./sheetPainter";
 import "./parchmentBoard.css";
 
 const PRIZE_ICON_SIZE = 20;
-/** How long the sheets seen from across the camp wait for the page's fonts, in ms, before they are written in others. */
+/** How long the sheets seen from across the camp wait for their font, in ms, before they are written in another. */
 const FONT_PATIENCE_MS = 1500;
 
 /** What the sheets are painted with, for a board standing in a scene. */
@@ -60,16 +60,16 @@ export class ParchmentBoard implements MissionBoardView {
   async strip(missions: readonly MissionCardModel[]): Promise<SheetStrip | null> {
     const { makeCanvas, loadImage } = this.tools;
     const hangs = missions.map((_, index) => hangOf(index));
-    const fonts = pageFonts();
+    const font = quill();
     const [papers, woodcuts] = await Promise.all([
       Promise.all(hangs.map(({ paper }) => loadImage(paper))),
       Promise.all(missions.map(({ missionId }) => {
         const picture = this.pictures.get(missionId);
         return picture ? loadImage(picture) : Promise.resolve(null);
       })),
-      fontsReady(fonts),
+      fontReady(font),
     ]);
-    const picture = paintSheets(missions, (_, index) => ({ paper: papers[index] as HTMLImageElement, woodcut: woodcuts[index] ?? null, fonts }), makeCanvas);
+    const picture = paintSheets(missions, (_, index) => ({ paper: papers[index] as HTMLImageElement, woodcut: woodcuts[index] ?? null, font }), makeCanvas);
     return picture && { picture, hangs };
   }
 
@@ -92,7 +92,7 @@ export class ParchmentBoard implements MissionBoardView {
     return el(
       "article",
       { className: `quest-sheet ${className}`, attrs: { "data-mission": mission.missionId, "aria-label": mission.name } },
-      el("h2", { className: "fell" }, mission.name),
+      el("h2", {}, mission.name),
       picture && el("img", { className: "quest-picture", attrs: { src: picture, alt: "" } }),
       el("p", { className: "quest-prize" }, icon(COIN_ICON, PRIZE_ICON_SIZE), el("span", {}, mission.reward.join(" · "))),
       el(
@@ -107,14 +107,13 @@ export class ParchmentBoard implements MissionBoardView {
   }
 }
 
-/** The fonts the page writes in, as its style sheet names them. */
-function pageFonts(): { readonly display: string; readonly text: string } {
-  const page = getComputedStyle(document.documentElement);
-  return { display: page.getPropertyValue("--display").trim() || "serif", text: page.getPropertyValue("--serif").trim() || "serif" };
+/** The font the sheets are written in, as the page's style sheet names it. */
+function quill(): string {
+  return getComputedStyle(document.documentElement).getPropertyValue("--quill").trim() || "serif";
 }
 
-/** Waits for the fonts, but not for long: a sheet across the camp can be read in any. */
-async function fontsReady({ display, text }: { readonly display: string; readonly text: string }): Promise<void> {
-  const loaded = Promise.all([`20px ${display}`, `20px ${text}`, `700 20px ${text}`].map((font) => document.fonts?.load(font))).catch(() => undefined);
+/** Waits for the font, but not for long: a sheet across the camp can be read in any. */
+async function fontReady(font: string): Promise<void> {
+  const loaded = Promise.resolve(document.fonts?.load(`20px ${font}`)).catch(() => undefined);
   await Promise.race([loaded, new Promise((resolve) => setTimeout(resolve, FONT_PATIENCE_MS))]);
 }

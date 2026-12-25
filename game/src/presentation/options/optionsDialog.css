@@ -9,7 +9,8 @@
   background: linear-gradient(#241b14, #14100c);
   box-shadow: 0 0 0 4px rgb(0 0 0 / 0.55), 0 20px 60px rgb(0 0 0 / 0.8);
   color: #e9dfc8;
-  font: 600 16px/1.3 Cinzel, serif;
+  font: 500 18px/1.3 Grenze, Georgia, serif;
+  font-variant-numeric: lining-nums;
 }
 .options-dialog::backdrop {
   background: rgb(0 0 0 / 0.6);

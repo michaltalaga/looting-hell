@@ -10,20 +10,20 @@ const TOP = 42;
 const GAP = 9;
 const CUT = { wide: 208, high: 143, faded: 0.72 } as const;
 const NAIL = { down: 20, radius: 8 } as const;
-const INK = { black: "#2a1a10", faded: "#5b4330", red: "#7c1d10" } as const;
+const INK = { black: "#2a1a10", faded: "#47301f", red: "#7c1d10" } as const;
 /** Kinds of line on a sheet: how large its letters are, how far apart its lines, their weight and colour. */
 const LINES = {
-  name: { size: 25, step: 26, weight: "400", colour: INK.black, display: true },
-  prize: { size: 18, step: 22, weight: "700", colour: INK.red, display: false },
-  guards: { size: 16, step: 20, weight: "400", colour: INK.black, display: false },
+  name: { size: 28, step: 29, weight: "400", colour: INK.black },
+  prize: { size: 20, step: 24, weight: "700", colour: INK.red },
+  guards: { size: 18, step: 22, weight: "400", colour: INK.black },
 } as const;
 type Line = (typeof LINES)[keyof typeof LINES];
 
-/** What a sheet is painted from: its parchment, its woodcut when it has one, and the fonts of the page. */
+/** What a sheet is painted from: its parchment, its woodcut when it has one, and the font it is written in. */
 export interface SheetArt {
   readonly paper: CanvasImageSource;
   readonly woodcut: HTMLImageElement | null;
-  readonly fonts: { readonly display: string; readonly text: string };
+  readonly font: string;
 }
 
 /** Makes a canvas so many points wide and high; its context is null in a browser that draws none. */
@@ -44,10 +44,10 @@ export function paintSheets(missions: readonly MissionCardModel[], artOf: (missi
   return canvas;
 }
 
-function paintSheet(context: CanvasRenderingContext2D, mission: MissionCardModel, { paper, woodcut, fonts }: SheetArt, makeCanvas: MakeCanvas): void {
+function paintSheet(context: CanvasRenderingContext2D, mission: MissionCardModel, { paper, woodcut, font }: SheetArt, makeCanvas: MakeCanvas): void {
   context.drawImage(paper, 0, 0, SHEET.wide, SHEET.high);
   const write = (words: string, line: Line, top: number) => {
-    context.font = `${line.weight} ${line.size}px ${line.display ? fonts.display : fonts.text}`;
+    context.font = `${line.weight} ${line.size}px ${font}`;
     context.fillStyle = line.colour;
     context.textAlign = "center";
     context.textBaseline = "alphabetic";

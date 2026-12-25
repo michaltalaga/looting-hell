@@ -56,7 +56,7 @@
 
 .quest-sheet {
   --ink: #2a1a10;
-  --ink-faded: #5b4330;
+  --ink-faded: #47301f;
   --ink-red: #7c1d10;
   /* Plain paper within the sheet's torn edges, so that its words can be read before its picture has loaded. */
   --paper: linear-gradient(#b8ab8d, #b8ab8d) center / 86% 88% no-repeat;
@@ -67,6 +67,8 @@
   gap: 10px;
   padding: 40px 30px 30px;
   color: var(--ink);
+  font-family: var(--quill);
+  font-size: 1.125rem;
   line-height: 1.25;
   filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.6));
   isolation: isolate;
@@ -95,7 +97,8 @@
   box-shadow: 1px 4px 4px rgb(0 0 0 / 0.55);
 }
 .quest-sheet h2 {
-  font-size: 1.55rem;
+  font-size: 1.75rem;
+  font-weight: 400;
   line-height: 1.05;
   text-align: center;
 }
@@ -115,7 +118,7 @@
   justify-content: center;
   gap: 8px;
   color: var(--ink-red);
-  font-size: 1.15rem;
+  font-size: 1.25rem;
   font-weight: 700;
   text-align: center;
 }
@@ -131,14 +134,10 @@
 .quest-intel,
 .quest-guard-groups {
   color: var(--ink-faded);
-  font-size: 0.9rem;
-}
-.quest-intel {
-  font-style: italic;
+  font-size: 1rem;
 }
 .quest-tale {
   color: var(--ink-faded);
-  font-style: italic;
   text-align: center;
 }
 
@@ -207,7 +206,7 @@
     padding: 32px 24px 28px;
   }
   .quest-offer h2 {
-    font-size: 1.4rem;
+    font-size: 1.6rem;
   }
   .quest-offer .quest-picture {
     width: 80%;
