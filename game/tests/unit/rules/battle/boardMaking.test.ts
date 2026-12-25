@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { battlefieldProblems } from "../../../../src/application/battle/battlefieldCheck";
 import type { Board, Obstacle } from "../../../../src/domain/battle/board";
 import { footprintOf } from "../../../../src/domain/battle/board";
+import type { PropDefinition } from "../../../../src/domain/model/battlefield";
 import type { BoardDraft, Placement } from "../../../../src/domain/battle/ports/boardMaking";
 import type { Area } from "../../../../src/domain/battle/point";
 import { contains } from "../../../../src/domain/battle/point";
@@ -189,6 +190,21 @@ describe("placements", () => {
     }
   });
 
+  it("across begins with what a line of its pieces begins with, at the board's left side, and counts it among them", () => {
+    const [river, spring] = [{ ...propOf("river", { width: 4, depth: 2 }), lineStart: "spring" }, propOf("spring", { width: 3, depth: 4 })];
+    const lay = (props: readonly PropDefinition[], count: number, seed: number) => generator.generate(terrainOf({ props: [{ prop: "river", count: { min: count, max: count }, place: "across" }] }), props, new SeededRandom(seed));
+    for (const seed of [1, 2, 3, 4]) {
+      const board = lay([river, spring], 4, seed);
+      expectTidy(board);
+      expect(board.pieces.map(({ propId }) => propId)).toEqual(["spring", "river", "river", "river"]);
+      expect(board.pieces[0]).toMatchObject({ at: { x: 1.5 }, turn: 2 });
+      expect(new Set(board.pieces.map(({ at }) => at.z)).size).toBe(1);
+      expect(board.pieces.slice(1).every(({ at }) => (at.x - 5) % 4 === 0)).toBe(true);
+      // Where it has no room, the line is laid without it.
+      expect(new Set(lay([river, propOf("spring", { width: 3, depth: 21 })], 4, seed).pieces.map(({ propId }) => propId))).toEqual(new Set(["river"]));
+    }
+  });
+
   it("across a street leaves the road open", () => {
     const board = generate("across", propOf("barricade", { width: 2, depth: 1 }), 50, "street");
     const [road] = STREET_LAYOUT.plan({ width: 20, depth: 20 }).clear;
@@ -275,9 +291,9 @@ describe("the battlefield check", () => {
 
   it("finds each broken reference and impossible count", () => {
     const content = {
-      props: [propOf("crate")],
+      props: [propOf("crate"), { ...propOf("wall"), lineStart: "ghost" }, { ...propOf("fence"), lineStart: null }],
       terrains: [terrainOf({ layout: "maze", props: [{ prop: "ghost", count: { min: 1, max: 1 }, place: "spiral" }, { prop: "crate", count: { min: 3, max: 1 }, place: "scatter" }] })],
     };
-    expect(battlefieldProblems(content, new Set(["open"]), new Set(["scatter"]))).toHaveLength(4);
+    expect(battlefieldProblems(content, new Set(["open"]), new Set(["scatter"]))).toHaveLength(5);
   });
 });

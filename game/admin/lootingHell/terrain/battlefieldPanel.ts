@@ -52,7 +52,8 @@ function mountBattlefield(host: HTMLElement, record: PanelView, sources: Battlef
     const terrain = content.get(TERRAINS.id)?.find((candidate) => idOf(candidate) === record.recordId) as unknown as TerrainType | undefined;
     const props = (content.get("props") ?? []) as unknown as readonly PropDefinition[];
     if (!terrain) return;
-    const used = props.filter((prop) => terrain.props.some((rule) => rule.prop === prop.id));
+    const laid = props.filter((prop) => terrain.props.some((rule) => rule.prop === prop.id));
+    const used = [...laid, ...props.filter((prop) => laid.some(({ lineStart }) => lineStart === prop.id))];
     // Every prop's model counts, as a look may draw another one in a prop's place, such as its grim one.
     const from = JSON.stringify([number, terrain, used, props.map((prop) => record.madeFileUrl("props", prop.id))]);
     if (from === made) return;

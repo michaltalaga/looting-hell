@@ -85,7 +85,7 @@ export function underOf(board: Board): Under {
   return MIXES[board.soil].under;
 }
 
-/** The slab's cells: the grid's own, a whole ring past them, and a ragged one past that. */
-export function slabLattice(space: GridSpace): CellLattice {
-  return latticeOf(space, CELLS_PAST, (cell) => cell.past === 1 || fraction(Math.round(cell.at.x * 97) * 31 + Math.round(cell.at.z * 89)) < RAGGED_SHARE);
+/** The slab's cells: the grid's own, a whole ring past them, and a ragged one past that, whole where `keeps` says, so that a river running off the edge has no holes in its bed. */
+export function slabLattice(space: GridSpace, keeps: (at: Point) => boolean): CellLattice {
+  return latticeOf(space, CELLS_PAST, (cell) => cell.past === 1 || keeps(cell.at) || fraction(Math.round(cell.at.x * 97) * 31 + Math.round(cell.at.z * 89)) < RAGGED_SHARE);
 }

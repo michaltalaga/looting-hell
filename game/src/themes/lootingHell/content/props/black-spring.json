@@ -1,0 +1,24 @@
+{
+  "id": "black-spring",
+  "name": "Spring of the black river",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "black_spring",
+  "size": {
+    "width": 4.0,
+    "depth": 4.5,
+    "height": 2.5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "liquids": [
+    {
+      "kind": "water",
+      "form": "spring",
+      "width": 4.0,
+      "depth": 1.5,
+      "height": 0
+    }
+  ]
+}

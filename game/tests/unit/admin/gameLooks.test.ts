@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { InternalTexture, InternalTextureSource, NullEngine, Vector3 } from "@babylonjs/core";
+import { InternalTexture, InternalTextureSource, NullEngine, Vector3, VertexBuffer } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { GAME_VERSIONS } from "../../../admin/lootingHell/looks/gameLooks.ts";
@@ -9,6 +9,7 @@ import { ModelStage } from "../../../admin/stage/modelStage.ts";
 import type { Version } from "../../../admin/stage/versions.ts";
 import { boardLooks, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "../../../src/composition/boardLooks.ts";
 import { stillAir } from "../../../src/presentation/battle/babylon/atmosphere/boardAtmosphere.ts";
+import { LIE } from "../../../src/presentation/battle/babylon/liquid/liquidSheet.ts";
 import { PixelStage } from "../../../src/presentation/battle/babylon/pixel/pixelStage.ts";
 import { slabGround } from "../../../src/presentation/battle/babylon/slabGround.ts";
 import { HexSpace } from "../../../src/rules/battle/hexSpace.ts";
@@ -73,6 +74,16 @@ describe.each(GAME_VERSIONS.map((version) => [version.id, version] as const))("w
     expect(cast).toEqual([["water"]]);
     await stage.show([{ model: "/house.glb", scenery: "rock" }]);
     expect(stage.scene.getMeshByName("water")).toBeNull();
+  });
+
+  it("runs out of a spring to its right, as the model has its mouth there", async () => {
+    await open(version).show([{ model: "/house.glb", scenery: "rock", surfaces: liquidsOf({ id: "spring", size: { width: 4, depth: 4, height: 2 }, liquids: [{ kind: "water", form: "spring", width: 4, depth: 1.5, height: 0 }] }) }]);
+    const water = stage.scene.getMeshByName("water") as Mesh;
+    const [places, lies] = [water.getVerticesData(VertexBuffer.PositionKind)!, water.getVerticesData(LIE)!];
+    const inModel = [...places].filter((_, index) => index % 3 === 0).map((x) => x * water.scaling.x);
+    const wet = inModel.filter((_, corner) => lies[corner * 4]! > 0);
+    expect(Math.max(...wet)).toBeCloseTo(2);
+    expect(Math.min(...wet)).toBeGreaterThan(-1);
   });
 });
 

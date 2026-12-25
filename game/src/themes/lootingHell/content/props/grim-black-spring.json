@@ -1,0 +1,15 @@
+{
+  "id": "grim-black-spring",
+  "name": "Spring of the black river, grim",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "grim_black_spring",
+  "size": {
+    "width": 4.0,
+    "depth": 4.5,
+    "height": 2.5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

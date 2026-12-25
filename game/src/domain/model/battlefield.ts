@@ -29,11 +29,12 @@ export type LiquidKind = "water" | "blood" | "pitch";
 
 /**
  * How a liquid lies: a stream runs along its prop's width, on into the next piece in line and over the gaps between
- * them, shallow there; a pool lies on the ground with a ragged shore; a bowl (round) or a trough (square) is full to its rim.
+ * them, shallow there; a spring is where the stream in line with it begins, inside its prop, and runs out to the right,
+ * as seen from the prop's front; a pool lies on the ground with a ragged shore; a bowl (round) or a trough (square) is full to its rim.
  */
-export type LiquidForm = "stream" | "pool" | "bowl" | "trough";
+export type LiquidForm = "stream" | "spring" | "pool" | "bowl" | "trough";
 
-/** A liquid that lies in a prop, over the middle of its footprint. Its size is in metres; a stream is as wide as its `depth`. */
+/** A liquid that lies in a prop, over the middle of its footprint. Its size is in metres; a stream is as wide as its `depth`, and so is the mouth of a spring. */
 export interface PropLiquid {
   readonly kind: LiquidKind;
   readonly form: LiquidForm;
@@ -60,6 +61,8 @@ export interface PropDefinition {
   readonly fires?: readonly PropFire[];
   /** The liquids in it: water in a river, blood in the two basins of a fountain. The view draws them moving, over whatever its model has there. */
   readonly liquids?: readonly PropLiquid[];
+  /** The prop that a line of these across the board begins with, such as what a river runs out of. None when it begins as it goes on. */
+  readonly lineStart?: string | null;
   /** Whether it is made to be looked at from its front, like a face or an oven's mouth: placed freely, it faces the board's near side (-Z). */
   readonly hasFront?: boolean;
   /** Which stand-in shape to draw until the prop has a model. */

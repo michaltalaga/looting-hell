@@ -10,7 +10,7 @@ import { cliffOf } from "./cliffShape";
 import { lit } from "./flatSurfaces";
 import type { Cover } from "./groundCover";
 import { coverOf, PAST_DARK, slabLattice, underOf } from "./groundCover";
-import { boardLiquids } from "./liquid/boardLiquids";
+import { boardLiquids, streamsOver } from "./liquid/boardLiquids";
 import { LiquidView } from "./liquid/liquidView";
 import { fraction } from "./shapeBuilder";
 import type { SurfaceLook } from "./surfaceLook";
@@ -76,7 +76,7 @@ export class SlabGround implements BoardGround {
 
   show(board: Board, props: readonly PropDefinition[]): void {
     this.clear();
-    const lattice = slabLattice(this.gridOf(board));
+    const lattice = slabLattice(this.gridOf(board), streamsOver(board.pieces, props));
     this.top(lattice, board);
     this.mesh("cliff", cliffOf(lattice.rim, underOf(board)), "ground");
     this.liquids.show(boardLiquids(board.pieces, props, lattice));

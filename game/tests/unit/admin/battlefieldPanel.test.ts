@@ -161,6 +161,17 @@ describe("a battlefield's preview", () => {
     expect(looks.full.boards).toHaveLength(before + 1);
   });
 
+  it("changes with what a line on it begins with, and with that thing itself", () => {
+    const giveProps = (lineStart: string | null, width: number) => {
+      view.records.set("props", [{ ...propOf("wall", { width: 2 }), lineStart }, propOf("gate", { width })] as unknown as JsonObject[]);
+      edited({ prop: "wall", count: { min: 3, max: 3 }, place: "across" });
+      return propsOn(shownIn("full"), "gate").map(({ at }) => at.x);
+    };
+    expect(giveProps(null, 2)).toEqual([]);
+    expect(giveProps("gate", 2)).toEqual([1]);
+    expect(giveProps("gate", 3)).toEqual([1.5]);
+  });
+
   it("goes on showing the last battlefield there could be while its kind has something wrong", () => {
     const before = shownIn("full");
     edited(HUTS, { prop: "castle", count: { min: 1, max: 1 }, place: "scatter" });

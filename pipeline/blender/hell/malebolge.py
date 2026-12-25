@@ -3,7 +3,7 @@ import math
 
 from mathutils import Vector
 
-from hell.acheron import river, shore
+from hell.acheron import river, shore, spring
 from solids import bar, box, crystal, lathe, placed, ring, rugged, tapered
 
 
@@ -32,6 +32,11 @@ def feet_field(m) -> list:
 def pitch_ditch(m) -> list:
     """A ditch of boiling pitch four metres long, to lay end to end, a hand reaching out of it."""
     return [*river(m, 83), bar("arm", (-0.5, 0.1, 0.0), (-0.36, 0.0, 0.62), 0.08, m["pale_flesh"], 6), *(bar("finger", (-0.36 + (index - 1) * 0.06, 0.0, 0.6), (-0.36 + (index - 1) * 0.13, -0.05, 0.82), 0.035, m["pale_flesh"], 4) for index in range(3))]
+
+
+def pitch_spring(m) -> list:
+    """The crag a ditch of pitch runs out of, a demon's hook left standing at its mouth."""
+    return [*spring(m, 131), bar("hook", (1.35, 1.2, 0.0), (1.1, 1.0, 1.75), 0.04, m["iron"], 5), bar("barb", (1.1, 1.0, 1.72), (1.42, 0.95, 1.84), 0.035, m["iron"], 5, 0.01), bar("barb", (1.42, 0.95, 1.84), (1.46, 0.95, 1.6), 0.03, m["iron"], 5, 0.005)]
 
 
 def pitch_pool(m) -> list:
@@ -89,6 +94,7 @@ SHAPES = {
     "burning_feet": burning_feet,
     "feet_field": feet_field,
     "pitch_ditch": pitch_ditch,
+    "pitch_spring": pitch_spring,
     "pitch_pool": pitch_pool,
     "lead_cloak": lead_cloak,
     "head_lantern": head_lantern,

@@ -167,17 +167,24 @@ def brick(spots: Place) -> Coat:
     return Coat(coat.colour * np.array((1.25, 0.74, 0.58), np.float32), 0.95, 0, coat.relief)
 
 
-def rock(spots: Place) -> Coat:
-    """Bare stone, pitted and split."""
-    at = spots.at
-    rough = cloudy(at, 0.20, 121, 5)
-    split = rise(np.abs(cloudy(at * (1, 1, 0.5), 0.45, 122, 4) - 0.5), 0.7 * spots.fine(0.010), 0)
-    pits = rise(blotches(at, spots.fine(0.022), 123), 0.70, 0.90)
-    colour = mix(mix(STONE, STONE_DARK, rise(rough, 0.60, 0.32)), STONE_PALE, 0.55 * rise(rough, 0.52, 0.80))
-    lichen = rise(cloudy(at, 0.11, 124), 0.62, 0.70) * rise(spots.out_there[:, 2], -0.2, 0.4)
-    colour = mix(colour, rgb("#857c55"), 0.40 * lichen)
-    rubbed = rise(spots.edge + 0.03 * (rough - 0.5), spots.fine(0.014), 0)
-    return Coat(mix(mix(colour, STONE_PALE, 0.5 * rubbed), MORTAR, 0.8 * split + 0.35 * pits), 0.94, 0, 0.014 * rough - 0.010 * split - 0.004 * pits)
+def bare_stone(base: np.ndarray, dark: np.ndarray, pale: np.ndarray, deep: np.ndarray, lichen: float, broad: float = 1.0) -> Callable[[Place], Coat]:
+    """Bare stone, pitted and split, its cracks this deep a colour, and this much lichen on it. `broad` is how much larger than on a boulder its patches and splits are, for a crag."""
+
+    def paint(spots: Place) -> Coat:
+        at = spots.at / broad
+        rough = cloudy(at, 0.20, 121, 5)
+        split = rise(np.abs(cloudy(at * (1, 1, 0.5), 0.45, 122, 4) - 0.5), 0.7 * spots.fine(0.010) / broad, 0)
+        pits = rise(blotches(at, spots.fine(0.022) / broad, 123), 0.70, 0.90)
+        colour = mix(mix(base, dark, rise(rough, 0.60, 0.32)), pale, 0.55 * rise(rough, 0.52, 0.80))
+        grown = rise(cloudy(at, 0.11, 124), 0.62, 0.70) * rise(spots.out_there[:, 2], -0.2, 0.4)
+        colour = mix(colour, rgb("#857c55"), lichen * grown)
+        rubbed = rise(spots.edge + 0.03 * (rough - 0.5), spots.fine(0.014), 0)
+        return Coat(mix(mix(colour, pale, 0.5 * rubbed), deep, 0.8 * split + 0.35 * pits), 0.94, 0, broad * (0.014 * rough - 0.010 * split - 0.004 * pits))
+
+    return paint
+
+
+rock = bare_stone(STONE, STONE_DARK, STONE_PALE, MORTAR, 0.40)
 
 
 def cob(spots: Place) -> Coat:
@@ -381,6 +388,7 @@ SURFACES: dict[str, Callable[[Place], Coat]] = {
     "round_masonry": round_masonry,
     "brick": brick,
     "rock": rock,
+    "crag": bare_stone(rgb("#5a545a"), rgb("#2c282c"), rgb("#8d868b"), rgb("#0e0b0d"), 0.10, 2.4),
     "cob": cob,
     "shingle": tiled(rgb("#5d4a39"), rgb("#261d17"), rgb("#8d7c67"), 0.24),
     "slate": tiled(SLATE, SLATE_DARK, SLATE_PALE, 0.28),

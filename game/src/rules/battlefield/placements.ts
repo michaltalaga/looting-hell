@@ -104,17 +104,28 @@ export const clusters: Placement = (site, count) => {
 };
 
 /**
- * One line of joined pieces across the board between the two sides, like a river or a wall. It always
- * leaves a way through: the places left empty are spread along it, so no one has far to go round.
+ * One line of joined pieces across the board between the two sides, like a river or a wall. What such a line
+ * begins with, where it begins with something else, stands at the left side, as seen from the board's near one, and
+ * counts as a piece. The line always leaves a way through: the places left empty are spread along it, so no one has
+ * far to go round.
  */
 export const across: Placement = (site, count) => {
   const { width, depth } = site.prop.size;
-  const places = Math.floor(site.width / width);
-  const ways = Math.max(1, places - count);
-  const start = (site.width - places * width) / 2;
-  const z = site.depth / 2 + (site.random.next() - 0.5) * 2 * Math.min(LINE_DRIFT, (site.depth - depth) / 2);
+  const deepest = Math.max(depth, site.lineStart?.size.depth ?? 0);
+  const z = site.depth / 2 + (site.random.next() - 0.5) * 2 * Math.min(LINE_DRIFT, (site.depth - deepest) / 2);
+  const taken = startLine(site, z);
+  const places = Math.floor((site.width - taken) / width);
+  const ways = Math.max(1, places - (taken > 0 ? count - 1 : count));
+  // A line with nothing at its start is centred; one with something there joins it.
+  const start = taken || (site.width - places * width) / 2;
   const empty = new Set(Array.from({ length: ways }, (_, way) => rollBetween(site.random, Math.floor((way * places) / ways), Math.floor(((way + 1) * places) / ways) - 1)));
   for (let place = 0; place < places; place += 1) {
     if (!empty.has(place)) site.put({ x: start + (place + 0.5) * width, z }, alongWidth(site), 0);
   }
 };
+
+/** Puts what a line begins with at the board's side, where it begins with anything, and says how much of the width that took, in metres. */
+function startLine(site: PlacementSite, z: number): number {
+  const { lineStart } = site;
+  return lineStart && site.put({ x: lineStart.size.width / 2, z }, FRONT_TO_NEAR_SIDE, 0, lineStart) ? lineStart.size.width : 0;
+}

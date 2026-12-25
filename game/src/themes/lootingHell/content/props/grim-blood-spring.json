@@ -1,0 +1,15 @@
+{
+  "id": "grim-blood-spring",
+  "name": "Spring of boiling blood, grim",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "grim_blood_spring",
+  "size": {
+    "width": 4.0,
+    "depth": 4.5,
+    "height": 2.5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null
+}

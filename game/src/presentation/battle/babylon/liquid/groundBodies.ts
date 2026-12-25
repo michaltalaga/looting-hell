@@ -15,8 +15,8 @@ const SHELVING = 0.9;
 const FORD_WIDER = 1.18;
 /** A stream's middle strays from its line, and its shores from their width, by this much, in metres: once in about this many metres. */
 const STRAY = { middle: 0.2, width: 0.16, every: 1.35 } as const;
-/** A stream wells up out of the ground at one side of the board, so that its near shore lies this far past the edge, in metres. */
-const SOURCE = 0.6;
+/** A stream comes out of the mouth of its spring as narrow as that, and widens to its full width over this length, in metres. */
+const WIDENING = 2.6;
 /** How much slower it runs along its shores than in its middle, and how slowly the liquid in a pool or a bowl turns. */
 const SLOW_SHORES = 0.55;
 export const TURNING = 0.3;
@@ -35,7 +35,7 @@ type Axis = "x" | "z";
 const other = (axis: Axis): Axis => (axis === "x" ? "z" : "x");
 const axisOf = ({ turn }: SceneryPiece): Axis => (turn % 2 === 0 ? "x" : "z");
 
-/** The streams these pieces make up: those in one line are one stream, from one side of the board to the other. */
+/** The streams these pieces make up, springs among them: those in one line are one stream, from its spring, or else from one side of the board, to the other side. */
 export function streamsOf(pieces: readonly LiquidPiece[]): LiquidBody[] {
   const lines: LiquidPiece[][] = [];
   for (const found of pieces) {
@@ -48,33 +48,51 @@ export function streamsOf(pieces: readonly LiquidPiece[]): LiquidBody[] {
 
 function isInLine(one: LiquidPiece, next: LiquidPiece): boolean {
   const axis = axisOf(one.piece);
-  return one.prop.id === next.prop.id && axis === axisOf(next.piece) && Math.abs(one.piece.at[other(axis)] - next.piece.at[other(axis)]) < IN_LINE;
+  return one.liquid.kind === next.liquid.kind && axis === axisOf(next.piece) && Math.abs(one.piece.at[other(axis)] - next.piece.at[other(axis)]) < IN_LINE;
 }
 
-/** A stream along the line of these pieces: deep where they are, a ford between them, running toward the far end of the line. */
+/** Where a stream begins, and which way along its line it runs from there: up it (1) or down it (-1). */
+interface Source {
+  readonly at: number;
+  readonly way: 1 | -1;
+  /** How wide its mouth is, in metres. */
+  readonly wide: number;
+}
+
+/** A stream along the line of these pieces: deep where they are, a ford between them, running from its spring, or where it has none from the near end of the line to the far one. */
 function streamThrough(line: readonly LiquidPiece[]): LiquidBody {
-  const [{ piece: first, prop, liquid }] = line as [LiquidPiece];
+  const spring = line.find(({ liquid }) => liquid.form === "spring");
+  const { piece: first, liquid } = (line.find((found) => found !== spring) ?? spring) as LiquidPiece;
   const axis = axisOf(first);
   const across = other(axis);
   const middle = line.reduce((sum, { piece }) => sum + piece.at[across], 0) / line.length;
-  const reach = prop.size.width / 2;
   const half = liquid.depth / 2;
-  const deepAt = (along: number) => Math.max(...line.map(({ piece }) => 1 - eased((Math.abs(along - piece.at[axis]) - reach) / SHELVING)));
+  const source: Source | null = spring ? { at: spring.piece.at[axis], way: runsOut(spring.piece), wide: spring.liquid.depth } : null;
+  const way = source?.way ?? 1;
+  /** How far down the stream a spot is from where it begins: a stream with no spring comes from beyond the board. */
+  const down = (along: number) => (source ? (along - source.at) * source.way : Number.POSITIVE_INFINITY);
+  const deepAt = (along: number) => Math.max(...line.map(({ piece, prop }) => 1 - eased((Math.abs(along - piece.at[axis]) - prop.size.width / 2) / SHELVING)));
   return {
     kind: liquid.kind,
     height: SKIN + liquid.height,
-    boils: liquid.boils === true,
+    boils: line.some((found) => found.liquid.boils),
     lieAt(at) {
       const along = at[axis];
+      const from = down(along);
       const deep = deepAt(along);
-      const wide = half * (FORD_WIDER + (1 - FORD_WIDER) * deep) + STRAY.width * waver(along, 2.1);
+      const full = half * (FORD_WIDER + (1 - FORD_WIDER) * deep) + STRAY.width * waver(along, 2.1);
+      const wide = source ? source.wide / 2 + (full - source.wide / 2) * eased(from / WIDENING) : full;
       const off = at[across] - middle - STRAY.middle * waver(along, 0);
-      const before = Math.max(0, wide - SOURCE - along);
-      const out = Math.hypot(before, off);
-      const speed = 1 - SLOW_SHORES * Math.min(1, out / wide) ** 2;
+      const out = Math.hypot(Math.max(0, -from), off);
+      const speed = way * (1 - SLOW_SHORES * Math.min(1, out / wide) ** 2);
       return { shore: wide - out, bed: FORD + (DEEP - FORD) * deep, flow: axis === "x" ? { x: speed, z: 0 } : { x: 0, z: speed } };
     },
   };
+}
+
+/** Which way a spring's stream runs out of it: to the right, as seen from its front, up the board's axis or down it. */
+function runsOut({ turn }: SceneryPiece): 1 | -1 {
+  return turn === 1 || turn === 2 ? 1 : -1;
 }
 
 /** A pool on the ground round a spot, turning slowly. */

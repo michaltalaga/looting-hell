@@ -34,23 +34,24 @@ export class LayoutBoardGenerator implements BoardGenerator {
     const { width, depth } = terrain.size;
     const plan = layout.plan(terrain.size);
     const keepClear = [...plan.clear, ...plan.deployment];
+    const propOf = (id: string | null | undefined) => props.find((candidate) => candidate.id === id);
     const pieces: SceneryPiece[] = [];
     const obstacles: Obstacle[] = [];
     for (const rule of terrain.props) {
-      const prop = props.find((candidate) => candidate.id === rule.prop);
+      const prop = propOf(rule.prop);
       const place = this.placements[rule.place];
       if (!prop) throw new Error(`Terrain "${terrain.id}" names an unknown prop "${rule.prop}"`);
       if (!place) throw new Error(`Terrain "${terrain.id}" places "${rule.prop}" in an unknown way "${rule.place}"`);
-      const put = (at: Point, turn: QuarterTurns, room = PIECE_GAP): boolean => {
-        const obstacle = obstacleOf(prop, at, turn);
+      const put = (at: Point, turn: QuarterTurns, room = PIECE_GAP, piece = prop): boolean => {
+        const obstacle = obstacleOf(piece, at, turn);
         const { area } = obstacle;
         if (!within(area, width, depth) || keepClear.some((clear) => overlaps(area, clear)) || obstacles.some((taken) => overlaps(grown(area, room - TOUCHING), taken.area))) return false;
         if (!this.requirements.every((keeps) => keeps({ width, depth, plan, obstacles }, obstacle))) return false;
-        pieces.push({ propId: prop.id, at, turn });
+        pieces.push({ propId: piece.id, at, turn });
         obstacles.push(obstacle);
         return true;
       };
-      const site: PlacementSite = { width, depth, prop, plan, random, gap: PIECE_GAP, put };
+      const site: PlacementSite = { width, depth, prop, lineStart: propOf(prop.lineStart) ?? null, plan, random, gap: PIECE_GAP, put };
       place(site, rollBetween(random, rule.count.min, rule.count.max));
     }
     return { terrainId: terrain.id, width, depth, soil: terrain.soil, ground: terrain.ground, mood: terrain.mood, surfaces: plan.surfaces, pieces, obstacles, deployment: plan.deployment };

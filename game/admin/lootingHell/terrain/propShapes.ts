@@ -95,6 +95,8 @@ const HELLISH: readonly Option[] = [
   { id: "vein_mound", label: "Veined mound" },
   { id: "black_river", label: "Black river" },
   { id: "blood_river", label: "River of boiling blood" },
+  { id: "black_spring", label: "Spring of the black river" },
+  { id: "blood_spring", label: "Spring of boiling blood" },
   { id: "ferry", label: "Charon's ferry" },
   { id: "pier", label: "Crooked pier" },
   { id: "dead_reeds", label: "Dead reeds" },
@@ -120,6 +122,7 @@ const HELLISH: readonly Option[] = [
   { id: "burning_feet", label: "Burning feet" },
   { id: "feet_field", label: "Row of burning feet" },
   { id: "pitch_ditch", label: "Ditch of boiling pitch" },
+  { id: "pitch_spring", label: "Spring of boiling pitch" },
   { id: "pitch_pool", label: "Pool of boiling pitch" },
   { id: "lead_cloak", label: "Hypocrite in lead" },
   { id: "head_lantern", label: "Man who carries his head" },
@@ -210,6 +213,8 @@ const HELLISH: readonly Option[] = [
 /** Earthly things again, sculpted and painted in the grim style of the dressed figures (`pipeline/scenery/`). */
 const GRIM: readonly Option[] = [
   { id: "grim_barrel", label: "Barrel, grim" },
+  { id: "grim_black_spring", label: "Spring of the black river, grim" },
+  { id: "grim_blood_spring", label: "Spring of boiling blood, grim" },
   { id: "grim_bread_oven", label: "Oven, grim" },
   { id: "grim_broad_tree", label: "Broad tree, grim" },
   { id: "grim_broken_cart", label: "Overturned cart, grim" },
@@ -231,6 +236,7 @@ const GRIM: readonly Option[] = [
   { id: "grim_mausoleum", label: "Mausoleum, grim" },
   { id: "grim_notice_board", label: "Notice board, grim" },
   { id: "grim_pine", label: "Pine, grim" },
+  { id: "grim_pitch_spring", label: "Spring of boiling pitch, grim" },
   { id: "grim_puppet_booth", label: "Puppet booth, grim" },
   { id: "grim_rock", label: "Rock, grim" },
   { id: "grim_ruin", label: "Burnt ruin, grim" },

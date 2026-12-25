@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { QuarterTurns, SceneryPiece } from "../../../../../src/domain/battle/board";
 import type { LiquidKind, PropLiquid } from "../../../../../src/domain/model/battlefield";
 import { slabLattice } from "../../../../../src/presentation/battle/babylon/groundCover";
-import { boardLiquids } from "../../../../../src/presentation/battle/babylon/liquid/boardLiquids";
+import { boardLiquids, streamsOver } from "../../../../../src/presentation/battle/babylon/liquid/boardLiquids";
 import { WET_BANK } from "../../../../../src/presentation/battle/babylon/liquid/liquidBody";
 import { LiquidMaterials } from "../../../../../src/presentation/battle/babylon/liquid/liquidMaterials";
 import type { LiquidSheet } from "../../../../../src/presentation/battle/babylon/liquid/liquidSheet";
@@ -13,14 +13,15 @@ import { HexSpace } from "../../../../../src/rules/battle/hexSpace";
 import { boardOf, propOf } from "../../../support/battleFixtures";
 
 const BOARD = boardOf();
-const GROUND = slabLattice(new HexSpace(BOARD));
+const GROUND = slabLattice(new HexSpace(BOARD), () => false);
 
 const holding = (id: string, ...liquids: PropLiquid[]) => propOf(id, { width: 4, depth: 3.4, height: 1 }, { liquids });
 const RIVER = holding("river", { kind: "blood", form: "stream", width: 4, depth: 2.6, height: 0 });
+const SPRING = holding("spring", { kind: "blood", form: "spring", width: 4, depth: 1.5, height: 0 });
 const POND = holding("pond", { kind: "water", form: "pool", width: 2, depth: 2, height: 0 });
 const FOUNTAIN = holding("fountain", { kind: "blood", form: "bowl", width: 2, depth: 2, height: 0.8 }, { kind: "blood", form: "bowl", width: 1, depth: 1, height: 1.6 });
 const TROUGH = holding("trough", { kind: "water", form: "trough", width: 2, depth: 0.6, height: 0.5, boils: true });
-const PROPS = [RIVER, POND, FOUNTAIN, TROUGH, propOf("rock", { width: 1 })];
+const PROPS = [RIVER, SPRING, POND, FOUNTAIN, TROUGH, propOf("rock", { width: 1 })];
 const at = (propId: string, x: number, z: number, turn: QuarterTurns = 0): SceneryPiece => ({ propId, at: { x, z }, turn });
 
 let engine: NullEngine;
@@ -74,8 +75,17 @@ describe("the liquids of a board", () => {
   it("fall over the edge of the ground where a stream runs off it, and nowhere else", () => {
     const falling = cornersOf(liquidsOf(at("river", 10, 10)).get("blood")).filter(({ y }) => y < -0.1);
     expect(falling.length).toBeGreaterThan(0);
-    expect(falling.every(({ x }) => x > BOARD.width - 1)).toBe(true);
+    expect(falling.every(({ x }) => x < 1 || x > BOARD.width - 1)).toBe(true);
     expect(cornersOf(liquidsOf(at("pond", 10, 10)).get("water")).some(({ y }) => y < 0)).toBe(false);
+  });
+
+  it("run from the spring in their line, dry behind it, and wet the ground there and nowhere else", () => {
+    const [spring, river] = [at("spring", 4, 10, 2), at("river", 10, 10)];
+    const wet = cornersOf(liquidsOf(spring, river).get("blood")).filter(({ shore }) => shore > 0);
+    expect(Math.min(...wet.map(({ x }) => x))).toBeGreaterThan(2);
+    expect(Math.max(...wet.map(({ x }) => x))).toBeGreaterThan(BOARD.width);
+    const over = streamsOver([spring, river, at("pond", 4, 4)], PROPS);
+    expect([over({ x: 16, z: 10 }), over({ x: 1, z: 10 }), over({ x: 4, z: 4 })]).toEqual([true, false, false]);
   });
 
   it("fill a vessel to its rim, each basin of a fountain at its own height, with no shore in sight", () => {

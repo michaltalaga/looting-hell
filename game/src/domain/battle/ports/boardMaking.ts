@@ -43,12 +43,14 @@ export interface PlacementSite {
   readonly width: number;
   readonly depth: number;
   readonly prop: PropDefinition;
+  /** What a line of the rule's pieces begins with, or null when it begins as it goes on. */
+  readonly lineStart: PropDefinition | null;
   readonly plan: BoardPlan;
   readonly random: RandomSource;
   /** The free metres every piece keeps round it: pieces set side by side must leave this between them. */
   readonly gap: number;
-  /** Puts a piece here if it fits: on the board, off clear ground, this far from other pieces (`gap` unless given; pieces that join up need none), and the board keeps what every board must. Says whether it did. */
-  put(at: Point, turn: QuarterTurns, room?: number): boolean;
+  /** Puts a piece here if it fits: on the board, off clear ground, this far from other pieces (`gap` unless given; pieces that join up need none), and the board keeps what every board must. Says whether it did. The piece is the rule's own prop unless another is given. */
+  put(at: Point, turn: QuarterTurns, room?: number, prop?: PropDefinition): boolean;
 }
 
 /** A way of placing pieces, such as scattered or in rows along the edges. Prop rules name one. */

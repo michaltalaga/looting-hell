@@ -1,4 +1,4 @@
-"""The banks of the rivers of Hell: black water and boiling blood, the ferryman's boat, piers and reeds."""
+"""The springs and the banks of the rivers of Hell: black water and boiling blood, the ferryman's boat, piers and reeds."""
 import math
 import random
 
@@ -26,6 +26,30 @@ def river(m, seed: int) -> list:
     return built
 
 
+def spring(m, seed: int) -> list:
+    """The crag a river runs out of, to its right (+X): boulders heaped round a low dark cave, four metres long, its mouth in the middle. The game draws the liquid, which begins inside."""
+    rng = random.Random(seed)
+    boulders = [
+        # The crag behind the cave, and its two shoulders.
+        ((2.3, 2.7, 3.7), (-0.85, 0.1, 0.0)),
+        ((2.1, 1.9, 2.7), (-0.75, 1.3, 0.0)),
+        ((2.0, 1.8, 2.3), (-0.65, -1.35, 0.0)),
+        # What the roof of its mouth lies on, and the roof.
+        ((1.3, 1.0, 1.9), (0.5, 1.2, 0.0)),
+        ((1.2, 1.0, 1.7), (0.55, -1.2, 0.0)),
+        ((1.6, 2.4, 0.9), (0.35, 0.05, 1.2)),
+        # The heap slopes down to the banks.
+        ((0.9, 0.7, 0.9), (1.25, 1.5, 0.0)),
+        ((0.8, 0.7, 0.7), (1.3, -1.5, 0.0)),
+    ]
+    built = [rugged("crag", tuple(side * rng.uniform(0.92, 1.08) for side in size), at, m["basalt"], seed=seed + index, roughness=0.14) for index, (size, at) in enumerate(boulders)]
+    built.append(box("cave", (0.5, 1.9, 1.1), (0.25, 0.0, 0.5), m["pitch"]))
+    for index in range(9):
+        side, wide = 1 if index % 2 else -1, rng.uniform(0.16, 0.42)
+        built.append(rugged("stone", (wide, wide * rng.uniform(0.7, 1.0), wide * rng.uniform(0.5, 0.9)), (rng.uniform(1.0, 1.85), side * rng.uniform(1.15, 1.95), 0.0), m["basalt"], seed=seed + 20 + index))
+    return built
+
+
 def shore(mat, radius: float, tall: float, seed: int) -> list:
     """The rocks or tufts round a pool: big ones this tall in uneven bunches, small ones between them and in the shallows."""
     rng = random.Random(seed)
@@ -46,6 +70,14 @@ def black_river(m) -> list:
 def blood_river(m) -> list:
     bones = [bar("rib", (x, 0.1, 0.0), (x + 0.06, -0.12, 0.42), 0.04, m["bone"], 5, 0.02) for x in (-0.4, -0.22, -0.04)]
     return [*river(m, 79), *bones, *skull((0.9, -0.25, -0.02), 0.34, m, turn=-20, lean=-24)]
+
+
+def black_spring(m) -> list:
+    return [*spring(m, 101), bar("arm", (0.95, -0.95, 0.3), (1.25, -0.7, 0.85), 0.07, m["pale_flesh"], 5), box("hand", (0.16, 0.08, 0.2), (1.28, -0.67, 0.93), m["pale_flesh"], (0, 24, 0))]
+
+
+def blood_spring(m) -> list:
+    return [*spring(m, 113), *skull((0.75, -0.55, 1.45), 0.5, m, turn=62, lean=8), *skull((1.45, -1.05, 0.0), 0.36, m, turn=20, lean=-20)]
 
 
 def ferry(m) -> list:
@@ -101,6 +133,8 @@ def ferry_hut(m) -> list:
 SHAPES = {
     "black_river": black_river,
     "blood_river": blood_river,
+    "black_spring": black_spring,
+    "blood_spring": blood_spring,
     "ferry": ferry,
     "pier": pier,
     "dead_reeds": dead_reeds,

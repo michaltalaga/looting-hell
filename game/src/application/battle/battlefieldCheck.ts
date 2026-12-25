@@ -2,11 +2,12 @@ import type { BattlefieldContent } from "../../domain/model/battlefield";
 
 /**
  * Lists every broken reference in a battlefield's content: terrains naming props, layouts or ways
- * of placing that don't exist, and counts that can't be. The composition root refuses to start with any.
+ * of placing that don't exist, props whose line begins with one that doesn't, and counts that can't be. The composition root refuses to start with any.
  */
 export function battlefieldProblems(content: BattlefieldContent, layouts: ReadonlySet<string>, placements: ReadonlySet<string>): string[] {
   const props = new Set(content.props.map((prop) => prop.id));
-  return content.terrains.flatMap((terrain) => {
+  const starts = content.props.flatMap(({ id, lineStart }) => (!lineStart || props.has(lineStart) ? [] : [`prop ${id}: its line begins with an unknown prop "${lineStart}"`]));
+  const terrains = content.terrains.flatMap((terrain) => {
     const where = `terrain ${terrain.id}`;
     return [
       ...(layouts.has(terrain.layout) ? [] : [`${where}: unknown layout "${terrain.layout}"`]),
@@ -17,4 +18,5 @@ export function battlefieldProblems(content: BattlefieldContent, layouts: Readon
       ]),
     ];
   });
+  return [...starts, ...terrains];
 }

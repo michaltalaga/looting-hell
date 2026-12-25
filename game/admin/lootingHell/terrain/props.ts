@@ -72,6 +72,7 @@ const LIQUID_KINDS: readonly Option[] = [
 ];
 const LIQUID_FORMS: readonly Option[] = [
   { id: "stream", label: "Stream, on into the next piece" },
+  { id: "spring", label: "Spring, where a stream begins" },
   { id: "pool", label: "Pool on the ground" },
   { id: "bowl", label: "Round, full to its rim" },
   { id: "trough", label: "Square, full to its rim" },
@@ -137,6 +138,7 @@ export const PROPS: Collection = {
       { kind: "color", key: "glow", label: "Glow", optional: true, beside: "made" },
       FIRES,
       LIQUIDS,
+      { kind: "ref", key: "lineStart", label: "In a line, begins with", collection: "props", none: "Nothing else", beside: "made" },
       { kind: "boolean", key: "hasFront", label: "Has a front (faces the player)", beside: "made" },
     ],
     blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, kind: "other", ...BLANK_SOURCE, size: { width: 1, depth: 1, height: 1 }, cover: "none", blocksMovement: true, glow: null }),

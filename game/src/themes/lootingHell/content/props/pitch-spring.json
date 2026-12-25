@@ -1,0 +1,25 @@
+{
+  "id": "pitch-spring",
+  "name": "Spring of boiling pitch",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "pitch_spring",
+  "size": {
+    "width": 4.0,
+    "depth": 4.5,
+    "height": 2.5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "liquids": [
+    {
+      "kind": "pitch",
+      "form": "spring",
+      "width": 4.0,
+      "depth": 1.5,
+      "height": 0,
+      "boils": true
+    }
+  ]
+}

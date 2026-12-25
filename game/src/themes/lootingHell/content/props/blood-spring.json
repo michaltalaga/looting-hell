@@ -1,0 +1,25 @@
+{
+  "id": "blood-spring",
+  "name": "Spring of boiling blood",
+  "kind": "wall",
+  "source": "shape",
+  "shape": "blood_spring",
+  "size": {
+    "width": 4.0,
+    "depth": 4.5,
+    "height": 2.5
+  },
+  "cover": "heavy",
+  "blocksMovement": true,
+  "glow": null,
+  "liquids": [
+    {
+      "kind": "blood",
+      "form": "spring",
+      "width": 4.0,
+      "depth": 1.5,
+      "height": 0,
+      "boils": true
+    }
+  ]
+}

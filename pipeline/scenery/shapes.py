@@ -7,12 +7,15 @@ import fire
 import goods
 import graves
 import homes
+import springs
 import woods
 import yard
 from part import Prop
 
 SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_barrel": goods.barrel,
+    "grim_black_spring": springs.black_spring,
+    "grim_blood_spring": springs.blood_spring,
     "grim_bread_oven": fire.bread_oven,
     "grim_broad_tree": woods.broad_tree,
     "grim_broken_cart": carts.broken_cart,
@@ -34,6 +37,7 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "grim_mausoleum": graves.mausoleum,
     "grim_notice_board": yard.notice_board,
     "grim_pine": woods.pine,
+    "grim_pitch_spring": springs.pitch_spring,
     "grim_puppet_booth": fair.puppet_booth,
     "grim_rock": woods.rock,
     "grim_ruin": fire.ruin,

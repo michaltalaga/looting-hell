@@ -6,8 +6,6 @@ import { asArray } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import type { Surface } from "../../stage/figure.ts";
 
-/** A prop shown alone is laid out this far along a board, in metres, where a stream runs as it does in the middle of one, not as at its source. */
-const ALONG = 100;
 /** About how wide the squares of ground are that its liquid is laid on, in metres. */
 const SQUARE = 0.5;
 
@@ -17,13 +15,14 @@ export function liquidsOf(prop: JsonObject): readonly Surface[] {
   // The content's props are the game's; one being edited holds only what its form lets in.
   const definition = prop as unknown as PropDefinition;
   const { width, depth } = definition.size;
-  const sheets = boardLiquids([{ propId: definition.id, at: { x: ALONG, z: 0 }, turn: 0 }], [definition], patchOf(width, depth + 2 * WET_BANK));
+  const sheets = boardLiquids([{ propId: definition.id, at: { x: 0, z: 0 }, turn: 0 }], [definition], patchOf(width, depth + 2 * WET_BANK));
   return [...sheets].map(([kind, sheet]) => ({
     material: kind,
     madeFrom: JSON.stringify([definition.liquids, definition.size]),
     applyTo(mesh) {
       sheet.applyTo(mesh);
-      mesh.position.x = -ALONG;
+      // It hangs in the prop's model, whose axes are glTF's: x runs the other way there than on a board.
+      mesh.scaling.x = -1;
     },
   }));
 }
@@ -33,7 +32,7 @@ function patchOf(width: number, depth: number): CellLattice {
   const [columns, rows] = [Math.ceil(width / SQUARE), Math.ceil(depth / SQUARE)];
   const [wide, long] = [width / columns / 2, depth / rows / 2];
   const cells = Array.from({ length: columns * rows }, (_, index) => {
-    const at = { x: ALONG - width / 2 + wide * (2 * (index % columns) + 1), z: -depth / 2 + long * (2 * Math.floor(index / columns) + 1) };
+    const at = { x: -width / 2 + wide * (2 * (index % columns) + 1), z: -depth / 2 + long * (2 * Math.floor(index / columns) + 1) };
     return { at, past: 0, open: 0 };
   });
   return { cells, corners: [{ x: -wide, z: -long }, { x: wide, z: -long }, { x: wide, z: long }, { x: -wide, z: long }], rim: [] };

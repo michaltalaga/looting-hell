@@ -119,6 +119,14 @@
       "height": 0.7
     }
   },
+  "black-spring": {
+    "shape": "black_spring",
+    "size": {
+      "width": 4.0,
+      "depth": 4.5,
+      "height": 2.5
+    }
+  },
   "blood-barrel": {
     "shape": "blood_barrel",
     "size": {
@@ -149,6 +157,14 @@
       "width": 4.0,
       "depth": 3.5,
       "height": 0.45
+    }
+  },
+  "blood-spring": {
+    "shape": "blood_spring",
+    "size": {
+      "width": 4.0,
+      "depth": 4.5,
+      "height": 2.5
     }
   },
   "boardwalk": {
@@ -807,6 +823,22 @@
       "height": 1.0
     }
   },
+  "grim-black-spring": {
+    "shape": "grim_black_spring",
+    "size": {
+      "width": 4.0,
+      "depth": 4.5,
+      "height": 2.5
+    }
+  },
+  "grim-blood-spring": {
+    "shape": "grim_blood_spring",
+    "size": {
+      "width": 4.0,
+      "depth": 4.5,
+      "height": 2.5
+    }
+  },
   "grim-bread-oven": {
     "shape": "grim_bread_oven",
     "size": {
@@ -973,6 +1005,14 @@
       "width": 2.6,
       "depth": 2.6,
       "height": 6.6
+    }
+  },
+  "grim-pitch-spring": {
+    "shape": "grim_pitch_spring",
+    "size": {
+      "width": 4.0,
+      "depth": 4.5,
+      "height": 2.5
     }
   },
   "grim-puppet-booth": {
@@ -1485,6 +1525,14 @@
       "width": 3.6,
       "depth": 3.5,
       "height": 2.6
+    }
+  },
+  "pitch-spring": {
+    "shape": "pitch_spring",
+    "size": {
+      "width": 4.0,
+      "depth": 4.5,
+      "height": 2.5
     }
   },
   "plague-flag": {

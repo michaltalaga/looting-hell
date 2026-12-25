@@ -422,10 +422,19 @@ async function openFromMenu(page: Page, way: readonly string[], name: string): P
   await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible();
 }
 
-/** The middle of a river on its page, as drawn now; nothing there moves but the river itself. */
-async function river(page: Page): Promise<Buffer> {
+/** Where on its page's 3D view a river's middle is, and what runs out of its spring's mouth, in shares of the view. */
+const RIVER = { x: 0.25, y: 0.42, width: 0.25, height: 0.12 };
+const MOUTH = { x: 0.56, y: 0.6, width: 0.08, height: 0.06 };
+
+/** This part of the 3D view, as drawn now; nothing there moves but the liquid itself. */
+async function liquid(page: Page, at: typeof RIVER): Promise<Buffer> {
   const { x, y, width, height } = (await stage(page).boundingBox())!;
-  return page.screenshot({ ...DRAWN, clip: { x: x + width * 0.25, y: y + height * 0.42, width: width * 0.25, height: height * 0.12 } });
+  return page.screenshot({ ...DRAWN, clip: { x: x + width * at.x, y: y + height * at.y, width: width * at.width, height: height * at.height } });
+}
+
+async function expectFlowing(page: Page, at: typeof RIVER): Promise<void> {
+  const before = await liquid(page, at);
+  await expect.poll(async () => (await liquid(page, at)).equals(before), DRAWN).toBe(false);
 }
 
 test("a preview fits its page at any window's size, so nothing scrolls on a page that holds little else", async ({ page }) => {
@@ -544,8 +553,7 @@ test("a river's page shows its blood flowing, and as it is changed: gone once it
   await page.goto("/#record/props/blood-river");
   await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
   const inFull = await triangles(page);
-  const flowing = await river(page);
-  await expect.poll(async () => (await river(page)).equals(flowing), DRAWN).toBe(false);
+  await expectFlowing(page, RIVER);
 
   await page.getByText("How it is made").click();
   await page.getByText("Water, blood and pitch").click();
@@ -553,6 +561,21 @@ test("a river's page shows its blood flowing, and as it is changed: gone once it
   await expect.poll(() => triangles(page), DRAWN).toBeLessThan(inFull);
   await page.getByRole("button", { name: "Discard" }).click();
   await expect.poll(() => triangles(page), DRAWN).toBe(inFull);
+});
+
+test("a river's page says what it begins with, which has a page of its own with its blood running out, and may be changed", async ({ page }) => {
+  await page.goto("/#record/props/blood-river");
+  await page.getByText("How it is made").click();
+  const beginning = page.getByLabel("In a line, begins with");
+  await expect(beginning.locator("option:checked")).toHaveText("Spring of boiling blood");
+  await beginning.selectOption({ label: "Nothing else" });
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(unsaved(page)).toHaveText("All saved");
+  expect(await savedContent("props/blood-river.json")).toMatchObject({ lineStart: null });
+
+  await page.goto("/#record/props/blood-spring");
+  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+  await expectFlowing(page, MOUTH);
 });
 
 test("a building of the camp stands at each of its levels, each named, with no switch where there is no pixel art", async ({ page }) => {

@@ -6,7 +6,7 @@ import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
 import type { PropDefinition } from "../../../../domain/model/battlefield";
 import type { CellLattice, LatticeCell } from "../cellLattice";
 import { coverOf, COVERS, PAST_DARK, SLAB_DEPTH, slabLattice, underOf } from "../groundCover";
-import { boardLiquids } from "../liquid/boardLiquids";
+import { boardLiquids, streamsOver } from "../liquid/boardLiquids";
 import { LiquidView } from "../liquid/liquidView";
 import { PixelCells } from "./pixelCells";
 import type { PixelMaterials } from "./pixelMaterials";
@@ -134,7 +134,7 @@ export class PixelGround {
 
   show(board: Board, space: GridSpace, props: readonly PropDefinition[]): void {
     this.dispose();
-    const lattice = slabLattice(space);
+    const lattice = slabLattice(space, streamsOver(board.pieces, props));
     const liquids = boardLiquids(board.pieces, props, lattice);
     const wetted = new Map([...liquids.values()].flatMap((sheet) => [...sheet.wetted]));
     this.side = this.cliff(lattice, board);

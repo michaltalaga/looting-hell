@@ -6,7 +6,7 @@ import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSu
 import { SLAB_DEPTH, slabLattice } from "../../../../src/presentation/battle/babylon/groundCover";
 import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
 import type { SurfaceLook } from "../../../../src/presentation/battle/babylon/surfaceLook";
-import { HexSpace } from "../../../../src/rules/battle/hexSpace";
+import { HEX_SIZE, HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { boardOf } from "../../support/battleFixtures";
 
 const ROCK: PropDefinition = { id: "rock", name: "Rock", kind: "rock", size: { width: 4, depth: 3.4, height: 0.5 }, cover: "none", blocksMovement: true, glow: null, shape: "rock" };
@@ -28,7 +28,7 @@ beforeEach(() => {
 afterEach(() => engine.dispose());
 
 const ground = () => slabGround((board) => new HexSpace(board))(scene, look);
-const cellsOf = (board: Board) => slabLattice(new HexSpace(board)).cells;
+const cellsOf = (board: Board) => slabLattice(new HexSpace(board), () => false).cells;
 const tops = () => scene.meshes.filter((mesh) => mesh.name.startsWith("cells"));
 const points = (mesh: Mesh, axis: number) => [...(mesh.getVerticesData(VertexBuffer.PositionKind) ?? [])].filter((_, index) => index % 3 === axis);
 
@@ -73,6 +73,19 @@ describe("a board cut out as a slab", () => {
     expect(water.map((mesh) => mesh.material)).toEqual([look.liquid("blood")]);
     slab.show(boardOf(), [river]);
     expect(scene.getMeshByName("liquid blood")).toBeNull();
+  });
+
+  it("has no holes under a river where it runs off the edge, however ragged the edge is beside it", () => {
+    const river: PropDefinition = { ...ROCK, id: "river", liquids: [{ kind: "blood", form: "stream", width: 4, depth: 2.6, height: 0 }] };
+    const slab = ground();
+    const farthest = (z: number) => {
+      slab.show(boardOf({ pieces: [{ propId: "river", at: { x: 10, z }, turn: 0 }] }), [river]);
+      const corners = tops().flatMap((mesh) => points(mesh as Mesh, 0).map((x, index) => ({ x, z: points(mesh as Mesh, 2)[index] as number })));
+      return Math.max(...corners.filter((corner) => Math.abs(corner.z - z) < 1).map(({ x }) => x));
+    };
+    const ends = [6, 8, 10, 12, 14].map(farthest);
+    // Rows of hexes are half a cell out of step, so the edge is even to less than a cell.
+    expect(Math.max(...ends) - Math.min(...ends)).toBeLessThan(HEX_SIZE);
   });
 
   it("gives way to the next board's, and goes when it is taken away", () => {
