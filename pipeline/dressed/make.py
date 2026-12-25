@@ -34,7 +34,7 @@ PUBLIC = GAME / "public"
 OUTFITS = GAME / "tools" / "figures" / "outfits.ts"
 FACES = REPOSITORY / "pipeline" / "sources" / "dressed-figures" / "faces.json"
 MODELS = PUBLIC / "models" / "trial" / "dressed"
-PLAYED = ("idle", "walk", "attack", "death")
+PLAYED = ("idle", "walk", "run", "attack", "death")
 """The moves a battle plays, which every model holds. The rest are in files that the models for pixel art name, one for all of a build that use what they hold alike; in ordinary 3D the wardrobe's own library has them."""
 SMOOTH, PIXEL, SCULPTED, HELD, MOVES = "smooth", "pixel", "sculpted", "held", "moves"
 MADE_FROM = "made.json"

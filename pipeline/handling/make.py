@@ -1,4 +1,4 @@
-"""Adds to a build's library of moves those for what it holds, which the library lacks: weapons for both hands, and blows of one.
+"""Adds to a build's library of moves those it lacks: a run at the pace of a battle, and those for what it holds: weapons for both hands, and blows of one.
 
 Usage: python make.py [--build <build>] [--to <folder>]
 
@@ -16,8 +16,9 @@ import greatsword
 import gun
 import one_hand
 import pole
-from body import SOCKETS, Body
+from body import HIPS, SOCKETS, Body
 from glb import Glb, GlbWriter
+from jog import JOG, jogged
 from motion import FRAMES_A_SECOND, played
 from moves import write_clip
 
@@ -38,8 +39,10 @@ def with_moves(library: Glb) -> GlbWriter:
     body = Body(library)
     writer = GlbWriter()
     writer.json |= {key: value for key, value in library.json.items() if key in ("scene", "scenes", "nodes")}
-    kept = [clip["name"] for clip in library.json["animations"] if clip["name"] not in MOVES]
-    clips = [(name, in_place(body) | library.clip(name)) for name in kept]
+    kept = [clip["name"] for clip in library.json["animations"] if clip["name"] not in (JOG, *MOVES)]
+    times, pose = jogged(body)
+    body.learned[JOG] = in_place(body) | pose.keys(times, (HIPS,))
+    clips = [(name, in_place(body) | body.clip(name)) for name in (*kept, JOG)]
     for name, move in MOVES.items():
         times, pose, off = played(body, move)
         print(f"  {name}: {times[-1]:.2f} s" + (f", a hand is off by {off * 100:.0f} cm" if off > FAR else ""))

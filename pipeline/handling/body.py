@@ -26,6 +26,12 @@ class Body:
         self.order = sorted(range(len(self.nodes)), key=self.depth)
         self.turns = matrices(np.array([node.get("rotation", [0, 0, 0, 1]) for node in self.nodes], float))
         self.moves = np.array([node.get("translation", [0, 0, 0]) for node in self.nodes], float)
+        self.learned: dict[str, dict] = {}
+        """Moves made for it that its library lacks, on top of which others may be made."""
+
+    def clip(self, name: str) -> dict:
+        """A move's keys: one it learned, or the library's."""
+        return self.learned.get(name) or self.library.clip(name)
 
     def depth(self, place: int) -> int:
         above = self.above[place]
@@ -35,12 +41,12 @@ class Body:
         return self.names.index(name)
 
     def lasts(self, clip: str) -> float:
-        return max(times[-1] for times, _ in self.library.clip(clip).values())
+        return max(times[-1] for times, _ in self.clip(clip).values())
 
     def posed(self, clip: str, at: np.ndarray) -> Pose:
         """The body as a clip of the library has it at these times."""
         turns, moves = (np.repeat(rest[None], len(at), 0) for rest in (self.turns, self.moves))
-        for (bone, path), (times, values) in self.library.clip(clip).items():
+        for (bone, path), (times, values) in self.clip(clip).items():
             if path == "rotation":
                 # Neighbouring keys take the short way round.
                 flips = np.cumprod(np.where((values[1:] * values[:-1]).sum(1) < 0, -1, 1))

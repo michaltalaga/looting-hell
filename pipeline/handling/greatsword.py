@@ -2,6 +2,7 @@
 from dataclasses import replace
 
 from both_hands import dodge, get_up, knockback
+from jog import JOG
 from motion import Drop, Moment, Move
 
 POMMEL = -0.16
@@ -17,7 +18,7 @@ MOVES = {
     "greatsword-idle": Move((SLOPED,), "idle"),
     "greatsword-ready": Move((RAISED,), "idle", follows=0),
     "greatsword-walk": Move((SLOPED,), "walk", follows=0.7),
-    "greatsword-run": Move((replace(SLOPED, grip=(-0.11, -0.20, 0.25)),), "run", follows=0.6),
+    "greatsword-run": Move((replace(SLOPED, grip=(-0.11, -0.20, 0.25)),), JOG, follows=0.6),
     "greatsword-death": Move(
         (SLOPED, replace(SLOPED, at=0.45), replace(SLOPED, at=0.8, right_on=0, left_on=0)),
         "death",

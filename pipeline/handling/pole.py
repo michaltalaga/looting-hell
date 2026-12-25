@@ -2,6 +2,7 @@
 from dataclasses import replace
 
 from both_hands import dodge, get_up, knockback
+from jog import JOG
 from motion import Drop, Moment, Move
 
 AHEAD_OF_IT = 0.46
@@ -23,7 +24,7 @@ MOVES = {
     "pole-idle": Move((STOOD,), "idle", follows=0, **HELD),
     "pole-ready": Move((LEVELLED,), "idle", follows=0, **HELD),
     "pole-walk": Move((CARRIED,), "walk", follows=0.4, **HELD),
-    "pole-run": Move((CARRIED,), "run", follows=0.25, **HELD),
+    "pole-run": Move((CARRIED,), JOG, follows=0.25, **HELD),
     "pole-carry": Move((SLOPED,), "walk", **HELD),
     "pole-death": Move(
         (STOOD, replace(STOOD, at=0.4), replace(STOOD, at=0.75, right_on=0)),

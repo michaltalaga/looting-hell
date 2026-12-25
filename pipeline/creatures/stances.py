@@ -5,7 +5,7 @@ from limbs import opened, out_of_ground, unwrung
 from rig import DOG, MAN, Keys, Move, Stance, on_both_sides
 from tail import Tail
 
-ARMED = {"ready": Move("one-hand-ready"), "run": Move("run"), "block": Move("one-hand-block"), **{name: Move(name) for name in ("dodge", "hit", "knockback", "get-up")}}
+ARMED = {"ready": Move("one-hand-ready"), "block": Move("one-hand-block"), **{name: Move(name) for name in ("dodge", "hit", "knockback", "get-up")}}
 """What a creature with a weapon in its hand does besides what a battle plays."""
 LYING = ("death", "knockback", "get-up")
 """The moves that begin or end on the ground, which don't repeat."""
@@ -23,7 +23,7 @@ def as_flayer(name: str, keys: Keys, skeleton: Skeleton) -> Keys:
 
 FLAYER = Stance(
     MAN,
-    {"idle": Move("idle"), "walk": Move("walk"), "attack": Move("attack", 1.2), "death": Move("death")},
+    {"idle": Move("idle"), "walk": Move("walk"), "run": Move("jog"), "attack": Move("attack", 1.2), "death": Move("death")},
     ARMED,
     on_both_sides({
         "spine_03": (0, 0, 0.020), "neck_01": (0, -0.020, 0.050), "head": (0, -0.030, 0.050),

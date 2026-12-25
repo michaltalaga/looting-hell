@@ -242,7 +242,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
@@ -361,7 +361,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
@@ -616,7 +616,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
@@ -888,7 +888,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
@@ -1011,7 +1011,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
@@ -1130,7 +1130,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
@@ -1256,7 +1256,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
@@ -1525,7 +1525,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
@@ -1653,7 +1653,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
@@ -1758,7 +1758,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
@@ -1890,7 +1890,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
@@ -2172,7 +2172,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
@@ -2310,7 +2310,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
@@ -2408,7 +2408,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
@@ -2532,7 +2532,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
@@ -2664,7 +2664,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
@@ -2804,7 +2804,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
@@ -2877,7 +2877,7 @@
       },
       {
         "id": "run",
-        "clip": "run"
+        "clip": "jog"
       },
       {
         "id": "attack",
