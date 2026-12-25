@@ -1,5 +1,6 @@
 import { AnimationGroup, BakedVertexAnimationManager, Color3, Constants, Matrix, PBRMaterial, RawTexture, StandardMaterial, Texture, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AssetContainer, Mesh, Node, Scene, Skeleton } from "@babylonjs/core";
+import { elbowRoomOf } from "./arms/elbowRoom";
 import { sinkingOf } from "./sinking";
 
 /** Rows of the animation texture per second of animation, for a clip not asked for finer. */
@@ -76,7 +77,7 @@ export function sharedMesh(mesh: Mesh): SharedMesh {
 
 /**
  * Plays the clips asked for of a body's model, frame by frame, recording the bone matrices and each
- * socket's place, raised wherever the body would be in the ground. Meshes that sit alike in the model share one
+ * socket's place, its arms held clear of the body, and all raised wherever it would be in the ground. Meshes that sit alike in the model share one
  * recording and one texture.
  */
 export function bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>, { lent = null, rates = new Map() }: BakeOptions = {}): BakedBody {
@@ -110,9 +111,11 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
   const boneData = new Map(sources.map((source) => [source, new Float32Array(floatsPerRow * rowCount)]));
   const sockets = new Map([...socketNodes.keys()].map((name) => [name, new Float32Array(16 * rowCount)]));
   const joints = jointNodes.map(() => new Float32Array(3 * rowCount));
+  const makeElbowRoom = elbowRoomOf(skeleton, meshes);
   const sinking = sinkingOf(skeleton, meshes);
   const record = (row: number) => {
     for (const node of nodes) node.computeWorldMatrix(true);
+    makeElbowRoom();
     skeleton.prepare(true);
     const raised = new Vector3(0, sinking(), 0);
     for (const [source, data] of boneData) {

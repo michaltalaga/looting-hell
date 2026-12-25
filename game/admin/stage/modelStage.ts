@@ -1,6 +1,7 @@
 import { AnimationGroup, ArcRotateCamera, BoundingInfo, Color3, LoadAssetContainerAsync, Mesh, PBRMaterial, Quaternion, Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine, AbstractMesh, AssetContainer, InstantiatedEntries, Material, Node, TransformNode } from "@babylonjs/core";
 import "@babylonjs/loaders/glTF";
+import { elbowRoomOf } from "../../src/presentation/battle/babylon/arms/elbowRoom.ts";
 import { sinkingOf } from "../../src/presentation/battle/babylon/sinking.ts";
 import type { Figure, FigureMove, ModelLoader } from "./figure.ts";
 import type { StageDress, StageLook, StageLookFactory } from "./stageLook.ts";
@@ -53,6 +54,8 @@ interface Shown {
   readonly inFocus: readonly InstantiatedEntries[];
   /** What each of its meshes is when it is pointed at, for those that are something. */
   readonly parts: ReadonlyMap<AbstractMesh, PartOfFace>;
+  /** Moves its arms out of its body as it is held now; null for what has no body. */
+  readonly makeElbowRoom: (() => void) | null;
   /** How deep in the ground its body is as it is held now, in metres; null for what has no body. */
   readonly sinking: (() => number) | null;
 }
@@ -115,7 +118,7 @@ export class ModelStage {
     this.camera.wheelDeltaPercentage = 0.01;
     this.look = look(this.scene, this.camera);
     this.scene.onBeforeAnimationsObservable.add(() => this.playAgain(engine.getDeltaTime() / 1000));
-    this.scene.onAfterAnimationsObservable.add(() => this.shown.forEach(standOnGround));
+    this.scene.onAfterAnimationsObservable.add(() => this.shown.forEach(suit));
   }
 
   /** How it is looked at now; null before it showed anything. */
@@ -289,13 +292,14 @@ export class ModelStage {
     }
     const [skeleton] = body.skeletons;
     // Whatever it wears lies under it too; what it holds may hang into the ground.
-    const sinking = skeleton ? sinkingOf(skeleton, meshesOf({ entries }).filter((mesh) => mesh.isEnabled(false))) : null;
+    const dressed = meshesOf({ entries }).filter((mesh) => mesh.isEnabled(false));
+    const [makeElbowRoom, sinking] = skeleton ? [elbowRoomOf(skeleton, dressed), sinkingOf(skeleton, dressed)] : [null, null];
     entries.push(...attached);
     const made = { entries, clips: await this.sharedClips(figure.model, bones, problems) };
     const clips = animationsOf(made);
     // Only a move that ends does so by itself: one that goes on and on is stopped.
     for (const clip of clips) clip.onAnimationGroupEndObservable.add(() => this.resting.set(clip, REST));
-    return { attached, inFocus, parts, sinking, surfaces, ...made, moves: movesOf(figure, clips), materials, label: figure.label, forScale: figure.forScale === true, top: Vector3.Zero() };
+    return { attached, inFocus, parts, makeElbowRoom, sinking, surfaces, ...made, moves: movesOf(figure, clips), materials, label: figure.label, forScale: figure.forScale === true, top: Vector3.Zero() };
   }
 
   /** What is drawn by code in a figure, put in its model, in the look's materials. */
@@ -439,12 +443,13 @@ function standInRow(figures: readonly Shown[]): void {
   });
 }
 
-/** Raises a figure out of the ground, as the game does, where the move it makes has it lie or kneel in it. */
-function standOnGround({ entries, sinking }: Shown): void {
+/** Suits the move a figure makes to its body, as the game does: its arms stay out of its flesh and clothes, and it is raised out of the ground where it lies or kneels in it. */
+function suit({ entries, makeElbowRoom, sinking }: Shown): void {
   const root = entries[0]?.rootNodes[0] as TransformNode | undefined;
-  if (!root || !sinking) return;
+  if (!root || !makeElbowRoom || !sinking) return;
   root.position.y = 0;
   for (const node of [root, ...root.getDescendants(false)]) node.computeWorldMatrix(true);
+  makeElbowRoom();
   root.position.y = sinking();
 }
 

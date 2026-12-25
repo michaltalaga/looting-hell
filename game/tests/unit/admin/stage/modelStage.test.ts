@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Color3, NullEngine, PBRMaterial } from "@babylonjs/core";
+import { Color3, NullEngine, PBRMaterial, Vector3 } from "@babylonjs/core";
 import type { TransformNode } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ModelLoader } from "../../../../admin/stage/figure.ts";
@@ -12,6 +12,8 @@ import { tinyClips, tinyFigure, tinyJoined, tinyPart } from "./tinyModels.ts";
 const HOUSE_WIDTH = 6;
 /** One of the game's own fighters, who falls as one does: the tiny figure only turns. */
 const FIGHTER = "models/trial/dressed/smooth/rioter.glb";
+/** Another, on the same bones and stout. */
+const STOUT_ONE = "models/trial/dressed/smooth/brute.glb";
 const FILES: Record<string, Uint8Array> = {
   "/figure.glb": tinyFigure(),
   "/part.glb": tinyPart(),
@@ -20,6 +22,7 @@ const FILES: Record<string, Uint8Array> = {
   "/joined.glb": tinyJoined(["hood", "dress", "body", "sash"]),
   "/joined-anew.glb": tinyJoined(["hood", "body"]),
   "/fighter.glb": new Uint8Array(readFileSync(join(import.meta.dirname, "../../../../public", FIGHTER))),
+  "/stout-one.glb": new Uint8Array(readFileSync(join(import.meta.dirname, "../../../../public", STOUT_ONE))),
   "/broken.glb": new Uint8Array([1, 2, 3]),
   "/band/mob/hag/fighter.glb": tinyFigure(undefined, "../../woman.clips.glb"),
   "/band/mob/brute/fighter.glb": tinyFigure(undefined, "../../woman.clips.glb"),
@@ -319,6 +322,21 @@ describe("the model stage", () => {
     stage.play("idle");
     raised();
     expect(raised()).toBeCloseTo(0, 2);
+  });
+
+  it("holds a stout figure's arms clear of it, further out than the same move has a slim one's", async () => {
+    await stage.show([{ model: "/fighter.glb", moves: [IDLE] }, { model: "/stout-one.glb", moves: [IDLE] }]);
+    stage.scene.useConstantAnimationDeltaTime = true;
+    const reach = () => {
+      stage.render();
+      return roots().map((root) => {
+        const [hand, hips] = ["hand_r", "pelvis"].map((bone) => root.getDescendants(false).find((node) => node.name === bone) as TransformNode);
+        return Vector3.Distance(hand!.getAbsolutePosition(), hips!.getAbsolutePosition());
+      });
+    };
+    reach();
+    const [slim, stout] = reach();
+    expect(stout! - slim!).toBeGreaterThan(0.03);
   });
 
   it("plays the clips figures share, read once from the file their models name, on each figure's own bones", async () => {

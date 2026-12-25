@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { NullEngine, Scene } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
@@ -10,6 +10,7 @@ import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibr
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
+import { skinOf } from "../support/bakedSkin";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 /** The share of a body's skin and clothes that may be in the ground, such as hands, heels and the hem of a cloak, and how deep the rest may be, in metres. */
@@ -38,19 +39,8 @@ afterAll(() => {
 });
 
 /** How high every point of a body's skin and clothes is as it is drawn in this row, from the lowest up, in metres. */
-function heights({ parts }: BakedBody, show: readonly string[], row: number): number[] {
-  return parts.filter(({ name }) => show.includes(name)).flatMap(({ mesh, manager, world }) => {
-    const texture = manager.texture!;
-    const recorded = texture.getInternalTexture()!._bufferView as Float32Array;
-    const start = row * texture.getSize().width * 4;
-    const read = (kind: string) => mesh.getVerticesData(kind)!;
-    const [corners, bones, weights] = [read("position"), read("matricesIndices"), read("matricesWeights")] as const;
-    return Array.from({ length: corners.length / 3 }, (_, corner) => {
-      const at = Vector3.FromArray(corners, corner * 3);
-      const moved = [0, 1, 2, 3].reduce((sum, bone) => sum.addInPlace(Vector3.TransformCoordinates(at, Matrix.FromArray(recorded, start + bones[corner * 4 + bone]! * 16)).scaleInPlace(weights[corner * 4 + bone]!)), new Vector3());
-      return Vector3.TransformCoordinates(moved, world).y;
-    });
-  }).toSorted((one, other) => one - other);
+function heights(body: BakedBody, show: readonly string[], row: number): number[] {
+  return skinOf(body, show).map(({ at }) => at(row).y).toSorted((one, other) => one - other);
 }
 
 function expectToLie(body: BakedBody, show: readonly string[], row: number): void {
