@@ -1,12 +1,11 @@
 import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
+import { DRAWN, skipOpening } from "./battlePage.ts";
 import { chooseMission, learnFates, lineUp, takeMission } from "./campPage.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { countPixels, expectPicturesShown, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
 
-/** How long the board and its fighters may take to show: drawn on the CPU, as in CI, a board takes seconds. */
-const DRAWN = { timeout: 90_000 };
 /** While the CPU draws the board, taking one screenshot takes seconds (over 5 s in CI). */
 const SCREENSHOT_TAKEN = { timeout: 60_000 };
 /** The computer's whole turn, played out step by step at a couple of frames a second. */
@@ -48,9 +47,8 @@ async function openBoard(page: Page): Promise<Locator> {
   await startGame(page);
   await chooseMission(page);
   await page.getByRole("button", { name: "Start the mission" }).click();
-  const battle = page.getByTestId("hex-battle");
-  await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
-  return battle;
+  await expect(page.getByTestId("battle-opening")).toContainText("Rob the toll-gate", DRAWN);
+  return skipOpening(page);
 }
 
 /** Clicks up the middle of the board until a click lands in the lit zone and sets a fighter down. */

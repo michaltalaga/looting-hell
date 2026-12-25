@@ -1,10 +1,10 @@
 import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
+import { DRAWN, skipOpening } from "./battlePage.ts";
 import { countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
 
 /** Drawn on the CPU, as in CI, the board, a turn and a screenshot each take many seconds (see `tactics.spec.ts`). */
-const DRAWN = { timeout: 90_000 };
 const ENEMY_TURN = { timeout: 120_000 };
 const LAYOUT_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("layoutOnly.css", import.meta.url)), timeout: 60_000 };
 /** The same battlefield every time. */
@@ -28,6 +28,9 @@ const LIT_GROUND = 20_000;
 /** A window with few pixels to draw, and the part of it where only the board shows. */
 const SMALL_WINDOW = { width: 960, height: 540 };
 const SMALL_BOARD = { x: 290, y: 120, width: 670, height: 330 };
+/** The time between the frames of a battle's opening, and how many of them its titles take to land, or its splash to fade. */
+const FRAME_MS = 100;
+const TITLE_LANDED = 8;
 /** How long a control may take to be measured: a wrong name then fails at once, not when the whole test runs out. */
 const MEASURED = { timeout: 15_000 };
 
@@ -37,9 +40,7 @@ const chips = (page: Page, standing: string) => page.locator(`.tactics-chip.stan
 
 async function openTrial(page: Page, options = ""): Promise<Locator> {
   await page.goto(`/trial?${SEED}${options}`);
-  const battle = page.getByTestId("hex-battle");
-  await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
-  return battle;
+  return skipOpening(page);
 }
 
 /** Which of the controls run off the screen or lie over one another. */
@@ -131,11 +132,64 @@ test("the trial battle opens in ordinary 3D with its frame rate shown, is fought
   await expect(chips(page, "toPlace")).toHaveCount(OPENING_BAND);
 });
 
+test.describe("frame by frame, on a clock of its own", () => {
+  // The test's clock hands out the frames, each once the last was asked for.
+  test.use({ framesPerSecond: null, viewport: SMALL_WINDOW });
+
+  test("a battle opens with a splash over the whole field, then over the deployment, and then hands the board over", async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(1);
+    await page.goto(`/trial?${SEED}`);
+    const battle = page.getByTestId("hex-battle");
+    const title = (name: string) => page.locator(`[data-title="${name}"]`);
+    const playedTo = (stage: string) =>
+      expect.poll(async () => {
+        await page.clock.fastForward(FRAME_MS);
+        return battle.getAttribute("data-opening");
+      }, { ...DRAWN, intervals: [FRAME_MS] }).toBe(stage);
+    const playOn = async (frames: number) => {
+      for (let frame = 0; frame < frames; frame += 1) await page.clock.fastForward(FRAME_MS);
+    };
+
+    await expect(battle).toHaveAttribute("data-opening", "waiting", DRAWN);
+    await expect(page.locator(".trial-choices")).toBeHidden();
+    await playedTo("battle");
+    await expect(battle).toHaveAttribute("data-state", "ready");
+    await playOn(TITLE_LANDED);
+    await expect(title("battle")).toHaveCSS("opacity", "1");
+    await expectPicturesShown(page.locator(".opening-lettering"));
+    await expect(page.getByRole("img", { name: "Battle begins" })).toBeInViewport({ ratio: 1 });
+    await expect(page).toHaveScreenshot("opening-battle.png", LAYOUT_ONLY);
+
+    await playedTo("deployment");
+    await playOn(TITLE_LANDED);
+    await expect(title("battle")).toHaveCSS("opacity", "0");
+    await expect(page.getByRole("img", { name: "Deployment" })).toBeInViewport({ ratio: 1 });
+    await expect(page).toHaveScreenshot("opening-deployment.png", LAYOUT_ONLY);
+
+    await playedTo("over");
+    await playOn(TITLE_LANDED);
+    await expect(page.getByTestId("battle-opening")).toHaveCount(0);
+    await expect(page.locator(".trial-choices")).toBeVisible();
+    await page.getByRole("button", { name: "Set the rest down" }).click();
+    await expect(chips(page, "placed")).toHaveCount(OPENING_BAND);
+  });
+});
+
+test("a click skips a battle's opening", async ({ page }) => {
+  await page.goto(`/trial?${SEED}`);
+  const battle = page.getByTestId("hex-battle");
+  await expect(battle).toHaveAttribute("data-opening", "battle", DRAWN);
+  await page.getByTestId("battle-opening").click();
+  await expect(battle).toHaveAttribute("data-opening", "over", DRAWN);
+  await expect(page.getByRole("button", { name: "Set the rest down" })).toBeVisible();
+});
+
 test("a bigger battle is chosen from the page", async ({ page }) => {
   await openTrial(page);
   await page.getByRole("link", { name: String(BIGGER_BAND) }).click();
   await expect(page).toHaveURL(new RegExp(`fighters=${BIGGER_BAND}`));
-  await expect(page.getByTestId("hex-battle")).toHaveAttribute("data-state", "ready", DRAWN);
+  await skipOpening(page);
   await expect(chips(page, "toPlace")).toHaveCount(BIGGER_BAND);
   await expect(page.getByRole("link", { name: String(BIGGER_BAND) })).toHaveAttribute("aria-current", "page");
 });
@@ -152,7 +206,7 @@ test("another place is chosen from pictures of them, keeping the bands' size", a
   await expectPicturesShown(cards.locator("img"));
   await cards.filter({ hasText: "Market square" }).click();
   await expect(page).toHaveURL(/place=market-square/);
-  await expect(page.getByTestId("hex-battle")).toHaveAttribute("data-state", "ready", DRAWN);
+  await skipOpening(page);
   await expect(places).toContainText("Market square");
   await expect(chips(page, "toPlace")).toHaveCount(BIGGER_BAND);
 });

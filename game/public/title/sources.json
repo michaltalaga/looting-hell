@@ -1,5 +1,5 @@
 {
-  "about": "The title screens' pictures. Each is cut from a logo draft made on tAIverns, in the logo options of 2026-12-15, and then cleaned up, cut into layers or masked by hand.",
+  "about": "The title screens' pictures, and the titles of a battle's opening splash. Each is cut from a draft made on tAIverns, the title screens' in the logo options of 2026-12-15, and then cleaned up, cut into layers or masked by hand.",
   "models": {
     "flux-3-image-klein": "FLUX Kommunity licence: commercial use of its images is allowed while revenue is under $5M a year.",
     "ming-image-0.2-design": "MIT."
@@ -15,6 +15,8 @@
     "painting-backdrop.webp": { "model": "ming-image-0.2-design", "draft": "Bosch painting", "made": "a small blurred copy that fills the screen behind the painting" },
     "cartoon.webp": { "model": "flux-3-image-klein", "draft": "cartoon" },
     "coin.webp": { "model": "ming-image-0.2-design", "draft": "minimal emblem", "made": "the coin, cut out" },
-    "coin-mask.png": { "model": "ming-image-0.2-design", "draft": "minimal emblem", "made": "the coin's shape, for the shine" }
+    "coin-mask.png": { "model": "ming-image-0.2-design", "draft": "minimal emblem", "made": "the coin's shape, for the shine" },
+    "battle-begins.webp": { "model": "ming-image-0.2-design", "draft": "battle splash, 2026-12-25, seed 13", "made": "the lettering cut out of its black, with a dark haze left round it" },
+    "deployment.webp": { "model": "ming-image-0.2-design", "draft": "battle splash, 2026-12-25, seed 11", "made": "cut out as battle-begins.webp was" }
   }
 }

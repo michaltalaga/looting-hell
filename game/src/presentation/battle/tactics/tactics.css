@@ -2,6 +2,14 @@
 .tactics {
   z-index: 20;
 }
+/* While the battle opens, only its splash and the field show. */
+.tactics :is(.battle-bar-slot, .side-slot, .battle-hint-slot, .battle-tags, .frame-rate) {
+  transition: opacity 0.5s, visibility 0.5s;
+}
+.tactics[data-opening]:not([data-opening="over"]) :is(.battle-bar-slot, .side-slot, .battle-hint-slot, .battle-tags, .frame-rate) {
+  opacity: 0;
+  visibility: hidden;
+}
 .tactics-heading {
   font-family: var(--display);
   font-size: 1.15rem;

@@ -1,6 +1,7 @@
 import KEPT_FILES from "virtual:kept-files";
 import type { TrialMood } from "./composition/composeTrial";
 import { bandSizeFrom, composeTrial, FIRST_TRIAL_LOOK, moodFrom, placeFrom, TRIAL_BAND_SIZES, TRIAL_CHOICES, TRIAL_MOODS, trialLooks, trialPlaces } from "./composition/composeTrial";
+import { browserSplash } from "./composition/browserSplash";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";
 import { keptAddresses } from "./infrastructure/site/keptAddresses";
@@ -47,6 +48,7 @@ const trial = composeTrial({
   random: new SeededRandom(seedFrom(search, () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(Math.random() * SEED_RANGE))),
   finish: () => window.location.reload(),
 });
+screen.openWith({ place: place.name, ...browserSplash(window) });
 screen.connect(trial);
 trial.battle.start();
 

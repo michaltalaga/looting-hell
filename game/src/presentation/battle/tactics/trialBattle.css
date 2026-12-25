@@ -7,6 +7,11 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  transition: opacity 0.5s, visibility 0.5s;
+}
+.tactics[data-opening]:not([data-opening="over"]) ~ .trial-choices {
+  opacity: 0;
+  visibility: hidden;
 }
 .trial-choices .tray {
   top: calc(100% + 8px);

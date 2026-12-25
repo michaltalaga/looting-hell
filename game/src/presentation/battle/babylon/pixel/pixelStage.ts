@@ -7,12 +7,13 @@ import { isStanding } from "../../../../domain/battle/battleState";
 import type { GridSpace } from "../../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../../../domain/battle/tacticalEvents";
-import type { SightKeeper } from "../../boardSight";
+import type { Sight, SightKeeper } from "../../boardSight";
 import { isSamePlace, LEAST_HIGH, mostHigh } from "../../boardSight";
 import type { GridStage, Picked, ScreenSpot, StageFrame } from "../../boardStage";
 import type { ModelUrl } from "../../modelCatalogue";
 import { Spatter } from "../blood/spatter";
 import { spillOf } from "../blood/spill";
+import { drawnWhole } from "../drawnWhole";
 import { FighterCrowd } from "../fighterCrowd";
 import type { ReadModel } from "../modelLibrary";
 import { ModelLibrary } from "../modelLibrary";
@@ -63,6 +64,9 @@ export class PixelStage implements GridStage {
   private lastFrame: StageFrame | null = null;
   private space: GridSpace | null = null;
   private sceneryPending = false;
+  private loaded = false;
+  /** Everything has loaded and is in the last picture drawn. */
+  private whole = false;
   /** The meshes in the picture have changed though there may be as many. */
   private changed = false;
   private followed: BattleFighterId | null = null;
@@ -93,7 +97,7 @@ export class PixelStage implements GridStage {
   }
 
   get isReady(): boolean {
-    return this.board !== null && !this.sceneryPending && !this.crowd.loading && this.canvas.isReady;
+    return this.loaded && this.whole && this.canvas.isReady;
   }
 
   draw(frame: StageFrame): void {
@@ -112,6 +116,7 @@ export class PixelStage implements GridStage {
     this.blood.draw(this.spatter, this.camera);
     const poses = state.fighters.flatMap((fighter) => this.crowd.poseOf(fighter.id, frame.figureOf(fighter)) ?? []);
     this.canvas.eyes.draw(poses.flatMap((pose) => faceInPose(pose) ?? []), this.camera);
+    this.loaded = !this.sceneryPending && !this.crowd.loading;
   }
 
   announce(event: TacticalSessionEvent): void {
@@ -131,6 +136,8 @@ export class PixelStage implements GridStage {
   render(): void {
     this.listMeshes();
     this.canvas.render();
+    // Asking after every mesh takes long, so it is asked only until all are there.
+    this.whole = this.loaded && (this.whole || drawnWhole(this.scene));
   }
 
   pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked {
@@ -171,8 +178,21 @@ export class PixelStage implements GridStage {
     if (this.board && this.canvas.perMetre > 0) this.zoomTo(this.canvas.perMetre * Math.exp(steps), this.board);
   }
 
+  get sight(): Sight | null {
+    if (!this.board || this.canvas.perMetre <= 0) return null;
+    return { aim: this.camera.target, yaw: this.camera.yaw, pitch: this.camera.pitch, metresHigh: this.canvas.pageHeight / this.canvas.perMetre };
+  }
+
+  lookFrom({ aim, yaw, pitch, metresHigh }: Sight): void {
+    if (!this.board) return;
+    this.zoomTo(this.canvas.pageHeight / metresHigh, this.board);
+    this.camera.yaw = yaw;
+    this.camera.pitch = pitch;
+    this.camera.aimAt(aim);
+  }
+
   dispose(): void {
-    if (this.board && this.canvas.perMetre > 0) this.sights.keep(this.board, { aim: this.camera.target, yaw: this.camera.yaw, pitch: this.camera.pitch, metresHigh: this.canvas.pageHeight / this.canvas.perMetre });
+    if (this.board && this.sight) this.sights.keep(this.board, this.sight);
     this.letGo();
     this.ground.dispose();
     this.scenery.dispose();
@@ -207,13 +227,11 @@ export class PixelStage implements GridStage {
   private lookAt(board: Board): void {
     const seen = this.sights.of(board);
     this.camera.startView();
-    this.zoomTo(seen ? this.canvas.pageHeight / seen.metresHigh : OPENING_DENSITY, board);
     if (seen) {
-      this.camera.yaw = seen.yaw;
-      this.camera.pitch = seen.pitch;
-      this.camera.aimAt(seen.aim);
+      this.lookFrom(seen);
       return;
     }
+    this.zoomTo(OPENING_DENSITY, board);
     const [first] = board.deployment;
     this.camera.aimAt(first ? { x: (first.x0 + first.x1) / 2, z: (first.z0 + first.z1) / 2 + AHEAD_OF_ZONE } : { x: board.width / 2, z: board.depth / 2 });
   }

@@ -3,6 +3,7 @@ import type { TacticalIntent } from "../../../application/battle/tactics/tactica
 import type { TacticalAction, TacticalBanner, TacticalFighterCard, TacticalViewModel } from "../../../application/battle/tactics/tacticalModel";
 import type { TacticalView } from "../../../application/battle/tactics/tacticalView";
 import type { BattleFighter } from "../../../domain/battle/battleState";
+import type { Board } from "../../../domain/battle/board";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { PartDefinition } from "../../../domain/model/look";
@@ -14,6 +15,8 @@ import { BattleViewport, woundMeter } from "../battleViewport";
 import type { BoardLook } from "../boardLook";
 import type { GridStage } from "../boardStage";
 import type { FighterFigure } from "../fighterFigure";
+import type { OpeningScript } from "../opening/battleOpening";
+import { BattleOpening } from "../opening/battleOpening";
 import { StylePicker } from "../stylePicker";
 import "../../dom/styles.css";
 import "../battleScreen.css";
@@ -34,7 +37,7 @@ export interface TacticsScene {
 /**
  * The turn-based battle's screen: the 3D board with its hexes filling the window, a bar with the round
  * and the actions of the moment, a panel of the player's fighters, a line saying what clicking does,
- * and a banner when the battle is over.
+ * and a banner when the battle is over. It may open with a splash, which the panels wait for.
  */
 export class TacticsScreen implements TacticalView {
   private readonly element: HTMLElement;
@@ -46,6 +49,7 @@ export class TacticsScreen implements TacticalView {
   private look: BoardLook;
   private scene: TacticsScene | null = null;
   private stopListening: Unsubscribe | null = null;
+  private opening: BattleOpening | null = null;
 
   constructor(root: HTMLElement, makeEngine: EngineFactory, look: BoardLook) {
     this.look = look;
@@ -83,6 +87,12 @@ export class TacticsScreen implements TacticalView {
     this.lookSlot.replaceChildren(picker.element);
   }
 
+  /** Opens the battle with a splash and a flight over the board; without this, it starts at once. */
+  openWith(script: OpeningScript): void {
+    this.opening = new BattleOpening(this.element, script);
+    this.element.setAttribute("data-opening", this.opening.stage);
+  }
+
   /** Starts drawing this battle and passing it what the player does. */
   connect(scene: TacticsScene): void {
     this.scene = scene;
@@ -107,6 +117,7 @@ export class TacticsScreen implements TacticalView {
 
   dispose(): void {
     this.stopListening?.();
+    this.opening?.dispose();
     this.viewport.dispose();
     this.element.remove();
   }
@@ -120,6 +131,7 @@ export class TacticsScreen implements TacticalView {
     battle.frame(seconds);
     battle.lookOverGround(this.viewport.isHeld(GROUND_KEY));
     const shown = battle.shown;
+    this.playOpening(seconds, shown.board);
     const state = this.look.boardAs ? { ...shown, board: this.look.boardAs(shown.board) } : shown;
     this.viewport.stage.draw({ state, chosen: battle.selection, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
     this.viewport.stage.drawCells(scene.space, battle.highlights);
@@ -133,6 +145,16 @@ export class TacticsScreen implements TacticalView {
     this.viewport.stage.render();
     const readiness = this.viewport.stage.isReady ? "ready" : "loading";
     if (this.element.getAttribute("data-state") !== readiness) this.element.setAttribute("data-state", readiness);
+  }
+
+  /** The opening's part of a frame, while there is one: `data-opening` says how far it is, and hides the panels until it is over. */
+  private playOpening(seconds: number, board: Board): void {
+    if (!this.opening) return;
+    this.opening.frame(seconds, this.viewport.stage, board, this.viewport.width / this.viewport.height);
+    if (this.element.getAttribute("data-opening") !== this.opening.stage) this.element.setAttribute("data-opening", this.opening.stage);
+    if (!this.opening.isGone) return;
+    this.opening.dispose();
+    this.opening = null;
   }
 
   private wear(look: BoardLook): void {

@@ -218,6 +218,28 @@ describe("the hex battle's screen", () => {
     expect(tactics.battle.shown.board).toBe(board);
   });
 
+  it("opens with a splash that the panels wait for, and then is the battle it would have been", async () => {
+    screen.openWith({ place: "Rob the toll-gate", random: new SeededRandom(1), frames: { next: () => {} }, still: false });
+    const opening = () => root.querySelector(".tactics")?.getAttribute("data-opening");
+    expect(opening()).toBe("waiting");
+    screen.frame(0.016);
+    const start = screen.stage.sight;
+    await untilReady();
+    screen.frame(0.1);
+    expect(opening()).toBe("battle");
+    expect(screen.stage.sight).not.toEqual(start);
+    (root.querySelector('[data-testid="battle-opening"]') as HTMLElement).click();
+    screen.frame(0.1);
+    expect(opening()).toBe("over");
+    expect(screen.stage.sight?.yaw).toBeCloseTo(start?.yaw ?? NaN);
+    expect(screen.stage.sight?.metresHigh).toBeCloseTo(start?.metresHigh ?? NaN);
+    for (let frame = 0; frame < 20; frame += 1) screen.frame(0.1);
+    expect(root.querySelector('[data-testid="battle-opening"]')).toBeNull();
+    const spot = onScreen(tactics.battle.highlights.zone[0] as Point);
+    click(spot.x, spot.y);
+    expect(tactics.battle.state.battle.fighters.some((fighter) => fighter.sideId === "south")).toBe(true);
+  });
+
   it("picks an enemy in sight by a click on it", () => {
     const pointAt = vi.spyOn(tactics.battle, "handle");
     button("Set the rest down").click();

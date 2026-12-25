@@ -1,0 +1,153 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SeededRandom } from "../../../../../src/infrastructure/random/seededRandom";
+import type { Sight } from "../../../../../src/presentation/battle/boardSight";
+import type { BoardStage } from "../../../../../src/presentation/battle/boardStage";
+import { BattleOpening } from "../../../../../src/presentation/battle/opening/battleOpening";
+import { LANDED } from "../../../../../src/presentation/battle/opening/openingFlight";
+import type { OpeningMoment } from "../../../../../src/presentation/battle/opening/openingTimeline";
+import { BATTLE_SECONDS } from "../../../../../src/presentation/battle/opening/openingTimeline";
+import { openingOnBand } from "../../../../../src/presentation/battle/tactics/openingView";
+import { boardOf } from "../../../support/battleFixtures";
+import { ManualFrames, stubCanvases } from "../../title/titleTestKit";
+
+const board = boardOf();
+const landing = openingOnBand(1280, 800)(board);
+const ASPECT = 1.6;
+const STEP = 0.1;
+
+/** A stage that only remembers how it is looked at. */
+function stageSeeing(sight: Sight) {
+  const stage = { isReady: false, sight, lookFrom: (to: Sight) => (stage.sight = to) };
+  return stage;
+}
+
+let screen: HTMLElement;
+let frames: ManualFrames;
+let stage: ReturnType<typeof stageSeeing>;
+let moments: OpeningMoment["type"][];
+let opening: BattleOpening;
+
+function open(still = false): void {
+  opening = new BattleOpening(screen, { place: "Rob the toll-gate", random: new SeededRandom(1), frames, still, announce: (moment) => moments.push(moment.type) });
+}
+
+/** Plays the opening on for so long, timers and frames together. */
+function play(seconds: number): void {
+  for (let played = 0; played < seconds; played += STEP) {
+    opening.frame(STEP, stage as unknown as BoardStage, board, ASPECT);
+    vi.advanceTimersByTime(STEP * 1000);
+    frames.tick(STEP * 1000);
+  }
+}
+
+const splash = () => screen.querySelector<HTMLElement>('[data-testid="battle-opening"]') as HTMLElement;
+const press = (key: string, more: KeyboardEventInit = {}) => {
+  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more });
+  screen.dispatchEvent(event);
+  return event;
+};
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  stubCanvases();
+  screen = document.body.appendChild(document.createElement("div"));
+  frames = new ManualFrames();
+  stage = stageSeeing(landing);
+  moments = [];
+});
+
+afterEach(() => {
+  opening.dispose();
+  screen.remove();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe("a battle's opening", () => {
+  it("holds the camera over the whole field while the board loads, flies it on from there, and lands it where it was", () => {
+    open();
+    play(STEP);
+    const start = stage.sight;
+    expect(start.metresHigh).toBeGreaterThan(landing.metresHigh);
+    play(1);
+    expect(stage.sight).toEqual(start);
+    expect(splash().dataset["stage"]).toBe("waiting");
+    stage.isReady = true;
+    play(1);
+    expect(splash().dataset["stage"]).toBe("battle");
+    expect(stage.sight.yaw).toBeGreaterThan(start.yaw);
+    play(BATTLE_SECONDS);
+    expect(splash().dataset["stage"]).toBe("deployment");
+    play(LANDED);
+    expect(opening.stage).toBe("over");
+    expect(stage.sight).toEqual(landing);
+    expect(opening.isGone).toBe(true);
+    expect(moments).toEqual(["battleBegins", "deploymentBegins"]);
+  });
+
+  it("lands the camera and lets it go as soon as it is skipped, by a click or by a key", () => {
+    for (const skip of [() => splash().click(), () => press("a")]) {
+      stage = stageSeeing(landing);
+      stage.isReady = true;
+      moments = [];
+      open();
+      play(1);
+      skip();
+      play(STEP);
+      expect(opening.stage).toBe("over");
+      expect(stage.sight).toEqual(landing);
+      expect(moments).toEqual(["battleBegins", "openingSkipped"]);
+      const moved = { ...landing, yaw: 1 };
+      stage.lookFrom(moved);
+      play(STEP);
+      expect(stage.sight).toBe(moved);
+      opening.dispose();
+      expect(splash()).toBeNull();
+    }
+  });
+
+  it("keeps keys from the battle until it is over, and then no longer", () => {
+    const heard = vi.fn();
+    screen.addEventListener("keydown", heard);
+    stage.isReady = true;
+    open();
+    play(1);
+    expect(press("Enter").defaultPrevented).toBe(true);
+    expect(heard).not.toHaveBeenCalled();
+    play(STEP);
+    expect(press("Enter").defaultPrevented).toBe(false);
+    expect(heard).toHaveBeenCalledTimes(1);
+  });
+
+  it("isn't skipped by a key that only goes with others", () => {
+    stage.isReady = true;
+    open();
+    play(1);
+    press("Shift");
+    press("r", { ctrlKey: true });
+    play(STEP);
+    expect(opening.stage).toBe("battle");
+  });
+
+  it("throws up embers as each title lands, and none for a player who asked for less motion, whose camera only cuts", () => {
+    open();
+    stage.isReady = true;
+    play(1);
+    expect(splash().querySelectorAll('.landed[data-title="battle"]')).toHaveLength(1);
+    play(BATTLE_SECONDS);
+    expect(splash().querySelectorAll('.landed[data-title="deployment"]')).toHaveLength(1);
+    opening.dispose();
+
+    stage = stageSeeing(landing);
+    stage.isReady = true;
+    open(true);
+    play(STEP);
+    const whole = stage.sight;
+    play(1);
+    expect(stage.sight).toEqual(whole);
+    expect(splash().querySelectorAll(".landed")).toHaveLength(0);
+    play(BATTLE_SECONDS);
+    expect(stage.sight).toEqual(landing);
+  });
+});

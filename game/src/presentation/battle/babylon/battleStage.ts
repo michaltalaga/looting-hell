@@ -15,6 +15,7 @@ import { Spatter } from "./blood/spatter";
 import { spillOf } from "./blood/spill";
 import type { BoardGroundFactory } from "./boardGround";
 import { BoardView } from "./boardView";
+import { drawnWhole } from "./drawnWhole";
 import { FighterCrowd } from "./fighterCrowd";
 import { farBySize } from "./fighterDetail";
 import type { FighterLight, FighterLightFactory } from "./fighterLight";
@@ -80,6 +81,8 @@ export class BattleStage implements BoardStage {
   private lastFrame: StageFrame | null = null;
   private boardShown: Promise<void> = Promise.resolve();
   private boardPending = false;
+  private loaded = false;
+  private whole = false;
   private casterCount = -1;
 
   constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl, looks: StageLooks) {
@@ -120,9 +123,9 @@ export class BattleStage implements BoardStage {
     return this.boardShown;
   }
 
-  /** Whether the board and every fighter's models are drawn, with nothing still loading. */
+  /** Whether the board and every fighter's models are in the last picture drawn, with nothing still loading. */
   get isReady(): boolean {
-    return this.shownBoard !== null && !this.boardPending && !this.crowd.loading;
+    return this.loaded && this.whole;
   }
 
   draw(frame: StageFrame): void {
@@ -136,6 +139,7 @@ export class BattleStage implements BoardStage {
     this.keepCameraOnBoard();
     this.castShadows();
     this.atmosphere.update(seconds);
+    this.loaded = !this.boardPending && !this.crowd.loading;
   }
 
   /** A blow that wounds spills blood. */
@@ -189,12 +193,27 @@ export class BattleStage implements BoardStage {
     this.camera.radius = Math.min(farthest, Math.max(nearest, this.camera.radius * Math.exp(-steps)));
   }
 
+  get sight(): Sight | null {
+    if (!this.shownBoard) return null;
+    const { alpha, beta, radius, target } = this.camera;
+    return { aim: { x: target.x, z: target.z }, yaw: -QUARTER_TURN - alpha, pitch: QUARTER_TURN - beta, metresHigh: radius / this.distanceFor(1) };
+  }
+
+  lookFrom({ aim, yaw, pitch, metresHigh }: Sight): void {
+    this.camera.alpha = -QUARTER_TURN - yaw;
+    this.camera.beta = QUARTER_TURN - pitch;
+    this.aimAt(aim.x, aim.z);
+    this.camera.radius = this.distanceFor(metresHigh);
+  }
+
   render(): void {
     this.scene.render();
+    // Asking after every mesh takes long, so it is asked only until all are there.
+    this.whole = this.loaded && (this.whole || drawnWhole(this.scene));
   }
 
   dispose(): void {
-    if (this.shownBoard) this.sights?.keep(this.shownBoard, this.sight);
+    if (this.shownBoard && this.sight) this.sights?.keep(this.shownBoard, this.sight);
     this.atmosphere.dispose();
     this.blood.dispose();
     this.boardView.dispose();
@@ -231,19 +250,6 @@ export class BattleStage implements BoardStage {
     this.camera.radius = longest * CAMERA_DISTANCE;
     this.camera.upperRadiusLimit = this.distanceFor(mostHigh(board));
     this.camera.maxZ = longest * 6;
-  }
-
-  /** How the camera looks at the board now. */
-  private get sight(): Sight {
-    const { alpha, beta, radius, target } = this.camera;
-    return { aim: { x: target.x, z: target.z }, yaw: -QUARTER_TURN - alpha, pitch: QUARTER_TURN - beta, metresHigh: radius / this.distanceFor(1) };
-  }
-
-  private lookFrom({ aim, yaw, pitch, metresHigh }: Sight): void {
-    this.camera.alpha = -QUARTER_TURN - yaw;
-    this.camera.beta = QUARTER_TURN - pitch;
-    this.aimAt(aim.x, aim.z);
-    this.camera.radius = this.distanceFor(metresHigh);
   }
 
   /** How far from its aim the camera stands for its picture to span this many metres there, top to bottom. */

@@ -134,6 +134,25 @@ describe("changing how a board is drawn", () => {
     }
   });
 
+  it("looks at a board as it is told to, the same in every look, and says so", () => {
+    const asked = { aim: { x: 12, z: 9 }, yaw: -1.2, pitch: 0.5, metresHigh: 20 };
+    const seen = [smooth, pixels, pixelsInPerspective].map((look) => {
+      const stage = look(new SightKeeper());
+      expect(stage.sight).toBeNull();
+      draw(stage);
+      stage.lookFrom(asked);
+      draw(stage);
+      const { aim, yaw, pitch, metresHigh } = stage.sight!;
+      expect(apart(aim, asked.aim)).toBeLessThan(0.001);
+      expect([yaw, pitch, metresHigh].map((value) => value.toFixed(3))).toEqual([asked.yaw, asked.pitch, asked.metresHigh].map((value) => value.toFixed(3)));
+      const ground = view(stage);
+      stage.dispose();
+      return ground;
+    });
+    expectSameView(seen[0]!, seen[1]!);
+    expectSameView(seen[0]!, seen[2]!);
+  });
+
   it("shows the same ground right up to the picture's corners where both looks have perspective, and not where one has none", () => {
     const sights = new SightKeeper();
     const seen = [smooth, pixelsInPerspective, pixels].map((look) => {

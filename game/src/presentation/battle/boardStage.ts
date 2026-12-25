@@ -4,6 +4,7 @@ import type { GridSpace } from "../../domain/battle/ports/gridSpace";
 import type { Point } from "../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../domain/battle/tacticalEvents";
 import type { PropDefinition } from "../../domain/model/battlefield";
+import type { Sight } from "./boardSight";
 import type { FighterFigure } from "./fighterFigure";
 
 /** What a click on the board landed on. */
@@ -45,6 +46,10 @@ export interface BoardStage {
   turn(radians: number): void;
   /** Moves the camera nearer its aim (more than 0) or farther (less than 0): by e (about 2.7) times for each 1, within its limits. */
   zoom(steps: number): void;
+  /** How the camera looks at the board now; null before a board is shown. */
+  readonly sight: Sight | null;
+  /** Has the camera look at the board so from now on, at once. */
+  lookFrom(sight: Sight): void;
   dispose(): void;
 }
 

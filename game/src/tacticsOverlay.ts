@@ -9,6 +9,7 @@ import type { SettingStore } from "./domain/ports/settingStore";
 import { keptAddresses } from "./infrastructure/site/keptAddresses";
 import { boardEngine } from "./presentation/battle/babylon/boardEngine";
 import { modelCatalogue } from "./presentation/battle/modelCatalogue";
+import { browserSplash } from "./composition/browserSplash";
 import { siteModelFiles } from "./presentation/battle/siteModelFiles";
 import { startingStyle } from "./presentation/battle/stylePicker";
 import { openingOnBand } from "./presentation/battle/tactics/openingView";
@@ -30,6 +31,7 @@ export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleE
   const host = document.body.appendChild(document.createElement("div"));
   const screen = new TacticsScreen(host, boardEngine, look);
   screen.offerLooks(looks, (id) => settings.write(MISSION_LOOK_SETTING, id));
+  screen.openWith({ place: encounter?.name ?? "", ...browserSplash(window) });
   return new Promise((resolve) => {
     const tactics = composeTactics({
       roster,

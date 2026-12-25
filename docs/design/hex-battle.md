@@ -12,6 +12,14 @@ Starting a mission opens this battle as the trial battle has it: its looks, ordi
 - A fighter type or a foe names the dressed figure it is drawn as (`assets.md`), so what the rules know of a fighter never depends on its model; a type without one is drawn from its look.
 - The Landsknechts' figures, and all the foes' but the goat cantor's and the horned warden's, are put together from pieces made for Mad Meg's band: stand-ins, until they get pieces of their own.
 
+## How it opens (Michal, 25 December 2026)
+
+A battle opens as a film would: dark while the board loads, then "Battle begins" slams down over the whole field, seen from its side with the player's edge on the left and the enemy's half on the right. The title goes up out of the way, and under "Deployment" the camera sweeps round and down to the view the battle has always started with. It takes about seven seconds, and any click or key skips it, as Michal starts many battles to test.
+
+- The titles are pictures in the molten gold of the game's logo, so hell looks the same on the title screen, in the camp and here. They are the same for every battle; only the mission's name over them changes.
+- The panels wait until it is over, and no click or key reaches the battle meanwhile. A player whose system asks for less motion gets the titles and a cut instead of the flight.
+- It is a part of the screen, not of the battle: no rule waits for it, and it rolls dice of its own. It announces its moments to a listener that the composition root gives it, so sounds go along with it without either knowing the other.
+
 ## The flow
 
 1. **Deployment.** The player sets each mustered fighter down by hand in a lit zone at the south edge (or all at once). The enemy is placed at random in the north half and stays hidden.

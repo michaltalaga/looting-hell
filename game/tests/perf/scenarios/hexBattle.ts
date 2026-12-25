@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { skipOpening } from "../../e2e/battlePage.ts";
 import { chooseMission } from "../../e2e/campPage.ts";
 import type { PerfScenario } from "../scenario.ts";
 
@@ -23,7 +24,7 @@ const missionIn = (name: string, look: string): PerfScenario => ({
     await page.evaluate(() => window.frameProbe?.forgetLoading());
     await page.getByRole("button", { name: "Start the mission" }).click();
     const battle = page.getByTestId("hex-battle");
-    await battle.and(page.locator('[data-state="ready"]')).waitFor({ timeout: READY_TIMEOUT_MS });
+    await skipOpening(page);
     await page.getByRole("button", { name: "Set the rest down" }).click();
     await battle.and(page.locator('[data-state="ready"]')).waitFor({ timeout: READY_TIMEOUT_MS });
   },

@@ -1,0 +1,18 @@
+import type { Locator, Page } from "@playwright/test";
+import { expect } from "./fixtures.ts";
+
+// What the battle's browser tests share.
+
+/** How long the board and its fighters may take to show: drawn on the CPU, as in CI, a board takes seconds. */
+export const DRAWN = { timeout: 90_000 };
+
+/** Waits for a battle that is opening to be ready, skipping its splash by a key as a player may, which leaves the panels and the board to the player. */
+export async function skipOpening(page: Page): Promise<Locator> {
+  const battle = page.getByTestId("hex-battle");
+  await battle.waitFor(DRAWN);
+  await page.keyboard.press("Escape");
+  await expect(battle).toHaveAttribute("data-opening", "over", DRAWN);
+  await expect(page.getByTestId("battle-opening")).toHaveCount(0, DRAWN);
+  await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
+  return battle;
+}
