@@ -1,4 +1,4 @@
-// Checks the game's own build watch paths: what changes deploy the game, beyond what every Cloudflare app has.
+// Checks the game's own deploy: what comes before it, and what changes set it off, beyond what every Cloudflare app has.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -9,6 +9,12 @@ import { triggersDeploy } from "../../infra/cloudflare/watchPaths.ts";
 const GAME_PATH = resolve(import.meta.dirname, "../..");
 const readGameFile = (file: string): string => readFileSync(resolve(GAME_PATH, file), "utf8");
 const { watchPaths } = loadGitDeploySettings(readGameFile(WRANGLER_CONFIG_FILE), readGameFile(BUILDS_CONFIG_FILE)).trigger;
+
+test("a deploy builds the game and keeps its files before the version goes live", () => {
+  const { scripts } = JSON.parse(readGameFile("package.json"));
+
+  assert.match(scripts.predeploy, /^npm run build && .*node infra\/keptFiles\/main\.ts$/);
+});
 
 describe("the game's build watch paths", () => {
   for (const path of ["game/index.html", "game/vite.config.ts", "game/tsconfig.json", "game/.nvmrc", "game/src/themes/lootingHell/content/warbands/mad-megs-mob.json"]) {

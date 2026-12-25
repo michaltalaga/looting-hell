@@ -27,7 +27,7 @@
     "ci:3d-3": "playwright test --project chromium-3d --no-deps --shard 3/4",
     "ci:3d-4": "playwright test --project chromium-3d --no-deps --shard 4/4",
     "ci:perf": "npm run perf",
-    "predeploy": "npm run build",
+    "predeploy": "npm run build && NODE_USE_ENV_PROXY=1 node infra/keptFiles/main.ts",
     "deploy": "wrangler deploy && NODE_USE_ENV_PROXY=1 node infra/cloudflare/main.ts",
     "prepare": "cd .. && husky game/.husky",
     "preadmin": "npm run packages",

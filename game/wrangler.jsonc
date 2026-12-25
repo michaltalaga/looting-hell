@@ -24,6 +24,8 @@
     // Sign-in runs in the Worker even where the game answers every address with a page of its own.
     "run_worker_first": ["/account", "/account/*", "/api/auth/*", "/api/games", "/api/games/*"]
   },
+  // Every version's files, so that a game left open over an update still gets those of its own version.
+  "r2_buckets": [{ "binding": "KEPT_FILES", "bucket_name": "looting-hell-kept-files" }],
   // Every account and session, kept by Better Auth in one Durable Object's own SQLite database; and each
   // player's saved games, in a Durable Object of their own (an account's, or a guest's named by a cookie).
   "durable_objects": {

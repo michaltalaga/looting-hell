@@ -6,6 +6,7 @@ import { ACCOUNT_LIST_PATH, ACCOUNT_PAGE_PATH, accountNoticeOf, type AccountsNam
 import { accountsObject } from "./auth/accountsObject.ts";
 import { discord, facebook, github, google, microsoft, testProvider } from "./auth/providers.ts";
 import { offeredProviders, readyAccounts, type WorkerSettings } from "./auth/signInProvider.ts";
+import { answerSiteFile, type KeptFiles, type VersionFiles } from "./files/siteFiles.ts";
 import { isGamesPath } from "./games/gamesApi.ts";
 import { answerGamesRequest, type GamesNamespace } from "./games/players.ts";
 
@@ -21,7 +22,9 @@ type Env = WorkerSettings & {
   readonly ACCOUNTS: AccountsNamespace;
   /** Keeps each player's saved games. wrangler.jsonc binds it as GAMES. */
   readonly GAMES: GamesNamespace;
-  readonly ASSETS: { fetch(request: Request): Promise<Response> };
+  readonly ASSETS: VersionFiles;
+  /** Every version's files whose names change with their content. wrangler.jsonc binds it as KEPT_FILES. */
+  readonly KEPT_FILES: KeptFiles;
 };
 
 export default {
@@ -48,6 +51,6 @@ export default {
         newGuestId: () => crypto.randomUUID(),
       });
     }
-    return env.ASSETS.fetch(request);
+    return answerSiteFile(request, env.ASSETS, env.KEPT_FILES);
   },
 };
