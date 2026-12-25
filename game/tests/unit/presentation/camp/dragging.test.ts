@@ -1,15 +1,24 @@
 // @vitest-environment jsdom
+import type { Dragged } from "../../../../src/presentation/camp/road/dragging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { listenForDrags } from "../../../../src/presentation/camp/road/dragging";
 
 let element: HTMLElement;
 let button: HTMLButtonElement;
 let stop: () => void;
-const drag = vi.fn<(right: number, down: number) => void>();
-const nearer = vi.fn<(notches: number) => void>();
+const drag = vi.fn<Dragged["drag"]>();
+const nearer = vi.fn<Dragged["nearer"]>();
+const look = vi.fn<Dragged["look"]>();
 const clicked = vi.fn();
 
-const pointer = (type: string, x: number, y = 0, pointerId = 1, on: EventTarget = button) => on.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }), { pointerId }));
+/** The right button of a mouse. */
+const RIGHT = 2;
+const pointer = (type: string, x: number, y = 0, pointerId = 1, on: EventTarget = button, pressed = 0) => on.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: pressed }), { pointerId }));
+const menu = (on: EventTarget) => {
+  const event = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+  on.dispatchEvent(event);
+  return event;
+};
 
 beforeEach(() => {
   element = document.createElement("div");
@@ -17,7 +26,7 @@ beforeEach(() => {
   button.addEventListener("click", clicked);
   element.append(button);
   document.body.append(element);
-  stop = listenForDrags(element, { drag, nearer });
+  stop = listenForDrags(element, { drag, nearer, look });
 });
 
 afterEach(() => {
@@ -33,7 +42,7 @@ describe("dragging over the camp", () => {
     pointer("pointermove", 130, 5, 1, window);
     pointer("pointerup", 130, 5, 1, window);
     button.click();
-    expect(drag.mock.calls).toEqual([[20, 5], [10, 0]]);
+    expect(drag.mock.calls).toEqual([[20, 5, { x: 100, y: 0 }], [10, 0, { x: 120, y: 5 }]]);
     expect(clicked).not.toHaveBeenCalled();
     // The next plain click counts again.
     button.click();
@@ -50,9 +59,9 @@ describe("dragging over the camp", () => {
   });
 
   it("goes nearer with the wheel, and doesn't scroll the page", () => {
-    const wheel = new WheelEvent("wheel", { deltaY: -200, bubbles: true, cancelable: true });
+    const wheel = new WheelEvent("wheel", { deltaY: -200, clientX: 30, clientY: 40, bubbles: true, cancelable: true });
     element.dispatchEvent(wheel);
-    expect(nearer).toHaveBeenCalledWith(2);
+    expect(nearer).toHaveBeenCalledWith(2, { x: 30, y: 40 });
     expect(wheel.defaultPrevented).toBe(true);
   });
 
@@ -60,11 +69,35 @@ describe("dragging over the camp", () => {
     pointer("pointerdown", 100, 0, 1);
     pointer("pointerdown", 140, 0, 2);
     pointer("pointermove", 220, 0, 2);
-    expect(nearer).toHaveBeenCalledWith(2);
+    expect(nearer).toHaveBeenCalledWith(2, { x: 160, y: 0 });
     expect(drag).not.toHaveBeenCalled();
     pointer("pointercancel", 220, 0, 2);
     pointer("pointermove", 90, 0, 1);
-    expect(drag).toHaveBeenCalledWith(-10, 0);
+    expect(drag).toHaveBeenCalledWith(-10, 0, { x: 100, y: 0 });
+  });
+
+  it("looks round with the right button, and then no menu opens, wherever it is let go", () => {
+    pointer("pointerdown", 100, 0, 1, button, RIGHT);
+    pointer("pointermove", 180, -40, 1, window);
+    pointer("pointerup", 180, -40, 1, window, RIGHT);
+    expect(drag).not.toHaveBeenCalled();
+    const [turn, tilt] = look.mock.calls[0] ?? [];
+    expect(turn).toBeGreaterThan(0);
+    expect(tilt).toBeLessThan(0);
+    expect(menu(document.body).defaultPrevented).toBe(true);
+    // The next press begins anew: beside the camp the menu is the browser's again.
+    pointer("pointerdown", 100);
+    pointer("pointerup", 100);
+    expect([menu(document.body).defaultPrevented, menu(button).defaultPrevented]).toEqual([false, true]);
+  });
+
+  it("looks round as two fingers turn, the shorter way", () => {
+    pointer("pointerdown", 0, 0, 1);
+    pointer("pointerdown", -100, 1, 2);
+    pointer("pointermove", -100, -9, 2);
+    const [turn, tilt] = look.mock.calls[0] ?? [];
+    expect(turn).toBeCloseTo(-0.1, 2);
+    expect(tilt).toBe(0);
   });
 
   it("ignores a pointer that moves without being pressed, and everything once stopped", () => {

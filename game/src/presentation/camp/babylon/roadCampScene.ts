@@ -4,19 +4,22 @@ import { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { retireEngine } from "../../battle/babylon/retireEngine";
 import type { Corners } from "../../dom/board/missionBoardView";
+import { hearCameraKeys, HeldKeys } from "../../dom/cameraKeys";
 import { el } from "../../dom/elements";
 import { isSameTarget } from "../campScene";
-import type { CampListener } from "../campMoments";
+import type { CampListener, Steered } from "../campMoments";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding, SheetMaker, SheetsOver, StandingBoard } from "../campScene";
 import type { CampLook } from "../road/campLook";
+import { COMING_IN } from "../road/campView";
 import { CEMETERY_GATE } from "../road/cemetery";
 import { listenForDrags } from "../road/dragging";
+import type { PointerPlace } from "../road/dragging";
 import { BOARD, readingSpot } from "../road/missionBoard";
 import type { Room } from "../road/missionBoard";
 import { missionBoardOf } from "../road/gathering";
 import type { GroundPoint } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
-import type { RoadSpot, Whereabouts } from "../road/whereabouts";
+import type { Whereabouts } from "../road/whereabouts";
 import { layRoad } from "../road/roadPlan";
 import type { CampDrawingMaker, Ringed } from "./campDrawing";
 import { pointAt } from "./campModels";
@@ -24,8 +27,7 @@ import { CampStage } from "./campStage";
 import type { FighterPlace, GravePlace } from "./campStage";
 import { Curtain } from "./curtain";
 import { lookOf, Overlay, seenBy } from "./overlay";
-import { COMING_IN } from "./roadCamera";
-import type { PicturePart } from "./roadCamera";
+import type { PicturePart, PicturePoint } from "./roadCamera";
 import { groundUnderfoot } from "./roadLand";
 
 /** Makes the engine that draws on the canvas: WebGL in the browser. */
@@ -46,18 +48,19 @@ const RING = { fighter: 1.15, hire: 1, board: 3.6, building: 6.2, grave: 2.1 } a
 const PLATE_ABOVE = 0.35;
 /** What a grave covers to the pointer: from this far before its middle, so tall, both in metres, and this share of it wide. */
 const GRAVE = { before: 1.1, tall: 1.9, wide: 0.6 } as const;
-/** From how far along the road the viewer who asks for the cemetery sees it, in metres. */
-const GRAVES_FROM = -23;
-/** What a wheel's notch walks up the road, in metres. */
-const NOTCH = 4;
+/** Whoever goes up to a fighter, a grave or the place to hire at looks at them so high, in metres. */
+const MIDDLE = 1;
+/** How fast held keys move the viewer: over the ground, in a second, this share of how far off what they look at is; to the sides, in radians a second; and nearer, in notches of a wheel a second. */
+const BY_KEYS = { move: 0.8, turn: 1.2, nearer: 5 } as const;
 /** Frames further apart than this many seconds are drawn as if they weren't. */
 const LONGEST_FRAME = 0.1;
 const MS = 1000;
 
 /**
  * The camp in 3D: the band gathered in front, and beyond the bridge the road climbing past the buildings to the gate
- * of Hell. The player walks up and down the road by dragging or with the wheel, and picks whatever stands there by
- * buttons laid over the picture, so the camp also works with a keyboard and a screen reader.
+ * of Hell. The player drags the ground along to move, goes up to what they point at with the wheel, looks round with the
+ * right button, and picks whatever stands there by buttons laid over the picture, so the camp also works with a keyboard
+ * and a screen reader.
  */
 export function roadCampScene(drawnWith: CampDrawnWith): CampSceneMaker {
   return (...asked) => new RoadCampScene(drawnWith, ...asked);
@@ -96,7 +99,9 @@ class RoadCampScene implements CampScene {
   private readonly curtain: Curtain;
   private readonly library: ModelLibrary;
   private readonly resize = new ResizeObserver(() => this.fit());
-  private readonly stopListening: () => void;
+  private readonly hear: CampListener;
+  private readonly stopListening: readonly (() => void)[];
+  private readonly keys = new HeldKeys();
   private readonly pickables = new Map<string, Pickable>();
   private readonly signs = { cemetery: signpost("Cemetery", "Go to the cemetery"), camp: signpost("Camp", "Back to the camp") } as const;
   private readonly makeStage: (plan: RoadPlan) => CampStage;
@@ -112,6 +117,8 @@ class RoadCampScene implements CampScene {
   private belonged: ReadonlyMap<string, GroundPoint> = new Map();
   /** The fighter whom the viewer goes with to where they were sent, until the player goes elsewhere or picks another. */
   private followed: string | null = null;
+  /** What the viewer goes up to with the wheel, for as long as the pointer stays where it was: on the way it is seen elsewhere. */
+  private goal: { readonly pointer: PointerPlace; readonly spot: Vector3 | null } | null = null;
   /** Whether the player has seen the camp since they last came to it: only then does anybody walk. */
   private isLookedAt = false;
   private pointed: CampTarget | null = null;
@@ -122,6 +129,7 @@ class RoadCampScene implements CampScene {
     this.look = look;
     this.pick = pick;
     this.sheets = sheets;
+    this.hear = hear;
     this.still = still;
     // Whatever can be picked lies over the picture, so a click on the picture itself is one beside all of it.
     this.canvas = el("canvas", { className: "camp-canvas", attrs: { "aria-hidden": "true" }, onClick: () => this.pick(null) });
@@ -144,17 +152,18 @@ class RoadCampScene implements CampScene {
       clear: () => this.partOf(room()),
       still,
     });
-    this.stopListening = listenForDrags(this.element, {
-      drag: (right, down) => {
-        this.followed = null;
-        const metres = this.stage?.camera.metresPerPixel(this.element.clientHeight) ?? 0;
-        this.stage?.camera.move(down * metres * 2, -right * metres);
-      },
-      nearer: (notches) => {
-        this.followed = null;
-        this.stage?.camera.move(notches * NOTCH, 0);
-      },
-    });
+    this.stopListening = [
+      listenForDrags(this.element, {
+        drag: (right, down, from) => this.steer("moves", ({ camera }) => camera.drag(right, down, this.pointOf(from), this.element.clientHeight)),
+        nearer: (notches, to) => {
+          const goal = notches > 0 ? this.goalAt(to) : null;
+          this.steer("nears", ({ camera }) => camera.nearer(notches, goal?.spot ?? null));
+          this.goal = goal;
+        },
+        look: (turn, tilt) => this.steer("looksRound", ({ camera }) => camera.look(turn, tilt)),
+      }),
+      hearCameraKeys(this.element.ownerDocument.defaultView ?? window, this.keys),
+    ];
     this.resize.observe(this.element);
     this.setShown(true);
   }
@@ -217,6 +226,8 @@ class RoadCampScene implements CampScene {
       if (this.visit?.back) this.endVisit();
       return;
     }
+    // What was typed on another screen was not meant for the camp.
+    this.keys.letGoOfAll();
     this.last = performance.now();
     this.stale = true;
     this.engine.runRenderLoop(() => this.draw());
@@ -224,7 +235,7 @@ class RoadCampScene implements CampScene {
 
   dispose(): void {
     this.resize.disconnect();
-    this.stopListening();
+    for (const stop of this.stopListening) stop();
     this.element.remove();
     retireEngine(this.engine, () => this.scene.dispose());
   }
@@ -270,6 +281,7 @@ class RoadCampScene implements CampScene {
     if (!stage) return;
     const seconds = Math.min(LONGEST_FRAME, passed);
     this.lead(stage);
+    this.goByKeys(seconds);
     const moved = stage.update(seconds, this.engine.getRenderWidth() / this.engine.getRenderHeight(), !this.curtain.isClosed);
     this.goWith(stage.walkers);
     this.curtain.draw({ loading: this.loading, isReady: () => stage.isReady(), draw: () => stage.draw() }, passed);
@@ -342,6 +354,59 @@ class RoadCampScene implements CampScene {
     this.stale = true;
   }
 
+  /** The player moves the viewer by hand, which they can't while they read the missions. */
+  private steer(how: Steered, move: (stage: CampStage) => void): void {
+    if (!this.stage || (this.visit && !this.visit.back)) return;
+    this.leaveOff();
+    move(this.stage);
+    this.hear({ type: "steered", how });
+  }
+
+  /** Moves the viewer by the keys held. */
+  private goByKeys(seconds: number): void {
+    const move = this.keys.takeMove();
+    if (!move) return;
+    const { right, forward, turn, zoom } = move;
+    if (right !== 0 || forward !== 0) {
+      this.steer("moves", ({ camera }) => {
+        const metres = BY_KEYS.move * camera.bound.away * seconds;
+        camera.move(right * metres, forward * metres);
+      });
+    }
+    if (turn !== 0) this.steer("looksRound", ({ camera }) => camera.look(-turn * BY_KEYS.turn * seconds, 0));
+    if (zoom !== 0) this.steer("nears", ({ camera }) => camera.nearer(zoom * BY_KEYS.nearer * seconds, null));
+  }
+
+  /** The player goes elsewhere: the viewer neither goes with anybody any more nor up to anything. */
+  private leaveOff(): void {
+    this.followed = null;
+    this.goal = null;
+  }
+
+  /** What is pointed at, for as long as the pointer stays there: what comes under it on the way is something else. */
+  private goalAt(pointer: PointerPlace): NonNullable<RoadCampScene["goal"]> {
+    if (this.goal && this.goal.pointer.x === pointer.x && this.goal.pointer.y === pointer.y) return this.goal;
+    return { pointer, spot: this.spotAt(pointer) };
+  }
+
+  /** What is seen at a place in the window: whoever stands there, or the nearest of all that does, but not the ground seen through a building. */
+  private spotAt(pointer: PointerPlace): Vector3 | null {
+    const { stage, pointed } = this;
+    const pickable = this.pickableOf(pointed);
+    if (pickable && pointed?.kind !== "building") return pickable.at.add(new Vector3(0, MIDDLE, 0));
+    const seen = stage?.firstSeen(stage.camera.rayThrough(this.pointOf(pointer))) ?? null;
+    if (!pickable || pointed?.kind !== "building") return seen;
+    const isOfIt = seen !== null && Math.hypot(seen.x - pickable.at.x, seen.z - pickable.at.z) < pickable.ring / 2;
+    if (isOfIt) return seen;
+    const top = stage?.sites.topOf(pointed.id) ?? pickable.at.y;
+    return new Vector3(pickable.at.x, (pickable.at.y + top) / 2, pickable.at.z);
+  }
+
+  private pointOf({ x, y }: PointerPlace): PicturePoint {
+    const { left, top } = this.element.getBoundingClientRect();
+    return this.partOf({ left: x - left, top: y - top, wide: 0, high: 0 });
+  }
+
   /** Which part of the picture a part of the view is. */
   private partOf({ left, top, wide, high }: Room): PicturePart {
     const [width, height] = [Math.max(1, this.element.clientWidth), Math.max(1, this.element.clientHeight)];
@@ -403,12 +468,14 @@ class RoadCampScene implements CampScene {
     const { cemetery, camp } = this.signs;
     this.overlay.point(cemetery, pointAt(CEMETERY_GATE, groundUnderfoot(plan, CEMETERY_GATE)), "left");
     this.overlay.point(camp, Vector3.Zero(), "right");
-    const goTo = (spot: () => RoadSpot) => () => {
-      this.followed = null;
-      camera.goTo(spot());
+    cemetery.onclick = () => {
+      this.leaveOff();
+      camera.seeGraves();
     };
-    cemetery.onclick = goTo(() => ({ along: GRAVES_FROM, aside: -camera.leftmost }));
-    camp.onclick = goTo(() => COMING_IN);
+    camp.onclick = () => {
+      this.leaveOff();
+      camera.goTo(COMING_IN);
+    };
   }
 
   private showHire(at: Vector3): void {
@@ -484,6 +551,10 @@ class RoadCampScene implements CampScene {
   /** Only what is picked has a ring: what is pointed at lights up, and that is enough. */
   private ringPicked(): void {
     const selected = this.model?.selected ?? null;
-    this.stage?.ring([...this.pickables.values()].find(({ target }) => isSameTarget(target, selected)) ?? null);
+    this.stage?.ring(this.pickableOf(selected));
+  }
+
+  private pickableOf(target: CampTarget | null): Pickable | null {
+    return [...this.pickables.values()].find((pickable) => target !== null && isSameTarget(pickable.target, target)) ?? null;
   }
 }

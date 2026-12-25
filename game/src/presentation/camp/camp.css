@@ -121,13 +121,13 @@
   clip-path: var(--outline);
   pointer-events: auto;
 }
-/* Whatever the pointer is on lights up, and its name with it, and so does what is picked: the picture is brighter there, soft at the edge. A building that the player watches go up doesn't light up (`unlit`). */
+/* Whatever the pointer is on lights up, and its name with it, and so does what is picked: the picture is brighter there, soft at the edge. The nearer the viewer, the weaker the light (`--light`), or it would hide what they came to see. A building that the player watches go up doesn't light up (`unlit`). */
 .camp-covering:not(.unlit):is(.pointed, .selected) {
   mix-blend-mode: color-dodge;
   filter: blur(5px);
 }
 .camp-covering:not(.unlit):is(.pointed, .selected)::before {
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 47%, black) 58%, transparent);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) calc(47% * var(--light)), black) 58%, transparent);
 }
 /* The way to another part of the camp: an arrow at the edge of the picture it is off, clear of the card open there. */
 .camp-overlay > .camp-way[data-edge="left"] {

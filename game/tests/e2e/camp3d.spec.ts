@@ -1,5 +1,5 @@
 import { KIT_LAYOUT, band, card, funds, scene } from "./campPage.ts";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { drawingsWhile } from "./drawings.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
@@ -19,9 +19,11 @@ const WINDOW = { width: 960, height: 640 };
 /** How long a walk, or a building going up, may take: the camp moves on by a tenth of a second a frame at most, and the slowest of CI's machines draws one frame a second, so ten seconds in camp are a hundred there. */
 const WALKED = { timeout: 150_000 };
 const BUILT = WALKED;
-/** How far one drag moves the mouse down the camp, and one push of the wheel, in pixels. */
+/** How far one drag moves the mouse over the camp, and one push of the wheel, in pixels. */
 const DRAG = 250;
 const PUSH = 400;
+/** How far the mouse goes with its right button down, to look round to the side, in pixels. */
+const TURN = 80;
 /** The most pieces Chrome may draw a sheet in, and leave it at that: one in this window, some room left for another version of it. */
 const SHEET_DRAWN_ONCE = 4;
 /** What lights up under the mouse is at least so many times as bright as before, all in all. */
@@ -30,6 +32,8 @@ const LIT_UP = 1.2;
 const PIXEL = 3;
 /** A spot on the road with nobody on it. */
 const BARE = { x: 480, y: 420 };
+/** The picture's corner, where nothing stands wherever the player looks from. */
+const CORNER = { x: 0, y: 0 };
 /** How far a building's plate must have moved on the screen for the player to have walked on, in pixels. */
 const WALKED_ON = 60;
 /** This share of their way back to their seat a fighter has gone once they can't but be walking, and the most of it that one frame may show them go. */
@@ -85,7 +89,7 @@ async function plateDown(page: Page, id: string): Promise<number> {
 
 /** Puts the mouse on a thing in the camp, and expects it alone to light up, brighter in the picture than it was. */
 async function expectToLightUp(page: Page, thing: string): Promise<void> {
-  await page.mouse.move(BARE.x, BARE.y);
+  await page.mouse.move(CORNER.x, CORNER.y);
   const lit = scene(page).locator(".camp-covering.pointed");
   await expect(lit).toHaveCount(0);
   const clip = await covering(page, thing).boundingBox();
@@ -229,7 +233,7 @@ test.describe("on the computer that serves the game", () => {
     await page.getByRole("button", { name: "Close" }).click();
     await expect(page.locator("[data-fighter-card]")).toHaveCount(0);
     await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
-    await page.mouse.move(0, 0);
+    await page.mouse.move(CORNER.x, CORNER.y);
     await expect(page).toHaveScreenshot("cemetery-3d.png", { ...KIT_LAYOUT, ...DRAWN });
     await expectToLightUp(page, `grave ${id}`);
     await grave.click();
@@ -279,6 +283,44 @@ test("the player walks up the road to the gate by wheel, and back by dragging", 
   await expect.poll(away, WALKED).toBeLessThan(walked);
   // Walking on is no click beside the building picked.
   await expect(card(page, "bonesetters-tent")).toBeVisible();
+});
+
+/** How large a fighter is seen, in pixels from head to foot. */
+async function heightOf(fighter: Locator): Promise<number> {
+  return (await fighter.boundingBox())?.height ?? Number.NaN;
+}
+
+test("the player goes up to a fighter with the wheel, looks at them from the side with the right button and the keys, and comes back out to where they came in", async ({ page }) => {
+  await openCamp(page);
+  const hint = page.locator("[data-way]");
+  await expect(hint).toHaveCount(3);
+  const leader = band(page).first();
+  const [tall, tent] = [await heightOf(leader), await plateDown(page, "bonesetters-tent")];
+  await leader.hover();
+  // The mouse stays where it is, and the fighter comes to the middle of the picture.
+  await page.mouse.wheel(0, -PUSH * 2);
+  await expect.poll(() => heightOf(leader), WALKED).toBeGreaterThan(tall * 3);
+  await expect(leader).toBeInViewport({ ratio: 0.9 });
+
+  /** How far to the right of them a building up the road is seen: less, the further to the right the player looks. */
+  const beside = async () => ((await plate(page, "gaping-jaw").boundingBox())?.x ?? Number.NaN) - ((await leader.boundingBox())?.x ?? Number.NaN);
+  const ahead = await beside();
+  await page.mouse.move(BARE.x, BARE.y);
+  await page.mouse.down({ button: "right" });
+  await page.mouse.move(BARE.x + TURN, BARE.y, { steps: 5 });
+  await page.mouse.up({ button: "right" });
+  await expect.poll(beside, WALKED).toBeLessThan(ahead - WALKED_ON);
+  await expect(leader).toBeInViewport({ ratio: 0.9 });
+  await page.keyboard.down("KeyQ");
+  await expect.poll(beside, WALKED).toBeGreaterThan(ahead + WALKED_ON);
+  await page.keyboard.up("KeyQ");
+  await expect(leader).toBeInViewport({ ratio: 0.9 });
+  // What the player has done by now they needn't be told.
+  await expect(hint).toHaveCount(1);
+
+  await page.mouse.wheel(0, PUSH * 5);
+  await expect.poll(async () => Math.abs((await plateDown(page, "bonesetters-tent")) - tent), WALKED).toBeLessThan(1);
+  expect(await heightOf(leader)).toBeCloseTo(tall, 0);
 });
 
 test("the player walks up to the board where the band gathers, reads the missions there, and walks back", async ({ page }) => {

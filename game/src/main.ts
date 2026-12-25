@@ -27,6 +27,7 @@ import { UI_KIT_NOTES, UI_KIT_PICTURES } from "./themes/lootingHell/uiKits";
 import { campStyles } from "./composition/campStyles";
 import { CampStyles } from "./presentation/camp/campStyles";
 import { plainCampScene } from "./presentation/camp/plainCampScene";
+import { SteeringHint } from "./presentation/camp/steeringHint";
 import { noDragging } from "./presentation/dom/noDragging";
 import { afterBattleSounds } from "./presentation/sound/afterBattleSounds";
 import { buildingSounds } from "./presentation/sound/buildingSounds";
@@ -96,7 +97,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
   const game = composeGame({
     view: new DomStrategicView(
       app,
-      { styles, standIn: plainCampScene, hear: buildingSounds(sounds, () => performance.now() / 1000), ...editing },
+      { styles, standIn: plainCampScene, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), ...editing },
       new ParchmentBoard(MISSION_PICTURES),
       new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES),
       { options: [new OptionsTray(options, links).element], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },

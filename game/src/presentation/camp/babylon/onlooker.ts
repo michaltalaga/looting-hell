@@ -1,5 +1,5 @@
 import type { Vector3 } from "@babylonjs/core";
-import type { RoadSpot } from "../road/whereabouts";
+import type { CampView } from "../road/campView";
 import type { PicturePart, RoadCamera } from "./roadCamera";
 
 /** How long they still look at it once it is done, in seconds. */
@@ -11,7 +11,7 @@ export class Onlooker {
   private readonly clear: () => PicturePart;
   private readonly watched = new Set<string>();
   /** Where the viewer came from, and where they were taken; null while they are where they went themselves. */
-  private walk: { readonly from: RoadSpot; readonly to: RoadSpot } | null = null;
+  private walk: { readonly from: CampView; readonly to: CampView } | null = null;
   /** How long until they go back, in seconds; null until the work is done. */
   private lingers: number | null = null;
 

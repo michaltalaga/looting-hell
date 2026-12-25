@@ -1,0 +1,49 @@
+/* How to look about the camp, in the top left corner until the player knows, beside the tools of whoever makes the game. It is only read, so clicks go through it to the camp. */
+.camp-hud > .steering-hint {
+  top: 14px;
+  left: calc(20px + var(--tools-room));
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 5px 12px 6px 8px;
+  border: 1px solid #6b5230;
+  border-radius: 4px;
+  background: rgb(23 18 14 / 0.84);
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.25;
+  list-style: none;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.camp-hud > .steering-hint[hidden],
+.camp:not(:has(.camp-scene:is([data-state="ready"], [data-state="building"]))) .steering-hint {
+  display: none;
+}
+.steering-hint span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.steering-hint path + path {
+  fill: var(--gold);
+  stroke: var(--gold);
+}
+.steering-hint .by-touch {
+  display: none;
+}
+/* A narrow screen has no room for it beside the gold. */
+@media (max-width: 900px) {
+  .camp-hud > .steering-hint {
+    top: var(--hud-room);
+    left: 8px;
+  }
+}
+@media (pointer: coarse) {
+  .steering-hint .by-mouse {
+    display: none;
+  }
+  .steering-hint .by-touch {
+    display: flex;
+  }
+}

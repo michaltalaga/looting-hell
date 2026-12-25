@@ -11,6 +11,7 @@ import type { CampStyles } from "./campStyles";
 import type { Room } from "./road/missionBoard";
 import { Whereabouts } from "./road/whereabouts";
 import { StatusFold } from "./statusFold";
+import type { SteeringHint } from "./steeringHint";
 import type { FighterTypeEditor } from "./typeEditor";
 
 /** What the camp screen is drawn with. */
@@ -23,6 +24,8 @@ export interface CampScreenParts {
   readonly opensOn?: CampTarget | null;
   /** Told what happens in the camp before the player's eyes. */
   readonly hear?: CampListener;
+  /** Says how to look about the camp, until the player knows. */
+  readonly hint?: SteeringHint;
   /** Edits the types of the band's fighters, on a machine where that can be done. */
   readonly typeEditor?: FighterTypeEditor;
 }
@@ -167,7 +170,11 @@ export class CampScreen {
   }
 
   private make(setting: CampSetting): void {
-    const { styles, standIn, hear = () => undefined } = this.parts;
+    const { styles, standIn, hint } = this.parts;
+    const hear: CampListener = (moment) => {
+      this.parts.hear?.(moment);
+      hint?.hear(moment);
+    };
     const making = {};
     this.making = making;
     const raise = (makeScene: CampSceneMaker) => {
@@ -272,10 +279,10 @@ export class CampScreen {
     this.scene?.show(sceneModelOf(model, this.selected));
     this.element.setAttribute("aria-label", model.homeName);
     const parts = [
-      this.isStoodIn ? this.toMissions(model) : null,
+      this.isStoodIn ? this.toMissions(model) : this.parts.hint?.element,
       card ? el("aside", { className: "camp-card-slot", attrs: { "aria-label": "Chosen" } }, card, this.closeButton()) : null,
     ];
-    this.hud.replaceChildren(...parts.filter((part): part is HTMLElement => part !== null));
+    this.hud.replaceChildren(...parts.filter((part) => part != null));
   }
 
   /** Leaves for the board of missions, for a player who can't click the one standing in the camp. */

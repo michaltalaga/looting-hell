@@ -1,4 +1,5 @@
-import type { Scene, Vector3 } from "@babylonjs/core";
+import type { Ray, Scene } from "@babylonjs/core";
+import { Vector3 } from "@babylonjs/core";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { CampSceneModel, CampTarget, SceneBuilding, SceneFighter } from "../campScene";
 import { Goings } from "../onFoot/goings";
@@ -13,6 +14,8 @@ import { CEMETERY_GATE, layCemetery, markerOf, MARKERS } from "../road/cemetery"
 import { missionBoardOf } from "../road/gathering";
 import type { Scenery } from "../road/gathering";
 import type { GroundPoint, Standing } from "../road/ground";
+import { headroomOver } from "../road/headroom";
+import type { TallThing } from "../road/headroom";
 import type { RoadPlan } from "../road/roadPlan";
 import type { Whereabouts } from "../road/whereabouts";
 import { walkerOf } from "./bandWalker";
@@ -86,6 +89,7 @@ export class CampStage implements Curtained {
   readonly band: CampBand;
   /** The missions' sheets, on the board where the band gathers; null where there is none. */
   readonly sheets: MissionSheets | null;
+  private readonly scene: Scene;
   private readonly drawing: CampDrawing;
   private readonly look: CampLook;
   private readonly whereabouts: Whereabouts;
@@ -101,12 +105,15 @@ export class CampStage implements Curtained {
   private isPeopled = false;
   /** Whether what stands still has changed since the drawing was told of it. */
   private stale = true;
+  /** What the viewer goes over, not through. */
+  private tall: readonly TallThing[] = [];
 
   constructor(scene: Scene, plan: RoadPlan, look: CampLook, library: ModelLibrary, drawn: CampDrawingMaker, whereabouts: Whereabouts, { changed, rested, hear, clear, still }: StageListener) {
+    this.scene = scene;
     this.plan = plan;
     this.look = look;
     this.whereabouts = whereabouts;
-    this.camera = new RoadCamera(scene, plan, whereabouts);
+    this.camera = new RoadCamera(scene, plan, whereabouts, (at) => headroomOver(this.tall, at));
     this.onlooker = new Onlooker(this.camera, clear);
     const { throat } = plan;
     const { lamp } = look.gathering;
@@ -249,7 +256,11 @@ export class CampStage implements Curtained {
     if (this.walking.length > 0 || wereWalking.length > 0) this.stand();
     this.band.update(seconds);
     // Once for everything that came since the last frame: while the camp loads, that is many things.
-    if (this.stale) this.drawing.stand(this.models.drawn, this.sheets?.meshes ?? []);
+    if (this.stale) {
+      this.drawing.stand(this.models.drawn, this.sheets?.meshes ?? []);
+      this.tall = this.tallThings();
+      this.camera.stand();
+    }
     this.stale = false;
     this.drawing.update(seconds);
     return moved;
@@ -262,6 +273,22 @@ export class CampStage implements Curtained {
   private placeNow(id: string): readonly FighterPlace[] {
     const stance = this.goings.stanceOf(id);
     return stance ? [placeOf({ ...stance, id }, this.plan)] : [];
+  }
+
+  /** What the viewer looking this way sees first of what stands in the camp and of the ground, and where; null for the sky. */
+  firstSeen(way: Ray): Vector3 | null {
+    // Copies of one model stand elsewhere than their mesh says; they are the cemetery's fences and graves, low enough to look at the ground there.
+    const drawn = new Set(this.models.drawn.filter((mesh) => !mesh.hasThinInstances));
+    const met = this.scene.pickWithRay(way, (mesh) => drawn.has(mesh))?.pickedPoint;
+    const spots = [met, this.camera.groundMet(way)].filter((spot): spot is Vector3 => Boolean(spot));
+    return spots.toSorted((one, other) => Vector3.Distance(one, way.origin) - Vector3.Distance(other, way.origin))[0] ?? null;
+  }
+
+  private tallThings(): readonly TallThing[] {
+    return [
+      ...this.scenery.map(([name, thing]) => ({ room: thingOf(this.models.cornersOf(name), thing), top: this.models.topOf(name) ?? 0 })),
+      ...this.plan.plots.map((plot) => ({ room: thingOf(this.sites.cornersOf(plot.id), plot), top: this.sites.topOf(plot.id) ?? 0 })),
+    ];
   }
 
   /** Has everybody, and the beds, where they are now. */

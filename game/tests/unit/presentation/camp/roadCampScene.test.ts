@@ -281,13 +281,15 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       scene.show(CAMP);
       await draw();
       const far = spotOf(covering("smithy"));
-      const walk = (notches: number) => at("canvas").dispatchEvent(new WheelEvent("wheel", { deltaY: -100 * notches, bubbles: true, cancelable: true }));
-      walk(3);
+      covering("smithy").dispatchEvent(new Event("pointerenter"));
+      at("canvas").dispatchEvent(new WheelEvent("wheel", { deltaY: -300, clientX: (far.x + far.right) / 2, clientY: (far.y + far.foot) / 2, bubbles: true, cancelable: true }));
       await draw();
       const near = spotOf(covering("smithy"));
       expect(near.right - near.x).toBeGreaterThan(far.right - far.x);
-      walk(40);
+      expect(covering("smithy").style.display).toBe("");
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyW", bubbles: true }));
       await draw(40);
+      document.body.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyW", bubbles: true }));
       expect(covering("smithy").style.display).toBe("none");
     });
 
@@ -587,21 +589,132 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(camera().position.equalsWithEpsilon(gone, 0.01)).toBe(true);
   });
 
-  it("walks up the road with the wheel and back by dragging, no further than its ends", async () => {
-    scene.show(CAMP);
-    await draw();
-    const start = camera().position.z;
-    at("canvas").dispatchEvent(new WheelEvent("wheel", { deltaY: -300, bubbles: true, cancelable: true }));
-    await draw(12);
-    expect(camera().position.z).toBeGreaterThan(start + 8);
-    const pointer = (type: string, x: number, y: number) => at("canvas").dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }), { pointerId: 1 }));
-    pointer("pointerdown", 600, 700);
-    pointer("pointermove", 500, 0);
-    pointer("pointermove", 400, -9000);
-    pointer("pointerup", 400, -9000);
-    await draw(20);
-    expect(camera().position.z).toBeCloseTo(start, 1);
-    expect(camera().position.x).toBeGreaterThan(1);
+  describe("looking about", () => {
+    const EYE = 1.6;
+    const pointer = (type: string, x: number, y: number, button = 0) => at("canvas").dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button }), { pointerId: 1 }));
+    const sweep = (from: readonly [number, number], to: readonly [number, number], button = 0) => {
+      pointer("pointerdown", ...from, button);
+      pointer("pointermove", ...to);
+      pointer("pointerup", ...to, button);
+    };
+    const RIGHT = 2;
+    const wheel = (notches: number, x = SIZE.width / 2, y = SIZE.height / 2) => at("canvas").dispatchEvent(new WheelEvent("wheel", { deltaY: -100 * notches, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    const key = (type: "keydown" | "keyup", code: string) => document.body.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
+    /** How far off the middle of the picture a spot in the camp is seen, as a share of the way to its edge. */
+    const offMiddle = (spot: Vector3) => {
+      const { x, y } = Vector3.TransformCoordinates(spot, camera().getViewMatrix(true).multiply(camera().getProjectionMatrix(true)));
+      return Math.hypot(x, y);
+    };
+    /** Where a fighter's button lies in the window: over their figure. */
+    const figureOf = (id: string) => {
+      const { style } = at(`[data-fighter="${id}"]`);
+      const [, x, y] = /translate\((-?[\d.]+)px, (-?[\d.]+)px\)/.exec(style.transform) ?? [];
+      return { x: Number(x), y: Number(y) };
+    };
+
+    it("goes up to whoever is pointed at with the wheel, whatever comes under the pointer on the way, and straight back to where the player came in", async () => {
+      scene.show(CAMP);
+      await draw();
+      const start = camera().position.clone();
+      const { fighters } = whereabouts.band;
+      const fighter = fighters.find(({ id }) => id === "b");
+      if (!fighter) throw new Error("Nobody there");
+      const { x, y } = figureOf("b");
+      at('[data-fighter="b"]').dispatchEvent(new MouseEvent("pointerenter"));
+      for (let notch = 0; notch < 12; notch++) {
+        wheel(1, x, y);
+        await draw(1);
+      }
+      await draw(10);
+      const them = new Vector3(fighter.x, EYE, fighter.z);
+      expect(Vector3.Distance(camera().position, them)).toBeLessThan(6);
+      expect(offMiddle(them)).toBeLessThan(0.4);
+      sweep([600, 400], [750, 300], RIGHT);
+      wheel(-15);
+      await draw(10);
+      expect(camera().position.equalsWithEpsilon(start, 0.01)).toBe(true);
+      expect(camera().rotation.y).toBeCloseTo(0, 3);
+    });
+
+    it("lights up whoever is pointed at less from near, so that they can be seen", async () => {
+      const light = () => Number(at('[data-covers="fighter b"]').style.getPropertyValue("--light"));
+      scene.show(CAMP);
+      await draw();
+      expect(light()).toBe(1);
+      const { x, y } = figureOf("b");
+      at('[data-fighter="b"]').dispatchEvent(new MouseEvent("pointerenter"));
+      wheel(12, x, y);
+      await draw(10);
+      expect(light()).toBeGreaterThan(0);
+      expect(light()).toBeLessThan(0.5);
+    });
+
+    it("moves with the ground under the pointer, no further back than the camp's near end", async () => {
+      scene.show(CAMP);
+      await draw();
+      const start = camera().position.clone();
+      sweep([600, 500], [600, 600]);
+      await draw(5);
+      expect(camera().position.z).toBeGreaterThan(start.z + 1);
+      sweep([600, 700], [400, -9000]);
+      await draw(10);
+      expect(camera().position.z).toBeGreaterThan(start.z - 12);
+      expect(camera().position.x).toBeGreaterThan(1);
+    });
+
+    it("turns to what it looks at from the side and from above, but neither round behind it nor under the ground", async () => {
+      scene.show(CAMP);
+      await draw();
+      const start = camera().position.clone();
+      const middle = new Vector3(0, 1, 0);
+      const seen = offMiddle(middle);
+      sweep([600, 400], [700, 440], RIGHT);
+      await draw(5);
+      expect(camera().position.x).toBeLessThan(start.x - 5);
+      expect(camera().position.y).toBeGreaterThan(start.y + 2);
+      expect(offMiddle(middle)).toBeCloseTo(seen, 1);
+      sweep([600, 400], [9000, -9000], RIGHT);
+      await draw(5);
+      expect(camera().position.z).toBeLessThan(0);
+      expect(camera().position.y).toBeGreaterThan(EYE);
+    });
+
+    it("moves, turns and nears by the keys of a battle too, for as long as they are held, and not while the player is elsewhere", async () => {
+      scene.show(CAMP);
+      await draw();
+      const start = camera().position.clone();
+      key("keydown", "KeyW");
+      await draw(5);
+      key("keyup", "KeyW");
+      await draw(5);
+      const on = camera().position.clone();
+      expect(on.z).toBeGreaterThan(start.z + 3);
+      await draw(5);
+      expect(camera().position.equalsWithEpsilon(on, 0.01)).toBe(true);
+      key("keydown", "KeyE");
+      key("keydown", "Equal");
+      await draw(5);
+      key("keyup", "KeyE");
+      key("keyup", "Equal");
+      expect(camera().rotation.y).toBeGreaterThan(0.1);
+      expect(camera().position.y).toBeLessThan(on.y);
+      await draw(5);
+      const before = camera().position.clone();
+      scene.setShown(false);
+      key("keydown", "KeyD");
+      scene.setShown(true);
+      await draw(5);
+      expect(camera().position.equalsWithEpsilon(before, 0.01)).toBe(true);
+    });
+
+    it("tells each way the player looks about", async () => {
+      scene.show(CAMP);
+      await draw();
+      sweep([600, 500], [600, 520]);
+      sweep([600, 500], [600, 520], RIGHT);
+      wheel(1);
+      expect(moments).toEqual([{ type: "steered", how: "moves" }, { type: "steered", how: "looksRound" }, { type: "steered", how: "nears" }]);
+    });
   });
 
   it("comes into sight whole: hidden and undrawn until everything in it is there", async () => {
@@ -639,11 +752,11 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
   });
 
   it("starts where on the road the player went last, once drawn anew", async () => {
-    whereabouts.spot = { along: 12, aside: -2 };
+    whereabouts.view = { x: -2, z: 22, up: 1, away: 10, turn: 0, tilt: 0.3 };
     scene.show(CAMP);
     await draw();
-    expect(camera().position.z).toBeCloseTo(12, 0);
-    expect(camera().position.x).toBeCloseTo(-2, 0);
+    expect(camera().position.z).toBeCloseTo(22 - 10 * Math.cos(0.3), 1);
+    expect(camera().position.x).toBeCloseTo(-2, 1);
   });
 
   it("rests while it is put away", async () => {

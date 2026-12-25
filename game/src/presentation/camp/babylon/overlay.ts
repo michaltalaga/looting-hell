@@ -1,5 +1,6 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import type { Camera } from "@babylonjs/core";
+import { shareOf } from "../road/campView";
 import { outlineOf } from "./outline";
 
 /** A button laid over the 3D picture where the thing it stands for is seen. */
@@ -33,7 +34,9 @@ const SMALLEST = { width: 22, height: 30 } as const;
 /** A sign at the picture's edge hangs this far down it, as a share of its height: over the bare ground nearest the viewer, clear of the buildings. */
 const SIGNS_DOWN = 0.9;
 /** Nothing is so wide that any of it is in the picture while its middle is this far off its side, as a share of the picture's width. */
-const FAR_OFF = 0.5;
+const FAR_OFF = 1;
+/** What is pointed at is lit with all of its light from the first of these on, in metres, and with no less than this share of it from the second: a strong light would hide what the viewer went up to see. */
+const LIT = { far: 12, near: 5, least: 0.25 } as const;
 /** Of two things of a kind the nearer one is on top: from this, their distance from the viewer is taken, in metres. What covers a thing lies under every button, and a sign at the picture's edge over them all. */
 const ON_TOP = { signs: 1500, buttons: 1000, coverings: 500 } as const;
 
@@ -117,6 +120,7 @@ export class Overlay {
       element.style.height = `${(Math.max(...outline.map(({ y }) => y)) - top).toFixed(1)}px`;
       element.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
       element.style.setProperty("--outline", `polygon(${outline.map(({ x, y }) => `${(x - left).toFixed(1)}px ${(y - top).toFixed(1)}px`).join(", ")})`);
+      element.style.setProperty("--light", lightAt(Vector3.Distance(middle, camera.globalPosition)).toFixed(2));
       element.style.zIndex = layerOf(ON_TOP.coverings, middle, camera);
     }
   }
@@ -127,6 +131,11 @@ export class Overlay {
     sign.style.zIndex = String(ON_TOP.signs);
     sign.style.transform = `translateY(${(SIGNS_DOWN * height).toFixed(1)}px)`;
   }
+}
+
+/** How strong the light on a thing so far off is, as a share of the strongest. */
+function lightAt(away: number): number {
+  return LIT.least + (1 - LIT.least) * shareOf(away, LIT.near, LIT.far);
 }
 
 function layerOf(onTop: number, at: Vector3, camera: Camera): string {

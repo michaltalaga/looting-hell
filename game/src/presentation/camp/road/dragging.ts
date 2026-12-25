@@ -1,9 +1,17 @@
-/** What a drag, a wheel or a pinch over the camp asks for: to move with the pointer, or to go nearer (positive) or further. A wheel turned sideways moves it as a drag does. */
+/** A place in the window, in pixels. */
+export interface PointerPlace {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** What the mouse or fingers over the camp ask for: a drag, to move; a wheel or a pinch, to go nearer or further; a drag with another button, or two fingers turned, to look round. A wheel turned sideways moves as a drag does. */
 export interface Dragged {
-  /** The pointer moved this many pixels, the ground under it with it. */
-  drag(right: number, down: number): void;
-  /** Goes this many notches of a wheel nearer. */
-  nearer(notches: number): void;
+  /** The pointer moved this many pixels from a place, the ground under it with it. */
+  drag(right: number, down: number, from: PointerPlace): void;
+  /** Goes this many notches of a wheel nearer, or further where less than 0, to what is seen at a place. */
+  nearer(notches: number, to: PointerPlace): void;
+  /** Turns to look at the same thing from the side: this far to the right, and this much further down, in radians. */
+  look(turn: number, tilt: number): void;
 }
 
 /** A pointer that has moved less than this many pixels was a click. */
@@ -11,15 +19,25 @@ const CLICK_WITHIN = 6;
 /** One notch of a mouse wheel, in the pixels it reports, and how far two fingers part for as much, in pixels. */
 const NOTCH = 100;
 const PINCH_NOTCH = 40;
+/** How far one looks round for each pixel of a drag, in radians. */
+const LOOK_PER_PIXEL = 0.005;
+const MAIN_BUTTON = 0;
+
+/** A pointer that is down: where it is, and whether it looks round, as every button of a mouse but the main one does. */
+interface Down extends PointerPlace {
+  readonly looks: boolean;
+}
 
 /** Listens to an element, buttons over it included, for drags, wheels and pinches; a drag that ends over a button doesn't press it. Returns what stops it. */
 export function listenForDrags(element: HTMLElement, dragged: Dragged): () => void {
-  const pointers = new Map<number, { x: number; y: number }>();
+  const pointers = new Map<number, Down>();
   let moved = 0;
   let swept = false;
-  const spanOf = () => {
+  /** How far apart two fingers are, which way one is from the other, and the middle between them. */
+  const fingers = () => {
     const [a, b] = [...pointers.values()];
-    return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+    if (!a || !b) return null;
+    return { span: Math.hypot(a.x - b.x, a.y - b.y), way: Math.atan2(b.y - a.y, b.x - a.x), middle: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
   };
   const listeners = {
     pointerdown: (event: PointerEvent) => {
@@ -27,19 +45,24 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged): () => vo
         moved = 0;
         swept = false;
       }
-      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY, looks: event.button !== MAIN_BUTTON });
     },
     pointermove: (event: PointerEvent) => {
       const from = pointers.get(event.pointerId);
       if (!from) return;
-      const before = spanOf();
+      const before = fingers();
       const step = { x: event.clientX - from.x, y: event.clientY - from.y };
       moved += Math.hypot(step.x, step.y);
-      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      pointers.set(event.pointerId, { ...from, x: event.clientX, y: event.clientY });
       if (moved < CLICK_WITHIN) return;
       swept = true;
-      if (pointers.size === 1) dragged.drag(step.x, step.y);
-      else dragged.nearer((spanOf() - before) / PINCH_NOTCH);
+      const now = fingers();
+      if (before && now) {
+        dragged.nearer((now.span - before.span) / PINCH_NOTCH, now.middle);
+        // The camp turns with the fingers, so the viewer turns the other way.
+        dragged.look(-turnBetween(before.way, now.way), 0);
+      } else if (from.looks) dragged.look(step.x * LOOK_PER_PIXEL, step.y * LOOK_PER_PIXEL);
+      else dragged.drag(step.x, step.y, { x: from.x, y: from.y });
     },
     pointerup: (event: PointerEvent) => {
       pointers.delete(event.pointerId);
@@ -49,8 +72,13 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged): () => vo
     },
     wheel: (event: WheelEvent) => {
       event.preventDefault();
-      dragged.nearer(-event.deltaY / NOTCH);
-      if (event.deltaX !== 0) dragged.drag(-event.deltaX, 0);
+      const at = { x: event.clientX, y: event.clientY };
+      if (event.deltaY !== 0) dragged.nearer(-event.deltaY / NOTCH, at);
+      if (event.deltaX !== 0) dragged.drag(-event.deltaX, 0, at);
+    },
+    // The right button looks round, so it opens no menu, wherever it is let go.
+    contextmenu: (event: MouseEvent) => {
+      if (swept || (event.target instanceof Node && element.contains(event.target))) event.preventDefault();
     },
     click: (event: MouseEvent) => {
       if (!swept) return;
@@ -67,6 +95,7 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged): () => vo
   view.addEventListener("pointermove", listeners.pointermove);
   view.addEventListener("pointerup", listeners.pointerup);
   view.addEventListener("pointercancel", listeners.pointercancel);
+  view.addEventListener("contextmenu", listeners.contextmenu);
   return () => {
     element.removeEventListener("pointerdown", listeners.pointerdown);
     element.removeEventListener("wheel", listeners.wheel);
@@ -74,5 +103,11 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged): () => vo
     view.removeEventListener("pointermove", listeners.pointermove);
     view.removeEventListener("pointerup", listeners.pointerup);
     view.removeEventListener("pointercancel", listeners.pointercancel);
+    view.removeEventListener("contextmenu", listeners.contextmenu);
   };
+}
+
+/** How far from one way to another, the shorter way round, in radians. */
+function turnBetween(from: number, to: number): number {
+  return Math.atan2(Math.sin(to - from), Math.cos(to - from));
 }

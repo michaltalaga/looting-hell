@@ -1,4 +1,6 @@
 import type { BattleFighter } from "../../domain/battle/battleState";
+import { HeldKeys, movesCamera } from "../dom/cameraKeys";
+import type { CameraMove } from "../dom/cameraKeys";
 import { listenForClicks } from "../dom/clicks";
 import { el } from "../dom/elements";
 import type { EngineFactory } from "./babylon/battleStage";
@@ -12,30 +14,6 @@ const MS_PER_SECOND = 1000;
 const PAN_SPEED = 14;
 const TURN_SPEED = 1.6;
 const ZOOM_SPEED = 1.2;
-/** What each key moves while it is held: the aim to the right and forward, the turn, the zoom. */
-interface CameraMove {
-  readonly right?: number;
-  readonly forward?: number;
-  readonly turn?: number;
-  readonly zoom?: number;
-}
-const CAMERA_KEYS: Readonly<Record<string, CameraMove>> = {
-  KeyW: { forward: 1 },
-  ArrowUp: { forward: 1 },
-  KeyS: { forward: -1 },
-  ArrowDown: { forward: -1 },
-  KeyA: { right: -1 },
-  ArrowLeft: { right: -1 },
-  KeyD: { right: 1 },
-  ArrowRight: { right: 1 },
-  KeyQ: { turn: 1 },
-  KeyE: { turn: -1 },
-  Equal: { zoom: 1 },
-  NumpadAdd: { zoom: 1 },
-  Minus: { zoom: -1 },
-  NumpadSubtract: { zoom: -1 },
-};
-
 /** What the player does on the board, beyond moving the camera. */
 export interface BoardInput {
   /** A press that didn't drag, at these canvas pixels, with Shift held or not. */
@@ -61,9 +39,7 @@ export class BattleViewport<Stage extends BoardStage> {
   private shown: Stage;
   private readonly resizes: ResizeObserver | null;
   private readonly meter = new FrameRateMeter();
-  private readonly held = new Set<string>();
-  /** Camera keys pressed since the last frame: one let go before a slow frame comes still moves the camera for that frame. */
-  private readonly pressed = new Set<string>();
+  private readonly keys = new HeldKeys();
   private readonly listening = new AbortController();
   private input: BoardInput | null = null;
 
@@ -106,7 +82,7 @@ export class BattleViewport<Stage extends BoardStage> {
 
   /** Whether this key, the camera's or one of the input's holdable ones, is down now. */
   isHeld(code: string): boolean {
-    return this.held.has(code);
+    return this.keys.isHeld(code);
   }
 
   /** Calls `frame` before every picture from now on, with the seconds since the last one. */
@@ -120,8 +96,8 @@ export class BattleViewport<Stage extends BoardStage> {
   tick(seconds: number): void {
     const reading = this.meter.tick(seconds);
     if (reading) this.showFrameRate(reading);
-    for (const key of new Set([...this.held, ...this.pressed])) this.moveCamera(CAMERA_KEYS[key] ?? {}, seconds);
-    this.pressed.clear();
+    const move = this.keys.takeMove();
+    if (move) this.moveCamera(move, seconds);
   }
 
   /** Puts a tag over the head of each of these fighters, made by `label` and redrawn only when `shown` changes. */
@@ -153,7 +129,7 @@ export class BattleViewport<Stage extends BoardStage> {
     this.frameRate.replaceChildren(el("strong", {}, `${Math.round(perSecond)} FPS`), el("span", {}, `${frameMs.toFixed(1)} ms`));
   }
 
-  private moveCamera({ right = 0, forward = 0, turn = 0, zoom = 0 }: CameraMove, seconds: number): void {
+  private moveCamera({ right, forward, turn, zoom }: CameraMove, seconds: number): void {
     this.stage.pan(right * PAN_SPEED * seconds, forward * PAN_SPEED * seconds);
     this.stage.turn(turn * TURN_SPEED * seconds);
     this.stage.zoom(zoom * ZOOM_SPEED * seconds);
@@ -167,21 +143,19 @@ export class BattleViewport<Stage extends BoardStage> {
     keys.addEventListener("keydown", (event) => this.keyDown(event), { signal });
     keys.addEventListener("keyup", (event) => {
       // Let go on its own, Alt opens the browser's menu.
-      if (this.held.delete(event.code) && isAlt(event.code)) event.preventDefault();
+      if (this.keys.letGo(event.code) && isAlt(event.code)) event.preventDefault();
     }, { signal });
-    for (const left of [keys, this.canvas.ownerDocument.defaultView]) left?.addEventListener("blur", () => this.held.clear(), { signal });
+    for (const left of [keys, this.canvas.ownerDocument.defaultView]) left?.addEventListener("blur", () => this.keys.letGoOfAll(), { signal });
     // Firefox may open its menu all the same, and then the page never hears that Alt was let go: the mouse tells.
     this.canvas.addEventListener("pointermove", (event) => {
-      if (!event.altKey) { for (const code of [...this.held].filter(isAlt)) this.held.delete(code); }
+      if (!event.altKey) this.keys.letGoOfAll(isAlt);
     });
   }
 
   private keyDown(event: KeyboardEvent): void {
     const { code } = event;
-    const movesCamera = code in CAMERA_KEYS;
-    if (movesCamera || this.input?.holdable.includes(code)) {
-      this.held.add(code);
-      if (movesCamera) this.pressed.add(code);
+    if (movesCamera(code) || this.input?.holdable.includes(code)) {
+      this.keys.press(code);
       // Held with Alt, these keys are the browser's too: its menu, the page before this one, the address bar.
       if (event.altKey) event.preventDefault();
     } else if (event.target === this.canvas && this.input?.key(code)) event.preventDefault();

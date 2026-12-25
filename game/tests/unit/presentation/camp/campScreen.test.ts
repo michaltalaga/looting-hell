@@ -10,6 +10,7 @@ import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget
 import { PICKED } from "../../../../src/presentation/dom/clicks";
 import { CampScreen } from "../../../../src/presentation/camp/campScreen";
 import type { CampScreenParts } from "../../../../src/presentation/camp/campScreen";
+import { COMING_IN } from "../../../../src/presentation/camp/road/campView";
 import type { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
 import { context, newCampaign, run, withLevels } from "../../support/fixtures";
 import { campStyles, settle, twoLooks } from "./campFixtures";
@@ -143,24 +144,24 @@ describe("the camp screen", () => {
     const first = sceneNow();
     screen.render(model, () => undefined);
     expect(made.camp).toHaveLength(1);
-    first.whereabouts.spot = { along: 12, aside: 0 };
+    first.whereabouts.view = { ...COMING_IN, z: 12 };
     screen.render({ ...model, warbandType: "landsknechts" }, () => undefined);
     await settle();
     expect(first.disposed).toBe(true);
     expect(made.camp).toHaveLength(2);
-    expect(sceneNow().whereabouts.spot).toBeNull();
+    expect(sceneNow().whereabouts.view).toBeNull();
   });
 
   it("still knows how the buildings were seen last once the player is back at camp, so what changed meanwhile is shown, but not another warband's", async () => {
     open();
     await settle();
-    sceneNow().whereabouts.spot = { along: 12, aside: 0 };
+    sceneNow().whereabouts.view = { ...COMING_IN, z: 12 };
     sceneNow().whereabouts.buildings.set("gaping-jaw", { level: 1, model: "/jaw-1.glb", over: "/empty.glb", share: 1 });
     screen.dispose();
     screen.render(model, () => undefined);
     await settle();
     expect(made.camp).toHaveLength(2);
-    expect([sceneNow().whereabouts.spot, sceneNow().whereabouts.buildings.get("gaping-jaw")?.level]).toEqual([null, 1]);
+    expect([sceneNow().whereabouts.view, sceneNow().whereabouts.buildings.get("gaping-jaw")?.level]).toEqual([null, 1]);
     screen.render({ ...model, warbandType: "landsknechts" }, () => undefined);
     await settle();
     expect(sceneNow().whereabouts.buildings.size).toBe(0);
@@ -174,14 +175,14 @@ describe("the camp screen", () => {
     await settle();
     expect(card()?.querySelector("img")?.getAttribute("src")).toBe("leader.png");
     const before = sceneNow();
-    before.whereabouts.spot = { along: 12, aside: 0 };
+    before.whereabouts.view = { ...COMING_IN, z: 12 };
     drawIn("pixel");
     await settle();
     expect(before.disposed).toBe(true);
     expect(made.camp).toHaveLength(2);
     expect(sceneNow().setting).toEqual(styles.settingFor("mad-megs-mob"));
     expect(sceneNow().shown.at(-1)?.selected).toEqual(LEADER);
-    expect(sceneNow().whereabouts.spot).toEqual({ along: 12, aside: 0 });
+    expect(sceneNow().whereabouts.view).toEqual({ ...COMING_IN, z: 12 });
     expect(card()?.querySelector("img")?.getAttribute("src")).toBe("pixels/leader.png");
   });
 
