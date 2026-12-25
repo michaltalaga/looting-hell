@@ -175,17 +175,16 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await expect(page.getByTestId("ledger-total")).toHaveText(String(285 + gained - 92));
 });
 
-test("the same seed fights the same battle", async ({ page, browser }) => {
+test("the same seed fights the same battle", async ({ page, openElsewhere }) => {
   const fight = async (target: Page) => {
     await chooseMission(target);
     await target.getByRole("button", { name: "Quick battle" }).click();
     // The words shown, without the hidden name that a drawn figure holds until its picture is taken.
     return target.getByTestId("fates").innerText();
   };
-  const other = await browser.newPage();
+  const other = await openElsewhere();
   await startGame(other);
   expect(await fight(page)).toBe(await fight(other));
-  await other.close();
 });
 
 test("the campaign survives a reload", async ({ page }) => {

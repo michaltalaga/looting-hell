@@ -70,7 +70,7 @@ test("a game is deleted only once the player confirms", async ({ page }) => {
   await expect(page.locator("[data-game]")).toHaveCount(0);
 });
 
-test("a guest's games move to their account when they sign in, and follow the account to another browser", async ({ page, browser }) => {
+test("a guest's games move to their account when they sign in, and follow the account to another browser", async ({ page, openElsewhere }) => {
   await openGames(page);
   const gameId = await newGame(page, "Mad Meg's mob");
 
@@ -79,11 +79,10 @@ test("a guest's games move to their account when they sign in, and follow the ac
   await expect(page.locator(`[data-game="${gameId}"]`)).toBeVisible();
   await expect(page.getByText(/playing as a guest/)).toHaveCount(0);
 
-  const elsewhere = await browser.newPage();
+  const elsewhere = await openElsewhere();
   await signInAs(elsewhere);
   await elsewhere.goto("/games");
   await expect(elsewhere.locator(`[data-game="${gameId}"]`)).toBeVisible();
-  await elsewhere.close();
 
   await page.goto("/account");
   await page.getByRole("button", { name: "Sign out" }).click();
