@@ -27,7 +27,7 @@ const WRANGLER_VARS = Object.entries(TEST_SETTINGS).map(([name, value]) => `--va
  * heavily that other tests beside them time out (CI has two cores), so they run after the others, one at a time.
  */
 const HEAVY_3D_SPECS = ["**/tactics.spec.ts", "**/trial.spec.ts", "**/camp3d.spec.ts", "**/afterBattle3d.spec.ts", "**/admin/battlefield.spec.ts", "**/admin/fromTheGame.spec.ts"];
-/** How long those specs wait for what a frame draws, such as a tag over a fighter's head: one frame drawn on the CPU can take longer than Playwright's own 5 s. */
+/** How long those specs wait for what a frame draws, such as a tag over a fighter's head: one frame drawn on the CPU can take longer than what the others wait. */
 const HEAVY_3D_EXPECT_TIMEOUT_MS = 30_000;
 /**
  * How often one of those specs' tests is tried again on CI once it failed: how long a frame drawn on the CPU takes varies
@@ -36,8 +36,15 @@ const HEAVY_3D_EXPECT_TIMEOUT_MS = 30_000;
 const HEAVY_3D_RETRIES = ON_CI ? 1 : 0;
 /** Their screenshots are named for the browser, as the other projects' are, not for the project. */
 const SAME_BROWSER_SNAPSHOTS = "{snapshotDir}/{testFileDir}/{testFileName}-snapshots/{arg}-chromium{-snapshotSuffix}{ext}";
-/** How every project compares screenshots. */
-const EXPECT = { toHaveScreenshot: { maxDiffPixels: MAX_DIFF_PIXELS } };
+/**
+ * How long a test may take and how long it waits for one thing. Playwright's own 30 s and 5 s are too close: CI's machines
+ * differ by half in speed, tests of 17 s took 26 on a slow one, and one that stood still for some seconds failed a test
+ * whose screen was right. Waiting longer costs a passing test nothing.
+ */
+const TEST_TIMEOUT_MS = 90_000;
+const EXPECT_TIMEOUT_MS = 20_000;
+/** What every project expects of a page: how long it waits for it, and how it compares screenshots. */
+const EXPECT = { timeout: EXPECT_TIMEOUT_MS, toHaveScreenshot: { maxDiffPixels: MAX_DIFF_PIXELS } };
 /** Browser options every project shares. */
 const CHROMIUM = {
   ...devices["Desktop Chrome"],
@@ -55,6 +62,7 @@ export default defineConfig<PageOptions>({
   // Outside CI, a missing screenshot baseline is written (look at it before committing it). CI never
   // writes one, so a baseline that wasn't committed fails CI.
   updateSnapshots: ON_CI ? "none" : "missing",
+  timeout: TEST_TIMEOUT_MS,
   expect: EXPECT,
   use: {
     baseURL: BASE_URL,
