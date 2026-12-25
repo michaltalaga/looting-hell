@@ -22,13 +22,21 @@ export interface Things {
   readonly at: readonly Omit<Thing, "model">[];
 }
 
+/** One of many things of a model: where it stands, and its points furthest out, in the world, found once they are asked for. */
+interface Copy {
+  readonly at: Matrix;
+  outline: readonly Vector3[] | null;
+}
+
 /** A thing in the camp, or many of one model, by what it was asked for as. */
 interface Placed {
   readonly key: string;
   readonly node: TransformNode;
+  /** Each of many; none for one thing, whose node stands where it does. */
+  readonly copies: readonly Copy[];
   /** Its highest point, in the world: the ground until its model has loaded. */
   top: number;
-  /** Its points furthest out, in the world, found once they are asked for; none until its model has loaded. */
+  /** Its points furthest out, in the world, or as their model has them for many, found once they are asked for. */
   outline: readonly Vector3[] | null;
 }
 
@@ -71,7 +79,7 @@ export class CampModels {
   placeAll(name: string, things: Things): void {
     if (things.at.length === 0) return this.remove(name);
     this.put(name, things, things.model, (placed, model) => {
-      const { root, meshes } = modelAtAll(model, name, things.at.map(placeMatrix), (mesh) => {
+      const { root, meshes } = modelAtAll(model, name, placed.copies.map(({ at }) => at), (mesh) => {
         // Where the copies stand is kept with a mesh's shape, which other copies of the model share.
         mesh.makeGeometryUnique();
         this.dress.still(mesh);
@@ -101,12 +109,14 @@ export class CampModels {
     return this.things.get(name)?.top ?? null;
   }
 
-  /** The points of a thing furthest out on every side: what it covers, from wherever it is seen. None until its model has loaded. */
-  outlineOf(name: string): readonly Vector3[] {
+  /** The points of a thing, or of one of many, furthest out on every side: what it covers, from wherever it is seen. None until its model has loaded. */
+  outlineOf(name: string, copy = 0): readonly Vector3[] {
     const placed = this.things.get(name);
-    if (!placed) return [];
-    placed.outline ??= furthestOut(this.meshes.get(placed) ?? []);
-    return placed.outline;
+    const meshes = placed && this.meshes.get(placed);
+    if (!placed || !meshes) return [];
+    const outline = placed.outline ??= furthestOut(meshes, placed.copies.length > 0 ? "small" : "large");
+    const one = placed.copies[copy];
+    return one ? one.outline ??= outline.map((point) => Vector3.TransformCoordinates(point, one.at)) : outline;
   }
 
   /** What a thing is drawn of: null until its model has loaded, and nothing if it couldn't be. */
@@ -140,7 +150,8 @@ export class CampModels {
     const key = JSON.stringify(asked);
     if (this.things.get(name)?.key === key) return;
     this.remove(name);
-    const placed: Placed = { key, node: new TransformNode(name, this.scene), top: "height" in asked ? asked.height : 0, outline: [] };
+    const copies = "at" in asked ? asked.at.map((thing) => ({ at: placeMatrix(thing), outline: null })) : [];
+    const placed: Placed = { key, node: new TransformNode(name, this.scene), copies, top: "height" in asked ? asked.height : 0, outline: null };
     this.things.set(name, placed);
     const load = this.load(placed, model, stand).finally(() => this.loads.delete(load));
     this.loads.add(load);
@@ -152,7 +163,6 @@ export class CampModels {
       if (placed.node.isDisposed()) return;
       this.meshes.set(placed, stand(placed, container));
       placed.top = placed.node.getHierarchyBoundingVectors(true).max.y;
-      placed.outline = null;
       this.changed();
     } catch (error) {
       this.meshes.set(placed, []);

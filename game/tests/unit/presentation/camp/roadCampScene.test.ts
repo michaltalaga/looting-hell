@@ -94,6 +94,15 @@ const roadHeightNear = ({ x, z }: Vector3): number => {
 };
 /** How many beds are put out. */
 const beds = () => drawn().transformNodes.filter((node) => node.name.startsWith("bed ") && !node.isDisposed()).length;
+/** What is lit up now, by what covers it. */
+const lit = () => [...scene.element.querySelectorAll<HTMLElement>(".camp-covering:is(.pointed, .selected)")].map((covering) => covering.dataset["covers"]);
+/** Where something laid over the picture is, in pixels: what covers a thing spans, and the spot a name hangs over. */
+const spotOf = ({ style }: HTMLElement) => {
+  const [x = Number.NaN, y = Number.NaN] = [...style.transform.matchAll(/(-?[\d.]+)px/g)].map(([, pixels]) => Number(pixels));
+  return { x, y, right: x + Number.parseFloat(style.width), foot: y + Number.parseFloat(style.height) };
+};
+/** How high in the page each button over the picture lies. */
+const layersOfButtons = () => [...scene.element.querySelectorAll<HTMLElement>("button")].map(({ style }) => Number(style.zIndex));
 /** Where a fighter's button stands in the window. */
 const buttonOf = (id: string) => at(`[data-fighter="${id}"]`).style.transform;
 
@@ -168,7 +177,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(held()).toBe(3);
   });
 
-  it("reports what is clicked, and rings what is picked and what is pointed at", async () => {
+  it("reports what is clicked, and rings what is picked, not what is only pointed at", async () => {
     scene.show(CAMP);
     await draw(1);
     at('[data-plot="smithy"]').click();
@@ -182,9 +191,47 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(rings()).toBe(1);
     expect(ringAt().y).toBeGreaterThan(roadHeightNear(ringAt()));
     at('[data-plot="smithy"]').dispatchEvent(new Event("pointerenter"));
-    expect(rings()).toBe(2);
-    at('[data-plot="smithy"]').dispatchEvent(new Event("pointerleave"));
     expect(rings()).toBe(1);
+  });
+
+  it("lights up whatever the pointer is on, whether on its button or on the thing itself, and nothing else", async () => {
+    scene.show({ ...CAMP, dead: [fighter("x"), fighter("y")] });
+    await draw();
+    const things = [["building smithy", '[data-plot="smithy"]'], ["fighter a", '[data-fighter="a"]'], ["grave x", '[data-grave="x"]'], ["missions", ".board"]] as const;
+    for (const [thing, button] of things) {
+      for (const pointedAt of [button, `[data-covers="${thing}"]`]) {
+        at(pointedAt).dispatchEvent(new Event("pointerenter"));
+        expect(lit()).toEqual([thing]);
+        expect(at(button).classList).toContain("pointed");
+        at(pointedAt).dispatchEvent(new Event("pointerleave"));
+        expect(lit()).toEqual([]);
+      }
+    }
+    expect(rings()).toBe(0);
+    scene.show({ ...CAMP, selected: { kind: "fighter", id: "c" } });
+    expect(lit()).toEqual(["fighter c"]);
+  });
+
+  it("covers everybody, every grave and the board where they are seen, under every button", async () => {
+    scene.show({ ...CAMP, dead: [fighter("x"), fighter("y")] });
+    await draw();
+    const covered = (thing: string) => spotOf(at(`[data-covers="${thing}"]`));
+    const expectCovered = (thing: string, button: string) => {
+      const [{ x, y, right, foot }, over] = [covered(thing), spotOf(at(button))];
+      expect(over.x, thing).toBeGreaterThan(x - 1);
+      expect(over.x, thing).toBeLessThan(right + 1);
+      expect(foot, thing).toBeGreaterThan(y);
+      expect(Number(at(`[data-covers="${thing}"]`).style.zIndex), thing).toBeLessThan(Math.min(...layersOfButtons()));
+    };
+    expectCovered("missions", ".board");
+    for (const id of ["a", "b", "c"]) expectCovered(`fighter ${id}`, `[data-fighter="${id}"]`);
+    // Somebody in bed is longer than they are tall, somebody on their feet is not.
+    const shape = ({ x, y, right, foot }: ReturnType<typeof spotOf>) => (right - x) / (foot - y);
+    expect(shape(covered("fighter b"))).toBeGreaterThan(shape(covered("fighter a")));
+    at('.camp-way[aria-label="Go to the cemetery"]').click();
+    await draw(40);
+    for (const id of ["x", "y"]) expectCovered(`grave ${id}`, `[data-grave="${id}"]`);
+    expect(covered("grave x")).not.toEqual(covered("grave y"));
   });
 
   it("reports a click beside everything that can be picked, but not the end of a drag there", async () => {
@@ -203,12 +250,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
   });
 
   describe("a building", () => {
-    const covering = (id: string) => at(`[data-building="${id}"]`);
-    /** Where something laid over the picture is, in pixels: what a building's covering spans, and the spot its name hangs over. */
-    const spotOf = ({ style }: HTMLElement) => {
-      const [x = Number.NaN, y = Number.NaN] = [...style.transform.matchAll(/(-?[\d.]+)px/g)].map(([, pixels]) => Number(pixels));
-      return { x, y, right: x + Number.parseFloat(style.width), foot: y + Number.parseFloat(style.height) };
-    };
+    const covering = (id: string) => at(`[data-covers="building ${id}"]`);
 
     it("can be clicked and pointed at anywhere, not on its name alone", async () => {
       scene.show(CAMP);
@@ -216,12 +258,10 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       covering("smithy").click();
       expect(picks).toEqual([{ kind: "building", id: "smithy" }]);
       covering("smithy").dispatchEvent(new Event("pointerenter"));
-      expect(rings()).toBe(1);
       expect(at('[data-plot="smithy"]').classList.contains("pointed")).toBe(true);
       expect(at('[data-plot="healer"]').classList.contains("pointed")).toBe(false);
       expect(covering("smithy").classList.contains("pointed")).toBe(true);
       covering("smithy").dispatchEvent(new Event("pointerleave"));
-      expect(rings()).toBe(0);
       expect(at('[data-plot="smithy"]').classList.contains("pointed")).toBe(false);
     });
 
@@ -233,9 +273,8 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(name.x).toBeLessThan(body.right);
       expect(name.y).toBeLessThan(body.y);
       expect(body.foot).toBeGreaterThan(body.y);
-      expect(covering("smithy").style.clipPath).toMatch(/^polygon\(/);
-      const layers = [...scene.element.querySelectorAll<HTMLElement>("button")].map(({ style }) => Number(style.zIndex));
-      expect(Math.max(...["smithy", "healer"].map((id) => Number(covering(id).style.zIndex)))).toBeLessThan(Math.min(...layers));
+      expect(covering("smithy").style.getPropertyValue("--outline")).toMatch(/^polygon\(/);
+      expect(Math.max(...["smithy", "healer"].map((id) => Number(covering(id).style.zIndex)))).toBeLessThan(Math.min(...layersOfButtons()));
     });
 
     it("stays covered as the viewer walks up to it, until it is behind them", async () => {
@@ -257,8 +296,8 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       await draw();
       expect(covering("smithy")).toBeTruthy();
       scene.show({ ...CAMP, buildings: CAMP.buildings.filter(({ id }) => id !== "smithy") });
-      expect(scene.element.querySelector('[data-building="smithy"]')).toBeNull();
-      expect(scene.element.querySelector('[data-building="healer"]')).not.toBeNull();
+      expect(scene.element.querySelector('[data-covers="building smithy"]')).toBeNull();
+      expect(scene.element.querySelector('[data-covers="building healer"]')).not.toBeNull();
     });
   });
 
@@ -300,11 +339,11 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(camera().position.z).toBeGreaterThan(before.z + 5);
       const across = Number(/-?[\d.]+(?=px)/.exec(at('[data-plot="smithy"]').style.transform)?.[0]);
       expect(Math.abs(across - SIZE.width / 4)).toBeLessThan(SIZE.width / 10);
-      expect(at('.camp-building[data-building="smithy"]').classList).toContain("unlit");
+      expect(at('[data-covers="building smithy"]').classList).toContain("unlit");
       await draw(RAISING);
       expect(Vector3.Distance(camera().position, before)).toBeLessThan(0.1);
       expect(camera().rotation.y).toBeCloseTo(0, 2);
-      expect(at('.camp-building[data-building="smithy"]').classList).not.toContain("unlit");
+      expect(at('[data-covers="building smithy"]').classList).not.toContain("unlit");
     });
 
     it("leaves the viewer alone who went elsewhere meanwhile", async () => {
@@ -473,7 +512,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(beds()).toBe(1);
   });
 
-  it("has whoever is healed walk to their place, their button and ring with them", async () => {
+  it("has whoever is healed walk to their place, their button, light and ring with them", async () => {
     const selected = { kind: "fighter", id: "b" } as const;
     const healed = { ...CAMP, selected, band: CAMP.band.map((member) => ({ ...member, recovering: false })) };
     scene.show({ ...CAMP, selected });
@@ -492,6 +531,10 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(steps.at(-1)).toBe(0);
     expect(Vector3.Distance(bed, ringAt())).toBeGreaterThan(3);
     expect(buttonOf("b")).not.toBe(button);
+    expect(lit()).toEqual(["fighter b"]);
+    const [there, light] = [spotOf(at('[data-fighter="b"]')), spotOf(at('[data-covers="fighter b"]'))];
+    expect(there.x).toBeGreaterThan(light.x - 1);
+    expect(there.x).toBeLessThan(light.right + 1);
   });
 
   it.each([

@@ -14,9 +14,11 @@ export async function framesDrawn(page: Page): Promise<void> {
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
 }
 
-/** How many pixels of a screenshot are of a colour wanted, given as red, green and blue from 0 to 255. */
-export async function countPixels(page: Page, picture: Buffer, wanted: (red: number, green: number, blue: number) => boolean): Promise<number> {
-  // The page reads the picture, as Node can't, and says how often each colour is in it.
+/** A colour as red, green and blue from 0 to 255, and how many pixels of a picture have it. */
+type Counted = readonly [red: number, green: number, blue: number, pixels: number];
+
+/** How often each colour is in a screenshot. The page reads it, as Node can't. */
+async function coloursIn(page: Page, picture: Buffer): Promise<readonly Counted[]> {
   const colours = await page.evaluate(async (url) => {
     const bitmap = await createImageBitmap(await (await fetch(url)).blob());
     const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
@@ -29,7 +31,19 @@ export async function countPixels(page: Page, picture: Buffer, wanted: (red: num
     }
     return [...counts];
   }, shownAs(picture));
-  return colours.filter(([colour]) => wanted(Math.floor(colour / 65_536), Math.floor(colour / 256) % 256, colour % 256)).reduce((sum, [, count]) => sum + count, 0);
+  return colours.map(([colour, pixels]) => [Math.floor(colour / 65_536), Math.floor(colour / 256) % 256, colour % 256, pixels]);
+}
+
+/** How many pixels of a screenshot are of a colour wanted, given as red, green and blue from 0 to 255. */
+export async function countPixels(page: Page, picture: Buffer, wanted: (red: number, green: number, blue: number) => boolean): Promise<number> {
+  return (await coloursIn(page, picture)).filter(([red, green, blue]) => wanted(red, green, blue)).reduce((sum, [, , , pixels]) => sum + pixels, 0);
+}
+
+/** How bright a screenshot is all in all, from 0 for black to 255 for white. */
+export async function brightnessOf(page: Page, picture: Buffer): Promise<number> {
+  const colours = await coloursIn(page, picture);
+  const sum = (of: (counted: Counted) => number) => colours.reduce((total, counted) => total + of(counted), 0);
+  return sum(([red, green, blue, pixels]) => ((red + green + blue) / 3) * pixels) / sum(([, , , pixels]) => pixels);
 }
 
 /** A screenshot as an address the page can load it from. */

@@ -107,13 +107,27 @@
   border-color: var(--gold);
   color: var(--gold);
 }
-.camp-overlay > :not(.camp-building):is(.selected, .pointed, :hover, :focus-visible) {
+.camp-overlay > :not(.camp-covering):is(.selected, .pointed, :hover, :focus-visible) {
   z-index: 2000 !important;
 }
-/* A building lights up, and its name with it, wherever on it the pointer is: what covers it brightens the picture under it, and fades out before its own edge. One that the player watches go up doesn't (`unlit`). */
-.camp-building:not(.unlit):is(.pointed, .selected) {
-  background: radial-gradient(closest-side, rgb(155 141 122), transparent);
+/* What covers a thing in the picture takes the pointer within the thing's own outline. */
+.camp-overlay > .camp-covering {
+  pointer-events: none;
+}
+.camp-covering::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: var(--outline);
+  pointer-events: auto;
+}
+/* Whatever the pointer is on lights up, and its name with it, and so does what is picked: the picture is brighter there, soft at the edge. A building that the player watches go up doesn't light up (`unlit`). */
+.camp-covering:not(.unlit):is(.pointed, .selected) {
   mix-blend-mode: color-dodge;
+  filter: blur(5px);
+}
+.camp-covering:not(.unlit):is(.pointed, .selected)::before {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glow) 47%, black) 58%, transparent);
 }
 /* The way to another part of the camp: an arrow at the edge of the picture it is off, clear of the card open there. */
 .camp-overlay > .camp-way[data-edge="left"] {
@@ -199,6 +213,7 @@
 .camp-hire.selected .hire-mark {
   border-style: solid;
   background: rgb(60 40 20 / 0.85);
+  box-shadow: 0 0 18px 2px color-mix(in srgb, var(--glow) 55%, transparent);
 }
 
 /* In place of the camp where no 3D is drawn: its buildings and its band laid out in the room the HUD leaves free round the edges. */

@@ -7,12 +7,12 @@ export interface Spot {
   readonly y: number;
 }
 
-/** A thing's outline is known from its furthest points in this many directions, spread evenly all round. */
-const DIRECTIONS = spread(96);
+/** A thing's outline is known from its furthest points in these directions, spread evenly all round: fewer do for a small thing, of which there may be many. */
+const DIRECTIONS = { large: spread(96), small: spread(24) } as const;
 
 /** The points of these meshes furthest out on every side, in the world: few, yet from anywhere they are seen as far apart as the whole thing. */
-export function furthestOut(meshes: readonly AbstractMesh[]): readonly Vector3[] {
-  const furthest = DIRECTIONS.map((direction) => ({ direction, reach: -Infinity, point: Vector3.Zero() }));
+export function furthestOut(meshes: readonly AbstractMesh[], size: keyof typeof DIRECTIONS = "large"): readonly Vector3[] {
+  const furthest = DIRECTIONS[size].map((direction) => ({ direction, reach: -Infinity, point: Vector3.Zero() }));
   const point = new Vector3();
   for (const mesh of meshes) {
     const corners = mesh.getVerticesData("position") ?? [];

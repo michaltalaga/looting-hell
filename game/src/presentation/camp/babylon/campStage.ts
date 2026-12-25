@@ -1,6 +1,6 @@
 import type { Scene, Vector3 } from "@babylonjs/core";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
-import type { CampSceneModel, SceneBuilding, SceneFighter } from "../campScene";
+import type { CampSceneModel, CampTarget, SceneBuilding, SceneFighter } from "../campScene";
 import { Goings } from "../onFoot/goings";
 import { theStream, thingOf } from "../onFoot/inTheWay";
 import type { Stance } from "../onFoot/performer";
@@ -94,6 +94,8 @@ export class CampStage implements Curtained {
   private readonly stream = theStream();
   /** How everybody in the band looks, by their ids; null for one with no figure. */
   private figures: ReadonlyMap<string, CampFigure | null> = new Map();
+  /** Each of the dead's grave, by their ids: what it was put down as, and which of the graves of that kind it is. */
+  private graves: ReadonlyMap<string, { readonly of: string; readonly copy: number }> = new Map();
   /** Who moved in the last update. */
   private walking: readonly string[] = [];
   private isPeopled = false;
@@ -164,9 +166,25 @@ export class CampStage implements Curtained {
     }
   }
 
-  /** Whether a building lights up once it is picked or pointed at. Not while it is put up, as the light would lie on the air where the rest of it is to be, nor while the viewer takes in what has been. */
-  lightsUp(id: string): boolean {
-    return this.sites.isWhole(id) && !this.onlooker.isWatching;
+  /** Whether a thing lights up once it is picked or pointed at. Not a building while it is put up, as the light would lie on the air where the rest of it is to be, nor while the viewer takes in what has been. */
+  lightsUp(target: CampTarget): boolean {
+    return target.kind !== "building" || (this.sites.isWhole(target.id) && !this.onlooker.isWatching);
+  }
+
+  /** The points of a thing furthest out on every side: what it covers, from wherever it is seen. None until it is drawn, and for what is a mark on the picture alone. */
+  outlineOf(target: CampTarget): readonly Vector3[] {
+    switch (target.kind) {
+      case "building":
+        return this.sites.outlineOf(target.id);
+      case "missions":
+        return this.boardName === null ? [] : this.models.outlineOf(this.boardName);
+      case "fighter": {
+        const grave = this.graves.get(target.id);
+        return grave ? this.models.outlineOf(grave.of, grave.copy) : this.band.roomOf(target.id);
+      }
+      case "hire":
+        return [];
+    }
   }
 
   /**
@@ -208,14 +226,16 @@ export class CampStage implements Curtained {
     });
     this.models.placeAll("cemetery fence", { model: cemetery.fence, at: fence.map(on) });
     this.models.placeAll("cemetery open grave", { model: cemetery.open, at: open ? [on(open)] : [] });
-    for (const marker of MARKERS) this.models.placeAll(`cemetery ${marker}`, { model: cemetery[marker], at: buried.filter((grave) => grave.marker === marker).map(({ at }) => at) });
+    const kinds = MARKERS.map((marker) => ({ of: `cemetery ${marker}`, model: cemetery[marker], alike: buried.filter((grave) => grave.marker === marker) }));
+    for (const { of, model, alike } of kinds) this.models.placeAll(of, { model, at: alike.map(({ at }) => at) });
+    this.graves = new Map(kinds.flatMap(({ of, alike }) => alike.map(({ id }, copy) => [id, { of, copy }])));
     this.camera.reachLeft(-newest.x);
     return buried.map(({ id, at }) => ({ id, ground: pointAt(at, at.height) }));
   }
 
-  /** Draws a ring round what is picked and round what is pointed at, and no others. */
-  ring(picked: Ringed | null, pointed: Ringed | null): void {
-    this.drawing.ring(picked, pointed);
+  /** Draws a ring round what is picked, and no other. */
+  ring(picked: Ringed | null): void {
+    this.drawing.ring(picked, null);
   }
 
   /** Moves everything on by so many seconds; says whether the viewer moved. `seen`: whether the player sees it, as building waits for that. */
@@ -264,6 +284,12 @@ export class CampStage implements Curtained {
       ...this.scenery.flatMap(([name, thing]) => thingOf(this.models.cornersOf(name), thing)),
       ...this.plan.plots.flatMap((plot) => thingOf(this.sites.cornersOf(plot.id), plot)),
     ];
+  }
+
+  /** The name the board of missions is put down under; null where there is none. */
+  private get boardName(): string | null {
+    const board = missionBoardOf(this.look.gathering);
+    return this.scenery.find(([, thing]) => thing === board)?.[0] ?? null;
   }
 
   /** What stands where the band gathers and along the road, by the names it is put down under. */

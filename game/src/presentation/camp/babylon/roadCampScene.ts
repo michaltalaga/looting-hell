@@ -63,11 +63,11 @@ export function roadCampScene(drawnWith: CampDrawnWith): CampSceneMaker {
   return (...asked) => new RoadCampScene(drawnWith, ...asked);
 }
 
-/** Something the player can pick: its button, and the ring that shows it picked. A building's button is its name alone, so the building itself is covered too, to be pointed at and clicked anywhere. */
+/** Something the player can pick: its button, and the ring that shows it picked. The thing itself is covered too, in its own outline, to be pointed at and clicked anywhere, and to light up. */
 interface Pickable extends Ringed {
   readonly target: CampTarget;
   readonly button: HTMLButtonElement;
-  readonly covering: HTMLElement | null;
+  readonly covering: HTMLElement;
 }
 
 /** The viewer before the mission board, on the way there or on the way back. */
@@ -201,7 +201,7 @@ class RoadCampScene implements CampScene {
     for (const [name, { button, covering }] of this.pickables) {
       if (present.has(name)) continue;
       this.overlay.take(button);
-      if (covering) this.overlay.take(covering);
+      this.overlay.take(covering);
       this.pickables.delete(name);
     }
     this.markPicked();
@@ -274,7 +274,7 @@ class RoadCampScene implements CampScene {
     this.goWith(stage.walkers);
     this.curtain.draw({ loading: this.loading, isReady: () => stage.isReady(), draw: () => stage.draw() }, passed);
     // Where things are on the screen is known only once they have been drawn.
-    if (!this.curtain.isClosed && (moved || this.stale)) this.layButtons();
+    if (!this.curtain.isClosed && (moved || this.stale)) this.layButtons(stage);
     this.isLookedAt = !this.curtain.isClosed;
     this.laySheets(stage);
     this.sayState();
@@ -319,18 +319,20 @@ class RoadCampScene implements CampScene {
     this.stage?.sheets?.setShown(true);
   }
 
-  /** The plates go over their buildings' tops, and what covers the buildings over them, once those are known. */
-  private layButtons(): void {
-    this.stale = false;
-    for (const plot of this.stage?.plan.plots ?? []) {
-      const placed = this.pickables.get(`building ${plot.id}`);
-      const top = this.stage?.sites.topOf(plot.id);
-      if (placed && top !== null && top !== undefined) this.overlay.lay(placed.button, new Vector3(plot.x, top + PLATE_ABOVE, plot.z), 0);
-      if (!placed?.covering) continue;
-      this.overlay.cover(placed.covering, this.stage?.sites.outlineOf(plot.id) ?? []);
-      placed.covering.classList.toggle("unlit", !this.stage?.lightsUp(plot.id));
+  /** The plates go over their buildings' tops, and what covers things over them, once those are known. */
+  private layButtons(stage: CampStage): void {
+    // Whoever isn't drawn yet can't be covered before they are.
+    this.stale = stage.band.loading;
+    for (const plot of stage.plan.plots) {
+      const button = this.pickables.get(`building ${plot.id}`)?.button;
+      const top = stage.sites.topOf(plot.id);
+      if (button && top !== null) this.overlay.lay(button, new Vector3(plot.x, top + PLATE_ABOVE, plot.z), 0);
     }
-    if (this.stage) this.overlay.arrange(this.stage.camera.camera, this.element.clientWidth, this.element.clientHeight);
+    for (const { target, covering } of this.pickables.values()) {
+      this.overlay.cover(covering, stage.outlineOf(target));
+      covering.classList.toggle("unlit", !stage.lightsUp(target));
+    }
+    this.overlay.arrange(stage.camera.camera, this.element.clientWidth, this.element.clientHeight);
   }
 
   private fit(): void {
@@ -442,16 +444,15 @@ class RoadCampScene implements CampScene {
   private pickable(name: string, target: CampTarget, className: string, label: string, at: Vector3, ring: number, attrs: Readonly<Record<string, string>>): HTMLButtonElement {
     const before = this.pickables.get(name);
     const button = before?.button ?? this.pointable(el("button", { className, attrs: { type: "button", ...attrs }, onClick: () => this.pick(target) }), target);
-    const covering = before ? before.covering : this.coveringOf(target);
+    const covering = before?.covering ?? this.coveringOf(name, target);
     button.setAttribute("aria-label", label);
     this.pickables.set(name, { target, button, covering, at, ring });
     return button;
   }
 
-  /** What covers a building in the picture; a keyboard and a screen reader have its button. */
-  private coveringOf(target: CampTarget): HTMLElement | null {
-    if (target.kind !== "building") return null;
-    return this.pointable(el("div", { className: "camp-building", attrs: { "aria-hidden": "true", "data-building": target.id }, onClick: () => this.pick(target) }), target);
+  /** What covers a thing in the picture; a keyboard and a screen reader have its button. */
+  private coveringOf(name: string, target: CampTarget): HTMLElement {
+    return this.pointable(el("div", { className: "camp-covering", attrs: { "aria-hidden": "true", "data-covers": name }, onClick: () => this.pick(target) }), target);
   }
 
   /** Shows what an element stands for as pointed at while the pointer is over it. */
@@ -459,6 +460,8 @@ class RoadCampScene implements CampScene {
     const point = (to: CampTarget | null) => () => {
       this.pointed = to;
       this.markPicked();
+      // Whoever is pointed at may hold themselves otherwise than when they were covered last.
+      this.stale = true;
     };
     element.addEventListener("pointerenter", point(target));
     element.addEventListener("pointerleave", point(null));
@@ -469,7 +472,7 @@ class RoadCampScene implements CampScene {
     const selected = this.model?.selected ?? null;
     for (const { target, button, covering } of this.pickables.values()) {
       const picked = isSameTarget(target, selected);
-      for (const { classList } of covering ? [button, covering] : [button]) {
+      for (const { classList } of [button, covering]) {
         classList.toggle("selected", picked);
         classList.toggle("pointed", isSameTarget(target, this.pointed));
       }
@@ -478,9 +481,9 @@ class RoadCampScene implements CampScene {
     this.ringPicked();
   }
 
+  /** Only what is picked has a ring: what is pointed at lights up, and that is enough. */
   private ringPicked(): void {
     const selected = this.model?.selected ?? null;
-    const ringOf = (target: CampTarget | null) => [...this.pickables.values()].find((pickable) => target !== null && isSameTarget(pickable.target, target)) ?? null;
-    this.stage?.ring(ringOf(selected), isSameTarget(this.pointed, selected) ? null : ringOf(this.pointed));
+    this.stage?.ring([...this.pickables.values()].find(({ target }) => isSameTarget(target, selected)) ?? null);
   }
 }

@@ -5,7 +5,7 @@ import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { chooseLook } from "./optionsTray.ts";
-import { expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
+import { brightnessOf, expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
 
 // The 3D camp draws its models on the CPU, so it runs with the other heavy 3D specs, one at a time.
 
@@ -24,6 +24,8 @@ const DRAG = 250;
 const PUSH = 400;
 /** The most pieces Chrome may draw a sheet in, and leave it at that: one in this window, some room left for another version of it. */
 const SHEET_DRAWN_ONCE = 4;
+/** What lights up under the mouse is at least so many times as bright as before, all in all. */
+const LIT_UP = 1.2;
 /** The size of pixel art looked at: so many page pixels to an art pixel. */
 const PIXEL = 3;
 /** A spot on the road with nobody on it. */
@@ -41,8 +43,9 @@ test.describe.configure({ timeout: SLOW_TEST });
 test.use({ viewport: WINDOW });
 
 const plate = (page: Page, id: string) => scene(page).locator(`[data-plot="${id}"]`);
-/** What covers a building itself in the picture. */
-const house = (page: Page, id: string) => scene(page).locator(`[data-building="${id}"]`);
+/** What covers a thing itself in the picture, such as `fighter <id>`. */
+const covering = (page: Page, thing: string) => scene(page).locator(`[data-covers="${thing}"]`);
+const house = (page: Page, id: string) => covering(page, `building ${id}`);
 
 async function openCamp(page: Page, warband?: string): Promise<void> {
   await startGame(page, warband);
@@ -80,6 +83,21 @@ async function plateDown(page: Page, id: string): Promise<number> {
   return box ? box.y : Number.NaN;
 }
 
+/** Puts the mouse on a thing in the camp, and expects it alone to light up, brighter in the picture than it was. */
+async function expectToLightUp(page: Page, thing: string): Promise<void> {
+  await page.mouse.move(BARE.x, BARE.y);
+  const lit = scene(page).locator(".camp-covering.pointed");
+  await expect(lit).toHaveCount(0);
+  const clip = await covering(page, thing).boundingBox();
+  if (!clip) throw new Error(`No ${thing} in sight`);
+  const brightness = async () => brightnessOf(page, await page.screenshot({ clip, ...DRAWN }));
+  const before = await brightness();
+  await page.mouse.move(clip.x + clip.width / 2, clip.y + clip.height / 2);
+  await expect(lit).toHaveCount(1);
+  await expect(lit).toHaveAttribute("data-covers", thing);
+  expect(await brightness(), thing).toBeGreaterThan(before * LIT_UP);
+}
+
 test("the camp opens on its road, where every building and every fighter can be clicked, and stays so after a reload", async ({ page }) => {
   await openCamp(page);
   await expect(scene(page).locator("[data-plot]")).toHaveCount(6);
@@ -98,11 +116,11 @@ test("the camp opens on its road, where every building and every fighter can be 
   expect(hidden).toEqual([]);
 
   // A building is clicked anywhere on it: its name lights up once the mouse is on its walls, well below that name.
-  const covered = await scene(page).locator("[data-building]").evaluateAll((all) =>
+  const covered = await scene(page).locator('[data-covers^="building "]').evaluateAll((all) =>
     all.filter((building) => {
       const { x, y, width, height } = building.getBoundingClientRect();
       return document.elementFromPoint(x + width / 2, y + height / 2) !== building;
-    }).map((building) => building.getAttribute("data-building"))
+    }).map((building) => building.getAttribute("data-covers"))
   );
   expect(covered).toEqual([]);
   const tent = await house(page, "bonesetters-tent").boundingBox();
@@ -132,6 +150,12 @@ test("the camp opens on its road, where every building and every fighter can be 
   await expect(scene(page)).toHaveAttribute("data-scene", "camp", LOADED);
 });
 
+test("whatever the mouse is on in the camp lights up: a fighter, the board of missions", async ({ page }) => {
+  await openCamp(page);
+  const leader = await band(page).first().getAttribute("data-fighter");
+  for (const thing of [`fighter ${leader}`, "missions"]) await expectToLightUp(page, thing);
+});
+
 /** Writes down in every frame from now on how far the last fighter of the band is seen from the bonesetter's tent: so many times its width, wherever they are looked at from. */
 async function watchFromTent(page: Page): Promise<() => Promise<readonly number[]>> {
   const watching = await page.evaluateHandle(() => {
@@ -141,7 +165,7 @@ async function watchFromTent(page: Page): Promise<() => Promise<readonly number[
       return { x: x + width / 2, y: y + height / 2, width };
     };
     const look = () => {
-      const [tent, fighter] = [middle('[data-building="bonesetters-tent"]'), middle("[data-fighter]")];
+      const [tent, fighter] = [middle('[data-covers="building bonesetters-tent"]'), middle("[data-fighter]")];
       frames.push(Math.hypot(fighter.x - tent.x, fighter.y - tent.y) / tent.width);
       requestAnimationFrame(look);
     };
@@ -207,6 +231,7 @@ test.describe("on the computer that serves the game", () => {
     await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
     await page.mouse.move(0, 0);
     await expect(page).toHaveScreenshot("cemetery-3d.png", { ...KIT_LAYOUT, ...DRAWN });
+    await expectToLightUp(page, `grave ${id}`);
     await grave.click();
     await expect(page.locator("[data-fighter-card]")).toHaveAttribute("data-fighter-card", id);
     await expect(figure.locator("img")).toHaveAttribute("src", inHealth ?? "", LOADED);
@@ -324,6 +349,7 @@ test("the camp, its fighters' pictures and the band among the games are pixel ar
   await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
   const campInSquares = async () => inSquaresOf(page, shownAs(await page.screenshot(BARE_CAMP)), PIXEL);
   await expect.poll(campInSquares, LOADED).toBe(1);
+  await expectToLightUp(page, "missions");
   // What stands in the camp can be clicked as in 3D, and the missions are read before a board drawn like the rest.
   await plate(page, "gaping-jaw").click();
   await expect(card(page, "gaping-jaw")).toBeVisible();

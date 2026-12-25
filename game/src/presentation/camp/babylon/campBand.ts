@@ -29,6 +29,8 @@ const FLOATS_PER_PLACE = 3;
 const HANDS_CLOSED = "idle";
 /** Rows a second for the clips that need more than others. */
 const RATES = new Map([...STANDING_RATES, ["walk", STEPS_RATE]]);
+/** How far a body reaches past its joints, in metres: its flesh, clothes and hair. */
+const FLESH = 0.16;
 /** How far over the ground the spot of shadow under a fighter lies, and how far past the body it reaches in all on either way, in metres. */
 const SHADOW = { lift: 0.05, past: 0.5 } as const;
 /** How long one move takes to flow into the next, in seconds. */
@@ -169,6 +171,14 @@ export class CampBand implements BandDrawn {
     const longest = Math.max(...reach.map(({ long }) => long));
     const end = (way: number) => Vector3.TransformCoordinates(Vector3.FromArray(reach.map(({ middle, long }) => middle + (long === longest ? (way * long) / 2 : 0))), pose.placement);
     return [end(-1), end(1)];
+  }
+
+  /** The corners of the room somebody's body takes as it is held now; none while they aren't drawn. */
+  roomOf(id: string): readonly Vector3[] {
+    const pose = this.posedBy.get(id);
+    if (!pose) return [];
+    const [across, up, along] = reachOf(pose.body, pose.row).map(({ middle, long }) => [middle - long / 2 - FLESH, middle + long / 2 + FLESH] as const) as [Ends, Ends, Ends];
+    return across.flatMap((x) => up.flatMap((y) => along.map((z) => Vector3.TransformCoordinates(new Vector3(x, y, z), pose.placement))));
   }
 
   /** Sets everybody as they are this many seconds later. */
@@ -370,6 +380,9 @@ interface Reach {
   readonly middle: number;
   readonly long: number;
 }
+
+/** Where something begins and ends along an axis. */
+type Ends = readonly [from: number, to: number];
 
 /** How far a body reaches along each axis as it is held in this row. */
 function reachOf({ joints }: BakedBody, row: number): readonly [x: Reach, y: Reach, z: Reach] {

@@ -32,6 +32,8 @@ const WIDE = 0.62;
 const SMALLEST = { width: 22, height: 30 } as const;
 /** A sign at the picture's edge hangs this far down it, as a share of its height: over the bare ground nearest the viewer, clear of the buildings. */
 const SIGNS_DOWN = 0.9;
+/** Nothing is so wide that any of it is in the picture while its middle is this far off its side, as a share of the picture's width. */
+const FAR_OFF = 0.5;
 /** Of two things of a kind the nearer one is on top: from this, their distance from the viewer is taken, in metres. What covers a thing lies under every button, and a sign at the picture's edge over them all. */
 const ON_TOP = { signs: 1500, buttons: 1000, coverings: 500 } as const;
 
@@ -71,7 +73,7 @@ export class Overlay {
     this.laid.set(button, { button, foot, tall: 0, wide: WIDE, sign });
   }
 
-  /** Has an element cover all of a thing in the picture, in the thing's own outline, under every button. */
+  /** Has an element cover all of a thing in the picture, under every button. It is as large as the thing is seen; the page's style cuts it to the thing's own outline, `--outline`. */
   cover(element: HTMLElement, points: readonly Vector3[]): void {
     if (!this.coverings.has(element)) this.element.append(element);
     if (this.coverings.get(element)?.points === points) return;
@@ -105,14 +107,16 @@ export class Overlay {
       button.style.zIndex = layerOf(ON_TOP.buttons, foot, camera);
     }
     for (const { element, points, middle } of this.coverings.values()) {
-      const outline = outlineOf(points.flatMap((point) => seen(point) ?? []));
+      const at = seen(middle);
+      const isFarOff = at !== null && (at.x < -FAR_OFF * width || at.x > (1 + FAR_OFF) * width);
+      const outline = isFarOff ? [] : outlineOf(points.flatMap((point) => seen(point) ?? []));
       element.style.display = outline.length > 2 ? "" : "none";
       if (outline.length < 3) continue;
       const [left, top] = [Math.min(...outline.map(({ x }) => x)), Math.min(...outline.map(({ y }) => y))];
       element.style.width = `${(Math.max(...outline.map(({ x }) => x)) - left).toFixed(1)}px`;
       element.style.height = `${(Math.max(...outline.map(({ y }) => y)) - top).toFixed(1)}px`;
       element.style.transform = `translate(${left.toFixed(1)}px, ${top.toFixed(1)}px)`;
-      element.style.clipPath = `polygon(${outline.map(({ x, y }) => `${(x - left).toFixed(1)}px ${(y - top).toFixed(1)}px`).join(", ")})`;
+      element.style.setProperty("--outline", `polygon(${outline.map(({ x, y }) => `${(x - left).toFixed(1)}px ${(y - top).toFixed(1)}px`).join(", ")})`);
       element.style.zIndex = layerOf(ON_TOP.coverings, middle, camera);
     }
   }
