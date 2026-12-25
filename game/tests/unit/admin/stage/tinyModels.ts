@@ -99,15 +99,25 @@ export function tinyPart(width = 0.2): Uint8Array {
 
 /** A thing joined of pieces into one mesh, a triangle each, side by side, which says whose each triangle is. */
 export function tinyJoined(pieces: readonly string[]): Uint8Array {
-  const corners = pieces.flatMap((_, index) => [index, 0, 0, index + 1, 0, 0, index, 1, 0]);
+  return joined(pieces.length, { pieces: pieces.map((name) => [name, 1]) });
+}
+
+/** A building put up from pieces, a triangle each, side by side along x, each a metre wide and high: how each goes up, when its turn comes and, for one that stood at the level below, how it stood there. */
+export function tinyBuilding(pieces: readonly { readonly way: string; readonly turn: number; readonly stood?: readonly [number, number, number, number, number] }[]): Uint8Array {
+  return joined(pieces.length, { raising: pieces.map(({ way, turn, stood }) => [way, 3, turn, ...(stood ? [stood] : [])]) });
+}
+
+/** So many triangles in one mesh, side by side, and what is noted on it. */
+function joined(pieces: number, extras: Readonly<Record<string, unknown>>): Uint8Array {
+  const corners = Array.from({ length: pieces }, (_, index) => [index, 0, 0, index + 1, 0, 0, index, 1, 0]).flat();
   const json = {
     asset: { version: "2.0" },
     scene: 0,
     scenes: [{ nodes: [0] }],
-    nodes: [{ name: "joined", mesh: 0, extras: { pieces: pieces.map((name) => [name, 1]) } }],
+    nodes: [{ name: "joined", mesh: 0, extras }],
     meshes: [{ name: "joined", primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
     accessors: [
-      { bufferView: 0, componentType: FLOAT, count: corners.length / 3, type: "VEC3", min: [0, 0, 0], max: [pieces.length, 1, 0] },
+      { bufferView: 0, componentType: FLOAT, count: corners.length / 3, type: "VEC3", min: [0, 0, 0], max: [pieces, 1, 0] },
       { bufferView: 1, componentType: UNSIGNED_BYTE, count: corners.length / 3, type: "SCALAR" },
     ],
   };
