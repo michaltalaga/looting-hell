@@ -156,6 +156,10 @@ class RoadCampScene implements CampScene {
     this.sayState();
   }
 
+  opensOn({ selected }: CampSceneModel): CampTarget | null {
+    return selected;
+  }
+
   setShown(shown: boolean): void {
     this.engine.stopRenderLoop();
     if (!shown) {
@@ -165,10 +169,6 @@ class RoadCampScene implements CampScene {
     this.last = performance.now();
     this.stale = true;
     this.engine.runRenderLoop(() => this.draw());
-  }
-
-  opensOn({ selected }: CampSceneModel): CampTarget | null {
-    return selected;
   }
 
   dispose(): void {
@@ -283,13 +283,13 @@ class RoadCampScene implements CampScene {
     }
   }
 
-  private showFighter({ id, foot, tall }: FighterPlace): void {
+  private showFighter({ id, ground, raised, tall, wide }: FighterPlace): void {
     const fighter = this.model?.band.find((member) => member.id === id);
     if (!fighter) return;
     const { name, role } = fighter.figure;
-    const button = this.pickable(`fighter ${id}`, { kind: "fighter", id }, "camp-figure-button", `${name}, ${role}`, foot, RING.fighter, { "data-fighter": id, "data-focus": `fighter:${id}` });
+    const button = this.pickable(`fighter ${id}`, { kind: "fighter", id }, "camp-figure-button", `${name}, ${role}`, ground.add(new Vector3(0, raised, 0)), RING.fighter, { "data-fighter": id, "data-focus": `fighter:${id}` });
     button.replaceChildren(el("span", { className: "plate" }, name));
-    this.overlay.lay(button, foot, tall);
+    this.overlay.lay(button, ground, tall, wide);
   }
 
   private showHire(at: Vector3): void {

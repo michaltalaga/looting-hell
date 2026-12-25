@@ -58,8 +58,8 @@ export class Overlay {
       button.style.display = at ? "" : "none";
       if (!at) continue;
       if (tall > 0) {
-        const high = Math.max(SMALLEST.height, at.y - (seen(foot.add(new Vector3(0, tall, 0)))?.y ?? at.y));
-        button.style.height = `${high.toFixed(1)}px`;
+        const high = at.y - (seen(foot.add(new Vector3(0, tall, 0)))?.y ?? at.y);
+        button.style.height = `${Math.max(SMALLEST.height, high).toFixed(1)}px`;
         button.style.width = `${Math.max(SMALLEST.width, high * wide).toFixed(1)}px`;
       }
       button.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`;

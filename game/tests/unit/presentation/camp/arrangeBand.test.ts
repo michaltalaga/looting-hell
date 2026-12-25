@@ -53,7 +53,9 @@ describe("the band about the camp", () => {
       expect(apart(at(arranged, id), healer.plot)).toBeLessThan(5);
     }
     expect(at(arranged, "friend").doing).toBe("tend");
-    expect(apart(at(arranged, "friend"), at(arranged, "hurt"))).toBeLessThan(1.2);
+    // Beside the last bed of the row: between two, they would hide whoever lies in one of them.
+    expect(apart(at(arranged, "friend"), at(arranged, "worse"))).toBeLessThan(1.2);
+    expect(apart(at(arranged, "friend"), at(arranged, "hurt"))).toBeGreaterThan(1.5);
   });
 
   it("lays them where the band gathers while there is no healer, and out in the open once every bed is taken", () => {

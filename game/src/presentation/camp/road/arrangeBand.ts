@@ -36,7 +36,7 @@ export interface Arrangement {
 /** So many fit fighters stay at the gathering place before any go off to the buildings, and of the rest one in this many may. */
 const KEPT_TOGETHER = 4;
 const ONE_IN = 2;
-/** Where somebody looking after a bed kneels: beside its middle, facing it. */
+/** Where somebody looking after the wounded kneels: beside the middle of a bed, facing it. */
 const AT_BEDSIDE: Beside = { x: 0.95, out: 0.35, turn: -90 };
 /** How far apart further people stand once every seat is taken, in metres, and how many to a row. */
 const OVERFLOW = { apart: 1.3, perRow: 8, front: -6.8 } as const;
@@ -56,13 +56,13 @@ export function arrangeBand(band: readonly CampFighter[], gathering: Gathering, 
   const carers = hurt.length > 0 ? free.slice(0, 1) : [];
   const posted = postsTaken(free.filter((fighter) => !carers.includes(fighter)), places);
   const gathered = free.filter((fighter) => !carers.includes(fighter) && !posted.has(fighter.id));
-  const firstBed = beds[0];
+  const bedside = roomiest(beds.map((bed) => besideOf(bed, AT_BEDSIDE)), beds);
   return {
     beds,
     fighters: [
       ...leaders.map((fighter) => placed(fighter, gathering.leader, gathering.leader.doing)),
       ...hurt.flatMap((fighter, index) => (beds[index] ? [placed(fighter, beds[index], "lie")] : [])),
-      ...carers.flatMap((fighter) => (firstBed ? [placed(fighter, besideOf(firstBed, AT_BEDSIDE), "tend")] : [])),
+      ...carers.flatMap((fighter) => (bedside ? [placed(fighter, bedside, "tend")] : [])),
       ...free.flatMap((fighter) => posted.get(fighter.id) ?? []),
       ...seated(gathered, gathering),
     ],
@@ -76,6 +76,13 @@ function bedsFor(wounded: number, gathering: Gathering, places: readonly LivelyP
   const known = [...healers, ...gathering.beds];
   const count = Math.max(wounded, ready);
   return Array.from({ length: count }, (_, index) => known[index] ?? inOverflow(index - known.length));
+}
+
+/** The spot with the most room round it: at the end of a row of beds, not between two, where whoever kneels hides somebody lying down. */
+function roomiest(spots: readonly Standing[], beds: readonly GroundPoint[]): Standing | undefined {
+  // Each spot is by a bed of its own, which is always the nearest: how near the next one is tells how much room there is.
+  const room = (spot: Standing) => beds.map((bed) => Math.hypot(bed.x - spot.x, bed.z - spot.z)).toSorted((one, other) => one - other)[1] ?? Infinity;
+  return spots.toSorted((one, other) => room(other) - room(one))[0];
 }
 
 /** Who has gone off to a building, and what they do there. */

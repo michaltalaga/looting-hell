@@ -2,6 +2,7 @@ import type { Scene, Vector3 } from "@babylonjs/core";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { CampSceneModel } from "../campScene";
 import { arrangeBand } from "../road/arrangeBand";
+import type { Placement } from "../road/arrangeBand";
 import type { CampLook } from "../road/campLook";
 import { missionBoardOf } from "../road/gathering";
 import type { GroundPoint, Standing } from "../road/ground";
@@ -18,15 +19,24 @@ import { RoadCamera } from "./roadCamera";
 
 /** How far behind the gate's threshold its fire burns, in metres. */
 const THROAT = 2.6;
-/** A fighter is as tall as this to the pointer, in metres, and lower when not on their feet. */
-const TALL = { standing: 1.85, low: 1.25, lying: 0.75 } as const;
+/** What a fighter covers to the pointer, from the ground up: so tall, in metres, and this share of it wide. Whoever lies down covers their bed. */
+const TAKES = { standing: { tall: 1.85, wide: 0.62 }, low: { tall: 1.25, wide: 0.62 }, lying: { tall: 1, wide: 1.5 } } as const;
 const LOW: ReadonlySet<string> = new Set(["crouch", "tend", "sit", "sit-talk"]);
 
-/** Where a fighter is in the camp, and how tall they are there, in metres. */
+/** Where a fighter is in the camp, and what they cover there to the pointer. */
 export interface FighterPlace {
   readonly id: string;
-  readonly foot: Vector3;
+  readonly ground: Vector3;
+  /** How high over the ground what they are on is, such as a bed, in metres. */
+  readonly raised: number;
+  /** In metres, and as a share of that. */
   readonly tall: number;
+  readonly wide: number;
+}
+
+export function placeOf({ id, x, z, doing }: Placement, plan: RoadPlan): FighterPlace {
+  const takes = doing === "lie" ? TAKES.lying : LOW.has(doing) ? TAKES.low : TAKES.standing;
+  return { id, ground: pointAt({ x, z }, plan.heightAt({ x, z })), raised: POSES[doing].raised, ...takes };
 }
 
 /** Who is where in the camp, and the beds put out. */
@@ -78,7 +88,7 @@ export class CampStage implements Curtained {
     return this.drawing.isReady();
   }
 
-  /** Finds everyone something to do, and says where each is and how tall they stand there. */
+  /** Finds everyone something to do, and says where each is and how much of the picture they take there. */
   settle(model: CampSceneModel, look: CampLook, plan: RoadPlan): Settled {
     const lively = model.buildings.flatMap(({ id, level, status }) => {
       const plot = plan.plots.find((candidate) => candidate.id === id);
@@ -87,7 +97,7 @@ export class CampStage implements Curtained {
     });
     const { fighters, beds } = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively);
     const recruitOf = new Map(model.band.map(({ id, recruitId }) => [id, recruitId]));
-    const places = fighters.map(({ id, x, z, doing }) => ({ id, foot: pointAt({ x, z }, plan.heightAt({ x, z }) + POSES[doing].raised), tall: doing === "lie" ? TALL.lying : LOW.has(doing) ? TALL.low : TALL.standing }));
+    const places = fighters.map((fighter) => placeOf(fighter, plan));
     const band = fighters.flatMap(({ id, doing, ...at }) => {
       const figure = look.figureOf(recruitOf.get(id) ?? "");
       return figure ? [{ id, figure, pose: POSES[doing], ...at, height: plan.heightAt(at) }] : [];

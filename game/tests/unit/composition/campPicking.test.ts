@@ -1,0 +1,91 @@
+// @vitest-environment jsdom
+import { NullEngine, Scene } from "@babylonjs/core";
+import type { Vector3 } from "@babylonjs/core";
+import { describe, expect, it } from "vitest";
+import { campLooks } from "../../../src/composition/campLooks";
+import { homeForWarband } from "../../../src/domain/model/home";
+import { placeOf } from "../../../src/presentation/camp/babylon/campStage";
+import type { FighterPlace } from "../../../src/presentation/camp/babylon/campStage";
+import { pointAt } from "../../../src/presentation/camp/babylon/campModels";
+import { Overlay } from "../../../src/presentation/camp/babylon/overlay";
+import { RoadCamera } from "../../../src/presentation/camp/babylon/roadCamera";
+import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
+import type { CampFighter } from "../../../src/presentation/camp/road/arrangeBand";
+import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
+import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
+import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
+import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+
+const SCREENS = [{ width: 1366, height: 633 }, { width: 390, height: 844 }];
+const BANDS = [4, 7, 10, 14, 20];
+const HURT = [1, 2, 3, 4];
+/** At least this share of a fighter's button is clear of the buttons before it, in the fullest camp. */
+const CLEAR = 1 / 3;
+/** The room the Hire button takes, in pixels: it is as large wherever it hangs. */
+const HIRE = { wide: 52, high: 62 };
+/** A button is looked at in this many spots across and down. */
+const SPOTS = 10;
+
+interface Box {
+  readonly id: string;
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+  readonly order: number;
+}
+
+/** Where the game lays everybody's button, and the one to hire, for a viewer who has just come into the camp. */
+function buttonsOf(places: readonly FighterPlace[], hire: Vector3, plan: RoadPlan, { width, height }: { readonly width: number; readonly height: number }): readonly Box[] {
+  const engine = new NullEngine({ renderWidth: width, renderHeight: height, textureSize: 256, deterministicLockstep: false, lockstepMaxSteps: 1 });
+  const viewer = new RoadCamera(new Scene(engine), plan, new Whereabouts());
+  viewer.update(1, width / height);
+  const overlay = new Overlay(document.createElement("div"));
+  const buttons = places.map(({ id, ground, tall, wide }) => {
+    const button = document.createElement("button");
+    overlay.lay(button, ground, tall, wide);
+    return { id, button };
+  });
+  const toHire = document.createElement("button");
+  [toHire.style.width, toHire.style.height] = [`${HIRE.wide}px`, `${HIRE.high}px`];
+  overlay.lay(toHire, hire, 0);
+  overlay.arrange(viewer.camera, width, height);
+  const boxes = [...buttons, { id: "hire", button: toHire }].map(({ id, button: { style } }) => {
+    const [middle = NaN, bottom = NaN] = [...style.transform.matchAll(/(-?[\d.]+)px/g)].map(([, pixels]) => Number(pixels));
+    const [wide, high] = [parseFloat(style.width), parseFloat(style.height)];
+    return { id, left: middle - wide / 2, right: middle + wide / 2, top: bottom - high, bottom, order: Number(style.zIndex) };
+  });
+  engine.dispose();
+  return boxes;
+}
+
+/** The share of a button that no nearer button covers. */
+function clearOf(box: Box, others: readonly Box[]): number {
+  const steps = Array.from({ length: SPOTS }, (_, index) => (index + 0.5) / SPOTS);
+  const spots = steps.flatMap((across) => steps.map((down) => ({ x: box.left + across * (box.right - box.left), y: box.top + down * (box.bottom - box.top) })));
+  const covered = spots.filter(({ x, y }) => others.some((other) => other !== box && other.order >= box.order && x > other.left && x < other.right && y > other.top && y < other.bottom));
+  return 1 - covered.length / spots.length;
+}
+
+describe("picking fighters in the camp", () => {
+  it.each(LOOTING_HELL.warbandTypes.map((warband) => ({ warband })))("leaves everybody in $warband.id's camp clear enough to click, the wounded in their beds too", ({ warband }) => {
+    const look = campLooks().lookFor(warband.id);
+    const buildings = homeForWarband(LOOTING_HELL.home, warband.id).improvements;
+    const plan = layRoad(buildings.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
+    const hidden = new Set<string>();
+    for (const screen of SCREENS)
+      for (const size of BANDS)
+        for (const hurt of HURT)
+          for (const places of [[], plan.plots.map((plot) => ({ plot, level: 1, life: look.lifeAt(plot.id) }))]) {
+            const band = Array.from({ length: size }, (_, index): CampFighter => ({ id: `f${index}`, recruitId: warband.recruits[index % warband.recruits.length]?.id ?? "", leads: index === 0, recovering: index > 0 && index <= Math.min(hurt, size - 2), owed: false }));
+            const { fighters } = arrangeBand(band, look.gathering, places);
+            const boxes = buttonsOf(fighters.map((fighter) => placeOf(fighter, plan)), pointAt(look.gathering.hire, plan.heightAt(look.gathering.hire)), plan, screen);
+            for (const box of boxes) {
+              const clear = clearOf(box, boxes);
+              const { doing = "" } = fighters.find(({ id }) => id === box.id) ?? {};
+              if (clear < CLEAR) hidden.add(`${box.id}, ${doing}, ${Math.round(clear * 100)}% clear, ${size} fighters, ${hurt} hurt, ${places.length} buildings, ${screen.width} px`);
+            }
+          }
+    expect([...hidden]).toEqual([]);
+  });
+});
