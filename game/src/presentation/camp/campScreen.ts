@@ -7,7 +7,7 @@ import { optionSwitch } from "../dom/optionSwitch";
 import { StylePicker } from "../battle/stylePicker";
 import { campCard } from "./campCards";
 import "./camp.css";
-import type { CampScene, CampSceneMaker, CampSceneModel, CampTarget } from "./campScene";
+import type { CampScene, CampSceneMaker, CampSceneModel, CampTarget, SheetsOver } from "./campScene";
 import type { CampStyle, CampStyles } from "./campStyles";
 import type { Room } from "./road/missionBoard";
 import { Whereabouts } from "./road/whereabouts";
@@ -42,9 +42,10 @@ export interface CampScreenParts {
 
 /**
  * Where the missions are read. On `planks`, painted ones that fill the screen, while no view has a board standing in
- * it; in a view that has, the player is `coming` up to that board, and once `there` the camp is seen round the sheets.
+ * it; in a view that has, the player is `coming` up to that board, and once `there` the camp is seen round the sheets,
+ * which follow them for a while as they are `leaving`.
  */
-type Reading = "planks" | "coming" | "there";
+type Reading = "planks" | "coming" | "there" | "leaving";
 
 /**
  * The camp between fights, the game's main screen: a scene the player clicks in, with what they pick shown on
@@ -73,6 +74,8 @@ export class CampScreen {
   private readonly logo = logo();
   /** The missions laid out to be read, and where; null while the player is about the camp. */
   private laid: LaidBoard | null = null;
+  /** The missions just read, on their way back to the board that stands in the camp. */
+  private left: LaidBoard | null = null;
   /** Leaves the missions for the camp, while they are read. */
   private goBack: (() => void) | null = null;
   private reading: Reading = "planks";
@@ -110,6 +113,7 @@ export class CampScreen {
     this.emit = emit;
     this.selected = null;
     this.laid?.element.remove();
+    this.putAwayLeft();
     this.laid = this.missions.board(board, emit);
     this.goBack = () => emit(board.back.intent);
     if (isNew) this.reading = "planks";
@@ -137,6 +141,8 @@ export class CampScreen {
   }
 
   private dropScenes(): void {
+    // Sheets on their way back have no board left to go back to.
+    this.putAwayLeft();
     for (const scene of this.scenes.values()) scene?.dispose();
     this.scenes.clear();
   }
@@ -181,7 +187,8 @@ export class CampScreen {
     const board = this.scenes.get(this.kind)?.board;
     if (!board) return;
     if (walks) this.reading = "coming";
-    board.comeUp(() => this.roomForSheets(), !walks).then(() => {
+    const sheets: SheetsOver = { room: () => this.roomForSheets(), follow: (nailed, way) => (this.laid ?? this.left)?.follow(nailed, way) ?? false };
+    board.comeUp(sheets, !walks).then(() => {
       if (!this.laid) return;
       this.reading = "there";
       this.showReading();
@@ -189,13 +196,30 @@ export class CampScreen {
     }).catch((error: unknown) => console.warn("The mission board couldn't be come up to", error));
   }
 
+  /** The sheets go back to the board they hang on in the view shown, if it has one. */
   private leaveBoard(): void {
-    this.laid?.element.remove();
+    const laid = this.laid;
+    const board = this.scenes.get(this.kind)?.board;
     this.laid = null;
     this.goBack = null;
+    if (laid && board && this.reading !== "planks") {
+      this.left = laid;
+      laid.keepPlaces();
+      laid.element.inert = true;
+      laid.element.dataset["reading"] = "leaving" satisfies Reading;
+    } else {
+      laid?.element.remove();
+    }
     this.reading = "planks";
-    for (const scene of this.scenes.values()) scene?.board?.goBack();
+    board?.goBack().then(() => {
+      if (this.left === laid) this.putAwayLeft();
+    }).catch((error: unknown) => console.warn("The mission board couldn't be left", error));
     this.showReading();
+  }
+
+  private putAwayLeft(): void {
+    this.left?.element.remove();
+    this.left = null;
   }
 
   private showReading(): void {

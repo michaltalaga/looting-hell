@@ -4,8 +4,9 @@ import type { AbstractMesh, Matrix, Mesh, Scene, TargetCamera } from "@babylonjs
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
 import { roadCampScene } from "../../../../src/presentation/camp/babylon/roadCampScene";
-import type { CampScene, CampSceneModel, CampTarget, SheetMaker } from "../../../../src/presentation/camp/campScene";
+import type { CampScene, CampSceneModel, CampTarget, SheetMaker, SheetsOver } from "../../../../src/presentation/camp/campScene";
 import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
+import type { SheetSight } from "../../../../src/presentation/dom/board/missionBoardView";
 import { POSES } from "../../../../src/presentation/camp/road/poses";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { withCubeTextures } from "../../support/cubeTextures";
@@ -298,6 +299,8 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     const corners = () => nailed()[0]?.getTotalVertices() ?? 0;
     /** A room for the missions in the middle of the view. */
     const ROOM = { left: 200, top: 200, wide: 800, high: 400 };
+    /** How far past the room a sheet's foot may be seen, in pixels, as it curls towards the viewer. */
+    const NEAR = 15;
     const boardAt = LOOK.gathering.scenery[0] ?? { x: Number.NaN, z: Number.NaN };
     /** The viewer's eye, which stands somewhere before anything is drawn through it. */
     const viewer = () => (drawn().getCameraByName("camp camera") as TargetCamera).position;
@@ -337,12 +340,26 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(scene.element.dataset["state"]).toBe("ready");
     });
 
+    /** Sheets laid over the scene that hide its own from halfway on, and write down where they were told those are. */
+    function sheetsOver() {
+      const told: { readonly nailed: readonly SheetSight[]; readonly way: number }[] = [];
+      const over: SheetsOver = {
+        room: () => ROOM,
+        follow(nailed, way) {
+          told.push({ nailed, way });
+          return way > 0.5;
+        },
+      };
+      return { over, told };
+    }
+
     it("is walked up to and back from, with the camp's buttons and its own sheets out of the way while it is read", async () => {
       scene.show(CAMP);
       await draw();
       const start = camera().position.clone();
       const come = vi.fn();
-      void board().comeUp(() => ROOM, false).then(come);
+      const { over, told } = sheetsOver();
+      void board().comeUp(over, false).then(come);
       expect(at(".camp-overlay").hidden).toBe(true);
       await draw(2);
       expect(fromBoard()).toBeGreaterThan(4);
@@ -353,22 +370,60 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(fromBoard()).toBeLessThan(4);
       expect(camera().position.z).toBeLessThan(boardAt.z);
       expect(nailed()[0]?.isEnabled()).toBe(false);
-      board().goBack();
+      // The three of them side by side in the room, each with its corners clockwise from the top left.
+      const seen = told.at(-1);
+      expect(seen?.way).toBe(1);
+      expect(seen?.nailed).toHaveLength(3);
+      for (const { now, close } of seen?.nailed ?? []) {
+        const [a, b, c, d] = now ?? [];
+        expect(a!.x).toBeLessThan(b!.x);
+        expect(b!.y).toBeLessThan(c!.y);
+        expect(d!.x).toBeLessThan(c!.x);
+        expect(a!.x).toBeGreaterThan(ROOM.left - NEAR);
+        expect(c!.x).toBeLessThan(ROOM.left + ROOM.wide + NEAR);
+        // Whoever is there sees them as was foretold on the way.
+        expect(a!.x).toBeCloseTo(close[0].x, 1);
+        expect(c!.y).toBeCloseTo(close[2].y, 1);
+      }
+      const lefts = seen?.nailed.map(({ now }) => now?.[0].x ?? Number.NaN) ?? [];
+      expect(lefts).toEqual([...lefts].sort((one, other) => one - other));
+      const back = vi.fn();
+      void board().goBack().then(back);
       expect(at(".camp-overlay").hidden).toBe(false);
-      expect(nailed()[0]?.isEnabled()).toBe(true);
+      await draw(2);
+      expect(back).not.toHaveBeenCalled();
+      expect(nailed()[0]?.isEnabled()).toBe(false);
       await draw(WALK);
+      expect(back).toHaveBeenCalledOnce();
+      expect(told.at(-1)?.way).toBe(0);
+      expect(nailed()[0]?.isEnabled()).toBe(true);
       expect(camera().position.subtract(start).length()).toBeLessThan(0.01);
     });
 
     it("is stood before at once, but only once the camp round it is there", async () => {
       const come = vi.fn();
-      void board().comeUp(() => ROOM, true).then(come);
+      void board().comeUp(sheetsOver().over, true).then(come);
       scene.show(CAMP);
       engine._renderLoop();
       expect(fromBoard()).toBeLessThan(4);
       expect(come).not.toHaveBeenCalled();
       await draw();
       expect(come).toHaveBeenCalledOnce();
+      expect(nailed()[0]?.isEnabled()).toBe(false);
+    });
+
+    it("lets whoever is on the way back look elsewhere", async () => {
+      scene.show(CAMP);
+      await draw();
+      void board().comeUp(sheetsOver().over, true);
+      await draw(2);
+      const back = vi.fn();
+      void board().goBack().then(back);
+      await draw(2);
+      scene.setShown(false);
+      await settle();
+      expect(back).toHaveBeenCalledOnce();
+      expect(nailed()[0]?.isEnabled()).toBe(true);
     });
   });
 });

@@ -1,4 +1,4 @@
-import { DynamicTexture, Mesh, PBRMaterial, TransformNode, VertexData } from "@babylonjs/core";
+import { DynamicTexture, Mesh, PBRMaterial, TransformNode, Vector3, VertexBuffer, VertexData } from "@babylonjs/core";
 import type { AbstractMesh, Scene } from "@babylonjs/core";
 import type { SheetStrip } from "../../dom/board/missionBoardView";
 import type { Standing } from "../road/ground";
@@ -9,6 +9,9 @@ import { turnOf } from "./campModels";
 
 /** A sheet is held by its nail and curls away from the planks towards its foot: so far, in metres, in so many steps down. */
 const CURL = { out: 0.035, steps: 5 } as const;
+/** A sheet's points go down it in pairs, the left one first: how many it has, and which are its corners, clockwise from the top left. */
+const POINTS = (CURL.steps + 1) * 2;
+const CORNERS = [0, 1, POINTS - 1, POINTS - 2] as const;
 /** Where its torn edge ends, of how much of the paper there is. */
 const TORN = 0.5;
 
@@ -34,6 +37,15 @@ export class MissionSheets {
   /** What is drawn of them. */
   get meshes(): readonly AbstractMesh[] {
     return this.mesh ? [this.mesh] : [];
+  }
+
+  /** Where each sheet's corners are, clockwise from its top left one as one looks at it. */
+  get corners(): readonly (readonly Vector3[])[] {
+    const positions = this.mesh?.getVerticesData(VertexBuffer.PositionKind);
+    if (!this.mesh || !positions) return [];
+    const world = this.mesh.computeWorldMatrix(true);
+    const at = (point: number) => Vector3.TransformCoordinates(Vector3.FromArray(positions, point * 3), world);
+    return Array.from({ length: positions.length / 3 / POINTS }, (_, index) => CORNERS.map((point) => at(index * POINTS + point)));
   }
 
   /** Nails these up in place of those there were; none without a picture of them. */

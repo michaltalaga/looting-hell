@@ -2,6 +2,7 @@ import type { BoardScreenModel, MissionCardModel, MissionOfferModel } from "../.
 import type { Emit } from "../elements";
 import { ARROW_ICON, COIN_ICON, actionButton, el, icon } from "../elements";
 import type { LaidBoard, MissionBoardView, MissionPictures, SheetStrip } from "./missionBoardView";
+import { SheetFlight } from "./sheetFlight";
 import { hangOf } from "./sheetHang";
 import { paintSheets } from "./sheetPainter";
 import type { MakeCanvas } from "./sheetPainter";
@@ -44,7 +45,8 @@ export class ParchmentBoard implements MissionBoardView {
   }
 
   board(model: BoardScreenModel, emit: Emit): LaidBoard {
-    const sheets = el("div", { className: "quest-sheets" }, ...model.missions.map((mission, index) => this.offer(mission, index, emit)));
+    const offers = model.missions.map((mission, index) => this.offer(mission, index, emit));
+    const sheets = el("div", { className: "quest-sheets" }, ...offers);
     const element = el(
       "main",
       { className: "quest-board", attrs: { "data-testid": "board-screen", "aria-label": model.heading, tabindex: "-1" } },
@@ -52,7 +54,8 @@ export class ParchmentBoard implements MissionBoardView {
       sheets,
       actionButton(model.back, emit, "button button-quiet quest-board-back"),
     );
-    return { element, sheets };
+    const flight = new SheetFlight(element, offers);
+    return { element, sheets, follow: (nailed, way) => flight.follow(nailed, way), keepPlaces: () => flight.keepPlaces() };
   }
 
   async strip(missions: readonly MissionCardModel[]): Promise<SheetStrip | null> {

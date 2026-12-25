@@ -1,15 +1,15 @@
 import { Scene, Vector3 } from "@babylonjs/core";
-import type { AbstractEngine } from "@babylonjs/core";
+import type { AbstractEngine, Matrix } from "@babylonjs/core";
 import { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { retireEngine } from "../../battle/babylon/retireEngine";
+import type { Corners } from "../../dom/board/missionBoardView";
 import { el } from "../../dom/elements";
 import { isSameTarget, modelOfBuilding } from "../campScene";
-import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding, SheetMaker, StandingBoard } from "../campScene";
+import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding, SheetMaker, SheetsOver, StandingBoard } from "../campScene";
 import type { CampLook } from "../road/campLook";
 import { listenForDrags } from "../road/dragging";
 import { BOARD, readingSpot } from "../road/missionBoard";
-import type { Room } from "../road/missionBoard";
 import { missionBoardOf } from "../road/gathering";
 import type { RoadPlan } from "../road/roadPlan";
 import type { Whereabouts } from "../road/whereabouts";
@@ -19,7 +19,7 @@ import { pointAt } from "./campModels";
 import { CampStage } from "./campStage";
 import type { FighterPlace } from "./campStage";
 import { Curtain } from "./curtain";
-import { Overlay } from "./overlay";
+import { lookOf, Overlay, seenBy } from "./overlay";
 
 /** Makes the engine that draws on the canvas: WebGL in the browser. */
 export type CampEngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
@@ -32,8 +32,6 @@ const PLATE_ABOVE = 0.35;
 const NOTCH = 4;
 /** Frames further apart than this many seconds are drawn as if they weren't. */
 const LONGEST_FRAME = 0.1;
-/** How long after the viewer has come up to the board its own sheets are still drawn, in seconds: until those laid over them are all there. */
-const SHEETS_SWAPPED = 0.4;
 const MS = 1000;
 
 /**
@@ -51,13 +49,13 @@ interface Pickable extends Ringed {
   readonly button: HTMLButtonElement;
 }
 
-/** The viewer before the mission board, or on the way there. */
+/** The viewer before the mission board, on the way there or on the way back. */
 interface Visit {
-  readonly roomOf: () => Room;
+  readonly sheets: SheetsOver;
   readonly atOnce: boolean;
   readonly come: () => void;
-  /** How long they have been there, in seconds; null until they are. */
-  since: number | null;
+  /** Says that they are back on the road; null until they leave the board. */
+  readonly back: (() => void) | null;
 }
 
 class RoadCampScene implements CampScene {
@@ -114,20 +112,23 @@ class RoadCampScene implements CampScene {
   }
 
   readonly board: StandingBoard = {
-    comeUp: (roomOf, atOnce) => {
+    comeUp: (sheets, atOnce) => {
       this.pointed = null;
       this.overlay.element.hidden = true;
       this.markPicked();
+      this.visit?.back?.();
       return new Promise((come) => {
-        this.visit = { roomOf, atOnce, come, since: null };
+        this.visit = { sheets, atOnce, come, back: null };
       });
     },
     goBack: () => {
-      this.visit = null;
       this.overlay.element.hidden = false;
-      this.stage?.sheets?.setShown(true);
       this.stage?.camera.letBack();
       this.stale = true;
+      return new Promise((back) => {
+        if (this.visit) this.visit = { ...this.visit, back };
+        else back();
+      });
     },
   };
 
@@ -157,7 +158,10 @@ class RoadCampScene implements CampScene {
 
   setShown(shown: boolean): void {
     this.engine.stopRenderLoop();
-    if (!shown) return;
+    if (!shown) {
+      if (this.visit?.back) this.endVisit();
+      return;
+    }
     this.last = performance.now();
     this.stale = true;
     this.engine.runRenderLoop(() => this.draw());
@@ -191,26 +195,52 @@ class RoadCampScene implements CampScene {
     const stage = this.stage;
     if (!stage) return;
     const seconds = Math.min(LONGEST_FRAME, passed);
-    this.lead(stage, seconds);
+    this.lead(stage);
     const moved = stage.update(seconds, this.engine.getRenderWidth() / this.engine.getRenderHeight());
     this.curtain.draw({ loading: this.loading, isReady: () => stage.isReady(), draw: () => stage.draw() }, passed);
     // Where things are on the screen is known only once they have been drawn.
     if (!this.curtain.isClosed && (moved || this.stale)) this.layButtons();
+    this.laySheets(stage);
     this.sayState();
   }
 
   /** Keeps the viewer who came to read the missions before the board, and says once they are there. */
-  private lead(stage: CampStage, seconds: number): void {
+  private lead(stage: CampStage): void {
     const visit = this.visit;
     const standing = missionBoardOf(this.look.gathering);
-    if (!visit || !standing) return;
+    if (!visit || visit.back || !standing) return;
     const view = { wide: this.element.clientWidth, high: this.element.clientHeight };
     if (view.wide === 0) return;
-    stage.camera.lead(readingSpot(standing, stage.plan.heightAt(standing), this.model?.missions.length ?? 0, visit.roomOf(), view, stage.camera.camera.fov), visit.atOnce);
-    if (!stage.camera.atSpot || this.curtain.isClosed) return;
-    if (visit.since === null) visit.come();
-    visit.since = (visit.since ?? 0) + seconds;
-    if (visit.since > SHEETS_SWAPPED) stage.sheets?.setShown(false);
+    stage.camera.lead(readingSpot(standing, stage.plan.heightAt(standing), this.model?.missions.length ?? 0, visit.sheets.room(), view, stage.camera.camera.fov), visit.atOnce);
+    if (stage.camera.atSpot && !this.curtain.isClosed) visit.come();
+  }
+
+  /** Has the sheets laid over the picture follow the board's own, which are seen only until those hide them. */
+  private laySheets(stage: CampStage): void {
+    const visit = this.visit;
+    if (!visit) return;
+    const { way, camera, fromSpot } = stage.camera;
+    const seenWith = (look: Matrix) => {
+      const seen = seenBy(camera, look, this.element.clientWidth, this.element.clientHeight);
+      return (corners: readonly Vector3[]) => {
+        const points = corners.map(seen);
+        return points.includes(null) ? null : (points as unknown as Corners);
+      };
+    };
+    const [now, close] = [seenWith(lookOf(camera)), seenWith(fromSpot)];
+    const nailed = (stage.sheets?.corners ?? []).flatMap((corners) => {
+      const last = close(corners);
+      return last ? [{ now: now(corners), close: last }] : [];
+    });
+    stage.sheets?.setShown(!visit.sheets.follow(nailed, way));
+    if (visit.back && way === 0) this.endVisit();
+  }
+
+  /** The viewer is back on the road, or no longer looks. */
+  private endVisit(): void {
+    this.visit?.back?.();
+    this.visit = null;
+    this.stage?.sheets?.setShown(true);
   }
 
   /** The plates go over their buildings' tops once those are known. */

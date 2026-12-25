@@ -1,4 +1,4 @@
-import { TargetCamera, Vector3 } from "@babylonjs/core";
+import { Matrix, TargetCamera, Vector3 } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
 import type { Lookout as Spot } from "../road/missionBoard";
 import type { RoadPlan } from "../road/roadPlan";
@@ -31,6 +31,7 @@ const OPENING = { usual: 0.67, half: 9.5, most: 1.25 } as const;
 const LAG = 0.002;
 /** How long the way takes from the road up to a spot off it, or back, in seconds. */
 const LED = 1.1;
+const NOWHERE: Spot = { x: 0, y: 0, z: 0, turn: 0 };
 const NEAR = 0.5;
 const FAR = 420;
 
@@ -78,6 +79,19 @@ export class RoadCamera {
     this.led = false;
   }
 
+  /** How much of the way to the spot they were led to is behind the viewer, from 0, on the road, to 1. */
+  get way(): number {
+    return this.onWay;
+  }
+
+  /** What turns the camp into the picture for whoever stands at the spot, as `lookOf` the camera does for the viewer. */
+  get fromSpot(): Matrix {
+    const { x, y, z, turn } = this.spot ?? NOWHERE;
+    const eye = new Vector3(x, y, z);
+    const ahead = Vector3.TransformNormal(Vector3.Forward(), Matrix.RotationY(radians(turn)));
+    return Matrix.LookAtLH(eye, eye.add(ahead), Vector3.Up()).multiply(this.camera.getProjectionMatrix());
+  }
+
   /** Whether the viewer has come to the spot they were led to. */
   get atSpot(): boolean {
     return this.led && this.onWay === 1;
@@ -117,13 +131,17 @@ export class RoadCamera {
     const { along, aside } = this.at;
     const { above, down } = lookoutAt(along);
     const ground = [-FELT, 0, FELT].reduce((sum, step) => sum + this.plan.heightAt({ x: 0, z: along + step }) / 3, 0);
-    const { x, y, z, turn } = this.spot ?? { x: 0, y: 0, z: 0, turn: 0 };
+    const { x, y, z, turn } = this.spot ?? NOWHERE;
     // Setting off and stopping gently.
     const share = this.onWay ** 2 * (3 - 2 * this.onWay);
     const mix = (road: number, spot: number) => road + (spot - road) * share;
     this.camera.position.set(mix(aside, x), mix(Math.max(0, ground) + above, y), mix(along, z));
-    this.camera.rotation.set(mix(down, 0), mix(0, (turn * Math.PI) / 180), 0);
+    this.camera.rotation.set(mix(down, 0), mix(0, radians(turn)), 0);
   }
+}
+
+function radians(degrees: number): number {
+  return (degrees * Math.PI) / 180;
 }
 
 function lookoutAt(z: number): Lookout {

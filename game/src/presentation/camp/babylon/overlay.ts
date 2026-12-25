@@ -17,6 +17,20 @@ const WIDE = 0.62;
 /** A button for a figure far off is never smaller than this, in pixels. */
 const SMALLEST = { width: 22, height: 30 } as const;
 
+/** What turns places into the picture for whoever looks through the camera, whether or not the picture is drawn with it. */
+export function lookOf(camera: Camera): Matrix {
+  return camera.getViewMatrix().multiply(camera.getProjectionMatrix());
+}
+
+/** Finds where things are seen in the camera's picture, in pixels of a view this large; null for what isn't before the viewer. `look` says where the viewer is: where the camera is now (`lookOf`), or anywhere else. */
+export function seenBy(camera: Camera, look: Matrix, width: number, height: number): (at: Vector3) => Vector3 | null {
+  const viewport = camera.viewport.toGlobal(width, height);
+  return (at) => {
+    const seen = Vector3.Project(at, Matrix.IdentityReadOnly, look, viewport);
+    return seen.z > 0 && seen.z < 1 ? seen : null;
+  };
+}
+
 /** Keeps buttons over what they stand for as the viewer moves, the nearer ones on top. */
 export class Overlay {
   readonly element: HTMLElement;
@@ -38,16 +52,13 @@ export class Overlay {
 
   /** Lays every button where its thing is now seen, in the size it is seen in. */
   arrange(camera: Camera, width: number, height: number): void {
-    const viewport = camera.viewport.toGlobal(width, height);
-    const transform = camera.getViewMatrix().multiply(camera.getProjectionMatrix());
-    const seen = (at: Vector3) => Vector3.Project(at, Matrix.IdentityReadOnly, transform, viewport);
+    const seen = seenBy(camera, lookOf(camera), width, height);
     for (const { button, foot, tall, wide } of this.laid.values()) {
       const at = seen(foot);
-      const ahead = at.z > 0 && at.z < 1;
-      button.style.display = ahead ? "" : "none";
-      if (!ahead) continue;
+      button.style.display = at ? "" : "none";
+      if (!at) continue;
       if (tall > 0) {
-        const high = Math.max(SMALLEST.height, at.y - seen(foot.add(new Vector3(0, tall, 0))).y);
+        const high = Math.max(SMALLEST.height, at.y - (seen(foot.add(new Vector3(0, tall, 0)))?.y ?? at.y));
         button.style.height = `${high.toFixed(1)}px`;
         button.style.width = `${Math.max(SMALLEST.width, high * wide).toFixed(1)}px`;
       }

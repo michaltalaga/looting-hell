@@ -2,11 +2,34 @@ import type { BoardScreenModel, MissionCardModel } from "../../../application/vi
 import type { Emit } from "../elements";
 import type { SheetHang } from "./sheetHang";
 
+/** A point of a view, in pixels from its top left corner. */
+export interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Where a sheet's corners are seen, clockwise from its own top left one. */
+export type Corners = readonly [Point, Point, Point, Point];
+
+/** Where a sheet nailed to a board that stands in a scene is seen: now, null while it isn't, and by whoever has come close to read it. */
+export interface SheetSight {
+  readonly now: Corners | null;
+  readonly close: Corners;
+}
+
 /** The missions laid out to be read and taken. */
 export interface LaidBoard {
   readonly element: HTMLElement;
   /** The part of it the sheets take, so that a board standing in a scene can be brought right behind them. */
   readonly sheets: HTMLElement;
+  /**
+   * Lays the sheets right over the same ones nailed to a board that stands in a scene, so that the player going up to
+   * it sees one set of sheets come nearer. `way`: how much of the way is behind the player, from 0 to 1, where the
+   * sheets lie in the places they are read in. Says whether they hide the scene's own.
+   */
+  follow(nailed: readonly SheetSight[], way: number): boolean;
+  /** To be told when the player leaves, before the page is drawn again: the sheets go back to the board from where they lie now. */
+  keepPlaces(): void;
 }
 
 /** The sheets as one picture, side by side in columns of one width, for a board that stands in a scene. */

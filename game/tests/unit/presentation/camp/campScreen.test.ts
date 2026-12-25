@@ -4,7 +4,7 @@ import type { Intent } from "../../../../src/application/view/intent";
 import { strategicViewModel } from "../../../../src/application/view/strategicViewModel";
 import type { BoardScreenModel, CampScreenModel } from "../../../../src/application/view/viewModel";
 import { ParchmentBoard } from "../../../../src/presentation/dom/board/parchmentBoard";
-import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, StandingBoard } from "../../../../src/presentation/camp/campScene";
+import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SheetsOver, StandingBoard } from "../../../../src/presentation/camp/campScene";
 import { CampScreen } from "../../../../src/presentation/camp/campScreen";
 import type { CampScreenParts } from "../../../../src/presentation/camp/campScreen";
 import type { CampStyle } from "../../../../src/presentation/camp/campStyles";
@@ -28,8 +28,8 @@ class RecordingScene implements CampScene {
   readonly shown: CampSceneModel[] = [];
   readonly awake: boolean[] = [];
   disposed = false;
-  /** The visits to its board: whether each was at once, and what says the viewer is there; null for a visit's end. */
-  readonly visits: ({ readonly atOnce: boolean; readonly come: () => void } | null)[] = [];
+  /** The visits to its board: whether each was at once, the sheets laid over it, and what says the viewer is there, and back on the road once they leave. */
+  readonly visits: { readonly atOnce: boolean; readonly sheets: SheetsOver; readonly come: () => void; back: (() => void) | null }[] = [];
   readonly board?: StandingBoard;
   readonly pick: (target: CampTarget) => void;
   private readonly first: CampTarget | null;
@@ -39,11 +39,15 @@ class RecordingScene implements CampScene {
     this.whereabouts = whereabouts;
     if (hasBoard) {
       this.board = {
-        comeUp: (roomOf, atOnce) => {
-          roomOf();
-          return new Promise((come) => this.visits.push({ atOnce, come }));
+        comeUp: (sheets, atOnce) => {
+          sheets.room();
+          return new Promise((come) => this.visits.push({ atOnce, sheets, come, back: null }));
         },
-        goBack: () => this.visits.push(null),
+        goBack: () =>
+          new Promise((back) => {
+            const visit = this.visits.at(-1);
+            if (visit) visit.back = back;
+          }),
       };
     }
     this.element.dataset["scene"] = kind;
@@ -336,12 +340,56 @@ describe("the camp screen", () => {
       expect(intents).toEqual([{ type: "goTo", phase: "camp" }]);
       const [visit] = sceneOf("camp").visits;
       screen.render(model, emit);
-      expect(sceneOf("camp").visits.at(-1)).toBeNull();
-      expect(element.querySelector(".quest-board")).toBeNull();
+      expect(visit?.back).not.toBeNull();
       // Whoever turned back on the way there is no longer coming.
       visit?.come();
       await settle();
       expect(element.classList.contains("reading")).toBe(false);
+      expect(reading()).toBe("leaving");
+    });
+
+    it("has the sheets follow those on the board, there and back, and puts them away once back", async () => {
+      open({ kinds: withBoard() });
+      await settle();
+      screen.renderBoard(board, emit);
+      const [visit] = sceneOf("camp").visits;
+      expect([visit?.sheets.follow([], 0), visit?.sheets.follow([], 1)]).toEqual([false, true]);
+      visit?.come();
+      await settle();
+      screen.render(model, emit);
+      expect(element.querySelector<HTMLElement>(".quest-board")?.inert).toBe(true);
+      expect([visit?.sheets.follow([], 0.9), visit?.sheets.follow([], 0)]).toEqual([true, false]);
+      visit?.back?.();
+      await settle();
+      expect(element.querySelector(".quest-board")).toBeNull();
+    });
+
+    it("takes the sheets on their way back away with the camp, when it is drawn anew in another style", async () => {
+      open({ kinds: withBoard() });
+      await settle();
+      screen.renderBoard(board, emit);
+      sceneOf("camp").visits[0]?.come();
+      await settle();
+      screen.render(model, emit);
+      expect(reading()).toBe("leaving");
+      drawIn("pixel");
+      await settle();
+      expect(element.querySelector(".quest-board")).toBeNull();
+    });
+
+    it("shows one set of sheets to whoever turns round on the way back", async () => {
+      open({ kinds: withBoard() });
+      await settle();
+      screen.renderBoard(board, emit);
+      const [first] = sceneOf("camp").visits;
+      first?.come();
+      await settle();
+      screen.render(model, emit);
+      screen.renderBoard(board, emit);
+      first?.back?.();
+      await settle();
+      expect(element.querySelectorAll(".quest-board")).toHaveLength(1);
+      expect(reading()).toBe("coming");
     });
 
     it("stands before the board at once when the game is opened there or comes back from the line-up", async () => {

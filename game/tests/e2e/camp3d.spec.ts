@@ -41,6 +41,30 @@ async function openCamp(page: Page, warband?: string): Promise<void> {
   await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
 }
 
+/** The first mission's sheet to be read, as one frame of the walk to the board showed it. */
+interface SheetSeen {
+  readonly reading: string;
+  readonly wide: number;
+  readonly opacity: number;
+}
+
+/** Writes down how that sheet is shown in every frame from now until the player is before the board. */
+async function watchSheet(page: Page): Promise<() => Promise<readonly SheetSeen[]>> {
+  const watching = await page.evaluateHandle(() => {
+    const frames: SheetSeen[] = [];
+    const look = () => {
+      const board = document.querySelector<HTMLElement>(".quest-board");
+      const sheet = board?.querySelector("[data-mission]");
+      const reading = board?.dataset["reading"] ?? "";
+      if (sheet) frames.push({ reading, wide: sheet.getBoundingClientRect().width, opacity: Number(getComputedStyle(sheet).opacity) });
+      if (reading !== "there") requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+    return frames;
+  });
+  return () => watching.jsonValue();
+}
+
 /** How far down the screen a building's plate stands, in pixels: it moves as the player walks. */
 async function plateDown(page: Page, id: string): Promise<number> {
   const box = await plate(page, id).boundingBox();
@@ -95,9 +119,16 @@ test("the player walks up to the board where the band gathers, reads the mission
   await openCamp(page, "Landsknecht company");
   const board = page.getByTestId("board-screen");
   const start = await plateDown(page, "bell-of-alarms");
+  const sheetSeen = await watchSheet(page);
   await scene(page).getByRole("button", { name: "Mission board" }).click();
   await expect(board).toHaveAttribute("data-reading", "there", WALKED);
   await expect(board.locator("[data-mission]")).toHaveCount(4);
+  // One set of sheets came nearer: the one to be read was there while still too small for it, and nothing took its place at the end.
+  const onWay = (await sheetSeen()).filter(({ reading, opacity }) => reading === "coming" && opacity === 1);
+  const read = (await sheetSeen()).at(-1);
+  expect(onWay[0]?.wide).toBeLessThan((read?.wide ?? Number.NaN) / 3);
+  expect(onWay.map(({ wide }) => wide)).toEqual(onWay.map(({ wide }) => wide).sort((a, b) => a - b));
+  expect(read?.opacity).toBe(1);
   // The camp is still there behind the sheets, without its own buttons.
   await expect(scene(page).locator("canvas")).toBeVisible();
   await expect(scene(page).locator("[data-plot]").first()).toBeHidden();
@@ -109,7 +140,7 @@ test("the player walks up to the board where the band gathers, reads the mission
   await page.getByRole("button", { name: "Other missions" }).click();
   await expect(board).toHaveAttribute("data-reading", "there", WALKED);
   await page.getByRole("button", { name: "Back to camp" }).click();
-  await expect(board).toBeHidden();
+  await expect(board).toBeHidden(WALKED);
   await expect.poll(async () => Math.abs((await plateDown(page, "bell-of-alarms")) - start), WALKED).toBeLessThan(1);
 });
 

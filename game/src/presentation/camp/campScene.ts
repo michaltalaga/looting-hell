@@ -1,6 +1,6 @@
 import type { FigureModel } from "../../application/figures";
 import type { ImprovementStatus, MissionCardModel } from "../../application/view/viewModel";
-import type { SheetStrip } from "../dom/board/missionBoardView";
+import type { LaidBoard, SheetStrip } from "../dom/board/missionBoardView";
 import type { CampLook } from "./road/campLook";
 import type { Room } from "./road/missionBoard";
 import type { Whereabouts } from "./road/whereabouts";
@@ -77,16 +77,22 @@ export interface CampSetting {
 /** The missions' sheets as a board in a scene shows them, or null where they can't be drawn. */
 export type SheetMaker = (missions: readonly MissionCardModel[]) => Promise<SheetStrip | null>;
 
+/** The missions laid over a scene, to be read once the viewer is before the board standing in it. */
+export interface SheetsOver extends Pick<LaidBoard, "follow"> {
+  /** The part of the view they are read in. */
+  room(): Room;
+}
+
 /** The mission board standing in a scene, which the viewer can be brought up to. */
 export interface StandingBoard {
   /**
-   * Brings the viewer up to the board until it is right behind the part of the view that `roomOf` gives, where the
-   * missions are laid out to be read, and keeps it there however that changes. They walk there, or stand there at once.
-   * Resolves once they are there, with the camp drawn round them when they didn't walk.
+   * Brings the viewer up to the board until it is right behind the sheets laid over the scene, and keeps it there
+   * however those change. They walk there, with those sheets following its own, or stand there at once. Resolves once
+   * they are there, with the camp drawn round them when they didn't walk.
    */
-  comeUp(roomOf: () => Room, atOnce: boolean): Promise<void>;
-  /** Lets the viewer walk back to where they were. */
-  goBack(): void;
+  comeUp(sheets: SheetsOver, atOnce: boolean): Promise<void>;
+  /** Lets the viewer walk back to where they were, the sheets following again; resolves once those are of no more use. */
+  goBack(): Promise<void>;
 }
 
 /**
