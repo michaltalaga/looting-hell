@@ -11,6 +11,7 @@ import bpy
 import numpy as np
 import oklab
 from bones import bones
+from clothes import bare_feet
 from cut_down import MARGIN, Skin, decimate, read, unfold, upright
 from face import SOCKET
 from for_pixels import HEAD_CUT, HEAD_SIZE, KEYS_A_SECOND, MOST_BONES, PICTURE, SHINES, TRIANGLES, unwelded
@@ -19,7 +20,7 @@ from glb import Glb, GlbWriter
 from outfit import Outfit
 from paints import BONE, OLD_BONE, PALETTE, SHINING, SKIN, SKIN_DARK
 from picture import Picture
-from pieces import PIECES
+from pieces import PIECES, SHOES
 from proportions import grown
 from skin import skin
 from weights import bone_shares
@@ -92,9 +93,16 @@ def by_piece(cut: Skin, clay: Clay, pieces: list[str]) -> tuple[Skin, list[list]
     return replace(cut, triangles=cut.triangles[order], uvs=cut.uvs[order]), [[str(name), int(count)] for name, count in zip(names, np.bincount(kinds))]
 
 
+def body(stand: Stand) -> Sculpted:
+    """What of the body shows whatever is worn: all of its bones, or its feet where it has no shoes. The rest of its skin comes with the clothes that leave it bare."""
+    if stand.fleshless:
+        return bones(stand)
+    return Sculpted() if stand.worn & SHOES else bare_feet(stand)
+
+
 def sculpted(stand: Stand, outfit: Outfit) -> Sculpted:
     """All the pieces of a figure on its bones, from the skin outward."""
-    whole = bones(stand) if stand.fleshless else Sculpted()
+    whole = body(stand)
     whole.pieces = [BODY] * len(whole.forms)
     for name in pieces_of(outfit):
         made = PIECES[name][0](stand)

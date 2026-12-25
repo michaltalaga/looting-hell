@@ -51,3 +51,6 @@ PIECES = {
     "hat-hood": (headwear.hood, HOOD),
 }
 """Each piece's shapes, and the paint that takes the colour it is dyed in, if any does."""
+
+SHOES = frozenset({"boots", "wraps-feet"})
+"""What stands for the feet too: whoever wears none of these goes on bare ones."""

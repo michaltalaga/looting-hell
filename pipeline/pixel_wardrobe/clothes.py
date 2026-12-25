@@ -71,6 +71,14 @@ def trousers(stand: Stand) -> Sculpted:
     return Sculpted([seat, *both(leg)])
 
 
+def bare_feet(stand: Stand) -> Sculpted:
+    """The shins and feet of whoever wears no shoes."""
+    shin = limb([stand.between("calf_l", "foot_l", 0.4), stand.between("calf_l", "foot_l", 0.75), stand.at("foot_l", 0, 0.0, 0.0)], stand.metres(0.062, 0.052, 0.050), ("calf_l", "foot_l"), SKIN)
+    heel = ball(stand.at("foot_l", 0, -0.035, -0.02), stand.metres(0.05, 0.05, 0.055), "foot_l", SKIN, melt=0.03)
+    arch = ball(stand.between("foot_l", "ball_l", 0.6, 0, 0.012, 0), stand.metres(0.058, 0.052, 0.115), ("foot_l", "ball_l"), SKIN, turn=toward(stand), melt=0.03)
+    return Sculpted(both(shin, heel, arch))
+
+
 def boots(stand: Stand) -> Sculpted:
     """Heavy boots to the middle of the shin, with a turned-down top."""
     shaft = limb([stand.between("calf_l", "foot_l", 0.42), stand.between("calf_l", "foot_l", 0.8), stand.at("foot_l", 0, 0.0, 0.0)], stand.metres(0.092, 0.08, 0.075), ("calf_l", "foot_l"), BOOT)
