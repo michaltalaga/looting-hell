@@ -77,11 +77,10 @@ export default defineConfig<PageOptions>({
       url: SIGN_IN_PROVIDER_URL,
       reuseExistingServer: !ON_CI,
     },
-    // The app as Cloudflare runs it: wrangler builds it (if wrangler.jsonc has a build command) and serves
-    // the Worker and its assets locally. The Worker sees the local address, not the app's domain, so sign-in
-    // comes back here and the test provider is offered.
+    // The app as Cloudflare runs it: built, then its Worker and its assets served locally by wrangler. The Worker sees
+    // the local address, not the app's domain, so sign-in comes back here and the test provider is offered.
     {
-      command: `npx wrangler dev --ip 127.0.0.1 --port ${PORT} --infer-origin-from-routes=false ${WRANGLER_VARS}`,
+      command: `npm run build && npx wrangler dev --ip 127.0.0.1 --port ${PORT} --infer-origin-from-routes=false ${WRANGLER_VARS}`,
       url: BASE_URL,
       reuseExistingServer: !ON_CI,
       timeout: SERVER_START_TIMEOUT_MS,

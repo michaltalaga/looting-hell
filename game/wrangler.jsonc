@@ -16,10 +16,8 @@
   "preview_urls": true,
   // The game's own domain. Wrangler creates its DNS record and certificate.
   "routes": [{ "pattern": "lootinghell.com", "custom_domain": true }],
-  // Wrangler builds the game before every deploy and e2e run, and serves dist/ as static assets.
-  "build": {
-    "command": "npm run build"
-  },
+  // What `npm run build` makes, served as static assets. The commands that need it build it first (npm run deploy, the
+  // browser tests); wrangler has no build command, as `npm start` runs the Worker through Vite, which warns of one.
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
