@@ -10,10 +10,10 @@ import { CAMP_CLIPS, LOOK, PICTURES } from "../camp/campFixtures";
 import { NullStage } from "../camp/nullStage";
 
 const PATIENCE_MS = 15_000;
-const FRAME_TIME = 200;
-const SECOND = 5;
+const FRAME_TIME = 100;
+const SECOND = 10;
 /** Frames enough to have everybody made ready, or to be done with whatever moves. */
-const LONG = 20;
+const LONG = 25;
 const CLIPS = ["idle", "get-up"];
 
 const person = (id: string, fell: boolean, recruitId = "rioter"): Fought => ({ id, recruitId, fell, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), tag: document.createElement("button") });
