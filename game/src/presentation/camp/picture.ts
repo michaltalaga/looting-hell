@@ -1,5 +1,6 @@
 import { el } from "../dom/elements";
 import type { PictureRoom, PictureSize } from "./campScene";
+import "./picture.css";
 
 /** How long a place must keep a new size before its picture is taken again to fit it, in milliseconds: a window is dragged through many. */
 const RESTED = 250;

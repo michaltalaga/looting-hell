@@ -1,0 +1,13 @@
+:root {
+  /* How high the picture of a fighter is in ordinary 3D, beside them head to toe (`campStudio.ts`): a place shows them so, and what they hold over that is cut off, or shows over its edge. */
+  --fighter-picture: 125%;
+}
+.picture-pending {
+  background: radial-gradient(closest-side, rgb(120 70 40 / 0.35), transparent);
+}
+/* A picture made as large as its place, as pixel art is, keeps its pixels whole and sharp. */
+span.picture-fitted img {
+  height: 100%;
+  object-fit: scale-down;
+  image-rendering: pixelated;
+}

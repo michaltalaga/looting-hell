@@ -230,6 +230,9 @@
   max-height: 100%;
   object-fit: contain;
 }
+.in-pictures .fought-place .fate-figure > img {
+  max-height: none;
+}
 /* The whole picture is clicked, not the name alone. */
 .fought-place :is(.fate-tag, .name-tag) {
   position: absolute;

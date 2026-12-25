@@ -13,7 +13,7 @@ import type { StudioArt } from "./studioArt";
 import { until } from "./until";
 
 /** Which way of taking pictures this is. Raise it whenever the same models would come out looking different, so that those made ahead (`tools/campPictures/`) are made again. */
-export const STUDIO_RECIPE = 1;
+export const STUDIO_RECIPE = 2;
 
 /** How a kind of picture is taken: its usual size in points, how much of the world is in it from top to bottom, in metres, from how far, and how far down the camera looks, in radians. */
 interface Shot extends PictureSize {
@@ -22,12 +22,14 @@ interface Shot extends PictureSize {
   readonly down: number;
 }
 
-/** A fighter head to toe, with room for a raised weapon; everybody at one scale, so a brute is seen to be bigger. */
+/** A fighter head to toe, which is what a place shows of them at least; everybody at one scale, so a brute is seen to be bigger. */
 const FIGHTER: Shot = { width: 360, height: 640, metres: 2, away: 9, down: 0.06 };
+/** A picture made for any place is this many times as high as that, so that a halberd is whole in it: a place shows as much of the weapon as it has room for. */
+const WITH_WEAPON = 1.25;
 /** A building, as large as its picture lets it be: its metres are found from its model. */
 const BUILDING: Shot = { width: 480, height: 340, metres: 0, away: 30, down: 0.3 };
 /** How much floor shows before a fighter's feet, in metres. */
-const FLOOR = 0.07;
+const FLOOR = 0.12;
 /** How much wider and higher a picture is than the building in it. */
 const MARGIN = 1.08;
 /** The way a fighter and a building are turned to the camera, in degrees. */
@@ -48,14 +50,16 @@ export class CampStudio implements PictureTaker {
   fighter(look: CampLook, recruitId: string, wounded: boolean, room: PictureSize | null): Promise<string | null> {
     const figure = look.figureOf(recruitId);
     if (!figure) return Promise.resolve(null);
-    const metres = FIGHTER.metres * this.art.headroom;
-    return this.take(FIGHTER, room, async ({ band, aim }) => {
+    return this.take({ ...FIGHTER, height: FIGHTER.height * WITH_WEAPON }, room, async ({ band, size, aim }) => {
       band.show([{ id: recruitId, figure, pose: POSES[wounded ? "crouch" : "stand"], x: 0, z: 0, turn: TURNED.fighter, height: 0 }]);
       await until(() => {
         band.update(0);
         return !band.loading;
       });
       band.update(0);
+      // A place taller than a fighter shows more of what is over them.
+      const taller = Math.max(1, size.height / size.width / (FIGHTER.height / FIGHTER.width));
+      const metres = FIGHTER.metres * this.art.headroom * taller;
       aim(new Vector3(0, metres / 2 - FLOOR, 0), metres);
     });
   }
