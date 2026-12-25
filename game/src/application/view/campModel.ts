@@ -1,7 +1,7 @@
 import type { CampaignState } from "../../domain/model/campaign";
 import type { Fighter } from "../../domain/model/fighter";
 import type { ImprovementDefinition, ImprovementEffect } from "../../domain/model/home";
-import type { RecruitType } from "../../domain/model/warband";
+import type { DeadFighter, RecruitType } from "../../domain/model/warband";
 import type { EffectCategory } from "../../domain/rules/effects";
 import type { CampaignContext } from "../campaignContext";
 import type { FighterStatus } from "../debug/fighterStatuses";
@@ -11,7 +11,7 @@ import { wagesOwed } from "../../domain/model/fighter";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
 import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, RosterRowModel, StatusModel } from "./viewModel";
-import { abilityName, describeRefusal, missesMissions, money, plural } from "./words";
+import { abilityName, describeRefusal, missesMissions, missionName, money, plural } from "./words";
 import type { Wage } from "../../domain/model/warband";
 
 /** `statuses` are those the player may give a fighter by hand, if any. */
@@ -27,6 +27,7 @@ export function campModel(state: CampaignState, context: CampaignContext, status
     legend: (["roster", "ability", "home"] as const).map((category) => categoryBadge(category, context)),
     bandLabel: `${state.warband.fighters.length} of ${capacity} places`,
     roster: state.warband.fighters.map((fighter) => rosterRow(fighter, statuses, state, context)),
+    dead: (state.warband.dead ?? []).map((fighter) => deadRow(fighter, statuses, state, context)),
     hires: hireableRecruits(state, context).map((recruit) => hireModel(recruit, capacity, state, context)),
     improvements: rules.improvements().map((improvement) => improvementCard(improvement, state, context)),
     missions: missionsOffered(context, state).map((mission) => missionCard(mission, state, context)),
@@ -50,13 +51,33 @@ function rosterRow(fighter: Fighter, statuses: readonly FighterStatus[], state: 
     badge: badgeFor(fighter, state, context),
     action: healAction(fighter, state, context),
     statuses: statuses.map((status) => statusModel(status, fighter, state, context)),
+    dead: false,
   };
 }
 
+/** One of the dead as they were, and how they died: neither paid nor healed any more. */
+function deadRow(fighter: DeadFighter, statuses: readonly FighterStatus[], state: CampaignState, context: CampaignContext): RosterRowModel {
+  const row = rosterRow(fighter, statuses, state, context);
+  return { ...row, dead: true, wage: deathWords(fighter, context), owed: false, badge: { text: "Dead", tone: "ember" }, action: null };
+}
+
+/** "Fell in battle 7, Rob the toll-gate, with 12 XP". */
+function deathWords({ fellIn, experience }: DeadFighter, context: CampaignContext): string {
+  const mission = fellIn?.missionId ? `, ${missionName(context, fellIn.missionId)}` : "";
+  return `${fellIn ? `Fell in battle ${fellIn.battle}${mission},` : "Died"} with ${experience} XP`;
+}
+
 function statusModel(status: FighterStatus, fighter: Fighter, state: CampaignState, context: CampaignContext): StatusModel {
-  const isOn = status.isOn(fighter);
-  const refusal = isOn ? null : status.refusal(fighter, state, context);
-  return { label: status.name, isOn, intent: { type: "switchStatus", fighterId: fighter.id, statusId: status.id }, enabled: refusal === null, reason: refusal && describeRefusal(refusal, state, context) };
+  const refusal = status.refusal(fighter, state, context);
+  return {
+    id: status.id,
+    label: status.name,
+    isOn: status.isOn(fighter, state),
+    slot: status.slot ?? null,
+    outcome: status.outcome(fighter, state, context),
+    enabled: refusal === null,
+    reason: refusal && describeRefusal(refusal, state, context),
+  };
 }
 
 function badgeFor(fighter: Fighter, state: CampaignState, context: CampaignContext): BadgeModel | null {

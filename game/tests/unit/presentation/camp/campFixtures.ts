@@ -65,6 +65,7 @@ export const mission = (id: string): MissionCardModel => ({ missionId: id, name:
 export const CAMP: CampSceneModel = {
   buildings: [building("smithy", 1), building("healer", 1), building("shrine", 0)],
   band: [fighter("a", { leader: true }), fighter("b", { recovering: true, wounds: ["broken arm", "one ear"] }), fighter("c")],
+  dead: [],
   missions: [mission("mill"), mission("vault"), mission("crypt")],
   selected: null,
 };

@@ -391,6 +391,10 @@
 .camp-card .card-top {
   padding-right: 28px;
 }
+/* One of the dead is shown as they were, without the colours of the living. */
+.fighter-card.is-dead .fighter-card-figure {
+  filter: grayscale(1) brightness(0.75);
+}
 .fighter-card .card-top {
   flex-direction: column;
   gap: 0;

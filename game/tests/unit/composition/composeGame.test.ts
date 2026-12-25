@@ -110,7 +110,7 @@ describe("composition root", () => {
   it("offers to give fighters statuses only when the host allows it, debug mode or not", () => {
     const statuses = ({ view }: ReturnType<typeof host>) => {
       const { screen } = view.last;
-      return screen.kind === "camp" ? screen.roster.flatMap((row) => row.statuses) : [];
+      return screen.kind === "camp" ? screen.roster.flatMap((row) => row.statuses.map((status) => ({ ...status, fighterId: row.fighterId }))) : [];
     };
     const player = host({ debug: true });
     composeGame(player).start();
@@ -119,7 +119,7 @@ describe("composition root", () => {
     composeGame(tester).start();
     const [wound] = statuses(tester);
     if (!wound) throw new Error("No statuses offered");
-    tester.view.perform(wound.intent);
+    tester.view.perform({ type: "setStatuses", fighterId: wound.fighterId, statusIds: [wound.id] });
     expect(tester.store.load()?.warband.fighters[0]?.condition.kind).toBe("recovering");
   });
 

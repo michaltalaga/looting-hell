@@ -136,9 +136,12 @@ test.describe("on the computer that serves the game", () => {
     await fighter.click();
     await page.getByTestId("statuses").getByText("Status").click();
     const wound = page.getByTestId("statuses").getByRole("button", { name: "Cracked skull" });
+    const save = page.getByTestId("statuses").getByRole("button", { name: "Save" });
     await wound.click();
+    await save.click();
     await expect.poll(fromTent, LOADED).toBeLessThan(before / 2);
     await wound.click();
+    await save.click();
     await expect.poll(fromTent, LOADED).toBeCloseTo(before, 0);
   });
 });

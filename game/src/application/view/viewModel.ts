@@ -34,9 +34,19 @@ export interface LinedUpFighterModel {
   readonly wounds: readonly string[];
 }
 
-/** A status a fighter may have, such as a wound: pressing it gives it to them, or takes it away. */
-export interface StatusModel extends ActionModel {
+/** A status a fighter may have, such as a wound, to choose for them; nothing comes of a choice until it is saved. */
+export interface StatusModel {
+  readonly id: string;
+  readonly label: string;
+  /** Whether they have it now. */
   readonly isOn: boolean;
+  /** Of those that share one, a fighter has one at a time. Null for one that goes with any other. */
+  readonly slot: string | null;
+  /** What comes of it, once saved. */
+  readonly outcome: string;
+  readonly enabled: boolean;
+  /** Why it can't be chosen; null where it can. */
+  readonly reason: string | null;
 }
 
 export interface RosterRowModel extends LinedUpFighterModel {
@@ -47,8 +57,10 @@ export interface RosterRowModel extends LinedUpFighterModel {
   readonly detail: string;
   readonly badge: BadgeModel | null;
   readonly action: ActionModel | null;
-  /** Every status, to switch on and off by hand; none for a player not allowed to. */
+  /** Every status, to be given or taken away by hand; none for a player not allowed to. */
   readonly statuses: readonly StatusModel[];
+  /** Whether they are dead, and no more of the band. */
+  readonly dead: boolean;
 }
 
 export type ImprovementStatus = "unbuilt" | "built" | "complete" | "locked" | "dormant" | "building";
@@ -135,6 +147,8 @@ export interface CampScreenModel {
   /** How many are in the band, of how many it may keep. */
   readonly bandLabel: string;
   readonly roster: readonly RosterRowModel[];
+  /** Those of the band who died, in that order. */
+  readonly dead: readonly RosterRowModel[];
   readonly hires: readonly HireModel[];
   readonly improvements: readonly ImprovementCardModel[];
   /** The missions on offer, as they hang on the camp's board. */

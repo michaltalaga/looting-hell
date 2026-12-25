@@ -16,7 +16,7 @@ export interface FighterCardTools {
   readonly editor?: FighterTypeEditor | undefined;
 }
 
-/** The card of what the player picked in the camp, or null when it has none or is gone (such as a fighter no longer in the band). */
+/** The card of what the player picked in the camp, a fighter alive or dead among it, or null when it has none or is gone. */
 export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit, setting: CampSetting, { statuses, editor }: FighterCardTools): HTMLElement | null {
   switch (target.kind) {
     case "building": {
@@ -24,7 +24,7 @@ export function campCard(target: CampTarget, model: CampScreenModel, emit: Emit,
       return card ? buildingCard(card, emit) : null;
     }
     case "fighter": {
-      const row = model.roster.find((fighter) => fighter.fighterId === target.id);
+      const row = [...model.roster, ...model.dead].find((fighter) => fighter.fighterId === target.id);
       return row ? fighterCard(row, emit, setting, statuses, editor && (() => editor.open(model.warbandType, row))) : null;
     }
     case "hire":
@@ -63,9 +63,9 @@ function fighterCard(row: RosterRowModel, emit: Emit, { look, pictures }: CampSe
   const editType = edit && el("button", { className: "button button-small button-quiet", attrs: { type: "button" }, onClick: edit }, `Edit ${row.figure.role}`);
   return el(
     "article",
-    { className: "card camp-card fighter-card", attrs: { "data-fighter-card": row.fighterId, "aria-label": row.name } },
-    statuses.render(row.statuses, emit),
-    pictureSlot("fighter-card-figure", (room) => pictures.fighter(look, row.recruitId, row.recovering, room), () => figureSvg(row.figure, STAND_IN_HEIGHT)),
+    { className: `card camp-card fighter-card${row.dead ? " is-dead" : ""}`, attrs: { "data-fighter-card": row.fighterId, "aria-label": row.name } },
+    statuses.render(row, emit),
+    pictureSlot("fighter-card-figure", (room) => pictures.fighter(look, row.recruitId, row.recovering || row.dead, room), () => figureSvg(row.figure, STAND_IN_HEIGHT)),
     el("div", { className: "card-top" }, el("h3", { className: "fell" }, row.name), el("span", { className: "muted" }, `${row.level} · ${row.detail}`)),
     row.badge && el("div", { className: "tags" }, badge(row.badge)),
     el("p", { className: "small", attrs: { "data-testid": "wage" } }, row.wage),

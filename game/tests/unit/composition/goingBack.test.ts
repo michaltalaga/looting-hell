@@ -136,20 +136,24 @@ describe("going back", () => {
   });
 });
 
-describe("a status given in debug mode", () => {
-  it("is a step like any other: told by what befell the fighter, and gone back from, death too", async () => {
+describe("statuses given in debug mode", () => {
+  it("are a step like any other: told by all that befell the fighter, and gone back from, death too", async () => {
     const { controller, session, history, act } = opened();
     const { id: fighterId, name } = session.state.warband.fighters[1]!;
-    for (const statusId of ["lost-eye", "owed-wages", "owed-wages", "lost-eye", "deep-wounds"]) await controller.handle({ type: "switchStatus", fighterId, statusId });
+    const give = (...statusIds: string[]) => controller.handle({ type: "setStatuses", fighterId, statusIds });
+    await give("lost-eye", "owed-wages");
+    await give();
+    await give("deep-wounds");
     const wounded = played(session.state);
-    await controller.handle({ type: "switchStatus", fighterId, statusId: "dead" });
+    await give("deep-wounds", "dead");
     expect(session.state.warband.fighters.some(({ id }) => id === fighterId)).toBe(false);
+    await give();
     await controller.handle({ type: "grantFunds", amount: 100 });
     const told = history().earlier.slice(0, -1);
-    expect(told).toHaveLength(6);
+    expect(told).toHaveLength(5);
     expect(told.every(({ label }) => label.startsWith(name))).toBe(true);
-    expect(new Set(labels(told)).size).toBe(6);
-    await act(told[1]);
+    expect(new Set(labels(told)).size).toBe(5);
+    await act(told[2]);
     expect(played(session.state)).toEqual(wounded);
   });
 });

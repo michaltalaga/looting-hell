@@ -23,11 +23,16 @@ export type StateEvent =
   | { readonly type: "fighterScarred"; readonly fighterId: string; readonly injuryId: string; readonly statId: string; readonly amount: number }
   /** A lasting wound is gone as if it had never been, and what it took from one of the fighter's numbers is back. */
   | { readonly type: "fighterUnscarred"; readonly fighterId: string; readonly injuryId: string; readonly statId: string; readonly amount: number }
+  /** A fighter is dead: no longer of the band, which remembers them. */
   | { readonly type: "fighterDied"; readonly fighterId: string }
+  /** A dead fighter is alive again and back in the band, as they were when they died. */
+  | { readonly type: "fighterRaised"; readonly fighterId: string }
   | { readonly type: "experienceGained"; readonly fighterId: string; readonly amount: number }
   | { readonly type: "levelGained"; readonly fighterId: string; readonly statId: string; readonly amount: number }
   /** A fighter takes a dead leader's place, with the leader's abilities they lacked. */
   | { readonly type: "leaderSucceeded"; readonly newLeaderId: string; readonly leadsAs: string; readonly abilities: readonly AbilityGrant[] }
+  /** A fighter leads in another's place no more, and has no use of the leader's abilities they had with it. */
+  | { readonly type: "leaderSteppedDown"; readonly fighterId: string; readonly abilities: readonly AbilityGrant[] }
   /** What a fighter is owed after the pay; nothing once all is paid. */
   | { readonly type: "wagesOwed"; readonly fighterId: string; readonly amount: number }
   /** A fighter's type was changed in the game's content, and they with it; `gains` is what they gained and lost themselves. */

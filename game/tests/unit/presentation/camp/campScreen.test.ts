@@ -285,11 +285,6 @@ describe("the camp screen", () => {
     screen.render(tester, emit);
     expect(fold()?.open).toBe(false);
     fold()?.querySelector("summary")?.click();
-    const [first] = tester.roster.find(({ fighterId }) => fighterId === LEADER.id)?.statuses ?? [];
-    const button = fold()?.querySelector("button");
-    expect(button?.getAttribute("aria-pressed")).toBe("false");
-    button?.click();
-    expect(intents).toEqual([first?.intent]);
     screen.render(tester, emit);
     expect(fold()?.open).toBe(true);
     sceneNow().pick(JAW);
@@ -298,6 +293,43 @@ describe("the camp screen", () => {
     fold()?.querySelector("summary")?.click();
     screen.render(tester, emit);
     expect(fold()?.open).toBe(false);
+  });
+
+  it("changes a fighter's statuses once they are saved, not as they are chosen, and forgets those chosen for another fighter", async () => {
+    const { screen: tester } = strategicViewModel(campaign, ctx, { notice: null, busy: false }, { statuses: fighterStatuses(ctx.ruleset) }) as { screen: CampScreenModel };
+    const status = (id: string) => element.querySelector<HTMLButtonElement>(`.camp-card [data-focus="status ${id}"]`);
+    const lit = () => [...element.querySelectorAll('.camp-card .debug-choice[aria-pressed="true"]')].map((button) => button.getAttribute("data-focus")?.replace("status ", ""));
+    const named = (label: string) => [...element.querySelectorAll<HTMLButtonElement>(".status-save button")].find(({ textContent }) => textContent === label);
+    const emit = (intent: Intent) => intents.push(intent);
+    open({ opensOn: LEADER });
+    await settle();
+    screen.render(tester, emit);
+    expect(named("Save")?.disabled).toBe(true);
+    status("cracked-skull")?.click();
+    status("lost-eye")?.click();
+    // One wound at a time: the new one takes the place of the last.
+    status("deep-wounds")?.click();
+    expect(lit()).toEqual(["deep-wounds", "lost-eye"]);
+    // Drawn anew, as after a notice, the choice still stands.
+    screen.render(tester, emit);
+    expect(lit()).toEqual(["deep-wounds", "lost-eye"]);
+    expect(intents).toEqual([]);
+    named("Save")?.click();
+    expect(intents).toEqual([{ type: "setStatuses", fighterId: LEADER.id, statusIds: ["deep-wounds", "lost-eye"] }]);
+
+    screen.render(tester, emit);
+    status("dead")?.click();
+    status("dead")?.click();
+    expect(named("Save")?.disabled).toBe(true);
+    status("dead")?.click();
+    named("Discard")?.click();
+    expect(lit()).toEqual([]);
+    status("dead")?.click();
+    sceneNow().pick({ kind: "fighter", id: tester.roster.find(({ fighterId }) => fighterId !== LEADER.id)?.fighterId ?? "" });
+    expect(lit()).toEqual([]);
+    sceneNow().pick(LEADER);
+    expect(lit()).toEqual([]);
+    expect(intents).toHaveLength(1);
   });
 
   it("leaves for the missions when their board is picked", async () => {

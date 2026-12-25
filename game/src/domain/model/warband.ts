@@ -48,11 +48,18 @@ export interface WarbandType {
   readonly namePool: readonly string[];
 }
 
+/** A fighter as they were when they died, and the battle they fell in: the band's how manieth it was, and for what mission. None for one who didn't fall in battle. */
+export interface DeadFighter extends Fighter {
+  readonly fellIn?: { readonly battle: number; readonly missionId: string | null };
+}
+
 export interface Warband {
   readonly id: string;
   readonly name: string;
   readonly typeId: string;
   readonly fighters: readonly Fighter[];
+  /** Those of the band who died, in that order, as they were then; a band saved before its dead were remembered has none. */
+  readonly dead?: readonly DeadFighter[];
   readonly stash: readonly StashedItem[];
   readonly battlesPlayed: number;
   /** Next number used to make a unique fighter id. */
@@ -61,6 +68,32 @@ export interface Warband {
 
 export function findFighter(warband: Warband, fighterId: string): Fighter | undefined {
   return warband.fighters.find((fighter) => fighter.id === fighterId);
+}
+
+export function findDead({ dead = [] }: Warband, fighterId: string): DeadFighter | undefined {
+  return dead.find((fighter) => fighter.id === fighterId);
+}
+
+/** The band with one of its fighters among its dead. */
+export function died(warband: Warband, fighterId: string): Warband {
+  const fallen = findFighter(warband, fighterId);
+  if (!fallen) return warband;
+  return { ...warband, fighters: warband.fighters.filter((fighter) => fighter !== fallen), dead: [...(warband.dead ?? []), fallen] };
+}
+
+/** The band with one of its dead alive again, the last in its ranks. */
+export function raised(warband: Warband, fighterId: string): Warband {
+  const buried = findDead(warband, fighterId);
+  if (!buried) return warband;
+  const { fellIn: _noMore, ...risen } = buried;
+  return { ...warband, fighters: [...warband.fighters, risen], dead: (warband.dead ?? []).filter((fighter) => fighter !== buried) };
+}
+
+/** The band after one more battle, in which these of its dead fell. */
+export function fought(warband: Warband, missionId: string | null, fallen: readonly string[]): Warband {
+  const battle = warband.battlesPlayed + 1;
+  const dead = warband.dead?.map((fighter) => (fallen.includes(fighter.id) ? { ...fighter, fellIn: { battle, missionId } } : fighter));
+  return { ...warband, battlesPlayed: battle, ...(dead ? { dead } : {}) };
 }
 
 /** The band with a new fighter in it; the next one gets the next number. */

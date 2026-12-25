@@ -19,9 +19,9 @@ export function newFighter(warband: Warband, recruit: RecruitType, name: string)
   };
 }
 
-/** The first name from the type's pool that no living fighter uses, else a numbered one. */
+/** The first name from the type's pool that nobody of the band has or had, else a numbered one. */
 export function nameForHire(type: WarbandType, warband: Warband): string {
-  const taken = new Set(warband.fighters.map((fighter) => fighter.name));
+  const taken = new Set([...warband.fighters, ...(warband.dead ?? [])].map((fighter) => fighter.name));
   const free = type.namePool.find((name) => !taken.has(name));
   if (free) return free;
   const base = type.namePool[warband.nextSerial % Math.max(1, type.namePool.length)] ?? "Recruit";

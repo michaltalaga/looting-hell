@@ -19,7 +19,8 @@ export type Command =
   | { readonly type: "enterCamp" }
   | { readonly type: "grantFunds"; readonly amount: number }
   /** Gives a fighter a status, or takes away one they have. */
-  | { readonly type: "switchStatus"; readonly fighterId: string; readonly statusId: string }
+  /** Every status the fighter is to have from now on, and no other. */
+  | { readonly type: "setStatuses"; readonly fighterId: string; readonly statusIds: readonly string[] }
   | { readonly type: "keepMoment"; readonly name: string }
   /** Goes back to how the campaign stood after an earlier step: `campaign`, as its chronicle tells it. */
   | { readonly type: "goBack"; readonly to: number; readonly campaign: CampaignState }

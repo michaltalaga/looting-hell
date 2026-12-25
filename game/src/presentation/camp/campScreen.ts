@@ -1,4 +1,4 @@
-import type { BoardScreenModel, CampScreenModel } from "../../application/view/viewModel";
+import type { BoardScreenModel, CampScreenModel, RosterRowModel } from "../../application/view/viewModel";
 import type { LaidBoard, MissionBoardView } from "../dom/board/missionBoardView";
 import { PICKED } from "../dom/clicks";
 import type { Emit } from "../dom/elements";
@@ -7,7 +7,7 @@ import { logo } from "../dom/logo";
 import { StylePicker } from "../battle/stylePicker";
 import { campCard } from "./campCards";
 import "./camp.css";
-import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SheetsOver } from "./campScene";
+import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneFighter, SheetsOver } from "./campScene";
 import type { CampStyles } from "./campStyles";
 import type { Room } from "./road/missionBoard";
 import { Whereabouts } from "./road/whereabouts";
@@ -293,8 +293,13 @@ function sceneModelOf(model: CampScreenModel, selected: CampTarget | null): Camp
       maxLevel: improvement.maxLevel,
       levelLabel: improvement.levelLabel,
     })),
-    band: model.roster.map(({ fighterId, recruitId, figure, recovering, owed, level, wounds }) => ({ id: fighterId, recruitId, figure, recovering, owed, level, wounds })),
+    band: model.roster.map(sceneFighterOf),
+    dead: model.dead.map(sceneFighterOf),
     missions: model.missions,
     selected,
   };
+}
+
+function sceneFighterOf({ fighterId, recruitId, figure, recovering, owed, level, wounds }: RosterRowModel): SceneFighter {
+  return { id: fighterId, recruitId, figure, recovering, owed, level, wounds };
 }

@@ -45,6 +45,9 @@ test.describe("on the computer that serves the game", () => {
     await statuses.getByText("Status").click();
     for (const status of ["Cracked skull", "Lost an eye", "Smashed leg", "Mangled hand", "Owed wages"]) await statuses.getByRole("button", { name: status }).click();
     await expect(statuses.getByRole("button", { pressed: true })).toHaveCount(5);
+    await expectToFit(page, "the card of a fighter with statuses chosen");
+    await statuses.getByRole("button", { name: "Save" }).click();
+    await expect(statuses.getByRole("button", { name: "Save" })).toBeDisabled();
     await expectToFit(page, "the card of a fighter with the statuses open");
   });
 });

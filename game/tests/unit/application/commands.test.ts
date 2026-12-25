@@ -300,6 +300,17 @@ describe("recordBattle", () => {
     expect(outcome.state.lastAftermath?.fighters[0]).toMatchObject({ died: true, recruitId: matriarch.recruitId });
   });
 
+  it("has the band remember the battle its dead fell in, whatever battles come after", () => {
+    const deadly = { ...ctx, random: new ScriptedRandom([d100(1)]) };
+    const after = run(mustering, { type: "recordBattle", report: report(mustering, { takenOut: [matriarch.id] }) }, deadly);
+    const fellIn = { battle: 1, missionId: "toll-gate" };
+    expect(after.warband.dead).toEqual([expect.objectContaining({ id: matriarch.id, name: matriarch.name, fellIn })]);
+    const again = inPhase(after, "muster");
+    const later = run(again, { type: "recordBattle", report: report(again) }, ctx);
+    expect(later.warband.battlesPlayed).toBe(2);
+    expect(later.warband.dead?.map((fighter) => fighter.fellIn)).toEqual([fellIn]);
+  });
+
   it("goes on under a new leader when the leader dies, and announces them", () => {
     const deadly = { ...ctx, random: new ScriptedRandom([d100(1)]) };
     const outcome = attempt(mustering, { type: "recordBattle", report: report(mustering, { takenOut: [matriarch.id] }) }, deadly);

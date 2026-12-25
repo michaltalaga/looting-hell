@@ -26,7 +26,7 @@ const TOLD: Told = {
   // A game older than its chronicle was opened in it after battles nobody noted.
   campaignOpened: ({ campaign }) => (campaign.warband.battlesPlayed === 0 ? "The beginning" : "The oldest moment kept"),
   fighterHired: ({ fighter }) => `Hired ${fighter.name}`,
-  fighterHealed: ({ fighterId }, names) => `Healed ${names.fighter(fighterId)}`,
+  fighterHealed: null,
   improvementRaised: ({ improvementId, level }, names) => `${improvementName(names.context, improvementId)}, level ${level}`,
   battleJoined: ({ missionId }, names) => `Set out: ${missionId === null ? "a battle" : missionName(names.context, missionId)}`,
   battleRecorded: ({ aftermath }, names) => `${OUTCOMES[aftermath.outcome]}: ${aftermath.missionId ? missionName(names.context, aftermath.missionId) : aftermath.opponentName}`,
@@ -44,9 +44,11 @@ const TOLD: Told = {
   fighterScarred: null,
   fighterUnscarred: null,
   fighterDied: null,
+  fighterRaised: null,
   experienceGained: null,
   levelGained: null,
   leaderSucceeded: null,
+  leaderSteppedDown: null,
   wagesOwed: null,
   improvementLowered: null,
   improvementBuilt: null,
@@ -56,13 +58,15 @@ const TOLD: Told = {
   phaseChanged: null,
 };
 
-/** What befell one fighter, told only where nothing else in the step is: otherwise it came with a battle, or with the pay. */
-const TOLD_ALONE: Partial<Told> = {
-  fighterWounded: ({ fighterId, injuryId }, names) => `${names.fighter(fighterId)}: ${injuryName(names.context, injuryId).toLowerCase()}`,
-  fighterScarred: ({ fighterId, injuryId }, names) => `${names.fighter(fighterId)}: ${injuryName(names.context, injuryId).toLowerCase()}`,
-  fighterUnscarred: ({ fighterId, injuryId }, names) => `${names.fighter(fighterId)}: no more ${injuryName(names.context, injuryId).toLowerCase()}`,
-  fighterDied: ({ fighterId }, names) => `${names.fighter(fighterId)}: dead`,
-  wagesOwed: ({ fighterId, amount }, names) => `${names.fighter(fighterId)}: ${amount > 0 ? `owed ${money(amount, names.context)}` : "owed nothing"}`,
+/** What befell a fighter, told only where nothing else in the step is: otherwise it came with a battle, or with the pay. */
+const BEFELL: Partial<Told> = {
+  fighterHealed: () => "healed",
+  fighterWounded: ({ injuryId }, names) => injuryName(names.context, injuryId).toLowerCase(),
+  fighterScarred: ({ injuryId }, names) => injuryName(names.context, injuryId).toLowerCase(),
+  fighterUnscarred: ({ injuryId }, names) => `no more ${injuryName(names.context, injuryId).toLowerCase()}`,
+  fighterDied: () => "dead",
+  fighterRaised: () => "back from the dead",
+  wagesOwed: ({ amount }, names) => (amount > 0 ? `owed ${money(amount, names.context)}` : "owed nothing"),
 };
 
 /** The moments of the campaign the player can go back to: those they saved under a name, before each battle, and every step worth telling. */
@@ -132,15 +136,18 @@ function isKept(events: readonly DomainEvent[]): boolean {
   return events.some((event) => event.type === "momentKept");
 }
 
-/** What a step is called: by the first of its events worth telling. */
+/** What a step is called: by the first of its events worth telling, or else by all that befell somebody in it. */
 function labelOf(events: readonly DomainEvent[], names: Names): string | null {
-  for (const told of [TOLD, TOLD_ALONE]) {
-    for (const event of events) {
-      const label = tell(told, event, names);
-      if (label !== null) return label;
-    }
+  for (const event of events) {
+    const label = tell(TOLD, event, names);
+    if (label !== null) return label;
   }
-  return null;
+  const befell = events.flatMap((event) => {
+    const words = tell(BEFELL, event, names);
+    return words !== null && "fighterId" in event ? [{ who: event.fighterId, words }] : [];
+  });
+  const [first] = befell;
+  return first ? `${names.fighter(first.who)}: ${befell.filter(({ who }) => who === first.who).map(({ words }) => words).join(", ")}` : null;
 }
 
 function tell<T extends DomainEventType>(told: Partial<Told>, event: Extract<DomainEvent, { type: T }>, names: Names): string | null {
@@ -149,7 +156,7 @@ function tell<T extends DomainEventType>(told: Partial<Told>, event: Extract<Dom
 }
 
 function namesIn(steps: readonly CampaignStep[], context: CampaignContext): Names {
-  const joined = steps.flatMap(({ events }) => events.flatMap((event) => (event.type === "campaignOpened" ? event.campaign.warband.fighters : event.type === "fighterHired" ? [event.fighter] : [])));
+  const joined = steps.flatMap(({ events }) => events.flatMap((event) => (event.type === "campaignOpened" ? [...event.campaign.warband.fighters, ...(event.campaign.warband.dead ?? [])] : event.type === "fighterHired" ? [event.fighter] : [])));
   const fighters = new Map(joined.map(({ id, name }) => [id, name]));
   const names: Names = {
     context,

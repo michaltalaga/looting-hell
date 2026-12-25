@@ -30,36 +30,65 @@ test("an admin on the site is offered debug tools, but no statuses, as there is 
 test.describe("on the computer that serves the game", () => {
   test.use(OWN_COMPUTER);
 
-  test("a fighter is given statuses on their card and freed of them, and all is saved, even death", async ({ page }) => {
+  test("a fighter's statuses are chosen on their card and come once saved, even death, from which they are brought back", async ({ page }) => {
     await startGame(page);
     const fighters = band(page);
     await expect(fighters).toHaveCount(6);
     await fighters.last().click();
     const card = page.locator("[data-fighter-card]");
     const name = (await card.getAttribute("aria-label")) ?? "";
-    const status = (label: string) => page.getByTestId("statuses").getByRole("button", { name: label });
+    const statuses = page.getByTestId("statuses");
+    const status = (label: string) => statuses.getByRole("button", { name: label });
+    const save = statuses.getByRole("button", { name: "Save" });
     await expect(status("Cracked skull")).toBeHidden();
-    await page.getByTestId("statuses").getByText("Status").click();
-    await page.mouse.move(0, 0);
-    await expect(card).toHaveScreenshot("statuses-open.png", { threshold: KIT_LAYOUT.threshold, stylePath: KIT_LAYOUT.stylePath });
+    await statuses.getByText("Status").click();
+    await expect(save).toBeDisabled();
 
     await status("Cracked skull").click();
-    await expect(status("Cracked skull")).toHaveAttribute("aria-pressed", "true");
-    await expect(card).toContainText("Misses 2 missions");
-    await expect(fighters.last()).toContainText("cracked skull");
     await status("Lost an eye").click();
-    await expect(card).toContainText("lost an eye");
+    await expect(statuses).toContainText("−1 Toughness for good");
     await status("Cracked skull").click();
-    await expect(card).not.toContainText("Misses");
-    await status("Owed wages").click();
-    await expect(card).toContainText(/Owed \d+ gold/);
+    await status("Cracked skull").click();
+    await expect(statuses).toContainText("Taken to a sickbed");
+    await page.mouse.move(0, 0);
+    await expect(card).toHaveScreenshot("statuses-chosen.png", { threshold: KIT_LAYOUT.threshold, stylePath: KIT_LAYOUT.stylePath });
+    await expect(card).not.toContainText("Misses 2 missions with");
+    await expect(fighters.last()).not.toContainText("cracked skull");
+    await save.click();
+    await expect(save).toBeDisabled();
+    await expect(status("Cracked skull")).toHaveAttribute("aria-pressed", "true");
+    await expect(fighters.last()).toContainText("cracked skull");
+    await expect(card).toContainText("lost an eye");
+
     await status("Deep wounds").click();
-    await expect(card).toContainText("Misses 1 mission");
+    await expect(status("Cracked skull")).toHaveAttribute("aria-pressed", "false");
+    await statuses.getByRole("button", { name: "Discard" }).click();
+    await expect(status("Cracked skull")).toHaveAttribute("aria-pressed", "true");
+    await status("Cracked skull").click();
+    await status("Owed wages").click();
+    await save.click();
+    await expect(fighters.last()).not.toContainText("cracked skull");
+    await expect(card).toContainText(/Owed \d+ gold/);
+
+    await status("Dead").click();
+    await expect(fighters).toHaveCount(6);
+    await save.click();
+    await expect(fighters).toHaveCount(5);
+    await expect(card).toHaveAttribute("aria-label", name);
+    await expect(card).toContainText("Died with 0 XP");
+    await expect(status("Deep wounds")).toBeDisabled();
+    await status("Dead").click();
+    await save.click();
+    await expect(fighters).toHaveCount(6);
+    await expect(card).toContainText("lost an eye");
 
     // Who leads takes no wage, so none can be owed; and dead, somebody else leads.
+    await status("Deep wounds").click();
+    await save.click();
     await fighters.first().click();
     await expect(status("Owed wages")).toBeDisabled();
     await status("Dead").click();
+    await save.click();
     await expect(fighters).toHaveCount(5);
     await expect(page.locator(".line-up-card.leader")).toHaveCount(1);
 

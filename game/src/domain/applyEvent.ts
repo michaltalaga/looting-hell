@@ -1,4 +1,5 @@
 import type { StateEvent } from "./events";
+import { lacking } from "./model/abilities";
 import type { CampaignState, FundsReason } from "./model/campaign";
 import { addLedgerEntry, openLedger } from "./model/campaign";
 import type { Fighter } from "./model/fighter";
@@ -6,7 +7,7 @@ import { READY } from "./model/fighter";
 import type { HomeState } from "./model/home";
 import { withLevel, withWork } from "./model/home";
 import type { Stats } from "./model/stats";
-import { joinedBy } from "./model/warband";
+import { died, fought, joinedBy, raised } from "./model/warband";
 
 /** The campaign once something has happened in it. It asks no rules and rolls no dice: the event holds what came of them. */
 export function applyEvent(state: CampaignState, event: StateEvent): CampaignState {
@@ -30,17 +31,17 @@ export function applyEvent(state: CampaignState, event: StateEvent): CampaignSta
     case "fighterUnscarred":
       return withFighter(state, event.fighterId, (fighter) => ({ ...withStat(fighter, event.statId, event.amount), lastingInjuries: without(fighter.lastingInjuries, event.injuryId) }));
     case "fighterDied":
-      return {
-        ...state,
-        warband: { ...state.warband, fighters: state.warband.fighters.filter((fighter) => fighter.id !== event.fighterId) },
-        musterSelection: state.musterSelection.filter((id) => id !== event.fighterId),
-      };
+      return { ...state, warband: died(state.warband, event.fighterId), musterSelection: state.musterSelection.filter((id) => id !== event.fighterId) };
+    case "fighterRaised":
+      return { ...state, warband: raised(state.warband, event.fighterId) };
     case "experienceGained":
       return withFighter(state, event.fighterId, (fighter) => ({ ...fighter, experience: fighter.experience + event.amount }));
     case "levelGained":
       return withFighter(state, event.fighterId, (fighter) => ({ ...withStat(fighter, event.statId, event.amount), advances: fighter.advances + 1 }));
     case "leaderSucceeded":
       return withFighter(state, event.newLeaderId, (fighter) => ({ ...fighter, leadsAs: event.leadsAs, abilities: [...fighter.abilities, ...event.abilities] }));
+    case "leaderSteppedDown":
+      return withFighter(state, event.fighterId, ({ leadsAs: _noMore, ...fighter }) => ({ ...fighter, abilities: lacking(event.abilities, fighter.abilities) }));
     case "wagesOwed":
       return withFighter(state, event.fighterId, ({ owed: _before, ...fighter }) => (event.amount > 0 ? { ...fighter, owed: event.amount } : fighter));
     case "fighterUpdated":
@@ -60,7 +61,7 @@ export function applyEvent(state: CampaignState, event: StateEvent): CampaignSta
     case "battleRecorded":
       return {
         ...state,
-        warband: { ...state.warband, battlesPlayed: state.warband.battlesPlayed + 1 },
+        warband: fought(state.warband, event.aftermath.missionId ?? null, event.aftermath.fighters.filter((fighter) => fighter.died).map(({ fighterId }) => fighterId)),
         lastAftermath: event.aftermath,
         battlesSinceUpkeep: state.battlesSinceUpkeep + 1,
       };

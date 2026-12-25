@@ -5,7 +5,7 @@ import type { CampLook } from "./road/campLook";
 import type { Room } from "./road/missionBoard";
 import type { Whereabouts } from "./road/whereabouts";
 
-/** What the player can pick in the camp: the missions are a way out of it, and everything else shows its card beside the scene. */
+/** What the player can pick in the camp, a fighter alive or dead: the missions are a way out of it, and everything else shows its card beside the scene. */
 export type CampTarget =
   | { readonly kind: "building"; readonly id: string }
   | { readonly kind: "fighter"; readonly id: string }
@@ -42,6 +42,8 @@ export interface SceneFighter {
 export interface CampSceneModel {
   readonly buildings: readonly SceneBuilding[];
   readonly band: readonly SceneFighter[];
+  /** Those of the band who died, in that order. */
+  readonly dead: readonly SceneFighter[];
   /** A sheet for each hangs on the board, where it is seen standing. */
   readonly missions: readonly MissionCardModel[];
   readonly selected: CampTarget | null;

@@ -1,5 +1,6 @@
 import type { CampaignState } from "../../domain/model/campaign";
 import type { Refusal } from "../../domain/model/refusal";
+import { findDead, findFighter } from "../../domain/model/warband";
 import type { CampaignContext } from "../campaignContext";
 import { missionsMissed } from "../queries";
 
@@ -53,7 +54,7 @@ export function missionName(context: CampaignContext, missionId: string): string
 }
 
 export function fighterName(state: CampaignState, fighterId: string): string {
-  return state.warband.fighters.find((fighter) => fighter.id === fighterId)?.name ?? "That fighter";
+  return (findFighter(state.warband, fighterId) ?? findDead(state.warband, fighterId))?.name ?? "That fighter";
 }
 
 export function injuryName(context: CampaignContext, injuryId: string): string {
@@ -119,5 +120,7 @@ export function describeRefusal(refusal: Refusal, state: CampaignState, context:
       return "There is no such status.";
     case "takesNoWage":
       return `${fighterName(state, refusal.fighterId)} takes no wage.`;
+    case "fighterDead":
+      return `${fighterName(state, refusal.fighterId)} is dead.`;
   }
 }
