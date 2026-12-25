@@ -251,11 +251,6 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(drawn().getRenderId()).toBeGreaterThan(before);
   });
 
-  it("leaves what was picked as it is when the player turns to it", () => {
-    expect(scene.opensOn(CAMP)).toBeNull();
-    expect(scene.opensOn({ ...CAMP, selected: { kind: "hire" } })).toEqual({ kind: "hire" });
-  });
-
   it("shows the rest of the camp when one model or figure can't be read", async () => {
     const warned = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     missing = "/gate.glb";

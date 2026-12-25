@@ -1,7 +1,6 @@
 import type { Page } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 import { expect } from "./fixtures.ts";
-import type { CampView } from "./newGame.ts";
 
 // What the camp's browser tests share: its parts on the page, the cards they open, and how its screenshots are compared.
 
@@ -12,41 +11,24 @@ import type { CampView } from "./newGame.ts";
 export const KIT_LAYOUT = { threshold: 0.6, fullPage: true, stylePath: ["kitLayout.css", "artHidden.css"].map((file) => fileURLToPath(new URL(file, import.meta.url))) };
 
 export const funds = (page: Page) => page.getByTestId("funds");
-/** The view of the camp that shows: the others wait hidden once they have been looked at. */
-export const scene = (page: Page) => page.locator('[data-testid="camp-scene"]:not([hidden])');
+/** What shows the camp: the camp in 3D, or what stands in for it in a browser that draws none (`draws3d: false`). */
+export const scene = (page: Page) => page.getByTestId("camp-scene");
 export const card = (page: Page, id: string) => page.locator(`[data-improvement="${id}"]`);
 
-/** Turns the camp to one of its views, unless it shows already. */
-export async function turnTo(page: Page, view: CampView) {
-  const chosen = page.locator(`[data-option="${view}"]`);
-  if ((await chosen.getAttribute("aria-pressed")) !== "true") await chosen.click();
-  await expect(scene(page)).toHaveAttribute("data-scene", view);
-}
+/** Everybody in the band, each with something to click. */
+export const band = (page: Page) => scene(page).locator("[data-fighter]");
 
-/** The whole band side by side, one card for each fighter. */
-export async function band(page: Page) {
-  await turnTo(page, "band");
-  return scene(page).locator("[data-fighter]");
-}
-
-/** Opens a building's card by clicking it among the buildings, unless it is open already. */
+/** Opens a building's card by clicking it in the camp, unless it is open already. */
 export async function building(page: Page, id: string) {
-  if (!(await card(page, id).isVisible())) {
-    await turnTo(page, "buildings");
-    // The view may open on this very building.
-    if (!(await card(page, id).isVisible())) await scene(page).locator(`[data-plot="${id}"]`).click();
-  }
+  if (!(await card(page, id).isVisible())) await scene(page).locator(`[data-plot="${id}"]`).click();
   await expect(card(page, id)).toBeVisible();
   return card(page, id);
 }
 
-/** Opens the card of hires by clicking the free place in the band, unless it is open already. */
+/** Opens the card of hires by clicking the place in the camp to hire at, unless it is open already. */
 export async function hires(page: Page) {
   const hireCard = page.getByRole("article", { name: "Hire" });
-  if (!(await hireCard.isVisible())) {
-    await turnTo(page, "band");
-    await scene(page).locator(".camp-hire").click();
-  }
+  if (!(await hireCard.isVisible())) await scene(page).locator(".camp-hire").click();
   await expect(hireCard).toBeVisible();
   return hireCard;
 }
@@ -61,10 +43,7 @@ export async function coffer(page: Page) {
 /** Goes from the camp to the board of missions, unless it shows already: by the board that stands in the camp, or by the button a browser that draws no 3D has instead. */
 export async function missions(page: Page) {
   const board = page.getByTestId("board-screen");
-  if (!(await board.isVisible())) {
-    await page.locator('[data-option="camp"]').click();
-    await page.getByTestId("camp-screen").getByRole("button", { name: /^(Mission board|Missions)$/ }).click();
-  }
+  if (!(await board.isVisible())) await page.getByTestId("camp-screen").getByRole("button", { name: /^(Mission board|Missions)$/ }).click();
   await expect(board).toBeVisible();
   return board;
 }

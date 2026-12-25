@@ -4,7 +4,7 @@ import type { AfterBattleViewMaker } from "../afterBattle/afterBattleView";
 import type { CampPictures, CampSceneMaker, CampSetting } from "./campScene";
 import type { CampLooks } from "./road/campLook";
 
-/** A way the camp and everything in it is drawn, in all its views alike: ordinary 3D, or pixel art. */
+/** A way the camp and everything in it is drawn: ordinary 3D, or pixel art. */
 export interface CampStyle extends StyleChoice {
   /** What each warband's camp is made of, its figures being those made for this style. */
   readonly looks: CampLooks;
@@ -15,7 +15,7 @@ export interface CampStyle extends StyleChoice {
   afterBattle(): Promise<AfterBattleViewMaker>;
 }
 
-/** The ways the camp can be drawn, and the one chosen: shared by every screen that shows the band or its buildings, so all of them are drawn alike. */
+/** The ways the camp can be drawn, and the one chosen: shared by every screen that shows the band, so all of them are drawn alike. */
 export class CampStyles {
   readonly offered: readonly CampStyle[];
   private readonly remember: (styleId: string) => void;

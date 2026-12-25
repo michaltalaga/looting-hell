@@ -1,28 +1,10 @@
-import type { Page } from "@playwright/test";
-import { band, building, chooseMission, coffer, hires, learnFates, missions, turnTo } from "./campPage.ts";
+import { band, building, chooseMission, coffer, hires, learnFates, missions } from "./campPage.ts";
+import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 
-// Every screen fits the window of a laptop, so that nothing on it has to be scrolled to. What fits a low window fits a tall one.
+// What is drawn in 3D is checked with the rest of the 3D camp (camp3d.spec.ts).
 test.use({ draws3d: false });
-
-const LAPTOPS = [{ width: 1536, height: 730 }, { width: 1366, height: 633 }];
-
-/** What scrolls down on the page, by its class: the page itself or a box on it. */
-const scrolling = (page: Page) =>
-  page.evaluate(() =>
-    [document.documentElement, ...document.querySelectorAll("body *")]
-      .filter((part) => part.scrollHeight > part.clientHeight + 1 && (part === document.documentElement || (part.checkVisibility() && /auto|scroll/.test(getComputedStyle(part).overflowY))))
-      .map((part) => (part === document.documentElement ? "the page" : part.className))
-  );
-
-async function expectToFit(page: Page, screen: string) {
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  for (const size of LAPTOPS) {
-    await page.setViewportSize(size);
-    await expect.poll(() => scrolling(page), `${screen} at ${size.width} by ${size.height}`).toEqual([]);
-  }
-}
 
 test("the title, the player's games and the choice of a warband fit a laptop's window", async ({ page }) => {
   await page.goto("/");
@@ -56,7 +38,7 @@ test.describe("on the computer that serves the game", () => {
 
   test("a fighter's card with every status open and nearly all of them given fits a laptop's window", async ({ page }) => {
     await startGame(page);
-    await (await band(page)).last().click();
+    await band(page).last().click();
     const statuses = page.getByTestId("statuses");
     await expectToFit(page, "the card of a fighter");
     await statuses.getByText("Status").click();
@@ -69,20 +51,15 @@ test.describe("on the computer that serves the game", () => {
 for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
   test(`the camp of ${warband}, its cards and its missions fit a laptop's window`, async ({ page }) => {
     await startGame(page, warband);
-    await turnTo(page, "buildings");
-    await expectToFit(page, "the buildings");
-    await page.getByRole("button", { name: /^Look/ }).click();
-    await expect(page.getByRole("group", { name: "Looks" })).toBeInViewport({ ratio: 1 });
-    await expectToFit(page, "the looks to choose from");
-    await page.getByRole("button", { name: /^Look/ }).click();
+    await expectToFit(page, "the camp");
     await page.getByTestId("sound").getByRole("button").click();
     await expect(page.getByRole("group", { name: "Sound" })).toBeInViewport({ ratio: 1 });
     await expectToFit(page, "the sound options");
     await page.keyboard.press("Escape");
     await building(page, "bell-of-alarms");
     await expectToFit(page, "a building's card");
-    await band(page);
-    await expectToFit(page, "the band");
+    await band(page).first().click();
+    await expectToFit(page, "a fighter's card");
     await hires(page);
     await expectToFit(page, "the hires");
     await coffer(page);

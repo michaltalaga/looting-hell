@@ -18,7 +18,7 @@ export class EditorFrame implements FighterTypeEditor {
     this.onSaved = onSaved;
   }
 
-  open(warbandTypeId: string, fighter: RosterRowModel): void {
+  open(warbandTypeId: string, fighter: RosterRowModel, onClosed?: () => void): void {
     const window = this.host.ownerDocument.defaultView;
     const opener = this.host.ownerDocument.activeElement;
     const title = `Edit ${fighter.figure.role}`;
@@ -30,6 +30,7 @@ export class EditorFrame implements FighterTypeEditor {
       window?.removeEventListener("message", hear);
       overlay.remove();
       if (opener instanceof HTMLElement) opener.focus();
+      onClosed?.();
       if (news.closedEditor.saved) this.onSaved(fighter);
     };
     window?.addEventListener("message", hear);

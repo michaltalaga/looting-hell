@@ -39,9 +39,12 @@ describe("the content editor over the game", () => {
     const opener = document.createElement("button");
     host.append(opener);
     opener.focus();
-    editor.open("mad-megs-mob", FIGHTER);
+    const closed = vi.fn();
+    editor.open("mad-megs-mob", FIGHTER, closed);
+    expect(closed).not.toHaveBeenCalled();
     hears({ closedEditor: { saved: false } });
     expect(overlay()).toBeNull();
+    expect(closed).toHaveBeenCalledOnce();
     expect(document.activeElement).toBe(opener);
     expect(saved).toEqual([]);
     editor.open("mad-megs-mob", FIGHTER);

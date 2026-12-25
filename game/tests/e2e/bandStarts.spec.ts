@@ -29,17 +29,17 @@ test("a band starts with its leader alone, and gold to recruit the rest", async 
   await expect(mob.getByRole("img")).toHaveCount(1);
   await expect(page).toHaveScreenshot("leader-only.png", LAYOUT_ONLY);
   await lead(page, "Mad Meg's mob");
-  await expect(await band(page)).toHaveCount(1);
+  await expect(band(page)).toHaveCount(1);
   await expect(funds(page)).toContainText("855 gold");
   await (await hires(page)).getByRole("button", { name: /Hire a rioter/ }).click();
-  await expect(await band(page)).toHaveCount(2);
+  await expect(band(page)).toHaveCount(2);
   await expect(funds(page)).toContainText("790 gold");
 });
 
 test("a band starts experienced, every fighter a few levels up", async ({ page }) => {
   await chooseStart(page, "Experienced band");
   await lead(page, "Landsknecht company");
-  const fighters = await band(page);
+  const fighters = band(page);
   await expect(fighters).toHaveCount(6);
   await expect(fighters.filter({ hasText: /Level [3-5]/ })).toHaveCount(6);
   await expect(funds(page)).toContainText("600 gold");

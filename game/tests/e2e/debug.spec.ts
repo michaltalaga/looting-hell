@@ -13,7 +13,7 @@ test("a guest's camp offers no debug tools", async ({ page }) => {
   await startGame(page);
   await expect(funds(page)).toContainText("500 gold");
   await expect(debug(page)).toHaveCount(0);
-  await (await band(page)).last().click();
+  await band(page).last().click();
   await expect(page.locator("[data-fighter-card]")).toBeVisible();
   await expect(page.getByTestId("statuses")).toHaveCount(0);
 });
@@ -22,7 +22,7 @@ test("an admin on the site is offered debug tools, but no statuses, as there is 
   await signInAs(page);
   await startGame(page);
   await expect(debug(page)).toBeVisible();
-  await (await band(page)).last().click();
+  await band(page).last().click();
   await expect(page.locator("[data-fighter-card]")).toBeVisible();
   await expect(page.getByTestId("statuses")).toHaveCount(0);
 });
@@ -32,7 +32,7 @@ test.describe("on the computer that serves the game", () => {
 
   test("a fighter is given statuses on their card and freed of them, and all is saved, even death", async ({ page }) => {
     await startGame(page);
-    const fighters = await band(page);
+    const fighters = band(page);
     await expect(fighters).toHaveCount(6);
     await fighters.last().click();
     const card = page.locator("[data-fighter-card]");
@@ -64,7 +64,7 @@ test.describe("on the computer that serves the game", () => {
     await expect(page.locator(".line-up-card.leader")).toHaveCount(1);
 
     await page.reload();
-    await expect(await band(page)).toHaveCount(5);
+    await expect(band(page)).toHaveCount(5);
     await takeMission(page);
     await expect(lineUp(page).filter({ hasText: name })).toBeDisabled();
   });

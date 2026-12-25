@@ -17,10 +17,8 @@ import { DomStrategicView } from "./presentation/dom/domStrategicView";
 import { BundledUiKits } from "./presentation/dom/bundledUiKits";
 import { MISSION_PICTURES } from "./themes/lootingHell/missionPictures";
 import { UI_KIT_NOTES, UI_KIT_PICTURES } from "./themes/lootingHell/uiKits";
-import { CAMP_IN_3D, campSceneToOpen, CAMP_SCENE_SETTING, campStylesToOpen, SETTINGS_PREFIX } from "./composition/campChoice";
-import { bandScene } from "./presentation/camp/bandScene";
-import { buildingsScene } from "./presentation/camp/buildingsScene";
-import type { CampSceneKind } from "./presentation/camp/campScreen";
+import { campStylesToOpen, SETTINGS_PREFIX } from "./composition/campChoice";
+import { plainCampScene } from "./presentation/camp/plainCampScene";
 import { afterBattleSounds } from "./presentation/sound/afterBattleSounds";
 import { SoundTray } from "./presentation/sound/soundTray";
 import type { ReadModel } from "./presentation/battle/babylon/modelLibrary";
@@ -34,13 +32,6 @@ const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.fl
 
 const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
-
-/** The views of the camp: the camp itself, then its band and its buildings, each side by side. */
-const CAMP_SCENES: readonly CampSceneKind[] = [
-  { id: CAMP_IN_3D, name: "Camp", load: (style) => style.camp() },
-  { id: "band", name: "Band", load: () => Promise.resolve(bandScene) },
-  { id: "buildings", name: "Buildings", load: () => Promise.resolve(buildingsScene) },
-];
 
 const servedAt = keptAddresses(KEPT_FILES);
 const readModel: ReadModel = (url) => siteModelFiles((address) => fetch(servedAt(address))).read(url);
@@ -59,10 +50,9 @@ function boardBattles(random: RandomSource, onReturn: () => void): BattleReportS
   return { fight: (roster, encounter) => import("./tacticsOverlay").then(({ fightOnBoard }) => fightOnBoard(roster, encounter, random, settings, sounds)).finally(onReturn) };
 }
 
-const chosenScene = campSceneToOpen(window.location.search, settings);
 const styles = campStylesToOpen(window.location.search, settings, readModel);
 // The engine is the camp's largest file: sent for at once, it comes while the game itself is being looked up.
-if (chosenScene === CAMP_IN_3D) void styles.chosen.camp();
+void styles.chosen.camp();
 
 /** Opens the saved game the address names, or sends the player to their list of games when there is none to open. */
 async function openCamp(app: HTMLElement): Promise<void> {
@@ -84,14 +74,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
   const game = composeGame({
     view: new DomStrategicView(
       app,
-      {
-        kinds: CAMP_SCENES,
-        chosen: chosenScene,
-        remember: (kind) => settings.write(CAMP_SCENE_SETTING, kind),
-        fallback: "buildings",
-        styles,
-        ...editing,
-      },
+      { styles, standIn: plainCampScene, ...editing },
       new ParchmentBoard(MISSION_PICTURES),
       new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES),
       { options: [new SoundTray(sounds.options).element], announce: afterBattleSounds(sounds.player) },

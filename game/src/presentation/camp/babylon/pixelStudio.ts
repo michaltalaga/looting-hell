@@ -32,9 +32,9 @@ export const pixelStudio = (pixelSize: number): StudioArt => {
           opening = wide;
           canvas.lookFrom(from, wide);
         },
-        async draw(band, models) {
+        async draw(band) {
           canvas.eyes.draw(band.poses.flatMap((pose) => faceInPose(pose) ?? []), canvas.camera);
-          canvas.list([...models.drawn, ...band.meshes, ...canvas.eyes.drawn], [], true);
+          canvas.list([...band.meshes, ...canvas.eyes.drawn], [], true);
           await scene.whenReadyAsync();
           await until(() => canvas.isReady);
           canvas.render();

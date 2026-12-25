@@ -68,11 +68,11 @@ test("each fighter who fell gets a card with their fate; the dead are gone for g
   const saved = page.waitForResponse(isSave);
   await page.getByRole("button", { name: "Back to camp" }).click();
   await saved;
-  await expect(await band(page)).toHaveCount(5);
+  await expect(band(page)).toHaveCount(5);
   await expect(page.getByTestId("camp-screen")).not.toContainText(LEADER);
-  await expect((await band(page)).filter({ hasText: "Old Trui" })).toContainText("Matriarch");
+  await expect(band(page).filter({ hasText: "Old Trui" })).toContainText("Matriarch");
   await page.reload();
-  await expect(await band(page)).toHaveCount(5);
+  await expect(band(page)).toHaveCount(5);
 
   await chooseMission(page);
   await expect(lineUp(page).filter({ hasText: LEADER })).toHaveCount(0);

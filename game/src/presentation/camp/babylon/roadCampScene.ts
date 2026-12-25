@@ -156,10 +156,6 @@ class RoadCampScene implements CampScene {
     this.sayState();
   }
 
-  opensOn({ selected }: CampSceneModel): CampTarget | null {
-    return selected;
-  }
-
   setShown(shown: boolean): void {
     this.engine.stopRenderLoop();
     if (!shown) {

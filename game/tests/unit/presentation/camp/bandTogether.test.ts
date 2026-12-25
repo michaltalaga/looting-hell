@@ -23,7 +23,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const BAND = [fighter("Griet", { leader: true, recruitId: "leader" }), fighter("Aechte", { recovering: true }), fighter("Baet"), fighter("Trui", { recruitId: "ghost" })];
-const pictures: CampPictures = { fighter: (_look, recruitId, recovering) => Promise.resolve(recruitId === "ghost" ? null : `${recruitId}${recovering ? "-hurt" : ""}.png`), building: () => Promise.resolve(null) };
+const pictures: CampPictures = { fighter: (_look, recruitId, recovering) => Promise.resolve(recruitId === "ghost" ? null : `${recruitId}${recovering ? "-hurt" : ""}.png`) };
 
 function placed(wide: number, high: number) {
   const band = bandTogether({ look: LOOK, pictures }, BAND);

@@ -29,9 +29,9 @@ describe("the camp's pictures made ahead", () => {
   });
 
   it("asks the studio for what the picture is named for", async () => {
-    const taker = { fighter: vi.fn((_look, id: string, wounded: boolean) => Promise.resolve(`${id} ${wounded}`)), building: vi.fn((_look, { id, level }: { id: string; level: number }) => Promise.resolve(`${id} ${level}`)) };
+    const taker = { fighter: vi.fn((_look, id: string, wounded: boolean) => Promise.resolve(`${id} ${wounded}`)) };
     const take = (name: string) => pictures.find((picture) => picture.name === name)?.take(taker);
-    expect(await take("camp/gaping-jaw-2")).toBe("gaping-jaw 2");
+    expect(await take("trial/dressed/smooth/hag")).toBe("hag false");
     expect(await take("trial/dressed/smooth/rioter-wounded")).toBe("rioter true");
   });
 });

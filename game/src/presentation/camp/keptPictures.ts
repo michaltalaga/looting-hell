@@ -1,11 +1,10 @@
-import type { CampPictures, PictureRoom, PictureSize, SceneBuilding } from "./campScene";
-import { buildingPictureName, fighterPictureName } from "./pictureNames";
+import type { CampPictures, PictureRoom, PictureSize } from "./campScene";
+import { fighterPictureName } from "./pictureNames";
 import type { CampLook } from "./road/campLook";
 
 /** Takes a picture of a model whenever it is told to; `room` is the place it is made for, where it is made for one. */
 export interface PictureTaker {
   fighter(look: CampLook, recruitId: string, wounded: boolean, room: PictureSize | null): Promise<string | null>;
-  building(look: CampLook, building: Pick<SceneBuilding, "id" | "level" | "status">, room: PictureSize | null): Promise<string | null>;
 }
 
 /** Whether one picture serves every place it is shown in, made smaller there, or each is taken for places of one size, as pixel art must be for its pixels to stay whole. */
@@ -33,10 +32,6 @@ export class KeptPictures implements CampPictures {
   fighter(look: CampLook, recruitId: string, wounded: boolean, room: PictureRoom): Promise<string | null> {
     const name = fighterPictureName(look, recruitId, wounded);
     return name === null ? Promise.resolve(null) : this.fitted(name, room, (taker, size) => taker.fighter(look, recruitId, wounded, size));
-  }
-
-  building(look: CampLook, building: Parameters<PictureTaker["building"]>[1], room: PictureRoom): Promise<string | null> {
-    return this.fitted(buildingPictureName(look, building), room, (taker, size) => taker.building(look, building, size));
   }
 
   private async fitted(key: string, room: PictureRoom, take: (taker: PictureTaker, size: PictureSize | null) => Promise<string | null>): Promise<string | null> {

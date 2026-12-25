@@ -7,7 +7,7 @@ import { POSES } from "../../../../src/presentation/camp/road/poses";
 import { withCubeTextures } from "../../support/cubeTextures";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
-import { building, CAMP_CLIPS, LOOK } from "./campFixtures";
+import { CAMP_CLIPS, LOOK } from "./campFixtures";
 
 const PIXEL = 3;
 const engines: NullEngine[] = [];
@@ -21,7 +21,6 @@ const makeCanvas: StudioCanvasFactory = (width, height) => {
 };
 const read = (url: string) => {
   if (url === CAMP_CLIPS) return Promise.resolve(tinyClips(Object.values(POSES).map(({ clip }) => clip)));
-  if (url === "/missing-1.glb") return Promise.reject(new Error("no such model"));
   return Promise.resolve(url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 
@@ -32,14 +31,13 @@ afterEach(() => {
 });
 
 describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(PIXEL)]])("the camp's studio in %s", (_, { studio: studioArt }) => {
-  it("takes a tall picture of a fighter and a wide one of a building, and frees what drew it", async () => {
+  it("takes a tall picture of a fighter, whole or wounded, and frees what drew it", async () => {
     const studio = new CampStudio(makeCanvas, read, studioArt);
-    const pictures = await Promise.all([studio.fighter(LOOK, "rioter", false, null), studio.fighter(LOOK, "rioter", true, null), studio.building(LOOK, building("smithy", 1), null)]);
+    const pictures = await Promise.all([studio.fighter(LOOK, "rioter", false, null), studio.fighter(LOOK, "rioter", true, null)]);
     expect(pictures.every((picture) => /^[1-9]\d* meshes$/.test(picture ?? ""))).toBe(true);
-    const [fighter, , smithy] = sizes;
+    const [fighter] = sizes;
     expect(fighter?.[1]).toBeGreaterThan(fighter?.[0] ?? 0);
-    expect(smithy?.[0]).toBeGreaterThan(smithy?.[1] ?? 0);
-    expect(engines.map((engine) => engine.isDisposed)).toEqual([true, true, true]);
+    expect(engines.map((engine) => engine.isDisposed)).toEqual([true, true]);
   });
 
   it("takes none of a fighter with no figure", async () => {
@@ -51,7 +49,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(PIXEL)]])("the
     const failing: StudioCanvasFactory = () => {
       throw new Error("no WebGL");
     };
-    await expect(new CampStudio(failing, read, studioArt).building(LOOK, building("smithy", 1), null)).rejects.toThrow();
+    await expect(new CampStudio(failing, read, studioArt).fighter(LOOK, "rioter", false, null)).rejects.toThrow();
   });
 });
 

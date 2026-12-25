@@ -58,7 +58,6 @@ describe("games screen in the DOM", () => {
             pictured.push([warband, recruitId, recovering]);
             return Promise.resolve(null);
           },
-          building: () => Promise.resolve(null),
         },
       }),
     });

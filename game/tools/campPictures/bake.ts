@@ -1,4 +1,4 @@
-// Takes the pictures of the camp's fighters and buildings that its cards show (npm run bake:pictures): those missing or
+// Takes the pictures of the camp's fighters that its cards show (npm run bake:pictures): those missing or
 // out of date, or with --all every one. They are taken by the game's own studio in a browser, Playwright's or the one
 // CHROMIUM_PATH names. A test fails while any is out of date.
 

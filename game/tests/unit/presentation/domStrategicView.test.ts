@@ -5,14 +5,13 @@ import { STANDARD_DEBUG_TOOLS } from "../../../src/application/debug/debugTools"
 import { strategicViewModel } from "../../../src/application/view/strategicViewModel";
 import type { HistoryModel, StrategicViewModel } from "../../../src/application/view/viewModel";
 import type { CampaignState } from "../../../src/domain/model/campaign";
-import { bandScene } from "../../../src/presentation/camp/bandScene";
-import { buildingsScene } from "../../../src/presentation/camp/buildingsScene";
 import type { CampScreenParts } from "../../../src/presentation/camp/campScreen";
+import { plainCampScene } from "../../../src/presentation/camp/plainCampScene";
 import { ParchmentBoard } from "../../../src/presentation/dom/board/parchmentBoard";
 import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { NOW, ScriptedRandom, context, d100, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
-import { campStyles } from "./camp/campFixtures";
+import { campStyles, settle } from "./camp/campFixtures";
 
 const ctx = context();
 const camp = newCampaign(ctx);
@@ -22,14 +21,9 @@ function modelOf(state: CampaignState, status: { notice?: string; busy?: boolean
   return strategicViewModel(state, ctx, { notice: status.notice ?? null, busy: status.busy ?? false });
 }
 
-/** The camp as its two views that need no 3D: the band and the buildings side by side. */
-const CAMP: CampScreenParts = {
-  kinds: [{ id: "buildings", name: "Buildings", load: () => Promise.resolve(buildingsScene) }, { id: "band", name: "Band", load: () => Promise.resolve(bandScene) }],
-  chosen: "buildings",
-  remember: () => undefined,
-  fallback: "buildings",
-  styles: campStyles(),
-};
+/** The camp laid out plainly, which needs no 3D. */
+const plainly = () => Promise.resolve(plainCampScene);
+const CAMP: CampScreenParts = { styles: campStyles({ camp: plainly }), standIn: plainCampScene };
 
 /** The board of missions, with a picture on the first mission's parchment alone. */
 const QUESTS = new ParchmentBoard(new Map([["toll-gate", "toll-gate.webp"]]));
@@ -44,8 +38,7 @@ let intents: Intent[];
 /** Draws the model and lets the camp's scene load. */
 async function show(model: StrategicViewModel): Promise<void> {
   view.render(model);
-  await Promise.resolve();
-  await Promise.resolve();
+  await settle();
 }
 
 beforeEach(() => {
@@ -82,23 +75,15 @@ const open = (selector: string) => {
   if (!found) throw new Error(`No ${selector}`);
   found.click();
 };
-/** Turns to the band, side by side. */
-const turnToBand = async () => {
-  open('[data-option="band"]');
-  await Promise.resolve();
-  await Promise.resolve();
-};
-
 describe("DOM strategic view: camp", () => {
-  it("draws the camp's buildings, the gold over them and, a click away, its band", async () => {
+  it("draws the camp's buildings and band, and the gold over them", async () => {
     await show(modelOf(withLevels(camp, { "gaping-jaw": 1, "cauldron-forge": 1, reliquary: 1 })));
     expect(testId("funds").textContent).toContain("500 gold");
     expect(testId("camp-scene").querySelectorAll("[data-plot]")).toHaveLength(6);
     expect(testId("camp-scene").querySelectorAll(".status-built")).toHaveLength(2);
     expect(root.querySelector(".app")?.getAttribute("aria-busy")).toBe("false");
     expect(root.querySelector(".camp-card")).toBeNull();
-    await turnToBand();
-    expect(root.querySelectorAll('[data-scene="band"] [data-fighter]')).toHaveLength(6);
+    expect(testId("camp-scene").querySelectorAll("[data-fighter]")).toHaveLength(6);
   });
 
   it("shows the card of what is clicked, and closes it", async () => {
@@ -114,10 +99,8 @@ describe("DOM strategic view: camp", () => {
 
   it("sends an intent for each click", async () => {
     await show(modelOf(camp));
-    await turnToBand();
     open(".camp-hire");
     button("Hire a rioter").click();
-    open('[data-option="buildings"]');
     open('[data-plot="gaping-jaw"]');
     root.querySelector<HTMLButtonElement>('[data-improvement="gaping-jaw"] button')?.click();
     button("Main menu").click();
@@ -130,7 +113,6 @@ describe("DOM strategic view: camp", () => {
 
   it("disables what cannot be done and says why", async () => {
     await show(modelOf(withLevels(withFunds(camp, 20), { "bell-of-alarms": 2 })));
-    await turnToBand();
     open(".camp-hire");
     const brute = button("Hire a brute");
     expect(brute.disabled).toBe(true);
@@ -145,7 +127,6 @@ describe("DOM strategic view: camp", () => {
       condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 },
     });
     await show(modelOf(hurt));
-    await turnToBand();
     expect(root.querySelector(`[data-fighter="${matriarch.id}"]`)?.classList.contains("recovering")).toBe(true);
     expect(root.querySelector(`[data-fighter="${matriarch.id}"]`)?.textContent).toContain("deep wounds");
     open(`[data-fighter="${matriarch.id}"]`);
@@ -157,7 +138,6 @@ describe("DOM strategic view: camp", () => {
   it("keeps the scene between redraws, and drops a card whose fighter is gone", async () => {
     await show(modelOf(camp));
     const scene = testId("camp-scene");
-    await turnToBand();
     open(`[data-fighter="${matriarch.id}"]`);
     await show(modelOf(updateFighter(camp, matriarch.id, { experience: 3 })));
     expect(testId("camp-scene")).toBe(scene);
@@ -186,8 +166,6 @@ describe("DOM strategic view: board of missions", () => {
   });
 
   it("keeps the camp it is read in while a team is picked, and gives its room to a battle", async () => {
-    const load = vi.fn(() => Promise.resolve(buildingsScene));
-    view = new DomStrategicView(root, { ...CAMP, kinds: [{ id: "buildings", name: "Buildings", load }] }, QUESTS);
     const scene = () => root.querySelector('[data-testid="camp-scene"]');
     await show(modelOf(camp));
     const first = scene();
@@ -400,7 +378,6 @@ describe("DOM strategic view: behaviour", () => {
   it("puts keyboard focus back on the same action after a redraw", async () => {
     const rich = withFunds(camp, 500);
     await show(modelOf(rich));
-    await turnToBand();
     open(".camp-hire");
     button("Hire a looter").focus();
     view.render(modelOf(run(rich, { type: "hire", recruitId: "rioter" }, ctx)));
@@ -415,7 +392,6 @@ describe("DOM strategic view: behaviour", () => {
     await show(modelOf(camp));
     expect(document.activeElement).toBe(outside);
     outside.remove();
-    await turnToBand();
     open(".camp-hire");
     button("Hire a looter").focus();
     view.render(modelOf(mustered(ctx, camp)));
@@ -427,7 +403,6 @@ describe("DOM strategic view: behaviour", () => {
     const stop = view.onIntent((intent) => heard.push(intent));
     stop();
     await show(modelOf(camp));
-    await turnToBand();
     open(".camp-hire");
     button("Hire a rioter").click();
     expect(heard).toEqual([]);

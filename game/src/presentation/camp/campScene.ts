@@ -42,7 +42,7 @@ export interface SceneFighter {
 export interface CampSceneModel {
   readonly buildings: readonly SceneBuilding[];
   readonly band: readonly SceneFighter[];
-  /** A sheet for each hangs on the board, where a view has it standing. */
+  /** A sheet for each hangs on the board, where it is seen standing. */
   readonly missions: readonly MissionCardModel[];
   readonly selected: CampTarget | null;
 }
@@ -61,11 +61,10 @@ export interface PictureRoom {
   laidOut(): Promise<PictureSize>;
 }
 
-/** Pictures of the camp's models, each taken the first time it is asked for; null where one can't be, or isn't wanted any more by the time its turn comes. */
+/** Pictures of the band's figures, each taken the first time it is asked for; null where one can't be, or isn't wanted any more by the time its turn comes. */
 export interface CampPictures {
   /** A fighter head to toe, with what they carry; a wounded one shows it. */
   fighter(look: CampLook, recruitId: string, wounded: boolean, room: PictureRoom): Promise<string | null>;
-  building(look: CampLook, building: Pick<SceneBuilding, "id" | "level" | "status">, room: PictureRoom): Promise<string | null>;
 }
 
 /** What a scene is drawn from: what the warband's camp is made of, and pictures of it. */
@@ -96,23 +95,21 @@ export interface StandingBoard {
 }
 
 /**
- * One way of looking at the camp, such as the camp itself in 3D or the whole band side by side: a
- * provider, chosen at the composition root, and switched by the player. It is made once and then told
- * what changed. Whatever the player picks is reported, and the camp shows its card.
+ * The camp as the player looks at it, in 3D or as what stands in for it where no 3D is drawn: a provider, chosen at
+ * the composition root. It is made once and then told what changed. Whatever the player picks is reported, and the
+ * camp's screen shows its card.
  */
 export interface CampScene {
   readonly element: HTMLElement;
   show(model: CampSceneModel): void;
-  /** Whether the player looks at it now: put away, it rests until it is looked at again. */
+  /** Whether the player looks at it now: while they are on another screen, it rests. */
   setShown(shown: boolean): void;
-  /** The mission board, in a view that has it standing. */
+  /** The mission board, where it is seen standing. */
   readonly board?: StandingBoard;
-  /** What is picked when the player turns to this view and there is room for its card beside it: what they had picked, if this view shows it. */
-  opensOn(model: CampSceneModel): CampTarget | null;
   dispose(): void;
 }
 
-/** Makes a camp scene of a kind, which reports what the player picks. One the player walks about in starts at their `whereabouts` and keeps them. */
+/** Makes a camp scene, which reports what the player picks. One the player walks about in starts at their `whereabouts` and keeps them. */
 export type CampSceneMaker = (setting: CampSetting, pick: (target: CampTarget) => void, sheets: SheetMaker, whereabouts: Whereabouts) => CampScene;
 
 /** The same target, whatever object holds it. */

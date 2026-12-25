@@ -1,5 +1,5 @@
 import KEPT_FILES from "virtual:kept-files";
-import { CAMP_IN_3D, campSceneToOpen, campStylesToOpen, SETTINGS_PREFIX } from "./composition/campChoice";
+import { campStylesToOpen, SETTINGS_PREFIX } from "./composition/campChoice";
 import { campModelsAhead } from "./composition/campModelsAhead";
 import { composeGames } from "./composition/composeGames";
 import { composeSound } from "./composition/composeSound";
@@ -27,8 +27,7 @@ const servedAt = keptAddresses(KEPT_FILES);
 const readModel: ReadModel = (url) => siteModelFiles((address) => window.fetch(servedAt(address))).read(url);
 /** The bands here are drawn as they were in camp. */
 const styles = campStylesToOpen(window.location.search, settings, readModel);
-/** What the camp itself is made of: nothing for a player who left it on another view, which needs none of it. */
-const campFiles = (warbandTypeId: string) => (campSceneToOpen("", settings) === CAMP_IN_3D ? campModelsAhead(LOOTING_HELL.warbandTypes, styles.chosen.looks, warbandTypeId).map(servedAt) : []);
+const campFiles = (warbandTypeId: string) => campModelsAhead(LOOTING_HELL.warbandTypes, styles.chosen.looks, warbandTypeId).map(servedAt);
 const fetchQuietly = (address: string) => window.fetch(address, { priority: "low" }).then((response) => response.arrayBuffer());
 
 const fetchFromSite = (address: string, init: RequestInit) => window.fetch(address, init);

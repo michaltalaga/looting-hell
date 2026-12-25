@@ -17,7 +17,7 @@ async function openHistory(page: Page) {
 
 test("a moment saved under a name is gone back to as often as wanted, even after a mission and a reload", async ({ page }) => {
   await startGame(page);
-  await expect(await band(page)).toHaveCount(6);
+  await expect(band(page)).toHaveCount(6);
   await (await openHistory(page)).getByLabel("Name of this moment").fill("All six, unhurt");
   await tray(page).getByRole("button", { name: "Save this moment" }).click();
   await expect(tray(page).getByText("All six, unhurt")).toBeVisible();
@@ -41,7 +41,7 @@ test("a moment saved under a name is gone back to as often as wanted, even after
     await (await openHistory(page)).getByRole("button", { name: "Go back: All six, unhurt" }).click();
     await expect(tray(page)).toBeHidden();
     await expect(funds(page)).toContainText("500 gold");
-    await expect(await band(page)).toHaveCount(6);
+    await expect(band(page)).toHaveCount(6);
   }
 });
 
@@ -79,5 +79,5 @@ test("with nothing saved, the player goes back to before the last battle, the on
 
   await (await openHistory(page)).locator(".history-battles").getByRole("button", { name: "Go back: The beginning" }).click();
   await expect(page.getByTestId("camp-screen")).toBeVisible();
-  await expect(await band(page)).toHaveCount(6);
+  await expect(band(page)).toHaveCount(6);
 });

@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "../fixtures.ts";
-import { band } from "../campPage.ts";
+import { scene } from "../campPage.ts";
 import { startGame } from "../newGame.ts";
 import { LOCAL_GAME_URLS, startLocalGame } from "./localGame.ts";
 import type { LocalGame } from "./localGame.ts";
@@ -11,6 +11,8 @@ import type { LocalGame } from "./localGame.ts";
 const TIMEOUT_MS = 120_000;
 /** How long what is drawn on the CPU may take to show. */
 const DRAWN = { timeout: 30_000 };
+/** The camp in 3D takes longer. */
+const CAMP_DRAWN = { timeout: 90_000 };
 /** A laptop's window, and a low one. */
 const WINDOWS = [{ width: 1536, height: 730 }, { width: 1366, height: 633 }];
 
@@ -32,10 +34,11 @@ const chosen = (page: Page) => page.getByRole("complementary", { name: "Chosen" 
 const editor = (page: Page) => page.getByRole("dialog", { name: /^Edit / });
 const inEditor = (page: Page) => page.frameLocator('iframe[title^="Edit "]');
 
-/** Starts a game, picks its first Rioter and opens the editor on their type. */
+/** Starts a game, picks its first Rioter in the camp and opens the editor on their type. */
 async function editRioter(page: Page): Promise<string> {
-  const id = await startGame(page, "Mad Meg's mob", "band");
-  await (await band(page)).filter({ hasText: "Rioter" }).first().click();
+  const id = await startGame(page);
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", CAMP_DRAWN);
+  await scene(page).getByRole("button", { name: /, Rioter$/ }).first().click();
   await chosen(page).getByRole("button", { name: "Edit Rioter" }).click();
   await expect(inEditor(page).getByRole("heading", { name: "Rioter" })).toBeVisible(DRAWN);
   return id;

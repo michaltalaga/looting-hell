@@ -8,7 +8,6 @@ import { ParchmentBoard } from "../../../../src/presentation/dom/board/parchment
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SheetsOver, StandingBoard } from "../../../../src/presentation/camp/campScene";
 import { CampScreen } from "../../../../src/presentation/camp/campScreen";
 import type { CampScreenParts } from "../../../../src/presentation/camp/campScreen";
-import type { CampStyle } from "../../../../src/presentation/camp/campStyles";
 import type { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
 import { context, newCampaign, run, withLevels } from "../../support/fixtures";
 import { campStyles, settle } from "./campFixtures";
@@ -19,10 +18,8 @@ const { screen: model } = strategicViewModel(campaign, ctx, { notice: null, busy
 const { screen: board } = strategicViewModel(run(newCampaign(ctx), { type: "goTo", phase: "board" }, ctx), ctx, { notice: null, busy: false }) as { screen: BoardScreenModel };
 const JAW: CampTarget = { kind: "building", id: "gaping-jaw" };
 const LEADER = { kind: "fighter", id: model.roster.find(({ recruitId }) => recruitId === "leader")?.fighterId ?? "" } as const satisfies CampTarget;
-const WIDE = 1280;
-const NARROW = 390;
 
-/** A view that only records what it is told. */
+/** A camp that only records what it is told. */
 class RecordingScene implements CampScene {
   readonly element = document.createElement("div");
   readonly setting: CampSetting;
@@ -34,9 +31,8 @@ class RecordingScene implements CampScene {
   readonly visits: { readonly atOnce: boolean; readonly sheets: SheetsOver; readonly come: () => void; back: (() => void) | null }[] = [];
   readonly board?: StandingBoard;
   readonly pick: (target: CampTarget) => void;
-  private readonly first: CampTarget | null;
 
-  constructor(kind: string, setting: CampSetting, first: CampTarget | null, hasBoard: boolean, pick: (target: CampTarget) => void, whereabouts: Whereabouts) {
+  constructor(kind: string, setting: CampSetting, hasBoard: boolean, pick: (target: CampTarget) => void, whereabouts: Whereabouts) {
     this.setting = setting;
     this.whereabouts = whereabouts;
     if (hasBoard) {
@@ -53,7 +49,6 @@ class RecordingScene implements CampScene {
       };
     }
     this.element.dataset["scene"] = kind;
-    this.first = first;
     this.pick = pick;
   }
   show(shown: CampSceneModel): void {
@@ -62,45 +57,44 @@ class RecordingScene implements CampScene {
   setShown(shown: boolean): void {
     this.awake.push(shown);
   }
-  opensOn({ selected }: CampSceneModel): CampTarget | null {
-    return selected ?? this.first;
-  }
   dispose(): void {
     this.disposed = true;
     this.element.remove();
   }
 }
 
-let made: Map<string, RecordingScene[]>;
-let remembered: string[];
+/** The camps made so far: the camp itself, and what stands in for it. */
+let made: { readonly camp: RecordingScene[]; readonly standIn: RecordingScene[] };
 let restyled: string[];
 let intents: Intent[];
 let screen: CampScreen;
 let element: HTMLElement;
 
-function kind(id: string, more: { readonly wait?: Promise<void>; readonly first?: CampTarget; readonly board?: boolean } = {}): CampScreenParts["kinds"][number] {
-  const maker: CampSceneMaker = (setting, pick, _sheets, whereabouts) => {
-    const scene = new RecordingScene(id, setting, more.first ?? null, more.board ?? false, pick, whereabouts);
-    made.set(id, [...(made.get(id) ?? []), scene]);
-    return scene;
-  };
-  return { id, name: id, load: () => (more.wait ?? Promise.resolve()).then(() => maker) };
-}
+const recording = (kind: keyof typeof made, hasBoard = false): CampSceneMaker => (setting, pick, _sheets, whereabouts) => {
+  const scene = new RecordingScene(kind, setting, hasBoard, pick, whereabouts);
+  made[kind].push(scene);
+  return scene;
+};
+/** The camp's styles, drawing the camp by the recording one unless told otherwise. */
+const drawnBy = (camp: (styleId: string) => Promise<CampSceneMaker> = () => Promise.resolve(recording("camp"))) => campStyles({ remember: (id) => restyled.push(id), camp });
+const withBoard = () => drawnBy(() => Promise.resolve(recording("camp", true)));
+const without3d = () => {
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
+  return drawnBy(() => Promise.reject(new Error("no WebGL")));
+};
 
-function open(overrides: Partial<CampScreenParts> = {}, width = WIDE): void {
-  screen = new CampScreen({ kinds: [kind("camp"), kind("band")], chosen: "camp", fallback: "band", remember: (id) => remembered.push(id), styles: campStyles((id) => restyled.push(id)), ...overrides }, new ParchmentBoard(new Map()));
+function open(overrides: Partial<CampScreenParts> = {}): void {
+  screen = new CampScreen({ styles: drawnBy(), standIn: recording("standIn"), ...overrides }, new ParchmentBoard(new Map()));
   document.body.append(screen.element);
   element = screen.element;
-  Object.defineProperty(element, "clientWidth", { value: width });
   screen.render(model, (intent) => intents.push(intent));
 }
 
-const sceneOf = (id: string) => {
-  const found = made.get(id)?.at(-1);
-  if (!found) throw new Error(`No ${id} was made`);
+const sceneNow = (kind: keyof typeof made = "camp") => {
+  const found = made[kind].at(-1);
+  if (!found) throw new Error(`No ${kind} was made`);
   return found;
 };
-const switchTo = (id: string) => element.querySelector<HTMLButtonElement>(`[data-option="${id}"]`)?.click();
 /** Opens the tray of styles and picks one. */
 const drawIn = (styleId: string) => {
   element.querySelector<HTMLButtonElement>(".style-picker .tray-button")?.click();
@@ -109,8 +103,7 @@ const drawIn = (styleId: string) => {
 const card = () => element.querySelector(".camp-card");
 
 beforeEach(() => {
-  made = new Map();
-  remembered = [];
+  made = { camp: [], standIn: [] };
   restyled = [];
   intents = [];
 });
@@ -122,125 +115,112 @@ afterEach(() => {
 });
 
 describe("the camp screen", () => {
-  it("shows the view chosen once it has loaded, and tells it what is in the camp", async () => {
+  it("shows the camp once it has loaded, and tells it what is in the camp", async () => {
     open();
     expect(element.textContent).toContain("Setting up camp");
     await settle();
     expect(element.textContent).not.toContain("Setting up camp");
-    const [shown] = sceneOf("camp").shown;
+    const [shown] = sceneNow().shown;
     expect(shown?.buildings.find(({ id }) => id === "gaping-jaw")).toMatchObject({ status: "built", level: 1 });
     expect(shown?.band.map(({ recruitId }) => recruitId)).toContain("leader");
-    expect(made.has("band")).toBe(false);
+    expect(made.standIn).toEqual([]);
   });
 
-  it("switches views, remembers the choice, and keeps the one left, asleep, for when it is wanted again", async () => {
+  it("offers the looks to draw the camp in, and no other view of it", async () => {
     open();
     await settle();
-    switchTo("band");
-    await settle();
-    expect(remembered).toEqual(["band"]);
-    expect(element.querySelector('[data-option="band"]')?.getAttribute("aria-pressed")).toBe("true");
-    expect(sceneOf("camp").element.hidden).toBe(true);
-    expect(sceneOf("camp").awake.at(-1)).toBe(false);
-    expect(sceneOf("band").element.hidden).toBe(false);
-    switchTo("camp");
-    switchTo("camp");
-    expect(remembered).toEqual(["band", "camp"]);
-    expect(made.get("camp")).toHaveLength(1);
-    expect(sceneOf("camp").awake.at(-1)).toBe(true);
+    expect([...element.querySelectorAll(".camp-top button")].map((button) => button.className)).toEqual([expect.stringContaining("tray-button")]);
   });
 
-  it("makes the views again for another warband", async () => {
+  it("makes the camp again for another warband", async () => {
     open();
     await settle();
-    const first = sceneOf("camp");
+    const first = sceneNow();
     screen.render(model, () => undefined);
-    expect(made.get("camp")).toHaveLength(1);
+    expect(made.camp).toHaveLength(1);
     first.whereabouts.spot = { along: 12, aside: 0 };
     screen.render({ ...model, warbandType: "landsknechts" }, () => undefined);
     await settle();
     expect(first.disposed).toBe(true);
-    expect(made.get("camp")).toHaveLength(2);
-    expect(sceneOf("camp").whereabouts.spot).toBeNull();
+    expect(made.camp).toHaveLength(2);
+    expect(sceneNow().whereabouts.spot).toBeNull();
   });
 
-  it("draws every view in the style chosen from its tray, on the view looked at with what was picked still picked, and remembers it", async () => {
-    const styles = campStyles((id) => restyled.push(id));
-    const loadedIn: string[] = [];
-    const told = (id: string) => ({ ...kind(id), load: (chosen: CampStyle) => (loadedIn.push(`${id} in ${chosen.id}`), kind(id).load(chosen)) });
-    open({ kinds: [told("camp"), told("band")], styles });
+  it("draws the camp in the style chosen from its tray, where the player was and with what was picked still picked, and remembers it", async () => {
+    const styles = drawnBy();
+    open({ styles });
     await settle();
-    switchTo("band");
-    await settle();
-    sceneOf("band").pick(LEADER);
+    sceneNow().pick(LEADER);
     await settle();
     expect(card()?.querySelector("img")?.getAttribute("src")).toBe("leader.png");
-    const before = [sceneOf("camp"), sceneOf("band")];
-    sceneOf("camp").whereabouts.spot = { along: 12, aside: 0 };
+    const before = sceneNow();
+    before.whereabouts.spot = { along: 12, aside: 0 };
     drawIn("pixel");
     await settle();
-    expect(before.map(({ disposed }) => disposed)).toEqual([true, true]);
+    expect(before.disposed).toBe(true);
     expect(restyled).toEqual(["pixel"]);
-    expect(remembered).toEqual(["band"]);
-    expect(sceneOf("band").setting).toEqual(styles.settingFor("mad-megs-mob"));
-    expect(sceneOf("band").shown.at(-1)?.selected).toEqual(LEADER);
+    expect(made.camp).toHaveLength(2);
+    expect(sceneNow().setting).toEqual(styles.settingFor("mad-megs-mob"));
+    expect(sceneNow().shown.at(-1)?.selected).toEqual(LEADER);
+    expect(sceneNow().whereabouts.spot).toEqual({ along: 12, aside: 0 });
     expect(card()?.querySelector("img")?.getAttribute("src")).toBe("pixels/leader.png");
-    switchTo("camp");
-    await settle();
-    expect(loadedIn).toEqual(["camp in 3d", "band in 3d", "band in pixel", "camp in pixel"]);
-    expect(sceneOf("camp").whereabouts.spot).toEqual({ along: 12, aside: 0 });
   });
 
-  it("drops a view that finishes loading once another style is chosen", async () => {
+  it("drops a camp that finishes loading once another style is chosen", async () => {
     let release = () => undefined as void;
     const slow = new Promise<void>((resolve) => {
       release = resolve;
     });
-    open({ kinds: [{ ...kind("camp"), load: (chosen) => (chosen.id === "3d" ? kind("camp", { wait: slow }) : kind("camp")).load(chosen) }] });
+    open({ styles: drawnBy((styleId) => (styleId === "3d" ? slow.then(() => recording("camp")) : Promise.resolve(recording("camp")))) });
     drawIn("pixel");
     await settle();
     release();
     await settle();
-    expect(made.get("camp")).toHaveLength(1);
-    expect(sceneOf("camp").disposed).toBe(false);
+    expect(made.camp).toHaveLength(1);
+    expect(sceneNow().disposed).toBe(false);
   });
 
-  it("drops a view that finishes loading after its camp was left", async () => {
-    let release = () => undefined as void;
-    open({
-      kinds: [kind("camp", {
-        wait: new Promise<void>((resolve) => {
-          release = resolve;
-        }),
-      })],
-    });
-    screen.dispose();
-    release();
-    await settle();
-    expect(made.has("camp")).toBe(false);
-  });
-
-  it("falls back to a view that can be shown where the one chosen can't, without remembering it", async () => {
-    const warned = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    open({ kinds: [{ id: "camp", name: "Camp", load: () => Promise.reject(new Error("no WebGL")) }, kind("band")] });
-    await settle();
-    expect(warned).toHaveBeenCalledOnce();
-    expect(element.querySelector('[data-option="band"]')?.getAttribute("aria-pressed")).toBe("true");
-    expect(sceneOf("band").element.hidden).toBe(false);
-    expect(remembered).toEqual([]);
-  });
-
-  it("offers a button for the missions only where the camp with their board can't be shown", async () => {
+  it("drops a camp that finishes loading, or fails to, after it was left", async () => {
+    let settleLoad: { readonly load: () => void; readonly fail: () => void } = { load: () => undefined, fail: () => undefined };
+    const loading = () =>
+      new Promise<CampSceneMaker>((resolve, reject) => {
+        settleLoad = { load: () => resolve(recording("camp")), fail: () => reject(new Error("no WebGL")) };
+      });
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    for (const end of ["load", "fail"] as const) {
+      open({ styles: drawnBy(loading) });
+      screen.dispose();
+      settleLoad[end]();
+      await settle();
+    }
+    expect(made).toEqual({ camp: [], standIn: [] });
+  });
+
+  it("shows what stands in for the camp where it can't be drawn, with a button for the missions, whose board isn't there to click", async () => {
     const toMissions = () => [...element.querySelectorAll("button")].find((button) => button.textContent === "Missions");
     open();
     await settle();
     expect(toMissions()).toBeUndefined();
     screen.dispose();
-    open({ kinds: [{ id: "camp", name: "Camp", load: () => Promise.reject(new Error("no WebGL")) }, kind("band")] });
+    open({ styles: without3d() });
     await settle();
+    expect(console.warn).toHaveBeenCalledOnce();
+    expect(sceneNow("standIn").element.isConnected).toBe(true);
+    expect(sceneNow("standIn").shown.at(-1)?.buildings).toHaveLength(model.improvements.length);
+    // Where no 3D is drawn there are no looks to choose between.
+    expect(element.querySelector(".style-picker")).toBeNull();
     toMissions()?.click();
     expect(intents).toEqual([{ type: "goTo", phase: "board" }]);
+  });
+
+  it("shows what stands in for a camp that loads but can't be made", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const failing: CampSceneMaker = () => {
+      throw new Error("no WebGL");
+    };
+    open({ styles: drawnBy(() => Promise.resolve(failing)) });
+    await settle();
+    expect(sceneNow("standIn").element.isConnected).toBe(true);
   });
 
   it("shows the game's logo as a sign that leads nowhere", () => {
@@ -250,24 +230,18 @@ describe("the camp screen", () => {
     expect(sign?.closest("a, button")).toBeNull();
   });
 
-  it("starts on the first view when the one remembered is no longer offered", async () => {
-    open({ chosen: "painted" });
-    await settle();
-    expect(element.querySelector('[data-option="camp"]')?.getAttribute("aria-pressed")).toBe("true");
-  });
-
-  it("opens the card of what a view reports picked, and closes it on Escape", async () => {
+  it("opens the card of what is picked in the camp, and closes it on Escape", async () => {
     open();
     await settle();
-    sceneOf("camp").pick(JAW);
+    sceneNow().pick(JAW);
     expect(card()?.getAttribute("data-improvement")).toBe("gaping-jaw");
-    expect(sceneOf("camp").shown.at(-1)?.selected).toEqual(JAW);
-    sceneOf("camp").pick(JAW);
+    expect(sceneNow().shown.at(-1)?.selected).toEqual(JAW);
+    sceneNow().pick(JAW);
     expect(card()).not.toBeNull();
     element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     expect(card()).toBeNull();
-    expect(sceneOf("camp").shown.at(-1)?.selected).toBeNull();
+    expect(sceneNow().shown.at(-1)?.selected).toBeNull();
   });
 
   it("opens with the card it is told to, and offers to edit a fighter's type only where there is an editor", async () => {
@@ -280,11 +254,24 @@ describe("the camp screen", () => {
     expect(editButton()).toBeUndefined();
     screen.dispose();
     const edited: unknown[] = [];
-    open({ opensOn: target, typeEditor: { open: (...asked) => edited.push(asked) } });
+    let close: (() => void) | undefined;
+    open({
+      opensOn: target,
+      typeEditor: {
+        open: (warbandType, asked, onClosed) => {
+          edited.push([warbandType, asked]);
+          close = onClosed;
+        },
+      },
+    });
     await settle();
     editButton()?.click();
     expect(edited).toEqual([[model.warbandType, fighter]]);
-    sceneOf("camp").pick(JAW);
+    // The camp isn't drawn while the editor covers it.
+    expect(sceneNow().awake.at(-1)).toBe(false);
+    close?.();
+    expect(sceneNow().awake.at(-1)).toBe(true);
+    sceneNow().pick(JAW);
     expect(editButton()).toBeUndefined();
   });
 
@@ -305,48 +292,32 @@ describe("the camp screen", () => {
     expect(intents).toEqual([first?.intent]);
     screen.render(tester, emit);
     expect(fold()?.open).toBe(true);
-    sceneOf("camp").pick(JAW);
-    sceneOf("camp").pick(LEADER);
+    sceneNow().pick(JAW);
+    sceneNow().pick(LEADER);
     expect(fold()?.open).toBe(true);
     fold()?.querySelector("summary")?.click();
     screen.render(tester, emit);
     expect(fold()?.open).toBe(false);
   });
 
-  it("leaves for the missions when a view reports their board picked", async () => {
+  it("leaves for the missions when their board is picked", async () => {
     open();
     await settle();
-    sceneOf("camp").pick({ kind: "missions" });
+    sceneNow().pick({ kind: "missions" });
     expect(intents).toEqual([{ type: "goTo", phase: "board" }]);
-    expect(card()).toBeNull();
-  });
-
-  it("opens a view on its own first pick where a card fits beside it, and not on a narrow screen", async () => {
-    const kinds = () => [kind("camp"), kind("band", { first: JAW })];
-    open({ kinds: kinds() });
-    await settle();
-    switchTo("band");
-    await settle();
-    expect(card()).not.toBeNull();
-    screen.dispose();
-    open({ kinds: kinds() }, NARROW);
-    await settle();
-    switchTo("band");
-    await settle();
     expect(card()).toBeNull();
   });
 
   describe("while the missions are read", () => {
     const emit = (intent: Intent) => intents.push(intent);
     const reading = () => element.querySelector<HTMLElement>(".quest-board")?.dataset["reading"];
-    const withBoard = () => [kind("camp", { board: true }), kind("band")];
 
     it("walks up to the board from the camp, and shows the sheets once there", async () => {
-      open({ kinds: withBoard() });
+      open({ styles: withBoard() });
       await settle();
       screen.renderBoard(board, emit);
       expect(reading()).toBe("coming");
-      const [visit] = sceneOf("camp").visits;
+      const [visit] = sceneNow().visits;
       expect(visit?.atOnce).toBe(false);
       visit?.come();
       await settle();
@@ -355,17 +326,17 @@ describe("the camp screen", () => {
       // Drawn again, as after a notice, the player is still there.
       screen.renderBoard(board, emit);
       expect(reading()).toBe("there");
-      expect(sceneOf("camp").visits).toHaveLength(1);
+      expect(sceneNow().visits).toHaveLength(1);
       expect(element.querySelectorAll(".quest-board")).toHaveLength(1);
     });
 
     it("goes back to the camp on Escape, as with the button", async () => {
-      open({ kinds: withBoard() });
+      open({ styles: withBoard() });
       await settle();
       screen.renderBoard(board, emit);
       element.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
       expect(intents).toEqual([{ type: "goTo", phase: "camp" }]);
-      const [visit] = sceneOf("camp").visits;
+      const [visit] = sceneNow().visits;
       screen.render(model, emit);
       expect(visit?.back).not.toBeNull();
       // Whoever turned back on the way there is no longer coming.
@@ -376,10 +347,10 @@ describe("the camp screen", () => {
     });
 
     it("has the sheets follow those on the board, there and back, and puts them away once back", async () => {
-      open({ kinds: withBoard() });
+      open({ styles: withBoard() });
       await settle();
       screen.renderBoard(board, emit);
-      const [visit] = sceneOf("camp").visits;
+      const [visit] = sceneNow().visits;
       expect([visit?.sheets.follow([], 0), visit?.sheets.follow([], 1)]).toEqual([false, true]);
       visit?.come();
       await settle();
@@ -392,10 +363,10 @@ describe("the camp screen", () => {
     });
 
     it("takes the sheets on their way back away with the camp, when it is drawn anew in another style", async () => {
-      open({ kinds: withBoard() });
+      open({ styles: withBoard() });
       await settle();
       screen.renderBoard(board, emit);
-      sceneOf("camp").visits[0]?.come();
+      sceneNow().visits[0]?.come();
       await settle();
       screen.render(model, emit);
       expect(reading()).toBe("leaving");
@@ -405,10 +376,10 @@ describe("the camp screen", () => {
     });
 
     it("shows one set of sheets to whoever turns round on the way back", async () => {
-      open({ kinds: withBoard() });
+      open({ styles: withBoard() });
       await settle();
       screen.renderBoard(board, emit);
-      const [first] = sceneOf("camp").visits;
+      const [first] = sceneNow().visits;
       first?.come();
       await settle();
       screen.render(model, emit);
@@ -420,27 +391,27 @@ describe("the camp screen", () => {
     });
 
     it("stands before the board at once when the game is opened there or comes back from the line-up", async () => {
-      screen = new CampScreen({ kinds: withBoard(), chosen: "camp", fallback: "band", remember: () => undefined, styles: campStyles() }, new ParchmentBoard(new Map()));
+      screen = new CampScreen({ styles: withBoard(), standIn: recording("standIn") }, new ParchmentBoard(new Map()));
       element = screen.renderBoard(board, emit);
       // Painted planks stand in until the camp can be seen.
       expect(reading()).toBe("planks");
       await settle();
       expect(reading()).toBe("planks");
-      const [visit] = sceneOf("camp").visits;
+      const [visit] = sceneNow().visits;
       expect(visit?.atOnce).toBe(true);
       visit?.come();
       await settle();
       expect(reading()).toBe("there");
       screen.rest();
-      expect(sceneOf("camp").awake.at(-1)).toBe(false);
+      expect(sceneNow().awake.at(-1)).toBe(false);
       screen.renderBoard(board, emit);
-      expect(sceneOf("camp").awake.at(-1)).toBe(true);
-      expect(made.get("camp")).toHaveLength(1);
+      expect(sceneNow().awake.at(-1)).toBe(true);
+      expect(made.camp).toHaveLength(1);
       expect(reading()).toBe("there");
     });
 
-    it("lays the sheets on painted planks in a view with no board of its own", async () => {
-      open({ chosen: "band" });
+    it("lays the sheets on painted planks where no board stands", async () => {
+      open({ styles: without3d() });
       await settle();
       screen.renderBoard(board, emit);
       await settle();

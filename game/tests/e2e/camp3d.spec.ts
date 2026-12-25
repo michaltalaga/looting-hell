@@ -1,6 +1,7 @@
-import { KIT_LAYOUT, card, funds, scene, turnTo } from "./campPage.ts";
+import { KIT_LAYOUT, band, card, funds, scene } from "./campPage.ts";
 import type { Page } from "@playwright/test";
 import { drawingsWhile } from "./drawings.ts";
+import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
@@ -14,8 +15,6 @@ const DRAWN = { timeout: 60_000 };
 const SLOW_TEST = 180_000;
 /** Small enough to be drawn quickly on a CPU, wide enough for a card beside the camp. */
 const WINDOW = { width: 960, height: 640 };
-/** Wide enough for the pictures of the buildings to show their pixels in full: in a small place they are made finer. */
-const ROOMY = { width: 1920, height: 1080 };
 /** How long the camera may take to walk where the player sends it, at a few frames a second. */
 const WALKED = { timeout: 60_000 };
 /** How far one drag moves the mouse down the camp, and one push of the wheel, in pixels. */
@@ -39,7 +38,7 @@ test.use({ viewport: WINDOW });
 const plate = (page: Page, id: string) => scene(page).locator(`[data-plot="${id}"]`);
 
 async function openCamp(page: Page, warband?: string): Promise<void> {
-  await startGame(page, warband, "camp");
+  await startGame(page, warband);
   await expect(scene(page)).toHaveAttribute("data-scene", "camp", LOADED);
   await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
 }
@@ -77,7 +76,7 @@ async function plateDown(page: Page, id: string): Promise<number> {
 test("the camp opens on its road, where every building and every fighter can be clicked, and stays so after a reload", async ({ page }) => {
   await openCamp(page);
   await expect(scene(page).locator("[data-plot]")).toHaveCount(6);
-  const fighters = scene(page).locator("[data-fighter]");
+  const fighters = band(page);
   await expect(fighters).toHaveCount(6);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("camp-3d.png", { ...KIT_LAYOUT, ...DRAWN });
@@ -174,36 +173,33 @@ test("the player walks up to the board where the band gathers, reads the mission
   await expect.poll(async () => Math.abs((await plateDown(page, "bell-of-alarms")) - start), WALKED).toBeLessThan(1);
 });
 
-test("the camp, its band and its buildings are drawn as pixel art once that is chosen from the Look tray, and stay so after a reload", async ({ page }) => {
-  const small = page.viewportSize()!;
-  await startGame(page);
-  await page.setViewportSize(ROOMY);
-  await expectPicturesShown(scene(page).locator(".tile-picture img"));
-  const look = page.getByRole("button", { name: /^Look/ });
-  await expect(look).toContainText("3D");
-  const pictures = (view: string) => scene(page).locator(`${view} img`);
-  const firstOf = (view: string) => pictures(view).first().evaluate((picture) => (picture as HTMLImageElement).src);
-  expect(await inSquaresOf(page, await firstOf(".tile-picture"), PIXEL)).toBeLessThan(1);
+test("the camp and its fighters' pictures are drawn as pixel art once that is chosen from the Look tray, and stay so after a reload", async ({ page }) => {
+  await openCamp(page);
+  // Nothing else stands beside the logo: the camp is the one view there is.
+  const [look, ...others] = await page.locator(".camp-top button").all();
+  expect(others).toEqual([]);
+  await expect(look!).toContainText("3D");
+  const picture = page.locator(".fighter-card-figure img");
+  const pictureInSquares = async () => inSquaresOf(page, (await picture.getAttribute("src")) ?? "", PIXEL);
+  await band(page).first().click();
+  await expectPicturesShown(picture);
+  expect(await pictureInSquares()).toBeLessThan(1);
 
-  await look.click();
+  await look!.click();
   const cards = page.getByRole("group", { name: "Looks" }).getByRole("button");
   await expect(cards).toHaveText(["3D", "Pixel 2", "Pixel 3", "Pixel 4"]);
   await expectPicturesShown(cards.locator("img"));
+  await expect(page.getByRole("group", { name: "Looks" })).toBeInViewport({ ratio: 1 });
   await page.locator(`[data-look="pixel-${PIXEL}"]`).click();
   await expect(cards).toHaveCount(0);
-  await expect(look).toContainText(`Pixel ${PIXEL}`);
-  // The view looked at stays, drawn anew.
-  await expect(scene(page)).toHaveAttribute("data-scene", "buildings");
-  await expectPicturesShown(pictures(".tile-picture"));
-  expect(await inSquaresOf(page, await firstOf(".tile-picture"), PIXEL)).toBe(1);
+  await expect(look!).toContainText(`Pixel ${PIXEL}`);
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
+  // Whoever was picked still is, their picture taken anew.
+  await expectPicturesShown(picture);
+  await expect.poll(pictureInSquares, LOADED).toBe(1);
 
   await page.reload();
-  await expect(look).toContainText(`Pixel ${PIXEL}`);
-  await turnTo(page, "band");
-  await expectPicturesShown(pictures(".line-up-figure"));
-  expect(await inSquaresOf(page, await firstOf(".line-up-figure"), PIXEL)).toBe(1);
-  await page.setViewportSize(small);
-  await turnTo(page, "camp");
+  await expect(look!).toContainText(`Pixel ${PIXEL}`);
   await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
   const campInSquares = async () => inSquaresOf(page, shownAs(await page.screenshot(BARE_CAMP)), PIXEL);
   await expect.poll(campInSquares, LOADED).toBe(1);
@@ -213,4 +209,12 @@ test("the camp, its band and its buildings are drawn as pixel art once that is c
   await scene(page).getByRole("button", { name: "Mission board" }).click();
   await expect(page.getByTestId("board-screen")).toHaveAttribute("data-reading", "there", WALKED);
   expect(await campInSquares()).toBe(1);
+});
+
+test("the 3D camp and its tray of looks fit a laptop's window", async ({ page }) => {
+  await openCamp(page);
+  await expectToFit(page, "the camp");
+  await page.getByRole("button", { name: /^Look/ }).click();
+  await expect(page.getByRole("group", { name: "Looks" })).toBeInViewport({ ratio: 1 });
+  await expectToFit(page, "the looks to choose from");
 });
