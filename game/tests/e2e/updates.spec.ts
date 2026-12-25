@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
+import { SERVER_STATE } from "./serverState.ts";
 
 /** The bucket of every version's files, as wrangler.jsonc names it; `wrangler dev` has one of its own on this machine. */
 const BUCKET = "looting-hell-kept-files";
@@ -10,7 +11,7 @@ test.use({ draws3d: false });
 
 /** Puts a script in the bucket, as a deploy does with each of its version's before that goes live. */
 function keep(path: string, script: string): void {
-  execFileSync("npx", ["wrangler", "r2", "object", "put", `${BUCKET}/${path}`, "--local", "--pipe", "--content-type", "text/javascript"], { input: script });
+  execFileSync("npx", ["wrangler", "r2", "object", "put", `${BUCKET}/${path}`, "--local", "--persist-to", SERVER_STATE, "--pipe", "--content-type", "text/javascript"], { input: script });
 }
 
 /** What the open page gets when it loads one of the site's scripts, as the camp does for a mission: what it says, or null when it isn't there. */

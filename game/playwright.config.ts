@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import type { PageOptions } from "./tests/e2e/fixtures.ts";
 import { FRAMES_PER_SECOND } from "./tests/e2e/frameCap.ts";
 import { ADMIN_CONCEPT_ART, ADMIN_CONTENT_ROOT, ADMIN_DRAFTS_ROOT, ADMIN_GRID_STEPS_ROOT, ADMIN_GRID_VERSIONS_ROOT, ADMIN_PIXEL_DRAFTS_ROOT, ADMIN_PORT, ADMIN_SOURCES_ROOT, ADMIN_URL, FAKE_AI, FAKE_BLENDER } from "./tests/e2e/admin/adminContent.ts";
+import { SERVER_STATE } from "./tests/e2e/serverState.ts";
 
 /** Where `wrangler dev` serves the app for the tests. */
 const PORT = 8788;
@@ -76,7 +77,7 @@ export default defineConfig<PageOptions>({
     // The app as Cloudflare runs it: built, then its Worker and its assets served locally by wrangler. The Worker sees
     // the local address, not the app's domain, so sign-in comes back here and the test provider is offered.
     {
-      command: `npm run build && npx wrangler dev --ip 127.0.0.1 --port ${PORT} --infer-origin-from-routes=false ${WRANGLER_VARS}`,
+      command: `npm run build && npx wrangler dev --ip 127.0.0.1 --port ${PORT} --infer-origin-from-routes=false --persist-to ${SERVER_STATE} ${WRANGLER_VARS}`,
       url: BASE_URL,
       reuseExistingServer: !ON_CI,
       timeout: SERVER_START_TIMEOUT_MS,
