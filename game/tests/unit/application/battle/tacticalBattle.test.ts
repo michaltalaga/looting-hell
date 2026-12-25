@@ -140,6 +140,25 @@ describe("a turn-based battle from the muster", () => {
     expect(mine(battle).find((one) => one.id === walker.id)?.at).toEqual(to);
   });
 
+  it("shows the ground only while the player looks it over: what is closed, and what is free of anyone they see", () => {
+    const { battle, space } = open();
+    deployAll(battle);
+    const isIn = (cells: readonly Point[], at: Point) => cells.some((cell) => space.sameCell(cell, at));
+    expect([battle.highlights.open, battle.highlights.closed]).toEqual([[], []]);
+    battle.lookOverGround(true);
+    const { open: free, closed } = battle.highlights;
+    expect(closed).toEqual(space.closed);
+    expect(closed.length).toBeGreaterThan(0);
+    for (const fighter of mine(battle)) expect(isIn(free, fighter.at)).toBe(false);
+    // An enemy out of sight isn't given away by a gap in the free ground.
+    const hidden = battle.state.battle.fighters.filter((one) => !battle.shown.fighters.some((seen) => seen.id === one.id));
+    expect(hidden.length).toBeGreaterThan(0);
+    for (const enemy of hidden) expect(isIn(free, enemy.at)).toBe(true);
+    expect(free).toHaveLength(space.cells.length - battle.shown.fighters.length);
+    battle.lookOverGround(false);
+    expect([battle.highlights.open, battle.highlights.closed]).toEqual([[], []]);
+  });
+
   it("hands the turn to the computer, which acts and hands it back", () => {
     const { battle, view } = open();
     deployAll(battle);

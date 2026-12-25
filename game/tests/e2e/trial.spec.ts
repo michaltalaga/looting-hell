@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
-import { expectPicturesShown, framesDrawn } from "./pictures.ts";
+import { countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
 
 /** Drawn on the CPU, as in CI, the board, a turn and a screenshot each take many seconds (see `tactics.spec.ts`). */
 const DRAWN = { timeout: 90_000 };
@@ -22,6 +22,12 @@ const PERSPECTIVE = 40;
 const ART_PIXELS = 6;
 /** How far the mouse drags the board, and one push of its wheel, in pixels. */
 const DRAG = 250;
+/** How much more of one of red, green and blue than of the others makes a pixel clearly that colour, from 0 to 255; and at least how many pixels of the small board turn green once the free hexes are lit. */
+const CLEARLY = 25;
+const LIT_GROUND = 20_000;
+/** A window with few pixels to draw, and the part of it where only the board shows. */
+const SMALL_WINDOW = { width: 960, height: 540 };
+const SMALL_BOARD = { x: 290, y: 120, width: 670, height: 330 };
 /** How long a control may take to be measured: a wrong name then fails at once, not when the whole test runs out. */
 const MEASURED = { timeout: 15_000 };
 
@@ -223,6 +229,35 @@ test("the battlefield turns bright and grimdark again while the battle and the c
     await expectPicturesShown(pictures);
     await page.getByRole("button", { name: /^Place/ }).click();
   }
+});
+
+/** How many pixels of the board are clearly green, as hexes free to walk on are lit, and how many clearly red, as closed ones are, once the page has drawn what was just done. */
+async function groundLit(page: Page): Promise<{ readonly green: number; readonly red: number }> {
+  await framesDrawn(page);
+  const picture = await page.screenshot({ clip: SMALL_BOARD, timeout: LAYOUT_ONLY.timeout });
+  return {
+    green: await countPixels(page, picture, (red, green, blue) => green > red + CLEARLY && green > blue + CLEARLY),
+    red: await countPixels(page, picture, (red, green, blue) => red > green + CLEARLY && red > blue + CLEARLY),
+  };
+}
+
+test.describe("in a small window, which is drawn faster", () => {
+  test.use({ viewport: SMALL_WINDOW });
+
+  test("holding left Alt shows where one can walk and what is closed, for as long as it is held", async ({ page }) => {
+    await openTrial(page);
+    // The last click was on a button: the key works all the same.
+    await page.getByRole("button", { name: "Set the rest down" }).click();
+    await expect(chips(page, "placed")).toHaveCount(OPENING_BAND);
+    const before = await groundLit(page);
+    await page.keyboard.down("AltLeft");
+    const held = await groundLit(page);
+    await page.keyboard.up("AltLeft");
+    const after = await groundLit(page);
+    expect(held.green - before.green).toBeGreaterThan(LIT_GROUND);
+    expect(held.red).toBeGreaterThan(before.red);
+    expect(after.green - before.green).toBeLessThan(LIT_GROUND / 10);
+  });
 });
 
 test("a battlefield left bright opens bright the next time", async ({ page }) => {

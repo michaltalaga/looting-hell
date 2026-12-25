@@ -33,7 +33,7 @@ const PROPS = [HOUSE, FIRE, LANTERN, ROCK, RIVER];
 const BOARD = boardOf({
   pieces: [{ propId: "house", at: { x: 5, z: 12 }, turn: 1 }, { propId: "fire", at: { x: 10, z: 8 }, turn: 0 }, { propId: "lantern", at: { x: 14, z: 8 }, turn: 0 }, { propId: "rock", at: { x: 16, z: 14 }, turn: 0 }],
 });
-const DARK: TacticalHighlights = { zone: [], walks: [], targets: [], aims: [], acting: null };
+const DARK: TacticalHighlights = { open: [], closed: [], zone: [], walks: [], targets: [], aims: [], acting: null };
 /** A real pixel fighter, with its picture and its face. */
 const RIOTER = new Uint8Array(readFileSync(join(import.meta.dirname, "../../../../../public/models/pixel-fighters/mad-megs-mob.rioter.glb")));
 const FILES: Record<string, Uint8Array> = { [modelPath("bodies", "man")]: tinyFigure(), [modelPath("parts", "club")]: tinyPart(), [modelPath("props", "house")]: tinyPart(6), [modelPath("pixel-fighters", "rioter")]: RIOTER };
@@ -62,7 +62,8 @@ afterEach(() => {
 const scene = () => stage["scene"] as Scene;
 const drawn = (name: string) => (scene().getMeshByName(name) as Mesh | null)?.thinInstanceCount ?? 0;
 /** How many of the ground's cells are lit in the mesh of this name. */
-const litIn = (name: string) => [...((stage["ground"]["cells"].find(({ mesh }) => mesh.name === name)?.["data"]) ?? [])].filter((value, index) => index % 4 === 1 && value > 0).length;
+const lightsIn = (name: string) => [...((stage["ground"]["cells"].find(({ mesh }) => mesh.name === name)?.["data"]) ?? [])].filter((value, index) => index % 4 === 1 && value > 0);
+const litIn = (name: string) => lightsIn(name).length;
 const camera = () => stage["camera"];
 
 function frameOf(fighters: readonly BattleFighter[], board: Board = BOARD, chosen: readonly string[] = []): StageFrame {
@@ -147,6 +148,13 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     expect(lit()).toBe(4);
     stage.drawCells(space, { ...DARK, walks: [b, { x: -50, z: -50 }] });
     expect(lit()).toBe(1);
+    // The ground looked over lies under every other light.
+    stage.drawCells(space, { ...DARK, walks: [b] });
+    const walkAlone = lightsIn("cells");
+    stage.drawCells(space, { ...DARK, open: [a, b], closed: [c], walks: [b] });
+    const over = lightsIn("cells");
+    expect(new Set(over).size).toBe(3);
+    expect(over).toEqual(expect.arrayContaining(walkAlone));
   });
 
   it("draws the board's river, and the light of the cells under it on top of it", async () => {

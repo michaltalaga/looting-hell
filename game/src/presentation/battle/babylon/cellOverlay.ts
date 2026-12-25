@@ -3,6 +3,7 @@ import type { LinesMesh, Scene } from "@babylonjs/core";
 import type { TacticalHighlights } from "../../../application/battle/tactics/tacticalBattle";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
+import { keyOf } from "./cellLattice";
 import { InstanceBatch } from "./instanceBatch";
 
 /** How far above the ground the grid and its lit cells sit, so the ground never covers them, in metres. */
@@ -13,11 +14,13 @@ const FILL_SHARE = 0.9;
 /** The lines of the grid, drawn over the ground: dark ones, as the pixel looks draw them. */
 const LINES = { colour: "#1a120a", alpha: 0.34 };
 const FILL_ALPHA = 0.3;
-/** What each kind of lit cell is filled with: where to set fighters down, where to walk, whom to strike, and who acts. */
+/** What each kind of lit cell is filled with: where to set fighters down, where to walk, whom to strike, who acts, and, looking the ground over, what is free to walk on and what is closed. */
 const ZONE_COLOUR = Color3.FromHexString("#e0a43a");
 const WALK_COLOUR = Color3.FromHexString("#5c8de8");
 const TARGET_COLOUR = Color3.FromHexString("#e8452c");
 const ACTING_COLOUR = Color3.FromHexString("#fff2c0");
+const OPEN_COLOUR = Color3.FromHexString("#6cb446");
+const CLOSED_COLOUR = Color3.FromHexString("#d8203a");
 
 /** The cells of a grid drawn on the board: every open cell's outline, faintly, and the cells the battle lights up, filled. */
 export class CellOverlay {
@@ -42,11 +45,22 @@ export class CellOverlay {
     if (space !== this.shownSpace) this.show(space);
     const fills = this.fills as InstanceBatch;
     fills.begin();
-    const fill = (cells: readonly Point[], colour: Color3) => cells.forEach((cell) => fills.add(Matrix.Translation(cell.x, FILL_LIFT, cell.z), colour));
+    // A cell is filled once, by the first that lights it: the ground shows only where nothing else does.
+    const filled = new Set<string>();
+    const fill = (cells: readonly Point[], colour: Color3) => {
+      for (const cell of cells) {
+        const key = keyOf(cell);
+        if (filled.has(key)) continue;
+        filled.add(key);
+        fills.add(Matrix.Translation(cell.x, FILL_LIFT, cell.z), colour);
+      }
+    };
     fill(highlights.zone, ZONE_COLOUR);
     fill(highlights.walks, WALK_COLOUR);
     fill(highlights.targets, TARGET_COLOUR);
     fill(highlights.acting ? [highlights.acting] : [], ACTING_COLOUR);
+    fill(highlights.closed, CLOSED_COLOUR);
+    fill(highlights.open, OPEN_COLOUR);
     fills.finish();
   }
 

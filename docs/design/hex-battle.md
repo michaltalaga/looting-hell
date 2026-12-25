@@ -19,6 +19,8 @@ Starting a mission opens this battle as the trial battle has it: its looks, ordi
 3. **Line of sight.** An enemy shows only while one of the player's fighters sees them: within sight range, and with no tall heavy cover (a house, a rock) in between. Unseen moves are skipped through quickly.
 4. The battle ends when a side has nobody standing, or when the player retreats.
 
+Holding left Alt shows the ground: hexes free to walk on in green, closed ones in red, under the lights of the moment. A fighter's own hex stays unlit, and one where an unseen enemy stands shows as free, so the key gives nobody away. Alt is Michal's choice (25 December 2026), as Tab usually opens a map in games. The page keeps Alt, and Alt with the camera's keys, from the browser, whose menu, back and address bar they also are; Firefox may open its menu bar all the same.
+
 ## Pixel art (Michal, 22 December 2026: choosing the size)
 
 The Look button switches, in the middle of a battle too, between ordinary 3D and pixel art with pixels 2, 3 or 4 page pixels wide. Michal picks the size by playing; the others then go. Changing the look keeps the camera (Michal, 23 December 2026: to compare them one to one): every look has the same limits of zoom and tilt. Each pixel size comes with perspective, as 3D has it, and without: without it, the picture matches 3D's at its middle and drifts apart toward its edges.

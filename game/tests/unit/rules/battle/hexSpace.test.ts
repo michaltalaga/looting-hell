@@ -54,6 +54,16 @@ describe("hexes on a board", () => {
     expect(space.cellAt({ x: 10, z: 40 })).toBeNull();
   });
 
+  it("tells the hexes scenery closes from the open ones, every hex of the grid being one or the other", () => {
+    const whole = open();
+    expect(whole.closed).toEqual([]);
+    const middle = middleOf(whole);
+    const walled = new HexSpace(boardOf({ obstacles: [obstacle(middle.x - 0.1, middle.z - 0.1, middle.x + 0.1, middle.z + 0.1)] }));
+    expect(walled.closed).toEqual([middle]);
+    expect(walled.cells).toHaveLength(whole.cells.length - 1);
+    expect(walled.cells).not.toContainEqual(middle);
+  });
+
   it("outlines a hex by its six corners round its centre", () => {
     const space = open();
     const middle = middleOf(space);

@@ -30,8 +30,17 @@ export interface Aim {
   readonly odds: StrikeOdds;
 }
 
-/** The cells the board lights up: where fighters may be set down, where the one acting may walk, and the enemies it may strike. */
-export interface TacticalHighlights {
+/** The ground as the player looks it over: the cells free to walk on, and those closed to everyone. A cell somebody in sight stands on is neither. */
+export interface GroundCells {
+  readonly open: readonly Point[];
+  readonly closed: readonly Point[];
+}
+
+/** No ground shown: what the board lights up while the player isn't looking it over. */
+export const NO_GROUND: GroundCells = { open: [], closed: [] };
+
+/** The cells the board lights up: where fighters may be set down, where the one acting may walk, and the enemies it may strike; and under those, the ground while the player looks it over. */
+export interface TacticalHighlights extends GroundCells {
   readonly zone: readonly Point[];
   readonly walks: readonly Point[];
   readonly targets: readonly Point[];
@@ -71,6 +80,7 @@ export class TacticalBattle {
   /** Whether the screen last drawn showed fighters still moving: compared with the battle, not with the last frame, so no change goes undrawn. */
   private drawnBusy = false;
   private finished = false;
+  private lookingOverGround = false;
 
   constructor(deps: TacticalBattleDeps) {
     this.deps = deps;
@@ -95,6 +105,22 @@ export class TacticalBattle {
   }
 
   get highlights(): TacticalHighlights {
+    return { ...(this.lookingOverGround ? this.ground() : NO_GROUND), ...this.moves() };
+  }
+
+  /** Shows which cells can be walked on and which are closed, until told to stop. */
+  lookOverGround(looking: boolean): void {
+    this.lookingOverGround = looking;
+  }
+
+  private ground(): GroundCells {
+    const { space } = this.deps.session.context;
+    const standing = this.shown.fighters.filter(isStanding);
+    return { open: space.cells.filter((cell) => !standing.some((fighter) => space.sameCell(fighter.at, cell))), closed: space.closed };
+  }
+
+  /** What can be done now: the cells to set fighters down in, or to walk to, and the enemies to strike. */
+  private moves(): Omit<TacticalHighlights, keyof GroundCells> {
     const state = this.state;
     if (state.phase === "deployment") {
       const taken = state.battle.fighters;

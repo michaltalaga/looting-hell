@@ -20,6 +20,8 @@ import "../battleScreen.css";
 import "./tactics.css";
 
 const PERCENT = 100;
+/** Held to see which hexes can be walked on and which are closed. Tab is left for a map. */
+const GROUND_KEY = "AltLeft";
 
 /** What a turn-based battle's screen draws besides the battle: its grid, and the scenery and parts its models need. */
 export interface TacticsScene {
@@ -47,7 +49,7 @@ export class TacticsScreen implements TacticalView {
 
   constructor(root: HTMLElement, makeEngine: EngineFactory, look: BoardLook) {
     this.look = look;
-    this.viewport = new BattleViewport(makeEngine, look.stage);
+    this.viewport = new BattleViewport(makeEngine, look.stage, root.ownerDocument);
     // The bar is drawn again whenever what it shows changes; the look's picker moves into each new bar, keeping its state.
     this.lookSlot = el("div", { className: "battle-look-slot" });
     this.slots = {
@@ -59,7 +61,7 @@ export class TacticsScreen implements TacticalView {
     const { canvas, tags, frameRate } = this.viewport;
     this.element = el("div", { className: "battle-screen tactics", attrs: { "data-state": "loading", "data-testid": "hex-battle" } }, canvas, tags, this.slots.bar, this.slots.panel, this.slots.hint, this.slots.banner, frameRate);
     root.append(this.element);
-    this.viewport.attach({ click: (x, y) => this.clickAt(x, y), key: (code) => this.key(code) });
+    this.viewport.attach({ click: (x, y) => this.clickAt(x, y), key: (code) => this.key(code), holdable: [GROUND_KEY] });
   }
 
   /** The board as drawn now. */
@@ -116,6 +118,7 @@ export class TacticsScreen implements TacticalView {
     if (!scene) return;
     const { battle } = scene;
     battle.frame(seconds);
+    battle.lookOverGround(this.viewport.isHeld(GROUND_KEY));
     const shown = battle.shown;
     const state = this.look.boardAs ? { ...shown, board: this.look.boardAs(shown.board) } : shown;
     this.viewport.stage.draw({ state, chosen: battle.selection, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });

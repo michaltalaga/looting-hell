@@ -18,7 +18,7 @@ import { CLIFF_TILES } from "./pixelTiles";
 /** How far the ground's cover hangs over the slab's side, in texels: at least, and by how much more. */
 const DRIP = { least: 3, more: 5 };
 /** The colour a cell is lit in, in the order of `LIT`. */
-const LIT_COLOURS = ["#000000", "#e0a43a", "#6f9cf0", "#f0482c", "#fff2c0"] as const;
+const LIT_COLOURS = ["#000000", "#e0a43a", "#6f9cf0", "#f0482c", "#fff2c0", "#7ec850", "#c01830"] as const;
 /** The light of a cell under water lies this far over the ground, in metres, so it shows on top of the water. */
 const OVER_LIQUID = 0.016;
 /** Water no deeper than this, in metres, can be waded: the grid's lines show through it. */

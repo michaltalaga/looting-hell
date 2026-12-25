@@ -39,6 +39,7 @@ interface Axial {
  */
 export class HexSpace implements GridSpace {
   readonly cells: readonly Point[];
+  readonly closed: readonly Point[];
   private readonly size: number;
   private readonly columns: number;
   private readonly rows: number;
@@ -58,13 +59,15 @@ export class HexSpace implements GridSpace {
     this.screens = board.obstacles.filter((obstacle) => obstacle.cover === "heavy" && obstacle.height >= SIGHT_HEIGHT).map((obstacle) => obstacle.area);
     this.open = new Uint8Array(this.columns * this.rows);
     const cells: Point[] = [];
+    const closed: Point[] = [];
     for (let index = 0; index < this.open.length; index += 1) {
       const centre = this.centreOf(index);
-      if (walls.some((area) => distanceTo(area, centre) < WALL_ROOM)) continue;
-      this.open[index] = 1;
-      cells.push(centre);
+      const isOpen = !walls.some((area) => distanceTo(area, centre) < WALL_ROOM);
+      this.open[index] = isOpen ? 1 : 0;
+      (isOpen ? cells : closed).push(centre);
     }
     this.cells = cells;
+    this.closed = closed;
   }
 
   distance(from: Point, to: Point): number {

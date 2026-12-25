@@ -131,6 +131,30 @@ describe("the hex battle's screen", () => {
     expect(reports).toHaveLength(1);
   });
 
+  it("shows the ground while left Alt is held, wherever on the page the last click was, each hex lit once", () => {
+    button("Set the rest down").click();
+    button("Start the battle").click();
+    const chip = root.querySelector(".tactics-chip") as HTMLButtonElement;
+    chip.click();
+    const drawn = vi.spyOn(screen.stage, "drawCells");
+    const litNow = () => {
+      screen.frame(0.016);
+      return drawn.mock.calls.at(-1)![1];
+    };
+    const lit = () => (screen.stage as GridBattleStage)["cells"]["fills"]!.mesh.thinInstanceCount;
+    expect(litNow().open).toEqual([]);
+    const { walks } = tactics.battle.highlights;
+    expect(lit()).toBe(walks.length + 1);
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { code: "AltLeft", altKey: true, bubbles: true }));
+    const { open, closed, acting } = litNow();
+    expect(acting).not.toBeNull();
+    expect(closed).toEqual(tactics.space.closed);
+    expect(lit()).toBe(open.length + closed.length + 1);
+    document.body.dispatchEvent(new KeyboardEvent("keyup", { code: "AltLeft", bubbles: true }));
+    expect(litNow().open).toEqual([]);
+    expect(lit()).toBe(walks.length + 1);
+  });
+
   it("tags an enemy the fighter acting may strike with the chance each attack hits, and says what the strike did", () => {
     button("Set the rest down").click();
     button("Start the battle").click();
