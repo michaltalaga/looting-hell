@@ -73,13 +73,13 @@ describe("autosave", () => {
   });
 });
 
-function controllerFor(battles: BattleReportSource, boardBattles: BattleReportSource = { fight: vi.fn() }) {
+function controllerFor(battles: BattleReportSource, boardBattles: BattleReportSource = { fight: vi.fn() }, onBattleFailure = vi.fn()) {
   const ctx = context();
   const { session, bus } = sessionFor(ctx);
   const view = new HeadlessStrategicView();
   const navigator = new RecordingNavigator();
   const store = new MemoryCampaignStore();
-  const controller = new StrategicController({ session, context: ctx, bus, view, battles, boardBattles, dice: new SeededRandom(5), steps: () => store.steps(), navigator });
+  const controller = new StrategicController({ session, context: ctx, bus, view, battles, boardBattles, onBattleFailure, dice: new SeededRandom(5), steps: () => store.steps(), navigator });
   startAutosave(bus, store);
   const stop = controller.start();
   return { session, view, controller, stop, navigator };
@@ -154,17 +154,17 @@ describe("strategic controller", () => {
     expect(view.last.notice).toBe("Choose at least one fighter.");
   });
 
-  it("shows a notice when the battle fails", async () => {
-    const { controller, view, session } = controllerFor({ fight: () => Promise.reject(new Error("engine crashed")) });
+  it("tells the player what to do when a battle breaks down, and whoever makes the game what broke", async () => {
+    const crash = new Error("engine crashed");
+    const onBattleFailure = vi.fn();
+    const { controller, view, session } = controllerFor({ fight: () => Promise.reject(crash) }, undefined, onBattleFailure);
     await setOut({ controller, session });
     await controller.handle({ type: "fight" });
-    expect(view.last.notice).toBe("The battle could not be fought: engine crashed");
+    expect(view.last.notice).toBeTruthy();
+    expect(view.last.notice).not.toContain(crash.message);
+    expect(onBattleFailure).toHaveBeenCalledExactlyOnceWith(crash);
     expect(view.last.busy).toBe(false);
     expect(session.state.phase).toBe("muster");
-    const odd = controllerFor({ fight: () => Promise.reject("odd") });
-    await setOut(odd);
-    await odd.controller.handle({ type: "fight" });
-    expect(odd.view.last.notice).toBe("The battle could not be fought: odd");
   });
 
   it("leaves for the main menu, keeping the campaign as it is", () => {

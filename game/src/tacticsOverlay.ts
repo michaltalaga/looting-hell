@@ -36,8 +36,7 @@ export interface MissionHost {
 }
 
 /**
- * A mission fought turn by turn on the hex board, opened over the camp: loaded only when a player leads their
- * roster onto it, since it brings the 3D engine. It is drawn in the trial battle's grimdark looks, ordinary 3D until the
+ * A mission fought turn by turn on the hex board, opened over the camp. It is drawn in the trial battle's grimdark looks, ordinary 3D until the
  * player chooses another. Resolves with the battle's report once the player leaves the field.
  */
 export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, { random, settings, options, sounds, injuries, goesBack }: MissionHost): Promise<BattleReport> {

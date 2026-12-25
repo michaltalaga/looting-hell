@@ -1,8 +1,8 @@
 import type { Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "../fixtures.ts";
-import { scene } from "../campPage.ts";
+import { chooseMission, scene } from "../campPage.ts";
 import { startGame } from "../newGame.ts";
 import { LOCAL_GAME_URLS, startLocalGame } from "./localGame.ts";
 import type { LocalGame } from "./localGame.ts";
@@ -95,4 +95,24 @@ test("a fighter type changed over the camp shows there once saved, with a model 
   // Its models are the ones just made: the stand-in for Blender gives it another fighter's.
   const [made, brute] = await Promise.all(["rioter", "brute"].map((figure) => readFile(join(game.folder, `public/models/trial/dressed/smooth/${figure}.glb`))));
   expect(made?.equals(brute!)).toBe(true);
+});
+
+test("a mission starts in a game left open while a pull changed its code", async ({ page }) => {
+  await startGame(page);
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", CAMP_DRAWN);
+  await page.waitForLoadState("networkidle");
+  const path = "src/tacticsOverlay.ts";
+  const file = join(game.folder, path);
+  const before = await readFile(file, "utf8");
+  const otherVersion = "code of another version";
+  await writeFile(file, `throw new Error("${otherVersion}");`);
+  try {
+    // Until the server has seen the change, the page would get the old code from it either way.
+    await expect.poll(async () => (await page.request.get(`/${path}`)).text()).toContain(otherVersion);
+    await chooseMission(page);
+    await page.getByRole("button", { name: "Start the mission" }).click();
+    await expect(page.getByTestId("hex-battle")).toBeVisible(DRAWN);
+  } finally {
+    await writeFile(file, before);
+  }
 });

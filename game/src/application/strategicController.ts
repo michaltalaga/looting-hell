@@ -19,6 +19,9 @@ import type { StrategicView } from "./view/strategicView";
 import { strategicViewModel } from "./view/strategicViewModel";
 import { describeRefusal } from "./view/words";
 
+/** What a player is told when a battle breaks down: what to do about it, not what broke. */
+const BATTLE_FAILED = "The battle couldn't begin. Reload the page and start it again: your game is saved.";
+
 export interface ControllerDependencies {
   readonly session: CampaignSession;
   readonly context: CampaignContext;
@@ -28,6 +31,8 @@ export interface ControllerDependencies {
   readonly battles: BattleReportSource;
   /** Fights the mission itself, which the player leads turn by turn. */
   readonly boardBattles: BattleReportSource;
+  /** Told what broke a battle down, for whoever makes the game: the player is only told what to do. */
+  readonly onBattleFailure?: (error: unknown) => void;
   /** The dice the battles are rolled with, put back to where they stood to fight one again. */
   readonly dice: RepeatableRandom;
   /** Opens the main menu. */
@@ -116,7 +121,8 @@ export class StrategicController {
       this.deps.session.dispatch({ type: "recordBattle", report });
     } catch (error) {
       this.busy = false;
-      this.notice = `The battle could not be fought: ${error instanceof Error ? error.message : String(error)}`;
+      this.deps.onBattleFailure?.(error);
+      this.notice = BATTLE_FAILED;
       this.render();
     }
   }

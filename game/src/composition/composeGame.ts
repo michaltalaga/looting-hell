@@ -54,6 +54,8 @@ export interface HostServices {
    * to pick from for whoever falls, where the player decides fates, and null where the dice alone do.
    */
   readonly boardBattles?: (injuries: readonly InjuryDefinition[] | null) => BattleReportSource;
+  /** Told what broke a battle down; the player is only told what to do. */
+  readonly onBattleFailure?: (error: unknown) => void;
   /** Whether the player may use debug mode's tools, such as adding gold. Defaults to no. */
   readonly debug?: boolean;
   /** Whether the player may decide by hand what befalls fighters: give them any status, a wound or death, and end a battle as they like. Defaults to no. */
@@ -92,6 +94,7 @@ export function composeGame(host: HostServices): Game {
     view: host.view,
     battles,
     boardBattles: host.boardBattles?.(host.decidesFates ? context.ruleset.injuries : null) ?? battles,
+    ...(host.onBattleFailure ? { onBattleFailure: host.onBattleFailure } : {}),
     dice: host.random,
     steps: () => host.store.steps(),
     navigator: host.navigator,

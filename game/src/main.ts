@@ -52,14 +52,19 @@ const ownComputer = onOwnComputer(window.location);
 const debugAccess: DebugAccess = ownComputer ? { allowed: () => Promise.resolve(true) } : new AdminDebugAccess(fetchFromSite);
 const navigator = new LocationNavigator((url) => window.location.assign(url), PAGE_ADDRESSES);
 
-/** Missions fought turn by turn, whose 3D engine loads only when a player first leads their roster into one. `onReturn` is told when the player is back at camp. */
+/** The code of the battles fought turn by turn, loaded once and then kept. */
+const boardBattleCode = () => import("./tacticsOverlay");
+
+/** Missions fought turn by turn. `onReturn` is told when the player is back at camp. */
 function boardBattles(random: RepeatableRandom, injuries: readonly PickedInjury[] | null, onReturn: () => void): BattleReportSource {
-  return { fight: (roster, encounter) => import("./tacticsOverlay").then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { random, settings, options, sounds, injuries, goesBack: ownComputer })).finally(onReturn) };
+  return { fight: (roster, encounter) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { random, settings, options, sounds, injuries, goesBack: ownComputer })).finally(onReturn) };
 }
 
 const styles = campStylesToOpen(window.location.search, settings, readModel);
 // The engine is the camp's largest file: sent for at once, it comes while the game itself is being looked up.
-void styles.chosen.camp();
+// The battles' code comes right after, not as a mission starts: on one's own computer a pull may have changed it by then,
+// and code of two versions doesn't fit together. Where it can't be had yet, a mission asks for it again.
+void styles.chosen.camp().then(boardBattleCode).catch(() => {});
 
 /** Opens the saved game the address names, or sends the player to their list of games when there is none to open. */
 async function openCamp(app: HTMLElement): Promise<void> {
@@ -95,6 +100,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
     random,
     timer: new PresenceTimer(document, SYSTEM_CLOCK),
     boardBattles: (injuries) => boardBattles(random, injuries, enterCamp),
+    onBattleFailure: (error) => console.error("The battle couldn't be fought", error),
     listeners: [(event) => heard.hear(event)],
     navigator,
     debug,
