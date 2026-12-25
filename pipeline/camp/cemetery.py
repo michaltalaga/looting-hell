@@ -14,6 +14,8 @@ from walls import gothic
 CLAY = ("prop",)
 HEAD = 0.92
 """How far behind a grave's middle what marks it stands, in metres."""
+PIT = 0.09
+"""How high the black of an open grave lies, in metres: well over the ground and what grows on it, as the game sinks models in by a few centimetres, and two faces at one height flicker through each other."""
 
 
 def clods(places: list[tuple[float, float, float]], seed: int, large: float = 0.13) -> list[Part]:
@@ -115,7 +117,7 @@ def open_grave() -> Prop:
     banks = [ball(at, (rng.uniform(0.17, 0.25), rng.uniform(0.17, 0.27), rng.uniform(0.12, 0.26)), CLAY, "soil", melt=0.05) for at in round_it]
     heap = [ball((-0.93, -0.05, 0.0), (0.34, 1.05, 0.62), CLAY, "soil", melt=0.08), *[ball((-0.93 + rng.uniform(-0.16, 0.16), y + rng.uniform(-0.1, 0.1), 0.34 + 0.16 * rng.uniform()), rng.uniform(0.12, 0.22, 3), CLAY, "soil", melt=0.06) for y in np.linspace(-0.75, 0.7, 9)]]
     dug = slab((0, 0, 0.0), (0.46, 1.02, 1.0), CLAY, "soil", rounding=0.05, cut=True)
-    parts = [sculpted([*banks, *heap, dug], 0.055, 460, seed=71), panel([(-0.58, -1.14), (0.58, -1.14), (0.58, 1.14), (-0.58, 1.14)], 0.02, "pit", (0, 0, 0.03), np.eye(3, dtype=np.float32), 72)]
+    parts = [sculpted([*banks, *heap, dug], 0.055, 460, seed=71), panel([(-0.58, -1.14), (0.58, -1.14), (0.58, 1.14), (-0.58, 1.14)], 0.02, "pit", (0, 0, PIT), np.eye(3, dtype=np.float32), 72)]
     parts += clods([(x + rng.uniform(-0.25, 0.25), y + rng.uniform(-0.2, 0.2), 0.05 + 0.22 * (index % 2)) for index, (x, y, _) in enumerate(round_it)] + [(-0.93 + rng.uniform(-0.28, 0.28), rng.uniform(-1.0, 1.0), 0.40) for _ in range(8)], 300, 0.16)
     parts += [beam((side * 0.17 + 0.05, 0.62, 0.0), (side * 0.16 + 0.05, 1.16, 1.05), 0.06, 0.06, "dark_wood", 73 + side, cuts=1) for side in (-1, 1)] + [beam((-0.13, 0.62 + 0.54 * share, 1.05 * share), (0.23, 0.62 + 0.54 * share, 1.05 * share), 0.045, 0.045, "wood", 76 + index, cuts=0) for index, share in enumerate((0.25, 0.55, 0.85))]
     parts += [pole([(-0.98, 0.02, 0.45), (-0.86, -0.10, 1.70)], [0.024, 0.021], "pale_wood", 5, seed=80), beam((-0.97, -0.10, 1.70), (-0.75, -0.10, 1.72), 0.045, 0.045, "pale_wood", 81, cuts=0), panel([(-0.12, -0.17), (0.12, -0.17), (0.12, 0.13), (-0.12, 0.13)], 0.02, "iron", (-0.99, 0.04, 0.58), None, 82)]

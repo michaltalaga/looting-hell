@@ -101,8 +101,6 @@ class PixelCamp implements CampDrawing {
   draw(band: BandDrawn): void {
     const { canvas, viewer } = this;
     canvas.lookFrom({ eye: viewer.position, yaw: viewer.rotation.y, pitch: viewer.rotation.x, ahead: AHEAD }, viewer.fov);
-    this.ground.pointsAcross = canvas.across;
-    this.marks.pointsAcross = canvas.across;
     this.fires.draw(canvas.camera);
     canvas.eyes.draw(band.poses.flatMap((pose) => faceInPose(pose) ?? []), canvas.camera);
     const casters = [...this.standing, ...band.meshes];

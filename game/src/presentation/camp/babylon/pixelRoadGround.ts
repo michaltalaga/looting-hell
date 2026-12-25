@@ -1,14 +1,12 @@
 import { Mesh } from "@babylonjs/core";
 import type { Material, Scene, VertexData } from "@babylonjs/core";
-import { COVERS } from "../../battle/babylon/groundCover";
-import type { Cover } from "../../battle/babylon/groundCover";
 import { LiquidView } from "../../battle/babylon/liquid/liquidView";
 import type { PixelLand } from "../../battle/babylon/pixel/pixelLand";
 import type { PixelMaterials } from "../../battle/babylon/pixel/pixelMaterials";
 import { TEXELS_PER_METRE } from "../../battle/babylon/pixel/pixelMaterials";
 import { alphaOf, KIND, LIGHT_GLSL, NOISE_GLSL, OKLAB_GLSL, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "../../battle/babylon/pixel/pixelShaders";
 import type { Tones } from "../../battle/babylon/pixel/pixelShaders";
-import { TILE_SIZE } from "../../battle/babylon/pixel/pixelTile";
+import { coverIndex, TEXELS_GLSL } from "../../battle/babylon/pixel/pixelTexels";
 import type { RoadPlan } from "../road/roadPlan";
 import { campStream } from "./campStream";
 import { asideAt, burntAt, cobbledAt, grassAt, OVER, roadway, wetAt, wholeGround } from "./roadLand";
@@ -31,20 +29,18 @@ const LAND_VERTEX = SOLID_VERTEX.replace("varying vec2 vUv;", "varying vec2 vUv;
 const LAND_GLSL = `
 varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv; varying vec4 vLies;
 uniform sampler2D covers;
-uniform float across;
+${TEXELS_GLSL}
 ${OKLAB_GLSL}
 ${LIGHT_GLSL}
 ${NOISE_GLSL}
 ${tonesGlsl(SLOPE_TONES)}
 /** How many halvings coarser the ground's texels are here, so that far ground isn't a rush of single pixels. */
 int coarser() {
-  vec2 along = vAt.xz * ${TEXELS_PER_METRE.toFixed(1)} * across;
-  float span = sqrt(length(dFdx(along)) * length(dFdy(along)));
+  float span = sqrt(length(rightward) * length(upward));
   return clamp(int(floor(max(log2(max(span, 1.0)) - 0.3, 0.0))), 0, 4);
 }
 /** From 0 to 1, in ragged clumps: where one cover gives way to another. */
 float ragged(vec2 texel) { return noise(texel / 9.0) * 0.55 + noise(texel / 3.0 + 40.0) * 0.45; }
-vec4 coverAt(int cover, ivec2 texel) { return texelFetch(covers, (texel & ${TILE_SIZE - 1}) + ivec2(cover * ${TILE_SIZE}, 0), 0); }
 vec4 lit(vec4 own, ivec2 texel, float upTheSide) {
   float checker = float((texel.x + texel.y) & 1) - 0.5;
   if (own.a < ${SHINES_BELOW}) return vec4(fromLab(shining(toLab(own.rgb), vAt)), ${alphaOf(KIND.ground)});
@@ -53,25 +49,25 @@ vec4 lit(vec4 own, ivec2 texel, float upTheSide) {
   return vec4(fromLab(underNight(lab, lampSteps(vAt, checker))), ${alphaOf(KIND.ground)});
 }`;
 
-const coverIndex = (cover: Cover): number => COVERS.indexOf(cover);
-
 /** The ground: mud, wet mud, burnt earth and dead grass, by how much of each a corner carries. */
 const GROUND_FRAGMENT = `${LAND_GLSL}
 void main() {
+  lookAt(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)});
   int level = coarser();
-  ivec2 texel = ivec2(floor(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)})) >> level;
+  ivec2 texel = middleTexel(level);
   float edge = 0.2 + 0.6 * ragged(vec2(texel << level));
   int cover = vLies.z > edge ? ${coverIndex("withered")} : vLies.y > edge ? ${coverIndex("scorched")} : vLies.x > edge ? ${coverIndex("bog")} : ${coverIndex("mud")};
-  gl_FragColor = lit(coverAt(cover, texel), texel, vLies.w);
+  gl_FragColor = lit(tileSeen(covers, cover, level), texel, vLies.w);
 }`;
 
 /** The road: cobbles, worn away in clumps at its edges. */
 const ROAD_FRAGMENT = `${LAND_GLSL}
 void main() {
+  lookAt(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)});
   int level = coarser();
-  ivec2 texel = ivec2(floor(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)})) >> level;
+  ivec2 texel = middleTexel(level);
   if (vLies.w < 0.2 + 0.6 * ragged(vec2(texel << level))) discard;
-  vec4 own = coverAt(${coverIndex("cobble")}, texel);
+  vec4 own = tileSeen(covers, ${coverIndex("cobble")}, level);
   own.rgb *= 1.0 - 0.35 * vLies.y;
   gl_FragColor = lit(own, texel, 0.0);
 }`;
@@ -79,13 +75,11 @@ void main() {
 /** The camp's ground in pixel art: the same land as in ordinary 3D, in the battle's pixel tiles. */
 export class PixelRoadGround {
   readonly drawn: readonly Mesh[];
-  private readonly materials: ReturnType<PixelMaterials["keep"]>[] = [];
 
   constructor(scene: Scene, plan: RoadPlan, materials: PixelMaterials) {
     const material = (name: string, fragmentSource: string) => {
-      const made = materials.keep(name, { vertexSource: LAND_VERTEX, fragmentSource }, { attributes: ["color"], uniforms: ["across"], samplers: ["covers"] });
+      const made = materials.keep(name, { vertexSource: LAND_VERTEX, fragmentSource }, { attributes: ["color"], samplers: ["covers"] });
       made.setTexture("covers", materials.covers());
-      this.materials.push(made);
       return made;
     };
     const stream = new LiquidView(scene, (kind) => materials.liquid(kind));
@@ -95,11 +89,6 @@ export class PixelRoadGround {
       laid(scene, "camp road", roadway(plan, OVER.road, (at) => [0, burntAt(at), 0, cobbledAt(plan, at)]), material("camp road", ROAD_FRAGMENT)),
       ...stream.drawn,
     ];
-  }
-
-  /** How many points lie along an art pixel's side. */
-  set pointsAcross(points: number) {
-    for (const material of this.materials) material.setFloat("across", points);
   }
 }
 

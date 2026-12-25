@@ -252,8 +252,6 @@ export class PixelStage implements GridStage {
 
   private placeCamera(board: Board, seconds: number): void {
     this.canvas.place(board, seconds);
-    this.ground.pointsAcross = this.canvas.across;
-    this.marks.pointsAcross = this.canvas.across;
   }
 
   private zoomTo(perMetre: number, board: Board): void {

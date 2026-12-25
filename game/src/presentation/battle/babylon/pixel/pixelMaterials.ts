@@ -7,6 +7,7 @@ import type { PixelLight } from "./pixelLight";
 import { LIQUID_ATTRIBUTES, pixelLiquid } from "./pixelLiquid";
 import type { PixelKind, Tones } from "./pixelShaders";
 import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, PRESSED_FRAGMENT, PRESSED_VERTEX, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
+import { TEXELS_GLSL } from "./pixelTexels";
 import { TILE_SIZE } from "./pixelTile";
 import { COVERS } from "../groundCover";
 import { COVER_TILES, PLAIN_SURFACE, SURFACE_ALIASES, SURFACE_TILES } from "./pixelTiles";
@@ -29,8 +30,8 @@ const SCENERY_TONES: Tones = [
 ];
 /** Colours darker than this lightness (Oklab) are marks, such as an eye or a belt's edge: light leaves them alone. */
 const DARKEST_LIT = 0.215;
-/** How many halvings coarser than it lies a picture made for smooth 3D is read, so that neighbouring pixels agree. */
-const SOFTER = 1;
+/** How many halvings coarser than a point a picture made for smooth 3D is read: as coarse as a whole art pixel, so that it holds still while the camera moves. */
+const SOFTER = 2;
 /** The steps its colours are brought to, in Oklab, those of hue so small that greys don't part into green and pink; and how bright a point of its glow must be to shine. */
 const COLOUR_STEP = { light: 0.075, hue: 0.01 } as const;
 const SHINING = 0.45;
@@ -41,7 +42,7 @@ const GLOWING: Readonly<Record<string, string>> = { flame: "#ff8a24", lamp_glass
 const FAINT = { bits: 16, under: 0.72 } as const;
 
 const ATTRIBUTES = ["position", "normal", "uv"];
-const UNIFORMS = ["world", "viewProjection", "sun", "slant", "night", "time", "lampCount", "lamps", "lampTints"];
+const UNIFORMS = ["world", "viewProjection", "sun", "slant", "night", "time", "lampCount", "lamps", "lampTints", "across"];
 
 /** How a solid's own colour is found, before light falls on it, and what it is. */
 interface Paint {
@@ -64,6 +65,8 @@ interface Paint {
 export class PixelMaterials {
   /** What presses a thing flat onto the ground, for its shadow. */
   readonly pressed: ShaderMaterial;
+  /** How many points the picture has along an art pixel's side: by it, a line comes out a pixel wide, and a tile as a whole pixel shows it. */
+  pointsAcross = 1;
   private readonly scene: Scene;
   private readonly light: PixelLight;
   private readonly made = new Map<string, ShaderMaterial>();
@@ -140,8 +143,14 @@ export class PixelMaterials {
       name: `surface ${surface}`,
       kind: KIND.scenery,
       tones: SCENERY_TONES,
-      declare: "uniform sampler2D tile;",
-      colour: `texelFetch(tile, ivec2(floor(vUv * ${TEXELS_PER_METRE.toFixed(1)})) & ${TILE_SIZE - 1}, 0)`,
+      declare: `uniform sampler2D tile;
+      ${TEXELS_GLSL}`,
+      helpers: `
+      vec4 tiled() {
+        lookAt(vUv * ${TEXELS_PER_METRE.toFixed(1)});
+        return tileSeen(tile, 0, 0);
+      }`,
+      colour: "tiled()",
     });
     material.setTexture("tile", this.tile(surface));
     return material;
@@ -209,9 +218,12 @@ export class PixelMaterials {
     return texture;
   }
 
-  /** Lets the light as it is now fall on everything. */
+  /** Lets the light as it is now fall on everything, in points as large as they are now. */
   update(): void {
-    for (const material of this.made.values()) this.light.fall(material);
+    for (const material of this.made.values()) {
+      this.light.fall(material);
+      material.setFloat("across", this.pointsAcross);
+    }
   }
 
   dispose(): void {

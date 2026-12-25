@@ -12,7 +12,7 @@ import { PixelCells } from "./pixelCells";
 import type { PixelMaterials } from "./pixelMaterials";
 import { TEXELS_PER_METRE } from "./pixelMaterials";
 import { alphaOf, KIND, LIGHT_GLSL, OKLAB_GLSL, SHINES_BELOW, SOLID_VERTEX, tonesGlsl } from "./pixelShaders";
-import { TILE_SIZE } from "./pixelTile";
+import { TEXELS_GLSL } from "./pixelTexels";
 import { CLIFF_TILES } from "./pixelTiles";
 
 /** How far the ground's cover hangs over the slab's side, in texels: at least, and by how much more. */
@@ -28,7 +28,6 @@ const CELL_VERTEX = SOLID_VERTEX.replace("varying vec2 vUv;", "varying vec2 vUv;
 
 /** `leftToEdge()`: how many art pixels are left to the cell's edge; vUv.x runs from 0 in its middle to 1 there. */
 const EDGE_GLSL = `
-uniform float across;
 float leftToEdge() { return (1.0 - vUv.x) / max(length(vec2(dFdx(vUv.x), dFdy(vUv.x))), 0.00001) / across; }`;
 
 /**
@@ -39,14 +38,15 @@ const CELL_FRAGMENT = `
 varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv; varying vec4 vCell;
 uniform sampler2D covers;
 uniform vec4 lit[${LIT_COLOURS.length}];
+${TEXELS_GLSL}
 ${EDGE_GLSL}
 ${OKLAB_GLSL}
 ${LIGHT_GLSL}
 void main() {
-  ivec2 texel = ivec2(floor(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)}));
-  int cover = int(vCell.x + 0.5);
+  lookAt(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)});
+  ivec2 texel = middleTexel(0);
   int state = int(vCell.y + 0.5);
-  vec4 own = texelFetch(covers, (texel & ${TILE_SIZE - 1}) + ivec2(cover * ${TILE_SIZE}, 0), 0);
+  vec4 own = tileSeen(covers, int(vCell.x + 0.5), 0);
   float checker = float((texel.x + texel.y) & 1) - 0.5;
   vec3 lab = own.a < ${SHINES_BELOW} ? shining(toLab(own.rgb), vAt) : underNight(toLab(own.rgb), lampSteps(vAt, checker));
   float left = leftToEdge();
@@ -66,6 +66,7 @@ void main() {
 const WET_CELL_FRAGMENT = `
 varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv; varying vec4 vCell;
 uniform vec4 lit[${LIT_COLOURS.length}];
+uniform float across;
 ${EDGE_GLSL}
 void main() {
   int state = int(vCell.y + 0.5);
@@ -85,15 +86,16 @@ void main() {
 const CLIFF_FRAGMENT = `
 varying vec3 vAt; varying vec3 vNormal; varying vec2 vUv;
 uniform sampler2D tile, covers;
+${TEXELS_GLSL}
 ${OKLAB_GLSL}
 ${LIGHT_GLSL}
 ${tonesGlsl([[-2, -0.1, 0.004, -0.02], [-0.1, -0.05, 0.002, -0.01], [0.36, 0, 0, 0]])}
 void main() {
-  ivec2 texel = ivec2(floor(vec2(vUv.x, -vAt.y) * ${TEXELS_PER_METRE.toFixed(1)}));
+  lookAt(vec2(vUv.x, -vAt.y) * ${TEXELS_PER_METRE.toFixed(1)});
+  ivec2 texel = middleTexel(0);
   int column = texel.x * 7919 ^ (texel.x >> 2) * 104729;
   int drip = ${DRIP.least} + ((column >> 3) & 1023) % ${DRIP.more};
-  int cover = int(vUv.y + 0.5);
-  vec3 lab = toLab(texel.y < drip ? texelFetch(covers, (texel & ${TILE_SIZE - 1}) + ivec2(cover * ${TILE_SIZE}, 0), 0).rgb : texelFetch(tile, texel & ${TILE_SIZE - 1}, 0).rgb);
+  vec3 lab = toLab(texel.y < drip ? tileSeen(covers, int(vUv.y + 0.5), 0).rgb : tileSeen(tile, 0, 0).rgb);
   if (texel.y < drip) lab = vec3(lab.x * ${PAST_DARK}, lab.yz * 0.85);
   if (texel.y == drip) lab.x *= 0.7;
   lab += toneOf(dot(normalize(vNormal), sun));
@@ -117,19 +119,14 @@ export class PixelGround {
     this.scene = scene;
     this.materials = materials;
     this.liquids = new LiquidView(scene, (kind) => materials.liquid(kind));
-    this.top = materials.keep("cells", { vertexSource: CELL_VERTEX, fragmentSource: CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit", "across"], samplers: ["covers"] });
+    this.top = materials.keep("cells", { vertexSource: CELL_VERTEX, fragmentSource: CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit"], samplers: ["covers"] });
     this.top.setTexture("covers", materials.covers());
-    this.wet = materials.keep("wet cells", { vertexSource: CELL_VERTEX, fragmentSource: WET_CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit", "across"] });
+    this.wet = materials.keep("wet cells", { vertexSource: CELL_VERTEX, fragmentSource: WET_CELL_FRAGMENT }, { attributes: ["cell"], uniforms: ["lit"] });
     for (const material of [this.top, this.wet]) material.setArray4("lit", LIT_COLOURS.flatMap((colour) => Color4.FromHexString(`${colour}ff`).asArray()));
   }
 
   get drawn(): readonly Mesh[] {
     return [...this.cells.map(({ mesh }) => mesh), ...(this.side ? [this.side] : []), ...this.liquids.drawn];
-  }
-
-  /** How many points lie along an art pixel's side, so lines come out a pixel wide. */
-  set pointsAcross(points: number) {
-    for (const material of [this.top, this.wet]) material.setFloat("across", points);
   }
 
   show(board: Board, space: GridSpace, props: readonly PropDefinition[]): void {

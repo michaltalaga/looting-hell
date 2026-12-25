@@ -65,11 +65,6 @@ export class PixelCanvas {
     return this.picture.isReady;
   }
 
-  /** Points drawn along an art pixel's side. */
-  get across(): number {
-    return this.picture.across;
-  }
-
   /** The canvas's height on the page, in pixels. */
   get pageHeight(): number {
     return this.engine.getRenderHeight() * this.engine.getHardwareScalingLevel();
@@ -112,6 +107,7 @@ export class PixelCanvas {
 
   /** Draws the scene as it is now, and puts the picture on the canvas. */
   render(): void {
+    this.materials.pointsAcross = this.picture.across;
     this.materials.update();
     this.picture.draw({ time: this.light.time, drift: this.camera.drift });
   }

@@ -37,7 +37,7 @@ export class PixelMarks {
   private readonly material;
 
   constructor(scene: Scene, materials: PixelMaterials) {
-    this.material = materials.keep("rings", { vertexSource: INKED_VERTEX, fragmentSource: RING_FRAGMENT }, { uniforms: ["across"] });
+    this.material = materials.keep("rings", { vertexSource: INKED_VERTEX, fragmentSource: RING_FRAGMENT }, {});
     const mesh = new Mesh("rings", scene);
     const reach = RING_RADIUS / 0.8;
     const data = new VertexData();
@@ -54,11 +54,6 @@ export class PixelMarks {
 
   get drawn(): readonly Mesh[] {
     return [this.rings.mesh];
-  }
-
-  /** How many points lie along an art pixel's side. */
-  set pointsAcross(points: number) {
-    this.material.setFloat("across", points);
   }
 
   draw(fighters: readonly BattleFighter[], sideIndex: (sideId: string) => number): void {

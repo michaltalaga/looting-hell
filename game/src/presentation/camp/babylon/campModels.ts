@@ -6,8 +6,8 @@ import type { Standing } from "../road/ground";
 import type { CampDress } from "./campDrawing";
 import { furthestOut } from "./outline";
 
-/** How far a thing sinks into the ground, in metres, so that no edge of it hangs over a slope. */
-const SUNK = 0.04;
+/** How far a thing sinks into the ground, in metres, so that no edge of it hangs over a slope: a model has no face at this height, as that would lie level with the ground and flicker through it. */
+export const SUNK = 0.04;
 
 /** A thing to put in the camp: which model, where, how high the ground is there, and how many times its size. */
 export interface Thing extends Standing {
