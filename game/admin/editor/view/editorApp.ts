@@ -1,3 +1,4 @@
+import type { AfterSave } from "../afterSave.ts";
 import { blankValue } from "../blank.ts";
 import type { ComparisonSort } from "../comparison.ts";
 import { DRAFTS_TASK } from "../drafts.ts";
@@ -19,17 +20,18 @@ import { getAt } from "../paths.ts";
 import type { Path } from "../paths.ts";
 import type { PictureColours } from "../pictureColours.ts";
 import { isShown } from "../schema.ts";
-import type { ColorsField, Comparison, PanelView, RecordPanel } from "../schema.ts";
+import type { ColorsField, Comparison, ListField, PanelView, RecordPanel } from "../schema.ts";
 import type { SourceFiles } from "../sourceFiles.ts";
 import type { Workspace } from "../workspace.ts";
 import { ChosenList } from "./chosenList.ts";
 import { comparisonTable } from "./comparisonTable.ts";
-import type { Place, PlaceKeeper } from "../places.ts";
+import type { ItemPlace, Place, PlaceKeeper } from "../places.ts";
 import { button, h } from "./dom.ts";
 import { draftsBox } from "./draftsBox.ts";
 import type { EditTarget } from "./editTarget.ts";
 import { drawInPlace } from "./drawInPlace.ts";
 import { GridBoard } from "./gridBoard.ts";
+import { itemPage } from "./itemPage.ts";
 import { jobsList } from "./jobsList.ts";
 import type { JobWords } from "./jobsList.ts";
 import { madeFileBar } from "./madeFileBar.ts";
@@ -40,6 +42,9 @@ import { recordPage } from "./recordPage.ts";
 import type { PageSection, RowLook } from "./recordPage.ts";
 import { SideMenu } from "./sideMenu.ts";
 import type { Tabs } from "./tabs.ts";
+
+/** Said in place of what an address names but the content hasn't, or no longer. */
+const GONE = "This record isn't there any more.";
 
 export { placeFromHash, placeToHash } from "../places.ts";
 export type { Place, PlaceKeeper } from "../places.ts";
@@ -59,8 +64,16 @@ interface RecordExtras {
   readonly stops: (() => void)[];
 }
 
+/** What shows one page of the editor over something else, such as the game: the page then has no menu, and is left when done with. */
+export interface EditorFrame {
+  /** Puts the editor away, telling whether anything was saved in it. */
+  close(saved: boolean): void;
+}
+
 /** What the local server does for the page, where there is one: makes files, runs jobs, keeps source files. */
 export interface EditorServices {
+  readonly afterSave?: AfterSave | null;
+  readonly frame?: EditorFrame | null;
   readonly made?: MadeFiles | null;
   readonly jobs?: Jobs | null;
   readonly files?: SourceFiles | null;
@@ -93,6 +106,12 @@ export class EditorApp {
   private readonly drafts: Drafts | null;
   private readonly colours: PictureColours | null;
   private readonly links: readonly PageLink[];
+  private readonly afterSave: AfterSave | null;
+  private readonly frame: EditorFrame | null;
+  /** How many times something was saved from this page. */
+  private saves = 0;
+  /** Whether what the last save asks for couldn't be done, and may be tried again. */
+  private isUnfinished = false;
   private readonly bar = h("header", { className: "bar" });
   private readonly sidebar = h("nav", { className: "sidebar" });
   private readonly problems = h("section", { className: "problems", attrs: { "data-testid": "problems" } });
@@ -142,6 +161,8 @@ export class EditorApp {
     this.drafts = services.drafts ?? null;
     this.colours = services.colours ?? null;
     this.links = services.links ?? [];
+    this.afterSave = services.afterSave ?? null;
+    this.frame = services.frame ?? null;
     this.sections = services.sections ?? new MemoryOpenSections();
     this.viewer = services.viewer ?? null;
     this.pictures = services.pictures ?? null;
@@ -170,13 +191,14 @@ export class EditorApp {
   mount(root: HTMLElement): () => void {
     this.jobsBox.hidden = this.jobsBox.childElementCount === 0;
     this.sidebar.replaceChildren(this.jobsBox, this.menu.element);
-    root.replaceChildren(this.bar, h("div", { className: "body" }, this.sidebar, h("div", { className: "content" }, this.problems, this.main)));
+    root.replaceChildren(this.bar, h("div", { className: this.frame ? "body framed" : "body" }, this.frame ? null : this.sidebar, h("div", { className: "content" }, this.problems, this.main)));
     const stop = this.workspace.onChange(() => this.drawChrome());
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
         void this.save();
       }
+      if (event.key === "Escape" && !(event.target instanceof HTMLInputElement) && this.workspace.unsavedCount() === 0) this.leave();
     };
     root.ownerDocument.addEventListener("keydown", onKey);
     this.drawChrome();
@@ -311,10 +333,31 @@ export class EditorApp {
 
   async save(): Promise<void> {
     const result = await this.workspace.save();
-    if (result.kind === "saved") this.status = result.count === 1 ? "Saved 1 file change." : `Saved ${result.count} file changes.`;
+    if (result.kind === "saved") this.status = result.count === 0 ? "Saved." : result.count === 1 ? "Saved 1 file change." : `Saved ${result.count} file changes.`;
     else if (result.kind === "refused") this.status = "Not saved: fix the problems first.";
     else this.status = `Not saved: ${result.error}`;
     this.drawChrome();
+    if (result.kind === "saved" && (result.count > 0 || this.isUnfinished)) await this.follow(this.status);
+  }
+
+  /** Has done what a save asks for, telling how it goes, then leaves a page shown over something else, unless there is more to save by then. */
+  private async follow(saved: string): Promise<void> {
+    const save = (this.saves += 1);
+    this.isUnfinished = false;
+    const tell = (words: string) => {
+      if (save !== this.saves) return;
+      this.status = words;
+      this.drawBar();
+    };
+    const failed = await (this.afterSave?.run(tell) ?? Promise.resolve(null)).catch(messageOf);
+    if (save === this.saves) this.isUnfinished = failed !== null;
+    tell(failed === null ? saved : `Saved, but not all of it shows yet: ${failed}`);
+    if (failed === null && save === this.saves && this.workspace.unsavedCount() === 0) this.leave();
+  }
+
+  /** Leaves a page shown over something else, dropping what isn't saved. */
+  private leave(): void {
+    this.frame?.close(this.saves > 0);
   }
 
   /** Goes back to what was last saved, and to the first page where the one shown was of something never saved. */
@@ -476,21 +519,31 @@ export class EditorApp {
   private drawBar(): void {
     const unsaved = this.workspace.unsavedCount();
     const problems = this.workspace.problems().length;
-    const save = button("Save", () => void this.save(), { className: "primary", attrs: { "aria-keyshortcuts": "Control+S" } });
-    save.disabled = unsaved === 0 || problems > 0;
-    const back = unsaved > 0
+    const isRetry = this.isUnfinished && unsaved === 0;
+    const save = button(isRetry ? "Try again" : "Save", () => void this.save(), { className: "primary", attrs: { "aria-keyshortcuts": "Control+S" } });
+    save.disabled = (unsaved === 0 && !isRetry) || problems > 0;
+    const back = this.frame
+      ? [button(unsaved > 0 ? "Cancel" : "Close", () => this.leave())]
+      : unsaved > 0
       ? [button("Discard", () => this.discard(), { attrs: { title: "Goes back to what was last saved, on every page" } })]
       : this.workspace.canBringBack
       ? [button("Undo discard", () => this.bringBack())]
       : [];
     this.bar.replaceChildren(
-      h("h1", {}, this.workspace.content.title),
-      ...pageLinks(this.links),
+      h("h1", {}, this.frame ? this.placeName() : this.workspace.content.title),
+      ...(this.frame ? [] : pageLinks(this.links)),
       h("span", { className: "status", attrs: { "data-testid": "status", role: "status" } }, this.status),
       h("span", { className: unsaved > 0 ? "unsaved" : "unsaved none", attrs: { "data-testid": "unsaved" } }, unsaved === 0 ? "All saved" : unsaved === 1 ? "1 unsaved change" : `${unsaved} unsaved changes`),
       ...back,
       save,
     );
+  }
+
+  /** What the record shown is called, over a page that has no menu to tell where it is. */
+  private placeName(): string {
+    const place = this.place();
+    const record = place?.kind === "record" ? this.workspace.record(place.collection, place.id) : undefined;
+    return place?.kind === "record" ? textOf(record?.[this.workspace.collection(place.collection)?.schema.titleKey ?? ""], place.id) : this.workspace.content.title;
   }
 
   private drawProblems(): void {
@@ -523,7 +576,7 @@ export class EditorApp {
     this.gridBoard?.leave();
     if (comparison) this.main.replaceChildren(this.comparisonView(comparison));
     else if (grid && this.gridBoard) this.main.replaceChildren(this.gridBoard.view(grid));
-    else if (place?.kind === "record") this.main.replaceChildren(this.recordView(place.collection, place.id));
+    else if (place?.kind === "record") this.main.replaceChildren(place.item ? this.itemView(place.collection, place.id, place.item) : this.recordView(place.collection, place.id));
     else this.main.replaceChildren(h("p", { className: "muted" }, "Nothing to edit."));
     if (place?.kind !== "record") this.stopExtras();
     this.drawMadeBar();
@@ -541,7 +594,7 @@ export class EditorApp {
   private recordView(collectionId: string, recordId: string): HTMLElement {
     const collection = this.workspace.collection(collectionId);
     const record = this.workspace.record(collectionId, recordId);
-    if (!collection || !record) return h("p", { className: "muted" }, "This record isn't there any more.");
+    if (!collection || !record) return h("p", { className: "muted" }, GONE);
     const target = this.targetOf(collectionId, recordId);
     if (collection.made && this.made) this.madeBar = h("div", { className: "made", attrs: { "data-testid": "made" } });
     const draftField = collection.drafts ? collection.schema.fields.find((field) => field.key === collection.drafts?.field) : undefined;
@@ -560,7 +613,18 @@ export class EditorApp {
     const caption = extras.viewer && this.gridBoard ? this.gridBoard.modelView(extras.viewer.grids, recordId, extras.viewer.view) : null;
     const aside = [...(extras.viewer ? [h("div", { className: "model-view" }, caption, extras.viewer.host)] : []), ...extras.aside];
     const layout = [collection.given ? "sole" : "", extras.viewer || extras.large ? "wide" : "", extras.large ? "large" : ""].filter(Boolean).join(" ");
-    return aside.length > 0 ? h("div", { className: `with-panel ${layout}` }, view, h("aside", { className: "panel", attrs: { "data-testid": "panel" } }, ...aside)) : view;
+    return withPanel(view, aside, layout);
+  }
+
+  /** One item of a record's list alone, with the panels that show it beside it. */
+  private itemView(collectionId: string, recordId: string, item: ItemPlace): HTMLElement {
+    const field = this.workspace.collection(collectionId)?.schema.fields.find((candidate): candidate is ListField => candidate.kind === "list" && candidate.key === item.list);
+    const items = asArray(this.workspace.record(collectionId, recordId)?.[item.list]).filter(isJsonObject);
+    const index = items.findIndex((candidate) => idOf(candidate) === item.id);
+    const found = items[index];
+    if (!field || !found) return h("p", { className: "muted" }, GONE);
+    const { aside, large } = this.extrasFor(collectionId, recordId, item);
+    return withPanel(itemPage(field, this.targetOf(collectionId, recordId), [item.list, index], found), aside, large ? "wide large" : "");
   }
 
   /** The record being edited, on its own page. */
@@ -602,14 +666,15 @@ export class EditorApp {
 
   /**
    * What the game draws for this record, beside it or in sections of its page, and the 3D view of the
-   * models its grids made: those already shown when it is still the same record.
+   * models its grids made: those already shown when it is still the same record. For an item on a page of its own, only the panels that show it.
    */
-  private extrasFor(collectionId: string, recordId: string): RecordExtras {
-    const key = `${collectionId}/${recordId}`;
+  private extrasFor(collectionId: string, recordId: string, item?: ItemPlace): RecordExtras {
+    const key = [collectionId, recordId, ...(item ? [item.list, item.id] : [])].join("/");
     if (this.extras?.key === key) return this.extras;
     this.stopExtras();
     this.previewed.clear();
-    const panels = (this.workspace.content.panels ?? []).filter((candidate) => candidate.collection === collectionId);
+    if (item) this.previewed.set(item.list, item.id);
+    const panels = (this.workspace.content.panels ?? []).filter((candidate) => candidate.collection === collectionId && (!item || candidate.edits?.list === item.list));
     const stops: (() => void)[] = [];
     const aside = panels.filter((panel) => !panel.section).map((panel) => {
       const host = h("div", { className: "panel-host" });
@@ -619,7 +684,7 @@ export class EditorApp {
       return host;
     });
     const sections = panels.flatMap((panel) => (panel.section ? [this.panelSection(panel, panel.section, recordId, stops)] : []));
-    const modelGrids = this.gridsOnRecords(collectionId).filter((grid) => grid.cellModels);
+    const modelGrids = item ? [] : this.gridsOnRecords(collectionId).filter((grid) => grid.cellModels);
     const viewer = this.viewer && modelGrids.length > 0 ? this.modelViewer(modelGrids, this.panelView(collectionId, recordId), stops) : null;
     this.extras = { key, aside, large: panels.some((panel) => panel.large), sections, viewer, stops };
     return this.extras;
@@ -676,6 +741,11 @@ export class EditorApp {
       },
     };
   }
+}
+
+/** A page with its panels beside it, where it has any. */
+function withPanel(page: HTMLElement, aside: readonly HTMLElement[], layout: string): HTMLElement {
+  return aside.length > 0 ? h("div", { className: `with-panel ${layout}` }, page, h("aside", { className: "panel", attrs: { "data-testid": "panel" } }, ...aside)) : page;
 }
 
 function messageOf(error: unknown): string {

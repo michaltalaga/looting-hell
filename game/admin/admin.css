@@ -259,6 +259,11 @@ button.quiet.danger:hover {
   height: calc(100vh - var(--bar-height));
 }
 
+/* A page shown over something else, such as the game, has no menu */
+.body.framed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .sidebar {
   overflow-y: auto;
   padding: 12px 10px 24px;

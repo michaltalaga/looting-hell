@@ -1,4 +1,4 @@
-import { copyFile, mkdir } from "node:fs/promises";
+import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MODELS_FOLDER } from "../../../admin/lootingHell/looks/makers.ts";
@@ -29,16 +29,28 @@ const PICTURE_SETS: Readonly<Record<string, (out: string) => readonly string[]>>
   "clay_views.py": (prefix) => [`${prefix}.png`, ...[0, 1, 2, 3].map((index) => `${prefix}-${index}.png`)],
   "prepare_views.py": (folder) => [...[0, 1, 2, 3].map((index) => join(folder, `view${index}.png`)), join(folder, "views.png")],
 };
+/** A dressed figure whose models make_one.py's stand-in gives to any other, and the looks it has one for. */
+const DRESSED = { figure: "brute", looks: ["smooth", "pixel", "sculpted"] } as const;
 /** clean_model.py's stand-ins: a model of the kind it is asked for. */
 const CLEANED = { part: model("parts", "sword.glb"), prop: model("props", "barrel.glb"), building: model("props", "house.glb") } as const;
 
+/** Makes a dressed figure's models in the folder of all of them, with a note of what it was made from. */
+async function makeDressed(spec: string, folder: string): Promise<void> {
+  const { id, outfit } = JSON.parse(await readFile(spec, "utf8")) as { id: string; outfit: unknown };
+  for (const look of DRESSED.looks) await copyFile(model("trial", "dressed", look, `${DRESSED.figure}.glb`), join(folder, look, `${id}.glb`));
+  const note = join(folder, "sculpted", "made.json");
+  await writeFile(note, JSON.stringify({ ...(JSON.parse(await readFile(note, "utf8")) as object), [id]: outfit }, null, 2));
+}
+
 const [script = "", ...args] = process.argv.slice(2);
 const out = args.at(-1);
+const isDressed = basename(script) === "make_one.py";
 const pictures = PICTURE_SETS[basename(script)];
 const copied = basename(script) === "clean_model.py" ? CLEANED[args[1] as keyof typeof CLEANED] : COPIED[basename(script) as keyof typeof COPIED];
-if (!out || (!pictures && !copied)) throw new Error(`The fake Blender doesn't know ${script}`);
+if (!out || (!pictures && !copied && !isDressed)) throw new Error(`The fake Blender doesn't know ${script}`);
 console.log(`Fake Blender: ${basename(script)} ${args.slice(0, -1).map((arg) => basename(arg)).join(" ")}`);
-if (pictures) {
+if (isDressed) await makeDressed(args[0] ?? "", out);
+else if (pictures) {
   for (const file of pictures(out)) {
     await mkdir(dirname(file), { recursive: true });
     await copyFile(COPIED["render_preview.py"], file);

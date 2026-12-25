@@ -24,6 +24,8 @@ const PIPELINE_SOURCES = join(GAME, "..", "pipeline", "sources");
 const WARDROBE = join(GAME, MODELS_FOLDER, "wardrobe");
 /** The source folders whose files the content's records name, such as each warband's concept art, so pages that show them find them. */
 const NAMED_SOURCES = ["warbands"];
+/** Where the game lists the models of dressed figures, which a save brings up to date. */
+const FIGURE_LIST_FOLDER = "src/themes/trialBattle/content";
 
 /** A few pictures of the concept art, with a catalogue of their own, which the test editor's gallery shows. */
 export const ADMIN_CONCEPT_ART = join(GAME, "tests", "e2e", "admin", "concept-art");
@@ -37,7 +39,7 @@ export const FAKE_AI = "node tests/e2e/admin/fakeAi.ts";
 export async function resetContent(): Promise<void> {
   for (const folder of [ADMIN_SOURCES_ROOT, ADMIN_DRAFTS_ROOT, ADMIN_GRID_STEPS_ROOT, ADMIN_GRID_VERSIONS_ROOT, ADMIN_PIXEL_DRAFTS_ROOT]) await rm(folder, { recursive: true, force: true });
   for (const folder of NAMED_SOURCES) await cp(join(PIPELINE_SOURCES, folder), join(ADMIN_SOURCES_ROOT, folder), { recursive: true });
-  for (const folder of [CONTENT_FOLDER, MODELS_FOLDER, UI_KITS_FOLDER]) {
+  for (const folder of [CONTENT_FOLDER, MODELS_FOLDER, UI_KITS_FOLDER, FIGURE_LIST_FOLDER]) {
     if (await exists(join(GAME, folder))) await putAfresh(join(GAME, folder), join(ADMIN_CONTENT_ROOT, folder));
   }
 }

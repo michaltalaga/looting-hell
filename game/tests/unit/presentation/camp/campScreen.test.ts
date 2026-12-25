@@ -207,6 +207,24 @@ describe("the camp screen", () => {
     expect(sceneOf("camp").shown.at(-1)?.selected).toBeNull();
   });
 
+  it("opens with the card it is told to, and offers to edit a fighter's type only where there is an editor", async () => {
+    const [fighter] = model.roster;
+    const target: CampTarget = { kind: "fighter", id: fighter!.fighterId };
+    const editButton = () => [...element.querySelectorAll<HTMLButtonElement>(".camp-card button")].find((button) => button.textContent?.startsWith("Edit"));
+    open({ opensOn: target });
+    await settle();
+    expect(card()?.getAttribute("data-fighter-card")).toBe(fighter?.fighterId);
+    expect(editButton()).toBeUndefined();
+    screen.dispose();
+    const edited: unknown[] = [];
+    open({ opensOn: target, typeEditor: { open: (...asked) => edited.push(asked) } });
+    await settle();
+    editButton()?.click();
+    expect(edited).toEqual([[model.warbandType, fighter]]);
+    sceneOf("camp").pick(JAW);
+    expect(editButton()).toBeUndefined();
+  });
+
   it("leaves for the missions when a view reports their board picked", async () => {
     open();
     await settle();

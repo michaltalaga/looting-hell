@@ -4,16 +4,18 @@ import { SeededRandom } from "../src/infrastructure/random/seededRandom.ts";
 import { boardEngine } from "../src/presentation/battle/babylon/boardEngine.ts";
 import { webglStudioCanvas } from "../src/presentation/battle/babylon/studioCanvas.ts";
 import { startingStyle } from "../src/presentation/battle/stylePicker.ts";
+import { tellGame } from "../src/presentation/editorFrame/editorNews.ts";
 import { EffectRegistry } from "../src/rules/effects/effectRegistry.ts";
 import { STANDARD_EFFECT_HANDLERS } from "../src/rules/effects/handlers.ts";
 import { standardRuleset } from "../src/rules/standard/standardRuleset.ts";
 import { LOOTING_HELL } from "../src/themes/lootingHell/lootingHellTheme.ts";
 import { isJsonObject } from "./editor/json.ts";
 import type { Json } from "./editor/json.ts";
-import { CONTENT_API, DRAFTS_API, JOBS_API, MADE_API, SOURCES_API } from "./editor/api.ts";
+import { AFTER_SAVE_API, CONTENT_API, DRAFTS_API, JOBS_API, MADE_API, SOURCES_API } from "./editor/api.ts";
 import { GRIDS_API } from "./editor/grids.ts";
 import { BrowserOpenSections } from "./editor/infrastructure/browserOpenSections.ts";
 import { canvasPictureColours } from "./editor/infrastructure/canvasPictureColours.ts";
+import { HttpAfterSave } from "./editor/infrastructure/httpAfterSave.ts";
 import { HttpContentStore } from "./editor/infrastructure/httpContentStore.ts";
 import { HttpDrafts } from "./editor/infrastructure/httpDrafts.ts";
 import { HttpGrids } from "./editor/infrastructure/httpGrids.ts";
@@ -67,6 +69,9 @@ try {
   await workspace.load();
   await pixelFigures.read();
   const app = new EditorApp(workspace, hashPlaces(window), {
+    afterSave: new HttpAfterSave(AFTER_SAVE_API, http, jobs),
+    // In a frame, the editor lies over the game, whose camp opened it.
+    frame: window.parent === window ? null : { close: (saved) => tellGame(window, { closedEditor: { saved } }) },
     made: madeFiles,
     jobs,
     files: new HttpSourceFiles(SOURCES_API, http),

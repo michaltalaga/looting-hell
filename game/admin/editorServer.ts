@@ -7,6 +7,7 @@ import { chosenAiJobs, taivernsClient } from "./ai/chosenAiJobs.ts";
 import { chosenBlender, userCacheFolder } from "./blender/chosenBlender.ts";
 import { runProcess } from "./blender/runProcess.ts";
 import { SerialBlender } from "./blender/serialBlender.ts";
+import { afterSaveApi } from "./editor/server/afterSaveApi.ts";
 import { contentApi } from "./editor/server/contentApi.ts";
 import { draftsApi } from "./editor/server/draftsApi.ts";
 import { gridsApi } from "./editor/server/gridsApi.ts";
@@ -23,14 +24,16 @@ import { PROJECT_TAG, conceptArtDrafter, pictureDrafter, propPictureDrafter } fr
 import { MODEL_FILES, PICTURE_FILES } from "./lootingHell/sources/modelSource.ts";
 import { SHARP_PICTURE_FILES } from "./lootingHell/uiKit/sharpPictureFiles.ts";
 import { UI_KITS_FOLDER, uiKitMaker } from "./lootingHell/uiKit/uiKitMaker.ts";
+import { FigureFiles } from "./lootingHell/wardrobe/figureFiles.ts";
+import { figureMaker } from "./lootingHell/wardrobe/figureMaker.ts";
 
 /** Where the editor's pages are, and the game's folder around them. */
 export const ADMIN_FOLDER = dirname(fileURLToPath(import.meta.url));
 export const GAME_FOLDER = resolve(ADMIN_FOLDER, "..");
 /** The environment, with what `game/.env.local` sets where the environment doesn't, such as the tAIvern to ask (`TAIVERNS_URL`). */
 const env = loadEnv("development", GAME_FOLDER, "");
-/** The browser tests point the editor at a copy of the content, so they never change the real files. */
-const contentRoot = env["ADMIN_CONTENT_ROOT"] ?? GAME_FOLDER;
+/** The checkout whose content is edited. The browser tests point the editor at a copy, so they never change the real files. */
+export const CONTENT_ROOT = env["ADMIN_CONTENT_ROOT"] ?? GAME_FOLDER;
 const PIPELINE_FOLDER = resolve(GAME_FOLDER, "..", "pipeline");
 /** The files models are made from (imported models, pictures for AI), kept with the pipeline and committed. */
 const sourcesRoot = env["ADMIN_SOURCES_ROOT"] ?? join(PIPELINE_FOLDER, "sources");
@@ -59,7 +62,7 @@ const blender = new SerialBlender(chosenBlender({
 const ai = chosenAiJobs(env, PROJECT_TAG, runProcess, taivernsClient);
 const board = new JobBoard();
 /** Where the makers find the pipeline, write into the checkout, and keep the files models are made from. */
-const pipelineFolders = { pipeline: PIPELINE_FOLDER, contentRoot, sources: sourcesRoot };
+const pipelineFolders = { pipeline: PIPELINE_FOLDER, contentRoot: CONTENT_ROOT, sources: sourcesRoot };
 const SOURCE_FILES = [...MODEL_FILES, ...PICTURE_FILES];
 
 /** The files the editor writes: its pages read them through its server, so a saved or made file must not reload them. */
@@ -71,7 +74,8 @@ export const EDITED_FILES = [`**/${CONTENT_FOLDER}/**`, `**/${MODELS_FOLDER}/**`
  * serves it by itself (`vite.config.ts`) or beside the game (`game.vite.config.ts`).
  */
 export const EDITOR_SERVER: readonly Plugin[] = [
-  contentApi(lootingHellFiles(contentRoot)),
+  contentApi(lootingHellFiles(CONTENT_ROOT)),
+  afterSaveApi(figureMaker(new FigureFiles(CONTENT_ROOT), blender, join(PIPELINE_FOLDER, "dressed", "make_one.py")), board),
   jobsApi(board),
   sourcesApi(sourcesRoot, SOURCE_FILES),
   draftsApi({ drafts: draftsRoot, sources: sourcesRoot, accept: SOURCE_FILES }, [pictureDrafter("parts", ai), propPictureDrafter("props", ai), conceptArtDrafter("warbands", ai)], board),
@@ -79,7 +83,7 @@ export const EDITOR_SERVER: readonly Plugin[] = [
   gridsApi(
     [
       fighterMaker(pipelineFolders, [drawnFighters(pipelineFolders, blender, ai), kitFighters(QUATERNIUS_KIT, pipelineFolders, blender), sewnFighters(pipelineFolders, blender, ai)]),
-      uiKitMaker({ contentRoot, sources: sourcesRoot }, ai, SHARP_PICTURE_FILES),
+      uiKitMaker({ contentRoot: CONTENT_ROOT, sources: sourcesRoot }, ai, SHARP_PICTURE_FILES),
     ],
     { steps: gridStepsRoot, versions: gridVersionsRoot },
     board,

@@ -8,6 +8,7 @@ import "./camp.css";
 import type { CampPictures, CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget } from "./campScene";
 import type { CampLooks } from "./road/campLook";
 import type { Room } from "./road/missionBoard";
+import type { FighterTypeEditor } from "./typeEditor";
 
 /** A view of the camp the player may switch to, such as the camp itself or the band side by side; loaded only when chosen. */
 export interface CampSceneKind {
@@ -30,6 +31,10 @@ export interface CampScreenParts {
   readonly fallback: string;
   readonly looks: CampLooks;
   readonly pictures: CampPictures;
+  /** What the camp opens with a card of. */
+  readonly opensOn?: CampTarget | null;
+  /** Edits the types of the band's fighters, on a machine where that can be done. */
+  readonly typeEditor?: FighterTypeEditor;
 }
 
 /**
@@ -69,6 +74,7 @@ export class CampScreen {
   constructor(parts: CampScreenParts, missions: MissionBoardView) {
     this.parts = parts;
     this.missions = missions;
+    this.selected = parts.opensOn ?? null;
     this.kind = parts.kinds.some((kind) => kind.id === parts.chosen) ? parts.chosen : (parts.kinds[0]?.id ?? "");
     this.stage = el("div", { className: "camp-stage" });
     this.hud = el("div", { className: "camp-hud" });
@@ -245,7 +251,7 @@ export class CampScreen {
   private draw(): void {
     const model = this.model;
     if (!model) return;
-    const card = this.selected ? campCard(this.selected, model, this.emit, this.settingFor(model.warbandType)) : null;
+    const card = this.selected ? campCard(this.selected, model, this.emit, this.settingFor(model.warbandType), this.parts.typeEditor) : null;
     if (this.selected && !card) this.selected = null;
     this.scenes.get(this.kind)?.show(sceneModelOf(model, this.selected));
     this.element.setAttribute("aria-label", model.homeName);

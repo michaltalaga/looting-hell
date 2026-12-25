@@ -83,6 +83,8 @@ test("the whole band stands side by side, its leader told of first, and stays so
   await expect(fighters).toHaveCount(6);
   const told = page.locator("[data-fighter-card]");
   await expect(told).toContainText("Mother Geertruy");
+  // Only the game run on the developer's own machine has the content editor beside it.
+  await expect(told.getByRole("button", { name: /^Edit/ })).toHaveCount(0);
   for (const fighter of await fighters.all()) {
     await fighter.click();
     await expect(fighter).toHaveAttribute("aria-pressed", "true");

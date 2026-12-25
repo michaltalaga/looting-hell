@@ -48,8 +48,8 @@ export function renameButton(field: TextField, target: EditTarget, path: Path, o
   return place;
 }
 
-/** A page's heading: the record's name, and where it can be changed, the button that does. */
-export function heading(name: string, field: TextField | null, target: EditTarget): HTMLElement {
+/** A page's heading: the name of the record, or of the item at the path, and where it can be changed, the button that does. */
+export function heading(name: string, field: TextField | null, target: EditTarget, path: Path = []): HTMLElement {
   const title = h("h2", { className: "view-title" }, name);
-  return h("div", { className: "heading" }, title, field && renameButton(field, target, [field.key], (text) => (title.textContent = text)));
+  return h("div", { className: "heading" }, title, field && renameButton(field, target, [...path, field.key], (text) => (title.textContent = text)));
 }

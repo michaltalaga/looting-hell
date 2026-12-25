@@ -71,6 +71,8 @@ async function openCamp(app: HTMLElement): Promise<void> {
     navigator.open("games");
     return;
   }
+  // Only the game run on the developer's own machine has the content editor beside it: a built game has no trace of this.
+  const editing = import.meta.env.DEV ? (await import("./localEditing")).localEditing(window) : {};
   const random = new SeededRandom(seedFrom(window.location.search, freshSeed));
   composeGame({
     view: new DomStrategicView(
@@ -81,6 +83,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
         remember: (kind) => settings.write(CAMP_SCENE_SETTING, kind),
         fallback: "buildings",
         looks: campLooks(),
+        ...editing,
         pictures: new MadePictures(CAMP_PICTURES, new KeptPictures(() => campIn3D().then(({ webglCampPictures }) => webglCampPictures(readModel)))),
       },
       new ParchmentBoard(MISSION_PICTURES),

@@ -1,0 +1,20 @@
+/* The content editor over the game: a work tool in a window of its own, with the game dimmed round it. */
+.editor-frame {
+  position: fixed;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(0 0 0 / 0.7);
+}
+.editor-frame > * {
+  grid-area: 1 / 1;
+}
+.editor-frame iframe {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  box-shadow: 0 12px 60px rgb(0 0 0 / 0.8);
+}

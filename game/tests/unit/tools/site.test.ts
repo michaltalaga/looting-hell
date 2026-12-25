@@ -1,11 +1,12 @@
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { build } from "vite";
+import { build, createServer } from "vite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { carryingShaders } from "../../../tools/site/engineShaders.ts";
 import { headStart } from "../../../tools/site/headStart.ts";
 import { keptAddress, keptFiles } from "../../../tools/site/keptFiles.ts";
+import { listsAnew } from "../../../tools/site/listsAnew.ts";
 
 const bytes = (text: string) => new TextEncoder().encode(text);
 
@@ -70,5 +71,32 @@ describe("a built site", () => {
     expect(built("index.html")).toMatch(/<link rel="prefetch"[^>]*href="\/assets\/next-[^"]+\.js"/);
     expect(built("next.html")).not.toContain("prefetch");
     await expect(site(["nowhere"])).rejects.toThrow();
+  });
+});
+
+describe("a site served while it is worked on, its open pages never updated", () => {
+  it("lists the pictures there are by then to a page opened again", async () => {
+    const root = mkdtempSync(join(tmpdir(), "site-"));
+    mkdirSync(join(root, "src", "pictures"), { recursive: true });
+    writeFileSync(join(root, "src", "list.ts"), `export const LIST = import.meta.glob("./pictures/*.txt");`);
+    writeFileSync(join(root, "src", "pictures", "old.txt"), "");
+    const server = await createServer({ root, configFile: false, logLevel: "silent", server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true }, plugins: [listsAnew("src")] });
+    const listed = async () => (await server.transformRequest("/src/list.ts"))?.code ?? "";
+    const seen = (change: "add" | "unlink", act: () => void) => {
+      const noticed = new Promise((resolve) => server.watcher.once(change, resolve));
+      act();
+      return noticed;
+    };
+    try {
+      await new Promise((resolve) => server.watcher.once("ready", resolve));
+      expect(await listed()).toContain("old.txt");
+      await seen("add", () => writeFileSync(join(root, "src", "pictures", "new.txt"), ""));
+      expect(await listed()).toContain("new.txt");
+      await seen("unlink", () => rmSync(join(root, "src", "pictures", "old.txt")));
+      expect(await listed()).not.toContain("old.txt");
+    } finally {
+      await server.close();
+      rmSync(root, { recursive: true });
+    }
   });
 });
