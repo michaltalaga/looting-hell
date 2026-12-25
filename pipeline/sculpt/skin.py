@@ -51,7 +51,7 @@ def quads(inside: np.ndarray, number: np.ndarray, axis: int) -> np.ndarray:
     """A quad through the four cells round each crossed edge along an axis, facing outward."""
     crossed = np.argwhere(cut(inside, axis, 0, -1) != cut(inside, axis, 1, None))
     one, other = [(axis + turn) % 3 for turn in (1, 2)]
-    crossed = crossed[(crossed[:, one] > 0) & (crossed[:, other] > 0)]
+    crossed = crossed[((crossed[:, [one, other]] > 0) & (crossed[:, [one, other]] < np.array(number.shape)[[one, other]])).all(-1)]
     ring = []
     for back in ((0, 0), (1, 0), (1, 1), (0, 1)):
         cell = crossed.copy()

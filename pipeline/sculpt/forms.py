@@ -17,6 +17,8 @@ OTHER_SIDE = {"_L": "_R", "_l": "_r"}
 """How a bone's name ends on the left, and on the right."""
 
 Vector = Sequence[float]
+Box = tuple[Vector, Vector]
+"""The lowest and the highest corner of a part of space."""
 
 
 @dataclass(frozen=True)
@@ -35,6 +37,8 @@ class Form:
     """How far off it starts to melt into the clay already there, in metres; 0 leaves a crease."""
     cut: bool = False
     """Cuts its shape out of the clay already there, painting the inside, rather than adding to it."""
+    lined: bool = False
+    """Whether a cut shows its own paint however deep it goes; otherwise what it goes deep into shows through."""
     follow: Callable[[np.ndarray], np.ndarray] | None = None
     """How much each point follows each of its bones, a row a point, where that isn't by which bone is nearest."""
 
@@ -225,10 +229,12 @@ def listed(names: str | tuple[str, ...]) -> tuple[str, ...]:
 class Clay:
     """Forms put together in order, each melting into, lying over or cutting those before it."""
 
-    def __init__(self, forms: Sequence[Form]) -> None:
+    def __init__(self, forms: Sequence[Form], box: Box | None = None) -> None:
+        """All of these forms, of which only what lies in the box is drawn, if one is given."""
         self.forms = list(forms)
-        self.low = np.min([form.low for form in forms if not form.cut], 0)
-        self.high = np.max([form.high for form in forms if not form.cut], 0)
+        low, high = (np.array(corner, np.float32) for corner in box or (np.full(3, -np.inf), np.full(3, np.inf)))
+        self.low = np.maximum(np.min([form.low for form in forms if not form.cut], 0), low)
+        self.high = np.minimum(np.max([form.high for form in forms if not form.cut], 0), high)
 
     def distance(self, points: np.ndarray, reach: float = 0.0) -> np.ndarray:
         """How far each point is from the clay's surface, right within `reach` metres of it."""
@@ -249,7 +255,7 @@ class Clay:
         firsts = np.stack(np.meshgrid(*(np.arange(0, size, BLOCK) for size in shape), indexing="ij"), -1).reshape(-1, 3)
         middles = (low + step * (firsts + BLOCK / 2)).astype(np.float32)
         around = step * BLOCK
-        near = np.concatenate([self.distance(middles[at : at + 1], around) for at in range(len(middles))])
+        near = np.concatenate(shared_out(lambda at: self.distance(middles[at : at + 1], around), range(len(middles))))
         blocks = [tuple(slice(start, min(start + BLOCK, size)) for start, size in zip(first, shape)) for first in firsts]
         for block, away in zip(blocks, near):
             if away < 0:
@@ -284,9 +290,19 @@ class Clay:
         for index, form in enumerate(self.forms):
             if (form.low > high).any() or (form.high < low).any():
                 continue
-            away[:, index] = np.abs(form.distance(points)) if form.cut else form.distance(points)
+            there = form.distance(points)
+            away[:, index] = np.abs(there) if form.cut else there
+            if form.lined:
+                under = -there[:, None] - away[:, :index]
+                away[:, :index] = np.where(under > 0, np.abs(there)[:, None] + under, away[:, :index])
         shares = np.exp(-(away - away.min(-1, keepdims=True)) / softness)
         return shares / shares.sum(-1, keepdims=True)
+
+
+def lump(forms: Sequence[Form], bones: str | tuple[str, ...], paint: str, reach: float = 4.0) -> Form:
+    """Forms put together as one, in one paint, for others to melt into: its distance is right within `reach` metres."""
+    clay = Clay(forms)
+    return Form(lambda points: clay.distance(points, reach), clay.low, clay.high, listed(bones), paint)
 
 
 def join(before: np.ndarray, added: np.ndarray, form: Form) -> np.ndarray:

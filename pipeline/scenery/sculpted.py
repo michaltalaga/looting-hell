@@ -5,16 +5,21 @@ import bpy  # Before bmesh, which only it brings.
 import numpy as np
 
 import figure as sculptor
-from figure import Piece
-from forms import Clay, Form
+from figure import Attention, Piece
+from forms import Box, Clay, Form
 from part import Part, Vector
 
 
-def sculpted(forms: Sequence[Form], step: float, triangles: int, at: Vector = (0, 0, 0), turn: np.ndarray | None = None, scale: float = 1.0, seed: int = 0, **more: object) -> Part:
-    """A part drawn from forms made about their own middle, in cells of this size, then put at a place, turned and made this many times larger. The forms' own names for their paints are used."""
-    clay = Clay(list(forms))
+def evenly(points: np.ndarray) -> np.ndarray:
+    """Every place of a surface alike worth its triangles."""
+    return np.ones(len(points))
+
+
+def sculpted(forms: Sequence[Form], step: float, triangles: int, at: Vector = (0, 0, 0), turn: np.ndarray | None = None, scale: float = 1.0, seed: int = 0, box: Box | None = None, attention: Attention = evenly, **more: object) -> Part:
+    """A part drawn from forms made about their own middle, in cells of this size, then put at a place, turned and made this many times larger. The forms' own names for their paints are used. With a `box` only what lies in it is drawn, open where the box cuts it."""
+    clay = Clay(list(forms), box)
     piece = Piece(clay, "part", step, triangles)
-    thing = sculptor.mesh_of(piece, "part", lambda points: np.ones(len(points)))
+    thing = sculptor.mesh_of(piece, "part", attention)
     own = sculptor.points_of(thing.data)
     faces = tuple(tuple(face.vertices) for face in thing.data.polygons)
     uvs, charts = laid_out(thing)

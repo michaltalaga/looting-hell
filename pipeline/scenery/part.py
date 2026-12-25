@@ -40,6 +40,8 @@ class Part:
     """How much larger it stands than on its own axes."""
     fineness: float = 1.0
     """How much finer than the rest it is painted."""
+    blend: float = 0.01
+    """Over how far the paints of what it was sculpted from pass into one another, in metres on its own axes."""
 
     def but(self, **changes: object) -> "Part":
         return replace(self, **changes)
@@ -61,6 +63,8 @@ class Prop:
     shade_reach: float = 0.5
     """From how far off things shade each other, in metres."""
     stains: tuple["Stain", ...] = field(default_factory=tuple)
+    from_below: bool = False
+    """Whether the player also looks up at it, as at what stands on a hill: its ceilings show then."""
 
 
 @dataclass(frozen=True)

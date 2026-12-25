@@ -69,7 +69,7 @@ class Whole:
 def write(prop: Prop, size: tuple[float, float, float], out: Path) -> int:
     """Writes a prop as a GLB of just this width, depth and height, standing on its footprint's middle; gives how many triangles it has."""
     whole = Whole(fitted([warped(part, prop.warp) if prop.warp else part for part in prop.parts], size))
-    seen = sight_of_sky(whole)
+    seen = sight_of_sky(whole, sky_ways(prop.from_below))
     whole.keep(seen > 0)
     texel = pack(whole, seen[seen > 0], prop.side)
     thing = mesh_of(whole, out.stem)
@@ -92,9 +92,10 @@ def fitted(parts: list[Part], size: tuple[float, float, float]) -> list[Part]:
     return [part.but(points=(part.points - middle) * scale) for part in parts]
 
 
-def sky_ways() -> np.ndarray:
-    """The ways a player may look from: all round, from low over the ground to straight above."""
-    ways = [(np.cos(turn) * np.cos(lift), np.sin(turn) * np.cos(lift), np.sin(lift)) for lift, count in ((0.2, 14), (0.55, 12), (0.95, 8), (1.35, 4)) for turn in np.linspace(0, 2 * np.pi, count, endpoint=False) + lift]
+def sky_ways(from_below: bool) -> np.ndarray:
+    """The ways a player may look from: all round, from low over the ground, or from under it, to straight above."""
+    rings = [(0.2, 14), (0.55, 12), (0.95, 8), (1.35, 4)] + [(-0.1, 24), (-0.35, 14)] * from_below
+    ways = [(np.cos(turn) * np.cos(lift), np.sin(turn) * np.cos(lift), np.sin(lift)) for lift, count in rings for turn in np.linspace(0, 2 * np.pi, count, endpoint=False) + lift]
     return np.array(ways, np.float32)
 
 
@@ -109,9 +110,8 @@ def looked_for(corners: np.ndarray) -> np.ndarray:
     return np.concatenate(spots)
 
 
-def sight_of_sky(whole: Whole) -> np.ndarray:
-    """From how many of those ways each face can be seen at all, as a share."""
-    ways = sky_ways()
+def sight_of_sky(whole: Whole, ways: np.ndarray) -> np.ndarray:
+    """From how many of these ways each face can be seen at all, as a share."""
     aims = [Point(way) for way in ways.tolist()]
     tree = BVHTree.FromPolygons([Point(point) for point in whole.points.tolist()], whole.faces, all_triangles=False)
 
@@ -308,7 +308,7 @@ def coated(whole: Whole, faces: np.ndarray, own: np.ndarray, there: np.ndarray, 
             shares.setdefault(part.paint, np.zeros(count, np.float32))[mine] = 1
             continue
         out[mine] = np.einsum("nij,nj->ni", axes[mine], part.clay.outward(own[mine], 0.01))
-        by_form = part.clay.shares(own[mine], 0.01)
+        by_form = part.clay.shares(own[mine], part.blend)
         grain[mine] = sum(by_form[:, place, None] * form.grain_at(own[mine]) for place, form in enumerate(part.clay.forms))
         for place, form in enumerate(part.clay.forms):
             shares.setdefault(form.paint, np.zeros(count, np.float32))[mine] += by_form[:, place]
