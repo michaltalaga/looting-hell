@@ -83,7 +83,7 @@ describe("Looting Hell's content in the editor", () => {
 
   it("takes its stats from the ruleset, so another ruleset gets other fields and columns", async () => {
     const stats: StatDefinition[] = [{ id: "nerve", label: "Nerve", min: 0, max: 3 }];
-    const other = lootingHellContent({ stats, weaponStats: [], pricing: ruleset.pricing }, { problems: () => [] }, fighters, []);
+    const other = lootingHellContent({ stats, weaponStats: [], pricing: ruleset.pricing, injuries: [] }, { problems: () => [] }, fighters, []);
     const workspace = new Workspace(other, new MemoryStore({}));
     expect(comparisonColumns(workspace, other.comparisons[0]!).map((column) => column.key)).toContain("stats.nerve");
     expect(comparisonColumns(workspace, other.comparisons[0]!).map((column) => column.key)).not.toContain("stats.move");

@@ -6,8 +6,8 @@ import { CREATURE_MOVES } from "./wardrobe/handling.ts";
 export const servedFrom = (model: string): string => `/${model}`;
 
 /** A figure as the game puts it together, on the editor's stage, which offers those of a creature's moves that its model has. */
-export function figureInGame({ body, show, tints, held }: FighterFigure): Figure {
-  return { model: servedFrom(body), show, tints, attached: held.map(attachment), moves: CREATURE_MOVES };
+export function figureInGame({ body, show, tints, held, lostEyes }: FighterFigure): Figure {
+  return { model: servedFrom(body), show, tints, ...(lostEyes ? { lostEyes } : {}), attached: held.map(attachment), moves: CREATURE_MOVES };
 }
 
 function attachment({ model, bone, fit }: HeldPart): Attachment {

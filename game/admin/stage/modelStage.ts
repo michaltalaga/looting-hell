@@ -47,6 +47,8 @@ interface Shown {
   readonly surfaces: readonly Mesh[];
   readonly label: string | undefined;
   readonly forScale: boolean;
+  /** Which of its eyes are gone. */
+  readonly lostEyes: readonly number[];
   readonly top: Vector3;
   /** What hangs from its bones, such as a sword in its hand. */
   readonly attached: readonly InstantiatedEntries[];
@@ -156,7 +158,7 @@ export class ModelStage {
     this.shown.forEach(dispose);
     this.shown = built.map((shown) => ({ ...shown, top: this.topOf(shown) }));
     for (const shown of this.shown) unveil(shown, true);
-    this.look.show({ meshes: this.shown.flatMap(meshesOf), surfaces: this.shown.flatMap(({ surfaces }) => surfaces), skeletons: this.shown.flatMap(({ entries }) => entries.flatMap(({ skeletons }) => skeletons)) });
+    this.look.show({ meshes: this.shown.flatMap(meshesOf), surfaces: this.shown.flatMap(({ surfaces }) => surfaces), bodies: this.shown.flatMap(({ entries, lostEyes }) => entries.flatMap(({ skeletons }) => skeletons.map((skeleton) => ({ skeleton, lostEyes })))) });
     this.play(this.asked);
     // The same figures dressed otherwise are looked at from where the camera was left, such as close to a head.
     const models = JSON.stringify(figures.map((figure) => figure.body ?? figure.model));
@@ -299,7 +301,7 @@ export class ModelStage {
     const clips = animationsOf(made);
     // Only a move that ends does so by itself: one that goes on and on is stopped.
     for (const clip of clips) clip.onAnimationGroupEndObservable.add(() => this.resting.set(clip, REST));
-    return { attached, inFocus, parts, makeElbowRoom, sinking, surfaces, ...made, moves: movesOf(figure, clips), materials, label: figure.label, forScale: figure.forScale === true, top: Vector3.Zero() };
+    return { attached, inFocus, parts, makeElbowRoom, sinking, surfaces, ...made, moves: movesOf(figure, clips), materials, label: figure.label, forScale: figure.forScale === true, lostEyes: figure.lostEyes ?? [], top: Vector3.Zero() };
   }
 
   /** What is drawn by code in a figure, put in its model, in the look's materials. */

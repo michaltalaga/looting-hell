@@ -14,6 +14,8 @@ export interface Figure {
   readonly hide?: readonly string[];
   /** Colours by mesh name, as `#rrggbb`, laid over the meshes' own. */
   readonly tints?: Readonly<Record<string, string>>;
+  /** The eyes it lost, as its model counts the two, for a look that draws eyes itself. */
+  readonly lostEyes?: readonly number[];
   /** Whether colours come out as a colour picker shows them. Otherwise they come out lighter, as the game draws the first fighters' looks. */
   readonly exactColours?: boolean;
   /** Models made on the same skeleton that move with the figure, such as its head, its hair and each of its clothes. */

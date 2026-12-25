@@ -1,13 +1,18 @@
+import { TRIAL_FIGURES } from "../../../src/composition/trialFigures.ts";
+import { WHOLE } from "../../../src/presentation/battle/dressedFigure.ts";
 import { grimScenery, isGrimId } from "../../../src/presentation/battle/grimScenery.ts";
+import { injured } from "../../../src/presentation/battle/injuredFigure.ts";
 import { trialFiguresFor3D, trialFiguresForPixels } from "../../../src/presentation/battle/trialFigure.ts";
+import type { TrialFigures } from "../../../src/presentation/battle/trialFigure.ts";
 import { asArray, idOf, isJsonObject, objectAt, textOf } from "../../editor/json.ts";
 import type { JsonObject } from "../../editor/json.ts";
 import type { PanelView } from "../../editor/schema.ts";
 import type { Figure } from "../../stage/figure.ts";
 import { figureInGame, servedFrom } from "../gameFigures.ts";
 import { BODIES, bodyOf, heldInUse, holdingOnly } from "../wardrobe/bodies.ts";
-import { BODY_PART, dressedFigure, isInWardrobe } from "../wardrobe/figure.ts";
+import { BODY_PART, dressedFigure, isInWardrobe, pieceOf } from "../wardrobe/figure.ts";
 import { figuresIn } from "../wardrobe/figures.ts";
+import type { OwnedFigure } from "../wardrobe/figures.ts";
 import { partHandlings } from "../wardrobe/handling.ts";
 import { outfitOf } from "../wardrobe/outfit.ts";
 import { liquidsOf } from "./liquids.ts";
@@ -76,9 +81,11 @@ function figureInPixels(record: JsonObject, shown: Figure, pixels: PixelFigures)
 
 /** A dressed figure in one model sculpted for pixel art, with what it holds as sculpted for it too. */
 function sculptedAs({ model: body, part, worn = [], attached = [], moves = [], label }: Figure, model: string): Figure {
-  const pieces = Object.fromEntries([[BODY_PIECE, part], ...worn.map((piece) => [nameOf(piece.model), piece.part])]) as Record<string, string | undefined>;
+  const pieces = Object.fromEntries([[BODY_PIECE, part], ...worn.map((piece) => [pieceOf(piece.model), piece.part])]) as Record<string, string | undefined>;
   return {
     model,
+    // The model the game has of it holds more: what its lasting injuries would leave.
+    show: [WHOLE],
     body,
     pieces,
     attached: attached.map((held) => ({ ...held, model: held.model.replace(HELD, HELD_IN_PIXELS) })),
@@ -87,9 +94,6 @@ function sculptedAs({ model: body, part, worn = [], attached = [], moves = [], l
     label,
   };
 }
-
-/** A model's name: its file's, without the folder and the ending. */
-const nameOf = (model: string): string => model.slice(model.lastIndexOf("/") + 1, model.lastIndexOf("."));
 
 /** Several scenes in pixel art as one, side by side. */
 function sideBySide(scenes: readonly PixelArt[]): PixelArt {
@@ -145,6 +149,29 @@ function creatureScene(id: string): Scene {
   const [smooth, pixel] = [trialFiguresFor3D(id), trialFiguresForPixels(id)];
   if (!smooth) return nothing("The game has no figure of it.");
   return { figures: [figureInGame(smooth)], ...(pixel && pixel.body !== smooth.body ? { pixelArt: () => ({ figures: [figureInGame(pixel)], notes: [] }) } : {}), notes: [] };
+}
+
+/** What a lasting injury leaves to be seen, on figures as the game draws them: enough of them to show each piece there is for it and each body it comes on. */
+export const injuryScene: Describe = (record, view) => {
+  const injury = idOf(record);
+  const shown = whoShows(injury, view);
+  const hurt = (figures: TrialFigures) => shown.flatMap(({ figure, name }): Figure[] => {
+    const drawn = figures(idOf(figure));
+    return drawn ? [{ ...figureInGame(injured(drawn, [injury])), label: name }] : [];
+  });
+  return { figures: hurt(TRIAL_FIGURES.smooth), pixelArt: () => ({ figures: hurt(TRIAL_FIGURES.pixel), notes: [] }), notes: [] };
+};
+
+/** The first figures that, one after another, each show a piece the injury leaves, such as a patch for a pig's head, or a body it comes on that none before did. */
+function whoShows(injury: string, view: PanelView): readonly OwnedFigure[] {
+  const seen = new Set<string>();
+  return figuresIn(view.content()).filter(({ figure }) => {
+    const { model: body, injuries } = outfitOf(figure, figureNow(view, figure));
+    const mark = injuries.find(({ id }) => id === injury);
+    const unseen = mark ? [body, pieceOf(mark.model)].filter((shown) => !seen.has(shown)) : [];
+    for (const each of unseen) seen.add(each);
+    return unseen.length > 0;
+  });
 }
 
 /** Fighter types of a warband side by side, each named, as the figure it fights as. */

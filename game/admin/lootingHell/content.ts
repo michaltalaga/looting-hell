@@ -6,6 +6,7 @@ import { asArray, idOf, isJsonObject, textOf } from "../editor/json.ts";
 import type { JsonObject } from "../editor/json.ts";
 import type { Collection, Comparison, ContentCheck, ContentSnapshot, EditorContent, Field, ItemStarts, RecordPanel, RecordSchema } from "../editor/schema.ts";
 import { CAMP_MODELS } from "./campModels.ts";
+import { lastingInjuries } from "./injuries.ts";
 import { MODELS } from "./models.ts";
 import { MENU } from "./menu.ts";
 import { ART_FIELDS, BLANK_ART, CONCEPT_ART_DRAFTS } from "./art/warbandArt.ts";
@@ -30,8 +31,8 @@ const MAX_COST = 1000;
 const MAX_PLACES = 30;
 const MAX_COOLDOWN = 10;
 
-/** The ruleset's numbers the editor shows: a fighter's stats and a weapon's, and the price it suggests for a fighter. */
-export type GameNumbers = Pick<Ruleset, "stats" | "weaponStats" | "pricing">;
+/** What the editor shows of the ruleset: a fighter's stats and a weapon's, the price it suggests for a fighter, and the injuries a fighter may be left with. */
+export type GameNumbers = Pick<Ruleset, "stats" | "weaponStats" | "pricing" | "injuries">;
 
 /** An id is only for the game's files, so the editor never shows it. */
 const ID: Field = { kind: "text", key: "id", label: "Id", hidden: true };
@@ -224,14 +225,14 @@ const LOOKS_CHECK: ContentCheck = {
  * What Looting Hell lets the editor change: its warbands, whose fighter types are dressed from its
  * wardrobe, equipment and abilities, checked by the game's own theme check; the weapons and tools they
  * hold; the props and terrain types its battlefields are generated from; and the generic pieces of its
- * interface, which each warband's art draws in its own style. The models fighters and foes are made of and
- * its camp's are there to be looked at, and its sounds to be listened to. What the first fighters were made from, the way the design given says, is put away. The
+ * interface, which each warband's art draws in its own style. The models fighters and foes are made of,
+ * what their lasting injuries leave to be seen and its camp's are there to be looked at, and its sounds to be listened to. What the first fighters were made from, the way the design given says, is put away. The
  * panels given draw what has a 3D model.
  */
 export function lootingHellContent(numbers: GameNumbers, themeCheck: ContentCheck, fighters: FighterDesign, panels: readonly RecordPanel[] = []): EditorContent {
   return {
     title: "Looting Hell · content",
-    collections: [warbands(numbers, fighters), MODELS, equipment(numbers), ABILITY_TEXTS, PARTS, PROPS, TERRAINS, CAMP_MODELS, SOUNDS, UI_COMPONENTS, FIGURES, ...[BODIES, ...(fighters.collections ?? []), GARMENTS].map(putAway)],
+    collections: [warbands(numbers, fighters), MODELS, lastingInjuries(numbers.injuries), equipment(numbers), ABILITY_TEXTS, PARTS, PROPS, TERRAINS, CAMP_MODELS, SOUNDS, UI_COMPONENTS, FIGURES, ...[BODIES, ...(fighters.collections ?? []), GARMENTS].map(putAway)],
     comparisons: [fighterTypesSideBySide(numbers.stats)],
     menu: MENU,
     grids: [UI_KIT_GRID_OF, { ...fighterGrid(fighters), putAway: true }],

@@ -7,12 +7,13 @@ import type { EngineFactory } from "../../stage/stageView.ts";
 import { VersionSwitch } from "../../stage/versions.ts";
 import type { Version, Versions } from "../../stage/versions.ts";
 import { CAMP_MODELS } from "../campModels.ts";
+import { INJURIES_ID } from "../injuries.ts";
 import { MODELS } from "../models.ts";
 import { FIGHTER_GRID } from "../fighters/fighterGrid.ts";
 import { LINEUP_SECTION } from "../warbandTabs.ts";
 import { madeFigure, partFits } from "./look.ts";
 import type { PixelFigures } from "./pixelFigures.ts";
-import { bandScene, bodyScene, campScene, fighterScene, figureScene, modelScene, partScene, propScene } from "./scenes.ts";
+import { bandScene, bodyScene, campScene, fighterScene, figureScene, injuryScene, modelScene, partScene, propScene } from "./scenes.ts";
 import type { Describe, Scene } from "./scenes.ts";
 
 /** How long the panel waits after an edit before it shows the change, so typing doesn't reload models at every key. */
@@ -20,7 +21,7 @@ const SETTLE_MS = 150;
 
 /**
  * Looting Hell's 3D panels, each beside its record: a model or a figure dressed from the wardrobe, big,
- * since it is what its page is for; the fighter type of a warband being looked at, with what it has on, to be changed
+ * since it is what its page is for; what a lasting injury leaves on fighters; the fighter type of a warband being looked at, with what it has on, to be changed
  * there too, and in a section of its own the whole band; a thing in hand, a prop, a thing in camp, a body. Each draws its record as it is
  * being edited, at full quality, or in pixel art while that is chosen over it and there is such a version.
  */
@@ -29,6 +30,7 @@ export function lootingHellPanels(makeEngine: EngineFactory, load: ModelLoader, 
   return [
     panel("figures", figureScene, { large: true }),
     panel(MODELS.id, modelScene),
+    panel(INJURIES_ID, injuryScene, { large: true }),
     panel("warbands", fighterScene, { large: true, edits: { list: "recruits", group: "figure" } }),
     panel("warbands", bandScene, { section: LINEUP_SECTION }),
     panel("parts", partScene, { large: true }),

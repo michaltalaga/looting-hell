@@ -516,6 +516,17 @@ test("the models have a page each: people and the skeleton as they are before th
   await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
 });
 
+test("each lasting injury has a page with what it leaves on fighters, in full quality and in pixel art", async ({ page }) => {
+  await page.goto("/");
+  await expect((await openMenu(page, "Assets", "Lasting injuries")).getByRole("button")).toHaveText(["Lost an eye", "Mangled hand", "Smashed leg"]);
+  await openFromMenu(page, ["Assets", "Lasting injuries"], "Smashed leg");
+  await expect(stage(page).locator(".stage-labels span")).toHaveText(["Captain", "Camp follower", "Nailed skeleton"], DRAWN);
+  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+  await versionButton(page, "Pixel 3").click();
+  await expect(stage(page)).toHaveAttribute("data-version", "pixel-3-perspective", DRAWN);
+  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+});
+
 test("a weapon the figures hold is shown in a figure's hand, in both versions, and says that it isn't made here", async ({ page }) => {
   await page.goto("/");
   await openFromMenu(page, ["Assets", "Weapons and tools"], "Cleaver");

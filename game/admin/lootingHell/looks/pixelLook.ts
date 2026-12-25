@@ -1,5 +1,5 @@
 import { CreateGround } from "@babylonjs/core";
-import type { AbstractMesh, ArcRotateCamera, Material, Mesh, Scene, Skeleton, Vector3 } from "@babylonjs/core";
+import type { AbstractMesh, ArcRotateCamera, Material, Mesh, Scene, Vector3 } from "@babylonjs/core";
 import type { LiquidKind, PropKind } from "../../../src/domain/model/battlefield.ts";
 import { plainBeyond } from "../../../src/presentation/battle/babylon/pixel/pixelBeyond.ts";
 import { PixelCanvas } from "../../../src/presentation/battle/babylon/pixel/pixelCanvas.ts";
@@ -7,7 +7,7 @@ import type { PixelView } from "../../../src/presentation/battle/babylon/pixel/p
 import { faceOn } from "../../../src/presentation/battle/babylon/pixel/pixelFace.ts";
 import type { PixelLens } from "../../../src/presentation/battle/babylon/pixel/pixelLens.ts";
 import { HIGHEST_PITCH, LOWEST_PITCH } from "../../../src/presentation/battle/boardSight.ts";
-import type { StageLook, StageLookFactory, Standing } from "../../stage/stageLook.ts";
+import type { StageLook, StageLookFactory, Standing, StandingBody } from "../../stage/stageLook.ts";
 import { BACKDROP } from "../../stage/stageLook.ts";
 
 /** How wide the ground is, in metres: far past the picture's edges even when it is looked at as low as it can be. */
@@ -23,7 +23,7 @@ class PixelLook implements StageLook {
   private readonly hand: ArcRotateCamera;
   private readonly canvas: PixelCanvas;
   private readonly ground: Mesh;
-  private skeletons: readonly Skeleton[] = [];
+  private bodies: readonly StandingBody[] = [];
 
   constructor(scene: Scene, camera: ArcRotateCamera, view: PixelView) {
     this.scene = scene;
@@ -34,7 +34,7 @@ class PixelLook implements StageLook {
     this.ground = CreateGround("ground", { width: GROUND_SIZE, height: GROUND_SIZE }, scene);
     this.ground.material = this.canvas.materials.plainGround(BACKDROP);
     // Eyes go where the heads are once this frame's moves were made.
-    scene.onAfterAnimationsObservable.add(() => this.canvas.eyes.draw(this.skeletons.flatMap((skeleton) => faceOn(skeleton) ?? []), this.canvas.camera));
+    scene.onAfterAnimationsObservable.add(() => this.canvas.eyes.draw(this.bodies.flatMap((body) => faceOn(body.skeleton, body) ?? []), this.canvas.camera));
   }
 
   body(mesh: Mesh): void {
@@ -54,8 +54,8 @@ class PixelLook implements StageLook {
     return this.canvas.scenery.liquid(name as LiquidKind);
   }
 
-  show({ meshes, surfaces, skeletons }: Standing): void {
-    this.skeletons = skeletons;
+  show({ meshes, surfaces, bodies }: Standing): void {
+    this.bodies = bodies;
     const seen: AbstractMesh[] = [this.ground, ...meshes, ...this.canvas.eyes.drawn];
     this.canvas.list(seen, meshes.filter((mesh) => !surfaces.includes(mesh)), true);
   }

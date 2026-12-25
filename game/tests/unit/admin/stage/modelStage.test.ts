@@ -280,7 +280,7 @@ describe("the model stage", () => {
     expect(pixel.told.dressed).toEqual(["body body", "body head", "body coat", "held blade", "building blade"]);
     expect(pixel.told.stood).toHaveLength(1);
     expect(pixel.told.stood[0]!.meshes.map((mesh) => mesh.name)).toEqual(expect.arrayContaining(["body", "head", "coat", "blade"]));
-    expect(pixel.told.stood[0]!.skeletons.length).toBeGreaterThan(0);
+    expect(pixel.told.stood[0]!.bodies.length).toBeGreaterThan(0);
     dressing.dispose();
     expect(pixel.told.standing).toBe(0);
   });

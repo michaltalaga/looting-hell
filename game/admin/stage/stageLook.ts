@@ -15,11 +15,17 @@ export interface StageDress {
   surface(name: string): Material | null;
 }
 
-/** What stands on a stage: every mesh drawn, those of them that lie flat and cast no shadow, and the bones of the figures among it. */
+/** The bones of a figure on a stage, and which of its eyes are gone, for a look that draws eyes itself. */
+export interface StandingBody {
+  readonly skeleton: Skeleton;
+  readonly lostEyes: readonly number[];
+}
+
+/** What stands on a stage: every mesh drawn, those of them that lie flat and cast no shadow, and the bodies of the figures among it. */
 export interface Standing {
   readonly meshes: readonly AbstractMesh[];
   readonly surfaces: readonly AbstractMesh[];
-  readonly skeletons: readonly Skeleton[];
+  readonly bodies: readonly StandingBody[];
 }
 
 /** How a stage draws what stands on it: lit smooth, as pixel art, or another way. It also lights it and gives it ground to stand on. */

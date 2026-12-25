@@ -25,6 +25,7 @@ const bandScene = both(scenes.bandScene);
 const campScene = both(scenes.campScene);
 const fighterScene = both(scenes.fighterScene);
 const figureScene = both(scenes.figureScene);
+const injuryScene = both(scenes.injuryScene);
 const modelScene = both(scenes.modelScene);
 const partScene = both(scenes.partScene);
 const propScene = both(scenes.propScene);
@@ -152,6 +153,35 @@ describe("a figure's and a warband's page", () => {
     const [fighter, creature] = [fighterScene(band, view), modelScene({ id: "hellhound" }, viewOf("models", "hellhound"))];
     expect(fighter.figures[0]).toMatchObject({ model: creature.figures[0]!.model, moves: creature.figures[0]!.moves, label: "Rex" });
     expect(fighter.pixelArt![0]!.model).toBe(creature.pixelArt![0]!.model);
+  });
+});
+
+describe("a lasting injury's page", () => {
+  /** Two of the game's own figures with heads that people have, and one with a pig's. */
+  const hurt = (id: string) => {
+    const view = viewOf("injuries", id);
+    const men = [figure("halberdier"), figure("drummer"), { ...figure("pig-butcher"), head: { head: "head-pig" } }];
+    view.records.set("figures", men);
+    return injuryScene({ id }, view);
+  };
+  /** The meshes that are drawn of each figure. */
+  const shown = (figures: readonly Figure[] | undefined) => figures?.map(({ show }) => show);
+
+  it("shows what the injury leaves on one figure for each piece the wardrobe has for it, in both versions", () => {
+    const { figures, pixelArt } = hurt("lost-eye");
+    expect(figures.map(({ label }) => label)).toEqual(["halberdier", "pig-butcher"]);
+    expect(shown(figures)).toEqual([["fighter", "lost-eye"], ["fighter", "lost-eye"]]);
+    expect(shown(pixelArt)).toEqual(shown(figures));
+    expect(pixelArt!.every(({ lostEyes }) => lostEyes?.length === 1)).toBe(true);
+    expect(hurt("mangled-hand").figures).toHaveLength(1);
+  });
+
+  it("shows a smashed leg in place of the figure's own", () => {
+    expect(shown(hurt("smashed-leg").figures)).toEqual([["smashed-leg", "fighter-smashed-leg"]]);
+  });
+
+  it("leaves injuries off a figure that is shown unhurt, though its model holds them", () => {
+    expect(shown(figureScene(figure("halberdier"), viewOf("figures", "halberdier")).pixelArt)).toEqual([["fighter"]]);
   });
 });
 
