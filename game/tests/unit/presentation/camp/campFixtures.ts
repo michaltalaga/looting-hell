@@ -1,5 +1,6 @@
 import { figureOf } from "../../../../src/application/figures";
-import type { CampPictures, CampSceneModel, SceneBuilding, SceneFighter } from "../../../../src/presentation/camp/campScene";
+import type { MissionCardModel } from "../../../../src/application/view/viewModel";
+import type { CampPictures, CampSceneModel, SceneBuilding, SceneFighter, SheetMaker } from "../../../../src/presentation/camp/campScene";
 import type { CampFigure, CampLook } from "../../../../src/presentation/camp/road/campLook";
 import type { BuildingLife, Gathering } from "../../../../src/presentation/camp/road/gathering";
 
@@ -57,9 +58,12 @@ export const fighter = (id: string, more: Partial<SceneFighter> & { readonly lea
   return { id, recruitId: "rioter", figure: { ...figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), leader }, recovering: false, owed: false, level: "Level 1", wounds: [], ...rest };
 };
 
+export const mission = (id: string): MissionCardModel => ({ missionId: id, name: `Raid the ${id}`, description: "", reward: ["10 gold"], guards: "imps, a handful", guardGroups: null, intel: { text: "Rough word", tone: "muted" } });
+
 export const CAMP: CampSceneModel = {
   buildings: [building("smithy", 1), building("healer", 1), building("shrine", 0)],
   band: [fighter("a", { leader: true }), fighter("b", { recovering: true, wounds: ["broken arm", "one ear"] }), fighter("c")],
+  missions: [mission("mill"), mission("vault"), mission("crypt")],
   selected: null,
 };
 
@@ -68,6 +72,9 @@ export const PICTURES: CampPictures = {
   fighter: (_look, recruitId, wounded) => Promise.resolve(recruitId === "ghost" ? null : `${recruitId}${wounded ? "-hurt" : ""}.png`),
   building: (_look, { id, level }) => Promise.resolve(id === "shrine" ? null : `${id}-${level}.png`),
 };
+
+/** The missions' sheets on a blank canvas, each hanging straight. */
+export const SHEETS: SheetMaker = (missions) => Promise.resolve({ picture: document.createElement("canvas"), hangs: missions.map(() => ({ tilt: 0, drop: 0 })) });
 
 /** Lets loads finish. */
 export const settle = () => new Promise((resolve) => setTimeout(resolve, 0));

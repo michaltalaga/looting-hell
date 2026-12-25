@@ -130,13 +130,17 @@ export interface CampScreenModel {
   readonly roster: readonly RosterRowModel[];
   readonly hires: readonly HireModel[];
   readonly improvements: readonly ImprovementCardModel[];
+  /** The missions on offer, as they hang on the camp's board. */
+  readonly missions: readonly MissionCardModel[];
   /** The way to the board of missions, which are always on offer. */
   readonly toMissions: ActionModel;
 }
 
-/** The board of missions, a screen of its own: every mission on offer, and the way home. */
+/** The board of missions, read in the camp: every mission on offer, and the way back. */
 export interface BoardScreenModel {
   readonly kind: "board";
+  /** The camp round the board. */
+  readonly camp: CampScreenModel;
   readonly heading: string;
   readonly missions: readonly MissionOfferModel[];
   readonly back: ActionModel;

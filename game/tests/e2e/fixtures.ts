@@ -1,4 +1,5 @@
 import { test as base } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { capFrames } from "./frameCap.ts";
 
 export { expect } from "@playwright/test";
@@ -17,24 +18,35 @@ function refuse3d(): void {
   prototype.getContext = new Proxy(prototype.getContext, { apply: (contextOf, canvas, [kind, ...options]: [string, ...unknown[]]) => (kind.includes("webgl") ? null : Reflect.apply(contextOf, canvas, [kind, ...options])) });
 }
 
-/** Playwright's test, failing any test whose page logs an error or throws, with each page's frames capped as its project says. */
-export const test = base.extend<PageOptions & { pageErrors: string[]; frameCap: void; flatPage: void }>({
+async function setUp(page: Page, { framesPerSecond, draws3d }: PageOptions): Promise<void> {
+  if (!draws3d) await page.addInitScript(refuse3d);
+  if (framesPerSecond !== null) await page.addInitScript(capFrames, framesPerSecond);
+}
+
+/**
+ * Playwright's test, failing any test whose page logs an error or throws, with each page set up as its project and spec say.
+ * `openElsewhere` opens a page of another browser, with none of the first one's cookies: never `browser.newPage()`, which isn't set up.
+ */
+export const test = base.extend<PageOptions & { pageErrors: string[]; pageSetUp: void; openElsewhere: () => Promise<Page> }>({
   framesPerSecond: [null, { option: true }],
   draws3d: [true, { option: true }],
-  flatPage: [
-    async ({ page, draws3d }, use) => {
-      if (!draws3d) await page.addInitScript(refuse3d);
+  pageSetUp: [
+    async ({ page, framesPerSecond, draws3d }, use) => {
+      await setUp(page, { framesPerSecond, draws3d });
       await use();
     },
     { auto: true },
   ],
-  frameCap: [
-    async ({ page, framesPerSecond }, use) => {
-      if (framesPerSecond !== null) await page.addInitScript(capFrames, framesPerSecond);
-      await use();
-    },
-    { auto: true },
-  ],
+  openElsewhere: async ({ browser, framesPerSecond, draws3d }, use) => {
+    const opened: Page[] = [];
+    await use(async () => {
+      const page = await browser.newPage();
+      opened.push(page);
+      await setUp(page, { framesPerSecond, draws3d });
+      return page;
+    });
+    await Promise.all(opened.map((page) => page.close()));
+  },
   pageErrors: [
     async ({ page }, use) => {
       const errors: string[] = [];

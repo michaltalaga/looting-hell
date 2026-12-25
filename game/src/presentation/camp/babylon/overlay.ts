@@ -7,7 +7,9 @@ interface Laid {
   /** The foot of what it covers, or the spot it hangs over. */
   readonly foot: Vector3;
   /** How tall what it covers is, in metres; 0 for a plate that hangs over its spot in its own size. */
-  tall: number;
+  readonly tall: number;
+  /** How wide it is, as a share of its height. */
+  readonly wide: number;
 }
 
 /** A figure is this much of its height wide: arms, and what they hold. */
@@ -24,9 +26,9 @@ export class Overlay {
     this.element = element;
   }
 
-  lay(button: HTMLElement, foot: Vector3, tall: number): void {
+  lay(button: HTMLElement, foot: Vector3, tall: number, wide: number = WIDE): void {
     if (!this.laid.has(button)) this.element.append(button);
-    this.laid.set(button, { button, foot, tall });
+    this.laid.set(button, { button, foot, tall, wide });
   }
 
   take(button: HTMLElement): void {
@@ -39,7 +41,7 @@ export class Overlay {
     const viewport = camera.viewport.toGlobal(width, height);
     const transform = scene.getTransformMatrix();
     const seen = (at: Vector3) => Vector3.Project(at, Matrix.IdentityReadOnly, transform, viewport);
-    for (const { button, foot, tall } of this.laid.values()) {
+    for (const { button, foot, tall, wide } of this.laid.values()) {
       const at = seen(foot);
       const ahead = at.z > 0 && at.z < 1;
       button.style.display = ahead ? "" : "none";
@@ -47,7 +49,7 @@ export class Overlay {
       if (tall > 0) {
         const high = Math.max(SMALLEST.height, at.y - seen(foot.add(new Vector3(0, tall, 0))).y);
         button.style.height = `${high.toFixed(1)}px`;
-        button.style.width = `${Math.max(SMALLEST.width, high * WIDE).toFixed(1)}px`;
+        button.style.width = `${Math.max(SMALLEST.width, high * wide).toFixed(1)}px`;
       }
       button.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -100%)`;
       button.style.zIndex = String(Math.round(1000 - Vector3.Distance(foot, camera.globalPosition)));

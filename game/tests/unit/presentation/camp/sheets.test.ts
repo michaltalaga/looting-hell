@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import { bandScene } from "../../../../src/presentation/camp/bandScene";
 import { buildingsScene } from "../../../../src/presentation/camp/buildingsScene";
 import type { CampTarget } from "../../../../src/presentation/camp/campScene";
-import { building, CAMP, fighter, LOOK, PICTURES, settle } from "./campFixtures";
+import { building, CAMP, fighter, LOOK, PICTURES, settle, SHEETS } from "./campFixtures";
 
 const SETTING = { look: LOOK, pictures: PICTURES };
 
 function shown(make: typeof bandScene) {
   const picks: CampTarget[] = [];
-  const scene = make(SETTING, (target) => picks.push(target));
+  const scene = make(SETTING, (target) => picks.push(target), SHEETS);
   scene.show(CAMP);
   const at = (selector: string) => {
     const found = scene.element.querySelector<HTMLElement>(selector);

@@ -1,6 +1,8 @@
 /**
- * Lets the page draw at most this many frames a second: an init script that holds back the page's
- * `requestAnimationFrame` callbacks and hands them the next browser frame once the gap has passed.
+ * Lets the page draw at most this many frames a second, and none while the one before is still being drawn:
+ * an init script that holds back the page's `requestAnimationFrame` callbacks and hands them the next browser
+ * frame once the gap has passed and every 3D view has its last frame done. Without that wait, frames drawn on
+ * the CPU queue up, and whatever comes after them (a screenshot, a shader made) waits for them all.
  * Playwright's own waits run in a world of their own, with the browser's frames, so they are untouched.
  * Runs inside the page, so it uses nothing from outside.
  */
@@ -11,8 +13,48 @@ export function capFrames(framesPerSecond: number): void {
   let nextId = 1;
   let pumping = false;
   let lastHanded = Number.NEGATIVE_INFINITY;
+
+  /** The page's 3D views, held weakly so that one the page is done with can go. */
+  const views = new Set<WeakRef<WebGL2RenderingContext>>();
+  /** What says of each view whether its last frame is drawn. */
+  let beingDrawn: { readonly view: WebGL2RenderingContext; readonly done: WebGLSync }[] = [];
+  const prototype = HTMLCanvasElement.prototype as { getContext: (kind: string, ...options: unknown[]) => unknown };
+  const known = new WeakSet<WebGL2RenderingContext>();
+  prototype.getContext = new Proxy(prototype.getContext, {
+    apply: (contextOf, canvas, asked: [string, ...unknown[]]) => {
+      const context: unknown = Reflect.apply(contextOf, canvas, asked);
+      if (context instanceof WebGL2RenderingContext && !known.has(context)) {
+        known.add(context);
+        views.add(new WeakRef(context));
+      }
+      return context;
+    },
+  });
+
+  const markFrame = () => {
+    for (const held of views) {
+      const view = held.deref();
+      if (!view || view.isContextLost()) {
+        views.delete(held);
+        continue;
+      }
+      const done = view.fenceSync(view.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      view.flush();
+      if (done) beingDrawn.push({ view, done });
+    }
+  };
+  const lastFrameDrawn = () => {
+    beingDrawn = beingDrawn.filter(({ view, done }) => {
+      if (view.isContextLost()) return false;
+      if (view.getSyncParameter(done, view.SYNC_STATUS) !== view.SIGNALED) return true;
+      view.deleteSync(done);
+      return false;
+    });
+    return beingDrawn.length === 0;
+  };
+
   const pump = (now: number) => {
-    if (now - lastHanded >= gap) {
+    if (now - lastHanded >= gap && lastFrameDrawn()) {
       lastHanded = now;
       const due = waiting;
       waiting = new Map();
@@ -24,6 +66,7 @@ export function capFrames(framesPerSecond: number): void {
           reportError(error);
         }
       }
+      markFrame();
     }
     if (waiting.size > 0) nativeFrame(pump);
     else pumping = false;

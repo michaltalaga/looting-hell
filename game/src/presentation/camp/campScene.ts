@@ -1,6 +1,8 @@
 import type { FigureModel } from "../../application/figures";
-import type { ImprovementStatus } from "../../application/view/viewModel";
+import type { ImprovementStatus, MissionCardModel } from "../../application/view/viewModel";
+import type { SheetStrip } from "../dom/board/missionBoardView";
 import type { CampLook } from "./road/campLook";
+import type { Room } from "./road/missionBoard";
 
 /** What the player can pick in the camp: the missions are a way out of it, and everything else shows its card beside the scene. */
 export type CampTarget =
@@ -35,10 +37,12 @@ export interface SceneFighter {
   readonly wounds: readonly string[];
 }
 
-/** What the scene shows now: its buildings, its band, and what the player picked. */
+/** What the scene shows now: its buildings, its band, the missions on offer, and what the player picked. */
 export interface CampSceneModel {
   readonly buildings: readonly SceneBuilding[];
   readonly band: readonly SceneFighter[];
+  /** A sheet for each hangs on the board, where a view has it standing. */
+  readonly missions: readonly MissionCardModel[];
   readonly selected: CampTarget | null;
 }
 
@@ -58,6 +62,21 @@ export interface CampSetting {
   readonly pictures: CampPictures;
 }
 
+/** The missions' sheets as a board in a scene shows them, or null where they can't be drawn. */
+export type SheetMaker = (missions: readonly MissionCardModel[]) => Promise<SheetStrip | null>;
+
+/** The mission board standing in a scene, which the viewer can be brought up to. */
+export interface StandingBoard {
+  /**
+   * Brings the viewer up to the board until it is right behind the part of the view that `roomOf` gives, where the
+   * missions are laid out to be read, and keeps it there however that changes. They walk there, or stand there at once.
+   * Resolves once they are there, with the camp drawn round them when they didn't walk.
+   */
+  comeUp(roomOf: () => Room, atOnce: boolean): Promise<void>;
+  /** Lets the viewer walk back to where they were. */
+  goBack(): void;
+}
+
 /**
  * One way of looking at the camp, such as the camp itself in 3D or the whole band side by side: a
  * provider, chosen at the composition root, and switched by the player. It is made once and then told
@@ -68,13 +87,15 @@ export interface CampScene {
   show(model: CampSceneModel): void;
   /** Whether the player looks at it now: put away, it rests until it is looked at again. */
   setShown(shown: boolean): void;
+  /** The mission board, in a view that has it standing. */
+  readonly board?: StandingBoard;
   /** What is picked when the player turns to this view and there is room for its card beside it: what they had picked, if this view shows it. */
   opensOn(model: CampSceneModel): CampTarget | null;
   dispose(): void;
 }
 
 /** Makes a camp scene of a kind, which reports what the player picks. */
-export type CampSceneMaker = (setting: CampSetting, pick: (target: CampTarget) => void) => CampScene;
+export type CampSceneMaker = (setting: CampSetting, pick: (target: CampTarget) => void, sheets: SheetMaker) => CampScene;
 
 /** The same target, whatever object holds it. */
 export function isSameTarget(a: CampTarget | null, b: CampTarget | null): boolean {

@@ -12,7 +12,7 @@
     { "model": "camp/dice-barrel", "x": -0.2, "z": -3.9, "turn": -15 },
     { "model": "camp/kegs", "x": 9.3, "z": 0.9, "turn": -32 },
     { "model": "camp/dice-barrel", "x": 6.7, "z": -2.2, "turn": 30 },
-    { "model": "props/grim-notice-board", "x": -3.6, "z": 7.4, "turn": 16, "opens": "missions" },
+    { "model": "camp/mission-board", "x": -3.6, "z": 7.4, "turn": 16, "opens": "missions" },
     { "model": "props/grim-lamp-post", "x": -8.6, "z": 3.6, "turn": 0 },
     { "model": "props/grim-cart", "x": -16.8, "z": -3.8, "turn": 70 },
     { "model": "props/grim-house", "x": 19.4, "z": -6.4, "turn": -78 },

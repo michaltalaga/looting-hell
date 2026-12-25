@@ -13,7 +13,7 @@ type CampKind = (typeof CAMP_KINDS)[number]["id"];
 /** What stands in every camp besides its buildings, by its model's name (`pipeline/camp/shapes.py`). A new one needs a line here. */
 const THINGS: Readonly<Record<Exclude<CampKind, "building">, Readonly<Record<string, string>>>> = {
   road: { "gate-of-hell": "Gate of Hell", bridge: "Bridge", "empty-plot": "Empty plot", "building-site": "Building site" },
-  gathering: { "tap-house": "Tap house", "long-table": "Long table", bench: "Bench", kegs: "Kegs", "dice-barrel": "Dice barrel", plunder: "Plunder", whetstone: "Whetstone", sickbed: "Sickbed" },
+  gathering: { "tap-house": "Tap house", "long-table": "Long table", bench: "Bench", kegs: "Kegs", "dice-barrel": "Dice barrel", plunder: "Plunder", whetstone: "Whetstone", "mission-board": "Mission board", sickbed: "Sickbed" },
 };
 
 /** A page of the camp's: one thing, and its model; or a building, and its model at each of its levels. */

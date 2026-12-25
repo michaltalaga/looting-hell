@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Intent } from "../../../src/application/view/intent";
 import { STANDARD_DEBUG_TOOLS } from "../../../src/application/debug/debugTools";
 import { strategicViewModel } from "../../../src/application/view/strategicViewModel";
@@ -181,6 +181,27 @@ describe("DOM strategic view: board of missions", () => {
     sheets[1]?.querySelector("button")?.click();
     button("Back to camp").click();
     expect(intents).toEqual([{ type: "chooseMission", missionId: "burning-chapel" }, { type: "goTo", phase: "camp" }]);
+  });
+
+  it("keeps the camp it is read in while a team is picked, and gives its room to a battle", async () => {
+    const load = vi.fn(() => Promise.resolve(buildingsScene));
+    view = new DomStrategicView(root, { ...CAMP, kinds: [{ id: "buildings", name: "Buildings", load }] }, QUESTS);
+    const scene = () => root.querySelector('[data-testid="camp-scene"]');
+    await show(modelOf(camp));
+    const first = scene();
+    expect(first).not.toBeNull();
+    await show(modelOf(board(camp)));
+    expect(scene()).toBe(first);
+    await show(modelOf(mustered(ctx, camp)));
+    expect(scene()).toBeNull();
+    await show(modelOf(board(camp)));
+    expect(scene()).toBe(first);
+    await show(modelOf(mustered(ctx, camp), { busy: true }));
+    await show(modelOf(camp));
+    expect(scene()).not.toBeNull();
+    expect(scene()).not.toBe(first);
+    // Nobody reads the missions any more, so the camp's own buttons show again.
+    expect(testId("camp-screen").classList.contains("reading")).toBe(false);
   });
 
   it("lets nobody go when all are wounded", () => {

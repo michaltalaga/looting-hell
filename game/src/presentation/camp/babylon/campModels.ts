@@ -6,7 +6,7 @@ import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { Standing } from "../road/ground";
 
 /** How many lights shine on the camp's things at once: the sky's, the moon's, the gate's and the gathering place's. */
-const LIGHTS = 4;
+export const LIGHTS = 4;
 /** How strongly things mirror what is round them: enough for metal not to turn black. */
 const MIRRORED = 0.45;
 /** How brightly windows and coals shine, of what their pictures say: at full strength they would blind out what is round them. */

@@ -5,9 +5,10 @@ import type { RecruitType } from "../../domain/model/warband";
 import type { EffectCategory } from "../../domain/rules/effects";
 import type { CampaignContext } from "../campaignContext";
 import { homeRulesOf, wagesOf, warbandTypeOf } from "../campaignContext";
-import { fighterCapacity, healCost, hireCost } from "../queries";
+import { fighterCapacity, healCost, hireCost, missionsOffered } from "../queries";
 import { wagesOwed } from "../../domain/model/fighter";
 import { linedUpFighter } from "./linedUpFighter";
+import { missionCard } from "./missionModel";
 import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, RosterRowModel } from "./viewModel";
 import { abilityName, describeRefusal, missesMissions, money, plural } from "./words";
 import type { Wage } from "../../domain/model/warband";
@@ -26,6 +27,7 @@ export function campModel(state: CampaignState, context: CampaignContext): CampS
     roster: state.warband.fighters.map((fighter) => rosterRow(fighter, state, context)),
     hires: hireableRecruits(state, context).map((recruit) => hireModel(recruit, capacity, state, context)),
     improvements: rules.improvements().map((improvement) => improvementCard(improvement, state, context)),
+    missions: missionsOffered(context, state).map((mission) => missionCard(mission, state, context)),
     toMissions: { label: "Missions", intent: { type: "goTo", phase: "board" }, enabled: true, reason: null },
   };
 }
