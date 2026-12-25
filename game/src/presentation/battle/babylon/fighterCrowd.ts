@@ -12,7 +12,7 @@ import type { HeldModel } from "./heldModel";
 import { fitMatrix, heldModelOf } from "./heldModel";
 import { InstanceBatch } from "./instanceBatch";
 import type { ModelLibrary } from "./modelLibrary";
-import { paceOf, roundLasts, roundRow, STANDING, standingRound } from "./standing";
+import { paceOf, roundLasts, roundRow, STANDING, STANDING_RATES, standingRound } from "./standing";
 import { strikeRow } from "./strikeClip";
 import { furthestStep, steppedOn, stepToStrike } from "./strikeStep";
 import { strideIn, walkRow } from "./stride";
@@ -29,8 +29,8 @@ const PLAYED = new Set([...Object.values(CLIPS), ...STANDING, REELING]);
 const PLAYED_ONCE = new Set([CLIPS.down, REELING]);
 /** Clips that take a fighter along its way. */
 const STEPPED = new Set([CLIPS.walking, CLIPS.running]);
-/** Rows a second of those, twice as fine as the rest: a foot on the ground is seen to slip by up to a row. */
-const RATES = new Map([...STEPPED].map((clip) => [clip, 2 * BAKE_FPS]));
+/** Rows a second of those are twice as fine as the rest: a foot on the ground is seen to slip by up to a row. */
+const RATES = new Map([...STANDING_RATES, ...[...STEPPED].map((clip) => [clip, 2 * BAKE_FPS] as const)]);
 /** How fast a body that goes on no feet, such as a worm, is taken to go in its walk as it was made, in metres a second. */
 const FOOTLESS_SPEED = 1.6;
 /** How fast a fighter turns to face a new way, in radians a second. */

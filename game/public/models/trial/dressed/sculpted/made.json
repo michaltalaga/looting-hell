@@ -116,6 +116,14 @@
         "clip": "gun-idle"
       },
       {
+        "id": "idle-shift",
+        "clip": "gun-idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "gun-idle-look"
+      },
+      {
         "id": "walk",
         "clip": "gun-walk"
       },
@@ -271,6 +279,14 @@
         "clip": "idle"
       },
       {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
+      },
+      {
         "id": "ready",
         "clip": "one-hand-ready"
       },
@@ -407,6 +423,14 @@
       {
         "id": "idle",
         "clip": "idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
       },
       {
         "id": "ready",
@@ -572,6 +596,14 @@
         "clip": "greatsword-idle"
       },
       {
+        "id": "idle-shift",
+        "clip": "greatsword-idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "greatsword-idle-look"
+      },
+      {
         "id": "walk",
         "clip": "greatsword-walk"
       },
@@ -701,6 +733,14 @@
       {
         "id": "idle",
         "clip": "idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
       },
       {
         "id": "ready",
@@ -860,6 +900,14 @@
         "clip": "greatsword-idle"
       },
       {
+        "id": "idle-shift",
+        "clip": "greatsword-idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "greatsword-idle-look"
+      },
+      {
         "id": "walk",
         "clip": "greatsword-walk"
       },
@@ -1013,6 +1061,14 @@
         "clip": "idle"
       },
       {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
+      },
+      {
         "id": "ready",
         "clip": "one-hand-ready"
       },
@@ -1156,6 +1212,14 @@
         "clip": "idle"
       },
       {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
+      },
+      {
         "id": "ready",
         "clip": "one-hand-ready"
       },
@@ -1293,6 +1357,14 @@
       {
         "id": "idle",
         "clip": "idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
       },
       {
         "id": "ready",
@@ -1438,6 +1510,14 @@
       {
         "id": "idle",
         "clip": "idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
       },
       {
         "id": "ready",
@@ -1587,6 +1667,14 @@
       {
         "id": "idle",
         "clip": "pole-idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "pole-idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "pole-idle-look"
       },
       {
         "id": "walk",
@@ -1747,6 +1835,14 @@
         "clip": "idle"
       },
       {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
+      },
+      {
         "id": "ready",
         "clip": "one-hand-ready"
       },
@@ -1894,6 +1990,14 @@
         "clip": "idle"
       },
       {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
+      },
+      {
         "id": "ready",
         "clip": "one-hand-ready"
       },
@@ -2017,6 +2121,14 @@
       {
         "id": "idle",
         "clip": "idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
       },
       {
         "id": "ready",
@@ -2170,6 +2282,14 @@
         "clip": "idle"
       },
       {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
+      },
+      {
         "id": "ready",
         "clip": "one-hand-ready"
       },
@@ -2321,6 +2441,14 @@
       {
         "id": "idle",
         "clip": "pole-idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "pole-idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "pole-idle-look"
       },
       {
         "id": "walk",
@@ -2490,6 +2618,14 @@
         "clip": "idle"
       },
       {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
+      },
+      {
         "id": "ready",
         "clip": "one-hand-ready"
       },
@@ -2647,6 +2783,14 @@
         "clip": "idle"
       },
       {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
+      },
+      {
         "id": "ready",
         "clip": "one-hand-ready"
       },
@@ -2762,6 +2906,14 @@
       {
         "id": "idle",
         "clip": "idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
       },
       {
         "id": "ready",
@@ -2905,6 +3057,14 @@
       {
         "id": "idle",
         "clip": "idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
       },
       {
         "id": "ready",
@@ -3056,6 +3216,14 @@
       {
         "id": "idle",
         "clip": "idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
       },
       {
         "id": "ready",
@@ -3217,6 +3385,14 @@
         "clip": "idle"
       },
       {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
+      },
+      {
         "id": "ready",
         "clip": "one-hand-ready"
       },
@@ -3307,6 +3483,14 @@
       {
         "id": "idle",
         "clip": "idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "idle-look"
       },
       {
         "id": "ready",

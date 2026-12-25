@@ -18,13 +18,16 @@ const endingMove = (id: string, label: string, clip: string = id): FigureMove =>
 /** A run at the pace of a battle, made by the pipeline: the library's own leaps too far for one. */
 const RUN = move("run", "Run", "jog");
 
+/** What it does now and then as it stands about, between breaths. */
+const ABOUT = [move("idle-shift", "Rest"), move("idle-look", "Look round")];
+
 /** What is done to it, or to get away, the same whatever a hand holds, but for the clip of a hit. */
 const reactions = (hit: string): readonly FigureMove[] => [endingMove("dodge", "Dodge"), endingMove("hit", "Hit", hit), endingMove("knockback", "Knocked down"), endingMove("get-up", "Get up"), endingMove("death", "Death")];
 /** Those whose clips are named after them. */
 const REACTIONS = reactions("hit");
 
 /** The moves of a figure with nothing in its right hand. */
-export const EMPTY_HANDED: readonly FigureMove[] = [move("idle", "Idle"), move("walk", "Walk"), RUN, endingMove("attack", "Attack", "punch"), endingMove("block", "Block"), ...REACTIONS];
+export const EMPTY_HANDED: readonly FigureMove[] = [move("idle", "Idle"), ...ABOUT, move("walk", "Walk"), RUN, endingMove("attack", "Attack", "punch"), endingMove("block", "Block"), ...REACTIONS];
 
 /** The moves of a body made apart from the wardrobe, which has only the library's clips: a blow of one hand, whatever it is armed with. */
 export function libraryMoves(armed: boolean): readonly FigureMove[] {
@@ -37,6 +40,7 @@ export function libraryMoves(armed: boolean): readonly FigureMove[] {
  */
 export const CREATURE_MOVES: readonly FigureMove[] = [
   move("idle", "Idle"),
+  ...ABOUT,
   move("ready", "Ready"),
   move("walk", "Walk"),
   move("run", "Run"),
@@ -55,12 +59,12 @@ export const CREATURE_MOVES: readonly FigureMove[] = [
 
 /** Held in one hand: only the blow differs. */
 function oneHanded(blow: string): readonly FigureMove[] {
-  return [move("idle", "Idle"), move("ready", "Ready", "one-hand-ready"), move("walk", "Walk"), RUN, endingMove("attack", "Attack", blow), endingMove("block", "Block", "one-hand-block"), ...reactions("one-hand-hit")];
+  return [move("idle", "Idle"), ...ABOUT, move("ready", "Ready", "one-hand-ready"), move("walk", "Walk"), RUN, endingMove("attack", "Attack", blow), endingMove("block", "Block", "one-hand-block"), ...reactions("one-hand-hit")];
 }
 
 /** Held in both hands: every move is its own, named after what is held. */
 function twoHanded(kind: string, own: readonly FigureMove[]): readonly FigureMove[] {
-  const everyones = [move("idle", "Idle"), move("walk", "Walk"), move("run", "Run"), ...own, ...REACTIONS];
+  const everyones = [move("idle", "Idle"), ...ABOUT, move("walk", "Walk"), move("run", "Run"), ...own, ...REACTIONS];
   return everyones.map((each) => ({ ...each, clip: `${kind}-${each.clip}` }));
 }
 

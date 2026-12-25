@@ -2,6 +2,7 @@
 them is worked out, both hands staying on the weapon, on top of one of the library's moves."""
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass, fields
 
 import numpy as np
@@ -19,6 +20,8 @@ ARM = 0.5295
 """How long the arm is that moments are told for, in metres: a longer or shorter one holds things farther or nearer."""
 HIPS_HIGH = 0.914
 """How high the hips are that moments are told for."""
+JOINING = 0.4
+"""How long a move takes to leave the one it `joins`, and to come back to it, in seconds."""
 
 Way = tuple[float, float, float]
 """Three numbers: to the figure's left, up and ahead, in metres; or a turn to the left, a lean ahead and a lean to the right, in degrees."""
@@ -82,6 +85,8 @@ class Move:
     moments: tuple[Moment, ...]
     under: str
     """The library's move it goes on top of."""
+    joins: str | None = None
+    """The move it is played between two rounds of: it starts and ends exactly as that one does."""
     seconds: float | None = None
     """How long it lasts: as long as the library's when not said."""
     still: bool = False
@@ -112,7 +117,10 @@ def played(body: Body, move: Move) -> tuple[np.ndarray, Pose, float]:
     before = pose.copy()
     lean(pose, before, track, move)
     step(pose, before, track)
-    return times, pose, take_up(pose, before, track, move, times)
+    off = take_up(pose, before, track, move, times)
+    if move.joins:
+        eased_from(pose, body.posed(move.joins, times % (body.lasts(move.joins) + 1e-6)), body.order, np.clip(np.minimum(times, lasts - times) / JOINING, 0, 1))
+    return times, pose, off
 
 
 def tracks(move: Move, times: np.ndarray, lasts: float) -> dict[str, np.ndarray]:
@@ -207,11 +215,16 @@ def take_up(pose: Pose, before: Pose, track: dict[str, np.ndarray], move: Move, 
 
 def ease_back(pose: Pose, before: Pose, side: str, on: np.ndarray) -> None:
     """Leaves an arm, and what it holds, as far from the library's move as it is `on`."""
-    for bone in ("clavicle", "upperarm", "lowerarm", "hand", *(("socket_hand",) if side == "r" else ())):
-        place = pose.body.at(f"{bone}_{side}")
-        free = before.turns[:, place]
-        pose.turns[:, place] = free @ share_of(np.swapaxes(free, -1, -2) @ pose.turns[:, place], on)
-        pose.moves[:, place] = before.moves[:, place] + (pose.moves[:, place] - before.moves[:, place]) * on[:, None]
+    arm = ("clavicle", "upperarm", "lowerarm", "hand", *(("socket_hand",) if side == "r" else ()))
+    eased_from(pose, before, [pose.body.at(f"{bone}_{side}") for bone in arm], on)
+
+
+def eased_from(pose: Pose, other: Pose, places: Iterable[int], share: np.ndarray) -> None:
+    """Leaves these bones of a pose only this share of the way from another pose."""
+    for place in places:
+        start = other.turns[:, place]
+        pose.turns[:, place] = start @ share_of(np.swapaxes(start, -1, -2) @ pose.turns[:, place], share)
+        pose.moves[:, place] = other.moves[:, place] + (pose.moves[:, place] - other.moves[:, place]) * share[:, None]
 
 
 def fall(pose: Pose, drop: Drop, times: np.ndarray, blade: bool) -> None:

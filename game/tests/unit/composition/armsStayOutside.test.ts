@@ -5,13 +5,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
+import { STANDING, STANDING_RATES } from "../../../src/presentation/battle/babylon/standing";
 import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
 import { skinOf } from "../support/bakedSkin";
 import type { SkinPoint } from "../support/bakedSkin";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 /** The moves in which a body stands more or less upright, so that what is inside it can be told by how far out it is at that height. */
-const UPRIGHT = ["idle", "walk", "run", "attack", "hit"];
+const UPRIGHT = [...STANDING, "walk", "run", "attack", "hit"];
 /** Every so many rows are looked at. */
 const EVERY = 6;
 /** The most of a forearm and hand that may be in the body, where it presses into cloth, and how deep in counts, in metres. */
@@ -65,7 +66,7 @@ describe.each(Object.entries({ smooth, pixel }))("arms, as the %s figures move t
   // The brute is as stout as they come, and wears a wide apron over it.
   it.each(Object.keys(DRESSED_MODELS.smooth))("%s keeps both out of the body and its clothes", async (kind) => {
     const figure = figures(kind)!;
-    const body = bakeBody(figure.body, await library.get(figure.body), scene, new Set(UPRIGHT));
+    const body = bakeBody(figure.body, await library.get(figure.body), scene, new Set(UPRIGHT), { rates: STANDING_RATES });
     const skin = skinOf(body, figure.show);
     const trunk = skin.filter((point) => movedBy(point, NOT_BODY) < 0.35);
     const arms = FOREARMS.map((bones) => skin.filter((point) => movedBy(point, bones) > 0.7));

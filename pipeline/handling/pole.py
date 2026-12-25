@@ -4,11 +4,14 @@ from dataclasses import replace
 from both_hands import dodge, get_up, knockback
 from jog import JOG
 from motion import Drop, Moment, Move
+from standing import look, shift
 from struck import hit
 
 AHEAD_OF_IT = 0.46
 STOOD = Moment(0, grip=(-0.33, -0.22, 0.14), along=(0.0, 1, 0.03), up=(0, 0.03, -1), stands=1, left_on=0)
 """Upright at his side, its foot on the ground."""
+LEANT_ON = Moment(0, grip=(-0.17, -0.31, 0.27), along=(-0.03, 1, -0.10), up=(0, -0.10, -1), stands=1, left=0.49)
+"""Upright before him, its foot on the ground, both hands on it one over the other."""
 CARRIED = Moment(0, grip=(-0.24, -0.46, 0.08), along=(0.24, 0.62, 0.75), up=(0, 0.75, -0.62), left=AHEAD_OF_IT)
 """Slanting up ahead of him."""
 SLOPED = Moment(0, grip=(-0.16, -0.20, 0.27), along=(-0.03, 0.55, -0.83), up=(0, 0.83, 0.55), slide=-0.25, left_on=0)
@@ -23,6 +26,8 @@ HELD = {"foot": -0.75}
 
 MOVES = {
     "pole-idle": Move((STOOD,), "idle", follows=0, **HELD),
+    "pole-idle-shift": shift("pole-idle", STOOD, LEANT_ON, follows=0, **HELD),
+    "pole-idle-look": look("pole-idle", STOOD, follows=0, **HELD),
     "pole-ready": Move((LEVELLED,), "idle", follows=0, **HELD),
     "pole-walk": Move((CARRIED,), "walk", follows=0.4, **HELD),
     "pole-run": Move((CARRIED,), JOG, follows=0.25, **HELD),

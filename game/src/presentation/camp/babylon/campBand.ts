@@ -10,7 +10,7 @@ import { fitMatrix, heldModelOf } from "../../battle/babylon/heldModel";
 import { InstanceBatch } from "../../battle/babylon/instanceBatch";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import { injuryMeshes } from "../../battle/injuredFigure";
-import { heldRow, paceOf, roundLasts, roundRow, STANDING, standingRound } from "../../battle/babylon/standing";
+import { heldRow, paceOf, roundLasts, roundRow, STANDING, STANDING_RATES, standingRound } from "../../battle/babylon/standing";
 import type { CampFigure } from "../road/campLook";
 import type { Pose } from "../road/poses";
 import { OWN_CLIPS, POSES, poseShown } from "../road/poses";
@@ -155,7 +155,7 @@ export class CampBand {
   }
 
   private baked(figure: CampFigure, container: AssetContainer, clip: string, lent: AssetContainer | null): BakedBody {
-    const body = bakeBody(figure.body, container, this.scene, new Set(clip === POSES.stand.clip ? STANDING : [clip]), { lent: lent && { groups: lent.animationGroups, after: HANDS_CLOSED }, leftOut: injuryMeshes(figure) });
+    const body = bakeBody(figure.body, container, this.scene, new Set(clip === POSES.stand.clip ? STANDING : [clip]), { lent: lent && { groups: lent.animationGroups, after: HANDS_CLOSED }, rates: STANDING_RATES, leftOut: injuryMeshes(figure) });
     for (const { mesh } of body.parts) {
       // The same figure doing something else is drawn with instances of its own.
       mesh.makeGeometryUnique();

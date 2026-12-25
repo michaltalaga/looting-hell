@@ -4,6 +4,7 @@ from dataclasses import replace
 from both_hands import dodge, get_up, knockback
 from jog import JOG
 from motion import Drop, Moment, Move
+from standing import look, shift
 from struck import hit
 
 POMMEL = -0.16
@@ -19,6 +20,8 @@ CLUTCHED = replace(HUGGED, grip=(-0.06, -0.30, 0.26))
 
 MOVES = {
     "greatsword-idle": Move((SLOPED,), "idle"),
+    "greatsword-idle-shift": shift("greatsword-idle", SLOPED),
+    "greatsword-idle-look": look("greatsword-idle", SLOPED),
     "greatsword-ready": Move((RAISED,), "idle", follows=0),
     "greatsword-walk": Move((SLOPED,), "walk", follows=0.7),
     "greatsword-run": Move((replace(SLOPED, grip=(-0.11, -0.20, 0.25)),), JOG, follows=0.6),

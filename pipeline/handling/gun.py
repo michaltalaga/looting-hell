@@ -4,6 +4,7 @@ from dataclasses import replace
 from both_hands import dodge, get_up, knockback
 from jog import JOG
 from motion import Drop, Moment, Move
+from standing import look, shift
 from struck import hit
 
 FORE = 0.40
@@ -23,6 +24,8 @@ HELD = {"blade": False, "tilt": NECK_TILT}
 
 MOVES = {
     "gun-idle": Move((CARRIED,), "idle", **HELD),
+    "gun-idle-shift": shift("gun-idle", CARRIED, **HELD),
+    "gun-idle-look": look("gun-idle", CARRIED, **HELD),
     "gun-walk": Move((CARRIED,), "walk", follows=0.5, **HELD),
     "gun-run": Move((CARRIED,), JOG, follows=0.3, **HELD),
     "gun-carry": Move((SLOPED,), "walk", **HELD),

@@ -17,6 +17,8 @@ MESH = "fighter"
 QUALITY = {COLOUR: 88, NORMAL: 86, SURFACE: 80, GLOW: 85}
 KEYS_A_SECOND = 30
 """Keys a second kept of each clip: as many as the battle shows."""
+CALM, CALM_KEYS_A_SECOND = "idle", 10
+"""What the moves of standing about are called from the start of their names, and how many keys a second are enough for them, as nothing in them is quick."""
 SHARES = 65535
 BYTE_SHARES = 255
 
@@ -142,7 +144,8 @@ def clips_of(writer: GlbWriter, nodes: list[dict], library: Glb, clips: dict[str
     written = []
     for name, clip in clips.items():
         keys = in_own_hands(library.clip(clip), nodes, library.json["nodes"])
-        written.append(write_clip(writer, name, keys if name in TRAVELLING else on_the_spot(keys, nodes), nodes, None, keys_a_second))
+        enough = min(keys_a_second, CALM_KEYS_A_SECOND) if name.startswith(CALM) else keys_a_second
+        written.append(write_clip(writer, name, keys if name in TRAVELLING else on_the_spot(keys, nodes), nodes, None, enough))
     return written
 
 

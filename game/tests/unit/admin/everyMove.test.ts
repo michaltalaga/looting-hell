@@ -12,6 +12,8 @@ import { FilesView, clipsOf, gamePixels, gameRecords } from "./gameFiles.ts";
 
 /** What everything that fights can do, whatever body it has. */
 const EVERYONES = ["idle", "walk", "run", "attack", "hit", "death"];
+/** What everyone dressed does besides, now and then as they stand about. */
+const ABOUT = ["idle-shift", "idle-look"];
 
 const lootingHell = lootingHellContent(standardRuleset(), { problems: () => [] }, drawnDesign(), []);
 const records = await gameRecords(lootingHell);
@@ -53,7 +55,7 @@ describe("the moves a page can show", () => {
     expect(figures.length).toBeGreaterThan(0);
     for (const { id, figures: [figure], pixelArt } of figures) {
       const moves = figure?.moves?.map((move) => move.id) ?? [];
-      expect(moves, id).toEqual(expect.arrayContaining([...EVERYONES, "dodge", "knockback", "get-up"]));
+      expect(moves, id).toEqual(expect.arrayContaining([...EVERYONES, ...ABOUT, "dodge", "knockback", "get-up"]));
       for (const { model } of pixelArt) expect(clipsOf(model).sort(), id).toEqual([...moves].sort());
     }
   });

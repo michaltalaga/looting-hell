@@ -7,6 +7,8 @@ const BREATHING = "idle";
 const NOW_AND_THEN = ["idle-shift", "idle-look"] as const;
 /** Every clip of standing about; a model may lack all but the first. */
 export const STANDING: readonly string[] = [BREATHING, ...NOW_AND_THEN];
+/** Rows a second of those, about half of what the rest get: nothing in them is quick, they are long, and each row takes time to make ready. */
+export const STANDING_RATES: ReadonlyMap<string, number> = new Map(STANDING.map((clip) => [clip, 16]));
 /** How many times as fast as it was made somebody goes through a clip, at the slowest and at the fastest, so that two who breathe together soon don't. */
 const PACES = { from: 0.88, to: 1.12 } as const;
 /** What a name is turned into its pace by, so that this has nothing to do with the moment it begins at. */

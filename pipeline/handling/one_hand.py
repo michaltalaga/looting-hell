@@ -2,6 +2,7 @@
 from dataclasses import replace
 
 from motion import Moment, Move
+from standing import look, shift
 from struck import hit
 
 STANCE = {"hips": (0, -0.07, 0), "left_foot": (0.02, 0, 0.10), "right_foot": (-0.02, 0, -0.08)}
@@ -24,6 +25,8 @@ def strike(*moments: Moment, seconds: float) -> Move:
 
 
 MOVES = {
+    "idle-shift": shift("idle", AT_REST, follows=0, one_hand=True),
+    "idle-look": look("idle", AT_REST, follows=0, one_hand=True),
     "one-hand-ready": Move((GUARD,), "idle", follows=0, one_hand=True),
     "one-hand-stab": strike(
         replace(GUARD, at=0.34, grip=(-0.28, -0.34, 0.02), along=(0.12, 0.05, 1), up=(0, 1, 0), chest=(-34, 4, 0), hips=(0, -0.07, -0.05), left_at=(0.16, -0.16, 0.36)),

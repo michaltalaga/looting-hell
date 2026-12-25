@@ -1584,6 +1584,11 @@ details.panel-section[open] > summary {
   background: var(--panel);
 }
 
+/* Close together, as a figure has many moves and each line of them takes room from its view */
+.stage-moves > .choice {
+  padding-inline: 7px;
+}
+
 .stage-canvas {
   position: absolute;
   inset: 0;

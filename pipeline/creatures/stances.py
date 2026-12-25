@@ -23,7 +23,7 @@ def as_flayer(name: str, keys: Keys, skeleton: Skeleton) -> Keys:
 
 FLAYER = Stance(
     MAN,
-    {"idle": Move("idle"), "walk": Move("walk"), "run": Move("jog"), "attack": Move("attack", 1.2), "hit": Move("one-hand-hit"), "death": Move("death")},
+    {**{name: Move(name) for name in ("idle", "idle-shift", "idle-look")}, "walk": Move("walk"), "run": Move("jog"), "attack": Move("attack", 1.2), "hit": Move("one-hand-hit"), "death": Move("death")},
     ARMED,
     on_both_sides({
         "spine_03": (0, 0, 0.020), "neck_01": (0, -0.020, 0.050), "head": (0, -0.030, 0.050),

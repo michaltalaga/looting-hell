@@ -46,7 +46,8 @@ def with_moves(library: Glb) -> GlbWriter:
     for name, move in MOVES.items():
         times, pose, off = played(body, move)
         print(f"  {name}: {times[-1]:.2f} s" + (f", a hand is off by {off * 100:.0f} cm" if off > FAR else ""))
-        clips.append((name, pose.keys(times)))
+        body.learned[name] = pose.keys(times)
+        clips.append((name, body.learned[name]))
     writer.json["animations"] = [write_clip(writer, name, keys, body.nodes, None, FRAMES_A_SECOND) for name, keys in clips]
     return writer
 
