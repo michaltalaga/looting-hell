@@ -1,10 +1,10 @@
 import { SeededRandom } from "../infrastructure/random/seededRandom";
-import type { SplashEnvironment } from "../presentation/battle/opening/openingSplash";
+import type { SplashEnvironment } from "../presentation/battle/splash/moltenSplash";
 
 /** The embers fly the same way each time: dice of their own, so that showing a splash never changes a battle. */
 const EMBER_SEED = 1;
 
-/** What a battle's splash needs, from the browser. */
+/** What a battle's splashes need, from the browser. */
 export function browserSplash(view: Window): SplashEnvironment {
   return {
     random: new SeededRandom(EMBER_SEED),

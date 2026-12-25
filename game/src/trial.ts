@@ -48,7 +48,9 @@ const trial = composeTrial({
   random: new SeededRandom(seedFrom(search, () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(Math.random() * SEED_RANGE))),
   finish: () => window.location.reload(),
 });
-screen.openWith({ place: place.name, ...browserSplash(window) });
+const splash = browserSplash(window);
+screen.openWith({ place: place.name, ...splash });
+screen.endWith(splash);
 screen.connect(trial);
 trial.battle.start();
 

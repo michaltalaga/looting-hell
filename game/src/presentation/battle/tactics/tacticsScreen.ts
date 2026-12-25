@@ -2,9 +2,10 @@ import type { Aim, TacticalBattle } from "../../../application/battle/tactics/ta
 import type { TacticalIntent } from "../../../application/battle/tactics/tacticalIntent";
 import type { TacticalAction, TacticalBanner, TacticalFighterCard, TacticalViewModel } from "../../../application/battle/tactics/tacticalModel";
 import type { TacticalView } from "../../../application/battle/tactics/tacticalView";
-import type { BattleFighter } from "../../../domain/battle/battleState";
+import type { BattleFighter, BattleFighterId } from "../../../domain/battle/battleState";
 import type { Board } from "../../../domain/battle/board";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
+import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { PartDefinition } from "../../../domain/model/look";
 import type { Unsubscribe } from "../../../domain/ports/eventBus";
@@ -14,6 +15,8 @@ import { SIDE_COLOURS } from "../babylon/markers";
 import { BattleViewport, woundMeter } from "../battleViewport";
 import type { BoardLook } from "../boardLook";
 import type { GridStage } from "../boardStage";
+import type { EndingScript } from "../ending/battleEnding";
+import { BattleEnding } from "../ending/battleEnding";
 import type { FighterFigure } from "../fighterFigure";
 import type { OpeningScript } from "../opening/battleOpening";
 import { BattleOpening } from "../opening/battleOpening";
@@ -37,7 +40,7 @@ export interface TacticsScene {
 /**
  * The turn-based battle's screen: the 3D board with its hexes filling the window, a bar with the round
  * and the actions of the moment, a panel of the player's fighters, a line saying what clicking does,
- * and a banner when the battle is over. It may open with a splash, which the panels wait for.
+ * and a banner when the battle is over. It may open with a splash, which the panels wait for, and end with another, which the banner waits for.
  */
 export class TacticsScreen implements TacticalView {
   private readonly element: HTMLElement;
@@ -50,6 +53,10 @@ export class TacticsScreen implements TacticalView {
   private scene: TacticsScene | null = null;
   private stopListening: Unsubscribe | null = null;
   private opening: BattleOpening | null = null;
+  private endingScript: EndingScript | null = null;
+  private ending: BattleEnding | null = null;
+  /** The last fighter to fall, for the ending to show; nobody once a side has left the field. */
+  private lastFallen: BattleFighterId | null = null;
 
   constructor(root: HTMLElement, makeEngine: EngineFactory, look: BoardLook) {
     this.look = look;
@@ -93,16 +100,22 @@ export class TacticsScreen implements TacticalView {
     this.element.setAttribute("data-opening", this.opening.stage);
   }
 
+  /** Ends the battle with a splash over its last fall; without this, its banner shows at once. */
+  endWith(script: EndingScript): void {
+    this.endingScript = script;
+  }
+
   /** Starts drawing this battle and passing it what the player does. */
   connect(scene: TacticsScene): void {
     this.scene = scene;
-    this.stopListening = scene.battle.listen((event) => this.stage.announce(event));
+    this.stopListening = scene.battle.listen((event) => this.hear(event));
     this.viewport.run((seconds) => this.frame(seconds));
     this.viewport.canvas.focus();
   }
 
   show(model: TacticalViewModel): void {
     this.element.setAttribute("data-phase", model.phase);
+    if (model.banner) this.end(model.banner);
     this.put("bar", [model.title, model.heading, model.turn, model.actions, model.retreat], () => this.bar(model));
     this.put("panel", [model.fighters, model.enemiesLabel, model.warbandName], () => this.panel(model));
     this.put("hint", [model.hint, model.notice, model.strikeLine], () =>
@@ -118,6 +131,7 @@ export class TacticsScreen implements TacticalView {
   dispose(): void {
     this.stopListening?.();
     this.opening?.dispose();
+    this.ending?.dispose();
     this.viewport.dispose();
     this.element.remove();
   }
@@ -132,6 +146,7 @@ export class TacticsScreen implements TacticalView {
     battle.lookOverGround(this.viewport.isHeld(GROUND_KEY));
     const shown = battle.shown;
     this.playOpening(seconds, shown.board);
+    this.playEnding(seconds, shown.board);
     const state = this.look.boardAs ? { ...shown, board: this.look.boardAs(shown.board) } : shown;
     this.viewport.stage.draw({ state, chosen: battle.selection, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
     this.viewport.stage.drawCells(scene.space, battle.highlights);
@@ -155,6 +170,27 @@ export class TacticsScreen implements TacticalView {
     if (!this.opening.isGone) return;
     this.opening.dispose();
     this.opening = null;
+  }
+
+  /** Starts the ending of a battle that is over. */
+  private end({ won }: TacticalBanner): void {
+    if (this.ending || !this.endingScript) return;
+    const fallen = this.scene?.battle.state.battle.fighters.find((fighter) => fighter.id === this.lastFallen);
+    this.ending = new BattleEnding(this.element, this.endingScript, { won, fallenAt: fallen?.at ?? null });
+    this.element.setAttribute("data-ending", this.ending.stage);
+  }
+
+  /** The ending's part of a frame, once there is one: `data-ending` says how far it is, and hides the panels, and the banner until the outcome is told. */
+  private playEnding(seconds: number, board: Board): void {
+    if (!this.ending) return;
+    this.ending.frame(seconds, this.viewport.stage, board, this.viewport.width / this.viewport.height);
+    if (this.element.getAttribute("data-ending") !== this.ending.stage) this.element.setAttribute("data-ending", this.ending.stage);
+  }
+
+  private hear(event: TacticalSessionEvent): void {
+    this.stage.announce(event);
+    if (event.type === "fighterDown") this.lastFallen = event.fighterId;
+    if (event.type === "retreated") this.lastFallen = null;
   }
 
   private wear(look: BoardLook): void {
@@ -248,14 +284,21 @@ export class TacticsScreen implements TacticalView {
     return el(
       "div",
       { className: `tactics-banner${banner.won ? " won" : ""}`, attrs: { "data-testid": "banner", role: "dialog", "aria-label": banner.title } },
-      el("h2", { className: "tactics-banner-title" }, banner.title),
+      // The ending's splash says it already.
+      this.ending ? null : el("h2", { className: "tactics-banner-title" }, banner.title),
       el("p", { className: "tactics-banner-detail" }, banner.detail),
-      this.action(banner.leave, "fight-button"),
+      this.action(banner.leave, "fight-button", () => this.leave(banner.leave.intent)),
     );
   }
 
-  private action(action: TacticalAction, className: string): HTMLElement {
-    return el("button", { className, attrs: { type: "button", ...(action.enabled ? {} : { disabled: "", title: action.reason ?? "" }) }, onClick: () => this.emit(action.intent) }, action.label);
+  /** Leaves the field, which goes dark first. */
+  private leave(intent: TacticalIntent): void {
+    if (this.ending) this.ending.leave(() => this.emit(intent));
+    else this.emit(intent);
+  }
+
+  private action(action: TacticalAction, className: string, onClick = () => this.emit(action.intent)): HTMLElement {
+    return el("button", { className, attrs: { type: "button", ...(action.enabled ? {} : { disabled: "", title: action.reason ?? "" }) }, onClick }, action.label);
   }
 }
 

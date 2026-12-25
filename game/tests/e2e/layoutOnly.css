@@ -7,12 +7,12 @@
 .battle-canvas,
 .battle-tags,
 .frame-rate,
-.opening-embers {
+.splash-embers {
   visibility: hidden;
 }
 
-/* The pictures of an opening's titles, which each build scales its own way, are left out of their boxes. */
-.opening-lettering {
+/* The pictures of a splash's titles, which each build scales its own way, are left out of their boxes. */
+.splash-lettering {
   object-position: 200vw;
   outline: 3px solid #f0f;
 }

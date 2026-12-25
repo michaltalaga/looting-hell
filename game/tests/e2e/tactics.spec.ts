@@ -112,9 +112,8 @@ test("the muster leads into the mission: set the band down by hand, take turns w
   await expect(page).toHaveScreenshot("fighting.png", LAYOUT_ONLY);
 
   await page.getByRole("button", { name: "Retreat" }).click();
-  const banner = page.getByTestId("banner");
-  await expect(banner).toContainText("Defeat");
-  await banner.getByRole("button", { name: "Back to camp" }).click();
+  await expect(page.getByTestId("battle-ending").getByAltText("Defeat")).toBeVisible(DRAWN);
+  await page.getByTestId("banner").getByRole("button", { name: "Count the losses" }).click(DRAWN);
   await learnFates(page, DRAWN);
   const aftermath = page.getByTestId("aftermath-screen");
   await expect(aftermath).toContainText("Rob the toll-gate");

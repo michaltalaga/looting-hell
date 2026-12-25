@@ -47,7 +47,7 @@ export interface TacticsHost {
   readonly random: RandomSource;
   /** Called once the player leaves the field, with the battle's report. */
   readonly finish: (report: BattleReport) => void;
-  /** What the button that leaves the field says; back to camp unless told otherwise. */
+  /** What the button that leaves the field says; counting the losses, which comes next in a campaign, unless told otherwise. */
   readonly leaveLabel?: string;
   /** Defaults to the looting Hell theme. */
   readonly theme?: Theme;

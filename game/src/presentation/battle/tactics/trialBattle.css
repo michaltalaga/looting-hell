@@ -9,7 +9,7 @@
   gap: 8px;
   transition: opacity 0.5s, visibility 0.5s;
 }
-.tactics[data-opening]:not([data-opening="over"]) ~ .trial-choices {
+.tactics:is([data-ending], [data-opening]:not([data-opening="over"])) ~ .trial-choices {
   opacity: 0;
   visibility: hidden;
 }

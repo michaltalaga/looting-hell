@@ -1,24 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { Point } from "../../../../../src/domain/battle/point";
-import type { Sight } from "../../../../../src/presentation/battle/boardSight";
-import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, LOWEST_PITCH, mostHigh } from "../../../../../src/presentation/battle/boardSight";
+import { HIGHEST_PITCH, LOWEST_PITCH, mostHigh } from "../../../../../src/presentation/battle/boardSight";
 import { cutOver, flightOver, LANDED } from "../../../../../src/presentation/battle/opening/openingFlight";
 import { BATTLE_SECONDS } from "../../../../../src/presentation/battle/opening/openingTimeline";
 import { openingOnBand } from "../../../../../src/presentation/battle/tactics/openingView";
 import { boardOf } from "../../../support/battleFixtures";
+import { inPicture, shows } from "../../../support/inPicture";
 
 const ASPECT = 1280 / 800;
 const board = { ...boardOf(), width: 36, depth: 36 };
 const landing = openingOnBand(1280, 800)(board);
 const STEP = 1 / 60;
-
-/** Where a spot of the ground falls in the picture, from -1 at its left and bottom edges to 1 at the others. */
-function inPicture(at: Point, { aim, yaw, pitch, metresHigh }: Sight): { readonly x: number; readonly y: number } {
-  const [east, north] = [at.x - aim.x, at.z - aim.z];
-  const [right, ahead] = [east * Math.cos(yaw) - north * Math.sin(yaw), east * Math.sin(yaw) + north * Math.cos(yaw)];
-  const half = Math.tan(FIELD_OF_VIEW / 2) * (distanceFor(metresHigh) + ahead * Math.cos(pitch));
-  return { x: right / half / ASPECT, y: (ahead * Math.sin(pitch)) / half };
-}
 
 describe("the camera's flight as a battle opens", () => {
   const flight = flightOver(board, landing, ASPECT);
@@ -26,10 +17,8 @@ describe("the camera's flight as a battle opens", () => {
   it("shows the whole field from its side first, the player's edge on the left", () => {
     const seen = flight(BATTLE_SECONDS);
     for (const [x, z] of [[0, 0], [36, 0], [0, 36], [36, 36]] as const) {
-      const spot = inPicture({ x, z }, seen);
-      expect(Math.abs(spot.x)).toBeLessThan(1);
-      expect(Math.abs(spot.y)).toBeLessThan(1);
-      expect(spot.x < 0).toBe(z === 0);
+      expect(shows(seen, { x, z }, ASPECT)).toBe(true);
+      expect(inPicture(seen, { x, z }, ASPECT).x < 0).toBe(z === 0);
     }
   });
 

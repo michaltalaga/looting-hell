@@ -2,11 +2,11 @@
 .tactics {
   z-index: 20;
 }
-/* While the battle opens, only its splash and the field show. */
+/* While the battle opens, and once it is over, only its splash and the field show. */
 .tactics :is(.battle-bar-slot, .side-slot, .battle-hint-slot, .battle-tags, .frame-rate) {
   transition: opacity 0.5s, visibility 0.5s;
 }
-.tactics[data-opening]:not([data-opening="over"]) :is(.battle-bar-slot, .side-slot, .battle-hint-slot, .battle-tags, .frame-rate) {
+.tactics:is([data-ending], [data-opening]:not([data-opening="over"])) :is(.battle-bar-slot, .side-slot, .battle-hint-slot, .battle-tags, .frame-rate) {
   opacity: 0;
   visibility: hidden;
 }
@@ -75,6 +75,18 @@
   top: 28%;
   left: 50%;
   transform: translateX(-50%);
+}
+/* Over the ending's splash, under its title, once the outcome is told. */
+.tactics[data-ending] .tactics-banner-slot {
+  z-index: 6;
+  top: 44%;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.tactics[data-ending="told"] .tactics-banner-slot {
+  visibility: visible;
+  opacity: 1;
 }
 .tactics-banner {
   display: flex;

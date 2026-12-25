@@ -136,43 +136,75 @@ test.describe("frame by frame, on a clock of its own", () => {
   // The test's clock hands out the frames, each once the last was asked for.
   test.use({ framesPerSecond: null, viewport: SMALL_WINDOW });
 
-  test("a battle opens with a splash over the whole field, then over the deployment, and then hands the board over", async ({ page }) => {
+  /** Opens the trial with its clock stopped. */
+  const openFrozen = async (page: Page): Promise<Locator> => {
     await page.clock.install({ time: 0 });
     await page.clock.pauseAt(1);
     await page.goto(`/trial?${SEED}`);
     const battle = page.getByTestId("hex-battle");
-    const title = (name: string) => page.locator(`[data-title="${name}"]`);
-    const playedTo = (stage: string) =>
-      expect.poll(async () => {
-        await page.clock.fastForward(FRAME_MS);
-        return battle.getAttribute("data-opening");
-      }, { ...DRAWN, intervals: [FRAME_MS] }).toBe(stage);
-    const playOn = async (frames: number) => {
-      for (let frame = 0; frame < frames; frame += 1) await page.clock.fastForward(FRAME_MS);
-    };
-
     await expect(battle).toHaveAttribute("data-opening", "waiting", DRAWN);
+    return battle;
+  };
+  const playOn = async (page: Page, frames: number) => {
+    for (let frame = 0; frame < frames; frame += 1) await page.clock.fastForward(FRAME_MS);
+  };
+  /** Plays on until the battle's opening or its ending has come to this stage. */
+  const playedTo = (page: Page, part: "data-opening" | "data-ending", stage: string) =>
+    expect.poll(async () => {
+      await playOn(page, 1);
+      return page.getByTestId("hex-battle").getAttribute(part);
+    }, { ...DRAWN, intervals: [FRAME_MS] }).toBe(stage);
+
+  test("a battle opens with a splash over the whole field, then over the deployment, and then hands the board over", async ({ page }) => {
+    const battle = await openFrozen(page);
+    const title = (name: string) => page.locator(`[data-title="${name}"]`);
+
     await expect(page.locator(".trial-choices")).toBeHidden();
-    await playedTo("battle");
+    await playedTo(page, "data-opening", "battle");
     await expect(battle).toHaveAttribute("data-state", "ready");
-    await playOn(TITLE_LANDED);
+    await playOn(page, TITLE_LANDED);
     await expect(title("battle")).toHaveCSS("opacity", "1");
-    await expectPicturesShown(page.locator(".opening-lettering"));
+    await expectPicturesShown(page.locator(".splash-lettering"));
     await expect(page.getByRole("img", { name: "Battle begins" })).toBeInViewport({ ratio: 1 });
     await expect(page).toHaveScreenshot("opening-battle.png", LAYOUT_ONLY);
 
-    await playedTo("deployment");
-    await playOn(TITLE_LANDED);
+    await playedTo(page, "data-opening", "deployment");
+    await playOn(page, TITLE_LANDED);
     await expect(title("battle")).toHaveCSS("opacity", "0");
     await expect(page.getByRole("img", { name: "Deployment" })).toBeInViewport({ ratio: 1 });
     await expect(page).toHaveScreenshot("opening-deployment.png", LAYOUT_ONLY);
 
-    await playedTo("over");
-    await playOn(TITLE_LANDED);
+    await playedTo(page, "data-opening", "over");
+    await playOn(page, TITLE_LANDED);
     await expect(page.getByTestId("battle-opening")).toHaveCount(0);
     await expect(page.locator(".trial-choices")).toBeVisible();
     await page.getByRole("button", { name: "Set the rest down" }).click();
     await expect(chips(page, "placed")).toHaveCount(OPENING_BAND);
+  });
+
+  test("a battle ends with a splash that says how, before it can be left, and the field goes dark as it is", async ({ page }) => {
+    const battle = await openFrozen(page);
+    await page.keyboard.press("Escape");
+    await playedTo(page, "data-opening", "over");
+    await playOn(page, TITLE_LANDED);
+    await page.getByRole("button", { name: "Set the rest down" }).click();
+    await page.getByRole("button", { name: "Start the battle" }).click();
+    await page.getByRole("button", { name: "Retreat" }).click();
+
+    await expect(battle).toHaveAttribute("data-ending", "title");
+    const leave = page.getByRole("button", { name: "Fight again" });
+    await expect(leave).toBeHidden();
+    await expect(page.getByRole("button", { name: "Set the rest down" })).toBeHidden();
+    await playedTo(page, "data-ending", "told");
+    await expectPicturesShown(page.locator(".splash-lettering"));
+    await expectOnScreen(page, page.getByRole("img", { name: "Defeat" }));
+    await expectOnScreen(page, leave);
+    await expect(page).toHaveScreenshot("ending-defeat.png", LAYOUT_ONLY);
+
+    await leave.click();
+    await expect(battle).toHaveAttribute("data-ending", "told");
+    await playOn(page, TITLE_LANDED);
+    await expect(battle).toHaveAttribute("data-opening", "waiting", DRAWN);
   });
 });
 

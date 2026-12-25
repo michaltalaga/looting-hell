@@ -77,7 +77,7 @@ export interface TacticalSnapshot {
   readonly lastStrike: StrikeRolled | null;
   /** What the battle is called; the hex battle unless told otherwise. */
   readonly title?: string;
-  /** What the button that leaves the field says once the battle is over; back to camp unless told otherwise. */
+  /** What the button that leaves the field says once the battle is over; counting the losses, which comes next in a campaign, unless told otherwise. */
   readonly leaveLabel?: string;
 }
 
@@ -191,7 +191,7 @@ function hint(snapshot: TacticalSnapshot, yourTurn: boolean): string {
   return "Click a blue hex to walk there, or a red-marked enemy to strike; its tag shows the chance each attack hits.";
 }
 
-function banner({ state, sideId, leaveLabel = "Back to camp" }: TacticalSnapshot): TacticalBanner | null {
+function banner({ state, sideId, leaveLabel = "Count the losses" }: TacticalSnapshot): TacticalBanner | null {
   if (state.phase !== "over") return null;
   const won = state.battle.winner === sideId;
   const detail = state.retreated === sideId ? "You left the field." : won ? "The enemy is broken. The field and its loot are yours." : "Your warband has fallen.";

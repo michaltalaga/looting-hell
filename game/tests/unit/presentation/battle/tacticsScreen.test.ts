@@ -127,7 +127,7 @@ describe("the hex battle's screen", () => {
     expect(text("turn")).toBe("Your turn");
     button("Retreat").click();
     expect(text("banner")).toContain("Defeat");
-    button("Back to camp").click();
+    button("Count the losses").click();
     expect(reports).toHaveLength(1);
   });
 
@@ -238,6 +238,38 @@ describe("the hex battle's screen", () => {
     const spot = onScreen(tactics.battle.highlights.zone[0] as Point);
     click(spot.x, spot.y);
     expect(tactics.battle.state.battle.fighters.some((fighter) => fighter.sideId === "south")).toBe(true);
+  });
+
+  it("ends with the last fall, then its splash, then the banner, and is left through the dark", async () => {
+    const heard: string[] = [];
+    screen.endWith({ random: new SeededRandom(1), frames: { next: () => {} }, still: false, announce: ({ type }) => heard.push(type) });
+    const ending = () => root.querySelector(".tactics")?.getAttribute("data-ending");
+    button("Set the rest down").click();
+    button("Start the battle").click();
+    await untilReady();
+    // One enemy is left, a wound from falling, beside a fighter of the player's who strikes too often to miss.
+    const { battle } = tactics;
+    const [first] = battle.state.battle.fighters.filter((fighter) => fighter.sideId === "south") as [BattleFighter];
+    const [last] = battle.state.battle.fighters.filter((fighter) => fighter.sideId === "north") as [BattleFighter];
+    const beside = tactics.space.neighbours(first.at).find((cell) => !battle.state.battle.fighters.some((one) => tactics.space.sameCell(one.at, cell))) as Point;
+    const session = battle["deps"].session;
+    const nearlyWon = (one: BattleFighter) => (one.sideId === "south" ? one : one.id === last.id ? { ...one, at: beside, woundsLeft: 1 } : { ...one, woundsLeft: 0, activity: "down" as const });
+    const arms = { ...session.state.arms, [first.id]: (session.state.arms[first.id] ?? []).map((weapon) => ({ ...weapon, stats: { ...weapon.stats, attacks: 50 } })) };
+    session["current"] = { ...session.state, arms, battle: { ...session.state.battle, fighters: session.state.battle.fighters.map(nearlyWon) } };
+    battle.handle({ type: "chooseFighter", fighterId: first.id });
+    battle.handle({ type: "pointAtFighter", fighterId: last.id });
+    for (let frame = 0; frame < 20 && ending() !== "fall"; frame += 1) screen.frame(0.1);
+    expect(battle.state.battle.winner).toBe("south");
+    expect(ending()).toBe("fall");
+    for (let frame = 0; frame < 25; frame += 1) screen.frame(0.1);
+    expect(screen.stage.sight?.aim.x).toBeCloseTo(beside.x, 0);
+    expect(screen.stage.sight?.aim.z).toBeCloseTo(beside.z, 0);
+    for (let frame = 0; frame < 40; frame += 1) screen.frame(0.1);
+    expect(ending()).toBe("told");
+    button("Count the losses").click();
+    expect(reports).toHaveLength(0);
+    await vi.waitFor(() => expect(reports).toHaveLength(1));
+    expect(heard).toEqual(["lastFall", "victory", "leavingField"]);
   });
 
   it("picks an enemy in sight by a click on it", () => {

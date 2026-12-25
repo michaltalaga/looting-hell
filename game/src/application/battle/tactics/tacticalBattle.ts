@@ -61,7 +61,7 @@ export interface TacticalBattleDeps {
   readonly finish: (state: TacticalState) => void;
   /** What the battle is called, such as the mission it is; the hex battle unless told otherwise. */
   readonly title?: string;
-  /** What the button that leaves the field says; back to camp unless told otherwise. */
+  /** What the button that leaves the field says; counting the losses, which comes next in a campaign, unless told otherwise. */
   readonly leaveLabel?: string;
 }
 

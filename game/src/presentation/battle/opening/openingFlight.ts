@@ -1,6 +1,7 @@
 import type { Board } from "../../../domain/battle/board";
 import type { Sight } from "../boardSight";
 import { mostHigh } from "../boardSight";
+import { sweep } from "../splash/sweep";
 import { wholeBoard } from "../tactics/openingView";
 import { BATTLE_SECONDS, DEPLOYMENT_SECONDS } from "./openingTimeline";
 
@@ -30,28 +31,11 @@ export function flightOver(board: Board, landing: Sight, aspect: number): Openin
     const left = 1 - seconds / BATTLE_SECONDS;
     return { ...side, yaw: side.yaw - DRIFT * left, metresHigh: side.metresHigh * (1 + NEARING * left) };
   };
-  return (seconds) => (seconds < LANDED ? between(drifting(seconds), landing, eased((seconds - BATTLE_SECONDS) / DEPLOYMENT_SECONDS)) : landing);
+  return (seconds) => (seconds < LANDED ? sweep(drifting(seconds), landing, (seconds - BATTLE_SECONDS) / DEPLOYMENT_SECONDS) : landing);
 }
 
 /** The same without moving, for a player who asked for less motion: the whole field, then a cut to the landing. */
 export function cutOver(board: Board, landing: Sight, aspect: number): OpeningFlight {
   const whole = flightOver(board, landing, aspect)(BATTLE_SECONDS);
   return (seconds) => (seconds < BATTLE_SECONDS ? whole : landing);
-}
-
-/** A share of the way from one sight to another; the nearness goes by equal factors, so the zoom looks even. */
-function between(one: Sight, other: Sight, share: number): Sight {
-  const mixed = (from: number, to: number) => from + (to - from) * share;
-  return {
-    aim: { x: mixed(one.aim.x, other.aim.x), z: mixed(one.aim.z, other.aim.z) },
-    yaw: mixed(one.yaw, other.yaw),
-    pitch: mixed(one.pitch, other.pitch),
-    metresHigh: one.metresHigh * (other.metresHigh / one.metresHigh) ** share,
-  };
-}
-
-/** Slow at both ends and quick between them, its speed changing smoothly; still before 0 and after 1. */
-function eased(share: number): number {
-  const t = Math.min(1, Math.max(0, share));
-  return t * t * t * (t * (t * 6 - 15) + 10);
 }

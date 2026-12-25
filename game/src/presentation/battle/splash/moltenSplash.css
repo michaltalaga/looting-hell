@@ -1,0 +1,115 @@
+/* Titles in molten gold over a battle, as it opens and as it ends. */
+.battle-splash {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  overflow: hidden;
+  cursor: pointer;
+  transition: opacity 0.6s;
+  /* Where a title stands once it has gone up: at the top, over the smoke beyond the field. */
+  --risen: translateY(-27%) scale(0.55);
+}
+.splash-dark,
+.splash-glow,
+.splash-flash,
+.splash-embers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Hell's dark over everything, lit from below. */
+.splash-dark {
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(90% 45% at 50% 108%, rgba(255, 90, 0, 0.42), rgba(140, 20, 0, 0.18) 45%, transparent 70%),
+    #050302;
+  transition: opacity 0.7s, visibility 0.7s;
+}
+.splash-dark.gone {
+  opacity: 0;
+  visibility: hidden;
+}
+/* The field shows through a frame of smoke and fire. */
+.splash-glow {
+  background:
+    radial-gradient(120% 60% at 50% 118%, rgba(255, 90, 0, 0.4), rgba(140, 20, 0, 0.2) 45%, transparent 72%),
+    radial-gradient(75% 75% at 50% 50%, transparent 55%, rgba(8, 2, 0, 0.85) 100%);
+  animation: mg-glow 3.2s ease-in-out infinite;
+}
+.splash-flash {
+  background: radial-gradient(circle at 50% 45%, rgba(255, 200, 120, 0.75), rgba(255, 90, 0, 0.25) 50%, transparent 75%);
+  opacity: 0;
+}
+.splash-flash.landed {
+  animation: mg-flash 0.7s ease-out;
+}
+
+.splash-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.splash-title.shown {
+  opacity: 1;
+}
+/* Once it has slammed down, a title goes up out of the field's way. */
+.splash-title.landed {
+  animation: mg-shake 0.45s, splash-rise 0.8s 0.8s ease-in-out forwards;
+}
+@keyframes splash-rise {
+  to {
+    transform: var(--risen);
+  }
+}
+/* No higher than still fits over the middle of its place once risen. */
+.splash-lettering {
+  width: auto;
+  max-width: min(1000px, 84vw, 150vh);
+  height: auto;
+  max-height: 78vh;
+}
+.splash-title.shown .splash-lettering {
+  animation: mg-slam 0.42s cubic-bezier(0.6, 0, 0.9, 0.4) both;
+}
+.splash-line {
+  color: #f7d27a;
+  font-family: var(--display);
+  font-size: clamp(1.2rem, 4.4vh, 2.2rem);
+  letter-spacing: 0.04em;
+  text-align: center;
+  text-shadow: 0 0 6px #000, 0 2px 14px #000, 0 0 30px rgba(255, 90, 0, 0.6);
+}
+.splash-skip {
+  position: absolute;
+  right: 0;
+  bottom: 18px;
+  left: 0;
+  color: var(--body);
+  font-size: 0.95rem;
+  text-align: center;
+  text-shadow: 0 0 6px #000;
+  opacity: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .battle-splash *,
+  .battle-splash {
+    animation: none !important;
+    transition: none !important;
+  }
+  .splash-title {
+    transform: var(--risen);
+  }
+}
+@media (max-aspect-ratio: 1/1) {
+  .battle-splash {
+    --risen: translateY(-30%) scale(0.9);
+  }
+}

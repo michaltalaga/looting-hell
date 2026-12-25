@@ -31,7 +31,9 @@ export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleE
   const host = document.body.appendChild(document.createElement("div"));
   const screen = new TacticsScreen(host, boardEngine, look);
   screen.offerLooks(looks, (id) => settings.write(MISSION_LOOK_SETTING, id));
-  screen.openWith({ place: encounter?.name ?? "", ...browserSplash(window) });
+  const splash = browserSplash(window);
+  screen.openWith({ place: encounter?.name ?? "", ...splash });
+  screen.endWith(splash);
   return new Promise((resolve) => {
     const tactics = composeTactics({
       roster,

@@ -2,14 +2,13 @@ import type { Board } from "../../../domain/battle/board";
 import type { BoardStage } from "../boardStage";
 import type { OpeningFlight } from "./openingFlight";
 import { cutOver, flightOver, LANDED } from "./openingFlight";
-import type { SplashEnvironment } from "./openingSplash";
+import { takeAnyKey } from "../splash/anyKey";
+import type { SplashEnvironment } from "../splash/moltenSplash";
 import { OpeningSplash } from "./openingSplash";
 import type { OpeningListener, OpeningStage } from "./openingTimeline";
 import { OpeningTimeline } from "./openingTimeline";
 
-/** Keys that don't skip the opening: those pressed on the way to another key, or to leave the page. */
-const IGNORED_KEYS = new Set(["Tab", "Shift", "Control", "Alt", "Meta", "CapsLock"]);
-/** How long the splash takes to fade once it is over, in seconds (`openingSplash.css`); then it is taken off the page. */
+/** How long the splash takes to fade once it is over, in seconds (`moltenSplash.css`); then it is taken off the page. */
 const FADE_SECONDS = 0.6;
 
 /** How a battle opens: what it is called, what the splash needs, and who goes along with it, such as its sounds. */
@@ -26,7 +25,7 @@ export class BattleOpening {
   private readonly script: OpeningScript;
   private readonly timeline: OpeningTimeline;
   private readonly splash: OpeningSplash;
-  private readonly keys = new AbortController();
+  private readonly letKeysGo: () => void;
   private flight: OpeningFlight | null = null;
   private landed = false;
   private fading = 0;
@@ -36,7 +35,7 @@ export class BattleOpening {
     this.timeline = new OpeningTimeline(script.announce);
     this.splash = new OpeningSplash(script.place, script, () => this.timeline.skip());
     screen.append(this.splash.element);
-    screen.ownerDocument.addEventListener("keydown", (event) => this.key(event), { capture: true, signal: this.keys.signal });
+    this.letKeysGo = takeAnyKey(screen.ownerDocument, () => this.timeline.skip());
   }
 
   get stage(): OpeningStage {
@@ -62,18 +61,11 @@ export class BattleOpening {
     this.splash.show(this.stage);
     if (!over) return;
     this.landed = true;
-    this.keys.abort();
+    this.letKeysGo();
   }
 
   dispose(): void {
-    this.keys.abort();
+    this.letKeysGo();
     this.splash.dispose();
-  }
-
-  private key(event: KeyboardEvent): void {
-    if (IGNORED_KEYS.has(event.key) || event.metaKey || event.ctrlKey || event.altKey) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (!event.repeat) this.timeline.skip();
   }
 }
