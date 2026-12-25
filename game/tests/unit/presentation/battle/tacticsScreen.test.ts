@@ -296,7 +296,7 @@ describe("the hex battle's screen", () => {
     for (let frame = 0; frame < 25; frame += 1) screen.frame(0.1);
     expect(screen.stage.sight?.aim.x).toBeCloseTo(beside.x, 0);
     expect(screen.stage.sight?.aim.z).toBeCloseTo(beside.z, 0);
-    for (let frame = 0; frame < 40; frame += 1) screen.frame(0.1);
+    for (let frame = 0; frame < 60 && ending() !== "told"; frame += 1) screen.frame(0.1);
     expect(ending()).toBe("told");
     button("Count the losses").click();
     expect(reports).toHaveLength(0);

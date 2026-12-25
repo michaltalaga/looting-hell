@@ -7,7 +7,7 @@ import type { BoardStage } from "../../../../../src/presentation/battle/boardSta
 import type { BattleOutcome } from "../../../../../src/presentation/battle/ending/battleEnding";
 import { BattleEnding } from "../../../../../src/presentation/battle/ending/battleEnding";
 import { DRAWING_BACK_SECONDS } from "../../../../../src/presentation/battle/ending/endingFlight";
-import { FALL_SECONDS, LEAVING_SECONDS, TITLE_SECONDS } from "../../../../../src/presentation/battle/ending/endingTimeline";
+import { FALL_SECONDS, LEAVING_SECONDS, LYING_SECONDS, TITLE_SECONDS } from "../../../../../src/presentation/battle/ending/endingTimeline";
 import { openingOnBand } from "../../../../../src/presentation/battle/tactics/openingView";
 import { boardOf } from "../../../support/battleFixtures";
 import { shows } from "../../../support/inPicture";
@@ -70,10 +70,13 @@ afterEach(() => {
 });
 
 describe("a battle's ending", () => {
-  it("closes in on the last fall before a word is said, then draws back over the whole field under the title", () => {
+  it("closes in on the last fall and rests on it before a word is said, then draws back over the whole field under the title", () => {
     end({ won: true, fallenAt });
-    play(FALL_SECONDS - 2 * STEP);
+    play(FALL_SECONDS + 2 * STEP);
+    const close = stage.sight;
+    play(LYING_SECONDS - 4 * STEP);
     expect(title()).toBeNull();
+    expect(stage.sight).toBe(close);
     expect(stage.sight.aim.x).toBeCloseTo(fallenAt.x, 1);
     expect(stage.sight.aim.z).toBeCloseTo(fallenAt.z, 1);
     expect(stage.sight.metresHigh).toBeLessThan(watched.metresHigh);
@@ -86,7 +89,7 @@ describe("a battle's ending", () => {
 
   it("never moves the camera by a jump, nor out of what every look can show", () => {
     end({ won: false, fallenAt });
-    play(1);
+    play(FALL_SECONDS + STEP);
     splash().click();
     play(TITLE_SECONDS + DRAWING_BACK_SECONDS);
     let before = watched;
@@ -111,6 +114,10 @@ describe("a battle's ending", () => {
   it("keeps clicks and keys from the battle until the outcome is told, then hands the field and the camera over", () => {
     end({ won: true, fallenAt });
     play(STEP);
+    expect(pressAKey().defaultPrevented).toBe(true);
+    play(STEP);
+    expect(ending.stage).toBe("fall");
+    play(FALL_SECONDS);
     expect(pressAKey().defaultPrevented).toBe(true);
     play(STEP);
     expect(ending.stage).toBe("title");
@@ -141,7 +148,7 @@ describe("a battle's ending", () => {
 
   it("leaves the camera alone for a player who asked for less motion", () => {
     end({ won: true, fallenAt }, true);
-    play(FALL_SECONDS + TITLE_SECONDS + 1);
+    play(FALL_SECONDS + LYING_SECONDS + TITLE_SECONDS + 1);
     expect(seen).toEqual([]);
     expect(title()?.alt).toBe("Victory");
   });

@@ -7,7 +7,7 @@ import "./endingSplash.css";
 const VICTORY: Lettering = { file: "victory.webp", words: "Victory", width: 1200, height: 535 };
 const DEFEAT: Lettering = { file: "defeat.webp", words: "Defeat", width: 1200, height: 595 };
 
-/** The title over a battle that is over: nothing while the last fighter falls, then "Victory", or "Defeat" in a deeper dark, and hell's dark as the player leaves. */
+/** The title over a battle that is over: nothing while the last fighter falls and lies there, then "Victory", or "Defeat" in a deeper dark, and hell's dark as the player leaves. */
 export class EndingSplash {
   readonly element: HTMLElement;
   private readonly splash: BattleSplash;

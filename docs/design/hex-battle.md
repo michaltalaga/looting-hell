@@ -22,9 +22,9 @@ A battle opens as a film would: dark while the board loads, then "Battle begins"
 
 ## How it ends (Michal, 25 December 2026)
 
-A battle doesn't stop at its last blow. The camera closes in on the last fighter as it falls, and only then does "Victory" slam down, or "Defeat" in a deeper dark, while the camera draws back over the whole field. The words of how it ended and the button that leaves come last; the field is the player's to look over meanwhile, and goes dark as they leave, so that whatever comes next can rise out of the dark.
+A battle doesn't stop at its last blow. The camera closes in on the last fighter as it falls, from a side where nothing stands before them, and rests on them lying there, for he found the title came too suddenly. Only then does "Victory" slam down, or "Defeat" in a deeper dark, while the camera draws back over the whole field. The words of how it ended and the button that leaves come last; the field is the player's to look over meanwhile, and goes dark as they leave, so that whatever comes next can rise out of the dark.
 
-- A click or a key goes on to the next part, never past the outcome: a player still clicking at the last blow misses nothing.
+- A click or a key goes on to the next part, but never cuts the fall short or passes the outcome: a player still clicking at the last blow misses nothing.
 - When a side leaves the field nobody falls, so the title comes at once.
 - It is made of the same splash as the opening, and announces its moments to a listener in the same way.
 

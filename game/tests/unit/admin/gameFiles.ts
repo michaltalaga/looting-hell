@@ -42,14 +42,23 @@ export function gamePixels(): PixelFigures {
 }
 
 interface ModelJson {
-  readonly animations?: readonly { readonly name: string }[];
+  readonly accessors?: readonly { readonly max?: readonly number[] }[];
+  readonly animations?: readonly { readonly name: string; readonly samplers: readonly { readonly input: number }[] }[];
   readonly nodes?: readonly { readonly extras?: { readonly clips?: string } }[];
 }
 
+const modelJson = (file: Buffer): ModelJson => JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString("utf8")) as ModelJson;
+
 /** The names of the clips a model can play: its own, and those of the file its skeleton names. */
 export function clipsOf(url: string): string[] {
-  const file = readFileSync(fileAt(url));
-  const { animations = [], nodes = [] } = JSON.parse(file.subarray(20, 20 + file.readUInt32LE(12)).toString("utf8")) as ModelJson;
+  const { animations = [], nodes = [] } = modelJson(readFileSync(fileAt(url)));
   const shared = nodes.flatMap(({ extras }) => (extras?.clips ? clipsOf(posix.join(posix.dirname(url), extras.clips)) : []));
   return [...animations.map(({ name }) => name), ...shared];
+}
+
+/** How long a clip of a model's own takes, in seconds; null where it has none of that name. */
+export function clipSeconds(url: string, clip: string): number | null {
+  const { accessors = [], animations = [] } = modelJson(readFileSync(fileAt(url)));
+  const found = animations.find(({ name }) => name === clip);
+  return found ? Math.max(...found.samplers.map(({ input }) => accessors[input]?.max?.[0] ?? 0)) : null;
 }

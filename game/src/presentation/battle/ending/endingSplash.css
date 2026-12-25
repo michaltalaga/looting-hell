@@ -1,8 +1,8 @@
-/* While the last fighter falls, the field shows without the smoke: it comes with the title. */
+/* While the last fighter falls and lies there, the field shows without the smoke: it comes with the title. */
 [data-testid="battle-ending"] :is(.splash-smoke, .splash-ash) {
   transition: opacity 0.6s;
 }
-[data-testid="battle-ending"][data-stage="fall"] :is(.splash-smoke, .splash-ash) {
+[data-testid="battle-ending"]:is([data-stage="fall"], [data-stage="lying"]) :is(.splash-smoke, .splash-ash) {
   animation: none;
   opacity: 0;
 }
@@ -16,7 +16,8 @@
 [data-testid="battle-ending"][data-stage="told"] {
   pointer-events: none;
 }
-[data-testid="battle-ending"]:is([data-stage="told"], [data-stage="leaving"]) .splash-skip {
+/* Said only while a click does something. */
+[data-testid="battle-ending"]:is([data-stage="fall"], [data-stage="told"], [data-stage="leaving"]) .splash-skip {
   visibility: hidden;
 }
 [data-testid="battle-ending"][data-stage="leaving"] {

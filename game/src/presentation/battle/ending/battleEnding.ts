@@ -33,9 +33,9 @@ export interface BattleOutcome {
 }
 
 /**
- * A battle's ending: the camera closes in on the last fighter as it falls, then draws back over the whole field while
- * the outcome slams down over it. A click or a key hurries it on; once the outcome is told, the field is the player's to
- * look over until they leave, and it goes dark.
+ * A battle's ending: the camera closes in on the last fighter as it falls and rests on it, then draws back over the whole
+ * field while the outcome slams down over it. A click or a key hurries it on once the fighter lies there; once the outcome
+ * is told, the field is the player's to look over until they leave, and it goes dark.
  */
 export class BattleEnding {
   private readonly script: EndingScript;
@@ -87,7 +87,8 @@ export class BattleEnding {
     const from = stage.sight;
     if (!from) return;
     const { fallenAt } = this.outcome;
-    if (this.stage === "fall" && fallenAt) this.move ??= { to: "fallen", from, sight: closeOn(fallenAt, from), seconds: CLOSING_SECONDS, passed: 0 };
+    const watchesFallen = this.stage === "fall" || this.stage === "lying";
+    if (watchesFallen && fallenAt) this.move ??= { to: "fallen", from, sight: closeOn(fallenAt, from, board), seconds: CLOSING_SECONDS, passed: 0 };
     else if (this.move?.to !== "field") this.move = { to: "field", from, sight: wholeField(board, from, aspect), seconds: DRAWING_BACK_SECONDS, passed: 0 };
     const { move } = this;
     if (!move || move.passed >= move.seconds) return;
