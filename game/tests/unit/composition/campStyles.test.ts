@@ -18,9 +18,9 @@ describe("the camp's styles", () => {
     const [smooth, ...pixels] = styles;
     for (const { id: warband, recruits } of LOOTING_HELL.warbandTypes) {
       for (const { id } of recruits) {
-        const plain = smooth?.looks.lookFor(warband).figureOf(id);
+        const plain = smooth?.looks.lookFor(warband).figureOf({ recruitId: id });
         for (const { looks } of pixels) {
-          const figure = looks.lookFor(warband).figureOf(id);
+          const figure = looks.lookFor(warband).figureOf({ recruitId: id });
           expect(figure && isMade(figure.body), id).toBe(true);
           expect(figure?.body).not.toBe(plain?.body);
           expect(figure?.campClips).toBe(plain?.campClips);

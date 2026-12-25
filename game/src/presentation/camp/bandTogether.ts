@@ -10,7 +10,7 @@ import "./bandTogether.css";
 const STAND_IN_HEIGHT = 400;
 
 /** What is shown of one of the band. */
-export type BandMember = Pick<SceneFighter, "recruitId" | "figure" | "recovering">;
+export type BandMember = Pick<SceneFighter, "recruitId" | "lastingInjuries" | "figure" | "recovering">;
 
 /** A band drawn, which stands as it is told to. */
 export interface StandingBand {
@@ -24,12 +24,13 @@ export interface StandingBand {
 
 /** A whole band standing together, head to toe, its leader in front, with nothing round it. It needs no camp: any screen may show a band so. How large it is is for `SideBySide` to say, which has several of them on a screen alike. */
 export function bandTogether({ look, pictures }: CampSetting, band: readonly BandMember[]): StandingBand {
-  const places = band.map(({ recruitId, figure, recovering }) => {
+  const places = band.map((fighter) => {
+    const { figure, recovering } = fighter;
     const name = `${figure.name}, ${figure.role}`;
     return el(
       "span",
       { className: "together-place", attrs: { role: "img", "aria-label": name, title: name } },
-      pictureSlot("together-figure", (room) => pictures.fighter(look, recruitId, recovering, room), () => figureSvg(figure, STAND_IN_HEIGHT)),
+      pictureSlot("together-figure", (room) => pictures.fighter(look, fighter, recovering, room), () => figureSvg(figure, STAND_IN_HEIGHT)),
     );
   });
   const element = el("div", { className: "band-together" }, ...places);

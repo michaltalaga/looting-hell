@@ -48,10 +48,10 @@ export class PixelEyes {
     this.batch.mesh.dispose();
   }
 
-  private look({ face, head }: PlacedFace, camera: PixelCamera): void {
+  private look({ face, head, lost }: PlacedFace, camera: PixelCamera): void {
     const toward = camera.towardViewer(head.getTranslation());
     const [ahead, side] = [face.ahead, face.side].map((way) => Vector3.TransformNormal(Vector3.FromArray(way), head).normalize()) as [Vector3, Vector3];
-    const seen = [-1, 1].map((way) => Vector3.Dot(ahead.add(side.scale(way * TO_ITS_SIDE)).normalize(), toward) > SEEN_FROM) as [boolean, boolean];
+    const seen = [-1, 1].map((way, eye) => !lost.includes(eye) && Vector3.Dot(ahead.add(side.scale(way * TO_ITS_SIDE)).normalize(), toward) > SEEN_FROM) as [boolean, boolean];
     const spots = face.eyes.map((eye) => camera.spotOf(Vector3.TransformCoordinates(Vector3.FromArray(eye), head)));
     const depth = Math.min(...spots.map((spot) => spot.depth));
     const [width, height] = face.size.map((metres) => Math.max(1, Math.round(metres * camera.densityAt(depth)))) as [number, number];

@@ -105,10 +105,11 @@ export class CampStage implements Curtained {
       return plot && standing > 0 ? [{ plot, level: standing, life: look.lifeAt(id) }] : [];
     });
     const { fighters, beds } = this.whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, this.whereabouts.band);
-    const recruitOf = new Map(model.band.map(({ id, recruitId }) => [id, recruitId]));
+    const members = new Map(model.band.map((fighter) => [fighter.id, fighter]));
     const places = fighters.map((fighter) => placeOf(fighter, plan));
     const band = fighters.flatMap(({ id, doing, ...at }) => {
-      const figure = look.figureOf(recruitOf.get(id) ?? "");
+      const member = members.get(id);
+      const figure = member ? look.figureOf(member) : null;
       return figure ? [{ id, figure, pose: POSES[doing], ...at, height: groundUnderfoot(plan, at) }] : [];
     });
     return { band, places, beds };

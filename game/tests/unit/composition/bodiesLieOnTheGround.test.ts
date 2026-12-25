@@ -7,6 +7,7 @@ import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
+import { injuryMeshes } from "../../../src/presentation/battle/injuredFigure";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
@@ -55,15 +56,15 @@ describe.each(Object.entries(TRIAL_FIGURES))("lying, as the %s figures do", (_lo
 
   it.each([...bodies.values()])("%s falls on the ground, not into it", async (kind) => {
     const figure = figures(kind)!;
-    const body = bakeBody(figure.body, await library.get(figure.body), scene, new Set(["death"]));
+    const body = bakeBody(figure.body, await library.get(figure.body), scene, new Set(["death"]), { leftOut: injuryMeshes(figure) });
     expectToLie(body, figure.show, body.clips.get("death")!.end);
   });
 
   const camps = campLooks(figures);
-  const band = LOOTING_HELL.warbandTypes.flatMap(({ id, recruits }) => recruits.map((recruit) => [recruit.id, camps.lookFor(id).figureOf(recruit.id)!] as const));
-  it.each(band)("%s lies in a sickbed and before the gate of Hell on what is there, not in it", async (_name, { body: model, show, campClips }) => {
-    const [container, lent] = [await library.get(model), await library.get(campClips!)];
-    const body = bakeBody(model, container, scene, new Set(["lie", "get-up"]), { lent: { groups: lent.animationGroups, after: "idle" } });
-    for (const clip of ["lie", "get-up"]) expectToLie(body, show, body.clips.get(clip)!.start);
+  const band = LOOTING_HELL.warbandTypes.flatMap(({ id, recruits }) => recruits.map((recruit) => [recruit.id, camps.lookFor(id).figureOf({ recruitId: recruit.id })!] as const));
+  it.each(band)("%s lies in a sickbed and before the gate of Hell on what is there, not in it", async (_name, figure) => {
+    const [container, lent] = [await library.get(figure.body), await library.get(figure.campClips!)];
+    const body = bakeBody(figure.body, container, scene, new Set(["lie", "get-up"]), { lent: { groups: lent.animationGroups, after: "idle" }, leftOut: injuryMeshes(figure) });
+    for (const clip of ["lie", "get-up"]) expectToLie(body, figure.show, body.clips.get(clip)!.start);
   });
 });

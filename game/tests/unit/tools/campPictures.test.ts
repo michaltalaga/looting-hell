@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { everyCampPicture } from "../../../src/composition/everyCampPicture";
 import { STUDIO_RECIPE } from "../../../src/presentation/camp/babylon/campStudio";
+import type { Likeness } from "../../../src/presentation/camp/road/campLook";
 import { CAMP_PICTURES } from "../../../src/themes/lootingHell/campPictures";
 import MADE from "../../../src/themes/lootingHell/campPictures/3d/made.json";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
@@ -29,7 +30,7 @@ describe("the camp's pictures made ahead", () => {
   });
 
   it("asks the studio for what the picture is named for", async () => {
-    const taker = { fighter: vi.fn((_look, id: string, wounded: boolean) => Promise.resolve(`${id} ${wounded}`)) };
+    const taker = { fighter: vi.fn((_look, { recruitId }: Likeness, wounded: boolean) => Promise.resolve(`${recruitId} ${wounded}`)) };
     const take = (name: string) => pictures.find((picture) => picture.name === name)?.take(taker);
     expect(await take("trial/dressed/smooth/hag")).toBe("hag false");
     expect(await take("trial/dressed/smooth/rioter-wounded")).toBe("rioter true");

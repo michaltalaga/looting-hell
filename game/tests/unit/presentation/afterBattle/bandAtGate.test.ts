@@ -4,6 +4,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { figureOf } from "../../../../src/application/figures";
 import type { AfterBattleView, Fought } from "../../../../src/presentation/afterBattle/afterBattleView";
 import { bandAtGate } from "../../../../src/presentation/afterBattle/babylon/bandAtGate";
+import { injured } from "../../../../src/presentation/battle/injuredFigure";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { CAMP_CLIPS, LOOK, PICTURES } from "../camp/campFixtures";
@@ -16,7 +17,13 @@ const SECOND = 10;
 const LONG = 25;
 const CLIPS = ["idle", "get-up"];
 
-const person = (id: string, fell: boolean, recruitId = "rioter"): Fought => ({ id, recruitId, fell, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), tag: document.createElement("button") });
+const person = (id: string, fell: boolean, recruitId = "rioter"): Fought => ({ id, recruitId, lastingInjuries: [], scar: null, fell, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), tag: document.createElement("button") });
+
+/** The made-up figure, its model's head being the patch that shows once an eye is lost. */
+const onceBlinded: typeof LOOK.figureOf = (fighter) => {
+  const figure = LOOK.figureOf(fighter);
+  return figure && injured({ ...figure, show: ["body"], marks: { blinded: { adds: ["head"] } } }, fighter.lastingInjuries);
+};
 
 let art = smoothArt;
 let stage: NullStage;
@@ -29,7 +36,7 @@ const read = (url: string) => {
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(CLIPS) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 const show = (still = false) => {
-  view = bandAtGate(() => stage.engine, read, art.camp, () => still)({ look: LOOK, pictures: PICTURES }, fought);
+  view = bandAtGate(() => stage.engine, read, art.camp, () => still)({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought);
   document.body.append(view.element);
 };
 const draw = (frames: number) => stage.draw(frames, FRAME_TIME);
@@ -47,6 +54,8 @@ const poses = () => {
     return Array.from({ length: mesh.thinInstanceCount }, (_, index) => settings[index * 4] ?? Number.NaN);
   });
 };
+/** How many show a patch. */
+const patched = () => stage.scene.meshes.filter((mesh) => mesh.name.endsWith("head")).reduce((sum, mesh) => sum + (mesh as Mesh).thinInstanceCount, 0);
 /** How tall somebody is to the pointer, in pixels. */
 const tall = (id: string) => Number.parseFloat(fought.find((each) => each.id === id)?.tag.style.height ?? "");
 
@@ -131,6 +140,19 @@ describe("the fallen before the gate", { timeout: PATIENCE_MS }, () => {
     expect(poses().filter((pose) => lying.includes(pose))).toHaveLength(3);
     expect(new Set(poses()).size).toBe(2);
     expect(tall("b")).toBeGreaterThan(tall("a"));
+  });
+
+  it("show what marks them for good only once their fate is known, what they came with from the start", async () => {
+    fought = [{ ...person("a", true), scar: "blinded" }, { ...person("b", false), lastingInjuries: ["blinded"] }];
+    show();
+    await drawOpen();
+    expect(patched()).toBe(1);
+    view.awaitFate("a");
+    await draw(4);
+    expect(patched()).toBe(1);
+    view.showFate("a", "scarred");
+    await draw(LONG);
+    expect(patched()).toBe(2);
   });
 
   it("show a fate once, whatever is asked after it is known, and leave out whoever has no figure", async () => {

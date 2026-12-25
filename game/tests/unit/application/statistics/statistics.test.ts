@@ -133,6 +133,15 @@ describe("the statistics on the screen", () => {
     expect(view.last.statistics).toBeNull();
   });
 
+  it("show the champion with the lasting injuries they fought with", async () => {
+    const { fight, steps } = game();
+    await fight("fightOnBoard");
+    const { aftermath } = campaignStatistics(await steps()).battles[0] ?? expect.fail("No battle");
+    const maimed = { ...aftermath, fighters: aftermath.fighters.map((fighter) => ({ ...fighter, lastingInjuries: ["lost-eye"] })) };
+    const told = (await steps()).map((step) => ({ ...step, events: step.events.map((event) => (event.type === "battleRecorded" ? { ...event, aftermath: maimed } : event)) }));
+    expect(statisticsModel(told, "campaign", MOB, ctx).sheet?.champion?.lastingInjuries).toEqual(["lost-eye"]);
+  });
+
   it("show a quick battle's outcome and say why there is no more", async () => {
     const { controller, fight, sheet, statistics } = game();
     await fight("fight");

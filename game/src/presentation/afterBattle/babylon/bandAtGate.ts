@@ -23,6 +23,7 @@ import { gateGround } from "../gateGround";
 import { FIRST_ROW, lineUp } from "../lineUp";
 import type { LineUp } from "../lineUp";
 import { risen, stirring } from "../rising";
+import { scarred } from "../scarred";
 import { FieldCamera } from "./fieldCamera";
 
 /** Where the light over the fallen hangs, in metres. */
@@ -102,9 +103,9 @@ class BandAtGate implements AfterBattleView {
     this.band = new CampBand(this.scene, library, this.drawing);
     this.line = this.linedUp();
     this.band.show(this.cast());
-    for (const { recruitId, fell } of fought) {
-      const figure = look.figureOf(recruitId);
-      if (figure && fell) this.band.makeReady(figure, POSES.stand);
+    for (const fighter of fought) {
+      const figure = look.figureOf(fighter);
+      if (figure && fighter.fell) this.band.makeReady(figure, POSES.stand);
     }
     this.lookAtAll();
     this.resize.observe(this.element);
@@ -155,11 +156,13 @@ class BandAtGate implements AfterBattleView {
 
   /** Everybody as they are now. */
   private cast(): readonly CastMember[] {
-    return this.fought.flatMap(({ id, recruitId }) => {
-      const figure = this.look.figureOf(recruitId);
+    return this.fought.flatMap((fighter) => {
+      const { id } = fighter;
+      const downed = this.downed.get(id);
+      // A wound that marks them for good is part of their fate, so it isn't seen before that is.
+      const figure = this.look.figureOf(downed?.shown ? scarred(fighter) : fighter);
       const spot = this.line.spots.get(id);
       if (!figure || !spot) return [];
-      const downed = this.downed.get(id);
       const up = downed ? this.upOf(downed) : 1;
       return [{ id, figure, pose: poseUp(up, figure), x: spot.x, z: spot.z, turn: spot.turn * (downed ? 1 - up : 1), height: groundUnderfoot(this.ground, spot) }];
     });

@@ -6,6 +6,8 @@ import { isRecovering } from "../model/fighter";
 /** One of a saved game's band, with what it takes to show them. */
 export interface SavedFighter extends Pick<Fighter, "name" | "recruitId" | "leadsAs"> {
   readonly recovering: boolean;
+  /** The injuries they carry for good, by id; not known in an older save. */
+  readonly lastingInjuries?: readonly string[];
 }
 
 /** What is told of a game without loading it. */
@@ -23,7 +25,7 @@ export function summaryOf({ warband, funds }: CampaignState): GameSummary {
     warbandName: warband.name,
     battlesPlayed: warband.battlesPlayed,
     funds,
-    band: warband.fighters.map((fighter) => ({ name: fighter.name, recruitId: fighter.recruitId, ...(fighter.leadsAs ? { leadsAs: fighter.leadsAs } : {}), recovering: isRecovering(fighter) })),
+    band: warband.fighters.map((fighter) => ({ name: fighter.name, recruitId: fighter.recruitId, ...(fighter.leadsAs ? { leadsAs: fighter.leadsAs } : {}), recovering: isRecovering(fighter), lastingInjuries: fighter.lastingInjuries })),
   };
 }
 

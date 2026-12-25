@@ -2,7 +2,7 @@ import type { Theme } from "../domain/model/theme";
 import type { WarbandType } from "../domain/model/warband";
 import type { PictureTaker } from "../presentation/camp/keptPictures";
 import { fighterPictureName } from "../presentation/camp/pictureNames";
-import type { CampLook, CampLooks } from "../presentation/camp/road/campLook";
+import type { CampFigure, CampLook, CampLooks, Likeness } from "../presentation/camp/road/campLook";
 
 /** A picture the camp's cards may show: what it is made from, and how to have it taken. */
 export interface CampPicture {
@@ -14,21 +14,23 @@ export interface CampPicture {
   readonly take: (taker: PictureTaker) => Promise<string | null>;
 }
 
-/** Every picture that any warband's camp may show, each once: its fighter types, whole and wounded. */
+/** Every picture that any warband's camp may show, each once: its fighter types, whole and wounded, and with each lasting injury that shows on them. Several of those at once are too many to make ahead, so they are taken live. */
 export function everyCampPicture(theme: Theme, looks: CampLooks): readonly CampPicture[] {
   const pictures = theme.warbandTypes.flatMap((warband) => fightersOf(warband, looks.lookFor(warband.id)));
   return [...new Map(pictures.map((picture) => [picture.name, picture])).values()];
 }
 
 function fightersOf({ recruits }: WarbandType, look: CampLook): readonly CampPicture[] {
-  return recruits.flatMap(({ id }) =>
-    [false, true].flatMap((wounded) => {
-      const figure = look.figureOf(id);
-      const name = fighterPictureName(look, id, wounded);
-      if (!figure || name === null) return [];
-      const { body, held, campClips } = figure;
-      const models = [body, ...held.map(({ model }) => model), ...(wounded && campClips ? [campClips] : [])];
-      return [{ name, models, posed: JSON.stringify(held), take: (taker: PictureTaker) => taker.fighter(look, id, wounded, null) }];
-    })
-  );
+  return recruits.flatMap(({ id: recruitId }) => {
+    const figure = look.figureOf({ recruitId });
+    if (!figure) return [];
+    return [[], ...Object.keys(figure.marks ?? {}).map((injury) => [injury])].flatMap((lastingInjuries) => [false, true].flatMap((wounded) => pictureOf(look, figure, { recruitId, lastingInjuries }, wounded)));
+  });
+}
+
+function pictureOf(look: CampLook, { body, held, campClips }: CampFigure, fighter: Likeness, wounded: boolean): readonly CampPicture[] {
+  const name = fighterPictureName(look, fighter, wounded);
+  if (name === null) return [];
+  const models = [body, ...held.map(({ model }) => model), ...(wounded && campClips ? [campClips] : [])];
+  return [{ name, models, posed: JSON.stringify(held), take: (taker) => taker.fighter(look, fighter, wounded, null) }];
 }

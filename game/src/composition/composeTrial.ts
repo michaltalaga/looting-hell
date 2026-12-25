@@ -16,6 +16,7 @@ import type { MoodChoice } from "../presentation/battle/tactics/moodPicker";
 import type { PlaceChoice } from "../presentation/battle/tactics/placePicker";
 import { grimBoard } from "../presentation/battle/grimBoard";
 import { grimScenery } from "../presentation/battle/grimScenery";
+import { injured } from "../presentation/battle/injuredFigure";
 import type { TrialFigures } from "../presentation/battle/trialFigure";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
 import { STAND_IN_FIGURE } from "../themes/trialBattle/dressedModels";
@@ -103,7 +104,13 @@ function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper): r
 
 /** A look that draws its fighters as these figures, and those whose kind has none among them as it did; somebody stands in for one it can't draw either. */
 function drawing(look: BoardLook, figures: TrialFigures): BoardLook {
-  return { ...look, figureOf: (order) => (order.figure ? figures(order.figure) : null) ?? look.figureOf(order) ?? figures(STAND_IN_FIGURE) };
+  return {
+    ...look,
+    figureOf: (order) => {
+      const figure = (order.figure ? figures(order.figure) : null) ?? look.figureOf(order) ?? figures(STAND_IN_FIGURE);
+      return figure && injured(figure, order.fighter.lastingInjuries);
+    },
+  };
 }
 
 /** The band size asked for in the address (`?fighters=12`), if a side may bring that many; else the smallest on offer. */

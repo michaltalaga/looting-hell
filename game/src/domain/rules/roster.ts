@@ -4,6 +4,7 @@ import type { MusterDraft } from "./effects";
 
 /** Drops everything the battle must not see: sources, and which gear came from home. */
 export function rosterFromDraft(draft: MusterDraft, warband: Warband, rating: number): BattleReadyRoster {
+  const injuriesOf = (fighterId: string) => warband.fighters.find(({ id }) => id === fighterId)?.lastingInjuries ?? [];
   return {
     warbandId: warband.id,
     warbandName: warband.name,
@@ -15,6 +16,7 @@ export function rosterFromDraft(draft: MusterDraft, warband: Warband, rating: nu
       recruitId: fighter.recruitId,
       stats: fighter.stats,
       equipment: fighter.equipment.map((item) => item.equipmentId),
+      lastingInjuries: injuriesOf(fighter.id),
     })),
     abilities: draft.abilities.map((ability) => ability.reference),
   };

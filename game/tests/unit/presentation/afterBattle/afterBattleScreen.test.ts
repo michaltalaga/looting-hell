@@ -12,8 +12,8 @@ import { style, twoLooks } from "../camp/campFixtures";
 const A_WHILE = 5000;
 const STILL_WAITING = 1000;
 
-const veteran = (id: string): VeteranModel => ({ fighterId: id, recruitId: "rioter", name: `Fighter ${id}`, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), gains: [] });
-const fallen = (id: string, fate: Fate): FallenModel => ({ ...veteran(id), fate, verdict: `${fate} verdict`, consequence: `${fate} consequence` });
+const veteran = (id: string): VeteranModel => ({ fighterId: id, recruitId: "rioter", lastingInjuries: [], name: `Fighter ${id}`, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), gains: [] });
+const fallen = (id: string, fate: Fate): FallenModel => ({ ...veteran(id), fate, verdict: `${fate} verdict`, consequence: `${fate} consequence`, scar: fate === "scarred" ? "lost-eye" : null });
 const MODEL: AftermathScreenModel = {
   kind: "aftermath",
   battleId: "battle",

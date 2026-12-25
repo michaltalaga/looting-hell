@@ -3,7 +3,9 @@ import type { CampSetting } from "../camp/campScene";
 import { pictureSlot } from "../camp/picture";
 import { el } from "../dom/elements";
 import { figureSvg } from "../games/figure";
+import type { Likeness } from "../camp/road/campLook";
 import type { AfterBattleView, AfterBattleViewMaker, Fought } from "./afterBattleView";
+import { scarred } from "./scarred";
 
 /** How tall a painted figure stands in for a picture that can't be taken, in pixels. */
 const STAND_IN_HEIGHT = 120;
@@ -21,7 +23,7 @@ class BandInPictures implements AfterBattleView {
   constructor(setting: CampSetting, fought: readonly Fought[]) {
     this.setting = setting;
     const sorted = [...fought.filter(({ fell }) => fell), ...fought.filter(({ fell }) => !fell)];
-    this.places = new Map(sorted.map((each) => [each.id, { fought: each, element: el("div", { className: "fought-place" }, this.pictureOf(each, each.fell), each.tag) }]));
+    this.places = new Map(sorted.map((each) => [each.id, { fought: each, element: el("div", { className: "fought-place" }, this.pictureOf(each, each, each.fell), each.tag) }]));
     this.element = el("div", { className: "after-battle-view in-pictures", attrs: { "data-view": "pictures", "data-state": "ready" } }, ...[...this.places.values()].map(({ element }) => element));
   }
 
@@ -34,7 +36,7 @@ class BandInPictures implements AfterBattleView {
     const place = this.places.get(fighterId);
     if (!place) return;
     place.element.classList.add(`fate-${fate}`);
-    if (!DOWN.has(fate)) place.element.firstElementChild?.replaceWith(this.pictureOf(place.fought, false));
+    if (!DOWN.has(fate)) place.element.firstElementChild?.replaceWith(this.pictureOf(place.fought, scarred(place.fought), false));
   }
 
   lookAtAll(): void {
@@ -45,8 +47,8 @@ class BandInPictures implements AfterBattleView {
     this.element.remove();
   }
 
-  private pictureOf({ recruitId, figure }: Fought, down: boolean): HTMLElement {
+  private pictureOf({ figure }: Fought, likeness: Likeness, down: boolean): HTMLElement {
     const { look, pictures } = this.setting;
-    return pictureSlot("fate-figure", (room) => pictures.fighter(look, recruitId, down, room), () => figureSvg(figure, STAND_IN_HEIGHT));
+    return pictureSlot("fate-figure", (room) => pictures.fighter(look, likeness, down, room), () => figureSvg(figure, STAND_IN_HEIGHT));
   }
 }

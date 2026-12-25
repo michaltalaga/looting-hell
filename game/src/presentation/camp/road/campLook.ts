@@ -8,6 +8,14 @@ export interface CampFigure extends FighterFigure {
   readonly campClips: string | null;
 }
 
+/** What says how somebody of the band is drawn. */
+export interface Likeness {
+  /** Their fighter type, by id. */
+  readonly recruitId: string;
+  /** The injuries they carry for good, by id, which show on their figure; none: they are whole. */
+  readonly lastingInjuries?: readonly string[];
+}
+
 /** What one warband's camp is made of. Every model is an address the page can read. */
 export interface CampLook {
   /** Where the band gathers. */
@@ -24,8 +32,8 @@ export interface CampLook {
   buildingModel(buildingId: string, level: number): string | null;
   /** What goes on at a building. */
   lifeAt(buildingId: string): BuildingLife;
-  /** A fighter type's figure, or null while it has none. */
-  figureOf(recruitId: string): CampFigure | null;
+  /** A fighter's figure, or null while their type has none. */
+  figureOf(fighter: Likeness): CampFigure | null;
 }
 
 /** Where the camp finds what a warband's camp is made of, by its type's id. */

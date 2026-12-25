@@ -75,7 +75,9 @@ function frameOf(fighters: readonly BattleFighter[], board: Board = BOARD, chose
     props: PROPS,
     sideIndex: (sideId) => (sideId === "south" ? 0 : 1),
     figureOf: (fighter) =>
-      fighter.recruitId === "plain"
+      fighter.recruitId === "one-eyed"
+        ? { body: modelPath("pixel-fighters", "rioter"), show: ["fighter"], tints: {}, held: [], lostEyes: [1] }
+        : fighter.recruitId === "plain"
         ? { body: modelPath("bodies", "man"), show: ["body", "head"], tints: {}, held: [club] }
         : { body: modelPath("pixel-fighters", "rioter"), show: ["fighter"], tints: {}, held: [] },
   };
@@ -134,6 +136,9 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     expect(drawn("eyes")).toBe(2);
     await show(frameOf([fighterOf("away", "south", { facing: { x: 0, z: 1 } })]));
     expect(drawn("eyes")).toBe(0);
+    // An eye lost for good is drawn from no side, the other one still is.
+    await show(frameOf([fighterOf("toward", "south", { recruitId: "one-eyed", facing: { x: 0, z: -1 } })]));
+    expect(drawn("eyes")).toBe(1);
   });
 
   it("lights the cells it is told to, and puts them out again", async () => {

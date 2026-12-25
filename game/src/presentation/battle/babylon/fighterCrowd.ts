@@ -4,6 +4,7 @@ import type { Activity, BattleFighter, BattleFighterId } from "../../../domain/b
 import type { Point } from "../../../domain/battle/point";
 import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents";
 import type { FighterFigure, HeldPart } from "../fighterFigure";
+import { injuryMeshes } from "../injuredFigure";
 import type { BakedBody, ClipRows } from "./bakedBody";
 import { BAKE_FPS, bakeBody, shownRow, stillAt, UNTINTED } from "./bakedBody";
 import type { HeldModel } from "./heldModel";
@@ -64,6 +65,7 @@ interface Shown {
 
 /** Where a fighter is drawn and the frame it shows, for what is drawn on it, such as lit eyes. */
 export interface FighterPose {
+  readonly figure: FighterFigure;
   readonly position: Vector3;
   /** Its turn about the upright, in radians: 0 faces +Z. */
   readonly turn: number;
@@ -120,7 +122,7 @@ export class FighterCrowd {
     for (const fighter of fighters) {
       present.add(fighter.id);
       const figure = figureOf(fighter);
-      const body = figure ? this.body(figure.body) : null;
+      const body = figure ? this.body(figure) : null;
       if (!figure || !body) continue;
       this.drawFighter(fighter, figure, body, time, elapsed);
     }
@@ -130,10 +132,10 @@ export class FighterCrowd {
 
   poseOf(fighterId: BattleFighterId, figure: FighterFigure | null): FighterPose | null {
     const shown = this.shown.get(fighterId);
-    const body = figure ? this.body(figure.body) : null;
-    if (!shown || !body) return null;
+    const body = figure ? this.body(figure) : null;
+    if (!shown || !figure || !body) return null;
     const placement = placementOf(shown.turn, shown.position.x, shown.position.z, new Matrix());
-    return { position: shown.position.clone(), turn: shown.turn, placement, row: shown.row, body };
+    return { figure, position: shown.position.clone(), turn: shown.turn, placement, row: shown.row, body };
   }
 
   /** Something happened in the battle just now: a fighter whom a blow has wounded reels, unless it falls or has something else to do, or the blow is taken back. */
@@ -148,7 +150,7 @@ export class FighterCrowd {
 
   /** How tall a figure stands, in metres; null while its body is loading. */
   heightOf(figure: FighterFigure): number | null {
-    return this.body(figure.body)?.height ?? null;
+    return this.body(figure)?.height ?? null;
   }
 
   /** Every body baked so far. */
@@ -290,14 +292,15 @@ export class FighterCrowd {
     return batch;
   }
 
-  private body(url: string): BakedBody | null {
+  private body(figure: FighterFigure): BakedBody | null {
+    const { body: url } = figure;
     const found = this.bodies.get(url);
     if (found === undefined) {
       this.bodies.set(
         url,
         this.library.get(url).then(
           (container) => {
-            const body = bakeBody(url, container, this.scene, PLAYED, { rates: RATES });
+            const body = bakeBody(url, container, this.scene, PLAYED, { rates: RATES, leftOut: injuryMeshes(figure) });
             for (const part of body.parts) this.dress.body(part.mesh);
             this.bodies.set(url, body);
           },

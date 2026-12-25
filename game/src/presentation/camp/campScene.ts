@@ -1,7 +1,7 @@
 import type { FigureModel } from "../../application/figures";
 import type { ImprovementStatus, MissionCardModel } from "../../application/view/viewModel";
 import type { LaidBoard, SheetStrip } from "../dom/board/missionBoardView";
-import type { CampLook } from "./road/campLook";
+import type { CampLook, Likeness } from "./road/campLook";
 import type { Room } from "./road/missionBoard";
 import type { Whereabouts } from "./road/whereabouts";
 
@@ -28,6 +28,7 @@ export interface SceneBuilding {
 export interface SceneFighter {
   readonly id: string;
   readonly recruitId: string;
+  readonly lastingInjuries: readonly string[];
   readonly figure: FigureModel;
   /** Whether they are hurt and miss battles. */
   readonly recovering: boolean;
@@ -67,8 +68,8 @@ export interface PictureRoom {
 
 /** Pictures of the band's figures, each taken the first time it is asked for; null where one can't be, or isn't wanted any more by the time its turn comes. */
 export interface CampPictures {
-  /** A fighter head to toe, with what they carry; a wounded one shows it. */
-  fighter(look: CampLook, recruitId: string, wounded: boolean, room: PictureRoom): Promise<string | null>;
+  /** A fighter head to toe, with what they carry and the injuries they have for good; a wounded one is down on a knee. */
+  fighter(look: CampLook, fighter: Likeness, wounded: boolean, room: PictureRoom): Promise<string | null>;
 }
 
 /** What a scene is drawn from: what the warband's camp is made of, and pictures of it. */

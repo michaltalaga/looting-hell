@@ -24,6 +24,8 @@ export interface LinedUpFighterModel {
   readonly fighterId: string;
   /** Their fighter type, by id: what they are drawn as. */
   readonly recruitId: string;
+  /** The injuries they carry for good, by id, which show on their figure. */
+  readonly lastingInjuries: readonly string[];
   readonly name: string;
   /** The fighter as a small painted figure, in their type's look. */
   readonly figure: FigureModel;
@@ -234,6 +236,8 @@ export interface VeteranModel {
   readonly fighterId: string;
   /** Their fighter type, by id: what they are drawn as. */
   readonly recruitId: string;
+  /** The injuries they came to the battle with for good, by id, which show on their figure. */
+  readonly lastingInjuries: readonly string[];
   readonly name: string;
   /** The fighter as a small painted figure, where no picture of them can be taken. */
   readonly figure: FigureModel;
@@ -249,6 +253,8 @@ export interface FallenModel extends VeteranModel {
   /** What befell them, such as "Cracked skull", and what it means for the band. */
   readonly verdict: string;
   readonly consequence: string;
+  /** The lasting injury it left them with, by id, which shows on their figure from then on; null for none. */
+  readonly scar: string | null;
 }
 
 export interface AftermathScreenModel {
@@ -328,6 +334,7 @@ export interface ChampionModel {
   readonly title: string;
   readonly name: string;
   readonly recruitId: string;
+  readonly lastingInjuries: readonly string[];
   /** The fighter as a small painted figure, where no picture of them can be taken. */
   readonly figure: FigureModel;
   readonly damage: string;

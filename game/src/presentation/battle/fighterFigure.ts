@@ -1,4 +1,4 @@
-import type { FighterLook, PartFit } from "../../domain/model/look";
+import type { FighterLook, InjuryMark, PartFit } from "../../domain/model/look";
 import type { ModelUrl } from "./modelCatalogue";
 
 /** A head part's place in a look for a fighter with no head at all. */
@@ -45,6 +45,12 @@ export interface FighterFigure {
   readonly held: readonly HeldPart[];
   /** What flies off it when it is wounded; none: blood. */
   readonly spills?: Spillage;
+  /** How its model can show each lasting injury, by the injury's id (`injured` in `injuredFigure.ts` has it do so); none: it shows none. */
+  readonly marks?: Readonly<Record<string, InjuryMark>>;
+  /** The lasting injuries it shows; none: it is whole. */
+  readonly injuries?: readonly string[];
+  /** The eyes it lost, as its model counts the two, for a look that draws eyes itself; none: it has both. */
+  readonly lostEyes?: readonly number[];
 }
 
 /** A look as models: null while its body has no model yet. Parts without a model are left out. */

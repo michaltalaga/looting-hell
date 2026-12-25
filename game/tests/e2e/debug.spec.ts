@@ -7,6 +7,9 @@ import { signInAs } from "./signInPage.ts";
 // What the tools do needs no 3D to be seen.
 test.use({ draws3d: false });
 
+/** The address of a fighter's picture that shows an eye lost for good. */
+const MARKED = /-lost-eye/;
+
 const debug = (page: Page) => page.getByTestId("debug");
 
 test("a guest's camp offers no debug tools", async ({ page }) => {
@@ -40,6 +43,7 @@ test.describe("on the computer that serves the game", () => {
     const statuses = page.getByTestId("statuses");
     const status = (label: string) => statuses.getByRole("button", { name: label });
     const save = statuses.getByRole("button", { name: "Save" });
+    const shown = card.locator(".fighter-card-figure img");
     await expect(status("Cracked skull")).toBeHidden();
     await statuses.getByText("Status").click();
     await expect(save).toBeDisabled();
@@ -53,12 +57,14 @@ test.describe("on the computer that serves the game", () => {
     await page.mouse.move(0, 0);
     await expect(card).toHaveScreenshot("statuses-chosen.png", { threshold: KIT_LAYOUT.threshold, stylePath: KIT_LAYOUT.stylePath });
     await expect(card).not.toContainText("Misses 2 missions with");
+    await expect(shown).not.toHaveAttribute("src", MARKED);
     await expect(fighters.last()).not.toContainText("cracked skull");
     await save.click();
     await expect(save).toBeDisabled();
     await expect(status("Cracked skull")).toHaveAttribute("aria-pressed", "true");
     await expect(fighters.last()).toContainText("cracked skull");
     await expect(card).toContainText("lost an eye");
+    await expect(shown).toHaveAttribute("src", MARKED);
 
     await status("Deep wounds").click();
     await expect(status("Cracked skull")).toHaveAttribute("aria-pressed", "false");
@@ -95,6 +101,8 @@ test.describe("on the computer that serves the game", () => {
 
     await page.reload();
     await expect(band(page)).toHaveCount(5);
+    await band(page).last().click();
+    await expect(shown).toHaveAttribute("src", MARKED);
     await takeMission(page);
     await expect(lineUp(page).filter({ hasText: name })).toBeDisabled();
   });

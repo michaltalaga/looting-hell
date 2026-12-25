@@ -71,11 +71,12 @@ function fold(label: string, contents: HTMLElement, open = false): HTMLElement {
   return el("details", { className: "statistics-fold", attrs: { name: FOLDS, ...(open ? { open: "" } : {}) } }, el("summary", { className: "fell" }, label), contents);
 }
 
-function championCard({ title, name, recruitId, figure, damage, detail }: ChampionModel, { look, pictures }: CampSetting): HTMLElement {
+function championCard(champion: ChampionModel, { look, pictures }: CampSetting): HTMLElement {
+  const { title, name, figure, damage, detail } = champion;
   return el(
     "figure",
     { className: "champion", attrs: { "data-testid": "champion" } },
-    pictureSlot("champion-figure", (room) => pictures.fighter(look, recruitId, false, room), () => figureSvg(figure, STAND_IN_HEIGHT)),
+    pictureSlot("champion-figure", (room) => pictures.fighter(look, champion, false, room), () => figureSvg(figure, STAND_IN_HEIGHT)),
     el("figcaption", {}, el("span", { className: "eyebrow" }, title), el("strong", { className: "fell champion-name" }, name), el("span", {}, damage), detail && el("span", { className: "muted small" }, detail)),
   );
 }

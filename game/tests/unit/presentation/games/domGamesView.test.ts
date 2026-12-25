@@ -7,7 +7,7 @@ import { LOOK } from "../camp/campFixtures";
 const LEADER: FigureModel = { name: "Mother Geertruy", role: "Matriarch", leader: true, skin: "#d9a882", upper: "#8a3a2a", lower: "#4a3b30", skirt: true, armour: "#6e6e6e", feet: "#3a2a1e", hat: true };
 const RIOTER: FigureModel = { ...LEADER, name: "Grietje", role: "Rioter", leader: false, skirt: false, armour: null, hat: false };
 
-const BAND: readonly BandMemberModel[] = [{ recruitId: "leader", figure: LEADER, recovering: false }, { recruitId: "rioter", figure: RIOTER, recovering: true }];
+const BAND: readonly BandMemberModel[] = [{ recruitId: "leader", lastingInjuries: [], figure: LEADER, recovering: false }, { recruitId: "rioter", lastingInjuries: [], figure: RIOTER, recovering: true }];
 const SAVED_AT = Date.UTC(2026, 11, 16, 12);
 
 const listOf = (confirming: boolean, guestNote: string | null = null, band = BAND): GamesViewModel => ({
@@ -56,7 +56,7 @@ describe("games screen in the DOM", () => {
       settingFor: (warband) => ({
         look: LOOK,
         pictures: {
-          fighter: (_look, recruitId, recovering) => {
+          fighter: (_look, { recruitId }, recovering) => {
             pictured.push([warband, recruitId, recovering]);
             return Promise.resolve(null);
           },

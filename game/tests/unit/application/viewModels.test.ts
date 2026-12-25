@@ -139,6 +139,7 @@ describe("camp screen", () => {
     expect(row).toMatchObject({
       detail: "Matriarch · cracked skull · lost an eye",
       wounds: ["cracked skull", "lost an eye"],
+      lastingInjuries: ["lost-eye"],
       badge: { text: "Misses 1 mission", tone: "ember" },
     });
     expect(row?.action).toMatchObject({
@@ -416,6 +417,7 @@ describe("aftermath screen", () => {
       {
         fighterId: "a",
         name: "A",
+        lastingInjuries: ["mangled-hand"],
         takenOutBy: "a devil",
         injuryId: "dead",
         died: true,
@@ -487,6 +489,7 @@ describe("aftermath screen", () => {
       ["B", "wounded", "Misses 3 missions"],
     ]);
     expect(model.fallen.map((f) => f.gains)).toEqual([[], ["+1 experience"], ["+1 experience"]]);
+    expect(model.fallen.map((f) => [f.lastingInjuries, f.scar])).toEqual([[["mangled-hand"], null], [[], "lost-eye"], [[], null]]);
     expect(model.standing.map((f) => [f.name, f.gains])).toEqual([["D", ["+3 experience", "Level up: +1 Move"]], ["E", ["+2 experience"]]]);
     expect(model.succession).toBeNull();
     expect(model.loot).toEqual([

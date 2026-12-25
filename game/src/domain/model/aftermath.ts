@@ -13,6 +13,8 @@ export interface FighterAftermath {
   readonly recruitId?: string;
   /** The leader's type, for one who had taken over from a leader before. */
   readonly leadsAs?: string;
+  /** The lasting injuries they came to the battle with; not known in an older save. */
+  readonly lastingInjuries?: readonly string[];
   readonly takenOutBy: string | null;
   readonly injuryId: string | null;
   readonly died: boolean;

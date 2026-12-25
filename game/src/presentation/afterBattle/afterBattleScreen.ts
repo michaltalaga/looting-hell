@@ -96,7 +96,7 @@ export class AfterBattleScreen {
 
   private shown(make: AfterBattleViewMaker): void {
     const { warbandType, fallen, standing } = this.model;
-    const view = make(this.parts.styles.settingFor(warbandType), inNoTellingOrder([...fallen.map((fighter) => this.fought(fighter, true)), ...standing.map((fighter) => this.fought(fighter, false))]));
+    const view = make(this.parts.styles.settingFor(warbandType), inNoTellingOrder([...fallen.map((fighter) => this.fought(fighter, true, fighter.scar)), ...standing.map((fighter) => this.fought(fighter, false, null))]));
     this.view = view;
     this.stage.replaceChildren(view.element);
     for (const { fighterId, fate } of fallen) if (this.learnt.has(fighterId)) view.showFate(fighterId, fate);
@@ -109,8 +109,8 @@ export class AfterBattleScreen {
     });
   }
 
-  private fought({ fighterId, recruitId, figure }: VeteranModel, fell: boolean): Fought {
-    return { id: fighterId, recruitId, figure, fell, tag: this.tags.get(fighterId) as HTMLElement };
+  private fought({ fighterId, recruitId, lastingInjuries, figure }: VeteranModel, fell: boolean, scar: string | null): Fought {
+    return { id: fighterId, recruitId, lastingInjuries, scar, figure, fell, tag: this.tags.get(fighterId) as HTMLElement };
   }
 
   /** The player asked what became of somebody. */

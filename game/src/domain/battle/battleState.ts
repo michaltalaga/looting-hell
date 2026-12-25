@@ -22,6 +22,8 @@ export interface BattleFighter {
   readonly sideId: SideId;
   readonly name: string;
   readonly recruitId: string;
+  /** The injuries it came with for good, by id, which show on it; none: it is whole. */
+  readonly lastingInjuries?: readonly string[];
   readonly stats: Stats;
   readonly at: Point;
   /** The direction it faces, not necessarily of length one: while it strikes, the way to its target and how far that is. */

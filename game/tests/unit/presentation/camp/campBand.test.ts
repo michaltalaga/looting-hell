@@ -11,7 +11,7 @@ import type { Pose } from "../../../../src/presentation/camp/road/poses";
 import { settle } from "./campFixtures";
 
 const PUBLIC = join(import.meta.dirname, "../../../../public");
-const RIOTER = campLooks().lookFor("mad-megs-mob").figureOf("rioter")!;
+const RIOTER = campLooks().lookFor("mad-megs-mob").figureOf({ recruitId: "rioter" })!;
 /** The soft shadow under somebody standing, in metres. */
 const SPOT = 1;
 /** As the fallen lie before they get up. */

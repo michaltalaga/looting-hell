@@ -33,3 +33,13 @@ export interface PartDefinition {
   readonly name: string;
   readonly fit: PartFit;
 }
+
+/** How a lasting injury shows on a figure: by meshes that its model holds for it, hidden until then. */
+export interface InjuryMark {
+  /** What is drawn of the figure once it has the injury, such as a peg leg. */
+  readonly adds: readonly string[];
+  /** What no longer is, such as the body with both its legs. */
+  readonly drops?: readonly string[];
+  /** Which of its two eyes is gone, as its model counts them, where a look draws the eyes itself. */
+  readonly lostEye?: 0 | 1;
+}

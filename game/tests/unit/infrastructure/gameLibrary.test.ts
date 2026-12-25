@@ -30,7 +30,7 @@ describe("games kept in the cloud", () => {
     expect(asked[0]?.init.method).toBe("POST");
     expect(asked[0]?.init.credentials).toBe("same-origin");
     expect(bodyOf(asked[0]?.init ?? {})).toEqual({
-      summary: { warbandTypeId: state.warband.typeId, warbandName: state.warband.name, battlesPlayed: 0, funds: state.funds, band: state.warband.fighters.map(({ name, recruitId }) => ({ name, recruitId, recovering: false })) },
+      summary: { warbandTypeId: state.warband.typeId, warbandName: state.warband.name, battlesPlayed: 0, funds: state.funds, band: state.warband.fighters.map(({ name, recruitId }) => ({ name, recruitId, recovering: false, lastingInjuries: [] })) },
       state: { version: SAVE_VERSION, campaign: state },
     });
   });

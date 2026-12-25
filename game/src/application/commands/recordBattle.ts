@@ -46,7 +46,7 @@ function firstAftermath(report: BattleReport, warband: Warband): AftermathRecord
       .map(({ result, fighter }) => ({
         fighterId: result.fighterId,
         name: fighter?.name ?? result.fighterId,
-        ...(fighter ? { recruitId: fighter.recruitId } : {}),
+        ...(fighter ? { recruitId: fighter.recruitId, lastingInjuries: fighter.lastingInjuries } : {}),
         ...(fighter?.leadsAs === undefined ? {} : { leadsAs: fighter.leadsAs }),
         takenOutBy: result.takenOut?.by ?? null,
         injuryId: null,

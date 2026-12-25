@@ -532,7 +532,7 @@ describe("DOM strategic view: the statistics", () => {
     title: "The whole campaign",
     subtitle: "1 battle",
     tallies: [{ label: "Played", value: "2 h 5 min", note: null }, { label: "Attacks", value: "12", note: "50% hit" }],
-    champion: { title: "Most damage", name: "Grietje", recruitId: "rioter", figure, damage: "20 damage", detail: null },
+    champion: { title: "Most damage", name: "Grietje", recruitId: "rioter", lastingInjuries: [], figure, damage: "20 damage", detail: null },
     fighters: [row("Grietje", 1), row("Trijn", 0.25)],
     purchases: [{ label: "Fighters", detail: "Rioter ×2", amount: "100 gold" }],
     funds: [{ label: "Wages", detail: "", amount: "−40" }],

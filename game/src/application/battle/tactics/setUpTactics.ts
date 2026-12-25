@@ -16,6 +16,8 @@ export interface FighterToField {
   readonly id: string;
   readonly name: string;
   readonly recruitId: string;
+  /** The injuries it carries for good, by id; none: it is whole. */
+  readonly lastingInjuries?: readonly string[];
   readonly stats: Stats;
   readonly weapons: readonly Weapon[];
 }
@@ -66,7 +68,7 @@ export function setUpTactics(setup: TacticalSetup): TacticalState {
 
 function toBattle(fighter: FighterToField, side: BattleSide, tactics: TacticalRules, at: Point): BattleFighter {
   const wounds = tactics.wounds(fighter.stats);
-  return { id: fighter.id, sideId: side.id, name: fighter.name, recruitId: fighter.recruitId, stats: fighter.stats, at, facing: { x: 0, z: 1 }, wounds, woundsLeft: wounds, route: [], activity: "idle", blow: null };
+  return { id: fighter.id, sideId: side.id, name: fighter.name, recruitId: fighter.recruitId, lastingInjuries: fighter.lastingInjuries ?? [], stats: fighter.stats, at, facing: { x: 0, z: 1 }, wounds, woundsLeft: wounds, route: [], activity: "idle", blow: null };
 }
 
 /** Each fighter on a cell of the zone picked by the dice, no two on one, facing the middle of the board; those that find no cell stay out. */

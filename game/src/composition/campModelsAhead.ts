@@ -12,6 +12,6 @@ export function campModelsAhead(warbands: readonly WarbandType[], looks: CampLoo
 const placeOf = ({ models, cemetery, gathering, roadside, sceneryModel }: CampLook) => [models.gate, models.bridge, cemetery.gate, cemetery.fence, cemetery.open, ...[...gathering.scenery, ...roadside].map(({ model }) => sceneryModel(model))];
 
 function fighterOf(look: CampLook, recruitId: string): readonly string[] {
-  const figure = look.figureOf(recruitId);
+  const figure = look.figureOf({ recruitId });
   return figure ? [figure.body, ...figure.held.map(({ model }) => model), ...(figure.campClips ? [figure.campClips] : [])] : [];
 }

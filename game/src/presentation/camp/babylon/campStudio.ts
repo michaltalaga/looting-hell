@@ -4,7 +4,7 @@ import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import type { StudioCanvasFactory } from "../../battle/babylon/studioCanvas";
 import type { PictureSize } from "../campScene";
 import type { PictureTaker } from "../keptPictures";
-import type { CampLook } from "../road/campLook";
+import type { CampLook, Likeness } from "../road/campLook";
 import { POSES } from "../road/poses";
 import { CampBand } from "./campBand";
 import type { StudioArt } from "./studioArt";
@@ -34,8 +34,8 @@ export class CampStudio implements PictureTaker {
     this.art = art;
   }
 
-  async fighter(look: CampLook, recruitId: string, wounded: boolean, room: PictureSize | null): Promise<string | null> {
-    const figure = look.figureOf(recruitId);
+  async fighter(look: CampLook, fighter: Likeness, wounded: boolean, room: PictureSize | null): Promise<string | null> {
+    const figure = look.figureOf(fighter);
     if (!figure) return null;
     const { width, height, away, down } = SHOT;
     const size = this.art.sizeFor({ width, height: height * WITH_WEAPON }, room);
@@ -44,7 +44,7 @@ export class CampStudio implements PictureTaker {
     try {
       const drawing = this.art.on(scene);
       const band = new CampBand(scene, new ModelLibrary(scene, this.readModel), drawing);
-      band.show([{ id: recruitId, figure, pose: POSES[wounded ? "crouch" : "stand"], x: 0, z: 0, turn: TURNED, height: 0 }]);
+      band.show([{ id: fighter.recruitId, figure, pose: POSES[wounded ? "crouch" : "stand"], x: 0, z: 0, turn: TURNED, height: 0 }]);
       await until(() => {
         band.update(0);
         return !band.loading;

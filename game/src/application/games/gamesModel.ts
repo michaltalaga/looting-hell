@@ -66,7 +66,7 @@ function savedGameCard(game: SavedGame, state: GamesState, context: CampaignCont
     gameId: game.id,
     warbandTypeId: game.warbandTypeId,
     warbandName: game.warbandName,
-    band: type ? game.band.map((fighter) => ({ recruitId: fighter.recruitId, figure: figureInBand(fighter.name, fighter, type), recovering: fighter.recovering })) : [],
+    band: type ? game.band.map((fighter) => ({ recruitId: fighter.recruitId, lastingInjuries: fighter.lastingInjuries ?? [], figure: figureInBand(fighter.name, fighter, type), recovering: fighter.recovering })) : [],
     fundsLabel: game.funds === null ? null : money(game.funds, context),
     timeLabel: campaignTime(game.battlesPlayed),
     savedAt: game.savedAt,
@@ -94,7 +94,7 @@ function warbandChoice(type: WarbandType, start: BandStart, context: CampaignCon
 function startingBand(type: WarbandType, roster: readonly StartingFighter[]): BandMemberModel[] {
   return roster.flatMap(({ name, recruitId }) => {
     const recruit = findRecruit(type, recruitId);
-    return recruit ? [{ recruitId, figure: figureOf(name, recruit), recovering: false }] : [];
+    return recruit ? [{ recruitId, lastingInjuries: [], figure: figureOf(name, recruit), recovering: false }] : [];
   });
 }
 

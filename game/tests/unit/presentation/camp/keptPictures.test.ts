@@ -8,7 +8,7 @@ const taker = { fighter: vi.fn<PictureTaker["fighter"]>(() => Promise.resolve("f
 const place = (isWanted: () => boolean, width = 300, height = 200) => ({ isWanted, laidOut: () => Promise.resolve({ width, height }) });
 const wanted = place(() => true);
 /** A look in which each type is drawn as a figure of its own. */
-const APART = { ...LOOK, figureOf: (recruitId: string) => ({ ...WOMAN, body: `/${recruitId}.glb` }) };
+const APART: typeof LOOK = { ...LOOK, figureOf: ({ recruitId }) => ({ ...WOMAN, body: `/${recruitId}.glb` }) };
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -20,12 +20,12 @@ describe("pictures of the camp", () => {
     const load = vi.fn(() => Promise.resolve(taker));
     const pictures = new KeptPictures(load);
     expect(load).not.toHaveBeenCalled();
-    expect(await pictures.fighter(LOOK, "rioter", false, wanted)).toBe("fighter.png");
-    await pictures.fighter(LOOK, "rioter", false, wanted);
+    expect(await pictures.fighter(LOOK, { recruitId: "rioter" }, false, wanted)).toBe("fighter.png");
+    await pictures.fighter(LOOK, { recruitId: "rioter" }, false, wanted);
     // Another type drawn as the same figure needs no picture of its own.
-    await pictures.fighter(LOOK, "looter", false, wanted);
+    await pictures.fighter(LOOK, { recruitId: "looter" }, false, wanted);
     expect(taker.fighter).toHaveBeenCalledOnce();
-    await pictures.fighter(LOOK, "rioter", true, wanted);
+    await pictures.fighter(LOOK, { recruitId: "rioter" }, true, wanted);
     expect(taker.fighter).toHaveBeenCalledTimes(2);
     expect(load).toHaveBeenCalledOnce();
   });
@@ -36,9 +36,9 @@ describe("pictures of the camp", () => {
     const pictures = new KeptPictures(() => Promise.resolve(slow));
     let inCamp = true;
     const whileInCamp = place(() => inCamp);
-    const [first, second, third] = ["rioter", "hag", "brute"].map((recruitId) => pictures.fighter(APART, recruitId, false, whileInCamp));
+    const [first, second, third] = ["rioter", "hag", "brute"].map((recruitId) => pictures.fighter(APART, { recruitId }, false, whileInCamp));
     // Asked for by two, a picture is taken while either still waits.
-    void pictures.fighter(APART, "brute", false, wanted);
+    void pictures.fighter(APART, { recruitId: "brute" }, false, wanted);
     await vi.waitFor(() => expect(taken).toHaveLength(1));
     inCamp = false;
     taken[0]?.("first.png");
@@ -48,7 +48,7 @@ describe("pictures of the camp", () => {
     taken[1]?.("third.png");
     expect(await third).toBe("third.png");
 
-    const again = pictures.fighter(APART, "hag", false, wanted);
+    const again = pictures.fighter(APART, { recruitId: "hag" }, false, wanted);
     await vi.waitFor(() => expect(taken).toHaveLength(3));
     taken[2]?.("second.png");
     expect(await again).toBe("second.png");
@@ -56,10 +56,10 @@ describe("pictures of the camp", () => {
 
   it("loads nothing for a picture nobody waits for, and takes none when they left while it loaded", async () => {
     const load = vi.fn(() => Promise.resolve(taker));
-    expect(await new KeptPictures(load).fighter(LOOK, "rioter", false, place(() => false))).toBeNull();
+    expect(await new KeptPictures(load).fighter(LOOK, { recruitId: "rioter" }, false, place(() => false))).toBeNull();
     expect(load).not.toHaveBeenCalled();
     const leftMeanwhile = place(() => load.mock.calls.length === 0);
-    expect(await new KeptPictures(load).fighter(LOOK, "rioter", false, leftMeanwhile)).toBeNull();
+    expect(await new KeptPictures(load).fighter(LOOK, { recruitId: "rioter" }, false, leftMeanwhile)).toBeNull();
     expect(load).toHaveBeenCalledOnce();
     expect(taker.fighter).not.toHaveBeenCalled();
   });
@@ -67,23 +67,23 @@ describe("pictures of the camp", () => {
   it("takes one picture for every place, unless each is made to fit places of one size", async () => {
     const small = place(() => true, 150, 100);
     const forAll = new KeptPictures(() => Promise.resolve(taker));
-    await forAll.fighter(LOOK, "rioter", false, wanted);
-    await forAll.fighter(LOOK, "rioter", false, small);
-    expect(taker.fighter.mock.calls).toEqual([[LOOK, "rioter", false, null]]);
+    await forAll.fighter(LOOK, { recruitId: "rioter" }, false, wanted);
+    await forAll.fighter(LOOK, { recruitId: "rioter" }, false, small);
+    expect(taker.fighter.mock.calls).toEqual([[LOOK, { recruitId: "rioter" }, false, null]]);
     taker.fighter.mockClear();
     const toFit = new KeptPictures(() => Promise.resolve(taker), "made to fit");
-    await toFit.fighter(LOOK, "rioter", false, wanted);
-    await toFit.fighter(LOOK, "rioter", false, wanted);
-    await toFit.fighter(LOOK, "rioter", false, small);
-    expect(taker.fighter.mock.calls).toEqual([[LOOK, "rioter", false, { width: 300, height: 200 }], [LOOK, "rioter", false, { width: 150, height: 100 }]]);
+    await toFit.fighter(LOOK, { recruitId: "rioter" }, false, wanted);
+    await toFit.fighter(LOOK, { recruitId: "rioter" }, false, wanted);
+    await toFit.fighter(LOOK, { recruitId: "rioter" }, false, small);
+    expect(taker.fighter.mock.calls).toEqual([[LOOK, { recruitId: "rioter" }, false, { width: 300, height: 200 }], [LOOK, { recruitId: "rioter" }, false, { width: 150, height: 100 }]]);
   });
 
   it("has none of a fighter with no figure, nor where none can be taken, and goes on with the next", async () => {
-    expect(await new KeptPictures(() => Promise.resolve(taker)).fighter(LOOK, "ghost", false, wanted)).toBeNull();
+    expect(await new KeptPictures(() => Promise.resolve(taker)).fighter(LOOK, { recruitId: "ghost" }, false, wanted)).toBeNull();
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    expect(await new KeptPictures(() => Promise.reject(new Error("no WebGL"))).fighter(LOOK, "rioter", false, wanted)).toBeNull();
+    expect(await new KeptPictures(() => Promise.reject(new Error("no WebGL"))).fighter(LOOK, { recruitId: "rioter" }, false, wanted)).toBeNull();
     taker.fighter.mockRejectedValueOnce(new Error("no such model"));
     const pictures = new KeptPictures(() => Promise.resolve(taker));
-    expect(await Promise.all([pictures.fighter(APART, "rioter", false, wanted), pictures.fighter(APART, "hag", false, wanted)])).toEqual([null, "fighter.png"]);
+    expect(await Promise.all([pictures.fighter(APART, { recruitId: "rioter" }, false, wanted), pictures.fighter(APART, { recruitId: "hag" }, false, wanted)])).toEqual([null, "fighter.png"]);
   });
 });

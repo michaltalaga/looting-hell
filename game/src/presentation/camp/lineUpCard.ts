@@ -7,10 +7,11 @@ import { pictureSlot } from "./picture";
 const STAND_IN_HEIGHT = 170;
 
 /** What a line-up card tells about its fighter. */
-export type LinedUp = Pick<SceneFighter, "id" | "recruitId" | "figure" | "recovering" | "level" | "wounds">;
+export type LinedUp = Pick<SceneFighter, "id" | "recruitId" | "lastingInjuries" | "figure" | "recovering" | "level" | "wounds">;
 
 /** A tall card with a fighter head to toe, their name, level and wounds underneath. It needs no camp around it: any screen may line a band up. */
-export function lineUpCard({ look, pictures }: CampSetting, { id, recruitId, figure, recovering, level, wounds }: LinedUp, press: () => void): HTMLButtonElement {
+export function lineUpCard({ look, pictures }: CampSetting, fighter: LinedUp, press: () => void): HTMLButtonElement {
+  const { id, figure, recovering, level, wounds } = fighter;
   return el(
     "button",
     {
@@ -18,7 +19,7 @@ export function lineUpCard({ look, pictures }: CampSetting, { id, recruitId, fig
       attrs: { type: "button", "data-fighter": id, "data-focus": `fighter:${id}`, "aria-label": `${figure.name}, ${figure.role}` },
       onClick: press,
     },
-    pictureSlot("line-up-figure", (room) => pictures.fighter(look, recruitId, recovering, room), () => figureSvg(figure, STAND_IN_HEIGHT)),
+    pictureSlot("line-up-figure", (room) => pictures.fighter(look, fighter, recovering, room), () => figureSvg(figure, STAND_IN_HEIGHT)),
     el("span", { className: "line-up-name fell" }, figure.name),
     el("span", { className: "line-up-level small" }, `${figure.role} · ${level}`),
     el("span", { className: `line-up-wounds small${wounds.length > 0 ? "" : " muted"}` }, wounds.join(", ") || "unhurt"),

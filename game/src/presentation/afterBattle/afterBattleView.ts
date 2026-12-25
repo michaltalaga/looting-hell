@@ -6,6 +6,10 @@ import type { CampSetting } from "../camp/campScene";
 export interface Fought {
   readonly id: string;
   readonly recruitId: string;
+  /** The injuries they came to the battle with for good, by id. */
+  readonly lastingInjuries: readonly string[];
+  /** The lasting injury this battle gave them, by id, which shows once their fate is; null for none. */
+  readonly scar: string | null;
   readonly figure: FigureModel;
   /** Whether they were taken out, so that nobody knows yet what became of them. */
   readonly fell: boolean;

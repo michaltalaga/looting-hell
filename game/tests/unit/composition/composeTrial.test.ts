@@ -192,7 +192,9 @@ describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURE
 
   it.each(EVERYONE)("%s has every mesh it shows, and every move the battle plays", async (kind) => {
     const body = (await bodyOf(kind))!;
-    expect(body.parts.map((part) => part.name).sort()).toEqual([...figureOf(kind)!.show].sort());
+    const { show, marks = {} } = figureOf(kind)!;
+    // Beside what it shows, only what it would with an injury for good.
+    expect(new Set(body.parts.map((part) => part.name))).toEqual(new Set([...show, ...Object.values(marks).flatMap(({ adds }) => adds)]));
     for (const clip of PLAYED) expect(body.clips.has(clip), clip).toBe(true);
     for (const { bone } of figureOf(kind)!.held) expect(body.sockets.has(bone), bone).toBe(true);
   });

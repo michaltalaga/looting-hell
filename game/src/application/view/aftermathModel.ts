@@ -81,12 +81,13 @@ function successionOf(record: AftermathRecord, state: CampaignState, context: Ca
 }
 
 function veteran(fighter: FighterAftermath, state: CampaignState, context: CampaignContext): VeteranModel {
-  const { recruitId = "", leadsAs } = fighter;
+  const { recruitId = "", leadsAs, lastingInjuries = [] } = fighter;
   const levels = fighter.advances.map((advance) => `Level up: ${signed(advance.amount)} ${statLabel(context, advance.statId)}`);
   return {
     fighterId: fighter.fighterId,
     name: fighter.name,
     recruitId,
+    lastingInjuries,
     figure: figureInBand(fighter.name, { recruitId, ...(leadsAs === undefined ? {} : { leadsAs }) }, warbandTypeOf(context, state.warband.typeId)),
     gains: fighter.died ? [] : [...(fighter.experienceGained > 0 ? [`${signed(fighter.experienceGained)} experience`] : []), ...levels],
   };
@@ -97,6 +98,7 @@ function fallen(fighter: FighterAftermath, state: CampaignState, context: Campai
   return {
     ...veteran(fighter, state, context),
     ...fateOf(outcome, state, context),
+    scar: outcome.kind === "lasting" ? fighter.injuryId : null,
     verdict: fighter.injuryId ? injuryName(context, fighter.injuryId) : NOTHING,
   };
 }

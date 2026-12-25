@@ -35,7 +35,7 @@ describe("what each warband's camp is made of", () => {
       }
     }
     for (const { id } of warband.recruits) {
-      const figure = look.figureOf(id);
+      const figure = look.figureOf({ recruitId: id });
       expect(figure && [figure.body, figure.campClips ?? "no moves for the camp", ...figure.held.map(({ model }) => model)].every(isMade), id).toBe(true);
     }
   });
@@ -55,8 +55,8 @@ describe("what each warband's camp is made of", () => {
     const [recruit] = first?.recruits ?? [];
     if (!first || !recruit) throw new Error("No fighters");
     const look = campLooks(undefined, [{ ...first, recruits: [{ ...recruit, figure: "never-made" }] }]).lookFor(first.id);
-    expect(look.figureOf(recruit.id)).not.toBeNull();
-    expect(look.figureOf("deleted-since")).toEqual(look.figureOf(recruit.id));
+    expect(look.figureOf({ recruitId: recruit.id })).not.toBeNull();
+    expect(look.figureOf({ recruitId: "deleted-since" })).toEqual(look.figureOf({ recruitId: recruit.id }));
     expect(look.buildingModel("nowhere", 1)).toBeNull();
     expect(look.lifeAt("nowhere")).toEqual({});
   });
@@ -65,7 +65,7 @@ describe("what each warband's camp is made of", () => {
     const [first] = LOOTING_HELL.warbandTypes;
     const [recruit] = first?.recruits ?? [];
     if (!first || !recruit) throw new Error("No fighters");
-    const figure = campLooks(undefined, [{ ...first, recruits: [{ ...recruit, figure: "hellhound" }] }]).lookFor(first.id).figureOf(recruit.id);
+    const figure = campLooks(undefined, [{ ...first, recruits: [{ ...recruit, figure: "hellhound" }] }]).lookFor(first.id).figureOf({ recruitId: recruit.id });
     expect(figure?.body).toContain("hellhound");
     expect(isMade(figure?.body ?? "")).toBe(true);
   });

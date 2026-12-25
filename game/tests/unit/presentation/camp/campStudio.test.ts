@@ -33,7 +33,7 @@ afterEach(() => {
 describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(PIXEL)]])("the camp's studio in %s", (_, { studio: studioArt }) => {
   it("takes a tall picture of a fighter, whole or wounded, and frees what drew it", async () => {
     const studio = new CampStudio(makeCanvas, read, studioArt);
-    const pictures = await Promise.all([studio.fighter(LOOK, "rioter", false, null), studio.fighter(LOOK, "rioter", true, null)]);
+    const pictures = await Promise.all([studio.fighter(LOOK, { recruitId: "rioter" }, false, null), studio.fighter(LOOK, { recruitId: "rioter" }, true, null)]);
     expect(pictures.every((picture) => /^[1-9]\d* meshes$/.test(picture ?? ""))).toBe(true);
     const [fighter] = sizes;
     expect(fighter?.[1]).toBeGreaterThan(fighter?.[0] ?? 0);
@@ -41,7 +41,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(PIXEL)]])("the
   });
 
   it("takes none of a fighter with no figure", async () => {
-    expect(await new CampStudio(makeCanvas, read, studioArt).fighter(LOOK, "ghost", false, null)).toBeNull();
+    expect(await new CampStudio(makeCanvas, read, studioArt).fighter(LOOK, { recruitId: "ghost" }, false, null)).toBeNull();
     expect(engines).toHaveLength(0);
   });
 
@@ -49,7 +49,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(PIXEL)]])("the
     const failing: StudioCanvasFactory = () => {
       throw new Error("no WebGL");
     };
-    await expect(new CampStudio(failing, read, studioArt).fighter(LOOK, "rioter", false, null)).rejects.toThrow();
+    await expect(new CampStudio(failing, read, studioArt).fighter(LOOK, { recruitId: "rioter" }, false, null)).rejects.toThrow();
   });
 });
 

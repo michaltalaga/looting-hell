@@ -300,13 +300,13 @@ describe("recordBattle", () => {
       winner: "draw",
       abilitiesUsed: [{ abilityId: "riot", round: 2 }],
     });
-    const outcome = attempt(mustering, { type: "recordBattle", report: battle }, deadly);
+    const outcome = attempt(updateFighter(mustering, matriarch.id, { lastingInjuries: ["mangled-hand"] }), { type: "recordBattle", report: battle }, deadly);
     if (!outcome.ok) throw new Error("refused");
     expect(outcome.events).toContainEqual({ type: "fighterDied", fighterId: matriarch.id });
     expect(outcome.state.musterSelection).not.toContain(matriarch.id);
     expect(outcome.state.lastAftermath?.outcome).toBe("draw");
     expect(outcome.state.lastAftermath?.abilitiesUsed).toEqual([{ abilityId: "riot", round: 2 }]);
-    expect(outcome.state.lastAftermath?.fighters[0]).toMatchObject({ died: true, recruitId: matriarch.recruitId });
+    expect(outcome.state.lastAftermath?.fighters[0]).toMatchObject({ died: true, recruitId: matriarch.recruitId, lastingInjuries: ["mangled-hand"] });
   });
 
   it("has the band remember the battle its dead fell in, whatever battles come after", () => {

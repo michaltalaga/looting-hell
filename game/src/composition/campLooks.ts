@@ -1,4 +1,5 @@
 import type { RecruitType, WarbandType } from "../domain/model/warband";
+import { injured } from "../presentation/battle/injuredFigure";
 import type { CampFigure, CampLook, CampLooks } from "../presentation/camp/road/campLook";
 import type { BuildingLife, Gathering } from "../presentation/camp/road/gathering";
 import type { TrialFigures } from "../presentation/battle/trialFigure";
@@ -42,6 +43,7 @@ function lookOf(warband: WarbandType, figures: TrialFigures): CampLook {
   const gathering = PLACES[gathersAt];
   if (!gathering) throw new Error(`${warband.id} gathers at ${gathersAt}, which is no gathering place`);
   const recruits = new Map(warband.recruits.map((recruit) => [recruit.id, figureOf(recruit, figures)]));
+  const standIn = dressed(STAND_IN_FIGURE, figures);
   return {
     gathering,
     roadside: ROADSIDE,
@@ -59,7 +61,10 @@ function lookOf(warband: WarbandType, figures: TrialFigures): CampLook {
     sceneryModel: modelAt,
     buildingModel: (id, level) => ((BUILDINGS[id]?.models ?? 0) >= level ? campModel(`${id}-${level}`) : null),
     lifeAt: (id) => BUILDINGS[id] ?? {},
-    figureOf: (recruitId) => recruits.get(recruitId) ?? dressed(STAND_IN_FIGURE, figures),
+    figureOf: ({ recruitId, lastingInjuries }) => {
+      const figure = recruits.get(recruitId) ?? standIn;
+      return figure && injured(figure, lastingInjuries);
+    },
   };
 }
 

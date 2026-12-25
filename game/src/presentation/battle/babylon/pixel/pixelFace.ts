@@ -1,6 +1,7 @@
 import { Matrix } from "@babylonjs/core";
 import type { Skeleton, TransformNode } from "@babylonjs/core";
 import type { BakedBody } from "../bakedBody";
+import type { FighterFigure } from "../../fighterFigure";
 import type { FighterPose } from "../fighterCrowd";
 
 /** The bone a pixel fighter's face is measured from. */
@@ -26,20 +27,25 @@ export interface PlacedFace {
   readonly face: PixelFace;
   /** Where the bone is that the face is measured from. */
   readonly head: Matrix;
+  /** Which of its eyes are gone. */
+  readonly lost: readonly number[];
 }
+
+/** Of a figure's look, what a face depends on. */
+type EyesOf = Pick<FighterFigure, "lostEyes">;
 
 /** What each body's model says of its face, looked up once. */
 const faces = new WeakMap<BakedBody, PixelFace | null>();
 
 /** The face on the bones of a figure that stands by itself; null for one whose model says nothing of it. */
-export function faceOn(skeleton: Skeleton): PlacedFace | null {
+export function faceOn(skeleton: Skeleton, { lostEyes = [] }: EyesOf = {}): PlacedFace | null {
   const socket = socketOf(skeleton);
   const face = socket && faceAt(socket);
-  return face ? { face, head: socket.computeWorldMatrix(true) } : null;
+  return face ? { face, head: socket.computeWorldMatrix(true), lost: lostEyes } : null;
 }
 
 /** The face of a fighter drawn from a baked body; null for one whose model says nothing of it: a plain body keeps the eyes it was made with. */
-export function faceInPose({ body, row, placement }: Pick<FighterPose, "body" | "row" | "placement">): PlacedFace | null {
+export function faceInPose({ figure: { lostEyes = [] }, body, row, placement }: Pick<FighterPose, "figure" | "body" | "row" | "placement">): PlacedFace | null {
   let face = faces.get(body);
   if (face === undefined) {
     const socket = socketOf(body.skeleton);
@@ -47,7 +53,7 @@ export function faceInPose({ body, row, placement }: Pick<FighterPose, "body" | 
     faces.set(body, face);
   }
   const places = body.sockets.get(FACE_SOCKET);
-  return face && places ? { face, head: Matrix.FromArray(places, row * FLOATS_PER_MATRIX).multiply(placement) } : null;
+  return face && places ? { face, head: Matrix.FromArray(places, row * FLOATS_PER_MATRIX).multiply(placement), lost: lostEyes } : null;
 }
 
 function socketOf(skeleton: Skeleton): TransformNode | null {

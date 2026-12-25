@@ -9,6 +9,7 @@ import type { HeldModel } from "../../battle/babylon/heldModel";
 import { fitMatrix, heldModelOf } from "../../battle/babylon/heldModel";
 import { InstanceBatch } from "../../battle/babylon/instanceBatch";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
+import { injuryMeshes } from "../../battle/injuredFigure";
 import type { CampFigure } from "../road/campLook";
 import type { Pose } from "../road/poses";
 import { OWN_CLIPS, poseShown } from "../road/poses";
@@ -34,7 +35,7 @@ export interface CastMember {
 }
 
 /** How someone in the camp holds their body now. */
-export type CampPose = Pick<FighterPose, "body" | "row" | "placement">;
+export type CampPose = Pick<FighterPose, "figure" | "body" | "row" | "placement">;
 
 /** One figure doing one thing, ready to be drawn by the graphics card for everybody who does it. */
 type Act = BakedBody | "waiting" | null;
@@ -119,7 +120,7 @@ export class CampBand {
       if (figure.show.includes(part.name)) this.batch(part.mesh, true).add(part.world.multiply(place).multiply(part.worldInverse), Color3.White(), setting);
     }
     const row = still ?? shownRow(this.time, clip, offset);
-    this.posed.push({ body, row, placement: place });
+    this.posed.push({ figure, body, row, placement: place });
     if (this.shadow && pose.raised === 0) this.shadow.add(under(body, row, this.shadow.mesh.getBoundingInfo().boundingBox.extendSize.x * 2).multiply(place));
     if (pose.holds) { for (const part of figure.held) this.drawHeld(part, body, row, place); }
   }
@@ -145,15 +146,15 @@ export class CampBand {
   private async readied(figure: CampFigure, clip: string, key: string): Promise<void> {
     try {
       const [container, lent] = await Promise.all([this.library.get(figure.body), OWN_CLIPS.has(clip) || !figure.campClips ? null : this.library.get(figure.campClips)]);
-      this.toBake.push(() => this.acts.set(key, this.baked(figure.body, container, clip, lent)));
+      this.toBake.push(() => this.acts.set(key, this.baked(figure, container, clip, lent)));
     } catch (error) {
       console.warn(`${key} couldn't be drawn`, error);
       this.acts.set(key, null);
     }
   }
 
-  private baked(url: string, container: AssetContainer, clip: string, lent: AssetContainer | null): BakedBody {
-    const body = bakeBody(url, container, this.scene, new Set([clip]), { lent: lent && { groups: lent.animationGroups, after: HANDS_CLOSED } });
+  private baked(figure: CampFigure, container: AssetContainer, clip: string, lent: AssetContainer | null): BakedBody {
+    const body = bakeBody(figure.body, container, this.scene, new Set([clip]), { lent: lent && { groups: lent.animationGroups, after: HANDS_CLOSED }, leftOut: injuryMeshes(figure) });
     for (const { mesh } of body.parts) {
       // The same figure doing something else is drawn with instances of its own.
       mesh.makeGeometryUnique();

@@ -63,6 +63,8 @@ export interface BakeOptions {
   readonly lent?: LentClips | null;
   /** Rows a second for the clips that need more than `BAKE_FPS`. */
   readonly rates?: ReadonlyMap<string, number>;
+  /** The meshes of the model that don't say how thick the body is, such as a peg in place of a leg it still has. */
+  readonly leftOut?: ReadonlySet<string>;
 }
 
 /** A mesh's name as the model gave it: glTF splits a mesh of several materials into primitives. */
@@ -80,7 +82,7 @@ export function sharedMesh(mesh: Mesh): SharedMesh {
  * socket's place, its arms held clear of the body, and all raised wherever it would be in the ground. Meshes that sit alike in the model share one
  * recording and one texture.
  */
-export function bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>, { lent = null, rates = new Map() }: BakeOptions = {}): BakedBody {
+export function bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>, { lent = null, rates = new Map(), leftOut = new Set() }: BakeOptions = {}): BakedBody {
   const copy = container.instantiateModelsToScene((name) => `baked ${name}`, true, { doNotInstantiate: true });
   const root = copy.rootNodes[0] as TransformNode;
   const skeleton = copy.skeletons[0];
@@ -111,8 +113,9 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
   const boneData = new Map(sources.map((source) => [source, new Float32Array(floatsPerRow * rowCount)]));
   const sockets = new Map([...socketNodes.keys()].map((name) => [name, new Float32Array(16 * rowCount)]));
   const joints = jointNodes.map(() => new Float32Array(3 * rowCount));
-  const makeElbowRoom = elbowRoomOf(skeleton, meshes);
-  const sinking = sinkingOf(skeleton, meshes);
+  const dressed = meshes.filter((mesh) => !leftOut.has(partName(mesh)));
+  const makeElbowRoom = elbowRoomOf(skeleton, dressed);
+  const sinking = sinkingOf(skeleton, dressed);
   const record = (row: number) => {
     for (const node of nodes) node.computeWorldMatrix(true);
     makeElbowRoom();

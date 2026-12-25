@@ -12,6 +12,8 @@ export interface FighterStatistics {
   readonly name: string;
   readonly recruitId: string;
   readonly leadsAs?: string;
+  /** Those they came to the battle with. */
+  readonly lastingInjuries: readonly string[];
   readonly battles: number;
   /** Null where no battle of theirs was noted. */
   readonly deeds: Deeds | null;
@@ -79,7 +81,7 @@ function battleIn({ number, played, events }: CampaignStep): readonly BattleStat
   const { aftermath } = recorded;
   const course = events.find((event) => event.type === "battleFought")?.course;
   const deeds = course ? deedsIn(course) : null;
-  const fighters = aftermath.fighters.map(({ fighterId, name, recruitId = "", leadsAs }) => ({ fighterId, name, recruitId, ...(leadsAs === undefined ? {} : { leadsAs }), battles: 1, deeds: deeds && (deeds.get(fighterId) ?? NO_DEEDS) }));
+  const fighters = aftermath.fighters.map(({ fighterId, name, recruitId = "", leadsAs, lastingInjuries = [] }) => ({ fighterId, name, recruitId, lastingInjuries, ...(leadsAs === undefined ? {} : { leadsAs }), battles: 1, deeds: deeds && (deeds.get(fighterId) ?? NO_DEEDS) }));
   return [{ step: number, aftermath, seconds: played ?? null, noted: deeds !== null, fighters }];
 }
 

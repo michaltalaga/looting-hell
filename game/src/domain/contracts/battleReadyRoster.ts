@@ -9,6 +9,8 @@ export interface RosterFighter {
   readonly recruitId: string;
   readonly stats: Stats;
   readonly equipment: readonly string[];
+  /** The injuries it carries for good, by id, which show on it; none: it is whole. What they cost it is in its numbers. */
+  readonly lastingInjuries?: readonly string[];
 }
 
 /**

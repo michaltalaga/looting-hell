@@ -19,6 +19,8 @@ export type { FigureModel } from "../figures";
 /** One of a band, as they stand with the others. */
 export interface BandMemberModel {
   readonly recruitId: string;
+  /** The injuries they carry for good, by id, which show on their figure. */
+  readonly lastingInjuries: readonly string[];
   readonly figure: FigureModel;
   /** Whether they are hurt and miss battles. */
   readonly recovering: boolean;

@@ -252,7 +252,7 @@ export class TacticsScreen implements TacticalView {
 
   private figureOf(fighter: BattleFighter): FighterFigure | null {
     const scene = this.scene as TacticsScene;
-    const key = `${fighter.sideId}/${fighter.recruitId}`;
+    const key = [fighter.sideId, fighter.recruitId, ...(fighter.lastingInjuries ?? [])].join("/");
     if (!this.figures.has(key)) {
       const warbandTypeId = scene.battle.shown.sides.find((side) => side.id === fighter.sideId)?.warbandTypeId ?? "";
       const fitOf = (partId: string) => scene.parts.find((part) => part.id === partId)?.fit ?? null;

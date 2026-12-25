@@ -13,6 +13,7 @@ export function linedUpFighter(fighter: Fighter, state: CampaignState, context: 
   return {
     fighterId: fighter.id,
     recruitId: fighter.recruitId,
+    lastingInjuries: fighter.lastingInjuries,
     name: fighter.name,
     figure: figureInBand(fighter.name, fighter, warbandTypeOf(context, state.warband.typeId)),
     recovering: isRecovering(fighter),

@@ -44,7 +44,7 @@ export const LOOK: CampLook = {
   sceneryModel: (model) => `/${model}.glb`,
   buildingModel: (id, level) => (id === "shrine" ? null : `/${id}-${level}.glb`),
   lifeAt: (id) => LIVES[id] ?? {},
-  figureOf: (recruitId) => (recruitId === "ghost" ? null : WOMAN),
+  figureOf: ({ recruitId }) => (recruitId === "ghost" ? null : WOMAN),
 };
 
 export const building = (id: string, level: number, more: Partial<SceneBuilding> = {}): SceneBuilding => ({
@@ -60,7 +60,7 @@ export const building = (id: string, level: number, more: Partial<SceneBuilding>
 
 export const fighter = (id: string, more: Partial<SceneFighter> & { readonly leader?: boolean } = {}): SceneFighter => {
   const { leader = false, ...rest } = more;
-  return { id, recruitId: "rioter", figure: { ...figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), leader }, recovering: false, owed: false, level: "Level 1", advances: 0, wounds: [], ...rest };
+  return { id, recruitId: "rioter", lastingInjuries: [], figure: { ...figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), leader }, recovering: false, owed: false, level: "Level 1", advances: 0, wounds: [], ...rest };
 };
 
 export const mission = (id: string): MissionCardModel => ({ missionId: id, name: `Raid the ${id}`, description: "", reward: ["10 gold"], guards: "imps, a handful", guardGroups: null, intel: { text: "Rough word", tone: "muted" } });
@@ -75,7 +75,7 @@ export const CAMP: CampSceneModel = {
 
 /** Pictures named for whom they show; none of a "ghost". */
 export const PICTURES: CampPictures = {
-  fighter: (_look, recruitId, wounded) => Promise.resolve(recruitId === "ghost" ? null : `${recruitId}${wounded ? "-hurt" : ""}.png`),
+  fighter: (_look, { recruitId }, wounded) => Promise.resolve(recruitId === "ghost" ? null : `${recruitId}${wounded ? "-hurt" : ""}.png`),
 };
 
 const notDrawnHere = () => Promise.reject(new Error("not drawn here"));

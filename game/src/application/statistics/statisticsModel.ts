@@ -127,9 +127,9 @@ function allDeeds(fighters: readonly FighterStatistics[]): Deeds {
   return together(fighters.filter(isNoted).map(({ deeds }) => deeds));
 }
 
-function championOf({ name, recruitId, leadsAs, deeds }: Noted, warbandTypeId: string, context: CampaignContext): ChampionModel {
+function championOf({ name, recruitId, leadsAs, lastingInjuries, deeds }: Noted, warbandTypeId: string, context: CampaignContext): ChampionModel {
   const figure = figureInBand(name, { recruitId, ...(leadsAs === undefined ? {} : { leadsAs }) }, warbandTypeOf(context, warbandTypeId));
-  return { title: "Most damage", name, recruitId, figure, damage: `${deeds.damage} damage`, detail: deeds.felled > 0 ? plural(deeds.felled, "enemy felled", "enemies felled") : null };
+  return { title: "Most damage", name, recruitId, lastingInjuries, figure, damage: `${deeds.damage} damage`, detail: deeds.felled > 0 ? plural(deeds.felled, "enemy felled", "enemies felled") : null };
 }
 
 function rowOf({ fighterId, name, deeds, battles }: Noted, most: number): DeedsRowModel {

@@ -10,7 +10,7 @@ const unread = () => Promise.reject(new Error("no model is needed to say which")
 
 describe("a camp's models fetched ahead", () => {
   it("are those of the look the game was left in", () => {
-    const leaderIn = (last: string | null) => new CampStyles(campStyles(unread), composeOptions({ read: () => last, write: () => undefined }).look).chosen.looks.lookFor("mad-megs-mob").figureOf("leader")?.body;
+    const leaderIn = (last: string | null) => new CampStyles(campStyles(unread), composeOptions({ read: () => last, write: () => undefined }).look).chosen.looks.lookFor("mad-megs-mob").figureOf({ recruitId: "leader" })?.body;
     expect(leaderIn(null)).toBeDefined();
     expect(leaderIn("3d")).toBe(leaderIn(null));
     expect(leaderIn("pixel-3")).not.toBe(leaderIn(null));

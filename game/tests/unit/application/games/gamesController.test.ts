@@ -92,7 +92,7 @@ describe("games screen", () => {
     const { warband } = fresh;
     const [leader, ...others] = warband.fighters;
     await library.create(fresh);
-    await library.create({ ...fresh, warband: { ...warband, battlesPlayed: 1, fighters: others.map((fighter, index) => (index === 0 ? { ...fighter, leadsAs: leader?.recruitId ?? "", condition: { kind: "recovering", injuryId: "leg", battlesToMiss: 2 } } : fighter)) } });
+    await library.create({ ...fresh, warband: { ...warband, battlesPlayed: 1, fighters: others.map((fighter, index) => (index === 0 ? { ...fighter, lastingInjuries: ["lost-eye"], leadsAs: leader?.recruitId ?? "", condition: { kind: "recovering", injuryId: "leg", battlesToMiss: 2 } } : fighter)) } });
     await library.create({ ...fresh, warband: { ...warband, battlesPlayed: 3, typeId: "gone" } });
     const { view } = await started({ library, ctx });
     const [gone, headless, first] = view.screen("list").games;
@@ -104,6 +104,7 @@ describe("games screen", () => {
     expect([first, headless, gone].map((game) => game?.timeLabel)).toEqual([0, 1, 3].map(campaignTime));
     // Whoever took over from a dead leader leads, hurt or not.
     expect(headless?.band.map(({ figure, recovering }) => [figure.leader, recovering])).toEqual(others.map((_, index) => [index === 0, index === 0]));
+    expect(headless?.band[0]?.lastingInjuries).toEqual(["lost-eye"]);
     expect(gone?.band).toEqual([]);
   });
 

@@ -1,6 +1,8 @@
 import type { AftermathScreenModel, FallenModel, VeteranModel } from "../../application/view/viewModel";
+import { scarred } from "../afterBattle/scarred";
 import type { CampSetting } from "../camp/campScene";
 import { pictureSlot } from "../camp/picture";
+import type { Likeness } from "../camp/road/campLook";
 import { figureSvg } from "../games/figure";
 import type { Emit } from "./elements";
 import { ARROW_ICON, actionButton, el, icon } from "./elements";
@@ -80,7 +82,7 @@ function fallenCard(fighter: FallenModel, setting: CampSetting): HTMLElement {
   return el(
     "article",
     { className: `card fate-card fate-${fighter.fate}`, attrs: { "data-fighter": fighter.fighterId, "data-fate": fighter.fate, "aria-label": `${fighter.name}: ${fighter.verdict}` } },
-    pictureOf(fighter, down, "fate-figure", FALLEN_FIGURE_HEIGHT, setting),
+    pictureOf(fighter, scarred(fighter), down, "fate-figure", FALLEN_FIGURE_HEIGHT, setting),
     el(
       "div",
       { className: "fate-text" },
@@ -97,14 +99,14 @@ function standingTile(fighter: VeteranModel, setting: CampSetting): HTMLElement 
   return el(
     "article",
     { className: "standing-tile", attrs: { "data-fighter": fighter.fighterId, "aria-label": fighter.name } },
-    pictureOf(fighter, false, "standing-figure", STANDING_FIGURE_HEIGHT, setting),
+    pictureOf(fighter, fighter, false, "standing-figure", STANDING_FIGURE_HEIGHT, setting),
     el("div", { className: "stack" }, el("span", { className: "name" }, fighter.name), ...gains(fighter)),
   );
 }
 
 /** The fighter head to toe, on their feet or down; a painted figure stands in where no picture can be taken. */
-function pictureOf(fighter: VeteranModel, down: boolean, className: string, standInHeight: number, { look, pictures }: CampSetting): HTMLElement {
-  return pictureSlot(className, (room) => pictures.fighter(look, fighter.recruitId, down, room), () => figureSvg(fighter.figure, standInHeight));
+function pictureOf(fighter: VeteranModel, likeness: Likeness, down: boolean, className: string, standInHeight: number, { look, pictures }: CampSetting): HTMLElement {
+  return pictureSlot(className, (room) => pictures.fighter(look, likeness, down, room), () => figureSvg(fighter.figure, standInHeight));
 }
 
 function gains(fighter: VeteranModel): HTMLElement[] {
