@@ -1,11 +1,17 @@
 {
   "scaling": "whole",
-  "shape": "circle",
-  "width": 176,
-  "height": 176,
-  "border": 0,
-  "ink": "#1b0809",
+  "width": 160,
+  "height": 160,
+  "cornerWidth": 0,
+  "cornerHeight": 0,
+  "reach": 28,
+  "paper": "#381412",
+  "ink": "#f0dcc4",
+  "accent": "#e0b868",
   "looks": [
-    "normal"
+    "normal",
+    "hover",
+    "pressed",
+    "disabled"
   ]
 }

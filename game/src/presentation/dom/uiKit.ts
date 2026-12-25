@@ -1,15 +1,21 @@
-/** How a piece fits any size: nine parts whose corners stay, scaled as a whole, or at its own size. */
+/** How a piece fits any size: nine parts whose corners stay and whose edges and middle stretch, scaled as a whole, or at its own size. */
 export type PieceScaling = "nine-slice" | "whole" | "fixed";
 
-/** One piece of a warband's UI kit, such as its window frame, as the editor made it from the warband's concept art. */
+/** One piece of a warband's UI kit, such as its window frame, as the editor made it of the warband's materials. */
 export interface KitPiece {
   readonly scaling: PieceScaling;
-  /** Its size in pixels, and how far its corners reach in from each side. */
+  /** Its picture's size in pixels, and its corners', counted from the picture's edge. */
   readonly width: number;
   readonly height: number;
-  readonly border: number;
-  /** The colour text is written in on it, or null to keep the game's own. */
+  readonly cornerWidth: number;
+  readonly cornerHeight: number;
+  /** How far its picture goes past the edge of what wears it, in pixels: its torn edge and its shadow. */
+  readonly reach: number;
+  /** Its own plain colour, or null when it has none. */
+  readonly paper: string | null;
+  /** The colours to write in on it, its text and what stands out in it, or null to keep the game's own. */
   readonly ink: string | null;
+  readonly accent: string | null;
   /** Where each of its looks is: `normal`, and those it has of `hover`, `pressed` and `disabled`. */
   readonly looks: ReadonlyMap<string, string>;
 }
@@ -25,16 +31,22 @@ export interface UiKits {
 /** Pieces are made at twice the size they are drawn, so they stay sharp on fine screens. */
 const PIXELS_PER_CSS_PIXEL = 2;
 
-/** The class that turns a piece on, and the variables its rules read: its pictures, where to cut them, how wide its edges are drawn, its ink. */
+/** The class that turns a piece on, and the variables its rules read: each of its looks as a whole `border-image`, its plain colour and its inks. */
 export function kitStyle(kit: UiKit): { readonly classes: readonly string[]; readonly variables: Readonly<Record<string, string>> } {
   const variables: Record<string, string> = {};
   for (const [id, piece] of kit) {
-    for (const [look, url] of piece.looks) variables[`--kit-${id}-${look}`] = `url("${url}")`;
-    variables[`--kit-${id}-slice`] = String(piece.border);
-    variables[`--kit-${id}-edge`] = `${piece.border / PIXELS_PER_CSS_PIXEL}px`;
+    for (const [look, url] of piece.looks) variables[`--kit-${id}-${look}`] = borderImage(piece, url);
+    if (piece.paper) variables[`--kit-${id}-paper`] = piece.paper;
     if (piece.ink) variables[`--kit-${id}-ink`] = piece.ink;
+    if (piece.accent) variables[`--kit-${id}-accent`] = piece.accent;
   }
   return { classes: [...kit.keys()].map((id) => `kit-${id}`), variables };
+}
+
+/** A look of a piece as the browser draws it round what wears it, over its edge by the piece's reach. A piece without corners is all middle, so it is scaled whole. */
+function borderImage({ cornerWidth, cornerHeight, reach }: KitPiece, url: string): string {
+  const px = (pixels: number) => `${pixels / PIXELS_PER_CSS_PIXEL}px`;
+  return `url("${url}") ${cornerHeight} ${cornerWidth} fill / ${px(cornerHeight)} ${px(cornerWidth)} / ${px(reach)} stretch`;
 }
 
 /**

@@ -97,7 +97,6 @@ const coverPicture = (page: Page) => cover(page).locator(".cover-picture img");
 const colours = (page: Page) => cover(page).locator(".swatch").evaluateAll((swatches) => swatches.map((swatch) => swatch.getAttribute("title")));
 /** Pictures of concept art to upload, from the gallery's test pictures. */
 const CONCEPT_ART = join(ADMIN_CONCEPT_ART, "megs-mob.jpg");
-const OTHER_CONCEPT_ART = join(ADMIN_CONCEPT_ART, "dulle-griet.jpg");
 const uploadConceptArt = (page: Page, file: string) => page.getByLabel("Choose the concept art file").setInputFiles(file);
 /** What folds away under a warband's concept art: how to change it. */
 const changeConceptArt = (page: Page) => cover(page).locator("details > summary").click();
@@ -920,17 +919,20 @@ test("a warband's concept art comes first: uploaded, or drawn from its prompt an
   expect(saved.prompt).toContain("landsknecht");
 });
 
-test("a warband's page shows its UI kit: Generate makes what is missing, and new concept art only marks the pieces out of date", async ({ page }) => {
+test("a warband's page shows its UI kit: Generate makes what is missing from what the kit is said to be made of, and saying something else only marks the pieces out of date", async ({ page }) => {
   await page.goto("/#record/warbands/landsknechts");
   const kit = page.locator("[data-grid-row='ui-kits/landsknechts']");
   await expect(kit).toBeHidden();
   await turnTo(page, "UI kit");
   await expect(kit).toBeVisible();
-  await expect(kit).toContainText("Give the warband its concept art first");
+  await expect(kit).toContainText("Say what it is made of first");
   const pieces = await kit.locator("[data-cell]").count();
   expect(pieces).toBeGreaterThan(1);
   await expect(kit.locator("[data-state='cannot']")).toHaveCount(pieces);
-  await uploadConceptArt(page, CONCEPT_ART);
+  const madeOf = page.locator("summary", { hasText: "What it is made of" });
+  await madeOf.click();
+  for (const [part, words] of [["Cards and notes", "A blank sheet of drum skin"], ["Buttons", "A blank strip of slashed wool"], ["The main button", "A blank strip of red wool"], ["Round seals", "A round brass coin, worn blank"]] as const) await page.getByLabel(part, { exact: true }).fill(words);
+  await madeOf.click();
   await expect(kit.locator("[data-state='missing']")).toHaveCount(pieces);
   await kit.getByRole("button", { name: "Generate what UI kit is missing" }).click();
   await expect(kit.locator("[data-state='ready']")).toHaveCount(pieces, { timeout: DRAWN.timeout * pieces });
@@ -942,7 +944,8 @@ test("a warband's page shows its UI kit: Generate makes what is missing, and new
   await page.mouse.move(0, 0);
   await page.locator("main.main").evaluate((main) => main.scrollTo({ top: 0, behavior: "instant" }));
   await expect(page).toHaveScreenshot("warband-ui-kit.png", { ...pageAlone(page), stylePath: UI_KIT_PAGE_LAYOUT, mask: [stage(page), page.locator("main.main img")] });
-  await uploadConceptArt(page, OTHER_CONCEPT_ART);
+  await madeOf.click();
+  await page.getByLabel("Mood of all of them", { exact: true }).fill("Loud and proud");
   await expect(kit.locator("[data-state='outdated']")).toHaveCount(pieces);
   await expect(kit.locator("[data-cell] img")).toHaveCount(pieces);
 });

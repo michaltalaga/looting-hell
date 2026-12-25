@@ -22,6 +22,7 @@ import { WARBAND_TABS } from "./warbandTabs.ts";
 import { BODIES as MODEL_BODIES } from "./wardrobe/bodies.ts";
 import { FIGURES, FIGURES_CHECK, figureField, newFigure } from "./wardrobe/figures.ts";
 import { UI_KIT_GRID_OF } from "./uiKit/uiKitGrid.ts";
+import { UI_LOOK_FIELD } from "./uiKit/uiLook.ts";
 import type { FighterDesign } from "./fighters/fighterDesign.ts";
 import { fighterGrid } from "./fighters/fighterGrid.ts";
 import { suggestedPrice } from "./fighterPrice.ts";
@@ -158,6 +159,7 @@ function warbands(numbers: GameNumbers, fighters: FighterDesign): Collection {
       titleKey: "name",
       fields: [
         ...ART_FIELDS,
+        UI_LOOK_FIELD,
         ID,
         NAME,
         { kind: "text", key: "tagline", label: "Tagline", long: true },

@@ -1,0 +1,103 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { AiJobs } from "../../../ai/aiJobs.ts";
+import { groundOf, standsOut } from "../ground.ts";
+import { withNormal } from "../kitStep.ts";
+import type { PieceStep, PieceWork } from "../kitStep.ts";
+import type { Box, Picture } from "../picture.ts";
+import type { PictureFiles } from "../pictureFiles.ts";
+import type { UiComponent } from "../uiComponents.ts";
+
+/** The model that draws the pieces: it draws a thing alone on a plain ground as asked, and its pictures may be used commercially (MIT). */
+export const DRAW_MODEL = "ming-image-0.2-design";
+/** The grounds a piece is drawn on, the next one where it can't be told from the one before: a pale piece is cut out cleanest from black, a dark one from white. */
+const GROUNDS = ["black", "white"] as const;
+type GroundColour = (typeof GROUNDS)[number];
+/** A piece whose middle stands out less than this from its ground, of 255, is drawn again on the next. */
+const TELLS_APART = 40;
+/** The part of the picture that surely is the piece: this share of each side, round its middle. */
+const SURE_SHARE = 0.25;
+
+/** The picture AI draws holds about this many pixels, its longer side at most `LONGEST`, each side a multiple of `SIDE_STEP`. */
+const PIXELS = 1_000_000;
+const LONGEST = 1536;
+const SIDE_STEP = 64;
+/** The ground left round the piece, as a share of its longer side: enough that AI cuts nothing off. */
+const MARGIN_SHARE = 0.3;
+
+const NEGATIVE = "writing, letters, numbers, text, handwriting, signature, watermark, hands, people, perspective, tilted, cropped, table, wall, shadow";
+
+/** Steps between the seeds of one piece's tries, so each try draws anew. */
+const SEED_PER_VARIATION = 7919;
+const SEED_RANGE = 2147483647;
+
+/** What AI is told to draw: the piece in the warband's words and with the note on what to change, alone on the ground and empty, so that it can be cut out and written on. */
+export function drawPrompt(work: PieceWork, ground: GroundColour): string {
+  const { component, style, steer } = work;
+  return [
+    sentence(style.material),
+    "Its middle is completely clean, with no stains and no spots.",
+    ...(steer.note.trim() ? [`Above all: ${sentence(steer.note)}`] : []),
+    `Seen perfectly flat and straight from the front, ${component.description.replace(/[.\s]+$/, "")}, lying alone on a plain flat pure ${ground} background with wide ${ground} margins on every side, no shadow around it.`,
+    "It is empty and left free to write on: no writing, no letters, no symbols, no picture anywhere.",
+    ...(style.mood ? [sentence(style.mood)] : []),
+  ].join(" ");
+}
+
+function sentence(words: string): string {
+  return `${words.trim().replace(/[.\s]+$/, "")}.`;
+}
+
+/** A seed of the warband's own for each piece and try: the same words, piece and try draw the same picture again. */
+export function drawSeed(work: PieceWork): number {
+  let seed = (work.style.seed + work.steer.variation * SEED_PER_VARIATION) % SEED_RANGE;
+  for (const letter of work.component.id) seed = (seed * 31 + letter.charCodeAt(0)) % SEED_RANGE;
+  return seed;
+}
+
+/** The size AI draws a piece at: the piece's own shape with the ground round it. */
+export function drawnSize(component: Pick<UiComponent, "width" | "height">): { readonly width: number; readonly height: number } {
+  const margin = Math.max(component.width, component.height) * MARGIN_SHARE;
+  const [width, height] = [component.width + margin, component.height + margin];
+  const scale = Math.min(Math.sqrt(PIXELS / (width * height)), LONGEST / Math.max(width, height));
+  const side = (pixels: number) => Math.max(1, Math.round((pixels * scale) / SIDE_STEP)) * SIDE_STEP;
+  return { width: side(width), height: side(height) };
+}
+
+/** Has AI draw the piece alone on a plain ground, from words alone. Uses the AI jobs given (tAIverns, or the tests' stand-in). */
+export function drawStep(ai: AiJobs, files: PictureFiles, jobKey: (input: unknown) => string): PieceStep {
+  return {
+    id: "draw",
+    async run(work, say) {
+      const folder = await mkdtemp(join(tmpdir(), "looting-hell-ui-"));
+      try {
+        let best: { readonly picture: Picture; readonly apart: number } | null = null;
+        for (const ground of GROUNDS) {
+          const picture = await drawnOn(ground, work, folder, say);
+          const apart = standsOut(picture, groundOf(picture).colour, middleOf(picture));
+          if (!best || apart > best.apart) best = { picture, apart };
+          if (apart >= TELLS_APART) break;
+          say(`The piece can hardly be told from the ${ground} ground.`);
+        }
+        return best ? withNormal(work, best.picture) : work;
+      } finally {
+        await rm(folder, { recursive: true, force: true });
+      }
+    },
+  };
+
+  async function drawnOn(ground: GroundColour, work: PieceWork, folder: string, say: (line: string) => void): Promise<Picture> {
+    const input = { prompt: drawPrompt(work, ground), negativePrompt: NEGATIVE, ...drawnSize(work.component), seed: drawSeed(work) };
+    const [result] = await ai.run({ kind: "image.generate", model: DRAW_MODEL, todos: [{ input }], tags: ["ui", work.component.id], key: jobKey({ model: DRAW_MODEL, input }) }, folder, say);
+    if (!result || "failed" in result) throw new Error(`The drawing failed: ${result && "failed" in result ? result.failed : "no result"}`);
+    const [file] = result.files;
+    if (!file) throw new Error("AI drew no picture");
+    return files.read(file);
+  }
+}
+
+function middleOf({ width, height }: Picture): Box {
+  const [across, down] = [Math.max(1, Math.round(width * SURE_SHARE)), Math.max(1, Math.round(height * SURE_SHARE))];
+  return { x: Math.floor((width - across) / 2), y: Math.floor((height - down) / 2), width: across, height: down };
+}

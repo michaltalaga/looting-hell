@@ -260,15 +260,16 @@ test("the keyboard can drive the camp", async ({ page }) => {
 
 test("the camp wears its warband's UI kit", async ({ page }) => {
   const app = page.locator("#app");
-  for (const piece of ["window", "tooltip", "button", "token"]) await expect(app).toHaveClass(new RegExp(`\\bkit-${piece}\\b`));
+  for (const piece of ["card", "note", "button", "main-button", "token"]) await expect(app).toHaveClass(new RegExp(`\\bkit-${piece}\\b`));
   /** The file a CSS picture value names, without its folder. */
   const fileOf = (value: string) => /url\("?([^")]+)"?\)/.exec(value)?.[1]?.split("/").pop() ?? "none";
   const piece = (name: string) => app.evaluate((element, variable) => getComputedStyle(element).getPropertyValue(variable), `--kit-${name}`).then(fileOf);
   const shown = (locator: ReturnType<Page["locator"]>) => locator.evaluate((element) => getComputedStyle(element).borderImageSource).then(fileOf);
   const toMainMenu = page.getByRole("button", { name: "Main menu" });
-  await expect.poll(() => page.locator(".coffer-token").evaluate((element) => getComputedStyle(element).backgroundImage).then(fileOf)).toBe(await piece("token-normal"));
+  await expect.poll(() => shown(page.locator(".coffer-token"))).toBe(await piece("token-normal"));
   const jaw = await building(page, "gaping-jaw");
-  await expect.poll(() => shown(jaw)).toBe(await piece("tooltip-normal"));
+  await expect.poll(() => shown(jaw)).toBe(await piece("card-normal"));
+  await expect.poll(() => shown(jaw.locator(".card-foot .button"))).toBe(await piece("main-button-normal"));
   await expect.poll(() => shown(toMainMenu)).toBe(await piece("button-normal"));
   await toMainMenu.hover();
   await expect.poll(() => shown(toMainMenu)).toBe(await piece("button-hover"));

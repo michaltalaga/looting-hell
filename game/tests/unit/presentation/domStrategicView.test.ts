@@ -664,7 +664,7 @@ describe("DOM strategic view: UI kit", () => {
   it("dresses its element in the warband's UI kit", async () => {
     const element = document.createElement("div");
     const asked: string[] = [];
-    const kits = { kitFor: (warband: string) => (asked.push(warband), Promise.resolve(new Map([["token", { scaling: "whole" as const, width: 9, height: 9, border: 0, ink: null, looks: new Map([["normal", "t.webp"]]) }]]))) };
+    const kits = { kitFor: (warband: string) => (asked.push(warband), Promise.resolve(new Map([["token", { scaling: "whole" as const, width: 9, height: 9, cornerWidth: 0, cornerHeight: 0, reach: 0, paper: null, ink: null, accent: null, looks: new Map([["normal", "t.webp"]]) }]]))) };
     const themed = new DomStrategicView(element, CAMP, QUESTS, kits);
     themed.render({ ...modelOf(camp), uiKit: "mob" });
     await Promise.resolve();

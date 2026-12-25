@@ -1,0 +1,17 @@
+{
+  "scaling": "nine-slice",
+  "width": 608,
+  "height": 160,
+  "cornerWidth": 104,
+  "cornerHeight": 40,
+  "reach": 32,
+  "paper": "#48100f",
+  "ink": "#f0dcc4",
+  "accent": "#e0b868",
+  "looks": [
+    "normal",
+    "hover",
+    "pressed",
+    "disabled"
+  ]
+}

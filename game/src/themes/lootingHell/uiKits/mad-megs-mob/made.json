@@ -1,35 +1,76 @@
 {
   "button": {
-    "recipe": 1,
-    "theme": {
-      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
-      "styleWords": [
-        "Franco-Belgian ligne claire comic",
-        "clean even black outlines",
-        "flat bright colours",
-        "no hatching",
-        "vivid saturated colours"
-      ],
-      "palette": [
-        "#ea8d23",
-        "#483b3c",
-        "#edac45",
-        "#1b0809",
-        "#c4180f",
-        "#908661",
-        "#f3ce63",
-        "#bf571a"
-      ],
+    "recipe": 2,
+    "look": {
+      "material": "A short blank strip of old bone-coloured parchment with torn uneven edges and faint creases, pinned down by two rusted iron rivets, a round one near its left end and a round one near its right end.",
+      "mood": "Oppressive, silent, hopeless grimdark mood: a medieval crusade that never ended, before the gate of hell. Almost monochrome: soot black, dirty bone, rust brown. Hand-painted grimdark illustration with etched grain, matte, worn and dirty, dim cold light. No gold, no glow, no fire, no fantasy crest.",
       "seed": 901
     },
     "component": {
       "id": "button",
-      "description": "a button: a sturdy plaque with a raised border",
+      "description": "a long low rectangle about five times as wide as it is tall, with straight sides",
+      "madeOf": "button",
       "scaling": "nine-slice",
-      "shape": "rounded",
-      "width": 192,
-      "height": 64,
-      "border": 20,
+      "shape": "rectangle",
+      "width": 480,
+      "height": 104,
+      "cornerWidth": 80,
+      "cornerHeight": 16,
+      "reach": 8,
+      "states": {
+        "hover": true,
+        "pressed": true,
+        "disabled": true
+      }
+    },
+    "steer": {
+      "note": "",
+      "variation": 3
+    }
+  },
+  "card": {
+    "recipe": 2,
+    "look": {
+      "material": "A blank sheet of old bone-coloured parchment, an edict nailed up with four small rusted iron nails seen from the front as round nail heads, one in each corner close to the edge, with creases, water stains, a little mud at the very edges and torn uneven edges.",
+      "mood": "Oppressive, silent, hopeless grimdark mood: a medieval crusade that never ended, before the gate of hell. Almost monochrome: soot black, dirty bone, rust brown. Hand-painted grimdark illustration with etched grain, matte, worn and dirty, dim cold light. No gold, no glow, no fire, no fantasy crest.",
+      "seed": 901
+    },
+    "component": {
+      "id": "card",
+      "description": "an upright rectangle a little taller than it is wide, with straight sides",
+      "madeOf": "sheet",
+      "scaling": "nine-slice",
+      "shape": "rectangle",
+      "width": 480,
+      "height": 640,
+      "cornerWidth": 96,
+      "cornerHeight": 96,
+      "reach": 14,
+      "states": {
+        "hover": false,
+        "pressed": false,
+        "disabled": false
+      }
+    }
+  },
+  "main-button": {
+    "recipe": 2,
+    "look": {
+      "material": "A short blank strip of dark red parchment, dyed from edge to edge in the deep dull red of dried blood, darker still, almost black, along its torn uneven edges, with faint creases, pinned down by two rusted iron rivets, a round one near its left end and a round one near its right end.",
+      "mood": "Oppressive, silent, hopeless grimdark mood: a medieval crusade that never ended, before the gate of hell. Almost monochrome: soot black, dirty bone, rust brown. Hand-painted grimdark illustration with etched grain, matte, worn and dirty, dim cold light. No gold, no glow, no fire, no fantasy crest.",
+      "seed": 901
+    },
+    "component": {
+      "id": "main-button",
+      "description": "a long low rectangle about five times as wide as it is tall, with straight sides",
+      "madeOf": "mainButton",
+      "scaling": "nine-slice",
+      "shape": "rectangle",
+      "width": 560,
+      "height": 112,
+      "cornerWidth": 80,
+      "cornerHeight": 16,
+      "reach": 8,
       "states": {
         "hover": true,
         "pressed": true,
@@ -37,117 +78,51 @@
       }
     }
   },
+  "note": {
+    "recipe": 2,
+    "look": {
+      "material": "A blank sheet of old bone-coloured parchment, an edict nailed up with four small rusted iron nails seen from the front as round nail heads, one in each corner close to the edge, with creases, water stains, a little mud at the very edges and torn uneven edges.",
+      "mood": "Oppressive, silent, hopeless grimdark mood: a medieval crusade that never ended, before the gate of hell. Almost monochrome: soot black, dirty bone, rust brown. Hand-painted grimdark illustration with etched grain, matte, worn and dirty, dim cold light. No gold, no glow, no fire, no fantasy crest.",
+      "seed": 901
+    },
+    "component": {
+      "id": "note",
+      "description": "a wide rectangle about twice as wide as it is tall, with straight sides",
+      "madeOf": "sheet",
+      "scaling": "nine-slice",
+      "shape": "rectangle",
+      "width": 640,
+      "height": 320,
+      "cornerWidth": 96,
+      "cornerHeight": 96,
+      "reach": 14,
+      "states": {
+        "hover": false,
+        "pressed": false,
+        "disabled": false
+      }
+    }
+  },
   "token": {
-    "recipe": 1,
-    "theme": {
-      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
-      "styleWords": [
-        "Franco-Belgian ligne claire comic",
-        "clean even black outlines",
-        "flat bright colours",
-        "no hatching",
-        "vivid saturated colours"
-      ],
-      "palette": [
-        "#ea8d23",
-        "#483b3c",
-        "#edac45",
-        "#1b0809",
-        "#c4180f",
-        "#908661",
-        "#f3ce63",
-        "#bf571a"
-      ],
+    "recipe": 2,
+    "look": {
+      "material": "A round seal of dark dried-blood red wax, cracked and dull, with an irregular pressed rim and a plain flat empty face.",
+      "mood": "Oppressive, silent, hopeless grimdark mood: a medieval crusade that never ended, before the gate of hell. Almost monochrome: soot black, dirty bone, rust brown. Hand-painted grimdark illustration with etched grain, matte, worn and dirty, dim cold light. No gold, no glow, no fire, no fantasy crest.",
       "seed": 901
     },
     "component": {
       "id": "token",
-      "description": "a round token, like a coin or a stamped seal",
+      "description": "a perfect circle filling most of the picture",
+      "madeOf": "seal",
       "scaling": "whole",
       "shape": "circle",
-      "width": 176,
-      "height": 176,
-      "border": 0,
+      "width": 112,
+      "height": 112,
+      "reach": 4,
       "states": {
-        "hover": false,
-        "pressed": false,
-        "disabled": false
-      }
-    }
-  },
-  "tooltip": {
-    "recipe": 1,
-    "theme": {
-      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
-      "styleWords": [
-        "Franco-Belgian ligne claire comic",
-        "clean even black outlines",
-        "flat bright colours",
-        "no hatching",
-        "vivid saturated colours"
-      ],
-      "palette": [
-        "#ea8d23",
-        "#483b3c",
-        "#edac45",
-        "#1b0809",
-        "#c4180f",
-        "#908661",
-        "#f3ce63",
-        "#bf571a"
-      ],
-      "seed": 901
-    },
-    "component": {
-      "id": "tooltip",
-      "description": "a small frame for a short note or a card, with a thin border",
-      "scaling": "nine-slice",
-      "shape": "rounded",
-      "width": 192,
-      "height": 128,
-      "border": 24,
-      "states": {
-        "hover": false,
-        "pressed": false,
-        "disabled": false
-      }
-    }
-  },
-  "window": {
-    "recipe": 1,
-    "theme": {
-      "conceptArt": "warbands/mad-megs-mob/mad-megs-mob-lineup-058a822e.jpg",
-      "styleWords": [
-        "Franco-Belgian ligne claire comic",
-        "clean even black outlines",
-        "flat bright colours",
-        "no hatching",
-        "vivid saturated colours"
-      ],
-      "palette": [
-        "#ea8d23",
-        "#483b3c",
-        "#edac45",
-        "#1b0809",
-        "#c4180f",
-        "#908661",
-        "#f3ce63",
-        "#bf571a"
-      ],
-      "seed": 901
-    },
-    "component": {
-      "id": "window",
-      "description": "a window frame around a panel of text, with a wide border and ornamented corners",
-      "scaling": "nine-slice",
-      "shape": "rectangle",
-      "width": 256,
-      "height": 256,
-      "border": 56,
-      "states": {
-        "hover": false,
-        "pressed": false,
-        "disabled": false
+        "hover": true,
+        "pressed": true,
+        "disabled": true
       }
     }
   }

@@ -4,7 +4,7 @@ import type { JsonObject } from "../../../../admin/editor/json.ts";
 import type { PanelView } from "../../../../admin/editor/schema.ts";
 import { UI_COMPONENT_PANEL } from "../../../../admin/lootingHell/uiKit/componentPanel.ts";
 
-const BUTTON = { id: "button", name: "Button", description: "a button", scaling: "nine-slice", shape: "rounded", width: 192, height: 64, border: 20, states: {} };
+const BUTTON = { id: "button", name: "Button", description: "a button", madeOf: "button", scaling: "nine-slice", shape: "rectangle", width: 192, height: 64, cornerWidth: 20, cornerHeight: 8, reach: 4, states: {} };
 
 /** A component being edited, with the listeners the panel left. */
 function viewOf(record: JsonObject): { view: PanelView; edit: (next: JsonObject) => void } {
@@ -46,16 +46,14 @@ describe("a UI component's panel", () => {
     const stop = UI_COMPONENT_PANEL.mount(host, view);
     expect(UI_COMPONENT_PANEL.collection).toBe("ui-components");
     expect(painted).toHaveLength(1);
-    expect(painted[0]?.width).toBe(1024);
-    expect(painted[0]?.height).toBe(352);
+    expect((painted[0]?.width ?? 0) / (painted[0]?.height ?? 1)).toBe(BUTTON.width / BUTTON.height);
     expect(host.querySelector("canvas")?.style.width).toBe("240px");
     expect(painted[0]?.pixels.some((value, index) => index % 4 === 0 && value === 0)).toBe(true);
     edit({ ...BUTTON, name: "Knob" });
     expect(painted).toHaveLength(1);
     edit({ ...BUTTON, width: 64 });
     expect(painted).toHaveLength(2);
-    expect(painted[1]?.width).toBe(1024);
-    expect(painted[1]?.height).toBe(1024);
+    expect(painted[1]?.width).toBe(painted[1]?.height);
     stop();
     expect(host.childElementCount).toBe(0);
   });

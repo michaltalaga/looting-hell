@@ -13,9 +13,9 @@ const PARCHMENT = { width: 640, height: 860 };
 /** How far in from the picture's sides the sheet's edge lies on average, and how far it wanders, in pixels. */
 const EDGE = 20;
 const WANDER = 26;
-const PALE: Colour = [231, 210, 163];
-const TANNED: Colour = [196, 160, 104];
-const SCORCHED: Colour = [74, 44, 22];
+const PALE: Colour = [204, 190, 164];
+const TANNED: Colour = [154, 132, 104];
+const SCORCHED: Colour = [38, 27, 19];
 
 const BOARD = { width: 1600, height: 960 };
 const PLANKS = 7;

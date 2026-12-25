@@ -59,7 +59,7 @@
   --ink-faded: #5b4330;
   --ink-red: #7c1d10;
   /* Plain paper within the sheet's torn edges, so that its words can be read before its picture has loaded. */
-  --paper: linear-gradient(#cdb88a, #cdb88a) center / 86% 88% no-repeat;
+  --paper: linear-gradient(#b8ab8d, #b8ab8d) center / 86% 88% no-repeat;
   --sheet: url("./parchment-1.webp");
   position: relative;
   display: flex;

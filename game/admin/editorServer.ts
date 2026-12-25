@@ -83,7 +83,7 @@ export const EDITOR_SERVER: readonly Plugin[] = [
   gridsApi(
     [
       fighterMaker(pipelineFolders, [drawnFighters(pipelineFolders, blender, ai), kitFighters(QUATERNIUS_KIT, pipelineFolders, blender), sewnFighters(pipelineFolders, blender, ai)]),
-      uiKitMaker({ contentRoot: CONTENT_ROOT, sources: sourcesRoot }, ai, SHARP_PICTURE_FILES),
+      uiKitMaker(CONTENT_ROOT, ai, SHARP_PICTURE_FILES),
     ],
     { steps: gridStepsRoot, versions: gridVersionsRoot },
     board,

@@ -1,10 +1,13 @@
 {
   "scaling": "nine-slice",
-  "shape": "rounded",
-  "width": 154,
-  "height": 58,
-  "border": 20,
-  "ink": "#1b0809",
+  "width": 528,
+  "height": 152,
+  "cornerWidth": 104,
+  "cornerHeight": 40,
+  "reach": 32,
+  "paper": "#af9d81",
+  "ink": "#1d130c",
+  "accent": "#6b1a10",
   "looks": [
     "normal",
     "hover",

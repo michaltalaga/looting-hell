@@ -65,6 +65,6 @@ function meanOf(box: readonly Rgb[]): Rgb {
   return [sum[0] / box.length, sum[1] / box.length, sum[2] / box.length];
 }
 
-function hexOf(colour: Rgb): string {
+export function hexOf(colour: Rgb): string {
   return `#${colour.map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
 }

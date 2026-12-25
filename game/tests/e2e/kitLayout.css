@@ -1,6 +1,6 @@
 /*
  * Screenshots of a screen in a UI kit check its layout: where each piece sits and how wide its edges
- * are. The kit's pictures are drawn as flat borders and the letters as grey bars, because Chromium's
+ * are. The kit's pictures are drawn as flat boxes and the letters as grey bars, because Chromium's
  * builds scale pictures and draw glyph edges differently (a cloud session against CI); the tests check
  * that each piece is worn, and the words, themselves. Letters are measured exactly (geometricPrecision),
  * or each machine rounds them to pixels its own way, and what is as wide as its words differs by pixels.
@@ -16,7 +16,8 @@ svg {
   visibility: hidden;
 }
 
-.kit-token .coffer-token {
+[class*="kit-"] .app :is(.card, .panel.side, .box, .notice, .button, .tray-button, .coffer-toggle, .coffer-token, .options-toggle) {
+  outline: 2px solid #3a2a1a;
   background: #8a6a4a !important;
 }
 

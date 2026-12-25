@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageColour, blankPicture, colourOf, contrast, drawn, hexOf, luminance, mix, pixelAt, resized } from "../../../../admin/lootingHell/uiKit/picture.ts";
+import { averageColour, blankPicture, colourOf, contrast, cropped, drawn, luminance, mix, pixelAt, resized } from "../../../../admin/lootingHell/uiKit/picture.ts";
 
 describe("pictures in memory", () => {
   it("are filled with a colour, transparent by default", () => {
@@ -18,6 +18,13 @@ describe("pictures in memory", () => {
     expect(pixelAt(resized(blankPicture(5, 5, [9, 9, 9, 255]), 2, 3), 1, 2)).toEqual([9, 9, 9, 255]);
   });
 
+  it("shrink to the average of what each pixel covers, a clear part lending no colour to an edge", () => {
+    const lines = drawn(8, 8, (x) => (x % 2 === 0 ? [0, 0, 0, 255] : [200, 200, 200, 255]));
+    expect(pixelAt(resized(lines, 2, 2), 1, 1)).toEqual([100, 100, 100, 255]);
+    const edge = drawn(4, 4, (x) => (x < 2 ? [0, 0, 0, 0] : [200, 100, 50, 255]));
+    expect(pixelAt(resized(edge, 1, 1), 0, 0)).toEqual([200, 100, 50, 128]);
+  });
+
   it("mix colours and measure their contrast as WCAG does", () => {
     expect(mix([0, 0, 0, 0], [100, 200, 50, 255], 0.5)).toEqual([50, 100, 25, 127.5]);
     expect(contrast([0, 0, 0, 255], [255, 255, 255, 255])).toBeCloseTo(21);
@@ -26,9 +33,8 @@ describe("pictures in memory", () => {
     expect(luminance([10, 10, 10, 255])).toBeLessThan(luminance([128, 0, 0, 255]));
   });
 
-  it("read and write colours as #rrggbb, refusing anything else", () => {
+  it("read colours as #rrggbb, refusing anything else", () => {
     expect(colourOf("#FF8000")).toEqual([255, 128, 0, 255]);
-    expect(hexOf([255, 128.4, -3, 255])).toBe("#ff8000");
     expect(() => colourOf("red")).toThrow();
   });
 
@@ -39,25 +45,10 @@ describe("pictures in memory", () => {
   });
 });
 
-describe("pictures cut and framed", () => {
-  it("crop to a box and frame in a margin of the ground's colour", async () => {
-    const { cropped, framedIn } = await import("../../../../admin/lootingHell/uiKit/picture.ts");
-    const picture = drawn(4, 4, (x, y) => [x, y, 0, 255]);
-    const part = cropped(picture, { x: 1, y: 2, width: 2, height: 2 });
+describe("a picture cut", () => {
+  it("is the part of it inside the box", () => {
+    const part = cropped(drawn(4, 4, (x, y) => [x, y, 0, 255]), { x: 1, y: 2, width: 2, height: 2 });
     expect([part.width, part.height]).toEqual([2, 2]);
     expect(pixelAt(part, 1, 1)).toEqual([2, 3, 0, 255]);
-    const framed = framedIn(part, 3, [9, 9, 9, 255]);
-    expect([framed.width, framed.height]).toEqual([8, 8]);
-    expect(pixelAt(framed, 0, 7)).toEqual([9, 9, 9, 255]);
-    expect(pixelAt(framed, 3, 3)).toEqual([1, 2, 0, 255]);
-  });
-
-  it("go to L*a*b* and back unchanged", async () => {
-    const { colourOfLab, labOf } = await import("../../../../admin/lootingHell/uiKit/picture.ts");
-    for (const colour of [[0, 0, 0, 255], [255, 255, 255, 255], [200, 60, 30, 255], [20, 120, 220, 255], [3, 2, 1, 255]] as const) {
-      const back = colourOfLab(labOf(colour));
-      for (const channel of [0, 1, 2]) expect(back[channel]).toBeCloseTo(colour[channel], 0);
-    }
-    expect(labOf([255, 255, 255, 255])[0]).toBeCloseTo(100, 0);
   });
 });

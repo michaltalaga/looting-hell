@@ -1,0 +1,14 @@
+{
+  "scaling": "nine-slice",
+  "width": 528,
+  "height": 688,
+  "cornerWidth": 120,
+  "cornerHeight": 120,
+  "reach": 38,
+  "paper": "#c0b59e",
+  "ink": "#1d130c",
+  "accent": "#6b1a10",
+  "looks": [
+    "normal"
+  ]
+}

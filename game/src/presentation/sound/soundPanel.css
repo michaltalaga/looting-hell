@@ -2,6 +2,7 @@
 .sound-panel {
   --groove: #3a2d23;
   --filled: #e6c06a;
+  --knob: linear-gradient(#f7e3a6, #b98a35);
   display: grid;
   grid-template-columns: max-content 1fr 2.2em;
   gap: 8px 12px;
@@ -50,7 +51,7 @@
   margin-top: -8px;
   border: 1px solid #6b5230;
   border-radius: 3px;
-  background: linear-gradient(#f7e3a6, #b98a35);
+  background: var(--knob);
   appearance: none;
 }
 .sound-slider::-moz-range-thumb {
@@ -58,7 +59,7 @@
   height: 20px;
   border: 1px solid #6b5230;
   border-radius: 3px;
-  background: linear-gradient(#f7e3a6, #b98a35);
+  background: var(--knob);
 }
 .sound-slider:focus-visible,
 .sound-quiet input:focus-visible {
@@ -98,7 +99,7 @@
   background: #a89a83;
 }
 .sound-quiet input:checked {
-  background: #6a5122;
+  background: color-mix(in srgb, var(--filled) 30%, var(--groove));
 }
 .sound-quiet input:checked::before {
   left: 20px;

@@ -1,14 +1,14 @@
 import { idOf } from "../../editor/json.ts";
 import type { PanelView, RecordPanel } from "../../editor/schema.ts";
-import { guidePicture } from "./guide.ts";
 import type { Picture } from "./picture.ts";
-import { aiSize } from "./steps/guideStep.ts";
+import { sketchOf } from "./sketch.ts";
 import { UI_COMPONENTS_ID, uiComponentOf } from "./uiComponents.ts";
 
-/** The longer side the plain sketch is shown at, in CSS pixels. It is drawn at the size AI gets it, whose lines a smaller drawing would lose. */
+/** The longer side the plain sketch is shown at, in CSS pixels, and how many of its own pixels go to one, so its thin lines are kept. */
 const PREVIEW_SIDE = 240;
+const SHARPNESS = 4;
 
-/** A UI component as it is before any warband's style: the plain sketch every warband's piece is drawn over. */
+/** A UI component as it is before any warband's look: a plain sketch of its outline and its corners. */
 export const UI_COMPONENT_PANEL: RecordPanel = {
   collection: UI_COMPONENTS_ID,
   mount: (host, view) => mountSketch(host, view),
@@ -29,14 +29,14 @@ function mountSketch(host: HTMLElement, view: PanelView): () => void {
     const record = view.content().get(view.collection)?.find((candidate) => idOf(candidate) === view.recordId);
     try {
       const component = uiComponentOf(record ?? null);
-      const { width, height } = aiSize(component);
+      const scale = PREVIEW_SIDE / Math.max(component.width, component.height);
+      const [width, height] = [Math.round(component.width * scale), Math.round(component.height * scale)];
       const words = JSON.stringify(component);
       if (words === shown) return;
       shown = words;
-      paint(canvas, guidePicture(component, width, height));
-      const scale = PREVIEW_SIDE / Math.max(width, height);
-      canvas.style.width = `${Math.round(width * scale)}px`;
-      canvas.style.height = `${Math.round(height * scale)}px`;
+      paint(canvas, sketchOf(component, width * SHARPNESS, height * SHARPNESS));
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
       canvas.hidden = false;
       note.textContent = "Without any warband's style";
     } catch (error) {

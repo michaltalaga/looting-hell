@@ -1,0 +1,18 @@
+{
+  "id": "note",
+  "name": "Note",
+  "description": "a wide rectangle about twice as wide as it is tall, with straight sides",
+  "madeOf": "sheet",
+  "scaling": "nine-slice",
+  "shape": "rectangle",
+  "width": 640,
+  "height": 320,
+  "cornerWidth": 96,
+  "cornerHeight": 96,
+  "reach": 14,
+  "states": {
+    "hover": false,
+    "pressed": false,
+    "disabled": false
+  }
+}

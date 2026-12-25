@@ -1,0 +1,18 @@
+{
+  "id": "main-button",
+  "name": "Main button",
+  "description": "a long low rectangle about five times as wide as it is tall, with straight sides",
+  "madeOf": "mainButton",
+  "scaling": "nine-slice",
+  "shape": "rectangle",
+  "width": 560,
+  "height": 112,
+  "cornerWidth": 80,
+  "cornerHeight": 16,
+  "reach": 8,
+  "states": {
+    "hover": true,
+    "pressed": true,
+    "disabled": true
+  }
+}

@@ -12,8 +12,8 @@ export const CONCEPT_ART = "conceptArt";
 
 /**
  * A warband's art: its concept art, big at the top of its page, the colours taken from it, and how it was
- * drawn (its prompt and seed) with words for its style (materials, motifs, shapes). Everything made for
- * the warband in bulk, its fighters and its UI kit, is made from it. How it was drawn is looked after by
+ * drawn (its prompt and seed) with words for its style (materials, motifs, shapes). The
+ * fighters made for the warband in bulk are made from it (its UI kit has a look of its own, `uiLook.ts`). How it was drawn is looked after by
  * tools or an LLM, so it is folded with the picture, as the colours are, which follow each new picture.
  */
 export const ART_FIELDS: readonly Field[] = [
@@ -37,7 +37,7 @@ export const CONCEPT_ART_DRAFTS: DraftsOf = {
   },
 };
 
-/** What a warband's fighters and UI kit are drawn from: its concept art, palette, style words and seed. */
+/** What a warband's fighters are drawn from: its concept art, palette, style words and seed. */
 export function artOf(warband: JsonObject): JsonObject {
   return {
     conceptArt: warband[CONCEPT_ART] ?? null,

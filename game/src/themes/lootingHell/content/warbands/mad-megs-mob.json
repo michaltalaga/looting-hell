@@ -23,6 +23,13 @@
     "no hatching",
     "vivid saturated colours"
   ],
+  "uiLook": {
+    "sheet": "A blank sheet of old bone-coloured parchment, an edict nailed up with four small rusted iron nails seen from the front as round nail heads, one in each corner close to the edge, with creases, water stains, a little mud at the very edges and torn uneven edges.",
+    "button": "A short blank strip of old bone-coloured parchment with torn uneven edges and faint creases, pinned down by two rusted iron rivets, a round one near its left end and a round one near its right end.",
+    "mainButton": "A short blank strip of dark red parchment, dyed from edge to edge in the deep dull red of dried blood, darker still, almost black, along its torn uneven edges, with faint creases, pinned down by two rusted iron rivets, a round one near its left end and a round one near its right end.",
+    "seal": "A round seal of dark dried-blood red wax, cracked and dull, with an irregular pressed rim and a plain flat empty face.",
+    "mood": "Oppressive, silent, hopeless grimdark mood: a medieval crusade that never ended, before the gate of hell. Almost monochrome: soot black, dirty bone, rust brown. Hand-painted grimdark illustration with etched grain, matte, worn and dirty, dim cold light. No gold, no glow, no fire, no fantasy crest."
+  },
   "baseCapacity": 10,
   "abilities": [
     {
