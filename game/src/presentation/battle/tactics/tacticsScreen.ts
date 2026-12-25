@@ -21,6 +21,7 @@ import type { FighterFigure } from "../fighterFigure";
 import type { OpeningScript } from "../opening/battleOpening";
 import { BattleOpening } from "../opening/battleOpening";
 import { StylePicker } from "../stylePicker";
+import { EndTray } from "./endTray";
 import "../../dom/styles.css";
 import "../battleScreen.css";
 import "./tactics.css";
@@ -52,6 +53,8 @@ export class TacticsScreen implements TacticalView {
   private readonly figures = new Map<string, FighterFigure | null>();
   private readonly lookSlot: HTMLElement;
   private readonly optionsSlot: HTMLElement;
+  private readonly toolsSlot: HTMLElement;
+  private readonly endTray = new EndTray((intent) => this.emit(intent));
   private look: BoardLook;
   private scene: TacticsScene | null = null;
   private stopListening: Unsubscribe | null = null;
@@ -64,9 +67,10 @@ export class TacticsScreen implements TacticalView {
   constructor(root: HTMLElement, makeEngine: EngineFactory, look: BoardLook) {
     this.look = look;
     this.viewport = new BattleViewport(makeEngine, look.stage, root.ownerDocument);
-    // The bar is drawn again whenever what it shows changes; the look's picker and the options move into each new bar, keeping their state.
+    // The bar is drawn again whenever what it shows changes; the look's picker, the options and the tools move into each new bar, keeping their state.
     this.lookSlot = el("div", { className: "battle-look-slot" });
     this.optionsSlot = el("div", { className: "battle-options-slot" });
+    this.toolsSlot = el("div", { className: "battle-options-slot" });
     this.slots = {
       bar: el("div", { className: "battle-bar-slot" }),
       panel: el("div", { className: "side-slot first" }),
@@ -125,6 +129,7 @@ export class TacticsScreen implements TacticalView {
   show(model: TacticalViewModel): void {
     this.element.setAttribute("data-phase", model.phase);
     if (model.banner) this.end(model.banner);
+    this.showEndTray(model.endByHand);
     this.put("bar", [model.title, model.heading, model.turn, model.actions, model.retreat], () => this.bar(model));
     this.put("panel", [model.fighters, model.enemiesLabel, model.warbandName], () => this.panel(model));
     this.put("hint", [model.hint, model.notice, model.strikeLine], () =>
@@ -151,7 +156,8 @@ export class TacticsScreen implements TacticalView {
     const scene = this.scene;
     if (!scene) return;
     const { battle } = scene;
-    battle.frame(seconds);
+    // The battle waits while its end is being picked, so that nobody falls meanwhile.
+    if (!this.endTray.isOpen) battle.frame(seconds);
     battle.lookOverGround(this.viewport.isHeld(GROUND_KEY));
     const shown = battle.shown;
     this.playOpening(seconds, shown.board);
@@ -195,6 +201,18 @@ export class TacticsScreen implements TacticalView {
     if (!this.ending) return;
     this.ending.frame(seconds, this.viewport.stage, board, this.viewport.width / this.viewport.height);
     if (this.element.getAttribute("data-ending") !== this.ending.stage) this.element.setAttribute("data-ending", this.ending.stage);
+  }
+
+  /** The tool that ends the battle by hand, where the player has it. */
+  private showEndTray(model: TacticalViewModel["endByHand"]): void {
+    const { element } = this.endTray;
+    if (!model) {
+      this.endTray.close();
+      element.remove();
+      return;
+    }
+    this.endTray.show(model);
+    if (!this.toolsSlot.contains(element)) this.toolsSlot.append(element);
   }
 
   private hear(event: TacticalSessionEvent): void {
@@ -259,6 +277,7 @@ export class TacticsScreen implements TacticalView {
       model.turn ? el("span", { className: `tactics-turn${model.yourTurn ? " yours" : ""}`, attrs: { "data-testid": "turn" } }, model.turn) : null,
       this.lookSlot,
       el("span", { className: "grow" }),
+      this.toolsSlot,
       this.optionsSlot,
       model.retreat ? this.action(model.retreat, "plain-button") : null,
       ...model.actions.map((action, index) => this.action(action, index === model.actions.length - 1 ? "fight-button" : "plain-button")),

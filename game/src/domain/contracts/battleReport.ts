@@ -7,11 +7,17 @@ export interface ReportParticipant {
   readonly fighterIds: readonly string[];
 }
 
+export interface TakenOut {
+  readonly by: string;
+  /** The injury it left them, where that is settled already, as in a battle ended by hand. Without it, it is rolled after the battle. */
+  readonly injuryId?: string;
+}
+
 export interface FighterResult {
   readonly warbandId: string;
   readonly fighterId: string;
   /** How the fighter was taken out, or null if they stood to the end. */
-  readonly takenOut: { readonly by: string } | null;
+  readonly takenOut: TakenOut | null;
 }
 
 /** Something a fighter did that may earn experience, such as a takedown. */

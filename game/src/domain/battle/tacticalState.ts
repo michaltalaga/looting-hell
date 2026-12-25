@@ -40,8 +40,15 @@ export interface TacticalState {
   readonly takedowns: Readonly<Record<BattleFighterId, number>>;
   /** The side that left the field, if one did. */
   readonly retreated: SideId | null;
+  /** The injury falling left a fighter, where it is settled already, as in a battle ended by hand. Everybody else's is rolled after the battle. */
+  readonly injuries?: Readonly<Record<BattleFighterId, string>>;
   /** The weapons each fighter carries; one with none fights with the rules' bare hands. */
   readonly arms: Readonly<Record<BattleFighterId, readonly Weapon[]>>;
+}
+
+/** A side's fighters, those still to be set down first. */
+export function fightersOf({ reserve, battle }: TacticalState, sideId: SideId): readonly BattleFighter[] {
+  return [...reserve, ...battle.fighters].filter((fighter) => fighter.sideId === sideId);
 }
 
 export function zoneOf(state: TacticalState, sideId: SideId): readonly Point[] {

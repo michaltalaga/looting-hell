@@ -80,6 +80,8 @@ test("the muster leads into the mission: set the band down by hand, take turns w
   await expect(battle).toHaveAttribute("data-phase", "deployment");
   await expect(battle).toContainText("Rob the toll-gate");
   await expect(page.getByTestId("round")).toHaveText("Deployment");
+  // Only whoever makes the game may end a battle as they like.
+  await expect(page.getByTestId("end-battle")).toHaveCount(0);
   await expect(page.getByTestId("enemies")).toHaveText("The enemy hides somewhere in the north");
   const band = await chips(page, "toPlace").count();
   expect(band).toBeGreaterThan(1);
@@ -178,6 +180,37 @@ test.describe("in a small window, which is drawn faster", () => {
 
   test.describe("on the computer that serves the game", () => {
     test.use(OWN_COMPUTER);
+
+    test("a battle is ended as picked, and what follows it shows the fates picked", async ({ page }) => {
+      await openBoard(page);
+      await page.getByTestId("end-battle").getByRole("button").click();
+      const tray = page.getByRole("group", { name: "End the battle" });
+      const line = (name: string) => tray.locator("[data-fighter]").filter({ hasText: name });
+      const pick = async (name: string, fate: string) => {
+        await line(name).click();
+        await tray.getByRole("button", { name: fate, exact: true }).click();
+        await expect(line(name)).toContainText(fate);
+      };
+      await expect(line("Kaat the Sack")).toContainText("Stands");
+      await pick("Mother Geertruy", "Dead");
+      await pick("Kaat the Sack", "Lost an eye");
+      await pick("Fat Mayken", "Deep wounds");
+      await pick("Old Trui", "Full recovery");
+      await expect(tray).toBeInViewport({ ratio: 1 });
+      await expect(page).toHaveScreenshot("end-by-hand.png", LAYOUT_ONLY);
+      await tray.getByRole("button", { name: "End the battle" }).click();
+
+      await expect(page.getByTestId("battle-ending").getByAltText("Victory")).toBeVisible(DRAWN);
+      await page.getByTestId("banner").getByRole("button", { name: "Count the losses" }).click(DRAWN);
+      const afterBattle = page.getByTestId("after-battle");
+      await expect(afterBattle).toHaveAttribute("data-phase", "choosing", DRAWN);
+      await afterBattle.getByRole("button", { name: "Tell me all of them" }).click();
+      const fates = { "Mother Geertruy": "dead", "Kaat the Sack": "scarred", "Fat Mayken": "wounded", "Old Trui": "recovered" };
+      for (const [name, fate] of Object.entries(fates)) await expect(afterBattle.locator("button[data-fighter]").filter({ hasText: name })).toHaveAttribute("data-fate", fate, DRAWN);
+      await expect(afterBattle.locator("[data-fate]")).toHaveCount(Object.keys(fates).length);
+      await afterBattle.getByRole("button", { name: "Count the loot" }).click();
+      await expect(page.getByTestId("aftermath-screen")).toContainText("Victory");
+    });
 
     test("the last battle is fought again with the same team, as often as wanted", async ({ page }) => {
       await startGame(page);

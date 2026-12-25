@@ -43,7 +43,7 @@ function opened(kept = new KeptGame(), seed = 3) {
       return quick.fight(roster, encounter);
     },
   };
-  const game = composeGame({ view, store: kept, navigator: new RecordingNavigator(), random, clock: { now: () => NOW }, boardBattles: board, steps: kept.steps });
+  const game = composeGame({ view, store: kept, navigator: new RecordingNavigator(), random, clock: { now: () => NOW }, boardBattles: () => board, steps: kept.steps });
   game.start();
   const history = (): HistoryModel => view.last.history ?? expect.fail("No way back is offered");
   const { controller, session } = game;

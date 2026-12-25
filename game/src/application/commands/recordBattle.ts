@@ -14,7 +14,7 @@ const UNKNOWN_OPPONENT = "an unknown warband";
 export const recordBattle: CommandHandler<Extract<Command, { type: "recordBattle" }>> = (state, command, context) => {
   const wrongPhase = requirePhase(state, "muster");
   if (wrongPhase) return refused(wrongPhase);
-  const problem = reportProblem(command.report, state.warband, context.theme);
+  const problem = reportProblem(command.report, state.warband, context);
   if (problem) return refused({ code: "invalidReport", reason: problem });
   const mission = chosenMission(context, state);
   const result = runSteps(context.ruleset.postBattle, {

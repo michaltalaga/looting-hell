@@ -12,8 +12,9 @@ export class Tray {
   private readonly tray: HTMLElement;
   private open = false;
 
-  constructor(name: string) {
-    this.toggle = el("button", { className: `${name}-toggle`, attrs: { type: "button", "aria-expanded": "false", "data-focus": `${name}-toggle` }, onClick: () => this.show(!this.open) });
+  /** `toggleClass` is for a button that looks like another tray's. */
+  constructor(name: string, toggleClass = `${name}-toggle`) {
+    this.toggle = el("button", { className: toggleClass, attrs: { type: "button", "aria-expanded": "false", "data-focus": `${name}-toggle` }, onClick: () => this.show(!this.open) });
     this.tray = el("div", { className: `card tray ${name}-tray`, attrs: { role: "group" } });
     this.tray.hidden = true;
     this.element = el("div", { className: "tray-menu", attrs: { "data-testid": name } }, this.toggle, this.tray);
@@ -23,6 +24,10 @@ export class Tray {
     this.element.ownerDocument.addEventListener("pointerdown", (event) => {
       if (this.open && !(event.target instanceof Node && this.element.contains(event.target))) this.show(false);
     });
+  }
+
+  get isOpen(): boolean {
+    return this.open;
   }
 
   /** Puts `face` on the button and `contents` in the tray; with nothing in it, there is nothing to open. */

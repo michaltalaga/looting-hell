@@ -1,4 +1,5 @@
 import KEPT_FILES from "virtual:kept-files";
+import type { PickedInjury } from "./application/debug/endByHand";
 import { FIRST_TRIAL_LOOK, trialLooks } from "./composition/composeTrial";
 import { composeTactics } from "./composition/composeTactics";
 import type { PlayerOptions } from "./application/options/playerOptions";
@@ -22,11 +23,14 @@ import { OptionsTray } from "./presentation/options/optionsTray";
 /** The setting that keeps how a mission was drawn last; `?look=` in the address asks for a look. */
 const MISSION_LOOK_SETTING = "mission-look";
 
-/** What the page the battle is opened over shares with it. */
-export interface BattlePage {
+/** What the camp lends a mission fought over it. */
+export interface MissionHost {
+  readonly random: RandomSource;
   readonly settings: SettingStore;
   readonly options: PlayerOptions;
   readonly sounds: SoundPlayer;
+  /** What to pick from for whoever falls, for a player who may end the battle as they like; null for anyone else. */
+  readonly injuries: readonly PickedInjury[] | null;
 }
 
 /**
@@ -34,7 +38,7 @@ export interface BattlePage {
  * roster onto it, since it brings the 3D engine. It is drawn in the trial battle's grimdark looks, ordinary 3D until the
  * player chooses another. Resolves with the battle's report once the player leaves the field.
  */
-export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, random: RandomSource, { settings, options, sounds }: BattlePage): Promise<BattleReport> {
+export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleEncounter | undefined, { random, settings, options, sounds, injuries }: MissionHost): Promise<BattleReport> {
   const servedAt = keptAddresses(KEPT_FILES);
   const files = siteModelFiles((url) => fetch(servedAt(url)));
   const looks = trialLooks({ read: (url) => files.read(url), modelUrl: await modelCatalogue(files) }, openingOnBand(window.innerWidth, window.innerHeight)).grimdark;
@@ -54,6 +58,7 @@ export async function fightOnBoard(roster: BattleReadyRoster, encounter: BattleE
       view: screen,
       random,
       pace: () => options.pace.chosen,
+      injuries,
       finish: (report) => {
         stop();
         stopSounds();

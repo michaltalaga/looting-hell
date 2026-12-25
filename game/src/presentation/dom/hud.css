@@ -42,31 +42,12 @@
   font-weight: 600;
   font-variant-numeric: lining-nums tabular-nums;
 }
-.debug-toggle,
-.history-toggle {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: 1px dashed #6b5b48;
-  border-radius: 4px;
-  background: rgb(18 14 11 / 0.8);
-  color: #cfc3aa;
-  cursor: pointer;
-}
 .coffer-toggle:hover:not(:disabled),
-.coffer-toggle[aria-expanded="true"],
-.debug-toggle:hover,
-.debug-toggle[aria-expanded="true"],
-.history-toggle:hover,
-.history-toggle[aria-expanded="true"] {
+.coffer-toggle[aria-expanded="true"] {
   border-color: var(--gold);
   color: var(--gold);
 }
-.coffer-toggle:focus-visible,
-.debug-toggle:focus-visible,
-.history-toggle:focus-visible {
+.coffer-toggle:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }

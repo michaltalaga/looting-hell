@@ -81,7 +81,7 @@ describe("simulated battle", () => {
     for (let i = 0; i < 50; i += 1) {
       const preview = previewMuster(ctx, state).roster;
       const report = await battle.fight(preview);
-      expect(reportProblem(report, state.warband, ctx.theme)).toBeNull();
+      expect(reportProblem(report, state.warband, ctx)).toBeNull();
       expect(report.fighters.map((f) => f.fighterId)).toEqual(preview.fighters.map((f) => f.id));
       expect(report.rounds).toBeGreaterThanOrEqual(STANDARD_SIMULATION.rounds.min);
       expect(report.rounds).toBeLessThanOrEqual(STANDARD_SIMULATION.rounds.max);

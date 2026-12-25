@@ -76,6 +76,14 @@ describe("injury step", () => {
     expect(missed(40)).toBe(3);
   });
 
+  it("rolls nothing for a fighter whose injury the battle has settled", () => {
+    const fought = report(base, { fighters: [matriarch.id, trui.id], takenOut: [matriarch.id, trui.id] });
+    const settled = { ...fought, fighters: fought.fighters.map((result) => (result.fighterId === matriarch.id ? { ...result, takenOut: { by: "a devil", injuryId: "smashed-leg" } } : result)) };
+    const result = step.apply(stepContext(ctx, base, settled, new ScriptedRandom([d100(5)])));
+    expect(result.aftermath.fighters.map(({ injuryId, died }) => [injuryId, died])).toEqual([["smashed-leg", false], ["dead", true]]);
+    expect(result.campaign.warband.fighters.find((f) => f.id === matriarch.id)?.lastingInjuries).toEqual(["smashed-leg"]);
+  });
+
   it("lets a lucky fighter walk it off, and rolls only for fighters taken out", () => {
     const result = injure(99);
     expect(result.campaign.warband.fighters.find((f) => f.id === matriarch.id)).toEqual(matriarch);

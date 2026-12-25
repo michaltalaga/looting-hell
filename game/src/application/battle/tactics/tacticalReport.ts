@@ -2,7 +2,7 @@ import type { BattleFighterId, SideId } from "../../../domain/battle/battleState
 import { findBattleFighter, isStanding } from "../../../domain/battle/battleState";
 import type { TacticalState } from "../../../domain/battle/tacticalState";
 import type { BattleReadyRoster } from "../../../domain/contracts/battleReadyRoster";
-import type { BattleReport } from "../../../domain/contracts/battleReport";
+import type { BattleReport, TakenOut } from "../../../domain/contracts/battleReport";
 
 /** The warband the roster fought, as the report names it. */
 export interface Opponent {
@@ -32,6 +32,11 @@ export function tacticalReport(state: TacticalState, facts: ReportFacts): Battle
     const fighter = findBattleFighter(state.battle, id);
     return fighter !== undefined && !isStanding(fighter);
   };
+  const takenOut = (id: BattleFighterId): TakenOut | null => {
+    if (!fell(id)) return null;
+    const injuryId = state.injuries?.[id];
+    return { by: opponent.name, ...(injuryId === undefined ? {} : { injuryId }) };
+  };
   const winner = state.battle.winner;
   return {
     id: facts.id,
@@ -42,7 +47,7 @@ export function tacticalReport(state: TacticalState, facts: ReportFacts): Battle
     locationTag: null,
     winnerWarbandId: winner === facts.sideId ? roster.warbandId : winner === facts.opponentSideId ? opponent.warbandId : null,
     rounds: state.round,
-    fighters: roster.fighters.map((fighter) => ({ warbandId: roster.warbandId, fighterId: fighter.id, takenOut: fell(fighter.id) ? { by: opponent.name } : null })),
+    fighters: roster.fighters.map((fighter) => ({ warbandId: roster.warbandId, fighterId: fighter.id, takenOut: takenOut(fighter.id) })),
     actions: takedowns.map((entry) => ({ warbandId: roster.warbandId, fighterId: entry.fighterId, kind: "takedown", count: entry.count })),
     loot: [{ warbandId: roster.warbandId, items: facts.currencyId && coins > 0 ? [{ lootId: facts.currencyId, amount: coins }] : [] }],
     abilitiesUsed: [],

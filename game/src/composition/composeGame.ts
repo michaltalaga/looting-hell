@@ -28,6 +28,7 @@ import { DataDrivenHomeRules } from "../rules/home/dataDrivenHomeRules";
 import { DataDrivenMissionBoard } from "../rules/missions/dataDrivenMissionBoard";
 import { homeForWarband } from "../domain/model/home";
 import type { HomeRules } from "../domain/rules/homeRules";
+import type { InjuryDefinition } from "../domain/rules/ruleset";
 import { standardRuleset } from "../rules/standard/standardRuleset";
 import { READY_BAND } from "../rules/starts/bandStarts";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
@@ -44,12 +45,15 @@ export interface HostServices {
   readonly theme?: Theme;
   /** Defaults to a simulated battle until the battle engine produces reports. */
   readonly battles?: BattleReportSource;
-  /** Missions fought turn by turn, which need a screen of their own; defaults to the quick battle. */
-  readonly boardBattles?: BattleReportSource;
+  /**
+   * Missions fought turn by turn, which need a screen of their own; defaults to the quick battle. They are given the injuries
+   * to pick from for whoever falls, where the player decides fates, and null where the dice alone do.
+   */
+  readonly boardBattles?: (injuries: readonly InjuryDefinition[] | null) => BattleReportSource;
   /** Whether the player may use debug mode's tools, such as adding gold. Defaults to no. */
   readonly debug?: boolean;
-  /** Whether the player may give fighters any status by hand, a wound or death. Defaults to no. */
-  readonly givesStatuses?: boolean;
+  /** Whether the player may decide by hand what befalls fighters: give them any status, a wound or death, and end a battle as they like. Defaults to no. */
+  readonly decidesFates?: boolean;
   /** Every step of the saved game so far, for a player who may go back to them. Without it, going back isn't offered. */
   readonly steps?: readonly CampaignStep[];
   /** Whoever else hears all that happens in the campaign, such as its sounds. */
@@ -83,11 +87,11 @@ export function composeGame(host: HostServices): Game {
     bus,
     view: host.view,
     battles,
-    boardBattles: host.boardBattles ?? battles,
+    boardBattles: host.boardBattles?.(host.decidesFates ? context.ruleset.injuries : null) ?? battles,
     dice: host.random,
     navigator: host.navigator,
     debugTools: host.debug ? STANDARD_DEBUG_TOOLS : [],
-    statuses: host.givesStatuses ? fighterStatuses(context.ruleset) : [],
+    statuses: host.decidesFates ? fighterStatuses(context.ruleset) : [],
     ...(chronicle ? { chronicle } : {}),
   });
   return {

@@ -44,3 +44,8 @@ export function followingThrough(fighter: BattleFighter, clock: number): BattleF
 export function doneStriking(fighter: BattleFighter, clock: number): BattleFighter {
   return fighter.blow?.landed && fighter.blow.endsAt <= clock ? { ...fighter, blow: null, activity: "idle" } : fighter;
 }
+
+/** The fighter with whatever blow it was striking called off. */
+export function notStriking(fighter: BattleFighter): BattleFighter {
+  return fighter.blow ? { ...fighter, blow: null, activity: "idle" } : fighter;
+}

@@ -1,0 +1,57 @@
+/* Picking how a battle ends: only the fighters' lines scroll, for a long band. */
+.end-battle-tray {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(330px, calc(100vw - 16px));
+  color: var(--body);
+}
+/* Short of the line at the bottom that says what a click does. */
+.tray-menu > .end-battle-tray {
+  overflow: hidden;
+  max-height: calc(100vh - 124px);
+}
+.end-battle-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.end-battle-fates {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.end-battle-fates .debug-choices {
+  padding: 2px 0 8px 10px;
+}
+.end-battle-fighter {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--card-dim);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+.end-battle-fighter:hover,
+.end-battle-fighter[aria-expanded="true"] {
+  border-color: var(--gold);
+}
+.end-battle-fighter:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.end-battle-fate {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.end-battle-fate.falls {
+  color: var(--ember-soft);
+}

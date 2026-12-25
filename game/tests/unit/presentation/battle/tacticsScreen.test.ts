@@ -272,6 +272,46 @@ describe("the hex battle's screen", () => {
     expect(heard).toEqual(["lastFall", "victory", "leavingField"]);
   });
 
+  it("has a battle ended as picked behind a wrench, where the player may, and waits while they pick", () => {
+    expect(root.querySelector(".debug-toggle")).toBeNull();
+    screen.dispose();
+    const ctx = context();
+    screen = new TacticsScreen(root, () => new NullEngine(), LOOKS[0] as BoardLook);
+    tactics = composeTactics({ roster: previewMuster(ctx, mustered(ctx)).roster, view: screen, random: new SeededRandom(5), finish: (report) => reports.push(report), injuries: ctx.ruleset.injuries });
+    screen.connect(tactics);
+    tactics.battle.start();
+    button("Set the rest down").click();
+    button("Start the battle").click();
+    const wrench = root.querySelector(".debug-toggle") as HTMLButtonElement;
+    const clock = () => tactics.battle.state.battle.clock;
+    screen.frame(0.1);
+    wrench.click();
+    const before = clock();
+    screen.frame(0.1);
+    expect(clock()).toBe(before);
+
+    const lines = () => [...root.querySelectorAll<HTMLButtonElement>(".end-battle-fighter")];
+    const choice = (name: string) => [...root.querySelectorAll<HTMLButtonElement>(".end-battle-fates .debug-choice")].find((each) => each.textContent === name);
+    expect(lines()).toHaveLength(tactics.battle.state.battle.fighters.filter((fighter) => fighter.sideId === "south").length);
+    expect(choice("Dead")).toBeUndefined();
+    lines()[1]?.click();
+    choice("Dead")?.click();
+    expect(choice("Dead")?.getAttribute("aria-pressed")).toBe("true");
+    expect(lines()[1]?.textContent).toContain("Dead");
+    lines()[0]?.click();
+    expect(lines().map((line) => line.getAttribute("aria-expanded")).filter((open) => open === "true")).toHaveLength(1);
+    lines()[0]?.click();
+    expect(choice("Dead")).toBeUndefined();
+    button("Defeat").click();
+    button("End the battle").click();
+    expect(root.querySelector(".debug-toggle")).toBeNull();
+    expect(text("banner")).toContain("Defeat");
+    screen.frame(0.1);
+    expect(clock()).toBeGreaterThan(before);
+    button("Count the losses").click();
+    expect(reports[0]?.fighters.map(({ takenOut }) => takenOut?.injuryId ?? null).filter((injury) => injury !== null)).toEqual(["dead"]);
+  });
+
   it("picks an enemy in sight by a click on it", () => {
     const pointAt = vi.spyOn(tactics.battle, "handle");
     button("Set the rest down").click();

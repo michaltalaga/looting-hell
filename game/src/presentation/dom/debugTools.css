@@ -1,0 +1,57 @@
+/* What only whoever makes the game sees, on whatever screen it stands: dashed, so nobody takes it for a part of the game. */
+.debug-toggle,
+.history-toggle {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px dashed #6b5b48;
+  border-radius: 4px;
+  background: rgb(18 14 11 / 0.8);
+  color: #cfc3aa;
+  cursor: pointer;
+}
+.debug-toggle:hover,
+.debug-toggle[aria-expanded="true"],
+.history-toggle:hover,
+.history-toggle[aria-expanded="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+/* Things to pick, those picked lit. */
+.debug-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.debug-choice {
+  min-height: 28px;
+  padding: 0 9px;
+  border: 1px dashed #6b5b48;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.debug-choice:hover:not(:disabled) {
+  border-color: var(--gold);
+}
+.debug-choice[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--ember);
+  background: #3d1c14;
+  color: var(--ember-soft);
+}
+.debug-choice:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.debug-toggle:focus-visible,
+.history-toggle:focus-visible,
+.debug-choice:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}

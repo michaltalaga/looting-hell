@@ -319,7 +319,7 @@ describe("recordBattle", () => {
       participants: lost.participants.slice(0, 1),
       fighters: [{ ...lost.fighters[0]!, fighterId: "unnamed" }],
     };
-    const record = reportProblem(alone, mustering.warband, ctx.theme);
+    const record = reportProblem(alone, mustering.warband, ctx);
     expect(record).toBe('unknown fighter "unnamed"');
     const solo = { ...lost, participants: lost.participants.slice(0, 1) };
     expect(run(mustering, { type: "recordBattle", report: solo }, ctx).lastAftermath?.opponentName).toBe("an unknown warband");
@@ -336,9 +336,16 @@ describe("recordBattle", () => {
 });
 
 describe("report check", () => {
+  it("refuses an injury the ruleset doesn't have", () => {
+    const [first] = camp.warband.fighters;
+    const hurt = (injuryId: string) => ({ ...report(camp), fighters: [{ warbandId: camp.warband.id, fighterId: first!.id, takenOut: { by: "a devil", injuryId } }] });
+    expect(reportProblem(hurt("in-love"), camp.warband, ctx)).toContain("in-love");
+    expect(reportProblem(hurt("lost-eye"), camp.warband, ctx)).toBeNull();
+  });
+
   it("refuses unknown loot", () => {
-    expect(reportProblem(report(camp, { loot: [{ lootId: "soul", amount: 1 }] }), camp.warband, ctx.theme)).toBe('unknown loot "soul"');
-    expect(reportProblem(report(camp), camp.warband, ctx.theme)).toBeNull();
+    expect(reportProblem(report(camp, { loot: [{ lootId: "soul", amount: 1 }] }), camp.warband, ctx)).toBe('unknown loot "soul"');
+    expect(reportProblem(report(camp), camp.warband, ctx)).toBeNull();
   });
 });
 

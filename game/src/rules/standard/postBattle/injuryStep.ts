@@ -5,10 +5,12 @@ import { rollBetween } from "../../../domain/ports/randomSource";
 import { injured } from "../../../domain/rules/injuries";
 import type { PostBattleContext, PostBattleStep } from "../../../domain/rules/postBattle";
 import { happened } from "../../../domain/rules/postBattle";
+import type { TakenOut } from "../../../domain/contracts/battleReport";
+import type { InjuryDefinition } from "../../../domain/rules/ruleset";
 import type { InjuryTableEntry } from "../injuries";
 import { INJURY_ROLL_SIDES, injuryForRoll } from "../injuries";
 
-/** Rolls on the injury table for every fighter of the warband who was taken out. */
+/** Rolls on the injury table for every fighter of the warband who was taken out, unless the report has settled what it did to them. */
 export class InjuryStep implements PostBattleStep {
   readonly id = "injuries";
 
@@ -21,19 +23,23 @@ export class InjuryStep implements PostBattleStep {
   }
 
   apply(context: PostBattleContext): PostBattleContext {
-    const takenOut = context.report.fighters.filter((r) => r.warbandId === context.campaign.warband.id && r.takenOut);
-    return takenOut.reduce((current, result) => this.injure(current, result.fighterId), context);
+    const own = context.report.fighters.filter((result) => result.warbandId === context.campaign.warband.id);
+    return own.reduce((current, { fighterId, takenOut }) => (takenOut ? this.injure(current, fighterId, takenOut) : current), context);
   }
 
-  private injure(context: PostBattleContext, fighterId: string): PostBattleContext {
+  private injure(context: PostBattleContext, fighterId: string, takenOut: TakenOut): PostBattleContext {
     const fighter = findFighter(context.campaign.warband, fighterId);
     if (!fighter) return context;
-    const injury = injuryForRoll(this.table, rollBetween(context.random, 1, INJURY_ROLL_SIDES));
+    const injury = this.settled(takenOut) ?? injuryForRoll(this.table, rollBetween(context.random, 1, INJURY_ROLL_SIDES));
     const aftermath = updateFighterAftermath(context.aftermath, fighterId, (entry) => ({
       ...entry,
       injuryId: injury.id,
       died: injury.outcome.kind === "dead",
     }));
     return happened({ ...context, aftermath }, ...injured(fighter, injury, this.stats));
+  }
+
+  private settled({ injuryId }: TakenOut): InjuryDefinition | undefined {
+    return this.table.find(({ injury }) => injury.id === injuryId)?.injury;
   }
 }

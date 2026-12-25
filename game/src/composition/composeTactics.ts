@@ -1,3 +1,5 @@
+import type { PickedInjury } from "../application/debug/endByHand";
+import { EndByHand } from "../application/debug/endByHand";
 import type { FighterToField } from "../application/battle/tactics/setUpTactics";
 import { setUpTactics } from "../application/battle/tactics/setUpTactics";
 import { TacticalBattle } from "../application/battle/tactics/tacticalBattle";
@@ -54,6 +56,8 @@ export interface TacticsHost {
   readonly finish: (report: BattleReport) => void;
   /** What the button that leaves the field says; counting the losses, which comes next in a campaign, unless told otherwise. */
   readonly leaveLabel?: string;
+  /** What to pick from for whoever falls, for a player who may end the battle as they like. Without it, only fighting or leaving ends it. */
+  readonly injuries?: readonly PickedInjury[] | null;
   /** Defaults to the looting Hell theme. */
   readonly theme?: Theme;
 }
@@ -107,6 +111,7 @@ export function composeTactics(host: TacticsHost): ComposedTactics {
     computer: new TacticalAi(),
     kinds: [...theme.warbandTypes, { id: FOES, recruits: theme.foes }],
     view: host.view,
+    ...(host.injuries ? { endByHand: new EndByHand(host.injuries) } : {}),
     ...(host.encounter ? { title: host.encounter.name } : {}),
     ...(host.leaveLabel ? { leaveLabel: host.leaveLabel } : {}),
     finish: (ended) =>

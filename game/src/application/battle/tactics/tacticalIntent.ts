@@ -1,4 +1,5 @@
 import type { Point } from "../../../domain/battle/point";
+import type { EndByHandIntent } from "../../debug/endByHand";
 
 /** What a player asks for on the turn-based battle's screen. */
 export type TacticalIntent =
@@ -12,5 +13,8 @@ export type TacticalIntent =
   | { readonly type: "startBattle" }
   | { readonly type: "endActivation" }
   | { readonly type: "retreat" }
+  // Whoever makes the game picks how the battle ends, and ends it so.
+  | EndByHandIntent
+  | { readonly type: "endByHand" }
   // Once the battle is over: back to the camp with its report.
   | { readonly type: "leave" };

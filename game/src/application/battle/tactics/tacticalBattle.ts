@@ -12,6 +12,7 @@ import { zoneOf } from "../../../domain/battle/tacticalState";
 import { enemiesWithinReach, walksOf } from "../../../domain/battle/walks";
 import type { FighterKind, FighterKinds } from "../../../domain/model/fighterKind";
 import type { EventBus, Unsubscribe } from "../../../domain/ports/eventBus";
+import type { EndByHand } from "../../debug/endByHand";
 import type { TacticalIntent } from "./tacticalIntent";
 import { describeTacticalRefusal, kindOf, tacticalModel } from "./tacticalModel";
 import type { TacticalSession } from "./tacticalSession";
@@ -59,6 +60,8 @@ export interface TacticalBattleDeps {
   readonly view: TacticalView;
   /** Called once the player leaves the field after the battle, with how it ended. */
   readonly finish: (state: TacticalState) => void;
+  /** Lets the player end the battle as they like; without it, only fighting or leaving does. */
+  readonly endByHand?: EndByHand;
   /** What the battle is called, such as the mission it is; the hex battle unless told otherwise. */
   readonly title?: string;
   /** What the button that leaves the field says; counting the losses, which comes next in a campaign, unless told otherwise. */
@@ -198,6 +201,13 @@ export class TacticalBattle {
       case "retreat":
         this.dispatch({ type: "retreat", sideId: this.deps.sideId });
         break;
+      case "pickOutcome":
+      case "pickFate":
+        this.deps.endByHand?.pick(intent);
+        break;
+      case "endByHand":
+        this.endByHand();
+        break;
       case "leave":
         this.leave();
         break;
@@ -281,6 +291,17 @@ export class TacticalBattle {
     this.chosen = null;
   }
 
+  /** Ends the battle as picked. One still being set up is begun first, whoever waits set down. */
+  private endByHand(): void {
+    const { endByHand, sideId } = this.deps;
+    if (!endByHand) return;
+    if (this.state.phase === "deployment") {
+      this.placeRest();
+      if (!this.dispatch({ type: "startBattle" })) return;
+    }
+    this.dispatch(endByHand.command(this.state, sideId));
+  }
+
   private leave(): void {
     if (this.state.phase !== "over" || this.finished) return;
     this.finished = true;
@@ -334,6 +355,7 @@ export class TacticalBattle {
       kinds: this.deps.kinds,
       notice: this.notice,
       lastStrike: this.struck,
+      endByHand: this.deps.endByHand?.model(state, this.deps.sideId) ?? null,
       ...(this.deps.title ? { title: this.deps.title } : {}),
       ...(this.deps.leaveLabel ? { leaveLabel: this.deps.leaveLabel } : {}),
     }));

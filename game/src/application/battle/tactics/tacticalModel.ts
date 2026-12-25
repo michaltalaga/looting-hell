@@ -3,7 +3,9 @@ import { isStanding } from "../../../domain/battle/battleState";
 import type { StrikeRolled } from "../../../domain/battle/tacticalEvents";
 import type { TacticalRefusal } from "../../../domain/battle/tacticalRefusal";
 import type { TacticalPhase, TacticalState } from "../../../domain/battle/tacticalState";
+import { fightersOf } from "../../../domain/battle/tacticalState";
 import type { FighterKind, FighterKinds } from "../../../domain/model/fighterKind";
+import type { EndByHandModel } from "../../debug/endByHand";
 import type { TacticalIntent } from "./tacticalIntent";
 
 /** Where one of the player's fighters is in the battle. */
@@ -54,6 +56,8 @@ export interface TacticalViewModel {
   /** The actions of the moment, such as starting the battle or ending an activation. */
   readonly actions: readonly TacticalAction[];
   readonly retreat: TacticalAction | null;
+  /** How the battle is to end, for a player who may end it as they like; null for anyone else. */
+  readonly endByHand: EndByHandModel | null;
   readonly hint: string;
   readonly notice: string | null;
   /** What the last strike did, in a line, or null before the first. */
@@ -77,6 +81,8 @@ export interface TacticalSnapshot {
   readonly lastStrike: StrikeRolled | null;
   /** What the battle is called; the hex battle unless told otherwise. */
   readonly title?: string;
+  /** What there is to pick of the battle's end, where the player may. */
+  readonly endByHand?: EndByHandModel | null;
   /** What the button that leaves the field says once the battle is over; counting the losses, which comes next in a campaign, unless told otherwise. */
   readonly leaveLabel?: string;
 }
@@ -106,10 +112,11 @@ export function tacticalModel(snapshot: TacticalSnapshot): TacticalViewModel {
     turn: turnLine(snapshot, yourTurn),
     yourTurn,
     warbandName: side?.name ?? "",
-    fighters: [...state.reserve.filter((fighter) => fighter.sideId === sideId), ...state.battle.fighters.filter((fighter) => fighter.sideId === sideId)].map((fighter) => card(fighter, snapshot)),
+    fighters: fightersOf(state, sideId).map((fighter) => card(fighter, snapshot)),
     enemiesLabel: state.phase === "deployment" ? "The enemy hides somewhere in the north" : inSight === 0 ? "No enemy in sight" : `${inSight} ${inSight === 1 ? "enemy" : "enemies"} in sight`,
     actions: actions(snapshot, yourTurn),
     retreat: state.phase === "fighting" ? { label: "Retreat", intent: { type: "retreat" }, enabled: true, reason: null } : null,
+    endByHand: snapshot.endByHand ?? null,
     hint: hint(snapshot, yourTurn),
     notice: snapshot.notice,
     strikeLine: snapshot.lastStrike ? strikeLine(snapshot.lastStrike, snapshot) : null,

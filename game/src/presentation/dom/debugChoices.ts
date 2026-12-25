@@ -1,0 +1,17 @@
+import { el } from "./elements";
+import "./debugTools.css";
+
+/** One of the things debug mode lets a tester pick: the button that picks it, and whether it is picked. */
+export interface DebugChoice {
+  readonly button: HTMLButtonElement;
+  readonly isOn: boolean;
+}
+
+/** Things to pick side by side, those picked lit. */
+export function debugChoices(choices: readonly DebugChoice[]): HTMLElement {
+  for (const { button, isOn } of choices) {
+    button.className = "debug-choice";
+    button.setAttribute("aria-pressed", String(isOn));
+  }
+  return el("div", { className: "debug-choices" }, ...choices.map(({ button }) => button));
+}

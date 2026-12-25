@@ -1,6 +1,6 @@
 /*
- * Debug mode's statuses at the top of a fighter's card: dashed like its other tools, small, and those the fighter has
- * lit. Folded, they are a word in the empty corner over the figure; that word stays where it is when they open.
+ * Debug mode's statuses at the top of a fighter's card. Folded, they are a word in the empty corner over the figure;
+ * that word stays where it is when they open.
  */
 .status-fold {
   --word: 24px;
@@ -45,38 +45,10 @@
 .status-fold[open] summary {
   color: var(--gold);
 }
-.status-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+.status-fold .debug-choices {
   margin-top: 6px;
 }
-.status-choice {
-  min-height: 28px;
-  padding: 0 9px;
-  border: 1px dashed #6b5b48;
-  border-radius: 14px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-.status-choice:hover:not(:disabled) {
-  border-color: var(--gold);
-}
-.status-choice[aria-pressed="true"] {
-  border-style: solid;
-  border-color: var(--ember);
-  background: #3d1c14;
-  color: var(--ember-soft);
-}
-.status-choice:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.status-fold summary:focus-visible,
-.status-choice:focus-visible {
+.status-fold summary:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }

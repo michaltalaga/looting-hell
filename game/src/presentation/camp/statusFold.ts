@@ -1,5 +1,6 @@
 import type { StatusModel } from "../../application/view/viewModel";
 import type { Emit } from "../dom/elements";
+import { debugChoices } from "../dom/debugChoices";
 import { WRENCH_ICON, actionButton, el, icon } from "../dom/elements";
 import "./statusFold.css";
 
@@ -14,7 +15,7 @@ export class StatusFold {
   render(statuses: readonly StatusModel[], emit: Emit): HTMLElement | null {
     if (statuses.length === 0) return null;
     const summary = el("summary", { attrs: { "data-focus": "statuses" } }, icon(WRENCH_ICON, 16), "Status");
-    const fold = el("details", { className: "status-fold", attrs: { "data-testid": "statuses" } }, summary, el("div", { className: "status-choices" }, ...statuses.map((status) => statusButton(status, emit))));
+    const fold = el("details", { className: "status-fold", attrs: { "data-testid": "statuses" } }, summary, debugChoices(statuses.map((status) => ({ button: actionButton(status, emit), isOn: status.isOn }))));
     fold.open = this.open;
     // Heard on the click, not once the fold has opened: by then the card may have been drawn anew.
     summary.addEventListener("click", () => {
@@ -22,10 +23,4 @@ export class StatusFold {
     });
     return fold;
   }
-}
-
-function statusButton(status: StatusModel, emit: Emit): HTMLButtonElement {
-  const button = actionButton(status, emit, "status-choice");
-  button.setAttribute("aria-pressed", String(status.isOn));
-  return button;
 }

@@ -8,7 +8,7 @@ import { DIVINE } from "../../../src/themes/divine/divineTheme";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { RecordingNavigator, context, newCampaign, withFunds } from "../support/fixtures";
 
-function host(overrides: { theme?: Theme; store?: MemoryCampaignStore; debug?: boolean; givesStatuses?: boolean } = {}) {
+function host(overrides: { theme?: Theme; store?: MemoryCampaignStore; debug?: boolean; decidesFates?: boolean } = {}) {
   return {
     view: new HeadlessStrategicView(),
     store: overrides.store ?? new MemoryCampaignStore(),
@@ -16,7 +16,7 @@ function host(overrides: { theme?: Theme; store?: MemoryCampaignStore; debug?: b
     navigator: new RecordingNavigator(),
     ...(overrides.theme ? { theme: overrides.theme } : {}),
     ...(overrides.debug === undefined ? {} : { debug: overrides.debug }),
-    ...(overrides.givesStatuses === undefined ? {} : { givesStatuses: overrides.givesStatuses }),
+    ...(overrides.decidesFates === undefined ? {} : { decidesFates: overrides.decidesFates }),
   };
 }
 
@@ -115,12 +115,23 @@ describe("composition root", () => {
     const player = host({ debug: true });
     composeGame(player).start();
     expect(statuses(player)).toEqual([]);
-    const tester = host({ givesStatuses: true });
+    const tester = host({ decidesFates: true });
     composeGame(tester).start();
     const [wound] = statuses(tester);
     if (!wound) throw new Error("No statuses offered");
     tester.view.perform(wound.intent);
     expect(tester.store.load()?.warband.fighters[0]?.condition.kind).toBe("recovering");
+  });
+
+  it("lets the battles on the board be ended with any injury only where the host allows it", () => {
+    const given: unknown[] = [];
+    const boardBattles = (injuries: unknown) => {
+      given.push(injuries);
+      return { fight: () => Promise.reject(new Error("not fought")) };
+    };
+    composeGame({ ...host({ debug: true }), boardBattles });
+    composeGame({ ...host({ decidesFates: true }), boardBattles });
+    expect(given).toEqual([null, context().ruleset.injuries]);
   });
 
   it("refuses a broken theme or one without warbands", () => {

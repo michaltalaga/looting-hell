@@ -1,6 +1,6 @@
 import type { BattleFighter, SideId } from "../../../domain/battle/battleState";
-import { findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
-import { swinging, turnedTo } from "../../../domain/battle/blow";
+import { findBattleFighter, isStanding, replaceBattleFighter, wounded } from "../../../domain/battle/battleState";
+import { notStriking, swinging, turnedTo } from "../../../domain/battle/blow";
 import type { Playback } from "../../../domain/battle/ports/playback";
 import type { TacticalKnowledge } from "../../../domain/battle/ports/tacticalRules";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
@@ -44,6 +44,8 @@ export function handleTacticalCommand(state: TacticalState, command: TacticalCom
       return endActivation(state, command, context);
     case "retreat":
       return retreat(state, command, context);
+    case "endAs":
+      return endAs(state, command);
   }
 }
 
@@ -144,6 +146,25 @@ function retreat(before: TacticalState, command: Extract<TacticalCommand, { type
     ...events,
     { type: "retreated", sideId: command.sideId },
     ...(winner ? [{ type: "battleWon", sideId: winner } as const] : []),
+  );
+}
+
+/** Ends the battle the way it is wanted, whatever was going on, a blow on its way included: the losing side leaves the field if any of it still stands. */
+function endAs(state: TacticalState, { winnerId, fallen }: Extract<TacticalCommand, { type: "endAs" }>): TacticalOutcome {
+  if (state.phase !== "fighting") return refused({ code: "wrongPhase" });
+  const { sides, fighters } = state.battle;
+  if (!sides.some((side) => side.id === winnerId)) return refused({ code: "unknownSide", sideId: winnerId });
+  const unknown = Object.keys(fallen).find((fighterId) => !findBattleFighter(state.battle, fighterId));
+  if (unknown !== undefined) return refused({ code: "unknownFighter", fighterId: unknown });
+  const falling = Object.keys(fallen).filter((fighterId) => fighters.some((fighter) => fighter.id === fighterId && isStanding(fighter)));
+  const after = fighters.map((fighter) => (falling.includes(fighter.id) ? wounded(fighter, fighter.woundsLeft) : notStriking(fighter)));
+  const leaving = sides.find((side) => side.id !== winnerId && after.some((fighter) => fighter.sideId === side.id && isStanding(fighter)))?.id ?? null;
+  const injuries = Object.fromEntries(Object.entries(fallen).filter((settled): settled is [string, string] => settled[1] !== null));
+  return accepted(
+    { ...state, phase: "over", activation: null, retreated: leaving, injuries, battle: { ...state.battle, fighters: after, winner: winnerId } },
+    ...falling.map((fighterId) => ({ type: "fighterDown", fighterId }) as const),
+    ...(leaving === null ? [] : [{ type: "retreated", sideId: leaving } as const]),
+    { type: "battleWon", sideId: winnerId },
   );
 }
 

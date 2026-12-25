@@ -3,6 +3,7 @@ import type { Emit } from "./elements";
 import { COIN_ICON, WRENCH_ICON, actionButton, el, icon } from "./elements";
 import { HistoryTray } from "./historyTray";
 import { Tray } from "./tray";
+import "./debugTools.css";
 import "./hud.css";
 
 const DOOR_ICON = ["M13 4H5v16h8", "M10 12h10", "M16 8l4 4-4 4"];
