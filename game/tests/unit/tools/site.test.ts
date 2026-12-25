@@ -77,22 +77,20 @@ describe("a built site", () => {
 describe("a site served while it is worked on, its open pages never updated", () => {
   it("lists the pictures there are by then to a page opened again", async () => {
     const root = mkdtempSync(join(tmpdir(), "site-"));
+    const [oldPicture, newPicture] = [join(root, "src", "pictures", "old.txt"), join(root, "src", "pictures", "new.txt")];
     mkdirSync(join(root, "src", "pictures"), { recursive: true });
     writeFileSync(join(root, "src", "list.ts"), `export const LIST = import.meta.glob("./pictures/*.txt");`);
-    writeFileSync(join(root, "src", "pictures", "old.txt"), "");
-    const server = await createServer({ root, configFile: false, logLevel: "silent", server: { middlewareMode: true, hmr: false, ws: false }, optimizeDeps: { noDiscovery: true }, plugins: [listsAnew("src")] });
+    writeFileSync(oldPicture, "");
+    // The test itself says what changed: a real watcher may be ready before anyone can listen for it, and then nothing tells when it is.
+    const server = await createServer({ root, configFile: false, logLevel: "silent", server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true }, plugins: [listsAnew("src")] });
     const listed = async () => (await server.transformRequest("/src/list.ts"))?.code ?? "";
-    const seen = (change: "add" | "unlink", act: () => void) => {
-      const noticed = new Promise((resolve) => server.watcher.once(change, resolve));
-      act();
-      return noticed;
-    };
     try {
-      await new Promise((resolve) => server.watcher.once("ready", resolve));
       expect(await listed()).toContain("old.txt");
-      await seen("add", () => writeFileSync(join(root, "src", "pictures", "new.txt"), ""));
+      writeFileSync(newPicture, "");
+      server.watcher.emit("add", newPicture);
       expect(await listed()).toContain("new.txt");
-      await seen("unlink", () => rmSync(join(root, "src", "pictures", "old.txt")));
+      rmSync(oldPicture);
+      server.watcher.emit("unlink", oldPicture);
       expect(await listed()).not.toContain("old.txt");
     } finally {
       await server.close();
