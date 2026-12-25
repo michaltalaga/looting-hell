@@ -1,7 +1,9 @@
 import { AnimationGroup, BakedVertexAnimationManager, Color3, Constants, Matrix, PBRMaterial, RawTexture, StandardMaterial, Texture, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AssetContainer, Mesh, Node, Scene, Skeleton } from "@babylonjs/core";
 import { elbowRoomOf } from "./arms/elbowRoom";
+import type { Steps } from "./bitByBit";
 import { BodyRows } from "./bodyRows";
+import { placeAnew } from "./placeAnew";
 import { sinkingOf } from "./sinking";
 
 /** Rows of the animation texture per second of animation, for a clip not asked for finer. */
@@ -87,16 +89,17 @@ export function sharedMesh(mesh: Mesh): SharedMesh {
 /**
  * Plays the clips asked for of a body's model, frame by frame, recording the bone matrices and each
  * socket's place, its arms held clear of the body, and all raised wherever it would be in the ground. Meshes that sit alike in the model share one
- * recording and one texture.
+ * recording and one texture. It may be left for later after every row: the body isn't seen before it is done.
  */
-export function bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>, { lent = null, rates = new Map(), leftOut = new Set(), spare = 0 }: BakeOptions = {}): BakedBody {
+export function* bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>, { lent = null, rates = new Map(), leftOut = new Set(), spare = 0 }: BakeOptions = {}): Steps<BakedBody> {
   const copy = container.instantiateModelsToScene((name) => `baked ${name}`, true, { doNotInstantiate: true });
   const root = copy.rootNodes[0] as TransformNode;
   const skeleton = copy.skeletons[0];
   if (!skeleton) throw new Error(`${url} has no skeleton`);
   const meshes = root.getChildMeshes(false).filter((mesh) => mesh.getTotalVertices() > 0) as Mesh[];
+  for (const mesh of meshes) mesh.isVisible = false;
   const nodes = [root, ...root.getDescendants(false)].filter((node): node is TransformNode => node instanceof TransformNode);
-  for (const node of nodes) node.computeWorldMatrix(true);
+  placeAnew(nodes);
   const height = Math.max(0, ...meshes.map((mesh) => mesh.getBoundingInfo().boundingBox.maximumWorld.y));
   // Each mesh's recording comes from the first mesh placed as it is: bone matrices depend only on that.
   const sourceOf = meshes.map((mesh, index) => meshes.findIndex((other, at) => at <= index && other.getWorldMatrix().equalsWithEpsilon(mesh.getWorldMatrix())));
@@ -123,10 +126,13 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
   const sockets = new Map([...socketNodes.keys()].map((name) => [name, new Float32Array(16 * rowCount)]));
   const joints = jointNodes.map(() => new Float32Array(3 * rowCount));
   const dressed = meshes.filter((mesh) => !leftOut.has(partName(mesh)));
+  yield;
   const makeElbowRoom = elbowRoomOf(skeleton, dressed);
+  yield;
   const sinking = sinkingOf(skeleton, dressed);
+  const moving = nodes.filter((node) => !meshes.includes(node as Mesh));
   const record = (row: number) => {
-    for (const node of nodes) node.computeWorldMatrix(true);
+    placeAnew(moving);
     makeElbowRoom();
     skeleton.prepare(true);
     const raised = new Vector3(0, sinking(), 0);
@@ -158,6 +164,7 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
     for (let row = rows.start; row <= rows.end; row += 1) {
       group.goToFrame(Math.min(group.from + ((row - rows.start) * GLTF_FPS) / rows.rate, group.to));
       record(row);
+      yield;
     }
     group.stop();
   }
@@ -172,7 +179,6 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
     const source = sourceOf[index] as number;
     const manager = managers.get(source) as BakedVertexAnimationManager;
     mesh.bakedVertexAnimationManager = manager;
-    mesh.isVisible = false;
     mesh.alwaysSelectAsActiveMesh = true;
     mesh.receiveShadows = true;
     mesh.isPickable = false;

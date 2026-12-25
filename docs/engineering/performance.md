@@ -21,6 +21,7 @@ A screen opens whole and at once. What would come in piece by piece is made read
 - **A page has all its code soon after it opens.** The server on one's own computer keeps no older version, so code fetched later, after a pull, wouldn't fit the page: the camp fetches the battles' code as soon as it has its own.
 - **The 3D engine is one file**, shaders included. Left to the build tool, it came as over 500, and nothing was drawn before the last.
 - **A 3D view opens on its first whole picture**, and draws nothing until then, as drawing holds up what is loading.
+- **Fighters are made ready bit by bit.** Playing a body's moves once, to write them down for the graphics card, takes a tenth of a second or two for each figure, so a little of it is done in every frame (`BitByBit`), and everybody of a battle, the enemies not yet seen too, is begun with as it opens. Nobody then waits for a fighter, and the picture doesn't stand still when one comes on the board.
 - **The next page is fetched on the way to it**: the list of games fetches the camp's scripts, and the models of the camp played last.
 
 ## The automatic check

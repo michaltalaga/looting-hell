@@ -112,6 +112,24 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     expect(stage["fires"].lamps).toHaveLength(2);
   });
 
+  it("has those expected ready before they come, the picture whole meanwhile and when they do", async () => {
+    const plain = fighterOf("a", "south", { recruitId: "plain" });
+    const rioter = fighterOf("b", "north", { at: { x: 12, z: 10 } });
+    const alone = frameOf([plain]);
+    await show(alone);
+    stage.expect([alone.figureOf(plain)!, alone.figureOf(rioter)!]);
+    expect(stage.isExpecting).toBe(true);
+    for (let frames = 0; frames < 200 && stage.isExpecting; frames += 1) {
+      stage.draw(alone);
+      stage.render();
+      expect(stage["loaded"]).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    }
+    expect(stage.isExpecting).toBe(false);
+    stage.draw(frameOf([plain, rioter]));
+    expect(stage["loaded"]).toBe(true);
+  });
+
   it("shows blood where a blow wounds, flying and then lying on the ground, and none for a miss", async () => {
     const frame = frameOf([fighterOf("a", "south", { at: { x: 10, z: 6 } }), fighterOf("b", "north", { at: { x: 10, z: 8 } })]);
     await show(frame);

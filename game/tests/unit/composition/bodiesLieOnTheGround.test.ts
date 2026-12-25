@@ -12,6 +12,7 @@ import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
 import { TRIAL_BANDS } from "../../../src/themes/trialBattle/trialBands";
 import { skinOf } from "../support/bakedSkin";
+import { atOnce } from "../support/atOnce";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 /** The share of a body's skin and clothes that may be in the ground, such as hands, heels and the hem of a cloak, and how deep the rest may be, in metres. */
@@ -56,7 +57,7 @@ describe.each(Object.entries(TRIAL_FIGURES))("lying, as the %s figures do", (_lo
 
   it.each([...bodies.values()])("%s falls on the ground, not into it", async (kind) => {
     const figure = figures(kind)!;
-    const body = bakeBody(figure.body, await library.get(figure.body), scene, new Set(["death"]), { leftOut: injuryMeshes(figure) });
+    const body = atOnce(bakeBody(figure.body, await library.get(figure.body), scene, new Set(["death"]), { leftOut: injuryMeshes(figure) }));
     expectToLie(body, figure.show, body.clips.get("death")!.end);
   });
 
@@ -64,7 +65,7 @@ describe.each(Object.entries(TRIAL_FIGURES))("lying, as the %s figures do", (_lo
   const band = LOOTING_HELL.warbandTypes.flatMap(({ id, recruits }) => recruits.map((recruit) => [recruit.id, camps.lookFor(id).figureOf({ recruitId: recruit.id })!] as const));
   it.each(band)("%s lies in a sickbed and before the gate of Hell on what is there, not in it", async (_name, figure) => {
     const [container, lent] = [await library.get(figure.body), await library.get(figure.campClips!)];
-    const body = bakeBody(figure.body, container, scene, new Set(["lie", "get-up"]), { lent: { groups: lent.animationGroups, after: "idle" }, leftOut: injuryMeshes(figure) });
+    const body = atOnce(bakeBody(figure.body, container, scene, new Set(["lie", "get-up"]), { lent: { groups: lent.animationGroups, after: "idle" }, leftOut: injuryMeshes(figure) }));
     for (const clip of ["lie", "get-up"]) expectToLie(body, figure.show, body.clips.get(clip)!.start);
   });
 });

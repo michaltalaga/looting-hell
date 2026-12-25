@@ -120,6 +120,32 @@ describe("the hex battle's screen", () => {
     expect(root.querySelectorAll('[data-testid="fighter-tag"]')).toHaveLength(1);
   });
 
+  it("has everybody made ready from the start, enemies too, so that whoever comes on the board is there at once, in any look", async () => {
+    const isExpecting = () => root.querySelector(".tactics")?.hasAttribute("data-expecting");
+    const untilNobodyIsExpected = async () => {
+      await untilReady();
+      for (let frames = 0; frames < 200 && isExpecting(); frames += 1) {
+        screen.frame(0.016);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+      expect(isExpecting()).toBe(false);
+    };
+    const expected = vi.spyOn(GridBattleStage.prototype, "expect");
+    screen.offerLooks(LOOKS, () => {});
+    (root.querySelector(".tray-button") as HTMLButtonElement).click();
+    (root.querySelector('[data-look="other"]') as HTMLButtonElement).click();
+    const { reserve, battle: { fighters } } = tactics.battle.state;
+    const bodies = new Set([...reserve, ...fighters].map((fighter) => screen["figureOf"](fighter)?.body));
+    expect(new Set(expected.mock.lastCall?.[0].map(({ body }) => body))).toEqual(bodies);
+    expected.mockRestore();
+    screen.frame(0.016);
+    expect(isExpecting()).toBe(true);
+    await untilNobodyIsExpected();
+    button("Set the rest down").click();
+    screen.frame(0.016);
+    expect(root.querySelector(".tactics")?.getAttribute("data-state")).toBe("ready");
+  });
+
   it("starts the battle, ends an activation by key, and leaves by the banner once the player retreats", () => {
     button("Set the rest down").click();
     button("Start the battle").click();

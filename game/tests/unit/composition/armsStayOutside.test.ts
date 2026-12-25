@@ -9,6 +9,7 @@ import { STANDING, STANDING_RATES } from "../../../src/presentation/battle/babyl
 import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
 import { skinOf } from "../support/bakedSkin";
 import type { SkinPoint } from "../support/bakedSkin";
+import { atOnce } from "../support/atOnce";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 /** The moves in which a body stands more or less upright, so that what is inside it can be told by how far out it is at that height. */
@@ -66,7 +67,7 @@ describe.each(Object.entries({ smooth, pixel }))("arms, as the %s figures move t
   // The brute is as stout as they come, and wears a wide apron over it.
   it.each(Object.keys(DRESSED_MODELS.smooth))("%s keeps both out of the body and its clothes", async (kind) => {
     const figure = figures(kind)!;
-    const body = bakeBody(figure.body, await library.get(figure.body), scene, new Set(UPRIGHT), { rates: STANDING_RATES });
+    const body = atOnce(bakeBody(figure.body, await library.get(figure.body), scene, new Set(UPRIGHT), { rates: STANDING_RATES }));
     const skin = skinOf(body, figure.show);
     const trunk = skin.filter((point) => movedBy(point, NOT_BODY) < 0.35);
     const arms = FOREARMS.map((bones) => skin.filter((point) => movedBy(point, bones) > 0.7));

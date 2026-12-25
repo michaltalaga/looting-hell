@@ -25,7 +25,7 @@ const NUMBERS = 6;
 
 /**
  * The outside of a body, clothes and all, as it bends. It is asked about for every frame of every move, so it is kept
- * as plain rows of numbers.
+ * as plain rows of numbers, and its sums make no small arrays on the way: those took half the time.
  */
 export class BodySurface {
   private readonly bones: readonly TransformNode[];
@@ -77,7 +77,9 @@ export class BodySurface {
       const from = mover * NUMBERS;
       const to = Math.floor(mover / MOVERS) * 3;
       for (let axis = 0; axis < 3; axis += 1) {
-        const [x, y, z] = [world[axis] as number, world[axis + 4] as number, world[axis + 8] as number];
+        const x = world[axis]!;
+        const y = world[axis + 4]!;
+        const z = world[axis + 8]!;
         spots[to + axis]! += share * (held[from]! * x + held[from + 1]! * y + held[from + 2]! * z + world[axis + 12]!);
         outs[to + axis]! += share * (held[from + 3]! * x + held[from + 4]! * y + held[from + 5]! * z);
       }
@@ -93,19 +95,27 @@ export class BodySurface {
     const { spots, outs, offs } = this;
     let nearest = Infinity;
     for (let at = 0, point = 0; point < offs.length; point += 1, at += 3) {
-      const [offX, offY, offZ] = [x - spots[at]!, y - spots[at + 1]!, z - spots[at + 2]!];
+      const offX = x - spots[at]!;
+      const offY = y - spots[at + 1]!;
+      const offZ = z - spots[at + 2]!;
       const off = offX * offX + offY * offY + offZ * offZ;
       offs[point] = off;
       if (off < nearest) nearest = off;
     }
     const away = Math.sqrt(nearest) - APART;
     if (away > FAR) return new Vector3();
-    let [all, above, wayX, wayY, wayZ] = [0, 0, 0, 0, 0];
+    let all = 0;
+    let above = 0;
+    let wayX = 0;
+    let wayY = 0;
+    let wayZ = 0;
     for (let at = 0, point = 0; point < offs.length; point += 1, at += 3) {
       const further = offs[point]! - nearest;
       if (further > FAR * FAR) continue;
       const share = Math.exp(-further / (2 * SMOOTH * SMOOTH));
-      const [outX, outY, outZ] = [outs[at]!, outs[at + 1]!, outs[at + 2]!];
+      const outX = outs[at]!;
+      const outY = outs[at + 1]!;
+      const outZ = outs[at + 2]!;
       all += share;
       above += share * ((x - spots[at]!) * outX + (y - spots[at + 1]!) * outY + (z - spots[at + 2]!) * outZ);
       wayX += share * outX;
@@ -124,7 +134,9 @@ export class BodySurface {
     const { spots, outs, areas } = this;
     let filled = 0;
     for (let at = 0, point = 0; point < areas.length; point += 1, at += 3) {
-      const [offX, offY, offZ] = [spots[at]! - x, spots[at + 1]! - y, spots[at + 2]! - z];
+      const offX = spots[at]! - x;
+      const offY = spots[at + 1]! - y;
+      const offZ = spots[at + 2]! - z;
       const off = Math.sqrt(offX * offX + offY * offY + offZ * offZ + NEAR * NEAR);
       filled += (areas[point]! * (offX * outs[at]! + offY * outs[at + 1]! + offZ * outs[at + 2]!)) / (off * off * off);
     }

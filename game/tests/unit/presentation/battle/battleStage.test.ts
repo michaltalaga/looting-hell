@@ -25,6 +25,7 @@ import { modelPath } from "../../../../src/presentation/battle/modelCatalogue";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { battleOf, boardOf, fighterOf, propOf } from "../../support/battleFixtures";
+import { atOnce } from "../../support/atOnce";
 
 /** A prop's width, in metres: much wider than a fighter. */
 const HOUSE_WIDTH = 6;
@@ -154,7 +155,7 @@ describe("baked bodies", () => {
   async function baked(wanted: ReadonlySet<string>, options: BakeOptions = {}) {
     const scene = new Scene(engine);
     const container = await new ModelLibrary(scene, read).get(modelPath("bodies", "man"));
-    return bakeBody("man", container, scene, wanted, options);
+    return atOnce(bakeBody("man", container, scene, wanted, options));
   }
 
   it("bake only the clips asked for, one after another, and record each socket", async () => {
@@ -194,12 +195,23 @@ describe("baked bodies", () => {
   it("refuse a model without a skeleton", async () => {
     const scene = new Scene(engine);
     const container = await new ModelLibrary(scene, read).get(modelPath("parts", "club"));
-    expect(() => bakeBody("club", container, scene, new Set())).toThrow();
+    expect(() => atOnce(bakeBody("club", container, scene, new Set()))).toThrow();
   });
 
   it("name a mesh as its model did", () => {
     expect(partName({ name: "baked body_primitive1" })).toBe("body");
     expect(partName({ name: "baked eyes.001" })).toBe("eyes");
+  });
+});
+
+describe("a body being made ready", () => {
+  it("is out of sight until it is done, as the picture goes on beside it", async () => {
+    const scene = new Scene(engine);
+    const container = await new ModelLibrary(scene, read).get(modelPath("bodies", "man"));
+    const steps = bakeBody("man", container, scene, new Set(["idle", "walk"]));
+    let count = 0;
+    for (; !steps.next().done; count += 1) expect(scene.meshes.filter((mesh) => mesh.name.startsWith("baked") && mesh.isVisible && mesh.getTotalVertices() > 0)).toEqual([]);
+    expect(count).toBeGreaterThan(2);
   });
 });
 
@@ -460,6 +472,30 @@ describe("the battle stage", () => {
     stage.render();
     return stage;
   }
+
+  it("has those expected ready before they come, the picture whole meanwhile and when they do", async () => {
+    const stage = await readyStage();
+    // The first pictures wait for their shaders.
+    for (let frames = 0; frames < 20 && !stage.isReady; frames += 1) {
+      await settle();
+      stage.render();
+    }
+    const broken: FighterFigure = { ...FIGURE, body: modelPath("bodies", "broken") };
+    stage.expect([FIGURE, REELING, broken]);
+    expect(stage.isExpecting).toBe(true);
+    for (let frames = 0; frames < 100 && stage.isExpecting; frames += 1) {
+      stage.draw(frame());
+      stage.render();
+      expect(stage.isReady).toBe(true);
+      await settle();
+    }
+    expect(stage.isExpecting).toBe(false);
+    expect(stage.crowd.bakedBodies()).toHaveLength(2);
+    stage.draw({ ...frame(), figureOf: (fighter) => (fighter.id === "b" ? REELING : FIGURE) });
+    expect(stage.isReady).toBe(true);
+    expect(stage.crowd.poseOf("b", REELING)).not.toBeNull();
+    stage.dispose();
+  });
 
   it("shows blood where a blow wounds, flying and then lying on the ground, and none for a miss", async () => {
     const stage = await readyStage();

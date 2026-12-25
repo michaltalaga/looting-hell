@@ -10,6 +10,7 @@ import type { TacticalSessionEvent } from "../../../../domain/battle/tacticalEve
 import type { Sight, SightKeeper } from "../../boardSight";
 import { isSamePlace, LEAST_HIGH, mostHigh } from "../../boardSight";
 import type { GridStage, Picked, ScreenSpot, StageFrame } from "../../boardStage";
+import type { FighterFigure } from "../../fighterFigure";
 import type { ModelUrl } from "../../modelCatalogue";
 import { Spatter } from "../blood/spatter";
 import { spillOf } from "../blood/spill";
@@ -70,6 +71,7 @@ export class PixelStage implements GridStage {
   /** The meshes in the picture have changed though there may be as many. */
   private changed = false;
   private followed: BattleFighterId | null = null;
+  private expected: readonly FighterFigure[] = [];
 
   /** Shows a board as `sights` last saw it, if it did: stages that share them show the same view one after another. */
   constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl, view: PixelView, sights: SightKeeper) {
@@ -100,6 +102,14 @@ export class PixelStage implements GridStage {
     return this.loaded && this.whole && this.canvas.isReady;
   }
 
+  expect(figures: readonly FighterFigure[]): void {
+    this.expected = figures;
+  }
+
+  get isExpecting(): boolean {
+    return this.expected.some((figure) => this.crowd.lacks(figure));
+  }
+
   draw(frame: StageFrame): void {
     const { state } = frame;
     this.lastFrame = frame;
@@ -117,6 +127,8 @@ export class PixelStage implements GridStage {
     const poses = state.fighters.flatMap((fighter) => this.crowd.poseOf(fighter.id, frame.figureOf(fighter)) ?? []);
     this.canvas.eyes.draw(poses.flatMap((pose) => faceInPose(pose) ?? []), this.camera);
     this.loaded = !this.sceneryPending && !this.crowd.loading;
+    // The board comes first: what is expected would hold up its models.
+    this.crowd.makeReady(this.sceneryPending ? [] : this.expected, !this.isReady);
   }
 
   announce(event: TacticalSessionEvent): void {

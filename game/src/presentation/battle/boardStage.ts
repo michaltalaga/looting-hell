@@ -30,6 +30,10 @@ export interface ScreenSpot {
 export interface BoardStage {
   /** Whether the board and every fighter are drawn, with nothing still loading. */
   readonly isReady: boolean;
+  /** Has these figures, who may come onto the board later, made ready from now on, a little in each frame: whoever comes is then there at once, and the picture never stands still for it. */
+  expect(figures: readonly FighterFigure[]): void;
+  /** Whether any of those expected aren't ready yet. */
+  readonly isExpecting: boolean;
   draw(frame: StageFrame): void;
   /** Something happened in the battle just now: the stage shows it its own way, such as blood from a wound, or not at all. */
   announce(event: TacticalSessionEvent): void;

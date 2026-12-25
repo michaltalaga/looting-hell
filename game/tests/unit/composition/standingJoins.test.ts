@@ -8,6 +8,7 @@ import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBo
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { STANDING, STANDING_RATES } from "../../../src/presentation/battle/babylon/standing";
 import { DRESSED_MODELS } from "../../../src/themes/trialBattle/dressedModels";
+import { atOnce } from "../support/atOnce";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 /** How far a joint may jump as one thing somebody does follows another, in metres: less than anyone sees. */
@@ -38,7 +39,7 @@ function moved({ joints }: BakedBody, one: number, other: number): number {
 describe.each(Object.entries(TRIAL_FIGURES))("standing about, as the %s figures do", (_look, figures) => {
   it.each([...Object.keys(DRESSED_MODELS.smooth), "flayer"])("%s goes from breathing to each other thing and back without a jump", async (kind) => {
     const { body: model } = figures(kind)!;
-    const body = bakeBody(model, await library.get(model), scene, new Set(STANDING), { rates: STANDING_RATES });
+    const body = atOnce(bakeBody(model, await library.get(model), scene, new Set(STANDING), { rates: STANDING_RATES }));
     expect([...body.clips.keys()].sort()).toEqual([...STANDING].sort());
     const breathing = body.clips.get(STANDING[0]!)!;
     for (const [name, { start, end }] of body.clips) {

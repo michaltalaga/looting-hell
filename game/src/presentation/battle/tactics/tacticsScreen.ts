@@ -127,6 +127,7 @@ export class TacticsScreen implements TacticalView {
   connect(scene: TacticsScene): void {
     this.scene = scene;
     this.stopListening = scene.battle.listen((event) => this.hear(event));
+    this.expectEverybody(scene);
     this.viewport.run((seconds) => this.frame(seconds));
     this.viewport.canvas.focus();
   }
@@ -182,6 +183,7 @@ export class TacticsScreen implements TacticalView {
     this.viewport.stage.render();
     const readiness = this.viewport.stage.isReady ? "ready" : "loading";
     if (this.element.getAttribute("data-state") !== readiness) this.element.setAttribute("data-state", readiness);
+    this.element.toggleAttribute("data-expecting", this.viewport.stage.isExpecting);
   }
 
   /** The opening's part of a frame, while there is one: `data-opening` says how far it is, and hides the panels until it is over. */
@@ -248,6 +250,13 @@ export class TacticsScreen implements TacticalView {
     this.look = look;
     this.figures.clear();
     this.viewport.restage(look.stage);
+    if (this.scene) this.expectEverybody(this.scene);
+  }
+
+  /** Has the stage make everybody ready who is still to be set down or seen, enemies too. */
+  private expectEverybody({ battle }: TacticsScene): void {
+    const { reserve, battle: { fighters } } = battle.state;
+    this.stage.expect([...new Set([...reserve, ...fighters].flatMap((fighter) => this.figureOf(fighter) ?? []))]);
   }
 
   private figureOf(fighter: BattleFighter): FighterFigure | null {

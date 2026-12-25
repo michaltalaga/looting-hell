@@ -4,6 +4,8 @@ import type { HeldPart } from "../../battle/fighterFigure";
 import { fractionOf } from "../../battle/fraction";
 import type { BakedBody, ClipRows } from "../../battle/babylon/bakedBody";
 import { bakeBody, showing } from "../../battle/babylon/bakedBody";
+import type { Steps } from "../../battle/babylon/bitByBit";
+import { ASIDE, BitByBit, IN_A_HURRY } from "../../battle/babylon/bitByBit";
 import { mixInto } from "../../battle/babylon/bodyRows";
 import type { HeldBody } from "../../battle/babylon/bodyRows";
 import type { FighterPose } from "../../battle/babylon/fighterCrowd";
@@ -73,7 +75,7 @@ type Act = BakedBody | "waiting" | null;
 
 /**
  * Draws the band where it stands about the camp. Each figure doing each thing is baked once and drawn in one go for
- * everybody doing it, so the CPU only moves what they hold. One is baked a frame, so the camp never stands still for it.
+ * everybody doing it, so the CPU only moves what they hold. A little of that is done a frame, so the camp never stands still for it.
  * In a band whose moves flow, one move goes over into the next, and several may be laid over each other: each of them is
  * then held as worked out every frame.
  */
@@ -91,7 +93,9 @@ export class CampBand implements BandDrawn {
   private readonly flowing: number;
   private readonly flows = new Map<string, Flow>();
   private readonly written = new Map<BakedBody, number>();
-  private readonly toBake: (() => void)[] = [];
+  private readonly work = new BitByBit();
+  /** Whether somebody in the camp isn't drawn yet. */
+  private isIncomplete = false;
   private cast: readonly CastMember[] = [];
   private posed: CampPose[] = [];
   private readonly posedBy = new Map<string, CampPose>();
@@ -155,7 +159,8 @@ export class CampBand implements BandDrawn {
   /** Sets everybody as they are this many seconds later. */
   update(seconds: number): void {
     this.time += seconds;
-    this.toBake.shift()?.();
+    this.work.goOn(this.isIncomplete ? IN_A_HURRY : ASIDE);
+    this.isIncomplete = false;
     this.posed = [];
     this.posedBy.clear();
     this.written.clear();
@@ -169,7 +174,10 @@ export class CampBand implements BandDrawn {
   private draw(member: CastMember): void {
     const { figure, pose, x, z, turn, height, lifted, lit = 1 } = member;
     const shown = this.shown(member);
-    if (!shown) return;
+    if (!shown) {
+      this.isIncomplete = true;
+      return;
+    }
     const { body, row } = shown;
     const light = new Color3(lit, lit, lit);
     const setting = showing(row);
@@ -259,16 +267,16 @@ export class CampBand implements BandDrawn {
   private async readied(figure: CampFigure, clip: string, key: string, asSoul: boolean): Promise<void> {
     try {
       const [container, lent] = await Promise.all([this.library.get(figure.body), OWN_CLIPS.has(clip) || !figure.campClips ? null : this.library.get(figure.campClips)]);
-      this.toBake.push(() => this.acts.set(key, this.baked(figure, container, clip, lent, asSoul)));
+      this.acts.set(key, await this.work.add(key, this.baked(figure, container, clip, lent, asSoul)));
     } catch (error) {
       console.warn(`${key} couldn't be drawn`, error);
       this.acts.set(key, null);
     }
   }
 
-  private baked(figure: CampFigure, container: AssetContainer, clip: string, lent: AssetContainer | null, asSoul: boolean): BakedBody {
+  private *baked(figure: CampFigure, container: AssetContainer, clip: string, lent: AssetContainer | null, asSoul: boolean): Steps<BakedBody> {
     const stands = clip === POSES.stand.clip;
-    const body = bakeBody(figure.body, container, this.scene, new Set(stands ? STANDING : [clip]), {
+    const body = yield* bakeBody(figure.body, container, this.scene, new Set(stands ? STANDING : [clip]), {
       lent: lent && { groups: lent.animationGroups, after: HANDS_CLOSED },
       rates: RATES,
       leftOut: injuryMeshes(figure),

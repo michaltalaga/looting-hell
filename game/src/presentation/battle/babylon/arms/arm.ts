@@ -1,4 +1,5 @@
 import { Matrix, Quaternion, TransformNode, Vector3 } from "@babylonjs/core";
+import { placeAnew } from "../placeAnew";
 
 /** How much of its length an arm may reach over: a straight one has no side to bend to. */
 const STRAIGHTEST = 0.998;
@@ -77,7 +78,7 @@ export class Arm {
   }
 
   private placeBones(): void {
-    for (const node of this.hanging) node.computeWorldMatrix(true);
+    placeAnew(this.hanging);
   }
 }
 

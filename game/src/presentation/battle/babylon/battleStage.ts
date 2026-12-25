@@ -9,6 +9,7 @@ import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { Sight, SightKeeper } from "../boardSight";
 import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, isSamePlace, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../boardSight";
 import type { BoardStage, Picked, ScreenSpot, StageFrame } from "../boardStage";
+import type { FighterFigure } from "../fighterFigure";
 import type { ModelUrl } from "../modelCatalogue";
 import { BloodView } from "./blood/bloodView";
 import { Spatter } from "./blood/spatter";
@@ -84,6 +85,7 @@ export class BattleStage implements BoardStage {
   private loaded = false;
   private whole = false;
   private casterCount = -1;
+  private expected: readonly FighterFigure[] = [];
 
   constructor(engine: AbstractEngine, read: ReadModel, modelUrl: ModelUrl, looks: StageLooks) {
     this.sights = looks.sights ?? null;
@@ -128,6 +130,14 @@ export class BattleStage implements BoardStage {
     return this.loaded && this.whole;
   }
 
+  expect(figures: readonly FighterFigure[]): void {
+    this.expected = figures;
+  }
+
+  get isExpecting(): boolean {
+    return this.expected.some((figure) => this.crowd.lacks(figure));
+  }
+
   draw(frame: StageFrame): void {
     this.lastFrame = frame;
     const seconds = Math.min(this.scene.getEngine().getDeltaTime() / MS_PER_SECOND, LONGEST_STEP);
@@ -140,6 +150,8 @@ export class BattleStage implements BoardStage {
     this.castShadows();
     this.atmosphere.update(seconds);
     this.loaded = !this.boardPending && !this.crowd.loading;
+    // The board comes first: what is expected would hold up its models.
+    this.crowd.makeReady(this.boardPending ? [] : this.expected, !this.isReady);
   }
 
   /** A blow that wounds spills blood, and whoever it wounds reels. */

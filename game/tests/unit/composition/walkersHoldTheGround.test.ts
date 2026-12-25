@@ -10,6 +10,7 @@ import type { Footing } from "../../../src/presentation/battle/babylon/footwork"
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { feetOf, strideIn } from "../../../src/presentation/battle/babylon/stride";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { atOnce } from "../support/atOnce";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
 const FROM = { x: 0, z: 0, heading: 0 };
@@ -74,7 +75,7 @@ function slides(body: BakedBody, footings: readonly Footing[]): readonly number[
 
 /** A figure's legs, and the pace it walks at in metres a second. */
 async function walker(url: string) {
-  const body = bakeBody(url, await models.get(url), scene, new Set(["idle", "walk"]), { spare: 0 });
+  const body = atOnce(bakeBody(url, await models.get(url), scene, new Set(["idle", "walk"]), { spare: 0 }));
   const walk = body.clips.get("walk")!;
   return { body, legs: { standing: { body, row: body.clips.get("idle")!.start }, walking: { body, rows: walk } }, walks: strideIn(body.joints, walk)! * ROUNDS };
 }
