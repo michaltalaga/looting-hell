@@ -14,6 +14,7 @@ test("the probe counts what a page draws in a frame, the time its frames take an
   expect(measured.triangles).toBe(SAMPLE.plainTriangles + SAMPLE.instances * SAMPLE.trianglesPerInstance);
   expect(measured.shaderPrograms).toBe(1);
   expect(measured.frameCpuMs).toBeGreaterThanOrEqual(SAMPLE.busyMs);
+  expect(measured.makingReadyMs).toBeCloseTo(SAMPLE.makingReadyMs);
   expect(measured.bytesLoaded).toBeGreaterThan(SAMPLE.payloadBytes);
   expect(measured.speedTestMs).toBeGreaterThan(0);
 });
@@ -27,16 +28,22 @@ test("a scenario can leave out what was loaded on the way to its own screen", as
     },
   });
   expect(measured.shaderPrograms).toBe(0);
+  expect(measured.makingReadyMs).toBe(0);
   expect(measured.bytesLoaded).toBeLessThan(SAMPLE.payloadBytes);
   expect(measured.drawCalls).toBe(2);
 });
 
-test("the page's clock moves on 1/60 s from one frame to the next", async ({ page }) => {
+test("the page's clock moves on 1/60 s from one frame to the next once it is steadied", async ({ page }) => {
   await page.addInitScript(installFrameProbe);
   await samplePage.open(page);
-  await page.evaluate((count) => window.frameProbe?.whenFrames(count), CLOCK_FRAMES);
-
-  const clock = await page.evaluate(() => (window as unknown as { sampleClock: number[] }).sampleClock);
+  const clock = await page.evaluate(async (count) => {
+    const { sampleClock } = window as unknown as { sampleClock: number[] };
+    const from = sampleClock.length;
+    window.frameProbe?.steadyClock();
+    window.frameProbe?.restart();
+    await window.frameProbe?.whenFrames(count);
+    return sampleClock.slice(from);
+  }, CLOCK_FRAMES);
   const steps = clock.slice(1).map((time, index) => time - (clock[index] ?? 0));
   expect(median(steps)).toBeCloseTo(1000 / 60, 1);
 });

@@ -26,10 +26,11 @@ describe("summarize", () => {
       { drawCalls: 12, triangles: 1000 },
       { drawCalls: 12, triangles: 1100 },
     ];
-    expect(summarize({ frames, mainThreadMs: 30, shaderPrograms: 7, bytesLoaded: 1234, speedTestMs: 16 })).toEqual({
+    expect(summarize({ frames, mainThreadMs: 30, makingReadyMs: 450, shaderPrograms: 7, bytesLoaded: 1234, speedTestMs: 16 })).toEqual({
       drawCalls: 12,
       triangles: 1000,
       frameCpuMs: 10,
+      makingReadyMs: 450,
       shaderPrograms: 7,
       bytesLoaded: 1234,
       speedTestMs: 16,

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { skipOpening } from "../../e2e/battlePage.ts";
+import { setBandDown, skipOpening } from "../../e2e/battlePage.ts";
 import type { PerfScenario } from "../scenario.ts";
 
 /** How long the board and every model may take to show, drawn on the CPU. */
@@ -10,10 +10,8 @@ const battleOf = (fightersASide: number): PerfScenario => ({
   name: `battle-${fightersASide}-a-side`,
   async open(page: Page) {
     await page.goto(`/trial?seed=1&place=town-street&mood=grimdark&look=3d&fighters=${fightersASide}`);
-    const ready = page.getByTestId("hex-battle").and(page.locator('[data-state="ready"]'));
     await skipOpening(page);
-    await page.getByRole("button", { name: "Set the rest down" }).click();
-    await ready.waitFor({ timeout: READY_TIMEOUT_MS });
+    await setBandDown(page, READY_TIMEOUT_MS);
   },
 });
 

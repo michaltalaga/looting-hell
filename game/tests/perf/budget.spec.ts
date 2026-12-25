@@ -1,6 +1,7 @@
 import { expect, test } from "../e2e/fixtures.ts";
 import { baselineFor, savedBaseline } from "./baselines.ts";
-import { checkAgainstBaseline, checkAgainstBudget, checkBatched, describeChecks, type Check } from "./limits.ts";
+import { warningAt } from "../workflowWarning.ts";
+import { checkAgainstBaseline, checkAgainstBudget, checkBatched, describeChecks, describeJump, jumpsFrom, type Check } from "./limits.ts";
 import { measure } from "./measure.ts";
 import type { Measurement } from "./measurement.ts";
 import type { PerfScenario } from "./scenario.ts";
@@ -19,9 +20,10 @@ for (const scenario of SCENARIOS) {
     const checks = [...checkAgainstBaseline(measured, baseline), ...checkAgainstBudget(measured, scenario.budget ?? {}), ...(await batchingChecks(scenario, measured))];
 
     const report = describeChecks(checks);
-    // Frame time decides nothing (limits.ts), but is worth seeing beside the baseline's.
-    const frameTime = `frame ${measured.frameCpuMs.toFixed(2)} ms of CPU, speed test ${measured.speedTestMs.toFixed(1)} ms (baseline's ${baseline.frameCpuMs} ms and ${baseline.speedTestMs} ms)`;
-    console.log(`${scenario.name}, ${frameTime}\n${report}`);
+    // Times decide nothing (limits.ts), but are worth seeing beside the baseline's, and a jump in one is pointed out.
+    const times = `frame ${measured.frameCpuMs.toFixed(2)} ms of CPU, made ready in ${measured.makingReadyMs.toFixed(0)} ms, speed test ${measured.speedTestMs.toFixed(1)} ms (baseline's ${baseline.frameCpuMs} ms, ${baseline.makingReadyMs} ms and ${baseline.speedTestMs} ms)`;
+    console.log(`${scenario.name}, ${times}\n${report}`);
+    for (const jump of jumpsFrom(measured, baseline)) console.log(warningAt(testInfo, "A page has become much slower", `${scenario.name}, ${describeJump(jump)}`));
     await testInfo.attach("costs", { body: `${report}\n\nmeasured: ${JSON.stringify(measured, null, 2)}`, contentType: "text/plain" });
     expect(checks.filter((check) => !check.passed), report).toEqual([]);
   });

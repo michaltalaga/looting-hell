@@ -1,10 +1,13 @@
 import type { Measurement } from "./measurement.ts";
 
+/** The times a scenario takes, which differ from machine to machine. */
+export type TimeMetric = "frameCpuMs" | "makingReadyMs";
+
 /**
- * The costs a scenario is held to: those that are the same on every machine. Frame time and the speed test are only
- * reported: how busy a CI machine is with other work can't be known, so a time there decides nothing (Michal, 2026-12-16).
+ * The costs a scenario is held to: those that are the same on every machine. Times are only reported, and a jump in one
+ * pointed out: how busy a CI machine is with other work can't be known, so a time there decides nothing (Michal, 2026-12-16).
  */
-export type Metric = Exclude<keyof Measurement, "speedTestMs" | "frameCpuMs">;
+export type Metric = Exclude<keyof Measurement, "speedTestMs" | TimeMetric>;
 
 /** Hard limits from docs/engineering/performance.md, checked whatever the baseline says. */
 export type Budget = Partial<Record<Metric, number>>;
@@ -53,6 +56,27 @@ export function checkAgainstBudget(measured: Measurement, budget: Budget): Check
     return { metric, measured: measured[metric], allowed, limit: "budget", passed: measured[metric] <= allowed };
   });
 }
+
+/** A time that is many times its baseline's. */
+export interface Jump {
+  readonly metric: TimeMetric;
+  readonly measured: number;
+  /** What the baseline's time comes to on a machine as fast as this one. */
+  readonly expected: number;
+}
+
+const TIMES: readonly TimeMetric[] = ["frameCpuMs", "makingReadyMs"];
+/** The same page took from half to twice its baseline's time in a day of CI runs, scaled by the speed test: beyond this it isn't the machine. */
+const JUMP = 3;
+
+/** The times that no machine's mood explains. */
+export function jumpsFrom(measured: Measurement, baseline: Measurement): Jump[] {
+  const slower = measured.speedTestMs / baseline.speedTestMs;
+  return TIMES.map((metric) => ({ metric, measured: measured[metric], expected: baseline[metric] * slower })).filter((time) => time.measured > time.expected * JUMP);
+}
+
+/** What to tell whoever reads the run's page about a jump. */
+export const describeJump = ({ metric, measured, expected }: Jump): string => `${metric}: ${round(measured)} ms, where the baseline leads to ${round(expected)} ms on this machine`;
 
 /** Draw calls of a page that shows many of something against one that shows few: batched drawing makes them about equal. */
 export function checkBatched(many: Measurement, few: Measurement): Check {

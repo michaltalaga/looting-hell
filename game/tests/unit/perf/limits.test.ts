@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { checkAgainstBaseline, checkAgainstBudget, checkBatched, describeChecks, type Metric } from "../../perf/limits.ts";
+import { checkAgainstBaseline, checkAgainstBudget, checkBatched, describeChecks, describeJump, jumpsFrom, type Metric } from "../../perf/limits.ts";
 import type { Measurement } from "../../perf/measurement.ts";
 
-const BASELINE: Measurement = { drawCalls: 40, triangles: 100_000, frameCpuMs: 4, shaderPrograms: 10, bytesLoaded: 5_000_000, speedTestMs: 20 };
+const BASELINE: Measurement = { drawCalls: 40, triangles: 100_000, frameCpuMs: 4, makingReadyMs: 900, shaderPrograms: 10, bytesLoaded: 5_000_000, speedTestMs: 20 };
 
 const failed = (checks: ReturnType<typeof checkAgainstBaseline>): Metric[] => checks.filter((check) => !check.passed).map((check) => check.metric);
 
@@ -37,6 +37,31 @@ describe("checking against the baseline", () => {
     expect(checks.map((check) => check.metric)).not.toContain("frameCpuMs");
     expect(checks.map((check) => check.metric)).not.toContain("speedTestMs");
     expect(checks.every((check) => check.limit === "baseline")).toBe(true);
+  });
+});
+
+describe("pointing out a jump in time", () => {
+  const metricsOf = (measured: Measurement) => jumpsFrom(measured, BASELINE).map(({ metric }) => metric);
+
+  it("names each time that is many times its baseline's, and only those", () => {
+    expect(metricsOf(BASELINE)).toEqual([]);
+    expect(metricsOf({ ...BASELINE, makingReadyMs: 6300 })).toEqual(["makingReadyMs"]);
+    expect(metricsOf({ ...BASELINE, frameCpuMs: 40, makingReadyMs: 6300 })).toEqual(["frameCpuMs", "makingReadyMs"]);
+  });
+
+  it("lets times vary as they do from run to run, and with how fast the machine is", () => {
+    expect(metricsOf({ ...BASELINE, frameCpuMs: 9, makingReadyMs: 1900 })).toEqual([]);
+    expect(metricsOf({ ...BASELINE, frameCpuMs: 16, makingReadyMs: 3600, speedTestMs: 80 })).toEqual([]);
+    expect(metricsOf({ ...BASELINE, frameCpuMs: 9, makingReadyMs: 225, speedTestMs: 5 })).toEqual(["frameCpuMs"]);
+  });
+
+  it("names one that the page had nothing of before", () => {
+    expect(jumpsFrom(BASELINE, { ...BASELINE, makingReadyMs: 0 }).map(({ metric }) => metric)).toEqual(["makingReadyMs"]);
+  });
+
+  it("says what was measured and what was to be expected", () => {
+    const [jump] = jumpsFrom({ ...BASELINE, makingReadyMs: 6300, speedTestMs: 40 }, BASELINE);
+    expect(describeJump(jump!)).toMatch(/6300.*1800/);
   });
 });
 

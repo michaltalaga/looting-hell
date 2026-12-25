@@ -6,6 +6,8 @@ export interface FrameSample {
 
 /** What the probe has counted in the page since it started, or since `restart`. */
 export interface FrameProbe {
+  /** From now on, moves the page's clock on by 1/60 s from one frame to the next, however long a frame takes. */
+  steadyClock(): void;
   /** Forgets the frames seen so far, so loading and warming up don't count. */
   restart(): void;
   /** Every frame finished since the last restart. */
@@ -14,7 +16,9 @@ export interface FrameProbe {
   whenFrames(count: number): Promise<void>;
   /** Shader programs linked since the page started loading, or since `forgetLoading`. */
   shaderPrograms(): number;
-  /** Forgets the files and shaders loaded so far, for a scenario that passes through other screens on its way to its own. */
+  /** How long the page says it has worked at making things ready (its own `performance.measure`s), in ms, since then too. */
+  makingReadyMs(): number;
+  /** Forgets the files and shaders loaded and the things made ready so far, for a scenario that passes through other screens on its way to its own. */
   forgetLoading(): void;
 }
 
@@ -28,9 +32,11 @@ declare global {
  * Runs in the page before its own scripts (Playwright's `addInitScript`), so it knows no engine: it counts
  * the calls the page makes to WebGL in each animation frame, where a game draws and thinks.
  *
- * It also steadies the page's clock: from one frame to the next, `performance.now()` moves on 1/60 s, however
+ * It can also steady the page's clock: from one frame to the next, `performance.now()` then moves on 1/60 s, however
  * long the frame really took. A game that moves by the time passed then plays the same in every frame on a slow
- * machine as on a fast one, so what is measured in a frame doesn't depend on how fast the machine draws.
+ * machine as on a fast one, so what is measured in a frame doesn't depend on how fast the machine draws. While a page
+ * is only on its way to what is measured, its clock is best left alone: at a second or so a frame, as in CI, one second
+ * of walking up to something would take a minute.
  * Playwright sends this function to the page as text, so everything it uses is declared inside it.
  */
 export function installFrameProbe(): void {
@@ -53,10 +59,12 @@ export function installFrameProbe(): void {
   // The steady clock runs at real speed within a frame and jumps to the next 1/60 s at a frame's start; it never
   // goes back, so a frame that read the clock later than that starts where it left off.
   const realNow = performance.now.bind(performance);
+  let isSteady = false;
   let frameStartReal = realNow();
   let frameStartSteady = frameStartReal;
   let latest = frameStartReal;
   performance.now = () => {
+    if (!isSteady) return realNow();
     latest = Math.max(latest, frameStartSteady + (realNow() - frameStartReal));
     return latest;
   };
@@ -109,13 +117,19 @@ export function installFrameProbe(): void {
         if (currentTick >= 0) finishFrame();
         current = empty();
         currentTick = tick;
-        startFrame();
+        if (isSteady) startFrame();
       }
-      callback(frameStartSteady);
+      callback(isSteady ? frameStartSteady : tick);
     });
 
   performance.setResourceTimingBufferSize(RESOURCE_ENTRIES);
   window.frameProbe = {
+    steadyClock: () => {
+      frameStartReal = realNow();
+      frameStartSteady = frameStartReal;
+      latest = frameStartReal;
+      isSteady = true;
+    },
     restart: () => {
       finished = [];
     },
@@ -126,9 +140,11 @@ export function installFrameProbe(): void {
         else waiting.push({ count, resolve });
       }),
     shaderPrograms: () => programs,
+    makingReadyMs: () => performance.getEntriesByType("measure").reduce((sum, { duration }) => sum + duration, 0),
     forgetLoading: () => {
       programs = 0;
       performance.clearResourceTimings();
+      performance.clearMeasures();
     },
   };
 }

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { baselineFor, MissingBaseline, savedBaseline } from "../../perf/baselines.ts";
 import type { Measurement } from "../../perf/measurement.ts";
 
-const SAVED: Measurement = { drawCalls: 40, triangles: 100_000, frameCpuMs: 4, shaderPrograms: 10, bytesLoaded: 5_000_000, speedTestMs: 20 };
+const SAVED: Measurement = { drawCalls: 40, triangles: 100_000, frameCpuMs: 4, makingReadyMs: 900, shaderPrograms: 10, bytesLoaded: 5_000_000, speedTestMs: 20 };
 const MEASURED: Measurement = { ...SAVED, drawCalls: 41, frameCpuMs: 4.123456 };
 
 let folder: string;

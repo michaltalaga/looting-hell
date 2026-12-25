@@ -34,9 +34,14 @@ export async function measure(page: Page, scenario: PerfScenario): Promise<Measu
   await devTools.send("Performance.enable");
   await page.addInitScript(installFrameProbe);
   await scenario.open(page);
-  // Counted once the page is ready: shaders compiled later, as a fight goes on, depend on how far it got.
-  const shaderPrograms = await page.evaluate(() => window.frameProbe?.shaderPrograms() ?? 0);
+  // The frames drawn while the page loaded are no warming up of what it shows now.
+  await page.evaluate(() => {
+    window.frameProbe?.steadyClock();
+    window.frameProbe?.restart();
+  });
   await waitForFrames(page, WARM_UP_FRAMES);
+  // Counted now: shaders compiled later, as a fight goes on, depend on how far it got.
+  const { shaderPrograms, makingReadyMs } = await page.evaluate(() => ({ shaderPrograms: window.frameProbe?.shaderPrograms() ?? 0, makingReadyMs: window.frameProbe?.makingReadyMs() ?? 0 }));
   await page.evaluate(() => window.frameProbe?.restart());
   const threadBefore = await mainThreadTime(devTools);
   await waitForFrames(page, MEASURED_FRAMES);
@@ -45,5 +50,5 @@ export async function measure(page: Page, scenario: PerfScenario): Promise<Measu
   const loaded = await page.evaluate(bytesLoaded);
   await page.goto("about:blank");
   const speedTestMs = Math.min(speedTestBefore, await page.evaluate(speedTest));
-  return summarize({ frames, mainThreadMs, shaderPrograms, bytesLoaded: loaded, speedTestMs });
+  return summarize({ frames, mainThreadMs, makingReadyMs, shaderPrograms, bytesLoaded: loaded, speedTestMs });
 }

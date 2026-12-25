@@ -16,3 +16,10 @@ export async function skipOpening(page: Page): Promise<Locator> {
   await expect(battle).toHaveAttribute("data-state", "ready", DRAWN);
   return battle;
 }
+
+/** Sets the whole band down, and waits until everybody who fights, the enemies not yet seen too, is ready to be shown: the battle has nothing left to load then. */
+export async function setBandDown(page: Page, timeout = DRAWN.timeout): Promise<void> {
+  const battle = page.getByTestId("hex-battle");
+  await page.getByRole("button", { name: "Set the rest down" }).click();
+  await battle.and(page.locator('[data-state="ready"]:not([data-expecting])')).waitFor({ timeout });
+}

@@ -10,6 +10,8 @@ export const SAMPLE = {
   trianglesPerInstance: 2,
   /** JavaScript time the page spends in each frame, at least. */
   busyMs: 3,
+  /** What the page says it worked at making things ready, in two parts. */
+  makingReadyMs: 40,
   /** A file the page loads besides itself. */
   payloadBytes: 20_000,
 } as const;
@@ -25,6 +27,7 @@ const program = gl.createProgram();
 gl.attachShader(program, shader(gl.VERTEX_SHADER, "#version 300 es\\nvoid main() { gl_Position = vec4(float(gl_VertexID % 2), float(gl_VertexID / 2), float(gl_InstanceID) * 0.0, 1.0); }"));
 gl.attachShader(program, shader(gl.FRAGMENT_SHADER, "#version 300 es\\nprecision mediump float; out vec4 color; void main() { color = vec4(1.0); }"));
 gl.linkProgram(program);
+for (const part of [1, 2]) performance.measure("made ready", { start: 0, duration: ${SAMPLE.makingReadyMs / 2} });
 gl.useProgram(program);
 window.sampleClock = [];
 const frame = () => {

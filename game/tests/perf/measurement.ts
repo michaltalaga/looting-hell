@@ -11,11 +11,13 @@ export interface Measurement {
    * JavaScript and the browser's work for it, but not time spent waiting, such as for drawing on the CPU in CI.
    */
   readonly frameCpuMs: number;
+  /** How long the page worked at making things ready before it could show them, such as fighters' moves, in ms, on that machine. */
+  readonly makingReadyMs: number;
   /** Shader programs the page linked while it loaded, each a cost of loading. */
   readonly shaderPrograms: number;
   /** Bytes of every file the page loaded, after unpacking. */
   readonly bytesLoaded: number;
-  /** How long the fixed speed test took on the machine that measured it, in ms, to compare `frameCpuMs` across machines. */
+  /** How long the fixed speed test took on the machine that measured it, in ms, to compare times across machines. */
   readonly speedTestMs: number;
 }
 
@@ -24,6 +26,7 @@ export interface PageReport {
   readonly frames: readonly FrameSample[];
   /** CPU time the page's main thread spent while those frames ran, in ms. */
   readonly mainThreadMs: number;
+  readonly makingReadyMs: number;
   readonly shaderPrograms: number;
   readonly bytesLoaded: number;
   readonly speedTestMs: number;
@@ -43,6 +46,7 @@ export function summarize(report: PageReport): Measurement {
     drawCalls: median(report.frames.map((frame) => frame.drawCalls)),
     triangles: median(report.frames.map((frame) => frame.triangles)),
     frameCpuMs: report.mainThreadMs / report.frames.length,
+    makingReadyMs: report.makingReadyMs,
     shaderPrograms: report.shaderPrograms,
     bytesLoaded: report.bytesLoaded,
     speedTestMs: report.speedTestMs,
