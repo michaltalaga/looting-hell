@@ -1,5 +1,5 @@
 """Adds to a build's library of moves those it lacks: a run at the pace of a battle, and those for what it holds: weapons for both hands, and blows of one.
-Adds to the camp's clips of that build those of the screen after a battle.
+Adds to the camp's clips of that build what is done after a battle, at a grave, and by whoever carries somebody.
 
 Usage: python make.py [--build <build>] [--to <folder>]
 
@@ -14,6 +14,8 @@ import numpy as np
 REPOSITORY = Path(__file__).parent.parent.parent
 sys.path[:0] = [str(REPOSITORY / "pipeline" / "pixel")]
 import after_battle
+import bearers
+import graveside
 import greatsword
 import gun
 import one_hand
@@ -28,6 +30,7 @@ WARDROBE = REPOSITORY / "game" / "public" / "models" / "wardrobe"
 CLIPS = "clips.glb"
 CAMP = REPOSITORY / "game" / "public" / "models" / "camp"
 MOVES = one_hand.MOVES | gun.MOVES | pole.MOVES | greatsword.MOVES
+CAMP_MOVES = after_battle.MOVES | graveside.MOVES | bearers.MOVES
 RIGHT_FINGERS = tuple(f"_0{joint}_r" for joint in (1, 2, 3))
 FAR = 0.02
 """How far off its hold a hand may be before it is said, in metres."""
@@ -53,13 +56,13 @@ def with_moves(library: Glb) -> GlbWriter:
 
 
 def with_camp_moves(library: Glb, camp: Glb) -> GlbWriter:
-    """The camp's clips with the moves after a battle in them, made on top of the library's."""
+    """The camp's clips with its own moves in them, made on top of the library's."""
     body, theirs = Body(library), Body(camp)
     writer = GlbWriter()
     writer.json |= {key: value for key, value in camp.json.items() if key in ("scene", "scenes", "nodes")}
-    clips = [(clip["name"], theirs.clip(clip["name"])) for clip in camp.json["animations"] if clip["name"] not in after_battle.MOVES]
+    clips = [(clip["name"], theirs.clip(clip["name"])) for clip in camp.json["animations"] if clip["name"] not in CAMP_MOVES]
     # The right hand goes on holding what it holds.
-    clips += [(name, {key: keys for key, keys in made(body, name, move).items() if not key[0].endswith(RIGHT_FINGERS)}) for name, move in after_battle.MOVES.items()]
+    clips += [(name, {key: keys for key, keys in made(body, name, move).items() if not key[0].endswith(RIGHT_FINGERS)}) for name, move in CAMP_MOVES.items()]
     writer.json["animations"] = [write_clip(writer, name, keys, theirs.nodes, None, FRAMES_A_SECOND) for name, keys in clips]
     return writer
 

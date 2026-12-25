@@ -13,8 +13,6 @@ from limbs import Grip, hold, stand
 from turns import AHEAD, across, frame, leaned, share_of, unit
 
 FRAMES_A_SECOND = 30
-OFF_HAND_UP = (0.0, 0.8, 0.6)
-"""Which way the left hand holds what it has while the right one strikes."""
 SPINE = ("spine_01", "spine_02", "spine_03")
 ARM = 0.5295
 """How long the arm is that moments are told for, in metres: a longer or shorter one holds things farther or nearer."""
@@ -49,6 +47,10 @@ class Moment:
     """Whether the left hand is on the weapon, or where `left_at` says (1), or does as in the library's move (0)."""
     left_at: Way = (0.22, -0.28, 0.28)
     """In a move of one hand, where the left hand is, from the middle between the shoulders."""
+    left_along: Way = (0.0, 0.8, 0.6)
+    """In a move of one hand, which way what the left hand holds points; never straight to a side."""
+    from_ground: float = 0.0
+    """Whether `grip` and `left_at` are counted from the point between the feet instead of the shoulders (1), for hands that go to something on the ground, however tall the figure is."""
     stands: float = 0.0
     """Whether the weapon stands on the ground (1), sliding through the right hand to reach it."""
     aside: Way = (0.0, 0.0, 0.0)
@@ -190,8 +192,10 @@ def take_up(pose: Pose, before: Pose, track: dict[str, np.ndarray], move: Move, 
     size = arm_of(body) / ARM
     held = facing @ track["held"]
     along, up = held[..., 0], held[..., 1]
+    grounded = track["from_ground"]
     from_middle = lambda ways: (facing @ ways[..., None])[..., 0] * size
-    right = middle + from_middle(track["grip"])
+    reached = lambda ways: (middle + from_middle(ways)) * (1 - grounded) + ways * grounded
+    right = reached(track["grip"])
     slide = track["slide"] * size
     slide += track["stands"] * (standing(right, along, move.foot) - slide)
     grip = right - along * slide
@@ -203,7 +207,8 @@ def take_up(pose: Pose, before: Pose, track: dict[str, np.ndarray], move: Move, 
     ease_back(pose, before, "r", on["r"])
     if on["l"].any():
         if move.one_hand:
-            left = Grip(middle + from_middle(track["left_at"]), facing @ unit(np.array(OFF_HAND_UP)), facing @ np.array([0.0, -OFF_HAND_UP[2], OFF_HAND_UP[1]]))
+            points = (facing @ unit(track["left_along"])[..., None])[..., 0]
+            left = Grip(reached(track["left_at"]), points, unit(np.cross(facing[..., 0], points)))
         else:
             left = Grip(grip + along * track["left"] * size + from_middle(track["aside"]), along, up)
         off = max(off, hold(pose, "l", left, on["l"], move.loops))
