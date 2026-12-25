@@ -1,9 +1,8 @@
 import { turnToward } from "../camp/road/ground";
 import type { GroundPoint, Standing } from "../camp/road/ground";
 import { fromMiddleOut, inRows } from "../camp/road/rows";
+import { FIRST_ROW } from "../gate/gateGround";
 
-/** Where the first row lies, up the road before the gate of Hell, in metres. */
-export const FIRST_ROW = 38;
 /** The fallen lie across, side by side: how far apart, how far one row is behind another, and how far each is turned from the viewer, in degrees. */
 const FALLEN = { apart: 2.3, behind: 1.5, turned: 58 } as const;
 /** Those on their feet stand behind them: how far behind the last who fell, how far apart, and how far one row is behind another. */

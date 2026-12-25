@@ -17,7 +17,7 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
 };
 
 /** The only folders that may import a package: the 3D views, providers of the presentation interfaces. */
-const BABYLON_FOLDERS = [join("presentation", "battle", "babylon"), join("presentation", "camp", "babylon"), join("presentation", "afterBattle", "babylon")];
+const BABYLON_FOLDERS = [join("presentation", "battle", "babylon"), join("presentation", "camp", "babylon"), join("presentation", "gate", "babylon"), join("presentation", "afterBattle", "babylon"), join("presentation", "muster", "babylon")];
 const BABYLON_PACKAGES = /^@babylonjs\//;
 /** Entry points wire real objects together, so they may import anything. */
 const ENTRY_POINTS = ["main.ts", "title.ts", "games.ts", "tacticsOverlay.ts", "trial.ts", "localEditing.ts"];

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { FIRST_ROW, lineUp } from "../../../../src/presentation/afterBattle/lineUp";
+import { lineUp } from "../../../../src/presentation/afterBattle/lineUp";
 import type { LinedUp } from "../../../../src/presentation/afterBattle/lineUp";
+import { FIRST_ROW } from "../../../../src/presentation/gate/gateGround";
 
 const WIDE = 16 / 9;
 const TALL = 390 / 844;

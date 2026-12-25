@@ -36,7 +36,7 @@ const read = (url: string) => {
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(CLIPS) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 const show = (still = false) => {
-  view = bandAtGate(() => stage.engine, read, art.camp, () => still)({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought);
+  view = bandAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought);
   document.body.append(view.element);
 };
 const draw = (frames: number) => stage.draw(frames, FRAME_TIME);

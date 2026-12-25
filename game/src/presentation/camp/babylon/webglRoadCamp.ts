@@ -3,9 +3,11 @@ import type { AfterBattleViewMaker } from "../../afterBattle/afterBattleView";
 import { bandAtGate } from "../../afterBattle/babylon/bandAtGate";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { webglStudioCanvas } from "../../battle/babylon/studioCanvas";
+import type { GateDrawing } from "../../gate/babylon/gateStage";
 import type { CampSceneMaker } from "../campScene";
 import type { PictureTaker } from "../keptPictures";
 import type { CampArt } from "./campArt";
+import type { CampDrawingMaker } from "./campDrawing";
 import { CampStudio } from "./campStudio";
 import { roadCampScene } from "./roadCampScene";
 
@@ -18,9 +20,12 @@ export function webglRoadCamp(readModel: ReadModel, { camp }: CampArt): CampScen
   return roadCampScene(webglEngine, readModel, camp);
 }
 
+/** What a view before the gate of Hell is drawn with. */
+const gateDrawing = (readModel: ReadModel, drawn: CampDrawingMaker): GateDrawing => ({ makeEngine: webglEngine, readModel, drawn, still: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches });
+
 /** The band before the gate of Hell once a battle is over, drawn with WebGL in this art. */
 export function webglAfterBattle(readModel: ReadModel, { camp }: CampArt): AfterBattleViewMaker {
-  return bandAtGate(webglEngine, readModel, camp, () => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  return bandAtGate(gateDrawing(readModel, camp));
 }
 
 /** Pictures of the camp's models taken with WebGL in this art, on a canvas of their own that nobody sees. */
