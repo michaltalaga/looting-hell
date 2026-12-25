@@ -5,6 +5,8 @@
   "description": "Looting Hell: the strategic game between fights (camp, aftermath, muster).",
   "type": "module",
   "scripts": {
+    "packages": "npm install --no-save --no-audit --no-fund",
+    "prestart": "npm run packages",
     "start": "vite --config admin/game.vite.config.ts",
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc",
@@ -27,6 +29,7 @@
     "ci:perf": "npm run perf",
     "deploy": "wrangler deploy && NODE_USE_ENV_PROXY=1 node infra/cloudflare/main.ts",
     "prepare": "cd .. && husky game/.husky",
+    "preadmin": "npm run packages",
     "admin": "vite --config admin/vite.config.ts --open",
     "bake:textures": "node tools/textures/bake.ts",
     "bake:board": "node tools/missionBoard/bake.ts",
