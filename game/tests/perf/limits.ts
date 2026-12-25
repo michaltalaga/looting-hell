@@ -65,14 +65,17 @@ export interface Jump {
   readonly expected: number;
 }
 
-const TIMES: readonly TimeMetric[] = ["frameCpuMs", "makingReadyMs"];
-/** The same page took from half to twice its baseline's time in a day of CI runs, scaled by the speed test: beyond this it isn't the machine. */
-const JUMP = 3;
+/**
+ * How many times its baseline's a time must be, scaled by the speed test, before it isn't the machine: in CI the same page's
+ * frame took from half to twice its baseline's in a day of runs, and making things ready, beside the drawing on two cores, 2.5 times.
+ */
+const JUMPS: Record<TimeMetric, number> = { frameCpuMs: 3, makingReadyMs: 5 };
+const TIMES = Object.keys(JUMPS) as TimeMetric[];
 
 /** The times that no machine's mood explains. */
 export function jumpsFrom(measured: Measurement, baseline: Measurement): Jump[] {
   const slower = measured.speedTestMs / baseline.speedTestMs;
-  return TIMES.map((metric) => ({ metric, measured: measured[metric], expected: baseline[metric] * slower })).filter((time) => time.measured > time.expected * JUMP);
+  return TIMES.map((metric) => ({ metric, measured: measured[metric], expected: baseline[metric] * slower })).filter(({ metric, measured: time, expected }) => time > expected * JUMPS[metric]);
 }
 
 /** What to tell whoever reads the run's page about a jump. */

@@ -50,7 +50,7 @@ describe("pointing out a jump in time", () => {
   });
 
   it("lets times vary as they do from run to run, and with how fast the machine is", () => {
-    expect(metricsOf({ ...BASELINE, frameCpuMs: 9, makingReadyMs: 1900 })).toEqual([]);
+    expect(metricsOf({ ...BASELINE, frameCpuMs: 9, makingReadyMs: 2700 })).toEqual([]);
     expect(metricsOf({ ...BASELINE, frameCpuMs: 16, makingReadyMs: 3600, speedTestMs: 80 })).toEqual([]);
     expect(metricsOf({ ...BASELINE, frameCpuMs: 9, makingReadyMs: 225, speedTestMs: 5 })).toEqual(["frameCpuMs"]);
   });
