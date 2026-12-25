@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import type { PageOptions } from "./tests/e2e/fixtures.ts";
+import { HEAVY_3D_FRAMES_PER_SECOND } from "./tests/e2e/frameCap.ts";
 import { ADMIN_CONCEPT_ART, ADMIN_CONTENT_ROOT, ADMIN_DRAFTS_ROOT, ADMIN_GRID_STEPS_ROOT, ADMIN_GRID_VERSIONS_ROOT, ADMIN_PIXEL_DRAFTS_ROOT, ADMIN_PORT, ADMIN_SOURCES_ROOT, ADMIN_URL, FAKE_AI, FAKE_BLENDER } from "./tests/e2e/admin/adminContent.ts";
 
 /** Where `wrangler dev` serves the app for the tests. */
@@ -25,12 +26,6 @@ const WRANGLER_VARS = Object.entries(TEST_SETTINGS).map(([name, value]) => `--va
  * heavily that other tests beside them time out (CI has two cores), so they run after the others, one at a time.
  */
 const HEAVY_3D_SPECS = ["**/tactics.spec.ts", "**/trial.spec.ts", "**/camp3d.spec.ts", "**/admin/battlefield.spec.ts"];
-/**
- * The most frames a second those specs' pages draw, each only once the last one is done (`frameCap.ts`). Drawn on the
- * CPU, a page drawing flat out queued more drawing than the machine could do, and the next wait on it (a shader made,
- * a texture loaded, a screenshot) froze the page until the queue was drawn: 17 s to 2.5 minutes at a time in CI.
- */
-const HEAVY_3D_FRAMES_PER_SECOND = 10;
 /** How long those specs wait for what a frame draws, such as a tag over a fighter's head: one frame drawn on the CPU can take longer than Playwright's own 5 s. */
 const HEAVY_3D_EXPECT_TIMEOUT_MS = 30_000;
 /**

@@ -1,4 +1,11 @@
 /**
+ * The most frames a second a page heavy with 3D draws in the tests, each only once the last one is done. Drawn on the
+ * CPU, a page drawing flat out queued more drawing than the machine could do, and the next wait on it (a shader made,
+ * a texture loaded, a screenshot, a view closed) froze the page until the queue was drawn: 5 s to 2.5 minutes at a time in CI.
+ */
+export const HEAVY_3D_FRAMES_PER_SECOND = 10;
+
+/**
  * Lets the page draw at most this many frames a second, and none while the one before is still being drawn:
  * an init script that holds back the page's `requestAnimationFrame` callbacks and hands them the next browser
  * frame once the gap has passed and every 3D view has its last frame done. Without that wait, frames drawn on
