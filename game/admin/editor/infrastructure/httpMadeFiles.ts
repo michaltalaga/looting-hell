@@ -7,7 +7,7 @@ import type { Fetch, HttpJobs } from "./httpJobs.ts";
 /** How often the page asks how a job goes, in milliseconds. */
 export const POLL_MS = 400;
 
-const pause = () => new Promise<void>((resolve) => setTimeout(resolve, POLL_MS));
+export const pause = () => new Promise<void>((resolve) => setTimeout(resolve, POLL_MS));
 
 /** Files made by the editor's local server, over its API: a make is a job on the server, followed until it ends. */
 export class HttpMadeFiles implements MadeFiles {

@@ -12,3 +12,6 @@ export const SOURCES_API = "/api/sources";
 
 /** Where the page asks for a record's drafts, such as pictures from a prompt, reads them and keeps one. */
 export const DRAFTS_API = "/api/drafts";
+
+/** Where the page asks for what has to follow a save, such as models made anew. */
+export const AFTER_SAVE_API = "/api/after-save";

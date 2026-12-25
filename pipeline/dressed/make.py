@@ -1,6 +1,6 @@
 """Makes the content's dressed figures ready for a battle, each as one model for ordinary 3D, one for pixel art made from
 it, and one sculpted for pixel art (`pipeline/pixel_wardrobe/`), and says in the trial battle's content which models each
-look draws them from.
+look draws them from. The content editor makes a figure changed in it by itself (`make_one.py`).
 
 Usage: python make.py [--to <folder>] [--models-only] [id ...]
 
@@ -34,8 +34,6 @@ PUBLIC = GAME / "public"
 OUTFITS = GAME / "tools" / "figures" / "outfits.ts"
 FACES = REPOSITORY / "pipeline" / "sources" / "dressed-figures" / "faces.json"
 MODELS = PUBLIC / "models" / "trial" / "dressed"
-DRAWN_FROM = GAME / "src" / "themes" / "trialBattle" / "content" / "dressedFigures.json"
-"""Where the game reads which models each look draws a figure from."""
 PLAYED = ("idle", "walk", "attack", "death")
 """The moves a battle plays, which every model holds. The rest are in files that the models for pixel art name, one for all of a build that use what they hold alike; in ordinary 3D the wardrobe's own library has them."""
 SMOOTH, PIXEL, SCULPTED, HELD, MOVES = "smooth", "pixel", "sculpted", "held", "moves"
@@ -55,9 +53,14 @@ def moves_file(record: dict) -> str:
     return f"{Path(record['outfit']['model']).parent.name}-{record['handling']}.glb"
 
 
+def make_folders(out: Path) -> None:
+    for folder in (out / SMOOTH, out / PIXEL / HELD, out / SCULPTED / HELD):
+        folder.mkdir(parents=True, exist_ok=True)
+
+
 def make_figure(record: dict, out: Path) -> str:
     """Writes a figure's models and says how large they came out."""
-    faces = json.loads(FACES.read_text())
+    faces = json.loads(FACES.read_text(encoding="utf8"))
     outfit = outfit_of(record["outfit"], PUBLIC)
     library, clips = Glb(outfit.clips), clips_for(record, played=True)
     for_pixels = replace(outfit, skeleton=outfit.skeleton.with_moves_in(f"../{MOVES}/{moves_file(record)}"))
@@ -93,24 +96,6 @@ def make_held(records: list[dict], out: Path) -> None:
         write_tool(parts(), out / SCULPTED / HELD / f"{name}.glb")
 
 
-def drawn_from(record: dict, look: str) -> dict:
-    """The models a look draws a figure from, by their addresses in the game."""
-
-    def model_of(thing: dict) -> str:
-        own = MODELS / look / HELD / Path(thing["model"]).name
-        return address(own) if own.exists() else thing["model"].lstrip("/")
-
-    def held(thing: dict) -> dict:
-        return {"model": model_of(thing), "bone": thing["bone"], "fit": {name: dict(zip("xyz", thing.get(name, (0, 0, 0)))) for name in ("turn", "offset")}}
-
-    body = {"body": address(MODELS / look / f"{record['id']}.glb")} | ({"fleshless": True} if record["outfit"]["fleshless"] else {})
-    return body | {"held": [held(thing) for thing in record["attached"]]}
-
-
-def address(path: Path) -> str:
-    return path.relative_to(PUBLIC).as_posix()
-
-
 def main(wanted: list[str], out: Path, models_only: bool) -> None:
     records = json.loads(subprocess.run(["node", OUTFITS], check=True, stdout=subprocess.PIPE, text=True).stdout)
     chosen = [record for record in records if not wanted or record["id"] in wanted]
@@ -118,8 +103,7 @@ def main(wanted: list[str], out: Path, models_only: bool) -> None:
         for record in chosen:
             print(make_figure(record, out))
         return
-    for folder in (out / SMOOTH, out / PIXEL / HELD, out / SCULPTED / HELD):
-        folder.mkdir(parents=True, exist_ok=True)
+    make_folders(out)
     with ThreadPoolExecutor(AT_ONCE) as workers:
         for said in workers.map(partial(make_alone, out=out), [record["id"] for record in chosen]):
             print(said, flush=True)
@@ -127,20 +111,14 @@ def main(wanted: list[str], out: Path, models_only: bool) -> None:
     make_held(records, out)
     write_made_from(chosen, out)
     if out == MODELS:
-        write_list(records)
+        subprocess.run(["node", OUTFITS, "--list"], check=True)
 
 
 def write_made_from(made: list[dict], out: Path) -> None:
     """Notes what the figures just made were made from, beside those made before."""
     path = out / SCULPTED / MADE_FROM
-    before = json.loads(path.read_text()) if path.exists() else {}
-    path.write_text(json.dumps(dict(sorted((before | {record["id"]: record["outfit"] for record in made}).items())), indent=2) + "\n")
-
-
-def write_list(records: list[dict]) -> None:
-    """Says in the game's content which models each look draws each figure from."""
-    drawn = {record["id"]: {look: drawn_from(record, look) for look in (SMOOTH, PIXEL, SCULPTED) if (MODELS / look / f"{record['id']}.glb").exists()} for record in records}
-    DRAWN_FROM.write_text(json.dumps(drawn, indent=2) + "\n")
+    before = json.loads(path.read_text(encoding="utf8")) if path.exists() else {}
+    path.write_text(json.dumps(dict(sorted((before | {record["id"]: record["outfit"] for record in made}).items())), indent=2) + "\n", encoding="utf8", newline="\n")
 
 
 if __name__ == "__main__":
