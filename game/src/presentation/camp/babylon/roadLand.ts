@@ -1,13 +1,15 @@
 import { VertexData } from "@babylonjs/core";
 import type { GroundPoint } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
-import { inStream, offRoad, STREAM } from "../road/roadPlan";
+import { inStream, offRoad, pastFoot, STREAM } from "../road/roadPlan";
 
 // The camp's ground whatever draws it: its shape, and what lies where on it.
 
 /** Where the ground's lines run, in metres: close together where people stand and the road goes, far apart at the valley's sides. */
-const ACROSS = spaced([[-70, 6], [-28, 2], [-16, 0.9], [16, 2], [28, 6], [70, 1]]);
+const ACROSS = spaced([[-112, 6], [-64, 2.4], [-28, 2], [-16, 0.9], [16, 2], [28, 6], [70, 1]]);
 const ALONG = spaced([[-36, 2], [-10, 1.4], [8, 0.6], [17, 1.2], [84, 4], [120, 1]]);
+/** How far up the valley's sides a place is counted, in metres: from this far before their foot, for so many. */
+const ASIDE = { before: 7.5, reach: 25 } as const;
 /** Dead grass keeps off the road and thins out toward the gate: how far from the road's middle it starts, and where it ends up the hill. */
 const GRASS = { from: 2.6, full: 7, thinsFrom: 34, gone: 60, patch: 5.5 } as const;
 /** The ground is burnt round the gate, from here on. */
@@ -76,6 +78,11 @@ export function wetAt(at: GroundPoint): number {
 /** How burnt the ground is here, from not at all to all of it. */
 export function burntAt(at: GroundPoint): number {
   return between(at.z, SCORCHED.from, SCORCHED.full);
+}
+
+/** How far up the valley's side a place is, from not at all to as far as counts. */
+export function asideAt(at: GroundPoint): number {
+  return between(pastFoot(at), -ASIDE.before, ASIDE.reach - ASIDE.before);
 }
 
 /** How whole the road's cobbles are here, from all worn away; the bridge has none. */

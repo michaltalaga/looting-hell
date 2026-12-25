@@ -300,6 +300,6 @@ function sceneModelOf(model: CampScreenModel, selected: CampTarget | null): Camp
   };
 }
 
-function sceneFighterOf({ fighterId, recruitId, figure, recovering, owed, level, wounds }: RosterRowModel): SceneFighter {
-  return { id: fighterId, recruitId, figure, recovering, owed, level, wounds };
+function sceneFighterOf({ fighterId, recruitId, figure, recovering, owed, level, advances, wounds }: RosterRowModel): SceneFighter {
+  return { id: fighterId, recruitId, figure, recovering, owed, level, advances, wounds };
 }

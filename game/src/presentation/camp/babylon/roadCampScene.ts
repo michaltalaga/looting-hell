@@ -8,6 +8,7 @@ import { el } from "../../dom/elements";
 import { isSameTarget, modelOfBuilding } from "../campScene";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding, SheetMaker, SheetsOver, StandingBoard } from "../campScene";
 import type { CampLook } from "../road/campLook";
+import { CEMETERY_GATE } from "../road/cemetery";
 import { listenForDrags } from "../road/dragging";
 import { BOARD, readingSpot } from "../road/missionBoard";
 import { missionBoardOf } from "../road/gathering";
@@ -17,18 +18,23 @@ import { layRoad } from "../road/roadPlan";
 import type { CampDrawingMaker, Ringed } from "./campDrawing";
 import { pointAt } from "./campModels";
 import { CampStage } from "./campStage";
-import type { FighterPlace } from "./campStage";
+import type { FighterPlace, GravePlace } from "./campStage";
 import { Curtain } from "./curtain";
 import { lookOf, Overlay, seenBy } from "./overlay";
+import { COMING_IN } from "./roadCamera";
 import { groundUnderfoot } from "./roadLand";
 
 /** Makes the engine that draws on the canvas: WebGL in the browser. */
 export type CampEngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
 
 /** How wide the rings are round what can be picked, in metres. */
-const RING = { fighter: 1.15, hire: 1, board: 3.6, building: 6.2 } as const;
+const RING = { fighter: 1.15, hire: 1, board: 3.6, building: 6.2, grave: 2.1 } as const;
 /** How high over a building's top its plate hangs, in metres. */
 const PLATE_ABOVE = 0.35;
+/** What a grave covers to the pointer: from this far before its middle, so tall, both in metres, and this share of it wide. */
+const GRAVE = { before: 1.1, tall: 1.9, wide: 0.6 } as const;
+/** From how far along the road the viewer who asks for the cemetery sees it, in metres. */
+const GRAVES_FROM = -21;
 /** What a wheel's notch walks up the road, in metres. */
 const NOTCH = 4;
 /** Frames further apart than this many seconds are drawn as if they weren't. */
@@ -60,6 +66,11 @@ interface Visit {
   readonly back: (() => void) | null;
 }
 
+/** A plate that takes the player to another part of the camp. */
+function signpost(text: string, label: string): HTMLButtonElement {
+  return el("button", { className: "camp-plate camp-way", attrs: { type: "button", "aria-label": label } }, el("span", { className: "plate" }, text));
+}
+
 class RoadCampScene implements CampScene {
   readonly element: HTMLElement;
   private readonly look: CampLook;
@@ -74,6 +85,7 @@ class RoadCampScene implements CampScene {
   private readonly resize = new ResizeObserver(() => this.fit());
   private readonly stopListening: () => void;
   private readonly pickables = new Map<string, Pickable>();
+  private readonly signs = { cemetery: signpost("Cemetery", "Go to the cemetery"), camp: signpost("Camp", "Back to the camp") } as const;
   private readonly makeStage: (plan: RoadPlan) => CampStage;
   private stage: CampStage | null = null;
   private stageKey = "";
@@ -82,7 +94,7 @@ class RoadCampScene implements CampScene {
   private nailing = false;
   private visit: Visit | null = null;
   private model: CampSceneModel | null = null;
-  /** Where each fighter stood when last shown, by id. */
+  /** Where each fighter stood, or lay in their grave, when last shown, by id. */
   private stood: ReadonlyMap<string, Vector3> = new Map();
   private pointed: CampTarget | null = null;
   private stale = true;
@@ -147,7 +159,11 @@ class RoadCampScene implements CampScene {
     stage.models.keepOnly((name) => !name.startsWith("bed ") || Number(name.slice("bed ".length)) < beds.length);
     stage.band.show(band);
     const present = new Set(["missions", "hire", ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => `fighter ${id}`)]);
+    const graves = stage.bury(model.dead, this.look);
+    for (const { id } of graves) present.add(`grave ${id}`);
     for (const place of places) this.showFighter(place);
+    for (const grave of graves) this.showGrave(grave);
+    this.showSigns(stage);
     this.showHire(pointAt(this.look.gathering.hire, groundUnderfoot(plan, this.look.gathering.hire)));
     this.showBoard(plan, model);
     for (const [name, { button, covering }] of this.pickables) {
@@ -157,7 +173,7 @@ class RoadCampScene implements CampScene {
       this.pickables.delete(name);
     }
     this.markPicked();
-    this.followPicked(new Map(places.map(({ id, ground }) => [id, ground])));
+    this.followPicked(new Map([...places, ...graves].map(({ id, ground }) => [id, ground])));
     this.stale = true;
     this.sayState();
   }
@@ -180,7 +196,7 @@ class RoadCampScene implements CampScene {
     retireEngine(this.engine, () => this.scene.dispose());
   }
 
-  /** Has the viewer go to where the fighter picked is now, when something has sent them elsewhere, such as a wound to a sickbed. */
+  /** Has the viewer go to where the fighter picked is now, when something has sent them elsewhere, such as a wound to a sickbed or a death to their grave. */
   private followPicked(standing: ReadonlyMap<string, Vector3>): void {
     const picked = this.model?.selected;
     const [before, now] = picked?.kind === "fighter" ? [this.stood.get(picked.id), standing.get(picked.id)] : [];
@@ -301,6 +317,24 @@ class RoadCampScene implements CampScene {
     const button = this.pickable(`fighter ${id}`, { kind: "fighter", id }, "camp-figure-button", `${name}, ${role}`, ground.add(new Vector3(0, raised, 0)), RING.fighter, { "data-fighter": id, "data-focus": `fighter:${id}` });
     button.replaceChildren(el("span", { className: "plate" }, name));
     this.overlay.lay(button, ground, tall, wide);
+  }
+
+  private showGrave({ id, ground }: GravePlace): void {
+    const fighter = this.model?.dead.find((candidate) => candidate.id === id);
+    if (!fighter) return;
+    const { name, role } = fighter.figure;
+    const button = this.pickable(`grave ${id}`, { kind: "fighter", id }, "camp-figure-button", `The grave of ${name}, ${role}`, ground, RING.grave, { "data-grave": id, "data-focus": `fighter:${id}` });
+    button.replaceChildren(el("span", { className: "plate" }, name));
+    this.overlay.lay(button, ground.add(new Vector3(0, 0, -GRAVE.before)), GRAVE.tall, GRAVE.wide);
+  }
+
+  /** The way to the cemetery, and back to the camp from there: each from the picture's edge while what it leads to is off that side. */
+  private showSigns({ plan, camera }: CampStage): void {
+    const { cemetery, camp } = this.signs;
+    this.overlay.point(cemetery, pointAt(CEMETERY_GATE, groundUnderfoot(plan, CEMETERY_GATE)), "left");
+    this.overlay.point(camp, Vector3.Zero(), "right");
+    cemetery.onclick = () => camera.goTo({ along: GRAVES_FROM, aside: -camera.leftmost });
+    camp.onclick = () => camera.goTo(COMING_IN);
   }
 
   private showHire(at: Vector3): void {

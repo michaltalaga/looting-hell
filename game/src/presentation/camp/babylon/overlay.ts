@@ -11,7 +11,12 @@ interface Laid {
   readonly tall: number;
   /** How wide it is, as a share of its height. */
   readonly wide: number;
+  /** For a sign, which way it points; it is shown only while what it stands for is off that side. */
+  readonly sign: SignSide | null;
 }
+
+/** The edge of the picture from which a sign points the way to something off that side. */
+export type SignSide = "left" | "right";
 
 /** An element that covers all of a thing in the picture, whatever its shape. */
 interface Covering {
@@ -25,8 +30,10 @@ interface Covering {
 const WIDE = 0.62;
 /** A button for a figure far off is never smaller than this, in pixels. */
 const SMALLEST = { width: 22, height: 30 } as const;
-/** Of two things of a kind the nearer one is on top: from this, their distance from the viewer is taken, in metres. What covers a thing lies under every button. */
-const ON_TOP = { buttons: 1000, coverings: 500 } as const;
+/** A sign at the picture's edge hangs this far down it, as a share of its height: over the bare ground nearest the viewer, clear of the buildings. */
+const SIGNS_DOWN = 0.9;
+/** Of two things of a kind the nearer one is on top: from this, their distance from the viewer is taken, in metres. What covers a thing lies under every button, and a sign at the picture's edge over them all. */
+const ON_TOP = { signs: 1500, buttons: 1000, coverings: 500 } as const;
 
 /** What turns places into the picture for whoever looks through the camera, whether or not the picture is drawn with it. */
 export function lookOf(camera: Camera): Matrix {
@@ -54,7 +61,14 @@ export class Overlay {
 
   lay(button: HTMLElement, foot: Vector3, tall: number, wide: number = WIDE): void {
     if (!this.laid.has(button)) this.element.append(button);
-    this.laid.set(button, { button, foot, tall, wide });
+    this.laid.set(button, { button, foot, tall, wide, sign: null });
+  }
+
+  /** Hangs a sign at an edge of the picture, which points the way to a place while that is off that side; the page's style says how far from the edge. */
+  point(button: HTMLElement, foot: Vector3, sign: SignSide): void {
+    this.lay(button, foot, 0);
+    button.dataset["edge"] = sign;
+    this.laid.set(button, { button, foot, tall: 0, wide: WIDE, sign });
   }
 
   /** Has an element cover all of a thing in the picture, in the thing's own outline, under every button. */
@@ -74,8 +88,12 @@ export class Overlay {
   /** Lays every button where its thing is now seen, in the size it is seen in. */
   arrange(camera: Camera, width: number, height: number): void {
     const seen = seenBy(camera, lookOf(camera), width, height);
-    for (const { button, foot, tall, wide } of this.laid.values()) {
+    for (const { button, foot, tall, wide, sign } of this.laid.values()) {
       const at = seen(foot);
+      if (sign) {
+        this.hang(button, sign, at, width, height);
+        continue;
+      }
       button.style.display = at ? "" : "none";
       if (!at) continue;
       if (tall > 0) {
@@ -97,6 +115,13 @@ export class Overlay {
       element.style.clipPath = `polygon(${outline.map(({ x, y }) => `${(x - left).toFixed(1)}px ${(y - top).toFixed(1)}px`).join(", ")})`;
       element.style.zIndex = layerOf(ON_TOP.coverings, middle, camera);
     }
+  }
+
+  private hang(sign: HTMLElement, side: SignSide, at: Vector3 | null, width: number, height: number): void {
+    const beyond = at !== null && (side === "left" ? at.x < 0 : at.x > width);
+    sign.style.display = beyond ? "" : "none";
+    sign.style.zIndex = String(ON_TOP.signs);
+    sign.style.transform = `translateY(${(SIGNS_DOWN * height).toFixed(1)}px)`;
   }
 }
 

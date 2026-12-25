@@ -34,6 +34,8 @@ export interface SceneFighter {
   /** Whether they wait for wages the band couldn't pay. */
   readonly owed: boolean;
   readonly level: string;
+  /** How many times they have risen a level. */
+  readonly advances: number;
   /** What is wrong with them; nothing for somebody unhurt. */
   readonly wounds: readonly string[];
 }
@@ -42,7 +44,7 @@ export interface SceneFighter {
 export interface CampSceneModel {
   readonly buildings: readonly SceneBuilding[];
   readonly band: readonly SceneFighter[];
-  /** Those of the band who died, in that order. */
+  /** Those of the band who died, in that order: each has a grave. */
   readonly dead: readonly SceneFighter[];
   /** A sheet for each hangs on the board, where it is seen standing. */
   readonly missions: readonly MissionCardModel[];

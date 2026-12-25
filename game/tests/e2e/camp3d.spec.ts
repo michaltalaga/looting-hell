@@ -150,6 +150,55 @@ test.describe("on the computer that serves the game", () => {
     await expect.poll(fromTent, WALKED).toBeGreaterThan(before * 0.7);
     await expect(fighter).toBeInViewport({ ratio: 1, ...WALKED });
   });
+
+  test("a fighter given death by hand is buried in the cemetery, where the grave opens their card, and rises from it once brought back", async ({ page }) => {
+    await openCamp(page);
+    const fighter = scene(page).locator("[data-fighter]").last();
+    const id = (await fighter.getAttribute("data-fighter")) ?? "";
+    const grave = scene(page).locator(`[data-grave="${id}"]`);
+    const statuses = page.getByTestId("statuses");
+    const dead = statuses.getByRole("button", { name: "Dead" });
+    const save = statuses.getByRole("button", { name: "Save" });
+    await fighter.click();
+    await statuses.getByText("Status").click();
+    await dead.click();
+    await save.click();
+    // The player is taken to the grave, dug for whoever they had picked.
+    await expect(grave).toBeInViewport({ ratio: 1, ...WALKED });
+    await expect(scene(page).locator(`[data-fighter="${id}"]`)).toHaveCount(0);
+    await page.getByRole("button", { name: "Close" }).click();
+    await expect(page.locator("[data-fighter-card]")).toHaveCount(0);
+    await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
+    await page.mouse.move(0, 0);
+    await expect(page).toHaveScreenshot("cemetery-3d.png", { ...KIT_LAYOUT, ...DRAWN });
+    await grave.click();
+    await expect(page.locator("[data-fighter-card]")).toHaveAttribute("data-fighter-card", id);
+    // Statuses stay unfolded, as they were left.
+    await dead.click();
+    await save.click();
+    await expect(scene(page).locator(`[data-fighter="${id}"]`)).toBeInViewport(WALKED);
+    await expect(grave).toHaveCount(0);
+  });
+});
+
+test("the player goes to the cemetery by dragging the camp sideways or by its sign, and back by the camp's", async ({ page }) => {
+  await openCamp(page);
+  const toCemetery = scene(page).getByRole("button", { name: "Go to the cemetery" });
+  const toCamp = scene(page).getByRole("button", { name: "Back to the camp" });
+  await expect(toCemetery).toBeInViewport({ ratio: 1 });
+  await expect(toCamp).toBeHidden();
+  await toCemetery.click();
+  await expect(toCamp).toBeInViewport({ ratio: 1, ...WALKED });
+  await toCamp.click();
+  await expect(toCamp).toBeHidden(WALKED);
+  // By dragging, a sweep at a time.
+  await expect(async () => {
+    await page.mouse.move(DRAG, BARE.y);
+    await page.mouse.down();
+    await page.mouse.move(DRAG * 3, BARE.y, { steps: 10 });
+    await page.mouse.up();
+    await expect(toCamp).toBeVisible({ timeout: 1000 });
+  }).toPass(WALKED);
 });
 
 test("the player walks up the road to the gate by wheel, and back by dragging", async ({ page }) => {

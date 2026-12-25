@@ -115,6 +115,38 @@
   background: radial-gradient(closest-side, rgb(155 141 122), transparent);
   mix-blend-mode: color-dodge;
 }
+/* The way to another part of the camp: an arrow at the edge of the picture it is off, clear of the card open there. */
+.camp-overlay > .camp-way[data-edge="left"] {
+  left: 12px;
+}
+.camp-overlay > .camp-way[data-edge="right"] {
+  right: 12px;
+  left: auto;
+}
+.camp:has(.camp-card-slot) .camp-overlay > .camp-way[data-edge="right"] {
+  right: calc(min(340px, 100% - 40px) + 32px);
+}
+.camp-way .plate {
+  padding: 4px 12px 6px;
+}
+.camp-way .plate::before {
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.8em;
+  margin-right: 0.5em;
+  background: currentcolor;
+  clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+.camp-way[data-edge="right"] .plate {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+}
+.camp-way[data-edge="right"] .plate::before {
+  margin: 0 0 0 0.5em;
+  clip-path: polygon(0 0, 0 100%, 100% 50%);
+}
 .camp-plate.status-unbuilt .plate,
 .camp-plate.status-locked .plate {
   border-style: dashed;

@@ -1,4 +1,4 @@
-/** What a drag, a wheel or a pinch over the camp asks for: to move with the pointer, or to go nearer (positive) or further. */
+/** What a drag, a wheel or a pinch over the camp asks for: to move with the pointer, or to go nearer (positive) or further. A wheel turned sideways moves it as a drag does. */
 export interface Dragged {
   /** The pointer moved this many pixels, the ground under it with it. */
   drag(right: number, down: number): void;
@@ -50,6 +50,7 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged): () => vo
     wheel: (event: WheelEvent) => {
       event.preventDefault();
       dragged.nearer(-event.deltaY / NOTCH);
+      if (event.deltaX !== 0) dragged.drag(-event.deltaX, 0);
     },
     click: (event: MouseEvent) => {
       if (!swept) return;

@@ -1,4 +1,5 @@
 import type { FighterFigure } from "../../battle/fighterFigure";
+import type { Marker } from "./cemetery";
 import type { BuildingLife, Gathering, Scenery } from "./gathering";
 
 /** A fighter type as it is drawn in camp. */
@@ -15,6 +16,8 @@ export interface CampLook {
   readonly roadside: readonly Scenery[];
   /** The models every camp has: the gate at the road's end, the bridge, a bed, a plot nobody built on, and one being built on. */
   readonly models: Readonly<Record<"gate" | "bridge" | "bed" | "emptyPlot" | "buildingSite", string>>;
+  /** The cemetery's models: its gate, one length of its fence, a grave dug and still empty, and one with each marker. */
+  readonly cemetery: Readonly<Record<"gate" | "fence" | "open" | Marker, string>>;
   /** Where a piece of scenery's model is. */
   readonly sceneryModel: (model: string) => string;
   /** A building's model at a level, or null where none was made. */

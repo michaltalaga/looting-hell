@@ -11,7 +11,7 @@ import type { Tones } from "../../battle/babylon/pixel/pixelShaders";
 import { TILE_SIZE } from "../../battle/babylon/pixel/pixelTile";
 import type { RoadPlan } from "../road/roadPlan";
 import { campStream } from "./campStream";
-import { burntAt, cobbledAt, grassAt, OVER, roadway, wetAt, wholeGround } from "./roadLand";
+import { asideAt, burntAt, cobbledAt, grassAt, OVER, roadway, wetAt, wholeGround } from "./roadLand";
 
 /** The light on slopes: the hill and the valley's sides fall away from it a step at a time; level ground keeps its own colours. */
 const SLOPE_TONES: Tones = [
@@ -20,10 +20,10 @@ const SLOPE_TONES: Tones = [
   [0.46, 0, 0, 0],
   [0.8, 0.03, -0.001, 0.006],
 ];
-/** The valley's sides sink into the dark: from this far off its middle, in metres, a step darker every so many more, by so much (Oklab), at most so many times. */
-const SIDES = { from: 15, every: 5, darker: 0.032, most: 5 } as const;
+/** The valley's sides sink into the dark in so many steps, each darker by so much (Oklab). */
+const SIDES = { steps: 5, darker: 0.032 } as const;
 /** The net the ground's height is told by, for shadows: from here to here, in metres, its lines a metre apart. */
-const NET = { x: [-50, 50], z: [-36, 90] } as const;
+const NET = { x: [-72, 50], z: [-36, 90] } as const;
 
 const LAND_VERTEX = SOLID_VERTEX.replace("varying vec2 vUv;", "varying vec2 vUv;\nattribute vec4 color;\nvarying vec4 vLies;").replace("vUv = uv;", "vUv = uv;\n  vLies = color;");
 
@@ -45,12 +45,11 @@ int coarser() {
 /** From 0 to 1, in ragged clumps: where one cover gives way to another. */
 float ragged(vec2 texel) { return noise(texel / 9.0) * 0.55 + noise(texel / 3.0 + 40.0) * 0.45; }
 vec4 coverAt(int cover, ivec2 texel) { return texelFetch(covers, (texel & ${TILE_SIZE - 1}) + ivec2(cover * ${TILE_SIZE}, 0), 0); }
-vec4 lit(vec4 own, ivec2 texel) {
+vec4 lit(vec4 own, ivec2 texel, float upTheSide) {
   float checker = float((texel.x + texel.y) & 1) - 0.5;
   if (own.a < ${SHINES_BELOW}) return vec4(fromLab(shining(toLab(own.rgb), vAt)), ${alphaOf(KIND.ground)});
   vec3 lab = toLab(own.rgb) + toneOf(dot(normalize(vNormal), sun));
-  float aside = (abs(vAt.x) - ${SIDES.from.toFixed(1)}) / ${SIDES.every.toFixed(1)} + ragged(vec2(texel)) - 0.5;
-  lab.x = max(lab.x - ${SIDES.darker.toFixed(3)} * clamp(floor(aside + 1.0), 0.0, ${SIDES.most.toFixed(1)}), 0.1);
+  lab.x = max(lab.x - ${SIDES.darker.toFixed(3)} * floor(upTheSide * ${SIDES.steps.toFixed(1)} + ragged(vec2(texel))), 0.1);
   return vec4(fromLab(underNight(lab, lampSteps(vAt, checker))), ${alphaOf(KIND.ground)});
 }`;
 
@@ -63,7 +62,7 @@ void main() {
   ivec2 texel = ivec2(floor(vAt.xz * ${TEXELS_PER_METRE.toFixed(1)})) >> level;
   float edge = 0.2 + 0.6 * ragged(vec2(texel << level));
   int cover = vLies.z > edge ? ${coverIndex("withered")} : vLies.y > edge ? ${coverIndex("scorched")} : vLies.x > edge ? ${coverIndex("bog")} : ${coverIndex("mud")};
-  gl_FragColor = lit(coverAt(cover, texel), texel);
+  gl_FragColor = lit(coverAt(cover, texel), texel, vLies.w);
 }`;
 
 /** The road: cobbles, worn away in clumps at its edges. */
@@ -74,7 +73,7 @@ void main() {
   if (vLies.w < 0.2 + 0.6 * ragged(vec2(texel << level))) discard;
   vec4 own = coverAt(${coverIndex("cobble")}, texel);
   own.rgb *= 1.0 - 0.35 * vLies.y;
-  gl_FragColor = lit(own, texel);
+  gl_FragColor = lit(own, texel, 0.0);
 }`;
 
 /** The camp's ground in pixel art: the same land as in ordinary 3D, in the battle's pixel tiles. */
@@ -92,7 +91,7 @@ export class PixelRoadGround {
     const stream = new LiquidView(scene, (kind) => materials.liquid(kind));
     stream.show(campStream());
     this.drawn = [
-      laid(scene, "camp ground", wholeGround(plan, OVER.mud, (at) => [wetAt(at), burntAt(at), grassAt(plan, at), 1]), material("camp ground", GROUND_FRAGMENT)),
+      laid(scene, "camp ground", wholeGround(plan, OVER.mud, (at) => [wetAt(at), burntAt(at), grassAt(plan, at), asideAt(at)]), material("camp ground", GROUND_FRAGMENT)),
       laid(scene, "camp road", roadway(plan, OVER.road, (at) => [0, burntAt(at), 0, cobbledAt(plan, at)]), material("camp road", ROAD_FRAGMENT)),
       ...stream.drawn,
     ];

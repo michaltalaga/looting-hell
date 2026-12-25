@@ -1,9 +1,10 @@
 import type { Scene, Vector3 } from "@babylonjs/core";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
-import type { CampSceneModel } from "../campScene";
+import type { CampSceneModel, SceneFighter } from "../campScene";
 import { arrangeBand } from "../road/arrangeBand";
 import type { Placement } from "../road/arrangeBand";
 import type { CampLook } from "../road/campLook";
+import { CEMETERY_GATE, layCemetery, markerOf, MARKERS } from "../road/cemetery";
 import { missionBoardOf } from "../road/gathering";
 import type { Standing } from "../road/ground";
 import { POSES } from "../road/poses";
@@ -36,6 +37,13 @@ export interface FighterPlace {
 export function placeOf({ id, x, z, doing }: Placement, plan: RoadPlan): FighterPlace {
   const takes = doing === "lie" ? TAKES.lying : LOW.has(doing) ? TAKES.low : TAKES.standing;
   return { id, ground: pointAt({ x, z }, groundUnderfoot(plan, { x, z })), raised: POSES[doing].raised, ...takes };
+}
+
+/** Where one of the dead lies. */
+export interface GravePlace {
+  readonly id: string;
+  /** The middle of the grave. */
+  readonly ground: Vector3;
 }
 
 /** Who is where in the camp, and the beds put out. */
@@ -106,6 +114,21 @@ export class CampStage implements Curtained {
     return { band, places, beds };
   }
 
+  /** Buries the dead, each where they stay however many follow, and says where each lies. */
+  bury(dead: readonly SceneFighter[], { cemetery }: CampLook): readonly GravePlace[] {
+    const { graves, open, fence, newest } = layCemetery(dead.length);
+    const on = (at: Standing) => ({ ...at, height: groundUnderfoot(this.plan, at) });
+    const buried = dead.flatMap((fighter, index) => {
+      const at = graves[index];
+      return at ? [{ id: fighter.id, at: on(at), marker: markerOf({ id: fighter.id, led: fighter.figure.leader, advances: fighter.advances }) }] : [];
+    });
+    this.models.placeAll("cemetery fence", { model: cemetery.fence, at: fence.map(on) });
+    this.models.placeAll("cemetery open grave", { model: cemetery.open, at: open ? [on(open)] : [] });
+    for (const marker of MARKERS) this.models.placeAll(`cemetery ${marker}`, { model: cemetery[marker], at: buried.filter((grave) => grave.marker === marker).map(({ at }) => at) });
+    this.camera.reachLeft(-newest.x);
+    return buried.map(({ id, at }) => ({ id, ground: pointAt(at, at.height) }));
+  }
+
   /** Draws a ring round what is picked and round what is pointed at, and no others. */
   ring(picked: Ringed | null, pointed: Ringed | null): void {
     this.drawing.ring(picked, pointed);
@@ -126,10 +149,11 @@ export class CampStage implements Curtained {
   }
 
   /** Puts down what every camp has and what stands where this band gathers. */
-  private furnish({ gathering, roadside, models, sceneryModel }: CampLook): void {
+  private furnish({ gathering, roadside, models, cemetery, sceneryModel }: CampLook): void {
     const { gate } = this.plan;
     this.models.place("gate", { ...gate, model: models.gate, height: this.plan.heightAt(gate) });
     this.models.place("bridge", { ...this.plan.bridge, model: models.bridge, height: 0 });
+    this.models.place("cemetery gate", { ...CEMETERY_GATE, model: cemetery.gate, height: groundUnderfoot(this.plan, CEMETERY_GATE) });
     [...gathering.scenery, ...roadside].forEach(({ model, x, z, turn, scale }, index) => {
       this.models.place(`scenery ${index}`, { x, z, turn, ...(scale === undefined ? {} : { scale }), model: sceneryModel(model), height: groundUnderfoot(this.plan, { x, z }) });
     });

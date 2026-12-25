@@ -9,7 +9,7 @@ export function campModelsAhead(warbands: readonly WarbandType[], looks: CampLoo
   return [...new Set([...placeOf(look), ...warband.recruits.flatMap(({ id }) => fighterOf(look, id))])];
 }
 
-const placeOf = ({ models, gathering, roadside, sceneryModel }: CampLook) => [models.gate, models.bridge, ...[...gathering.scenery, ...roadside].map(({ model }) => sceneryModel(model))];
+const placeOf = ({ models, cemetery, gathering, roadside, sceneryModel }: CampLook) => [models.gate, models.bridge, cemetery.gate, cemetery.fence, cemetery.open, ...[...gathering.scenery, ...roadside].map(({ model }) => sceneryModel(model))];
 
 function fighterOf(look: CampLook, recruitId: string): readonly string[] {
   const figure = look.figureOf(recruitId);

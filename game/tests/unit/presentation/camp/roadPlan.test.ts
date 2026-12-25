@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { besideOf, turnToward, wayOf } from "../../../../src/presentation/camp/road/ground";
 import type { GroundPoint } from "../../../../src/presentation/camp/road/ground";
-import { inStream, layRoad, offRoad, STREAM } from "../../../../src/presentation/camp/road/roadPlan";
+import { inStream, layRoad, offRoad, pastFoot, STREAM } from "../../../../src/presentation/camp/road/roadPlan";
 
 const BUILDINGS = ["smithy", "healer", "shrine", "tower", "stall", "tavern"].map((id) => ({ id, heals: id === "healer" }));
 const plan = layRoad(BUILDINGS);
@@ -51,6 +51,14 @@ describe("the camp's road", () => {
   it("cuts the stream's bed under the bridge", () => {
     expect(inStream(plan.bridge)).toBe(1);
     expect(plan.heightAt(plan.bridge)).toBeLessThan(-1);
+  });
+
+  it("is wider on the left before the stream than up the hill and on the right", () => {
+    const widthAt = (z: number) => -Array.from({ length: 100 }, (_, index) => -index).findLast((x) => pastFoot({ x, z }) < 0)!;
+    expect(widthAt(0)).toBeGreaterThan(widthAt(20));
+    expect(widthAt(20)).toBeGreaterThan(widthAt(60));
+    expect(pastFoot({ x: 30, z: 0 })).toBeGreaterThan(0);
+    expect(plan.heightAt({ x: 40, z: 0 })).toBeGreaterThan(plan.heightAt({ x: -40, z: 0 }));
   });
 
   it("measures how far off the road a place is across it, also past its ends", () => {

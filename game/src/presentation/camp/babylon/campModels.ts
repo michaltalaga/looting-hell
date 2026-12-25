@@ -1,5 +1,6 @@
-import { TransformNode, Vector3 } from "@babylonjs/core";
-import type { AbstractMesh, Mesh, Scene } from "@babylonjs/core";
+import { Matrix, Quaternion, TransformNode, Vector3 } from "@babylonjs/core";
+import type { AbstractMesh, AssetContainer, Mesh, Scene } from "@babylonjs/core";
+import { modelAtAll } from "../../battle/babylon/manyPlaces";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { Standing } from "../road/ground";
 import type { CampDress } from "./campDrawing";
@@ -15,7 +16,13 @@ export interface Thing extends Standing {
   readonly scale?: number;
 }
 
-/** A thing in the camp, by what it was asked for as. */
+/** Many things of one model. */
+export interface Things {
+  readonly model: string;
+  readonly at: readonly Omit<Thing, "model">[];
+}
+
+/** A thing in the camp, or many of one model, by what it was asked for as. */
 interface Placed {
   readonly key: string;
   readonly node: TransformNode;
@@ -45,17 +52,34 @@ export class CampModels {
 
   /** Puts a thing down under this name, in place of what stood there; the same thing again changes nothing. */
   place(name: string, thing: Thing): void {
-    const key = JSON.stringify(thing);
-    if (this.things.get(name)?.key === key) return;
-    this.remove(name);
-    const node = new TransformNode(name, this.scene);
-    node.position.set(thing.x, thing.height - SUNK, thing.z);
-    node.rotation.y = turnOf(thing.turn);
-    node.scaling.setAll(thing.scale ?? 1);
-    const placed: Placed = { key, node, top: thing.height, outline: [] };
-    this.things.set(name, placed);
-    const load = this.load(placed, thing.model).finally(() => this.loads.delete(load));
-    this.loads.add(load);
+    this.put(name, thing, thing.model, (placed, model) => {
+      placeMatrix(thing).decomposeToTransformNode(placed.node);
+      const { rootNodes, animationGroups } = model.instantiateModelsToScene((part) => part, false, { doNotInstantiate: true });
+      for (const group of animationGroups) group.dispose();
+      for (const root of rootNodes) root.parent = placed.node;
+      const meshes = placed.node.getChildMeshes();
+      for (const mesh of meshes) {
+        mesh.isPickable = false;
+        mesh.freezeWorldMatrix();
+        if (mesh.getTotalVertices() > 0) this.dress.still(mesh as Mesh);
+      }
+      return meshes;
+    });
+  }
+
+  /** Puts down many things of one model under this name, drawn in one go however many they are, in place of what stood there. */
+  placeAll(name: string, things: Things): void {
+    if (things.at.length === 0) return this.remove(name);
+    this.put(name, things, things.model, (placed, model) => {
+      const { root, meshes } = modelAtAll(model, name, things.at.map(placeMatrix), (mesh) => {
+        // Where the copies stand is kept with a mesh's shape, which other copies of the model share.
+        mesh.makeGeometryUnique();
+        this.dress.still(mesh);
+      });
+      if (root) root.parent = placed.node;
+      for (const mesh of meshes) mesh.freezeWorldMatrix();
+      return meshes;
+    });
   }
 
   remove(name: string): void {
@@ -98,20 +122,22 @@ export class CampModels {
     return [...this.meshes.values()].flat();
   }
 
-  private async load(placed: Placed, model: string): Promise<void> {
+  /** Loads a model and has it stand under a name, unless what stands there was asked for in the same words. */
+  private put(name: string, asked: Thing | Things, model: string, stand: (placed: Placed, model: AssetContainer) => readonly AbstractMesh[]): void {
+    const key = JSON.stringify(asked);
+    if (this.things.get(name)?.key === key) return;
+    this.remove(name);
+    const placed: Placed = { key, node: new TransformNode(name, this.scene), top: "height" in asked ? asked.height : 0, outline: [] };
+    this.things.set(name, placed);
+    const load = this.load(placed, model, stand).finally(() => this.loads.delete(load));
+    this.loads.add(load);
+  }
+
+  private async load(placed: Placed, model: string, stand: (placed: Placed, model: AssetContainer) => readonly AbstractMesh[]): Promise<void> {
     try {
       const container = await this.library.get(model);
       if (placed.node.isDisposed()) return;
-      const { rootNodes, animationGroups } = container.instantiateModelsToScene((name) => name, false, { doNotInstantiate: true });
-      for (const group of animationGroups) group.dispose();
-      for (const root of rootNodes) root.parent = placed.node;
-      const meshes = placed.node.getChildMeshes();
-      for (const mesh of meshes) {
-        mesh.isPickable = false;
-        mesh.freezeWorldMatrix();
-        if (mesh.getTotalVertices() > 0) this.dress.still(mesh as Mesh);
-      }
-      this.meshes.set(placed, meshes);
+      this.meshes.set(placed, stand(placed, container));
       placed.top = placed.node.getHierarchyBoundingVectors(true).max.y;
       placed.outline = null;
       this.changed();
@@ -119,6 +145,11 @@ export class CampModels {
       console.warn(`${model} couldn't be put in the camp`, error);
     }
   }
+}
+
+/** Where a thing stands, as Babylon has it. */
+function placeMatrix({ x, z, turn, height, scale = 1 }: Omit<Thing, "model">): Matrix {
+  return Matrix.Compose(new Vector3(scale, scale, scale), Quaternion.RotationAxis(Vector3.Up(), turnOf(turn)), new Vector3(x, height - SUNK, z));
 }
 
 /** A turn as Babylon counts it, in radians: 0 faces +Z, away from the viewer. */

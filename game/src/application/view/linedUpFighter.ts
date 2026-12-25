@@ -17,6 +17,7 @@ export function linedUpFighter(fighter: Fighter, state: CampaignState, context: 
     figure: figureInBand(fighter.name, fighter, warbandTypeOf(context, state.warband.typeId)),
     recovering: isRecovering(fighter),
     level: `Level ${fighter.advances + 1}`,
+    advances: fighter.advances,
     wounds: injuries.map((id) => injuryName(context, id).toLowerCase()),
   };
 }

@@ -22,8 +22,12 @@ const WAY: readonly Lookout[] = [
   { z: 30, above: 6.4, down: 0.08, aside: 3 },
   { z: 42, above: 9.6, down: -0.19, aside: 2 },
 ];
+/** On the viewer's side of the stream they may step to the left as far as the cemetery; this open is the way there: all of it until here along the road, and none from there on. */
+const TO_THE_GRAVES = { whole: -6, gone: 10 } as const;
+/** Over the graves the viewer rises by so much, in metres, and looks further down, so that no row hides the next, and stops this much further from a grave they go to look at; it begins this far to the left of the road and is done by there. */
+const OVER_GRAVES = { from: 11, until: 21, above: 3.6, down: 0.24, back: 5 } as const;
 /** Where the viewer stands at first: at the foot of the way. */
-const COMING_IN: RoadSpot = { along: WAY[0]?.z ?? 0, aside: 0 };
+export const COMING_IN: RoadSpot = { along: WAY[0]?.z ?? 0, aside: 0 };
 /** How far before something the viewer stops who goes to look at it, in metres. */
 const LOOKED_AT_FROM = 13;
 /** The ground under the viewer is felt this far ahead and behind, in metres, so that small rises don't shake them. */
@@ -32,6 +36,8 @@ const FELT = 5;
 const OPENING = { usual: 0.67, half: 9.5, most: 1.25 } as const;
 /** How quickly the viewer comes to where they are bound: this share of the way is left after a second. */
 const LAG = 0.002;
+/** How fast they go at most, in metres a second: the cemetery is a long way off. */
+const FASTEST = 30;
 /** How long the way takes from the road up to a spot off it, or back, in seconds. */
 const LED = 1.1;
 const NOWHERE: Spot = { x: 0, y: 0, z: 0, turn: 0 };
@@ -46,6 +52,8 @@ export class RoadCamera {
   /** Where the viewer is. */
   private at: RoadSpot;
   private aspect = 0;
+  /** How far to the left of the road there is something to see, in metres. */
+  private reach = 0;
   /** A spot off the road the viewer was led to, whether they are still wanted there, and how much of the way to it they are, from 0 to 1. */
   private spot: Spot | null = null;
   private led = false;
@@ -63,20 +71,31 @@ export class RoadCamera {
 
   /** Walks this many metres up the road, and steps this many to the right. */
   move(along: number, aside: number): void {
-    this.go(this.bound.along + along, this.bound.aside + aside);
+    this.goTo({ along: this.bound.along + along, aside: this.bound.aside + aside });
   }
 
   /** Walks to where something on the ground is seen from near. */
   see({ x, z }: GroundPoint): void {
-    this.go(z - LOOKED_AT_FROM, x);
+    this.goTo({ along: z - LOOKED_AT_FROM - OVER_GRAVES.back * overGraves(x), aside: x });
   }
 
   /** Walks to a spot, or as near to it as the road lets the viewer. */
-  private go(along: number, aside: number): void {
+  goTo({ along, aside }: RoadSpot): void {
     const [first, last] = [WAY[0] as Lookout, WAY.at(-1) as Lookout];
     const z = Math.max(first.z, Math.min(last.z, along));
-    const most = lookoutAt(z).aside;
-    this.whereabouts.spot = { along: z, aside: Math.max(-most, Math.min(most, aside)) };
+    const { aside: right } = lookoutAt(z);
+    const left = right + Math.max(0, this.reach - right) * (1 - shareOf(z, TO_THE_GRAVES.whole, TO_THE_GRAVES.gone));
+    this.whereabouts.spot = { along: z, aside: Math.max(-left, Math.min(right, aside)) };
+  }
+
+  /** Lets the viewer step this many metres to the left of the road, where the graves are, which grow in number. */
+  reachLeft(metres: number): void {
+    this.reach = metres;
+  }
+
+  /** How far to the left of the road the viewer may step, where the graves are. */
+  get leftmost(): number {
+    return this.reach;
   }
 
   /** Leads the viewer off the road to a spot, where they stay until let back; at once, or as a walk. */
@@ -112,7 +131,7 @@ export class RoadCamera {
 
   /** How many metres of the ground before the viewer's band one pixel of a picture this high covers. */
   metresPerPixel(height: number): number {
-    const { above, down } = lookoutAt(this.at.along);
+    const { above, down } = seenFrom(this.at);
     const away = above / Math.sin(Math.max(down, OPENING.usual / 4) + this.camera.fov / 6);
     return (2 * away * Math.tan(this.camera.fov / 2)) / Math.max(height, 1);
   }
@@ -129,7 +148,7 @@ export class RoadCamera {
     const there = Math.hypot(left.along, left.aside) < 0.001 && this.onWay === (this.led ? 1 : 0);
     if (there) return resized;
     this.onWay = Math.max(0, Math.min(1, this.onWay + (this.led ? 1 : -1) * (seconds / LED)));
-    const share = 1 - LAG ** Math.min(seconds, 1);
+    const share = Math.min(1 - LAG ** Math.min(seconds, 1), (FASTEST * seconds) / Math.max(Math.hypot(left.along, left.aside), 0.001));
     this.at = { along: this.at.along + left.along * share, aside: this.at.aside + left.aside * share };
     this.stand();
     return true;
@@ -142,11 +161,10 @@ export class RoadCamera {
 
   private stand(): void {
     const { along, aside } = this.at;
-    const { above, down } = lookoutAt(along);
+    const { above, down } = seenFrom(this.at);
     const ground = [-FELT, 0, FELT].reduce((sum, step) => sum + this.plan.heightAt({ x: 0, z: along + step }) / 3, 0);
     const { x, y, z, turn } = this.spot ?? NOWHERE;
-    // Setting off and stopping gently.
-    const share = this.onWay ** 2 * (3 - 2 * this.onWay);
+    const share = gently(this.onWay);
     const mix = (road: number, spot: number) => road + (spot - road) * share;
     this.camera.position.set(mix(aside, x), mix(Math.max(0, ground) + above, y), mix(along, z));
     this.camera.rotation.set(mix(down, 0), mix(0, radians(turn)), 0);
@@ -157,10 +175,32 @@ function radians(degrees: number): number {
   return (degrees * Math.PI) / 180;
 }
 
+/** How high over the ground a viewer at a spot is, and how far down they look. */
+function seenFrom({ along, aside }: RoadSpot): Pick<Lookout, "above" | "down"> {
+  const { above, down } = lookoutAt(along);
+  const over = overGraves(aside);
+  return { above: above + OVER_GRAVES.above * over, down: down + OVER_GRAVES.down * over };
+}
+
+/** How much of the way from the road to over the graves is done this far aside, from 0 to 1. */
+function overGraves(aside: number): number {
+  return gently(shareOf(-aside, OVER_GRAVES.from, OVER_GRAVES.until));
+}
+
+/** How far a value has come from one end to the other, from 0 to 1. */
+function shareOf(value: number, from: number, to: number): number {
+  return Math.max(0, Math.min(1, (value - from) / (to - from)));
+}
+
+/** From 0 to 1, setting off and stopping gently. */
+function gently(share: number): number {
+  return share ** 2 * (3 - 2 * share);
+}
+
 function lookoutAt(z: number): Lookout {
   const next = Math.max(1, WAY.findIndex((lookout) => lookout.z >= z));
   const [from, to] = [WAY[next - 1] as Lookout, WAY[next] as Lookout];
-  const share = Math.max(0, Math.min(1, (z - from.z) / (to.z - from.z)));
+  const share = shareOf(z, from.z, to.z);
   const mix = (a: number, b: number) => a + (b - a) * share;
   return { z, above: mix(from.above, to.above), down: mix(from.down, to.down), aside: mix(from.aside, to.aside) };
 }

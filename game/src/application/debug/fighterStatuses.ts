@@ -81,7 +81,7 @@ function deadStatus(injury: InjuryOf<"dead">): FighterStatus {
     name: injury.name,
     isOn: ({ id }, { warband }) => findDead(warband, id) !== undefined,
     refusal: () => null,
-    outcome: (fighter, { warband }, context) => `Dies and leaves the band${leads(warbandTypeOf(context, warband.typeId), fighter) ? ", which another then leads" : ""}. Can be brought back.`,
+    outcome: (fighter, { warband }, context) => `Dies and gets a grave in the camp's cemetery${leads(warbandTypeOf(context, warband.typeId), fighter) ? "; another then leads the band" : ""}. Can be brought back.`,
     give: (fighter, state, context) => {
       const events = injured(fighter, injury, context.ruleset.stats);
       return [...events, ...newLeader(applyEvents(state, events), context)];

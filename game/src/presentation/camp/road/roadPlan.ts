@@ -1,3 +1,4 @@
+import { CEMETERY_END } from "./cemetery";
 import type { GroundPoint, Standing } from "./ground";
 
 /** A building's plot by the road. */
@@ -36,6 +37,8 @@ export const GATE_FOOT = HILL.top;
 const GATE = { z: 75, throat: 6 } as const;
 /** The sides of the valley: how far from its middle they start to rise, how steeply, in metres a metre squared, and how ragged their tops are, as a share of their height. */
 const SIDES = { from: 20, rise: 0.03, ragged: 0.7 } as const;
+/** On the left, on the viewer's side of the stream, the valley is wide enough for the cemetery, and this much more, in metres; beyond the stream it narrows again, from here to here along the road. */
+const WIDENED = { beyondGraves: 5, whole: 9, gone: 30 } as const;
 /** The road's bends, by their middles: straight over the bridge, then winding up. */
 const BENDS: readonly GroundPoint[] = [
   { x: 0, z: -40 },
@@ -96,6 +99,13 @@ export function fromStream({ x, z }: GroundPoint): number {
   return z - STREAM.z - STREAM.bend * x * Math.sin(x * 0.21);
 }
 
+/** How far past the foot of the valley's side a place is, in metres: less than 0 on the ground between the two. */
+export function pastFoot({ x, z }: GroundPoint): number {
+  if (x >= 0) return x - SIDES.from;
+  const wider = WIDENED.beyondGraves - CEMETERY_END - SIDES.from;
+  return -x - SIDES.from - wider * (1 - eased((z - WIDENED.whole) / (WIDENED.gone - WIDENED.whole)));
+}
+
 function roadsidePlot(id: string, index: number, road: readonly GroundPoint[]): RoadPlot {
   const side = index % 2 === 0 ? 1 : -1;
   const z = ROADSIDE.from + index * ROADSIDE.apart;
@@ -106,7 +116,7 @@ function roadsidePlot(id: string, index: number, road: readonly GroundPoint[]): 
 /** The hill's height before anything was levelled on it. */
 function hillAt({ x, z }: GroundPoint): number {
   const up = Math.max(0, Math.min(1, (z - HILL.foot) / (HILL.top - HILL.foot)));
-  const beyond = Math.max(0, Math.abs(x) - SIDES.from);
+  const beyond = Math.max(0, pastFoot({ x, z }));
   const crags = 1 + SIDES.ragged * (Math.sin(z * 0.31 + x * 0.11) * 0.5 + Math.sin(z * 0.83 - x * 0.27 + 2) * 0.3 + Math.sin(z * 1.9 + x * 0.6) * 0.2);
   return HILL.height * up ** HILL.steepening + SIDES.rise * beyond ** 2 * crags;
 }

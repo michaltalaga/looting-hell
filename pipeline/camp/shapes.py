@@ -2,6 +2,7 @@
 from collections.abc import Callable
 
 import bridge
+import cemetery
 import forge
 import gate
 import gathering
@@ -47,4 +48,5 @@ SHAPES: dict[str, Callable[[], Prop]] = {
     "kegs": gathering.kegs,
     "whetstone": gathering.whetstone,
     "mission-board": gathering.mission_board,
+    **cemetery.GRAVES,
 }

@@ -60,7 +60,9 @@ const at = (selector: string) => {
 /** How many of a kind of mesh the graphics card draws, all their copies counted. */
 const copiesOf = (named: (mesh: AbstractMesh) => boolean) => drawn().meshes.filter(named).reduce((sum, mesh) => sum + (mesh as Mesh).thinInstanceCount, 0);
 /** Where each copy of a kind of mesh is. */
-const places = (named: (mesh: AbstractMesh) => boolean) => (drawn().meshes.filter(named) as Mesh[]).flatMap((mesh) => (mesh.thinInstanceCount > 0 ? mesh.thinInstanceGetWorldMatrices().map((matrix) => matrix.getTranslation()) : []));
+const places = (named: (mesh: AbstractMesh) => boolean) => (drawn().meshes.filter(named) as Mesh[]).flatMap((mesh) => (mesh.thinInstanceCount > 0 ? mesh.thinInstanceGetWorldMatrices().map((matrix) => matrix.multiply(mesh.computeWorldMatrix(true)).getTranslation()) : []));
+/** How many things are held; the cemetery's fence stands in many places too. */
+const held = () => copiesOf(({ name }) => !name.startsWith("cemetery") && (name.includes("held") || name.endsWith("blade")));
 const bodies = () => copiesOf((mesh) => mesh.name.endsWith("body"));
 /** How many rings lie on the ground: each a mesh of its own in ordinary 3D, copies of one in pixel art. */
 const rings = () => drawn().meshes.filter((mesh) => mesh.name.startsWith("camp ring ") && mesh.isEnabled()).length + copiesOf((mesh) => mesh.name === "rings");
@@ -122,7 +124,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     await draw();
     expect(bodies()).toBe(3);
     // Only the leader stands idle, pan in hand; one lies in bed, and one looks after them.
-    expect(copiesOf((mesh) => mesh.name.includes("held") || mesh.name.endsWith("blade"))).toBe(1);
+    expect(held()).toBe(1);
     scene.show({ ...CAMP, band: [...CAMP.band, fighter("d"), fighter("g", { recruitId: "ghost" })] });
     await draw();
     expect(bodies()).toBe(4);
@@ -143,7 +145,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     await draw();
     expect(bodies()).toBe(3);
     expect(reads).not.toContain(CAMP_CLIPS);
-    expect(copiesOf((mesh) => mesh.name.includes("held") || mesh.name.endsWith("blade"))).toBe(3);
+    expect(held()).toBe(3);
   });
 
   it("reports what is clicked, and rings what is picked and what is pointed at", async () => {
@@ -221,6 +223,99 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       scene.show({ ...CAMP, buildings: CAMP.buildings.filter(({ id }) => id !== "smithy") });
       expect(scene.element.querySelector('[data-building="smithy"]')).toBeNull();
       expect(scene.element.querySelector('[data-building="healer"]')).not.toBeNull();
+    });
+  });
+
+  describe("the cemetery", () => {
+    const DEAD = [fighter("x", { advances: 4 }), fighter("y", { leader: true }), fighter("z", { advances: 1 })];
+    const markers = (kind: string) => places((mesh) => mesh.name.startsWith(`cemetery ${kind} `));
+    const sign = (label: string) => at(`.camp-way[aria-label="${label}"]`);
+    const spot = (point: Vector3 | undefined) => ({ x: point?.x.toFixed(3), z: point?.z.toFixed(3) });
+
+    it("has a grave waiting before anybody dies", async () => {
+      scene.show(CAMP);
+      await draw(2);
+      expect(markers("open grave")).toHaveLength(1);
+      expect(scene.element.querySelector("[data-grave]")).toBeNull();
+      expect(reads).not.toContain("/stone.glb");
+    });
+
+    it("has a grave for each of the dead, marked by who they were, and says who lies in the one clicked", async () => {
+      scene.show({ ...CAMP, dead: DEAD });
+      await draw(2);
+      expect(scene.element.querySelectorAll("[data-grave]")).toHaveLength(3);
+      for (const marker of ["stone", "tomb", "board"]) expect(markers(marker)).toHaveLength(1);
+      expect(at('[data-grave="y"]').getAttribute("aria-label")).toContain("Fighter y");
+      at('[data-grave="y"]').click();
+      expect(picks).toEqual([{ kind: "fighter", id: "y" }]);
+      scene.show({ ...CAMP, dead: DEAD, selected: { kind: "fighter", id: "y" } });
+      expect(rings()).toBe(1);
+      expect(spot(ringAt())).toEqual(spot(markers("tomb")[0]));
+    });
+
+    it("leaves everybody lying where they are as more die, and fills the grave of one brought back", async () => {
+      scene.show({ ...CAMP, dead: DEAD });
+      await draw(2);
+      const [first] = markers("stone");
+      const [next] = markers("open grave");
+      scene.show({ ...CAMP, dead: [...DEAD, fighter("w", { advances: 9 })] });
+      await draw(2);
+      expect(markers("stone")).toHaveLength(2);
+      expect(spot(markers("stone")[0])).toEqual(spot(first));
+      expect(spot(markers("open grave")[0])).not.toEqual(spot(next));
+      scene.show({ ...CAMP, dead: DEAD.slice(0, 2) });
+      await draw(2);
+      expect(markers("board")).toHaveLength(0);
+      expect(scene.element.querySelector('[data-grave="z"]')).toBeNull();
+    });
+
+    it("is where the viewer is taken when the fighter they picked dies, and left again when that one is brought back", async () => {
+      const picked = { kind: "fighter", id: "c" } as const;
+      scene.show({ ...CAMP, selected: picked });
+      await draw();
+      scene.show({ ...CAMP, band: CAMP.band.slice(0, 2), dead: [fighter("c")], selected: picked });
+      await draw(40);
+      expect(camera().position.x).toBeCloseTo(markers("cross").concat(markers("stake"))[0]?.x ?? Number.NaN, 0);
+      expect(at('[data-grave="c"]').getAttribute("aria-pressed")).toBe("true");
+      scene.show({ ...CAMP, selected: picked });
+      await draw(40);
+      expect(camera().position.x).toBeGreaterThan(-12);
+    });
+
+    it("is gone to by its sign, and left by the camp's", async () => {
+      scene.show({ ...CAMP, dead: DEAD });
+      await draw();
+      const start = camera().position.clone();
+      expect(sign("Go to the cemetery").style.display).toBe("");
+      expect(sign("Back to the camp").style.display).toBe("none");
+      sign("Go to the cemetery").click();
+      await draw(40);
+      expect(camera().position.x).toBeLessThan(-20);
+      expect(camera().position.y).toBeGreaterThan(start.y);
+      expect(sign("Go to the cemetery").style.display).toBe("none");
+      expect(sign("Back to the camp").style.display).toBe("");
+      expect(picks).toEqual([]);
+      sign("Back to the camp").click();
+      await draw(40);
+      expect(camera().position.subtract(start).length()).toBeLessThan(0.1);
+    });
+
+    it("can be walked to sideways, by dragging or with the wheel, but only as far as there are graves", async () => {
+      scene.show(CAMP);
+      await draw();
+      const sideways = (pixels: number) => at("canvas").dispatchEvent(new WheelEvent("wheel", { deltaX: pixels, bubbles: true, cancelable: true }));
+      sideways(-20_000);
+      await draw(25);
+      const few = camera().position.x;
+      expect(few).toBeLessThan(-20);
+      scene.show({ ...CAMP, dead: Array.from({ length: 30 }, (_, index) => fighter(`dead ${index}`)) });
+      sideways(-20_000);
+      await draw(25);
+      expect(camera().position.x).toBeLessThan(few - 5);
+      sideways(40_000);
+      await draw(35);
+      expect(camera().position.x).toBeGreaterThan(5);
+      expect(camera().position.x).toBeLessThan(15);
     });
   });
 

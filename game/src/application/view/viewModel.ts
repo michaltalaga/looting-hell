@@ -31,6 +31,8 @@ export interface LinedUpFighterModel {
   readonly recovering: boolean;
   /** How far they have come, such as "Level 2". */
   readonly level: string;
+  /** How many times they have risen a level. */
+  readonly advances: number;
   /** What is wrong with them: what they are recovering from first, then what stays with them. */
   readonly wounds: readonly string[];
 }

@@ -7,6 +7,7 @@ export const CAMP_KINDS = [
   { id: "building", label: "Buildings" },
   { id: "road", label: "The road" },
   { id: "gathering", label: "Where the band gathers" },
+  { id: "cemetery", label: "The cemetery" },
 ] as const;
 type CampKind = (typeof CAMP_KINDS)[number]["id"];
 
@@ -14,6 +15,7 @@ type CampKind = (typeof CAMP_KINDS)[number]["id"];
 const THINGS: Readonly<Record<Exclude<CampKind, "building">, Readonly<Record<string, string>>>> = {
   road: { "gate-of-hell": "Gate of Hell", bridge: "Bridge", "empty-plot": "Empty plot", "building-site": "Building site" },
   gathering: { "tap-house": "Tap house", "long-table": "Long table", bench: "Bench", kegs: "Kegs", "dice-barrel": "Dice barrel", plunder: "Plunder", whetstone: "Whetstone", "mission-board": "Mission board", sickbed: "Sickbed" },
+  cemetery: { "cemetery-gate": "Cemetery gate", "cemetery-fence": "Cemetery fence", "open-grave": "Open grave", "grave-cross": "Grave with a cross", "grave-stake": "Grave with a stake", "grave-board": "Grave with a board", "grave-stone": "Grave with a stone", "grave-leader": "Leader's tomb" },
 };
 
 /** A page of the camp's: one thing, and its model; or a building, and its model at each of its levels. */
@@ -31,7 +33,7 @@ const buildings = HELLMOUTH_CAMP.improvements.map(({ id, name }): CampThing => (
   kind: "building",
   models: Array.from({ length: levelsOf[id]?.models ?? 0 }, (_, index) => ({ model: `${id}-${index + 1}`, label: `Level ${index + 1}` })),
 }));
-const things = (["road", "gathering"] as const).flatMap((kind) => Object.entries(THINGS[kind]).map(([id, name]): CampThing => ({ id, name, kind, models: [{ model: id, label: null }] })));
+const things = (["road", "gathering", "cemetery"] as const).flatMap((kind) => Object.entries(THINGS[kind]).map(([id, name]): CampThing => ({ id, name, kind, models: [{ model: id, label: null }] })));
 
 /** The camp's models (`docs/design/camps.md`): each building at every level it has, what stands along the road, and what the band gathers round. */
 export const CAMP_MODELS = givenModels({ id: "camp", label: "Camp", itemLabel: "thing in camp", given: [...buildings, ...things] });

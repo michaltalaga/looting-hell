@@ -4,7 +4,7 @@
   { "model": "props/grim-rock", "x": -4.6, "z": 9.2, "turn": 120 },
   { "model": "props/grim-pine", "x": -20.5, "z": 17.5, "turn": 0, "scale": 1.2 },
   { "model": "props/grim-dead-tree", "x": 21.5, "z": 18.2, "turn": 200, "scale": 1.3 },
-  { "model": "props/grim-broad-tree", "x": -24, "z": 5, "turn": 70, "scale": 1.3 },
+  { "model": "props/grim-broad-tree", "x": -26, "z": 7, "turn": 70, "scale": 1.3 },
   { "model": "props/grim-pine", "x": 24, "z": 8, "turn": 30, "scale": 1.3 },
   { "model": "props/breaking-wheel", "x": -18.5, "z": 21, "turn": 30, "scale": 1.15 },
   { "model": "props/breaking-wheel", "x": 17, "z": 25.5, "turn": -30, "scale": 1.2 },

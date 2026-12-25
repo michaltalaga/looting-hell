@@ -38,6 +38,7 @@ export const LOOK: CampLook = {
   gathering: YARD,
   roadside: [{ model: "props/rock", x: 8, z: 20, turn: 0 }],
   models: { gate: "/gate.glb", bridge: "/bridge.glb", bed: "/bed.glb", emptyPlot: "/empty.glb", buildingSite: "/site.glb" },
+  cemetery: { gate: "/lychgate.glb", fence: "/fence.glb", open: "/open.glb", cross: "/cross.glb", stake: "/stake.glb", board: "/board.glb", stone: "/stone.glb", tomb: "/tomb.glb" },
   sceneryModel: (model) => `/${model}.glb`,
   buildingModel: (id, level) => (id === "shrine" ? null : `/${id}-${level}.glb`),
   lifeAt: (id) => LIVES[id] ?? {},
@@ -57,7 +58,7 @@ export const building = (id: string, level: number, more: Partial<SceneBuilding>
 
 export const fighter = (id: string, more: Partial<SceneFighter> & { readonly leader?: boolean } = {}): SceneFighter => {
   const { leader = false, ...rest } = more;
-  return { id, recruitId: "rioter", figure: { ...figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), leader }, recovering: false, owed: false, level: "Level 1", wounds: [], ...rest };
+  return { id, recruitId: "rioter", figure: { ...figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), leader }, recovering: false, owed: false, level: "Level 1", advances: 0, wounds: [], ...rest };
 };
 
 export const mission = (id: string): MissionCardModel => ({ missionId: id, name: `Raid the ${id}`, description: "", reward: ["10 gold"], guards: "imps, a handful", guardGroups: null, intel: { text: "Rough word", tone: "muted" } });
