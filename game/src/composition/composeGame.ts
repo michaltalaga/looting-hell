@@ -1,6 +1,7 @@
 import type { CampaignContext } from "../application/campaignContext";
 import { CampaignSession } from "../application/campaignSession";
 import type { SessionEvent } from "../application/campaignSession";
+import { Chronicle } from "../application/chronicle/chronicle";
 import { startAutosave } from "../application/autosave";
 import { STANDARD_COMMAND_HANDLERS } from "../application/commands/handlers";
 import { STANDARD_DEBUG_TOOLS } from "../application/debug/debugTools";
@@ -8,14 +9,18 @@ import { createCampaign } from "../application/newCampaign";
 import { StrategicController } from "../application/strategicController";
 import { themeProblems } from "../application/themeCheck";
 import type { StrategicView } from "../application/view/strategicView";
+import type { CampaignStep } from "../domain/chronicle";
 import type { Theme } from "../domain/model/theme";
 import type { BattleReportSource } from "../domain/ports/battleReportSource";
 import type { CampaignStore } from "../domain/ports/campaignStore";
+import type { Clock } from "../domain/ports/clock";
 import type { Unsubscribe } from "../domain/ports/eventBus";
+import { onEvent } from "../domain/ports/eventBus";
 import type { PageNavigator } from "../domain/ports/pageNavigator";
-import type { RandomSource } from "../domain/ports/randomSource";
+import type { RandomSource, RepeatableRandom } from "../domain/ports/randomSource";
 import { SimulatedBattle } from "../infrastructure/battle/simulatedBattle";
 import { SimpleEventBus } from "../infrastructure/events/simpleEventBus";
+import { SYSTEM_CLOCK } from "../infrastructure/time/systemClock";
 import { EffectRegistry } from "../rules/effects/effectRegistry";
 import { STANDARD_EFFECT_HANDLERS } from "../rules/effects/handlers";
 import { DataDrivenHomeRules } from "../rules/home/dataDrivenHomeRules";
@@ -30,7 +35,9 @@ export interface HostServices {
   readonly view: StrategicView;
   readonly store: CampaignStore;
   readonly navigator: PageNavigator;
-  readonly random: RandomSource;
+  readonly random: RepeatableRandom;
+  /** Defaults to the machine's own clock. */
+  readonly clock?: Clock;
   /** Defaults to the looting Hell theme. */
   readonly theme?: Theme;
   /** Defaults to a simulated battle until the battle engine produces reports. */
@@ -39,6 +46,8 @@ export interface HostServices {
   readonly boardBattles?: BattleReportSource;
   /** Whether the player may use debug mode's tools, such as adding gold. Defaults to no. */
   readonly debug?: boolean;
+  /** Every step of the saved game so far, for a player who may go back to them. Without it, going back isn't offered. */
+  readonly steps?: readonly CampaignStep[];
 }
 
 export interface Game {
@@ -59,8 +68,9 @@ export function composeGame(host: HostServices): Game {
   const startNewCampaign = () => createCampaign(context, warbandType.id);
   const saved = host.store.load();
   const bus = new SimpleEventBus<SessionEvent>();
-  const session = new CampaignSession(context, bus, STANDARD_COMMAND_HANDLERS, saved && saved.themeId === theme.id ? saved : startNewCampaign());
+  const session = new CampaignSession(context, bus, STANDARD_COMMAND_HANDLERS, host.clock ?? SYSTEM_CLOCK, saved && saved.themeId === theme.id ? saved : startNewCampaign());
   const battles = host.battles ?? new SimulatedBattle(theme, host.random);
+  const chronicle = host.steps && new Chronicle(host.steps);
   const controller = new StrategicController({
     session,
     context,
@@ -68,18 +78,23 @@ export function composeGame(host: HostServices): Game {
     view: host.view,
     battles,
     boardBattles: host.boardBattles ?? battles,
+    dice: host.random,
     navigator: host.navigator,
     debugTools: host.debug ? STANDARD_DEBUG_TOOLS : [],
+    ...(chronicle ? { chronicle } : {}),
   });
   return {
     session,
     controller,
     start() {
       const stopSaving = startAutosave(bus, host.store);
-      host.store.save(session.state);
+      const stopChronicle = onEvent(bus, "stateChanged", ({ step }) => chronicle?.add(step));
+      session.open();
+      session.dispatch({ type: "updateFighters" });
       const stopController = controller.start();
       return () => {
         stopController();
+        stopChronicle();
         stopSaving();
       };
     },

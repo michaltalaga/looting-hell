@@ -21,6 +21,9 @@ import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 
 export const DEFAULT_SEED = 1234;
 
+/** What time it is in a test: always the same. */
+export const NOW = Date.UTC(1500, 5, 24);
+
 /** A navigator that only notes the pages it was asked to open, and what with. */
 export class RecordingNavigator implements PageNavigator {
   readonly opened: { readonly page: GamePage; readonly query: PageQuery | undefined }[] = [];
@@ -169,7 +172,7 @@ export function sessionFor(ctx: CampaignContext, state: CampaignState = newCampa
   const bus = new SimpleEventBus<SessionEvent>();
   const events: SessionEvent[] = [];
   bus.subscribe((event) => events.push(event));
-  const session = new CampaignSession(ctx, bus, STANDARD_COMMAND_HANDLERS, state);
+  const session = new CampaignSession(ctx, bus, STANDARD_COMMAND_HANDLERS, { now: () => NOW }, state);
   return { session, bus, events };
 }
 

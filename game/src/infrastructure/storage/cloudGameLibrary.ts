@@ -1,5 +1,7 @@
+import type { CampaignStep } from "../../domain/chronicle";
 import type { CampaignState } from "../../domain/model/campaign";
 import type { GameLibrary, SavedGame } from "../../domain/ports/gameLibrary";
+import { GamePlayedElsewhere } from "../../domain/ports/gameLibrary";
 
 /** Where the site's Worker keeps the player's games: their account's, or a guest's named by a cookie. */
 export const GAMES_ADDRESS = "/api/games";
@@ -38,6 +40,9 @@ interface SavedState {
 }
 
 const NOT_FOUND = 404;
+const CONFLICT = 409;
+/** The most a browser sends once its page is gone, 64 KB, less some room. A larger save goes out as any request does. */
+const KEPT_ALIVE_LIMIT = 60_000;
 
 /** Keeps the player's games on the site's Worker, which keeps them in the cloud. */
 export class CloudGameLibrary implements GameLibrary {
@@ -53,7 +58,7 @@ export class CloudGameLibrary implements GameLibrary {
   }
 
   async create(state: CampaignState): Promise<string> {
-    const response = await this.ask(GAMES_ADDRESS, { method: "POST", ...jsonBody(state) });
+    const response = await this.ask(GAMES_ADDRESS, { method: "POST", ...jsonBody(saveOf(state)) });
     return ((await response.json()) as { id: string }).id;
   }
 
@@ -65,9 +70,17 @@ export class CloudGameLibrary implements GameLibrary {
     return state.version === SAVE_VERSION && state.campaign ? state.campaign : null;
   }
 
-  async save(id: string, state: CampaignState): Promise<void> {
+  async save(id: string, state: CampaignState, steps: readonly CampaignStep[]): Promise<void> {
+    const sent = jsonBody({ ...saveOf(state), steps });
     // Kept alive, so a save made just before the player leaves the page still arrives.
-    await this.ask(gameAddress(id), { method: "PUT", keepalive: true, ...jsonBody(state) });
+    const response = await this.send(gameAddress(id), { method: "PUT", keepalive: sent.body.length < KEPT_ALIVE_LIMIT, ...sent });
+    if (response.status === CONFLICT) throw new GamePlayedElsewhere();
+    if (!response.ok) throw new GameLibraryError(response.status);
+  }
+
+  async steps(id: string): Promise<readonly CampaignStep[]> {
+    const response = await this.ask(`${gameAddress(id)}/steps`, { method: "GET" });
+    return ((await response.json()) as { steps: readonly CampaignStep[] }).steps;
   }
 
   async remove(id: string): Promise<void> {
@@ -94,10 +107,14 @@ function gameAddress(id: string): string {
   return `${GAMES_ADDRESS}/${encodeURIComponent(id)}`;
 }
 
-function jsonBody(state: CampaignState): RequestInit {
-  const summary: Summary = { warbandTypeId: state.warband.typeId, warbandName: state.warband.name, battlesPlayed: state.warband.battlesPlayed };
-  const saved: SavedState = { version: SAVE_VERSION, campaign: state };
-  return { headers: { "content-type": "application/json" }, body: JSON.stringify({ summary, state: saved }) };
+/** The campaign as it is kept, with its summary for the list. */
+function saveOf(campaign: CampaignState): { readonly summary: Summary; readonly state: SavedState } {
+  const { typeId, name, battlesPlayed } = campaign.warband;
+  return { summary: { warbandTypeId: typeId, warbandName: name, battlesPlayed }, state: { version: SAVE_VERSION, campaign } };
+}
+
+function jsonBody(body: unknown): { readonly headers: Record<string, string>; readonly body: string } {
+  return { headers: { "content-type": "application/json" }, body: JSON.stringify(body) };
 }
 
 function savedGameOf(listing: Listing): SavedGame {

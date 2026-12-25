@@ -3,6 +3,7 @@ import { composeGame } from "./composition/composeGame";
 import type { BattleReportSource } from "./domain/ports/battleReportSource";
 import type { DebugAccess } from "./domain/ports/debugAccess";
 import type { RandomSource } from "./domain/ports/randomSource";
+import { onOwnComputer } from "./infrastructure/ownComputer";
 import { AdminDebugAccess } from "./infrastructure/account/adminDebugAccess";
 import { LocationNavigator, PAGE_ADDRESSES } from "./infrastructure/navigation/locationNavigator";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
@@ -50,8 +51,9 @@ const readModel: ReadModel = (url) => siteModelFiles((address) => fetch(servedAt
 const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
 const fetchFromSite = (address: string, init: RequestInit) => window.fetch(address, init);
 const library = new CloudGameLibrary(fetchFromSite);
-/** Debug mode (adding gold and the like) is for admin accounts. */
-const debugAccess: DebugAccess = new AdminDebugAccess(fetchFromSite);
+const ownComputer = onOwnComputer(window.location);
+/** Debug mode (adding gold and the like) is for admin accounts, and for whoever is making the game. */
+const debugAccess: DebugAccess = ownComputer ? { allowed: () => Promise.resolve(true) } : new AdminDebugAccess(fetchFromSite);
 const navigator = new LocationNavigator((url) => window.location.assign(url), PAGE_ADDRESSES);
 
 /** Missions fought turn by turn, whose 3D engine loads only when a player first leads their roster into one. */
@@ -66,7 +68,11 @@ if (chosenScene === CAMP_IN_3D) void campIn3D();
 /** Opens the saved game the address names, or sends the player to their list of games when there is none to open. */
 async function openCamp(app: HTMLElement): Promise<void> {
   const gameId = new URLSearchParams(window.location.search).get("game");
-  const [campaign, debug] = await Promise.all([gameId === null ? null : library.load(gameId).catch(() => null), debugAccess.allowed()]);
+  const [campaign, steps, debug] = await Promise.all([
+    gameId === null ? null : library.load(gameId).catch(() => null),
+    gameId !== null && ownComputer ? library.steps(gameId).catch(() => null) : null,
+    debugAccess.allowed(),
+  ]);
   if (gameId === null || campaign === null) {
     navigator.open("games");
     return;
@@ -89,11 +95,16 @@ async function openCamp(app: HTMLElement): Promise<void> {
       new ParchmentBoard(MISSION_PICTURES),
       new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES),
     ),
-    store: new LibraryCampaignStore(library, gameId, campaign, (error) => console.warn("The game couldn't be saved", error)),
+    store: new LibraryCampaignStore(library, gameId, campaign, {
+      onFailure: (error) => console.warn("The game couldn't be saved", error),
+      // Shows the game as it is now, rather than save over what was played in another tab.
+      onPlayedElsewhere: () => window.location.reload(),
+    }),
     random,
     boardBattles: boardBattles(random),
     navigator,
     debug,
+    ...(steps ? { steps } : {}),
   }).start();
 }
 

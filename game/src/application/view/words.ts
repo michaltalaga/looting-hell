@@ -106,6 +106,8 @@ export function describeRefusal(refusal: Refusal, state: CampaignState, context:
       return "Choose at least one fighter.";
     case "invalidReport":
       return `The battle report was rejected: ${refusal.reason}.`;
+    case "namelessMoment":
+      return "Give the moment a name first.";
     case "invalidAmount":
       return `${refusal.amount} isn't an amount that can be added.`;
   }

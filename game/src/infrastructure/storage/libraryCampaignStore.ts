@@ -1,35 +1,46 @@
+import type { CampaignStep } from "../../domain/chronicle";
 import type { CampaignState } from "../../domain/model/campaign";
 import type { CampaignStore } from "../../domain/ports/campaignStore";
 import type { GameLibrary } from "../../domain/ports/gameLibrary";
+import { GamePlayedElsewhere } from "../../domain/ports/gameLibrary";
+
+/** What the page does about a save that didn't go through. */
+export interface SaveTroubles {
+  /** It failed; the next save sends what it held as well. */
+  readonly onFailure: (error: unknown) => void;
+  /** The game has been played on elsewhere, so nothing more is saved from here. */
+  readonly onPlayedElsewhere: () => void;
+}
 
 /**
- * Keeps the campaign being played as one game in the player's library. Saves go out one at a time, and
- * only the latest of those made while one was on its way is sent, since each holds the whole campaign.
+ * Keeps the campaign being played as one game in the player's library. Saves go out one at a time, each with the
+ * campaign as it is then, whole, and every step made since the last one that went through.
  */
 export class LibraryCampaignStore implements CampaignStore {
   private readonly library: GameLibrary;
   private readonly gameId: string;
-  private readonly onFailure: (error: unknown) => void;
+  private readonly troubles: SaveTroubles;
   private current: CampaignState;
-  private waiting: CampaignState | null = null;
+  private unsaved: readonly CampaignStep[] = [];
   private sending: Promise<void> | null = null;
+  private stopped = false;
 
-  /** Starts from the game as it was loaded; a save that fails is reported and the next one sends the whole campaign again. */
-  constructor(library: GameLibrary, gameId: string, loaded: CampaignState, onFailure: (error: unknown) => void) {
+  /** Starts from the game as it was loaded. */
+  constructor(library: GameLibrary, gameId: string, loaded: CampaignState, troubles: SaveTroubles) {
     this.library = library;
     this.gameId = gameId;
     this.current = loaded;
-    this.onFailure = onFailure;
+    this.troubles = troubles;
   }
 
   load(): CampaignState {
     return this.current;
   }
 
-  save(state: CampaignState): void {
+  save(state: CampaignState, step: CampaignStep): void {
     this.current = state;
-    this.waiting = state;
-    this.sending ??= this.sendWaiting();
+    this.unsaved = [...this.unsaved, step];
+    if (!this.stopped) this.sending ??= this.sendUnsaved();
   }
 
   /** Resolves once every save made so far has been sent. */
@@ -37,15 +48,24 @@ export class LibraryCampaignStore implements CampaignStore {
     await this.sending;
   }
 
-  private async sendWaiting(): Promise<void> {
-    for (let state = this.waiting; state !== null; state = this.waiting) {
-      this.waiting = null;
-      try {
-        await this.library.save(this.gameId, state);
-      } catch (error) {
-        this.onFailure(error);
-      }
-    }
+  private async sendUnsaved(): Promise<void> {
+    let through = true;
+    while (through && this.unsaved.length > 0) through = await this.send(this.current, this.unsaved);
     this.sending = null;
+  }
+
+  /** Sends the campaign with these steps; whether it went through. */
+  private async send(state: CampaignState, steps: readonly CampaignStep[]): Promise<boolean> {
+    try {
+      await this.library.save(this.gameId, state, steps);
+      this.unsaved = this.unsaved.slice(steps.length);
+      return true;
+    } catch (error) {
+      if (error instanceof GamePlayedElsewhere) {
+        this.stopped = true;
+        this.troubles.onPlayedElsewhere();
+      } else this.troubles.onFailure(error);
+      return false;
+    }
   }
 }

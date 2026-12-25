@@ -1,11 +1,16 @@
+import type { CampaignStep } from "../../../src/domain/chronicle";
 import type { CampaignState } from "../../../src/domain/model/campaign";
 import type { GameLibrary, SavedGame } from "../../../src/domain/ports/gameLibrary";
+import { GamePlayedElsewhere } from "../../../src/domain/ports/gameLibrary";
 
 /** Keeps games in memory, numbering them from one; each call can be made to fail. */
 export class MemoryGameLibrary implements GameLibrary {
   readonly games = new Map<string, CampaignState>();
-  readonly saves: { readonly id: string; readonly state: CampaignState }[] = [];
+  readonly saves: { readonly id: string; readonly state: CampaignState; readonly steps: readonly number[] }[] = [];
   failing = false;
+  /** Whether every game has been played on in another tab. */
+  playedElsewhere = false;
+  private readonly kept = new Map<string, readonly CampaignStep[]>();
   private serial = 0;
   private clock = 0;
   private readonly savedAt = new Map<string, number>();
@@ -30,11 +35,17 @@ export class MemoryGameLibrary implements GameLibrary {
     return this.answer(() => this.games.get(id) ?? null);
   }
 
-  save(id: string, state: CampaignState): Promise<void> {
+  save(id: string, state: CampaignState, steps: readonly CampaignStep[]): Promise<void> {
+    if (this.playedElsewhere) return Promise.reject(new GamePlayedElsewhere());
     return this.answer(() => {
-      this.saves.push({ id, state });
+      this.saves.push({ id, state, steps: steps.map(({ number }) => number) });
+      this.kept.set(id, [...(this.kept.get(id) ?? []), ...steps]);
       this.keep(id, state);
     });
+  }
+
+  steps(id: string): Promise<readonly CampaignStep[]> {
+    return this.answer(() => this.kept.get(id) ?? []);
   }
 
   remove(id: string): Promise<void> {

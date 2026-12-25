@@ -6,7 +6,8 @@ import type { BattleReadyRoster } from "../../../src/domain/contracts/battleRead
 import type { BattleReportSource } from "../../../src/domain/ports/battleReportSource";
 import { MemoryCampaignStore } from "../../../src/infrastructure/storage/memoryCampaignStore";
 import { HeadlessStrategicView } from "../../../src/presentation/headless/headlessStrategicView";
-import { RecordingNavigator, context, newCampaign, report, sessionFor } from "../support/fixtures";
+import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
+import { NOW, RecordingNavigator, context, newCampaign, report, sessionFor } from "../support/fixtures";
 
 describe("campaign session", () => {
   it("announces the domain events and then the new state", () => {
@@ -14,6 +15,25 @@ describe("campaign session", () => {
     session.dispatch({ type: "raise", improvementId: "gaping-jaw" });
     expect(events.map((e) => e.type)).toEqual(["improvementRaised", "fundsSpent", "stateChanged"]);
     expect(session.state.home.levels["gaping-jaw"]).toBe(1);
+  });
+
+  it("numbers its steps from the campaign's opening, with the time and what happened in each", () => {
+    const { session, events } = sessionFor(context());
+    const opened = session.state;
+    session.open();
+    session.dispatch({ type: "raise", improvementId: "gaping-jaw" });
+    session.open();
+    const steps = events.flatMap((event) => (event.type === "stateChanged" ? [event.step] : []));
+    expect(steps.map(({ number, at }) => [number, at])).toEqual([[1, NOW], [2, NOW]]);
+    expect(steps[0]?.events).toEqual([{ type: "campaignOpened", campaign: opened }]);
+    expect(steps[1]?.events.map(({ type }) => type)).toEqual(["improvementRaised", "fundsSpent"]);
+    expect(session.state.steps).toBe(2);
+  });
+
+  it("takes no step for a command that changes nothing", () => {
+    const { session, events } = sessionFor(context());
+    expect(session.dispatch({ type: "updateFighters" }).ok).toBe(true);
+    expect(events).toEqual([]);
   });
 
   it("announces a refusal and keeps the state", () => {
@@ -58,7 +78,7 @@ function controllerFor(battles: BattleReportSource, boardBattles: BattleReportSo
   const { session, bus } = sessionFor(ctx);
   const view = new HeadlessStrategicView();
   const navigator = new RecordingNavigator();
-  const controller = new StrategicController({ session, context: ctx, bus, view, battles, boardBattles, navigator });
+  const controller = new StrategicController({ session, context: ctx, bus, view, battles, boardBattles, dice: new SeededRandom(5), navigator });
   const stop = controller.start();
   return { session, view, controller, stop, navigator };
 }

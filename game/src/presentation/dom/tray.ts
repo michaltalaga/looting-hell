@@ -35,6 +35,10 @@ export class Tray {
     return this.element;
   }
 
+  close(): void {
+    this.show(false);
+  }
+
   private show(open: boolean): void {
     this.open = open;
     this.tray.hidden = !open;

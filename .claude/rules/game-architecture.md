@@ -17,4 +17,4 @@ How `CLAUDE.md`'s provider model applies to the game. Theme, content and game ru
 
 **Events.** A change of game state is announced as an event on an event bus (an interface). Saving, drawing the screen, sound and anything else listen for events; the code that made the change never calls them directly.
 
-**State changes.** Every change of game state goes through a command: a pure function from (state, command) to a new state plus events, or a refusal with a reason. Unit tests cover every command: the state it changes, the events it raises and the cases it refuses.
+**State changes.** Every change of game state goes through a command: a pure function from (state, command) to a new state plus events, or a refusal with a reason. Unit tests cover every command: the state it changes, the events it raises and the cases it refuses. A campaign's new state is made by its events alone (`applyEvent`), as they are saved and replayed to go back: whatever a command changes is an event that says how much and what for and holds what came of every rule and roll, and an event once released keeps its meaning.

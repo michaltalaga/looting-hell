@@ -262,6 +262,30 @@ export interface DebugModel {
   readonly actions: readonly ActionModel[];
 }
 
+/** An earlier moment of the campaign, to go back to. */
+export interface PastMomentModel {
+  /** Its number among the campaign's steps. */
+  readonly step: number;
+  readonly label: string;
+  /** When it was, in milliseconds since 1970; the view writes it in the player's own time. */
+  readonly at: number;
+  readonly action: ActionModel;
+}
+
+/** The way back to earlier moments of the campaign, for trying things out. */
+export interface HistoryModel {
+  readonly heading: string;
+  /** Null before the first battle. */
+  readonly fightAgain: ActionModel | null;
+  /** Saves this moment, under the name offered or another. */
+  readonly keep: { readonly label: string; readonly name: string };
+  /** The moments saved under a name, the latest first. */
+  readonly kept: readonly PastMomentModel[];
+  readonly earlierLabel: string;
+  /** Everything that happened, the latest first. */
+  readonly earlier: readonly PastMomentModel[];
+}
+
 export interface StrategicViewModel {
   readonly screen: ScreenModel;
   readonly funds: FundsModel;
@@ -273,4 +297,6 @@ export interface StrategicViewModel {
   readonly uiKit: string;
   /** Debug mode's tools, or null for a player not allowed them. */
   readonly debug: DebugModel | null;
+  /** The way back to earlier moments, or null where it isn't offered. */
+  readonly history: HistoryModel | null;
 }

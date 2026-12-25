@@ -1,0 +1,46 @@
+/* The way back to earlier moments of the campaign, in the HUD of whoever is making the game. */
+.history-tray {
+  width: min(400px, calc(100vw - 16px));
+  gap: 12px;
+}
+.history-save {
+  display: flex;
+  gap: 8px;
+}
+.history-save .button {
+  flex-shrink: 0;
+}
+.history-name {
+  flex-grow: 1;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, currentcolor 45%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, currentcolor 6%, transparent);
+  color: inherit;
+  font: inherit;
+}
+.history-moments {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.history-moment {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.history-moments .button {
+  flex-shrink: 0;
+}
+.history-earlier summary {
+  color: var(--muted);
+  cursor: pointer;
+}
+.history-earlier[open] summary {
+  margin-bottom: 10px;
+}

@@ -13,9 +13,15 @@ export type Command =
   | { readonly type: "goTo"; readonly phase: "camp" | "board" }
   | { readonly type: "chooseMission"; readonly missionId: string }
   | { readonly type: "toggleMuster"; readonly fighterId: string }
+  /** The team sets out into battle, with the dice as they lie. */
+  | { readonly type: "joinBattle"; readonly dice: number }
   | { readonly type: "recordBattle"; readonly report: BattleReport }
   | { readonly type: "enterCamp" }
-  | { readonly type: "grantFunds"; readonly amount: number };
+  | { readonly type: "grantFunds"; readonly amount: number }
+  | { readonly type: "keepMoment"; readonly name: string }
+  /** Goes back to how the campaign stood after an earlier step: `campaign`, as its chronicle tells it. */
+  | { readonly type: "goBack"; readonly to: number; readonly campaign: CampaignState }
+  | { readonly type: "updateFighters" };
 
 export type CommandType = Command["type"];
 

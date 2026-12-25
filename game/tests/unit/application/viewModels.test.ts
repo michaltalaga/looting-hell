@@ -560,7 +560,7 @@ describe("strategic view model", () => {
 
   it("offers debug tools only when given some", () => {
     expect(strategicViewModel(camp, ctx, { notice: null, busy: false }).debug).toBeNull();
-    const debug = strategicViewModel(camp, ctx, { notice: null, busy: false }, STANDARD_DEBUG_TOOLS).debug;
+    const debug = strategicViewModel(camp, ctx, { notice: null, busy: false }, { debugTools: STANDARD_DEBUG_TOOLS }).debug;
     expect(debug?.actions.map((action) => action.intent)).toEqual([
       { type: "grantFunds", amount: 100 },
       { type: "grantFunds", amount: 1000 },

@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { answerGames, MAX_GAME_BYTES } from "../../worker/games/gamesApi.ts";
 import { answerGamesRequest, GUEST_COOKIE, type GamesNamespace, type GamesRoute } from "../../worker/games/players.ts";
-import { MAX_GAMES_PER_PLAYER, SavedGames, type SqlRunner, type SqlValue } from "../../worker/games/savedGames.ts";
+import { MAX_GAMES_PER_PLAYER, MAX_STEPS_PER_GAME, SavedGames, type SqlRunner, type SqlValue } from "../../worker/games/savedGames.ts";
 
 const APP = "https://app.example.com";
 const GAMES = `${APP}/api/games`;
@@ -27,7 +27,7 @@ function savedGames(): { games: SavedGames; tick: () => void } {
   return { games, tick: () => (now += 1_000) };
 }
 
-const write = (name: string, battles = 0) => ({ summary: { name, battles }, state: { name, battles, fighters: ["Grietje"] } });
+const write = (name: string, battles = 0) => ({ summary: { name, battles }, state: { name, battles, fighters: ["Grietje"] }, steps: [] });
 
 describe("one player's saved games", () => {
   test("keep each game's summary and state, the one saved last listed first", () => {
@@ -39,7 +39,7 @@ describe("one player's saved games", () => {
     assert.deepEqual(games.list().map((game) => game.id), [second.id, first.id]);
 
     tick();
-    assert.equal(games.save(first.id, write("Mad Meg's mob", 3)), true);
+    assert.equal(games.save(first.id, write("Mad Meg's mob", 3)), "saved");
     assert.deepEqual(games.list().map((game) => game.id), [first.id, second.id]);
     const loaded = games.load(first.id);
     assert.deepEqual(loaded?.state, write("Mad Meg's mob", 3).state);
@@ -48,7 +48,7 @@ describe("one player's saved games", () => {
 
   test("refuse to save or delete a game they don't have", () => {
     const { games } = savedGames();
-    assert.equal(games.save("missing", write("Nobody")), false);
+    assert.equal(games.save("missing", write("Nobody")), "missing");
     assert.equal(games.remove("missing"), false);
     assert.equal(games.load("missing"), null);
   });
@@ -79,6 +79,50 @@ describe("one player's saved games", () => {
   });
 });
 
+describe("a game's steps", () => {
+  const step = (number: number, what = "played") => ({ number, what });
+  const played = (...steps: { number: number; what: string }[]) => ({ ...write("Mad Meg's mob", steps.length), steps });
+
+  test("are kept in order, each save adding its own", () => {
+    const { games } = savedGames();
+    const id = games.create(played(step(1)))?.id ?? "";
+    assert.equal(games.save(id, played(step(2), step(3))), "saved");
+    assert.equal(games.save(id, played()), "saved");
+    assert.deepEqual(games.steps(id), [step(1), step(2), step(3)]);
+  });
+
+  test("sent again are no trouble, but another step in the place of one kept refuses the whole save", () => {
+    const { games } = savedGames();
+    const id = games.create(played(step(1), step(2)))?.id ?? "";
+    assert.equal(games.save(id, played(step(2), step(3))), "saved");
+    const before = games.load(id);
+    assert.equal(games.save(id, { ...played(step(3, "from another tab"), step(4)), state: "stale" }), "conflict");
+    assert.deepEqual(games.load(id), before);
+    assert.deepEqual(games.steps(id), [step(1), step(2), step(3)]);
+  });
+
+  test("past the most kept are left out, and the game is saved all the same", () => {
+    const { games } = savedGames();
+    const id = games.create(played(step(MAX_STEPS_PER_GAME)))?.id ?? "";
+    assert.equal(games.save(id, played(step(MAX_STEPS_PER_GAME + 1))), "saved");
+    assert.deepEqual(games.steps(id), [step(MAX_STEPS_PER_GAME)]);
+  });
+
+  test("go with their game: when it is deleted, and to another player", () => {
+    const { games } = savedGames();
+    const [kept, gone] = [games.create(played(step(1))), games.create(played(step(1), step(2)))];
+    assert.ok(kept && gone);
+    games.remove(gone.id);
+    assert.deepEqual([games.steps(kept.id), games.steps(gone.id)], [[step(1)], []]);
+    const moving = games.takeAll();
+    assert.deepEqual(games.steps(kept.id), []);
+    const to = savedGames().games;
+    to.putAll(moving);
+    to.putAll(moving);
+    assert.deepEqual(to.steps(kept.id), [step(1)]);
+  });
+});
+
 describe("the games API of a player's object", () => {
   const send = (games: SavedGames, method: string, path: string, body?: unknown) => answerGames(new Request(`${APP}${path}`, { method, ...(body === undefined ? {} : { body: typeof body === "string" ? body : JSON.stringify(body) }) }), games);
 
@@ -97,10 +141,24 @@ describe("the games API of a player's object", () => {
     assert.equal((await send(games, "GET", `/api/games/${id}`)).status, 404);
   });
 
+  test("answers with a game's steps, and refuses a save that another tab overtook", async () => {
+    const { games } = savedGames();
+    const id = games.create({ ...write("Mad Meg's mob"), steps: [{ number: 1 }] })?.id ?? "";
+    const { steps: _none, ...older } = write("Mad Meg's mob", 1);
+    assert.equal((await send(games, "PUT", `/api/games/${id}`, older)).status, 204);
+    assert.equal((await send(games, "PUT", `/api/games/${id}`, { ...older, steps: [{ number: 1, other: true }] })).status, 409);
+    const steps = await send(games, "GET", `/api/games/${id}/steps`);
+    assert.deepEqual(await steps.json(), { steps: [{ number: 1 }] });
+    assert.equal((await send(games, "GET", "/api/games/00000000-0000-0000-0000-000000000009/steps")).status, 404);
+    assert.equal((await send(games, "PUT", `/api/games/${id}/steps`, older)).status, 405);
+    assert.equal((await send(games, "GET", "/api/games/steps")).status, 404);
+  });
+
   test("refuses broken, incomplete and oversized saves", async () => {
     const { games } = savedGames();
     assert.equal((await send(games, "POST", "/api/games", "{not json")).status, 400);
     assert.equal((await send(games, "POST", "/api/games", { state: {} })).status, 400);
+    for (const steps of ["one", [{}], [{ number: 0 }], [{ number: 1.5 }]]) assert.equal((await send(games, "POST", "/api/games", { ...write("x"), steps })).status, 400);
     assert.equal((await send(games, "POST", "/api/games", { summary: [], state: {} })).status, 400);
     assert.equal((await send(games, "POST", "/api/games", { summary: { name: "x".repeat(3000) }, state: {} })).status, 413);
     assert.equal((await send(games, "POST", "/api/games", { summary: {}, state: "x".repeat(MAX_GAME_BYTES) })).status, 413);

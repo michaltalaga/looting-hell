@@ -2,9 +2,12 @@ import { describe, expect, it, vi } from "vitest";
 import { CloudGameLibrary, GameLibraryError, SAVE_VERSION } from "../../../src/infrastructure/storage/cloudGameLibrary";
 import { LibraryCampaignStore } from "../../../src/infrastructure/storage/libraryCampaignStore";
 import { MemoryGameLibrary } from "../support/memoryGameLibrary";
-import { context, newCampaign, withFunds } from "../support/fixtures";
+import type { CampaignStep } from "../../../src/domain/chronicle";
+import { GamePlayedElsewhere } from "../../../src/domain/ports/gameLibrary";
+import { NOW, context, newCampaign, withFunds } from "../support/fixtures";
 
 const state = newCampaign(context());
+const step = (number: number, name = "a moment"): CampaignStep => ({ number, at: NOW, events: [{ type: "momentKept", name }] });
 
 /** A site that answers each request with the next of the given responses, and keeps what it was asked. */
 function site(...answers: (Response | Error)[]) {
@@ -18,7 +21,7 @@ function site(...answers: (Response | Error)[]) {
 }
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-const bodyOf = (init: RequestInit) => JSON.parse(init.body as string) as { summary: unknown; state: { version: number; campaign: unknown } };
+const bodyOf = (init: RequestInit) => JSON.parse(init.body as string) as { summary: unknown; state: { version: number; campaign: unknown }; steps?: unknown };
 
 describe("games kept in the cloud", () => {
   it("creates a game with a summary for the list and the versioned campaign", async () => {
@@ -48,13 +51,32 @@ describe("games kept in the cloud", () => {
     expect(await library.load("older")).toBeNull();
   });
 
-  it("saves in a request that outlives the page, and deletes", async () => {
+  it("saves with the new steps in a request that outlives the page, and deletes", async () => {
     const { library, asked } = site(new Response(null, { status: 204 }), new Response(null, { status: 204 }));
-    await library.save("g1", withFunds(state, 7));
+    await library.save("g1", withFunds(state, 7), [step(3)]);
     await library.remove("g1");
     expect(asked.map(({ init }) => init.method)).toEqual(["PUT", "DELETE"]);
     expect(asked[0]?.init.keepalive).toBe(true);
     expect(bodyOf(asked[0]?.init ?? {}).state.campaign).toEqual(withFunds(state, 7));
+    expect(bodyOf(asked[0]?.init ?? {}).steps).toEqual([step(3)]);
+  });
+
+  it("sends a save too large to outlive the page as any request", async () => {
+    const { library, asked } = site(new Response(null, { status: 204 }));
+    await library.save("g1", state, [step(1, "x".repeat(70_000))]);
+    expect(asked[0]?.init.keepalive).toBe(false);
+  });
+
+  it("tells a game played on elsewhere from a save that failed", async () => {
+    const { library } = site(new Response(null, { status: 409 }), new Response(null, { status: 500 }));
+    await expect(library.save("g1", state, [])).rejects.toBeInstanceOf(GamePlayedElsewhere);
+    await expect(library.save("g1", state, [])).rejects.toMatchObject({ status: 500 });
+  });
+
+  it("fetches every step of a game", async () => {
+    const { library, asked } = site(json({ steps: [step(1), step(2)] }));
+    expect(await library.steps("a/b")).toEqual([step(1), step(2)]);
+    expect(asked[0]?.address).toBe("/api/games/a%2Fb/steps");
   });
 
   it("fails with the store's refusal, or with no status when the store can't be reached", async () => {
@@ -67,40 +89,57 @@ describe("games kept in the cloud", () => {
 });
 
 describe("the campaign kept as one game of the library", () => {
-  it("starts from the loaded game and sends each save", async () => {
+  function opened() {
     const library = new MemoryGameLibrary();
-    const store = new LibraryCampaignStore(library, "g1", state, vi.fn());
+    const troubles = { onFailure: vi.fn(), onPlayedElsewhere: vi.fn() };
+    return { library, troubles, store: new LibraryCampaignStore(library, "g1", state, troubles) };
+  }
+  const sent = ({ saves }: MemoryGameLibrary) => saves.map((save) => [save.state.funds, save.steps]);
+
+  it("starts from the loaded game and sends each save with its step", async () => {
+    const { library, store } = opened();
     expect(store.load()).toBe(state);
-    store.save(withFunds(state, 1));
+    store.save(withFunds(state, 1), step(1));
     await store.settled();
-    expect(library.saves.map((save) => save.state.funds)).toEqual([1]);
+    expect(sent(library)).toEqual([[1, [1]]]);
     expect(store.load().funds).toBe(1);
   });
 
-  it("sends only the latest of the saves made while one is on its way", async () => {
-    const library = new MemoryGameLibrary();
-    const store = new LibraryCampaignStore(library, "g1", state, vi.fn());
-    store.save(withFunds(state, 1));
-    store.save(withFunds(state, 2));
-    store.save(withFunds(state, 3));
+  it("sends only the latest of the saves made while one is on its way, with the steps of them all", async () => {
+    const { library, store } = opened();
+    store.save(withFunds(state, 1), step(1));
+    store.save(withFunds(state, 2), step(2));
+    store.save(withFunds(state, 3), step(3));
     await store.settled();
-    expect(library.saves.map((save) => [save.id, save.state.funds])).toEqual([["g1", 1], ["g1", 3]]);
-    store.save(withFunds(state, 4));
+    expect(sent(library)).toEqual([[1, [1]], [3, [2, 3]]]);
+    store.save(withFunds(state, 4), step(4));
     await store.settled();
-    expect(library.saves.map((save) => save.state.funds)).toEqual([1, 3, 4]);
+    expect(sent(library).at(-1)).toEqual([4, [4]]);
   });
 
-  it("reports a save that fails, and sends the next one all the same", async () => {
-    const library = new MemoryGameLibrary();
-    const onFailure = vi.fn();
-    const store = new LibraryCampaignStore(library, "g1", state, onFailure);
+  it("reports a save that fails, and sends its step again with the next", async () => {
+    const { library, store, troubles } = opened();
     library.failing = true;
-    store.save(withFunds(state, 1));
+    store.save(withFunds(state, 1), step(1));
     await store.settled();
-    expect(onFailure).toHaveBeenCalledTimes(1);
+    expect(troubles.onFailure).toHaveBeenCalledTimes(1);
     library.failing = false;
-    store.save(withFunds(state, 2));
+    store.save(withFunds(state, 2), step(2));
     await store.settled();
-    expect(library.saves.map((save) => save.state.funds)).toEqual([2]);
+    expect(sent(library)).toEqual([[2, [1, 2]]]);
+    expect(troubles.onPlayedElsewhere).not.toHaveBeenCalled();
+  });
+
+  it("saves nothing more once the game has been played on elsewhere, and says so once", async () => {
+    const { library, store, troubles } = opened();
+    library.playedElsewhere = true;
+    store.save(withFunds(state, 1), step(1));
+    await store.settled();
+    library.playedElsewhere = false;
+    store.save(withFunds(state, 2), step(2));
+    await store.settled();
+    expect(library.saves).toEqual([]);
+    expect(troubles.onPlayedElsewhere).toHaveBeenCalledTimes(1);
+    expect(troubles.onFailure).not.toHaveBeenCalled();
   });
 });

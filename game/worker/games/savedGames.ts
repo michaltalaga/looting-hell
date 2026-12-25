@@ -1,5 +1,6 @@
 // One player's saved games, in their own Durable Object's SQLite database. The Worker knows no game: a saved
-// game is a small summary for the list of games and the state the game saved, both kept as the game sent them.
+// game is a small summary for the list of games, the state the game saved, and the numbered steps that led to it,
+// all kept as the game sent them.
 
 /** A value SQLite keeps. */
 export type SqlValue = string | number | null;
@@ -22,14 +23,30 @@ export interface StoredGame extends GameListing {
   readonly state: unknown;
 }
 
-/** What the game sends to save: both parts already checked as JSON. */
+/** One step of a game, numbered from one in the order they came; the rest of it is the game's own. */
+export interface GameStep {
+  readonly number: number;
+}
+
+/** What the game sends to save, already checked as JSON: how it stands now, and the steps made since the last save. */
 export interface GameWrite {
   readonly summary: unknown;
   readonly state: unknown;
+  readonly steps: readonly GameStep[];
 }
+
+/** A game with its steps, on its way from one player to another. */
+export interface MovingGame extends StoredGame {
+  readonly steps: readonly GameStep[];
+}
+
+/** What came of a save: kept; no such game; or refused, as other steps were kept in the place of those sent, from another tab. */
+export type SaveResult = "saved" | "missing" | "conflict";
 
 /** The most games one player keeps, so a script can't fill the store; far more than anyone plays. */
 export const MAX_GAMES_PER_PLAYER = 100;
+/** The most steps kept of one game, some hundreds of missions; it can be played on past that, but only gone back to these. */
+export const MAX_STEPS_PER_GAME = 10_000;
 
 const LISTING_COLUMNS = "id, summary, created_at, updated_at";
 
@@ -43,6 +60,7 @@ export class SavedGames {
     this.#now = now;
     this.#newId = newId;
     sql.exec("CREATE TABLE IF NOT EXISTS games (id TEXT PRIMARY KEY, summary TEXT NOT NULL, state TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)");
+    sql.exec("CREATE TABLE IF NOT EXISTS steps (game_id TEXT NOT NULL, number INTEGER NOT NULL, step TEXT NOT NULL, PRIMARY KEY (game_id, number)) WITHOUT ROWID");
   }
 
   /** Every game, the one played last first. */
@@ -56,6 +74,7 @@ export class SavedGames {
     const now = this.#now();
     const stored: StoredGame = { id: this.#newId(), summary: game.summary, state: game.state, createdAt: now, updatedAt: now };
     this.#put(stored);
+    this.#keepSteps(stored.id, game.steps);
     return { id: stored.id, summary: stored.summary, createdAt: now, updatedAt: now };
   }
 
@@ -64,31 +83,55 @@ export class SavedGames {
     return row === undefined ? null : { ...listingOf(row), state: JSON.parse(String(row["state"])) };
   }
 
-  /** Replaces a game's summary and state; false when there is no such game. */
-  save(id: string, game: GameWrite): boolean {
+  /** Every step kept of a game, in order. */
+  steps(id: string): GameStep[] {
+    return this.#sql.exec("SELECT step FROM steps WHERE game_id = ? ORDER BY number", id).toArray().map(stepOf);
+  }
+
+  /** Replaces a game's summary and state and adds its new steps. A step sent again, as its answer was lost, is no conflict. */
+  save(id: string, game: GameWrite): SaveResult {
+    if (game.steps.some((step) => this.#taken(id, step))) return "conflict";
     const updated = this.#sql.exec("UPDATE games SET summary = ?, state = ?, updated_at = ? WHERE id = ? RETURNING id", JSON.stringify(game.summary), JSON.stringify(game.state), this.#now(), id).toArray();
-    return updated.length > 0;
+    if (updated.length === 0) return "missing";
+    this.#keepSteps(id, game.steps);
+    return "saved";
   }
 
   /** Forgets a game; false when there was none. */
   remove(id: string): boolean {
+    this.#sql.exec("DELETE FROM steps WHERE game_id = ?", id);
     return this.#sql.exec("DELETE FROM games WHERE id = ? RETURNING id", id).toArray().length > 0;
   }
 
   /** Every game, forgotten here: for moving them to another player. */
-  takeAll(): StoredGame[] {
-    const games = this.#sql.exec(`SELECT ${LISTING_COLUMNS}, state FROM games`).toArray().map((row) => ({ ...listingOf(row), state: JSON.parse(String(row["state"])) }));
+  takeAll(): MovingGame[] {
+    const games = this.#sql.exec(`SELECT ${LISTING_COLUMNS}, state FROM games`).toArray().map((row) => ({ ...listingOf(row), state: JSON.parse(String(row["state"])), steps: this.steps(String(row["id"])) }));
     this.#sql.exec("DELETE FROM games");
+    this.#sql.exec("DELETE FROM steps");
     return games;
   }
 
   /** Keeps games moved from another player, as they were; one already kept under the same id is replaced. */
-  putAll(games: readonly StoredGame[]): void {
-    for (const game of games) this.#put(game);
+  putAll(games: readonly MovingGame[]): void {
+    for (const game of games) {
+      this.remove(game.id);
+      this.#put(game);
+      this.#keepSteps(game.id, game.steps);
+    }
   }
 
   #put(game: StoredGame): void {
-    this.#sql.exec("INSERT OR REPLACE INTO games (id, summary, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", game.id, JSON.stringify(game.summary), JSON.stringify(game.state), game.createdAt, game.updatedAt);
+    this.#sql.exec("INSERT INTO games (id, summary, state, created_at, updated_at) VALUES (?, ?, ?, ?, ?)", game.id, JSON.stringify(game.summary), JSON.stringify(game.state), game.createdAt, game.updatedAt);
+  }
+
+  #keepSteps(id: string, steps: readonly GameStep[]): void {
+    for (const step of steps.filter(({ number }) => number <= MAX_STEPS_PER_GAME)) this.#sql.exec("INSERT OR IGNORE INTO steps (game_id, number, step) VALUES (?, ?, ?)", id, step.number, JSON.stringify(step));
+  }
+
+  /** Whether another step is kept under this one's number. */
+  #taken(id: string, step: GameStep): boolean {
+    const [row] = this.#sql.exec("SELECT step FROM steps WHERE game_id = ? AND number = ?", id, step.number).toArray();
+    return row !== undefined && row["step"] !== JSON.stringify(step);
   }
 
   #count(): number {
@@ -99,4 +142,8 @@ export class SavedGames {
 
 function listingOf(row: Record<string, SqlValue>): GameListing {
   return { id: String(row["id"]), summary: JSON.parse(String(row["summary"])), createdAt: Number(row["created_at"]), updatedAt: Number(row["updated_at"]) };
+}
+
+function stepOf(row: Record<string, SqlValue>): GameStep {
+  return JSON.parse(String(row["step"])) as GameStep;
 }

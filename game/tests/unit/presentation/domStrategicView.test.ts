@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Intent } from "../../../src/application/view/intent";
 import { STANDARD_DEBUG_TOOLS } from "../../../src/application/debug/debugTools";
 import { strategicViewModel } from "../../../src/application/view/strategicViewModel";
-import type { StrategicViewModel } from "../../../src/application/view/viewModel";
+import type { HistoryModel, StrategicViewModel } from "../../../src/application/view/viewModel";
 import type { CampaignState } from "../../../src/domain/model/campaign";
 import { bandScene } from "../../../src/presentation/camp/bandScene";
 import { buildingsScene } from "../../../src/presentation/camp/buildingsScene";
@@ -11,7 +11,7 @@ import type { CampScreenParts } from "../../../src/presentation/camp/campScreen"
 import { ParchmentBoard } from "../../../src/presentation/dom/board/parchmentBoard";
 import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
-import { ScriptedRandom, context, d100, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
+import { NOW, ScriptedRandom, context, d100, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
 import { LOOK, PICTURES, settle } from "./camp/campFixtures";
 
 const ctx = context();
@@ -401,7 +401,7 @@ describe("DOM strategic view: the gold", () => {
 });
 
 describe("DOM strategic view: debug mode", () => {
-  const withDebug = (state: CampaignState) => strategicViewModel(state, ctx, { notice: null, busy: false }, STANDARD_DEBUG_TOOLS);
+  const withDebug = (state: CampaignState) => strategicViewModel(state, ctx, { notice: null, busy: false }, { debugTools: STANDARD_DEBUG_TOOLS });
   const debugMenu = () => root.querySelector<HTMLElement>("[data-testid=debug]");
   const tray = () => root.querySelector<HTMLElement>(".debug-tray");
   const toggle = () => {
@@ -448,6 +448,57 @@ describe("DOM strategic view: debug mode", () => {
     expect(tray()?.hidden).toBe(false);
     testId("muster-screen").dispatchEvent(new Event("pointerdown", { bubbles: true }));
     expect(tray()?.hidden).toBe(true);
+  });
+});
+
+describe("DOM strategic view: the way back", () => {
+  const goBack = (to: number) => ({ label: "Go back", intent: { type: "goBack" as const, to }, enabled: true, reason: null });
+  const HISTORY: HistoryModel = {
+    heading: "Go back",
+    fightAgain: { label: "Fight the last battle again", intent: { type: "fightAgain", step: 5 }, enabled: true, reason: null },
+    keep: { label: "Save this moment", name: "After 1 battle" },
+    kept: [{ step: 3, label: "Seven of us", at: NOW, action: goBack(3) }],
+    earlierLabel: "Every step so far",
+    earlier: [{ step: 2, label: "Hired Grietje", at: NOW, action: goBack(2) }],
+  };
+  const withHistory = (history: HistoryModel) => strategicViewModel(camp, ctx, { notice: null, busy: false }, { history });
+  const tray = () => root.querySelector<HTMLElement>(".history-tray");
+  const openTray = (history: HistoryModel) => {
+    view.render(withHistory(history));
+    open(".history-toggle");
+  };
+
+  it("is shown only where it is offered", () => {
+    view.render(modelOf(camp));
+    expect(root.querySelector("[data-testid=history]")).toBeNull();
+  });
+
+  it("goes to the last battle, a saved moment or any step, each closing the tray", () => {
+    for (const label of ["Fight the last battle again", "Go back: Seven of us", "Go back: Hired Grietje"]) {
+      openTray(HISTORY);
+      expect(tray()?.hidden).toBe(false);
+      root.querySelector<HTMLButtonElement>(`.history-tray button[aria-label="${label}"]`)?.click();
+      if (label.startsWith("Fight")) button(label).click();
+      expect(tray()?.hidden).toBe(true);
+    }
+    expect(intents).toEqual([{ type: "fightAgain", step: 5 }, { type: "goBack", to: 3 }, { type: "goBack", to: 2 }]);
+  });
+
+  it("saves this moment under the name offered or one typed over it, and stays open to show it", () => {
+    openTray(HISTORY);
+    const name = root.querySelector<HTMLInputElement>(".history-name")!;
+    expect(name.value).toBe("After 1 battle");
+    button("Save this moment").click();
+    name.value = "Before the bridge";
+    button("Save this moment").click();
+    expect(intents).toEqual([{ type: "keepMoment", name: "After 1 battle" }, { type: "keepMoment", name: "Before the bridge" }]);
+    expect(tray()?.hidden).toBe(false);
+  });
+
+  it("offers only what there is to go back to in a new game", () => {
+    openTray({ ...HISTORY, fightAgain: null, kept: [], earlier: [] });
+    expect(tray()?.querySelectorAll("button")).toHaveLength(1);
+    expect(tray()?.querySelector("details")).toBeNull();
   });
 });
 

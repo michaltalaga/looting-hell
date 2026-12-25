@@ -7,7 +7,7 @@ import { boardModel } from "./boardModel";
 import { campModel } from "./campModel";
 import { fundsModel } from "./fundsModel";
 import { musterModel } from "./musterModel";
-import type { ActionModel, ScreenModel, StrategicViewModel } from "./viewModel";
+import type { ActionModel, HistoryModel, ScreenModel, StrategicViewModel } from "./viewModel";
 
 export interface ViewStatus {
   readonly notice: string | null;
@@ -16,8 +16,16 @@ export interface ViewStatus {
 
 const TO_MAIN_MENU: ActionModel = { label: "Main menu", intent: { type: "toMainMenu" }, enabled: true, reason: null };
 
-/** Everything a view needs to draw the current moment of the campaign, with debug mode's tools when the player has any. */
-export function strategicViewModel(state: CampaignState, context: CampaignContext, status: ViewStatus, debugTools: readonly DebugTool[] = []): StrategicViewModel {
+/** What is offered beside the game for testing it. */
+export interface TestingAids {
+  /** Debug mode's tools, when the player has any. */
+  readonly debugTools?: readonly DebugTool[];
+  /** The way back to earlier moments, where it is offered. */
+  readonly history?: HistoryModel | null;
+}
+
+/** Everything a view needs to draw the current moment of the campaign. */
+export function strategicViewModel(state: CampaignState, context: CampaignContext, status: ViewStatus, { debugTools = [], history = null }: TestingAids = {}): StrategicViewModel {
   return {
     screen: screenModel(state, context, status.busy),
     funds: fundsModel(state, context),
@@ -26,6 +34,7 @@ export function strategicViewModel(state: CampaignState, context: CampaignContex
     busy: status.busy,
     uiKit: state.warband.typeId,
     debug: debugModel(debugTools, state, context),
+    history,
   };
 }
 

@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { CampaignContext } from "../../../src/application/campaignContext";
+import type { CampaignSession } from "../../../src/application/campaignSession";
 import { chosenMission, encounterOf, missionsOffered, previewMuster } from "../../../src/application/queries";
+import type { CampaignStep } from "../../../src/domain/chronicle";
+import { stateAfter } from "../../../src/domain/chronicle";
 import type { CampaignState } from "../../../src/domain/model/campaign";
 import type { RandomSource } from "../../../src/domain/ports/randomSource";
 import { SimulatedBattle } from "../../../src/infrastructure/battle/simulatedBattle";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
-import { attempt, context, newCampaign, refusalOf, run, sendEveryone } from "../support/fixtures";
+import { attempt, context, newCampaign, refusalOf, run, sendEveryone, sessionFor } from "../support/fixtures";
 
 const BATTLES_PER_CAMPAIGN = 200;
 const SEEDS = [1, 2, 3, 4, 5];
@@ -14,27 +17,21 @@ const SEEDS = [1, 2, 3, 4, 5];
 const TEAM = 7;
 
 /** A greedy player: heals everyone, hires when there is room, then builds whatever it can still afford. */
-function spend(state: CampaignState, ctx: CampaignContext): CampaignState {
-  let current = state;
-  const tryCommand = (command: Parameters<typeof attempt>[1]) => {
-    const outcome = attempt(current, command, ctx);
-    if (outcome.ok) current = outcome.state;
-    return outcome.ok;
-  };
-  for (const fighter of current.warband.fighters) tryCommand({ type: "heal", fighterId: fighter.id });
+function spend(session: CampaignSession, ctx: CampaignContext): void {
+  for (const fighter of session.state.warband.fighters) session.dispatch({ type: "heal", fighterId: fighter.id });
   const type = ctx.theme.warbandTypes[0];
-  for (const recruit of type?.recruits ?? []) tryCommand({ type: "hire", recruitId: recruit.id });
-  for (const improvement of ctx.homeRulesFor(current.warband.typeId).improvements()) tryCommand({ type: "raise", improvementId: improvement.id });
-  return current;
+  for (const recruit of type?.recruits ?? []) session.dispatch({ type: "hire", recruitId: recruit.id });
+  for (const improvement of ctx.homeRulesFor(session.state.warband.typeId).improvements()) session.dispatch({ type: "raise", improvementId: improvement.id });
 }
 
-/** Takes the first mission on offer with what is left of the last team, or a new one once none of it is fit; null when nobody is. */
-function toMuster(state: CampaignState, ctx: CampaignContext): CampaignState | null {
-  const [first] = missionsOffered(ctx, state);
-  const mustering = run(state, { type: "chooseMission", missionId: first?.id ?? "" }, ctx);
-  if (mustering.musterSelection.length > 0) return mustering;
-  const team = state.warband.fighters.filter((fighter) => ctx.ruleset.muster.isEligible(fighter)).slice(0, TEAM);
-  return team.length > 0 ? team.reduce((current, { id }) => run(current, { type: "toggleMuster", fighterId: id }, ctx), mustering) : null;
+/** Takes the first mission on offer with what is left of the last team, or a new one once none of it is fit; whether anybody is. */
+function toMuster(session: CampaignSession, ctx: CampaignContext): boolean {
+  const [first] = missionsOffered(ctx, session.state);
+  session.dispatch({ type: "chooseMission", missionId: first?.id ?? "" });
+  if (session.state.musterSelection.length > 0) return true;
+  const team = session.state.warband.fighters.filter((fighter) => ctx.ruleset.muster.isEligible(fighter)).slice(0, TEAM);
+  for (const { id } of team) session.dispatch({ type: "toggleMuster", fighterId: id });
+  return team.length > 0;
 }
 
 /** Fights the chosen mission's guards with the sealed roster. */
@@ -44,25 +41,21 @@ function fightMission(battle: SimulatedBattle, state: CampaignState, ctx: Campai
   return battle.fight(previewMuster(ctx, state).roster, encounterOf(ctx, mission));
 }
 
-async function playCampaign(ctx: CampaignContext, battleRandom: RandomSource, battles: number) {
+/** Plays up to so many missions, or until nobody is fit to go. */
+async function playCampaign(ctx: CampaignContext, battleRandom: RandomSource, battles: number, from: CampaignState = newCampaign(ctx)) {
   const battle = new SimulatedBattle(ctx.theme, battleRandom);
-  let state = newCampaign(ctx);
-  let lowestFunds = state.funds;
+  const { session, events } = sessionFor(ctx, from);
+  session.open();
   let wipedOut = false;
-  for (let i = 0; i < battles; i += 1) {
-    state = spend(state, ctx);
-    const mustering = toMuster(state, ctx);
-    if (!mustering) {
-      wipedOut = true;
-      break;
-    }
-    state = mustering;
-    const report = await fightMission(battle, state, ctx);
-    state = run(state, { type: "recordBattle", report }, ctx);
-    state = run(state, { type: "enterCamp" }, ctx);
-    lowestFunds = Math.min(lowestFunds, state.funds);
+  for (let i = 0; i < battles && !wipedOut; i += 1) {
+    spend(session, ctx);
+    wipedOut = !toMuster(session, ctx);
+    if (wipedOut) break;
+    session.dispatch({ type: "recordBattle", report: await fightMission(battle, session.state, ctx) });
+    session.dispatch({ type: "enterCamp" });
   }
-  return { state, lowestFunds, wipedOut };
+  const stands = events.filter((event) => event.type === "stateChanged");
+  return { state: session.state, stands, lowestFunds: Math.min(...stands.map(({ state }) => state.funds)), wipedOut };
 }
 
 describe("long campaigns", () => {
@@ -77,19 +70,18 @@ describe("long campaigns", () => {
 
   it("lets a warband that keeps losing get back on its feet", async () => {
     const ctx = context(undefined, new SeededRandom(11));
-    let state = newCampaign(ctx);
-    state = { ...state, funds: 0 };
-    const battle = new SimulatedBattle(ctx.theme, new SeededRandom(12));
-    for (let i = 0; i < 20; i += 1) {
-      state = spend(state, ctx);
-      const mustering = toMuster(state, ctx);
-      if (!mustering) break;
-      state = mustering;
-      state = run(state, { type: "recordBattle", report: await fightMission(battle, state, ctx) }, ctx);
-      state = run(state, { type: "enterCamp" }, ctx);
-    }
+    const { state } = await playCampaign(ctx, new SeededRandom(12), 20, { ...newCampaign(ctx), funds: 0 });
     expect(state.funds + state.warband.fighters.length).toBeGreaterThan(0);
     expect(state.warband.fighters.some((f) => f.experience > 0)).toBe(true);
+  });
+
+  it("can be gone back to at any step, just as they stood, from what happened alone as it was saved", async () => {
+    const ctx = context(undefined, new SeededRandom(21));
+    const { stands } = await playCampaign(ctx, new SeededRandom(22), 60);
+    const saved = JSON.parse(JSON.stringify(stands.map(({ step }) => step))) as CampaignStep[];
+    const happened = new Set(saved.flatMap(({ events }) => events.map(({ type }) => type)));
+    for (const type of ["fighterHired", "fighterDied", "fighterMended", "levelGained", "wagesOwed", "improvementLowered"] as const) expect(happened).toContain(type);
+    for (const { state, step } of stands) expect(stateAfter(saved, step.number)).toEqual({ ...state, steps: undefined });
   });
 });
 

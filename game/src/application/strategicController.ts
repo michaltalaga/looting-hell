@@ -2,8 +2,11 @@ import type { BattleReportSource } from "../domain/ports/battleReportSource";
 import type { EventBus, Unsubscribe } from "../domain/ports/eventBus";
 import { onEvent } from "../domain/ports/eventBus";
 import type { PageNavigator } from "../domain/ports/pageNavigator";
+import type { RepeatableRandom } from "../domain/ports/randomSource";
 import type { CampaignContext } from "./campaignContext";
 import type { CampaignSession, SessionEvent } from "./campaignSession";
+import type { Chronicle } from "./chronicle/chronicle";
+import { historyModel } from "./chronicle/historyModel";
 import type { DebugTool } from "./debug/debugTools";
 import { chosenMission, encounterOf } from "./queries";
 import type { Intent } from "./view/intent";
@@ -20,10 +23,14 @@ export interface ControllerDependencies {
   readonly battles: BattleReportSource;
   /** Fights the mission itself, which the player leads turn by turn. */
   readonly boardBattles: BattleReportSource;
+  /** The dice the battles are rolled with, put back to where they stood to fight one again. */
+  readonly dice: RepeatableRandom;
   /** Opens the main menu. */
   readonly navigator: PageNavigator;
   /** Debug mode's tools, offered beside the game; none for a player not allowed to debug. */
   readonly debugTools?: readonly DebugTool[];
+  /** The campaign's steps, where the player may go back to them. */
+  readonly chronicle?: Chronicle;
 }
 
 /**
@@ -63,6 +70,11 @@ export class StrategicController {
         return this.fight(this.deps.battles);
       case "fightOnBoard":
         return this.fight(this.deps.boardBattles);
+      case "goBack":
+        this.goBack(intent.to);
+        return;
+      case "fightAgain":
+        return this.fightAgain(intent.step);
       case "toMainMenu":
         this.deps.navigator.open("title");
         return;
@@ -76,13 +88,8 @@ export class StrategicController {
   }
 
   private async fight(battles: BattleReportSource): Promise<void> {
-    if (this.busy) return;
+    if (this.busy || !this.deps.session.dispatch({ type: "joinBattle", dice: this.deps.dice.position }).ok) return;
     const { roster } = this.deps.session.musterPreview();
-    if (roster.fighters.length === 0) {
-      this.notice = describeRefusal({ code: "emptyMuster" }, this.deps.session.state, this.deps.context);
-      this.render();
-      return;
-    }
     this.busy = true;
     this.render();
     try {
@@ -97,7 +104,24 @@ export class StrategicController {
     }
   }
 
+  private goBack(to: number): void {
+    const { chronicle, session } = this.deps;
+    if (this.busy || !chronicle) return;
+    session.dispatch({ type: "goBack", to, campaign: chronicle.stateAfter(to) });
+  }
+
+  /** Goes back to when a battle was joined, the dice too, and leads the same team into it. */
+  private async fightAgain(step: number): Promise<void> {
+    const joined = this.deps.chronicle?.steps[step - 1]?.events.find((event) => event.type === "battleJoined");
+    if (this.busy || !joined) return;
+    this.goBack(step);
+    this.deps.dice.position = joined.dice;
+    await this.fight(this.deps.boardBattles);
+  }
+
   private render(): void {
-    this.deps.view.render(strategicViewModel(this.deps.session.state, this.deps.context, { notice: this.notice, busy: this.busy }, this.deps.debugTools));
+    const { session, context, view, chronicle, debugTools = [] } = this.deps;
+    const history = chronicle ? historyModel(chronicle.steps, session.state, context) : null;
+    view.render(strategicViewModel(session.state, context, { notice: this.notice, busy: this.busy }, { debugTools, history }));
   }
 }

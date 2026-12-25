@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { previewMuster } from "../../../src/application/queries";
 import { reportProblem } from "../../../src/application/reportCheck";
 import { SimulatedBattle, STANDARD_SIMULATION } from "../../../src/infrastructure/battle/simulatedBattle";
+import { onOwnComputer } from "../../../src/infrastructure/ownComputer";
+import { SYSTEM_CLOCK } from "../../../src/infrastructure/time/systemClock";
 import { SimpleEventBus } from "../../../src/infrastructure/events/simpleEventBus";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom";
 import { MemoryCampaignStore } from "../../../src/infrastructure/storage/memoryCampaignStore";
@@ -16,6 +18,28 @@ describe("seeded random", () => {
     expect(values).toEqual(Array.from({ length: 1000 }, () => b.next()));
     expect(values.every((v) => v >= 0 && v < 1)).toBe(true);
     expect(new SeededRandom(43).next()).not.toBe(values[0]);
+  });
+
+  it("rolls the same again once put back to where it stood", () => {
+    const random = new SeededRandom(42);
+    random.next();
+    const stood = random.position;
+    const rolled = [random.next(), random.next()];
+    random.position = stood;
+    expect([random.next(), random.next()]).toEqual(rolled);
+  });
+});
+
+describe("system clock", () => {
+  it("tells the time as it is", () => {
+    const before = Date.now();
+    expect(SYSTEM_CLOCK.now()).toBeGreaterThanOrEqual(before);
+  });
+});
+
+describe("own computer", () => {
+  it("is the one that serves the game under its own name, never the live site or the browser tests' address", () => {
+    expect(["localhost", "127.0.0.1", "lootinghell.com", "localhost.example.com"].filter((hostname) => onOwnComputer({ hostname }))).toEqual(["localhost"]);
   });
 });
 

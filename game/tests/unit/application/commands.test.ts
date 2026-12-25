@@ -230,6 +230,31 @@ describe("toggleMuster", () => {
   });
 });
 
+describe("joinBattle", () => {
+  it("notes the mission and where the dice stood, and changes nothing else", () => {
+    const mustering = mustered(ctx, camp);
+    const outcome = attempt(mustering, { type: "joinBattle", dice: 77 }, ctx);
+    expect(outcome).toEqual({ ok: true, state: mustering, events: [{ type: "battleJoined", missionId: firstMission(ctx, camp).id, dice: 77 }] });
+  });
+
+  it("refuses the wrong phase and a team of nobody", () => {
+    expect(refusalOf(attempt(camp, { type: "joinBattle", dice: 1 }, ctx)).code).toBe("wrongPhase");
+    const nobody = run(camp, { type: "chooseMission", missionId: firstMission(ctx, camp).id }, ctx);
+    expect(refusalOf(attempt(nobody, { type: "joinBattle", dice: 1 }, ctx)).code).toBe("emptyMuster");
+  });
+});
+
+describe("goBack", () => {
+  it("puts the campaign back as it stood, its fighters up to date with their types", () => {
+    const old = updateFighter(camp, matriarch.id, { equipment: ["old-spoon"] });
+    const outcome = attempt(mustered(ctx, withFunds(camp, 1)), { type: "goBack", to: 4, campaign: old }, ctx);
+    if (!outcome.ok) throw new Error("refused");
+    expect(outcome.state).toEqual(camp);
+    expect(outcome.events.map(({ type }) => type)).toEqual(["wentBack", "fighterUpdated"]);
+    expect(outcome.events[0]).toEqual({ type: "wentBack", to: 4 });
+  });
+});
+
 describe("recordBattle", () => {
   const mustering = mustered(ctx, camp);
 

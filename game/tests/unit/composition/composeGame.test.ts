@@ -77,7 +77,7 @@ describe("composition root", () => {
     const services = host({ theme, store: new MemoryCampaignStore(saved) });
     const game = composeGame(services);
     game.start();
-    expect(game.session.state).toBe(saved);
+    expect(game.session.state.warband).toEqual(saved.warband);
 
     await game.controller.handle({ type: "goTo", phase: "board" });
     await game.controller.handle({ type: "chooseMission", missionId: "toll-gate" });

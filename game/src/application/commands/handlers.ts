@@ -3,13 +3,17 @@ import type { CampaignContext } from "../campaignContext";
 import { chooseMission } from "./chooseMission";
 import type { Command, CommandHandler, CommandType, Outcome } from "./command";
 import { enterCamp } from "./enterCamp";
+import { goBack } from "./goBack";
 import { goTo } from "./goTo";
 import { grantFunds } from "./grantFunds";
 import { heal } from "./heal";
 import { hire } from "./hire";
+import { joinBattle } from "./joinBattle";
+import { keepMoment } from "./keepMoment";
 import { raise } from "./raise";
 import { recordBattle } from "./recordBattle";
 import { toggleMuster } from "./toggleMuster";
+import { updateFighters } from "./updateFighters";
 
 /** One handler per command type. Adding a command means adding one entry here. */
 export type CommandHandlers = { readonly [T in CommandType]: CommandHandler<Extract<Command, { type: T }>> };
@@ -21,9 +25,13 @@ export const STANDARD_COMMAND_HANDLERS: CommandHandlers = {
   goTo,
   chooseMission,
   toggleMuster,
+  joinBattle,
   recordBattle,
   enterCamp,
   grantFunds,
+  keepMoment,
+  goBack,
+  updateFighters,
 };
 
 export function handle(handlers: CommandHandlers, state: CampaignState, command: Command, context: CampaignContext): Outcome {

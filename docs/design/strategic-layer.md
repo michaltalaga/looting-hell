@@ -142,3 +142,15 @@ Single player and PvE for now. Numbers are placeholders on a scale of hundreds (
 - **Unpaid wages are owed**, to each fighter by name. Nobody deserts yet (what debt leads to is open), but while anything is owed the band can't hire or build.
 - **Bands are asymmetric**: each has its own buildings beside shared ones, its own missions, starting gold and wages.
 - **Level-ups** are rolled for now, offered as two branches so the player can choose between them later.
+
+## 5. A campaign's events, and going back (Michal, 24 December 2026)
+
+He tests by changing bands and playing on, and wants to go back to a moment, fight the same battle again, and not begin anew each time. So the strategic layer is event-sourced; the tactical battle stays out of it, but for where its dice stood when it was joined and what came of it.
+
+- **An event says how much and what for**, such as gold spent, 75, on hiring; never from what to what, which would tie it to the order of the others. It holds what came of every rule and roll, so replaying needs neither and comes out the same after the rules or the bands have changed. What a player can afford is checked before the event, never by it.
+- **One command is one step**, numbered in order and timed. The current state is the only snapshot (his call: a copy at every step would grow to gigabytes); a step is about half a kilobyte.
+- **Going back replays the steps from the start** to the moment picked, and is itself a step. Nothing is struck out, so what was played before going back can be returned to as well.
+- **The same battle again** puts the campaign and the dice back to where they stood when it was joined: the same team, battlefield, enemies and rolls, as long as the player does the same.
+- **A band changed in the editor** changes the fighters of a saved game when it is opened or gone back to: their type's new numbers, gear and abilities, with what each gained and lost themselves on top.
+- The steps are kept beside the saved game, for everyone. Two tabs can't play the same game apart: a step that another has taken the place of is refused, and the page shows the game as it is.
+- **The way back is offered only on the computer that serves the game** (`localhost`), as he asked for now, and so is debug mode without an admin's account.

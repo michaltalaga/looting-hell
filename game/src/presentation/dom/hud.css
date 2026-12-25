@@ -42,7 +42,8 @@
   font-weight: 600;
   font-variant-numeric: lining-nums tabular-nums;
 }
-.debug-toggle {
+.debug-toggle,
+.history-toggle {
   display: grid;
   place-items: center;
   width: 40px;
@@ -57,12 +58,15 @@
 .coffer-toggle:hover:not(:disabled),
 .coffer-toggle[aria-expanded="true"],
 .debug-toggle:hover,
-.debug-toggle[aria-expanded="true"] {
+.debug-toggle[aria-expanded="true"],
+.history-toggle:hover,
+.history-toggle[aria-expanded="true"] {
   border-color: var(--gold);
   color: var(--gold);
 }
 .coffer-toggle:focus-visible,
-.debug-toggle:focus-visible {
+.debug-toggle:focus-visible,
+.history-toggle:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
