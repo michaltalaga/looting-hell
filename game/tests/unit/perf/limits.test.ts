@@ -60,8 +60,8 @@ describe("pointing out a jump in time", () => {
   });
 
   it("says what was measured and what was to be expected", () => {
-    const [jump] = jumpsFrom({ ...BASELINE, makingReadyMs: 6300, speedTestMs: 40 }, BASELINE);
-    expect(describeJump(jump!)).toMatch(/6300.*1800/);
+    const [jump] = jumpsFrom({ ...BASELINE, makingReadyMs: 12_600, speedTestMs: 40 }, BASELINE);
+    expect(describeJump(jump!)).toMatch(/12600.*1800/);
   });
 });
 
