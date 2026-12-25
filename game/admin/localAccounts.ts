@@ -6,9 +6,9 @@ import type { LocalSignIn } from "../infra/signIn/localSignIn.ts";
 import { isAccountsPath, signInAddress } from "../worker/auth/accounts.ts";
 import { testProvider } from "../worker/auth/providers.ts";
 
-const ADMIN_ACCOUNT = "Admin";
-/** The accounts on your own computer. The first one signed in to runs the app, and the server sees to it that it is the admin. */
-export const LOCAL_ACCOUNTS = [ADMIN_ACCOUNT, "Player 1", "Player 2", "Player 3"];
+/** The accounts on your own computer: one that is always an admin, and a few players. */
+export const ADMIN_ACCOUNT = "Admin";
+export const PLAYER_ACCOUNTS = ["Player 1", "Player 2", "Player 3"];
 
 /** Better Auth's session cookie, on an app served over plain HTTP. */
 const SESSION_COOKIE = "better-auth.session_token";

@@ -5,7 +5,7 @@
   "description": "Looting Hell: the strategic game between fights (camp, aftermath, muster).",
   "type": "module",
   "scripts": {
-    "start": "wrangler dev --port 5174 --infer-origin-from-routes=false",
+    "start": "node infra/local/start.ts",
     "dev": "vite",
     "build": "npm run typecheck && vite build",
     "typecheck": "tsc",

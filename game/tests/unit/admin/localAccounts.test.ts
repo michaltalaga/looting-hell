@@ -2,7 +2,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { ViteDevServer } from "vite";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LOCAL_ACCOUNTS, signedInFromTheStart } from "../../../admin/localAccounts.ts";
+import { ADMIN_ACCOUNT, signedInFromTheStart } from "../../../admin/localAccounts.ts";
 
 const PAGE = { "sec-fetch-dest": "document" };
 const THE_GAME = "the game";
@@ -29,7 +29,7 @@ async function localGame() {
 const signsIn = (response: Response) => response.status === 302;
 
 describe("signed in from the start on your own computer", () => {
-  it("signs a browser in as the first account when it opens a page, and brings it back to that page", async () => {
+  it("signs a browser in as the admin when it opens a page, and brings it back to that page", async () => {
     const { open } = await localGame();
 
     const response = await open("/camp?game=1", PAGE);
@@ -37,7 +37,7 @@ describe("signed in from the start on your own computer", () => {
     const address = new URL(response.headers.get("location") ?? "", "http://localhost");
     expect(signsIn(response)).toBe(true);
     expect(address.pathname).toBe("/account/sign-in/test");
-    expect(address.searchParams.get("as")).toBe(LOCAL_ACCOUNTS[0]);
+    expect(address.searchParams.get("as")).toBe(ADMIN_ACCOUNT);
     expect(address.searchParams.get("to")).toBe("/camp?game=1");
   });
 
