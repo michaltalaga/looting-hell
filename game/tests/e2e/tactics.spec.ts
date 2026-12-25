@@ -20,8 +20,6 @@ const LOOKS = ["pixel-2", "pixel-2-perspective", "pixel-3", "pixel-3-perspective
 const FIRST_LOOK = "3d";
 /** The page's pixels an art pixel takes, by look. */
 const PIXEL_SIZES = { "pixel-2": 2, "pixel-3": 3, "pixel-4": 4 } as const;
-/** The part of the board looked at for its pixels: whole art pixels of every size, clear of the panels. */
-const PATCH = { x: 480, y: 240, width: 480, height: 360 };
 /** How far above a fighter's name tag to click to reach a hex two or three steps in front of them, in pixels. */
 const STEP_AHEAD = 10;
 /** How far to the side of the hex straight ahead to look for a free one, in pixels: about a hex either way. */
@@ -32,6 +30,8 @@ const STEP_ANSWERED = { timeout: 5_000 };
 /** A window with few pixels to draw, and the part of it where only the board shows. */
 const SMALL_WINDOW = { width: 960, height: 540 };
 const SMALL_BOARD = { x: 290, y: 70, width: 670, height: 380 };
+/** The part of that board looked at for its pixels: whole art pixels of every size, clear of the panels. */
+const PATCH = { x: 300, y: 96, width: 480, height: 360 };
 /** Turns the player takes at most until the sides have met and drawn blood. */
 const MOST_TURNS = 40;
 /** How the line about a strike tells of wounds. */
@@ -160,6 +160,8 @@ test("a mission is drawn in ordinary 3D, or as pixel art in the size chosen from
   await look.click();
   await expect(cards).toHaveCount(0);
 
+  // Pixel art is as many page pixels wide in any window, and a small one is drawn faster.
+  await page.setViewportSize(SMALL_WINDOW);
   for (const id of ["pixel-2", "pixel-3", "pixel-4"] as const) {
     await look.click();
     await page.locator(`[data-look="${id}"]`).click();
