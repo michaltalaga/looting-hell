@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Color3, NullEngine, PBRMaterial, Vector3 } from "@babylonjs/core";
-import type { TransformNode } from "@babylonjs/core";
+import type { Mesh, TransformNode } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ModelLoader } from "../../../../admin/stage/figure.ts";
 import { ModelStage } from "../../../../admin/stage/modelStage.ts";
@@ -312,6 +312,32 @@ describe("the model stage", () => {
     expect(seen.filter((now) => !now).length * FRAME_MS).toBeGreaterThan(500);
     stage.play("idle");
     for (let time = 0; time < CLIP_MS + REST_AT_MOST_MS; time += FRAME_MS) stage.render();
+    expect(playing()).toEqual(["idle"]);
+  });
+
+  it("has its figures make moves worked by code, over what stood there before them, each over and over until another is chosen", async () => {
+    const told: string[] = [];
+    let left = 0;
+    const work = (id: string, seconds: number) => ({
+      id,
+      label: id,
+      begin: (mesh: Mesh, before: Mesh | null) => {
+        told.push(`${id} begins on ${mesh.name}${before ? `, over ${before.name}` : ""}`);
+        left = seconds;
+        return { update: (passed: number) => (left -= passed) > 0, end: () => told.push(`${id} ends`) };
+      },
+    });
+    await stage.show([{ model: "/house.glb", worked: [work("stands", 0), work("rises", 1)], before: "/joined.glb" }, { model: "/figure.glb", forScale: true }]);
+    expect([offered(), stage.playing(), told]).toEqual([["stands", "rises"], "stands", ["stands begins on blade, over joined"]]);
+    // What stood there before is out of sight, unless a move shows it.
+    expect(enabledMeshes().sort()).toEqual(["blade", "body", "head"]);
+    stage.play("rises");
+    expect(told.splice(0).slice(1)).toEqual(["stands ends", "rises begins on blade, over joined"]);
+    engine.getDeltaTime = () => FRAME_MS;
+    for (let time = 0; time < CLIP_MS + REST_AT_MOST_MS; time += FRAME_MS) stage.render();
+    expect(told.splice(0)).toEqual(["rises ends", "rises begins on blade, over joined"]);
+    await stage.show([{ model: "/figure.glb" }]);
+    expect(told).toEqual(["rises ends"]);
     expect(playing()).toEqual(["idle"]);
   });
 

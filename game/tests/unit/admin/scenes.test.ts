@@ -213,5 +213,9 @@ describe("what the game's own code lists", () => {
     const jaw = CAMP_MODELS.given!.find(({ id }) => id === "gaping-jaw")!;
     const { figures } = campScene(jaw, viewOf("camp", "gaping-jaw"));
     expect(figures.map(({ model }) => fileOf(model))).toEqual(["gaping-jaw-1.glb", "gaping-jaw-2.glb", "gaping-jaw-3.glb", "body.glb"]);
+    // Each goes up out of the one before it, the first out of an empty plot.
+    expect(figures.map(({ before }) => before && fileOf(before))).toEqual(["empty-plot.glb", "gaping-jaw-1.glb", "gaping-jaw-2.glb", undefined]);
+    expect(figures[0]!.worked!.map(({ id }) => id)).toEqual(["stands", "goes-up", "half-built", "comes-down"]);
+    expect(campScene(CAMP_MODELS.given!.find(({ id }) => id === "bench")!, viewOf("camp", "bench")).figures[0]!.worked).toBeUndefined();
   });
 });

@@ -15,6 +15,7 @@ import { figuresIn } from "../wardrobe/figures.ts";
 import type { OwnedFigure } from "../wardrobe/figures.ts";
 import { partHandlings } from "../wardrobe/handling.ts";
 import { outfitOf } from "../wardrobe/outfit.ts";
+import { BUILDING_MOVES } from "./buildingMoves.ts";
 import { liquidsOf } from "./liquids.ts";
 import { BLANK_LOOK, lookFigure, partFits } from "./look.ts";
 import type { PixelFigures } from "./pixelFigures.ts";
@@ -234,9 +235,15 @@ export const propScene: Describe = (record, view, pixels) => {
   return { figures: [...drawn, ...scaleFigure(view)], pixelArt: () => sideBySide([{ figures: pixelArt, notes: [] }, scaleFigureInPixels(view, pixels)]), simple: best === plain && !isGrimId(id), notes: [] };
 };
 
-/** A thing in camp beside the figure for scale: a building at each of its levels, side by side. */
+/** What is on a building's plot before anything is built there (`pipeline/camp/shapes.py`). */
+const EMPTY_PLOT = "empty-plot";
+
+/** A thing in camp beside the figure for scale: a building at each of its levels, side by side, each going up from the one before it. */
 export const campScene: Describe = (record, view) => {
-  const models = asArray(record["models"]).filter(isJsonObject).map(({ model, label }): Figure => ({ model: servedFrom(`models/camp/${textOf(model)}.glb`), label: textOf(label) || undefined }));
+  const modelOf = (model: string) => servedFrom(`models/camp/${model}.glb`);
+  const names = asArray(record["models"]).filter(isJsonObject).map(({ model, label }) => ({ model: textOf(model), label: textOf(label) || undefined }));
+  const isBuilding = record["kind"] === "building";
+  const models = names.map(({ model, label }, index): Figure => ({ model: modelOf(model), label, ...(isBuilding ? { worked: BUILDING_MOVES, before: modelOf(names[index - 1]?.model ?? EMPTY_PLOT) } : {}) }));
   return { figures: [...models, ...scaleFigure(view)], notes: [] };
 };
 

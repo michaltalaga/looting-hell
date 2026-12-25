@@ -39,6 +39,10 @@ export interface Figure {
   readonly label?: string;
   /** The moves it is shown making, leaving out those whose clip it lacks; every clip it has when none are left. */
   readonly moves?: readonly FigureMove[];
+  /** The moves it is shown making that no clip holds, the first of them from the start. */
+  readonly worked?: readonly WorkedMove[];
+  /** The model that stood in its place before it, out of sight unless a worked move shows it. */
+  readonly before?: string;
 }
 
 /** A surface drawn by code: the material a look has for it, by its name, and its shape, given to a mesh made for it. */
@@ -49,16 +53,34 @@ export interface Surface {
   applyTo(mesh: Mesh): void;
 }
 
-/** A move a figure can be shown making, such as a walk or a blow. */
-export interface FigureMove {
+/** Something a figure can be shown doing. */
+export interface Move {
   /** What the move is for, the same for every figure, whatever clip shows it: one asked to attack stabs, another shoots. */
   readonly id: string;
   /** What it is called where it is chosen. */
   readonly label: string;
+}
+
+/** A move that a clip shows, such as a walk or a blow. */
+export interface FigureMove extends Move {
   /** The clip that shows it. */
   readonly clip: string;
   /** It comes to an end, as a blow or a fall does: the figure stays so a moment before it is made again. Otherwise it goes on and on. */
   readonly ends?: boolean;
+}
+
+/** A move worked out by code on the figure's own mesh, such as a building going up. */
+export interface WorkedMove extends Move {
+  /** Begins it, on the mesh and on the one that stood there before it, where there is one: made again from the start each time. */
+  begin(mesh: Mesh, before: Mesh | null): Working;
+}
+
+/** A worked move being made. */
+export interface Working {
+  /** Moves it on by so many seconds, and says whether it goes on. */
+  update(seconds: number): boolean;
+  /** Leaves the meshes as they were made. */
+  end(): void;
 }
 
 /** A model skinned to a figure's skeleton: its bones follow the figure's of the same names. */

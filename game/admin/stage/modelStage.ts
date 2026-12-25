@@ -3,8 +3,10 @@ import type { AbstractEngine, AbstractMesh, AssetContainer, InstantiatedEntries,
 import "@babylonjs/loaders/glTF";
 import { elbowRoomOf } from "../../src/presentation/battle/babylon/arms/elbowRoom.ts";
 import { sinkingOf } from "../../src/presentation/battle/babylon/sinking.ts";
-import type { Figure, FigureMove, ModelLoader } from "./figure.ts";
+import type { Figure, FigureMove, ModelLoader, Move, WorkedMove } from "./figure.ts";
 import type { StageDress, StageLook, StageLookFactory } from "./stageLook.ts";
+import { WorkedMoves } from "./workedMoves.ts";
+import type { Worker } from "./workedMoves.ts";
 
 /** The least room a figure in a row is given, in metres: a fighter's, so a warband stands evenly. */
 const SPACING = 0.95;
@@ -44,6 +46,9 @@ interface Shown {
   readonly entries: InstantiatedEntries[];
   readonly clips: AnimationGroup[];
   readonly moves: readonly FigureMove[];
+  /** Those of its moves that code works out, and what they are made with. */
+  readonly worked: readonly WorkedMove[];
+  readonly worker: Worker | null;
   readonly materials: Material[];
   /** What is drawn by code in it, such as water. */
   readonly surfaces: readonly Mesh[];
@@ -109,6 +114,7 @@ export class ModelStage {
   private asked = FIRST_MOVE;
   /** The clips that came to their end, each with how long it still rests before it is played again, in seconds. */
   private readonly resting = new Map<AnimationGroup, number>();
+  private readonly workedMoves = new WorkedMoves(REST);
   /** Counts calls to show, so a slower one that was overtaken drops what it built. */
   private generation = 0;
 
@@ -121,7 +127,11 @@ export class ModelStage {
     this.camera.lowerRadiusLimit = 0.3;
     this.camera.wheelDeltaPercentage = 0.01;
     this.look = look(this.scene, this.camera);
-    this.scene.onBeforeAnimationsObservable.add(() => this.playAgain(engine.getDeltaTime() / 1000));
+    this.scene.onBeforeAnimationsObservable.add(() => {
+      const seconds = engine.getDeltaTime() / 1000;
+      this.playAgain(seconds);
+      this.workedMoves.update(seconds);
+    });
     this.scene.onAfterAnimationsObservable.add(() => this.shown.forEach(suit));
   }
 
@@ -157,6 +167,7 @@ export class ModelStage {
       built.forEach(dispose);
       return problems;
     }
+    this.workedMoves.stop();
     this.shown.forEach(dispose);
     this.shown = built.map((shown) => ({ ...shown, top: this.topOf(shown) }));
     for (const shown of this.shown) unveil(shown, true);
@@ -179,8 +190,8 @@ export class ModelStage {
   }
 
   /** The moves the figures shown can make, each once: any of them may lack some. What stands by for scale has none to show. */
-  moves(): readonly FigureMove[] {
-    const moves = this.shown.flatMap((shown) => (shown.forScale ? [] : shown.moves));
+  moves(): readonly Move[] {
+    const moves = this.shown.flatMap((shown): readonly Move[] => (shown.forScale ? [] : [...shown.moves, ...shown.worked]));
     return moves.filter((move, index) => moves.findIndex((other) => other.id === move.id) === index);
   }
 
@@ -194,7 +205,10 @@ export class ModelStage {
   play(id: string): void {
     this.asked = id;
     this.resting.clear();
+    this.workedMoves.stop();
     for (const [index, shown] of this.shown.entries()) {
+      const worked = shown.worked.find((candidate) => candidate.id === id) ?? shown.worked[0];
+      if (worked && shown.worker) this.workedMoves.play(worked, shown.worker);
       const move = (shown.forScale ? undefined : shown.moves.find((candidate) => candidate.id === id)) ?? firstOf(shown.moves);
       for (const clip of animationsOf(shown)) {
         clip.stop(true);
@@ -243,6 +257,7 @@ export class ModelStage {
 
   dispose(): void {
     this.generation += 1;
+    this.workedMoves.stop();
     this.shown.forEach(dispose);
     this.shown = [];
     this.look.dispose();
@@ -260,6 +275,7 @@ export class ModelStage {
     const { scenery } = figure;
     const dress = scenery === undefined ? (mesh: Mesh) => this.look.body(mesh) : (mesh: Mesh) => this.look.scenery(mesh, scenery);
     paint(body, figure, materials, dress);
+    const worker = figure.worked ? { mesh: meshesOf({ entries: [body] })[0] as Mesh, before: await this.stoodBefore(figure, body, materials, dress, problems) } : null;
     const surfaces = this.surfacesOf(figure, body.rootNodes[0] as TransformNode);
     const entries = [body];
     const parts = new Map<AbstractMesh, PartOfFace>();
@@ -305,7 +321,19 @@ export class ModelStage {
     const clips = animationsOf(made);
     // Only a move that ends does so by itself: one that goes on and on is stopped.
     for (const clip of clips) clip.onAnimationGroupEndObservable.add(() => this.resting.set(clip, REST));
-    return { attached, inFocus, parts, makeElbowRoom, sinking, surfaces, ...made, moves: movesOf(figure, clips), materials, label: figure.label, forScale: figure.forScale === true, lostEyes: figure.lostEyes ?? [], top: Vector3.Zero() };
+    return { attached, inFocus, parts, makeElbowRoom, sinking, surfaces, ...made, moves: movesOf(figure, clips), worked: figure.worked ?? [], worker, materials, label: figure.label, forScale: figure.forScale === true, lostEyes: figure.lostEyes ?? [], top: Vector3.Zero() };
+  }
+
+  /** What stood in a figure's place before it, there in its model but out of sight. */
+  private async stoodBefore(figure: Figure, body: InstantiatedEntries, materials: Material[], dress: StageDress["body"], problems: string[]): Promise<Mesh | null> {
+    const before = figure.before === undefined ? null : await this.instantiate(figure.before, problems);
+    if (!before) return null;
+    paint(before, figure, materials, dress);
+    const [root, holder] = [before.rootNodes[0], body.rootNodes[0]] as [TransformNode, TransformNode];
+    const [mesh] = meshesOf({ entries: [before] }) as Mesh[];
+    putInside(root, holder);
+    mesh?.setEnabled(false);
+    return mesh ?? null;
   }
 
   /** What is drawn by code in a figure, put in its model, in the look's materials. */
@@ -563,7 +591,7 @@ function movesOf(figure: Figure, clips: readonly AnimationGroup[]): readonly Fig
 }
 
 /** The move a figure makes when it can't make the one asked for. */
-function firstOf(moves: readonly FigureMove[]): FigureMove | undefined {
+function firstOf<Each extends Move>(moves: readonly Each[]): Each | undefined {
   return moves.find((move) => move.id === FIRST_MOVE) ?? moves[0];
 }
 

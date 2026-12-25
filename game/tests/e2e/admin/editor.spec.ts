@@ -425,15 +425,15 @@ async function openFromMenu(page: Page, way: readonly string[], name: string): P
 const RIVER = { x: 0.25, y: 0.42, width: 0.25, height: 0.12 };
 const MOUTH = { x: 0.56, y: 0.6, width: 0.08, height: 0.06 };
 
-/** This part of the 3D view, as drawn now; nothing there moves but the liquid itself. */
-async function liquid(page: Page, at: typeof RIVER): Promise<Buffer> {
+/** This part of the 3D view, as drawn now: nothing there moves but what is looked at. */
+async function partOfView(page: Page, at: typeof RIVER): Promise<Buffer> {
   const { x, y, width, height } = (await stage(page).boundingBox())!;
   return page.screenshot({ ...DRAWN, clip: { x: x + width * at.x, y: y + height * at.y, width: width * at.width, height: height * at.height } });
 }
 
 async function expectFlowing(page: Page, at: typeof RIVER): Promise<void> {
-  const before = await liquid(page, at);
-  await expect.poll(async () => (await liquid(page, at)).equals(before), DRAWN).toBe(false);
+  const before = await partOfView(page, at);
+  await expect.poll(async () => (await partOfView(page, at)).equals(before), DRAWN).toBe(false);
 }
 
 test("a preview fits its page at any window's size, so nothing scrolls on a page that holds little else", async ({ page }) => {
@@ -446,6 +446,27 @@ test("a preview fits its page at any window's size, so nothing scrolls on a page
       expect(await page.locator("main").evaluate((main) => main.scrollHeight - main.clientHeight), `${place} at ${size.width} by ${size.height}`).toBe(0);
     }
   }
+});
+
+/** Where a building's first level stands in the view, as shares of it, well clear of whoever stands beside the last. */
+const FIRST_LEVEL = { x: 0.15, y: 0.25, width: 0.3, height: 0.55 };
+
+test("a building in camp is watched going up and coming down, and seen half-built", async ({ page }) => {
+  await page.goto("/#record/camp/tent-lines");
+  await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
+  await expect(choices(page, "Moves").locator('[aria-pressed="true"]')).toHaveText(["Stands"]);
+  const picture = () => partOfView(page, FIRST_LEVEL);
+  const whole = await picture();
+  await choose(page, "Moves", "Half-built");
+  await expect.poll(async () => (await picture()).equals(whole), DRAWN).toBe(false);
+  const half = await picture();
+  expect((await picture()).equals(half), "it stays half-built").toBe(true);
+  await choose(page, "Moves", "Goes up");
+  await expect.poll(async () => (await picture()).equals(half), DRAWN).toBe(false);
+  await choose(page, "Moves", "Comes down");
+  await choose(page, "Moves", "Stands");
+  await expect(choices(page, "Moves").locator('[aria-pressed="true"]')).toHaveText(["Stands"]);
+  await expect.poll(async () => (await picture()).equals(whole), DRAWN).toBe(true);
 });
 
 /** What on the page scrolls down, by its class: the page or a box on it, though not a box of text. */

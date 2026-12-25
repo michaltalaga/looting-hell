@@ -1,7 +1,7 @@
 import type { AbstractEngine } from "@babylonjs/core";
 import { retireEngine } from "../../src/presentation/battle/babylon/retireEngine.ts";
 import { listenForClicks } from "../../src/presentation/dom/clicks.ts";
-import type { Figure, FigureMove, ModelLoader } from "./figure.ts";
+import type { Figure, ModelLoader, Move } from "./figure.ts";
 import { ModelStage } from "./modelStage.ts";
 import type { Version } from "./versions.ts";
 
@@ -175,7 +175,7 @@ export class StageView {
     this.moves.hidden = this.moves.childElementCount === 0;
   }
 
-  private moveButton(stage: ModelStage, move: FigureMove, pressed: boolean): HTMLButtonElement {
+  private moveButton(stage: ModelStage, move: Move, pressed: boolean): HTMLButtonElement {
     const button = this.canvas.ownerDocument.createElement("button");
     button.type = "button";
     button.className = "choice";
