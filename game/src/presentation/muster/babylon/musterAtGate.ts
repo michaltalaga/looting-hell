@@ -1,12 +1,13 @@
 import type { MusterChoiceModel } from "../../../application/view/viewModel";
 import type { CastMember } from "../../camp/babylon/campBand";
 import type { Overlay } from "../../camp/babylon/overlay";
+import type { CampDrawnWith } from "../../camp/babylon/roadCampScene";
 import type { CampSetting } from "../../camp/campScene";
 import type { CampLook } from "../../camp/road/campLook";
 import type { Standing } from "../../camp/road/ground";
 import { POSES, walking } from "../../camp/road/poses";
 import { GateStage } from "../../gate/babylon/gateStage";
-import type { GateDrawing, GatePlay } from "../../gate/babylon/gateStage";
+import type { GatePlay } from "../../gate/babylon/gateStage";
 import { FIRST_ROW } from "../../gate/gateGround";
 import { musterLine } from "../musterLineUp";
 import type { MusterLine, Places, Room } from "../musterLineUp";
@@ -28,7 +29,7 @@ const NAME_ROOM = 46;
 const EVERYWHERE = { left: 0, right: 1, top: 0, bottom: 1 } as const;
 
 /** The band in 3D before the gate of Hell, in the style the camp is drawn in: whoever goes steps forward into the light, the others stand back. */
-export function musterAtGate(drawing: GateDrawing): MusterViewMaker {
+export function musterAtGate(drawing: CampDrawnWith): MusterViewMaker {
   return ({ look }: CampSetting, place) => new MusterAtGate(drawing, look, place);
 }
 
@@ -53,7 +54,7 @@ class MusterAtGate implements MusterView, GatePlay {
   private pointed: string | null = null;
   private hasBegun = false;
 
-  constructor(drawing: GateDrawing, look: CampLook, place: MusterPlace) {
+  constructor(drawing: CampDrawnWith, look: CampLook, place: MusterPlace) {
     this.look = look;
     this.place = place;
     this.stage = new GateStage(drawing, { look, lamp: LAMP, daylight: DAYLIGHT, className: "muster-view", waiting: "Calling the band together…" });

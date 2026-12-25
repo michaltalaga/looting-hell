@@ -1,7 +1,7 @@
 import { VertexData } from "@babylonjs/core";
 import type { GroundPoint } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
-import { inStream, offRoad, pastFoot, STREAM } from "../road/roadPlan";
+import { deckAt, inStream, offRoad, pastFoot, STREAM } from "../road/roadPlan";
 
 // The camp's ground whatever draws it: its shape, and what lies where on it.
 
@@ -48,8 +48,10 @@ export function roadway(plan: RoadPlan, over: number, corner: (at: GroundPoint) 
   return sheet(places, ROAD_COLUMNS + 1, plan, over, corner);
 }
 
-/** How high the ground is where somebody stands or lies, with what grows or is laid on it there. */
+/** How high the ground is where somebody stands or lies, with what grows or is laid on it there, or the bridge over it. */
 export function groundUnderfoot(plan: RoadPlan, at: GroundPoint): number {
+  const deck = deckAt(plan, at);
+  if (deck !== null) return deck;
   const over = cobbledAt(plan, at) > 0 ? OVER.road : grassAt(plan, at) > 0 ? OVER.grass : OVER.mud;
   return plan.heightAt(at) + over * LAYER;
 }

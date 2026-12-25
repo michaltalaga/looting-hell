@@ -5,10 +5,10 @@ import { besideOf } from "../../../../../src/presentation/camp/road/ground";
 import type { GroundPoint } from "../../../../../src/presentation/camp/road/ground";
 import { lineUp } from "../../../../../src/presentation/afterBattle/lineUp";
 import { isDown } from "../../../../../src/presentation/afterBattle/troupe/acts";
-import type { Stance } from "../../../../../src/presentation/afterBattle/troupe/performer";
+import type { Stance } from "../../../../../src/presentation/camp/onFoot/performer";
 import { Troupe } from "../../../../../src/presentation/afterBattle/troupe/troupe";
-import type { Walker } from "../../../../../src/presentation/afterBattle/troupe/troupe";
-import { apart, distanceTo } from "../../../../../src/presentation/afterBattle/troupe/wayRound";
+import type { Walker } from "../../../../../src/presentation/camp/onFoot/walking";
+import { apart, distanceTo } from "../../../../../src/presentation/camp/onFoot/wayRound";
 
 const WIDE = 16 / 9;
 const TALL = 390 / 844;

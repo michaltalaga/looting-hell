@@ -1,0 +1,43 @@
+import { describe, expect, it } from "vitest";
+import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
+import { takingTurns, Turns } from "../../../../../src/presentation/camp/onFoot/takingTurns";
+import type { Trip } from "../../../../../src/presentation/camp/onFoot/takingTurns";
+
+const RISES = 2;
+/** Walks straight from one place to another. */
+const goes = (id: string, from: readonly [number, number], to: readonly [number, number], rises = 0): Trip => ({ id, rises, there: glideAlong({ x: from[0], z: from[1], heading: 0 }, [{ x: to[0], z: to[1] }], { rounds: 1 }), stays: 0, back: [] });
+
+describe("taking turns on the way", () => {
+  it("lets those go at once whose ways don't meet", () => {
+    const [first = NaN, second = NaN] = takingTurns([goes("a", [0, 0], [0, 6]), goes("b", [3, 0], [3, 6])]);
+    expect(first).toBe(0);
+    expect(second).toBeLessThan(0.5);
+  });
+
+  it("has one wait on their feet until their way is clear", () => {
+    const turns = new Turns();
+    turns.after(0, goes("a", [0, 0], [6, 0]));
+    // Their ways cross where both would be after the same time.
+    const { rises, setsOff } = turns.after(0, goes("b", [5, -2.6], [5, 6], RISES));
+    expect(rises).toBe(0);
+    expect(setsOff).toBeGreaterThan(RISES);
+  });
+
+  it("has one keep to their bed or seat while somebody comes past just where they would stand", () => {
+    const turns = new Turns();
+    turns.after(0, goes("a", [0, 0], [6, 0]));
+    const { rises, setsOff } = turns.after(0, goes("b", [2, 0.2], [2, 6], RISES));
+    expect(rises).toBeGreaterThan(1.5);
+    expect(setsOff).toBeCloseTo(rises + RISES);
+  });
+
+  it("forgets whoever has arrived, and somebody's old way once they are given another", () => {
+    const turns = new Turns();
+    const crossing = goes("b", [3, -1], [3, 1]);
+    turns.after(0, goes("a", [0, 0], [6, 0]));
+    expect(turns.after(60, crossing).setsOff).toBe(60);
+    turns.after(100, goes("a", [0, 0], [6, 0]));
+    turns.after(100, goes("a", [0, 9], [6, 9]));
+    expect(turns.after(101.5, crossing).setsOff).toBe(101.5);
+  });
+});

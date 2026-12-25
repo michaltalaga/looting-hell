@@ -55,8 +55,8 @@ async function shadowsUnder(pose: Pose): Promise<Matrix[]> {
 const reaches = (shadow: Matrix) => [new Vector3(SPOT, 0, 0), new Vector3(0, 0, SPOT)].map((way) => Vector3.TransformNormal(way, shadow).length());
 
 /** The rows of their bodies' animation that these fighters show, once they are ready and this many seconds have passed. */
-async function rowsOf(poses: Readonly<Record<string, Pose>>, seconds = 0): Promise<{ readonly rows: readonly number[]; readonly clips: ReadonlyMap<string, ClipRows> }> {
-  band.show(Object.entries(poses).map(([id, pose]) => ({ id, figure: RIOTER, pose, turn: 0, ...AT })));
+async function rowsOf(poses: Readonly<Record<string, Pose>>, seconds = 0, flows = false): Promise<{ readonly rows: readonly number[]; readonly clips: ReadonlyMap<string, ClipRows> }> {
+  band.show(Object.entries(poses).map(([id, pose]) => ({ id, figure: RIOTER, pose, turn: 0, flows, ...AT })));
   while (band.loading) {
     await settle();
     band.update(0);
@@ -94,10 +94,10 @@ describe("a band whose moves flow into each other", () => {
 
   it("begins to stand as every move of standing does, and only those there from the start are at a moment of their own", async () => {
     band = bandOf(BAND.length);
-    await rowsOf(all(POSES.stand), 1);
+    await rowsOf(all(POSES.stand), 1, true);
     expect(apart()).toBeGreaterThan(0.02);
-    await rowsOf(all(LYING), 1);
-    await rowsOf(all(POSES.stand));
+    await rowsOf(all(LYING), 1, true);
+    await rowsOf(all(POSES.stand), 0, true);
     expect(apart()).toBeLessThan(0.001);
     band.update(0.5);
     expect(apart()).toBeLessThan(0.01);

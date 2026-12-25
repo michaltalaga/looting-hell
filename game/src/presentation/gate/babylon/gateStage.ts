@@ -1,15 +1,14 @@
 import { Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine, Mesh } from "@babylonjs/core";
 import { ModelLibrary } from "../../battle/babylon/modelLibrary";
-import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { retireEngine } from "../../battle/babylon/retireEngine";
 import { CampBand } from "../../camp/babylon/campBand";
 import type { BandDrawn, CastMember } from "../../camp/babylon/campBand";
-import type { CampDrawing, CampDrawingMaker } from "../../camp/babylon/campDrawing";
+import type { CampDrawing } from "../../camp/babylon/campDrawing";
 import { CampModels, pointAt } from "../../camp/babylon/campModels";
 import { Curtain } from "../../camp/babylon/curtain";
 import { Overlay } from "../../camp/babylon/overlay";
-import type { CampEngineFactory } from "../../camp/babylon/roadCampScene";
+import type { CampDrawnWith } from "../../camp/babylon/roadCampScene";
 import { groundUnderfoot } from "../../camp/babylon/roadLand";
 import type { CampLook } from "../../camp/road/campLook";
 import type { GroundPoint } from "../../camp/road/ground";
@@ -24,15 +23,6 @@ const RING = 1.05;
 /** Frames further apart than this many seconds are drawn as if they weren't. */
 const LONGEST_FRAME = 0.1;
 const MS = 1000;
-
-/** What every view before the gate is drawn with. */
-export interface GateDrawing {
-  readonly makeEngine: CampEngineFactory;
-  readonly readModel: ReadModel;
-  readonly drawn: CampDrawingMaker;
-  /** Whether everything is taken from place to place at once, for somebody who wants no motion. */
-  readonly still: () => boolean;
-}
 
 /** What one view before the gate wants of the place. */
 export interface GateSetting {
@@ -89,7 +79,7 @@ export class GateStage {
   private restood = true;
   private last = performance.now();
 
-  constructor({ makeEngine, readModel, drawn, still }: GateDrawing, { look, lamp, daylight = 1, className, waiting, flowing }: GateSetting) {
+  constructor({ makeEngine, readModel, drawn, still }: CampDrawnWith, { look, lamp, daylight = 1, className, waiting, flowing }: GateSetting) {
     this.still = still();
     const canvas = el("canvas", { className: "camp-canvas", attrs: { "aria-hidden": "true" } });
     const layer = el("div", { className: "camp-overlay" });

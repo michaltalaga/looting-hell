@@ -9,6 +9,7 @@ import type { FighterPlace } from "../../../src/presentation/camp/babylon/campSt
 import { pointAt } from "../../../src/presentation/camp/babylon/campModels";
 import { Overlay } from "../../../src/presentation/camp/babylon/overlay";
 import { RoadCamera } from "../../../src/presentation/camp/babylon/roadCamera";
+import { inPlace } from "../../../src/presentation/camp/onFoot/goings";
 import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
 import type { CampFighter } from "../../../src/presentation/camp/road/arrangeBand";
 import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
@@ -79,7 +80,7 @@ describe("picking fighters in the camp", () => {
           for (const places of [[], plan.plots.map((plot) => ({ plot, level: 1, life: look.lifeAt(plot.id) }))]) {
             const band = Array.from({ length: size }, (_, index): CampFighter => ({ id: `f${index}`, recruitId: warband.recruits[index % warband.recruits.length]?.id ?? "", leads: index === 0, recovering: index > 0 && index <= Math.min(hurt, size - 2), owed: false }));
             const { fighters } = arrangeBand(band, look.gathering, places);
-            const boxes = buttonsOf(fighters.map((fighter) => placeOf(fighter, plan)), pointAt(look.gathering.hire, plan.heightAt(look.gathering.hire)), plan, screen);
+            const boxes = buttonsOf(fighters.map((fighter) => placeOf({ ...inPlace(fighter), id: fighter.id }, plan)), pointAt(look.gathering.hire, plan.heightAt(look.gathering.hire)), plan, screen);
             for (const box of boxes) {
               const clear = clearOf(box, boxes);
               const { doing = "" } = fighters.find(({ id }) => id === box.id) ?? {};

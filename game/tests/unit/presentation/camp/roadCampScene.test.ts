@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { Vector3 } from "@babylonjs/core";
-import type { AbstractMesh, Matrix, Mesh, TargetCamera } from "@babylonjs/core";
+import { Matrix, Vector3 } from "@babylonjs/core";
+import type { AbstractMesh, Mesh, TargetCamera } from "@babylonjs/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
 import { roadCampScene } from "../../../../src/presentation/camp/babylon/roadCampScene";
 import type { CampMoment } from "../../../../src/presentation/camp/campMoments";
 import type { CampScene, CampSceneModel, CampTarget, SheetMaker, SheetsOver } from "../../../../src/presentation/camp/campScene";
+import { BED_MOVES } from "../../../../src/presentation/camp/onFoot/upAndDown";
 import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
 import type { Room } from "../../../../src/presentation/camp/road/missionBoard";
 import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
@@ -16,7 +17,7 @@ import { building, CAMP, CAMP_CLIPS, fighter, LOOK, mission, PICTURES, settle, S
 import { NullStage } from "./nullStage";
 
 const SIZE = { width: 1200, height: 800 };
-const CLIPS = Object.values(POSES).map(({ clip }) => clip);
+const CLIPS = [...Object.values(POSES).map(({ clip }) => clip), ...BED_MOVES];
 /** So many frames let every figure be made ready, one a frame. */
 const FRAMES = 12;
 
@@ -54,6 +55,10 @@ const read = (url: string) => {
 const FRAME_TIME = 100;
 /** Frames enough to walk up to the board and have its sheets swapped, or to walk back from it. */
 const WALK = 15;
+/** Frames enough for anybody to get to their feet and walk to any place in the camp. */
+const GOES = 400;
+/** Faster than anybody walks, in metres a second. */
+const FASTEST = 2.5;
 const makeScene = () => roadCampScene({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still })({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts, (moment) => moments.push(moment), () => room);
 
 const draw = (frames = FRAMES) => stage.draw(frames, FRAME_TIME);
@@ -77,7 +82,9 @@ const rings = () => drawn().meshes.filter((mesh) => mesh.name.startsWith("camp r
 const ringAt = (): Vector3 => {
   const [mesh] = drawn().meshes.filter(({ name }) => name === "camp ring picked" || name === "rings") as Mesh[];
   if (!mesh) throw new Error("No ring");
-  return mesh.thinInstanceCount > 0 ? (mesh.thinInstanceGetWorldMatrices()[0] as Matrix).getTranslation() : mesh.position;
+  // Babylon keeps copies' matrices as first read, so where the first copy is now is read off its buffer.
+  const { matrixData } = mesh._thinInstanceDataStorage;
+  return mesh.thinInstanceCount > 0 && matrixData ? Matrix.FromArray(matrixData).getTranslation() : mesh.position.clone();
 };
 /** How high the road's cobbles lie, at their corner nearest to a place. */
 const roadHeightNear = ({ x, z }: Vector3): number => {
@@ -85,7 +92,10 @@ const roadHeightNear = ({ x, z }: Vector3): number => {
   const places = Array.from({ length: corners.length / 3 }, (_, index) => Vector3.FromArray(corners, index * 3));
   return places.reduce((nearest, corner) => (Math.hypot(corner.x - x, corner.z - z) < Math.hypot(nearest.x - x, nearest.z - z) ? corner : nearest)).y;
 };
-const thing = (name: string) => drawn().transformNodes.find((node) => node.name === name && !node.isDisposed()) ?? null;
+/** How many beds are put out. */
+const beds = () => drawn().transformNodes.filter((node) => node.name.startsWith("bed ") && !node.isDisposed()).length;
+/** Where a fighter's button stands in the window. */
+const buttonOf = (id: string) => at(`[data-fighter="${id}"]`).style.transform;
 
 beforeEach(() => {
   picks = [];
@@ -447,20 +457,63 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(scene.element.querySelector(".camp-hire")).not.toBeNull();
   });
 
-  it("puts out a bed for each of the wounded and takes it in once they are well", async () => {
-    scene.show({ ...CAMP, band: CAMP.band.map((member) => ({ ...member, recovering: true })) });
-    await draw(1);
-    expect(thing("bed 2")).not.toBeNull();
-    // The one still hurt keeps to their bed, and the first is always ready.
+  it("puts out a bed for each of the wounded, and takes it in once whoever lay in it is up and gone", async () => {
+    const allHurt = { ...CAMP, band: CAMP.band.map((member) => ({ ...member, recovering: true })) };
+    scene.show(allHurt);
+    await draw();
+    expect(beds()).toBe(3);
     scene.show(CAMP);
-    expect(thing("bed 1")).not.toBeNull();
-    expect(thing("bed 2")).toBeNull();
+    await draw(2);
+    expect(beds()).toBe(3);
+    await draw(GOES);
+    expect(beds()).toBe(2);
+    // One bed is always ready.
     scene.show({ ...CAMP, band: CAMP.band.map((member) => ({ ...member, recovering: false })) });
-    expect(thing("bed 0")).not.toBeNull();
-    expect(thing("bed 1")).toBeNull();
+    await draw(GOES);
+    expect(beds()).toBe(1);
   });
 
-  it("goes to where the fighter picked is sent by what befell them, and nowhere for anybody else", async () => {
+  it("has whoever is healed walk to their place, their button and ring with them", async () => {
+    const selected = { kind: "fighter", id: "b" } as const;
+    const healed = { ...CAMP, selected, band: CAMP.band.map((member) => ({ ...member, recovering: false })) };
+    scene.show({ ...CAMP, selected });
+    await draw();
+    const [bed, button] = [ringAt(), buttonOf("b")];
+    scene.show(healed);
+    await draw(2);
+    expect(Vector3.Distance(ringAt(), bed)).toBeLessThan(1);
+    const seen: Vector3[] = [];
+    for (let second = 0; second < GOES * FRAME_TIME / 1000; second += 1) {
+      await draw(10);
+      seen.push(ringAt());
+    }
+    const steps = seen.map((place, index) => Vector3.Distance(place, seen[index - 1] ?? bed));
+    expect(Math.max(...steps)).toBeLessThan(FASTEST);
+    expect(steps.at(-1)).toBe(0);
+    expect(Vector3.Distance(bed, ringAt())).toBeGreaterThan(3);
+    expect(buttonOf("b")).not.toBe(button);
+  });
+
+  it.each([
+    ["to a player who wants no motion", () => {
+      still = true;
+    }],
+    ["behind the back of a player who is elsewhere", () => scene.setShown(false)],
+  ])("has everybody in their new place at once %s", async (_who, now) => {
+    const selected = { kind: "fighter", id: "b" } as const;
+    scene.show({ ...CAMP, selected });
+    await draw();
+    const bed = ringAt();
+    now();
+    scene.show({ ...CAMP, selected, band: CAMP.band.map((member) => ({ ...member, recovering: false })) });
+    await draw(1);
+    const place = ringAt();
+    expect(Vector3.Distance(place, bed)).toBeGreaterThan(3);
+    await draw(20);
+    expect(Vector3.Distance(ringAt(), place)).toBe(0);
+  });
+
+  it("goes with the fighter picked to where they are sent by what befell them, and nowhere for anybody else", async () => {
     const band = [...CAMP.band, fighter("d")];
     const hurt = (id: string) => band.map((member) => (member.id === id ? { ...member, recovering: true } : member));
     const selected = { kind: "fighter", id: "d" } as const;
@@ -468,16 +521,27 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     await draw();
     const before = camera().position.clone();
     scene.show({ ...CAMP, selected, band: hurt("a") });
-    await draw();
+    await draw(30);
     expect(camera().position.equalsWithEpsilon(before)).toBe(true);
     scene.show({ ...CAMP, selected, band: hurt("d") });
-    let now = performance.now();
-    vi.spyOn(performance, "now").mockImplementation(() => (now += 1000));
-    await draw(13);
+    await draw(GOES);
     const healer = layRoad(CAMP.buildings.map(({ id }) => ({ id, heals: id === "healer" }))).plots.find(({ id }) => id === "healer");
     expect(camera().position.z).toBeGreaterThan(before.z);
     expect(Math.abs((healer?.x ?? Number.NaN) - camera().position.x)).toBeLessThan(6);
     expect((healer?.z ?? Number.NaN) - camera().position.z).toBeGreaterThan(6);
+  });
+
+  it("lets a player who goes elsewhere leave the fighter they went with", async () => {
+    const selected = { kind: "fighter", id: "c" } as const;
+    scene.show({ ...CAMP, selected });
+    await draw();
+    scene.show({ ...CAMP, selected, band: CAMP.band.map((member) => ({ ...member, recovering: true })) });
+    await draw(30);
+    at("canvas").dispatchEvent(new WheelEvent("wheel", { deltaY: 3000, bubbles: true, cancelable: true }));
+    await draw(30);
+    const gone = camera().position.clone();
+    await draw(30);
+    expect(camera().position.equalsWithEpsilon(gone, 0.01)).toBe(true);
   });
 
   it("walks up the road with the wheel and back by dragging, no further than its ends", async () => {

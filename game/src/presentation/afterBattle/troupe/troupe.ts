@@ -1,16 +1,18 @@
 import type { Fate } from "../../../application/view/viewModel";
 import type { Footing } from "../../battle/babylon/footwork";
+import type { Act, Stance } from "../../camp/onFoot/performer";
+import { Performer } from "../../camp/onFoot/performer";
+import type { Trip } from "../../camp/onFoot/takingTurns";
+import { takingTurns } from "../../camp/onFoot/takingTurns";
+import { endOf, stays, walks } from "../../camp/onFoot/walking";
+import type { Walker } from "../../camp/onFoot/walking";
+import type { Obstacle } from "../../camp/onFoot/wayRound";
+import { apart, wayRound } from "../../camp/onFoot/wayRound";
 import type { GroundPoint, Standing } from "../../camp/road/ground";
 import { besideOf, turnToward } from "../../camp/road/ground";
 import { POSES } from "../../camp/road/poses";
-import { clings, emptiesPockets, exults, getsUp, goesLimp, kneels, LASTS, lies, rises, stays, walks } from "./acts";
+import { clings, emptiesPockets, exults, getsUp, goesLimp, kneels, LASTS, lies, rises } from "./acts";
 import type { Lying } from "./acts";
-import type { Act, Stance } from "./performer";
-import { Performer } from "./performer";
-import type { Trip } from "./takingTurns";
-import { takingTurns } from "./takingTurns";
-import type { Obstacle } from "./wayRound";
-import { apart, wayRound } from "./wayRound";
 
 /** Somebody on the field after the battle. */
 export interface Member {
@@ -22,9 +24,6 @@ export interface Member {
   /** Whether their body has the camp's moves. */
   readonly hasMoves: boolean;
 }
-
-/** Works out somebody's steps along a way: how many rounds of them they take in a second, and which way they turn at its end, in degrees. */
-export type Walker = (id: string, from: Standing, way: readonly GroundPoint[], how: { readonly rounds: number; readonly turn: number }) => readonly Footing[];
 
 /** Somebody's hand opens over the chest: who, and when. */
 export interface Throw {
@@ -276,13 +275,6 @@ function besideFallen(spot: Standing): Standing {
   const place = one.z > other.z ? one : other;
   return { ...place, turn: turnToward(place, along(spot, BESIDE.along)) };
 }
-
-/** Where a walk ends. */
-const endOf = (footings: readonly Footing[], bound: Standing): Standing => {
-  if (footings.length === 0) return bound;
-  const act = walks(footings);
-  return act.at(act.lasts);
-};
 
 /** Where the next one stands who has something to throw in. */
 function placeAt(chest: Standing, turn: number): Standing {

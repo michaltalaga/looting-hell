@@ -29,6 +29,8 @@ export interface RoadPlan {
 
 /** The stream between the gathering place and the hill: where it crosses the road, how wide it is and how deep its bed lies, in metres. */
 export const STREAM = { z: 12.5, halfWidth: 2.6, bank: 1.6, depth: 1.9, bend: 0.045 } as const;
+/** The bridge over it: how long it is, how far its walls stand to either side of its middle, how far in from there the posts at their ends reach (`wall`), and how high its ends and its middle are to walk on, in metres. */
+export const BRIDGE = { long: 8.4, half: 2.15, wall: 0.66, ends: 0.13, middle: 0.88 } as const;
 /** The hill Hell's gate stands on: where it starts to rise, where it is level again, how high, and how much the slope steepens on the way. */
 const HILL = { foot: 16, top: 66, height: 16, steepening: 1.1 } as const;
 /** Where the gate's own hill begins, in metres: the ground is level from here on. */
@@ -92,6 +94,12 @@ export function offRoad(road: readonly GroundPoint[], at: GroundPoint): number {
 /** How deep in the stream's bed a place is, from 0 on its banks to 1 at the bottom. */
 export function inStream(at: GroundPoint): number {
   return 1 - eased((Math.abs(fromStream(at)) - STREAM.halfWidth) / STREAM.bank);
+}
+
+/** How high the bridge is to walk on, in metres; null beside it. */
+export function deckAt({ bridge }: Pick<RoadPlan, "bridge">, { x, z }: GroundPoint): number | null {
+  const along = Math.abs(z - bridge.z) / (BRIDGE.long / 2);
+  return along > 1 || Math.abs(x - bridge.x) > BRIDGE.half ? null : BRIDGE.ends + (BRIDGE.middle - BRIDGE.ends) * (1 - along ** 2);
 }
 
 /** How far past the middle of the winding stream a place is, in metres: less than 0 on the viewer's side. */

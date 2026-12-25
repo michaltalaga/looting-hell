@@ -13,7 +13,7 @@
     { "model": "camp/kegs", "x": 9.3, "z": 0.9, "turn": -32 },
     { "model": "camp/dice-barrel", "x": 6.7, "z": -2.2, "turn": 30 },
     { "model": "camp/mission-board", "x": -3.6, "z": 7.4, "turn": 16, "opens": "missions" },
-    { "model": "props/grim-lamp-post", "x": -8.6, "z": 3.6, "turn": 0 },
+    { "model": "props/grim-lamp-post", "x": -7.2, "z": 0.6, "turn": 0 },
     { "model": "props/grim-cart", "x": -16.8, "z": -3.8, "turn": 70 },
     { "model": "props/grim-barrel", "x": 10.0, "z": -0.4, "turn": 0 },
     { "model": "props/grim-crate", "x": 11.1, "z": 0.3, "turn": 24 },
@@ -56,9 +56,9 @@
   ],
   "beds": [
     { "x": -9.6, "z": -0.6, "turn": 28 },
-    { "x": -8.2, "z": -1.3, "turn": 28 },
-    { "x": -11.0, "z": 0.1, "turn": 28 },
-    { "x": -12.4, "z": 0.8, "turn": 28 }
+    { "x": -8.1, "z": -0.3, "turn": 28 },
+    { "x": -11.1, "z": -0.9, "turn": 28 },
+    { "x": -12.6, "z": -1.2, "turn": 28 }
   ],
   "hire": { "x": 3.4, "z": -4.8 }
 }

@@ -1,5 +1,5 @@
-import type { Standing } from "../../camp/road/ground";
-import type { Pose } from "../../camp/road/poses";
+import type { Standing } from "../road/ground";
+import type { Pose } from "../road/poses";
 
 /** How somebody is at one moment: where, and how they hold themselves. */
 export interface Stance extends Standing {
@@ -38,6 +38,12 @@ export class Performer {
     const left = this.at(now);
     this.acts = [{ from: now, act: { lasts: 0, at: () => left } }];
     return this.thereafter(now, ...acts);
+  }
+
+  /** Goes on with what they are at until then, and does these in place of all that would have come after; says when they will be done. */
+  from(then: number, ...acts: readonly Act[]): number {
+    this.acts = this.acts.filter(({ from }, index) => index === 0 || from < then).map(({ from, act }) => ({ from, act: { ...act, lasts: Math.min(act.lasts, Math.max(0, then - from)) } }));
+    return this.thereafter(then, ...acts);
   }
 
   at(now: number): Stance {

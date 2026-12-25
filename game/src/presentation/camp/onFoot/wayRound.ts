@@ -1,4 +1,4 @@
-import type { GroundPoint } from "../../camp/road/ground";
+import type { GroundPoint } from "../road/ground";
 
 /** What nobody walks through: a line on the ground, such as a body lying there, or a point for somebody standing, and how near its middle one may come, in metres. */
 export interface Obstacle {
@@ -16,10 +16,20 @@ const LEEWAY = 0.95;
 /** The places to pass on the shortest way from one place to another that goes through nothing, the last of them the goal; straight there where there is no such way. */
 export function wayRound(from: GroundPoint, to: GroundPoint, obstacles: readonly Obstacle[]): readonly GroundPoint[] {
   const around = obstacles.map((obstacle) => ({ ...obstacle, clear: Math.min(obstacle.clear, LEEWAY * distanceTo(obstacle, from), LEEWAY * distanceTo(obstacle, to)) }));
-  const isFree = (a: GroundPoint, b: GroundPoint) => around.every((obstacle) => between(a, b, obstacle) >= obstacle.clear);
-  if (isFree(from, to)) return [to];
-  const corners = around.flatMap(cornersOf).filter((corner) => around.every((obstacle) => distanceTo(obstacle, corner) >= obstacle.clear));
-  return shortest(from, to, corners, isFree) ?? [to];
+  const isClear = (a: GroundPoint, b: GroundPoint) => (obstacle: Obstacle) => between(a, b, obstacle) >= obstacle.clear;
+  // Of all there is, only what turns out to be in the way is gone round: in a whole camp that is a thing or two.
+  let inTheWay: readonly Obstacle[] = [];
+  let way: readonly GroundPoint[] | null = [to];
+  for (;;) {
+    const found = way;
+    const corners = inTheWay.flatMap(cornersOf);
+    // What is met on the way found, or, where there is none, what stands where one would turn.
+    const more = around.filter((obstacle) => !inTheWay.includes(obstacle) && (found ? !found.every((place, index) => isClear(found[index - 1] ?? from, place)(obstacle)) : corners.some((corner) => distanceTo(obstacle, corner) < obstacle.clear)));
+    if (more.length === 0) return found ?? [to];
+    inTheWay = [...inTheWay, ...more];
+    const free = inTheWay.flatMap(cornersOf).filter((corner) => around.every((obstacle) => distanceTo(obstacle, corner) >= obstacle.clear));
+    way = shortest(from, to, free, (a, b) => inTheWay.every(isClear(a, b)));
+  }
 }
 
 /** Tries the most promising place first (A*). */

@@ -178,7 +178,7 @@ describe("the camp's building sites", () => {
     await show(EMPTY);
     await show(FIRST);
     pass(FRAME);
-    expect([isWhole("/forge-1.glb"), sites.busy, told, strikes]).toEqual([true, false, [], []]);
+    expect([isWhole("/forge-1.glb"), sites.busy, sites.levelOf("forge"), told, strikes]).toEqual([true, false, 1, [], []]);
   });
 
   it("cover what the whole building will, from its first piece on", async () => {
@@ -188,6 +188,24 @@ describe("the camp's building sites", () => {
     const covers = sites.outlineOf("forge").map(({ x }) => x);
     expect(Math.max(...covers) - Math.min(...covers)).toBeCloseTo(3);
     expect(sites.topOf("forge")).toBeCloseTo(1, 1);
+  });
+
+  it("take up the room of the whole building while it goes up, and no more than the plot's once it is gone", async () => {
+    const wide = () => {
+      const across = sites.cornersOf("forge").map(({ x }) => x);
+      return Math.max(...across) - Math.min(...across);
+    };
+    await show(EMPTY);
+    const plot = wide();
+    await show(FIRST);
+    pass(FRAME);
+    const whole = wide();
+    expect(whole).toBeGreaterThan(plot);
+    pass(WHILE);
+    expect(wide()).toBeCloseTo(whole);
+    await show(EMPTY);
+    pass(WHILE);
+    expect(wide()).toBeCloseTo(plot);
   });
 
   it("have a building seen where it stands once it is up, however near the viewer comes", async () => {

@@ -1,26 +1,25 @@
 import { Vector3 } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
 import type { Fate } from "../../../application/view/viewModel";
-import { glideAlong, walkAlong } from "../../battle/babylon/footwork";
+import { walkerOf } from "../../camp/babylon/bandWalker";
 import type { CastMember } from "../../camp/babylon/campBand";
-import { turnOf } from "../../camp/babylon/campModels";
 import type { Overlay } from "../../camp/babylon/overlay";
+import type { CampDrawnWith } from "../../camp/babylon/roadCampScene";
 import type { CampSetting } from "../../camp/campScene";
-import type { CampLook } from "../../camp/road/campLook";
+import type { Stance } from "../../camp/onFoot/performer";
+import type { CampFigure, CampLook } from "../../camp/road/campLook";
 import type { Standing } from "../../camp/road/ground";
-import { POSES } from "../../camp/road/poses";
 import { GateStage } from "../../gate/babylon/gateStage";
-import type { GateDrawing, GatePlay } from "../../gate/babylon/gateStage";
+import type { GatePlay } from "../../gate/babylon/gateStage";
 import { FIRST_ROW } from "../../gate/gateGround";
 import type { AfterBattleView, AfterBattleViewMaker, Fought, Landed, Spoil } from "../afterBattleView";
 import { lineUp } from "../lineUp";
 import type { LineUp } from "../lineUp";
 import { scarred } from "../scarred";
 import { isDown, MOVES } from "../troupe/acts";
-import type { Stance } from "../troupe/performer";
 import { shareOut } from "../troupe/pockets";
 import { Troupe } from "../troupe/troupe";
-import type { Throw, Walker } from "../troupe/troupe";
+import type { Throw } from "../troupe/troupe";
 import { DepartingSouls } from "./departingSouls";
 import { FieldClock } from "./fieldClock";
 import { FieldLight } from "./fieldLight";
@@ -41,7 +40,7 @@ const RISEN_FOR = 2;
 const LONG_AGO = 60;
 
 /** Everybody in 3D on the road before the gate of Hell, in the style the camp is drawn in: the fallen lie in front, the others stand behind them. */
-export function bandAtGate(drawing: GateDrawing): AfterBattleViewMaker {
+export function bandAtGate(drawing: CampDrawnWith): AfterBattleViewMaker {
   return ({ look }: CampSetting, fought, loot) => new BandAtGate(drawing, look, fought, loot);
 }
 
@@ -63,7 +62,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
   /** Whose fate has been seen. */
   private readonly known: Set<string>;
 
-  constructor(drawing: GateDrawing, look: CampLook, fought: readonly Fought[], loot: readonly Spoil[]) {
+  constructor(drawing: CampDrawnWith, look: CampLook, fought: readonly Fought[], loot: readonly Spoil[]) {
     this.look = look;
     this.fought = fought;
     this.loot = loot;
@@ -212,7 +211,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
       const stance = this.stances.get(id);
       if (!figure || !stance) return [];
       const { putDown, ...held } = stance;
-      return [{ id, figure, ...held, height: this.stage.heightAt(stance), ...(putDown && { putDown: { ...putDown, height: this.stage.heightAt(putDown) } }) }];
+      return [{ id, figure, flows: true, ...held, height: this.stage.heightAt(stance), ...(putDown && { putDown: { ...putDown, height: this.stage.heightAt(putDown) } }) }];
     });
   }
 
@@ -234,20 +233,15 @@ class BandAtGate implements AfterBattleView, GatePlay {
     return lineUp(this.fought.map(({ id, fell, figure }) => ({ id, fell, leads: figure.leader })), this.stage.aspect);
   }
 
-  private newTroupe(): Troupe {
-    const members = this.fought.map((fighter) => ({ ...fighter, spot: this.line.spots.get(fighter.id) as Standing, hasMoves: this.look.figureOf(fighter)?.campClips != null }));
-    return new Troupe(members, this.loot.length > 0 ? this.line.chest : null, this.walker);
+  private figureOf(fighterId: string): CampFigure | null {
+    const fighter = this.fought.find(({ id }) => id === fighterId);
+    return fighter ? this.look.figureOf(fighter) : null;
   }
 
-  /** Works out somebody's steps from how their own body walks. */
-  private readonly walker: Walker = (id, from, way, { rounds, turn }) => {
-    const fighter = this.fought.find((each) => each.id === id);
-    const figure = fighter ? this.look.figureOf(fighter) : null;
-    const [standing, walking] = [POSES.stand.clip, "walk"].map((clip) => (figure ? this.stage.band.moveOf(figure, clip) : null));
-    const placed = { x: from.x, z: from.z, heading: turnOf(from.turn) };
-    const gait = { rounds, heading: turnOf(turn) };
-    return standing && walking ? walkAlong({ standing: { body: standing.body, row: standing.rows.start }, walking }, placed, way, gait) : glideAlong(placed, way, gait);
-  };
+  private newTroupe(): Troupe {
+    const members = this.fought.map((fighter) => ({ ...fighter, spot: this.line.spots.get(fighter.id) as Standing, hasMoves: this.look.figureOf(fighter)?.campClips != null }));
+    return new Troupe(members, this.loot.length > 0 ? this.line.chest : null, walkerOf(this.stage.band, (id) => this.figureOf(id)));
+  }
 
   /** Has everybody ready to do all they may have to do, so that nobody stands waiting for a move. */
   private makeReady(): void {

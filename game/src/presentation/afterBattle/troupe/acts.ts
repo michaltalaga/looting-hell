@@ -1,11 +1,10 @@
 import type { Fate } from "../../../application/view/viewModel";
-import type { Footing } from "../../battle/babylon/footwork";
-import { FOOTINGS_A_SECOND } from "../../battle/babylon/footwork";
+import type { Act, Stance } from "../../camp/onFoot/performer";
+import { smooth, standing, stays, within } from "../../camp/onFoot/walking";
 import type { Standing } from "../../camp/road/ground";
 import { besideOf } from "../../camp/road/ground";
 import type { Limb, Pose } from "../../camp/road/poses";
 import { POSES } from "../../camp/road/poses";
-import type { Act, Stance } from "./performer";
 
 /** The arm that goes on holding what it holds while the other one does something. */
 const RIGHT_ARM: Limb = { from: "clavicle_r", on: "spine_03" };
@@ -24,29 +23,6 @@ const LAID = { x: -0.42, out: 0.1, turn: 0, takes: 0.45 } as const;
 /** How far on the way up each fate leaves a fallen fighter, from lying (0) to standing (1): the dead stay down, the wounded sit up; and how long the whole way up takes, in seconds. */
 const GETS_UP: Readonly<Record<Fate, number>> = { dead: 0, wounded: 0.3, scarred: 1, recovered: 1 };
 const WAY_UP = 1.7;
-
-const standing = ({ x, z, turn }: Standing, pose: Pose = POSES.stand): Stance => ({ x, z, turn, pose });
-const smooth = (share: number) => share * share * (3 - 2 * share);
-const within = (share: number) => Math.min(1, Math.max(0, share));
-
-/** Stands, or stays in any other pose, for so long. */
-export const stays = (stance: Stance, lasts: number): Act => ({ lasts, at: () => stance });
-
-/** Walks where these footings say. */
-export function walks(footings: readonly Footing[]): Act {
-  return {
-    lasts: footings.length / FOOTINGS_A_SECOND,
-    at(seconds) {
-      const footing = footings[Math.min(footings.length - 1, Math.floor(seconds * FOOTINGS_A_SECOND))] as Footing;
-      return standing(facing(footing), { ...POSES.stand, over: [{ clip: "walk", at: footing.round, share: footing.share }] });
-    },
-  };
-}
-
-/** Where a footing is, as things stand in the camp. */
-export function facing({ x, z, heading }: Pick<Footing, "x" | "z" | "heading">): Standing {
-  return { x, z, turn: 180 - (heading * 180) / Math.PI };
-}
 
 /** Lays down what they hold and kneels over a fallen fighter, then is busy with them for as long as it takes. */
 export function kneels(at: Standing): readonly [down: Act, busy: Act] {

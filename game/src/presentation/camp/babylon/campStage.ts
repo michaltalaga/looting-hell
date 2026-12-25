@@ -1,18 +1,22 @@
 import type { Scene, Vector3 } from "@babylonjs/core";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { CampSceneModel, SceneBuilding, SceneFighter } from "../campScene";
+import { Goings } from "../onFoot/goings";
+import { theStream, thingOf } from "../onFoot/inTheWay";
+import type { Stance } from "../onFoot/performer";
+import { isLow } from "../onFoot/upAndDown";
+import type { Obstacle } from "../onFoot/wayRound";
 import { arrangeBand } from "../road/arrangeBand";
-import type { Placement } from "../road/arrangeBand";
 import { worksOf } from "../road/buildingWorks";
-import type { CampLook } from "../road/campLook";
+import type { CampFigure, CampLook } from "../road/campLook";
 import { CEMETERY_GATE, layCemetery, markerOf, MARKERS } from "../road/cemetery";
 import { missionBoardOf } from "../road/gathering";
-import type { Standing } from "../road/ground";
-import { POSES } from "../road/poses";
+import type { Scenery } from "../road/gathering";
+import type { GroundPoint, Standing } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
 import type { Whereabouts } from "../road/whereabouts";
+import { walkerOf } from "./bandWalker";
 import { CampBand } from "./campBand";
-import type { CastMember } from "./campBand";
 import type { CampDrawing, CampDrawingMaker, Ringed } from "./campDrawing";
 import { CampModels, pointAt } from "./campModels";
 import type { Curtained } from "./curtain";
@@ -27,7 +31,8 @@ import { groundUnderfoot } from "./roadLand";
 
 /** What a fighter covers to the pointer, from the ground up: so tall, in metres, and this share of it wide. Whoever lies down covers their bed. */
 const TAKES = { standing: { tall: 1.85, wide: 0.62 }, low: { tall: 1.25, wide: 0.62 }, lying: { tall: 1, wide: 1.5 } } as const;
-const LOW: ReadonlySet<string> = new Set(["crouch", "tend", "sit", "sit-talk"]);
+/** So many of one figure may be on the move at once with each move flowing into the next; the moves of any more change at once. */
+const FLOWING = 8;
 
 /** Where a fighter is in the camp, and what they cover there to the pointer. */
 export interface FighterPlace {
@@ -40,9 +45,9 @@ export interface FighterPlace {
   readonly wide: number;
 }
 
-export function placeOf({ id, x, z, doing }: Placement, plan: RoadPlan): FighterPlace {
-  const takes = doing === "lie" ? TAKES.lying : LOW.has(doing) ? TAKES.low : TAKES.standing;
-  return { id, ground: pointAt({ x, z }, groundUnderfoot(plan, { x, z })), raised: POSES[doing].raised, ...takes };
+export function placeOf({ id, x, z, pose }: Stance & { readonly id: string }, plan: RoadPlan): FighterPlace {
+  const takes = pose.raised > 0 ? TAKES.lying : isLow(pose) ? TAKES.low : TAKES.standing;
+  return { id, ground: pointAt({ x, z }, groundUnderfoot(plan, { x, z })), raised: pose.raised, ...takes };
 }
 
 /** Where one of the dead lies. */
@@ -52,12 +57,8 @@ export interface GravePlace {
   readonly ground: Vector3;
 }
 
-/** Who is where in the camp, and the beds put out. */
-export interface Settled {
-  readonly places: readonly FighterPlace[];
-  readonly band: readonly CastMember[];
-  readonly beds: readonly Standing[];
-}
+/** Where everybody is bound, by their ids: where they belong, whether or not they are there yet. */
+export type Bound = ReadonlyMap<string, GroundPoint>;
 
 /** Told what goes on in a camp. */
 export interface StageListener {
@@ -88,13 +89,22 @@ export class CampStage implements Curtained {
   /** The missions' sheets, on the board where the band gathers; null where there is none. */
   readonly sheets: MissionSheets | null;
   private readonly drawing: CampDrawing;
+  private readonly look: CampLook;
   private readonly whereabouts: Whereabouts;
   private readonly onlooker: Onlooker;
+  private readonly goings: Goings;
+  private readonly stream = theStream();
+  /** How everybody in the band looks, by their ids; null for one with no figure. */
+  private figures: ReadonlyMap<string, CampFigure | null> = new Map();
+  /** Who moved in the last update. */
+  private walking: readonly string[] = [];
+  private isPeopled = false;
   /** Whether what stands still has changed since the drawing was told of it. */
   private stale = true;
 
   constructor(scene: Scene, plan: RoadPlan, look: CampLook, library: ModelLibrary, drawn: CampDrawingMaker, whereabouts: Whereabouts, { changed, rested, hear, clear, still }: StageListener) {
     this.plan = plan;
+    this.look = look;
     this.whereabouts = whereabouts;
     this.camera = new RoadCamera(scene, plan, whereabouts);
     this.onlooker = new Onlooker(this.camera, clear);
@@ -128,7 +138,15 @@ export class CampStage implements Curtained {
         if (raised) hear({ type: "buildingRaised" });
       },
     }, still);
-    this.band = new CampBand(scene, library, this.drawing);
+    this.band = new CampBand(scene, library, this.drawing, FLOWING);
+    this.goings = new Goings({
+      walker: walkerOf(this.band, (id) => this.figures.get(id) ?? null),
+      hasReady: (id, moves) => {
+        const figure = this.figures.get(id);
+        return !figure || this.band.hasReady(figure, moves);
+      },
+      inTheWay: () => this.inTheWay(),
+    });
     const board = missionBoardOf(look.gathering);
     this.sheets = board ? new MissionSheets(scene, this.drawing, board, groundUnderfoot(plan, board), restood) : null;
     this.furnish(look);
@@ -143,10 +161,10 @@ export class CampStage implements Curtained {
   }
 
   /** Puts every building on its plot as it is now, those that changed built or torn down for the player to see. */
-  build(buildings: readonly SceneBuilding[], look: CampLook): void {
+  build(buildings: readonly SceneBuilding[]): void {
     for (const building of buildings) {
       const plot = this.plan.plots.find(({ id }) => id === building.id);
-      if (plot) this.sites.show(building.id, worksOf(look, building), { x: plot.x, z: plot.z, turn: plot.turn, scale: plot.scale, height: this.plan.heightAt(plot) });
+      if (plot) this.sites.show(building.id, worksOf(this.look, building), { x: plot.x, z: plot.z, turn: plot.turn, scale: plot.scale, height: this.plan.heightAt(plot) });
     }
   }
 
@@ -155,22 +173,33 @@ export class CampStage implements Curtained {
     return this.sites.isWhole(id) && !this.onlooker.isWatching;
   }
 
-  /** Finds everyone something to do, those who have it already the same, and says where each is and how much of the picture they take there. */
-  settle(model: CampSceneModel, look: CampLook, plan: RoadPlan): Settled {
+  /**
+   * Finds everyone something to do, those who have it already the same, and says where. They go there on foot if the
+   * player looks on, and are there at once otherwise, as they are when the camp is first peopled.
+   */
+  settle(model: CampSceneModel, isLookedAt: boolean): Bound {
+    const { look, plan } = this;
     const lively = model.buildings.flatMap(({ id }) => {
       const plot = plan.plots.find((candidate) => candidate.id === id);
       const standing = this.sites.levelOf(id);
       return plot && standing > 0 ? [{ plot, level: standing, life: look.lifeAt(id) }] : [];
     });
-    const { fighters, beds } = this.whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, this.whereabouts.band);
-    const members = new Map(model.band.map((fighter) => [fighter.id, fighter]));
-    const places = fighters.map((fighter) => placeOf(fighter, plan));
-    const band = fighters.flatMap(({ id, doing, ...at }) => {
-      const member = members.get(id);
-      const figure = member ? look.figureOf(member) : null;
-      return figure ? [{ id, figure, pose: POSES[doing], ...at, height: groundUnderfoot(plan, at) }] : [];
-    });
-    return { band, places, beds };
+    const arrangement = this.whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, this.whereabouts.band);
+    this.figures = new Map(model.band.map((fighter) => [fighter.id, look.figureOf(fighter)]));
+    this.goings.settle(arrangement, isLookedAt && this.isPeopled ? look.gathering.hire : null);
+    this.isPeopled = true;
+    this.stand();
+    return new Map(arrangement.fighters.map(({ id, x, z }) => [id, { x, z }]));
+  }
+
+  /** Where everybody is now, and how much of the picture they take there. */
+  get places(): readonly FighterPlace[] {
+    return [...this.figures.keys()].flatMap((id) => this.placeNow(id));
+  }
+
+  /** The same of those who moved in the last update. */
+  get walkers(): readonly FighterPlace[] {
+    return this.walking.flatMap((id) => this.placeNow(id));
   }
 
   /** Buries the dead, each where they stay however many follow, and says where each lies. */
@@ -197,6 +226,10 @@ export class CampStage implements Curtained {
   update(seconds: number, aspect: number, seen: boolean): boolean {
     this.sites.update(seen ? seconds : 0);
     this.onlooker.update(seconds);
+    this.goings.pass(seconds);
+    const wereWalking = this.walking;
+    this.walking = [...this.figures.keys()].filter((id) => this.goings.isOnTheMove(id));
+    if (this.walking.length > 0 || wereWalking.length > 0) this.stand();
     this.band.update(seconds);
     // Once for everything that came since the last frame: while the camp loads, that is many things.
     if (this.stale) this.drawing.stand(this.models.drawn, this.sheets?.meshes ?? []);
@@ -209,14 +242,44 @@ export class CampStage implements Curtained {
     this.drawing.draw(this.band);
   }
 
+  private placeNow(id: string): readonly FighterPlace[] {
+    const stance = this.goings.stanceOf(id);
+    return stance ? [placeOf({ ...stance, id }, this.plan)] : [];
+  }
+
+  /** Has everybody, and the beds, where they are now. */
+  private stand(): void {
+    this.band.show([...this.figures].flatMap(([id, figure]) => {
+      const stance = this.goings.stanceOf(id);
+      if (!figure || !stance) return [];
+      const { x, z, turn, pose } = stance;
+      return [{ id, figure, x, z, turn, pose, flows: this.goings.isOnTheMove(id), height: groundUnderfoot(this.plan, stance) }];
+    }));
+    const beds = new Map(this.goings.bedsOut.map((bed) => [`bed ${bed.x.toFixed(2)} ${bed.z.toFixed(2)}`, bed]));
+    for (const [name, bed] of beds) this.models.place(name, { ...bed, model: this.look.models.bed, height: groundUnderfoot(this.plan, bed) });
+    this.models.keepOnly((name) => !name.startsWith("bed ") || beds.has(name));
+  }
+
+  /** What stands about the camp, and the stream. */
+  private inTheWay(): readonly Obstacle[] {
+    return [
+      ...this.stream,
+      ...this.scenery.flatMap(([name, thing]) => thingOf(this.models.cornersOf(name), thing)),
+      ...this.plan.plots.flatMap((plot) => thingOf(this.sites.cornersOf(plot.id), plot)),
+    ];
+  }
+
+  /** What stands where the band gathers and along the road, by the names it is put down under. */
+  private get scenery(): readonly (readonly [name: string, thing: Scenery])[] {
+    return [...this.look.gathering.scenery, ...this.look.roadside].map((thing, index) => [`scenery ${index}`, thing]);
+  }
+
   /** Puts down what every camp has and what stands where this band gathers. */
-  private furnish({ gathering, roadside, models, cemetery, sceneryModel }: CampLook): void {
+  private furnish({ models, cemetery, sceneryModel }: CampLook): void {
     const { gate } = this.plan;
     this.models.place("gate", { ...gate, model: models.gate, height: this.plan.heightAt(gate) });
     this.models.place("bridge", { ...this.plan.bridge, model: models.bridge, height: 0 });
     this.models.place("cemetery gate", { ...CEMETERY_GATE, model: cemetery.gate, height: groundUnderfoot(this.plan, CEMETERY_GATE) });
-    [...gathering.scenery, ...roadside].forEach(({ model, x, z, turn, scale }, index) => {
-      this.models.place(`scenery ${index}`, { x, z, turn, ...(scale === undefined ? {} : { scale }), model: sceneryModel(model), height: groundUnderfoot(this.plan, { x, z }) });
-    });
+    for (const [name, { model, x, z, turn, scale }] of this.scenery) this.models.place(name, { x, z, turn, ...(scale === undefined ? {} : { scale }), model: sceneryModel(model), height: groundUnderfoot(this.plan, { x, z }) });
   }
 }

@@ -29,6 +29,9 @@ const PIXEL = 3;
 const BARE = { x: 480, y: 420 };
 /** How far a building's plate must have moved on the screen for the player to have walked on, in pixels. */
 const WALKED_ON = 60;
+/** This share of their way back to their seat a fighter has gone once they can't but be walking, and the most of it that one frame may show them go. */
+const WELL_ON_THE_WAY = 0.4;
+const A_STEP = 0.2;
 /** The part of the window looked at for its pixels, clear of the page's header, and what is laid over the camp, left out there. */
 const PATCH = { x: 120, y: 200, width: 600, height: 300 };
 const BARE_CAMP = { clip: PATCH, style: ".camp-overlay, .camp-hud, [data-testid='board-screen'] { visibility: hidden }", ...DRAWN };
@@ -39,8 +42,6 @@ test.use({ viewport: WINDOW });
 const plate = (page: Page, id: string) => scene(page).locator(`[data-plot="${id}"]`);
 /** What covers a building itself in the picture. */
 const house = (page: Page, id: string) => scene(page).locator(`[data-building="${id}"]`);
-
-const middle = ({ x, y, width, height }: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }) => ({ x: x + width / 2, y: y + height / 2 });
 
 async function openCamp(page: Page, warband?: string): Promise<void> {
   await startGame(page, warband);
@@ -130,31 +131,52 @@ test("the camp opens on its road, where every building and every fighter can be 
   await expect(scene(page)).toHaveAttribute("data-scene", "camp", LOADED);
 });
 
+/** Writes down in every frame from now on how far the last fighter of the band is seen from the bonesetter's tent: so many times its width, wherever they are looked at from. */
+async function watchFromTent(page: Page): Promise<() => Promise<readonly number[]>> {
+  const watching = await page.evaluateHandle(() => {
+    const frames: number[] = [];
+    const middle = (selector: string) => {
+      const { x, y, width, height } = [...document.querySelectorAll(`[data-testid="camp-scene"] ${selector}`)].at(-1)?.getBoundingClientRect() ?? new DOMRect(NaN);
+      return { x: x + width / 2, y: y + height / 2, width };
+    };
+    const look = () => {
+      const [tent, fighter] = [middle('[data-building="bonesetters-tent"]'), middle("[data-fighter]")];
+      frames.push(Math.hypot(fighter.x - tent.x, fighter.y - tent.y) / tent.width);
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+    return frames;
+  });
+  return () => watching.jsonValue();
+}
+
 test.describe("on the computer that serves the game", () => {
   test.use(OWN_COMPUTER);
 
-  test("a fighter given a wound by hand is carried to the bed at the bonesetter's, and back once unhurt, and the player sees them there", async ({ page }) => {
+  test("a fighter given a wound by hand lies in the bed at the bonesetter's, and once healed for gold gets up and walks back, and the player goes along", async ({ page }) => {
+    // Who wants no motion sees everybody in their new place at once.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await openCamp(page);
     const fighter = scene(page).locator("[data-fighter]").last();
-    /** How many times the tent's width away from it, wherever they are seen from. */
-    const fromTent = async () => {
-      const [tent, hurt] = await Promise.all([house(page, "bonesetters-tent").boundingBox(), fighter.boundingBox()]);
-      return tent && hurt ? Math.hypot(middle(hurt).x - middle(tent).x, middle(hurt).y - middle(tent).y) / tent.width : Number.NaN;
-    };
-    const before = await fromTent();
+    const seen = await watchFromTent(page);
+    const now = async () => (await seen()).at(-1) ?? Number.NaN;
+    await expect.poll(now).toBeGreaterThan(0);
+    const before = await now();
     await fighter.click();
     const statuses = page.getByTestId("statuses");
     await statuses.getByText("Status").click();
-    const wound = statuses.getByRole("button", { name: "Cracked skull" });
-    const save = statuses.getByRole("button", { name: "Save" });
-    await wound.click();
-    await save.click();
-    await expect.poll(fromTent, WALKED).toBeLessThan(before / 2);
+    await statuses.getByRole("button", { name: "Cracked skull" }).click();
+    await statuses.getByRole("button", { name: "Save" }).click();
+    await expect.poll(now, WALKED).toBeLessThan(before / 2);
     await expect(fighter).toBeInViewport({ ratio: 1, ...WALKED });
-    await wound.click();
-    await save.click();
-    await expect.poll(fromTent, WALKED).toBeGreaterThan(before * 0.7);
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    const [inBed, framesBefore] = [await now(), (await seen()).length];
+    await page.getByRole("button", { name: "Heal · 75 gold" }).click();
+    await expect.poll(now, WALKED).toBeGreaterThan(inBed + (before - inBed) * WELL_ON_THE_WAY);
     await expect(fighter).toBeInViewport({ ratio: 1, ...WALKED });
+    const back = (await seen()).slice(framesBefore);
+    expect(Math.max(...back.map((away, index) => away - (back[index - 1] ?? inBed)))).toBeLessThan((before - inBed) * A_STEP);
   });
 
   test("a fighter given death by hand is buried in the cemetery, where the grave opens their card, and rises from it once brought back", async ({ page }) => {

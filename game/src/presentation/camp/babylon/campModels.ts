@@ -120,6 +120,13 @@ export class CampModels {
     return this.things.get(name)?.node.getHierarchyBoundingVectors(true) ?? null;
   }
 
+  /** The corners of the boxes round a thing's parts, in the world: the room it takes, whichever way it is turned. None until its model has loaded. */
+  cornersOf(name: string): readonly Vector3[] {
+    const placed = this.things.get(name);
+    const parts = (placed && this.meshes.get(placed)) ?? [];
+    return parts.filter((mesh) => mesh.getTotalVertices() > 0).flatMap((mesh) => mesh.getBoundingInfo().boundingBox.vectorsWorld);
+  }
+
   get loading(): boolean {
     return this.loads.size > 0;
   }

@@ -69,7 +69,7 @@ export class BuildingSites {
     site?.construction?.release();
     const change = changeFrom(this.atOnce() ? works : seen, works);
     const models = change ? [change.before, change.after] : [works.model];
-    this.sites.set(id, { at, works, level: Math.min(standingLevel(seen), standingLevel(works)), change, construction: null, busy: change !== null });
+    this.sites.set(id, { at, works, level: change ? Math.min(standingLevel(seen), standingLevel(works)) : standingLevel(works), change, construction: null, busy: change !== null });
     if (change && change.from !== change.to) this.hear.begin(id);
     this.clear(id, models);
     for (const model of models) this.models.place(nameOf(id, model), { ...at, model });
@@ -108,6 +108,13 @@ export class BuildingSites {
 
   outlineOf(id: string): readonly Vector3[] {
     return this.models.outlineOf(this.shown(id));
+  }
+
+  /** The corners of the boxes round what stands there; while it changes, of what stood there and what will, so that nobody walks through what is still on its way. */
+  cornersOf(id: string): readonly Vector3[] {
+    const { change, works, busy } = this.sites.get(id) ?? {};
+    const models = busy && change ? [change.before, change.after] : works ? [works.model] : [];
+    return models.flatMap((model) => this.models.cornersOf(nameOf(id, model)));
   }
 
   /** Has what is going on go on to these works instead, if they are one end of it. */

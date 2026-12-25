@@ -14,8 +14,9 @@ import { listenForDrags } from "../road/dragging";
 import { BOARD, readingSpot } from "../road/missionBoard";
 import type { Room } from "../road/missionBoard";
 import { missionBoardOf } from "../road/gathering";
+import type { GroundPoint } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
-import type { Whereabouts } from "../road/whereabouts";
+import type { RoadSpot, Whereabouts } from "../road/whereabouts";
 import { layRoad } from "../road/roadPlan";
 import type { CampDrawingMaker, Ringed } from "./campDrawing";
 import { pointAt } from "./campModels";
@@ -30,8 +31,8 @@ import { groundUnderfoot } from "./roadLand";
 /** Makes the engine that draws on the canvas: WebGL in the browser. */
 export type CampEngineFactory = (canvas: HTMLCanvasElement) => AbstractEngine;
 
-/** What the camp is drawn with. */
-export interface CampMeans {
+/** What the camp, and every view before the gate, is drawn with. */
+export interface CampDrawnWith {
   readonly makeEngine: CampEngineFactory;
   readonly readModel: ReadModel;
   readonly drawn: CampDrawingMaker;
@@ -58,8 +59,8 @@ const MS = 1000;
  * of Hell. The player walks up and down the road by dragging or with the wheel, and picks whatever stands there by
  * buttons laid over the picture, so the camp also works with a keyboard and a screen reader.
  */
-export function roadCampScene(means: CampMeans): CampSceneMaker {
-  return (...asked) => new RoadCampScene(means, ...asked);
+export function roadCampScene(drawnWith: CampDrawnWith): CampSceneMaker {
+  return (...asked) => new RoadCampScene(drawnWith, ...asked);
 }
 
 /** Something the player can pick: its button, and the ring that shows it picked. A building's button is its name alone, so the building itself is covered too, to be pointed at and clicked anywhere. */
@@ -99,6 +100,7 @@ class RoadCampScene implements CampScene {
   private readonly pickables = new Map<string, Pickable>();
   private readonly signs = { cemetery: signpost("Cemetery", "Go to the cemetery"), camp: signpost("Camp", "Back to the camp") } as const;
   private readonly makeStage: (plan: RoadPlan) => CampStage;
+  private readonly still: () => boolean;
   private stage: CampStage | null = null;
   private stageKey = "";
   /** The missions whose sheets hang on the board, as the stage was told of them, and whether their picture is still being made. */
@@ -106,16 +108,21 @@ class RoadCampScene implements CampScene {
   private nailing = false;
   private visit: Visit | null = null;
   private model: CampSceneModel | null = null;
-  /** Where each fighter stood, or lay in their grave, when last shown, by id. */
-  private stood: ReadonlyMap<string, Vector3> = new Map();
+  /** Where each fighter belonged, or lay in their grave, when last shown, by id. */
+  private belonged: ReadonlyMap<string, GroundPoint> = new Map();
+  /** The fighter whom the viewer goes with to where they were sent, until the player goes elsewhere or picks another. */
+  private followed: string | null = null;
+  /** Whether the player has seen the camp since they last came to it: only then does anybody walk. */
+  private isLookedAt = false;
   private pointed: CampTarget | null = null;
   private stale = true;
   private last = performance.now();
 
-  constructor({ makeEngine, readModel, drawn, still }: CampMeans, { look }: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts, hear: CampListener, room: () => Room) {
+  constructor({ makeEngine, readModel, drawn, still }: CampDrawnWith, { look }: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts, hear: CampListener, room: () => Room) {
     this.look = look;
     this.pick = pick;
     this.sheets = sheets;
+    this.still = still;
     // Whatever can be picked lies over the picture, so a click on the picture itself is one beside all of it.
     this.canvas = el("canvas", { className: "camp-canvas", attrs: { "aria-hidden": "true" }, onClick: () => this.pick(null) });
     const layer = el("div", { className: "camp-overlay" });
@@ -139,10 +146,14 @@ class RoadCampScene implements CampScene {
     });
     this.stopListening = listenForDrags(this.element, {
       drag: (right, down) => {
+        this.followed = null;
         const metres = this.stage?.camera.metresPerPixel(this.element.clientHeight) ?? 0;
         this.stage?.camera.move(down * metres * 2, -right * metres);
       },
-      nearer: (notches) => this.stage?.camera.move(notches * NOTCH, 0),
+      nearer: (notches) => {
+        this.followed = null;
+        this.stage?.camera.move(notches * NOTCH, 0);
+      },
     });
     this.resize.observe(this.element);
     this.setShown(true);
@@ -175,12 +186,10 @@ class RoadCampScene implements CampScene {
     const plan = this.planFor(model.buildings);
     const stage = this.stage;
     if (!stage) return;
-    stage.build(model.buildings, this.look);
+    stage.build(model.buildings);
     this.showBuildings(model.buildings, plan);
-    const { band, places, beds } = stage.settle(model, this.look, plan);
-    beds.forEach((bed, index) => stage.models.place(`bed ${index}`, { ...bed, model: this.look.models.bed, height: groundUnderfoot(plan, bed) }));
-    stage.models.keepOnly((name) => !name.startsWith("bed ") || Number(name.slice("bed ".length)) < beds.length);
-    stage.band.show(band);
+    const bound = stage.settle(model, this.isLookedAt && !this.still());
+    const { places } = stage;
     const present = new Set(["missions", "hire", ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => `fighter ${id}`)]);
     const graves = stage.bury(model.dead, this.look);
     for (const { id } of graves) present.add(`grave ${id}`);
@@ -196,7 +205,7 @@ class RoadCampScene implements CampScene {
       this.pickables.delete(name);
     }
     this.markPicked();
-    this.followPicked(new Map([...places, ...graves].map(({ id, ground }) => [id, ground])));
+    this.followPicked(new Map([...bound, ...graves.map(({ id, ground }) => [id, ground] as const)]), [...places, ...graves]);
     this.stale = true;
     this.sayState();
   }
@@ -204,6 +213,7 @@ class RoadCampScene implements CampScene {
   setShown(shown: boolean): void {
     this.engine.stopRenderLoop();
     if (!shown) {
+      this.isLookedAt = false;
       if (this.visit?.back) this.endVisit();
       return;
     }
@@ -219,12 +229,27 @@ class RoadCampScene implements CampScene {
     retireEngine(this.engine, () => this.scene.dispose());
   }
 
-  /** Has the viewer go to where the fighter picked is now, when something has sent them elsewhere, such as a wound to a sickbed or a death to their grave. */
-  private followPicked(standing: ReadonlyMap<string, Vector3>): void {
-    const picked = this.model?.selected;
-    const [before, now] = picked?.kind === "fighter" ? [this.stood.get(picked.id), standing.get(picked.id)] : [];
-    if (before && now && !now.equals(before)) this.stage?.camera.see(now);
-    this.stood = standing;
+  /** Has the viewer go to the fighter picked, and with them, when something has sent them elsewhere, such as a wound to a sickbed or a death to their grave. */
+  private followPicked(belong: ReadonlyMap<string, GroundPoint>, places: readonly { readonly id: string; readonly ground: Vector3 }[]): void {
+    const picked = this.model?.selected?.kind === "fighter" ? this.model.selected.id : "";
+    const [before, now] = [this.belonged.get(picked), belong.get(picked)];
+    this.belonged = belong;
+    if (this.followed !== picked) this.followed = null;
+    if (!before || !now || (before.x === now.x && before.z === now.z)) return;
+    this.followed = picked;
+    const place = places.find(({ id }) => id === picked);
+    if (place) this.stage?.camera.see(place.ground);
+  }
+
+  /** Keeps the buttons and rings of those on the move with them, and the viewer with the one they go with. */
+  private goWith(walkers: readonly FighterPlace[]): void {
+    if (walkers.length === 0) return;
+    for (const place of walkers) {
+      this.layFighter(place);
+      if (place.id === this.followed) this.stage?.camera.see(place.ground);
+    }
+    this.ringPicked();
+    this.stale = true;
   }
 
   /** The lie of the camp, the same as long as its buildings are: raising one leaves the rest where they were. */
@@ -246,9 +271,11 @@ class RoadCampScene implements CampScene {
     const seconds = Math.min(LONGEST_FRAME, passed);
     this.lead(stage);
     const moved = stage.update(seconds, this.engine.getRenderWidth() / this.engine.getRenderHeight(), !this.curtain.isClosed);
+    this.goWith(stage.walkers);
     this.curtain.draw({ loading: this.loading, isReady: () => stage.isReady(), draw: () => stage.draw() }, passed);
     // Where things are on the screen is known only once they have been drawn.
     if (!this.curtain.isClosed && (moved || this.stale)) this.layButtons();
+    this.isLookedAt = !this.curtain.isClosed;
     this.laySheets(stage);
     this.sayState();
   }
@@ -341,13 +368,23 @@ class RoadCampScene implements CampScene {
     }
   }
 
-  private showFighter({ id, ground, raised, tall, wide }: FighterPlace): void {
+  private showFighter(place: FighterPlace): void {
+    const { id, ground } = place;
     const fighter = this.model?.band.find((member) => member.id === id);
     if (!fighter) return;
     const { name, role } = fighter.figure;
-    const button = this.pickable(`fighter ${id}`, { kind: "fighter", id }, "camp-figure-button", `${name}, ${role}`, ground.add(new Vector3(0, raised, 0)), RING.fighter, { "data-fighter": id, "data-focus": `fighter:${id}` });
+    const button = this.pickable(`fighter ${id}`, { kind: "fighter", id }, "camp-figure-button", `${name}, ${role}`, ground, RING.fighter, { "data-fighter": id, "data-focus": `fighter:${id}` });
     button.replaceChildren(el("span", { className: "plate" }, name));
-    this.overlay.lay(button, ground, tall, wide);
+    this.layFighter(place);
+  }
+
+  /** Lays a fighter's button and ring where they are. */
+  private layFighter({ id, ground, raised, tall, wide }: FighterPlace): void {
+    const name = `fighter ${id}`;
+    const pickable = this.pickables.get(name);
+    if (!pickable) return;
+    this.pickables.set(name, { ...pickable, at: ground.add(new Vector3(0, raised, 0)) });
+    this.overlay.lay(pickable.button, ground, tall, wide);
   }
 
   private showGrave({ id, ground }: GravePlace): void {
@@ -364,8 +401,12 @@ class RoadCampScene implements CampScene {
     const { cemetery, camp } = this.signs;
     this.overlay.point(cemetery, pointAt(CEMETERY_GATE, groundUnderfoot(plan, CEMETERY_GATE)), "left");
     this.overlay.point(camp, Vector3.Zero(), "right");
-    cemetery.onclick = () => camera.goTo({ along: GRAVES_FROM, aside: -camera.leftmost });
-    camp.onclick = () => camera.goTo(COMING_IN);
+    const goTo = (spot: () => RoadSpot) => () => {
+      this.followed = null;
+      camera.goTo(spot());
+    };
+    cemetery.onclick = goTo(() => ({ along: GRAVES_FROM, aside: -camera.leftmost }));
+    camp.onclick = goTo(() => COMING_IN);
   }
 
   private showHire(at: Vector3): void {
@@ -426,7 +467,6 @@ class RoadCampScene implements CampScene {
 
   private markPicked(): void {
     const selected = this.model?.selected ?? null;
-    const ringOf = (target: CampTarget | null) => [...this.pickables.values()].find((pickable) => target !== null && isSameTarget(pickable.target, target)) ?? null;
     for (const { target, button, covering } of this.pickables.values()) {
       const picked = isSameTarget(target, selected);
       for (const { classList } of covering ? [button, covering] : [button]) {
@@ -435,6 +475,12 @@ class RoadCampScene implements CampScene {
       }
       button.setAttribute("aria-pressed", String(picked));
     }
+    this.ringPicked();
+  }
+
+  private ringPicked(): void {
+    const selected = this.model?.selected ?? null;
+    const ringOf = (target: CampTarget | null) => [...this.pickables.values()].find((pickable) => target !== null && isSameTarget(pickable.target, target)) ?? null;
     this.stage?.ring(ringOf(selected), isSameTarget(this.pointed, selected) ? null : ringOf(this.pointed));
   }
 }

@@ -1,0 +1,195 @@
+import { describe, expect, it } from "vitest";
+import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
+import { Goings } from "../../../../../src/presentation/camp/onFoot/goings";
+import type { Paths } from "../../../../../src/presentation/camp/onFoot/goings";
+import { isLow, isLying } from "../../../../../src/presentation/camp/onFoot/upAndDown";
+import { apart, distanceTo } from "../../../../../src/presentation/camp/onFoot/wayRound";
+import type { Obstacle } from "../../../../../src/presentation/camp/onFoot/wayRound";
+import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
+import type { Doing } from "../../../../../src/presentation/camp/road/gathering";
+
+const LOOK = 0.05;
+/** Longer than anybody here needs to get anywhere, in seconds. */
+const LONG = 40;
+/** Farther than anybody gets from one look to the next, in metres: more is a jump. */
+const JUMP = 0.15;
+/** Nobody comes nearer to somebody else than this, in metres. */
+const NEAREST = 0.4;
+const COMES_IN = { x: 0, z: -8 };
+const BED = { x: -6, z: 0, turn: 0 };
+/** A long table between the bed and the seats. */
+const TABLE: Obstacle = { from: { x: -3, z: -2 }, to: { x: -3, z: 2 }, clear: 0.6 };
+
+const radians = (turn: number) => ((180 - turn) * Math.PI) / 180;
+const at = (id: string, doing: Doing, x: number, z: number, turn = 0): Placement => ({ id, doing, x, z, turn, spot: { of: "seat", nth: 0 } });
+const lying = (id: string, bed = BED): Placement => at(id, "lie", bed.x, bed.z, bed.turn);
+
+function camp(paths: Partial<Paths> = {}): Goings {
+  return new Goings({
+    walker: (_id, from, way, { rounds, turn }) => glideAlong({ x: from.x, z: from.z, heading: radians(from.turn) }, way, { rounds, heading: radians(turn) }),
+    hasReady: () => true,
+    inTheWay: () => [],
+    ...paths,
+  });
+}
+
+/** Lets time pass and says how these were at every look. */
+function watch(goings: Goings, ids: readonly string[], seconds = LONG) {
+  const looks = Array.from({ length: seconds / LOOK }, () => {
+    goings.pass(LOOK);
+    return ids.map((id) => goings.stanceOf(id)!);
+  });
+  return { looks, of: (id: string) => looks.map((all) => all[ids.indexOf(id)]!) };
+}
+const jumps = (stances: readonly { readonly x: number; readonly z: number }[]) => Math.max(0, ...stances.slice(1).map((stance, index) => apart(stance, stances[index]!)));
+
+describe("going to another place in the camp", () => {
+  it("has everybody where they belong at once when nobody looks on", () => {
+    const goings = camp();
+    goings.settle({ fighters: [at("a", "stand", 2, 0), lying("b")], beds: [BED] }, null);
+    expect(goings.stanceOf("a")).toMatchObject({ x: 2, z: 0 });
+    expect(isLying(goings.stanceOf("b")!.pose)).toBe(true);
+    goings.settle({ fighters: [at("a", "stand", 2, 0), at("b", "sit", 3, 3)], beds: [BED] }, null);
+    expect(goings.stanceOf("b")).toMatchObject({ x: 3, z: 3 });
+    expect(goings.isOnTheMove("b")).toBe(false);
+  });
+
+  it("has whoever is healed get up from their bed, walk round what is in the way to their place, and only there do what is done there", () => {
+    const goings = camp({ inTheWay: () => [TABLE] });
+    goings.settle({ fighters: [lying("b")], beds: [BED] }, null);
+    goings.settle({ fighters: [at("b", "sit", 1, 0, 90)], beds: [BED] }, COMES_IN);
+    expect(isLying(goings.stanceOf("b")!.pose)).toBe(true);
+    const seen = watch(goings, ["b"]).of("b");
+    expect(jumps(seen)).toBeLessThan(JUMP);
+    const [first, last] = [seen[0]!, seen.at(-1)!];
+    expect(apart(first, BED)).toBeLessThan(0.1);
+    expect(last).toMatchObject({ x: 1, z: 0, turn: 90, pose: { clip: "sit", raised: 0 } });
+    expect(Math.min(...seen.map((stance) => distanceTo(TABLE, stance)))).toBeGreaterThan(TABLE.clear * 0.95);
+    // Down from the bed before the first step, and seated only at the end.
+    const walks = seen.filter((stance) => apart(stance, BED) > 1 && apart(stance, last) > 0.6);
+    expect(walks.length).toBeGreaterThan(0);
+    for (const { pose } of walks) expect([pose.raised, isLow(pose), isLying(pose)]).toEqual([0, false, false]);
+    expect(goings.isOnTheMove("b")).toBe(false);
+  });
+
+  it("has whoever is healed sit up at once, and get out on the side where nobody kneels by them any more than they must", () => {
+    for (const side of [1, -1]) {
+      const goings = camp();
+      const carer = at("c", "tend", BED.x + side * 0.95, 0, side * 90);
+      goings.settle({ fighters: [carer, lying("b")], beds: [BED] }, null);
+      goings.settle({ fighters: [at("c", "stand", side * 20, 3), at("b", "stand", side * 20, 5)], beds: [BED] }, COMES_IN);
+      const { of, looks } = watch(goings, ["b", "c"]);
+      expect(of("b").findIndex(({ pose }) => !isLying(pose)) * LOOK).toBeLessThan(0.5);
+      const stood = of("b").find(({ pose }) => pose.raised === 0)!;
+      expect((stood.x - BED.x) * side).toBeLessThan(0);
+      expect(Math.min(...looks.map(([b, c]) => apart(b!, c!)))).toBeGreaterThan(NEAREST);
+    }
+  });
+
+  it("has whoever is hurt walk to the bed, get into it from beside it, and lie there", () => {
+    const goings = camp();
+    goings.settle({ fighters: [at("a", "crouch", 2, 0)], beds: [BED] }, null);
+    goings.settle({ fighters: [lying("a")], beds: [BED] }, COMES_IN);
+    const seen = watch(goings, ["a"]).of("a");
+    expect(jumps(seen)).toBeLessThan(JUMP);
+    expect(seen.at(-1)).toMatchObject({ ...BED, pose: { clip: "lie" } });
+    const onFoot = seen.filter(({ pose }) => pose.raised === 0);
+    expect(apart(onFoot.at(-1)!, BED)).toBeLessThan(0.7);
+    expect(apart(onFoot.at(-1)!, BED)).toBeGreaterThan(0.4);
+  });
+
+  it("leaves a bed out until whoever lay in it has come to their place", () => {
+    const goings = camp();
+    goings.settle({ fighters: [lying("b")], beds: [BED] }, null);
+    goings.settle({ fighters: [at("b", "stand", 3, 0)], beds: [] }, COMES_IN);
+    expect(goings.bedsOut).toEqual([BED]);
+    watch(goings, ["b"], 5);
+    expect(goings.bedsOut).toEqual([BED]);
+    watch(goings, ["b"]);
+    expect(goings.bedsOut).toEqual([]);
+  });
+
+  it("has whoever is new come in on foot, and forgets whoever is gone", () => {
+    const goings = camp();
+    goings.settle({ fighters: [at("a", "stand", 2, 0)], beds: [] }, null);
+    goings.settle({ fighters: [at("n", "stand", 0, 0)], beds: [] }, COMES_IN);
+    expect(goings.stanceOf("a")).toBeNull();
+    expect(goings.stanceOf("n")).toMatchObject(COMES_IN);
+    const seen = watch(goings, ["n"]).of("n");
+    expect(jumps(seen)).toBeLessThan(JUMP);
+    expect(seen.at(-1)).toMatchObject({ x: 0, z: 0 });
+  });
+
+  it("has whoever is sent elsewhere on their way turn there from where they are", () => {
+    const goings = camp();
+    goings.settle({ fighters: [at("a", "stand", 0, 0)], beds: [BED] }, null);
+    goings.settle({ fighters: [lying("a")], beds: [BED] }, COMES_IN);
+    const before = watch(goings, ["a"], 3).of("a");
+    expect(before.at(-1)!.x).toBeLessThan(-1);
+    goings.settle({ fighters: [at("a", "stand", 0, 0)], beds: [BED] }, COMES_IN);
+    const after = watch(goings, ["a"]).of("a");
+    expect(jumps([before.at(-1)!, ...after])).toBeLessThan(JUMP);
+    expect(Math.min(...after.map(({ x }) => x))).toBeGreaterThan(before.at(-1)!.x - JUMP);
+    expect(after.at(-1)).toMatchObject({ x: 0, z: 0, pose: { clip: "idle" } });
+  });
+
+  it("gets in and out of bed to its end though sent elsewhere halfway", () => {
+    const goings = camp();
+    goings.settle({ fighters: [lying("a")], beds: [BED] }, null);
+    goings.settle({ fighters: [at("a", "stand", 0, 0)], beds: [BED] }, COMES_IN);
+    const before = watch(goings, ["a"], 1.2).of("a");
+    expect(before.at(-1)!.pose.raised).toBeGreaterThan(0);
+    goings.settle({ fighters: [at("a", "stand", 0, 5)], beds: [BED] }, COMES_IN);
+    const after = watch(goings, ["a"]).of("a");
+    expect(jumps([before.at(-1)!, ...after])).toBeLessThan(JUMP);
+    expect(after.at(-1)).toMatchObject({ x: 0, z: 5 });
+  });
+
+  it("changes what somebody does on the spot without a step", () => {
+    const goings = camp();
+    goings.settle({ fighters: [at("a", "talk", 2, 0), at("b", "crouch", 5, 0)], beds: [] }, null);
+    goings.settle({ fighters: [at("a", "nod", 2, 0), at("b", "stand", 5, 0)], beds: [] }, COMES_IN);
+    const { looks, of } = watch(goings, ["a", "b"], 5);
+    for (const [a, b] of looks) expect([a!.x, b!.x]).toEqual([2, 5]);
+    expect(of("a").at(-1)!.pose.clip).toBe("nod");
+    expect(of("b").at(-1)!.pose.clip).toBe("idle");
+  });
+
+  it("has nobody move who keeps their place", () => {
+    const goings = camp();
+    goings.settle({ fighters: [at("a", "talk", 2, 0), lying("b")], beds: [BED] }, null);
+    goings.settle({ fighters: [at("a", "talk", 2, 0), at("b", "stand", 3, 3)], beds: [BED] }, COMES_IN);
+    goings.pass(LOOK);
+    expect([goings.isOnTheMove("a"), goings.isOnTheMove("b")]).toEqual([false, true]);
+  });
+
+  it("keeps people who go at the same time out of each other's way, and out of the way of those who stay", () => {
+    const goings = camp();
+    const standing = at("s", "stand", 0, 0);
+    const crowd = (side: number) => Array.from({ length: 6 }, (_, index) => at(`f${index}`, "stand", side * 4, index - 2.5));
+    goings.settle({ fighters: [standing, ...crowd(-1)], beds: [] }, null);
+    goings.settle({ fighters: [standing, ...crowd(1).map((one, index, all) => ({ ...all[all.length - 1 - index]!, id: one.id }))], beds: [] }, COMES_IN);
+    const { looks } = watch(goings, ["s", "f0", "f1", "f2", "f3", "f4", "f5"]);
+    const gaps = looks.flatMap((all) => all.flatMap((one, index) => all.slice(index + 1).map((other) => apart(one, other))));
+    expect(Math.min(...gaps)).toBeGreaterThan(NEAREST);
+    for (const { x } of looks.at(-1)!.slice(1)) expect(x).toBe(4);
+  });
+
+  it("sends nobody off before everybody who goes has their moves at hand", () => {
+    let isReady = false;
+    const asked: string[] = [];
+    const goings = camp({
+      hasReady: (id, moves) => {
+        asked.push(...moves);
+        return id !== "b" || isReady;
+      },
+    });
+    goings.settle({ fighters: [at("a", "stand", 2, 0), lying("b")], beds: [BED] }, null);
+    goings.settle({ fighters: [at("a", "tend", 0, 0), at("b", "sit", 3, 3)], beds: [BED] }, COMES_IN);
+    const waiting = watch(goings, ["a", "b"], 2);
+    expect([jumps(waiting.of("a")), jumps(waiting.of("b"))]).toEqual([0, 0]);
+    expect(asked).toEqual(expect.arrayContaining(["walk", "get-up", "tend", "sit"]));
+    isReady = true;
+    expect(watch(goings, ["a", "b"]).of("a").at(-1)).toMatchObject({ x: 0, z: 0 });
+  });
+});

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { apart, distanceTo, wayRound } from "../../../../../src/presentation/afterBattle/troupe/wayRound";
-import type { Obstacle } from "../../../../../src/presentation/afterBattle/troupe/wayRound";
+import { apart, distanceTo, wayRound } from "../../../../../src/presentation/camp/onFoot/wayRound";
+import type { Obstacle } from "../../../../../src/presentation/camp/onFoot/wayRound";
 
 const CLEAR = 0.5;
 const FROM = { x: 0, z: 0 };

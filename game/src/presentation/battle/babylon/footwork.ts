@@ -23,8 +23,8 @@ const LENGTHS = { shortest: 0.5, longest: 1.15 } as const;
 const NEAR_ENOUGH = 0.05;
 /** How often somebody may aim anew with each number of steps. */
 const AIMS = 5;
-/** Nobody walks longer than this, in seconds. */
-const LONGEST = 40;
+/** Nobody walks longer than this, in seconds: enough for the whole road through a camp. */
+const LONGEST = 120;
 /** How far somebody without feet gets from one footing to the next, in metres, and how much of a turn they then make. */
 const GLIDES = { step: 1.2 / FOOTINGS_A_SECOND, turns: 0.12 } as const;
 

@@ -44,19 +44,24 @@ export interface CastMember {
   readonly turn: number;
   /** How high the ground is there. */
   readonly height: number;
+  /** Whether what they do flows into what they do next, and shows what is laid over it, instead of changing at once. It is worked out for them every frame, so only for whoever needs it. */
+  readonly flows?: boolean;
   /** How much of the light that falls on them they show, from 0 to 1; all of it when left out. */
   readonly lit?: number;
   /** Where on the ground what they hold is put down, and how far it is on its way there from their hands, from 0 to 1. */
   readonly putDown?: Standing & { readonly height: number; readonly share: number };
 }
 
-/** How somebody was held last, and the pose they are flowing out of, since when. */
+/** How somebody was held last, unless that was as a clip has it, and the pose they are flowing out of, since when. */
 interface Flow {
   move: string;
   since: number;
   from: HeldBody | null;
   last: HeldBody | null;
 }
+
+/** A body and the row of it that is shown. */
+type Shown = Pick<CampPose, "body" | "row">;
 
 /** How someone in the camp holds their body now. */
 export type CampPose = Pick<FighterPose, "figure" | "body" | "row" | "placement">;
@@ -73,8 +78,8 @@ type Act = BakedBody | "waiting" | null;
 /**
  * Draws the band where it stands about the camp. Each figure doing each thing is baked once and drawn in one go for
  * everybody doing it, so the CPU only moves what they hold. A little of that is done a frame, so the camp never stands still for it.
- * In a band whose moves flow, one move goes over into the next, and several may be laid over each other: each of them is
- * then held as worked out every frame.
+ * For somebody whose moves flow, one goes over into the next, and several may be laid over each other: how they are held
+ * is then worked out every frame.
  */
 export class CampBand implements BandDrawn {
   private readonly scene: Scene;
@@ -86,16 +91,16 @@ export class CampBand implements BandDrawn {
   private readonly strides = new Strides();
   private readonly batches = new Map<Mesh, InstanceBatch>();
   private readonly shadow: InstanceBatch | null;
-  /** How many may be seen at once whose moves flow; 0 where moves change at once. */
+  /** How many may be seen at once whose moves flow. */
   private readonly flowing: number;
   private readonly flows = new Map<string, Flow>();
   private readonly written = new Map<BakedBody, number>();
   private readonly work = new BitByBit();
-  /** Whether somebody in the camp isn't drawn yet. */
-  private isIncomplete = false;
+  /** Whether somebody isn't drawn yet, or can't begin what they are to do. */
+  private isAwaited = false;
   private cast: readonly CastMember[] = [];
   private posed: CampPose[] = [];
-  private readonly posedBy = new Map<string, CampPose>();
+  private posedBy: ReadonlyMap<string, CampPose> = new Map();
   private time = 0;
 
   constructor(scene: Scene, library: ModelLibrary, { footSpot, ...dress }: Pick<CampDress, "fighters" | "footSpot">, flowing = 0) {
@@ -109,13 +114,15 @@ export class CampBand implements BandDrawn {
   /** Who is in the camp now. */
   show(cast: readonly CastMember[]): void {
     this.cast = cast.map((member) => ({ ...member, pose: poseShown(member.pose, member.figure) }));
-    for (const { figure, pose } of this.cast) this.makeReady(figure, pose);
+    for (const { figure, pose, flows } of this.cast) {
+      this.makeReady(figure, pose);
+      if (flows) this.act(figure, POSES.stand.clip);
+    }
   }
 
   /** Has a figure ready to take a pose, so that nobody waits for it once they do. */
   makeReady(figure: CampFigure, pose: Pose): void {
     this.act(figure, poseShown(pose, figure).clip);
-    if (this.flowing > 0) this.act(figure, POSES.stand.clip);
     for (const { clip } of pose.over ?? []) if (this.has(figure, clip)) this.act(figure, clip);
     if (pose.holds) { for (const part of figure.held) this.heldModel(part.model); }
   }
@@ -125,6 +132,13 @@ export class CampBand implements BandDrawn {
     const body = this.has(figure, clip) ? this.act(figure, clip) : null;
     const rows = body && body !== "waiting" ? body.clips.get(clip) : undefined;
     return body && body !== "waiting" && rows ? { body, rows } : null;
+  }
+
+  /** Whether a figure has all of these moves at hand that it can do at all; those it lacks are made ready, in a hurry, as somebody waits for them. */
+  hasReady(figure: CampFigure, clips: readonly string[]): boolean {
+    const isWaiting = clips.filter((clip) => this.has(figure, clip)).map((clip) => this.act(figure, clip)).includes("waiting");
+    this.isAwaited ||= isWaiting;
+    return !isWaiting;
   }
 
   /** Whether anyone's figure is still being made ready. */
@@ -160,24 +174,27 @@ export class CampBand implements BandDrawn {
   /** Sets everybody as they are this many seconds later. */
   update(seconds: number): void {
     this.time += seconds;
-    this.work.goOn(this.isIncomplete ? IN_A_HURRY : ASIDE);
-    this.isIncomplete = false;
+    this.work.goOn(this.isAwaited ? IN_A_HURRY : ASIDE);
+    this.isAwaited = false;
     this.posed = [];
-    this.posedBy.clear();
     this.written.clear();
     this.shadow?.begin();
     for (const batch of this.batches.values()) batch.begin();
-    for (const member of this.cast) this.draw(member);
+    this.posedBy = new Map(this.cast.flatMap((member) => {
+      const pose = this.draw(member);
+      return pose ? [[member.id, pose]] : [];
+    }));
     this.shadow?.finish();
     for (const batch of this.batches.values()) batch.finish();
   }
 
-  private draw(member: CastMember): void {
+  /** Draws somebody, and says how they are held. */
+  private draw(member: CastMember): CampPose | null {
     const { figure, pose, x, z, turn, height, lit = 1 } = member;
     const shown = this.shown(member);
     if (!shown) {
-      this.isIncomplete = true;
-      return;
+      this.isAwaited = true;
+      return null;
     }
     const { body, row } = shown;
     const light = new Color3(lit, lit, lit);
@@ -188,17 +205,26 @@ export class CampBand implements BandDrawn {
     }
     const held = { figure, body, row, placement: place };
     this.posed.push(held);
-    this.posedBy.set(member.id, held);
     if (this.shadow && pose.raised === 0) this.shadow.add(under(body, row, this.shadow.mesh.getBoundingInfo().boundingBox.extendSize.x * 2).multiply(place));
     if (pose.holds) { for (const part of figure.held) this.drawHeld(part, member, { body, row, place, light }); }
+    return held;
   }
 
   /** The body somebody is drawn with and the row of it shown now; null while it is being made ready. */
-  private shown(member: CastMember): { readonly body: BakedBody; readonly row: number } | null {
-    const { figure, pose } = member;
+  private shown(member: CastMember): Shown | null {
+    const { figure, pose, flows } = member;
     const body = this.act(figure, pose.clip);
     if (!body || body === "waiting" || body.clips.size === 0) return null;
-    return this.flowing > 0 ? this.flown(member, body) : { body, row: Math.round(this.rowOf(member, body)) };
+    return (flows ? this.flown(member, body) : null) ?? this.asInClip(member, body);
+  }
+
+  /** Whoever flowed into what they do goes on with it from there. */
+  private asInClip(member: CastMember, body: BakedBody): Shown {
+    const flow = this.flows.get(member.id);
+    const goesOn = flow?.move === moveIn(member.pose);
+    if (goesOn) flow.last = null;
+    else this.flows.delete(member.id);
+    return { body, row: Math.round(this.rowOf(member, body, goesOn && flow.from ? flow.since : undefined)) };
   }
 
   /**
@@ -214,15 +240,17 @@ export class CampBand implements BandDrawn {
     return roundAt(round, began === undefined ? fractionOf(id) * roundLasts(round) + this.time * paceOf(id) : (this.time - began) * paceOf(id));
   }
 
-  /** Works out how somebody is held whose moves flow, and writes it down for the graphics card. */
-  private flown(member: CastMember, body: BakedBody): ReturnType<CampBand["shown"]> {
+  /** Works out how somebody is held whose moves flow, and writes it down for the graphics card; null where there is nowhere to write it. */
+  private flown(member: CastMember, body: BakedBody): Shown | null {
     const { id, figure, pose } = member;
     const standing = this.act(figure, POSES.stand.clip);
     if (!standing || standing === "waiting") return null;
+    const spare = this.written.get(standing) ?? 0;
+    if (spare >= standing.rows.spare) return null;
+    this.written.set(standing, spare + 1);
     const flow = this.flows.get(id) ?? { move: "", since: 0, from: null, last: null };
     this.flows.set(id, flow);
-    const doing = `${pose.clip} ${pose.at === undefined ? "played" : "held"}`;
-    if (doing !== flow.move) Object.assign(flow, { move: doing, since: this.time, from: flow.last });
+    if (moveIn(pose) !== flow.move) Object.assign(flow, { move: moveIn(pose), since: this.time, from: flow.last ?? this.lastInClip(id) });
     const held = body.rows.read(this.rowOf(member, body, flow.from ? flow.since : undefined));
     for (const { clip, at, share, keeps } of pose.over ?? []) {
       const move = this.moveOf(figure, clip);
@@ -234,9 +262,13 @@ export class CampBand implements BandDrawn {
     const gone = (this.time - flow.since) / FLOWS;
     if (flow.from && gone < 1) mixInto(held, flow.from, 1 - gone * gone * (3 - 2 * gone));
     flow.last = held;
-    const spare = this.written.get(standing) ?? 0;
-    this.written.set(standing, spare + 1);
     return { body: standing, row: standing.rows.write(spare, held) };
+  }
+
+  /** How somebody was held when last drawn as a clip has it. */
+  private lastInClip(id: string): HeldBody | null {
+    const last = this.posedBy.get(id);
+    return last ? last.body.rows.read(last.row) : null;
   }
 
   private drawHeld(part: HeldPart, { putDown }: CastMember, { body, row, place, light }: { readonly body: BakedBody; readonly row: number; readonly place: Matrix; readonly light: Color3 }): void {
@@ -315,6 +347,9 @@ export class CampBand implements BandDrawn {
     return found;
   }
 }
+
+/** What a pose is a move of: held still, a clip is another move than played. */
+const moveIn = ({ clip, at }: Pose): string => `${clip} ${at === undefined ? "played" : "held"}`;
 
 /** Where a thing made upright is once it lies on the ground on its side; mirrored, as whatever hangs from a figure's bones is. */
 function lying({ corners }: HeldModel, { x, z, turn, height }: Standing & { readonly height: number }): Matrix {
