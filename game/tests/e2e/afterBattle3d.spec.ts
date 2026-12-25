@@ -38,8 +38,8 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
   await expect(page).toHaveScreenshot("after-battle-3d.png", { ...KIT_LAYOUT, ...DRAWN });
   expect(await glowOfHell(page, screen, DRAWN)).toBeGreaterThan(GLOW);
 
-  await page.setViewportSize(SMALL_WINDOW);
   const lying = { leader: await tallness(page, "Mother Geertruy"), wounded: await tallness(page, "Neel Ladle") };
+  await page.setViewportSize(SMALL_WINDOW);
   await screen.getByRole("button", { name: "Faster" }).click();
   await fallen(page, "Neel Ladle").click();
   await expect(fallen(page, "Neel Ladle")).toHaveAttribute("data-fate", "wounded", PLAYED_OUT);
@@ -52,10 +52,10 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
   await expect(page.getByTestId("aftermath-total")).toHaveText("0 gold");
   await expect(page.getByTestId("mammons-gold")).toHaveClass(/landed/, PLAYED_OUT);
   await expect(screen).toHaveAttribute("data-phase", "known", PLAYED_OUT);
-  // Everybody is seen again as from the start: the wounded one sits up, the dead one lies where they lay.
+  // Everybody is seen again as from the start, in the window of the start: the wounded one sits up, the dead one lies where they lay.
+  await page.setViewportSize(WINDOW);
   await expect.poll(() => tallness(page, "Neel Ladle"), DRAWN).toBeGreaterThan(lying.wounded * SAT_UP);
   await expect.poll(async () => Math.abs((await tallness(page, "Mother Geertruy")) - lying.leader), DRAWN).toBeLessThan(2);
-  await page.setViewportSize(WINDOW);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("after-battle-3d-known.png", { ...KIT_LAYOUT, ...DRAWN });
 });
