@@ -19,5 +19,5 @@
 .history-battles {
   flex-shrink: 0;
   overflow-y: auto;
-  max-height: 40vh;
+  max-height: 40dvh;
 }

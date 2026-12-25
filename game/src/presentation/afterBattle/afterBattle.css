@@ -1,6 +1,6 @@
 /* Everybody who fought, out of the dark, with what is known of them laid over them. */
 .app:has(> .after-battle) {
-  height: 100vh;
+  height: 100dvh;
 }
 .screen.after-battle {
   --blood: #8c1f12;

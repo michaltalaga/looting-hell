@@ -1,6 +1,6 @@
 /* Oil painting: the whole screen is the painting; its sign swings, the fish blinks, crows cross a burning sky. */
 [data-style="painting"] {
-  --s: min(max(100vw, 100vh), 161vh, 180vw);
+  --s: min(max(100vw, 100dvh), 161dvh, 180vw);
   --bg: #1a0f0b;
   --ink: #1e130c;
   --red: #9c2a1c;
@@ -226,7 +226,7 @@
 /* Menu entries are painted wooden planks, like the sign. */
 [data-style="painting"] .ts-entry {
   font:
-    clamp(18px, 2.6vh, 23px)/1 "Uncial Antiqua",
+    clamp(18px, 2.6dvh, 23px)/1 "Uncial Antiqua",
     serif;
   color: var(--ink);
   min-width: min(260px, 70vw);
@@ -313,7 +313,7 @@
     align-content: center;
     justify-items: start;
     padding-left: max(3.5vw, 20px);
-    padding-top: max(8vh, 16px);
+    padding-top: max(8dvh, 16px);
   }
   [data-style="painting"] .ts-panel {
     min-width: min(300px, 40vw);

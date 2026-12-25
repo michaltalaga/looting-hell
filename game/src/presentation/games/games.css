@@ -128,7 +128,7 @@
   justify-self: stretch;
   min-height: 0;
   /* Weapons held high reach over the band's heads. */
-  padding-top: 7vh;
+  padding-top: 7dvh;
   transition: filter 0.2s ease;
 }
 .troop-picture-open {
@@ -207,7 +207,7 @@
 /* On a wide window the page is the window, and only a crowd of warbands scrolls. */
 @media (min-width: 601px) {
   .games-app {
-    height: 100vh;
+    height: 100dvh;
   }
   .games {
     min-height: 0;

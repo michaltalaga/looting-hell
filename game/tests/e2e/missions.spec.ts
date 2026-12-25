@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { KIT_LAYOUT, building, funds, learnAll, lineUp, missions, setOut, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
@@ -6,11 +6,13 @@ import { startGame } from "./newGame.ts";
 // Picking a mission off the board, and who goes on it.
 test.use({ draws3d: false });
 
-const PHONE = { width: 390, height: 780 };
+/** A phone's window, less its browser's address bar. */
+const PHONE = { width: 390, height: 700 };
 
 const cost = (page: Page) => page.getByTestId("mission-cost");
 const left = (page: Page) => page.getByTestId("mission-kept");
-const fitsAcross = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+/** Whether the page itself stays where it is, so that nothing laid over it, such as the top menu, can be scrolled away. */
+const standsStill = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth && document.documentElement.scrollHeight <= window.innerHeight);
 
 test.beforeEach(async ({ page }) => {
   await startGame(page);
@@ -83,13 +85,21 @@ test("the wounded stay behind, and the rest of the last team is picked again", a
   for (const fighter of await lineUp(page).and(page.locator(":enabled")).all()) await expect(fighter).toHaveAttribute("aria-pressed", "true");
 });
 
-test("on a phone the board and the line-up fit the screen, with the bill in sight as fighters are picked", async ({ page }) => {
+test("on a phone every screen from the camp to after the battle keeps its top menu in sight, and its ways on", async ({ page }) => {
+  const toCamp = page.getByRole("button", { name: "Back to camp" });
+  const expectInSight = async (...parts: readonly Locator[]) => {
+    for (const part of [page.getByRole("button", { name: "Main menu" }), ...parts]) await expect(part).toBeInViewport({ ratio: 1 });
+    expect(await standsStill(page)).toBe(true);
+  };
   await page.setViewportSize(PHONE);
+  await expectInSight();
   await missions(page);
-  expect(await fitsAcross(page)).toBe(true);
+  await toCamp.scrollIntoViewIfNeeded();
+  await expectInSight(toCamp);
   await takeMission(page);
   await lineUp(page).last().click();
-  await expect(cost(page)).toBeInViewport();
-  await expect(setOut(page)).toBeInViewport();
-  expect(await fitsAcross(page)).toBe(true);
+  await expectInSight(cost(page), setOut(page), toCamp);
+  await page.getByRole("button", { name: "Quick battle" }).click();
+  await learnAll(page);
+  await expectInSight(toCamp);
 });

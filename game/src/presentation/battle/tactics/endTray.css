@@ -9,7 +9,7 @@
 /* Short of the line at the bottom that says what a click does. */
 .tray-menu > .end-battle-tray {
   overflow: hidden;
-  max-height: calc(100vh - 124px);
+  max-height: calc(100dvh - 124px);
 }
 .end-battle-label {
   margin: 0;

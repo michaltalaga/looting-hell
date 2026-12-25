@@ -1,7 +1,7 @@
 /* The camp between fights: a scene filling the screen, with the logo, the choice of looks and the card of what was picked laid over it. */
 
 .app-camp {
-  height: 100vh;
+  height: 100dvh;
 }
 .screen.camp {
   position: relative;

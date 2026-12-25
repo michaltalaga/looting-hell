@@ -39,7 +39,7 @@ body {
   inset: 0;
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
-  gap: clamp(6px, 1.6vh, 20px);
+  gap: clamp(6px, 1.6dvh, 20px);
   padding: max(14px, env(safe-area-inset-top)) 16px var(--foot);
 }
 .ts-cell {

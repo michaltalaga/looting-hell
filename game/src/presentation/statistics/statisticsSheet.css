@@ -135,7 +135,7 @@
   display: grid;
   place-items: end center;
   align-self: stretch;
-  height: clamp(110px, 100vh - 475px, 260px);
+  height: clamp(110px, 100dvh - 475px, 260px);
   background: radial-gradient(ellipse 60% 55% at 50% 100%, rgb(150 52 20 / 0.45), transparent);
 }
 .champion-figure img {
@@ -207,7 +207,7 @@
     overflow-y: auto;
   }
   .statistics-choices ul {
-    max-height: 30vh;
+    max-height: 30dvh;
   }
   .statistics-fighters {
     grid-template-columns: minmax(0, 1fr);

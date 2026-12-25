@@ -70,9 +70,9 @@
 /* No higher than still fits over the middle of its place once risen. */
 .splash-lettering {
   width: auto;
-  max-width: min(1000px, 84vw, 150vh);
+  max-width: min(1000px, 84vw, 150dvh);
   height: auto;
-  max-height: 78vh;
+  max-height: 78dvh;
 }
 .splash-title.shown .splash-lettering {
   animation: mg-slam 0.42s cubic-bezier(0.6, 0, 0.9, 0.4) both;
@@ -80,7 +80,7 @@
 .splash-line {
   color: #cfc6b4;
   font-family: var(--display);
-  font-size: clamp(1.2rem, 4.4vh, 2.2rem);
+  font-size: clamp(1.2rem, 4.4dvh, 2.2rem);
   letter-spacing: 0.04em;
   text-align: center;
   text-shadow: 0 0 6px #000, 0 2px 14px #000;

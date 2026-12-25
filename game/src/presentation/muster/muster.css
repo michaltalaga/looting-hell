@@ -1,7 +1,7 @@
 /* Picking a team: the band before the gate of Hell fills the window, and over it lie the mission's parchment with the bill, and the ways on. */
 
 .app:has(> .muster) {
-  height: 100vh;
+  height: 100dvh;
 }
 .screen.muster {
   /* What is left for the band: from the top, the right, the bottom and the left. */
@@ -131,7 +131,7 @@
   max-height: none;
 }
 .muster-roster {
-  max-height: calc(100vh - 240px);
+  max-height: calc(100dvh - 240px);
   overflow-y: auto;
 }
 .muster-roster > * + * {
@@ -367,6 +367,6 @@
     width: auto;
   }
   .muster-roster {
-    max-height: calc(100vh - 310px);
+    max-height: calc(100dvh - 310px);
   }
 }

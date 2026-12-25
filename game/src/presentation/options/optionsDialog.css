@@ -2,7 +2,7 @@
 .options-dialog {
   box-sizing: border-box;
   width: min(380px, calc(100vw - 32px));
-  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
   padding: 0;
   border: 1px solid #8a6a35;
   border-radius: 8px;

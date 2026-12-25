@@ -180,7 +180,7 @@
 }
 [data-style="woodcut"] .ts-entry {
   isolation: isolate;
-  font: 500 clamp(22px, 3.3vh, 30px)/1 "Grenze Gotisch", serif;
+  font: 500 clamp(22px, 3.3dvh, 30px)/1 "Grenze Gotisch", serif;
   letter-spacing: 0.02em;
   color: var(--ink);
   background: none;

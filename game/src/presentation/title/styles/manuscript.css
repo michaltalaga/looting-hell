@@ -26,7 +26,7 @@
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='4' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .12 0 0 0 .5 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 [data-style="manuscript"] .ts-stage {
-  gap: clamp(4px, 1.2vh, 16px);
+  gap: clamp(4px, 1.2dvh, 16px);
 }
 [data-style="manuscript"] .ts-art > img {
   animation: ms-paint 2.4s 0.2s cubic-bezier(0.4, 0, 0.3, 1) both;
@@ -127,7 +127,7 @@
 }
 [data-style="manuscript"] .ts-entry {
   font:
-    clamp(21px, 3.1vh, 28px)/1 "IM Fell English SC",
+    clamp(21px, 3.1dvh, 28px)/1 "IM Fell English SC",
     serif;
   color: var(--ink);
   background: none;
