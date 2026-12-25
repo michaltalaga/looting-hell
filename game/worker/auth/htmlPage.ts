@@ -12,7 +12,6 @@ function pageHtml(title: string, body: string): string {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escapeHtml(title)}</title>
-    <link rel="icon" href="data:," />
     <style>
       /* Liberation Sans looks the same in every Linux browser the tests run in; see .claude/rules/cloudflare.md. */
       body {

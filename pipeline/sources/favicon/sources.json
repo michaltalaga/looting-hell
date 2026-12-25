@@ -1,0 +1,12 @@
+{
+  "horned-skull.webp": {
+    "made": "2026-12-25",
+    "by": "tAIverns",
+    "model": "ming-image-0.2-design@1",
+    "job": "1538b7dc-476e-47f0-942a-e740b26d0451",
+    "licence": "MIT",
+    "seed": 301,
+    "prompt": "The front of a brutal horned skull, worn bright gold, two short thick horns rising from its temples, huge black eye sockets each with one glowing ember, no lower jaw. The skull alone, nothing behind it. Grimdark dark-fantasy video game icon, painted, dramatic. One single subject seen straight on, centred, huge, filling the whole square from edge to edge, with a bold simple silhouette that still reads when the picture is shown tiny. Few large shapes, very strong contrast of light against dark, cracked molten gold, black iron, glowing orange embers. Plain pure black background, empty corners. No text, no letters, no numbers, no frame, no border, no watermark.",
+    "then": "cut out of its black background and brightened; scaled to 16, 32, 48 and 64 px, each sharpened, as game/public/favicon.ico, and laid on dark red, 180 px, as game/public/apple-touch-icon.png"
+  }
+}
