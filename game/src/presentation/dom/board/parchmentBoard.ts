@@ -1,6 +1,7 @@
 import type { BoardScreenModel, MissionCardModel, MissionOfferModel } from "../../../application/view/viewModel";
 import type { Emit } from "../elements";
-import { COIN_ICON, actionButton, el, icon } from "../elements";
+import { actionButton, el } from "../elements";
+import { goldIcon } from "../goldIcon";
 import type { LaidBoard, MissionBoardView, MissionPictures, SheetStrip } from "./missionBoardView";
 import { SheetFlight } from "./sheetFlight";
 import { hangOf } from "./sheetHang";
@@ -94,7 +95,7 @@ export class ParchmentBoard implements MissionBoardView {
       { className: `quest-sheet ${className}`, attrs: { "data-mission": mission.missionId, "aria-label": mission.name } },
       el("h2", {}, mission.name),
       picture && el("img", { className: "quest-picture", attrs: { src: picture, alt: "" } }),
-      el("p", { className: "quest-prize" }, icon(COIN_ICON, PRIZE_ICON_SIZE), el("span", {}, mission.reward.join(" · "))),
+      el("p", { className: "quest-prize" }, goldIcon(PRIZE_ICON_SIZE), el("span", {}, mission.reward.join(" · "))),
       el(
         "p",
         { className: "quest-guards" },

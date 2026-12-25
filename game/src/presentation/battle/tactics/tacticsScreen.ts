@@ -75,8 +75,8 @@ export class TacticsScreen implements TacticalView {
     // The bar is drawn again whenever what it shows changes; the look's picker, the options and the tools move into each new bar, keeping their state.
     this.lookSlot = el("div", { className: "battle-look-slot" });
     this.optionsSlot = el("div", { className: "battle-options-slot" });
-    this.toolsSlot = el("div", { className: "battle-options-slot" });
-    this.historySlot = el("div", { className: "battle-options-slot" });
+    this.toolsSlot = el("div", { className: "battle-options-slot trays-left" });
+    this.historySlot = el("div", { className: "battle-options-slot trays-left" });
     this.slots = {
       bar: el("div", { className: "battle-bar-slot" }),
       panel: el("div", { className: "side-slot first" }),
@@ -310,13 +310,13 @@ export class TacticsScreen implements TacticalView {
     return el(
       "header",
       { className: "battle-bar" },
+      this.toolsSlot,
+      this.historySlot,
       el("span", { className: "battle-title" }, model.title),
       el("span", { className: "tactics-heading", attrs: { "data-testid": "round" } }, model.heading),
       model.turn ? el("span", { className: `tactics-turn${model.yourTurn ? " yours" : ""}`, attrs: { "data-testid": "turn" } }, model.turn) : null,
       this.lookSlot,
       el("span", { className: "grow" }),
-      this.toolsSlot,
-      this.historySlot,
       this.optionsSlot,
       model.retreat ? this.action(model.retreat, "plain-button") : null,
       ...model.actions.map((action, index) => this.action(action, index === model.actions.length - 1 ? "fight-button" : "plain-button")),

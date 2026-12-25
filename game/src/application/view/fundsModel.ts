@@ -3,28 +3,27 @@ import { wagesOwed } from "../../domain/model/fighter";
 import { billTotal } from "../../domain/rules/ruleset";
 import type { CampaignContext } from "../campaignContext";
 import { upkeepBill } from "../queries";
-import type { FundsModel, LedgerModel } from "./viewModel";
+import type { FundsModel, LedgerModel, LedgerRowModel } from "./viewModel";
 import { capitalised, fighterName, improvementName, lootName, money, signed } from "./words";
 
 export function fundsModel(state: CampaignState, context: CampaignContext): FundsModel {
   return {
-    label: money(state.funds, context),
-    note: fundsNote(state, context),
+    amount: String(state.funds),
+    currency: context.theme.skin.currencyName,
+    perTurn: perTurnModel(state, context),
     ledger: state.phase === "aftermath" ? null : ledgerModel(state, context),
     stash: state.warband.stash.map((item) => ({ name: lootName(context, item.lootId), amount: `×${item.amount}` })),
   };
 }
 
-function fundsNote(state: CampaignState, context: CampaignContext): string {
-  switch (state.phase) {
-    case "aftermath":
-      return `${signed(state.lastAftermath?.fundsGained ?? 0)} from this mission`;
-    case "camp":
-    case "board":
-      return `Arrived with ${state.ledger.opening}`;
-    case "muster":
-      return `Due after: ${billTotal(upkeepBill(context, state, state.musterSelection))}`;
-  }
+/** The buildings' keep and the wages of a band that all stays in camp: the least a turn costs. */
+function perTurnModel(state: CampaignState, context: CampaignContext): LedgerRowModel {
+  return ledgerRow("Each turn, with nobody sent out", -billTotal(upkeepBill(context, state, [])));
+}
+
+/** A sum that comes in or goes out: green for a gain, red for a loss. */
+function ledgerRow(label: string, amount: number): LedgerRowModel {
+  return { label, amount: signed(amount), tone: amount < 0 ? "ember" : "green" };
 }
 
 function ledgerModel(state: CampaignState, context: CampaignContext): LedgerModel {
@@ -36,11 +35,7 @@ function ledgerModel(state: CampaignState, context: CampaignContext): LedgerMode
     heading: "Ledger",
     rows: [
       { label: "When you arrived", amount: String(state.ledger.opening), tone: "plain" },
-      ...state.ledger.entries.map((entry) => ({
-        label: ledgerLabel(entry, state, context),
-        amount: signed(entry.amount),
-        tone: entry.amount < 0 ? ("ember" as const) : ("green" as const),
-      })),
+      ...state.ledger.entries.map((entry) => ledgerRow(ledgerLabel(entry, state, context), entry.amount)),
     ],
     totalLabel: "In the coffer now",
     total: String(state.funds),

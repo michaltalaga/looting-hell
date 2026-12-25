@@ -59,7 +59,7 @@
 .after-battle-title {
   position: absolute;
   top: 18px;
-  left: 26px;
+  left: calc(26px + var(--tools-room));
   max-width: 440px;
   display: grid;
   gap: 2px;
@@ -516,7 +516,7 @@
   [data-phase="known"] .after-battle-foot {
     flex-wrap: wrap;
   }
-  /* The title stands under the gold and the way out, on a shade of its own. */
+  /* The title stands under the gold and the options, on a shade of its own. */
   .after-battle-title {
     top: 0;
     left: 0;

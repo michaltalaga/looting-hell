@@ -3,7 +3,6 @@ import type { LaidBoard, MissionBoardView } from "../dom/board/missionBoardView"
 import { PICKED } from "../dom/clicks";
 import type { Emit } from "../dom/elements";
 import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
-import { logo } from "../dom/logo";
 import { campCard } from "./campCards";
 import "./camp.css";
 import type { CampListener } from "./campMoments";
@@ -60,7 +59,6 @@ export class CampScreen {
   private warband: string | null = null;
   /** Where in this warband's camp the player is, whatever it is drawn in. */
   private whereabouts = new Whereabouts();
-  private readonly logo = logo();
   private readonly statuses = new StatusFold();
   /** The missions laid out to be read, and where; null while the player is about the camp. */
   private laid: LaidBoard | null = null;
@@ -274,7 +272,7 @@ export class CampScreen {
     this.scene?.show(sceneModelOf(model, this.selected));
     this.element.setAttribute("aria-label", model.homeName);
     const parts = [
-      el("div", { className: "camp-top" }, this.logo, this.isStoodIn ? this.toMissions(model) : null),
+      this.isStoodIn ? this.toMissions(model) : null,
       card ? el("aside", { className: "camp-card-slot", attrs: { "aria-label": "Chosen" } }, card, this.closeButton()) : null,
     ];
     this.hud.replaceChildren(...parts.filter((part): part is HTMLElement => part !== null));
@@ -282,7 +280,7 @@ export class CampScreen {
 
   /** Leaves for the board of missions, for a player who can't click the one standing in the camp. */
   private toMissions(model: CampScreenModel): HTMLButtonElement {
-    const button = actionButton(model.toMissions, this.emit, "button button-primary button-small");
+    const button = actionButton(model.toMissions, this.emit, "button button-primary button-small camp-to-missions");
     button.append(icon(ARROW_ICON, 18));
     return button;
   }

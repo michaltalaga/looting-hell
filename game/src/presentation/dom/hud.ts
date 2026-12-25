@@ -1,16 +1,18 @@
 import type { DebugModel, FundsModel, LedgerModel, StrategicViewModel } from "../../application/view/viewModel";
 import type { Emit } from "./elements";
-import { COIN_ICON, WRENCH_ICON, actionButton, el, icon } from "./elements";
+import { WRENCH_ICON, actionButton, el, icon } from "./elements";
+import { goldIcon } from "./goldIcon";
 import { HistoryTray } from "./historyTray";
 import { Tray } from "./tray";
 import "./debugTools.css";
 import "./hud.css";
 
-const DOOR_ICON = ["M13 4H5v16h8", "M10 12h10", "M16 8l4 4-4 4"];
+const GOLD_ICON_SIZE = 40;
 
 /**
- * What floats over every screen between fights, in its top right corner: the band's gold, which opens the ledger,
- * debug mode's tools and the way back to earlier moments for a player allowed them, the options given, and the way out to the main menu.
+ * What floats over every screen between fights. In the top right corner the band's gold, which opens the ledger, and the
+ * options; in the top left one, out of a player's way, what only whoever makes the game is given: debug mode's tools and
+ * the way back to earlier moments.
  */
 export class Hud {
   private readonly funds = new Tray("coffer");
@@ -22,18 +24,18 @@ export class Hud {
     this.options = options;
   }
 
-  render(model: Pick<StrategicViewModel, "funds" | "debug" | "history" | "toMainMenu">, emit: Emit): HTMLElement {
-    const toMainMenu = actionButton(model.toMainMenu, emit, "button button-small hud-menu");
-    toMainMenu.prepend(icon(DOOR_ICON, 18));
-    return el("div", { className: "hud" }, this.fundsTray(model.funds), model.debug && this.debugTray(model.debug, emit), model.history && this.history.render(model.history, emit), ...this.options, toMainMenu);
+  render({ funds, debug, history }: Pick<StrategicViewModel, "funds" | "debug" | "history">, emit: Emit): HTMLElement {
+    const tools = [...(debug ? [this.debugTray(debug, emit)] : []), ...(history ? [this.history.render(history, emit)] : [])];
+    return el("div", { className: "hud" }, tools.length > 0 && el("div", { className: "hud-tools trays-left" }, ...tools), el("div", { className: "hud-corner" }, this.fundsTray(funds), ...this.options));
   }
 
-  private fundsTray({ label, note, ledger, stash }: FundsModel): HTMLElement {
+  private fundsTray({ amount, currency, perTurn, ledger, stash }: FundsModel): HTMLElement {
     const face = [
-      el("span", { className: "coffer-token" }, icon(COIN_ICON)),
-      el("span", { className: "funds", attrs: { "data-testid": "funds" } }, el("span", { className: "funds-amount" }, label), el("span", { className: "muted small" }, note)),
+      goldIcon(GOLD_ICON_SIZE, currency),
+      el("span", { className: "funds-amount", attrs: { "data-testid": "funds" } }, amount),
+      el("span", { className: `funds-per-turn tone-${perTurn.tone}`, attrs: { "data-testid": "per-turn", title: perTurn.label } }, `(${perTurn.amount})`),
     ];
-    return this.funds.render(ledger?.heading ?? label, face, ledger ? [ledgerTable(ledger), el("p", { className: "muted small" }, ledger.note), ...stashList(stash)] : []);
+    return this.funds.render(ledger?.heading ?? currency, face, ledger ? [ledgerTable(ledger), el("p", { className: "muted small" }, ledger.note), ...stashList(stash)] : []);
   }
 
   private debugTray(model: DebugModel, emit: Emit): HTMLElement {

@@ -32,7 +32,7 @@
 }
 .muster-title {
   top: 18px;
-  left: 28px;
+  left: calc(28px + var(--tools-room));
   text-shadow: 0 2px 10px #000, 0 0 30px #000;
 }
 .muster-title h1 {

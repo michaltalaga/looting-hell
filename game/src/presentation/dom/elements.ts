@@ -71,12 +71,6 @@ export function icon(paths: readonly string[], size = 22): SVGSVGElement {
   return svg;
 }
 
-export const COIN_ICON = [
-  "M5 7a7 3 0 1 0 14 0a7 3 0 1 0 -14 0",
-  "M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7",
-  "M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5",
-];
-
 /** Marks what debug mode offers. */
 export const WRENCH_ICON = ["M14.7 6.3a4 4 0 0 0-5.3 5.3L3.5 17.5a2.1 2.1 0 0 0 3 3l5.9-5.9a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.4-.6-.6-2.4z"];
 

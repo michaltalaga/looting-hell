@@ -4,7 +4,8 @@ import { bandTogether, nobodyTogether } from "../camp/bandTogether";
 import type { StandingBand } from "../camp/bandTogether";
 import type { CampStyle, CampStyles } from "../camp/campStyles";
 import { SideBySide } from "../camp/sideBySide";
-import { COIN_ICON, el, HOURGLASS_ICON, icon } from "../dom/elements";
+import { el, HOURGLASS_ICON, icon } from "../dom/elements";
+import { goldIcon } from "../dom/goldIcon";
 import { logo } from "../dom/logo";
 import { optionSwitch } from "../dom/optionSwitch";
 import "../dom/styles.css";
@@ -208,7 +209,7 @@ function facts(funds: string | null, time: string | null): HTMLElement {
   return el(
     "p",
     { className: "troop-facts num" },
-    funds && el("span", { className: "troop-fact gold" }, icon(COIN_ICON, FACT_ICON_SIZE), funds),
+    funds && el("span", { className: "troop-fact gold" }, goldIcon(FACT_ICON_SIZE), funds),
     time && el("span", { className: "troop-fact" }, icon(HOURGLASS_ICON, FACT_ICON_SIZE), time),
   );
 }

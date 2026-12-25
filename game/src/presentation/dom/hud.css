@@ -1,55 +1,79 @@
-/* What floats over every screen between fights: the gold, debug mode's tools and the way out, in the top right corner. */
+/* What floats over every screen between fights: the gold and the options in the top right corner, what only whoever makes the game is given in the top left one. */
 .app {
-  /* How much of a screen's top the HUD takes, for what stands under it. */
+  /* How much of a screen's top the HUD takes, for what stands under it, and how much of its left the tools do, for what stands beside them. */
   --hud-room: 78px;
+  --tools-room: 0px;
+}
+.app:has(> .hud > .hud-tools) {
+  --tools-room: 100px;
 }
 .hud {
   position: absolute;
   z-index: 10;
   top: 14px;
+  left: 20px;
   right: 20px;
+  display: flex;
+  justify-content: space-between;
+  /* Between its corners the screen under it is clicked. */
+  pointer-events: none;
+}
+/* Its trays open under it, not under the button clicked. */
+.hud-tools,
+.hud-corner {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 44px;
+  pointer-events: auto;
 }
+.hud-corner {
+  gap: 12px;
+  margin-left: auto;
+}
+/* The gold stands bare over whatever is behind it, on nothing but its own shadow. */
 .coffer-toggle {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 48px;
-  padding: 5px 14px 5px 10px;
-  border: 1px solid #6b5230;
-  border-radius: 6px;
-  background: rgb(36 27 18 / 0.92);
+  gap: 8px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
   color: var(--gold);
   font: inherit;
-  text-align: left;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1;
+  text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 12px #000, 0 0 24px #000;
   cursor: pointer;
+}
+.coffer-toggle .gold-icon {
+  filter: drop-shadow(0 1px 3px #000) drop-shadow(0 0 8px rgb(0 0 0 / 0.7));
 }
 .coffer-toggle:disabled {
   cursor: default;
 }
-.coffer-token {
-  display: grid;
-}
-.funds {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.15;
-}
 .funds-amount {
-  font-size: 1.25rem;
-  font-weight: 600;
-  font-variant-numeric: lining-nums tabular-nums;
+  font-size: 1.6rem;
+}
+.funds-per-turn {
+  font-size: 1.15rem;
+}
+.funds-per-turn.tone-ember {
+  color: #ef6a4c;
+}
+.funds-per-turn.tone-green {
+  color: #a9c95a;
 }
 .coffer-toggle:hover:not(:disabled),
 .coffer-toggle[aria-expanded="true"] {
-  border-color: var(--gold);
-  color: var(--gold);
+  filter: brightness(1.2);
 }
 .coffer-toggle:focus-visible {
+  border-radius: 4px;
   outline: 2px solid var(--gold);
-  outline-offset: 2px;
+  outline-offset: 4px;
 }
 .coffer-tray {
   width: min(340px, calc(100vw - 16px));
@@ -61,21 +85,16 @@
 @media (max-width: 900px) {
   .hud {
     top: 8px;
+    left: 8px;
     right: 8px;
-    gap: 6px;
   }
-  .hud .coffer-toggle {
-    gap: 6px;
-    padding: 3px 8px;
+  .hud-corner {
+    gap: 8px;
   }
-  .hud .funds-amount {
-    font-size: 1.05rem;
+  .funds-amount {
+    font-size: 1.35rem;
   }
-}
-/* On a phone the way out is its door alone; its name is still there for a screen reader. */
-@media (max-width: 600px) {
-  .hud .hud-menu {
-    gap: 0;
-    font-size: 0;
+  .funds-per-turn {
+    font-size: 1rem;
   }
 }

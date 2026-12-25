@@ -14,7 +14,7 @@ const debug = (page: Page) => page.getByTestId("debug");
 
 test("a guest's camp offers no debug tools", async ({ page }) => {
   await startGame(page);
-  await expect(funds(page)).toContainText("500 gold");
+  await expect(funds(page)).toHaveText("500");
   await expect(debug(page)).toHaveCount(0);
   await band(page).last().click();
   await expect(page.locator("[data-fighter-card]")).toBeVisible();
@@ -119,14 +119,14 @@ test.describe("on the computer that serves the game", () => {
     await tent.getByRole("button", { name: "Remove" }).click();
     await expect(tent).toContainText("Not built");
     await expect(tent.getByTestId("building-tools")).toHaveCount(0);
-    await expect(funds(page)).toContainText("500 gold");
+    await expect(funds(page)).toHaveText("500");
   });
 });
 
 test("an admin adds gold in debug mode on any screen, and finds it saved", async ({ page }) => {
   await signInAs(page);
   await startGame(page);
-  await expect(funds(page)).toContainText("500 gold");
+  await expect(funds(page)).toHaveText("500");
 
   await debug(page).getByRole("button", { name: "Debug" }).click();
   const tray = debug(page).getByRole("group", { name: "Debug" });
@@ -134,9 +134,9 @@ test("an admin adds gold in debug mode on any screen, and finds it saved", async
   await expect(page).toHaveScreenshot("debug-open.png", KIT_LAYOUT);
 
   await tray.getByRole("button", { name: "+100 gold" }).click();
-  await expect(funds(page)).toContainText("600 gold");
+  await expect(funds(page)).toHaveText("600");
   await tray.getByRole("button", { name: "+1000 gold" }).click();
-  await expect(funds(page)).toContainText("1600 gold");
+  await expect(funds(page)).toHaveText("1600");
   await page.keyboard.press("Escape");
   await expect(tray).toBeHidden();
   await expect(await coffer(page)).toContainText("Added in debug mode+100");
@@ -147,8 +147,8 @@ test("an admin adds gold in debug mode on any screen, and finds it saved", async
   await saved;
   await page.reload();
   await expect(page.getByTestId("muster-screen")).toBeVisible();
-  await expect(funds(page)).toContainText("1600 gold");
+  await expect(funds(page)).toHaveText("1600");
   await debug(page).getByRole("button", { name: "Debug" }).click();
   await debug(page).getByRole("button", { name: "+100 gold" }).click();
-  await expect(funds(page)).toContainText("1700 gold");
+  await expect(funds(page)).toHaveText("1700");
 });

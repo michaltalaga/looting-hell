@@ -24,7 +24,7 @@ test("a moment saved under a name is gone back to as often as wanted, even after
   await page.keyboard.press("Escape");
 
   await (await building(page, "gaping-jaw")).getByRole("button", { name: /160 gold/ }).click();
-  await expect(funds(page)).toContainText("340 gold");
+  await expect(funds(page)).toHaveText("340");
   await chooseMission(page);
   await page.getByRole("button", { name: "Quick battle" }).click();
   await learnAll(page);
@@ -40,7 +40,7 @@ test("a moment saved under a name is gone back to as often as wanted, even after
     await page.reload();
     await (await openHistory(page)).getByRole("button", { name: "Go back: All six, unhurt" }).click();
     await expect(tray(page)).toBeHidden();
-    await expect(funds(page)).toContainText("500 gold");
+    await expect(funds(page)).toHaveText("500");
     await expect(band(page)).toHaveCount(6);
   }
 });
@@ -61,7 +61,7 @@ test("with nothing saved, the player goes back to before the last battle, the on
   const team = lineUp(page).and(page.locator('[aria-pressed="true"]'));
   const first = await team.count();
   await quickBattle(page);
-  const gold = /\d+ gold/.exec(await funds(page).innerText())?.[0] ?? "no gold shown";
+  const gold = await funds(page).innerText();
   await takeMission(page);
   await quickBattle(page);
   await page.reload();
@@ -70,11 +70,11 @@ test("with nothing saved, the player goes back to before the last battle, the on
   await expect(battles).toHaveCount(2);
   await battles.first().click();
   await expect(page.getByTestId("muster-screen")).toBeVisible();
-  await expect(funds(page)).toContainText(gold);
+  await expect(funds(page)).toHaveText(gold);
   await openHistory(page);
   await battles.last().click();
   await expect(page.getByTestId("muster-screen")).toBeVisible();
-  await expect(funds(page)).toContainText("500 gold");
+  await expect(funds(page)).toHaveText("500");
   await expect(team).toHaveCount(first);
 
   await (await openHistory(page)).locator(".history-battles").getByRole("button", { name: "Go back: The beginning" }).click();

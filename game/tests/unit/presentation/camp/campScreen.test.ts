@@ -130,10 +130,11 @@ describe("the camp screen", () => {
     expect(made.standIn).toEqual([]);
   });
 
-  it("has nothing to click beside its logo: what can be done here stands in the camp", async () => {
+  it("has neither a logo nor buttons over it: what can be done here stands in the camp", async () => {
     open();
     await settle();
-    expect(element.querySelector(".camp-top button")).toBeNull();
+    expect(element.querySelector('img[alt="Looting Hell"]')).toBeNull();
+    expect(element.querySelector("button")).toBeNull();
   });
 
   it("makes the camp again for another warband", async () => {
@@ -237,13 +238,6 @@ describe("the camp screen", () => {
     open({ styles: drawnBy(() => Promise.resolve(failing)) });
     await settle();
     expect(sceneNow("standIn").element.isConnected).toBe(true);
-  });
-
-  it("shows the game's logo as a sign that leads nowhere", () => {
-    open();
-    const sign = element.querySelector('img[alt="Looting Hell"]');
-    expect(sign).not.toBeNull();
-    expect(sign?.closest("a, button")).toBeNull();
   });
 
   it("opens the card of what is picked in the camp, and closes it on Escape", async () => {

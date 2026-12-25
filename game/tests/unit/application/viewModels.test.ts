@@ -14,7 +14,8 @@ import type { AftermathRecord } from "../../../src/domain/model/aftermath";
 import { DIVINE } from "../../../src/themes/divine/divineTheme";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
-import { hireCost } from "../../../src/application/queries";
+import { billTotal } from "../../../src/domain/rules/ruleset";
+import { hireCost, upkeepBill } from "../../../src/application/queries";
 import { context, fighterNamed, inPhase, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
 
 const ctx = context();
@@ -67,18 +68,22 @@ describe("words", () => {
 describe("funds", () => {
   it("tells what the band has, and where it came from and went", () => {
     const funds = fundsModel(camp, ctx);
-    expect(funds).toMatchObject({ label: "500 gold", note: "Arrived with 500", ledger: { total: "500" }, stash: [] });
+    expect(funds).toMatchObject({ amount: "500", currency: "gold", ledger: { total: "500" }, stash: [] });
   });
 
-  it("notes what falls due after a mission while its team is picked", () => {
-    // The tavern's keep (8) and everyone's wage on a mission (0 + 15 + 12 + 18 + 12 + 12).
-    expect(fundsModel(mustered(ctx, withLevels(camp, { "gaping-jaw": 1 })), ctx).note).toBe("Due after: 77");
+  it("tells what a turn costs with nobody sent out: the buildings' keep and the wages of those who stay, no mission's", () => {
+    const withTavern = withLevels(camp, { "gaping-jaw": 1 });
+    const everyoneStays = upkeepBill(ctx, withTavern, []);
+    expect(everyoneStays.buildings).toBeGreaterThan(0);
+    expect(everyoneStays.wages).toBeGreaterThan(0);
+    const cost = { amount: signed(-billTotal(everyoneStays)), tone: "ember" };
+    expect(fundsModel(withTavern, ctx).perTurn).toMatchObject(cost);
+    expect(fundsModel(mustered(ctx, withTavern), ctx).perTurn).toMatchObject(cost);
   });
 
-  it("notes a battle's gain in the aftermath, with no ledger until it is entered at home", () => {
+  it("has no ledger after a battle until the takings are entered at home", () => {
     const fought = run(mustered(ctx, camp), { type: "recordBattle", report: report(mustered(ctx, camp)) }, ctx);
-    expect(fundsModel(fought, ctx)).toMatchObject({ note: `+${fought.lastAftermath?.fundsGained ?? 0} from this mission`, ledger: null });
-    expect(fundsModel({ ...fought, lastAftermath: null }, ctx).note).toBe("+0 from this mission");
+    expect(fundsModel(fought, ctx).ledger).toBeNull();
     expect(fundsModel(run(fought, { type: "enterCamp" }, ctx), ctx).ledger).not.toBeNull();
   });
 });
@@ -633,10 +638,6 @@ describe("strategic view model", () => {
     expect(strategicViewModel(camp, ctx, { notice: null, busy: false }).uiKit).toBe(camp.warband.typeId);
   });
 
-  it("offers the way out to the main menu on every screen", () => {
-    for (const state of [camp, mustered(ctx, camp)]) expect(strategicViewModel(state, ctx, { notice: null, busy: false }).toMainMenu).toMatchObject({ intent: { type: "toMainMenu" }, enabled: true });
-  });
-
   it("offers debug tools only when given some", () => {
     expect(strategicViewModel(camp, ctx, { notice: null, busy: false }).debug).toBeNull();
     const debug = strategicViewModel(camp, ctx, { notice: null, busy: false }, { debugTools: STANDARD_DEBUG_TOOLS }).debug;
@@ -655,7 +656,7 @@ describe("strategic view model", () => {
   it("uses the theme's own words", () => {
     const divine = context(DIVINE);
     const model = strategicViewModel(newCampaign(divine), divine, { notice: null, busy: false });
-    expect(model.funds.label).toBe("30 favour");
+    expect(model.funds).toMatchObject({ amount: "30", currency: "favour" });
     expect(boardModel(newCampaign(divine), divine)).toMatchObject({ heading: "Callings", back: { label: "Back to devotion" } });
     expect(model.screen.kind === "camp" && model.screen.legend[2]?.text).toBe("Devotion only");
   });

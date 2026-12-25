@@ -1,0 +1,6 @@
+.gold-icon {
+  flex: none;
+  width: var(--size);
+  height: var(--size);
+  object-fit: contain;
+}

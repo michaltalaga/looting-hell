@@ -21,8 +21,9 @@ test.beforeEach(async ({ page }) => {
 test("each mission is a parchment on the board, with its picture, its prize and rough word of its guards, whom a watchtower counts", async ({ page }) => {
   const toll = (await missions(page)).locator('[data-mission="toll-gate"]');
   await expect(page.locator("[data-mission]")).toHaveCount(4);
-  for (const picture of await page.locator("[data-mission] img").all()) expect(await picture.evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0);
-  await expect(page.locator("[data-mission] img")).toHaveCount(4);
+  const pictures = page.locator("[data-mission] .quest-picture");
+  for (const picture of await pictures.all()) expect(await picture.evaluate((image: HTMLImageElement) => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0);
+  await expect(pictures).toHaveCount(4);
   await expect(toll).toContainText("100–160 gold");
   await expect(toll).toContainText("Toll-imps, a handful");
   await expect(toll).toContainText("Rough word");
@@ -30,7 +31,7 @@ test("each mission is a parchment on the board, with its picture, its prize and 
 
   await page.getByRole("button", { name: "Back to camp" }).click();
   await (await building(page, "bell-of-alarms")).getByRole("button", { name: /Build/ }).click();
-  await expect(funds(page)).toContainText("300 gold");
+  await expect(funds(page)).toHaveText("300");
   await missions(page);
   await expect(toll).toContainText("Scouted");
   await expect(toll).toContainText("3 × Imp");
@@ -88,7 +89,7 @@ test("the wounded stay behind, and the rest of the last team is picked again", a
 test("on a phone every screen from the camp to after the battle keeps its top menu in sight, and its ways on", async ({ page }) => {
   const toCamp = page.getByRole("button", { name: "Back to camp" });
   const expectInSight = async (...parts: readonly Locator[]) => {
-    for (const part of [page.getByRole("button", { name: "Main menu" }), ...parts]) await expect(part).toBeInViewport({ ratio: 1 });
+    for (const part of [funds(page), page.getByRole("button", { name: "Options" }), ...parts]) await expect(part).toBeInViewport({ ratio: 1 });
     expect(await standsStill(page)).toBe(true);
   };
   await page.setViewportSize(PHONE);

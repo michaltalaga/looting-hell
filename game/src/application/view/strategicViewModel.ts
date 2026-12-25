@@ -8,14 +8,12 @@ import type { CampAids } from "./campModel";
 import { campModel } from "./campModel";
 import { fundsModel } from "./fundsModel";
 import { musterModel } from "./musterModel";
-import type { ActionModel, HistoryModel, ScreenModel, StatisticsModel, StrategicViewModel } from "./viewModel";
+import type { HistoryModel, ScreenModel, StatisticsModel, StrategicViewModel } from "./viewModel";
 
 export interface ViewStatus {
   readonly notice: string | null;
   readonly busy: boolean;
 }
-
-const TO_MAIN_MENU: ActionModel = { label: "Main menu", intent: { type: "toMainMenu" }, enabled: true, reason: null };
 
 /** What is offered beside the game for testing it. */
 export interface TestingAids extends CampAids {
@@ -30,7 +28,6 @@ export function strategicViewModel(state: CampaignState, context: CampaignContex
   return {
     screen: screenModel(state, context, status.busy, campAids),
     funds: fundsModel(state, context),
-    toMainMenu: TO_MAIN_MENU,
     notice: status.notice,
     busy: status.busy,
     uiKit: state.warband.typeId,

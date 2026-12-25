@@ -122,9 +122,6 @@
   font-weight: 700;
   text-align: center;
 }
-.quest-prize svg {
-  flex: none;
-}
 .quest-guards {
   display: flex;
   flex-direction: column;

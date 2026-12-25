@@ -25,10 +25,10 @@ test("a band starts with its leader alone, and gold to recruit the rest", async 
   await expect(page).toHaveScreenshot("leader-only.png", LAYOUT_ONLY);
   await leadWarband(page, "Mad Meg's mob");
   await expect(band(page)).toHaveCount(1);
-  await expect(funds(page)).toContainText("855 gold");
+  await expect(funds(page)).toHaveText("855");
   await (await hires(page)).getByRole("button", { name: /Hire a rioter/ }).click();
   await expect(band(page)).toHaveCount(2);
-  await expect(funds(page)).toContainText("790 gold");
+  await expect(funds(page)).toHaveText("790");
 });
 
 test("a band starts experienced, every fighter a few levels up", async ({ page }) => {
@@ -37,7 +37,7 @@ test("a band starts experienced, every fighter a few levels up", async ({ page }
   const fighters = band(page);
   await expect(fighters).toHaveCount(6);
   await expect(fighters.filter({ hasText: /Level [3-5]/ })).toHaveCount(6);
-  await expect(funds(page)).toContainText("600 gold");
+  await expect(funds(page)).toHaveText("600");
 });
 
 test("everybody is drawn at one size, a leader alone as those in a whole band, however large the window", async ({ page }) => {

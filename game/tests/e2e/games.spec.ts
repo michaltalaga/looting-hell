@@ -47,7 +47,7 @@ test("a guest starts a game with the warband they choose, and finds it in their 
 
   await newGame(page, "Landsknecht company");
   await troop(page, "Landsknecht company").getByRole("button", { name: "Continue" }).click();
-  await expect(funds(page)).toContainText("600 gold");
+  await expect(funds(page)).toHaveText("600");
 });
 
 // Its camp and its mission are opened too, which are quicker without 3D.
@@ -72,10 +72,10 @@ test.describe("in a browser without 3D", () => {
     const saved = page.waitForResponse(isSave);
     await page.getByRole("button", { name: "Quick battle" }).click();
     await saved;
-    const gold = (await funds(page).textContent()) ?? "";
+    const gold = await funds(page).innerText();
     await page.goto("/games");
     await expect(mob).toContainText("After 1 battle");
-    await expect(mob).toContainText(/\d+ gold/.exec(gold)?.[0] ?? "no gold told");
+    await expect(mob).toContainText(`${gold} gold`);
   });
 });
 

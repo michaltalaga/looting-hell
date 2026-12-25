@@ -116,9 +116,11 @@ export interface LedgerModel {
 
 /** What the band has to spend, shown over every screen; opened, it tells where it came from and went. */
 export interface FundsModel {
-  readonly label: string;
-  /** What is to know about it now, such as what falls due after the mission. */
-  readonly note: string;
+  readonly amount: string;
+  /** What it is counted in, such as "gold", for whoever can't see its icon. */
+  readonly currency: string;
+  /** What it changes by each turn by itself, whoever is sent on a mission and whatever that brings left out. */
+  readonly perTurn: LedgerRowModel;
   /** Null right after a battle, whose gains and wages are entered only on the way home. */
   readonly ledger: LedgerModel | null;
   readonly stash: readonly { readonly name: string; readonly amount: string }[];
@@ -457,8 +459,6 @@ export interface StatisticsModel {
 export interface StrategicViewModel {
   readonly screen: ScreenModel;
   readonly funds: FundsModel;
-  /** Leaves the game, which is saved as it is played, for the main menu. */
-  readonly toMainMenu: ActionModel;
   readonly notice: string | null;
   readonly busy: boolean;
   /** The warband whose UI kit the screens wear, by its type's id; a piece it has no kit for keeps the game's own look. */

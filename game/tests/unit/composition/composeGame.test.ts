@@ -104,7 +104,7 @@ describe("composition root", () => {
     const before = game.session.state.funds;
     tester.view.perform(addGold.intent);
     expect(tester.store.load()?.funds).toBeGreaterThan(before);
-    expect(tester.view.last.funds.label).toBe(`${tester.store.load()?.funds} gold`);
+    expect(tester.view.last.funds.amount).toBe(String(tester.store.load()?.funds));
   });
 
   it("offers to give fighters statuses only when the host allows it, debug mode or not", () => {

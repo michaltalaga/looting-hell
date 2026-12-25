@@ -79,7 +79,7 @@ const open = (selector: string) => {
 describe("DOM strategic view: camp", () => {
   it("draws the camp's buildings and band, and the gold over them", async () => {
     await show(modelOf(withLevels(camp, { "gaping-jaw": 1, "cauldron-forge": 1, reliquary: 1 })));
-    expect(testId("funds").textContent).toContain("500 gold");
+    expect(testId("funds").textContent).toBe("500");
     expect(testId("camp-scene").querySelectorAll("[data-plot]")).toHaveLength(6);
     expect(testId("camp-scene").querySelectorAll(".status-built")).toHaveLength(2);
     expect(root.querySelector(".app")?.getAttribute("aria-busy")).toBe("false");
@@ -104,11 +104,9 @@ describe("DOM strategic view: camp", () => {
     button("Hire a rioter").click();
     open('[data-plot="gaping-jaw"]');
     root.querySelector<HTMLButtonElement>('[data-improvement="gaping-jaw"] button')?.click();
-    button("Main menu").click();
     expect(intents).toEqual([
       { type: "hire", recruitId: "rioter" },
       { type: "raise", improvementId: "gaping-jaw" },
-      { type: "toMainMenu" },
     ]);
   });
 
@@ -159,8 +157,8 @@ describe("DOM strategic view: board of missions", () => {
     expect(sheets[0]?.textContent).toContain("100–160 gold");
     expect(sheets[0]?.textContent).toContain("Toll-imps: 3");
     expect(sheets[0]?.textContent).toContain("3 × Imp");
-    expect(sheets[0]?.querySelector("img")?.getAttribute("src")).toBe("toll-gate.webp");
-    expect(sheets[1]?.querySelector("img")).toBeNull();
+    expect(sheets[0]?.querySelector(".quest-picture")?.getAttribute("src")).toBe("toll-gate.webp");
+    expect(sheets[1]?.querySelector(".quest-picture")).toBeNull();
     // Nothing on the sheet says to click it, but its button is named for whoever has the page read to them.
     expect(sheets[1]?.querySelector("button")?.textContent).toBe("");
     expect(sheets[1]?.querySelector("button")?.getAttribute("aria-label")).toBe("Strip the burning chapel");
@@ -449,6 +447,24 @@ describe("DOM strategic view: the game's look", () => {
 describe("DOM strategic view: the gold", () => {
   const tray = () => root.querySelector<HTMLElement>(".coffer-tray");
 
+  it("is a sign, the sum and what a turn costs, on any screen", () => {
+    for (const state of [camp, mustered(ctx, camp)]) {
+      const model = modelOf(state);
+      view.render(model);
+      const gold = root.querySelector(".coffer-toggle");
+      expect(gold?.querySelector("img")?.alt).toBe("gold");
+      expect(gold?.textContent).toBe(`500(${model.funds.perTurn.amount})`);
+      expect(testId("per-turn").classList).toContain("tone-ember");
+    }
+  });
+
+  it("shows a gain in green", () => {
+    const model = modelOf(camp);
+    view.render({ ...model, funds: { ...model.funds, perTurn: { label: "Each turn", amount: "+12", tone: "green" } } });
+    expect(testId("per-turn").textContent).toBe("(+12)");
+    expect(testId("per-turn").classList).toContain("tone-green");
+  });
+
   it("opens the ledger and the stash over any screen", () => {
     const stashed = { ...camp, warband: { ...camp.warband, stash: [{ lootId: "gilded-lead-cloak", amount: 1 }] } };
     for (const state of [stashed, mustered(ctx, stashed)]) {
@@ -475,6 +491,7 @@ describe("DOM strategic view: the gold", () => {
 describe("DOM strategic view: debug mode", () => {
   const withDebug = (state: CampaignState) => strategicViewModel(state, ctx, { notice: null, busy: false }, { debugTools: STANDARD_DEBUG_TOOLS });
   const debugMenu = () => root.querySelector<HTMLElement>("[data-testid=debug]");
+  const tools = () => root.querySelector(".hud-tools");
   const tray = () => root.querySelector<HTMLElement>(".debug-tray");
   const toggle = () => {
     const found = root.querySelector<HTMLButtonElement>(".debug-toggle");
@@ -485,11 +502,13 @@ describe("DOM strategic view: debug mode", () => {
   it("shows no debug tools to a player not allowed them", async () => {
     await show(modelOf(camp));
     expect(debugMenu()).toBeNull();
+    expect(tools()).toBeNull();
   });
 
-  it("puts the tools beside the funds, folded away until the wrench is clicked, and sends each one's intent", async () => {
+  it("puts the tools in a corner of their own, folded away until the wrench is clicked, and sends each one's intent", async () => {
     await show(withDebug(camp));
-    expect(debugMenu()?.previousElementSibling?.contains(testId("funds"))).toBe(true);
+    expect(tools()?.contains(debugMenu())).toBe(true);
+    expect(tools()?.contains(testId("funds"))).toBe(false);
     expect(tray()?.hidden).toBe(true);
     toggle().click();
     expect(tray()?.hidden).toBe(false);
@@ -650,6 +669,14 @@ describe("DOM strategic view: the way back", () => {
     button("Save this moment").click();
     expect(intents).toEqual([{ type: "keepMoment", name: "After 1 battle" }, { type: "keepMoment", name: "Before the bridge" }]);
     expect(tray()?.hidden).toBe(false);
+  });
+
+  it("is closed by Escape right after a moment was saved, as the button keeps the focus", () => {
+    openTray(HISTORY);
+    button("Save this moment").focus();
+    view.render(withHistory({ ...HISTORY, kept: [] }));
+    document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    expect(tray()?.hidden).toBe(true);
   });
 
   it("offers only what there is to go back to in a new game", () => {

@@ -10,7 +10,8 @@
   text-shadow: none !important;
 }
 
-svg {
+svg,
+.gold-icon {
   visibility: hidden;
 }
 
@@ -21,6 +22,8 @@ p,
 li,
 button,
 th,
-td {
+td,
+.funds-amount,
+.funds-per-turn {
   background-color: #b8b4aa;
 }

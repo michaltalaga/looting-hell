@@ -11,7 +11,7 @@ const GEAR = [
 const ICON_SIZE = 20;
 const HEADING = "Options";
 
-/** Something else a page opens from its options, such as the campaign's statistics. */
+/** Something else a page opens from its options, such as the campaign's statistics or the main menu. */
 export interface OptionsLink {
   readonly label: string;
   readonly open: () => void;
@@ -24,7 +24,7 @@ export class OptionsTray {
 
   constructor(options: OfferedOptions, links: readonly OptionsLink[] = []) {
     this.panel = new OptionsPanel(options);
-    this.tray.render(HEADING, [icon(GEAR, ICON_SIZE)], [this.panel.element, ...links.map((link) => this.link(link))]);
+    this.tray.render(HEADING, [icon(GEAR, ICON_SIZE)], [this.panel.element, ...(links.length > 0 ? [el("div", { className: "options-links" }, ...links.map((link) => this.link(link)))] : [])]);
   }
 
   get element(): HTMLElement {

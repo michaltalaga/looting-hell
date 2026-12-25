@@ -27,7 +27,7 @@ export class HistoryTray {
 function saveForm({ label, name }: HistoryModel["keep"], emit: Emit): HTMLElement {
   const input = el("input", { className: "history-name", attrs: { type: "text", maxlength: String(LONGEST_NAME), "aria-label": "Name of this moment", "data-focus": "history-name" } });
   input.value = name;
-  const form = el("form", { className: "history-save" }, input, el("button", { className: "button button-small", attrs: { type: "submit" } }, label));
+  const form = el("form", { className: "history-save" }, input, el("button", { className: "button button-small", attrs: { type: "submit", "data-focus": "history-keep" } }, label));
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     emit({ type: "keepMoment", name: input.value });

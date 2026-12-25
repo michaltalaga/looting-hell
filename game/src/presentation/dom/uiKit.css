@@ -18,7 +18,7 @@
   --ink: var(--kit-note-ink);
   --accent: var(--kit-note-accent);
 }
-.kit-button .in-kit :is(.button, .tray-button, .coffer-toggle) {
+.kit-button .in-kit :is(.button, .tray-button) {
   --worn: var(--kit-button-normal);
   --lit: var(--kit-button-hover, var(--kit-button-normal));
   --down: var(--kit-button-pressed, var(--kit-button-normal));
@@ -37,7 +37,7 @@
   --ink: var(--kit-main-button-ink);
   --accent: var(--kit-main-button-accent);
 }
-.kit-token .in-kit :is(.coffer-token, .options-toggle) {
+.kit-token .in-kit .options-toggle {
   --worn: var(--kit-token-normal);
   --lit: var(--kit-token-hover, var(--kit-token-normal));
   --down: var(--kit-token-pressed, var(--kit-token-normal));
@@ -49,8 +49,8 @@
 /* How any piece is worn. */
 .kit-card .in-kit .card,
 .kit-note .in-kit :is(.box, .notice),
-.kit-button .in-kit :is(.button, .tray-button, .coffer-toggle),
-.kit-token .in-kit :is(.coffer-token, .options-toggle) {
+.kit-button .in-kit :is(.button, .tray-button),
+.kit-token .in-kit .options-toggle {
   border: 0 solid transparent;
   border-image: var(--worn);
   border-radius: 0;
@@ -71,10 +71,10 @@
   --line: color-mix(in srgb, var(--ink) 35%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 50%, transparent);
 }
-:is(.kit-button, .kit-token) .in-kit :is(.button, .tray-button, .coffer-toggle, .options-toggle):is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled) {
+:is(.kit-button, .kit-token) .in-kit :is(.button, .tray-button, .options-toggle):is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled) {
   border-image: var(--lit);
 }
-:is(.kit-button, .kit-token) .in-kit :is(.button, .tray-button, .coffer-toggle, .options-toggle):active:not(:disabled) {
+:is(.kit-button, .kit-token) .in-kit :is(.button, .tray-button, .options-toggle):active:not(:disabled) {
   border-image: var(--down);
 }
 .kit-button .in-kit .button:disabled {
@@ -98,7 +98,7 @@
   white-space: nowrap;
 }
 /* Its ends keep their size, so a short word needs some strip between them. */
-.kit-button .in-kit .button:not(.hud-menu) {
+.kit-button .in-kit .button {
   min-width: 120px;
 }
 /* Torn ends need more room between two buttons than straight ones. */
@@ -108,48 +108,18 @@
 .kit-button .in-kit .history-tray {
   gap: 18px;
 }
-.kit-button .in-kit .options-panel + .button {
+.kit-button .in-kit .options-links {
+  gap: 12px;
   margin-top: 8px;
 }
-.kit-button .in-kit .coffer-toggle {
-  padding: 5px 34px 5px 12px;
-}
-.kit-button .in-kit .funds-amount {
-  color: var(--accent);
-}
-.kit-button .in-kit .hud {
-  gap: 12px;
-}
-/* The gold and the menu, longer in a kit, reach past the column under them. */
-@media (min-width: 1101px) {
-  .kit-button .in-kit .to-camp {
-    margin-right: 56px;
-  }
-}
-@media (max-width: 900px) {
-  .kit-button .in-kit .hud {
-    gap: 8px;
-  }
-  .kit-button .in-kit .hud .coffer-toggle {
-    padding: 3px 26px 3px 8px;
-    white-space: nowrap;
-  }
-}
-.kit-token .in-kit .coffer-token {
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  flex: none;
+/* Side by side, they have the tray's width to share. */
+.kit-button .in-kit .options-links .button {
+  min-width: 0;
+  padding: 0 18px;
 }
 .kit-token .in-kit .options-toggle {
   width: 44px;
   height: 44px;
-}
-
-@media (max-width: 600px) {
-  .kit-button .in-kit .hud .hud-menu {
-    padding: 0 24px;
-  }
 }
 
 /* A torn sheet has no straight edge to draw a line along: what is picked glows round its own outline. */

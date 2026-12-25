@@ -1,5 +1,8 @@
 import type { AftermathScreenModel, LootLineModel } from "../../application/view/viewModel";
-import { COIN_ICON, el, icon } from "../dom/elements";
+import { el } from "../dom/elements";
+import { goldIcon } from "../dom/goldIcon";
+
+const TOTAL_ICON_SIZE = 34;
 
 /** What the battle brought, counted up as it lands in the chest: each kind of loot once some of it is there, and all the funds together. */
 export class Takings {
@@ -19,7 +22,7 @@ export class Takings {
     this.element = el(
       "div",
       { className: "box takings", attrs: { "data-testid": "takings", role: "group", "aria-label": model.total.label } },
-      el("div", { className: "takings-total", attrs: { title: model.total.label } }, icon(COIN_ICON, 30), this.amount),
+      el("div", { className: "takings-total", attrs: { title: model.total.label } }, goldIcon(TOTAL_ICON_SIZE), this.amount),
       model.loot.length === 0 && !model.underdog ? el("span", { className: "muted" }, "Nothing was carried off.") : null,
       ...this.lines,
       this.bonus,

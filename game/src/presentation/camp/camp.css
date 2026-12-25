@@ -1,4 +1,4 @@
-/* The camp between fights: a scene filling the screen, with the logo, the choice of looks and the card of what was picked laid over it. */
+/* The camp between fights: a scene filling the screen, with the card of what was picked laid over it. */
 
 .app-camp {
   height: 100dvh;
@@ -219,7 +219,7 @@
 /* In place of the camp where no 3D is drawn: its buildings and its band laid out in the room the HUD leaves free round the edges. */
 .camp-scene.plain {
   display: flex;
-  padding: 142px 384px 20px 24px;
+  padding: 88px 384px 20px 24px;
 }
 .plain-room {
   flex: 1;
@@ -374,17 +374,10 @@
   position: absolute;
   pointer-events: auto;
 }
-/* The logo in the corner, with the way to the missions beside it where no board stands to be clicked. */
-.camp-top {
-  top: 8px;
-  left: 16px;
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-}
-/* Beside the logo, level with the gold across the screen. */
-.camp-top > :not(.logo) {
-  margin-top: 10px;
+/* The way to the missions where no board stands to be clicked, level with the gold across the screen. */
+.camp-to-missions {
+  top: 18px;
+  left: calc(24px + var(--tools-room));
 }
 .camp-card-slot {
   top: var(--hud-room);
@@ -496,17 +489,10 @@
 
 /* On a narrow screen nothing stands beside anything: the camp takes the whole width, and a card comes up from the bottom, over them. */
 @container (max-width: 899px) {
-  .camp-top {
-    top: 6px;
+  /* Under the gold, which takes the row above it. */
+  .camp-to-missions {
+    top: 62px;
     left: 8px;
-    gap: 8px;
-  }
-  .camp-top .logo {
-    --logo-width: 84px;
-  }
-  /* Under the gold, which takes the row beside the logo. */
-  .camp-top > :not(.logo) {
-    margin-top: 58px;
   }
   .camp-scene.plain {
     padding: 112px 8px 8px;

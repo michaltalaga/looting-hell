@@ -1,4 +1,4 @@
-/* A tray opens under the nearest positioned element, such as the whole HUD, at its right edge, and over whatever stands there. */
+/* A tray opens under the nearest positioned element, such as a corner of the HUD, at its right edge, and over whatever stands there. */
 .tray-menu > .tray {
   position: absolute;
   z-index: 3;
@@ -7,6 +7,11 @@
   overflow: auto;
   max-height: calc(100dvh - 100px);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+/* In a left corner, they open from the left. */
+.trays-left .tray-menu > .tray {
+  right: auto;
+  left: 0;
 }
 .tray-menu > .tray[hidden] {
   display: none;

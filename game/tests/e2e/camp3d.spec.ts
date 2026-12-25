@@ -140,7 +140,7 @@ test("the camp opens on its road, where every building and every fighter can be 
   await expect(fighters.last()).toHaveAttribute("aria-pressed", "false");
   await house(page, "gaping-jaw").click();
   await page.getByRole("button", { name: "Build · 160 gold" }).click();
-  await expect(funds(page)).toContainText("340 gold");
+  await expect(funds(page)).toHaveText("340");
   // The tavern goes up before the player's eyes, and then stands there.
   await expect(scene(page)).toHaveAttribute("data-state", "building", LOADED);
   await expect(scene(page)).toHaveAttribute("data-state", "ready", BUILT);
