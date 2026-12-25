@@ -269,18 +269,20 @@ export interface PastMomentModel {
   readonly label: string;
   /** When it was, in milliseconds since 1970; the view writes it in the player's own time. */
   readonly at: number;
-  readonly action: ActionModel;
+  /** What came of it, where there is anything to say. */
+  readonly outcome?: string;
+  readonly actions: readonly ActionModel[];
 }
 
 /** The way back to earlier moments of the campaign, for trying things out. */
 export interface HistoryModel {
   readonly heading: string;
-  /** Null before the first battle. */
-  readonly fightAgain: ActionModel | null;
   /** Saves this moment, under the name offered or another. */
   readonly keep: { readonly label: string; readonly name: string };
   /** The moments saved under a name, the latest first. */
   readonly kept: readonly PastMomentModel[];
+  /** How things stood before each battle, the latest first, back to the beginning. */
+  readonly battles: readonly PastMomentModel[];
   readonly earlierLabel: string;
   /** Everything that happened, the latest first. */
   readonly earlier: readonly PastMomentModel[];

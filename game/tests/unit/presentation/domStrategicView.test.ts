@@ -452,13 +452,14 @@ describe("DOM strategic view: debug mode", () => {
 
 describe("DOM strategic view: the way back", () => {
   const goBack = (to: number) => ({ label: "Go back", intent: { type: "goBack" as const, to }, enabled: true, reason: null });
+  const fightAgain = (step: number) => ({ label: "Fight again", intent: { type: "fightAgain" as const, step }, enabled: true, reason: null });
   const HISTORY: HistoryModel = {
     heading: "Go back",
-    fightAgain: { label: "Fight the last battle again", intent: { type: "fightAgain", step: 5 }, enabled: true, reason: null },
     keep: { label: "Save this moment", name: "After 1 battle" },
-    kept: [{ step: 3, label: "Seven of us", at: NOW, action: goBack(3) }],
+    kept: [{ step: 3, label: "Seven of us", at: NOW, actions: [goBack(3)] }],
+    battles: [{ step: 5, label: "Before the toll-gate", at: NOW, outcome: "Lost", actions: [goBack(5), fightAgain(5)] }, { step: 1, label: "The beginning", at: NOW, actions: [goBack(1)] }],
     earlierLabel: "Every step so far",
-    earlier: [{ step: 2, label: "Hired Grietje", at: NOW, action: goBack(2) }],
+    earlier: [{ step: 2, label: "Hired Grietje", at: NOW, actions: [goBack(2)] }],
   };
   const withHistory = (history: HistoryModel) => strategicViewModel(camp, ctx, { notice: null, busy: false }, { history });
   const tray = () => root.querySelector<HTMLElement>(".history-tray");
@@ -472,15 +473,21 @@ describe("DOM strategic view: the way back", () => {
     expect(root.querySelector("[data-testid=history]")).toBeNull();
   });
 
-  it("goes to the last battle, a saved moment or any step, each closing the tray", () => {
-    for (const label of ["Fight the last battle again", "Go back: Seven of us", "Go back: Hired Grietje"]) {
+  it("goes to a saved moment, to before a battle, into it again or to any step, each closing the tray", () => {
+    for (const label of ["Go back: Seven of us", "Go back: Before the toll-gate", "Fight again: Before the toll-gate", "Go back: Hired Grietje"]) {
       openTray(HISTORY);
       expect(tray()?.hidden).toBe(false);
       root.querySelector<HTMLButtonElement>(`.history-tray button[aria-label="${label}"]`)?.click();
-      if (label.startsWith("Fight")) button(label).click();
       expect(tray()?.hidden).toBe(true);
     }
-    expect(intents).toEqual([{ type: "fightAgain", step: 5 }, { type: "goBack", to: 3 }, { type: "goBack", to: 2 }]);
+    expect(intents).toEqual([{ type: "goBack", to: 3 }, { type: "goBack", to: 5 }, { type: "fightAgain", step: 5 }, { type: "goBack", to: 2 }]);
+  });
+
+  it("lists the battles without unfolding anything, with what came of each", () => {
+    openTray(HISTORY);
+    const battles = [...(tray()?.querySelectorAll(".history-battles li") ?? [])];
+    expect(battles.map((battle) => battle.closest("details"))).toEqual([null, null]);
+    expect(battles.map((battle) => battle.textContent?.includes("Lost"))).toEqual([true, false]);
   });
 
   it("saves this moment under the name offered or one typed over it, and stays open to show it", () => {
@@ -495,7 +502,7 @@ describe("DOM strategic view: the way back", () => {
   });
 
   it("offers only what there is to go back to in a new game", () => {
-    openTray({ ...HISTORY, fightAgain: null, kept: [], earlier: [] });
+    openTray({ ...HISTORY, kept: [], battles: [], earlier: [] });
     expect(tray()?.querySelectorAll("button")).toHaveLength(1);
     expect(tray()?.querySelector("details")).toBeNull();
   });

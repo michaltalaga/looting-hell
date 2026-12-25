@@ -1,6 +1,6 @@
 /* The way back to earlier moments of the campaign, in the HUD of whoever is making the game. */
 .history-tray {
-  width: min(400px, calc(100vw - 16px));
+  width: min(480px, calc(100vw - 16px));
   gap: 12px;
 }
 .history-save {
@@ -34,8 +34,16 @@
   min-width: 0;
   line-height: 1.25;
 }
-.history-moments .button {
+.history-actions {
+  display: flex;
   flex-shrink: 0;
+  gap: 6px;
+}
+/* A long campaign's battles scroll in a box of their own, so what is below them stays in sight. */
+.history-battles {
+  flex-shrink: 0;
+  overflow-y: auto;
+  max-height: 40vh;
 }
 .history-earlier summary {
   color: var(--muted);

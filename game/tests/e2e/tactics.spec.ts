@@ -185,7 +185,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(page.getByTestId("aftermath-screen")).toBeVisible();
       for (let time = 0; time < 2; time += 1) {
         await page.getByTestId("history").getByRole("button", { name: "Go back", exact: true }).click();
-        await page.getByRole("button", { name: "Fight the last battle again" }).click();
+        await page.getByRole("button", { name: /^Fight again: Before / }).click();
         await expect(page.getByTestId("hex-battle")).toHaveAttribute("data-state", "ready", DRAWN);
         await expect(page.locator(".tactics-chip .chip-name")).toHaveText(["Mother Geertruy", "Kaat the Sack", "Fat Mayken"]);
         // Left before its end, it is still the last battle.
