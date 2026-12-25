@@ -4,7 +4,7 @@ import { handleTacticalCommand } from "../../../../src/application/battle/tactic
 import { landBlow } from "../../../../src/application/battle/tactics/landBlow";
 import type { TacticalStep } from "../../../../src/application/battle/tactics/turns";
 import type { BattleFighter } from "../../../../src/domain/battle/battleState";
-import { findBattleFighter } from "../../../../src/domain/battle/battleState";
+import { findBattleFighter, replaceBattleFighter } from "../../../../src/domain/battle/battleState";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
@@ -214,6 +214,15 @@ describe("striking", () => {
     expect(over.events).toEqual([]);
     expect(fighter(over.state, "a")).toMatchObject({ activity: "idle", blow: null });
     expect(ctx.playback.busy(over.state.battle)).toBe(false);
+  });
+
+  it("turns the enemy to face whoever strikes at it", () => {
+    const away = facingOff();
+    const behind = { ...away, battle: replaceBattleFighter(away.battle, { ...fighter(away, "x"), facing: { x: 1, z: 0 } }) };
+    const swung = run(behind, { type: "strike", sideId: "south", fighterId: "a", targetId: "x" });
+    const [a, x] = [fighter(swung, "a"), fighter(swung, "x")];
+    expect(x.facing).toEqual({ x: a.at.x - x.at.x, z: a.at.z - x.at.z });
+    expect(a.facing).toEqual({ x: x.at.x - a.at.x, z: x.at.z - a.at.z });
   });
 
   it("lands the blow and is done with it all the same when a slow frame skips past both", () => {

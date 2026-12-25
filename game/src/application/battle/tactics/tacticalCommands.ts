@@ -1,6 +1,6 @@
 import type { BattleFighter, SideId } from "../../../domain/battle/battleState";
 import { findBattleFighter, isStanding, replaceBattleFighter } from "../../../domain/battle/battleState";
-import { swinging } from "../../../domain/battle/blow";
+import { swinging, turnedTo } from "../../../domain/battle/blow";
 import type { Playback } from "../../../domain/battle/ports/playback";
 import type { TacticalKnowledge } from "../../../domain/battle/ports/tacticalRules";
 import type { TacticalCommand } from "../../../domain/battle/tacticalCommand";
@@ -103,7 +103,7 @@ function walk(state: TacticalState, command: Extract<TacticalCommand, { type: "w
   return accepted(ended.state, ...events, ...ended.events);
 }
 
-/** The fighter acting starts a strike at an enemy within its reach. What it does is known only once its blow lands (`landBlow`), which ends its activation. */
+/** The fighter acting starts a strike at an enemy within its reach, who turns to face it. What it does is known only once its blow lands (`landBlow`), which ends its activation. */
 function strike(state: TacticalState, command: Extract<TacticalCommand, { type: "strike" }>, context: TacticalContext): TacticalOutcome {
   const acting = actingFighter(state, command.sideId, command.fighterId, context);
   if (!acting.ok) return refused(acting.refusal);
@@ -116,8 +116,9 @@ function strike(state: TacticalState, command: Extract<TacticalCommand, { type: 
   const odds = bestStrike(state, fighter, target, walked, context);
   if (!odds) return refused({ code: "tooFar" });
   const striking = swinging(fighter, target, state.battle.clock, context.playback.strike);
+  const battle = replaceBattleFighter(replaceBattleFighter(state.battle, striking), turnedTo(target, fighter));
   return accepted(
-    { ...state, battle: replaceBattleFighter(state.battle, striking), activation: { fighterId: fighter.id, walked, struck: true } },
+    { ...state, battle, activation: { fighterId: fighter.id, walked, struck: true } },
     { type: "swung", attackerId: fighter.id, defenderId: target.id, weaponId: odds.weapon.id },
   );
 }

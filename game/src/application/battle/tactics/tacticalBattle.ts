@@ -18,7 +18,7 @@ import type { TacticalSession } from "./tacticalSession";
 import type { TacticalView } from "./tacticalView";
 
 /** Seconds the computer waits between its moves, so the player can follow them. */
-const COMPUTER_PAUSE = 0.35;
+export const COMPUTER_PAUSE = 0.35;
 /** Most moves the computer makes in one frame, however long the frame took. */
 const MOST_COMPUTER_MOVES_A_FRAME = 8;
 /** Seconds of battle that pass at once while only fighters out of the player's sight move: nobody waits for what they can't see. */

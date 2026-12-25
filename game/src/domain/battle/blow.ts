@@ -22,8 +22,12 @@ export interface StrikeTiming {
 
 /** The fighter as it starts a strike at this moment, turned to its target. */
 export function swinging(fighter: BattleFighter, target: BattleFighter, clock: number, { landsAfter, endsAfter }: StrikeTiming): BattleFighter {
-  const facing = { x: target.at.x - fighter.at.x, z: target.at.z - fighter.at.z };
-  return { ...fighter, facing, activity: "striking", blow: { targetId: target.id, swungAt: clock, landsAt: clock + landsAfter, endsAt: clock + endsAfter, landed: false } };
+  return { ...turnedTo(fighter, target), activity: "striking", blow: { targetId: target.id, swungAt: clock, landsAt: clock + landsAfter, endsAt: clock + endsAfter, landed: false } };
+}
+
+/** The fighter turned to another: one who strikes to its target, and the target to whoever comes at it. */
+export function turnedTo(fighter: BattleFighter, other: BattleFighter): BattleFighter {
+  return { ...fighter, facing: { x: other.at.x - fighter.at.x, z: other.at.z - fighter.at.z } };
 }
 
 /** The fighter's blow, if it hasn't landed yet and its moment has come. */
