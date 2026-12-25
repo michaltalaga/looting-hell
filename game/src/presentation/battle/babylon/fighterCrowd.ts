@@ -6,8 +6,9 @@ import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents
 import type { FighterFigure, HeldPart } from "../fighterFigure";
 import { injuryMeshes } from "../injuredFigure";
 import { fractionOf } from "../fraction";
+import { TURN_SPEED, turnedToward } from "../turning";
 import type { BakedBody, ClipRows } from "./bakedBody";
-import { BAKE_FPS, bakeBody, showing, UNTINTED } from "./bakedBody";
+import { bakeBody, showing, UNTINTED } from "./bakedBody";
 import type { HeldModel } from "./heldModel";
 import { fitMatrix, heldModelOf } from "./heldModel";
 import { InstanceBatch } from "./instanceBatch";
@@ -15,7 +16,7 @@ import type { ModelLibrary } from "./modelLibrary";
 import { paceOf, roundLasts, roundRow, STANDING, STANDING_RATES, standingRound } from "./standing";
 import { strikeRow } from "./strikeClip";
 import { furthestStep, steppedOn, stepToStrike } from "./strikeStep";
-import { strideIn, walkRow } from "./stride";
+import { STEPS_RATE, Strides, walkRow } from "./stride";
 import type { Reach } from "./weaponReach";
 import { reachIn } from "./weaponReach";
 
@@ -29,12 +30,7 @@ const PLAYED = new Set([...Object.values(CLIPS), ...STANDING, REELING]);
 const PLAYED_ONCE = new Set([CLIPS.down, REELING]);
 /** Clips that take a fighter along its way. */
 const STEPPED = new Set([CLIPS.walking, CLIPS.running]);
-/** Rows a second of those are twice as fine as the rest: a foot on the ground is seen to slip by up to a row. */
-const RATES = new Map([...STANDING_RATES, ...[...STEPPED].map((clip) => [clip, 2 * BAKE_FPS] as const)]);
-/** How fast a body that goes on no feet, such as a worm, is taken to go in its walk as it was made, in metres a second. */
-const FOOTLESS_SPEED = 1.6;
-/** How fast a fighter turns to face a new way, in radians a second. */
-const TURN_SPEED = 10;
+const RATES = new Map([...STANDING_RATES, ...[...STEPPED].map((clip) => [clip, STEPS_RATE] as const)]);
 const FLOATS_PER_MATRIX = 16;
 
 /** Whether a fighter standing here is too far from the camera to show more than its body's simple copy. */
@@ -98,8 +94,7 @@ export class FighterCrowd {
   private readonly fits = new WeakMap<HeldPart, Matrix>();
   /** How far ahead of its spot each figure strikes, worked out at its first strike. */
   private readonly reaches = new WeakMap<FighterFigure, Reach>();
-  /** How far a body gets with one round of its walk or run, by the clip's rows, worked out as it first sets off. */
-  private readonly strides = new WeakMap<ClipRows, number>();
+  private readonly strides = new Strides();
   private lastTime = 0;
 
   constructor(scene: Scene, library: ModelLibrary, isFar: FarTest = NEVER_FAR, dress: FighterDress = AS_THE_MODEL) {
@@ -233,7 +228,7 @@ export class FighterCrowd {
   /** The row a fighter shows now: a strike's by its blow, a walk's or a run's by how far it has got, that of a clip played once by when it started, staying on its last, and one who stands about by how long it has. */
   private row(shown: Shown, { id, blow }: BattleFighter, { body, rows, reach }: { readonly body: BakedBody; readonly rows: ClipRows; readonly reach: Reach | null }, time: number): number {
     if (blow && reach) return strikeRow(blow, time, rows, reach);
-    if (STEPPED.has(shown.clip)) return walkRow(shown.walked, this.stride(body, rows), rows, fractionOf(id));
+    if (STEPPED.has(shown.clip)) return walkRow(shown.walked, this.strides.of(body, rows), rows, fractionOf(id));
     const seconds = time - shown.startedAt;
     if (PLAYED_ONCE.has(shown.clip)) return Math.min(rows.end, rows.start + Math.floor(seconds * rows.rate));
     return roundRow(standingRound(body.clips), shown.headStart + seconds * paceOf(id));
@@ -258,16 +253,6 @@ export class FighterCrowd {
     const reach = reachIn(body, CLIPS.striking, held);
     if (!this.loading) this.reaches.set(figure, reach);
     return reach;
-  }
-
-  /** How far a body gets with one round of its walk or run. */
-  private stride(body: BakedBody, rows: ClipRows): number {
-    let stride = this.strides.get(rows);
-    if (stride === undefined) {
-      stride = strideIn(body.joints, rows) ?? (FOOTLESS_SPEED * (rows.end - rows.start)) / rows.rate;
-      this.strides.set(rows, stride);
-    }
-    return stride;
   }
 
   /** A held part's size and fit, made once per part. */
@@ -336,10 +321,4 @@ function placementOf(turn: number, x: number, z: number, result: Matrix): Matrix
 function colourOf(figure: FighterFigure, part: string): Color3 {
   const tint = figure.tints[part];
   return tint && !UNTINTED.has(part) ? Color3.FromHexString(tint) : Color3.White();
-}
-
-/** An angle turned toward another by at most this much, the short way round. */
-function turnedToward(from: number, to: number, most: number): number {
-  const difference = Math.atan2(Math.sin(to - from), Math.cos(to - from));
-  return Math.abs(difference) <= most ? to : from + Math.sign(difference) * most;
 }

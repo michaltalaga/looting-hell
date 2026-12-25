@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { strideIn, walkRow } from "../../../../src/presentation/battle/babylon/stride";
+import { Strides, strideIn, walkRow } from "../../../../src/presentation/battle/babylon/stride";
 
 /** Another clip's five rows, then a round of ten steps, its last row the first again. */
 const WALK = { start: 5, end: 15, rate: 30 };
@@ -56,5 +56,20 @@ describe("the row of a walk", () => {
       expect(row).toBeGreaterThanOrEqual(WALK.start);
       expect(row).toBeLessThan(WALK.end);
     }
+  });
+});
+
+describe("the strides of a crowd", () => {
+  it("are measured on each body, one that goes on no feet taken to go as its walk was made", () => {
+    const strides = new Strides();
+    const walker = { joints: [HIPS, foot(0), foot(ROUND / 2)] };
+    expect(strides.of(walker, WALK)).toBeCloseTo(ROUND * PUSH);
+    expect(strides.of({ joints: [HIPS] }, { ...WALK })).toBeGreaterThan(0);
+  });
+
+  it("are measured once for each clip", () => {
+    const strides = new Strides();
+    const first = strides.of({ joints: [HIPS, foot(0), foot(ROUND / 2)] }, WALK);
+    expect(strides.of({ joints: [] }, WALK)).toBe(first);
   });
 });
