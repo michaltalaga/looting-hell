@@ -4,6 +4,7 @@ from dataclasses import replace
 from both_hands import dodge, get_up, knockback
 from jog import JOG
 from motion import Drop, Moment, Move
+from struck import hit
 
 AHEAD_OF_IT = 0.46
 STOOD = Moment(0, grip=(-0.33, -0.22, 0.14), along=(0.0, 1, 0.03), up=(0, 0.03, -1), stands=1, left_on=0)
@@ -34,7 +35,7 @@ MOVES = {
         loops=False,
         **HELD,
     ),
-    "pole-hit": Move((STOOD,), "hit", follows=0, **HELD),
+    "pole-hit": hit(STOOD, CARRIED, HUGGED, **HELD),
     "pole-dodge": dodge(STOOD, LEVELLED, **HELD),
     "pole-knockback": knockback(HUGGED, **HELD),
     "pole-get-up": get_up(HUGGED, STOOD, **HELD),

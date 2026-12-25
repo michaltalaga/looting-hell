@@ -3,8 +3,8 @@ colours and build, and the moves the battle plays.
 
 Usage: python make_pixel_fighters.py <fighters.json> <out folder> [id ...]
 
-fighters.json holds the figures (which colours of their picture belong to what, by the part of the body they are on)
-and the fighters (their figure, colours, build and clips). The figures are GLBs beside it. Every fighter made is
+fighters.json holds the figures (which colours of their picture belong to what, by the part of the body they are on, and
+the clips they need from elsewhere) and the fighters (their figure, colours, build and clips). The figures are GLBs beside it. Every fighter made is
 listed in the out folder's made.json with what it was made from.
 """
 import json
@@ -204,7 +204,7 @@ def main() -> None:
     for name, fighter in spec["fighters"].items():
         if wanted and name not in wanted:
             continue
-        fighter = {**fighter, "clips": {**spec["clips"], **fighter.get("clips", {})}}
+        fighter = {**fighter, "clips": {**spec["clips"], **spec["figures"][fighter["figure"]].get("clips", {}), **fighter.get("clips", {})}}
         make(figures[fighter["figure"]], spec["figures"][fighter["figure"]], fighter, moves, out / f"{name}.glb")
         made[name] = {"figure": fighter["figure"], "colours": fighter["colours"], "build": fighter["build"], "clips": fighter["clips"]}
         print(name, (out / f"{name}.glb").stat().st_size // 1024, "KB")

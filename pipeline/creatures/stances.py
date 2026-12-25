@@ -5,7 +5,7 @@ from limbs import opened, out_of_ground, unwrung
 from rig import DOG, MAN, Keys, Move, Stance, on_both_sides
 from tail import Tail
 
-ARMED = {"ready": Move("one-hand-ready"), "block": Move("one-hand-block"), **{name: Move(name) for name in ("dodge", "hit", "knockback", "get-up")}}
+ARMED = {"ready": Move("one-hand-ready"), "block": Move("one-hand-block"), **{name: Move(name) for name in ("dodge", "knockback", "get-up")}}
 """What a creature with a weapon in its hand does besides what a battle plays."""
 LYING = ("death", "knockback", "get-up")
 """The moves that begin or end on the ground, which don't repeat."""
@@ -23,7 +23,7 @@ def as_flayer(name: str, keys: Keys, skeleton: Skeleton) -> Keys:
 
 FLAYER = Stance(
     MAN,
-    {"idle": Move("idle"), "walk": Move("walk"), "run": Move("jog"), "attack": Move("attack", 1.2), "death": Move("death")},
+    {"idle": Move("idle"), "walk": Move("walk"), "run": Move("jog"), "attack": Move("attack", 1.2), "hit": Move("one-hand-hit"), "death": Move("death")},
     ARMED,
     on_both_sides({
         "spine_03": (0, 0, 0.020), "neck_01": (0, -0.020, 0.050), "head": (0, -0.030, 0.050),
@@ -41,8 +41,8 @@ HOUND_HEAD = (0, -0.075, 0.050)
 HELLHOUND = Stance(
     DOG,
     # A dog's walk is all small steps, far too slow for a battle, so there it lopes.
-    {"idle": Move("idle"), "walk": Move("run", 1.1), "attack": Move("attack"), "death": Move("death")},
-    {name: Move(name) for name in ("run", "bark", "sit", "jump", "dodge", "hit", "knockback", "get-up")},
+    {"idle": Move("idle"), "walk": Move("run", 1.1), "attack": Move("attack"), "hit": Move("hit"), "death": Move("death")},
+    {name: Move(name) for name in ("run", "bark", "sit", "jump", "dodge", "knockback", "get-up")},
     {"chest": (0, 0.030, 0), "foreleg_up_L": (0, -0.030, 0), "foreleg_up_R": (0, -0.030, 0), "neck": (0, -0.020, 0.010), "head": (0, HOUND_HEAD[1] - 0.010, HOUND_HEAD[2] - 0.010)},
     1.34,
     # Its face is measured from here, as the game reads it.

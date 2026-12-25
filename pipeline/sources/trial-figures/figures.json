@@ -10,6 +10,7 @@
       "idle": "Idle",
       "walk": "Walk",
       "attack": "Attack",
+      "hit": "Hit",
       "death": "Death"
     },
     "more": "moves/peasant-woman.glb"
@@ -24,6 +25,7 @@
       "idle": "Idle",
       "walk": "Walk",
       "attack": "Attack",
+      "hit": "Hit",
       "death": "Death"
     }
   },
@@ -36,6 +38,7 @@
       "idle": "Idle",
       "walk": "Walk",
       "attack": "Attack_Slash",
+      "hit": "Hit",
       "death": "Death"
     }
   },
@@ -48,6 +51,7 @@
       "idle": "Idle",
       "walk": "Run",
       "attack": "Attack_Slash",
+      "hit": "Hit",
       "death": "Death"
     },
     "lasts": {
@@ -64,6 +68,7 @@
       "idle": "Idle",
       "walk": "Run",
       "attack": "Attack_Bite",
+      "hit": "Hit",
       "death": "Death"
     },
     "lasts": {
@@ -80,6 +85,7 @@
       "idle": "Idle",
       "walk": "Walk",
       "attack": "Attack_Bite",
+      "hit": "Hit",
       "death": "Death"
     },
     "more": "moves/worm.glb"
@@ -93,6 +99,7 @@
       "idle": "Idle",
       "walk": "Walk",
       "attack": "Attack_Slash",
+      "hit": "Hit",
       "death": "Death"
     }
   },
@@ -106,6 +113,7 @@
       "idle": "Idle",
       "walk": "Run",
       "attack": "Attack_Slash",
+      "hit": "Hit",
       "death": "Death"
     },
     "lasts": {
@@ -122,6 +130,7 @@
       "idle": "Idle",
       "walk": "Run",
       "attack": "Attack_Bite",
+      "hit": "Hit",
       "death": "Death"
     },
     "lasts": {
@@ -138,6 +147,7 @@
       "idle": "Idle",
       "walk": "Walk",
       "attack": "Attack_Bite",
+      "hit": "Hit",
       "death": "Death"
     },
     "more": "../moves/worm.glb"

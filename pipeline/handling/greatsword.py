@@ -4,6 +4,7 @@ from dataclasses import replace
 from both_hands import dodge, get_up, knockback
 from jog import JOG
 from motion import Drop, Moment, Move
+from struck import hit
 
 POMMEL = -0.16
 SLOPED = Moment(0, grip=(-0.13, -0.24, 0.27), along=(-0.10, 0.66, -0.74), up=(0, 0.74, 0.66), left=POMMEL)
@@ -13,6 +14,8 @@ RAISED = Moment(0, grip=(-0.05, -0.32, 0.36), along=(0.08, 0.72, 0.68), up=(0, 0
 """On guard, its point toward the foe's face."""
 HUGGED = Moment(0, grip=(-0.06, -0.36, 0.30), along=(0.25, 0.95, 0.15), up=(-0.95, 0.25, 0), left=POMMEL)
 """Held up before the chest."""
+CLUTCHED = replace(HUGGED, grip=(-0.06, -0.30, 0.26))
+"""Held up closer, where the hands still reach it with the back bent."""
 
 MOVES = {
     "greatsword-idle": Move((SLOPED,), "idle"),
@@ -25,7 +28,7 @@ MOVES = {
         drops=Drop(0.5, 1.1, (-0.6, 0.03, -0.25), (-0.25, 0, 1), (1, 0, 0.25)),
         loops=False,
     ),
-    "greatsword-hit": Move((SLOPED,), "hit"),
+    "greatsword-hit": hit(SLOPED, CLUTCHED, CLUTCHED),
     "greatsword-dodge": dodge(SLOPED, RAISED),
     "greatsword-knockback": knockback(HUGGED),
     "greatsword-get-up": get_up(HUGGED, SLOPED),

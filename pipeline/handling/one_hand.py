@@ -2,6 +2,7 @@
 from dataclasses import replace
 
 from motion import Moment, Move
+from struck import hit
 
 STANCE = {"hips": (0, -0.07, 0), "left_foot": (0.02, 0, 0.10), "right_foot": (-0.02, 0, -0.08)}
 GUARD = Moment(0, grip=(-0.24, -0.26, 0.26), along=(0.10, 0.80, 0.60), up=(0, 0.6, -0.8), chest=(-14, 8, 0), **STANCE)
@@ -10,6 +11,10 @@ BARRED = replace(GUARD, grip=(-0.14, 0.0, 0.36), along=(0.85, 0.50, 0.15), up=(-
 """The thing held across before the face, against a blow."""
 DRAWN_BACK = (0.31, -0.45, -0.10)
 """The left hand of one who strikes: behind the hip, the arm nearly straight, against the weight of the blow."""
+FLUNG = Moment(0, grip=(-0.42, -0.16, 0.10), along=(-0.55, 0.55, 0.60), up=(0, 0.7, -0.7), left_at=(0.40, -0.12, 0.16))
+"""Both arms thrown out by a blow."""
+CLUTCHING = Moment(0, grip=(-0.26, -0.44, 0.12), along=(-0.15, 0.10, 1), up=(0, 1, -0.1), left_at=(0.00, -0.30, 0.20))
+"""The left hand on the wound, the thing in the right one hanging."""
 AT_REST = replace(GUARD, at=0, right_on=0, left_on=0, chest=(0, 0, 0), hips=(0, 0, 0), left_foot=(0, 0, 0), right_foot=(0, 0, 0))
 
 
@@ -49,4 +54,5 @@ MOVES = {
         replace(BARRED, at=0.70),
         seconds=1.1,
     ),
+    "one-hand-hit": hit(AT_REST, FLUNG, CLUTCHING, one_hand=True),
 }

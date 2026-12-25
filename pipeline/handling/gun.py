@@ -4,6 +4,7 @@ from dataclasses import replace
 from both_hands import dodge, get_up, knockback
 from jog import JOG
 from motion import Drop, Moment, Move
+from struck import hit
 
 FORE = 0.40
 NECK_TILT = 35
@@ -33,7 +34,7 @@ MOVES = {
         loops=False,
         **HELD,
     ),
-    "gun-hit": Move((CARRIED,), "hit", **HELD),
+    "gun-hit": hit(CARRIED, CARRIED, CARRIED, **HELD),
     "gun-dodge": dodge(CARRIED, CARRIED, **HELD),
     "gun-knockback": knockback(CARRIED, **HELD),
     "gun-get-up": get_up(CARRIED, CARRIED, **HELD),

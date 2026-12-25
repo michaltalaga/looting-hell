@@ -17,6 +17,7 @@
     "man": {
       "file": "three-armed-man.glb",
       "without": ["upperarm_r2", "lowerarm_r2", "hand_r2", "socket_hand_r2"],
+      "clips": { "hit": { "from": "man", "clip": "hit" } },
       "areas": [
         { "name": "skin", "colours": ["#f2ab70", "#1f1210", "#f1eee6"], "bones": ["head"] },
         { "name": "hair", "colours": ["#8a5801", "#a06802", "#ba7e09", "#ce8f0e"], "bones": ["head"] },
@@ -35,6 +36,7 @@
     "idle": { "clip": "idle" },
     "walk": { "clip": "walk" },
     "attack": { "clip": "slash", "seconds": 1.1 },
+    "hit": { "clip": "hit" },
     "death": { "clip": "death" }
   },
   "fighters": {

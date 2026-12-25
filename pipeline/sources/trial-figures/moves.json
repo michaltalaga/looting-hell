@@ -9,7 +9,6 @@
       "bark": "Bark",
       "sit": "Sit",
       "jump": "Jump",
-      "hit": "Hit",
       "get-up": "Rise"
     },
     "made": {
@@ -40,8 +39,7 @@
       "slam": "Attack_Slam",
       "roar": "Roar",
       "burrow": "Burrow",
-      "emerge": "Emerge",
-      "hit": "Hit"
+      "emerge": "Emerge"
     }
   },
   "three-armed-man": {
@@ -54,7 +52,6 @@
       "three-blows": "Attack_Triple",
       "block": "Block",
       "jump": "Jump",
-      "hit": "Hit",
       "get-up": "Rise"
     },
     "made": {
@@ -79,9 +76,6 @@
     "travels": [
       "Hips"
     ],
-    "own": {
-      "hit": "Hit"
-    },
     "lent": {
       "build": "woman",
       "stands": "Idle",

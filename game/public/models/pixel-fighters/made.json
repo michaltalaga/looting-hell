@@ -26,6 +26,10 @@
         "seconds": 1.1,
         "aims": "socket_hand_r"
       },
+      "hit": {
+        "from": "man",
+        "clip": "hit"
+      },
       "death": {
         "clip": "death"
       }
@@ -56,6 +60,9 @@
         "clip": "slash",
         "seconds": 1.1
       },
+      "hit": {
+        "clip": "hit"
+      },
       "death": {
         "clip": "death"
       }
@@ -84,6 +91,10 @@
       "attack": {
         "clip": "slash",
         "seconds": 1.1
+      },
+      "hit": {
+        "from": "man",
+        "clip": "hit"
       },
       "death": {
         "clip": "death"
@@ -115,6 +126,10 @@
         "clip": "attack",
         "seconds": 1.1
       },
+      "hit": {
+        "from": "man",
+        "clip": "hit"
+      },
       "death": {
         "clip": "death"
       }
@@ -143,6 +158,10 @@
       "attack": {
         "clip": "slash",
         "seconds": 1.1
+      },
+      "hit": {
+        "from": "man",
+        "clip": "hit"
       },
       "death": {
         "clip": "death"
@@ -174,6 +193,10 @@
         "clip": "attack",
         "seconds": 1.1
       },
+      "hit": {
+        "from": "man",
+        "clip": "hit"
+      },
       "death": {
         "clip": "death"
       }
@@ -203,6 +226,9 @@
       "attack": {
         "clip": "attack",
         "seconds": 1.1
+      },
+      "hit": {
+        "clip": "hit"
       },
       "death": {
         "clip": "death"
@@ -234,6 +260,9 @@
         "clip": "slash",
         "seconds": 1.1
       },
+      "hit": {
+        "clip": "hit"
+      },
       "death": {
         "clip": "death"
       }
@@ -264,6 +293,9 @@
         "clip": "attack",
         "seconds": 1.1
       },
+      "hit": {
+        "clip": "hit"
+      },
       "death": {
         "clip": "death"
       }
@@ -293,6 +325,9 @@
         "clip": "slash",
         "seconds": 1.1
       },
+      "hit": {
+        "clip": "hit"
+      },
       "death": {
         "clip": "death"
       }
@@ -321,6 +356,9 @@
         "clip": "slash",
         "seconds": 1.1
       },
+      "hit": {
+        "clip": "hit"
+      },
       "death": {
         "clip": "death"
       }
@@ -346,6 +384,9 @@
       "attack": {
         "clip": "slash",
         "seconds": 1.1
+      },
+      "hit": {
+        "clip": "hit"
       },
       "death": {
         "clip": "death"
