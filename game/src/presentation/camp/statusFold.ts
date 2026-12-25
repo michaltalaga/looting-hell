@@ -4,8 +4,8 @@ import type { Emit } from "../dom/elements";
 import { WRENCH_ICON, el, icon } from "../dom/elements";
 import "./statusFold.css";
 
-/** Said until something is chosen. */
-const HOW_TO = "Pick what befell them, then save.";
+/** Said until something is chosen, of the living and of the dead, whom nothing else can befall. */
+const HOW_TO = { alive: "Pick what befell them, then save.", dead: "Take Dead off, then save, to bring them back." } as const;
 
 /** What is chosen for one fighter and not saved yet: the statuses to be given (true) or taken away, by id, and the one chosen last. */
 interface Draft {
@@ -24,11 +24,11 @@ export class StatusFold {
   private draft: Draft | null = null;
 
   /** The statuses to choose from, those the fighter has lit; null where none are offered. */
-  render({ fighterId, statuses }: Pick<RosterRowModel, "fighterId" | "statuses">, emit: Emit): HTMLElement | null {
+  render({ fighterId, statuses, dead }: Pick<RosterRowModel, "fighterId" | "statuses" | "dead">, emit: Emit): HTMLElement | null {
     if (statuses.length === 0) return null;
     if (this.draft?.fighterId !== fighterId) this.draft = null;
     const summary = el("summary", { attrs: { "data-focus": "statuses" } }, icon(WRENCH_ICON, 16), "Status");
-    const fold = el("details", { className: "status-fold", attrs: { "data-testid": "statuses" } }, summary, ...this.choices(fighterId, statuses, emit));
+    const fold = el("details", { className: "status-fold", attrs: { "data-testid": "statuses" } }, summary, ...this.choices(fighterId, statuses, HOW_TO[dead ? "dead" : "alive"], emit));
     fold.open = this.open;
     // Heard on the click, not once the fold has opened: by then the card may have been drawn anew.
     summary.addEventListener("click", () => {
@@ -37,7 +37,7 @@ export class StatusFold {
     return fold;
   }
 
-  private choices(fighterId: string, statuses: readonly StatusModel[], emit: Emit): readonly HTMLElement[] {
+  private choices(fighterId: string, statuses: readonly StatusModel[], howTo: string, emit: Emit): readonly HTMLElement[] {
     const isChosen = ({ id, isOn }: StatusModel) => this.draft?.changes.get(id) ?? isOn;
     const isChanged = (status: StatusModel) => isChosen(status) !== status.isOn;
     const buttons = statuses.map((status) => ({ status, button: choiceButton(status, () => choose(status)) }));
@@ -71,7 +71,7 @@ export class StatusFold {
         button.classList.toggle("is-changed", isChanged(status));
       }
       const last = statuses.find((status) => status.id === this.draft?.last && isChanged(status)) ?? statuses.find(isChanged);
-      outcome.textContent = last ? comesOf(last, isChosen(last)) : HOW_TO;
+      outcome.textContent = last ? comesOf(last, isChosen(last)) : howTo;
       save.disabled = last === undefined;
       discard.disabled = last === undefined;
     };

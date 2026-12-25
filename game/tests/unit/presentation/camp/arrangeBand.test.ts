@@ -44,6 +44,41 @@ describe("the band about the camp", () => {
     for (const { id, x, z } of before.fighters) expect(at(after, id)).toMatchObject({ x, z });
   });
 
+  it("leaves everybody else where they were when somebody dies, is hurt, gets well or comes back", () => {
+    const places = [placeOf("smithy"), placeOf("healer")];
+    const band = [LEADER, ...rioters(6), member("smith", { recruitId: "brute" })];
+    const start = arrangeBand(band, YARD, places);
+    const stay = (before: Arrangement, after: Arrangement, ...moved: string[]) => {
+      for (const { id, x, z } of before.fighters) if (!moved.includes(id)) expect(at(after, id), id).toMatchObject({ x, z });
+    };
+    const without = band.filter(({ id }) => id !== "r1");
+    const bereaved = arrangeBand(without, YARD, places, start);
+    stay(start, bereaved, "r1");
+    const { x, z } = at(start, "r1");
+    expect(at(arrangeBand([...without, member("r1")], YARD, places, bereaved), "r1")).toMatchObject({ x, z });
+
+    // The first to be hurt takes somebody along to look after them, who goes back once they are well.
+    const hurt = (...ids: string[]) => band.map((fighter) => ({ ...fighter, recovering: ids.includes(fighter.id) }));
+    const one = arrangeBand(hurt("r2"), YARD, places, start);
+    const carer = one.fighters.find(({ doing }) => doing === "tend")?.id ?? "";
+    stay(start, one, "r2", carer);
+    const two = arrangeBand(hurt("r2", "r3"), YARD, places, one);
+    stay(one, two, "r3", carer);
+    const other = arrangeBand(hurt("r3"), YARD, places, two);
+    stay(two, other, "r2", carer);
+    expect(other.beds).toContainEqual(expect.objectContaining({ x: at(two, "r3").x, z: at(two, "r3").z }));
+    stay(start, arrangeBand(band, YARD, places, arrangeBand(hurt("r2"), YARD, places, start)));
+  });
+
+  it("calls somebody who sat with the others away only to a place that wasn't there before", () => {
+    const band = [...rioters(6), member("smith", { recruitId: "brute" }), member("mate", { recruitId: "brute" })];
+    const idle = arrangeBand(band, YARD, []);
+    const raised = arrangeBand(band, YARD, [placeOf("smithy")], idle);
+    const doing = (arrangement: Arrangement) => arrangement.fighters.filter((fighter) => fighter.doing === "hammer").map(({ id }) => id);
+    expect(doing(raised)).toEqual(["smith"]);
+    expect(doing(arrangeBand(band.filter(({ id }) => id !== "smith"), YARD, [placeOf("smithy")], raised))).toEqual([]);
+  });
+
   it("lays the wounded in beds at the healer's, with somebody at the bedside", () => {
     const healer = placeOf("healer");
     const arranged = arrangeBand([LEADER, member("hurt", { recovering: true }), member("worse", { recovering: true }), member("friend")], YARD, [healer]);

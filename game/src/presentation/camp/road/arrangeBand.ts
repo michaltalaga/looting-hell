@@ -21,17 +21,33 @@ export interface LivelyPlace {
   readonly life: BuildingLife;
 }
 
+/** Which place in the camp somebody has: of what, such as the beds, the seats or a building by its id, and which of those. */
+interface Spot {
+  readonly of: string;
+  readonly nth: number;
+}
+
 /** Where a fighter is and what they do. */
 export interface Placement extends Standing {
   readonly id: string;
   readonly doing: Doing;
+  readonly spot: Spot;
 }
 
 export interface Arrangement {
   readonly fighters: readonly Placement[];
+  /** The places at the buildings that somebody could take. */
+  readonly posts: readonly Spot[];
   /** The beds put out: one for each of the wounded, and one kept ready at a healer's. */
   readonly beds: readonly Standing[];
 }
+
+const LEADER = "leader";
+const BED = "bed";
+const BEDSIDE = "bedside";
+const SEAT = "seat";
+/** A camp nobody has come to yet. */
+export const NOBODY_YET: Arrangement = { fighters: [], posts: [], beds: [] };
 
 /** So many fit fighters stay at the gathering place before any go off to the buildings, and of the rest one in this many may. */
 const KEPT_TOGETHER = 4;
@@ -45,37 +61,66 @@ const OVERFLOW = { apart: 1.3, perRow: 8, front: -6.8 } as const;
  * Gives each of the band something to do that fits how they are: the wounded lie at the healer's, or at the
  * gathering place while there is none, and somebody looks after them; some are at the buildings that suit them;
  * the rest keep company where the band gathers, in groups that fill one after another, and whoever is owed
- * wages has their arms folded. Someone joining at the band's end leaves the others where they were.
+ * wages has their arms folded. Given how the band was arranged `before`, those whose lot hasn't changed stay where
+ * they were, whoever joins, dies, is hurt or gets well: a player looks for them there.
  */
-export function arrangeBand(band: readonly CampFighter[], gathering: Gathering, places: readonly LivelyPlace[]): Arrangement {
+export function arrangeBand(band: readonly CampFighter[], gathering: Gathering, places: readonly LivelyPlace[], before: Arrangement = NOBODY_YET): Arrangement {
   const hurt = band.filter((fighter) => fighter.recovering);
   const fit = band.filter((fighter) => !fighter.recovering);
-  const beds = bedsFor(hurt.length, gathering, places);
   const leaders = fit.filter((fighter) => fighter.leads).slice(0, 1);
   const free = fit.filter((fighter) => !leaders.includes(fighter));
-  const carers = hurt.length > 0 ? free.slice(0, 1) : [];
-  const posted = postsTaken(free.filter((fighter) => !carers.includes(fighter)), places);
+  const lying = shareOut(hurt, BED, before);
+  const beds = bedsFor([...lying.values()], gathering, places);
+  const carers = hurt.length > 0 ? [free.find(({ id }) => spotBefore(id, before)?.of === BEDSIDE) ?? free[0]].filter((fighter) => fighter !== undefined) : [];
+  const posts = openPosts(places);
+  const posted = postsTaken(free.filter((fighter) => !carers.includes(fighter)), posts, before);
   const gathered = free.filter((fighter) => !carers.includes(fighter) && !posted.has(fighter.id));
   const bedside = roomiest(beds.map((bed) => besideOf(bed, AT_BEDSIDE)), beds);
   return {
+    posts: posts.map(({ spot }) => spot),
     beds,
     fighters: [
-      ...leaders.map((fighter) => placed(fighter, gathering.leader, gathering.leader.doing)),
-      ...hurt.flatMap((fighter, index) => (beds[index] ? [placed(fighter, beds[index], "lie")] : [])),
-      ...carers.flatMap((fighter) => (bedside ? [placed(fighter, bedside, "tend")] : [])),
+      ...leaders.map((fighter) => placed(fighter, gathering.leader, gathering.leader.doing, { of: LEADER, nth: 0 })),
+      ...hurt.map((fighter) => {
+        const nth = lying.get(fighter.id) ?? 0;
+        return placed(fighter, bedAt(nth, gathering, places), "lie", { of: BED, nth });
+      }),
+      ...carers.flatMap((fighter) => (bedside ? [placed(fighter, bedside, "tend", { of: BEDSIDE, nth: 0 })] : [])),
       ...free.flatMap((fighter) => posted.get(fighter.id) ?? []),
-      ...seated(gathered, gathering),
+      ...seated(gathered, gathering, before),
     ],
   };
 }
 
-/** A bed for each of the wounded, at the healer's first; one is always ready there. */
-function bedsFor(wounded: number, gathering: Gathering, places: readonly LivelyPlace[]): readonly Standing[] {
-  const healers = places.flatMap(({ plot, life }) => (life.beds ?? []).map((bed) => besideOf(plot, bed, plot.scale)));
-  const ready = healers.length > 0 ? 1 : 0;
-  const known = [...healers, ...gathering.beds];
-  const count = Math.max(wounded, ready);
-  return Array.from({ length: count }, (_, index) => known[index] ?? inOverflow(index - known.length));
+function spotBefore(fighterId: string, { fighters }: Arrangement): Spot | undefined {
+  return fighters.find(({ id }) => id === fighterId)?.spot;
+}
+
+/** Which of the places of one sort each of these has: the one they had before, or else the first that nobody has. */
+function shareOut(fighters: readonly CampFighter[], of: string, before: Arrangement): ReadonlyMap<string, number> {
+  const kept = new Map(fighters.flatMap(({ id }) => {
+    const spot = spotBefore(id, before);
+    return spot?.of === of ? [[id, spot.nth] as const] : [];
+  }));
+  const taken = new Set(kept.values());
+  const free = Array.from({ length: fighters.length + taken.size }, (_, nth) => nth).filter((nth) => !taken.has(nth));
+  return new Map(fighters.map(({ id }) => [id, kept.get(id) ?? free.shift() ?? 0]));
+}
+
+/** The beds put out: those somebody lies in, and one always ready at a healer's. */
+function bedsFor(lying: readonly number[], gathering: Gathering, places: readonly LivelyPlace[]): readonly Standing[] {
+  const ready = healersBeds(places).length > 0 ? [0] : [];
+  return [...new Set([...ready, ...lying])].toSorted((one, other) => one - other).map((nth) => bedAt(nth, gathering, places));
+}
+
+/** Where a bed stands: the healer's own come first, then those where the band gathers. */
+function bedAt(nth: number, gathering: Gathering, places: readonly LivelyPlace[]): Standing {
+  const known = [...healersBeds(places), ...gathering.beds];
+  return known[nth] ?? inOverflow(nth - known.length);
+}
+
+function healersBeds(places: readonly LivelyPlace[]): readonly Standing[] {
+  return places.flatMap(({ plot, life }) => (life.beds ?? []).map((bed) => besideOf(plot, bed, plot.scale)));
 }
 
 /** The spot with the most room round it: at the end of a row of beds, not between two, where whoever kneels hides somebody lying down. */
@@ -85,30 +130,56 @@ function roomiest(spots: readonly Standing[], beds: readonly GroundPoint[]): Sta
   return spots.toSorted((one, other) => room(other) - room(one))[0];
 }
 
-/** Who has gone off to a building, and what they do there. */
-function postsTaken(fighters: readonly CampFighter[], places: readonly LivelyPlace[]): ReadonlyMap<string, Placement> {
-  const open = places.flatMap(({ plot, level, life }) => (life.posts ?? []).filter((post) => isThere(post, level)).map((post) => ({ post, at: besideOf(plot, post, plot.scale) })));
-  const taken = new Map<string, Placement>();
-  fighters.forEach((fighter, index) => {
-    // Counted along the band, so that hiring somebody never calls back one who is away.
-    const mayGo = Math.floor(Math.max(0, index + 1 - KEPT_TOGETHER) / ONE_IN);
-    if (taken.size >= mayGo) return;
-    const found = open.findIndex(({ post }) => post.suits.includes(fighter.recruitId));
-    const [place] = found === -1 ? [] : open.splice(found, 1);
-    if (place) taken.set(fighter.id, placed(fighter, place.at, place.post.doing));
-  });
-  return taken;
+/** A place at a building that somebody may take. */
+interface OpenPost {
+  readonly spot: Spot;
+  readonly post: Post;
+  readonly at: Standing;
+}
+
+function openPosts(places: readonly LivelyPlace[]): readonly OpenPost[] {
+  return places.flatMap(({ plot, level, life }) => (life.posts ?? []).flatMap((post, nth) => (isThere(post, level) ? [{ spot: { of: plot.id, nth }, post, at: besideOf(plot, post, plot.scale) }] : [])));
 }
 
 const isThere = (post: Post, level: number) => level > 0 && (post.levels?.includes(level) ?? true);
 
-function seated(fighters: readonly CampFighter[], gathering: Gathering): readonly Placement[] {
-  const taken = fighters.map((_, index) => gathering.seats[index]);
-  return fighters.map((fighter, index) => {
-    const seat = taken[index];
-    if (!seat) return placed(fighter, inOverflow(index - gathering.seats.length), "stand");
-    const inCompany = taken.some((other) => other !== seat && other?.group === seat.group);
-    return placed(fighter, facingGroup(seat, gathering.groups), inCompany ? seat.doing : seat.alone);
+/** Who has gone off to a building, and what they do there. Whoever sat with the others already leaves them only for a place that wasn't there before. */
+function postsTaken(fighters: readonly CampFighter[], posts: readonly OpenPost[], before: Arrangement): ReadonlyMap<string, Placement> {
+  const takenBy = (fighter: CampFighter, { at, post, spot }: OpenPost) => placed(fighter, at, post.doing, spot);
+  const taken = new Map(fighters.flatMap((fighter) => {
+    const spot = spotBefore(fighter.id, before);
+    const kept = posts.find((post) => isSameSpot(post.spot, spot));
+    return kept ? [[fighter.id, takenBy(fighter, kept)] as const] : [];
+  }));
+  fighters.forEach((fighter, index) => {
+    // Counted along the band, so that hiring somebody never calls back one who is away.
+    const mayGo = Math.floor(Math.max(0, index + 1 - KEPT_TOGETHER) / ONE_IN);
+    if (taken.has(fighter.id) || taken.size >= mayGo) return;
+    const isSettled = spotBefore(fighter.id, before)?.of === SEAT;
+    const found = posts.find(({ post, spot }) =>
+      post.suits.includes(fighter.recruitId) &&
+      ![...taken.values()].some((other) => isSameSpot(other.spot, spot)) &&
+      !(isSettled && before.posts.some((known) => isSameSpot(known, spot)))
+    );
+    if (found) taken.set(fighter.id, takenBy(fighter, found));
+  });
+  return taken;
+}
+
+function isSameSpot(one: Spot, other: Spot | undefined): boolean {
+  return one.of === other?.of && one.nth === other.nth;
+}
+
+function seated(fighters: readonly CampFighter[], gathering: Gathering, before: Arrangement): readonly Placement[] {
+  const taken = shareOut(fighters, SEAT, before);
+  const seats = [...taken.values()].map((nth) => gathering.seats[nth]);
+  return fighters.map((fighter) => {
+    const nth = taken.get(fighter.id) ?? 0;
+    const spot = { of: SEAT, nth };
+    const seat = gathering.seats[nth];
+    if (!seat) return placed(fighter, inOverflow(nth - gathering.seats.length), "stand", spot);
+    const inCompany = seats.some((other) => other !== seat && other?.group === seat.group);
+    return placed(fighter, facingGroup(seat, gathering.groups), inCompany ? seat.doing : seat.alone, spot);
   });
 }
 
@@ -118,8 +189,8 @@ function facingGroup(seat: Seat, groups: Readonly<Record<string, GroundPoint>>):
 }
 
 /** Someone owed wages stands about with their arms folded, whatever the others do. */
-function placed(fighter: CampFighter, at: Standing, doing: Doing): Placement {
-  return { id: fighter.id, x: at.x, z: at.z, turn: at.turn, doing: fighter.owed && ON_THEIR_FEET.has(doing) ? "fold-arms" : doing };
+function placed(fighter: CampFighter, at: Standing, doing: Doing, spot: Spot): Placement {
+  return { id: fighter.id, spot, x: at.x, z: at.z, turn: at.turn, doing: fighter.owed && ON_THEIR_FEET.has(doing) ? "fold-arms" : doing };
 }
 
 const ON_THEIR_FEET: ReadonlySet<Doing> = new Set(["stand", "talk", "nod", "drink", "lean", "hammer", "drill"]);

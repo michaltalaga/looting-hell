@@ -76,6 +76,7 @@ test.describe("on the computer that serves the game", () => {
     await expect(fighters).toHaveCount(5);
     await expect(card).toHaveAttribute("aria-label", name);
     await expect(card).toContainText("Died with 0 XP");
+    await expect(statuses).toContainText("to bring them back");
     await expect(status("Deep wounds")).toBeDisabled();
     await status("Dead").click();
     await save.click();

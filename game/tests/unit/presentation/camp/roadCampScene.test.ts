@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
 import { roadCampScene } from "../../../../src/presentation/camp/babylon/roadCampScene";
 import type { CampScene, CampSceneModel, CampTarget, SheetMaker, SheetsOver } from "../../../../src/presentation/camp/campScene";
+import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
 import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
 import type { SheetSight } from "../../../../src/presentation/dom/board/missionBoardView";
 import { POSES } from "../../../../src/presentation/camp/road/poses";
@@ -243,9 +244,33 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     scene.show({ ...CAMP, band: CAMP.band.map((member) => ({ ...member, recovering: true })) });
     await draw(1);
     expect(thing("bed 2")).not.toBeNull();
+    // The one still hurt keeps to their bed, and the first is always ready.
     scene.show(CAMP);
+    expect(thing("bed 1")).not.toBeNull();
+    expect(thing("bed 2")).toBeNull();
+    scene.show({ ...CAMP, band: CAMP.band.map((member) => ({ ...member, recovering: false })) });
     expect(thing("bed 0")).not.toBeNull();
     expect(thing("bed 1")).toBeNull();
+  });
+
+  it("goes to where the fighter picked is sent by what befell them, and nowhere for anybody else", async () => {
+    const band = [...CAMP.band, fighter("d")];
+    const hurt = (id: string) => band.map((member) => (member.id === id ? { ...member, recovering: true } : member));
+    const selected = { kind: "fighter", id: "d" } as const;
+    scene.show({ ...CAMP, selected, band });
+    await draw();
+    const before = camera().position.clone();
+    scene.show({ ...CAMP, selected, band: hurt("a") });
+    await draw();
+    expect(camera().position.equalsWithEpsilon(before)).toBe(true);
+    scene.show({ ...CAMP, selected, band: hurt("d") });
+    let now = performance.now();
+    vi.spyOn(performance, "now").mockImplementation(() => (now += 1000));
+    await draw(13);
+    const healer = layRoad(CAMP.buildings.map(({ id }) => ({ id, heals: id === "healer" }))).plots.find(({ id }) => id === "healer");
+    expect(camera().position.z).toBeGreaterThan(before.z);
+    expect(Math.abs((healer?.x ?? Number.NaN) - camera().position.x)).toBeLessThan(6);
+    expect((healer?.z ?? Number.NaN) - camera().position.z).toBeGreaterThan(6);
   });
 
   it("walks up the road with the wheel and back by dragging, no further than its ends", async () => {

@@ -39,6 +39,8 @@ const plate = (page: Page, id: string) => scene(page).locator(`[data-plot="${id}
 /** What covers a building itself in the picture. */
 const house = (page: Page, id: string) => scene(page).locator(`[data-building="${id}"]`);
 
+const middle = ({ x, y, width, height }: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }) => ({ x: x + width / 2, y: y + height / 2 });
+
 async function openCamp(page: Page, warband?: string): Promise<void> {
   await startGame(page, warband);
   await expect(scene(page)).toHaveAttribute("data-scene", "camp", LOADED);
@@ -125,24 +127,28 @@ test("the camp opens on its road, where every building and every fighter can be 
 test.describe("on the computer that serves the game", () => {
   test.use(OWN_COMPUTER);
 
-  test("a fighter given a wound by hand is carried to the bed at the bonesetter's, and back once unhurt", async ({ page }) => {
+  test("a fighter given a wound by hand is carried to the bed at the bonesetter's, and back once unhurt, and the player sees them there", async ({ page }) => {
     await openCamp(page);
     const fighter = scene(page).locator("[data-fighter]").last();
+    /** How many times the tent's width away from it, wherever they are seen from. */
     const fromTent = async () => {
-      const [tent, hurt] = await Promise.all([plate(page, "bonesetters-tent").boundingBox(), fighter.boundingBox()]);
-      return tent && hurt ? Math.hypot(hurt.x - tent.x, hurt.y - tent.y) : Number.NaN;
+      const [tent, hurt] = await Promise.all([house(page, "bonesetters-tent").boundingBox(), fighter.boundingBox()]);
+      return tent && hurt ? Math.hypot(middle(hurt).x - middle(tent).x, middle(hurt).y - middle(tent).y) / tent.width : Number.NaN;
     };
     const before = await fromTent();
     await fighter.click();
-    await page.getByTestId("statuses").getByText("Status").click();
-    const wound = page.getByTestId("statuses").getByRole("button", { name: "Cracked skull" });
-    const save = page.getByTestId("statuses").getByRole("button", { name: "Save" });
+    const statuses = page.getByTestId("statuses");
+    await statuses.getByText("Status").click();
+    const wound = statuses.getByRole("button", { name: "Cracked skull" });
+    const save = statuses.getByRole("button", { name: "Save" });
     await wound.click();
     await save.click();
-    await expect.poll(fromTent, LOADED).toBeLessThan(before / 2);
+    await expect.poll(fromTent, WALKED).toBeLessThan(before / 2);
+    await expect(fighter).toBeInViewport({ ratio: 1, ...WALKED });
     await wound.click();
     await save.click();
-    await expect.poll(fromTent, LOADED).toBeCloseTo(before, 0);
+    await expect.poll(fromTent, WALKED).toBeGreaterThan(before * 0.7);
+    await expect(fighter).toBeInViewport({ ratio: 1, ...WALKED });
   });
 });
 

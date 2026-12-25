@@ -56,11 +56,13 @@ export class CampStage implements Curtained {
   /** The missions' sheets, on the board where the band gathers; null where there is none. */
   readonly sheets: MissionSheets | null;
   private readonly drawing: CampDrawing;
+  private readonly whereabouts: Whereabouts;
   /** Whether what stands still has changed since the drawing was told of it. */
   private stale = true;
 
   constructor(scene: Scene, plan: RoadPlan, look: CampLook, library: ModelLibrary, drawn: CampDrawingMaker, whereabouts: Whereabouts, changed: () => void) {
     this.plan = plan;
+    this.whereabouts = whereabouts;
     this.camera = new RoadCamera(scene, plan, whereabouts);
     const { gate } = plan;
     const { lamp } = look.gathering;
@@ -89,14 +91,14 @@ export class CampStage implements Curtained {
     return this.drawing.isReady();
   }
 
-  /** Finds everyone something to do, and says where each is and how much of the picture they take there. */
+  /** Finds everyone something to do, those who have it already the same, and says where each is and how much of the picture they take there. */
   settle(model: CampSceneModel, look: CampLook, plan: RoadPlan): Settled {
     const lively = model.buildings.flatMap(({ id, level, status }) => {
       const plot = plan.plots.find((candidate) => candidate.id === id);
       const standing = status === "building" ? level - 1 : level;
       return plot && standing > 0 ? [{ plot, level: standing, life: look.lifeAt(id) }] : [];
     });
-    const { fighters, beds } = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively);
+    const { fighters, beds } = this.whereabouts.band = arrangeBand(model.band.map((fighter) => ({ ...fighter, leads: fighter.figure.leader })), look.gathering, lively, this.whereabouts.band);
     const recruitOf = new Map(model.band.map(({ id, recruitId }) => [id, recruitId]));
     const places = fighters.map((fighter) => placeOf(fighter, plan));
     const band = fighters.flatMap(({ id, doing, ...at }) => {

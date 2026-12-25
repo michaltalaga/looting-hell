@@ -1,6 +1,7 @@
 import { Matrix, TargetCamera, Vector3 } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
 import type { Lookout as Spot } from "../road/missionBoard";
+import type { GroundPoint } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
 import type { RoadSpot, Whereabouts } from "../road/whereabouts";
 
@@ -23,6 +24,8 @@ const WAY: readonly Lookout[] = [
 ];
 /** Where the viewer stands at first: at the foot of the way. */
 const COMING_IN: RoadSpot = { along: WAY[0]?.z ?? 0, aside: 0 };
+/** How far before something the viewer stops who goes to look at it, in metres. */
+const LOOKED_AT_FROM = 13;
 /** The ground under the viewer is felt this far ahead and behind, in metres, so that small rises don't shake them. */
 const FELT = 5;
 /** How high the picture opens, in radians, on a screen wide enough; on a narrow one it opens until this much shows to each side of the band, in metres, but no more than this. */
@@ -60,10 +63,20 @@ export class RoadCamera {
 
   /** Walks this many metres up the road, and steps this many to the right. */
   move(along: number, aside: number): void {
+    this.go(this.bound.along + along, this.bound.aside + aside);
+  }
+
+  /** Walks to where something on the ground is seen from near. */
+  see({ x, z }: GroundPoint): void {
+    this.go(z - LOOKED_AT_FROM, x);
+  }
+
+  /** Walks to a spot, or as near to it as the road lets the viewer. */
+  private go(along: number, aside: number): void {
     const [first, last] = [WAY[0] as Lookout, WAY.at(-1) as Lookout];
-    const z = Math.max(first.z, Math.min(last.z, this.bound.along + along));
+    const z = Math.max(first.z, Math.min(last.z, along));
     const most = lookoutAt(z).aside;
-    this.whereabouts.spot = { along: z, aside: Math.max(-most, Math.min(most, this.bound.aside + aside)) };
+    this.whereabouts.spot = { along: z, aside: Math.max(-most, Math.min(most, aside)) };
   }
 
   /** Leads the viewer off the road to a spot, where they stay until let back; at once, or as a walk. */

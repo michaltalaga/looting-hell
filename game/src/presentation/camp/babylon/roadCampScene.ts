@@ -82,6 +82,8 @@ class RoadCampScene implements CampScene {
   private nailing = false;
   private visit: Visit | null = null;
   private model: CampSceneModel | null = null;
+  /** Where each fighter stood when last shown, by id. */
+  private stood: ReadonlyMap<string, Vector3> = new Map();
   private pointed: CampTarget | null = null;
   private stale = true;
   private last = performance.now();
@@ -155,6 +157,7 @@ class RoadCampScene implements CampScene {
       this.pickables.delete(name);
     }
     this.markPicked();
+    this.followPicked(new Map(places.map(({ id, ground }) => [id, ground])));
     this.stale = true;
     this.sayState();
   }
@@ -175,6 +178,14 @@ class RoadCampScene implements CampScene {
     this.stopListening();
     this.element.remove();
     retireEngine(this.engine, () => this.scene.dispose());
+  }
+
+  /** Has the viewer go to where the fighter picked is now, when something has sent them elsewhere, such as a wound to a sickbed. */
+  private followPicked(standing: ReadonlyMap<string, Vector3>): void {
+    const picked = this.model?.selected;
+    const [before, now] = picked?.kind === "fighter" ? [this.stood.get(picked.id), standing.get(picked.id)] : [];
+    if (before && now && !now.equals(before)) this.stage?.camera.see(now);
+    this.stood = standing;
   }
 
   /** The lie of the camp, the same as long as its buildings are: raising one leaves the rest where they were. */
