@@ -32,13 +32,13 @@ const STONE_FROM = 3;
 /** One length of the fence, in metres: the cemetery is measured in these. */
 const LENGTH = 2.4;
 /** The dead lie in yards side by side, each so many lengths of fence wide and deep; the first starts here, and each next one lies to its left. As many as fit before the valley's side. */
-const YARD = { right: -19.6, front: -7.2, wide: 4, deep: 5, most: 4 } as const;
-/** A yard's graves: how many side by side and how many rows, and how far apart their middles are, in metres. What is left between two yards is a path. */
-const ROWS = { columns: 6, rows: 5, across: 1.4, along: 2.35 } as const;
+const YARD = { right: -19.6, front: -9.6, wide: 4, deep: 6, most: 4 } as const;
+/** A yard's graves: how many side by side and how many rows, how far apart their middles are, and how far the first is from the yard's right side and from its front, in metres. The one dug for the next takes the most room, with the earth thrown out of it, so they lie as close as it lets them, and at the left there is room for its heap. What is left between two yards is a path. */
+const ROWS = { columns: 5, rows: 5, across: 1.75, along: 2.8, fromRight: 1.05, fromFront: 1.6 } as const;
+/** How far the hole itself is to the right of the middle of all that was dug, in metres: the earth is heaped on its left, where nobody lies yet. */
+const HOLE_ASIDE = 0.23;
 /** A yard's rows in the order they are filled, 0 the nearest to the viewer: that one last, as the fence stands before it, so the first to die would lie half hidden. */
 const ROWS_FILLED = [1, 2, 3, 4, 0] as const;
-/** How far behind the middle of its room a grave lies, in metres: what marks it is thinner than the earth before it is long. */
-const SET_BACK = 0.09;
 /** Nobody lies this near the gate's middle, in metres, where one walks in. */
 const GATEWAY = 2.2;
 /** No two graves are dug quite alike: each is off its place by up to this much, in metres and degrees. */
@@ -50,7 +50,7 @@ const yardWide = YARD.wide * LENGTH;
 const yardDeep = YARD.deep * LENGTH;
 
 /** The length of the fence that the gate stands in the place of, counted from the viewer along the side towards the camp, where it hides no grave. */
-const GATE_AT = 1;
+const GATE_AT = 2;
 /** The gate faces the camp, turned a little to the viewer. */
 export const CEMETERY_GATE: Standing = { x: YARD.right, z: YARD.front + (GATE_AT + 0.5) * LENGTH, turn: 78 };
 
@@ -66,7 +66,7 @@ export function layCemetery(dead: number): Cemetery {
   const yards = next ? yardOf(next) + 1 : YARD.most;
   return {
     graves: Array.from({ length: dead }, (_, index) => graveOf(index)),
-    open: next ? { ...next, turn: 0 } : null,
+    open: next ? { x: next.x - HOLE_ASIDE, z: next.z, turn: 0 } : null,
     fence: fenceRound(yards),
     newest: { x: YARD.right - (yards - 0.5) * yardWide, z: YARD.front + yardDeep / 2 },
   };
@@ -97,9 +97,10 @@ function yardOf({ x }: GroundPoint): number {
 }
 
 function placeIn(yard: number, column: number, row: number): GroundPoint {
-  const across = (yardWide - (ROWS.columns - 1) * ROWS.across) / 2 + column * ROWS.across;
-  const along = (yardDeep - (ROWS.rows - 1) * ROWS.along) / 2 + row * ROWS.along;
-  return { x: YARD.right - yard * yardWide - across, z: YARD.front + along + SET_BACK };
+  return {
+    x: YARD.right - yard * yardWide - ROWS.fromRight - column * ROWS.across,
+    z: YARD.front + ROWS.fromFront + row * ROWS.along,
+  };
 }
 
 /** The fence round so many yards, open where the gate is. */

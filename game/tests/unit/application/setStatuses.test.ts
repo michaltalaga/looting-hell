@@ -132,4 +132,16 @@ describe("the dead on their cards", () => {
     expect(dead).toHaveLength(1);
     expect(dead[0]).toMatchObject({ fighterId, dead: true, owed: false, action: null });
   });
+
+  it("are shown as if what had yet to mend had mended, still with what stayed with them for good", () => {
+    const hurt = set(camp, ["cracked-skull", "lost-eye"]);
+    const [living] = campModel(hurt, ctx).roster.filter((row) => row.fighterId === fighterId);
+    expect(living).toMatchObject({ recovering: true, lastingInjuries: ["lost-eye"] });
+    expect(living?.wounds).toHaveLength(2);
+    const [dead] = campModel(set(hurt, ["cracked-skull", "lost-eye", "dead"]), ctx, statuses).dead;
+    expect(dead).toMatchObject({ recovering: false, lastingInjuries: ["lost-eye"] });
+    expect(dead?.wounds).toHaveLength(1);
+    // Brought back, they would still have to get over it.
+    expect(dead?.statuses.filter(({ isOn }) => isOn).map(({ id }) => id)).toEqual(expect.arrayContaining(["cracked-skull", "lost-eye", "dead"]));
+  });
 });

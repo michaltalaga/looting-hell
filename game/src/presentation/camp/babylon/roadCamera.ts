@@ -25,7 +25,7 @@ const WAY: readonly Lookout[] = [
 /** On the viewer's side of the stream they may step to the left as far as the cemetery; this open is the way there: all of it until here along the road, and none from there on. */
 const TO_THE_GRAVES = { whole: -6, gone: 10 } as const;
 /** Over the graves the viewer rises by so much, in metres, and looks further down, so that no row hides the next, and stops this much further from a grave they go to look at; it begins this far to the left of the road and is done by there. */
-const OVER_GRAVES = { from: 11, until: 21, above: 3.6, down: 0.24, back: 5 } as const;
+const OVER_GRAVES = { from: 11, until: 21, above: 3.6, down: 0.24, back: 6.5 } as const;
 /** Where the viewer stands at first: at the foot of the way. */
 export const COMING_IN: RoadSpot = { along: WAY[0]?.z ?? 0, aside: 0 };
 /** How far before something the viewer stops who goes to look at it, in metres. */

@@ -7,7 +7,7 @@ import type { CampaignContext } from "../campaignContext";
 import type { FighterStatus } from "../debug/fighterStatuses";
 import { homeRulesOf, wagesOf, warbandTypeOf } from "../campaignContext";
 import { fighterCapacity, healCost, hireCost, missionsOffered } from "../queries";
-import { wagesOwed } from "../../domain/model/fighter";
+import { READY, wagesOwed } from "../../domain/model/fighter";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
 import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, RosterRowModel, StatusModel } from "./viewModel";
@@ -55,10 +55,19 @@ function rosterRow(fighter: Fighter, statuses: readonly FighterStatus[], state: 
   };
 }
 
-/** One of the dead as they were, and how they died: neither paid nor healed any more. */
+/** One of the dead as they were in good health, and how they died: neither paid nor healed any more. What had yet to mend is over with; what stayed with them for good is still theirs. */
 function deadRow(fighter: DeadFighter, statuses: readonly FighterStatus[], state: CampaignState, context: CampaignContext): RosterRowModel {
-  const row = rosterRow(fighter, statuses, state, context);
-  return { ...row, dead: true, wage: deathWords(fighter, context), owed: false, badge: { text: "Dead", tone: "ember" }, action: null };
+  const row = rosterRow({ ...fighter, condition: READY }, [], state, context);
+  return {
+    ...row,
+    dead: true,
+    wage: deathWords(fighter, context),
+    owed: false,
+    badge: { text: "Dead", tone: "ember" },
+    action: null,
+    // Whoever is brought back has the wounds they died with again.
+    statuses: statuses.map((status) => statusModel(status, fighter, state, context)),
+  };
 }
 
 /** "Fell in battle 7, Rob the toll-gate, with 12 XP". */

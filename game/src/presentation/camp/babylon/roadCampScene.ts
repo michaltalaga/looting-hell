@@ -34,7 +34,7 @@ const PLATE_ABOVE = 0.35;
 /** What a grave covers to the pointer: from this far before its middle, so tall, both in metres, and this share of it wide. */
 const GRAVE = { before: 1.1, tall: 1.9, wide: 0.6 } as const;
 /** From how far along the road the viewer who asks for the cemetery sees it, in metres. */
-const GRAVES_FROM = -21;
+const GRAVES_FROM = -23;
 /** What a wheel's notch walks up the road, in metres. */
 const NOTCH = 4;
 /** Frames further apart than this many seconds are drawn as if they weren't. */

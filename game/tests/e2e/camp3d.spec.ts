@@ -164,8 +164,15 @@ test.describe("on the computer that serves the game", () => {
     const statuses = page.getByTestId("statuses");
     const dead = statuses.getByRole("button", { name: "Dead" });
     const save = statuses.getByRole("button", { name: "Save" });
+    const figure = page.locator(".fighter-card-figure");
     await fighter.click();
+    await expect(figure.locator("img")).toBeVisible(LOADED);
+    const inHealth = await figure.locator("img").getAttribute("src");
+    // One who dies of a wound is shown as they stood before it.
     await statuses.getByText("Status").click();
+    await statuses.getByRole("button", { name: "Cracked skull" }).click();
+    await save.click();
+    await expect(figure.locator("img")).not.toHaveAttribute("src", inHealth ?? "", LOADED);
     await dead.click();
     await save.click();
     // The player is taken to the grave, dug for whoever they had picked.
@@ -178,6 +185,8 @@ test.describe("on the computer that serves the game", () => {
     await expect(page).toHaveScreenshot("cemetery-3d.png", { ...KIT_LAYOUT, ...DRAWN });
     await grave.click();
     await expect(page.locator("[data-fighter-card]")).toHaveAttribute("data-fighter-card", id);
+    await expect(figure.locator("img")).toHaveAttribute("src", inHealth ?? "", LOADED);
+    await expect(figure).toHaveCSS("filter", /grayscale\(1\)/);
     // Statuses stay unfolded, as they were left.
     await dead.click();
     await save.click();

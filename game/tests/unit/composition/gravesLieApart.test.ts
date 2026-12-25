@@ -1,0 +1,99 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { campLooks } from "../../../src/composition/campLooks";
+import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
+import { turnOf } from "../../../src/presentation/camp/babylon/campModels";
+import { CEMETERY_GATE, layCemetery, MARKERS } from "../../../src/presentation/camp/road/cemetery";
+import type { Standing } from "../../../src/presentation/camp/road/ground";
+
+const PUBLIC = join(import.meta.dirname, "../../../public");
+/** Bare ground left between two graves, at least, in metres. */
+const BARE = 0.05;
+/** What of the gate one could walk into is lower than this, in metres: its roof is over it. */
+const HEAD_HIGH = 1.8;
+/** So many dead that every place is taken. */
+const FULL = Array.from({ length: 1000 }, (_, dead) => dead).find((dead) => layCemetery(dead).open === null) ?? Number.NaN;
+
+/** What something covers of the ground, in metres. */
+interface Covered {
+  readonly left: number;
+  readonly right: number;
+  readonly front: number;
+  readonly back: number;
+}
+
+let engine: NullEngine;
+let scene: Scene;
+/** The points of each model, off its place on the ground. */
+let shapes: Readonly<Record<string, readonly Vector3[]>>;
+
+beforeAll(async () => {
+  engine = new NullEngine();
+  scene = new Scene(engine);
+  const library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
+  const { cemetery } = campLooks().lookFor("mad-megs-mob");
+  shapes = Object.fromEntries(
+    await Promise.all(
+      Object.entries(cemetery).map(async ([name, url]) => {
+        const { meshes } = await library.get(url);
+        const points = meshes.flatMap((mesh) => {
+          const corners = mesh.getVerticesData("position") ?? [];
+          const world = mesh.computeWorldMatrix(true);
+          return Array.from({ length: corners.length / 3 }, (_, corner) => Vector3.TransformCoordinates(Vector3.FromArray(corners, corner * 3), world));
+        });
+        return [name, points] as const;
+      }),
+    ),
+  );
+});
+
+afterAll(() => {
+  scene.dispose();
+  engine.dispose();
+});
+
+const standing = (name: string, { x, z, turn }: Standing) => {
+  const matrix = Matrix.RotationY(turnOf(turn)).multiply(Matrix.Translation(x, 0, z));
+  return (shapes[name] ?? []).map((point) => Vector3.TransformCoordinates(point, matrix));
+};
+const covered = (points: readonly Vector3[]): Covered => {
+  const [across, along] = [points.map(({ x }) => x), points.map(({ z }) => z)];
+  return { left: Math.min(...across), right: Math.max(...across), front: Math.min(...along), back: Math.max(...along) };
+};
+/** What a grave covers, whichever marker stands on it. */
+const graveAt = (at: Standing) => covered(MARKERS.flatMap((marker) => standing(marker, at)));
+const apart = (a: Covered, b: Covered) => Math.max(a.left - b.right, b.left - a.right, a.front - b.back, b.front - a.back);
+
+describe("the cemetery's graves, as large as their models are", () => {
+  it("have bare ground between them, the one dug for the next too, however many are dead", () => {
+    const graves = layCemetery(FULL).graves.map(graveAt);
+    for (let dead = 0; dead < FULL; dead += 1) {
+      const { open } = layCemetery(dead);
+      const dug = open && covered(standing("open", open));
+      const before = graves.slice(0, dead);
+      const next = graves[dead] as Covered;
+      for (const grave of before) {
+        expect(apart(grave, next)).toBeGreaterThan(BARE);
+        expect(dug && apart(grave, dug)).toBeGreaterThan(BARE);
+      }
+    }
+  });
+
+  it("are inside the fence, and clear of the gate", () => {
+    const gate = standing("gate", CEMETERY_GATE).filter(({ y }) => y < HEAD_HIGH);
+    for (let dead = 0; dead < FULL; dead += 1) {
+      const { fence, graves, open } = layCemetery(dead);
+      const [sides, ends] = [fence.filter(({ turn }) => Math.abs(turn) === 90).map(({ x }) => x), fence.filter(({ turn }) => Math.abs(turn) !== 90).map(({ z }) => z)];
+      const dug = open && covered(standing("open", open));
+      for (const { left, right, front, back } of [...graves.slice(-1).map(graveAt), ...(dug ? [dug] : [])]) {
+        expect(left).toBeGreaterThan(Math.min(...sides) + BARE);
+        expect(right).toBeLessThan(Math.max(...sides) - BARE);
+        expect(front).toBeGreaterThan(Math.min(...ends) + BARE);
+        expect(back).toBeLessThan(Math.max(...ends) - BARE);
+        expect(gate.filter(({ x, z }) => x > left && x < right && z > front && z < back)).toHaveLength(0);
+      }
+    }
+  });
+});
