@@ -1,8 +1,9 @@
 import type { MissionCardModel } from "../../../application/view/viewModel";
+import { SHEET_RATIO } from "./missionBoardView";
 
 /** One sheet's size in the picture, and the size its layout is given in below: that of a sheet on the page (`parchmentBoard.css`). */
-const POINTS = { wide: 320, high: 528 } as const;
-const SHEET = { wide: 268, high: 442 } as const;
+const POINTS = { wide: 320, high: 320 * SHEET_RATIO } as const;
+const SHEET = { wide: 268, high: 268 * SHEET_RATIO } as const;
 /** The layout of a sheet, in the page's pixels, as its style sheet has it. */
 const MARGIN = 30;
 const TOP = 42;

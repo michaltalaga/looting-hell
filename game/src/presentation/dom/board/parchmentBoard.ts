@@ -1,6 +1,6 @@
 import type { BoardScreenModel, MissionCardModel, MissionOfferModel } from "../../../application/view/viewModel";
 import type { Emit } from "../elements";
-import { ARROW_ICON, COIN_ICON, actionButton, el, icon } from "../elements";
+import { COIN_ICON, actionButton, el, icon } from "../elements";
 import type { LaidBoard, MissionBoardView, MissionPictures, SheetStrip } from "./missionBoardView";
 import { SheetFlight } from "./sheetFlight";
 import { hangOf } from "./sheetHang";
@@ -9,7 +9,6 @@ import type { MakeCanvas } from "./sheetPainter";
 import "./parchmentBoard.css";
 
 const PRIZE_ICON_SIZE = 20;
-const TAKE_ICON_SIZE = 16;
 /** How long the sheets seen from across the camp wait for the page's fonts, in ms, before they are written in others. */
 const FONT_PATIENCE_MS = 1500;
 
@@ -78,10 +77,10 @@ export class ParchmentBoard implements MissionBoardView {
     return this.sheet(mission, "quest-notice", el("p", { className: "quest-tale" }, mission.description), bill);
   }
 
-  /** A mission on the board; its button covers the whole sheet, so a click anywhere takes it down. */
+  /** A mission on the board; its button covers the whole sheet, so a click anywhere takes it down, and has only a name to be read out: nothing is written on it. */
   private offer(mission: MissionOfferModel, index: number, emit: Emit): HTMLElement {
-    const take = actionButton(mission.action, emit, "quest-take");
-    take.append(icon(ARROW_ICON, TAKE_ICON_SIZE));
+    const take = actionButton({ ...mission.action, label: "" }, emit, "quest-take");
+    take.setAttribute("aria-label", mission.action.label);
     const sheet = this.sheet(mission, "quest-offer", take);
     const { paper, tilt, drop } = hangOf(index);
     for (const [name, value] of [["--sheet", `url("${paper}")`], ["--tilt", `${tilt}deg`], ["--drop", String(drop)]] as const) sheet.style.setProperty(name, value);

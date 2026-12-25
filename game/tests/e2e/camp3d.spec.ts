@@ -259,7 +259,8 @@ test("the player walks up to the board where the band gathers, reads the mission
   await expect(page).toHaveScreenshot("missions-3d.png", { ...KIT_LAYOUT, ...DRAWN });
 
   // Whoever thinks better of a mission is before the board again at once.
-  await board.getByRole("button", { name: "Choose who goes" }).first().click();
+  const take = () => board.locator("[data-mission]").first().getByRole("button").click();
+  await take();
   await page.getByRole("button", { name: "Other missions" }).click();
   await expect(board).toHaveAttribute("data-reading", "there", WALKED);
   await page.getByRole("button", { name: "Back to camp" }).click();

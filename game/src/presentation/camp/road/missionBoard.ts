@@ -1,3 +1,4 @@
+import { SHEET_RATIO } from "../../dom/board/missionBoardView";
 import type { Standing } from "./ground";
 import { besideOf } from "./ground";
 
@@ -6,8 +7,8 @@ export const PLANKS = { wide: 2.72, high: 1.06, middle: 1.36, out: 0.075 } as co
 /** How wide the whole board is and how high its planks reach, in metres. */
 export const BOARD = { wide: 3.1, high: 2 } as const;
 
-/** A sheet is this many times as high as it is wide, never wider than this, in metres, and this share of its width from the next. */
-const SHEET = { ratio: 1.65, widest: 0.62, apart: 0.09 } as const;
+/** A sheet is never wider than this, in metres, and hangs this share of its width from the next. */
+const SHEET = { ratio: SHEET_RATIO, widest: 0.62, apart: 0.09 } as const;
 
 /** Where a sheet is nailed: its middle, to the right of and above the middle of the planks as one looks at them, and its size, in metres. */
 export interface NailedSheet {

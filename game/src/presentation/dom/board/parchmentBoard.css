@@ -156,41 +156,19 @@
   transform: scale(1.04);
   filter: drop-shadow(0 18px 16px rgb(0 0 0 / 0.7)) brightness(1.06);
 }
-.quest-take {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: auto;
-  min-height: 40px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink-red);
-  font: inherit;
-  font-family: var(--display);
-  font-size: 1.15rem;
-  cursor: pointer;
-}
 /* The whole sheet takes the click. */
-.quest-take::after {
-  content: "";
+.quest-take {
   position: absolute;
   inset: 0;
-}
-.quest-take:hover:not(:disabled) {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 .quest-take:focus-visible {
-  outline: none;
-}
-.quest-take:focus-visible::after {
   outline: 3px solid var(--gold);
   outline-offset: -6px;
 }
 .quest-take:disabled {
-  color: var(--ink-faded);
   cursor: not-allowed;
 }
 
@@ -226,7 +204,7 @@
   .quest-offer {
     --width: 240px;
     gap: 6px;
-    padding: 32px 24px 18px;
+    padding: 32px 24px 28px;
   }
   .quest-offer h2 {
     font-size: 1.4rem;
@@ -234,8 +212,5 @@
   .quest-offer .quest-picture {
     width: 80%;
     margin: 0 auto;
-  }
-  .quest-take {
-    min-height: 32px;
   }
 }

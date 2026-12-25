@@ -8,7 +8,7 @@ const GROUND = 0.5;
 const OPENING = 0.67;
 const LAPTOP = { wide: 1366, high: 633 };
 /** The sheets of four missions, laid out in the middle of a laptop's window. */
-const ROOM = { left: 200, top: 130, wide: 966, high: 360 };
+const ROOM = { left: 173, top: 130, wide: 1020, high: 356 };
 
 const spotFor = (room = ROOM, view = LAPTOP, count = 4) => readingSpot(BOARD, GROUND, count, room, view, OPENING);
 /** How far before the planks a spot is, and how far to their right as one looks at them, in metres. */

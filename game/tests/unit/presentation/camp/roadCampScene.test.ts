@@ -469,7 +469,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     const nailed = () => drawn().meshes.filter((mesh) => mesh.name === "mission sheets");
     const corners = () => nailed()[0]?.getTotalVertices() ?? 0;
     /** A room for the missions in the middle of the view. */
-    const ROOM = { left: 200, top: 200, wide: 800, high: 400 };
+    const ROOM = { left: 200, top: 200, wide: 800, high: 380 };
     /** How far past the room a sheet's foot may be seen, in pixels, as it curls towards the viewer. */
     const NEAR = 15;
     const boardAt = LOOK.gathering.scenery[0] ?? { x: Number.NaN, z: Number.NaN };

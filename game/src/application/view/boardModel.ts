@@ -23,7 +23,7 @@ function missionOnOffer(mission: MissionDefinition, state: CampaignState, contex
   return {
     ...missionCard(mission, state, context),
     action: {
-      label: "Choose who goes",
+      label: mission.name,
       intent: { type: "chooseMission", missionId: mission.id },
       enabled: anyoneFit,
       reason: anyoneFit ? null : "Nobody is fit to fight.",

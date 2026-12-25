@@ -161,6 +161,9 @@ describe("DOM strategic view: board of missions", () => {
     expect(sheets[0]?.textContent).toContain("3 × Imp");
     expect(sheets[0]?.querySelector("img")?.getAttribute("src")).toBe("toll-gate.webp");
     expect(sheets[1]?.querySelector("img")).toBeNull();
+    // Nothing on the sheet says to click it, but its button is named for whoever has the page read to them.
+    expect(sheets[1]?.querySelector("button")?.textContent).toBe("");
+    expect(sheets[1]?.querySelector("button")?.getAttribute("aria-label")).toBe("Strip the burning chapel");
     sheets[1]?.querySelector("button")?.click();
     button("Back to camp").click();
     expect(intents).toEqual([{ type: "chooseMission", missionId: "burning-chapel" }, { type: "goTo", phase: "camp" }]);
@@ -188,8 +191,9 @@ describe("DOM strategic view: board of missions", () => {
   it("lets nobody go when all are wounded", () => {
     const wounded = camp.warband.fighters.reduce((state, fighter) => updateFighter(state, fighter.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }), board(camp));
     view.render(modelOf(wounded));
-    expect(button("Choose who goes").disabled).toBe(true);
-    expect(button("Choose who goes").title).toBe("Nobody is fit to fight.");
+    const takes = [...testId("board-screen").querySelectorAll<HTMLButtonElement>("[data-mission] button")];
+    expect(takes).toHaveLength(4);
+    for (const take of takes) expect(take).toMatchObject({ disabled: true, title: "Nobody is fit to fight." });
   });
 });
 

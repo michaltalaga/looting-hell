@@ -52,7 +52,7 @@ export async function missions(page: Page) {
 export async function takeMission(page: Page, name?: string) {
   const board = await missions(page);
   const mission = name ? board.locator("[data-mission]").filter({ hasText: name }) : board.locator("[data-mission]").first();
-  await mission.getByRole("button", { name: "Choose who goes" }).click();
+  await mission.getByRole("button").click();
   await expect(musterView(page)).toHaveAttribute("data-state", "ready", BAND_DRAWN);
 }
 
