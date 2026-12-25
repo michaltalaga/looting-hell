@@ -91,8 +91,7 @@ export class AfterBattleScreen {
       this.stage,
       el("div", { className: "after-battle-splash", attrs: { "aria-hidden": "true" } }, eyebrow(), el("h1", { className: "fell" }, "After the battle")),
       this.head,
-      this.foot,
-      this.speed,
+      el("div", { className: "after-battle-bar" }, this.foot, this.speed),
     );
     this.hurry();
     this.turnTo("opening");

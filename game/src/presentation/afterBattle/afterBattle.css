@@ -64,25 +64,29 @@
   display: grid;
   gap: 2px;
 }
-.after-battle-foot {
+/* In the middle what is told, at the right the ways to hurry it: the middle gives way to them, never the other way. */
+.after-battle-bar {
   position: absolute;
   inset: auto 20px 20px;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  pointer-events: none;
+}
+.after-battle-foot {
+  grid-column: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 12px 22px;
-  pointer-events: none;
 }
-.after-battle-foot > * {
+.after-battle-foot > *,
+.after-battle-speed {
   pointer-events: auto;
 }
 [data-phase="known"] .after-battle-foot {
   flex-wrap: nowrap;
-}
-/* As long as there is a way to hurry, the middle is kept clear of it. */
-.after-battle-foot:has(+ .after-battle-speed) {
-  inset-inline: 200px;
 }
 .after-battle-hint {
   font-size: 1.35rem;
@@ -95,9 +99,10 @@
   gap: 10px;
 }
 .after-battle-speed {
-  position: absolute;
-  right: 20px;
-  bottom: 20px;
+  grid-column: 3;
+  justify-self: end;
+  /* Clear of the torn edge of a sheet. */
+  margin-left: 40px;
 }
 .after-battle-speed [aria-pressed="true"] {
   box-shadow: 0 0 0 2px var(--gold), 0 0 14px 2px rgb(240 180 80 / 0.55);
@@ -500,8 +505,13 @@
 }
 
 @media (max-width: 700px) {
-  .after-battle-foot:has(+ .after-battle-speed) {
-    inset: auto 12px 72px;
+  .after-battle-bar {
+    inset-inline: 12px;
+    grid-template-columns: 100%;
+    row-gap: 24px;
+  }
+  .after-battle-bar > * {
+    grid-column: 1;
   }
   [data-phase="known"] .after-battle-foot {
     flex-wrap: wrap;

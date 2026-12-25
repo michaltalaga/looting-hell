@@ -76,6 +76,25 @@ test("a player who won't wait has it told faster, after every battle to come, or
   await expect(faster(page)).toHaveAttribute("aria-pressed", "true");
 });
 
+test("however much is brought, it is counted beside the ways to hurry, never under them", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 633 });
+  const screen = afterBattle(page);
+  for (let left = 3; left > 0; left -= 1) {
+    await expect(screen).toHaveAttribute("data-phase", "choosing");
+    await screen.locator("button[data-fighter]:not([data-fate])").first().click();
+  }
+  await expect(screen).toHaveAttribute("data-phase", "learning", TO_ITS_END);
+  const clearance = await screen.evaluate((shown) => {
+    const takings = shown.querySelector(".takings");
+    const line = takings?.querySelector(".takings-line.landed");
+    if (!takings || !line) return null;
+    for (let more = 0; more < 6; more += 1) takings.append(line.cloneNode(true));
+    const speed = shown.querySelector(".after-battle-speed")?.getBoundingClientRect();
+    return speed ? speed.left - takings.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(takings).borderImageOutset) : null;
+  });
+  expect(clearance).toBeGreaterThanOrEqual(0);
+});
+
 test("the dead are gone for good, the wounded miss the next mission, and the band goes on under a new leader", async ({ page }) => {
   await learnAll(page);
   await expect(afterBattle(page)).toContainText("3 of 6 fell");
