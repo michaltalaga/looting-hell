@@ -20,6 +20,7 @@ export default defineConfig(async () => {
     cacheDir: "node_modules/.vite-game",
     // A page changes only when it is opened again: a file saved meanwhile would throw the player out of a battle.
     server: { port: 5174, strictPort: true, hmr: false },
-    plugins: [gameRelease(GAME_FOLDER), keptFiles("models"), listsAnew("src"), signedInFromTheStart(signIn), cloudflare({ config: { vars: signIn.settings } }), ...EDITOR_SERVER],
+    // No debugger for the Worker: two such servers started at once, as the browser tests' are, would both take the same port for it.
+    plugins: [gameRelease(GAME_FOLDER), keptFiles("models"), listsAnew("src"), signedInFromTheStart(signIn), cloudflare({ config: { vars: signIn.settings }, inspectorPort: false }), ...EDITOR_SERVER],
   };
 });
