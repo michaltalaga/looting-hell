@@ -1,21 +1,30 @@
 import type { CampaignState } from "../../domain/model/campaign";
 import type { Fighter } from "../../domain/model/fighter";
 import type { ImprovementDefinition, ImprovementEffect } from "../../domain/model/home";
+import { without } from "../../domain/model/home";
 import type { DeadFighter, RecruitType } from "../../domain/model/warband";
 import type { EffectCategory } from "../../domain/rules/effects";
 import type { CampaignContext } from "../campaignContext";
 import type { FighterStatus } from "../debug/fighterStatuses";
+import type { ImprovementTool } from "../debug/improvementTools";
 import { homeRulesOf, wagesOf, warbandTypeOf } from "../campaignContext";
 import { fighterCapacity, healCost, hireCost, missionsOffered } from "../queries";
 import { READY, wagesOwed } from "../../domain/model/fighter";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
-import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, RosterRowModel, StatusModel } from "./viewModel";
-import { abilityName, describeRefusal, missesMissions, missionName, money, plural } from "./words";
+import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, RosterRowModel, StatusModel, TearDownModel } from "./viewModel";
+import { abilityName, describeRefusal, missesMissions, missionName, money, plural, signed } from "./words";
 import type { Wage } from "../../domain/model/warband";
 
-/** `statuses` are those the player may give a fighter by hand, if any. */
-export function campModel(state: CampaignState, context: CampaignContext, statuses: readonly FighterStatus[] = []): CampScreenModel {
+/** What the player may do in camp by hand, to test the game. */
+export interface CampAids {
+  /** The statuses they may give a fighter, if any. */
+  readonly statuses?: readonly FighterStatus[];
+  /** What they may do to an improvement, if anything. */
+  readonly improvementTools?: readonly ImprovementTool[];
+}
+
+export function campModel(state: CampaignState, context: CampaignContext, { statuses = [], improvementTools = [] }: CampAids = {}): CampScreenModel {
   const skin = context.theme.skin;
   const rules = homeRulesOf(context, state);
   const capacity = fighterCapacity(context, state);
@@ -29,7 +38,7 @@ export function campModel(state: CampaignState, context: CampaignContext, status
     roster: state.warband.fighters.map((fighter) => rosterRow(fighter, statuses, state, context)),
     dead: (state.warband.dead ?? []).map((fighter) => deadRow(fighter, statuses, state, context)),
     hires: hireableRecruits(state, context).map((recruit) => hireModel(recruit, capacity, state, context)),
-    improvements: rules.improvements().map((improvement) => improvementCard(improvement, state, context)),
+    improvements: rules.improvements().map((improvement) => improvementCard(improvement, improvementTools, state, context)),
     missions: missionsOffered(context, state).map((mission) => missionCard(mission, state, context)),
     toMissions: { label: "Missions", intent: { type: "goTo", phase: "board" }, enabled: true, reason: null },
   };
@@ -138,7 +147,7 @@ function fundedAction(label: string, intent: ActionModel["intent"], cost: number
   };
 }
 
-function improvementCard(improvement: ImprovementDefinition, state: CampaignState, context: CampaignContext): ImprovementCardModel {
+function improvementCard(improvement: ImprovementDefinition, tools: readonly ImprovementTool[], state: CampaignState, context: CampaignContext): ImprovementCardModel {
   const rules = homeRulesOf(context, state);
   const level = rules.level(state.home, improvement.id);
   const maxLevel = improvement.levels.length;
@@ -169,7 +178,33 @@ function improvementCard(improvement: ImprovementDefinition, state: CampaignStat
       state,
       context,
     ),
+    tearDown: level > 0 ? tearDownModel(improvement, state, context) : null,
+    tools: tools.flatMap((tool) => tool(improvement, state, context) ?? []),
   };
+}
+
+function tearDownModel({ id: improvementId }: ImprovementDefinition, state: CampaignState, context: CampaignContext): TearDownModel {
+  const rules = homeRulesOf(context, state);
+  const salvage = rules.salvage(state.home, improvementId);
+  const label = "Tear down";
+  return {
+    label,
+    outcome: [salvage > 0 ? `What is left of it sells for ${money(salvage, context)}. It cost ${rules.cost(state.home, improvementId)}.` : "Nothing of it can be sold.", ...lostWith(improvementId, state, context)].join(" "),
+    action: { label: salvage > 0 ? `${label} · ${signed(salvage)} ${context.theme.skin.currencyName}` : label, intent: { type: "tearDown", improvementId }, enabled: true, reason: null },
+  };
+}
+
+/** What else goes with an improvement, in words: the work of those that need it, and room to hire. */
+function lostWith(improvementId: string, state: CampaignState, context: CampaignContext): readonly string[] {
+  const rules = homeRulesOf(context, state);
+  const after = { ...state, home: without(state.home, improvementId) };
+  const stopped = rules.improvements().filter(({ id }) => rules.isDormant(after.home, id) && !rules.isDormant(state.home, id));
+  const capacity = fighterCapacity(context, after);
+  const crowd = state.warband.fighters.length;
+  return [
+    ...stopped.map(({ name }) => `${name} is of no use without it.`),
+    ...(crowd > capacity && capacity < fighterCapacity(context, state) ? [`That leaves ${plural(capacity, "place", "places")} for ${crowd} fighters: all stay, but nobody new can be hired.`] : []),
+  ];
 }
 
 function statusOf(level: number, maxLevel: number, dormant: boolean, blocked: boolean): ImprovementStatus {

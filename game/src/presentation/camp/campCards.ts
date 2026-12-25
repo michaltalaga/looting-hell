@@ -1,6 +1,7 @@
 import type { CampScreenModel, ImprovementCardModel, RosterRowModel } from "../../application/view/viewModel";
 import type { Emit } from "../dom/elements";
-import { actionButton, badge, el } from "../dom/elements";
+import { WRENCH_ICON, actionButton, badge, el, icon } from "../dom/elements";
+import "../dom/fold.css";
 import { figureSvg } from "../games/figure";
 import type { CampSetting, CampTarget } from "./campScene";
 import { pictureSlot } from "./picture";
@@ -54,6 +55,24 @@ function buildingCard(card: ImprovementCardModel, emit: Emit): HTMLElement {
       el("span", { className: "muted small" }, card.upkeepLabel),
       card.action ? actionButton(card.action, emit, "button button-small") : el("span", { className: "muted small" }, "Highest level"),
     ),
+    waysToBeRid(card, emit),
+  );
+}
+
+/** How a building goes: pulled down, folded away with what comes of it, as it can't be taken back; and whatever else whoever makes the game may do to it. */
+function waysToBeRid({ tearDown, tools }: ImprovementCardModel, emit: Emit): HTMLElement | null {
+  if (!tearDown && tools.length === 0) return null;
+  return el(
+    "div",
+    { className: "building-ends" },
+    tearDown && el(
+      "details",
+      { className: "fold", attrs: { "data-testid": "tear-down" } },
+      el("summary", { attrs: { "data-focus": "tear down" } }, tearDown.label),
+      el("p", { className: "small" }, tearDown.outcome),
+      actionButton(tearDown.action, emit, "button button-small"),
+    ),
+    tools.length > 0 && el("div", { className: "building-tools", attrs: { "data-testid": "building-tools" } }, icon(WRENCH_ICON, 16), ...tools.map((tool) => actionButton(tool, emit, "debug-choice"))),
   );
 }
 

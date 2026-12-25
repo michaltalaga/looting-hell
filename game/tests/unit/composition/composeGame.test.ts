@@ -123,6 +123,24 @@ describe("composition root", () => {
     expect(tester.store.load()?.warband.fighters[0]?.condition.kind).toBe("recovering");
   });
 
+  it("offers to have a building gone only when the host allows it, debug mode or not", () => {
+    const tools = ({ view }: ReturnType<typeof host>) => {
+      const { screen } = view.last;
+      return screen.kind === "camp" ? screen.improvements.flatMap((card) => card.tools) : [];
+    };
+    const player = host({ debug: true });
+    composeGame(player).start();
+    expect(tools(player)).toEqual([]);
+    const tester = host({ decidesFates: true });
+    composeGame(tester).start();
+    const [remove] = tools(tester);
+    if (!remove) throw new Error("No building can be removed");
+    const before = tester.store.load();
+    tester.view.perform(remove.intent);
+    expect(tester.store.load()).toMatchObject({ home: { levels: {} }, funds: before?.funds });
+    expect(tools(tester)).toEqual([]);
+  });
+
   it("lets the battles on the board be ended with any injury only where the host allows it", () => {
     const given: unknown[] = [];
     const boardBattles = (injuries: unknown) => {

@@ -111,6 +111,8 @@ export function describeRefusal(refusal: Refusal, state: CampaignState, context:
       return "That fighter isn't in the warband.";
     case "unknownImprovement":
       return `There is no such ${context.theme.skin.improvementNoun}.`;
+    case "notBuilt":
+      return `${improvementName(context, refusal.improvementId)} isn't built.`;
     case "rosterFull":
       return `No free places: the warband holds ${refusal.capacity}.`;
     case "wagesOwed":

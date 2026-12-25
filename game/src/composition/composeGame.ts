@@ -6,6 +6,7 @@ import { startAutosave } from "../application/autosave";
 import { STANDARD_COMMAND_HANDLERS } from "../application/commands/handlers";
 import { STANDARD_DEBUG_TOOLS } from "../application/debug/debugTools";
 import { fighterStatuses } from "../application/debug/fighterStatuses";
+import { IMPROVEMENT_TOOLS } from "../application/debug/improvementTools";
 import { createCampaign } from "../application/newCampaign";
 import { StrategicController } from "../application/strategicController";
 import { themeProblems } from "../application/themeCheck";
@@ -58,7 +59,7 @@ export interface HostServices {
   readonly onBattleFailure?: (error: unknown) => void;
   /** Whether the player may use debug mode's tools, such as adding gold. Defaults to no. */
   readonly debug?: boolean;
-  /** Whether the player may decide by hand what befalls fighters: give them any status, a wound or death, and end a battle as they like. Defaults to no. */
+  /** Whether the player may decide by hand what befalls fighters and buildings: give a fighter any status, a wound or death, end a battle as they like, and have a building gone. Defaults to no. */
   readonly decidesFates?: boolean;
   /** Every step of the saved game so far, for a player who may go back to them. Without it, going back isn't offered. */
   readonly steps?: readonly CampaignStep[];
@@ -99,7 +100,7 @@ export function composeGame(host: HostServices): Game {
     steps: () => host.store.steps(),
     navigator: host.navigator,
     debugTools: host.debug ? STANDARD_DEBUG_TOOLS : [],
-    statuses: host.decidesFates ? fighterStatuses(context.ruleset) : [],
+    ...(host.decidesFates ? { campAids: { statuses: fighterStatuses(context.ruleset), improvementTools: IMPROVEMENT_TOOLS } } : {}),
     ...(chronicle ? { chronicle } : {}),
   });
   return {

@@ -58,6 +58,12 @@ describe("a campaign's statistics", () => {
     expect(healed).toEqual({ times: new Map(), cost: 0 });
     expect(hired.cost + raised.cost).toBe(before - session.state.funds);
     expect(funds).toEqual(new Map([["raise", -raised.cost], ["hire", -hired.cost]]));
+
+    const built = session.state.funds;
+    await controller.handle({ type: "tearDown", improvementId: "gaping-jaw" });
+    const after = campaignStatistics(await steps());
+    expect(after.funds.get("salvage")).toBe(session.state.funds - built);
+    expect(after.raised, "it was bought all the same").toEqual(raised);
   });
 
   it("add up what each fighter did in every battle noted, and how many they fought", async () => {

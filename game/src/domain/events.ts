@@ -41,6 +41,8 @@ export type StateEvent =
   | { readonly type: "fighterUpdated"; readonly fighterId: string; readonly stats: Stats; readonly gains: Stats; readonly equipment: readonly string[]; readonly abilities: readonly AbilityGrant[] }
   | { readonly type: "improvementRaised"; readonly improvementId: string; readonly level: number; readonly missionsToBuild: number }
   | { readonly type: "improvementLowered"; readonly improvementId: string; readonly level: number }
+  /** An improvement is gone, every level of it. What it sold for, if anything, is gained beside it. */
+  | { readonly type: "improvementRemoved"; readonly improvementId: string }
   /** A mission's worth of work was done on a level under way. */
   | { readonly type: "improvementBuilt"; readonly improvementId: string; readonly missionsLeft: number }
   | { readonly type: "improvementFinished"; readonly improvementId: string; readonly level: number }

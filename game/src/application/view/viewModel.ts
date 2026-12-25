@@ -70,6 +70,13 @@ export interface RosterRowModel extends LinedUpFighterModel {
 
 export type ImprovementStatus = "unbuilt" | "built" | "complete" | "locked" | "dormant" | "building";
 
+/** Pulling an improvement down: what comes of it, told before it is done, as it can't be taken back. */
+export interface TearDownModel {
+  readonly label: string;
+  readonly outcome: string;
+  readonly action: ActionModel;
+}
+
 export interface ImprovementCardModel {
   readonly improvementId: string;
   readonly name: string;
@@ -85,6 +92,10 @@ export interface ImprovementCardModel {
   readonly next: string | null;
   readonly upkeepLabel: string;
   readonly action: ActionModel | null;
+  /** Null for one that isn't built. */
+  readonly tearDown: TearDownModel | null;
+  /** What whoever makes the game may do to it besides; none for a player not allowed to. */
+  readonly tools: readonly ActionModel[];
 }
 
 export interface LedgerRowModel {

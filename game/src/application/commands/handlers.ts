@@ -12,7 +12,9 @@ import { joinBattle } from "./joinBattle";
 import { keepMoment } from "./keepMoment";
 import { raise } from "./raise";
 import { recordBattle } from "./recordBattle";
+import { removeImprovement } from "./removeImprovement";
 import { setStatuses } from "./setStatuses";
+import { tearDown } from "./tearDown";
 import { toggleMuster } from "./toggleMuster";
 import { updateFighters } from "./updateFighters";
 
@@ -23,6 +25,8 @@ export const STANDARD_COMMAND_HANDLERS: CommandHandlers = {
   hire,
   heal,
   raise,
+  tearDown,
+  removeImprovement,
   goTo,
   chooseMission,
   toggleMuster,

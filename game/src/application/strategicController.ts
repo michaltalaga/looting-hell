@@ -10,10 +10,10 @@ import type { CampaignSession, SessionEvent } from "./campaignSession";
 import type { Chronicle } from "./chronicle/chronicle";
 import { historyModel } from "./chronicle/historyModel";
 import type { DebugTool } from "./debug/debugTools";
-import type { FighterStatus } from "./debug/fighterStatuses";
 import { chosenMission, encounterOf } from "./queries";
 import type { StatisticsOf } from "./statistics/statisticsModel";
 import { statisticsModel } from "./statistics/statisticsModel";
+import type { CampAids } from "./view/campModel";
 import type { Intent } from "./view/intent";
 import type { StrategicView } from "./view/strategicView";
 import { strategicViewModel } from "./view/strategicViewModel";
@@ -39,8 +39,8 @@ export interface ControllerDependencies {
   readonly navigator: PageNavigator;
   /** Debug mode's tools, offered beside the game; none for a player not allowed to debug. */
   readonly debugTools?: readonly DebugTool[];
-  /** The statuses the player may give a fighter by hand; none for one not allowed to. */
-  readonly statuses?: readonly FighterStatus[];
+  /** What the player may do in camp by hand; nothing for one not allowed to. */
+  readonly campAids?: CampAids;
   /** The campaign's steps, where the player may go back to them. */
   readonly chronicle?: Chronicle<CampaignStep, CampaignState>;
   /** Fetches every step of the campaign, which its statistics are worked out of. */
@@ -160,9 +160,9 @@ export class StrategicController {
   }
 
   private render(): void {
-    const { session, context, view, chronicle, debugTools = [], statuses = [] } = this.deps;
+    const { session, context, view, chronicle, debugTools = [], campAids = {} } = this.deps;
     const history = chronicle ? historyModel(chronicle.steps, session.state, context) : null;
     const statistics = this.statistics && statisticsModel(this.statistics.steps, this.statistics.of, session.state.warband.typeId, context);
-    view.render(strategicViewModel(session.state, context, { notice: this.notice, busy: this.busy }, { debugTools, statuses, history }, statistics));
+    view.render(strategicViewModel(session.state, context, { notice: this.notice, busy: this.busy }, { debugTools, history, ...campAids }, statistics));
   }
 }

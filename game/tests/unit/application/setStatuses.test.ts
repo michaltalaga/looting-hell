@@ -94,7 +94,7 @@ describe("setting a fighter's statuses", () => {
 
 describe("the statuses on a fighter's card", () => {
   const rows = (state: CampaignState) => {
-    const { roster, dead } = campModel(state, ctx, statuses);
+    const { roster, dead } = campModel(state, ctx, { statuses });
     return [...roster, ...dead];
   };
   const offered = (state: CampaignState, id = fighterId) => rows(state).find((row) => row.fighterId === id)?.statuses ?? [];
@@ -127,7 +127,7 @@ describe("the statuses on a fighter's card", () => {
 
 describe("the dead on their cards", () => {
   it("are told from the living, and can be neither healed nor paid", () => {
-    const { roster, dead } = campModel(set(camp, ["cracked-skull", "owed-wages", "dead"]), ctx, statuses);
+    const { roster, dead } = campModel(set(camp, ["cracked-skull", "owed-wages", "dead"]), ctx, { statuses });
     expect(roster.some((row) => row.fighterId === fighterId || row.dead)).toBe(false);
     expect(dead).toHaveLength(1);
     expect(dead[0]).toMatchObject({ fighterId, dead: true, owed: false, action: null });
@@ -138,7 +138,7 @@ describe("the dead on their cards", () => {
     const [living] = campModel(hurt, ctx).roster.filter((row) => row.fighterId === fighterId);
     expect(living).toMatchObject({ recovering: true, lastingInjuries: ["lost-eye"] });
     expect(living?.wounds).toHaveLength(2);
-    const [dead] = campModel(set(hurt, ["cracked-skull", "lost-eye", "dead"]), ctx, statuses).dead;
+    const [dead] = campModel(set(hurt, ["cracked-skull", "lost-eye", "dead"]), ctx, { statuses }).dead;
     expect(dead).toMatchObject({ recovering: false, lastingInjuries: ["lost-eye"] });
     expect(dead?.wounds).toHaveLength(1);
     // Brought back, they would still have to get over it.

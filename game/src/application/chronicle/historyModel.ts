@@ -28,6 +28,7 @@ const TOLD: Told = {
   fighterHired: ({ fighter }) => `Hired ${fighter.name}`,
   fighterHealed: null,
   improvementRaised: ({ improvementId, level }, names) => `${improvementName(names.context, improvementId)}, level ${level}`,
+  improvementRemoved: ({ improvementId }, names) => `${improvementName(names.context, improvementId)} torn down`,
   battleJoined: ({ missionId }, names) => `Set out: ${missionId === null ? "a battle" : missionName(names.context, missionId)}`,
   battleRecorded: ({ aftermath }, names) => `${OUTCOMES[aftermath.outcome]}: ${aftermath.missionId ? missionName(names.context, aftermath.missionId) : aftermath.opponentName}`,
   ledgerOpened: () => "Home, everyone paid",

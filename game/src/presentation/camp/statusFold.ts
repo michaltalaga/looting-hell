@@ -2,6 +2,7 @@ import type { RosterRowModel, StatusModel } from "../../application/view/viewMod
 import { debugChoices } from "../dom/debugChoices";
 import type { Emit } from "../dom/elements";
 import { WRENCH_ICON, el, icon } from "../dom/elements";
+import "../dom/fold.css";
 import "./statusFold.css";
 
 /** Said until something is chosen, of the living and of the dead, whom nothing else can befall. */
@@ -28,7 +29,7 @@ export class StatusFold {
     if (statuses.length === 0) return null;
     if (this.draft?.fighterId !== fighterId) this.draft = null;
     const summary = el("summary", { attrs: { "data-focus": "statuses" } }, icon(WRENCH_ICON, 16), "Status");
-    const fold = el("details", { className: "status-fold", attrs: { "data-testid": "statuses" } }, summary, ...this.choices(fighterId, statuses, HOW_TO[dead ? "dead" : "alive"], emit));
+    const fold = el("details", { className: "fold status-fold", attrs: { "data-testid": "statuses" } }, summary, ...this.choices(fighterId, statuses, HOW_TO[dead ? "dead" : "alive"], emit));
     fold.open = this.open;
     // Heard on the click, not once the fold has opened: by then the card may have been drawn anew.
     summary.addEventListener("click", () => {

@@ -3,7 +3,6 @@
  * that word stays where it is when they open.
  */
 .status-fold {
-  --word: 24px;
   position: relative;
   z-index: 1;
   align-self: flex-start;
@@ -14,36 +13,6 @@
 /* Clear of the cross that closes the card. */
 .status-fold[open] {
   padding-right: 10px;
-}
-.status-fold summary {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: max-content;
-  height: var(--word);
-  color: var(--muted);
-  font-size: 0.95rem;
-  cursor: pointer;
-  list-style: none;
-}
-.status-fold summary::-webkit-details-marker {
-  display: none;
-}
-/* An arrow drawn as a shape, as the game's own fonts have none. */
-.status-fold summary::after {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border: solid currentcolor;
-  border-width: 0 1.5px 1.5px 0;
-  transform: rotate(-45deg);
-}
-.status-fold[open] summary::after {
-  transform: translateY(-2px) rotate(45deg);
-}
-.status-fold summary:hover,
-.status-fold[open] summary {
-  color: var(--gold);
 }
 .status-fold .debug-choices {
   margin-top: 6px;
@@ -69,10 +38,6 @@
   min-height: 34px;
   padding: 4px 16px;
   font-size: 0.95rem;
-}
-.status-fold summary:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
 }
 /* Opened, they take their room from the figure under them, all of it in a low window, so the card still needs no scroll: the camp behind shows the fighter as they are now. */
 .fighter-card:has(.status-fold[open]) .fighter-card-figure {

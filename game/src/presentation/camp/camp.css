@@ -405,6 +405,24 @@
   height: clamp(110px, 100cqh - 410px, 300px);
   background: radial-gradient(ellipse 50% 55% at 50% 100%, rgb(150 52 20 / 0.45), transparent);
 }
+/* Side by side in one row; opened, the way to pull a building down has the card's whole width under its word. */
+.building-ends {
+  display: grid;
+}
+.building-ends > * {
+  grid-area: 1 / 1;
+}
+.building-ends .fold p {
+  margin: 6px 0 8px;
+}
+.building-tools {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  align-self: start;
+  gap: 6px;
+  color: var(--muted);
+}
 .hire-card .hires {
   display: flex;
   flex-direction: column;

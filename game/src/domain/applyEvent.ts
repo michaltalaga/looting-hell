@@ -5,7 +5,7 @@ import { addLedgerEntry, openLedger } from "./model/campaign";
 import type { Fighter } from "./model/fighter";
 import { READY } from "./model/fighter";
 import type { HomeState } from "./model/home";
-import { withLevel, withWork } from "./model/home";
+import { withLevel, without as withoutImprovement, withWork } from "./model/home";
 import type { Stats } from "./model/stats";
 import { died, fought, joinedBy, raised } from "./model/warband";
 
@@ -50,6 +50,8 @@ export function applyEvent(state: CampaignState, event: StateEvent): CampaignSta
       return withHome(state, (home) => withWork(withLevel(home, event.improvementId, event.level), event.improvementId, event.missionsToBuild));
     case "improvementLowered":
       return withHome(state, (home) => withWork(withLevel(home, event.improvementId, event.level), event.improvementId, 0));
+    case "improvementRemoved":
+      return withHome(state, (home) => withoutImprovement(home, event.improvementId));
     case "improvementBuilt":
       return withHome(state, (home) => withWork(home, event.improvementId, event.missionsLeft));
     case "improvementFinished":

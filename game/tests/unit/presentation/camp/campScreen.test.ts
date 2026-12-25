@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fighterStatuses } from "../../../../src/application/debug/fighterStatuses";
+import { IMPROVEMENT_TOOLS } from "../../../../src/application/debug/improvementTools";
 import type { Intent } from "../../../../src/application/view/intent";
 import { strategicViewModel } from "../../../../src/application/view/strategicViewModel";
 import type { BoardScreenModel, CampScreenModel } from "../../../../src/application/view/viewModel";
@@ -289,6 +290,32 @@ describe("the camp screen", () => {
     expect(sceneNow().awake.at(-1)).toBe(true);
     sceneNow().pick(JAW);
     expect(editButton()).toBeUndefined();
+  });
+
+  it("keeps the way to tear a building down folded away on its card, with what comes of it, and asks nothing of a click on the fold", async () => {
+    const jaw = model.improvements.find(({ improvementId }) => improvementId === JAW.id);
+    const fold = () => element.querySelector<HTMLDetailsElement>(".camp-card details");
+    open({ opensOn: JAW });
+    await settle();
+    expect(fold()?.open).toBe(false);
+    fold()?.querySelector("summary")?.click();
+    expect(intents).toEqual([]);
+    expect(fold()?.textContent).toContain(jaw?.tearDown?.outcome);
+    fold()?.querySelector("button")?.click();
+    expect(intents).toEqual([{ type: "tearDown", improvementId: JAW.id }]);
+    expect(element.querySelector(".building-tools")).toBeNull();
+    sceneNow().pick({ kind: "building", id: "bell-of-alarms" });
+    expect(card()).not.toBeNull();
+    expect(fold(), "nothing is built there").toBeNull();
+  });
+
+  it("has a building gone at a click for whoever may", async () => {
+    const { screen: tester } = strategicViewModel(campaign, ctx, { notice: null, busy: false }, { improvementTools: IMPROVEMENT_TOOLS }) as { screen: CampScreenModel };
+    open({ opensOn: JAW });
+    await settle();
+    screen.render(tester, (intent) => intents.push(intent));
+    element.querySelector<HTMLButtonElement>(".building-tools button")?.click();
+    expect(intents).toEqual([{ type: "removeImprovement", improvementId: JAW.id }]);
   });
 
   it("folds debug mode's statuses away on a fighter's card, and once opened keeps them so through changes and other cards", async () => {

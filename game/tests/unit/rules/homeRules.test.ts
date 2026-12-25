@@ -22,6 +22,16 @@ describe("data-driven home rules", () => {
     expect(camp.lower(empty, "gaping-jaw")).toEqual(empty);
   });
 
+  it("sells what is left of an improvement for a share of what all its levels cost, one still being built too", () => {
+    const built = { levels: { "gaping-jaw": 2 }, building: { "gaping-jaw": 1 } };
+    const rules = new DataDrivenHomeRules({ ...HELLMOUTH_CAMP, salvagePercent: 33 });
+    expect(rules.cost(built, "gaping-jaw")).toBe(160 + 200);
+    expect(rules.salvage(built, "gaping-jaw")).toBe(118);
+    expect(rules.salvage(empty, "gaping-jaw")).toBe(0);
+    expect(rules.cost(built, "moat")).toBe(0);
+    expect(new DataDrivenHomeRules(DIVINE.home).salvage({ levels: { "patron-of-war": 1 } }, "patron-of-war"), "a theme that names no share").toBe(0);
+  });
+
   it("refuses past the highest level", () => {
     const full = { levels: { "bell-of-alarms": 2 } };
     expect(camp.check(full, "bell-of-alarms")).toEqual({ nextLevel: null, refusals: [{ code: "maxLevel" }] });

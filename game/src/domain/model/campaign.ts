@@ -6,7 +6,7 @@ import type { Warband } from "./warband";
 export type Phase = "aftermath" | "camp" | "board" | "muster";
 
 /** What the funds were gained by or spent on. */
-export type FundsReason = "upkeep" | "wages" | "hire" | "heal" | "raise" | "grant" | "loot" | "prize" | "underdog";
+export type FundsReason = "upkeep" | "wages" | "hire" | "heal" | "raise" | "salvage" | "grant" | "loot" | "prize" | "underdog";
 
 export interface LedgerEntry {
   readonly kind: FundsReason;

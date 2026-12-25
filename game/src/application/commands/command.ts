@@ -5,11 +5,16 @@ import type { CampaignState, Phase } from "../../domain/model/campaign";
 import { wagesOwed } from "../../domain/model/fighter";
 import type { Refusal } from "../../domain/model/refusal";
 import type { CampaignContext } from "../campaignContext";
+import { homeRulesOf } from "../campaignContext";
 
 export type Command =
   | { readonly type: "hire"; readonly recruitId: string }
   | { readonly type: "heal"; readonly fighterId: string }
   | { readonly type: "raise"; readonly improvementId: string }
+  /** Pulls an improvement down for good, and sells what is left of it. */
+  | { readonly type: "tearDown"; readonly improvementId: string }
+  /** Has an improvement gone as if it had never been, with nothing gained by it: for whoever makes the game. */
+  | { readonly type: "removeImprovement"; readonly improvementId: string }
   | { readonly type: "goTo"; readonly phase: "camp" | "board" }
   | { readonly type: "chooseMission"; readonly missionId: string }
   | { readonly type: "toggleMuster"; readonly fighterId: string }
@@ -46,6 +51,13 @@ export function refused(refusal: Refusal): Outcome {
 
 export function requirePhase(state: CampaignState, phase: Phase): Refusal | null {
   return state.phase === phase ? null : { code: "wrongPhase", expected: phase, actual: state.phase };
+}
+
+/** There has to be something of an improvement in the camp, be it still being built, to take it away. */
+export function requireStanding(state: CampaignState, improvementId: string, context: CampaignContext): Refusal | null {
+  const rules = homeRulesOf(context, state);
+  if (!rules.definition(improvementId)) return { code: "unknownImprovement", improvementId };
+  return rules.level(state.home, improvementId) > 0 ? null : { code: "notBuilt", improvementId };
 }
 
 /** While the band owes its fighters wages, it neither hires nor builds. */

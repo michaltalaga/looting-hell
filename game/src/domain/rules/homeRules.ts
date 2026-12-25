@@ -15,6 +15,10 @@ export interface HomeRules {
   check(home: HomeState, improvementId: string): RaiseCheck;
   raise(home: HomeState, improvementId: string): HomeState;
   lower(home: HomeState, improvementId: string): HomeState;
+  /** What all its levels cost to raise, one still being built too. */
+  cost(home: HomeState, improvementId: string): number;
+  /** What is left of it sells for this much once it is torn down. */
+  salvage(home: HomeState, improvementId: string): number;
   /** Built, but giving nothing and costing nothing because a prerequisite was lost. */
   isDormant(home: HomeState, improvementId: string): boolean;
   /** Missions left before its newest level stands, or 0 when it is ready. */

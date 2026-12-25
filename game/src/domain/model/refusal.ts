@@ -10,6 +10,7 @@ export type Refusal =
   | { readonly code: "notHealable"; readonly fighterId: string }
   | { readonly code: "unknownFighter"; readonly fighterId: string }
   | { readonly code: "unknownImprovement"; readonly improvementId: string }
+  | { readonly code: "notBuilt"; readonly improvementId: string }
   | { readonly code: "rosterFull"; readonly capacity: number }
   | { readonly code: "wagesOwed"; readonly amount: number }
   | { readonly code: "underConstruction"; readonly improvementId: string; readonly missionsLeft: number }

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { KIT_LAYOUT, band, chooseMission, coffer, funds, lineUp, takeMission } from "./campPage.ts";
+import { KIT_LAYOUT, band, building, chooseMission, coffer, funds, lineUp, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, OWN_COMPUTER, startGame } from "./newGame.ts";
 import { signInAs } from "./signInPage.ts";
@@ -105,6 +105,21 @@ test.describe("on the computer that serves the game", () => {
     await expect(shown).toHaveAttribute("src", MARKED);
     await takeMission(page);
     await expect(lineUp(page).filter({ hasText: name })).toBeDisabled();
+  });
+});
+
+test.describe("on the computer that serves the game", () => {
+  test.use(OWN_COMPUTER);
+
+  test("a building is removed at a click on its card, with no gold for it", async ({ page }) => {
+    await startGame(page);
+    const tent = await building(page, "bonesetters-tent");
+    await page.mouse.move(0, 0);
+    await expect(tent).toHaveScreenshot("building-tools.png", { threshold: KIT_LAYOUT.threshold, stylePath: KIT_LAYOUT.stylePath });
+    await tent.getByRole("button", { name: "Remove" }).click();
+    await expect(tent).toContainText("Not built");
+    await expect(tent.getByTestId("building-tools")).toHaveCount(0);
+    await expect(funds(page)).toContainText("500 gold");
   });
 });
 

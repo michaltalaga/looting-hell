@@ -3,6 +3,8 @@ import { withLevel, withWork } from "../../domain/model/home";
 import type { Refusal } from "../../domain/model/refusal";
 import type { HomeRules, RaiseCheck } from "../../domain/rules/homeRules";
 
+const PERCENT = 100;
+
 /**
  * The default home rules: everything comes from the theme's home description,
  * so a theme whose home fits that description needs no code.
@@ -51,6 +53,15 @@ export class DataDrivenHomeRules implements HomeRules {
 
   lower(home: HomeState, improvementId: string): HomeState {
     return withWork(withLevel(home, improvementId, Math.max(0, this.level(home, improvementId) - 1)), improvementId, 0);
+  }
+
+  cost(home: HomeState, improvementId: string): number {
+    const levels = this.definition(improvementId)?.levels.slice(0, this.level(home, improvementId)) ?? [];
+    return levels.reduce((total, level) => total + level.cost, 0);
+  }
+
+  salvage(home: HomeState, improvementId: string): number {
+    return Math.floor((this.cost(home, improvementId) * (this.home.salvagePercent ?? 0)) / PERCENT);
   }
 
   isDormant(home: HomeState, improvementId: string): boolean {

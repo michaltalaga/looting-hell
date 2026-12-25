@@ -1,0 +1,38 @@
+/* Something folded away on a card until asked for: a quiet word, lit once it is open. */
+.fold {
+  --word: 24px;
+}
+.fold summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  height: var(--word);
+  color: var(--muted);
+  font-size: 0.95rem;
+  cursor: pointer;
+  list-style: none;
+}
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+/* An arrow drawn as a shape, as the game's own fonts have none. */
+.fold summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+}
+.fold[open] summary::after {
+  transform: translateY(-2px) rotate(45deg);
+}
+.fold summary:hover,
+.fold[open] summary {
+  color: var(--gold);
+}
+.fold summary:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}

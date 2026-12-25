@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addFunds, debugModel, STANDARD_DEBUG_TOOLS } from "../../../src/application/debug/debugTools";
+import { IMPROVEMENT_TOOLS } from "../../../src/application/debug/improvementTools";
 import { aftermathModel } from "../../../src/application/view/aftermathModel";
 import { campModel } from "../../../src/application/view/campModel";
 import { boardModel } from "../../../src/application/view/boardModel";
@@ -53,6 +54,7 @@ describe("words", () => {
     [{ code: "emptyMuster" }, "Choose at least one fighter."],
     [{ code: "invalidReport", reason: "no" }, "The battle report was rejected: no."],
     [{ code: "invalidAmount", amount: -5 }, "-5 isn't an amount that can be added."],
+    [{ code: "notBuilt", improvementId: "gaping-jaw" }, "The Gaping Jaw isn't built."],
     [{ code: "rosterFull", capacity: 10 }, "No free places: the warband holds 10."],
     [{ code: "wagesOwed", amount: 30 }, "Your fighters are owed 30 gold in wages: pay them first."],
   ];
@@ -189,6 +191,40 @@ describe("camp screen", () => {
     expect(model.improvements.map((c) => c.improvementId)).not.toContain("drill-yard");
   });
 
+  it("offers to tear down what is built, and tells what it brings and what else goes with it", () => {
+    const home = withLevels(camp, { "gaping-jaw": 2, "cauldron-forge": 2, reliquary: 1 });
+    const model = campModel(home, ctx);
+    const { tearDown } = card(model, "gaping-jaw");
+    expect(tearDown?.action).toMatchObject({ intent: { type: "tearDown", improvementId: "gaping-jaw" }, enabled: true });
+    const salvage = run(home, tearDown!.action.intent as { type: "tearDown"; improvementId: string }, ctx).funds - home.funds;
+    expect(tearDown?.action.label).toContain(`+${salvage} gold`);
+    expect(tearDown?.outcome).toContain(`${salvage} gold`);
+    expect(tearDown?.outcome).not.toContain("fighters");
+    expect(card(model, "bell-of-alarms").tearDown, "it isn't built").toBeNull();
+
+    // The Reliquary needs the forge; the forge needs nothing.
+    expect(card(model, "cauldron-forge").tearDown?.outcome).toContain("Reliquary");
+    expect(card(model, "reliquary").tearDown?.outcome).not.toContain("Cauldron Forge");
+    expect(card(campModel(withLevels(camp, { "cauldron-forge": 1, reliquary: 1 }), ctx), "cauldron-forge").tearDown?.outcome, "it is of no use already").not.toContain("Reliquary");
+
+    const crowd = Array.from({ length: MAD_MEGS_MOB.baseCapacity + 1 }, (_, index) => ({ ...matriarch, id: `twin-${index}` }));
+    const crowded = campModel({ ...home, warband: { ...home.warband, fighters: crowd } }, ctx);
+    expect(card(crowded, "gaping-jaw").tearDown?.outcome).toContain(`${MAD_MEGS_MOB.baseCapacity} places for ${crowd.length} fighters`);
+    expect(card(crowded, "reliquary").tearDown?.outcome, "it houses nobody").not.toContain("fighters");
+
+    const divine = context(DIVINE);
+    const sworn = campModel(run(newCampaign(divine), { type: "raise", improvementId: "patron-of-war" }, divine), divine);
+    expect(card(sworn, "patron-of-war").tearDown?.action.label, "nothing of it can be sold").not.toContain("favour");
+  });
+
+  it("offers to have a building gone only to whoever may, and only one that is built", () => {
+    const tools = (model: CampScreenModel, id: string) => card(model, id).tools.map(({ intent }) => intent);
+    const tester = campModel(camp, ctx, { improvementTools: IMPROVEMENT_TOOLS });
+    expect(tools(tester, "bonesetters-tent")).toEqual([{ type: "removeImprovement", improvementId: "bonesetters-tent" }]);
+    expect(tools(tester, "gaping-jaw")).toEqual([]);
+    expect(tools(campModel(camp, ctx), "bonesetters-tent")).toEqual([]);
+  });
+
   it("shows a building still being raised and when it will be ready", () => {
     const building = { ...camp, home: { levels: { "gaping-jaw": 1 }, building: { "gaping-jaw": 2 } } };
     expect(card(campModel(building, ctx), "gaping-jaw")).toMatchObject({
@@ -233,6 +269,14 @@ describe("camp screen", () => {
     ]);
     expect(rows[1]?.label).not.toBe(rows[0]?.label);
     expect(fundsModel(state, ctx).ledger!.total).toBe(String(camp.funds - 160 + 100));
+  });
+
+  it("enters what a building torn down brought as income of its own", () => {
+    const built = run(camp, { type: "raise", improvementId: "gaping-jaw" }, ctx);
+    const ledger = fundsModel(run(built, { type: "tearDown", improvementId: "gaping-jaw" }, ctx), ctx).ledger!;
+    const [spent, gained] = ledger.rows.slice(1);
+    expect(gained).toMatchObject({ tone: "green", label: expect.stringContaining("The Gaping Jaw") as string });
+    expect(gained?.label).not.toBe(spent?.label);
   });
 
   it("lists the stash and blocks the muster when nobody can fight", () => {

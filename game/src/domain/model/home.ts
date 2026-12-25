@@ -54,6 +54,8 @@ export interface HomeDefinition {
   readonly improvements: readonly ImprovementDefinition[];
   readonly exclusiveGroups?: readonly ExclusiveGroup[];
   readonly capacity?: HomeCapacity;
+  /** What is left of an improvement torn down sells for this much of what it cost, in percent; nothing without it. */
+  readonly salvagePercent?: number;
 }
 
 /** The levels a warband has reached, keyed by improvement id. Missing means level 0. */
@@ -89,6 +91,11 @@ export function withWork(home: HomeState, improvementId: string, missions: numbe
   const building = missions > 0 ? { ...others, [improvementId]: missions } : others;
   const { building: _old, ...rest } = home;
   return Object.keys(building).length > 0 ? { ...rest, building } : rest;
+}
+
+/** The home with nothing left of an improvement, whether it stood or was still being built. */
+export function without(home: HomeState, improvementId: string): HomeState {
+  return withWork(withLevel(home, improvementId, 0), improvementId, 0);
 }
 
 /** An effect together with the improvement that produced it. */

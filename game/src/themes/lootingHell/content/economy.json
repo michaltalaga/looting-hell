@@ -1,5 +1,6 @@
 {
   "startingFunds": 500,
+  "salvagePercent": 50,
   "wage": {
     "camp": 3,
     "mission": 12

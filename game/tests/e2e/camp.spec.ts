@@ -36,6 +36,32 @@ test("what is clicked in the camp is told on a card beside it", async ({ page })
   await expect(page.locator(".camp-card")).toHaveCount(0);
 });
 
+test("a building is torn down from its card, which says what that brings before it is done, and stays gone", async ({ page }) => {
+  const jaw = await building(page, "gaping-jaw");
+  await expect(jaw.getByTestId("tear-down")).toHaveCount(0);
+  await jaw.getByRole("button", { name: "Build · 160 gold" }).click();
+  await expect(funds(page)).toContainText("340 gold");
+  const tearDown = jaw.getByRole("button", { name: "Tear down · +80 gold" });
+  await expect(tearDown).toBeHidden();
+  await jaw.getByText("Tear down", { exact: true }).click();
+  await expect(jaw).toContainText("What is left of it sells for 80 gold. It cost 160.");
+  await expect(jaw.getByTestId("building-tools")).toHaveCount(0);
+  await page.mouse.move(0, 0);
+  await expect(jaw).toHaveScreenshot("tear-down.png", { threshold: KIT_LAYOUT.threshold, stylePath: KIT_LAYOUT.stylePath });
+
+  const saved = page.waitForResponse(isSave);
+  await tearDown.click();
+  await saved;
+  await expect(jaw).toContainText("Not built");
+  await expect(jaw.getByTestId("tear-down")).toHaveCount(0);
+  await expect(scene(page).locator('[data-plot="gaping-jaw"].status-unbuilt')).toBeVisible();
+  await expect(funds(page)).toContainText("420 gold");
+  await expect(await coffer(page)).toContainText("Torn down: The Gaping Jaw+80");
+  await page.reload();
+  await expect(await building(page, "gaping-jaw")).toContainText("Not built");
+  await expect(funds(page)).toContainText("420 gold");
+});
+
 test("the gold floats over the camp and opens the ledger, until a click elsewhere", async ({ page }) => {
   await coffer(page);
   await scene(page).click({ position: { x: 5, y: 400 } });

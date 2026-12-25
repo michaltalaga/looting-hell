@@ -43,6 +43,13 @@ describe("the camp's sounds", () => {
     expect(player.played[1]!.after).toBeGreaterThan(player.played[0]!.after);
   });
 
+  it("are quiet of the hammers once what was being built is gone", () => {
+    const { player, camp } = setUp();
+    camp.enter(campWith({ forge: 2 }));
+    camp.hear(changed([{ type: "improvementRemoved", improvementId: "forge" }]));
+    expect(strays(player)).not.toContain("hammering");
+  });
+
   it("jingle once however many are paid, and say nothing of what happens quietly", () => {
     const { player, camp } = setUp();
     camp.hear(changed([spent(10), spent(12), { type: "ledgerOpened" }]));

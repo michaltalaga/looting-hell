@@ -8,6 +8,7 @@ import { reportProblem } from "../../../src/application/reportCheck";
 import { warbandTypeOf } from "../../../src/application/campaignContext";
 import { joinedBy } from "../../../src/domain/model/warband";
 import { READY_BAND } from "../../../src/rules/starts/bandStarts";
+import { DIVINE } from "../../../src/themes/divine/divineTheme";
 import { LANDSKNECHTS } from "../../../src/themes/lootingHell/landsknechts";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { ScriptedRandom, attempt, context, d100, fighterNamed, firstMission, inPhase, mustered, newCampaign, refusalOf, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
@@ -155,6 +156,65 @@ describe("raise", () => {
     expect(refusalOf(attempt(camp, { type: "raise", improvementId: "gaping-jaw" }, silent))).toEqual({
       code: "maxLevel",
     });
+  });
+});
+
+describe("tearDown", () => {
+  const tearDown = (state: typeof camp, improvementId: string) => attempt(state, { type: "tearDown", improvementId }, ctx);
+
+  it("takes every level of an improvement away, one still being built too, and sells what is left", () => {
+    const raised = { ...camp, home: { levels: { "bonesetters-tent": 1, "gaping-jaw": 2 }, building: { "gaping-jaw": 1 } } };
+    const salvage = ctx.homeRulesFor(MAD_MEGS_MOB.id).salvage(raised.home, "gaping-jaw");
+    const outcome = tearDown(raised, "gaping-jaw");
+    if (!outcome.ok) throw new Error("refused");
+    expect(salvage).toBeGreaterThan(0);
+    expect(outcome.state.home).toEqual({ levels: { "bonesetters-tent": 1 } });
+    expect(outcome.state.funds).toBe(camp.funds + salvage);
+    expect(outcome.state.ledger.entries).toEqual([{ kind: "salvage", subjectId: "gaping-jaw", amount: salvage }]);
+    expect(outcome.events).toEqual([{ type: "improvementRemoved", improvementId: "gaping-jaw" }, { type: "fundsGained", amount: salvage, reason: "salvage", subjectId: "gaping-jaw" }]);
+  });
+
+  it("never brings in what raising it cost", () => {
+    const built = run(camp, { type: "raise", improvementId: "gaping-jaw" }, ctx);
+    expect(run(built, { type: "tearDown", improvementId: "gaping-jaw" }, ctx).funds).toBeLessThan(camp.funds);
+  });
+
+  it("keeps everybody in a band that no longer has room for them, but hires nobody", () => {
+    const fighters = Array.from({ length: MAD_MEGS_MOB.baseCapacity + 1 }, (_, index) => ({ ...matriarch, id: `twin-${index}` }));
+    const crowded = withLevels({ ...withFunds(camp, 1000), warband: { ...camp.warband, fighters } }, { "gaping-jaw": 1 });
+    expect(attempt(crowded, { type: "hire", recruitId: "rioter" }, ctx).ok).toBe(true);
+    const after = run(crowded, { type: "tearDown", improvementId: "gaping-jaw" }, ctx);
+    expect(after.warband.fighters).toEqual(fighters);
+    expect(refusalOf(attempt(after, { type: "hire", recruitId: "rioter" }, ctx)).code).toBe("rosterFull");
+  });
+
+  it("is a way to gold for a band that owes wages", () => {
+    expect(tearDown(owing(camp, 7), "bonesetters-tent").ok).toBe(true);
+  });
+
+  it("gains nothing in a theme where nothing can be sold", () => {
+    const divine = context(DIVINE);
+    const sworn = run(newCampaign(divine), { type: "raise", improvementId: "patron-of-war" }, divine);
+    const outcome = attempt(sworn, { type: "tearDown", improvementId: "patron-of-war" }, divine);
+    expect(outcome.ok && outcome.events).toEqual([{ type: "improvementRemoved", improvementId: "patron-of-war" }]);
+  });
+});
+
+describe("removeImprovement", () => {
+  it("has an improvement gone, and changes nothing else", () => {
+    const built = withLevels(camp, { "bonesetters-tent": 1, "gaping-jaw": 3 });
+    const outcome = attempt(built, { type: "removeImprovement", improvementId: "gaping-jaw" }, ctx);
+    if (!outcome.ok) throw new Error("refused");
+    expect(outcome.state).toEqual({ ...built, home: { levels: { "bonesetters-tent": 1 } } });
+    expect(outcome.events).toEqual([{ type: "improvementRemoved", improvementId: "gaping-jaw" }]);
+  });
+});
+
+describe.each(["tearDown", "removeImprovement"] as const)("%s", (type) => {
+  it("refuses the wrong phase, what isn't built and what the warband can't build", () => {
+    expect(refusalOf(attempt(inPhase(camp, "muster"), { type, improvementId: "bonesetters-tent" }, ctx)).code).toBe("wrongPhase");
+    expect(refusalOf(attempt(camp, { type, improvementId: "gaping-jaw" }, ctx))).toEqual({ code: "notBuilt", improvementId: "gaping-jaw" });
+    expect(refusalOf(attempt(camp, { type, improvementId: "sutlers-wagon" }, ctx)).code).toBe("unknownImprovement");
   });
 });
 

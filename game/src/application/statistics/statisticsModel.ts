@@ -26,6 +26,7 @@ const REASONS: Readonly<Record<FundsReason, string>> = {
   upkeep: "Upkeep",
   hire: "Fighters hired",
   raise: "Buildings",
+  salvage: "Buildings torn down",
   heal: "Healing",
   grant: "Added in debug mode",
 };

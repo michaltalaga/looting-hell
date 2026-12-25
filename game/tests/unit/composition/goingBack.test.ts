@@ -140,6 +140,19 @@ describe("going back", () => {
   });
 });
 
+describe("a building torn down", () => {
+  it("is a step like any other: told by its name, and gone back from, with the gold it brought", async () => {
+    const { controller, history, act, session } = opened();
+    await controller.handle({ type: "raise", improvementId: "gaping-jaw" });
+    const { home, funds } = session.state;
+    await controller.handle({ type: "tearDown", improvementId: "gaping-jaw" });
+    expect(session.state.home).not.toEqual(home);
+    await act(history().earlier[0]);
+    expect(session.state).toMatchObject({ home, funds });
+    expect(history().earlier[0]?.label).toBe("The Gaping Jaw torn down");
+  });
+});
+
 describe("statuses given in debug mode", () => {
   it("are a step like any other: told by all that befell the fighter, and gone back from, death too", async () => {
     const { controller, session, history, act } = opened();
