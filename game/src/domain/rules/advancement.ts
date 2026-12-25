@@ -6,6 +6,14 @@ import type { RandomSource } from "../ports/randomSource";
 export interface AdvancementRule {
   /** What each level the fighter has earned and not had yet gives them, in order. */
   levelUps(fighter: Fighter, random: RandomSource): readonly StatAdvance[];
+  /** The level somebody with so much experience is at. */
+  levelSpan(experience: number): LevelSpan;
+}
+
+/** A level, by the totals of experience it begins at and the next one comes at: null where none comes after it. */
+export interface LevelSpan {
+  readonly begins: number;
+  readonly ends: number | null;
 }
 
 /** The ways a fighter may grow at their next level-up, such as two branches to choose between. */

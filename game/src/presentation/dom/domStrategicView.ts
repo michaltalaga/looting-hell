@@ -4,11 +4,12 @@ import type { AftermathScreenModel, ScreenModel, StrategicViewModel } from "../.
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import type { AfterBattleListener } from "../afterBattle/afterBattleMoments";
 import { AfterBattleScreen } from "../afterBattle/afterBattleScreen";
+import { USUAL_PACE } from "../afterBattle/tellingPaces";
+import type { PaceChoice } from "../afterBattle/tellingPaces";
 import { CampScreen } from "../camp/campScreen";
 import type { CampScreenParts } from "../camp/campScreen";
 import type { CampStyles } from "../camp/campStyles";
 import { MusterScreen } from "../muster/musterScreen";
-import { aftermathView } from "./aftermathView";
 import type { MissionBoardView } from "./board/missionBoardView";
 import type { Emit } from "./elements";
 import { el, focusKey } from "./elements";
@@ -28,7 +29,11 @@ export interface StrategicViewExtras {
   readonly options?: readonly HTMLElement[];
   /** Told what happens on the screen after a battle, such as for its sounds. */
   readonly announce?: AfterBattleListener;
+  /** How fast what follows a battle is told, as the player last chose; always as usual where nothing keeps it. */
+  readonly pace?: PaceChoice;
 }
+
+const ALWAYS_USUAL: PaceChoice = { chosen: USUAL_PACE, choose: () => undefined };
 
 /** Draws the game between fights into a DOM element, in the warband's UI kit, and reports clicks as intents. */
 export class DomStrategicView implements StrategicView {
@@ -41,17 +46,18 @@ export class DomStrategicView implements StrategicView {
   private readonly muster: MusterScreen;
   private readonly hud: Hud;
   private readonly announce: AfterBattleListener;
+  private readonly pace: PaceChoice;
   private model: StrategicViewModel | null = null;
-  /** The battle whose fallen are being asked after, and the last one the player knows all of. */
+  /** The battle being told of. */
   private afterBattle: { readonly battleId: string; readonly screen: AfterBattleScreen } | null = null;
-  private settledBattle: string | null = null;
   /** What had the keyboard's focus as the statistics were opened, to have it back once they close. */
   private beforeStatistics: string | null = null;
 
-  constructor(root: HTMLElement, camp: CampScreenParts, quests: MissionBoardView, kits: UiKits = NO_KITS, { options = [], announce = () => undefined }: StrategicViewExtras = {}) {
+  constructor(root: HTMLElement, camp: CampScreenParts, quests: MissionBoardView, kits: UiKits = NO_KITS, { options = [], announce = () => undefined, pace = ALWAYS_USUAL }: StrategicViewExtras = {}) {
     this.root = root;
     this.hud = new Hud(options);
     this.announce = announce;
+    this.pace = pace;
     this.muster = new MusterScreen(quests, camp.styles);
     this.dresser = new UiKitDresser(root, kits);
     this.camp = new CampScreen(camp, quests);
@@ -123,18 +129,10 @@ export class DomStrategicView implements StrategicView {
     }
   }
 
-  /** Everybody who fought, until the player knows what became of each; then what the battle brought. */
+  /** What a battle led to is told once, from its beginning to its end, however often the screen is drawn meanwhile. */
   private aftermath(screen: AftermathScreenModel): HTMLElement {
-    const { battleId, warbandType } = screen;
-    if (battleId === this.settledBattle) return aftermathView(screen, this.emit, this.styles.settingFor(warbandType));
-    this.afterBattle ??= { battleId, screen: new AfterBattleScreen(screen, { styles: this.styles, announce: this.announce }, () => this.settle(battleId)) };
+    this.afterBattle ??= { battleId: screen.battleId, screen: new AfterBattleScreen(screen, { styles: this.styles, announce: this.announce, pace: this.pace }, this.emit) };
     return this.afterBattle.screen.element;
-  }
-
-  private settle(battleId: string): void {
-    this.settledBattle = battleId;
-    this.endAfterBattle();
-    if (this.model) this.render(this.model);
   }
 
   private endAfterBattle(): void {

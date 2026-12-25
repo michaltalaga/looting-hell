@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { KIT_LAYOUT, band, building, card, chooseMission, coffer, funds, hires, learnFates, lineUp, missions, scene, takeMission } from "./campPage.ts";
+import { KIT_LAYOUT, band, building, card, chooseMission, coffer, funds, hires, learnAll, lineUp, missions, scene, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, startGame } from "./newGame.ts";
 import { expectPicturesShown } from "./pictures.ts";
@@ -149,11 +149,10 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await expect(page.getByTestId("mission-cost")).toHaveText("92 gold");
 
   await page.getByRole("button", { name: "Quick battle" }).click();
-  await learnFates(page);
-  const aftermath = page.getByTestId("aftermath-screen");
-  await expect(page.getByTestId("fates").locator("[data-fighter]")).toHaveCount(6);
-  await expect(aftermath).toContainText("Rob the toll-gate");
-  await expect(aftermath).toContainText("Upkeep for this mission, 92 gold (wages 72, buildings 20)");
+  const afterBattle = await learnAll(page);
+  await expect(afterBattle.locator("[data-fighter]")).toHaveCount(6);
+  await expect(afterBattle).toContainText("Rob the toll-gate");
+  await expect(afterBattle).toContainText("Upkeep for this mission, 92 gold (wages 72, buildings 20)");
   const gained = Number((await page.getByTestId("aftermath-total").textContent())?.replace(/\D/g, ""));
 
   await page.getByRole("button", { name: "Back to camp" }).click();
@@ -169,9 +168,8 @@ test("the same seed fights the same battle", async ({ page, openElsewhere }) => 
   const fight = async (target: Page) => {
     await chooseMission(target);
     await target.getByRole("button", { name: "Quick battle" }).click();
-    await learnFates(target);
     // The words shown, without the hidden name that a drawn figure holds until its picture is taken.
-    return target.getByTestId("fates").innerText();
+    return (await learnAll(target)).innerText();
   };
   const other = await openElsewhere();
   await startGame(other);

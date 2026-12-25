@@ -251,8 +251,41 @@ export interface VeteranModel {
   readonly name: string;
   /** The fighter as a small painted figure, where no picture of them can be taken. */
   readonly figure: FigureModel;
-  /** What they gained by it, such as experience or a level. */
-  readonly gains: readonly string[];
+  /** What they learnt by it, or null where that is nothing, as for the dead. */
+  readonly growth: GrowthModel | null;
+}
+
+/** What a fighter learnt in a battle, and every level it raised them. */
+export interface GrowthModel {
+  /** Such as "+3" and "experience". */
+  readonly learnt: string;
+  readonly of: string;
+  /** How the way to the next level fills: for each level reached in turn, and last for the one still to come. */
+  readonly fills: readonly FillModel[];
+  /** Each level reached, such as "Level 2", and what came of it, such as "+1 Toughness". */
+  readonly levels: readonly { readonly label: string; readonly gain: string }[];
+}
+
+/** From how full to how full, from 0 to 1. */
+export interface FillModel {
+  readonly from: number;
+  readonly to: number;
+}
+
+/** One kind of loot brought home. */
+export interface LootLineModel {
+  readonly lootId: string;
+  /** Whether it is coin, not things that can be told apart. */
+  readonly isCoin: boolean;
+  /** How many pieces of it, or how much coin. */
+  readonly pieces: number;
+  readonly name: string;
+  /** Where it came from and went. */
+  readonly detail: string;
+  /** What it brought into the coffer. */
+  readonly funds: number;
+  /** That in words, such as "+24". */
+  readonly amount: string;
 }
 
 /** What became of a fighter who fell: gone for good, marked for good, laid up for a while, or none the worse. */
@@ -284,14 +317,14 @@ export interface AftermathScreenModel {
   /** How many fell of those who went, such as "3 of 6 fell". */
   readonly fellLabel: string;
   /** Who leads the band now that its leader is dead; null while the leader lives. */
-  readonly succession: { readonly title: string; readonly text: string } | null;
+  readonly succession: string | null;
   /** Those who fell, the worst off first. */
   readonly fallen: readonly FallenModel[];
   /** Those who stood to the end. */
   readonly standing: readonly VeteranModel[];
-  readonly loot: readonly { readonly name: string; readonly detail: string; readonly amount: string }[];
-  readonly totalLabel: string;
-  readonly total: string;
+  readonly loot: readonly LootLineModel[];
+  /** All the funds gained, loot and bonuses alike. */
+  readonly total: { readonly label: string; readonly funds: number; readonly currency: string };
   readonly upkeepNote: string;
   readonly statistics: ActionModel;
   readonly continue: ActionModel;

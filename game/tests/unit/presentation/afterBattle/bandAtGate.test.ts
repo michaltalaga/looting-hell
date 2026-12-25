@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
+import { PointLight } from "@babylonjs/core";
 import type { Mesh, TargetCamera } from "@babylonjs/core";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { figureOf } from "../../../../src/application/figures";
-import type { AfterBattleView, Fought } from "../../../../src/presentation/afterBattle/afterBattleView";
+import type { AfterBattleView, Fought, Spoil } from "../../../../src/presentation/afterBattle/afterBattleView";
 import { bandAtGate } from "../../../../src/presentation/afterBattle/babylon/bandAtGate";
 import { injured } from "../../../../src/presentation/battle/injuredFigure";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
@@ -15,9 +16,13 @@ const FRAME_TIME = 100;
 const SECOND = 10;
 /** Frames enough to have everybody made ready, or to be done with whatever moves. */
 const LONG = 25;
-const CLIPS = ["idle", "get-up"];
+/** Frames enough for somebody to walk over, kneel down, get up again and walk back, in as great a hurry as this. */
+const VERY_LONG = 20;
+const HURRIED = 10;
+const CLIPS = ["idle", "walk", "tend", "cling", "go-limp", "get-up", "empty-pocket", "exult"];
+const LOOT: readonly Spoil[] = [{ lootId: "gold", pieces: 60 }, { lootId: "toe", pieces: 2 }];
 
-const person = (id: string, fell: boolean, recruitId = "rioter"): Fought => ({ id, recruitId, lastingInjuries: [], scar: null, fell, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), tag: document.createElement("button") });
+const person = (id: string, fell: boolean, recruitId = "rioter"): Fought => ({ id, recruitId, lastingInjuries: [], scar: null, fell, fate: null, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), tag: document.createElement("button") });
 
 /** The made-up figure, its model's head being the patch that shows once an eye is lost. */
 const onceBlinded: typeof LOOK.figureOf = (fighter) => {
@@ -29,6 +34,7 @@ let art = smoothArt;
 let stage: NullStage;
 let view: AfterBattleView;
 let fought: readonly Fought[];
+let loot: readonly Spoil[];
 let arrive: () => void;
 
 const read = (url: string) => {
@@ -36,7 +42,7 @@ const read = (url: string) => {
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(CLIPS) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 const show = (still = false) => {
-  view = bandAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought);
+  view = bandAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought, loot);
   document.body.append(view.element);
 };
 const draw = (frames: number) => stage.draw(frames, FRAME_TIME);
@@ -46,28 +52,19 @@ const drawOpen = async () => {
   await draw(LONG);
 };
 const camera = () => (stage.scene.activeCamera as TargetCamera).position.clone();
-/** The frame of its animation that everybody's body shows now. */
-const frames = () => {
-  const bodies = stage.scene.meshes.filter((mesh) => mesh.name.endsWith("body") && (mesh as Mesh).thinInstanceCount > 0) as Mesh[];
-  return bodies.flatMap((mesh) => {
-    const settings = (mesh.geometry?.getVerticesData("bakedVertexAnimationSettingsInstanced") ?? []) as readonly number[];
-    return Array.from({ length: mesh.thinInstanceCount }, (_, index) => settings[index * 4 + 1] ?? Number.NaN);
-  });
-};
 /** How many show a patch. */
 const patched = () => stage.scene.meshes.filter((mesh) => mesh.name.endsWith("head")).reduce((sum, mesh) => sum + (mesh as Mesh).thinInstanceCount, 0);
-/** How everybody's body is held: whoever stands about breathes, and whoever lies still stays on one frame. */
-const poses = async () => {
-  const before = frames();
-  await draw(1);
-  return frames().map((frame, index) => (frame === before[index] ? frame : "breathing"));
-};
+/** How many bodies are drawn, a soul leaving one counted too. */
+const bodies = () => stage.scene.meshes.filter((mesh) => mesh.name.endsWith("body")).reduce((sum, mesh) => sum + (mesh as Mesh).thinInstanceCount, 0);
+/** What is drawn many times over, by the names of its meshes: how often. */
+const drawnOf = (name: string) => stage.scene.meshes.filter((mesh) => mesh.name.includes(name) && mesh.isVisible && mesh.isEnabled()).reduce((sum, mesh) => sum + (mesh as Mesh).thinInstanceCount, 0);
 /** How tall somebody is to the pointer, in pixels. */
 const tall = (id: string) => Number.parseFloat(fought.find((each) => each.id === id)?.tag.style.height ?? "");
 
 beforeEach(() => {
   stage = new NullStage(1200, 800);
   fought = [person("a", true), person("b", true), person("c", false)];
+  loot = [];
 });
 afterEach(async () => {
   view.dispose();
@@ -89,7 +86,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
     await draw(LONG);
     expect(isOpen).toBe(true);
     expect(view.element.dataset["state"]).toBe("ready");
-    expect(await poses()).toHaveLength(3);
+    expect(bodies()).toBe(3);
     for (const { tag } of fought) expect(tag.isConnected && tag.style.transform !== "").toBe(true);
   });
 
@@ -97,10 +94,11 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
     show();
     await drawOpen();
     const before = camera();
-    view.awaitFate("a");
+    void view.awaitFate("a");
     await draw(LONG);
     const close = camera();
     expect(close.subtract(before).length()).toBeGreaterThan(1);
+    view.beat();
     view.lookAtAll();
     await draw(LONG);
     expect(camera().subtract(before).length()).toBeLessThan(0.1);
@@ -109,71 +107,176 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
   it("goes there at once for whoever wants no motion", async () => {
     show(true);
     await drawOpen();
-    view.awaitFate("b");
+    void view.awaitFate("b");
     await draw(1);
     const close = camera();
     await draw(SECOND);
     expect(camera().subtract(close).length()).toBeLessThan(0.01);
   });
+
+  it("has everybody bring the loot to the chest, tells of each part as it lands, and is done once all of it has", async () => {
+    loot = LOOT;
+    fought = [person("a", false), person("b", false), person("c", false)];
+    show();
+    await drawOpen();
+    const landed = [0, 0];
+    const done = vi.fn();
+    view.hurry(HURRIED);
+    void view.bringLoot((spoil, share) => (landed[spoil]! += share)).then(done);
+    await draw(2);
+    expect(landed).toEqual([0, 0]);
+    await draw(VERY_LONG);
+    for (const share of landed) expect(share).toBeCloseTo(1);
+    expect(done).toHaveBeenCalledOnce();
+    expect(drawnOf("coin")).toBeGreaterThan(20);
+  });
+
+  it("raises whoever rose a level, one after another, and says when each does", async () => {
+    fought = [person("a", false), person("b", false), person("c", false)];
+    show();
+    await drawOpen();
+    const risen: string[] = [];
+    const done = vi.fn();
+    void view.raiseUp(["a", "c"], (id) => risen.push(id)).then(done);
+    await draw(2);
+    expect(risen).toHaveLength(1);
+    expect(stage.scene.getMeshByName("light shaft")?.isVisible).toBe(true);
+    view.hurry(HURRIED);
+    await draw(VERY_LONG);
+    expect(risen.toSorted()).toEqual(["a", "c"]);
+    expect(done).toHaveBeenCalledOnce();
+    expect(stage.scene.getMeshByName("light shaft")?.isVisible).toBe(false);
+  });
 });
 
 describe("the fallen before the gate", { timeout: PATIENCE_MS }, () => {
-  beforeAll(() => {
-    art = smoothArt;
+  // Pixel art draws no fires and embers, which take most of a test's time.
+  beforeEach(() => {
+    art = pixelArt(3);
   });
+  /** Awaits a fate until somebody is there, and shows it to its end. */
+  const learn = async (id: string, fate: "dead" | "recovered" | "wounded") => {
+    view.hurry(HURRIED);
+    void view.awaitFate(id);
+    await draw(VERY_LONG);
+    void view.showFate(id, fate);
+    await draw(VERY_LONG);
+  };
 
-  it("lie still until their own fate is awaited, stir then, and get up only if they live", async () => {
+  it("get up once their fate is seen only if they live", async () => {
     show();
     await drawOpen();
-    const lying = await poses();
-    await draw(SECOND);
-    expect(await poses()).toEqual(lying);
-
-    view.awaitFate("a");
-    await draw(4);
-    const stirring = await poses();
-    expect(stirring).not.toEqual(lying);
-    // Only one of them does.
-    expect(stirring.filter((pose) => lying.includes(pose)).length).toBeGreaterThanOrEqual(2);
-
-    view.showFate("a", "dead");
+    const [lies, stands] = [tall("a"), tall("c")];
+    expect(lies).toBeLessThan(stands / 2);
+    await learn("a", "dead");
+    await learn("b", "recovered");
+    view.lookAtAll();
     await draw(LONG);
-    expect(await poses()).toEqual(lying);
-
-    view.showFate("b", "recovered");
-    await draw(LONG);
-    // They stand as the one who never fell does, and the dead lies as before.
-    expect((await poses()).filter((pose) => lying.includes(pose))).toHaveLength(3);
-    expect(new Set(await poses()).size).toBe(2);
-    expect(tall("b")).toBeGreaterThan(tall("a"));
+    expect(tall("a")).toBeLessThan(tall("b") / 2);
+    expect(tall("b")).toBeGreaterThan(stands * 0.7);
   });
 
-  it("show what marks them for good only once their fate is known, what they came with from the start", async () => {
+  it("show what marks them for good only once their fate is seen, what they came with from the start", async () => {
     fought = [{ ...person("a", true), scar: "blinded" }, { ...person("b", false), lastingInjuries: ["blinded"] }];
     show();
     await drawOpen();
     expect(patched()).toBe(1);
-    view.awaitFate("a");
-    await draw(4);
+    view.hurry(HURRIED);
+    void view.awaitFate("a");
+    await draw(VERY_LONG);
     expect(patched()).toBe(1);
-    view.showFate("a", "scarred");
-    await draw(LONG);
+    void view.showFate("a", "scarred");
+    await draw(VERY_LONG);
     expect(patched()).toBe(2);
+    // Drawn anew with that fate known already, they show it from the start.
+    view.dispose();
+    await stage.leave();
+    stage = new NullStage(1200, 800);
+    fought = [{ ...person("a", true), scar: "blinded", fate: "scarred" }];
+    show();
+    await drawOpen();
+    expect(patched()).toBe(1);
   });
 
-  it("show a fate once, whatever is asked after it is known, and leave out whoever has no figure", async () => {
+  it("let go of a soul only when they die, which is gone after a while", async () => {
+    show();
+    await drawOpen();
+    const seen = async (id: string, fate: "dead" | "wounded") => {
+      void view.showFate(id, fate);
+      let most = 0;
+      for (let frame = 0; frame < LONG * 2; frame += 2) {
+        await draw(2);
+        most = Math.max(most, bodies());
+      }
+      return most;
+    };
+    expect(await seen("a", "wounded")).toBe(3);
+    expect(await seen("b", "dead")).toBe(4);
+    expect(bodies()).toBe(3);
+  });
+
+  it("resolve what is awaited of them once it is seen, sooner for one who hurries", async () => {
+    const framesUntilThere = async (times: number) => {
+      show();
+      view.hurry(times);
+      await drawOpen();
+      let there = false;
+      void view.awaitFate("a").then(() => (there = true));
+      let frames = 0;
+      while (!there && frames < 500) {
+        await draw(1);
+        frames += 1;
+      }
+      return frames;
+    };
+    const always = await framesUntilThere(1);
+    view.dispose();
+    await stage.leave();
+    stage = new NullStage(1200, 800);
+    const hurried = await framesUntilThere(2.5);
+    expect(always).toBeGreaterThan(SECOND);
+    expect(hurried).toBeLessThan(always * 0.6);
+  });
+
+  it("are all as they will be in the end once a player skips the rest, with the loot in the chest and nothing awaited any more", async () => {
+    loot = LOOT;
+    show();
+    await drawOpen();
+    const done = vi.fn();
+    void view.awaitFate("a").then(done);
+    await draw(3);
+    view.finish(new Map([["a", "dead"], ["b", "recovered"]]));
+    await draw(LONG);
+    expect(done).toHaveBeenCalledOnce();
+    expect(tall("b")).toBeGreaterThan(tall("a"));
+    expect(drawnOf("coin")).toBeGreaterThan(20);
+    const settled = [tall("a"), tall("b"), tall("c")];
+    await draw(LONG);
+    expect([tall("a"), tall("b"), tall("c")]).toEqual(settled);
+  });
+
+  it("have the lamp over them, which hangs where it did once all is told", async () => {
+    art = smoothArt;
+    show();
+    await drawOpen();
+    const lights = () => stage.scene.lights.filter((light): light is PointLight => light instanceof PointLight).map(({ position, intensity }) => [...position.asArray(), intensity].map((value) => Math.round(value * 100) / 100));
+    const before = lights();
+    void view.awaitFate("a");
+    await draw(LONG);
+    expect(lights()).not.toEqual(before);
+    view.lookAtAll();
+    await draw(LONG);
+    expect(lights()).toEqual(before);
+  });
+
+  it("are left out where they have no figure, without holding up the rest", async () => {
     fought = [person("a", true), person("ghost", true, "ghost")];
     show();
     await drawOpen();
-    expect(await poses()).toHaveLength(1);
-    view.showFate("a", "recovered");
-    view.showFate("ghost", "dead");
-    await draw(LONG);
-    const standing = await poses();
-    view.showFate("a", "dead");
-    view.awaitFate("a");
-    view.awaitFate("nobody");
-    await draw(LONG);
-    expect(await poses()).toEqual(standing);
+    expect(bodies()).toBe(1);
+    await learn("ghost", "dead");
+    void view.awaitFate("nobody");
+    await learn("a", "recovered");
+    expect(bodies()).toBe(1);
   });
 });

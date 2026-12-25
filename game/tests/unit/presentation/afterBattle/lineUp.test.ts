@@ -42,6 +42,15 @@ describe("lining up after a battle", () => {
     expect(leader?.z).toBe(Math.min(...spots.filter(({ id }) => id.startsWith("standing")).map(({ z }) => z)));
   });
 
+  it("has the chest stand before everybody, where it hides none of the fallen behind it", () => {
+    for (const fallen of [0, 1, 2, 3, 5]) {
+      const { spots, chest } = lineUp(band(fallen, 4), WIDE);
+      const first = [...spots].filter(([id, { z }]) => id.startsWith("fallen") && z === FIRST_ROW).map(([, { x }]) => Math.abs(x - chest.x));
+      expect(chest.z).toBeLessThan(FIRST_ROW - 1);
+      expect(Math.min(...first, Infinity), `${fallen} fallen`).toBeGreaterThan(1);
+    }
+  });
+
   it("makes narrower, deeper rows for a tall picture", () => {
     expect(lineUp(band(5, 5), TALL).halfWide).toBeLessThan(lineUp(band(5, 5), WIDE).halfWide);
     const rows = (aspect: number) => new Set(spotsOf(5, 5, aspect).map(({ z }) => z)).size;

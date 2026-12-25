@@ -6,7 +6,7 @@
  */
 
 /* What wears which piece. */
-.kit-card .app :is(.card, .panel.side) {
+.kit-card .app .card {
   --worn: var(--kit-card-normal);
   --paper: var(--kit-card-paper, transparent);
   --ink: var(--kit-card-ink);
@@ -47,7 +47,7 @@
 }
 
 /* How any piece is worn. */
-.kit-card .app :is(.card, .panel.side),
+.kit-card .app .card,
 .kit-note .app :is(.box, .notice),
 .kit-button .app :is(.button, .tray-button, .coffer-toggle),
 .kit-token .app :is(.coffer-token, .options-toggle) {
@@ -161,10 +161,6 @@
 }
 .kit-card .app .plain-building {
   padding: 16px 18px;
-}
-/* Several stand side by side over the rest of the band, so they keep to the window with less room round the words. */
-.kit-card .app .fate-card {
-  padding: 16px 12px 20px;
 }
 /* Small labels are stamped on it in ink. */
 .kit-card .app .card .badge {

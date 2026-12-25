@@ -84,10 +84,6 @@ h3.fell {
   font-weight: 600;
   font-size: 1.05rem;
 }
-.lede {
-  color: var(--muted);
-  line-height: 1.35;
-}
 .eyebrow {
   font-size: 0.8rem;
   letter-spacing: 0.1em;
@@ -152,30 +148,6 @@ h3.fell {
   flex-grow: 1;
   display: grid;
   grid-template-columns: minmax(260px, 320px) minmax(0, 1fr) minmax(280px, 340px);
-}
-.panel {
-  padding: 24px 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
-}
-.panel.side {
-  background: var(--panel);
-  border-right: 1px solid var(--line);
-}
-.panel.side:last-child {
-  border-right: 0;
-  border-left: 1px solid var(--line);
-}
-.panel.main {
-  padding: 24px 28px;
-}
-.side-actions {
-  margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
 }
 
 .hires {
@@ -351,10 +323,6 @@ input:focus-visible {
 .box.spread {
   flex-direction: row;
 }
-.box-gold {
-  border-color: #6b5230;
-  background: #241b12;
-}
 
 table {
   border-collapse: separate;
@@ -431,20 +399,10 @@ table {
 .outcome-won {
   color: var(--gold);
 }
-.total {
-  border-top: 1px solid #8a6a3a;
-  padding-top: 12px;
-  font-weight: 600;
-}
 
 @media (max-width: 1100px) {
   .screen {
     grid-template-columns: 1fr;
-  }
-  .panel.side,
-  .panel.side:last-child {
-    border: 0;
-    border-bottom: 1px solid var(--line);
   }
   /* One column stands under the HUD, not beside it. */
   .screen:not(.camp) {

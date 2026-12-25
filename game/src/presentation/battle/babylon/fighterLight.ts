@@ -5,6 +5,8 @@ import { MAX_LIGHTS, takeLights } from "./lightCap";
 
 /** Light of the fighters' own, on top of the board's: they are lit to be seen, the board to look like a place. */
 export interface FighterLight extends FighterDress {
+  /** Turns the light of their own down to this share of how it always is. */
+  dim(share: number): void;
   dispose(): void;
 }
 
@@ -60,6 +62,9 @@ export const litForTheViewer: FighterLightFactory = (scene, camera) => {
   return {
     body: light,
     held: light,
+    dim(share) {
+      key.intensity = KEY.strength * share;
+    },
     dispose() {
       key.dispose();
       around.dispose();

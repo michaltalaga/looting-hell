@@ -4,7 +4,7 @@ import type { StatDefinition } from "../../domain/model/stats";
 import { adjustStat, roomFor } from "../../domain/model/stats";
 import type { RandomSource } from "../../domain/ports/randomSource";
 import { pickFrom } from "../../domain/ports/randomSource";
-import type { AdvanceChooser, AdvancementPath, AdvancementRule } from "../../domain/rules/advancement";
+import type { AdvanceChooser, AdvancementPath, AdvancementRule, LevelSpan } from "../../domain/rules/advancement";
 
 /** Experience totals at which a fighter earns another advance. */
 export const ADVANCE_THRESHOLDS: readonly number[] = [2, 5, 9, 14, 20, 27, 35, 44];
@@ -38,6 +38,13 @@ export class ThresholdAdvancement implements AdvancementRule {
       grown = { ...grown, stats: adjustStat(grown.stats, stat, amount), advances: grown.advances + 1 };
     }
     return gains;
+  }
+
+  levelSpan(experience: number): LevelSpan {
+    return {
+      begins: this.thresholds.findLast((threshold) => experience >= threshold) ?? 0,
+      ends: this.thresholds.find((threshold) => experience < threshold) ?? null,
+    };
   }
 
   private stat(statId: string): StatDefinition {

@@ -23,13 +23,16 @@ let engine: NullEngine;
 let scene: Scene;
 let spot: Mesh;
 let band: CampBand;
+/** A band of which this many are seen at once whose moves flow into each other. */
+let bandOf: (flowing: number) => CampBand;
 
 beforeEach(() => {
   engine = new NullEngine();
   scene = new Scene(engine);
   spot = CreateGround("spot", { width: SPOT, height: SPOT }, scene);
   const library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
-  band = new CampBand(scene, library, { fighters: { body: () => undefined, held: () => undefined }, footSpot: spot });
+  bandOf = (flowing) => new CampBand(scene, library, { fighters: { body: () => undefined, held: () => undefined }, soul: { body: () => undefined, show: () => undefined }, footSpot: spot }, flowing);
+  band = bandOf(0);
 });
 
 afterEach(() => {
@@ -77,6 +80,27 @@ describe("the band's fighters", () => {
     const { rows: [atStart, atEnd], clips } = await rowsOf({ a: { ...LYING, at: 0 }, b: { ...LYING, at: 1 } }, 5);
     const { start, end } = clips.get(LYING.clip)!;
     expect([atStart, atEnd]).toEqual([start, end]);
+  });
+});
+
+describe("a band whose moves flow into each other", () => {
+  const BAND = ["mob-f1", "mob-f2", "mob-f3"];
+  const all = (pose: Pose) => Object.fromEntries(BAND.map((id) => [id, pose]));
+  /** How far apart they hold their heads, all standing on one spot, in metres. */
+  const apart = () => {
+    const heads = BAND.map((id) => band.jointOf(id, "head")!);
+    return Math.max(...heads.map((head) => Vector3.Distance(head, heads[0]!)));
+  };
+
+  it("begins to stand as every move of standing does, and only those there from the start are at a moment of their own", async () => {
+    band = bandOf(BAND.length);
+    await rowsOf(all(POSES.stand), 1);
+    expect(apart()).toBeGreaterThan(0.02);
+    await rowsOf(all(LYING), 1);
+    await rowsOf(all(POSES.stand));
+    expect(apart()).toBeLessThan(0.001);
+    band.update(0.5);
+    expect(apart()).toBeLessThan(0.01);
   });
 });
 

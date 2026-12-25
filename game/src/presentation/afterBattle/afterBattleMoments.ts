@@ -4,9 +4,15 @@ import type { Fate } from "../../application/view/viewModel";
 export type AfterBattleMoment =
   /** Everybody who fought comes out of the dark. */
   | { readonly type: "opened" }
-  /** The player asked for a fallen fighter's fate, which is shown after this many seconds. */
-  | { readonly type: "fateAwaited"; readonly seconds: number }
+  /** A heart beats once: they come faster and faster while a fate is awaited, and stop as it befalls. */
+  | { readonly type: "heartBeats" }
+  /** A fate is seen to befall a fallen fighter, before a word of it. */
+  | { readonly type: "fateBefalls"; readonly fate: Fate }
+  /** It is put into words. */
   | { readonly type: "fateRevealed"; readonly fate: Fate }
+  /** Some loot falls into the chest: a handful of coin, or a thing. */
+  | { readonly type: "lootLands"; readonly isCoin: boolean }
+  | { readonly type: "levelReached" }
   | { readonly type: "closed" };
 
 export type AfterBattleListener = (moment: AfterBattleMoment) => void;

@@ -65,10 +65,11 @@ def with_camp_moves(library: Glb, camp: Glb) -> GlbWriter:
 
 
 def made(body: Body, name: str, move: Move) -> dict:
-    """A move's keys on this body; says how long it lasts, and whether a hand misses its hold."""
+    """A move's keys on this body, which others may then be made on top of; says how long it lasts, and whether a hand misses its hold."""
     times, pose, off = played(body, move)
     print(f"  {name}: {times[-1]:.2f} s" + (f", a hand is off by {off * 100:.0f} cm" if off > FAR else ""))
-    return pose.keys(times)
+    body.learned[name] = pose.keys(times)
+    return body.learned[name]
 
 
 def in_place(body: Body) -> dict:

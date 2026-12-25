@@ -4,16 +4,18 @@ import type { Mesh, ShaderMaterial } from "@babylonjs/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { PixelLight } from "../../../../../src/presentation/battle/babylon/pixel/pixelLight";
 import { PixelMaterials } from "../../../../../src/presentation/battle/babylon/pixel/pixelMaterials";
-import { PixelSurfaces } from "../../../../../src/presentation/battle/babylon/pixel/pixelSurfaces";
+import { keepsPicture, PixelSurfaces } from "../../../../../src/presentation/battle/babylon/pixel/pixelSurfaces";
 
 let engine: NullEngine;
 let scene: Scene;
+let materials: PixelMaterials;
 let surfaces: PixelSurfaces;
 
 beforeEach(() => {
   engine = new NullEngine();
   scene = new Scene(engine);
-  surfaces = new PixelSurfaces(new PixelMaterials(scene, new PixelLight()));
+  materials = new PixelMaterials(scene, new PixelLight());
+  surfaces = new PixelSurfaces(materials);
 });
 
 afterEach(() => {
@@ -62,5 +64,15 @@ describe("scenery in pixels", () => {
     expect(uvsOf(plank)).not.toEqual(lay);
     expect(other.material).toBe(plank.material);
     expect(marble.material).not.toBe(plank.material);
+  });
+});
+
+describe("whatever is drawn in pixels", () => {
+  it("keeps the picture it brings, and is left as it is to be painted another way where it brings none", () => {
+    const [relic, blade] = [boxOf("gold", finePictureOf()), boxOf("steel")];
+    const steel = blade.material;
+    expect([relic, blade].map((mesh) => keepsPicture(mesh, materials))).toEqual([true, false]);
+    expect(texturesOf(relic)).toHaveLength(1);
+    expect(blade.material).toBe(steel);
   });
 });

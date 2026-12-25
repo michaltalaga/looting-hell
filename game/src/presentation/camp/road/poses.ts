@@ -12,6 +12,25 @@ export interface Pose {
   readonly at?: number;
   /** How far it has walked, in metres: the clip then goes on by that alone, so that no foot slides over the ground. */
   readonly walked?: number;
+  /** Other moves on top of it, in this order: only a band whose moves flow shows them. */
+  readonly over?: readonly PoseLayer[];
+}
+
+/** A moment of another move, laid over a pose. */
+export interface PoseLayer {
+  readonly clip: string;
+  /** How far through the clip, from 0 to 1. */
+  readonly at: number;
+  /** How much of it shows, from 0 to 1. */
+  readonly share: number;
+  /** The one limb that goes on as it did under this move, such as an arm that holds something. */
+  readonly keeps?: Limb;
+}
+
+/** A limb, by the names of the bone it begins with and of the one it hangs from. */
+export interface Limb {
+  readonly from: string;
+  readonly on: string;
 }
 
 /** The clips every figure's own model holds; the rest are the camp's, lent to it. */

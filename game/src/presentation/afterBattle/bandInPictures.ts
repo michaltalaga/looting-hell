@@ -4,43 +4,70 @@ import { pictureSlot } from "../camp/picture";
 import { el } from "../dom/elements";
 import { figureSvg } from "../games/figure";
 import type { Likeness } from "../camp/road/campLook";
-import type { AfterBattleView, AfterBattleViewMaker, Fought } from "./afterBattleView";
+import type { AfterBattleView, AfterBattleViewMaker, Fought, Landed, Spoil } from "./afterBattleView";
 import { scarred } from "./scarred";
 
 /** How tall a painted figure stands in for a picture that can't be taken, in pixels. */
 const STAND_IN_HEIGHT = 120;
 const DOWN: ReadonlySet<Fate> = new Set(["dead", "wounded"]);
 
-/** Everybody side by side as pictures, the fallen first: for a browser that draws no 3D. */
-export const bandInPictures: AfterBattleViewMaker = (setting, fought) => new BandInPictures(setting, fought);
+/** Everybody side by side as pictures, the fallen first: for a browser that draws no 3D. Nothing is acted out, so nothing is waited for. */
+export const bandInPictures: AfterBattleViewMaker = (setting, fought, loot) => new BandInPictures(setting, fought, loot);
 
 class BandInPictures implements AfterBattleView {
   readonly element: HTMLElement;
   readonly opened = Promise.resolve();
   private readonly setting: CampSetting;
+  private readonly loot: readonly Spoil[];
   private readonly places: ReadonlyMap<string, { readonly fought: Fought; readonly element: HTMLElement }>;
 
-  constructor(setting: CampSetting, fought: readonly Fought[]) {
+  constructor(setting: CampSetting, fought: readonly Fought[], loot: readonly Spoil[]) {
     this.setting = setting;
+    this.loot = loot;
     const sorted = [...fought.filter(({ fell }) => fell), ...fought.filter(({ fell }) => !fell)];
     this.places = new Map(sorted.map((each) => [each.id, { fought: each, element: el("div", { className: "fought-place" }, this.pictureOf(each, each, each.fell), each.tag) }]));
     this.element = el("div", { className: "after-battle-view in-pictures", attrs: { "data-view": "pictures", "data-state": "ready" } }, ...[...this.places.values()].map(({ element }) => element));
+    for (const { id, fate } of fought) if (fate) void this.showFate(id, fate);
   }
 
-  awaitFate(fighterId: string): void {
+  awaitFate(fighterId: string): Promise<void> {
     this.lookAtAll();
     this.places.get(fighterId)?.element.classList.add("looked-at");
+    return Promise.resolve();
   }
 
-  showFate(fighterId: string, fate: Fate): void {
+  beat(): void {
+    // A picture has no light that could go with it.
+  }
+
+  showFate(fighterId: string, fate: Fate): Promise<void> {
     const place = this.places.get(fighterId);
-    if (!place) return;
-    place.element.classList.add(`fate-${fate}`);
-    if (!DOWN.has(fate)) place.element.firstElementChild?.replaceWith(this.pictureOf(place.fought, scarred(place.fought), false));
+    place?.element.classList.add(`fate-${fate}`);
+    if (place && !DOWN.has(fate)) place.element.firstElementChild?.replaceWith(this.pictureOf(place.fought, scarred(place.fought), false));
+    return Promise.resolve();
   }
 
   lookAtAll(): void {
     for (const { element } of this.places.values()) element.classList.remove("looked-at");
+  }
+
+  bringLoot(landed: Landed): Promise<void> {
+    for (const spoil of this.loot.keys()) landed(spoil, 1);
+    return Promise.resolve();
+  }
+
+  raiseUp(fighterIds: readonly string[], rises: (fighterId: string) => void): Promise<void> {
+    for (const id of fighterIds) rises(id);
+    return Promise.resolve();
+  }
+
+  hurry(): void {
+    // Nothing here takes any time.
+  }
+
+  finish(fates: ReadonlyMap<string, Fate>): void {
+    for (const [id, fate] of fates) void this.showFate(id, fate);
+    this.lookAtAll();
   }
 
   dispose(): void {

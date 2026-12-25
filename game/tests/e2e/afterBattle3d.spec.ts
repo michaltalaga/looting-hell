@@ -4,15 +4,18 @@ import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
 import { GLOW, glowOfHell } from "./pictures.ts";
 
-// Everybody in 3D before the gate of Hell once a battle is over, drawn on the CPU, so it runs with the other heavy 3D specs.
+// Everybody in 3D before the gate of Hell once a battle is over: fates learnt, the loot put into the chest. Drawn on the CPU, so it runs with the other heavy 3D specs.
 // With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up.
 
 /** How long the gate and everybody's figures may take to load and be drawn, on a CPU. */
 const LOADED = { timeout: 90_000 };
 const DRAWN = { timeout: 60_000 };
-const SLOW_TEST = 180_000;
-/** Small enough to be drawn quickly on a CPU. */
+/** Somebody walks over to the fallen one first, and everybody to the chest. */
+const PLAYED_OUT = { timeout: 120_000 };
+const SLOW_TEST = 300_000;
+/** The screenshots are taken in this window, and the rest is played in a small one, drawn several times faster on a CPU. */
 const WINDOW = { width: 960, height: 640 };
+const SMALL_WINDOW = { width: 480, height: 320 };
 /** Somebody who sits up is at least this many times as tall as lying. */
 const SAT_UP = 1.5;
 
@@ -23,7 +26,7 @@ const fallen = (page: Page, name: string) => page.getByTestId("after-battle").lo
 /** How tall somebody is on the screen, in pixels. */
 const tallness = async (page: Page, name: string) => (await fallen(page, name).boundingBox())?.height ?? Number.NaN;
 
-test("after a battle the fallen lie before the gate, and a click on one shows whether they get up", async ({ page }) => {
+test("after a battle the fallen lie before the gate, a click on one shows whether they get up, and everybody brings the loot to the chest", async ({ page }) => {
   await startGame(page);
   await chooseMission(page, "Rob the toll-gate");
   await page.getByRole("button", { name: "Quick battle" }).click();
@@ -35,16 +38,24 @@ test("after a battle the fallen lie before the gate, and a click on one shows wh
   await expect(page).toHaveScreenshot("after-battle-3d.png", { ...KIT_LAYOUT, ...DRAWN });
   expect(await glowOfHell(page, screen, DRAWN)).toBeGreaterThan(GLOW);
 
+  await page.setViewportSize(SMALL_WINDOW);
   const lying = { leader: await tallness(page, "Mother Geertruy"), wounded: await tallness(page, "Neel Ladle") };
+  await screen.getByRole("button", { name: "Faster" }).click();
   await fallen(page, "Neel Ladle").click();
-  await expect(fallen(page, "Neel Ladle")).toHaveAttribute("data-fate", "wounded", DRAWN);
+  await expect(fallen(page, "Neel Ladle")).toHaveAttribute("data-fate", "wounded", PLAYED_OUT);
   await expect(screen).toHaveAttribute("data-phase", "choosing", DRAWN);
   await fallen(page, "Mother Geertruy").click();
-  await expect(fallen(page, "Mother Geertruy")).toHaveAttribute("data-fate", "dead", DRAWN);
-  await screen.getByRole("button", { name: "Tell me all of them" }).click();
+  await expect(fallen(page, "Mother Geertruy")).toHaveAttribute("data-fate", "dead", PLAYED_OUT);
+  await expect(screen).toHaveAttribute("data-phase", "choosing", DRAWN);
+  await screen.locator("button[data-fighter]:not([data-fate])").click();
+  await expect(screen).toHaveAttribute("data-phase", "looting", PLAYED_OUT);
+  await expect(page.getByTestId("aftermath-total")).toHaveText("0 gold");
+  await expect(page.getByTestId("mammons-gold")).toHaveClass(/landed/, PLAYED_OUT);
+  await expect(screen).toHaveAttribute("data-phase", "known", PLAYED_OUT);
   // Everybody is seen again as from the start: the wounded one sits up, the dead one lies where they lay.
   await expect.poll(() => tallness(page, "Neel Ladle"), DRAWN).toBeGreaterThan(lying.wounded * SAT_UP);
   await expect.poll(async () => Math.abs((await tallness(page, "Mother Geertruy")) - lying.leader), DRAWN).toBeLessThan(2);
-  await screen.getByRole("button", { name: "Count the loot" }).click();
-  await expect(page.getByTestId("aftermath-screen")).toBeVisible();
+  await page.setViewportSize(WINDOW);
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("after-battle-3d-known.png", { ...KIT_LAYOUT, ...DRAWN });
 });

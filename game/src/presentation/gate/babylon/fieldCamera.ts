@@ -4,9 +4,13 @@ import type { Scene } from "@babylonjs/core";
 /** How high the picture opens, in radians. */
 const OPENING = 0.67;
 /** How the viewer sees everybody: from how high up, in radians, how far the middle of the picture is over the first row, in radians, in a wide picture and in a tall one, which has more under it, and from how near at the nearest, in metres. */
-const WHOLE = { raised: 0.31, over: { wide: 0.17, tall: 0.1 }, nearest: 7.6 } as const;
+const WHOLE = { raised: 0.31, over: { wide: 0.11, tall: 0.1 }, nearest: 7.6 } as const;
 /** How the viewer sees one of them. `wide`: how much of the world the picture must show across, in metres. */
 const CLOSE = { raised: 0.36, nearest: 4.6, wide: 2.7 } as const;
+/** How the viewer sees the chest, with whoever stands round it: from high enough to look into it. */
+const CHEST = { raised: 0.42, nearest: 5.8, wide: 4.4, middle: 0.8 } as const;
+/** Over one of them, as while a fate is awaited, the viewer creeps this much nearer, and as long as this, in seconds. */
+const CREEP = { nearer: 0.2, takes: 7 } as const;
 /** What is looked at of one fighter is this high over the ground, in metres. */
 const MIDDLE = 0.75;
 /** How quickly the viewer comes to what they turn to: this share of the way is left after a second. */
@@ -37,6 +41,8 @@ export class FieldCamera {
   private aspect = 1;
   private at: Sight | null = null;
   private wanted: () => Sight;
+  /** How long the viewer has looked at what they look at now, in seconds. */
+  private looked = 0;
 
   constructor(scene: Scene) {
     this.camera = new TargetCamera("field camera", Vector3.Zero(), scene);
@@ -51,10 +57,11 @@ export class FieldCamera {
     return Math.tan(OPENING / 2);
   }
 
-  /** Looks at a place, framed as is asked for at each moment. */
-  look(at: () => Vector3, framing: () => Framing): void {
+  /** Looks at a place, framed as is asked for at each moment, by how many seconds it has been looked at. */
+  look(at: () => Vector3, framing: (looked: number) => Framing): void {
+    this.looked = 0;
     this.wanted = () => {
-      const { away, raised, over, aside = 0 } = framing();
+      const { away, raised, over, aside = 0 } = framing(this.looked);
       return { eye: eyeFrom(at(), away, raised), down: raised - over, aside };
     };
   }
@@ -66,13 +73,22 @@ export class FieldCamera {
 
   /** Comes close to somebody. */
   lookAtOne(foot: () => Vector3): void {
-    this.look(() => foot().add(new Vector3(0, MIDDLE, 0)), () => ({ away: Math.max(CLOSE.nearest, CLOSE.wide / 2 / this.halfAcross), raised: CLOSE.raised, over: 0 }));
+    this.look(
+      () => foot().add(new Vector3(0, MIDDLE, 0)),
+      (looked) => ({ away: Math.max(CLOSE.nearest, CLOSE.wide / 2 / this.halfAcross) * (1 - CREEP.nearer * Math.min(1, looked / CREEP.takes)), raised: CLOSE.raised, over: 0 }),
+    );
+  }
+
+  /** Looks at the chest everybody comes to. */
+  lookAtChest(foot: Vector3): void {
+    this.look(() => foot.add(new Vector3(0, CHEST.middle, 0)), () => ({ away: Math.max(CHEST.nearest, CHEST.wide / 2 / this.halfAcross), raised: CHEST.raised, over: 0 }));
   }
 
   /** Comes nearer to where the viewer is bound, or there at once; says whether they moved, or see more or less than before. */
   update(seconds: number, aspect: number, atOnce: boolean): boolean {
     const resized = aspect !== this.aspect && Number.isFinite(aspect) && aspect > 0;
     if (resized) this.aspect = aspect;
+    if (!atOnce) this.looked += seconds;
     const goal = this.wanted();
     const from = this.at;
     if (from && !resized && Vector3.Distance(from.eye, goal.eye) + Math.abs(from.down - goal.down) + Math.abs(from.aside - goal.aside) < SAME) return false;

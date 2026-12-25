@@ -62,3 +62,15 @@ export function flameSpot(scene: Scene): Texture {
   const belly = FLAME_HEIGHT * (1 - FLAME_BELLY);
   return whiteFade(scene, "flame", FLAME_WIDTH, FLAME_HEIGHT, (x, y) => Math.hypot(x - half, (y - belly) / FLAME_STRETCH) / half, FLAME_FALLOFF);
 }
+
+/** How far up from its foot a shaft of light comes to its full strength, as a share of its height. */
+const SHAFT_FOOT = 0.09;
+
+/** An upright shaft of light: brightest along its middle and low down, gone at its sides, its top and, in a round, at its very foot. */
+export function shaftSpot(scene: Scene): Texture {
+  const half = SPOT_SIZE / 2;
+  return whiteFade(scene, "shaft", SPOT_SIZE, FLAME_HEIGHT, (x, y) => {
+    const [across, up] = [Math.abs(x - half) / half, y / FLAME_HEIGHT];
+    return Math.max(Math.hypot(across, Math.max(0, 1 - up / SHAFT_FOOT)), up ** 2);
+  }, SPOT_FALLOFF);
+}

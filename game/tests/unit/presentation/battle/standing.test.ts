@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { heldRow, paceOf, roundLasts, roundRow, standingRound } from "../../../../src/presentation/battle/babylon/standing";
+import { heldAt, paceOf, roundLasts, roundRow, standingRound } from "../../../../src/presentation/battle/babylon/standing";
 
 const RATE = 10;
 /** Clips of so many seconds each, one after another in the animation texture. */
@@ -44,8 +44,8 @@ describe("standing about", () => {
 
   it("may be held still, from its first row to its last", () => {
     const [clip] = standingRound(clipsOf({ walk: 1, talk: 3 }));
-    expect(heldRow([clip!], 0)).toBe(clip!.start);
-    expect(heldRow([clip!], 1)).toBe(clip!.end);
+    expect(heldAt([clip!], 0)).toBe(clip!.start);
+    expect(heldAt([clip!], 1)).toBe(clip!.end);
   });
 });
 

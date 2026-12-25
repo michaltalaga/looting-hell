@@ -4,6 +4,7 @@ import { composeGame } from "./composition/composeGame";
 import { composeOptions } from "./composition/composeOptions";
 import { campSounds, composeSound } from "./composition/composeSound";
 import type { PickedInjury } from "./application/debug/endByHand";
+import { ChoiceOption } from "./application/options/choiceOption";
 import type { BattleReportSource } from "./domain/ports/battleReportSource";
 import type { DebugAccess } from "./domain/ports/debugAccess";
 import type { RepeatableRandom } from "./domain/ports/randomSource";
@@ -18,6 +19,7 @@ import { keptAddresses } from "./infrastructure/site/keptAddresses";
 import { CloudGameLibrary } from "./infrastructure/storage/cloudGameLibrary";
 import { LibraryCampaignStore } from "./infrastructure/storage/libraryCampaignStore";
 import { ParchmentBoard } from "./presentation/dom/board/parchmentBoard";
+import { TELLING_PACES } from "./presentation/afterBattle/tellingPaces";
 import { DomStrategicView } from "./presentation/dom/domStrategicView";
 import { BundledUiKits } from "./presentation/dom/bundledUiKits";
 import { MISSION_PICTURES } from "./themes/lootingHell/missionPictures";
@@ -32,6 +34,8 @@ import type { ReadModel } from "./presentation/battle/babylon/modelLibrary";
 import { siteModelFiles } from "./presentation/battle/siteModelFiles";
 
 const SEED_RANGE = 4_294_967_296;
+/** The setting that keeps how fast what follows a battle is told. */
+const PACE_AFTER_BATTLE = "after-battle-pace";
 
 /** A seed nobody can guess, for a game that isn't being replayed. */
 const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.floor(Math.random() * SEED_RANGE);
@@ -43,7 +47,8 @@ noDragging(document);
 const servedAt = keptAddresses(KEPT_FILES);
 const readModel: ReadModel = (url) => siteModelFiles((address) => fetch(servedAt(address))).read(url);
 
-const options = composeOptions(browserSettings(window), window.location.search);
+const settings = browserSettings(window);
+const options = composeOptions(settings, window.location.search);
 const sounds = composeSound(window, options.sound);
 const fetchFromSite = (address: string, init: RequestInit) => window.fetch(address, init);
 const library = new CloudGameLibrary(fetchFromSite);
@@ -90,7 +95,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
       { styles, standIn: plainCampScene, ...editing },
       new ParchmentBoard(MISSION_PICTURES),
       new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES),
-      { options: [new OptionsTray(options, [{ label: "Show statistics", open: showStatistics }]).element], announce: afterBattleSounds(sounds) },
+      { options: [new OptionsTray(options, [{ label: "Show statistics", open: showStatistics }]).element], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },
     ),
     store: new LibraryCampaignStore(library, gameId, campaign, {
       onFailure: (error) => console.warn("The game couldn't be saved", error),

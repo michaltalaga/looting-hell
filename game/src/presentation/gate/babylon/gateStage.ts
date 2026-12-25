@@ -1,10 +1,10 @@
 import { Scene, Vector3 } from "@babylonjs/core";
-import type { AbstractEngine } from "@babylonjs/core";
+import type { AbstractEngine, Mesh } from "@babylonjs/core";
 import { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { retireEngine } from "../../battle/babylon/retireEngine";
 import { CampBand } from "../../camp/babylon/campBand";
-import type { CastMember } from "../../camp/babylon/campBand";
+import type { BandDrawn, CastMember } from "../../camp/babylon/campBand";
 import type { CampDrawing, CampDrawingMaker } from "../../camp/babylon/campDrawing";
 import { CampModels, pointAt } from "../../camp/babylon/campModels";
 import { Curtain } from "../../camp/babylon/curtain";
@@ -44,6 +44,8 @@ export interface GateSetting {
   /** The class of the view's element, and what is read over it until it can be seen. */
   readonly className: string;
   readonly waiting: string;
+  /** For a band whose moves flow into each other: how many of it may be seen at once. */
+  readonly flowing?: number;
 }
 
 /** What goes on before the gate: who is there and what is laid over them, asked anew at each drawing. */
@@ -56,6 +58,12 @@ export interface GatePlay {
   resized(): void;
   /** All of it can be seen, for the first time. */
   onOpen(): void;
+  /** How many seconds pass there while so many pass for the viewer; as many when left out. */
+  passing?(seconds: number): number;
+  /** Everybody is in place, this many seconds after the last time: for what goes by how they are held, such as things that fall from their hands. */
+  moved?(seconds: number): void;
+  /** Things of its own that move, drawn as the band is. */
+  readonly things?: { readonly loading: boolean; readonly meshes: readonly Mesh[] };
 }
 
 /**
@@ -70,9 +78,10 @@ export class GateStage {
   /** Whether everything goes from place to place at once. */
   readonly still: boolean;
   private readonly ground = gateGround();
+  readonly scene: Scene;
+  readonly library: ModelLibrary;
+  readonly drawing: CampDrawing;
   private readonly engine: AbstractEngine;
-  private readonly scene: Scene;
-  private readonly drawing: CampDrawing;
   private readonly overlay: Overlay;
   private readonly curtain: Curtain;
   private readonly resize = new ResizeObserver(() => this.fit());
@@ -80,7 +89,7 @@ export class GateStage {
   private restood = true;
   private last = performance.now();
 
-  constructor({ makeEngine, readModel, drawn, still }: GateDrawing, { look, lamp, daylight = 1, className, waiting }: GateSetting) {
+  constructor({ makeEngine, readModel, drawn, still }: GateDrawing, { look, lamp, daylight = 1, className, waiting, flowing }: GateSetting) {
     this.still = still();
     const canvas = el("canvas", { className: "camp-canvas", attrs: { "aria-hidden": "true" } });
     const layer = el("div", { className: "camp-overlay" });
@@ -99,13 +108,13 @@ export class GateStage {
       daylight,
       viewer: this.viewer.camera,
     });
-    const library = new ModelLibrary(this.scene, readModel);
-    this.models = new CampModels(this.scene, library, this.drawing, () => {
+    this.library = new ModelLibrary(this.scene, readModel);
+    this.models = new CampModels(this.scene, this.library, this.drawing, () => {
       this.restood = true;
     });
     this.models.place("gate", { ...gate, model: look.models.gate, height: this.ground.heightAt(gate) });
     for (const [index, { model, ...at }] of look.roadside.entries()) if (at.z > SCENERY_FROM) this.models.place(`roadside ${index}`, { ...at, model: look.sceneryModel(model), height: this.ground.heightAt(at) });
-    this.band = new CampBand(this.scene, library, this.drawing);
+    this.band = new CampBand(this.scene, this.library, this.drawing, flowing);
   }
 
   /** Puts a ring round somebody pointed at there, or none. */
@@ -152,20 +161,27 @@ export class GateStage {
     const now = performance.now();
     const passed = (now - this.last) / MS;
     this.last = now;
-    const seconds = Math.min(LONGEST_FRAME, passed);
+    const seen = Math.min(LONGEST_FRAME, passed);
+    const seconds = play.passing?.(seen) ?? seen;
     this.band.show(play.cast(seconds));
     this.band.update(seconds);
+    play.moved?.(seconds);
     if (this.restood) this.drawing.stand(this.models.drawn, []);
     this.restood = false;
     this.drawing.update(seconds);
     this.viewer.update(seconds, this.engine.getRenderWidth() / this.engine.getRenderHeight(), this.still || this.curtain.isClosed);
-    this.curtain.draw({ loading: this.models.loading || this.band.loading, isReady: () => this.drawing.isReady(), draw: () => this.drawing.draw(this.band) }, passed);
+    this.curtain.draw({ loading: this.models.loading || this.band.loading || play.things?.loading === true, isReady: () => this.drawing.isReady(), draw: () => this.drawing.draw(this.drawn(play)) }, passed);
     if (this.curtain.isClosed) return;
     play.layTags(this.overlay);
     this.overlay.arrange(this.viewer.camera, this.element.clientWidth, this.element.clientHeight);
     if (this.element.dataset["state"] === "ready") return;
     this.element.dataset["state"] = "ready";
     play.onOpen();
+  }
+
+  private drawn({ things }: GatePlay): BandDrawn {
+    const { poses, meshes, souls } = this.band;
+    return { poses, meshes: things ? [...meshes, ...things.meshes] : meshes, souls };
   }
 
   private fit(): void {

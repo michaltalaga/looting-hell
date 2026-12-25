@@ -12,31 +12,40 @@ describe("the sounds of the screen after a battle", () => {
     const { player, announce } = setUp();
     announce({ type: "opened" });
     expect(player.heard()).toEqual([]);
-    expect([...player.prepared]).toEqual(expect.arrayContaining(["heartbeat", "slam", "bell"]));
+    expect([...player.prepared]).toEqual(expect.arrayContaining(["heartbeat", "soul-leaves", "slam", "bell", "coins", "relic-lands", "level-reached"]));
   });
 
-  it("are a heart beating ever faster for as long as a fate is awaited", () => {
+  it("are one beat of a heart at a time, which stops dead as the fate befalls", () => {
     const { player, announce } = setUp();
-    announce({ type: "fateAwaited", seconds: 2 });
-    const beats = player.played.map(({ after }) => after);
-    const gaps = beats.slice(1).map((beat, index) => beat - beats[index]!);
-    expect(new Set(player.heard())).toEqual(new Set(["heartbeat"]));
-    expect(gaps).toEqual(gaps.toSorted((a, b) => b - a));
-    expect(beats.at(-1)).toBeLessThan(2);
-  });
-
-  it("are a blow as a fate is told, the heart stopped, and a bell only for the dead", () => {
-    const { player, announce } = setUp();
-    announce({ type: "fateRevealed", fate: "wounded" });
-    expect(player.heard()).toEqual(["slam"]);
+    announce({ type: "heartBeats" });
+    announce({ type: "heartBeats" });
+    expect(player.heard()).toEqual(["heartbeat", "heartbeat"]);
+    announce({ type: "fateBefalls", fate: "wounded" });
     expect(player.hushed).toEqual(["heartbeat"]);
+    expect(player.heard()).toEqual([]);
+  });
+
+  it("are a soul leaving the dead, then a blow as the fate is told, and a bell only for the dead", () => {
+    const { player, announce } = setUp();
+    announce({ type: "fateBefalls", fate: "dead" });
+    expect(player.heard()).toEqual(["soul-leaves"]);
     announce({ type: "fateRevealed", fate: "dead" });
     expect(player.heard()).toEqual(["slam", "bell"]);
+    announce({ type: "fateRevealed", fate: "recovered" });
+    expect(player.heard()).toEqual(["slam"]);
+  });
+
+  it("are what falls into the chest, and a new level", () => {
+    const { player, announce } = setUp();
+    announce({ type: "lootLands", isCoin: true });
+    announce({ type: "lootLands", isCoin: false });
+    announce({ type: "levelReached" });
+    expect(player.heard()).toEqual(["coins", "relic-lands", "level-reached"]);
   });
 
   it("stop when the player leaves in the middle of a wait", () => {
     const { player, announce } = setUp();
-    announce({ type: "fateAwaited", seconds: 2 });
+    announce({ type: "heartBeats" });
     announce({ type: "closed" });
     expect(player.hushed).toEqual(["heartbeat"]);
   });

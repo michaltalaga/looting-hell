@@ -6,10 +6,12 @@ import { faceInPose } from "../../battle/babylon/pixel/pixelFace";
 import { PixelFires } from "../../battle/babylon/pixel/pixelFires";
 import { perspectiveFrom } from "../../battle/babylon/pixel/pixelLens";
 import { PixelMarks } from "../../battle/babylon/pixel/pixelMarks";
-import type { CampBand } from "./campBand";
-import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed } from "./campDrawing";
+import type { BandDrawn } from "./campBand";
+import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed, Shaft, Spotlight } from "./campDrawing";
+import { LightShaft } from "./lightShaft";
 import { pixelDress } from "./pixelDress";
 import { landOf, PixelRoadGround } from "./pixelRoadGround";
+import { pixelShaft } from "./pixelShaft";
 import { RING_COLOURS, RING_LIFT } from "./rings";
 
 /** How dark the dusk is: 0 for day, 1 for a pitch-black night. */
@@ -18,6 +20,8 @@ const DUSK = 0.4;
 const GATE_GLOW = { colour: "#ff3a1c", reach: 13, from: new Vector3(0, 2.5, -11.5) } as const;
 /** The lamp where the band gathers. */
 const LAMP = { colour: "#ff9a4a", reach: 11 } as const;
+/** A light held over somebody reaches this far were it as strong as the lamp, in metres, and all else is this dark at its darkest; the lamp gives way to it this far on the way. */
+const HELD_LIGHT = { reach: 8, dark: 0.93, from: 0.4 } as const;
 /** What the viewer looks at lies about this far ahead, in metres: there, still things keep their pixels as the viewer moves. */
 const AHEAD = 20;
 
@@ -26,6 +30,7 @@ export const pixelCamp = (pixelSize: number): CampDrawingMaker => (scene, place)
 
 class PixelCamp implements CampDrawing {
   readonly fighters: CampDress["fighters"];
+  readonly soul: CampDress["soul"];
   readonly footSpot = null;
   readonly still: CampDress["still"];
   readonly paper: CampDress["paper"];
@@ -35,6 +40,10 @@ class PixelCamp implements CampDrawing {
   private readonly ground: PixelRoadGround;
   private readonly fires: PixelFires;
   private readonly marks: PixelMarks;
+  private readonly falling: LightShaft;
+  private readonly place: Pick<CampPlace, "lamp" | "throat">;
+  /** How dark it is here while no light is held over anybody. */
+  private readonly dusk: number;
   private standing: readonly AbstractMesh[] = [];
   private sheets: readonly AbstractMesh[] = [];
   /** What is in the picture has changed though there may be as much of it. */
@@ -44,14 +53,16 @@ class PixelCamp implements CampDrawing {
     this.scene = scene;
     this.viewer = viewer;
     this.canvas = new PixelCanvas(scene, { pixelSize, lens: perspectiveFrom(viewer.minZ, () => viewer.fov) }, HELL_BEYOND);
-    const { materials, light } = this.canvas;
-    ({ fighters: this.fighters, still: this.still, paper: this.paper } = pixelDress(this.canvas));
+    const { materials } = this.canvas;
+    ({ fighters: this.fighters, soul: this.soul, still: this.still, paper: this.paper } = pixelDress(this.canvas));
     materials.lieOn(landOf(plan));
-    light.night = 1 - (1 - DUSK) * daylight;
     this.ground = new PixelRoadGround(scene, plan, materials);
     this.fires = new PixelFires(scene, materials);
-    this.fires.light([{ colour: GATE_GLOW.colour, light: throat.add(GATE_GLOW.from), reach: GATE_GLOW.reach, fires: [] }, { colour: LAMP.colour, light: lamp, reach: LAMP.reach, fires: [] }]);
-    light.shine(this.fires.lamps);
+    this.place = { lamp, throat };
+    this.dusk = 1 - (1 - DUSK) * daylight;
+    this.spotlight(null);
+    const falling = pixelShaft(materials);
+    this.falling = new LightShaft(scene, falling, (share) => falling.setFloat("seen", share));
     this.marks = new PixelMarks(scene, materials);
   }
 
@@ -70,11 +81,24 @@ class PixelCamp implements CampDrawing {
     this.marks.ring([...round(pointed, RING_COLOURS.pointed), ...round(picked, RING_COLOURS.picked)]);
   }
 
+  spotlight(light: Spotlight | null, share = 1): void {
+    const { lamp, throat } = this.place;
+    const isHeld = light !== null && share > HELD_LIGHT.from;
+    this.canvas.light.night = this.dusk + (HELD_LIGHT.dark - this.dusk) * (light?.dark ?? 0) * share;
+    const glow = { colour: LAMP.colour, light: isHeld ? light.at : lamp, reach: isHeld ? HELD_LIGHT.reach * Math.sqrt(light.strength) : LAMP.reach, fires: [] };
+    this.fires.light([{ colour: GATE_GLOW.colour, light: throat.add(GATE_GLOW.from), reach: GATE_GLOW.reach, fires: [] }, glow]);
+    this.canvas.light.shine(this.fires.lamps);
+  }
+
+  shaft(shaft: Shaft | null): void {
+    this.falling.show(shaft);
+  }
+
   update(seconds: number): void {
     this.canvas.light.time += seconds;
   }
 
-  draw(band: CampBand): void {
+  draw(band: BandDrawn): void {
     const { canvas, viewer } = this;
     canvas.lookFrom({ eye: viewer.position, yaw: viewer.rotation.y, pitch: viewer.rotation.x, ahead: AHEAD }, viewer.fov);
     this.ground.pointsAcross = canvas.across;
@@ -82,7 +106,7 @@ class PixelCamp implements CampDrawing {
     this.fires.draw(canvas.camera);
     canvas.eyes.draw(band.poses.flatMap((pose) => faceInPose(pose) ?? []), canvas.camera);
     const casters = [...this.standing, ...band.meshes];
-    canvas.list([...this.ground.drawn, ...casters, ...this.sheets, ...this.marks.drawn, ...canvas.eyes.drawn, ...this.fires.drawn], casters, this.changed);
+    canvas.list([...this.ground.drawn, ...casters, ...this.sheets, ...this.marks.drawn, ...band.souls, this.falling.mesh, ...canvas.eyes.drawn, ...this.fires.drawn], casters, this.changed);
     this.changed = false;
     canvas.render();
   }

@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { DRAWN, skipOpening } from "./battlePage.ts";
-import { chooseMission, learnFates, lineUp, setOut, takeMission } from "./campPage.ts";
+import { chooseMission, learnAll, lineUp, setOut, takeMission } from "./campPage.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { countPixels, framesDrawn, inSquaresOf, shownAs } from "./pictures.ts";
 import { chooseLook, openOptions, paces } from "./optionsTray.ts";
@@ -131,11 +131,10 @@ test("the muster leads into the mission: set the band down by hand, take turns w
   await page.getByRole("button", { name: "Retreat" }).click();
   await expect(page.getByTestId("battle-ending").getByAltText("Defeat")).toBeVisible(DRAWN);
   await page.getByTestId("banner").getByRole("button", { name: "Count the losses" }).click(DRAWN);
-  await learnFates(page, DRAWN);
-  const aftermath = page.getByTestId("aftermath-screen");
-  await expect(aftermath).toContainText("Rob the toll-gate");
-  await expect(aftermath).toContainText("Upkeep for this mission");
-  await expect(page.getByTestId("fates").locator("[data-fighter]")).toHaveCount(band);
+  const afterBattle = await learnAll(page, DRAWN);
+  await expect(afterBattle).toContainText("Rob the toll-gate");
+  await expect(afterBattle).toContainText("Upkeep for this mission");
+  await expect(afterBattle.locator("[data-fighter]")).toHaveCount(band);
 });
 
 /** How much of a patch of the board is whole squares of this size. */
@@ -200,14 +199,11 @@ test.describe("in a small window, which is drawn faster", () => {
 
       await expect(page.getByTestId("battle-ending").getByAltText("Victory")).toBeVisible(DRAWN);
       await page.getByTestId("banner").getByRole("button", { name: "Count the losses" }).click(DRAWN);
-      const afterBattle = page.getByTestId("after-battle");
-      await expect(afterBattle).toHaveAttribute("data-phase", "choosing", DRAWN);
-      await afterBattle.getByRole("button", { name: "Tell me all of them" }).click();
+      const afterBattle = await learnAll(page, DRAWN);
       const fates = { "Mother Geertruy": "dead", "Kaat the Sack": "scarred", "Fat Mayken": "wounded", "Old Trui": "recovered" };
       for (const [name, fate] of Object.entries(fates)) await expect(afterBattle.locator("button[data-fighter]").filter({ hasText: name })).toHaveAttribute("data-fate", fate, DRAWN);
       await expect(afterBattle.locator("[data-fate]")).toHaveCount(Object.keys(fates).length);
-      await afterBattle.getByRole("button", { name: "Count the loot" }).click();
-      await expect(page.getByTestId("aftermath-screen")).toContainText("Victory");
+      await expect(afterBattle).toContainText("Victory");
     });
 
     test("the last battle is fought again with the same team, as often as wanted", async ({ page }) => {
@@ -261,8 +257,9 @@ test.describe("in a small window, which is drawn faster", () => {
 
       await page.getByRole("button", { name: "Retreat" }).click();
       await page.getByRole("button", { name: "Count the losses" }).click(ENEMY_TURN);
-      await learnFates(page, DRAWN);
-      await page.getByRole("button", { name: "Statistics of this battle" }).click();
+      const afterBattle = await learnAll(page, DRAWN);
+      await afterBattle.getByRole("button", { name: "Details" }).click();
+      await afterBattle.getByRole("button", { name: "Statistics of this battle" }).click();
       const statistics = page.getByTestId("statistics");
       await expect(statistics.getByRole("region", { name: "Rob the toll-gate" })).toContainText("Lost against");
       await expect(statistics.locator(".tally", { hasText: "Played" })).toContainText(/[1-9]\d* (s|min)/);

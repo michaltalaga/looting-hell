@@ -30,11 +30,7 @@ export class PixelSurfaces implements SceneryLook {
   }
 
   dress(mesh: Mesh, kind: PropKind): void {
-    const { picture, glow } = picturesOf(mesh.material);
-    if (picture) {
-      mesh.material = picture.getSize().width > PIXEL_PICTURE ? this.materials.stepped(mesh.name, picture, glow) : this.materials.painted(mesh.name, picture);
-      return;
-    }
+    if (keepsPicture(mesh, this.materials)) return;
     const name = mesh.material?.name ?? "";
     // Mapped in the model's own space, in metres; the copy gets geometry of its own, leaving the loaded model's alone.
     const mapped = planarMapped(VertexData.ExtractFromMesh(mesh), mesh.computeWorldMatrix(true));
@@ -42,6 +38,14 @@ export class PixelSurfaces implements SceneryLook {
     mapped.applyToMesh(mesh);
     mesh.material = this.materials.surface(name === STONE && WHOLE_STONE_KINDS.has(kind) ? WHOLE_STONE : name);
   }
+}
+
+/** Draws a mesh with the picture its model brings, if it brings one, brought to a few colours if it was made for smooth 3D; says whether it did. */
+export function keepsPicture(mesh: Mesh, materials: PixelMaterials): boolean {
+  const { picture, glow } = picturesOf(mesh.material);
+  if (!picture) return false;
+  mesh.material = picture.getSize().width > PIXEL_PICTURE ? materials.stepped(mesh.name, picture, glow) : materials.painted(mesh.name, picture);
+  return true;
 }
 
 /** The picture a model's material is drawn with, and that of what shines on it, if it has them. */

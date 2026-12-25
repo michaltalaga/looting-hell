@@ -3,6 +3,8 @@ import type { GroundPoint, Standing } from "../camp/road/ground";
 import { fromMiddleOut, inRows } from "../camp/road/rows";
 import { FIRST_ROW } from "../gate/gateGround";
 
+/** How far before the first row the chest stands that the band's loot goes into, on the viewer's side, in metres. */
+const CHEST_BEFORE = 2.1;
 /** The fallen lie across, side by side: how far apart, how far one row is behind another, and how far each is turned from the viewer, in degrees. */
 const FALLEN = { apart: 2.3, behind: 1.5, turned: 58 } as const;
 /** Those on their feet stand behind them: how far behind the last who fell, how far apart, and how far one row is behind another. */
@@ -19,9 +21,10 @@ export interface LinedUp {
   readonly leads: boolean;
 }
 
-/** Where everybody lies or stands, and how far to each side of the road's middle they reach, in metres. */
+/** Where everybody lies or stands, where the chest for the loot stands, and how far to each side of the road's middle they reach, in metres. */
 export interface LineUp {
   readonly spots: ReadonlyMap<string, Standing>;
+  readonly chest: Standing;
   readonly halfWide: number;
 }
 
@@ -36,6 +39,8 @@ export function lineUp(fighters: readonly LinedUp[], aspect: number): LineUp {
   const everyone = [...lying, ...standing];
   return {
     spots: new Map(everyone.map(({ id, x, z, turn }) => [id, { x, z, turn }])),
+    // Where one lies in the middle it stands before the gap beside them, so that it hides nobody.
+    chest: { x: (fallenRows[0]?.length ?? 0) % 2 === 0 ? 0 : FALLEN.apart / 2, z: FIRST_ROW - CHEST_BEFORE, turn: 0 },
     halfWide: Math.max(0, ...lying.map(({ x }) => Math.abs(x) + FALLEN.apart / 2), ...standing.map(({ x }) => Math.abs(x) + ON_FEET.apart / 2)),
   };
 }

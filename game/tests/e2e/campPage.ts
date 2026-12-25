@@ -73,11 +73,17 @@ export async function chooseMission(page: Page, name?: string) {
   await expect(setOut(page)).toBeEnabled();
 }
 
-/** After a battle: learns every fallen fighter's fate at once and goes on to what the battle brought. */
-export async function learnFates(page: Page, { timeout }: { readonly timeout?: number } = {}) {
+/** How long a click may take on a page drawn in 3D on a CPU, in milliseconds. */
+const ONE_CLICK = 10_000;
+
+/** After a battle: skips to where all of it is told, the fates of the fallen and what the battle brought. */
+export async function learnAll(page: Page, { timeout }: { readonly timeout?: number } = {}) {
   const afterBattle = page.getByTestId("after-battle");
-  await expect(afterBattle).toHaveAttribute("data-phase", /choosing|known/, timeout === undefined ? {} : { timeout });
-  if ((await afterBattle.getAttribute("data-phase")) === "choosing") await afterBattle.getByRole("button", { name: "Tell me all of them" }).click();
-  await afterBattle.getByRole("button", { name: "Count the loot" }).click();
-  await expect(page.getByTestId("aftermath-screen")).toBeVisible();
+  await expect(afterBattle.locator('[data-state="ready"]')).toBeAttached(timeout === undefined ? {} : { timeout });
+  // Where nobody fell, all of it is told without being asked for, so there may be nothing left to skip.
+  await expect(async () => {
+    if ((await afterBattle.getAttribute("data-phase")) !== "known") await afterBattle.getByRole("button", { name: "Skip" }).click({ timeout: ONE_CLICK });
+    await expect(afterBattle).toHaveAttribute("data-phase", "known");
+  }).toPass();
+  return afterBattle;
 }

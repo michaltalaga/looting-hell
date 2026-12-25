@@ -1,37 +1,47 @@
-import type { Vector3 } from "@babylonjs/core";
+import type { Mesh, Vector3 } from "@babylonjs/core";
 import type { Fate } from "../../../application/view/viewModel";
+import { glideAlong, walkAlong } from "../../battle/babylon/footwork";
 import type { CastMember } from "../../camp/babylon/campBand";
+import { turnOf } from "../../camp/babylon/campModels";
 import type { Overlay } from "../../camp/babylon/overlay";
 import type { CampSetting } from "../../camp/campScene";
-import type { CampFigure, CampLook } from "../../camp/road/campLook";
+import type { CampLook } from "../../camp/road/campLook";
 import type { Standing } from "../../camp/road/ground";
 import { POSES } from "../../camp/road/poses";
-import type { Pose } from "../../camp/road/poses";
 import { GateStage } from "../../gate/babylon/gateStage";
 import type { GateDrawing, GatePlay } from "../../gate/babylon/gateStage";
 import { FIRST_ROW } from "../../gate/gateGround";
-import type { AfterBattleView, AfterBattleViewMaker, Fought } from "../afterBattleView";
+import type { AfterBattleView, AfterBattleViewMaker, Fought, Landed, Spoil } from "../afterBattleView";
 import { lineUp } from "../lineUp";
 import type { LineUp } from "../lineUp";
-import { risen, stirring } from "../rising";
 import { scarred } from "../scarred";
+import { isDown, MOVES } from "../troupe/acts";
+import type { Stance } from "../troupe/performer";
+import { shareOut } from "../troupe/pockets";
+import { Troupe } from "../troupe/troupe";
+import type { Throw, Walker } from "../troupe/troupe";
+import { DepartingSouls, LIMP } from "./departingSouls";
+import { FieldClock } from "./fieldClock";
+import { FieldLight } from "./fieldLight";
+import { LevelShafts } from "./levelShafts";
+import { FALLS, Spoils } from "./spoils";
 
 /** Where the light over the fallen hangs, in metres. */
 const LIGHT = { x: -5, z: FIRST_ROW - 10, high: 9 } as const;
 /** The room somebody takes to the pointer: how tall they are, in metres, and how wide, as a share of that. */
 const TAKES = { lying: { tall: 0.75, wide: 2.6 }, standing: { tall: 1.85, wide: 0.62 } } as const;
-/** From this far up, a fallen fighter is as tall to the pointer as somebody standing. */
-const UPRIGHT = 0.25;
-
-/** What is known of somebody who fell: since when their fate is awaited, and what it was shown to be. */
-interface Downed {
-  awaitedAt: number | null;
-  shown: { readonly fate: Fate; readonly at: number; readonly from: number } | null;
-}
+/** The hand that takes things out of a pocket, by its bone. */
+const POCKET_HAND = "hand_l";
+/** The chest is looked at for so long once the last of the loot is in it; all who rise a level do so within so long, and the last of them is looked at for so long, in seconds. */
+const CHEST_FULL = 1.1;
+const RISE_WITHIN = 9;
+const RISEN_FOR = 2;
+/** Loot that lay in the chest before anybody looked fell in this long ago, in seconds. */
+const LONG_AGO = 60;
 
 /** Everybody in 3D on the road before the gate of Hell, in the style the camp is drawn in: the fallen lie in front, the others stand behind them. */
 export function bandAtGate(drawing: GateDrawing): AfterBattleViewMaker {
-  return ({ look }: CampSetting, fought) => new BandAtGate(drawing, look, fought);
+  return ({ look }: CampSetting, fought, loot) => new BandAtGate(drawing, look, fought, loot);
 }
 
 class BandAtGate implements AfterBattleView, GatePlay {
@@ -39,93 +49,202 @@ class BandAtGate implements AfterBattleView, GatePlay {
   readonly onOpen: () => void;
   private readonly look: CampLook;
   private readonly fought: readonly Fought[];
+  private readonly loot: readonly Spoil[];
   private readonly stage: GateStage;
-  private readonly downed: ReadonlyMap<string, Downed>;
-  private line: LineUp = { spots: new Map(), halfWide: 0 };
-  private time = 0;
+  private readonly spoils: Spoils;
+  private readonly souls: DepartingSouls;
+  private readonly light: FieldLight;
+  private readonly shafts: LevelShafts;
+  private readonly clock = new FieldClock();
+  private line: LineUp;
+  private troupe: Troupe;
+  private stances: ReadonlyMap<string, Stance> = new Map();
+  /** Whose fate has been seen. */
+  private readonly known: Set<string>;
 
-  constructor(drawing: GateDrawing, look: CampLook, fought: readonly Fought[]) {
+  constructor(drawing: GateDrawing, look: CampLook, fought: readonly Fought[], loot: readonly Spoil[]) {
     this.look = look;
     this.fought = fought;
-    this.downed = new Map(fought.filter(({ fell }) => fell).map(({ id }) => [id, { awaitedAt: null, shown: null }]));
+    this.loot = loot;
+    this.known = new Set(fought.filter(({ fate }) => fate !== null).map(({ id }) => id));
     let open = () => {};
     this.opened = new Promise((resolve) => {
       open = resolve;
     });
     this.onOpen = open;
-    this.stage = new GateStage(drawing, { look, lamp: LIGHT, className: "after-battle-view", waiting: "Counting heads…" });
-    this.stage.begin(this);
-    for (const fighter of fought) {
-      const figure = look.figureOf(fighter);
-      if (figure && fighter.fell) this.stage.band.makeReady(figure, POSES.stand);
-    }
+    this.stage = new GateStage(drawing, { look, lamp: LIGHT, className: "after-battle-view", waiting: "Counting heads…", flowing: fought.length });
+    this.spoils = new Spoils(this.stage.scene, this.stage.library, this.stage.drawing);
+    this.spoils.makeReady(loot.flatMap(({ lootId }) => look.lootModel(lootId) ?? []));
+    this.souls = new DepartingSouls(this.stage.drawing.soul);
+    this.light = new FieldLight(this.stage.drawing);
+    this.shafts = new LevelShafts(this.stage.drawing);
+    this.makeReady();
+    this.line = this.linedUp();
+    this.troupe = this.newTroupe();
     this.lookAtAll();
+    this.stage.begin(this);
   }
 
   get element(): HTMLElement {
     return this.stage.element;
   }
 
-  awaitFate(fighterId: string): void {
-    const downed = this.downed.get(fighterId);
-    if (!downed || downed.shown) return;
-    downed.awaitedAt = this.time;
-    this.stage.viewer.lookAtOne(() => this.footOf(fighterId));
+  /** What falls into the chest. */
+  get things(): { readonly loading: boolean; readonly meshes: readonly Mesh[] } {
+    return this.spoils;
   }
 
-  showFate(fighterId: string, fate: Fate): void {
-    const downed = this.downed.get(fighterId);
-    if (downed && !downed.shown) downed.shown = { fate, at: this.time, from: this.upOf(downed) };
+  awaitFate(fighterId: string): Promise<void> {
+    const wait = this.troupe.attend(fighterId, this.clock.now);
+    this.stage.viewer.lookAtOne(() => this.footOf(fighterId));
+    this.light.over(this.footOf(fighterId), "awaited");
+    return this.clock.after(wait);
+  }
+
+  beat(): void {
+    this.light.beat();
+  }
+
+  showFate(fighterId: string, fate: Fate): Promise<void> {
+    const wait = this.troupe.tell(fighterId, fate, this.clock.now);
+    this.known.add(fighterId);
+    if (fate === "dead") this.souls.leave(fighterId, this.clock.now);
+    this.light.over(this.footOf(fighterId), fate === "dead" ? "dead" : "alive");
+    return this.clock.after(wait);
   }
 
   lookAtAll(): void {
+    this.light.over(null);
     this.stage.viewer.lookAtAll(this.stage.footOf({ x: 0, z: FIRST_ROW }), () => this.line.halfWide);
+  }
+
+  async bringLoot(landed: Landed): Promise<void> {
+    const { now } = this.clock;
+    if (this.loot.length === 0) return this.clock.after(this.troupe.goHome(now) - now);
+    const throws = this.troupe.emptyPockets(now);
+    const chest = this.stage.footOf(this.line.chest);
+    this.stage.viewer.lookAtChest(chest);
+    this.light.over(chest, "chest");
+    await Promise.all(this.throwIn(throws).map(({ at, spoil, share }) => this.clock.after(at + FALLS - now).then(() => landed(spoil, share))));
+    await this.clock.after(CHEST_FULL);
+    this.lookAtAll();
+  }
+
+  async raiseUp(fighterIds: readonly string[], rises: (fighterId: string) => void): Promise<void> {
+    const { now } = this.clock;
+    const times = this.troupe.exult(fighterIds, now, RISE_WITHIN);
+    await Promise.all([...times].map(([id, at]) => this.clock.after(at - now).then(() => {
+      this.shafts.fall(this.footOf(id), this.clock.now);
+      this.light.over(this.footOf(id), "risen");
+      rises(id);
+    })));
+    await this.clock.after(RISEN_FOR);
+    this.light.over(null);
+  }
+
+  hurry(times: number): void {
+    this.clock.times = times;
+  }
+
+  finish(fates: ReadonlyMap<string, Fate>): void {
+    const { now } = this.clock;
+    this.troupe.settle(fates, now);
+    for (const id of fates.keys()) this.known.add(id);
+    this.souls.clear();
+    this.shafts.clear();
+    this.throwIn(Array.from({ length: this.fought.length * 2 }, () => ({ by: "", at: now - LONG_AGO })));
+    this.lookAtAll();
+    this.clock.finish();
   }
 
   dispose(): void {
     this.stage.dispose();
   }
 
-  cast(seconds: number): readonly CastMember[] {
-    this.time += seconds;
-    return this.fought.flatMap((fighter) => {
-      const { id } = fighter;
-      const downed = this.downed.get(id);
-      // A wound that marks them for good is part of their fate, so it isn't seen before that is.
-      const figure = this.look.figureOf(downed?.shown ? scarred(fighter) : fighter);
-      const spot = this.line.spots.get(id);
-      if (!figure || !spot) return [];
-      const up = downed ? this.upOf(downed) : 1;
-      return [{ id, figure, pose: poseUp(up, figure), x: spot.x, z: spot.z, turn: spot.turn * (downed ? 1 - up : 1), height: this.stage.heightAt(spot) }];
-    });
+  passing(seconds: number): number {
+    return this.clock.pass(seconds);
+  }
+
+  cast(): readonly CastMember[] {
+    this.stances = this.troupe.at(this.clock.now);
+    return this.souls.among(this.everybody(), this.clock.now);
+  }
+
+  moved(seconds: number): void {
+    this.spoils.update(this.clock.now, (id) => this.stage.band.jointOf(id, POCKET_HAND));
+    this.light.update(seconds);
+    this.shafts.update(this.clock.now);
   }
 
   layTags(overlay: Overlay): void {
     for (const { id, tag } of this.fought) {
-      const downed = this.downed.get(id);
-      const { tall, wide } = downed && this.upOf(downed) < UPRIGHT ? TAKES.lying : TAKES.standing;
-      overlay.lay(tag, this.footOf(id), tall, wide);
+      const stance = this.stances.get(id);
+      if (!stance) continue;
+      const { tall, wide } = isDown(stance.pose) ? TAKES.lying : TAKES.standing;
+      overlay.lay(tag, this.stage.footOf(stance), tall, wide);
     }
   }
 
+  /** Everybody finds their place for the picture's shape; once they are seen, they keep it. */
   resized(): void {
-    this.line = lineUp(this.fought.map(({ id, fell, figure }) => ({ id, fell, leads: figure.leader })), this.stage.aspect);
+    if (this.stage.isOpen) return;
+    this.line = this.linedUp();
+    this.troupe = this.newTroupe();
+    if (this.loot.length > 0) this.stage.models.place("chest", { ...this.line.chest, model: this.look.models.chest, height: this.stage.heightAt(this.line.chest) });
   }
 
-  /** How far somebody who fell is on their way up, from lying to standing. */
-  private upOf({ awaitedAt, shown }: Downed): number {
-    if (shown) return risen(shown.fate, this.time - shown.at, shown.from);
-    return awaitedAt === null ? 0 : stirring(this.time - awaitedAt);
+  /** Has the loot fall in with these throws. */
+  private throwIn(throws: readonly Throw[]): ReturnType<typeof shareOut> {
+    const modelOf = (spoil: number) => this.look.lootModel(this.loot[spoil]?.lootId ?? "");
+    const dropped = shareOut(this.loot, throws, (lootId) => this.look.lootModel(lootId) === null);
+    this.spoils.drop(dropped.map((each) => ({ ...each, model: modelOf(each.spoil) })), this.stage.footOf(this.line.chest));
+    return dropped;
+  }
+
+  /** Everybody as they are now. */
+  private everybody(): readonly CastMember[] {
+    return this.fought.flatMap((fighter) => {
+      const { id } = fighter;
+      // A wound that marks them for good is part of their fate, so it isn't seen before that is.
+      const figure = this.look.figureOf(this.known.has(id) ? scarred(fighter) : fighter);
+      const stance = this.stances.get(id);
+      if (!figure || !stance) return [];
+      const { putDown, ...held } = stance;
+      return [{ id, figure, ...held, height: this.stage.heightAt(stance), ...(putDown && { putDown: { ...putDown, height: this.stage.heightAt(putDown) } }) }];
+    });
   }
 
   private footOf(fighterId: string): Vector3 {
-    const spot: Standing = this.line.spots.get(fighterId) ?? { x: 0, z: FIRST_ROW, turn: 0 };
-    return this.stage.footOf(spot);
+    return this.stage.footOf(this.troupe.at(this.clock.now).get(fighterId) ?? { x: 0, z: FIRST_ROW });
   }
-}
 
-/** How a figure is held this far on its way up from the ground: a body with no such move falls backwards in time. */
-function poseUp(up: number, { campClips }: CampFigure): Pose {
-  if (up >= 1) return POSES.stand;
-  return campClips ? { clip: "get-up", holds: true, raised: 0, at: up } : { clip: "death", holds: true, raised: 0, at: 1 - up };
+  private linedUp(): LineUp {
+    return lineUp(this.fought.map(({ id, fell, figure }) => ({ id, fell, leads: figure.leader })), this.stage.aspect);
+  }
+
+  private newTroupe(): Troupe {
+    const members = this.fought.map((fighter) => ({ ...fighter, spot: this.line.spots.get(fighter.id) as Standing, hasMoves: this.look.figureOf(fighter)?.campClips != null }));
+    return new Troupe(members, this.loot.length > 0 ? this.line.chest : null, this.walker);
+  }
+
+  /** Works out somebody's steps from how their own body walks. */
+  private readonly walker: Walker = (id, from, way, { rounds, turn }) => {
+    const fighter = this.fought.find((each) => each.id === id);
+    const figure = fighter ? this.look.figureOf(fighter) : null;
+    const [standing, walking] = [POSES.stand.clip, "walk"].map((clip) => (figure ? this.stage.band.moveOf(figure, clip) : null));
+    const placed = { x: from.x, z: from.z, heading: turnOf(from.turn) };
+    const gait = { rounds, heading: turnOf(turn) };
+    return standing && walking ? walkAlong({ standing: { body: standing.body, row: standing.rows.start }, walking }, placed, way, gait) : glideAlong(placed, way, gait);
+  };
+
+  /** Has everybody ready to do all they may have to do, so that nobody stands waiting for a move. */
+  private makeReady(): void {
+    for (const fighter of this.fought) {
+      const figure = this.look.figureOf(fighter);
+      if (!figure) continue;
+      const moves = [...MOVES.onFeet, ...(fighter.fell ? MOVES.fallen : [])];
+      for (const clip of moves) this.stage.band.makeReady(figure, { clip, holds: true, raised: 0 });
+      if (fighter.fell) this.stage.band.makeReady(figure, LIMP, true);
+    }
+  }
 }

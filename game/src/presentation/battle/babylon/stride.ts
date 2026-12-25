@@ -48,7 +48,7 @@ export class Strides {
 }
 
 /** The joints a body stands on: each is at some moment the lowest of all that swing. */
-function feetOf(joints: readonly Float32Array[], rows: ClipRows): readonly Float32Array[] {
+export function feetOf(joints: readonly Float32Array[], rows: ClipRows): readonly Float32Array[] {
   const swinging = joints.filter((joint) => {
     const ways = rowsOf(rows).map((row) => at(joint, row, AHEAD));
     return Math.max(...ways) - Math.min(...ways) > SWINGS && lowest(joint, rows) < FEET_BELOW;

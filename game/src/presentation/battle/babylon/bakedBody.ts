@@ -1,6 +1,7 @@
 import { AnimationGroup, BakedVertexAnimationManager, Color3, Constants, Matrix, PBRMaterial, RawTexture, StandardMaterial, Texture, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AssetContainer, Mesh, Node, Scene, Skeleton } from "@babylonjs/core";
 import { elbowRoomOf } from "./arms/elbowRoom";
+import { BodyRows } from "./bodyRows";
 import { sinkingOf } from "./sinking";
 
 /** Rows of the animation texture per second of animation, for a clip not asked for finer. */
@@ -52,6 +53,8 @@ export interface BakedBody {
   readonly height: number;
   /** The skeleton the parts were baked from, for what is drawn at its bones. */
   readonly skeleton: Skeleton;
+  /** Everything recorded of a row at once, to be read, and written into the spare ones. */
+  readonly rows: BodyRows;
 }
 
 /** Clips of another model with the same bones, for a body that lacks them. What they don't move stays as the body's own clip `after` starts, such as fingers closed round what it holds. */
@@ -67,6 +70,8 @@ export interface BakeOptions {
   readonly rates?: ReadonlyMap<string, number>;
   /** The meshes of the model that don't say how thick the body is, such as a peg in place of a leg it still has. */
   readonly leftOut?: ReadonlySet<string>;
+  /** How many rows to leave free after the clips, for poses worked out while the game runs, such as one between two clips. */
+  readonly spare?: number;
 }
 
 /** A mesh's name as the model gave it: glTF splits a mesh of several materials into primitives. */
@@ -84,7 +89,7 @@ export function sharedMesh(mesh: Mesh): SharedMesh {
  * socket's place, its arms held clear of the body, and all raised wherever it would be in the ground. Meshes that sit alike in the model share one
  * recording and one texture.
  */
-export function bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>, { lent = null, rates = new Map(), leftOut = new Set() }: BakeOptions = {}): BakedBody {
+export function bakeBody(url: string, container: AssetContainer, scene: Scene, wanted: ReadonlySet<string>, { lent = null, rates = new Map(), leftOut = new Set(), spare = 0 }: BakeOptions = {}): BakedBody {
   const copy = container.instantiateModelsToScene((name) => `baked ${name}`, true, { doNotInstantiate: true });
   const root = copy.rootNodes[0] as TransformNode;
   const skeleton = copy.skeletons[0];
@@ -111,6 +116,8 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
   }
   for (const group of copy.animationGroups) group.stop();
   rowCount = Math.max(rowCount, 1);
+  const spareFrom = rowCount;
+  rowCount += spare;
   const floatsPerRow = (skeleton.bones.length + 1) * 16;
   const boneData = new Map(sources.map((source) => [source, new Float32Array(floatsPerRow * rowCount)]));
   const sockets = new Map([...socketNodes.keys()].map((name) => [name, new Float32Array(16 * rowCount)]));
@@ -176,7 +183,11 @@ export function bakeBody(url: string, container: AssetContainer, scene: Scene, w
   });
   const byName = new Map(every.map((part) => [part.name, part]));
   const parts = every.filter((part) => !part.name.startsWith(FAR_PREFIX)).map((part) => ({ ...part, far: byName.get(FAR_PREFIX + part.name) ?? null }));
-  return { url, parts, clips, sockets, joints, height, skeleton };
+  const recordings = sources.map((source) => ({ data: boneData.get(source) as Float32Array, texture: managers.get(source)?.texture ?? null, meshInverse: Matrix.Invert((meshes[source] as Mesh).getWorldMatrix()) }));
+  // Matrices are kept by each bone's own number, which isn't always its place in the list.
+  const bones = skeleton.bones.toSorted((one, other) => one.getIndex() - other.getIndex());
+  const rows = new BodyRows({ recordings, sockets, joints, bones: bones.map(({ name }) => clipName(name)), parents: bones.map((bone) => bone.getParent()?.getIndex() ?? -1), spareFrom, count: rowCount });
+  return { url, parts, clips, sockets, joints, height, skeleton, rows };
 }
 
 /** Moves everything these matrices place by as much. */

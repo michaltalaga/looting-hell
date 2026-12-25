@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { building, chooseMission, hires, KIT_LAYOUT, learnFates } from "./campPage.ts";
+import { building, chooseMission, hires, KIT_LAYOUT, learnAll } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, startGame } from "./newGame.ts";
 import { noteBlows } from "./notedBlows.ts";
@@ -16,6 +16,13 @@ const tally = (page: Page, label: string) => statistics(page).locator(".tally").
 async function openStatistics(page: Page) {
   await (await openOptions(page)).getByRole("button", { name: "Show statistics" }).click();
   await expect(statistics(page).getByRole("region", { name: "The whole campaign" })).toBeVisible();
+}
+
+/** Opens the statistics of the battle just told of, from its details. */
+async function openBattleStatistics(page: Page) {
+  const afterBattle = await learnAll(page);
+  await afterBattle.getByRole("button", { name: "Details" }).click();
+  await afterBattle.getByRole("button", { name: "Statistics of this battle" }).click();
 }
 
 test("the options show what the campaign comes to: what was bought, for how much, and every battle", async ({ page }) => {
@@ -47,8 +54,7 @@ test("a battle's statistics, right after it and later, say who dealt the most da
   await noteBlows(page);
   await chooseMission(page, MISSION);
   await page.getByRole("button", { name: "Quick battle" }).click();
-  await learnFates(page);
-  await page.getByRole("button", { name: "Statistics of this battle" }).click();
+  await openBattleStatistics(page);
   await expect(statistics(page).getByRole("region", { name: MISSION })).toBeVisible();
   // Six fighters strike six times down to once, three attacks a strike, two of them hits, for seven damage.
   await expect(tally(page, "Attacks")).toHaveText("63");
@@ -73,8 +79,7 @@ test("a quick battle's statistics say that nobody saw who did what", async ({ pa
   await startGame(page);
   await chooseMission(page, MISSION);
   await page.getByRole("button", { name: "Quick battle" }).click();
-  await learnFates(page);
-  await page.getByRole("button", { name: "Statistics of this battle" }).click();
+  await openBattleStatistics(page);
   await expect(statistics(page)).toContainText("A quick battle");
   await expect(statistics(page).locator(".deeds")).toHaveCount(0);
 });

@@ -27,17 +27,22 @@ export function standingRound(clips: ReadonlyMap<string, ClipRows>): Round {
 
 /** The row shown this many seconds into a round. */
 export function roundRow(round: Round, seconds: number): number {
+  return Math.floor(roundAt(round, seconds));
+}
+
+/** Where in its body's animation a round is after this many seconds, to a fraction of a row: for one held between two rows. */
+export function roundAt(round: Round, seconds: number): number {
   let left = seconds % roundLasts(round);
   for (const clip of round) {
-    if (left < lasts(clip)) return clip.start + Math.floor(left * clip.rate);
+    if (left < lasts(clip)) return clip.start + left * clip.rate;
     left -= lasts(clip);
   }
   return round.at(-1)?.end ?? 0;
 }
 
-/** The row shown by one held still this share of the way through a round's first clip. */
-export function heldRow([clip]: Round, share: number): number {
-  return clip ? Math.round(clip.start + share * (clip.end - clip.start)) : 0;
+/** The same for one held still this share of the way through a round's first clip. */
+export function heldAt([clip]: Round, share: number): number {
+  return clip ? clip.start + Math.min(1, Math.max(0, share)) * (clip.end - clip.start) : 0;
 }
 
 /** How long a round takes, in seconds. */

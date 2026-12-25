@@ -1,30 +1,36 @@
-import { Color3, Matrix } from "@babylonjs/core";
+import { Color3, Matrix, Vector3 } from "@babylonjs/core";
 import type { AssetContainer, Mesh, Scene } from "@babylonjs/core";
 import type { HeldPart } from "../../battle/fighterFigure";
 import { fractionOf } from "../../battle/fraction";
-import type { BakedBody } from "../../battle/babylon/bakedBody";
+import type { BakedBody, ClipRows } from "../../battle/babylon/bakedBody";
 import { bakeBody, showing } from "../../battle/babylon/bakedBody";
+import { mixInto } from "../../battle/babylon/bodyRows";
+import type { HeldBody } from "../../battle/babylon/bodyRows";
 import type { FighterPose } from "../../battle/babylon/fighterCrowd";
 import type { HeldModel } from "../../battle/babylon/heldModel";
 import { fitMatrix, heldModelOf } from "../../battle/babylon/heldModel";
 import { InstanceBatch } from "../../battle/babylon/instanceBatch";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import { injuryMeshes } from "../../battle/injuredFigure";
-import { heldRow, paceOf, roundLasts, roundRow, STANDING, STANDING_RATES, standingRound } from "../../battle/babylon/standing";
+import { heldAt, paceOf, roundAt, roundLasts, STANDING, STANDING_RATES, standingRound } from "../../battle/babylon/standing";
 import { STEPS_RATE, Strides, walkRow } from "../../battle/babylon/stride";
 import type { CampFigure } from "../road/campLook";
+import type { Standing } from "../road/ground";
 import type { Pose } from "../road/poses";
 import { OWN_CLIPS, POSES, poseShown } from "../road/poses";
 import type { CampDress } from "./campDrawing";
 import { turnOf } from "./campModels";
 
 const FLOATS_PER_MATRIX = 16;
+const FLOATS_PER_PLACE = 3;
 /** The pose a figure's hands are closed in round what they hold: the camp's clips leave fingers as this one has them. */
 const HANDS_CLOSED = "idle";
 /** Rows a second for the clips that need more than others. */
 const RATES = new Map([...STANDING_RATES, ["walk", STEPS_RATE]]);
 /** How far over the ground the spot of shadow under a fighter lies, and how far past the body it reaches in all on either way, in metres. */
 const SHADOW = { lift: 0.05, past: 0.5 } as const;
+/** How long one move takes to flow into the next, in seconds. */
+const FLOWS = 0.3;
 
 /** Someone in the camp: how they look, what they do and where. */
 export interface CastMember {
@@ -38,10 +44,29 @@ export interface CastMember {
   readonly height: number;
   /** How much of the light that falls on them they show, from 0 to 1; all of it when left out. */
   readonly lit?: number;
+  /** Where on the ground what they hold is put down, and how far it is on its way there from their hands, from 0 to 1. */
+  readonly putDown?: Standing & { readonly height: number; readonly share: number };
+  /** For a soul that has left its body: how it is lifted from where the body lies. It is drawn as souls are, and holds nothing. */
+  readonly lifted?: Matrix;
+}
+
+/** How somebody was held last, and the pose they are flowing out of, since when. */
+interface Flow {
+  move: string;
+  since: number;
+  from: HeldBody | null;
+  last: HeldBody | null;
 }
 
 /** How someone in the camp holds their body now. */
 export type CampPose = Pick<FighterPose, "figure" | "body" | "row" | "placement">;
+
+/** Everybody as they are drawn now: how they hold their bodies, their own meshes with those of what they hold, and the meshes of souls. */
+export interface BandDrawn {
+  readonly poses: readonly CampPose[];
+  readonly meshes: readonly Mesh[];
+  readonly souls: readonly Mesh[];
+}
 
 /** One figure doing one thing, ready to be drawn by the graphics card for everybody who does it. */
 type Act = BakedBody | "waiting" | null;
@@ -49,26 +74,35 @@ type Act = BakedBody | "waiting" | null;
 /**
  * Draws the band where it stands about the camp. Each figure doing each thing is baked once and drawn in one go for
  * everybody doing it, so the CPU only moves what they hold. One is baked a frame, so the camp never stands still for it.
+ * In a band whose moves flow, one move goes over into the next, and several may be laid over each other: each of them is
+ * then held as worked out every frame.
  */
-export class CampBand {
+export class CampBand implements BandDrawn {
   private readonly scene: Scene;
   private readonly library: ModelLibrary;
-  private readonly dress: CampDress["fighters"];
+  private readonly dress: Pick<CampDress, "fighters" | "soul">;
   private readonly acts = new Map<string, Act>();
   private readonly held = new Map<string, HeldModel | "waiting" | null>();
   private readonly fits = new Map<HeldPart, Matrix>();
   private readonly strides = new Strides();
   private readonly batches = new Map<Mesh, InstanceBatch>();
   private readonly shadow: InstanceBatch | null;
+  /** How many may be seen at once whose moves flow; 0 where moves change at once. */
+  private readonly flowing: number;
+  private readonly flows = new Map<string, Flow>();
+  private readonly written = new Map<BakedBody, number>();
   private readonly toBake: (() => void)[] = [];
   private cast: readonly CastMember[] = [];
   private posed: CampPose[] = [];
+  private readonly posedBy = new Map<string, CampPose>();
+  private readonly ofSouls = new Set<Mesh>();
   private time = 0;
 
-  constructor(scene: Scene, library: ModelLibrary, { fighters, footSpot }: Pick<CampDress, "fighters" | "footSpot">) {
+  constructor(scene: Scene, library: ModelLibrary, { footSpot, ...dress }: Pick<CampDress, "fighters" | "soul" | "footSpot">, flowing = 0) {
     this.scene = scene;
     this.library = library;
-    this.dress = fighters;
+    this.dress = dress;
+    this.flowing = flowing;
     this.shadow = footSpot && new InstanceBatch(footSpot, { colours: false, settings: false });
   }
 
@@ -79,9 +113,19 @@ export class CampBand {
   }
 
   /** Has a figure ready to take a pose, so that nobody waits for it once they do. */
-  makeReady(figure: CampFigure, pose: Pose): void {
-    this.act(figure, poseShown(pose, figure));
+  makeReady(figure: CampFigure, pose: Pose, asSoul = false): void {
+    if (asSoul) this.act(figure, poseShown(pose, figure).clip, true);
+    this.act(figure, poseShown(pose, figure).clip);
+    if (this.flowing > 0) this.act(figure, POSES.stand.clip);
+    for (const { clip } of pose.over ?? []) if (this.has(figure, clip)) this.act(figure, clip);
     if (pose.holds) { for (const part of figure.held) this.heldModel(part.model); }
+  }
+
+  /** A move of a figure, once it is ready: for whoever works out how its steps go. */
+  moveOf(figure: CampFigure, clip: string): { readonly body: BakedBody; readonly rows: ClipRows } | null {
+    const body = this.has(figure, clip) ? this.act(figure, clip) : null;
+    const rows = body && body !== "waiting" ? body.clips.get(clip) : undefined;
+    return body && body !== "waiting" && rows ? { body, rows } : null;
   }
 
   /** Whether anyone's figure is still being made ready. */
@@ -89,14 +133,23 @@ export class CampBand {
     return [...this.acts.values(), ...this.held.values()].includes("waiting");
   }
 
-  /** The fighters' own meshes and those of what they hold. */
   get meshes(): readonly Mesh[] {
-    return [...this.batches.keys()];
+    return [...this.batches.keys()].filter((mesh) => !this.ofSouls.has(mesh));
   }
 
-  /** How everybody holds their body now. */
+  get souls(): readonly Mesh[] {
+    return [...this.batches.keys()].filter((mesh) => this.ofSouls.has(mesh));
+  }
+
   get poses(): readonly CampPose[] {
     return this.posed;
+  }
+
+  /** Where a joint of somebody is now, by its bone's name; null while they aren't drawn. */
+  jointOf(id: string, bone: string): Vector3 | null {
+    const pose = this.posedBy.get(id);
+    const joint = pose && jointsOf(pose.body).get(bone);
+    return joint ? Vector3.TransformCoordinates(Vector3.FromArray(joint, pose.row * FLOATS_PER_PLACE), pose.placement) : null;
   }
 
   /** Sets everybody as they are this many seconds later. */
@@ -104,6 +157,8 @@ export class CampBand {
     this.time += seconds;
     this.toBake.shift()?.();
     this.posed = [];
+    this.posedBy.clear();
+    this.written.clear();
     this.shadow?.begin();
     for (const batch of this.batches.values()) batch.begin();
     for (const member of this.cast) this.draw(member);
@@ -112,63 +167,119 @@ export class CampBand {
   }
 
   private draw(member: CastMember): void {
-    const { figure, pose, x, z, turn, height, lit = 1 } = member;
-    const body = this.act(figure, pose);
-    if (!body || body === "waiting" || body.clips.size === 0) return;
-    const place = Matrix.RotationY(turnOf(turn)).multiply(Matrix.Translation(x, height + pose.raised, z));
-    const row = this.row(member, body);
+    const { figure, pose, x, z, turn, height, lifted, lit = 1 } = member;
+    const shown = this.shown(member);
+    if (!shown) return;
+    const { body, row } = shown;
     const light = new Color3(lit, lit, lit);
     const setting = showing(row);
+    const stood = Matrix.RotationY(turnOf(turn)).multiply(Matrix.Translation(x, height + pose.raised, z));
+    const place = lifted ? lifted.multiply(stood) : stood;
     for (const part of body.parts) {
       if (figure.show.includes(part.name)) this.batch(part.mesh, true).add(part.world.multiply(place).multiply(part.worldInverse), light, setting);
     }
-    this.posed.push({ figure, body, row, placement: place });
+    if (lifted) return;
+    const held = { figure, body, row, placement: place };
+    this.posed.push(held);
+    this.posedBy.set(member.id, held);
     if (this.shadow && pose.raised === 0) this.shadow.add(under(body, row, this.shadow.mesh.getBoundingInfo().boundingBox.extendSize.x * 2).multiply(place));
-    if (pose.holds) { for (const part of figure.held) this.drawHeld(part, body, row, place, light); }
+    if (pose.holds) { for (const part of figure.held) this.drawHeld(part, member, { body, row, place, light }); }
   }
 
-  /** The row of its body's animation somebody shows now. Everybody goes through what they do from a moment of their own and at a pace of their own, so two who do the same don't move as one; one who walks shows as far as it has got. */
-  private row({ id, pose: { at, walked } }: CastMember, body: BakedBody): number {
+  /** The body somebody is drawn with and the row of it shown now; null while it is being made ready. */
+  private shown(member: CastMember): { readonly body: BakedBody; readonly row: number } | null {
+    const { figure, pose, lifted } = member;
+    const body = this.act(figure, pose.clip, lifted !== undefined);
+    if (!body || body === "waiting" || body.clips.size === 0) return null;
+    return this.flowing > 0 && !lifted ? this.flown(member, body) : { body, row: Math.round(this.rowOf(member, body)) };
+  }
+
+  /**
+   * Where in its body's animation somebody is, to a fraction of a row. Everybody goes through what they do at a pace of
+   * their own, so two who do the same don't move as one: from its start if it is known when they began, or else from a
+   * moment of their own. One who walks shows as far as it has got.
+   */
+  private rowOf({ id, pose: { at, walked } }: CastMember, body: BakedBody, began?: number): number {
     const round = standingRound(body.clips);
     const [clip] = round;
     if (walked !== undefined && clip) return walkRow(walked, this.strides.of(body, clip), clip, fractionOf(id));
-    return at === undefined ? roundRow(round, fractionOf(id) * roundLasts(round) + this.time * paceOf(id)) : heldRow(round, at);
+    if (at !== undefined) return heldAt(round, at);
+    return roundAt(round, began === undefined ? fractionOf(id) * roundLasts(round) + this.time * paceOf(id) : (this.time - began) * paceOf(id));
   }
 
-  private drawHeld(part: HeldPart, body: BakedBody, row: number, place: Matrix, light: Color3): void {
+  /** Works out how somebody is held whose moves flow, and writes it down for the graphics card. */
+  private flown(member: CastMember, body: BakedBody): ReturnType<CampBand["shown"]> {
+    const { id, figure, pose } = member;
+    const standing = this.act(figure, POSES.stand.clip);
+    if (!standing || standing === "waiting") return null;
+    const flow = this.flows.get(id) ?? { move: "", since: 0, from: null, last: null };
+    this.flows.set(id, flow);
+    const doing = `${pose.clip} ${pose.at === undefined ? "played" : "held"}`;
+    if (doing !== flow.move) Object.assign(flow, { move: doing, since: this.time, from: flow.last });
+    const held = body.rows.read(this.rowOf(member, body, flow.from ? flow.since : undefined));
+    for (const { clip, at, share, keeps } of pose.over ?? []) {
+      const move = this.moveOf(figure, clip);
+      if (!move || share <= 0) continue;
+      const under = keeps && held.slice();
+      mixInto(held, move.body.rows.read(heldAt([move.rows], at)), share);
+      if (under) body.rows.lendLimb(keeps, under, held);
+    }
+    const gone = (this.time - flow.since) / FLOWS;
+    if (flow.from && gone < 1) mixInto(held, flow.from, 1 - gone * gone * (3 - 2 * gone));
+    flow.last = held;
+    const spare = this.written.get(standing) ?? 0;
+    this.written.set(standing, spare + 1);
+    return { body: standing, row: standing.rows.write(spare, held) };
+  }
+
+  private drawHeld(part: HeldPart, { putDown }: CastMember, { body, row, place, light }: { readonly body: BakedBody; readonly row: number; readonly place: Matrix; readonly light: Color3 }): void {
     const held = this.heldModel(part.model);
     const socket = body.sockets.get(part.bone);
     if (!held || held === "waiting" || !socket) return;
-    const hand = this.fit(part, held).multiply(Matrix.FromArray(socket, row * FLOATS_PER_MATRIX)).multiply(place);
+    const inHand = this.fit(part, held).multiply(Matrix.FromArray(socket, row * FLOATS_PER_MATRIX)).multiply(place);
+    const hand = putDown && putDown.share > 0 ? Matrix.DecomposeLerp(inHand, lying(held, putDown), putDown.share) : inHand;
     for (const mesh of held.meshes) this.batch(mesh.mesh, false).add(mesh.local.multiply(hand).multiply(mesh.worldInverse), light);
   }
 
+  /** Whether a figure can do this at all. */
+  private has(figure: CampFigure, clip: string): boolean {
+    return OWN_CLIPS.has(clip) || figure.campClips !== null;
+  }
+
   /** A figure doing one thing: asked for the first time, it starts to load. */
-  private act(figure: CampFigure, { clip }: Pose): Act {
-    const key = `${figure.body} ${clip}`;
+  private act(figure: CampFigure, clip: string, asSoul = false): Act {
+    const key = `${figure.body} ${clip}${asSoul ? " soul" : ""}`;
     const found = this.acts.get(key);
     if (found !== undefined) return found;
     this.acts.set(key, "waiting");
-    void this.readied(figure, clip, key);
+    void this.readied(figure, clip, key, asSoul);
     return "waiting";
   }
 
-  private async readied(figure: CampFigure, clip: string, key: string): Promise<void> {
+  private async readied(figure: CampFigure, clip: string, key: string, asSoul: boolean): Promise<void> {
     try {
       const [container, lent] = await Promise.all([this.library.get(figure.body), OWN_CLIPS.has(clip) || !figure.campClips ? null : this.library.get(figure.campClips)]);
-      this.toBake.push(() => this.acts.set(key, this.baked(figure, container, clip, lent)));
+      this.toBake.push(() => this.acts.set(key, this.baked(figure, container, clip, lent, asSoul)));
     } catch (error) {
       console.warn(`${key} couldn't be drawn`, error);
       this.acts.set(key, null);
     }
   }
 
-  private baked(figure: CampFigure, container: AssetContainer, clip: string, lent: AssetContainer | null): BakedBody {
-    const body = bakeBody(figure.body, container, this.scene, new Set(clip === POSES.stand.clip ? STANDING : [clip]), { lent: lent && { groups: lent.animationGroups, after: HANDS_CLOSED }, rates: RATES, leftOut: injuryMeshes(figure) });
+  private baked(figure: CampFigure, container: AssetContainer, clip: string, lent: AssetContainer | null, asSoul: boolean): BakedBody {
+    const stands = clip === POSES.stand.clip;
+    const body = bakeBody(figure.body, container, this.scene, new Set(stands ? STANDING : [clip]), {
+      lent: lent && { groups: lent.animationGroups, after: HANDS_CLOSED },
+      rates: RATES,
+      leftOut: injuryMeshes(figure),
+      spare: stands ? this.flowing : 0,
+    });
     for (const { mesh } of body.parts) {
       // The same figure doing something else is drawn with instances of its own.
       mesh.makeGeometryUnique();
-      this.dress.body(mesh);
+      if (asSoul) this.ofSouls.add(mesh);
+      if (asSoul) this.dress.soul.body(mesh);
+      else this.dress.fighters.body(mesh);
     }
     return body;
   }
@@ -178,7 +289,7 @@ export class CampBand {
     if (found !== undefined) return found;
     this.held.set(url, "waiting");
     void this.library.get(url).then(
-      (container) => this.held.set(url, heldModelOf(container, (mesh) => this.dress.held(mesh))),
+      (container) => this.held.set(url, heldModelOf(container, (mesh) => this.dress.fighters.held(mesh))),
       () => this.held.set(url, null),
     );
     return "waiting";
@@ -200,6 +311,13 @@ export class CampBand {
   }
 }
 
+/** Where a thing made upright is once it lies on the ground on its side; mirrored, as whatever hangs from a figure's bones is. */
+function lying({ corners }: HeldModel, { x, z, turn, height }: Standing & { readonly height: number }): Matrix {
+  const down = Matrix.Scaling(1, 1, -1).multiply(Matrix.RotationZ(Math.PI / 2));
+  const lowest = Math.min(...corners.map((corner) => Vector3.TransformCoordinates(corner, down).y));
+  return down.multiply(Matrix.RotationY(turnOf(turn))).multiply(Matrix.Translation(x, height - lowest, z));
+}
+
 /** Lays a spot this wide under a body as it is held in this row: as it is under somebody standing, drawn out along somebody lying. */
 function under({ joints }: BakedBody, row: number, wide: number): Matrix {
   const [across, along] = [0, 2].map((axis) => {
@@ -214,4 +332,13 @@ function under({ joints }: BakedBody, row: number, wide: number): Matrix {
 interface Spread {
   readonly middle: number;
   readonly size: number;
+}
+
+const joints = new WeakMap<BakedBody, ReadonlyMap<string, Float32Array>>();
+
+/** A body's joints, by their bones' names. */
+function jointsOf(body: BakedBody): ReadonlyMap<string, Float32Array> {
+  const found = joints.get(body) ?? new Map(body.skeleton.bones.filter((bone) => bone.getTransformNode()).map(({ name }, index) => [name, body.joints[index] as Float32Array]));
+  joints.set(body, found);
+  return found;
 }

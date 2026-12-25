@@ -37,6 +37,9 @@ const SHINING = 0.45;
 /** The names of materials that shine by themselves, each in its colour. */
 const GLOWING: Readonly<Record<string, string>> = { flame: "#ff8a24", lamp_glass: "#ffd27a", glow: "#ffcf70", lit_window: "#ffc861", red_window: "#ff5a2a", soul: "#8ff0d0" };
 
+/** The bits of what is seen through: this many to a metre; and how bright its undersides are beside the rest. */
+const FAINT = { bits: 16, under: 0.72 } as const;
+
 const ATTRIBUTES = ["position", "normal", "uv"];
 const UNIFORMS = ["world", "viewProjection", "sun", "slant", "night", "time", "lampCount", "lamps", "lampTints"];
 
@@ -152,6 +155,20 @@ export class PixelMaterials {
   /** Ground of one colour (`#rrggbb`), on which only shadows show. */
   plainGround(colour: string): ShaderMaterial {
     return this.unlit(`plain ground ${colour}`, KIND.ground, colour);
+  }
+
+  /** Something seen through that shines by itself, in one colour, such as a soul: bits of it are left out, the fewer the higher its uniform `seen`, from 0 to 1. */
+  faint(name: string, colour: string): ShaderMaterial {
+    const fragmentSource = `
+      varying vec3 vAt; varying vec3 vNormal;
+      uniform vec3 ownColour; uniform float seen;
+      void main() {
+        if (fract(sin(dot(floor(vAt * ${FAINT.bits.toFixed(1)}), vec3(12.9898, 78.233, 37.719))) * 43758.5453) >= seen) discard;
+        gl_FragColor = vec4(ownColour * (vNormal.y > 0.1 ? 1.0 : ${FAINT.under.toFixed(2)}), ${alphaOf(KIND.glow)});
+      }`;
+    const material = this.keep(`faint ${name}`, { vertexSource: SOLID_VERTEX, fragmentSource }, { uniforms: ["ownColour", "seen"] });
+    material.setColor3("ownColour", Color3.FromHexString(colour));
+    return material;
   }
 
   /** A material with shaders of its own that takes part in the shared light: the ground's, a fire's. */

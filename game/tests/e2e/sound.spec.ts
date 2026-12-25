@@ -54,7 +54,7 @@ test.describe("in a person's browser", () => {
     await chooseMission(page, "Rob the toll-gate");
     await page.getByRole("button", { name: "Quick battle" }).click();
     await expect(page.getByTestId("after-battle")).toHaveAttribute("data-phase", "choosing");
-    await expect.poll(() => [...listener.files]).toEqual(expect.arrayContaining(["heartbeat", "slam", "bell"]));
+    await expect.poll(() => [...listener.files]).toEqual(expect.arrayContaining(["heartbeat", "slam", "bell", "soul-leaves"]));
     await page.getByTestId("after-battle").locator("button[data-fighter]").first().click();
     await expect.poll(() => listener.loudness()).toBeGreaterThan(UNHEARD);
   });

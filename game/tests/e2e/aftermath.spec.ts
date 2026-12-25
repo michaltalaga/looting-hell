@@ -1,69 +1,85 @@
 import type { Page } from "@playwright/test";
-import { fileURLToPath } from "node:url";
-import { KIT_LAYOUT, band, chooseMission, learnFates, lineUp } from "./campPage.ts";
+import { KIT_LAYOUT, band, chooseMission, learnAll, lineUp } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { isSave, startGame } from "./newGame.ts";
 
-// What becomes of those who fall in battle. With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up.
+// What is told after a battle: the fates of those who fell, the loot, what everybody learnt. With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up.
 
-const LAYOUT = { ...KIT_LAYOUT, stylePath: [...KIT_LAYOUT.stylePath, fileURLToPath(new URL("aftermathLayout.css", import.meta.url))] };
 const LEADER = "Mother Geertruy";
+/** How long the last fate, the loot and what everybody learnt may take to be told. */
+const TO_ITS_END = { timeout: 15_000 };
+const PHONE = { width: 390, height: 844 };
 // Pictures of the fighters are left out: taken in 3D, they differ from one machine to another.
 test.use({ draws3d: false });
 
 const afterBattle = (page: Page) => page.getByTestId("after-battle");
 /** What stands for a fallen fighter on the screen after the battle: clicked to learn their fate. */
-const fallenTag = (page: Page, name: string) => afterBattle(page).locator("button[data-fighter]").filter({ hasText: name });
-const fates = (page: Page) => page.getByTestId("fates");
-const fallen = (page: Page, name: string) => fates(page).locator("[data-fate]").filter({ hasText: name });
+const fallen = (page: Page, name: string) => afterBattle(page).locator("button[data-fighter]").filter({ hasText: name });
+const total = (page: Page) => page.getByTestId("aftermath-total");
+const faster = (page: Page) => afterBattle(page).getByRole("button", { name: "Faster" });
 
 test.beforeEach(async ({ page }) => {
   await startGame(page);
   await chooseMission(page, "Rob the toll-gate");
   await page.getByRole("button", { name: "Quick battle" }).click();
-  await expect(afterBattle(page)).toHaveAttribute("data-phase", "choosing");
 });
 
-test("everybody who fought is shown after the battle, and each fallen fighter's fate only once it is asked for", async ({ page }) => {
-  await expect(afterBattle(page).locator("[data-fighter]")).toHaveCount(6);
-  await expect(afterBattle(page).locator("button[data-fighter]")).toHaveCount(3);
-  await expect(afterBattle(page)).toContainText("3 of 6 fell");
-  await expect(afterBattle(page).locator("[data-fate]")).toHaveCount(0);
-  await expect(afterBattle(page)).not.toContainText("Dead");
-  await expect(page.getByTestId("aftermath-screen")).toHaveCount(0);
-  await expect(page).toHaveScreenshot("after-battle.png", LAYOUT);
+test("everybody who fought is shown after the battle, each fallen fighter's fate once it is asked for, and then what the battle brought", async ({ page }) => {
+  const screen = afterBattle(page);
+  await expect(screen).toHaveAttribute("data-phase", "choosing");
+  await expect(screen.locator("[data-fighter]")).toHaveCount(6);
+  await expect(screen.locator("button[data-fighter]")).toHaveCount(3);
+  await expect(screen.locator("[data-fate]")).toHaveCount(0);
+  await expect(screen).not.toContainText("Dead");
+  await expect(total(page)).toHaveCount(0);
+  await expect(page).toHaveScreenshot("after-battle.png", KIT_LAYOUT);
 
-  await fallenTag(page, "Neel Ladle").click();
-  await expect(afterBattle(page)).toHaveAttribute("data-phase", "awaiting");
-  await expect(fallenTag(page, "Neel Ladle")).toHaveAttribute("data-fate", "wounded");
-  await expect(fallenTag(page, "Neel Ladle")).toContainText("Misses 2 missions");
-  await expect(afterBattle(page).locator("[data-fate]")).toHaveCount(1);
-  await expect(afterBattle(page).getByRole("button", { name: "Count the loot" })).toHaveCount(0);
-
-  await expect(afterBattle(page)).toHaveAttribute("data-phase", "choosing");
-  await fallenTag(page, LEADER).click();
-  await expect(fallenTag(page, LEADER)).toHaveAttribute("data-fate", "dead");
-  await expect(page.getByTestId("succession")).toHaveCount(0);
-  await expect(afterBattle(page)).toHaveAttribute("data-phase", "choosing");
-  await afterBattle(page).locator("button[data-fighter]:not([data-fate])").click();
-  await expect(afterBattle(page)).toHaveAttribute("data-phase", "known");
-  await expect(page.getByTestId("succession")).toContainText("Old Trui takes over as Matriarch");
-  await page.mouse.move(0, 0);
-  await expect(page).toHaveScreenshot("after-battle-known.png", LAYOUT);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page).toHaveScreenshot("after-battle-known-phone.png", LAYOUT);
-  await afterBattle(page).getByRole("button", { name: "Count the loot" }).click();
-  await expect(fates(page).locator("[data-fate]")).toHaveCount(3);
-});
-
-test("each fighter who fell gets a card with their fate; the dead are gone for good and the band goes on under a new leader", async ({ page }) => {
-  await learnFates(page);
-  await expect(fates(page).getByRole("heading", { name: "3 of 6 fell" })).toBeVisible();
-  await expect(fates(page).locator("[data-fate]")).toHaveCount(3);
-  await expect(fallen(page, LEADER)).toHaveAttribute("data-fate", "dead");
+  await fallen(page, "Neel Ladle").click();
+  await expect(screen).toHaveAttribute("data-phase", "awaiting");
   await expect(fallen(page, "Neel Ladle")).toHaveAttribute("data-fate", "wounded");
   await expect(fallen(page, "Neel Ladle")).toContainText("Misses 2 missions");
+  await expect(screen.locator("[data-fate]")).toHaveCount(1);
+
+  await expect(screen).toHaveAttribute("data-phase", "choosing");
+  await fallen(page, LEADER).click();
+  await expect(fallen(page, LEADER)).toHaveAttribute("data-fate", "dead");
+  await expect(page.getByTestId("succession")).toHaveCount(0);
+  await expect(screen).toHaveAttribute("data-phase", "choosing");
+  await screen.locator("button[data-fighter]:not([data-fate])").click();
+  await expect(screen).toHaveAttribute("data-phase", "known", TO_ITS_END);
+
   await expect(page.getByTestId("succession")).toContainText("Old Trui takes over as Matriarch");
+  await expect(total(page)).toHaveText(/^[1-9]\d* gold$/);
+  await expect(screen.locator(".growth.learnt")).toHaveCount(5);
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("after-battle-known.png", KIT_LAYOUT);
+  await screen.getByRole("button", { name: "Details" }).click();
+  const report = page.getByRole("group", { name: "Battle report" });
+  await expect(report).toBeInViewport({ ratio: 1 });
+  await expect(report).toContainText("Upkeep for this mission");
+  await expect(page).toHaveScreenshot("after-battle-details.png", KIT_LAYOUT);
+});
+
+test("a player who won't wait has it told faster, after every battle to come, or skips to the end", async ({ page }) => {
+  const screen = afterBattle(page);
+  await expect(screen).toHaveAttribute("data-phase", "choosing");
+  await faster(page).click();
+  await expect(faster(page)).toHaveAttribute("aria-pressed", "true");
+  await screen.getByRole("button", { name: "Skip" }).click();
+  await expect(screen).toHaveAttribute("data-phase", "known");
+  await expect(screen.locator("[data-fate]")).toHaveCount(3);
+  await expect(screen.getByRole("button", { name: "Skip" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Back to camp" }).click();
+  await chooseMission(page);
+  await page.getByRole("button", { name: "Quick battle" }).click();
+  await expect(faster(page)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the dead are gone for good, the wounded miss the next mission, and the band goes on under a new leader", async ({ page }) => {
+  await learnAll(page);
+  await expect(afterBattle(page)).toContainText("3 of 6 fell");
+  await expect(fallen(page, LEADER)).toHaveAttribute("data-fate", "dead");
 
   const saved = page.waitForResponse(isSave);
   await page.getByRole("button", { name: "Back to camp" }).click();
@@ -82,10 +98,10 @@ test("each fighter who fell gets a card with their fate; the dead are gone for g
   await expect(lineUp(page).filter({ hasText: "Old Trui" })).toBeEnabled();
 });
 
-test("the fates fit a computer's screen and a phone's", async ({ page }) => {
-  await learnFates(page);
-  await expect(page).toHaveScreenshot("aftermath.png", LAYOUT);
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page).toHaveScreenshot("aftermath-phone.png", LAYOUT);
+test("all that is told fits a phone's screen", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await learnAll(page);
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("after-battle-known-phone.png", KIT_LAYOUT);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

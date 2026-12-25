@@ -3,8 +3,11 @@ import type { AbstractMesh } from "@babylonjs/core";
 import { HellSmoke } from "../../battle/babylon/atmosphere/hellSmoke";
 import { gradePicture, GRIM_GRADE } from "../../battle/babylon/atmosphere/pictureGrading";
 import { softSpot } from "../../battle/babylon/atmosphere/softSpots";
+import type { FighterLight } from "../../battle/babylon/fighterLight";
 import { fillAir } from "./campAir";
-import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed } from "./campDrawing";
+import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed, Shaft, Spotlight } from "./campDrawing";
+import type { LightShaft } from "./lightShaft";
+import { softShaft } from "./lightShaft";
 import { Rings } from "./rings";
 import { roadGround } from "./roadGround";
 import { smoothDress } from "./smoothDress";
@@ -15,6 +18,9 @@ const SUN = { way: new Vector3(0.62, -0.72, 0.5), colour: "#e8cfb0", strength: 4
 /** The glow from the gate's throat falls on its lips and on the road from its mouth: from this high over the throat's end and this far before it, in metres. The throat itself is painted lit. */
 const GATE_GLOW = { colour: "#ff3a1c", strength: 55, reach: 16, from: new Vector3(0, 1.8, -15) } as const;
 const LAMP = { colour: "#ff9a4a", strength: 160, reach: 26 } as const;
+/** A light held over somebody reaches this far, in metres; of the other lights, this much is left once all else is as dark as it gets. */
+const HELD_LIGHT_REACH = 9;
+const LEFT = { sky: 0.12, sun: 0.05, gate: 0.22, fighters: 0.14 } as const;
 /** Haze, red from the fires, that takes over with distance. */
 const HAZE = { colour: "#5a2418", thickness: 0.0085 } as const;
 /** The dusk of the grim battlefields, a little lighter: here the player looks for people, not at a fight. */
@@ -26,11 +32,20 @@ const EMBERS_FROM = new Vector3(0, 3, -10);
 /** What stands still casts its shadow once: the shadows' picture is this many points across, and this dark. */
 const SHADOWS = { size: 4096, light: 0.25, bias: 0.002, normalBias: 0.03, reach: 70 } as const;
 
+/** The camp's lights. */
+interface Lights {
+  readonly sky: HemisphericLight;
+  readonly sun: DirectionalLight;
+  readonly gate: PointLight;
+  readonly lamp: PointLight;
+}
+
 /** The camp in ordinary 3D, at dusk, lit by the gate's fire. */
 export const smoothCamp: CampDrawingMaker = (scene, place) => new SmoothCamp(scene, place);
 
 class SmoothCamp implements CampDrawing {
-  readonly fighters: CampDress["fighters"];
+  readonly fighters: FighterLight;
+  readonly soul: CampDress["soul"];
   readonly footSpot: CampDress["footSpot"];
   readonly still: CampDress["still"];
   readonly paper: CampDress["paper"];
@@ -38,6 +53,10 @@ class SmoothCamp implements CampDrawing {
   private readonly smoke: HellSmoke;
   private readonly shadows: ShadowGenerator;
   private readonly rings: Rings;
+  private readonly lights: Lights;
+  private readonly lampAt: Vector3;
+  private readonly daylight: number;
+  private readonly falling: LightShaft;
 
   constructor(scene: Scene, { plan, lamp, throat, viewer, daylight = 1 }: CampPlace) {
     this.scene = scene;
@@ -47,14 +66,18 @@ class SmoothCamp implements CampDrawing {
     scene.fogDensity = HAZE.thickness;
     scene.fogColor = Color3.FromHexString(HAZE.colour).toLinearSpace();
     gradePicture(scene, viewer, CAMP_GRADE, true);
-    this.shadows = stillShadows(this.light(throat, lamp, daylight));
+    this.lampAt = lamp.clone();
+    this.daylight = daylight;
+    this.lights = this.light(throat, lamp);
+    this.shadows = stillShadows(this.lights.sun);
     this.smoke = new HellSmoke(scene);
     this.smoke.resize(SMOKE_RADIUS);
     roadGround(scene, plan);
     const spot = softSpot(scene);
     fillAir(scene, spot, throat.add(EMBERS_FROM));
-    ({ fighters: this.fighters, footSpot: this.footSpot, still: this.still, paper: this.paper } = smoothDress(scene, viewer, spot));
+    ({ fighters: this.fighters, soul: this.soul, footSpot: this.footSpot, still: this.still, paper: this.paper } = smoothDress(scene, viewer, spot));
     this.rings = new Rings(scene);
+    this.falling = softShaft(scene);
   }
 
   isReady(): boolean {
@@ -75,6 +98,25 @@ class SmoothCamp implements CampDrawing {
     this.rings.show(picked, pointed);
   }
 
+  spotlight(light: Spotlight | null, share = 1): void {
+    const held = light ? share : 0;
+    const left = (least: number) => 1 - held * (light?.dark ?? 0) * (1 - least);
+    const { sky, sun, gate, lamp } = this.lights;
+    sky.intensity = SKY.strength * this.daylight * left(LEFT.sky);
+    sun.intensity = SUN.strength * this.daylight * left(LEFT.sun);
+    gate.intensity = GATE_GLOW.strength * left(LEFT.gate);
+    this.fighters.dim(left(LEFT.fighters));
+    // It dies down where it hangs before it burns up where it is held: on its way at full strength it would flare on whoever it passed.
+    const isHeld = light !== null && held > 0.5;
+    lamp.position.copyFrom(isHeld ? light.at : this.lampAt);
+    lamp.intensity = LAMP.strength * (isHeld ? light.strength : 1) * Math.abs(2 * held - 1);
+    lamp.range = isHeld ? HELD_LIGHT_REACH : LAMP.reach;
+  }
+
+  shaft(shaft: Shaft | null): void {
+    this.falling.show(shaft);
+  }
+
   update(seconds: number): void {
     this.smoke.update(seconds);
   }
@@ -83,24 +125,23 @@ class SmoothCamp implements CampDrawing {
     this.scene.render();
   }
 
-  private light(throat: Vector3, lamp: Vector3, daylight: number): DirectionalLight {
+  private light(throat: Vector3, lamp: Vector3): Lights {
     const sky = new HemisphericLight("camp sky", new Vector3(0, 1, -0.3), this.scene);
     sky.diffuse = Color3.FromHexString(SKY.colour);
     sky.groundColor = Color3.FromHexString(SKY.ground);
-    sky.intensity = SKY.strength * daylight;
+    sky.intensity = SKY.strength * this.daylight;
     const sun = new DirectionalLight("camp sun", SUN.way.normalizeToNew(), this.scene);
     sun.diffuse = Color3.FromHexString(SUN.colour);
-    sun.intensity = SUN.strength * daylight;
-    this.fire("camp gate glow", throat.add(GATE_GLOW.from), GATE_GLOW);
-    this.fire("camp lamp", lamp, LAMP);
-    return sun;
+    sun.intensity = SUN.strength * this.daylight;
+    return { sky, sun, gate: this.fire("camp gate glow", throat.add(GATE_GLOW.from), GATE_GLOW), lamp: this.fire("camp lamp", lamp, LAMP) };
   }
 
-  private fire(name: string, at: Vector3, { colour, strength, reach }: { readonly colour: string; readonly strength: number; readonly reach: number }): void {
+  private fire(name: string, at: Vector3, { colour, strength, reach }: { readonly colour: string; readonly strength: number; readonly reach: number }): PointLight {
     const light = new PointLight(name, at, this.scene);
     light.diffuse = Color3.FromHexString(colour);
     light.intensity = strength;
     light.range = reach;
+    return light;
   }
 }
 

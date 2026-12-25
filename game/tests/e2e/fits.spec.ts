@@ -1,4 +1,4 @@
-import { band, building, chooseMission, coffer, hires, learnFates, missions } from "./campPage.ts";
+import { band, building, chooseMission, coffer, hires, learnAll, missions } from "./campPage.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
@@ -77,11 +77,13 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     await chooseMission(page, "Break into the counting house");
     await expectToFit(page, "the team");
     await page.getByRole("button", { name: "Quick battle" }).click();
-    await expect(page.getByTestId("after-battle")).toHaveAttribute("data-phase", /choosing|known/);
+    await expect(page.getByTestId("after-battle").locator('[data-state="ready"]')).toBeAttached();
     await expectToFit(page, "everybody after the battle");
     await noteBlows(page);
-    await learnFates(page);
-    await expectToFit(page, "the aftermath");
+    await learnAll(page);
+    await expectToFit(page, "all that is told after the battle");
+    await page.getByRole("button", { name: "Details" }).click();
+    await expect(page.getByRole("group", { name: "Battle report" })).toBeInViewport({ ratio: 1 });
     await page.getByRole("button", { name: "Statistics of this battle" }).click();
     const statistics = page.getByTestId("statistics");
     await expect(statistics.getByTestId("champion")).toBeVisible();

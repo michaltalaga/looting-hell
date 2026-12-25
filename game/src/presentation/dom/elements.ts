@@ -3,7 +3,7 @@ import type { Intent } from "../../application/view/intent";
 
 export type Emit = (intent: Intent) => void;
 
-type Child = Node | string | null | undefined | false;
+export type Child = Node | string | null | undefined | false;
 
 export interface ElementOptions {
   readonly className?: string;

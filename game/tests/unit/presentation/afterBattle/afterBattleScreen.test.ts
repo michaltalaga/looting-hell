@@ -1,18 +1,24 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { AftermathScreenModel, FallenModel, Fate, VeteranModel } from "../../../../src/application/view/viewModel";
+import { ChoiceOption } from "../../../../src/application/options/choiceOption";
+import type { AftermathScreenModel, FallenModel, Fate, GrowthModel, LootLineModel, VeteranModel } from "../../../../src/application/view/viewModel";
 import type { AfterBattleMoment } from "../../../../src/presentation/afterBattle/afterBattleMoments";
 import { AfterBattleScreen } from "../../../../src/presentation/afterBattle/afterBattleScreen";
 import type { AfterBattleViewMaker, Fought } from "../../../../src/presentation/afterBattle/afterBattleView";
+import { TELLING_PACES } from "../../../../src/presentation/afterBattle/tellingPaces";
+import type { TellingPace } from "../../../../src/presentation/afterBattle/tellingPaces";
 import { CampStyles } from "../../../../src/presentation/camp/campStyles";
 import { figureOf } from "../../../../src/application/figures";
 import { style, twoLooks } from "../camp/campFixtures";
 
-/** Longer than the title stands, and than a fate is waited for or looked at, in milliseconds. */
+/** Longer than the title stands, and than a fate is waited for or looked at, in milliseconds; and shorter than a fate is waited for, at the pace of one who hurries too. */
 const A_WHILE = 5000;
 const STILL_WAITING = 1000;
+const A_MOMENT = 300;
 
-const veteran = (id: string): VeteranModel => ({ fighterId: id, recruitId: "rioter", lastingInjuries: [], name: `Fighter ${id}`, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), gains: [] });
+const learnt = (levels: GrowthModel["levels"] = []): GrowthModel => ({ learnt: "+2", of: "experience", fills: [{ from: 0, to: 0.5 }, ...levels.map(() => ({ from: 0, to: 0.2 }))], levels });
+const veteran = (id: string, growth: GrowthModel | null = learnt()): VeteranModel => ({ fighterId: id, recruitId: "rioter", lastingInjuries: [], name: `Fighter ${id}`, figure: figureOf(`Fighter ${id}`, { name: "Rioter", hireable: true }), growth });
+const line = (lootId: string, funds: number, pieces = 1): LootLineModel => ({ lootId, isCoin: lootId === "coin", pieces, name: lootId, detail: `${lootId} detail`, funds, amount: `+${funds}` });
 const fallen = (id: string, fate: Fate): FallenModel => ({ ...veteran(id), fate, verdict: `${fate} verdict`, consequence: `${fate} consequence`, scar: fate === "scarred" ? "lost-eye" : null });
 const MODEL: AftermathScreenModel = {
   kind: "aftermath",
@@ -24,14 +30,13 @@ const MODEL: AftermathScreenModel = {
   summary: "Beat the millers after 3 rounds.",
   battlefield: null,
   abilities: [],
-  underdog: null,
+  underdog: { amount: "+20 gold", text: "The weaker band." },
   fellLabel: "3 of 5 fell",
-  succession: { title: "Fighter e takes over", text: "The old one is dead." },
-  fallen: [fallen("c", "dead"), fallen("b", "wounded"), fallen("a", "recovered")],
-  standing: [veteran("d"), veteran("e")],
-  loot: [],
-  totalLabel: "",
-  total: "",
+  succession: "Fighter e takes over",
+  fallen: [{ ...fallen("c", "dead"), growth: null }, fallen("b", "wounded"), fallen("a", "recovered")],
+  standing: [veteran("d"), veteran("e", learnt([{ label: "Level 2", gain: "+1 Toughness" }]))],
+  loot: [line("coin", 60, 60), line("toe", 90)],
+  total: { label: "Gained", funds: 170, currency: "gold" },
   upkeepNote: "",
   statistics: { label: "Statistics", intent: { type: "showStatistics", of: "last" }, enabled: true, reason: null },
   continue: { label: "Back", intent: { type: "enterCamp" }, enabled: true, reason: null },
@@ -43,32 +48,59 @@ let moments: AfterBattleMoment[];
 let left: number;
 /** The game's look, 3D at first. */
 let look: ReturnType<typeof twoLooks>;
+let pace: ChoiceOption<TellingPace>;
 let screen: AfterBattleScreen;
 
-/** A view that writes down what it is told, and lays out the tags. */
-const written: AfterBattleViewMaker = (_setting, fought) => {
+/** A view that writes down what it is told, and lays out the tags; what it acts out takes it no time. */
+const written: AfterBattleViewMaker = (_setting, fought, loot) => {
   shown = fought;
   const element = document.createElement("div");
   element.append(...fought.map(({ tag }) => tag));
+  const tell = (what: string) => {
+    told.push(what);
+    return Promise.resolve();
+  };
   return {
     element,
     opened: Promise.resolve(),
-    awaitFate: (id) => told.push(`await ${id}`),
-    showFate: (id, fate) => told.push(`${id} ${fate}`),
-    lookAtAll: () => told.push("all"),
-    dispose: () => told.push("gone"),
+    awaitFate: (id) => tell(`await ${id}`),
+    beat: () => undefined,
+    showFate: (id, fate) => tell(`${id} ${fate}`),
+    lookAtAll: () => void tell("all"),
+    bringLoot: (landed) => {
+      for (const spoil of loot.keys()) for (const share of [0.5, 0.5]) landed(spoil, share);
+      return tell("loot");
+    },
+    raiseUp: (ids, rises) => {
+      for (const id of ids) rises(id);
+      return tell(`rise ${ids.join(" ")}`);
+    },
+    hurry: (times) => void tell(times > 1 ? "faster" : "as always"),
+    finish: (fates) => void tell(`finish ${[...fates].map((fate) => fate.join(" ")).toSorted().join(", ")}`),
+    dispose: () => void tell("gone"),
   };
 };
 const open = async (model = MODEL, afterBattle = () => Promise.resolve(written)) => {
   const styles = new CampStyles([{ ...style("3d"), afterBattle }, { ...style("pixel"), afterBattle }], look);
-  screen = new AfterBattleScreen(model, { styles, announce: (moment) => moments.push(moment) }, () => {
+  screen = new AfterBattleScreen(model, { styles, announce: (moment) => moments.push(moment), pace }, () => {
     left += 1;
   });
   document.body.append(screen.element);
   await vi.advanceTimersByTimeAsync(A_WHILE);
+  told = told.filter((what) => what !== "as always");
+};
+/** Asks what became of each of them, one after another, and lets it all be told. */
+const askAll = async (ids: readonly string[]) => {
+  for (const id of ids) {
+    tag(id).click();
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+  }
+  await vi.advanceTimersByTimeAsync(A_WHILE);
 };
 const tag = (id: string) => screen.element.querySelector<HTMLButtonElement>(`button[data-fighter="${id}"]`) as HTMLButtonElement;
-const button = (words: string) => [...screen.element.querySelectorAll<HTMLButtonElement>("footer button")].find(({ textContent }) => textContent?.includes(words));
+const button = (words: string) => [...screen.element.querySelectorAll<HTMLButtonElement>("button")].find(({ textContent }) => textContent?.includes(words));
+const phase = () => screen.element.dataset["phase"];
+const total = () => screen.element.querySelector('[data-testid="aftermath-total"]')?.textContent;
 const revealed = () => [...screen.element.querySelectorAll<HTMLElement>("[data-fate]")].map(({ dataset }) => `${dataset["fighter"]} ${dataset["fate"]}`);
 
 beforeEach(() => {
@@ -77,6 +109,7 @@ beforeEach(() => {
   moments = [];
   left = 0;
   look = twoLooks();
+  pace = new ChoiceOption({ read: () => null, write: () => undefined }, "pace", TELLING_PACES);
 });
 afterEach(() => {
   screen.dispose();
@@ -90,49 +123,138 @@ describe("the screen after a battle", () => {
     await open();
     expect(shown.map(({ id, fell }) => `${id}${fell ? " fell" : ""}`)).toEqual(["a fell", "b fell", "c fell", "d", "e"]);
     expect(revealed()).toEqual([]);
-    for (const secret of ["verdict", "consequence", "takes over", "dead"]) expect(screen.element.outerHTML).not.toContain(secret);
-    expect(button("Count the loot")).toBeUndefined();
+    for (const secret of ["verdict", "consequence", "takes over", "dead", "Level 2", "170"]) expect(screen.element.outerHTML).not.toContain(secret);
+    expect(button("Back")).toBeUndefined();
     expect(told).toEqual([]);
     expect(moments).toEqual([{ type: "opened" }]);
   });
 
-  it("tells one fate for each click, after a while of waiting", async () => {
+  it("tells one fate for each click: a comrade goes to see, the heart beats, it befalls them, and only then is it put into words", async () => {
     await open();
-    tag("b").click();
+    tag("c").click();
     await vi.advanceTimersByTimeAsync(STILL_WAITING);
-    expect(told).toEqual(["await b"]);
+    expect(told).toEqual(["await c"]);
     expect(revealed()).toEqual([]);
     // Nobody else is asked after meanwhile.
-    tag("c").click();
-    await vi.advanceTimersByTimeAsync(A_WHILE);
-    expect(told).toEqual(["await b", "b wounded", "all"]);
-    expect(revealed()).toEqual(["b wounded"]);
-    expect(tag("b").textContent).toContain("wounded verdict");
-    expect(tag("c").textContent).not.toContain("verdict");
-    expect(moments.map(({ type }) => type)).toEqual(["opened", "fateAwaited", "fateRevealed"]);
-    // A fate already known isn't told again.
     tag("b").click();
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+    expect(told).toEqual(["await c", "c dead", "all"]);
+    expect(revealed()).toEqual(["c dead"]);
+    expect(tag("c").textContent).toContain("dead verdict");
+    expect(tag("b").textContent).not.toContain("verdict");
+    const heard = moments.map(({ type }) => type);
+    expect(heard.filter((type) => type === "heartBeats").length).toBeGreaterThan(1);
+    expect(heard.filter((type, index) => type !== heard[index - 1])).toEqual(["opened", "heartBeats", "fateBefalls", "fateRevealed"]);
+    // A fate already known isn't told again.
+    tag("c").click();
     await vi.advanceTimersByTimeAsync(A_WHILE);
     expect(told).toHaveLength(3);
   });
 
-  it("lets the player on only once every fate is known, and says then who leads", async () => {
+  it("has the heart beat faster and faster until the fate befalls", async () => {
     await open();
-    for (const id of ["a", "b", "c"]) {
-      expect(button("Count the loot")).toBeUndefined();
-      tag(id).click();
-      await vi.advanceTimersByTimeAsync(A_WHILE);
+    const beats: number[] = [];
+    tag("a").click();
+    for (let ms = 0; ms < 2500; ms += 10) {
+      const before = moments.length;
+      await vi.advanceTimersByTimeAsync(10);
+      if (moments.slice(before).some(({ type }) => type === "heartBeats")) beats.push(ms);
     }
+    const gaps = beats.slice(1).map((beat, index) => beat - (beats[index] ?? 0));
+    expect(gaps).toEqual(gaps.toSorted((one, other) => other - one));
+  });
+
+  it("asks after the next while the last is still looked at, without looking away in between", async () => {
+    await open();
+    tag("a").click();
+    await vi.advanceTimersByTimeAsync(2500);
+    expect(phase()).toBe("learnt");
+    tag("b").click();
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+    expect(told).toEqual(["await a", "a recovered", "await b", "b wounded", "all"]);
+  });
+
+  it("goes on, once every fate is known, to the loot, what everybody learnt and who rose a level, and only then to the way back", async () => {
+    await open();
+    await askAll(["a", "b", "c"]);
+    expect(told.slice(-3)).toEqual(["all", "loot", "rise e"]);
+    expect(moments.map(({ type }) => type).slice(-5)).toEqual(["lootLands", "lootLands", "lootLands", "lootLands", "levelReached"]);
+    expect(moments.filter((moment) => moment.type === "lootLands").map(({ isCoin }) => isCoin)).toEqual([true, true, false, false]);
+    expect(phase()).toBe("known");
     expect(screen.element.textContent).toContain("Fighter e takes over");
-    button("Count the loot")?.click();
+    expect(screen.element.querySelector('[data-fighter="e"]')?.textContent).toContain("Level 2");
+    expect(total()).toBe("170 gold");
+    button("Back")?.click();
     expect(left).toBe(1);
   });
 
-  it("tells all fates at once to a player who won't wait", async () => {
+  it("counts the loot as it lands, with what else the battle brought only once all of it has", async () => {
+    let land: (spoil: number, share: number) => void = () => undefined;
+    let landedAll: () => void = () => undefined;
+    const slow: AfterBattleViewMaker = (...given) => ({
+      ...written(...given),
+      bringLoot: (landed) => {
+        land = landed;
+        return new Promise((resolve) => (landedAll = resolve));
+      },
+    });
+    await open({ ...MODEL, fallen: [] }, () => Promise.resolve(slow));
+    expect(phase()).toBe("looting");
+    expect(total()).toBe("0 gold");
+    land(0, 0.5);
+    expect(total()).toBe("30 gold");
+    land(1, 1);
+    expect(total()).toBe("120 gold");
+    landedAll();
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+    expect(total()).toBe("170 gold");
+    // Told late of something that landed, it counts nothing twice.
+    land(0, 0.5);
+    expect(total()).toBe("170 gold");
+  });
+
+  it("tells all of it at once to a player who won't wait, whatever it was at", async () => {
     await open();
-    button("Tell me all")?.click();
+    tag("a").click();
+    await vi.advanceTimersByTimeAsync(STILL_WAITING);
+    button("Skip")?.click();
+    expect(phase()).toBe("known");
     expect(revealed().toSorted()).toEqual(["a recovered", "b wounded", "c dead"]);
-    expect(button("Count the loot")).toBeDefined();
+    expect(total()).toBe("170 gold");
+    expect(screen.element.querySelector('[data-fighter="e"]')?.textContent).toContain("Level 2");
+    expect(told.at(-1)).toBe("finish a recovered, b wounded, c dead");
+    // What was under way tells nothing more, and the heart is still.
+    const before = [moments.length, told.length];
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+    expect([moments.length, told.length]).toEqual(before);
+    button("Back")?.click();
+    expect(left).toBe(1);
+  });
+
+  it("goes faster for a player who asks for it, and the next time from the start", async () => {
+    await open();
+    button("Faster")?.click();
+    expect(told).toEqual(["faster"]);
+    expect(button("Faster")?.getAttribute("aria-pressed")).toBe("true");
+    const wordsAfter = async (id: string) => {
+      tag(id).click();
+      let waited = 0;
+      while (!revealed().some((fate) => fate.startsWith(id))) {
+        await vi.advanceTimersByTimeAsync(A_MOMENT);
+        waited += A_MOMENT;
+      }
+      await vi.advanceTimersByTimeAsync(A_WHILE);
+      return waited;
+    };
+    const fast = await wordsAfter("a");
+    button("Faster")?.click();
+    expect(await wordsAfter("b")).toBeGreaterThan(fast);
+    button("Faster")?.click();
+    screen.dispose();
+    screen.element.remove();
+    told = [];
+    await open();
+    expect(told).toContain("faster");
   });
 
   it("takes a player at the keyboard from one fallen fighter to the next, then to the way on", async () => {
@@ -144,20 +266,38 @@ describe("the screen after a battle", () => {
       expect(document.activeElement).toBe(tag(next));
     }
     (document.activeElement as HTMLElement).click();
-    await vi.advanceTimersByTimeAsync(A_WHILE);
-    expect(document.activeElement).toBe(button("Count the loot"));
+    await vi.advanceTimersByTimeAsync(A_WHILE * 2);
+    expect(document.activeElement).toBe(button("Back"));
   });
 
-  it("goes straight on when nobody fell", async () => {
-    await open({ ...MODEL, fallen: [], succession: null });
-    expect(button("Tell me all")).toBeUndefined();
-    button("Count the loot")?.click();
+  it("goes straight to the loot when nobody fell, and says so where nothing was carried off", async () => {
+    await open({ ...MODEL, fallen: [], loot: [], underdog: null, total: { ...MODEL.total, funds: 0 }, succession: null });
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+    expect(phase()).toBe("known");
+    expect(screen.element.querySelector('[data-testid="takings"]')?.textContent).toContain("Nothing was carried off");
+    button("Back")?.click();
     expect(left).toBe(1);
   });
 
-  it("shows pictures where 3D can't be drawn, and asks after the fallen there as well", async () => {
+  it("keeps all there is to know behind a button", async () => {
+    await open();
+    button("Skip")?.click();
+    const report = screen.element.querySelector<HTMLElement>(".report-tray");
+    expect(report?.hidden).toBe(true);
+    button("Details")?.click();
+    expect(report?.hidden).toBe(false);
+    for (const told of ["Fighter d", "dead consequence", "toe detail", "The weaker band."]) expect(report?.textContent).toContain(told);
+  });
+
+  const refused = () => {
+    throw new Error("no 3D here");
+  };
+  it.each([
+    ["its code can't be had", () => Promise.reject(new Error("no code"))],
+    ["3D can't be drawn", () => Promise.resolve<AfterBattleViewMaker>(refused)],
+  ])("shows pictures where %s, and asks after the fallen there as well", async (_, afterBattle) => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    await open(MODEL, () => Promise.reject(new Error("no 3D here")));
+    await open(MODEL, afterBattle);
     const picture = (id: string) => tag(id).parentElement?.querySelector("img")?.getAttribute("src");
     expect(["a", "b", "c"].map(picture)).toEqual(["rioter-hurt.png", "rioter-hurt.png", "rioter-hurt.png"]);
     tag("a").click();
@@ -167,9 +307,10 @@ describe("the screen after a battle", () => {
     expect(revealed()).toEqual(["a recovered"]);
     // Back on their feet.
     expect(picture("a")).toBe("rioter.png");
-    button("Tell me all")?.click();
+    button("Skip")?.click();
     await vi.advanceTimersByTimeAsync(0);
     expect(picture("c")).toBe("rioter-hurt.png");
+    expect(total()).toBe("170 gold");
   });
 
   it("draws everybody anew when the look changes, with what the player knows of them and whoever they wait to learn of", async () => {
@@ -177,17 +318,35 @@ describe("the screen after a battle", () => {
     tag("b").click();
     await vi.advanceTimersByTimeAsync(A_WHILE);
     tag("c").click();
+    await vi.advanceTimersByTimeAsync(STILL_WAITING);
     told = [];
     look.choose("pixel");
     screen.redress();
     await vi.advanceTimersByTimeAsync(STILL_WAITING);
-    expect(told).toEqual(["gone", "b wounded", "await c"]);
+    expect(told).toEqual(["gone", "as always", "await c"]);
+    expect(shown.map(({ id, fate }) => `${id} ${fate}`)).toEqual(["a null", "b wounded", "c null", "d null", "e null"]);
     expect(revealed()).toEqual(["b wounded"]);
     await vi.advanceTimersByTimeAsync(A_WHILE);
     expect(told.slice(3)).toEqual(["c dead", "all"]);
-    expect(screen.element.dataset["phase"]).toBe("choosing");
+    expect(phase()).toBe("choosing");
     // It opened once, and is still open.
     expect(moments.map(({ type }) => type).filter((type) => type === "opened" || type === "closed")).toEqual(["opened"]);
+  });
+
+  it("has all of it told when the look changes while the loot is brought, and shows it as it ended when it changes after that", async () => {
+    const endless: AfterBattleViewMaker = (...given) => ({ ...written(...given), bringLoot: () => new Promise(() => undefined) });
+    await open({ ...MODEL, fallen: [] }, () => Promise.resolve(endless));
+    expect(phase()).toBe("looting");
+    for (const id of ["pixel", "3d"]) {
+      told = [];
+      look.choose(id);
+      screen.redress();
+      await vi.advanceTimersByTimeAsync(A_WHILE);
+      expect(told).toEqual(["gone", "as always", "finish "]);
+      expect(phase()).toBe("known");
+      expect(total()).toBe("170 gold");
+    }
+    expect(moments.filter(({ type }) => type === "opened")).toHaveLength(1);
   });
 
   it("makes one view when the look changes while one is loading", async () => {
@@ -200,17 +359,19 @@ describe("the screen after a battle", () => {
     for (const load of asked) load(written);
     await vi.advanceTimersByTimeAsync(A_WHILE);
     expect(screen.element.querySelectorAll(".after-battle-stage > div")).toHaveLength(1);
-    expect(told).toEqual([]);
+    expect(told).toEqual(["as always"]);
     screen.dispose();
-    expect(told).toEqual(["gone"]);
+    expect(told).toEqual(["as always", "gone"]);
   });
 
   it("tells nothing more once it is left", async () => {
     await open();
     tag("a").click();
     screen.dispose();
+    const before = moments.length;
     await vi.advanceTimersByTimeAsync(A_WHILE);
     expect(told).toEqual(["await a", "gone"]);
+    expect(moments).toHaveLength(before);
     expect(moments.at(-1)).toEqual({ type: "closed" });
     // Left before its view had loaded, it makes none.
     told = [];

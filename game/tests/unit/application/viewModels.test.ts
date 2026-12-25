@@ -471,8 +471,12 @@ describe("aftermath screen", () => {
     abilitiesUsed: [{ abilityId: "riot", round: 2 }],
     fundsGained: 39,
   };
+  const home = inPhase(withLevels(camp, { "gaping-jaw": 1 }), "aftermath");
+  /** Those who came back, as they are now. */
+  const survivors = record.fighters.filter(({ died }) => !died).map(({ fighterId, name, experienceGained, advances }) => ({ ...home.warband.fighters[0]!, id: fighterId, name, experience: experienceGained, advances: advances.length }));
   const state = {
-    ...inPhase(withLevels(camp, { "gaping-jaw": 1 }), "aftermath"),
+    ...home,
+    warband: { ...home.warband, fighters: [...home.warband.fighters, ...survivors] },
     lastAftermath: record,
     battlesSinceUpkeep: 1,
   };
@@ -488,7 +492,7 @@ describe("aftermath screen", () => {
     expect(model).toMatchObject({
       title: "Victory",
       summary: "Beat the Malebranche after 5 rounds.",
-      total: "39 gold",
+      total: { funds: 39, currency: "gold" },
     });
     expect(model.battlefield).toBe("bridge");
     expect(model.fellLabel).toBe("3 of 5 fell");
@@ -498,16 +502,17 @@ describe("aftermath screen", () => {
       ["C", "scarred", "−1 Toughness, for good"],
       ["B", "wounded", "Misses 3 missions"],
     ]);
-    expect(model.fallen.map((f) => f.gains)).toEqual([[], ["+1 experience"], ["+1 experience"]]);
     expect(model.fallen.map((f) => [f.lastingInjuries, f.scar])).toEqual([[["mangled-hand"], null], [[], "lost-eye"], [[], null]]);
-    expect(model.standing.map((f) => [f.name, f.gains])).toEqual([["D", ["+3 experience", "Level up: +1 Move"]], ["E", ["+2 experience"]]]);
+    // The dead learn nothing any more.
+    expect(model.fallen.map((f) => f.growth?.learnt)).toEqual([undefined, "+1", "+1"]);
+    expect(model.standing.map((f) => [f.name, f.growth?.learnt, f.growth?.levels.map(({ gain }) => gain)])).toEqual([["D", "+3", ["+1 Move"]], ["E", "+2", []]]);
     expect(model.succession).toBeNull();
     expect(model.loot).toEqual([
-      { name: "Mammon's gold", detail: "Into the coffer", amount: "+24" },
-      { name: "Gilded lead cloak", detail: "To the stash, ×1", amount: "—" },
+      { lootId: "mammons-gold", isCoin: true, pieces: 20, name: "Mammon's gold", detail: "Into the coffer", funds: 24, amount: "+24" },
+      { lootId: "gilded-lead-cloak", isCoin: false, pieces: 1, name: "Gilded lead cloak", detail: "To the stash, ×1", funds: 0, amount: "—" },
     ]);
     const sold = { ...record, loot: [{ lootId: "gilded-lead-cloak", amount: 2, funds: 240 }] };
-    expect(aftermathModel({ ...state, lastAftermath: sold }, ctx).loot).toEqual([{ name: "Gilded lead cloak", detail: "Sold, ×2", amount: "+240" }]);
+    expect(aftermathModel({ ...state, lastAftermath: sold }, ctx).loot).toMatchObject([{ detail: "Sold, ×2", pieces: 2, funds: 240, amount: "+240" }]);
     expect(model.underdog?.amount).toBe("+15 gold");
     expect(aftermathModel({ ...state, lastAftermath: { ...record, missionId: "toll-gate", loot: [{ ...record.loot[0]!, reward: true }] } }, ctx)).toMatchObject({
       mission: "Rob the toll-gate",
@@ -551,8 +556,8 @@ describe("aftermath screen", () => {
   it("names the fighter who took over the band and what they are now", () => {
     const heir = fighterNamed(camp, "Old Trui");
     const succession = aftermathModel({ ...state, lastAftermath: { ...record, newLeaderId: heir.id } }, ctx).succession;
-    expect(succession?.title).toContain("Old Trui");
-    expect(succession?.title).toContain("Matriarch");
+    expect(succession).toContain("Old Trui");
+    expect(succession).toContain("Matriarch");
   });
 
   it("needs a recorded battle", () => {

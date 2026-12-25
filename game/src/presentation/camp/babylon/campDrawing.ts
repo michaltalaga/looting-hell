@@ -1,7 +1,29 @@
 import type { AbstractMesh, Mesh, Scene, TargetCamera, Vector3 } from "@babylonjs/core";
 import type { FighterDress } from "../../battle/babylon/fighterCrowd";
 import type { RoadPlan } from "../road/roadPlan";
-import type { CampBand } from "./campBand";
+import type { BandDrawn } from "./campBand";
+
+/** How souls look: pale, and seen through. */
+export interface SoulDress {
+  body(mesh: Mesh): void;
+  /** How much of every soul is still seen, from 0 to 1. */
+  show(share: number): void;
+}
+
+/** A light held over somebody while the rest of the place goes dark. */
+export interface Spotlight {
+  readonly at: Vector3;
+  /** How bright it burns: 1 is as bright as the lamp where the band gathers. */
+  readonly strength: number;
+  /** How dark all else is, from 0, as it always is, to 1. */
+  readonly dark: number;
+}
+
+/** A shaft of light that falls on somebody: on which spot, and how much of it is seen, from 0 to 1. */
+export interface Shaft {
+  readonly at: Vector3;
+  readonly share: number;
+}
 
 /** How one way of drawing makes the camp's things look, each dressed once as its model loads. */
 export interface CampDress {
@@ -9,6 +31,8 @@ export interface CampDress {
   readonly fighters: FighterDress;
   /** The spot of shadow laid under each fighter; null where their shadows fall by themselves. */
   readonly footSpot: Mesh | null;
+  /** A soul that has left its body. */
+  readonly soul: SoulDress;
   /** A thing that stands still: a building, scenery, a bed. */
   readonly still: (mesh: Mesh) => void;
   /** Pale sheets of paper with a picture on them, cut out along its edge. */
@@ -45,10 +69,14 @@ export interface CampDrawing extends CampDress {
   stand(still: readonly AbstractMesh[], paper: readonly AbstractMesh[]): void;
   /** Draws a ring round what is picked and round what is pointed at, and no others. */
   ring(picked: Ringed | null, pointed: Ringed | null): void;
+  /** Holds a light over somebody, or is on the way there from how the place is always lit, from 0 to 1; null has it lit as always. */
+  spotlight(light: Spotlight | null, share?: number): void;
+  /** Lets light fall on somebody; null has none. */
+  shaft(shaft: Shaft | null): void;
   /** Moves its fires, its smoke and its light on by so many seconds. */
   update(seconds: number): void;
   /** Draws the camp as the viewer sees it. */
-  draw(band: CampBand): void;
+  draw(band: BandDrawn): void;
 }
 
 export type CampDrawingMaker = (scene: Scene, place: CampPlace) => CampDrawing;

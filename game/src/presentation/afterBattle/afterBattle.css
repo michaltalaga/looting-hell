@@ -3,6 +3,11 @@
   height: 100vh;
 }
 .screen.after-battle {
+  --blood: #8c1f12;
+  --rust: #8a4a16;
+  --bruise: #574a6b;
+  --moss: #4d5c26;
+  --stamp-ink: #fbeedd;
   position: relative;
   flex: 1 1 0;
   min-height: 0;
@@ -24,19 +29,14 @@
   opacity: 1;
   transition: opacity 1.6s ease-in;
 }
-/* The dark closes in on the one whose fate is awaited. */
-.after-battle-stage::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 3000;
-  background: radial-gradient(ellipse 46cqw 52cqh at 50% 56%, transparent 35%, rgb(5 2 1 / 0.92) 100%);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.9s ease-out;
+/* Skipped, everybody is at once where they end up: a blink of the dark hides the leap. */
+.skipped .after-battle-stage {
+  animation: out-of-the-dark 0.9s ease-in;
 }
-[data-phase="awaiting"] .after-battle-stage::after {
-  opacity: 1;
+@keyframes out-of-the-dark {
+  from {
+    opacity: 0;
+  }
 }
 
 .after-battle-splash,
@@ -60,55 +60,178 @@
   position: absolute;
   top: 18px;
   left: 26px;
-  max-width: 380px;
+  max-width: 440px;
   display: grid;
   gap: 2px;
 }
 .after-battle-foot {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 22px;
+  inset: auto 20px 20px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 12px 22px;
-  padding: 0 20px;
+  pointer-events: none;
+}
+.after-battle-foot > * {
+  pointer-events: auto;
+}
+[data-phase="known"] .after-battle-foot {
+  flex-wrap: nowrap;
+}
+/* As long as there is a way to hurry, the middle is kept clear of it. */
+.after-battle-foot:has(+ .after-battle-speed) {
+  inset-inline: 200px;
 }
 .after-battle-hint {
   font-size: 1.35rem;
   text-shadow: 0 2px 8px #000, 0 0 20px #000;
 }
-.after-battle-foot .button {
+.after-battle-onward,
+.after-battle-speed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.after-battle-speed {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+}
+.after-battle-speed [aria-pressed="true"] {
+  box-shadow: 0 0 0 2px var(--gold), 0 0 14px 2px rgb(240 180 80 / 0.55);
+}
+.after-battle :is(.after-battle-onward, .after-battle-speed) .button {
   background-color: rgb(23 18 14 / 0.86);
 }
-.after-battle-foot .button-primary {
+.after-battle .button-primary.button-primary {
   background-color: var(--ember);
 }
-.after-battle-foot .succession {
-  padding: 8px 18px;
+
+/* What the battle brought: the funds first, then each kind of loot as it lands. */
+.takings {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 20px;
+  max-width: 100%;
+  padding: 8px 20px;
+}
+.takings-total {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--gold);
+}
+.takings-amount {
+  font-size: 1.6rem;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.takings-line {
+  display: none;
+  gap: 8px;
+}
+.takings-line.landed {
+  display: flex;
+}
+/* Beside the title, as below it stand the heads of a large band. */
+.succession {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 24px);
+  translate: 0 -50%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  padding: 8px 16px;
   border: 1px solid #6b5230;
   border-radius: 6px;
   background: rgb(23 18 14 / 0.88);
+  color: var(--gold);
+  font-size: 1.25rem;
+}
+.succession > svg {
+  flex: none;
 }
 
-/* Only one of the two titles is seen, and nothing asks for a click before there is something to click. */
+/* The whole report opens over the button at the foot of the screen. */
+.after-battle-onward {
+  position: relative;
+  flex: none;
+}
+.after-battle-onward .tray-menu > .report-tray {
+  inset: auto 0 calc(100% + 10px) auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  overflow: visible;
+  width: min(780px, 92cqw);
+  max-height: calc(100cqh - 180px);
+}
+.after-battle-onward .tray-menu > .report-tray[hidden] {
+  display: none;
+}
+/* The band beside the rest, or over it where the window is narrow. Only these scroll, for a large band: the way to the statistics stays in sight. */
+.report-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 34px;
+  overflow-y: auto;
+  min-height: 0;
+}
+.report-column {
+  display: grid;
+  flex: 1 1 300px;
+  align-content: start;
+  gap: 14px;
+}
+.report-part {
+  display: grid;
+  gap: 4px;
+}
+.report-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.report-foot > .button {
+  flex: none;
+}
+.report-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 2fr) 5fr;
+  gap: 10px;
+  align-items: baseline;
+}
+
+/* Only one of the two titles is seen, and nothing asks for a click before there is something to click. What is told of one fighter is told alone. */
 .after-battle-splash,
 .after-battle-title,
 .after-battle-foot,
+.after-battle-speed,
 .after-battle .camp-overlay {
   transition: opacity 0.6s ease;
 }
 .after-battle:not([data-phase="opening"]) .after-battle-splash,
-[data-phase="opening"] :is(.after-battle-title, .after-battle-foot, .camp-overlay),
+[data-phase="opening"] :is(.after-battle-title, .after-battle-foot, .after-battle-speed, .camp-overlay),
 [data-phase="awaiting"] :is(.after-battle-title, .after-battle-foot),
-[data-phase="learnt"] :is(.after-battle-title, .after-battle-foot) {
+[data-phase="learnt"] :is(.after-battle-title, .after-battle-foot),
+[data-phase="looting"] .after-battle-title,
+[data-phase="learning"] .after-battle-title {
   opacity: 0;
 }
-[data-phase="opening"] :is(.after-battle-foot, .camp-overlay),
+[data-phase="opening"] :is(.after-battle-foot, .after-battle-speed, .camp-overlay),
 [data-phase="awaiting"] .after-battle-foot,
 [data-phase="learnt"] .after-battle-foot {
+  visibility: hidden;
+}
+/* The gold in the corner would tell what is still in people's pockets. */
+.app:has(> .after-battle:not([data-phase="known"])) [data-testid="coffer"] {
   visibility: hidden;
 }
 
@@ -156,14 +279,36 @@
   color: var(--stamp-ink);
 }
 .fate-tag.awaited .plate,
-[data-phase="awaiting"] .name-tag .plate {
+[data-phase="awaiting"] :is(.name-tag, .fate-tag) .plate,
+[data-phase="looting"] .plate,
+[data-phase="learnt"] .fate-tag:not(.looked-at) .plate {
   opacity: 0;
+}
+.plate {
+  transition: opacity 0.4s ease;
 }
 .fate-tag[data-fate] {
   cursor: default !important;
 }
-/* From afar only what befell them is told; what it means, to who looks at them from near, and in the summary. */
-.fate-tag .fate-stamp {
+.fate-dead {
+  --stamp: var(--blood);
+}
+.fate-scarred {
+  --stamp: var(--rust);
+}
+.fate-wounded {
+  --stamp: var(--bruise);
+}
+.fate-recovered {
+  --stamp: var(--moss);
+}
+/* From afar only what befell them is told; what it means, to who looks at them from near, or points at them. */
+.fate-stamp {
+  border-radius: 3px;
+  background: var(--stamp);
+  color: var(--stamp-ink);
+  font-family: var(--display);
+  font-weight: 400;
   display: block;
   width: max-content;
   margin: 1px auto 2px;
@@ -184,12 +329,87 @@
   padding: 2px 12px 3px;
   font-size: 1.5rem;
 }
-.looked-at .fate-consequence {
+.fate-tag:is(.looked-at, :hover) .fate-consequence {
   display: block;
 }
+
+/* What each learnt: how far on the way to the next level it took them, and the level once they reach it. */
+.growth {
+  display: none;
+}
+.growth.learnt {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 74px;
+}
+.name-tag:has(.learnt) .plate {
+  color: var(--text);
+  opacity: 1;
+}
+.name-tag:has(.learnt):not(:hover) .plate-name {
+  display: none;
+}
+.growth-learnt {
+  font-family: var(--serif);
+  font-size: 0.9em;
+}
+.growth-bar {
+  width: 100%;
+  height: 7px;
+  border: 1px solid #6b5230;
+  border-radius: 4px;
+  background: rgb(12 8 6 / 0.8);
+  overflow: hidden;
+}
+.growth-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #8a5a1c, #f0c365);
+  transform: scaleX(var(--to));
+  transform-origin: 0 50%;
+}
+.growth-levels {
+  display: none;
+}
+.risen .growth-levels {
+  display: grid;
+  justify-items: center;
+  color: var(--gold);
+  line-height: 1.15;
+}
+.risen .growth-levels strong {
+  font-size: 1.35em;
+  font-weight: 400;
+}
+.risen .growth-learnt {
+  display: none;
+}
+/* Where many stand close together, only the number and the level are said; the rest, of whoever is pointed at. */
+.crowded .growth.learnt {
+  min-width: 44px;
+}
+.crowded :not(:hover) > .plate :is(.growth-of, .growth-gain) {
+  display: none;
+}
+.crowded .risen .growth-levels strong {
+  font-size: 1.1em;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .looked-at .fate-stamp {
+  .looked-at .fate-stamp,
+  .risen .growth-levels {
     animation: fate-stamp 0.22s ease-in backwards;
+  }
+  .learnt .growth-fill {
+    animation: growth-fill 1.4s ease-out backwards;
+  }
+  .hurried .growth-fill {
+    animation-duration: 0.6s;
+  }
+}
+@keyframes growth-fill {
+  from {
+    transform: scaleX(var(--from));
   }
 }
 @keyframes fate-stamp {
@@ -208,9 +428,6 @@
   gap: 10px;
   overflow-y: auto;
 }
-.after-battle-stage:has(.in-pictures)::after {
-  display: none;
-}
 .fought-place {
   position: relative;
   display: grid;
@@ -220,10 +437,23 @@
 [data-phase="awaiting"] .fought-place:not(.looked-at) {
   opacity: 0.15;
 }
-.fought-place .fate-figure {
-  aspect-ratio: auto;
+.fate-figure {
+  display: grid;
+  place-items: end center;
   min-height: 0;
   padding-bottom: 24px;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 60% 9% at 50% 95%, rgb(0 0 0 / 0.7), transparent),
+    radial-gradient(ellipse 90% 55% at 50% 100%, rgb(150 52 20 / 0.42), transparent);
+}
+.fate-figure img {
+  width: 100%;
+  height: var(--fighter-picture);
+  object-position: 50% 100%;
+}
+.fate-dead .fate-figure > * {
+  filter: grayscale(1) brightness(0.75);
 }
 .in-pictures .fought-place .fate-figure > * {
   min-height: 0;
@@ -270,6 +500,12 @@
 }
 
 @media (max-width: 700px) {
+  .after-battle-foot:has(+ .after-battle-speed) {
+    inset: auto 12px 72px;
+  }
+  [data-phase="known"] .after-battle-foot {
+    flex-wrap: wrap;
+  }
   /* The title stands under the gold and the way out, on a shade of its own. */
   .after-battle-title {
     top: 0;
@@ -278,6 +514,12 @@
     max-width: none;
     padding: 72px 18px 40px;
     background: linear-gradient(rgb(7 4 3 / 0.9) 55%, transparent);
+  }
+  .succession {
+    position: static;
+    translate: none;
+    margin-top: 8px;
+    font-size: 1.1rem;
   }
   .after-battle-hint {
     font-size: 1.15rem;
@@ -288,6 +530,6 @@
     grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
   }
   .after-battle:has(.succession) .in-pictures {
-    bottom: 205px;
+    top: 260px;
   }
 }

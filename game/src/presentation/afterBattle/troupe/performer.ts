@@ -1,0 +1,47 @@
+import type { Standing } from "../../camp/road/ground";
+import type { Pose } from "../../camp/road/poses";
+
+/** How somebody is at one moment: where, and how they hold themselves. */
+export interface Stance extends Standing {
+  readonly pose: Pose;
+  /** Where what they hold is laid on the ground, and how far it is on its way there from their hands, from 0 to 1. */
+  readonly putDown?: Standing & { readonly share: number };
+}
+
+/** A stretch of what somebody does: how many seconds it takes, and how they are at each of them. */
+export interface Act {
+  readonly lasts: number;
+  readonly at: (seconds: number) => Stance;
+}
+
+/** Somebody who does one thing after another, and stays as the last one left them. */
+export class Performer {
+  private acts: readonly { readonly from: number; readonly act: Act }[];
+
+  constructor(stance: Stance) {
+    this.acts = [{ from: 0, act: { lasts: 0, at: () => stance } }];
+  }
+
+  /** When they are done with all they have to do. */
+  get freeAt(): number {
+    return Math.max(...this.acts.slice(-1).map(({ from, act }) => from + act.lasts));
+  }
+
+  /** Does these next, once done with what they are at, and no sooner than `from`; says when they will be done. */
+  thereafter(from: number, ...acts: readonly Act[]): number {
+    for (const act of acts) this.acts = [...this.acts, { from: Math.max(from, this.freeAt), act }];
+    return this.freeAt;
+  }
+
+  /** Drops whatever they are at, and does these from now on. */
+  instead(now: number, ...acts: readonly Act[]): number {
+    const left = this.at(now);
+    this.acts = [{ from: now, act: { lasts: 0, at: () => left } }];
+    return this.thereafter(now, ...acts);
+  }
+
+  at(now: number): Stance {
+    const { from, act } = this.acts.findLast((each) => each.from <= now) ?? (this.acts[0] as (typeof this.acts)[number]);
+    return act.at(Math.min(act.lasts, Math.max(0, now - from)));
+  }
+}

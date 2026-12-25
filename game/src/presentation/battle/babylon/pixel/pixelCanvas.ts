@@ -11,7 +11,7 @@ import type { PixelLens } from "./pixelLens";
 import { PixelLight } from "./pixelLight";
 import { PixelMaterials } from "./pixelMaterials";
 import { PixelPicture } from "./pixelPicture";
-import { PixelSurfaces } from "./pixelSurfaces";
+import { keepsPicture, PixelSurfaces } from "./pixelSurfaces";
 
 /** How a scene shows in pixels: how many page pixels wide each is, and how the camera sees depth. */
 export interface PixelView {
@@ -139,7 +139,9 @@ function dressedBy(materials: PixelMaterials): FighterDress {
     if (mesh.material instanceof PBRMaterial) mesh.material = materials.held(mesh.material.albedoColor.toGammaSpace());
   };
   return {
-    held: plain,
+    held(mesh) {
+      if (!keepsPicture(mesh, materials)) plain(mesh);
+    },
     body: (mesh) => {
       const picture = mesh.material instanceof PBRMaterial ? mesh.material.albedoTexture : null;
       if (picture) mesh.material = materials.figure(picture.uniqueId.toString(), picture);
