@@ -16,3 +16,6 @@ img {
   background: #d8c08c !important;
   filter: none !important;
 }
+.quest-sheet::after {
+  content: none !important;
+}

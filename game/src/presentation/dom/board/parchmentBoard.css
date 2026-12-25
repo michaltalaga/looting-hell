@@ -21,7 +21,9 @@
 .quest-board-back {
   transition: opacity 250ms ease-out;
 }
-.quest-board:is([data-reading="coming"], [data-reading="leaving"]) {
+/* The buttons alone, on the way there: turned off for the whole board, clicks would have Chrome draw every sheet anew as it lands. */
+.quest-board[data-reading="coming"] :is(.quest-board-back, .quest-take),
+.quest-board[data-reading="leaving"] {
   pointer-events: none;
 }
 .quest-board:is([data-reading="coming"], [data-reading="leaving"]) :is(.quest-board-back, .quest-offer) {
@@ -29,7 +31,6 @@
 }
 .quest-board:is([data-reading="coming"], [data-reading="leaving"]) .quest-offer {
   transition: none;
-  will-change: transform, opacity;
 }
 /* Whoever stands before the board can see what it is. */
 .quest-board:not([data-reading="planks"]) .quest-board-name {
@@ -65,12 +66,20 @@
   flex-direction: column;
   gap: 10px;
   padding: 40px 30px 30px;
-  background:
-    var(--sheet) center / 100% 100% no-repeat,
-    var(--paper);
   color: var(--ink);
   line-height: 1.25;
   filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.6));
+  isolation: isolate;
+}
+/* The paper lies behind the words as a piece of its own: were it the sheet's background, Chrome would draw the whole sheet anew, words and all, at every size it has on the way to the board. */
+.quest-sheet::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    var(--sheet) center / 100% 100% no-repeat,
+    var(--paper);
 }
 /* The nail that holds it. */
 .quest-sheet::before {
@@ -138,6 +147,8 @@
   width: var(--width);
   transform: rotate(var(--tilt)) translateY(calc(var(--drop) * var(--width)));
   transition: transform 160ms ease-out, filter 160ms ease-out;
+  /* Each sheet is a picture of its own to the browser, on the way to the board and at rest alike, so that its words are drawn once and then only moved. Drawn over and over on the way, and once more into the page at its end, a strip of the names was left out on Michal's computer (2026-12-25). */
+  will-change: transform, opacity;
 }
 .quest-offer:has(.quest-take:hover:not(:disabled)),
 .quest-offer:has(.quest-take:focus-visible) {

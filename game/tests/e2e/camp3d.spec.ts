@@ -1,5 +1,6 @@
 import { KIT_LAYOUT, card, funds, scene, turnTo } from "./campPage.ts";
 import type { Page } from "@playwright/test";
+import { drawingsWhile } from "./drawings.ts";
 import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
 import { expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
@@ -20,6 +21,8 @@ const WALKED = { timeout: 60_000 };
 /** How far one drag moves the mouse down the camp, and one push of the wheel, in pixels. */
 const DRAG = 250;
 const PUSH = 400;
+/** The most pieces Chrome may draw a sheet in, and leave it at that: one in this window, some room left for another version of it. */
+const SHEET_DRAWN_ONCE = 4;
 /** The size of pixel art looked at: so many page pixels to an art pixel. */
 const PIXEL = 3;
 /** A spot on the road with nobody on it. */
@@ -120,10 +123,15 @@ test("the player walks up to the board where the band gathers, reads the mission
   const board = page.getByTestId("board-screen");
   const start = await plateDown(page, "bell-of-alarms");
   const sheetSeen = await watchSheet(page);
-  await scene(page).getByRole("button", { name: "Mission board" }).click();
-  await expect(board).toHaveAttribute("data-reading", "there", WALKED);
+  const drawings = await drawingsWhile(page, async () => {
+    await scene(page).getByRole("button", { name: "Mission board" }).click();
+    await expect(board).toHaveAttribute("data-reading", "there", WALKED);
+    await expect.poll(async () => (await sheetSeen()).at(-1)?.reading).toBe("there");
+  });
   await expect(board.locator("[data-mission]")).toHaveCount(4);
-  await expect.poll(async () => (await sheetSeen()).at(-1)?.reading).toBe("there");
+  // Only the camp behind the sheets is drawn over and over on the way: each sheet, words and all, is drawn once and then moved.
+  const [, ...sheets] = drawings;
+  expect(sheets.filter((pieces) => pieces > SHEET_DRAWN_ONCE)).toEqual([]);
   // One set of sheets came nearer: the one to be read was there while still too small for it, and from then on in every frame until it was read.
   const frames = await sheetSeen();
   const nearer = frames.slice(frames.findIndex(({ opacity }) => opacity === 1));
