@@ -101,7 +101,7 @@ export function splashTitle(name: string, ...parts: readonly HTMLElement[]): HTM
 
 /** The lettering is asked for at once, so that it is there when its title's turn comes. */
 export function lettering({ file, words, width, height }: Lettering): HTMLElement {
-  return el("img", { className: "splash-lettering", attrs: { src: `${TITLE_ART}${file}`, alt: words, width: String(width), height: String(height), draggable: "false" } });
+  return el("img", { className: "splash-lettering", attrs: { src: `${TITLE_ART}${file}`, alt: words, width: String(width), height: String(height) } });
 }
 
 export function splashLine(words: string): HTMLElement {

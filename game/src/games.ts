@@ -14,6 +14,7 @@ import { CloudGameLibrary } from "./infrastructure/storage/cloudGameLibrary";
 import { KeyValueSettingStore } from "./infrastructure/storage/keyValueSettingStore";
 import type { ReadModel } from "./presentation/battle/babylon/modelLibrary";
 import { siteModelFiles } from "./presentation/battle/siteModelFiles";
+import { noDragging } from "./presentation/dom/noDragging";
 import { DomGamesView } from "./presentation/games/domGamesView";
 import { LOOTING_HELL } from "./themes/lootingHell/lootingHellTheme";
 
@@ -21,6 +22,7 @@ const SEED_RANGE = 4_294_967_296;
 
 const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
+noDragging(document);
 
 const settings = new KeyValueSettingStore(window.localStorage, SETTINGS_PREFIX);
 const servedAt = keptAddresses(KEPT_FILES);

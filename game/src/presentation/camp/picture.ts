@@ -20,7 +20,7 @@ export function pictureSlot(className: string, askFor: (room: PictureRoom) => Pr
       // One taken for another size does until there is one for this.
       if (url === null && slot.querySelector("img")) return;
       slot.classList.remove("picture-pending");
-      slot.replaceChildren(url === null ? standIn() : el("img", { attrs: { src: url, alt: "", draggable: "false" } }));
+      slot.replaceChildren(url === null ? standIn() : el("img", { attrs: { src: url, alt: "" } }));
     });
   };
   ask();

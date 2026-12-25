@@ -43,7 +43,6 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  user-select: none;
 }
 
 /* The camp in 3D: a canvas, with its buttons laid over it where each thing stands. */

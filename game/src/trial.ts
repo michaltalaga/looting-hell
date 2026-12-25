@@ -19,6 +19,7 @@ import { openingOnBand } from "./presentation/battle/tactics/openingView";
 import { placePicker } from "./presentation/battle/tactics/placePicker";
 import { TacticsScreen } from "./presentation/battle/tactics/tacticsScreen";
 import "./presentation/battle/tactics/trialBattle.css";
+import { noDragging } from "./presentation/dom/noDragging";
 
 /** The trial battle's page: the figures on trial fight on the hex board, apart from any campaign, and each battle left leads to a new one. */
 
@@ -30,6 +31,7 @@ const SEED_RANGE = 4_294_967_296;
 
 const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
+noDragging(document);
 const { search } = window.location;
 const servedAt = keptAddresses(KEPT_FILES);
 const files = siteModelFiles((url) => fetch(servedAt(url)));

@@ -1,0 +1,10 @@
+/* On a page of the game nothing is selected, but for words in a field the player types in (`noDragging.ts`). */
+html {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}

@@ -19,6 +19,7 @@ import { MISSION_PICTURES } from "./themes/lootingHell/missionPictures";
 import { UI_KIT_NOTES, UI_KIT_PICTURES } from "./themes/lootingHell/uiKits";
 import { campStylesToOpen, SETTINGS_PREFIX } from "./composition/campChoice";
 import { plainCampScene } from "./presentation/camp/plainCampScene";
+import { noDragging } from "./presentation/dom/noDragging";
 import { afterBattleSounds } from "./presentation/sound/afterBattleSounds";
 import { SoundTray } from "./presentation/sound/soundTray";
 import type { ReadModel } from "./presentation/battle/babylon/modelLibrary";
@@ -32,6 +33,7 @@ const freshSeed = () => crypto.getRandomValues(new Uint32Array(1))[0] ?? Math.fl
 
 const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
+noDragging(document);
 
 const servedAt = keptAddresses(KEPT_FILES);
 const readModel: ReadModel = (url) => siteModelFiles((address) => fetch(servedAt(address))).read(url);

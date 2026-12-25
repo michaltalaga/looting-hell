@@ -4,4 +4,6 @@ This is a game, not a web app. Don't design screens as web pages: no plain table
 
 Nothing of a website's frame either (Michal, 2026-12-24): no top bar, no row of steps or links, and the logo is a sign, not a way home. The camp is the main screen, and the ways on start from things in it; what is needed everywhere (the gold, the main menu) floats over the screen in the HUD (`presentation/dom/hud.ts`).
 
+Dragging the mouse selects no words or pictures and picks none up, as it would on a web page (Michal, 2026-12-25); only a field the player types in keeps that. Every page of the game calls `noDragging`, a new one too.
+
 Every screen fits a laptop's window (checked down to 1366 by 633) without scrolling; only a really long list may scroll (Michal, 2026-12-24). A low window makes pictures smaller first, then the gaps, never hides what a player decides by. A new screen joins `tests/e2e/fits.spec.ts`.

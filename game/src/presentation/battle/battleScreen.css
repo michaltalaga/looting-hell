@@ -4,7 +4,6 @@
   inset: 0;
   overflow: hidden;
   background: #050404;
-  user-select: none;
 }
 .battle-canvas {
   position: absolute;

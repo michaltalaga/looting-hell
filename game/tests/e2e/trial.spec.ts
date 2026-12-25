@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { DRAWN, skipOpening } from "./battlePage.ts";
+import { expectDragToTakeNothing } from "./dragging.ts";
 import { listenTo, PERSONS_BROWSER, UNHEARD } from "./listener.ts";
 import { countPixels, expectPicturesShown, framesDrawn } from "./pictures.ts";
 
@@ -316,6 +317,7 @@ test("dragging the board turns the view and the mouse wheel zooms, and neither l
     return apart(await middleOf(tag), turned);
   }, DRAWN).toBeGreaterThan(0);
   await expect(tag).toHaveCount(1);
+  await expectDragToTakeNothing(page, "the battle");
 });
 
 test("the battlefield turns bright and grimdark again while the battle and the camera stay as they are", async ({ page }) => {
