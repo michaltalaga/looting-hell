@@ -29,7 +29,7 @@ const FASTEST = 30;
 /** Nearer to where they are bound than this, they are there, and nearer than this as good as there: in metres and radians. */
 const THERE = 0.001;
 const AS_GOOD_AS_THERE = 0.4;
-/** How long the way takes from the road up to a spot off it, or back, in seconds. */
+/** How long the way takes from the road up to a spot off it, or back, in seconds: at full speed from the start, as whoever clicked waits to be there, and ever slower towards its end. */
 const LED = 1.1;
 /** The ground is dragged along with the pointer, but where it lies far off, as if it were no further than this many times what is looked at, and as if it were seen at least so steeply, in radians. */
 const DRAGGED = { furthest: 1.6, steepness: 0.2 } as const;
@@ -226,7 +226,7 @@ export class RoadCamera {
     }
     const left = apartFrom(this.at, this.bound);
     if (left < THERE && this.onWay === (this.led ? 1 : 0)) return resized;
-    this.onWay = held(this.onWay + (this.led ? 1 : -1) * (seconds / LED), 0, 1);
+    this.onWay = slowingTo(this.led ? 1 : 0, this.onWay, seconds / LED);
     const lag = this.byHand ? LAG.byHand : LAG.taken;
     const fastest = this.byHand ? 1 : (FASTEST * seconds) / Math.max(left, THERE);
     this.at = between(this.at, this.bound, Math.min(1 - lag ** Math.min(seconds, 1), fastest));
@@ -248,8 +248,7 @@ export class RoadCamera {
   stand(): void {
     const { eye, turn, down } = this.poseFor(this.at);
     const spot = this.spot ?? NOWHERE;
-    const share = gently(this.onWay);
-    const mix = (road: number, off: number) => road + (off - road) * share;
+    const mix = (road: number, off: number) => road + (off - road) * this.onWay;
     this.camera.position.set(mix(eye.x, spot.x), mix(eye.y, spot.y), mix(eye.z, spot.z));
     this.camera.rotation.set(mix(down, 0), mix(turn, radians(spot.turn)), 0);
   }
@@ -318,7 +317,8 @@ function radians(degrees: number): number {
   return (degrees * Math.PI) / 180;
 }
 
-/** From 0 to 1, setting off and stopping gently. */
-function gently(share: number): number {
-  return share ** 2 * (3 - 2 * share);
+/** How far along a way from 0 to 1 one is a moment after being at `at`, bound for one of its ends: fastest where they set out and at rest just as they arrive. `share`: how much of the time for the whole way has passed. */
+function slowingTo(end: 0 | 1, at: number, share: number): number {
+  const left = Math.max(0, Math.sqrt(Math.abs(end - at)) - share) ** 2;
+  return end === 1 ? 1 - left : left;
 }

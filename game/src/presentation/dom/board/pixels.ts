@@ -36,21 +36,32 @@ export function pixelled({ wide, high, bytes }: Points, across: number, { ink, c
       const seen = pixelOf(bytes, wide, column * across, row * across, across, ink !== undefined);
       if (seen.alpha < THERE) continue;
       const colour = ink && seen.inked >= INKED.share ? ink : onPaper && isPaper(seen.mean) ? null : nearest(seen.mean, colours);
-      if (colour) made.set([...colour, 255], (row * columns + column) * 4);
+      if (!colour) continue;
+      const at = (row * columns + column) * 4;
+      [made[at], made[at + 1], made[at + 2]] = colour;
+      made[at + 3] = 255;
     }
   }
   return { wide: columns, high: rows, bytes: made };
 }
 
-/** What a square of a picture holds: how opaque it is, how much of it is ink, and the mean colour of the rest. */
+/** What a square of a picture holds: how opaque it is, how much of it is ink, and the mean colour of the rest. Asked of a picture's millions of points while the player waits, so nothing is made anew for each of them. */
 function pixelOf(bytes: Uint8ClampedArray, wide: number, left: number, top: number, across: number, hasInk: boolean): { readonly alpha: number; readonly inked: number; readonly mean: Colour } {
-  let [alpha, dark, red, green, blue, counted] = [0, 0, 0, 0, 0, 0];
+  let alpha = 0;
+  let dark = 0;
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+  let counted = 0;
   for (let y = top; y < top + across; y += 1) {
-    for (let x = left; x < left + across; x += 1) {
-      const at = (y * wide + x) * 4;
-      const [r = 0, g = 0, b = 0, a = 0] = bytes.subarray(at, at + 4);
+    const end = (y * wide + left + across) * 4;
+    for (let at = (y * wide + left) * 4; at < end; at += 4) {
+      const r = bytes[at] as number;
+      const g = bytes[at + 1] as number;
+      const b = bytes[at + 2] as number;
+      const a = bytes[at + 3] as number;
       alpha += a;
-      if (hasInk && a >= THERE && lightness([r, g, b]) < INKED.below) {
+      if (hasInk && a >= THERE && lightness(r, g, b) < INKED.below) {
         dark += 1;
         continue;
       }
@@ -65,16 +76,24 @@ function pixelOf(bytes: Uint8ClampedArray, wide: number, left: number, top: numb
   return { alpha: alpha / points, inked: dark / points, mean: [red / share, green / share, blue / share] };
 }
 
-function lightness([red, green, blue]: Colour): number {
+function lightness(red: number, green: number, blue: number): number {
   return 0.3 * red + 0.59 * green + 0.11 * blue;
 }
 
-function isPaper(colour: Colour): boolean {
-  return lightness(colour) >= PAPER.from && Math.max(...colour) - Math.min(...colour) <= PAPER.hue;
+function isPaper([red, green, blue]: Colour): boolean {
+  return lightness(red, green, blue) >= PAPER.from && Math.max(red, green, blue) - Math.min(red, green, blue) <= PAPER.hue;
 }
 
 function nearest(colour: Colour, colours: readonly Colour[]): Colour | null {
-  return colours.reduce<Colour | null>((best, each) => (best === null || apart(each, colour) < apart(best, colour) ? each : best), null);
+  let best: Colour | null = null;
+  let least = Number.POSITIVE_INFINITY;
+  for (const each of colours) {
+    const off = apart(each, colour);
+    if (off >= least) continue;
+    best = each;
+    least = off;
+  }
+  return best;
 }
 
 /** How far apart two colours look, more or less: people see green best and blue least, and red more in bright colours. */

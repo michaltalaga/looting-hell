@@ -6,9 +6,9 @@ import { cssMatrix, pointSeenAt, seenAt, sightOfSquare } from "./perspective";
  * them while they are still too small to be read. From then on they slide over the planks from where they are nailed to
  * where they are read.
  */
-const TAKING_OVER = { from: 0.1, by: 0.35 } as const;
+const TAKING_OVER = { from: 0.03, by: 0.28 } as const;
 /** From when sheets with nothing to take over from fade in where they are read. */
-const APPEARING = 0.75;
+const APPEARING = 0.84;
 
 /** Where a sheet lies when it is read: how large it is, the point its own corner would be at if it hung straight, and its corners as it hangs. */
 interface Place {

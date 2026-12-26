@@ -1005,6 +1005,37 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(camera().position.subtract(start).length()).toBeLessThan(0.01);
     });
 
+    it("is set off for the moment it is asked for, the first step the longest, and left as quickly", async () => {
+      scene.show(CAMP);
+      await draw();
+      const steps = async () => {
+        const passed: number[] = [];
+        for (let before = camera().position.clone(); passed.length < 5; before = camera().position.clone()) {
+          await draw(1);
+          passed.push(camera().position.subtract(before).length());
+        }
+        return passed;
+      };
+      for (const go of [() => board().comeUp(sheetsOver().over, false), () => board().goBack(false)]) {
+        void go();
+        const passed = await steps();
+        expect(passed[0]).toBeGreaterThan(0.5);
+        expect(passed).toEqual(passed.toSorted((one, other) => other - one));
+        await draw(WALK);
+      }
+    });
+
+    it("knows its planks from what is seen beside them, once stood before", async () => {
+      scene.show(CAMP);
+      void board().comeUp(sheetsOver().over, true);
+      await draw();
+      const middle = { x: ROOM.left + ROOM.wide / 2, y: ROOM.top + ROOM.high / 2 };
+      expect(board().isAt(middle)).toBe(true);
+      expect(board().isAt({ x: ROOM.left, y: middle.y })).toBe(true);
+      expect(board().isAt({ x: middle.x, y: 1 })).toBe(false);
+      expect(board().isAt({ x: middle.x, y: scene.element.clientHeight - 1 })).toBe(false);
+    });
+
     it("is stood before at once, but only once the camp round it is there", async () => {
       const come = vi.fn();
       void board().comeUp(sheetsOver().over, true).then(come);

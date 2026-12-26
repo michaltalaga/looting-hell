@@ -22,6 +22,9 @@ const { screen: board } = strategicViewModel(run(newCampaign(ctx), { type: "goTo
 const JAW: CampTarget = { kind: "building", id: "gaping-jaw" };
 const LEADER = { kind: "fighter", id: model.roster.find(({ recruitId }) => recruitId === "leader")?.fighterId ?? "" } as const satisfies CampTarget;
 
+/** The planks of its board are seen this far from the window's left edge. */
+const PLANKS_END = 500;
+
 /** A camp that only records what it is told. */
 class RecordingScene implements CampScene {
   readonly element = document.createElement("div");
@@ -49,6 +52,7 @@ class RecordingScene implements CampScene {
             const visit = this.visits.at(-1);
             if (visit) Object.assign(visit, { back, leftAtOnce: atOnce });
           }),
+        isAt: ({ x }) => x < PLANKS_END,
       };
     }
     this.element.dataset["scene"] = kind;
@@ -456,6 +460,23 @@ describe("the camp screen", () => {
       await settle();
       expect(element.classList.contains("reading")).toBe(false);
       expect(reading()).toBe("leaving");
+    });
+
+    it("goes back to the camp at a click beside the board, but not on its planks, nor before the player is there", async () => {
+      open({ styles: withBoard() });
+      await settle();
+      screen.renderBoard(board, emit);
+      const picked = vi.fn();
+      element.addEventListener(PICKED, picked);
+      const click = (clientX: number) => element.querySelector(".quest-board")?.dispatchEvent(new MouseEvent("click", { clientX, bubbles: true }));
+      click(PLANKS_END + 1);
+      sceneNow().visits[0]?.come();
+      await settle();
+      click(PLANKS_END - 1);
+      expect(intents).toEqual([]);
+      click(PLANKS_END + 1);
+      expect(intents).toEqual([{ type: "goTo", phase: "camp" }]);
+      expect(picked).toHaveBeenCalledOnce();
     });
 
     it("has the sheets follow those on the board, there and back, and puts them away once back", async () => {

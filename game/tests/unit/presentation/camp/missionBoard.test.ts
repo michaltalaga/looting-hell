@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { besideOf } from "../../../../src/presentation/camp/road/ground";
-import { nailSheets, PLANKS, readingSpot } from "../../../../src/presentation/camp/road/missionBoard";
+import { nailSheets, plankCorners, PLANKS, readingSpot } from "../../../../src/presentation/camp/road/missionBoard";
 import type { NailedSheet } from "../../../../src/presentation/camp/road/missionBoard";
 
 const BOARD = { x: 4, z: 6, turn: -20 };
@@ -35,6 +35,19 @@ describe("the sheets nailed to the mission board", () => {
     expect(first?.right).toBeLessThan(second?.right ?? Number.NaN);
     expect(nailSheets(1)[0]?.wide).toBe(nailSheets(3)[0]?.wide);
     expect(nailSheets(0)).toEqual([]);
+  });
+});
+
+describe("the planks of the mission board", () => {
+  it("reach round every sheet, their corners told clockwise from the top left as one looks at them", () => {
+    const [topLeft, topRight, footRight, footLeft] = plankCorners(BOARD).map((corner) => ({ ...awayFrom(corner), y: corner.y }));
+    for (const corner of [topLeft, topRight, footRight, footLeft]) expect(corner?.out).toBeCloseTo(0, 5);
+    expect([topLeft?.right, topLeft?.y]).toEqual([footLeft?.right, topRight?.y].map((value) => expect.closeTo(value ?? Number.NaN, 5)));
+    const sheets = nailSheets(4);
+    expect(topLeft?.right).toBeLessThan(Math.min(...sheets.map(({ right, wide }) => right - wide / 2)));
+    expect(footRight?.right).toBeGreaterThan(Math.max(...sheets.map(({ right, wide }) => right + wide / 2)));
+    expect(topRight?.y).toBeGreaterThan(PLANKS.middle + PLANKS.high / 2);
+    expect(footRight?.y).toBeCloseTo(PLANKS.middle - PLANKS.high / 2, 5);
   });
 });
 

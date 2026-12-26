@@ -42,6 +42,10 @@ const FRAMES_AT_REST = 3;
 const WALKED_ON = 60;
 /** How far down the screen somebody carried out of the distant gate must have come to be on their way for sure, in pixels. */
 const CARRIED_ON = 4;
+/** Under the planks of the mission board, for whoever stands before it. */
+const BESIDE_THE_BOARD = { x: 5, y: WINDOW.height - 10 };
+/** A sheet on the way to be read is at least so many times smaller than there when it takes over from the one nailed up, even if the next frame comes as late as the camp makes up for. */
+const STILL_SMALLER = 1.5;
 /** This share of their way back to their seat a fighter has gone once they can't but be walking, and the most of it that one frame may show them go, however late it came. */
 const WELL_ON_THE_WAY = 0.4;
 const A_STEP = 0.25;
@@ -411,7 +415,7 @@ test("the player walks up to the board where the band gathers, reads the mission
   // One set of sheets came nearer: the one to be read was there while still too small for it, and from then on in every frame until it was read.
   const frames = await sheetSeen();
   const nearer = frames.slice(frames.findIndex(({ opacity }) => opacity === 1));
-  expect(nearer[0]?.wide).toBeLessThan((nearer.at(-1)?.wide ?? Number.NaN) / 3);
+  expect(nearer[0]?.wide).toBeLessThan((nearer.at(-1)?.wide ?? Number.NaN) / STILL_SMALLER);
   expect(nearer.map(({ wide }) => wide)).toEqual(nearer.map(({ wide }) => wide).sort((a, b) => a - b));
   expect(nearer.filter(({ opacity }) => opacity !== 1)).toEqual([]);
   // The camp is still there behind the sheets, without its own buttons.
@@ -425,7 +429,12 @@ test("the player walks up to the board where the band gathers, reads the mission
   await take();
   await page.getByRole("button", { name: "Other missions" }).click();
   await expect(board).toHaveAttribute("data-reading", "there", WALKED);
-  await page.getByRole("button", { name: "Back to camp" }).click();
+  // A click between the sheets, on the planks, is none beside the board; one beside it leads back, as its button does.
+  await expect(board.getByRole("button", { name: "Back to camp" })).toBeVisible();
+  const [one, next] = await board.locator("[data-mission]").evaluateAll((all) => all.map((sheet) => sheet.getBoundingClientRect()).map(({ left, right, top, height }) => ({ left, right, middle: top + height / 2 })));
+  await page.mouse.click((one!.right + next!.left) / 2, one!.middle);
+  await expect(board).toHaveAttribute("data-reading", "there");
+  await page.mouse.click(BESIDE_THE_BOARD.x, BESIDE_THE_BOARD.y);
   await expect(board).toBeHidden(WALKED);
   const atStart = () => expect.poll(async () => Math.abs((await plateDown(page, "bell-of-alarms")) - start), WALKED).toBeLessThan(1);
   await atStart();

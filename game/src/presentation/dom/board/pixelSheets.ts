@@ -21,8 +21,10 @@ const PAINTS: Readonly<Record<PictureKind, Paints>> = {
   paper: { colours: PARCHMENT },
   print: { ink: INK, colours: WASHES, onPaper: true },
 };
-/** How many points of a picture are looked at along an art pixel's side. */
-const LOOKED_AT = 4;
+/** How many points of a picture are looked at along an art pixel's side: a print's, to find the ink in it. Of a parchment the mean is enough, which it has already once made that small. */
+const LOOKED_AT: Readonly<Record<PictureKind, number>> = { paper: 1, print: 4 };
+/** So many painted pictures are kept: more than are ever seen at once. */
+const MOST_KEPT = 48;
 
 /** How the sheets seen from across the camp are painted, in pixels: as `parchmentBoard.css` lays out those on the page, in pixels as large as those of a name's letters there. */
 const FROM_AFAR: Omit<SheetStyle, "fonts" | "finish"> = {
@@ -43,6 +45,8 @@ export class PixelSheets implements SheetDrawing {
   readonly className = "in-pixels";
   private readonly tools: PaintTools;
   private readonly pixelSize: number;
+  /** What has been painted for the page, by picture, kind and size: the same sheets are laid out again and again, and whoever goes to read them waits for the painting. */
+  private readonly painted = new Map<string, HTMLCanvasElement>();
 
   /** `pixelSize`: how many page pixels wide an art pixel is. */
   constructor(tools: PaintTools, pixelSize: number) {
@@ -86,23 +90,33 @@ export class PixelSheets implements SheetDrawing {
       const context = canvas.getContext("2d");
       const scale = kind === "paper" ? null : Math.min(room.wide / image.naturalWidth, room.high / image.naturalHeight);
       const size = scale === null ? room : { wide: Math.max(1, Math.round(image.naturalWidth * scale)), high: Math.max(1, Math.round(image.naturalHeight * scale)) };
-      context?.drawImage(this.pixelArt(image, kind, size.wide, size.high), Math.round((room.wide - size.wide) / 2), Math.round((room.high - size.high) / 2));
+      context?.drawImage(this.paintedOnce(url, image, kind, size.wide, size.high), Math.round((room.wide - size.wide) / 2), Math.round((room.high - size.high) / 2));
     };
     this.tools.loadImage(url).then((image) => new ResizeObserver(() => draw(image)).observe(canvas)).catch((error: unknown) => console.warn("A sheet couldn't be drawn in pixels", error));
     return canvas;
   }
 
+  /** The same as `pixelArt`, painted only the first time it is asked for. */
+  private paintedOnce(url: string, picture: CanvasImageSource, kind: PictureKind, wide: number, high: number): HTMLCanvasElement {
+    const key = [url, kind, wide, high].join(" ");
+    const art = this.painted.get(key) ?? this.pixelArt(picture, kind, wide, high);
+    if (this.painted.size >= MOST_KEPT) this.painted.clear();
+    this.painted.set(key, art);
+    return art;
+  }
+
   /** A picture as pixel art so many pixels wide and high. */
   private pixelArt(picture: CanvasImageSource, kind: PictureKind, wide: number, high: number): HTMLCanvasElement {
     const { makeCanvas } = this.tools;
-    const large = makeCanvas(wide * LOOKED_AT, high * LOOKED_AT);
+    const across = LOOKED_AT[kind];
+    const large = makeCanvas(wide * across, high * across);
     const art = makeCanvas(wide, high);
     const [from, to] = [large.getContext("2d", { willReadFrequently: true }), art.getContext("2d")];
     if (!from || !to) return art;
     from.imageSmoothingQuality = "high";
     from.drawImage(picture, 0, 0, large.width, large.height);
     const seen = from.getImageData(0, 0, large.width, large.height);
-    const { bytes } = pixelled({ wide: large.width, high: large.height, bytes: seen.data }, LOOKED_AT, PAINTS[kind]);
+    const { bytes } = pixelled({ wide: large.width, high: large.height, bytes: seen.data }, across, PAINTS[kind]);
     const made = to.createImageData(wide, high);
     made.data.set(bytes);
     to.putImageData(made, 0, 0);

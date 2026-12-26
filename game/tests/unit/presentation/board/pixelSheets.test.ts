@@ -58,6 +58,24 @@ describe("the missions' sheets as pixel art", () => {
     expect(sizeNow(print)).toEqual([50, 30]);
   });
 
+  it("paints a print once for each size it is seen in, however often its sheet is laid out", async () => {
+    const { paint, made } = recordingTools(recordingContext().context);
+    const sheets = new PixelSheets(paint, PIXEL);
+    room = { wide: 300, high: 210 };
+    const laidOut = async () => {
+      resized = [];
+      sheets.print("vault.webp");
+      await settled();
+      const before = made.length;
+      for (const tell of resized) tell();
+      return made.length - before;
+    };
+    expect(await laidOut()).toBeGreaterThan(0);
+    expect(await laidOut()).toBe(0);
+    room = { wide: 150, high: 90 };
+    expect(await laidOut()).toBeGreaterThan(0);
+  });
+
   it("says so and leaves the sheet as it is when a picture can't be loaded", async () => {
     const warned = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const { paint } = recordingTools(recordingContext().context);

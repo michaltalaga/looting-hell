@@ -2,7 +2,7 @@ import type { BoardScreenModel, MissionCardModel, MissionOfferModel } from "../.
 import type { Emit } from "../elements";
 import { actionButton, el } from "../elements";
 import { withGold } from "../goldText";
-import type { LaidBoard, MissionBoardView, MissionPictures, SheetStrip } from "./missionBoardView";
+import type { LaidBoard, MissionBoardView, MissionPictures, Point, SheetStrip } from "./missionBoardView";
 import { OpenSheet } from "./openSheet";
 import type { SheetDrawing } from "./sheetDrawing";
 import { SheetFlight } from "./sheetFlight";
@@ -34,12 +34,16 @@ export class ParchmentBoard implements MissionBoardView {
       sheets,
       actionButton(model.back, emit, "button button-quiet quest-board-back"),
     );
-    open.closeFrom(element);
+    let beside: (at: Point) => void = () => undefined;
+    open.closeFrom(element, (at) => beside(at));
     const flight = new SheetFlight(element, places.map(({ sheet }) => sheet));
     return {
       element,
       sheets,
       follow: (nailed, way) => flight.follow(nailed, way),
+      onBeside: (told) => {
+        beside = told;
+      },
       keepPlaces: () => {
         open.close();
         flight.keepPlaces();

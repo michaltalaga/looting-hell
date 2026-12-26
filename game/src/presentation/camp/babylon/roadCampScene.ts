@@ -1,9 +1,10 @@
 import { Scene, Vector3 } from "@babylonjs/core";
-import type { AbstractEngine, Matrix } from "@babylonjs/core";
+import type { AbstractEngine, Camera, Matrix } from "@babylonjs/core";
 import { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { ReadModel } from "../../battle/babylon/modelLibrary";
 import { retireEngine } from "../../battle/babylon/retireEngine";
-import type { Corners } from "../../dom/board/missionBoardView";
+import type { Corners, Point } from "../../dom/board/missionBoardView";
+import { isWithin } from "../../dom/board/perspective";
 import { hearCameraKeys, HeldKeys } from "../../dom/cameraKeys";
 import { el } from "../../dom/elements";
 import { isSameTarget } from "../campScene";
@@ -15,7 +16,7 @@ import { COMING_IN } from "../road/campView";
 import { CEMETERY_GATE } from "../road/cemetery";
 import { listenForDrags } from "../../dom/dragging";
 import type { PointerPlace } from "../../dom/dragging";
-import { BOARD, readingSpot } from "../road/missionBoard";
+import { BOARD, plankCorners, readingSpot } from "../road/missionBoard";
 import type { Room } from "../road/missionBoard";
 import { missionBoardOf } from "../road/gathering";
 import type { GroundPoint } from "../road/ground";
@@ -199,6 +200,7 @@ class RoadCampScene implements CampScene {
         if (atOnce) this.endVisit();
       });
     },
+    isAt: (at) => this.isOnPlanks(at),
   };
 
   show(model: CampSceneModel): void {
@@ -325,20 +327,33 @@ class RoadCampScene implements CampScene {
     const visit = this.visit;
     if (!visit) return;
     const { way, camera, fromSpot } = stage.camera;
-    const seenWith = (look: Matrix) => {
-      const seen = seenBy(camera, look, this.element.clientWidth, this.element.clientHeight);
-      return (corners: readonly Vector3[]) => {
-        const points = corners.map(seen);
-        return points.includes(null) ? null : (points as unknown as Corners);
-      };
-    };
-    const [now, close] = [seenWith(lookOf(camera)), seenWith(fromSpot)];
+    const [now, close] = [this.cornersSeen(camera, lookOf(camera)), this.cornersSeen(camera, fromSpot)];
     const nailed = (stage.sheets?.corners ?? []).flatMap((corners) => {
       const last = close(corners);
       return last ? [{ now: now(corners), close: last }] : [];
     });
     stage.sheets?.setShown(!visit.sheets.follow(nailed, way));
     if (visit.back && way === 0) this.endVisit();
+  }
+
+  /** Finds where in the view the corners of something are seen, or null while any of them isn't before the viewer. */
+  private cornersSeen(camera: Camera, look: Matrix): (corners: readonly Vector3[]) => Corners | null {
+    const seen = seenBy(camera, look, this.element.clientWidth, this.element.clientHeight);
+    return (corners) => {
+      const points = corners.map(seen);
+      return points.includes(null) ? null : (points as unknown as Corners);
+    };
+  }
+
+  /** Whether the planks of the mission board are seen at a point of the window. */
+  private isOnPlanks(at: Point): boolean {
+    const board = missionBoardOf(this.look.gathering);
+    if (!board || !this.stage) return false;
+    const ground = groundUnderfoot(this.stage.plan, board);
+    const { camera } = this.stage.camera;
+    const corners = this.cornersSeen(camera, lookOf(camera))(plankCorners(board).map(({ x, y, z }) => new Vector3(x, ground + y, z)));
+    const { left, top } = this.element.getBoundingClientRect();
+    return corners !== null && isWithin(corners, { x: at.x - left, y: at.y - top });
   }
 
   /** The viewer is back on the road, or no longer looks. */

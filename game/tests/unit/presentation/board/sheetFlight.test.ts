@@ -60,11 +60,11 @@ describe("the sheets on the way between a scene's board and where they are read"
   it("fade in right over those nailed to the board, and hide them before leaving the board", () => {
     expect(flight.follow([NAILED], 0)).toBe(false);
     expect(seen()).toBe(0);
-    expect(flight.follow([NAILED], 0.2)).toBe(false);
+    expect(flight.follow([NAILED], 0.15)).toBe(false);
     expect(seen()).toBeGreaterThan(0);
     expect(seen()).toBeLessThan(1);
     expectAt(NOW);
-    expect(flight.follow([NAILED], 0.35)).toBe(true);
+    expect(flight.follow([NAILED], 0.28)).toBe(true);
     expect(seen()).toBe(1);
     expectAt(NOW);
   });
@@ -99,7 +99,7 @@ describe("the sheets on the way between a scene's board and where they are read"
     middle = { x: MIDDLE.x, y: MIDDLE.y + 500 };
     flight.follow([{ now: NAILED.close, close: NAILED.close }], 0.99999);
     expectAt(READ);
-    flight.follow([NAILED], 0.3);
+    flight.follow([NAILED], 0.25);
     expectAt(NOW);
   });
 });

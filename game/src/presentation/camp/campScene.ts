@@ -1,6 +1,6 @@
 import type { FigureModel } from "../../application/figures";
 import type { ImprovementStatus, MissionCardModel } from "../../application/view/viewModel";
-import type { LaidBoard, SheetStrip } from "../dom/board/missionBoardView";
+import type { LaidBoard, Point, SheetStrip } from "../dom/board/missionBoardView";
 import type { CampListener } from "./campMoments";
 import type { CampLook, Likeness } from "./road/campLook";
 import type { Room } from "./road/missionBoard";
@@ -101,6 +101,8 @@ export interface StandingBoard {
   comeUp(sheets: SheetsOver, atOnce: boolean): Promise<void>;
   /** Lets the viewer walk back to where they were, the sheets following again, or has them there at once; resolves once those are of no more use. */
   goBack(atOnce: boolean): Promise<void>;
+  /** Whether its planks are what is seen at a point of the window. */
+  isAt(at: Point): boolean;
 }
 
 /**

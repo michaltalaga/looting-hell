@@ -7,6 +7,15 @@ export const PLANKS = { wide: 4, high: 1.38, middle: 1.68, out: 0.075 } as const
 /** How wide the whole board is and how high its planks reach, in metres. */
 export const BOARD = { wide: 4.9, high: 2.55 } as const;
 
+/** Where the corners of its planks are, clockwise from the top left one as one looks at them: `y` is how high over the ground it stands on. */
+export function plankCorners(board: Standing): readonly { readonly x: number; readonly y: number; readonly z: number }[] {
+  const [low, high, side] = [PLANKS.middle - PLANKS.high / 2, BOARD.high, BOARD.wide / 2];
+  return [[-side, high], [side, high], [side, low], [-side, low]].map(([right = 0, y = 0]) => {
+    const { x, z } = besideOf(board, { x: right, out: PLANKS.out, turn: 0 });
+    return { x, y, z };
+  });
+}
+
 /** A sheet is never wider than this, in metres, and hangs this share of its width from the next. */
 const SHEET = { ratio: SHEET_RATIO, widest: 0.95, apart: 0.09 } as const;
 

@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Mock } from "vitest";
+import type { Point } from "../../../../src/presentation/dom/board/missionBoardView";
 import { OpenSheet } from "../../../../src/presentation/dom/board/openSheet";
 import type { SheetPlace } from "../../../../src/presentation/dom/board/openSheet";
 
 let board: HTMLElement;
 let sheets: OpenSheet;
 let places: readonly SheetPlace[];
+let beside: Mock<(at: Point) => void>;
 
 function placeOn(parent: HTMLElement): SheetPlace {
   const place = document.createElement("div");
@@ -31,7 +34,8 @@ describe("a mission's details, under its sheet", () => {
     sheets = new OpenSheet();
     places = [placeOn(board), placeOn(board)];
     for (const place of places) sheets.add(place);
-    sheets.closeFrom(board);
+    beside = vi.fn();
+    sheets.closeFrom(board, beside);
   });
 
   it("slide out at a click on the sheet, one mission's at a time, and back at another", () => {
@@ -56,6 +60,22 @@ describe("a mission's details, under its sheet", () => {
     places[0]?.button.click();
     sheets.close();
     expect(open()).toEqual([]);
+  });
+
+  it("are what a click beside them is for while any lie open; the next one is told of, with where it was, but not one on a button", () => {
+    const back = document.createElement("button");
+    board.append(back);
+    const click = () => board.dispatchEvent(new MouseEvent("click", { clientX: 30, clientY: 40, bubbles: true }));
+    places[0]?.button.click();
+    click();
+    expect(open()).toEqual([]);
+    expect(beside).not.toHaveBeenCalled();
+    click();
+    expect(beside).toHaveBeenCalledExactlyOnceWith({ x: 30, y: 40 });
+    back.click();
+    places[1]?.button.click();
+    places[1]?.details.click();
+    expect(beside).toHaveBeenCalledOnce();
   });
 
   it("go at Escape before that means anything else, and leave the keyboard on their sheet", () => {

@@ -1,5 +1,5 @@
 import type { BoardScreenModel, CampScreenModel, RosterRowModel } from "../../application/view/viewModel";
-import type { LaidBoard, MissionBoardView } from "../dom/board/missionBoardView";
+import type { LaidBoard, MissionBoardView, Point } from "../dom/board/missionBoardView";
 import { PICKED } from "../dom/clicks";
 import type { Emit } from "../dom/elements";
 import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
@@ -108,6 +108,7 @@ export class CampScreen {
     this.putAwayLeft();
     this.laid = this.missions.board(board, emit);
     this.goBack = () => emit(board.back.intent);
+    this.laid.onBeside((at) => this.leaveBeside(at));
     if (isNew) this.reading = "planks";
     this.element.append(this.laid.element);
     this.ensureScene(board.camp);
@@ -228,6 +229,13 @@ export class CampScreen {
       if (this.left === laid) this.putAwayLeft();
     }).catch((error: unknown) => console.warn("The mission board couldn't be left", error));
     this.showReading();
+  }
+
+  /** Whoever clicks beside the board they stand before goes back into the camp. */
+  private leaveBeside(at: Point): void {
+    if (this.reading !== "there" || this.scene?.board?.isAt(at) !== false) return;
+    this.element.dispatchEvent(new Event(PICKED, { bubbles: true }));
+    this.goBack?.();
   }
 
   private putAwayLeft(): void {

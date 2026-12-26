@@ -31,6 +31,8 @@ export interface LaidBoard {
    * sheets lie in the places they are read in. Says whether they hide the scene's own.
    */
   follow(nailed: readonly SheetSight[], way: number): boolean;
+  /** Has `beside` told where in the window every click beside the sheets was, but for one that only puts away what lies open. */
+  onBeside(beside: (at: Point) => void): void;
   /** To be told when the player leaves, before the page is drawn again: the sheets go back to the board from where they lie now. */
   keepPlaces(): void;
 }
