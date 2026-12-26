@@ -45,6 +45,16 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(PIXEL)], ["squ
     expect(engines).toHaveLength(0);
   });
 
+  it("takes a square picture of a relic alone, and none of coin", async () => {
+    const studio = new CampStudio(makeCanvas, read, studioArt);
+    expect(await studio.relic(LOOK, "toe", null)).toMatch(/^[1-9]\d* meshes$/);
+    expect(sizes).toHaveLength(1);
+    expect(sizes[0]?.[0]).toBe(sizes[0]?.[1]);
+    expect(engines[0]?.isDisposed).toBe(true);
+    expect(await studio.relic(LOOK, "gold", null)).toBeNull();
+    expect(engines).toHaveLength(1);
+  });
+
   it("takes none where nothing can be drawn", async () => {
     const failing: StudioCanvasFactory = () => {
       throw new Error("no WebGL");

@@ -3,7 +3,7 @@ import { KeptPictures } from "../../../../src/presentation/camp/keptPictures";
 import type { PictureTaker } from "../../../../src/presentation/camp/keptPictures";
 import { LOOK, whoIsIn, WOMAN } from "./campFixtures";
 
-const taker = { fighter: vi.fn<PictureTaker["fighter"]>(() => Promise.resolve("fighter.png")) };
+const taker = { fighter: vi.fn<PictureTaker["fighter"]>(() => Promise.resolve("fighter.png")), relic: vi.fn<PictureTaker["relic"]>(() => Promise.resolve("relic.png")) };
 /** A place on the page, laid out at a size and wanted for as long as it is said to be. */
 const place = (isWanted: () => boolean, width = 300, height = 200) => ({ isWanted, laidOut: () => Promise.resolve({ width, height }) });
 const wanted = place(() => true);
@@ -32,7 +32,7 @@ describe("pictures of the camp", () => {
 
   it("takes one at a time, and leaves out those nobody waits for any more until they are asked for again", async () => {
     const taken: ((url: string) => void)[] = [];
-    const slow = { fighter: () => new Promise<string>((resolve) => taken.push(resolve)) };
+    const slow = { ...taker, fighter: () => new Promise<string>((resolve) => taken.push(resolve)) };
     const pictures = new KeptPictures(() => Promise.resolve(slow));
     let inCamp = true;
     const whileInCamp = place(() => inCamp);
@@ -76,6 +76,12 @@ describe("pictures of the camp", () => {
     await toFit.fighter(LOOK, { recruitId: "rioter" }, false, wanted);
     await toFit.fighter(LOOK, { recruitId: "rioter" }, false, small);
     expect(taker.fighter.mock.calls).toEqual([[LOOK, { recruitId: "rioter" }, false, { width: 300, height: 200 }], [LOOK, { recruitId: "rioter" }, false, { width: 150, height: 100 }]]);
+  });
+
+  it("takes a relic's once too, to fit its place, and none of loot with no model", async () => {
+    const pictures = new KeptPictures(() => Promise.resolve(taker), "made to fit");
+    expect([await pictures.relic(LOOK, "toe", wanted), await pictures.relic(LOOK, "toe", wanted), await pictures.relic(LOOK, "gold", wanted)]).toEqual(["relic.png", "relic.png", null]);
+    expect(taker.relic.mock.calls).toEqual([[LOOK, "toe", { width: 300, height: 200 }]]);
   });
 
   it("has none of a fighter with no figure, nor where none can be taken, and goes on with the next", async () => {

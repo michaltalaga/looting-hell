@@ -30,7 +30,7 @@ const MODEL: AftermathScreenModel = {
   summary: "Beat the millers after 3 rounds.",
   battlefield: null,
   abilities: [],
-  underdog: { amount: "+20 gold", text: "The weaker band." },
+  underdog: "The weaker band.",
   fellLabel: "3 of 5 fell",
   succession: "Fighter e takes over",
   fallen: [{ ...fallen("c", "dead"), growth: null }, fallen("b", "wounded"), fallen("a", "recovered")],
@@ -52,10 +52,10 @@ let pace: ChoiceOption<TellingPace>;
 let screen: AfterBattleScreen;
 
 /** A view that writes down what it is told, and lays out the tags; what it acts out takes it no time. */
-const written: AfterBattleViewMaker = (_setting, fought, loot) => {
+const written: AfterBattleViewMaker = (_setting, fought, { loot, sum }) => {
   shown = fought;
   const element = document.createElement("div");
-  element.append(...fought.map(({ tag }) => tag));
+  element.append(...(loot.length > 0 ? [sum] : []), ...fought.map(({ tag }) => tag));
   const tell = (what: string) => {
     told.push(what);
     return Promise.resolve();
@@ -100,6 +100,8 @@ const askAll = async (ids: readonly string[]) => {
 const tag = (id: string) => screen.element.querySelector<HTMLButtonElement>(`button[data-fighter="${id}"]`) as HTMLButtonElement;
 const button = (words: string) => [...screen.element.querySelectorAll<HTMLButtonElement>("button")].find(({ textContent }) => textContent?.includes(words));
 const phase = () => screen.element.dataset["phase"];
+/** The relic seen over the sum, by its picture. */
+const relicSeen = () => screen.element.querySelector(".takings-relic.landed img")?.getAttribute("src") ?? null;
 const total = () => screen.element.querySelector('[data-testid="aftermath-total"]')?.textContent;
 const revealed = () => [...screen.element.querySelectorAll<HTMLElement>("[data-fate]")].map(({ dataset }) => `${dataset["fighter"]} ${dataset["fate"]}`);
 
@@ -220,11 +222,16 @@ describe("the screen after a battle", () => {
     expect(total()).toBe("0");
     land(0, 0.5);
     expect(total()).toBe("30");
+    expect(relicSeen()).toBeNull();
     land(1, 1);
     expect(total()).toBe("120");
+    // A relic is seen, not named; nor is coin, which the sum's own sign says.
+    expect(relicSeen()).toBe("toe.png");
+    expect(screen.element.querySelector('[data-testid="takings"]')?.textContent).toBe("120");
     landedAll();
     await vi.advanceTimersByTimeAsync(A_WHILE);
     expect(total()).toBe("170");
+    expect(relicSeen()).toBeNull();
     // Told late of something that landed, it counts nothing twice.
     land(0, 0.5);
     expect(total()).toBe("170");
@@ -294,6 +301,12 @@ describe("the screen after a battle", () => {
     expect(screen.element.querySelector('[data-testid="takings"]')?.textContent).toContain("Nothing was carried off");
     button("Back")?.click();
     expect(left).toBe(1);
+  });
+
+  it("counts a bonus that came with no loot, as there is no chest to count it over", async () => {
+    await open({ ...MODEL, fallen: [], loot: [], total: { ...MODEL.total, funds: 20 } });
+    await vi.advanceTimersByTimeAsync(A_WHILE);
+    expect(screen.element.querySelector(".after-battle-foot [data-testid='aftermath-total']")?.textContent).toBe("20");
   });
 
   it("keeps all there is to know behind a button", async () => {

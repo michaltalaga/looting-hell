@@ -60,6 +60,7 @@ describe("games screen in the DOM", () => {
             pictured.push([warband, whoIsIn(likeness), recovering]);
             return Promise.resolve(null);
           },
+          relic: () => Promise.resolve(null),
         },
       }),
     });

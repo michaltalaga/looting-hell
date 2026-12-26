@@ -15,7 +15,7 @@ import type { Standing } from "../../camp/road/ground";
 import { GateStage } from "../../gate/babylon/gateStage";
 import type { GatePlay } from "../../gate/babylon/gateStage";
 import { FIRST_ROW } from "../../gate/gateGround";
-import type { AfterBattleView, AfterBattleViewMaker, Fought, Landed, Spoil } from "../afterBattleView";
+import type { AfterBattleView, AfterBattleViewMaker, Fought, Haul, Landed, Spoil } from "../afterBattleView";
 import { lineUp } from "../lineUp";
 import type { LineUp } from "../lineUp";
 import { scarred } from "../scarred";
@@ -39,12 +39,14 @@ const POCKET_HAND = "hand_l";
 const CHEST_FULL = 1.1;
 const RISE_WITHIN = 9;
 const RISEN_FOR = 2;
+/** What the loot came to hangs this high over the chest's foot, in metres: clear of its open lid and of what falls in. */
+const SUM_HIGH = 1;
 /** Loot that lay in the chest before anybody looked fell in this long ago, in seconds. */
 const LONG_AGO = 60;
 
 /** Everybody in 3D on the road before the gate of Hell, in the style the camp is drawn in: the fallen lie in front, the others stand behind them. */
 export function bandAtGate(drawing: CampDrawnWith): AfterBattleViewMaker {
-  return ({ look }: CampSetting, fought, loot) => new BandAtGate(drawing, look, fought, loot);
+  return ({ look }: CampSetting, fought, haul) => new BandAtGate(drawing, look, fought, haul);
 }
 
 class BandAtGate implements AfterBattleView, GatePlay {
@@ -53,6 +55,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
   private readonly look: CampLook;
   private readonly fought: readonly Fought[];
   private readonly loot: readonly Spoil[];
+  private readonly sum: HTMLElement;
   private readonly stage: GateStage;
   private readonly spoils: Spoils;
   private readonly souls: DepartingSouls;
@@ -67,10 +70,11 @@ class BandAtGate implements AfterBattleView, GatePlay {
   /** Whose fate has been seen. */
   private readonly known: Set<string>;
 
-  constructor(drawing: CampDrawnWith, look: CampLook, fought: readonly Fought[], loot: readonly Spoil[]) {
+  constructor(drawing: CampDrawnWith, look: CampLook, fought: readonly Fought[], { loot, sum }: Haul) {
     this.look = look;
     this.fought = fought;
     this.loot = loot;
+    this.sum = sum;
     this.known = new Set(fought.filter(({ fate }) => fate !== null).map(({ id }) => id));
     let open = () => {};
     this.opened = new Promise((resolve) => {
@@ -196,6 +200,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
       const { tall, wide } = isDown(stance.pose) ? TAKES.lying : TAKES.standing;
       overlay.lay(tag, this.stage.footOf(stance), tall, wide);
     }
+    if (this.loot.length > 0) overlay.lay(this.sum, this.stage.footOf(this.line.chest).add(new Vector3(0, SUM_HIGH, 0)), 0);
   }
 
   /** Everybody finds their place for the picture's shape; once they are seen, they keep it. */
