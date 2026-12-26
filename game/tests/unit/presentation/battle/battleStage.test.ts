@@ -9,6 +9,7 @@ import { BAKE_FPS, bakeBody, partName } from "../../../../src/presentation/battl
 import { BattleStage } from "../../../../src/presentation/battle/babylon/battleStage";
 import { BoardView } from "../../../../src/presentation/battle/babylon/boardView";
 import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
+import { FALLS } from "../../../../src/presentation/battle/babylon/falls";
 import { FighterCrowd } from "../../../../src/presentation/battle/babylon/fighterCrowd";
 import { InstanceBatch } from "../../../../src/presentation/battle/babylon/instanceBatch";
 import { Markers } from "../../../../src/presentation/battle/babylon/markers";
@@ -35,6 +36,7 @@ const STEP = 1 / 60;
 const FILES: Record<string, Uint8Array> = {
   [modelPath("bodies", "man")]: tinyFigure(),
   [modelPath("bodies", "reeling")]: tinyFigure(["body"], undefined, undefined, ["idle", "walk", "hit", "death"]),
+  [modelPath("bodies", "falling")]: tinyFigure(["body"], undefined, undefined, ["idle", ...FALLS]),
   [modelPath("parts", "club")]: tinyPart(),
   [modelPath("props", "house")]: tinyPart(HOUSE_WIDTH),
   [modelPath("props", "broken")]: new Uint8Array([1, 2, 3]),
@@ -48,6 +50,8 @@ const LOOK: FighterLook = { body: "man", skin: "#c08060", head: null, hat: null,
 const FIGURE = figureOf(LOOK, modelUrl, () => null) as FighterFigure;
 /** One that has a clip for being hit. */
 const REELING: FighterFigure = { ...FIGURE, body: modelPath("bodies", "reeling") };
+/** One that can fall every way there is. */
+const FALLING: FighterFigure = { ...FIGURE, body: modelPath("bodies", "falling") };
 /** The tiny figure holds its club at the one socket it has. */
 const HOLDING: FighterFigure = { ...FIGURE, held: [{ model: modelPath("parts", "club"), bone: "socket_hand_r", fit: null }, { model: modelPath("parts", "club"), bone: "socket_none", fit: null }] };
 /** The club raised half a metre along the socket's own up. */
@@ -333,6 +337,51 @@ describe("the fighter crowd", () => {
     crowd.draw([fallen], () => FIGURE, 31.3);
     expect(crowd.poseOf("a", FIGURE)!.row).toBe(held);
     crowd.dispose();
+  });
+
+  describe("lays two who die on one spot", () => {
+    const standing = [fighterOf("mob-f1", "south"), fighterOf("mob-f2", "south", { at: { x: 5, z: 5 } })];
+    const lying = standing.map((fighter) => ({ ...fighter, at: { x: 10, z: 10 }, activity: "down" as const }));
+    const order = { fallen: ["mob-f2", "mob-f1"] };
+    /** Which clip each of them shows, on which of its rows and how it is turned. */
+    const shown = (crowd: FighterCrowd) => lying.map(({ id }) => {
+      const { row, turn, body } = crowd.poseOf(id, FALLING)!;
+      const [clip, { start, end }] = [...body.clips].find(([, rows]) => row >= rows.start && row <= rows.end)!;
+      return { clip, isOver: row === end, isStarting: row === start, turn };
+    });
+
+    it("in two ways, each going down from its first moment to its last", async () => {
+      const { crowd } = await crowdWith(standing, FALLING);
+      crowd.draw(lying, () => FALLING, 10, order);
+      expect(shown(crowd).every(({ isStarting }) => isStarting)).toBe(true);
+      crowd.draw(lying, () => FALLING, 30, order);
+      const [one, other] = shown(crowd);
+      expect([one!.isOver, other!.isOver]).toEqual([true, true]);
+      expect(one!.clip).not.toBe(other!.clip);
+      expect(one!.turn).not.toBeCloseTo(0);
+    });
+
+    it("the same way in a crowd made anew, where they lie already and don't fall again", async () => {
+      const { crowd } = await crowdWith(standing, FALLING);
+      crowd.draw(lying, () => FALLING, 10, order);
+      crowd.draw(lying, () => FALLING, 30, order);
+      const scene = new Scene(engine);
+      const anew = new FighterCrowd(scene, new ModelLibrary(scene, read));
+      for (const time of [40, 40.1]) {
+        anew.draw(lying, () => FALLING, time, order);
+        await anew.settled();
+      }
+      expect(shown(anew)).toEqual(shown(crowd));
+    });
+
+    it("and stands them up again when their deaths are gone back on", async () => {
+      const { crowd } = await crowdWith(standing, FALLING);
+      crowd.draw(lying, () => FALLING, 10, order);
+      crowd.draw(lying, () => FALLING, 30, order);
+      crowd.draw(standing, () => FALLING, 30.1);
+      expect(shown(crowd).map(({ clip }) => clip)).toEqual(["idle", "idle"]);
+      expect(crowd.poseOf("mob-f1", FALLING)!.turn).toBeCloseTo(0);
+    });
   });
 
   describe("shows a fighter whom a blow wounds", () => {

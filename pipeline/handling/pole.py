@@ -1,7 +1,7 @@
 """A long weapon on a pole, its blade far ahead of the hands: the right hand behind, the left one ahead."""
 from dataclasses import replace
 
-from both_hands import dodge, get_up, knockback
+from both_hands import dodge, falls, get_up, knockback
 from jog import JOG
 from motion import Drop, Moment, Move
 from standing import look, shift
@@ -40,6 +40,7 @@ MOVES = {
         loops=False,
         **HELD,
     ),
+    **falls("pole", STOOD, follows=0, **HELD),
     "pole-hit": hit(STOOD, CARRIED, HUGGED, **HELD),
     "pole-dodge": dodge(STOOD, LEVELLED, **HELD),
     "pole-knockback": knockback(HUGGED, **HELD),

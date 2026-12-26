@@ -89,6 +89,8 @@ The board's view hears the battle's events beside its state, and shows a wound a
 
 Whoever is struck at turns to face the striker, and a blow that wounds shows at the moment it lands: it throws the wounded fighter back a step, folds it over and lets it up again (Michal, 25 December 2026), in every look. It is over before the computer's next fighter acts. A miss shows nothing yet, and a deadly blow goes straight to the fall.
 
+Two who died on one spot lay in the same pose, one hidden in the other (Michal, 26 December 2026). So whoever can has four ways to fall, each onto another side of where they stood, and turns as they fall: each takes the way that lays them best clear of those who lie there already, of whoever struck them down and of what stands on the board. It is only for show. The battle says no more than who fell in which order, so that it lays them the same way when it is drawn anew.
+
 ## A battle told in events, and going back (Michal, 25 December 2026)
 
 He wanted statistics of all that happens, and to rewind a battle, so a battle is told in events as the campaign is (`strategic-layer.md`, section 5), by the same chronicle: whatever changes the battle is an event that holds what came of every roll, and the events alone, played again from the start, make the same battle.

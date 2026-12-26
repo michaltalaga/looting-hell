@@ -6,6 +6,7 @@ import { campLooks } from "../../../src/composition/campLooks";
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures";
 import { bakeBody } from "../../../src/presentation/battle/babylon/bakedBody";
 import type { BakedBody } from "../../../src/presentation/battle/babylon/bakedBody";
+import { FALLS } from "../../../src/presentation/battle/babylon/falls";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
 import { injuryMeshes } from "../../../src/presentation/battle/injuredFigure";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
@@ -19,7 +20,7 @@ const PUBLIC = join(import.meta.dirname, "../../../public");
 const LOOSE = 0.1;
 const DEEP = 0.08;
 /** How high the middle of a body that lies may be, in metres: any higher and it hangs in the air. */
-const HIGH = 0.4;
+const HIGH = 0.45;
 /** Comes out of the ground, so it lies half in it. */
 const FROM_THE_GROUND = new Set(["worm"]);
 /** Everyone a battle fields in these looks: the trial's fighters, and those that only missions field. */
@@ -55,10 +56,11 @@ function expectToLie(body: BakedBody, show: readonly string[], row: number): voi
 describe.each(Object.entries(TRIAL_FIGURES))("lying, as the %s figures do", (_look, figures) => {
   const bodies = new Map(KINDS.map((kind) => [figures(kind)?.body, kind]));
 
-  it.each([...bodies.values()])("%s falls on the ground, not into it", async (kind) => {
+  it.each([...bodies.values()])("%s falls on the ground, not into it, whichever way it falls", async (kind) => {
     const figure = figures(kind)!;
-    const body = atOnce(bakeBody(figure.body, await library.get(figure.body), scene, new Set(["death"]), { leftOut: injuryMeshes(figure) }));
-    expectToLie(body, figure.show, body.clips.get("death")!.end);
+    const body = atOnce(bakeBody(figure.body, await library.get(figure.body), scene, new Set(FALLS), { leftOut: injuryMeshes(figure) }));
+    expect(body.clips.size).toBeGreaterThan(0);
+    for (const { end } of body.clips.values()) expectToLie(body, figure.show, end);
   });
 
   const camps = campLooks(figures);

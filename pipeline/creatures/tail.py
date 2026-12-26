@@ -29,6 +29,8 @@ class Tail:
     """How soon it stops swinging, a second."""
     sway: float = 0.16
     """How far it sways aside by itself, in radians a bone."""
+    weight: float = 150.0
+    """How strongly it is drawn to the ground once nothing holds it up any more, a second a second."""
 
     @property
     def names(self) -> list[str]:
@@ -43,15 +45,15 @@ class Tail:
             above = name
         return skeleton
 
-    def swinging(self, once: Sequence[str]) -> Finish:
-        """Adds the tail's turns to a move; `once` names the moves that don't repeat."""
+    def swinging(self, once: Sequence[str], limp: Sequence[str] = ()) -> Finish:
+        """Adds the tail's turns to a move; `once` names the moves that don't repeat, and `limp` those at whose end it has gone limp."""
 
         def finish(name: str, keys: Keys, skeleton: Skeleton) -> Keys:
-            return keys | self.turns(keys, skeleton, name not in once)
+            return keys | self.turns(keys, skeleton, name not in once, name in limp)
 
         return finish
 
-    def turns(self, keys: Keys, skeleton: Skeleton, repeats: bool) -> Keys:
+    def turns(self, keys: Keys, skeleton: Skeleton, repeats: bool, limp: bool) -> Keys:
         long = max(times[-1] for times, _ in keys.values())
         times = np.linspace(0, long, max(round(long * STEPS_A_SECOND), 2) + 1)
         parent = next(at for at, node in enumerate(skeleton.nodes) if node["name"] == self.parent)
@@ -62,7 +64,7 @@ class Tail:
         own = (ways / lengths[:, None]) @ rest[0][:3, :3]
         sides = holder[:, :3, :3] @ rest[0][0, :3]
         root = np.linalg.inv(rest[0]) @ rest[1][:, 3]
-        found = self.swung(holder, own, root, lengths, sides, times, repeats)
+        found = self.swung(holder, own, root, lengths, sides, times, repeats, limp)
         axes = [holder[:, :3, :3]]
         made = {}
         for number, name in enumerate(self.names):
@@ -71,7 +73,7 @@ class Tail:
             made[(name, "rotation")] = (times, continuous(turns))
         return made
 
-    def swung(self, holder: np.ndarray, own: np.ndarray, root: np.ndarray, lengths: np.ndarray, sides: np.ndarray, times: np.ndarray, repeats: bool) -> np.ndarray:
+    def swung(self, holder: np.ndarray, own: np.ndarray, root: np.ndarray, lengths: np.ndarray, sides: np.ndarray, times: np.ndarray, repeats: bool, limp: bool) -> np.ndarray:
         """Which way each of its bones points at each time."""
         step, count = times[1], len(own)
         pull = self.stiff * (1 - self.loose * np.arange(count) / max(count - 1, 1))[:, None]
@@ -81,7 +83,8 @@ class Tail:
             for frame, held in enumerate(holder):
                 beat = 2 * np.pi * times[frame] / times[-1] if repeats else 0
                 wanted = own @ held[:3, :3].T + self.sway * np.sin(beat - 0.7 * np.arange(count))[:, None] * sides[frame]
-                speed += step * (pull * (wanted - now) - self.drag * speed)
+                falls = np.array((0, -self.weight * times[frame] / times[-1] if limp else 0, 0))
+                speed += step * (pull * (wanted - now) - self.drag * speed + falls)
                 now = now + step * speed
                 now /= np.linalg.norm(now, axis=-1, keepdims=True)
                 now = off_ground(now, (held @ root)[1], lengths)

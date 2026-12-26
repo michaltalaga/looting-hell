@@ -15,7 +15,9 @@ KEYS_A_SECOND = 12
 HIPS = ("pelvis", "hips")
 # What the bones that hold things in the hands are called.
 HELD = "socket_hand"
-TRAVELLING = {"death", "knockback", "get-up"}
+# The ways a figure falls dead: the library's own, onto the back, and those made for it (`pipeline/handling/falls.py`).
+FALLS = ("death", "death-front", "death-side", "death-crumpled")
+TRAVELLING = {*FALLS, "knockback", "get-up"}
 # How far from its spot the hips may sway in the others, in metres.
 SWAY = 0.06
 # Which way fighters face, and which way parts held in a hand lie along its socket.

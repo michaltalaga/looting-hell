@@ -1,7 +1,7 @@
 """A sword for two hands: the right under its guard, the left at its pommel."""
 from dataclasses import replace
 
-from both_hands import dodge, get_up, knockback
+from both_hands import dodge, falls, get_up, knockback
 from jog import JOG
 from motion import Drop, Moment, Move
 from standing import look, shift
@@ -31,6 +31,7 @@ MOVES = {
         drops=Drop(0.5, 1.1, (-0.6, 0.03, -0.25), (-0.25, 0, 1), (1, 0, 0.25)),
         loops=False,
     ),
+    **falls("greatsword", SLOPED),
     "greatsword-hit": hit(SLOPED, CLUTCHED, CLUTCHED),
     "greatsword-dodge": dodge(SLOPED, RAISED),
     "greatsword-knockback": knockback(HUGGED),

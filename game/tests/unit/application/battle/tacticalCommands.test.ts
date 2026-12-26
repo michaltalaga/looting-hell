@@ -246,6 +246,7 @@ describe("striking", () => {
     expect(typesOf(felled)).toEqual(["struck", "strikeRolled", "fighterDown", "battleWon"]);
     const won = felled.state;
     expect(fighter(won, "x").activity).toBe("down");
+    expect(won.battle.fallen).toEqual(["x"]);
     expect(won.takedowns).toEqual({ a: 1 });
     expect(won.phase).toBe("over");
     expect(won.battle.winner).toBe("south");
@@ -326,6 +327,7 @@ describe("ending a battle by hand", () => {
     expect(state.battle.winner).toBe("south");
     expect(state.retreated).toBeNull();
     expect(state.battle.fighters.map(({ activity, woundsLeft }) => [activity, woundsLeft])).toEqual([["idle", 1], ["down", 0], ["down", 0]]);
+    expect(state.battle.fallen).toEqual(["b", "x"]);
     expect(state.injuries).toEqual({ b: "lost-eye" });
     expect(state.takedowns).toEqual({});
   });

@@ -7,13 +7,14 @@ import { figureScene, modelScene } from "../../../admin/lootingHell/looks/scenes
 import type { Describe } from "../../../admin/lootingHell/looks/scenes.ts";
 import { MODELS } from "../../../admin/lootingHell/models.ts";
 import { figuresIn } from "../../../admin/lootingHell/wardrobe/figures.ts";
+import { FALLS } from "../../../src/presentation/battle/babylon/falls.ts";
 import { standardRuleset } from "../../../src/rules/standard/standardRuleset.ts";
 import { FilesView, clipsOf, gamePixels, gameRecords } from "./gameFiles.ts";
 
 /** What everything that fights can do, whatever body it has. */
 const EVERYONES = ["idle", "walk", "run", "attack", "hit", "death"];
-/** What everyone dressed does besides, now and then as they stand about. */
-const ABOUT = ["idle-shift", "idle-look"];
+/** What everyone dressed does besides: now and then as they stand about, and to fall otherwise than those beside them. */
+const BESIDES = ["idle-shift", "idle-look", ...FALLS];
 
 const lootingHell = lootingHellContent(standardRuleset(), { problems: () => [] }, drawnDesign(), []);
 const records = await gameRecords(lootingHell);
@@ -55,7 +56,7 @@ describe("the moves a page can show", () => {
     expect(figures.length).toBeGreaterThan(0);
     for (const { id, figures: [figure], pixelArt, drawn } of figures) {
       const moves = figure?.moves?.map((move) => move.id) ?? [];
-      expect(moves, id).toEqual(expect.arrayContaining([...EVERYONES, ...ABOUT, "dodge", "knockback", "get-up"]));
+      expect(moves, id).toEqual(expect.arrayContaining([...EVERYONES, ...BESIDES, "dodge", "knockback", "get-up"]));
       for (const { model } of [...pixelArt, ...drawn]) expect(clipsOf(model).sort(), id).toEqual([...moves].sort());
     }
   });

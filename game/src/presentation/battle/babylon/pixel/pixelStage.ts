@@ -104,7 +104,7 @@ export class PixelStage implements GridStage {
     const seconds = Math.min(this.engine.getDeltaTime() / MS_PER_SECOND, LONGEST_STEP);
     if (state.board !== this.board) this.showBoard(state.board, frame);
     this.canvas.light.time += seconds;
-    this.crowd.draw(state.fighters, frame.figureOf, state.clock);
+    this.crowd.draw(state.fighters, frame.figureOf, state.clock, state);
     this.marks.draw(state.fighters, frame.sideIndex);
     this.follow(state.fighters, frame.chosen);
     this.placeCamera(state.board, seconds);

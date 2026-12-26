@@ -131,6 +131,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -302,6 +314,18 @@
       {
         "id": "death",
         "clip": "gun-death"
+      },
+      {
+        "id": "death-front",
+        "clip": "gun-death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "gun-death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "gun-death-crumpled"
       }
     ],
     "fleshless": false
@@ -444,6 +468,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -603,6 +639,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -749,6 +797,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -920,6 +980,18 @@
       {
         "id": "death",
         "clip": "greatsword-death"
+      },
+      {
+        "id": "death-front",
+        "clip": "greatsword-death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "greatsword-death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "greatsword-death-crumpled"
       }
     ],
     "fleshless": false
@@ -1059,6 +1131,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -1224,6 +1308,18 @@
       {
         "id": "death",
         "clip": "greatsword-death"
+      },
+      {
+        "id": "death-front",
+        "clip": "greatsword-death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "greatsword-death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "greatsword-death-crumpled"
       }
     ],
     "fleshless": false
@@ -1358,6 +1454,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -1519,6 +1627,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -1656,6 +1776,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -1807,6 +1939,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -1954,6 +2098,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -2107,6 +2263,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -2268,6 +2436,18 @@
       {
         "id": "death",
         "clip": "pole-death"
+      },
+      {
+        "id": "death-front",
+        "clip": "pole-death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "pole-death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "pole-death-crumpled"
       }
     ],
     "fleshless": false
@@ -2430,6 +2610,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -2585,6 +2777,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -2718,6 +2922,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -2851,6 +3067,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -3010,6 +3238,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -3175,6 +3415,18 @@
       {
         "id": "death",
         "clip": "pole-death"
+      },
+      {
+        "id": "death-front",
+        "clip": "pole-death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "pole-death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "pole-death-crumpled"
       }
     ],
     "fleshless": false
@@ -3346,6 +3598,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -3511,6 +3775,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -3636,6 +3912,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": true
@@ -3787,6 +4075,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -3933,6 +4233,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -4059,6 +4371,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -4199,6 +4523,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -4330,6 +4666,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -4489,6 +4837,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -4656,6 +5016,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -4756,6 +5128,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": true
@@ -4890,6 +5274,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -5027,6 +5423,18 @@
       {
         "id": "death",
         "clip": "death"
+      },
+      {
+        "id": "death-front",
+        "clip": "death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "death-crumpled"
       }
     ],
     "fleshless": false
@@ -5174,6 +5582,18 @@
       {
         "id": "death",
         "clip": "pole-death"
+      },
+      {
+        "id": "death-front",
+        "clip": "pole-death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "pole-death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "pole-death-crumpled"
       }
     ],
     "fleshless": false
@@ -5317,6 +5737,18 @@
       {
         "id": "death",
         "clip": "pole-death"
+      },
+      {
+        "id": "death-front",
+        "clip": "pole-death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "pole-death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "pole-death-crumpled"
       }
     ],
     "fleshless": false

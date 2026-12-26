@@ -181,7 +181,11 @@ export class StageView {
     const button = this.canvas.ownerDocument.createElement("button");
     button.type = "button";
     button.className = "choice";
-    button.textContent = move.label;
+    button.textContent = move.short ?? move.label;
+    if (move.short) {
+      button.title = move.label;
+      button.setAttribute("aria-label", move.label);
+    }
     button.setAttribute("aria-pressed", String(pressed));
     button.addEventListener("click", () => {
       stage.play(move.id);

@@ -1,7 +1,7 @@
 """A long gun, held in both hands: the right on the neck of its stock, the left under its barrel."""
 from dataclasses import replace
 
-from both_hands import dodge, get_up, knockback
+from both_hands import dodge, falls, get_up, knockback
 from jog import JOG
 from motion import Drop, Moment, Move
 from standing import look, shift
@@ -37,6 +37,7 @@ MOVES = {
         loops=False,
         **HELD,
     ),
+    **falls("gun", CARRIED, **HELD),
     "gun-hit": hit(CARRIED, CARRIED, CARRIED, **HELD),
     "gun-dodge": dodge(CARRIED, CARRIED, **HELD),
     "gun-knockback": knockback(CARRIED, **HELD),
