@@ -46,8 +46,8 @@ test("the band stands before the gate, and whoever is clicked steps forward, and
   await expect(page).toHaveScreenshot("team-3d.png", { ...KIT_LAYOUT, ...DRAWN });
   expect(await glowOfHell(page, musterView(page), DRAWN)).toBeGreaterThan(GLOW);
 
+  const near = await tallness(page, "Old Trui");
   await fighter(page, "Old Trui").click();
   await expect(fighter(page, "Old Trui")).toHaveAttribute("aria-pressed", "false");
-  const near = await tallness(page, "Old Trui");
   await expect.poll(() => tallness(page, "Old Trui"), DRAWN).toBeLessThan(near - 2);
 });

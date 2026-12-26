@@ -3,6 +3,8 @@ import { Matrix, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, Mesh, TargetCamera } from "@babylonjs/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
+import { keepsTime, neverJumps } from "../../../../src/presentation/camp/framePace";
+import type { FramePace } from "../../../../src/presentation/camp/framePace";
 import { roadCampScene } from "../../../../src/presentation/camp/babylon/roadCampScene";
 import type { CampMoment } from "../../../../src/presentation/camp/campMoments";
 import type { CampScene, CampSceneModel, CampTarget, SheetMaker, SheetsOver } from "../../../../src/presentation/camp/campScene";
@@ -39,6 +41,8 @@ const sheets: SheetMaker = (missions) => {
 let whereabouts: Whereabouts;
 /** Whether the player asked to be spared what moves. */
 let still: boolean;
+/** How the camp makes up for a frame that came late. */
+let pace: FramePace;
 let moments: CampMoment[];
 /** The part of the view that nothing is laid over. */
 let room: Room;
@@ -59,7 +63,7 @@ const WALK = 15;
 const GOES = 400;
 /** Faster than anybody walks, in metres a second. */
 const FASTEST = 2.5;
-const makeScene = () => roadCampScene({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still })({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts, (moment) => moments.push(moment), () => room);
+const makeScene = () => roadCampScene({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still, pace: (apart) => pace(apart) })({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts, (moment) => moments.push(moment), () => room);
 
 const draw = (frames = FRAMES) => stage.draw(frames, FRAME_TIME);
 const drawn = () => stage.scene;
@@ -116,6 +120,7 @@ beforeEach(() => {
   stage = new NullStage(SIZE.width, SIZE.height);
   whereabouts = new Whereabouts();
   still = false;
+  pace = neverJumps;
   moments = [];
   room = { left: 0, top: 0, wide: SIZE.width, high: SIZE.height };
   scene = makeScene();
@@ -127,10 +132,7 @@ afterEach(async () => {
   await stage.leave();
 });
 
-/** Every frame goes through a whole camp, which takes a busy machine a while. */
-const PATIENCE_MS = 15_000;
-
-describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the camp in %s", { timeout: PATIENCE_MS }, (_, drawnIn) => {
+describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the camp in %s", (_, drawnIn) => {
   beforeAll(() => {
     art = drawnIn;
   });
@@ -540,6 +542,20 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     const [there, light] = [spotOf(at('[data-fighter="b"]')), spotOf(at('[data-covers="fighter b"]'))];
     expect(there.x).toBeGreaterThan(light.x - 1);
     expect(there.x).toBeLessThan(light.right + 1);
+  });
+
+  it("has them there as soon for a program that sees two frames a second", async () => {
+    pace = keepsTime;
+    const [selected, halfASecond] = [{ kind: "fighter", id: "b" } as const, 500];
+    scene.show({ ...CAMP, selected });
+    await draw();
+    const bed = ringAt();
+    scene.show({ ...CAMP, selected, band: CAMP.band.map((member) => ({ ...member, recovering: false })) });
+    await stage.draw((GOES * FRAME_TIME) / halfASecond, halfASecond);
+    const place = ringAt();
+    expect(Vector3.Distance(place, bed)).toBeGreaterThan(3);
+    await draw(2);
+    expect(Vector3.Distance(ringAt(), place)).toBe(0);
   });
 
   it.each([

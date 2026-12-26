@@ -61,7 +61,7 @@ afterEach(() => {
 
 const show = async (works: BuildingWorks) => {
   sites.show("forge", works, PLOT);
-  await vi.waitFor(() => expect(models.loading).toBe(false));
+  await expect.poll(() => models.loading).toBe(false);
   await settle();
 };
 const pass = (seconds: number) => {

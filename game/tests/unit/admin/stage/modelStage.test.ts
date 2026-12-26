@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Color3, NullEngine, PBRMaterial, Vector3 } from "@babylonjs/core";
 import type { Mesh, TransformNode } from "@babylonjs/core";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { ModelLoader } from "../../../../admin/stage/figure.ts";
 import { ModelStage } from "../../../../admin/stage/modelStage.ts";
 import { FULL, pixelVersion } from "./fakeVersions.ts";
@@ -203,7 +203,7 @@ describe("the model stage", () => {
     const seen = () => slow.scene.meshes.filter((mesh) => mesh.isEnabled() && mesh.getTotalVertices() > 0 && mesh.name !== "ground").map((mesh) => mesh.name);
     await slow.show([{ model: "/coat.glb" }]);
     const showing = slow.show([{ model: "/figure.glb", attached: [{ model: "/part.glb", bone: "socket_hand_r" }] }]);
-    await vi.waitFor(() => expect(slow.scene.meshes.some((mesh) => mesh.name === "head")).toBe(true));
+    await expect.poll(() => slow.scene.meshes.some((mesh) => mesh.name === "head")).toBe(true);
     expect(seen()).toEqual(["coat"]);
     arrive(tinyPart());
     await showing;

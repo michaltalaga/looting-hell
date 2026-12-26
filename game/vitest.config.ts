@@ -1,7 +1,18 @@
 import { defineConfig } from "vitest/config";
 
+/**
+ * How long a unit test, or what runs before it, may take: only one that hangs should run out of it. Vitest's own 5 s and 10 s are
+ * too close: a test of 2 s in a cloud session took over 5 on a busy CI machine. Waiting longer costs a passing test nothing.
+ */
+const TIMEOUT_MS = 60_000;
+/** How long a test polls for something (`expect.poll`), so shorter than the test, which then says what never came. Not `vi.waitFor`: its 1 s can't be set for all tests at once. */
+const POLL_TIMEOUT_MS = 30_000;
+
 export default defineConfig({
   test: {
+    testTimeout: TIMEOUT_MS,
+    hookTimeout: TIMEOUT_MS,
+    expect: { poll: { timeout: POLL_TIMEOUT_MS } },
     include: ["tests/unit/**/*.test.ts"],
     environment: "node",
     coverage: {

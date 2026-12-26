@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NullEngine, Ray, Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh } from "@babylonjs/core";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
@@ -51,7 +51,7 @@ describe("looking about the camp", () => {
     const drawing = { spotlight: () => undefined, ring: () => undefined, stand: () => undefined, still: () => undefined, update: () => undefined, strike: () => undefined, stir: () => undefined };
     const stage = new CampStage(scene, plan, look, library, () => drawing as never, new Whereabouts(), { changed: () => undefined, rested: () => undefined, hear: () => undefined, clear: () => ({ right: 0, up: 0, wide: 1, high: 1 }), still: () => true });
     stage.build(improvements.map(({ id: buildingId, levels }) => building(buildingId, levels.length)));
-    await vi.waitFor(() => expect(stage.loading).toBe(false), 20_000);
+    await expect.poll(() => stage.loading).toBe(false);
     stage.update(0, ASPECT, true);
     const walls = stage.models.drawn.filter((mesh) => mesh.getTotalVertices() > 0 && isOfBuilding(mesh));
     expect(walls.length).toBeGreaterThanOrEqual(improvements.length);

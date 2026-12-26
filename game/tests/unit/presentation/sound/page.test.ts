@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PICKED } from "../../../../src/presentation/dom/clicks";
-import { isAutomated } from "../../../../src/presentation/sound/automatedBrowser";
+import { isAutomated } from "../../../../src/presentation/automatedBrowser";
 import { clicksHeard, onBackground, onTouch } from "../../../../src/presentation/sound/pageListeners";
 import { RecordingPlayer } from "../../support/recordingPlayer";
 

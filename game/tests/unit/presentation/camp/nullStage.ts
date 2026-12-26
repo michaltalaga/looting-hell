@@ -49,7 +49,7 @@ export class NullStage {
 
   /** Once the view is disposed of: waits until its engine is gone, and gives the page back. */
   async leave(): Promise<void> {
-    await vi.waitFor(() => expect(this.engine.isDisposed).toBe(true));
+    await expect.poll(() => this.engine.isDisposed).toBe(true);
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   }

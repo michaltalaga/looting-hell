@@ -39,17 +39,17 @@ describe("pictures of the camp", () => {
     const [first, second, third] = ["rioter", "hag", "brute"].map((recruitId) => pictures.fighter(APART, { recruitId }, false, whileInCamp));
     // Asked for by two, a picture is taken while either still waits.
     void pictures.fighter(APART, { recruitId: "brute" }, false, wanted);
-    await vi.waitFor(() => expect(taken).toHaveLength(1));
+    await expect.poll(() => taken).toHaveLength(1);
     inCamp = false;
     taken[0]?.("first.png");
     expect(await first).toBe("first.png");
     expect(await second).toBeNull();
-    await vi.waitFor(() => expect(taken).toHaveLength(2));
+    await expect.poll(() => taken).toHaveLength(2);
     taken[1]?.("third.png");
     expect(await third).toBe("third.png");
 
     const again = pictures.fighter(APART, { recruitId: "hag" }, false, wanted);
-    await vi.waitFor(() => expect(taken).toHaveLength(3));
+    await expect.poll(() => taken).toHaveLength(3);
     taken[2]?.("second.png");
     expect(await again).toBe("second.png");
   });

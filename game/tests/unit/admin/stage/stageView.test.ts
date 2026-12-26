@@ -47,14 +47,14 @@ describe("the stage on the page", () => {
     const drawable: (() => void)[] = [];
     vi.spyOn(ModelStage.prototype, "ready").mockImplementation(() => new Promise((resolve) => drawable.push(resolve)));
     const [first, second] = [opened().show([{ model: "/figure.glb" }], FULL), view!.show([{ model: "/figure.glb" }, { model: "/figure.glb" }], FULL)];
-    await vi.waitFor(() => expect(drawable).toHaveLength(1));
+    await expect.poll(() => drawable).toHaveLength(1);
     await first;
     expect(q(".stage").getAttribute("data-state")).toBe("loading");
     const third = view!.show([{ model: "/figure.glb" }], FULL);
     drawable[0]!();
     await second;
     expect(q(".stage").getAttribute("data-state")).toBe("loading");
-    await vi.waitFor(() => expect(drawable).toHaveLength(2));
+    await expect.poll(() => drawable).toHaveLength(2);
     drawable[1]!();
     await third;
     expect(q(".stage").getAttribute("data-state")).toBe("shown");
@@ -92,7 +92,7 @@ describe("the stage on the page", () => {
     expect(pixel.told).toMatchObject({ standing: 1, dressed: ["body body", "body head"] });
     // Making the move the other was asked for.
     expect(making()).toEqual(["Walk"]);
-    await vi.waitFor(() => expect(pixel.told.drawn).toBeGreaterThan(0));
+    await expect.poll(() => pixel.told.drawn).toBeGreaterThan(0);
     await view!.show([{ model: "/figure.glb", label: "Hag" }], FULL);
     expect(q(".stage").getAttribute("data-version")).toBe("full");
     expect(pixel.told.standing).toBe(0);
