@@ -1,5 +1,6 @@
 import { Matrix, Vector3 } from "@babylonjs/core";
 import type { Camera } from "@babylonjs/core";
+import { el } from "../../dom/elements";
 import { shareOf } from "../road/campView";
 import { outlineOf } from "./outline";
 
@@ -37,7 +38,7 @@ const SIGNS_DOWN = 0.9;
 const FAR_OFF = 1;
 /** What is pointed at is lit with all of its light from the first of these on, in metres, and with no less than this share of it from the second: a strong light would hide what the viewer went up to see. */
 const LIT = { far: 12, near: 5, least: 0.25 } as const;
-/** Of two things of a kind the nearer one is on top: from this, their distance from the viewer is taken, in metres. What covers a thing lies under every button, and a sign at the picture's edge over them all. */
+/** Of two things of a kind the nearer one is on top: from this, their distance from the viewer is taken, in metres. A sign at the picture's edge lies over every button. */
 const ON_TOP = { signs: 1500, buttons: 1000, coverings: 500 } as const;
 
 /** What turns places into the picture for whoever looks through the camera, whether or not the picture is drawn with it. */
@@ -57,11 +58,19 @@ export function seenBy(camera: Camera, look: Matrix, width: number, height: numb
 /** Keeps buttons over what they stand for, and what covers a whole thing over it, as the viewer moves, the nearer ones on top. */
 export class Overlay {
   readonly element: HTMLElement;
+  /** All that covers a thing, under every button and drawn as one: where two things are lit, one before the other, the light is no stronger. */
+  private readonly group = el("div", { className: "camp-coverings" });
   private readonly laid = new Map<HTMLElement, Laid>();
   private readonly coverings = new Map<HTMLElement, Covering>();
 
   constructor(element: HTMLElement) {
     this.element = element;
+    element.append(this.group);
+  }
+
+  /** Lights up everything that lights up when it is pointed at, or leaves off. */
+  lightAll(isLit: boolean): void {
+    this.element.classList.toggle("all-lit", isLit);
   }
 
   lay(button: HTMLElement, foot: Vector3, tall: number, wide: number = WIDE): void {
@@ -78,7 +87,7 @@ export class Overlay {
 
   /** Has an element cover all of a thing in the picture, under every button. It is as large as the thing is seen; the page's style cuts it to the thing's own outline, `--outline`. */
   cover(element: HTMLElement, points: readonly Vector3[]): void {
-    if (!this.coverings.has(element)) this.element.append(element);
+    if (!this.coverings.has(element)) this.group.append(element);
     if (this.coverings.get(element)?.points === points) return;
     const middle = points.reduce((sum, point) => sum.add(point), Vector3.Zero()).scale(1 / Math.max(1, points.length));
     this.coverings.set(element, { element, points, middle });

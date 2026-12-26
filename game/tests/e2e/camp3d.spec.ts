@@ -107,20 +107,32 @@ async function expectAtRest(thing: Locator): Promise<void> {
   await expect.poll(stayed, WALKED).toBe(true);
 }
 
+/** The part of the window that a thing in the camp takes. */
+async function placeOf(page: Page, thing: string) {
+  const clip = await covering(page, thing).boundingBox();
+  if (!clip) throw new Error(`No ${thing} in sight`);
+  return clip;
+}
+
+/** How bright each of these things in the camp is in the picture now, all in all. */
+async function brightnessAt(page: Page, things: readonly string[]): Promise<readonly number[]> {
+  const picture = await page.screenshot(DRAWN);
+  return Promise.all(things.map(async (thing) => brightnessOf(page, picture, await placeOf(page, thing))));
+}
+
 /** Puts the mouse on a thing in the camp, and expects it alone to light up, brighter in the picture than it was. */
 async function expectToLightUp(page: Page, thing: string): Promise<void> {
   await expectAtRest(covering(page, thing));
   await page.mouse.move(CORNER.x, CORNER.y);
   const lit = scene(page).locator(".camp-covering.pointed");
   await expect(lit).toHaveCount(0);
-  const clip = await covering(page, thing).boundingBox();
-  if (!clip) throw new Error(`No ${thing} in sight`);
-  const brightness = async () => brightnessOf(page, await page.screenshot({ clip, ...DRAWN }));
-  const before = await brightness();
+  const clip = await placeOf(page, thing);
+  const [before = Number.NaN] = await brightnessAt(page, [thing]);
   await page.mouse.move(clip.x + clip.width / 2, clip.y + clip.height / 2);
   await expect(lit).toHaveCount(1);
   await expect(lit).toHaveAttribute("data-covers", thing);
-  expect(await brightness(), thing).toBeGreaterThan(before * LIT_UP);
+  const [lightened = Number.NaN] = await brightnessAt(page, [thing]);
+  expect(lightened, thing).toBeGreaterThan(before * LIT_UP);
 }
 
 test("the camp opens on its road, where every building and every fighter can be clicked, and stays so after a reload", async ({ page }) => {
@@ -179,10 +191,22 @@ test("the camp opens on its road, where every building and every fighter can be 
   await expect(scene(page)).toHaveAttribute("data-scene", "camp", LOADED);
 });
 
-test("whatever the mouse is on in the camp lights up: a fighter, a villager, the board of missions", async ({ page }) => {
+test("whatever the mouse is on in the camp lights up, a fighter, a villager or the board of missions, and all of it at once while left Alt is held", async ({ page }) => {
   await openCamp(page);
   const leader = await band(page).first().getAttribute("data-fighter");
-  for (const thing of [`fighter ${leader}`, "villager porter", "missions"]) await expectToLightUp(page, thing);
+  const things = [`fighter ${leader}`, "villager porter", "missions"];
+  for (const thing of things) await expectToLightUp(page, thing);
+  await page.mouse.move(CORNER.x, CORNER.y);
+  const lit = scene(page).locator(".all-lit");
+  const all = [...things, "building bonesetters-tent"];
+  const before = await brightnessAt(page, all);
+  const lightened = async () => (await brightnessAt(page, all)).map((now, index) => now / (before[index] ?? Number.NaN));
+  await page.keyboard.down("AltLeft");
+  await expect(lit).toHaveCount(1);
+  expect(Math.min(...await lightened())).toBeGreaterThan(LIT_UP);
+  await page.keyboard.up("AltLeft");
+  await expect(lit).toHaveCount(0);
+  expect(Math.max(...await lightened())).toBeLessThan(LIT_UP);
 });
 
 test("a click on a villager has them talk, and on again", async ({ page }) => {
