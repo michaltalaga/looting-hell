@@ -131,7 +131,7 @@ export class AfterBattleScreen {
   private shown(make: AfterBattleViewMaker): void {
     const { warbandType, fallen, standing, loot } = this.model;
     const lying = fallen.map((fighter): Fought => ({ ...this.fought(fighter), fell: true, scar: fighter.scar, fate: this.told.has(fighter.fighterId) ? fighter.fate : null }));
-    const view = make(this.parts.styles.settingFor(warbandType), inNoTellingOrder([...lying, ...standing.map((fighter) => this.fought(fighter))]), loot);
+    const view = make(this.parts.styles.settingFor(warbandType), inNoTellingOrder([...lying, ...standing.map((fighter) => this.fought(fighter))]), { loot, sum: this.takings.element });
     this.view = view;
     this.hurry();
     this.stage.replaceChildren(view.element);
@@ -141,6 +141,7 @@ export class AfterBattleScreen {
   private async begin(view: AfterBattleView): Promise<void> {
     await view.opened;
     if (this.isGone || this.view !== view) return;
+    this.takings.dress(this.parts.styles.settingFor(this.model.warbandType));
     await (this.phase === "opening" ? this.open(view) : this.goOn(view));
   }
 
@@ -331,10 +332,17 @@ export class AfterBattleScreen {
         return [el("p", { className: "after-battle-hint fell" }, "Choose a fallen fighter to learn their fate")];
       case "looting":
       case "learning":
-        return [this.takings.element];
+        return this.unchested;
       case "known":
-        return [this.takings.element, el("div", { className: "after-battle-onward" }, battleReport(this.model, this.emit), this.onward)];
+        return [...this.unchested, el("div", { className: "after-battle-onward" }, battleReport(this.model, this.emit), this.onward)];
     }
+  }
+
+  /** What the battle brought where there is no chest to count it over. */
+  private get unchested(): readonly HTMLElement[] {
+    const { loot, total } = this.model;
+    if (loot.length > 0) return [];
+    return [total.funds > 0 ? this.takings.element : el("p", { className: "after-battle-hint fell", attrs: { "data-testid": "takings" } }, "Nothing was carried off")];
   }
 
   /** The way on is all that is left to click: a player at the keyboard is taken to it. */

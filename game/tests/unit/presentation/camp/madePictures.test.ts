@@ -3,8 +3,8 @@ import { MadePictures } from "../../../../src/presentation/camp/madePictures";
 import { LOOK, WOMAN } from "./campFixtures";
 
 const room = { isWanted: () => true, laidOut: () => Promise.resolve({ width: 100, height: 100 }) };
-const live = { fighter: vi.fn(() => Promise.resolve("live fighter")) };
-const pictures = new MadePictures(new Map([["/figure", "whole.webp"], ["/figure-wounded", "wounded.webp"]]), live);
+const live = { fighter: vi.fn(() => Promise.resolve("live fighter")), relic: vi.fn(() => Promise.resolve("live relic")) };
+const pictures = new MadePictures(new Map([["/figure", "whole.webp"], ["/figure-wounded", "wounded.webp"], ["/toe", "toe.webp"]]), live);
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -31,5 +31,11 @@ describe("the camp's pictures made ahead", () => {
     // Whoever takes them live knows what to show for one with no figure.
     await pictures.fighter(LOOK, { recruitId: "ghost" }, false, room);
     expect(live.fighter).toHaveBeenCalledWith(LOOK, { recruitId: "ghost" }, false, room);
+  });
+
+  it("shows a relic the same way: as it was made, or taken live", async () => {
+    expect(await pictures.relic(LOOK, "toe", room)).toBe("toe.webp");
+    expect(live.relic).not.toHaveBeenCalled();
+    expect(await pictures.relic(LOOK, "page", room)).toBe("live relic");
   });
 });

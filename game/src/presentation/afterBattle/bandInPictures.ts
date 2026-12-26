@@ -4,7 +4,7 @@ import { pictureSlot } from "../camp/picture";
 import { el } from "../dom/elements";
 import { figureSvg } from "../games/figure";
 import type { Likeness } from "../camp/road/campLook";
-import type { AfterBattleView, AfterBattleViewMaker, Fought, Landed, Spoil } from "./afterBattleView";
+import type { AfterBattleView, AfterBattleViewMaker, Fought, Haul, Landed, Spoil } from "./afterBattleView";
 import { scarred } from "./scarred";
 
 /** How tall a painted figure stands in for a picture that can't be taken, in pixels. */
@@ -12,7 +12,7 @@ const STAND_IN_HEIGHT = 120;
 const DOWN: ReadonlySet<Fate> = new Set(["dead", "wounded"]);
 
 /** Everybody side by side as pictures, the fallen first: for a browser that draws no 3D. Nothing is acted out, so nothing is waited for. */
-export const bandInPictures: AfterBattleViewMaker = (setting, fought, loot) => new BandInPictures(setting, fought, loot);
+export const bandInPictures: AfterBattleViewMaker = (setting, fought, haul) => new BandInPictures(setting, fought, haul);
 
 class BandInPictures implements AfterBattleView {
   readonly element: HTMLElement;
@@ -21,12 +21,12 @@ class BandInPictures implements AfterBattleView {
   private readonly loot: readonly Spoil[];
   private readonly places: ReadonlyMap<string, { readonly fought: Fought; readonly element: HTMLElement }>;
 
-  constructor(setting: CampSetting, fought: readonly Fought[], loot: readonly Spoil[]) {
+  constructor(setting: CampSetting, fought: readonly Fought[], { loot, sum }: Haul) {
     this.setting = setting;
     this.loot = loot;
     const sorted = [...fought.filter(({ fell }) => fell), ...fought.filter(({ fell }) => !fell)];
     this.places = new Map(sorted.map((each) => [each.id, { fought: each, element: el("div", { className: "fought-place" }, this.pictureOf(each, each, each.fell), each.tag) }]));
-    this.element = el("div", { className: "after-battle-view in-pictures", attrs: { "data-view": "pictures", "data-state": "ready" } }, ...[...this.places.values()].map(({ element }) => element));
+    this.element = el("div", { className: "after-battle-view in-pictures", attrs: { "data-view": "pictures", "data-state": "ready" } }, loot.length > 0 && sum, ...[...this.places.values()].map(({ element }) => element));
     for (const { id, fate } of fought) if (fate) void this.showFate(id, fate);
   }
 

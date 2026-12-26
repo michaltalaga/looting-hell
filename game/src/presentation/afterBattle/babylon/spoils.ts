@@ -1,10 +1,9 @@
 import { Color3, CreateCylinder, Matrix, PBRMaterial, Quaternion, Vector3 } from "@babylonjs/core";
 import type { Mesh, Scene } from "@babylonjs/core";
-import type { HeldModel } from "../../battle/babylon/heldModel";
-import { heldModelOf } from "../../battle/babylon/heldModel";
 import { InstanceBatch } from "../../battle/babylon/instanceBatch";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { CampDress } from "../../camp/babylon/campDrawing";
+import { LooseThing } from "../../camp/babylon/looseThing";
 import type { Dropped } from "../troupe/pockets";
 
 /** The room in the chest, from the middle of its foot: how far to each side, how high its floor is and how high it may be filled, in metres. */
@@ -39,7 +38,7 @@ export class Spoils {
   private readonly dress: Pick<CampDress, "fighters">;
   /** The middle of the chest's foot. */
   private chest = Vector3.Zero();
-  private readonly models = new Map<string, { readonly held: HeldModel; readonly batches: readonly InstanceBatch[] }>();
+  private readonly relics = new Map<string, LooseThing>();
   private falls: readonly Fall[] = [];
   private readonly letGoFrom = new Map<Fall, Vector3>();
   private waiting = 0;
@@ -53,7 +52,7 @@ export class Spoils {
   }
 
   get meshes(): readonly Mesh[] {
-    return [this.coins, ...[...this.models.values()].flatMap(({ batches }) => batches)].map(({ mesh }) => mesh);
+    return [this.coins.mesh, ...[...this.relics.values()].flatMap(({ meshes }) => meshes)];
   }
 
   get loading(): boolean {
@@ -65,8 +64,7 @@ export class Spoils {
     for (const url of new Set(models)) {
       this.waiting += 1;
       void this.library.get(url).then((container) => {
-        const held = heldModelOf(container, (mesh) => this.dress.fighters.held(mesh));
-        this.models.set(url, { held, batches: held.meshes.map(({ mesh }) => new InstanceBatch(mesh, { colours: false, settings: false })) });
+        this.relics.set(url, new LooseThing(container, (mesh) => this.dress.fighters.held(mesh)));
       }).catch((error: unknown) => console.warn(`${url} couldn't be shown`, error)).finally(() => {
         this.waiting -= 1;
       });
@@ -90,10 +88,10 @@ export class Spoils {
 
   /** Shows all of it as it is at a time. `handOf`: where the hand is that somebody takes things out of their pocket with. */
   update(now: number, handOf: (id: string) => Vector3 | null): void {
-    const batches = [this.coins, ...[...this.models.values()].flatMap((model) => model.batches)];
-    for (const batch of batches) batch.begin();
+    const things = [this.coins, ...this.relics.values()];
+    for (const thing of things) thing.begin();
     for (const fall of this.falls) this.show(fall, now, handOf);
-    for (const batch of batches) batch.finish();
+    for (const thing of things) thing.finish();
   }
 
   private show(fall: Fall, now: number, handOf: (id: string) => Vector3 | null): void {
@@ -106,17 +104,8 @@ export class Spoils {
     const share = Math.min(1, Math.max(0, gone / FALLS));
     const place = Vector3.Lerp(from, to, share);
     place.y = from.y + (to.y - from.y) * share * share + hop(gone - FALLS);
-    if (model) this.showRelic(model, place, share, seed);
+    if (model) this.relics.get(model)?.add(place, Quaternion.RotationYawPitchRoll(0.5 + seed + (1 - share) * 1.4, (1 - share) * 0.9, 0));
     else this.coins.add(Matrix.Compose(Vector3.OneReadOnly, Quaternion.RotationYawPitchRoll(seed * 2.4, (1 - share) * 9 + (chance(seed + 7) - 0.5) * 0.7, (1 - share) * 7 + (chance(seed + 13) - 0.5) * 0.7), place));
-  }
-
-  private showRelic(url: string, place: Vector3, share: number, seed: number): void {
-    const model = this.models.get(url);
-    if (!model) return;
-    // Mirrored, as whatever hangs from a figure's bones is.
-    const turned = Quaternion.RotationYawPitchRoll(0.5 + seed + (1 - share) * 1.4, (1 - share) * 0.9, 0);
-    const matrix = Matrix.Scaling(1, 1, -1).multiply(Matrix.Compose(Vector3.OneReadOnly, turned, place));
-    model.held.meshes.forEach(({ local, worldInverse }, index) => model.batches[index]?.add(local.multiply(matrix).multiply(worldInverse)));
   }
 
   /** Where something comes to rest on the heap so many coins make: `x` and `z` from -1 to 1 across the chest. */

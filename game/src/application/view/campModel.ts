@@ -35,6 +35,7 @@ export function campModel(state: CampaignState, context: CampaignContext, { stat
     bandLabel: `${state.warband.fighters.length} of ${capacity} places`,
     roster: state.warband.fighters.map((fighter) => rosterRow(fighter, statuses, state, context)),
     dead: (state.warband.dead ?? []).map((fighter) => deadRow(fighter, statuses, state, context)),
+    lastBattle: { number: state.warband.battlesPlayed, team: state.lastAftermath?.fighters.map(({ fighterId }) => fighterId) ?? [] },
     hires: hireableRecruits(state, context).map((recruit) => hireModel(recruit, capacity, state, context)),
     improvements: rules.improvements().map((improvement) => improvementCard(improvement, improvementTools, state, context)),
     missions: missionsOffered(context, state).map((mission) => missionCard(mission, state, context)),

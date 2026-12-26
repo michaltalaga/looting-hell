@@ -5,7 +5,7 @@ import { startGame } from "./newGame.ts";
 import { GLOW, glowOfHell } from "./pictures.ts";
 
 // Everybody in 3D before the gate of Hell once a battle is over: fates learnt, the loot put into the chest. Drawn on the CPU, so it runs with the other heavy 3D specs.
-// With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up.
+// With the tests' seed, the first quick battle fells three of the six who go: the leader dies, two are laid up. Its mission is one that brings a relic.
 
 /** How long the gate and everybody's figures may take to load and be drawn, on a CPU. */
 const LOADED = { timeout: 90_000 };
@@ -28,7 +28,7 @@ const tallness = async (page: Page, name: string) => (await fallen(page, name).b
 
 test("after a battle the fallen lie before the gate, a click on one shows whether they get up, and everybody brings the loot to the chest", async ({ page }) => {
   await startGame(page);
-  await chooseMission(page, "Rob the toll-gate");
+  await chooseMission(page, "Waylay the relic procession");
   await page.getByRole("button", { name: "Quick battle" }).click();
   const screen = page.getByTestId("after-battle");
   await expect(screen.locator('[data-view="gate"]')).toHaveAttribute("data-state", "ready", LOADED);
@@ -50,8 +50,11 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
   await screen.locator("button[data-fighter]:not([data-fate])").click();
   await expect(screen).toHaveAttribute("data-phase", "looting", PLAYED_OUT);
   await expect(page.getByTestId("aftermath-total")).toHaveText("0");
-  await expect(page.getByTestId("mammons-gold")).toHaveClass(/landed/, PLAYED_OUT);
+  // The relic lands last, and is seen only until all of it is counted.
+  await screen.locator('.landed[data-relic="toe-of-st-servatius"] img').waitFor(PLAYED_OUT);
+  await expect(page.getByTestId("takings")).toHaveText(/^[1-9]\d*$/);
   await expect(screen).toHaveAttribute("data-phase", "known", PLAYED_OUT);
+  await expect(screen.locator(".takings-relic.landed")).toHaveCount(0);
   // Everybody is seen again as from the start, in the window of the start: the wounded one sits up, the dead one lies where they lay.
   await page.setViewportSize(WINDOW);
   await expect.poll(() => tallness(page, "Neel Ladle"), DRAWN).toBeGreaterThan(lying.wounded * SAT_UP);

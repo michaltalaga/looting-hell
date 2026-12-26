@@ -155,6 +155,12 @@ export interface MissionOfferModel extends MissionCardModel {
   readonly action: ActionModel;
 }
 
+/** The band's last battle: how manieth it was, and who went, by their ids; 0, and nobody, for a band that has yet to fight. */
+export interface LastBattle {
+  readonly number: number;
+  readonly team: readonly string[];
+}
+
 export interface CampScreenModel {
   readonly kind: "camp";
   /** The warband's type, by id: its camp is drawn from the art made for it. */
@@ -166,6 +172,7 @@ export interface CampScreenModel {
   readonly roster: readonly RosterRowModel[];
   /** Those of the band who died, in that order. */
   readonly dead: readonly RosterRowModel[];
+  readonly lastBattle: LastBattle;
   readonly hires: readonly HireModel[];
   readonly improvements: readonly ImprovementCardModel[];
   /** The missions on offer, as they hang on the camp's board. */
@@ -327,7 +334,8 @@ export interface AftermathScreenModel {
   /** Where it was fought, where that is known. */
   readonly battlefield: string | null;
   readonly abilities: readonly { readonly name: string; readonly when: string }[];
-  readonly underdog: { readonly amount: string; readonly text: string } | null;
+  /** What the weaker band got on top, in words. */
+  readonly underdog: string | null;
   /** How many fell of those who went, such as "3 of 6 fell". */
   readonly fellLabel: string;
   /** Who leads the band now that its leader is dead; null while the leader lives. */

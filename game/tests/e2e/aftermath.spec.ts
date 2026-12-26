@@ -31,7 +31,7 @@ test("everybody who fought is shown after the battle, each fallen fighter's fate
   await expect(screen.locator("button[data-fighter]")).toHaveCount(3);
   await expect(screen.locator("[data-fate]")).toHaveCount(0);
   await expect(screen).not.toContainText("Dead");
-  await expect(total(page)).toHaveCount(0);
+  await expect(total(page)).toBeHidden();
   await expect(page).toHaveScreenshot("after-battle.png", KIT_LAYOUT);
 
   await fallen(page, "Neel Ladle").click();
@@ -50,6 +50,8 @@ test("everybody who fought is shown after the battle, each fallen fighter's fate
 
   await expect(page.getByTestId("succession")).toContainText("Old Trui takes over as Matriarch");
   await expect(total(page)).toHaveText(/^[1-9]\d*$/);
+  // The one number beside the sign of gold, and no word of what it is.
+  await expect(page.getByTestId("takings")).toHaveText(/^\d+$/);
   await expect(screen.locator(".growth.learnt")).toHaveCount(5);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("after-battle-known.png", KIT_LAYOUT);
@@ -74,25 +76,6 @@ test("a player who won't wait has it told faster, after every battle to come, or
   await chooseMission(page);
   await page.getByRole("button", { name: "Quick battle" }).click();
   await expect(faster(page)).toHaveAttribute("aria-pressed", "true");
-});
-
-test("however much is brought, it is counted beside the ways to hurry, never under them", async ({ page }) => {
-  await page.setViewportSize({ width: 1366, height: 633 });
-  const screen = afterBattle(page);
-  for (let left = 3; left > 0; left -= 1) {
-    await expect(screen).toHaveAttribute("data-phase", "choosing");
-    await screen.locator("button[data-fighter]:not([data-fate])").first().click();
-  }
-  await expect(screen).toHaveAttribute("data-phase", "learning", TO_ITS_END);
-  const clearance = await screen.evaluate((shown) => {
-    const takings = shown.querySelector(".takings");
-    const line = takings?.querySelector(".takings-line.landed");
-    if (!takings || !line) return null;
-    for (let more = 0; more < 6; more += 1) takings.append(line.cloneNode(true));
-    const speed = shown.querySelector(".after-battle-speed")?.getBoundingClientRect();
-    return speed ? speed.left - takings.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(takings).borderImageOutset) : null;
-  });
-  expect(clearance).toBeGreaterThanOrEqual(0);
 });
 
 test("the dead are gone for good, the wounded miss the next mission, and the band goes on under a new leader", async ({ page }) => {

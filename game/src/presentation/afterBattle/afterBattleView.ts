@@ -26,6 +26,12 @@ export interface Spoil {
   readonly pieces: number;
 }
 
+/** What the band brings home, and what the player reads of what it came to, which the view lays over the chest it goes into. */
+export interface Haul {
+  readonly loot: readonly Spoil[];
+  readonly sum: HTMLElement;
+}
+
 /** Told as part of a kind of loot falls into the chest: which kind, by its place among them, and how much of all of it, from 0 to 1. */
 export type Landed = (spoil: number, share: number) => void;
 
@@ -57,5 +63,5 @@ export interface AfterBattleView {
   dispose(): void;
 }
 
-/** `loot`: what they bring home, none where they bring nothing. */
-export type AfterBattleViewMaker = (setting: CampSetting, fought: readonly Fought[], loot: readonly Spoil[]) => AfterBattleView;
+/** `haul`: with no loot where they bring nothing, and then no chest either. */
+export type AfterBattleViewMaker = (setting: CampSetting, fought: readonly Fought[], haul: Haul) => AfterBattleView;

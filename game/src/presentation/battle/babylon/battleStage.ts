@@ -10,6 +10,7 @@ import type { Sight, SightKeeper } from "../boardSight";
 import { distanceFor, FIELD_OF_VIEW, HIGHEST_PITCH, isSamePlace, LEAST_HIGH, LOWEST_PITCH, mostHigh } from "../boardSight";
 import type { BoardStage, Picked, ScreenSpot, StageFrame } from "../boardStage";
 import type { FighterFigure } from "../fighterFigure";
+import { FootLights } from "../footLight";
 import type { ModelUrl } from "../modelCatalogue";
 import { BloodView } from "./blood/bloodView";
 import { Spatter } from "./blood/spatter";
@@ -20,7 +21,7 @@ import { drawnWhole } from "./drawnWhole";
 import { FighterCrowd } from "./fighterCrowd";
 import { farBySize } from "./fighterDetail";
 import type { FighterLight, FighterLightFactory } from "./fighterLight";
-import { Markers } from "./markers";
+import { FootPools } from "./footPools";
 import { ModelLibrary } from "./modelLibrary";
 import type { ReadModel } from "./modelLibrary";
 import { applyMood } from "./mood";
@@ -61,7 +62,7 @@ export interface StageLooks {
 }
 
 /**
- * The 3D battlefield: the board in its mood, the fighters, their markers, a camera that turns, pans
+ * The 3D battlefield: the board in its mood, the fighters in their light, a camera that turns, pans
  * and zooms, and finding what a click landed on.
  */
 export class BattleStage implements BoardStage {
@@ -72,7 +73,8 @@ export class BattleStage implements BoardStage {
   private readonly moon: DirectionalLight;
   private readonly shadows: ShadowGenerator;
   private readonly boardView: BoardView;
-  private readonly markers: Markers;
+  private readonly footLights = new FootLights();
+  private readonly footPools: FootPools;
   private readonly spatter = new Spatter();
   private readonly blood: BloodView;
   private readonly atmosphere: BoardAtmosphere;
@@ -109,7 +111,7 @@ export class BattleStage implements BoardStage {
     this.boardView = new BoardView(this.scene, ground, surfaces, library, modelUrl);
     this.fighterLight = looks.fighterLight?.(this.scene, this.camera);
     this.crowd = new FighterCrowd(this.scene, library, farBySize(this.camera, engine), this.fighterLight);
-    this.markers = new Markers(this.scene);
+    this.footPools = new FootPools(this.scene);
     this.blood = new BloodView(this.scene);
     this.atmosphere = looks.atmosphere({ scene: this.scene, camera: this.camera, moon: this.moon });
   }
@@ -137,7 +139,7 @@ export class BattleStage implements BoardStage {
     const seconds = Math.min(this.scene.getEngine().getDeltaTime() / MS_PER_SECOND, LONGEST_STEP);
     if (frame.state.board !== this.shownBoard) this.showBoard(frame.state.board, frame.props);
     this.crowd.draw(frame.state.fighters, frame.figureOf, frame.state.clock, frame.state);
-    this.markers.draw(frame.state.fighters, frame.chosen, frame.sideIndex);
+    this.footPools.draw(this.footLights.follow(frame, seconds));
     this.spatter.step(seconds, frame.state.board);
     this.blood.draw(this.spatter);
     this.keepCameraOnBoard();
@@ -238,7 +240,7 @@ export class BattleStage implements BoardStage {
     this.boardView.dispose();
     this.crowd.dispose();
     this.fighterLight?.dispose();
-    this.markers.dispose();
+    this.footPools.dispose();
     this.scene.dispose();
   }
 

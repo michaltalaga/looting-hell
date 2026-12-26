@@ -17,7 +17,7 @@ const MIDDLE = { x: 0, z: 0, turn: 0 };
 const CHEST: Room = [0, 1].map((band) => ({ band, from: { x: -0.4, z: 0 }, to: { x: 0.4, z: 0 }, reach: 0.4 }));
 const BEHIND = [180, 140, 220, 100, 260] as const;
 const turnOf = (turn: number) => ((180 - turn) * Math.PI) / 180;
-const walker: Walker = (_id, from, way, { rounds, turn }) => [glideAlong({ x: from.x, z: from.z, heading: turnOf(from.turn) }, way, { rounds, heading: turnOf(turn) })];
+const walker: Walker = (_id, from, way, { rounds, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: turnOf(from.turn) }, way, { rounds, heading: turnOf(turn), past })];
 
 describe("giving out places round a thing", () => {
   const gathered = { room: CHEST, middle: MIDDLE, ways: BEHIND, about: [] };
@@ -90,7 +90,7 @@ describe("walking clear of everybody", () => {
 
   it("goes round a fence, however much room there is over it", () => {
     const fence = { from: { x: -1, z: 0 }, to: { x: 1, z: 0 }, clear: 0.6 };
-    const steps = clearSteps(walker, goer(SLIM), from, to, [], [fence]);
+    const steps = clearSteps(walker, goer(SLIM), from, to, [], { fences: [fence] });
     expect(steps.at(-1)).toMatchObject({ x: expect.closeTo(to.x, 1), z: expect.closeTo(to.z, 1) });
     expect(Math.min(...steps.map((at) => distanceTo(fence, at)))).toBeGreaterThan(0.5);
   });

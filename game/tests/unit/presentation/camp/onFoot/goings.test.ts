@@ -29,7 +29,7 @@ const lying = (id: string, bed = BED): Placement => at(id, "lie", bed.x, bed.z, 
 
 function camp(paths: Partial<Paths> = {}): Goings {
   return new Goings({
-    walker: (_id, from, way, { rounds, turn }) => [glideAlong({ x: from.x, z: from.z, heading: radians(from.turn) }, way, { rounds, heading: radians(turn) })],
+    walker: (_id, from, way, { rounds, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: radians(from.turn) }, way, { rounds, heading: radians(turn), past })],
     hasReady: () => true,
     rooms: () => SLIM,
     things: () => [],
@@ -135,6 +135,79 @@ describe("going to another place in the camp", () => {
     const seen = watch(goings, ["n"]).of("n");
     expect(jumps(seen)).toBeLessThan(JUMP);
     expect(seen.at(-1)).toMatchObject({ x: 0, z: 0 });
+  });
+
+  describe("coming in by a way", () => {
+    const START = { x: 0, z: 30, turn: 0 };
+    const ROAD = [{ x: 0, z: 22 }, { x: 0, z: 14 }];
+    const BAND = [at("leader", "stand", 0, 0), at("b", "sit", 3, 1), at("c", "stand", -3, 1), at("stays", "stand", 6, 0)];
+    const COMERS = BAND.slice(0, 3).map(({ id }) => id);
+    /** Down the road one after another, somewhat aside from each other. */
+    const byRoad = (nth: number) => ({ start: { ...START, x: nth }, past: ({ z }: { readonly z: number }) => ROAD.filter((place) => place.z < z).map((place) => ({ ...place, x: nth })) });
+    const comingIn = (paths: Partial<Paths> = {}) => {
+      const goings = camp(paths);
+      goings.settle({ villagers: [], fighters: BAND, beds: [] }, null);
+      goings.comeIn(COMERS, byRoad);
+      return goings;
+    };
+
+    it("has them come one after another, none seen before that, and all of them get to where they belong", () => {
+      const goings = comingIn();
+      expect([...COMERS.map((id) => goings.stanceOf(id)), goings.isAnybodyToCome]).toEqual([null, null, null, true]);
+      expect(goings.stanceOf("stays")).toMatchObject({ x: 6, z: 0 });
+      const { looks, of } = watch(goings, BAND.map(({ id }) => id));
+      const appears = COMERS.map((id) => of(id).findIndex((stance) => stance !== null));
+      expect(appears).toEqual(appears.toSorted((one, other) => one - other));
+      expect(new Set(appears).size).toBe(COMERS.length);
+      for (const [nth, id] of COMERS.entries()) {
+        const seen = of(id).filter((stance) => stance !== null);
+        expect(apart(seen[0]!, byRoad(nth).start)).toBeLessThan(JUMP);
+        expect(jumps(seen)).toBeLessThan(JUMP);
+        // As far as the road's end they keep to it.
+        expect(Math.max(...seen.filter(({ z }) => z > 15).map(({ x }) => Math.abs(x - nth)))).toBeLessThan(0.2);
+        expect(seen.at(-1)).toMatchObject({ x: BAND[nth]!.x, z: BAND[nth]!.z });
+      }
+      expect(Math.min(...looks.flatMap((all) => all.flatMap((one, index) => all.slice(index + 1).map((other) => (one && other ? apart(one, other) : Infinity)))))).toBeGreaterThan(NEAREST);
+      expect(goings.isAnybodyToCome).toBe(false);
+    });
+
+    it("has whoever is given another place on their way go on down the road and only then there", () => {
+      const goings = comingIn();
+      const before = watch(goings, ["leader"], 6).of("leader").filter((stance) => stance !== null);
+      expect(before.at(-1)!.z).toBeGreaterThan(18);
+      goings.settle({ villagers: [], fighters: [at("leader", "stand", -8, 2), ...BAND.slice(1)], beds: [] }, COMES_IN);
+      const after = watch(goings, ["leader"]).of("leader");
+      expect(jumps([before.at(-1)!, ...after])).toBeLessThan(JUMP);
+      expect(Math.max(...after.filter(({ z }) => z > 15).map(({ x }) => Math.abs(x)))).toBeLessThan(0.2);
+      expect(after.at(-1)).toMatchObject({ x: -8, z: 2 });
+    });
+
+    it("has nobody seen who is given another place before they have come", () => {
+      const goings = comingIn();
+      goings.settle({ villagers: [], fighters: [...BAND.slice(0, 2), at("c", "stand", -8, 2), BAND[3]!], beds: [] }, COMES_IN);
+      expect(goings.stanceOf("c")).toBeNull();
+      const seen = watch(goings, ["c"]).of("c").filter((stance) => stance !== null);
+      expect(apart(seen[0]!, byRoad(2).start)).toBeLessThan(JUMP);
+      expect(seen.at(-1)).toMatchObject({ x: -8, z: 2 });
+    });
+
+    it("sends nobody before all rooms are known, measured no more than one for a picture", () => {
+      const known = new Set<string>();
+      const keyOf = (id: string, poses: readonly unknown[]) => JSON.stringify([id, poses]);
+      const rooms = Object.assign((id: string, poses: readonly unknown[]) => {
+        known.add(keyOf(id, poses));
+        return SLIM;
+      }, { knows: (id: string, poses: readonly unknown[]) => known.has(keyOf(id, poses)) });
+      const goings = comingIn({ rooms });
+      const counts = Array.from({ length: 60 }, () => {
+        goings.pass(1 / 60);
+        return { known: known.size, isSeen: goings.stanceOf("leader") !== null };
+      });
+      expect(Math.max(...counts.map(({ known: now }, index) => now - (counts[index - 1]?.known ?? 0)))).toBe(1);
+      const all = counts.at(-1)!.known;
+      expect(counts.filter(({ isSeen }) => isSeen).every(({ known: now }) => now === all)).toBe(true);
+      expect(counts.at(-1)!.isSeen).toBe(true);
+    });
   });
 
   it("has whoever is sent elsewhere on their way turn there from where they are", () => {

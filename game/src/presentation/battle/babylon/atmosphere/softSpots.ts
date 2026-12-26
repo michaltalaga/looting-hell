@@ -14,6 +14,13 @@ const SPOT_FALLOFF: readonly (readonly [number, number])[] = [
   [0.3, 0.6],
   [1, 0],
 ];
+/** Light on the ground round somebody, who hides its middle: it stays strong for longer. */
+const POOL_FALLOFF: readonly (readonly [number, number])[] = [
+  [0, 1],
+  [0.45, 0.75],
+  [0.75, 0.22],
+  [1, 0],
+];
 const FLAME_FALLOFF: readonly (readonly [number, number])[] = [
   [0, 1],
   [0.4, 0.55],
@@ -46,13 +53,24 @@ function whiteFade(scene: Scene, name: string, width: number, height: number, di
   const texture = RawTexture.CreateRGBATexture(pixels, width, height, scene, false, false, Texture.BILINEAR_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
   texture.name = name;
   texture.hasAlpha = true;
+  // Its pixels are there from the start, so nothing drawn with it has to wait: an engine that draws nothing never says so itself.
+  texture.isBlocking = false;
   return texture;
 }
 
 /** A soft round white spot, opaque at its centre: smoke, ash, mist and sparks are drawn with it. */
 export function softSpot(scene: Scene): Texture {
+  return roundSpot(scene, "soft spot", SPOT_FALLOFF);
+}
+
+/** A soft round white pool, for light on the ground round somebody. */
+export function poolSpot(scene: Scene): Texture {
+  return roundSpot(scene, "pool", POOL_FALLOFF);
+}
+
+function roundSpot(scene: Scene, name: string, falloff: readonly (readonly [number, number])[]): Texture {
   const half = SPOT_SIZE / 2;
-  return whiteFade(scene, "soft spot", SPOT_SIZE, SPOT_SIZE, (x, y) => Math.hypot(x - half, y - half) / half, SPOT_FALLOFF);
+  return whiteFade(scene, name, SPOT_SIZE, SPOT_SIZE, (x, y) => Math.hypot(x - half, y - half) / half, falloff);
 }
 
 /** A soft upright teardrop: stacked over each other, these read as tongues of flame. */

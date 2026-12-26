@@ -5,8 +5,8 @@ import type { Pose } from "../road/poses";
 import { POSES } from "../road/poses";
 import type { Act, Stance } from "./performer";
 
-/** Works out how somebody may step along a way, the likeliest first, each as it is asked for: how many rounds of steps they take in a second, and which way they turn at its end, in degrees. */
-export type Walker = (id: string, from: Standing, way: readonly GroundPoint[], how: { readonly rounds: number; readonly turn: number }) => Iterable<readonly Footing[]>;
+/** Works out how somebody may step along a way, the likeliest first, each as it is asked for, and null each time none has been found yet: how many rounds of steps they take in a second, which way they turn at its end, in degrees, and where they pass before they come to it, with nothing in the way there. */
+export type Walker = (id: string, from: Standing, way: readonly GroundPoint[], how: { readonly rounds: number; readonly turn: number; readonly past: readonly GroundPoint[] }) => Iterable<readonly Footing[] | null>;
 
 export const standing = ({ x, z, turn }: Standing, pose: Pose = POSES.stand): Stance => ({ x, z, turn, pose });
 

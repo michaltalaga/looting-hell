@@ -34,7 +34,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 const sized = (element: HTMLElement, size: { readonly wide?: number; readonly high?: number }) => Object.defineProperties(element, { clientWidth: { value: size.wide ?? 0, configurable: true }, clientHeight: { value: size.high ?? 0, configurable: true } });
 
-const bandOf = (count: number): StandingBand => bandTogether({ look: LOOK, pictures: { fighter: () => Promise.resolve(null) } }, Array.from({ length: count }, (_, index) => fighter(String(index))));
+const bandOf = (count: number): StandingBand => bandTogether({ look: LOOK, pictures: { fighter: () => Promise.resolve(null), relic: () => Promise.resolve(null) } }, Array.from({ length: count }, (_, index) => fighter(String(index))));
 
 const metreOf = ({ element }: StandingBand) => Number.parseFloat(element.style.getPropertyValue("--metre"));
 const columnsOf = (grid: HTMLElement) => grid.style.gridTemplateColumns.split(" ").map(Number.parseFloat);

@@ -72,6 +72,7 @@ function frameOf(fighters: readonly BattleFighter[], board: Board = BOARD, chose
   return {
     state,
     chosen: new Set(chosen),
+    acted: new Set(),
     props: PROPS,
     sideIndex: (sideId) => (sideId === "south" ? 0 : 1),
     figureOf: (fighter) =>
@@ -103,12 +104,12 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     stage = new PixelStage(engine, read, modelUrl, view, sights);
   });
 
-  it("draws the board's cells, its scenery, a flame on each open fire, and a ring under each fighter still standing", async () => {
+  it("draws the board's cells, its scenery, a flame on each open fire, and a light at the feet of each fighter still standing", async () => {
     await show(frameOf([fighterOf("a", "south", { recruitId: "plain" }), fighterOf("b", "north", { at: { x: 12, z: 10 } }), fighterOf("dead", "north", { at: { x: 8, z: 10 }, woundsLeft: 0, activity: "down" })]));
     expect(drawn("cells")).toBeGreaterThan(new HexSpace(BOARD).cells.length);
     expect(scene().getMeshByName("cliff")).not.toBeNull();
     expect(drawn("flames")).toBe(1);
-    expect(drawn("rings")).toBe(2);
+    expect(drawn("foot light")).toBe(2);
     expect(stage["fires"].lamps).toHaveLength(2);
   });
 

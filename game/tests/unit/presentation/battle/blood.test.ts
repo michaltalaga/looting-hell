@@ -17,7 +17,7 @@ const DRY: Spillage = { colour: "#ffffff", wet: false };
 describe("what an event spills", () => {
   const striker = fighterOf("a", "south", { at: { x: 10, z: 8 } });
   const hurt = fighterOf("b", "north", { at: { x: 10, z: 10 }, facing: { x: 0, z: -1 } });
-  const frameOf = (fighters: readonly BattleFighter[], figure: FighterFigure | null = FIGURE): StageFrame => ({ state: battleOf(fighters), chosen: new Set(), props: [], sideIndex: () => 0, figureOf: () => figure });
+  const frameOf = (fighters: readonly BattleFighter[], figure: FighterFigure | null = FIGURE): StageFrame => ({ state: battleOf(fighters), chosen: new Set(), acted: new Set(), props: [], sideIndex: () => 0, figureOf: () => figure });
   const wounded: TacticalEvent = { type: "struck", attackerId: "a", defenderId: "b", weaponId: "sword", result: "wounded", wounds: 3 };
   const tall = () => TALL;
 

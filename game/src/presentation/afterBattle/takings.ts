@@ -1,65 +1,63 @@
-import type { AftermathScreenModel, LootLineModel } from "../../application/view/viewModel";
+import type { AftermathScreenModel } from "../../application/view/viewModel";
+import type { CampSetting } from "../camp/campScene";
+import { pictureSlot } from "../camp/picture";
 import { el } from "../dom/elements";
-import { withGold } from "../dom/goldText";
 import { goldIcon } from "../dom/paintedIcons";
 
-/** What the battle brought, counted up as it lands in the chest: each kind of loot once some of it is there, and all the funds together. */
+/**
+ * What the battle brought, in one sum that counts up as the loot lands in the chest. Coin needs no word beside the sign of
+ * gold; a relic is seen over the sum from when it lands until the next one does, or all of it is counted.
+ */
 export class Takings {
   readonly element: HTMLElement;
-  private readonly model: Pick<AftermathScreenModel, "loot" | "total" | "underdog">;
+  private readonly model: Pick<AftermathScreenModel, "loot" | "total">;
   /** How much of each kind has landed, from 0 to 1. */
   private readonly landed: number[];
-  private readonly lines: readonly HTMLElement[];
-  private readonly bonus: HTMLElement | null;
+  private readonly relics = el("div", { className: "takings-relics", attrs: { "aria-hidden": "true" } });
   private readonly amount = el("span", { className: "takings-amount", attrs: { "data-testid": "aftermath-total" } });
 
-  constructor(model: Pick<AftermathScreenModel, "loot" | "total" | "underdog">) {
+  constructor(model: Pick<AftermathScreenModel, "loot" | "total">) {
     this.model = model;
     this.landed = model.loot.map(() => 0);
-    this.lines = model.loot.map(lineOf);
-    this.bonus = model.underdog && lineIn("underdog", "Underdog bonus", model.underdog.amount);
     this.element = el(
       "div",
-      { className: "box takings", attrs: { "data-testid": "takings", role: "group", "aria-label": model.total.label } },
-      el("div", { className: "takings-total", attrs: { title: model.total.label } }, goldIcon("large", model.total.currency), this.amount),
-      model.loot.length === 0 && !model.underdog ? el("span", { className: "muted" }, "Nothing was carried off.") : null,
-      ...this.lines,
-      this.bonus,
+      { className: "takings", attrs: { "data-testid": "takings", role: "group", "aria-label": model.total.label } },
+      this.relics,
+      el("div", { className: "takings-total" }, goldIcon("large", model.total.currency), this.amount),
     );
     this.count(0);
+  }
+
+  /** Has the relics' pictures taken in the look everything is drawn in now, so that each is there by the time it lands. */
+  dress({ look, pictures }: CampSetting): void {
+    const relics = this.model.loot.filter(({ isCoin }) => !isCoin);
+    this.relics.replaceChildren(...relics.map(({ lootId, name }) => {
+      const picture = pictureSlot("takings-relic", (room) => pictures.relic(look, lootId, room), () => el("span", {}, name));
+      picture.dataset["relic"] = lootId;
+      return picture;
+    }));
   }
 
   /** So much of one kind of loot has landed. */
   land(spoil: number, share: number): void {
     this.landed[spoil] = Math.min(1, (this.landed[spoil] ?? 0) + share);
     const line = this.model.loot[spoil];
-    this.lines[spoil]?.classList.add("landed");
-    if (line) this.say(spoil, `+${Math.round(line.funds * (this.landed[spoil] ?? 0))} ${this.model.total.currency}`);
+    if (line && !line.isCoin) this.show(line.lootId);
     this.count(this.model.loot.reduce((sum, { funds }, index) => sum + funds * (this.landed[index] ?? 0), 0));
   }
 
   /** All of it is counted, the bonuses too. */
   countAll(): void {
-    for (const line of [...this.lines, this.bonus]) line?.classList.add("landed");
-    for (const [spoil, { amount }] of this.model.loot.entries()) this.say(spoil, amount);
+    this.show(null);
     this.count(this.model.total.funds);
   }
 
-  /** What one kind of loot has brought so far; nothing is said of what brings nothing. */
-  private say(spoil: number, amount: string): void {
-    const brings = (this.model.loot[spoil]?.funds ?? 0) > 0;
-    this.lines[spoil]?.querySelector(".gold")?.replaceChildren(...(brings ? withGold(amount) : []));
+  /** Shows one relic over the sum, or none. */
+  private show(lootId: string | null): void {
+    for (const picture of this.relics.children) if (picture instanceof HTMLElement) picture.classList.toggle("landed", picture.dataset["relic"] === lootId);
   }
 
   private count(funds: number): void {
     this.amount.textContent = String(Math.round(funds));
   }
-}
-
-function lineOf({ lootId, name, pieces, isCoin }: LootLineModel): HTMLElement {
-  return lineIn(lootId, isCoin || pieces === 1 ? name : `${name} ×${pieces}`, "");
-}
-
-function lineIn(id: string, name: string, amount: string): HTMLElement {
-  return el("div", { className: "takings-line", attrs: { "data-testid": id } }, el("span", {}, name), el("span", { className: "gold" }, ...withGold(amount)));
 }

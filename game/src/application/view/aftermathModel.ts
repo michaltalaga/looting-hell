@@ -75,10 +75,7 @@ function isCoin(line: LootLine, context: CampaignContext): boolean {
 function underdogLine(record: AftermathRecord, context: CampaignContext): AftermathScreenModel["underdog"] {
   const bonus = record.underdog;
   if (!bonus) return null;
-  return {
-    amount: signedMoney(bonus.funds, context),
-    text: `Your warband was weaker by ${bonus.ratingGap} rating, so it takes bigger rewards: ${money(bonus.funds, context)} and ${signed(bonus.experience)} experience for every fighter who fought.`,
-  };
+  return `Your warband was weaker by ${bonus.ratingGap} rating, so it takes bigger rewards: ${money(bonus.funds, context)} and ${signed(bonus.experience)} experience for every fighter who fought.`;
 }
 
 function successionOf(record: AftermathRecord, state: CampaignState, context: CampaignContext): AftermathScreenModel["succession"] {

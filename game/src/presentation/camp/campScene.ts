@@ -1,5 +1,5 @@
 import type { FigureModel } from "../../application/figures";
-import type { ImprovementStatus, MissionCardModel } from "../../application/view/viewModel";
+import type { ImprovementStatus, LastBattle, MissionCardModel } from "../../application/view/viewModel";
 import type { LaidBoard, Point, SheetStrip } from "../dom/board/missionBoardView";
 import type { CampListener } from "./campMoments";
 import type { CampLook, Likeness } from "./road/campLook";
@@ -51,6 +51,7 @@ export interface CampSceneModel {
   readonly band: readonly SceneFighter[];
   /** Those of the band who died, in that order: each has a grave. */
   readonly dead: readonly SceneFighter[];
+  readonly lastBattle: LastBattle;
   /** A sheet for each hangs on the board, where it is seen standing. */
   readonly missions: readonly MissionCardModel[];
   readonly selected: CampTarget | null;
@@ -70,10 +71,12 @@ export interface PictureRoom {
   laidOut(): Promise<PictureSize>;
 }
 
-/** Pictures of the camp's people, each taken the first time it is asked for; null where one can't be, or isn't wanted any more by the time its turn comes. */
+/** Pictures of the camp's people and of what they bring home, each taken the first time it is asked for; null where one can't be, or isn't wanted any more by the time its turn comes. */
 export interface CampPictures {
   /** A fighter, or a villager, head to toe, with what they carry and the injuries they have for good; a wounded one is down on a knee. */
   fighter(look: CampLook, fighter: Likeness, wounded: boolean, room: PictureRoom): Promise<string | null>;
+  /** A relic from the band's loot, alone and as large as fits; null for loot with no model, such as coin. */
+  relic(look: CampLook, lootId: string, room: PictureRoom): Promise<string | null>;
 }
 
 /** What a scene is drawn from: what the warband's camp is made of, and pictures of it. */

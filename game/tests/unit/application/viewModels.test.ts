@@ -109,6 +109,16 @@ describe("camp screen", () => {
     expect(model.hires[0]?.wage).toBe("Paid 3 gold in camp, 12 gold on a mission");
   });
 
+  it("says who went to the last battle, and how manieth that was, once the band is home from it", () => {
+    expect(campModel(camp, ctx).lastBattle).toEqual({ number: 0, team: [] });
+    const sent = mustered(ctx, camp);
+    const home = run(run(sent, { type: "recordBattle", report: report(sent) }, ctx), { type: "enterCamp" }, ctx);
+    const { number, team } = campModel(home, ctx).lastBattle;
+    expect(number).toBe(1);
+    expect(team.toSorted()).toEqual(home.lastAftermath!.fighters.map(({ fighterId }) => fighterId).toSorted());
+    expect(team.length).toBeGreaterThan(0);
+  });
+
   it("explains why an action is disabled", () => {
     const poor = campModel(withFunds(camp, 35), ctx);
     expect(poor.hires.find((h) => h.action.label.includes("brute"))?.action).toMatchObject({
@@ -563,7 +573,7 @@ describe("aftermath screen", () => {
     ]);
     const sold = { ...record, loot: [{ lootId: "gilded-lead-cloak", amount: 2, funds: 240 }] };
     expect(aftermathModel({ ...state, lastAftermath: sold }, ctx).loot).toMatchObject([{ detail: "Sold, ×2", pieces: 2, funds: 240, amount: "+240 gold" }]);
-    expect(model.underdog?.amount).toBe("+15 gold");
+    expect(model.underdog).toContain("15 gold");
     expect(aftermathModel({ ...state, lastAftermath: { ...record, missionId: "toll-gate", loot: [{ ...record.loot[0]!, reward: true }] } }, ctx)).toMatchObject({
       mission: "Rob the toll-gate",
       loot: [{ detail: "Mission prize · Into the coffer" }],

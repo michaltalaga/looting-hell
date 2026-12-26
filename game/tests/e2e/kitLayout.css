@@ -29,7 +29,8 @@ button,
 th,
 td,
 .funds-amount,
-.funds-per-turn {
+.funds-per-turn,
+.takings-amount {
   background-color: #b8b4aa;
 }
 

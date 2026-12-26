@@ -89,7 +89,7 @@ export class BattlefieldView {
     const { state, space, props } = this.field;
     const { stage } = this.viewport;
     const board = this.look.boardAs?.(state.board) ?? state.board;
-    stage.draw({ state: { ...state, board }, chosen: new Set(), props, sideIndex: () => 0, figureOf: () => null });
+    stage.draw({ state: { ...state, board }, chosen: new Set(), acted: new Set(), props, sideIndex: () => 0, figureOf: () => null });
     stage.drawCells(space, this.hexesShown ? { ...NOTHING_LIT, open: space.cells, closed: space.closed } : NOTHING_LIT);
     stage.render();
     this.setReady(stage.isReady);

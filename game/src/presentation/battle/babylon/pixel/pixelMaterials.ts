@@ -210,16 +210,17 @@ export class PixelMaterials {
     return this.unlit(`plain ground ${colour}`, KIND.ground, colour);
   }
 
-  /** A material with shaders of its own that takes part in the shared light: the ground's, a fire's. */
-  keep(name: string, source: { readonly vertexSource: string; readonly fragmentSource: string }, extra: { readonly attributes?: readonly string[]; readonly uniforms?: readonly string[]; readonly samplers?: readonly string[] } = {}): ShaderMaterial {
+  /** A material with shaders of its own that takes part in the shared light: the ground's, a fire's. One that `adds` lays its colour as light over what is drawn already, by its alpha, and leaves what that belongs to as it was. */
+  keep(name: string, source: { readonly vertexSource: string; readonly fragmentSource: string }, extra: { readonly attributes?: readonly string[]; readonly uniforms?: readonly string[]; readonly samplers?: readonly string[]; readonly adds?: boolean } = {}): ShaderMaterial {
     const found = this.made.get(name);
     if (found) return found;
     const material = new ShaderMaterial(name, this.scene, source, {
       attributes: [...ATTRIBUTES, ...(extra.attributes ?? [])],
       uniforms: [...UNIFORMS, ...(extra.uniforms ?? [])],
       samplers: [...(extra.samplers ?? [])],
-      needAlphaBlending: false,
+      needAlphaBlending: extra.adds === true,
     });
+    if (extra.adds) material.alphaMode = Constants.ALPHA_ADD;
     material.backFaceCulling = false;
     this.made.set(name, material);
     this.light.fall(material);
