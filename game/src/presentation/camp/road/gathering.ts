@@ -1,7 +1,7 @@
 import type { Beside, GroundPoint, Standing } from "./ground";
 
 /** What a fighter in camp may be seen doing; how each looks is the scene's affair. */
-export const DOINGS = ["stand", "talk", "nod", "fold-arms", "refuse", "drink", "lean", "sit", "sit-talk", "crouch", "tend", "hammer", "drill", "dig", "shovel", "bless", "lie"] as const;
+export const DOINGS = ["stand", "talk", "nod", "fold-arms", "refuse", "drink", "lean", "sit", "sit-talk", "crouch", "tend", "forge", "hammer", "drill", "dig", "shovel", "bless", "lie"] as const;
 export type Doing = (typeof DOINGS)[number];
 
 /** A model standing in the camp, by its address under the site's `models/`, without its ending. */

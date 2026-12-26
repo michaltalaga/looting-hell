@@ -68,6 +68,15 @@ def mallet() -> list[Part]:
     ]
 
 
+def hammer() -> list[Part]:
+    """A smith's: a black iron head with a bright face, narrower behind."""
+    return [
+        round_thing(GRIP, (0, 0, 0), "y", [(-0.14, 0.024), (0.40, 0.024)], 6),
+        plate(DARK_IRON, [(-0.105, 0.335), (-0.105, 0.365), (-0.03, 0.40), (0.075, 0.405), (0.075, 0.295), (-0.03, 0.30)], 0.046),
+        plate(EDGE, [(0.075, 0.29), (0.100, 0.29), (0.100, 0.41), (0.075, 0.41)], 0.050),
+    ]
+
+
 def ladle() -> list[Part]:
     return [
         round_thing(GRIP, (0, 0, 0), "y", [(-0.15, 0.025), (0.10, 0.025)], 6),
@@ -163,6 +172,7 @@ TOOLS = {
     "cleaver": cleaver,
     "knife": knife,
     "mallet": mallet,
+    "hammer": hammer,
     "ladle": ladle,
     "frying-pan": frying_pan,
     "notched-sword": notched_sword,

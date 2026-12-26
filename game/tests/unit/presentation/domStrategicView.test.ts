@@ -24,7 +24,7 @@ function modelOf(state: CampaignState, status: { notice?: string; busy?: boolean
 
 /** The camp laid out plainly, which needs no 3D. */
 const plainly = () => Promise.resolve(plainCampScene);
-const CAMP: CampScreenParts = { styles: campStyles({ camp: plainly }), standIn: plainCampScene };
+const CAMP: CampScreenParts = { styles: campStyles({ camp: plainly }), standIn: plainCampScene, dice: { next: () => 0 } };
 
 /** The board of missions, with a picture on the first mission's parchment alone. */
 const QUESTS = parchments(new Map([["toll-gate", "toll-gate.webp"]]));

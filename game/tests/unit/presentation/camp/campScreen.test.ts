@@ -75,6 +75,8 @@ let made: { readonly camp: RecordingScene[]; readonly standIn: RecordingScene[] 
 /** The game's look, 3D at first. */
 let look: ReturnType<typeof twoLooks>;
 let intents: Intent[];
+/** What the dice for show roll next; then nothing but 0. */
+let dice: number[];
 let screen: CampScreen;
 let element: HTMLElement;
 
@@ -92,7 +94,7 @@ const without3d = () => {
 };
 
 function open(overrides: Partial<CampScreenParts> = {}): void {
-  screen = new CampScreen({ styles: drawnBy(), standIn: recording("standIn"), ...overrides }, parchments());
+  screen = new CampScreen({ styles: drawnBy(), standIn: recording("standIn"), dice: { next: () => dice.shift() ?? 0 }, ...overrides }, parchments());
   document.body.append(screen.element);
   element = screen.element;
   screen.render(model, (intent) => intents.push(intent));
@@ -115,6 +117,7 @@ beforeEach(() => {
   made = { camp: [], standIn: [] };
   look = twoLooks();
   intents = [];
+  dice = [];
 });
 
 afterEach(() => {
@@ -189,6 +192,23 @@ describe("the camp screen", () => {
     expect(sceneNow().shown.at(-1)?.selected).toEqual(LEADER);
     expect(sceneNow().whereabouts.view).toEqual({ ...COMING_IN, z: 12 });
     expect(card()?.querySelector("img")?.getAttribute("src")).toBe("pixels/leader.png");
+  });
+
+  it("leaves things to chance anew at every visit, not whenever it is drawn anew", async () => {
+    dice = [0.1, 0.2, 0.3, 0.4];
+    const chances = () => made.camp.map(({ whereabouts }) => whereabouts.chance);
+    open();
+    await settle();
+    drawIn("pixel");
+    await settle();
+    expect(chances()[0]).toBe(chances()[1]);
+    screen.dispose();
+    screen.render(model, () => undefined);
+    await settle();
+    screen.render({ ...model, warbandType: "landsknechts" }, () => undefined);
+    await settle();
+    expect(chances()).toHaveLength(4);
+    expect(new Set(chances()).size).toBe(3);
   });
 
   it("drops a camp that finishes loading once the look has changed", async () => {
@@ -542,7 +562,7 @@ describe("the camp screen", () => {
     });
 
     it("stands before the board at once when the game is opened there or comes back from the line-up", async () => {
-      screen = new CampScreen({ styles: withBoard(), standIn: recording("standIn") }, parchments());
+      screen = new CampScreen({ styles: withBoard(), standIn: recording("standIn"), dice: { next: () => 0 } }, parchments());
       element = screen.renderBoard(board, emit);
       // Painted planks stand in until the camp can be seen.
       expect(reading()).toBe("planks");

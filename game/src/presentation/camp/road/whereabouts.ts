@@ -26,9 +26,12 @@ export class Whereabouts {
   readonly buildings: Map<string, BuildingWorks>;
   /** How the band was when the player saw it last; null for one who has yet to see it. */
   seen: SeenBand | null;
+  /** What this visit leaves to chance, such as which piece of iron lies on an anvil: a number from 0 to 1. */
+  readonly chance: number;
 
   /** `before`: what the player saw of the camp before they left it for a battle. */
-  constructor(before?: Pick<Whereabouts, "buildings" | "seen">) {
+  constructor(before?: Pick<Whereabouts, "buildings" | "seen">, chance = 0) {
+    this.chance = chance;
     this.buildings = new Map(before?.buildings);
     this.seen = before?.seen ?? null;
   }

@@ -2683,7 +2683,7 @@
       "body": "models/trial/dressed/smooth/smith.glb",
       "held": [
         {
-          "model": "models/wardrobe/held/mallet.glb",
+          "model": "models/wardrobe/held/hammer.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -2704,7 +2704,7 @@
       "body": "models/trial/dressed/sculpted/smith.glb",
       "held": [
         {
-          "model": "models/trial/dressed/sculpted/held/mallet.glb",
+          "model": "models/trial/dressed/sculpted/held/hammer.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {
@@ -2725,7 +2725,7 @@
       "body": "models/trial/dressed/drawn/smith.glb",
       "held": [
         {
-          "model": "models/wardrobe/held/mallet.glb",
+          "model": "models/wardrobe/held/hammer.glb",
           "bone": "socket_hand_r",
           "fit": {
             "turn": {

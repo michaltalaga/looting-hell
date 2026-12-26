@@ -48,7 +48,7 @@ export class CampWatch {
 
   /** Takes in how everybody looks who will be seen, and what stands there now, but for what `isLeftOut` by its name. */
   async takeIn(figures: readonly CampFigure[], isLeftOut: (name: string) => boolean = () => false): Promise<void> {
-    await this.inHand.load(figures.flatMap(({ held }) => held));
+    await this.inHand.load(figures.flatMap(({ held, tools = {} }) => [...held, ...Object.values(tools).flat()]));
     this.things = this.stage.models.names.filter((name) => !isLeftOut(name)).map((name) => ({ name, body: this.solidThing(name) }));
   }
 

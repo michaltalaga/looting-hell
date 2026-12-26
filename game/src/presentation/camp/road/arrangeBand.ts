@@ -218,7 +218,7 @@ function placed(fighter: CampFighter, at: Standing, doing: Doing, spot: Spot): F
   return { id: fighter.id, spot, x: at.x, z: at.z, turn: at.turn, doing: fighter.owed && ON_THEIR_FEET.has(doing) ? "fold-arms" : doing };
 }
 
-const ON_THEIR_FEET: ReadonlySet<Doing> = new Set(["stand", "talk", "nod", "drink", "lean", "hammer", "drill"]);
+const ON_THEIR_FEET: ReadonlySet<Doing> = new Set(["stand", "talk", "nod", "drink", "lean", "forge", "hammer", "drill"]);
 
 /** Places in front of all the rest, for a band larger than its gathering place was laid out for. */
 function inOverflow(index: number): Standing {

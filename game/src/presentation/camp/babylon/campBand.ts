@@ -18,6 +18,7 @@ import { heldAt, paceOf, roundAt, roundLasts, STANDING, STANDING_RATES, standing
 import { STEPS_RATE, Strides, walkRow } from "../../battle/babylon/stride";
 import type { Room } from "../../battle/room/room";
 import type { CampFigure } from "../road/campLook";
+import { inHands } from "../road/campLook";
 import type { Standing } from "../road/ground";
 import type { Pose } from "../road/poses";
 import { movesIn, OWN_CLIPS, plainly, POSES, poseShown } from "../road/poses";
@@ -75,8 +76,8 @@ interface Flow {
 /** A body and the row of it that is shown. */
 type Shown = Pick<CampPose, "body" | "row">;
 
-/** How someone in the camp, by their id, holds their body now. */
-export type CampPose = Pick<FighterPose, "figure" | "body" | "row" | "placement"> & { readonly id: string };
+/** How someone in the camp, by their id, holds their body now, and what they have in their hands. */
+export type CampPose = Pick<FighterPose, "figure" | "body" | "row" | "placement"> & { readonly id: string; readonly held: readonly HeldPart[] };
 
 /** Everybody as they are drawn now: how they hold their bodies, and their own meshes with those of what they hold. */
 export interface BandDrawn {
@@ -138,7 +139,7 @@ export class CampBand implements BandDrawn {
   makeReady(figure: CampFigure, pose: Pose): void {
     this.act(figure, poseShown(pose, figure).clip);
     for (const { clip } of pose.over ?? []) if (this.has(figure, clip)) this.act(figure, clip);
-    if (pose.holds) { for (const part of figure.held) this.heldModel(part.model); }
+    for (const part of inHands(figure, poseShown(pose, figure))) this.heldModel(part.model);
   }
 
   /** A move of a figure, once it is ready: for whoever works out how its steps go. */
@@ -150,11 +151,12 @@ export class CampBand implements BandDrawn {
 
   /** The room a figure takes in all of these poses together, with what it holds, or `but` its hands; it is waited for until all of its moves and things are at hand, as it would come out too small before, and null for one that can't be shown. */
   roomIn(figure: CampFigure, poses: readonly Pose[], but?: "hands"): Room | null | "waiting" {
-    const clips = poses.map((pose) => poseShown(pose, figure)).flatMap(movesIn);
-    const things = figure.held.map((part) => ({ part, model: this.heldModel(part.model) }));
+    const shown = poses.map((pose) => poseShown(pose, figure));
+    const clips = shown.flatMap(movesIn);
+    const things = [...new Set(shown.flatMap((pose) => inHands(figure, pose)))].map((part) => ({ part, model: this.heldModel(part.model) }));
     if (!this.hasReady(figure, clips, false) || things.some(({ model }) => model === "waiting")) return "waiting";
     const holds = things.flatMap(({ part, model }) => (model && model !== "waiting" ? [{ bone: part.bone, corners: model.corners.map((corner) => Vector3.TransformCoordinates(corner, this.fit(part, model))) }] : []));
-    return figureRoom({ show: figure.show, holds, moveOf: (clip) => this.moveOf(figure, clip) }, poses.map((pose) => poseShown(pose, figure)), but);
+    return figureRoom({ show: figure.show, holds, moveOf: (clip) => this.moveOf(figure, clip) }, shown, but);
   }
 
   /** Whether a figure has all of these moves at hand that it can do at all; those it lacks are made ready, in a hurry if the player sees somebody wait for them. */
@@ -187,7 +189,7 @@ export class CampBand implements BandDrawn {
   /** The end of the longest thing somebody holds that is further from their hand, such as a spade's blade; null while they aren't drawn, and for whoever holds nothing. */
   endOfHeld(id: string): Vector3 | null {
     const pose = this.posedBy.get(id);
-    const things = pose?.figure.held.flatMap((part) => {
+    const things = pose?.held.flatMap((part) => {
       const [model, socket] = [this.heldModel(part.model), pose.body.sockets.get(part.bone)];
       return model && model !== "waiting" && socket ? [{ part, model, socket }] : [];
     }) ?? [];
@@ -263,11 +265,12 @@ export class CampBand implements BandDrawn {
     for (const part of body.parts) {
       if (figure.show.includes(part.name)) this.batch(part.mesh, true).add(part.world.multiply(place).multiply(part.worldInverse), light, setting);
     }
-    const held = { id, figure, body, row, placement: place };
-    this.posed.push(held);
+    const held = inHands(figure, pose);
+    const posed = { id, figure, body, row, placement: place, held };
+    this.posed.push(posed);
     if (this.shadow && pose.raised === 0) this.shadow.add(under(body, row, this.shadow.mesh.getBoundingInfo().boundingBox.extendSize.x * 2).multiply(place));
-    if (pose.holds) { for (const part of figure.held) this.drawHeld(part, member, { body, row, place, light }); }
-    return held;
+    for (const part of held) this.drawHeld(part, member, { body, row, place, light });
+    return posed;
   }
 
   /** The body somebody is drawn with and the row of it shown now; null while it is being made ready. */

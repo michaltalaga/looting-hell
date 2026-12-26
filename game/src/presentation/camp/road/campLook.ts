@@ -1,12 +1,18 @@
-import type { FighterFigure } from "../../battle/fighterFigure";
+import type { FighterFigure, HeldPart } from "../../battle/fighterFigure";
 import type { Marker } from "./cemetery";
 import type { BuildingLife, CemeteryLife, Gathering, Scenery } from "./gathering";
+import type { Iron, Pose } from "./poses";
 
 /** A fighter type as it is drawn in camp. */
 export interface CampFigure extends FighterFigure {
   /** The model that holds what such a body does in camp, sitting or tending the hurt, as moves of its bones; null for one that only stands about. */
   readonly campClips: string | null;
+  /** What it takes up for a move that needs a tool, such as a hammer at an anvil, in place of what it holds otherwise, by the move's clip; none: it does everything with its own. */
+  readonly tools?: Readonly<Record<string, readonly HeldPart[]>>;
 }
+
+/** What a figure has in its hands in a pose. */
+export const inHands = ({ held, tools }: Pick<CampFigure, "held" | "tools">, { clip, holds }: Pose): readonly HeldPart[] => (holds ? tools?.[clip] ?? held : []);
 
 /** Somebody who lives in the camp and is not of the band. */
 export interface Villager {
@@ -46,6 +52,8 @@ export interface CampLook {
   readonly models: Readonly<Record<"gate" | "bridge" | "bed" | "stretcher" | "rope" | "emptyPlot" | "buildingSite" | "chest", string>>;
   /** The cemetery's models: its gate, one length of its fence, the hole of a grave, the earth thrown out of it and the same back in it, lump by lump, and a grave with each marker. */
   readonly cemetery: Readonly<Record<"gate" | "fence" | "pit" | "heap" | "earth" | Marker, string>>;
+  /** What may lie on an anvil while somebody beats it, each a model made about the spot where the blows fall. */
+  readonly anvilWork: Readonly<Record<Iron, readonly string[]>>;
   /** What a piece of loot looks like, or null for coin, and for what has no model. */
   lootModel(lootId: string): string | null;
   /** Where a piece of scenery's model is. */

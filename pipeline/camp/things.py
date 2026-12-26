@@ -82,11 +82,11 @@ def rack(at: tuple[float, float], wide: float, count: int, seed: int, turn: floa
     return all_moved(made, (*at, 0), turned((0, 0, turn)))
 
 
-def anvil(at: tuple[float, float, float], turn: float, seed: int) -> list[Part]:
-    """An anvil on its block, a hammer left on it."""
+def anvil(at: tuple[float, float, float], turn: float, seed: int, raised: float = 0.0) -> list[Part]:
+    """An anvil on its block, its face 0.815 m high, or `raised` by so much more: at the height where the camp's hammer comes down (`handling/smithy.py`), so nothing lies on it."""
     face = [slab((0, 0, 0.23), (0.23, 0.085, 0.055), CLAY, "iron", rounding=0.012), limb([(0.20, 0, 0.23), (0.44, 0, 0.255)], [0.060, 0.012], CLAY, "iron", melt=0.03), slab((0, 0, 0.12), (0.085, 0.055, 0.09), CLAY, "iron", rounding=0.02, melt=0.05), slab((0, 0, 0.02), (0.17, 0.10, 0.035), CLAY, "iron", rounding=0.02, melt=0.04)]
-    made = [lathe([(0.30, 0.0), (0.27, 0.10), (0.26, 0.52), (0.0, 0.53)], "bark", 9, seed=seed, rough=0.05), sculpted(face, 0.022, 240, (0, 0, 0.53), seed=seed + 1)]
-    made += [beam((-0.12, -0.02, 0.86), (0.02, 0.0, 0.86), 0.075, 0.075, "iron", seed + 2, cuts=0, bend=0), pole([(-0.05, -0.02, 0.86), (-0.14, -0.46, 0.80)], [0.016, 0.016], "pale_wood", 4, seed=seed + 3)]
+    block = 0.53 + raised
+    made = [lathe([(0.26, 0.0), (0.23, 0.10), (0.22, block - 0.01), (0.0, block)], "bark", 9, seed=seed, rough=0.05), sculpted(face, 0.022, 240, (0, 0, block), seed=seed + 1)]
     return all_moved(made, at, turned((0, 0, turn)))
 
 

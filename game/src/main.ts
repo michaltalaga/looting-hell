@@ -4,6 +4,7 @@ import { composeGame } from "./composition/composeGame";
 import { composeOptions } from "./composition/composeOptions";
 import { missionSheets } from "./composition/missionSheets";
 import { battleSplashes, campSounds, composeSound } from "./composition/composeSound";
+import { showDice } from "./composition/showDice";
 import type { PickedInjury } from "./application/debug/endByHand";
 import { ChoiceOption } from "./application/options/choiceOption";
 import type { BattleReportSource } from "./domain/ports/battleReportSource";
@@ -106,7 +107,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
   const game = composeGame({
     view: new DomStrategicView(
       app,
-      { styles, standIn: plainCampScene, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), ...editing },
+      { styles, standIn: plainCampScene, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), dice: showDice(window.navigator), ...editing },
       new ParchmentBoard(MISSION_PICTURES, missionSheets(options.look)),
       CAMPAIGN_KITS,
       { options: [new OptionsTray(options, links).element], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },

@@ -18,6 +18,7 @@ import injuries
 import joint
 import kitchen
 import skins
+import smithy
 import tools
 from build import Build
 from cloth import Wearer
@@ -141,6 +142,7 @@ HELD: dict[str, Callable[[Path], Made]] = {
     "ladle": lambda plain: kitchen.ladle(),
     "notched-sword": lambda plain: blades.notched_sword(),
     "spade": lambda plain: digging.spade(),
+    "hammer": lambda plain: smithy.hammer(),
     **tools.REPAINTED,
 }
 """What is carried, the same for every build, made with the folder of the game's plain parts at hand."""

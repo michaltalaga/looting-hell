@@ -6,12 +6,15 @@ import numpy as np
 import grim
 from noise import blotches, cloudy, pebbles
 from paint import Coat, mix, rgb, rise
-from surfaces import STONE, STONE_DARK, STONE_PALE, SURFACES, WOOD_DEEP, Place, as_grim, courses, linen, soil, stones
+from surfaces import EMBER, EMBER_LOW, STONE, STONE_DARK, STONE_PALE, SURFACES, WOOD_DEEP, Place, as_grim, courses, linen, soil, stones
 
 GILT, GILT_DARK = rgb("#c08a2e"), rgb("#4a2f10")
 DEAD, DEAD_DARK, DEAD_ASH, DEAD_DEEP = rgb("#37322e"), rgb("#1b1817"), rgb("#5d5750"), rgb("#070605")
 BELOW, BELOW_HOT = rgb("#b81a0a"), rgb("#ff3214")
 TAKEN, TAKEN_DARK, TAKEN_PALE = rgb("#6b625b"), rgb("#403935"), rgb("#8a7f75")
+BEATEN, SCALE = rgb("#77716a"), rgb("#2b2522")
+HOT_AS_FAR = 0.26
+"""How far from where it is beaten iron out of the fire still glows, in metres."""
 STRIP = 0.62
 """How wide the strips are that a tent is sewn from, in metres."""
 BLOCK_WIDE, BLOCK_HIGH = 0.85, 0.46
@@ -111,6 +114,22 @@ def silver(spots: Place) -> Coat:
     return Coat(mix(rgb("#8f8a80"), rgb("#2b2724"), 0.8 * dull), 0.35 + 0.3 * dull, 0.35 * (1 - dull), 0.002 * blotches(spots.at, 0.02, 644))
 
 
+def bright_iron(spots: Place) -> Coat:
+    """Iron beaten clean: pale where the hammer has been, scale left between."""
+    scale = rise(cloudy(spots.at, 0.030, 645, 4), 0.50, 0.66)
+    return Coat(mix(BEATEN, SCALE, 0.75 * scale), 0.38 + 0.3 * scale, 0.35 * (1 - scale), -0.001 * scale)
+
+
+def hot_iron(spots: Place) -> Coat:
+    """Iron out of the fire: yellow at the middle, where it is beaten, red further out, and dark again where the tongs have cooled it."""
+    far = np.linalg.norm(spots.there, axis=-1) + 0.02 * (blotches(spots.at, 0.03, 646) - 0.5)
+    heat = rise(far, HOT_AS_FAR, 0.05)
+    scale = rise(cloudy(spots.at, 0.028, 647, 4), 0.56, 0.68) * (1 - 0.6 * heat)
+    cold = bright_iron(spots)
+    colour = mix(mix(cold.colour * 0.6, EMBER_LOW, rise(heat, 0.0, 0.35)), EMBER, 0.62 * rise(heat, 0.45, 1.0))
+    return Coat(mix(colour, SCALE, 0.7 * scale), 0.7, 0, -0.001 * scale, 0.75 * rise(heat, 0.05, 0.45) * (1 - 0.8 * scale))
+
+
 def canvas(tint: str, seed: int) -> Callable[[Place], Coat]:
     """Sailcloth sewn from strips, rained on for a year: long pale runs, grey bloom, seams."""
     dye = rgb(tint)
@@ -169,6 +188,8 @@ SURFACES.update(
         "cobbles": cobbles,
         "gilt": gilt,
         "silver": silver,
+        "bright_iron": bright_iron,
+        "hot_iron": hot_iron,
         "painted_saint": painted_saint,
         "sailcloth": canvas("#8d8068", 11),
         "bandage": linen("#c4b797", 12),

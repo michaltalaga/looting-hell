@@ -94,9 +94,9 @@ export class DrawnBand {
     return poses.map((pose) => this.drawn(pose));
   }
 
-  private drawn({ figure, body, row, placement }: CampPose): Drawn {
+  private drawn({ figure, body, row, placement, held: things }: CampPose): Drawn {
     const held = body.rows.read(row);
-    const inHand = figure.held.map((part) => {
+    const inHand = things.map((part) => {
       const { surface, model } = this.models.get(part.model)!;
       const socket = body.rows.socketOf(held, part.bone);
       return socket ? solidOf(surface, fitMatrix(part, model.length).multiply(socket).multiply(placement)) : new Set<number>();

@@ -1,3 +1,4 @@
+import type { RandomSource } from "../../domain/ports/randomSource";
 import type { BoardScreenModel, CampScreenModel, RosterRowModel } from "../../application/view/viewModel";
 import type { LaidBoard, MissionBoardView, Point } from "../dom/board/missionBoardView";
 import { PICKED } from "../dom/clicks";
@@ -21,6 +22,8 @@ export interface CampScreenParts {
   readonly styles: CampStyles;
   /** Shown in place of the camp in a browser that can't draw it in 3D: everything that can be picked there. */
   readonly standIn: CampSceneMaker;
+  /** Rolls what is only for show, such as what a smith is making. */
+  readonly dice: RandomSource;
   /** What the camp opens with a card of. */
   readonly opensOn?: CampTarget | null;
   /** Told what happens in the camp before the player's eyes. */
@@ -62,7 +65,7 @@ export class CampScreen {
   private isStoodIn = false;
   private warband: string | null = null;
   /** Where in this warband's camp the player is, whatever it is drawn in. */
-  private whereabouts = new Whereabouts();
+  private whereabouts: Whereabouts;
   private readonly smallTalk = new SmallTalk();
   private readonly statuses = new StatusFold();
   /** The missions laid out to be read, and where; null while the player is about the camp. */
@@ -77,6 +80,7 @@ export class CampScreen {
     this.parts = parts;
     this.typeEditor = parts.typeEditor && this.restingUnder(parts.typeEditor);
     this.missions = missions;
+    this.whereabouts = new Whereabouts(undefined, parts.dice.next());
     this.selected = parts.opensOn ?? null;
     this.stage = el("div", { className: "camp-stage" });
     this.hud = el("div", { className: "camp-hud" });
@@ -138,7 +142,7 @@ export class CampScreen {
     this.showReading();
     this.dropScene();
     // Back from a battle, the player comes in anew, and sees what has been built and who fell meanwhile.
-    this.whereabouts = new Whereabouts(this.whereabouts);
+    this.whereabouts = new Whereabouts(this.whereabouts, this.parts.dice.next());
   }
 
   private dropScene(): void {
@@ -163,7 +167,7 @@ export class CampScreen {
   private ensureScene(model: CampScreenModel): void {
     if (model.warbandType !== this.warband) {
       this.dropScene();
-      this.whereabouts = new Whereabouts();
+      this.whereabouts = new Whereabouts(undefined, this.parts.dice.next());
       this.warband = model.warbandType;
     }
     if (!this.scene && !this.making) this.make(this.parts.styles.settingFor(model.warbandType));
