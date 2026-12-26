@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { backSince, fallenOf, fallenSince, isStillBrought, seenNow } from "../../../../../src/presentation/camp/onFoot/fallen";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
-import { isCarriedTo } from "../../../../../src/presentation/camp/road/cemetery";
+import { hasOwnGrave } from "../../../../../src/presentation/camp/road/cemetery";
 import { fighter } from "../campFixtures";
 
 const lying = (id: string, x: number): Placement => ({ id, doing: "lie", x, z: 1, turn: 90 });
@@ -36,9 +36,9 @@ describe("who has fallen since the player saw the camp last", () => {
     expect(fallenSince(fallenOf(model), model, PLACES)).toEqual([]);
   });
 
-  it("leaves out whoever has a grave no stretcher can be carried up to", () => {
+  it("leaves out whoever shares a grave that others lie in", () => {
     const places = Array.from({ length: 200 }, (_, index) => index);
-    const far = places.find((index) => !isCarriedTo(index))!;
+    const far = places.find((index) => !hasOwnGrave(index))!;
     const dead = places.slice(0, far + 1).map((index) => fighter(`d${index}`));
     const before = { dead: new Set(dead.slice(0, far).map(({ id }) => id)), hurt: new Set<string>() };
     expect(fallenSince(before, { band: [], dead }, { fighters: [] })).toEqual([]);

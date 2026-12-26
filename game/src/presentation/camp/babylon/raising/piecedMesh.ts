@@ -1,4 +1,4 @@
-import { Vector3, VertexBuffer } from "@babylonjs/core";
+import { Matrix, Vector3, VertexBuffer } from "@babylonjs/core";
 import type { AbstractMesh, Mesh } from "@babylonjs/core";
 import { piecesOf } from "./pieces";
 import type { Piece, Triple } from "./pieces";
@@ -79,6 +79,12 @@ export class PiecedMesh {
   /** Where a spot of the model is in the world. */
   inWorld([x, y, z]: Triple): Vector3 {
     return Vector3.TransformCoordinates(new Vector3(x, y, z), this.mesh.computeWorldMatrix(true));
+  }
+
+  /** Where a place in the world is on the model's axes. */
+  fromWorld(at: Vector3): Triple {
+    const { x, y, z } = Vector3.TransformCoordinates(at, Matrix.Invert(this.mesh.computeWorldMatrix(true)));
+    return [x, y, z];
   }
 
   /** Has what was moved since the last time be seen. */

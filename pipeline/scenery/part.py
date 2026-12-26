@@ -65,6 +65,12 @@ class Prop:
     stains: tuple["Stain", ...] = field(default_factory=tuple)
     from_below: bool = False
     """Whether the player also looks up at it, as at what stands on a hill: its ceilings show then."""
+    hole: tuple[float, float] | None = None
+    """How far the hole in the ground that it lines reaches from its middle, to either side and to either end, in metres; None for what stands on the ground."""
+    comes_apart: bool = False
+    """Whether its parts are also seen one without another: none of them then hides or shades anything of the others."""
+    keeps_middle: bool = False
+    """Whether it stands about the middle it was made round, rather than about that of all it covers."""
 
 
 @dataclass(frozen=True)

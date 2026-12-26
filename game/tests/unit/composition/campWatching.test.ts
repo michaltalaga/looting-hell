@@ -70,7 +70,7 @@ describe("watching a building go up or come down", () => {
     const plan = layRoad(improvements.map((improvement) => ({ id: improvement.id, heals: Boolean(look.lifeAt(improvement.id).beds) })));
     /** Whether the viewer was there each time something moved. */
     let wasThere: boolean[] = [];
-    const drawing = { spotlight: () => undefined, ring: () => undefined, stand: () => undefined, still: () => undefined, update: () => undefined, strike: () => undefined, stir: () => wasThere.push(stage.camera.isThere) };
+    const drawing = { spotlight: () => undefined, ring: () => undefined, stand: () => undefined, openGround: () => undefined, still: () => undefined, update: () => undefined, strike: () => undefined, stir: () => wasThere.push(stage.camera.isThere) };
     const stage = new CampStage(scene, plan, look, library, () => drawing as never, new Whereabouts(), { changed: () => undefined, rested: () => undefined, hear: () => undefined, clear: () => free, still: () => false });
     const levels = new Map(improvements.map((improvement) => [improvement.id, 0]));
     const turnTo = async (buildingId: string, level: number) => {

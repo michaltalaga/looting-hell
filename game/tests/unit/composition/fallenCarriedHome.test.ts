@@ -42,7 +42,7 @@ const REACH = 2.5;
 /** Somebody drawn this near to where somebody is, is them, in metres. */
 const HERE = 0.05;
 /** What isn't looked at here: how things are drawn. */
-const DRAWING = Object.fromEntries(["spotlight", "ring", "stand", "still", "paper", "stir", "strike", "update"].map((does) => [does, () => undefined]));
+const DRAWING = Object.fromEntries(["spotlight", "ring", "stand", "openGround", "still", "paper", "stir", "strike", "update"].map((does) => [does, () => undefined]));
 const DRESS = { footSpot: null, fighters: { body: () => undefined, held: () => undefined, moves: () => undefined } };
 
 let engine: NullEngine;

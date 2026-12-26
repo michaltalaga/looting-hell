@@ -1,22 +1,46 @@
 import { describe, expect, it } from "vitest";
-import { CEMETERY_END, CEMETERY_GATE, graveOf, layCemetery, markerOf } from "../../../../src/presentation/camp/road/cemetery";
+import { CEMETERY_END, CEMETERY_GATE, graveOf, hasOwnGrave, layCemetery, markerOf } from "../../../../src/presentation/camp/road/cemetery";
 import type { GroundPoint } from "../../../../src/presentation/camp/road/ground";
 import { inStream, layRoad, pastFoot } from "../../../../src/presentation/camp/road/roadPlan";
 
 /** The room a grave takes on either side of its middle, and from it to its head and its foot, in metres. */
-const ROOM = { aside: 0.47, head: 1.06, foot: 1.24 };
+const ROOM = { aside: 0.56, head: 1.41, foot: 1.4 };
+/** Graves whose middles are nearer than this to the same line are in one row, in metres. */
+const SAME_ROW = 0.3;
 const apart = (a: GroundPoint, b: GroundPoint) => ({ across: Math.abs(a.x - b.x), along: Math.abs(a.z - b.z) });
 /** So many dead that every place is taken. */
 const FULL = Array.from({ length: 1000 }, (_, dead) => dead).find((dead) => layCemetery(dead).open === null) ?? Number.NaN;
 const edgesOf = ({ fence }: ReturnType<typeof layCemetery>) => ({ left: Math.min(...fence.map(({ x }) => x)), right: Math.max(...fence.map(({ x }) => x)), front: Math.min(...fence.map(({ z }) => z)), back: Math.max(...fence.map(({ z }) => z)) });
 
 describe("the cemetery", () => {
-  it("has room for about a hundred", () => {
-    expect(FULL).toBeGreaterThan(95);
+  it("has room for dozens, each in a grave of their own", () => {
+    expect(FULL).toBeGreaterThan(55);
     expect(layCemetery(FULL).graves).toHaveLength(FULL);
+    expect([hasOwnGrave(FULL - 1), hasOwnGrave(FULL)]).toEqual([true, false]);
   });
 
-  it.each([0, 1, 28, 29, 60, 1000])("with %i dead, holds them all inside its fence", (dead) => {
+  it("is filled from its back toward the viewer, each row from its middle outward, and lies in the middle of its fence", () => {
+    const inYard = Array.from({ length: FULL }, (_, dead) => dead).filter((dead) => edgesOf(layCemetery(dead)).left === edgesOf(layCemetery(0)).left).map(graveOf);
+    const { left, right, back } = edgesOf(layCemetery(0));
+    const middle = (left + right) / 2;
+    const rows = inYard.reduce<GroundPoint[][]>((made, grave) => {
+      const row = made.at(-1);
+      if (row?.[0] && Math.abs(row[0].z - grave.z) < SAME_ROW) row.push(grave);
+      else made.push([grave]);
+      return made;
+    }, []);
+    expect(rows.length).toBeGreaterThan(2);
+    expect(back - rows[0]![0]!.z).toBeLessThan(2);
+    for (const [index, row] of rows.entries()) {
+      if (index > 0) expect(row[0]!.z).toBeLessThan(rows[index - 1]![0]!.z - 2 * ROOM.foot);
+      const off = row.map(({ x }) => Math.abs(x - middle));
+      expect(off[0]).toBeLessThan(0.1);
+      for (const [nth, far] of off.entries()) if (nth > 0) expect(far).toBeGreaterThan(off[nth - 1]! - 0.1);
+      expect(row.reduce((sum, { x }) => sum + x, 0) / row.length).toBeCloseTo(middle, 1);
+    }
+  });
+
+  it.each([0, 1, 19, 20, 45, 1000])("with %i dead, holds them all inside its fence", (dead) => {
     const cemetery = layCemetery(dead);
     const { left, right, front, back } = edgesOf(cemetery);
     for (const { x, z } of [...cemetery.graves, ...(cemetery.open ? [cemetery.open] : [])]) {
@@ -30,11 +54,11 @@ describe("the cemetery", () => {
 
   it("fences in more ground only once the last of it is full, and never moves anybody", () => {
     const widths = Array.from({ length: FULL + 1 }, (_, dead) => edgesOf(layCemetery(dead)).left);
-    expect(new Set(widths).size).toBe(4);
+    expect(new Set(widths).size).toBe(3);
     expect(widths).toEqual([...widths].sort((a, b) => b - a));
-    expect(layCemetery(80).graves.slice(0, 5)).toEqual(layCemetery(5).graves);
-    expect(layCemetery(5).open).toMatchObject({ x: expect.closeTo(graveOf(5).x, 0) as number, z: expect.closeTo(graveOf(5).z, 0) as number });
-    expect(layCemetery(80).newest.x).toBeLessThan(layCemetery(5).newest.x);
+    expect(layCemetery(50).graves.slice(0, 5)).toEqual(layCemetery(5).graves);
+    expect(layCemetery(5).open).toEqual(graveOf(5));
+    expect(layCemetery(50).newest.x).toBeLessThan(layCemetery(5).newest.x);
   });
 
   it("has whoever comes once it is full lie close beside somebody, not on them", () => {

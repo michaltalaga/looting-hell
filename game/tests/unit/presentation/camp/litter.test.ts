@@ -1,9 +1,9 @@
 import { Vector3 } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
-import { litterPlace } from "../../../../src/presentation/camp/babylon/litter";
+import { litterPlace, ropesOf } from "../../../../src/presentation/camp/babylon/litter";
 import type { LitterShown } from "../../../../src/presentation/camp/babylon/litter";
 
-const LITTER: LitterShown = { front: "f", rear: "r", carries: "c", held: 1, at: { x: 4, z: 6, turn: 0 }, sunk: 0, model: "/stretcher.glb", height: 1 };
+const LITTER: LitterShown = { front: "f", rear: "r", carries: "c", held: 1, at: { x: 4, z: 6, turn: 0 }, sunk: 0, roped: 0, model: "/stretcher.glb", rope: "/rope.glb", height: 1 };
 /** Both hands of the one in front, who goes toward the viewer, and of the one behind, who is taller. */
 const HANDS: Readonly<Record<string, readonly [Vector3, Vector3]>> = {
   f: [new Vector3(3.7, 1.8, 5), new Vector3(4.3, 1.8, 5)],
@@ -27,6 +27,22 @@ describe("where a stretcher is", () => {
     const [held, halfway] = [middleOf(LITTER)!, middleOf({ ...LITTER, held: 0.5 })!];
     expect(halfway.y).toBeGreaterThan(1);
     expect(halfway.y).toBeLessThan(held.y);
+  });
+
+  it("goes down by a rope from each hand to the end of the pole under it, which falls in after it", () => {
+    const hands = (id: string, bone: string) => new Vector3(4 + (bone.endsWith("_r") ? -0.26 : 0.26), 1.3, id === "f" ? 4.75 : 7.33);
+    const litter = { ...LITTER, held: 0, sunk: 0.6, roped: 1 };
+    const endsOf = (shown: LitterShown) => ropesOf(shown, litterPlace(shown, hands)!, hands).map((rope) => [0, 1].map((end) => Vector3.TransformCoordinates(new Vector3(0, end, 0), rope)) as [Vector3, Vector3]);
+    const ropes = endsOf(litter);
+    expect(ropes).toHaveLength(4);
+    for (const [knot, end] of ropes) {
+      expect(knot.y).toBeCloseTo(0.7);
+      expect(end.y).toBeCloseTo(1.3);
+      expect(Math.abs(end.x - knot.x)).toBeLessThan(0.05);
+      expect(Math.abs(end.z - knot.z)).toBeLessThan(0.3);
+    }
+    for (const [knot, end] of endsOf({ ...litter, roped: 0.5 })) expect(end.y - knot.y).toBeCloseTo(0.3);
+    expect(endsOf({ ...litter, roped: 0 })).toEqual([]);
   });
 
   it("isn't known before its bearers are drawn", () => {

@@ -272,6 +272,8 @@ test.describe("on the computer that serves the game", () => {
   });
 
   test("a fighter given death by hand is buried in the cemetery, where the grave opens their card, and rises from it once brought back", async ({ page }) => {
+    // They lie in their grave at once: on the way there, carried, what is picked is the stretcher, which the test below watches.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await openCamp(page);
     const fighter = scene(page).locator("[data-fighter]").last();
     const id = (await fighter.getAttribute("data-fighter")) ?? "";

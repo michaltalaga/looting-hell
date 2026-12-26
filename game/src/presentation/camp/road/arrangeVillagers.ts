@@ -1,7 +1,7 @@
 import { distanceTo } from "../../battle/room/lines";
 import type { LivelyPlace, Placement } from "./arrangeBand";
 import type { CampLook } from "./campLook";
-import { CEMETERY_GATE } from "./cemetery";
+import { CEMETERY_GATE, hasOwnGrave } from "./cemetery";
 import type { Cemetery } from "./cemetery";
 import { isThere } from "./gathering";
 import type { Keeper } from "./gathering";
@@ -20,7 +20,7 @@ const OFF_THE_FENCE = 0.65;
 
 /** Has every villager at what they look after, where the band gathers or, if they look after the wounded and there are any, by their beds. */
 export function arrangeVillagers({ gathering, cemeteryLife }: Pick<CampLook, "gathering" | "cemeteryLife">, { buildings, cemetery, bedside }: VillagersPlaces): readonly Placement[] {
-  const dug = cemetery.open ?? cemetery.graves.at(-1);
+  const dug = cemetery.open ?? cemetery.graves.findLast((_, index) => hasOwnGrave(index));
   return [
     ...gathering.villagers.map(({ villager, ...place }) => ({ id: villager, ...place })),
     ...buildings.flatMap(({ plot, level, life }) => (life.keepers ?? []).filter((keeper) => isThere(keeper, level)).map((keeper) => (keeper.tends && bedside ? { ...bedside, id: keeper.villager, doing: "tend" as const } : keeps(keeper, plot, plot.scale)))),

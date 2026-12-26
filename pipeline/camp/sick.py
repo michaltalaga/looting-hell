@@ -67,9 +67,14 @@ def bonesetter_2() -> Prop:
     return Prop(parts, 1024, mud=0.55, moss=0.1, shade_reach=0.8, stains=stains)
 
 
+def let_down_by() -> Prop:
+    """A metre of the rope a stretcher goes down into a grave by. The game draws it as long as it has to be."""
+    return Prop([remains.rope([(0, 0, 0), (0.004, 0.003, 0.35), (-0.003, 0.004, 0.7), (0, 0, 1)], 0.016, 1, 50, sides=5)], 64, mud=0.2, shade_reach=0.05)
+
+
 def stretcher() -> Prop:
-    """What the dead and the wounded are carried on: sacking between two poles, on feet low enough to lie on. The poles are where `pipeline/handling/bearers.py` has the hands."""
-    apart, high, half = 0.26, 0.30, 1.24
+    """What the dead and the wounded are carried on: sacking between two poles, on feet low enough to lie on. The poles are where `pipeline/handling/bearers.py` has the hands, and end just past them, as it goes down into a grave (`cemetery.py`)."""
+    apart, high, half = 0.26, 0.30, 1.17
     parts = [pole([(side * apart, -half, high), (side * (apart + 0.008), 0.1, high - 0.012), (side * apart, half, high)], [0.029, 0.033, 0.029], "pale_wood", 6, 2, seed=1 + side, rough=0.06) for side in (-1, 1)]
     parts += [beam((-apart - 0.05, y, high - 0.055), (apart + 0.05, y, high - 0.055), 0.055, 0.045, "dark_wood", 4 + index, cuts=0) for index, y in enumerate((-0.90, 0.90))]
     parts += [beam((side * (apart - 0.01), y, 0.0), (side * apart, y, high + 0.03), 0.06, 0.05, "dark_wood", 8 + index, cuts=0) for index, (side, y) in enumerate(((-1, -0.90), (1, -0.90), (-1, 0.90), (1, 0.90)))]

@@ -11,12 +11,13 @@ import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Obstacle } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
 import { graveOf } from "../../../../../src/presentation/camp/road/cemetery";
+import { isCovered, OPEN, UNTOUCHED } from "../../../../../src/presentation/camp/road/graveWork";
 import type { Doing } from "../../../../../src/presentation/camp/road/gathering";
 import { layRoad } from "../../../../../src/presentation/camp/road/roadPlan";
 
 const LOOK = 0.1;
 /** Longer than one stretcher needs to get anywhere, and longer than all of them do, in seconds. */
-const LONG = 200;
+const LONG = 240;
 /** Farther than anybody gets from one look to the next, in metres. */
 const JUMP = 0.3;
 /** Two are at the same spot, in metres. */
@@ -42,6 +43,8 @@ let canWalk: boolean;
 let inTheWay: readonly Obstacle[];
 /** How often it was asked what is in the way, to work out one. */
 let asked: number;
+/** The grave for whoever dies next. */
+const NEXT = 5;
 
 beforeEach(() => {
   [isReady, canWalk, inTheWay, asked] = [true, true, [], 0];
@@ -55,7 +58,7 @@ beforeEach(() => {
   home = new Homecoming({ plan: PLAN, goings, hasReady: () => isReady, stepsOf: () => (canWalk ? { stride: 1.4, settles: 0.2 } : null), inTheWayOf: () => {
     asked += 1;
     return inTheWay;
-  }, helpers: () => helpers });
+  }, helpers: () => helpers, nextGrave: () => NEXT });
   goings.settle({ fighters: [...THE_BAND, HURT], villagers: [], beds: [BED] }, null);
 });
 
@@ -73,6 +76,8 @@ function until(isSo: () => boolean, seconds = LONG): readonly ReadonlyMap<string
   return looks;
 }
 const isOver = () => !home.isGoingOn;
+const filledOf = (grave: number) => home.graves.get(grave)?.filled ?? 0;
+const isUntouched = (grave: number) => home.graves.get(grave)?.dug === 0;
 const whole = (looks: readonly ReadonlyMap<string, Stance | null>[], id: string) => looks.flatMap((look) => look.get(id) ?? []);
 const jumps = (stances: readonly Stance[]) => Math.max(0, ...stances.slice(1).map((stance, index) => apart(stance, stances[index]!)));
 const isIn = (id: string, place: { readonly x: number; readonly z: number }) => apart(stanceOf(id)!, place) < SAME;
@@ -167,7 +172,7 @@ describe("bringing the wounded home", () => {
   it("leaves the wounded to walk where there are too few hands for everybody, and has the same two go back for the next of the dead", () => {
     expect(home.bring([toBed, toGrave(0), toGrave(1)], { atGate: ["a", "b", "c"], inCamp: [] })).toEqual(["dead0", "dead1"]);
     expect([home.isCarried("hurt"), home.isBusy("c")]).toEqual([false, false]);
-    until(() => home.openGraves.get(1) === 0 && !home.openGraves.has(0));
+    until(() => home.graves.get(1)?.dug === OPEN.dug && !home.graves.has(0));
     expect(stanceOf("dead1")).toBeNull();
     const looks = until(isOver, 2 * LONG);
     for (const id of ["a", "b"]) expect(jumps(whole(looks, id))).toBeLessThan(JUMP);
@@ -194,13 +199,13 @@ describe("bringing the wounded home", () => {
 describe("a funeral", () => {
   it("takes the dead to their grave, which is filled in after them", () => {
     home.bring([toGrave(0)], { atGate: HANDS, inCamp: [] });
-    expect(home.openGraves).toEqual(new Map([[0, 0]]));
-    const dead = whole(until(() => stanceOf("dead0") === null && (home.openGraves.get(0) ?? 0) > 0), "dead0");
+    expect(home.graves).toEqual(new Map([[0, OPEN], [NEXT, UNTOUCHED]]));
+    const dead = whole(until(() => stanceOf("dead0") === null && filledOf(0) > 0), "dead0");
     expect(jumps(dead)).toBeLessThan(JUMP);
     expect(apart(dead.at(-1)!, graveOf(0))).toBeLessThan(0.4);
     expect(home.litters).toEqual([]);
     until(isOver);
-    expect(home.openGraves.size).toBe(0);
+    expect(home.graves.size).toBe(0);
     until(() => HANDS.every((id) => goings.isInPlace(id)));
   });
 
@@ -209,27 +214,28 @@ describe("a funeral", () => {
     home.bring([toGrave(0)], { atGate: HANDS, inCamp: [] });
     until(() => stanceOf("priest")!.pose.clip === "bless" && goings.isInPlace("priest"));
     expect(apart(stanceOf("priest")!, graveOf(0))).toBeLessThan(1.5);
-    expect(home.openGraves.get(0)).toBe(0);
+    expect(filledOf(0)).toBe(0);
     expect(home.isBusy("a")).toBe(true);
     until(() => goings.isInPlace("digger") && stanceOf("digger")!.pose.clip === "shovel");
-    expect(home.openGraves.get(0)).toBeLessThan(0.1);
+    expect(filledOf(0)).toBeLessThan(0.2);
     until(isOver);
     until(() => isIn("priest", THE_BAND[4]!) && isIn("digger", THE_BAND[5]!));
   });
 
-  it("has whoever comes next wait before the cemetery until the grave beside theirs is filled in", () => {
+  it("has whoever comes next wait before the cemetery until the grave before theirs is filled in and theirs is dug", () => {
     home.bring([toGrave(0), toGrave(1)], { atGate: HANDS, inCamp: [] });
-    until(() => (home.openGraves.get(0) ?? 0) > 0);
+    until(() => filledOf(0) > 0);
     const waiting = stanceOf("dead1")!;
     expect(apart(waiting, graveOf(1))).toBeGreaterThan(4);
-    until(() => (home.openGraves.get(0) ?? 0) > 0.9);
+    until(() => !isUntouched(1));
+    until(() => home.graves.get(1)!.dug > OPEN.dug - 1);
     expect(apart(stanceOf("dead1")!, waiting)).toBeLessThan(2);
     until(isOver);
   });
 
   it("goes round what has come to stand on the rest of its way while it waited", () => {
     home.bring([toGrave(0), toGrave(1), toGrave(2)], { atGate: HANDS, inCamp: ["priest", "digger"] });
-    until(() => (home.openGraves.get(1) ?? 0) > 0.1);
+    until(() => filledOf(1) > 1);
     const { way, waitsAt } = wayToGrave(PLAN, graveOf(2), [], 0);
     const ahead = way.at(waitsAt! - 2.2);
     expect(way.nearest(stanceOf("dead2")!)).toBeLessThan(waitsAt! - 5);
@@ -243,6 +249,36 @@ describe("a funeral", () => {
     expect(Math.min(...looks.map((place) => apart(place, ahead)))).toBeGreaterThan(0.55);
     expect(jumps(looks)).toBeLessThan(JUMP);
     expect(apart(looks.at(-1)!, graveOf(2))).toBeLessThan(0.5);
+  });
+
+  it("never has two graves open at once: each is dug by the one who fills them in, once the one before it is filled, and last the one for whoever dies next", () => {
+    helpers = { priest: null, gravedigger: "digger", carer: null };
+    home.bring([toGrave(0), toGrave(1)], { atGate: HANDS, inCamp: [] });
+    const dug: number[] = [];
+    for (let now = 0; now < 2 * LONG && !isOver(); now += LOOK) {
+      home.pass(LOOK);
+      goings.pass(LOOK);
+      const open = [...home.graves].filter(([, { dug: far, filled }]) => far > 0 && !isCovered({ dug: far, filled })).map(([grave]) => grave);
+      expect(open.length).toBeLessThan(2);
+      const [grave] = open;
+      if (home.digs("digger")?.clip !== "dig" || grave === undefined) continue;
+      expect(apart(stanceOf("digger")!, graveOf(grave))).toBeLessThan(2);
+      if (!dug.includes(grave)) dug.push(grave);
+    }
+    expect([isOver(), dug]).toEqual([true, [1, NEXT]]);
+    until(() => isIn("digger", THE_BAND[5]!));
+  });
+
+  it("leaves the dead to be seen in their grave until earth covers them", () => {
+    home.bring([toGrave(0)], { atGate: HANDS, inCamp: [] });
+    until(() => filledOf(0) > 0);
+    const lies = stanceOf("dead0")!;
+    const [litter] = home.litters;
+    expect([litter!.carries, litter!.sunk > 0.5]).toEqual(["dead0", true]);
+    until(() => filledOf(0) > 3);
+    expect(stanceOf("dead0")).toEqual(lies);
+    until(() => stanceOf("dead0") === null);
+    expect(isCovered(home.graves.get(0)!)).toBe(true);
   });
 
   it("has whoever looks after the wounded make room for the stretcher, and kneel by the bed only once it stands there", () => {
@@ -266,7 +302,7 @@ describe("a funeral", () => {
       expect(apart(stanceOf("digger")!, graveOf(grave))).toBeLessThan(2.2);
       const bearers = grave === 0 ? ["a", "b"] : ["c", "d"];
       expect(Math.min(...looks.flatMap((look) => bearers.map((id) => apart(look.get(id)!, look.get("digger")!))))).toBeGreaterThan(0.6);
-      until(() => (home.openGraves.get(grave) ?? 0) > 0);
+      until(() => filledOf(grave) > 0);
     }
   });
 
@@ -282,7 +318,7 @@ describe("a funeral", () => {
     home.bring([toGrave(0), toGrave(1)], { atGate: HANDS, inCamp: [] });
     until(() => home.litters.length === 2);
     home.keepOnly((brought) => brought.id !== "dead0", () => true);
-    expect([...home.openGraves.keys()]).toEqual([1]);
+    expect([...home.graves.keys()]).toEqual([1, NEXT]);
     expect([isIn("a", THE_BAND[0]!), home.isBusy("a"), home.isBusy("c")]).toEqual([true, false, true]);
     until(isOver);
   });
@@ -291,7 +327,7 @@ describe("a funeral", () => {
     home.bring([toGrave(0), toGrave(1)], { atGate: ["a", "b"], inCamp: [] });
     until(() => home.litters.length > 0);
     home.keepOnly((brought) => brought.id !== "dead1", () => true);
-    expect([home.isBusy("a"), [...home.openGraves.keys()]]).toEqual([true, [0]]);
+    expect([home.isBusy("a"), [...home.graves.keys()]]).toEqual([true, [0, NEXT]]);
     until(isOver);
     until(() => isIn("a", THE_BAND[0]!) && isIn("b", THE_BAND[1]!));
   });
@@ -300,7 +336,7 @@ describe("a funeral", () => {
     home.bring([toGrave(0)], { atGate: HANDS, inCamp: [] });
     until(() => home.litters.length > 0);
     home.keepOnly(() => true, (id) => id !== "b");
-    expect([home.isGoingOn, home.openGraves.size]).toEqual([false, 0]);
+    expect([home.isGoingOn, home.graves.size]).toEqual([false, 0]);
   });
 
   it("can all be over at once", () => {

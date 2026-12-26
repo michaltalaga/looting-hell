@@ -151,14 +151,20 @@ void main() {
   gl_Position = viewProjection * at;
 }`;
 
-/** Things pressed flat onto the ground along the light, however it lies: their shadows. */
+/** Things pressed flat onto the ground along the light, however it lies: their shadows. What of them is under the ground throws none. */
 export const PRESSED_VERTEX = `${WORLD_VERTEX}
 uniform vec2 slant;
+varying float vAbove;
 ${LAND_GLSL}
 void main() {
   ${TO_WORLD}
-  at.xz += slant * max(at.y - landAt(at.xz), 0.0);
+  vAbove = at.y - landAt(at.xz);
+  at.xz += slant * max(vAbove, 0.0);
   at.y = landAt(at.xz);
   gl_Position = viewProjection * at;
 }`;
-export const PRESSED_FRAGMENT = "void main() { gl_FragColor = vec4(1.0); }";
+export const PRESSED_FRAGMENT = `varying float vAbove;
+void main() {
+  if (vAbove < 0.0) discard;
+  gl_FragColor = vec4(1.0);
+}`;

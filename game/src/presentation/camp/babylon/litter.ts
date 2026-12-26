@@ -6,6 +6,8 @@ import { turnOf } from "./campModels";
 /** A stretcher to be drawn. */
 export interface LitterShown extends Litter {
   readonly model: string;
+  /** The model of a rope it is let down by, a metre long. */
+  readonly rope: string;
   /** How high the ground is where it is. */
   readonly height: number;
 }
@@ -17,6 +19,11 @@ type JointOf = (id: string, bone: string) => Vector3 | null;
 const HANDS = ["socket_hand_r", "socket_hand_l"] as const;
 /** How high its poles are over its own feet, in metres: `pipeline/handling/bearers.py` and `pipeline/camp/sick.py` make the moves and the model for that. */
 const POLES_HIGH = 0.3;
+
+/** Where a rope is tied to a pole: so far from the stretcher's middle to either side and to either end, in metres. */
+const TIED = { aside: 0.26, along: 1.1 } as const;
+/** A rope no longer than this isn't drawn, in metres. */
+const SHORTEST = 0.02;
 
 /** Where whoever lies on a stretcher is, from the middle of its foot end's side of the ground: on their back, head first. */
 export const ON_LITTER: Matrix = Matrix.RotationY(Math.PI).multiply(Matrix.Translation(0, LIES.high, -LIES.aside));
@@ -31,6 +38,26 @@ export function litterPlace(litter: LitterShown, jointOf: JointOf): Matrix | nul
   if (!front || !rear) return null;
   const inHand = hungBetween(front, rear);
   return held >= 1 ? inHand : Matrix.DecomposeLerp(down, inHand, held);
+}
+
+/** Where the ropes are that a stretcher standing here is let down by, each from the end of a pole up to the hand on that side. */
+export function ropesOf({ front, rear, roped }: LitterShown, stands: Matrix, jointOf: JointOf): readonly Matrix[] {
+  if (roped <= 0) return [];
+  return [[front, TIED.along], [rear, -TIED.along]].flatMap(([id, along]) => {
+    const knots = [-TIED.aside, TIED.aside].map((aside) => Vector3.TransformCoordinates(new Vector3(aside, POLES_HIGH, along as number), stands));
+    return HANDS.flatMap((bone) => {
+      const hand = jointOf(id as string, bone);
+      const knot = hand && knots.toSorted((one, other) => Vector3.Distance(one, hand) - Vector3.Distance(other, hand))[0];
+      return knot ? drawnTight(knot, Vector3.Lerp(knot, hand, roped)) : [];
+    });
+  });
+}
+
+/** Something a metre high, stretched from one place to another; nothing between places that are all but the same. */
+function drawnTight(from: Vector3, to: Vector3): readonly Matrix[] {
+  const long = Vector3.Distance(from, to);
+  if (long < SHORTEST) return [];
+  return [Matrix.Compose(new Vector3(1, long, 1), Quaternion.FromUnitVectorsToRef(Vector3.Up(), to.subtract(from).normalize(), new Quaternion()), from)];
 }
 
 /** Level from side to side, its poles along the line between its bearers' hands. The hands are as far before its middle as they are behind it. */

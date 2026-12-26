@@ -4,7 +4,8 @@ import { Matrix, NullEngine, Scene, Vector3 } from "@babylonjs/core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
-import { turnOf } from "../../../src/presentation/camp/babylon/campModels";
+import { SUNK, turnOf } from "../../../src/presentation/camp/babylon/campModels";
+import { FROM_ITS_MIDDLE, GRAVE_DEEP } from "../../../src/presentation/camp/onFoot/carrying";
 import { CEMETERY_GATE, layCemetery, MARKERS } from "../../../src/presentation/camp/road/cemetery";
 import type { Standing } from "../../../src/presentation/camp/road/ground";
 
@@ -33,10 +34,10 @@ beforeAll(async () => {
   engine = new NullEngine();
   scene = new Scene(engine);
   const library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
-  const { cemetery } = campLooks().lookFor("mad-megs-mob");
+  const { cemetery, models: { stretcher } } = campLooks().lookFor("mad-megs-mob");
   shapes = Object.fromEntries(
     await Promise.all(
-      Object.entries(cemetery).map(async ([name, url]) => {
+      Object.entries({ ...cemetery, stretcher }).map(async ([name, url]) => {
         const { meshes } = await library.get(url);
         const points = meshes.flatMap((mesh) => {
           const corners = mesh.getVerticesData("position") ?? [];
@@ -64,6 +65,8 @@ const covered = (points: readonly Vector3[]): Covered => {
 };
 /** What a grave covers, whichever marker stands on it. */
 const graveAt = (at: Standing) => covered(MARKERS.flatMap((marker) => standing(marker, at)));
+/** What an open grave covers: the hole, and the earth out of it. */
+const dugAt = (at: Standing) => covered(["pit", "heap"].flatMap((name) => standing(name, at)));
 const apart = (a: Covered, b: Covered) => Math.max(a.left - b.right, b.left - a.right, a.front - b.back, b.front - a.back);
 
 describe("the cemetery's graves, as large as their models are", () => {
@@ -71,7 +74,7 @@ describe("the cemetery's graves, as large as their models are", () => {
     const graves = layCemetery(FULL).graves.map(graveAt);
     for (let dead = 0; dead < FULL; dead += 1) {
       const { open } = layCemetery(dead);
-      const dug = open && covered(standing("open", open));
+      const dug = open && dugAt(open);
       const before = graves.slice(0, dead);
       const next = graves[dead] as Covered;
       for (const grave of before) {
@@ -81,12 +84,23 @@ describe("the cemetery's graves, as large as their models are", () => {
     }
   });
 
+  it("are dug as deep as a stretcher goes down into them, and as large as it is, but no larger than its bearers can stand astride of", () => {
+    const [hole, stretcher] = [shapes["pit"]!, shapes["stretcher"]!].map((points) => ({ ...covered(points), low: Math.min(...points.map(({ y }) => y)) }));
+    const floor = -hole!.low + SUNK;
+    expect(GRAVE_DEEP).toBeLessThanOrEqual(floor);
+    expect(floor - GRAVE_DEEP).toBeLessThan(0.2);
+    expect(stretcher!.right).toBeLessThan(hole!.right - 0.05);
+    expect(stretcher!.back).toBeLessThan(hole!.back);
+    // Whoever stands there has their toes behind the edge.
+    for (const far of Object.values(FROM_ITS_MIDDLE)) expect(far).toBeGreaterThan(hole!.back);
+  });
+
   it("are inside the fence, and clear of the gate", () => {
     const gate = standing("gate", CEMETERY_GATE).filter(({ y }) => y < HEAD_HIGH);
     for (let dead = 0; dead < FULL; dead += 1) {
       const { fence, graves, open } = layCemetery(dead);
       const [sides, ends] = [fence.filter(({ turn }) => Math.abs(turn) === 90).map(({ x }) => x), fence.filter(({ turn }) => Math.abs(turn) !== 90).map(({ z }) => z)];
-      const dug = open && covered(standing("open", open));
+      const dug = open && dugAt(open);
       for (const { left, right, front, back } of [...graves.slice(-1).map(graveAt), ...(dug ? [dug] : [])]) {
         expect(left).toBeGreaterThan(Math.min(...sides) + BARE);
         expect(right).toBeLessThan(Math.max(...sides) - BARE);

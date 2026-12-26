@@ -68,12 +68,12 @@ class Whole:
 
 def write(prop: Prop, size: tuple[float, float, float], out: Path) -> int:
     """Writes a prop as a GLB of just this width, depth and height, standing on its footprint's middle; gives how many triangles it has."""
-    whole = Whole(fitted([warped(part, prop.warp) if prop.warp else part for part in prop.parts], size))
-    seen = sight_of_sky(whole, sky_ways(prop.from_below))
+    whole = Whole(standing(prop, size))
+    seen = np.ones(len(whole.faces), np.float32) if prop.comes_apart else sight_of_sky(whole, sky_ways(prop.from_below), prop.hole)
     whole.keep(seen > 0)
     texel = pack(whole, seen[seen > 0], prop.side)
     thing = mesh_of(whole, out.stem)
-    openness = shading(thing, prop)
+    openness = np.ones((prop.side, prop.side), np.float32) if prop.comes_apart else shading(thing, prop)
     pictures = painted(whole, thing, openness, prop, texel)
     thing.data.materials.clear()
     thing.data.materials.append(sculptor.material_of(sculptor.images_of(pictures, out.stem), out.stem))
@@ -83,11 +83,12 @@ def write(prop: Prop, size: tuple[float, float, float], out: Path) -> int:
     return sum(len(face.vertices) - 2 for face in thing.data.polygons)
 
 
-def fitted(parts: list[Part], size: tuple[float, float, float]) -> list[Part]:
-    """The parts drawn to this width and depth, and as high above the ground."""
+def standing(prop: Prop, size: tuple[float, float, float]) -> list[Part]:
+    """A prop's parts bent as it is, drawn to this width and depth, and as high above the ground."""
+    parts = [warped(part, prop.warp) if prop.warp else part for part in prop.parts]
     points = np.concatenate([part.points for part in parts])
     low, high = points.min(0), points.max(0)
-    middle = np.array(((low[0] + high[0]) / 2, (low[1] + high[1]) / 2, 0), np.float32)
+    middle = np.zeros(3, np.float32) if prop.keeps_middle else np.array(((low[0] + high[0]) / 2, (low[1] + high[1]) / 2, 0), np.float32)
     scale = np.array(size, np.float32) / (high[0] - low[0], high[1] - low[1], high[2])
     return [part.but(points=(part.points - middle) * scale) for part in parts]
 
@@ -110,10 +111,15 @@ def looked_for(corners: np.ndarray) -> np.ndarray:
     return np.concatenate(spots)
 
 
-def sight_of_sky(whole: Whole, ways: np.ndarray) -> np.ndarray:
-    """From how many of these ways each face can be seen at all, as a share."""
+def sight_of_sky(whole: Whole, ways: np.ndarray, hole: tuple[float, float] | None) -> np.ndarray:
+    """From how many of these ways each face can be seen at all, as a share; what lies under the ground, only through a hole in it."""
     aims = [Point(way) for way in ways.tolist()]
     tree = BVHTree.FromPolygons([Point(point) for point in whole.points.tolist()], whole.faces, all_triangles=False)
+
+    def is_over_ground(spot: np.ndarray, way: np.ndarray) -> bool:
+        if spot[2] > -0.01:
+            return True
+        return hole is not None and way[2] > 0 and bool((np.abs(spot - way * spot[2] / way[2])[:2] < hole).all())
 
     def look(part: slice) -> np.ndarray:
         shares = np.zeros(part.stop - part.start, np.float32)
@@ -123,9 +129,9 @@ def sight_of_sky(whole: Whole, ways: np.ndarray) -> np.ndarray:
             out /= max(np.linalg.norm(out), 1e-12)
             spots = looked_for(corners)
             facing = ways @ out
-            for way, front in zip(aims, facing):
+            for way, aim, front in zip(ways, aims, facing):
                 off = out * (OFF if front > 0 else -OFF)
-                if abs(front) > 0.02 and any(tree.ray_cast(Point(spot + off), way)[0] is None for spot in spots if spot[2] > -0.01):
+                if abs(front) > 0.02 and any(tree.ray_cast(Point(spot + off), aim)[0] is None for spot in spots if is_over_ground(spot, way)):
                     shares[place] += 1
         return shares / len(ways)
 
@@ -203,8 +209,7 @@ def mesh_of(whole: Whole, name: str) -> bpy.types.Object:
 def shading(thing: bpy.types.Object, prop: Prop) -> np.ndarray:
     """How open to the sky each point of the picture is, from 0 to 1, standing on the ground."""
     side = prop.side
-    bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -0.002))
-    ground = bpy.context.active_object
+    ground = ground_round(prop.hole)
     image = bpy.data.images.new("shade", side, side, alpha=False, float_buffer=True)
     image.colorspace_settings.name = "Non-Color"
     material = bpy.data.materials.new("shade")
@@ -224,6 +229,20 @@ def shading(thing: bpy.types.Object, prop: Prop) -> np.ndarray:
     image.pixels.foreach_get(values)
     bpy.data.objects.remove(ground)
     return values.reshape(side, side, 4)[..., 0]
+
+
+def ground_round(hole: tuple[float, float] | None) -> bpy.types.Object:
+    """The ground a prop stands on, as far as matters, open where its hole is."""
+    far, under = 30.0, -0.002
+    wide, long = hole or (0.0, 0.0)
+    across, along_it = (-far, -wide, wide, far), (-far, -long, long, far)
+    corners = [(x, y, under) for y in along_it for x in across]
+    squares = [(at, at + 1, at + 5, at + 4) for row in range(3) for at in range(4 * row, 4 * row + 3) if (at != 5 or hole is None)]
+    mesh = bpy.data.meshes.new("ground")
+    mesh.from_pydata(corners, [], squares)
+    ground = bpy.data.objects.new("ground", mesh)
+    bpy.context.scene.collection.objects.link(ground)
+    return ground
 
 
 def painted(whole: Whole, thing: bpy.types.Object, openness: np.ndarray, prop: Prop, texel: float) -> dict[str, np.ndarray]:

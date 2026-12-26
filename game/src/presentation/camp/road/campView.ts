@@ -1,3 +1,4 @@
+import { CEMETERY_BACK } from "./cemetery";
 import type { GroundPoint } from "./ground";
 import { STREAM } from "./roadPlan";
 
@@ -41,8 +42,8 @@ const MOST_TURN = 1.1;
 const TILT = { least: 0.06, most: 1.2 } as const;
 /** What may be looked at: from here to here along the road, and so far to either side of it, up to so high over the ground, in metres. */
 const LAND = { near: -10, far: 68, aside: 15, high: 14 } as const;
-/** On the viewer's side of the stream all of the way to the cemetery is open to the left; none of it is from here on along the road. */
-const TO_THE_GRAVES = { whole: 0, gone: STREAM.z + STREAM.halfWidth } as const;
+/** As far along the road as the cemetery goes, all of the way there is open to the left; none of it is from the stream on. */
+const TO_THE_GRAVES = { whole: CEMETERY_BACK, gone: STREAM.z + STREAM.halfWidth } as const;
 
 /** This share of the distance to what is looked at is left after one notch of a wheel. */
 const NOTCH = 0.83;

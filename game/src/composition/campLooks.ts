@@ -49,11 +49,13 @@ function lookOf(warband: WarbandType, figures: TrialFigures): CampLook {
   return {
     gathering,
     roadside: ROADSIDE,
-    models: { gate: campModel("gate-of-hell"), bridge: campModel("bridge"), bed: campModel("sickbed"), stretcher: campModel("stretcher"), emptyPlot: campModel("empty-plot"), buildingSite: campModel("building-site"), chest: campModel("war-chest") },
+    models: { gate: campModel("gate-of-hell"), bridge: campModel("bridge"), bed: campModel("sickbed"), stretcher: campModel("stretcher"), rope: campModel("rope"), emptyPlot: campModel("empty-plot"), buildingSite: campModel("building-site"), chest: campModel("war-chest") },
     cemetery: {
       gate: campModel("cemetery-gate"),
       fence: campModel("cemetery-fence"),
-      open: campModel("open-grave"),
+      pit: campModel("grave-pit"),
+      heap: campModel("grave-heap"),
+      earth: campModel("grave-earth"),
       cross: campModel("grave-cross"),
       stake: campModel("grave-stake"),
       board: campModel("grave-board"),

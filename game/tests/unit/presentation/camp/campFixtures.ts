@@ -44,8 +44,8 @@ export const whoIsIn = (likeness: Likeness): string => ("villagerId" in likeness
 export const LOOK: CampLook = {
   gathering: YARD,
   roadside: [{ model: "props/rock", x: 8, z: 20, turn: 0 }],
-  models: { gate: "/gate.glb", bridge: "/bridge.glb", bed: "/bed.glb", stretcher: "/stretcher.glb", emptyPlot: "/empty.glb", buildingSite: "/site.glb", chest: "/chest.glb" },
-  cemetery: { gate: "/lychgate.glb", fence: "/fence.glb", open: "/open.glb", cross: "/cross.glb", stake: "/stake.glb", board: "/board.glb", stone: "/stone.glb", tomb: "/tomb.glb" },
+  models: { gate: "/gate.glb", bridge: "/bridge.glb", bed: "/bed.glb", stretcher: "/stretcher.glb", rope: "/rope.glb", emptyPlot: "/empty.glb", buildingSite: "/site.glb", chest: "/chest.glb" },
+  cemetery: { gate: "/lychgate.glb", fence: "/fence.glb", pit: "/pit.glb", heap: "/heap.glb", earth: "/earth.glb", cross: "/cross.glb", stake: "/stake.glb", board: "/board.glb", stone: "/stone.glb", tomb: "/tomb.glb" },
   lootModel: (lootId) => (lootId === "gold" ? null : `/${lootId}.glb`),
   sceneryModel: (model) => `/${model}.glb`,
   buildingModel: (id, level) => (id === "shrine" ? null : `/${id}-${level}.glb`),

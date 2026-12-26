@@ -54,6 +54,8 @@ export interface Litter extends Bearers<string> {
   readonly at: Standing;
   /** How deep it has gone down into the ground, in metres. */
   readonly sunk: number;
+  /** How far up to the bearers' hands the ropes reach that it is let down by, from 0, where there are none, to 1. */
+  readonly roped: number;
 }
 
 /** How far before the stretcher's middle the one goes, and how far behind it the other, in metres. The moves and the stretcher's model are made for that. */
@@ -75,11 +77,13 @@ const THERE = 0.004;
 /** How far a round of steps aside gets them, in metres, as the move was made, and how long each takes, in seconds. */
 const ASIDE = { step: 0.45, lasts: 1.3 } as const;
 /** How long they take to set the stretcher down, how long it takes to go down into a grave, and how long they take to stand up again, in seconds. */
-const TAKES = { lowering: 1.7, sinking: 2.4, rising: 1.4 } as const;
+const TAKES = { lowering: 1.7, sinking: 3.4, rising: 1.4 } as const;
 /** From when on, as a share of setting it down, the stretcher stands by itself. */
 const LETS_GO = 0.8;
-/** How deep it goes down into a grave, in metres. */
-const GRAVE_DEEP = 0.95;
+/** The ropes it went down by fall in after it within so many seconds. */
+const ROPES_FALL = 0.45;
+/** How deep it goes down into a grave, in metres: onto the floor of the hole's model. */
+export const GRAVE_DEEP = 0.93;
 
 /** How the dead lie, and what the wounded do on their way. */
 const LIMP: Pose = { clip: "go-limp", at: 1, holds: false, raised: 0 };
@@ -246,7 +250,12 @@ export class Carrying {
 
   get litter(): Litter {
     const goesDown = this.doing === "sink" ? this.since / TAKES.sinking : this.isDown && this.route.buries ? 1 : 0;
-    return { ...this.bearers, carries: this.isDown && !this.route.buries ? null : this.carried.id, held: this.held, at: this.middle, sunk: smooth(goesDown) * GRAVE_DEEP };
+    return { ...this.bearers, carries: this.isDown && !this.route.buries ? null : this.carried.id, held: this.held, at: this.middle, sunk: smooth(goesDown) * GRAVE_DEEP, roped: this.roped };
+  }
+
+  private get roped(): number {
+    if (this.doing === "sink") return 1;
+    return this.doing === "rise" && this.route.buries ? 1 - within(this.since / ROPES_FALL) ** 2 : 0;
   }
 
   private get held(): number {

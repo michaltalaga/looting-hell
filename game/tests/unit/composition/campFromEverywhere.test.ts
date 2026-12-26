@@ -48,7 +48,7 @@ describe("looking about the camp", () => {
     const look = campLooks().lookFor(id);
     const { improvements } = homeForWarband(LOOTING_HELL.home, id);
     const plan = layRoad(improvements.map((improvement) => ({ id: improvement.id, heals: Boolean(look.lifeAt(improvement.id).beds) })));
-    const drawing = { spotlight: () => undefined, ring: () => undefined, stand: () => undefined, still: () => undefined, update: () => undefined, strike: () => undefined, stir: () => undefined };
+    const drawing = { spotlight: () => undefined, ring: () => undefined, stand: () => undefined, openGround: () => undefined, still: () => undefined, update: () => undefined, strike: () => undefined, stir: () => undefined };
     const stage = new CampStage(scene, plan, look, library, () => drawing as never, new Whereabouts(), { changed: () => undefined, rested: () => undefined, hear: () => undefined, clear: () => ({ right: 0, up: 0, wide: 1, high: 1 }), still: () => true });
     stage.build(improvements.map(({ id: buildingId, levels }) => building(buildingId, levels.length)));
     await expect.poll(() => stage.loading).toBe(false);

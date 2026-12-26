@@ -11,7 +11,7 @@ import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 
 const NOTHING = (): void => undefined;
 /** Draws nothing: neither light nor paint. */
-const UNDRAWN = { spotlight: NOTHING, ring: NOTHING, stand: NOTHING, still: NOTHING, update: NOTHING, strike: NOTHING, stir: NOTHING, fighters: { body: NOTHING, held: NOTHING }, footSpot: null };
+const UNDRAWN = { spotlight: NOTHING, ring: NOTHING, stand: NOTHING, openGround: NOTHING, still: NOTHING, update: NOTHING, strike: NOTHING, stir: NOTHING, fighters: { body: NOTHING, held: NOTHING }, footSpot: null };
 
 /** A warband's camp as the game sets it up, only never drawn, and what may be built there. `still`: whether everybody is where they belong at once, instead of walking there. `before`: what the player saw of it last. */
 export function campStageOf(warbandId: string, scene: Scene, library: ModelLibrary, still = true, before?: ConstructorParameters<typeof Whereabouts>[0]): { readonly stage: CampStage; readonly plan: RoadPlan; readonly look: CampLook; readonly improvements: ReturnType<typeof homeForWarband>["improvements"] } {

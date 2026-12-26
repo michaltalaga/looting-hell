@@ -2,6 +2,7 @@ import type { AbstractMesh, Mesh, Scene, TargetCamera, Vector3 } from "@babylonj
 import type { FighterDress } from "../../battle/babylon/fighterCrowd";
 import type { RoadPlan } from "../road/roadPlan";
 import type { BandDrawn } from "./campBand";
+import type { Opening } from "./groundOpenings";
 
 /** A light held over somebody while the rest of the place goes dark. */
 export interface Spotlight {
@@ -69,6 +70,8 @@ export interface CampDrawing extends CampDress {
   isReady(): boolean;
   /** Called whenever what stands still in the camp has changed: the things that throw a shadow, and the sheets of paper on them, too thin for one. */
   stand(still: readonly AbstractMesh[], paper: readonly AbstractMesh[]): void;
+  /** Has the ground beside the road be open here, such as over a grave, and nowhere else. */
+  openGround(openings: readonly Opening[]): void;
   /** Draws a ring round what is picked and round what is pointed at, and no others. */
   ring(picked: Ringed | null, pointed: Ringed | null): void;
   /** Holds a light over somebody, or is on the way there from how the place is always lit, from 0 to 1; null has it lit as always. */

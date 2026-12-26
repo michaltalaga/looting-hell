@@ -24,7 +24,7 @@ import { movesIn, OWN_CLIPS, plainly, POSES, poseShown } from "../road/poses";
 import { BEARERS_WALKS } from "../onFoot/carrying";
 import type { CampDress } from "./campDrawing";
 import { turnOf } from "./campModels";
-import { litterPlace, ON_LITTER } from "./litter";
+import { litterPlace, ON_LITTER, ropesOf } from "./litter";
 import type { LitterShown } from "./litter";
 import { figureRoom } from "./figureRoom";
 import { layOver } from "./laidOver";
@@ -126,7 +126,7 @@ export class CampBand implements BandDrawn {
   /** Who is in the camp now, and the stretchers there: whoever one carries is drawn on it, wherever they are said to be. */
   show(cast: readonly CastMember[], litters: readonly LitterShown[] = []): void {
     this.litters = litters;
-    for (const { model } of litters) this.heldModel(model);
+    for (const { model, rope } of litters) for (const each of [model, rope]) this.heldModel(each);
     this.cast = cast.map((member) => ({ ...member, pose: poseShown(member.pose, member.figure) }));
     for (const { figure, pose, flows } of this.cast) {
       this.makeReady(figure, pose);
@@ -184,6 +184,23 @@ export class CampBand implements BandDrawn {
     return joint ? Vector3.TransformCoordinates(Vector3.FromArray(joint, pose.row * FLOATS_PER_PLACE), pose.placement) : null;
   }
 
+  /** The end of the longest thing somebody holds that is further from their hand, such as a spade's blade; null while they aren't drawn, and for whoever holds nothing. */
+  endOfHeld(id: string): Vector3 | null {
+    const pose = this.posedBy.get(id);
+    const things = pose?.figure.held.flatMap((part) => {
+      const [model, socket] = [this.heldModel(part.model), pose.body.sockets.get(part.bone)];
+      return model && model !== "waiting" && socket ? [{ part, model, socket }] : [];
+    }) ?? [];
+    const longest = things.toSorted((one, other) => other.model.length - one.model.length)[0];
+    if (!pose || !longest) return null;
+    const { part, model, socket } = longest;
+    const inHand = this.inHand(part, model, socket, pose);
+    const bottom = Math.min(...model.corners.map(({ y }) => y));
+    const hand = Vector3.TransformCoordinates(Vector3.Zero(), socketAt(socket, pose));
+    const [low, high] = [bottom, bottom + model.length].map((y) => Vector3.TransformCoordinates(new Vector3(0, y, 0), inHand)) as [Vector3, Vector3];
+    return Vector3.Distance(low, hand) > Vector3.Distance(high, hand) ? low : high;
+  }
+
   /** The line through the middle of somebody's body, the way it is longest as it is held now, from end to end; null while they aren't drawn. */
   lineOf(id: string): readonly [Vector3, Vector3] | null {
     const pose = this.posedBy.get(id);
@@ -223,7 +240,9 @@ export class CampBand implements BandDrawn {
     for (const litter of this.litters) {
       const place = litterPlace(litter, (id, bone) => this.jointOf(id, bone));
       const rider = this.cast.find(({ id }) => id === litter.carries);
-      if (place) this.drawLitter(litter, place);
+      if (place) {
+        for (const [model, there] of [[litter.model, place] as const, ...ropesOf(litter, place, (id, bone) => this.jointOf(id, bone)).map((rope) => [litter.rope, rope] as const)]) this.drawThing(model, there);
+      }
       if (rider) drawn(rider, place ? ON_LITTER.multiply(place) : onTheGround(rider));
     }
     this.shadow?.finish();
@@ -315,15 +334,20 @@ export class CampBand implements BandDrawn {
     const held = this.heldModel(part.model);
     const socket = body.sockets.get(part.bone);
     if (!held || held === "waiting" || !socket) return;
-    const inHand = this.fit(part, held).multiply(Matrix.FromArray(socket, row * FLOATS_PER_MATRIX)).multiply(place);
+    const inHand = this.inHand(part, held, socket, { row, placement: place });
     const hand = putDown && putDown.share > 0 ? Matrix.DecomposeLerp(inHand, lying(held, putDown), putDown.share) : inHand;
     for (const mesh of held.meshes) this.batch(mesh.mesh, false).add(mesh.local.multiply(hand).multiply(mesh.worldInverse), light);
   }
 
-  private drawLitter({ model }: LitterShown, place: Matrix): void {
-    const litter = this.heldModel(model);
-    if (!litter || litter === "waiting") return;
-    for (const { mesh, local, worldInverse } of litter.meshes) this.batch(mesh, false).add(local.multiply(MIRRORED).multiply(place).multiply(worldInverse), Color3.White());
+  /** Where a thing somebody holds is. */
+  private inHand(part: HeldPart, model: HeldModel, socket: Float32Array, pose: Pick<CampPose, "row" | "placement">): Matrix {
+    return this.fit(part, model).multiply(socketAt(socket, pose));
+  }
+
+  private drawThing(model: string, place: Matrix): void {
+    const thing = this.heldModel(model);
+    if (!thing || thing === "waiting") return;
+    for (const { mesh, local, worldInverse } of thing.meshes) this.batch(mesh, false).add(local.multiply(MIRRORED).multiply(place).multiply(worldInverse), Color3.White());
   }
 
   /** Whether a figure can do this at all. */
@@ -396,6 +420,9 @@ export class CampBand implements BandDrawn {
 
 /** Where somebody is who stands, sits or lies where they are said to. */
 const onTheGround = ({ x, z, turn, height, pose }: CastMember): Matrix => Matrix.RotationY(turnOf(turn)).multiply(Matrix.Translation(x, height + pose.raised, z));
+
+/** Where the bone that holds something is, of somebody held in this row. */
+const socketAt = (socket: Float32Array, { row, placement }: Pick<CampPose, "row" | "placement">): Matrix => Matrix.FromArray(socket, row * FLOATS_PER_MATRIX).multiply(placement);
 
 /** What a pose is a move of: held still, a clip is another move than played. */
 const moveIn = ({ clip, at }: Pose): string => `${clip} ${at === undefined ? "played" : "held"}`;

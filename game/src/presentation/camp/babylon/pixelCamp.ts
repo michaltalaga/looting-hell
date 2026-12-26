@@ -9,6 +9,7 @@ import { perspectiveFrom } from "../../battle/babylon/pixel/pixelLens";
 import { PixelMarks } from "../../battle/babylon/pixel/pixelMarks";
 import type { BandDrawn } from "./campBand";
 import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed, Shaft, Spotlight, Vapour } from "./campDrawing";
+import type { Opening } from "./groundOpenings";
 import { LightShaft } from "./lightShaft";
 import { pixelDress } from "./pixelDress";
 import { landOf, PixelRoadGround } from "./pixelRoadGround";
@@ -82,6 +83,10 @@ class PixelCamp implements CampDrawing {
     this.standing = still;
     this.sheets = paper;
     this.changed = true;
+  }
+
+  openGround(openings: readonly Opening[]): void {
+    this.ground.open(openings);
   }
 
   ring(picked: Ringed | null, pointed: Ringed | null): void {

@@ -29,8 +29,8 @@ from part import Part, Prop  # noqa: E402  The folders come first.
 STONE = {"masonry", "masonry_up", "great_masonry", "rock"}
 CLOTH = {"sailcloth", "bandage", "red_cloth", "red_stripes", "gold_stripes", "sacking", "cloth", "black_cloth", "parchment", "blanket"}
 LIGHTS = {"ember", "coals", "flame", "soul"}
-EARTH, PIT = "soil", "pit"
-"""The paint of what was dug, and that of the black floor of a hole."""
+EARTH = {"soil", "shut_in_soil"}
+"""The paints of what was dug."""
 LINING = "charred"
 """The paint of the dark sheets inside a wall, behind its boards."""
 SMALL, LONG, GREAT = 0.7, 1.0, 1.6
@@ -45,8 +45,8 @@ TOUCHING = 0.03
 """Small parts no further apart than this are one thing, such as a keg, in metres."""
 ON_THE_GROUND = 0.2
 """What starts lower than this stands on the ground, in metres."""
-EFFORT = {"heap": 20.0, "dig": 30.0, "rise": 3.0, "line": 0.5, "stand": 2.4, "lower": 1.4, "knock": 1.0, "hoist": 4.0, "unroll": 1.2, "set": 0.6, "kindle": 0.4}
-"""How each sort of piece goes up, and how long it is until the next one's turn, next to the others: earth is heaped up ever higher, a hole dug ever wider, stone and great bones rise out of the ground, a wall's dark lining goes up behind its boards, posts are stood up, beams let down into place, planks and shingles knocked on, a tent's cloth hauled up from the ground, other cloth unrolled from its top, small things set down, and fires lit."""
+EFFORT = {"heap": 20.0, "rise": 3.0, "line": 0.5, "stand": 2.4, "lower": 1.4, "knock": 1.0, "hoist": 4.0, "unroll": 1.2, "set": 0.6, "kindle": 0.4}
+"""How each sort of piece goes up, and how long it is until the next one's turn, next to the others: earth is heaped up ever higher, stone and great bones rise out of the ground, a wall's dark lining goes up behind its boards, posts are stood up, beams let down into place, planks and shingles knocked on, a tent's cloth hauled up from the ground, other cloth unrolled from its top, small things set down, and fires lit."""
 SAME = 0.06
 """Two pieces are the same one if their corners lie no further apart than this, for the larger's size."""
 MOST_MOVED = 1.2
@@ -65,8 +65,6 @@ class Piece:
     """How many of the model's corners are its."""
     held_by: "list[Piece]" = field(default_factory=list)
     """What a small thing lies on or hangs on."""
-    is_edging: bool = False
-    """Whether it lies on the ground round a hole, on nothing else."""
 
     @property
     def points(self) -> np.ndarray:
@@ -85,20 +83,16 @@ def pieces_of(parts: Sequence[Part]) -> list[Piece]:
             before.parts.append(part)
         else:
             made.append(Piece([part], way, 0))
-    is_dug = any(part.paint == PIT for part in parts)
     for piece in made:
-        piece.is_edging = is_dug and piece.way == "set" and lowest(piece) < ON_THE_GROUND
-        piece.turn = turn_of(piece, top, pitched_top(parts, pitched), is_dug)
+        piece.turn = turn_of(piece, top, pitched_top(parts, pitched))
     after_what_holds_them(made)
     return made
 
 
 def after_what_holds_them(pieces: Sequence[Piece]) -> None:
     """Small things that lie on others, or hang on them, go there after them."""
-    holding = [piece for piece in pieces if piece.way not in ("kindle", "dig")]
+    holding = [piece for piece in pieces if piece.way != "kindle"]
     for piece in from_below(pieces):
-        if piece.is_edging:
-            continue
         low = lowest(piece)
         piece.held_by = [other for other in holding if other is not piece and (other.way == "rise" or lowest(other) < low) and near(other.points, piece.points)]
         piece.turn = max([piece.turn, *(other.turn + 0.01 for other in piece.held_by)])
@@ -113,9 +107,7 @@ def way_of(part: Part, in_tent: bool) -> str:
     size = np.ptp(part.points, 0)
     if part.paint in LIGHTS:
         return "kindle"
-    if part.paint == PIT:
-        return "dig"
-    if part.paint == EARTH and part.clay:
+    if part.paint in EARTH and part.clay:
         return "heap"
     if part.paint in STONE:
         if part.points[:, 2].min() < ON_THE_GROUND or size.max() >= HEAVY:
@@ -158,15 +150,13 @@ def pitched_top(parts: Sequence[Part], pitched: Sequence[bool]) -> float:
     return max((float(part.points[:, 2].max()) for part, in_tent in zip(parts, pitched) if in_tent), default=0)
 
 
-def turn_of(piece: Piece, top: float, tent_top: float, is_dug: bool) -> float:
-    """What a thing stands on goes up before it: whatever starts lower first, a great sculpted thing once the building is half as high as it, a tent's cloth once all its poles stand, what lies about on the ground after the building, and the fires last. Earth is heaped up before anything is stood in it. A hole and the earth out of it are the last, so that they are the first to go as it is filled in, and what lies round its edge after them."""
+def turn_of(piece: Piece, top: float, tent_top: float) -> float:
+    """What a thing stands on goes up before it: whatever starts lower first, a great sculpted thing once the building is half as high as it, a tent's cloth once all its poles stand, what lies about on the ground after the building, and the fires last. Earth is heaped up before anything is stood in it."""
     points = piece.points
     low = lowest(piece)
     match piece.way:
         case "heap":
-            return top + 1.1 if is_dug else low - 2
-        case "dig":
-            return top + 1
+            return low - 2
         case "rise" if piece.parts[0].clay:
             return float(points[:, 2].mean())
         case "rise":
@@ -175,8 +165,6 @@ def turn_of(piece: Piece, top: float, tent_top: float, is_dug: bool) -> float:
             return low - 0.5
         case "hoist":
             return tent_top - 0.1
-        case "set" if piece.is_edging:
-            return low
         case "set":
             return top + 0.5 if low < ON_THE_GROUND else low + 0.6
         case "kindle":
@@ -193,11 +181,10 @@ def near(one: np.ndarray, other: np.ndarray) -> bool:
 def standing(prop: Prop) -> list[Part]:
     """A prop's parts as they stand in its model."""
     import bake
-    from part import warped
 
     points = np.concatenate([part.points for part in prop.parts])
     low, high = points.min(0), points.max(0)
-    return bake.fitted([warped(part, prop.warp) if prop.warp else part for part in prop.parts], (*(high - low)[:2].tolist(), float(high[2])))
+    return bake.standing(prop, (*(high - low)[:2].tolist(), float(high[2])))
 
 
 class Model:
@@ -345,7 +332,7 @@ def level_below(name: str) -> str:
 
 def goes_up(name: str) -> bool:
     """Whether a model is raised in the game: a building at any of its levels, the plot it is raised on, and a grave, open or filled in."""
-    return name in ("empty-plot", "open-grave") or re.fullmatch(r".+-\d+|grave-.+", name) is not None
+    return name == "empty-plot" or re.fullmatch(r".+-\d+|grave-.+", name) is not None
 
 
 def raised_from(made: Sequence[str]) -> list[str]:

@@ -7,6 +7,7 @@ import { softSpot } from "../../battle/babylon/atmosphere/softSpots";
 import type { FighterLight } from "../../battle/babylon/fighterLight";
 import { fillAir } from "./campAir";
 import type { CampDrawing, CampDrawingMaker, CampDress, CampPlace, Ringed, Shaft, Spotlight, Vapour } from "./campDrawing";
+import type { OpenableGround, Opening } from "./groundOpenings";
 import type { LightShaft } from "./lightShaft";
 import { softShaft } from "./lightShaft";
 import { Clods } from "./raising/dust";
@@ -61,6 +62,7 @@ class SmoothCamp implements CampDrawing {
   private readonly shadows: ShadowGenerator;
   private readonly rings: Rings;
   private readonly lights: Lights;
+  private readonly ground: readonly OpenableGround[];
   private readonly lampAt: Vector3;
   private readonly daylight: number;
   private readonly falling: LightShaft;
@@ -86,7 +88,7 @@ class SmoothCamp implements CampDrawing {
     this.shadows = stillShadows(this.lights.sun);
     this.smoke = new HellSmoke(scene);
     this.smoke.resize(SMOKE_RADIUS);
-    roadGround(scene, plan);
+    this.ground = roadGround(scene, plan);
     const spot = softSpot(scene);
     fillAir(scene, spot, throat.add(EMBERS_FROM));
     ({ fighters: this.fighters, footSpot: this.footSpot, still: this.still, paper: this.paper } = smoothDress(scene, viewer, spot, style));
@@ -110,6 +112,10 @@ class SmoothCamp implements CampDrawing {
     map.resetRefreshCounter();
     // Whether a material reads shadows is settled when it is compiled, by whether anything cast one then.
     for (const material of this.scene.materials) if (material instanceof PBRMaterial) material.markAsDirty(PBRMaterial.LightDirtyFlag);
+  }
+
+  openGround(openings: readonly Opening[]): void {
+    for (const layer of this.ground) layer.open(openings);
   }
 
   ring(picked: Ringed | null, pointed: Ringed | null): void {

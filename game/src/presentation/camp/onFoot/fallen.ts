@@ -1,6 +1,6 @@
 import type { CampSceneModel } from "../campScene";
 import type { Arrangement } from "../road/arrangeBand";
-import { isCarriedTo } from "../road/cemetery";
+import { hasOwnGrave } from "../road/cemetery";
 import type { Fallen, SeenBand } from "../road/whereabouts";
 import type { Brought } from "./homecoming";
 
@@ -17,12 +17,12 @@ export const seenNow = (model: Band & Pick<CampSceneModel, "lastBattle">): SeenB
 /** Who comes home from a battle fought since: all who went, fallen or not. */
 export const backSince = (before: Pick<SeenBand, "battles">, { lastBattle: { number, team } }: Pick<CampSceneModel, "lastBattle">): readonly string[] => (number > before.battles ? team : []);
 
-/** Whoever fell since, and where each belongs now: the wounded, who can still be helped, before the dead, of whom only those are brought whose graves a stretcher can be carried up to. */
+/** Whoever fell since, and where each belongs now: the wounded, who can still be helped, before the dead, of whom only those are brought who have a grave of their own. */
 export function fallenSince(before: Fallen, { band, dead }: Band, { fighters }: Pick<Arrangement, "fighters">): readonly Brought[] {
   const hurt = band.filter(({ id, recovering }) => recovering && !before.hurt.has(id));
   return [
     ...hurt.flatMap(({ id }) => fighters.filter((fighter) => fighter.id === id).map(({ x, z, turn }) => ({ id, bed: { x, z, turn } }))),
-    ...dead.flatMap(({ id }, grave) => (!before.dead.has(id) && isCarriedTo(grave) ? [{ id, grave }] : [])),
+    ...dead.flatMap(({ id }, grave) => (!before.dead.has(id) && hasOwnGrave(grave) ? [{ id, grave }] : [])),
   ];
 }
 

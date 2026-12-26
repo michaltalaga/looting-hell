@@ -83,6 +83,8 @@ const copiesOf = (named: (mesh: AbstractMesh) => boolean) => drawn().meshes.filt
 const places = (named: (mesh: AbstractMesh) => boolean) => (drawn().meshes.filter(named) as Mesh[]).flatMap((mesh) => copiesNow(mesh).map((matrix) => matrix.multiply(mesh.computeWorldMatrix(true)).getTranslation()));
 /** Read off what is handed to the graphics card, as Babylon's own list of copies stays as it was when first asked for. */
 const copiesNow = (mesh: Mesh) => Array.from({ length: mesh.thinInstanceCount }, (_, copy) => Matrix.FromArray(mesh._thinInstanceDataStorage.matrixData as Float32Array, copy * 16));
+/** Where each thing there is only one of stands, by its name. */
+const placed = (named: RegExp) => drawn().transformNodes.filter((node) => named.test(node.name)).map((node) => node.getAbsolutePosition());
 /** How many things are held; the cemetery's fence stands in many places too. */
 const held = () => copiesOf(({ name }) => !name.startsWith("cemetery") && (name.includes("held") || name.endsWith("blade")));
 const bodies = () => copiesOf((mesh) => mesh.name.endsWith("body"));
@@ -460,7 +462,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     /** Where each of the band belongs, once a camp nobody comes home to shows them. */
     const placesOf = (ids: readonly string[]) => ids.map((id) => whereabouts.band.fighters.find((fighter) => fighter.id === id)!).map(({ x, z }) => new Vector3(x, 0, z));
     const isAt = (place: Vector3) => places((mesh) => mesh.name.endsWith("body")).some(({ x, z }) => Math.hypot(x - place.x, z - place.z) < 0.2);
-    const stones = () => copiesOf(({ name }) => name.startsWith("cemetery stone ") || name.startsWith("grave 0 mound"));
+    const stones = () => copiesOf(({ name }) => name.startsWith("cemetery stone "));
 
     beforeEach(() => {
       whereabouts.seen = { fallen: { dead: new Set(), hurt: new Set() }, battles: 0 };
@@ -510,6 +512,13 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect([buttonOf("b"), at('[data-grave="x"]').style.transform]).toEqual([lies, lying]);
     });
 
+    it("has one grave open for all who fell, and nothing on the ground where the others will lie", async () => {
+      scene.show({ ...FELL, dead: ["x", "y", "z"].map((id) => fighter(id, { advances: 4 })) });
+      await draw(20);
+      expect(placed(/^grave \d+ pit$/).map(({ x, z }) => [x, z])).toEqual([[expect.closeTo(graveOf(0).x), expect.closeTo(graveOf(0).z)]]);
+      expect(copiesOf(({ name }) => name.startsWith("cemetery stone "))).toBe(0);
+    });
+
     it("is brought to the grave the viewer is taken to when the fighter they picked is given death in the camp, and the viewer stays there", async () => {
       const picked = { kind: "fighter", id: "e" } as const;
       const band = [...FELL.band];
@@ -556,13 +565,17 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
   describe("the cemetery", () => {
     const DEAD = [fighter("x", { advances: 4 }), fighter("y", { leader: true }), fighter("z", { advances: 1 })];
     const markers = (kind: string) => places((mesh) => mesh.name.startsWith(`cemetery ${kind} `));
+    /** Holes in the ground that somebody may be laid in. */
+    const holes = () => placed(/^grave \d+ pit$/);
+    /** What was put on graves that were open while the player was there. */
+    const putUp = () => placed(/^grave \d+ mound$/);
     const sign = (label: string) => at(`.camp-way[aria-label="${label}"]`);
     const spot = (point: Vector3 | undefined) => ({ x: point?.x.toFixed(3), z: point?.z.toFixed(3) });
 
     it("has a grave waiting before anybody dies", async () => {
       scene.show(CAMP);
       await draw(2);
-      expect(markers("open grave")).toHaveLength(1);
+      expect(holes()).toHaveLength(1);
       expect(scene.element.querySelector("[data-grave]")).toBeNull();
       expect(reads).not.toContain("/stone.glb");
     });
@@ -580,17 +593,18 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(spot(ringAt())).toEqual(spot(markers("tomb")[0]));
     });
 
-    it("leaves everybody lying where they are as more die, and has no grave for one brought back", async () => {
+    it("leaves everybody lying where they are as more die, each in the hole that was open, and has no grave for one brought back", async () => {
       scene.show({ ...CAMP, dead: DEAD });
       await draw(2);
       const [first] = markers("stone");
-      const [next] = markers("open grave");
+      const [next] = holes();
       still = true;
       scene.show({ ...CAMP, dead: [...DEAD, fighter("w", { advances: 9 })] });
       await draw(2);
-      expect(markers("stone")).toHaveLength(2);
-      expect(spot(markers("stone")[0])).toEqual(spot(first));
-      expect(spot(markers("open grave")[0])).not.toEqual(spot(next));
+      expect(markers("stone").map(spot)).toEqual([spot(first)]);
+      expect(putUp().map(spot)).toEqual([spot(next)]);
+      expect(holes()).toHaveLength(1);
+      expect(spot(holes()[0])).not.toEqual(spot(next));
       scene.show({ ...CAMP, dead: DEAD.slice(0, 2) });
       await draw(2);
       expect(markers("board")).toHaveLength(0);
@@ -602,7 +616,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       scene.show({ ...CAMP, selected: picked });
       await draw();
       scene.show({ ...CAMP, band: CAMP.band.slice(0, 2), dead: [fighter("c")], selected: picked });
-      await draw(40);
+      await draw(60);
       expect(camera().position.x).toBeCloseTo(graveOf(0).x, 0);
       expect(at('[data-grave="c"]').getAttribute("aria-pressed")).toBe("true");
       scene.show({ ...CAMP, selected: picked });
@@ -747,7 +761,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     await draw(2);
     expect(Vector3.Distance(ringAt(), before)).toBeLessThan(1);
     await draw(GOES);
-    expect(before.x - ringAt().x).toBeGreaterThan(1);
+    expect(Vector3.Distance(ringAt(), before)).toBeGreaterThan(1);
     still = true;
     scene.show({ ...CAMP, buildings: [building("smithy", 1)] });
     await draw();

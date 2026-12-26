@@ -1,12 +1,11 @@
 import { fraction, fractionOf } from "../../battle/fraction";
-import { besideOf } from "./ground";
 import type { GroundPoint, Standing } from "./ground";
 
 /** The cemetery as it stands with so many dead in it: a grave for each, and the ground fenced in for them. */
 export interface Cemetery {
   /** A place for each of the dead, in the order they died. */
   readonly graves: readonly Standing[];
-  /** The grave already dug for the next; null once every place is taken. */
+  /** Where the grave for the next is dug already; null once every place is taken. */
   readonly open: Standing | null;
   /** Every length of the fence, by its middle. */
   readonly fence: readonly Standing[];
@@ -41,18 +40,16 @@ const STONE_FROM = 3;
 /** One length of the fence, in metres: the cemetery is measured in these. */
 const LENGTH = 2.4;
 /** The dead lie in yards side by side, each so many lengths of fence wide and deep; the first starts here, and each next one lies to its left. As many as fit before the valley's side. */
-const YARD = { right: -19.6, front: -9.6, wide: 4, deep: 6, most: 4 } as const;
-/** A yard's graves: how many side by side and how many rows, how far apart their middles are, and how far the first is from the yard's right side and from its front, in metres. The one dug for the next takes the most room, with the earth thrown out of it, so they lie as close as it lets them, and at the left there is room for its heap. What is left between two yards is a path. */
-const ROWS = { columns: 5, across: 1.8, along: 2.82, fromRight: 1.05, fromFront: 1.56 } as const;
-/** The rows the dead are carried up to, in the order they are filled, 0 the nearest to the viewer. The ground of that one stays free: it is the way from the gate for whoever carries them, and the first to die would lie half hidden there behind the fence. */
-const ROWS_CARRIED_TO = [1, 2, 3, 4] as const;
-const ROW_OF_THE_WAY = 0;
-/** How far the hole itself is to the right of the middle of all that was dug, in metres: the earth is heaped on its left, where nobody lies yet. */
-const HOLE_ASIDE = 0.2;
-/** Nobody ever lies this near to where one walks in at the fence, in metres. */
-const GATEWAY = 2.2;
+const YARD = { right: -19.6, front: -9.6, wide: 5, deep: 6, most: 3 } as const;
+/**
+ * A yard's graves: how many side by side, in the middle of it, and how many rows; how far apart their middles are, and how
+ * far the last row's are from the yard's back, in metres. Beside each there is room for the earth thrown out of it on one
+ * side and for whoever carries somebody up to it on the other. The ground before the first row stays free: it is the way
+ * from the gate.
+ */
+const ROWS = { columns: 5, rows: 4, across: 2, along: 2.95, fromBack: 1.85 } as const;
 /** No two graves are dug quite alike: each is off its place by up to this much, in metres and degrees. */
-const UNEVEN = { off: 0.06, turn: 4 } as const;
+const UNEVEN = { off: 0.04, turn: 1.5 } as const;
 /** Once every place is taken, the dead share: whoever comes next lies this far beside whoever lies there, in metres. */
 const SHARED = 0.34;
 
@@ -63,28 +60,31 @@ const yardDeep = YARD.deep * LENGTH;
 const PORCH = 1.6;
 export const CEMETERY_GATE: Standing = { x: YARD.right + PORCH, z: YARD.front + LENGTH / 2, turn: 90 };
 
-/** Whether whoever carries somebody can get beside a grave in the first yard's right column: there the fence is in the way. */
-const isByTheGatesFence = (yard: number, column: number) => yard === 0 && column === 0;
-
-/** The places in the order they are filled: yard by yard from the gate on, and in a yard row by row away from the viewer. Those nobody can be carried up to come last, once all others are taken. */
-const [CARRIED_TO, LEFT_OVER] = placesByReach();
-const PLACES: readonly GroundPoint[] = [...CARRIED_TO, ...LEFT_OVER];
+/** The places in the order they are filled: yard by yard from the gate on, in a yard row by row from its back toward the viewer, so that nobody is ever carried past or over those who lie there, and in a row from its middle outward. */
+const PLACES: readonly GroundPoint[] = Array.from({ length: YARD.most * ROWS.rows * ROWS.columns }, (_, index) => {
+  const row = Math.floor(index / ROWS.columns);
+  return placeIn(Math.floor(row / ROWS.rows), row % ROWS.rows, fromTheMiddle(index % ROWS.columns));
+});
 
 /** How far to the left the cemetery may ever come, in metres: the valley is as wide. */
 export const CEMETERY_END = YARD.right - YARD.most * yardWide;
+/** How far along the road its back is, in metres. */
+export const CEMETERY_BACK = YARD.front + yardDeep;
 
 /** Lays the cemetery out for so many dead. Nobody who lies there is ever moved, however many come after them. */
 export function layCemetery(dead: number): Cemetery {
-  const next = PLACES[dead];
   const yards = Math.max(...PLACES.slice(0, dead + 1).map(yardOf)) + 1;
   return {
     graves: Array.from({ length: dead }, (_, index) => graveOf(index)),
-    open: next ? dugAt(dead) : null,
+    open: hasOwnGrave(dead) ? graveOf(dead) : null,
     fence: fenceRound(yards),
     walls: wallsRound(yards),
     newest: { x: YARD.right - (yards - 0.5) * yardWide, z: YARD.front + yardDeep / 2 },
   };
 }
+
+/** Whether the one who died as the `index`th has a grave of their own. */
+export const hasOwnGrave = (index: number): boolean => index < PLACES.length;
 
 /** Where the one who died as the `index`th lies, counted from 0. */
 export function graveOf(index: number): Standing {
@@ -98,12 +98,6 @@ export function graveOf(index: number): Standing {
   };
 }
 
-/** Where all that was dug for them is while their grave is open: the hole is where they will lie. */
-export const dugAt = (index: number): Standing => besideOf(graveOf(index), { x: -HOLE_ASIDE, out: 0, turn: 0 });
-
-/** Whether somebody can be carried up to the grave of the one who died as the `index`th. */
-export const isCarriedTo = (index: number): boolean => index < CARRIED_TO.length;
-
 /** What the band puts on somebody's grave: the more they had come to be, the more it is. */
 export function markerOf({ id, led, advances }: Buried): Marker {
   if (led) return "tomb";
@@ -116,22 +110,15 @@ function yardOf({ x }: GroundPoint): number {
   return Math.floor((YARD.right - x) / yardWide);
 }
 
-/** The places a stretcher can be carried up to, and those left over. */
-function placesByReach(): readonly [readonly GroundPoint[], readonly GroundPoint[]] {
-  const yards = Array.from({ length: YARD.most }, (_, yard) => yard);
-  const columns = Array.from({ length: ROWS.columns }, (_, column) => column);
-  const row = (yard: number, nth: number, isWanted: (column: number) => boolean) => columns.filter(isWanted).map((column) => placeIn(yard, column, nth));
-  const wayIn = { x: YARD.right, z: CEMETERY_GATE.z };
-  return [
-    yards.flatMap((yard) => ROWS_CARRIED_TO.flatMap((nth) => row(yard, nth, (column) => !isByTheGatesFence(yard, column)))),
-    yards.flatMap((yard) => [...ROWS_CARRIED_TO.flatMap((nth) => row(yard, nth, (column) => isByTheGatesFence(yard, column))), ...row(yard, ROW_OF_THE_WAY, () => true)]).filter((at) => Math.hypot(at.x - wayIn.x, at.z - wayIn.z) > GATEWAY),
-  ];
+/** The middle first, then one to the right of it, one to the left, the second to the right and so on. */
+function fromTheMiddle(nth: number): number {
+  return (nth % 2 === 1 ? 1 : -1) * Math.ceil(nth / 2);
 }
 
-function placeIn(yard: number, column: number, row: number): GroundPoint {
+function placeIn(yard: number, rowFromBack: number, column: number): GroundPoint {
   return {
-    x: YARD.right - yard * yardWide - ROWS.fromRight - column * ROWS.across,
-    z: YARD.front + ROWS.fromFront + row * ROWS.along,
+    x: YARD.right - (yard + 0.5) * yardWide + column * ROWS.across,
+    z: YARD.front + yardDeep - ROWS.fromBack - rowFromBack * ROWS.along,
   };
 }
 

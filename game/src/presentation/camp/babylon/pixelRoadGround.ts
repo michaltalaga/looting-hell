@@ -9,6 +9,8 @@ import type { Tones } from "../../battle/babylon/pixel/pixelShaders";
 import { coverIndex, TEXELS_GLSL } from "../../battle/babylon/pixel/pixelTexels";
 import type { RoadPlan } from "../road/roadPlan";
 import { campStream } from "./campStream";
+import { OpenableGround } from "./groundOpenings";
+import type { Opening } from "./groundOpenings";
 import { asideAt, burntAt, cobbledAt, grassAt, OVER, roadway, wetAt, wholeGround } from "./roadLand";
 
 /** The light on slopes: the hill and the valley's sides fall away from it a step at a time; level ground keeps its own colours. */
@@ -81,6 +83,7 @@ void main() {
 /** The camp's ground in pixel art: the same land as in ordinary 3D, in the battle's pixel tiles. */
 export class PixelRoadGround {
   readonly drawn: readonly Mesh[];
+  private readonly land: OpenableGround;
 
   constructor(scene: Scene, plan: RoadPlan, materials: PixelMaterials) {
     const material = (name: string, fragmentSource: string) => {
@@ -90,11 +93,14 @@ export class PixelRoadGround {
     };
     const stream = new LiquidView(scene, (kind) => materials.liquid(kind));
     stream.show(campStream());
-    this.drawn = [
-      laid(scene, "camp ground", wholeGround(plan, OVER.mud, (at) => [wetAt(at), burntAt(at), grassAt(plan, at), asideAt(at)]), material("camp ground", GROUND_FRAGMENT)),
-      laid(scene, "camp road", roadway(plan, OVER.road, (at) => [0, burntAt(at), 0, cobbledAt(plan, at)]), material("camp road", ROAD_FRAGMENT)),
-      ...stream.drawn,
-    ];
+    this.land = laid(scene, "camp ground", wholeGround(plan, OVER.mud, (at) => [wetAt(at), burntAt(at), grassAt(plan, at), asideAt(at)]), material("camp ground", GROUND_FRAGMENT));
+    const road = laid(scene, "camp road", roadway(plan, OVER.road, (at) => [0, burntAt(at), 0, cobbledAt(plan, at)]), material("camp road", ROAD_FRAGMENT));
+    this.drawn = [this.land.mesh, road.mesh, ...stream.drawn];
+  }
+
+  /** Has the ground beside the road be open here, and nowhere else. */
+  open(openings: readonly Opening[]): void {
+    this.land.open(openings);
   }
 }
 
@@ -107,12 +113,12 @@ export function landOf(plan: RoadPlan): PixelLand {
   return { from: { x: left, z: near }, apart: 1, columns, heights };
 }
 
-function laid(scene: Scene, name: string, data: VertexData, material: Material): Mesh {
+function laid(scene: Scene, name: string, data: VertexData, material: Material): OpenableGround {
   const mesh = new Mesh(name, scene);
-  data.applyToMesh(mesh);
+  const ground = new OpenableGround(mesh, data);
   mesh.material = material;
   mesh.isPickable = false;
   mesh.alwaysSelectAsActiveMesh = true;
   mesh.freezeWorldMatrix();
-  return mesh;
+  return ground;
 }

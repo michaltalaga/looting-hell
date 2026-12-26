@@ -3,7 +3,7 @@ import { distanceTo } from "../../../../src/presentation/battle/room/lines";
 import { arrangeBand } from "../../../../src/presentation/camp/road/arrangeBand";
 import type { CampFighter, LivelyPlace } from "../../../../src/presentation/camp/road/arrangeBand";
 import { arrangeVillagers, villagersOf } from "../../../../src/presentation/camp/road/arrangeVillagers";
-import { CEMETERY_GATE, layCemetery } from "../../../../src/presentation/camp/road/cemetery";
+import { CEMETERY_GATE, hasOwnGrave, layCemetery } from "../../../../src/presentation/camp/road/cemetery";
 import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
 import { LOOK, YARD } from "./campFixtures";
 
@@ -54,10 +54,11 @@ describe("the villagers about the camp", () => {
       expect(Math.hypot(x - open!.x, z - open!.z)).toBeCloseTo(Math.hypot(1, 1.5));
       expect(z).toBeLessThan(open!.z - 1);
     }
-    // Once there is no more room, by the last grave.
+    // Once there is no more room, by the last grave that was dug, however many share one after that.
     const full = about([], { dead: 200 });
     expect(full.cemetery.open).toBeNull();
-    expect(Math.hypot(full.at("undertaker").x - full.cemetery.graves.at(-1)!.x, full.at("undertaker").z - full.cemetery.graves.at(-1)!.z)).toBeLessThan(2);
+    const last = full.cemetery.graves.findLast((_, index) => hasOwnGrave(index))!;
+    expect(Math.hypot(full.at("undertaker").x - last.x, full.at("undertaker").z - last.z)).toBeLessThan(2);
   });
 
   it("stand by a grave but never in the cemetery's fence, wherever in it the next one is dug", () => {

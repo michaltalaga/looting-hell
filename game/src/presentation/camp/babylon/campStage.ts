@@ -15,9 +15,12 @@ import type { BandArrangement, Placement } from "../road/arrangeBand";
 import { arrangeVillagers } from "../road/arrangeVillagers";
 import { worksOf } from "../road/buildingWorks";
 import type { CampFigure, CampLook } from "../road/campLook";
-import { CEMETERY_GATE, dugAt, graveOf, layCemetery, markerOf, MARKERS } from "../road/cemetery";
+import type { Marker } from "../road/cemetery";
+import { CEMETERY_GATE, graveOf, hasOwnGrave, layCemetery, markerOf, MARKERS } from "../road/cemetery";
 import { missionBoardOf } from "../road/gathering";
 import type { Keeper, Scenery } from "../road/gathering";
+import type { GraveWork } from "../road/graveWork";
+import { FILLED, heapOf, isCovered, OPEN } from "../road/graveWork";
 import type { GroundPoint, Standing } from "../road/ground";
 import { headroomOver } from "../road/headroom";
 import type { TallThing } from "../road/headroom";
@@ -67,6 +70,13 @@ export interface GravePlace {
   readonly ground: Vector3;
 }
 
+/** One of the dead in their grave, by its number: where that is, and what marks it. */
+interface Buried extends Pick<GravePlace, "id"> {
+  readonly index: number;
+  readonly at: Standing & { readonly height: number };
+  readonly marker: Marker;
+}
+
 /** Where everybody is bound, by their ids: where they belong, whether or not they are there yet. */
 export type Bound = ReadonlyMap<string, GroundPoint>;
 
@@ -83,10 +93,10 @@ export interface StageListener {
   readonly still: () => boolean;
 }
 
-/** The earth beside a grave is no more in anybody's way once so much of it is back in the grave, from 0 to 1. */
-const HEAP_GONE = 0.6;
 /** Nobody comes nearer to the gate of Hell than on the road through it, this far to either side, in metres. */
 const GATE_PASSED = 3.5;
+/** The earth beside a grave is in nobody's way while there is no more of it than this, from 0 to 1. */
+const NO_HEAP = 0.3;
 
 /** What is set down by hand, hung up or lit raises no dust; whatever falls does. */
 const DUSTY: ReadonlySet<Strike["way"]> = new Set(["rise", "stand", "lower"]);
@@ -127,6 +137,8 @@ export class CampStage implements Curtained {
   private isPeopled = false;
   /** How the band is now, to be remembered once the player sees it; null before anybody has come. */
   private bandNow: SeenBand | null = null;
+  /** The dead in their graves, in the order they died: where each lies and what marks it. */
+  private buried: readonly Buried[] = [];
   /** Whether what stands still has changed since the drawing was told of it. */
   private stale = true;
   /** What the viewer goes over, not through. */
@@ -193,12 +205,12 @@ export class CampStage implements Curtained {
       // Those before them with a stretcher will have gone on by then.
       inTheWayOf: (id) => this.goings.inTheWayOf(id, BY_STRETCHER, this.thingRooms.all),
       helpers: () => ({ priest: this.whoComesTo("bless"), gravedigger: this.whoComesTo("shovel"), carer: this.carer }),
+      nextGrave: () => (hasOwnGrave(this.dead.length) ? this.dead.length : null),
     });
-    this.dug = new OpenGraves(this.models, {
+    this.dug = new OpenGraves(this.models, look.cemetery, {
       strike: (strike) => {
-        if (raisesDust(strike)) this.drawing.strike(strike.at, strike.wide);
-        // The clods that go back into a grave make no such noise as a wall that falls.
-        if (strike.direction === "up") hear({ type: "pieceStrikes", way: strike.way, direction: strike.direction });
+        this.drawing.strike(strike.at, strike.wide);
+        hear({ type: "pieceStrikes", way: strike.way, direction: strike.direction });
       },
       stir: () => this.drawing.stir(),
       filled: rested,
@@ -312,25 +324,43 @@ export class CampStage implements Curtained {
     return this.walking.flatMap((id) => this.placeNow(id));
   }
 
-  /** Buries the dead, each where they stay however many follow, and says where each lies. The graves of those still on their way are open. */
+  /** Buries the dead, each where they stay however many follow, and says where each lies. Whoever is still on their way has nothing there yet but the grave dug for them, if it is. */
   bury({ cemetery }: CampLook): readonly GravePlace[] {
-    const { graves, open, fence, newest } = layCemetery(this.dead.length);
-    const on = (at: Standing) => ({ ...at, height: groundUnderfoot(this.plan, at) });
-    const buried = this.dead.flatMap((fighter, index) => {
+    const { graves, fence, newest } = layCemetery(this.dead.length);
+    const buried = this.buried = this.dead.flatMap((fighter, index) => {
       const at = graves[index];
-      return at ? [{ id: fighter.id, index, at: on(at), marker: markerOf({ id: fighter.id, led: fighter.figure.leader, advances: fighter.advances }) }] : [];
+      return at ? [{ id: fighter.id, index, at: this.onGround(at), marker: markerOf({ id: fighter.id, led: fighter.figure.leader, advances: fighter.advances }) }] : [];
     });
-    const { openGraves } = this.homecoming;
-    this.dug.keepOnly((index) => index < buried.length);
-    for (const { index, at, marker } of buried) if (openGraves.has(index)) this.dug.dig(index, { open: { ...on(dugAt(index)), model: cemetery.open }, mound: { ...at, model: cemetery[marker] } });
-    this.models.placeAll("cemetery fence", { model: cemetery.fence, at: fence.map(on) });
-    this.models.placeAll("cemetery open grave", { model: cemetery.open, at: open ? [on(open)] : [] });
-    const filled = buried.filter(({ index }) => !this.dug.has(index));
+    this.models.placeAll("cemetery fence", { model: cemetery.fence, at: fence.map((at) => this.onGround(at)) });
+    this.dig();
+    const filled = buried.filter(({ index }) => isCovered(this.workAt(index)) && !this.dug.has(index));
     const kinds = MARKERS.map((marker) => ({ of: `cemetery ${marker}`, model: cemetery[marker], alike: filled.filter((grave) => grave.marker === marker) }));
     for (const { of, model, alike } of kinds) this.models.placeAll(of, { model, at: alike.map(({ at }) => at) });
     this.graves = new Map(kinds.flatMap(({ of, alike }) => alike.map(({ id }, copy) => [id, { of, copy }])));
     this.camera.reachLeft(-newest.x);
     return buried.map(({ id, at }) => ({ id, ground: pointAt(at, at.height) }));
+  }
+
+  /** Has every grave that is open, or worked at, be as it is by now: those of the dead who were just brought home, and the one for whoever dies next. Those filled in before the player's eyes stay as they are. */
+  private dig(): void {
+    const { cemetery } = this.look;
+    const next = this.dead.length;
+    this.dug.keepOnly((index) => index <= next && hasOwnGrave(index) && this.workAt(index).dug > 0);
+    for (const { index, at, marker } of this.buried) {
+      const work = this.workAt(index);
+      if (work.dug > 0 && (work !== FILLED || this.dug.has(index))) this.dug.show(index, { at, marker: cemetery[marker], work });
+    }
+    const work = this.workAt(next);
+    if (hasOwnGrave(next) && work.dug > 0) this.dug.show(next, { at: this.onGround(graveOf(next)), marker: null, work });
+  }
+
+  /** How far a grave has got: whoever isn't still on their way there lies in theirs, and the one after them is open. */
+  private workAt(grave: number): GraveWork {
+    return this.homecoming.graves.get(grave) ?? (grave < this.dead.length ? FILLED : OPEN);
+  }
+
+  private onGround(at: Standing): Standing & { readonly height: number } {
+    return { ...at, height: groundUnderfoot(this.plan, at) };
   }
 
   /** Whether somebody is on their way home, carried. */
@@ -359,6 +389,7 @@ export class CampStage implements Curtained {
     this.walking = [...this.figures.keys()].filter((id) => this.isOnTheMove(id));
     if (this.walking.length > 0 || wereWalking.length > 0) this.stand();
     this.band.update(seconds);
+    this.moveEarth();
     // Once for everything that came since the last frame: while the camp loads, that is many things.
     if (this.stale) {
       this.drawing.stand(this.models.drawn, this.sheets?.meshes ?? []);
@@ -376,19 +407,28 @@ export class CampStage implements Curtained {
 
   /** Has those who are brought home, and the graves dug for them, go on by so many seconds. The player isn't kept from the camp for them: what they take is made ready once it is seen. */
   private goOnHome(seconds: number, seen: boolean): void {
-    const { openGraves } = this.homecoming;
+    const wasGoingOn = this.homecoming.isGoingOn;
     if (seen) this.homecoming.pass(seconds);
-    for (const grave of openGraves.keys()) this.dug.fill(grave, this.homecoming.openGraves.get(grave) ?? 1);
-    this.dug.update(seen ? seconds : 0);
+    if (wasGoingOn) this.dig();
+  }
+
+  /** Moves the earth of the graves along with the spade, once whoever holds it is where they are now. */
+  private moveEarth(): void {
+    const gravedigger = this.whoComesTo("shovel");
+    this.dug.update(gravedigger === null ? null : this.band.endOfHeld(gravedigger));
+    const openings = this.dug.openings();
+    if (openings) this.drawing.openGround(openings);
   }
 
   private isOnTheMove(id: string): boolean {
-    return this.goings.isOnTheMove(id) || this.homecoming.stanceOf(id) !== null;
+    return this.goings.isOnTheMove(id) || this.homecoming.stanceOf(id) !== null || this.homecoming.digs(id) !== null;
   }
 
   /** How somebody is now; the dead are only seen while they are carried. */
   private stanceOf(id: string): Stance | null {
-    return this.goings.stanceOf(id) ?? this.homecoming.stanceOf(id);
+    const stance = this.goings.stanceOf(id) ?? this.homecoming.stanceOf(id);
+    const digs = this.homecoming.digs(id);
+    return stance && digs ? { ...stance, pose: { ...stance.pose, ...digs } } : stance;
   }
 
   private placeNow(id: string): readonly PersonsPlace[] {
@@ -420,8 +460,8 @@ export class CampStage implements Curtained {
       const { x, z, turn, pose } = stance;
       return [{ id, figure, x, z, turn, pose, flows: this.isOnTheMove(id), height: groundUnderfoot(this.plan, stance) }];
     });
-    const { stretcher } = this.look.models;
-    this.band.show(cast, this.homecoming.litters.map((litter) => ({ ...litter, model: stretcher, height: groundUnderfoot(this.plan, litter.at) })));
+    const { stretcher, rope } = this.look.models;
+    this.band.show(cast, this.homecoming.litters.map((litter) => ({ ...litter, model: stretcher, rope, height: groundUnderfoot(this.plan, litter.at) })));
     const beds = new Map(this.goings.bedsOut.filter((bed) => !this.homecoming.isBed(bed)).map((bed) => [`bed ${bed.x.toFixed(2)} ${bed.z.toFixed(2)}`, bed]));
     for (const [name, bed] of beds) this.models.place(name, { ...bed, model: this.look.models.bed, height: groundUnderfoot(this.plan, bed) });
     this.models.keepOnly((name) => !name.startsWith("bed ") || beds.has(name));
@@ -439,9 +479,10 @@ export class CampStage implements Curtained {
   }
 
   private gravesInTheWay(): readonly Obstacle[] {
-    const { openGraves } = this.homecoming;
-    const isOpen = (index: number) => index === this.dead.length || (openGraves.get(index) ?? 1) < HEAP_GONE;
-    return Array.from({ length: this.dead.length + 1 }, (_, index) => index).flatMap((index) => [graveAt(graveOf(index)), ...(isOpen(index) ? [heapAt(graveOf(index))] : [])]);
+    return Array.from({ length: this.dead.length + (hasOwnGrave(this.dead.length) ? 1 : 0) }, (_, index) => index).flatMap((index) => {
+      const work = this.workAt(index);
+      return work.dug > 0 ? [graveAt(graveOf(index)), ...(heapOf(work) > NO_HEAP ? [heapAt(graveOf(index))] : [])] : [];
+    });
   }
 
   /** What stands where the band gathers and along the road, by the names it is put down under. */

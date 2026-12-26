@@ -12,6 +12,7 @@ import { FROM_ITS_MIDDLE, movesOf } from "../../../../src/presentation/camp/onFo
 import { WALKS } from "../../../../src/presentation/camp/onFoot/rooms";
 import { movesIn, POSES } from "../../../../src/presentation/camp/road/poses";
 import type { Pose } from "../../../../src/presentation/camp/road/poses";
+import { SPADEFUL } from "../../../../src/presentation/camp/road/graveWork";
 import { settle } from "./campFixtures";
 
 const PUBLIC = join(import.meta.dirname, "../../../../public");
@@ -120,7 +121,7 @@ describe("somebody carried by two of the band", () => {
   const place = (z: number) => ({ x: AT.x, z, turn: 180, height: AT.height });
   const bears = (id: "front" | "rear", z: number) => ({ id: BEARERS[id], figure: RIOTER, pose: { clip: movesOf(id).standing, holds: false, raised: 0 }, ...place(z) });
   const LIMP: Pose = { clip: "go-limp", at: 1, holds: false, raised: 0.8 };
-  const LITTER = { ...BEARERS, carries: "c", held: 1, at: { x: AT.x, z: AT.z, turn: 180 }, sunk: 0, model: STRETCHER, height: AT.height };
+  const LITTER = { ...BEARERS, carries: "c", held: 1, at: { x: AT.x, z: AT.z, turn: 180 }, sunk: 0, roped: 0, model: STRETCHER, rope: LOOK.models.rope, height: AT.height };
   const showCarried = async (litter: Partial<typeof LITTER>) => {
     // Whoever is carried comes first here, though they are drawn last.
     band.show([{ id: "c", figure: RIOTER, pose: LIMP, ...place(AT.z), turn: 0 }, bears("front", AT.z + FROM_ITS_MIDDLE.front), bears("rear", AT.z - FROM_ITS_MIDDLE.rear)], [{ ...LITTER, ...litter }]);
@@ -152,6 +153,60 @@ describe("somebody carried by two of the band", () => {
     expect(down).toBeLessThan(AT.height + 0.6);
     await showCarried({ held: 0, sunk: 0.95 });
     expect(down - band.jointOf("c", "head")!.y).toBeCloseTo(0.95, 2);
+  });
+
+  it("goes down by ropes from the bearers' hands", async () => {
+    const ropes = () => band.meshes.find(({ name }) => name === "held rope")?.thinInstanceCount;
+    await showCarried({ held: 0, sunk: 0.5, roped: 1 });
+    expect(ropes()).toBe(4);
+    await showCarried({ held: 0, sunk: 0.95, roped: 0 });
+    expect(ropes()).toBe(0);
+  });
+});
+
+describe("whoever works at a grave with a spade", () => {
+  const DIGGER = LOOK.figureOf({ villagerId: "undertaker" })!;
+  /** Where the blade is, off the ground between their feet, so far through a spadeful: ahead of them, to their left and up. */
+  const bladeAt = async (clip: "dig" | "shovel", at: number) => {
+    band.show([{ id: "d", figure: DIGGER, pose: { ...POSES[clip], at }, turn: 0, ...AT }]);
+    while (band.loading) {
+      await settle();
+      band.update(0);
+    }
+    band.update(0);
+    const { x, y, z } = band.endOfHeld("d")!;
+    // They face the viewer.
+    return { ahead: AT.z - z, left: x - AT.x, up: y - AT.height };
+  };
+
+  it.each(["dig", "shovel"] as const)("takes as long over a spadeful as the earth does (%s)", async (clip) => {
+    await bladeAt(clip, 0);
+    const { rows } = band.moveOf(DIGGER, clip)!;
+    expect((rows.end - rows.start) / rows.rate).toBeCloseTo(SPADEFUL, 1);
+  });
+
+  it("digs the earth out of the hole ahead of them and throws it on the heap to their left", async () => {
+    // The hole is ahead; its lumps are on the spade from when it has gone in until it is thrown.
+    const [inEarth, carried, thrown] = [await bladeAt("dig", 0.26), await bladeAt("dig", 0.45), await bladeAt("dig", 0.64)];
+    expect(inEarth.up).toBeLessThan(0.05);
+    expect(Math.abs(inEarth.left)).toBeLessThan(0.3);
+    expect(carried.up).toBeGreaterThan(0.3);
+    expect(thrown.left).toBeGreaterThan(0.5);
+    for (const { ahead } of [inEarth, carried, thrown]) expect(ahead).toBeGreaterThan(0.5);
+  });
+
+  it("shovels it back from there", async () => {
+    const [inEarth, thrown] = [await bladeAt("shovel", 0.26), await bladeAt("shovel", 0.64)];
+    expect(inEarth.left).toBeGreaterThan(0.5);
+    expect(thrown.left).toBeLessThan(0.1);
+    expect(thrown.up).toBeGreaterThan(inEarth.up + 0.3);
+  });
+
+  it("has a spade whose blade can be told from its handle, and one with empty hands has nothing", async () => {
+    await bladeAt("shovel", 0.26);
+    const hand = band.jointOf("d", "socket_hand_r")!;
+    expect(Vector3.Distance(band.endOfHeld("d")!, hand)).toBeGreaterThan(0.75);
+    expect(band.endOfHeld("nobody")).toBeNull();
   });
 });
 

@@ -46,7 +46,7 @@ describe("walking about the camp", () => {
     const look = { ...campLooks().lookFor(warband.id), figureOf: () => null };
     const improvements = homeForWarband(LOOTING_HELL.home, warband.id).improvements;
     const plan = layRoad(improvements.map(({ id }) => ({ id, heals: Boolean(look.lifeAt(id).beds) })));
-    const drawing = { spotlight: () => undefined, ring: () => undefined, stand: () => undefined, still: () => undefined, update: () => undefined };
+    const drawing = { spotlight: () => undefined, ring: () => undefined, stand: () => undefined, openGround: () => undefined, still: () => undefined, update: () => undefined };
     // The buildings are up at once, and then everybody walks.
     let isStill = true;
     const stage = new CampStage(scene, plan, look, library, () => drawing as never, new Whereabouts(), { changed: () => undefined, rested: () => undefined, hear: () => undefined, clear: () => ({ right: 0, up: 0, wide: 1, high: 1 }), still: () => isStill });

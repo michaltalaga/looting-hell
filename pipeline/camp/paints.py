@@ -6,7 +6,7 @@ import numpy as np
 import grim
 from noise import blotches, cloudy, pebbles
 from paint import Coat, mix, rgb, rise
-from surfaces import STONE, STONE_DARK, STONE_PALE, SURFACES, WOOD_DEEP, Place, as_grim, courses, linen, stones
+from surfaces import STONE, STONE_DARK, STONE_PALE, SURFACES, WOOD_DEEP, Place, as_grim, courses, linen, soil, stones
 
 GILT, GILT_DARK = rgb("#c08a2e"), rgb("#4a2f10")
 DEAD, DEAD_DARK, DEAD_ASH, DEAD_DEEP = rgb("#37322e"), rgb("#1b1817"), rgb("#5d5750"), rgb("#070605")
@@ -49,6 +49,25 @@ def dead_mud(spots: Place) -> Coat:
     colour = colour * (0.80 + 0.12 * which + 0.06 * small + 0.24 * grain)[:, None]
     split = np.maximum(gap, 0.6 * hair)
     return Coat(mix(colour, DEAD_DEEP, 0.9 * split), 0.66 + 0.3 * split, 0, (0.3 + 0.7 * whole) * (0.034 * rise(plate, 0, 0.14) + 0.022 * which + 0.010 * rise(chip, 0, 0.2)) + 0.035 * grain)
+
+
+def shut_in(paint: Callable[[Place], Coat]) -> Callable[[Place], Coat]:
+    """A paint as it looks down in a hole: the deeper, the less light gets there."""
+
+    def own(spots: Place) -> Coat:
+        coat = paint(spots)
+        return Coat(coat.colour * (1 - 0.62 * rise(-spots.there[:, 2], 0.05, 0.90))[:, None], coat.rough, coat.metal, coat.relief, coat.glow)
+
+    return own
+
+
+def dug_earth(spots: Place) -> Coat:
+    """The wall of a hole dug by hand: black topsoil full of roots, brown earth under it, then stony clay, each cut in strokes of the spade."""
+    deep = -spots.there[:, 2] + 0.10 * (cloudy(spots.there * (1, 1, 0.5), 0.25, 611) - 0.5)
+    lump, which = pebbles(spots.at, 0.05, 612)
+    top, earth, clay = (mix(rgb(dark), rgb(light), 0.5 * which + 0.5 * cloudy(spots.at, 0.10, 613)) for dark, light in (("#15100b", "#2e2217"), ("#2e2116", "#54402b"), ("#463825", "#7a6748")))
+    colour = mix(mix(top, earth, rise(deep, 0.13, 0.19)), clay, 0.8 * rise(deep, 0.42, 0.56))
+    return Coat(colour, 0.98, 0, 0.010 * lump)
 
 
 def hollow_mud(spots: Place) -> Coat:
@@ -141,6 +160,8 @@ SURFACES.update(
     {
         "great_masonry": great_masonry,
         "dead_mud": dead_mud,
+        "dug_earth": shut_in(dug_earth),
+        "shut_in_soil": shut_in(soil),
         "hollow_mud": hollow_mud,
         "gullet": gullet,
         "far_glow": far_glow,

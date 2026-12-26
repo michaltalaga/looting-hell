@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { allowed, apartFrom, between, COMING_IN, lookingAt, movedBy, nearerBy, NEAREST, overGraves, turnedBy, watching } from "../../../../src/presentation/camp/road/campView";
+import { layCemetery } from "../../../../src/presentation/camp/road/cemetery";
 import type { CampView } from "../../../../src/presentation/camp/road/campView";
 
 /** How far to the left the graves go, in metres. */
@@ -57,7 +58,7 @@ describe("looking about the camp", () => {
 
   it("is open to the left as far as the graves go, but not up the road", () => {
     const leftAt = (z: number, graves: number) => allowed({ ...COMING_IN, x: -900, z }, graves).x;
-    expect(leftAt(-5, GRAVES)).toBe(-GRAVES);
+    for (const { z } of layCemetery(20).graves) expect(leftAt(z, GRAVES)).toBe(-GRAVES);
     expect(leftAt(40, GRAVES)).toBe(leftAt(40, 0));
     expect(leftAt(40, 0)).toBeGreaterThan(-GRAVES / 2);
   });

@@ -7,6 +7,7 @@ import { TexturedSurfaces } from "../../battle/babylon/texturedSurfaces";
 import type { GroundPoint } from "../road/ground";
 import type { RoadPlan } from "../road/roadPlan";
 import { campStream } from "./campStream";
+import { OpenableGround } from "./groundOpenings";
 import { burntAt, cobbledAt, grassAt, OVER, roadway, wetAt, wholeGround } from "./roadLand";
 
 /** The colours of the ground by what lies there, as they tint its texture. */
@@ -14,28 +15,28 @@ const COLOURS = { mud: "#6d543d", wet: "#3d2a22", scorched: "#40302d", withered:
 /** How the road's cobbles tint their texture, clean and burnt. */
 const COBBLES = { clean: [0.72, 0.66, 0.62], burnt: [0.324, 0.297, 0.279] } as const;
 
-/** The camp's ground: the muddy valley and its hill, dead grass in patches, the cobbled road, and the stream. */
-export function roadGround(scene: Scene, plan: RoadPlan): readonly Mesh[] {
+/** The camp's ground: the muddy valley and its hill, dead grass in patches, the cobbled road, and the stream. The mud and the grass can be opened. */
+export function roadGround(scene: Scene, plan: RoadPlan): readonly OpenableGround[] {
   const surfaces = new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene));
   const mud = layer(scene, "camp ground", surfaces.ground("ground"), wholeGround(plan, OVER.mud, (at) => [...tintAt(at), 1]));
   const grass = layer(scene, "camp grass", surfaces.ground("grass"), wholeGround(plan, OVER.grass, (at) => [...linear(COLOURS.withered), grassAt(plan, at)]), OVER.grass);
-  const road = layer(scene, "camp road", surfaces.ground("road"), roadway(plan, OVER.road, (at) => [...cobblesAt(at), cobbledAt(plan, at)]), OVER.road);
+  layer(scene, "camp road", surfaces.ground("road"), roadway(plan, OVER.road, (at) => [...cobblesAt(at), cobbledAt(plan, at)]), OVER.road);
   const stream = new LiquidView(scene, (kind) => surfaces.liquid(kind));
   stream.show(campStream());
   for (const mesh of stream.drawn) mesh.freezeWorldMatrix();
-  return [mud, grass, road, ...stream.drawn];
+  return [mud, grass];
 }
 
-function layer(scene: Scene, name: string, material: Material | null, data: VertexData, over = 0): Mesh {
+function layer(scene: Scene, name: string, material: Material | null, data: VertexData, over = 0): OpenableGround {
   const mesh = new Mesh(name, scene);
-  data.applyToMesh(mesh);
+  const ground = new OpenableGround(mesh, data);
   mesh.material = material;
   mesh.receiveShadows = true;
   mesh.isPickable = false;
   mesh.hasVertexAlpha = over > 0;
   mesh.alphaIndex = over;
   mesh.freezeWorldMatrix();
-  return mesh;
+  return ground;
 }
 
 /** What the mud looks like here: wet by the stream, burnt by the gate. */

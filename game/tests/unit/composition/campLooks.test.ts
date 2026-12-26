@@ -50,7 +50,7 @@ describe("what each warband's camp is made of", () => {
   });
 
   it("has every move that somebody carried home needs, of them and of whoever carries them and sees to them there, for every kind of body", () => {
-    const moves = [...liesIn(true), ...liesIn(false), ...movesOf("front").all, ...movesOf("rear").all, POSES.bless.clip, POSES.shovel.clip];
+    const moves = [...liesIn(true), ...liesIn(false), ...movesOf("front").all, ...movesOf("rear").all, POSES.bless.clip, POSES.shovel.clip, POSES.dig.clip];
     const figures = warbands.flatMap(({ warband, look, buildings }) => [...warband.recruits.map(({ id }) => look.figureOf({ recruitId: id })), ...villagersOf(look, buildings.map(({ id }) => id)).map((id) => look.figureOf({ villagerId: id }))]);
     const files = new Set(figures.flatMap((figure) => figure?.campClips ?? []));
     expect(files.size).toBeGreaterThan(1);
