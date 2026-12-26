@@ -188,15 +188,16 @@ export class Carrying {
     return this.doing === "stand";
   }
 
-  /** Where the bearers and what is between them will be, for so many looks: at most from now until they are done, or have to wait, unless they are `letThrough` there. */
-  ahead(looks = Infinity, letThrough = false): readonly Track[] {
+  /** Where the bearers and what is between them will be, for so many looks: at most from now until they are done, or have to wait. Those who stop for somebody stay where they stop, but for how it would be if they were to `goOn`, or were `letThrough` where they wait. */
+  ahead(looks = Infinity, as: "they are" | "goOn" | "letThrough" = "they are"): readonly Track[] {
     const { way, aside: steps } = this.route;
-    const stop = letThrough ? way.long : this.stop;
+    const stop = as === "letThrough" ? way.long : this.stop;
+    const stops = this.yields && as === "they are";
     const alongs: number[] = [];
     let now = this.progress;
-    while (stop - now.along >= THERE && alongs.length < looks) {
+    while (stop - now.along >= THERE && alongs.length < looks && !(stops && now.speed === 0)) {
       alongs.push(now.along);
-      now = this.wentOn(now, 1 / LOOKS, stop);
+      now = stops ? this.slowed(now, 1 / LOOKS) : this.wentOn(now, 1 / LOOKS, stop);
     }
     const isEnd = now.along >= way.long - THERE;
     const last = Math.ceil(LOOKS * (isEnd ? (["aside", "lower", "sink", "rise"] as const).reduce((sum, doing) => sum + this.lastsOf(doing), 0) : 0)) + 1;

@@ -7,8 +7,10 @@ import { campLooks } from "../../../../src/composition/campLooks";
 import type { ClipRows } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
 import { CampBand } from "../../../../src/presentation/camp/babylon/campBand";
+import { roomsOf } from "../../../../src/presentation/camp/babylon/bandRooms";
 import { FROM_ITS_MIDDLE, movesOf } from "../../../../src/presentation/camp/onFoot/carrying";
-import { POSES } from "../../../../src/presentation/camp/road/poses";
+import { WALKS } from "../../../../src/presentation/camp/onFoot/rooms";
+import { movesIn, POSES } from "../../../../src/presentation/camp/road/poses";
 import type { Pose } from "../../../../src/presentation/camp/road/poses";
 import { settle } from "./campFixtures";
 
@@ -205,5 +207,29 @@ describe("the line through a fighter of the band", () => {
   it("is none through somebody who isn't there", async () => {
     await lineOf(POSES.stand);
     expect(band.lineOf("nobody")).toBeNull();
+  });
+});
+
+describe("the room one of the band takes", () => {
+  it("is anybody's, and not known, until all that is seen of them is there: their moves, those laid over them, and what they hold", async () => {
+    const [rooms, walks] = [roomsOf(band, () => RIOTER), WALKS];
+    await shadowsUnder({ ...POSES.stand, holds: false });
+    expect(band.moveOf(RIOTER, "idle")).not.toBeNull();
+    const before = rooms("a", walks);
+    expect(rooms.knows("a", walks)).toBe(false);
+    while (!band.hasReady(RIOTER, walks.flatMap(movesIn)) || band.loading) {
+      await settle();
+      band.update(0);
+    }
+    const measured = rooms("a", walks);
+    expect(rooms.knows("a", walks)).toBe(true);
+    expect(measured).not.toEqual(before);
+    expect(measured).toEqual(roomsOf(band, () => RIOTER)("a", walks));
+  });
+
+  it("is anybody's for good where there is nobody to measure", () => {
+    const rooms = roomsOf(band, () => null);
+    expect(rooms("a", WALKS).length).toBeGreaterThan(0);
+    expect(rooms.knows("a", WALKS)).toBe(true);
   });
 });

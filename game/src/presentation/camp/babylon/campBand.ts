@@ -20,7 +20,7 @@ import type { Room } from "../../battle/room/room";
 import type { CampFigure } from "../road/campLook";
 import type { Standing } from "../road/ground";
 import type { Pose } from "../road/poses";
-import { OWN_CLIPS, plainly, POSES, poseShown } from "../road/poses";
+import { movesIn, OWN_CLIPS, plainly, POSES, poseShown } from "../road/poses";
 import { BEARERS_WALKS } from "../onFoot/carrying";
 import type { CampDress } from "./campDrawing";
 import { turnOf } from "./campModels";
@@ -75,8 +75,8 @@ interface Flow {
 /** A body and the row of it that is shown. */
 type Shown = Pick<CampPose, "body" | "row">;
 
-/** How someone in the camp holds their body now. */
-export type CampPose = Pick<FighterPose, "figure" | "body" | "row" | "placement">;
+/** How someone in the camp, by their id, holds their body now. */
+export type CampPose = Pick<FighterPose, "figure" | "body" | "row" | "placement"> & { readonly id: string };
 
 /** Everybody as they are drawn now: how they hold their bodies, and their own meshes with those of what they hold. */
 export interface BandDrawn {
@@ -148,12 +148,12 @@ export class CampBand implements BandDrawn {
     return body && body !== "waiting" && rows ? { body, rows } : null;
   }
 
-  /** The room a figure takes in all of these poses together, with what it holds, or `but` its hands; null until it is ready to take them. */
-  roomIn(figure: CampFigure, poses: readonly Pose[], but?: "hands"): Room | null {
-    const holds = figure.held.flatMap((part) => {
-      const model = this.heldModel(part.model);
-      return model && model !== "waiting" ? [{ bone: part.bone, corners: model.corners.map((corner) => Vector3.TransformCoordinates(corner, this.fit(part, model))) }] : [];
-    });
+  /** The room a figure takes in all of these poses together, with what it holds, or `but` its hands; it is waited for until all of its moves and things are at hand, as it would come out too small before, and null for one that can't be shown. */
+  roomIn(figure: CampFigure, poses: readonly Pose[], but?: "hands"): Room | null | "waiting" {
+    const clips = poses.map((pose) => poseShown(pose, figure)).flatMap(movesIn);
+    const things = figure.held.map((part) => ({ part, model: this.heldModel(part.model) }));
+    if (!this.hasReady(figure, clips, false) || things.some(({ model }) => model === "waiting")) return "waiting";
+    const holds = things.flatMap(({ part, model }) => (model && model !== "waiting" ? [{ bone: part.bone, corners: model.corners.map((corner) => Vector3.TransformCoordinates(corner, this.fit(part, model))) }] : []));
     return figureRoom({ show: figure.show, holds, moveOf: (clip) => this.moveOf(figure, clip) }, poses.map((pose) => poseShown(pose, figure)), but);
   }
 
@@ -232,7 +232,7 @@ export class CampBand implements BandDrawn {
 
   /** Draws somebody, and says how they are held. */
   private draw(member: CastMember, place: Matrix): CampPose | null {
-    const { figure, pose, lit = 1 } = member;
+    const { id, figure, pose, lit = 1 } = member;
     const shown = this.shown(member);
     if (!shown) {
       this.isAwaited = true;
@@ -244,7 +244,7 @@ export class CampBand implements BandDrawn {
     for (const part of body.parts) {
       if (figure.show.includes(part.name)) this.batch(part.mesh, true).add(part.world.multiply(place).multiply(part.worldInverse), light, setting);
     }
-    const held = { figure, body, row, placement: place };
+    const held = { id, figure, body, row, placement: place };
     this.posed.push(held);
     if (this.shadow && pose.raised === 0) this.shadow.add(under(body, row, this.shadow.mesh.getBoundingInfo().boundingBox.extendSize.x * 2).multiply(place));
     if (pose.holds) { for (const part of figure.held) this.drawHeld(part, member, { body, row, place, light }); }

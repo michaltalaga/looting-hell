@@ -19,10 +19,9 @@ export class ThingRooms {
     return this.names().map((name) => this.models.roomOf(name, WALKED_INTO));
   }
 
-  /** Measures one thing more, as it takes a while; says whether there was one left to measure. */
-  measuresOne(): boolean {
+  /** Measures one thing more, as it takes a while: the room that has come to be taken, or null once all is measured. */
+  measureNext(): Room | null {
     const next = this.names().find((name) => !this.models.isMeasured(name, WALKED_INTO));
-    if (next !== undefined) this.models.roomOf(next, WALKED_INTO);
-    return next !== undefined;
+    return next === undefined ? null : this.models.roomOf(next, WALKED_INTO);
   }
 }

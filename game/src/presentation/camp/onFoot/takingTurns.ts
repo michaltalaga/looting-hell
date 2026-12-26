@@ -64,8 +64,13 @@ export class Turns {
     this.going = [...this.going.filter((other) => other.id !== id), ...tracks.map((track) => ({ id, track: takesAlong(track, room), from }))];
   }
 
-  private isClear(track: Takes, from: number): boolean {
-    return !this.going.some((other) => meets(track, from, other.track, other.from));
+  /** Whether somebody could set off at once, from then on, and come too near to nobody on their way. */
+  isClearFor(from: number, trip: Trip): boolean {
+    return this.isClear(trackOf(trip), from, trip.id);
+  }
+
+  private isClear(track: Takes, from: number, but?: string): boolean {
+    return !this.going.some((other) => other.id !== but && meets(track, from, other.track, other.from));
   }
 
   private isClearOnceThere(track: Takes, from: number): boolean {

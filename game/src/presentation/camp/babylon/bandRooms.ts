@@ -8,7 +8,7 @@ import type { CampBand } from "./campBand";
 /** What somebody takes who has no figure to be measured, or not yet, in metres. */
 const SOMEBODY = roundRoom(0.35, 1.8);
 
-/** Knows how much room everybody in a band takes, all who look alike measured once for whatever they do, and whether that has been asked before. */
+/** Knows how much room everybody in a band takes, all who look alike measured once for whatever they do, and whether that has been done yet. */
 export function roomsOf(band: Pick<CampBand, "roomIn">, figureOf: (id: string) => CampFigure | null): Rooms & { knows(id: string, poses: readonly Pose[]): boolean } {
   const measured = new Map<string, Room | null>();
   const keyOf = (figure: CampFigure, poses: readonly Pose[], but?: "hands") => JSON.stringify([figure, but, poses]);
@@ -16,9 +16,12 @@ export function roomsOf(band: Pick<CampBand, "roomIn">, figureOf: (id: string) =
     const figure = figureOf(id);
     if (!figure) return SOMEBODY;
     const key = keyOf(figure, poses, but);
-    const room = measured.get(key) ?? band.roomIn(figure, poses, but);
-    measured.set(key, room);
-    return room ?? SOMEBODY;
+    if (!measured.has(key)) {
+      const room = band.roomIn(figure, poses, but);
+      if (room === "waiting") return SOMEBODY;
+      measured.set(key, room);
+    }
+    return measured.get(key) ?? SOMEBODY;
   };
   const knows = (id: string, poses: readonly Pose[]) => {
     const figure = figureOf(id);

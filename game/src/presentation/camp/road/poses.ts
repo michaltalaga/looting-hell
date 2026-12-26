@@ -60,6 +60,9 @@ export const POSES: Readonly<Record<Doing, Pose>> = {
   lie: handsFull("lie", BED),
 };
 
+/** All the moves that are seen in a pose, those laid over it with it. */
+export const movesIn = ({ clip, over = [] }: Pose): readonly string[] => [clip, ...over.map((layer) => layer.clip)];
+
 /** Somebody on their way, this many metres since they set off. */
 export const walking = (walked: number): Pose => ({ ...standing("walk"), walked });
 

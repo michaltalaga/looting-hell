@@ -37,7 +37,7 @@ import { OpenGraves } from "./raising/openGraves";
 import { Onlooker } from "./onlooker";
 import { RoadCamera } from "./roadCamera";
 import type { PicturePart } from "./roadCamera";
-import { groundUnderfoot } from "./roadLand";
+import { groundBy, groundUnderfoot } from "./roadLand";
 import { ThingRooms } from "./thingRooms";
 
 /** What somebody covers to the pointer, from the ground up: so tall, in metres, and this share of it wide. Whoever lies down covers their bed. */
@@ -149,8 +149,8 @@ export class CampStage implements Curtained {
       this.stale = true;
       changed();
     };
-    this.models = new CampModels(scene, library, this.drawing, restood, (at) => groundUnderfoot(plan, at));
-    this.thingRooms = new ThingRooms(this.models, () => ["cemetery gate", ...this.scenery.map(([name]) => name), ...this.plan.plots.flatMap(({ id }) => this.sites.namesOf(id))]);
+    this.models = new CampModels(scene, library, this.drawing, restood, (at) => groundBy(plan, at));
+    this.thingRooms = new ThingRooms(this.models, () => ["bridge", "cemetery gate", ...this.scenery.map(([name]) => name), ...this.plan.plots.flatMap(({ id }) => this.sites.namesOf(id))]);
     this.sites = new BuildingSites(this.models, whereabouts.buildings, {
       begin: () => hear({ type: "workBegins" }),
       ready: (id) => this.onlooker.watch(id, this.sites.cornersOf(id)),
@@ -346,7 +346,10 @@ export class CampStage implements Curtained {
     const moved = this.camera.update(seconds, aspect);
     this.sites.update(seen ? seconds : 0);
     this.onlooker.update(seconds);
-    this.isMeasured = !this.thingRooms.measuresOne();
+    // Those on their way go round whatever has come to stand there, such as a building that goes up.
+    const newlyTaken = this.thingRooms.measureNext();
+    if (newlyTaken) this.goings.standsInTheWay(newlyTaken);
+    this.isMeasured = newlyTaken === null;
     this.goOnHome(seconds, seen);
     this.goings.pass(seconds);
     const wereWalking = this.walking;

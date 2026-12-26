@@ -58,7 +58,7 @@ export class CampModels {
   private readonly meshes = new Map<Placed, readonly AbstractMesh[]>();
   private readonly loads = new Set<Promise<void>>();
 
-  /** `changed`: called whenever what stands in the camp has changed. `underfoot`: how high the ground is that people walk on, a bridge's deck too. */
+  /** `changed`: called whenever what stands in the camp has changed. `underfoot`: how high the ground is that people walk on by a thing, a bridge's deck too. */
   constructor(scene: Scene, library: ModelLibrary, dress: Pick<CampDress, "still">, changed: () => void, underfoot: (at: GroundPoint) => number) {
     this.scene = scene;
     this.library = library;

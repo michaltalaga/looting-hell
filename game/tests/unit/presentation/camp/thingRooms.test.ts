@@ -10,13 +10,12 @@ it("measures what stands in the camp one thing at a time, and what is put there 
   };
   let names = ["cart", "gate"];
   const rooms = new ThingRooms({ isMeasured: (name) => measured.has(name), roomOf }, () => names);
-  expect(rooms.measuresOne()).toBe(true);
+  expect(rooms.measureNext()).toEqual(roomOf("cart"));
   expect(measured.size).toBe(1);
-  expect(rooms.measuresOne()).toBe(true);
-  expect(rooms.measuresOne()).toBe(false);
+  expect(rooms.measureNext()).toEqual(roomOf("gate"));
+  expect(rooms.measureNext()).toBeNull();
   expect(rooms.all).toEqual([roomOf("cart"), roomOf("gate")]);
   names = ["gate", "forge"];
-  expect(rooms.measuresOne()).toBe(true);
-  expect(measured).toContain("forge");
+  expect(rooms.measureNext()).toEqual(roomOf("forge"));
   expect(rooms.all).toHaveLength(2);
 });

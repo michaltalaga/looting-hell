@@ -262,11 +262,11 @@ export class Homecoming {
 
   /** They go on from where they wait once it is their turn and the way is free, and stop for whoever crosses it. */
   private lookOut(comer: Homecomer, carrying: Carrying, index: number): void {
-    if (carrying.isHeldUp && this.isLetIn(comer, index) && this.isFree(carrying.ahead(Infinity, true), index)) {
+    if (carrying.isHeldUp && this.isLetIn(comer, index) && this.isFree(carrying.ahead(Infinity, "letThrough"), index)) {
       carrying.letThrough();
       this.clearTheWay(carrying);
     }
-    const isToYield = !carrying.isThere && !this.isFree(carrying.ahead(LOOKS_AHEAD + (carrying.isYielding ? GOES_ON : 0)), index);
+    const isToYield = !carrying.isThere && !this.isFree(carrying.ahead(LOOKS_AHEAD + (carrying.isYielding ? GOES_ON : 0), "goOn"), index);
     if (isToYield === carrying.isYielding) return;
     carrying.giveWay(isToYield);
     this.clearTheWay(carrying);

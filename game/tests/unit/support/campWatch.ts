@@ -1,0 +1,84 @@
+import type { AbstractMesh } from "@babylonjs/core";
+import type { CastMember } from "../../../src/presentation/camp/babylon/campBand";
+import type { CampFigure } from "../../../src/presentation/camp/road/campLook";
+import type { Litter } from "../../../src/presentation/camp/onFoot/carrying";
+import type { CampStage } from "../../../src/presentation/camp/babylon/campStage";
+import { BED_MOVES, isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
+import { POSES } from "../../../src/presentation/camp/road/poses";
+import { groundUnderfoot } from "../../../src/presentation/camp/babylon/roadLand";
+import type { RoadPlan } from "../../../src/presentation/camp/road/roadPlan";
+import type { Present } from "./overlaps";
+import { Overlaps, present } from "./overlaps";
+import { Slides } from "./slides";
+import type { DrawnBand, Solid } from "./solids";
+import { solidOf, surfaceOf } from "./solids";
+
+/** Nobody further off than this touches somebody who moves, in metres. */
+const NEAR = 2;
+/** What is seen of somebody who gets out of a bed or into it. */
+const RISING: ReadonlySet<string> = new Set(BED_MOVES);
+/** The bridge's deck is trodden on: only what stands higher over it than this is in anybody's way, in metres. */
+const SOLES = 0.12;
+
+/** The move they show, or are about to; whoever looks after the wounded does so until they stand. */
+const clipOf = ({ pose }: CastMember) => (pose.clip === POSES.tend.clip ? pose.clip : (pose.over?.[0]?.clip ?? pose.clip));
+const isOnTheirFeet = ({ pose }: CastMember) => !isLow(pose) && !isLying(pose) && !RISING.has(clipOf({ pose } as CastMember));
+const isTending = (one: string, other: string) => [one, other].some((who) => who.endsWith("(tend)")) && [one, other].some((who) => !who.endsWith("(walk)"));
+
+/** Watches everybody who goes about a camp, or does something there for a while, as they are drawn: whether they are in anybody or anything, and whether they walk on their feet. */
+export class CampWatch {
+  readonly overlaps = new Overlaps();
+  readonly slides = new Slides();
+  private readonly stage: CampStage;
+  private readonly plan: RoadPlan;
+  private readonly inHand: DrawnBand;
+  private things: readonly Present[] = [];
+  /** What each thing is, by what it is drawn of: working that out takes a while, and most of them stay. */
+  private readonly solids = new WeakMap<readonly AbstractMesh[], Solid>();
+
+  constructor(stage: CampStage, plan: RoadPlan, inHand: DrawnBand) {
+    this.stage = stage;
+    this.plan = plan;
+    this.inHand = inHand;
+  }
+
+  /** Takes in how everybody looks who will be seen, and what stands there now, but for what `isLeftOut` by its name. */
+  async takeIn(figures: readonly CampFigure[], isLeftOut: (name: string) => boolean = () => false): Promise<void> {
+    await this.inHand.load(figures.flatMap(({ held }) => held));
+    this.things = this.stage.models.names.filter((name) => !isLeftOut(name)).map((name) => ({ name, body: this.solidThing(name) }));
+  }
+
+  /** Looks at these now, and at whoever is near them; those who carry somebody touch them. */
+  look(when: string, cast: readonly CastMember[], of: Iterable<string>, litters: readonly Litter[] = []): void {
+    const together = litters.map(({ front, rear, carries }) => [front, rear, carries]);
+    const movers = new Set([...of].filter((id) => !litters.some(({ carries }) => carries === id)));
+    this.slides.look(when, this.stage.band, cast);
+    const near = this.stage.band.poses.flatMap((pose) => {
+      const one = cast.find(({ id }) => id === pose.id);
+      return one && cast.some((mover) => movers.has(mover.id) && Math.hypot(mover.x - one.x, mover.z - one.z) < NEAR) ? [{ one, pose }] : [];
+    });
+    const drawn = this.inHand.now({ poses: near.map(({ pose }) => pose) });
+    const people = near.map(({ one }, index) => ({ one, ...present(`${one.id} ${one.figure.body.split("/").at(-1)} (${clipOf(one)})`, drawn[index]!, one.pose.holds) }));
+    for (const mover of people.filter(({ one }) => movers.has(one.id))) {
+      const [x, z] = [mover.one.x.toFixed(1), mover.one.z.toFixed(1)];
+      const isLookedAt = (other: string) => other !== mover.one.id && !(movers.has(other) && other < mover.one.id) && !together.some((those) => those.includes(other) && those.includes(mover.one.id));
+      for (const other of people) if (isLookedAt(other.one.id)) this.overlaps.look(`${when} at ${x}, ${z}`, [mover, other], [], isTending);
+      // Whoever gets up from something, or goes down on it, touches it.
+      if (isOnTheirFeet(mover.one)) this.overlaps.look(`${when} at ${x}, ${z}`, [mover], this.things);
+    }
+  }
+
+  private solidThing(name: string): Solid {
+    const meshes = this.stage.models.meshesOf(name) ?? [];
+    const solid = this.solids.get(meshes) ?? this.solidOfAll(name, meshes);
+    this.solids.set(meshes, solid);
+    return solid;
+  }
+
+  private solidOfAll(name: string, meshes: readonly AbstractMesh[]): Solid {
+    const surface = surfaceOf(meshes);
+    if (name !== "bridge") return solidOf(surface);
+    const isInTheWay = (at: number) => surface[at + 1]! > groundUnderfoot(this.plan, { x: surface[at]!, z: surface[at + 2]! }) + SOLES;
+    return solidOf(surface.filter((_, at) => isInTheWay(at - (at % 3))));
+  }
+}
