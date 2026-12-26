@@ -43,12 +43,12 @@ export class Arm {
     if (left.length > 0) this.placeBones();
   }
 
-  /** The bend nearest to this one that its bones are long enough for. */
-  within({ elbow, wrist }: Bend): Bend {
+  /** The bend nearest to this one that its bones are long enough for, reaching over no more than this share of their length. */
+  within({ elbow, wrist }: Bend, reach = 1): Bend {
     const [shoulder, now] = [this.shoulder, this.held];
     const [upper, lower] = [Vector3.Distance(shoulder, now.elbow), Vector3.Distance(now.elbow, now.wrist)];
     const way = wrist.subtract(shoulder);
-    const far = Math.min((upper + lower) * STRAIGHTEST, Math.max(Math.abs(upper - lower) / STRAIGHTEST, way.length()));
+    const far = Math.min((upper + lower) * Math.min(reach, STRAIGHTEST), Math.max(Math.abs(upper - lower) / STRAIGHTEST, way.length()));
     way.normalize();
     const along = (upper ** 2 - lower ** 2 + far ** 2) / (2 * far);
     const aside = elbow.subtract(shoulder);

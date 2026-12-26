@@ -25,6 +25,12 @@ const THEIRS = 0.65;
 /** A hand this near to the line of what the other one holds holds it too; one this far off doesn't, in metres. */
 const HOLDS_TOO = 0.04;
 const HOLDS_NOT = 0.1;
+/** Arms are folded once each wrist is this far past the other, and no further from it than this; this far off they aren't, in metres. */
+const FOLDED_PAST = 0.05;
+const FOLDED_NEAR = 0.2;
+const FOLDED_NOT = 0.3;
+/** The share of its length that a folded arm reaches over at most: it is pressed into the clothes rather than stretched out over them. */
+const BENT = 0.85;
 
 /** How thick an arm is at each place it is looked at, from its bone's middle, in metres. */
 interface Thickness {
@@ -91,15 +97,17 @@ function makeRoom(arms: readonly Measured[], surface: BodySurface): void {
   const before = arms.map(({ arm }) => arm.held);
   const fists = arms.map(({ hand, fist }) => Vector3.TransformNormal(fist, hand.getWorldMatrix()));
   const together = holdTogether(arms);
+  // Folded arms go as one, too, or one would go through the other.
+  const folded = foldedBy(before, arms.map(({ arm }) => arm.shoulder));
   let bends = before;
   let moved = false;
   for (let tries = 0; tries < TRIES; tries += 1) {
     const last = bends;
-    const pushes = arms.map(({ arm, thick }, index) => pushOn(arm.shoulder, last[index] as Bend, fists[index] as Vector3, thick, surface));
+    const pushes = arms.map(({ arm, thick }, index) => pushOn(arm.shoulder, last[index] as Bend, fists[index] as Vector3, thick, surface, folded));
     const shared = blend(pushes.map(({ wrist }) => wrist));
     const next = arms.map(({ arm }, index) => {
       const [bend, push] = [last[index] as Bend, pushes[index] as Bend];
-      return arm.within({ elbow: bend.elbow.add(push.elbow), wrist: bend.wrist.add(Vector3.Lerp(push.wrist, shared, together)) });
+      return arm.within({ elbow: bend.elbow.add(push.elbow), wrist: bend.wrist.add(Vector3.Lerp(push.wrist, shared, Math.max(together, folded))) }, 1 - folded * (1 - BENT));
     });
     if (next.every((bend, index) => apart(bend, last[index] as Bend) < LITTLE)) break;
     bends = next;
@@ -122,12 +130,12 @@ function apart(one: Bend, other: Bend): number {
 }
 
 /** How far an arm's elbow and wrist must move for its parts to come out of the body. */
-function pushOn(shoulder: Vector3, { elbow, wrist }: Bend, fist: Vector3, thick: Thickness, surface: BodySurface): Bend {
+function pushOn(shoulder: Vector3, { elbow, wrist }: Bend, fist: Vector3, thick: Thickness, surface: BodySurface, folded: number): Bend {
   const upper = UPPER_ARM.map((share, place) => surface.push(Vector3.Lerp(shoulder, elbow, share), thick.upper[place] ?? 0).scaleInPlace(1 / share));
   const forearm = FOREARM.map((share, place) => {
     // Its two ends share the way it has to go, the nearer one going further.
     const push = surface.push(Vector3.Lerp(elbow, wrist, share), thick.forearm[place] ?? 0).scaleInPlace(1 / (share ** 2 + (1 - share) ** 2));
-    return { elbow: push.scale(1 - share), wrist: push.scale(share) };
+    return { elbow: push.scale(1 - share), wrist: push.scale(share < 0.5 ? share * (1 - folded) : share) };
   });
   const hand = surface.push(wrist.add(fist), thick.fist);
   return { elbow: blend([...upper, ...forearm.map((push) => push.elbow)]), wrist: blend([...forearm.map((push) => push.wrist), hand]) };
@@ -148,8 +156,19 @@ function holdTogether([right, left]: readonly Measured[]): number {
     const to = Vector3.TransformCoordinates(fist, hand.getWorldMatrix()).subtractInPlace(held.getTranslation());
     return to.subtract(along.scale(Vector3.Dot(to, along))).length();
   }));
-  return Math.min(1, Math.max(0, (HOLDS_NOT - off) / (HOLDS_NOT - HOLDS_TOO)));
+  return shareOf(off, HOLDS_NOT, HOLDS_TOO);
 }
+
+/** How far the arms are folded, from 0 to 1: each wrist past the other one, and near it. */
+function foldedBy([right, left]: readonly Bend[], [rightShoulder, leftShoulder]: readonly Vector3[]): number {
+  if (!right || !left || !rightShoulder || !leftShoulder) return 0;
+  const between = left.wrist.subtract(right.wrist);
+  const past = -Vector3.Dot(between, leftShoulder.subtract(rightShoulder).normalize());
+  return shareOf(past, 0, FOLDED_PAST) * shareOf(between.length(), FOLDED_NOT, FOLDED_NEAR);
+}
+
+/** How far a number has come on the way from one to another, from 0 to 1. */
+const shareOf = (value: number, from: number, to: number) => Math.min(1, Math.max(0, (value - from) / (to - from)));
 
 /** How far from a bone the skin is this far along it. */
 function thickAt(skin: readonly Vector3[], from: Vector3, to: Vector3, share: number): number {

@@ -118,12 +118,19 @@ def hold(pose: Pose, side: str, grip: Grip, on: np.ndarray, loops: bool) -> floa
     chosen = smoothest(strain(turned, elbows, short, bend), elbows, rolls, loops)
     roll, swing = (smoothed(np.unwrap(values[chosen]), loops)[:, None] for values in (rolls, swings))
     turned = hands(roll)
-    _, short, upper_turns, lower_turns, bend = (part[:, 0] for part in arms(turned, swing))
-    twist = twist_about(bend, rest[2])
-    pose.turn_to(f"upperarm_{side}", upper_turns)
-    pose.turn_to(f"lowerarm_{side}", lower_turns @ about(rest[2][None], twist * FOREARM_SHARE))
-    pose.turn_to(f"hand_{side}", turned[:, 0])
+    _, short, upper_turns, lower_turns, _ = (part[:, 0] for part in arms(turned, swing))
+    turn_arm(pose, side, upper_turns, lower_turns, turned[:, 0])
     return float((np.linalg.norm(short, axis=-1) * (on > 0.99)).max())
+
+
+def turn_arm(pose: Pose, side: str, upper: np.ndarray, lower: np.ndarray, hand: np.ndarray) -> None:
+    """Turns an arm's bones so, the forearm taking its share of the hand's twist."""
+    body = pose.body
+    along = hinge(body, f"lowerarm_{side}", f"hand_{side}")[2]
+    twist = twist_about(np.swapaxes(lower, -1, -2) @ hand @ body.turns[body.at(f"hand_{side}")].T, along)
+    pose.turn_to(f"upperarm_{side}", upper)
+    pose.turn_to(f"lowerarm_{side}", lower @ about(along[None], twist * FOREARM_SHARE))
+    pose.turn_to(f"hand_{side}", hand)
 
 
 def smoothest(strain: np.ndarray, elbows: np.ndarray, rolls: np.ndarray, loops: bool) -> np.ndarray:
