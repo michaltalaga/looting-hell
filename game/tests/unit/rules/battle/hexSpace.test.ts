@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { Obstacle } from "../../../../src/domain/battle/board";
+import { footprintOver } from "../../../../src/domain/battle/footprint";
 import type { Point } from "../../../../src/domain/battle/point";
 import type { Walk } from "../../../../src/domain/battle/ports/gridSpace";
-import { HEX_SIZE, HexSpace } from "../../../../src/rules/battle/hexSpace";
-import { boardOf } from "../../support/battleFixtures";
+import { HEX_SIZE } from "../../../../src/rules/battle/hexLattice";
+import { HexSpace } from "../../../../src/rules/battle/hexSpace";
+import { boardOf, obstacleOn } from "../../support/battleFixtures";
 
 /** More steps than any walk on these boards takes. */
 const ANY_STEPS = 100;
@@ -11,7 +13,7 @@ const OPEN_WALK = { occupied: () => false, stopsAt: () => false };
 const metres = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 
 function obstacle(x0: number, z0: number, x1: number, z1: number, more: Partial<Obstacle> = {}): Obstacle {
-  return { area: { x0, z0, x1, z1 }, height: 6, cover: "heavy", blocksMovement: true, ...more };
+  return obstacleOn({ x0, z0, x1, z1 }, more);
 }
 
 const open = () => new HexSpace(boardOf());
@@ -142,5 +144,26 @@ describe("hexes on a board", () => {
     expect(low.canSee({ x: 5, z: 10 }, { x: 15, z: 10 })).toBe(true);
     const light = new HexSpace(boardOf({ obstacles: [obstacle(9, 2, 11, 18, { cover: "light" })] }));
     expect(light.canSee({ x: 5, z: 10 }, { x: 15, z: 10 })).toBe(true);
+  });
+
+  it("leaves open what scenery only stands over, or what fighters walk through, and hides whoever stands under it from nobody", () => {
+    const crown = { x0: 7, z0: 7, x1: 13, z1: 13 };
+    const middle = middleOf(open());
+    const trunk = footprintOver({ x0: middle.x - 0.2, z0: middle.z - 0.2, x1: middle.x + 0.2, z1: middle.z + 0.2 });
+    const tree = new HexSpace(boardOf({ obstacles: [obstacleOn(crown, { footing: trunk })] }));
+    expect(tree.closed).toEqual([middle]);
+    expect(tree.canSee({ x: 10, z: 4 }, { x: 10, z: 16 })).toBe(false);
+    expect(tree.canSee({ x: 8, z: 8 }, { x: 10, z: 16 })).toBe(true);
+    expect(tree.canSee({ x: 10, z: 16 }, { x: 8, z: 8 })).toBe(true);
+    expect(new HexSpace(boardOf({ obstacles: [obstacleOn(crown, { footing: null })] })).closed).toEqual([]);
+  });
+
+  it("closes what lies under scenery that stands askew, not what its corners would reach unturned", () => {
+    const middle = middleOf(open());
+    const wall = { at: middle, width: 6, depth: 0.4, turn: 60 };
+    const { closed } = new HexSpace(boardOf({ obstacles: [{ ...obstacle(0, 0, 1, 1), footprint: wall, footing: wall }] }));
+    expect(closed.length).toBeGreaterThan(2);
+    // Turned a sixth, a wall runs along a row of hexes that slants down to the right.
+    for (const cell of closed) expect((middle.z - cell.z) / (cell.x - middle.x || 1)).toBeCloseTo(cell === middle || cell.x === middle.x ? 0 : Math.sqrt(3));
   });
 });

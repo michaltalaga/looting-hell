@@ -40,6 +40,24 @@ const SIZE: Field = {
   ],
 };
 
+/** How far from the middle of a prop it may stand, in metres. */
+const FOOTING_REACH = 20;
+
+/** The ground a prop stands on, where fighters can walk under the rest of it. */
+const FOOTING: Field = {
+  kind: "group",
+  key: "footing",
+  label: "Stands on less than its size (m)",
+  beside: "made",
+  optional: true,
+  fields: [
+    { kind: "number", key: "width", label: "Width", ...METRES },
+    { kind: "number", key: "depth", label: "Depth", ...METRES },
+    { kind: "number", key: "right", label: "To the right", min: -FOOTING_REACH, max: FOOTING_REACH, step: METRES.step },
+    { kind: "number", key: "front", label: "To the front", min: -FOOTING_REACH, max: FOOTING_REACH, step: METRES.step },
+  ],
+};
+
 /** How far a fire may burn from the middle of its prop, and how wide it may be, in metres. */
 const FIRE_REACH = 20;
 const WIDEST_FIRE = 10;
@@ -133,6 +151,7 @@ export const PROPS: Collection = {
       SIZE,
       { kind: "choice", key: "cover", label: "Cover", options: COVER },
       { kind: "boolean", key: "blocksMovement", label: "Blocks movement" },
+      FOOTING,
       { kind: "color", key: "glow", label: "Glow", optional: true, beside: "made" },
       FIRES,
       LIQUIDS,

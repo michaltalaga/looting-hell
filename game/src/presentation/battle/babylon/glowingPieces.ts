@@ -29,7 +29,7 @@ export function glowingPieces(board: Board, props: readonly PropDefinition[]): G
 }
 
 function glowing(piece: SceneryPiece, prop: PropDefinition, colour: string): GlowingPiece {
-  const place = pieceMatrix(piece, prop);
+  const place = pieceMatrix(piece);
   // Seen from its front, a model's right is toward -x: Babylon's axes are left-handed.
   const fires = (prop.fires ?? []).map(({ right, front, height, width }) => ({ at: Vector3.TransformCoordinates(new Vector3(-right, height, front), place), width }));
   const light = fires.length > 0 ? middleOf(fires) : new Vector3(piece.at.x, prop.size.height * LIGHT_HEIGHT, piece.at.z);

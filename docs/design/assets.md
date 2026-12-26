@@ -41,9 +41,10 @@ A figure put together from the wardrobe, asked for by Michal on 23 December 2026
 `content/props/<id>.json`: a thing that stands on a battlefield.
 
 - `size` (`width`, `depth`, `height`) is what the rules use: the footprint fighters walk round, and the height that blocks sight.
+- `footing` is the ground it stands on, where that is less than its size, such as a tree's trunk: only there can nobody walk. A model much slimmer at the ground than its size, or lying askew in it, needs one, and `propsStandOnTheirHexes.test.ts` fails without it. What fighters walk through (grass, reeds, bones) has `blocksMovement` off instead.
 - The model's origin is the bottom centre of its footprint. Scale it uniformly so its height is `size.height`. Placeholder models are built at that size already.
 - `kind` lets a generator choose (houses in rows, trees scattered); `cover` and `blocksMovement` are for the rules; `glow` is a light's colour, or null.
-- `hasFront` marks what is made to be looked at from the front (a face, an oven's mouth, a gallows): placed freely, it faces the board's near side, where the player's camera starts, and is never spun.
+- `hasFront` marks what is made to be looked at from the front (a face, an oven's mouth, a gallows): placed freely, it faces the board's near side, where the player's camera starts, and is never turned another way.
 - `fires` are where flames burn on it, in the colour of its glow: red as fire, green as a soul's. A thing that glows without any only shines, as a pool of lava does.
 - `liquids` are the water, clean or dirty, blood or pitch in it. The model leaves them out, or holds only a still surface under them, as the game draws them itself, moving, the same way everywhere (battles in every look, the camp's stream, the editor). Pieces of a river laid in one line are one stream from side to side of the board: deep where a piece stands, a shallow ford in every gap, falling off the slab where it ends. A river never begins on open ground (Michal, 25 December 2026): it pours out of a spring, or it runs in from beyond the board.
 - `lineStart` names what a line of this prop begins with (`across`, below), such as the spring a river runs out of.

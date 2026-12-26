@@ -1,4 +1,5 @@
 import type { Board } from "../../../domain/battle/board";
+import { distanceTo } from "../../../domain/battle/footprint";
 import type { GridSpace } from "../../../domain/battle/ports/gridSpace";
 import type { Point } from "../../../domain/battle/point";
 import { contains } from "../../../domain/battle/point";
@@ -61,12 +62,8 @@ export function coverOf(cell: LatticeCell, board: Board): Cover {
   const laid = surface ? SURFACE_COVERS[surface.kind] : undefined;
   if (laid) return laid;
   const worn = WORN[board.soil];
-  if (worn && board.obstacles.some(({ area, blocksMovement, height }) => blocksMovement && height > 2.5 && area.x1 - area.x0 > 2 && nearTo(area, cell.at))) return worn;
+  if (worn && board.obstacles.some(({ footing, height }) => footing !== null && height > 2.5 && footing.width > 2 && distanceTo(footing, cell.at) < WORN_NEAR)) return worn;
   return patchiness(cell.at) < mix.patches ? mix.patch : mix.main;
-}
-
-function nearTo(area: { readonly x0: number; readonly x1: number; readonly z0: number; readonly z1: number }, at: Point): boolean {
-  return at.x > area.x0 - WORN_NEAR && at.x < area.x1 + WORN_NEAR && at.z > area.z0 - WORN_NEAR && at.z < area.z1 + WORN_NEAR;
 }
 
 /** A smooth, repeatable number from 0 to 1 over the ground, for patches a few cells wide. */

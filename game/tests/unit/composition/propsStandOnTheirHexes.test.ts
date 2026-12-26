@@ -1,0 +1,138 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { NullEngine, Scene, Vector3 } from "@babylonjs/core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { obstacleOf } from "../../../src/domain/battle/board";
+import { seenFrom } from "../../../src/domain/battle/footprint";
+import type { Point } from "../../../src/domain/battle/point";
+import type { PropDefinition } from "../../../src/domain/model/battlefield";
+import { grimId, isGrimId } from "../../../src/presentation/battle/grimScenery";
+import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
+import { HexLattice } from "../../../src/rules/battle/hexLattice";
+import { HexSeating } from "../../../src/rules/battle/hexSeating";
+import { BATTLEFIELD } from "../../../src/themes/lootingHell/battlefield";
+
+const PROPS = join(import.meta.dirname, "../../../public/models/props");
+/** What of a model is in a fighter's way: more than a slab they'd step on, and less than what they'd walk under, in metres. */
+const IN_THE_WAY = { from: 0.12, to: 1.6 } as const;
+/** The room a fighter takes in the middle of a hex, as far out as this in metres. */
+const FIGHTER = 0.4;
+/** How much of that room a model must fill where nobody may stand, and may at most where somebody may. */
+const FILLS = 0.05;
+const GRAZES = 0.3;
+/** How finely a model is looked at, in metres. */
+const CELL = 0.1;
+/** What nobody may walk through, but whose model leaves its middle empty for a reason: a fighter would stand between a giant's ribs. */
+const HOLLOW: ReadonlySet<string> = new Set(["ribcage"]);
+/** What shows its front to the player is turned one way alone. */
+const TO_THE_PLAYER = [180];
+
+let engine: NullEngine;
+let scene: Scene;
+let library: ModelLibrary;
+
+beforeAll(() => {
+  engine = new NullEngine();
+  scene = new Scene(engine);
+  library = new ModelLibrary(scene, (file) => Promise.resolve(new Uint8Array(readFileSync(join(PROPS, file)))));
+});
+
+afterAll(() => {
+  scene.dispose();
+  engine.dispose();
+});
+
+const lattice = new HexLattice({ width: 30, depth: 30 });
+const seating = new HexSeating(lattice);
+const MIDDLE = seating.middleNear({ x: 15, z: 15 });
+
+/** The ground a model stands over where a fighter would walk into it, as the squares of a grid round its middle. */
+class Stood {
+  private readonly cells = new Set<string>();
+
+  add({ x, z }: Point): void {
+    this.cells.add(`${Math.floor(x / CELL)} ${Math.floor(z / CELL)}`);
+  }
+
+  has({ x, z }: Point): boolean {
+    return this.cells.has(`${Math.floor(x / CELL)} ${Math.floor(z / CELL)}`);
+  }
+}
+
+/** The ground inside a model's walls too: a house is no way through, though its floor is empty. */
+function filled(outline: Stood, { width, depth }: PropDefinition["size"]): Stood {
+  const [columns, rows] = [Math.ceil(width / CELL / 2) + 2, Math.ceil(depth / CELL / 2) + 2];
+  const spot = (column: number, row: number): Point => ({ x: (column + 0.5) * CELL, z: (row + 0.5) * CELL });
+  const outside = new Set<string>();
+  const waiting: [number, number][] = [[-columns, -rows]];
+  for (let next = waiting.pop(); next; next = waiting.pop()) {
+    const [column, row] = next;
+    const name = `${column} ${row}`;
+    if (Math.abs(column) > columns || Math.abs(row) > rows || outside.has(name) || outline.has(spot(column, row))) continue;
+    outside.add(name);
+    waiting.push([column + 1, row], [column - 1, row], [column, row + 1], [column, row - 1]);
+  }
+  const whole = new Stood();
+  for (let column = -columns; column <= columns; column += 1) {
+    for (let row = -rows; row <= rows; row += 1) if (!outside.has(`${column} ${row}`)) whole.add(spot(column, row));
+  }
+  return whole;
+}
+
+/** The ground a prop's model, or the pool or stream the game draws in it, stands over. */
+async function stoodBy({ id, size, liquids }: PropDefinition): Promise<Stood> {
+  const outline = new Stood();
+  const { meshes } = await library.get(`${id}.glb`);
+  for (const mesh of meshes) {
+    const world = mesh.computeWorldMatrix(true);
+    const positions = mesh.getVerticesData("position") ?? [];
+    const points = Array.from({ length: positions.length / 3 }, (_, point) => Vector3.TransformCoordinates(Vector3.FromArray(positions, point * 3), world));
+    const indices = mesh.getIndices() ?? [];
+    for (let corner = 0; corner < indices.length; corner += 3) {
+      const [first, second, third] = [0, 1, 2].map((next) => points[indices[corner + next]!]!) as [Vector3, Vector3, Vector3];
+      const steps = Math.ceil(Math.max(Vector3.Distance(first, second), Vector3.Distance(second, third), Vector3.Distance(third, first)) / (CELL / 2));
+      for (let one = 0; one <= steps; one += 1) {
+        for (let other = 0; other <= steps - one; other += 1) {
+          const at = first.add(second.subtract(first).scale(one / steps)).add(third.subtract(first).scale(other / steps));
+          if (at.y >= IN_THE_WAY.from && at.y <= IN_THE_WAY.to) outline.add(at);
+        }
+      }
+    }
+  }
+  for (const { width, depth } of liquids?.filter(({ form }) => form === "stream" || form === "pool") ?? []) {
+    for (let x = CELL / 2 - width / 2; x < width / 2; x += CELL) for (let z = CELL / 2 - depth / 2; z < depth / 2; z += CELL) outline.add({ x, z });
+  }
+  return filled(outline, size);
+}
+
+/** Spots spread evenly over the room of a fighter in the middle of a hex. */
+const ROOM = Array.from({ length: 81 }, (_, index) => ({ x: ((index % 9) - 4) * 0.1, z: (Math.floor(index / 9) - 4) * 0.1 })).filter(({ x, z }) => Math.hypot(x, z) <= FIGHTER);
+
+/** Hexes a prop closes though nothing of it is there, and hexes it leaves open though a fighter there would stand in it, each with how much of that room it fills. */
+function wrongs(prop: PropDefinition, stood: Stood, turn: number): readonly string[] {
+  const { footing } = obstacleOf(prop, MIDDLE, turn);
+  const seat = seating.seats(footing!)[0]!;
+  const at = { x: MIDDLE.x + seat.at.x - footing!.at.x, z: MIDDLE.z + seat.at.z - footing!.at.z };
+  const closed = new Set(lattice.under(seat).map(({ q, r }) => `${q} ${r}`));
+  const middle = lattice.axialAt(at);
+  const near = [-3, -2, -1, 0, 1, 2, 3];
+  return near.flatMap((dq) => near.map((dr) => ({ q: middle.q + dq, r: middle.r + dr }))).flatMap((hex) => {
+    const centre = lattice.centreOf(hex);
+    const filling = ROOM.filter(({ x, z }) => stood.has(seenFrom({ at, turn }, { x: centre.x + x, z: centre.z + z }))).length / ROOM.length;
+    const own = seenFrom({ at, turn }, centre);
+    const where = `the hex ${own.x.toFixed(1)} m along x and ${own.z.toFixed(1)} m along z from its middle, turned ${turn}, is ${Math.round(filling * 100)}% filled`;
+    if (closed.has(`${hex.q} ${hex.r}`)) return filling < FILLS ? [`closed, but ${where}`] : [];
+    return filling > GRAZES ? [`open, but ${where}`] : [];
+  });
+}
+
+describe("what blocks fighters", () => {
+  const blocking = BATTLEFIELD.props.filter(({ id, blocksMovement }) => blocksMovement && !isGrimId(id));
+  const modelled = blocking.flatMap((prop) => [prop, ...BATTLEFIELD.props.filter(({ id }) => id === grimId(prop.id))].map(({ id }) => [id, prop] as const));
+
+  it.each(modelled)("closes the hexes its model stands on, and those alone (else give the prop a `footing`): %s", async (id, prop) => {
+    const stood = await stoodBy({ ...prop, id });
+    const found = (prop.hasFront ? TO_THE_PLAYER : seating.turns).flatMap((turn) => wrongs(prop, stood, turn));
+    expect(HOLLOW.has(id) ? found.filter((wrong) => wrong.startsWith("open")) : found).toEqual([]);
+  });
+});

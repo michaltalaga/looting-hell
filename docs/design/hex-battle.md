@@ -60,6 +60,8 @@ A terrain type (content, edited in the editor) names a layout, which plans the b
 
 Every board can be crossed (Michal, 24 December 2026, after he met one that couldn't: up to one board in five with a river had its only gap closed by a rock). What every board must keep is a list of requirements the generator asks before it puts each piece down, whatever the terrain asks for, and a piece that would break one isn't put there. The first is ways across: the board's west, middle and east each keep a way of their own from one side to the other, and no cell is walled in, so an enemy can always be reached. It counts them in the cells the battle is fought on.
 
+What blocks fighters stands on whole hexes (Michal, 26 December 2026: things on the ground took up more than they looked like they should). It is turned along the hexes, in sixths of a turn, and moved from the spot rolled to where it fills the hexes it closes and leaves the others free: the middle of one, or evenly on two or three. A hex is closed when a fighter in its middle would stand in the thing itself, so a tree closes the hex of its trunk alone, and there is room to walk under the crown; small things of a group share a hex. What is low or gives way (reeds, bones, a snow drift, a bush) closes none and lies anywhere. The rules know what a thing stands on from its content, never from its model; `propsStandOnTheirHexes.test.ts` checks that the two agree, for every prop.
+
 Boards are 36 m a side, a cave 30 (Michal, 24 December 2026, wanted them a bit bigger than 30 and 24), with about as many pieces as before, so there is more room between them.
 
 ## Drawing in 3D
@@ -106,4 +108,4 @@ Battle Brothers is the reference for more (free strikes on leaving, facing, reac
 
 ## What stays swappable
 
-The grid is a `GridSpace` (hexes today; squares would be another provider), the turn rules and strike edges are `TacticalRules` and a list of `StrikeEdge` hooks, where each side may set up is a `DeploymentPlan`, how fast moves play out is a `Playback`, and the computer is a `TacticalController`, all chosen in `composeTactics`. Buildings are freely modelled; any hex whose middle they come near is closed.
+The grid is a `GridSpace` (hexes today; squares would be another provider), the turn rules and strike edges are `TacticalRules` and a list of `StrikeEdge` hooks, where each side may set up is a `DeploymentPlan`, how fast moves play out is a `Playback`, and the computer is a `TacticalController`, all chosen in `composeTactics`. Buildings are freely modelled, and moved to where they fit the hexes ("Boards from terrain types").

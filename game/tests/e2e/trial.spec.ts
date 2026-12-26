@@ -27,6 +27,9 @@ const DRAG = 250;
 /** How much more of one of red, green and blue than of the others makes a pixel clearly that colour, from 0 to 255; and at least how many pixels of the small board turn green once the free hexes are lit. */
 const CLEARLY = 25;
 const LIT_GROUND = 20_000;
+/** How many times as red as green and as blue a closed hex is at least when lit, which the brown ground and the yellow zone never are, and pixels that must turn so. */
+const LIT_RED = 2.5;
+const LIT_CLOSED = 1_000;
 /** A window with few pixels to draw, and the part of it where only the board shows. */
 const SMALL_WINDOW = { width: 960, height: 540 };
 const SMALL_BOARD = { x: 290, y: 120, width: 670, height: 330 };
@@ -361,7 +364,7 @@ async function groundLit(page: Page): Promise<{ readonly green: number; readonly
   const picture = await page.screenshot({ clip: SMALL_BOARD, timeout: LAYOUT_ONLY.timeout });
   return {
     green: await countPixels(page, picture, (red, green, blue) => green > red + CLEARLY && green > blue + CLEARLY),
-    red: await countPixels(page, picture, (red, green, blue) => red > green + CLEARLY && red > blue + CLEARLY),
+    red: await countPixels(page, picture, (red, green, blue) => red > CLEARLY && red > green * LIT_RED && red > blue * LIT_RED),
   };
 }
 
@@ -379,8 +382,9 @@ test.describe("in a small window, which is drawn faster", () => {
     await page.keyboard.up("AltLeft");
     const after = await groundLit(page);
     expect(held.green - before.green).toBeGreaterThan(LIT_GROUND);
-    expect(held.red).toBeGreaterThan(before.red);
+    expect(held.red - before.red).toBeGreaterThan(LIT_CLOSED);
     expect(after.green - before.green).toBeLessThan(LIT_GROUND / 10);
+    expect(after.red - before.red).toBeLessThan(LIT_CLOSED / 2);
   });
 });
 

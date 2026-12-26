@@ -14,7 +14,7 @@ import { PACES } from "../../../../src/rules/battle/tactics/paces";
 import { stepByStep } from "../../../../src/rules/battle/tactics/stepByStepPlayback";
 import { charging, flanking } from "../../../../src/rules/battle/tactics/strikeEdges";
 import { TacticalAi } from "../../../../src/rules/battle/tactics/tacticalAi";
-import { battleOf, boardOf, fighterOf, tacticalContext, tacticalOf, USUAL_PLAYBACK, weaponOf } from "../../support/battleFixtures";
+import { USUAL_PLAYBACK, battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
 import { ScriptedRandom } from "../../support/fixtures";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
 
@@ -39,7 +39,7 @@ describe("the standard numbers of a turn-based fight", () => {
     const viewer = at("a", "south", 10, 2);
     expect(tactics.sees(viewer, at("x", "north", 10, 8), space)).toBe(true);
     expect(tactics.sees(viewer, at("x", "north", 10, 19), space)).toBe(false);
-    const walled = new HexSpace(boardOf({ obstacles: [{ area: { x0: 2, z0: 4, x1: 18, z1: 5 }, height: 3, cover: "heavy", blocksMovement: true }] }));
+    const walled = new HexSpace(boardOf({ obstacles: [obstacleOn({ x0: 2, z0: 4, x1: 18, z1: 5 })] }));
     expect(tactics.sees(viewer, at("x", "north", 10, 8), walled)).toBe(false);
   });
 

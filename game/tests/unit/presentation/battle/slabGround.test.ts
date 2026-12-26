@@ -6,7 +6,8 @@ import { FlatSurfaces } from "../../../../src/presentation/battle/babylon/flatSu
 import { SLAB_DEPTH, slabLattice } from "../../../../src/presentation/battle/babylon/groundCover";
 import { slabGround } from "../../../../src/presentation/battle/babylon/slabGround";
 import type { SurfaceLook } from "../../../../src/presentation/battle/babylon/surfaceLook";
-import { HEX_SIZE, HexSpace } from "../../../../src/rules/battle/hexSpace";
+import { HEX_SIZE } from "../../../../src/rules/battle/hexLattice";
+import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { boardOf } from "../../support/battleFixtures";
 
 const ROCK: PropDefinition = { id: "rock", name: "Rock", kind: "rock", size: { width: 4, depth: 3.4, height: 0.5 }, cover: "none", blocksMovement: true, glow: null, shape: "rock" };

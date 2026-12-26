@@ -14,8 +14,8 @@ const ROWS = 3;
 const COLUMNS = 5;
 
 /** Fills a bowl or a trough to its rim: a round surface, or a square one. */
-export function fillVessel(sheet: LiquidSheet, { piece, prop, liquid }: LiquidPiece): void {
-  const place = pieceMatrix(piece, prop);
+export function fillVessel(sheet: LiquidSheet, { piece, liquid }: LiquidPiece): void {
+  const place = pieceMatrix(piece);
   const [wide, long] = [liquid.width / 2, liquid.depth / 2];
   /** A corner by where it is between the middle and the rim, which is 1 away. */
   const corner = (x: number, z: number, fromRim: number) => {

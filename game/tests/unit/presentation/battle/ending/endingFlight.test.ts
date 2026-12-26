@@ -2,19 +2,14 @@ import { describe, expect, it } from "vitest";
 import type { Obstacle } from "../../../../../src/domain/battle/board";
 import type { Sight } from "../../../../../src/presentation/battle/boardSight";
 import { closeOn } from "../../../../../src/presentation/battle/ending/endingFlight";
-import { boardOf } from "../../../support/battleFixtures";
+import { boardOf, obstacleOn } from "../../../support/battleFixtures";
 
 const fallen = { x: 10, z: 10 };
 /** The player watched along +z, so what stands at a lower z is before the fallen. */
 const watched: Sight = { aim: { x: 5, z: 5 }, yaw: 0, pitch: 0.8, metresHigh: 14 };
 
 /** Something standing on the board, so many metres to the right of the fallen and nearer the player. */
-const standing = (right: number, nearer: number, height = 2, wide = 1): Obstacle => ({
-  area: { x0: fallen.x + right - wide / 2, x1: fallen.x + right + wide / 2, z0: fallen.z - nearer - 0.5, z1: fallen.z - nearer + 0.5 },
-  height,
-  cover: "none",
-  blocksMovement: true,
-});
+const standing = (right: number, nearer: number, height = 2, wide = 1): Obstacle => obstacleOn({ x0: fallen.x + right - wide / 2, x1: fallen.x + right + wide / 2, z0: fallen.z - nearer - 0.5, z1: fallen.z - nearer + 0.5 }, { height, cover: "none" });
 
 const turnPast = (...obstacles: Obstacle[]): number => Math.abs(closeOn(fallen, watched, { ...boardOf(), obstacles }).yaw - watched.yaw);
 

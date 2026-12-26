@@ -11,6 +11,12 @@
   },
   "cover": "light",
   "blocksMovement": true,
+  "footing": {
+    "width": 2.95,
+    "depth": 2.3,
+    "right": 0,
+    "front": 0
+  },
   "glow": null,
   "hasFront": true
 }

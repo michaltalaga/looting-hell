@@ -46,6 +46,16 @@ export interface PropLiquid {
   readonly boils?: boolean;
 }
 
+/** The ground a prop stands on, where that is less than all it covers: a tree's trunk, a lantern's post. In metres. */
+export interface PropFooting {
+  readonly width: number;
+  readonly depth: number;
+  /** To the right of the footprint's middle, as seen from the prop's front. */
+  readonly right: number;
+  /** Toward the prop's front from the footprint's middle. */
+  readonly front: number;
+}
+
 /** A piece of scenery. Its model's origin is the bottom centre of its footprint, +Z its front. */
 export interface PropDefinition {
   readonly id: string;
@@ -54,7 +64,10 @@ export interface PropDefinition {
   /** The footprint (width across, depth front to back) and height, in metres. */
   readonly size: PropSize;
   readonly cover: Cover;
+  /** Whether nobody can walk where it stands. What is low or gives way, such as bones, reeds or snow, blocks nobody. */
   readonly blocksMovement: boolean;
+  /** What it stands on, where that is less than its size: there is room to walk under the rest. */
+  readonly footing?: PropFooting;
   /** The colour of the light it casts, or null when it casts none. */
   readonly glow: string | null;
   /** The fires that burn on it, in the colour of its glow. One that glows without any, such as a pool of lava, only shines. */

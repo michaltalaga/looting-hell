@@ -68,7 +68,7 @@ export class SceneryView {
 
   /** A prop with a model: each of its meshes drawn once for all its pieces. */
   private modelPieces(model: AssetContainer, prop: PropDefinition, pieces: readonly SceneryPiece[]): void {
-    const { root, meshes } = modelAtAll(model, prop.id, pieces.map((piece) => pieceMatrix(piece, prop)), (mesh) => this.look.dress(mesh, prop.kind));
+    const { root, meshes } = modelAtAll(model, prop.id, pieces.map((piece) => pieceMatrix(piece)), (mesh) => this.look.dress(mesh, prop.kind));
     this.meshes.push(...meshes.map(asScenery));
     if (root) this.roots.push(root);
   }
@@ -80,7 +80,7 @@ export class SceneryView {
       const mesh = new Mesh(`${prop.id} ${surface}`, this.scene);
       data.applyToMesh(mesh);
       mesh.material = this.look.material(surface, prop.glow);
-      drawAtAll(mesh, pieces.map((piece) => pieceMatrix(piece, prop)));
+      drawAtAll(mesh, pieces.map((piece) => pieceMatrix(piece)));
       this.meshes.push(asScenery(mesh));
     }
   }

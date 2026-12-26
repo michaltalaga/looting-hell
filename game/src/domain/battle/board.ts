@@ -1,23 +1,25 @@
 import type { Cover, Mood, PropDefinition, Soil } from "../model/battlefield";
+import type { Footprint } from "./footprint";
+import { spotOf } from "./footprint";
 import type { Area, Point } from "./point";
-
-/** Turns of a quarter circle, clockwise seen from above: 0 faces +Z. Quarter turns keep footprints exact. */
-export type QuarterTurns = 0 | 1 | 2 | 3;
 
 /** A prop standing on the board. */
 export interface SceneryPiece {
   readonly propId: string;
   /** The centre of its footprint. */
   readonly at: Point;
-  readonly turn: QuarterTurns;
+  /** Which way it is turned, in degrees clockwise seen from above: 0 faces +Z. */
+  readonly turn: number;
 }
 
-/** What a piece of scenery means to the rules: the ground it covers, and how it blocks. */
+/** What a piece of scenery means to the rules: the ground it takes, and how it blocks. */
 export interface Obstacle {
-  readonly area: Area;
+  /** All the ground under it, a tree's crown too. */
+  readonly footprint: Footprint;
+  /** The ground it stands on, where nobody can walk, or null where fighters walk through it, as through grass. */
+  readonly footing: Footprint | null;
   readonly height: number;
   readonly cover: Cover;
-  readonly blocksMovement: boolean;
 }
 
 /** A patch of ground of another kind, such as a road. The view decides how each kind looks. */
@@ -45,14 +47,10 @@ export interface Board {
   readonly deployment: readonly Area[];
 }
 
-/** The ground a piece covers once turned: a quarter turn swaps its width and depth. */
-export function footprintOf(at: Point, width: number, depth: number, turn: QuarterTurns): Area {
-  const across = turn % 2 === 0 ? width : depth;
-  const along = turn % 2 === 0 ? depth : width;
-  return { x0: at.x - across / 2, z0: at.z - along / 2, x1: at.x + across / 2, z1: at.z + along / 2 };
-}
-
 /** What a prop standing here means to the rules. */
-export function obstacleOf(prop: PropDefinition, at: Point, turn: QuarterTurns): Obstacle {
-  return { area: footprintOf(at, prop.size.width, prop.size.depth, turn), height: prop.size.height, cover: prop.cover, blocksMovement: prop.blocksMovement };
+export function obstacleOf({ size, footing, cover, blocksMovement }: PropDefinition, at: Point, turn: number): Obstacle {
+  const { width, depth, right, front } = footing ?? { ...size, right: 0, front: 0 };
+  // Seen from its front, a thing's right is toward its -X.
+  const stands: Footprint = { at: spotOf({ at, turn }, -right, front), width, depth, turn };
+  return { footprint: { at, width: size.width, depth: size.depth, turn }, footing: blocksMovement ? stands : null, height: size.height, cover };
 }

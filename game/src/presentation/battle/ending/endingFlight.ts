@@ -1,6 +1,6 @@
 import type { Board } from "../../../domain/battle/board";
 import type { Point } from "../../../domain/battle/point";
-import { contains } from "../../../domain/battle/point";
+import { covers } from "../../../domain/battle/footprint";
 import type { Sight } from "../boardSight";
 import { mostHigh } from "../boardSight";
 import { wholeBoard } from "../tactics/openingView";
@@ -38,7 +38,7 @@ function hiddenIn({ aim, yaw, pitch }: Sight, { obstacles }: Board): number {
   const isHidden = (across: number) => {
     for (let away = 0; LYING_HIGH + away * climb < tallest; away += LOOK_STEP) {
       const at = { x: aim.x + right.x * across - ahead.x * away, z: aim.z + right.z * across - ahead.z * away };
-      if (obstacles.some(({ area, height }) => LYING_HIGH + away * climb < height && contains(area, at))) return true;
+      if (obstacles.some(({ footprint, height }) => LYING_HIGH + away * climb < height && covers(footprint, at))) return true;
     }
     return false;
   };

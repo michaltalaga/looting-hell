@@ -278,11 +278,16 @@ test.describe("in a small window, which is drawn faster", () => {
     await page.getByRole("button", { name: "Start the battle" }).click();
     const clean = await bloodOnGround(page);
 
-    // The band stands still until the enemy comes to them, then strikes back, until a blow of either side has wounded.
+    // The band stands still until the enemy comes to them, then strikes back, until a blow of either side has wounded and
+    // its blood is in sight: the view goes along with whoever acts, so it may leave the first blood behind.
     const line = page.getByTestId("strike-line");
     const struck = async () => ((await line.count()) > 0 ? ((await line.textContent()) ?? "") : "");
-    let strikes = 0;
-    for (let turn = 0; turn < MOST_TURNS && !(strikes > 0 && WOUNDED.test(await struck())); turn += 1) {
+    let [strikes, wounded, blood] = [0, false, clean];
+    const look = async () => {
+      wounded ||= WOUNDED.test(await struck());
+      if (wounded) blood = await bloodOnGround(page);
+    };
+    for (let turn = 0; turn < MOST_TURNS && !(strikes > 0 && blood > clean); turn += 1) {
       await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
       const next = chips(page, "ready").first();
       const name = (await next.locator(".chip-name").textContent()) ?? "";
@@ -292,6 +297,7 @@ test.describe("in a small window, which is drawn faster", () => {
       await framesDrawn(page);
       const odds = page.getByTestId("hit-chance");
       if ((await odds.count()) === 0) {
+        await look();
         await page.getByRole("button", { name: "End activation" }).click();
         continue;
       }
@@ -302,8 +308,9 @@ test.describe("in a small window, which is drawn faster", () => {
       await expect(line).toContainText(`${name} strikes`, ENEMY_TURN);
       await expect(chips(page, "acting")).toHaveCount(0, ENEMY_TURN);
       strikes += 1;
+      await look();
     }
     expect(strikes).toBeGreaterThan(0);
-    await expect.poll(() => bloodOnGround(page), DRAWN).toBeGreaterThan(clean);
+    expect(blood).toBeGreaterThan(clean);
   });
 });
