@@ -25,6 +25,10 @@ test.use({ viewport: WINDOW });
 const fallen = (page: Page, name: string) => page.getByTestId("after-battle").locator("button[data-fighter]").filter({ hasText: name });
 /** How tall somebody is on the screen, in pixels. */
 const tallness = async (page: Page, name: string) => (await fallen(page, name).boundingBox())?.height ?? Number.NaN;
+/** Waits for a relic's picture over the sum, looking at every frame: told faster it stays for under half a second, and a locator looks only about twice in a second. */
+const relicLands = async (page: Page, lootId: string) => {
+  await page.waitForFunction((picture) => (document.querySelector(picture)?.clientHeight ?? 0) > 0, `.landed[data-relic="${lootId}"] img`, { polling: "raf", ...PLAYED_OUT });
+};
 
 test("after a battle the fallen lie before the gate, a click on one shows whether they get up, and everybody brings the loot to the chest", async ({ page }) => {
   await startGame(page);
@@ -51,7 +55,7 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
   await expect(screen).toHaveAttribute("data-phase", "looting", PLAYED_OUT);
   await expect(page.getByTestId("aftermath-total")).toHaveText("0");
   // The relic lands last, and is seen only until all of it is counted.
-  await screen.locator('.landed[data-relic="toe-of-st-servatius"] img').waitFor(PLAYED_OUT);
+  await relicLands(page, "toe-of-st-servatius");
   await expect(page.getByTestId("takings")).toHaveText(/^[1-9]\d*$/);
   await expect(screen).toHaveAttribute("data-phase", "known", PLAYED_OUT);
   await expect(screen.locator(".takings-relic.landed")).toHaveCount(0);
