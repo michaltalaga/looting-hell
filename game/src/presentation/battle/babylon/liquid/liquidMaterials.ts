@@ -40,6 +40,9 @@ export class LiquidMaterials {
       takeLights(material, MAX_LIGHTS);
       material.backFaceCulling = false;
       material.transparencyMode = Material.MATERIAL_ALPHABLEND;
+      // Its shader alone says how much it hides: gloss would make the wet bank, which has none left, solid black against the light.
+      material.useSpecularOverAlpha = false;
+      material.useRadianceOverAlpha = false;
       new LiquidPlugin(material, LIQUID_LOOKS[kind], this.running());
       this.made.set(kind, material);
     }

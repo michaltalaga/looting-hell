@@ -165,7 +165,7 @@ const MIRRORED = `
   // The moon glitters on the waves, but never so much that it whites them out.
   vec3 glitter = finalSpecularScaled * LIQUID_GLITTER * liquidShine;
   finalSpecularScaled = glitter / (1.0 + glitter * 2.2);
-  alpha = clamp(alpha + dot(mirrored, vec3(0.33)) * liquidShine, 0.0, 1.0);
+  alpha = clamp(alpha + dot(mirrored * liquidShine + finalSpecularScaled, vec3(0.33)), 0.0, 1.0);
 }`;
 
 export const LIQUID_FRAGMENT = {
