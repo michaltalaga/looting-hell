@@ -6,7 +6,9 @@ import { battlefieldPanel } from "../../../admin/lootingHell/terrain/battlefield
 import { TERRAINS } from "../../../admin/lootingHell/terrain/terrains.ts";
 import type { Version, Versions } from "../../../admin/stage/versions.ts";
 import { composeBattlefield } from "../../../src/composition/composeBattlefield.ts";
+import type { TacticalHighlights } from "../../../src/application/battle/tactics/tacticalBattle.ts";
 import type { Board } from "../../../src/domain/battle/board.ts";
+import type { GridSpace } from "../../../src/domain/battle/ports/gridSpace.ts";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom.ts";
 import type { BoardLook } from "../../../src/presentation/battle/boardLook.ts";
 import type { GridStage, StageFrame } from "../../../src/presentation/battle/boardStage.ts";
@@ -27,6 +29,8 @@ class FakeLook implements BoardLook {
   readonly boards: Board[] = [];
   standing = 0;
   isReady = true;
+  /** The cells of the battlefield drawn last, and those lit on it. */
+  ground: { readonly space: GridSpace; readonly lit: TacticalHighlights } | null = null;
 
   constructor(id: string) {
     this.id = id;
@@ -48,7 +52,7 @@ class FakeLook implements BoardLook {
       dispose: () => {
         this.standing -= 1;
       },
-      drawCells: () => {},
+      drawCells: (space: GridSpace, lit: TacticalHighlights) => (this.ground = { space, lit }),
       render: () => {},
       pan: () => {},
       turn: () => {},
@@ -187,6 +191,21 @@ describe("a battlefield's preview", () => {
     expect([looks.full.standing, looks.pixel.standing]).toEqual([0, 1]);
     pressVersion(host, FULL.label);
     expect([looks.full.standing, looks.pixel.standing]).toEqual([1, 0]);
+  });
+
+  it("shows which of its hexes are blocked and which are free, once asked to, on every battlefield and in every look until told not to", () => {
+    const lit = (version: keyof typeof looks) => looks[version].ground!.lit;
+    expect([lit("full").open, lit("full").closed]).toEqual([[], []]);
+    press("Blocked hexes");
+    press("Next");
+    const { space } = looks.full.ground!;
+    expect(space.closed.length).toBeGreaterThan(0);
+    expect([lit("full").open, lit("full").closed]).toEqual([space.cells, space.closed]);
+    pressVersion(host, pixel.label);
+    frame();
+    expect(lit("pixel").closed).toEqual(space.closed);
+    press("Blocked hexes");
+    expect([lit("pixel").open, lit("pixel").closed]).toEqual([[], []]);
   });
 
   it("says it is loading until everything on it is drawn", () => {

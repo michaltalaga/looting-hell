@@ -4,7 +4,10 @@ import type { BoardGenerator } from "../domain/battle/ports/boardMaking";
 import type { GridSpace } from "../domain/battle/ports/gridSpace";
 import type { Theme } from "../domain/model/theme";
 import type { BattlefieldContent } from "../domain/model/battlefield";
+import { HexLattice } from "../rules/battle/hexLattice";
+import { HexSeating } from "../rules/battle/hexSeating";
 import { HexSpace } from "../rules/battle/hexSpace";
+import type { BoardMakers } from "../rules/battlefield/layoutBoardGenerator";
 import { LayoutBoardGenerator } from "../rules/battlefield/layoutBoardGenerator";
 import { CAVE_LAYOUT, OPEN_LAYOUT, SQUARE_LAYOUT, STREET_LAYOUT } from "../rules/battlefield/layouts";
 import { across, clusters, edges, rows, scatter } from "../rules/battlefield/placements";
@@ -18,13 +21,13 @@ const PLACEMENTS = { scatter, rows, edges, clusters, across };
 /** The cells a board is fought on: the same ones its ways across are found in while it is made. */
 export const gridOf = (board: Pick<Board, "width" | "depth" | "obstacles">): GridSpace => new HexSpace(board);
 
-/** What every board keeps, whatever its terrain asks for. */
-const REQUIREMENTS = [waysAcross(gridOf)];
+/** What every board is made with: what stands on it fits its cells, and there are always ways across. */
+const MAKERS: BoardMakers = { layouts: LAYOUTS, placements: PLACEMENTS, requirements: [waysAcross(gridOf)], seatingOf: (size) => new HexSeating(new HexLattice(size)) };
 
 /** What makes boards from this content, or what is wrong with it: every battle's boards are made the same way. */
 export function boardsOf(battlefield: BattlefieldContent): { readonly generator: BoardGenerator } | { readonly problems: readonly string[] } {
   const problems = battlefieldProblems(battlefield, new Set(Object.keys(LAYOUTS)), new Set(Object.keys(PLACEMENTS)));
-  return problems.length > 0 ? { problems } : { generator: new LayoutBoardGenerator(LAYOUTS, PLACEMENTS, REQUIREMENTS) };
+  return problems.length > 0 ? { problems } : { generator: new LayoutBoardGenerator(MAKERS) };
 }
 
 /** The theme's battlefield content and what makes its boards, once checked. */

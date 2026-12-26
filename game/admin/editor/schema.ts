@@ -183,7 +183,7 @@ export interface GroupField extends FieldBase {
   readonly tiles?: boolean;
   /**
    * Not every record has it, such as a weapon's numbers on an item that isn't a weapon: a box beside its
-   * title turns it on, each number at its lowest, and off, which takes it out of the record.
+   * title turns it on, each value at its plainest, and off, which takes it out of the record.
    */
   readonly optional?: boolean;
   /** Shown folded under its title until opened, for a long group that isn't the first thing a page is for. */

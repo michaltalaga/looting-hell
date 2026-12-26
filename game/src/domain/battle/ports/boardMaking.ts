@@ -1,7 +1,8 @@
 import type { PropDefinition, TerrainType } from "../../model/battlefield";
 import type { RandomSource } from "../../ports/randomSource";
-import type { Board, Obstacle, QuarterTurns, Surface } from "../board";
+import type { Board, Obstacle, Surface } from "../board";
 import type { Area, Point } from "../point";
+import type { Seating } from "./seating";
 
 /** Makes a board from a terrain type. The same dice give the same board. */
 export interface BoardGenerator {
@@ -38,6 +39,16 @@ export interface BoardDraft {
  */
 export type BoardRequirement = (draft: BoardDraft, added: Obstacle) => boolean;
 
+/** How a piece is put down, where not as pieces usually are. */
+export interface PutWays {
+  /** How many metres stay free between it and other pieces; `gap` unless given, and pieces that join up need none. */
+  readonly room?: number;
+  /** Another prop in place of the rule's own. */
+  readonly prop?: PropDefinition;
+  /** Right where it is asked for, not moved to fit the cells: for pieces that already stand as they fit together. */
+  readonly exactly?: boolean;
+}
+
 /** Where one prop rule's pieces may go, and how to put one down. */
 export interface PlacementSite {
   readonly width: number;
@@ -49,8 +60,13 @@ export interface PlacementSite {
   readonly random: RandomSource;
   /** The free metres every piece keeps round it: pieces set side by side must leave this between them. */
   readonly gap: number;
-  /** Puts a piece here if it fits: on the board, off clear ground, this far from other pieces (`gap` unless given; pieces that join up need none), and the board keeps what every board must. Says whether it did. The piece is the rule's own prop unless another is given. */
-  put(at: Point, turn: QuarterTurns, room?: number, prop?: PropDefinition): boolean;
+  /** How the board's cells take what stands on them. */
+  readonly seating: Seating;
+  /**
+   * Puts a piece here if it fits: on the board, off clear ground, away from other pieces, and the board keeps what
+   * every board must. One that fighters can't walk through is moved a little, to where it fits the cells best. Says whether it is put down.
+   */
+  put(at: Point, turn: number, ways?: PutWays): boolean;
 }
 
 /** A way of placing pieces, such as scattered or in rows along the edges. Prop rules name one. */

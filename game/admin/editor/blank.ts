@@ -1,7 +1,7 @@
 import type { Json, JsonObject } from "./json.ts";
 import type { Field, GroupField } from "./schema.ts";
 
-/** A group with every value at its plainest: numbers at their lowest, the first of a choice, empty words and lists. */
+/** A group with every value at its plainest: numbers at nothing, or as near to it as they may be, the first of a choice, empty words and lists. */
 export function blankGroup(field: GroupField): JsonObject {
   return Object.fromEntries(field.fields.map((inner) => [inner.key, blankValue(inner)]));
 }
@@ -10,7 +10,7 @@ export function blankGroup(field: GroupField): JsonObject {
 export function blankValue(field: Field): Json {
   switch (field.kind) {
     case "number":
-      return field.min;
+      return Math.min(Math.max(0, field.min), field.max);
     case "boolean":
       return false;
     case "text":

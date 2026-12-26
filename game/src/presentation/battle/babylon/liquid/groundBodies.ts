@@ -1,4 +1,5 @@
 import type { SceneryPiece } from "../../../../domain/battle/board";
+import { seenFrom, spotOf } from "../../../../domain/battle/footprint";
 import type { Point } from "../../../../domain/battle/point";
 import type { PropDefinition, PropLiquid } from "../../../../domain/model/battlefield";
 import type { LiquidBody } from "./liquidBody";
@@ -33,7 +34,7 @@ export interface LiquidPiece {
 /** The two ways a stream's line may run on the board. */
 type Axis = "x" | "z";
 const other = (axis: Axis): Axis => (axis === "x" ? "z" : "x");
-const axisOf = ({ turn }: SceneryPiece): Axis => (turn % 2 === 0 ? "x" : "z");
+const axisOf = ({ turn }: SceneryPiece): Axis => (turn % 180 === 0 ? "x" : "z");
 
 /** The streams these pieces make up, springs among them: those in one line are one stream, from its spring, or else from one side of the board, to the other side. */
 export function streamsOf(pieces: readonly LiquidPiece[]): LiquidBody[] {
@@ -92,19 +93,21 @@ function streamThrough(line: readonly LiquidPiece[]): LiquidBody {
 
 /** Which way a spring's stream runs out of it: to the right, as seen from its front, up the board's axis or down it. */
 function runsOut({ turn }: SceneryPiece): 1 | -1 {
-  return turn === 1 || turn === 2 ? 1 : -1;
+  return turn === 90 || turn === 180 ? 1 : -1;
 }
 
 /** A pool on the ground round a spot, turning slowly. */
-export function poolOf({ piece: { at: middle, turn }, liquid }: LiquidPiece): LiquidBody {
-  const [wide, long] = turn % 2 === 0 ? [liquid.width / 2, liquid.depth / 2] : [liquid.depth / 2, liquid.width / 2];
+export function poolOf({ piece, liquid }: LiquidPiece): LiquidBody {
+  const [wide, long] = [liquid.width / 2, liquid.depth / 2];
   return {
     kind: liquid.kind,
     height: SKIN + liquid.height,
     boils: liquid.boils === true,
     lieAt(at) {
-      const [x, z] = [at.x - middle.x, at.z - middle.z];
-      return { shore: (1 - Math.hypot(x / wide, z / long)) * Math.min(wide, long), bed: POOL, flow: turningAt(x / wide, z / long) };
+      const own = seenFrom(piece, at);
+      const [x, z] = [own.x / wide, own.z / long];
+      const flow = turningAt(x, z);
+      return { shore: (1 - Math.hypot(x, z)) * Math.min(wide, long), bed: POOL, flow: spotOf({ at: { x: 0, z: 0 }, turn: piece.turn }, flow.x, flow.z) };
     },
   };
 }

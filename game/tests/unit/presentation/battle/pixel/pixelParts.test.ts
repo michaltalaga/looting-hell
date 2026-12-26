@@ -12,7 +12,7 @@ import { PixelLight } from "../../../../../src/presentation/battle/babylon/pixel
 import { PixelTile, SHINING, TILE_SIZE } from "../../../../../src/presentation/battle/babylon/pixel/pixelTile";
 import { CLIFF_TILES, COVER_TILES, SURFACE_TILES } from "../../../../../src/presentation/battle/babylon/pixel/pixelTiles";
 import { HexSpace } from "../../../../../src/rules/battle/hexSpace";
-import { boardOf } from "../../../support/battleFixtures";
+import { boardOf, obstacleOn } from "../../../support/battleFixtures";
 
 const HEX_SIDES = 6;
 const cellAt = (x: number, z: number): LatticeCell => ({ at: { x, z }, past: 0, open: 0 });
@@ -58,7 +58,7 @@ describe("the ground's cover", () => {
     const road = boardOf({ surfaces: [{ kind: "road", area: { x0: 8, z0: 0, x1: 12, z1: 20 } }] });
     expect(coverOf(cellAt(10, 5), road)).toBe("cobble");
     expect(coverOf(cellAt(3, 5), road)).not.toBe("cobble");
-    const house = { area: { x0: 5, z0: 5, x1: 11, z1: 10 }, height: 6, cover: "heavy", blocksMovement: true } as const;
+    const house = obstacleOn({ x0: 5, z0: 5, x1: 11, z1: 10 });
     const beside = every.filter(({ at }) => at.x >= 5 && at.x <= 11 && (at.z === 5 || at.z === 10));
     expect(new Set(beside.map((cell) => coverOf(cell, boardOf({ obstacles: [house] }))))).toEqual(new Set(["earth"]));
     const onIce = boardOf({ soil: "ice", obstacles: [house] });

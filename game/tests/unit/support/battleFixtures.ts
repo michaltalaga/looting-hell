@@ -1,4 +1,5 @@
-import type { Board } from "../../../src/domain/battle/board";
+import type { Board, Obstacle } from "../../../src/domain/battle/board";
+import { footprintOver } from "../../../src/domain/battle/footprint";
 import type { BattleFighter, BattleState } from "../../../src/domain/battle/battleState";
 import type { Area } from "../../../src/domain/battle/point";
 import type { PropDefinition, TerrainType } from "../../../src/domain/model/battlefield";
@@ -20,6 +21,11 @@ export function propOf(id: string, size: Partial<PropDefinition["size"]> = {}, m
 
 export function terrainOf(more: Partial<TerrainType> = {}): TerrainType {
   return { id: "field", name: "Field", layout: "open", size: { width: 20, depth: 20 }, soil: "grass", ground: "#333333", mood: { sky: "#000000", fog: "#111111", darkness: 40 }, props: [], ...more };
+}
+
+/** Something tall standing on this ground, hiding what is behind it. */
+export function obstacleOn(area: Area, more: Partial<Obstacle> = {}): Obstacle {
+  return { footprint: footprintOver(area), footing: footprintOver(area), height: 6, cover: "heavy", ...more };
 }
 
 /** An empty board, the sides setting up in strips along its south and north edges. */

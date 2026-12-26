@@ -1,0 +1,74 @@
+import type { Area, Point } from "./point";
+
+/** A rectangle of ground under something, turned any way round its middle. */
+export interface Footprint {
+  readonly at: Point;
+  readonly width: number;
+  readonly depth: number;
+  /** Which way it is turned, in degrees clockwise seen from above: 0 faces +Z. */
+  readonly turn: number;
+}
+
+/** Where a spot of a turned thing lies on the board: given to the thing's own +X and +Z from its middle. */
+export function spotOf({ at, turn }: Pick<Footprint, "at" | "turn">, x: number, z: number): Point {
+  const [sin, cos] = sinCos(turn);
+  return { x: at.x + x * cos + z * sin, z: at.z - x * sin + z * cos };
+}
+
+/** The ground a rectangle that lies along the board's sides covers. */
+export function footprintOver({ x0, z0, x1, z1 }: Area): Footprint {
+  return { at: { x: (x0 + x1) / 2, z: (z0 + z1) / 2 }, width: x1 - x0, depth: z1 - z0, turn: 0 };
+}
+
+export function cornersOf(footprint: Footprint): readonly Point[] {
+  const [x, z] = [footprint.width / 2, footprint.depth / 2];
+  return [spotOf(footprint, -x, -z), spotOf(footprint, x, -z), spotOf(footprint, x, z), spotOf(footprint, -x, z)];
+}
+
+/** Metres from a spot to the nearest point of the ground covered: 0 on it. */
+export function distanceTo(footprint: Footprint, spot: Point): number {
+  const { x, z } = seenFrom(footprint, spot);
+  return Math.hypot(Math.max(0, Math.abs(x) - footprint.width / 2), Math.max(0, Math.abs(z) - footprint.depth / 2));
+}
+
+export function covers(footprint: Footprint, spot: Point): boolean {
+  return distanceTo(footprint, spot) === 0;
+}
+
+/** Whether the straight line from one spot to another goes over the ground covered. */
+export function liesBetween(footprint: Footprint, from: Point, to: Point): boolean {
+  const [start, end] = [seenFrom(footprint, from), seenFrom(footprint, to)];
+  // The shares of the way at which the line is between two opposite sides, for both pairs of sides.
+  const [across, along] = [sharesWithin(start.x, end.x, footprint.width / 2), sharesWithin(start.z, end.z, footprint.depth / 2)];
+  return Math.max(0, across[0], along[0]) < Math.min(1, across[1], along[1]);
+}
+
+/** Between which shares of the way from one number to another it is no further than this from 0; from infinity on where it never is. */
+function sharesWithin(from: number, to: number, reach: number): readonly [number, number] {
+  if (from === to) return Math.abs(from) < reach ? [Number.NEGATIVE_INFINITY, Number.POSITIVE_INFINITY] : [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
+  const shares = [(-reach - from) / (to - from), (reach - from) / (to - from)] as const;
+  return [Math.min(...shares), Math.max(...shares)];
+}
+
+/** Whether two things stand nearer to each other than this many metres, measured along the sides of either. */
+export function areNearer(one: Footprint, other: Footprint, metres: number): boolean {
+  const corners = [cornersOf(one), cornersOf(other)] as const;
+  // Two rectangles lie apart exactly when they do so seen along a side of one of them.
+  return [one.turn, one.turn + 90, other.turn, other.turn + 90].every((turn) => {
+    const [sin, cos] = sinCos(turn);
+    const [mine, theirs] = corners.map((points) => points.map(({ x, z }) => x * sin + z * cos)) as [number[], number[]];
+    return Math.min(...mine) < Math.max(...theirs) + metres && Math.min(...theirs) < Math.max(...mine) + metres;
+  });
+}
+
+/** A spot of the board as a turned thing has it: along the thing's own +X and +Z from its middle. */
+export function seenFrom({ at, turn }: Pick<Footprint, "at" | "turn">, spot: Point): Point {
+  const [sin, cos] = sinCos(turn);
+  const [x, z] = [spot.x - at.x, spot.z - at.z];
+  return { x: x * cos - z * sin, z: x * sin + z * cos };
+}
+
+function sinCos(degrees: number): readonly [number, number] {
+  const turn = (degrees * Math.PI) / 180;
+  return [Math.sin(turn), Math.cos(turn)];
+}

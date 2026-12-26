@@ -1465,7 +1465,8 @@ th[aria-sort] button.sort {
   font-size: 12px;
 }
 
-.version-switch button[aria-pressed="true"] {
+.version-switch button[aria-pressed="true"],
+.stage-bar button[aria-pressed="true"] {
   background: var(--gold);
   color: #17120e;
 }

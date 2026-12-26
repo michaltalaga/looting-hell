@@ -14,7 +14,7 @@ const anywhere = () => true;
  */
 export function waysAcross(gridOf: (draft: BoardDraft) => GridSpace): BoardRequirement {
   return (draft, added) => {
-    if (!added.blocksMovement) return true;
+    if (!added.footing) return true;
     const space = gridOf({ ...draft, obstacles: [...draft.obstacles, added] });
     return isWhole(space) && lanesOf(draft.width).every((lane) => isCrossed(space, lane, draft.plan.deployment));
   };

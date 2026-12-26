@@ -10,6 +10,6 @@
     "height": 0.7
   },
   "cover": "light",
-  "blocksMovement": true,
+  "blocksMovement": false,
   "glow": null
 }

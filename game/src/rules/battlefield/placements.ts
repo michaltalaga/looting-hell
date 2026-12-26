@@ -1,12 +1,13 @@
-import type { QuarterTurns } from "../../domain/battle/board";
-import type { Placement, PlacementSite } from "../../domain/battle/ports/boardMaking";
+import type { Placement, PlacementSite, PutWays } from "../../domain/battle/ports/boardMaking";
 import type { Point } from "../../domain/battle/point";
 import { rollBetween } from "../../domain/ports/randomSource";
 
 /** How many spots a placement tries for each piece before giving up on it. */
 const ATTEMPTS_PER_PIECE = 30;
-/** How far inward a piece in a row moves at a time while looking for room, in metres. */
+/** How far inward from its edge of the board a piece moves at a time while looking for room, in metres. */
 const SLIDE_STEP = 0.5;
+/** How far from its edge a piece of a ring round the board may move to where it fits, in metres. */
+const RING_DRIFT = 2;
 /** How far a piece in a row may stray from the middle of its slot, as a share of the slot. */
 const ROW_JITTER = 0.4;
 /** Pieces in one cluster. */
@@ -14,18 +15,28 @@ const CLUSTER_SIZE = 4;
 /** How far a cluster's pieces spread from its centre, in sizes of the piece. */
 const CLUSTER_SPREAD = 2;
 
+/** How many pieces may stand in a ring in one cell, the metres they leave between them there, and how far past the cell's edge they may reach. */
+const RINGS = [2, 3, 4];
+const RING_GAP = 0.02;
+const RING_OVER = 0.1;
+const FULL_TURN = 2 * Math.PI;
+
 /** How far a line across the board may lie from its middle, in metres. */
 const LINE_DRIFT = 2;
 
-/** Turned so that a front, a model's +Z, looks to the board's near side. */
-const FRONT_TO_NEAR_SIDE: QuarterTurns = 2;
+/** Pieces that join up into a line stand right where they are put, with nothing between them. */
+const JOINED: PutWays = { room: 0, exactly: true };
 
-const anyTurn = (site: PlacementSite): QuarterTurns => (site.prop.hasFront ? FRONT_TO_NEAR_SIDE : (rollBetween(site.random, 0, 3) as QuarterTurns));
+/** Turned so that a front, a model's +Z, looks to the board's near side, in degrees. */
+const FRONT_TO_NEAR_SIDE = 180;
+
+/** Turned any of the ways things lie along the cells, or to be seen from the front where the prop has one. */
+const anyTurn = ({ prop, seating: { turns }, random }: PlacementSite): number => (prop.hasFront ? FRONT_TO_NEAR_SIDE : (turns[rollBetween(random, 0, turns.length - 1)] as number));
 /** Turned along the board's width, one way or the other, so that pieces laid in a line don't all look the same. */
-const alongWidth = (site: PlacementSite): QuarterTurns => (site.prop.hasFront || site.random.next() < 0.5 ? FRONT_TO_NEAR_SIDE : 0);
+const alongWidth = (site: PlacementSite): number => (site.prop.hasFront || site.random.next() < 0.5 ? FRONT_TO_NEAR_SIDE : 0);
 const anySpot = (site: PlacementSite): Point => ({ x: site.random.next() * site.width, z: site.random.next() * site.depth });
 
-/** Pieces anywhere there is room, turned any way, or to be seen from the front where the prop has one. */
+/** Pieces anywhere there is room. */
 export const scatter: Placement = (site, count) => {
   let placed = 0;
   for (let attempt = 0; placed < count && attempt < count * ATTEMPTS_PER_PIECE; attempt += 1) {
@@ -48,71 +59,104 @@ export const rows: Placement = (site, count) => {
   for (let index = 0; index < count; index += 1) {
     const first = index % 2 === 0;
     const along = slot * (Math.floor(index / 2) + 0.5) + (site.random.next() - 0.5) * slot * ROW_JITTER;
-    for (let inset = halfDepth; inset <= across / 2; inset += SLIDE_STEP) {
-      const out = first ? inset : across - inset;
-      // Each row faces the other: south +Z and north -Z, or west +X and east -X.
-      const placed = alongBoard ? site.put({ x: along, z: out }, first ? 0 : 2) : site.put({ x: out, z: along }, first ? 1 : 3);
-      if (placed) break;
-    }
+    // Each row faces the other: south +Z and north -Z, or west +X and east -X.
+    slideIn(across / 2, (inset) => {
+      const out = first ? halfDepth + inset : across - halfDepth - inset;
+      return alongBoard ? site.put({ x: along, z: out }, first ? 0 : 180) : site.put({ x: out, z: along }, first ? 90 : 270);
+    });
   }
 };
 
+/** Tries to put a piece down at its edge of the board, then further in step by step, up to so many metres, and says whether it found room. */
+function slideIn(farthest: number, put: (inset: number) => boolean): boolean {
+  for (let inset = 0; inset <= farthest; inset += SLIDE_STEP) {
+    if (put(inset)) return true;
+  }
+  return false;
+}
+
+/** A place in a ring round the board: its spot when it stands so far in from its edge, and which way it faces there. */
 interface Slot {
-  readonly at: Point;
-  readonly turn: QuarterTurns;
+  at(inset: number): Point;
+  readonly turn: number;
 }
 
 /** A ring round the board's edges facing inward, like a cave's walls: pieces spread evenly round it. */
 export const edges: Placement = (site, count) => {
   const along = site.prop.size.width + site.gap;
-  const inset = site.prop.size.depth / 2;
   const { width, depth } = site;
   const sides = [
-    { length: width, at: (s: number) => ({ x: s, z: inset }), turn: 0 as const },
-    { length: depth, at: (s: number) => ({ x: width - inset, z: s }), turn: 3 as const },
-    { length: width, at: (s: number) => ({ x: width - s, z: depth - inset }), turn: 2 as const },
-    { length: depth, at: (s: number) => ({ x: inset, z: depth - s }), turn: 1 as const },
+    { length: width, at: (s: number, inset: number) => ({ x: s, z: inset }), turn: 0 },
+    { length: depth, at: (s: number, inset: number) => ({ x: width - inset, z: s }), turn: 270 },
+    { length: width, at: (s: number, inset: number) => ({ x: width - s, z: depth - inset }), turn: 180 },
+    { length: depth, at: (s: number, inset: number) => ({ x: inset, z: depth - s }), turn: 90 },
   ];
   const slots: Slot[] = sides.flatMap((side) => {
     const fit = Math.floor(side.length / along);
-    return Array.from({ length: fit }, (_, index) => ({ at: side.at((index + 0.5) * (side.length / fit)), turn: side.turn }));
+    return Array.from({ length: fit }, (_, index) => ({ at: (inset) => side.at((index + 0.5) * (side.length / fit), site.prop.size.depth / 2 + inset), turn: side.turn }));
   });
   if (slots.length === 0) return;
   const start = rollBetween(site.random, 0, slots.length - 1);
   const step = slots.length / count;
   for (let index = 0; index < Math.min(count, slots.length); index += 1) {
     const slot = slots[(start + Math.floor(index * step)) % slots.length] as Slot;
-    site.put(slot.at, slot.turn);
+    // A hole in the ring would be worse than a piece that lies askew on the cells.
+    if (!slideIn(RING_DRIFT, (inset) => site.put(slot.at(inset), slot.turn))) site.put(slot.at(0), slot.turn, { exactly: true });
   }
 };
 
-/** Small groups round random centres, like barrels and crates left together. */
+/** Small groups round random centres, like barrels and crates left together. Things small enough share a cell. */
 export const clusters: Placement = (site, count) => {
-  const spread = Math.max(site.prop.size.width, site.prop.size.depth) * CLUSTER_SPREAD;
+  const together = mostInRing(site);
   let placed = 0;
   for (let attempt = 0; placed < count && attempt < count * ATTEMPTS_PER_PIECE;) {
     const centre = anySpot(site);
     const wanted = Math.min(CLUSTER_SIZE, count - placed);
     for (let inCluster = 0, tries = 0; inCluster < wanted && tries < wanted * ATTEMPTS_PER_PIECE; tries += 1, attempt += 1) {
-      const at = { x: centre.x + (site.random.next() - 0.5) * 2 * spread, z: centre.z + (site.random.next() - 0.5) * 2 * spread };
-      if (site.put(at, anyTurn(site))) {
-        inCluster += 1;
-        placed += 1;
-      }
+      const put = putTogether(site, near(site, centre), Math.min(together, wanted - inCluster));
+      inCluster += put;
+      placed += put;
     }
   }
 };
 
+/** A spot at random not far from another, for one more of a group. */
+function near({ prop, random }: PlacementSite, { x, z }: Point): Point {
+  const spread = Math.max(prop.size.width, prop.size.depth) * CLUSTER_SPREAD;
+  return { x: x + (random.next() - 0.5) * 2 * spread, z: z + (random.next() - 0.5) * 2 * spread };
+}
+
+/** Puts this many pieces down round one spot, and says how many found room: one alone where it fits, more in a ring in the middle of a cell. */
+function putTogether(site: PlacementSite, at: Point, count: number): number {
+  if (count === 1) return site.put(at, anyTurn(site)) ? 1 : 0;
+  const middle = site.seating.middleNear(at);
+  const radius = ringRadius(site, count);
+  const start = site.random.next() * FULL_TURN;
+  return Array.from({ length: count }, (_, index) => start + (index * FULL_TURN) / count).filter((round) => site.put({ x: middle.x + radius * Math.sin(round), z: middle.z + radius * Math.cos(round) }, anyTurn(site), { room: 0, exactly: true })).length;
+}
+
+/** How far from the middle of a ring its pieces stand, so that they don't touch however each is turned. */
+function ringRadius({ prop: { size } }: PlacementSite, count: number): number {
+  return (Math.hypot(size.width, size.depth) + RING_GAP) / (2 * Math.sin(Math.PI / count));
+}
+
+/** How many of the rule's pieces fit in one cell: one, where fewer than two do or they block nobody, so that no cell need be shared. */
+function mostInRing(site: PlacementSite): number {
+  const { prop, seating } = site;
+  const fits = (count: number) => ringRadius(site, count) + Math.max(prop.size.width, prop.size.depth) / 2 <= seating.cellRadius + RING_OVER;
+  return prop.blocksMovement ? Math.max(1, ...RINGS.filter(fits)) : 1;
+}
+
 /**
- * One line of joined pieces across the board between the two sides, like a river or a wall. What such a line
- * begins with, where it begins with something else, stands at the left side, as seen from the board's near one, and
- * counts as a piece. The line always leaves a way through: the places left empty are spread along it, so no one has
- * far to go round.
+ * One line of joined pieces across the board between the two sides, like a river or a wall, along the board's
+ * cells. What such a line begins with, where it begins with something else, stands at the left side, as seen from
+ * the board's near one, and counts as a piece. The line always leaves a way through: the places left empty are
+ * spread along it, so no one has far to go round.
  */
 export const across: Placement = (site, count) => {
   const { width, depth } = site.prop.size;
   const deepest = Math.max(depth, site.lineStart?.size.depth ?? 0);
-  const z = site.depth / 2 + (site.random.next() - 0.5) * 2 * Math.min(LINE_DRIFT, (site.depth - deepest) / 2);
+  const z = lineNear(site, site.depth / 2 + (site.random.next() - 0.5) * 2 * Math.min(LINE_DRIFT, (site.depth - deepest) / 2));
   const taken = startLine(site, z);
   const places = Math.floor((site.width - taken) / width);
   const ways = Math.max(1, places - (taken > 0 ? count - 1 : count));
@@ -120,12 +164,18 @@ export const across: Placement = (site, count) => {
   const start = taken || (site.width - places * width) / 2;
   const empty = new Set(Array.from({ length: ways }, (_, way) => rollBetween(site.random, Math.floor((way * places) / ways), Math.floor(((way + 1) * places) / ways) - 1)));
   for (let place = 0; place < places; place += 1) {
-    if (!empty.has(place)) site.put({ x: start + (place + 0.5) * width, z }, alongWidth(site), 0);
+    if (!empty.has(place)) site.put({ x: start + (place + 0.5) * width, z }, alongWidth(site), JOINED);
   }
 };
+
+/** How far along the board a line lies that is wanted about here: where its pieces fit the cells best. */
+function lineNear({ width, prop, seating }: PlacementSite, z: number): number {
+  const [seat] = seating.seats({ at: { x: width / 2, z }, width: prop.size.width, depth: prop.footing?.depth ?? prop.size.depth, turn: 0 });
+  return seat?.at.z ?? z;
+}
 
 /** Puts what a line begins with at the board's side, where it begins with anything, and says how much of the width that took, in metres. */
 function startLine(site: PlacementSite, z: number): number {
   const { lineStart } = site;
-  return lineStart && site.put({ x: lineStart.size.width / 2, z }, FRONT_TO_NEAR_SIDE, 0, lineStart) ? lineStart.size.width : 0;
+  return lineStart && site.put({ x: lineStart.size.width / 2, z }, FRONT_TO_NEAR_SIDE, { ...JOINED, prop: lineStart }) ? lineStart.size.width : 0;
 }

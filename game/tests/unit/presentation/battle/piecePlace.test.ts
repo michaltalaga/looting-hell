@@ -1,16 +1,14 @@
 import { Vector3 } from "@babylonjs/core";
 import { describe, expect, it } from "vitest";
+import { spotOf } from "../../../../src/domain/battle/footprint";
 import { pieceMatrix } from "../../../../src/presentation/battle/babylon/piecePlace";
-import { propOf } from "../../support/battleFixtures";
-
-/** Which way a piece's front, its model's +Z, looks once it stands on the board. */
-function lookOf(prop: ReturnType<typeof propOf>): Vector3 {
-  return Vector3.TransformNormal(Vector3.Forward(), pieceMatrix({ propId: prop.id, at: { x: 3.4, z: 7.1 }, turn: 2 }, prop));
-}
 
 describe("where a piece stands", () => {
-  it("spins a tree its own way, but not one with a front, which looks where it is turned", () => {
-    expect(lookOf(propOf("face-tree", {}, { kind: "tree", hasFront: true })).z).toBeCloseTo(-1);
-    expect(lookOf(propOf("tree", {}, { kind: "tree" })).z).not.toBeCloseTo(-1);
+  it.each([0, 60, 90, 180, 300])("is turned %i degrees just as the rules turn the ground it stands on", (turn) => {
+    const at = { x: 3.4, z: 7.1 };
+    const drawn = Vector3.TransformCoordinates(new Vector3(1.5, 0, 0.7), pieceMatrix({ propId: "cart", at, turn }));
+    const ruled = spotOf({ at, turn }, 1.5, 0.7);
+    expect(drawn.x).toBeCloseTo(ruled.x);
+    expect(drawn.z).toBeCloseTo(ruled.z);
   });
 });

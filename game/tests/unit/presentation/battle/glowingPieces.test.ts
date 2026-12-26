@@ -15,13 +15,13 @@ describe("the glowing pieces of a board", () => {
   });
 
   it("carry their fires round with them as they are turned, the light in the middle of them", () => {
-    const fireOf = (turn: 0 | 1 | 2) => glowingPieces(boardOf({ pieces: [{ propId: "tomb", at, turn }] }), [TOMB])[0]!;
+    const fireOf = (turn: number) => glowingPieces(boardOf({ pieces: [{ propId: "tomb", at, turn }] }), [TOMB])[0]!;
     // Its front toward +z, its right is toward -x.
     expect(fireOf(0).fires[0]?.at.x).toBeCloseTo(at.x - 0.5);
     expect(fireOf(0).fires[0]?.at.z).toBeCloseTo(at.z + 0.2);
-    expect(fireOf(2).fires[0]?.at.x).toBeCloseTo(at.x + 0.5);
-    expect(fireOf(2).fires[0]?.at.z).toBeCloseTo(at.z - 0.2);
-    expect(fireOf(1).light.x).toBeCloseTo(at.x + 0.2);
-    expect(fireOf(1).light.y).toBeCloseTo(0.7);
+    expect(fireOf(180).fires[0]?.at.x).toBeCloseTo(at.x + 0.5);
+    expect(fireOf(180).fires[0]?.at.z).toBeCloseTo(at.z - 0.2);
+    expect(fireOf(90).light.x).toBeCloseTo(at.x + 0.2);
+    expect(fireOf(90).light.y).toBeCloseTo(0.7);
   });
 });

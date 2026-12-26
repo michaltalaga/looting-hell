@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { battlefieldProblems } from "../../../../src/application/battle/battlefieldCheck";
 import type { Board, Obstacle } from "../../../../src/domain/battle/board";
-import { footprintOf } from "../../../../src/domain/battle/board";
+import { areNearer, cornersOf, footprintOver } from "../../../../src/domain/battle/footprint";
+import type { Footprint } from "../../../../src/domain/battle/footprint";
 import type { PropDefinition } from "../../../../src/domain/model/battlefield";
 import type { BoardDraft, Placement } from "../../../../src/domain/battle/ports/boardMaking";
-import type { Area } from "../../../../src/domain/battle/point";
+import type { Area, Point } from "../../../../src/domain/battle/point";
 import { contains } from "../../../../src/domain/battle/point";
 import { SeededRandom } from "../../../../src/infrastructure/random/seededRandom";
+import { HexLattice } from "../../../../src/rules/battle/hexLattice";
+import { HexSeating } from "../../../../src/rules/battle/hexSeating";
 import { HexSpace } from "../../../../src/rules/battle/hexSpace";
 import { LayoutBoardGenerator } from "../../../../src/rules/battlefield/layoutBoardGenerator";
 import { CAVE_LAYOUT, OPEN_LAYOUT, SQUARE_LAYOUT, STREET_LAYOUT } from "../../../../src/rules/battlefield/layouts";
@@ -15,40 +18,36 @@ import { waysAcross } from "../../../../src/rules/battlefield/waysAcross";
 import { BATTLEFIELD } from "../../../../src/themes/lootingHell/battlefield";
 import { TRIAL_TERRAINS } from "../../../../src/themes/trialBattle/trialTerrains";
 import { ScriptedRandom } from "../../support/fixtures";
-import { propOf, terrainOf } from "../../support/battleFixtures";
+import { obstacleOn, propOf, terrainOf } from "../../support/battleFixtures";
 
 const LAYOUTS = { open: OPEN_LAYOUT, street: STREET_LAYOUT, square: SQUARE_LAYOUT, cave: CAVE_LAYOUT };
 const PLACEMENTS: Record<string, Placement> = { scatter, rows, edges, clusters, across };
+const makers = { layouts: LAYOUTS, placements: PLACEMENTS, seatingOf: (size: { readonly width: number; readonly depth: number }) => new HexSeating(new HexLattice(size)) };
 /** What places pieces wherever they fit. */
-const generator = new LayoutBoardGenerator(LAYOUTS, PLACEMENTS, []);
+const generator = new LayoutBoardGenerator({ ...makers, requirements: [] });
 const keepsWays = waysAcross((board) => new HexSpace(board));
 /** What makes the game's boards: none that can't be crossed. */
-const crossable = new LayoutBoardGenerator(LAYOUTS, PLACEMENTS, [keepsWays]);
+const crossable = new LayoutBoardGenerator({ ...makers, requirements: [keepsWays] });
 
 /** What rounding may take off where two pieces only touch, in metres. */
 const HAIR = 1e-6;
-const overlaps = (a: Area, b: Area) => a.x0 < b.x1 - HAIR && b.x0 < a.x1 - HAIR && a.z0 < b.z1 - HAIR && b.z0 < a.z1 - HAIR;
-const inside = (area: Area, board: Board) => area.x0 >= 0 && area.z0 >= 0 && area.x1 <= board.width && area.z1 <= board.depth;
+const overlaps = (one: Footprint, other: Footprint) => areNearer(one, other, -HAIR);
+const inside = (footprint: Footprint, board: Board) => cornersOf(footprint).every(({ x, z }) => x >= -HAIR && z >= -HAIR && x <= board.width + HAIR && z <= board.depth + HAIR);
 
 /** Every piece stays on the board, off the deployment and other clear ground, and clear of every other piece. */
 function expectTidy(board: Board, clear: readonly Area[] = []): void {
   for (const [index, obstacle] of board.obstacles.entries()) {
-    expect(inside(obstacle.area, board)).toBe(true);
-    for (const kept of [...board.deployment, ...clear]) expect(overlaps(obstacle.area, kept)).toBe(false);
-    for (const other of board.obstacles.slice(index + 1)) expect(overlaps(obstacle.area, other.area)).toBe(false);
+    expect(inside(obstacle.footprint, board)).toBe(true);
+    for (const kept of [...board.deployment, ...clear]) expect(overlaps(obstacle.footprint, footprintOver(kept))).toBe(false);
+    for (const other of board.obstacles.slice(index + 1)) expect(overlaps(obstacle.footprint, other.footprint)).toBe(false);
   }
 }
 
-describe("points and footprints", () => {
+describe("an area", () => {
   it("knows what an area contains", () => {
     const area = { x0: 0, z0: 0, x1: 4, z1: 2 };
     expect(contains(area, { x: 4, z: 2 })).toBe(true);
     expect(contains(area, { x: 4.1, z: 1 })).toBe(false);
-  });
-
-  it("swaps a piece's width and depth when it is turned a quarter", () => {
-    expect(footprintOf({ x: 5, z: 5 }, 4, 2, 0)).toEqual({ x0: 3, z0: 4, x1: 7, z1: 6 });
-    expect(footprintOf({ x: 5, z: 5 }, 4, 2, 1)).toEqual({ x0: 4, z0: 3, x1: 6, z1: 7 });
   });
 });
 
@@ -94,11 +93,11 @@ describe("the board generator", () => {
     }
   });
 
-  it("gives every obstacle its prop's height, cover and whether it blocks", () => {
+  it("gives every obstacle its prop's height and cover, and no ground of its own where it blocks nobody", () => {
     const lamp = propOf("lamp", { height: 3 }, { cover: "none", blocksMovement: false });
     const board = generator.generate(terrainOf({ props: [{ prop: "lamp", count: { min: 2, max: 2 }, place: "scatter" }] }), [lamp], new SeededRandom(1));
     expect(board.obstacles).toHaveLength(2);
-    expect(board.obstacles.every((obstacle) => obstacle.height === 3 && obstacle.cover === "none" && !obstacle.blocksMovement)).toBe(true);
+    expect(board.obstacles.every((obstacle) => obstacle.height === 3 && obstacle.cover === "none" && obstacle.footing === null)).toBe(true);
   });
 
   it("refuses terrain that names a layout, prop or placement it doesn't know", () => {
@@ -117,13 +116,19 @@ describe("the board generator", () => {
 });
 
 describe("placements", () => {
+  /** How far a spot is from the middle of the hex it is in, in metres. */
+  const offMiddle = (board: Board, at: Point): number => {
+    const lattice = new HexLattice(board);
+    const middle = lattice.centreOf(lattice.axialAt(at));
+    return Math.hypot(at.x - middle.x, at.z - middle.z);
+  };
   const generate = (place: string, prop = propOf("crate"), count = 6, layout = "open", seed = 1) => generator.generate(terrainOf({ layout, props: [{ prop: prop.id, count: { min: count, max: count }, place }] }), [prop], new SeededRandom(seed));
 
   it("rows line two edges with pieces facing each other", () => {
     const house = propOf("house", { width: 3, depth: 2 });
     const board = generate("rows", house, 4);
     const turns = new Set(board.pieces.map((piece) => piece.turn));
-    expect(turns).toEqual(new Set([0, 2]));
+    expect(turns).toEqual(new Set([0, 180]));
     const south = board.pieces.filter((piece) => piece.turn === 0);
     expect(south.every((piece) => piece.at.z < 10)).toBe(true);
   });
@@ -131,8 +136,8 @@ describe("placements", () => {
   it("rows along a street's length face across the road", () => {
     const house = propOf("house", { width: 3, depth: 2 });
     const board = generate("rows", house, 4, "street");
-    expect(new Set(board.pieces.map((piece) => piece.turn))).toEqual(new Set([1, 3]));
-    expect(board.pieces.filter((piece) => piece.turn === 1).every((piece) => piece.at.x < 10)).toBe(true);
+    expect(new Set(board.pieces.map((piece) => piece.turn))).toEqual(new Set([90, 270]));
+    expect(board.pieces.filter((piece) => piece.turn === 90).every((piece) => piece.at.x < 10)).toBe(true);
   });
 
   it("edges ring the board facing inward", () => {
@@ -141,7 +146,7 @@ describe("placements", () => {
     expect(board.pieces.length).toBeGreaterThan(6);
     for (const piece of board.pieces) {
       const nearEdge = Math.min(piece.at.x, piece.at.z, 20 - piece.at.x, 20 - piece.at.z);
-      expect(nearEdge).toBeLessThanOrEqual(1);
+      expect(nearEdge).toBeLessThanOrEqual(cliff.size.depth);
     }
   });
 
@@ -166,10 +171,38 @@ describe("placements", () => {
     expect(Math.max(...xs) - Math.min(...xs)).toBeLessThanOrEqual(0.6 * 2 * 2 * 2);
   });
 
+  it("what blocks fighters stands on whole hexes, moved there from the spot rolled, and what doesn't stays where it was put", () => {
+    const closing = (board: Board) => new HexSpace(board).closed.length / board.pieces.length;
+    const boulder = propOf("boulder", { width: 1.6, depth: 1.4 });
+    const boards = [1, 2, 3].map((seed) => generate("scatter", boulder, 8, "open", seed));
+    for (const board of boards) {
+      expect(closing(board)).toBe(1);
+      for (const { at } of board.pieces) expect(offMiddle(board, at)).toBeCloseTo(0);
+    }
+    const reeds = generate("scatter", { ...boulder, blocksMovement: false }, 8);
+    expect(new HexSpace(reeds).closed).toEqual([]);
+    expect(reeds.pieces.some(({ at }) => offMiddle(reeds, at) > 0.3)).toBe(true);
+  });
+
+  it("a tree is put with its trunk on a hex, wherever its crown reaches", () => {
+    const tree = propOf("tree", { width: 4, depth: 4, height: 5 }, { footing: { width: 0.6, depth: 0.6, right: 0.5, front: -0.4 } });
+    const board = generate("scatter", tree, 4);
+    expect(board.pieces.length).toBeGreaterThan(1);
+    expect(new HexSpace(board).closed).toHaveLength(board.pieces.length);
+    for (const { footing } of board.obstacles) expect(offMiddle(board, footing!.at)).toBeCloseTo(0);
+  });
+
+  it("small things put in clusters share hexes, and never touch", () => {
+    const board = generate("clusters", propOf("barrel", { width: 0.6, depth: 0.6 }), 8);
+    expect(board.pieces).toHaveLength(8);
+    expect(new HexSpace(board).closed.length).toBeLessThanOrEqual(4);
+    expectTidy(board);
+  });
+
   it("things with a front show it to the board's near side, anywhere and in groups, and others are turned any way", () => {
     const turnsOf = (place: string, hasFront: boolean) => new Set([1, 2, 3].flatMap((seed) => generate(place, { ...propOf("oven", { width: 1, depth: 1 }), hasFront }, 6, "open", seed).pieces.map((piece) => piece.turn)));
     for (const place of ["scatter", "clusters"]) {
-      expect(turnsOf(place, true)).toEqual(new Set([2]));
+      expect(turnsOf(place, true)).toEqual(new Set([180]));
       expect(turnsOf(place, false).size).toBeGreaterThan(2);
     }
   });
@@ -185,8 +218,8 @@ describe("placements", () => {
       const steps = xs.slice(1).map((x, index) => x - xs[index]!);
       expect(steps.some((step) => step === river.size.width)).toBe(true);
       expect(generate("across", river, 50, "open", seed).pieces).toHaveLength(4);
-      expect(board.pieces.every((piece) => piece.turn % 2 === 0)).toBe(true);
-      expect(new Set(generate("across", { ...river, hasFront: true }, 3, "open", seed).pieces.map((piece) => piece.turn))).toEqual(new Set([2]));
+      expect(board.pieces.every((piece) => piece.turn % 180 === 0)).toBe(true);
+      expect(new Set(generate("across", { ...river, hasFront: true }, 3, "open", seed).pieces.map((piece) => piece.turn))).toEqual(new Set([180]));
     }
   });
 
@@ -197,7 +230,7 @@ describe("placements", () => {
       const board = lay([river, spring], 4, seed);
       expectTidy(board);
       expect(board.pieces.map(({ propId }) => propId)).toEqual(["spring", "river", "river", "river"]);
-      expect(board.pieces[0]).toMatchObject({ at: { x: 1.5 }, turn: 2 });
+      expect(board.pieces[0]).toMatchObject({ at: { x: 1.5 }, turn: 180 });
       expect(new Set(board.pieces.map(({ at }) => at.z)).size).toBe(1);
       expect(board.pieces.slice(1).every(({ at }) => (at.x - 5) % 4 === 0)).toBe(true);
       // Where it has no room, the line is laid without it.
@@ -209,7 +242,7 @@ describe("placements", () => {
     const board = generate("across", propOf("barricade", { width: 2, depth: 1 }), 50, "street");
     const [road] = STREET_LAYOUT.plan({ width: 20, depth: 20 }).clear;
     expect(board.pieces.length).toBeGreaterThan(2);
-    expect(board.obstacles.some((obstacle) => overlaps(obstacle.area, road!))).toBe(false);
+    expect(board.obstacles.some((obstacle) => overlaps(obstacle.footprint, footprintOver(road!)))).toBe(false);
   });
 
   it("give up after enough tries on a board with no room", () => {
@@ -261,7 +294,7 @@ describe("ways across a board", () => {
   });
 
   describe("are asked about before each piece", () => {
-    const obstacle = (x0: number, z0: number, x1: number, z1: number, blocksMovement = true): Obstacle => ({ area: { x0, z0, x1, z1 }, height: 1, cover: "light", blocksMovement });
+    const obstacle = (x0: number, z0: number, x1: number, z1: number, blocksMovement = true): Obstacle => obstacleOn({ x0, z0, x1, z1 }, blocksMovement ? {} : { footing: null });
     const draft = (...obstacles: Obstacle[]): BoardDraft => ({ width: 20, depth: 20, plan: OPEN_LAYOUT.plan({ width: 20, depth: 20 }), obstacles });
 
     it("one that closes a lane is refused, though others stay open, and one that leaves a gap in it isn't", () => {

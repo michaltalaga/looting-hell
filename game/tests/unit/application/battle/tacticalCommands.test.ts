@@ -8,7 +8,7 @@ import { findBattleFighter, replaceBattleFighter } from "../../../../src/domain/
 import type { Point } from "../../../../src/domain/battle/point";
 import type { TacticalCommand } from "../../../../src/domain/battle/tacticalCommand";
 import type { TacticalState } from "../../../../src/domain/battle/tacticalState";
-import { battleOf, boardOf, fighterOf, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
+import { battleOf, boardOf, fighterOf, obstacleOn, tacticalContext, tacticalOf, weaponOf } from "../../support/battleFixtures";
 import { ScriptedRandom } from "../../support/fixtures";
 
 /** Dice that always roll lowest: every strike hits and wounds. */
@@ -266,7 +266,7 @@ describe("striking", () => {
     const armed = { ...run(tacticalOf([shooter, near, far]), { type: "activate", sideId: "south", fighterId: "a" }), arms: { a: [weaponOf("Arquebus", 8, 1, 4, 4, 8)] } };
     expect(attempt(armed, { type: "strike", sideId: "south", fighterId: "a", targetId: "x" }).ok).toBe(true);
     expect(refusal(attempt(armed, { type: "strike", sideId: "south", fighterId: "a", targetId: "y" }))).toBe("tooFar");
-    const walled = tacticalContext(HITTING(), boardOf({ obstacles: [{ area: { x0: 2, z0: 6, x1: 18, z1: 7 }, height: 3, cover: "heavy", blocksMovement: true }] }));
+    const walled = tacticalContext(HITTING(), boardOf({ obstacles: [obstacleOn({ x0: 2, z0: 6, x1: 18, z1: 7 })] }));
     expect(refusal(attempt(armed, { type: "strike", sideId: "south", fighterId: "a", targetId: "x" }, walled))).toBe("tooFar");
   });
 

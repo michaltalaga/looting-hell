@@ -56,6 +56,12 @@ test("a battlefield's page shows one, then the next, and back, in full quality o
   expect((await picture(page)).equals(inPerspective)).toBe(false);
   await page.getByRole("button", { name: "Full quality" }).click();
   await shown(page);
+
+  const unlit = await picture(page);
+  const hexes = page.getByRole("button", { name: "Blocked hexes" });
+  await hexes.click();
+  await expect(hexes).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => (await picture(page)).equals(unlit), DRAWN).toBe(false);
 });
 
 test("a battlefield gets a new prop, seen on it at once and checked before it is saved", async ({ page }) => {
