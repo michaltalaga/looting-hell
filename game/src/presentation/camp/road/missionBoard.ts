@@ -3,12 +3,12 @@ import type { Standing } from "./ground";
 import { besideOf } from "./ground";
 
 /** The part of the mission board's planks the sheets are nailed to, in metres: how wide and high, how high its middle is, and how far before the board's own middle. `mission_board` in `pipeline/camp/gathering.py` is sculpted to it. */
-export const PLANKS = { wide: 2.72, high: 1.06, middle: 1.36, out: 0.075 } as const;
+export const PLANKS = { wide: 4, high: 1.38, middle: 1.68, out: 0.075 } as const;
 /** How wide the whole board is and how high its planks reach, in metres. */
-export const BOARD = { wide: 3.1, high: 2 } as const;
+export const BOARD = { wide: 4.9, high: 2.55 } as const;
 
 /** A sheet is never wider than this, in metres, and hangs this share of its width from the next. */
-const SHEET = { ratio: SHEET_RATIO, widest: 0.62, apart: 0.09 } as const;
+const SHEET = { ratio: SHEET_RATIO, widest: 0.95, apart: 0.09 } as const;
 
 /** Where a sheet is nailed: its middle, to the right of and above the middle of the planks as one looks at them, and its size, in metres. */
 export interface NailedSheet {
@@ -55,7 +55,7 @@ export interface Lookout {
 }
 
 /** The planks fill at least this share of the view's height, and the viewer never stands further off than this, in metres: what is about the board would be in the way. */
-const CLOSE = { share: 0.85, farthest: 3.6 } as const;
+const CLOSE = { share: 0.85, farthest: 4.6 } as const;
 
 /**
  * Where to stand, straight before the board, for its sheets to be seen right behind the room given, in a view this

@@ -1,7 +1,7 @@
 """Small things people sit on, lie on and stand round, each a model of its own so that a camp can be laid out from them."""
 from part import Prop, Stain
 from remains import beast_skull, chain, claw, nail, rag, rope, skull
-from things import anvil, bench, candles, keg, pallet, table, tankard
+from things import anvil, bench, candles, keg, lantern, pallet, table, tankard
 from timber import beam
 from walls import FRONT
 
@@ -40,16 +40,21 @@ def whetstone() -> Prop:
 
 
 def mission_board() -> Prop:
-    """Bare planks between two stakes, wide enough for every mission's sheet: the game nails those up itself (`road/missionBoard.ts` says where), so the planks lie flat and nothing hangs over them."""
-    half, foot, plank = 1.50, 0.84, 0.205
-    parts = [beam((side * 1.40, 0.07, 0), (side * 1.38, 0.06, high), 0.17, 0.16, "dark_wood", 1 + side, cuts=3, bend=0.012, ends=("sawn", "sharp")) for side, high in ((-1, 2.50), (1, 2.36))]
-    parts += [beam((-half + 0.03 * (row % 3), -0.035, foot + row * 0.208), (half - 0.04 * (row % 2), -0.035, foot + row * 0.208), plank, 0.05, "dark_wood", 10 + row, cuts=2, bend=0.0, rough=0.03, ends=("broken" if row == 4 else "sawn", "broken" if row == 1 else "sawn")).but(half=(1.5, 0.1, 1.0)) for row in range(6)]
-    parts += [beam((-1.46, 0.02, high), (1.46, 0.02, high + 0.02), 0.10, 0.05, "wood", 20 + index, cuts=1) for index, high in enumerate((0.98, 1.78))]
-    parts += [beam((side * 0.95, 0.10, 0.02), (side * 1.36, 0.06, 0.74), 0.10, 0.08, "wood", 24 + side, cuts=1) for side in (-1, 1)]
-    parts += [nail((side * 1.42, -0.065, foot + row * 0.208 + 0.03 * (-1) ** row), FRONT, 0.016, 30 + row) for side in (-1, 1) for row in range(6)]
-    parts += [beam((0.02, 0.05, 0.30), (0.0, 0.04, 2.34), 0.11, 0.09, "wood", 28, cuts=2, ends=("broken", "sharp")), *beast_skull((0.0, -0.08, 2.16), 0.56, (-8, 0, 4), 420, 42)]
-    parts += [rope([(-1.40, -0.05, 2.16), (-1.55, -0.08, 1.84), (-1.60, -0.08, 1.60)], 0.012, 1, 43, sides=3), skull((-1.61, -0.10, 1.48), 0.22, (0, 0, -10), False, 200, seed=44)]
-    parts += chain([(1.38, -0.05, 2.10), (1.56, -0.10, 1.80), (1.50, -0.08, 1.50)], 0.07, 46) + claw((1.50, -0.10, 1.34), 0.20, (0, 14, 0), 0.6, 47)
-    parts += [skull((1.12, -0.16, 0.12), 0.24, (-10, 8, -20), True, 220, seed=45), skull((-1.24, -0.20, 0.10), 0.21, (-4, 20, 30), False, 180, seed=48)]
-    parts += candles([(0.92, -0.18, 0.0), (0.80, -0.26, 0.0), (-1.02, -0.24, 0.0)], 50)
-    return Prop(parts, 1024, mud=0.35, moss=0.35, shade_reach=0.25, stains=(Stain("blood", (1.50, -0.08, 1.05), (0.07, 0.08, 0.30)), Stain("blood", (0.05, -0.05, 2.02), (0.16, 0.08, 0.10))))
+    """Bare planks between two stakes, wide enough for every mission's sheet: the game nails those up itself (`road/missionBoard.ts` says where), so the planks lie flat and nothing hangs over them. As large as a cottage's wall, so that the sheets can be made out from the far end of the camp; a lantern on each side shows what lights them."""
+    half, foot, plank, rows = 2.16, 1.06, 0.205, 7
+    top = foot + rows * 0.208
+    parts = [beam((side * 2.06, 0.07, 0), (side * 2.03, 0.06, high), 0.19, 0.18, "dark_wood", 1 + side, cuts=3, bend=0.014, ends=("sawn", "sharp")) for side, high in ((-1, 3.18), (1, 3.02))]
+    parts += [beam((-half + 0.03 * (row % 3), -0.035, foot + row * 0.208), (half - 0.04 * (row % 2), -0.035, foot + row * 0.208), plank, 0.05, "dark_wood", 10 + row, cuts=2, bend=0.0, rough=0.03, ends=("broken" if row == 5 else "sawn", "broken" if row == 1 else "sawn")).but(half=(1.5, 0.1, 1.0)) for row in range(rows)]
+    parts += [beam((-2.12, 0.02, high), (2.12, 0.02, high + 0.02), 0.11, 0.05, "wood", 20 + index, cuts=1) for index, high in enumerate((foot + 0.15, top - 0.25))]
+    parts += [beam((side * 1.42, 0.10, 0.02), (side * 2.0, 0.06, 0.98), 0.12, 0.09, "wood", 24 + side, cuts=1) for side in (-1, 1)]
+    parts += [nail((side * 2.05, -0.065, foot + row * 0.208 + 0.03 * (-1) ** row), FRONT, 0.018, 30 + row) for side in (-1, 1) for row in range(rows)]
+    parts += [beam((0.02, 0.05, 0.30), (0.0, 0.04, top + 0.42), 0.12, 0.10, "wood", 28, cuts=2, ends=("broken", "sharp")), *beast_skull((0.0, -0.08, top + 0.17), 0.50, (-8, 0, 4), 420, 42)]
+    # Each lantern hangs off an arm beyond the planks' end, a little before them, where its light would fall along the sheets.
+    parts += [part for side in (-1, 1) for part in (beam((side * 1.96, 0.02, top + 0.16), (side * 2.52, -0.34, top + 0.22), 0.08, 0.08, "dark_wood", 60 + side, cuts=0), *lantern((side * 2.44, -0.30, top + 0.20), 64 + side * 4, 1.35))]
+    parts += chain([(2.02, -0.05, 1.98), (2.22, -0.10, 1.70), (2.14, -0.08, 1.36)], 0.07, 46) + claw((2.14, -0.10, 1.20), 0.20, (0, 14, 0), 0.6, 47)
+    parts += [rope([(-2.05, -0.05, 1.90), (-2.20, -0.08, 1.60), (-2.24, -0.08, 1.36)], 0.012, 1, 43, sides=3), skull((-2.25, -0.10, 1.24), 0.22, (0, 0, -10), False, 200, seed=44)]
+    parts += [skull((1.66, -0.18, 0.12), 0.24, (-10, 8, -20), True, 220, seed=45), skull((-1.82, -0.22, 0.10), 0.21, (-4, 20, 30), False, 180, seed=48)]
+    parts += candles([(1.42, -0.20, 0.0), (1.28, -0.28, 0.0), (-1.56, -0.26, 0.0)], 50)
+    # Bone this near to the lanterns is black with their smoke: clean, it glared in their light brighter than the sheets.
+    smoked = [Stain("soot", at, reach) for at, reach in (((0.0, -0.08, top + 0.17), (0.55, 0.40, 0.55)), ((-2.25, -0.10, 1.24), (0.24, 0.24, 0.26)), ((2.14, -0.10, 1.20), (0.22, 0.22, 0.26)))]
+    return Prop(parts, 1024, mud=0.35, moss=0.35, shade_reach=0.25, stains=(*smoked, Stain("blood", (2.14, -0.08, 0.95), (0.07, 0.08, 0.30)), Stain("blood", (0.05, -0.05, top + 0.06), (0.18, 0.08, 0.10))))
