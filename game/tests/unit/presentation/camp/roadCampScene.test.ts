@@ -103,7 +103,7 @@ const roadHeightNear = ({ x, z }: Vector3): number => {
 /** How many beds are put out. */
 const beds = () => drawn().transformNodes.filter((node) => node.name.startsWith("bed ") && !node.isDisposed()).length;
 /** What is lit up now, by what covers it. */
-const lit = () => [...scene.element.querySelectorAll<HTMLElement>(".camp-covering:is(.pointed, .selected)")].map((covering) => covering.dataset["covers"]);
+const lit = () => [...scene.element.querySelectorAll<HTMLElement>(".camp-covering:is(.pointed, .selected, .all-lit *)")].map((covering) => covering.dataset["covers"]);
 /** Where something laid over the picture is, in pixels: what covers a thing spans, and the spot a name hangs over. */
 const spotOf = ({ style }: HTMLElement) => {
   const [x = Number.NaN, y = Number.NaN] = [...style.transform.matchAll(/(-?[\d.]+)px/g)].map(([, pixels]) => Number(pixels));
@@ -111,6 +111,7 @@ const spotOf = ({ style }: HTMLElement) => {
 };
 /** How high in the page each button over the picture lies. */
 const layersOfButtons = () => [...scene.element.querySelectorAll<HTMLElement>("button")].map(({ style }) => Number(style.zIndex));
+const key = (type: "keydown" | "keyup", code: string) => document.body.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
 /** Where a fighter's button stands in the window. */
 const buttonOf = (id: string) => at(`[data-fighter="${id}"]`).style.transform;
 
@@ -218,6 +219,30 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     expect(rings()).toBe(0);
     scene.show({ ...CAMP, selected: { kind: "fighter", id: "c" } });
     expect(lit()).toEqual(["fighter c"]);
+  });
+
+  it("lights up everything that can be picked for as long as left Alt is held, with no ring, and then what the pointer is on alone", async () => {
+    scene.show({ ...CAMP, dead: [fighter("x")] });
+    await draw();
+    at('[data-fighter="a"]').dispatchEvent(new Event("pointerenter"));
+    key("keydown", "AltLeft");
+    await draw(1);
+    expect(lit()).toEqual(expect.arrayContaining(["building smithy", "building healer", "fighter a", "fighter b", "villager porter", "grave x", "missions", "hire"]));
+    expect(lit()).toHaveLength(scene.element.querySelectorAll(".camp-covering").length);
+    expect(rings()).toBe(0);
+    key("keyup", "AltLeft");
+    await draw(1);
+    expect(lit()).toEqual(["fighter a"]);
+  });
+
+  it("isn't still all lit up when the player comes back who left it so", async () => {
+    scene.show(CAMP);
+    key("keydown", "AltLeft");
+    await draw();
+    scene.setShown(false);
+    scene.setShown(true);
+    await draw(1);
+    expect(lit()).toEqual([]);
   });
 
   it("covers everybody, every grave and the board where they are seen, under every button", async () => {
@@ -715,7 +740,6 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     };
     const RIGHT = 2;
     const wheel = (notches: number, x = SIZE.width / 2, y = SIZE.height / 2) => at("canvas").dispatchEvent(new WheelEvent("wheel", { deltaY: -100 * notches, clientX: x, clientY: y, bubbles: true, cancelable: true }));
-    const key = (type: "keydown" | "keyup", code: string) => document.body.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
     /** How far off the middle of the picture a spot in the camp is seen, as a share of the way to its edge. */
     const offMiddle = (spot: Vector3) => {
       const { x, y } = Vector3.TransformCoordinates(spot, camera().getViewMatrix(true).multiply(camera().getProjectionMatrix(true)));
