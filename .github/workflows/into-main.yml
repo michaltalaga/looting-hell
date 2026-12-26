@@ -23,3 +23,30 @@ jobs:
       contents: write
     with:
       app-dir: game
+
+  # The branch is in main, so a fix of it that Claude is still working on ends (it runs in the same concurrency group), and the issues
+  # about it are closed. The same goes for main, where main is now the very commit that passed. Should that fail, the work is in
+  # main all the same.
+  clean-up:
+    name: Clean up after failures of ${{ matrix.branch }}
+    needs: into-main
+    if: needs.into-main.outputs.passed != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: ${{ fromJSON(needs.into-main.outputs.passed) }}
+    concurrency:
+      group: fix-ci-${{ matrix.branch }}
+      cancel-in-progress: true
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - uses: michaltalaga/project-template/.github/actions/close-issues@main
+        with:
+          workflow: ${{ matrix.branch == 'main' && 'ci.yml' || 'into-main.yml' }}
+          branch: ${{ matrix.branch }}
+          commit: ${{ needs.into-main.outputs.commit }}

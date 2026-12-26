@@ -3,7 +3,8 @@
 # A push that changes only Markdown outside the app (docs, memory, rules for Claude) can't break it, so it skips the check.
 # One run at a time: a run under way finishes, so what it tested goes live even while pushes come faster than runs. Of the commits that
 # wait meanwhile only the newest is tested, as it holds the others: GitHub cancels their runs, and a cancelled run announces nothing.
-# The result on main is announced (main-passed or main-failed) for the workflows that listen for it; CI knows none of them.
+# The result on main is announced (main-passed or main-failed) for the workflows that listen for it. A pass also cleans up after
+# earlier failures here, not in Fix CI, so that Fix CI runs only when something failed.
 # By hand: Actions > CI > Run workflow, on main.
 name: CI
 # A run is named after its commit in the Actions list: GitHub does it for a push, where this is empty, but not for an announced change.
@@ -47,3 +48,23 @@ jobs:
           event: ${{ needs.check.result == 'success' && 'main-passed' || 'main-failed' }}
           commit: ${{ github.sha }}
           run: ${{ github.run_id }}
+
+  # Main works, so a fix of an older commit that Claude is still working on ends (it runs in the same concurrency group), and the
+  # issues about failures of this check are closed. Should that fail, the next pass does it, and this run is still a pass.
+  clean-up:
+    name: Clean up after failures
+    needs: check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    continue-on-error: true
+    concurrency:
+      group: fix-ci-main
+      cancel-in-progress: true
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - uses: michaltalaga/project-template/.github/actions/close-issues@main
+        with:
+          workflow: ci.yml
