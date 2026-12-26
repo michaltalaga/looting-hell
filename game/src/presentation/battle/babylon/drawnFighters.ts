@@ -3,6 +3,7 @@ import type { Camera, Mesh, Scene } from "@babylonjs/core";
 import type { FighterLightFactory } from "./fighterLight";
 import { litForTheViewer } from "./fighterLight";
 import { firstStandsAt } from "./instanceBatch";
+import { takeLights } from "./lightCap";
 
 /** Film-like grading at exposure 1 takes a drawing this much brighter than it was drawn, for it to come out of the grading as it was. */
 const UNDONE_GRADING = 1.43;
@@ -31,6 +32,8 @@ export const drawnForTheViewer: FighterLightFactory = (scene, camera) => {
       const { material } = mesh;
       if (!(material instanceof PBRMaterial && material.unlit)) return lit.body(mesh);
       material.albedoColor = Color3.White().scale(asDrawn(scene));
+      // Its shader is then the same whatever lamps the board has, and is made once.
+      takeLights(material, 0);
       drawn.add(material);
     },
     held(mesh) {

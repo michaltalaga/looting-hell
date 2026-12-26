@@ -12,6 +12,8 @@ export const SAMPLE = {
   busyMs: 3,
   /** What the page says it worked at making things ready, in two parts. */
   makingReadyMs: 40,
+  /** What its one shader program defines. */
+  shaderDefine: "PLAIN 1",
   /** A file the page loads besides itself. */
   payloadBytes: 20_000,
 } as const;
@@ -25,7 +27,7 @@ const gl = document.querySelector("canvas").getContext("webgl2");
 const shader = (type, source) => { const s = gl.createShader(type); gl.shaderSource(s, source); gl.compileShader(s); return s; };
 const program = gl.createProgram();
 gl.attachShader(program, shader(gl.VERTEX_SHADER, "#version 300 es\\nvoid main() { gl_Position = vec4(float(gl_VertexID % 2), float(gl_VertexID / 2), float(gl_InstanceID) * 0.0, 1.0); }"));
-gl.attachShader(program, shader(gl.FRAGMENT_SHADER, "#version 300 es\\nprecision mediump float; out vec4 color; void main() { color = vec4(1.0); }"));
+gl.attachShader(program, shader(gl.FRAGMENT_SHADER, "#version 300 es\\n#define ${SAMPLE.shaderDefine}\\nprecision mediump float; out vec4 color; void main() { color = vec4(1.0); }"));
 gl.linkProgram(program);
 for (const part of [1, 2]) performance.measure("made ready", { start: 0, duration: ${SAMPLE.makingReadyMs / 2} });
 gl.useProgram(program);

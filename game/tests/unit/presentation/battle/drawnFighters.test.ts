@@ -48,6 +48,15 @@ describe("fighters that an AI drew", () => {
     expect([drawn, modelled, sword].map(isLit)).toEqual([false, true, true]);
   });
 
+  it("have one shader for as many lamps as there are, also once more models have loaded", () => {
+    const drawn = bodyOf(true);
+    light.body(drawn);
+    const material = drawn.material as PBRMaterial;
+    // What the glTF loader does to every material with each model.
+    material.maxSimultaneousLights = Math.max(material.maxSimultaneousLights, 9);
+    expect(material.maxSimultaneousLights).toBe(0);
+  });
+
   it("go dark with the light of the others", () => {
     const drawn = bodyOf(true);
     light.body(drawn);
