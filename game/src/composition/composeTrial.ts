@@ -25,7 +25,7 @@ import { TRIAL_BANDS, TRIAL_WEAPONS } from "../themes/trialBattle/trialBands";
 import { TRIAL_TERRAINS } from "../themes/trialBattle/trialTerrains";
 import { gridOf } from "./battlefieldProviders";
 import type { LookSources, Setting3D } from "./boardLooks";
-import { boardLooks, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "./boardLooks";
+import { boardLooks, BOARD_PICTURES, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "./boardLooks";
 import type { ComposedTactics } from "./composeTactics";
 import { composeTactics } from "./composeTactics";
 import { DRAWN_ID, DRAWN_SQUARES } from "./pixelSizes";
@@ -39,8 +39,8 @@ export const MOST_A_SIDE = 50;
 export const FIRST_TRIAL_LOOK = "3d";
 /** What in the address picks the size of the bands, the place and its mood. */
 export const TRIAL_CHOICES = { size: "fighters", place: "place", mood: "mood" } as const;
-/** Where the places' pictures, taken in the trial itself, are served from, beside the page. */
-const PLACE_PICTURES = "textures/places";
+/** Where the places' pictures, taken in the trial itself, are served from. */
+const PLACE_PICTURES = "/textures/places";
 
 /** How the places can be shown: made grim at dusk, or bright, with every detail in plain sight. */
 export type TrialMood = "grimdark" | "bright";
@@ -88,7 +88,7 @@ const drawnInHell = (light: HellLight): Setting3D => adriftInHell({ ...light, gr
 const FIGURES_IN: Readonly<Record<string, TrialFigures>> = { [FIRST_TRIAL_LOOK]: TRIAL_FIGURES.smooth, [DRAWN_ID]: TRIAL_FIGURES.drawn };
 /** The pixel look that is offered a second time with the figures made by script alone, to compare them with those sculpted for pixels. */
 const COMPARED_LOOK = "pixel-3";
-const OLD_FIGURES = { id: `${COMPARED_LOOK}-old-figures`, name: "Pixel 3 old figures", picture: `textures/boards/${COMPARED_LOOK}-old-figures.webp` } as const;
+const OLD_FIGURES = { id: `${COMPARED_LOOK}-old-figures`, name: "Pixel 3 old figures", picture: `${BOARD_PICTURES}/${COMPARED_LOOK}-old-figures.webp` } as const;
 
 /** The trial's looks in each mood, the same ones in both, all opening on the same view and keeping it from one to another. In the grim one, the pixel looks show the scenery made grim too. */
 export function trialLooks(sources: LookSources, opening: OpeningSight): Readonly<Record<TrialMood, readonly BoardLook[]>> {

@@ -4,6 +4,10 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), "../../src");
+/** The files the site serves as they are. */
+const PUBLIC = resolve(SRC, "../public");
+/** Served under an address of its own, looked up by the path the game's code names it by (`keptFiles.ts`). */
+const LOOKED_UP = ["models"];
 
 /** Which top-level folders each layer may import from. Dependencies point inward. */
 const ALLOWED: Readonly<Record<string, readonly string[]>> = {
@@ -59,6 +63,13 @@ describe("architecture", () => {
       }
       expect(allowed, `${relative(SRC, file)} imports ${specifier}`).toContain(layerOf(target));
     }
+  });
+
+  it("names the site's files from its root, so that a page anywhere on it finds them, as the content editor's under /admin/", () => {
+    const folders = readdirSync(PUBLIC, { withFileTypes: true }).filter((entry) => entry.isDirectory() && !LOOKED_UP.includes(entry.name)).map(({ name }) => name);
+    expect(folders).not.toHaveLength(0);
+    const besideThePage = new RegExp(`["'\`(](?:\\./)?(?:${folders.join("|")})/`);
+    for (const file of sourceFiles(SRC)) expect(readFileSync(file, "utf8"), relative(SRC, file)).not.toMatch(besideThePage);
   });
 
   it("keeps each theme to its own folder", () => {

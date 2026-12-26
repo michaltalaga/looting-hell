@@ -97,6 +97,14 @@ test("a fighter type changed over the camp shows there once saved, with a model 
   expect(made?.equals(brute!)).toBe(true);
 });
 
+test("the editor beside the game shows a battlefield with its textures", async ({ page }) => {
+  // The game's own files, asked for by a page that isn't at the site's root.
+  const texture = page.waitForResponse((response) => response.url().endsWith("-albedo.png"));
+  await page.goto("/admin/#record/terrains/street");
+  await expect(page.locator(".stage.battlefield")).toHaveAttribute("data-state", "shown", CAMP_DRAWN);
+  expect((await texture).ok()).toBe(true);
+});
+
 test("a mission starts in a game left open while a pull changed its code", async ({ page }) => {
   await startGame(page);
   await expect(scene(page)).toHaveAttribute("data-state", "ready", CAMP_DRAWN);
