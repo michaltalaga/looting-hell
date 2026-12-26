@@ -18,7 +18,7 @@ import { EDGE_AND_FAR_HALF } from "../../../../src/rules/battle/tactics/edgeAndF
 import { StandardTacticalRules } from "../../../../src/rules/battle/tactics/standardTacticalRules";
 import { LOOTING_HELL } from "../../../../src/themes/lootingHell/lootingHellTheme";
 import { battleOf, boardOf, fighterOf, tacticalOf, weaponOf } from "../../support/battleFixtures";
-import { begin, FRAME, openedBattle, settle, wholeBand } from "../../support/playedBattle";
+import { begin, FRAME, openedBattle, playOn, settle, wholeBand } from "../../support/playedBattle";
 
 /** A frame as slow as a screen drawn on the CPU makes, in seconds. */
 const SLOW_FRAME = 3;
@@ -55,6 +55,7 @@ describe("a turn-based battle from the muster", () => {
     // A fighter set down is picked up again by clicking it, and set down elsewhere.
     battle.handle({ type: "pointAtCell", at: spot });
     expect(battle.selection.has(first.id)).toBe(true);
+    expect(battle.highlights.acting).toEqual(spot);
     const elsewhere = freeZone(battle)[0] as Point;
     battle.handle({ type: "pointAtCell", at: elsewhere });
     expect(mine(battle).find((one) => one.id === first.id)?.at).toEqual(elsewhere);
@@ -122,7 +123,9 @@ describe("a turn-based battle from the muster", () => {
     begin(battle);
     const [first] = mine(battle) as [BattleFighter];
     battle.handle({ type: "chooseFighter", fighterId: first.id });
+    expect(battle.acted.size).toBe(0);
     battle.handle({ type: "endActivation" });
+    expect([...battle.acted]).toEqual([first.id]);
     expect(battle.state.sideToAct).toBe("north");
     expect(view.last.yourTurn).toBe(false);
     expect(view.last.hint).toContain("enemy");
@@ -130,6 +133,15 @@ describe("a turn-based battle from the muster", () => {
     expect(battle.state.sideToAct).toBe("south");
     expect(battle.state.spent.some((id) => id.startsWith("rival"))).toBe(true);
     expect(view.last.turn).toBe("Your turn");
+  });
+
+  it("has nobody down as having acted once a new round begins", () => {
+    const { battle } = open();
+    begin(battle);
+    playOn(battle, () => battle.state.round === 1);
+    expect(battle.state.round).toBe(2);
+    expect(battle.acted.size).toBeLessThan(battle.state.battle.fighters.length / 2);
+    for (const id of battle.acted) expect(battle.state.spent).toContain(id);
   });
 
   it("keeps the computer's pace in time, not in frames: one slow frame lets it make several moves", () => {

@@ -11,6 +11,7 @@ import type { Sight, SightKeeper } from "../../boardSight";
 import { isSamePlace, LEAST_HIGH, mostHigh } from "../../boardSight";
 import type { GridStage, Picked, ScreenSpot, StageFrame } from "../../boardStage";
 import type { FighterFigure } from "../../fighterFigure";
+import { FootLights } from "../../footLight";
 import type { ModelUrl } from "../../modelCatalogue";
 import { Spatter } from "../blood/spatter";
 import { spillOf } from "../blood/spill";
@@ -26,9 +27,9 @@ import type { PageSpot, PixelView } from "./pixelCanvas";
 import { PixelCanvas } from "./pixelCanvas";
 import { faceInPose } from "./pixelFace";
 import { PixelFires } from "./pixelFires";
+import { PixelFootPools } from "./pixelFootPools";
 import { PixelGround } from "./pixelGround";
 import { NEAREST } from "./pixelLens";
-import { PixelMarks } from "./pixelMarks";
 
 /** On a board not seen before: page pixels to a metre at the start, and how far ahead of the middle of the player's set-up zone the camera aims, in metres. */
 const OPENING_DENSITY = 26;
@@ -53,7 +54,8 @@ export class PixelStage implements GridStage {
   private readonly ground: PixelGround;
   private readonly scenery: SceneryView;
   private readonly crowd: FighterCrowd;
-  private readonly marks: PixelMarks;
+  private readonly footLights = new FootLights();
+  private readonly footPools: PixelFootPools;
   private readonly fires: PixelFires;
   private readonly spatter = new Spatter();
   private readonly blood: PixelBlood;
@@ -81,7 +83,7 @@ export class PixelStage implements GridStage {
     const library = new ModelLibrary(this.scene, read);
     this.scenery = new SceneryView(this.scene, this.canvas.scenery, library, modelUrl);
     this.crowd = new FighterCrowd(this.scene, library, () => false, this.canvas.fighters);
-    this.marks = new PixelMarks(this.scene, materials);
+    this.footPools = new PixelFootPools(this.scene, materials);
     this.fires = new PixelFires(this.scene, materials);
     this.blood = new PixelBlood(this.scene, materials);
   }
@@ -105,7 +107,7 @@ export class PixelStage implements GridStage {
     if (state.board !== this.board) this.showBoard(state.board, frame);
     this.canvas.light.time += seconds;
     this.crowd.draw(state.fighters, frame.figureOf, state.clock, state);
-    this.marks.draw(state.fighters, frame.sideIndex);
+    this.footPools.draw(this.footLights.follow(frame, seconds));
     this.follow(state.fighters, frame.chosen);
     this.placeCamera(state.board, seconds);
     this.canvas.light.follow(this.camera.yaw, this.camera.target);
@@ -202,7 +204,7 @@ export class PixelStage implements GridStage {
     this.ground.dispose();
     this.scenery.dispose();
     this.crowd.dispose();
-    this.marks.dispose();
+    this.footPools.dispose();
     this.fires.dispose();
     this.blood.dispose();
     this.canvas.dispose();
@@ -272,7 +274,7 @@ export class PixelStage implements GridStage {
   /** Puts new meshes in the picture: fighters' appear as their models load. */
   private listMeshes(): void {
     const standing: AbstractMesh[] = [...this.scenery.drawn, ...this.crowd.casters];
-    const seen = [...this.ground.drawn, ...standing, ...this.marks.drawn, ...this.canvas.eyes.drawn, ...this.fires.drawn, ...this.blood.drawn];
+    const seen = [...this.ground.drawn, ...standing, ...this.footPools.drawn, ...this.canvas.eyes.drawn, ...this.fires.drawn, ...this.blood.drawn];
     this.canvas.list(seen, standing, this.changed);
     this.changed = false;
   }

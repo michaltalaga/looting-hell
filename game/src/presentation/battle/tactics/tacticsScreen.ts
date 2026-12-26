@@ -13,7 +13,6 @@ import type { Unsubscribe } from "../../../domain/ports/eventBus";
 import { adminTools, forAdmin } from "../../dom/adminTools";
 import { el } from "../../dom/elements";
 import type { EngineFactory } from "../babylon/battleStage";
-import { SIDE_COLOURS } from "../babylon/markers";
 import { BattleViewport, woundMeter } from "../battleViewport";
 import type { BoardLook } from "../boardLook";
 import type { GridStage } from "../boardStage";
@@ -31,6 +30,8 @@ import "../battleScreen.css";
 import "./tactics.css";
 
 const PERCENT = 100;
+/** The colour of the player's crest, the gold their fighters' light is of. */
+const CREST_COLOUR = "#e0a43a";
 /** Held to see which hexes can be walked on and which are closed. Tab is left for a map. */
 const GROUND_KEY = "AltLeft";
 
@@ -171,7 +172,7 @@ export class TacticsScreen implements TacticalView {
     this.playEnding(seconds, shown.board);
     scene.follow?.(shown);
     const state = this.look.boardAs ? { ...shown, board: this.look.boardAs(shown.board) } : shown;
-    this.viewport.stage.draw({ state, chosen: battle.selection, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
+    this.viewport.stage.draw({ state, chosen: battle.selection, acted: battle.acted, props: scene.props, sideIndex: (sideId) => battle.sideIndex(sideId), figureOf: (fighter) => this.figureOf(fighter) });
     this.viewport.stage.drawCells(scene.space, battle.highlights);
     const { aims } = battle.highlights;
     const aimAt = (fighter: BattleFighter) => aims.find((aim) => aim.fighterId === fighter.id);
@@ -322,10 +323,9 @@ export class TacticsScreen implements TacticalView {
   }
 
   private panel(model: TacticalViewModel): HTMLElement {
-    const colour = SIDE_COLOURS[0] as string;
     return el(
       "section",
-      { className: "side-panel", attrs: { "aria-label": "Your fighters", style: `--side: ${colour}` } },
+      { className: "side-panel", attrs: { "aria-label": "Your fighters", style: `--side: ${CREST_COLOUR}` } },
       el("div", { className: "side-head" }, el("span", { className: "side-crest", attrs: { "aria-hidden": "true" } }), el("div", { className: "stack" }, el("span", { className: "side-title" }, "Your band"), el("span", { className: "side-warband" }, model.warbandName))),
       el("div", { className: "fighter-chips" }, ...model.fighters.map((fighter) => this.fighterChip(fighter))),
       el("p", { className: "tactics-enemies", attrs: { "data-testid": "enemies" } }, model.enemiesLabel),

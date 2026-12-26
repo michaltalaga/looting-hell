@@ -12,7 +12,6 @@ import { slabGround } from "../../../../src/presentation/battle/babylon/slabGrou
 import { FALLS } from "../../../../src/presentation/battle/babylon/falls";
 import { FighterCrowd } from "../../../../src/presentation/battle/babylon/fighterCrowd";
 import { InstanceBatch } from "../../../../src/presentation/battle/babylon/instanceBatch";
-import { Markers } from "../../../../src/presentation/battle/babylon/markers";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
 import { applyMood } from "../../../../src/presentation/battle/babylon/mood";
 import { placeholderShape } from "../../../../src/presentation/battle/babylon/placeholders";
@@ -470,19 +469,6 @@ describe("instance batches", () => {
   });
 });
 
-describe("markers", () => {
-  it("mark every standing fighter, and ring those chosen", () => {
-    const scene = new Scene(engine);
-    const markers = new Markers(scene);
-    const fighters = [fighterOf("a", "south"), fighterOf("b", "north"), fighterOf("c", "north", { activity: "down" })];
-    markers.draw(fighters, new Set(["a", "c"]), (sideId) => (sideId === "south" ? 0 : 1));
-    expect((scene.getMeshByName("bases") as Mesh).thinInstanceCount).toBe(2);
-    expect((scene.getMeshByName("chosen") as Mesh).thinInstanceCount).toBe(1);
-    markers.dispose();
-    expect(scene.getMeshByName("bases")).toBeNull();
-  });
-});
-
 describe("the mood", () => {
   it("makes a darker board's light dimmer and its fog thicker", () => {
     const scene = new Scene(engine);
@@ -501,7 +487,7 @@ describe("the battle stage", () => {
   const HEIGHT = 600;
   const DARK = { sky: "#102030", fog: "#203040", darkness: 90 };
   const STATE: BattleState = battleOf([fighterOf("a", "south", { at: { x: 8, z: 4 } }), fighterOf("b", "north", { at: { x: 12, z: 16 } }), fighterOf("c", "north", { at: { x: 12, z: 14 }, activity: "down" })]);
-  const frame = (state: BattleState = STATE) => ({ state, chosen: new Set(["a"]), props: [propOf("crate")], sideIndex: () => 0, figureOf: () => FIGURE });
+  const frame = (state: BattleState = STATE) => ({ state, chosen: new Set(["a"]), acted: new Set<string>(), props: [propOf("crate")], sideIndex: () => 0, figureOf: () => FIGURE });
 
   /** Draws frames until everything has loaded: a body's held parts load once the body has. */
   async function drawUntilReady(stage: BattleStage, state: BattleState = STATE) {
@@ -543,6 +529,12 @@ describe("the battle stage", () => {
     stage.draw({ ...frame(), figureOf: (fighter) => (fighter.id === "b" ? REELING : FIGURE) });
     expect(stage.isReady).toBe(true);
     expect(stage.crowd.poseOf("b", REELING)).not.toBeNull();
+    stage.dispose();
+  });
+
+  it("lights the ground at the feet of everybody still standing", async () => {
+    const stage = await readyStage();
+    expect(drawnCount(stage.scene, "foot light")).toBe(2);
     stage.dispose();
   });
 
