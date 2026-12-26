@@ -47,8 +47,12 @@ const CAMP = kind("camp", {
 });
 
 const BATTLE = kind("battle", {
-  "opening-battle": ["The battle is nailed up", 0.8],
-  "opening-deployment": ["The deployment is nailed up", 0.6],
+  "opening-bell": ["Battle opens: a bell", 0.8],
+  "opening-bell-deployment": ["Deployment: a bell", 0.6],
+  "opening-damned": ["Battle opens: the damned", 0.8],
+  "opening-damned-deployment": ["Deployment: the damned", 0.6],
+  "opening-blow": ["Battle opens: a deep blow", 0.8],
+  "opening-blow-deployment": ["Deployment: a deep blow", 0.6],
   "war-cry": ["War cry", 0.5],
   "round-drum": ["A new round", 0.5],
   deploy: ["Set down", 0.4],

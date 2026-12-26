@@ -63,17 +63,15 @@ const drum = (at: number, gain: number): Cut => ({ file: DRUMS, from: 0, to: 0.9
 const HEART = "heart/heartbeat-slow.flac";
 /** One of the two blows of a heart's beat as it is heard from inside the body: deep and dull, yet with enough over the deepest for a laptop's loudspeakers to play. */
 const heartblow = (from: number, to: number, at: number, gain: number): Cut => ({ file: HEART, from, to, at, gain, filter: `${slowed(0.82)},equalizer=f=150:width_type=q:w=1:g=8,lowpass=f=600,acompressor=threshold=0.06:ratio=4:attack=1:release=60` });
-/** What a great hall gives back of a blow: dull, and dying away with no blow of its own to be told apart. */
-const GIVEN_BACK = "lowpass=f=1400,apad=pad_dur=2,aecho=1:1:31|47|73|109|163|241|353|509|727|1013:0.4|0.38|0.35|0.31|0.27|0.22|0.17|0.12|0.07|0.04,aecho=1:0.7:19|29|41:0.5|0.4|0.3,afade=t=out:st=0.2:d=2:curve=exp";
-/** One blow of a hammer on a great nail, iron and the timber behind it, in a hall: `rate` is how heavy, lower being heavier. */
-function nailBlow(at: number, gain: number, rate: number): Cut[] {
-  const iron = { file: "wood/hammer_04.ogg", filter: slowed(rate) };
-  const timber = { file: "wood/wood_hammer_02.ogg", filter: slowed(rate * 0.8) };
-  const echo = ({ file, filter }: { file: string; filter: string }, quieter: number): Cut => ({ file, filter: `${filter},${GIVEN_BACK}`, at: at + 0.02, gain: gain - quieter });
-  return [{ ...iron, at, gain: gain - 5 }, { ...timber, at, gain }, echo(iron, 17), echo(timber, 14)];
-}
-/** When a title of a battle's opening slams down, after it is first shown (`battleSplash.css`): the first nail goes in with it. */
+/** When a title of a battle's opening slams down, after it is first shown (`battleSplash.css`): what it opens to lands with it. */
 const TITLE_SLAMS = 0.42;
+/** Seconds from one stroke of the great bell to the next, as its recording was made. */
+const STROKE = 1.34;
+/** The great bell tolling, slowed to be heavier still, each stroke dying away faster than it did under a clapper that never rests. */
+const toll = (from: number, to: number): Cut => ({ file: "bells/martinus.ogg", from, to, at: TITLE_SLAMS - 0.02, filter: `volume='0.3+0.7*exp(-2.4*mod(t,${STROKE}))':eval=frame,${slowed(0.62)},lowpass=f=3200` });
+const chant = (from: number, to: number, gain: number): Cut => ({ file: "music/catacombs-chanting.ogg", from, to, gain, filter: `${slowed(0.86)},${LESS_RUMBLE}` });
+/** One deep blow, which swells for a moment before it lands with the title. */
+const deepBlow = (file: string): Cut => ({ file, at: 0.12, filter: "highpass=f=40,bass=g=-8:f=150:w=0.6" });
 
 /** Everything the game plays, by its sound's name: a sound with several takes plays another each time, so steps and blows don't tick like a clock. */
 export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
@@ -212,7 +210,11 @@ export const RECIPES: Readonly<Record<string, readonly Recipe[]>> = {
   ],
   slam: [fading(0.6, drum(0, 0), { file: DRUMS, from: 0, to: 0.9, gain: 1, filter: slowed(0.55) })],
   "war-cry": [{ ...fading(1.4, { file: "crowd/shouting.ogg", from: 0.1, to: 3.8 }), fadeIn: 0.1 }],
-  // The parchment is nailed up, three blows for the battle and two for the deployment, a drum under them.
-  "opening-battle": [fading(0.8, ...nailBlow(TITLE_SLAMS, 0, 0.62), ...nailBlow(TITLE_SLAMS + 0.66, -2, 0.66), ...nailBlow(TITLE_SLAMS + 1.3, 1, 0.58), drum(TITLE_SLAMS, -6), drum(TITLE_SLAMS + 1.3, -5))],
-  "opening-deployment": [fading(0.8, ...nailBlow(TITLE_SLAMS, 0, 0.62), ...nailBlow(TITLE_SLAMS + 0.64, -1, 0.6), drum(TITLE_SLAMS, -6))],
+  // What battles open to, in turn, each with a drum as the title lands.
+  "opening-bell": [fading(0.7, toll(20.29, 22.82), drum(TITLE_SLAMS, -3))],
+  "opening-bell-deployment": [fading(1.4, toll(25.34, 26.74), drum(TITLE_SLAMS, -4))],
+  "opening-damned": [{ ...fading(1.2, chant(9, 12.6, 0), drum(TITLE_SLAMS, 0), drum(TITLE_SLAMS + 1.4, -5)), fadeIn: 0.25 }],
+  "opening-damned-deployment": [{ ...fading(1.2, chant(12.6, 15, -2), drum(TITLE_SLAMS, 0)), fadeIn: 0.25 }],
+  "opening-blow": [fading(1, deepBlow("horror/mid-8.flac"), { file: "horror/mid-19.flac", gain: -7, filter: slowed(0.8) }, drum(TITLE_SLAMS, 0))],
+  "opening-blow-deployment": [fading(1, deepBlow("horror/mid-3.flac"), drum(TITLE_SLAMS, 0))],
 };

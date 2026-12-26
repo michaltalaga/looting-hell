@@ -11,7 +11,7 @@ import { RECIPES } from "../../../tools/sounds/recipes";
 
 const FILES = resolve(import.meta.dirname, "../../../src/themes/lootingHell/sounds");
 const SOURCES = resolve(import.meta.dirname, "../../../../pipeline/sources/sounds");
-const { sounds, music, weapons, places, camp, buildingSite, scenery, steps, voiceOf } = LOOTING_HELL_SOUNDS;
+const { sounds, music, openings, weapons, places, camp, buildingSite, scenery, steps, voiceOf } = LOOTING_HELL_SOUNDS;
 
 describe("Looting Hell's sounds", () => {
   it("each have their files, and every file is one of a sound's", () => {
@@ -28,6 +28,7 @@ describe("Looting Hell's sounds", () => {
     const named: readonly (SoundId | null)[] = [
       ...music.camp,
       ...music.battle,
+      ...openings.flatMap(({ battle, deployment }) => [battle, deployment]),
       ...Object.values(weapons).flatMap(({ swing, fires, hit, miss }) => [swing, fires, hit, miss]),
       ...[null, "woman", "man", "skeleton", "flayer", "hellhound", "worm", "dog", "a figure nobody made"].flatMap((figure) => Object.values(voiceOf(figure))),
       ...[camp, ...Object.values(places)].flatMap(({ beds, strays }) => [...Object.keys(beds), ...strays.map(({ sound }) => sound)]),

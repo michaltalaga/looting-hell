@@ -2,7 +2,7 @@ import KEPT_FILES from "virtual:kept-files";
 import { browserSettings } from "./composition/browserSettings";
 import { composeGame } from "./composition/composeGame";
 import { composeOptions } from "./composition/composeOptions";
-import { campSounds, composeSound } from "./composition/composeSound";
+import { battleSplashes, campSounds, composeSound } from "./composition/composeSound";
 import type { PickedInjury } from "./application/debug/endByHand";
 import { ChoiceOption } from "./application/options/choiceOption";
 import type { BattleReportSource } from "./domain/ports/battleReportSource";
@@ -54,6 +54,7 @@ const settings = browserSettings(window);
 const options = composeOptions(settings, window.location.search);
 markLook(document.documentElement, options.look);
 const sounds = composeSound(window, options.sound);
+const splashesOfNext = battleSplashes(sounds);
 const fetchFromSite = (address: string, init: RequestInit) => window.fetch(address, init);
 const library = new CloudGameLibrary(fetchFromSite);
 const ownComputer = onOwnComputer(window.location);
@@ -66,7 +67,7 @@ const boardBattleCode = () => import("./tacticsOverlay");
 
 /** Missions fought turn by turn. `onReturn` is told when the player is back at camp. */
 function boardBattles(random: RepeatableRandom, injuries: readonly PickedInjury[] | null, onReturn: () => void): BattleReportSource {
-  return { fight: (roster, encounter) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { random, options, sounds, injuries, goesBack: ownComputer })).finally(onReturn) };
+  return { fight: (roster, encounter) => boardBattleCode().then(({ fightOnBoard }) => fightOnBoard(roster, encounter, { random, options, sounds, announce: splashesOfNext(), injuries, goesBack: ownComputer })).finally(onReturn) };
 }
 
 const styles = new CampStyles(campStyles(readModel), options.look);

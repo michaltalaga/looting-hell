@@ -27,8 +27,6 @@ export type GameSound =
   | "round-drum"
   | "war-cry"
   | "fall"
-  | "opening-battle"
-  | "opening-deployment"
   | "music-victory"
   | "music-defeat";
 
@@ -71,11 +69,19 @@ export interface Soundscape {
   readonly strays: readonly StraySound[];
 }
 
+/** What a battle opens to: heard as it begins, and as the deployment does. */
+export interface BattleOpening {
+  readonly battle: SoundId;
+  readonly deployment: SoundId;
+}
+
 /** Everything a theme is heard by. */
 export interface SoundTheme {
   readonly sounds: Readonly<Record<GameSound, SoundDefinition>> & Readonly<Record<SoundId, SoundDefinition>>;
   /** The music played in turn at camp, and in battle. */
   readonly music: { readonly camp: readonly SoundId[]; readonly battle: readonly SoundId[] };
+  /** What battles open to, one after another. */
+  readonly openings: readonly BattleOpening[];
   readonly weapons: Readonly<Record<string, WeaponSounds>>;
   /** What a weapon sounds like that doesn't say. */
   readonly usualWeapon: string;

@@ -60,7 +60,7 @@ const trial = composeTrial({
   finish: () => window.location.reload(),
 });
 const sounds = composeSound(window, sound);
-const splash = { ...browserSplash(window), announce: battleSplashes(sounds) };
+const splash = { ...browserSplash(window), announce: battleSplashes(sounds)() };
 screen.openWith({ place: place.name, ...splash });
 screen.endWith(splash);
 screen.offerOptions(new OptionsTray({ pace, sound }).element);

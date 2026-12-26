@@ -31,6 +31,11 @@ export const LOOTING_HELL_SOUNDS: SoundTheme = {
     camp: ["music-camp-silence", "music-camp-chant", "music-camp-confined"],
     battle: ["music-battle-apocalypse", "music-battle-ancient-evil", "music-battle-catacombs"],
   },
+  openings: [
+    { battle: "opening-bell", deployment: "opening-bell-deployment" },
+    { battle: "opening-damned", deployment: "opening-damned-deployment" },
+    { battle: "opening-blow", deployment: "opening-blow-deployment" },
+  ],
   weapons: WEAPONS,
   usualWeapon: USUAL_WEAPON,
   voiceOf(figureId) {

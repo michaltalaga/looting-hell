@@ -1,39 +1,48 @@
 import type { SoundPlayer } from "../../application/sound/soundPlayer";
-import type { SoundId } from "../../domain/model/sound";
+import type { SoundTheme } from "../../domain/model/sound";
+import type { RandomSource } from "../../domain/ports/randomSource";
+import { rollBetween } from "../../domain/ports/randomSource";
 import type { EndingMoment } from "../battle/ending/endingTimeline";
 import type { OpeningMoment } from "../battle/opening/openingTimeline";
 
 /** Seconds from the start of an ending's title until it has slammed down (`battleSplash.css`). */
 const TITLE_SLAMS = 0.42;
-const OPENING = ["opening-battle", "opening-deployment"] as const;
+
+export type SplashListener = (moment: OpeningMoment | EndingMoment) => void;
 
 /**
- * What is heard as a battle opens and ends, its music with it: its edict is nailed up, the battle's music from the
- * deployment on, quiet as the last fighter falls, then the slam of the title and the music of whoever won.
+ * What is heard as battles open and end, their music with it: one of the theme's openings, the battle's music from the
+ * deployment on, quiet as the last fighter falls, then the slam of the title and the music of whoever won. Asked for
+ * anew for each battle, as the openings take turns, beginning with any of them.
  */
-export function splashSounds(player: SoundPlayer, battleMusic: readonly SoundId[]): (moment: OpeningMoment | EndingMoment) => void {
-  player.prepare([...OPENING, "slam"]);
-  return ({ type }) => {
-    switch (type) {
-      case "battleBegins":
-        player.play("opening-battle");
-        break;
-      case "deploymentBegins":
-        player.play("opening-deployment");
-        player.music(battleMusic);
-        break;
-      case "openingSkipped":
-        for (const sound of OPENING) player.hush(sound);
-        player.music(battleMusic);
-        break;
-      case "lastFall":
-      case "leavingField":
-        player.music([]);
-        break;
-      case "victory":
-      case "defeat":
-        player.play("slam", { after: TITLE_SLAMS });
-        player.music([`music-${type}`], "once");
-    }
+export function splashSounds(player: SoundPlayer, { openings, music }: Pick<SoundTheme, "openings" | "music">, random: RandomSource): () => SplashListener {
+  let turn = rollBetween(random, 0, openings.length - 1);
+  return () => {
+    const opening = openings[turn++ % openings.length];
+    const heard = opening ? [opening.battle, opening.deployment] : [];
+    player.prepare([...heard, "slam"]);
+    return ({ type }) => {
+      switch (type) {
+        case "battleBegins":
+          if (opening) player.play(opening.battle);
+          break;
+        case "deploymentBegins":
+          if (opening) player.play(opening.deployment);
+          player.music(music.battle);
+          break;
+        case "openingSkipped":
+          for (const sound of heard) player.hush(sound);
+          player.music(music.battle);
+          break;
+        case "lastFall":
+        case "leavingField":
+          player.music([]);
+          break;
+        case "victory":
+        case "defeat":
+          player.play("slam", { after: TITLE_SLAMS });
+          player.music([`music-${type}`], "once");
+      }
+    };
   };
 }

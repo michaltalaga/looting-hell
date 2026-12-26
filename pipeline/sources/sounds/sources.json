@@ -279,11 +279,6 @@
     "page": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
     "downloaded": "2026-12-25",
     "files": {
-      "wood/hammer_04.ogg": {
-        "download": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
-        "fileInDownload": "hammer_04.ogg",
-        "sha256": "7fd6d4ab5a7fe6e0993b99fe91010271548bd319a50237f16120a431040ae169"
-      },
       "wood/wood_hammer_01.ogg": {
         "download": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
         "fileInDownload": "wood_hammer_01.ogg",
@@ -925,6 +920,46 @@
       "heart/heartbeat-slow.flac": {
         "download": "https://opengameart.org/sites/default/files/heartbeat_slow_0.wav",
         "sha256": "ce5d2bbe4c9e2a8843fc76419070b9e88f71b2aa4ba7226a5f50a6b45d13be60",
+        "packed": "as FLAC, which loses nothing"
+      }
+    }
+  },
+  "martinus-bell": {
+    "name": "Tonaufnahme der Martinus-Glocke (cast 1559), St. Martin, Lorch am Rhein",
+    "by": "RichHein",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://commons.wikimedia.org/wiki/File:St._Martin_Lorch_Glocke-2-Martinus.ogg",
+    "downloaded": "2026-12-26",
+    "files": {
+      "bells/martinus.ogg": {
+        "download": "https://upload.wikimedia.org/wikipedia/commons/1/14/St._Martin_Lorch_Glocke-2-Martinus.ogg",
+        "sha256": "49887db586100deb5d08104c24b587332c8bad3c048d439782354690c7003107"
+      }
+    }
+  },
+  "horror-hits": {
+    "name": "Horror Hit Soundpack 1",
+    "by": "psychhead_",
+    "licence": "CC0 1.0 Universal (public domain dedication)",
+    "page": "https://opengameart.org/content/horror-hit-soundpack-1",
+    "downloaded": "2026-12-26",
+    "files": {
+      "horror/mid-3.flac": {
+        "download": "https://opengameart.org/sites/default/files/horror_hit_soundpack_1.zip",
+        "fileInDownload": "Horror Hit Soundpack 1/Sound/Pitches/Mid/Mid 3.wav",
+        "sha256": "f1875eb7d28ed636085248f42c0f49aa1403b14a1553b28a6f3c439597be4ab3",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "horror/mid-8.flac": {
+        "download": "https://opengameart.org/sites/default/files/horror_hit_soundpack_1.zip",
+        "fileInDownload": "Horror Hit Soundpack 1/Sound/Pitches/Mid/Mid 8.wav",
+        "sha256": "5346607fb731bafbfb2ac38f0c2438d00a74300a41333714b67b93bb75f94233",
+        "packed": "as FLAC, which loses nothing"
+      },
+      "horror/mid-19.flac": {
+        "download": "https://opengameart.org/sites/default/files/horror_hit_soundpack_1.zip",
+        "fileInDownload": "Horror Hit Soundpack 1/Sound/Pitches/Mid/Mid 19.wav",
+        "sha256": "b4fe6947f56fcf08b048422b0a793b31e77e64c29d3abb5c18cb1fb7b9aa593d",
         "packed": "as FLAC, which loses nothing"
       }
     }
