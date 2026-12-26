@@ -14,8 +14,8 @@ import type { ModelUrl } from "../presentation/battle/modelCatalogue";
 import { pixelFigureOf } from "../presentation/battle/pixelFigure";
 import { DRAWN_ID, PIXEL_SIZES } from "./pixelSizes";
 
-/** Where the looks' pictures are served from, beside the page. */
-const PICTURE_FOLDER = "textures/boards";
+/** Where the looks' pictures are served from. */
+export const BOARD_PICTURES = "/textures/boards";
 
 /** What the looks are drawn with: the made models. */
 export interface LookSources {
@@ -61,7 +61,7 @@ export function boardLooks({ read, modelUrl }: LookSources, { setting, drawnSett
   const in3D = (id: string, name: string, dressedAs: Setting3D): BoardLook => ({
     id,
     name,
-    picture: `${PICTURE_FOLDER}/${id}.webp`,
+    picture: `${BOARD_PICTURES}/${id}.webp`,
     stage: (engine) =>
       new GridBattleStage(engine, read, smoothModels(modelUrl), {
         surfaces: (scene) => new TexturedSurfaces(scene, TEXTURE_FOLDER, new FlatSurfaces(scene)),
@@ -74,7 +74,7 @@ export function boardLooks({ read, modelUrl }: LookSources, { setting, drawnSett
     ...pixels.map(({ pixelSize, lens, id, name }): BoardLook => ({
       id: `pixel-${pixelSize}${id}`,
       name: `Pixel ${pixelSize}${name}`,
-      picture: `${PICTURE_FOLDER}/pixel-${pixelSize}${id}.webp`,
+      picture: `${BOARD_PICTURES}/pixel-${pixelSize}${id}.webp`,
       stage: (engine) => new PixelStage(engine, read, modelUrl, { pixelSize, lens }, sights),
       figureOf: (order) => pixelFigureOf(order, modelUrl),
     })),

@@ -57,7 +57,7 @@ export class TexturedSurfaces implements SurfaceLook {
   private readonly textures = new Map<string, Texture>();
   private readonly materials = new Map<string, PBRMaterial>();
 
-  /** `folder` is where the texture files are served, such as `textures/surfaces`. */
+  /** `folder` is where the texture files are served, such as `/textures/surfaces`. */
   constructor(scene: Scene, folder: string, plain: SurfaceLook) {
     this.scene = scene;
     this.folder = folder;

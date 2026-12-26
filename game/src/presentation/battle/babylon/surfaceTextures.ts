@@ -20,8 +20,8 @@ export type SurfaceTexture = keyof typeof SURFACE_TEXTURES;
 export const TEXTURE_MAPS = ["albedo", "normal"] as const;
 export type TextureMap = (typeof TEXTURE_MAPS)[number];
 
-/** Where the textures are served from, beside the page. */
-export const TEXTURE_FOLDER = "textures/surfaces";
+/** Where the textures are served from, whatever page asks: the content editor's is not at the site's root. */
+export const TEXTURE_FOLDER = "/textures/surfaces";
 
 export function textureFile(texture: SurfaceTexture, map: TextureMap): string {
   return `${texture}-${map}.png`;

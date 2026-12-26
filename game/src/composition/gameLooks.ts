@@ -1,8 +1,8 @@
 import type { LookChoice } from "../application/options/gameLook";
 import { DRAWN_ID, PIXEL_SIZES, pixelStyleId } from "./pixelSizes";
 
-/** Where the looks' pictures, taken in the camp itself, are served from, beside the page. */
-const PICTURE_FOLDER = "textures/camp";
+/** Where the looks' pictures, taken in the camp itself, are served from. */
+const PICTURE_FOLDER = "/textures/camp";
 
 const look = (id: string, name: string): LookChoice => ({ id, name, picture: `${PICTURE_FOLDER}/${id}.webp` });
 
