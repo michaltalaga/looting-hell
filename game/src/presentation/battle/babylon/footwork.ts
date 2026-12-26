@@ -23,8 +23,8 @@ const TURNED_BY_A_STEP = 1.4;
 const EITHER_WAY = 2.4;
 /** They would rather turn to their right, 1, than to their left, -1: as they stand, with their left foot ahead, that keeps them on the spot. */
 const ROUNDS = [1, -1] as const;
-/** Steps may be drawn out or shortened to between these shares of whole ones, so that the last one ends where somebody is bound. */
-const LENGTHS = { shortest: 0.35, longest: 1.15 } as const;
+/** Steps may be drawn out or shortened to between these shares of whole ones, so that the last one ends where somebody is bound; to a place not half a step away, shorter still. */
+const LENGTHS = { least: 0.15, shortest: 0.35, longest: 1.15 } as const;
 /** Near enough to where somebody was bound, in metres, and to the way they are to face, in radians. */
 const NEAR_ENOUGH = 0.05;
 const FACES_IT = 0.08;
@@ -68,6 +68,8 @@ export interface Gait {
   readonly heading?: number;
   /** Where they pass before they come to their way, with nothing about that they could walk into: their steps there are always the same, and worked out only once. */
   readonly past?: readonly Spot[];
+  /** Whether they go straight ahead, and come out as far aside of where they are bound as their feet bring them. */
+  readonly isStraight?: boolean;
 }
 
 /** Where a foot is from between the two, across and ahead, in metres. */
@@ -84,7 +86,7 @@ interface Foot {
  * Where none ends near enough, there is only the one that comes nearest.
  */
 export function* walksAlong(legs: Legs, from: Placed, corners: readonly Spot[], gait: Gait): Generator<readonly Footing[] | null, void> {
-  const { past = [] } = gait;
+  const { past = [], isStraight = false } = gait;
   const goal = corners.at(-1);
   const stride = strideIn(legs.walking.body.joints, legs.walking.rows);
   if (!goal) return yield [{ ...from, round: 0, share: 0 }];
@@ -97,6 +99,7 @@ export function* walksAlong(legs: Legs, from: Placed, corners: readonly Spot[], 
   const start = beginning.at(-1) ?? from;
   const before = way.at(-2) ?? start;
   const far = way.reduce((sum, { x, z }, index) => sum + Math.hypot(x - (way[index - 1] ?? start).x, z - (way[index - 1] ?? start).z), 0);
+  const shortest = far < stride / 4 ? LENGTHS.least : LENGTHS.shortest;
   const ends = Math.atan2(goal.x - before.x, goal.z - before.z);
   const [along, across] = [Math.sin(ends), Math.cos(ends)];
   let best: { readonly footings: readonly Footing[]; readonly by: number } | null = null;
@@ -115,7 +118,8 @@ export function* walksAlong(legs: Legs, from: Placed, corners: readonly Spot[], 
       hadToChoose ||= walk.hadToChoose;
       const last = footings.at(-1) ?? from;
       const misses = { x: goal.x - last.x, z: goal.z - last.z };
-      const by = Math.hypot(misses.x, misses.z) + Math.max(0, Math.abs(turnOf((gait.heading ?? last.heading) - last.heading)) - FACES_IT);
+      const short = misses.x * along + misses.z * across;
+      const by = (isStraight ? Math.abs(short) : Math.hypot(misses.x, misses.z)) + Math.max(0, Math.abs(turnOf((gait.heading ?? last.heading) - last.heading)) - FACES_IT);
       if (!best || by < best.by) best = { footings, by };
       if (by < NEAR_ENOUGH) {
         [isFound, endsThere] = [true, true];
@@ -123,9 +127,8 @@ export function* walksAlong(legs: Legs, from: Placed, corners: readonly Spot[], 
         break;
       }
       // Whoever fell short takes longer steps the next time, and whoever ended beside it aims as far to its other side.
-      const short = misses.x * along + misses.z * across;
-      length = Math.max(LENGTHS.shortest, Math.min(LENGTHS.longest, length + short / far));
-      aim = { x: aim.x + misses.x - short * along, z: aim.z + misses.z - short * across };
+      length = Math.max(shortest, Math.min(LENGTHS.longest, length + short / far));
+      if (!isStraight) aim = { x: aim.x + misses.x - short * along, z: aim.z + misses.z - short * across };
     }
     if (!endsThere) yield null;
   }
