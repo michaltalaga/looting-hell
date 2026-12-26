@@ -45,29 +45,29 @@ def counter(x: float, y: float, long: float, seed: int) -> list[Part]:
 
 
 def fence_1() -> Prop:
-    """A handcart with a cover over it, everything on it somebody else's."""
+    """A handcart with a cover over it, everything on it somebody else's. One comes in behind the counter from its left."""
     parts = counter(0.0, -0.35, 2.3, 10)
-    parts += [beam((x, y, 0), (x + 0.02, y, high), 0.10, 0.10, "dark_wood", 60 + index, cuts=1, bend=0.015, ends=("sawn", "sharp")) for index, (x, y, high) in enumerate(((-1.3, -0.75, 2.25), (1.3, -0.75, 2.2), (-1.3, 0.95, 2.75), (1.3, 0.95, 2.7)))]
-    parts += [cloth_between([(x, 1.05, 2.68) for x in np.linspace(-1.55, 1.55, 9)], [(x, -1.10, 2.10) for x in np.linspace(-1.6, 1.6, 9)], "gold_stripes", 66, 4, 0.05, 0.10)]
-    parts += boards((-1.3, 0.92, 0.1), (2.6, 0, 0), (0, 0, 2.3), 12, 0.04, "dark_wood", 70, 0.10, 0.10, (4,), (8,))
+    parts += [beam((x, y, 0), (x + 0.02, y, high), 0.10, 0.10, "dark_wood", 60 + index, cuts=1, bend=0.015, ends=("sawn", "sharp")) for index, (x, y, high) in enumerate(((-1.3, -0.75, 2.25), (1.3, -0.75, 2.2), (-1.3, 1.30, 2.75), (1.3, 1.30, 2.7)))]
+    parts += [cloth_between([(x, 1.40, 2.68) for x in np.linspace(-1.55, 1.55, 9)], [(x, -1.10, 2.10) for x in np.linspace(-1.6, 1.6, 9)], "gold_stripes", 66, 4, 0.05, 0.10)]
+    parts += boards((-1.3, 1.27, 0.1), (2.6, 0, 0), (0, 0, 2.3), 12, 0.04, "dark_wood", 70, 0.10, 0.10, (4,), (8,))
     parts += [part for index, (x, size) in enumerate(((-0.95, 1.0), (-0.70, 0.8), (0.95, 1.1))) for part in candlestick((x, -0.42, 0.94), size, 90 + 5 * index)]
     parts += [goblet((x, -0.52, 0.94), 110 + index, "silver" if index % 2 else "gilt") for index, x in enumerate((-0.40, -0.22, 0.02))] + [coins((0.42, -0.40, 0.92), 0.20, 0.09, 116)]
-    parts += saint((1.75, -0.55, 0.02), 1.25, turned((14, 0, -18)), 118) + chest((-1.75, -0.75, 0), 14, 122, 0.8, True) + chest((0.7, 0.45, 0), 0, 140, 0.9)
+    parts += saint((1.75, -0.55, 0.02), 1.25, turned((14, 0, -18)), 118) + chest((-1.75, -0.75, 0), 14, 122, 0.8, True) + chest((0.75, 0.85, 0), 0, 140, 0.9)
     parts += hung((-1.28, -0.95, 2.2), lantern((0, 0, 0), 150), 0.12, 158) + skulls([(1.35, -1.05, 0.12)], 160)
     parts += [remains.rag(((-0.95, -0.72, 0.92), (0.15, -0.72, 0.92)), 0.62, "red_cloth", 164, 6, 4, 0.03, ragged=0.3)]
-    parts += [part for index, x in enumerate((-0.6, 0.0, 0.6)) for part in blade((x, 0.86, 1.95), (0.1, 0, -1), 170 + index)]
+    parts += [part for index, x in enumerate((-0.6, 0.0, 0.6)) for part in blade((x, 1.21, 1.95), (0.1, 0, -1), 170 + index)]
     return Prop(parts, 1024, crooked((0.02, -0.01), 0.0, (0, 1), 1.6, 0.05, 71), mud=0.45, moss=0.1, shade_reach=0.5)
 
 
 def fence_2() -> Prop:
-    """A lock-up built of doors, nothing in it asked about, and a gibbet to say what happens to thieves."""
+    """A lock-up built of doors, nothing in it asked about, and a gibbet to say what happens to thieves. One comes in between the counter and the wall on its right."""
     wide, deep = 2.35, 1.35
     parts = planked((0, 0.55 + deep, 0), BACK, 2 * wide, 0.0, 2.7, 2.7, 12, 10, "dark_wood")
     for index, side in enumerate((LEFT, RIGHT)):
         parts += planked((side[0] * wide, 0.55, 0), side, 2 * deep, 0.0, 2.7, 4.0, 7, 30 + index * 10, "dark_wood")
     parts += [beam((x * wide, 0.55 + y * deep, 0), (x * wide, 0.55 + y * deep, 2.75), 0.20, 0.20, "dark_wood", 60 + x + 3 * y, cuts=1) for x in (-1, 1) for y in (-1, 1)] + [beam((-wide - 0.1, 0.55 - deep, 2.65), (wide + 0.1, 0.55 - deep, 2.62), 0.22, 0.20, "dark_wood", 66, cuts=2)]
     parts += roof(wide + 0.35, deep + 0.4, 2.55, 4.15, 6, "shingle", 70, ((2, 3), (3, 3)), 9, 0.55) + ridge_spikes((-wide - 0.3, 0.55, 4.2), (wide + 0.3, 0.55, 4.2), 11, 0.3, 90)
-    parts += counter(-0.35, -0.75, 3.2, 100) + [cloth_between([(x, -0.75, 2.62) for x in np.linspace(-2.4, 2.4, 13)], [(x, -1.95, 2.10) for x in np.linspace(-2.45, 2.45, 13)], "gold_stripes", 150, 3, 0.05, 0.12)]
+    parts += counter(-0.5, -0.75, 3.2, 100) + [cloth_between([(x, -0.75, 2.62) for x in np.linspace(-2.4, 2.4, 13)], [(x, -1.95, 2.10) for x in np.linspace(-2.45, 2.45, 13)], "gold_stripes", 150, 3, 0.05, 0.12)]
     parts += [beam((x, -1.85, 0), (x, -1.85, 2.18), 0.09, 0.09, "dark_wood", 152 + index, cuts=1) for index, x in enumerate((-2.35, 2.35))]
     # Shelves lit from below, crammed.
     parts += [beam((-2.1, 1.55, high), (2.1, 1.55, high), 0.42, 0.05, "wood", 156 + index, (0, 0, 1), cuts=1) for index, high in enumerate((0.75, 1.35, 1.95))]
@@ -81,12 +81,12 @@ def fence_2() -> Prop:
                 parts.append(goblet((x, 1.48, high), seed, "gilt"))
             elif pick == 2:
                 parts.append(lathe([(0.10, 0.0), (0.15, 0.12), (0.10, 0.26), (0.06, 0.30), (0.08, 0.34), (0.0, 0.34)], "silver" if level else "bronze", 8, (x, 1.5, high), seed=seed))
-    parts += [part for index, (x, size) in enumerate(((-1.65, 1.2), (-1.35, 0.9), (0.95, 1.2))) for part in candlestick((x, -0.80, 0.94), size, 300 + 5 * index)]
-    parts += [goblet((x, -0.95, 0.94), 320 + index, "silver" if index % 2 else "gilt") for index, x in enumerate((-1.0, -0.8, -0.55, 0.55))] + [coins((-0.05, -0.80, 0.92), 0.30, 0.13, 326)]
-    parts += saint((2.15, -1.05, 0.02), 1.6, turned((12, 0, -14)), 330) + saint((2.85, -0.75, 0.02), 1.15, turned((12, 0, -30)), 334) + chest((-2.55, -1.35, 0), 18, 340, 1.0, True) + chest((-2.95, -0.55, 0), 40, 352, 0.75) + chest((-2.6, -0.5, 0.0), -10, 360, 0.7)
+    parts += [part for index, (x, size) in enumerate(((-1.8, 1.2), (-1.5, 0.9), (0.8, 1.2))) for part in candlestick((x, -0.80, 0.94), size, 300 + 5 * index)]
+    parts += [goblet((x, -0.95, 0.94), 320 + index, "silver" if index % 2 else "gilt") for index, x in enumerate((-1.15, -0.95, -0.7, 0.4))] + [coins((-0.2, -0.80, 0.92), 0.30, 0.13, 326)]
+    parts += saint((3.0, -1.0, 0.02), 1.6, turned((12, 0, -14)), 330) + saint((0.45, -1.28, 0.02), 0.85, turned((10, 0, 6)), 334) + chest((-2.55, -1.35, 0), 18, 340, 1.0, True) + chest((-2.95, -0.55, 0), 40, 352, 0.75) + chest((-2.6, -0.5, 0.0), -10, 360, 0.7)
     parts += hung((0.0, -0.75, 2.6), lantern((0, 0, 0), 370, 1.2), 0.15, 378) + hung((-2.1, -1.85, 2.15), lantern((0, 0, 0), 380), 0.10, 388)
     parts += [beam((3.0, 0.4, 0), (3.02, 0.4, 3.9), 0.18, 0.18, "dark_wood", 390, cuts=2), beam((2.9, 0.45, 3.75), (3.05, -0.85, 3.85), 0.15, 0.15, "dark_wood", 391, (0, 0, 1), cuts=0)] + remains.cage((3.04, -0.75, 3.7), 1.5, 0.62, 392)
-    parts += skulls([(1.35, -1.25, 0.13), (-1.95, -1.6, 0.12)], 400) + [remains.rag(((-1.75, -1.12, 0.92), (-0.35, -1.12, 0.92)), 0.65, "red_cloth", 404, 7, 4, 0.03, ragged=0.3)]
+    parts += skulls([(-0.25, -1.35, 0.13), (-1.95, -1.6, 0.12)], 400) + [remains.rag(((-1.9, -1.12, 0.92), (-0.5, -1.12, 0.92)), 0.65, "red_cloth", 404, 7, 4, 0.03, ragged=0.3)]
     return Prop(parts, 1024, crooked((-0.015, 0.0), 0.16, (2.6, 4.2), 2.5, 0.06, 73), mud=0.45, moss=0.25, shade_reach=0.6)
 
 

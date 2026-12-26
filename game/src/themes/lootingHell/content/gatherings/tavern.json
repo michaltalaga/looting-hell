@@ -14,7 +14,7 @@
     { "model": "camp/dice-barrel", "x": 6.7, "z": -2.2, "turn": 30 },
     { "model": "camp/mission-board", "x": -4.9, "z": 7.0, "turn": 14, "opens": "missions" },
     { "model": "props/grim-lamp-post", "x": -10.6, "z": 4.4, "turn": 0 },
-    { "model": "props/grim-cart", "x": -16.8, "z": -3.8, "turn": 70 },
+    { "model": "props/grim-cart", "x": -17.9, "z": -3.9, "turn": 70 },
     { "model": "props/grim-barrel", "x": 10.0, "z": -0.4, "turn": 0 },
     { "model": "props/grim-crate", "x": 11.1, "z": 0.3, "turn": 24 },
     { "model": "props/grim-barrel", "x": 10.7, "z": -1.2, "turn": 0 }
@@ -27,7 +27,7 @@
     "dice": { "x": -0.2, "z": -3.9 },
     "cask": { "x": 6.7, "z": -2.2 },
     "front": { "x": -5.0, "z": -3.0 },
-    "bridge": { "x": 0.4, "z": 6.2 },
+    "bridge": { "x": 1.9, "z": 6.2 },
     "bar": { "x": 7.4, "z": 4.6 }
   },
   "seats": [
@@ -44,8 +44,8 @@
     { "group": "front", "x": -4.2, "z": -3.2, "doing": "fold-arms", "alone": "fold-arms" },
     { "group": "bar", "x": 6.6, "z": 3.6, "doing": "drink", "alone": "drink", "turn": 150 },
     { "group": "long", "x": -4.2, "z": 0.7, "doing": "sit-talk", "alone": "sit", "turn": 190 },
-    { "group": "bridge", "x": -0.5, "z": 6.0, "doing": "talk", "alone": "lean" },
-    { "group": "bridge", "x": 1.2, "z": 6.4, "doing": "nod", "alone": "stand" },
+    { "group": "bridge", "x": 1.1, "z": 5.9, "doing": "talk", "alone": "lean" },
+    { "group": "bridge", "x": 2.7, "z": 6.4, "doing": "nod", "alone": "stand" },
     { "group": "dice", "x": -0.3, "z": -5.3, "doing": "stand", "alone": "stand", "turn": 180 },
     { "group": "cask", "x": 6.6, "z": -3.6, "doing": "nod", "alone": "stand", "turn": 175 },
     { "group": "front", "x": -5.2, "z": -4.6, "doing": "refuse", "alone": "stand" },
@@ -55,10 +55,10 @@
     { "group": "front", "x": -6.8, "z": -3.7, "doing": "nod", "alone": "stand" }
   ],
   "beds": [
-    { "x": -9.6, "z": -0.6, "turn": 28 },
-    { "x": -8.1, "z": -0.3, "turn": 28 },
-    { "x": -11.1, "z": -0.9, "turn": 28 },
-    { "x": -12.6, "z": -1.2, "turn": 28 }
+    { "x": -8.6, "z": -0.2, "turn": 28 },
+    { "x": -11.0, "z": -0.8, "turn": 28 },
+    { "x": -13.4, "z": -1.4, "turn": 28 },
+    { "x": -15.8, "z": -2.0, "turn": 28 }
   ],
   "villagers": [
     { "villager": "ragpicker", "x": 11.6, "z": -1.9, "turn": 170, "doing": "crouch" },

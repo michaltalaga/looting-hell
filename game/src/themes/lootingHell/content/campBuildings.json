@@ -2,7 +2,7 @@
   "bonesetters-tent": {
     "models": 2,
     "keepers": [{ "villager": "bonesetter", "x": 0.7, "out": 2.3, "turn": -10, "doing": "stand", "tends": true }],
-    "beds": [{ "x": 2.2, "out": 3.6, "turn": 0 }, { "x": 3.6, "out": 3.2, "turn": 0 }, { "x": 0.8, "out": 4.0, "turn": 0 }, { "x": 5.0, "out": 2.8, "turn": 0 }, { "x": -2.4, "out": 3.9, "turn": 0 }],
+    "beds": [{ "x": 5.2, "out": 2.8, "turn": 0 }, { "x": 2.8, "out": 3.5, "turn": 0 }, { "x": 0.4, "out": 4.2, "turn": 0 }, { "x": -2.0, "out": 4.7, "turn": 0 }, { "x": -4.4, "out": 4.5, "turn": 0 }],
     "posts": [{ "x": -0.6, "out": 2.4, "turn": 20, "doing": "stand", "suits": ["hag", "camp-follower"] }]
   },
   "bell-of-alarms": {
@@ -22,7 +22,7 @@
   },
   "fences-stall": {
     "models": 2,
-    "keepers": [{ "villager": "fence", "x": -0.5, "out": -0.4, "turn": 0, "doing": "talk", "levels": [1] }, { "villager": "fence", "x": -0.2, "out": 0.3, "turn": 0, "doing": "talk", "levels": [2] }],
+    "keepers": [{ "villager": "fence", "x": -0.45, "out": -0.55, "turn": 0, "doing": "talk", "levels": [1] }, { "villager": "fence", "x": -0.2, "out": 0.3, "turn": 0, "doing": "talk", "levels": [2] }],
     "posts": [{ "x": 0.9, "out": 2.0, "turn": -147, "doing": "talk", "suits": ["looter", "rioter"] }]
   },
   "reliquary": {
