@@ -13,6 +13,7 @@ import { BED_MOVES } from "../../../../src/presentation/camp/onFoot/upAndDown";
 import { graveOf } from "../../../../src/presentation/camp/road/cemetery";
 import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
 import type { Room } from "../../../../src/presentation/camp/road/missionBoard";
+import { aboveOf } from "../../../../src/presentation/camp/road/campView";
 import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
 import type { SheetSight } from "../../../../src/presentation/dom/board/missionBoardView";
 import { POSES } from "../../../../src/presentation/camp/road/poses";
@@ -995,7 +996,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     whereabouts.view = { x: -2, z: 22, up: 1, away: 10, turn: 0, tilt: 0.3 };
     scene.show(CAMP);
     await draw();
-    expect(camera().position.z).toBeCloseTo(22 - 10 * Math.cos(0.3), 1);
+    expect(camera().position.z).toBeCloseTo(22 - 10 * Math.cos(aboveOf({ tilt: 0.3, away: 10 })), 1);
     expect(camera().position.x).toBeCloseTo(-2, 1);
   });
 

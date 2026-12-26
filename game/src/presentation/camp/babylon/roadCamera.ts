@@ -1,6 +1,6 @@
 import { Matrix, Ray, TargetCamera, Vector3 } from "@babylonjs/core";
 import type { Scene } from "@babylonjs/core";
-import { allowed, apartFrom, between, COMING_IN, ENTRANCE, held, lookingAt, movedBy, nearerBy, NEAREST, overGraves, shareOf, turnedBy, watching } from "../road/campView";
+import { aboveOf, allowed, apartFrom, between, COMING_IN, ENTRANCE, held, lookingAt, movedBy, nearerBy, overGraves, turnedBy, watching } from "../road/campView";
 import type { CampView, Gaze, SpotSeen } from "../road/campView";
 import type { Lookout as Spot } from "../road/missionBoard";
 import type { GroundPoint } from "../road/ground";
@@ -8,8 +8,6 @@ import { GATE_FOOT } from "../road/roadPlan";
 import type { RoadPlan } from "../road/roadPlan";
 import type { Whereabouts } from "../road/whereabouts";
 
-/** From as far off as they came in, the viewer looks past the band to the gate: so much higher than at what they look at, in radians. Near to it, they look straight at it. */
-const LOOKS_PAST = 0.213;
 /** Whoever watches something for longer stops where they see it whole: no nearer than the first of these, in metres, and further back by such steps until it fills no more than this share of the room it has in the picture, or they are as far as they go. */
 const WATCHED = { from: 15, step: 0.5, most: 40, fills: 0.86 } as const;
 /** So many times over the viewer's gaze is set right by how far off the middle they still see something: a gaze straight at it is off by a little, as what is nearer looks larger. */
@@ -20,6 +18,10 @@ const FELT = 5;
 const LEAST_HIGH = 2.1;
 const OVER_HUMPS = 1;
 const BEFORE_THE_GATE = 2;
+/** What the viewer looks at is lost to them further down in the picture than this share of the way from its middle to its lower edge: they stand high over something then. */
+const LOST_UNDER = 0.75;
+/** Where the viewer would lose what they go up to, they go on past what is in the way, by so many notches of a wheel at a time, and by so many at most: all the way there. */
+const PAST = { step: 0.5, most: 12 } as const;
 /** How high the picture opens, in radians, on a screen wide enough; on a narrow one it opens until this much shows to each side of the band, in metres, but no more than this. */
 const OPENING = { usual: 0.67, half: 9.5, most: 1.25 } as const;
 /** How quickly the viewer comes to where they are bound: this share of the way is left after a second when they are taken there, and when the player moves them by hand. */
@@ -111,19 +113,23 @@ export class RoadCamera {
     this.steer(movedBy(this.bound, right, on));
   }
 
-  /** Has the viewer look from further to the side, more than 0 to see what is on the right, and from higher, in radians. */
+  /** Has the viewer look from further to the side, more than 0 to see what is on the right, and from higher, in radians; no further to the side than what they look at is seen from. */
   look(turn: number, tilt: number): void {
-    this.steer(turnedBy(this.bound, turn, tilt));
+    const turned = turnedBy(this.bound, turn, tilt);
+    this.steer(this.sees(this.bound) && !this.sees(turned) ? turnedBy(this.bound, 0, tilt) : turned);
   }
 
-  /** Goes so many notches of a wheel nearer to a point, or to what the viewer looks at, or further back. */
+  /** Goes so many notches of a wheel nearer to a point, or to what the viewer looks at, or further back; at once past whatever they would have to look over, and no nearer where that is all there is. */
   nearer(notches: number, to: Vector3 | null): void {
-    this.steer(nearerBy(this.bound, notches, to && this.spotAt(to)));
+    const nearerStill = (more: number) => nearerBy(this.bound, notches + more, to && this.spotAt(to));
+    const isLost = notches > 0 && this.sees(this.bound) && !this.sees(nearerStill(0));
+    this.steer(isLost ? (this.pastWhatHides(nearerStill) ?? this.bound) : nearerStill(0));
   }
 
   /** Walks to where something on the ground is seen from near. */
   see(at: GroundPoint): void {
-    this.goTo(lookingAt(this.bound, at));
+    const view = lookingAt(this.bound, at);
+    this.goTo(this.pastWhatHides((more) => nearerBy(view, more, null)) ?? view);
   }
 
   /** Walks to where the graves dug last are seen. */
@@ -276,15 +282,27 @@ export class RoadCamera {
     this.byHand = true;
   }
 
+  /** The first view on the way nearer in which the viewer sees what they go up to; `nearer`: the view so many notches further on. */
+  private pastWhatHides(nearer: (more: number) => CampView): CampView | undefined {
+    return Array.from({ length: PAST.most / PAST.step + 1 }, (_, step) => nearer(step * PAST.step)).find((view) => this.sees(view));
+  }
+
+  /** Whether the viewer has what they look at in the picture, not lost under it as they stand high over something. */
+  private sees(view: CampView): boolean {
+    const { eye, aim, down } = this.poseFor(allowed(view, this.reach));
+    return Math.atan2(eye.y - aim.y, Math.hypot(aim.x - eye.x, aim.z - eye.z)) - down < (LOST_UNDER * this.camera.fov) / 2;
+  }
+
+  /** The viewer stands over what they look at by the view alone, so they rise with the ground. Whatever has them stand higher still changes how high they are, never how far down they look. */
   private poseFor(view: CampView): Pose {
     const { x, z, up, away, turn, tilt, gaze } = view;
-    const level = away * Math.cos(tilt);
-    const at = { x: x - Math.sin(turn) * level, z: Math.min(z - Math.cos(turn) * level, GATE_FOOT - BEFORE_THE_GATE) };
-    const high = this.evenGround(at) + Math.max(LEAST_HIGH, up + away * Math.sin(tilt));
-    const eye = new Vector3(at.x, Math.max(high, this.headroom(at), this.plan.heightAt(at) + OVER_HUMPS), at.z);
+    const above = aboveOf(view);
+    const level = away * Math.cos(above);
     const aim = new Vector3(x, this.evenGround(view) + up, z);
-    const [right, ahead] = [aim.x - eye.x, aim.z - eye.z];
-    return { eye, aim, turn: Math.atan2(right, ahead) + (gaze?.turn ?? 0), down: Math.atan2(eye.y - aim.y, Math.hypot(right, ahead)) - looksPast(away) + (gaze?.down ?? 0) };
+    const at = { x: x - Math.sin(turn) * level, z: Math.min(z - Math.cos(turn) * level, GATE_FOOT - BEFORE_THE_GATE) };
+    const least = Math.max(this.evenGround(at) + LEAST_HIGH, this.headroom(at), this.plan.heightAt(at) + OVER_HUMPS);
+    const eye = new Vector3(at.x, Math.max(aim.y + away * Math.sin(above), least), at.z);
+    return { eye, aim, turn: Math.atan2(aim.x - eye.x, aim.z - eye.z) + (gaze?.turn ?? 0), down: tilt + (gaze?.down ?? 0) };
   }
 
   /** How high the ground is about a place, small rises, the stream's bed and what was levelled for a building evened out, in metres. */
@@ -306,11 +324,6 @@ function partTaken(corners: readonly Vector3[], eye: Vector3, { turn, down }: Ga
   const [rights, ups] = [points.map(({ x, z }) => x / z / opening.wide), points.map(({ y, z }) => y / z / opening.high)];
   const [left, right, low, high] = [Math.min(...rights), Math.max(...rights), Math.min(...ups), Math.max(...ups)];
   return { right: (left + right) / 2, up: (low + high) / 2, wide: (right - left) / 2, high: (high - low) / 2 };
-}
-
-/** How much higher than at what they look at the viewer looks from so far off, in radians. */
-function looksPast(away: number): number {
-  return LOOKS_PAST * shareOf(away, NEAREST, COMING_IN.away);
 }
 
 function radians(degrees: number): number {
