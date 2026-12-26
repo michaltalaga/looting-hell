@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
 import { between, roomAt, roundRoom } from "../../../../../src/presentation/battle/room/room";
 import type { Room } from "../../../../../src/presentation/battle/room/room";
-import { clearSteps, HARDLY, touchesOn } from "../../../../../src/presentation/camp/onFoot/clearSteps";
+import { clearSteps, HARDLY, stepsTried, touchesOn } from "../../../../../src/presentation/camp/onFoot/clearSteps";
 import { firstFree, placesRound, standsBy } from "../../../../../src/presentation/camp/onFoot/placesRound";
 import { inTheWayOf, passageFor, roomDuring, roomThere } from "../../../../../src/presentation/camp/onFoot/rooms";
 import type { Walker } from "../../../../../src/presentation/camp/onFoot/walking";
@@ -100,6 +100,23 @@ describe("walking clear of everybody", () => {
     const steps = clearSteps(walker, goer(SLIM), from, to, [], { fences: [fence] });
     expect(steps.at(-1)).toMatchObject({ x: expect.closeTo(to.x, 1), z: expect.closeTo(to.z, 1) });
     expect(Math.min(...steps.map((at) => distanceTo(fence, at)))).toBeGreaterThan(0.5);
+  });
+
+  it("counts how far feet stray past a fence, but not a little, nor for whoever stands too near to it already as they come away", () => {
+    const fence = { from: { x: -5, z: 0 }, to: { x: 5, z: 0 }, clear: 0.6 };
+    const goes = (...way: readonly [x: number, z: number][]) => touchesOn(glideAlong({ x: 0, z: way[0]![1], heading: 0 }, way.map(([x, z]) => ({ x, z })), { rounds: 1 }), SLIM, [], 0, [fence]);
+    expect(goes([0, 0.55], [3, 0.55])).toBe(0);
+    expect(goes([0, 0.3], [0, 3])).toBe(0);
+    expect(goes([0, 1], [1, 0.3], [2, 1])).toBeGreaterThan(HARDLY);
+  });
+
+  it("goes on to the next way at once where the steps along one come out as those along the way before", () => {
+    const post = roundRoom(0.3, 1.8).map((slice) => ({ ...slice, from: { x: 0.1, z: 0 }, to: { x: 0.1, z: 0 } }));
+    const straight = glideAlong({ x: 0, z: 4, heading: Math.PI }, [to], { rounds: 1 });
+    const steps: Walker = () => Array.from({ length: 5 }, () => straight);
+    const touches = [...stepsTried(steps, goer(SLIM), from, to, [post])].map((tried) => tried!.touches);
+    expect(Math.min(...touches)).toBeGreaterThan(HARDLY);
+    expect(touches.length).toBeLessThan(10);
   });
 
   it("goes even where there is no way through, by the way that is the least in anything", () => {

@@ -147,6 +147,7 @@ it.each(CAMPS)("nobody goes through anybody or anything, or slides over the grou
     shown.mock.calls.splice(0, shown.mock.calls.length - 1);
   }
   expect(watch.overlaps.all).toEqual([]);
+  expect(watch.treads.all).toEqual([]);
   expect(watch.slides.all).toEqual([]);
   expect(watch.slides.metres).toBeGreaterThan(GO_FAR);
 });

@@ -13,6 +13,7 @@ import { Overlaps, present } from "./overlaps";
 import { Slides } from "./slides";
 import type { DrawnBand, Solid } from "./solids";
 import { solidOf, surfaceOf } from "./solids";
+import { Treads } from "./treads";
 
 /** Nobody further off than this touches somebody who moves, in metres. */
 const NEAR = 2;
@@ -27,10 +28,11 @@ const clipOf = ({ pose }: CastMember) => (pose.clip === POSES.tend.clip ? pose.c
 const isOnTheirFeet = ({ pose }: CastMember) => !isLow(pose) && !isLying(pose) && !RISING.has(clipOf({ pose } as CastMember));
 const isTending = (one: string, other: string) => [one, other].some((who) => who.endsWith("(tend)")) && [one, other].some((who) => !who.endsWith("(walk)"));
 
-/** Watches everybody who goes about a camp, or does something there for a while, as they are drawn: whether they are in anybody or anything, and whether they walk on their feet. */
+/** Watches everybody who goes about a camp, or does something there for a while, as they are drawn: whether they are in anybody or anything, or tread into an open grave, and whether they walk on their feet. */
 export class CampWatch {
   readonly overlaps = new Overlaps();
   readonly slides = new Slides();
+  readonly treads = new Treads();
   private readonly stage: CampStage;
   private readonly plan: RoadPlan;
   private readonly inHand: DrawnBand;
@@ -55,6 +57,7 @@ export class CampWatch {
     const together = litters.map(({ front, rear, carries }) => [front, rear, carries]);
     const movers = new Set([...of].filter((id) => !litters.some(({ carries }) => carries === id)));
     this.slides.look(when, this.stage.band, cast);
+    this.treads.look(when, this.stage.models, cast.filter(({ id }) => movers.has(id)));
     const near = this.stage.band.poses.flatMap((pose) => {
       const one = cast.find(({ id }) => id === pose.id);
       return one && cast.some((mover) => movers.has(mover.id) && Math.hypot(mover.x - one.x, mover.z - one.z) < NEAR) ? [{ one, pose }] : [];

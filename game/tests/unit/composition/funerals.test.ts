@@ -85,6 +85,7 @@ describe.each(LOOTING_HELL.warbandTypes)("as the dead of $id are buried and the 
     }
     expect(isOver()).toBe(true);
     expect(watch.overlaps.all).toEqual([]);
+    expect(watch.treads.all).toEqual([]);
     expect(watch.slides.all).toEqual([]);
     expect(watch.slides.metres).toBeGreaterThan(GO_FAR);
   });

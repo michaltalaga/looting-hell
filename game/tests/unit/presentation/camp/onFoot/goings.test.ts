@@ -7,9 +7,11 @@ import type { Paths } from "../../../../../src/presentation/camp/onFoot/goings";
 import { bedRoom } from "../../../../../src/presentation/camp/onFoot/inTheWay";
 import { roomThere } from "../../../../../src/presentation/camp/onFoot/rooms";
 import { isLow, isLying } from "../../../../../src/presentation/camp/onFoot/upAndDown";
-import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
+import { apart, distanceTo } from "../../../../../src/presentation/camp/onFoot/wayRound";
+import type { Obstacle } from "../../../../../src/presentation/camp/onFoot/wayRound";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
 import type { Doing } from "../../../../../src/presentation/camp/road/gathering";
+import { besideOf } from "../../../../../src/presentation/camp/road/ground";
 
 const LOOK = 0.05;
 /** Longer than anybody here needs to get anywhere, in seconds. */
@@ -518,6 +520,40 @@ describe("going to another place in the camp", () => {
     const { looks } = watch(goings, ["a", "b"]);
     expect(Math.min(...looks.map(([a, b]) => apart(a!, b!)))).toBeGreaterThan(NEAREST);
     expect(looks.at(-1)!.map(({ x }) => x)).toEqual([4, 0]);
+  });
+
+  it("has whoever stands right before an edge step straight back from it before they turn round, as turning carries them forward", () => {
+    const edge = { from: { x: -5, z: -0.8 }, to: { x: 5, z: -0.8 }, clear: 0.6 };
+    const lurching: Paths["walker"] = (_id, from, way, { rounds, turn }) => {
+      const turnsRound = Math.abs(Math.sin(radians(from.turn) / 2 - Math.atan2(way[0]!.x - from.x, way[0]!.z - from.z) / 2)) > 0.9;
+      const ahead = besideOf(from, { x: 0, out: 0.45, turn: 0 });
+      return [glideAlong({ x: from.x, z: from.z, heading: radians(from.turn) }, [...(turnsRound ? [ahead] : []), ...way], { rounds, heading: radians(turn) })];
+    };
+    const leaves = (fences: readonly Obstacle[]) => {
+      const goings = camp({ walker: lurching, fences: () => fences });
+      goings.settle({ villagers: [], fighters: [at("a", "stand", 0, 0)], beds: [] }, null);
+      goings.settle({ villagers: [], fighters: [at("a", "stand", 0, 8, 180)], beds: [] }, COMES_IN);
+      const seen = watch(goings, ["a"]).of("a");
+      expect(goings.isInPlace("a")).toBe(true);
+      expect(jumps(seen)).toBeLessThan(JUMP);
+      return seen;
+    };
+    expect(Math.min(...leaves([]).map(({ z }) => z))).toBeLessThan(-0.4);
+    const seen = leaves([edge]);
+    expect(Math.min(...seen.map((stance) => distanceTo(edge, stance)))).toBeGreaterThan(edge.clear - 0.1);
+    const back = seen.find(({ z }) => z > 0.4)!;
+    expect(Math.abs(back.turn)).toBeLessThan(10);
+  });
+
+  it("has whoever makes room for somebody go as if they weren't there yet", () => {
+    const goings = camp();
+    const settle = (goes: boolean) => goings.settle({ villagers: [], fighters: [at("a", "stand", 0, goes ? 8 : 0), at("b", "stand", goes ? 0 : 6, goes ? 0.3 : 0)], beds: [] }, goes ? COMES_IN : null);
+    settle(false);
+    settle(true);
+    const { of, looks } = watch(goings, ["a", "b"]);
+    expect(Math.max(...of("a").map(({ x }) => Math.abs(x)))).toBeLessThan(0.1);
+    expect(Math.min(...looks.map(([a, b]) => apart(a!, b!)))).toBeGreaterThan(NEAREST);
+    for (const id of ["a", "b"]) expect(goings.isInPlace(id)).toBe(true);
   });
 
   it("has whoever is sent into something stand right beside it instead", () => {
