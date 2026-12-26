@@ -34,6 +34,8 @@ const PIXEL = 3;
 const BARE = { x: 480, y: 420 };
 /** The picture's corner, where nothing stands wherever the player looks from. */
 const CORNER = { x: 0, y: 0 };
+/** The view stands still once so many frames show a thing in the same place. */
+const FRAMES_AT_REST = 3;
 /** How far a building's plate must have moved on the screen for the player to have walked on, in pixels. */
 const WALKED_ON = 60;
 /** This share of their way back to their seat a fighter has gone once they can't but be walking, and the most of it that one frame may show them go. */
@@ -87,8 +89,21 @@ async function plateDown(page: Page, id: string): Promise<number> {
   return box ? box.y : Number.NaN;
 }
 
+/** Waits until a thing stays where it is seen: the viewer glides on for about a second after it has come into the picture, and a screenshot of the layout alone can't tell. */
+async function expectAtRest(thing: Locator): Promise<void> {
+  const stayed = () =>
+    thing.evaluate(async (element, frames) => {
+      const place = () => JSON.stringify(element.getBoundingClientRect());
+      const before = place();
+      for (let frame = 0; frame < frames; frame++) await new Promise(requestAnimationFrame);
+      return place() === before;
+    }, FRAMES_AT_REST);
+  await expect.poll(stayed, WALKED).toBe(true);
+}
+
 /** Puts the mouse on a thing in the camp, and expects it alone to light up, brighter in the picture than it was. */
 async function expectToLightUp(page: Page, thing: string): Promise<void> {
+  await expectAtRest(covering(page, thing));
   await page.mouse.move(CORNER.x, CORNER.y);
   const lit = scene(page).locator(".camp-covering.pointed");
   await expect(lit).toHaveCount(0);
@@ -234,6 +249,7 @@ test.describe("on the computer that serves the game", () => {
     await expect(page.locator("[data-fighter-card]")).toHaveCount(0);
     await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
     await page.mouse.move(CORNER.x, CORNER.y);
+    await expectAtRest(grave);
     await expect(page).toHaveScreenshot("cemetery-3d.png", { ...KIT_LAYOUT, ...DRAWN });
     await expectToLightUp(page, `grave ${id}`);
     await grave.click();
