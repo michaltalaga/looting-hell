@@ -2,7 +2,7 @@ import { NullEngine, PBRMaterial, PointLight, Scene, Vector3 } from "@babylonjs/
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { takeLights } from "../../../../src/presentation/battle/babylon/lightCap";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
-import { tinyPart } from "../../admin/stage/tinyModels";
+import { tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 
 let engine: NullEngine;
 let scene: Scene;
@@ -28,6 +28,14 @@ describe("the models a scene is made of", () => {
     expect(await library.get("/sword.glb")).toBe(await first);
     expect(reads).toEqual(["/sword.glb"]);
     expect(library.loading).toBe(false);
+  });
+
+  it("keep still: nobody sees the original of a figure, so none of its moves plays", async () => {
+    const figures = new ModelLibrary(scene, () => Promise.resolve(tinyFigure()));
+    const { animationGroups } = await figures.get("/fighter.glb");
+    expect(animationGroups.length).toBeGreaterThan(0);
+    expect(animationGroups.filter(({ isStarted }) => isStarted)).toEqual([]);
+    expect(scene.animatables).toEqual([]);
   });
 
   it("leave the lights every material takes as they were set, so no shader is made again", async () => {

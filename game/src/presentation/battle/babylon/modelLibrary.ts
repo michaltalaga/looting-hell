@@ -1,7 +1,7 @@
-import { LoadAssetContainerAsync, PBRMaterial } from "@babylonjs/core";
+import { PBRMaterial } from "@babylonjs/core";
 import type { AssetContainer, Scene } from "@babylonjs/core";
-import "@babylonjs/loaders/glTF";
 import { MAX_LIGHTS, takeLights } from "./lightCap";
+import { openModel } from "./modelFile";
 
 /** Reads a model's bytes. Over HTTP in the game, from memory in tests. */
 export type ReadModel = (url: string) => Promise<ArrayBufferView>;
@@ -23,7 +23,7 @@ export class ModelLibrary {
     if (!found) {
       this.pending += 1;
       found = this.read(url)
-        .then((bytes) => LoadAssetContainerAsync(bytes, this.scene, { pluginExtension: ".glb" }))
+        .then((bytes) => openModel(bytes, this.scene))
         .then((model) => {
           for (const material of model.materials) if (material instanceof PBRMaterial) takeLights(material, MAX_LIGHTS);
           return model;

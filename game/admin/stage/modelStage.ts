@@ -1,7 +1,7 @@
-import { AnimationGroup, ArcRotateCamera, BoundingInfo, Color3, LoadAssetContainerAsync, Mesh, PBRMaterial, Quaternion, Scene, Vector3 } from "@babylonjs/core";
+import { AnimationGroup, ArcRotateCamera, BoundingInfo, Color3, Mesh, PBRMaterial, Quaternion, Scene, Vector3 } from "@babylonjs/core";
 import type { AbstractEngine, AbstractMesh, AssetContainer, InstantiatedEntries, Material, Node, TransformNode } from "@babylonjs/core";
-import "@babylonjs/loaders/glTF";
 import { elbowRoomOf } from "../../src/presentation/battle/babylon/arms/elbowRoom.ts";
+import { openModel } from "../../src/presentation/battle/babylon/modelFile.ts";
 import { sinkingOf } from "../../src/presentation/battle/babylon/sinking.ts";
 import type { Figure, FigureMove, ModelLoader, Move, WorkedMove } from "./figure.ts";
 import type { StageDress, StageLook, StageLookFactory } from "./stageLook.ts";
@@ -383,7 +383,7 @@ export class ModelStage {
   private container(url: string): Promise<AssetContainer> {
     let container = this.containers.get(url);
     if (!container) {
-      container = this.load(url).then((bytes) => LoadAssetContainerAsync(bytes, this.scene, { pluginExtension: ".glb" }));
+      container = this.load(url).then((bytes) => openModel(bytes, this.scene));
       container.catch(() => this.containers.delete(url));
       this.containers.set(url, container);
     }
