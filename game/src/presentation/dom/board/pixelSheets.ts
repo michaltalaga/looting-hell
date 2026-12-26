@@ -1,0 +1,111 @@
+import type { MissionCardModel } from "../../../application/view/viewModel";
+import { goldPicture } from "../paintedIcons";
+import type { MissionPictures, SheetStrip } from "./missionBoardView";
+import type { Colour, Paints } from "./pixels";
+import { pixelled } from "./pixels";
+import type { PaintTools, SheetDrawing } from "./sheetDrawing";
+import { pageFont, paintedStrip } from "./sheetDrawing";
+import type { SheetHang } from "./sheetHang";
+import { hangOf } from "./sheetHang";
+import type { PictureKind, SheetStyle } from "./sheetPainter";
+
+const colour = (hex: string): Colour => [1, 3, 5].map((from) => Number.parseInt(hex.slice(from, from + 2), 16)) as unknown as Colour;
+
+const INK = colour("#1c110b");
+/** The washes a print is coloured with: reds, ochres and greens, browns for wood and leather, and greys where lines lie too close to be told apart. */
+const WASHES = ["#5e1a10", "#8f2616", "#b8452a", "#8a5a1e", "#bf8a2c", "#dcb65c", "#4b4a2a", "#72743f", "#5a3d26", "#8a6a48", "#5c5147", "#8f8371", "#c2b18d"].map(colour);
+/** Parchment, from where the light falls on it to its burnt edge. */
+const PARCHMENT = ["#dccba4", "#cdb98f", "#b9a279", "#9c8460", "#6f573b", "#3a281b"].map(colour);
+
+const PAINTS: Readonly<Record<PictureKind, Paints>> = {
+  paper: { colours: PARCHMENT },
+  print: { ink: INK, colours: WASHES, onPaper: true },
+};
+/** How many points of a picture are looked at along an art pixel's side. */
+const LOOKED_AT = 4;
+
+/** How the sheets seen from across the camp are painted, in pixels: as `parchmentBoard.css` lays out those on the page, in pixels as large as those of a name's letters there. */
+const FROM_AFAR: Omit<SheetStyle, "fonts" | "finish"> = {
+  wide: 144,
+  pointsPerUnit: 1,
+  margin: 13,
+  top: 19,
+  foot: 16,
+  gap: 2,
+  nail: { down: 9, size: 6 },
+  name: { margin: 11, size: 21, step: 17, weight: "400", colour: "#1c110b" },
+  prize: { margin: 11, size: 14, step: 13, weight: "400", colour: "#8f2616" },
+  sign: { picture: goldPicture("pixel-3"), high: 13, gap: 2 },
+};
+
+/** The sheets as pixel art, in the same pixels as the picture of the camp behind them: parchment and prints brought to a few colours, hung straight, since a pixel lies in rows. */
+export class PixelSheets implements SheetDrawing {
+  readonly className = "in-pixels";
+  private readonly tools: PaintTools;
+  private readonly pixelSize: number;
+
+  /** `pixelSize`: how many page pixels wide an art pixel is. */
+  constructor(tools: PaintTools, pixelSize: number) {
+    this.tools = tools;
+    this.pixelSize = pixelSize;
+  }
+
+  hang(index: number): SheetHang {
+    return { ...hangOf(index), tilt: 0 };
+  }
+
+  layPaper(sheet: HTMLElement, url: string): void {
+    sheet.style.setProperty("--pixel", `${this.pixelSize}px`);
+    sheet.dataset["pixel"] = String(this.pixelSize);
+    const paper = this.canvas(url, "paper");
+    paper.classList.add("quest-paper");
+    sheet.prepend(paper);
+  }
+
+  print(url: string): HTMLElement {
+    return this.canvas(url, "print");
+  }
+
+  strip(missions: readonly MissionCardModel[], pictures: MissionPictures): Promise<SheetStrip | null> {
+    const style: SheetStyle = {
+      ...FROM_AFAR,
+      fonts: { name: pageFont("--pixel-quill"), prize: pageFont("--pixel-print") },
+      finish: (picture, kind, { wide, high }) => this.pixelArt(picture, kind, wide, high),
+    };
+    return paintedStrip(missions, pictures, this, style, this.tools);
+  }
+
+  /** A canvas that shows a picture as pixel art, in as many pixels as the page gives it room for. */
+  private canvas(url: string, kind: PictureKind): HTMLCanvasElement {
+    const canvas = this.tools.makeCanvas(1, 1);
+    canvas.setAttribute("aria-hidden", "true");
+    const draw = (image: HTMLImageElement) => {
+      const room = { wide: Math.round(canvas.clientWidth / this.pixelSize), high: Math.round(canvas.clientHeight / this.pixelSize) };
+      if (room.wide < 1 || room.high < 1 || (room.wide === canvas.width && room.high === canvas.height)) return;
+      Object.assign(canvas, { width: room.wide, height: room.high });
+      const context = canvas.getContext("2d");
+      const scale = kind === "paper" ? null : Math.min(room.wide / image.naturalWidth, room.high / image.naturalHeight);
+      const size = scale === null ? room : { wide: Math.max(1, Math.round(image.naturalWidth * scale)), high: Math.max(1, Math.round(image.naturalHeight * scale)) };
+      context?.drawImage(this.pixelArt(image, kind, size.wide, size.high), Math.round((room.wide - size.wide) / 2), Math.round((room.high - size.high) / 2));
+    };
+    this.tools.loadImage(url).then((image) => new ResizeObserver(() => draw(image)).observe(canvas)).catch((error: unknown) => console.warn("A sheet couldn't be drawn in pixels", error));
+    return canvas;
+  }
+
+  /** A picture as pixel art so many pixels wide and high. */
+  private pixelArt(picture: CanvasImageSource, kind: PictureKind, wide: number, high: number): HTMLCanvasElement {
+    const { makeCanvas } = this.tools;
+    const large = makeCanvas(wide * LOOKED_AT, high * LOOKED_AT);
+    const art = makeCanvas(wide, high);
+    const [from, to] = [large.getContext("2d", { willReadFrequently: true }), art.getContext("2d")];
+    if (!from || !to) return art;
+    from.imageSmoothingQuality = "high";
+    from.drawImage(picture, 0, 0, large.width, large.height);
+    const seen = from.getImageData(0, 0, large.width, large.height);
+    const { bytes } = pixelled({ wide: large.width, high: large.height, bytes: seen.data }, LOOKED_AT, PAINTS[kind]);
+    const made = to.createImageData(wide, high);
+    made.data.set(bytes);
+    to.putImageData(made, 0, 0);
+    return art;
+  }
+}

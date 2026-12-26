@@ -3,7 +3,7 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from forms import ball, limb
+from forms import ball, limb, smooth
 from part import Part, Vector, all_moved, along, larger, lathe, moved, pole, sheet, turned
 from sculpted import sculpted
 
@@ -29,16 +29,32 @@ def skull(at: Vector, size: float = 0.22, turn: Vector = (0, 0, 0), jaw: bool = 
     return sculpted(forms, 0.035, triangles, at, turned(turn), size, seed)
 
 
-def beast_skull(at: Vector, size: float = 0.5, turn: Vector = (0, 0, 0), triangles: int = 420, seed: int = 0) -> list[Part]:
-    """A horned ox's skull this tall, hung nose down, looking to the front."""
+def beast_skull(at: Vector, size: float = 0.5, turn: Vector = (0, 0, 0), triangles: int = 420, seed: int = 0, paint: str = "bone") -> list[Part]:
+    """An old billy goat's skull this tall from its brow to its teeth, hung nose down, looking to the front: ridged horns, a rim of bone round each eye, and one long hole where its nose was."""
     forms = [
-        ball((0, 0.02, 0.24), (0.20, 0.14, 0.18), BONES, "bone"),
-        limb([(0, 0.0, 0.18), (0, -0.03, -0.12), (0, -0.05, -0.40)], [(0.17, 0.12), (0.115, 0.10), (0.095, 0.075)], BONES, "bone", melt=0.08),
-        *[ball((side * 0.165, -0.07, 0.10), (0.06, 0.09, 0.065), BONES, "hollow", melt=0.015, cut=True) for side in (-1, 1)],
-        *[ball((side * 0.040, -0.13, -0.36), (0.022, 0.05, 0.07), BONES, "hollow", melt=0.01, cut=True) for side in (-1, 1)],
-        *[limb([(side * 0.12, 0.02, 0.30), (side * 0.34, 0.0, 0.32), (side * 0.52, -0.04, 0.44), (side * 0.55, -0.10, 0.62)], [0.055, 0.050, 0.034, 0.008], BONES, "horn", melt=0.03) for side in (-1, 1)],
+        ball((0, 0.05, 0.27), (0.17, 0.16, 0.17), BONES, paint),
+        ball((0, -0.05, 0.19), (0.165, 0.09, 0.13), BONES, paint, melt=0.06),
+        limb([(0, -0.02, 0.16), (0, -0.045, -0.06), (0, -0.06, -0.26), (0, -0.045, -0.44)], [(0.15, 0.11), (0.115, 0.095), (0.078, 0.068), (0.070, 0.046)], BONES, paint, melt=0.07),
+        *[ball((side * 0.165, -0.055, 0.135), (0.082, 0.085, 0.092), BONES, paint, melt=0.035) for side in (-1, 1)],
+        *[limb([(side * 0.185, -0.03, 0.06), (side * 0.135, -0.055, -0.07), (side * 0.085, -0.05, -0.20)], [0.036, 0.034, 0.018], BONES, paint, melt=0.035) for side in (-1, 1)],
+        *[ball((side * 0.182, -0.120, 0.135), (0.062, 0.095, 0.070), BONES, "hollow", melt=0.006, cut=True, lined=True) for side in (-1, 1)],
+        ball((0, -0.135, -0.315), (0.040, 0.062, 0.105), BONES, "hollow", melt=0.006, cut=True, lined=True),
+        limb([(0, -0.120, -0.15), (0, -0.135, -0.235), (0, -0.130, -0.285)], [0.034, 0.024, 0.008], BONES, paint, melt=0.008),
+        *[limb([(side * 0.082, 0.0, -0.10), (side * 0.070, 0.0, -0.26)], [0.030, 0.026], BONES, paint, melt=0.012) for side in (-1, 1)],
     ]
-    return [sculpted(forms, 0.022, triangles, at, turned(turn), size, seed)]
+    # The horns are half of what tells it from afar, so they are turned like posts, with their ridges, and not cut from the clay.
+    line = [(0.075, 0.01, 0.34), (0.125, 0.02, 0.50), (0.225, 0.06, 0.68), (0.37, 0.12, 0.80), (0.53, 0.16, 0.83), (0.66, 0.15, 0.75)]
+    thick = [0.066, 0.064, 0.056, 0.045, 0.030, 0.006]
+    horns = [_ridged([(side * x, y, z) for x, y, z in line], thick, seed + 2 + side) for side in (-1, 1)]
+    return [sculpted(forms, 0.016, triangles, at, turned(turn), size, seed), *(moved(larger(horn, size), at, turned(turn)) for horn in horns)]
+
+
+def _ridged(points: Sequence[Vector], thick: Sequence[float], seed: int, ridges: int = 8, sides: int = 6) -> Part:
+    """A horn along a line, swollen at every ridge, the last of it smooth."""
+    path, girth = smooth(np.array(points, np.float32), 8), smooth(np.array(thick, np.float32)[:, None], 8)[:, 0]
+    picked = np.linspace(0, len(path) - 1, ridges * 2 + 1).round().astype(int)
+    swell = np.array([1.10 if place % 2 == 0 and place < ridges * 2 - 3 else 0.90 for place in range(len(picked))])
+    return pole(path[picked], girth[picked] * swell, "goat_horn", sides, seed=seed, rough=0.05)
 
 
 def bone(start: Vector, end: Vector, thick: float = 0.018, seed: int = 0) -> Part:
@@ -81,6 +97,14 @@ def chain(points: Sequence[Vector], link: float = 0.075, seed: int = 0, paint: s
         ring = [middle + turn[:, 0] * long * a + side * link * 0.30 * b for a, b in ((-1, 0), (-0.55, 1), (0.55, 1), (1, 0), (0.55, -1), (-0.55, -1), (-1, 0))]
         made.append(pole(ring, [link * 0.11] * len(ring), paint, 3, seed=seed + index, ends=(False, False)))
     return made
+
+
+def shackle(at: Vector, radius: float = 0.05, thick: float = 0.012, turn: Vector = (0, 0, 0), seed: int = 0, paint: str = "iron") -> list[Part]:
+    """An iron band lying round what goes up through `at`, before it is turned, with the ring a chain hangs it by, at its right."""
+    angles = np.linspace(0, 2 * np.pi, 9)
+    band = pole([(radius * np.cos(angle), radius * np.sin(angle), 0) for angle in angles], [thick] * 9, paint, 4, seed=seed, rough=0.10, ends=(False, False))
+    ring = pole([(radius + thick * 1.8 + thick * 1.8 * np.cos(angle), 0, thick * 1.8 * np.sin(angle)) for angle in np.linspace(0, 2 * np.pi, 6)], [thick * 0.55] * 6, paint, 3, seed=seed + 1, ends=(False, False))
+    return [moved(part, at, turned(turn)) for part in (band, ring)]
 
 
 def nail(at: Vector, out: Vector, size: float = 0.02, seed: int = 0) -> Part:
@@ -143,17 +167,32 @@ def ribs(at: Vector, size: float = 0.42, turn: Vector = (0, 0, 0), pairs: int = 
     return [moved(larger(part, size), at, turned(turn)) for part in parts]
 
 
-def claw(at: Vector, size: float = 0.2, turn: Vector = (0, 0, 0), arm: float = 1.2, seed: int = 0, paint: str = "bone") -> list[Part]:
-    """A dead hand reaching up, its fingers half closed, on this much of its forearm (in hands); its wrist at `at`, its palm to the front before it is turned."""
+def claw(at: Vector, size: float = 0.2, turn: Vector = (0, 0, 0), arm: float = 1.2, seed: int = 0, paint: str = "bone", grip: float = 1.0) -> list[Part]:
+    """A dead hand reaching up, bone by bone, on this much of its forearm (in hands); its wrist at `at`, its palm to the front before it is turned. `grip` is how far its fingers are closed: 0 is a flat hand."""
     rng = np.random.default_rng(seed)
-    parts = [sculpted([ball((0, 0, 0.24), (0.20, 0.09, 0.26), BONES, paint), ball((0, 0, 0.02), (0.13, 0.085, 0.10), BONES, paint, melt=0.06)], 0.05, 60)]
-    for index, across in enumerate((-0.17, -0.06, 0.06, 0.17)):
-        long, bend = (0.44, 0.52, 0.50, 0.40)[index], rng.uniform(0.7, 1.25)
-        parts.append(pole([(across, 0, 0.42), (across * 1.25, -0.03 * bend, 0.42 + long * 0.45), (across * 1.3, -0.17 * bend, 0.42 + long * 0.78), (across * 1.25, -0.30 * bend, 0.42 + long * 0.86)], [0.050, 0.042, 0.038, 0.012], paint, 4, seed=seed + index, rough=0.15))
-    parts.append(pole([(0.16, -0.01, 0.10), (0.32, -0.08, 0.30), (0.36, -0.20, 0.44)], [0.052, 0.044, 0.012], paint, 4, seed=seed + 5, rough=0.15))
+    parts = [sculpted([ball((0, 0.0, 0.045), (0.125, 0.058, 0.075), BONES, paint), ball((0.02, 0.0, 0.10), (0.115, 0.050, 0.045), BONES, paint, melt=0.03)], 0.03, 44)]
+    for index, (foot, knuckle, out, long) in enumerate(((-0.080, -0.155, -0.06, 0.40), (-0.030, -0.054, -0.02, 0.48), (0.025, 0.052, 0.02, 0.51), (0.075, 0.155, 0.06, 0.44))):
+        parts.append(_finger((foot, 0, 0.11), (knuckle, -0.015, 0.40 - 0.6 * abs(knuckle) ** 1.5), out, long, grip * rng.uniform(0.55, 1.35), 0.036, paint, seed + index))
+    parts.append(_finger((0.10, -0.01, 0.07), (0.215, -0.07, 0.20), 0.42, 0.30, grip * 0.6, 0.038, paint, seed + 5))
     if arm:
-        parts += [pole([(side * 0.07, 0, 0.0), (side * 0.10, 0, -arm / 2), (side * 0.06, 0, -arm)], [0.055, 0.042, 0.06], paint, 4, seed=seed + 7 + side, rough=0.1) for side in (-1, 1)]
+        # The two bones of a forearm: thick at the wrist, apart in the middle.
+        parts += [pole([(side * 0.062, 0, 0.03), (side * 0.066, 0, -0.06), (side * 0.095, 0, -arm * 0.45), (side * 0.070, 0, -arm * 0.88), (side * 0.060, 0, -arm)], [0.056, 0.040, 0.030, 0.040, 0.056 if side < 0 else 0.044], paint, 5, seed=seed + 7 + side, rough=0.10) for side in (-1, 1)]
     return [moved(larger(part, size), at, turned(turn)) for part in parts]
+
+
+def _finger(foot: Vector, knuckle: Vector, out: float, long: float, bend: float, thick: float, paint: str, seed: int) -> Part:
+    """One finger from the wrist to its tip: the bone within the palm, then three, each thin in its middle and thick where it meets the next, closing towards the front."""
+    points, radii = [np.array(foot, np.float32)], [thick]
+    points += [(points[0] + np.array(knuckle, np.float32)) / 2, np.array(knuckle, np.float32)]
+    radii += [thick * 0.72, thick * 1.45]
+    down = 0.12
+    for share, closing in ((0.44, 0.42), (0.32, 0.62), (0.24, 0.45)):
+        down += closing * bend
+        way = np.array((out * np.cos(down), -np.sin(down), np.cos(down)), np.float32)
+        last = points[-1]
+        points += [last + way * long * share * 0.5, last + way * long * share]
+        radii += [thick * 0.68, thick * (1.22 if share > 0.24 else 0.30)]
+    return pole(points, radii, paint, 4, seed=seed, rough=0.12)
 
 
 def shrouded(head: Vector, feet: Vector, thick: float = 0.20, seed: int = 0, paint: str = "cloth", triangles: int = 260) -> list[Part]:

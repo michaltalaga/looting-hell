@@ -8,7 +8,7 @@ const GROUND = 0.5;
 const OPENING = 0.67;
 const LAPTOP = { wide: 1366, high: 633 };
 /** The sheets of four missions, laid out in the middle of a laptop's window. */
-const ROOM = { left: 173, top: 130, wide: 1020, high: 356 };
+const ROOM = { left: 197, top: 117, wide: 972, high: 307 };
 
 const spotFor = (room = ROOM, view = LAPTOP, count = 4) => readingSpot(BOARD, GROUND, count, room, view, OPENING);
 /** How far before the planks a spot is, and how far to their right as one looks at them, in metres. */
@@ -58,7 +58,7 @@ describe("where the missions are read from", () => {
   });
 
   it("neither goes so far that things before the board come between, nor so near that the planks are all there is", () => {
-    expect(awayFrom(spotFor({ left: 0, top: 0, wide: 100, high: 40 })).out).toBeCloseTo(3.6, 5);
+    expect(awayFrom(spotFor({ left: 0, top: 0, wide: 100, high: 40 })).out).toBeCloseTo(4.6, 5);
     const phone = { wide: 390, high: 780 };
     const { out } = awayFrom(spotFor({ left: 40, top: 0, wide: 310, high: 780 }, phone));
     expect(PLANKS.high / (2 * out * Math.tan(OPENING / 2))).toBeCloseTo(0.85, 5);

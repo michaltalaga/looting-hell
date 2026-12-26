@@ -51,11 +51,20 @@ export async function missions(page: Page) {
   return board;
 }
 
-/** Takes a mission's parchment off the board, the first unless named, to pick who goes. */
-export async function takeMission(page: Page, name?: string) {
+/** Has what is known of a mission slide out from under its parchment, the first on the board unless named. */
+export async function readMission(page: Page, name?: string) {
   const board = await missions(page);
   const mission = name ? board.locator("[data-mission]").filter({ hasText: name }) : board.locator("[data-mission]").first();
-  await mission.getByRole("button").click();
+  const sheet = mission.getByRole("button");
+  if ((await sheet.getAttribute("aria-expanded")) !== "true") await sheet.click();
+  const known = board.locator(".quest-details:not([inert])");
+  await expect(known).toBeVisible();
+  return known;
+}
+
+/** Takes a mission, the first on the board unless named, to pick who goes. */
+export async function takeMission(page: Page, name?: string) {
+  await (await readMission(page, name)).getByRole("button", { name: "Take it" }).click();
   await expect(musterView(page)).toHaveAttribute("data-state", "ready", BAND_DRAWN);
 }
 

@@ -35,8 +35,16 @@ const SOFTER = 2;
 /** The steps its colours are brought to, in Oklab, those of hue so small that greys don't part into green and pink; and how bright a point of its glow must be to shine. */
 const COLOUR_STEP = { light: 0.075, hue: 0.01 } as const;
 const SHINING = 0.45;
+/** Parchment, in Oklab: at least this light, and its hue this near to that. What is on it is seen faintly from the first share of an art pixel on, and plainly from the second. */
+const PARCHMENT = { light: 0.58, hue: [0.008, 0.058], near: 0.034 } as const;
+const DRAWN = { faint: 0.12, plain: 0.5 } as const;
 /** The names of materials that shine by themselves, each in its colour. */
 const GLOWING: Readonly<Record<string, string>> = { flame: "#ff8a24", lamp_glass: "#ffd27a", glow: "#ffcf70", lit_window: "#ffc861", red_window: "#ff5a2a", soul: "#8ff0d0" };
+
+/** What a picture not made for pixels takes: from how opaque on there is something, and a colour brought to its steps. */
+const STEP_GLSL = `const float CUT = 0.5;
+      const vec3 STEP = vec3(${COLOUR_STEP.light.toFixed(3)}, ${COLOUR_STEP.hue.toFixed(3)}, ${COLOUR_STEP.hue.toFixed(3)});
+      vec3 inSteps(vec3 lab) { return floor(lab / STEP + 0.5) * STEP; }`;
 
 const ATTRIBUTES = ["position", "normal", "uv"];
 const UNIFORMS = ["world", "viewProjection", "sun", "slant", "night", "time", "lampCount", "lamps", "lampTints", "across"];
@@ -107,20 +115,59 @@ export class PixelMaterials {
       declare: `uniform sampler2D picture, glow;
       const float SOFTER = ${SOFTER.toFixed(1)};
       const float SHINING = ${SHINING.toFixed(2)};
-      const float CUT = 0.5;
-      const vec3 STEP = vec3(${COLOUR_STEP.light.toFixed(3)}, ${COLOUR_STEP.hue.toFixed(3)}, ${COLOUR_STEP.hue.toFixed(3)});`,
+      ${STEP_GLSL}`,
       helpers: `
       vec3 shown(vec3 texel) { return ${readsLinear(picture) ? "toSrgb(texel)" : "texel"}; }
       vec4 stepped() {
         ${cutOut}
         ${shines}
         vec3 lab = toLab(shown(texture2D(picture, vUv, SOFTER).rgb));
-        return vec4(fromLab(floor(lab / STEP + 0.5) * STEP), 1.0);
+        return vec4(fromLab(inSteps(lab)), 1.0);
       }`,
       colour: "stepped()",
     });
     material.setTexture("picture", picture);
     if (glow) material.setTexture("glow", glow);
+    return material;
+  }
+
+  /** Written and printed parchments, painted in pixels finer than the picture's: an art pixel is the mean of what is drawn there, not of that and the paper round it, so that lines and prints can be made out from afar. */
+  parchment(name: string, picture: BaseTexture): ShaderMaterial {
+    const material = this.solid({
+      name: `parchment ${name}`,
+      kind: KIND.scenery,
+      tones: SCENERY_TONES,
+      bothSides: true,
+      declare: `uniform sampler2D picture;
+      ${STEP_GLSL}
+      ${TEXELS_GLSL}`,
+      helpers: `
+      bool isPaper(vec3 lab) { return lab.x >= ${PARCHMENT.light.toFixed(3)} && distance(lab.yz, vec2(${PARCHMENT.hue.map((hue) => hue.toFixed(3)).join(", ")})) < ${PARCHMENT.near.toFixed(3)}; }
+      vec4 read() {
+        ivec2 size = textureSize(picture, 0);
+        lookAt(vUv * vec2(size));
+        Cover c = coverOf(1.0);
+        vec4 paper = vec4(0.0), drawn = vec4(0.0);
+        for (int y = max(c.first.y, 0); y <= min(c.last.y, size.y - 1); y++) {
+          for (int x = max(c.first.x, 0); x <= min(c.last.x, size.x - 1); x++) {
+            vec4 texel = texelFetch(picture, ivec2(x, y), 0);
+            if (texel.a < CUT) continue;
+            vec3 lab = toLab(${readsLinear(picture) ? "toSrgb(texel.rgb)" : "texel.rgb"});
+            vec4 seen = vec4(lab, 1.0) * shareOf(c, x, y);
+            if (isPaper(lab)) paper += seen;
+            else drawn += seen;
+          }
+        }
+        float there = paper.a + drawn.a;
+        if (there < CUT * wholeShare(c)) discard;
+        vec3 ground = paper.a > 0.0 ? paper.rgb / paper.a : drawn.rgb / drawn.a;
+        vec3 mark = drawn.a > 0.0 ? drawn.rgb / drawn.a : ground;
+        vec3 lab = mix(ground, mark, smoothstep(${DRAWN.faint.toFixed(2)}, ${DRAWN.plain.toFixed(2)}, drawn.a / there));
+        return vec4(fromLab(inSteps(lab)), 1.0);
+      }`,
+      colour: "read()",
+    });
+    material.setTexture("picture", picture);
     return material;
   }
 

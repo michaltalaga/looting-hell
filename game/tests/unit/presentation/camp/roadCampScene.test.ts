@@ -824,7 +824,9 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     const nailed = () => drawn().meshes.filter((mesh) => mesh.name === "mission sheets");
     const corners = () => nailed()[0]?.getTotalVertices() ?? 0;
     /** A room for the missions in the middle of the view. */
-    const ROOM = { left: 200, top: 200, wide: 800, high: 380 };
+    const ROOM = { left: 200, top: 200, wide: 800, high: 330 };
+    /** Whoever is nearer to the board than this stands before it, in metres. */
+    const CLOSE = 5;
     /** How far past the room a sheet's foot may be seen, in pixels, as it curls towards the viewer. */
     const NEAR = 15;
     const boardAt = LOOK.gathering.scenery[0] ?? { x: Number.NaN, z: Number.NaN };
@@ -888,12 +890,12 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       void board().comeUp(over, false).then(come);
       expect(at(".camp-overlay").hidden).toBe(true);
       await draw(2);
-      expect(fromBoard()).toBeGreaterThan(4);
+      expect(fromBoard()).toBeGreaterThan(CLOSE);
       expect(come).not.toHaveBeenCalled();
       expect(nailed()[0]?.isEnabled()).toBe(true);
       await draw(WALK);
       expect(come).toHaveBeenCalledOnce();
-      expect(fromBoard()).toBeLessThan(4);
+      expect(fromBoard()).toBeLessThan(CLOSE);
       expect(camera().position.z).toBeLessThan(boardAt.z);
       expect(nailed()[0]?.isEnabled()).toBe(false);
       // The three of them side by side in the room, each with its corners clockwise from the top left.
@@ -931,7 +933,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       void board().comeUp(sheetsOver().over, true).then(come);
       scene.show(CAMP);
       stage.engine._renderLoop();
-      expect(fromBoard()).toBeLessThan(4);
+      expect(fromBoard()).toBeLessThan(CLOSE);
       expect(come).not.toHaveBeenCalled();
       await draw();
       expect(come).toHaveBeenCalledOnce();

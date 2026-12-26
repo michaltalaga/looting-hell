@@ -7,11 +7,11 @@ import type { HistoryModel, StatisticsModel, StatisticsSheetModel, StrategicView
 import type { CampaignState } from "../../../src/domain/model/campaign";
 import type { CampScreenParts } from "../../../src/presentation/camp/campScreen";
 import { plainCampScene } from "../../../src/presentation/camp/plainCampScene";
-import { ParchmentBoard } from "../../../src/presentation/dom/board/parchmentBoard";
 import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView";
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { NOW, ScriptedRandom, context, d100, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
 import { campStyles, settle, twoLooks } from "./camp/campFixtures";
+import { parchments } from "./board/sheetFixtures";
 import { sumsInWords } from "./dom/asSeen";
 
 const ctx = context();
@@ -27,7 +27,7 @@ const plainly = () => Promise.resolve(plainCampScene);
 const CAMP: CampScreenParts = { styles: campStyles({ camp: plainly }), standIn: plainCampScene };
 
 /** The board of missions, with a picture on the first mission's parchment alone. */
-const QUESTS = new ParchmentBoard(new Map([["toll-gate", "toll-gate.webp"]]));
+const QUESTS = parchments(new Map([["toll-gate", "toll-gate.webp"]]));
 
 /** Longer than the title after a battle stands, and than all of what follows takes where nothing is acted out, in milliseconds. */
 const A_WHILE = 2500;
@@ -155,19 +155,26 @@ describe("DOM strategic view: camp", () => {
 describe("DOM strategic view: board of missions", () => {
   const board = (state: CampaignState) => run(state, { type: "goTo", phase: "board" }, ctx);
 
-  it("nails up a parchment for each mission, with its prize and guards, taken down by a click", () => {
+  it("nails up a parchment for each mission with its prize alone, and under it what is known of it, from where it is taken", () => {
     view.render(modelOf(board(withLevels(camp, { "bell-of-alarms": 1 }))));
     const sheets = testId("board-screen").querySelectorAll<HTMLElement>("[data-mission]");
     expect(sheets).toHaveLength(4);
-    expect(sheets[0]?.textContent).toContain("100–160 gold");
-    expect(sheets[0]?.textContent).toContain("Toll-imps: 3");
-    expect(sheets[0]?.textContent).toContain("3 × Imp");
+    // A sum is told by the sign of gold, a thing by its name alone.
+    const prizes = [...(sheets[1]?.querySelectorAll(".quest-prize > span") ?? [])];
+    expect(prizes.map((prize) => [prize.querySelector(".gold-icon") !== null, prize.textContent])).toEqual([[true, "150–240 gold"], [false, "Gilded lead cloak"]]);
+    expect(sheets[0]?.textContent).not.toContain("Toll-imps");
+    const [known, other] = testId("board-screen").querySelectorAll<HTMLElement>(".quest-details");
+    expect(known?.textContent).toContain("Imps take a toll of souls");
+    expect(known?.textContent).toContain("Toll-imps: 3");
+    expect(known?.textContent).toContain("3 × Imp");
     expect(sheets[0]?.querySelector(".quest-picture")?.getAttribute("src")).toBe("toll-gate.webp");
     expect(sheets[1]?.querySelector(".quest-picture")).toBeNull();
     // Nothing on the sheet says to click it, but its button is named for whoever has the page read to them.
     expect(sheets[1]?.querySelector("button")?.textContent).toBe("");
     expect(sheets[1]?.querySelector("button")?.getAttribute("aria-label")).toBe("Strip the burning chapel");
     sheets[1]?.querySelector("button")?.click();
+    expect(intents).toEqual([]);
+    other?.querySelector("button")?.click();
     button("Back to camp").click();
     expect(intents).toEqual([{ type: "chooseMission", missionId: "burning-chapel" }, { type: "goTo", phase: "camp" }]);
   });
@@ -194,9 +201,11 @@ describe("DOM strategic view: board of missions", () => {
   it("lets nobody go when all are wounded", () => {
     const wounded = camp.warband.fighters.reduce((state, fighter) => updateFighter(state, fighter.id, { condition: { kind: "recovering", injuryId: "deep-wounds", battlesToMiss: 1 } }), board(camp));
     view.render(modelOf(wounded));
-    const takes = [...testId("board-screen").querySelectorAll<HTMLButtonElement>("[data-mission] button")];
+    const takes = [...testId("board-screen").querySelectorAll<HTMLButtonElement>(".quest-details button")];
     expect(takes).toHaveLength(4);
     for (const take of takes) expect(take).toMatchObject({ disabled: true, title: "Nobody is fit to fight." });
+    // Why is written there too, for whoever points at nothing.
+    expect(testId("board-screen").querySelectorAll(".quest-refusal")).toHaveLength(4);
   });
 });
 

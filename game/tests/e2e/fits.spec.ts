@@ -1,9 +1,9 @@
-import { band, building, chooseMission, coffer, hires, learnAll, missions } from "./campPage.ts";
+import { band, building, chooseMission, coffer, hires, learnAll, missions, readMission } from "./campPage.ts";
 import { expectToFit } from "./fit.ts";
 import { expect, test } from "./fixtures.ts";
 import { OWN_COMPUTER, startGame } from "./newGame.ts";
 import { noteBlows } from "./notedBlows.ts";
-import { openOptions } from "./optionsTray.ts";
+import { chooseLook, openOptions } from "./optionsTray.ts";
 
 // What is drawn in 3D is checked with the rest of the 3D camp (camp3d.spec.ts).
 test.use({ draws3d: false });
@@ -70,6 +70,15 @@ for (const warband of ["Mad Meg's mob", "Landsknecht company"]) {
     await expectToFit(page, "the ledger");
     await missions(page);
     await expectToFit(page, "the missions");
+    for (const look of ["3d", "pixel-4"]) {
+      await chooseLook(page, look);
+      for (const name of await page.locator("[data-mission] h2").allTextContents()) {
+        await expect(await readMission(page, name)).toBeInViewport({ ratio: 1 });
+        await expectToFit(page, `what is known of a mission, in ${look}`);
+        // It lies over the sheet beside it.
+        await page.keyboard.press("Escape");
+      }
+    }
   });
 
   test(`${warband} picked for a mission, and what became of it, fit a laptop's window`, async ({ page }) => {

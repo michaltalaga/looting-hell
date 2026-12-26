@@ -31,33 +31,47 @@ float checkered() {
   ivec2 texel = middleTexel();
   return (float((texel.x + texel.y) & 1) - 0.5) * clamp(2.0 - max(length(rightward), length(upward)), 0.0, 1.0);
 }
+/** What of a surface an art pixel covers, its texels so many times larger: its middle and its sides in them, how much it covers, half the sides of a texel as shares of its own, and the texels it reaches. */
+struct Cover { vec2 at; vec2 wide; vec2 high; float area; vec2 texelSide; ivec2 first; ivec2 last; };
+Cover coverOf(float size) {
+  Cover c;
+  c.at = middle / size;
+  c.wide = rightward / size;
+  c.high = upward / size;
+  c.area = c.wide.x * c.high.y - c.wide.y * c.high.x;
+  c.texelSide = 0.5 * vec2(abs(c.high.x) + abs(c.high.y), abs(c.wide.x) + abs(c.wide.y)) / abs(c.area);
+  vec2 reach = min(0.5 * (abs(c.wide) + abs(c.high)), ${FURTHEST_READ.toFixed(1)});
+  c.first = ivec2(floor(c.at - reach));
+  c.last = ivec2(floor(c.at + reach));
+  return c;
+}
+/** How much of the art pixel a texel takes up, and how much one lying wholly in it would. */
+float shareOf(Cover c, int x, int y) {
+  vec2 off = vec2(x, y) + 0.5 - c.at;
+  vec2 place = vec2(off.x * c.high.y - off.y * c.high.x, c.wide.x * off.y - c.wide.y * off.x) / c.area;
+  vec2 shared = max(min(vec2(0.5), place + c.texelSide) - max(vec2(-0.5), place - c.texelSide), 0.0);
+  return shared.x * shared.y;
+}
+float wholeShare(Cover c) {
+  vec2 whole = min(c.texelSide * 2.0, 1.0);
+  return whole.x * whole.y;
+}
 vec4 texelAt(sampler2D sheet, int tile, ivec2 texel) { return texelFetch(sheet, (texel & ${TILE_SIZE - 1}) + ivec2(tile * ${TILE_SIZE}, 0), 0); }
 /** A tile of a sheet as the art pixel shows it, its texels so many halvings coarser: what shines in it, if half a texel or more of that does, or else the mean of the rest. */
 vec4 tileSeen(sampler2D sheet, int tile, int coarser) {
-  float size = float(1 << coarser);
-  vec2 at = middle / size;
-  vec2 wide = rightward / size, high = upward / size;
-  vec4 nearest = texelAt(sheet, tile, ivec2(floor(at)));
-  float area = wide.x * high.y - wide.y * high.x;
-  if (abs(area) < 0.0001) return nearest;
-  // Half the sides of a texel, as shares of the art pixel's.
-  vec2 texelSide = 0.5 * vec2(abs(high.x) + abs(high.y), abs(wide.x) + abs(wide.y)) / abs(area);
-  vec2 reach = min(0.5 * (abs(wide) + abs(high)), ${FURTHEST_READ.toFixed(1)});
-  ivec2 first = ivec2(floor(at - reach)), last = ivec2(floor(at + reach));
+  Cover c = coverOf(float(1 << coarser));
+  vec4 nearest = texelAt(sheet, tile, ivec2(floor(c.at)));
+  if (abs(c.area) < 0.0001) return nearest;
   vec4 solid = vec4(0.0), shines = vec4(0.0);
-  for (int y = first.y; y <= last.y; y++) {
-    for (int x = first.x; x <= last.x; x++) {
-      vec2 off = vec2(x, y) + 0.5 - at;
-      vec2 place = vec2(off.x * high.y - off.y * high.x, wide.x * off.y - wide.y * off.x) / area;
-      vec2 shared = max(min(vec2(0.5), place + texelSide) - max(vec2(-0.5), place - texelSide), 0.0);
-      float share = shared.x * shared.y;
+  for (int y = c.first.y; y <= c.last.y; y++) {
+    for (int x = c.first.x; x <= c.last.x; x++) {
+      float share = shareOf(c, x, y);
       vec4 texel = texelAt(sheet, tile, ivec2(x, y));
       if (texel.a < ${SHINES_BELOW}) shines += vec4(texel.rgb, 1.0) * share;
       else solid += vec4(texel.rgb, 1.0) * share;
     }
   }
-  vec2 whole = min(texelSide * 2.0, 1.0);
-  if (shines.a > 0.5 * whole.x * whole.y) return vec4(shines.rgb / shines.a, 0.0);
+  if (shines.a > 0.5 * wholeShare(c)) return vec4(shines.rgb / shines.a, 0.0);
   if (solid.a == 0.0) return nearest;
   return vec4(solid.rgb / solid.a, 1.0);
 }`;

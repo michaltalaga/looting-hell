@@ -120,9 +120,9 @@ function billOf(costs: MissionCostModel): HTMLElement {
   return el(
     "div",
     { className: "quest-bill", attrs: { "data-testid": "mission-costs" } },
-    ...costs.lines.map((line) => el("div", { className: "spread small bill-part" }, el("span", {}, line.label), el("span", { className: "num" }, line.amount))),
-    el("div", { className: "spread" }, el("span", {}, costs.totalLabel), el("span", { className: "num", attrs: { "data-testid": "mission-cost" } }, costs.total)),
-    el("div", { className: "spread bill-kept" }, el("span", {}, costs.keptLabel), el("span", { className: `num kept-${costs.keptTone}`, attrs: { "data-testid": "mission-kept" } }, costs.kept)),
+    ...costs.lines.map((line) => el("div", { className: "spread small bill-part" }, el("span", {}, line.label), el("span", { className: "num" }, ...withGold(line.amount)))),
+    el("div", { className: "spread" }, el("span", {}, costs.totalLabel), el("span", { className: "num", attrs: { "data-testid": "mission-cost" } }, ...withGold(costs.total))),
+    el("div", { className: "spread bill-kept" }, el("span", {}, costs.keptLabel), el("span", { className: `num kept-${costs.keptTone}`, attrs: { "data-testid": "mission-kept" } }, ...withGold(costs.kept))),
   );
 }
 

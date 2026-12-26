@@ -69,7 +69,7 @@ def coffin() -> Prop:
     parts.append(panel(outline, 0.03, "black_cloth", (0, 0, 0.10), np.eye(3, dtype=np.float32), 30))
     parts += remains.ribs((-0.36, 0.0, 0.30), 0.46, (-62, 0, 90), 5, 3)
     parts.append(remains.skull((-0.66, 0.0, 0.47), 0.25, (-30, 0, 90), triangles=260))
-    parts += remains.claw((-0.42, -0.36, 0.45), 0.21, (-50, 0, 0), 1.1, 6) + remains.claw((-0.05, 0.30, 0.42), 0.21, (40, 10, 170), 1.0, 7)
+    parts += remains.claw((-0.42, -0.30, 0.45), 0.21, (52, 8, -10), 1.0, 6) + remains.claw((-0.05, 0.30, 0.42), 0.21, (40, 10, 170), 1.0, 7)
     parts += [remains.bone((0.05, side * 0.07, 0.17), (0.50, side * 0.09, 0.19), 0.026, 8 + side) for side in (-1, 1)] + [remains.bone((0.52, side * 0.08, 0.18), (0.92, side * 0.06, 0.15), 0.022, 11 + side) for side in (-1, 1)]
     parts.append(remains.rag(((0.05, -0.28, 0.44), (0.62, -0.24, 0.44)), 0.34, "cloth", 9, 5, 4, 0.02, (0, -0.10, 0), fold=0.03))
     # The lid lies half on the ground before it, its nails still in it.

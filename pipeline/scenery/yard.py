@@ -190,7 +190,7 @@ def notice_board() -> Prop:
     parts += [part for index, (x, z, wide, tall) in enumerate(pages) for part in remains.parchment((x, -0.030 - 0.004 * (index % 2), z), FRONT, wide, tall, 20 + index, curl=0.12)]
     parts += remains.claw((0.36, -0.06, 1.02), 0.21, (0, 14, 0), 0.6, 40)
     parts.append(pole([(0.385, 0.0, 1.08), (0.385, -0.13, 1.10)], [0.012, 0.015], "iron", 4, seed=41))
-    parts += remains.beast_skull((0.0, -0.16, 2.12), 0.46, (-10, 0, 0), 320, 42)
+    parts += remains.beast_skull((0.0, -0.24, 2.14), 0.46, (-36, 0, 0), 320, 42)
     parts += [remains.rope([(-0.90, -0.04, 1.86), (-0.93, -0.08, 1.60), (-0.93, -0.08, 1.42)], 0.010, 1, 43, sides=3), remains.skull((-0.93, -0.10, 1.32), 0.20, (0, 0, -10), False, 170, seed=44)]
     parts += [remains.skull((0.78, -0.12, 0.11), 0.24, (-10, 8, -20), True, 200, seed=45)]
     return Prop(parts, 512, crooked((0.02, 0.0), 0.05, (1.8, 2.2), 1.1, 0.02, 11), mud=0.35, moss=0.4, shade_reach=0.25, stains=(Stain("blood", (0.38, -0.03, 0.95), (0.08, 0.08, 0.26)), Stain("blood", (0.02, -0.03, 1.62), (0.13, 0.06, 0.10))))

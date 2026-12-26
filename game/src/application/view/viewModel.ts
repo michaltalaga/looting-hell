@@ -151,7 +151,7 @@ export interface MissionCardModel {
 
 /** A mission on offer, to be taken. */
 export interface MissionOfferModel extends MissionCardModel {
-  /** Takes it, to pick who goes. */
+  /** Takes it on, to pick who goes. */
   readonly action: ActionModel;
 }
 

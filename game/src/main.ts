@@ -2,6 +2,7 @@ import KEPT_FILES from "virtual:kept-files";
 import { browserSettings } from "./composition/browserSettings";
 import { composeGame } from "./composition/composeGame";
 import { composeOptions } from "./composition/composeOptions";
+import { missionSheets } from "./composition/missionSheets";
 import { battleSplashes, campSounds, composeSound } from "./composition/composeSound";
 import type { PickedInjury } from "./application/debug/endByHand";
 import { ChoiceOption } from "./application/options/choiceOption";
@@ -101,7 +102,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
     view: new DomStrategicView(
       app,
       { styles, standIn: plainCampScene, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), ...editing },
-      new ParchmentBoard(MISSION_PICTURES),
+      new ParchmentBoard(MISSION_PICTURES, missionSheets(options.look)),
       new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES),
       { options: [new OptionsTray(options, links).element], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },
     ),

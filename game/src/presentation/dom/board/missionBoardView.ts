@@ -2,8 +2,8 @@ import type { BoardScreenModel, MissionCardModel } from "../../../application/vi
 import type { Emit } from "../elements";
 import type { SheetHang } from "./sheetHang";
 
-/** A sheet is about this many times as high as it is wide, on the page (`parchmentBoard.css`, in most windows) as on a board that stands in a scene, so that the one can take over from the other. */
-export const SHEET_RATIO = 1.55;
+/** A sheet is this many times as high as it is wide, on the page (`parchmentBoard.css`) as on a board that stands in a scene, so that the one can take over from the other. */
+export const SHEET_RATIO = 1.35;
 
 /** A point of a view, in pixels from its top left corner. */
 export interface Point {

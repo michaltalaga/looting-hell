@@ -40,6 +40,12 @@ export class PixelSurfaces implements SceneryLook {
   }
 }
 
+/** Draws a mesh as parchment, written and printed on, with the picture it has. */
+export function asParchment(mesh: Mesh, materials: PixelMaterials): void {
+  const { picture } = picturesOf(mesh.material);
+  if (picture) mesh.material = materials.parchment(mesh.name, picture);
+}
+
 /** Draws a mesh with the picture its model brings, if it brings one, brought to a few colours if it was made for smooth 3D; says whether it did. */
 export function keepsPicture(mesh: Mesh, materials: PixelMaterials): boolean {
   const { picture, glow } = picturesOf(mesh.material);

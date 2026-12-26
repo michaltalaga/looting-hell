@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Intent } from "../../../../src/application/view/intent";
 import type { MusterScreenModel } from "../../../../src/application/view/viewModel";
 import { CampStyles } from "../../../../src/presentation/camp/campStyles";
-import { ParchmentBoard } from "../../../../src/presentation/dom/board/parchmentBoard";
 import { MusterScreen } from "../../../../src/presentation/muster/musterScreen";
 import type { MusterPlace, MusterViewMaker } from "../../../../src/presentation/muster/musterView";
 import { style, twoLooks } from "../camp/campFixtures";
 import { choice, hurt, muster } from "./musterModels";
+import { parchments } from "../board/sheetFixtures";
 
 /** Longer than the band takes to go dark, in ms. */
 const DARK = 1000;
@@ -26,7 +26,7 @@ const written: MusterViewMaker = (_setting, given) => {
 };
 const using = (load: () => Promise<MusterViewMaker>) => {
   look = twoLooks();
-  screen = new MusterScreen(new ParchmentBoard(new Map()), new CampStyles([{ ...style("3d"), muster: load }, { ...style("pixel"), muster: load }], look));
+  screen = new MusterScreen(parchments(), new CampStyles([{ ...style("3d"), muster: load }, { ...style("pixel"), muster: load }], look));
 };
 /** Draws the screen, and lets the view load. */
 const show = async (model: MusterScreenModel, inBattle = false) => {

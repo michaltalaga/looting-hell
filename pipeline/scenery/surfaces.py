@@ -377,6 +377,12 @@ def as_grim(paint: Callable[[Spots], Coat], dimmed: float = 1.0) -> Callable[[Pl
     return own
 
 
+def old_bone(spots: Place) -> Coat:
+    """Bone that has hung in smoke and rain for years: dull and brown, or it glares where a lamp hangs near."""
+    clean = grim.bone(spots)
+    return Coat(clean.colour * 0.5, 0.95, 0, clean.relief)
+
+
 SURFACES: dict[str, Callable[[Place], Coat]] = {
     "wood": wooden(WOOD, WOOD_DARK, PALE, 0.55),
     "dark_wood": wooden(WOOD * 0.74, WOOD_DARK * 0.74, GREY, 0.35),
@@ -399,6 +405,7 @@ SURFACES: dict[str, Callable[[Place], Coat]] = {
     "parchment": parchment,
     "lashing": lashing,
     "horn": horn,
+    "goat_horn": as_grim(horn, 0.5),
     "ember": ember,
     "coals": coals,
     "soul": soul,
@@ -412,6 +419,7 @@ SURFACES: dict[str, Callable[[Place], Coat]] = {
     "dead_leaf": dead_leaf,
     "needles": needles,
     "bone": as_grim(grim.bone, 0.92),
+    "old_bone": old_bone,
     "hollow": as_grim(grim.hollow, 0.6),
     "wax": as_grim(grim.wax),
     "flame": as_grim(grim.flame),

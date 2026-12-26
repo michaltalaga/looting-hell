@@ -1,7 +1,8 @@
 import type { Page } from "@playwright/test";
-import { missions, takeMission } from "./campPage.ts";
+import { missions, readMission, takeMission } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
 import { startGame } from "./newGame.ts";
+import { chooseLook } from "./optionsTray.ts";
 
 // A page asks for its fonts by a link of its own, apart from the styles that name them, so one may be named and never come.
 test.use({ draws3d: false });
@@ -32,6 +33,9 @@ test("every text is written in the font its style names, from the title screen t
   await expectFontsToCome(page, "the camp");
   await missions(page);
   await expectFontsToCome(page, "the missions");
+  await chooseLook(page, "pixel-3");
+  await readMission(page);
+  await expectFontsToCome(page, "the missions in pixel art");
   await takeMission(page);
   await expectFontsToCome(page, "picking a team");
   await page.goto("/games");
