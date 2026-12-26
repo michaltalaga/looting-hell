@@ -13,11 +13,12 @@ import { expectPicturesShown, inSquaresOf, shownAs } from "./pictures.ts";
 const LOADED = { timeout: 90_000 };
 /** A screenshot waits for two frames alike, and a frame drawn on the CPU takes a while. */
 const DRAWN = { timeout: 60_000 };
-const SLOW_TEST = 180_000;
+const SLOW_TEST = 300_000;
 /** Small enough to be drawn quickly on a CPU, wide enough for a card beside the camp. */
 const WINDOW = { width: 960, height: 640 };
-/** How long the camera may take to walk where the player sends it, at a few frames a second. */
-const WALKED = { timeout: 60_000 };
+/** How long a walk, or a building going up, may take: the camp moves on by a tenth of a second a frame at most, and the slowest of CI's machines draws one frame a second, so ten seconds in camp are a hundred there. */
+const WALKED = { timeout: 150_000 };
+const BUILT = WALKED;
 /** How far one drag moves the mouse down the camp, and one push of the wheel, in pixels. */
 const DRAG = 250;
 const PUSH = 400;
@@ -124,7 +125,7 @@ test("the camp opens on its road, where every building and every fighter can be 
   await expect(funds(page)).toContainText("340 gold");
   // The tavern goes up before the player's eyes, and then stands there.
   await expect(scene(page)).toHaveAttribute("data-state", "building", LOADED);
-  await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", BUILT);
   await expect(plate(page, "gaping-jaw")).toHaveClass(/status-built/);
 
   await page.reload();
