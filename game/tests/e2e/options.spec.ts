@@ -54,6 +54,68 @@ test("the look of the game is chosen on the title screen or in the camp, and is 
   await expect(chosen(looks(page))).toHaveText("Pixel 4");
 });
 
+/** The strokes of a volume's tally that are to be seen, in ink or in pixel art. */
+const strokes = (slider: Locator) => slider.locator("..").locator("svg:visible path");
+
+/** Clicks each of these strokes, counted from 1, right on it, and checks that the volume is counted up to it. */
+async function countUpTo(slider: Locator, nths: readonly number[]): Promise<void> {
+  for (const nth of nths) {
+    const stroke = await strokes(slider).nth(nth - 1).boundingBox();
+    const place = await slider.boundingBox();
+    if (!stroke || !place) throw new Error("The tally isn't shown");
+    await slider.click({ position: { x: stroke.x + stroke.width / 2 - place.x, y: place.height / 2 } });
+    await expect(slider).toHaveValue(String(nth * 5));
+    await expect(slider.locator("..").locator("svg:visible .counted")).toHaveCount(nth);
+  }
+}
+
+test("a volume is counted up to the stroke that is clicked, dragged to or reached by the keys, in ink and in pixel art", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("menuitem", { name: "Options" }).click();
+  const onTitle = page.getByRole("slider", { name: "Music" });
+  await expect(strokes(onTitle)).toHaveCount(20);
+  await countUpTo(onTitle, [1, 13, 20]);
+  await page.getByRole("button", { name: "Done" }).click();
+
+  await startGame(page);
+  const options = await openOptions(page);
+  const inCamp = options.getByRole("slider", { name: "Music" });
+  await expect(inCamp).toHaveValue("100");
+  await countUpTo(inCamp, [1, 7, 20]);
+  await options.locator('[data-look="pixel-3"]').click();
+  await countUpTo(inCamp, [20, 11, 1]);
+
+  const place = (await inCamp.boundingBox())!;
+  await page.mouse.move(place.x + place.width / 2, place.y + place.height / 2);
+  await page.mouse.down();
+  await expect(inCamp).toHaveValue("50");
+  await page.mouse.move(place.x - 30, place.y + place.height / 2, { steps: 4 });
+  await expect(inCamp, "before the first stroke there is nothing").toHaveValue("0");
+  await page.mouse.up();
+  await inCamp.press("ArrowRight");
+  await inCamp.press("ArrowRight");
+  await expect(inCamp).toHaveValue("10");
+  await expect(options.locator(".sound-music output")).toHaveText("10");
+});
+
+test("the checkbox in the options is crossed out by a click on it or on its words, and stays so", async ({ page }) => {
+  await startGame(page);
+  const checkbox = (options: Locator) => options.getByRole("checkbox", { name: "Mute when the game is in the background" });
+  const cross = (options: Locator) => options.locator(".ink-checkbox .cross:visible");
+  const options = await openOptions(page);
+  await expect(checkbox(options)).toBeChecked();
+  await expect(cross(options)).toHaveCount(2);
+  await options.getByText("Mute when the game").click();
+  await expect(checkbox(options)).not.toBeChecked();
+  await expect(cross(options)).toHaveCount(0);
+  await checkbox(options).click();
+  await expect(cross(options)).toHaveCount(2);
+  await checkbox(options).press("Space");
+  await expect(checkbox(options)).not.toBeChecked();
+  await page.reload();
+  await expect(checkbox(await openOptions(page))).not.toBeChecked();
+});
+
 /** A picture behind an element: how many of the screen's pixels each of its own is wide and high. */
 const pixelsOf = (element: Locator) =>
   element.evaluate(async (box) => {

@@ -1,8 +1,8 @@
-/* The sound options: a slider for each volume, drawn as a groove filled with gold up to its knob. */
+/* The sound options: a tally for each volume, in gold on the game's dark plates and in ink on a warband's sheet (`uiKit.css`). */
 .sound-panel {
-  --groove: #3a2d23;
-  --filled: #e6c06a;
-  --knob: linear-gradient(#f7e3a6, #b98a35);
+  --ink-counted: #e6c06a;
+  --ink-line: #b3a68c;
+  --ink-faint: #75664f;
   display: grid;
   grid-template-columns: max-content 1fr 2.2em;
   gap: 8px 12px;
@@ -27,81 +27,13 @@
   font-variant-numeric: lining-nums tabular-nums;
   text-align: right;
 }
-.sound-slider {
-  width: 100%;
-  height: 28px;
-  margin: 0;
-  background: none;
-  appearance: none;
-  cursor: pointer;
-}
-.sound-slider::-webkit-slider-runnable-track {
-  height: 6px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, var(--filled) var(--level), var(--groove) var(--level));
-}
-.sound-slider::-moz-range-track {
-  height: 6px;
-  border-radius: 3px;
-  background: linear-gradient(90deg, var(--filled) var(--level), var(--groove) var(--level));
-}
-.sound-slider::-webkit-slider-thumb {
-  width: 16px;
-  height: 22px;
-  margin-top: -8px;
-  border: 1px solid #6b5230;
-  border-radius: 3px;
-  background: var(--knob);
-  appearance: none;
-}
-.sound-slider::-moz-range-thumb {
-  width: 14px;
-  height: 20px;
-  border: 1px solid #6b5230;
-  border-radius: 3px;
-  background: var(--knob);
-}
-.sound-slider:focus-visible,
-.sound-quiet input:focus-visible {
-  outline: 2px solid var(--filled);
-  outline-offset: 2px;
-}
 .sound-quiet {
   display: flex;
   align-items: center;
   gap: 10px;
   padding-top: 10px;
-  border-top: 1px solid var(--groove);
+  border-top: 1px solid var(--line, #3a2d23);
   font-size: 0.95em;
   line-height: 1.2;
   cursor: pointer;
-}
-.sound-quiet input {
-  flex: none;
-  position: relative;
-  width: 38px;
-  height: 20px;
-  margin: 0;
-  border: 1px solid #6b5230;
-  border-radius: 10px;
-  background: var(--groove);
-  appearance: none;
-  cursor: pointer;
-}
-.sound-quiet input::before {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: #a89a83;
-}
-.sound-quiet input:checked {
-  background: color-mix(in srgb, var(--filled) 30%, var(--groove));
-}
-.sound-quiet input:checked::before {
-  left: 20px;
-  background: var(--filled);
 }

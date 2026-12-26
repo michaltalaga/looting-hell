@@ -1,0 +1,60 @@
+/* What it is drawn in, `--ink-counted` and `--ink-faint`, comes from the sheet or plate it is on. */
+.tally-slider {
+  /* Where the slider can stand: before the first stroke, and at each of them. */
+  --stops: 21;
+  position: relative;
+  display: block;
+}
+.tally-slider svg {
+  display: block;
+  width: 100%;
+  fill: var(--ink-faint);
+  pointer-events: none;
+}
+.tally-slider .counted {
+  fill: var(--ink-counted);
+}
+.tally-slider:hover .counted {
+  filter: brightness(1.25);
+}
+.tally-slider .in-pixels {
+  display: none;
+}
+/* The slider's own place for nothing lies before the first stroke, and its thumb is as wide as a stroke's room: a click on a stroke counts up to that one. */
+.tally-slider input {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: calc(100% * var(--stops) / (var(--stops) - 1));
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  appearance: none;
+  cursor: pointer;
+}
+.tally-slider input::-webkit-slider-thumb {
+  width: calc(100% / var(--stops));
+  height: 100%;
+  appearance: none;
+}
+.tally-slider input::-moz-range-thumb {
+  width: calc(100% / var(--stops));
+  height: 100%;
+  border: 0;
+}
+.tally-slider:has(:focus-visible) {
+  border-radius: 3px;
+  outline: 2px solid var(--ink-counted);
+  outline-offset: 2px;
+}
+
+/* In pixel art: a pixel of the drawing is two of the screen's. */
+:root[data-game-look^="pixel"] .tally-slider {
+  width: 120px;
+}
+:root[data-game-look^="pixel"] .tally-slider .in-ink {
+  display: none;
+}
+:root[data-game-look^="pixel"] .tally-slider .in-pixels {
+  display: block;
+  shape-rendering: crispEdges;
+}

@@ -14,6 +14,11 @@ svg {
   visibility: hidden;
 }
 
+/* Pixel art is drawn alike everywhere, all in whole pixels. */
+svg.in-pixels {
+  visibility: visible;
+}
+
 .painted-icon,
 h1,
 h2,

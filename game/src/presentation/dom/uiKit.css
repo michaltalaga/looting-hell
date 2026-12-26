@@ -146,9 +146,9 @@
 .kit-card .in-kit .card :is(.options-panel, .sound-panel) {
   --gold: var(--accent);
   --muted: color-mix(in srgb, var(--ink) 74%, transparent);
-  --groove: var(--line);
-  --filled: var(--accent);
-  --knob: linear-gradient(#6a5748, #2a1d15);
+  --ink-counted: var(--accent);
+  --ink-line: var(--ink);
+  --ink-faint: color-mix(in srgb, var(--ink) 55%, transparent);
 }
 /* The looks are dark cards, so the one chosen is lit in gold, not ink. */
 .kit-card .in-kit .card .look-panel-cards {
