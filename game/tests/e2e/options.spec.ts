@@ -35,9 +35,9 @@ test("how fast fighters move in battle is chosen on the title screen or in the c
 test("the look of the game is chosen on the title screen or in the camp, and is the same in both", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("menuitem", { name: "Options" }).click();
-  await expect(looks(page).getByRole("button")).toHaveText(["3D", "Pixel 2", "Pixel 3", "Pixel 4", "Drawn"]);
+  await expect(looks(page).getByRole("button")).toHaveText(["3D", "Pixel 2", "Pixel 3", "Pixel 4", "Pixel 2 new", "Drawn"]);
   await expect(chosen(looks(page))).toHaveText("3D");
-  await looks(page).getByRole("button", { name: "Pixel 2" }).click();
+  await looks(page).getByRole("button", { name: "Pixel 2", exact: true }).click();
   await expect(chosen(looks(page))).toHaveText("Pixel 2");
   await page.getByRole("button", { name: "Done" }).click();
 
@@ -126,13 +126,29 @@ const pixelsOf = (element: Locator) =>
     return [width / picture.naturalWidth, height / picture.naturalHeight];
   });
 
+/** The looks in pixel art, each with how many page pixels one of its own is wide. */
+const PIXEL_LOOKS = [["pixel-2", 2], ["pixel-3", 3], ["pixel-4", 4], ["pixel-2-new", 2]] as const;
+
 test("in pixel art the icons of gold and of the options are in pixels as large as the game's, and in 3D they are painted", async ({ page }) => {
   await startGame(page);
   const icons = [page.getByRole("img", { name: "gold" }), page.getByRole("button", { name: "Options" }).locator(".painted-icon")];
-  for (const size of [2, 3, 4]) {
-    await chooseLook(page, `pixel-${size}`);
+  for (const [look, size] of PIXEL_LOOKS) {
+    await chooseLook(page, look);
     for (const icon of icons) expect(await pixelsOf(icon)).toEqual([size, size]);
   }
   await chooseLook(page, "3d");
   for (const icon of icons) for (const side of await pixelsOf(icon)) expect(side).toBeLessThan(0.5);
+});
+
+test("the player's games stand before Hell in the pixels of the look chosen, the clearer one's as fine as Pixel 2's", async ({ page }) => {
+  const gameId = await startGame(page);
+  const behindGames = async (look: string) => {
+    await page.goto(`/camp?game=${gameId}`);
+    await chooseLook(page, look);
+    await page.goto("/games");
+    return page.locator(".games-app").evaluate((app) => getComputedStyle(app, "::before").backgroundImage);
+  };
+  const [in3D, inPixels, clearer] = [await behindGames("3d"), await behindGames("pixel-2"), await behindGames("pixel-2-new")];
+  expect(inPixels).not.toBe(in3D);
+  expect(clearer).toBe(inPixels);
 });

@@ -28,7 +28,7 @@ import type { LookSources, Setting3D } from "./boardLooks";
 import { boardLooks, BOARD_PICTURES, PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "./boardLooks";
 import type { ComposedTactics } from "./composeTactics";
 import { composeTactics } from "./composeTactics";
-import { DRAWN_ID, DRAWN_SQUARES } from "./pixelSizes";
+import { CLEAR_ID, CLEAR_NAME, CLEAR_PIXEL_SIZE, DRAWN_ID, DRAWN_SQUARES, pixelStyleId } from "./pixelSizes";
 import { TRIAL_FIGURES } from "./trialFigures";
 
 /** How many fighters a side may bring: its dressed figures and hell's creatures once, or every figure there is, as many as two whole bands would. */
@@ -89,6 +89,9 @@ const FIGURES_IN: Readonly<Record<string, TrialFigures>> = { [FIRST_TRIAL_LOOK]:
 /** The pixel look that is offered a second time with the figures made by script alone, to compare them with those sculpted for pixels. */
 const COMPARED_LOOK = "pixel-3";
 const OLD_FIGURES = { id: `${COMPARED_LOOK}-old-figures`, name: "Pixel 3 old figures", picture: `${BOARD_PICTURES}/${COMPARED_LOOK}-old-figures.webp` } as const;
+/** The pixel look that is offered a second time with the figures sculpted anew, clearer from near. */
+const CLEARER_LOOK = `${pixelStyleId(CLEAR_PIXEL_SIZE)}${PIXELS_IN_PERSPECTIVE.id}`;
+const NEW_FIGURES = { id: CLEAR_ID, name: CLEAR_NAME, picture: `${BOARD_PICTURES}/${CLEAR_ID}.webp` } as const;
 
 /** The trial's looks in each mood, the same ones in both, all opening on the same view and keeping it from one to another. In the grim one, the pixel looks show the scenery made grim too. */
 export function trialLooks(sources: LookSources, opening: OpeningSight): Readonly<Record<TrialMood, readonly BoardLook[]>> {
@@ -99,12 +102,13 @@ export function trialLooks(sources: LookSources, opening: OpeningSight): Readonl
   };
 }
 
-/** The hex battle's looks, the pixel ones with and without perspective, each drawing the figures on trial as made for it; and one of them once more with the old figures. In ordinary 3D the scenery is the one made grim, as the figures are. */
+/** The hex battle's looks, the pixel ones with and without perspective, each drawing the figures on trial as made for it; one of them once more with the old figures, and one with those that are clearer from near. In ordinary 3D the scenery is the one made grim, as the figures are. */
 function looksIn(light: HellLight, sources: LookSources, sights: SightKeeper): readonly BoardLook[] {
   const looks = boardLooks(sources, { setting: adriftInHell(light), drawnSetting: drawnInHell(light), sights, depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE], smoothModels: grimScenery });
   return [
     ...looks.map((look) => drawing(look, FIGURES_IN[look.id] ?? TRIAL_FIGURES.pixel)),
     ...looks.filter(({ id }) => id === COMPARED_LOOK).map((look) => ({ ...drawing(look, TRIAL_FIGURES.pixelByScript), ...OLD_FIGURES })),
+    ...looks.filter(({ id }) => id === CLEARER_LOOK).map((look) => ({ ...drawing(look, TRIAL_FIGURES.clear), ...NEW_FIGURES })),
   ];
 }
 

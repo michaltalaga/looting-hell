@@ -24,28 +24,28 @@
   width: 25px;
   height: 18px;
 }
-:root[data-game-look="pixel-2"] .gold-icon.large {
+:root[data-game-look^="pixel-2"] .gold-icon.large {
   height: 36px;
 }
-:root[data-game-look="pixel-3"] :is(.gold-icon.large, .options-icon) {
+:root[data-game-look^="pixel-3"] :is(.gold-icon.large, .options-icon) {
   background-image: var(--in-pixel-3);
 }
-:root[data-game-look="pixel-3"] .gold-icon.large {
+:root[data-game-look^="pixel-3"] .gold-icon.large {
   width: 51px;
   height: 39px;
 }
-:root[data-game-look="pixel-3"] .options-icon {
+:root[data-game-look^="pixel-3"] .options-icon {
   width: 45px;
   height: 45px;
 }
-:root[data-game-look="pixel-4"] :is(.gold-icon.large, .options-icon) {
+:root[data-game-look^="pixel-4"] :is(.gold-icon.large, .options-icon) {
   background-image: var(--in-pixel-4);
 }
-:root[data-game-look="pixel-4"] .gold-icon.large {
+:root[data-game-look^="pixel-4"] .gold-icon.large {
   width: 52px;
   height: 40px;
 }
-:root[data-game-look="pixel-4"] .options-icon {
+:root[data-game-look^="pixel-4"] .options-icon {
   width: 44px;
   height: 44px;
 }

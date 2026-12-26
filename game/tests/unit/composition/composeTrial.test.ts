@@ -101,6 +101,16 @@ describe("the trial battle", () => {
     for (const kind of KINDS) expect(TRIAL_FIGURES.pixel(kind) === TRIAL_FIGURES.pixelByScript(kind), kind).toBe(!sculpted.includes(kind));
   });
 
+  it("draws Mad Meg's band as sculpted anew in the look for that, holding what they hold in pixel art, and everybody else as pixel art does", () => {
+    const band = LOOTING_HELL.warbandTypes.find(({ id }) => id === "mad-megs-mob")!.recruits.map(({ figure }) => figure!);
+    expect(band.length).toBeGreaterThan(0);
+    for (const kind of [...KINDS, ...band]) {
+      const [anew, before] = [TRIAL_FIGURES.clear(kind)!, TRIAL_FIGURES.pixel(kind)!];
+      expect(anew.body !== before.body, kind).toBe(band.includes(kind));
+      expect(anew.held, kind).toEqual(before.held);
+    }
+  });
+
   it("offers another fight, not a camp, once it is over", () => {
     const { battle, last, finished } = trial(TRIAL_BAND_SIZES[0]);
     battle.handle({ type: "placeRest" });
@@ -120,7 +130,7 @@ describe("the trial battle", () => {
   it("draws the hex battle's looks with the figures made for each, opening in ordinary 3D", () => {
     const { bright: looks, grimdark } = trialLooks({ read, modelUrl: () => null }, openingOnBand(1280, 800));
     expect(looks.map((look) => look.id)).toEqual(expect.arrayContaining([FIRST_TRIAL_LOOK, "pixel-3", "pixel-3-perspective"]));
-    const others: Readonly<Record<string, TrialFigures>> = { [FIRST_TRIAL_LOOK]: TRIAL_FIGURES.smooth, drawn: TRIAL_FIGURES.drawn, "pixel-3-old-figures": TRIAL_FIGURES.pixelByScript };
+    const others: Readonly<Record<string, TrialFigures>> = { [FIRST_TRIAL_LOOK]: TRIAL_FIGURES.smooth, drawn: TRIAL_FIGURES.drawn, "pixel-3-old-figures": TRIAL_FIGURES.pixelByScript, "pixel-2-new": TRIAL_FIGURES.clear };
     for (const look of looks) {
       expect(existsSync(join(PUBLIC, look.picture as string)), look.id).toBe(true);
       for (const recruitId of KINDS) expect(look.figureOf({ fighter: fighterOf("a", "south", { recruitId }), warbandTypeId: "trial-band", figure: recruitId, look: null, fitOf: () => null })).toBe((others[look.id] ?? TRIAL_FIGURES.pixel)(recruitId));
@@ -151,7 +161,7 @@ describe("the trial battle", () => {
   });
 });
 
-describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURES.pixel], ["pixel art by script", TRIAL_FIGURES.pixelByScript], ["the look with drawings", TRIAL_FIGURES.drawn]] as const)("the figures on trial made for %s", (_look, figureOf) => {
+describe.each([["ordinary 3D", TRIAL_FIGURES.smooth], ["pixel art", TRIAL_FIGURES.pixel], ["pixel art clearer from near", TRIAL_FIGURES.clear], ["pixel art by script", TRIAL_FIGURES.pixelByScript], ["the look with drawings", TRIAL_FIGURES.drawn]] as const)("the figures on trial made for %s", (_look, figureOf) => {
   let engine: NullEngine;
   let scene: Scene;
   let library: ModelLibrary;

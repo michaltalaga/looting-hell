@@ -29,8 +29,10 @@ export type HasModel = (address: string) => boolean;
 /** Where the models made of the figures are on the site, a folder for each look. */
 export const BATTLE_MODELS = "/models/trial/dressed";
 /** The looks the game may draw a figure in, each with a model of its own (`src/themes/trialBattle/dressedModels.ts`). */
-export const BATTLE_LOOKS = ["smooth", "pixel", "sculpted", "drawn"] as const;
+export const BATTLE_LOOKS = ["smooth", "pixel", "sculpted", "clear", "drawn"] as const;
 export type BattleLook = (typeof BATTLE_LOOKS)[number];
+/** The looks that draw what is held as another does. */
+const HELD_AS_IN: Partial<Record<BattleLook, BattleLook>> = { clear: "sculpted" };
 
 /** What `handling` says of a figure that holds nothing it fights with. */
 const EMPTY_HAND = "empty-handed";
@@ -60,7 +62,7 @@ export function drawnFrom(figures: readonly BattleFigure[], hasModel: HasModel):
 
 /** A thing held as a look draws it: from a copy of its own, where it has one. */
 function heldIn(look: BattleLook, { model, bone, turn, offset }: Attachment, hasModel: HasModel): Json {
-  const own = `${BATTLE_MODELS}/${look}/held/${model.split("/").at(-1)}`;
+  const own = `${BATTLE_MODELS}/${HELD_AS_IN[look] ?? look}/held/${model.split("/").at(-1)}`;
   return { model: onSite(hasModel(own) ? own : model), bone, fit: { turn: inAxes(turn), offset: inAxes(offset) } };
 }
 

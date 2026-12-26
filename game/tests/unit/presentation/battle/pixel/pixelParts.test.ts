@@ -4,7 +4,7 @@ import type { Point } from "../../../../../src/domain/battle/point";
 import type { LatticeCell } from "../../../../../src/presentation/battle/babylon/cellLattice";
 import { keyOf, latticeOf } from "../../../../../src/presentation/battle/babylon/cellLattice";
 import { PixelCamera } from "../../../../../src/presentation/battle/babylon/pixel/pixelCamera";
-import { eyeColumns } from "../../../../../src/presentation/battle/babylon/pixel/pixelEyes";
+import { eyeColumns, eyeParts } from "../../../../../src/presentation/battle/babylon/pixel/pixelEyes";
 import { coverOf, COVERS } from "../../../../../src/presentation/battle/babylon/groundCover";
 import type { PixelLens } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
 import { FLAT, PERSPECTIVE, perspectiveFrom } from "../../../../../src/presentation/battle/babylon/pixel/pixelLens";
@@ -116,6 +116,25 @@ describe("a pixel fighter's eyes", () => {
     expect(eyeColumns([10, 12], [false, true], 1)[0]).toBeNull();
     expect(eyeColumns([10, 12], [true, false], 1)[1]).toBeNull();
     expect(eyeColumns([10, 12], [false, false], 1)).toEqual([null, null]);
+  });
+
+  it("are dark all over from afar, and from near too where they have no whites", () => {
+    for (const [width, height, hasWhite] of [[1, 1, true], [3, 3, true], [4, 2, true], [12, 10, false]] as const) expect(eyeParts(width, height, hasWhite)).toEqual([{ x: 0, y: 0, across: width, high: height, isWhite: false }]);
+  });
+
+  it("show a white on both sides of the iris and none above it from near, all on whole pixels", () => {
+    for (let width = 4; width <= 20; width += 1) {
+      for (let height = 3; height <= 16; height += 1) {
+        const parts = eyeParts(width, height, true);
+        const colourAt = (x: number, y: number) => parts.findLast((part) => x >= part.x && x < part.x + part.across && y >= part.y && y < part.y + part.high)?.isWhite;
+        const row = (y: number) => Array.from({ length: width }, (_, x) => colourAt(x, y));
+        const lowest = row(0);
+        expect(lowest).toEqual(lowest.toReversed());
+        expect([lowest[0], lowest[Math.floor(width / 2)]], `${width} by ${height}`).toEqual([true, false]);
+        expect(new Set(row(height - 1)), `${width} by ${height}`).toEqual(new Set([false]));
+        expect(parts.every(({ x, y, across, high }) => [x, y, across, high].every(Number.isInteger))).toBe(true);
+      }
+    }
   });
 });
 

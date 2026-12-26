@@ -18,8 +18,9 @@ export interface PixelFace {
   readonly side: Triple;
   /** An eye's width and height, in metres. */
   readonly size: readonly [number, number];
-  /** The eyes' colour. */
+  /** The eyes' colour, and that of their whites, seen from near, for those that have any. */
   readonly ink: string;
+  readonly white?: string;
 }
 
 /** A face as a figure holds its head now. */
