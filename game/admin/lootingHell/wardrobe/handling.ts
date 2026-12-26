@@ -21,8 +21,16 @@ const RUN = move("run", "Run", "jog");
 /** What it does now and then as it stands about, between breaths. */
 const ABOUT = [move("idle-shift", "Rest"), move("idle-look", "Look round")];
 
+/** Every way it falls dead: a battle picks one for each who falls. Their buttons are numbers beside the first, so that they take little room. */
+const FALLS: readonly FigureMove[] = [
+  endingMove("death", "Death"),
+  { ...endingMove("death-front", "Death, on the face"), short: "2" },
+  { ...endingMove("death-side", "Death, on the side"), short: "3" },
+  { ...endingMove("death-crumpled", "Death, crumpled"), short: "4" },
+];
+
 /** What is done to it, or to get away, the same whatever a hand holds, but for the clip of a hit. */
-const reactions = (hit: string): readonly FigureMove[] => [endingMove("dodge", "Dodge"), endingMove("hit", "Hit", hit), endingMove("knockback", "Knocked down"), endingMove("get-up", "Get up"), endingMove("death", "Death")];
+const reactions = (hit: string): readonly FigureMove[] => [endingMove("dodge", "Dodge"), endingMove("hit", "Hit", hit), endingMove("knockback", "Knocked down"), endingMove("get-up", "Get up"), ...FALLS];
 /** Those whose clips are named after them. */
 const REACTIONS = reactions("hit");
 

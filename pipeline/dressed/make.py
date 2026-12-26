@@ -22,7 +22,7 @@ sys.path[:0] = [str(REPOSITORY / "pipeline" / folder) for folder in ("pixel", "p
 from for_pixels import KEYS_A_SECOND, write_for_pixels
 from glb import Glb
 from held import is_painted, write_plain
-from moves import write_moves
+from moves import FALLS, write_moves
 from outfit import outfit_of
 from pixel_figure import write_sculpted
 from proportions import grown
@@ -34,7 +34,7 @@ PUBLIC = GAME / "public"
 OUTFITS = GAME / "tools" / "figures" / "outfits.ts"
 FACES = REPOSITORY / "pipeline" / "sources" / "dressed-figures" / "faces.json"
 MODELS = PUBLIC / "models" / "trial" / "dressed"
-PLAYED = ("idle", "idle-shift", "idle-look", "walk", "run", "attack", "hit", "death")
+PLAYED = ("idle", "idle-shift", "idle-look", "walk", "run", "attack", "hit", *FALLS)
 """The moves a battle plays, which every model holds. The rest are in files that the models for pixel art name, one for all of a build that use what they hold alike; in ordinary 3D the wardrobe's own library has them."""
 SMOOTH, PIXEL, SCULPTED, HELD, MOVES = "smooth", "pixel", "sculpted", "held", "moves"
 MADE_FROM = "made.json"

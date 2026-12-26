@@ -43,6 +43,14 @@ describe("the stage on the page", () => {
     expect(making()).toEqual(["Walk"]);
   });
 
+  it("shortens the button of another way of making a move, which still tells what it is", async () => {
+    await opened().show([{ model: "/figure.glb", moves: [{ id: "idle", label: "Idle", clip: "idle" }, { id: "walk", label: "Idle, walking", short: "2", clip: "walk" }] }], FULL);
+    expect(moves()).toEqual(["Idle", "2"]);
+    expect(buttons().map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual(["Idle", "Idle, walking"]);
+    moveButton("2").click();
+    expect(making()).toEqual(["2"]);
+  });
+
   it("says it shows them only once all of them can be drawn, and nothing of those others have replaced meanwhile", async () => {
     const drawable: (() => void)[] = [];
     vi.spyOn(ModelStage.prototype, "ready").mockImplementation(() => new Promise((resolve) => drawable.push(resolve)));

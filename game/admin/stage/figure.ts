@@ -59,6 +59,8 @@ export interface Move {
   readonly id: string;
   /** What it is called where it is chosen. */
   readonly label: string;
+  /** What its button says in place of that, where it is only another way of making the move before it. */
+  readonly short?: string;
 }
 
 /** A move that a clip shows, such as a walk or a blow. */

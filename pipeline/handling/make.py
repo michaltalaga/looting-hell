@@ -1,4 +1,4 @@
-"""Adds to a build's library of moves those it lacks: a run at the pace of a battle, and those for what it holds: weapons for both hands, and blows of one.
+"""Adds to a build's library of moves those it lacks: a run at the pace of a battle, more ways to fall dead, and those for what it holds: weapons for both hands, and blows of one.
 Adds to the camp's clips of that build what is done after a battle, at a grave, and by whoever carries somebody.
 
 Usage: python make.py [--build <build>] [--to <folder>]
@@ -15,6 +15,7 @@ REPOSITORY = Path(__file__).parent.parent.parent
 sys.path[:0] = [str(REPOSITORY / "pipeline" / "pixel")]
 import after_battle
 import bearers
+import falls
 import graveside
 import greatsword
 import gun
@@ -46,10 +47,13 @@ def with_moves(library: Glb) -> GlbWriter:
     body = Body(library)
     writer = GlbWriter()
     writer.json |= {key: value for key, value in library.json.items() if key in ("scene", "scenes", "nodes")}
-    kept = [clip["name"] for clip in library.json["animations"] if clip["name"] not in (JOG, *MOVES)]
+    kept = [clip["name"] for clip in library.json["animations"] if clip["name"] not in (*body.learned, *MOVES)]
     times, pose = jogged(body)
     body.learned[JOG] = in_place(body) | pose.keys(times, (HIPS,))
-    clips = [(name, in_place(body) | body.clip(name)) for name in (*kept, JOG)]
+    for name, postures in falls.FALLS.items():
+        times, pose = falls.fallen(body, postures)
+        body.learned[name] = pose.keys(times)
+    clips = [(name, in_place(body) | body.clip(name)) for name in (*kept, *body.learned)]
     clips += [(name, made(body, name, move)) for name, move in MOVES.items()]
     writer.json["animations"] = [write_clip(writer, name, keys, body.nodes, None, FRAMES_A_SECOND) for name, keys in clips]
     return writer

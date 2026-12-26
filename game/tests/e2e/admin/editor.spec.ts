@@ -886,9 +886,10 @@ test.describe("dressed figures", () => {
     await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
     const moves = choices(page, "Moves").getByRole("button");
     await expect(choices(page, "Moves").getByRole("button", { name: "Idle", exact: true })).toHaveAttribute("aria-pressed", "true");
-    for (const move of await moves.allTextContents()) {
-      await choose(page, "Moves", move);
-      await expect(choices(page, "Moves").locator('[aria-pressed="true"]')).toHaveText([move]);
+    for (const move of await moves.all()) {
+      await move.click();
+      await expect(move).toHaveAttribute("aria-pressed", "true");
+      await expect(choices(page, "Moves").locator('[aria-pressed="true"]')).toHaveCount(1);
     }
     await choose(page, "Moves", "Reload");
     // A knife isn't loaded, so the figure stands idle again, with a knife's moves.

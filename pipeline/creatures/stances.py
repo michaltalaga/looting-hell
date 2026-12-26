@@ -1,4 +1,5 @@
 """How each creature stands and moves, on bones the game already has moves for. Both of a creature's models are made on them."""
+from moves import FALLS
 from skeleton import Skeleton
 
 from limbs import opened, out_of_ground, unwrung
@@ -7,7 +8,7 @@ from tail import Tail
 
 ARMED = {"ready": Move("one-hand-ready"), "block": Move("one-hand-block"), **{name: Move(name) for name in ("dodge", "knockback", "get-up")}}
 """What a creature with a weapon in its hand does besides what a battle plays."""
-LYING = ("death", "knockback", "get-up")
+LYING = (*FALLS, "knockback", "get-up")
 """The moves that begin or end on the ground, which don't repeat."""
 
 FLAYER_TAIL = Tail([(0, 0.120, 1.110), (0, 0.250, 0.960), (0, 0.375, 0.780), (0, 0.500, 0.620), (0, 0.650, 0.520), (0, 0.810, 0.520), (0, 0.940, 0.610)], "pelvis")
@@ -18,12 +19,12 @@ CLAWING = 0.60
 def as_flayer(name: str, keys: Keys, skeleton: Skeleton) -> Keys:
     """A man's move on the demon's thick arms, one hand open to claw with, its goat's legs and its tail."""
     own = opened(unwrung(keys, skeleton), skeleton, "l", CLAWING)
-    return FLAYER_TAIL.swinging(LYING)(name, out_of_ground(own, skeleton) if name in LYING else own, skeleton)
+    return FLAYER_TAIL.swinging(LYING, FALLS)(name, out_of_ground(own, skeleton) if name in LYING else own, skeleton)
 
 
 FLAYER = Stance(
     MAN,
-    {**{name: Move(name) for name in ("idle", "idle-shift", "idle-look")}, "walk": Move("walk"), "run": Move("jog"), "attack": Move("attack", 1.2), "hit": Move("one-hand-hit"), "death": Move("death")},
+    {**{name: Move(name) for name in ("idle", "idle-shift", "idle-look")}, "walk": Move("walk"), "run": Move("jog"), "attack": Move("attack", 1.2), "hit": Move("one-hand-hit"), **{name: Move(name) for name in FALLS}},
     ARMED,
     on_both_sides({
         "spine_03": (0, 0, 0.020), "neck_01": (0, -0.020, 0.050), "head": (0, -0.030, 0.050),
