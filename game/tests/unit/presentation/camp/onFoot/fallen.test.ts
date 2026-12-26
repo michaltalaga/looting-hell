@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { backSince, fallenOf, fallenSince, isStillBrought, seenNow } from "../../../../../src/presentation/camp/onFoot/fallen";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
-import { graveOf, hasOwnGrave } from "../../../../../src/presentation/camp/road/cemetery";
+import { graveOf, hasOwnGrave, markerOf } from "../../../../../src/presentation/camp/road/cemetery";
 import { fighter } from "../campFixtures";
 
 const lying = (id: string, x: number): Placement => ({ id, doing: "lie", x, z: 1, turn: 90 });
@@ -27,7 +27,7 @@ describe("who has fallen since the player saw the camp last", () => {
     const before = { dead: new Set(["x"]), hurt: new Set(["b"]) };
     expect(fallenSince(before, { band: BAND, dead: [fighter("x"), fighter("y")] }, PLACES)).toEqual([
       { id: "c", bed: { x: 2, z: 1, turn: 90 } },
-      { id: "y", grave: 1 },
+      { id: "y", grave: 1, marker: markerOf({ id: "y", led: false, advances: 0 }) },
     ]);
   });
 
@@ -59,7 +59,7 @@ describe("who has fallen since the player saw the camp last", () => {
     const toBed = { id: "c", bed: { x: 2, z: 1, turn: 90 } };
     expect(isStillBrought(toBed, { dead: [] }, PLACES)).toBe(true);
     expect(isStillBrought(toBed, { dead: [] }, { fighters: [lying("c", 5)] })).toBe(false);
-    expect(isStillBrought({ id: "y", grave: 0 }, { dead: [fighter("y")] }, PLACES)).toBe(true);
-    expect(isStillBrought({ id: "y", grave: 1 }, { dead: [fighter("y")] }, PLACES)).toBe(false);
+    expect(isStillBrought({ id: "y", grave: 0, marker: "cross" }, { dead: [fighter("y")] }, PLACES)).toBe(true);
+    expect(isStillBrought({ id: "y", grave: 1, marker: "cross" }, { dead: [fighter("y")] }, PLACES)).toBe(false);
   });
 });

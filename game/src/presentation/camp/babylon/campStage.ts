@@ -2,6 +2,7 @@ import type { Ray, Scene } from "@babylonjs/core";
 import { Vector3 } from "@babylonjs/core";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import type { CampSceneModel, CampTarget, SceneBuilding, SceneFighter } from "../campScene";
+import { borneAs } from "../onFoot/bearing";
 import { Goings } from "../onFoot/goings";
 import { Homecoming } from "../onFoot/homecoming";
 import { backSince, fallenSince, isStillBrought, seenNow } from "../onFoot/fallen";
@@ -17,11 +18,11 @@ import { arrangeVillagers } from "../road/arrangeVillagers";
 import { worksOf } from "../road/buildingWorks";
 import type { CampFigure, CampLook } from "../road/campLook";
 import type { Marker } from "../road/cemetery";
-import { CEMETERY_GATE, graveOf, layCemetery, markerOf, MARKERS } from "../road/cemetery";
+import { CEMETERY_GATE, graveOf, headOf, layCemetery, markerOf, MARKERS } from "../road/cemetery";
 import { missionBoardOf } from "../road/gathering";
 import type { Keeper, Scenery } from "../road/gathering";
 import type { GraveWork } from "../road/graveWork";
-import { FILLED, heapOf, isCovered } from "../road/graveWork";
+import { FILLED, heapOf, isCovered, isHeaped } from "../road/graveWork";
 import type { GroundPoint, Standing } from "../road/ground";
 import { poseShown } from "../road/poses";
 import { headroomOver } from "../road/headroom";
@@ -31,7 +32,7 @@ import type { RoadPlan } from "../road/roadPlan";
 import type { SeenBand, Whereabouts } from "../road/whereabouts";
 import { roomsOf } from "./bandRooms";
 import { bearersSteps, walkerOf } from "./bandWalker";
-import { CampBand } from "./campBand";
+import { CampBand, castAs } from "./campBand";
 import type { CampDrawing, CampDrawingMaker, Ringed } from "./campDrawing";
 import { CampModels, pointAt, SUNK } from "./campModels";
 import type { Curtained } from "./curtain";
@@ -102,6 +103,11 @@ const NO_HEAP = 0.3;
 
 /** What is only there while somebody has a use for it, by the names it is put down under. */
 const COMES_AND_GOES = /^(bed|work) /;
+const DUG_MARKER = "marker of grave ";
+/** The names under which what marks graves is put down: one of each kind that stands ready, all of a kind on the graves there already, and the one on a grave dug before the player's eyes. */
+const readyName = (marker: Marker): string => `ready ${marker}`;
+const markersName = (marker: Marker): string => `cemetery marker ${marker}`;
+const markerName = (grave: number): string => `${DUG_MARKER}${grave}`;
 
 /** What is set down by hand, hung up or lit raises no dust; whatever falls does. */
 const DUSTY: ReadonlySet<Strike["way"]> = new Set(["rise", "stand", "lower"]);
@@ -131,8 +137,8 @@ export class CampStage implements Curtained {
   private readonly stream = theStream();
   /** How everybody in the camp looks, by their ids; null for one with no figure. */
   private figures: ReadonlyMap<string, CampFigure | null> = new Map();
-  /** Each of the dead's grave, by their ids: what it was put down as, and which of the graves of that kind it is. */
-  private graves: ReadonlyMap<string, { readonly of: string; readonly copy: number }> = new Map();
+  /** Each of the dead's grave, by their ids: what it and its marker were put down as, and which of the graves of that kind it is. */
+  private graves: ReadonlyMap<string, { readonly of: string; readonly markedBy: string; readonly copy: number }> = new Map();
   /** The dead, in the order they died. */
   private dead: readonly SceneFighter[] = [];
   /** Who looks after the wounded; null while nobody is hurt. */
@@ -170,7 +176,7 @@ export class CampStage implements Curtained {
       changed();
     };
     this.models = new CampModels(scene, library, this.drawing, restood, (at) => groundBy(plan, at));
-    this.thingRooms = new ThingRooms(this.models, () => ["gate", "bridge", "cemetery gate", "cemetery fence", ...MARKERS.map((marker) => `cemetery ${marker}`), ...this.dug.mounds, ...this.scenery.map(([name]) => name), ...this.plan.plots.flatMap(({ id }) => this.sites.namesOf(id))]);
+    this.thingRooms = new ThingRooms(this.models, () => ["gate", "bridge", "cemetery gate", "cemetery fence", ...MARKERS.flatMap((marker) => [`cemetery ${marker}`, markersName(marker)]), ...this.dug.mounds, ...this.loneMarkers.filter((name) => this.models.isShown(name)), ...this.scenery.map(([name]) => name), ...this.plan.plots.flatMap(({ id }) => this.sites.namesOf(id))]);
     this.sites = new BuildingSites(this.models, whereabouts.buildings, {
       begin: () => hear({ type: "workBegins" }),
       ready: (id) => this.onlooker.watch(id, this.sites.cornersOf(id)),
@@ -186,7 +192,7 @@ export class CampStage implements Curtained {
         if (raised) hear({ type: "buildingRaised" });
       },
     }, still);
-    this.band = new CampBand(scene, library, this.drawing);
+    this.band = new CampBand(scene, library, this.drawing, borneAs(look.markers));
     const hasReady = (id: string, moves: readonly string[], isInSight: boolean) => {
       const figure = this.figures.get(id);
       return this.isMeasured && (!figure || this.band.hasReady(figure, moves, isInSight));
@@ -209,6 +215,14 @@ export class CampStage implements Curtained {
       },
       // Those before them with a stretcher will have gone on by then.
       inTheWayOf: (id) => this.goings.inTheWayOf(id, BY_STRETCHER, this.thingRooms.all),
+      markers: {
+        stock: look.cemeteryLife.stock,
+        hasReady: (id, moves, bears) => this.band.hasBorne(bears) && hasReady(id, moves, false),
+        roomLeft: (id, left) => {
+          const figure = this.figures.get(id);
+          return figure ? this.band.roomLeft(figure, left) : [];
+        },
+      },
       helpers: () => ({ priest: this.whoComesTo("bless"), gravedigger: this.whoComesTo("shovel"), carer: this.carer }),
     });
     this.dug = new OpenGraves(this.models, look.cemetery, {
@@ -263,7 +277,9 @@ export class CampStage implements Curtained {
   /** The same of the grave of one of the dead, from when it is dug. */
   graveOutlineOf(id: string): readonly Vector3[] {
     const grave = this.graves.get(id);
-    return grave ? this.models.outlineOf(grave.of, grave.copy) : this.dug.outlineOf(this.dead.findIndex((fighter) => fighter.id === id));
+    if (grave) return [grave.of, grave.markedBy].flatMap((name) => this.models.outlineOf(name, grave.copy));
+    const index = this.dead.findIndex((fighter) => fighter.id === id);
+    return [...this.dug.outlineOf(index), ...(this.models.isShown(markerName(index)) ? this.models.outlineOf(markerName(index)) : [])];
   }
 
   /**
@@ -329,7 +345,7 @@ export class CampStage implements Curtained {
   }
 
   /** Buries the dead, each where they stay however many follow, and says where each lies. Whoever is still on their way has nothing there yet but the grave dug for them, as far as it is. */
-  bury({ cemetery }: CampLook): readonly GravePlace[] {
+  bury({ cemetery, markers }: CampLook): readonly GravePlace[] {
     const { graves, fence, newest } = layCemetery(this.dead.length);
     const buried = this.buried = this.dead.flatMap((fighter, index) => {
       const at = graves[index];
@@ -338,9 +354,12 @@ export class CampStage implements Curtained {
     this.models.placeAll("cemetery fence", { model: cemetery.fence, at: fence.map((at) => this.onGround(at)) });
     this.dig();
     const filled = buried.filter(({ index }) => isCovered(this.workAt(index)) && !this.dug.has(index));
-    const kinds = MARKERS.map((marker) => ({ of: `cemetery ${marker}`, model: cemetery[marker], alike: filled.filter((grave) => grave.marker === marker) }));
-    for (const { of, model, alike } of kinds) this.models.placeAll(of, { model, at: alike.map(({ at }) => at) });
-    this.graves = new Map(kinds.flatMap(({ of, alike }) => alike.map(({ id }, copy) => [id, { of, copy }])));
+    const kinds = MARKERS.map((marker) => ({ marker, of: `cemetery ${marker}`, markedBy: markersName(marker), alike: filled.filter((grave) => grave.marker === marker) }));
+    for (const { marker, of, markedBy, alike } of kinds) {
+      this.models.placeAll(of, { model: cemetery[marker], at: alike.map(({ at }) => at) });
+      this.models.placeAll(markedBy, { model: markers[marker], at: alike.map(({ at }) => this.onGround(headOf(at))) });
+    }
+    this.graves = new Map(kinds.flatMap(({ of, markedBy, alike }) => alike.map(({ id }, copy) => [id, { of, markedBy, copy }])));
     this.camera.reachLeft(-newest.x);
     return buried.map(({ id, at }) => ({ id, ground: pointAt(at, at.height) }));
   }
@@ -351,8 +370,26 @@ export class CampStage implements Curtained {
     this.dug.keepOnly((index) => index < this.dead.length);
     for (const { index, at, marker } of this.buried) {
       const work = this.workAt(index);
-      if (work !== FILLED || this.dug.has(index)) this.dug.show(index, { at, marker: cemetery[marker], work });
+      if (work !== FILLED || this.dug.has(index)) this.dug.show(index, { at, mound: cemetery[marker], work });
     }
+    this.mark();
+  }
+
+  /** Has what marks the graves dug here stand on them once somebody has set it up, and one of each kind stand ready but for the one that is out. */
+  private mark(): void {
+    const dug = this.buried.filter(({ index }) => this.dug.has(index));
+    for (const { index, at, marker } of dug) {
+      this.models.place(markerName(index), { ...this.onGround(headOf(at)), model: this.look.markers[marker] });
+      this.models.show(markerName(index), !this.homecoming.isUnmarked(index));
+    }
+    for (const marker of MARKERS) this.models.show(readyName(marker), marker !== this.homecoming.markerOut);
+    const names = dug.map(({ index }) => markerName(index));
+    this.models.keepOnly((name) => !name.startsWith(DUG_MARKER) || names.includes(name));
+  }
+
+  /** What those markers are put down under that stand each on its own: those that stand ready, and those on the graves dug here. */
+  private get loneMarkers(): readonly string[] {
+    return [...MARKERS.map(readyName), ...this.buried.map(({ index }) => markerName(index))];
   }
 
   /** How far the grave of one of the dead has got: whoever isn't still on their way there lies in theirs. */
@@ -422,14 +459,14 @@ export class CampStage implements Curtained {
   }
 
   private isOnTheMove(id: string): boolean {
-    return this.goings.isOnTheMove(id) || this.homecoming.stanceOf(id) !== null || this.homecoming.digs(id) !== null;
+    return this.goings.isOnTheMove(id) || this.homecoming.stanceOf(id) !== null || this.homecoming.digs(id) !== null || this.homecoming.leftBy(id) !== null;
   }
 
   /** How somebody is now; the dead are only seen while they are carried. */
   private stanceOf(id: string): Stance | null {
     const stance = this.goings.stanceOf(id) ?? this.homecoming.stanceOf(id);
-    const digs = this.homecoming.digs(id);
-    return stance && digs ? { ...stance, pose: { ...stance.pose, ...digs } } : stance;
+    const [digs, left] = [this.homecoming.digs(id), this.homecoming.leftBy(id)];
+    return stance && { ...stance, ...(digs && { pose: { ...stance.pose, ...digs } }), ...(left && { left }) };
   }
 
   private placeNow(id: string): readonly PersonsPlace[] {
@@ -457,9 +494,7 @@ export class CampStage implements Curtained {
   private stand(): void {
     const cast = [...this.figures].flatMap(([id, figure]) => {
       const stance = this.stanceOf(id);
-      if (!figure || !stance) return [];
-      const { x, z, turn, pose } = stance;
-      return [{ id, figure, x, z, turn, pose, flows: this.isOnTheMove(id), height: groundUnderfoot(this.plan, stance) }];
+      return figure && stance ? [{ id, figure, ...castAs(stance, (at) => groundUnderfoot(this.plan, at)), flows: this.isOnTheMove(id) }] : [];
     });
     const { stretcher, rope } = this.look.models;
     this.band.show(cast, this.homecoming.litters.map((litter) => ({ ...litter, model: stretcher, rope, height: groundUnderfoot(this.plan, litter.at) })));
@@ -489,7 +524,7 @@ export class CampStage implements Curtained {
   private gravesInTheWay(): readonly Obstacle[] {
     return this.dead.flatMap((_, index) => {
       const work = this.workAt(index);
-      return work.dug > 0 ? [graveAt(graveOf(index)), ...(heapOf(work) > NO_HEAP ? [heapAt(graveOf(index))] : [])] : [];
+      return work.dug > 0 ? [graveAt(graveOf(index), isHeaped(work)), ...(heapOf(work) > NO_HEAP ? [heapAt(graveOf(index))] : [])] : [];
     });
   }
 
@@ -499,11 +534,12 @@ export class CampStage implements Curtained {
   }
 
   /** Puts down what every camp has and what stands where this band gathers. */
-  private furnish({ models, cemetery, sceneryModel }: CampLook): void {
+  private furnish({ models, cemetery, markers, cemeteryLife: { stock }, sceneryModel }: CampLook): void {
     const { gate, throat } = this.plan;
     this.models.place("gate", { ...gate, model: models.gate, height: this.plan.heightAt(gate), passed: { from: throat, to: { x: gate.x, z: GATE_FOOT }, clear: GATE_PASSED } });
     this.models.place("bridge", { ...this.plan.bridge, model: models.bridge, height: 0 });
     this.models.place("cemetery gate", { ...CEMETERY_GATE, model: cemetery.gate, height: groundUnderfoot(this.plan, CEMETERY_GATE) });
+    for (const marker of MARKERS) this.models.place(readyName(marker), { ...this.onGround(stock[marker]), model: markers[marker] });
     for (const [name, { model, x, z, turn, scale }] of this.scenery) this.models.place(name, { x, z, turn, ...(scale === undefined ? {} : { scale }), model: sceneryModel(model), height: groundUnderfoot(this.plan, { x, z }) });
   }
 }

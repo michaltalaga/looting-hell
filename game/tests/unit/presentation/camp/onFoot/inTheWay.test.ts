@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bedRoom, theStream, thingOf } from "../../../../../src/presentation/camp/onFoot/inTheWay";
+import { bedRoom, graveAt, theStream, thingOf } from "../../../../../src/presentation/camp/onFoot/inTheWay";
 import { between, roundRoom } from "../../../../../src/presentation/battle/room/room";
 import { roomThere } from "../../../../../src/presentation/camp/onFoot/rooms";
 import { distanceTo, waysRound } from "../../../../../src/presentation/camp/onFoot/wayRound";
@@ -34,6 +34,15 @@ describe("what stands in the way in the camp", () => {
     const roomLeft = (x: number, out: number) => between(roomThere(somebody, besideOf(bed, { x, out, turn: 0 })), bedRoom(bed));
     for (const [x, out] of [[0.7, 0], [-0.7, 0.8], [0, 1.25], [0.66, 1.2]] as const) expect(roomLeft(x, out)).toBeGreaterThan(0);
     for (const [x, out] of [[0, 0], [0.45, 0.95], [-0.45, -0.95], [0.3, 0.5]] as const) expect(roomLeft(x, out)).toBeLessThan(0);
+  });
+
+  it("is a grave, along all of its hole while that is open, and up to where the mound ends once it is filled in", () => {
+    const grave = { x: 3, z: -2, turn: 20 };
+    const at = (x: number, out: number) => besideOf(grave, { x, out, turn: 0 });
+    const isBarred = (place: GroundPoint, isHeaped: boolean) => distanceTo(graveAt(grave, isHeaped), place) < graveAt(grave, isHeaped).clear;
+    for (const place of [at(0, 0), at(0.5, 0), at(0, -1.2)]) expect([isBarred(place, false), isBarred(place, true)]).toEqual([true, true]);
+    expect([isBarred(at(0, 1.2), false), isBarred(at(0, 1.2), true)]).toEqual([true, false]);
+    expect([isBarred(at(1, 0), false), isBarred(at(1, 0), true)]).toEqual([false, false]);
   });
 
   it("lets nobody over the stream but by the bridge, between its walls", () => {

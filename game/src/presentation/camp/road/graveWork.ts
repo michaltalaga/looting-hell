@@ -9,10 +9,10 @@ const AFTER_EACH_OTHER = 0.03;
 /** A lump on the spade, and as it flies, is so much of its size: it falls apart where it lands. */
 const ON_THE_SPADE = 0.3;
 
-/** How many spadefuls it takes to dig a hole; and to fill it to the brim, to heap a mound on that, and to put up what marks it. */
+/** How many spadefuls it takes to dig a hole; and to fill it to the brim, to heap a mound on that, and to set down what lies on it and round it. What marks it is fetched only after that (`onFoot/gravestones.ts`). */
 const HOLE = 6;
 const MOUND = 2;
-const MARKER = 1.5;
+const SETTING = 1.5;
 
 /** How far the work at a grave has got, in spadefuls: at digging it, and at filling it in again. */
 export interface GraveWork {
@@ -20,14 +20,14 @@ export interface GraveWork {
   readonly filled: number;
 }
 
-/** Ground nobody has dug yet, a grave that is open, and one that is filled in, with all that marks it. */
+/** Ground nobody has dug yet, a grave that is open, and one that is filled in, with all that lies on it. */
 export const UNTOUCHED: GraveWork = { dug: 0, filled: 0 };
 export const OPEN: GraveWork = { dug: HOLE, filled: 0 };
-export const FILLED: GraveWork = { dug: HOLE, filled: HOLE + MOUND + MARKER };
+export const FILLED: GraveWork = { dug: HOLE, filled: HOLE + MOUND + SETTING };
 
 /** Whether earth covers whoever lies there. */
 export const isCovered = ({ filled }: GraveWork): boolean => filled >= HOLE;
-/** Whether only what marks the grave is still to be put up: no more spadework. */
+/** Whether only what lies on the grave is still to be set down: no more spadework. */
 export const isHeaped = ({ filled }: GraveWork): boolean => filled >= HOLE + MOUND;
 /** How far through a spadeful the work is, from 0 to 1. */
 export const strokeOf = ({ dug, filled }: GraveWork): number => (dug < HOLE ? dug : filled) % 1;
@@ -91,10 +91,10 @@ export function heapOf({ dug, filled }: GraveWork): number {
 /** How high the mound over the grave is, from 0 to 1. */
 export const moundOf = ({ filled }: GraveWork): number => stepsOf(filled - HOLE, MOUND, STROKE.lands, 1);
 
-/** How much of putting up what marks the grave is done, from 0 to 1. */
-export const markerOf = ({ filled }: GraveWork): number => within((filled - HOLE - MOUND) / MARKER);
+/** How much of setting down what lies on the grave is done, from 0 to 1. */
+export const settingOf = ({ filled }: GraveWork): number => within((filled - HOLE - MOUND) / SETTING);
 /** How long that takes, in seconds. */
-export const MARKER_TAKES = MARKER * SPADEFUL;
+export const SETTING_TAKES = SETTING * SPADEFUL;
 
 /** So many steps, each `from` one moment of its spadeful `to` another, as a share of all of them. */
 function stepsOf(spadefuls: number, all: number, from: number, to: number): number {

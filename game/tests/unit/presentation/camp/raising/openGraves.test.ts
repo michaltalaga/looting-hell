@@ -42,7 +42,7 @@ afterEach(() => {
 });
 
 const show = (work: GraveWork, blade: Vector3 | null = null) => {
-  graves.show(4, { at: AT, marker: "/cross.glb", work });
+  graves.show(4, { at: AT, mound: "/cross.glb", work });
   graves.update(blade);
 };
 const ready = async (work: GraveWork) => {

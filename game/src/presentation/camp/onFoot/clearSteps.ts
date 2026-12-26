@@ -6,6 +6,7 @@ import { apart, distanceTo } from "../../battle/room/lines";
 import { between, nearTo, reachOf, roomAt } from "../../battle/room/room";
 import type { Room } from "../../battle/room/room";
 import type { GroundPoint, Standing } from "../road/ground";
+import type { Gait } from "./rooms";
 import { inTheWayOf } from "./rooms";
 import { endOf } from "./walking";
 import type { Walker } from "./walking";
@@ -24,6 +25,8 @@ const STEPS_TRIED = 5;
 /** Touching no more than this, in metres at every look together, is as good as clear; and after so many ways in a row that are no better than one before, the next won't be either. */
 export const HARDLY = 0.01;
 const GIVES_UP = 20;
+/** A way that takes a second longer is only better than one that touches something where it touches this much less, in metres at every look together: nobody goes round the whole cemetery for a sleeve. */
+const A_SECOND_LONGER = 0.005;
 /** Whatever they are in as they stand where they set off, and where they are bound, is none of their way's doing: they come out of it bit by bit, and are out so far from there, in metres. */
 const WHERE_THEY_STAND = 0.5;
 /** Whether somebody walks into something is looked at this many times a second; coming this near to it is walking into it, in metres, as they get a little nearer between two looks. */
@@ -32,11 +35,11 @@ const TOO_NEAR = 0.03;
 /** Feet stray a little from a way along a fence or the edge of a grave where they turn, and that is no harm up to here, in metres. */
 const STRAYS = 0.1;
 
-/** Somebody who sets out: who, the room they take as they walk, and how many rounds of steps they take in a second. */
+/** Somebody who sets out: who, the room they take as they walk, and how they go about. */
 export interface Goer {
   readonly id: string;
   readonly room: Room;
-  readonly rounds: number;
+  readonly gait: Gait;
 }
 
 /** Steps somebody may take, and how deep they walk into anything, in metres, at every look together, `since` that footing: up to there they are the same whatever is tried, so no other try is any better for them. */
@@ -62,12 +65,14 @@ export function* bestOf<T extends Tried>(all: Iterable<T | null>, likeliest: T |
       continue;
     }
     inVain += 1;
-    if (!best || tried.touches < best.touches) [best, inVain] = [tried, 0];
+    if (!best || badOf(tried) < badOf(best)) [best, inVain] = [tried, 0];
     if (best.touches <= HARDLY || inVain === GIVES_UP || isDue()) break;
     yield;
   }
   return best;
 }
+
+const badOf = ({ footings, touches }: Tried): number => touches + (A_SECOND_LONGER * footings.length) / FOOTINGS_A_SECOND;
 
 /** What is known of the way somebody is to go: what nobody walks through, however much room they take; places with nothing in the way between them, to be passed first; and steps that come before all others, such as back from where they stand. */
 interface OnTheWay {
@@ -77,7 +82,7 @@ interface OnTheWay {
 }
 
 /** Steps to a place that are worth a try, the likeliest first, each worked out as it is asked for, as that takes a while; null each time none has been found yet. */
-export function* stepsTried(walker: Walker, { id, room, rounds }: Goer, stands: Standing, to: Standing, taken: readonly Room[], { fences = [], past = [], first = [] }: OnTheWay = {}): Generator<Tried | null, void> {
+export function* stepsTried(walker: Walker, { id, room, gait }: Goer, stands: Standing, to: Standing, taken: readonly Room[], { fences = [], past = [], first = [] }: OnTheWay = {}): Generator<Tried | null, void> {
   const from = endOf(first, stands);
   // A fence has no shape to come nearer to.
   const ways = waysRound(past.at(-1) ?? from, to, [...fences.map((fence) => ({ ...fence, clear: fence.clear + NEAREST_TRIED })), ...taken.flatMap((each) => inTheWayOf(room, each))]);
@@ -88,7 +93,7 @@ export function* stepsTried(walker: Walker, { id, room, rounds }: Goer, stands: 
     if (isAlike(way, before)) continue;
     before = way;
     let tried = 0;
-    for (const steps of walker(id, from, way, { rounds, turn: to.turn, past })) {
+    for (const steps of walker(id, from, way, { gait, turn: to.turn, past })) {
       const footings = steps && [...first, ...steps];
       const since = footings ? whereTheyPass(footings, past.at(-1)) : 0;
       const touches = footings ? touchesOn(footings, room, taken, since, fences) : 0;

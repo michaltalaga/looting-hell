@@ -64,7 +64,7 @@ describe("the room a fighter takes", () => {
   it("is larger as they walk, and has what they hold in it, but for one who turns with it over a lower thing, or lays hands on somebody", async () => {
     const figure = await bare("landsknechts", "halberdier");
     const { bone } = campLooks().lookFor("landsknechts").figureOf({ recruitId: "halberdier" })!.held[0]!;
-    const withPole: Measurable = { ...figure, holds: [{ bone, corners: [Vector3.Zero(), new Vector3(1.5, 0, 0), new Vector3(0, 1.5, 0), new Vector3(0, 0, 1.5)] }] };
+    const withPole: Measurable = { ...figure, holds: [{ isHeldIn: ({ holds }) => holds, bone, corners: [Vector3.Zero(), new Vector3(1.5, 0, 0), new Vector3(0, 1.5, 0), new Vector3(0, 0, 1.5)] }] };
     const standing = figureRoom(figure, STANDS)!;
     expect(reachOf(figureRoom(figure, TURNS)!)).toBeGreaterThan(reachOf(standing));
     expect(reachOf(figureRoom(withPole, STANDS)!)).toBeGreaterThan(reachOf(standing) + 0.2);

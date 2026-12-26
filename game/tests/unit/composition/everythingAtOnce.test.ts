@@ -113,7 +113,7 @@ it.each(CAMPS)("nobody goes through anybody or anything, or slides over the grou
   const { stage, plan, look, improvements } = campStageOf(warbandId, scene, library, false, { buildings: new Map(), seen: { battles: 0, fallen: { hurt: new Set(), dead: new Set() } } });
   const random = drawnBy(number);
   const camp = new Troubled(recruits, improvements, random);
-  const watch = new CampWatch(stage, plan, new DrawnBand(library));
+  const watch = new CampWatch(stage, plan, look, new DrawnBand(library));
   // A building going up flies about in pieces.
   const takeIn = () => watch.takeIn(camp.everybody.flatMap((each) => look.figureOf(each) ?? []).concat(cast().map(({ figure }) => figure)), (name) => ["building", "grave"].some((left) => name.startsWith(left)));
   const settleAs = (isLookedAt: boolean) => {

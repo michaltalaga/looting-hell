@@ -24,3 +24,22 @@ it("measure the room of many things of one model wherever one of them stands, as
   }
   scene.getEngine().dispose();
 });
+
+it("are drawn only where they are shown, though they stand there ready", async () => {
+  const scene = new Scene(new NullEngine());
+  let changes = 0;
+  const models = new CampModels(scene, new ModelLibrary(scene, () => Promise.resolve(tinyJoined(["plank"]))), { still: () => undefined }, () => (changes += 1), () => 0);
+  for (const name of ["cross", "stone"]) models.place(name, { model: "/marker.glb", x: 0, z: 0, turn: 0, height: 0 });
+  await expect.poll(() => models.loading).toBe(false);
+  const all = models.drawn.length;
+  const before = changes;
+  models.show("cross", false);
+  models.show("cross", false);
+  expect([models.isShown("cross"), models.isShown("stone"), models.isShown("nothing")]).toEqual([false, true, false]);
+  expect(models.drawn).toHaveLength(all / 2);
+  expect(changes).toBe(before + 1);
+  models.show("cross", true);
+  expect(models.isShown("cross")).toBe(true);
+  expect(models.drawn).toHaveLength(all);
+  scene.getEngine().dispose();
+});

@@ -1,6 +1,6 @@
 import type { Vector3 } from "@babylonjs/core";
 import type { GraveWork, Lump, Spot } from "../../road/graveWork";
-import { FILLED, heapOf, holeOf, looseOf, lumpAt, MARKER_TAKES, markerOf, moundOf, rimOf } from "../../road/graveWork";
+import { FILLED, heapOf, holeOf, looseOf, lumpAt, SETTING_TAKES, settingOf, moundOf, rimOf } from "../../road/graveWork";
 import { besideOf } from "../../road/ground";
 import type { CampModels, Thing } from "../campModels";
 import type { Opening } from "../groundOpenings";
@@ -20,8 +20,8 @@ export interface GraveModels {
 /** A grave from when somebody is on their way there: how far it has been dug, or filled in again. */
 export interface OpenGrave {
   readonly at: Omit<Thing, "model">;
-  /** The model of what will mark it, with its mound. */
-  readonly marker: string;
+  /** The model of its mound, with what lies on that. */
+  readonly mound: string;
   readonly work: GraveWork;
 }
 
@@ -93,7 +93,7 @@ export class OpenGraves {
     if (kept) kept.grave = grave;
     else this.sites.set(number, { grave, pieced: new Map(), laid: null });
     for (const part of PARTS) {
-      const model = part === "mound" ? grave.marker : this.shapes[part];
+      const model = part === "mound" ? grave.mound : this.shapes[part];
       if (part === "mound" || !isDone(grave.work)) this.models.place(nameOf(number, part), { ...grave.at, model });
       else this.drop(number, part);
     }
@@ -104,7 +104,7 @@ export class OpenGraves {
     return this.sites.has(number);
   }
 
-  /** What the mounds of those that are filled in for good are put down under, each with what marks it. */
+  /** What the mounds of those that are filled in for good are put down under. */
   get mounds(): readonly string[] {
     return [...this.sites].flatMap(([number, { grave }]) => (isDone(grave.work) ? [nameOf(number, "mound")] : []));
   }
@@ -140,7 +140,7 @@ export class OpenGraves {
 
   private isStillThat(before: OpenGrave, now: OpenGrave): boolean {
     const isAnew = before.work.dug > now.work.dug || before.work.filled > now.work.filled;
-    return !isAnew && JSON.stringify(before.at) === JSON.stringify(now.at) && before.marker === now.marker;
+    return !isAnew && JSON.stringify(before.at) === JSON.stringify(now.at) && before.mound === now.mound;
   }
 
   private remove(number: number): void {
@@ -231,8 +231,8 @@ const LAID: Readonly<Record<Part, Laying>> = {
         put(mesh, index, swollen, { about: STILL, size: [1, swollen, 1], tip: 0, by: STILL });
         return;
       }
-      const lasts = secondsOf(way, "up") / MARKER_TAKES;
-      const [there, was] = [work, before].map((each) => within((markerOf(each) - (marks.get(index) ?? 0) * (1 - lasts)) / lasts)) as [number, number];
+      const lasts = secondsOf(way, "up") / SETTING_TAKES;
+      const [there, was] = [work, before].map((each) => within((settingOf(each) - (marks.get(index) ?? 0) * (1 - lasts)) / lasts)) as [number, number];
       put(mesh, index, there, there === 1 ? null : poseOf(way, "up", there, room));
       const strikes = strikesAt(way, "up");
       const { low, high } = room;

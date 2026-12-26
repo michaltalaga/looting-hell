@@ -1,8 +1,10 @@
+import { distanceTo } from "../../battle/room/lines";
 import { between, nearTo, reachOf } from "../../battle/room/room";
 import type { Room } from "../../battle/room/room";
 import type { GroundPoint, Standing } from "../road/ground";
 import { besideOf, turnToward, wayOf } from "../road/ground";
 import { FREE, roomThere } from "./rooms";
+import type { Obstacle } from "./wayRound";
 import { apart } from "./wayRound";
 
 /** Places are looked for this much further out at a time, and no further than this, in metres. */
@@ -64,12 +66,12 @@ export interface FreePlace {
   readonly free: number;
 }
 
-/** The first of these places where somebody of this size is in nothing that takes these rooms, or else the one where they are in it the least. */
-export function firstFree(places: readonly Standing[], room: Room, taken: readonly Room[]): FreePlace | null {
+/** The first of these places where somebody of this size is in nothing that takes these rooms, nor too near to these `fences`, or else the one where they are in it the least. */
+export function firstFree(places: readonly Standing[], room: Room, taken: readonly Room[], fences: readonly Obstacle[] = []): FreePlace | null {
   const reach = reachOf(room);
   let best: FreePlace | null = null;
   for (const place of places) {
-    const free = between(roomThere(room, place), nearTo(taken, place, reach + FREE));
+    const free = Math.min(between(roomThere(room, place), nearTo(taken, place, reach + FREE)), ...fences.map((fence) => distanceTo(fence, place) - fence.clear));
     if (free >= FREE) return { place, free };
     if (!best || free > best.free) best = { place, free };
   }

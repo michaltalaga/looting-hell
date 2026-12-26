@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FILLED, heapOf, holeOf, isCovered, isHeaped, looseOf, lumpAt, markerOf, moundOf, OPEN, rimOf, UNTOUCHED } from "../../../../src/presentation/camp/road/graveWork";
+import { FILLED, heapOf, holeOf, isCovered, isHeaped, looseOf, lumpAt, settingOf, moundOf, OPEN, rimOf, UNTOUCHED } from "../../../../src/presentation/camp/road/graveWork";
 import type { GraveWork, Lump } from "../../../../src/presentation/camp/road/graveWork";
 
 /** As the models have it: lumps in the hole, and strips of the ground over it. */
@@ -41,11 +41,11 @@ describe("filling a grave in", () => {
       if (!isCovered(work)) expect(moundOf(work)).toBe(0);
       // Those thrown on the mound are the lowest ones over again: who looks into the hole sees the topmost.
       else expect(lumpsAt(work).slice(-STRIPS).every(isInHole)).toBe(true);
-      if (!isHeaped(work)) expect(markerOf(work)).toBe(0);
+      if (!isHeaped(work)) expect(settingOf(work)).toBe(0);
       // The ground closes once the mound lies over it.
       if (holeOf(work, STRIPS, LUMPS) < 1) expect(moundOf(work)).toBeGreaterThan(0.95);
     }
-    expect([heapOf(FILLED), moundOf(FILLED), markerOf(FILLED), rimOf(FILLED), looseOf(FILLED, 1)]).toEqual([0, 1, 1, 0, 0]);
+    expect([heapOf(FILLED), moundOf(FILLED), settingOf(FILLED), rimOf(FILLED), looseOf(FILLED, 1)]).toEqual([0, 1, 1, 0, 0]);
   });
 
   it("throws every lump in an arc from the spade, and has none jump", () => {

@@ -4,17 +4,16 @@ import { movesOf } from "../onFoot/carrying";
 import type { Bearers, Steps } from "../onFoot/carrying";
 import type { Walker } from "../onFoot/walking";
 import type { CampFigure } from "../road/campLook";
-import { POSES } from "../road/poses";
 import type { CampBand } from "./campBand";
 import { turnOf } from "./campModels";
 
 /** Works out everybody's steps from how their own bodies walk; whoever has no such move yet, or no feet, glides. */
-export const walkerOf = (band: CampBand, figureOf: (id: string) => CampFigure | null): Walker => (id, from, way, { rounds, turn, past }) => {
+export const walkerOf = (band: CampBand, figureOf: (id: string) => CampFigure | null): Walker => (id, from, way, { gait, turn, ...rest }) => {
   const figure = figureOf(id);
-  const [standing, walking] = [POSES.stand.clip, "walk"].map((clip) => (figure ? band.moveOf(figure, clip) : null));
+  const [standing, walking] = [gait.stands.clip, gait.walk].map((clip) => (figure ? band.moveOf(figure, clip) : null));
   const placed = { x: from.x, z: from.z, heading: turnOf(from.turn) };
-  const gait = { rounds, heading: turnOf(turn), past };
-  return standing && walking ? walksAlong({ standing: { body: standing.body, row: standing.rows.start }, walking }, placed, way, gait) : [glideAlong(placed, way, gait)];
+  const how = { rounds: gait.rounds, heading: turnOf(turn), ...rest };
+  return standing && walking ? walksAlong({ standing: { body: standing.body, row: standing.rows.start }, walking }, placed, way, how) : [glideAlong(placed, way, how)];
 };
 
 const strides = new Strides();
