@@ -21,7 +21,10 @@ import { UI_COMPONENTS } from "./uiKit/uiComponents.ts";
 import { VILLAGERS } from "./villagers.ts";
 import { WARBAND_TABS } from "./warbandTabs.ts";
 import { BODIES as MODEL_BODIES } from "./wardrobe/bodies.ts";
-import { FIGURES, FIGURES_CHECK, copiedFigure, figureField, newFigure } from "./wardrobe/figures.ts";
+import { FIGHTER_FIGURE, FIGURES, FIGURES_CHECK, copiedFigure, newFigure } from "./wardrobe/figures.ts";
+import { WEAPON_LOOK } from "./wardrobe/inHands.ts";
+import { EQUIPMENT_CHECK, handOf } from "./wardrobe/loadout.ts";
+import { GEAR_LOOK } from "./wardrobe/wornGear.ts";
 import { UI_KIT_GRID_OF } from "./uiKit/uiKitGrid.ts";
 import { UI_LOOK_FIELD } from "./uiKit/uiLook.ts";
 import type { FighterDesign } from "./fighters/fighterDesign.ts";
@@ -41,14 +44,14 @@ const ID: Field = { kind: "text", key: "id", label: "Id", hidden: true };
 const NAME: Field = { kind: "text", key: "name", label: "Name" };
 /** How often an ability can be used, after its name, where it has to wait between uses. */
 const ABILITIES: Field = { kind: "refs", key: "abilities", label: "Abilities", collection: "abilities", objectKey: "id", note: cooldownNote };
-/** Everything carried: each weapon as a card with its numbers, then the rest of the gear. */
+/** Everything carried: each weapon as a card with its numbers and the hand it is in, then the rest of the gear. */
 const CARRIED: Field = {
   kind: "refs",
   key: "equipment",
   label: "Equipment",
   collection: "equipment",
   parts: [
-    { label: "Weapons", only: { key: "weapon", has: true }, cards: "weapon" },
+    { label: "Weapons", only: { key: "weapon", has: true }, cards: "weapon", whereabouts: handOf },
     { label: "Gear", only: { key: "weapon", has: false } },
   ],
 };
@@ -88,7 +91,7 @@ function fighterTypeSchema(numbers: GameNumbers, fighters: FighterDesign): Recor
       statTiles("stats", "Stats", stats),
       CARRIED,
       ABILITIES,
-      figureField(),
+      FIGHTER_FIGURE,
       ...[LOOK, ...fighters.fighterFields].map(hidden),
     ],
     blank: (existing, name, content) => {
@@ -182,14 +185,14 @@ function warbands(numbers: GameNumbers, fighters: FighterDesign): Collection {
   };
 }
 
-/** A piece of gear: a weapon has its numbers, turned on by the box in their title; any item may bring abilities. */
+/** A piece of gear: a weapon has its numbers, turned on by the box in their title; any item may bring abilities, and says how it looks on whoever carries it. */
 function equipment(numbers: GameNumbers): Collection {
   return {
     id: "equipment",
     label: "Equipment",
     itemLabel: "item",
     canAdd: true,
-    schema: { titleKey: "name", fields: [NAME, statTiles("weapon", "Weapon", numbers.weaponStats, { optional: true }), WEAPON_SOUND, ABILITIES, ID], blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name }) },
+    schema: { titleKey: "name", fields: [NAME, statTiles("weapon", "Weapon", numbers.weaponStats, { optional: true }), WEAPON_LOOK, GEAR_LOOK, WEAPON_SOUND, ABILITIES, ID], blank: (existing, name) => ({ id: uniqueId(name, idsOf(existing)), name }) },
   };
 }
 
@@ -245,7 +248,7 @@ export function lootingHellContent(numbers: GameNumbers, themeCheck: ContentChec
     comparisons: [fighterTypesSideBySide(numbers.stats)],
     menu: MENU,
     grids: [UI_KIT_GRID_OF, { ...fighterGrid(fighters), putAway: true }],
-    check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...FIGURES_CHECK.problems(content), ...TERRAINS_CHECK.problems(content)] },
+    check: { problems: (content) => [...themeCheck.problems(content), ...LOOKS_CHECK.problems(content), ...EQUIPMENT_CHECK.problems(content), ...FIGURES_CHECK.problems(content), ...TERRAINS_CHECK.problems(content)] },
     panels,
   };
 }

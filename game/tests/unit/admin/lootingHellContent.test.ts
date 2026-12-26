@@ -130,12 +130,32 @@ describe("Looting Hell's content in the editor", () => {
     expect(fresh.problems()).toHaveLength(1);
   });
 
-  it("finds a fighter type that wears or holds what there isn't", async () => {
+  it("finds a fighter type that wears what there isn't, and a villager who holds it", async () => {
     const workspace = await workspaceOnRealFiles();
     expect(workspace.problems()).toEqual([]);
     workspace.edit("warbands", "landsknechts", ["recruits", 0, "figure", "clothes", "feet"], "slippers");
-    workspace.edit("warbands", "landsknechts", ["recruits", 0, "figure", "hands", "right"], "teacup");
+    workspace.edit("villagers", "smith", ["figure", "hands", "right"], "teacup");
     expect(workspace.problems()).toHaveLength(2);
+  });
+
+  it("keeps what fighters hold and wear of their gear once, as what they carry: nothing of it stands with their looks", async () => {
+    const workspace = await workspaceOnRealFiles();
+    const worn = workspace.records("equipment").map((item) => item["worn"]).filter((piece) => piece !== undefined);
+    expect(worn).toContain("breastplate");
+    for (const recruit of workspace.records("warbands").flatMap((warband) => asArray(warband["recruits"]).filter(isJsonObject))) {
+      const figure = objectAt(recruit, "figure");
+      expect(figure, idOf(recruit)).not.toHaveProperty("hands");
+      expect(Object.values(figure).filter(isJsonObject).flatMap(Object.values).filter((piece) => worn.includes(piece)), idOf(recruit)).toEqual([]);
+    }
+  });
+
+  it("shows foes, whose figures are put together ready, with the very weapons they fight with in their hands", async () => {
+    const workspace = await workspaceOnRealFiles();
+    const heldFor = new Map(workspace.records("equipment").map((item) => [idOf(item), item["held"]]));
+    for (const foe of LOOTING_HELL.foes) {
+      const hands = Object.values(objectAt(workspace.record("figures", foe.figure ?? "") ?? {}, "hands")).filter((held) => held !== null);
+      expect(new Set(hands), foe.name).toEqual(new Set(foe.equipment.map((id) => heldFor.get(id)).filter((held) => held !== undefined)));
+    }
   });
 
   it("gives a new fighter type a figure of its own to dress, under an id that no other figure of any warband or foe has", async () => {
@@ -252,13 +272,17 @@ describe("Looting Hell's content in the editor", () => {
     expect(tabs.flatMap((tab) => tab.grids ?? []).toSorted()).toEqual(grids.toSorted());
   });
 
-  it("lets new equipment and abilities be added, but not warbands, which need a line in the theme", async () => {
+  it("lets new equipment and abilities be added, a weapon once it says what it looks like, but not warbands, which need a line in the theme", async () => {
     const workspace = await workspaceOnRealFiles();
     expect(workspace.add("equipment", "Pike")).toEqual({ id: "pike", name: "Pike" });
     expect(workspace.add("abilities", "Riot")).toMatchObject({ id: "riot-2", name: "Riot" });
     expect(() => workspace.add("warbands", "Friars")).toThrow();
     const warbands = content.collections.find((collection) => collection.id === "warbands")!;
     expect(warbands.schema.blank([], "Friars")).toMatchObject({ id: "friars", name: "Friars" });
+    expect(workspace.problems()).toEqual([]);
+    workspace.edit("equipment", "pike", ["weapon"], { range: 2, attacks: 2, strength: 3, damage: 1, critical: 3 });
+    expect(workspace.problems()).toHaveLength(1);
+    workspace.edit("equipment", "pike", ["held"], "halberd");
     expect(workspace.problems()).toEqual([]);
   });
 
@@ -286,6 +310,8 @@ describe("Looting Hell's content in the editor", () => {
     const sound = fields.find((field) => field.key === "sound")!;
     const heard = (id: string) => isShown(sound, { holder: workspace.record("equipment", id) ?? undefined, fields });
     expect([heard("cleaver"), heard("breastplate")], "only a weapon sounds like one").toEqual([true, false]);
+    const looks = (id: string) => fields.filter((field) => field.label === "Looks like" && isShown(field, { holder: workspace.record("equipment", id) ?? undefined, fields })).map((field) => field.key);
+    expect([looks("cleaver"), looks("breastplate")], "a weapon is held, gear is worn").toEqual([["held"], ["worn"]]);
     const recruits = workspace.collection("warbands")!.schema.fields.find((field) => field.key === "recruits");
     const abilities = recruits?.kind === "list" ? recruits.item.fields.find((field) => field.key === "abilities") : undefined;
     const note = abilities?.kind === "refs" ? abilities.note : undefined;

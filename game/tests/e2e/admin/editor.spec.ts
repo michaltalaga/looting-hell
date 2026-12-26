@@ -38,6 +38,8 @@ const stage = (page: Page) => page.locator(".stage");
 const DRAWN = { timeout: 30_000 };
 /** Whether the record's model is made and up to date, as the bar over its fields says. */
 const modelState = (page: Page) => page.locator(".made-state");
+/** A line of what the fighter shown has on, listed over its 3D view. */
+const wornOver3d = (page: Page, place: string) => page.getByTestId("chosen").locator(`[data-place="${place}"]`);
 /** The jobs the page started, listed in the sidebar: the list is in the page's screenshots once one is there. */
 const jobsListed = (page: Page) => page.getByTestId("jobs").locator(".job");
 /**
@@ -201,7 +203,8 @@ test("a new fighter type, with its gear, is added to a warband and saved", async
   const startingCost = Number(await cost.inputValue());
   await pikeman.getByLabel("Toughness").fill("3");
   await pikeman.getByLabel("Add to Weapons").selectOption({ label: "Halberd" });
-  await expect(pikeman.locator(".ref-card", { hasText: "Halberd" })).toBeVisible();
+  await expect(pikeman.locator(".ref-card", { hasText: "Halberd" }).locator(".chip-note")).toHaveText("both hands");
+  await expect(wornOver3d(page, "hands.right")).toHaveText("Right handHalberd");
   await expect(suggestion).toHaveText(/^Suggested \d+/);
   await expect(cost).toHaveValue(String(startingCost));
   const suggested = Number(/\d+/.exec((await suggestion.textContent()) ?? "")?.[0]);
@@ -241,6 +244,7 @@ test("a fighter type shows its stats big, each weapon with its numbers, its othe
   const knife = drummer.locator(".ref-card[data-ref=knife]");
   await expect(knife.locator(".stat-tile .label")).toHaveText(["Range", "Attacks", "Strength", "Damage", "Critical"]);
   await expect(knife.locator(".stat-tile .value")).toHaveText(["1", "3", "3", "1", "3"]);
+  await expect(knife.locator(".chip-note")).toHaveText("right hand");
   await expect(drummer.locator(".chip", { hasText: "Drum" })).toBeVisible();
   await expect(drummer.locator("[data-group=figure] > summary")).toHaveText("Looks");
   await expect(choices(drummer, "Model")).toBeHidden();
@@ -258,6 +262,7 @@ test("a weapon's numbers are changed on its own page, opened from a fighter's ca
   await (await openMenu(page, "Items", "Gear")).getByRole("button", { name: "Breastplate" }).click();
   await expect(page.getByLabel("Range")).toBeHidden();
   await page.getByLabel("Weapon").check();
+  await page.getByLabel("Looks like").selectOption({ label: "Mallet" });
   await page.getByLabel("Attacks").fill("2");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
@@ -301,9 +306,13 @@ test("a new weapon is added among the weapons, renamed, and saved to the equipme
   await page.getByLabel("Name", { exact: true }).press("Enter");
   await expect(page.getByRole("heading", { name: "Pike", level: 2 })).toBeVisible();
   await page.getByLabel("Add to Abilities").selectOption({ label: "Pike wall" });
+  // Whoever carries it holds it, so it can't be saved before it says as what.
+  await expect(page.getByTestId("problems")).toContainText("Pike");
+  await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+  await page.getByLabel("Looks like").selectOption({ label: "Halberd" });
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(unsaved(page)).toHaveText("All saved");
-  expect(await savedContent("equipment.json")).toContainEqual({ id: "spike", name: "Pike", weapon: { range: 1, attacks: 1, strength: 1, damage: 1, critical: 1 }, abilities: [{ id: "pike-wall" }] });
+  expect(await savedContent("equipment.json")).toContainEqual({ id: "spike", name: "Pike", weapon: { range: 1, attacks: 1, strength: 1, damage: 1, critical: 1 }, held: "halberd", abilities: [{ id: "pike-wall" }] });
 });
 
 test.describe("a warband's whole band", () => {
@@ -717,12 +726,64 @@ test.describe("dressed figures", () => {
     await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(unsaved(page)).toHaveText("All saved");
-    expect((await recruit("mad-megs-mob", "leader"))?.figure).toMatchObject({
+    const saved = await recruit("mad-megs-mob", "leader");
+    expect(saved?.figure).toMatchObject({
       body: { build: "man", stoutness: 30 },
       head: { head: "head-skull", scar: "eye", hat: "hat-hood", hatColour: "#202428" },
       clothes: { main: "tunic", legs: "skirt", apron: "none" },
-      hands: { right: "frying-pan", left: "knife" },
     });
+    expect(saved?.equipment).toEqual(["frying-pan", "knife", "breastplate"]);
+    expect(saved?.figure, "what is in the hands is kept once, as the weapons").not.toHaveProperty("hands");
+  });
+
+  test("a fighter type holds the weapons it has and wears the armour it has, whichever side of the page they are chosen on", async ({ page }) => {
+    await page.goto("/#record/warbands/mad-megs-mob");
+    const matriarch = await openFighter(page, "leader");
+    const weapons = matriarch.locator(".ref-card header");
+    const armour = matriarch.locator(".chip", { hasText: "Breastplate" });
+    const [right, left, over] = [wornOver3d(page, "hands.right"), wornOver3d(page, "hands.left"), wornOver3d(page, "clothes.over")];
+    await expect(viewer(page)).toHaveAttribute("data-state", "shown", DRAWN);
+    await expect(weapons).toHaveText(["Frying panright hand×", "Cleaverleft hand×"]);
+    await expect(right).toHaveText("Right handFrying pan");
+    await expect(left).toHaveText("Left handCleaver");
+    await expect(over).toHaveText("Over itBreastplate");
+    const armoured = await triangles(page);
+
+    // On the card, and the figure follows: the one weapon left is in the right hand.
+    await matriarch.getByRole("button", { name: "Remove Frying pan" }).click();
+    await expect(right).toHaveText("Right handCleaver");
+    await expect(left).toHaveCount(0);
+    await matriarch.getByLabel("Add to Weapons").selectOption({ label: "Knife" });
+    await expect(left).toHaveText("Left handKnife");
+    await matriarch.getByRole("button", { name: "Remove Breastplate" }).click();
+    await expect(over).toHaveCount(0);
+    await expect.poll(() => triangles(page), DRAWN).toBeLessThan(armoured);
+
+    // On the figure, and the card follows: what takes both hands leaves no room for the other.
+    await right.locator(".chosen-head").click();
+    await choose(right, "Right hand", "Halberd");
+    await expect(weapons).toHaveText(["Halberdboth hands×"]);
+    await expect(left).toHaveCount(0);
+    await matriarch.getByLabel("Add to Weapons").selectOption({ label: "Knife" });
+    await expect(weapons).toHaveText(["Halberdboth hands×", "Knifenot in hand×"]);
+    await expect(armour).toHaveCount(0);
+    await page.getByTestId("chosen").getByRole("button", { name: "+ Add", exact: true }).click();
+    await page.getByTestId("chosen").getByRole("button", { name: "Over it", exact: true }).click();
+    await choose(over, "Over it", "Breastplate");
+    await expect(armour).toBeVisible();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(unsaved(page)).toHaveText("All saved");
+    expect((await recruit("mad-megs-mob", "leader"))?.equipment).toEqual(["halberd", "knife", "breastplate"]);
+
+    // The same on the fighter type's own page, which the game opens.
+    await page.goto("/#record/warbands/mad-megs-mob/recruits/leader");
+    const itsWeapons = page.locator(".ref-card header");
+    await expect(itsWeapons).toHaveText(["Halberdboth hands×", "Knifenot in hand×"]);
+    await page.getByRole("button", { name: "Remove Halberd" }).click();
+    await expect(right).toHaveText("Right handKnife");
+    await right.locator(".chosen-head").click();
+    await choose(right, "Right hand", "Mallet");
+    await expect(itsWeapons).toHaveText(["Malletright hand×"]);
   });
 
   test("a fighter type is dressed on its 3D view, by its list and by clicks on what it wears, its card following, and all of it dropped or saved", async ({ page }) => {

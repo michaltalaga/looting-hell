@@ -7,6 +7,7 @@ import { BODIES, bodyOf } from "./bodies.ts";
 import type { Body } from "./bodies.ts";
 import { bodyFields, gripFields, slotField, wearFields } from "./fields.ts";
 import { HANDLINGS, partHandlings } from "./handling.ts";
+import { LOADOUT, WEAPONS_IN_HANDS, equippedFigure } from "./loadout.ts";
 import type { Section } from "./slots.ts";
 
 /** The body of a new figure. */
@@ -21,16 +22,18 @@ function blankSlots({ slots }: Section, body: JsonObject): JsonObject {
 /** A new figure on this body, in what it plainly wears, else in the first of everything it can wear. */
 function blankFigure(body: Body): JsonObject {
   const own = newBody(body);
-  return { body: own, ...Object.fromEntries(body.wears.map((section) => [section.key, { ...blankSlots(section, own), ...objectAt(body.plain ?? {}, section.key) }])), hands: Object.fromEntries(body.grips.map(({ key }) => [key, null])) };
+  return { body: own, ...Object.fromEntries(body.wears.map((section) => [section.key, { ...blankSlots(section, own), ...objectAt(body.plain ?? {}, section.key) }])) };
 }
 
+const emptyHands = ({ grips }: Body): JsonObject => ({ hands: Object.fromEntries(grips.map(({ key }) => [key, null])) });
+
 /** All that is chosen of a figure: its body, what it wears and what it holds. */
-const figureFields = (bodies: readonly Body[]): readonly Field[] => [{ kind: "group", key: "body", label: "Body", fields: bodyFields(bodies) }, ...wearFields(bodies), gripFields(bodies), ID];
+const figureFields = (bodies: readonly Body[], hands = gripFields(bodies)): readonly Field[] => [{ kind: "group", key: "body", label: "Body", fields: bodyFields(bodies) }, ...wearFields(bodies), hands, ID];
 /** The name its models in the game are filed under, which nobody chooses. */
 const ID: Field = { kind: "text", key: "id", label: "Id", hidden: true };
 
 /**
- * How a fighter type looks, chosen on its own card: a figure dressed from the wardrobe. It stands on one of the
+ * How somebody looks, chosen on their own card: a figure dressed from the wardrobe. It stands on one of the
  * models there are, and everything on it is chosen by a click, from the head to what is held. The pieces are models
  * the pipeline sculpts (`pipeline/wardrobe/`), each cut to each body that can wear it; a figure only names them, so
  * a swap needs no new model.
@@ -38,6 +41,9 @@ const ID: Field = { kind: "text", key: "id", label: "Id", hidden: true };
 export function figureField(bodies: readonly Body[] = BODIES): GroupField {
   return { kind: "group", key: "figure", label: "Looks", fields: figureFields(bodies), folded: true, apart: true };
 }
+
+/** The same for a fighter type, whose hands hold the weapons it carries, and which wears its gear: both are its equipment, never a choice of their own. */
+export const FIGHTER_FIGURE: GroupField = { ...figureField(), fields: figureFields(BODIES, gripFields(BODIES, WEAPONS_IN_HANDS)), keptBeside: LOADOUT };
 
 /** A new fighter type's figure on the body of this id, to be dressed. */
 export function newFigure(name: string, build: string, content: ContentSnapshot = new Map(), bodies: readonly Body[] = BODIES): JsonObject {
@@ -64,9 +70,9 @@ export interface OwnedFigure {
   readonly name: string;
 }
 
-/** Every figure of the content: each warband's fighter types', then the villagers' of their camps, then those put together ready, for foes. */
+/** Every figure of the content: each warband's fighter types' with what they carry, then the villagers' of their camps, then those put together ready, for foes. */
 export function figuresIn(content: ContentSnapshot): readonly OwnedFigure[] {
-  const fighters = (content.get("warbands") ?? []).flatMap((warband) => asArray(warband["recruits"]).filter(isJsonObject).filter((recruit) => isJsonObject(recruit["figure"])).map((recruit) => ({ figure: objectAt(recruit, "figure"), name: textOf(recruit["name"], idOf(recruit)) })).map((own) => ({ ...own, owner: `${textOf(warband["name"])}: ${own.name}`, fights: true })));
+  const fighters = (content.get("warbands") ?? []).flatMap((warband) => asArray(warband["recruits"]).filter(isJsonObject).filter((recruit) => isJsonObject(recruit["figure"])).map((recruit) => ({ figure: equippedFigure(recruit, content), name: textOf(recruit["name"], idOf(recruit)) })).map((own) => ({ ...own, owner: `${textOf(warband["name"])}: ${own.name}`, fights: true })));
   const villagers = (content.get("villagers") ?? []).filter((villager) => isJsonObject(villager["figure"])).map((villager) => ({ figure: objectAt(villager, "figure"), name: textOf(villager["name"], idOf(villager)), fights: false }));
   const ready = (content.get("figures") ?? []).map((figure) => ({ figure, name: textOf(figure["name"], idOf(figure)), fights: true }));
   return [...fighters, ...[...villagers, ...ready].map((own) => ({ ...own, owner: own.name }))];
@@ -83,7 +89,7 @@ export function figuresOn(bodies: readonly Body[]): Collection {
     schema: {
       titleKey: "name",
       fields: [{ kind: "text", key: "name", label: "Name" }, ...figureFields(bodies)],
-      blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, ...blankFigure(bodyOf({}, bodies)) }),
+      blank: (existing, name) => ({ id: uniqueId(name, existing.map(idOf)), name, ...blankFigure(bodyOf({}, bodies)), ...emptyHands(bodyOf({}, bodies)) }),
     },
   };
 }

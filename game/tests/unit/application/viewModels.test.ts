@@ -318,21 +318,21 @@ describe("muster screen", () => {
       enabled: true,
       recovering: false,
       note: null,
-      gear: ["Sword", "Breastplate", "Cleaver"],
+      gear: ["Frying pan", "Cleaver", "Breastplate"],
     });
     expect(model.applied).toEqual([
-      "Cauldron Forge: cleaver for Mother Geertruy",
       "Cauldron Forge: cleaver for Old Trui",
+      "Cauldron Forge: cleaver for Kaat the Sack",
       "Cauldron Forge: +1 Toughness for Fat Mayken",
       "Bell of Alarms: Tocsin",
       "Bell of Alarms: Hidden in the crowd",
     ]);
     const mayken = model.rows.find((r) => r.name === "Fat Mayken");
     expect(mayken?.values.map((v) => `${v.text}${v.boosted ? "*" : ""}`)).toEqual(["4", "5*", "16", "3"]);
-    expect(model.rows[0]?.gear).toEqual([
-      { name: "Sword", fromHome: null },
-      { name: "Breastplate", fromHome: null },
-      { name: "Cleaver", fromHome: "Cauldron Forge" },
+    // The leader has a cleaver of her own, so none is made for her.
+    expect(model.rows.slice(0, 2).map((row) => row.gear)).toEqual([
+      ["Frying pan", "Cleaver", "Breastplate"].map((name) => ({ name, fromHome: null })),
+      [{ name: "Ladle", fromHome: null }, { name: "Cleaver", fromHome: "Cauldron Forge" }],
     ]);
     // An ability several fighters have is one card, naming the first of them.
     expect(model.abilities.map((a) => [a.name, a.source])).toEqual([

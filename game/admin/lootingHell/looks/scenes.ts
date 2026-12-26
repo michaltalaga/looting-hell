@@ -16,6 +16,7 @@ import { BODY_PART, dressedFigure, isInWardrobe, pieceOf } from "../wardrobe/fig
 import { figuresIn } from "../wardrobe/figures.ts";
 import type { OwnedFigure } from "../wardrobe/figures.ts";
 import { partHandlings } from "../wardrobe/handling.ts";
+import { equippedFigure } from "../wardrobe/loadout.ts";
 import { outfitOf } from "../wardrobe/outfit.ts";
 import { BUILDING_MOVES } from "./buildingMoves.ts";
 import { liquidsOf } from "./liquids.ts";
@@ -211,7 +212,7 @@ function whoShows(injury: string, view: PanelView): readonly OwnedFigure[] {
 /** Fighter types of a warband side by side, each named, as the figure it fights as. */
 function fighters(recruits: readonly JsonObject[], view: PanelView, pixels: PixelModels): Scene {
   const shown = recruits.map((recruit) => {
-    const own = objectAt(recruit, "figure");
+    const own = equippedFigure(recruit, view.content());
     return { own, figure: { ...figureNow(view, own), label: textOf(recruit["name"], idOf(recruit)) } };
   });
   return { figures: shown.map(({ figure }) => figure), alsoAs: inEveryLook(shown, pixels), notes: [] };
@@ -227,7 +228,7 @@ export const fighterScene: Describe = (warband, view, pixels) => {
 };
 
 /** A fighter type by itself, one that isn't in its warband yet too. */
-export const fighterAlone = (recruit: JsonObject, view: PanelView): Figure => figureNow(view, objectAt(recruit, "figure"));
+export const fighterAlone = (recruit: JsonObject, view: PanelView): Figure => figureNow(view, equippedFigure(recruit, view.content()));
 
 /** Somebody who lives in the camp, as they stand there. */
 export const villagerScene: Describe = (villager, view, pixels) => figureScene(objectAt(villager, "figure"), view, pixels);
