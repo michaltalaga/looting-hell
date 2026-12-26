@@ -37,6 +37,8 @@ A battle doesn't stop at its last blow. The camera closes in on the last fighter
 
 Whoever makes the game may end a battle as they like (Michal, 25 December 2026), to see what comes after without fighting for it: a wrench in the bar picks who wins, and for each fighter whether they stand, which injury they fall to or that the dice tell. The battle waits meanwhile, and one still being set up can be ended too. Everything after is what a battle that came out so would bring; the report only names the injuries that are settled, and the rules roll the rest.
 
+The camera is moved as in the camp, with the same buttons (`camps.md`, "The player looks about freely"), but turns all the way round, as nothing on a battlefield has a bare back. Only the left button gives orders, so none is given by a press meant to turn the view.
+
 Holding left Alt shows the ground: hexes free to walk on in green, closed ones in red, under the lights of the moment. A fighter's own hex stays unlit, and one where an unseen enemy stands shows as free, so the key gives nobody away. Alt is Michal's choice (25 December 2026), as Tab usually opens a map in games. The page keeps Alt, and Alt with the camera's keys, from the browser, whose menu, back and address bar they also are; Firefox may open its menu bar all the same.
 
 ## Pixel art (Michal, 22 December 2026: choosing the size)

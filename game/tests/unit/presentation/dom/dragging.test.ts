@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import type { Dragged } from "../../../../src/presentation/camp/road/dragging";
+import type { Dragged } from "../../../../src/presentation/dom/dragging";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { listenForDrags } from "../../../../src/presentation/camp/road/dragging";
+import { listenForDrags } from "../../../../src/presentation/dom/dragging";
 
 let element: HTMLElement;
 let button: HTMLButtonElement;
@@ -11,7 +11,8 @@ const nearer = vi.fn<Dragged["nearer"]>();
 const look = vi.fn<Dragged["look"]>();
 const clicked = vi.fn();
 
-/** The right button of a mouse. */
+/** A mouse's other buttons. */
+const MIDDLE = 1;
 const RIGHT = 2;
 const pointer = (type: string, x: number, y = 0, pointerId = 1, on: EventTarget = button, pressed = 0) => on.dispatchEvent(Object.assign(new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: pressed }), { pointerId }));
 const menu = (on: EventTarget) => {
@@ -35,7 +36,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-describe("dragging over the camp", () => {
+describe("dragging over a 3D view", () => {
   it("follows the pointer, also outside the element, and doesn't press the button it ends on", () => {
     pointer("pointerdown", 100);
     pointer("pointermove", 120, 5, 1, window);
@@ -85,10 +86,20 @@ describe("dragging over the camp", () => {
     expect(turn).toBeGreaterThan(0);
     expect(tilt).toBeLessThan(0);
     expect(menu(document.body).defaultPrevented).toBe(true);
-    // The next press begins anew: beside the camp the menu is the browser's again.
+    // The next press begins anew: beside the view the menu is the browser's again.
     pointer("pointerdown", 100);
     pointer("pointerup", 100);
     expect([menu(document.body).defaultPrevented, menu(button).defaultPrevented]).toEqual([false, true]);
+  });
+
+  it("looks round with the middle button too, as most games do, without the browser scrolling by it", () => {
+    const press = new MouseEvent("mousedown", { button: MIDDLE, bubbles: true, cancelable: true });
+    button.dispatchEvent(press);
+    pointer("pointerdown", 100, 0, 1, button, MIDDLE);
+    pointer("pointermove", 180, 0, 1, window);
+    expect(press.defaultPrevented).toBe(true);
+    expect(look).toHaveBeenCalledOnce();
+    expect(drag).not.toHaveBeenCalled();
   });
 
   it("looks round as two fingers turn, the shorter way", () => {

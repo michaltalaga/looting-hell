@@ -11,7 +11,7 @@ beforeEach(() => {
   listenForClicks(element, () => clicks++);
 });
 
-const send = (type: string, x: number, isPrimary = true) => element.dispatchEvent(Object.assign(new Event(type), { offsetX: x, offsetY: 0, isPrimary }));
+const send = (type: string, x: number, isPrimary = true, button = 0) => element.dispatchEvent(Object.assign(new Event(type), { offsetX: x, offsetY: 0, isPrimary, button }));
 
 describe("clicks on something that is also dragged", () => {
   it("counts a press let go where it began, or nearly", () => {
@@ -31,6 +31,14 @@ describe("clicks on something that is also dragged", () => {
     send("pointerdown", 10);
     send("pointerdown", 40, false);
     send("pointerup", 40, false);
+    expect(clicks).toBe(0);
+  });
+
+  it("doesn't count the buttons that look round", () => {
+    for (const button of [1, 2]) {
+      send("pointerdown", 10, true, button);
+      send("pointerup", 10, true, button);
+    }
     expect(clicks).toBe(0);
   });
 });

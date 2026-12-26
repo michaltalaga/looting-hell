@@ -2,6 +2,7 @@
 import { NullEngine } from "@babylonjs/core";
 import { describe, expect, it, vi } from "vitest";
 import { BattleViewport } from "../../../../src/presentation/battle/battleViewport";
+import type { Sight } from "../../../../src/presentation/battle/boardSight";
 import type { BoardStage } from "../../../../src/presentation/battle/boardStage";
 
 const FRAME_SECONDS = 0.5;
@@ -104,5 +105,78 @@ describe("keys that do something while held", () => {
     viewport.canvas.dispatchEvent(new PointerEvent("pointermove", { altKey: false }));
     expect(viewport.isHeld(HOLD)).toBe(false);
     expect(viewport.isHeld("KeyE")).toBe(true);
+  });
+});
+
+describe("the mouse over the board", () => {
+  const [LEFT, MIDDLE, RIGHT] = [0, 1, 2];
+  const SIGHT: Sight = { aim: { x: 5, z: 5 }, yaw: 0, pitch: 0.8, metresHigh: 10 };
+
+  function boardUnderMouse() {
+    let sight = SIGHT;
+    const stage = {
+      get sight() {
+        return sight;
+      },
+      lookFrom: (to: Sight) => {
+        sight = to;
+      },
+      groundAt: () => null,
+      groundPoint: () => null,
+      zoom: (steps: number) => {
+        sight = { ...sight, metresHigh: sight.metresHigh * Math.exp(-steps) };
+      },
+      dispose: () => {},
+    } as unknown as BoardStage;
+    const viewport = new BattleViewport(() => new NullEngine(), () => stage);
+    const click = vi.fn();
+    viewport.attach({ click, key: () => false, holdable: [] });
+    document.body.append(viewport.canvas);
+    const send = (type: string, x: number, y: number, button: number) => viewport.canvas.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, button, pointerId: 1, isPrimary: true, bubbles: true, cancelable: true }));
+    const drag = (button: number) => {
+      send("pointerdown", 100, 100, button);
+      send("pointermove", 160, 130, button);
+      send("pointerup", 160, 130, button);
+    };
+    return { viewport, click, send, drag, look: () => sight };
+  }
+
+  it("moves the board with the left button and turns it with the others, as in the camp", () => {
+    const { drag, look } = boardUnderMouse();
+    drag(LEFT);
+    const moved = look();
+    expect(moved.aim).not.toEqual(SIGHT.aim);
+    expect(moved).toMatchObject({ yaw: SIGHT.yaw, pitch: SIGHT.pitch });
+    for (const button of [MIDDLE, RIGHT]) {
+      const before = look();
+      drag(button);
+      expect(look().aim).toEqual(before.aim);
+      expect(look().yaw).toBeGreaterThan(before.yaw);
+      expect(look().pitch).toBeGreaterThan(before.pitch);
+    }
+  });
+
+  it("clicks with the left button alone, so that no order is given by one that turns the board", () => {
+    const { click, send } = boardUnderMouse();
+    for (const button of [MIDDLE, RIGHT]) {
+      send("pointerdown", 100, 100, button);
+      send("pointerup", 100, 100, button);
+    }
+    expect(click).not.toHaveBeenCalled();
+    send("pointerdown", 100, 100, LEFT);
+    send("pointerup", 100, 100, LEFT);
+    expect(click).toHaveBeenCalledOnce();
+  });
+
+  it("goes nearer with the wheel over the next frames, and hears nothing once the board is gone", () => {
+    const { viewport, drag, look } = boardUnderMouse();
+    viewport.canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, cancelable: true }));
+    expect(look()).toEqual(SIGHT);
+    viewport.tick(FRAME_SECONDS);
+    const nearer = look();
+    expect(nearer.metresHigh).toBeLessThan(SIGHT.metresHigh);
+    viewport.dispose();
+    drag(LEFT);
+    expect(look()).toEqual(nearer);
   });
 });

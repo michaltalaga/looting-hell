@@ -12,8 +12,8 @@ import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget
 import type { CampLook } from "../road/campLook";
 import { COMING_IN } from "../road/campView";
 import { CEMETERY_GATE } from "../road/cemetery";
-import { listenForDrags } from "../road/dragging";
-import type { PointerPlace } from "../road/dragging";
+import { listenForDrags } from "../../dom/dragging";
+import type { PointerPlace } from "../../dom/dragging";
 import { BOARD, readingSpot } from "../road/missionBoard";
 import type { Room } from "../road/missionBoard";
 import { missionBoardOf } from "../road/gathering";

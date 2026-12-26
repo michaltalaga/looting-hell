@@ -42,6 +42,8 @@ export interface BoardStage {
   pick(x: number, y: number, width: number, height: number, fighters: readonly BattleFighter[]): Picked;
   /** The spot on the board under these canvas pixels, or null off the board. */
   groundPoint(x: number, y: number, width: number, height: number): Point | null;
+  /** The ground under these canvas pixels, beyond the board's edges too, or null where the picture shows none. */
+  groundAt(x: number, y: number, width: number, height: number): Point | null;
   /** Where these fighters' heads are on a canvas of this size. */
   screenSpots(fighters: readonly BattleFighter[], width: number, height: number): readonly ScreenSpot[];
   /** Moves the camera's aim across the board, in metres to its right and forward as the camera looks. */

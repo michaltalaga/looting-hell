@@ -234,26 +234,14 @@ describe.each([["parallel rays", FLAT], ["perspective", PERSPECTIVE]])("the pixe
     expect(camera()["goal"]).toEqual(near.at);
   });
 
-  it("zooms within limits, and turns, tilts and pushes the board by the mouse", async () => {
+  it("zooms within limits", async () => {
+    // Before a board is shown there is nothing to zoom.
     stage.zoom(1);
     await show(frameOf([]));
-    const [start, density] = [{ yaw: camera().yaw, pitch: camera().pitch, aim: camera().target }, stage["canvas"].perMetre];
-    const canvas = engine.getRenderingCanvas() as HTMLCanvasElement;
-    const mouse = (type: string, x: number, y: number, button = 0) => canvas.dispatchEvent(new MouseEvent(type, { clientX: x, clientY: y, button }));
-    mouse("pointermove", 50, 50);
-    expect(camera().yaw).toBe(start.yaw);
-    mouse("pointerdown", 0, 0);
-    mouse("pointermove", 40, 30);
-    mouse("pointerup", 40, 30);
-    expect(camera().yaw).not.toBe(start.yaw);
-    expect(camera().pitch).toBeGreaterThan(start.pitch);
-    mouse("pointerdown", 0, 0, 2);
-    mouse("pointermove", 60, 0, 2);
-    expect(camera().target).not.toEqual(start.aim);
-    canvas.dispatchEvent(new WheelEvent("wheel", { deltaY: -200 }));
-    expect(stage["canvas"].perMetre).toBeGreaterThan(density);
+    const density = stage["canvas"].perMetre;
     stage.zoom(100);
     const nearest = stage["canvas"].perMetre;
+    expect(nearest).toBeGreaterThan(density);
     stage.zoom(1);
     expect(stage["canvas"].perMetre).toBe(nearest);
   });

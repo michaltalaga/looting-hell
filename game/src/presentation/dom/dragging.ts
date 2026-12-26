@@ -4,7 +4,7 @@ export interface PointerPlace {
   readonly y: number;
 }
 
-/** What the mouse or fingers over the camp ask for: a drag, to move; a wheel or a pinch, to go nearer or further; a drag with another button, or two fingers turned, to look round. A wheel turned sideways moves as a drag does. */
+/** What the mouse or fingers over a 3D view of the game ask for, the camp's and a battle's alike, and as most strategy games have it: a drag, to move; a wheel or a pinch, to go nearer or further; a drag with another button, or two fingers turned, to look round. A wheel turned sideways moves as a drag does. */
 export interface Dragged {
   /** The pointer moved this many pixels from a place, the ground under it with it. */
   drag(right: number, down: number, from: PointerPlace): void;
@@ -22,6 +22,7 @@ const PINCH_NOTCH = 40;
 /** How far one looks round for each pixel of a drag, in radians. */
 const LOOK_PER_PIXEL = 0.005;
 const MAIN_BUTTON = 0;
+const MIDDLE_BUTTON = 1;
 
 /** A pointer that is down: where it is, and whether it looks round, as every button of a mouse but the main one does. */
 interface Down extends PointerPlace {
@@ -59,7 +60,7 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged): () => vo
       const now = fingers();
       if (before && now) {
         dragged.nearer((now.span - before.span) / PINCH_NOTCH, now.middle);
-        // The camp turns with the fingers, so the viewer turns the other way.
+        // The ground turns with the fingers, so the viewer turns the other way.
         dragged.look(-turnBetween(before.way, now.way), 0);
       } else if (from.looks) dragged.look(step.x * LOOK_PER_PIXEL, step.y * LOOK_PER_PIXEL);
       else dragged.drag(step.x, step.y, { x: from.x, y: from.y });
@@ -76,6 +77,10 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged): () => vo
       if (event.deltaY !== 0) dragged.nearer(-event.deltaY / NOTCH, at);
       if (event.deltaX !== 0) dragged.drag(-event.deltaX, 0, at);
     },
+    // The middle button looks round, so it doesn't start the browser's own scrolling.
+    mousedown: (event: MouseEvent) => {
+      if (event.button === MIDDLE_BUTTON) event.preventDefault();
+    },
     // The right button looks round, so it opens no menu, wherever it is let go.
     contextmenu: (event: MouseEvent) => {
       if (swept || (event.target instanceof Node && element.contains(event.target))) event.preventDefault();
@@ -90,6 +95,7 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged): () => vo
   // Moves and lifts are heard wherever they happen, so a drag off the edge still ends.
   const view = element.ownerDocument.defaultView ?? window;
   element.addEventListener("pointerdown", listeners.pointerdown);
+  element.addEventListener("mousedown", listeners.mousedown);
   element.addEventListener("wheel", listeners.wheel, { passive: false });
   element.addEventListener("click", listeners.click, { capture: true });
   view.addEventListener("pointermove", listeners.pointermove);
@@ -98,6 +104,7 @@ export function listenForDrags(element: HTMLElement, dragged: Dragged): () => vo
   view.addEventListener("contextmenu", listeners.contextmenu);
   return () => {
     element.removeEventListener("pointerdown", listeners.pointerdown);
+    element.removeEventListener("mousedown", listeners.mousedown);
     element.removeEventListener("wheel", listeners.wheel);
     element.removeEventListener("click", listeners.click, { capture: true });
     view.removeEventListener("pointermove", listeners.pointermove);

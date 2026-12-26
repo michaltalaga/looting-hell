@@ -97,13 +97,7 @@ export class BattleStage implements BoardStage {
     this.camera.lowerBetaLimit = LOWEST_TILT;
     this.camera.upperBetaLimit = HIGHEST_TILT;
     this.camera.lowerRadiusLimit = this.distanceFor(LEAST_HIGH);
-    this.camera.wheelDeltaPercentage = 0.01;
-    this.camera.panningSensibility = 60;
-    this.camera.mapPanning = true;
     this.camera.minZ = 0.3;
-    // The screen moves the camera with keys of its own; the mouse turns it (left drag), pans it (right drag) and zooms (wheel).
-    this.camera.inputs.removeByType("ArcRotateCameraKeyboardMoveInput");
-    this.camera.attachControl();
     this.sky = new HemisphericLight("sky", new Vector3(0, 1, 0), this.scene);
     this.moon = new DirectionalLight("moon", MOON_DIRECTION.normalizeToNew(), this.scene);
     this.moon.position = new Vector3(0, 30, 0);
@@ -181,6 +175,17 @@ export class BattleStage implements BoardStage {
     const board = this.shownBoard;
     if (!ground || !board || ground.x < 0 || ground.z < 0 || ground.x > board.width || ground.z > board.depth) return null;
     return ground;
+  }
+
+  groundAt(x: number, y: number, width: number, height: number): Point | null {
+    const view = this.camera.getViewMatrix();
+    const projection = this.camera.getProjectionMatrix();
+    const near = Vector3.Unproject(new Vector3(x, y, 0), width, height, Matrix.Identity(), view, projection);
+    const far = Vector3.Unproject(new Vector3(x, y, 1), width, height, Matrix.Identity(), view, projection);
+    const direction = far.subtract(near);
+    if (direction.y >= 0) return null;
+    const along = -near.y / direction.y;
+    return { x: near.x + direction.x * along, z: near.z + direction.z * along };
   }
 
   /** Where these fighters' heads are on a canvas of this size. */
@@ -298,16 +303,5 @@ export class BattleStage implements BoardStage {
   private project(at: Point, height: number, width: number, canvasHeight: number): { x: number; y: number } {
     const spot = Vector3.Project(new Vector3(at.x, height, at.z), Matrix.Identity(), this.scene.getTransformMatrix(), this.camera.viewport.toGlobal(width, canvasHeight));
     return { x: spot.x, y: spot.y };
-  }
-
-  private groundAt(x: number, y: number, width: number, height: number): Point | null {
-    const view = this.camera.getViewMatrix();
-    const projection = this.camera.getProjectionMatrix();
-    const near = Vector3.Unproject(new Vector3(x, y, 0), width, height, Matrix.Identity(), view, projection);
-    const far = Vector3.Unproject(new Vector3(x, y, 1), width, height, Matrix.Identity(), view, projection);
-    const direction = far.subtract(near);
-    if (direction.y >= 0) return null;
-    const along = -near.y / direction.y;
-    return { x: near.x + direction.x * along, z: near.z + direction.z * along };
   }
 }

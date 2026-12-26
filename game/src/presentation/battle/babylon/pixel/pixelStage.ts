@@ -22,7 +22,6 @@ import { SceneryView } from "../sceneryView";
 import { HELL_BEYOND } from "./pixelBeyond";
 import { PixelBlood } from "./pixelBlood";
 import type { PixelCamera } from "./pixelCamera";
-import { steerByMouse } from "./pixelCameraControls";
 import type { PageSpot, PixelView } from "./pixelCanvas";
 import { PixelCanvas } from "./pixelCanvas";
 import { faceInPose } from "./pixelFace";
@@ -34,8 +33,6 @@ import { PixelMarks } from "./pixelMarks";
 /** On a board not seen before: page pixels to a metre at the start, and how far ahead of the middle of the player's set-up zone the camera aims, in metres. */
 const OPENING_DENSITY = 26;
 const AHEAD_OF_ZONE = 3.25;
-/** Radians the camera turns for each page pixel dragged. */
-const DRAG_TURN = 0.006;
 /** How far from a fighter's chest a click may land and still pick it, in metres on the picture, and where chest and head are. */
 const PICK_REACH = 0.55;
 const CHEST_HEIGHT = 0.9;
@@ -60,7 +57,6 @@ export class PixelStage implements GridStage {
   private readonly fires: PixelFires;
   private readonly spatter = new Spatter();
   private readonly blood: PixelBlood;
-  private readonly letGo: () => void;
   private board: Board | null = null;
   private lastFrame: StageFrame | null = null;
   private space: GridSpace | null = null;
@@ -88,14 +84,6 @@ export class PixelStage implements GridStage {
     this.marks = new PixelMarks(this.scene, materials);
     this.fires = new PixelFires(this.scene, materials);
     this.blood = new PixelBlood(this.scene, materials);
-    this.letGo = steerByMouse(engine.getRenderingCanvas() as HTMLCanvasElement, {
-      turnBy: (right, down) => {
-        this.turn(-right * DRAG_TURN);
-        this.camera.pitch += down * DRAG_TURN;
-      },
-      pushBy: (right, down) => this.pan(-right / this.canvas.perMetre, down / this.canvas.perMetre / Math.sin(this.camera.pitch)),
-      zoomBy: (steps) => this.zoom(steps),
-    });
   }
 
   get isReady(): boolean {
@@ -167,10 +155,14 @@ export class PixelStage implements GridStage {
     return ground ? { ground } : null;
   }
 
-  groundPoint(x: number, y: number, _width: number, height: number): Point | null {
-    const at = this.canvas.groundAt(x, y, height);
+  groundPoint(x: number, y: number, width: number, height: number): Point | null {
+    const at = this.groundAt(x, y, width, height);
     const board = this.board;
     return board && at && at.x >= 0 && at.z >= 0 && at.x <= board.width && at.z <= board.depth ? at : null;
+  }
+
+  groundAt(x: number, y: number, _width: number, height: number): Point | null {
+    return this.canvas.groundAt(x, y, height);
   }
 
   screenSpots(fighters: readonly BattleFighter[], _width: number, height: number): ScreenSpot[] {
@@ -207,7 +199,6 @@ export class PixelStage implements GridStage {
 
   dispose(): void {
     if (this.board && this.sight) this.sights.keep(this.board, this.sight);
-    this.letGo();
     this.ground.dispose();
     this.scenery.dispose();
     this.crowd.dispose();

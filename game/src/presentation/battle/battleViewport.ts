@@ -2,9 +2,11 @@ import type { BattleFighter } from "../../domain/battle/battleState";
 import { HeldKeys, movesCamera } from "../dom/cameraKeys";
 import type { CameraMove } from "../dom/cameraKeys";
 import { listenForClicks } from "../dom/clicks";
+import { listenForDrags } from "../dom/dragging";
 import { el } from "../dom/elements";
 import type { EngineFactory } from "./babylon/battleStage";
 import { retireEngine } from "./babylon/retireEngine";
+import { BoardHand } from "./boardHand";
 import type { BoardStage } from "./boardStage";
 import { FrameRateMeter } from "./frameRate";
 import type { FrameRateReading } from "./frameRate";
@@ -40,6 +42,8 @@ export class BattleViewport<Stage extends BoardStage> {
   private readonly resizes: ResizeObserver | null;
   private readonly meter = new FrameRateMeter();
   private readonly keys = new HeldKeys();
+  private readonly hand: BoardHand;
+  private readonly letGo: () => void;
   private readonly listening = new AbortController();
   private input: BoardInput | null = null;
 
@@ -53,6 +57,8 @@ export class BattleViewport<Stage extends BoardStage> {
     const View = this.canvas.ownerDocument.defaultView;
     this.resizes = View && "ResizeObserver" in View ? new View.ResizeObserver(() => this.engine.resize()) : null;
     this.resizes?.observe(this.canvas);
+    this.hand = new BoardHand(this.canvas, () => this.shown);
+    this.letGo = listenForDrags(this.canvas, this.hand);
     this.listen(keysFrom ?? this.canvas);
   }
 
@@ -92,12 +98,13 @@ export class BattleViewport<Stage extends BoardStage> {
     this.engine.runRenderLoop(() => frame(this.engine.getDeltaTime() / MS_PER_SECOND));
   }
 
-  /** A frame's upkeep before the battle moves on: the frame rate is counted and the camera follows held keys. */
+  /** A frame's upkeep before the battle moves on: the frame rate is counted and the camera follows held keys and the wheel. */
   tick(seconds: number): void {
     const reading = this.meter.tick(seconds);
     if (reading) this.showFrameRate(reading);
     const move = this.keys.takeMove();
     if (move) this.moveCamera(move, seconds);
+    this.hand.tick(seconds);
   }
 
   /** Puts a tag over the head of each of these fighters, made by `label` and redrawn only when `shown` changes. */
@@ -121,6 +128,7 @@ export class BattleViewport<Stage extends BoardStage> {
 
   dispose(): void {
     this.listening.abort();
+    this.letGo();
     this.resizes?.disconnect();
     retireEngine(this.engine, () => this.stage.dispose());
   }
@@ -135,10 +143,9 @@ export class BattleViewport<Stage extends BoardStage> {
     this.stage.zoom(zoom * ZOOM_SPEED * seconds);
   }
 
-  /** Clicks on the board are passed on; a press that drags turns the camera instead. */
+  /** Clicks on the board and keys pressed there are passed on. */
   private listen(keys: GlobalEventHandlers): void {
     const { signal } = this.listening;
-    this.canvas.addEventListener("contextmenu", (event) => event.preventDefault());
     listenForClicks(this.canvas, (event) => this.input?.click(event.offsetX, event.offsetY, event.shiftKey));
     keys.addEventListener("keydown", (event) => this.keyDown(event), { signal });
     keys.addEventListener("keyup", (event) => {

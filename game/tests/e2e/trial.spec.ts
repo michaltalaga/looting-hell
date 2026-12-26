@@ -301,17 +301,25 @@ test("changing the look keeps the camera where it is", async ({ page }) => {
   }
 });
 
-test("dragging the board turns the view and the mouse wheel zooms, and neither lets the chosen fighter go", async ({ page }) => {
+test("dragging the board moves it, the right button turns it and the wheel goes nearer, as in the camp, and none of them lets the chosen fighter go", async ({ page }) => {
   await openTrial(page, "&mood=bright");
   const tag = await tagOfMiddle(page);
   const board = (await page.getByTestId("battlefield").boundingBox(DRAWN))!;
   const middle = { x: board.x + board.width / 2, y: board.y + board.height / 2 };
   const start = await whereItStops(page, tag);
-  await page.mouse.move(middle.x, middle.y);
-  await page.mouse.down();
-  await page.mouse.move(middle.x + DRAG, middle.y, { steps: 10 });
-  await page.mouse.up();
-  await expect.poll(async () => apart(await middleOf(tag), start), DRAWN).toBeGreaterThan(PERSPECTIVE);
+  const drag = async (button: "left" | "right") => {
+    await page.mouse.move(middle.x, middle.y);
+    await page.mouse.down({ button });
+    await page.mouse.move(middle.x + DRAG, middle.y, { steps: 10 });
+    await page.mouse.up({ button });
+  };
+  await drag("left");
+  // The whole board goes along with the mouse: the fighter to the right by about as much, and neither up nor down.
+  await expect.poll(async () => (await middleOf(tag)).x - start.x, DRAWN).toBeGreaterThan(DRAG / 2);
+  const moved = await whereItStops(page, tag);
+  expect(Math.abs(moved.y - start.y)).toBeLessThanOrEqual(PERSPECTIVE);
+  await drag("right");
+  await expect.poll(async () => apart(await middleOf(tag), moved), DRAWN).toBeGreaterThan(PERSPECTIVE);
   const turned = await whereItStops(page, tag);
   // While the CPU draws the board a wheel event can be lost, so the wheel turns again until the view has zoomed.
   await expect.poll(async () => {
