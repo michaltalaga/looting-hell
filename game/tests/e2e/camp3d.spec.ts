@@ -1,4 +1,4 @@
-import { KIT_LAYOUT, band, card, funds, readMission, scene, villagers } from "./campPage.ts";
+import { KIT_LAYOUT, band, card, chooseMission, funds, learnAll, readMission, scene, villagers } from "./campPage.ts";
 import type { Locator, Page } from "@playwright/test";
 import { drawingsWhile } from "./drawings.ts";
 import { expectToFit } from "./fit.ts";
@@ -16,6 +16,8 @@ const DRAWN = { timeout: 60_000 };
 const SLOW_TEST = 300_000;
 /** Small enough to be drawn quickly on a CPU, wide enough for a card beside the camp. */
 const WINDOW = { width: 960, height: 640 };
+/** Drawn several times faster still, for a test that opens one 3D view after another. */
+const SMALL_WINDOW = { width: 480, height: 320 };
 /** How long a walk, or a building going up, may take: some twenty seconds, or forty on a machine that draws one frame a second, as the camp makes up for half a second of each late frame where a program watches (`keepsTime`). */
 const WALKED = { timeout: 90_000 };
 const BUILT = WALKED;
@@ -38,6 +40,8 @@ const CORNER = { x: 0, y: 0 };
 const FRAMES_AT_REST = 3;
 /** How far a building's plate must have moved on the screen for the player to have walked on, in pixels. */
 const WALKED_ON = 60;
+/** How far down the screen somebody carried out of the distant gate must have come to be on their way for sure, in pixels. */
+const CARRIED_ON = 4;
 /** This share of their way back to their seat a fighter has gone once they can't but be walking, and the most of it that one frame may show them go, however late it came. */
 const WELL_ON_THE_WAY = 0.4;
 const A_STEP = 0.25;
@@ -286,6 +290,30 @@ test.describe("on the computer that serves the game", () => {
     await expect(scene(page).locator(`[data-fighter="${id}"]`)).toBeInViewport(WALKED);
     await expect(grave).toHaveCount(0);
   });
+});
+
+test("whoever died in a battle is carried out of the gate of Hell while the player goes about the camp, and lies in their grave once the camp is opened again", async ({ page }) => {
+  await page.setViewportSize(SMALL_WINDOW);
+  await openCamp(page);
+  // With the tests' seed the first quick battle kills the leader.
+  const id = (await band(page).first().getAttribute("data-fighter")) ?? "";
+  await chooseMission(page, "Rob the toll-gate");
+  await page.getByRole("button", { name: "Quick battle" }).click();
+  await (await learnAll(page, LOADED)).getByRole("button", { name: "Back to camp" }).click();
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
+  const dead = scene(page).locator(`[data-grave="${id}"]`);
+  await expect(dead).toBeInViewport(WALKED);
+  const nearness = async () => (await dead.boundingBox())?.y ?? Number.NaN;
+  const atTheGate = await nearness();
+  await expect.poll(nearness, WALKED).toBeGreaterThan(atTheGate + CARRIED_ON);
+  // Nothing in the camp waits for them.
+  await house(page, "bonesetters-tent").click();
+  await expect(card(page, "bonesetters-tent")).toBeVisible();
+
+  await page.reload();
+  await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
+  await expect(dead).toBeAttached();
+  await expect(dead).not.toBeInViewport();
 });
 
 test("the player goes to the cemetery by dragging the camp sideways or by its sign, and back by the camp's", async ({ page }) => {

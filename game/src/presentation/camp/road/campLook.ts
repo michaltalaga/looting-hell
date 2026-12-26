@@ -40,8 +40,8 @@ export interface CampLook {
   readonly gathering: Gathering;
   /** What stands along the road, whoever's camp it is. */
   readonly roadside: readonly Scenery[];
-  /** The models every camp has: the gate at the road's end, the bridge, a bed, a plot nobody built on, one being built on, and the chest a band's loot goes into. */
-  readonly models: Readonly<Record<"gate" | "bridge" | "bed" | "emptyPlot" | "buildingSite" | "chest", string>>;
+  /** The models every camp has: the gate at the road's end, the bridge, a bed, a stretcher, a plot nobody built on, one being built on, and the chest a band's loot goes into. */
+  readonly models: Readonly<Record<"gate" | "bridge" | "bed" | "stretcher" | "emptyPlot" | "buildingSite" | "chest", string>>;
   /** The cemetery's models: its gate, one length of its fence, a grave dug and still empty, and one with each marker. */
   readonly cemetery: Readonly<Record<"gate" | "fence" | "open" | Marker, string>>;
   /** What a piece of loot looks like, or null for coin, and for what has no model. */

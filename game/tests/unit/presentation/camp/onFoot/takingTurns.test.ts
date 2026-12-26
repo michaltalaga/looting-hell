@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
 import { roundRoom } from "../../../../../src/presentation/battle/room/room";
-import { takingTurns, Turns } from "../../../../../src/presentation/camp/onFoot/takingTurns";
+import { LOOKS, takingTurns, Turns } from "../../../../../src/presentation/camp/onFoot/takingTurns";
 import type { Trip } from "../../../../../src/presentation/camp/onFoot/takingTurns";
 
 const RISES = 2;
@@ -30,6 +30,16 @@ describe("taking turns on the way", () => {
     const { rises, setsOff } = turns.after(0, goes("b", [2, 0.2], [2, 6], RISES));
     expect(rises).toBeGreaterThan(1.5);
     expect(setsOff).toBeCloseTo(rises + RISES);
+  });
+
+  it("has whoever sets off later wait for something that waits for nobody, along every one of its ways, until it goes elsewhere", () => {
+    const turns = new Turns();
+    const along = (z: number) => Array.from({ length: 8 * LOOKS }, (_, look) => ({ x: look / LOOKS, z }));
+    const crossing = () => goes("b", [3, 4], [3, 6]);
+    turns.giveWayTo("cart", [along(0), along(5)], 0);
+    expect(turns.after(2.2, crossing()).setsOff).toBeGreaterThan(2.4);
+    turns.giveWayTo("cart", [along(0)], 0);
+    expect(turns.after(2.2, crossing()).setsOff).toBe(2.2);
   });
 
   it("goes by how much room each of them takes, on their way and in their place", () => {

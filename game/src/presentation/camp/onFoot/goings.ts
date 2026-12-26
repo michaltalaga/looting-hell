@@ -4,7 +4,8 @@ import { POSES } from "../road/poses";
 import { bedAt, somebodyAt } from "./inTheWay";
 import type { Act, Stance } from "./performer";
 import { Performer } from "./performer";
-import { APART, Turns } from "./takingTurns";
+import type { Track } from "./takingTurns";
+import { APART, LOOKS, Turns } from "./takingTurns";
 import { BED_MOVES, besideBed, clearOfBed, getsInto, getsOutOf, goesDown, isLow, isLying, SIDES, standsUp } from "./upAndDown";
 import type { Side } from "./upAndDown";
 import { endOf, standing, stays, walks } from "./walking";
@@ -43,12 +44,17 @@ interface Goer {
   readonly rests: number;
   /** The bed they got up from to go there. */
   readonly leaves: Standing | null;
+  /** How they are while they are lent out, such as to carry a stretcher; null for whoever is their own master. */
+  readonly lent: (() => Stance | null) | null;
 }
 
 /** How somebody is who is where they belong. */
 export const inPlace = (at: Placement): Stance => standing(at, POSES[at.doing]);
-const atRest = (bound: Placement): Goer => ({ bound, performer: new Performer(inPlace(bound)), waits: false, setsOff: -Infinity, arrives: -Infinity, rests: -Infinity, leaves: null });
+const atRest = (bound: Placement): Goer => ({ bound, performer: new Performer(inPlace(bound)), waits: false, setsOff: -Infinity, arrives: -Infinity, rests: -Infinity, leaves: null, lent: null });
 const isAlike = (one: Placement, other: Placement): boolean => one.x === other.x && one.z === other.z && one.turn === other.turn && one.doing === other.doing;
+
+/** Somebody who is to be here from now on. */
+const rebound = (goer: Goer, bound: Placement): Goer => ({ ...goer, bound, waits: goer.waits || !isAlike(goer.bound, bound) });
 
 /**
  * Everybody in the camp as they are, moment by moment. Whoever is given another place gets to their feet, walks there round
@@ -58,6 +64,9 @@ export class Goings {
   private readonly paths: Paths;
   private readonly turns = new Turns();
   private goers: ReadonlyMap<string, Goer> = new Map();
+  /** Where everybody belongs, and who is sent elsewhere for now. */
+  private own: ReadonlyMap<string, Placement> = new Map();
+  private readonly elsewhere = new Map<string, Placement>();
   private beds: readonly Standing[] = [];
   private now = 0;
   /** When the next one may set off at the soonest: people don't all get up at once. */
@@ -71,18 +80,74 @@ export class Goings {
   settle({ fighters, villagers, beds }: Arrangement, comesIn: GroundPoint | null): void {
     const before = this.goers;
     this.beds = beds;
-    this.goers = new Map([...fighters, ...villagers].map((bound) => {
-      const goer = before.get(bound.id);
-      if (!comesIn) return [bound.id, atRest(bound)];
-      if (!goer) return [bound.id, { ...atRest(bound), performer: new Performer(standing({ ...comesIn, turn: 0 })), waits: true }];
-      return [bound.id, { ...goer, bound, waits: goer.waits || !isAlike(goer.bound, bound) }];
+    const everybody = [...fighters, ...villagers];
+    this.own = new Map(everybody.map((somebody) => [somebody.id, somebody]));
+    this.goers = new Map(everybody.map((own) => {
+      const goer = before.get(own.id);
+      const bound = this.elsewhere.get(own.id) ?? own;
+      if (goer?.lent) return [own.id, rebound(goer, bound)];
+      if (!comesIn) return [own.id, atRest(bound)];
+      if (!goer) return [own.id, { ...atRest(bound), performer: new Performer(standing({ ...comesIn, turn: 0 })), waits: true }];
+      return [own.id, rebound(goer, bound)];
     }));
+  }
+
+  /** Has whoever sets off from now on keep clear of something that goes these ways, starting now; with none, nobody has to any more. */
+  giveWayTo(id: string, tracks: readonly Track[]): void {
+    this.turns.giveWayTo(id, tracks, this.now);
+  }
+
+  /** Where everybody who is on the move, or about to be, will be for so many looks from now on. */
+  tracksAhead(looks: number): readonly Track[] {
+    const movers = [...this.goers.values()].filter(({ waits, rests, lent }) => !lent && (waits || this.now < rests));
+    return movers.map(({ performer }) => Array.from({ length: looks }, (_, look) => performer.at(this.now + look / LOOKS)));
+  }
+
+  /** Sends somebody to do something elsewhere, on foot, until they are sent back to where they belong with null. */
+  send(id: string, errand: Pick<Placement, "x" | "z" | "turn" | "doing"> | null): void {
+    const [goer, own] = [this.goers.get(id), this.own.get(id)];
+    if (!goer || !own) return;
+    const bound = errand ? { ...own, ...errand } : own;
+    if (errand) this.elsewhere.set(id, bound);
+    else this.elsewhere.delete(id);
+    this.goers = new Map([...this.goers, [id, rebound(goer, bound)]]);
+  }
+
+  /** Whether somebody is where they are bound now, and does what they are to do there. */
+  isInPlace(id: string): boolean {
+    const goer = this.goers.get(id);
+    return goer !== undefined && !goer.waits && !goer.lent && this.now >= goer.rests;
+  }
+
+  /** Whether somebody is still to be sent where they are bound: nobody knows yet which way they will go. */
+  isToBeSent(id: string): boolean {
+    return this.goers.get(id)?.waits ?? false;
+  }
+
+  /** Has somebody be as is said here from now on, or not to be seen at all, instead of going about on their own. */
+  lend(id: string, as: () => Stance | null): void {
+    const goer = this.goers.get(id);
+    if (goer) this.goers = new Map([...this.goers, [id, { ...goer, lent: as }]]);
+  }
+
+  /** Gives somebody back their own will: they are as they were left. They go from there to where they belong, or, if they `stay`, once they are to be elsewhere. */
+  giveBack(id: string, stays = false): void {
+    const goer = this.goers.get(id);
+    if (!goer?.lent) return;
+    this.goers = new Map([...this.goers, [id, { ...goer, performer: new Performer(goer.lent() ?? inPlace(goer.bound), this.now), lent: null, waits: goer.waits || !stays }]]);
+  }
+
+  /** Has somebody be where they belong at once. */
+  putInPlace(id: string): void {
+    const own = this.own.get(id);
+    this.elsewhere.delete(id);
+    if (own) this.goers = new Map([...this.goers, [id, atRest(own)]]);
   }
 
   /** Lets so many seconds pass. Those who are to go somewhere wait until all of them have their moves at hand, so that they can keep out of each other's way; then one is sent each time, as working out a walk takes a while. */
   pass(seconds: number): void {
     this.now += seconds;
-    const waiting = [...this.goers.values()].filter(({ waits }) => waits);
+    const waiting = [...this.goers.values()].filter(({ waits, lent }) => waits && !lent);
     const isReady = waiting.map((goer) => this.paths.hasReady(goer.bound.id, this.movesOf(goer))).every(Boolean);
     const [next] = waiting;
     if (!next || !isReady) return;
@@ -92,12 +157,13 @@ export class Goings {
   }
 
   stanceOf(id: string): Stance | null {
-    return this.goers.get(id)?.performer.at(this.now) ?? null;
+    const goer = this.goers.get(id);
+    return goer ? this.nowOf(goer) : null;
   }
 
   /** The beds put out, and those whose sleeper has yet to get up from them and come to their place. */
   get bedsOut(): readonly Standing[] {
-    const left = [...this.goers.values()].flatMap((goer) => {
+    const left = [...this.goers.values()].filter(({ lent }) => !lent).flatMap((goer) => {
       const { x, z, turn, pose } = goer.performer.at(this.now);
       if (goer.waits && isLying(pose)) return [{ x, z, turn }];
       return goer.leaves && this.now < goer.rests ? [goer.leaves] : [];
@@ -108,7 +174,11 @@ export class Goings {
   /** Whether somebody is on their way to their place, or has only just come to it. */
   isOnTheMove(id: string): boolean {
     const goer = this.goers.get(id);
-    return goer !== undefined && this.now < goer.rests;
+    return goer !== undefined && (goer.lent !== null || this.now < goer.rests);
+  }
+
+  private nowOf({ performer, lent }: Goer): Stance | null {
+    return lent ? lent() : performer.at(this.now);
   }
 
   private movesOf({ bound, performer }: Goer): readonly string[] {
@@ -147,15 +217,18 @@ export class Goings {
     return { ...goer, waits: false, setsOff, arrives: setsOff + walk.lasts, rests, leaves };
   }
 
-  /** What somebody has to go round: things, beds, and everybody else in their place. */
-  private inTheWayOf(id: string): readonly Obstacle[] {
+  /** What somebody has to go round: things, beds, and everybody else in their place, whether or not they are back there yet. */
+  inTheWayOf(id: string): readonly Obstacle[] {
     const others = [...this.goers.values()].filter(({ bound }) => bound.id !== id && !isLying(POSES[bound.doing]));
     return [...this.paths.inTheWay(), ...this.bedsOut.map(bedAt), ...others.map(({ bound }) => somebodyAt(bound))];
   }
 
   /** Everybody else where they are now, though they may be about to go. */
   private stillHere(id: string): readonly Obstacle[] {
-    return [...this.goers.values()].flatMap(({ bound, performer }) => (bound.id === id ? [] : [somebodyAt(performer.at(this.now))]));
+    return [...this.goers.values()].flatMap((goer) => {
+      const at = goer.bound.id === id ? null : this.nowOf(goer);
+      return at ? [somebodyAt(at)] : [];
+    });
   }
 }
 
@@ -170,7 +243,7 @@ const AS_THEY_ARE: GettingUp = { rising: [], by: [] };
 function getsUpFrom(stance: Stance, bound: GroundPoint, others: readonly Obstacle[]): GettingUp {
   if (!isLying(stance.pose)) return isLow(stance.pose) ? { rising: [standsUp(stance)], by: [] } : AS_THEY_ARE;
   const { side, clear } = roomierSide(stance, bound, others);
-  return { rising: getsOutOf(stance, side), by: [clear] };
+  return { rising: getsOutOf(stance, side, stance.pose.raised), by: [clear] };
 }
 
 /** On which side of a bed one gets in or out: where there is more room, or, with room enough on both, the one nearer to where one comes from or goes to. */

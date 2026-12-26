@@ -136,8 +136,8 @@ export class CampScreen {
     this.model = null;
     this.showReading();
     this.dropScene();
-    // Back from a battle, the player comes in anew, and sees what has been built meanwhile.
-    this.whereabouts = new Whereabouts(this.whereabouts.buildings);
+    // Back from a battle, the player comes in anew, and sees what has been built and who fell meanwhile.
+    this.whereabouts = new Whereabouts(this.whereabouts);
   }
 
   private dropScene(): void {

@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { fallenOf, fallenSince, isStillBrought } from "../../../../../src/presentation/camp/onFoot/fallen";
+import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
+import { isCarriedTo } from "../../../../../src/presentation/camp/road/cemetery";
+import { fighter } from "../campFixtures";
+
+const lying = (id: string, x: number): Placement => ({ id, doing: "lie", x, z: 1, turn: 90 });
+const BAND = [fighter("a"), fighter("b", { recovering: true }), fighter("c", { recovering: true })];
+const PLACES = { fighters: [lying("b", 1), lying("c", 2)] };
+
+describe("who has fallen since the player saw the camp last", () => {
+  it("is whoever was neither dead nor hurt then, the wounded first, each with where they are to be brought", () => {
+    const before = { dead: new Set(["x"]), hurt: new Set(["b"]) };
+    expect(fallenSince(before, { band: BAND, dead: [fighter("x"), fighter("y")] }, PLACES)).toEqual([
+      { id: "c", bed: { x: 2, z: 1, turn: 90 } },
+      { id: "y", grave: 1 },
+    ]);
+  });
+
+  it("is nobody once that was seen", () => {
+    const model = { band: BAND, dead: [fighter("x")] };
+    expect(fallenSince(fallenOf(model), model, PLACES)).toEqual([]);
+  });
+
+  it("leaves out whoever has a grave no stretcher can be carried up to", () => {
+    const places = Array.from({ length: 200 }, (_, index) => index);
+    const far = places.find((index) => !isCarriedTo(index))!;
+    const dead = places.slice(0, far + 1).map((index) => fighter(`d${index}`));
+    const before = { dead: new Set(dead.slice(0, far).map(({ id }) => id)), hurt: new Set<string>() };
+    expect(fallenSince(before, { band: [], dead }, { fighters: [] })).toEqual([]);
+  });
+
+  it("are brought there only for as long as they belong there", () => {
+    const toBed = { id: "c", bed: { x: 2, z: 1, turn: 90 } };
+    expect(isStillBrought(toBed, { dead: [] }, PLACES)).toBe(true);
+    expect(isStillBrought(toBed, { dead: [] }, { fighters: [lying("c", 5)] })).toBe(false);
+    expect(isStillBrought({ id: "y", grave: 0 }, { dead: [fighter("y")] }, PLACES)).toBe(true);
+    expect(isStillBrought({ id: "y", grave: 1 }, { dead: [fighter("y")] }, PLACES)).toBe(false);
+  });
+});

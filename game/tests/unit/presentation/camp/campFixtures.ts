@@ -44,13 +44,13 @@ export const whoIsIn = (likeness: Likeness): string => ("villagerId" in likeness
 export const LOOK: CampLook = {
   gathering: YARD,
   roadside: [{ model: "props/rock", x: 8, z: 20, turn: 0 }],
-  models: { gate: "/gate.glb", bridge: "/bridge.glb", bed: "/bed.glb", emptyPlot: "/empty.glb", buildingSite: "/site.glb", chest: "/chest.glb" },
+  models: { gate: "/gate.glb", bridge: "/bridge.glb", bed: "/bed.glb", stretcher: "/stretcher.glb", emptyPlot: "/empty.glb", buildingSite: "/site.glb", chest: "/chest.glb" },
   cemetery: { gate: "/lychgate.glb", fence: "/fence.glb", open: "/open.glb", cross: "/cross.glb", stake: "/stake.glb", board: "/board.glb", stone: "/stone.glb", tomb: "/tomb.glb" },
   lootModel: (lootId) => (lootId === "gold" ? null : `/${lootId}.glb`),
   sceneryModel: (model) => `/${model}.glb`,
   buildingModel: (id, level) => (id === "shrine" ? null : `/${id}-${level}.glb`),
   lifeAt: (id) => LIVES[id] ?? {},
-  cemeteryLife: { gate: [{ villager: "priest", x: -2, out: 1, turn: 0, doing: "stand" }], graveside: [{ villager: "undertaker", x: -1, out: 1.5, turn: 135, doing: "stand" }] },
+  cemeteryLife: { gate: [{ villager: "priest", x: -2, out: 1, turn: 0, doing: "stand", atFunerals: "bless" }], graveside: [{ villager: "undertaker", x: -1, out: 1.5, turn: 135, doing: "stand", atFunerals: "shovel" }] },
   villager: (id) => VILLAGERS[id] ?? null,
   figureOf: (likeness) => (whoIsIn(likeness) === "ghost" ? null : WOMAN),
 };

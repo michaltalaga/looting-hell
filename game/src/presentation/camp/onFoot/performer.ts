@@ -18,8 +18,9 @@ export interface Act {
 export class Performer {
   private acts: readonly { readonly from: number; readonly act: Act }[];
 
-  constructor(stance: Stance) {
-    this.acts = [{ from: 0, act: { lasts: 0, at: () => stance } }];
+  /** Is held so from the beginning, or since `now`. */
+  constructor(stance: Stance, now = 0) {
+    this.acts = [{ from: now, act: { lasts: 0, at: () => stance } }];
   }
 
   /** When they are done with all they have to do. */

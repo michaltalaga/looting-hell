@@ -1,3 +1,5 @@
+import { CEMETERY_GATE } from "../road/cemetery";
+import type { Wall } from "../road/cemetery";
 import type { GroundPoint, Standing } from "../road/ground";
 import { besideOf, wayOf } from "../road/ground";
 import { BRIDGE, fromStream, STREAM } from "../road/roadPlan";
@@ -16,6 +18,13 @@ const NEAR_STREAM = STREAM.halfWidth + STREAM.bank * 0.6;
 /** Where the stream's bends are followed, in metres to the side of the bridge. */
 const STREAM_BENDS = [BRIDGE.half + NEAR_STREAM, 12, 20, 30, 45, 70] as const;
 
+/** How near one may walk to a fence, to the line along a grave's middle, to the earth heaped along the left of an open one, and to a side of the cemetery's gate, in metres. */
+const NEAR = { fence: 0.4, grave: 0.62, heap: 0.42, gate: 0.5 } as const;
+/** How far a grave's middle line reaches to its foot and its head, and how far to its left the heap is while it is open. */
+const GRAVE = { foot: 0.75, head: 0.85, heap: 0.8 } as const;
+/** The gate's sides, this far from its middle and this long either way, and its open door, by the middle of that. */
+const GATE = { side: 1.35, reach: 1.45, door: { x: 0.63, out: 0.76 } } as const;
+
 /** Somebody in their place. */
 export const somebodyAt = (at: GroundPoint): Obstacle => ({ from: at, to: at, clear: NEAR_SOMEBODY });
 
@@ -33,6 +42,24 @@ export function thingOf(corners: readonly GroundPoint[], { turn }: Pick<Standing
   const reach = long.half - Math.min(long.half, wide.half * SHORT_OF_ENDS);
   const at = (along: number) => ({ x: long.way.x * along + wide.way.x * wide.middle, z: long.way.z * along + wide.way.z * wide.middle });
   return [{ from: at(long.middle - reach), to: at(long.middle + reach), clear: wide.half + PASSES }];
+}
+
+/** A line beside a thing, from one distance ahead of its front to another. */
+const lineBy = (thing: Standing, x: number, out: number, to: number, clear: number): Obstacle => ({ from: besideOf(thing, { x, out, turn: 0 }), to: besideOf(thing, { x, out: to, turn: 0 }), clear });
+
+/** A grave, with whoever lies in it or without. */
+export const graveAt = (grave: Standing): Obstacle => lineBy(grave, 0, GRAVE.foot, -GRAVE.head, NEAR.grave);
+/** The earth thrown out of a grave that is still open. */
+export const heapAt = (grave: Standing): Obstacle => lineBy(grave, -GRAVE.heap, GRAVE.foot, -GRAVE.head, NEAR.heap);
+
+/** The cemetery's fence, and its gate, which lets one through in the middle, past its open door. */
+export function theFence(walls: readonly Wall[]): readonly Obstacle[] {
+  const { side, reach, door } = GATE;
+  return [
+    ...walls.map(({ from, to }) => ({ from, to, clear: NEAR.fence })),
+    ...[-side, side].map((x) => lineBy(CEMETERY_GATE, x, reach, -reach, NEAR.gate)),
+    lineBy(CEMETERY_GATE, door.x, door.out, door.out, NEAR.gate),
+  ];
 }
 
 /** How far something reaches one way over the ground, in metres. */

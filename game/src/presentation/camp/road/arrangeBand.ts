@@ -59,6 +59,8 @@ const LEADER = "leader";
 const BED = "bed";
 const BEDSIDE = "bedside";
 const SEAT = "seat";
+/** The places whose people are missed there least, the least first. */
+const MISSED: readonly string[] = [BEDSIDE, SEAT];
 /** A camp nobody has come to yet. */
 export const NOBODY_YET: BandArrangement = { fighters: [], posts: [], beds: [], bedside: null };
 
@@ -104,6 +106,12 @@ export function arrangeBand(band: readonly CampFighter[], gathering: Gathering, 
       ...seated(gathered, gathering, before),
     ],
   };
+}
+
+/** These fighters by how little they are missed where they are, least first: whoever only waits by a sickbed or sits with the others, then those at the buildings, and their leader last. */
+export function leastMissed(fighters: readonly FighterPlacement[]): readonly FighterPlacement[] {
+  const missed = ({ spot }: FighterPlacement) => (spot.of === LEADER ? Infinity : MISSED.includes(spot.of) ? MISSED.indexOf(spot.of) : MISSED.length);
+  return fighters.toSorted((one, other) => (missed(one) === missed(other) ? 0 : missed(one) - missed(other)));
 }
 
 /** Whether some building has a villager who looks after the wounded. */

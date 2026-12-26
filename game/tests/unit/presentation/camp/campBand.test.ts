@@ -7,12 +7,15 @@ import { campLooks } from "../../../../src/composition/campLooks";
 import type { ClipRows } from "../../../../src/presentation/battle/babylon/bakedBody";
 import { ModelLibrary } from "../../../../src/presentation/battle/babylon/modelLibrary";
 import { CampBand } from "../../../../src/presentation/camp/babylon/campBand";
+import { FROM_ITS_MIDDLE, movesOf } from "../../../../src/presentation/camp/onFoot/carrying";
 import { POSES } from "../../../../src/presentation/camp/road/poses";
 import type { Pose } from "../../../../src/presentation/camp/road/poses";
 import { settle } from "./campFixtures";
 
 const PUBLIC = join(import.meta.dirname, "../../../../public");
-const RIOTER = campLooks().lookFor("mad-megs-mob").figureOf({ recruitId: "rioter" })!;
+const LOOK = campLooks().lookFor("mad-megs-mob");
+const RIOTER = LOOK.figureOf({ recruitId: "rioter" })!;
+const STRETCHER = LOOK.models.stretcher;
 /** The soft shadow under somebody standing, in metres. */
 const SPOT = 1;
 /** As the fallen lie before they get up. */
@@ -101,6 +104,46 @@ describe("a band whose moves flow into each other", () => {
     expect(apart()).toBeLessThan(0.001);
     band.update(0.5);
     expect(apart()).toBeLessThan(0.01);
+  });
+});
+
+describe("somebody carried by two of the band", () => {
+  const BEARERS = { front: "f", rear: "r" };
+  const place = (z: number) => ({ x: AT.x, z, turn: 180, height: AT.height });
+  const bears = (id: "front" | "rear", z: number) => ({ id: BEARERS[id], figure: RIOTER, pose: { clip: movesOf(id).standing, holds: false, raised: 0 }, ...place(z) });
+  const LIMP: Pose = { clip: "go-limp", at: 1, holds: false, raised: 0.8 };
+  const LITTER = { ...BEARERS, carries: "c", held: 1, at: { x: AT.x, z: AT.z, turn: 180 }, sunk: 0, model: STRETCHER, height: AT.height };
+  const showCarried = async (litter: Partial<typeof LITTER>) => {
+    // Whoever is carried comes first here, though they are drawn last.
+    band.show([{ id: "c", figure: RIOTER, pose: LIMP, ...place(AT.z), turn: 0 }, bears("front", AT.z + FROM_ITS_MIDDLE.front), bears("rear", AT.z - FROM_ITS_MIDDLE.rear)], [{ ...LITTER, ...litter }]);
+    while (band.loading) {
+      await settle();
+      band.update(0);
+    }
+    band.update(0);
+  };
+  const bearersHands = () => Object.values(BEARERS).flatMap((id) => ["socket_hand_r", "socket_hand_l"].map((bone) => band.jointOf(id, bone)!));
+
+  it("lies on the stretcher that hangs in the bearers' hands", async () => {
+    await showCarried({});
+    const heights = bearersHands().map(({ y }) => y);
+    const [head, hips] = [band.jointOf("c", "head")!, band.jointOf("c", "pelvis")!];
+    for (const { x, y, z } of [head, hips]) {
+      expect(y).toBeGreaterThan(Math.min(...heights) - 0.05);
+      expect(y).toBeLessThan(Math.max(...heights) + 0.35);
+      expect(Math.abs(x - AT.x)).toBeLessThan(0.3);
+      expect(Math.abs(z - AT.z)).toBeLessThan(1);
+    }
+    // Head first.
+    expect(head.z).toBeGreaterThan(hips.z);
+  });
+
+  it("goes down with it into a grave", async () => {
+    await showCarried({ held: 0 });
+    const down = band.jointOf("c", "head")!.y;
+    expect(down).toBeLessThan(AT.height + 0.6);
+    await showCarried({ held: 0, sunk: 0.95 });
+    expect(down - band.jointOf("c", "head")!.y).toBeCloseTo(0.95, 2);
   });
 });
 

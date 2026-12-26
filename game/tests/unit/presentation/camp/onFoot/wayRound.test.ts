@@ -46,6 +46,16 @@ describe("the way round what nobody walks through", () => {
     expect(wayRound(FROM, TO, [standing(0.2, 4)]).at(-1)).toEqual(TO);
   });
 
+  it("squeezes through where there is no way with the room one leaves, and still goes through nothing", () => {
+    // Boxed in on every side but for a gap a little too narrow, away from where they are bound.
+    const wall = (from: { x: number; z: number }, to: { x: number; z: number }): Obstacle => ({ from, to, clear: CLEAR });
+    const box = [wall({ x: -1, z: 1 }, { x: 1, z: 1 }), wall({ x: -1, z: 1 }, { x: -1, z: -1 }), wall({ x: 1, z: 1 }, { x: 1, z: -1 }), wall({ x: -1, z: -1 }, { x: 0.15, z: -1 })];
+    const way = wayRound(FROM, TO, box);
+    expect(way.length).toBeGreaterThan(1);
+    expect(way.at(-1)).toEqual(TO);
+    for (const side of box) expect(nearest(way, side)).toBeGreaterThan(CLEAR / 2);
+  });
+
   it("is straight where there is no way at all", () => {
     const ring = Array.from({ length: 24 }, (_, index) => standing(2 * Math.cos((index / 12) * Math.PI), 2 * Math.sin((index / 12) * Math.PI)));
     expect(wayRound(FROM, TO, ring)).toEqual([TO]);

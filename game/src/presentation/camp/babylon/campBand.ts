@@ -21,8 +21,11 @@ import type { CampFigure } from "../road/campLook";
 import type { Standing } from "../road/ground";
 import type { Pose } from "../road/poses";
 import { OWN_CLIPS, POSES, poseShown } from "../road/poses";
+import { BEARERS_WALKS } from "../onFoot/carrying";
 import type { CampDress } from "./campDrawing";
 import { turnOf } from "./campModels";
+import { litterPlace, ON_LITTER } from "./litter";
+import type { LitterShown } from "./litter";
 import { figureRoom } from "./figureRoom";
 import { layOver } from "./laidOver";
 
@@ -31,9 +34,11 @@ const FLOATS_PER_PLACE = 3;
 /** The pose a figure's hands are closed in round what they hold: the camp's clips leave fingers as this one has them. */
 const HANDS_CLOSED = "idle";
 /** Rows a second for the clips that need more than others. */
-const RATES = new Map([...STANDING_RATES, ["walk", STEPS_RATE]]);
+const RATES = new Map([...STANDING_RATES, ...["walk", ...BEARERS_WALKS].map((clip) => [clip, STEPS_RATE] as const)]);
 /** How far a body reaches past its joints, in metres: its flesh, clothes and hair. */
 const FLESH = 0.16;
+/** A thing made upright, with no root to mirror it as its own copy in a scene has, stands as made once it is mirrored so. */
+const MIRRORED = Matrix.Scaling(-1, 1, 1);
 /** How far over the ground the spot of shadow under a fighter lies, and how far past the body it reaches in all on either way, in metres. */
 const SHADOW = { lift: 0.05, past: 0.5 } as const;
 /** How long one move takes to flow into the next, in seconds. */
@@ -104,8 +109,11 @@ export class CampBand implements BandDrawn {
   /** Whether somebody isn't drawn yet, or can't begin what they are to do. */
   private isAwaited = false;
   private cast: readonly CastMember[] = [];
+  private litters: readonly LitterShown[] = [];
   private posed: CampPose[] = [];
   private posedBy: ReadonlyMap<string, CampPose> = new Map();
+  /** The same when they were last drawn. */
+  private posedBefore: ReadonlyMap<string, CampPose> = new Map();
   private time = 0;
 
   constructor(scene: Scene, library: ModelLibrary, { footSpot, ...dress }: Pick<CampDress, "fighters" | "footSpot">, flowing = 0) {
@@ -116,8 +124,10 @@ export class CampBand implements BandDrawn {
     this.shadow = footSpot && new InstanceBatch(footSpot, { colours: false, settings: false });
   }
 
-  /** Who is in the camp now. */
-  show(cast: readonly CastMember[]): void {
+  /** Who is in the camp now, and the stretchers there: whoever one carries is drawn on it, wherever they are said to be. */
+  show(cast: readonly CastMember[], litters: readonly LitterShown[] = []): void {
+    this.litters = litters;
+    for (const { model } of litters) this.heldModel(model);
     this.cast = cast.map((member) => ({ ...member, pose: poseShown(member.pose, member.figure) }));
     for (const { figure, pose, flows } of this.cast) {
       this.makeReady(figure, pose);
@@ -148,10 +158,10 @@ export class CampBand implements BandDrawn {
     return figureRoom({ show: figure.show, holds, moveOf: (clip) => this.moveOf(figure, clip) }, poses.map((pose) => poseShown(pose, figure)), but);
   }
 
-  /** Whether a figure has all of these moves at hand that it can do at all; those it lacks are made ready, in a hurry, as somebody waits for them. */
-  hasReady(figure: CampFigure, clips: readonly string[]): boolean {
+  /** Whether a figure has all of these moves at hand that it can do at all; those it lacks are made ready, in a hurry if the player sees somebody wait for them. */
+  hasReady(figure: CampFigure, clips: readonly string[], isInSight = true): boolean {
     const isWaiting = clips.filter((clip) => this.has(figure, clip)).map((clip) => this.act(figure, clip)).includes("waiting");
-    this.isAwaited ||= isWaiting;
+    this.isAwaited ||= isWaiting && isInSight;
     return !isWaiting;
   }
 
@@ -202,17 +212,28 @@ export class CampBand implements BandDrawn {
     this.written.clear();
     this.shadow?.begin();
     for (const batch of this.batches.values()) batch.begin();
-    this.posedBy = new Map(this.cast.flatMap((member) => {
-      const pose = this.draw(member);
-      return pose ? [[member.id, pose]] : [];
-    }));
+    this.posedBefore = this.posedBy;
+    const posedBy = this.posedBy = new Map<string, CampPose>();
+    const drawn = (member: CastMember, place = onTheGround(member)) => {
+      const pose = this.draw(member, place);
+      if (pose) posedBy.set(member.id, pose);
+    };
+    const carried = new Map(this.litters.map((litter) => [litter.carries, litter]));
+    for (const member of this.cast) if (!carried.has(member.id)) drawn(member);
+    // A stretcher is where its bearers' hands are, so it comes after them, and whoever lies on it after that.
+    for (const litter of this.litters) {
+      const place = litterPlace(litter, (id, bone) => this.jointOf(id, bone));
+      const rider = this.cast.find(({ id }) => id === litter.carries);
+      if (place) this.drawLitter(litter, place);
+      if (rider) drawn(rider, place ? ON_LITTER.multiply(place) : onTheGround(rider));
+    }
     this.shadow?.finish();
     for (const batch of this.batches.values()) batch.finish();
   }
 
   /** Draws somebody, and says how they are held. */
-  private draw(member: CastMember): CampPose | null {
-    const { figure, pose, x, z, turn, height, lit = 1 } = member;
+  private draw(member: CastMember, place: Matrix): CampPose | null {
+    const { figure, pose, lit = 1 } = member;
     const shown = this.shown(member);
     if (!shown) {
       this.isAwaited = true;
@@ -221,7 +242,6 @@ export class CampBand implements BandDrawn {
     const { body, row } = shown;
     const light = new Color3(lit, lit, lit);
     const setting = showing(row);
-    const place = Matrix.RotationY(turnOf(turn)).multiply(Matrix.Translation(x, height + pose.raised, z));
     for (const part of body.parts) {
       if (figure.show.includes(part.name)) this.batch(part.mesh, true).add(part.world.multiply(place).multiply(part.worldInverse), light, setting);
     }
@@ -283,7 +303,7 @@ export class CampBand implements BandDrawn {
 
   /** How somebody was held when last drawn as a clip has it. */
   private lastInClip(id: string): HeldBody | null {
-    const last = this.posedBy.get(id);
+    const last = this.posedBefore.get(id);
     return last ? last.body.rows.read(last.row) : null;
   }
 
@@ -294,6 +314,12 @@ export class CampBand implements BandDrawn {
     const inHand = this.fit(part, held).multiply(Matrix.FromArray(socket, row * FLOATS_PER_MATRIX)).multiply(place);
     const hand = putDown && putDown.share > 0 ? Matrix.DecomposeLerp(inHand, lying(held, putDown), putDown.share) : inHand;
     for (const mesh of held.meshes) this.batch(mesh.mesh, false).add(mesh.local.multiply(hand).multiply(mesh.worldInverse), light);
+  }
+
+  private drawLitter({ model }: LitterShown, place: Matrix): void {
+    const litter = this.heldModel(model);
+    if (!litter || litter === "waiting") return;
+    for (const { mesh, local, worldInverse } of litter.meshes) this.batch(mesh, false).add(local.multiply(MIRRORED).multiply(place).multiply(worldInverse), Color3.White());
   }
 
   /** Whether a figure can do this at all. */
@@ -363,6 +389,9 @@ export class CampBand implements BandDrawn {
     return found;
   }
 }
+
+/** Where somebody is who stands, sits or lies where they are said to. */
+const onTheGround = ({ x, z, turn, height, pose }: CastMember): Matrix => Matrix.RotationY(turnOf(turn)).multiply(Matrix.Translation(x, height + pose.raised, z));
 
 /** What a pose is a move of: held still, a clip is another move than played. */
 const moveIn = ({ clip, at }: Pose): string => `${clip} ${at === undefined ? "played" : "held"}`;

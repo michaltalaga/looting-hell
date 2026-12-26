@@ -8,7 +8,9 @@ import type { FramePace } from "../../../../src/presentation/camp/framePace";
 import { roadCampScene } from "../../../../src/presentation/camp/babylon/roadCampScene";
 import type { CampMoment } from "../../../../src/presentation/camp/campMoments";
 import type { CampScene, CampSceneModel, CampTarget, SheetMaker, SheetsOver } from "../../../../src/presentation/camp/campScene";
+import { liesIn, movesOf } from "../../../../src/presentation/camp/onFoot/carrying";
 import { BED_MOVES } from "../../../../src/presentation/camp/onFoot/upAndDown";
+import { graveOf } from "../../../../src/presentation/camp/road/cemetery";
 import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
 import type { Room } from "../../../../src/presentation/camp/road/missionBoard";
 import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
@@ -19,7 +21,7 @@ import { building, CAMP, CAMP_CLIPS, fighter, LOOK, mission, PICTURES, settle, S
 import { NullStage } from "./nullStage";
 
 const SIZE = { width: 1200, height: 800 };
-const CLIPS = [...Object.values(POSES).map(({ clip }) => clip), ...BED_MOVES];
+const CLIPS = [...Object.values(POSES).map(({ clip }) => clip), ...BED_MOVES, ...[true, false].flatMap(liesIn), ...movesOf("front").all, ...movesOf("rear").all];
 /** So many frames let every figure be made ready, one a frame. */
 const FRAMES = 12;
 
@@ -61,6 +63,8 @@ const FRAME_TIME = 100;
 const WALK = 15;
 /** Frames enough for anybody to get to their feet and walk to any place in the camp. */
 const GOES = 400;
+/** Frames enough to carry somebody from the gate of Hell to their grave and fill it, and how long one of them is here, in milliseconds. */
+const FUNERAL = { frames: 700, each: 200 } as const;
 /** Faster than anybody walks, in metres a second. */
 const FASTEST = 2.5;
 const makeScene = () => roadCampScene({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still, pace: (apart) => pace(apart) })({ look: LOOK, pictures: PICTURES }, (target) => picks.push(target), sheets, whereabouts, (moment) => moments.push(moment), () => room);
@@ -394,6 +398,78 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     });
   });
 
+  describe("whoever fell in the battle the player comes back from", () => {
+    const FELL = { ...CAMP, band: [...CAMP.band, fighter("d"), fighter("e")], dead: [fighter("x", { advances: 4 })] };
+    const stones = () => copiesOf(({ name }) => name.startsWith("cemetery stone ") || name.startsWith("grave 0 mound"));
+
+    beforeEach(() => {
+      whereabouts.fallen = { dead: new Set(), hurt: new Set() };
+    });
+
+    it("is brought home while the player looks at the camp, and waited for by nobody", async () => {
+      scene.show(FELL);
+      await draw();
+      expect(scene.element.dataset["state"]).toBe("ready");
+      await draw(200);
+      // Two for the one who is hurt and two for the dead: only one of the five sits on where they belong.
+      const [hurt, dead] = [buttonOf("b"), at('[data-grave="x"]').style.transform];
+      await draw(5);
+      expect(buttonOf("b")).not.toBe(hurt);
+      expect(at('[data-grave="x"]').style.transform).not.toBe(dead);
+      expect(beds()).toBe(0);
+      at('[data-grave="x"]').click();
+      expect(picks).toEqual([{ kind: "fighter", id: "x" }]);
+      const before = camera().position.clone();
+      scene.show({ ...FELL, selected: { kind: "fighter", id: "x" } });
+      await draw(3);
+      expect(Vector3.Distance(camera().position, before)).toBeLessThan(0.01);
+      await stage.draw(FUNERAL.frames, FUNERAL.each);
+      const [lies, lying] = [buttonOf("b"), at('[data-grave="x"]').style.transform];
+      await draw(20);
+      expect([buttonOf("b"), at('[data-grave="x"]').style.transform]).toEqual([lies, lying]);
+    });
+
+    it("is brought to the grave the viewer is taken to when the fighter they picked is given death in the camp, and the viewer stays there", async () => {
+      const picked = { kind: "fighter", id: "e" } as const;
+      const band = [...FELL.band];
+      scene.show({ ...FELL, dead: [], band, selected: picked });
+      await draw();
+      scene.show({ ...FELL, dead: [fighter("e")], band: band.filter(({ id }) => id !== "e"), selected: picked });
+      await draw(60);
+      expect(camera().position.x).toBeLessThan(-20);
+      // The hole dug for them can be pointed at before they lie in it.
+      expect(at('[data-covers="grave e"]').style.display).toBe("");
+      const { x, right } = spotOf(at('[data-covers="grave e"]'));
+      expect(right - x).toBeGreaterThan(0);
+      await stage.draw(FUNERAL.frames / 2, FUNERAL.each);
+      expect(camera().position.x).toBeLessThan(-20);
+    });
+
+    it("is home at once for a player who asked to be spared what moves", async () => {
+      still = true;
+      scene.show(FELL);
+      await draw();
+      const [hurt, dead] = [buttonOf("b"), at('[data-grave="x"]').style.transform];
+      await draw(30);
+      expect([buttonOf("b"), at('[data-grave="x"]').style.transform, stones()]).toEqual([hurt, dead, 1]);
+    });
+
+    it("isn't brought home a second time when the camp is drawn anew", async () => {
+      scene.show(FELL);
+      await draw();
+      scene.dispose();
+      await stage.leave();
+      stage = new NullStage(SIZE.width, SIZE.height);
+      scene = makeScene();
+      document.body.append(scene.element);
+      scene.show(FELL);
+      await draw();
+      const hurt = buttonOf("b");
+      await draw(30);
+      expect(buttonOf("b")).toBe(hurt);
+    });
+  });
+
   describe("the cemetery", () => {
     const DEAD = [fighter("x", { advances: 4 }), fighter("y", { leader: true }), fighter("z", { advances: 1 })];
     const markers = (kind: string) => places((mesh) => mesh.name.startsWith(`cemetery ${kind} `));
@@ -421,11 +497,12 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(spot(ringAt())).toEqual(spot(markers("tomb")[0]));
     });
 
-    it("leaves everybody lying where they are as more die, and fills the grave of one brought back", async () => {
+    it("leaves everybody lying where they are as more die, and has no grave for one brought back", async () => {
       scene.show({ ...CAMP, dead: DEAD });
       await draw(2);
       const [first] = markers("stone");
       const [next] = markers("open grave");
+      still = true;
       scene.show({ ...CAMP, dead: [...DEAD, fighter("w", { advances: 9 })] });
       await draw(2);
       expect(markers("stone")).toHaveLength(2);
@@ -443,7 +520,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       await draw();
       scene.show({ ...CAMP, band: CAMP.band.slice(0, 2), dead: [fighter("c")], selected: picked });
       await draw(40);
-      expect(camera().position.x).toBeCloseTo(markers("cross").concat(markers("stake"))[0]?.x ?? Number.NaN, 0);
+      expect(camera().position.x).toBeCloseTo(graveOf(0).x, 0);
       expect(at('[data-grave="c"]').getAttribute("aria-pressed")).toBe("true");
       scene.show({ ...CAMP, selected: picked });
       await draw(40);
