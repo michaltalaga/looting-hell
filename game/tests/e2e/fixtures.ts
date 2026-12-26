@@ -1,6 +1,7 @@
 import { test as base } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { capFrames } from "./frameCap.ts";
+import { goAt, paceOf } from "./pace.ts";
 
 export { expect } from "@playwright/test";
 
@@ -21,6 +22,7 @@ function refuse3d(): void {
 async function setUp(page: Page, { framesPerSecond, draws3d }: PageOptions): Promise<void> {
   if (!draws3d) await page.addInitScript(refuse3d);
   if (framesPerSecond !== null) await page.addInitScript(capFrames, framesPerSecond);
+  await goAt(paceOf(process.env["E2E_PACE"]), page);
 }
 
 /**

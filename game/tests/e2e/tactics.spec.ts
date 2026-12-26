@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { expectOverLayout } from "./adminTools.ts";
+import { atRest } from "./atRest.ts";
 import { DRAWN, LAYOUT_ONLY, skipOpening } from "./battlePage.ts";
 import { chooseMission, learnAll, lineUp, setOut, takeMission } from "./campPage.ts";
 import { expectToWear } from "./kitWorn.ts";
@@ -62,7 +63,7 @@ async function setOneDown(page: Page): Promise<void> {
 /** Clicks the hexes ahead of the fighter until one takes them: something may stand on any of them, as the board is another whenever a battlefield is added. */
 async function takeAStep(page: Page, chip: Locator, nameTag: Locator): Promise<void> {
   const before = await chip.textContent();
-  const tag = (await nameTag.boundingBox())!;
+  const tag = await atRest(nameTag);
   for (const aside of STEPS_ASIDE) {
     await page.mouse.click(tag.x + tag.width / 2 + aside, tag.y - STEP_AHEAD);
     const walked = await expect(chip).not.toHaveText(before ?? "", STEP_ANSWERED).then(() => true, () => false);
@@ -310,7 +311,7 @@ test.describe("in a small window, which is drawn faster", () => {
         continue;
       }
       await expect(odds.first()).toHaveText(/^\d+%$/);
-      const tag = (await page.getByTestId("fighter-tag").filter({ has: odds }).first().boundingBox())!;
+      const tag = await atRest(page.getByTestId("fighter-tag").filter({ has: odds }).first());
       await page.mouse.click(tag.x + tag.width / 2, tag.y + tag.height + CHEST_BELOW_TAG);
       // What the strike did is told once its blow has landed, and the fighter is then done for this round.
       await expect(line).toContainText(`${name} strikes`, ENEMY_TURN);

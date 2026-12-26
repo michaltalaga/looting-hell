@@ -29,7 +29,7 @@ test("each mission is a parchment on the board with its name, picture and prize 
   await expect(pictures).toHaveCount(4);
   await expect(toll).toContainText("100–160 gold");
   await expect(toll.locator(".quest-prize .gold-icon")).toBeVisible();
-  expect(await toll.innerText()).not.toContain("Toll-imps");
+  await expect(toll).not.toContainText("Toll-imps");
   await expect(page).toHaveScreenshot("missions.png", KIT_LAYOUT);
   const known = await readMission(page, "Rob the toll-gate");
   await expect(known).toContainText("Imps take a toll of souls");
@@ -131,7 +131,7 @@ test("the wounded stay behind, and the rest of the last team is picked again", a
   await page.getByRole("button", { name: "Back to camp" }).click();
   await takeMission(page);
   const wounded = lineUp(page).filter({ hasText: /Misses \d+ mission/ });
-  expect(await wounded.count()).toBeGreaterThan(0);
+  await expect(wounded).not.toHaveCount(0);
   for (const fighter of await wounded.all()) {
     await expect(fighter).toBeDisabled();
     await expect(fighter).toHaveAttribute("aria-pressed", "false");

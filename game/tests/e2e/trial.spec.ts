@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
+import { type Box, atRest } from "./atRest.ts";
 import { DRAWN, LAYOUT_ONLY, skipOpening } from "./battlePage.ts";
 import { expectDragToTakeNothing } from "./dragging.ts";
 import { expectToWear } from "./kitWorn.ts";
@@ -77,9 +78,10 @@ interface Spot {
 
 /** The middle of something known to show: a page busy drawing on the CPU can take longer to answer than `MEASURED`. */
 async function middleOf(shown: Locator): Promise<Spot> {
-  const { x, y, width, height } = (await shown.boundingBox(DRAWN))!;
-  return { x: x + width / 2, y: y + height / 2 };
+  return centreOf((await shown.boundingBox(DRAWN))!);
 }
+
+const centreOf = ({ x, y, width, height }: Box): Spot => ({ x: x + width / 2, y: y + height / 2 });
 
 const apart = (one: Spot, other: Spot): number => Math.hypot(one.x - other.x, one.y - other.y);
 
@@ -94,14 +96,7 @@ async function holdUntilMoved(page: Page, key: string, shown: Locator, distance:
 /** Where what is shown comes to rest: the camera glides on after its keys are up, drawing slowly, and a tag follows it a frame behind. */
 async function whereItStops(page: Page, shown: Locator): Promise<Spot> {
   await framesDrawn(page);
-  let last = await middleOf(shown);
-  await expect.poll(async () => {
-    await framesDrawn(page);
-    const before = last;
-    last = await middleOf(shown);
-    return apart(last, before);
-  }, DRAWN).toBe(0);
-  return last;
+  return centreOf(await atRest(shown));
 }
 
 /** Checks that all of this shows within the screen. */
@@ -119,7 +114,7 @@ test("the trial battle opens in ordinary 3D with its frame rate shown, is fought
   await expect(page.getByRole("button", { name: /^Look/ })).toContainText("3D");
   await expect(page.getByTestId("frame-rate")).toContainText("FPS");
   await expect(chips(page, "toPlace")).toHaveCount(OPENING_BAND);
-  expect(await clashes(page)).toEqual([]);
+  await expect.poll(() => clashes(page)).toEqual([]);
   await expect(page).toHaveScreenshot("trial-desktop.png", LAYOUT_ONLY);
 
   await page.getByRole("button", { name: "Set the rest down" }).click();
@@ -402,7 +397,7 @@ test.describe("on a phone", () => {
     await openTrial(page);
     await expect(page.getByTestId("frame-rate")).toContainText("FPS", DRAWN);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(PHONE.width);
-    expect(await clashes(page)).toEqual([]);
+    await expect.poll(() => clashes(page)).toEqual([]);
     await expect(page).toHaveScreenshot("trial-phone.png", LAYOUT_ONLY);
 
     // The tray of places opens within the screen, and closes at a touch outside it.
@@ -424,10 +419,10 @@ test.describe("on a phone", () => {
     await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
     await chips(page, "ready").first().tap();
     await expect(chips(page, "acting")).toHaveCount(1);
-    expect(await clashes(page)).toEqual([]);
+    await expect.poll(() => clashes(page)).toEqual([]);
 
     await page.setViewportSize(PHONE_ON_ITS_SIDE);
-    expect(await clashes(page)).toEqual([]);
+    await expect.poll(() => clashes(page)).toEqual([]);
     await expect(page).toHaveScreenshot("trial-phone-on-its-side.png", LAYOUT_ONLY);
     for (const [name, tray] of [[/^Place/, "Places"], [/^Look/, "Looks"]] as const) {
       await page.getByRole("button", { name }).tap();

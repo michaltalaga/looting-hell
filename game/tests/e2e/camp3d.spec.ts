@@ -1,3 +1,4 @@
+import { atRest } from "./atRest.ts";
 import { KIT_LAYOUT, band, card, chooseMission, funds, learnAll, readMission, scene, villagers } from "./campPage.ts";
 import type { Locator, Page } from "@playwright/test";
 import { drawingsWhile } from "./drawings.ts";
@@ -36,8 +37,6 @@ const PIXEL = 3;
 const BARE = { x: 480, y: 420 };
 /** The picture's corner, where nothing stands wherever the player looks from. */
 const CORNER = { x: 0, y: 0 };
-/** The view stands still once so many frames show a thing in the same place. */
-const FRAMES_AT_REST = 3;
 /** How far a building's plate must have moved on the screen for the player to have walked on, in pixels. */
 const WALKED_ON = 60;
 /** How far down the screen somebody carried out of the distant gate must have come to be on their way for sure, in pixels. */
@@ -101,18 +100,6 @@ async function plateDown(page: Page, id: string): Promise<number> {
   return box ? box.y : Number.NaN;
 }
 
-/** Waits until a thing stays where it is seen: the viewer glides on for about a second after it has come into the picture, and a screenshot of the layout alone can't tell. */
-async function expectAtRest(thing: Locator): Promise<void> {
-  const stayed = () =>
-    thing.evaluate(async (element, frames) => {
-      const place = () => JSON.stringify(element.getBoundingClientRect());
-      const before = place();
-      for (let frame = 0; frame < frames; frame++) await new Promise(requestAnimationFrame);
-      return place() === before;
-    }, FRAMES_AT_REST);
-  await expect.poll(stayed, WALKED).toBe(true);
-}
-
 /** The part of the window that a thing in the camp takes. */
 async function placeOf(page: Page, thing: string) {
   const clip = await covering(page, thing).boundingBox();
@@ -128,7 +115,7 @@ async function brightnessAt(page: Page, things: readonly string[]): Promise<read
 
 /** Puts the mouse on a thing in the camp, and expects it alone to light up, brighter in the picture than it was. Gives the colour of its name meanwhile. */
 async function expectToLightUp(page: Page, thing: string): Promise<string> {
-  await expectAtRest(covering(page, thing));
+  await atRest(covering(page, thing));
   await page.mouse.move(CORNER.x, CORNER.y);
   const lit = scene(page).locator(".camp-covering.pointed");
   await expect(lit).toHaveCount(0);
@@ -168,8 +155,7 @@ test("the camp opens on its road, where every building and every fighter can be 
     }).map((building) => building.getAttribute("data-covers"))
   );
   expect(covered).toEqual([]);
-  const tent = await house(page, "bonesetters-tent").boundingBox();
-  if (!tent) throw new Error("The tent isn't in sight");
+  const tent = await atRest(house(page, "bonesetters-tent"));
   await page.mouse.move(tent.x + tent.width / 2, tent.y + tent.height * 0.7);
   await expect(plate(page, "bonesetters-tent")).toHaveClass(/pointed/);
   await page.mouse.down();
@@ -311,7 +297,7 @@ test.describe("on the computer that serves the game", () => {
     await expect(page.locator("[data-fighter-card]")).toHaveCount(0);
     await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
     await page.mouse.move(CORNER.x, CORNER.y);
-    await expectAtRest(grave);
+    await atRest(grave);
     await expect(page).toHaveScreenshot("cemetery-3d.png", { ...KIT_LAYOUT, ...DRAWN });
     await expectToLightUp(page, `grave ${id}`);
     await grave.click();
@@ -385,7 +371,7 @@ test("the player walks up the road to the gate by wheel, and back by dragging", 
   await page.mouse.move(BARE.x, BARE.y);
   await page.mouse.wheel(0, -PUSH);
   await expect.poll(away, WALKED).toBeGreaterThan(WALKED_ON);
-  await expectAtRest(plate(page, "gaping-jaw"));
+  await atRest(plate(page, "gaping-jaw"));
   const walked = await away();
   await page.mouse.down();
   await page.mouse.move(BARE.x, BARE.y - DRAG, { steps: 10 });
@@ -414,7 +400,7 @@ test("the player goes up to a fighter with the wheel, looks at them from the sid
 
   /** How far to the right of them a building up the road is seen: less, the further to the right the player looks. */
   const beside = async () => ((await plate(page, "gaping-jaw").boundingBox())?.x ?? Number.NaN) - ((await leader.boundingBox())?.x ?? Number.NaN);
-  await expectAtRest(leader);
+  await atRest(leader);
   const ahead = await beside();
   await page.mouse.move(BARE.x, BARE.y);
   await page.mouse.down({ button: "right" });
@@ -431,7 +417,7 @@ test("the player goes up to a fighter with the wheel, looks at them from the sid
 
   await page.mouse.wheel(0, PUSH * 5);
   await expect.poll(async () => Math.abs((await plateDown(page, "bonesetters-tent")) - tent), WALKED).toBeLessThan(1);
-  await expectAtRest(leader);
+  await atRest(leader);
   expect(await heightOf(leader)).toBeCloseTo(tall, 0);
 });
 
