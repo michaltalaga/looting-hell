@@ -316,6 +316,7 @@ test("the player walks up the road to the gate by wheel, and back by dragging", 
   await page.mouse.move(BARE.x, BARE.y);
   await page.mouse.wheel(0, -PUSH);
   await expect.poll(away, WALKED).toBeGreaterThan(WALKED_ON);
+  await expectAtRest(plate(page, "gaping-jaw"));
   const walked = await away();
   await page.mouse.down();
   await page.mouse.move(BARE.x, BARE.y - DRAG, { steps: 10 });
@@ -344,6 +345,7 @@ test("the player goes up to a fighter with the wheel, looks at them from the sid
 
   /** How far to the right of them a building up the road is seen: less, the further to the right the player looks. */
   const beside = async () => ((await plate(page, "gaping-jaw").boundingBox())?.x ?? Number.NaN) - ((await leader.boundingBox())?.x ?? Number.NaN);
+  await expectAtRest(leader);
   const ahead = await beside();
   await page.mouse.move(BARE.x, BARE.y);
   await page.mouse.down({ button: "right" });
