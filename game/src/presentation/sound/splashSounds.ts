@@ -8,7 +8,7 @@ const TITLE_SLAMS = 0.42;
 const OPENING = ["opening-battle", "opening-deployment"] as const;
 
 /**
- * What is heard as a battle opens and ends, its music with it: a horn over the field, the battle's music from the
+ * What is heard as a battle opens and ends, its music with it: its edict is nailed up, the battle's music from the
  * deployment on, quiet as the last fighter falls, then the slam of the title and the music of whoever won.
  */
 export function splashSounds(player: SoundPlayer, battleMusic: readonly SoundId[]): (moment: OpeningMoment | EndingMoment) => void {

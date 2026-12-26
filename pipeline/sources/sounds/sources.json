@@ -279,6 +279,11 @@
     "page": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
     "downloaded": "2026-12-25",
     "files": {
+      "wood/hammer_04.ogg": {
+        "download": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
+        "fileInDownload": "hammer_04.ogg",
+        "sha256": "7fd6d4ab5a7fe6e0993b99fe91010271548bd319a50237f16120a431040ae169"
+      },
       "wood/wood_hammer_01.ogg": {
         "download": "https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip",
         "fileInDownload": "wood_hammer_01.ogg",
@@ -907,19 +912,6 @@
       "crowd/shouting.ogg": {
         "download": "https://opengameart.org/sites/default/files/crowd_shouting_0.ogg",
         "sha256": "a2c23a64c127c77717cbe4abb21f138bac9d9aa6cb3cc89d62bab5d0d96dd7ca"
-      }
-    }
-  },
-  "horn": {
-    "name": "Their Coming (generic horn sound)",
-    "by": "StumpyStrust",
-    "licence": "CC0 1.0 Universal (public domain dedication)",
-    "page": "https://opengameart.org/content/their-coming-generic-horn-sound",
-    "downloaded": "2026-12-25",
-    "files": {
-      "horn/their-coming.ogg": {
-        "download": "https://opengameart.org/sites/default/files/theircoming_0.ogg",
-        "sha256": "949975ecdd9bece552aebf3e7823f785f686e56886a6b8dfc7a0f9b9692aa6ec"
       }
     }
   },

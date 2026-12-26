@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buzzing } from "../../../tools/sounds/buzz";
 import type { Channels } from "../../../tools/sounds/samples";
 import { SAMPLE_RATE, amplitude, faded, levelled, mixed, rounded, shortened, trimmed } from "../../../tools/sounds/samples";
 
@@ -63,5 +64,29 @@ describe("sounds put together", () => {
     expect(round).toHaveLength(1.5 * SAMPLE_RATE);
     expect(Math.abs(round!.at(-1)! - round![0]!)).toBeLessThan(0.001);
     expect(Math.abs(ramp.at(-1)! - ramp[0]!)).toBeGreaterThan(0.9);
+  });
+});
+
+describe("a sound that goes brrr", () => {
+  /** A tone as rich in overtones as a horn's: one sharp beat after another. */
+  const horn = (hertz: number) => Float32Array.from({ length: SAMPLE_RATE * 2 }, (_, i) => ((i * hertz) / SAMPLE_RATE) % 1 - 0.5);
+
+  it("is a tone so deep that its beats are heard one by one", () => {
+    expect(buzzing([horn(38)])).toBe(1);
+    expect(buzzing([horn(38), horn(38)])).toBe(1);
+  });
+
+  it("is not a higher horn, a plain deep hum under what loudspeakers play, or a blow", () => {
+    expect(buzzing([horn(150)])).toBe(0);
+    expect(buzzing([joined(tone(1, 0.5, 40), tone(1))])).toBe(0);
+    const blow = Float32Array.from(tone(1), (sample, i) => sample * Math.exp(-i / 3000));
+    expect(buzzing([blow])).toBe(0);
+    expect(buzzing([silence(1)])).toBe(0);
+  });
+
+  it("is told by how much of it buzzes", () => {
+    const half = buzzing([joined(horn(38), tone(2, 0.3))]);
+    expect(half).toBeGreaterThan(0.3);
+    expect(half).toBeLessThan(0.7);
   });
 });

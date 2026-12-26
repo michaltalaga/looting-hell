@@ -6,6 +6,7 @@ import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { buzzing } from "./buzz.ts";
 import { RECIPES } from "./recipes.ts";
 import type { Cut, Recipe } from "./recipes.ts";
 import { SAMPLE_RATE, amplitude, faded, levelled, mixed, rounded, shortened, trimmed } from "./samples.ts";
@@ -27,6 +28,8 @@ const SHOT_FADE_OUT = 0.04;
 /** How much of a loop's end is melted into its start, in seconds, at most a quarter of it. */
 const LOOP_OVERLAP = 2;
 const LOOP_OVERLAP_PART = 0.25;
+/** A sound of which more than this part buzzes is warned of. */
+const MOSTLY = 0.5;
 
 const run = promisify(execFile);
 
@@ -92,10 +95,11 @@ const waiting = all.filter(({ name }) => asked.size === 0 || asked.has(name));
 async function work(): Promise<void> {
   for (let next = waiting.shift(); next; next = waiting.shift()) {
     const { recipe, file } = next;
-    await save(await cooked(recipe), KINDS[recipe.kind].kilobits, join(FOLDER, file)).catch((error: unknown) => {
+    const sound = await cooked(recipe);
+    await save(sound, KINDS[recipe.kind].kilobits, join(FOLDER, file)).catch((error: unknown) => {
       throw new Error(`${file} could not be made`, { cause: error });
     });
-    console.log(file);
+    console.log(buzzing(sound) > MOSTLY ? `${file} goes brrr: it is a tone so deep that its beats are heard one by one` : file);
   }
 }
 await Promise.all(Array.from({ length: availableParallelism() }, work));
