@@ -1,6 +1,5 @@
 .gold-icon {
   flex: none;
-  width: var(--size);
-  height: var(--size);
-  object-fit: contain;
+  height: var(--height);
+  aspect-ratio: 27 / 20;
 }

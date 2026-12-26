@@ -1,4 +1,15 @@
 {
+  "stack.webp": {
+    "made": "2026-12-25",
+    "by": "tAIverns",
+    "model": "flux-3-image-klein@1",
+    "job": "c6af9bf3-567b-4a2f-a772-c4ee671b6eb4",
+    "licence": "FLUX Kommunity",
+    "seed": 22,
+    "prompt": "The small stack of coins and the coin leaning against it from the first picture, made like the real old coin in the second picture: hammered by hand about the year 1500, a thin flat disc with a crooked, uneven outline and no raised rim, a broken border of small beads that runs off the edge, and round the edge only a few big worn gothic letters. The lily stays very large, simple and thick, raised high out of the coin, with bright yellow gold on it and deep dark brown shadow all round it, so that it can be made out when the picture is as small as a fingernail. Bright warm yellow gold like the second picture, not brown, not brass. Light from the upper left. No numbers, no red writing. Plain flat pure black background.",
+    "from": "two pictures: a stack of coins drawn by ming-image-0.2-design (MIT, job aa34a3b3-c11e-4796-88a3-12b820d5f8cd, its nineteenth), and a photo of a real florin of the 14th century, https://www.metmuseum.org/art/collection/search/469076 (public domain)",
+    "then": "cut out of its black background, lily-florin.webp put in place of the coin in front, light and dark laid on a scale of gold, 216 by 160 px, as game/src/presentation/dom/gold.webp"
+  },
   "lily-florin.webp": {
     "made": "2026-12-25",
     "by": "tAIverns",
@@ -8,6 +19,6 @@
     "seed": 22,
     "prompt": "The gold coin from the first picture, made like the real old coin in the second picture: hammered by hand about the year 1500, a thin flat disc with a crooked, uneven outline and no raised rim, a broken border of small beads that runs off the edge, and round the edge only a few big worn gothic letters. The lily stays very large, simple and thick, raised high out of the coin, with bright yellow gold on it and deep dark brown shadow all round it, so that it can be made out when the picture is as small as a fingernail. Bright warm yellow gold like the second picture, not brown, not brass. Light from the upper left. No numbers, no red writing. Plain flat pure black background.",
     "from": "two pictures: a lily coin drawn by ming-image-0.2-design (MIT, job aa34a3b3-c11e-4796-88a3-12b820d5f8cd, its second), and a photo of a real florin of the 14th century, https://www.metmuseum.org/art/collection/search/469076 (public domain)",
-    "then": "cut out of its black background, its light and dark laid on a scale of gold, 160 px, as game/src/presentation/dom/gold.webp"
+    "then": "the coin in front of stack.webp, in place of its own: the lily coin, drawn a tenth larger and a little off the middle, its edge cut along the outline of the same florin's other side (its unevenness 1.6 times as strong, so that it shows when small)"
   }
 }
