@@ -8,11 +8,12 @@ import { installFrameProbe } from "./probe/frameProbe.ts";
 const CLOCK_FRAMES = 20;
 
 test("the probe counts what a page draws in a frame, the time its frames take and what it loads", async ({ page }) => {
-  const measured = await measure(page, samplePage);
+  const { costs: measured, shaders } = await measure(page, samplePage);
 
   expect(measured.drawCalls).toBe(2);
   expect(measured.triangles).toBe(SAMPLE.plainTriangles + SAMPLE.instances * SAMPLE.trianglesPerInstance);
   expect(measured.shaderPrograms).toBe(1);
+  expect(shaders).toEqual([[SAMPLE.shaderDefine]]);
   expect(measured.frameCpuMs).toBeGreaterThanOrEqual(SAMPLE.busyMs);
   expect(measured.makingReadyMs).toBeCloseTo(SAMPLE.makingReadyMs);
   expect(measured.bytesLoaded).toBeGreaterThan(SAMPLE.payloadBytes);
@@ -20,11 +21,16 @@ test("the probe counts what a page draws in a frame, the time its frames take an
 });
 
 test("a scenario can leave out what was loaded on the way to its own screen", async ({ page }) => {
-  const measured = await measure(page, {
+  const { costs: measured } = await measure(page, {
     ...samplePage,
     async open(opened) {
       await samplePage.open(opened);
-      await opened.evaluate(() => window.frameProbe?.forgetLoading());
+      await opened.evaluate(() => {
+        window.frameProbe?.forgetLoading();
+        // The canvas left behind links another program.
+        const gl = document.querySelector("canvas")?.getContext("webgl2");
+        gl?.linkProgram(gl.createProgram());
+      });
     },
   });
   expect(measured.shaderPrograms).toBe(0);

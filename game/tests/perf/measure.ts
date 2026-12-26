@@ -3,6 +3,7 @@ import { summarize, type Measurement } from "./measurement.ts";
 import { installFrameProbe } from "./probe/frameProbe.ts";
 import { bytesLoaded, speedTest } from "./probe/pageCosts.ts";
 import type { PerfScenario } from "./scenario.ts";
+import type { ShaderDefines } from "./shaders.ts";
 
 /** Frames left to run after the page is ready, before measuring: the first ones may still compile shaders and fill caches. */
 const WARM_UP_FRAMES = 5;
@@ -25,8 +26,14 @@ async function mainThreadTime(devTools: CDPSession): Promise<number> {
   return seconds * MS_PER_SECOND;
 }
 
+/** What a page costs, and the shaders it made, which tell why when they are too many. */
+export interface Measured {
+  readonly costs: Measurement;
+  readonly shaders: readonly ShaderDefines[];
+}
+
 /** Opens the scenario's page with the probe in it and measures what a typical frame, and loading, costs. */
-export async function measure(page: Page, scenario: PerfScenario): Promise<Measurement> {
+export async function measure(page: Page, scenario: PerfScenario): Promise<Measured> {
   // On a blank page, while the scenario's drawing (on the CPU, in CI) doesn't keep the machine busy: before it
   // starts, and after it has stopped, in case something else, such as the last test's page closing, was still running.
   const speedTestBefore = await page.evaluate(speedTest);
@@ -41,7 +48,7 @@ export async function measure(page: Page, scenario: PerfScenario): Promise<Measu
   });
   await waitForFrames(page, WARM_UP_FRAMES);
   // Counted now: shaders compiled later, as a fight goes on, depend on how far it got.
-  const { shaderPrograms, makingReadyMs } = await page.evaluate(() => ({ shaderPrograms: window.frameProbe?.shaderPrograms() ?? 0, makingReadyMs: window.frameProbe?.makingReadyMs() ?? 0 }));
+  const { shaders, makingReadyMs } = await page.evaluate(() => ({ shaders: window.frameProbe?.shaderPrograms() ?? [], makingReadyMs: window.frameProbe?.makingReadyMs() ?? 0 }));
   await page.evaluate(() => window.frameProbe?.restart());
   const threadBefore = await mainThreadTime(devTools);
   await waitForFrames(page, MEASURED_FRAMES);
@@ -50,5 +57,5 @@ export async function measure(page: Page, scenario: PerfScenario): Promise<Measu
   const loaded = await page.evaluate(bytesLoaded);
   await page.goto("about:blank");
   const speedTestMs = Math.min(speedTestBefore, await page.evaluate(speedTest));
-  return summarize({ frames, mainThreadMs, makingReadyMs, shaderPrograms, bytesLoaded: loaded, speedTestMs });
+  return { costs: summarize({ frames, mainThreadMs, makingReadyMs, shaderPrograms: shaders.length, bytesLoaded: loaded, speedTestMs }), shaders };
 }

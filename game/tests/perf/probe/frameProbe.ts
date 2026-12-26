@@ -14,11 +14,14 @@ export interface FrameProbe {
   frames(): FrameSample[];
   /** Resolves once this many frames have finished since the last restart. */
   whenFrames(count: number): Promise<void>;
-  /** Shader programs linked since the page started loading, or since `forgetLoading`. */
-  shaderPrograms(): number;
+  /** The shader programs linked since the page started loading, or since `forgetLoading`, in that order: each as the `#define`s in its code. */
+  shaderPrograms(): readonly (readonly string[])[];
   /** How long the page says it has worked at making things ready (its own `performance.measure`s), in ms, since then too. */
   makingReadyMs(): number;
-  /** Forgets the files and shaders loaded and the things made ready so far, for a scenario that passes through other screens on its way to its own. */
+  /**
+   * Forgets the files and shaders loaded and the things made ready so far, for a scenario that passes through other screens
+   * on its way to its own. What those screens' canvases still link later, as they are put away, isn't counted either.
+   */
   forgetLoading(): void;
 }
 
@@ -53,7 +56,11 @@ export function installFrameProbe(): void {
   let finished: FrameSample[] = [];
   let current = empty();
   let currentTick = -1;
-  let programs = 0;
+  let programs: string[][] = [];
+  const sources = new WeakMap<object, string>();
+  const shadersOf = new WeakMap<object, object[]>();
+  let drawnIn = new Set<unknown>();
+  let leftBehind = new Set<unknown>();
   let waiting: { count: number; resolve: () => void }[] = [];
 
   // The steady clock runs at real speed within a frame and jumps to the next 1/60 s at a frame's start; it never
@@ -83,12 +90,20 @@ export function installFrameProbe(): void {
     current.drawCalls += 1;
     current.triangles += trianglesIn(mode, vertices) * instances;
   };
-  const before = (prototype: object, name: string, count: (args: number[]) => void): void => {
+  const definesIn = (program: object): string[] => {
+    const code = (shadersOf.get(program) ?? []).map((shader) => sources.get(shader) ?? "").join("\n");
+    return [...new Set([...code.matchAll(/^\s*#define\s+(.+)$/gm)].map(([, define = ""]) => define.trim()))];
+  };
+  const countProgram = (context: unknown, program: object): void => {
+    drawnIn.add(context);
+    if (!leftBehind.has(context)) programs.push(definesIn(program));
+  };
+  const before = <Args extends unknown[] = number[]>(prototype: object, name: string, count: (args: Args, context: unknown) => void): void => {
     const methods = prototype as Record<string, (...args: unknown[]) => unknown>;
     const original = methods[name];
     if (!original) return;
     methods[name] = function(this: unknown, ...args: unknown[]) {
-      count(args as number[]);
+      count(args as Args, this);
       return original.apply(this, args);
     };
   };
@@ -96,7 +111,9 @@ export function installFrameProbe(): void {
   for (const context of [WebGLRenderingContext.prototype, WebGL2RenderingContext.prototype]) {
     before(context, "drawArrays", ([mode = 0, , vertices = 0]) => countDraw(mode, vertices, 1));
     before(context, "drawElements", ([mode = 0, vertices = 0]) => countDraw(mode, vertices, 1));
-    before(context, "linkProgram", () => (programs += 1));
+    before<[object, string]>(context, "shaderSource", ([shader, code]) => sources.set(shader, code));
+    before<[object, object]>(context, "attachShader", ([program, shader]) => shadersOf.set(program, [...(shadersOf.get(program) ?? []), shader]));
+    before<[object]>(context, "linkProgram", ([program], drawing) => countProgram(drawing, program));
   }
   before(WebGL2RenderingContext.prototype, "drawArraysInstanced", ([mode = 0, , vertices = 0, instances = 0]) => countDraw(mode, vertices, instances));
   before(WebGL2RenderingContext.prototype, "drawElementsInstanced", ([mode = 0, vertices = 0, , , instances = 0]) => countDraw(mode, vertices, instances));
@@ -142,7 +159,9 @@ export function installFrameProbe(): void {
     shaderPrograms: () => programs,
     makingReadyMs: () => performance.getEntriesByType("measure").reduce((sum, { duration }) => sum + duration, 0),
     forgetLoading: () => {
-      programs = 0;
+      programs = [];
+      leftBehind = new Set([...leftBehind, ...drawnIn]);
+      drawnIn = new Set();
       performance.clearResourceTimings();
       performance.clearMeasures();
     },
