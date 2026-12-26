@@ -14,3 +14,10 @@ export const CAMP_BUILDINGS = campBuildings;
 export const CEMETERY_LIFE = cemetery;
 /** The model of each relic a band brings home, by the loot's id (`pipeline/camp/shapes.py`). Coin has none: it falls as coins. */
 export const LOOT_MODELS: Readonly<Record<string, string>> = { "toe-of-st-servatius": "toe-reliquary", "gilded-lead-cloak": "lead-cloak", "devils-ledger-page": "ledger-page" };
+/** What may lie on an anvil while somebody beats it, by its model (`pipeline/camp/anvil_work.py`), and what each is: glowing where there is a fire, cold where there is none. */
+export const ANVIL_WORK = {
+  hot: { "hot-horseshoe": "Horseshoe", "hot-sword": "Sword blade", "hot-cleaver": "Cleaver blade", "hot-halberd": "Halberd's head", "hot-shackle": "Shackle" },
+  cold: { "cold-sword": "Sword blade", "cold-cleaver": "Cleaver blade", "cold-shackle": "Shackle" },
+} as const;
+/** Whose tool everybody takes up for a move that needs one, by the move's clip and the id of the figure that holds it. */
+export const CAMP_TOOLS: Readonly<Record<string, string>> = { hammer: "smith" };

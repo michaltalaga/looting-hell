@@ -3,7 +3,7 @@ import { injured } from "../presentation/battle/injuredFigure";
 import type { CampFigure, CampLook, CampLooks } from "../presentation/camp/road/campLook";
 import type { BuildingLife, CemeteryLife, Gathering } from "../presentation/camp/road/gathering";
 import type { TrialFigures } from "../presentation/battle/trialFigure";
-import { CAMP_BUILDINGS, CEMETERY_LIFE, GATHERINGS, LOOT_MODELS, ROADSIDE } from "../themes/lootingHell/camp";
+import { ANVIL_WORK, CAMP_BUILDINGS, CAMP_TOOLS, CEMETERY_LIFE, GATHERINGS, LOOT_MODELS, ROADSIDE } from "../themes/lootingHell/camp";
 import { FIGURE_BUILDS } from "../themes/lootingHell/figures";
 import { LOOTING_HELL } from "../themes/lootingHell/lootingHellTheme";
 import { VILLAGERS } from "../themes/lootingHell/villagers";
@@ -62,6 +62,7 @@ function lookOf(warband: WarbandType, figures: TrialFigures): CampLook {
       stone: campModel("grave-stone"),
       tomb: campModel("grave-leader"),
     },
+    anvilWork: { hot: Object.keys(ANVIL_WORK.hot).map(campModel), cold: Object.keys(ANVIL_WORK.cold).map(campModel) },
     lootModel: (lootId) => (LOOT_MODELS[lootId] ? campModel(LOOT_MODELS[lootId]) : null),
     sceneryModel: modelAt,
     buildingModel: (id, level) => ((BUILDINGS[id]?.models ?? 0) >= level ? campModel(`${id}-${level}`) : null),
@@ -84,5 +85,15 @@ function dressed(figureId: string, figures: TrialFigures): CampFigure | null {
   const figure = figures(figureId);
   if (!figure) return null;
   const clips = CAMP_CLIPS[FIGURE_BUILDS.get(figureId) ?? ""];
-  return { ...figure, campClips: clips ? campModel(clips) : null };
+  return { ...figure, campClips: clips ? campModel(clips) : null, tools: toolsOf(figures) };
+}
+
+/** What everybody takes up for the moves that need a tool, whatever they hold otherwise. */
+function toolsOf(figures: TrialFigures): NonNullable<CampFigure["tools"]> {
+  return Object.fromEntries(
+    Object.entries(CAMP_TOOLS).flatMap(([clip, whose]) => {
+      const held = figures(whose)?.held;
+      return held ? [[clip, held]] : [];
+    }),
+  );
 }

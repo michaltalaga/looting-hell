@@ -45,11 +45,11 @@ def cleavers_for_sale(x: float, y: float, high: float, count: int, seed: int) ->
 
 def forge_1() -> Prop:
     """A lean-to, a stolen soup kettle for a crucible, one anvil."""
-    parts = shed(1.75, -0.95, 1.35, 2.15, 2.85, 10, ((3, 7), (4, 7))) + hearth(-0.55, 0.65, 1.4, 60) + anvil((0.75, -0.55, 0), 25, 80)
-    parts += cauldron((-0.55, 0.62, 0.98), 0.44, 90, "ember") + bellows((0.65, 0.75, 0.35), 75, 100) + cleavers_for_sale(-1.05, -1.02, 1.65, 3, 120)
+    parts = shed(1.75, -0.95, 1.35, 2.15, 2.85, 10, ((3, 7), (4, 7))) + hearth(-0.72, 0.65, 1.4, 60) + anvil((0.75, -1.02, 0), 205, 80)
+    parts += cauldron((-0.72, 0.62, 0.98), 0.44, 90, "ember") + bellows((0.65, 0.75, 0.35), 75, 100) + cleavers_for_sale(-1.05, -1.02, 1.65, 3, 120)
     parts += planks_behind(1.75, 1.42, 2.7, 140) + hung((1.35, -0.95, 2.1), lantern((0, 0, 0), 170), 0.15, 178)
     parts += [*woodpile(1.55, -1.2, 180)] + skulls([(-1.6, -1.35, 0.12)], 200)
-    stains = (Stain("soot", (-0.55, 0.9, 2.2), (1.0, 0.8, 1.0)), Stain("soot", (-0.55, 0.3, 0.8), (0.9, 0.7, 0.5)))
+    stains = (Stain("soot", (-0.72, 0.9, 2.2), (1.0, 0.8, 1.0)), Stain("soot", (-0.72, 0.3, 0.8), (0.9, 0.7, 0.5)))
     return Prop(parts, 1024, crooked((0.02, 0.0), 0.0, (0, 1), 1.8, 0.05, 61), mud=0.5, moss=0.25, shade_reach=0.6, stains=stains)
 
 
@@ -64,7 +64,7 @@ def woodpile(x: float, y: float, seed: int) -> list[Part]:
 
 def forge_2() -> Prop:
     """A stone hearth with a chimney of its own, two pots on the boil."""
-    parts = shed(2.25, -1.15, 1.65, 2.45, 3.35, 10, ((4, 2),)) + hearth(-0.75, 0.75, 1.9, 60) + anvil((0.95, -0.65, 0), 20, 80)
+    parts = shed(2.25, -1.15, 1.65, 2.45, 3.35, 10, ((4, 2),)) + hearth(-0.75, 0.75, 1.9, 60) + anvil((0.95, -1.07, 0), 200, 80, raised=0.02)
     parts += [panel([(-0.95, 0), (0.95, 0), (0.42, 1.15), (-0.42, 1.15)], 0.9, "masonry", (-0.75, 0.95, 1.95), facing(FRONT), 90)] + [beam((-0.75 + side * 0.85, 0.95, 0.85), (-0.75 + side * 0.85, 0.95, 2.0), 0.22, 0.80, "masonry_up", 92 + side, cuts=0, rough=0.03) for side in (-1, 1)] + chimney_stack(-0.75, 1.0, 3.0, 5.4, 96, 0.85)
     parts += cauldron((-1.15, 0.55, 0.98), 0.40, 110, "ember") + cauldron((-0.32, 0.55, 0.98), 0.34, 114, "coals") + bellows((0.75, 0.95, 0.4), 80, 120)
     parts += cleavers_for_sale(-1.35, -1.22, 1.85, 4, 140) + planks_behind(2.25, 1.75, 3.2, 160) + hung((1.75, -1.15, 2.4), lantern((0, 0, 0), 190, 1.1), 0.15, 198)
@@ -83,9 +83,9 @@ def forge_3() -> Prop:
     parts += [beam((x, -1.10, 0), (x + lean, 0.30, 5.1), 0.28, 0.28, "bark", 100 + index, cuts=2, rough=0.08) for index, (x, lean) in enumerate(((-3.15, 0.35), (0.85, -0.35)))] + [beam((-3.15, 0.30, 4.95), (0.95, 0.30, 5.0), 0.30, 0.30, "bark", 103, cuts=2, rough=0.08)]
     parts += [part for index, (x, foot) in enumerate(((-1.9, -2.25), (-0.4, -0.05))) for part in remains.chain([(x, 0.30, 4.85), ((x + foot) / 2, 0.30, 3.8), (foot, 0.30, 2.85)], 0.24, 110 + index * 20)]
     parts += [beam((-1.15, -0.72, 2.35), (-1.12, -1.55, 1.95), 0.22, 0.10, "ember", 150, (0, 0, 1), 0, 0.03, 0), lathe([(0.10, 0.0), (0.07, 0.6), (0.09, 1.3)], "ember", 6, (-1.12, -1.55, 0.62), seed=151), *cauldron((-1.12, -1.55, 0), 0.46, 152, "ember")]
-    parts += anvil((2.25, -0.75, 0), 20, 160) + anvil((0.55, -1.75, 0), -30, 170) + bellows((3.2, 1.2, 0.45), -90, 180) + hearth(2.15, 1.25, 1.5, 200)
+    parts += anvil((2.25, -0.75, 0), 20, 160) + anvil((0.15, -2.2, 0), 200, 170) + bellows((3.2, 1.2, 0.45), -90, 180) + hearth(2.15, 1.25, 1.5, 200)
     parts += cleavers_for_sale(2.85, -0.48, 2.0, 5, 220) + chimney_stack(2.15, 1.8, 2.4, 5.6, 240, 0.8) + hung((0.85, -0.45, 2.55), lantern((0, 0, 0), 250, 1.2), 0.15, 258)
-    parts += woodpile(3.6, -1.45, 260) + skulls([(-2.6, -1.5, 0.14), (-0.2, -1.9, 0.13), (2.4, -1.8, 0.12)], 280, 0.28)
+    parts += woodpile(3.6, -1.45, 260) + skulls([(-2.6, -1.5, 0.14), (-0.75, -2.35, 0.13), (2.4, -1.8, 0.12)], 280, 0.28)
     parts += remains.beast_skull((-1.1, 0.12, 5.25), 1.0, (-14, 0, 0), 420, 290)
     stains = (Stain("soot", (-1.15, 0.3, 2.6), (1.6, 1.4, 0.9)), Stain("soot", (-1.15, 0.3, 0.9), (1.7, 1.3, 0.6)), Stain("soot", (2.15, 1.8, 5.4), (0.7, 0.7, 0.8)), Stain("soot", (-1.1, 0.3, 4.9), (1.5, 0.5, 0.4)))
     return Prop(parts, 1024, mud=0.5, moss=0.2, shade_reach=0.8, stains=stains)

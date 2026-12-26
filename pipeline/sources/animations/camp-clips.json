@@ -4,11 +4,6 @@
     "clip": "Idle_Talking_Loop",
     "fingers": false
   },
-  "fold-arms": {
-    "library": "ual2",
-    "clip": "Idle_FoldArms_Loop",
-    "fingers": false
-  },
   "refuse": {
     "library": "ual2",
     "clip": "Idle_No_Loop",
@@ -47,11 +42,6 @@
   "tend": {
     "library": "ual1",
     "clip": "Fixing_Kneeling",
-    "fingers": false
-  },
-  "hammer": {
-    "library": "ual2",
-    "clip": "TreeChopping_Loop",
     "fingers": false
   },
   "lie": {

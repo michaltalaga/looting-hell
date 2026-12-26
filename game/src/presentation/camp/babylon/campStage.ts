@@ -10,6 +10,7 @@ import type { Stance } from "../onFoot/performer";
 import { BY_STRETCHER, wayHome } from "../onFoot/routes";
 import { isLow } from "../onFoot/upAndDown";
 import type { Obstacle } from "../onFoot/wayRound";
+import { anvilWork } from "../road/anvilWork";
 import { arrangeBand, leastMissed } from "../road/arrangeBand";
 import type { BandArrangement, Placement } from "../road/arrangeBand";
 import { arrangeVillagers } from "../road/arrangeVillagers";
@@ -22,6 +23,7 @@ import type { Keeper, Scenery } from "../road/gathering";
 import type { GraveWork } from "../road/graveWork";
 import { FILLED, heapOf, isCovered } from "../road/graveWork";
 import type { GroundPoint, Standing } from "../road/ground";
+import { poseShown } from "../road/poses";
 import { headroomOver } from "../road/headroom";
 import type { TallThing } from "../road/headroom";
 import { GATE_FOOT } from "../road/roadPlan";
@@ -31,7 +33,7 @@ import { roomsOf } from "./bandRooms";
 import { bearersSteps, walkerOf } from "./bandWalker";
 import { CampBand } from "./campBand";
 import type { CampDrawing, CampDrawingMaker, Ringed } from "./campDrawing";
-import { CampModels, pointAt } from "./campModels";
+import { CampModels, pointAt, SUNK } from "./campModels";
 import type { Curtained } from "./curtain";
 import { MissionSheets } from "./missionSheets";
 import type { CampListener } from "../campMoments";
@@ -97,6 +99,9 @@ export interface StageListener {
 const GATE_PASSED = 3.5;
 /** The earth beside a grave is in nobody's way while there is no more of it than this, from 0 to 1. */
 const NO_HEAP = 0.3;
+
+/** What is only there while somebody has a use for it, by the names it is put down under. */
+const COMES_AND_GOES = /^(bed|work) /;
 
 /** What is set down by hand, hung up or lit raises no dust; whatever falls does. */
 const DUSTY: ReadonlySet<Strike["way"]> = new Set(["rise", "stand", "lower"]);
@@ -448,7 +453,7 @@ export class CampStage implements Curtained {
     ];
   }
 
-  /** Has everybody, the stretchers and the beds where they are now. */
+  /** Has everybody, the stretchers, the beds and what is beaten on the anvils where they are now. */
   private stand(): void {
     const cast = [...this.figures].flatMap(([id, figure]) => {
       const stance = this.stanceOf(id);
@@ -460,7 +465,14 @@ export class CampStage implements Curtained {
     this.band.show(cast, this.homecoming.litters.map((litter) => ({ ...litter, model: stretcher, rope, height: groundUnderfoot(this.plan, litter.at) })));
     const beds = new Map(this.goings.bedsOut.filter((bed) => !this.homecoming.isBed(bed)).map((bed) => [`bed ${bed.x.toFixed(2)} ${bed.z.toFixed(2)}`, bed]));
     for (const [name, bed] of beds) this.models.place(name, { ...bed, model: this.look.models.bed, height: groundUnderfoot(this.plan, bed) });
-    this.models.keepOnly((name) => !name.startsWith("bed ") || beds.has(name));
+    const work = new Map<string, NonNullable<ReturnType<typeof anvilWork>>>(cast.flatMap(({ figure, pose, flows, ...hammerer }) => {
+      const { iron } = poseShown(pose, figure);
+      const piece = iron && !flows ? anvilWork(hammerer, iron, this.look, this.whereabouts.chance) : null;
+      return piece ? [[`work ${hammerer.id}`, piece] as const] : [];
+    }));
+    // It lies on something, so it doesn't sink into the ground as what stands there does.
+    for (const [name, piece] of work) this.models.place(name, { ...piece, height: piece.height + SUNK });
+    this.models.keepOnly((name) => !COMES_AND_GOES.test(name) || beds.has(name) || work.has(name));
   }
 
   /** Where nobody walks whatever they are like: into the stream, and over the graves and the cemetery's fence. */

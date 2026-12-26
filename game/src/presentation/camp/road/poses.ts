@@ -8,6 +8,8 @@ export interface Pose {
   readonly holds: boolean;
   /** How high its floor is, in metres, such as a bed's. */
   readonly raised: number;
+  /** The iron they beat on the anvil before them: out of a fire, or cold; without it, they are at no anvil. */
+  readonly iron?: Iron;
   /** How far through the clip it is held still, from 0 to 1; without it, the clip plays. */
   readonly at?: number;
   /** How far it has walked, in metres: the clip then goes on by that alone, so that no foot slides over the ground. */
@@ -15,6 +17,9 @@ export interface Pose {
   /** Other moves on top of it, in this order. They are all seen of somebody whose moves flow; of anybody else, the one that shows the most. */
   readonly over?: readonly PoseLayer[];
 }
+
+/** How iron comes to an anvil: glowing where there is a fire for it, or cold, to be mended. */
+export type Iron = "hot" | "cold";
 
 /** A moment of another move, laid over a pose. */
 export interface PoseLayer {
@@ -47,7 +52,8 @@ export const POSES: Readonly<Record<Doing, Pose>> = {
   talk: standing("talk"),
   nod: standing("nod"),
   refuse: standing("refuse"),
-  hammer: standing("hammer"),
+  forge: { ...standing("hammer"), iron: "hot" },
+  hammer: { ...standing("hammer"), iron: "cold" },
   dig: standing("dig"),
   shovel: standing("shovel"),
   bless: standing("bless"),

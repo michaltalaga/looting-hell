@@ -40,6 +40,8 @@ afterEach(() => {
 
 /** What these hold comes down on what they work at. */
 const STRIKES: ReadonlySet<string> = new Set(["attack", "hammer"]);
+/** Whoever beats iron holds the piece on their anvil. */
+const holdsTheirWork = (one: string, other: string) => other === `work ${one.split(" ")[0]}`;
 /** Only who looks after the wounded touches them. */
 const isTending = (one: string, other: string) => [one, other].some((who) => who.endsWith("(tend)")) && [one, other].some((who) => who.endsWith("(lie)"));
 
@@ -67,14 +69,14 @@ describe("nobody in their place in the camp stands in anybody else, nor in a thi
         stage.update(0, ASPECT, true);
         return !stage.loading && stage.band.poses.length === cast().length;
       }).toBe(true);
-      await inHand.load(cast().flatMap(({ figure }) => figure.held));
+      await inHand.load(stage.band.poses.flatMap(({ held }) => held));
       const things = thingsThere();
       for (let look = 0; look < LOOKS; look += 1) {
         const people = inHand.now(stage.band).map((drawn, index) => ({ pose: cast()[index]!.pose, ...present(`${cast()[index]!.id} (${cast()[index]!.pose.clip})`, drawn) }));
         overlaps.look(`level ${level}`, people, [], isTending);
         // Whoever sits or lies does so on something.
         const onTheirFeet = people.filter(({ pose }) => !isLow(pose) && !isLying(pose));
-        overlaps.look(`level ${level}`, onTheirFeet.map(({ held, ...person }) => (STRIKES.has(person.pose.clip) || !held ? person : { ...person, held })), things);
+        overlaps.look(`level ${level}`, onTheirFeet.map(({ held, ...person }) => (STRIKES.has(person.pose.clip) || !held ? person : { ...person, held })), things, holdsTheirWork);
         stage.update(APART, ASPECT, true);
       }
     }

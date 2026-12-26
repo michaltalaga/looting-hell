@@ -112,17 +112,23 @@ class Move:
 def played(body: Body, move: Move) -> tuple[np.ndarray, Pose, float]:
     """The move on this body: its times, its pose at each, and how far a hand is off its hold at worst, in metres."""
     lasts = move.seconds or body.lasts(move.under)
-    times = np.linspace(0, lasts, round(lasts * FRAMES_A_SECOND) + 1)
-    under = np.zeros_like(times) if move.still else times % (body.lasts(move.under) + 1e-6)
-    pose = body.posed(move.under, under)
-    track = tracks(move, times, lasts)
-    before = pose.copy()
-    lean(pose, before, track, move)
-    step(pose, before, track)
+    times, before, pose, track = bodily(body, move, lasts)
     off = take_up(pose, before, track, move, times)
     if move.joins:
         eased_from(pose, body.posed(move.joins, times % (body.lasts(move.joins) + 1e-6)), body.order, np.clip(np.minimum(times, lasts - times) / JOINING, 0, 1))
     return times, pose, off
+
+
+def bodily(body: Body, move: Move, lasts: float) -> tuple[np.ndarray, Pose, Pose, dict[str, np.ndarray]]:
+    """The move but for its arms: its times, the library's pose under it at each, its own, and all that its moments say."""
+    times = np.linspace(0, lasts, round(lasts * FRAMES_A_SECOND) + 1)
+    under = np.zeros_like(times) if move.still else times % (body.lasts(move.under) + 1e-6)
+    before = body.posed(move.under, under)
+    track = tracks(move, times, lasts)
+    pose = before.copy()
+    lean(pose, before, track, move)
+    step(pose, before, track)
+    return times, before, pose, track
 
 
 def tracks(move: Move, times: np.ndarray, lasts: float) -> dict[str, np.ndarray]:
@@ -187,8 +193,7 @@ def take_up(pose: Pose, before: Pose, track: dict[str, np.ndarray], move: Move, 
     body = pose.body
     turns, spots = pose.places()
     middle = (spots[:, body.at("upperarm_r")] + spots[:, body.at("upperarm_l")]) / 2
-    chest = body.at("spine_03")
-    facing = share_of(turns[:, chest] @ body.posed("idle", np.zeros(1)).places()[0][0, chest].T, move.follows)
+    facing = share_of(chest_facing(pose), move.follows)
     size = arm_of(body) / ARM
     held = facing @ track["held"]
     along, up = held[..., 0], held[..., 1]
@@ -216,6 +221,12 @@ def take_up(pose: Pose, before: Pose, track: dict[str, np.ndarray], move: Move, 
     if move.drops:
         fall(pose, move.drops, times, move.blade)
     return off
+
+
+def chest_facing(pose: Pose) -> np.ndarray:
+    """How far the chest is turned from how it is as the library stands idle, frame by frame."""
+    chest = pose.body.at("spine_03")
+    return pose.places()[0][:, chest] @ pose.body.posed("idle", np.zeros(1)).places()[0][0, chest].T
 
 
 def ease_back(pose: Pose, before: Pose, side: str, on: np.ndarray) -> None:

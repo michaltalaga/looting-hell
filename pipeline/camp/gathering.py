@@ -35,8 +35,8 @@ def kegs() -> Prop:
 
 
 def whetstone() -> Prop:
-    """An anvil in the street and a rag to wipe on it."""
-    return Prop(anvil((0, 0, 0), 15, 10) + [rag(((-0.27, -0.12, 0.52), (-0.02, -0.27, 0.52)), 0.4, "sacking", 30, 3, 3, 0.02)], 512, mud=0.4, shade_reach=0.3)
+    """An anvil in the street, as high over the ground there, which it is sunk into a little, as those of a forge, and a rag to wipe on it."""
+    return Prop(anvil((0, 0, 0), 15, 10, raised=0.045) + [rag(((-0.27, -0.12, 0.52), (-0.02, -0.27, 0.52)), 0.4, "sacking", 30, 3, 3, 0.02)], 512, mud=0.4, shade_reach=0.3, keeps_middle=True)
 
 
 def mission_board() -> Prop:

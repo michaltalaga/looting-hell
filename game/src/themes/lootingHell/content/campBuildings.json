@@ -17,7 +17,7 @@
   },
   "cauldron-forge": {
     "models": 3,
-    "keepers": [{ "villager": "smith", "x": 0.75, "out": 1.75, "turn": 180, "doing": "hammer", "levels": [1, 2] }, { "villager": "smith", "x": 0.55, "out": 2.95, "turn": 180, "doing": "hammer", "levels": [3] }],
+    "keepers": [{ "villager": "smith", "x": 0.71, "out": 0.46, "turn": 0, "doing": "forge", "levels": [1] }, { "villager": "smith", "x": 1.0, "out": 0.56, "turn": 0, "doing": "forge", "levels": [2] }, { "villager": "smith", "x": -0.19, "out": 1.61, "turn": 0, "doing": "forge", "levels": [3] }],
     "posts": [{ "x": 2.3, "out": 2.7, "turn": -120, "doing": "fold-arms", "suits": ["brute", "looter"], "levels": [1, 2] }, { "x": 2.1, "out": 3.9, "turn": -120, "doing": "fold-arms", "suits": ["brute", "looter"], "levels": [3] }]
   },
   "fences-stall": {
