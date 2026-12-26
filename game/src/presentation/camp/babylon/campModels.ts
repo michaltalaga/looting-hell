@@ -155,6 +155,11 @@ export class CampModels {
     return this.loads.size > 0;
   }
 
+  /** The names of all that stands there. */
+  get names(): readonly string[] {
+    return [...this.things.keys()];
+  }
+
   get drawn(): readonly AbstractMesh[] {
     return [...this.meshes.values()].flat();
   }
