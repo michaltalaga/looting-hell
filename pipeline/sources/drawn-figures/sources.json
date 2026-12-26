@@ -1,0 +1,669 @@
+{
+  "arquebusier.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "470c0fa9-410e-4a07-8c30-6a50f559b283",
+    "places": {
+      "front": [
+        -43,
+        16
+      ],
+      "left": [
+        391,
+        16
+      ],
+      "back": [
+        825,
+        16
+      ],
+      "right": [
+        1259,
+        16
+      ]
+    },
+    "model": "ab022895b3a6918d",
+    "looks": "6c1b5b16512179a4"
+  },
+  "brute.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "c93815a5-5055-44ca-b004-6f2e55a2c278",
+    "places": {
+      "front": [
+        -45,
+        16
+      ],
+      "left": [
+        386,
+        16
+      ],
+      "back": [
+        818,
+        16
+      ],
+      "right": [
+        1250,
+        16
+      ]
+    },
+    "model": "4b23f777b2bb13ba",
+    "looks": "d211ee2016340115"
+  },
+  "camp-follower.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "d10de9a6-16b5-4ae6-b937-d8d3a5eaeb64",
+    "places": {
+      "front": [
+        -48,
+        16
+      ],
+      "left": [
+        385,
+        16
+      ],
+      "back": [
+        819,
+        16
+      ],
+      "right": [
+        1253,
+        16
+      ]
+    },
+    "model": "deff0141d9cb1a26",
+    "looks": "ff34bd6ad9884b2d"
+  },
+  "captain.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "470c0fa9-410e-4a07-8c30-6a50f559b283",
+    "places": {
+      "front": [
+        -69,
+        16
+      ],
+      "left": [
+        372,
+        16
+      ],
+      "back": [
+        814,
+        16
+      ],
+      "right": [
+        1256,
+        16
+      ]
+    },
+    "model": "1c3ecfc1507225db",
+    "looks": "b5da0393e0c03a23"
+  },
+  "clerk-devil.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "d10de9a6-16b5-4ae6-b937-d8d3a5eaeb64",
+    "places": {
+      "front": [
+        -48,
+        16
+      ],
+      "left": [
+        386,
+        16
+      ],
+      "back": [
+        820,
+        16
+      ],
+      "right": [
+        1254,
+        16
+      ]
+    },
+    "model": "ca6b6938114430cc",
+    "looks": "8d63a9afa9904d88"
+  },
+  "double-pay.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "470c0fa9-410e-4a07-8c30-6a50f559b283",
+    "places": {
+      "front": [
+        -44,
+        16
+      ],
+      "left": [
+        388,
+        16
+      ],
+      "back": [
+        821,
+        16
+      ],
+      "right": [
+        1254,
+        16
+      ]
+    },
+    "model": "29fff83942985369",
+    "looks": "f96d0776f0c56f4b"
+  },
+  "drummer.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "c93815a5-5055-44ca-b004-6f2e55a2c278",
+    "places": {
+      "front": [
+        -43,
+        16
+      ],
+      "left": [
+        393,
+        16
+      ],
+      "back": [
+        828,
+        16
+      ],
+      "right": [
+        1263,
+        16
+      ]
+    },
+    "model": "9c13f6e8d482f54d",
+    "looks": "0ed205d875805f05"
+  },
+  "fiend.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "d2ce7780-2fb3-4c50-87d9-ca54783b8a6b",
+    "places": {
+      "front": [
+        -45,
+        16
+      ],
+      "left": [
+        388,
+        16
+      ],
+      "back": [
+        821,
+        16
+      ],
+      "right": [
+        1255,
+        16
+      ]
+    },
+    "model": "76b108c77c11d344",
+    "looks": "000e26fc5fb552e4"
+  },
+  "goat-preacher.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "d2ce7780-2fb3-4c50-87d9-ca54783b8a6b",
+    "places": {
+      "front": [
+        -67,
+        16
+      ],
+      "left": [
+        371,
+        16
+      ],
+      "back": [
+        810,
+        16
+      ],
+      "right": [
+        1249,
+        16
+      ]
+    },
+    "model": "a1c776c0a6ff3253",
+    "looks": "a511e2279d328211"
+  },
+  "hag.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "c93815a5-5055-44ca-b004-6f2e55a2c278",
+    "places": {
+      "front": [
+        -48,
+        16
+      ],
+      "left": [
+        384,
+        16
+      ],
+      "back": [
+        817,
+        16
+      ],
+      "right": [
+        1250,
+        16
+      ]
+    },
+    "model": "5755ca78d9519bcd",
+    "looks": "e37457f9495f28d3"
+  },
+  "halberdier.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "470c0fa9-410e-4a07-8c30-6a50f559b283",
+    "places": {
+      "front": [
+        -40,
+        16
+      ],
+      "left": [
+        391,
+        16
+      ],
+      "back": [
+        824,
+        16
+      ],
+      "right": [
+        1256,
+        16
+      ]
+    },
+    "model": "c921a265195c8de9",
+    "looks": "7a8c3bc11fef21e4"
+  },
+  "hooded-skull.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "d10de9a6-16b5-4ae6-b937-d8d3a5eaeb64",
+    "places": {
+      "front": [
+        -69,
+        16
+      ],
+      "left": [
+        372,
+        16
+      ],
+      "back": [
+        813,
+        16
+      ],
+      "right": [
+        1254,
+        16
+      ]
+    },
+    "model": "062e050903802d82",
+    "looks": "b5e67957bb752b7c"
+  },
+  "hypocrite.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "d10de9a6-16b5-4ae6-b937-d8d3a5eaeb64",
+    "places": {
+      "front": [
+        -70,
+        16
+      ],
+      "left": [
+        371,
+        16
+      ],
+      "back": [
+        812,
+        16
+      ],
+      "right": [
+        1253,
+        16
+      ]
+    },
+    "model": "513e6f900a735e9b",
+    "looks": "bac3f64bb876bfdb"
+  },
+  "imp.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "d2ce7780-2fb3-4c50-87d9-ca54783b8a6b",
+    "places": {
+      "front": [
+        -40,
+        16
+      ],
+      "left": [
+        392,
+        16
+      ],
+      "back": [
+        824,
+        16
+      ],
+      "right": [
+        1256,
+        16
+      ]
+    },
+    "model": "40ceef4767200b59",
+    "looks": "9293662b460b670d"
+  },
+  "looter.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "c93815a5-5055-44ca-b004-6f2e55a2c278",
+    "places": {
+      "front": [
+        -67,
+        16
+      ],
+      "left": [
+        370,
+        16
+      ],
+      "back": [
+        807,
+        16
+      ],
+      "right": [
+        1244,
+        16
+      ]
+    },
+    "model": "de78a805cf5022d0",
+    "looks": "5179f7d94c4d2af4"
+  },
+  "malebranche.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "d2ce7780-2fb3-4c50-87d9-ca54783b8a6b",
+    "places": {
+      "front": [
+        -70,
+        16
+      ],
+      "left": [
+        371,
+        16
+      ],
+      "back": [
+        813,
+        16
+      ],
+      "right": [
+        1255,
+        16
+      ]
+    },
+    "model": "b68f6aa5aff12904",
+    "looks": "14cff9912017d202"
+  },
+  "masked-brute.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "470c0fa9-410e-4a07-8c30-6a50f559b283",
+    "places": {
+      "front": [
+        -45,
+        16
+      ],
+      "left": [
+        389,
+        16
+      ],
+      "back": [
+        823,
+        16
+      ],
+      "right": [
+        1258,
+        16
+      ]
+    },
+    "model": "ba4ad4a30ee30cb5",
+    "looks": "dbceb7ee72a90f8f"
+  },
+  "matriarch.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "ea91c314-46cf-4264-90e2-036af0427424",
+    "places": {
+      "front": [
+        -46,
+        16
+      ],
+      "left": [
+        383,
+        16
+      ],
+      "back": [
+        812,
+        16
+      ],
+      "right": [
+        1242,
+        16
+      ]
+    },
+    "model": "27b67951d63bbe8d",
+    "looks": "0e8fc101c9d00477"
+  },
+  "nailed-skeleton.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "d10de9a6-16b5-4ae6-b937-d8d3a5eaeb64",
+    "places": {
+      "front": [
+        -45,
+        16
+      ],
+      "left": [
+        392,
+        16
+      ],
+      "back": [
+        829,
+        16
+      ],
+      "right": [
+        1266,
+        16
+      ]
+    },
+    "model": "d3c671ae30ada151",
+    "looks": "9c5131a8c6c81192"
+  },
+  "pig-butcher.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "470c0fa9-410e-4a07-8c30-6a50f559b283",
+    "places": {
+      "front": [
+        -47,
+        16
+      ],
+      "left": [
+        389,
+        16
+      ],
+      "back": [
+        825,
+        16
+      ],
+      "right": [
+        1261,
+        16
+      ]
+    },
+    "model": "3ec13760d343f824",
+    "looks": "3e532a2240413f75"
+  },
+  "ringer.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "c93815a5-5055-44ca-b004-6f2e55a2c278",
+    "places": {
+      "front": [
+        -48,
+        16
+      ],
+      "left": [
+        386,
+        16
+      ],
+      "back": [
+        820,
+        16
+      ],
+      "right": [
+        1254,
+        16
+      ]
+    },
+    "model": "84be9f00f85aec60",
+    "looks": "59ecf71ee3abc250"
+  },
+  "rioter.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "c93815a5-5055-44ca-b004-6f2e55a2c278",
+    "places": {
+      "front": [
+        -47,
+        16
+      ],
+      "left": [
+        385,
+        16
+      ],
+      "back": [
+        817,
+        16
+      ],
+      "right": [
+        1249,
+        16
+      ]
+    },
+    "model": "6e26d62d01209c58",
+    "looks": "eaaab8e98a0043f0"
+  },
+  "skeleton.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "d10de9a6-16b5-4ae6-b937-d8d3a5eaeb64",
+    "places": {
+      "front": [
+        -34,
+        16
+      ],
+      "left": [
+        401,
+        16
+      ],
+      "back": [
+        836,
+        16
+      ],
+      "right": [
+        1271,
+        16
+      ]
+    },
+    "model": "a6f4ba0b0935b02c",
+    "looks": "61e85ee82bce8de1"
+  }
+}
