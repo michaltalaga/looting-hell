@@ -28,6 +28,14 @@ describe("how much room there is to spare round what stands about", () => {
     }
   });
 
+  it("is known no further off than asked, and the same there", () => {
+    const places = [{ x: 0, z: 1.2 }, { x: 0.4, z: 1.4 }];
+    const far = Array.from({ length: 5 }, (_, nth): Obstacle => ({ from: { x: 40 + nth, z: 9 }, to: { x: 40 + nth, z: 30 }, clear: 0.4 }));
+    const near = new RoomToSpare(places, [WALL, POST, ...far], 1.5);
+    expect(near.columns * near.rows).toBeLessThan(1000);
+    for (const { x, z } of [...places, { x: 1.7, z: 0.3 }, { x: -1, z: 0 }]) expect(near.at(x, z)).toBeCloseTo(ground.at(x, z), 1);
+  });
+
   it("isn't changed by what hardly stands out of something else", () => {
     const inside: Obstacle = { from: { x: 0, z: 0.1 }, to: { x: 0, z: 0.1 }, clear: 0.2 };
     expect(new RoomToSpare([{ x: 0, z: 4 }], [WALL, inside]).at(0, 0.8)).toBeCloseTo(new RoomToSpare([{ x: 0, z: 4 }], [WALL]).at(0, 0.8));

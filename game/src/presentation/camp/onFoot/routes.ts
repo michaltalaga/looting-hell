@@ -7,11 +7,12 @@ import type { RoadPlan } from "../road/roadPlan";
 import { BRIDGE } from "../road/roadPlan";
 import type { Bearers, Route } from "./carrying";
 import { APART, FROM_ITS_MIDDLE, LIES } from "./carrying";
+import type { Kept } from "./goings";
 import { RoundedWay } from "./roundedWay";
 import type { Obstacle } from "./wayRound";
 import { distanceTo, waysRound } from "./wayRound";
 
-// Where a stretcher is carried through the camp. It can't turn on the spot nor squeeze through, so its ways are wide, with bends for corners, and straight at their end.
+// Where those who come home from a battle go through the camp. A stretcher can't turn on the spot nor squeeze through, so its ways are wide, with bends for corners, and straight at their end.
 
 /** The room the two with a stretcher take to either side of the line they go by, with a hand to spare. */
 export const BY_STRETCHER = roundRoom(0.47, 1.8);
@@ -34,6 +35,27 @@ const BESIDE_GRAVE = 0.9;
 const STRAIGHT_TO_BED = 1.9;
 /** So far before that they wait until those before them have left the beds, in metres. */
 const BEFORE_BEDS = 4;
+
+/** Those who come home on foot go in two files, so far to the sides of the road's middle, which is left to whoever leads them, and pass a place on it every so often, in metres. */
+const FILES = [0.55, -0.55] as const;
+const PASSED = 2;
+
+/** The way from the gate of Hell for somebody who walks home, by how manieth they are: down the road, and off it once they are over the bridge or beside where they belong. */
+export function wayHome(plan: RoadPlan, nth: number): Kept {
+  const way = new RoundedWay(downToTheCamp(plan), 0);
+  const file = nth === 0 ? 0 : (FILES[nth % FILES.length] as number);
+  const at = (along: number) => {
+    const middle = way.at(along);
+    return { ...besideOf(middle, { x: file, out: 0, turn: 0 }), turn: middle.turn };
+  };
+  return {
+    start: at(0),
+    past: (from, bound) => {
+      const [start, end] = [way.nearest(from), way.nearest(bound)];
+      return Array.from({ length: Math.max(0, Math.ceil((end - start) / PASSED)) }, (_, index) => at(Math.min(end, start + (index + 1) * PASSED)));
+    },
+  };
+}
 
 /** Where the two who are to carry somebody stand at the gate of Hell, before they set off. */
 export function startOf(plan: RoadPlan): Bearers<Standing> {
@@ -60,12 +82,11 @@ export function wayToBed(plan: RoadPlan, bed: Standing, inTheWay: readonly Obsta
 
 /** Down the road and over the bridge, then to a place round whatever is there, and on from it: the first way with room for the stretcher, or, where there is none, the one with the most. */
 function roomiest(plan: RoadPlan, to: GroundPoint, inTheWay: readonly Obstacle[], on: readonly GroundPoint[], bend: number): RoundedWay {
-  const { bridge } = plan;
-  const leaves = { x: bridge.x, z: bridge.z - BRIDGE.long / 2 - PAST_THE_BRIDGE };
-  const road = downTheRoad(plan).filter(({ z }) => z > leaves.z);
+  const road = downToTheCamp(plan);
+  const leaves = road.at(-1) as GroundPoint;
   const ways = waysRound(leaves, to, inTheWay);
   const wayWith = (wider: number) => {
-    const way = new RoundedWay([...road, leaves, ...ways(wider), ...on], bend);
+    const way = new RoundedWay([...road, ...ways(wider), ...on], bend);
     return { way, room: roomOn(way, leaves, to, inTheWay) };
   };
   let best = wayWith(WIDER[0]);
@@ -91,6 +112,13 @@ function roomOn(way: RoundedWay, from: GroundPoint, to: GroundPoint, inTheWay: r
     for (const { obstacle, near, long } of things) if (apart(litter.from, obstacle.from) - wide - long - near < least) least = Math.min(least, linesApart(litter, obstacle) - near);
   }
   return least;
+}
+
+/** The road from the gate of Hell to where one leaves it, over the bridge. */
+function downToTheCamp(plan: RoadPlan): readonly GroundPoint[] {
+  const { bridge } = plan;
+  const leaves = { x: bridge.x, z: bridge.z - BRIDGE.long / 2 - PAST_THE_BRIDGE };
+  return [...downTheRoad(plan).filter(({ z }) => z > leaves.z), leaves];
 }
 
 /** The road from the gate of Hell on. */

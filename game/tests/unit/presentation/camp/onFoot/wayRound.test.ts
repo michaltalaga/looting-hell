@@ -54,6 +54,15 @@ describe("the way round what nobody walks through", () => {
     }
   });
 
+  it("goes round the end of a wall however far off that is", () => {
+    for (const ends of [3, 8, 15]) {
+      const wall: Obstacle = { from: { x: -60, z: 2 }, to: { x: ends, z: 2 }, clear: CLEAR };
+      const way = wayRound(FROM, TO, [wall]);
+      expect(nearest(way, wall)).toBeGreaterThanOrEqual(CLEAR - 0.01);
+      expect(long(way)).toBeLessThan(2 * Math.hypot(ends + CLEAR, 2) + 2);
+    }
+  });
+
   it("goes through the least where there is no way at all", () => {
     const thin = [2, 3, 4];
     const ring = Array.from({ length: 24 }, (_, index) => standing(3 * Math.cos((index / 12) * Math.PI), 3 * Math.sin((index / 12) * Math.PI), thin.includes(index) ? 0.45 : 0.8));

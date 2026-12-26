@@ -2,19 +2,27 @@ import { roundRoom } from "../../battle/room/room";
 import type { Room } from "../../battle/room/room";
 import type { Rooms } from "../onFoot/rooms";
 import type { CampFigure } from "../road/campLook";
+import type { Pose } from "../road/poses";
 import type { CampBand } from "./campBand";
 
 /** What somebody takes who has no figure to be measured, or not yet, in metres. */
 const SOMEBODY = roundRoom(0.35, 1.8);
 
-/** Knows how much room everybody in a band takes, all who look alike measured once for whatever they do. */
-export function roomsOf(band: Pick<CampBand, "roomIn">, figureOf: (id: string) => CampFigure | null): Rooms {
-  const measured = new Map<string, Room>();
-  return (id, poses, but) => {
+/** Knows how much room everybody in a band takes, all who look alike measured once for whatever they do, and whether that has been asked before. */
+export function roomsOf(band: Pick<CampBand, "roomIn">, figureOf: (id: string) => CampFigure | null): Rooms & { knows(id: string, poses: readonly Pose[]): boolean } {
+  const measured = new Map<string, Room | null>();
+  const keyOf = (figure: CampFigure, poses: readonly Pose[], but?: "hands") => JSON.stringify([figure, but, poses]);
+  const rooms: Rooms = (id, poses, but) => {
     const figure = figureOf(id);
-    const key = JSON.stringify([figure, but, poses]);
-    const room = measured.get(key) ?? (figure && band.roomIn(figure, poses, but));
-    if (room) measured.set(key, room);
+    if (!figure) return SOMEBODY;
+    const key = keyOf(figure, poses, but);
+    const room = measured.get(key) ?? band.roomIn(figure, poses, but);
+    measured.set(key, room);
     return room ?? SOMEBODY;
   };
+  const knows = (id: string, poses: readonly Pose[]) => {
+    const figure = figureOf(id);
+    return !figure || measured.has(keyOf(figure, poses));
+  };
+  return Object.assign(rooms, { knows });
 }

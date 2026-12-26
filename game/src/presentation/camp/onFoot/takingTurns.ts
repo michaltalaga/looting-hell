@@ -52,7 +52,7 @@ export class Turns {
     for (let waits = 0; waits < LONGEST && !found; waits += WAITS) {
       turn = { rises: from + waits, setsOff: from + waits + rises };
       const ways = [{ rises: from, setsOff: turn.setsOff }, turn];
-      if (this.isClear(way, turn.setsOff)) found = ways.find((each) => this.isClear(upUntil(trip, each), each.rises)) ?? null;
+      if (this.isClear(way, turn.setsOff) && this.isClearOnceThere(way, turn.setsOff)) found = ways.find((each) => this.isClear(upUntil(trip, each), each.rises)) ?? null;
     }
     const taken = found ?? turn;
     this.going = [...this.going, { id: trip.id, track: [...upUntil(trip, taken), ...way], from: taken.rises }];
@@ -66,6 +66,10 @@ export class Turns {
 
   private isClear(track: Takes, from: number): boolean {
     return !this.going.some((other) => meets(track, from, other.track, other.from));
+  }
+
+  private isClearOnceThere(track: Takes, from: number): boolean {
+    return !this.going.some((other) => endsInTheWay(track, from, other.track, other.from));
   }
 }
 
@@ -123,4 +127,11 @@ const waiting = (seconds: number, place: Footing | undefined): readonly Footing[
 function meets(one: Takes, oneFrom: number, other: Takes, otherFrom: number): boolean {
   const later = Math.round((oneFrom - otherFrom) * LOOKS);
   return one.some((at, look) => other[look + later]?.meets(at));
+}
+
+/** Whether somebody who comes to stand where this way ends is in the way of one who set off before them, and passes there later. */
+function endsInTheWay(one: Takes, oneFrom: number, other: Takes, otherFrom: number): boolean {
+  const end = one.at(-1);
+  const arrived = Math.max(0, Math.round((oneFrom - otherFrom) * LOOKS) + one.length);
+  return end !== undefined && other.slice(arrived).some((at) => at.meets(end));
 }

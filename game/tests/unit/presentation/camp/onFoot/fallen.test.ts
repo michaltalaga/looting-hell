@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fallenOf, fallenSince, isStillBrought } from "../../../../../src/presentation/camp/onFoot/fallen";
+import { backSince, fallenOf, fallenSince, isStillBrought, seenNow } from "../../../../../src/presentation/camp/onFoot/fallen";
 import type { Placement } from "../../../../../src/presentation/camp/road/arrangeBand";
 import { isCarriedTo } from "../../../../../src/presentation/camp/road/cemetery";
 import { fighter } from "../campFixtures";
@@ -7,6 +7,20 @@ import { fighter } from "../campFixtures";
 const lying = (id: string, x: number): Placement => ({ id, doing: "lie", x, z: 1, turn: 90 });
 const BAND = [fighter("a"), fighter("b", { recovering: true }), fighter("c", { recovering: true })];
 const PLACES = { fighters: [lying("b", 1), lying("c", 2)] };
+
+describe("who comes home from a battle", () => {
+  const team = ["a", "b", "y"];
+  const model = { band: BAND, dead: [fighter("y")], lastBattle: { number: 3, team } };
+
+  it("is everybody who went, where the band has fought since the player saw it last", () => {
+    expect(backSince({ battles: 2 }, model)).toEqual(team);
+  });
+
+  it("is nobody once that was seen, nor when the player has gone back to before a battle", () => {
+    expect(backSince(seenNow(model), model)).toEqual([]);
+    expect(backSince(seenNow(model), { lastBattle: { number: 2, team } })).toEqual([]);
+  });
+});
 
 describe("who has fallen since the player saw the camp last", () => {
   it("is whoever was neither dead nor hurt then, the wounded first, each with where they are to be brought", () => {
