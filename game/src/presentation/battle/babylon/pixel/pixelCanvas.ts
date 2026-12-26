@@ -30,7 +30,7 @@ export interface PageSpot extends PictureSpot {
  * so a thing looks the same in all of them.
  */
 export class PixelCanvas {
-  readonly light = new PixelLight();
+  readonly light: PixelLight;
   readonly camera: PixelCamera;
   readonly materials: PixelMaterials;
   readonly eyes: PixelEyes;
@@ -44,8 +44,10 @@ export class PixelCanvas {
   private readonly pixelSize: number;
   private listed = 0;
 
-  constructor(scene: Scene, { pixelSize, lens }: PixelView, beyond: PixelBeyond) {
+  /** `toSun`: the way to the sun, which stays where it is however the camera turns, and so do the shadows. */
+  constructor(scene: Scene, { pixelSize, lens }: PixelView, beyond: PixelBeyond, toSun: Vector3) {
     this.engine = scene.getEngine();
+    this.light = new PixelLight(toSun);
     this.pixelSize = pixelSize;
     scene.skipPointerMovePicking = true;
     scene.clearColor = new Color4(0, 0, 0, 1);
@@ -79,12 +81,12 @@ export class PixelCanvas {
     this.camera.place({ ...size, density: this.perMetre / this.pagePixel }, bounds, seconds);
   }
 
-  /** Has the scene seen from here, `opening` radians of it from the picture's top to its bottom, and turns the light with the viewer. */
+  /** Has the scene seen from here, `opening` radians of it from the picture's top to its bottom, and lights the lamps near there. */
   lookFrom(viewer: Standpoint, opening: number): void {
     this.camera.standAt(viewer);
     this.perMetre = this.pageHeight / (2 * viewer.ahead * Math.tan(opening / 2));
     this.place(null, 0);
-    this.light.follow(this.camera.yaw, this.camera.target);
+    this.light.lightNear(this.camera.target);
   }
 
   /** Where a spot of the scene is on a canvas this many page pixels high. */

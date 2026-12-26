@@ -2,6 +2,7 @@ import { NOTHING_BEYOND } from "../../battle/babylon/pixel/pixelBeyond";
 import { PixelCanvas } from "../../battle/babylon/pixel/pixelCanvas";
 import { faceInPose } from "../../battle/babylon/pixel/pixelFace";
 import { NEAREST, perspectiveFrom } from "../../battle/babylon/pixel/pixelLens";
+import { sunFor } from "../../battle/babylon/pixel/pixelLight";
 import type { PictureSize } from "../campScene";
 import { pixelDress } from "./pixelDress";
 import type { StudioArt } from "./studioArt";
@@ -25,7 +26,7 @@ export const pixelStudio = (pixelSize: number): StudioArt => {
     on(scene) {
       const pixel = pixelIn(scene.getEngine().getRenderHeight());
       let opening = 0;
-      const canvas = new PixelCanvas(scene, { pixelSize: pixel, lens: perspectiveFrom(NEAREST, () => opening) }, NOTHING_BEYOND);
+      const canvas = new PixelCanvas(scene, { pixelSize: pixel, lens: perspectiveFrom(NEAREST, () => opening) }, NOTHING_BEYOND, sunFor(0));
       return {
         ...pixelDress(canvas),
         look(from, wide) {

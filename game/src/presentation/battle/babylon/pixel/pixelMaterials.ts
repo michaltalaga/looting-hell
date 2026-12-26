@@ -81,7 +81,7 @@ export class PixelMaterials {
   constructor(scene: Scene, light: PixelLight) {
     this.scene = scene;
     this.light = light;
-    this.pressed = this.keep("pressed", { vertexSource: PRESSED_VERTEX, fragmentSource: PRESSED_FRAGMENT }, { uniforms: ["landNet"], samplers: ["land"] });
+    this.pressed = this.keep("pressed", { vertexSource: PRESSED_VERTEX, fragmentSource: PRESSED_FRAGMENT }, { uniforms: ["landNet", "view"], samplers: ["land", "art"] });
     this.lieOn(LEVEL_LAND);
   }
 

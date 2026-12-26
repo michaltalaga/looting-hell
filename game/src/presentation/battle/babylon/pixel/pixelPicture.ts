@@ -1,15 +1,13 @@
 import { Color4, Constants, EffectRenderer, EffectWrapper, RenderTargetTexture } from "@babylonjs/core";
-import type { AbstractEngine, AbstractMesh, Camera, Effect, Material, Scene } from "@babylonjs/core";
+import type { AbstractEngine, AbstractMesh, Camera, Effect, Scene, ShaderMaterial } from "@babylonjs/core";
 import type { PixelBeyond } from "./pixelBeyond";
 import type { PixelLens } from "./pixelLens";
-import { KIND, OKLAB_GLSL } from "./pixelShaders";
+import { ART_GLSL, KIND, KIND_WORTH, OKLAB_GLSL, SHADOW_ACROSS } from "./pixelShaders";
 
 /** Points along an art pixel's side: more read shapes truer, but there must not be more than this many in all, or a frame costs too much. */
 const POINTS_ACROSS = [4, 3, 2] as const;
 const MOST_POINTS = 5_200_000;
 const MOST_IN_PIXEL = 16;
-/** A shadow's points along an art pixel's side: its edge needs no more. */
-const SHADOW_ACROSS = 2;
 /** An art pixel belongs to something standing on the ground once this share of its points does. */
 const SOLID_SHARE = 0.44;
 /** Metres between an art pixel and a nearer one beside it that make an inner edge, and that part two things. */
@@ -17,8 +15,6 @@ const FOLD_GAP = 0.09;
 const APART_GAP = 0.4;
 /** A surface may slope this many times more from one art pixel to the next than it did before and still have no fold: each pixel's depth is that of one of its points. */
 const SLOPE_SLACK = 2;
-/** An art pixel's depth and kind share one number: the kind counts these. */
-const KIND_WORTH = 1024;
 
 /** The size of the picture, in art pixels, and how big each is on the canvas, in the canvas's own pixels. */
 export interface PictureSize {
@@ -82,8 +78,7 @@ uniform sampler2D shadows;
 uniform float time;
 uniform vec2 drift;
 ${OKLAB_GLSL}
-int kindOf(vec4 p) { return int(p.a / ${KIND_WORTH.toFixed(1)}); }
-float depthOf(vec4 p) { return mod(p.a, ${KIND_WORTH.toFixed(1)}); }
+${ART_GLSL}
 bool body(int kind) { return kind == ${KIND.scenery} || kind == ${KIND.figure}; }
 vec3 outlined(vec3 srgb) { vec3 l = toLab(srgb); return fromLab(vec3(min(l.x * 0.36, 0.25), l.yz * 0.55)); }
 ${colourGlsl}
@@ -158,7 +153,7 @@ export class PixelPicture {
   private readonly scene: Scene;
   private readonly engine: AbstractEngine;
   private readonly camera: Camera;
-  private readonly pressed: Material;
+  private readonly pressed: ShaderMaterial;
   private readonly renderer: EffectRenderer;
   private readonly passes: Record<"vote" | "finish" | "show", EffectWrapper>;
   private targets: Targets | null = null;
@@ -167,7 +162,7 @@ export class PixelPicture {
   private casters: AbstractMesh[] = [];
 
   /** `lens` is the camera's; `pressed` draws a thing flat on the ground, for its shadow; `beyond` is what is seen where nothing stands. */
-  constructor(scene: Scene, camera: Camera, lens: PixelLens, pressed: Material, beyond: PixelBeyond) {
+  constructor(scene: Scene, camera: Camera, lens: PixelLens, pressed: ShaderMaterial, beyond: PixelBeyond) {
     this.scene = scene;
     this.engine = scene.getEngine();
     this.camera = camera;
@@ -217,7 +212,11 @@ export class PixelPicture {
     const across = POINTS_ACROSS.find((each) => size.columns * size.rows * each * each <= MOST_POINTS) ?? 2;
     const points = this.target("pixel points", size, across, true);
     const shadows = this.target("pixel shadows", size, SHADOW_ACROSS, false);
-    this.targets = { size, across, points, shadows, art: this.target("pixel art", size, 1, false, Constants.TEXTURETYPE_FLOAT), picture: this.target("pixel picture", size, 1, false) };
+    const art = this.target("pixel art", size, 1, false, Constants.TEXTURETYPE_FLOAT);
+    this.targets = { size, across, points, shadows, art, picture: this.target("pixel picture", size, 1, false) };
+    // Shadows are drawn after the points, and need to know by then how deep lies what each art pixel shows.
+    points.onAfterUnbindObservable.add(() => this.renderer.render(this.passes.vote, art));
+    this.pressed.setTexture("art", art);
     this.list(this.seen, this.casters);
   }
 
@@ -238,7 +237,6 @@ export class PixelPicture {
     this.moment = moment;
     this.scene.render();
     if (!this.targets) return;
-    this.renderer.render(this.passes.vote, this.targets.art);
     this.renderer.render(this.passes.finish, this.targets.picture);
     this.engine.setViewport({ x: 0, y: 0, width: 1, height: 1 });
     this.renderer.render(this.passes.show);

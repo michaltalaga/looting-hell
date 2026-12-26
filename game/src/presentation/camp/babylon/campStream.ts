@@ -7,6 +7,8 @@ import { fromStream, STREAM } from "../road/roadPlan";
 const RUNS: LiquidKind = "dirty-water";
 /** The surface of the camp's stream: how far under its banks it runs, how far it reaches to each side, and how deep it looks, in metres. */
 const WATER = { below: 0.95, reach: 72, deep: 0.46 } as const;
+/** How high the stream's surface lies, in metres. */
+export const WATER_LEVEL = -WATER.below;
 /** The ground is drawn in facets that cut into the water by up to this much, in metres, so the froth along its shores keeps clear of them. */
 const CLEAR = 0.2;
 /** Its banks slope evenly down to its bed, so their foot is under water and its shore lies this far from its middle, in metres. */
@@ -36,5 +38,5 @@ export function campStream(): ReadonlyMap<LiquidKind, LiquidSheet> {
 function cornerAt(at: GroundPoint): Parameters<LiquidSheet["grid"]>[0][number] {
   const off = Math.abs(fromStream(at));
   const speed = 1 - SLOW_SHORES * Math.min(1, off / SHORE) ** 2;
-  return { place: [at.x, -WATER.below, at.z], normal: [0, 1, 0], lie: { shore: SHORE - off, bed: WATER.deep, flow: { x: speed, z: 0 } }, run: at };
+  return { place: [at.x, WATER_LEVEL, at.z], normal: [0, 1, 0], lie: { shore: SHORE - off, bed: WATER.deep, flow: { x: speed, z: 0 } }, run: at };
 }

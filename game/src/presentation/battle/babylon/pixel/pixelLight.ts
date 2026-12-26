@@ -3,8 +3,8 @@ import type { ShaderMaterial } from "@babylonjs/core";
 import { oklabOf } from "./oklab";
 import { MOST_LAMPS } from "./pixelShaders";
 
-/** Where the light comes from as the viewer sees it: from the left, above and a little in front, whichever way the camera turns. */
-const SUN = { right: -0.62, up: 0.62, toward: 0.48 };
+/** Where the sun stands for a viewer who has it well placed: on their left, high, and a little behind them. */
+const WELL_PLACED = { right: -0.62, up: 0.62, toward: 0.48 };
 /** How far shadows reach along the ground for each metre of height: shorter than the sun's height says, so tall houses don't black out the board. */
 const SHADOW_REACH = 0.55;
 
@@ -19,12 +19,19 @@ export interface PixelLamp {
   readonly colour: string;
 }
 
-/** The light every pixel material shares: a sun that turns with the camera, how dark the night is, the lamps, and the time fires flicker by. */
+/** The way to a sun that is well placed for whoever looks this way (0 is along +z), in radians: how a view opens. */
+export function sunFor(yaw: number): Vector3 {
+  const [sin, cos] = [Math.sin(yaw), Math.cos(yaw)];
+  const { right, up, toward } = WELL_PLACED;
+  return new Vector3(cos * right - sin * toward, up, -sin * right - cos * toward);
+}
+
+/** The light every pixel material shares: a sun that stays where it is however the camera turns, how dark the night is, the lamps, and the time fires flicker by. */
 export class PixelLight {
   /** The way to the sun. */
-  readonly sun = new Vector3(0, 1, 0);
+  readonly sun: Vector3;
   /** Where a metre of height throws its shadow, along x and z. */
-  readonly slant = new Vector2(0, 0);
+  readonly slant: Vector2;
   /** 0 for day, 1 for a pitch-black night. */
   night = 0;
   time = 0;
@@ -33,15 +40,17 @@ export class PixelLight {
   private readonly tintFloats: number[] = Array.from({ length: MOST_LAMPS * 3 }, () => 0);
   private lampCount = 0;
 
+  constructor(toSun: Vector3) {
+    this.sun = toSun.normalizeToNew();
+    this.slant = new Vector2(-this.sun.x, -this.sun.z).scaleInPlace(SHADOW_REACH / this.sun.y);
+  }
+
   shine(lamps: readonly PixelLamp[]): void {
     this.lamps = lamps;
   }
 
-  /** Turns the light with a camera looking this way (its yaw, in radians), and lights the lamps nearest to where it aims. */
-  follow(yaw: number, aim: { readonly x: number; readonly z: number }): void {
-    const [right, ahead] = [{ x: Math.cos(yaw), z: -Math.sin(yaw) }, { x: Math.sin(yaw), z: Math.cos(yaw) }];
-    this.sun.set(right.x * SUN.right - ahead.x * SUN.toward, SUN.up, right.z * SUN.right - ahead.z * SUN.toward).normalize();
-    this.slant.set((-this.sun.x / this.sun.y) * SHADOW_REACH, (-this.sun.z / this.sun.y) * SHADOW_REACH);
+  /** Lights the lamps nearest to where the camera aims. */
+  lightNear(aim: { readonly x: number; readonly z: number }): void {
     const near = [...this.lamps].sort((a, b) => distance(a.at, aim) - distance(b.at, aim)).slice(0, MOST_LAMPS);
     near.forEach((lamp, index) => {
       this.lampFloats.splice(index * 4, 4, lamp.at.x, lamp.at.y, lamp.at.z, lamp.reach);
