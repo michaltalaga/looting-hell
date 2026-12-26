@@ -93,6 +93,9 @@ const hauledUp: Moving = (done, room) => {
 /** Ever higher from its foot. */
 const growingUp: Moving = (done, room) => ({ about: footOf(room), size: [1, done, 1], tip: 0, by: STILL });
 
+/** Ever wider from its middle. */
+const opening: Moving = (done, room) => ({ about: middleOf(room), size: [done, 1, done], tip: 0, by: STILL });
+
 /** Down from its top. */
 const unrolled: Moving = (done, room) => ({ about: headOf(room), size: [1, slowing(done), 1], tip: 0, by: STILL });
 
@@ -123,6 +126,8 @@ const collapsing: Moving = (done, room) => {
 };
 
 const MOTIONS: Readonly<Record<Way, Motion>> = {
+  heap: { up: growingUp, down: undoing(growingUp), seconds: { up: 6.5, down: 6.5 }, strikes: { up: 0.05, down: 0.05 } },
+  dig: { up: opening, down: undoing(opening), seconds: { up: 3.5, down: 3.5 }, strikes: { up: 0.05, down: 0.05 } },
   rise: { up: outOfTheGround, down: undoing(outOfTheGround), seconds: { up: 1.3, down: 1 }, strikes: { up: 0.1, down: 0.1 } },
   line: { up: growingUp, down: undoing(growingUp), seconds: { up: 2.2, down: 1 }, strikes: { up: 1, down: 1 } },
   stand: { up: stoodUp, down: toppling, seconds: { up: 0.8, down: 1 }, strikes: { up: 0.85, down: FALL.ends } },

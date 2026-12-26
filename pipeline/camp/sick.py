@@ -65,3 +65,16 @@ def bonesetter_2() -> Prop:
     parts += [pole([(-2.35, -2.68, 2.1), (-2.35, -2.68, 0.75)], [0.015, 0.015], "iron", 3, seed=196), *remains.ribs((-2.35, -2.75, 1.55), 0.55, (0, 0, 0), 5, 197), remains.skull((-2.35, -2.76, 2.05), 0.25, (-4, 0, 6), True, 200, seed=199)]
     stains = (Stain("blood", (-0.75, -0.95, 0.9), (0.9, 0.55, 0.3)), Stain("blood", (-1.6, -1.7, 0.7), (0.5, 0.5, 0.7)), Stain("blood", (2.4, -0.8, 0.6), (0.5, 0.5, 0.5)), Stain("soot", (-0.75, -1.6, 3.6), (0.5, 0.7, 0.5)))
     return Prop(parts, 1024, mud=0.55, moss=0.1, shade_reach=0.8, stains=stains)
+
+
+def stretcher() -> Prop:
+    """What the dead and the wounded are carried on: sacking between two poles, on feet low enough to lie on. The poles are where `pipeline/handling/bearers.py` has the hands."""
+    apart, high, half = 0.26, 0.30, 1.24
+    parts = [pole([(side * apart, -half, high), (side * (apart + 0.008), 0.1, high - 0.012), (side * apart, half, high)], [0.029, 0.033, 0.029], "pale_wood", 6, 2, seed=1 + side, rough=0.06) for side in (-1, 1)]
+    parts += [beam((-apart - 0.05, y, high - 0.055), (apart + 0.05, y, high - 0.055), 0.055, 0.045, "dark_wood", 4 + index, cuts=0) for index, y in enumerate((-0.90, 0.90))]
+    parts += [beam((side * (apart - 0.01), y, 0.0), (side * apart, y, high + 0.03), 0.06, 0.05, "dark_wood", 8 + index, cuts=0) for index, (side, y) in enumerate(((-1, -0.90), (1, -0.90), (-1, 0.90), (1, 0.90)))]
+    lengths = [-0.94, -0.70, -0.42, -0.10, 0.22, 0.52, 0.76, 0.96]
+    parts.append(cloth_between([(-apart, y, high + 0.036) for y in lengths], [(apart, y, high + 0.036) for y in lengths], "sacking", 12, 4, 0.13))
+    parts += [remains.lashing((side * apart, y, high), (0, 1, 0), 0.040, 0.09, 20 + index, 5) for index, (side, y) in enumerate(((-1, -0.62), (1, -0.55), (-1, 0.05), (1, 0.12), (-1, 0.66), (1, 0.70)))]
+    parts.append(remains.rag(((apart + 0.03, 0.30, high + 0.02), (apart + 0.03, 0.62, high + 0.02)), 0.19, "bandage", 30, 3, 3, 0.02, out=(1, 0, 0)))
+    return Prop(parts, 256, mud=0.3, shade_reach=0.25, stains=(Stain("blood", (0.05, 0.15, 0.30), (0.22, 0.42, 0.12)), Stain("blood", (-0.05, -0.55, 0.30), (0.14, 0.22, 0.10))))
