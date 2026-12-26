@@ -47,6 +47,7 @@ export interface TacticalHighlights extends GroundCells {
   readonly walks: readonly Point[];
   readonly targets: readonly Point[];
   readonly aims: readonly Aim[];
+  /** Where the one acting stands, or, while the sides set up, the one picked up to be set down elsewhere. */
   readonly acting: Point | null;
 }
 
@@ -109,10 +110,15 @@ export class TacticalBattle {
     return { ...battle, fighters: battle.fighters.filter((fighter) => fighter.sideId === this.deps.sideId || (this.state.phase !== "deployment" && !isStanding(fighter)) || seen.has(fighter.id)) };
   }
 
-  /** The fighters ringed on the board: the one chosen to set down, or the one acting. */
+  /** The fighters the player's choice is about: the one chosen to set down, or the one acting. */
   get selection(): ReadonlySet<BattleFighterId> {
     const acting = this.state.activation?.fighterId;
     return new Set([this.chosen, acting].filter((id): id is BattleFighterId => typeof id === "string"));
+  }
+
+  /** Those who have acted this round already. */
+  get acted(): ReadonlySet<BattleFighterId> {
+    return new Set(this.state.spent);
   }
 
   get highlights(): TacticalHighlights {
@@ -135,7 +141,7 @@ export class TacticalBattle {
     const state = this.state;
     if (state.phase === "deployment") {
       const taken = state.battle.fighters;
-      return { zone: zoneOf(state, this.deps.sideId).filter((cell) => !taken.some((fighter) => this.deps.session.context.space.sameCell(fighter.at, cell))), walks: [], targets: [], aims: [], acting: null };
+      return { zone: zoneOf(state, this.deps.sideId).filter((cell) => !taken.some((fighter) => this.deps.session.context.space.sameCell(fighter.at, cell))), walks: [], targets: [], aims: [], acting: taken.find((fighter) => fighter.id === this.chosen)?.at ?? null };
     }
     const acting = this.playerActing();
     const activation = state.activation;

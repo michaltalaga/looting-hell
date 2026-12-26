@@ -14,6 +14,8 @@ export type Picked = { readonly fighterId: BattleFighterId } | { readonly ground
 export interface StageFrame {
   readonly state: BattleState;
   readonly chosen: ReadonlySet<BattleFighterId>;
+  /** Those who have acted this round already. */
+  readonly acted: ReadonlySet<BattleFighterId>;
   readonly props: readonly PropDefinition[];
   readonly sideIndex: (sideId: string) => number;
   readonly figureOf: (fighter: BattleFighter) => FighterFigure | null;

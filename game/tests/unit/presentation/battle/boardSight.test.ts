@@ -27,7 +27,7 @@ const CORNERS = [[60, 60], [WIDTH - 60, 60], [60, HEIGHT - 60], [WIDTH - 60, HEI
 /** How many art pixels a view may be off by: its camera stands on a whole one, and its picture is a part of one larger. */
 const ART_PIXELS_OFF = 2;
 const STATE = battleOf([], { board: boardOf() });
-const FRAME: StageFrame = { state: STATE, chosen: new Set(), props: [], sideIndex: () => 0, figureOf: () => null };
+const FRAME: StageFrame = { state: STATE, chosen: new Set(), acted: new Set(), props: [], sideIndex: () => 0, figureOf: () => null };
 const NO_FILES = () => Promise.reject(new Error("no such file"));
 
 let engine: NullEngine;
