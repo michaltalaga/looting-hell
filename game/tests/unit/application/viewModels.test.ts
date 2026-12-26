@@ -106,7 +106,6 @@ describe("camp screen", () => {
     expect(model.roster[1]?.wage).toMatch(/^Paid \d+ in camp, \d+ gold on a mission$/);
     const hireable = MAD_MEGS_MOB.recruits.filter((recruit) => recruit.hireable);
     expect(model.hires.map((h) => h.action.label)).toEqual(hireable.map((recruit) => `Hire a ${recruit.name.toLowerCase()} · ${recruit.cost} gold`));
-    expect(model.legend.map((b) => b.text)).toEqual(["Roster change", "Ability", "Camp only"]);
     expect(model.hires[0]?.wage).toBe("Paid 3 in camp, 12 gold on a mission");
   });
 
@@ -165,57 +164,48 @@ describe("camp screen", () => {
       status: "built",
       levelLabel: "Level 1 of 3",
       next: "Level 2: Room for three more fighters, and rioters cost 15 gold less to hire.",
-      origin: "Mad Meg's mob's own",
-      upkeepLabel: "Upkeep 8 a mission",
-      action: { label: "Raise · 200 gold", enabled: true },
-      tags: [{ text: "Roster change", tone: "green" }],
+      upkeepLabel: "Upkeep 8 gold a mission",
+      action: { label: "Upgrade · 200 gold", enabled: true },
     });
-    expect(card(model, "bell-of-alarms")).toMatchObject({ status: "complete", origin: "Shared", next: null, action: null });
-    expect(card(model, "bell-of-alarms").tags.map((t) => t.text)).toEqual([
-      "Camp only",
-      "Ability · Tocsin",
-      "Ability · Hidden in the crowd",
-    ]);
+    expect(card(model, "bell-of-alarms")).toMatchObject({ status: "complete", next: null, action: null });
     expect(card(model, "reliquary")).toMatchObject({
       status: "dormant",
       levelLabel: "Level 1 of 2 · dormant",
       next: "Needs Cauldron Forge, level 2.",
-      upkeepLabel: "Upkeep 0 a mission",
+      upkeepLabel: "Upkeep 0 gold a mission",
       action: { enabled: false, reason: "Needs Cauldron Forge, level 2." },
     });
     expect(card(campModel(camp, ctx), "reliquary")).toMatchObject({
       status: "locked",
       levelLabel: "Not built",
-      upkeepLabel: "Upkeep 24 a mission",
+      upkeepLabel: "Upkeep 24 gold a mission",
     });
     expect(card(campModel(camp, ctx), "fences-stall")).toMatchObject({
       status: "unbuilt",
       next: null,
-      tags: [{ text: "Camp only" }],
     });
     expect(model.improvements.map((c) => c.improvementId)).not.toContain("drill-yard");
   });
 
-  it("offers to tear down what is built, and tells what it brings and what else goes with it", () => {
+  it("offers to tear down what is built, says what it brings and warns of what else goes with it", () => {
     const home = withLevels(camp, { "gaping-jaw": 2, "cauldron-forge": 2, reliquary: 1 });
     const model = campModel(home, ctx);
     const { tearDown } = card(model, "gaping-jaw");
     expect(tearDown?.action).toMatchObject({ intent: { type: "tearDown", improvementId: "gaping-jaw" }, enabled: true });
     const salvage = run(home, tearDown!.action.intent as { type: "tearDown"; improvementId: string }, ctx).funds - home.funds;
     expect(tearDown?.action.label).toContain(`+${salvage} gold`);
-    expect(tearDown?.outcome).toContain(`${salvage} gold`);
-    expect(tearDown?.outcome).not.toContain("fighters");
+    expect(tearDown?.warning, "nothing else goes with it").toBeNull();
     expect(card(model, "bell-of-alarms").tearDown, "it isn't built").toBeNull();
 
     // The Reliquary needs the forge; the forge needs nothing.
-    expect(card(model, "cauldron-forge").tearDown?.outcome).toContain("Reliquary");
-    expect(card(model, "reliquary").tearDown?.outcome).not.toContain("Cauldron Forge");
-    expect(card(campModel(withLevels(camp, { "cauldron-forge": 1, reliquary: 1 }), ctx), "cauldron-forge").tearDown?.outcome, "it is of no use already").not.toContain("Reliquary");
+    expect(card(model, "cauldron-forge").tearDown?.warning).toContain("Reliquary");
+    expect(card(model, "reliquary").tearDown?.warning).toBeNull();
+    expect(card(campModel(withLevels(camp, { "cauldron-forge": 1, reliquary: 1 }), ctx), "cauldron-forge").tearDown?.warning, "it is of no use already").toBeNull();
 
     const crowd = Array.from({ length: MAD_MEGS_MOB.baseCapacity + 1 }, (_, index) => ({ ...matriarch, id: `twin-${index}` }));
     const crowded = campModel({ ...home, warband: { ...home.warband, fighters: crowd } }, ctx);
-    expect(card(crowded, "gaping-jaw").tearDown?.outcome).toContain(`${MAD_MEGS_MOB.baseCapacity} places for ${crowd.length} fighters`);
-    expect(card(crowded, "reliquary").tearDown?.outcome, "it houses nobody").not.toContain("fighters");
+    expect(card(crowded, "gaping-jaw").tearDown?.warning).toContain(`${MAD_MEGS_MOB.baseCapacity} places for ${crowd.length} fighters`);
+    expect(card(crowded, "reliquary").tearDown?.warning, "it houses nobody").toBeNull();
 
     const divine = context(DIVINE);
     const sworn = campModel(run(newCampaign(divine), { type: "raise", improvementId: "patron-of-war" }, divine), divine);
@@ -236,7 +226,7 @@ describe("camp screen", () => {
       status: "building",
       levelLabel: "Level 1 of 3 · ready after 2 missions",
       next: "Still being built: ready after 2 missions.",
-      upkeepLabel: "Upkeep 0 a mission",
+      upkeepLabel: "Upkeep 0 gold a mission",
       action: { enabled: false, reason: "Still being built: ready after 2 missions." },
     });
   });
@@ -658,6 +648,5 @@ describe("strategic view model", () => {
     const model = strategicViewModel(newCampaign(divine), divine, { notice: null, busy: false });
     expect(model.funds).toMatchObject({ amount: "30", currency: "favour" });
     expect(boardModel(newCampaign(divine), divine)).toMatchObject({ heading: "Callings", back: { label: "Back to devotion" } });
-    expect(model.screen.kind === "camp" && model.screen.legend[2]?.text).toBe("Devotion only");
   });
 });

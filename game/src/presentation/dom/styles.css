@@ -303,18 +303,19 @@ input:focus-visible {
   border-color: #6b5b48;
   color: #cfc3aa;
 }
-.button-primary {
+/* What a screen or a card is for: filled, where the others are outlined. */
+:is(.button-primary, .button-main):not(:disabled) {
   background: var(--ember);
   color: #1b1511;
   font-weight: 700;
-  font-size: 1.1rem;
-  min-height: 52px;
 }
-.button-primary:hover:not(:disabled) {
+:is(.button-primary, .button-main):hover:not(:disabled) {
   background: #e57a4c;
 }
-.button-primary:disabled {
-  background: transparent;
+.button-primary {
+  font-size: 1.1rem;
+  font-weight: 700;
+  min-height: 52px;
 }
 .button-wide {
   width: 100%;

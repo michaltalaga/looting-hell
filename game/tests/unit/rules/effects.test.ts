@@ -50,11 +50,8 @@ describe("effect registry", () => {
     expect(registry.problemsWith({ kind: "recruitDiscount", params: { amount: 5 } })).toEqual([]);
   });
 
-  it("knows each kind's category and fails loudly on unknown ones", () => {
-    expect(registry.categoryOf("grantAbility")).toBe("ability");
-    expect(registry.categoryOf("statBonus")).toBe("roster");
-    expect(registry.categoryOf("lootBonus")).toBe("home");
-    expect(() => registry.categoryOf("moat")).toThrow(/No effect handler/);
+  it("fails loudly on an effect of an unknown kind", () => {
+    expect(() => registry.hooksFor([{ improvementId: "castle", effect: { kind: "moat", params: {} } }])).toThrow(/No effect handler/);
   });
 
   it("leaves every value alone when nothing is active", () => {

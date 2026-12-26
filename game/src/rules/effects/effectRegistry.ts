@@ -2,7 +2,7 @@ import type { Params } from "../../domain/model/abilities";
 import type { ImprovementEffect, SourcedEffect } from "../../domain/model/home";
 import type { LootDefinition } from "../../domain/model/loot";
 import type { RecruitType } from "../../domain/model/warband";
-import type { EffectCategory, EffectEngine, EffectHandler, EffectHooks, MusterContext, MusterDraft } from "../../domain/rules/effects";
+import type { EffectEngine, EffectHandler, EffectHooks, MusterContext, MusterDraft } from "../../domain/rules/effects";
 import type { ParamSpec } from "./params";
 import { paramProblems } from "./params";
 
@@ -32,10 +32,6 @@ export class EffectRegistry implements EffectEngine {
     const handler = this.handlers.get(effect.kind);
     if (!handler) return [`no handler for effect "${effect.kind}"`];
     return paramProblems(effect.params, handler.params).map((problem) => `${effect.kind}: ${problem}`);
-  }
-
-  categoryOf(kind: string): EffectCategory {
-    return this.handler(kind).category;
   }
 
   hooksFor(effects: readonly SourcedEffect[]): EffectHooks {

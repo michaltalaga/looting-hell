@@ -4,7 +4,7 @@ import { fighterStatuses } from "../../../../src/application/debug/fighterStatus
 import { IMPROVEMENT_TOOLS } from "../../../../src/application/debug/improvementTools";
 import type { Intent } from "../../../../src/application/view/intent";
 import { strategicViewModel } from "../../../../src/application/view/strategicViewModel";
-import type { BoardScreenModel, CampScreenModel } from "../../../../src/application/view/viewModel";
+import type { BoardScreenModel, CampScreenModel, ImprovementCardModel, TearDownModel } from "../../../../src/application/view/viewModel";
 import { ParchmentBoard } from "../../../../src/presentation/dom/board/parchmentBoard";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SheetsOver, StandingBoard } from "../../../../src/presentation/camp/campScene";
 import { PICKED } from "../../../../src/presentation/dom/clicks";
@@ -302,21 +302,21 @@ describe("the camp screen", () => {
     expect(editButton()).toBeUndefined();
   });
 
-  it("keeps the way to tear a building down folded away on its card, with what comes of it, and asks nothing of a click on the fold", async () => {
-    const jaw = model.improvements.find(({ improvementId }) => improvementId === JAW.id);
-    const fold = () => element.querySelector<HTMLDetailsElement>(".camp-card details");
+  it("tears a building down at a click on its card, and says what else goes with it when pointed at", async () => {
+    const jaw = model.improvements.find(({ improvementId }) => improvementId === JAW.id) as ImprovementCardModel;
+    const warned = { ...jaw, tearDown: { action: (jaw.tearDown as TearDownModel).action, warning: "The Reliquary is of no use without it." } };
+    const button = () => [...element.querySelectorAll<HTMLButtonElement>(".camp-card .card-foot button")].find(({ textContent }) => textContent.startsWith("Tear down"));
     open({ opensOn: JAW });
     await settle();
-    expect(fold()?.open).toBe(false);
-    fold()?.querySelector("summary")?.click();
-    expect(intents).toEqual([]);
-    expect(fold()?.textContent).toContain(jaw?.tearDown?.outcome);
-    fold()?.querySelector("button")?.click();
+    expect(button()?.hasAttribute("title")).toBe(false);
+    button()?.click();
     expect(intents).toEqual([{ type: "tearDown", improvementId: JAW.id }]);
     expect(element.querySelector(".building-tools")).toBeNull();
+    screen.render({ ...model, improvements: model.improvements.map((card) => (card === jaw ? warned : card)) }, (intent) => intents.push(intent));
+    expect(button()?.title).toBe(warned.tearDown.warning);
     sceneNow().pick({ kind: "building", id: "bell-of-alarms" });
     expect(card()).not.toBeNull();
-    expect(fold(), "nothing is built there").toBeNull();
+    expect(button(), "nothing is built there").toBeUndefined();
   });
 
   it("has a building gone at a click for whoever may", async () => {

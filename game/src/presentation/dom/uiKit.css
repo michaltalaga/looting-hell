@@ -28,7 +28,7 @@
   --accent: var(--kit-button-accent);
 }
 /* What the screen is for: the way into battle, raising a building. */
-.kit-main-button .in-kit :is(.button-primary, .card-foot .button:not(.button-quiet)) {
+.kit-main-button .in-kit :is(.button-primary, .button-main) {
   --worn: var(--kit-main-button-normal);
   --lit: var(--kit-main-button-hover, var(--kit-main-button-normal));
   --down: var(--kit-main-button-pressed, var(--kit-main-button-normal));

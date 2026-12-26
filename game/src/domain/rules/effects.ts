@@ -4,12 +4,6 @@ import type { LootDefinition } from "../model/loot";
 import type { StatDefinition, Stats } from "../model/stats";
 import type { RecruitType } from "../model/warband";
 
-/**
- * How an effect reaches the battle: as a plain roster change, as an ability reference,
- * or not at all (it only changes life at home).
- */
-export type EffectCategory = "roster" | "ability" | "home";
-
 export interface DraftEquipment {
   readonly equipmentId: string;
   /** The improvement that granted it, or null for the fighter's own gear. */
@@ -51,7 +45,6 @@ export interface EffectContext {
  */
 export interface EffectHandler {
   readonly kind: string;
-  readonly category: EffectCategory;
   recruitCost?(params: Params, cost: number, recruit: RecruitType): number;
   healCost?(params: Params, cost: number): number;
   /** How many fighters the band may keep. */
@@ -79,6 +72,5 @@ export interface EffectHooks {
 export interface EffectEngine {
   /** What is wrong with an effect as a theme wrote it: an unknown kind or bad parameters. */
   problemsWith(effect: ImprovementEffect): readonly string[];
-  categoryOf(kind: string): EffectCategory;
   hooksFor(effects: readonly SourcedEffect[]): EffectHooks;
 }

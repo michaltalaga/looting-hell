@@ -1,4 +1,4 @@
-import { el } from "./elements";
+import { el } from "./el";
 import gold from "./gold.webp";
 import goldPixel2 from "./gold-pixel-2.webp";
 import goldPixel3 from "./gold-pixel-3.webp";

@@ -7,3 +7,5 @@ Nothing of a website's frame either (Michal, 2026-12-24): no top bar, no row of 
 Dragging the mouse selects no words or pictures and picks none up, as it would on a web page (Michal, 2026-12-25); only a field the player types in keeps that. Every page of the game calls `noDragging`, a new one too.
 
 Every screen fits a laptop's window (checked down to 1366 by 633) without scrolling; only a really long list may scroll (Michal, 2026-12-24). A low window makes pictures smaller first, then the gaps, never hides what a player decides by. A new screen joins `tests/e2e/fits.spec.ts`.
+
+An amount of gold is shown as its icon and the number, never with the word "gold" (Michal, 2026-12-26). Texts go on saying "200 gold" (`money`), for screen readers and tooltips, and `withGold` (`presentation/dom/goldText.ts`) draws them; buttons and badges do so by themselves.

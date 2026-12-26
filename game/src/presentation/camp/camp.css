@@ -413,15 +413,11 @@
   height: clamp(110px, 100cqh - 410px, 300px);
   background: radial-gradient(ellipse 50% 55% at 50% 100%, rgb(150 52 20 / 0.45), transparent);
 }
-/* Side by side in one row; opened, the way to pull a building down has the card's whole width under its word. */
-.building-ends {
-  display: grid;
-}
-.building-ends > * {
-  grid-area: 1 / 1;
-}
-.building-ends .fold p {
-  margin: 6px 0 8px;
+/* What can be done with a building, one under another across its card, as on the card where fighters are hired. */
+.building-card .card-foot {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
 }
 .building-tools {
   display: flex;
@@ -443,7 +439,7 @@
 .fighter-card.is-dead .fighter-card-figure {
   filter: grayscale(1) brightness(0.75);
 }
-.fighter-card .card-top {
+:is(.fighter-card, .building-card) .card-top {
   flex-direction: column;
   gap: 0;
 }

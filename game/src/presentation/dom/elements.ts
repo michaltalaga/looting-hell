@@ -1,27 +1,11 @@
 import type { ActionModel, BadgeModel } from "../../application/view/viewModel";
 import type { Intent } from "../../application/view/intent";
+import { el } from "./el";
+import { withGold } from "./goldText";
+
+export { type Child, type ElementOptions, el } from "./el";
 
 export type Emit = (intent: Intent) => void;
-
-export type Child = Node | string | null | undefined | false;
-
-export interface ElementOptions {
-  readonly className?: string;
-  readonly attrs?: Readonly<Record<string, string>>;
-  readonly onClick?: () => void;
-  readonly onChange?: () => void;
-}
-
-/** Creates an element with a class, attributes, a click or change handler and children. */
-export function el<K extends keyof HTMLElementTagNameMap>(tag: K, options: ElementOptions = {}, ...children: Child[]): HTMLElementTagNameMap[K] {
-  const element = document.createElement(tag);
-  if (options.className) element.className = options.className;
-  for (const [name, value] of Object.entries(options.attrs ?? {})) element.setAttribute(name, value);
-  if (options.onClick) element.addEventListener("click", options.onClick);
-  if (options.onChange) element.addEventListener("change", options.onChange);
-  for (const child of children) if (child) element.append(child);
-  return element;
-}
 
 /** A stable key for an intent, so focus can be put back after a redraw. */
 export function focusKey(intent: unknown): string {
@@ -41,14 +25,14 @@ export function actionButton<I = Intent>(action: ActionModel<I>, emit: (intent: 
       },
       onClick: () => emit(action.intent),
     },
-    action.label,
+    ...withGold(action.label),
   );
   button.disabled = !action.enabled;
   return button;
 }
 
 export function badge(model: BadgeModel): HTMLSpanElement {
-  return el("span", { className: `badge tone-${model.tone}` }, model.text);
+  return el("span", { className: `badge tone-${model.tone}` }, ...withGold(model.text));
 }
 
 const SVG_NS = "http://www.w3.org/2000/svg";

@@ -1,9 +1,8 @@
 import type { CampaignState } from "../../domain/model/campaign";
 import type { Fighter } from "../../domain/model/fighter";
-import type { ImprovementDefinition, ImprovementEffect } from "../../domain/model/home";
+import type { ImprovementDefinition } from "../../domain/model/home";
 import { without } from "../../domain/model/home";
 import type { DeadFighter, RecruitType } from "../../domain/model/warband";
-import type { EffectCategory } from "../../domain/rules/effects";
 import type { CampaignContext } from "../campaignContext";
 import type { FighterStatus } from "../debug/fighterStatuses";
 import type { ImprovementTool } from "../debug/improvementTools";
@@ -13,7 +12,7 @@ import { READY, wagesOwed } from "../../domain/model/fighter";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
 import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, RosterRowModel, StatusModel, TearDownModel } from "./viewModel";
-import { abilityName, describeRefusal, missesMissions, missionName, money, plural, signed } from "./words";
+import { describeRefusal, missesMissions, missionName, money, plural, signed } from "./words";
 import type { Wage } from "../../domain/model/warband";
 
 /** What the player may do in camp by hand, to test the game. */
@@ -33,7 +32,6 @@ export function campModel(state: CampaignState, context: CampaignContext, { stat
     warbandType: state.warband.typeId,
     homeName: skin.homeName,
     tagline: skin.homeTagline,
-    legend: (["roster", "ability", "home"] as const).map((category) => categoryBadge(category, context)),
     bandLabel: `${state.warband.fighters.length} of ${capacity} places`,
     roster: state.warband.fighters.map((fighter) => rosterRow(fighter, statuses, state, context)),
     dead: (state.warband.dead ?? []).map((fighter) => deadRow(fighter, statuses, state, context)),
@@ -166,16 +164,14 @@ function improvementCard(improvement: ImprovementDefinition, tools: readonly Imp
     improvementId: improvement.id,
     name: improvement.name,
     kindName: improvement.kindName,
-    origin: improvement.warbands ? `${state.warband.name}'s own` : "Shared",
     status,
     level,
     maxLevel,
     raised: raisedSoFar(missionsLeft, current?.buildMissions ?? 0),
     levelLabel: status === "building" ? `Level ${level} of ${maxLevel} · ready after ${plural(missionsLeft, "mission", "missions")}` : levelLabel(status, level, maxLevel),
-    tags: effectTags(shown?.effects ?? [], context),
     summary: shown?.summary ?? "",
     next: nextLine(status, level, check.nextLevel?.summary ?? null, firstRefusal ? describeRefusal(firstRefusal, state, context) : null),
-    upkeepLabel: `Upkeep ${current ? rules.improvementUpkeep(state.home, improvement.id) : (shown?.upkeep ?? 0)} a mission`,
+    upkeepLabel: `Upkeep ${money(current ? rules.improvementUpkeep(state.home, improvement.id) : (shown?.upkeep ?? 0), context)} a mission`,
     action: improvementAction(
       improvement,
       level,
@@ -190,13 +186,10 @@ function improvementCard(improvement: ImprovementDefinition, tools: readonly Imp
 }
 
 function tearDownModel({ id: improvementId }: ImprovementDefinition, state: CampaignState, context: CampaignContext): TearDownModel {
-  const rules = homeRulesOf(context, state);
-  const salvage = rules.salvage(state.home, improvementId);
-  const label = "Tear down";
+  const salvage = homeRulesOf(context, state).salvage(state.home, improvementId);
   return {
-    label,
-    outcome: [salvage > 0 ? `What is left of it sells for ${money(salvage, context)}. It cost ${rules.cost(state.home, improvementId)}.` : "Nothing of it can be sold.", ...lostWith(improvementId, state, context)].join(" "),
-    action: { label: salvage > 0 ? `${label} · ${signed(salvage)} ${context.theme.skin.currencyName}` : label, intent: { type: "tearDown", improvementId }, enabled: true, reason: null },
+    action: { label: salvage > 0 ? `Tear down · ${signed(salvage)} ${context.theme.skin.currencyName}` : "Tear down", intent: { type: "tearDown", improvementId }, enabled: true, reason: null },
+    warning: lostWith(improvementId, state, context).join(" ") || null,
   };
 }
 
@@ -241,29 +234,9 @@ function improvementAction(
   context: CampaignContext,
 ): ActionModel | null {
   if (cost === null) return null;
-  const label = `${level === 0 ? "Build" : "Raise"} · ${money(cost, context)}`;
+  const label = `${level === 0 ? "Build" : "Upgrade"} · ${money(cost, context)}`;
   const intent = { type: "raise", improvementId: improvement.id } as const;
   const reason = blockedBy ?? debtReason(state, context);
   if (reason) return { label, intent, enabled: false, reason };
   return fundedAction(label, intent, cost, state, context);
-}
-
-function effectTags(effects: readonly ImprovementEffect[], context: CampaignContext): BadgeModel[] {
-  const tags = effects.map((effect) => {
-    const badge = categoryBadge(context.effects.categoryOf(effect.kind), context);
-    const ability = effect.params["abilityId"];
-    return typeof ability === "string" ? { ...badge, text: `${badge.text} · ${abilityName(context, ability)}` } : badge;
-  });
-  return tags.filter((tag, index) => tags.findIndex((other) => other.text === tag.text) === index);
-}
-
-function categoryBadge(category: EffectCategory, context: CampaignContext): BadgeModel {
-  switch (category) {
-    case "roster":
-      return { text: "Roster change", tone: "green" };
-    case "ability":
-      return { text: "Ability", tone: "gold" };
-    case "home":
-      return { text: `${context.theme.skin.homeShortName} only`, tone: "muted" };
-  }
 }

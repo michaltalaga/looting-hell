@@ -37,24 +37,22 @@ test("what is clicked in the camp is told on a card beside it", async ({ page })
   await expect(page.locator(".camp-card")).toHaveCount(0);
 });
 
-test("a building is torn down from its card, which says what that brings before it is done, and stays gone", async ({ page }) => {
+test("a building is torn down at a click on its card, for the gold told on the button, and stays gone", async ({ page }) => {
   const jaw = await building(page, "gaping-jaw");
-  await expect(jaw.getByTestId("tear-down")).toHaveCount(0);
+  const tearDown = jaw.getByRole("button", { name: "Tear down · +80 gold" });
+  await expect(tearDown).toHaveCount(0);
   await jaw.getByRole("button", { name: "Build · 160 gold" }).click();
   await expect(funds(page)).toHaveText("340");
-  const tearDown = jaw.getByRole("button", { name: "Tear down · +80 gold" });
-  await expect(tearDown).toBeHidden();
-  await jaw.getByText("Tear down", { exact: true }).click();
-  await expect(jaw).toContainText("What is left of it sells for 80 gold. It cost 160.");
+  await expect(jaw.getByRole("button", { name: "Upgrade · 200 gold" })).toBeVisible();
   await expect(jaw.getByTestId("building-tools")).toHaveCount(0);
   await page.mouse.move(0, 0);
-  await expect(jaw).toHaveScreenshot("tear-down.png", { threshold: KIT_LAYOUT.threshold, stylePath: KIT_LAYOUT.stylePath });
+  await expect(jaw).toHaveScreenshot("building-card.png", { threshold: KIT_LAYOUT.threshold, stylePath: KIT_LAYOUT.stylePath });
 
   const saved = page.waitForResponse(isSave);
   await tearDown.click();
   await saved;
   await expect(jaw).toContainText("Not built");
-  await expect(jaw.getByTestId("tear-down")).toHaveCount(0);
+  await expect(tearDown).toHaveCount(0);
   await expect(scene(page).locator('[data-plot="gaping-jaw"].status-unbuilt')).toBeVisible();
   await expect(funds(page)).toHaveText("420");
   await expect(await coffer(page)).toContainText("Torn down: The Gaping Jaw+80");
@@ -146,10 +144,10 @@ test("on a phone the camp fits the screen across, and a card covers it until it 
 
 test("each band has its own buildings beside the shared ones", async ({ page }) => {
   await expect(scene(page).locator('[data-plot="gaping-jaw"]')).toBeVisible();
-  await expect(await building(page, "gaping-jaw")).toContainText("Mad Meg's mob's own");
-  await expect(await building(page, "bell-of-alarms")).toContainText("Shared");
+  await expect(scene(page).locator('[data-plot="bell-of-alarms"]')).toBeVisible();
   await startGame(page, "Landsknecht company");
   await expect(scene(page).locator("[data-plot]")).toHaveCount(5);
+  await expect(scene(page).locator('[data-plot="bell-of-alarms"]')).toBeVisible();
   await expect(scene(page).locator('[data-plot="drill-yard"]')).toBeVisible();
   await expect(scene(page).locator('[data-plot="gaping-jaw"]')).toHaveCount(0);
   await expect(funds(page)).toHaveText("600");

@@ -70,26 +70,23 @@ export interface RosterRowModel extends LinedUpFighterModel {
 
 export type ImprovementStatus = "unbuilt" | "built" | "complete" | "locked" | "dormant" | "building";
 
-/** Pulling an improvement down: what comes of it, told before it is done, as it can't be taken back. */
+/** Pulling an improvement down, for what is left of it. */
 export interface TearDownModel {
-  readonly label: string;
-  readonly outcome: string;
   readonly action: ActionModel;
+  /** What else goes with it, such as the work of a building that needs it; null when nothing does. */
+  readonly warning: string | null;
 }
 
 export interface ImprovementCardModel {
   readonly improvementId: string;
   readonly name: string;
   readonly kindName: string;
-  /** Whether every warband may raise it, or only this one. */
-  readonly origin: string;
   readonly status: ImprovementStatus;
   readonly level: number;
   readonly maxLevel: number;
   /** How far it has come on its way up to its level, from 0 to 1: all of it unless it is being built. What was only just ordered is begun already. */
   readonly raised: number;
   readonly levelLabel: string;
-  readonly tags: readonly BadgeModel[];
   readonly summary: string;
   readonly next: string | null;
   readonly upkeepLabel: string;
@@ -164,7 +161,6 @@ export interface CampScreenModel {
   readonly warbandType: string;
   readonly homeName: string;
   readonly tagline: string;
-  readonly legend: readonly BadgeModel[];
   /** How many are in the band, of how many it may keep. */
   readonly bandLabel: string;
   readonly roster: readonly RosterRowModel[];
