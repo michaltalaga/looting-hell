@@ -50,7 +50,7 @@
     { "group": "board", "x": 4.3, "z": 5.6, "doing": "talk", "alone": "stand" },
     { "group": "board", "x": 9.75, "z": 3.9, "doing": "nod", "alone": "stand" },
     { "group": "front", "x": -4.7, "z": -5.0, "doing": "refuse", "alone": "stand" },
-    { "group": "plunder", "x": 2.2, "z": 2.9, "doing": "stand", "alone": "stand", "turn": 40 },
+    { "group": "plunder", "x": 1.7, "z": 2.9, "doing": "stand", "alone": "stand", "turn": 40 },
     { "group": "whetstone", "x": 6.2, "z": -0.9, "doing": "stand", "alone": "stand" },
     { "group": "table", "x": -2.6, "z": 0.6, "doing": "drink", "alone": "drink" }
   ],

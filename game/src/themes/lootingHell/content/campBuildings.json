@@ -12,7 +12,7 @@
   },
   "gaping-jaw": {
     "models": 3,
-    "keepers": [{ "villager": "alewife", "x": -0.2, "out": 2.6, "turn": 10, "doing": "fold-arms" }],
+    "keepers": [{ "villager": "alewife", "x": -0.4, "out": 3.4, "turn": 10, "doing": "fold-arms" }],
     "posts": [{ "x": 1.9, "out": 3.0, "turn": -50, "doing": "talk", "suits": ["rioter", "looter"] }, { "x": 3.2, "out": 3.2, "turn": 50, "doing": "drink", "suits": ["rioter", "brute"] }]
   },
   "cauldron-forge": {
@@ -22,7 +22,7 @@
   },
   "fences-stall": {
     "models": 2,
-    "keepers": [{ "villager": "fence", "x": -0.2, "out": 0.3, "turn": 0, "doing": "talk" }],
+    "keepers": [{ "villager": "fence", "x": -0.5, "out": -0.4, "turn": 0, "doing": "talk", "levels": [1] }, { "villager": "fence", "x": -0.2, "out": 0.3, "turn": 0, "doing": "talk", "levels": [2] }],
     "posts": [{ "x": 0.9, "out": 2.0, "turn": -147, "doing": "talk", "suits": ["looter", "rioter"] }]
   },
   "reliquary": {
@@ -32,8 +32,8 @@
   },
   "sutlers-wagon": {
     "models": 2,
-    "keepers": [{ "villager": "sutler", "x": -1.0, "out": 2.1, "turn": 40, "doing": "talk" }],
-    "posts": [{ "x": 0.4, "out": 2.6, "turn": 180, "doing": "talk", "suits": ["halberdier", "camp-follower"] }, { "x": 1.7, "out": 3.0, "turn": -40, "doing": "drink", "suits": ["halberdier", "double-pay"] }]
+    "keepers": [{ "villager": "sutler", "x": -1.0, "out": 2.9, "turn": 40, "doing": "talk" }],
+    "posts": [{ "x": 0.3, "out": 3.0, "turn": 180, "doing": "talk", "suits": ["halberdier", "camp-follower"] }, { "x": 1.7, "out": 3.0, "turn": -40, "doing": "drink", "suits": ["halberdier", "double-pay"] }]
   },
   "tent-lines": {
     "models": 2,
@@ -43,6 +43,6 @@
   "drill-yard": {
     "models": 2,
     "keepers": [{ "villager": "drillmaster", "x": -2.3, "out": 2.7, "turn": 125, "doing": "refuse" }],
-    "posts": [{ "x": -0.9, "out": 1.0, "turn": 180, "doing": "drill", "suits": ["halberdier", "double-pay"] }, { "x": 1.0, "out": 1.9, "turn": 0, "doing": "stand", "suits": ["drummer", "captain"] }]
+    "posts": [{ "x": -0.8, "out": 1.1, "turn": 180, "doing": "drill", "suits": ["halberdier", "double-pay"], "levels": [1] }, { "x": -1.4, "out": 1.6, "turn": 180, "doing": "drill", "suits": ["halberdier", "double-pay"], "levels": [2] }, { "x": 1.0, "out": 2.2, "turn": 0, "doing": "stand", "suits": ["drummer", "captain"] }]
   }
 }

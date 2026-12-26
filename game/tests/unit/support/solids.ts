@@ -13,7 +13,7 @@ const CUBE = 0.05;
 const CLOSE = 0.03;
 /** The camp and the road reach no further than this many cubes from their middle. */
 const FURTHEST = 4096;
-const HIGHEST = 128;
+const HIGHEST = 512;
 
 /** The small cubes that something's surface is in. */
 export type Solid = ReadonlySet<number>;
