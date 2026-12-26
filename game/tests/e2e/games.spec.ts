@@ -1,11 +1,14 @@
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
+import { answerLate } from "./pace.ts";
 import { signInAs } from "./signInPage.ts";
 import { chooseMission, funds, hires } from "./campPage.ts";
 import { expectToWear } from "./kitWorn.ts";
-import { GAMES_LAYOUT, isSave, leadWarband, SEED } from "./newGame.ts";
+import { GAMES_LAYOUT, leadWarband, SEED, startGame } from "./newGame.ts";
 import { expectPicturesShown } from "./pictures.ts";
 
+/** How long a save takes, in milliseconds, for a player to be quicker with their next click. */
+const STILL_SAVING_MS = 1500;
 const PHONE = { width: 390, height: 844 };
 
 const list = (page: Page) => page.getByTestId("games-list");
@@ -67,16 +70,21 @@ test.describe("in a browser without 3D", () => {
     await fighters.first().click();
     await expect(page.getByTestId("camp-screen")).toBeVisible();
     await chooseMission(page, "Break into the counting house");
-    const saved = page.waitForResponse(isSave);
     await page.getByRole("button", { name: "Quick battle" }).click();
-    await saved;
+    await expect(page.getByTestId("after-battle")).toBeVisible();
     const gold = await funds(page).innerText();
-    // The save answered above may be an earlier one still in flight, so the list is asked again until it holds the battle.
-    await expect(async () => {
-      await page.goto("/games");
-      await expect(mob).toContainText("After 1 battle", { timeout: 2_000 });
-    }).toPass();
+    await page.goto("/games");
+    await expect(mob).toContainText("After 1 battle");
     await expect(mob).toContainText(`${gold} gold`);
+  });
+
+  test("a change made while the one before is still being saved is kept, however soon the player leaves", async ({ page }) => {
+    await startGame(page);
+    await answerLate(page, STILL_SAVING_MS);
+    await chooseMission(page, "Break into the counting house");
+    await page.getByRole("button", { name: "Quick battle" }).click();
+    await page.goto("/games");
+    await expect(troop(page, "Mad Meg's mob")).toContainText("After 1 battle");
   });
 });
 

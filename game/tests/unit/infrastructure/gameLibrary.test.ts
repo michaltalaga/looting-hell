@@ -152,6 +152,31 @@ describe("the campaign kept as one game of the library", () => {
     expect((await store.steps()).map(({ number }) => number)).toEqual([1, 2, 3]);
   });
 
+  it("sends what waits behind a save on its way as the page is left, and nothing that is sent already", async () => {
+    const { library, store } = opened();
+    store.save(withFunds(state, 1), step(1));
+    store.leave();
+    expect(sent(library)).toEqual([[1, [1]]]);
+    store.save(withFunds(state, 2), step(2));
+    store.leave();
+    store.leave();
+    expect(sent(library)).toEqual([[1, [1]], [2, [1, 2]]]);
+    // The player may come back to the page as it was.
+    store.save(withFunds(state, 3), step(3));
+    await store.settled();
+    expect(sent(library).slice(2)).toEqual([[3, [3]]]);
+  });
+
+  it("sends a step that failed to go through again as the page is left", async () => {
+    const { library, store } = opened();
+    library.failing = true;
+    store.save(withFunds(state, 1), step(1));
+    await store.settled();
+    library.failing = false;
+    store.leave();
+    expect(sent(library)).toEqual([[1, [1]]]);
+  });
+
   it("saves nothing more once the game has been played on elsewhere, and says so once", async () => {
     const { library, store, troubles } = opened();
     library.playedElsewhere = true;
@@ -159,6 +184,7 @@ describe("the campaign kept as one game of the library", () => {
     await store.settled();
     library.playedElsewhere = false;
     store.save(withFunds(state, 2), step(2));
+    store.leave();
     await store.settled();
     expect(library.saves).toEqual([]);
     expect(troubles.onPlayedElsewhere).toHaveBeenCalledTimes(1);

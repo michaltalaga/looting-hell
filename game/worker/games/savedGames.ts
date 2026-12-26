@@ -88,9 +88,13 @@ export class SavedGames {
     return this.#sql.exec("SELECT step FROM steps WHERE game_id = ? ORDER BY number", id).toArray().map(stepOf);
   }
 
-  /** Replaces a game's summary and state and adds its new steps. A step sent again, as its answer was lost, is no conflict. */
+  /**
+   * Replaces a game's summary and state and adds its new steps. A step sent again, as its answer was lost, is no conflict.
+   * A save that a later one overtook on its way, as may happen when the page is left, changes nothing.
+   */
   save(id: string, game: GameWrite): SaveResult {
     if (game.steps.some((step) => this.#taken(id, step))) return "conflict";
+    if (this.#overtaken(id, game.steps)) return "saved";
     const updated = this.#sql.exec("UPDATE games SET summary = ?, state = ?, updated_at = ? WHERE id = ? RETURNING id", JSON.stringify(game.summary), JSON.stringify(game.state), this.#now(), id).toArray();
     if (updated.length === 0) return "missing";
     this.#keepSteps(id, game.steps);
@@ -132,6 +136,12 @@ export class SavedGames {
   #taken(id: string, step: GameStep): boolean {
     const [row] = this.#sql.exec("SELECT step FROM steps WHERE game_id = ? AND number = ?", id, step.number).toArray();
     return row !== undefined && row["step"] !== JSON.stringify(step);
+  }
+
+  /** Whether steps later than all of these are kept already. */
+  #overtaken(id: string, steps: readonly GameStep[]): boolean {
+    const [row] = this.#sql.exec("SELECT MAX(number) AS last FROM steps WHERE game_id = ?", id).toArray();
+    return steps.length > 0 && steps.every(({ number }) => number < Number(row?.["last"] ?? 0));
   }
 
   #count(): number {

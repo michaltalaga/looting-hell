@@ -14,7 +14,8 @@ export interface SaveTroubles {
 
 /**
  * Keeps the campaign being played as one game in the player's library. Saves go out one at a time, each with the
- * campaign as it is then, whole, and every step made since the last one that went through.
+ * campaign as it is then, whole, and every step made since the last one that went through. A page that is left waits for
+ * nothing, so what then still waits its turn goes out at once (`leave`).
  */
 export class LibraryCampaignStore implements CampaignStore {
   private readonly library: GameLibrary;
@@ -23,6 +24,8 @@ export class LibraryCampaignStore implements CampaignStore {
   private current: CampaignState;
   private unsaved: readonly CampaignStep[] = [];
   private sending: Promise<void> | null = null;
+  /** The number of the last step on its way or through. */
+  private lastSent = 0;
   private stopped = false;
 
   /** Starts from the game as it was loaded. */
@@ -41,6 +44,11 @@ export class LibraryCampaignStore implements CampaignStore {
     this.current = state;
     this.unsaved = [...this.unsaved, step];
     if (!this.stopped) this.sending ??= this.sendUnsaved();
+  }
+
+  /** To be called as the page is left: sends what hasn't been sent, or didn't go through, beside a save still on its way. */
+  leave(): void {
+    if (!this.stopped && this.unsaved.some(({ number }) => number > this.lastSent)) void this.send(this.current, this.unsaved);
   }
 
   /** Those the library has, then any that haven't gone through to it. */
@@ -64,11 +72,14 @@ export class LibraryCampaignStore implements CampaignStore {
 
   /** Sends the campaign with these steps; whether it went through. */
   private async send(state: CampaignState, steps: readonly CampaignStep[]): Promise<boolean> {
+    const throughBefore = this.lastSent;
+    this.lastSent = steps.at(-1)?.number ?? throughBefore;
     try {
       await this.library.save(this.gameId, state, steps);
-      this.unsaved = this.unsaved.slice(steps.length);
+      this.unsaved = this.unsaved.filter((step) => !steps.includes(step));
       return true;
     } catch (error) {
+      this.lastSent = throughBefore;
       if (error instanceof GamePlayedElsewhere) {
         this.stopped = true;
         this.troubles.onPlayedElsewhere();

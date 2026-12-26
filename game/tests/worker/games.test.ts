@@ -101,6 +101,16 @@ describe("a game's steps", () => {
     assert.deepEqual(games.steps(id), [step(1), step(2), step(3)]);
   });
 
+  test("that a later save overtook on its way leave the game as that one saved it", () => {
+    const { games } = savedGames();
+    const id = games.create(played(step(1)))?.id ?? "";
+    games.save(id, played(step(2), step(3)));
+    const before = games.load(id);
+    assert.equal(games.save(id, { ...played(step(2)), state: "older" }), "saved");
+    assert.deepEqual(games.load(id), before);
+    assert.deepEqual(games.steps(id), [step(1), step(2), step(3)]);
+  });
+
   test("past the most kept are left out, and the game is saved all the same", () => {
     const { games } = savedGames();
     const id = games.create(played(step(MAX_STEPS_PER_GAME)))?.id ?? "";

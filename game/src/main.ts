@@ -97,6 +97,12 @@ async function openCamp(app: HTMLElement): Promise<void> {
     { label: "Show statistics", open: () => void game.controller.handle({ type: "showStatistics", of: "campaign" }) },
     { label: "Main menu", open: () => void game.controller.handle({ type: "toMainMenu" }) },
   ];
+  const store = new LibraryCampaignStore(library, gameId, campaign, {
+    onFailure: (error) => console.warn("The game couldn't be saved", error),
+    // Shows the game as it is now, rather than save over what was played in another tab.
+    onPlayedElsewhere: () => window.location.reload(),
+  });
+  window.addEventListener("pagehide", () => store.leave());
   const game = composeGame({
     view: new DomStrategicView(
       app,
@@ -105,11 +111,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
       CAMPAIGN_KITS,
       { options: [new OptionsTray(options, links).element], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },
     ),
-    store: new LibraryCampaignStore(library, gameId, campaign, {
-      onFailure: (error) => console.warn("The game couldn't be saved", error),
-      // Shows the game as it is now, rather than save over what was played in another tab.
-      onPlayedElsewhere: () => window.location.reload(),
-    }),
+    store,
     random,
     timer: new PresenceTimer(document, SYSTEM_CLOCK),
     boardBattles: (injuries) => boardBattles(random, injuries, enterCamp),
