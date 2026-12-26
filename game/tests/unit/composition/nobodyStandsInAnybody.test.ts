@@ -12,6 +12,7 @@ import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibr
 import { pixelArt } from "../../../src/presentation/camp/babylon/campArt";
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import { CampModels } from "../../../src/presentation/camp/babylon/campModels";
+import { neverJumps } from "../../../src/presentation/camp/framePace";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { PICTURES } from "../presentation/camp/campFixtures";
 import { NullStage } from "../presentation/camp/nullStage";
@@ -51,7 +52,7 @@ describe("nobody goes through anybody else or through the chest, as they are dra
       figure: { ...figureOf(`F ${index}`, { name: "Anybody", hireable: true }), leader: index === 0 },
       tag: document.createElement("button"),
     }));
-    const view = bandAtGate({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp, still: () => false })({ look, pictures: PICTURES }, fought, [{ lootId: "gold", pieces: 60 }]);
+    const view = bandAtGate({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp, still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, [{ lootId: "gold", pieces: 60 }]);
     document.body.replaceChildren(view.element);
     while (view.element.dataset["state"] !== "ready") await stage.draw(1, FRAME);
     view.hurry(TIMES);
