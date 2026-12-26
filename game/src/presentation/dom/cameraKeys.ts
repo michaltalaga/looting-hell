@@ -30,7 +30,7 @@ export function movesCamera(code: string): boolean {
   return code in CAMERA_KEYS;
 }
 
-/** Held to see more than a view shows by itself: the ground in a battle, all that can be picked in the camp. Tab is left for a map. */
+/** Held to see more than a view shows by itself: the ground in a battle, all that can be picked in the camp. Not Tab, which is for the next fighter, nor M, kept for a map. */
 export const SHOWS_MORE = "AltLeft";
 
 /** The keys that are down, and how those of the camera move it. */

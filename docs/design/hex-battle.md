@@ -41,7 +41,7 @@ Whoever makes the game may end a battle as they like (Michal, 25 December 2026),
 
 The camera is moved as in the camp, with the same buttons (`camps.md`, "The player looks about freely"), but turns all the way round, as nothing on a battlefield has a bare back. Only the left button gives orders, so none is given by a press meant to turn the view.
 
-Holding left Alt shows the ground: hexes free to walk on in green, closed ones in red, under the lights of the moment. A fighter's own hex stays unlit, and one where an unseen enemy stands shows as free, so the key gives nobody away. Alt is Michal's choice (25 December 2026), as Tab usually opens a map in games. The page keeps Alt, and Alt with the camera's keys, from the browser, whose menu, back and address bar they also are; Firefox may open its menu bar all the same.
+Holding left Alt shows the ground: hexes free to walk on in green, closed ones in red, under the lights of the moment. A fighter's own hex stays unlit, and one where an unseen enemy stands shows as free, so the key gives nobody away. Alt is Michal's choice (25 December 2026); Tab is for the next fighter and M for a map (27 December 2026). The page keeps Alt, and Alt with the camera's keys, from the browser, whose menu, back and address bar they also are; Firefox may open its menu bar all the same.
 
 ## Pixel art (Michal, 22 December 2026: choosing the size)
 
