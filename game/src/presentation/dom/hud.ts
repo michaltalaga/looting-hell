@@ -7,8 +7,6 @@ import { Tray } from "./tray";
 import "./debugTools.css";
 import "./hud.css";
 
-const GOLD_ICON_HEIGHT = 37;
-
 /**
  * What floats over every screen between fights. In the top right corner the band's gold, which opens the ledger, and the
  * options; in the top left one, out of a player's way, what only whoever makes the game is given: debug mode's tools and
@@ -31,7 +29,7 @@ export class Hud {
 
   private fundsTray({ amount, currency, perTurn, ledger, stash }: FundsModel): HTMLElement {
     const face = [
-      goldIcon(GOLD_ICON_HEIGHT, currency),
+      goldIcon("large", currency),
       el("span", { className: "funds-amount", attrs: { "data-testid": "funds" } }, amount),
       el("span", { className: `funds-per-turn tone-${perTurn.tone}`, attrs: { "data-testid": "per-turn", title: perTurn.label } }, `(${perTurn.amount})`),
     ];

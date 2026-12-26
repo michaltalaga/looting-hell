@@ -53,3 +53,24 @@ test("the look of the game is chosen on the title screen or in the camp, and is 
   await page.getByRole("menuitem", { name: "Options" }).click();
   await expect(chosen(looks(page))).toHaveText("Pixel 4");
 });
+
+/** A picture behind an element: how many of the screen's pixels each of its own is wide and high. */
+const pixelsOf = (element: Locator) =>
+  element.evaluate(async (box) => {
+    const picture = new Image();
+    picture.src = getComputedStyle(box).backgroundImage.slice('url("'.length, -'")'.length);
+    await picture.decode();
+    const { width, height } = box.getBoundingClientRect();
+    return [width / picture.naturalWidth, height / picture.naturalHeight];
+  });
+
+test("in pixel art the sign of gold is in pixels as large as the game's, and in 3D it is painted", async ({ page }) => {
+  await startGame(page);
+  const gold = page.getByRole("img", { name: "gold" });
+  for (const size of [2, 3, 4]) {
+    await chooseLook(page, `pixel-${size}`);
+    expect(await pixelsOf(gold)).toEqual([size, size]);
+  }
+  await chooseLook(page, "3d");
+  for (const side of await pixelsOf(gold)) expect(side).toBeLessThan(0.5);
+});

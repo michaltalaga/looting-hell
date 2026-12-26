@@ -16,6 +16,7 @@ import { CloudGameLibrary } from "./infrastructure/storage/cloudGameLibrary";
 import type { ReadModel } from "./presentation/battle/babylon/modelLibrary";
 import { siteModelFiles } from "./presentation/battle/siteModelFiles";
 import { CampStyles } from "./presentation/camp/campStyles";
+import { markLook } from "./presentation/dom/markLook";
 import { noDragging } from "./presentation/dom/noDragging";
 import { DomGamesView } from "./presentation/games/domGamesView";
 import { LOOTING_HELL } from "./themes/lootingHell/lootingHellTheme";
@@ -27,6 +28,7 @@ if (!root) throw new Error("The page has no #app element");
 noDragging(document);
 
 const options = composeOptions(browserSettings(window), window.location.search);
+markLook(document.documentElement, options.look);
 const servedAt = keptAddresses(KEPT_FILES);
 const readModel: ReadModel = (url) => siteModelFiles((address) => window.fetch(servedAt(address))).read(url);
 /** The bands here are drawn as they were in camp. */

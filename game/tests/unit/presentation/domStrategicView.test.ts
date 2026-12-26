@@ -452,7 +452,7 @@ describe("DOM strategic view: the gold", () => {
       const model = modelOf(state);
       view.render(model);
       const gold = root.querySelector(".coffer-toggle");
-      expect(gold?.querySelector("img")?.alt).toBe("gold");
+      expect(gold?.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("gold");
       expect(gold?.textContent).toBe(`500(${model.funds.perTurn.amount})`);
       expect(testId("per-turn").classList).toContain("tone-ember");
     }

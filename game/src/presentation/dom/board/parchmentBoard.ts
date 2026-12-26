@@ -9,7 +9,6 @@ import { paintSheets } from "./sheetPainter";
 import type { MakeCanvas } from "./sheetPainter";
 import "./parchmentBoard.css";
 
-const PRIZE_ICON_SIZE = 20;
 /** How long the sheets seen from across the camp wait for their font, in ms, before they are written in another. */
 const FONT_PATIENCE_MS = 1500;
 
@@ -95,7 +94,7 @@ export class ParchmentBoard implements MissionBoardView {
       { className: `quest-sheet ${className}`, attrs: { "data-mission": mission.missionId, "aria-label": mission.name } },
       el("h2", {}, mission.name),
       picture && el("img", { className: "quest-picture", attrs: { src: picture, alt: "" } }),
-      el("p", { className: "quest-prize" }, goldIcon(PRIZE_ICON_SIZE), el("span", {}, mission.reward.join(" · "))),
+      el("p", { className: "quest-prize" }, goldIcon("small"), el("span", {}, mission.reward.join(" · "))),
       el(
         "p",
         { className: "quest-guards" },

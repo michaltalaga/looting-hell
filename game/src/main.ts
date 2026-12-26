@@ -28,6 +28,7 @@ import { campStyles } from "./composition/campStyles";
 import { CampStyles } from "./presentation/camp/campStyles";
 import { plainCampScene } from "./presentation/camp/plainCampScene";
 import { SteeringHint } from "./presentation/camp/steeringHint";
+import { markLook } from "./presentation/dom/markLook";
 import { noDragging } from "./presentation/dom/noDragging";
 import { afterBattleSounds } from "./presentation/sound/afterBattleSounds";
 import { buildingSounds } from "./presentation/sound/buildingSounds";
@@ -51,6 +52,7 @@ const readModel: ReadModel = (url) => siteModelFiles((address) => fetch(servedAt
 
 const settings = browserSettings(window);
 const options = composeOptions(settings, window.location.search);
+markLook(document.documentElement, options.look);
 const sounds = composeSound(window, options.sound);
 const fetchFromSite = (address: string, init: RequestInit) => window.fetch(address, init);
 const library = new CloudGameLibrary(fetchFromSite);

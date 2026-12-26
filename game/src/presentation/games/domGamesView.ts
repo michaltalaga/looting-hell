@@ -2,7 +2,7 @@ import type { BandMemberModel, GamesIntent, GamesScreenModel, GamesView, GamesVi
 import type { Unsubscribe } from "../../domain/ports/eventBus";
 import { bandTogether, nobodyTogether } from "../camp/bandTogether";
 import type { StandingBand } from "../camp/bandTogether";
-import type { CampStyle, CampStyles } from "../camp/campStyles";
+import type { CampStyles } from "../camp/campStyles";
 import { SideBySide } from "../camp/sideBySide";
 import { el, HOURGLASS_ICON, icon } from "../dom/elements";
 import { goldIcon } from "../dom/goldIcon";
@@ -24,10 +24,8 @@ interface ShownBand {
   readonly standing: StandingBand;
 }
 
-/** What the screen is drawn in: the game's look, and each warband's figures in it. */
-export interface GamesStyle extends Pick<CampStyles, "settingFor"> {
-  readonly chosen: Pick<CampStyle, "id">;
-}
+/** Each warband's figures in the game's look. */
+export type GamesStyle = Pick<CampStyles, "settingFor">;
 
 /** Draws the games screen into a DOM element, its bands and the ground they stand on in the game's look, and reports clicks as intents. */
 export class DomGamesView implements GamesView {
@@ -66,7 +64,7 @@ export class DomGamesView implements GamesView {
   private layout(model: GamesViewModel): HTMLElement {
     return el(
       "div",
-      { className: model.busy ? "app games-app busy" : "app games-app", attrs: { "aria-busy": String(model.busy), "data-look": this.styles.chosen.id } },
+      { className: model.busy ? "app games-app busy" : "app games-app", attrs: { "aria-busy": String(model.busy) } },
       this.logo,
       model.notice ? el("div", { className: "notice", attrs: { role: "alert" } }, model.notice) : null,
       el("main", { className: "games", attrs: { "data-testid": `games-${model.screen.kind}` } }, ...this.screen(model.screen)),
@@ -209,7 +207,7 @@ function facts(funds: string | null, time: string | null): HTMLElement {
   return el(
     "p",
     { className: "troop-facts num" },
-    funds && el("span", { className: "troop-fact gold" }, goldIcon(FACT_ICON_SIZE), funds),
+    funds && el("span", { className: "troop-fact gold" }, goldIcon("small"), funds),
     time && el("span", { className: "troop-fact" }, icon(HOURGLASS_ICON, FACT_ICON_SIZE), time),
   );
 }
