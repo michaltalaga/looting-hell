@@ -84,17 +84,17 @@ function turnsOf(names: readonly string[], node: number) {
   return names.map((name) => ({ name, samplers: [{ input: 5, output: 6 }], channels: [{ sampler: 0, target: { node, path: "rotation" } }] }));
 }
 
-/** A part with no skeleton: one mesh, "blade", this wide (a prop is a wide one). */
-export function tinyPart(width = 0.2): Uint8Array {
+/** A part with no skeleton: one mesh, "blade", this wide (a prop is a wide one), from the ground up, or down for less than 0. */
+export function tinyPart(width = 0.2, top = 0.8): Uint8Array {
   const json = {
     asset: { version: "2.0" },
     scene: 0,
     scenes: [{ nodes: [0] }],
     nodes: [{ name: "blade", mesh: 0 }],
     meshes: [{ name: "blade", primitives: [{ attributes: { POSITION: 0 } }] }],
-    accessors: [{ bufferView: 0, componentType: FLOAT, count: 3, type: "VEC3", min: [0, 0, 0], max: [width, 0.8, 0] }],
+    accessors: [{ bufferView: 0, componentType: FLOAT, count: 3, type: "VEC3", min: [0, Math.min(0, top), 0], max: [width, Math.max(0, top), 0] }],
   };
-  return glb(json, [{ data: triangle(0, 0.8, width), target: ARRAY_BUFFER }]);
+  return glb(json, [{ data: triangle(0, top, width), target: ARRAY_BUFFER }]);
 }
 
 /** A thing joined of pieces into one mesh, a triangle each, side by side, which says whose each triangle is. */

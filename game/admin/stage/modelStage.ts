@@ -459,13 +459,16 @@ function boundsOf(roots: readonly Node[], counted?: (mesh: AbstractMesh) => bool
 
 /**
  * Stands the figures side by side, centred on the origin, each given room for its width. Seen from the
- * front, +X is on the left, so the first figure stands furthest along it.
+ * front, +X is on the left, so the first figure stands furthest along it. What belongs under the ground, such as a hole,
+ * stands on it here, as it couldn't be seen otherwise.
  */
 function standInRow(figures: readonly Shown[]): void {
   const roots = figures.map((shown) => shown.entries[0]?.rootNodes[0] as TransformNode | undefined);
   const spans = roots.map((root) => {
     if (!root) return { centre: 0, width: 0 };
     const { min, max } = root.getHierarchyBoundingVectors(true);
+    const isUnderground = min.y + max.y < 0;
+    if (isUnderground) root.position.y -= min.y;
     return { centre: (min.x + max.x) / 2, width: max.x - min.x };
   });
   const rooms = spans.map((span) => Math.max(SPACING, span.width + GAP));

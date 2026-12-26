@@ -19,6 +19,7 @@ const FILES: Record<string, Uint8Array> = {
   "/part.glb": tinyPart(),
   "/coat.glb": tinyFigure(["coat"], undefined, "stout"),
   "/house.glb": tinyPart(HOUSE_WIDTH),
+  "/hole.glb": tinyPart(HOUSE_WIDTH, -1),
   "/joined.glb": tinyJoined(["hood", "dress", "body", "sash"]),
   "/joined-anew.glb": tinyJoined(["hood", "body"]),
   "/fighter.glb": new Uint8Array(readFileSync(join(import.meta.dirname, "../../../../public", FIGHTER))),
@@ -216,6 +217,11 @@ describe("the model stage", () => {
     const [house, figure] = roots().map((root) => root.getHierarchyBoundingVectors(true));
     expect(house!.min.x).toBeGreaterThan(figure!.max.x);
     expect(house!.max.x - house!.min.x).toBeCloseTo(HOUSE_WIDTH);
+  });
+
+  it("stands what belongs under the ground on it, where it can be seen", async () => {
+    await stage.show([{ model: "/hole.glb" }, { model: "/house.glb" }]);
+    for (const root of roots()) expect(root.getHierarchyBoundingVectors(true).min.y).toBeCloseTo(0);
   });
 
   it("shows a part on its own, framed by the camera", async () => {
