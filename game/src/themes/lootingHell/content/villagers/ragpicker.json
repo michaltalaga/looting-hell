@@ -1,7 +1,8 @@
 {
   "id": "ragpicker",
-  "name": "The Ragpicker",
-  "trade": "Buys rags, bones and boots",
+  "name": "Lijne Claes",
+  "trade": "Ragpicker",
+  "work": "Buys rags, bones and boots",
   "lendsAHand": true,
   "sayings": [
     "Rags, bones, boots. The boots I only take in pairs.",

@@ -69,6 +69,12 @@
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  --lit: var(--gold);
+}
+/* Who lives in the camp but isn't the player's is told apart by a colour, in which their name and they themselves light up. */
+.camp-overlay .villager {
+  --lit: #a2cdae;
+  --glow: rgb(196 242 208);
 }
 .camp-overlay > * {
   position: absolute;
@@ -81,6 +87,14 @@
   font: inherit;
   cursor: pointer;
   pointer-events: auto;
+}
+.plate-trade {
+  display: block;
+  font-family: var(--serif);
+  font-size: 0.82em;
+  line-height: 1.1;
+  text-align: center;
+  opacity: 0.85;
 }
 .plate {
   display: block;
@@ -105,8 +119,8 @@
 .camp-overlay > .pointed .plate,
 .camp-overlay > .selected .plate,
 .all-lit .plate {
-  border-color: var(--gold);
-  color: var(--gold);
+  border-color: var(--lit);
+  color: var(--lit);
 }
 .camp-overlay > :not(.camp-coverings):is(.selected, .pointed, :hover, :focus-visible) {
   z-index: 2000 !important;
@@ -200,7 +214,7 @@
 .camp-plate:focus-visible .plate,
 .camp-figure-button:focus-visible,
 .camp-hire:focus-visible {
-  outline: 2px solid var(--gold);
+  outline: 2px solid var(--lit, var(--gold));
   outline-offset: 2px;
 }
 .camp-hire {

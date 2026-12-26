@@ -1,7 +1,8 @@
 {
   "id": "bonesetter",
-  "name": "The Bonesetter",
-  "trade": "Mends whoever can still be mended",
+  "name": "Cornelis Baert",
+  "trade": "Bonesetter",
+  "work": "Mends whoever can still be mended",
   "sayings": [
     "Two arms, two legs. You would be surprised how rarely I count to four.",
     "Bite on this. No, not yet. I am only cleaning it.",

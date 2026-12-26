@@ -83,6 +83,12 @@ describe("a search of the menu", () => {
     expect([things, strings].map((node) => node?.kind === "branch" && node.openAtFirst)).toEqual([true, false]);
   });
 
+  it("finds a line by what stands after its name too, where the menu says there is something", () => {
+    const instruments = { kind: "records", collection: "instruments" } as const;
+    expect(namesOf(searched(tree([{ ...instruments, detail: "family" }]), "percussion"))).toEqual([["Instruments", "Drum"]]);
+    expect(searched(tree([instruments]), "percussion")).toEqual([]);
+  });
+
   it("for nothing is the whole menu", () => {
     expect(searched(tree(MENU), "  ")).toEqual(tree(MENU));
   });

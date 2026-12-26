@@ -27,7 +27,7 @@ export const MENU: readonly MenuEntry[] = [
     entries: [
       { kind: "records", collection: "warbands", inline: true },
       { kind: "group", label: "All warbands", entries: [{ kind: "comparison", id: "fighter-types" }, { kind: "grid", id: UI_KIT_GRID }] },
-      { kind: "records", collection: VILLAGERS_ID },
+      { kind: "records", collection: VILLAGERS_ID, detail: "trade" },
     ],
   },
   {

@@ -19,11 +19,12 @@ export const VILLAGERS: Collection = {
     fields: [
       { kind: "text", key: "id", label: "Id", hidden: true },
       { kind: "text", key: "name", label: "Name" },
-      { kind: "text", key: "trade", label: "What they do" },
+      { kind: "text", key: "trade", label: "Trade" },
+      { kind: "text", key: "work", label: "What they do" },
       { kind: "texts", key: "sayings", label: "What they say" },
       figureField(),
       { kind: "boolean", key: "lendsAHand", label: "Carries the dead and wounded when nobody in the band can", advanced: true },
     ],
-    blank: (_existing, name) => ({ id: name, name, trade: "", sayings: [] }),
+    blank: (_existing, name) => ({ id: name, name, trade: "", work: "", sayings: [] }),
   },
 };

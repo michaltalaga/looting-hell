@@ -1,7 +1,8 @@
 {
   "id": "smith",
-  "name": "The Smith",
-  "trade": "Beats kettles into cleavers",
+  "name": "Pier Smeets",
+  "trade": "Smith",
+  "work": "Beats kettles into cleavers",
   "sayings": [
     "It was a cauldron. Now it is a cleaver. It cooks just the same.",
     "Hell is good for one thing. The coal is free.",
