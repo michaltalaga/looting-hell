@@ -3,6 +3,7 @@ import { NORMAL, normalOf } from "../../../../admin/lootingHell/uiKit/kitStep.ts
 import { blankPicture, drawn, pixelAt } from "../../../../admin/lootingHell/uiKit/picture.ts";
 import type { Picture, Rgba } from "../../../../admin/lootingHell/uiKit/picture.ts";
 import { CUT_OUT_STEP, cutOut } from "../../../../admin/lootingHell/uiKit/steps/cutOutStep.ts";
+import { DYE_STEP, dyed } from "../../../../admin/lootingHell/uiKit/steps/dyeStep.ts";
 import { FIT_STEP } from "../../../../admin/lootingHell/uiKit/steps/fitStep.ts";
 import { INK_STEP, ON_DARK, ON_PALE } from "../../../../admin/lootingHell/uiKit/steps/inkStep.ts";
 import { SHADOW_ROOM, SHADOW_STEP } from "../../../../admin/lootingHell/uiKit/steps/shadowStep.ts";
@@ -75,6 +76,44 @@ describe("fitting", () => {
   });
 });
 
+describe("dyeing", () => {
+  const RIVET: Rgba = [40, 30, 25, 255];
+  const BLUE: Rgba = [38, 60, 78, 255];
+  /** A strip of this material with a dark rivet near its left end, a lighter crease beyond it and clear corners. */
+  const strip = (paper: Rgba) =>
+    drawn(60, 12, (x, y) => {
+      if ((x === 0 || x === 59) && (y === 0 || y === 11)) return [0, 0, 0, 0];
+      if (Math.hypot(x - 6, y - 6) < 3) return RIVET;
+      return x === 12 ? (paper.map((channel, index) => (index < 3 ? channel * 1.15 : channel)) as unknown as Rgba) : paper;
+    });
+  const hueOf = ([r, g, b]: Rgba) => [r / b, g / b];
+
+  it("gives what the piece is made of the dye, whatever it was, and leaves what fixes it", () => {
+    for (const paper of [[175, 157, 129, 255], [110, 90, 60, 255]] as const) {
+      const piece = dyed(strip(paper), BLUE);
+      const plain = pixelAt(piece, 30, 6);
+      expect(hueOf(plain)[0]).toBeCloseTo(BLUE[0] / BLUE[2], 1);
+      expect(lightness(plain)).toBeCloseTo(lightness(BLUE), -1);
+      const rivet = pixelAt(piece, 6, 6);
+      expect(rivet[0]).toBeGreaterThan(rivet[2]);
+      expect(lightness(rivet)).toBeLessThan(lightness(plain));
+      expect(alphaAt(piece, 0, 0)).toBe(0);
+    }
+  });
+
+  it("lets the creases show through", () => {
+    const piece = dyed(strip([175, 157, 129, 255]), BLUE);
+    expect(lightness(pixelAt(piece, 12, 6))).toBeGreaterThan(lightness(pixelAt(piece, 30, 6)));
+  });
+
+  it("leaves a piece whose component has no dye, and one with nothing in its middle", async () => {
+    const work = workOf(BUTTON, strip([175, 157, 129, 255]));
+    expect(await DYE_STEP.run(work, say)).toBe(work);
+    const empty = blankPicture(8, 8);
+    expect(normalOf(await DYE_STEP.run(workOf({ ...BUTTON, dye: "#263c4e" }, empty), say))).toBe(empty);
+  });
+});
+
 describe("what to write in", () => {
   it("is dark on a pale piece and pale on a dark one, by its middle alone", async () => {
     const framed = (middle: Rgba, rim: Rgba) => drawn(40, 40, (x, y) => (x > 7 && x < 32 && y > 7 && y < 32 ? middle : rim));
@@ -85,7 +124,7 @@ describe("what to write in", () => {
 });
 
 describe("other looks", () => {
-  it("makes a lighter look under the pointer, a darker one pressed and a grey one when it can't be used", async () => {
+  it("makes a lighter look under the pointer, a darker one pressed and a faded one when it can't be used, still of its own colour", async () => {
     const colour: Rgba = [180, 60, 40, 200];
     const work = await STATES_STEP.run(workOf(BUTTON, blankPicture(4, 4, colour)), say);
     expect([...work.pictures.keys()]).toEqual([NORMAL, "hover", "pressed", "disabled"]);
@@ -95,6 +134,7 @@ describe("other looks", () => {
     expect(lightness(look("pressed"))).toBeLessThan(lightness(colour));
     const [r, g, b] = look("disabled");
     expect(Math.max(r, g, b) - Math.min(r, g, b)).toBeLessThan(colour[0] - colour[2]);
+    expect(r).toBeGreaterThan(1.5 * Math.max(g, b));
     for (const name of ["hover", "pressed", "disabled"]) expect(look(name)[3]).toBe(200);
   });
 

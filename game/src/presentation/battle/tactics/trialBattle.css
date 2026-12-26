@@ -19,11 +19,6 @@
 .trial-choices .look-card {
   text-decoration: none;
 }
-.trial-choices .tray-button {
-  padding: 4px 14px;
-  border-radius: 18px;
-  background: rgba(18, 14, 11, 0.85);
-}
 .band-sizes,
 .moods {
   display: flex;

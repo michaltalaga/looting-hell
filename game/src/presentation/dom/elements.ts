@@ -1,9 +1,12 @@
 import type { ActionModel, BadgeModel } from "../../application/view/viewModel";
 import type { Intent } from "../../application/view/intent";
+import { buttonClass } from "./button";
+import type { ButtonMeaning } from "./button";
 import { el } from "./el";
 import { withGold } from "./goldText";
 import { svgDrawing } from "./svgDrawing";
 
+export { button } from "./button";
 export { type Child, type ElementOptions, el } from "./el";
 
 export type Emit = (intent: Intent) => void;
@@ -13,8 +16,13 @@ export function focusKey(intent: unknown): string {
   return JSON.stringify(intent);
 }
 
-/** A real button for an action; disabled ones explain why in their title. */
-export function actionButton<I = Intent>(action: ActionModel<I>, emit: (intent: I) => void, className = "button"): HTMLButtonElement {
+/** A button for an action, in the colour of what it does. `also` are the classes of its place on the screen. */
+export function actionButton<I = Intent>(action: ActionModel<I>, emit: (intent: I) => void, meaning: ButtonMeaning, also = ""): HTMLButtonElement {
+  return bareActionButton(action, emit, buttonClass(meaning, also));
+}
+
+/** A button for an action, looking as its class says; a disabled one explains why in its title. */
+export function bareActionButton<I = Intent>(action: ActionModel<I>, emit: (intent: I) => void, className = ""): HTMLButtonElement {
   const button = el(
     "button",
     {

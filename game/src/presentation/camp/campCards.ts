@@ -1,7 +1,7 @@
 import type { CampScreenModel, ImprovementCardModel, RosterRowModel, TearDownModel } from "../../application/view/viewModel";
 import { adminTools, forAdmin } from "../dom/adminTools";
 import type { Emit } from "../dom/elements";
-import { actionButton, badge, el } from "../dom/elements";
+import { actionButton, badge, bareActionButton, el } from "../dom/elements";
 import { withGold } from "../dom/goldText";
 import { figureSvg } from "../games/figure";
 import type { CampSetting, CampTarget } from "./campScene";
@@ -48,7 +48,7 @@ function buildingCard(card: ImprovementCardModel, emit: Emit): HTMLElement {
   return el(
     "article",
     { className: `card camp-card building-card status-${card.status}`, attrs: { "data-improvement": card.improvementId, "aria-label": card.name } },
-    adminRow(...card.tools.map((tool) => actionButton(tool, emit, ""))),
+    adminRow(...card.tools.map((tool) => bareActionButton(tool, emit))),
     el("div", { className: "card-top" }, el("h3", { className: "fell" }, card.name), el("span", { className: "muted" }, card.kindName)),
     el(
       "div",
@@ -59,13 +59,13 @@ function buildingCard(card: ImprovementCardModel, emit: Emit): HTMLElement {
     el("p", { className: "summary" }, ...withGold(card.summary)),
     card.next && el("p", { className: card.status === "locked" || card.status === "dormant" ? "next warn" : "next" }, ...withGold(card.next)),
     el("p", { className: "muted small" }, ...withGold(card.upkeepLabel)),
-    (card.tearDown ?? card.action) && el("div", { className: "card-foot" }, card.action && actionButton(card.action, emit, "button button-small button-main"), card.tearDown && tearDownButton(card.tearDown, emit)),
+    (card.tearDown ?? card.action) && el("div", { className: "card-foot" }, card.action && actionButton(card.action, emit, "make"), card.tearDown && tearDownButton(card.tearDown, emit)),
   );
 }
 
 /** Pulls the building down at a click; pointed at, it says what else goes with it. */
 function tearDownButton({ action, warning }: TearDownModel, emit: Emit): HTMLButtonElement {
-  const button = actionButton(action, emit, "button button-small");
+  const button = actionButton(action, emit, "destroy");
   if (warning) button.title = warning;
   return button;
 }
@@ -77,7 +77,7 @@ function adminRow(...buttons: readonly HTMLButtonElement[]): HTMLElement | null 
 
 /** `edit` opens the fighter's type in the content editor, where there is one beside the game. */
 function fighterCard(row: RosterRowModel, emit: Emit, { look, pictures }: CampSetting, statuses: StatusFold, edit?: () => void): HTMLElement {
-  const heal = row.action && actionButton(row.action, emit, "button button-small button-main");
+  const heal = row.action && actionButton(row.action, emit, "make");
   const editType = edit && el("button", { attrs: { type: "button", "aria-label": `Edit ${row.figure.role}` }, onClick: edit }, "Edit");
   const status = statuses.render(row, emit);
   return el(
@@ -112,7 +112,7 @@ function hireCard(model: CampScreenModel, emit: Emit): HTMLElement {
     el(
       "div",
       { className: "hires" },
-      ...model.hires.map((hire) => el("div", { className: "hire" }, actionButton(hire.action, emit, "button button-small"), el("span", { className: "muted small" }, ...withGold(hire.wage)))),
+      ...model.hires.map((hire) => el("div", { className: "hire" }, actionButton(hire.action, emit, "make"), el("span", { className: "muted small" }, ...withGold(hire.wage)))),
     ),
   );
 }

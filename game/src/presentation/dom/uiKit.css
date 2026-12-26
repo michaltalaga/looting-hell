@@ -2,7 +2,7 @@
  * The warband's UI kit, worn on top of the game's own look: a rule applies only while the kit has its
  * piece (`kit-<piece>` on the root). `--worn` is the piece's look as a whole `border-image`, torn edge,
  * shadow and all, which the dresser sets (uiKit.ts), and everything written on a piece takes its colours
- * from the piece's two inks. A screen wears the kit by the classes here, within what is marked `in-kit`, so a new one needs no rule of its own.
+ * from the piece's two inks. Buttons wear theirs by themselves (button.css). A screen wears the rest by the classes here, within what is marked `in-kit`, so a new one needs no rule of its own.
  */
 
 /* What wears which piece. */
@@ -18,30 +18,10 @@
   --ink: var(--kit-note-ink);
   --accent: var(--kit-note-accent);
 }
-.kit-button .in-kit :is(.button, .tray-button) {
-  --worn: var(--kit-button-normal);
-  --lit: var(--kit-button-hover, var(--kit-button-normal));
-  --down: var(--kit-button-pressed, var(--kit-button-normal));
-  --off: var(--kit-button-disabled, var(--kit-button-normal));
-  --paper: var(--kit-button-paper, transparent);
-  --ink: var(--kit-button-ink);
-  --accent: var(--kit-button-accent);
-}
-/* What the screen is for: the way into battle, raising a building. */
-.kit-main-button .in-kit :is(.button-primary, .button-main) {
-  --worn: var(--kit-main-button-normal);
-  --lit: var(--kit-main-button-hover, var(--kit-main-button-normal));
-  --down: var(--kit-main-button-pressed, var(--kit-main-button-normal));
-  --off: var(--kit-main-button-disabled, var(--kit-main-button-normal));
-  --paper: var(--kit-main-button-paper, transparent);
-  --ink: var(--kit-main-button-ink);
-  --accent: var(--kit-main-button-accent);
-}
 
 /* How any piece is worn. */
 .kit-card .in-kit .card,
-.kit-note .in-kit :is(.box, .notice),
-.kit-button .in-kit :is(.button, .tray-button) {
+.kit-note .in-kit :is(.box, .notice) {
   border: 0 solid transparent;
   border-image: var(--worn);
   border-radius: 0;
@@ -62,16 +42,6 @@
   --line: color-mix(in srgb, var(--ink) 35%, transparent);
   --line-strong: color-mix(in srgb, var(--ink) 50%, transparent);
 }
-.kit-button .in-kit :is(.button, .tray-button):is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled) {
-  border-image: var(--lit);
-}
-.kit-button .in-kit :is(.button, .tray-button):active:not(:disabled) {
-  border-image: var(--down);
-}
-.kit-button .in-kit .button:disabled {
-  border-image: var(--off);
-  color: color-mix(in srgb, var(--ink) 65%, transparent);
-}
 
 /* Room for what fixes a piece in its corners and at its ends. */
 .kit-card .in-kit .card {
@@ -83,30 +53,6 @@
 /* A sheet of its own, not a line in a screen: its words stand clear of its four nails. */
 .kit-note .in-kit .tactics-banner {
   padding: 30px 60px 34px;
-}
-.kit-button .in-kit :is(.button, .tray-button) {
-  padding: 0 32px;
-  white-space: nowrap;
-}
-/* Its ends keep their size, so a short word needs some strip between them. */
-.kit-button .in-kit .button {
-  min-width: 120px;
-}
-/* Torn ends need more room between two buttons than straight ones. */
-.kit-button .in-kit :is(.status-save, .history-save, .card-foot) {
-  gap: 16px;
-}
-.kit-button .in-kit .history-tray {
-  gap: 18px;
-}
-.kit-button .in-kit .options-links {
-  gap: 12px;
-  margin-top: 8px;
-}
-/* Side by side, they have the tray's width to share. */
-.kit-button .in-kit .options-links .button {
-  min-width: 0;
-  padding: 0 18px;
 }
 
 /* A torn sheet has no straight edge to draw a line along: what is picked glows round its own outline. */
@@ -154,17 +100,6 @@
 .kit-card .in-kit .card .look-panel-cards {
   --gold: #e6c06a;
 }
-/* A box that scrolls cuts off what sticks out of it, so its buttons' torn ends get room inside. */
-.kit-button .in-kit .history-battles {
-  margin: -10px;
-  padding: 10px;
-}
-/* The words under a button stand clear of its shadow. */
-.kit-button .in-kit .hire > .button + * {
-  display: block;
-  margin-top: 6px;
-}
-
 /* The card's box cuts off what reaches past it, so it is wider than the card by a sheet's torn edge and shadow. */
 .kit-card .in-kit .camp-card-slot {
   --round: 20px;

@@ -1,7 +1,7 @@
 import type { RosterRowModel, StatusModel } from "../../application/view/viewModel";
 import { debugChoices } from "../dom/debugChoices";
 import type { Emit } from "../dom/elements";
-import { el } from "../dom/elements";
+import { button, el } from "../dom/elements";
 import { withGold } from "../dom/goldText";
 import "./statusFold.css";
 
@@ -50,18 +50,14 @@ export class StatusFold {
     const isChanged = (status: StatusModel) => isChosen(status) !== status.isOn;
     const buttons = statuses.map((status) => ({ status, button: choiceButton(status, () => choose(status)) }));
     const outcome = el("p", { className: "status-outcome", attrs: { role: "status" } });
-    const save = el("button", {
-      className: "button button-small button-primary",
-      attrs: { type: "button" },
+    const save = button("make", {
       onClick: () => {
         const statusIds = statuses.filter(isChosen).map(({ id }) => id);
         this.draft = null;
         emit({ type: "setStatuses", fighterId, statusIds });
       },
     }, "Save");
-    const discard = el("button", {
-      className: "button button-small button-quiet",
-      attrs: { type: "button" },
+    const discard = button("other", {
       onClick: () => {
         this.draft = null;
         show();

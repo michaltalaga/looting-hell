@@ -298,7 +298,7 @@ export class CampScreen {
 
   /** Leaves for the board of missions, for a player who can't click the one standing in the camp. */
   private toMissions(model: CampScreenModel): HTMLButtonElement {
-    const button = actionButton(model.toMissions, this.emit, "button button-primary button-small camp-to-missions");
+    const button = actionButton(model.toMissions, this.emit, "onward", "camp-to-missions");
     button.append(icon(ARROW_ICON, 18));
     return button;
   }

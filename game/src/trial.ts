@@ -5,7 +5,7 @@ import { browserSplash } from "./composition/browserSplash";
 import { browserSettings } from "./composition/browserSettings";
 import { composeOptions } from "./composition/composeOptions";
 import { battleSplashes, composeSound, hearBattle } from "./composition/composeSound";
-import { dressBattle } from "./composition/dressBattle";
+import { dressBattle } from "./composition/uiKits";
 import { onOwnComputer } from "./infrastructure/ownComputer";
 import { SeededRandom } from "./infrastructure/random/seededRandom";
 import { seedFrom } from "./infrastructure/random/urlSeed";

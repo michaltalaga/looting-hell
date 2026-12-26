@@ -3,12 +3,11 @@ import type { JsonObject } from "../../editor/json.ts";
 import type { Field, Option } from "../../editor/schema.ts";
 
 /** What a warband's interface is made of: every piece is one of these, each drawn from words of its own. */
-export type Material = "sheet" | "button" | "mainButton" | "seal";
+export type Material = "sheet" | "button" | "seal";
 
 export const MATERIALS: readonly (Option & { readonly id: Material })[] = [
   { id: "sheet", label: "Cards and notes" },
   { id: "button", label: "Buttons" },
-  { id: "mainButton", label: "The main button" },
   { id: "seal", label: "Round seals" },
 ];
 
@@ -53,6 +52,5 @@ export function wordsFor(warband: JsonObject, material: Material): MaterialWords
 const PLAIN: Readonly<Record<Material, string>> = {
   sheet: "A blank sheet with worn edges and a small fixing in each corner",
   button: "A short blank plaque with a small fixing at its left end and one at its right end",
-  mainButton: "A short blank plaque in one strong dark colour, with a small fixing at its left end and one at its right end",
   seal: "A round seal with a pressed rim and a plain flat empty face",
 };

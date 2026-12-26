@@ -1,13 +1,9 @@
-import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { band, funds, hires } from "./campPage.ts";
 import { expect, test } from "./fixtures.ts";
-import { leadWarband, OWN_COMPUTER, SEED } from "./newGame.ts";
+import { GAMES_LAYOUT, leadWarband, OWN_COMPUTER, SEED } from "./newGame.ts";
 
 test.use({ draws3d: false, ...OWN_COMPUTER });
-
-/** Layout only, as the other screens of games are compared. */
-const LAYOUT_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("gamesLayout.css", import.meta.url)) };
 
 /** Chooses how the band starts, on the page where a new game's warband is chosen. */
 async function chooseStart(page: Page, start: string) {
@@ -22,7 +18,7 @@ test("a band starts with its leader alone, and gold to recruit the rest", async 
   await chooseStart(page, "Leader only");
   const mob = page.getByRole("article", { name: "Mad Meg's mob" });
   await expect(mob.getByRole("img")).toHaveCount(1);
-  await expect(page).toHaveScreenshot("leader-only.png", LAYOUT_ONLY);
+  await expect(page).toHaveScreenshot("leader-only.png", GAMES_LAYOUT);
   await leadWarband(page, "Mad Meg's mob");
   await expect(band(page)).toHaveCount(1);
   await expect(funds(page)).toHaveText("855");

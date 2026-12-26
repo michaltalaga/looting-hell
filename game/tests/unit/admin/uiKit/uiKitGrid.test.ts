@@ -8,7 +8,7 @@ import { SHARP_PICTURE_FILES } from "../../../../admin/lootingHell/uiKit/sharpPi
 import { UI_KIT_GRID, UI_KIT_GRID_OF, UI_KIT_RECIPE } from "../../../../admin/lootingHell/uiKit/uiKitGrid.ts";
 import { UI_KITS_FOLDER, uiKitMaker } from "../../../../admin/lootingHell/uiKit/uiKitMaker.ts";
 
-const LOOK = { sheet: "torn parchment", button: "a strip of parchment", mainButton: "", seal: "", mood: "grim" };
+const LOOK = { sheet: "torn parchment", button: "a strip of parchment", seal: "", mood: "grim" };
 const BUTTON = { id: "button", name: "Button", description: "a button", madeOf: "button", scaling: "nine-slice", shape: "rectangle", width: 96, height: 48, cornerWidth: 12, cornerHeight: 8, reach: 4, states: { hover: true, pressed: false, disabled: false } };
 const MOB = { id: "mob", name: "The mob", conceptArt: "warbands/mob/concept.jpg", prompt: "a mob", seed: 9, uiLook: LOOK };
 const content = (components: readonly object[] = [BUTTON], warbands: readonly object[] = [MOB]) => new Map([["warbands", warbands], ["ui-components", components]]) as never;

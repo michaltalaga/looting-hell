@@ -201,7 +201,7 @@ test.describe("in a small window, which is drawn faster", () => {
       const leave = banner.getByRole("button", { name: "Count the losses" });
       await expect(leave).toBeVisible(DRAWN);
       await expectToWear(banner, "note-normal");
-      await expectToWear(leave, "main-button-normal");
+      await expectToWear(leave, "button-onward-normal");
       await leave.click();
       const afterBattle = await learnAll(page, DRAWN);
       const fates = { "Mother Geertruy": "dead", "Kaat the Sack": "scarred", "Fat Mayken": "wounded", "Old Trui": "recovered" };

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { BundledUiKits } from "../../../src/presentation/dom/bundledUiKits";
-import { UiKitDresser, kitStyle, orKitOf } from "../../../src/presentation/dom/uiKit";
+import { UiKitDresser, kitStyle, onlyButtons, orKitOf, withButtonsOf } from "../../../src/presentation/dom/uiKit";
 import type { KitPiece, UiKit, UiKits } from "../../../src/presentation/dom/uiKit";
 
 const BUTTON: KitPiece = { scaling: "nine-slice", width: 160, height: 56, cornerWidth: 40, cornerHeight: 20, reach: 6, paper: "#c8bea0", ink: "#201010", accent: "#6b1a10", looks: new Map([["normal", "ui/mob/button/normal.webp"], ["hover", "ui/mob/button/hover.webp"]]) };
@@ -78,6 +78,23 @@ describe("a stand-in for warbands with no kit", () => {
     const kits = orKitOf("mob", { kitFor: (warband) => Promise.resolve(warband === "mob" ? standIn : warband === "saints" ? own : new Map()) });
     expect(await kits.kitFor("saints")).toBe(own);
     expect(await kits.kitFor("beggars")).toBe(standIn);
+  });
+});
+
+describe("buttons lent by another warband's kit", () => {
+  const LENT: KitPiece = { ...BUTTON, ink: "#ffffff" };
+  const kits: UiKits = {
+    kitFor: (warband) => Promise.resolve(new Map(warband === "mob" ? [["button-make", LENT], ["button-other", LENT], ["token", TOKEN]] : warband === "saints" ? [["button-make", BUTTON], ["card", TOKEN]] : [])),
+  };
+
+  it("are the buttons a kit lacks, and nothing else", async () => {
+    const dressed = withButtonsOf("mob", kits);
+    expect(await dressed.kitFor("saints")).toEqual(new Map([["button-make", BUTTON], ["button-other", LENT], ["card", TOKEN]]));
+    expect([...(await dressed.kitFor("beggars")).keys()]).toEqual(["button-make", "button-other"]);
+  });
+
+  it("can be all that is worn", async () => {
+    expect([...(await onlyButtons(kits).kitFor("mob")).keys()]).toEqual(["button-make", "button-other"]);
   });
 });
 

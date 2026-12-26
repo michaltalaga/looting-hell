@@ -123,7 +123,7 @@ describe("DOM strategic view: camp", () => {
     expect(brute.title).toBe(`Too dear: it costs ${MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === "brute")!.cost} gold and you have 20 gold.`);
     expect(button("Hire a rioter").hasAttribute("title")).toBe(true);
     open('[data-plot="bell-of-alarms"]');
-    expect(root.querySelectorAll('[data-improvement="bell-of-alarms"] .button-main'), "it can't be raised any higher").toHaveLength(0);
+    expect(root.querySelectorAll('[data-improvement="bell-of-alarms"] .button-make'), "it can't be raised any higher").toHaveLength(0);
   });
 
   it("shows healing and badges", async () => {

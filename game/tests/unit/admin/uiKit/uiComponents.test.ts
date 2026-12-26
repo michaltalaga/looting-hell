@@ -11,7 +11,8 @@ describe("the UI component catalogue", () => {
   });
 
   it("reads a component's record, with only the looks it has", () => {
-    expect(uiComponentOf(WINDOW)).toEqual({ id: "window", description: "a wide rectangle", madeOf: "sheet", scaling: "nine-slice", shape: "rectangle", width: 256, height: 128, cornerWidth: 90, cornerHeight: 40, reach: 6, states: ["hover", "disabled"] });
+    expect(uiComponentOf(WINDOW)).toEqual({ id: "window", description: "a wide rectangle", madeOf: "sheet", scaling: "nine-slice", shape: "rectangle", width: 256, height: 128, cornerWidth: 90, cornerHeight: 40, reach: 6, dye: null, states: ["hover", "disabled"] });
+    expect(uiComponentOf({ ...WINDOW, dye: "#ac7a2e" }).dye).toBe("#ac7a2e");
   });
 
   it("ignores the corners of a piece that isn't cut into nine parts, and reads missing looks as none", () => {
@@ -27,6 +28,7 @@ describe("the UI component catalogue", () => {
     ["a size that isn't whole", { ...WINDOW, height: 12.5 }],
     ["corners that meet in the middle", { ...WINDOW, cornerHeight: 64 }],
     ["an unknown material", { ...WINDOW, madeOf: "cheese" }],
+    ["a dye that is no colour", { ...WINDOW, dye: "yellow" }],
     ["a reach that isn't a size", { ...WINDOW, reach: -1 }],
   ])("refuses a component with %s", (_what, record) => {
     expect(() => uiComponentOf(record)).toThrow();

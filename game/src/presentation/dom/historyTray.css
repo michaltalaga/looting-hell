@@ -1,6 +1,6 @@
 .history-save {
   display: flex;
-  gap: 8px;
+  gap: 18px;
 }
 .history-save .button {
   flex-shrink: 0;
@@ -20,4 +20,7 @@
   flex-shrink: 0;
   overflow-y: auto;
   max-height: 40dvh;
+  /* What scrolls is cut off at its box, so its buttons' torn ends get room inside. */
+  margin: -10px;
+  padding: 10px;
 }

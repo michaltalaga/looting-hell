@@ -32,7 +32,7 @@ export class ParchmentBoard implements MissionBoardView {
       { className: "quest-board", attrs: { "data-testid": "board-screen", "aria-label": model.heading, tabindex: "-1" } },
       el("h1", { className: "fell quest-board-name" }, model.heading),
       sheets,
-      actionButton(model.back, emit, "button button-quiet quest-board-back"),
+      actionButton(model.back, emit, "other", "quest-board-back"),
     );
     let beside: (at: Point) => void = () => undefined;
     open.closeFrom(element, (at) => beside(at));
@@ -86,7 +86,7 @@ export class ParchmentBoard implements MissionBoardView {
       el("p", { className: "quest-tale" }, mission.description),
       guards(mission),
       !action.enabled && action.reason && el("p", { className: "quest-refusal" }, action.reason),
-      actionButton(action, emit, "button button-primary quest-take"),
+      actionButton(action, emit, "onward"),
     );
   }
 

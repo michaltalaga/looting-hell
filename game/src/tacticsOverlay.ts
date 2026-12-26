@@ -3,7 +3,7 @@ import type { PickedInjury } from "./application/debug/endByHand";
 import { boardLookIn } from "./composition/boardLooks";
 import { trialLooks } from "./composition/composeTrial";
 import { composeTactics } from "./composition/composeTactics";
-import { dressBattle } from "./composition/dressBattle";
+import { dressBattle } from "./composition/uiKits";
 import type { PlayerOptions } from "./application/options/playerOptions";
 import type { SoundPlayer } from "./application/sound/soundPlayer";
 import { hearBattle } from "./composition/composeSound";

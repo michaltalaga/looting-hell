@@ -50,6 +50,8 @@ export interface UiComponent {
   readonly cornerHeight: number;
   /** How far it reaches past the edge of what wears it, in pixels, so a torn edge never leaves a gap. */
   readonly reach: number;
+  /** The colour it is dyed, as `#rrggbb`, where its colour says something the same for every warband, as a button's does; null to keep its material's own. */
+  readonly dye: string | null;
   readonly states: readonly PieceState[];
 }
 
@@ -58,6 +60,7 @@ const MAX_PIXELS = 1024;
 const MIN_PIXELS = 16;
 const MIN_CORNER = 2;
 const MAX_REACH = 64;
+const IS_COLOUR = /^#[0-9a-f]{6}$/i;
 const BLANK_SIZE = 256;
 const BLANK_CORNER = 48;
 const BLANK_REACH = 8;
@@ -90,6 +93,7 @@ export const UI_COMPONENTS: Collection = {
       { kind: "number", key: "cornerWidth", label: "Corner width (pixels)", min: MIN_CORNER, max: MAX_PIXELS / 2, hidden: true },
       { kind: "number", key: "cornerHeight", label: "Corner height (pixels)", min: MIN_CORNER, max: MAX_PIXELS / 2, hidden: true },
       { kind: "number", key: "reach", label: "Reaches past the edge (pixels)", min: 0, max: MAX_REACH, hidden: true },
+      { kind: "text", key: "dye", label: "Dyed (as #rrggbb)", hidden: true },
       { kind: "group", key: "states", label: "Other looks", fields: PIECE_STATES.map((state) => ({ kind: "boolean", key: state.id, label: state.label })), hidden: true },
     ],
     blank: (existing, name) => ({
@@ -130,8 +134,16 @@ export function uiComponentOf(record: Json): UiComponent {
     cornerWidth: corner("cornerWidth", width),
     cornerHeight: corner("cornerHeight", height),
     reach: whole(record["reach"], 0, MAX_REACH, "reach"),
+    dye: dyeOf(record["dye"]),
     states: PIECE_STATES.map((state) => state.id).filter((state) => states[state] === true),
   };
+}
+
+function dyeOf(value: Json | undefined): string | null {
+  const dye = textOf(value).trim();
+  if (!dye) return null;
+  if (!IS_COLOUR.test(dye)) throw new Error("The component's dye must be a colour as #rrggbb");
+  return dye;
 }
 
 function optionOf<T extends string>(options: readonly (Option & { readonly id: T })[], value: Json | undefined, what: string): T {

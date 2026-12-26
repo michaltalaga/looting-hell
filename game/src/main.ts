@@ -22,10 +22,9 @@ import { LibraryCampaignStore } from "./infrastructure/storage/libraryCampaignSt
 import { ParchmentBoard } from "./presentation/dom/board/parchmentBoard";
 import { TELLING_PACES } from "./presentation/afterBattle/tellingPaces";
 import { DomStrategicView } from "./presentation/dom/domStrategicView";
-import { BundledUiKits } from "./presentation/dom/bundledUiKits";
 import { MISSION_PICTURES } from "./themes/lootingHell/missionPictures";
-import { UI_KIT_NOTES, UI_KIT_PICTURES } from "./themes/lootingHell/uiKits";
 import { campStyles } from "./composition/campStyles";
+import { CAMPAIGN_KITS } from "./composition/uiKits";
 import { CampStyles } from "./presentation/camp/campStyles";
 import { plainCampScene } from "./presentation/camp/plainCampScene";
 import { SteeringHint } from "./presentation/camp/steeringHint";
@@ -103,7 +102,7 @@ async function openCamp(app: HTMLElement): Promise<void> {
       app,
       { styles, standIn: plainCampScene, hear: buildingSounds(sounds, () => performance.now() / 1000), hint: new SteeringHint(settings), ...editing },
       new ParchmentBoard(MISSION_PICTURES, missionSheets(options.look)),
-      new BundledUiKits(UI_KIT_NOTES, UI_KIT_PICTURES),
+      CAMPAIGN_KITS,
       { options: [new OptionsTray(options, links).element], announce: afterBattleSounds(sounds), pace: new ChoiceOption(settings, PACE_AFTER_BATTLE, TELLING_PACES) },
     ),
     store: new LibraryCampaignStore(library, gameId, campaign, {

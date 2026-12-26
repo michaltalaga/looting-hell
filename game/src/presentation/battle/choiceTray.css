@@ -2,24 +2,6 @@
 .choice-tray {
   position: relative;
 }
-.tray-button {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 5px 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 4px;
-  background: var(--card);
-  color: var(--body);
-  font: inherit;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.tray-button:hover,
-.tray-button.open {
-  border-color: var(--gold);
-  color: var(--text);
-}
 .tray-label {
   color: var(--muted);
   font-size: 0.85rem;

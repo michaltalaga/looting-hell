@@ -1,0 +1,89 @@
+/*
+ * Every button of the game (`button.ts`): one strip of the warband's own material, in a colour that says what a click
+ * does. The strips are the UI kit's (`button-<meaning>`), whose looks and inks the dresser sets as variables (uiKit.ts);
+ * what stands after a comma here is worn only where no kit is.
+ */
+.button-onward {
+  --worn: var(--kit-button-onward-normal, none);
+  --lit: var(--kit-button-onward-hover, var(--worn));
+  --down: var(--kit-button-onward-pressed, var(--worn));
+  --off: var(--kit-button-onward-disabled, var(--worn));
+  --paper: var(--kit-button-onward-paper, #ac7a2e);
+  --ink: var(--kit-button-onward-ink, #1d130c);
+  --accent: var(--kit-button-onward-accent, var(--ink));
+}
+.button-make {
+  --worn: var(--kit-button-make-normal, none);
+  --lit: var(--kit-button-make-hover, var(--worn));
+  --down: var(--kit-button-make-pressed, var(--worn));
+  --off: var(--kit-button-make-disabled, var(--worn));
+  --paper: var(--kit-button-make-paper, #263c4e);
+  --ink: var(--kit-button-make-ink, #f0dcc4);
+  --accent: var(--kit-button-make-accent, #e0b868);
+}
+.button-destroy {
+  --worn: var(--kit-button-destroy-normal, none);
+  --lit: var(--kit-button-destroy-hover, var(--worn));
+  --down: var(--kit-button-destroy-pressed, var(--worn));
+  --off: var(--kit-button-destroy-disabled, var(--worn));
+  --paper: var(--kit-button-destroy-paper, #62100e);
+  --ink: var(--kit-button-destroy-ink, #f0dcc4);
+  --accent: var(--kit-button-destroy-accent, #e0b868);
+}
+.button-other {
+  --worn: var(--kit-button-other-normal, none);
+  --lit: var(--kit-button-other-hover, var(--worn));
+  --down: var(--kit-button-other-pressed, var(--worn));
+  --off: var(--kit-button-other-disabled, var(--worn));
+  --paper: var(--kit-button-other-paper, #3e342a);
+  --ink: var(--kit-button-other-ink, #f0dcc4);
+  --accent: var(--kit-button-other-accent, #e0b868);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  /* Its ends keep their size, so a short word needs some strip between them, and none may lie on what fixes it there. */
+  min-width: 148px;
+  min-height: 44px;
+  padding: 0 34px;
+  border: 0 solid transparent;
+  border-image: var(--worn);
+  /* Its plain colour within its torn edges. A browser that draws a page at 125% leaves a hair's breadth between the parts a picture is cut into, and what is behind would show there as lines. */
+  background: linear-gradient(var(--paper), var(--paper)) center / calc(100% - 6px) calc(100% - 6px) no-repeat;
+  color: var(--ink);
+  --text: var(--ink);
+  --body: var(--ink);
+  --muted: color-mix(in srgb, var(--ink) 74%, transparent);
+  --gold: var(--accent);
+  font-family: var(--serif, Grenze, Georgia, serif);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-shadow: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.button-onward {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.button:is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled) {
+  border-image: var(--lit);
+}
+.button:active:not(:disabled) {
+  border-image: var(--down);
+}
+/* It keeps its colour, faded: what it would do is still to be seen. */
+.button:disabled {
+  border-image: var(--off);
+  color: color-mix(in srgb, var(--ink) 60%, transparent);
+  cursor: not-allowed;
+}
+.button:focus-visible {
+  outline: 2px solid #e6c06a;
+  outline-offset: 2px;
+}

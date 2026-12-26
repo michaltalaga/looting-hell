@@ -38,7 +38,7 @@ export class Hud {
   }
 
   private debugTray(model: DebugModel, emit: Emit): HTMLElement {
-    return this.debug.render(model.heading, [adminMark()], model.actions.map((action) => actionButton(action, emit, "button button-small")));
+    return this.debug.render(model.heading, [adminMark()], model.actions.map((action) => actionButton(action, emit, "other")));
   }
 }
 

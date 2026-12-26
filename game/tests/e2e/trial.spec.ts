@@ -17,7 +17,7 @@ const BIGGER_BAND = 20;
 const PHONE = { width: 412, height: 839 };
 const PHONE_ON_ITS_SIDE = { width: 863, height: 360 };
 /** What a player must be able to see and tap at once, whatever the screen. */
-const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar .fight-button", ".band-sizes", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first"];
+const CONTROLS = [".battle-look-slot button", ".options-toggle", ".battle-bar .button-onward", ".band-sizes", ".moods", ".place-picker button", "[data-testid=frame-rate]", ".battle-hint", ".tactics .side-slot.first"];
 /** How far a fighter near the middle of the screen may move, in pixels, when 3D gives way to flat pixels: 3D draws near things larger, those don't. */
 const PERSPECTIVE = 40;
 /** The same for pixels with perspective, which show what 3D does, but in art pixels, 3 wide. */
@@ -205,7 +205,7 @@ test.describe("frame by frame, on a clock of its own", () => {
     await expectOnScreen(page, page.getByRole("img", { name: "Defeat" }));
     await expectOnScreen(page, page.getByTestId("banner"));
     await expectToWear(page.getByTestId("banner"), "note-normal");
-    await expectToWear(leave, "main-button-normal");
+    await expectToWear(leave, "button-onward-normal");
     await expect(page).toHaveScreenshot("ending-defeat.png", LAYOUT_ONLY);
 
     await leave.click();

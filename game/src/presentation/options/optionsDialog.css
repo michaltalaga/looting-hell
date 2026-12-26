@@ -25,20 +25,7 @@
 .options-dialog .options-panel {
   padding: 16px 24px;
 }
-.options-done {
-  display: block;
+.options-dialog > .button {
+  display: flex;
   margin: 0 auto 20px;
-  padding: 9px 28px;
-  border: 1px solid #8a6a35;
-  border-radius: 5px;
-  background: #3a2c18;
-  color: #f2dfae;
-  font: inherit;
-  cursor: pointer;
-}
-.options-done:hover,
-.options-done:focus-visible {
-  border-color: #e6c06a;
-  background: #4c3a1f;
-  outline: none;
 }

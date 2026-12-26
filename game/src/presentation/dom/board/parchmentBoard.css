@@ -42,10 +42,6 @@
   font-size: 2.6rem;
   text-shadow: 0 2px 0 #000, 0 0 18px #000;
 }
-/* It lies on wood: a kit's own button brings its own ground. */
-.quest-board-back {
-  background-color: rgb(18 14 11 / 0.82);
-}
 .quest-sheets {
   display: flex;
   flex-wrap: wrap;

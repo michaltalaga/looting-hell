@@ -49,10 +49,13 @@ function sentence(words: string): string {
   return `${words.trim().replace(/[.\s]+$/, "")}.`;
 }
 
+/** What a piece is drawn as: those told apart by their dye alone are one drawing, dyed afterwards. */
+const drawnAs = ({ id, madeOf, dye }: UiComponent): string => (dye === null ? id : madeOf);
+
 /** A seed of the warband's own for each piece and try: the same words, piece and try draw the same picture again. */
 export function drawSeed(work: PieceWork): number {
   let seed = (work.style.seed + work.steer.variation * SEED_PER_VARIATION) % SEED_RANGE;
-  for (const letter of work.component.id) seed = (seed * 31 + letter.charCodeAt(0)) % SEED_RANGE;
+  for (const letter of drawnAs(work.component)) seed = (seed * 31 + letter.charCodeAt(0)) % SEED_RANGE;
   return seed;
 }
 
@@ -89,7 +92,7 @@ export function drawStep(ai: AiJobs, files: PictureFiles, jobKey: (input: unknow
 
   async function drawnOn(ground: GroundColour, work: PieceWork, folder: string, say: (line: string) => void): Promise<Picture> {
     const input = { prompt: drawPrompt(work, ground), negativePrompt: NEGATIVE, ...drawnSize(work.component), seed: drawSeed(work) };
-    const [result] = await ai.run({ kind: "image.generate", model: DRAW_MODEL, todos: [{ input }], tags: ["ui", work.component.id], key: jobKey({ model: DRAW_MODEL, input }) }, folder, say);
+    const [result] = await ai.run({ kind: "image.generate", model: DRAW_MODEL, todos: [{ input }], tags: ["ui", drawnAs(work.component)], key: jobKey({ model: DRAW_MODEL, input }) }, folder, say);
     if (!result || "failed" in result) throw new Error(`The drawing failed: ${result && "failed" in result ? result.failed : "no result"}`);
     const [file] = result.files;
     if (!file) throw new Error("AI drew no picture");

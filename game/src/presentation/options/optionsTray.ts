@@ -1,5 +1,5 @@
 import type { OfferedOptions } from "../../application/options/playerOptions";
-import { el } from "../dom/elements";
+import { button, el } from "../dom/elements";
 import { optionsIcon } from "../dom/paintedIcons";
 import { Tray } from "../dom/tray";
 import { OptionsPanel } from "./optionsPanel";
@@ -33,7 +33,7 @@ export class OptionsTray {
       this.tray.close();
       open();
     };
-    return el("button", { className: "button button-small", attrs: { type: "button" }, onClick: follow }, label);
+    return button("other", { onClick: follow }, label);
   }
 
   dispose(): void {

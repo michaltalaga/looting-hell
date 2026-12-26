@@ -5,7 +5,8 @@ import type { StandingBand } from "../camp/bandTogether";
 import type { CampStyles } from "../camp/campStyles";
 import { SideBySide } from "../camp/sideBySide";
 import { adminTools, forAdmin } from "../dom/adminTools";
-import { el, HOURGLASS_ICON, icon } from "../dom/elements";
+import type { ButtonMeaning } from "../dom/button";
+import { button, el, HOURGLASS_ICON, icon } from "../dom/elements";
 import { withGold } from "../dom/goldText";
 import { logo } from "../dom/logo";
 import { optionSwitch } from "../dom/optionSwitch";
@@ -80,20 +81,20 @@ export class DomGamesView implements GamesView {
         return [
           el("h1", { className: "fell games-heading" }, "Your games"),
           el("p", { className: "games-problem" }, screen.message),
-          el("div", { className: "games-actions" }, this.button("Try again", { type: "retry" }, "button button-primary"), this.button("Main menu", { type: "back" }, "button button-quiet")),
+          el("div", { className: "games-actions" }, this.button("onward", "Try again", { type: "retry" }), this.button("other", "Main menu", { type: "back" })),
         ];
       case "list":
         return [
           el("h1", { className: "fell games-heading" }, "Your games"),
-          ...(screen.guestNote ? [el("div", { className: "guest-note" }, el("p", {}, screen.guestNote), this.button("Sign in", { type: "signIn" }))] : []),
+          ...(screen.guestNote ? [el("div", { className: "guest-note" }, el("p", {}, screen.guestNote), this.button("other", "Sign in", { type: "signIn" }))] : []),
           screen.games.length > 0 ? inLine(screen.games.map((game) => this.savedGame(game))) : el("p", { className: "games-waiting" }, "No warband of yours stands before Hell yet."),
-          el("div", { className: "games-actions" }, this.button("New game", { type: "newGame" }), this.button("Main menu", { type: "back" }, "button button-quiet")),
+          el("div", { className: "games-actions" }, this.button("make", "New game", { type: "newGame" }), this.button("other", "Main menu", { type: "back" })),
         ];
       case "choose":
         return [
           el("h1", { className: "fell games-heading" }, "Choose your warband"),
           inLine(screen.warbands.map((warband) => this.warband(warband))),
-          el("div", { className: "games-actions" }, this.button("Back", { type: "back" }, "button button-quiet"), screen.starts && this.starts(screen.starts)),
+          el("div", { className: "games-actions" }, this.button("other", "Back", { type: "back" }), screen.starts && this.starts(screen.starts)),
         ];
     }
   }
@@ -103,12 +104,12 @@ export class DomGamesView implements GamesView {
     const actions = game.confirmingDelete
       ? [
         el("p", { className: "ember" }, "Delete this game for good?"),
-        this.button("Delete", { type: "delete", gameId: game.gameId }, "button button-danger"),
-        this.button("Keep", { type: "keep" }, "button button-quiet"),
+        this.button("destroy", "Delete", { type: "delete", gameId: game.gameId }),
+        this.button("other", "Keep", { type: "keep" }),
       ]
       : [
-        this.button("Continue", goOn, "button button-primary"),
-        this.button("Delete", { type: "askDelete", gameId: game.gameId }, "button button-quiet", `Delete ${game.warbandName}`),
+        this.button("onward", "Continue", goOn),
+        this.button("destroy", "Delete", { type: "askDelete", gameId: game.gameId }, `Delete ${game.warbandName}`),
       ];
     return el(
       "article",
@@ -145,7 +146,7 @@ export class DomGamesView implements GamesView {
         el("p", { className: "small" }, warband.rosterLabel),
         el("ul", { className: "troop-abilities small" }, ...warband.abilities.map(({ name, rule }) => el("li", {}, el("span", { className: "troop-ability" }, name), ...withGold(` ${rule}`)))),
       ),
-      el("div", { className: "troop-actions" }, this.button(warband.chooseLabel, pick, "button button-primary")),
+      el("div", { className: "troop-actions" }, this.button("onward", warband.chooseLabel, pick)),
     );
   }
 
@@ -172,18 +173,17 @@ export class DomGamesView implements GamesView {
     );
   }
 
-  private button(label: string, intent: GamesIntent, className = "button", accessibleName?: string): HTMLButtonElement {
-    const button = el(
-      "button",
+  private button(meaning: ButtonMeaning, label: string, intent: GamesIntent, accessibleName?: string): HTMLButtonElement {
+    const made = button(
+      meaning,
       {
-        className,
-        attrs: { type: "button", "data-focus": JSON.stringify(intent), ...(accessibleName ? { "aria-label": accessibleName } : {}) },
+        attrs: { "data-focus": JSON.stringify(intent), ...(accessibleName ? { "aria-label": accessibleName } : {}) },
         onClick: () => this.emit(intent),
       },
       label,
     );
-    button.disabled = this.busy;
-    return button;
+    made.disabled = this.busy;
+    return made;
   }
 }
 

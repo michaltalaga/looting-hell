@@ -1,7 +1,7 @@
 import type { AftermathScreenModel, FallenModel, Fate, VeteranModel } from "../../application/view/viewModel";
 import type { CampStyles } from "../camp/campStyles";
 import type { Emit } from "../dom/elements";
-import { ARROW_ICON, actionButton, el, icon } from "../dom/elements";
+import { ARROW_ICON, actionButton, button, el, icon } from "../dom/elements";
 import "../camp/camp.css";
 import "./afterBattle.css";
 import type { AfterBattleListener } from "./afterBattleMoments";
@@ -81,7 +81,7 @@ export class AfterBattleScreen {
     this.fallen = new Map(model.fallen.map((fighter) => [fighter.fighterId, new FateTag(fighter, () => void this.ask(fighter))]));
     this.tags = new Map<string, FighterTag>([...this.fallen, ...model.standing.map((fighter): [string, FighterTag] => [fighter.fighterId, new NameTag(fighter)])]);
     this.takings = new Takings(model);
-    this.onward = actionButton(model.continue, emit, "button button-primary");
+    this.onward = actionButton(model.continue, emit, "onward");
     this.onward.append(icon(ARROW_ICON, 18));
     const eyebrow = () => el("span", { className: "eyebrow" }, model.mission ?? "The fight is over");
     this.head = el("header", { className: "after-battle-title" }, eyebrow(), el("h1", { className: `fell outcome outcome-${model.outcome}` }, model.title), el("p", {}, model.summary), el("p", { className: "muted" }, model.fellLabel));
@@ -278,8 +278,8 @@ export class AfterBattleScreen {
     this.view?.hurry(times);
     this.element.classList.toggle("hurried", hurried);
     this.speed.replaceChildren(
-      el("button", { className: "button button-small button-quiet", attrs: { type: "button", "aria-pressed": String(hurried) }, onClick: () => this.choosePace(hurried ? USUAL_PACE.id : FASTER_PACE.id) }, "Faster"),
-      el("button", { className: "button button-small button-quiet", attrs: { type: "button" }, onClick: () => this.skip() }, "Skip"),
+      button("other", { attrs: { "aria-pressed": String(hurried) }, onClick: () => this.choosePace(hurried ? USUAL_PACE.id : FASTER_PACE.id) }, "Faster"),
+      button("other", { onClick: () => this.skip() }, "Skip"),
     );
   }
 

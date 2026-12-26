@@ -79,6 +79,11 @@ export function mix(from: Rgba, to: Rgba, amount: number): Rgba {
   return [0, 1, 2, 3].map((channel) => from[channel] + (to[channel] - from[channel]) * amount) as unknown as Rgba;
 }
 
+/** How light a colour is as it is stored, 0 to 255: what to go by in changing one colour into another. */
+export function lightness([r, g, b]: Rgba): number {
+  return 0.299 * r + 0.587 * g + 0.114 * b;
+}
+
 /** How light a colour looks, 0 to 1 (relative luminance of sRGB, as WCAG measures contrast). */
 export function luminance(colour: Rgba): number {
   const [r, g, b] = colour.map((channel) => linear(channel / 255));
@@ -123,6 +128,11 @@ export interface Box {
   readonly y: number;
   readonly width: number;
   readonly height: number;
+}
+
+/** The middle half of a picture, each way: what it is made of, without its edges and what fixes it. */
+export function middleHalf({ width, height }: Picture): Box {
+  return { x: Math.floor(width / 4), y: Math.floor(height / 4), width: Math.ceil(width / 2), height: Math.ceil(height / 2) };
 }
 
 /** The part of the picture inside the box. */

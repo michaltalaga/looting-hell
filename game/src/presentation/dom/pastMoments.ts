@@ -18,7 +18,7 @@ export function foldedMoments<I>(label: string, models: readonly PastMomentModel
 
 function pastMoment<I>({ label, at, outcome, actions }: PastMomentModel<I>, emit: (intent: I) => void): HTMLElement {
   const buttons = actions.map((action) => {
-    const button = actionButton(action, emit, "button button-small button-quiet");
+    const button = actionButton(action, emit, "other");
     button.setAttribute("aria-label", `${action.label}: ${label}`);
     return button;
   });

@@ -2,7 +2,7 @@ import type { TacticalIntent } from "../../../application/battle/tactics/tactica
 import type { EndByHandModel, EndChoice, PickedFate } from "../../../application/debug/endByHand";
 import { adminMark, adminTray } from "../../dom/adminTools";
 import { debugChoices } from "../../dom/debugChoices";
-import { el } from "../../dom/elements";
+import { button, el } from "../../dom/elements";
 import "./endTray.css";
 
 /**
@@ -23,7 +23,7 @@ export class EndTray {
 
   constructor(emit: (intent: TacticalIntent) => void) {
     this.emit = emit;
-    this.end = el("button", { className: "button button-primary", attrs: { type: "button" }, onClick: () => emit({ type: "endByHand" }) });
+    this.end = button("onward", { onClick: () => emit({ type: "endByHand" }) });
   }
 
   get element(): HTMLElement {

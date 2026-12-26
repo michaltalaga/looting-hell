@@ -102,7 +102,7 @@
 .after-battle-speed {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 20px;
 }
 .after-battle-speed {
   grid-column: 3;
@@ -113,13 +113,6 @@
 .after-battle-speed [aria-pressed="true"] {
   box-shadow: 0 0 0 2px var(--gold), 0 0 14px 2px rgb(240 180 80 / 0.55);
 }
-.after-battle :is(.after-battle-onward, .after-battle-speed) .button {
-  background-color: rgb(23 18 14 / 0.86);
-}
-.after-battle .button-primary.button-primary {
-  background-color: var(--ember);
-}
-
 /* What the battle brought: bare over the chest it lands in, as the gold is in the corner. It is there from the start, so that the relics' pictures are taken before anybody throws one in. */
 .after-battle .takings {
   position: relative;
@@ -569,6 +562,7 @@
   }
   [data-phase="known"] .after-battle-foot {
     flex-wrap: wrap;
+    row-gap: 18px;
   }
   /* The title stands under the gold and the options, on a shade of its own. */
   .after-battle-title {
@@ -590,7 +584,7 @@
     text-align: center;
   }
   .after-battle-view.in-pictures {
-    inset: 190px 12px 150px;
+    inset: 190px 12px 158px;
     grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
   }
   .after-battle:has(.succession) .in-pictures {

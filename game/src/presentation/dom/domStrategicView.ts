@@ -12,7 +12,7 @@ import type { CampStyles } from "../camp/campStyles";
 import { MusterScreen } from "../muster/musterScreen";
 import type { MissionBoardView } from "./board/missionBoardView";
 import type { Emit } from "./elements";
-import { el, focusKey } from "./elements";
+import { button, el, focusKey } from "./elements";
 import { withGold } from "./goldText";
 import { Hud } from "./hud";
 import { statisticsSheet } from "../statistics/statisticsSheet";
@@ -150,15 +150,7 @@ export class DomStrategicView implements StrategicView {
       "div",
       { className: "notice toast", attrs: { role: "alert" } },
       el("span", {}, ...withGold(text)),
-      el(
-        "button",
-        {
-          className: "button button-small button-quiet",
-          attrs: { type: "button" },
-          onClick: () => this.emit({ type: "dismissNotice" }),
-        },
-        "Dismiss",
-      ),
+      button("other", { onClick: () => this.emit({ type: "dismissNotice" }) }, "Dismiss"),
     );
   }
 

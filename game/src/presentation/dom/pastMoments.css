@@ -1,12 +1,12 @@
 /* The way back to earlier moments, of the campaign in the HUD and of a battle in its bar, for whoever is making the game. */
 .history-tray {
   width: min(480px, calc(100vw - 16px));
-  gap: 12px;
+  gap: 18px;
 }
 .history-moments {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -20,7 +20,12 @@
 .history-actions {
   display: flex;
   flex-shrink: 0;
-  gap: 6px;
+  gap: 16px;
+}
+/* On every line of a long list, so no wider than its words. */
+.history-actions .button {
+  min-width: 0;
+  padding: 0 26px;
 }
 .history-folded summary {
   color: var(--muted);

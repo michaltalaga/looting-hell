@@ -233,7 +233,7 @@ h3.fell {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 8px;
+  gap: 18px;
 }
 
 .badge {
@@ -270,58 +270,9 @@ td.tone-muted {
   color: var(--muted);
 }
 
-.button {
-  min-height: 44px;
-  padding: 0 14px;
-  border-radius: 6px;
-  border: 1px solid var(--ember);
-  background: transparent;
-  color: var(--ember-text);
-  font: inherit;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.button:hover:not(:disabled) {
-  background: #2a1d15;
-}
-.button:disabled {
-  border-color: var(--line-strong);
-  color: #8f826e;
-  cursor: not-allowed;
-}
-.button:focus-visible,
 input:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
-}
-.button-small {
-  min-height: 40px;
-  font-size: 0.95rem;
-}
-.button-quiet {
-  border-style: dashed;
-  border-color: #6b5b48;
-  color: #cfc3aa;
-}
-/* What a screen or a card is for: filled, where the others are outlined. */
-:is(.button-primary, .button-main):not(:disabled) {
-  background: var(--ember);
-  color: #1b1511;
-  font-weight: 700;
-}
-:is(.button-primary, .button-main):hover:not(:disabled) {
-  background: #e57a4c;
-}
-.button-primary {
-  font-size: 1.1rem;
-  font-weight: 700;
-  min-height: 52px;
-}
-.button-wide {
-  width: 100%;
 }
 
 .box {
