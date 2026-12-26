@@ -3,6 +3,7 @@ import type { CampStyles } from "../camp/campStyles";
 import type { MissionBoardView } from "../dom/board/missionBoardView";
 import type { Emit } from "../dom/elements";
 import { actionButton, el } from "../dom/elements";
+import { withGold } from "../dom/goldText";
 import { Tray } from "../dom/tray";
 import { musterCards } from "./musterCards";
 import type { MusterView, MusterViewMaker } from "./musterView";
@@ -139,7 +140,7 @@ function abilityCards(abilities: readonly AbilityCardModel[]): HTMLElement {
         "div",
         { className: "ability" },
         el("div", { className: "spread baseline" }, el("span", { className: "ability-name" }, ability.name), el("span", { className: "muted small" }, ability.source)),
-        el("span", { className: "small" }, ability.rule),
+        el("span", { className: "small" }, ...withGold(ability.rule)),
       )
     ),
   );

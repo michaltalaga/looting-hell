@@ -2,15 +2,10 @@
 import { describe, expect, it } from "vitest";
 import { el } from "../../../../src/presentation/dom/el.ts";
 import { withGold } from "../../../../src/presentation/dom/goldText.ts";
+import { asSeen } from "./asSeen.ts";
 
 const told = (text: string) => el("p", {}, ...withGold(text));
-/** What is left of a text for the eye: "$" where the icon stands. */
-const seen = (text: string) => {
-  const line = told(text);
-  for (const unseen of line.querySelectorAll(".unseen")) unseen.remove();
-  for (const icon of line.querySelectorAll(".gold-icon")) icon.replaceWith("$");
-  return line.textContent;
-};
+const seen = (text: string) => asSeen(told(text));
 
 describe("a text with gold in it", () => {
   it.each([

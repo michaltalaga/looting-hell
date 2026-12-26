@@ -29,6 +29,11 @@ export function signed(amount: number): string {
   return amount < 0 ? `${MINUS}${Math.abs(amount)}` : `+${amount}`;
 }
 
+/** "+25 gold" or "−18 gold": what comes in or goes out. */
+export function signedMoney(amount: number, context: CampaignContext): string {
+  return `${signed(amount)} ${context.theme.skin.currencyName}`;
+}
+
 export function plural(count: number, one: string, many: string): string {
   return `${count} ${count === 1 ? one : many}`;
 }
@@ -92,7 +97,7 @@ export function statLabel(context: CampaignContext, statId: string): string {
 export function describeRefusal(refusal: Refusal, state: CampaignState, context: CampaignContext): string {
   switch (refusal.code) {
     case "insufficientFunds":
-      return `Not enough ${context.theme.skin.currencyName}: it costs ${refusal.cost} and you have ${refusal.balance}.`;
+      return `Too dear: it costs ${money(refusal.cost, context)} and you have ${money(refusal.balance, context)}.`;
     case "maxLevel":
       return "Already at its highest level.";
     case "prerequisite":

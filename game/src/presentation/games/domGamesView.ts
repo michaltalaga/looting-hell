@@ -5,7 +5,7 @@ import type { StandingBand } from "../camp/bandTogether";
 import type { CampStyles } from "../camp/campStyles";
 import { SideBySide } from "../camp/sideBySide";
 import { el, HOURGLASS_ICON, icon } from "../dom/elements";
-import { goldIcon } from "../dom/paintedIcons";
+import { withGold } from "../dom/goldText";
 import { logo } from "../dom/logo";
 import { optionSwitch } from "../dom/optionSwitch";
 import "../dom/styles.css";
@@ -143,7 +143,7 @@ export class DomGamesView implements GamesView {
         el("p", { className: "troop-tagline" }, warband.tagline),
         facts(warband.fundsLabel, null),
         el("p", { className: "small" }, warband.rosterLabel),
-        el("ul", { className: "troop-abilities small" }, ...warband.abilities.map(({ name, rule }) => el("li", {}, el("span", { className: "troop-ability" }, name), ` ${rule}`))),
+        el("ul", { className: "troop-abilities small" }, ...warband.abilities.map(({ name, rule }) => el("li", {}, el("span", { className: "troop-ability" }, name), ...withGold(` ${rule}`)))),
       ),
       el("div", { className: "troop-actions" }, this.button(warband.chooseLabel, pick, "button button-primary")),
     );
@@ -207,7 +207,7 @@ function facts(funds: string | null, time: string | null): HTMLElement {
   return el(
     "p",
     { className: "troop-facts num" },
-    funds && el("span", { className: "troop-fact gold" }, goldIcon("small"), funds),
+    funds && el("span", { className: "troop-fact gold" }, ...withGold(funds)),
     time && el("span", { className: "troop-fact" }, icon(HOURGLASS_ICON, FACT_ICON_SIZE), time),
   );
 }

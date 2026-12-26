@@ -80,7 +80,7 @@ function fighterCard(row: RosterRowModel, emit: Emit, { look, pictures }: CampSe
     pictureSlot("fighter-card-figure", (room) => pictures.fighter(look, row, row.recovering, room), () => figureSvg(row.figure, STAND_IN_HEIGHT)),
     el("div", { className: "card-top" }, el("h3", { className: "fell" }, row.name), el("span", { className: "muted" }, `${row.level} · ${row.detail}`)),
     row.badge && el("div", { className: "tags" }, badge(row.badge)),
-    el("p", { className: "small", attrs: { "data-testid": "wage" } }, row.wage),
+    el("p", { className: "small", attrs: { "data-testid": "wage" } }, ...withGold(row.wage)),
     (heal ?? editType) && el("div", { className: "card-foot" }, heal, editType),
   );
 }
@@ -104,7 +104,7 @@ function hireCard(model: CampScreenModel, emit: Emit): HTMLElement {
     el(
       "div",
       { className: "hires" },
-      ...model.hires.map((hire) => el("div", { className: "hire" }, actionButton(hire.action, emit, "button button-small"), el("span", { className: "muted small" }, hire.wage))),
+      ...model.hires.map((hire) => el("div", { className: "hire" }, actionButton(hire.action, emit, "button button-small"), el("span", { className: "muted small" }, ...withGold(hire.wage)))),
     ),
   );
 }

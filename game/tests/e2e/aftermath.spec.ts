@@ -49,7 +49,7 @@ test("everybody who fought is shown after the battle, each fallen fighter's fate
   await expect(screen).toHaveAttribute("data-phase", "known", TO_ITS_END);
 
   await expect(page.getByTestId("succession")).toContainText("Old Trui takes over as Matriarch");
-  await expect(total(page)).toHaveText(/^[1-9]\d* gold$/);
+  await expect(total(page)).toHaveText(/^[1-9]\d*$/);
   await expect(screen.locator(".growth.learnt")).toHaveCount(5);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("after-battle-known.png", KIT_LAYOUT);

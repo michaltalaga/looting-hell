@@ -9,7 +9,7 @@ import type { InjuryOutcome } from "../../domain/rules/ruleset";
 import { SHOW_LAST_BATTLE } from "../statistics/statisticsModel";
 import { growthModel } from "./growthModel";
 import type { AftermathScreenModel, FallenModel, Fate, VeteranModel } from "./viewModel";
-import { abilityName, backHome, fighterName, injuryName, lootName, missesMissions, missionName, money, plural, signed, statLabel } from "./words";
+import { abilityName, backHome, fighterName, injuryName, lootName, missesMissions, missionName, money, plural, signed, signedMoney, statLabel } from "./words";
 
 const TITLES: Readonly<Record<BattleOutcome, string>> = { won: "Victory", lost: "Driven off", draw: "Stalemate" };
 const VERBS: Readonly<Record<BattleOutcome, string>> = { won: "Beat", lost: "Lost to", draw: "Drew with" };
@@ -48,10 +48,10 @@ export function aftermathModel(state: CampaignState, context: CampaignContext): 
       funds: line.funds,
       name: lootName(context, line.lootId),
       detail: `${line.reward ? "Mission prize · " : ""}${lootFate(line, context)}`,
-      amount: line.funds > 0 ? signed(line.funds) : NOTHING,
+      amount: line.funds > 0 ? signedMoney(line.funds, context) : NOTHING,
     })),
     total: { label: "Gained on this mission", funds: record.fundsGained, currency: context.theme.skin.currencyName },
-    upkeepNote: `Upkeep for this mission, ${money(bill.buildings + bill.wages, context)} (wages ${bill.wages}, buildings ${bill.buildings}), is paid at ${context.theme.skin.homeShortName.toLowerCase()}.`,
+    upkeepNote: `Upkeep for this mission, ${money(bill.buildings + bill.wages, context)} (wages ${money(bill.wages, context)}, buildings ${money(bill.buildings, context)}), is paid at ${context.theme.skin.homeShortName.toLowerCase()}.`,
     statistics: SHOW_LAST_BATTLE,
     continue: {
       label: backHome(context),
@@ -76,7 +76,7 @@ function underdogLine(record: AftermathRecord, context: CampaignContext): Afterm
   const bonus = record.underdog;
   if (!bonus) return null;
   return {
-    amount: `${signed(bonus.funds)} ${context.theme.skin.currencyName}`,
+    amount: signedMoney(bonus.funds, context),
     text: `Your warband was weaker by ${bonus.ratingGap} rating, so it takes bigger rewards: ${money(bonus.funds, context)} and ${signed(bonus.experience)} experience for every fighter who fought.`,
   };
 }

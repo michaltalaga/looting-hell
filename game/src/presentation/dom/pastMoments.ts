@@ -1,5 +1,6 @@
 import type { PastMomentModel } from "../../application/view/viewModel";
 import { actionButton, el } from "./elements";
+import { withGold } from "./goldText";
 import "./debugTools.css";
 import "./pastMoments.css";
 
@@ -22,6 +23,6 @@ function pastMoment<I>({ label, at, outcome, actions }: PastMomentModel<I>, emit
     button.setAttribute("aria-label", `${action.label}: ${label}`);
     return button;
   });
-  const when = at !== undefined && el("span", { className: "muted small" }, el("span", { className: "history-time" }, HAPPENED_AT.format(at)), outcome ? ` · ${outcome}` : null);
-  return el("li", { className: "spread" }, el("span", { className: "history-moment" }, el("span", {}, label), when), el("span", { className: "history-actions" }, ...buttons));
+  const when = at !== undefined && el("span", { className: "muted small" }, el("span", { className: "history-time" }, HAPPENED_AT.format(at)), ...(outcome ? withGold(` · ${outcome}`) : []));
+  return el("li", { className: "spread" }, el("span", { className: "history-moment" }, el("span", {}, ...withGold(label)), when), el("span", { className: "history-actions" }, ...buttons));
 }

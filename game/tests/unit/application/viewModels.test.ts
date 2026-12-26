@@ -38,7 +38,7 @@ describe("words", () => {
   });
 
   const refusals: [Refusal, string][] = [
-    [{ code: "insufficientFunds", cost: 40, balance: 10 }, "Not enough gold: it costs 40 and you have 10."],
+    [{ code: "insufficientFunds", cost: 40, balance: 10 }, "Too dear: it costs 40 gold and you have 10 gold."],
     [{ code: "maxLevel" }, "Already at its highest level."],
     [{ code: "prerequisite", improvementId: "cauldron-forge", level: 2 }, "Needs Cauldron Forge, level 2."],
     [{ code: "exclusive", groupId: "g", takenBy: "unknown-place" }, "Ruled out by unknown-place."],
@@ -68,7 +68,7 @@ describe("words", () => {
 describe("funds", () => {
   it("tells what the band has, and where it came from and went", () => {
     const funds = fundsModel(camp, ctx);
-    expect(funds).toMatchObject({ amount: "500", currency: "gold", ledger: { total: "500" }, stash: [] });
+    expect(funds).toMatchObject({ amount: "500", currency: "gold", ledger: { total: "500 gold" }, stash: [] });
   });
 
   it("tells what a turn costs with nobody sent out: the buildings' keep and the wages of those who stay, no mission's", () => {
@@ -103,17 +103,17 @@ describe("camp screen", () => {
       badge: { text: "0 XP", tone: "muted" },
       action: null,
     });
-    expect(model.roster[1]?.wage).toMatch(/^Paid \d+ in camp, \d+ gold on a mission$/);
+    expect(model.roster[1]?.wage).toMatch(/^Paid \d+ gold in camp, \d+ gold on a mission$/);
     const hireable = MAD_MEGS_MOB.recruits.filter((recruit) => recruit.hireable);
     expect(model.hires.map((h) => h.action.label)).toEqual(hireable.map((recruit) => `Hire a ${recruit.name.toLowerCase()} · ${recruit.cost} gold`));
-    expect(model.hires[0]?.wage).toBe("Paid 3 in camp, 12 gold on a mission");
+    expect(model.hires[0]?.wage).toBe("Paid 3 gold in camp, 12 gold on a mission");
   });
 
   it("explains why an action is disabled", () => {
     const poor = campModel(withFunds(camp, 35), ctx);
     expect(poor.hires.find((h) => h.action.label.includes("brute"))?.action).toMatchObject({
       enabled: false,
-      reason: `Not enough gold: it costs ${costOf("brute")} and you have 35.`,
+      reason: `Too dear: it costs ${costOf("brute")} gold and you have 35 gold.`,
     });
     expect(card(poor, "gaping-jaw").action).toMatchObject({ label: "Build · 160 gold", enabled: false });
     const big = run(run(run(withFunds(camp, 500), { type: "hire", recruitId: "rioter" }, ctx), { type: "hire", recruitId: "rioter" }, ctx), { type: "hire", recruitId: "rioter" }, ctx);
@@ -254,25 +254,25 @@ describe("camp screen", () => {
     };
     const ledger = fundsModel(state, ctx).ledger!;
     expect(ledger.rows.map((r) => `${r.label} ${r.amount}`)).toEqual([
-      "When you arrived 500",
-      "Upkeep −2",
-      "Building: The Gaping Jaw −160",
-      `Hire Grietje −${hireCost(ctx, state, MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === "rioter")!)}`,
-      "Heal Mother Geertruy −50",
+      "When you arrived 500 gold",
+      "Upkeep −2 gold",
+      "Building: The Gaping Jaw −160 gold",
+      `Hire Grietje −${hireCost(ctx, state, MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === "rioter")!)} gold`,
+      "Heal Mother Geertruy −50 gold",
     ]);
-    expect(ledger.total).toBe(String(state.funds));
-    expect(ledger.note).toMatch(/^Each mission costs 20 gold for the buildings, and \d+–\d+ in wages by who goes\.$/);
+    expect(ledger.total).toBe(`${state.funds} gold`);
+    expect(ledger.note).toMatch(/^Each mission costs 20 gold for the buildings, and \d+–\d+ gold in wages by who goes\.$/);
   });
 
   it("shows gold added in debug mode as income, and spending as spending", () => {
     const state = run(run(camp, { type: "raise", improvementId: "gaping-jaw" }, ctx), { type: "grantFunds", amount: 100 }, ctx);
     const rows = fundsModel(state, ctx).ledger!.rows.slice(1);
     expect(rows.map((r) => [r.amount, r.tone])).toEqual([
-      ["−160", "ember"],
-      ["+100", "green"],
+      ["−160 gold", "ember"],
+      ["+100 gold", "green"],
     ]);
     expect(rows[1]?.label).not.toBe(rows[0]?.label);
-    expect(fundsModel(state, ctx).ledger!.total).toBe(String(camp.funds - 160 + 100));
+    expect(fundsModel(state, ctx).ledger!.total).toBe(`${camp.funds - 160 + 100} gold`);
   });
 
   it("enters what a building torn down brought as income of its own", () => {
@@ -558,17 +558,17 @@ describe("aftermath screen", () => {
     expect(model.standing.map((f) => [f.name, f.growth?.learnt, f.growth?.levels.map(({ gain }) => gain)])).toEqual([["D", "+3", ["+1 Move"]], ["E", "+2", []]]);
     expect(model.succession).toBeNull();
     expect(model.loot).toEqual([
-      { lootId: "mammons-gold", isCoin: true, pieces: 20, name: "Mammon's gold", detail: "Into the coffer", funds: 24, amount: "+24" },
+      { lootId: "mammons-gold", isCoin: true, pieces: 20, name: "Mammon's gold", detail: "Into the coffer", funds: 24, amount: "+24 gold" },
       { lootId: "gilded-lead-cloak", isCoin: false, pieces: 1, name: "Gilded lead cloak", detail: "To the stash, ×1", funds: 0, amount: "—" },
     ]);
     const sold = { ...record, loot: [{ lootId: "gilded-lead-cloak", amount: 2, funds: 240 }] };
-    expect(aftermathModel({ ...state, lastAftermath: sold }, ctx).loot).toMatchObject([{ detail: "Sold, ×2", pieces: 2, funds: 240, amount: "+240" }]);
+    expect(aftermathModel({ ...state, lastAftermath: sold }, ctx).loot).toMatchObject([{ detail: "Sold, ×2", pieces: 2, funds: 240, amount: "+240 gold" }]);
     expect(model.underdog?.amount).toBe("+15 gold");
     expect(aftermathModel({ ...state, lastAftermath: { ...record, missionId: "toll-gate", loot: [{ ...record.loot[0]!, reward: true }] } }, ctx)).toMatchObject({
       mission: "Rob the toll-gate",
       loot: [{ detail: "Mission prize · Into the coffer" }],
     });
-    expect(model.upkeepNote).toMatch(/^Upkeep for this mission, \d+ gold \(wages \d+, buildings 8\), is paid at camp\.$/);
+    expect(model.upkeepNote).toMatch(/^Upkeep for this mission, \d+ gold \(wages \d+ gold, buildings 8 gold\), is paid at camp\.$/);
     expect(model.mission).toBeNull();
     expect(model.continue).toMatchObject({ label: "Back to camp", intent: { type: "enterCamp" } });
   });

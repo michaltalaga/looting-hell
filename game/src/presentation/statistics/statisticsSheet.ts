@@ -3,6 +3,7 @@ import type { CampSetting } from "../camp/campScene";
 import { pictureSlot } from "../camp/picture";
 import type { Emit } from "../dom/elements";
 import { el, focusKey } from "../dom/elements";
+import { withGold } from "../dom/goldText";
 import { figureSvg } from "../games/figure";
 import "./statisticsSheet.css";
 
@@ -105,6 +106,6 @@ function sums(rows: readonly SumRowModel[]): HTMLElement {
   return el(
     "ul",
     { className: "sums" },
-    ...rows.map(({ label, detail, amount }) => el("li", {}, el("span", {}, label), el("span", { className: "muted small" }, detail), el("span", { className: "num" }, amount))),
+    ...rows.map(({ label, detail, amount }) => el("li", {}, el("span", {}, label), el("span", { className: "muted small" }, detail), el("span", { className: "num" }, ...withGold(amount)))),
   );
 }

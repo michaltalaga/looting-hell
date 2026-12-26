@@ -13,6 +13,7 @@ import { MusterScreen } from "../muster/musterScreen";
 import type { MissionBoardView } from "./board/missionBoardView";
 import type { Emit } from "./elements";
 import { el, focusKey } from "./elements";
+import { withGold } from "./goldText";
 import { Hud } from "./hud";
 import { statisticsSheet } from "../statistics/statisticsSheet";
 import { UiKitDresser } from "./uiKit";
@@ -144,7 +145,7 @@ export class DomStrategicView implements StrategicView {
     return el(
       "div",
       { className: "notice toast", attrs: { role: "alert" } },
-      el("span", {}, text),
+      el("span", {}, ...withGold(text)),
       el(
         "button",
         {

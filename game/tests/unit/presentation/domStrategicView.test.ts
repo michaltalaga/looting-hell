@@ -12,6 +12,7 @@ import { DomStrategicView } from "../../../src/presentation/dom/domStrategicView
 import { MAD_MEGS_MOB } from "../../../src/themes/lootingHell/madMegsMob";
 import { NOW, ScriptedRandom, context, d100, fighterNamed, mustered, newCampaign, report, run, updateFighter, withFunds, withLevels } from "../support/fixtures";
 import { campStyles, settle, twoLooks } from "./camp/campFixtures";
+import { sumsInWords } from "./dom/asSeen";
 
 const ctx = context();
 const camp = newCampaign(ctx);
@@ -50,7 +51,11 @@ beforeEach(() => {
   view.onIntent((intent) => intents.push(intent));
 });
 
-afterEach(() => root.remove());
+afterEach(() => {
+  root.remove();
+  // Whatever screen a test ends on, a sum of gold in it is the icon and the number.
+  expect(sumsInWords(root)).toEqual([]);
+});
 
 const testId = (id: string) => {
   const found = root.querySelector<HTMLElement>(`[data-testid="${id}"]`);
@@ -115,7 +120,7 @@ describe("DOM strategic view: camp", () => {
     open(".camp-hire");
     const brute = button("Hire a brute");
     expect(brute.disabled).toBe(true);
-    expect(brute.title).toBe(`Not enough gold: it costs ${MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === "brute")!.cost} and you have 20.`);
+    expect(brute.title).toBe(`Too dear: it costs ${MAD_MEGS_MOB.recruits.find((recruit) => recruit.id === "brute")!.cost} gold and you have 20 gold.`);
     expect(button("Hire a rioter").hasAttribute("title")).toBe(true);
     open('[data-plot="bell-of-alarms"]');
     expect(root.querySelectorAll('[data-improvement="bell-of-alarms"] .button-main'), "it can't be raised any higher").toHaveLength(0);
@@ -347,7 +352,7 @@ describe("DOM strategic view: aftermath", () => {
     expect(testId("after-battle").textContent).toContain("Victory");
     expect(testId("after-battle").textContent).toContain("Rob the toll-gate");
     expect(testId("underdog").textContent).toContain("+35 gold");
-    expect(testId("aftermath-total").textContent).toBe(`${fought.lastAftermath?.fundsGained ?? 0} gold`);
+    expect(testId("aftermath-total").textContent).toBe(String(fought.lastAftermath?.fundsGained ?? 0));
     expect(fought.lastAftermath?.fundsGained).toBeGreaterThan(50);
     expect(testId("after-battle").textContent).toContain("Mission prize");
     expect(testId("after-battle").textContent).toContain("Riot");
@@ -366,8 +371,8 @@ describe("DOM strategic view: aftermath", () => {
 
 describe("DOM strategic view: behaviour", () => {
   it("shows a notice that can be dismissed", () => {
-    view.render(modelOf(camp, { notice: "No free places." }));
-    expect(root.querySelector('[role="alert"]')?.textContent).toContain("No free places.");
+    view.render(modelOf(camp, { notice: "Your fighters are owed 9 gold in wages: pay them first." }));
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain("owed 9 gold");
     button("Dismiss").click();
     expect(intents).toEqual([{ type: "dismissNotice" }]);
   });
@@ -472,7 +477,7 @@ describe("DOM strategic view: the gold", () => {
       expect(tray()?.hidden).toBe(true);
       open(".coffer-toggle");
       expect(tray()?.hidden).toBe(false);
-      expect(testId("ledger-total").textContent).toBe("500");
+      expect(testId("ledger-total").textContent).toBe("500 gold");
       expect(tray()?.textContent).toContain("Gilded lead cloak");
       open(".coffer-toggle");
     }
@@ -553,7 +558,7 @@ describe("DOM strategic view: the statistics", () => {
     champion: { title: "Most damage", name: "Grietje", recruitId: "rioter", lastingInjuries: [], figure, damage: "20 damage", detail: null },
     fighters: [row("Grietje", 1), row("Trijn", 0.25)],
     purchases: [{ label: "Fighters", detail: "Rioter ×2", amount: "100 gold" }],
-    funds: [{ label: "Wages", detail: "", amount: "−40" }],
+    funds: [{ label: "Wages", detail: "", amount: "−40 gold" }],
     note: "Not counted: one.",
   };
   const STATISTICS: StatisticsModel = {
@@ -629,7 +634,7 @@ describe("DOM strategic view: the way back", () => {
     kept: [{ step: 3, label: "Seven of us", at: NOW, actions: [goBack(3)] }],
     battles: [{ step: 5, label: "Before the toll-gate", at: NOW, outcome: "Lost", actions: [goBack(5), fightAgain(5)] }, { step: 1, label: "The beginning", at: NOW, actions: [goBack(1)] }],
     earlierLabel: "Every step so far",
-    earlier: [{ step: 2, label: "Hired Grietje", at: NOW, actions: [goBack(2)] }],
+    earlier: [{ step: 2, label: "Added 100 gold", at: NOW, outcome: "Grietje owed 9 gold", actions: [goBack(2)] }],
   };
   const withHistory = (history: HistoryModel) => strategicViewModel(camp, ctx, { notice: null, busy: false }, { history });
   const tray = () => root.querySelector<HTMLElement>(".history-tray");
@@ -644,7 +649,7 @@ describe("DOM strategic view: the way back", () => {
   });
 
   it("goes to a saved moment, to before a battle, into it again or to any step, each closing the tray", () => {
-    for (const label of ["Go back: Seven of us", "Go back: Before the toll-gate", "Fight again: Before the toll-gate", "Go back: Hired Grietje"]) {
+    for (const label of ["Go back: Seven of us", "Go back: Before the toll-gate", "Fight again: Before the toll-gate", "Go back: Added 100 gold"]) {
       openTray(HISTORY);
       expect(tray()?.hidden).toBe(false);
       root.querySelector<HTMLButtonElement>(`.history-tray button[aria-label="${label}"]`)?.click();

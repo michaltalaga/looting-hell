@@ -2,6 +2,7 @@ import type { MusterChoiceModel } from "../../application/view/viewModel";
 import type { CampSetting } from "../camp/campScene";
 import { lineUpCard } from "../camp/lineUpCard";
 import { el } from "../dom/elements";
+import { withGold } from "../dom/goldText";
 import type { MusterPlace, MusterView, MusterViewMaker } from "./musterView";
 
 interface Card {
@@ -41,7 +42,7 @@ class MusterCards implements MusterView {
     const lined = { id: fighterId, recruitId, lastingInjuries, figure, recovering, level, wounds };
     const key = JSON.stringify([lined, note, wage]);
     const card = kept?.key === key ? kept : { key, button: lineUpCard(this.setting, lined, () => this.place.press(choice)) };
-    if (card !== kept) card.button.append(el("span", { className: note ? "muster-stays" : "muster-wage" }, note ?? wage));
+    if (card !== kept) card.button.append(el("span", { className: note ? "muster-stays" : "muster-wage" }, ...withGold(note ?? wage)));
     card.button.classList.toggle("going", checked);
     card.button.setAttribute("aria-pressed", String(checked));
     card.button.disabled = !enabled;

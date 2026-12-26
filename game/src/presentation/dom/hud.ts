@@ -1,6 +1,7 @@
 import type { DebugModel, FundsModel, LedgerModel, StrategicViewModel } from "../../application/view/viewModel";
 import type { Emit } from "./elements";
 import { WRENCH_ICON, actionButton, el, icon } from "./elements";
+import { withGold } from "./goldText";
 import { goldIcon } from "./paintedIcons";
 import { HistoryTray } from "./historyTray";
 import { Tray } from "./tray";
@@ -33,7 +34,7 @@ export class Hud {
       el("span", { className: "funds-amount", attrs: { "data-testid": "funds" } }, amount),
       el("span", { className: `funds-per-turn tone-${perTurn.tone}`, attrs: { "data-testid": "per-turn", title: perTurn.label } }, `(${perTurn.amount})`),
     ];
-    return this.funds.render(ledger?.heading ?? currency, face, ledger ? [ledgerTable(ledger), el("p", { className: "muted small" }, ledger.note), ...stashList(stash)] : []);
+    return this.funds.render(ledger?.heading ?? currency, face, ledger ? [ledgerTable(ledger), el("p", { className: "muted small" }, ...withGold(ledger.note)), ...stashList(stash)] : []);
   }
 
   private debugTray(model: DebugModel, emit: Emit): HTMLElement {
@@ -59,12 +60,12 @@ function ledgerTable(ledger: LedgerModel): HTMLElement {
       el(
         "tbody",
         {},
-        ...ledger.rows.map((row) => el("tr", {}, el("th", { attrs: { scope: "row" } }, row.label), el("td", { className: `tone-${row.tone}` }, row.amount))),
+        ...ledger.rows.map((row) => el("tr", {}, el("th", { attrs: { scope: "row" } }, row.label), el("td", { className: `tone-${row.tone}` }, ...withGold(row.amount)))),
       ),
       el(
         "tfoot",
         {},
-        el("tr", {}, el("th", { attrs: { scope: "row" } }, ledger.totalLabel), el("td", { attrs: { "data-testid": "ledger-total" } }, ledger.total)),
+        el("tr", {}, el("th", { attrs: { scope: "row" } }, ledger.totalLabel), el("td", { attrs: { "data-testid": "ledger-total" } }, ...withGold(ledger.total))),
       ),
     ),
   );

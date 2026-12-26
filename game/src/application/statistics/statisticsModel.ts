@@ -6,7 +6,7 @@ import type { CampaignContext } from "../campaignContext";
 import { warbandTypeOf } from "../campaignContext";
 import { figureInBand } from "../figures";
 import type { ActionModel, ChampionModel, DeedsRowModel, StatisticsModel, StatisticsSheetModel, TallyModel } from "../view/viewModel";
-import { duration, improvementName, missionName, money, plural, signed } from "../view/words";
+import { duration, improvementName, missionName, money, plural, signedMoney } from "../view/words";
 import type { Deeds } from "./battleDeeds";
 import { together } from "./battleDeeds";
 import type { BattleStatistics, CampaignStatistics, FighterStatistics, Purchases } from "./campaignStatistics";
@@ -78,7 +78,7 @@ function campaignSheet(all: CampaignStatistics, warbandTypeId: string, context: 
       { label: "Buildings and their levels", of: all.raised, detail: listed(all.raised, (id) => improvementName(context, id)) },
       { label: "Healing", of: all.healed, detail: plural(bought[2], "wound healed", "wounds healed") },
     ].filter((row) => timesIn(row.of) > 0).map(({ label, of, detail }) => ({ label, detail, amount: money(of.cost, context) })),
-    funds: [...all.funds].filter(([, amount]) => amount !== 0).toSorted(([, a], [, b]) => b - a).map(([reason, amount]) => ({ label: REASONS[reason], detail: "", amount: signed(amount) })),
+    funds: [...all.funds].filter(([, amount]) => amount !== 0).toSorted(([, a], [, b]) => b - a).map(([reason, amount]) => ({ label: REASONS[reason], detail: "", amount: signedMoney(amount, context) })),
     note: uncounted(all.battlesBefore, unnoted),
   };
 }

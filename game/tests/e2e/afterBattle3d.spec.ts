@@ -49,7 +49,7 @@ test("after a battle the fallen lie before the gate, a click on one shows whethe
   await expect(screen).toHaveAttribute("data-phase", "choosing", DRAWN);
   await screen.locator("button[data-fighter]:not([data-fate])").click();
   await expect(screen).toHaveAttribute("data-phase", "looting", PLAYED_OUT);
-  await expect(page.getByTestId("aftermath-total")).toHaveText("0 gold");
+  await expect(page.getByTestId("aftermath-total")).toHaveText("0");
   await expect(page.getByTestId("mammons-gold")).toHaveClass(/landed/, PLAYED_OUT);
   await expect(screen).toHaveAttribute("data-phase", "known", PLAYED_OUT);
   // Everybody is seen again as from the start, in the window of the start: the wounded one sits up, the dead one lies where they lay.

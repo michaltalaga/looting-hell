@@ -200,7 +200,7 @@ describe("the screen after a battle", () => {
     expect(phase()).toBe("known");
     expect(screen.element.textContent).toContain("Fighter e takes over");
     expect(screen.element.querySelector('[data-fighter="e"]')?.textContent).toContain("Level 2");
-    expect(total()).toBe("170 gold");
+    expect(total()).toBe("170");
     button("Back")?.click();
     expect(left).toBe(1);
   });
@@ -217,17 +217,17 @@ describe("the screen after a battle", () => {
     });
     await open({ ...MODEL, fallen: [] }, () => Promise.resolve(slow));
     expect(phase()).toBe("looting");
-    expect(total()).toBe("0 gold");
+    expect(total()).toBe("0");
     land(0, 0.5);
-    expect(total()).toBe("30 gold");
+    expect(total()).toBe("30");
     land(1, 1);
-    expect(total()).toBe("120 gold");
+    expect(total()).toBe("120");
     landedAll();
     await vi.advanceTimersByTimeAsync(A_WHILE);
-    expect(total()).toBe("170 gold");
+    expect(total()).toBe("170");
     // Told late of something that landed, it counts nothing twice.
     land(0, 0.5);
-    expect(total()).toBe("170 gold");
+    expect(total()).toBe("170");
   });
 
   it("tells all of it at once to a player who won't wait, whatever it was at", async () => {
@@ -237,7 +237,7 @@ describe("the screen after a battle", () => {
     button("Skip")?.click();
     expect(phase()).toBe("known");
     expect(revealed().toSorted()).toEqual(["a recovered", "b wounded", "c dead"]);
-    expect(total()).toBe("170 gold");
+    expect(total()).toBe("170");
     expect(screen.element.querySelector('[data-fighter="e"]')?.textContent).toContain("Level 2");
     expect(told.at(-1)).toBe("finish a recovered, b wounded, c dead");
     // What was under way tells nothing more, and the heart is still.
@@ -327,7 +327,7 @@ describe("the screen after a battle", () => {
     button("Skip")?.click();
     await vi.advanceTimersByTimeAsync(0);
     expect(picture("c")).toBe("rioter-hurt.png");
-    expect(total()).toBe("170 gold");
+    expect(total()).toBe("170");
   });
 
   it("draws everybody anew when the look changes, with what the player knows of them and whoever they wait to learn of", async () => {
@@ -361,7 +361,7 @@ describe("the screen after a battle", () => {
       await vi.advanceTimersByTimeAsync(A_WHILE);
       expect(told).toEqual(["gone", "as always", "finish "]);
       expect(phase()).toBe("known");
-      expect(total()).toBe("170 gold");
+      expect(total()).toBe("170");
     }
     expect(moments.filter(({ type }) => type === "opened")).toHaveLength(1);
   });

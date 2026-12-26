@@ -1,6 +1,7 @@
 import type { AftermathScreenModel, FallenModel, VeteranModel } from "../../application/view/viewModel";
 import type { Child, Emit } from "../dom/elements";
 import { actionButton, el } from "../dom/elements";
+import { withGold } from "../dom/goldText";
 import { Tray } from "../dom/tray";
 
 /** All there is to know of the battle, folded away behind a button: who got what, where each piece of loot went, what the battle was like, and the way to its statistics. */
@@ -15,12 +16,12 @@ export function battleReport(model: AftermathScreenModel, emit: Emit): HTMLEleme
         column(part("The band", ...[...model.fallen, ...model.standing].map((fighter) => row(fighter.name, whatBefell(fighter))))),
         column(
           model.loot.length > 0 && part("Loot", ...model.loot.map(({ name, detail, amount }) => row(name, `${detail} · ${amount}`))),
-          model.underdog && part("Underdog bonus", el("p", { className: "small" }, model.underdog.text)),
+          model.underdog && part("Underdog bonus", el("p", { className: "small" }, ...withGold(model.underdog.text))),
           model.abilities.length > 0 && part("Abilities that took effect", ...model.abilities.map(({ name, when }) => row(name, when))),
           model.battlefield !== null && row("Battlefield", model.battlefield),
         ),
       ),
-      el("div", { className: "report-foot" }, el("p", { className: "muted small" }, model.upkeepNote), actionButton(model.statistics, emit, "button button-small button-quiet")),
+      el("div", { className: "report-foot" }, el("p", { className: "muted small" }, ...withGold(model.upkeepNote)), actionButton(model.statistics, emit, "button button-small button-quiet")),
     ],
   );
 }
@@ -40,5 +41,5 @@ function part(heading: string, ...rows: readonly HTMLElement[]): HTMLElement {
 }
 
 function row(name: string, text: string): HTMLElement {
-  return el("div", { className: "report-row" }, el("span", { className: "name" }, name), el("span", { className: "muted small" }, text));
+  return el("div", { className: "report-row" }, el("span", { className: "name" }, name), el("span", { className: "muted small" }, ...withGold(text)));
 }

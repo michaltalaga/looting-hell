@@ -2,6 +2,7 @@ import type { RosterRowModel, StatusModel } from "../../application/view/viewMod
 import { debugChoices } from "../dom/debugChoices";
 import type { Emit } from "../dom/elements";
 import { WRENCH_ICON, el, icon } from "../dom/elements";
+import { withGold } from "../dom/goldText";
 import "../dom/fold.css";
 import "./statusFold.css";
 
@@ -72,7 +73,7 @@ export class StatusFold {
         button.classList.toggle("is-changed", isChanged(status));
       }
       const last = statuses.find((status) => status.id === this.draft?.last && isChanged(status)) ?? statuses.find(isChanged);
-      outcome.textContent = last ? comesOf(last, isChosen(last)) : howTo;
+      outcome.replaceChildren(...withGold(last ? comesOf(last, isChosen(last)) : howTo));
       save.disabled = last === undefined;
       discard.disabled = last === undefined;
     };

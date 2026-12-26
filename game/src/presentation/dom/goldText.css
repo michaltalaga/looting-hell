@@ -1,13 +1,13 @@
-/* A sum of gold in a text: the icon and the number, never parted by the end of a line. */
+/* A sum of gold in a text: the icon and the number, never parted by the end of a line, which the icon makes no taller. */
 .gold-sum {
   white-space: nowrap;
 }
 .gold-sum .gold-icon {
   display: inline-block;
-  margin: 0 0.25em 0 0.1em;
-  vertical-align: -0.3em;
+  margin: -4px 0.25em -4px 0.1em;
+  vertical-align: calc(4px - 0.4em);
 }
-:disabled .gold-icon {
+:disabled .gold-sum .gold-icon {
   opacity: 0.5;
 }
 /* Read out, not seen. */

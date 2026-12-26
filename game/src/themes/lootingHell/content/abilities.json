@@ -102,7 +102,7 @@
   {
     "id": "forage",
     "name": "Forage",
-    "rule": "After a battle, find one gold for the company.",
+    "rule": "After a battle, find 1 gold for the company.",
     "cost": {
       "kind": "none"
     }

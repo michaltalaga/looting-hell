@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BandMemberModel, FigureModel, GamesIntent, GamesViewModel, StartsModel } from "../../../../src/application/games/gamesView";
 import { DomGamesView } from "../../../../src/presentation/games/domGamesView";
 import { LOOK, whoIsIn } from "../camp/campFixtures";
+import { sumsInWords } from "../dom/asSeen";
 
 const LEADER: FigureModel = { name: "Mother Geertruy", role: "Matriarch", leader: true, skin: "#d9a882", upper: "#8a3a2a", lower: "#4a3b30", skirt: true, armour: "#6e6e6e", feet: "#3a2a1e", hat: true };
 const RIOTER: FigureModel = { ...LEADER, name: "Grietje", role: "Rioter", leader: false, skirt: false, armour: null, hat: false };
@@ -27,7 +28,7 @@ const choosing = (starts: StartsModel | null = null): GamesViewModel => ({
   screen: {
     kind: "choose",
     starts,
-    warbands: [{ warbandTypeId: "mob", name: "Mad Meg's mob", tagline: "Fearless", band: BAND, fundsLabel: "500 gold", rosterLabel: "Matriarch, Rioter", abilities: [{ name: "Riot", rule: "Starts riots." }], chooseLabel: "Lead Mad Meg's mob" }],
+    warbands: [{ warbandTypeId: "mob", name: "Mad Meg's mob", tagline: "Fearless", band: BAND, fundsLabel: "500 gold", rosterLabel: "Matriarch, Rioter", abilities: [{ name: "Riot", rule: "Finds 1 gold." }], chooseLabel: "Lead Mad Meg's mob" }],
   },
   busy: false,
   notice: null,
@@ -87,6 +88,7 @@ describe("games screen in the DOM", () => {
     expect(bandOf("g1")).toEqual(["Mother Geertruy, Matriarch", "Grietje, Rioter"]);
     expect(pictured).toEqual([["mob", "leader", false], ["mob", "rioter", true]]);
     for (const told of ["340 gold", "After 4 battles", "Last played"]) expect(troop("g1")?.textContent).toContain(told);
+    expect(sumsInWords(root)).toEqual([]);
     // A warband the game no longer has can't be drawn, nor its gold told.
     expect(bandOf("g2")).toEqual([]);
     expect(troop("g2")?.querySelector(".gold")).toBeNull();
@@ -136,7 +138,8 @@ describe("games screen in the DOM", () => {
   it("shows each warband with its fighters, gold, roster and abilities, and reports the choice, made at its button or on the band itself", () => {
     view.render(choosing());
     expect(bandOf("mob")).toHaveLength(2);
-    for (const told of ["500 gold", "Matriarch, Rioter", "Starts riots."]) expect(troop("mob")?.textContent).toContain(told);
+    for (const told of ["500 gold", "Matriarch, Rioter", "Finds 1 gold."]) expect(troop("mob")?.textContent).toContain(told);
+    expect(sumsInWords(root)).toEqual([]);
     button("Lead Mad Meg's mob").click();
     pictureOf("mob")?.click();
     button("Back").click();

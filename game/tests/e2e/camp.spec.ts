@@ -164,7 +164,7 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await expect(band(page)).toHaveCount(7);
   await expect(await coffer(page)).toContainText("The Gaping Jaw");
   await expect(page.getByTestId("ledger")).toContainText("Hire Grietje");
-  await expect(page.getByTestId("ledger-total")).toHaveText("285");
+  await expect(page.getByTestId("ledger-total")).toHaveText("285 gold");
 
   await chooseMission(page, "Rob the toll-gate");
   const muster = page.getByTestId("muster-screen");
@@ -188,7 +188,7 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   const afterBattle = await learnAll(page);
   await expect(afterBattle.locator("[data-fighter]")).toHaveCount(6);
   await expect(afterBattle).toContainText("Rob the toll-gate");
-  await expect(afterBattle).toContainText("Upkeep for this mission, 92 gold (wages 72, buildings 20)");
+  await expect(afterBattle).toContainText("Upkeep for this mission, 92 gold (wages 72 gold, buildings 20 gold)");
   const gained = Number((await page.getByTestId("aftermath-total").textContent())?.replace(/\D/g, ""));
 
   await page.getByRole("button", { name: "Back to camp" }).click();
@@ -197,7 +197,7 @@ test("the whole loop: build, hire, muster, fight, aftermath, back to camp", asyn
   await expect(ledger).toContainText(`When you arrived${285 + gained}`);
   await expect(ledger).toContainText("Upkeep−20");
   await expect(ledger).toContainText("Wages−72");
-  await expect(page.getByTestId("ledger-total")).toHaveText(String(285 + gained - 92));
+  await expect(page.getByTestId("ledger-total")).toHaveText(`${285 + gained - 92} gold`);
 });
 
 test("the same seed fights the same battle", async ({ page, openElsewhere }) => {
@@ -237,7 +237,7 @@ test("locked and unaffordable choices are disabled and say why", async ({ page }
   await expect(funds(page)).toHaveText("140");
   const forge = (await building(page, "cauldron-forge")).getByRole("button", { name: /Build/ });
   await expect(forge).toBeDisabled();
-  await expect(forge).toHaveAttribute("title", "Not enough gold: it costs 160 and you have 140.");
+  await expect(forge).toHaveAttribute("title", "Too dear: it costs 160 gold and you have 140 gold.");
 });
 
 test("the band can't outgrow its camp, until a tavern makes room", async ({ page }) => {

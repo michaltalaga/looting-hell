@@ -12,7 +12,7 @@ import { READY, wagesOwed } from "../../domain/model/fighter";
 import { linedUpFighter } from "./linedUpFighter";
 import { missionCard } from "./missionModel";
 import type { ActionModel, BadgeModel, CampScreenModel, HireModel, ImprovementCardModel, ImprovementStatus, RosterRowModel, StatusModel, TearDownModel } from "./viewModel";
-import { describeRefusal, missesMissions, missionName, money, plural, signed } from "./words";
+import { describeRefusal, missesMissions, missionName, money, plural, signedMoney } from "./words";
 import type { Wage } from "../../domain/model/warband";
 
 /** What the player may do in camp by hand, to test the game. */
@@ -42,10 +42,10 @@ export function campModel(state: CampaignState, context: CampaignContext, { stat
   };
 }
 
-/** "Paid 1 in camp, 4 gold on a mission", or that the fighter takes no wage. */
+/** "Paid 1 gold in camp, 4 gold on a mission", or that the fighter takes no wage. */
 export function wageWords(wage: Wage, context: CampaignContext): string {
   if (wage.camp === 0 && wage.mission === 0) return "Takes no wage";
-  return `Paid ${wage.camp} in camp, ${money(wage.mission, context)} on a mission`;
+  return `Paid ${money(wage.camp, context)} in camp, ${money(wage.mission, context)} on a mission`;
 }
 
 function rosterRow(fighter: Fighter, statuses: readonly FighterStatus[], state: CampaignState, context: CampaignContext): RosterRowModel {
@@ -188,7 +188,7 @@ function improvementCard(improvement: ImprovementDefinition, tools: readonly Imp
 function tearDownModel({ id: improvementId }: ImprovementDefinition, state: CampaignState, context: CampaignContext): TearDownModel {
   const salvage = homeRulesOf(context, state).salvage(state.home, improvementId);
   return {
-    action: { label: salvage > 0 ? `Tear down · ${signed(salvage)} ${context.theme.skin.currencyName}` : "Tear down", intent: { type: "tearDown", improvementId }, enabled: true, reason: null },
+    action: { label: salvage > 0 ? `Tear down · ${signedMoney(salvage, context)}` : "Tear down", intent: { type: "tearDown", improvementId }, enabled: true, reason: null },
     warning: lostWith(improvementId, state, context).join(" ") || null,
   };
 }

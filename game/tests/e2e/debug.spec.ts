@@ -140,7 +140,7 @@ test("an admin adds gold in debug mode on any screen, and finds it saved", async
   await page.keyboard.press("Escape");
   await expect(tray).toBeHidden();
   await expect(await coffer(page)).toContainText("Added in debug mode+100");
-  await expect(page.getByTestId("ledger-total")).toHaveText("1600");
+  await expect(page.getByTestId("ledger-total")).toHaveText("1600 gold");
 
   const saved = page.waitForResponse(isSave);
   await chooseMission(page);
