@@ -136,7 +136,7 @@ export class BattleStage implements BoardStage {
     this.lastFrame = frame;
     const seconds = Math.min(this.scene.getEngine().getDeltaTime() / MS_PER_SECOND, LONGEST_STEP);
     if (frame.state.board !== this.shownBoard) this.showBoard(frame.state.board, frame.props);
-    this.crowd.draw(frame.state.fighters, frame.figureOf, frame.state.clock);
+    this.crowd.draw(frame.state.fighters, frame.figureOf, frame.state.clock, frame.state);
     this.markers.draw(frame.state.fighters, frame.chosen, frame.sideIndex);
     this.spatter.step(seconds, frame.state.board);
     this.blood.draw(this.spatter);

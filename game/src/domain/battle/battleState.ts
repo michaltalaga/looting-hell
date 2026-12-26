@@ -42,6 +42,8 @@ export interface BattleState {
   readonly board: Board;
   readonly sides: readonly BattleSide[];
   readonly fighters: readonly BattleFighter[];
+  /** Who has gone down, in the order they fell; none: nobody has since the battle opened. */
+  readonly fallen?: readonly BattleFighterId[];
   /** Seconds of battle played so far. */
   readonly clock: number;
   /** The side left standing once the other side's fighters are all down, or null. */
@@ -54,6 +56,11 @@ export function findBattleFighter(state: BattleState, id: BattleFighterId): Batt
 
 export function isStanding(fighter: BattleFighter): boolean {
   return fighter.activity !== "down";
+}
+
+/** Those who lie on the board, in the order they fell; those who lay there from the start come first. */
+export function lyingIn({ fighters, fallen = [] }: Pick<BattleState, "fighters" | "fallen">): readonly BattleFighter[] {
+  return fighters.filter((fighter) => !isStanding(fighter)).toSorted((one, other) => fallen.indexOf(one.id) - fallen.indexOf(other.id));
 }
 
 /** Which way somebody at one point faces another, and how far that is. */
@@ -73,6 +80,10 @@ export function wounded(fighter: BattleFighter, wounds: number): BattleFighter {
   return { ...fighter, woundsLeft, activity: "down", route: [], blow: null };
 }
 
+/** The battle with this fighter as it is now; one who has just gone down is the last to have fallen. */
 export function replaceBattleFighter(state: BattleState, updated: BattleFighter): BattleState {
-  return { ...state, fighters: state.fighters.map((fighter) => (fighter.id === updated.id ? updated : fighter)) };
+  const before = findBattleFighter(state, updated.id);
+  const falls = before !== undefined && isStanding(before) && !isStanding(updated);
+  const fighters = state.fighters.map((fighter) => (fighter === before ? updated : fighter));
+  return falls ? { ...state, fighters, fallen: [...(state.fallen ?? []), updated.id] } : { ...state, fighters };
 }
