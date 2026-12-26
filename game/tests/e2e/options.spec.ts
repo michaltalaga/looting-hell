@@ -146,6 +146,7 @@ test("the player's games stand before Hell in the pixels of the look chosen, the
     await page.goto(`/camp?game=${gameId}`);
     await chooseLook(page, look);
     await page.goto("/games");
+    await expect(page.locator(":root")).toHaveAttribute("data-game-look", look);
     const ground = () => page.locator(".games-app").evaluate((app) => getComputedStyle(app, "::before").backgroundImage);
     await expect.poll(ground).toContain("before-hell");
     return ground();

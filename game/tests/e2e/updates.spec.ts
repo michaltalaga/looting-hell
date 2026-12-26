@@ -8,6 +8,8 @@ import { SERVER_STATE } from "./serverState.ts";
 const BUCKET = "looting-hell-kept-files";
 
 test.use({ draws3d: false });
+// One after the other: each puts a file in the same bucket, and two put there at the same moment now and then fail.
+test.describe.configure({ mode: "default" });
 
 /** Puts a script in the bucket, as a deploy does with each of its version's before that goes live. */
 function keep(path: string, script: string): void {
