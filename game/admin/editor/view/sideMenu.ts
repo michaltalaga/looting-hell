@@ -78,7 +78,9 @@ export class SideMenu {
   private leaf(leaf: MenuLeaf): HTMLElement {
     const here = this.host.here();
     const current = here !== null && placeToHash(here) === placeToHash(leaf.place);
-    return button(leaf.label, () => this.host.go(leaf.place), { className: `link${current ? " current" : ""}${leaf.unsaved ? " unsaved-dot" : ""}`, attrs: current ? { "aria-current": "page" } : {} });
+    const line = button(leaf.label, () => this.host.go(leaf.place), { className: `link${current ? " current" : ""}${leaf.unsaved ? " unsaved-dot" : ""}`, attrs: current ? { "aria-current": "page" } : {} });
+    if (leaf.detail) line.append(" ", h("span", { className: "link-detail" }, leaf.detail));
+    return line;
   }
 
   /** While something is searched for, what was found is open, whatever was left shut, and that isn't kept. */

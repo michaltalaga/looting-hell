@@ -775,7 +775,7 @@ test.describe("dressed figures", () => {
 
   test("a villager has a page: what they say to the player, and how they are dressed, on their 3D view too", async ({ page }) => {
     await page.goto("/");
-    await (await openMenu(page, "Warbands", "Villagers")).getByRole("button", { name: "Gillis Verhulst" }).click();
+    await (await openMenu(page, "Warbands", "Villagers")).getByRole("button", { name: "Gillis Verhulst Undertaker" }).click();
     await expect(viewer(page)).toHaveAttribute("data-state", "shown", DRAWN);
     const hat = page.getByTestId("chosen").locator('[data-place="head.hat"]');
     await expect(hat).toHaveText("HatHood");

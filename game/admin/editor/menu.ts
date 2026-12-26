@@ -33,6 +33,8 @@ export interface MenuRecords {
   readonly by?: { readonly key: string; readonly groups: readonly { readonly value: string; readonly label: string }[] };
   /** Records that come after the others, folded under a label of their own, such as models still to be made better. */
   readonly later?: { readonly label: string; readonly holds: (record: JsonObject, records: readonly JsonObject[]) => boolean };
+  /** The key of a text that stands after each record's name, and finds it too, where the name alone doesn't say who or what it is, such as a person's trade. */
+  readonly detail?: string;
   /** The records stand right in the group this entry is in, which already says what they are. */
   readonly inline?: boolean;
 }
@@ -61,6 +63,8 @@ export interface MenuBranch {
 export interface MenuLeaf {
   readonly kind: "leaf";
   readonly label: string;
+  /** What stands after the name, where the name alone doesn't say enough. */
+  readonly detail?: string;
   readonly place: Place;
   readonly unsaved: boolean;
 }
@@ -119,7 +123,7 @@ function recordNodes(entry: MenuRecords, source: MenuSource, path: string): Menu
   if (!collection) return [];
   const all = source.records.get(collection.id) ?? [];
   const records = all.filter((record) => !isPutAway(collection, record) && (!entry.only || isWith(record, entry.only)));
-  const leaves = (some: readonly JsonObject[]) => byName(some.map((record) => leafOf(collection, record, source)));
+  const leaves = (some: readonly JsonObject[]) => byName(some.map((record) => ({ ...leafOf(collection, record, source), ...(entry.detail !== undefined && { detail: textOf(record[entry.detail], "") }) })));
   if (entry.inline) return leaves(records);
   const label = entry.label ?? collection.label;
   const key = `${path}/${label}`;
@@ -153,13 +157,13 @@ export function isWith(record: JsonObject | undefined, { key, has }: RecordsWith
   return (value !== undefined && value !== null) === has;
 }
 
-/** The menu cut down to what a search asks for: the leaves whose names hold its words, and whole branches whose names do. */
+/** The menu cut down to what a search asks for: the leaves whose names, or what stands after them, hold its words, and whole branches whose names do. */
 export function searched(nodes: readonly MenuNode[], words: string): MenuNode[] {
   const sought = words.trim().toLowerCase();
   if (sought === "") return [...nodes];
   const matches = (label: string) => label.toLowerCase().includes(sought);
   return nodes.flatMap((node): MenuNode[] => {
-    if (node.kind === "leaf") return matches(node.label) ? [node] : [];
+    if (node.kind === "leaf") return matches(node.label) || matches(node.detail ?? "") ? [node] : [];
     const inside = searched(node.nodes, words);
     if (inside.length > 0) return [{ ...node, nodes: inside, count: null, adds: null, openAtFirst: true }];
     return matches(node.label) ? [{ ...node, openAtFirst: false }] : [];

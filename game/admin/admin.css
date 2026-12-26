@@ -353,6 +353,11 @@ button.link.current {
   color: var(--muted);
   font-size: 12px;
 }
+.link-detail {
+  margin-left: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
 
 .unsaved-dot::after {
   content: "";
