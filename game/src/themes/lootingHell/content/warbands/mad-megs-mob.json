@@ -678,6 +678,86 @@
       },
       "family": "human",
       "appearance": "a hulking broad-shouldered peasant woman of the 1500s with short-cropped dark hair and a scowling face, a burnt-orange tunic, leather bracers, knee pads, dark leggings and boots"
+    },
+    {
+      "id": "arquebusier",
+      "name": "Arquebusier",
+      "cost": 75,
+      "stats": {
+        "move": 4,
+        "toughness": 3,
+        "wounds": 9,
+        "size": 2
+      },
+      "equipment": [
+        "arquebus"
+      ],
+      "abilities": [
+        {
+          "id": "mob-rush"
+        }
+      ],
+      "hireable": true,
+      "figure": {
+        "id": "mob-arquebusier",
+        "body": {
+          "build": "woman",
+          "skin": "#c79a7c",
+          "bone": "#d6c69e",
+          "stoutness": 20
+        },
+        "head": {
+          "head": "head-old",
+          "furColour": "#6b5a4a",
+          "scar": "eye",
+          "mark": "none",
+          "hair": "hair-braids",
+          "hairColour": "#5a5148",
+          "beard": "none",
+          "beardColour": "#4a3a2e",
+          "hat": "hat-kettle",
+          "hatColour": "#6e6558",
+          "mask": "none"
+        },
+        "clothes": {
+          "main": "tunic",
+          "mainColour": "#6b3d22",
+          "legs": "skirt",
+          "legsColour": "#2f2b2e",
+          "over": "jerkin",
+          "apron": "none",
+          "belt": "belt",
+          "ribs": "none",
+          "neck": "scarf",
+          "neckColour": "#8d8372",
+          "back": "none",
+          "backColour": "#3a3430",
+          "shoulder": "none",
+          "arms": "wraps-arms",
+          "armsColour": "#8d8372",
+          "feet": "boots",
+          "feetColour": "#b5a68c"
+        }
+      },
+      "look": {
+        "body": "woman",
+        "skin": "#c79a7c",
+        "head": null,
+        "hat": "kettle-hat",
+        "rightHand": null,
+        "leftHand": null,
+        "back": null,
+        "garment": "kirtle",
+        "clothes": {
+          "shirt": "#6b3d22",
+          "trousers": "#2f2b2e",
+          "skirt": "#2f2b2e",
+          "breastplate": null,
+          "boots": "#3a2a1e"
+        }
+      },
+      "family": "human",
+      "appearance": ""
     }
   ],
   "startingRoster": [

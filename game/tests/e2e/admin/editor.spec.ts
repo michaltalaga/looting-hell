@@ -108,7 +108,7 @@ const recruit = async (file: string, id: string) => (await warband(file)).recrui
 test("shows every fighter type of both warbands side by side", async ({ page }) => {
   await page.goto("/");
   const table = page.getByTestId("comparison-fighter-types");
-  await expect(table.locator("tbody tr")).toHaveCount(12);
+  await expect(table.locator("tbody tr")).toHaveCount((await warband("mad-megs-mob")).recruits.length + (await warband("landsknechts")).recruits.length);
   await expect(table.locator('[data-row="mad-megs-mob/leader"]')).toBeVisible();
   await expect(table.locator('[data-row="landsknechts/captain"]')).toBeVisible();
   await expect(unsaved(page)).toHaveText("All saved");
@@ -227,7 +227,7 @@ test("a warband's page lists its fighter types, a line each, which opens into it
   await page.goto("/#record/warbands/mad-megs-mob");
   await expect(page.getByRole("heading", { name: "Mad Meg's mob", level: 2 })).toBeVisible();
   const fighters = page.locator(".item");
-  await expect(fighters).toHaveCount(6);
+  await expect(fighters).toHaveCount((await warband("mad-megs-mob")).recruits.length);
   await expect(fighters.first()).toBeVisible();
   await expect(fighters.first().locator("[data-group=stats]")).toBeHidden();
   await openFighter(page, "rioter");
@@ -905,6 +905,7 @@ test.describe("dressed figures", () => {
 
   test("a fighter type is copied under a new name, looks and all, and changed and saved without changing the original", async ({ page }) => {
     const rioter = (await recruit("mad-megs-mob", "rioter"))!;
+    const before = (await warband("mad-megs-mob")).recruits.length;
     await page.goto("/#record/warbands/mad-megs-mob");
     const original = await openFighter(page, "rioter");
     await openLooks(original);
@@ -917,7 +918,7 @@ test.describe("dressed figures", () => {
     await name.fill("Poacher");
     await page.keyboard.press("Enter");
     // The copy stands right under the original, open and shown in 3D, ready to be changed, its line in sight and not behind the list's title.
-    await expect(page.locator(".item")).toHaveCount(7);
+    await expect(page.locator(".item")).toHaveCount(before + 1);
     await expect(page.locator('[data-item="rioter"] + [data-item="poacher"]')).toHaveAttribute("open");
     await expect(viewer(page).locator(".stage-labels span")).toHaveText("Poacher", DRAWN);
     const copy = fighterCard(page, "poacher");
@@ -1202,7 +1203,7 @@ test("a warband's page shows one fighter type big in 3D, another at a click on i
   await expect(name).toHaveText("Matriarch");
   const glasses = page.getByRole("button", { name: /^Preview / });
   const pressed = page.locator("button[aria-label^='Preview '][aria-pressed='true']");
-  await expect(glasses).toHaveCount(6);
+  await expect(glasses).toHaveCount((await warband("mad-megs-mob")).recruits.length);
   await expect(pressed).toHaveAccessibleName("Preview Matriarch");
   await page.getByRole("button", { name: "Preview Brute" }).click();
   await expect(name).toHaveText("Brute", DRAWN);

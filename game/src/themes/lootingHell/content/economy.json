@@ -42,6 +42,10 @@
         "brute": {
           "camp": 6,
           "mission": 18
+        },
+        "arquebusier": {
+          "camp": 3,
+          "mission": 18
         }
       }
     },

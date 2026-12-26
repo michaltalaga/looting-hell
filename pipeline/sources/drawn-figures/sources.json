@@ -666,6 +666,35 @@
     "model": "d6f4ec781998c373",
     "looks": "0e8fc101c9d00477"
   },
+  "mob-arquebusier.webp": {
+    "by": "tAIverns",
+    "drawnBy": "flux-3-image-klein",
+    "kind": "image.edit",
+    "licence": "FLUX Kommunity licence: commercial use while revenue is under $5M",
+    "prompt": "Redraw this one grim fighter, shown from the front, the left side, the back and the right side, as large hand-made pixel art sprites for a dark fantasy game of the 1990s, drawn by a master pixel artist. The same person in all four, same pose with the arms held out from the body, same proportions, same clothes, hair, hat and gear, each at exactly the same place and size in the picture, whole from the top to the boots. Visible square pixels, clean clusters of flat colour, about forty colours, no blur and no gradients. Strong warm light from the upper front, deep shadows in the folds, dark outline round each figure. Expressive scowling face with closed mouth and clearly drawn eyes. Rusty iron, stained leather, frayed cloth. Plain flat grey background, no ground, no shadow on the ground, no text.",
+    "seed": 21,
+    "job": "b5e9ed1f-4be5-4e9a-bdd9-dc95c1e50c20",
+    "places": {
+      "front": [
+        -45,
+        16
+      ],
+      "left": [
+        384,
+        16
+      ],
+      "back": [
+        814,
+        16
+      ],
+      "right": [
+        1243,
+        16
+      ]
+    },
+    "looks": "39da1379c4a49cf1",
+    "model": "75f199c256760420"
+  },
   "nailed-skeleton.webp": {
     "by": "tAIverns",
     "drawnBy": "flux-3-image-klein",

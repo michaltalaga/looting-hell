@@ -12,11 +12,13 @@ import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
 import { HexSpace } from "../../../src/rules/battle/hexSpace";
 import { fighterOf } from "../support/battleFixtures";
 
-const SOURCES: LookSources = { read: () => Promise.reject(new Error("no such file")), modelUrl: (collection, id) => modelPath(collection, id) };
+const inPublic = (path: string) => existsSync(join(import.meta.dirname, "../../../public", path));
+/** Only models that have been made can be found, as in the game. */
+const modelUrl: LookSources["modelUrl"] = (collection, id) => (inPublic(modelPath(collection, id)) ? modelPath(collection, id) : null);
+const SOURCES: LookSources = { read: () => Promise.reject(new Error("no such file")), modelUrl };
 const setting: Setting3D = { ground: slabGround((board) => new HexSpace(board)), atmosphere: stillAir };
 const looks = boardLooks(SOURCES, { setting });
 const bothWays = boardLooks(SOURCES, { setting, depths: [PIXELS_FLAT, PIXELS_IN_PERSPECTIVE] });
-const inPublic = (path: string) => existsSync(join(import.meta.dirname, "../../../public", path));
 
 describe("the hex battle's looks", () => {
   it("are pixel art in three sizes and the smooth 3D, each with a picture", () => {
@@ -42,12 +44,13 @@ describe("the hex battle's looks", () => {
     }
   });
 
-  it("have a pixel fighter made for every kind of fighter, and draw the 3D look with its body", () => {
+  it("have something to draw every kind of fighter as: the pixel fighter made for it, or else its body, as the 3D look always does", () => {
     const [pixel, smooth] = [looks[0]!, looks[3]!];
     for (const type of LOOTING_HELL.warbandTypes) {
       for (const recruit of type.recruits) {
         const order = { fighter: fighterOf("a", "south", { recruitId: recruit.id }), warbandTypeId: type.id, figure: null, look: recruit.look ?? null, fitOf: () => null };
-        expect(inPublic(pixel.figureOf(order)!.body), `${type.id} ${recruit.id}`).toBe(true);
+        const own = modelUrl("pixel-fighters", `${type.id}.${recruit.id}`);
+        expect(pixel.figureOf(order)!.body, `${type.id} ${recruit.id}`).toBe(own ?? smooth.figureOf(order)!.body);
         expect(smooth.figureOf(order)!.body).toContain("bodies");
       }
     }

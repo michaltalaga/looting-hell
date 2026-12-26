@@ -87,7 +87,7 @@ test("beside the gold stands what a turn costs with nobody sent out, in red, whi
 
 test("whoever is to be hired is seen first: a click on them opens their card, and only its button hires them", async ({ page }) => {
   const lined = (await hires(page)).locator("[data-recruit]");
-  await expect(lined).toHaveCount(5);
+  await expect(lined).toHaveCount(6);
   await expectPicturesShown(lined.locator("img"));
   const hag = await recruit(page, "Hag");
   await expectPicturesShown(hag.locator("img"));

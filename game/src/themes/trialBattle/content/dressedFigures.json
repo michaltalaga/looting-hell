@@ -2027,6 +2027,113 @@
       ]
     }
   },
+  "mob-arquebusier": {
+    "smooth": {
+      "body": "models/trial/dressed/smooth/mob-arquebusier.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/arquebus.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "pixel": {
+      "body": "models/trial/dressed/pixel/mob-arquebusier.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/pixel/held/arquebus.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "sculpted": {
+      "body": "models/trial/dressed/sculpted/mob-arquebusier.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/sculpted/held/arquebus.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "clear": {
+      "body": "models/trial/dressed/clear/mob-arquebusier.glb",
+      "held": [
+        {
+          "model": "models/trial/dressed/sculpted/held/arquebus.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    },
+    "drawn": {
+      "body": "models/trial/dressed/drawn/mob-arquebusier.glb",
+      "held": [
+        {
+          "model": "models/wardrobe/held/arquebus.glb",
+          "bone": "socket_hand_r",
+          "fit": {
+            "turn": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "offset": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        }
+      ]
+    }
+  },
   "nailed-skeleton": {
     "smooth": {
       "body": "models/trial/dressed/smooth/nailed-skeleton.glb",

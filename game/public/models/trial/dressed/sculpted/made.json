@@ -3791,6 +3791,195 @@
     ],
     "fleshless": false
   },
+  "mob-arquebusier": {
+    "model": "/models/wardrobe/woman/body.glb",
+    "hide": [
+      "dyed-crown",
+      "skin-shoulders",
+      "skin-chest",
+      "skin-hips",
+      "skin-thighs",
+      "skin-knees",
+      "skin-upper-arms",
+      "skin-forearms",
+      "skin-shins",
+      "skin-feet"
+    ],
+    "tints": {
+      "skin-collar": "#c79a7c",
+      "skin-shoulders": "#c79a7c",
+      "skin-chest": "#c79a7c",
+      "skin-hips": "#c79a7c",
+      "skin-thighs": "#c79a7c",
+      "skin-knees": "#c79a7c",
+      "skin-shins": "#c79a7c",
+      "skin-feet": "#c79a7c",
+      "skin-upper-arms": "#c79a7c",
+      "skin-forearms": "#c79a7c",
+      "skin-hands": "#c79a7c"
+    },
+    "worn": [
+      {
+        "model": "/models/wardrobe/woman/head-old-scarred.glb",
+        "tints": {
+          "skin": "#c79a7c"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/hair-braids.glb",
+        "tints": {
+          "skin": "#c79a7c",
+          "dyed-crown": "#5a5148",
+          "dyed-lengths": "#5a5148"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/hat-kettle.glb",
+        "tints": {
+          "skin": "#c79a7c"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/tunic.glb",
+        "tints": {
+          "skin": "#c79a7c",
+          "dyed": "#6b3d22"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/skirt.glb",
+        "tints": {
+          "skin": "#c79a7c",
+          "dyed": "#2f2b2e"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/jerkin.glb",
+        "tints": {
+          "skin": "#c79a7c"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/belt.glb",
+        "tints": {
+          "skin": "#c79a7c"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/scarf.glb",
+        "tints": {
+          "skin": "#c79a7c",
+          "dyed": "#8d8372"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/wraps-arms.glb",
+        "tints": {
+          "skin": "#c79a7c",
+          "dyed": "#8d8372"
+        }
+      },
+      {
+        "model": "/models/wardrobe/woman/boots.glb",
+        "tints": {
+          "skin": "#c79a7c"
+        }
+      }
+    ],
+    "injuries": [
+      {
+        "id": "lost-eye",
+        "model": "/models/wardrobe/woman/patch-old.glb",
+        "tints": {
+          "skin": "#c79a7c"
+        }
+      },
+      {
+        "id": "smashed-leg",
+        "model": "/models/wardrobe/woman/peg-leg.glb",
+        "tints": {}
+      },
+      {
+        "id": "mangled-hand",
+        "model": "/models/wardrobe/woman/bound-hand.glb",
+        "tints": {}
+      }
+    ],
+    "shapes": {
+      "stout": 0.2
+    },
+    "moves": [
+      {
+        "id": "idle",
+        "clip": "gun-idle"
+      },
+      {
+        "id": "idle-shift",
+        "clip": "gun-idle-shift"
+      },
+      {
+        "id": "idle-look",
+        "clip": "gun-idle-look"
+      },
+      {
+        "id": "walk",
+        "clip": "gun-walk"
+      },
+      {
+        "id": "run",
+        "clip": "gun-run"
+      },
+      {
+        "id": "carry",
+        "clip": "gun-carry"
+      },
+      {
+        "id": "ready",
+        "clip": "gun-aim"
+      },
+      {
+        "id": "attack",
+        "clip": "gun-shoot"
+      },
+      {
+        "id": "reload",
+        "clip": "gun-reload"
+      },
+      {
+        "id": "dodge",
+        "clip": "gun-dodge"
+      },
+      {
+        "id": "hit",
+        "clip": "gun-hit"
+      },
+      {
+        "id": "knockback",
+        "clip": "gun-knockback"
+      },
+      {
+        "id": "get-up",
+        "clip": "gun-get-up"
+      },
+      {
+        "id": "death",
+        "clip": "gun-death"
+      },
+      {
+        "id": "death-front",
+        "clip": "gun-death-front"
+      },
+      {
+        "id": "death-side",
+        "clip": "gun-death-side"
+      },
+      {
+        "id": "death-crumpled",
+        "clip": "gun-death-crumpled"
+      }
+    ],
+    "fleshless": false
+  },
   "nailed-skeleton": {
     "model": "/models/wardrobe/skeleton/body.glb",
     "hide": [],
