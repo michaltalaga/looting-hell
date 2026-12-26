@@ -1,11 +1,8 @@
-/* What floats over every screen between fights: the gold and the options in the top right corner, what only whoever makes the game is given in the top left one. */
+/* What floats over every screen between fights: the gold and the options in the top right corner, what only an admin is given in the top left one. */
 .app {
-  /* How much of a screen's top the HUD takes, for what stands under it, and how much of its left the tools do, for what stands beside them. */
+  /* How much of a screen's top the HUD takes, for what stands under it, and how much of the HUD's left a screen takes for words of its own: an admin's tools give way to them, never the other way. */
   --hud-room: 78px;
-  --tools-room: 0px;
-}
-.app:has(> .hud > .hud-tools) {
-  --tools-room: 100px;
+  --corner-taken: 0px;
 }
 .hud {
   position: absolute;
@@ -21,16 +18,19 @@
 /* Its trays open under it, not under the button clicked. */
 .hud-tools,
 .hud-corner {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
   min-height: 44px;
   pointer-events: auto;
 }
 .hud-corner {
+  position: relative;
+  display: flex;
+  align-items: center;
   gap: 12px;
   margin-left: auto;
+}
+.hud-tools {
+  top: 0;
+  left: var(--corner-taken);
 }
 /* The gold stands bare over whatever is behind it, on nothing but its own shadow. */
 .coffer-toggle {

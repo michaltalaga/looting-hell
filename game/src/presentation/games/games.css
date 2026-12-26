@@ -74,6 +74,7 @@
   font-size: 1.3rem;
 }
 .games-actions {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -196,12 +197,24 @@
 }
 
 /* How a new band starts: the choice, with what it means beside it. */
+/* Beside the way back, which stands in the middle as a player sees it, and under it in a window with no room there. */
 .band-starts {
-  display: flex;
+  left: calc(50% + 100px);
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
   gap: 6px 14px;
+  max-width: calc(50% - 100px);
+}
+.band-starts .option-switch {
+  border: 0;
+  background: none;
+}
+@media (max-width: 900px) {
+  .band-starts {
+    position: static;
+    flex-basis: 100%;
+    justify-content: center;
+    max-width: none;
+  }
 }
 
 /* On a wide window the page is the window, and only a crowd of warbands scrolls. */

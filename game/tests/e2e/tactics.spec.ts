@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
+import { expectOverLayout } from "./adminTools.ts";
 import { DRAWN, LAYOUT_ONLY, skipOpening } from "./battlePage.ts";
 import { chooseMission, learnAll, lineUp, setOut, takeMission } from "./campPage.ts";
 import { expectToWear } from "./kitWorn.ts";
@@ -237,6 +238,7 @@ test.describe("in a small window, which is drawn faster", () => {
       const earlier = goBack.getByRole("group", { name: "Go back" });
       await page.getByRole("button", { name: "Set the rest down" }).click();
       await page.getByRole("button", { name: "Start the battle" }).click();
+      await expectOverLayout(battle);
       const first = await passTurn(page);
       const second = await passTurn(page);
       await expect(page.getByTestId("turn")).toHaveText("Your turn", ENEMY_TURN);
@@ -253,6 +255,12 @@ test.describe("in a small window, which is drawn faster", () => {
       await page.getByRole("button", { name: "Retreat" }).click();
       const back = battle.getByRole("button", { name: "Back to my last turn" });
       await expect(back).toBeVisible(ENEMY_TURN);
+      await expectOverLayout(battle);
+      const middleOf = async (thing: Locator) => {
+        const { x, width } = (await thing.boundingBox())!;
+        return x + width / 2;
+      };
+      expect(await middleOf(page.getByRole("button", { name: "Count the losses" })), "in the middle of the box").toBeCloseTo(await middleOf(page.getByTestId("banner")), 0);
       await back.click();
       await expect(battle).toHaveAttribute("data-phase", "fighting");
       await expect(back).toHaveCount(0);

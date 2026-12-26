@@ -98,11 +98,19 @@
   font-size: 1.15rem;
   text-align: center;
 }
-.tactics-banner-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 12px 24px;
+/* An admin's way back hangs under the box, so the box is as a player sees it. */
+.tactics-banner {
+  position: relative;
+}
+.banner-admin {
+  top: calc(100% + 14px);
+  left: 50%;
+  translate: -50%;
+}
+/* An admin's tools stand on the board, under the bar and beside the list of the band, as the bar may be full. */
+.battle-admin {
+  top: calc(100% + 10px);
+  left: 294px;
 }
 .tactics-banner-detail {
   margin: 0;

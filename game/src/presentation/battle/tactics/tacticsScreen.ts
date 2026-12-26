@@ -10,6 +10,7 @@ import type { TacticalSessionEvent } from "../../../domain/battle/tacticalEvents
 import type { PropDefinition } from "../../../domain/model/battlefield";
 import type { PartDefinition } from "../../../domain/model/look";
 import type { Unsubscribe } from "../../../domain/ports/eventBus";
+import { adminTools, forAdmin } from "../../dom/adminTools";
 import { el } from "../../dom/elements";
 import type { EngineFactory } from "../babylon/battleStage";
 import { SIDE_COLOURS } from "../babylon/markers";
@@ -56,9 +57,8 @@ export class TacticsScreen implements TacticalView {
   private readonly figures = new Map<string, FighterFigure | null>();
   private readonly lookSlot: HTMLElement;
   private readonly optionsSlot: HTMLElement;
-  private readonly toolsSlot: HTMLElement;
+  private readonly adminSlot: HTMLElement;
   private readonly endTray = new EndTray((intent) => this.emit(intent));
-  private readonly historySlot: HTMLElement;
   private readonly history = new BattleHistoryTray();
   private look: BoardLook;
   private scene: TacticsScene | null = null;
@@ -75,8 +75,7 @@ export class TacticsScreen implements TacticalView {
     // The bar is drawn again whenever what it shows changes; the look's picker, the options and the tools move into each new bar, keeping their state.
     this.lookSlot = el("div", { className: "battle-look-slot" });
     this.optionsSlot = el("div", { className: "battle-options-slot" });
-    this.toolsSlot = el("div", { className: "battle-options-slot trays-left" });
-    this.historySlot = el("div", { className: "battle-options-slot trays-left" });
+    this.adminSlot = adminTools("battle-options-slot battle-admin trays-left");
     this.slots = {
       bar: el("div", { className: "battle-bar-slot" }),
       panel: el("div", { className: "side-slot first" }),
@@ -221,7 +220,7 @@ export class TacticsScreen implements TacticalView {
       return;
     }
     this.endTray.show(model);
-    if (!this.toolsSlot.contains(element)) this.toolsSlot.append(element);
+    if (!this.adminSlot.contains(element)) this.adminSlot.prepend(element);
   }
 
   private hear(event: TacticalSessionEvent): void {
@@ -242,7 +241,7 @@ export class TacticsScreen implements TacticalView {
   private offerHistory(model: BattleHistoryModel): void {
     if (!this.changed("history", [model])) return;
     this.history.render(model, (intent) => this.emit(intent));
-    this.historySlot.replaceChildren(this.history.element);
+    this.adminSlot.append(this.history.element);
   }
 
   /** Draws the battle this way from now on; it goes on as it was, seen from the same spot. */
@@ -310,8 +309,6 @@ export class TacticsScreen implements TacticalView {
     return el(
       "header",
       { className: "battle-bar" },
-      this.toolsSlot,
-      this.historySlot,
       el("span", { className: "battle-title" }, model.title),
       el("span", { className: "tactics-heading", attrs: { "data-testid": "round" } }, model.heading),
       model.turn ? el("span", { className: `tactics-turn${model.yourTurn ? " yours" : ""}`, attrs: { "data-testid": "turn" } }, model.turn) : null,
@@ -320,6 +317,7 @@ export class TacticsScreen implements TacticalView {
       this.optionsSlot,
       model.retreat ? this.action(model.retreat, "plain-button") : null,
       ...model.actions.map((action, index) => this.action(action, index === model.actions.length - 1 ? "fight-button" : "plain-button")),
+      this.adminSlot,
     );
   }
 
@@ -356,7 +354,8 @@ export class TacticsScreen implements TacticalView {
       // The ending's splash says it already.
       this.ending ? null : el("h2", { className: "fell big" }, banner.title),
       el("p", { className: "tactics-banner-detail" }, banner.detail),
-      el("div", { className: "tactics-banner-actions" }, banner.goBack && this.action(banner.goBack, "button"), this.action(banner.leave, "button button-primary", () => this.leave(banner.leave.intent))),
+      banner.goBack && adminTools("banner-admin", forAdmin(this.action(banner.goBack, ""))),
+      this.action(banner.leave, "button button-primary", () => this.leave(banner.leave.intent)),
     );
   }
 
@@ -366,7 +365,7 @@ export class TacticsScreen implements TacticalView {
     else this.emit(intent);
   }
 
-  private action(action: TacticalAction, className: string, onClick = () => this.emit(action.intent)): HTMLElement {
+  private action(action: TacticalAction, className: string, onClick = () => this.emit(action.intent)): HTMLButtonElement {
     return el("button", { className, attrs: { type: "button", ...(action.enabled ? {} : { disabled: "", title: action.reason ?? "" }) }, onClick }, action.label);
   }
 }

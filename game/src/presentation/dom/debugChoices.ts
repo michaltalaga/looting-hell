@@ -1,5 +1,5 @@
 import { el } from "./elements";
-import "./debugTools.css";
+import "./debugChoices.css";
 
 /** One of the things debug mode lets a tester pick: the button that picks it, and whether it is picked. */
 export interface DebugChoice {

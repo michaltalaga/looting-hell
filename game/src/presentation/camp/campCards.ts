@@ -1,6 +1,7 @@
 import type { CampScreenModel, ImprovementCardModel, RosterRowModel, TearDownModel } from "../../application/view/viewModel";
+import { adminTools, forAdmin } from "../dom/adminTools";
 import type { Emit } from "../dom/elements";
-import { WRENCH_ICON, actionButton, badge, el, icon } from "../dom/elements";
+import { actionButton, badge, el } from "../dom/elements";
 import { withGold } from "../dom/goldText";
 import { figureSvg } from "../games/figure";
 import type { CampSetting, CampTarget } from "./campScene";
@@ -16,7 +17,7 @@ const STAND_IN_HEIGHT = 200;
 /** What the cards are made with, and remember from one drawing to the next. */
 export interface CardParts {
   readonly smallTalk: SmallTalk;
-  /** What whoever makes the game finds on a fighter's card besides. */
+  /** What an admin finds on a fighter's card besides. */
   readonly statuses: StatusFold;
   readonly editor?: FighterTypeEditor | undefined;
 }
@@ -47,6 +48,7 @@ function buildingCard(card: ImprovementCardModel, emit: Emit): HTMLElement {
   return el(
     "article",
     { className: `card camp-card building-card status-${card.status}`, attrs: { "data-improvement": card.improvementId, "aria-label": card.name } },
+    adminRow(...card.tools.map((tool) => actionButton(tool, emit, ""))),
     el("div", { className: "card-top" }, el("h3", { className: "fell" }, card.name), el("span", { className: "muted" }, card.kindName)),
     el(
       "div",
@@ -58,7 +60,6 @@ function buildingCard(card: ImprovementCardModel, emit: Emit): HTMLElement {
     card.next && el("p", { className: card.status === "locked" || card.status === "dormant" ? "next warn" : "next" }, ...withGold(card.next)),
     el("p", { className: "muted small" }, ...withGold(card.upkeepLabel)),
     (card.tearDown ?? card.action) && el("div", { className: "card-foot" }, card.action && actionButton(card.action, emit, "button button-small button-main"), card.tearDown && tearDownButton(card.tearDown, emit)),
-    card.tools.length > 0 && el("div", { className: "building-tools", attrs: { "data-testid": "building-tools" } }, icon(WRENCH_ICON, 16), ...card.tools.map((tool) => actionButton(tool, emit, "debug-choice"))),
   );
 }
 
@@ -69,19 +70,26 @@ function tearDownButton({ action, warning }: TearDownModel, emit: Emit): HTMLBut
   return button;
 }
 
+/** What an admin may do to what a card is about; null with nothing to do. */
+function adminRow(...buttons: readonly HTMLButtonElement[]): HTMLElement | null {
+  return buttons.length === 0 ? null : adminTools("card-admin", ...buttons.map(forAdmin));
+}
+
 /** `edit` opens the fighter's type in the content editor, where there is one beside the game. */
 function fighterCard(row: RosterRowModel, emit: Emit, { look, pictures }: CampSetting, statuses: StatusFold, edit?: () => void): HTMLElement {
   const heal = row.action && actionButton(row.action, emit, "button button-small button-main");
-  const editType = edit && el("button", { className: "button button-small button-quiet", attrs: { type: "button" }, onClick: edit }, `Edit ${row.figure.role}`);
+  const editType = edit && el("button", { attrs: { type: "button", "aria-label": `Edit ${row.figure.role}` }, onClick: edit }, "Edit");
+  const status = statuses.render(row, emit);
   return el(
     "article",
     { className: `card camp-card fighter-card${row.dead ? " is-dead" : ""}`, attrs: { "data-fighter-card": row.fighterId, "aria-label": row.name } },
-    statuses.render(row, emit),
+    adminRow(...(status ? [status.toggle] : []), ...(editType ? [editType] : [])),
+    status?.panel,
     pictureSlot("fighter-card-figure", (room) => pictures.fighter(look, row, row.recovering, room), () => figureSvg(row.figure, STAND_IN_HEIGHT)),
     el("div", { className: "card-top" }, el("h3", { className: "fell" }, row.name), el("span", { className: "muted" }, `${row.level} · ${row.detail}`)),
     row.badge && el("div", { className: "tags" }, badge(row.badge)),
     el("p", { className: "small", attrs: { "data-testid": "wage" } }, ...withGold(row.wage)),
-    (heal ?? editType) && el("div", { className: "card-foot" }, heal, editType),
+    heal && el("div", { className: "card-foot" }, heal),
   );
 }
 

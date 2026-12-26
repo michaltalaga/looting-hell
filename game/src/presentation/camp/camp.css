@@ -375,15 +375,21 @@
   pointer-events: auto;
 }
 /* The way to the missions where no board stands to be clicked, level with the gold across the screen. */
+.app:has(.camp-to-missions) {
+  --corner-taken: 180px;
+}
 .camp-to-missions {
   top: 18px;
-  left: calc(24px + var(--tools-room));
+  left: 24px;
 }
 .camp-card-slot {
-  top: var(--hud-room);
+  /* Room over the card, as an admin's tools stand on its upper edge. */
+  --over: 14px;
+  top: calc(var(--hud-room) - var(--over));
   right: 20px;
   width: min(340px, calc(100% - 40px));
-  max-height: calc(100% - var(--hud-room) - 16px);
+  max-height: calc(100% - var(--hud-room) + var(--over) - 16px);
+  padding-top: var(--over);
   overflow: auto;
 }
 .camp-card-slot .card {
@@ -391,7 +397,7 @@
 }
 .camp-card-close {
   position: absolute;
-  top: 6px;
+  top: calc(var(--over) + 6px);
   right: 8px;
   width: 32px;
   height: 32px;
@@ -403,6 +409,15 @@
 }
 .camp-card-close:hover {
   color: var(--text);
+}
+/* An admin's tools stand in the card's upper margin, or on its edge where that is narrow. */
+.card-admin {
+  z-index: 1;
+  translate: 0 calc(-100% - 4px);
+}
+.card-admin .admin-tool {
+  min-height: 24px;
+  font-size: 0.85rem;
 }
 .fighter-card-figure {
   position: relative;
@@ -418,14 +433,6 @@
   flex-direction: column;
   align-items: stretch;
   gap: 8px;
-}
-.building-tools {
-  display: flex;
-  align-items: center;
-  justify-self: end;
-  align-self: start;
-  gap: 6px;
-  color: var(--muted);
 }
 .hire-card .hires {
   display: flex;

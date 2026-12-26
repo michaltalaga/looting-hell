@@ -1,0 +1,56 @@
+/* Laid over the screen, never in its layout. */
+.admin-tools {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* What only an admin sees, on whatever screen it stands: the wrench in a dashed frame. */
+.admin-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 9px;
+  border: 1px dashed #6b5b48;
+  border-radius: 4px;
+  background: rgb(18 14 11 / 0.8);
+  color: #cfc3aa;
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1;
+  text-shadow: none;
+  white-space: nowrap;
+}
+.admin-tool > svg {
+  flex-shrink: 0;
+}
+button.admin-tool {
+  cursor: pointer;
+}
+button.admin-tool:is(:hover, [aria-expanded="true"]):not(:disabled) {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+button.admin-tool:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+button.admin-tool:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.tray-menu > .admin-tool {
+  min-width: 40px;
+  min-height: 40px;
+}
+/* On a card it is written in what the card is. */
+.card .admin-tool {
+  border-color: var(--line-strong);
+  background: var(--card);
+  color: var(--muted);
+}
+.in-kit .card .admin-tool {
+  background: none;
+}

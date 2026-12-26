@@ -1,21 +1,12 @@
-/*
- * Debug mode's statuses at the top of a fighter's card. Folded, they are a word in the empty corner over the figure;
- * that word stays where it is when they open.
- */
-.status-fold {
+/* Debug mode's statuses at the top of a fighter's card, once opened. */
+.status-panel {
   position: relative;
+  /* Over the picture, whose empty top may reach up here. */
   z-index: 1;
-  align-self: flex-start;
+  padding: 14px 10px 0 0;
 }
-.status-fold:not([open]) {
-  margin-bottom: calc(-1 * (var(--word) + var(--card-gap)));
-}
-/* Clear of the cross that closes the card. */
-.status-fold[open] {
-  padding-right: 10px;
-}
-.status-fold .debug-choices {
-  margin-top: 6px;
+.status-panel[hidden] {
+  display: none;
 }
 /* Chosen, or no longer, and not saved yet. */
 .debug-choice.is-changed {
@@ -40,16 +31,16 @@
   font-size: 0.95rem;
 }
 /* Opened, they take their room from the figure under them, all of it in a low window, so the card still needs no scroll: the camp behind shows the fighter as they are now. */
-.fighter-card:has(.status-fold[open]) .fighter-card-figure {
+.fighter-card:has(.status-panel:not([hidden])) .fighter-card-figure {
   height: 110px;
 }
 @container (min-width: 900px) {
-  .fighter-card:has(.status-fold[open]) .fighter-card-figure {
+  .fighter-card:has(.status-panel:not([hidden])) .fighter-card-figure {
     height: clamp(0px, 100cqh - 610px, 300px);
   }
 }
 @container (min-width: 900px) and (max-height: 700px) {
-  .fighter-card:has(.status-fold[open]) .fighter-card-figure {
+  .fighter-card:has(.status-panel:not([hidden])) .fighter-card-figure {
     display: none;
   }
 }
