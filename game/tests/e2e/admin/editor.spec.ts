@@ -840,6 +840,39 @@ test.describe("dressed figures", () => {
     expect((await recruit("mad-megs-mob", "hellhound"))?.figure).toMatchObject({ body: { build: "hellhound" } });
   });
 
+  test("a fighter type is copied under a new name, looks and all, and changed and saved without changing the original", async ({ page }) => {
+    const rioter = (await recruit("mad-megs-mob", "rioter"))!;
+    await page.goto("/#record/warbands/mad-megs-mob");
+    const original = await openFighter(page, "rioter");
+    await openLooks(original);
+    await original.getByRole("button", { name: "Copy Rioter" }).click();
+    const name = original.getByLabel("Name of the new copy of Rioter");
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue("Rioter 2");
+    await page.mouse.move(0, 0);
+    await expect(original.locator(":scope > header")).toHaveScreenshot("copy-fighter-type.png", TEXT_PAGE);
+    await name.fill("Poacher");
+    await page.keyboard.press("Enter");
+    // The copy stands right under the original, open and shown in 3D, ready to be changed, its line in sight and not behind the list's title.
+    await expect(page.locator(".item")).toHaveCount(7);
+    await expect(page.locator('[data-item="rioter"] + [data-item="poacher"]')).toHaveAttribute("open");
+    await expect(viewer(page).locator(".stage-labels span")).toHaveText("Poacher", DRAWN);
+    const copy = fighterCard(page, "poacher");
+    await expect(copy.locator(":scope > summary")).toBeInViewport({ ratio: 1 });
+    const edges = await page.locator("details.list", { has: copy }).locator(":scope > summary").evaluate((title) => ({ title: title.getBoundingClientRect().bottom, copy: document.querySelector('[data-item="poacher"]')!.getBoundingClientRect().top }));
+    expect(edges.copy).toBeGreaterThanOrEqual(edges.title);
+    await copy.getByLabel("Toughness").fill("5");
+    await choose(copy.locator("[data-group=figure]"), "Hat", "None");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(unsaved(page)).toHaveText("All saved");
+
+    expect(await recruit("mad-megs-mob", "rioter")).toEqual(rioter);
+    const saved = (await recruit("mad-megs-mob", "poacher"))!;
+    expect(saved).toMatchObject({ name: "Poacher", cost: rioter.cost, stats: { ...rioter.stats, toughness: 5 }, equipment: rioter.equipment });
+    const { id: _, head, ...rest } = rioter.figure as { readonly id: string; readonly head: object };
+    expect(saved.figure).toMatchObject({ ...rest, id: "poacher", head: { ...head, hat: "none" } });
+  });
+
   test("a skeleton, put away until foes are composed somewhere, is dressed as people are, or goes bare as only it may, and says so when it turns into one of them", async ({ page }) => {
     await page.goto("/#record/figures/nailed-skeleton");
     await expect(stage(page)).toHaveAttribute("data-state", "shown", DRAWN);

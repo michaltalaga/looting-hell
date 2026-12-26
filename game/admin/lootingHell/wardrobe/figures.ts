@@ -39,9 +39,19 @@ export function figureField(bodies: readonly Body[] = BODIES): GroupField {
   return { kind: "group", key: "figure", label: "Looks", fields: figureFields(bodies), folded: true, apart: true };
 }
 
-/** A new fighter type's figure on the body of this id, to be dressed, under an id no other figure has, nor a creature, whose models are filed the same way. */
+/** A new fighter type's figure on the body of this id, to be dressed. */
 export function newFigure(name: string, build: string, content: ContentSnapshot = new Map(), bodies: readonly Body[] = BODIES): JsonObject {
-  return { id: uniqueId(name, [...figuresIn(content).map(({ figure }) => idOf(figure)), ...bodies.filter(({ whole }) => whole).map(({ id }) => id)]), ...blankFigure(bodyOf({ body: { build } }, bodies)) };
+  return { id: freeId(name, content, bodies), ...blankFigure(bodyOf({ body: { build } }, bodies)) };
+}
+
+/** A figure dressed the same for a fighter type of this name, its models its own, so that either is changed without the other. */
+export function copiedFigure(figure: JsonObject, name: string, content: ContentSnapshot, bodies: readonly Body[] = BODIES): JsonObject {
+  return { ...figure, id: freeId(name, content, bodies) };
+}
+
+/** An id no other figure has, nor a creature, whose models are filed the same way. */
+function freeId(name: string, content: ContentSnapshot, bodies: readonly Body[]): string {
+  return uniqueId(name, [...figuresIn(content).map(({ figure }) => idOf(figure)), ...bodies.filter(({ whole }) => whole).map(({ id }) => id)]);
 }
 
 /** A dressed figure, and whose it is in words. */

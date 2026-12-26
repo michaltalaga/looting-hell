@@ -1158,6 +1158,17 @@ input[type="range"]::-webkit-slider-thumb {
   gap: 4px;
 }
 
+/* The box for a copy's name opens before the button, so no button of the item moves */
+.item-buttons .copy {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.item-buttons .adder {
+  margin: 0;
+}
+
 .item.folded .item-cell {
   flex: 1;
   margin: 0;

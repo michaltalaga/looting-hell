@@ -212,6 +212,11 @@ export interface ListField extends FieldBase {
   readonly previewed?: boolean;
   /** What a new item starts as, picked instead of a name typed first, such as the model a fighter is made on. */
   readonly starts?: ItemStarts;
+  /**
+   * An item once more under another name, where its items may be copied: with all it holds, whatever that is, but for
+   * what has to be its own, such as its id, which none of those already there has.
+   */
+  readonly copy?: (item: JsonObject, name: string, existing: readonly JsonObject[], content: ContentSnapshot) => JsonObject;
 }
 
 /** What the new items of a list are started as. */
