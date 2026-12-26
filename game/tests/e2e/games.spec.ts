@@ -71,8 +71,11 @@ test.describe("in a browser without 3D", () => {
     await page.getByRole("button", { name: "Quick battle" }).click();
     await saved;
     const gold = await funds(page).innerText();
-    await page.goto("/games");
-    await expect(mob).toContainText("After 1 battle");
+    // The save answered above may be an earlier one still in flight, so the list is asked again until it holds the battle.
+    await expect(async () => {
+      await page.goto("/games");
+      await expect(mob).toContainText("After 1 battle", { timeout: 2_000 });
+    }).toPass();
     await expect(mob).toContainText(`${gold} gold`);
   });
 });
