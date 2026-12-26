@@ -9,7 +9,7 @@ HEAD = "head"
 
 def set_on(stand: Stand, forms: list[Form]) -> list[Form]:
     """Forms made along the head's axes, where the figure's head is."""
-    return [placed(form, stand.bones[HEAD][0], HEAD_SIZE, stand.head_axes) for form in forms]
+    return [placed(form, stand.head_at, HEAD_SIZE, stand.head_axes) for form in forms]
 
 
 def human(stand: Stand, old: bool = False, scarred: bool = False) -> Sculpted:

@@ -26,6 +26,7 @@ const NOT_SHOWN: Readonly<Record<string, RegExp>> = {
   "models of the style before the grim one, which only the trial battle still fields": /^trial\/(sculpted\/)?(dog|peasant-woman|three-armed-man|worm)\.glb$/,
   "a dressed figure's pieces melted into one for the battle: the editor shows them put together": /^trial\/dressed\/smooth\//,
   "pixel art cut down from a figure, where a sculpted one took its place": /^trial\/dressed\/pixel\//,
+  "pixel fighters sculpted anew, clearer from near, which are to be judged in the game first": /^trial\/dressed\/clear\//,
 };
 
 const modelsOf = (figures: readonly Figure[]) => figures.flatMap(({ model, worn = [], attached = [] }) => [model, ...worn.map((piece) => piece.model), ...attached.map((part) => part.model)]);

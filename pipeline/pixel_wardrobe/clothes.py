@@ -1,5 +1,7 @@
 """Bodies and what they wear, in shapes that read at a few dozen pixels: each larger than an art pixel by several times,
 in one flat colour, and dark beside light. They are drawn as one with the body under them."""
+from collections.abc import Callable
+
 import numpy as np
 from draped import LEGS, Limit, Ring, ahead_of, bell, hanging, rise, stripe, torn, within
 from forms import Form, ball, both, facing, hoop, limb, slab, unit
@@ -12,6 +14,8 @@ APRON, DRESS, SKIRT, BREASTPLATE = "apron", "dress", "skirt", "breastplate"
 APRON_THICK = 0.021
 """How far an apron lies off what is under it, in metres."""
 FRONT, BACK = (0, 0, 1), (0, 0, -1)
+NECK = ("spine_03", "neck_01", "head")
+"""The bones a bare neck is on, and nothing else."""
 
 
 def trunk(stand: Stand, paint: str, off: float = 0.0) -> list[Form]:
@@ -38,7 +42,7 @@ def tunic_rings(stand: Stand) -> list[Ring]:
 
 def neck(stand: Stand) -> list[Form]:
     """A bare neck, but for those who are bones there."""
-    return [] if stand.fleshless else [limb([stand.at("spine_03", 0, 0.26, -0.01), stand.at("head", 0, 0.03, 0)], stand.metres(0.12, 0.095), ("spine_03", "neck_01", "head"), SKIN, melt=0.02)]
+    return [] if stand.fleshless else [limb([stand.at("spine_03", 0, 0.26, -0.01), stand.at("head", 0, 0.03, 0)], stand.metres(0.12, 0.095), NECK, SKIN, melt=0.02)]
 
 
 def along(stand: Stand, bone: str) -> np.ndarray:
@@ -221,9 +225,9 @@ def scarf(stand: Stand) -> Sculpted:
     return Sculpted([wound, end], [Mark(fold, (SCARF,))])
 
 
-def foot_wraps(stand: Stand) -> Sculpted:
-    """Rags wound round the shins and the feet, with bare dark gaps."""
-    made = boots(stand)
+def foot_wraps(stand: Stand, shape: Callable[[Stand], Sculpted] = boots) -> Sculpted:
+    """Rags wound round the shins and the feet, with bare dark gaps, in the shape of these boots."""
+    made = shape(stand)
     rags = [form.but(paint=RAGS) for form in made.forms]
     gaps = [slab(stand.between("calf_l", "foot_l", share), stand.metres(0.2, 0.014, 0.2), "calf_l", STRAP) for share in (0.5, 0.78)]
     return Sculpted(rags, [Mark(form, (RAGS,)) for form in both(*gaps)])

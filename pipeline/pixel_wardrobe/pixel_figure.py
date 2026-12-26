@@ -3,6 +3,7 @@ They are joined into one lump of clay on the figure's bones, whose skin is cut t
 shapes."""
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 
 from stand import Face, Sculpted, Stand
@@ -14,14 +15,16 @@ from bones import bones
 from clothes import bare_feet
 from cut_down import MARGIN, Skin, decimate, read, unfold, upright
 from face import SOCKET
-from for_pixels import HEAD_CUT, HEAD_SIZE, KEYS_A_SECOND, MOST_BONES, PICTURE, SHINES, TRIANGLES, unwelded
+from for_pixels import HEAD_CUT, HEAD_SIZE, KEYS_A_SECOND, MOST_BONES, SHINES, unwelded
 from forms import Clay, trimmed
 from glb import Glb, GlbWriter
+from manner import FOR_BATTLE, Manner
 from outfit import Injury, Outfit
-from paints import BONE, OLD_BONE, PALETTE, SHINING, SKIN, SKIN_DARK
+from paints import BONE, INSIDE, OLD_BONE, PALETTE, SHINING, SKIN, SKIN_DARK
 from picture import Picture
 from pieces import PIECES, SHOES
 from proportions import grown
+from shade import sky
 from skin import skin
 from stumps import Stump
 from weights import bone_shares
@@ -47,6 +50,12 @@ STEP = 0.009
 """The cells the clay's skin is drawn through, in metres: a third of an art pixel."""
 CREASE = 0.0005
 """How soft the border between two shapes' paint is, in metres."""
+SHADED_UNDER = 0.22
+"""What sees less of the sky than this lies in the shade."""
+IN_SHADE = np.array([-0.105, 0.004, -0.018])
+"""How a colour in the shade differs from itself, in Oklab: darker and colder."""
+UNSHADED = SHINING | {INSIDE}
+"""The paints that the shade doesn't change."""
 FACES_IT = 0.2
 """How squarely the skin must face a mark's way to take it."""
 
@@ -64,24 +73,25 @@ def with_shapes(pieces: Iterable[str]) -> list[str]:
     return wanted
 
 
-def write_sculpted(outfit: Outfit, library: Glb, clips: dict, path: Path) -> int:
+def write_sculpted(outfit: Outfit, library: Glb, clips: dict, path: Path, manner: Manner = FOR_BATTLE) -> int:
     """Writes the model and gives its triangles, those of one who is hurt not counted."""
-    stand = Stand(grown(outfit.skeleton, [])[0], outfit.stout, frozenset(pieces_of(outfit)), outfit.fleshless)
-    return write_shapes(sculpted(stand, outfit), stand, colours_of(outfit), lambda writer: clips_of(writer, stand.skeleton.nodes, library, clips, KEYS_A_SECOND), path, outfit.injuries)
+    stand = Stand(grown(outfit.skeleton, [])[0], outfit.stout, frozenset(pieces_of(outfit)), outfit.fleshless, manner.head_lift)
+    return write_shapes(sculpted(stand, outfit, manner), stand, colours_of(outfit), lambda writer: clips_of(writer, stand.skeleton.nodes, library, clips, KEYS_A_SECOND), path, outfit.injuries, manner)
 
 
-def write_shapes(figure: Sculpted, stand: Stand, colours: dict[str, str], clips: Callable[[GlbWriter], list[dict]], path: Path, injuries: Sequence[Injury] = ()) -> int:
+def write_shapes(figure: Sculpted, stand: Stand, colours: dict[str, str], clips: Callable[[GlbWriter], list[dict]], path: Path, injuries: Sequence[Injury] = (), manner: Manner = FOR_BATTLE) -> int:
     """Writes shapes on their bones as one model with the moves that `clips` adds to it, and gives its triangles."""
     writer = GlbWriter()
-    body = modelled(figure, stand, colours, TRIANGLES, PICTURE)
+    whole = partial(modelled, stand=stand, colours=colours, triangles=manner.triangles, side=manner.picture, shaded=manner.shaded)
+    body = whole(figure)
     meshes, pictures = {MESH: Drawn(body.mesh.fields(writer), body.mesh.triangles)}, [body.picture]
     for injury in injuries:
         if injury.stump:
-            rest = modelled(shortened(figure, stand, injury.stump), stand, colours, TRIANGLES, PICTURE)
+            rest = whole(shortened(figure, stand, injury.stump))
             meshes[without(injury.id)] = Drawn(rest.mesh.fields(writer), rest.mesh.triangles, len(pictures))
             pictures.append(rest.picture)
     if injuries:
-        each = [marked(stand, injury) for injury in injuries]
+        each = [marked(stand, injury, manner) for injury in injuries]
         marks = modelled(together(each), stand, PALETTE, MARK_TRIANGLES, MARKS_PICTURE, [Clay(mark.forms) for mark in each])
         fields, starts = marks.mesh.fields(writer), np.cumsum([0, *(count for _, count in marks.pieces)])
         meshes |= {injury: Drawn(fields, marks.mesh.triangles[start : start + count], len(pictures)) for (injury, count), start in zip(marks.pieces, starts)}
@@ -114,7 +124,7 @@ class Modelled:
     pieces: list[list]
 
 
-def modelled(figure: Sculpted, stand: Stand, colours: dict[str, str], triangles: int, side: int, lumps: Sequence[Clay] = ()) -> Modelled:
+def modelled(figure: Sculpted, stand: Stand, colours: dict[str, str], triangles: int, side: int, lumps: Sequence[Clay] = (), shaded: bool = False) -> Modelled:
     """The skin of shapes on their bones, cut to this many triangles and painted in a picture of this side; where they are several lumps that share a picture, each cut to as many."""
     clay = Clay(figure.forms)
     cut, pieces = cut_skin(lumps or [clay], stand, triangles, side), []
@@ -123,12 +133,12 @@ def modelled(figure: Sculpted, stand: Stand, colours: dict[str, str], triangles:
     _, shares = bone_shares(clay, cut.points.astype(np.float32), stand.bones, stiff=False)
     joints = np.argsort(-shares, axis=1)[:, :MOST_BONES]
     weights = np.take_along_axis(shares, joints, 1)
-    return Modelled(OnBones(*unwelded(cut, joints, weights / weights.sum(1, keepdims=True))), painted(cut, clay, figure, colours, side), pieces)
+    return Modelled(OnBones(*unwelded(cut, joints, weights / weights.sum(1, keepdims=True))), painted(cut, clay, figure, colours, side, shaded), pieces)
 
 
-def marked(stand: Stand, injury: Injury) -> Sculpted:
+def marked(stand: Stand, injury: Injury, manner: Manner) -> Sculpted:
     """What an injury leaves to be seen of a figure, whose shapes say that they are of it."""
-    mark = together([PIECES[name][0](stand) for name in with_shapes(dict.fromkeys(layer.piece for layer in injury.layers))])
+    mark = together([manner.pieces[name][0](stand) for name in with_shapes(dict.fromkeys(layer.piece for layer in injury.layers))])
     mark.pieces = [injury.id] * len(mark.forms)
     return mark
 
@@ -153,12 +163,12 @@ def body(stand: Stand) -> Sculpted:
     return Sculpted() if stand.worn & SHOES else bare_feet(stand)
 
 
-def sculpted(stand: Stand, outfit: Outfit) -> Sculpted:
+def sculpted(stand: Stand, outfit: Outfit, manner: Manner) -> Sculpted:
     """All the pieces of a figure on its bones, from the skin outward."""
     whole = body(stand)
     whole.pieces = [BODY] * len(whole.forms)
     for name in pieces_of(outfit):
-        made = PIECES[name][0](stand)
+        made = manner.pieces[name][0](stand)
         whole.forms += made.forms
         # Clothes are sculpted with the bare arms and neck that come out of them.
         whole.pieces += [BODY if form.paint == SKIN and not name.startswith(HEADS) else name for form in made.forms]
@@ -214,8 +224,8 @@ def cut_skin(lumps: Sequence[Clay], stand: Stand, triangles: int, side: int) -> 
     return read(whole.data)
 
 
-def painted(cut: Skin, clay: Clay, figure: Sculpted, colours: dict[str, str], side: int) -> np.ndarray:
-    """The skin's picture: at each point the colour of the shape it lies on, or of the last mark there."""
+def painted(cut: Skin, clay: Clay, figure: Sculpted, colours: dict[str, str], side: int, shaded: bool) -> np.ndarray:
+    """The skin's picture: at each point the colour of the shape it lies on, or of the last mark there, darker in the shade where that is asked for."""
     picture = Picture(cut, side)
     points = picture.points.astype(np.float32)
     paints = np.array([form.paint for form in clay.forms])[clay.shares(points, CREASE).argmax(1)]
@@ -227,9 +237,12 @@ def painted(cut: Skin, clay: Clay, figure: Sculpted, colours: dict[str, str], si
             there &= picture.normals @ np.array(mark.facing) > FACES_IT
         paints = np.where(there, mark.form.paint, paints)
     names, kinds = np.unique(paints, return_inverse=True)
-    shades = np.array([rgb(colours[name]) for name in names])
+    lit = np.array([rgb(colours[name]) for name in names])[kinds]
     solid = np.array([SHINES if name in SHINING else 255 for name in names], np.uint8)
-    return picture.painted(np.c_[shades[kinds], solid[kinds]])
+    if shaded:
+        dim = np.array([rgb(colours[name] if name in UNSHADED else hexed(lab(colours[name]) + IN_SHADE)) for name in names])[kinds]
+        lit = np.where((sky(cut, picture.points, picture.normals) < SHADED_UNDER)[:, None], dim, lit)
+    return picture.painted(np.c_[lit, solid[kinds]])
 
 
 def extras(face: Face, stand: Stand) -> dict:
@@ -243,4 +256,5 @@ def extras(face: Face, stand: Stand) -> dict:
         "side": way(np.array([1.0, 0.0, 0.0])),
         "size": list(face.size),
         "ink": face.ink,
+        **({"white": face.white} if face.white else {}),
     }

@@ -28,6 +28,8 @@ class Stand:
     """The names of all it wears, for what is worn over something."""
     fleshless: bool = False
     """All bones, under whatever it wears."""
+    head_lift: float = 0.0
+    """How much higher its head is set than the joint, in metres, so that a neck shows under it."""
     size: float = field(init=False)
     """How large the figure is beside a man."""
     bones: dict[str, tuple[np.ndarray, np.ndarray]] = field(init=False)
@@ -47,6 +49,11 @@ class Stand:
         return tuple(self.size * length for length in lengths)
 
     @property
+    def head_at(self) -> np.ndarray:
+        """Where the head is set on the neck."""
+        return self.bones["head"][0] + np.array([0, self.head_lift, 0])
+
+    @property
     def head_axes(self) -> np.ndarray:
         """The head's own axes as columns: to its left, up its neck, and ahead of its face."""
         sine, cosine = np.sin(LOOKS_UP), np.cos(LOOKS_UP)
@@ -58,7 +65,7 @@ class Stand:
 
     def on_head(self, spot: tuple[float, float, float]) -> np.ndarray:
         """Where a spot measured along the head's own axes from its joint is; heads are as large on everyone, as a face needs its pixels."""
-        return self.bones["head"][0] + HEAD_SIZE * self.head_axes @ np.asarray(spot, float)
+        return self.head_at + HEAD_SIZE * self.head_axes @ np.asarray(spot, float)
 
 
 @dataclass(frozen=True)
@@ -78,6 +85,8 @@ class Face:
     eyes: tuple[float, float, float]
     size: tuple[float, float]
     ink: str
+    white: str | None = None
+    """The colour of the eyes' whites, seen from near, for those that have any."""
 
 
 @dataclass

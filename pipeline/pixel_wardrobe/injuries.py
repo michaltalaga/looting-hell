@@ -47,10 +47,10 @@ def patch(head: Head, paint: str = STRAP, wound: tuple[tuple[float, float, float
     return made
 
 
-def plated_mask(stand: Stand) -> Sculpted:
+def plated_mask(stand: Stand, mask: Head = iron_mask) -> Sculpted:
     """A black plate nailed over the slit that an iron mask's wearer saw through, blood run down from under it."""
-    mask, eye = iron_mask(stand), np.array(iron_mask(stand).face.eyes)
-    clay = Clay(mask.forms)
+    whole = mask(stand)
+    clay, eye = Clay(whole.forms), np.array(whole.face.eyes)
     runs = limb([eye - (0, 0.010, 0), eye - (0.004, 0.125, 0.020)], [0.020, 0.014], HEAD, BLOOD)
     plate = slab(eye, (0.050, 0.034, 0.030), HEAD, STRAP, rounding=0.006)
     nails = [ball(eye + (side * 0.034, up * 0.019, 0.030), 0.012, HEAD, IRON) for side, up in ((-1, 1), (1, -1))]
