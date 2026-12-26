@@ -4,7 +4,7 @@ import { SeededRandom } from "../src/infrastructure/random/seededRandom.ts";
 import { boardEngine } from "../src/presentation/battle/babylon/boardEngine.ts";
 import { webglStudioCanvas } from "../src/presentation/battle/babylon/studioCanvas.ts";
 import { startingChoice } from "../src/application/options/choiceOption.ts";
-import { isAutomated } from "../src/presentation/sound/automatedBrowser.ts";
+import { isAutomated } from "../src/presentation/automatedBrowser.ts";
 import { tellGame } from "../src/presentation/editorFrame/editorNews.ts";
 import { EffectRegistry } from "../src/rules/effects/effectRegistry.ts";
 import { STANDARD_EFFECT_HANDLERS } from "../src/rules/effects/handlers.ts";

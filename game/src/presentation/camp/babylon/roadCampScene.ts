@@ -8,6 +8,7 @@ import { hearCameraKeys, HeldKeys } from "../../dom/cameraKeys";
 import { el } from "../../dom/elements";
 import { isSameTarget } from "../campScene";
 import type { CampListener, Steered } from "../campMoments";
+import type { FramePace } from "../framePace";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SceneBuilding, SheetMaker, SheetsOver, StandingBoard } from "../campScene";
 import type { CampLook } from "../road/campLook";
 import { COMING_IN } from "../road/campView";
@@ -40,6 +41,8 @@ export interface CampDrawnWith {
   readonly drawn: CampDrawingMaker;
   /** Whether the player would rather see nothing move that needn't. */
   readonly still: () => boolean;
+  /** How far everything moves on between two frames. */
+  readonly pace: FramePace;
 }
 
 /** How wide the rings are round what can be picked, in metres. */
@@ -52,8 +55,6 @@ const GRAVE = { before: 1.1, tall: 1.9, wide: 0.6 } as const;
 const MIDDLE = 1;
 /** How fast held keys move the viewer: over the ground, in a second, this share of how far off what they look at is; to the sides, in radians a second; and nearer, in notches of a wheel a second. */
 const BY_KEYS = { move: 0.8, turn: 1.2, nearer: 5 } as const;
-/** Frames further apart than this many seconds are drawn as if they weren't. */
-const LONGEST_FRAME = 0.1;
 const MS = 1000;
 
 /**
@@ -114,6 +115,7 @@ class RoadCampScene implements CampScene {
   private readonly signs = { cemetery: signpost("Cemetery", "Go to the cemetery"), camp: signpost("Camp", "Back to the camp") } as const;
   private readonly makeStage: (plan: RoadPlan) => CampStage;
   private readonly still: () => boolean;
+  private readonly pace: FramePace;
   private stage: CampStage | null = null;
   private stageKey = "";
   /** The missions whose sheets hang on the board, as the stage was told of them, and whether their picture is still being made. */
@@ -133,12 +135,13 @@ class RoadCampScene implements CampScene {
   private stale = true;
   private last = performance.now();
 
-  constructor({ makeEngine, readModel, drawn, still }: CampDrawnWith, { look }: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts, hear: CampListener, room: () => Room) {
+  constructor({ makeEngine, readModel, drawn, still, pace }: CampDrawnWith, { look }: CampSetting, pick: (target: CampTarget | null) => void, sheets: SheetMaker, whereabouts: Whereabouts, hear: CampListener, room: () => Room) {
     this.look = look;
     this.pick = pick;
     this.sheets = sheets;
     this.hear = hear;
     this.still = still;
+    this.pace = pace;
     // Whatever can be picked lies over the picture, so a click on the picture itself is one beside all of it.
     this.canvas = el("canvas", { className: "camp-canvas", attrs: { "aria-hidden": "true" }, onClick: () => this.pick(null) });
     const layer = el("div", { className: "camp-overlay" });
@@ -288,17 +291,20 @@ class RoadCampScene implements CampScene {
     this.last = now;
     const stage = this.stage;
     if (!stage) return;
-    const seconds = Math.min(LONGEST_FRAME, passed);
-    this.lead(stage);
-    this.goByKeys(seconds);
-    const moved = stage.update(seconds, this.engine.getRenderWidth() / this.engine.getRenderHeight(), !this.curtain.isClosed);
-    this.goWith(stage.walkers);
+    for (const seconds of this.pace(passed)) this.moveOn(stage, seconds);
     this.curtain.draw({ loading: this.loading, isReady: () => stage.isReady(), draw: () => stage.draw() }, passed);
     // Where things are on the screen is known only once they have been drawn.
-    if (!this.curtain.isClosed && (moved || this.stale)) this.layButtons(stage);
+    if (!this.curtain.isClosed && this.stale) this.layButtons(stage);
     this.isLookedAt = !this.curtain.isClosed;
     this.laySheets(stage);
     this.sayState();
+  }
+
+  private moveOn(stage: CampStage, seconds: number): void {
+    this.lead(stage);
+    this.goByKeys(seconds);
+    if (stage.update(seconds, this.engine.getRenderWidth() / this.engine.getRenderHeight(), !this.curtain.isClosed)) this.stale = true;
+    this.goWith(stage.walkers);
   }
 
   /** Keeps the viewer who came to read the missions before the board, and says once they are there. */

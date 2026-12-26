@@ -16,8 +16,8 @@ const DRAWN = { timeout: 60_000 };
 const SLOW_TEST = 300_000;
 /** Small enough to be drawn quickly on a CPU, wide enough for a card beside the camp. */
 const WINDOW = { width: 960, height: 640 };
-/** How long a walk, or a building going up, may take: the camp moves on by a tenth of a second a frame at most, and the slowest of CI's machines draws one frame a second, so ten seconds in camp are a hundred there. */
-const WALKED = { timeout: 150_000 };
+/** How long a walk, or a building going up, may take: some twenty seconds, or forty on a machine that draws one frame a second, as the camp makes up for half a second of each late frame where a program watches (`keepsTime`). */
+const WALKED = { timeout: 90_000 };
 const BUILT = WALKED;
 /** How far one drag moves the mouse over the camp, and one push of the wheel, in pixels. */
 const DRAG = 250;
@@ -38,9 +38,9 @@ const CORNER = { x: 0, y: 0 };
 const FRAMES_AT_REST = 3;
 /** How far a building's plate must have moved on the screen for the player to have walked on, in pixels. */
 const WALKED_ON = 60;
-/** This share of their way back to their seat a fighter has gone once they can't but be walking, and the most of it that one frame may show them go. */
+/** This share of their way back to their seat a fighter has gone once they can't but be walking, and the most of it that one frame may show them go, however late it came. */
 const WELL_ON_THE_WAY = 0.4;
-const A_STEP = 0.2;
+const A_STEP = 0.25;
 /** The part of the window looked at for its pixels, clear of the page's header, and what is laid over the camp, left out there. */
 const PATCH = { x: 120, y: 200, width: 600, height: 300 };
 const BARE_CAMP = { clip: PATCH, style: ".camp-overlay, .camp-hud, [data-testid='board-screen'] { visibility: hidden }", ...DRAWN };
@@ -362,6 +362,7 @@ test("the player goes up to a fighter with the wheel, looks at them from the sid
 
   await page.mouse.wheel(0, PUSH * 5);
   await expect.poll(async () => Math.abs((await plateDown(page, "bonesetters-tent")) - tent), WALKED).toBeLessThan(1);
+  await expectAtRest(leader);
   expect(await heightOf(leader)).toBeCloseTo(tall, 0);
 });
 

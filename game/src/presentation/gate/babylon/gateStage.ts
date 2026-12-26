@@ -9,6 +9,7 @@ import { CampModels, pointAt } from "../../camp/babylon/campModels";
 import { Curtain } from "../../camp/babylon/curtain";
 import { Overlay } from "../../camp/babylon/overlay";
 import type { CampDrawnWith } from "../../camp/babylon/roadCampScene";
+import type { FramePace } from "../../camp/framePace";
 import { groundUnderfoot } from "../../camp/babylon/roadLand";
 import type { CampLook } from "../../camp/road/campLook";
 import type { GroundPoint } from "../../camp/road/ground";
@@ -20,8 +21,6 @@ import { FieldCamera } from "./fieldCamera";
 const SCENERY_FROM = FIRST_ROW + 20;
 /** How wide a ring round somebody is, in metres. */
 const RING = 1.05;
-/** Frames further apart than this many seconds are drawn as if they weren't. */
-const LONGEST_FRAME = 0.1;
 const MS = 1000;
 
 /** What one view before the gate wants of the place. */
@@ -72,6 +71,7 @@ export class GateStage {
   readonly library: ModelLibrary;
   readonly drawing: CampDrawing;
   private readonly engine: AbstractEngine;
+  private readonly pace: FramePace;
   private readonly overlay: Overlay;
   private readonly curtain: Curtain;
   private readonly resize = new ResizeObserver(() => this.fit());
@@ -79,8 +79,9 @@ export class GateStage {
   private restood = true;
   private last = performance.now();
 
-  constructor({ makeEngine, readModel, drawn, still }: CampDrawnWith, { look, lamp, daylight = 1, className, waiting, flowing }: GateSetting) {
+  constructor({ makeEngine, readModel, drawn, still, pace }: CampDrawnWith, { look, lamp, daylight = 1, className, waiting, flowing }: GateSetting) {
     this.still = still();
+    this.pace = pace;
     const canvas = el("canvas", { className: "camp-canvas", attrs: { "aria-hidden": "true" } });
     const layer = el("div", { className: "camp-overlay" });
     this.element = el("div", { className, attrs: { "data-view": "gate", "data-state": "loading" } }, canvas, layer);
@@ -151,15 +152,9 @@ export class GateStage {
     const now = performance.now();
     const passed = (now - this.last) / MS;
     this.last = now;
-    const seen = Math.min(LONGEST_FRAME, passed);
-    const seconds = play.passing?.(seen) ?? seen;
-    this.band.show(play.cast(seconds));
-    this.band.update(seconds);
-    play.moved?.(seconds);
     if (this.restood) this.drawing.stand(this.models.drawn, []);
     this.restood = false;
-    this.drawing.update(seconds);
-    this.viewer.update(seconds, this.engine.getRenderWidth() / this.engine.getRenderHeight(), this.still || this.curtain.isClosed);
+    for (const seen of this.pace(passed)) this.moveOn(play, play.passing?.(seen) ?? seen);
     this.curtain.draw({ loading: this.models.loading || this.band.loading || play.things?.loading === true, isReady: () => this.drawing.isReady(), draw: () => this.drawing.draw(this.drawn(play)) }, passed);
     if (this.curtain.isClosed) return;
     play.layTags(this.overlay);
@@ -167,6 +162,14 @@ export class GateStage {
     if (this.element.dataset["state"] === "ready") return;
     this.element.dataset["state"] = "ready";
     play.onOpen();
+  }
+
+  private moveOn(play: GatePlay, seconds: number): void {
+    this.band.show(play.cast(seconds));
+    this.band.update(seconds);
+    play.moved?.(seconds);
+    this.drawing.update(seconds);
+    this.viewer.update(seconds, this.engine.getRenderWidth() / this.engine.getRenderHeight(), this.still || this.curtain.isClosed);
   }
 
   private drawn({ things }: GatePlay): BandDrawn {

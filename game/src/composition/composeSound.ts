@@ -5,7 +5,7 @@ import { volumesOf } from "../application/sound/soundOptions";
 import type { SoundPlayer } from "../application/sound/soundPlayer";
 import { SILENCE } from "../application/sound/soundPlayer";
 import type { RandomSource } from "../domain/ports/randomSource";
-import { isAutomated } from "../presentation/sound/automatedBrowser";
+import { isAutomated } from "../presentation/automatedBrowser";
 import type { TacticsScreen } from "../presentation/battle/tactics/tacticsScreen";
 import { clicksHeard, onBackground, onTouch } from "../presentation/sound/pageListeners";
 import { splashSounds } from "../presentation/sound/splashSounds";
