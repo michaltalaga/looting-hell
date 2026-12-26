@@ -1,4 +1,3 @@
-import { atOnce } from "../../battle/babylon/bitByBit";
 import type { Steps } from "../../battle/babylon/bitByBit";
 import { between, turning } from "../../battle/room/room";
 import type { Room } from "../../battle/room/room";
@@ -6,7 +5,7 @@ import type { Arrangement, Placement } from "../road/arrangeBand";
 import type { GroundPoint, Standing } from "../road/ground";
 import { movesIn, POSES } from "../road/poses";
 import type { Pose } from "../road/poses";
-import { bestOf, HARDLY, stepsTried, touchesOn } from "./clearSteps";
+import { bestOf, HARDLY, stepsTried, touchedOn, touchesOn } from "./clearSteps";
 import type { Tried } from "./clearSteps";
 import { bedRoom } from "./inTheWay";
 import type { Act, Stance } from "./performer";
@@ -57,8 +56,12 @@ const EMPTY_HANDED: readonly Pose[] = STANDS.map((pose) => ({ ...pose, holds: fa
 const SHUFFLES = [0.05, 0.25, 0.4] as const;
 /** Each metre that somebody has to step aside from a bed's edge, as round whoever kneels there, is as bad as a way so many metres longer. */
 const STEPS_ASIDE = 8;
+/** What somebody brushes so near to where they get up or go down may be clear from another side of there, in metres. */
+const NEAR_AN_END = 3;
 /** Places nearer to each other than this are one, in metres. */
 const SAME_PLACE = 0.2;
+/** Whoever is called elsewhere, or cut off, while they walk goes on as they were for so long, in seconds, while a way is looked for from where they will be then: worked out all at once, one from the gate of Hell to a bed would stop the picture. */
+const WALKS_ON = 0.5;
 /** Whoever has come to their place is counted as on the move for this much longer, in seconds: until their last move has flowed into what they do there. */
 const COMES_TO_REST = 0.5;
 /** Whoever's place somebody else stands in waits so long for them to leave it, in seconds: they may be waiting for them in turn. */
@@ -88,10 +91,12 @@ interface Goer {
   readonly lent: (() => Stance | null) | null;
 }
 
-/** Somebody who is being sent off, and the looking for their way: how they go about then, or null where they let others go first. */
+/** Somebody who is being sent off, and the looking for their way: how they go about then, null where they let others go first, or "again" where something has come to stand in it meanwhile. */
 interface Sending {
   readonly goer: Goer;
-  readonly steps: Steps<Goer | null>;
+  readonly steps: Steps<Goer | null | "again">;
+  /** Where they walk already: when they turn off to the new way, so that it must be found before. */
+  readonly by: number | null;
 }
 
 /** A pose without what is laid over it. */
@@ -110,6 +115,9 @@ const isMoving = ({ arrives }: Goer, now: number): boolean => now < arrives;
 
 /** Whether somebody walks somewhere now. */
 const isUnderWay = ({ setsOff, arrives }: Goer, now: number): boolean => setsOff < now && now < arrives;
+
+/** Whether somebody comes to where they were going before they could turn off to anywhere else. */
+const isNearlyThere = (goer: Goer, now: number): boolean => isUnderWay(goer, now) && goer.arrives <= now + WALKS_ON;
 
 /** Whether somebody who was to go somewhere still is to go there, on their own. */
 const isSameErrand = (goer: Goer, now: Goer | undefined): boolean => now !== undefined && now.waits && !now.lent && now.performer === goer.performer && isAlike(now.bound, goer.bound);
@@ -149,6 +157,8 @@ export class Goings {
   private stuckSince = Infinity;
   /** Who is being sent off, and the looking for their way there. */
   private sending: Sending | null = null;
+  /** How many seconds passed when last some did: about as many will the next time. */
+  private lately = 0;
 
   constructor(paths: Paths) {
     this.paths = paths;
@@ -262,6 +272,7 @@ export class Goings {
   /** Lets so many seconds pass. Those who are to go somewhere wait until all of them have their moves at hand, so that they can keep out of each other's way; then they are sent one by one, as working out a walk takes a while. */
   pass(seconds: number): void {
     this.now += seconds;
+    this.lately = seconds;
     this.bedsToCome = this.bedsToCome.filter((bed) => this.isInTheWayOf(bed));
     const waiting = [...this.goers.values()].filter(({ waits, lent }) => waits && !lent);
     const isReady = waiting.map((goer) => this.paths.hasReady(goer.bound.id, this.movesOf(goer))).every(Boolean);
@@ -271,11 +282,18 @@ export class Goings {
     this.leaving = leaving;
     const willing = waiting.filter(({ bound }) => !this.letsOthersGo.has(bound.id));
     if (willing.length === 0 && leaving.length > 0) return;
-    // Whoever still moves can't wait for a way, but goes on to where they were going until their new place and the way there are free.
-    const moves = (willing.length > 0 ? willing : waiting.filter((goer) => !isUnderWay(goer, this.now))).find((goer) => isMoving(goer, this.now) && !this.isTaken(goer));
-    if (moves) this.sending = { goer: moves, steps: this.sent(moves, willing.includes(moves) && willing.length + leaving.length > 1) };
+    // Whoever still moves can't wait for a way, but goes on to where they were going until their new place and the way there are free; whoever is nearly there gets there first.
+    const moves = (willing.length > 0 ? willing : waiting.filter((goer) => !isUnderWay(goer, this.now))).find((goer) => isMoving(goer, this.now) && !isNearlyThere(goer, this.now) && !this.isTaken(goer));
+    if (moves && !isUnderWay(moves, this.now)) this.callBack(moves);
+    else if (moves && (this.sending?.by ?? null) === null) this.sending = { goer: moves, steps: this.sent(moves, false), by: this.now + WALKS_ON };
     this.sending ??= this.nextOf(waiting.filter((goer) => !isMoving(goer, this.now)), willing, leaving.length > 0);
     this.goOnSending(seconds);
+  }
+
+  /** Has somebody who has yet to set off for another place think no more of that: they stay where they are, on their feet if they are getting up already. */
+  private callBack(goer: Goer): void {
+    goer.performer.from(this.now < goer.rises ? this.now : goer.setsOff);
+    this.goers = new Map([...this.goers, [goer.bound.id, { ...goer, rises: -Infinity, setsOff: -Infinity, arrives: -Infinity }]]);
   }
 
   /**
@@ -287,11 +305,11 @@ export class Goings {
     const free = waiting.filter((goer) => !this.isTaken(goer));
     const next = free.find((goer) => willing.includes(goer)) ?? (areOthersLeaving ? undefined : free[0]);
     if (next || waiting.length === 0 || areOthersLeaving) this.stuckSince = Infinity;
-    if (next) return { goer: next, steps: this.sent(next, willing.includes(next) && (willing.length > 1 || areOthersLeaving)) };
+    if (next) return { goer: next, steps: this.sent(next, willing.includes(next) && (willing.length > 1 || areOthersLeaving)), by: null };
     if (waiting.length === 0 || areOthersLeaving) return null;
     this.stuckSince = Math.min(this.stuckSince, this.now);
     const [longest] = waiting;
-    if (longest && this.now - this.stuckSince > PATIENCE) return { goer: longest, steps: this.sent(longest, false) };
+    if (longest && this.now - this.stuckSince > PATIENCE) return { goer: longest, steps: this.sent(longest, false), by: null };
     const inTurn = waiting.find((goer) => !isYetToCome(goer, this.now) && !this.isTaken(goer, waiting));
     return inTurn ? this.steppingAside(inTurn) : null;
   }
@@ -306,8 +324,9 @@ export class Goings {
       goer,
       steps: (function*() {
         const gone = yield* aside;
-        return gone && { ...gone, bound: goer.bound, waits: true };
+        return gone === null || gone === "again" ? gone : { ...gone, bound: goer.bound, waits: true };
       })(),
+      by: null,
     };
   }
 
@@ -319,18 +338,19 @@ export class Goings {
 
   /** Goes on looking for a way for whoever is sent off now: only so many are tried in one go, or the picture would stand still meanwhile. */
   private goOnSending(seconds: number): void {
-    const { goer, steps } = this.sending ?? {};
-    if (!goer || !steps) return;
+    if (!this.sending) return;
+    const { goer, steps, by } = this.sending;
     const { id } = goer.bound;
-    // Whoever is bound elsewhere by now, or lent out, or gone, is thought of anew.
-    if (!isSameErrand(goer, this.goers.get(id))) {
+    // Whoever is bound elsewhere by now, or lent out, or gone, is thought of anew, and so is whoever has walked on past where their new way was to begin.
+    if (!isSameErrand(goer, this.goers.get(id)) || (by !== null && by < this.now)) {
       this.sending = null;
       return;
     }
-    for (let tries = triesIn(seconds); tries > 0; tries -= 1) {
+    for (let tries = triesIn(seconds); tries > 0 || this.isDue(by); tries -= 1) {
       const { done, value: sent } = steps.next();
       if (!done) continue;
       this.sending = null;
+      if (sent === "again") return;
       if (!sent) {
         this.letsOthersGo.add(id);
         return;
@@ -341,6 +361,11 @@ export class Goings {
       if (this.elsewhere.has(id)) this.elsewhere.set(id, sent.bound);
       return;
     }
+  }
+
+  /** Whether a way has to be found now that is to begin by then, as the next picture may show whoever goes it past there; the best found so far will do. */
+  private isDue(by: number | null): boolean {
+    return by !== null && this.now + this.lately >= by;
   }
 
   /** Measures the rooms not known yet of those whose moves are at hand: only so many in one go. Says whether there may be more. */
@@ -420,12 +445,12 @@ export class Goings {
     return [...EVERYBODYS_MOVES, there.clip, ...(isInBed ? BED_MOVES : [])];
   }
 
-  /** Has somebody go to their place, no sooner than `soonest` if they are still in another; one who walks already turns to it at once, and one who has yet to set off for another thinks no more of that. Null where they `mayWait` and would brush against somebody who is about to leave, or would meet somebody halfway. */
-  private *sent(goer: Goer, mayWait: boolean): Steps<Goer | null> {
+  /** Has somebody go to their place, once they are done with what they are at; one who walks already turns to it a little further on. Null where they `mayWait` and would brush against somebody who is about to leave, or would meet somebody halfway; "again" where somebody who walks has to be thought of anew. */
+  private *sent(goer: Goer, mayWait: boolean): Steps<Goer | null | "again"> {
     const { performer } = goer;
     const bound = this.withRoom(goer.bound);
     const isWalking = isUnderWay(goer, this.now);
-    const free = isWalking || this.now < goer.rises ? this.now : Math.max(this.now, this.now <= goer.setsOff ? goer.setsOff : performer.freeAt);
+    const free = isWalking ? this.now + WALKS_ON : Math.max(this.now, performer.freeAt);
     const stance = performer.at(free);
     const place = inPlace(bound);
     if (!isWalking && !isLying(stance.pose) && !isLying(place.pose) && apart(stance, bound) < SAME_PLACE) {
@@ -436,10 +461,13 @@ export class Goings {
     const room = this.paths.rooms(id, WALKS);
     // Whoever has come in by a way keeps to it only until they are where they belong.
     const past = isWalking || isYetToCome(goer, this.now) ? (goer.comesBy?.past(stance, bound) ?? []) : [];
-    const find = () => this.wayBetween(id, stance, place, past, isWalking, mayWait && !isWalking ? this.aboutToLeave(id) : []);
-    let way = isMoving(goer, this.now) ? atOnce(find()) : yield* find();
+    const find = () => this.wayBetween(id, stance, place, past, isWalking ? free : null, mayWait ? this.aboutToLeave(id) : []);
+    let way = yield* find();
     // Somebody else may have come to stand in it meanwhile.
-    while (way && !isMoving(goer, this.now) && touchesOn(way.footings, room, this.takenBut(id)) > way.touches + HARDLY) way = yield* find();
+    while (way && touchesOn(way.footings, room, this.takenBut(id), way.since) > way.touches + HARDLY) {
+      if (isWalking) return "again";
+      way = yield* find();
+    }
     if (!way) return null;
     const { up, down, footings } = way;
     const rises = up.acts.reduce((sum, { lasts }) => sum + lasts, 0);
@@ -449,13 +477,15 @@ export class Goings {
     const stands = downThere.reduce((sum, { lasts }) => sum + lasts, 0);
     const trip = { id, rises, there: footings, stays: stands, back: [], rooms: { walking: room, there: room }, ...(isLying(place.pose) && { bed: bedRoom(bound) }) };
     if (isWalking && !goer.isCutOff && !this.turns.isClearFor(free, trip)) return null;
-    const turn = this.turns.after(Math.max(free, this.now, this.nextFrom), trip);
-    const setsOff = isWalking ? free : turn.setsOff;
+    const turn = isWalking ? this.turns.goesOn(free, trip) : this.turns.after(Math.max(free, this.now, this.nextFrom), trip);
+    const { setsOff } = turn;
     const walk = walks(footings);
-    performer.from(isWalking ? free : turn.rises, ...up.acts, ...(isWalking ? [] : [stays(standing(up.by), 0)]));
+    performer.from(turn.rises, ...up.acts, ...(isWalking ? [] : [stays(standing(up.by), 0)]));
     const settled = isLow(place.pose) || isLying(place.pose) ? place : { ...place, ...there };
     const rests = performer.thereafter(setsOff, walk, ...downThere, stays(settled, 0)) + COMES_TO_REST;
-    return { ...goer, bound, waits: false, isCutOff: false, rises: isWalking ? free : turn.rises, setsOff, arrives: setsOff + walk.lasts, rests, appears: isYetToCome(goer, this.now) ? setsOff : goer.appears, leaves: isLying(stance.pose) ? { x: stance.x, z: stance.z, turn: stance.turn } : null };
+    // Whoever walks already has set off long ago, though they turn off only then.
+    const began = isWalking ? { rises: goer.rises, setsOff: goer.setsOff } : turn;
+    return { ...goer, bound, waits: false, isCutOff: false, ...began, arrives: setsOff + walk.lasts, rests, appears: isYetToCome(goer, this.now) ? setsOff : goer.appears, leaves: isLying(stance.pose) ? { x: stance.x, z: stance.z, turn: stance.turn } : null };
   }
 
   /** The place somebody is sent to, or the nearest to it where they are in nothing: whoever sends them needn't know what else stands there. Where people belong is arranged so already. */
@@ -465,10 +495,13 @@ export class Goings {
     return { ...bound, ...standsBy(bound, this.roomOf(bound.id, there.pose), this.staysBut(bound.id)).place };
   }
 
-  /** How somebody gets from where they are to their place, clear of everything or touching the least. Null where the likeliest way there touches anybody of those `leaving`, for whom they can wait: rather that than a long way round them. */
-  private *wayBetween(id: string, from: Stance, place: Stance, past: readonly GroundPoint[], isUnderWay: boolean, leaving: readonly Room[]): Steps<WayThere | null> {
+  /** How somebody gets from where they are to their place, clear of everything or touching the least. Null where the likeliest way there touches anybody of those `leaving`, for whom they can wait: rather that than a long way round them. `by`: when whoever walks already is to go it; null for anybody else. */
+  private *wayBetween(id: string, from: Stance, place: Stance, past: readonly GroundPoint[], by: number | null, leaving: readonly Room[]): Steps<WayThere | null> {
+    const [room, taken] = [this.paths.rooms(id, WALKS), this.takenBut(id)];
     let best: WayThere | null = null;
-    for (const ends of this.endsTried(id, from, place, past, isUnderWay)) {
+    let touched: readonly GroundPoint[] = [];
+    for (const ends of this.endsTried(id, from, place, past, by !== null)) {
+      if (best && !mayHelp(ends, best, touched)) continue;
       const ways = this.waysTried(id, ends, past);
       if (!best) {
         let likeliest = ways.next().value;
@@ -476,11 +509,12 @@ export class Goings {
           yield;
           likeliest = ways.next().value;
         }
-        if (!likeliest || touchesOn(likeliest.footings, this.paths.rooms(id, WALKS), leaving) > 0) return null;
+        if (!likeliest || touchesOn(likeliest.footings, room, leaving) > 0) return null;
         best = likeliest;
       }
-      best = yield* bestOf(ways, best);
-      if (best && best.touches <= HARDLY) break;
+      best = yield* bestOf(ways, best, () => this.isDue(by));
+      if (!best || best.touches <= HARDLY || this.isDue(by)) break;
+      touched = touchedOn(best.footings, room, taken, best.since).map(({ at }) => at);
     }
     return best;
   }
@@ -589,6 +623,9 @@ interface Ends {
 
 /** Somebody's steps from where they have got to their feet to where they go down. */
 interface WayThere extends Tried, Ends {}
+
+/** Whether a way may be clearer for getting up or going down elsewhere: only where it is near there that it touches something, in these spots. */
+const mayHelp = ({ up, down }: Ends, best: Ends, touched: readonly GroundPoint[]): boolean => [[up.by, best.up.by] as const, [down.by, best.down.by] as const].some(([other, end]) => !isSamePlace(other, end) && touched.some((spot) => apart(spot, end) < NEAR_AN_END));
 
 const isSamePlace = (one: Standing, other: Standing): boolean => one.x === other.x && one.z === other.z && one.turn === other.turn;
 

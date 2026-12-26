@@ -40,9 +40,11 @@ let helpers: Helpers;
 let isReady: boolean;
 let canWalk: boolean;
 let inTheWay: readonly Obstacle[];
+/** How often it was asked what is in the way, to work out one. */
+let asked: number;
 
 beforeEach(() => {
-  [isReady, canWalk, inTheWay] = [true, true, []];
+  [isReady, canWalk, inTheWay, asked] = [true, true, [], 0];
   helpers = { priest: null, gravedigger: null, carer: null };
   goings = new Goings({
     walker: (_id, from, way, { rounds, turn, past }) => [glideAlong({ x: from.x, z: from.z, heading: ((180 - from.turn) * Math.PI) / 180 }, way, { rounds, heading: ((180 - turn) * Math.PI) / 180, past })],
@@ -50,7 +52,10 @@ beforeEach(() => {
     rooms: () => SLIM,
     things: () => [],
   });
-  home = new Homecoming({ plan: PLAN, goings, hasReady: () => isReady, stepsOf: () => (canWalk ? { stride: 1.4, settles: 0.2 } : null), inTheWayOf: () => inTheWay, helpers: () => helpers });
+  home = new Homecoming({ plan: PLAN, goings, hasReady: () => isReady, stepsOf: () => (canWalk ? { stride: 1.4, settles: 0.2 } : null), inTheWayOf: () => {
+    asked += 1;
+    return inTheWay;
+  }, helpers: () => helpers });
   goings.settle({ fighters: [...THE_BAND, HURT], villagers: [], beds: [BED] }, null);
 });
 
@@ -98,7 +103,8 @@ describe("bringing the wounded home", () => {
     expect(home.rooms).toEqual([]);
   });
 
-  it("has them stop for whoever was on their way before them and crosses theirs", () => {
+  it("has them stop for whoever was on their way before them and crosses theirs, and look for another way only once they may go on", () => {
+    const asks: number[] = [];
     const { x, z } = PLAN.road.find((place) => place.z > PLAN.gate.z - 14)!;
     const stops = [8, 10, 12, 13, 14, 16].map((far) => {
       goings.send("digger", null);
@@ -106,13 +112,16 @@ describe("bringing the wounded home", () => {
       goings.send("digger", { x: x + 12, z, turn: 0, doing: "stand" });
       goings.pass(LOOK);
       home.bring([toBed], { atGate: HANDS, inCamp: [] });
+      asked = 0;
       const looks = until(isOver).filter((look) => look.get("hurt"));
+      asks.push(asked);
       for (const look of looks) for (const id of ["a", "b", "hurt"]) expect(apart(look.get(id)!, look.get("digger")!)).toBeGreaterThan(0.4);
       const onTheRoad = whole(looks, "hurt").filter((place) => place.z > z);
       return onTheRoad.slice(1).filter((place, index) => index > 10 && apart(place, onTheRoad[index]!) < 0.01).length;
     });
     expect(Math.max(...stops)).toBeGreaterThan(5);
     expect(Math.min(...stops)).toBe(0);
+    expect(Math.max(...asks)).toBeLessThan(5);
   });
 
   it("has two carry them from the gate of Hell to their bed, and go back to where they belong", () => {

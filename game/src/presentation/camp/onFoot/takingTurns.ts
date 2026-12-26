@@ -70,6 +70,13 @@ export class Turns {
     return taken;
   }
 
+  /** Has somebody who walks already go this way from then on, whoever comes near, as they can't wait for their turn, and their old way until then. */
+  goesOn(from: number, trip: Trip): Turn {
+    const untilThen = (other: OnTheWay): OnTheWay => (other.id === trip.id ? { ...other, track: other.track.slice(0, Math.max(0, Math.round((from - other.from) * LOOKS))) } : other);
+    this.going = [...this.going.map(untilThen), { id: trip.id, track: trackOf(trip), from }];
+    return { rises: from, setsOff: from };
+  }
+
   /** Has whoever sets off from now on keep clear of something that takes so much room and goes these ways from `from` on, and waits for nobody. */
   giveWayTo(id: string, tracks: readonly Track[], room: Room, from: number): void {
     const passing = tracks.map((track) => ({ id, track: takesAlong(track, room), from }));

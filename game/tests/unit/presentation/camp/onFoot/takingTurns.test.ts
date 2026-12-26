@@ -78,6 +78,20 @@ describe("taking turns on the way", () => {
     expect(waits(0.6)).toBeGreaterThan(0.5);
   });
 
+  it("has others keep clear of both ways of whoever turns off to another: the old one until then, and the new one after", () => {
+    const turns = new Turns();
+    const [turnsOff, looks] = [3, 5 * LOOKS];
+    const { there } = goes("a", [0, 0], [12, 0]);
+    turns.after(0, goes("a", [0, 0], [12, 0]));
+    const at = there[turnsOff * FOOTINGS_A_SECOND]!;
+    expect(turns.goesOn(turnsOff, goes("a", [at.x, 0], [at.x, 9])).setsOff).toBe(turnsOff);
+    const setsOff = (x: number, z: number, from = 0) => turns.isClearFor(from, goes("b", [x, z - 0.1], [x, z]));
+    // Right on the old way before they turn off, on it further on, and on the new one.
+    expect(Array.from({ length: looks }, (_, look) => setsOff(at.x / 2, 0, look / LOOKS)).some((isClear) => !isClear)).toBe(true);
+    expect(Array.from({ length: looks }, (_, look) => setsOff(at.x + 2, 0, look / LOOKS)).every(Boolean)).toBe(true);
+    expect(setsOff(at.x, 2)).toBe(false);
+  });
+
   it("forgets whoever has arrived, and somebody's old way once they are given another", () => {
     const turns = new Turns();
     const crossing = goes("b", [3, -1], [3, 1]);

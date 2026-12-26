@@ -56,6 +56,15 @@ describe("the room something takes", () => {
     expect(nearTo([near, far, long], { x: 0, z: -3 }, 1)).toEqual([]);
   });
 
+  it("is told apart as well where it is as large as the gate of Hell", () => {
+    const large: Room = Array.from({ length: 400 }, (_, index) => ({ band: index % 3, from: { x: (index % 20) - 10, z: index / 20 - 10 }, to: { x: (index % 20) - 10 + (index % 7), z: index / 20 - 10 }, reach: 0.1 + (index % 5) / 10 }));
+    for (const spot of [{ x: 0, z: 0 }, { x: -9.7, z: 4.2 }, { x: 14, z: -3 }]) {
+      const near = nearTo([large], spot, 1);
+      expect(new Set(near)).toEqual(new Set(large.filter((slice) => between([slice], [{ band: slice.band, from: spot, to: spot, reach: 1 }]) < 0)));
+      expect(near.length).toBeGreaterThan(0);
+    }
+  });
+
   it("goes with whoever takes it, ahead of them and to their side", () => {
     const ahead: Room = [{ band: 3, from: { x: 0, z: 0 }, to: { x: 0, z: 1 }, reach: 0.1 }];
     const put = roomAt(ahead, { x: 5, z: 7, heading: Math.PI / 2 });

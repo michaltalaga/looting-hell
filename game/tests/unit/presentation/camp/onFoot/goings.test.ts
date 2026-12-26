@@ -16,6 +16,8 @@ const LOOK = 0.05;
 const LONG = 40;
 /** Farther than anybody gets from one look to the next, in metres: more is a jump. */
 const JUMP = 0.15;
+/** Whoever is called elsewhere as they walk gets no further than this before they turn off, in metres. */
+const WALKS_ON = 1;
 /** The room everybody here takes, and how near two of them may come to each other, in metres: nearer than that they stand in each other. */
 const SLIM = roundRoom(0.22, 1.8);
 const NEAREST = 0.4;
@@ -323,7 +325,7 @@ describe("going to another place in the camp", () => {
     });
   });
 
-  it("has whoever is sent elsewhere on their way turn there from where they are", () => {
+  it("has whoever is sent elsewhere on their way turn there from close to where they are", () => {
     const goings = camp();
     goings.settle({ villagers: [], fighters: [at("a", "stand", 0, 0)], beds: [BED] }, null);
     goings.settle({ villagers: [], fighters: [lying("a")], beds: [BED] }, COMES_IN);
@@ -332,8 +334,71 @@ describe("going to another place in the camp", () => {
     goings.settle({ villagers: [], fighters: [at("a", "stand", 0, 0)], beds: [BED] }, COMES_IN);
     const after = watch(goings, ["a"]).of("a");
     expect(jumps([before.at(-1)!, ...after])).toBeLessThan(JUMP);
-    expect(Math.min(...after.map(({ x }) => x))).toBeGreaterThan(before.at(-1)!.x - JUMP);
+    expect(Math.min(...after.map(({ x }) => x))).toBeGreaterThan(before.at(-1)!.x - WALKS_ON);
     expect(after.at(-1)).toMatchObject({ x: 0, z: 0, pose: { clip: "idle" } });
+  });
+
+  it("never has whoever is sent elsewhere again and again on their way stand still on it", () => {
+    const goings = camp();
+    const sendTo = (x: number) => goings.settle({ villagers: [], fighters: [at("a", "stand", x, 20)], beds: [] }, COMES_IN);
+    goings.settle({ villagers: [], fighters: [at("a", "stand", 0, 0)], beds: [] }, null);
+    sendTo(0);
+    const looks = [...watch(goings, ["a"], 3).of("a")];
+    for (let times = 0; times < 30; times += 1) {
+      sendTo(times % 7);
+      looks.push(...watch(goings, ["a"], 0.05 + (times % 5) * 0.1).of("a"));
+    }
+    const walked = looks.slice(-60).map((stance, index, all) => (index === 0 ? Infinity : apart(stance, all[index - 1]!)));
+    expect(Math.min(...walked)).toBeGreaterThan(0.01);
+    watch(goings, ["a"]);
+    expect(goings.isInPlace("a")).toBe(true);
+  });
+
+  describe("with many ways to try", () => {
+    const PICTURE = 1 / 60;
+    let tried = 0;
+    const walker: Paths["walker"] = function*(_id, from, way, { rounds, turn, past }) {
+      for (;;) {
+        tried += 1;
+        yield glideAlong({ x: from.x, z: from.z, heading: radians(from.turn) }, way, { rounds, heading: radians(turn), past });
+      }
+    };
+    /** A fence all the way round a place, so far from it: nobody gets there or away without touching it. */
+    const penOf = (x: number, z: number, far: number): Room => {
+      const corners = [[-far, -far], [far, -far], [far, far], [-far, far]].map(([across = 0, along = 0]) => ({ x: x + across, z: z + along }));
+      return corners.flatMap((from, side) => SLIM.map((slice) => ({ ...slice, from, to: corners[(side + 1) % corners.length]! })));
+    };
+
+    it("looks for one from picture to picture, for whoever walks already too, who goes on meanwhile and then takes the best found", () => {
+      const goings = camp({ walker, things: () => [penOf(0, 9, 3)] });
+      goings.settle({ villagers: [], fighters: [at("a", "stand", 0, 0)], beds: [] }, null);
+      goings.settle({ villagers: [], fighters: [at("a", "stand", 9, 0)], beds: [] }, COMES_IN);
+      const looks = [...watch(goings, ["a"], 3).of("a")];
+      goings.settle({ villagers: [], fighters: [at("a", "stand", 0, 9)], beds: [] }, COMES_IN);
+      const counts: number[] = [];
+      for (let pictures = 0; pictures < LONG / PICTURE; pictures += 1) {
+        tried = 0;
+        goings.pass(PICTURE);
+        counts.push(tried);
+        looks.push(goings.stanceOf("a")!);
+      }
+      expect(counts.filter((count) => count > 0).length).toBeGreaterThan(10);
+      expect(Math.max(...counts)).toBeLessThanOrEqual(2);
+      expect(jumps(looks)).toBeLessThan(JUMP);
+      expect(looks.at(-1)).toMatchObject({ x: 0, z: 9 });
+    });
+
+    it("tries the other side of a bed only where it is near there that somebody would touch something", () => {
+      const triedWith = (pen: Room) => {
+        const goings = camp({ walker, things: () => [pen] });
+        goings.settle({ villagers: [], fighters: [at("a", "stand", BED.x, 20)], beds: [BED] }, null);
+        tried = 0;
+        goings.settle({ villagers: [], fighters: [lying("a")], beds: [BED] }, COMES_IN);
+        watch(goings, ["a"]);
+        return tried;
+      };
+      expect(triedWith(penOf(BED.x, 20, 4))).toBeLessThan(triedWith(penOf(BED.x, BED.z, 2)) * 0.7);
+    });
   });
 
   it("gets in and out of bed to its end though sent elsewhere halfway", () => {

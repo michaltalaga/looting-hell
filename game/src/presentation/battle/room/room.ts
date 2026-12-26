@@ -97,11 +97,26 @@ export function between(one: Room, other: Room): number {
   return least;
 }
 
-/** All of these rooms that comes nearer to a spot than this, in metres. A whole house far off is told to be at once. */
-export const nearTo = (rooms: readonly Room[], spot: Spot, far: number): Room => rooms.flatMap((room) => {
-  const { middle, wide } = circleRound(room);
-  return apart(middle, spot) < far + wide ? room.filter((slice) => distanceTo(slice, spot) < far + slice.reach) : [];
-});
+/** All of these rooms that comes nearer to a spot than this, in metres. A whole house far off is told to be at once, and so is the far side of one as large as the gate of Hell. */
+export const nearTo = (rooms: readonly Room[], spot: Spot, far: number): Room => {
+  const isNear = (room: Room): boolean => {
+    const { middle, wide } = circleRound(room);
+    return apart(middle, spot) < far + wide;
+  };
+  return rooms.filter(isNear).flatMap((room) => partsOf(room).filter(isNear).flatMap((part) => part.filter((slice) => distanceTo(slice, spot) < far + slice.reach)));
+};
+
+/** Each square of so many metres of a room is looked for on its own, by where the lines of its slices begin. */
+const PART = 2;
+const parts = new WeakMap<Room, readonly Room[]>();
+
+function partsOf(room: Room): readonly Room[] {
+  const known = parts.get(room);
+  if (known) return known;
+  const found = [...Map.groupBy(room, ({ from }) => `${Math.floor(from.x / PART)} ${Math.floor(from.z / PART)}`).values()];
+  parts.set(room, found);
+  return found;
+}
 
 /** A circle on the ground that all of a room lies in. */
 interface Circle {

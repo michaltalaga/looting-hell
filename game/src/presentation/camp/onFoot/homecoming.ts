@@ -265,19 +265,26 @@ export class Homecoming {
     return { ...comer, doing: "over" };
   }
 
-  /** They go on from where they wait once it is their turn and the way is free, and stop for whoever crosses it. Before they go on past where they were to wait, or from where they stopped, they look for a way round what has come to stand on theirs meanwhile. */
+  /** They go on from where they wait once it is their turn and the way is free, and stop for whoever crosses it. */
   private lookOut(comer: Homecomer, carrying: Carrying, index: number): void {
-    const isLetThrough = carrying.isHeldUp && this.isLetIn(comer, index);
-    const { soFar } = carrying;
-    if (soFar && (isLetThrough || (carrying.isYielding && carrying.isStopped))) carrying.turnTo(this.routeOf(comer, index, soFar));
-    if (isLetThrough && this.isFree(carrying.ahead(Infinity, "letThrough"), index)) {
+    if (carrying.isHeldUp && this.isLetIn(comer, index) && this.mayGoOn(comer, carrying, index, Infinity, "letThrough")) {
       carrying.letThrough();
       this.clearTheWay(carrying);
     }
-    const isToYield = !carrying.isThere && !this.isFree(carrying.ahead(LOOKS_AHEAD + (carrying.isYielding ? GOES_ON : 0), "goOn"), index);
-    if (isToYield === carrying.isYielding || (carrying.isYielding && !carrying.isStopped)) return;
-    carrying.giveWay(isToYield);
+    if (carrying.isYielding) {
+      if (!carrying.isStopped || !this.mayGoOn(comer, carrying, index, LOOKS_AHEAD + GOES_ON, "goOn")) return;
+    } else if (carrying.isThere || this.isFree(carrying.ahead(LOOKS_AHEAD, "goOn"), index)) return;
+    carrying.giveWay(!carrying.isYielding);
     this.clearTheWay(carrying);
+  }
+
+  /** Whether those who wait may go on so far now. Before they do, they look for a way round what has come to stand on theirs meanwhile: only then, as that takes a while. */
+  private mayGoOn(comer: Homecomer, carrying: Carrying, index: number, ...ahead: Parameters<Carrying["ahead"]>): boolean {
+    const isFree = () => this.isFree(carrying.ahead(...ahead), index);
+    if (!isFree()) return false;
+    const { soFar } = carrying;
+    if (soFar) carrying.turnTo(this.routeOf(comer, index, soFar));
+    return isFree();
   }
 
   /** Whoever sets off from now on waits for this stretcher to go by; one that stands for somebody is gone round instead, also by those already on their way. */
