@@ -43,6 +43,24 @@ describe("the stage on the page", () => {
     expect(making()).toEqual(["Walk"]);
   });
 
+  it("says it shows them only once all of them can be drawn, and nothing of those others have replaced meanwhile", async () => {
+    const drawable: (() => void)[] = [];
+    vi.spyOn(ModelStage.prototype, "ready").mockImplementation(() => new Promise((resolve) => drawable.push(resolve)));
+    const [first, second] = [opened().show([{ model: "/figure.glb" }], FULL), view!.show([{ model: "/figure.glb" }, { model: "/figure.glb" }], FULL)];
+    await vi.waitFor(() => expect(drawable).toHaveLength(1));
+    await first;
+    expect(q(".stage").getAttribute("data-state")).toBe("loading");
+    const third = view!.show([{ model: "/figure.glb" }], FULL);
+    drawable[0]!();
+    await second;
+    expect(q(".stage").getAttribute("data-state")).toBe("loading");
+    await vi.waitFor(() => expect(drawable).toHaveLength(2));
+    drawable[1]!();
+    await third;
+    expect(q(".stage").getAttribute("data-state")).toBe("shown");
+    expect(q(".stage").getAttribute("data-figures")).toBe("1");
+  });
+
   it("puts the names over the figures as it draws them", async () => {
     await opened().show([{ model: "/figure.glb", label: "Hag" }, { model: "/figure.glb", label: "Brute" }], FULL);
     await new Promise((resolve) => setTimeout(resolve, 50));

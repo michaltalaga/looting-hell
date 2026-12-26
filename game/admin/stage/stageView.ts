@@ -84,7 +84,7 @@ export class StageView {
     this.resizes?.observe(this.canvas);
   }
 
-  /** Shows these figures in this version, saying so while their models load, and which couldn't be read. */
+  /** Shows these figures in this version, saying so while their models load and until all of them can be drawn, and which couldn't be read. */
   async show(figures: readonly Figure[], version: Version): Promise<void> {
     const turn = ++this.turn;
     this.element.setAttribute("data-state", "loading");
@@ -100,6 +100,8 @@ export class StageView {
     this.element.setAttribute("data-version", version.id);
     this.status.textContent = problems.length > 0 || figures.length === 0 ? problems.join(" ") : `${Math.round(stage.triangles()).toLocaleString("en")} triangles`;
     this.drawMoves(stage);
+    await stage.ready();
+    if (turn !== this.turn) return;
     this.element.setAttribute("data-state", problems.length > 0 ? "problems" : "shown");
     this.element.setAttribute("data-figures", String(figures.length - problems.length));
   }
