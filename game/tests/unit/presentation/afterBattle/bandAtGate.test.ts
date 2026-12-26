@@ -7,6 +7,7 @@ import type { AfterBattleView, Fought, Spoil } from "../../../../src/presentatio
 import { bandAtGate } from "../../../../src/presentation/afterBattle/babylon/bandAtGate";
 import { injured } from "../../../../src/presentation/battle/injuredFigure";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
+import { lookOf, seenBy } from "../../../../src/presentation/camp/babylon/overlay";
 import { neverJumps } from "../../../../src/presentation/camp/framePace";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
 import { CAMP_CLIPS, LOOK, PICTURES } from "../camp/campFixtures";
@@ -35,6 +36,8 @@ let stage: NullStage;
 let view: AfterBattleView;
 let fought: readonly Fought[];
 let loot: readonly Spoil[];
+/** What the loot comes to, hung over the chest. */
+let sum: HTMLElement;
 let arrive: () => void;
 
 const read = (url: string) => {
@@ -42,7 +45,7 @@ const read = (url: string) => {
   return Promise.resolve(url === CAMP_CLIPS ? tinyClips(CLIPS) : url === "/figure.glb" ? tinyFigure() : tinyPart(1));
 };
 const show = (still = false) => {
-  view = bandAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still, pace: neverJumps })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought, loot);
+  view = bandAtGate({ makeEngine: () => stage.engine, readModel: read, drawn: art.camp, still: () => still, pace: neverJumps })({ look: { ...LOOK, figureOf: onceBlinded }, pictures: PICTURES }, fought, { loot, sum });
   document.body.append(view.element);
 };
 const draw = (frames: number) => stage.draw(frames, FRAME_TIME);
@@ -58,6 +61,12 @@ const patched = () => stage.scene.meshes.filter((mesh) => mesh.name.endsWith("he
 const bodies = () => stage.scene.meshes.filter((mesh) => mesh.name.endsWith("body")).reduce((sum, mesh) => sum + (mesh as Mesh).thinInstanceCount, 0);
 /** What is drawn many times over, by the names of its meshes: how often. */
 const drawnOf = (name: string) => stage.scene.meshes.filter((mesh) => mesh.name.includes(name) && mesh.isVisible && mesh.isEnabled()).reduce((sum, mesh) => sum + (mesh as Mesh).thinInstanceCount, 0);
+/** Where the coins are seen, in pixels. */
+const coinsSeen = () => {
+  const seen = seenBy(stage.scene.activeCamera!, lookOf(stage.scene.activeCamera!), 1200, 800);
+  const coins = stage.scene.getMeshByName("coin") as Mesh;
+  return coins.thinInstanceGetWorldMatrices().slice(0, coins.thinInstanceCount).flatMap((matrix) => seen(matrix.getTranslation()) ?? []);
+};
 /** How tall somebody is to the pointer, in pixels. */
 const tall = (id: string) => Number.parseFloat(fought.find((each) => each.id === id)?.tag.style.height ?? "");
 
@@ -65,6 +74,7 @@ beforeEach(() => {
   stage = new NullStage(1200, 800);
   fought = [person("a", true), person("b", true), person("c", false)];
   loot = [];
+  sum = document.createElement("div");
 });
 afterEach(async () => {
   view.dispose();
@@ -129,6 +139,26 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the ban
     for (const share of landed) expect(share).toBeCloseTo(1);
     expect(done).toHaveBeenCalledOnce();
     expect(drawnOf("coin")).toBeGreaterThan(20);
+  });
+
+  it("hangs what the loot comes to over the chest, and nothing where there is none", async () => {
+    show();
+    await drawOpen();
+    expect(sum.isConnected).toBe(false);
+    view.dispose();
+    await stage.leave();
+    stage = new NullStage(1200, 800);
+    loot = LOOT;
+    show();
+    await drawOpen();
+    view.finish(new Map());
+    await draw(LONG);
+    const coins = coinsSeen();
+    const [x, y] = [...sum.style.transform.matchAll(/([\d.]+)px/g)].map(([, pixels]) => Number(pixels));
+    expect(coins.length).toBeGreaterThan(20);
+    expect(x).toBeGreaterThan(Math.min(...coins.map((coin) => coin.x)));
+    expect(x).toBeLessThan(Math.max(...coins.map((coin) => coin.x)));
+    expect(y).toBeLessThan(Math.min(...coins.map((coin) => coin.y)));
   });
 
   it("raises whoever rose a level, one after another, and says when each does", async () => {

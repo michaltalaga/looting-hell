@@ -2,7 +2,7 @@ import { homeForWarband } from "../domain/model/home";
 import type { Theme } from "../domain/model/theme";
 import type { WarbandType } from "../domain/model/warband";
 import type { PictureTaker } from "../presentation/camp/keptPictures";
-import { fighterPictureName } from "../presentation/camp/pictureNames";
+import { fighterPictureName, relicPictureName } from "../presentation/camp/pictureNames";
 import { villagersOf } from "../presentation/camp/road/arrangeVillagers";
 import type { CampFigure, CampLook, CampLooks, Likeness } from "../presentation/camp/road/campLook";
 
@@ -16,12 +16,12 @@ export interface CampPicture {
   readonly take: (taker: PictureTaker) => Promise<string | null>;
 }
 
-/** Every picture that any warband's camp may show, each once: whoever lives there, and its fighter types, whole and wounded, and with each lasting injury that shows on them. Several of those at once are too many to make ahead, so they are taken live. */
+/** Every picture that any warband's camp may show, each once: whoever lives there, and its fighter types, whole and wounded, and with each lasting injury that shows on them; and each relic they may bring home. Several injuries at once are too many to make ahead, so they are taken live. */
 export function everyCampPicture(theme: Theme, looks: CampLooks): readonly CampPicture[] {
   const pictures = theme.warbandTypes.flatMap((warband) => {
     const look = looks.lookFor(warband.id);
     const buildings = homeForWarband(theme.home, warband.id).improvements.map(({ id }) => id);
-    return [...fightersOf(warband, look), ...villagersOf(look, buildings).flatMap((villagerId) => villagerIn(look, villagerId))];
+    return [...fightersOf(warband, look), ...villagersOf(look, buildings).flatMap((villagerId) => villagerIn(look, villagerId)), ...theme.loot.flatMap(({ id }) => relicIn(look, id))];
   });
   return [...new Map(pictures.map((picture) => [picture.name, picture])).values()];
 }
@@ -37,6 +37,11 @@ function fightersOf({ recruits }: WarbandType, look: CampLook): readonly CampPic
 function villagerIn(look: CampLook, villagerId: string): readonly CampPicture[] {
   const figure = look.figureOf({ villagerId });
   return figure ? pictureOf(look, figure, { villagerId }, false) : [];
+}
+
+function relicIn(look: CampLook, lootId: string): readonly CampPicture[] {
+  const [model, name] = [look.lootModel(lootId), relicPictureName(look, lootId)];
+  return model === null || name === null ? [] : [{ name, models: [model], posed: "alone", take: (taker) => taker.relic(look, lootId, null) }];
 }
 
 function pictureOf(look: CampLook, { body, held, campClips }: CampFigure, fighter: Likeness, wounded: boolean): readonly CampPicture[] {

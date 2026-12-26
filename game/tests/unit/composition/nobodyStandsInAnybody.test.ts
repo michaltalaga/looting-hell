@@ -63,7 +63,7 @@ describe("nobody goes through anybody else or through things, and nobody slides 
       figure: { ...figureOf(`F ${index}`, { name: "Anybody", hireable: true }), leader: index === 0 },
       tag: document.createElement("button"),
     }));
-    const view = bandAtGate({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp, still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, [{ lootId: "gold", pieces: 60 }]);
+    const view = bandAtGate({ makeEngine: () => stage.engine, readModel, drawn: pixelArt(3).camp, still: () => false, pace: neverJumps })({ look, pictures: PICTURES }, fought, { loot: [{ lootId: "gold", pieces: 60 }], sum: document.createElement("div") });
     document.body.replaceChildren(view.element);
     while (view.element.dataset["state"] !== "ready") await stage.draw(1, FRAME);
     view.hurry(TIMES);

@@ -563,7 +563,7 @@ describe("aftermath screen", () => {
     ]);
     const sold = { ...record, loot: [{ lootId: "gilded-lead-cloak", amount: 2, funds: 240 }] };
     expect(aftermathModel({ ...state, lastAftermath: sold }, ctx).loot).toMatchObject([{ detail: "Sold, ×2", pieces: 2, funds: 240, amount: "+240 gold" }]);
-    expect(model.underdog?.amount).toBe("+15 gold");
+    expect(model.underdog).toContain("15 gold");
     expect(aftermathModel({ ...state, lastAftermath: { ...record, missionId: "toll-gate", loot: [{ ...record.loot[0]!, reward: true }] } }, ctx)).toMatchObject({
       mission: "Rob the toll-gate",
       loot: [{ detail: "Mission prize · Into the coffer" }],

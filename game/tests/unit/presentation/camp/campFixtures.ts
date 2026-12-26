@@ -85,14 +85,16 @@ export const CAMP: CampSceneModel = {
 /** Pictures named for whom they show; none of a "ghost". */
 export const PICTURES: CampPictures = {
   fighter: (_look, likeness, wounded) => Promise.resolve(whoIsIn(likeness) === "ghost" ? null : `${whoIsIn(likeness)}${wounded ? "-hurt" : ""}.png`),
+  relic: (look, lootId) => Promise.resolve(look.lootModel(lootId) && `${lootId}.png`),
 };
 
 const notDrawnHere = () => Promise.reject(new Error("not drawn here"));
 /** A way to draw the made-up camp, its pictures as above and the camp itself not drawn unless told otherwise. */
 export const style = (id: string, pictures = PICTURES, camp: (styleId: string) => Promise<CampSceneMaker> = notDrawnHere): CampStyle => ({ id, looks: { lookFor: () => LOOK }, pictures, camp: () => camp(id), muster: notDrawnHere, afterBattle: notDrawnHere });
-/** Pictures of the same fighters in pixel art. */
+/** The same pictures in pixel art. */
 export const PIXEL_PICTURES: CampPictures = {
   fighter: (...asked) => PICTURES.fighter(...asked).then((picture) => picture && `pixels/${picture}`),
+  relic: (...asked) => PICTURES.relic(...asked).then((picture) => picture && `pixels/${picture}`),
 };
 /** A choice between 3D, had at first, and pixel art, which nobody remembers. */
 export const twoLooks = () => new ChoiceOption({ read: () => null, write: () => undefined }, "look", [{ id: "3d" }, { id: "pixel" }]);

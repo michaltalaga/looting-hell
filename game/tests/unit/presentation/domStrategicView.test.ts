@@ -360,8 +360,9 @@ describe("DOM strategic view: aftermath", () => {
     await vi.advanceTimersByTimeAsync(TO_ITS_END);
     expect(testId("after-battle").textContent).toContain("Victory");
     expect(testId("after-battle").textContent).toContain("Rob the toll-gate");
-    expect(testId("underdog").textContent).toContain("+35 gold");
-    expect(testId("aftermath-total").textContent).toBe(String(fought.lastAftermath?.fundsGained ?? 0));
+    // One sum, the bonus in it; what it is made of is in the report.
+    expect(testId("takings").textContent).toBe(String(fought.lastAftermath?.fundsGained ?? 0));
+    expect(document.querySelector(".report-tray")?.textContent).toContain("Underdog bonus");
     expect(fought.lastAftermath?.fundsGained).toBeGreaterThan(50);
     expect(testId("after-battle").textContent).toContain("Mission prize");
     expect(testId("after-battle").textContent).toContain("Riot");
@@ -373,8 +374,8 @@ describe("DOM strategic view: aftermath", () => {
     const state = mustered(ctx, camp);
     await showAfterBattle(run(state, { type: "recordBattle", report: report(state, { winner: "them" }) }, ctx));
     button("Skip").click();
-    expect(root.textContent).toContain("Nothing was carried off.");
-    expect(root.querySelector('[data-testid="underdog"]')).toBeNull();
+    expect(root.textContent).toContain("Nothing was carried off");
+    expect(root.querySelector('[data-testid="aftermath-total"]')).toBeNull();
   });
 });
 

@@ -327,7 +327,8 @@ export interface AftermathScreenModel {
   /** Where it was fought, where that is known. */
   readonly battlefield: string | null;
   readonly abilities: readonly { readonly name: string; readonly when: string }[];
-  readonly underdog: { readonly amount: string; readonly text: string } | null;
+  /** What the weaker band got on top, in words. */
+  readonly underdog: string | null;
   /** How many fell of those who went, such as "3 of 6 fell". */
   readonly fellLabel: string;
   /** Who leads the band now that its leader is dead; null while the leader lives. */
