@@ -1,7 +1,8 @@
 {
   "id": "relic-keeper",
-  "name": "The Relic Keeper",
-  "trade": "Dusts the saints, or what there is of them",
+  "name": "Sister Odilia",
+  "trade": "Relic keeper",
+  "work": "Dusts the saints, or what there is of them",
   "sayings": [
     "Touch the toe for luck. Not that one. That one is mine.",
     "Saint Servatius had three elbows. I have the papers.",

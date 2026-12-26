@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { Matrix, Vector3 } from "@babylonjs/core";
-import type { AbstractMesh, Mesh, TargetCamera } from "@babylonjs/core";
+import type { AbstractMesh, Mesh, StandardMaterial, TargetCamera } from "@babylonjs/core";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { pixelArt, smoothArt } from "../../../../src/presentation/camp/babylon/campArt";
 import { keepsTime, neverJumps } from "../../../../src/presentation/camp/framePace";
@@ -86,13 +86,24 @@ const held = () => copiesOf(({ name }) => !name.startsWith("cemetery") && (name.
 const bodies = () => copiesOf((mesh) => mesh.name.endsWith("body"));
 /** How many rings lie on the ground: each a mesh of its own in ordinary 3D, copies of one in pixel art. */
 const rings = () => drawn().meshes.filter((mesh) => mesh.name.startsWith("camp ring ") && mesh.isEnabled()).length + copiesOf((mesh) => mesh.name === "rings");
-/** Where the only ring lies. */
-const ringAt = (): Vector3 => {
+/** What the only ring is drawn with. */
+const ringMesh = (): Mesh => {
   const [mesh] = drawn().meshes.filter(({ name }) => name === "camp ring picked" || name === "rings") as Mesh[];
   if (!mesh) throw new Error("No ring");
+  return mesh;
+};
+/** Where the only ring lies. */
+const ringAt = (): Vector3 => {
+  const mesh = ringMesh();
   // Babylon keeps copies' matrices as first read, so where the first copy is now is read off its buffer.
   const { matrixData } = mesh._thinInstanceDataStorage;
   return mesh.thinInstanceCount > 0 && matrixData ? Matrix.FromArray(matrixData).getTranslation() : mesh.position.clone();
+};
+/** The colour of the only ring. */
+const ringColour = (): readonly number[] => {
+  const mesh = ringMesh();
+  const [ofCopies] = Object.values(mesh._userThinInstanceBuffersStorage?.data ?? {});
+  return ofCopies ? [...ofCopies.slice(0, 3)] : (mesh.material as StandardMaterial).emissiveColor.asArray();
 };
 /** How high the road's cobbles lie, at their corner nearest to a place. */
 const roadHeightNear = ({ x, z }: Vector3): number => {
@@ -243,6 +254,24 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     scene.setShown(true);
     await draw(1);
     expect(lit()).toEqual([]);
+  });
+
+  it("tells the villagers from the band: by their trade under their name, and a colour of their own on both and on their ring", async () => {
+    scene.show({ ...CAMP, selected: { kind: "fighter", id: "c" } });
+    await draw();
+    const ofTheBand = ringColour();
+    const name = (button: string) => at(`${button} .plate`);
+    expect(name('[data-villager="smith"]').querySelector(".plate-trade")?.textContent).toBe("smith");
+    expect(name('[data-fighter="c"]').querySelector(".plate-trade")).toBeNull();
+    const coloured = [...scene.element.querySelectorAll(".villager")];
+    const villagers = [...scene.element.querySelectorAll('[data-villager], [data-covers^="villager "]')];
+    expect(villagers.length).toBeGreaterThan(0);
+    expect(new Set(coloured)).toEqual(new Set(villagers));
+    scene.show({ ...CAMP, selected: { kind: "villager", id: "smith" } });
+    expect(rings()).toBe(1);
+    expect(ringColour()).not.toEqual(ofTheBand);
+    scene.show({ ...CAMP, selected: { kind: "building", id: "smithy" } });
+    expect(ringColour()).toEqual(ofTheBand);
   });
 
   it("covers everybody, every grave and the board where they are seen, under every button", async () => {

@@ -1,7 +1,8 @@
 {
   "id": "sutler",
-  "name": "The Sutler",
-  "trade": "Sells soldiers what they have already drunk",
+  "name": "Ursula Krug",
+  "trade": "Sutler",
+  "work": "Sells soldiers what they have already drunk",
   "sayings": [
     "On credit? Go and look at the cemetery. That is my credit book.",
     "Sausage. Don't ask. The dog didn't.",

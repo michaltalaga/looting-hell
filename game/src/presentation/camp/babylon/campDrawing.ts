@@ -43,6 +43,8 @@ export interface CampDress {
 export interface Ringed {
   readonly at: Vector3;
   readonly ring: number;
+  /** Its colour once picked, where that isn't the one of whatever is the player's. */
+  readonly colour?: string;
 }
 
 /** What a camp's drawing is told of the place. */

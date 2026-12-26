@@ -36,7 +36,7 @@ const LIVES: Readonly<Record<string, BuildingLife>> = {
 export const CAMP_CLIPS = "/clips.glb";
 export const WOMAN: CampFigure = { body: "/figure.glb", show: ["body", "head"], tints: {}, held: [{ model: "/pan.glb", bone: "socket_hand_r", fit: null }], campClips: CAMP_CLIPS };
 
-const VILLAGERS: Readonly<Record<string, Villager>> = Object.fromEntries(["porter", "bonesetter", "smith", "priest", "undertaker"].map((id) => [id, { id, name: `The ${id}`, trade: `Work of a ${id}`, sayings: ["Hot today.", "Hotter tomorrow."], lendsAHand: id === "porter" }]));
+const VILLAGERS: Readonly<Record<string, Villager>> = Object.fromEntries(["porter", "bonesetter", "smith", "priest", "undertaker"].map((id) => [id, { id, name: `Old ${id}`, trade: id, work: `Work of a ${id}`, sayings: ["Hot today.", "Hotter tomorrow."], lendsAHand: id === "porter" }]));
 /** Whose likeness it is: the fighter's type or the villager. */
 export const whoIsIn = (likeness: Likeness): string => ("villagerId" in likeness ? likeness.villagerId : likeness.recruitId);
 

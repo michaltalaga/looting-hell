@@ -83,6 +83,15 @@ describe("what each warband's camp is made of", () => {
     expect([...VILLAGERS.keys()].filter((id) => !seen.has(id))).toEqual([]);
   });
 
+  it("calls every villager by a name of their own, not by their trade, which is said beside it", () => {
+    const villagers = [...VILLAGERS.values()];
+    expect(new Set(villagers.map(({ name }) => name)).size).toBe(villagers.length);
+    for (const { id, name, trade } of villagers) {
+      expect(trade, id).not.toBe("");
+      expect(name.toLowerCase(), id).not.toContain(trade.toLowerCase());
+    }
+  });
+
   it.each(warbands)("has every building of $warband.id's camp go up piece by piece, and keep some of the level below where the model says so", async ({ look, buildings }) => {
     const engine = new NullEngine();
     const scene = new Scene(engine);
