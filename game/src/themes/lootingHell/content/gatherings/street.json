@@ -17,7 +17,7 @@
     { "model": "props/grim-barrel", "x": 12.3, "z": 3.8, "turn": 0 },
     { "model": "props/grim-stocks", "x": -13.4, "z": -3.0, "turn": 55 }
   ],
-  "lamp": { "x": 7.9, "z": 2.2, "high": 3.4 },
+  "lamp": { "x": 8.8, "z": 0.4, "high": 3.4 },
   "leader": { "x": -0.4, "z": 0.7, "turn": 6, "doing": "stand" },
   "groups": {
     "plunder": { "x": 3.9, "z": 1.9 },

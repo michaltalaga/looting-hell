@@ -1,6 +1,6 @@
 """Small things people sit on, lie on and stand round, each a model of its own so that a camp can be laid out from them."""
 from part import Prop, Stain
-from remains import beast_skull, chain, claw, nail, rag, rope, skull
+from remains import beast_skull, chain, claw, nail, rag, rope, shackle, skull
 from things import anvil, bench, candles, keg, lantern, pallet, table, tankard
 from timber import beam
 from walls import FRONT
@@ -48,13 +48,14 @@ def mission_board() -> Prop:
     parts += [beam((-2.12, 0.02, high), (2.12, 0.02, high + 0.02), 0.11, 0.05, "wood", 20 + index, cuts=1) for index, high in enumerate((foot + 0.15, top - 0.25))]
     parts += [beam((side * 1.42, 0.10, 0.02), (side * 2.0, 0.06, 0.98), 0.12, 0.09, "wood", 24 + side, cuts=1) for side in (-1, 1)]
     parts += [nail((side * 2.05, -0.065, foot + row * 0.208 + 0.03 * (-1) ** row), FRONT, 0.018, 30 + row) for side in (-1, 1) for row in range(rows)]
-    parts += [beam((0.02, 0.05, 0.30), (0.0, 0.04, top + 0.42), 0.12, 0.10, "wood", 28, cuts=2, ends=("broken", "sharp")), *beast_skull((0.0, -0.08, top + 0.17), 0.50, (-8, 0, 4), 420, 42)]
+    # The goat's skull is set on the middle post, whose top it hides.
+    parts += [beam((0.02, 0.05, 0.30), (0.0, 0.05, top + 0.20), 0.12, 0.10, "wood", 28, cuts=2, ends=("broken", "sawn")), *beast_skull((0.0, -0.10, top + 0.12), 0.50, (-8, 0, 3), 640, 42, "old_bone")]
     # Each lantern hangs off an arm beyond the planks' end, a little before them, where its light would fall along the sheets.
     parts += [part for side in (-1, 1) for part in (beam((side * 1.96, 0.02, top + 0.16), (side * 2.52, -0.34, top + 0.22), 0.08, 0.08, "dark_wood", 60 + side, cuts=0), *lantern((side * 2.44, -0.30, top + 0.20), 64 + side * 4, 1.35))]
-    parts += chain([(2.02, -0.05, 1.98), (2.22, -0.10, 1.70), (2.14, -0.08, 1.36)], 0.07, 46) + claw((2.14, -0.10, 1.20), 0.20, (0, 14, 0), 0.6, 47)
-    parts += [rope([(-2.05, -0.05, 1.90), (-2.20, -0.08, 1.60), (-2.24, -0.08, 1.36)], 0.012, 1, 43, sides=3), skull((-2.25, -0.10, 1.24), 0.22, (0, 0, -10), False, 200, seed=44)]
+    # Somebody was left hanging here by the wrist until this came off.
+    parts += chain([(2.05, -0.09, 1.98), (2.30, -0.12, 1.74), (2.275, -0.12, 1.47)], 0.07, 46) + shackle((2.20, -0.12, 1.45), 0.046, 0.013, (0, 12, 0), 49) + claw((2.205, -0.12, 1.41), 0.29, (0, 186, 0), 0.55, 47, "old_bone", 0.8)
+    # The left stake's point has been put to use.
+    parts += [skull((-2.03, 0.02, 3.10), 0.31, (-6, 0, -8), True, 300, "old_bone", 44)]
     parts += [skull((1.66, -0.18, 0.12), 0.24, (-10, 8, -20), True, 220, seed=45), skull((-1.82, -0.22, 0.10), 0.21, (-4, 20, 30), False, 180, seed=48)]
     parts += candles([(1.42, -0.20, 0.0), (1.28, -0.28, 0.0), (-1.56, -0.26, 0.0)], 50)
-    # Bone this near to the lanterns is black with their smoke: clean, it glared in their light brighter than the sheets.
-    smoked = [Stain("soot", at, reach) for at, reach in (((0.0, -0.08, top + 0.17), (0.55, 0.40, 0.55)), ((-2.25, -0.10, 1.24), (0.24, 0.24, 0.26)), ((2.14, -0.10, 1.20), (0.22, 0.22, 0.26)))]
-    return Prop(parts, 1024, mud=0.35, moss=0.35, shade_reach=0.25, stains=(*smoked, Stain("blood", (2.14, -0.08, 0.95), (0.07, 0.08, 0.30)), Stain("blood", (0.05, -0.05, top + 0.06), (0.18, 0.08, 0.10))))
+    return Prop(parts, 1024, mud=0.35, moss=0.35, shade_reach=0.25, stains=(Stain("blood", (2.20, -0.12, 1.14), (0.08, 0.08, 0.12)), Stain("blood", (-2.03, -0.02, 2.95), (0.12, 0.12, 0.16))))
