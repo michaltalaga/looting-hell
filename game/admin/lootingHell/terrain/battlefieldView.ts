@@ -25,6 +25,7 @@ export class BattlefieldView {
   private readonly name = h("span", { className: "battlefield-number", attrs: { "data-testid": "battlefield-number" } });
   private readonly status = h("span", { className: "stage-status", attrs: { "data-testid": "battlefield-status", role: "status" } });
   private readonly back: HTMLButtonElement;
+  private readonly hexes: HTMLButtonElement;
   private look: BoardLook;
   private field: EmptyBattlefield | null = null;
 
@@ -35,7 +36,8 @@ export class BattlefieldView {
     this.viewport.canvas.title = CONTROLS;
     this.back = button("‹", () => turns.back(), { className: "small", attrs: { "aria-label": "Previous battlefield" } });
     const next = button("Next battlefield ›", () => turns.next(), { className: "small primary" });
-    this.element = h("div", { className: "stage battlefield", attrs: { "data-state": "loading" } }, this.viewport.canvas, h("div", { className: "version-bar" }, versions), h("div", { className: "stage-bar" }, this.back, this.name, next, this.status));
+    this.hexes = button("Blocked hexes", () => this.showHexes(!this.hexesShown), { className: "small", attrs: { "aria-pressed": "false", title: "Shows where fighters can walk and where they can't" } });
+    this.element = h("div", { className: "stage battlefield", attrs: { "data-state": "loading" } }, this.viewport.canvas, h("div", { className: "version-bar" }, versions), h("div", { className: "stage-bar" }, this.back, this.name, next, this.hexes, this.status));
     host.append(this.element);
     this.viewport.run((seconds) => this.frame(seconds));
   }
@@ -62,6 +64,15 @@ export class BattlefieldView {
     this.setReady(false);
   }
 
+  private get hexesShown(): boolean {
+    return this.hexes.getAttribute("aria-pressed") === "true";
+  }
+
+  /** Lights the hexes nobody can walk on, and the others another way, as a player sees them while holding Alt. */
+  private showHexes(shown: boolean): void {
+    this.hexes.setAttribute("aria-pressed", String(shown));
+  }
+
   dispose(): void {
     this.viewport.dispose();
     this.element.remove();
@@ -74,7 +85,7 @@ export class BattlefieldView {
     const { stage } = this.viewport;
     const board = this.look.boardAs?.(state.board) ?? state.board;
     stage.draw({ state: { ...state, board }, chosen: new Set(), props, sideIndex: () => 0, figureOf: () => null });
-    stage.drawCells(space, NOTHING_LIT);
+    stage.drawCells(space, this.hexesShown ? { ...NOTHING_LIT, open: space.cells, closed: space.closed } : NOTHING_LIT);
     stage.render();
     this.setReady(stage.isReady);
   }

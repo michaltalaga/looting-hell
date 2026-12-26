@@ -136,7 +136,7 @@ function titled(title: string, controls: HTMLElement, className: string): HTMLEl
 
 /**
  * A group's fields under its title: its numbers as tiles where it asks for them, or all of them folded away. An
- * optional group has a box in its title that puts it in the record, each value at its lowest, or takes it out.
+ * optional group has a box in its title that puts it in the record, each value at its plainest, or takes it out.
  */
 function groupEditor(field: GroupField, target: EditTarget, path: Path): HTMLElement {
   if (field.folded) return foldedGroup(field, target, path);
