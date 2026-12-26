@@ -1,5 +1,5 @@
 import type { FigureModel } from "../../application/figures";
-import type { ImprovementStatus, MissionCardModel } from "../../application/view/viewModel";
+import type { ImprovementStatus, LastBattle, MissionCardModel } from "../../application/view/viewModel";
 import type { LaidBoard, SheetStrip } from "../dom/board/missionBoardView";
 import type { CampListener } from "./campMoments";
 import type { CampLook, Likeness } from "./road/campLook";
@@ -51,6 +51,7 @@ export interface CampSceneModel {
   readonly band: readonly SceneFighter[];
   /** Those of the band who died, in that order: each has a grave. */
   readonly dead: readonly SceneFighter[];
+  readonly lastBattle: LastBattle;
   /** A sheet for each hangs on the board, where it is seen standing. */
   readonly missions: readonly MissionCardModel[];
   readonly selected: CampTarget | null;

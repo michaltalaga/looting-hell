@@ -315,6 +315,7 @@ function sceneModelOf(model: CampScreenModel, selected: CampTarget | null): Camp
     })),
     band: model.roster.map(sceneFighterOf),
     dead: model.dead.map(sceneFighterOf),
+    lastBattle: model.lastBattle,
     missions: model.missions,
     selected,
   };

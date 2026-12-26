@@ -17,7 +17,7 @@ import { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts"
 import type { SheetSight } from "../../../../src/presentation/dom/board/missionBoardView";
 import { POSES } from "../../../../src/presentation/camp/road/poses";
 import { tinyClips, tinyFigure, tinyPart } from "../../admin/stage/tinyModels";
-import { building, CAMP, CAMP_CLIPS, fighter, LOOK, mission, PICTURES, settle, SHEETS, WOMAN } from "./campFixtures";
+import { building, CAMP, CAMP_CLIPS, fighter, LOOK, mission, PICTURES, settle, SHEETS, WOMAN, YET_TO_FIGHT } from "./campFixtures";
 import { NullStage } from "./nullStage";
 
 const SIZE = { width: 1200, height: 800 };
@@ -79,8 +79,10 @@ const at = (selector: string) => {
 };
 /** How many of a kind of mesh the graphics card draws, all their copies counted. */
 const copiesOf = (named: (mesh: AbstractMesh) => boolean) => drawn().meshes.filter(named).reduce((sum, mesh) => sum + (mesh as Mesh).thinInstanceCount, 0);
-/** Where each copy of a kind of mesh is. */
-const places = (named: (mesh: AbstractMesh) => boolean) => (drawn().meshes.filter(named) as Mesh[]).flatMap((mesh) => (mesh.thinInstanceCount > 0 ? mesh.thinInstanceGetWorldMatrices().map((matrix) => matrix.multiply(mesh.computeWorldMatrix(true)).getTranslation()) : []));
+/** Where each copy of a kind of mesh is now. */
+const places = (named: (mesh: AbstractMesh) => boolean) => (drawn().meshes.filter(named) as Mesh[]).flatMap((mesh) => copiesNow(mesh).map((matrix) => matrix.multiply(mesh.computeWorldMatrix(true)).getTranslation()));
+/** Read off what is handed to the graphics card, as Babylon's own list of copies stays as it was when first asked for. */
+const copiesNow = (mesh: Mesh) => Array.from({ length: mesh.thinInstanceCount }, (_, copy) => Matrix.FromArray(mesh._thinInstanceDataStorage.matrixData as Float32Array, copy * 16));
 /** How many things are held; the cemetery's fence stands in many places too. */
 const held = () => copiesOf(({ name }) => !name.startsWith("cemetery") && (name.includes("held") || name.endsWith("blade")));
 const bodies = () => copiesOf((mesh) => mesh.name.endsWith("body"));
@@ -423,20 +425,45 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
     });
   });
 
-  describe("whoever fell in the battle the player comes back from", () => {
-    const FELL = { ...CAMP, band: [...CAMP.band, fighter("d"), fighter("e")], dead: [fighter("x", { advances: 4 })] };
+  describe("the band the player comes back with from a battle", () => {
+    const FELL = { ...CAMP, band: [...CAMP.band, fighter("d"), fighter("e")], dead: [fighter("x", { advances: 4 })], lastBattle: { number: 1, team: ["a", "b", "c", "d", "x"] } };
+    const UNHURT = { ...FELL, band: FELL.band.filter(({ recovering }) => !recovering), dead: [] };
+    /** Where each of the band belongs, once a camp nobody comes home to shows them. */
+    const placesOf = (ids: readonly string[]) => ids.map((id) => whereabouts.band.fighters.find((fighter) => fighter.id === id)!).map(({ x, z }) => new Vector3(x, 0, z));
+    const isAt = (place: Vector3) => places((mesh) => mesh.name.endsWith("body")).some(({ x, z }) => Math.hypot(x - place.x, z - place.z) < 0.2);
     const stones = () => copiesOf(({ name }) => name.startsWith("cemetery stone ") || name.startsWith("grave 0 mound"));
 
     beforeEach(() => {
-      whereabouts.fallen = { dead: new Set(), hurt: new Set() };
+      whereabouts.seen = { fallen: { dead: new Set(), hurt: new Set() }, battles: 0 };
     });
 
-    it("is brought home while the player looks at the camp, and waited for by nobody", async () => {
-      scene.show(FELL);
+    it("walks home from the gate of Hell, all who went, while whoever stayed is in their place", async () => {
+      scene.show(UNHURT);
+      await draw();
+      expect(scene.element.dataset["state"]).toBe("ready");
+      const [leader, stayed] = placesOf(["a", "e"]) as [Vector3, Vector3];
+      expect([isAt(leader), isAt(stayed)]).toEqual([false, true]);
+      await draw(60);
+      const road = places((mesh) => mesh.name.endsWith("body")).filter(({ z }) => z > 60);
+      expect(road).toHaveLength(3);
+      await draw(GOES * 2);
+      for (const place of placesOf(["a", "c", "d", "e"])) expect(isAt(place)).toBe(true);
+    });
+
+    it("doesn't come home from a battle the player has taken back", async () => {
+      whereabouts.seen = { fallen: { dead: new Set(), hurt: new Set() }, battles: 1 };
+      scene.show({ ...UNHURT, lastBattle: YET_TO_FIGHT });
+      await draw();
+      for (const place of placesOf(["a", "c", "d", "e"])) expect(isAt(place)).toBe(true);
+    });
+
+    it("has its fallen brought home while the player looks at the camp, waited for by nobody", async () => {
+      // Everybody went: two carry the one who is hurt and two the dead, right from the gate.
+      const all = { ...FELL, lastBattle: { ...FELL.lastBattle, team: [...FELL.lastBattle.team, "e"] } };
+      scene.show(all);
       await draw();
       expect(scene.element.dataset["state"]).toBe("ready");
       await draw(200);
-      // Two for the one who is hurt and two for the dead: only one of the five sits on where they belong.
       const [hurt, dead] = [buttonOf("b"), at('[data-grave="x"]').style.transform];
       await draw(5);
       expect(buttonOf("b")).not.toBe(hurt);
@@ -445,7 +472,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       at('[data-grave="x"]').click();
       expect(picks).toEqual([{ kind: "fighter", id: "x" }]);
       const before = camera().position.clone();
-      scene.show({ ...FELL, selected: { kind: "fighter", id: "x" } });
+      scene.show({ ...all, selected: { kind: "fighter", id: "x" } });
       await draw(3);
       expect(Vector3.Distance(camera().position, before)).toBeLessThan(0.01);
       await stage.draw(FUNERAL.frames, FUNERAL.each);
@@ -470,16 +497,17 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       expect(camera().position.x).toBeLessThan(-20);
     });
 
-    it("is home at once for a player who asked to be spared what moves", async () => {
+    it("is home at once, all of them, for a player who asked to be spared what moves", async () => {
       still = true;
       scene.show(FELL);
       await draw();
+      for (const place of placesOf(["a", "c", "d", "e"])) expect(isAt(place)).toBe(true);
       const [hurt, dead] = [buttonOf("b"), at('[data-grave="x"]').style.transform];
       await draw(30);
       expect([buttonOf("b"), at('[data-grave="x"]').style.transform, stones()]).toEqual([hurt, dead, 1]);
     });
 
-    it("isn't brought home a second time when the camp is drawn anew", async () => {
+    it("doesn't come home a second time when the camp is drawn anew", async () => {
       scene.show(FELL);
       await draw();
       scene.dispose();
@@ -489,6 +517,7 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       document.body.append(scene.element);
       scene.show(FELL);
       await draw();
+      for (const place of placesOf(["a", "c", "d", "e"])) expect(isAt(place)).toBe(true);
       const hurt = buttonOf("b");
       await draw(30);
       expect(buttonOf("b")).toBe(hurt);

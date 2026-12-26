@@ -42,6 +42,8 @@ const FRAMES_AT_REST = 3;
 const WALKED_ON = 60;
 /** How far down the screen somebody carried out of the distant gate must have come to be on their way for sure, in pixels. */
 const CARRIED_ON = 4;
+/** How much lower on the screen than by the distant gate anybody is who is in their place in camp, in pixels. */
+const BACK_IN_CAMP = 60;
 /** This share of their way back to their seat a fighter has gone once they can't but be walking, and the most of it that one frame may show them go, however late it came. */
 const WELL_ON_THE_WAY = 0.4;
 const A_STEP = 0.25;
@@ -316,20 +318,26 @@ test.describe("on the computer that serves the game", () => {
   });
 });
 
-test("whoever died in a battle is carried out of the gate of Hell while the player goes about the camp, and lies in their grave once the camp is opened again", async ({ page }) => {
+test("a band comes home from a battle out of the gate of Hell, whoever died carried behind the others, while the player goes about the camp, and all are where they belong once it is opened again", async ({ page }) => {
   await page.setViewportSize(SMALL_WINDOW);
   await openCamp(page);
   // With the tests' seed the first quick battle kills the leader.
   const id = (await band(page).first().getAttribute("data-fighter")) ?? "";
+  const downTheScreen = async (somebody: Locator) => (await somebody.boundingBox())?.y ?? Number.NaN;
   await chooseMission(page, "Rob the toll-gate");
   await page.getByRole("button", { name: "Quick battle" }).click();
   await (await learnAll(page, LOADED)).getByRole("button", { name: "Back to camp" }).click();
   await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
+  // Nobody is back in their place yet: the first one seen is far up the road.
+  const others = band(page).filter({ visible: true });
+  await expect(others.first()).toBeInViewport(WALKED);
+  const first = band(page).and(page.locator(`[data-fighter="${await others.first().getAttribute("data-fighter")}"]`));
   const dead = scene(page).locator(`[data-grave="${id}"]`);
+  const setOut = await downTheScreen(first);
+  await expect.poll(() => downTheScreen(first), WALKED).toBeGreaterThan(setOut + CARRIED_ON);
   await expect(dead).toBeInViewport(WALKED);
-  const nearness = async () => (await dead.boundingBox())?.y ?? Number.NaN;
-  const atTheGate = await nearness();
-  await expect.poll(nearness, WALKED).toBeGreaterThan(atTheGate + CARRIED_ON);
+  const atTheGate = await downTheScreen(dead);
+  await expect.poll(() => downTheScreen(dead), WALKED).toBeGreaterThan(atTheGate + CARRIED_ON);
   // Nothing in the camp waits for them.
   await house(page, "bonesetters-tent").click();
   await expect(card(page, "bonesetters-tent")).toBeVisible();
@@ -338,6 +346,7 @@ test("whoever died in a battle is carried out of the gate of Hell while the play
   await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
   await expect(dead).toBeAttached();
   await expect(dead).not.toBeInViewport();
+  expect(await downTheScreen(first)).toBeGreaterThan(setOut + BACK_IN_CAMP);
 });
 
 test("the player goes to the cemetery by dragging the camp sideways or by its sign, and back by the camp's", async ({ page }) => {

@@ -10,7 +10,7 @@ import type { CampSceneModel } from "../../../src/presentation/camp/campScene";
 import { deckAt, inStream, layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { Whereabouts } from "../../../src/presentation/camp/road/whereabouts";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { building, fighter } from "../presentation/camp/campFixtures";
+import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
 import { solidsOf } from "../support/campSolids";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
@@ -56,6 +56,7 @@ describe("walking about the camp", () => {
       buildings: all.map((id) => building(id, standing.includes(id) ? 1 : 0)),
       band: Array.from({ length: BAND }, (_, index) => fighter(`f${index}`, { recruitId: warband.recruits[index % warband.recruits.length]!.id, leader: index === 0, recovering: index > 0 && index <= hurt })),
       dead: [],
+      lastBattle: YET_TO_FIGHT,
       missions: [],
       selected: null,
     });

@@ -109,6 +109,16 @@ describe("camp screen", () => {
     expect(model.hires[0]?.wage).toBe("Paid 3 gold in camp, 12 gold on a mission");
   });
 
+  it("says who went to the last battle, and how manieth that was, once the band is home from it", () => {
+    expect(campModel(camp, ctx).lastBattle).toEqual({ number: 0, team: [] });
+    const sent = mustered(ctx, camp);
+    const home = run(run(sent, { type: "recordBattle", report: report(sent) }, ctx), { type: "enterCamp" }, ctx);
+    const { number, team } = campModel(home, ctx).lastBattle;
+    expect(number).toBe(1);
+    expect(team.toSorted()).toEqual(home.lastAftermath!.fighters.map(({ fighterId }) => fighterId).toSorted());
+    expect(team.length).toBeGreaterThan(0);
+  });
+
   it("explains why an action is disabled", () => {
     const poor = campModel(withFunds(camp, 35), ctx);
     expect(poor.hires.find((h) => h.action.label.includes("brute"))?.action).toMatchObject({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
+import { FOOTINGS_A_SECOND, glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
 import { roundRoom } from "../../../../../src/presentation/battle/room/room";
 import { LOOKS, takingTurns, Turns } from "../../../../../src/presentation/camp/onFoot/takingTurns";
 import type { Trip } from "../../../../../src/presentation/camp/onFoot/takingTurns";
@@ -31,6 +31,17 @@ describe("taking turns on the way", () => {
     const { rises, setsOff } = turns.after(0, goes("b", [2, 0.2], [2, 6], RISES));
     expect(rises).toBeGreaterThan(1.5);
     expect(setsOff).toBeCloseTo(rises + RISES);
+  });
+
+  it("has nobody come to stand where somebody who set off before them is still to pass, though they'd be there long before", () => {
+    const turns = new Turns();
+    const { there } = goes("a", [0, 0], [12, 0]);
+    turns.after(0, goes("a", [0, 0], [12, 0]));
+    const passes = there.findIndex(({ x }) => x > 8) / FOOTINGS_A_SECOND;
+    const comes = goes("b", [8, 2], [8, 0.1]);
+    const arrives = turns.after(0, comes).setsOff + comes.there.length / FOOTINGS_A_SECOND;
+    expect(arrives).toBeGreaterThan(passes);
+    expect(turns.after(0, goes("c", [8, -3], [8, -1.5])).setsOff).toBe(0);
   });
 
   it("has whoever sets off later wait for something that waits for nobody, along every one of its ways, until it goes elsewhere", () => {

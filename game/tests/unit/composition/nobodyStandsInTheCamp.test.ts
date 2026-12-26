@@ -6,7 +6,7 @@ import { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibr
 import { CampBand } from "../../../src/presentation/camp/babylon/campBand";
 import { isLow, isLying } from "../../../src/presentation/camp/onFoot/upAndDown";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
-import { building, fighter } from "../presentation/camp/campFixtures";
+import { building, fighter, YET_TO_FIGHT } from "../presentation/camp/campFixtures";
 import { campStageOf } from "../support/campStages";
 import type { Present } from "../support/overlaps";
 import { Overlaps, present } from "../support/overlaps";
@@ -60,7 +60,7 @@ describe("nobody in their place in the camp stands in anybody else, nor in a thi
     for (const { level, dead } of CAMPS) {
       const buildings = improvements.map(({ id, levels }) => building(id, Math.min(level, levels.length)));
       stage.build(buildings);
-      stage.settle({ buildings, band, dead: Array.from({ length: dead }, (_, index) => fighter(`d${index}`, { recruitId: recruits[0]!.id })), missions: [], selected: null }, false);
+      stage.settle({ buildings, band, dead: Array.from({ length: dead }, (_, index) => fighter(`d${index}`, { recruitId: recruits[0]!.id })), lastBattle: YET_TO_FIGHT, missions: [], selected: null }, false);
       stage.bury(campLook);
       const cast = () => shown.mock.lastCall![0];
       await expect.poll(() => {

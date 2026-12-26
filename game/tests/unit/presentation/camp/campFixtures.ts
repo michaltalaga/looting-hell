@@ -74,10 +74,14 @@ export const fighter = (id: string, more: Partial<SceneFighter> & { readonly lea
 
 export const mission = (id: string): MissionCardModel => ({ missionId: id, name: `Raid the ${id}`, description: "", reward: ["10 gold"], guards: "imps, a handful", guardGroups: null, intel: { text: "Rough word", tone: "muted" } });
 
+/** The last battle of a band that has fought none. */
+export const YET_TO_FIGHT: CampSceneModel["lastBattle"] = { number: 0, team: [] };
+
 export const CAMP: CampSceneModel = {
   buildings: [building("smithy", 1), building("healer", 1), building("shrine", 0)],
   band: [fighter("a", { leader: true }), fighter("b", { recovering: true, wounds: ["broken arm", "one ear"] }), fighter("c")],
   dead: [],
+  lastBattle: YET_TO_FIGHT,
   missions: [mission("mill"), mission("vault"), mission("crypt")],
   selected: null,
 };

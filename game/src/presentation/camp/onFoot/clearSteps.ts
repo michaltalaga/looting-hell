@@ -25,8 +25,9 @@ export const HARDLY = 0.01;
 const GIVES_UP = 20;
 /** Whatever they are in as they stand where they set off, and where they are bound, is none of their way's doing so near to there, in metres. */
 const WHERE_THEY_STAND = 0.5;
-/** Whether somebody walks into something is looked at this many times a second. */
+/** Whether somebody walks into something is looked at this many times a second; coming this near to it is walking into it, in metres, as they get a little nearer between two looks. */
 const LOOKS = 10;
+const TOO_NEAR = 0.03;
 
 /** Somebody who sets out: who, the room they take as they walk, and how many rounds of steps they take in a second. */
 export interface Goer {
@@ -46,12 +47,16 @@ export function clearSteps(...tries: Parameters<typeof stepsTried>): readonly Fo
   return atOnce(bestOf(stepsTried(...tries)))?.footings ?? [];
 }
 
-/** The first steps that are clear of everything, or else those that touch the least; no more are worked out than that takes, and it may be left for later after each. */
-export function* bestOf<T extends Tried>(all: Iterable<T>, likeliest: T | null = null): Steps<T | null> {
+/** The first steps that are clear of everything, or else those that touch the least; no more are worked out than that takes, and it may be left for later after each, and whenever none has been found yet. */
+export function* bestOf<T extends Tried>(all: Iterable<T | null>, likeliest: T | null = null): Steps<T | null> {
   let best = likeliest;
   let inVain = 0;
   if (best && best.touches <= HARDLY) return best;
   for (const tried of all) {
+    if (!tried) {
+      yield;
+      continue;
+    }
     inVain += 1;
     if (!best || tried.touches < best.touches) [best, inVain] = [tried, 0];
     if (best.touches <= HARDLY || inVain === GIVES_UP) break;
@@ -60,18 +65,19 @@ export function* bestOf<T extends Tried>(all: Iterable<T>, likeliest: T | null =
   return best;
 }
 
-/** Steps to a place that are worth a try, the likeliest first, each worked out as it is asked for, as that takes a while. `fences`: what nobody walks through, however much room they take. */
-export function* stepsTried(walker: Walker, { id, room, rounds }: Goer, from: Standing, to: Standing, taken: readonly Room[], fences: readonly Obstacle[] = []): Generator<Tried, void> {
+/** Steps to a place that are worth a try, the likeliest first, each worked out as it is asked for, as that takes a while; null each time none has been found yet. `fences`: what nobody walks through, however much room they take; `past`: places with nothing in the way between them, to be passed first. */
+export function* stepsTried(walker: Walker, { id, room, rounds }: Goer, from: Standing, to: Standing, taken: readonly Room[], { fences = [], past = [] }: { readonly fences?: readonly Obstacle[] | undefined; readonly past?: readonly GroundPoint[] } = {}): Generator<Tried | null, void> {
   // A fence has no shape to come nearer to.
-  const ways = waysRound(from, to, [...fences.map((fence) => ({ ...fence, clear: fence.clear + NEAREST_TRIED })), ...taken.flatMap((each) => inTheWayOf(room, each))]);
+  const ways = waysRound(past.at(-1) ?? from, to, [...fences.map((fence) => ({ ...fence, clear: fence.clear + NEAREST_TRIED })), ...taken.flatMap((each) => inTheWayOf(room, each))]);
   let before: readonly GroundPoint[] = [];
   for (const more of FURTHER_OFF) {
     const way = ways(more);
     if (isAlike(way, before)) continue;
     before = way;
     let tried = 0;
-    for (const footings of walker(id, from, way, { rounds, turn: to.turn })) {
-      yield { footings, touches: touchesOn(footings, room, taken) };
+    for (const footings of walker(id, from, way, { rounds, turn: to.turn, past })) {
+      yield footings && { footings, touches: touchesOn(footings, room, taken) };
+      if (!footings) continue;
       tried += 1;
       if (tried === STEPS_TRIED) break;
     }
@@ -85,7 +91,7 @@ export function touchesOn(footings: readonly Footing[], room: Room, taken: reado
   const [first, last] = [footings[0], footings.at(-1)];
   if (!first || !last) return 0;
   const reach = reachOf(room);
-  const deepAt = (at: Footing) => Math.max(0, -between(roomAt(room, at), nearTo(taken, at, reach)));
+  const deepAt = (at: Footing) => Math.max(0, TOO_NEAR - between(roomAt(room, at), nearTo(taken, at, reach + TOO_NEAR)));
   const stands = [first, last].map((at) => ({ at, deep: deepAt(at) }));
   const looks = footings.filter((_, index) => index % (FOOTINGS_A_SECOND / LOOKS) === 0);
   return looks.reduce((sum, look) => {

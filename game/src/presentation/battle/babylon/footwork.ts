@@ -56,10 +56,18 @@ export interface Legs {
   readonly walking: { readonly body: Pick<BakedBody, "joints">; readonly rows: ClipRows };
 }
 
+/** Somewhere on the ground. */
+interface Spot {
+  readonly x: number;
+  readonly z: number;
+}
+
 /** How somebody walks: how many rounds of steps they take in a second, so that long legs get further, and which way they face at the end, in radians; as they came when not said. */
 export interface Gait {
   readonly rounds: number;
   readonly heading?: number;
+  /** Where they pass before they come to their way, with nothing about that they could walk into: their steps there are always the same, and worked out only once. */
+  readonly past?: readonly Spot[];
 }
 
 /** Where a foot is from between the two, across and ahead, in metres. */
@@ -72,38 +80,45 @@ interface Foot {
  * Takes somebody along a way, past each of its points to the last. The feet lead: whichever one stands on the ground stays
  * where it is, and the body goes where that takes it, so no foot ever slides, however the body sets off, turns or stops.
  * There are several ways to step there, each of which strays from the straight line to another side where they turn; they are
- * worked out as they are asked for, the likeliest first. Where none ends near enough, there is only the one that comes nearest.
+ * worked out as they are asked for, the likeliest first; null each time some have been tried in vain, as that takes a while.
+ * Where none ends near enough, there is only the one that comes nearest.
  */
-export function* walksAlong(legs: Legs, from: Placed, past: readonly { readonly x: number; readonly z: number }[], gait: Gait): Generator<readonly Footing[], void> {
-  const goal = past.at(-1);
+export function* walksAlong(legs: Legs, from: Placed, corners: readonly Spot[], gait: Gait): Generator<readonly Footing[] | null, void> {
+  const { past = [] } = gait;
+  const goal = corners.at(-1);
   const stride = strideIn(legs.walking.body.joints, legs.walking.rows);
   if (!goal) return yield [{ ...from, round: 0, share: 0 }];
   // A corner right by the end is no longer turned at, and going by it, nobody would find how to end where they are bound.
-  const way = past.filter((point) => point === goal || Math.hypot(goal.x - point.x, goal.z - point.z) > AT_THE_END);
+  const way = corners.filter((point) => point === goal || Math.hypot(goal.x - point.x, goal.z - point.z) > AT_THE_END);
   if (!stride) return yield glideAlong(from, way, gait);
   const feet = new Feet(legs);
-  const before = way.at(-2) ?? from;
-  const far = way.reduce((sum, { x, z }, index) => sum + Math.hypot(x - (way[index - 1] ?? from).x, z - (way[index - 1] ?? from).z), 0);
+  const begun = past.length > 0 ? new Walk(feet, from, [...past, ...way], { ...gait, ...WHOLE_STEPS, stride }) : null;
+  const beginning = begun?.goPast(past.length) ?? [];
+  const start = beginning.at(-1) ?? from;
+  const before = way.at(-2) ?? start;
+  const far = way.reduce((sum, { x, z }, index) => sum + Math.hypot(x - (way[index - 1] ?? start).x, z - (way[index - 1] ?? start).z), 0);
   const ends = Math.atan2(goal.x - before.x, goal.z - before.z);
   const [along, across] = [Math.sin(ends), Math.cos(ends)];
   let best: { readonly footings: readonly Footing[]; readonly by: number } | null = null;
   let isFound = false;
   // Whoever never had to look the other way would walk just the same again.
   let hadToChoose = true;
-  for (const pacing of pacings(from, way, { far, stride, ends }, gait)) {
+  for (const pacing of pacings(begun ? null : from, way, { far, stride, ends }, gait)) {
     if (pacing.round !== ROUNDS[0] && !hadToChoose) continue;
     hadToChoose = false;
     let [aim, length] = [goal, 1];
+    let endsThere = false;
     for (let tries = 0; tries < AIMS; tries += 1) {
-      const walk = new Walk(feet, from, [...way.slice(0, -1), aim], { ...pacing, length });
-      const footings = walk.footings();
+      const aimed = [...way.slice(0, -1), aim];
+      const walk = begun?.onwards(aimed, { ...pacing, length }) ?? new Walk(feet, from, aimed, { ...pacing, length });
+      const footings = [...beginning, ...walk.footings()];
       hadToChoose ||= walk.hadToChoose;
       const last = footings.at(-1) ?? from;
       const misses = { x: goal.x - last.x, z: goal.z - last.z };
       const by = Math.hypot(misses.x, misses.z) + Math.max(0, Math.abs(turnOf((gait.heading ?? last.heading) - last.heading)) - FACES_IT);
       if (!best || by < best.by) best = { footings, by };
       if (by < NEAR_ENOUGH) {
-        isFound = true;
+        [isFound, endsThere] = [true, true];
         yield footings;
         break;
       }
@@ -112,28 +127,30 @@ export function* walksAlong(legs: Legs, from: Placed, past: readonly { readonly 
       length = Math.max(LENGTHS.shortest, Math.min(LENGTHS.longest, length + short / far));
       aim = { x: aim.x + misses.x - short * along, z: aim.z + misses.z - short * across };
     }
+    if (!endsThere) yield null;
   }
   if (!isFound && best) yield best.footings;
 }
 
 /**
  * The ways to walk that are worth a try, the likeliest first. How many steps there are is settled beforehand: left to be found
- * on the way, one more or fewer would put the end half a metre elsewhere, and aiming anew would lead nowhere.
+ * on the way, one more or fewer would put the end half a metre elsewhere, and aiming anew would lead nowhere. Whoever stands
+ * may have to turn before they set off `from` there.
  */
-function pacings(from: Placed, way: readonly { readonly x: number; readonly z: number }[], { far, stride, ends }: { readonly far: number; readonly stride: number; readonly ends: number }, gait: Gait): readonly Omit<Pacing, "length">[] {
+function pacings(from: Placed | null, way: readonly Spot[], { far, stride, ends }: { readonly far: number; readonly stride: number; readonly ends: number }, gait: Gait): readonly Omit<Pacing, "length">[] {
   const [next] = way;
-  const [first, last] = [next ? turnOf(Math.atan2(next.x - from.x, next.z - from.z) - from.heading) : 0, turnOf((gait.heading ?? ends) - ends)];
+  const [first, last] = [from && next ? turnOf(Math.atan2(next.x - from.x, next.z - from.z) - from.heading) : 0, turnOf((gait.heading ?? ends) - ends)];
   const onTheSpot = (turn: number, itself: number) => Math.ceil(Math.max(0, Math.abs(turn) - itself) / TURNED_BY_A_STEP);
   const [walks, turns] = [Math.max(1, Math.round(far / (stride / 2))) + onTheSpot(first, TURNS_FIRST), onTheSpot(last, FACES)];
   return MORE_STEPS.filter(([more]) => walks + more > 0).flatMap(([more, spins]) => ROUNDS.map((round) => ({ ...gait, stride, round, steps: { walking: walks + more, turning: turns + spins } })));
 }
 
 /** Takes whoever has no feet to walk on along a way. */
-export function glideAlong(from: Placed, way: readonly { readonly x: number; readonly z: number }[], { heading }: Gait): readonly Footing[] {
+export function glideAlong(from: Placed, way: readonly Spot[], { heading, past = [] }: Gait): readonly Footing[] {
   const footings: Footing[] = [{ ...from, round: 0, share: 0 }];
   let at = from;
   const turned = (wanted: number) => at.heading + turnOf(wanted - at.heading) * GLIDES.turns;
-  for (const { x, z } of way) {
+  for (const { x, z } of [...past, ...way]) {
     for (let left = Math.hypot(x - at.x, z - at.z); left > 0; left -= GLIDES.step) {
       const share = Math.min(1, GLIDES.step / left);
       at = { x: at.x + (x - at.x) * share, z: at.z + (z - at.z) * share, heading: turned(Math.atan2(x - at.x, z - at.z)) };
@@ -208,10 +225,13 @@ interface Pacing extends Gait {
   readonly round: number;
 }
 
+/** Steps as they are taken, with no end in sight to fit them to. */
+const WHOLE_STEPS = { length: 1, steps: { walking: Infinity, turning: 0 }, round: ROUNDS[0] } as const;
+
 /** One walk as it goes: worked out moment by moment. */
 class Walk {
   private readonly feet: Feet;
-  private readonly way: readonly { readonly x: number; readonly z: number }[];
+  private readonly way: readonly Spot[];
   private readonly gait: Pacing;
   private at: Placed;
   private round: number;
@@ -228,7 +248,7 @@ class Walk {
   /** Whether it is so near to its end that it only walks on as it looks. */
   private ending = false;
 
-  constructor(feet: Feet, from: Placed, way: readonly { readonly x: number; readonly z: number }[], gait: Pacing) {
+  constructor(feet: Feet, from: Placed, way: readonly Spot[], gait: Pacing) {
     this.feet = feet;
     this.way = way;
     this.gait = gait;
@@ -239,20 +259,39 @@ class Walk {
     this.round = feet.passes.find((round) => feet.carries(round) === this.stands) ?? 0;
   }
 
+  /** The same walk from here on, by another way. */
+  onwards(way: readonly Spot[], gait: Pacing): Walk {
+    const walk = new Walk(this.feet, this.at, way, gait);
+    [walk.round, walk.share, walk.pace, walk.spin, walk.stands] = [this.round, this.share, this.pace, this.spin, this.stands];
+    return walk;
+  }
+
+  /** As far as past so many of the places on its way. */
+  goPast(places: number): readonly Footing[] {
+    const footings: Footing[] = [this.footing];
+    while (Math.abs(this.off(this.ahead)) > TURNS_FIRST && this.go(footings, SHUFFLE, this.ahead, TURNING.standing));
+    while (this.next < places && this.go(footings, 1, this.ahead, TURNING.walking));
+    return footings;
+  }
+
   footings(): readonly Footing[] {
     const footings: Footing[] = [this.footing];
-    const go = (wanted: number, heading: number | null, fastest: number) => {
-      this.step(wanted, heading, fastest);
-      footings.push(this.footing);
-      return footings.length < LONGEST * FOOTINGS_A_SECOND;
-    };
+    const go = (wanted: number, heading: number, fastest: number) => this.go(footings, wanted, heading, fastest);
     const { length, heading, steps } = this.gait;
-    while (this.taken < steps.walking && Math.abs(this.off(this.ahead)) > TURNS_FIRST && go(SHUFFLE, this.ahead, TURNING.standing));
+    const stands = this.share === 0;
+    while (stands && this.taken < steps.walking && Math.abs(this.off(this.ahead)) > TURNS_FIRST && go(SHUFFLE, this.ahead, TURNING.standing));
     while (this.taken < steps.walking && go(length, this.ahead, TURNING.walking));
     const faces = heading ?? this.at.heading;
     while (this.taken < steps.walking + steps.turning && go(SHUFFLE, faces, TURNING.standing));
     while (this.share > 0 && go(0, faces, TURNING.standing));
     return footings;
+  }
+
+  /** One moment on; false once it has gone on for too long. */
+  private go(footings: Footing[], wanted: number, heading: number, fastest: number): boolean {
+    this.step(wanted, heading, fastest);
+    footings.push(this.footing);
+    return footings.length < LONGEST * FOOTINGS_A_SECOND;
   }
 
   private get footing(): Footing {
@@ -279,7 +318,7 @@ class Walk {
     return Math.abs(off) > EITHER_WAY && Math.sign(off) !== this.gait.round ? off + this.gait.round * 2 * Math.PI : off;
   }
 
-  private step(wanted: number, heading: number | null, fastest: number): void {
+  private step(wanted: number, heading: number, fastest: number): void {
     const { round, share, stands } = this;
     const nears = PASSES / SETTLES;
     this.share += Math.max(-nears, Math.min(nears, unEased(wanted) - share));
@@ -305,16 +344,17 @@ class Walk {
 
   /** How the foot that carries the body moves under it from one moment to the next; as one takes over from the other, the one that takes the body further. */
   private push(roundBefore: number, shareBefore: number, round: number): Push {
-    const [first, then] = [roundBefore, round].map((at) => {
-      const foot = this.feet.carries(at);
-      return { before: this.feet.of(foot, roundBefore, eased(shareBefore)), after: this.feet.of(foot, round, eased(this.share)) };
-    }) as [Push, Push];
+    const [was, is] = [this.feet.carries(roundBefore), this.feet.carries(round)];
+    const by = (foot: number): Push => ({ before: this.feet.of(foot, roundBefore, eased(shareBefore)), after: this.feet.of(foot, round, eased(this.share)) });
+    const first = by(was);
+    if (is === was) return first;
+    const then = by(is);
     return ahead(then) > ahead(first) ? then : first;
   }
 
   /** How far it turns now: only as fast as it can still stop turning in time. */
-  private turns(heading: number | null, fastest: number): number {
-    const off = heading === null ? 0 : this.off(heading);
+  private turns(heading: number, fastest: number): number {
+    const off = this.off(heading);
     const spin = Math.sign(off) * Math.min(fastest, Math.sqrt((2 * fastest * Math.abs(off)) / TURNING.builds / 2));
     const builds = (fastest / TURNING.builds) * PASSES;
     this.spin += Math.max(-builds, Math.min(builds, spin - this.spin));
@@ -345,13 +385,4 @@ function onGround({ x, z, heading }: Placed, foot: Foot): { readonly x: number; 
 const eased = (share: number) => (share >= 1 ? share : share * share * (3 - 2 * share));
 
 /** The share that `eased` makes this one of. */
-function unEased(share: number): number {
-  if (share >= 1 || share <= 0) return share;
-  let [low, high] = [0, 1];
-  for (let step = 0; step < 20; step += 1) {
-    const middle = (low + high) / 2;
-    if (eased(middle) < share) low = middle;
-    else high = middle;
-  }
-  return (low + high) / 2;
-}
+const unEased = (share: number) => (share >= 1 || share <= 0 ? share : 0.5 - Math.sin(Math.asin(1 - 2 * share) / 3));

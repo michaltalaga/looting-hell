@@ -65,7 +65,7 @@ const edgesOf = ({ at }: Litter) => {
   return LITTER.long.flatMap((far) => [-LITTER.wide, LITTER.wide].map((aside) => ({ x: at.x + ahead.x * far + left.x * aside, z: at.z + ahead.z * far + left.z * aside })));
 };
 
-/** Brings a warband's fallen home and says what they and whoever carries them walked into. */
+/** Brings a warband home from a battle all of it went to, and says what the fallen and whoever carries them walked into. */
 function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
   const looks = campLooks().lookFor(warband.id);
   // One figure for all, as each is made ready on its own.
@@ -85,11 +85,12 @@ function homecomingOf(warband: (typeof LOOTING_HELL.warbandTypes)[number]) {
       buildings: improvements.map(({ id }) => building(id, level)),
       band: Array.from({ length: BAND }, (_, index) => fighter(`f${index}`, { recruitId, leader: index === 0, recovering: everybody || (index > 0 && index <= hurt) })),
       dead: Array.from({ length: dead }, (_, index) => fighter(`d${index}`, { recruitId })),
+      lastBattle: { number: 1, team: [...Array.from({ length: BAND }, (_, index) => `f${index}`), ...Array.from({ length: fell }, (_, index) => `d${dead - 1 - index}`)] },
       missions: [],
       selected: null,
     };
     const ids = (those: readonly { readonly id: string }[]) => new Set(those.map(({ id }) => id));
-    const before = { buildings: new Map(), fallen: { hurt: ids(model.band.slice(0, Math.max(0, hurt + 1 - AT_ONCE))), dead: ids(model.dead.slice(0, Math.max(0, dead - fell))) } };
+    const before = { buildings: new Map(), seen: { battles: 0, fallen: { hurt: ids(model.band.slice(0, Math.max(0, hurt + 1 - AT_ONCE))), dead: ids(model.dead.slice(0, Math.max(0, dead - fell))) } } };
     const slides = new Slides();
     const stage = new CampStage(scene, plan, look, library, () => ({ ...DRAWING, ...DRESS }) as never, new Whereabouts(before), { changed: () => undefined, rested: () => undefined, hear: () => undefined, clear: () => ({ right: 0, up: 0, wide: 1, high: 1 }), still: () => false });
     const shown = vi.spyOn(stage.band, "show");
