@@ -19,7 +19,7 @@
   outline-offset: 2px;
 }
 .options-tray {
-  width: min(330px, calc(100vw - 16px));
+  width: min(372px, calc(100vw - 16px));
   padding: 14px 16px;
 }
 .options-links {

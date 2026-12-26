@@ -55,17 +55,27 @@ test("the look of the game is chosen on the title screen or in the camp, and is 
 });
 
 /** The strokes of a volume's tally that are to be seen, in ink or in pixel art. */
-const strokes = (slider: Locator) => slider.locator("..").locator("svg:visible path");
+const strokes = (slider: Locator) => slider.locator("..").locator(".tally-strokes:visible path");
 
-/** Clicks each of these strokes, counted from 1, right on it, and checks that the volume is counted up to it. */
+/** What is grabbed to drag a volume. */
+const handle = (slider: Locator) => slider.locator("..").locator(".tally-handle");
+
+/** The middle of something on the page, from its left. */
+const middleOf = async (thing: Locator): Promise<number> => {
+  const box = await thing.boundingBox();
+  if (!box) throw new Error("It isn't shown");
+  return box.x + box.width / 2;
+};
+
+/** Clicks each of these strokes, counted from 1, right on it, and checks that the volume is counted up to it and the handle stands there. */
 async function countUpTo(slider: Locator, nths: readonly number[]): Promise<void> {
   for (const nth of nths) {
-    const stroke = await strokes(slider).nth(nth - 1).boundingBox();
-    const place = await slider.boundingBox();
-    if (!stroke || !place) throw new Error("The tally isn't shown");
-    await slider.click({ position: { x: stroke.x + stroke.width / 2 - place.x, y: place.height / 2 } });
+    const stroke = strokes(slider).nth(nth - 1);
+    const place = (await slider.boundingBox())!;
+    await slider.click({ position: { x: await middleOf(stroke) - place.x, y: place.height / 2 } });
     await expect(slider).toHaveValue(String(nth * 5));
-    await expect(slider.locator("..").locator("svg:visible .counted")).toHaveCount(nth);
+    await expect(slider.locator("..").locator(".tally-strokes:visible .counted")).toHaveCount(nth);
+    expect(Math.abs(await middleOf(handle(slider)) - await middleOf(stroke))).toBeLessThan(2);
   }
 }
 
@@ -86,8 +96,9 @@ test("a volume is counted up to the stroke that is clicked, dragged to or reache
   await countUpTo(inCamp, [20, 11, 1]);
 
   const place = (await inCamp.boundingBox())!;
-  await page.mouse.move(place.x + place.width / 2, place.y + place.height / 2);
+  await page.mouse.move(await middleOf(handle(inCamp)), place.y + place.height / 2);
   await page.mouse.down();
+  await page.mouse.move(place.x + place.width / 2, place.y + place.height / 2, { steps: 4 });
   await expect(inCamp).toHaveValue("50");
   await page.mouse.move(place.x - 30, place.y + place.height / 2, { steps: 4 });
   await expect(inCamp, "before the first stroke there is nothing").toHaveValue("0");

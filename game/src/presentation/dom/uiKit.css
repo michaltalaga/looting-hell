@@ -93,6 +93,7 @@
   --gold: var(--accent);
   --muted: color-mix(in srgb, var(--ink) 74%, transparent);
   --ink-counted: var(--accent);
+  --ink-handle: var(--accent);
   --ink-line: var(--ink);
   --ink-faint: color-mix(in srgb, var(--ink) 55%, transparent);
 }

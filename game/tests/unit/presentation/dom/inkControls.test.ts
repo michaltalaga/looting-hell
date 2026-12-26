@@ -5,7 +5,7 @@ import { TallySlider } from "../../../../src/presentation/dom/tallySlider";
 
 /** How many strokes are counted off in each drawing, in ink and in pixel art, and whether those are the first ones. */
 const countedIn = ({ element }: TallySlider) =>
-  [...element.querySelectorAll("svg")].map((svg) => {
+  [...element.querySelectorAll(".tally-strokes")].map((svg) => {
     const counted = [...svg.children].map((stroke) => stroke.classList.contains("counted"));
     return { counted: counted.filter(Boolean).length, inARow: counted.lastIndexOf(true) + 1 === counted.filter(Boolean).length };
   });
@@ -32,7 +32,7 @@ describe("a tally slider", () => {
 
   it("draws a stroke otherwise once it is counted, and as before once it no longer is", () => {
     const slider = new TallySlider(100);
-    const drawn = () => [...slider.element.querySelectorAll("path")].map((path) => path.getAttribute("d"));
+    const drawn = () => [...slider.element.querySelectorAll(".tally-strokes path")].map((path) => path.getAttribute("d"));
     const before = drawn();
     slider.show(100);
     expect(drawn().filter((d, i) => d === before[i])).toEqual([]);

@@ -35,7 +35,7 @@
 /* So that all of the options fit a low window. */
 @media (max-height: 720px) {
   .look-panel .look-picture {
-    aspect-ratio: 5 / 2;
+    aspect-ratio: 11 / 4;
   }
 }
 /* At its own size, so that the pixels are seen as large as they will be. */

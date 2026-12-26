@@ -1,30 +1,46 @@
-/* What it is drawn in, `--ink-counted` and `--ink-faint`, comes from the sheet or plate it is on. */
+/* What it is drawn in, `--ink-counted`, `--ink-faint`, and `--ink-handle` edged in `--ink-line`, comes from the sheet or plate it is on. */
 .tally-slider {
-  /* Where the slider can stand: before the first stroke, and at each of them. */
-  --stops: 21;
   position: relative;
   display: block;
+  width: 100%;
+  max-width: 168px;
 }
 .tally-slider svg {
   display: block;
   width: 100%;
-  fill: var(--ink-faint);
   pointer-events: none;
 }
-.tally-slider .counted {
+.tally-strokes {
+  fill: var(--ink-faint);
+}
+.tally-strokes .counted {
   fill: var(--ink-counted);
 }
-.tally-slider:hover .counted {
-  filter: brightness(1.25);
+/* It stands on the last stroke counted, or before the first. */
+.tally-handle {
+  position: absolute;
+  top: 0;
+  left: calc((var(--counted) + 0.5) / var(--stops) * 100%);
+  width: 18px;
+  fill: var(--ink-line);
+  translate: -50% 0;
+  pointer-events: none;
+}
+.handle-fill {
+  fill: var(--ink-handle);
+}
+.tally-slider:hover :is(.counted, .handle-fill) {
+  filter: brightness(1.35);
 }
 .tally-slider .in-pixels {
   display: none;
 }
-/* The slider's own place for nothing lies before the first stroke, and its thumb is as wide as a stroke's room: a click on a stroke counts up to that one. */
+/* Its thumb is as wide as a stroke's room, so a click on a stroke counts up to that one. */
 .tally-slider input {
   position: absolute;
-  inset: 0 0 0 auto;
-  width: calc(100% * var(--stops) / (var(--stops) - 1));
+  z-index: 1;
+  inset: 0;
+  width: 100%;
   height: 100%;
   margin: 0;
   opacity: 0;
@@ -49,7 +65,11 @@
 
 /* In pixel art: a pixel of the drawing is two of the screen's. */
 :root[data-game-look^="pixel"] .tally-slider {
-  width: 120px;
+  /* Never less, or its pixels would no longer be whole. */
+  min-width: 168px;
+}
+:root[data-game-look^="pixel"] .tally-handle {
+  width: 16px;
 }
 :root[data-game-look^="pixel"] .tally-slider .in-ink {
   display: none;
