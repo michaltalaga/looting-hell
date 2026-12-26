@@ -1,4 +1,4 @@
-/* The missions, laid over the camp: a parchment for each, nailed to the board that stands there and is seen up close behind them; and the same parchment beside the band while a team is picked. */
+/* The missions, laid over the camp: a parchment for each, nailed to the board that stands there and is seen up close behind them; what is known of one, which slides out from under it; and the same parchment beside the band while a team is picked. */
 
 .quest-board {
   position: absolute;
@@ -22,7 +22,7 @@
   transition: opacity 250ms ease-out;
 }
 /* The buttons alone, on the way there: turned off for the whole board, clicks would have Chrome draw every sheet anew as it lands. */
-.quest-board[data-reading="coming"] :is(.quest-board-back, .quest-take),
+.quest-board[data-reading="coming"] :is(.quest-board-back, .quest-open),
 .quest-board[data-reading="leaving"] {
   pointer-events: none;
 }
@@ -50,17 +50,17 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  align-items: stretch;
-  gap: 32px 26px;
+  align-items: flex-start;
+  gap: 30px 26px;
 }
 
 .quest-sheet {
-  --ink: #2a1a10;
+  --ink: #22140c;
   --ink-faded: #47301f;
-  --ink-red: #7c1d10;
+  --ink-red: #8a1c0e;
   /* Plain paper within the sheet's torn edges, so that its words can be read before its picture has loaded. */
   --paper: linear-gradient(#b8ab8d, #b8ab8d) center / 86% 88% no-repeat;
-  --sheet: url("./parchment-1.webp");
+  --sheet: none;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -68,13 +68,13 @@
   padding: 40px 30px 30px;
   color: var(--ink);
   font-family: var(--quill);
-  font-size: 1.125rem;
-  line-height: 1.25;
+  font-size: 1.25rem;
+  line-height: 1.2;
   filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.6));
   isolation: isolate;
 }
 /* The paper lies behind the words as a piece of its own: were it the sheet's background, Chrome would draw the whole sheet anew, words and all, at every size it has on the way to the board. */
-.quest-sheet::after {
+.quest-sheet.smooth::after {
   content: "";
   position: absolute;
   z-index: -1;
@@ -84,43 +84,49 @@
     var(--paper);
 }
 /* The nail that holds it. */
-.quest-sheet::before {
+.quest-sheet:not(.quest-details)::before {
   content: "";
   position: absolute;
-  top: 14px;
+  --size: calc(6 * var(--part, 2.7px));
+  top: calc(5 * var(--part, 2.7px));
   left: 50%;
-  width: 16px;
-  height: 16px;
-  margin-left: -8px;
+  width: var(--size);
+  height: var(--size);
+  margin-left: calc(var(--size) / -2);
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #a79a8c 0%, #4d443c 40%, #17120e 80%);
   box-shadow: 1px 4px 4px rgb(0 0 0 / 0.55);
 }
 .quest-sheet h2 {
-  font-size: 1.75rem;
+  font-size: 1.95rem;
   font-weight: 400;
-  line-height: 1.05;
+  line-height: 1;
   text-align: center;
+  text-wrap: balance;
 }
+/* All of the print is seen, however its sheet is shaped: what is drawn on it stands free, and none of it may be cut. */
 .quest-picture {
   display: block;
   width: 100%;
-  aspect-ratio: 16 / 11;
-  object-fit: cover;
-  /* Ink on the parchment: the paper of the print lets it through, and its edges fade out. */
+  object-fit: contain;
+  /* Ink on the parchment: the paper of the print lets it through. */
   mix-blend-mode: multiply;
-  -webkit-mask: radial-gradient(ellipse 72% 72% at center, #000 72%, transparent 100%);
-  mask: radial-gradient(ellipse 72% 72% at center, #000 72%, transparent 100%);
+}
+/* One thing to a row, so that a sum is never torn from its gold. */
+.quest-prize > span {
+  display: block;
 }
 .quest-prize {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
   color: var(--ink-red);
-  font-size: 1.25rem;
+  font-size: 1.45rem;
   font-weight: 700;
+  line-height: 1.05;
   text-align: center;
+  text-wrap: balance;
+}
+.quest-tale,
+.quest-guards {
+  text-wrap: balance;
 }
 .quest-guards {
   display: flex;
@@ -131,41 +137,160 @@
 .quest-intel,
 .quest-guard-groups {
   color: var(--ink-faded);
-  font-size: 1rem;
+  font-size: 1.1rem;
 }
 .quest-tale {
   color: var(--ink-faded);
   text-align: center;
 }
 
-.quest-offer {
-  --width: 268px;
+/* A sheet on the board is as large as the window lets four of them be, and all on it grows with it. */
+.quest-place {
+  --room: clamp(190px, min(20.5vw, 36dvh), 420px);
+  --width: var(--room);
+  --part: calc(var(--width) / 100);
+  position: relative;
   width: var(--width);
-  transform: rotate(var(--tilt)) translateY(calc(var(--drop) * var(--width)));
-  transition: transform 160ms ease-out, filter 160ms ease-out;
+  aspect-ratio: 1 / 1.35;
+  transform: translateY(calc(var(--drop) * var(--width)));
+}
+.quest-offer {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  gap: calc(2 * var(--part));
+  padding: calc(13 * var(--part)) calc(9 * var(--part)) calc(11 * var(--part));
+  transform: rotate(var(--tilt));
+  transition: filter 160ms ease-out;
   /* Each sheet is a picture of its own to the browser, on the way to the board and at rest alike, so that its words are drawn once and then only moved. Drawn over and over on the way, and once more into the page at its end, a strip of the names was left out on Michal's computer (2026-12-25). */
   will-change: transform, opacity;
 }
-.quest-offer:has(.quest-take:hover:not(:disabled)),
-.quest-offer:has(.quest-take:focus-visible) {
-  z-index: 1;
-  transform: scale(1.04);
-  filter: drop-shadow(0 18px 16px rgb(0 0 0 / 0.7)) brightness(1.06);
+.quest-offer h2 {
+  font-size: calc(11.8 * var(--part));
+}
+.quest-offer .quest-picture {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.quest-offer .quest-prize {
+  font-size: calc(9 * var(--part));
 }
 /* The whole sheet takes the click. */
-.quest-take {
+.quest-open {
   position: absolute;
   inset: 0;
   border: 0;
   background: none;
   cursor: pointer;
 }
-.quest-take:focus-visible {
-  outline: 3px solid var(--gold);
-  outline-offset: -6px;
+.quest-open:focus-visible {
+  outline: none;
 }
-.quest-take:disabled {
-  cursor: not-allowed;
+/* A sheet stays where it is nailed: only light gathers round the one that is pointed at. */
+.quest-offer:has(.quest-open:is(:hover, :focus-visible)),
+.open .quest-offer {
+  filter: drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 5px var(--glow)) drop-shadow(0 0 22px rgb(255 206 130 / 0.95)) brightness(1.05);
+}
+
+/* What is known of a mission slides out from under its sheet, over the ones beside it, which dim meanwhile. */
+.quest-place.open {
+  z-index: 2;
+}
+.quest-sheets:has(.open) .quest-place:not(.open) .quest-offer:not(:has(.quest-open:is(:hover, :focus-visible))) {
+  filter: drop-shadow(0 10px 10px rgb(0 0 0 / 0.6)) brightness(0.5);
+}
+.quest-details {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 118%;
+  height: fit-content;
+  min-height: 88%;
+  margin-block: auto;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  font-size: max(1.15rem, calc(7.4 * var(--part)));
+  padding: 34px 30px 30px calc(8% + 34px);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-9%);
+  transition: transform 260ms cubic-bezier(0.2, 0.7, 0.2, 1), opacity 90ms ease-out, visibility 0s 260ms;
+}
+.slides-left .quest-details {
+  inset: 0 0 0 auto;
+  padding: 34px calc(8% + 34px) 30px 30px;
+  transform: translateX(9%);
+}
+.open .quest-details {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(76%);
+  transition-delay: 0s;
+}
+.open.slides-left .quest-details {
+  transform: translateX(-76%);
+}
+.quest-refusal {
+  color: var(--ink-red);
+  text-align: center;
+}
+
+/* The sheets as pixel art: paper and prints in the art pixels of the camp behind them (12px is a whole number of those, whether 2, 3 or 4 wide). Letters of that size would be too large to fit, so they are in finer pixels, as large as the sheet has room for: a font looks sharp only at a whole number (or, where that is too few to choose from, a whole and a half) of page pixels to each of its own, of which there are 21 to the size of a name's font, and 18.667 to that of the others. */
+.quest-place:has(.in-pixels) {
+  --width: round(down, var(--room), 12px);
+  --name-pixel: round(down, calc(var(--width) / 144), 0.5px);
+  --prize-pixel: round(down, calc(var(--width) / 155), 0.5px);
+  --word-pixel: max(1px, round(down, calc(var(--width) / 200), 0.5px));
+  height: round(calc(1.35 * var(--width)), 12px);
+  transform: translateY(round(calc(var(--drop) * var(--width)), 1px));
+}
+.quest-sheet.in-pixels {
+  --quill: var(--pixel-print);
+  font-size: calc(18.667 * var(--word-pixel, 1px));
+  line-height: calc(20 * var(--word-pixel, 1px));
+}
+/* Small print is no smaller here, nor bold: either would blur its pixels. */
+.quest-sheet.in-pixels :is(.quest-intel, .quest-guard-groups, .bill-part, .bill-kept) {
+  font-size: inherit;
+  font-weight: 400;
+}
+.in-pixels .quest-paper {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.in-pixels .quest-picture {
+  image-rendering: pixelated;
+  mix-blend-mode: normal;
+}
+.in-pixels h2 {
+  font-family: var(--pixel-quill);
+  margin-inline: calc(-1.5 * var(--part, 0px));
+  font-size: calc(21 * var(--name-pixel, 1.5px));
+  line-height: calc(17 * var(--name-pixel, 1.5px));
+}
+.in-pixels .quest-prize {
+  margin-inline: calc(-1.5 * var(--part, 0px));
+  font-size: calc(18.667 * var(--prize-pixel, 1.5px));
+  font-weight: 400;
+  line-height: calc(17 * var(--prize-pixel, 1.5px));
+}
+.quest-sheet.in-pixels:not(.quest-details)::before {
+  top: 12px;
+  --size: 12px;
+  border-radius: 0;
+  background:
+    linear-gradient(#a79a8c, #a79a8c) var(--pixel) var(--pixel) / var(--pixel) var(--pixel) no-repeat,
+    #241c17;
+  box-shadow: var(--pixel) var(--pixel) 0 rgb(0 0 0 / 0.45);
+}
+/* A lit rim one art pixel wide, and the soft light beyond it. */
+.in-pixels.quest-offer:has(.quest-open:is(:hover, :focus-visible)),
+.open .in-pixels.quest-offer {
+  filter: drop-shadow(var(--pixel) 0 0 var(--glow)) drop-shadow(calc(-1 * var(--pixel)) 0 0 var(--glow)) drop-shadow(0 var(--pixel) 0 var(--glow)) drop-shadow(0 calc(-1 * var(--pixel)) 0 var(--glow)) drop-shadow(0 0 18px rgb(255 206 130 / 0.9)) brightness(1.05);
 }
 
 @media (max-width: 700px) {
@@ -177,15 +302,32 @@
     font-size: 2rem;
   }
   .quest-sheets {
-    width: 100%;
+    gap: 14px 12px;
   }
-  .quest-offer {
-    --width: min(100%, 300px);
-    transform: rotate(var(--tilt));
+  .quest-place {
+    --room: min(calc(50vw - 20px), 34dvh);
+  }
+  .quest-place:is(*, :has(.in-pixels)) {
+    transform: none;
+  }
+  /* Beside a sheet there is no room: what is known of it comes up from the foot of the screen. */
+  .quest-details,
+  .slides-left .quest-details {
+    position: fixed;
+    z-index: 3;
+    inset: auto 8px 8px;
+    width: auto;
+    min-height: 0;
+    padding: 40px 34px 36px;
+    transform: translateY(40%);
+  }
+  .open .quest-details,
+  .open.slides-left .quest-details {
+    transform: none;
   }
 }
 
-/* In a low window the sheets are smaller, so that the whole board and some of the camp round it are in sight. */
+/* In a low window there is less round the sheets, so that some of the camp stays in sight. */
 @media (max-height: 760px) and (min-width: 701px) {
   .quest-board {
     gap: 14px;
@@ -197,16 +339,8 @@
   .quest-sheets {
     gap: 20px;
   }
-  .quest-offer {
-    --width: 240px;
-    gap: 6px;
-    padding: 32px 24px 28px;
-  }
-  .quest-offer h2 {
-    font-size: 1.6rem;
-  }
-  .quest-offer .quest-picture {
-    width: 80%;
-    margin: 0 auto;
+  .quest-details {
+    gap: 8px;
+    padding-block: 26px 22px;
   }
 }

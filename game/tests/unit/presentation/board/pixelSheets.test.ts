@@ -1,0 +1,102 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ParchmentBoard } from "../../../../src/presentation/dom/board/parchmentBoard";
+import { PixelSheets } from "../../../../src/presentation/dom/board/pixelSheets";
+import { SmoothSheets } from "../../../../src/presentation/dom/board/sheetDrawing";
+import { hangOf } from "../../../../src/presentation/dom/board/sheetHang";
+import { mission } from "../camp/campFixtures";
+import { recordingContext, recordingTools } from "./sheetFixtures";
+
+const PIXEL = 3;
+const settled = () => new Promise((resolve) => setTimeout(resolve));
+
+/** Has every element take up this much of the page, and tells those watched so. */
+let room = { wide: 0, high: 0 };
+let resized: (() => void)[] = [];
+
+beforeEach(() => {
+  resized = [];
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      private readonly tell: () => void;
+      constructor(tell: () => void) {
+        this.tell = tell;
+      }
+      observe(): void {
+        resized.push(this.tell);
+      }
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => room.wide);
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(() => room.high);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const sizeNow = (canvas: HTMLElement) => canvas instanceof HTMLCanvasElement && [canvas.width, canvas.height];
+
+describe("the missions' sheets as pixel art", () => {
+  it("draws a print in as many art pixels as the page has room for, and anew when that changes", async () => {
+    const { context, drawn } = recordingContext();
+    const print = new PixelSheets(recordingTools(context).paint, PIXEL).print("vault.webp");
+    await settled();
+    const say = (wide: number, high: number) => {
+      room = { wide, high };
+      for (const tell of resized) tell();
+    };
+    say(0, 0);
+    expect(drawn).toHaveLength(0);
+    say(300, 210);
+    expect(sizeNow(print)).toEqual([100, 70]);
+    const before = drawn.length;
+    say(300, 210);
+    expect(drawn).toHaveLength(before);
+    say(150, 90);
+    expect(sizeNow(print)).toEqual([50, 30]);
+  });
+
+  it("says so and leaves the sheet as it is when a picture can't be loaded", async () => {
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const { paint } = recordingTools(recordingContext().context);
+    new PixelSheets({ ...paint, loadImage: () => Promise.reject(new Error("gone")) }, PIXEL).print("vault.webp");
+    await settled();
+    expect(warned).toHaveBeenCalledOnce();
+  });
+
+  it("hangs sheets straight, in the order and height of the others, on a paper of their own", () => {
+    const sheets = new PixelSheets(recordingTools(recordingContext().context).paint, PIXEL);
+    expect(sheets.hang(1)).toEqual({ ...hangOf(1), tilt: 0 });
+    const sheet = document.createElement("article");
+    sheets.layPaper(sheet, "parchment.webp");
+    expect(sheet.style.getPropertyValue("--pixel")).toBe(`${PIXEL}px`);
+    expect(sheet.querySelector(".quest-paper")).not.toBeNull();
+  });
+
+  it("paints them for a board in a scene with the same words, but its own pixels", async () => {
+    const { context, written } = recordingContext();
+    const { paint, asked, made } = recordingTools(context);
+    const strip = await new PixelSheets(paint, PIXEL).strip([mission("mill"), mission("vault")], new Map([["vault", "vault.webp"]]));
+    expect(asked).toContain("vault.webp");
+    expect(strip?.hangs.map(({ tilt }) => tilt)).toEqual([0, 0]);
+    expect(written.map(({ words }) => words).join(" ")).toContain("10");
+    // Letters are drawn pixel by pixel, so each line begins at a whole one.
+    for (const { x, y } of written) expect([x, y].every(Number.isInteger)).toBe(true);
+    expect(made.length).toBeGreaterThan(1);
+  });
+
+  it("are what the board draws from then on, once the player has changed the look", () => {
+    const { paint } = recordingTools(recordingContext().context);
+    const drawings = [new SmoothSheets(paint), new PixelSheets(paint, PIXEL)];
+    let chosen = 0;
+    const board = new ParchmentBoard(new Map(), () => drawings[chosen] ?? new SmoothSheets(paint));
+    const model = { heading: "Missions", missions: [], back: { label: "Back to camp", enabled: true, intent: { type: "goTo", phase: "camp" } } };
+    const classOf = () => board.notice(mission("mill"), document.createElement("div")).classList.contains("in-pixels");
+    expect(board.board(model as never, () => undefined).sheets.children).toHaveLength(0);
+    expect(classOf()).toBe(false);
+    chosen = 1;
+    expect(classOf()).toBe(true);
+  });
+});

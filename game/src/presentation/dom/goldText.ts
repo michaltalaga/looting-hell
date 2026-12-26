@@ -25,6 +25,12 @@ export function withGold(text: string): (Node | string)[] {
   return parts;
 }
 
+/** The amount alone, for what is drawn on a canvas beside the icon; null where the text is no sum of gold, or says more. */
+export function goldAmount(text: string): string | null {
+  const [sum] = text.matchAll(SUM);
+  return sum?.[0] === text ? (sum[2] ?? null) : null;
+}
+
 function unseen(words: string): HTMLSpanElement {
   return el("span", { className: "unseen" }, words);
 }

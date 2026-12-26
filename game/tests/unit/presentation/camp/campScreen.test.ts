@@ -5,7 +5,6 @@ import { IMPROVEMENT_TOOLS } from "../../../../src/application/debug/improvement
 import type { Intent } from "../../../../src/application/view/intent";
 import { strategicViewModel } from "../../../../src/application/view/strategicViewModel";
 import type { BoardScreenModel, CampScreenModel, ImprovementCardModel, TearDownModel } from "../../../../src/application/view/viewModel";
-import { ParchmentBoard } from "../../../../src/presentation/dom/board/parchmentBoard";
 import type { CampScene, CampSceneMaker, CampSceneModel, CampSetting, CampTarget, SheetsOver, StandingBoard } from "../../../../src/presentation/camp/campScene";
 import { PICKED } from "../../../../src/presentation/dom/clicks";
 import { CampScreen } from "../../../../src/presentation/camp/campScreen";
@@ -14,6 +13,7 @@ import { COMING_IN } from "../../../../src/presentation/camp/road/campView";
 import type { Whereabouts } from "../../../../src/presentation/camp/road/whereabouts";
 import { context, newCampaign, run, withLevels } from "../../support/fixtures";
 import { campStyles, settle, twoLooks } from "./campFixtures";
+import { parchments } from "../board/sheetFixtures";
 
 const ctx = context();
 const campaign = withLevels(newCampaign(ctx), { "gaping-jaw": 1 });
@@ -88,7 +88,7 @@ const without3d = () => {
 };
 
 function open(overrides: Partial<CampScreenParts> = {}): void {
-  screen = new CampScreen({ styles: drawnBy(), standIn: recording("standIn"), ...overrides }, new ParchmentBoard(new Map()));
+  screen = new CampScreen({ styles: drawnBy(), standIn: recording("standIn"), ...overrides }, parchments());
   document.body.append(screen.element);
   element = screen.element;
   screen.render(model, (intent) => intents.push(intent));
@@ -517,7 +517,7 @@ describe("the camp screen", () => {
     });
 
     it("stands before the board at once when the game is opened there or comes back from the line-up", async () => {
-      screen = new CampScreen({ styles: withBoard(), standIn: recording("standIn") }, new ParchmentBoard(new Map()));
+      screen = new CampScreen({ styles: withBoard(), standIn: recording("standIn") }, parchments());
       element = screen.renderBoard(board, emit);
       // Painted planks stand in until the camp can be seen.
       expect(reading()).toBe("planks");

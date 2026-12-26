@@ -1,51 +1,32 @@
 import type { BoardScreenModel, MissionCardModel, MissionOfferModel } from "../../../application/view/viewModel";
 import type { Emit } from "../elements";
 import { actionButton, el } from "../elements";
-import { goldIcon } from "../paintedIcons";
+import { withGold } from "../goldText";
 import type { LaidBoard, MissionBoardView, MissionPictures, SheetStrip } from "./missionBoardView";
+import { OpenSheet } from "./openSheet";
+import type { SheetDrawing } from "./sheetDrawing";
 import { SheetFlight } from "./sheetFlight";
-import { hangOf } from "./sheetHang";
-import { paintSheets } from "./sheetPainter";
-import type { MakeCanvas } from "./sheetPainter";
 import "./parchmentBoard.css";
 
-/** How long the sheets seen from across the camp wait for their font, in ms, before they are written in another. */
-const FONT_PATIENCE_MS = 1500;
-
-/** What the sheets are painted with, for a board standing in a scene. */
-export interface PaintTools {
-  readonly makeCanvas: MakeCanvas;
-  readonly loadImage: (url: string) => Promise<HTMLImageElement>;
-}
-
-const PAGE_TOOLS: PaintTools = {
-  makeCanvas(wide, high) {
-    const canvas = document.createElement("canvas");
-    canvas.width = wide;
-    canvas.height = high;
-    return canvas;
-  },
-  async loadImage(url) {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    return image;
-  },
-};
-
-/** A wooden board where someone nails up the missions: each a parchment with a woodcut, its prize and its guards, taken by clicking it. */
+/**
+ * A wooden board where someone nails up the missions: each a parchment that says no more than its name, its print and
+ * its prize. A click has another slide out from under it, with all that is known of the mission and the way on.
+ */
 export class ParchmentBoard implements MissionBoardView {
   private readonly pictures: MissionPictures;
-  private readonly tools: PaintTools;
+  private readonly drawing: () => SheetDrawing;
 
-  constructor(pictures: MissionPictures, tools: PaintTools = PAGE_TOOLS) {
+  /** `drawing`: how the sheets are drawn now; asked each time they are. */
+  constructor(pictures: MissionPictures, drawing: () => SheetDrawing) {
     this.pictures = pictures;
-    this.tools = tools;
+    this.drawing = drawing;
   }
 
   board(model: BoardScreenModel, emit: Emit): LaidBoard {
-    const offers = model.missions.map((mission, index) => this.offer(mission, index, emit));
-    const sheets = el("div", { className: "quest-sheets" }, ...offers);
+    const open = new OpenSheet();
+    const drawing = this.drawing();
+    const places = model.missions.map((mission, index) => this.place(mission, { index, slidesLeft: index >= model.missions.length / 2 }, drawing, open, emit));
+    const sheets = el("div", { className: "quest-sheets" }, ...places.map(({ element }) => element));
     const element = el(
       "main",
       { className: "quest-board", attrs: { "data-testid": "board-screen", "aria-label": model.heading, tabindex: "-1" } },
@@ -53,67 +34,80 @@ export class ParchmentBoard implements MissionBoardView {
       sheets,
       actionButton(model.back, emit, "button button-quiet quest-board-back"),
     );
-    const flight = new SheetFlight(element, offers);
-    return { element, sheets, follow: (nailed, way) => flight.follow(nailed, way), keepPlaces: () => flight.keepPlaces() };
+    open.closeFrom(element);
+    const flight = new SheetFlight(element, places.map(({ sheet }) => sheet));
+    return {
+      element,
+      sheets,
+      follow: (nailed, way) => flight.follow(nailed, way),
+      keepPlaces: () => {
+        open.close();
+        flight.keepPlaces();
+      },
+    };
   }
 
-  async strip(missions: readonly MissionCardModel[]): Promise<SheetStrip | null> {
-    const { makeCanvas, loadImage } = this.tools;
-    const hangs = missions.map((_, index) => hangOf(index));
-    const font = quill();
-    const [papers, woodcuts] = await Promise.all([
-      Promise.all(hangs.map(({ paper }) => loadImage(paper))),
-      Promise.all(missions.map(({ missionId }) => {
-        const picture = this.pictures.get(missionId);
-        return picture ? loadImage(picture) : Promise.resolve(null);
-      })),
-      fontReady(font),
-    ]);
-    const picture = paintSheets(missions, (_, index) => ({ paper: papers[index] as HTMLImageElement, woodcut: woodcuts[index] ?? null, font }), makeCanvas);
-    return picture && { picture, hangs };
+  strip(missions: readonly MissionCardModel[]): Promise<SheetStrip | null> {
+    return this.drawing().strip(missions, this.pictures);
   }
 
   notice(mission: MissionCardModel, bill: HTMLElement): HTMLElement {
-    return this.sheet(mission, "quest-notice", el("p", { className: "quest-tale" }, mission.description), bill);
-  }
-
-  /** A mission on the board; its button covers the whole sheet, so a click anywhere takes it down, and has only a name to be read out: nothing is written on it. */
-  private offer(mission: MissionOfferModel, index: number, emit: Emit): HTMLElement {
-    const take = actionButton({ ...mission.action, label: "" }, emit, "quest-take");
-    take.setAttribute("aria-label", mission.action.label);
-    const sheet = this.sheet(mission, "quest-offer", take);
-    const { paper, tilt, drop } = hangOf(index);
-    for (const [name, value] of [["--sheet", `url("${paper}")`], ["--tilt", `${tilt}deg`], ["--drop", String(drop)]] as const) sheet.style.setProperty(name, value);
+    const drawing = this.drawing();
+    const sheet = this.sheet(mission, "quest-notice", drawing, el("p", { className: "quest-tale" }, mission.description), guards(mission), bill);
+    drawing.layPaper(sheet, drawing.hang(0).paper);
     return sheet;
   }
 
-  private sheet(mission: MissionCardModel, className: string, ...foot: HTMLElement[]): HTMLElement {
+  /** A mission's place on the board: its sheet, and what is known of it, under the sheet until that is clicked anywhere. Nothing written there says so: its button has only a name to be read out. */
+  private place(mission: MissionOfferModel, { index, slidesLeft }: { readonly index: number; readonly slidesLeft: boolean }, drawing: SheetDrawing, open: OpenSheet, emit: Emit): { readonly element: HTMLElement; readonly sheet: HTMLElement } {
+    const button = el("button", { className: "quest-open", attrs: { type: "button", "aria-label": mission.name, "data-focus": `mission ${mission.missionId}` } });
+    const sheet = this.sheet(mission, "quest-offer", drawing, button);
+    const hang = drawing.hang(index);
+    sheet.style.setProperty("--tilt", `${hang.tilt}deg`);
+    drawing.layPaper(sheet, hang.paper);
+    const details = this.details(mission, drawing, emit);
+    drawing.layPaper(details, drawing.hang(index + 1).paper);
+    const element = el("div", { className: `quest-place${slidesLeft ? " slides-left" : ""}` }, sheet, details);
+    element.style.setProperty("--drop", String(hang.drop));
+    open.add({ place: element, button, details });
+    return { element, sheet };
+  }
+
+  /** What is known of a mission, and the button that takes it on to who goes. */
+  private details(mission: MissionOfferModel, drawing: SheetDrawing, emit: Emit): HTMLElement {
+    const { action } = mission;
+    return el(
+      "section",
+      { className: `quest-sheet quest-details ${drawing.className}`, attrs: { "aria-label": mission.name } },
+      el("p", { className: "quest-tale" }, mission.description),
+      guards(mission),
+      !action.enabled && action.reason && el("p", { className: "quest-refusal" }, action.reason),
+      actionButton(action, emit, "button button-primary quest-take"),
+    );
+  }
+
+  private sheet(mission: MissionCardModel, className: string, drawing: SheetDrawing, ...foot: HTMLElement[]): HTMLElement {
     const picture = this.pictures.get(mission.missionId);
+    const print = picture && drawing.print(picture);
+    if (print) print.classList.add("quest-picture");
     return el(
       "article",
-      { className: `quest-sheet ${className}`, attrs: { "data-mission": mission.missionId, "aria-label": mission.name } },
+      { className: `quest-sheet ${className} ${drawing.className}`, attrs: { "data-mission": mission.missionId, "aria-label": mission.name } },
       el("h2", {}, mission.name),
-      picture && el("img", { className: "quest-picture", attrs: { src: picture, alt: "" } }),
-      el("p", { className: "quest-prize" }, goldIcon("small"), el("span", {}, mission.reward.join(" · "))),
-      el(
-        "p",
-        { className: "quest-guards" },
-        `Guarded by ${mission.guards}`,
-        mission.guardGroups && el("span", { className: "quest-guard-groups" }, mission.guardGroups.map((group) => `${group.count} × ${group.name}`).join(", ")),
-        el("span", { className: "quest-intel" }, mission.intel.text),
-      ),
+      print,
+      el("p", { className: "quest-prize" }, ...mission.reward.map((prize) => el("span", {}, ...withGold(prize)))),
       ...foot,
     );
   }
 }
 
-/** The font the sheets are written in, as the page's style sheet names it. */
-function quill(): string {
-  return getComputedStyle(document.documentElement).getPropertyValue("--quill").trim() || "serif";
-}
-
-/** Waits for the font, but not for long: a sheet across the camp can be read in any. */
-async function fontReady(font: string): Promise<void> {
-  const loaded = Promise.resolve(document.fonts?.load(`20px ${font}`)).catch(() => undefined);
-  await Promise.race([loaded, new Promise((resolve) => setTimeout(resolve, FONT_PATIENCE_MS))]);
+/** Who guards a mission, as much as is known. */
+function guards(mission: MissionCardModel): HTMLElement {
+  return el(
+    "p",
+    { className: "quest-guards" },
+    `Guarded by ${mission.guards}`,
+    mission.guardGroups && el("span", { className: "quest-guard-groups" }, mission.guardGroups.map((group) => `${group.count} × ${group.name}`).join(", ")),
+    el("span", { className: "quest-intel" }, mission.intel.text),
+  );
 }

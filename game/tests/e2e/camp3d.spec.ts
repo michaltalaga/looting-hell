@@ -1,4 +1,4 @@
-import { KIT_LAYOUT, band, card, funds, scene, villagers } from "./campPage.ts";
+import { KIT_LAYOUT, band, card, funds, readMission, scene, villagers } from "./campPage.ts";
 import type { Locator, Page } from "@playwright/test";
 import { drawingsWhile } from "./drawings.ts";
 import { expectToFit } from "./fit.ts";
@@ -24,8 +24,8 @@ const DRAG = 250;
 const PUSH = 400;
 /** How far the mouse goes with its right button down, to look round to the side, in pixels. */
 const TURN = 80;
-/** The most pieces Chrome may draw a sheet in, and leave it at that: one in this window, some room left for another version of it. */
-const SHEET_DRAWN_ONCE = 4;
+/** The most pieces Chrome may draw what lies before the board in, and leave it at that: a sheet is one in this window, and all the rest three, twice, as the way back fades in at the end. Drawn at every size on the way they would be hundreds. */
+const DRAWN_ONCE = 8;
 /** What lights up under the mouse is at least so many times as bright as before, all in all. */
 const LIT_UP = 1.2;
 /** The size of pixel art looked at: so many page pixels to an art pixel. */
@@ -379,7 +379,7 @@ test("the player walks up to the board where the band gathers, reads the mission
   await expect(board.locator("[data-mission]")).toHaveCount(4);
   // Only the camp behind the sheets is drawn over and over on the way: each sheet, words and all, is drawn once and then moved.
   const [, ...sheets] = drawings;
-  expect(sheets.filter((pieces) => pieces > SHEET_DRAWN_ONCE)).toEqual([]);
+  expect(sheets.filter((pieces) => pieces > DRAWN_ONCE)).toEqual([]);
   // One set of sheets came nearer: the one to be read was there while still too small for it, and from then on in every frame until it was read.
   const frames = await sheetSeen();
   const nearer = frames.slice(frames.findIndex(({ opacity }) => opacity === 1));
@@ -393,7 +393,7 @@ test("the player walks up to the board where the band gathers, reads the mission
   await expect(page).toHaveScreenshot("missions-3d.png", { ...KIT_LAYOUT, ...DRAWN });
 
   // Whoever thinks better of a mission is before the board again at once.
-  const take = () => board.locator("[data-mission]").first().getByRole("button").click();
+  const take = async () => (await readMission(page)).getByRole("button", { name: "Take it" }).click();
   await take();
   await page.getByRole("button", { name: "Other missions" }).click();
   await expect(board).toHaveAttribute("data-reading", "there", WALKED);
@@ -441,6 +441,7 @@ test("the camp, its fighters' pictures and the band among the games are pixel ar
   await scene(page).getByRole("button", { name: "Mission board" }).click();
   const board = page.getByTestId("board-screen");
   await expect(board).toHaveAttribute("data-reading", "there", WALKED);
+  await expect(board.locator("[data-mission] canvas").first()).toBeVisible();
   expect(await campInSquares()).toBe(1);
 
   // Changed while the missions are read, the look changes round them: they stay before the player.
@@ -448,6 +449,8 @@ test("the camp, its fighters' pictures and the band among the games are pixel ar
   await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
   await expect(board).toHaveAttribute("data-reading", "there", WALKED);
   await expect(board.locator("[data-mission]").first()).toBeVisible();
+  // Their pictures are prints on smooth parchment again, where pixel art draws its own.
+  await expect(board.locator("[data-mission] canvas")).toHaveCount(0);
   expect(await campInSquares()).toBeLessThan(1);
 });
 

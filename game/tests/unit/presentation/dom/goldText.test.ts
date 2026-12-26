@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { el } from "../../../../src/presentation/dom/el.ts";
-import { withGold } from "../../../../src/presentation/dom/goldText.ts";
+import { goldAmount, withGold } from "../../../../src/presentation/dom/goldText.ts";
 import { asSeen } from "./asSeen.ts";
 
 const told = (text: string) => el("p", {}, ...withGold(text));
@@ -25,5 +25,9 @@ describe("a text with gold in it", () => {
 
   it.each(["Mammon's gold", "2 goldsmiths", "12 favour", "Level 2 of 3", ""])("leaves alone what is no sum of gold: %s", (text) => {
     expect(withGold(text)).toEqual(text ? [text] : []);
+  });
+
+  it("gives the amount alone where the whole text is one sum, and nothing where it says more", () => {
+    expect(["100–160 gold", "Upgrade · 200 gold", "Gilded lead cloak", "10 gold, 5 gold"].map(goldAmount)).toEqual(["100–160", null, null, null]);
   });
 });

@@ -436,7 +436,7 @@ describe("mission board", () => {
       guards: "Toll-imps, a handful",
       guardGroups: null,
       intel: { text: "Rough word", tone: "muted" },
-      action: { label: "Rob the toll-gate", intent: { type: "chooseMission", missionId: "toll-gate" }, enabled: true },
+      action: { intent: { type: "chooseMission", missionId: "toll-gate" }, enabled: true },
     });
     expect(missions[1]?.reward).toEqual(["150–240 gold", "Gilded lead cloak"]);
     expect(missions[2]?.reward).toContain("Page from a devil's ledger ×1–2");

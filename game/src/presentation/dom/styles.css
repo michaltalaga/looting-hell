@@ -26,6 +26,9 @@
   --display: "IM Fell English SC", Georgia, serif;
   /* What somebody wrote by hand, with a quill, such as the missions' sheets. Its letters are small: give them a larger size. */
   --quill: "Jim Nightshade", "Palatino Linotype", cursive;
+  /* The same where the sheets are pixel art, each sharp only at a size that gives its own pixels whole ones of the screen (`parchmentBoard.css`). */
+  --pixel-quill: "Jacquard 12", "Jim Nightshade", cursive;
+  --pixel-print: "Jersey 10", "Grenze", sans-serif;
   /* What must scroll, such as a long band, has a bar in the game's colours, not the system's white one. */
   scrollbar-color: #6b5230 transparent;
   scrollbar-width: thin;

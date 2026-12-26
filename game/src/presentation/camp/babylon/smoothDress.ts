@@ -20,7 +20,7 @@ const MIRRORED = 0.45;
 /** How brightly windows and coals shine, of what their pictures say: at full strength they would blind out what is round them. */
 const GLOWING = 0.6;
 /** How much of the camp's light pale paper gives back, and how much it shines of its own: so that it can be made out as well in a dim corner as beside a lamp, where it would glare. */
-const PAPER = { lit: new Color3(0.2, 0.17, 0.13), own: new Color3(0.19, 0.168, 0.13) } as const;
+const PAPER = { lit: new Color3(0.2, 0.17, 0.13), own: new Color3(0.25, 0.222, 0.172) } as const;
 /** The soft shadow under a fighter: how wide, in metres, and how dark. */
 const SPOT = { width: 1.25, dark: 0.8 } as const;
 
