@@ -2,6 +2,8 @@ import { Matrix, Quaternion, TransformNode, Vector3 } from "@babylonjs/core";
 import type { AbstractMesh, AssetContainer, Mesh, Scene } from "@babylonjs/core";
 import { modelAtAll } from "../../battle/babylon/manyPlaces";
 import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
+import { roomOfFaces } from "../../battle/room/room";
+import type { Room } from "../../battle/room/room";
 import type { Standing } from "../road/ground";
 import type { CampDress } from "./campDrawing";
 import { furthestOut } from "./outline";
@@ -137,6 +139,18 @@ export class CampModels {
     return parts.filter((mesh) => mesh.getTotalVertices() > 0).flatMap((mesh) => mesh.getBoundingInfo().boundingBox.vectorsWorld);
   }
 
+  /** The room a thing takes where it stands, none until its model has loaded: by all it is made of, band by band of height over the ground there. */
+  roomOf(name: string, ground: number): Room {
+    return roomOfFaces((this.meshesOf(name) ?? []).flatMap((mesh) => {
+      const [corners, faces] = [mesh.getVerticesData("position"), mesh.getIndices()];
+      if (!corners || !faces) return [];
+      const placed = new Float32Array(corners.length);
+      const world = mesh.computeWorldMatrix(true).multiply(Matrix.Translation(0, -ground, 0));
+      for (let at = 0; at < corners.length; at += 3) Vector3.TransformCoordinatesFromFloatsToRef(corners[at] ?? 0, corners[at + 1] ?? 0, corners[at + 2] ?? 0, world, POINT).toArray(placed, at);
+      return [{ corners: placed, faces }];
+    }));
+  }
+
   get loading(): boolean {
     return this.loads.size > 0;
   }
@@ -170,6 +184,8 @@ export class CampModels {
     }
   }
 }
+
+const POINT = new Vector3();
 
 /** Where a thing stands, as Babylon has it. */
 function placeMatrix({ x, z, turn, height, scale = 1 }: Omit<Thing, "model">): Matrix {

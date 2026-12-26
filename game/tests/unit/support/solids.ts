@@ -1,0 +1,98 @@
+import { Matrix, Vector3 } from "@babylonjs/core";
+import type { AbstractMesh } from "@babylonjs/core";
+import { bodyPointsOf } from "../../../src/presentation/battle/babylon/bodyPoints";
+import type { HeldModel } from "../../../src/presentation/battle/babylon/heldModel";
+import { fitMatrix, heldModelOf } from "../../../src/presentation/battle/babylon/heldModel";
+import type { ModelLibrary } from "../../../src/presentation/battle/babylon/modelLibrary";
+import type { HeldPart } from "../../../src/presentation/battle/fighterFigure";
+import type { CampBand, CampPose } from "../../../src/presentation/camp/babylon/campBand";
+
+/** Two things are in each other where their surfaces are in the same small cube, this wide, in metres. */
+const CUBE = 0.05;
+/** Points on a face lie no further apart than this, in metres. */
+const CLOSE = 0.03;
+/** The camp and the road reach no further than this many cubes from their middle. */
+const FURTHEST = 4096;
+const HIGHEST = 128;
+
+/** The small cubes that something's surface is in. */
+export type Solid = ReadonlySet<number>;
+
+/** Surfaces, wherever they are put. */
+export function solidOf(points: ArrayLike<number>, place: Matrix = Matrix.Identity()): Solid {
+  const cubes = new Set<number>();
+  for (let at = 0; at < points.length; at += 3) {
+    Vector3.TransformCoordinatesFromFloatsToRef(points[at]!, points[at + 1]!, points[at + 2]!, place, POINT);
+    cubes.add(((Math.floor(POINT.x / CUBE) + FURTHEST) * 2 * FURTHEST + Math.floor(POINT.z / CUBE) + FURTHEST) * HIGHEST + Math.floor(POINT.y / CUBE) + 8);
+  }
+  return cubes;
+}
+
+const POINT = new Vector3();
+
+/** In how many cubes two surfaces both are. */
+export function shared(one: Solid, other: Solid): number {
+  const [few, many] = one.size < other.size ? [one, other] : [other, one];
+  let count = 0;
+  for (const cube of few) if (many.has(cube)) count += 1;
+  return count;
+}
+
+/** Points all over the faces of these meshes, as they are placed. */
+export function surfaceOf(meshes: readonly AbstractMesh[], placeOf = (mesh: AbstractMesh): Matrix => mesh.computeWorldMatrix(true)): readonly number[] {
+  return meshes.flatMap((mesh) => {
+    const [corners, faces, world] = [mesh.getVerticesData("position"), mesh.getIndices(), placeOf(mesh)];
+    if (!corners || !faces) return [];
+    const corner = (at: number) => Vector3.TransformCoordinates(Vector3.FromArray(corners, faces[at]! * 3), world);
+    return Array.from({ length: faces.length / 3 }, (_, face) => pointsOn(corner(face * 3), corner(face * 3 + 1), corner(face * 3 + 2))).flat();
+  });
+}
+
+function pointsOn(a: Vector3, b: Vector3, c: Vector3): readonly number[] {
+  const [along, across] = [b.subtract(a), c.subtract(a)];
+  const steps = Math.max(1, Math.ceil(Math.max(along.length(), across.length(), Vector3.Distance(b, c)) / CLOSE));
+  const points: number[] = [];
+  for (let u = 0; u <= steps; u += 1) for (let v = 0; v <= steps - u; v += 1) points.push(...a.add(along.scale(u / steps)).addInPlace(across.scale(v / steps)).asArray());
+  return points;
+}
+
+/** Someone as they are drawn at a moment: their body, and what they hold in their hands. */
+export interface Drawn {
+  readonly body: Solid;
+  readonly held: Solid;
+  readonly at: Vector3;
+}
+
+/** Everybody of a band as the graphics card puts them, flesh, clothes and all, from the model files the game ships. */
+export class DrawnBand {
+  private readonly library: ModelLibrary;
+  private readonly models = new Map<string, { readonly surface: readonly number[]; readonly model: HeldModel }>();
+
+  constructor(library: ModelLibrary) {
+    this.library = library;
+  }
+
+  /** Has what these hold ready to be put in their hands. */
+  async load(held: readonly HeldPart[]): Promise<void> {
+    for (const { model: url } of held) {
+      if (this.models.has(url)) continue;
+      const model = heldModelOf(await this.library.get(url), () => undefined);
+      const local = new Map(model.meshes.map(({ mesh, local: place }) => [mesh as AbstractMesh, place]));
+      this.models.set(url, { model, surface: surfaceOf([...local.keys()], (mesh) => local.get(mesh)!) });
+    }
+  }
+
+  now({ poses }: Pick<CampBand, "poses">): readonly Drawn[] {
+    return poses.map((pose) => this.drawn(pose));
+  }
+
+  private drawn({ figure, body, row, placement }: CampPose): Drawn {
+    const held = body.rows.read(row);
+    const inHand = figure.held.map((part) => {
+      const { surface, model } = this.models.get(part.model)!;
+      const socket = body.rows.socketOf(held, part.bone);
+      return socket ? solidOf(surface, fitMatrix(part, model.length).multiply(socket).multiply(placement)) : new Set<number>();
+    });
+    return { body: solidOf(bodyPointsOf(body, figure.show).as(held), placement), held: new Set(inHand.flatMap((solid) => [...solid])), at: placement.getTranslation() };
+  }
+}

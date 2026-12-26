@@ -222,7 +222,7 @@ function borrowedClips(groups: readonly AnimationGroup[], nodes: readonly Transf
 }
 
 /** A clip's name, or a bone's, without the prefix its copy was given. */
-function clipName(copied: string): string {
+export function clipName(copied: string): string {
   return copied.replace(/^baked /, "");
 }
 

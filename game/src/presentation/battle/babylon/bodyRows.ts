@@ -90,6 +90,18 @@ export class BodyRows {
     });
   }
 
+  /** Where a held body has each bone that moves the meshes drawn with this texture, one matrix after another, by the bone's number. */
+  bonesOf(held: HeldBody, texture: BaseTexture | null): Float32Array {
+    const recording = Math.max(0, this.recorded.recordings.findIndex((each) => each.texture === texture));
+    return held.subarray(recording * this.floatsPerRow, (recording + 1) * this.floatsPerRow);
+  }
+
+  /** Where a held body has a socket, by its name; null for one it lacks. */
+  socketOf(held: HeldBody, name: string): Matrix | null {
+    const socket = [...this.recorded.sockets.keys()].indexOf(name);
+    return socket < 0 ? null : Matrix.FromArray(held, this.socketsFrom + socket * FLOATS_PER_MATRIX);
+  }
+
   private get socketsFrom(): number {
     return this.recorded.recordings.length * this.floatsPerRow;
   }

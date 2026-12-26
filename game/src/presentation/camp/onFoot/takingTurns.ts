@@ -1,6 +1,8 @@
 import type { Footing } from "../../battle/babylon/footwork";
 import { FOOTINGS_A_SECOND } from "../../battle/babylon/footwork";
-import type { GroundPoint } from "../road/ground";
+import { between, reachOf, roomAt, roundRoom } from "../../battle/room/room";
+import type { Room } from "../../battle/room/room";
+import { FREE } from "./rooms";
 import { apart } from "./wayRound";
 
 /** Somebody's way to a place, what they do there for so many seconds, and their way back; before they set off they may take so long to get to their feet. */
@@ -10,19 +12,22 @@ export interface Trip {
   readonly there: readonly Footing[];
   readonly stays: number;
   readonly back: readonly Footing[];
+  /** The room they take on their way, and there; as much as anybody's when left out. */
+  readonly rooms?: { readonly walking: Room; readonly there: Room };
 }
 
-/** People on the move come no nearer to each other than this, in metres. */
+/** Nobody whose room isn't known comes nearer to another such one than this, in metres. */
 const NEAREST = 0.45;
+const ANYBODY = roundRoom((NEAREST - FREE) / 2, 1.8);
 /** Whether they do is looked at this many times a second. */
 const LOOKS = 10;
 /** They set off one after another, so far apart, and each waits this much longer until the way is clear, up to a longest, in seconds. */
 export const APART = 0.25;
 const WAITS = 0.25;
-const LONGEST = 60;
+const LONGEST = 120;
 
-/** Where somebody is at each look, from when they set off until they are back. */
-type Track = readonly GroundPoint[];
+/** The room somebody takes at each look, from when they set off until they are back. */
+type Track = readonly Taken[];
 
 /** When somebody gets to their feet, and when they set off, in seconds. */
 export interface Turn {
@@ -62,22 +67,46 @@ export function takingTurns(trips: readonly Trip[]): readonly number[] {
   return trips.map((trip, index) => turns.after(index * APART, trip).setsOff);
 }
 
-function trackOf({ there, stays, back }: Trip): Track {
+/** The room somebody takes at a moment of their way, worked out once somebody else comes near them there. */
+class Taken {
+  private readonly footing: Footing;
+  private readonly own: Room;
+  private readonly reach: number;
+  private placed: Room | null = null;
+
+  constructor(footing: Footing, own: Room, reach: number) {
+    this.footing = footing;
+    this.own = own;
+    this.reach = reach;
+  }
+
+  meets(other: Taken): boolean {
+    return apart(this.footing, other.footing) < this.reach + other.reach + FREE && between(this.room, other.room) < FREE;
+  }
+
+  private get room(): Room {
+    return this.placed ??= roomAt(this.own, this.footing);
+  }
+}
+
+const taking = (room: Room) => {
+  const reach = reachOf(room);
+  return (footing: Footing): Taken => new Taken(footing, room, reach);
+};
+
+function trackOf({ there, stays, back, rooms = { walking: ANYBODY, there: ANYBODY } }: Trip): Track {
   const every = FOOTINGS_A_SECOND / LOOKS;
-  const looks = (footings: readonly Footing[]) => footings.filter((_, index) => index % every === 0);
-  return [...looks(there), ...waiting(stays, there.at(-1) ?? back[0]), ...looks(back)];
+  const looks = (footings: readonly Footing[]) => footings.filter((_, index) => index % every === 0).map(taking(rooms.walking));
+  return [...looks(there), ...waiting(stays, there.at(-1) ?? back[0]).map(taking(rooms.there)), ...looks(back)];
 }
 
 /** Where somebody is from when they get up until they set off. */
-const upUntil = ({ there }: Trip, { rises, setsOff }: Turn): Track => waiting(setsOff - rises, there[0]);
+const upUntil = ({ there, rooms }: Trip, { rises, setsOff }: Turn): Track => waiting(setsOff - rises, there[0]).map(taking(rooms?.walking ?? ANYBODY));
 
-const waiting = (seconds: number, place: GroundPoint | undefined): Track => (place ? Array.from({ length: Math.round(seconds * LOOKS) }, () => place) : []);
+const waiting = (seconds: number, place: Footing | undefined): readonly Footing[] => (place ? Array.from({ length: Math.round(seconds * LOOKS) }, () => place) : []);
 
 /** Whether two come too near to each other while both are on their way. Each has nobody in their way at either end. */
 function meets(one: Track, oneFrom: number, other: Track, otherFrom: number): boolean {
   const later = Math.round((oneFrom - otherFrom) * LOOKS);
-  return one.some((at, look) => {
-    const with_ = other[look + later];
-    return with_ !== undefined && apart(at, with_) < NEAREST;
-  });
+  return one.some((at, look) => other[look + later]?.meets(at));
 }

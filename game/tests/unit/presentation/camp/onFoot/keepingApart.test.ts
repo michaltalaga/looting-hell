@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
+import { between, roomAt, roundRoom } from "../../../../../src/presentation/battle/room/room";
+import type { Room } from "../../../../../src/presentation/battle/room/room";
+import { clearSteps } from "../../../../../src/presentation/camp/onFoot/clearSteps";
+import { firstFree, placesRound } from "../../../../../src/presentation/camp/onFoot/placesRound";
+import { inTheWayOf, passageFor, roomDuring, roomThere } from "../../../../../src/presentation/camp/onFoot/rooms";
+import type { Walker } from "../../../../../src/presentation/camp/onFoot/walking";
+import type { Standing } from "../../../../../src/presentation/camp/road/ground";
+import { turnToward } from "../../../../../src/presentation/camp/road/ground";
+import { POSES } from "../../../../../src/presentation/camp/road/poses";
+
+const SLIM = roundRoom(0.3, 1.8);
+const STOUT = roundRoom(0.55, 1.8);
+const MIDDLE = { x: 0, z: 0, turn: 0 };
+const CHEST: Room = [0, 1].map((band) => ({ band, from: { x: -0.4, z: 0 }, to: { x: 0.4, z: 0 }, reach: 0.4 }));
+const BEHIND = [180, 140, 220, 100, 260] as const;
+const turnOf = (turn: number) => ((180 - turn) * Math.PI) / 180;
+const walker: Walker = (_id, from, way, { rounds, turn }) => glideAlong({ x: from.x, z: from.z, heading: turnOf(from.turn) }, way, { rounds, heading: turnOf(turn) });
+
+describe("giving out places round a thing", () => {
+  const gathered = { room: CHEST, middle: MIDDLE, ways: BEHIND, about: [] };
+  const comer = (id: string, x: number, room = SLIM) => ({ id, from: { x, z: 4 }, room });
+
+  it("puts everybody as near as their own size lets them, looking at it, and in nobody else's place", () => {
+    const places = placesRound(gathered, [comer("slim", 0), comer("stout", -3, STOUT), comer("other", 3)]);
+    for (const { room } of places) {
+      expect(between(room, CHEST)).toBeGreaterThan(0);
+      expect(between(room, CHEST)).toBeLessThan(0.15);
+    }
+    const [slim, stout, other] = places as [(typeof places)[0], (typeof places)[0], (typeof places)[0]];
+    expect(between(slim.room, stout.room)).toBeGreaterThan(0);
+    expect(between(slim.room, other.room)).toBeGreaterThan(0);
+    // Each comes to their own side of it.
+    expect(stout.place.x).toBeLessThan(0);
+    expect(other.place.x).toBeGreaterThan(0);
+    for (const { place } of places) expect(Math.abs(Math.sin(((place.turn - turnToward(place, MIDDLE)) * Math.PI) / 180))).toBeLessThan(0.5);
+  });
+
+  it("gives a place out again once all are taken, but never one where somebody stands all the while, if there is another", () => {
+    const comers = Array.from({ length: 8 }, (_, index) => comer(`f${index}`, index - 4));
+    const lying = { room: roomThere(SLIM, { x: 0, z: 1, turn: 0 }) };
+    const places = placesRound({ ...gathered, about: [lying, { of: "f0", room: roomThere(SLIM, { x: -1, z: 0.8, turn: 0 }) }] }, comers);
+    expect(new Set(places.map(({ id }) => id)).size).toBe(8);
+    for (const { room } of places) expect(between(room, lying.room)).toBeGreaterThan(0);
+  });
+
+  it("takes the first of several places that is free, or else the one that is the least in anything", () => {
+    const at = (x: number): Standing => ({ x, z: 0, turn: 0 });
+    const taken = [roomThere(SLIM, at(0))];
+    expect(firstFree([at(0.2), at(0.8), at(2)], SLIM, taken)).toEqual(at(0.8));
+    expect(firstFree([at(0.2), at(0.4), at(0.1)], SLIM, taken)).toEqual(at(0.4));
+    expect(firstFree([], SLIM, taken)).toBeNull();
+  });
+});
+
+describe("walking clear of everybody", () => {
+  const goer = (room: Room) => ({ id: "anybody", room, rounds: 1 });
+  const from = { x: 0, z: 4, turn: 0 };
+  const to = { x: 0, z: -4, turn: 0 };
+  const post = (x: number, z: number) => roundRoom(0.3, 1.8).map((slice) => ({ ...slice, from: { x, z }, to: { x, z } }));
+  const freeOn = (room: Room, taken: readonly Room[]) => Math.min(...clearSteps(walker, goer(room), from, to, taken).flatMap((at) => taken.map((each) => between(roomAt(room, at), each))));
+
+  it("leads round what is in the way, further round the larger one is", () => {
+    const taken = [post(0.1, 0), post(-1.6, 1)];
+    for (const room of [SLIM, STOUT]) expect(freeOn(room, taken)).toBeGreaterThan(-0.01);
+    const furthest = (room: Room) => Math.max(...clearSteps(walker, goer(room), from, to, taken).map(({ x }) => Math.abs(x)));
+    expect(furthest(STOUT)).toBeGreaterThan(furthest(SLIM) + 0.15);
+  });
+
+  it("goes past what is lower than they are, and what is higher", () => {
+    const arm: Room = [{ band: 6, from: { x: -2, z: 0 }, to: { x: 2, z: 0 }, reach: 0.1 }];
+    expect(inTheWayOf(roundRoom(0.3, 1.2), arm)).toEqual([]);
+    expect(inTheWayOf(SLIM, arm)).toHaveLength(1);
+  });
+
+  it("goes even where there is no way through, by the way that is the least in anything", () => {
+    const wall = Array.from({ length: 9 }, (_, index) => post((index - 4) * 0.5, -4));
+    expect(clearSteps(walker, goer(SLIM), from, to, wall).at(-1)).toMatchObject({ x: expect.closeTo(0, 1), z: expect.closeTo(-4, 1) });
+  });
+
+  it("asks for so much between two that the widest of them come through", () => {
+    const passage = passageFor((id) => (id === "stout" ? STOUT : SLIM), ["slim", "stout"]);
+    const taken = [post(-passage / 2, 0), post(passage / 2, 0)];
+    expect(freeOn(STOUT, taken)).toBeGreaterThan(0);
+  });
+});
+
+it("reckons with wherever an act takes somebody, from its beginning to its end", () => {
+  const goes = { lasts: 1, at: (seconds: number) => ({ x: seconds * 3, z: 0, turn: 0, pose: POSES.stand }) };
+  const room = roomDuring(goes, () => SLIM);
+  for (const x of [0, 1.5, 3]) expect(between(room, [{ band: 0, from: { x, z: 0 }, to: { x, z: 0 }, reach: 0 }])).toBeLessThan(0);
+  expect(between(room, [{ band: 0, from: { x: 4, z: 0 }, to: { x: 4, z: 0 }, reach: 0 }])).toBeGreaterThan(0);
+});

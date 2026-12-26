@@ -1,12 +1,15 @@
 import { Vector3 } from "@babylonjs/core";
 import type { Mesh } from "@babylonjs/core";
 import type { Fate } from "../../../application/view/viewModel";
+import { roomsOf } from "../../camp/babylon/bandRooms";
 import { walkerOf } from "../../camp/babylon/bandWalker";
 import type { CastMember } from "../../camp/babylon/campBand";
 import type { Overlay } from "../../camp/babylon/overlay";
 import type { CampDrawnWith } from "../../camp/babylon/roadCampScene";
 import type { CampSetting } from "../../camp/campScene";
 import type { Stance } from "../../camp/onFoot/performer";
+import { passageFor } from "../../camp/onFoot/rooms";
+import type { Rooms } from "../../camp/onFoot/rooms";
 import type { CampFigure, CampLook } from "../../camp/road/campLook";
 import type { Standing } from "../../camp/road/ground";
 import { GateStage } from "../../gate/babylon/gateStage";
@@ -56,6 +59,8 @@ class BandAtGate implements AfterBattleView, GatePlay {
   private readonly light: FieldLight;
   private readonly shafts: LevelShafts;
   private readonly clock = new FieldClock();
+  private readonly rooms: Rooms;
+  private isMeasured = false;
   private line: LineUp;
   private troupe: Troupe;
   private stances: ReadonlyMap<string, Stance> = new Map();
@@ -73,6 +78,7 @@ class BandAtGate implements AfterBattleView, GatePlay {
     });
     this.onOpen = open;
     this.stage = new GateStage(drawing, { look, lamp: LIGHT, className: "after-battle-view", waiting: "Counting heads…", flowing: fought.length });
+    this.rooms = roomsOf(this.stage.band, (id) => this.figureOf(id));
     this.spoils = new Spoils(this.stage.scene, this.stage.library, this.stage.drawing);
     this.spoils.makeReady(loot.flatMap(({ lootId }) => look.lootModel(lootId) ?? []));
     this.souls = new DepartingSouls(this.stage.drawing);
@@ -166,6 +172,12 @@ class BandAtGate implements AfterBattleView, GatePlay {
   }
 
   cast(): readonly CastMember[] {
+    // How much room everybody takes is only known once their models are there.
+    if (!this.isMeasured && !this.stage.band.loading) {
+      this.isMeasured = true;
+      this.resized();
+      this.troupe.measure();
+    }
     this.stances = this.troupe.at(this.clock.now);
     return this.everybody();
   }
@@ -230,7 +242,8 @@ class BandAtGate implements AfterBattleView, GatePlay {
   }
 
   private linedUp(): LineUp {
-    return lineUp(this.fought.map(({ id, fell, figure }) => ({ id, fell, leads: figure.leader })), this.stage.aspect);
+    const ids = this.fought.map(({ id }) => id);
+    return lineUp(this.fought.map(({ id, fell, figure }) => ({ id, fell, leads: figure.leader })), this.stage.aspect, passageFor(this.rooms, ids));
   }
 
   private figureOf(fighterId: string): CampFigure | null {
@@ -240,7 +253,8 @@ class BandAtGate implements AfterBattleView, GatePlay {
 
   private newTroupe(): Troupe {
     const members = this.fought.map((fighter) => ({ ...fighter, spot: this.line.spots.get(fighter.id) as Standing, hasMoves: this.look.figureOf(fighter)?.campClips != null }));
-    return new Troupe(members, this.loot.length > 0 ? this.line.chest : null, walkerOf(this.stage.band, (id) => this.figureOf(id)));
+    const chest = { at: this.line.chest, room: () => this.stage.models.roomOf("chest", this.stage.heightAt(this.line.chest)) };
+    return new Troupe(members, this.loot.length > 0 ? chest : null, walkerOf(this.stage.band, (id) => this.figureOf(id)), this.rooms);
   }
 
   /** Has everybody ready to do all they may have to do, so that nobody stands waiting for a move. */

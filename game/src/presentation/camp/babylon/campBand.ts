@@ -16,12 +16,15 @@ import type { ModelLibrary } from "../../battle/babylon/modelLibrary";
 import { injuryMeshes } from "../../battle/injuredFigure";
 import { heldAt, paceOf, roundAt, roundLasts, STANDING, STANDING_RATES, standingRound } from "../../battle/babylon/standing";
 import { STEPS_RATE, Strides, walkRow } from "../../battle/babylon/stride";
+import type { Room } from "../../battle/room/room";
 import type { CampFigure } from "../road/campLook";
 import type { Standing } from "../road/ground";
 import type { Pose } from "../road/poses";
 import { OWN_CLIPS, POSES, poseShown } from "../road/poses";
 import type { CampDress } from "./campDrawing";
 import { turnOf } from "./campModels";
+import { figureRoom } from "./figureRoom";
+import { layOver } from "./laidOver";
 
 const FLOATS_PER_MATRIX = 16;
 const FLOATS_PER_PLACE = 3;
@@ -134,6 +137,15 @@ export class CampBand implements BandDrawn {
     const body = this.has(figure, clip) ? this.act(figure, clip) : null;
     const rows = body && body !== "waiting" ? body.clips.get(clip) : undefined;
     return body && body !== "waiting" && rows ? { body, rows } : null;
+  }
+
+  /** The room a figure takes in all of these poses together, with what it holds, or `but` its hands; null until it is ready to take them. */
+  roomIn(figure: CampFigure, poses: readonly Pose[], but?: "hands"): Room | null {
+    const holds = figure.held.flatMap((part) => {
+      const model = this.heldModel(part.model);
+      return model && model !== "waiting" ? [{ bone: part.bone, corners: model.corners.map((corner) => Vector3.TransformCoordinates(corner, this.fit(part, model))) }] : [];
+    });
+    return figureRoom({ show: figure.show, holds, moveOf: (clip) => this.moveOf(figure, clip) }, poses.map((pose) => poseShown(pose, figure)), but);
   }
 
   /** Whether a figure has all of these moves at hand that it can do at all; those it lacks are made ready, in a hurry, as somebody waits for them. */
@@ -262,13 +274,7 @@ export class CampBand implements BandDrawn {
     this.flows.set(id, flow);
     if (moveIn(pose) !== flow.move) Object.assign(flow, { move: moveIn(pose), since: this.time, from: flow.last ?? this.lastInClip(id) });
     const held = body.rows.read(this.rowOf(member, body, flow.from ? flow.since : undefined));
-    for (const { clip, at, share, keeps } of pose.over ?? []) {
-      const move = this.moveOf(figure, clip);
-      if (!move || share <= 0) continue;
-      const under = keeps && held.slice();
-      mixInto(held, move.body.rows.read(heldAt([move.rows], at)), share);
-      if (under) body.rows.lendLimb(keeps, under, held);
-    }
+    layOver(held, body, pose, (clip) => this.moveOf(figure, clip));
     const gone = (this.time - flow.since) / FLOWS;
     if (flow.from && gone < 1) mixInto(held, flow.from, 1 - gone * gone * (3 - 2 * gone));
     flow.last = held;

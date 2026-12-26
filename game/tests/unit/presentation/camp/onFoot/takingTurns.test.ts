@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
+import { roundRoom } from "../../../../../src/presentation/battle/room/room";
 import { takingTurns, Turns } from "../../../../../src/presentation/camp/onFoot/takingTurns";
 import type { Trip } from "../../../../../src/presentation/camp/onFoot/takingTurns";
 
@@ -29,6 +30,13 @@ describe("taking turns on the way", () => {
     const { rises, setsOff } = turns.after(0, goes("b", [2, 0.2], [2, 6], RISES));
     expect(rises).toBeGreaterThan(1.5);
     expect(setsOff).toBeCloseTo(rises + RISES);
+  });
+
+  it("goes by how much room each of them takes, on their way and in their place", () => {
+    const rooms = (reach: number) => ({ walking: roundRoom(reach, 1.8), there: roundRoom(reach, 1.8) });
+    const waits = (reach: number) => takingTurns([{ ...goes("a", [0, 0], [0, 6]), rooms: rooms(reach) }, { ...goes("b", [0.8, 0], [0.8, 6]), rooms: rooms(reach) }])[1];
+    expect(waits(0.3)).toBeLessThan(0.5);
+    expect(waits(0.6)).toBeGreaterThan(0.5);
   });
 
   it("forgets whoever has arrived, and somebody's old way once they are given another", () => {

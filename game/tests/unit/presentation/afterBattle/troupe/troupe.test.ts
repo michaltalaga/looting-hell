@@ -1,20 +1,30 @@
 import { describe, expect, it } from "vitest";
 import type { Fate } from "../../../../../src/application/view/viewModel";
 import { glideAlong } from "../../../../../src/presentation/battle/babylon/footwork";
-import { besideOf } from "../../../../../src/presentation/camp/road/ground";
-import type { GroundPoint } from "../../../../../src/presentation/camp/road/ground";
+import { between, roundRoom } from "../../../../../src/presentation/battle/room/room";
+import type { Room } from "../../../../../src/presentation/battle/room/room";
+import type { Standing } from "../../../../../src/presentation/camp/road/ground";
 import { lineUp } from "../../../../../src/presentation/afterBattle/lineUp";
 import { isDown } from "../../../../../src/presentation/afterBattle/troupe/acts";
 import type { Stance } from "../../../../../src/presentation/camp/onFoot/performer";
+import { passageFor, roomThere } from "../../../../../src/presentation/camp/onFoot/rooms";
+import type { Rooms } from "../../../../../src/presentation/camp/onFoot/rooms";
 import { Troupe } from "../../../../../src/presentation/afterBattle/troupe/troupe";
 import type { Walker } from "../../../../../src/presentation/camp/onFoot/walking";
-import { apart, distanceTo } from "../../../../../src/presentation/camp/onFoot/wayRound";
+import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
 
 const WIDE = 16 / 9;
 const TALL = 390 / 844;
 const LOOK = 0.1;
-/** Nobody comes nearer to somebody else, to the line of a body on the ground or to the middle of the chest than this, in metres. */
-const NEAREST = { others: 0.4, body: 0.28, chest: 0.45 };
+/** The room everybody takes here: on their feet, and lying on the ground; and the chest. */
+const UP = roundRoom(0.36, 1.75);
+const LYING: Room = [{ band: 0, from: { x: 0, z: -0.8 }, to: { x: 0, z: 0.6 }, reach: 0.25 }];
+const CHEST: Room = [0, 1, 2].map((band) => ({ band, from: { x: -0.2, z: 0 }, to: { x: 0.2, z: 0 }, reach: 0.42 }));
+const rooms: Rooms = (_id, poses) => (poses.some(isDown) ? LYING : UP);
+/** People are looked at only every so often on their way: they may be so much further in between, in metres. */
+const LEEWAY = 0.02;
+/** Whoever throws something in stands no further from the chest than this, in metres. */
+const IN_REACH = 0.3;
 const turnOf = (turn: number) => ((180 - turn) * Math.PI) / 180;
 
 /** Walks as fast as anybody, on no feet. */
@@ -24,32 +34,32 @@ interface Field {
   readonly troupe: Troupe;
   readonly fallen: readonly string[];
   readonly spots: ReadonlyMap<string, { readonly x: number; readonly z: number; readonly turn: number }>;
-  readonly chest: GroundPoint;
+  readonly chest: Standing;
 }
 
 /** So many of a band lined up, the first of them fallen. */
 function field(people: number, fell: number, { aspect = WIDE, loot = true, hasMoves = true } = {}): Field {
   const who = Array.from({ length: people }, (_, index) => ({ id: `f${index}`, fell: index < fell, leads: index === 0 }));
-  const { spots, chest } = lineUp(who, aspect);
+  const { spots, chest } = lineUp(who, aspect, passageFor(rooms, who.map(({ id }) => id)));
   const members = who.map(({ id, fell: down }) => ({ id, fell: down, fate: null, hasMoves, spot: spots.get(id)! }));
-  return { troupe: new Troupe(members, loot ? chest : null, walker), spots, chest, fallen: who.filter(({ fell: down }) => down).map(({ id }) => id) };
+  return { troupe: new Troupe(members, loot ? { at: chest, room: () => roomThere(CHEST, chest) } : null, walker, rooms), spots, chest, fallen: who.filter(({ fell: down }) => down).map(({ id }) => id) };
 }
 
-/** How near anybody on their feet comes to anybody else, to a body lying there, and to the chest, between two moments. */
-function nearest({ troupe, chest }: Field, from: number, to: number) {
-  const least = { others: Infinity, body: Infinity, chest: Infinity };
+const roomOf = (stance: Stance) => roomThere(rooms("anybody", [stance.pose]), stance);
+
+/** How much is left free, at least, between anybody on their feet and anybody else, a body lying there, or the chest, between two moments. */
+function freeRound({ troupe, chest }: Field, from: number, to: number): number {
+  let least = Infinity;
+  const inPlace = roomThere(CHEST, chest);
   for (let now = from; now < to; now += LOOK) {
-    const all = [...troupe.at(now)].map(([, stance]) => stance);
-    const up = all.filter(({ pose }) => !isDown(pose) && pose.clip !== "get-up");
-    for (const [index, one] of up.entries()) {
-      for (const other of up.slice(index + 1)) least.others = Math.min(least.others, apart(one, other));
-      for (const body of all.filter((each) => !up.includes(each))) least.body = Math.min(least.body, distanceTo(lineOf(body), one));
-      least.chest = Math.min(least.chest, distanceTo({ from: { x: chest.x - 0.37, z: chest.z }, to: { x: chest.x + 0.37, z: chest.z } }, one));
+    const all = [...troupe.at(now)].map(([, stance]) => ({ room: roomOf(stance), isUp: !isDown(stance.pose) && stance.pose.clip !== "get-up" }));
+    for (const [index, one] of all.entries()) {
+      if (!one.isUp) continue;
+      least = Math.min(least, between(one.room, inPlace), ...all.filter((other, at) => at > index || !other.isUp).map((other) => between(one.room, other.room)));
     }
   }
   return least;
 }
-const lineOf = (body: Stance) => ({ from: besideOf(body, { x: 0, out: -0.8, turn: 0 }), to: besideOf(body, { x: 0, out: 0.6, turn: 0 }) });
 const FATES: readonly Fate[] = ["dead", "scarred", "wounded", "recovered"];
 
 describe("finding out about a fallen fighter", () => {
@@ -124,19 +134,16 @@ describe("emptying everybody's pockets", () => {
       const throws = troupe.emptyPockets(now);
       const able = [...spots.keys()].filter((id) => !fallen.includes(id) || ["scarred", "recovered"].includes(FATES[fallen.indexOf(id) % FATES.length]!));
       expect(throws.map(({ by }) => by).toSorted()).toEqual([...able, ...able].toSorted());
-      for (const { by, at } of throws) expect(distanceTo({ from: scene.chest, to: scene.chest }, troupe.at(at).get(by)!)).toBeLessThan(1);
+      for (const { by, at } of throws) expect(between(roomOf(troupe.at(at).get(by)!), roomThere(CHEST, scene.chest))).toBeLessThan(IN_REACH);
       const last = throws.at(-1)?.at ?? now;
-      const near = nearest(scene, now, last + 10);
-      expect(near.others).toBeGreaterThan(NEAREST.others);
-      expect(near.body).toBeGreaterThan(NEAREST.body);
-      expect(near.chest).toBeGreaterThan(NEAREST.chest);
+      expect(freeRound(scene, now, last + 10)).toBeGreaterThan(-LEEWAY);
       // Then everybody is back where they stood, looking the way they did.
       for (const id of able) expect(apart(troupe.at(last + 30).get(id)!, spots.get(id)!)).toBeLessThan(0.1);
     }
   });
 
-  it("has several at it at once, so that a band of six is done in ten seconds and one of twenty in forty", () => {
-    for (const [people, seconds] of [[6, 10], [20, 40]] as const) {
+  it("has several at it at once, so that a band of six is done in 13 seconds and one of twenty in 50", () => {
+    for (const [people, seconds] of [[6, 13], [20, 50]] as const) {
       const last = field(people, 0).troupe.emptyPockets(0).at(-1)?.at ?? Infinity;
       expect(last, `${people} people`).toBeLessThan(seconds);
     }
@@ -184,7 +191,7 @@ it("begins with everybody as their fate has left them, where it is known already
   const fates = new Map(FATES.map((fate, index): [string, Fate] => [`f${index}`, fate]));
   troupe.settle(fates, 0);
   const members = [...spots].map(([id, spot], index) => ({ id, spot, fell: index < 5, fate: fates.get(id) ?? null, hasMoves: true }));
-  const known = new Troupe(members, null, walker);
+  const known = new Troupe(members, null, walker, rooms);
   const stances = known.at(0);
   for (const id of fates.keys()) expect(stances.get(id), id).toEqual(troupe.at(1).get(id));
   // Nobody has learnt yet what became of this one, who lies as they fell and can still be asked after.
