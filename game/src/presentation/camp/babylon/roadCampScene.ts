@@ -28,6 +28,7 @@ import { CampStage } from "./campStage";
 import type { GravePlace, PersonsPlace } from "./campStage";
 import { Curtain } from "./curtain";
 import { lookOf, Overlay, seenBy } from "./overlay";
+import { RING_COLOURS } from "./rings";
 import type { PicturePart, PicturePoint } from "./roadCamera";
 import { groundUnderfoot } from "./roadLand";
 
@@ -469,7 +470,7 @@ class RoadCampScene implements CampScene {
     if (!person) return this.layPerson(place);
     const { kind, id, name, role } = person;
     const button = this.pickable(this.nameOf(id), { kind, id }, "camp-figure-button", `${name}, ${role}`, place.ground, RING.person, { [`data-${kind}`]: id, "data-focus": `${kind}:${id}` });
-    button.replaceChildren(el("span", { className: "plate" }, name));
+    button.replaceChildren(el("span", { className: "plate" }, name, kind === "villager" && el("span", { className: "plate-trade" }, role)));
     this.layPerson(place);
   }
 
@@ -555,7 +556,9 @@ class RoadCampScene implements CampScene {
     const button = before?.button ?? this.pointable(el("button", { className, attrs: { type: "button", ...attrs }, onClick: () => this.pick(target) }), target);
     const covering = before?.covering ?? this.coveringOf(name, target);
     button.setAttribute("aria-label", label);
-    this.pickables.set(name, { target, button, covering, at, ring });
+    const isVillager = target.kind === "villager";
+    for (const { classList } of [button, covering]) classList.toggle("villager", isVillager);
+    this.pickables.set(name, { target, button, covering, at, ring, ...(isVillager && { colour: RING_COLOURS.villager }) });
     return button;
   }
 

@@ -1,7 +1,8 @@
 {
   "id": "watchman",
-  "name": "The Watchman",
-  "trade": "Listens for what comes through the gate",
+  "name": "Wouter Maes",
+  "trade": "Watchman",
+  "work": "Listens for what comes through the gate",
   "sayings": [
     "Quiet night. I don't like quiet nights.",
     "I ring once for demons and twice for the tax collector.",

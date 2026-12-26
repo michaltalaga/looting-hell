@@ -12,8 +12,10 @@ export interface CampFigure extends FighterFigure {
 export interface Villager {
   readonly id: string;
   readonly name: string;
-  /** What they do, in a few words. */
+  /** What they are, such as a smith, in a word that stands under their name. */
   readonly trade: string;
+  /** What they do all day, in a few words. */
+  readonly work: string;
   /** What they say to whoever speaks to them, one thing at a time. */
   readonly sayings: readonly string[];
   /** Whether they do what the band has nobody left to do, such as carrying its dead; the others have work of their own. */

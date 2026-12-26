@@ -94,12 +94,12 @@ function fighterCard(row: RosterRowModel, emit: Emit, { look, pictures }: CampSe
 }
 
 function villagerCard(villager: Villager, { look, pictures }: CampSetting, smallTalk: SmallTalk): HTMLElement {
-  const { id, name, trade } = villager;
+  const { id, name, trade, work } = villager;
   return el(
     "article",
     { className: "card camp-card fighter-card", attrs: { "data-villager-card": id, "aria-label": name } },
     pictureSlot("fighter-card-figure", (room) => pictures.fighter(look, { villagerId: id }, false, room), () => el("span", {})),
-    el("div", { className: "card-top" }, el("h3", { className: "fell" }, name), el("span", { className: "muted" }, trade)),
+    el("div", { className: "card-top" }, el("h3", { className: "fell" }, name), el("span", { className: "muted" }, `${trade} · ${work}`)),
     ...smallTalk.render(villager),
   );
 }
