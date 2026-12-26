@@ -22,6 +22,8 @@ const WAYS: readonly { readonly way: readonly { readonly x: number; readonly z: 
   { way: [{ x: 0.3, z: 0.5 }], heading: 0 },
   { way: [{ x: 1, z: 1 }, { x: 0, z: 2.4 }], heading: 3 },
 ];
+/** A few steps any way, facing any way at both ends: what somebody takes beside a chest or in a crowd, where one step too far ends in somebody else. */
+const FEW_STEPS = [0.9, 1.2].flatMap((far) => [0, 135, 180, 270].flatMap((towards) => [0, 90, 180].map((faces) => fewSteps(far, towards, faces))));
 const ROUNDS = 1.1;
 /** How near to where somebody was bound they end, in metres, and to the way they are to face, in radians. */
 const ENDS = { near: 0.13, faces: 0.12 };
@@ -35,6 +37,12 @@ const IN_STRIDE = 0.9;
 const SLIDES = 0.005;
 /** The ball of a foot is no higher than this while it holds the ground, in metres: its heel lands first. */
 const ON_THE_GROUND = 0.1;
+
+/** That many metres one way and then facing another, both in degrees from where somebody faces as they set off. */
+function fewSteps(far: number, towards: number, faces: number) {
+  const [way, heading] = [towards, faces].map((degrees) => (degrees * Math.PI) / 180) as [number, number];
+  return { way: [{ x: Math.sin(way) * far, z: Math.cos(way) * far }], heading };
+}
 
 const figures = LOOTING_HELL.warbandTypes.flatMap((warband) => warband.recruits.map(({ id }) => ({ id, body: campLooks().lookFor(warband.id).figureOf({ recruitId: id })!.body })));
 
@@ -85,7 +93,7 @@ const paces = (footings: readonly Footing[]) => footings.slice(1).map(({ x, z },
 describe("whoever walks up to somebody or to the chest after a battle", () => {
   it.each(figures)("never slides on the foot that carries them, and ends where they are bound: $id", async ({ body: url }) => {
     const { body, legs, walks } = await walker(url);
-    for (const { way, heading } of WAYS) {
+    for (const { way, heading } of [...WAYS, ...FEW_STEPS]) {
       const footings = walkAlong(legs, FROM, way, { rounds: ROUNDS, heading });
       const last = footings.at(-1)!;
       const goal = way.at(-1)!;
