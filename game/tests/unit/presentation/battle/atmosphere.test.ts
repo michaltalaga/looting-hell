@@ -138,6 +138,18 @@ describe("hell round the board", () => {
     expect(smoke.alphaIndex).toBeLessThan(new Mesh("another", scene).alphaIndex);
   });
 
+  it("lets no ember rise above the ground, where there is no fire it could come from", () => {
+    hell().show(BOARD, []);
+    const embers = scene.particleSystems[0] as ParticleSystem;
+    let highest = -Infinity;
+    for (let step = 0; step < 600; step++) {
+      embers.animate(true);
+      for (const { position } of embers.particles) highest = Math.max(highest, position.y);
+    }
+    expect(highest).toBeGreaterThan(-Infinity);
+    expect(highest).toBeLessThanOrEqual(0);
+  });
+
   it("sends embers up from under the board and past its edges, and burns the board's own fires", () => {
     const atmosphere = hell();
     atmosphere.show(BOARD, []);

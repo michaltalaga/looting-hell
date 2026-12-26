@@ -76,7 +76,7 @@ void main() {
 }`;
 
 /** Outlines round what stands on the ground, folds inside it, shadows on the ground, and what lies beyond the board. */
-const finishBefore = ({ colourGlsl, overGlsl }: PixelBeyond): string => `
+const finishBefore = ({ colourGlsl }: PixelBeyond): string => `
 uniform sampler2D art;
 uniform sampler2D shadows;
 uniform float time;
@@ -87,7 +87,6 @@ float depthOf(vec4 p) { return mod(p.a, ${KIND_WORTH.toFixed(1)}); }
 bool body(int kind) { return kind == ${KIND.scenery} || kind == ${KIND.figure}; }
 vec3 outlined(vec3 srgb) { vec3 l = toLab(srgb); return fromLab(vec3(min(l.x * 0.36, 0.25), l.yz * 0.55)); }
 ${colourGlsl}
-${overGlsl}
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy);
   ivec2 last = textureSize(art, 0) - 1;
@@ -125,7 +124,7 @@ void main() {
       if (dark > ${(SHADOW_ACROSS * SHADOW_ACROSS) / 2 - 0.5}) { vec3 l = toLab(c); c = fromLab(vec3(l.x * 0.74, l.y * 0.8 + 0.012, l.z * 0.7 - 0.012)); }
     }
   }
-  gl_FragColor = vec4(over(p, c), shown);
+  gl_FragColor = vec4(c, shown);
 }`;
 
 /** Every art pixel as a square of the canvas's own pixels, all the same size. */

@@ -24,7 +24,7 @@ export const HELL_DAY: HellLight = { fromAbove: 4.2, grade: HELL_GRADE, ashAndMi
 /** Hardly any light but the fires' own. */
 export const HELL_DUSK: HellLight = { fromAbove: 4, grade: GRIM_GRADE, ashAndMist: true };
 
-/** A board adrift in hell, as the pixel looks show it: smoke lit by far fires on every side, embers rising past it, and fire on its own lamps and braziers. */
+/** A board adrift in hell, as the pixel looks show it: smoke lit by far fires on every side, embers rising in the depths round it, and fire on its own lamps and braziers. */
 export class HellAtmosphere implements BoardAtmosphere {
   private readonly light: DirectionalLight;
   private readonly spot: Texture;

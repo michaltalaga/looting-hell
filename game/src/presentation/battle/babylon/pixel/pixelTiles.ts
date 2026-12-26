@@ -106,6 +106,7 @@ function slash(tile: PixelTile, x: number, y: number, length: number, colour: st
   for (let step = 0; step < length; step += 1) tile.rect(x + step, y + (step >> 1), 1, 1, colour);
 }
 
+/** Ground burnt out is cold: of all the covers only molten rock glows, as a glow needs a fire the player can see. */
 export const COVER_TILES: Readonly<Record<Cover, Painter>> = {
   grass: () => new PixelTile("#6d6a34", 5).speckle(["#7c7a3e", "#5c5a2c", "#666330"], 700).speckle(["#8f8a48"], 60),
   earth: () => {
@@ -123,11 +124,7 @@ export const COVER_TILES: Readonly<Record<Cover, Painter>> = {
   },
   cobble: () => blocks(["#746a62", "#7d736a", "#6b615a"], "#4e4540", "#8b8077", 16, 8, 9),
   ash: () => new PixelTile("#6a6063", 211).speckle(["#625a5d", "#736a6b"], 340, 5).speckle(["#847a78"], 26),
-  cinders: () => {
-    const tile = new PixelTile("#4f464a", 223).speckle(["#463d42", "#5a5053"], 300, 3);
-    for (let index = 0; index < 7; index += 1) tile.shine(tile.upTo(TILE_SIZE), tile.upTo(TILE_SIZE), 1 + tile.upTo(2), 1, "#e0561c");
-    return tile;
-  },
+  cinders: () => new PixelTile("#4f464a", 223).speckle(["#463d42", "#5a5053"], 300, 3).speckle(["#372f34"], 26, 3),
   crust: () => new PixelTile("#4a3b3c", 227).speckle(["#423436", "#554445"], 280, 5).speckle(["#665150"], 24),
   lava_cracks: () => cracked("#453637", ["#3d2f31", "#524041"], 229),
   ice: () => {
@@ -156,7 +153,7 @@ export const COVER_TILES: Readonly<Record<Cover, Painter>> = {
   },
   stagnant: () => new PixelTile("#2c3a3a", 281).speckle(["#263232", "#334343"], 180, 9).speckle(["#5c6f45"], 34, 3).speckle(["#6f8f8a"], 10, 5),
   sand: () => new PixelTile("#a06c45", 283).speckle(["#96643f", "#aa754d"], 260, 7).speckle(["#c08d61"], 30, 3),
-  scorched: () => new PixelTile("#6f4a38", 293).speckle(["#644232", "#7a5340"], 260, 6).speckle(["#e0761c"], 6),
+  scorched: () => new PixelTile("#6f4a38", 293).speckle(["#644232", "#7a5340"], 260, 6).speckle(["#4b3026"], 20, 3),
   withered: () => {
     const tile = new PixelTile("#5b5240", 307).speckle(["#514938", "#645a46"], 420, 4);
     for (let index = 0; index < 26; index += 1) tile.rect(tile.upTo(TILE_SIZE), tile.upTo(TILE_SIZE), 1, 2 + tile.upTo(3), "#7d7052");

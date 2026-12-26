@@ -92,6 +92,19 @@ describe("pixel tiles", () => {
   });
 });
 
+describe("the ground's tiles", () => {
+  /** Red with little blue and not much green, as embers are: brighter than any earth or blood. */
+  const isHot = ([red = 0, green = 0, blue = 0]: Uint8Array) => red > 200 && blue < 80 && green < 190;
+
+  it("glow only where molten rock shows: burnt ground is cold, with no sparks strewn over it", () => {
+    const glowing = COVERS.filter((cover) => {
+      const { bytes } = COVER_TILES[cover]();
+      return Array.from({ length: TILE_SIZE * TILE_SIZE }, (_, index) => bytes.subarray(index * 4, index * 4 + 4)).some((texel) => texel[3] === SHINING || isHot(texel));
+    });
+    expect(glowing).toEqual(["lava_cracks"]);
+  });
+});
+
 describe("a pixel fighter's eyes", () => {
   it("keep a pixel of skin between them, however close they fall, each on its own side", () => {
     expect(eyeColumns([10.2, 10.6], [true, true], 1)).toEqual([9, 11]);
