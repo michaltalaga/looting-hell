@@ -12,7 +12,7 @@ export interface Pose {
   readonly at?: number;
   /** How far it has walked, in metres: the clip then goes on by that alone, so that no foot slides over the ground. */
   readonly walked?: number;
-  /** Other moves on top of it, in this order: only a band whose moves flow shows them. */
+  /** Other moves on top of it, in this order. They are all seen of somebody whose moves flow; of anybody else, the one that shows the most. */
   readonly over?: readonly PoseLayer[];
 }
 
@@ -62,6 +62,12 @@ export const POSES: Readonly<Record<Doing, Pose>> = {
 
 /** Somebody on their way, this many metres since they set off. */
 export const walking = (walked: number): Pose => ({ ...standing("walk"), walked });
+
+/** What is seen of a pose where moves can't be laid over each other: the last of them that covers more than half of the whole body, or else the pose without any. */
+export function plainly({ over, ...pose }: Pose): Pose {
+  const most = over?.findLast(({ share, keeps }) => !keeps && share > 0.5);
+  return most ? { clip: most.clip, at: most.at, holds: pose.holds, raised: pose.raised } : pose;
+}
 
 /** What a figure shows of a pose: the pose itself, or standing where its body has no such move. */
 export const poseShown = (pose: Pose, { campClips }: { readonly campClips: string | null }): Pose => (OWN_CLIPS.has(pose.clip) || campClips ? pose : POSES.stand);

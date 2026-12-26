@@ -19,6 +19,7 @@ import { PICTURES } from "../presentation/camp/campFixtures";
 import { NullStage } from "../presentation/camp/nullStage";
 import { choice, hurt } from "../presentation/muster/musterModels";
 import { Overlaps, present } from "../support/overlaps";
+import { Slides } from "../support/slides";
 import { DrawnBand, solidOf, surfaceOf } from "../support/solids";
 
 const PUBLIC = join(import.meta.dirname, "../../../public");
@@ -42,7 +43,10 @@ const PICKS_EVERY = 4;
 const LOOKS_EVERY = 2;
 const LIT = 0.95;
 
-describe("nobody goes through anybody else or through things, as they are drawn", () => {
+/** All of them together go at least so far in each scene, in metres. */
+const GO_FAR = 20;
+
+describe("nobody goes through anybody else or through things, and nobody slides over the ground, as they are drawn", () => {
   // A letter for each of the band: "." for one on their feet, or else what becomes of one who fell.
   it.each([["mad-megs-mob", ".D.RW.S..."], ["landsknechts", ".D.R..."]])("after a battle: %s, %s", { timeout: 90_000 }, async (warbandId, plan) => {
     stage = new NullStage(1366, 633);
@@ -70,7 +74,7 @@ describe("nobody goes through anybody else or through things, as they are drawn"
     const chest = { name: "the chest", body: solidOf(surfaceOf(things!.meshesOf("chest")!)) };
     const fates = new Map(fought.map(({ id }, index) => [id, FATES[plan[index]!]]));
 
-    const overlaps = new Overlaps();
+    const [overlaps, slides] = [new Overlaps(), new Slides()];
     let frames = 0;
     const watch = async (doing: string, done: () => boolean) => {
       while (!done()) {
@@ -81,6 +85,7 @@ describe("nobody goes through anybody else or through things, as they are drawn"
           return present(id, one, !putDown && !STAYS_DOWN.has(fates.get(id)));
         });
         overlaps.look(`${doing}, frame ${frames}`, people, [chest]);
+        slides.look(`${doing}, frame ${frames}`, band!, shown.mock.lastCall![0]);
       }
     };
     const until = async (doing: string, told: Promise<unknown>) => {
@@ -100,6 +105,8 @@ describe("nobody goes through anybody else or through things, as they are drawn"
     await watch("everybody goes back", () => frames >= last);
     view.dispose();
     expect(overlaps.all).toEqual([]);
+    expect(slides.all).toEqual([]);
+    expect(slides.metres).toBeGreaterThan(GO_FAR);
   });
 
   it.each([["mad-megs-mob", 14, 3], ["landsknechts", 9, 0]])("as a team is picked: %s, %i with %i hurt", { timeout: 90_000 }, async (warbandId, many, hurtOnes) => {
@@ -127,15 +134,16 @@ describe("nobody goes through anybody else or through things, as they are drawn"
     await inHand.load(cast().flatMap(({ figure }) => figure.held));
     const benches = things!.names.filter((name) => name.startsWith("bench")).map((name) => ({ name, body: solidOf(surfaceOf(things!.meshesOf(name)!)) }));
 
-    const overlaps = new Overlaps();
+    const [overlaps, slides] = [new Overlaps(), new Slides()];
     const watch = async (doing: string, frames: number) => {
       for (let frame = 1; frame <= frames; frame += 1) {
         await stage.draw(1, FRAME);
+        slides.look(`${doing}, frame ${frame}`, people!, cast());
         if (frame % LOOKS_EVERY > 0) continue;
         const drawn = inHand.now(people!).map((one, index) => present(cast()[index]!.id, one));
         // Whoever is hurt sits on a bench.
         overlaps.look(`${doing}, frame ${frame}`, drawn.slice(0, fit), benches);
-        overlaps.look(`${doing}, frame ${frame} at ${(globalThis as any).NOW}`, drawn);
+        overlaps.look(`${doing}, frame ${frame}`, drawn);
       }
     };
     // Whoever stands in front is in the light.
@@ -157,5 +165,7 @@ describe("nobody goes through anybody else or through things, as they are drawn"
     await watchUntil("all go back", 0);
     view.dispose();
     expect(overlaps.all).toEqual([]);
+    expect(slides.all).toEqual([]);
+    expect(slides.metres).toBeGreaterThan(GO_FAR);
   });
 });

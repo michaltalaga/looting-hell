@@ -42,9 +42,6 @@ import { ThingRooms } from "./thingRooms";
 
 /** What somebody covers to the pointer, from the ground up: so tall, in metres, and this share of it wide. Whoever lies down covers their bed. */
 const TAKES = { standing: { tall: 1.85, wide: 0.62 }, low: { tall: 1.25, wide: 0.62 }, lying: { tall: 1, wide: 1.5 } } as const;
-/** So many of one figure may be on the move at once with each move flowing into the next; the moves of any more change at once. */
-const FLOWING = 8;
-
 /** So many who fell are carried home before the player's eyes at once; any more are where they belong already. */
 const MOST_CARRIED = 4;
 
@@ -169,7 +166,7 @@ export class CampStage implements Curtained {
         if (raised) hear({ type: "buildingRaised" });
       },
     }, still);
-    this.band = new CampBand(scene, library, this.drawing, FLOWING);
+    this.band = new CampBand(scene, library, this.drawing);
     const hasReady = (id: string, moves: readonly string[], isInSight: boolean) => {
       const figure = this.figures.get(id);
       return this.isMeasured && (!figure || this.band.hasReady(figure, moves, isInSight));

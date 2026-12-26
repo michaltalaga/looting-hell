@@ -20,7 +20,7 @@ import type { Room } from "../../battle/room/room";
 import type { CampFigure } from "../road/campLook";
 import type { Standing } from "../road/ground";
 import type { Pose } from "../road/poses";
-import { OWN_CLIPS, POSES, poseShown } from "../road/poses";
+import { OWN_CLIPS, plainly, POSES, poseShown } from "../road/poses";
 import { BEARERS_WALKS } from "../onFoot/carrying";
 import type { CampDress } from "./campDrawing";
 import { turnOf } from "./campModels";
@@ -43,6 +43,8 @@ const MIRRORED = Matrix.Scaling(-1, 1, 1);
 const SHADOW = { lift: 0.05, past: 0.5 } as const;
 /** How long one move takes to flow into the next, in seconds. */
 const FLOWS = 0.3;
+/** So many of one figure may be seen at once with each move flowing into the next; any more show the move that shows the most. */
+const FLOWING = 32;
 
 /** Someone in the camp: how they look, what they do and where. */
 export interface CastMember {
@@ -101,8 +103,6 @@ export class CampBand implements BandDrawn {
   private readonly strides = new Strides();
   private readonly batches = new Map<Mesh, InstanceBatch>();
   private readonly shadow: InstanceBatch | null;
-  /** How many may be seen at once whose moves flow. */
-  private readonly flowing: number;
   private readonly flows = new Map<string, Flow>();
   private readonly written = new Map<BakedBody, number>();
   private readonly work = new BitByBit();
@@ -116,11 +116,10 @@ export class CampBand implements BandDrawn {
   private posedBefore: ReadonlyMap<string, CampPose> = new Map();
   private time = 0;
 
-  constructor(scene: Scene, library: ModelLibrary, { footSpot, ...dress }: Pick<CampDress, "fighters" | "footSpot">, flowing = 0) {
+  constructor(scene: Scene, library: ModelLibrary, { footSpot, ...dress }: Pick<CampDress, "fighters" | "footSpot">) {
     this.scene = scene;
     this.library = library;
     this.dress = dress;
-    this.flowing = flowing;
     this.shadow = footSpot && new InstanceBatch(footSpot, { colours: false, settings: false });
   }
 
@@ -257,7 +256,12 @@ export class CampBand implements BandDrawn {
     const { figure, pose, flows } = member;
     const body = this.act(figure, pose.clip);
     if (!body || body === "waiting" || body.clips.size === 0) return null;
-    return (flows ? this.flown(member, body) : null) ?? this.asInClip(member, body);
+    const flown = flows ? this.flown(member, body) : null;
+    if (flown) return flown;
+    // Nobody's steps may be left out, or they would slide over the ground.
+    const plain = plainly(pose);
+    const steps = this.act(figure, plain.clip);
+    return steps && steps !== "waiting" ? this.asInClip({ ...member, pose: plain }, steps) : this.asInClip(member, body);
   }
 
   /** Whoever flowed into what they do goes on with it from there. */
@@ -353,7 +357,7 @@ export class CampBand implements BandDrawn {
       lent: lent && { groups: lent.animationGroups, after: HANDS_CLOSED },
       rates: RATES,
       leftOut: injuryMeshes(figure),
-      spare: stands ? this.flowing : 0,
+      spare: stands ? FLOWING : 0,
     });
     for (const { mesh } of body.parts) {
       // The same figure doing something else is drawn with instances of its own.

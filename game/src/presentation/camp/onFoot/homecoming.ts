@@ -54,6 +54,8 @@ const OFF_THE_BEDS = { x: -1.95, out: -0.35, turn: 0 } as const;
 export const TAKES = { blessing: 6.6, filling: 13 } as const;
 /** Those with a stretcher stop for whoever is to come too near to them within so many looks from now: longer than they take to stop, or to get all of the stretcher across somebody's way from where they stand. */
 const LOOKS_AHEAD = 4 * LOOKS;
+/** Once stopped, they go on only when the way will be free for this many looks more, or they would set off and stop again at every moment, their feet dragged along. */
+const GOES_ON = LOOKS;
 /** A bed nearer to a stretcher than this is that stretcher, in metres. */
 const SAME_PLACE = 0.2;
 const BEARERS = ["front", "rear"] as const;
@@ -245,7 +247,7 @@ export class Homecoming {
       carrying.letThrough();
       this.clearTheWay(carrying);
     }
-    const isToYield = !carrying.isThere && !this.isFree(carrying.ahead(LOOKS_AHEAD), index);
+    const isToYield = !carrying.isThere && !this.isFree(carrying.ahead(LOOKS_AHEAD + (carrying.isYielding ? GOES_ON : 0)), index);
     if (isToYield === carrying.isYielding) return;
     carrying.giveWay(isToYield);
     this.clearTheWay(carrying);

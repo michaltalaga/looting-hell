@@ -14,6 +14,7 @@ import { building, fighter } from "../presentation/camp/campFixtures";
 import { campStageOf } from "../support/campStages";
 import type { Present } from "../support/overlaps";
 import { Overlaps, present } from "../support/overlaps";
+import { Slides } from "../support/slides";
 import type { Solid } from "../support/solids";
 import { DrawnBand, solidOf, surfaceOf } from "../support/solids";
 
@@ -33,6 +34,8 @@ const RISING: ReadonlySet<string> = new Set(BED_MOVES);
 /** The bridge's deck is trodden on: only what stands higher over it than this is in anybody's way, in metres. */
 const SOLES = 0.12;
 const ASPECT = 1;
+/** All of them together go at least so far, in metres. */
+const GO_FAR = 50;
 
 let scene: Scene;
 let library: ModelLibrary;
@@ -50,13 +53,13 @@ const clipOf = ({ pose }: CastMember) => (pose.clip === POSES.tend.clip ? pose.c
 const isOnTheirFeet = ({ pose }: CastMember) => !isLow(pose) && !isLying(pose);
 const isTending = (one: string, other: string) => [one, other].some((who) => who.endsWith("(tend)")) && [one, other].some((who) => !who.endsWith("(walk)"));
 
-describe("nobody who goes somewhere in the camp goes through anybody or anything", () => {
+describe("nobody who goes somewhere in the camp goes through anybody or anything, or slides over the ground", () => {
   it.each(LOOTING_HELL.warbandTypes)("$id, as some are hurt, buildings go up whose keepers come in, and the hurt get well", { timeout: 200_000 }, async ({ id: warbandId, recruits }) => {
     const shown = vi.spyOn(CampBand.prototype, "show");
     const cast = () => shown.mock.lastCall![0];
     const { stage, plan, improvements } = campStageOf(warbandId, scene, library, false);
     const inHand = new DrawnBand(library);
-    const overlaps = new Overlaps();
+    const [overlaps, slides] = [new Overlaps(), new Slides()];
     const campWith = (hurt: number, level: number): CampSceneModel => ({
       buildings: improvements.map(({ id }) => building(id, level)),
       band: Array.from({ length: BAND }, (_, index) => fighter(`f${index}`, { recruitId: recruits[index % recruits.length]!.id, leader: index === 0, recovering: index > 0 && index <= hurt })),
@@ -104,6 +107,7 @@ describe("nobody who goes somewhere in the camp goes through anybody or anything
           setTimeout(resolve, 0);
         });
         stage.update(LOOK, ASPECT, true);
+        slides.look(`${when}, after ${now.toFixed(1)} s`, stage.band, cast());
         if (stage.walkers.length > 0) lookAt(`${when}, after ${now.toFixed(1)} s`, new Set(stage.walkers.map(({ id }) => id)), things);
       }
       expect(isEverybodyThere(), when).toBe(true);
@@ -114,5 +118,7 @@ describe("nobody who goes somewhere in the camp goes through anybody or anything
     await goOnTo("buildings go up", campWith(HURT, 1), true);
     await goOnTo("all are well", campWith(0, 1), true);
     expect(overlaps.all).toEqual([]);
+    expect(slides.all).toEqual([]);
+    expect(slides.metres).toBeGreaterThan(GO_FAR);
   });
 });

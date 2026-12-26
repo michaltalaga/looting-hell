@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { hearCameraKeys, HeldKeys } from "../../../../src/presentation/dom/cameraKeys";
+import { hearHeldKeys, HeldKeys } from "../../../../src/presentation/dom/cameraKeys";
+
+/** A key that does something for as long as it is held. */
+const HOLD = "AltLeft";
 
 let keys: HeldKeys;
 let stop: () => void;
@@ -10,7 +13,7 @@ const letGo = (code: string) => document.body.dispatchEvent(new KeyboardEvent("k
 
 beforeEach(() => {
   keys = new HeldKeys();
-  stop = hearCameraKeys(window, keys);
+  stop = hearHeldKeys(keys, { view: window, holdable: () => [HOLD] });
 });
 afterEach(() => {
   stop();
@@ -55,5 +58,22 @@ describe("the camera's keys", () => {
     press("KeyD");
     window.dispatchEvent(new Event("blur"));
     expect(keys.takeMove()).toBeNull();
+  });
+});
+
+describe("a key that does something while held", () => {
+  it("is heard wherever on the page the player was last, a slider too", () => {
+    const volume = document.body.appendChild(document.createElement("input"));
+    volume.type = "range";
+    press(HOLD, volume, { altKey: true });
+    expect(keys.isHeld(HOLD)).toBe(true);
+    letGo(HOLD);
+    expect(keys.isHeld(HOLD)).toBe(false);
+  });
+
+  it("leaves the camera's keys their use, and the browser none of it", () => {
+    press(HOLD, document.body, { altKey: true });
+    expect(press("ArrowLeft", document.body, { altKey: true, cancelable: true })).toBe(false);
+    expect(keys.takeMove()?.right).toBe(-1);
   });
 });
