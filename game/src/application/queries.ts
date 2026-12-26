@@ -138,5 +138,5 @@ export function encounterOf(context: CampaignContext, mission: MissionDefinition
     }));
   });
   const fighters: RosterFighter[] = guards.map(({ id, name, recruitId, stats, equipment }) => ({ id, name, recruitId, stats, equipment }));
-  return { name: mission.name, opposition: { name: mission.guards.name, rating: context.ruleset.rating.rate(guards), fighters }, terrains: mission.terrains ?? [] };
+  return { name: mission.name, opposition: { name: mission.guards.name, rating: context.ruleset.rating.rate(guards), fighters }, terrains: mission.terrains ?? [], ...(mission.size ? { size: mission.size } : {}) };
 }

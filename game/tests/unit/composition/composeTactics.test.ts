@@ -48,6 +48,19 @@ describe("a mission fought on the board", () => {
     expect(met).toEqual(new Set(mission.terrains));
   });
 
+  it("is fought on a battlefield of the size it names, or as small as its kind is by itself", () => {
+    const { sizes, terrains } = LOOTING_HELL.battlefield!;
+    const roomIn = (size: string | undefined) => {
+      const { board } = open({ ...encounterOf(ctx, LOOTING_HELL.missions[0]!), size }).battle.state.battle;
+      return { width: board.width, depth: board.depth, own: terrains.find(({ id }) => id === board.terrainId)!.size };
+    };
+    const { own, ...small } = roomIn(undefined);
+    expect(small).toEqual(own);
+    const depths = [small, ...sizes!.map(({ id }) => roomIn(id))].map(({ depth }) => depth);
+    expect(depths).toEqual([...new Set(depths)].sort((a, b) => a - b));
+    expect(depths).toHaveLength(sizes!.length + 1);
+  });
+
   it("may be fought anywhere when it names no battlefield", () => {
     const encounter = { ...encounterOf(ctx, LOOTING_HELL.missions[0]!), terrains: [] };
     expect(new Set(SEEDS.map((seed) => open(encounter, seed).battle.state.battle.board.terrainId)).size).toBeGreaterThan(1);

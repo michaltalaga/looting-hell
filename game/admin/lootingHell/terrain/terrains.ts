@@ -67,7 +67,7 @@ export const TERRAINS: Collection = {
       { kind: "text", key: "id", label: "Id", hidden: true },
       { kind: "text", key: "name", label: "Name" },
       { kind: "choice", key: "layout", label: "Layout", options: LAYOUTS },
-      { kind: "group", key: "size", label: "Size (m)", advanced: true, fields: [{ kind: "number", key: "width", label: "Width", min: 1, max: MAX_BOARD_METRES }, { kind: "number", key: "depth", label: "Depth", min: 1, max: MAX_BOARD_METRES }] },
+      { kind: "group", key: "size", label: "Own size, which the props are counted for (m)", advanced: true, fields: [{ kind: "number", key: "width", label: "Width", min: 1, max: MAX_BOARD_METRES }, { kind: "number", key: "depth", label: "Depth", min: 1, max: MAX_BOARD_METRES }] },
       { kind: "choice", key: "soil", label: "Ground", options: SOILS },
       PLACE_SOUND,
       { kind: "color", key: "ground", label: "Ground colour", advanced: true },

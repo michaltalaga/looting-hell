@@ -590,6 +590,13 @@ describe("queries", () => {
     expect(chosenMission(ctx, older)?.id).toBe(firstMission(ctx, camp).id);
   });
 
+  it("names a battlefield's size only where the mission does", () => {
+    const mission = firstMission(ctx, camp);
+    expect(encounterOf(ctx, { ...mission, size: "large" }).size).toBe("large");
+    const { size: _none, ...without } = mission;
+    expect(encounterOf(ctx, without)).not.toHaveProperty("size");
+  });
+
   it("sends a mission's guards into battle, rated as the warband is", () => {
     const mission = firstMission(ctx, camp);
     const { name, opposition, terrains } = encounterOf(ctx, mission);

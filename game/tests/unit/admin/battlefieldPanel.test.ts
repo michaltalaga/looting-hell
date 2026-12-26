@@ -9,6 +9,7 @@ import { composeBattlefield } from "../../../src/composition/composeBattlefield.
 import type { TacticalHighlights } from "../../../src/application/battle/tactics/tacticalBattle.ts";
 import type { Board } from "../../../src/domain/battle/board.ts";
 import type { GridSpace } from "../../../src/domain/battle/ports/gridSpace.ts";
+import type { FieldSize } from "../../../src/domain/model/battlefield.ts";
 import { SeededRandom } from "../../../src/infrastructure/random/seededRandom.ts";
 import type { BoardLook } from "../../../src/presentation/battle/boardLook.ts";
 import type { GridStage, StageFrame } from "../../../src/presentation/battle/boardStage.ts";
@@ -19,6 +20,7 @@ import { FULL, pressVersion, twoVersions } from "./stage/fakeVersions.ts";
 /** Longer than the panel waits after an edit before it makes the battlefield anew. */
 const AFTER_EDITS = 1000;
 const HUTS: JsonObject = { prop: "hut", count: { min: 2, max: 2 }, place: "scatter" };
+const LARGE: FieldSize = { id: "large", name: "Large", across: 30, along: 40 };
 const crates = (count: number): JsonObject => ({ prop: "crate", count: { min: count, max: count }, place: "scatter" });
 
 /** A look that draws nothing, but keeps the boards it was given and whether it was taken down. */
@@ -96,7 +98,8 @@ beforeEach(() => {
       engine.runRenderLoop = (draw) => (frame = draw);
       return engine;
     },
-    make: (terrain, props, number) => composeBattlefield(terrain, props, new SeededRandom(number)),
+    sizes: [LARGE],
+    make: (terrain, props, number, size) => composeBattlefield(terrain, props, new SeededRandom(number), size),
     looks: () => (version) => (version.pixelArt ? looks.pixel : looks.full),
     versions,
   });
@@ -206,6 +209,18 @@ describe("a battlefield's preview", () => {
     expect(lit("pixel").closed).toEqual(space.closed);
     press("Blocked hexes");
     expect([lit("pixel").open, lit("pixel").closed]).toEqual([[], []]);
+  });
+
+  it("shows the kind in another size when that is picked, more of its props on it, and in its own again", () => {
+    press("Next");
+    const [own, numberBefore] = [shownIn("full"), number()];
+    press(LARGE.name);
+    const large = shownIn("full");
+    expect(large.depth).toBeGreaterThan(own.depth);
+    expect(large.pieces.length).toBeGreaterThan(own.pieces.length);
+    expect(number()).toBe(numberBefore);
+    press("Small");
+    expect(shownIn("full")).toEqual(own);
   });
 
   it("says it is loading until everything on it is drawn", () => {

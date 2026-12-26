@@ -1,12 +1,15 @@
 import type { Footprint } from "../../domain/battle/footprint";
 import { distanceTo } from "../../domain/battle/footprint";
 import type { Point } from "../../domain/battle/point";
+import type { FieldRoom, FieldSize } from "../../domain/model/battlefield";
 
 const SQRT3 = Math.sqrt(3);
 /** Metres from a hex's centre to each of its corners. */
 export const HEX_SIZE = 0.95;
 /** How near what stands on the board may come to a hex's centre before the whole hex counts as taken, in metres: about as far as a fighter standing there reaches. */
 const FIGHTER_ROOM = 0.35;
+/** How much ground is left beyond the outermost hexes on each side of a board made for a number of them, in metres. */
+const RIM = 0.3;
 /** The six neighbours of a hex, as steps of its axial coordinates. */
 const DIRECTIONS = [
   [1, 0],
@@ -87,6 +90,11 @@ export class HexLattice {
     const steps = Array.from({ length: 2 * reach + 1 }, (_, step) => step - reach);
     return steps.flatMap((dq) => steps.map((dr) => ({ q: middle.q + dq, r: middle.r + dr }))).filter((hex) => distanceTo(footing, this.centreOf(hex)) < FIGHTER_ROOM);
   }
+}
+
+/** The ground a board needs to hold this many hexes and no more: `across` in each row, and `along` rows. */
+export function roomForHexes({ across, along }: Pick<FieldSize, "across" | "along">, size = HEX_SIZE): FieldRoom {
+  return { width: SQRT3 * size * (across + 0.5) + 2 * RIM, depth: 2 * size + 1.5 * size * (along - 1) + 2 * RIM };
 }
 
 /** The hex nearest to fractional axial coordinates (rounding in cube coordinates). */

@@ -3,10 +3,12 @@ import type { Board } from "../domain/battle/board";
 import type { BoardGenerator } from "../domain/battle/ports/boardMaking";
 import type { GridSpace } from "../domain/battle/ports/gridSpace";
 import type { Theme } from "../domain/model/theme";
-import type { BattlefieldContent } from "../domain/model/battlefield";
-import { HexLattice } from "../rules/battle/hexLattice";
+import type { BattlefieldContent, FieldSize, TerrainType } from "../domain/model/battlefield";
+import { HexLattice, roomForHexes } from "../rules/battle/hexLattice";
 import { HexSeating } from "../rules/battle/hexSeating";
 import { HexSpace } from "../rules/battle/hexSpace";
+import type { Growth } from "../rules/battlefield/grownTerrain";
+import { BY_AREA, BY_RIM, BY_ROW, BY_WIDTH, grownTerrain } from "../rules/battlefield/grownTerrain";
 import type { BoardMakers } from "../rules/battlefield/layoutBoardGenerator";
 import { LayoutBoardGenerator } from "../rules/battlefield/layoutBoardGenerator";
 import { CAVE_LAYOUT, OPEN_LAYOUT, SQUARE_LAYOUT, STREET_LAYOUT } from "../rules/battlefield/layouts";
@@ -18,6 +20,9 @@ const LAYOUTS = { open: OPEN_LAYOUT, street: STREET_LAYOUT, square: SQUARE_LAYOU
 /** The ways of placing props terrain types may name. */
 const PLACEMENTS = { scatter, rows, edges, clusters, across };
 
+/** How many more pieces each of them puts down on larger ground. */
+const GROWTHS: Readonly<Record<keyof typeof PLACEMENTS, Growth>> = { scatter: BY_AREA, clusters: BY_AREA, rows: BY_ROW, edges: BY_RIM, across: BY_WIDTH };
+
 /** The cells a board is fought on: the same ones its ways across are found in while it is made. */
 export const gridOf = (board: Pick<Board, "width" | "depth" | "obstacles">): GridSpace => new HexSpace(board);
 
@@ -28,6 +33,14 @@ const MAKERS: BoardMakers = { layouts: LAYOUTS, placements: PLACEMENTS, requirem
 export function boardsOf(battlefield: BattlefieldContent): { readonly generator: BoardGenerator } | { readonly problems: readonly string[] } {
   const problems = battlefieldProblems(battlefield, new Set(Object.keys(LAYOUTS)), new Set(Object.keys(PLACEMENTS)));
   return problems.length > 0 ? { problems } : { generator: new LayoutBoardGenerator(MAKERS) };
+}
+
+/** A terrain made in this size, or in its own without one. Its layout and ways of placing must be ones the game has. */
+export function inSize(terrain: TerrainType, size: FieldSize | undefined): TerrainType {
+  if (!size) return terrain;
+  const room = roomForHexes(size);
+  const { rowsAlong } = LAYOUTS[terrain.layout as keyof typeof LAYOUTS].plan(room);
+  return grownTerrain(terrain, room, ({ place }) => GROWTHS[place as keyof typeof PLACEMENTS](terrain.size, room, rowsAlong));
 }
 
 /** The theme's battlefield content and what makes its boards, once checked. */

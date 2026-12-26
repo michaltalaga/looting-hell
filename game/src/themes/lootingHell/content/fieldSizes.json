@@ -1,0 +1,14 @@
+[
+  {
+    "id": "medium",
+    "name": "Medium",
+    "across": 22,
+    "along": 30
+  },
+  {
+    "id": "large",
+    "name": "Large",
+    "across": 30,
+    "along": 40
+  }
+]
