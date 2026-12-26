@@ -272,7 +272,7 @@ test.describe("on the computer that serves the game", () => {
   });
 
   test("a fighter given death by hand is buried in the cemetery, where the grave opens their card, and rises from it once brought back", async ({ page }) => {
-    // They lie in their grave at once: on the way there, carried, what is picked is the stretcher, which the test below watches.
+    // They lie in their grave at once: how they are carried there the test below watches.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await openCamp(page);
     const fighter = scene(page).locator("[data-fighter]").last();
@@ -328,20 +328,29 @@ test("a band comes home from a battle out of the gate of Hell, whoever died carr
   const others = band(page).filter({ visible: true });
   await expect(others.first()).toBeInViewport(WALKED);
   const first = band(page).and(page.locator(`[data-fighter="${await others.first().getAttribute("data-fighter")}"]`));
-  const dead = scene(page).locator(`[data-grave="${id}"]`);
+  const [dead, grave] = [scene(page).locator(`[data-body="${id}"]`), scene(page).locator(`[data-grave="${id}"]`)];
   const setOut = await downTheScreen(first);
   await expect.poll(() => downTheScreen(first), WALKED).toBeGreaterThan(setOut + CARRIED_ON);
   await expect(dead).toBeInViewport(WALKED);
   const atTheGate = await downTheScreen(dead);
   await expect.poll(() => downTheScreen(dead), WALKED).toBeGreaterThan(atTheGate + CARRIED_ON);
+  // The grave dug for them can be pointed at, and lights up, while they are still on their way there.
+  await scene(page).getByRole("button", { name: "Go to the cemetery" }).click();
+  await expect(covering(page, `grave ${id}`)).toBeInViewport(WALKED);
+  await atRest(grave);
+  await grave.hover();
+  await expect(covering(page, `grave ${id}`)).toHaveClass(/pointed/);
+  await expect(dead).toBeAttached();
+  await scene(page).getByRole("button", { name: "Back to the camp" }).click();
   // Nothing in the camp waits for them.
   await house(page, "bonesetters-tent").click();
   await expect(card(page, "bonesetters-tent")).toBeVisible();
 
   await page.reload();
   await expect(scene(page)).toHaveAttribute("data-state", "ready", LOADED);
-  await expect(dead).toBeAttached();
-  await expect(dead).not.toBeInViewport();
+  await expect(dead).toHaveCount(0);
+  await expect(grave).toBeAttached();
+  await expect(grave).not.toBeInViewport();
   expect(await downTheScreen(first)).toBeGreaterThan(setOut + BACK_IN_CAMP);
 });
 

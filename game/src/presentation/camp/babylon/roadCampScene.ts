@@ -58,6 +58,8 @@ const MIDDLE = 1;
 /** How fast held keys move the viewer: over the ground, in a second, this share of how far off what they look at is; to the sides, in radians a second; and nearer, in notches of a wheel a second. */
 const BY_KEYS = { move: 0.8, turn: 1.2, nearer: 5 } as const;
 const MS = 1000;
+/** What the names of the dead begin with among what can be picked, for as long as they are seen on the way to their graves. */
+const BODY = "body ";
 
 /**
  * The camp in 3D: the band gathered in front, and beyond the bridge the road climbing past the buildings to the gate
@@ -72,16 +74,19 @@ export function roadCampScene(drawnWith: CampDrawnWith): CampSceneMaker {
 /** Something the player can pick: its button, and the ring that shows it picked. The thing itself is covered too, in its own outline, to be pointed at and clicked anywhere, and to light up. */
 interface Pickable extends Ringed {
   readonly target: CampTarget;
+  /** The points of it furthest out on every side: what it covers, from wherever it is seen. */
+  readonly outline: (stage: CampStage) => readonly Vector3[];
   readonly button: HTMLButtonElement;
   readonly covering: HTMLElement;
 }
 
-/** Somebody on their feet in the camp: one of the band, or a villager. */
+/** Somebody seen in the camp: one of the band, a villager, or one of the dead who is carried to their grave. */
 interface Person {
   readonly kind: "fighter" | "villager";
   readonly id: string;
   readonly name: string;
   readonly role: string;
+  readonly isDead: boolean;
 }
 
 /** The viewer before the mission board, on the way there or on the way back. */
@@ -133,7 +138,8 @@ class RoadCampScene implements CampScene {
   private goal: { readonly pointer: PointerPlace; readonly spot: Vector3 | null } | null = null;
   /** Whether the player has seen the camp since they last came to it: only then does anybody walk. */
   private isLookedAt = false;
-  private pointed: CampTarget | null = null;
+  /** The name of what is pointed at among what can be picked: one of the dead may be there twice, in their grave and on the way to it. */
+  private pointed: string | null = null;
   /** Whether everything that can be picked is lit up, as the player asks for it with a key held. */
   private isAllLit = false;
   private stale = true;
@@ -222,12 +228,7 @@ class RoadCampScene implements CampScene {
     this.showSigns(stage);
     this.showHire(pointAt(this.look.gathering.hire, groundUnderfoot(plan, this.look.gathering.hire)));
     this.showBoard(plan, model);
-    for (const [name, { button, covering }] of this.pickables) {
-      if (present.has(name)) continue;
-      this.overlay.take(button);
-      this.overlay.take(covering);
-      this.pickables.delete(name);
-    }
+    this.keepOnly((name) => present.has(name));
     this.markPicked();
     this.followPicked(new Map([...bound, ...graves.map(({ id, ground }) => [id, ground] as const)]), [...places, ...graves]);
     this.stale = true;
@@ -269,8 +270,21 @@ class RoadCampScene implements CampScene {
     if (place) this.stage?.camera.see(place.ground);
   }
 
-  /** Keeps the buttons and rings of those on the move with them, and the viewer with the one they go with. */
+  /** Takes away what can no longer be picked. */
+  private keepOnly(isThere: (name: string) => boolean): void {
+    for (const [name, { button, covering }] of this.pickables) {
+      if (isThere(name)) continue;
+      this.overlay.take(button);
+      this.overlay.take(covering);
+      this.pickables.delete(name);
+      if (this.pointed === name) this.pointed = null;
+    }
+  }
+
+  /** Keeps the buttons and rings of those on the move with them, and the viewer with the one they go with. The dead are on the move for as long as they are seen. */
   private goWith(walkers: readonly PersonsPlace[]): void {
+    const seen = new Set(walkers.map(({ id }) => this.nameOf(id)));
+    this.keepOnly((name) => !name.startsWith(BODY) || seen.has(name));
     if (walkers.length === 0) return;
     for (const place of walkers) {
       // One who has only now come out of the gate of Hell has no button yet.
@@ -384,8 +398,8 @@ class RoadCampScene implements CampScene {
       const top = stage.sites.topOf(plot.id);
       if (button && top !== null) this.overlay.lay(button, new Vector3(plot.x, top + PLATE_ABOVE, plot.z), 0);
     }
-    for (const { target, covering } of this.pickables.values()) {
-      this.overlay.cover(covering, stage.outlineOf(target));
+    for (const { target, covering, outline } of this.pickables.values()) {
+      this.overlay.cover(covering, outline(stage));
       covering.classList.toggle("unlit", !stage.lightsUp(target));
     }
     this.overlay.arrange(stage.camera.camera, this.element.clientWidth, this.element.clientHeight);
@@ -435,14 +449,15 @@ class RoadCampScene implements CampScene {
 
   /** What is seen at a place in the window: whoever stands there, or the nearest of all that does, but not the ground seen through a building. */
   private spotAt(pointer: PointerPlace): Vector3 | null {
-    const { stage, pointed } = this;
-    const pickable = this.pickableOf(pointed);
-    if (pickable && pointed?.kind !== "building") return pickable.at.add(new Vector3(0, MIDDLE, 0));
+    const { stage } = this;
+    const pickable = this.pointed === null ? undefined : this.pickables.get(this.pointed);
+    const building = pickable?.target.kind === "building" ? pickable.target.id : null;
+    if (pickable && building === null) return pickable.at.add(new Vector3(0, MIDDLE, 0));
     const seen = stage?.firstSeen(stage.camera.rayThrough(this.pointOf(pointer))) ?? null;
-    if (!pickable || pointed?.kind !== "building") return seen;
+    if (!pickable || building === null) return seen;
     const isOfIt = seen !== null && Math.hypot(seen.x - pickable.at.x, seen.z - pickable.at.z) < pickable.ring / 2;
     if (isOfIt) return seen;
-    const top = stage?.sites.topOf(pointed.id) ?? pickable.at.y;
+    const top = stage?.sites.topOf(building) ?? pickable.at.y;
     return new Vector3(pickable.at.x, (pickable.at.y + top) / 2, pickable.at.z);
   }
 
@@ -479,28 +494,32 @@ class RoadCampScene implements CampScene {
     }
   }
 
-  /** Shows somebody where they are; one of the dead on the way to their grave is pointed at by its button. */
+  /** Shows somebody where they are. */
   private showPerson(place: PersonsPlace): void {
     const person = this.whoIs(place.id);
-    if (!person) return this.layPerson(place);
-    const { kind, id, name, role } = person;
-    const button = this.pickable(this.nameOf(id), { kind, id }, "camp-figure-button", `${name}, ${role}`, place.ground, RING.person, { [`data-${kind}`]: id, "data-focus": `${kind}:${id}` });
+    if (!person) return;
+    const { kind, id, name, role, isDead } = person;
+    const as = isDead ? "body" : kind;
+    const button = this.pickable(this.nameOf(id), { kind, id }, "camp-figure-button", isDead ? `The body of ${name}, ${role}` : `${name}, ${role}`, place.ground, RING.person, { [`data-${as}`]: id, "data-focus": `${as}:${id}` });
     button.replaceChildren(el("span", { className: "plate" }, name, kind === "villager" && el("span", { className: "plate-trade" }, role)));
     this.layPerson(place);
   }
 
-  /** What somebody is called among what can be picked: the dead are picked by their graves. */
+  /** What somebody who is seen is called among what can be picked. The dead have their graves there too, as those may be far from where they are carried yet. */
   private nameOf(id: string): string {
     if (this.look.villager(id)) return `villager ${id}`;
-    return `${this.model?.dead.some((fighter) => fighter.id === id) ? "grave" : "fighter"} ${id}`;
+    return this.isDead(id) ? `${BODY}${id}` : `fighter ${id}`;
   }
 
-  /** Who somebody alive is; null for the dead. */
+  private isDead(id: string): boolean {
+    return this.model?.dead.some((fighter) => fighter.id === id) ?? false;
+  }
+
   private whoIs(id: string): Person | null {
-    const fighter = this.model?.band.find((member) => member.id === id);
-    if (fighter) return { kind: "fighter", id, name: fighter.figure.name, role: fighter.figure.role };
+    const fighter = [...(this.model?.band ?? []), ...(this.model?.dead ?? [])].find((member) => member.id === id);
+    if (fighter) return { kind: "fighter", id, name: fighter.figure.name, role: fighter.figure.role, isDead: this.isDead(id) };
     const villager = this.look.villager(id);
-    return villager && { kind: "villager", id, name: villager.name, role: villager.trade };
+    return villager && { kind: "villager", id, name: villager.name, role: villager.trade, isDead: false };
   }
 
   /** Lays somebody's button and ring where they are. */
@@ -516,7 +535,7 @@ class RoadCampScene implements CampScene {
     const fighter = this.model?.dead.find((candidate) => candidate.id === id);
     if (!fighter) return;
     const { name, role } = fighter.figure;
-    const button = this.pickable(`grave ${id}`, { kind: "fighter", id }, "camp-figure-button", `The grave of ${name}, ${role}`, ground, RING.grave, { "data-grave": id, "data-focus": `fighter:${id}` });
+    const button = this.pickable(`grave ${id}`, { kind: "fighter", id }, "camp-figure-button", `The grave of ${name}, ${role}`, ground, RING.grave, { "data-grave": id, "data-focus": `fighter:${id}` }, (stage) => stage.graveOutlineOf(id));
     button.replaceChildren(el("span", { className: "plate" }, name));
     this.overlay.lay(button, ground.add(new Vector3(0, 0, -GRAVE.before)), GRAVE.tall, GRAVE.wide);
   }
@@ -566,42 +585,42 @@ class RoadCampScene implements CampScene {
   }
 
   /** The button of something that can be picked, made the first time; where it stands may change. */
-  private pickable(name: string, target: CampTarget, className: string, label: string, at: Vector3, ring: number, attrs: Readonly<Record<string, string>>): HTMLButtonElement {
+  private pickable(name: string, target: CampTarget, className: string, label: string, at: Vector3, ring: number, attrs: Readonly<Record<string, string>>, outline: Pickable["outline"] = (stage) => stage.outlineOf(target)): HTMLButtonElement {
     const before = this.pickables.get(name);
-    const button = before?.button ?? this.pointable(el("button", { className, attrs: { type: "button", ...attrs }, onClick: () => this.pick(target) }), target);
+    const button = before?.button ?? this.pointable(el("button", { className, attrs: { type: "button", ...attrs }, onClick: () => this.pick(target) }), name);
     const covering = before?.covering ?? this.coveringOf(name, target);
     button.setAttribute("aria-label", label);
     const isVillager = target.kind === "villager";
     for (const { classList } of [button, covering]) classList.toggle("villager", isVillager);
-    this.pickables.set(name, { target, button, covering, at, ring, ...(isVillager && { colour: RING_COLOURS.villager }) });
+    this.pickables.set(name, { target, outline, button, covering, at, ring, ...(isVillager && { colour: RING_COLOURS.villager }) });
     return button;
   }
 
   /** What covers a thing in the picture; a keyboard and a screen reader have its button. */
   private coveringOf(name: string, target: CampTarget): HTMLElement {
-    return this.pointable(el("div", { className: "camp-covering", attrs: { "aria-hidden": "true", "data-covers": name }, onClick: () => this.pick(target) }), target);
+    return this.pointable(el("div", { className: "camp-covering", attrs: { "aria-hidden": "true", "data-covers": name }, onClick: () => this.pick(target) }), name);
   }
 
-  /** Shows what an element stands for as pointed at while the pointer is over it. */
-  private pointable<E extends HTMLElement>(element: E, target: CampTarget): E {
-    const point = (to: CampTarget | null) => () => {
+  /** Shows what an element stands for, by its name among what can be picked, as pointed at while the pointer is over it. */
+  private pointable<E extends HTMLElement>(element: E, name: string): E {
+    const point = (to: string | null) => () => {
       this.pointed = to;
       this.markPicked();
       // Whoever is pointed at may hold themselves otherwise than when they were covered last.
       this.stale = true;
     };
-    element.addEventListener("pointerenter", point(target));
+    element.addEventListener("pointerenter", point(name));
     element.addEventListener("pointerleave", point(null));
     return element;
   }
 
   private markPicked(): void {
     const selected = this.model?.selected ?? null;
-    for (const { target, button, covering } of this.pickables.values()) {
+    for (const [name, { target, button, covering }] of this.pickables) {
       const picked = isSameTarget(target, selected);
       for (const { classList } of [button, covering]) {
         classList.toggle("selected", picked);
-        classList.toggle("pointed", isSameTarget(target, this.pointed));
+        classList.toggle("pointed", name === this.pointed);
       }
       button.setAttribute("aria-pressed", String(picked));
     }
@@ -611,10 +630,7 @@ class RoadCampScene implements CampScene {
   /** Only what is picked has a ring: what is pointed at lights up, and that is enough. */
   private ringPicked(): void {
     const selected = this.model?.selected ?? null;
-    this.stage?.ring(this.pickableOf(selected));
-  }
-
-  private pickableOf(target: CampTarget | null): Pickable | null {
-    return [...this.pickables.values()].find((pickable) => target !== null && isSameTarget(pickable.target, target)) ?? null;
+    // One of the dead who is still carried has it round their grave, which came first.
+    this.stage?.ring([...this.pickables.values()].find(({ target }) => isSameTarget(target, selected)) ?? null);
   }
 }

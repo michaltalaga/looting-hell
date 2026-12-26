@@ -495,21 +495,48 @@ describe.each([["ordinary 3D", smoothArt], ["pixel art", pixelArt(3)]])("the cam
       await draw();
       expect(scene.element.dataset["state"]).toBe("ready");
       await draw(200);
-      const [hurt, dead] = [buttonOf("b"), at('[data-grave="x"]').style.transform];
+      const [hurt, dead] = [buttonOf("b"), at('[data-body="x"]').style.transform];
       await draw(5);
       expect(buttonOf("b")).not.toBe(hurt);
-      expect(at('[data-grave="x"]').style.transform).not.toBe(dead);
+      expect(at('[data-body="x"]').style.transform).not.toBe(dead);
       expect(beds()).toBe(0);
-      at('[data-grave="x"]').click();
+      at('[data-body="x"]').click();
       expect(picks).toEqual([{ kind: "fighter", id: "x" }]);
       const before = camera().position.clone();
       scene.show({ ...all, selected: { kind: "fighter", id: "x" } });
       await draw(3);
       expect(Vector3.Distance(camera().position, before)).toBeLessThan(0.01);
-      await stage.draw(FUNERAL.frames, FUNERAL.each);
-      const [lies, lying] = [buttonOf("b"), at('[data-grave="x"]').style.transform];
+      await expect.poll(async () => {
+        await stage.draw(FUNERAL.frames / 7, FUNERAL.each);
+        return scene.element.querySelector("[data-body]");
+      }, { interval: 1 }).toBeNull();
+      const lies = buttonOf("b");
       await draw(20);
-      expect([buttonOf("b"), at('[data-grave="x"]').style.transform]).toEqual([lies, lying]);
+      expect(buttonOf("b")).toBe(lies);
+    });
+
+    it("has a new grave light up from when it is dug until its owner lies there, and the body on its way as well, each when it is pointed at", async () => {
+      const all = { ...FELL, lastBattle: { ...FELL.lastBattle, team: [...FELL.lastBattle.team, "e"] } };
+      scene.show(all);
+      await draw(200);
+      const placeOfGrave = at('[data-grave="x"]').style.transform;
+      let carried = 0;
+      const isCarried = () => scene.element.querySelector("[data-body]") !== null;
+      for (let look = 0; look < 50 && isCarried(); look += 1) {
+        await stage.draw(FUNERAL.frames / 14, FUNERAL.each);
+        const lit = ["grave x", "body x"].filter((name) => {
+          const covering = scene.element.querySelector<HTMLElement>(`[data-covers="${name}"]`);
+          covering?.dispatchEvent(new Event("pointerenter"));
+          const isLit = covering !== null && covering.style.display === "" && covering.classList.contains("pointed");
+          covering?.dispatchEvent(new Event("pointerleave"));
+          return isLit;
+        });
+        expect(lit[0]).toBe("grave x");
+        if (lit.length === 2) carried += 1;
+        expect(at('[data-grave="x"]').style.transform).toBe(placeOfGrave);
+      }
+      expect(carried).toBeGreaterThan(1);
+      expect(isCarried()).toBe(false);
     });
 
     it("has a grave dug for each who fell, and nothing put up on any before they lie there", async () => {

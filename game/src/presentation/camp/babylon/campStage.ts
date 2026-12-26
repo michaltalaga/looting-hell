@@ -247,18 +247,18 @@ export class CampStage implements Curtained {
         return this.sites.outlineOf(target.id);
       case "missions":
         return this.boardName === null ? [] : this.models.outlineOf(this.boardName);
-      case "fighter": {
-        const grave = this.graves.get(target.id);
-        if (grave) return this.models.outlineOf(grave.of, grave.copy);
-        const body = this.band.roomOf(target.id);
-        // One of the dead who can't be seen lies in their open grave, or isn't there yet.
-        return body.length > 0 ? body : this.dug.outlineOf(this.dead.findIndex(({ id }) => id === target.id));
-      }
+      case "fighter":
       case "villager":
         return this.band.roomOf(target.id);
       case "hire":
         return [];
     }
+  }
+
+  /** The same of the grave of one of the dead, from when it is dug. */
+  graveOutlineOf(id: string): readonly Vector3[] {
+    const grave = this.graves.get(id);
+    return grave ? this.models.outlineOf(grave.of, grave.copy) : this.dug.outlineOf(this.dead.findIndex((fighter) => fighter.id === id));
   }
 
   /**
