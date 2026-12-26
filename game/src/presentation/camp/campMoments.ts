@@ -1,5 +1,5 @@
-/** The ways pieces of a building go up, as `pipeline/camp/raising.py` names them: stone and great bones rise out of the ground, a wall's dark lining goes up behind its boards, posts are stood up, beams let down into place, boards knocked on, a tent's cloth hauled up, other cloth let down from its top, small things set down and fires lit. */
-export const WAYS = ["rise", "line", "stand", "lower", "knock", "hoist", "unroll", "set", "kindle"] as const;
+/** The ways pieces of a building, or of a grave, go up, as `pipeline/camp/raising.py` names them: earth is heaped up, stone and great bones rise out of the ground, a wall's dark lining goes up behind its boards, posts are stood up, beams let down into place, boards knocked on, a tent's cloth hauled up, other cloth let down from its top, small things set down and fires lit. */
+export const WAYS = ["heap", "dig", "rise", "line", "stand", "lower", "knock", "hoist", "unroll", "set", "kindle"] as const;
 export type Way = (typeof WAYS)[number];
 
 /** The way a piece goes: up into its place, or down out of it. */

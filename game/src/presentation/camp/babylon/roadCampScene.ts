@@ -209,12 +209,11 @@ class RoadCampScene implements CampScene {
     stage.build(model.buildings);
     this.showBuildings(model.buildings, plan);
     const bound = stage.settle(model, this.isLookedAt && !this.still());
+    const graves = stage.bury(this.look);
     const { places } = stage;
-    const present = new Set(["missions", "hire", ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => this.nameOf(id))]);
-    const graves = stage.bury(model.dead, this.look);
-    for (const { id } of graves) present.add(`grave ${id}`);
-    for (const place of places) this.showPerson(place);
+    const present = new Set(["missions", "hire", ...model.buildings.map(({ id }) => `building ${id}`), ...places.map(({ id }) => this.nameOf(id)), ...graves.map(({ id }) => `grave ${id}`)]);
     for (const grave of graves) this.showGrave(grave);
+    for (const place of places) this.showPerson(place);
     this.showSigns(stage);
     this.showHire(pointAt(this.look.gathering.hire, groundUnderfoot(plan, this.look.gathering.hire)));
     this.showBoard(plan, model);
@@ -257,10 +256,11 @@ class RoadCampScene implements CampScene {
     const picked = selected?.kind === "fighter" || selected?.kind === "villager" ? selected.id : "";
     const [before, now] = [this.belonged.get(picked), belong.get(picked)];
     this.belonged = belong;
-    if (this.followed !== picked) this.followed = null;
+    if (this.followed !== picked || !now) this.followed = null;
     if (!before || !now || (before.x === now.x && before.z === now.z)) return;
-    this.followed = picked;
-    const place = places.find(({ id }) => id === picked);
+    // Nobody is made to go along with a funeral: the viewer waits for it at the grave.
+    this.followed = this.stage?.isCarried(picked) ? null : picked;
+    const place = places.findLast(({ id }) => id === picked);
     if (place) this.stage?.camera.see(place.ground);
   }
 
@@ -268,7 +268,9 @@ class RoadCampScene implements CampScene {
   private goWith(walkers: readonly PersonsPlace[]): void {
     if (walkers.length === 0) return;
     for (const place of walkers) {
-      this.layPerson(place);
+      // One who has only now come out of the gate of Hell has no button yet.
+      if (this.pickables.has(this.nameOf(place.id))) this.layPerson(place);
+      else this.showPerson(place);
       if (place.id === this.followed) this.stage?.camera.see(place.ground);
     }
     this.ringPicked();
@@ -450,20 +452,23 @@ class RoadCampScene implements CampScene {
     }
   }
 
+  /** Shows somebody where they are; one of the dead on the way to their grave is pointed at by its button. */
   private showPerson(place: PersonsPlace): void {
     const person = this.whoIs(place.id);
-    if (!person) return;
+    if (!person) return this.layPerson(place);
     const { kind, id, name, role } = person;
     const button = this.pickable(this.nameOf(id), { kind, id }, "camp-figure-button", `${name}, ${role}`, place.ground, RING.person, { [`data-${kind}`]: id, "data-focus": `${kind}:${id}` });
     button.replaceChildren(el("span", { className: "plate" }, name));
     this.layPerson(place);
   }
 
-  /** What somebody on their feet is called among what can be picked. */
+  /** What somebody is called among what can be picked: the dead are picked by their graves. */
   private nameOf(id: string): string {
-    return `${this.look.villager(id) ? "villager" : "fighter"} ${id}`;
+    if (this.look.villager(id)) return `villager ${id}`;
+    return `${this.model?.dead.some((fighter) => fighter.id === id) ? "grave" : "fighter"} ${id}`;
   }
 
+  /** Who somebody alive is; null for the dead. */
   private whoIs(id: string): Person | null {
     const fighter = this.model?.band.find((member) => member.id === id);
     if (fighter) return { kind: "fighter", id, name: fighter.figure.name, role: fighter.figure.role };

@@ -1,11 +1,11 @@
 import type { Mesh, Vector3 } from "@babylonjs/core";
 import type { Direction, Way } from "../../campMoments";
 import { PiecedMesh } from "./piecedMesh";
-import type { Stood } from "./pieces";
+import type { Piece, Stood } from "./pieces";
 import { glided, poseOf, secondsOf, strikesAt } from "./ways";
 
-/** How long a building takes to go up whole, in seconds: so much for each piece that comes or goes, within these. */
-const TAKES = { each: 0.034, least: 4.5, most: 9 } as const;
+/** How long a building takes to go up whole, in seconds: so much for each piece that comes or goes, within these, but never less than this many times as long as its slowest piece. */
+const TAKES = { each: 0.034, least: 4.5, most: 9, slowest: 1.9 } as const;
 /** Torn down, it goes this much faster. */
 const TEARING = 1.7;
 /** What of the building before isn't in the new one is cleared away first: over up to this share of the time, by how much there is of it; the new one begins once so much of that is done. */
@@ -57,9 +57,10 @@ export class Construction {
     const leaving = this.before.pieces.flatMap((piece, index) => (staying.has(index) ? [] : [{ piece, index }]));
     const clearing = CLEARING.most * (leaving.length / (leaving.length + this.after.pieces.length));
     const begins = clearing * CLEARING.before;
-    this.seconds = Math.min(TAKES.most, Math.max(TAKES.least, (leaving.length + this.after.pieces.length) * TAKES.each));
+    const slowest = Math.max(0, ...leaving.map(({ piece }) => secondsOf(piece.way, "down")), ...this.after.pieces.map(({ way }) => secondsOf(way, "up")));
+    this.seconds = Math.max(slowest * TAKES.slowest, Math.min(TAKES.most, Math.max(TAKES.least, (leaving.length + this.after.pieces.length) * TAKES.each)));
     this.movers = [
-      ...leaving.map(({ piece, index }) => this.mover(this.before, index, clearing * (1 - piece.turn), false, null)),
+      ...leaving.map(({ piece, index }) => this.mover(this.before, index, clearing * (1 - doneBy(piece, this.before.pieces)), false, null)),
       ...this.after.pieces.map(({ turn, stood }, index) => this.mover(this.after, index, begins + (1 - begins) * turn, true, follows ? stood : null)),
     ];
     for (const index of staying) this.before.hide(index);
@@ -129,6 +130,11 @@ export class Construction {
     this.before.show();
     this.after.show();
   }
+}
+
+/** When a piece was up as its building was raised, from 0 to 1: as the next one's turn came. It is the other way round as the building comes down. */
+function doneBy({ turn }: Pick<Piece, "turn">, pieces: readonly Pick<Piece, "turn">[]): number {
+  return Math.min(1, ...pieces.map((other) => other.turn).filter((other) => other > turn));
 }
 
 function toward(from: number, to: number, step: number): number {

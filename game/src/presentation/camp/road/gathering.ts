@@ -1,7 +1,7 @@
 import type { Beside, GroundPoint, Standing } from "./ground";
 
 /** What a fighter in camp may be seen doing; how each looks is the scene's affair. */
-export const DOINGS = ["stand", "talk", "nod", "fold-arms", "refuse", "drink", "lean", "sit", "sit-talk", "crouch", "tend", "hammer", "drill", "lie"] as const;
+export const DOINGS = ["stand", "talk", "nod", "fold-arms", "refuse", "drink", "lean", "sit", "sit-talk", "crouch", "tend", "hammer", "drill", "shovel", "bless", "lie"] as const;
 export type Doing = (typeof DOINGS)[number];
 
 /** A model standing in the camp, by its address under the site's `models/`, without its ending. */
@@ -87,6 +87,8 @@ export interface Keeper extends Job {
   readonly villager: string;
   /** Whether they look after the wounded whenever there are any. */
   readonly tends?: boolean;
+  /** What they do at the grave whenever somebody is buried; without it, a funeral is not their business. */
+  readonly atFunerals?: Extract<Doing, "bless" | "shovel">;
 }
 
 /** What goes on at one building: who keeps it, which of the band work or idle there, and, at a healer's, where the wounded lie. */

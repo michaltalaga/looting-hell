@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { campLooks } from "../../../src/composition/campLooks";
 import { homeForWarband } from "../../../src/domain/model/home";
 import { piecesOf } from "../../../src/presentation/camp/babylon/raising/pieces";
+import { liesIn, movesOf } from "../../../src/presentation/camp/onFoot/carrying";
 import { arrangeBand } from "../../../src/presentation/camp/road/arrangeBand";
 import type { CampFighter } from "../../../src/presentation/camp/road/arrangeBand";
 import { arrangeVillagers, villagersOf } from "../../../src/presentation/camp/road/arrangeVillagers";
@@ -14,10 +15,12 @@ import { DOINGS, missionBoardOf } from "../../../src/presentation/camp/road/gath
 import { besideOf } from "../../../src/presentation/camp/road/ground";
 import type { GroundPoint } from "../../../src/presentation/camp/road/ground";
 import { PLANKS } from "../../../src/presentation/camp/road/missionBoard";
+import { POSES } from "../../../src/presentation/camp/road/poses";
 import { layRoad } from "../../../src/presentation/camp/road/roadPlan";
 import { CAMP_BUILDINGS, GATHERINGS } from "../../../src/themes/lootingHell/camp";
 import { VILLAGERS } from "../../../src/themes/lootingHell/villagers";
 import { LOOTING_HELL } from "../../../src/themes/lootingHell/lootingHellTheme";
+import { clipsOf } from "../admin/gameFiles";
 
 const PUBLIC = fileURLToPath(new URL("../../../public/", import.meta.url));
 const isMade = (model: string) => existsSync(`${PUBLIC}${model}`);
@@ -46,6 +49,21 @@ describe("what each warband's camp is made of", () => {
       const figure = look.figureOf({ recruitId: id });
       expect(figure && [figure.body, figure.campClips ?? "no moves for the camp", ...figure.held.map(({ model }) => model)].every(isMade), id).toBe(true);
     }
+  });
+
+  it("has every move that somebody carried home needs, of them and of whoever carries them and sees to them there, for every kind of body", () => {
+    const moves = [...liesIn(true), ...liesIn(false), ...movesOf("front").all, ...movesOf("rear").all, POSES.bless.clip, POSES.shovel.clip];
+    const figures = warbands.flatMap(({ warband, look, buildings }) => [...warband.recruits.map(({ id }) => look.figureOf({ recruitId: id })), ...villagersOf(look, buildings.map(({ id }) => id)).map((id) => look.figureOf({ villagerId: id }))]);
+    const files = new Set(figures.flatMap((figure) => figure?.campClips ?? []));
+    expect(files.size).toBeGreaterThan(1);
+    for (const file of files) {
+      const has = clipsOf(`/${file}`);
+      expect(moves.filter((move) => !has.includes(move)), file).toEqual([]);
+    }
+  });
+
+  it.each(warbands)("has a priest and a gravedigger for the funerals of $warband.id", ({ look: { cemeteryLife } }) => {
+    expect([...cemeteryLife.gate, ...cemeteryLife.graveside].flatMap(({ atFunerals }) => atFunerals ?? []).toSorted()).toEqual(["bless", "shovel"]);
   });
 
   it.each(warbands)("has somebody at every building of $warband.id's camp, and villagers about whatever was built, some of whom lend a hand", ({ look, buildings }) => {

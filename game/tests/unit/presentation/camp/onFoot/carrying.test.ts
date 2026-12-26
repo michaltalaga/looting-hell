@@ -1,0 +1,120 @@
+import { describe, expect, it } from "vitest";
+import { APART, Carrying, movesOf } from "../../../../../src/presentation/camp/onFoot/carrying";
+import type { Route } from "../../../../../src/presentation/camp/onFoot/carrying";
+import type { Stance } from "../../../../../src/presentation/camp/onFoot/performer";
+import { RoundedWay } from "../../../../../src/presentation/camp/onFoot/roundedWay";
+import { apart } from "../../../../../src/presentation/camp/onFoot/wayRound";
+
+const LOOK = 0.05;
+/** Farther than anybody gets from one look to the next, in metres. */
+const JUMP = 0.12;
+const STEPS = { front: { stride: 1.4, settles: 0.2 }, rear: { stride: 1.2, settles: 0.6 } };
+const WAY = new RoundedWay([{ x: 0, z: 20 }, { x: 0, z: 0 }, { x: 8, z: 0 }], 2);
+const route = (more: Partial<Route> = {}): Route => ({ way: WAY, from: APART, waitsAt: null, aside: 0, buries: false, ...more });
+const carry = (isDead: boolean, more?: Partial<Route>) => new Carrying({ id: "c", isDead }, { front: "f", rear: "r" }, route(more), STEPS);
+
+interface Look {
+  readonly front: Stance;
+  readonly rear: Stance;
+  readonly carried: Stance;
+  readonly litter: Carrying["litter"];
+  readonly isDown: boolean;
+}
+function watch(carrying: Carrying, seconds = 60): readonly Look[] {
+  return Array.from({ length: seconds / LOOK }, () => {
+    carrying.pass(LOOK);
+    return { front: carrying.stanceOf("f")!, rear: carrying.stanceOf("r")!, carried: carrying.stanceOf("c")!, litter: carrying.litter, isDown: carrying.isDown };
+  });
+}
+const jumps = (places: readonly { readonly x: number; readonly z: number }[]) => Math.max(...places.slice(1).map((place, index) => apart(place, places[index]!)));
+
+describe("two who carry somebody on a stretcher", () => {
+  it("go one after the other at one pace, the stretcher between them and whoever they carry on it, and nobody jumps", () => {
+    const looks = watch(carry(false));
+    for (const { front, rear, carried, litter } of looks) {
+      expect(apart(front, rear)).toBeCloseTo(APART, 1);
+      expect(Math.abs(apart(litter.at, front) + apart(litter.at, rear) - APART)).toBeLessThan(0.02);
+      expect(apart(carried, litter.at)).toBeLessThan(0.1);
+    }
+    for (const who of ["front", "rear", "carried"] as const) expect(jumps(looks.map((look) => look[who]))).toBeLessThan(JUMP);
+  });
+
+  it("take steps as long as their legs are, and have both feet under them where they stop", () => {
+    const { walking, standing } = movesOf("front");
+    const walked = watch(carry(false)).map(({ front }) => front.pose).filter(({ clip }) => clip === walking);
+    const rounds = walked.slice(1).reduce((sum, { at }, index) => sum + ((at! - walked[index]!.at! + 1.5) % 1) - 0.5, 0);
+    expect((WAY.long - APART) / rounds).toBeGreaterThan(STEPS.front.stride * 0.95);
+    expect((WAY.long - APART) / rounds).toBeLessThan(STEPS.front.stride * 1.05);
+    expect((((walked.at(-1)!.at! - STEPS.front.settles) * 2) % 1 + 1.5) % 1 - 0.5).toBeCloseTo(0, 1);
+    expect(watch(carry(false)).at(-1)!.front.pose.clip).toBe(standing);
+  });
+
+  it("say ahead where they will be, up to where they wait and then to where they are done", () => {
+    const LOOKS = 10;
+    const carrying = carry(true, { waitsAt: 14, aside: 0.9, buries: true });
+    const soFar = carrying.ahead();
+    const [front, , , rear] = soFar.map((track) => track.at(-1)!);
+    watch(carrying, 40);
+    expect(apart(carrying.stanceOf("f")!, front!)).toBeLessThan(0.05);
+    expect(apart(carrying.stanceOf("r")!, rear!)).toBeLessThan(0.05);
+    carrying.letThrough();
+    const [ahead] = carrying.ahead();
+    const walked = watch(carrying, ahead!.length / LOOKS).filter((_, look) => look % (1 / LOOK / LOOKS) === 0).map(({ front: at }) => at);
+    carrying.pass(1 / LOOKS);
+    expect(carrying.isOver).toBe(true);
+    expect(Math.max(...walked.map((at, look) => apart(at, ahead![look]!)))).toBeLessThan(0.95);
+    expect(apart(walked.at(-1)!, ahead!.at(-1)!)).toBeLessThan(0.05);
+  });
+
+  it("set the wounded down at the way's end, whoever is hurt lying still there while the two get up", () => {
+    const carrying = carry(false);
+    const looks = watch(carrying);
+    const last = looks.at(-1)!;
+    expect(carrying.isOver).toBe(true);
+    expect(last.litter).toMatchObject({ carries: null, held: 0, sunk: 0 });
+    expect(last.front.x).toBeCloseTo(8, 1);
+    expect(last.carried.pose.clip).toBe("lie");
+    const down = looks.filter(({ isDown }) => isDown);
+    expect(jumps(down.map(({ carried }) => carried))).toBe(0);
+    const heights = looks.map(({ carried }) => carried.pose.raised);
+    expect(heights[0]).toBeGreaterThan(heights.at(-1)! + 0.3);
+  });
+
+  it("wait where they are to until they are let through", () => {
+    const carrying = carry(true, { waitsAt: 10 });
+    const waiting = watch(carrying, 30).at(-1)!;
+    expect(carrying.gone).toBeCloseTo(10 - APART, 1);
+    expect(waiting.front.pose.clip).toBe(movesOf("front").standing);
+    carrying.letThrough();
+    watch(carrying);
+    expect(carrying.isOver).toBe(true);
+  });
+
+  it("stop within a step for whoever crosses their way, and then go on", () => {
+    const carrying = carry(false);
+    watch(carrying, 5);
+    expect(carrying.stand).toBeNull();
+    carrying.giveWay(true);
+    const looks = watch(carrying, 4);
+    const stood = looks.at(-1)!;
+    expect(apart(looks[0]!.front, stood.front)).toBeLessThan(1);
+    expect(jumps(looks.slice(looks.length / 2).map(({ front }) => front))).toBe(0);
+    expect(stood.front.pose.clip).toBe(movesOf("front").standing);
+    expect(carrying.stand!.to).toMatchObject({ x: stood.front.x, z: stood.front.z });
+    carrying.giveWay(false);
+    watch(carrying);
+    expect(carrying.isOver).toBe(true);
+  });
+
+  it("step aside over a grave and let the dead down into it", () => {
+    const carrying = carry(true, { aside: 0.9, buries: true });
+    const looks = watch(carrying);
+    const last = looks.at(-1)!;
+    // Facing right, their left is away from the viewer.
+    expect(last.front.z).toBeCloseTo(0.9, 1);
+    expect(last.litter.carries).toBe("c");
+    expect(last.litter.sunk).toBeGreaterThan(0.5);
+    expect(looks.find(({ litter }) => litter.sunk > 0)!.litter.held).toBe(0);
+    expect(jumps(looks.map(({ front }) => front))).toBeLessThan(JUMP);
+  });
+});

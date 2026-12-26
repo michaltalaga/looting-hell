@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrangeBand } from "../../../../src/presentation/camp/road/arrangeBand";
+import { arrangeBand, leastMissed } from "../../../../src/presentation/camp/road/arrangeBand";
 import type { BandArrangement, CampFighter, LivelyPlace } from "../../../../src/presentation/camp/road/arrangeBand";
 import type { GroundPoint } from "../../../../src/presentation/camp/road/ground";
 import { layRoad } from "../../../../src/presentation/camp/road/roadPlan";
@@ -137,5 +137,18 @@ describe("the band about the camp", () => {
     const arranged = arrangeBand([LEADER, ...rioters(24)], YARD, []);
     expect(arranged.fighters).toHaveLength(25);
     for (const one of arranged.fighters) for (const other of arranged.fighters) if (one !== other) expect(apart(one, other)).toBeGreaterThan(0.6);
+  });
+
+  it("misses whoever sits by a sickbed or with the others least, then those at the buildings, and the leader most", () => {
+    const hurt = member("hurt", { recovering: true });
+    const smith = member("smith", { recruitId: "brute" });
+    const { fighters } = arrangeBand([LEADER, ...rioters(9), smith, hurt], YARD, [placeOf("smithy")]);
+    const order = leastMissed(fighters.filter(({ id }) => id !== "hurt"));
+    expect(order).toHaveLength(11);
+    expect(order[0]!.doing).toBe("tend");
+    expect(order.at(-1)!.id).toBe("leader");
+    const atWork = order.slice(1, -1).map(({ spot }) => spot.of !== "seat");
+    expect(atWork).toContain(true);
+    expect(atWork).toEqual(atWork.toSorted((one, other) => Number(one) - Number(other)));
   });
 });

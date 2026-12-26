@@ -1,8 +1,9 @@
-import type { AbstractMesh, Mesh, Vector3 } from "@babylonjs/core";
+import type { Vector3 } from "@babylonjs/core";
 import type { BuildingWorks } from "../../road/buildingWorks";
 import type { CampModels, Thing } from "../campModels";
 import { Construction } from "./construction";
 import type { Strike } from "./construction";
+import { isDrawn } from "./piecedMesh";
 
 /** Told of what goes on at the camp's building sites. */
 export interface SiteListener {
@@ -188,7 +189,6 @@ export class BuildingSites {
 }
 
 const nameOf = (id: string, model: string) => `building ${id}: ${model}`;
-const isDrawn = (mesh: AbstractMesh): mesh is Mesh => mesh.getTotalVertices() > 0;
 const isSame = (one: BuildingWorks, other: BuildingWorks) => one.model === other.model && one.share === other.share;
 /** A building half up serves as the one before it did. */
 const standingLevel = ({ level, share }: BuildingWorks) => (share < 1 ? level - 1 : level);

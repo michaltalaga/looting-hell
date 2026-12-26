@@ -49,8 +49,9 @@ describe("the villagers about the camp", () => {
     for (const dead of [0, 1, 30]) {
       const { at, cemetery: { open } } = about([], { dead });
       expect(Math.hypot(at("priest").x - CEMETERY_GATE.x, at("priest").z - CEMETERY_GATE.z)).toBeLessThan(3);
-      expect(at("undertaker").x).toBeCloseTo(open!.x - 1);
-      expect(at("undertaker").z).toBeCloseTo(open!.z - 1.5);
+      const { x, z } = at("undertaker");
+      expect(Math.hypot(x - open!.x, z - open!.z)).toBeCloseTo(Math.hypot(1, 1.5));
+      expect(z).toBeLessThan(open!.z - 1);
     }
     // Once there is no more room, by the last grave.
     const full = about([], { dead: 200 });

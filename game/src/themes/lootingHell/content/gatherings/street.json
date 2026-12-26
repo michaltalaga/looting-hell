@@ -7,7 +7,7 @@
     { "model": "camp/bench", "x": -4.72, "z": 1.85, "turn": 8 },
     { "model": "camp/bench", "x": -4.48, "z": 0.15, "turn": 8 },
     { "model": "camp/dice-barrel", "x": 0.6, "z": -4.0, "turn": 10 },
-    { "model": "camp/kegs", "x": -9.8, "z": -3.0, "turn": 24 },
+    { "model": "camp/kegs", "x": -9.8, "z": -3.6, "turn": 24 },
     { "model": "camp/whetstone", "x": 7.4, "z": -2.4, "turn": -20 },
     { "model": "camp/mission-board", "x": 7.3, "z": 5.5, "turn": -14, "opens": "missions" },
     { "model": "props/grim-lamp-post", "x": -3.4, "z": 6.9, "turn": 0 },
@@ -25,7 +25,7 @@
     "dice": { "x": 0.6, "z": -4.0 },
     "whetstone": { "x": 7.4, "z": -2.4 },
     "bridge": { "x": 1.3, "z": 6.2 },
-    "kegs": { "x": -9.6, "z": -3.2 },
+    "kegs": { "x": -9.6, "z": -3.8 },
     "front": { "x": -4.4, "z": -3.6 },
     "board": { "x": 7.0, "z": 4.3 }
   },
@@ -43,8 +43,8 @@
     { "group": "front", "x": -5.2, "z": -3.3, "doing": "talk", "alone": "drink" },
     { "group": "front", "x": -3.6, "z": -3.9, "doing": "nod", "alone": "stand" },
     { "group": "dice", "x": 0.5, "z": -5.35, "doing": "stand", "alone": "stand", "turn": 185 },
-    { "group": "kegs", "x": -8.2, "z": -3.0, "doing": "drink", "alone": "drink", "turn": 30 },
-    { "group": "kegs", "x": -9.0, "z": -4.4, "doing": "talk", "alone": "stand" },
+    { "group": "kegs", "x": -8.2, "z": -3.6, "doing": "drink", "alone": "drink", "turn": 30 },
+    { "group": "kegs", "x": -9.0, "z": -5.0, "doing": "talk", "alone": "stand" },
     { "group": "bridge", "x": 0.5, "z": 6.0, "doing": "talk", "alone": "lean" },
     { "group": "bridge", "x": 2.1, "z": 6.5, "doing": "nod", "alone": "stand" },
     { "group": "board", "x": 4.3, "z": 5.6, "doing": "talk", "alone": "stand" },
@@ -62,7 +62,7 @@
   ],
   "villagers": [
     { "villager": "ragpicker", "x": 10.5, "z": -2.2, "turn": 150, "doing": "crouch" },
-    { "villager": "porter", "x": -11.3, "z": -1.5, "turn": 20, "doing": "fold-arms" }
+    { "villager": "porter", "x": -4.5, "z": 6.3, "turn": 25, "doing": "fold-arms" }
   ],
   "hire": { "x": 2.9, "z": -4.8 }
 }

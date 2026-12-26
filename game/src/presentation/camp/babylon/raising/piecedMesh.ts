@@ -1,5 +1,5 @@
 import { Vector3, VertexBuffer } from "@babylonjs/core";
-import type { Mesh } from "@babylonjs/core";
+import type { AbstractMesh, Mesh } from "@babylonjs/core";
 import { piecesOf } from "./pieces";
 import type { Piece, Triple } from "./pieces";
 import type { PieceRoom, Pose } from "./ways";
@@ -101,6 +101,9 @@ export class PiecedMesh {
     this.stale = true;
   }
 }
+
+/** Whether a part of a model has anything to it, and so pieces. */
+export const isDrawn = (mesh: AbstractMesh): mesh is Mesh => mesh.getTotalVertices() > 0;
 
 /** Tips a way over by an angle toward `out`. */
 function leaning(angle: number, [outX, outZ]: readonly [number, number]): (way: Triple) => Triple {

@@ -175,6 +175,22 @@ describe("going to another place in the camp", () => {
     for (const { x } of looks.at(-1)!.slice(1)) expect(x).toBe(4);
   });
 
+  it("tells where everybody who is on the move will be, and nobody else", () => {
+    const goings = camp();
+    goings.settle({ villagers: [], fighters: [at("a", "stand", 2, 0), at("b", "stand", 4, 0)], beds: [] }, null);
+    expect(goings.tracksAhead(20)).toEqual([]);
+    goings.send("a", { x: 2, z: 6, turn: 0, doing: "stand" });
+    expect(goings.isToBeSent("a")).toBe(true);
+    watch(goings, ["a"], 1);
+    expect(goings.isToBeSent("a")).toBe(false);
+    const [track, ...others] = goings.tracksAhead(20);
+    expect(others).toEqual([]);
+    const { of } = watch(goings, ["a"], 2);
+    expect(Math.max(...track!.slice(1).map((place, look) => apart(place, of("a")[look * 2 + 1]!)))).toBeLessThan(0.05);
+    watch(goings, ["a"]);
+    expect(goings.tracksAhead(20)).toEqual([]);
+  });
+
   it("sends nobody off before everybody who goes has their moves at hand", () => {
     let isReady = false;
     const asked: string[] = [];

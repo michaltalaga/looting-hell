@@ -50,16 +50,16 @@ export function goesDown(from: Standing, to: Stance): Act {
   return { ...down, at: (seconds) => ({ ...down.at(seconds), ...between(from, to, smooth(within(seconds / down.lasts))) }) };
 }
 
-/** Sits up in a bed, swings their legs over its edge and stands up beside it. */
-export function getsOutOf(bed: Standing, side: Side): readonly Act[] {
+/** Sits up in a bed this high, swings their legs over its edge and stands up beside it. */
+export function getsOutOf(bed: Standing, side: Side, raised = POSES.lie.raised): readonly Act[] {
   const edge = besideBed(bed, side);
   return [
-    { lasts: TAKES.sittingUp, at: (seconds) => inBed(bed, { at: smooth(within(seconds / TAKES.sittingUp)) * SITS }) },
+    { lasts: TAKES.sittingUp, at: (seconds) => inBed(bed, { raised, at: smooth(within(seconds / TAKES.sittingUp)) * SITS }) },
     {
       lasts: TAKES.swinging,
       at(seconds) {
         const share = smooth(within(seconds / TAKES.swinging));
-        return inBed(between(bed, edge, share), { raised: POSES.lie.raised * (1 - share), over: [{ clip: POSES.sit.clip, at: 0, share }] });
+        return inBed(between(bed, edge, share), { raised: raised * (1 - share), over: [{ clip: POSES.sit.clip, at: 0, share }] });
       },
     },
     standsUp(standing(edge, { ...POSES.sit, at: 0 })),

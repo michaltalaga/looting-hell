@@ -152,19 +152,20 @@ describe("the camp screen", () => {
     expect(sceneNow().whereabouts.view).toBeNull();
   });
 
-  it("still knows how the buildings were seen last once the player is back at camp, so what changed meanwhile is shown, but not another warband's", async () => {
+  it("still knows how the buildings were seen last, and who was dead or hurt, once the player is back at camp, so what changed meanwhile is shown, but not another warband's", async () => {
     open();
     await settle();
     sceneNow().whereabouts.view = { ...COMING_IN, z: 12 };
     sceneNow().whereabouts.buildings.set("gaping-jaw", { level: 1, model: "/jaw-1.glb", over: "/empty.glb", share: 1 });
+    const fallen = sceneNow().whereabouts.fallen = { dead: new Set(["f1"]), hurt: new Set(["f2"]) };
     screen.dispose();
     screen.render(model, () => undefined);
     await settle();
     expect(made.camp).toHaveLength(2);
-    expect([sceneNow().whereabouts.view, sceneNow().whereabouts.buildings.get("gaping-jaw")?.level]).toEqual([null, 1]);
+    expect([sceneNow().whereabouts.view, sceneNow().whereabouts.buildings.get("gaping-jaw")?.level, sceneNow().whereabouts.fallen]).toEqual([null, 1, fallen]);
     screen.render({ ...model, warbandType: "landsknechts" }, () => undefined);
     await settle();
-    expect(sceneNow().whereabouts.buildings.size).toBe(0);
+    expect([sceneNow().whereabouts.buildings.size, sceneNow().whereabouts.fallen]).toEqual([0, null]);
   });
 
   it("is drawn anew in another look, where the player was and with what was picked still picked", async () => {

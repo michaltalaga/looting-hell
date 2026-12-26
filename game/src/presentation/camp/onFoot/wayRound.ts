@@ -14,10 +14,20 @@ const PAST = 1.12;
 const CORNERS = 8;
 /** Whoever sets off from nearer to an obstacle than one may come, or ends there, may come this much of that near to it. */
 const LEEWAY = 0.95;
+/** Whoever is boxed in squeezes through: they keep these shares of the room one leaves, the first with which there is a way. */
+const SQUEEZES = [1, 0.85, 0.7, 0.55] as const;
 
 /** The places to pass on the shortest way from one place to another that goes through nothing, the last of them the goal; straight there where there is no such way. */
 export function wayRound(from: GroundPoint, to: GroundPoint, obstacles: readonly Obstacle[]): readonly GroundPoint[] {
-  const around = obstacles.map((obstacle) => fenced({ ...obstacle, clear: Math.min(obstacle.clear, LEEWAY * distanceTo(obstacle, from), LEEWAY * distanceTo(obstacle, to)) }));
+  for (const share of SQUEEZES) {
+    const way = clearWay(from, to, obstacles.map((obstacle) => fenced({ ...obstacle, clear: share * Math.min(obstacle.clear, LEEWAY * distanceTo(obstacle, from), LEEWAY * distanceTo(obstacle, to)) })));
+    if (way) return way;
+  }
+  return [to];
+}
+
+/** The shortest way that comes too near to nothing; null where there is none. */
+function clearWay(from: GroundPoint, to: GroundPoint, around: readonly Fenced[]): readonly GroundPoint[] | null {
   const isClear = (a: GroundPoint, b: GroundPoint) => {
     const way = boundsOf(a, b, 0);
     return (obstacle: Fenced) => !overlap(way, obstacle.bounds) || linesApart({ from: a, to: b }, obstacle) >= obstacle.clear;
@@ -30,7 +40,7 @@ export function wayRound(from: GroundPoint, to: GroundPoint, obstacles: readonly
     const corners = inTheWay.flatMap(cornersOf);
     // What is met on the way found, or, where there is none, what stands where one would turn.
     const more = around.filter((obstacle) => !inTheWay.includes(obstacle) && (found ? !found.every((place, index) => isClear(found[index - 1] ?? from, place)(obstacle)) : corners.some((corner) => distanceTo(obstacle, corner) < obstacle.clear)));
-    if (more.length === 0) return found ?? [to];
+    if (more.length === 0) return found;
     inTheWay = [...inTheWay, ...more];
     const free = inTheWay.flatMap(cornersOf).filter((corner) => around.every((obstacle) => distanceTo(obstacle, corner) >= obstacle.clear));
     way = shortest(from, to, free, (a, b) => inTheWay.every(isClear(a, b)));
