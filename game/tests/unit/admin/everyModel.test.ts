@@ -6,10 +6,11 @@ import type { MenuLeaf, MenuNode } from "../../../admin/editor/menu.ts";
 import { lootingHellContent } from "../../../admin/lootingHell/content.ts";
 import { drawnDesign } from "../../../admin/lootingHell/fighters/drawn/drawnDesign.ts";
 import { bandScene, campScene, figureScene, injuryScene, modelScene, partScene, propScene, villagerScene } from "../../../admin/lootingHell/looks/scenes.ts";
-import type { Describe } from "../../../admin/lootingHell/looks/scenes.ts";
+import type { Describe, Scene } from "../../../admin/lootingHell/looks/scenes.ts";
 import { wardrobeModel } from "../../../admin/lootingHell/wardrobe/figure.ts";
 import { BODIES } from "../../../admin/lootingHell/wardrobe/bodies.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
+import { GAME_LOOKS } from "../../../src/composition/gameLooks.ts";
 import { standardRuleset } from "../../../src/rules/standard/standardRuleset.ts";
 import { FilesView, MODELS, fileAt, gamePixels, gameRecords } from "./gameFiles.ts";
 import { piecesFor } from "./wearable.ts";
@@ -26,10 +27,11 @@ const NOT_SHOWN: Readonly<Record<string, RegExp>> = {
   "models of the style before the grim one, which only the trial battle still fields": /^trial\/(sculpted\/)?(dog|peasant-woman|three-armed-man|worm)\.glb$/,
   "a dressed figure's pieces melted into one for the battle: the editor shows them put together": /^trial\/dressed\/smooth\//,
   "pixel art cut down from a figure, where a sculpted one took its place": /^trial\/dressed\/pixel\//,
-  "pixel fighters sculpted anew, clearer from near, which are to be judged in the game first": /^trial\/dressed\/clear\//,
 };
 
 const modelsOf = (figures: readonly Figure[]) => figures.flatMap(({ model, worn = [], attached = [] }) => [model, ...worn.map((piece) => piece.model), ...attached.map((part) => part.model)]);
+/** All that a scene shows, in every look it is offered in. */
+const allOf = ({ figures, alsoAs = {} }: Scene) => modelsOf([figures, ...Object.values(alsoAs).map((asked) => asked().figures)].flat());
 const leavesOf = (nodes: readonly MenuNode[]): MenuLeaf[] => nodes.flatMap((node) => (node.kind === "leaf" ? [node] : leavesOf(node.nodes)));
 
 /** Every model that a page the menu leads to shows, in any version, every piece the wardrobe offers, and the foes' figures, whose pages are in no menu until it is settled where foes are composed. */
@@ -40,12 +42,9 @@ async function shownModels(): Promise<Set<string>> {
     if (place.kind !== "record") return [];
     const record = records.get(place.collection)?.find((candidate) => candidate["id"] === place.id);
     const scene = record && SCENES[place.collection]?.(record, new FilesView(place.collection, place.id, records), gamePixels());
-    return scene ? modelsOf([...scene.figures, ...(scene.pixelArt?.().figures ?? []), ...(scene.drawn?.().figures ?? [])]) : [];
+    return scene ? allOf(scene) : [];
   });
-  const foes = (records.get("figures") ?? []).flatMap((figure) => {
-    const { figures, pixelArt, drawn } = figureScene(figure, new FilesView("figures", idOf(figure), records), gamePixels());
-    return modelsOf([...figures, ...(pixelArt?.().figures ?? []), ...(drawn?.().figures ?? [])]);
-  });
+  const foes = (records.get("figures") ?? []).flatMap((figure) => allOf(figureScene(figure, new FilesView("figures", idOf(figure), records), gamePixels())));
   return new Set([...onPages, ...foes, ...BODIES.flatMap((body) => piecesFor(body).map((piece) => wardrobeModel(body.id, piece)))]);
 }
 
@@ -55,6 +54,14 @@ describe("the editor's pages", () => {
     const all = readdirSync(MODELS, { recursive: true, encoding: "utf8" }).filter((file) => file.endsWith(".glb")).map((file) => file.replaceAll("\\", "/"));
     expect(all.length).toBeGreaterThan(0);
     expect(all.filter((file) => !shown.has(`/models/${file}`) && !Object.values(NOT_SHOWN).some((pattern) => pattern.test(file)))).toEqual([]);
+  });
+
+  it("offer each of the looks that the game's options have, so a new one can't be forgotten", async () => {
+    const records = await gameRecords(lootingHellContent(standardRuleset(), { problems: () => [] }, drawnDesign(), []));
+    const [best, ...others] = GAME_LOOKS;
+    const offered = new Set((records.get("warbands") ?? []).flatMap((warband) => Object.keys(bandScene(warband, new FilesView("warbands", idOf(warband), records), gamePixels()).alsoAs ?? {})));
+    expect(best.figures).toBe("smooth");
+    expect([...offered]).toEqual(expect.arrayContaining(others.map(({ figures }) => figures)));
   });
 
   it("show only models there are", async () => {

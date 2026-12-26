@@ -5,10 +5,8 @@ import type { StageLookFactory } from "./stageLook.ts";
 export interface Version {
   readonly id: string;
   readonly label: string;
-  /** Whether it shows what was made for pixel art, where a thing has it: otherwise the best there is. */
-  readonly pixelArt: boolean;
-  /** Whether it shows figures as an AI drew them, where they have been: only what has such figures is offered it. */
-  readonly drawn?: boolean;
+  /** Which of the models made of a thing it shows, by the name a page knows them by: only what has such models is offered it. */
+  readonly shows: string;
   /** How a 3D view draws in it. */
   readonly look: StageLookFactory;
   /** The same seen without perspective, where that is a choice: a thing then keeps its size however far off it stands. */

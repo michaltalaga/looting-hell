@@ -19,13 +19,13 @@ const BESIDES = ["idle-shift", "idle-look", ...FALLS];
 const lootingHell = lootingHellContent(standardRuleset(), { problems: () => [] }, drawnDesign(), []);
 const records = await gameRecords(lootingHell);
 
-/** Each of these records with the figures it is shown as, in every version, as an AI drew it too; in pixel art, only where the game's model shows it as it is now. */
+/** Each of these records with the figures it is shown as, at its best and in every other look it has models for; in pixel art, only where the game's model shows it as it is now. */
 function shown(all: readonly JsonObject[], scene: Describe) {
   return all.map((record) => {
     const id = idOf(record);
-    const { figures, pixelArt, drawn } = scene(record, new FilesView("models", id, records), gamePixels());
-    const inPixels = pixelArt?.();
-    return { id, figures, pixelArt: inPixels && inPixels.making === undefined ? inPixels.figures : [], drawn: drawn?.().figures ?? [] };
+    const { figures, alsoAs = {} } = scene(record, new FilesView("models", id, records), gamePixels());
+    const others = Object.values(alsoAs).map((asked) => asked());
+    return { id, figures, others: others.flatMap((other) => (other.making === undefined ? other.figures : [])) };
   });
 }
 
@@ -41,8 +41,8 @@ describe("the moves a page can show", () => {
   it("are the same for each creature, in every version, and each has its button", () => {
     const creatures = shown(models.filter(({ bodies }) => bodies === undefined), modelScene);
     expect(creatures.length).toBeGreaterThan(0);
-    for (const { id, figures, pixelArt } of creatures) {
-      for (const { model, moves = [] } of [...figures, ...pixelArt]) {
+    for (const { id, figures, others } of creatures) {
+      for (const { model, moves = [] } of [...figures, ...others]) {
         const clips = clipsOf(model);
         const buttons = moves.map(({ clip }) => clip);
         expect(clips, `${id}: ${model}`).toEqual(expect.arrayContaining(EVERYONES));
@@ -51,13 +51,13 @@ describe("the moves a page can show", () => {
     }
   });
 
-  it("are the same for a dressed figure in pixel art, and as an AI drew it, as in full quality", () => {
-    const figures = shown(figuresIn(records).map(({ figure }) => figure), figureScene).filter(({ pixelArt }) => pixelArt.length > 0);
+  it("are the same for a dressed figure in every look as in full quality", () => {
+    const figures = shown(figuresIn(records).map(({ figure }) => figure), figureScene).filter(({ others }) => others.length > 0);
     expect(figures.length).toBeGreaterThan(0);
-    for (const { id, figures: [figure], pixelArt, drawn } of figures) {
+    for (const { id, figures: [figure], others } of figures) {
       const moves = figure?.moves?.map((move) => move.id) ?? [];
       expect(moves, id).toEqual(expect.arrayContaining([...EVERYONES, ...BESIDES, "dodge", "knockback", "get-up"]));
-      for (const { model } of [...pixelArt, ...drawn]) expect(clipsOf(model).sort(), id).toEqual([...moves].sort());
+      for (const { model } of others) expect(clipsOf(model).sort(), id).toEqual([...moves].sort());
     }
   });
 });

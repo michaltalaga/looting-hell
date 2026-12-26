@@ -14,3 +14,5 @@ export const TRIAL_FIGURES = {
   pixelByScript: BY_SCRIPT,
   drawn: firstOf(dressedFigures(DRESSED_MODELS.drawn, { marks: INJURY_MARKS }), SMOOTH),
 } as const;
+/** One of those, by its name. */
+export type FigureSet = keyof typeof TRIAL_FIGURES;

@@ -14,7 +14,7 @@ import { BODIES, bodySpec } from "../../../admin/lootingHell/looks/bodies.ts";
 import { BLANK_LOOK, NO_HEAD, lookFigure, lookProblems } from "../../../admin/lootingHell/looks/look.ts";
 import type { ModelUrl } from "../../../admin/lootingHell/looks/look.ts";
 import { lootingHellMakers, MODELS_FOLDER } from "../../../admin/lootingHell/looks/makers.ts";
-import { PIXEL_DRAFTS } from "../../../admin/lootingHell/looks/pixelFigures.ts";
+import { CLEAR, FOR_BATTLE } from "../../../admin/lootingHell/looks/pixelFigures.ts";
 import { PART_PLACES, PARTS } from "../../../admin/lootingHell/looks/parts.ts";
 
 const numberFields = BODIES.schema.fields.filter((field): field is Extract<Field, { kind: "number" }> => field.kind === "number");
@@ -177,12 +177,18 @@ describe("Looting Hell's makers", () => {
     for (const collection of ["bodies", "parts", "props"]) expect(maker(collection).folder).toBe(join(folder, "game", MODELS_FOLDER, collection));
   });
 
-  it("make a dressed figure for pixel art from its outfit, kept out of the game's models", async () => {
-    const drafts = maker(PIXEL_DRAFTS);
-    expect(drafts.folder).toBe(join(folder, "drafts"));
-    await drafts.make({ model: "/body.glb" }, join(folder, "hag.glb"), () => undefined);
-    expect(blender.runs[0]!.spec).toEqual({ model: "/body.glb" });
-    expect(blender.runs[0]!.args.at(-1)).toBe(join(folder, "hag.glb"));
+  it("make a dressed figure for pixel art from its outfit, in either manner, kept out of the game's models and apart from the other's", async () => {
+    const [drafts, clearer] = [maker(FOR_BATTLE.drafts), maker(CLEAR.drafts)];
+    for (const each of [drafts, clearer]) {
+      expect(each.folder.startsWith(join(folder, "drafts"))).toBe(true);
+      await each.make({ model: "/body.glb" }, join(folder, "hag.glb"), () => undefined);
+    }
+    expect(clearer.folder).not.toBe(drafts.folder);
+    for (const { spec, args } of blender.runs) {
+      expect(spec).toEqual({ model: "/body.glb" });
+      expect(args.at(-1)).toBe(join(folder, "hag.glb"));
+    }
+    expect(blender.runs.map(({ args }) => args.includes("--clear"))).toEqual([false, true]);
   });
 
   it("make a body from its spec, handed to the script in a file that is gone afterwards", async () => {

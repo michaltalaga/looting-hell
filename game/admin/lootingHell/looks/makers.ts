@@ -9,7 +9,7 @@ import type { Maker } from "../../editor/server/madeFilesApi.ts";
 import { sourceFile } from "../../editor/server/sourcesApi.ts";
 import { meshFromPicture } from "../sources/aiSources.ts";
 import { isGrim } from "../terrain/propShapes.ts";
-import { PIXEL_DRAFTS } from "./pixelFigures.ts";
+import { CLEAR, FOR_BATTLE } from "./pixelFigures.ts";
 
 /** The Blender release the pipeline's scripts are written for. */
 export const PIPELINE_BLENDER: BlenderRelease = { version: "5.3.1" };
@@ -65,6 +65,13 @@ export function lootingHellMakers(folders: MakerFolders, blender: Blender, ai: A
       await rm(spec, { force: true });
     }
   };
+  /** Dressed figures sculpted for pixel art, only to be seen in the editor. */
+  const pixelDrafts = (collection: string, folder: string, args: readonly string[]): Maker => ({
+    collection,
+    folder,
+    extension: ".glb",
+    make: (from, out, say) => fromSpec(join(folders.pipeline, "dressed", "draft.py"), from, args, out, say),
+  });
   return [
     {
       collection: "bodies",
@@ -72,12 +79,8 @@ export function lootingHellMakers(folders: MakerFolders, blender: Blender, ai: A
       extension: ".glb",
       make: (from, out, say) => fromSpec(join(scripts, "build_body.py"), from, [join(folders.pipeline, "sources")], out, say),
     },
-    {
-      collection: PIXEL_DRAFTS,
-      folder: folders.pixelDrafts,
-      extension: ".glb",
-      make: (from, out, say) => fromSpec(join(folders.pipeline, "dressed", "draft.py"), from, [], out, say),
-    },
+    pixelDrafts(FOR_BATTLE.drafts, folders.pixelDrafts, []),
+    pixelDrafts(CLEAR.drafts, join(folders.pixelDrafts, "clear"), ["--clear"]),
     {
       collection: "parts",
       folder: join(models, "parts"),

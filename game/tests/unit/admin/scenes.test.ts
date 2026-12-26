@@ -8,17 +8,20 @@ import { CAMP_MODELS } from "../../../admin/lootingHell/campModels.ts";
 import { MODELS } from "../../../admin/lootingHell/models.ts";
 import type { Figure } from "../../../admin/stage/figure.ts";
 import { FakeView } from "./fakePanelView.ts";
-import { FakePixelFigures } from "./fakePixelFigures.ts";
+import { fakePixelModels } from "./fakePixelFigures.ts";
+import type { FakePixelFigures } from "./fakePixelFigures.ts";
 
+let models: ReturnType<typeof fakePixelModels>;
 let pixels: FakePixelFigures;
 beforeEach(() => {
-  pixels = new FakePixelFigures();
+  models = fakePixelModels();
+  pixels = models.pixel;
 });
 
 /** A scene, with what it shows in pixel art asked for as when that is chosen: its figures, and all that is said of them. */
 const both = (describe: Describe) => (record: JsonObject, view: FakeView) => {
-  const scene = describe(record, view, pixels);
-  const inPixels = scene.pixelArt?.();
+  const scene = describe(record, view, models);
+  const inPixels = scene.alsoAs?.pixel?.();
   return { ...scene, pixelArt: inPixels?.figures, inPixels };
 };
 const bandScene = both(scenes.bandScene);
@@ -92,9 +95,9 @@ describe("a prop's page", () => {
 
 describe("a figure's and a warband's page", () => {
   it("ask for a figure's model for pixel art only when that is to be shown", () => {
-    const { pixelArt } = scenes.figureScene(figure("halberdier"), viewOf("figures", "halberdier"), pixels);
+    const { alsoAs } = scenes.figureScene(figure("halberdier"), viewOf("figures", "halberdier"), models);
     expect(pixels.asked).toEqual([]);
-    pixelArt!();
+    alsoAs!.pixel!();
     expect(pixels.asked).toEqual(["halberdier"]);
   });
 
@@ -138,14 +141,26 @@ describe("a figure's and a warband's page", () => {
 
   it("show a figure as an AI drew it, with the moves it has at its best, and a band so only when all of it has been drawn", () => {
     const [drawn, never] = [figure("matriarch"), figure("newcomer")];
-    const { figures, drawn: shown } = figureScene(drawn, viewOf("figures", "matriarch"));
-    const [inGame] = shown!().figures;
+    const { figures, alsoAs } = figureScene(drawn, viewOf("figures", "matriarch"));
+    const [inGame] = alsoAs!.drawn!().figures;
     expect(inGame!.model).toContain("/drawn/matriarch.glb");
     expect(inGame!.moves!.map(({ label }) => label)).toEqual(figures[0]!.moves!.map(({ label }) => label));
-    expect(figureScene(never, viewOf("figures", "newcomer")).drawn).toBeUndefined();
+    expect(figureScene(never, viewOf("figures", "newcomer")).alsoAs!.drawn).toBeUndefined();
     const bandOf = (...recruits: readonly JsonObject[]) => bandScene({ id: "mob", recruits: recruits.map((each) => ({ id: each["id"]!, name: "One", figure: each })) }, viewOf("warbands", "mob"));
-    expect(bandOf(drawn).drawn).toBeDefined();
-    expect(bandOf(drawn, never).drawn).toBeUndefined();
+    expect(bandOf(drawn).alsoAs!.drawn).toBeDefined();
+    expect(bandOf(drawn, never).alsoAs!.drawn).toBeUndefined();
+  });
+
+  it("show in the clearer pixel art who was sculpted anew for it, in a band beside the others as they are in pixel art, and offer it to nobody else", () => {
+    const [anew, never] = [figure("matriarch"), figure("newcomer")];
+    const bandOf = (...recruits: readonly JsonObject[]) => bandScene({ id: "mob", recruits: recruits.map((each) => ({ id: each["id"]!, name: "One", figure: each })) }, viewOf("warbands", "mob")).alsoAs!;
+    expect(bandOf(anew, never).clear!().figures.map(({ model }) => model)).toEqual([models.clear, models.pixel].map((made, index) => made.stands(["matriarch", "newcomer"][index]!, {} as never).model));
+    expect(bandOf(never).clear).toBeUndefined();
+    const scene = figureScene(anew, viewOf("figures", "matriarch"));
+    const [clear] = scene.alsoAs!.clear!().figures;
+    // Dressed and held as in pixel art, so each thing on it is found and changed there too.
+    expect({ ...clear, model: null }).toEqual({ ...scene.pixelArt![0], model: null });
+    expect(figureScene(never, viewOf("figures", "newcomer")).alsoAs!.clear).toBeUndefined();
   });
 
   it("show the fighter type the user turned to last, the first until then", () => {
@@ -186,6 +201,7 @@ describe("a lasting injury's page", () => {
     expect(shown(pixelArt)).toEqual(shown(figures));
     expect(pixelArt!.every(({ lostEyes }) => lostEyes?.length === 1)).toBe(true);
     expect(hurt("mangled-hand").figures).toHaveLength(1);
+    expect(hurt("mangled-hand").alsoAs!.clear).toBeUndefined();
   });
 
   it("shows a smashed leg in place of the figure's own", () => {

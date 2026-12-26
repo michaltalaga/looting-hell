@@ -1,6 +1,8 @@
 import { PIXELS_FLAT, PIXELS_IN_PERSPECTIVE } from "../../../src/composition/boardLooks.ts";
-import { DRAWN_ID, DRAWN_SQUARES, PIXEL_SIZES } from "../../../src/composition/pixelSizes.ts";
 import type { PixelDepth } from "../../../src/composition/boardLooks.ts";
+import { GAME_LOOKS } from "../../../src/composition/gameLooks.ts";
+import type { DrawnLook } from "../../../src/composition/gameLooks.ts";
+import type { FigureSet } from "../../../src/composition/trialFigures.ts";
 import type { LiquidKind, PropKind } from "../../../src/domain/model/battlefield.ts";
 import { FlatSurfaces } from "../../../src/presentation/battle/babylon/flatSurfaces.ts";
 import { inSquares } from "../../../src/presentation/battle/babylon/atmosphere/inSquares.ts";
@@ -28,10 +30,10 @@ const litBy = (fighterLight: FighterLightFactory): StageDressFactory => (scene, 
   };
 };
 
-/** Figures as an AI drew them, in squares as in the game. */
-const drawn: StageDressFactory = (scene, camera) => {
+/** Figures as an AI drew them, in squares this many page pixels wide as in the game. */
+const drawnIn = (wide: number): StageDressFactory => (scene, camera) => {
   const dress = litBy(drawnForTheViewer)(scene, camera);
-  const squares = inSquares(camera, DRAWN_SQUARES);
+  const squares = inSquares(camera, wide);
   return {
     ...dress,
     dispose() {
@@ -44,14 +46,21 @@ const drawn: StageDressFactory = (scene, camera) => {
 /** The battle's perspective for a camera that comes far closer than over a battlefield, as to a knife in a hand: it sees from this many metres on. */
 const CLOSE_UP: PixelDepth = { ...PIXELS_IN_PERSPECTIVE, lens: perspectiveFrom(0.1) };
 
-/** One of the battle's pixel looks, under the id it has there. */
-const inPixels = (size: number, { id, lens }: PixelDepth): Version => ({ id: `pixel-${size}${id}`, label: `Pixel ${size}`, pixelArt: true, look: pixelLook(size, lens) });
+/** How a look of the game is offered over the editor's 3D views: pixel art under the id the battle has for it, in perspective unless that is turned off, and ordinary 3D as the best there is. */
+function versionOf(look: DrawnLook): Version {
+  const { id, name: label, figures: shows } = look;
+  if (look.manner === "3d") return { id: "full", label: "Full quality", shows, look: smoothLook(litBy(litForTheViewer)) };
+  if (look.manner === "drawn") return { id, label, shows, look: smoothLook(drawnIn(look.squares)) };
+  const seen = (depth: PixelDepth): Version => ({ id: `${id}${depth.id}`, label, shows, look: pixelLook(look.squares, depth.lens) });
+  return { ...seen(CLOSE_UP), flat: seen(PIXELS_FLAT) };
+}
 
-/** The versions a place is looked at in: the best there is, and the battle's pixel looks, in perspective unless that is turned off. */
-export const PLACE_VERSIONS: Versions = [
-  { id: "full", label: "Full quality", pixelArt: false, look: smoothLook(litBy(litForTheViewer)) },
-  ...PIXEL_SIZES.map((size): Version => ({ ...inPixels(size, CLOSE_UP), flat: inPixels(size, PIXELS_FLAT) })),
-];
+const [BEST, ...OTHERS] = GAME_LOOKS;
 
-/** The versions every 3D view of the game's things is looked at in: figures as an AI drew them too. */
-export const GAME_VERSIONS: Versions = [...PLACE_VERSIONS, { id: DRAWN_ID, label: "Drawn", pixelArt: false, drawn: true, look: smoothLook(drawn) }];
+/** The versions every 3D view of the game's things is looked at in: each of the game's looks, of which a view offers those that its thing has models for. */
+export const GAME_VERSIONS: Versions = [versionOf(BEST), ...OTHERS.map(versionOf)];
+
+/** The models that places with nobody in them are drawn from. A look that differs only in its figures would show such a place the same once more. */
+const OF_PLACES: readonly FigureSet[] = ["smooth", "pixel"];
+/** The versions such a place is looked at in. */
+export const PLACE_VERSIONS: Versions = [versionOf(BEST), ...OTHERS.filter(({ figures }) => OF_PLACES.includes(figures)).map(versionOf)];

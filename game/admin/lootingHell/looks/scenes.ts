@@ -1,4 +1,5 @@
 import { TRIAL_FIGURES } from "../../../src/composition/trialFigures.ts";
+import type { FigureSet } from "../../../src/composition/trialFigures.ts";
 import { WHOLE } from "../../../src/presentation/battle/dressedFigure.ts";
 import { grimScenery, isGrimId } from "../../../src/presentation/battle/grimScenery.ts";
 import { injured } from "../../../src/presentation/battle/injuredFigure.ts";
@@ -19,16 +20,14 @@ import { outfitOf } from "../wardrobe/outfit.ts";
 import { BUILDING_MOVES } from "./buildingMoves.ts";
 import { liquidsOf } from "./liquids.ts";
 import { BLANK_LOOK, lookFigure, partFits } from "./look.ts";
-import type { PixelFigures } from "./pixelFigures.ts";
+import type { PixelFigures, PixelModels } from "./pixelFigures.ts";
 
 /** What a 3D view shows for its record. */
 export interface Scene {
   /** At the best quality there is. */
   readonly figures: readonly Figure[];
-  /** As the game's pixel looks draw it, where they can. Asked for only when it is to be shown, as what isn't made yet is then made. */
-  readonly pixelArt?: () => PixelArt;
-  /** Its figures as an AI drew them on their models (`pipeline/drawn/`), where they have been drawn. */
-  readonly drawn?: () => PixelArt;
+  /** The same from each of the other models that the game's looks draw it from, where there are such: each look is offered only where its own are here. Asked for only when it is to be shown, as what isn't made yet is then made. */
+  readonly alsoAs?: Partial<Record<FigureSet, () => PixelArt>>;
   /** Whether nothing better was made yet than the simple models drawn for pixel art. */
   readonly simple?: boolean;
   /** What can't be shown yet, and why. */
@@ -45,7 +44,7 @@ export interface PixelArt {
 }
 
 /** What to show for a record as it stands now, with the models made so far. */
-export type Describe = (record: JsonObject, view: PanelView, pixels: PixelFigures) => Scene;
+export type Describe = (record: JsonObject, view: PanelView, pixels: PixelModels) => Scene;
 
 const nothing = (note: string): Scene => ({ figures: [], notes: [note] });
 const NOT_MADE = nothing("No model yet: generate it.");
@@ -106,8 +105,21 @@ function sculptedAs({ model: body, part, worn = [], attached = [], moves = [], l
   };
 }
 
-/** Figures as an AI drew them; nothing where one of them hasn't been. */
-function figuresDrawn(shown: readonly OwnedFigureShown[]): Pick<Scene, "drawn"> {
+/** Dressed figures from each of the models the game has of them besides their best. */
+const inEveryLook = (shown: readonly OwnedFigureShown[], pixels: PixelModels): Scene["alsoAs"] => ({ pixel: () => figuresInPixels(shown, pixels.pixel), ...figuresClear(shown, pixels), ...figuresDrawn(shown) });
+
+const figuresInPixels = (shown: readonly OwnedFigureShown[], pixels: PixelFigures): PixelArt => sideBySide(shown.map(({ own, figure }) => figureInPixels(own, figure, pixels)));
+
+const isSculptedAnew = (own: JsonObject): boolean => idOf(own) in DRESSED_MODELS.clear;
+
+/** Figures in pixel art with those sculpted anew for it in that manner, the others as pixel art always has them; nothing where none was. */
+function figuresClear(shown: readonly OwnedFigureShown[], pixels: PixelModels): Scene["alsoAs"] {
+  if (!shown.some(({ own }) => isSculptedAnew(own))) return {};
+  return { clear: () => sideBySide(shown.map(({ own, figure }) => figureInPixels(own, figure, isSculptedAnew(own) ? pixels.clear : pixels.pixel))) };
+}
+
+/** Figures as an AI drew them on their models (`pipeline/drawn/`); nothing where one of them hasn't been. */
+function figuresDrawn(shown: readonly OwnedFigureShown[]): Scene["alsoAs"] {
   const drawn = shown.flatMap(({ own, figure: { label, moves = [] } }) => {
     const { [idOf(own)]: made } = DRESSED_MODELS.drawn;
     const inGame = made && TRIAL_FIGURES.drawn(idOf(own));
@@ -153,7 +165,7 @@ function holderOf(view: PanelView, id: string): JsonObject | undefined {
 /** A figure dressed from the wardrobe, as its choices stand now. */
 export const figureScene: Describe = (record, view, pixels) => {
   const figure = figureNow(view, record);
-  return { figures: [figure], pixelArt: () => figureInPixels(record, figure, pixels), ...figuresDrawn([{ own: record, figure }]), notes: [] };
+  return { figures: [figure], alsoAs: inEveryLook([{ own: record, figure }], pixels), notes: [] };
 };
 
 /** A model fighters and foes are made of: every build of one to be dressed, side by side, in as little as they may have on; or a creature. */
@@ -169,7 +181,7 @@ export const modelScene: Describe = (record, view) => {
 function creatureScene(id: string): Scene {
   const [smooth, pixel] = [trialFiguresFor3D(id), trialFiguresForPixels(id)];
   if (!smooth) return nothing("The game has no figure of it.");
-  return { figures: [figureInGame(smooth)], ...(pixel && pixel.body !== smooth.body ? { pixelArt: () => ({ figures: [figureInGame(pixel)], notes: [] }) } : {}), notes: [] };
+  return { figures: [figureInGame(smooth)], ...(pixel && pixel.body !== smooth.body ? { alsoAs: { pixel: () => ({ figures: [figureInGame(pixel)], notes: [] }) } } : {}), notes: [] };
 }
 
 /** What a lasting injury leaves to be seen, on figures as the game draws them: enough of them to show each piece there is for it and each body it comes on. */
@@ -180,7 +192,8 @@ export const injuryScene: Describe = (record, view) => {
     const drawn = figures(idOf(figure));
     return drawn ? [{ ...figureInGame(injured(drawn, [injury])), label: name }] : [];
   });
-  return { figures: hurt(TRIAL_FIGURES.smooth), pixelArt: () => ({ figures: hurt(TRIAL_FIGURES.pixel), notes: [] }), notes: [] };
+  const hurtIn = (figures: FigureSet) => (): PixelArt => ({ figures: hurt(TRIAL_FIGURES[figures]), notes: [] });
+  return { figures: hurt(TRIAL_FIGURES.smooth), alsoAs: { pixel: hurtIn("pixel"), ...(shown.some(({ figure }) => isSculptedAnew(figure)) ? { clear: hurtIn("clear") } : {}) }, notes: [] };
 };
 
 /** The first figures that, one after another, each show a piece the injury leaves, such as a patch for a pig's head, or a body it comes on that none before did. */
@@ -196,12 +209,12 @@ function whoShows(injury: string, view: PanelView): readonly OwnedFigure[] {
 }
 
 /** Fighter types of a warband side by side, each named, as the figure it fights as. */
-function fighters(recruits: readonly JsonObject[], view: PanelView, pixels: PixelFigures): Scene {
+function fighters(recruits: readonly JsonObject[], view: PanelView, pixels: PixelModels): Scene {
   const shown = recruits.map((recruit) => {
     const own = objectAt(recruit, "figure");
     return { own, figure: { ...figureNow(view, own), label: textOf(recruit["name"], idOf(recruit)) } };
   });
-  return { figures: shown.map(({ figure }) => figure), pixelArt: () => sideBySide(shown.map(({ own, figure }) => figureInPixels(own, figure, pixels))), ...figuresDrawn(shown), notes: [] };
+  return { figures: shown.map(({ figure }) => figure), alsoAs: inEveryLook(shown, pixels), notes: [] };
 }
 
 const recruitsOf = (warband: JsonObject): JsonObject[] => asArray(warband["recruits"]).filter(isJsonObject);
@@ -232,7 +245,7 @@ export const partScene: Describe = (record, view, pixels) => {
   if (!holder) return { figures: plain ? [{ model: plain }] : [], ...(painted ? {} : { simple: true }), notes: [] };
   const figure = lookedAt(holding(view, holder, id));
   if (!painted) return { figures: [figure], simple: true, notes: [] };
-  return { figures: [figure], pixelArt: () => figureInPixels(holder, figure, pixels), notes: [] };
+  return { figures: [figure], alsoAs: { pixel: () => figureInPixels(holder, figure, pixels.pixel) }, notes: [] };
 };
 
 /** A figure shown for what it holds. */
@@ -255,7 +268,7 @@ export const propScene: Describe = (record, view, pixels) => {
   const surfaces = liquidsOf(record);
   const drawn = [{ model: best, scenery, surfaces }];
   const pixelArt = isGrimId(id) || !plain || best === plain ? drawn : [{ ...drawn[0], label: GRIM_IN_PIXELS }, { model: plain, scenery, surfaces, label: PLAIN_IN_PIXELS }];
-  return { figures: [...drawn, ...scaleFigure(view)], pixelArt: () => sideBySide([{ figures: pixelArt, notes: [] }, scaleFigureInPixels(view, pixels)]), simple: best === plain && !isGrimId(id), notes: [] };
+  return { figures: [...drawn, ...scaleFigure(view)], alsoAs: { pixel: () => sideBySide([{ figures: pixelArt, notes: [] }, scaleFigureInPixels(view, pixels.pixel)]) }, simple: best === plain && !isGrimId(id), notes: [] };
 };
 
 /** What is on a building's plot before anything is built there (`pipeline/camp/shapes.py`). */

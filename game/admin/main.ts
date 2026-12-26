@@ -33,7 +33,7 @@ import { battlefieldPanel } from "./lootingHell/terrain/battlefieldPanel.ts";
 import { GAME_VERSIONS, PLACE_VERSIONS } from "./lootingHell/looks/gameLooks.ts";
 import { lootingHellPanels, stageViewer } from "./lootingHell/looks/panels.ts";
 import { fighterPictures } from "./lootingHell/looks/pictures.ts";
-import { IN_GAME_MADE_FROM, MadePixelFigures } from "./lootingHell/looks/pixelFigures.ts";
+import { IN_GAME_MADE_FROM, madePixelModels } from "./lootingHell/looks/pixelFigures.ts";
 import { soundPanel } from "./lootingHell/sounds/soundPanel.ts";
 import { themeCheck } from "./lootingHell/themeCheck.ts";
 import { FigurePictures } from "./stage/figurePictures.ts";
@@ -56,13 +56,13 @@ const battlefields = battlefieldPanel({
   make: (terrain, props, number, size) => composeBattlefield(terrain, props, new SeededRandom(number), size),
   looks: (modelUrl, opening) => {
     const looks = trialLooks({ read: loadModel, modelUrl }, opening).grimdark;
-    return ({ id, pixelArt }) => startingChoice(looks, pixelArt ? id : FIRST_TRIAL_LOOK, null);
+    return (version) => startingChoice(looks, version === PLACE_VERSIONS[0] ? FIRST_TRIAL_LOOK : version.id, null);
   },
   versions: PLACE_VERSIONS,
 });
 /** What the game's own models of dressed figures for pixel art were made from. */
 const madeInGame = (await (await fetch(IN_GAME_MADE_FROM)).json()) as Json;
-const pixelFigures = new MadePixelFigures(madeFiles, new Map(isJsonObject(madeInGame) ? Object.entries(madeInGame) : []));
+const pixelFigures = madePixelModels(madeFiles, new Map(isJsonObject(madeInGame) ? Object.entries(madeInGame) : []));
 /** Muted where a program drives the browser, as the game is. */
 const sounds = soundPanel(LOOTING_HELL_SOUNDS.sounds, isAutomated(navigator));
 const panels = [...lootingHellPanels(boardEngine, loadModel, GAME_VERSIONS, pixelFigures), battlefields, UI_COMPONENT_PANEL, sounds];
@@ -73,7 +73,7 @@ const workspace = new Workspace(content, new HttpContentStore(CONTENT_API, http)
 
 try {
   await workspace.load();
-  await pixelFigures.read();
+  await Promise.all(Object.values(pixelFigures).map((figures) => figures.read()));
   const app = new EditorApp(workspace, hashPlaces(window), {
     afterSave: new HttpAfterSave(AFTER_SAVE_API, http, jobs),
     // In a frame, the editor lies over the game, whose camp opened it.
