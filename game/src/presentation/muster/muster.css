@@ -102,15 +102,11 @@
   align-items: center;
   gap: 8px 20px;
 }
-.muster-ways .button {
-  background-color: rgb(23 18 14 / 0.86);
-}
-.muster-go {
+.button.muster-go {
   flex: none;
-  min-height: 52px;
-  padding: 6px 34px;
-  font-family: var(--display);
-  font-size: 1.45rem;
+  min-height: 56px;
+  padding: 0 44px;
+  font-size: 1.4rem;
 }
 /* The numbers open over the parchment, and close at a click on anything else. */
 .muster-numbers-toggle {
@@ -375,10 +371,11 @@
     inset: auto 10px 12px;
     flex-direction: column-reverse;
     align-items: stretch;
-    gap: 8px;
+    gap: 12px;
   }
   .muster-ways {
     justify-content: center;
+    gap: 12px 18px;
   }
   .tray-menu > .muster-numbers-tray {
     position: fixed;

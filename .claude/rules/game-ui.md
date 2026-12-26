@@ -11,3 +11,5 @@ Dragging the mouse selects no words or pictures and picks none up, as it would o
 Every screen fits a laptop's window (checked down to 1366 by 633) without scrolling; only a really long list may scroll (Michal, 2026-12-24). A low window makes pictures smaller first, then the gaps, never hides what a player decides by. A new screen joins `tests/e2e/fits.spec.ts`.
 
 An amount of gold is shown as its icon and the number, never with the word "gold" (Michal, 2026-12-26). Texts go on saying "200 gold" (`money`), for screen readers and tooltips, and `withGold` (`presentation/dom/goldText.ts`) draws them; buttons and badges do so by themselves.
+
+A button's colour says what a click does (Michal, 2026-12-26): yellow leads on, blue makes or mends, red destroys, dark is back, cancel and the rest. So every button is made by `button(meaning, …)` or `actionButton` (`presentation/dom/`), never styled on its own, and a screen has one yellow one. `docs/design/ui-kits.md`, "Buttons".

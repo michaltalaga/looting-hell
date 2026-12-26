@@ -2209,14 +2209,19 @@ table.grid th .grid-head {
 
 .grid-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
   gap: 10px;
 }
 
+/* A piece lies flat, its picture beside its name, so that a whole kit fits the page. */
 .grid-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template:
+    "picture name name" 1fr
+    "picture state make" auto
+    "line line line" auto / 60px 1fr auto;
+  align-items: center;
+  gap: 2px 6px;
   padding: 6px;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -2229,8 +2234,11 @@ table.grid th .grid-head {
 
 .grid-tile .cell-picture {
   display: grid;
+  grid-area: picture;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   width: 100%;
+  margin: 0;
 }
 
 .grid-tile.cannot .cell-picture {
@@ -2238,15 +2246,28 @@ table.grid th .grid-head {
 }
 
 .tile-name {
+  grid-area: name;
   font-weight: 600;
+  line-height: 1.2;
+}
+
+.grid-tile > .cell-state {
+  grid-area: state;
 }
 
 .grid-tile .cell-line {
-  margin: 0 0 4px;
+  grid-area: line;
+  margin: 0;
+}
+
+.grid-tile .cell-line:empty {
+  display: none;
 }
 
 .grid-tile > button.small {
-  align-self: flex-start;
+  grid-area: make;
+  padding-inline: 8px;
+  white-space: nowrap;
 }
 
 /* A few words under a field on what it is for */

@@ -1,0 +1,19 @@
+{
+  "id": "button-other",
+  "name": "Any other button",
+  "description": "a long low rectangle about five times as wide as it is tall, with straight sides",
+  "madeOf": "button",
+  "scaling": "nine-slice",
+  "shape": "rectangle",
+  "width": 480,
+  "height": 104,
+  "cornerWidth": 56,
+  "cornerHeight": 16,
+  "reach": 8,
+  "dye": "#3e342a",
+  "states": {
+    "hover": true,
+    "pressed": true,
+    "disabled": true
+  }
+}

@@ -23,12 +23,12 @@
 }
 .status-save {
   display: flex;
-  gap: 8px;
+  gap: 18px;
 }
 .status-save .button {
-  min-height: 34px;
-  padding: 4px 16px;
-  font-size: 0.95rem;
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
 }
 /* Opened, they take their room from the figure under them, all of it in a low window, so the card still needs no scroll: the camp behind shows the fighter as they are now. */
 .fighter-card:has(.status-panel:not([hidden])) .fighter-card-figure {

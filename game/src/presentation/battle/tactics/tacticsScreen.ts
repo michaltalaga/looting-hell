@@ -1,7 +1,7 @@
 import type { Aim, TacticalBattle } from "../../../application/battle/tactics/tacticalBattle";
 import type { BattleHistoryModel } from "../../../application/battle/tactics/battleHistory";
 import type { TacticalIntent } from "../../../application/battle/tactics/tacticalIntent";
-import type { TacticalAction, TacticalBanner, TacticalFighterCard, TacticalViewModel } from "../../../application/battle/tactics/tacticalModel";
+import type { TacticalBanner, TacticalFighterCard, TacticalViewModel } from "../../../application/battle/tactics/tacticalModel";
 import type { TacticalView } from "../../../application/battle/tactics/tacticalView";
 import type { BattleFighter, BattleFighterId, BattleState } from "../../../domain/battle/battleState";
 import type { Board } from "../../../domain/battle/board";
@@ -12,7 +12,7 @@ import type { PartDefinition } from "../../../domain/model/look";
 import type { Unsubscribe } from "../../../domain/ports/eventBus";
 import { adminTools, forAdmin } from "../../dom/adminTools";
 import { SHOWS_MORE } from "../../dom/cameraKeys";
-import { el } from "../../dom/elements";
+import { actionButton, bareActionButton, el } from "../../dom/elements";
 import type { EngineFactory } from "../babylon/battleStage";
 import { BattleViewport, woundMeter } from "../battleViewport";
 import type { BoardLook } from "../boardLook";
@@ -271,9 +271,7 @@ export class TacticsScreen implements TacticalView {
     return this.figures.get(key) ?? null;
   }
 
-  private emit(intent: TacticalIntent): void {
-    this.scene?.battle.handle(intent);
-  }
+  private readonly emit = (intent: TacticalIntent): void => this.scene?.battle.handle(intent);
 
   /** A click on a fighter of the board picks it; anywhere else on the board picks the cell there. */
   private clickAt(x: number, y: number): void {
@@ -315,8 +313,8 @@ export class TacticsScreen implements TacticalView {
       this.lookSlot,
       el("span", { className: "grow" }),
       this.optionsSlot,
-      model.retreat ? this.action(model.retreat, "plain-button") : null,
-      ...model.actions.map((action, index) => this.action(action, index === model.actions.length - 1 ? "fight-button" : "plain-button")),
+      model.retreat ? actionButton(model.retreat, this.emit, "destroy") : null,
+      ...model.actions.map((action, index) => actionButton(action, this.emit, index === model.actions.length - 1 ? "onward" : "other")),
       this.adminSlot,
     );
   }
@@ -353,8 +351,8 @@ export class TacticsScreen implements TacticalView {
       // The ending's splash says it already.
       this.ending ? null : el("h2", { className: "fell big" }, banner.title),
       el("p", { className: "tactics-banner-detail" }, banner.detail),
-      banner.goBack && adminTools("banner-admin", forAdmin(this.action(banner.goBack, ""))),
-      this.action(banner.leave, "button button-primary", () => this.leave(banner.leave.intent)),
+      banner.goBack && adminTools("banner-admin", forAdmin(bareActionButton(banner.goBack, this.emit))),
+      actionButton(banner.leave, (intent) => this.leave(intent), "onward"),
     );
   }
 
@@ -362,10 +360,6 @@ export class TacticsScreen implements TacticalView {
   private leave(intent: TacticalIntent): void {
     if (this.ending) this.ending.leave(() => this.emit(intent));
     else this.emit(intent);
-  }
-
-  private action(action: TacticalAction, className: string, onClick = () => this.emit(action.intent)): HTMLButtonElement {
-    return el("button", { className, attrs: { type: "button", ...(action.enabled ? {} : { disabled: "", title: action.reason ?? "" }) }, onClick }, action.label);
   }
 }
 

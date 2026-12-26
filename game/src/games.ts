@@ -5,6 +5,7 @@ import { campStyles } from "./composition/campStyles";
 import { composeGames } from "./composition/composeGames";
 import { composeOptions } from "./composition/composeOptions";
 import { composeSound } from "./composition/composeSound";
+import { dressButtons } from "./composition/uiKits";
 import { SessionAccountStatus } from "./infrastructure/account/sessionAccountStatus";
 import { onOwnComputer } from "./infrastructure/ownComputer";
 import { LocationNavigator, PAGE_ADDRESSES } from "./infrastructure/navigation/locationNavigator";
@@ -26,6 +27,7 @@ const SEED_RANGE = 4_294_967_296;
 const root = document.getElementById("app");
 if (!root) throw new Error("The page has no #app element");
 noDragging(document);
+dressButtons(root);
 
 const options = composeOptions(browserSettings(window), window.location.search);
 markLook(document.documentElement, options.look);

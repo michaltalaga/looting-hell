@@ -38,6 +38,19 @@ export function orKitOf(standIn: string, kits: UiKits): UiKits {
   };
 }
 
+/** How the pieces that buttons wear are named: `button-` and what a click does (`button.ts`). */
+const BUTTON_PIECES = "button-";
+
+/** Only the buttons of these kits. */
+export function onlyButtons(kits: UiKits): UiKits {
+  return { kitFor: async (warband) => new Map([...(await kits.kitFor(warband))].filter(([id]) => id.startsWith(BUTTON_PIECES))) };
+}
+
+/** These kits, each with the buttons of another for those it lacks. */
+export function withButtonsOf(standIn: string, kits: UiKits): UiKits {
+  return { kitFor: async (warband) => new Map([...(await onlyButtons(kits).kitFor(standIn)), ...(await kits.kitFor(warband))]) };
+}
+
 /** Pieces are made at twice the size they are drawn, so they stay sharp on fine screens. */
 const PIXELS_PER_CSS_PIXEL = 2;
 

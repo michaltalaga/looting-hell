@@ -1,6 +1,6 @@
 import type { PlayerOptions } from "../../application/options/playerOptions";
 import type { OptionsView } from "../../application/title/titleView";
-import { el } from "../dom/elements";
+import { button, el } from "../dom/elements";
 import "./optionsDialog.css";
 import { OptionsPanel } from "./optionsPanel";
 
@@ -22,7 +22,7 @@ export class OptionsDialog implements OptionsView {
       { className: "options-dialog", attrs: { "aria-label": "Options", "data-testid": "options" } },
       el("h2", {}, "Options"),
       panel.element,
-      el("button", { className: "options-done", attrs: { type: "button" }, onClick: () => dialog.close() }, "Done"),
+      button("other", { onClick: () => dialog.close() }, "Done"),
     );
     const keepKeys = (event: Event) => event.stopPropagation();
     page.addEventListener("keydown", keepKeys, { capture: true });

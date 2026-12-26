@@ -302,15 +302,15 @@ test("the keyboard can drive the camp", async ({ page }) => {
 
 test("the camp wears its warband's UI kit", async ({ page }) => {
   const app = page.locator("#app");
-  for (const piece of ["card", "note", "button", "main-button"]) await expect(app).toHaveClass(new RegExp(`\\bkit-${piece}\\b`));
+  for (const piece of ["card", "note", "button-onward", "button-make", "button-destroy", "button-other"]) await expect(app).toHaveClass(new RegExp(`\\bkit-${piece}\\b`));
   const toMainMenu = (await openOptions(page)).getByRole("button", { name: "Main menu" });
-  await expectToWear(toMainMenu, "button-normal");
+  await expectToWear(toMainMenu, "button-other-normal");
   await toMainMenu.hover();
-  await expectToWear(toMainMenu, "button-hover");
+  await expectToWear(toMainMenu, "button-other-hover");
   await page.keyboard.press("Escape");
   const jaw = await building(page, "gaping-jaw");
   await expectToWear(jaw, "card-normal");
-  await expectToWear(jaw.locator(".card-foot .button"), "main-button-normal");
+  await expectToWear(jaw.locator(".card-foot .button"), "button-make-normal");
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot("camp-in-ui-kit.png", KIT_LAYOUT);
 });

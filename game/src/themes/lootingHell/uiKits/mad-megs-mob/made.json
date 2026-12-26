@@ -1,5 +1,5 @@
 {
-  "button": {
+  "button-destroy": {
     "recipe": 2,
     "look": {
       "material": "A short blank strip of old bone-coloured parchment with torn uneven edges and faint creases, pinned down by two rusted iron rivets, a round one near its left end and a round one near its right end.",
@@ -7,16 +7,107 @@
       "seed": 901
     },
     "component": {
-      "id": "button",
+      "id": "button-destroy",
       "description": "a long low rectangle about five times as wide as it is tall, with straight sides",
       "madeOf": "button",
       "scaling": "nine-slice",
       "shape": "rectangle",
       "width": 480,
       "height": 104,
-      "cornerWidth": 80,
+      "cornerWidth": 56,
       "cornerHeight": 16,
       "reach": 8,
+      "dye": "#62100e",
+      "states": {
+        "hover": true,
+        "pressed": true,
+        "disabled": true
+      }
+    },
+    "steer": {
+      "note": "",
+      "variation": 3
+    }
+  },
+  "button-make": {
+    "recipe": 2,
+    "look": {
+      "material": "A short blank strip of old bone-coloured parchment with torn uneven edges and faint creases, pinned down by two rusted iron rivets, a round one near its left end and a round one near its right end.",
+      "mood": "Oppressive, silent, hopeless grimdark mood: a medieval crusade that never ended, before the gate of hell. Almost monochrome: soot black, dirty bone, rust brown. Hand-painted grimdark illustration with etched grain, matte, worn and dirty, dim cold light. No gold, no glow, no fire, no fantasy crest.",
+      "seed": 901
+    },
+    "component": {
+      "id": "button-make",
+      "description": "a long low rectangle about five times as wide as it is tall, with straight sides",
+      "madeOf": "button",
+      "scaling": "nine-slice",
+      "shape": "rectangle",
+      "width": 480,
+      "height": 104,
+      "cornerWidth": 56,
+      "cornerHeight": 16,
+      "reach": 8,
+      "dye": "#263c4e",
+      "states": {
+        "hover": true,
+        "pressed": true,
+        "disabled": true
+      }
+    },
+    "steer": {
+      "note": "",
+      "variation": 3
+    }
+  },
+  "button-onward": {
+    "recipe": 2,
+    "look": {
+      "material": "A short blank strip of old bone-coloured parchment with torn uneven edges and faint creases, pinned down by two rusted iron rivets, a round one near its left end and a round one near its right end.",
+      "mood": "Oppressive, silent, hopeless grimdark mood: a medieval crusade that never ended, before the gate of hell. Almost monochrome: soot black, dirty bone, rust brown. Hand-painted grimdark illustration with etched grain, matte, worn and dirty, dim cold light. No gold, no glow, no fire, no fantasy crest.",
+      "seed": 901
+    },
+    "component": {
+      "id": "button-onward",
+      "description": "a long low rectangle about five times as wide as it is tall, with straight sides",
+      "madeOf": "button",
+      "scaling": "nine-slice",
+      "shape": "rectangle",
+      "width": 480,
+      "height": 104,
+      "cornerWidth": 56,
+      "cornerHeight": 16,
+      "reach": 8,
+      "dye": "#ac7a2e",
+      "states": {
+        "hover": true,
+        "pressed": true,
+        "disabled": true
+      }
+    },
+    "steer": {
+      "note": "",
+      "variation": 3
+    }
+  },
+  "button-other": {
+    "recipe": 2,
+    "look": {
+      "material": "A short blank strip of old bone-coloured parchment with torn uneven edges and faint creases, pinned down by two rusted iron rivets, a round one near its left end and a round one near its right end.",
+      "mood": "Oppressive, silent, hopeless grimdark mood: a medieval crusade that never ended, before the gate of hell. Almost monochrome: soot black, dirty bone, rust brown. Hand-painted grimdark illustration with etched grain, matte, worn and dirty, dim cold light. No gold, no glow, no fire, no fantasy crest.",
+      "seed": 901
+    },
+    "component": {
+      "id": "button-other",
+      "description": "a long low rectangle about five times as wide as it is tall, with straight sides",
+      "madeOf": "button",
+      "scaling": "nine-slice",
+      "shape": "rectangle",
+      "width": 480,
+      "height": 104,
+      "cornerWidth": 56,
+      "cornerHeight": 16,
+      "reach": 8,
+      "dye": "#3e342a",
       "states": {
         "hover": true,
         "pressed": true,
@@ -50,31 +141,6 @@
         "hover": false,
         "pressed": false,
         "disabled": false
-      }
-    }
-  },
-  "main-button": {
-    "recipe": 2,
-    "look": {
-      "material": "A short blank strip of dark red parchment, dyed from edge to edge in the deep dull red of dried blood, darker still, almost black, along its torn uneven edges, with faint creases, pinned down by two rusted iron rivets, a round one near its left end and a round one near its right end.",
-      "mood": "Oppressive, silent, hopeless grimdark mood: a medieval crusade that never ended, before the gate of hell. Almost monochrome: soot black, dirty bone, rust brown. Hand-painted grimdark illustration with etched grain, matte, worn and dirty, dim cold light. No gold, no glow, no fire, no fantasy crest.",
-      "seed": 901
-    },
-    "component": {
-      "id": "main-button",
-      "description": "a long low rectangle about five times as wide as it is tall, with straight sides",
-      "madeOf": "mainButton",
-      "scaling": "nine-slice",
-      "shape": "rectangle",
-      "width": 560,
-      "height": 112,
-      "cornerWidth": 80,
-      "cornerHeight": 16,
-      "reach": 8,
-      "states": {
-        "hover": true,
-        "pressed": true,
-        "disabled": true
       }
     }
   },

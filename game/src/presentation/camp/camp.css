@@ -463,12 +463,12 @@
 .building-card .card-foot {
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
+  gap: 14px;
 }
 .hire-card .hires {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 .camp-card .card-top {
   padding-right: 28px;
@@ -518,7 +518,8 @@
 .hire-card .hire {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  /* Clear of the button's torn edge. */
+  gap: 8px;
 }
 
 /* On a narrow screen nothing stands beside anything: the camp takes the whole width, and a card comes up from the bottom, over them. */
@@ -557,13 +558,13 @@
     padding: 6px 14px 4px;
   }
   .hire-card .hires {
-    gap: 2px;
+    gap: 6px;
   }
   .hire-card .hire {
-    gap: 0;
+    gap: 5px;
     line-height: 1.05;
   }
   .hire-card .button {
-    min-height: 28px;
+    min-height: 34px;
   }
 }

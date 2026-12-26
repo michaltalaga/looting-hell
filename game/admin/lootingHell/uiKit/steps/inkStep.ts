@@ -1,7 +1,7 @@
 import { hexOf } from "../../../editor/palette.ts";
 import { normalOf } from "../kitStep.ts";
 import type { PieceColours, PieceStep } from "../kitStep.ts";
-import { averageColour, colourOf, contrast } from "../picture.ts";
+import { averageColour, colourOf, contrast, middleHalf } from "../picture.ts";
 import type { Picture, Rgba } from "../picture.ts";
 
 type Inks = Pick<PieceColours, "ink" | "accent">;
@@ -19,8 +19,7 @@ export const INK_STEP: PieceStep = {
 };
 
 function coloursOf(picture: Picture): PieceColours {
-  const middle = { x: Math.floor(picture.width / 4), y: Math.floor(picture.height / 4), width: Math.ceil(picture.width / 2), height: Math.ceil(picture.height / 2) };
-  const paper: Rgba | null = averageColour(picture, middle);
+  const paper: Rgba | null = averageColour(picture, middleHalf(picture));
   if (!paper) return { paper: null, ...ON_DARK };
   const reads = (inks: Inks) => contrast(colourOf(inks.ink), paper);
   return { paper: hexOf([paper[0], paper[1], paper[2]]), ...(reads(ON_PALE) >= reads(ON_DARK) ? ON_PALE : ON_DARK) };

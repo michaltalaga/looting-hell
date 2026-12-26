@@ -1,4 +1,4 @@
-import { el } from "../dom/elements";
+import { button, el } from "../dom/elements";
 import "./choiceTray.css";
 
 /** What a tray's button says: what is chosen here, and what a click does. */
@@ -47,9 +47,9 @@ export class ChoiceTray {
 
   private draw(): void {
     const { label, title, trayLabel } = this.words;
-    const toggle = el(
-      "button",
-      { className: `tray-button${this.open ? " open" : ""}`, attrs: { type: "button", "aria-expanded": String(this.open), title }, onClick: () => this.setOpen(!this.open) },
+    const toggle = button(
+      "other",
+      { className: "tray-button", attrs: { "aria-expanded": String(this.open), title }, onClick: () => this.setOpen(!this.open) },
       el("span", { className: "tray-label" }, label),
       el("span", { className: "tray-name" }, this.chosenName),
     );

@@ -979,14 +979,14 @@ test("a warband's page shows its UI kit: Generate makes what is missing from wha
   await expect(kit.locator("[data-state='cannot']")).toHaveCount(pieces);
   const madeOf = page.locator("summary", { hasText: "What it is made of" });
   await madeOf.click();
-  for (const [part, words] of [["Cards and notes", "A blank sheet of drum skin"], ["Buttons", "A blank strip of slashed wool"], ["The main button", "A blank strip of red wool"], ["Round seals", "A round brass coin, worn blank"]] as const) await page.getByLabel(part, { exact: true }).fill(words);
+  for (const [part, words] of [["Cards and notes", "A blank sheet of drum skin"], ["Buttons", "A blank strip of slashed wool"], ["Round seals", "A round brass coin, worn blank"]] as const) await page.getByLabel(part, { exact: true }).fill(words);
   await madeOf.click();
   await expect(kit.locator("[data-state='missing']")).toHaveCount(pieces);
   await kit.getByRole("button", { name: "Generate what UI kit is missing" }).click();
   await expect(kit.locator("[data-state='ready']")).toHaveCount(pieces, { timeout: DRAWN.timeout * pieces });
   await expect(kit.getByRole("button", { name: "Generate what UI kit is missing" })).toHaveCount(0);
   await expect(kit.locator("[data-cell] img")).toHaveCount(pieces);
-  await kit.getByRole("button", { name: "Open Button", exact: true }).click();
+  await kit.getByRole("button", { name: "Open Button that leads on", exact: true }).click();
   await expect(kit.getByTestId("cell-details").locator("figcaption").first()).toHaveText("Result");
   await expect(kit.getByTestId("cell-details").locator("figcaption").nth(1)).toBeVisible();
   await page.mouse.move(0, 0);
@@ -1004,19 +1004,19 @@ test("a UI kit piece that isn't right gets a note and four more tries, the one p
   await turnTo(page, "UI kit");
   const pieces = await kit.locator("[data-cell]").count();
   await expect(kit.locator("[data-state='ready']")).toHaveCount(pieces);
-  await kit.getByRole("button", { name: "Button is not right", exact: true }).click();
+  await kit.getByRole("button", { name: "Button that leads on is not right", exact: true }).click();
   const details = kit.getByTestId("cell-details");
-  await details.getByLabel("What isn't right about Mad Meg's mob · Button").fill("rusty iron, fewer ornaments");
-  await details.getByRole("button", { name: "Make 4 more of Mad Meg's mob · Button" }).click();
+  await details.getByLabel("What isn't right about Mad Meg's mob · Button that leads on").fill("rusty iron, fewer ornaments");
+  await details.getByRole("button", { name: "Make 4 more of Mad Meg's mob · Button that leads on" }).click();
   const versions = details.locator("[data-version]");
   await expect(versions).toHaveCount(5, { timeout: DRAWN.timeout * 4 });
   await expect(details.locator("[data-version='1']")).toHaveClass(/in-use/);
   await expect(details.locator("[data-version='5'] .version-note")).toHaveText("rusty iron, fewer ornaments");
-  await details.getByRole("button", { name: "Use version 3 of Mad Meg's mob · Button" }).click();
+  await details.getByRole("button", { name: "Use version 3 of Mad Meg's mob · Button that leads on" }).click();
   await expect(details.locator("[data-version='3']")).toHaveClass(/in-use/);
   await expect(details.locator("[data-version='1']")).not.toHaveClass(/in-use/);
-  await expect(kit.locator("[data-cell='mad-megs-mob/button']")).toHaveAttribute("data-state", "ready");
-  expect((await kitMadeFrom("mad-megs-mob"))["button"]).toMatchObject({ steer: { note: "rusty iron, fewer ornaments", variation: 3 } });
+  await expect(kit.locator("[data-cell='mad-megs-mob/button-onward']")).toHaveAttribute("data-state", "ready");
+  expect((await kitMadeFrom("mad-megs-mob"))["button-onward"]).toMatchObject({ steer: { note: "rusty iron, fewer ornaments", variation: 3 } });
   await page.mouse.move(0, 0);
   await details.scrollIntoViewIfNeeded();
   await expect(page).toHaveScreenshot("ui-kit-not-right.png", { ...pageAlone(page), stylePath: UI_KIT_PAGE_LAYOUT, mask: [stage(page), page.locator("main.main img")] });
@@ -1041,10 +1041,10 @@ test("a warband's page says where its band gathers in camp", async ({ page }) =>
 });
 
 test("a UI component's page shows only its name and its sketch without any warband's style", async ({ page }) => {
-  await page.goto("/#record/ui-components/button");
-  await expect(page.getByRole("heading", { name: "Button", level: 2 })).toBeVisible();
+  await page.goto("/#record/ui-components/button-onward");
+  await expect(page.getByRole("heading", { name: "Button that leads on", level: 2 })).toBeVisible();
   const components = await openMenu(page, "Assets", "UI components");
-  await expect(components.getByRole("button", { name: "Button", exact: true })).toBeVisible();
+  await expect(components.getByRole("button", { name: "Button that leads on", exact: true })).toBeVisible();
   await expect(components.getByRole("button", { name: /^New/ })).toHaveCount(0);
   await expect(page.getByTestId("component-sketch").locator("canvas")).toBeVisible();
   await expect(page.locator(".view input, .view select, .view textarea")).toHaveCount(0);

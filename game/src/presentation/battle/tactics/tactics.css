@@ -10,6 +10,9 @@
   opacity: 0;
   visibility: hidden;
 }
+.battle-bar > :is(.tactics-heading, .tactics-turn) {
+  white-space: nowrap;
+}
 .tactics-heading {
   font-family: var(--display);
   font-size: 1.15rem;
@@ -27,11 +30,9 @@
   background: var(--gold-tag);
   color: var(--gold-tag-text);
 }
-.tactics .battle-bar button:disabled,
 .tactics-chip:disabled {
   opacity: 0.55;
   cursor: default;
-  box-shadow: none;
 }
 /* A fighter's card: name and what it is doing on one line, its wounds left along the line below. */
 .tactics-chip {
@@ -148,6 +149,17 @@
   grid-template-columns: repeat(2, 156px);
 }
 
+/* In a narrow window the buttons are no wider than their words. */
+@media (max-width: 1100px) {
+  .tactics .battle-bar {
+    gap: 12px;
+  }
+  .tactics .battle-bar .button {
+    min-width: 0;
+    padding: 0 24px;
+  }
+}
+
 /* A phone, held either way: one line of actions at the top, the band in a row along the bottom, the board between. */
 @media (max-width: 760px), (max-height: 500px) {
   .tactics .battle-bar {
@@ -162,14 +174,9 @@
   }
   .tactics .tactics-heading {
     font-size: 1rem;
-    white-space: nowrap;
   }
-  .tactics .battle-bar .plain-button,
-  .tactics .battle-bar .fight-button {
-    min-width: 0;
-    padding: 8px 10px;
+  .tactics .battle-bar .button {
     font-size: 0.95rem;
-    white-space: nowrap;
   }
   .tactics .side-slot.first {
     top: auto;
@@ -262,9 +269,8 @@
   .tactics .battle-look-slot {
     margin-right: auto;
   }
-  .tactics .battle-bar .plain-button,
-  .tactics .battle-bar .fight-button {
-    padding: 8px;
+  .tactics .battle-bar .button {
+    padding: 0 20px;
   }
 }
 

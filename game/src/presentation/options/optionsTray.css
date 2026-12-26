@@ -24,8 +24,12 @@
 }
 .options-links {
   display: flex;
-  gap: 8px;
+  gap: 18px;
+  margin-top: 8px;
 }
+/* Side by side, they have the tray's width to share. */
 .options-links .button {
   flex: auto;
+  min-width: 0;
+  padding: 0 18px;
 }

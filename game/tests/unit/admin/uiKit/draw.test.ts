@@ -79,6 +79,14 @@ describe("drawing a piece", () => {
     expect(new Set([seedOf(), seedOf(BUTTON), seedOf(SHEET, 8), ...[1, 2, 3, 4].map((variation) => seedOf(SHEET, STYLE.seed, variation))]).size).toBe(7);
   });
 
+  it("draws pieces that only their dye tells apart once, for all of them", async () => {
+    const dyed = ["#ac7a2e", "#263c4e"].map((dye, index) => ({ ...BUTTON, id: `button-${index}`, dye }));
+    const strip = pieceOn(BLACK, [200, 190, 160, 255]);
+    const ai = new FakeAi([strip, strip]);
+    for (const component of dyed) await run(ai, component);
+    expect(ai.asked[1]).toEqual(ai.asked[0]);
+  });
+
   it("draws at about a million pixels, in the piece's shape with ground all round it", () => {
     for (const component of [SHEET, BUTTON, SEAL]) {
       const { width, height } = drawnSize(component);

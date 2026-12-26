@@ -79,6 +79,7 @@
   width: min(340px, calc(100vw - 16px));
 }
 .debug-tray {
+  gap: 16px;
   min-width: 180px;
 }
 

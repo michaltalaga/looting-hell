@@ -1,13 +1,11 @@
-import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.ts";
 import { signInAs } from "./signInPage.ts";
-import { chooseMission, funds } from "./campPage.ts";
-import { isSave, leadWarband, SEED } from "./newGame.ts";
+import { chooseMission, funds, hires } from "./campPage.ts";
+import { expectToWear } from "./kitWorn.ts";
+import { GAMES_LAYOUT, isSave, leadWarband, SEED } from "./newGame.ts";
 import { expectPicturesShown } from "./pictures.ts";
 
-/** Layout only, at the threshold that absorbs edges drawn differently by Chromium's builds (docs/memory.md). */
-const LAYOUT_ONLY = { threshold: 0.6, stylePath: fileURLToPath(new URL("gamesLayout.css", import.meta.url)) };
 const PHONE = { width: 390, height: 844 };
 
 const list = (page: Page) => page.getByTestId("games-list");
@@ -116,20 +114,32 @@ test("a guest's games move to their account when they sign in, and follow the ac
   await expect(page.locator(`[data-game="${gameId}"]`)).toHaveCount(0);
 });
 
+test("a button's colour says what it does, before a warband is chosen and in the camp of one with no look of its own", async ({ page }) => {
+  await openGames(page);
+  await newGame(page, "Landsknecht company");
+  const named = (name: string | RegExp) => page.getByRole("button", { name });
+  await expectToWear(named("Continue"), "button-onward-normal");
+  await expectToWear(named("New game"), "button-make-normal");
+  await expectToWear(named(/^Delete/), "button-destroy-normal");
+  await expectToWear(named("Main menu"), "button-other-normal");
+  await named("Continue").click();
+  await expectToWear((await hires(page)).getByRole("button", { name: /Hire a halberdier/ }), "button-make-normal");
+});
+
 test("the games screens are laid out tidily on a desktop and a phone", async ({ page }) => {
   await openGames(page);
   await newGame(page, "Mad Meg's mob");
   await newGame(page, "Landsknecht company");
   // Times differ run to run; their place under the band is what counts.
   const mask = [page.locator(".troop-played")];
-  await expect(page).toHaveScreenshot("list-desktop.png", { ...LAYOUT_ONLY, mask });
+  await expect(page).toHaveScreenshot("list-desktop.png", { ...GAMES_LAYOUT, mask });
   await page.getByRole("button", { name: "New game" }).click();
-  await expect(page).toHaveScreenshot("choose-desktop.png", { ...LAYOUT_ONLY, fullPage: true });
+  await expect(page).toHaveScreenshot("choose-desktop.png", { ...GAMES_LAYOUT, fullPage: true });
   await page.setViewportSize(PHONE);
-  await expect(page).toHaveScreenshot("choose-phone.png", { ...LAYOUT_ONLY, fullPage: true });
+  await expect(page).toHaveScreenshot("choose-phone.png", { ...GAMES_LAYOUT, fullPage: true });
   await page.getByRole("button", { name: "Back" }).click();
   await page.mouse.move(0, 0);
-  await expect(page).toHaveScreenshot("list-phone.png", { ...LAYOUT_ONLY, mask, fullPage: true });
+  await expect(page).toHaveScreenshot("list-phone.png", { ...GAMES_LAYOUT, mask, fullPage: true });
   // The band below holds its weapons up to the first game's buttons, and mustn't take the clicks meant for them.
   const above = page.locator("[data-game]").first().getByRole("button", { name: /^Delete/ });
   const { width, height } = (await above.boundingBox())!;

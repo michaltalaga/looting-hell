@@ -1,6 +1,6 @@
 import { NORMAL, normalOf } from "../kitStep.ts";
 import type { PieceStep } from "../kitStep.ts";
-import { mapped, mix } from "../picture.ts";
+import { lightness, mapped, mix } from "../picture.ts";
 import type { Picture, Rgba } from "../picture.ts";
 import type { PieceState } from "../uiComponents.ts";
 
@@ -9,17 +9,17 @@ const BLACK: Rgba = [0, 0, 0, 255];
 const HOVER_BRIGHTER = 1.25;
 /** How far toward black a pressed piece goes. */
 const PRESSED_DARKER = 0.22;
-/** How much colour a piece that can't be used loses, and how far toward black it goes. */
-const DISABLED_GREYER = 0.8;
-const DISABLED_DARKER = 0.25;
+/** How far a piece that can't be used fades, and how light the grey is that it fades to, against its own lightness: little enough that its colour still says what it would do. */
+const DISABLED_FADED = 0.45;
+const FADED_LIGHTNESS = 0.6;
 
 /** How each other look is made from the piece's own, pixel by pixel; its alpha stays. */
 const LOOKS: Readonly<Record<PieceState, (colour: Rgba) => Rgba>> = {
   hover: ([r, g, b, alpha]) => [Math.min(255, r * HOVER_BRIGHTER), Math.min(255, g * HOVER_BRIGHTER), Math.min(255, b * HOVER_BRIGHTER), alpha],
   pressed: (colour) => mix(colour, BLACK, PRESSED_DARKER),
   disabled: (colour) => {
-    const grey = 0.299 * colour[0] + 0.587 * colour[1] + 0.114 * colour[2];
-    return mix(mix(colour, [grey, grey, grey, 255], DISABLED_GREYER), BLACK, DISABLED_DARKER);
+    const grey = lightness(colour) * FADED_LIGHTNESS;
+    return mix(colour, [grey, grey, grey, 255], DISABLED_FADED);
   },
 };
 

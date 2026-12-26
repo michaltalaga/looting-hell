@@ -1,4 +1,4 @@
-import { el } from "../dom/elements";
+import { button, el } from "../dom/elements";
 import type { Villager } from "./road/campLook";
 import "./smallTalk.css";
 
@@ -21,9 +21,8 @@ export class SmallTalk {
       words.textContent = sayings[(this.said.get(id) ?? 0) % sayings.length] ?? "";
     };
     say();
-    const goOn = el("button", {
-      className: "button button-small",
-      attrs: { type: "button", "data-focus": "go on" },
+    const goOn = button("other", {
+      attrs: { "data-focus": "go on" },
       onClick: () => {
         this.comeUpTo(id);
         say();
