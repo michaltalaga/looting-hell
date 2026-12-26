@@ -26,16 +26,13 @@ let engine: NullEngine;
 let scene: Scene;
 let spot: Mesh;
 let band: CampBand;
-/** A band of which this many are seen at once whose moves flow into each other. */
-let bandOf: (flowing: number) => CampBand;
 
 beforeEach(() => {
   engine = new NullEngine();
   scene = new Scene(engine);
   spot = CreateGround("spot", { width: SPOT, height: SPOT }, scene);
   const library = new ModelLibrary(scene, (url) => Promise.resolve(new Uint8Array(readFileSync(join(PUBLIC, url)))));
-  bandOf = (flowing) => new CampBand(scene, library, { fighters: { body: () => undefined, held: () => undefined }, footSpot: spot }, flowing);
-  band = bandOf(0);
+  band = new CampBand(scene, library, { fighters: { body: () => undefined, held: () => undefined }, footSpot: spot });
 });
 
 afterEach(() => {
@@ -96,7 +93,6 @@ describe("a band whose moves flow into each other", () => {
   };
 
   it("begins to stand as every move of standing does, and only those there from the start are at a moment of their own", async () => {
-    band = bandOf(BAND.length);
     await rowsOf(all(POSES.stand), 1, true);
     expect(apart()).toBeGreaterThan(0.02);
     await rowsOf(all(LYING), 1, true);
@@ -104,6 +100,16 @@ describe("a band whose moves flow into each other", () => {
     expect(apart()).toBeLessThan(0.001);
     band.update(0.5);
     expect(apart()).toBeLessThan(0.01);
+  });
+
+  it("leaves out nobody's steps, however many walk at once", async () => {
+    const crowd = Array.from({ length: 60 }, (_, index) => `mob-f${index}`);
+    const walks: Pose = { ...POSES.stand, over: [{ clip: "walk", at: 0.25, share: 1 }] };
+    const feet = (id: string) => ["ball_l", "ball_r"].map((foot) => band.jointOf(id, foot)!);
+    await rowsOf(Object.fromEntries(crowd.map((id) => [id, walks])), 1, true);
+    const [first] = crowd.map(feet);
+    expect(Math.abs(first![0]!.z - first![1]!.z)).toBeGreaterThan(0.15);
+    for (const id of crowd) for (const [index, foot] of feet(id).entries()) expect(Vector3.Distance(foot, first![index]!), id).toBeLessThan(0.05);
   });
 });
 
